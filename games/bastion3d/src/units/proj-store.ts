@@ -73,6 +73,8 @@ const P_COLS = {
   /** SOL slot and id for kill credit, negative sources store the fort id or zero in oid. */
   own: Int32Array,
   oid: Int32Array,
+  /** A boosted perch shot carries its building in oid and the original soldier id here. */
+  perch: Int32Array,
   /** the shooter's faction: its splash hits only zombies that faction may attack (sim/faction.ts) */
   f: Uint8Array,
 } as const satisfies PackedSchema;
@@ -164,6 +166,7 @@ export function launch(
   P.ember[i] = o.ember === 'stone' ? 2 : o.ember ? 1 : 0;
   P.rock[i] = o.rock ? 1 : 0;
   P.own[i] = own;
+  P.perch[i] = 0;
   P.oid[i] = own >= 0 ? SOL[own].id : (o.site ?? 0);
   if (o.sound === false) return;
   if (shotKind(i) === RAY.sniper) EV.emit(E.sniperShot, sx, sy, sz, Math.atan2(tx - sx, tz - sz));

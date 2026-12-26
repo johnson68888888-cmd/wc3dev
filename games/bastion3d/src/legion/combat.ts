@@ -183,7 +183,7 @@ function applyContact(
   markSoldier(e, s);
   if (!e.amount) return;
   const amount = e.amount * deep + passive(i, st, s, e);
-  if (s.alive) blowOn(s, amount * hostDamage(G.diff) * zPow(i), atk, Z.f[i]);
+  if (s.alive) blowOn(s, amount * hostDamage(G.diff) * zPow(i), atk, Z.f[i], st.move === 0 ? i : -1);
   if (st.move === 0) frostArmorHit(s, i);
 }
 function hitSites(i: number, st: HostState, e: Strike, x: number, z: number): void {

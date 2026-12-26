@@ -31,7 +31,7 @@ export function zombieAttack(
       const damage = T.dmg * zPow(i);
       if (burstRank(rank)) rankBurst(i, steer.atkU);
       shieldStruck(steer.atkU, i);
-      blowOn(steer.atkU, damage, T.atkType, Z.f[i]);
+      blowOn(steer.atkU, damage, T.atkType, Z.f[i], i);
       frostArmorHit(steer.atkU, i);
     } else if (steer.atkB?.alive) {
       if (!lordOf(rank)) structureContact(i, steer.atkB);

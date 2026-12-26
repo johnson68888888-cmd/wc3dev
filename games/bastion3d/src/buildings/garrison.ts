@@ -6,11 +6,12 @@ import { garrisonPerch, perchScale } from '../data/garrison-slots.ts';
 import { isGiant } from '../data/lords.ts';
 import { SHOTS } from '../data/shots.ts';
 import { MORTAR } from '../data/siege.ts';
-import { GARRISON, SOLDIER, UDEF, type UnitKey } from '../data/units.ts';
+import { GARRISON, RANK_CRIT_MUL, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { legionDmg, legionRate, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
 import { sight } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
+import { SR } from '../sim/sim-rng.ts';
 import { armyAuraAt } from '../units/army-aura.ts';
 import { fireSafe } from '../units/foe-target.ts';
 import { PERCH_SOURCE } from '../units/proj-store.ts';
@@ -18,6 +19,8 @@ import { fireProj } from '../units/projectiles.ts';
 import { releaseAt } from '../units/release.ts';
 import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear } from '../units/shot-los.ts';
 import { rankedDef, rankOf, rankSync } from '../units/soldier-rank.ts';
+import { assignPerch } from '../units/troop-hit.ts';
+import { inheritedDmg } from '../units/troop-state.ts';
 import { uOrder } from '../units/unit-orders.ts';
 import { releaseSoldier, SOL, type Soldier, UNIT_KEYS, uSpawn } from '../units/units.ts';
 import { nearestFree } from '../world/flow.ts';
@@ -65,7 +68,9 @@ function spawnSlot(b: Building, i: number, x: number, zz: number): void {
   const s = uSpawn(UNIT_KEYS[b.garU[i] as number] as UnitKey, sx, sz, b.f);
   s.hp = b.garHp[i] as number;
   s.kills = b.garKills[i] as number;
+  s.battle = b.garCrew?.[i]?.battle ?? null;
   rankSync(s);
+  if (s.def.boost || s.battle) s.cd = Math.max(0, b.garCd[i] as number);
 }
 
 /** Releases one garrisoned slot (when `slot` is set) or everyone inside b in a row in front of it (+z). */
@@ -73,6 +78,7 @@ export function garrisonRelease(b: Building, slot?: number): void {
   const z = b.z + b.def.w / 2 + GARRISON.out;
   if (slot !== undefined) {
     spawnSlot(b, slot, b.x, z);
+    b.garCrew?.splice(slot, 1);
     for (let i = slot + 1; i < b.garN; i++) {
       b.garU[i - 1] = b.garU[i] as number;
       b.garHp[i - 1] = b.garHp[i] as number;
@@ -84,6 +90,7 @@ export function garrisonRelease(b: Building, slot?: number): void {
   }
   const n = b.garN;
   for (let i = 0; i < n; i++) spawnSlot(b, i, b.x + (i - (n - 1) / 2) * GARRISON.spread, z);
+  if (b.garCrew) b.garCrew.length = 0;
   b.garN = 0;
 }
 
@@ -93,7 +100,11 @@ function enter(s: Soldier, b: Building): void {
   b.garU[i] = UNIT_KEYS.indexOf(s.def.key);
   b.garHp[i] = s.hp;
   b.garKills[i] = s.kills;
-  b.garCd[i] = 0;
+  b.garCd[i] = s.def.boost || s.battle ? Math.max(0, s.cd) : 0;
+  if (s.battle) s.battle.stacks = s.battle.until = s.battle.next = 0;
+  b.garCrew ??= [];
+  b.garCrew[i] = { id: s.id, battle: s.battle };
+  s.battle = null;
   releaseSoldier(s);
   s.dying = false;
   s.path = null;
@@ -137,30 +148,39 @@ function garrisonFire(b: Building, dt: number): void {
       continue;
     }
     b.garCd[i] = rearm(cd, d.rate * legionRate() * techRateMul() * armyAuraAt(d, b.f, b.x, b.z), dt);
-    const p = garrisonPerch(b.def.key, i, b.lv);
-    const x = b.x + p.x;
-    const z = b.z + p.z;
-    const start = releaseAt(
-      d.key,
-      x,
-      groundY(b.x, b.z) + p.y,
-      z,
-      Math.atan2(Z.x[zi] - x, Z.z[zi] - z),
-      base.sc * perchScale(b.def.key),
-    );
-    fireProj(
-      start.x,
-      start.y,
-      start.z,
-      zi,
-      d.dmg * legionDmg() * techDmgMul(),
-      d.atkType,
-      perchShot(d.key),
-      d.key === 'sniper' || d.key === 'firebearer' ? PERCH_SOURCE[d.key] : PERCH_SOURCE.arrow,
-      false,
-      b.f,
-    );
+    firePerch(b, i, zi, d, base.sc);
   }
+}
+
+function firePerch(b: Building, i: number, zi: number, d: UnitDef, scale: number): void {
+  const p = garrisonPerch(b.def.key, i, b.lv);
+  const x = b.x + p.x;
+  const z = b.z + p.z;
+  const start = releaseAt(
+    d.key,
+    x,
+    groundY(b.x, b.z) + p.y,
+    z,
+    Math.atan2(Z.x[zi] - x, Z.z[zi] - z),
+    scale * perchScale(b.def.key),
+  );
+  const boost = d.boost;
+  const crit = !!boost?.crit && SR.units() < boost.crit;
+  const state = b.garCrew?.[i]?.battle;
+  const bonus = inheritedDmg(state);
+  const row = fireProj(
+    start.x,
+    start.y,
+    start.z,
+    zi,
+    d.dmg * legionDmg() * techDmgMul() * bonus * (crit ? (d.critMul ?? RANK_CRIT_MUL) : 1),
+    d.atkType,
+    perchShot(d.key),
+    d.key === 'sniper' || d.key === 'firebearer' ? PERCH_SOURCE[d.key] : PERCH_SOURCE.arrow,
+    crit,
+    b.f,
+  );
+  if (boost?.rules || boost?.leech) assignPerch(row, b, i);
 }
 
 function perchShot(key: UnitKey) {

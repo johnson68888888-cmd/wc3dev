@@ -59,7 +59,12 @@ export function arcaneHash(h: Hasher): void {
     h.num(m.x).num(m.z).num(m.yaw).num(m.rest).num(m.shield).num(m.turned).num(m.lights).num(m.casts);
   }
   for (const s of shots) h.str(s.kind).num(s.t).num(s.x).num(s.y).num(s.z).num(s.mark).num(s.struck.size);
-  for (const d of due) h.str(d.deed).num(d.at).num(d.by.who);
+  for (const d of due) {
+    h.str(d.deed).num(d.at).num(d.by.who);
+    if (d.by.who) continue;
+    h.num(d.by.f).str(d.by.atk).num(d.cast).num(d.x).num(d.z).num(d.yaw).num(d.dmg).num(d.size);
+    for (const k of d.keys) h.num(k);
+  }
   for (const s of strips) h.num(s.until).num(s.next);
   for (const s of SPIRES) h.str(s.id).num(s.own).num(s.t).num(s.mark).num(s.charge).num(s.yaw);
   for (const w of WELLS) h.num(w.x).num(w.z).num(w.fed);

@@ -40,6 +40,7 @@ import { regrowStep } from '../trees/tree-regrow.ts';
 import { stepProjs } from '../units/projectiles.ts';
 import { regenStep } from '../units/regen.ts';
 import { solIndex } from '../units/soldier-grid.ts';
+import { troopBlows } from '../units/troop-blows.ts';
 import { uStuckReset } from '../units/unit-orders.ts';
 import { uUpdate } from '../units/unit-step.ts';
 import { popUsed, uKeepPrev } from '../units/units.ts';
@@ -119,12 +120,7 @@ export function simStep(dt: number, runAI: typeof aiStep = aiStep): void {
   noiseWake(); // shots and impacts from the projectile step wake sleepers now: no noise is pending between steps
   lootStep();
   if (G.step % Math.round(SIM_HZ * GEAR_AUTO.period) === 0) gearAutoStep();
-  runeStep();
-  itemStep(dt);
-  legendStep(dt);
-  streakStep(dt);
-  bloatStep();
-  setStep();
+  combatEffects(dt);
   runSettle();
   visionStep();
   scoutStep();
@@ -154,6 +150,16 @@ export function replayGame(
   feed(G.step, push);
   CMD.flush(G, G.step);
 }
+function combatEffects(dt: number): void {
+  runeStep();
+  itemStep(dt);
+  legendStep(dt);
+  streakStep(dt);
+  bloatStep();
+  setStep();
+  if (G.troopWar.queue.length) troopBlows();
+}
+
 function researchHorde(dt: number) {
   unsealedStep(dt);
   mutationStep(dt);

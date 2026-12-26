@@ -5,6 +5,7 @@ import { blast, hit, nearest, rake, sector } from '../sky/blows.ts';
 import { foe } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
 import { DEEDS, DURING, MAGE_ACTS } from './acts.ts';
+import { callLion } from './lion.ts';
 import type { Mage } from './mage.ts';
 import { pair } from './marks.ts';
 import { type Due, fallsDue, REALM, sign } from './realm.ts';
@@ -107,10 +108,7 @@ Object.assign(MAGE_ACTS, {
     const [dx, dz] = [m.aim.x - x, m.aim.z - z];
     const d = Math.hypot(dx, dz);
     const yaw = d > 1.5 ? Math.atan2(dx, dz) : m.yaw;
-    const far = Math.min(STARSEAL.farthest, Math.max(STARSEAL.nearest, d));
-    const to = [x + Math.sin(yaw) * far, z + Math.cos(yaw) * far];
-    sign('seal', x, groundY(x, z), z, yaw, STARSEAL.r, [to[0], groundY(to[0], to[1]), to[1], m.who]);
-    fallsDue(STARSEAL.bursts, 'unseal', m.by, m.cast, x, z, { yaw, size: STARSEAL.r, dmg: m.dmg, keys: to });
+    callLion(m.by, m.cast, x, z, yaw, d, m.dmg);
   },
   'F1.Ultimate'(m, k) {
     const { x, z, yaw } = standOf(m);

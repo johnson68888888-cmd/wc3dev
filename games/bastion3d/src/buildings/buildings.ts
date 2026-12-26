@@ -75,6 +75,7 @@ export interface Building {
   garHp: number[];
   garKills: number[];
   garCd: number[];
+  garCrew?: { id: SoldierId; battle: import('../units/troop-state.ts').TroopState | null }[];
   /** radius (m) its spreading ground reaches now (buildings/rot.ts; grows while it stands, shrinks once it fell) */
   claim: number;
   /** the person at this computer's side has seen it (their own always): an enemy's shows from then on */

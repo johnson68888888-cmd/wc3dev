@@ -27,6 +27,7 @@ import { G, wallet } from '../sim/game-state.ts';
 import { depots } from '../sim/storage.ts';
 import { armyAuraRate } from '../units/army-aura.ts';
 import { campHps } from '../units/camp-heal.ts';
+import { inheritedDmg } from '../units/troop-state.ts';
 import { restHps } from '../units/unit-orders.ts';
 import { guarded, popUsed, type Soldier } from '../units/units.ts';
 import { zStatusLeft } from '../zombies/status.ts';
@@ -52,6 +53,10 @@ function mixSoldier(s: Soldier): void {
   mix(+s.ai);
   mix(Math.ceil(s.hp));
   mix(s.kills);
+  if (s.battle) {
+    mix(s.battle.stacks);
+    mix(Math.round(inheritedDmg(s.battle) * 10000));
+  }
   mix(s.cd > 0 ? 1 : 0);
   mixText(s.order.kind);
   mix(auraRate(s) < 1 ? 1 : 0);

@@ -6,6 +6,7 @@ import { DOCTRINE_FX } from '../data/studies.ts';
 import { E, EV } from '../sim/events.ts';
 import { canHit, HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
+import { controlSeconds } from './ailments.ts';
 import { launch, P, PERCH_SOURCE, type ProjOpts, TK } from './proj-store.ts';
 import { SOL, uDamage } from './units.ts';
 
@@ -75,7 +76,7 @@ export function foeLand(i: number): void {
   }
   const s = P.tk[i] === TK.sol ? SOL[P.ti[i]] : undefined;
   if (s && s.id === P.tid[i]) {
-    if (P.own[i] === PERCH_SOURCE.D04) s.bind = Math.max(s.bind, 2);
+    if (P.own[i] === PERCH_SOURCE.D04) s.bind = Math.max(s.bind, controlSeconds(s, 2));
     if (P.own[i] === PERCH_SOURCE.D03 || P.own[i] === PERCH_SOURCE.D05) blast(i, atk);
     const shield = s.f === HUMAN && s.def.key === 'guardsman' && G.doctrines.shield;
     uDamage(s, P.dmg[i] * (shield ? DOCTRINE_FX.shield.shot : 1), atk, P.f[i]);

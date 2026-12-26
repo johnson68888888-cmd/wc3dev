@@ -10,6 +10,7 @@ vi.mock('../scar/king-scars.ts', () => ({ kingBlow: king, clearKing: vi.fn() }))
 vi.mock('../audio/sound-at.ts', () => ({ thumpAt: vi.fn() }));
 vi.mock('./fx.ts', () => ({ onFxStep: vi.fn() }));
 vi.mock('../scar/stage.ts', () => ({ clearScars: vi.fn() }));
+vi.mock('./troop-strikes.ts', () => ({ clearTroopStrikes: vi.fn() }));
 vi.mock('./strike-batch.ts', () => ({ flushStrikes: vi.fn() }));
 const { burstFx, strikeFx } = await import('./siege-strokes.ts');
 

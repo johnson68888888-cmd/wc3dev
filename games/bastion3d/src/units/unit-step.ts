@@ -48,6 +48,8 @@ import { SHOT, SHOT_MIN, SHOT_RANGE, SHOT_X, SHOT_Z, zNearestClear, zShotClear }
 import { dyingStep } from './soldier-infection.ts';
 import { pushApart } from './soldier-spacing.ts';
 import { soldierRate } from './stat-mods.ts';
+import { growthStep } from './troop-defense.ts';
+import { fieldHit } from './troop-hit.ts';
 import { uArrived, uGuard, uHeading, uNext, uSettle, uStuckCheck } from './unit-orders.ts';
 import { SOL, type Soldier, uGo } from './units.ts';
 import { woundStep } from './wounds.ts';
@@ -77,6 +79,7 @@ function standDazed(s: Soldier, dt: number): void {
   pushApart(s, dt);
 }
 function soldierStep(s: Soldier, dt: number): void {
+  growthStep(s);
   if (isHealer(s.def.key)) priestHeal(s);
   if (s.qn && s.order.kind === 'stop') uNext(s); // halt clears the queue: stop with orders queued is an ended order
   s.cd -= dt;
@@ -227,7 +230,9 @@ function blow(s: Soldier, zi: number): void {
   if (zDodges(zi)) return;
   const ww = s.def.hero === true && G.hero.st.windwalk > 0;
   const r = rollShot(s);
+  const life = Z.hp[zi];
   strike(zi, r.dmg, s.def.atkType, r.crit, s);
+  if (s.def.boost) fieldHit(s, zi, life, r.dmg, s.x, s.z);
   if (s.def.summon) ghoulClaw(zi);
   if (!s.def.hero) return;
   if (r.crit) huntShot(s, s.x, SOLDIER.shotY, s.z, zi, r.dmg);

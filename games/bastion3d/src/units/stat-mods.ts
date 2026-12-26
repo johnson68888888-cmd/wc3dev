@@ -10,6 +10,7 @@ import { legionDmg, legionRate, streakMul, techDmgMul, techRateMul } from '../me
 import { domainBoon } from '../scenario/domain-won.ts';
 import { G, sight } from '../sim/game-state.ts';
 import { armyAuraRate } from './army-aura.ts';
+import { inheritedDmg } from './troop-state.ts';
 import type { Soldier } from './units.ts';
 
 /** Damage factor of the double-damage rune while it runs. */
@@ -30,7 +31,7 @@ export const forgedRate = (s: Soldier): number => (s.def.hero || s.def.summon ? 
 export function shotDmg(s: Soldier, raw: number): number {
   let d = raw * (techDmgMul() * streakMul());
   d *= avatarMul(s);
-  return d * runeDmgMul() * forgedDmg(s) * (1 + domainBoon('canyon'));
+  return d * runeDmgMul() * forgedDmg(s) * (1 + domainBoon('canyon')) * inheritedDmg(s.battle);
 }
 
 /** Seconds between soldier s's attacks now: its own interval × the hero's aura (a Ghoul: also the Death Aura) × the

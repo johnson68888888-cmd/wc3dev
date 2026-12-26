@@ -41,6 +41,7 @@ import {
   soldierRange,
   soldierRate,
 } from './stat-mods.ts';
+import { inheritedDmg } from './troop-state.ts';
 import { restHps } from './unit-orders.ts';
 import { guarded, type Soldier, soldierArmor } from './units.ts';
 
@@ -146,6 +147,7 @@ function dmgFactors(s: Soldier): [string, number][] {
   out.push([perkLabel('avatar'), avatarMul(s)]);
   out.push([STATUS.dmg2x.name, runeDmgMul()], [t`军团锻造`, forgedDmg(s)]);
   out.push([DOMAIN.canyon.name, 1 + domainBoon('canyon')]);
+  out.push([t`强化`, inheritedDmg(s.battle)]);
   return out;
 }
 
@@ -183,7 +185,8 @@ export function rangeBreakdown(s: Soldier): StatBreakdown {
 /** Odds that a hit crits (capped like combat-stats.ts critChance). */
 export function critBreakdown(s: Soldier): StatBreakdown {
   const base = plainDef(s).crit ?? 0;
-  const a = new StatAcc(base).add(ownLabel(s), (s.def.crit ?? 0) - base);
+  const ranked = (s.def.boost ? veteranDef(plainDef(s), rankOf(s.kills)) : s.def).crit ?? 0;
+  const a = new StatAcc(base).add(ownLabel(s), ranked - base).add(t`强化`, (s.def.crit ?? 0) - ranked);
   if (s.def.hero) {
     const iLv = G.hero.skills.instinct;
     if (iLv) a.add(SKILL.instinct.name, SKILL.instinct.chance[iLv - 1] + skillGear('instinct'));

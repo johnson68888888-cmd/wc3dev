@@ -15,6 +15,7 @@ import { EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
+import { setUnitBoost } from '../units/army-boost.ts';
 import { uSpawn } from '../units/units.ts';
 import { computeFlow } from '../world/flow.ts';
 import { HALF } from '../world/grid.ts';
@@ -79,6 +80,38 @@ export function army(): void {
   heroSpawned(uSpawn('hero', 0, 0));
   for (const g of ARMY_GEAR) G.hero.items[gearSlot(g)] = structuredClone(g);
   G.hero.skills.aura = 3;
+}
+
+/** Strong targets keep all three kinds of follow-up firing through the measurement window. */
+export function empoweredArmy(): void {
+  army();
+  for (let i = 0; i < Z.n; i++) Z.hp[i] = Z.mhp[i] = Z.hp[i] * 6;
+  for (const kind of ['ranger', 'sniper'] as const)
+    setUnitBoost(kind, {
+      auraHaste: 0.15,
+      auraRadius: 10,
+      haste: 0.3,
+      skillRadius: 0.3,
+      skillHaste: 0.3,
+      crit: 0.1,
+      leech: 0.1,
+      overheal: 0.5,
+      shieldTime: 3,
+      shieldCap: 0.25,
+      growthDmg: 0.02,
+      growthLimit: 5,
+      growthPeriod: 1,
+      growthHold: 3,
+      rules: [
+        {
+          id: 1,
+          on: 'hit',
+          action: { type: 'burst', center: 'victim', radius: 3, delay: 0.3, targets: 8, share: 0.1 },
+        },
+        { id: 2, on: 'hit', action: { type: 'pierce', radius: 5, halfWidth: 0.6, targets: 4, share: 0.2 } },
+        { id: 3, on: 'hit', every: 3, cooldown: 1, action: { type: 'chain', radius: 4, targets: 5, share: 0.2 } },
+      ],
+    });
 }
 
 /** The same army siege, with the hero choosing spells and a defensive post at night. */

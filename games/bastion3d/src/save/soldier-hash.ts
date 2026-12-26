@@ -5,6 +5,7 @@ import type { UnitOrder } from '@wc3dev/rts/sim';
 import { isHealer } from '../data/priest.ts';
 import type { Ailments } from '../units/ailments.ts';
 import { SOL } from '../units/units.ts';
+import { battleHash } from './troop-hash.ts';
 
 const SOL_NUMS = [
   'id',
@@ -42,6 +43,7 @@ export function soldiersHash(h: Hasher): void {
     h.num(s.alive ? 1 : 0).num(s.dying ? 1 : 0);
     ministryHash(h, s);
     ailmentsHash(h, s);
+    if (s.battle) battleHash(h, s.battle);
     for (const k of SOL_NUMS) h.num(s[k]);
     orderHash(h, s.order);
     h.num(s.qn);

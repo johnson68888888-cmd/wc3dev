@@ -32,8 +32,7 @@ import type { BuildingId, DropId, ZombieId } from './ids.ts';
 import { freshLoot } from './loot-state.ts';
 import { freshFronts } from './weapon-fronts.ts';
 
-/** A queued wave zombie: map side 0..3, type, spawn time, rank (ELITE or a purchased ram, 0: none), its wave; `sq`
- *  the horde commander's squad slot + 1, `at` the nest (building id) it comes out of instead of a side. */
+/** A wave zombie. sq is the squad slot + 1, at the nest id if not spawning from a side. */
 type Spawn = {
   side: number;
   type: ZType;
@@ -162,6 +161,7 @@ const freshProgress = (rules: GameRules, diff: number) => ({
   research: [] as { id: BuildingId; key: ResearchKey; seconds?: number; pick?: Branch; end: number }[],
   legion: { points: 0, dmg: 0, speed: 0 },
   unitBoosts: {} as import('../data/unit-boost.ts').UnitBoosts,
+  troopWar: { shared: [], queue: [] } as import('../units/troop-state.ts').TroopWar,
   streak: 0,
   streakT: 0,
   streakTier: -1,

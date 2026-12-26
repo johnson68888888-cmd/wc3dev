@@ -23,6 +23,7 @@ import { G } from '../sim/game-state.ts';
 import { floatText } from './float-text.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { meltMsg } from './present-logic.ts';
+import { troopImpact } from './troop-strikes.ts';
 
 /** (x, z) turned `deg` degrees around (hx, hz). */
 export function turned(hx: number, hz: number, x: number, z: number, deg: number): [number, number] {
@@ -149,6 +150,7 @@ function ceremony(x: number, y: number, z: number, slot: number, text: string, l
 /** Handlers by event kind, merged into present.ts's table. */
 export const GEAR_ON: readonly [number, OnEvent][] = [
   [E.chain, chain],
+  [E.troopBurst, troopImpact],
   [E.corpseBurst, (x, _y, z, r) => play(EVENT_FX.corpseBurst, x, 0, z, r)],
   [E.salvaged, salvaged],
   [E.lootMelt, meltOne],

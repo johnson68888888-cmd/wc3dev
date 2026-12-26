@@ -43,6 +43,7 @@ import {
   TK,
 } from './proj-store.ts';
 import { rankPromote } from './soldier-rank.ts';
+import { fieldHit, perchHit } from './troop-hit.ts';
 import { SOL, type Soldier } from './units.ts';
 
 export { P, PROJ_MAX, type ProjOpts, type ProjSave } from './proj-store.ts';
@@ -76,14 +77,15 @@ export function fireProj(
   crit = false,
   f: number = own >= 0 ? SOL[own].f : HUMAN,
   sun = 0,
-): void {
+): number {
   const i = P.add();
-  if (i < 0) return;
+  if (i < 0) return i;
   P.zi[i] = zi;
   P.zid[i] = Z.id[zi];
   P.tk[i] = TK.zombie;
   launch(i, sx, sy, sz, Z.x[zi], Z.z[zi], dmg, atk, o, own, crit, f);
   P.sun[i] = sun;
+  return i;
 }
 
 /** Moves projectile i one step; true when it arrived. */
@@ -236,6 +238,7 @@ function land(i: number): void {
     EV.emit(E.sunImpact, P.x[i], P.y[i], P.z[i], P.crit[i], sun);
   }
   BLAME.f = P.f[i];
+  const life = Z.hp[P.zi[i]];
   strike(
     P.zi[i],
     P.dmg[i],
@@ -247,6 +250,8 @@ function land(i: number): void {
     mine && P.own[i] === -1,
   );
   BLAME.f = -1;
+  if (P.perch[i]) perchHit(i, P.zi[i], life);
+  else if (s?.def.boost && s.id === P.oid[i] && !sun) fieldHit(s, P.zi[i], life, P.dmg[i], P.sx[i], P.sz[i]);
 }
 
 /** Soldier s's atk shot or blow hits zombie zi: a kill counts for s; applies hero legend effects. */

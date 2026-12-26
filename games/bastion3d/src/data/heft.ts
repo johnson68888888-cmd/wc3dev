@@ -35,4 +35,4 @@ function yieldTo(own: number, other: number): number {
 }
 
 /** What is left of a throw on a body of class `heft`. */
-export const throwShare = (heft: number): number => WEIGHT[heft] ** -THROW_BY;
+export const throwShare = (heft: number, weight = 0): number => (WEIGHT[heft] * (1 + weight)) ** -THROW_BY;

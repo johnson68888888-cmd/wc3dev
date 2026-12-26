@@ -14,6 +14,7 @@ import { ARMY } from '../data/army.ts';
 import {
   army,
   deputySiege,
+  empoweredArmy,
   fullSiege,
   heroSiege,
   hordeBaseSiege,
@@ -64,6 +65,30 @@ test('siege fought by 60 soldiers and a geared hero', async ({ bench }) => {
   const ms = (await run).latency.p50;
   console.log(`army step: ${ms.toFixed(2)} ms (median)`);
   expect(ms).toBeLessThan(budget);
+}, 60_000);
+
+test('aura, growth, shields, bursts, piercing and chains over 3000 siege zombies', async ({ bench }) => {
+  const budget = budgetMs('empowered army');
+  let steps = 0;
+  function beforeEach(): void {
+    if (steps++ % ARMY_WINDOW) return;
+    empoweredArmy();
+    for (let i = 0; i < 200; i++) siegeStep();
+    expect(G.troopWar.queue.length).toBeGreaterThan(0);
+  }
+  const ms = (await bench('empowered army (20 Hz)', { beforeEach }, siegeStep).run({ time: 2400 })).latency.p50;
+  console.log(`empowered army: ${ms.toFixed(3)} ms (median)`);
+  expect(ms).toBeLessThan(budget);
+}, 60_000);
+
+test('an empowered army stays inside the step allocation budget', () => {
+  const a = simAllocBytes({
+    module: 'games/bastion3d/src/dev/siege-fixture.ts',
+    setup: empoweredArmy.name,
+    step: siegeStep.name,
+  });
+  console.log('empowered army B/step', a.bytes);
+  expect(a.bytes, a.top).toBeLessThan(STEP_ALLOC_BUDGET);
 }, 60_000);
 
 test('flow field over the siege base', async ({ bench }) => {

@@ -9,6 +9,7 @@ import { ringOf } from '../heroes/shield-ring.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { GUEST } from './guest.ts';
+import { excessShield, type Trooper } from './troop-state.ts';
 import type { Soldier } from './units.ts';
 
 export interface Ailments {
@@ -54,13 +55,15 @@ export function ailmentStep(s: Soldier, dt: number): void {
 }
 
 /** Contracted giants are bosses themselves: nothing here moves or weakens them. */
-export const steady = (s: Soldier): boolean => heftOf(s.def) === HEFT.giant;
+export const steady = (s: Trooper): boolean => heftOf(s.def) === HEFT.giant;
+
+export const controlSeconds = (s: Trooper, seconds: number): number => seconds * (1 - (s.def.boost?.tenacity ?? 0));
 
 export function dazeSoldier(s: Soldier, seconds: number): void {
-  if (!steady(s)) s.daze = Math.max(s.daze, seconds);
+  if (!steady(s)) s.daze = Math.max(s.daze, controlSeconds(s, seconds));
 }
 export function bindSoldier(s: Soldier, seconds: number): void {
-  if (!steady(s)) s.bind = Math.max(s.bind, seconds);
+  if (!steady(s)) s.bind = Math.max(s.bind, controlSeconds(s, seconds));
 }
 export function hushSoldier(s: Soldier, seconds: number): void {
   if (!steady(s)) s.hush = Math.max(s.hush, seconds);
@@ -81,7 +84,7 @@ export function sunderSoldier(s: Soldier, by: number, seconds: number): void {
  *  of shields the iron guard does not budge. */
 export function shoveSoldier(s: Soldier, x: number, z: number, length: number): void {
   if (steady(s) || ringOf(s) || (s.def.guest && GUEST.rules.firm(s))) return;
-  const far = length * throwShare(heftOf(s.def));
+  const far = length * throwShare(heftOf(s.def), s.def.boost?.weight);
   s.shove = SHOVE_TIME;
   s.shoveX = (x * far) / SHOVE_TIME;
   s.shoveZ = (z * far) / SHOVE_TIME;
@@ -89,19 +92,23 @@ export function shoveSoldier(s: Soldier, x: number, z: number, length: number): 
 export const brokenArmor = (s: Soldier): number => (s.sunder > 0 ? s.sunderBy : 0);
 
 /** Whether the crowned stag's heart draws on s. */
-export function bloodDrained(s: Soldier): boolean {
+export function bloodDrained(s: Trooper): boolean {
   const c = G.stag;
   if (!c?.alive || steady(s) || !canHit(c.f, s.f)) return false;
   return (s.x - c.x) ** 2 + (s.z - c.z) ** 2 <= BLOOD_THIRST.radius ** 2;
 }
-export const drainedSpeed = (s: Soldier): number =>
-  (bloodDrained(s) ? BLOOD_THIRST.spd : 1) * (s.bind > 0 ? HOST_AILMENT.bind : 1);
-export const healingBonus = (s: Soldier): number => 1 + (s.def.boost?.healing ?? 0);
-export const healingPenalty = (s: Soldier): number => (bloodDrained(s) ? BLOOD_THIRST.heal : 1);
+export function drainedSpeed(s: Soldier): number {
+  const speed = (bloodDrained(s) ? BLOOD_THIRST.spd : 1) * (s.bind > 0 ? HOST_AILMENT.bind : 1);
+  return speed < 1 && s.def.boost?.slowResist ? speed + (1 - speed) * s.def.boost.slowResist : speed;
+}
+export const healingBonus = (s: Trooper): number => 1 + (s.def.boost?.healing ?? 0);
+export const healingPenalty = (s: Trooper): number => (bloodDrained(s) ? BLOOD_THIRST.heal : 1);
 
 /** Gives s back up to `amount` health; returns how much it took. Every heal of a soldier goes through here. */
-export function mend(s: Soldier, amount: number): number {
+export function mend(s: Trooper, amount: number): number {
   const was = s.hp;
-  s.hp = Math.min(s.def.hp, was + amount * healingPenalty(s) * healingBonus(s));
+  const total = was + amount * healingPenalty(s) * healingBonus(s);
+  s.hp = Math.min(s.def.hp, total);
+  if (total > s.hp && s.def.boost?.overheal) excessShield(s, total - s.hp);
   return s.hp - was;
 }

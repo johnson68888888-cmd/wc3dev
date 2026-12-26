@@ -28,19 +28,14 @@ import { astar, type Path } from '../world/flow.ts';
 import { type Ailments, brokenArmor, noAilments } from './ailments.ts';
 import { GUEST } from './guest.ts';
 import { rankedDef } from './soldier-rank.ts';
+import { troopWound } from './troop-defense.ts';
+import { activeUntil, type Trooper } from './troop-state.ts';
 
-export interface Soldier extends Ailments {
+export interface Soldier extends Ailments, Trooper {
   id: SoldierId;
-  /** its faction (data/factions.ts) */
-  f: FactionId;
   ai: boolean;
   /** index in SOL; zombies keep it as their target */
   slot: number;
-  def: UnitDef;
-  x: number;
-  z: number;
-  yaw: number;
-  hp: number;
   alive: boolean;
   /** dead, body on the ground until it rises as a zombie */
   dying: boolean;
@@ -125,7 +120,7 @@ export function uClear(): void {
   SOL_IDS.next = 1;
 }
 
-const INITIAL_MINISTRY = { dying: false, sanctified: false, autoHeal: true, healReady: 0 };
+const INITIAL_SOLDIER = { battle: null, dying: false, sanctified: false, autoHeal: true, healReady: 0 };
 /** Adds a soldier of faction f (default: the faction that fields `key`) in the first free slot. */
 export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielderOf(key)): Soldier {
   const k = SOL.findIndex((s) => !s.alive && !s.dying);
@@ -143,7 +138,7 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
     yaw: Math.PI,
     hp: def.hp,
     alive: true,
-    ...INITIAL_MINISTRY,
+    ...INITIAL_SOLDIER,
     ...noAilments(),
     path: null,
     pi: 0,
@@ -255,8 +250,8 @@ function summonTake(s: Soldier): number {
   return s.def.summon && setLive('winter') >= 2 ? SETS.winter.take : 1;
 }
 /** Damages soldier s by an atk hit of dmg, scaled by its armor type and cut by its armor. */
-export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exact = false): void {
-  if (!s.alive || DEV.god) return;
+export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exact = false, attacker = -1): void {
+  if (!s.alive || DEV.god || (s.battle && activeUntil(s.battle.immuneEnd))) return;
   const h = G.hero;
   if (s.def.hero && (h.st.unbowed > 0 || h.st.bladestorm > 0)) return;
   const wound = (s.def.hero ? 1 : summonTake(s)) * (1 - domainBoon('court'));
@@ -264,7 +259,8 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exac
   const share = exact ? 1 : wound * held;
   const hit = s.def.guest ? GUEST.rules.take(s, dmg, share) : dmg;
   const was = s.hp;
-  s.hp -= GUEST.rules.ward(s.f, s.x, s.z, hit * share);
+  const loss = GUEST.rules.ward(s.f, s.x, s.z, hit * share);
+  troopWound(s, loss, attacker, exact);
   s.hitT = G.time;
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));
   EV.emit(E.soldierHit, s.x, 0, s.z);

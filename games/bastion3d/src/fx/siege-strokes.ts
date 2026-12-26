@@ -9,6 +9,7 @@ import { clearScars } from '../scar/stage.ts';
 import { E } from '../sim/events.ts';
 import { onFxStep } from './fx.ts';
 import { flushStrikes } from './strike-batch.ts';
+import { clearTroopStrikes } from './troop-strikes.ts';
 
 const bursts: typeof Bursts = drawn;
 /** Metres round a strike that must be on screen for it to be drawn. */
@@ -18,6 +19,7 @@ export function clearStrikes(): void {
   bursts.clear();
   clearKing();
   clearScars();
+  clearTroopStrikes();
   flushStrikes();
 }
 export function burstFx(kind: BurstKind, x: number, z: number, r: number, yaw = 0): void {

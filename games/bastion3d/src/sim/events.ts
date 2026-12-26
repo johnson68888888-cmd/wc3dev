@@ -251,6 +251,8 @@ export const E = {
   fatherRewind: 129,
   /** x, z = the middle of a neutral domain won whole, v = the gold it paid, id = its row in DOMAINS. */
   domainWon: 130,
+  /** x, z and v = centre and radius in metres captured when a soldier prepared a strike. */
+  troopBurst: 132,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */

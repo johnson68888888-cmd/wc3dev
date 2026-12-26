@@ -122,7 +122,8 @@ import { restoreGrids, saveGridInputs } from './save-grid.ts';
 // 121: the skills of the horde's elites and troops: wounds, silence, howls and leaps.
 // 122: no blood forge, soul box or shop gear on Gear; no lookout or oil barrel.
 // 123: per-kind boosts for the human army.
-export const SAVE_VERSION = 123;
+// 124: troop combat clocks, delayed blows and the occupant responsible for a garrison shot.
+export const SAVE_VERSION = 124;
 
 type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
@@ -200,7 +201,11 @@ function restoreSoldiers(sol: Save['sol']): void {
   SOL.length = 0;
   for (const u of sol.list) {
     const raw = UDEF[u.def];
-    const def = raw.hero ? heroDef() : raw.summon ? ghoulDef(u.summonLv || 1) : rankedDef(raw, rankOf(u.kills), u.f);
+    const def = raw.hero
+      ? heroDef()
+      : raw.summon
+        ? ghoulDef(u.summonLv || 1)
+        : rankedDef(raw, rankOf(u.kills), u.f, u.battle?.stacks);
     SOL.push({ ...medicDefaults(), ...u, def });
   }
   SOL_IDS.next = sol.next;
