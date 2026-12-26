@@ -18,8 +18,10 @@ export function mageCast(id: string, x: number, z: number): void {
 
 /** These births and transformations also put up a public banner, so never pan towards a hidden nest. */
 export function calamityArrival(form: CalamityId): void {
-  if (form === 'V12' && resolvedVoiceLang() === 'en') speakLine('en:pale-widow:select', MIX.lord);
-  else notice(`unit-${GUARD_KEY[form]}-select`, MIX.guard);
+  if (form === 'V12' && resolvedVoiceLang() === 'en') {
+    notice('unit-pale-widow-select', MIX.veil);
+    speakLine('en:pale-widow:select', MIX.lord);
+  } else notice(`unit-${GUARD_KEY[form]}-select`, MIX.guard);
 }
 
 const SIGNATURE = new Set([

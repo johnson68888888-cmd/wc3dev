@@ -39,7 +39,8 @@ test('the last model of a disappearing foe selects its body', () => {
   listen(E.zombieDie, 2, 3, GUARD_RANK.N02, ZTYPE.fat);
   listen(E.zombieDie, 2, 3, GUARD_RANK.V12, ZTYPE.fat);
   listen(E.zombieDie, 2, 3, -(HOST.findIndex((u) => u.id === 'U04') + 1), ZTYPE.fat);
-  expect(heard()).toEqual(['body-heavy-die', 'body-wings-die', 'body-robe-die', 'body-bug-die']);
+  listen(E.zombieDie, 2, 3, -(HOST.findIndex((u) => u.id === 'F02') + 1), ZTYPE.fat);
+  expect(heard()).toEqual(['body-heavy-die', 'body-wings-die', 'body-robe-die', 'body-bug-die', 'body-burden-die']);
 });
 
 test('a muffled swarm cannot reserve a key. Nearby attackers share a pair of sounds per type', () => {
@@ -76,6 +77,7 @@ test('a masked emperor and a transformed bat use wordless calls. The widow speak
   expect(speak.mock.calls.map((c) => c[0])).toEqual([
     'unit-fallen-emperor-select',
     'unit-eclipsed-god-select',
+    'unit-pale-widow-select',
     'en:pale-widow:select',
     'unit-blood-ancestor-select',
   ]);

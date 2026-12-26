@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { soundField, speechAt } from '../audio/battle.ts';
 import { HOST, type HostType, type Technique } from '../data/legion.ts';
 import { FINISHERS } from '../data/legion-sound.ts';
-import { HOST_BEATS, HostPlayback, hearMove, hostImpact } from './sound.ts';
+import { HOST_BEATS, HostPlayback, hearBurden, hearMove, hostImpact } from './sound.ts';
 
 vi.mock('../audio/battle.ts', () => ({ soundField: vi.fn(), speechAt: vi.fn() }));
 beforeEach(() => {
@@ -13,6 +13,36 @@ beforeEach(() => {
 function actor() {
   return { owner: 11, sound: new HostPlayback(), pose: { x: 9, z: 6, turn: 0 } };
 }
+test('F02 steps on the two foot plants. He never replays missing footfalls or grunts through a swing', () => {
+  const source = actor();
+  const calls = vi.mocked(soundField).mock.calls;
+  const track = (phase: number, hp: number, at: number, cast = false) => hearBurden(source, phase, hp, at, cast);
+  track(0.49, 950, 0);
+  track(0.5, 950, 0.02);
+  track(0.5, 950, 0.02);
+  track(0.51, 945, 0.03);
+  track(0.81, 945, 0.21);
+  track(1, 945, 0.33);
+  expect(calls.map((c) => c[2])).toEqual(['body-burden-step', 'body-burden-wound', 'body-burden-step']);
+  track(-1, 900, 0.4, true);
+  track(1.5, 900, 0.49);
+  track(5.2, 700, 5);
+  source.owner++;
+  track(8, 200, 5.1);
+  track(8.5, 0, 5.2);
+  expect(calls).toHaveLength(3);
+});
+
+test('F02 draws breath once and the exhalation peaks at the first strike of his finisher', () => {
+  const move = HOST.find((u) => u.id === 'F02')?.moves.find((m) => m.key === 'R');
+  if (!move) throw new Error('F02 needs a finisher');
+  const beats = HOST_BEATS.get(move) ?? [];
+  const breath = beats.filter((b) => b.clip.startsWith('unit-F02-'));
+  expect(breath.map((b) => b.clip)).toEqual(['unit-F02-select', 'unit-F02-order']);
+  expect(breath[0].at).toBe(0);
+  expect(Math.abs(breath[1].at + 0.98 - move.events[0].time)).toBeLessThan(0.05);
+});
+
 test('every technique has a release and contact on its own clock', () => {
   for (const unit of HOST) for (const move of unit.moves) verifyTrack(unit, move);
 });

@@ -95,9 +95,11 @@ export const GESTURES: Record<string, readonly Gesture[]> = {
 type Accent = readonly [clip: BattleClip, db: number, prelude: number, strike?: number];
 export const FINISHERS: Record<string, readonly Accent[]> = {
   F02: [
-    ['cast-F02', -5, 0],
-    ['unit-F02-select', -11, 1.24],
-    ['atk-shell', -8, 2.66],
+    ['unit-F02-select', 0, 0],
+    ['cast-F02', -8, 0.39],
+    // His grunt crests 0.98 s into the take, just before the hammer lands at 3.10 s.
+    ['unit-F02-order', 0, 2.115],
+    ['atk-shell', -11, 2.66],
     ['cast-F02-hit', -2, 0, 0],
     ['atk-rock', -11, 0, 4],
     ['atk-rock', -12, 0, 10],

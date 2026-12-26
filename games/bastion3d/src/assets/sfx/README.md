@@ -9,7 +9,7 @@ A bank is a storage format. No performance is assembled from words from differen
 | `sfx-voices-en` | 126 | English acknowledgements, hero and boss lines, battlefield reports |
 | `sfx-landscape` | 9 | Stereo day, night, rain, snow, settlement, water, fire, nursery and horde loops |
 | `sfx-works` | 131 | Building selections, construction, damage, gates, garrisons and production |
-| `sfx-bodies` | 251 | Creature calls, feet, equipment, wounds and falls |
+| `sfx-bodies` | 254 | Creature calls, feet, equipment, wounds and falls |
 | `sfx-combat` | 126 | Weapon releases, hits, hero skills and boss abilities |
 | `sfx-signals` | 59 | Commands, resources, research, alerts, loot and outcomes |
 
@@ -20,6 +20,9 @@ A bank is a storage format. No performance is assembled from words from differen
   from the previous bank for the Watcher, Blademaster, ogre and firebearer. See [credits](CC0-SOURCES.txt).
 - The effects combine original recordings, existing game sound effects, procedural sound design and offline
   processing. The music is unchanged.
+- F02's two breaths, weighted footfalls and harness movement follow his body and swing. The widow uses a single
+  English performance with a falling cadence, with her veil and parasol recorded separately. The winged form
+  has no spoken lines.
 - The source masters run at 48 kHz. Localized effects and speech use mono, positioned through the existing spatial
   buses. Landscape loops keep their stereo field and wrap the ends into the encoder padding. Other slices have
   96 ms of silence on each side. Padding lies outside the manifest ranges.

@@ -15,7 +15,7 @@ import { handOver, performing, stoodAt } from './birth.ts';
 import { hostBody } from './body.ts';
 import type { default as FX, HostAct, HostPose } from './effects.d.mts';
 import effects from './effects.mjs';
-import { HostPlayback, hearMove } from './sound.ts';
+import { HostPlayback, hearBurden, hearMove } from './sound.ts';
 
 type HostRig = ReturnType<typeof FX.createHostRig>;
 interface Slot {
@@ -131,13 +131,17 @@ function draw(slot: Slot, a: number, lag: number): void {
   const unit = HOST[Z.host[i] - 1];
   const state = G.cohorts[Z.id[i]];
   const age = Math.max(0, Z.mt[i] - lag);
-  if (!state || state.move < 0 || Z.state[i] === ZSTATE.dying) slot.sound.move = undefined;
-  if (Z.state[i] === ZSTATE.dying) {
+  const dying = Z.state[i] === ZSTATE.dying;
+  const casting = !!state && state.move >= 0 && !dying;
+  const walking = !casting && !dying && Z.mode[i] === ANIM.move;
+  const phase = walking ? lerp(Z.pph[i], Z.ph[i], a) / TAU : -1;
+  if (unit.id === 'F02') hearBurden(slot, phase, dying ? 0 : Z.hp[i], G.time - lag, casting);
+  if (!casting) slot.sound.move = undefined;
+  if (dying) {
     pose.drop -= unit.height * Math.max(0, age / rig.dur[4] - 0.76);
     rig.sample(4, Math.min(age, rig.dur[4]));
-  } else if (state && state.move >= 0) cast(i, slot, unit.moves[state.move], age, unit);
-  else if (Z.mode[i] === ANIM.move)
-    rig.sample(1, ((lerp(Z.pph[i], Z.ph[i], a) / TAU) % 1) * rig.dur[1], undefined, actOf(state, 0));
+  } else if (casting) cast(i, slot, unit.moves[state.move], age, unit);
+  else if (walking) rig.sample(1, (phase % 1) * rig.dur[1], undefined, actOf(state, 0));
   else rig.sample(0, (G.time - (stoodAt(state) ?? -Z.vr[i])) % rig.dur[0], undefined, actOf(state, 0));
 }
 export function finishHostView(a: number, lag: number): void {

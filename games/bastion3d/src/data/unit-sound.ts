@@ -92,7 +92,7 @@ const PARTS = {
   'blood-warlock': ['robe', 'atk-blood', 'atk-bloodhit'],
   'blood-headsman': ['heavy', 'atk-great', 'atk-steel'],
   'blood-coffin': ['stone', 'atk-dark', 'atk-burst'],
-  F02: ['giant', 'atk-hammer', 'atk-blast'],
+  F02: ['burden', 'atk-hammer', 'atk-blast'],
   F04: ['flesh', 'atk-blood', 'atk-bloodhit'],
   F06: ['wings', 'atk-jaw', 'atk-burst'],
   F08: ['giant', 'atk-smash', 'atk-blast'],

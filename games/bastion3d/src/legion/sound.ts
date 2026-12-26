@@ -3,6 +3,7 @@ import { soundField, speechAt } from '../audio/battle.ts';
 import { type BattleClip, MIX } from '../data/battle-sound.ts';
 import { HOST, type HostType, type Strike, type Technique } from '../data/legion.ts';
 import { FINISHERS, GESTURES } from '../data/legion-sound.ts';
+import { UNIT_SOUNDS } from '../data/unit-sound.ts';
 
 interface Beat {
   at: number;
@@ -54,6 +55,24 @@ export class HostPlayback {
   owner = -1;
   time = 0;
   next = 0;
+  bodyOwner = -1;
+  plant = -1;
+  health = 0;
+  lastSeen = -1;
+}
+
+/** F02's feet plant at 0 and 0.5 of Walk. Start afresh on entry, on a new rig owner or after a camera cut. */
+export function hearBurden(source: Source, phase: number, hp: number, now: number, casting: boolean): void {
+  const { sound, owner, pose } = source;
+  const plant = phase < 0 ? -1 : Math.floor(phase * 2);
+  if (sound.bodyOwner === owner && now >= sound.lastSeen && now - sound.lastSeen <= 0.25 && hp > 0) {
+    if (sound.plant >= 0 && plant > sound.plant) soundField(pose.x, pose.z, UNIT_SOUNDS.F02.step, MIX.tread);
+    if (!casting && hp < sound.health) soundField(pose.x, pose.z, UNIT_SOUNDS.F02.wound, MIX.guard, 0.75);
+  }
+  sound.bodyOwner = owner;
+  sound.plant = plant;
+  sound.health = hp;
+  sound.lastSeen = now;
 }
 // Contacts can outlive a rig (F08 acid) and belong to the simulation's final aim, even after a stun or a save.
 export function hostImpact(x: number, index: number, z: number, strike: number, slot: number): void {

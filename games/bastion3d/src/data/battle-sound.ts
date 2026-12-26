@@ -15,6 +15,8 @@ export const MIX = {
   volley: { gap: 1350, tier: 1, vol: 0.44, jitter: 0.01 },
   rotary: { gap: 360, tier: 0, vol: 0.39, jitter: 0.02 },
   step: { gap: 225, tier: 0, vol: 0.26, jitter: 0.065 },
+  tread: { gap: 210, tier: 1, vol: 0.42, jitter: 0.046 },
+  veil: { gap: 3500, tier: 1, vol: 0.16, jitter: 0.02 },
   wound: { gap: 185, tier: 0, vol: 0.28, jitter: 0.07 },
   blow: { gap: 94, tier: 0, vol: 0.52, jitter: 0.045 },
   swarm: { gap: 275, tier: 0, vol: 0.38, jitter: 0.055 },
