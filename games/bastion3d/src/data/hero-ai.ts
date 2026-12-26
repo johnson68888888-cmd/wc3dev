@@ -21,7 +21,7 @@ export const HERO_AI = {
   arrived: 3,
   threatR: 45,
   gunDps: 40,
-  maxRatio: 1.35,
+  maxRatio: 1.6,
   distance: 100,
   lootR: 18,
   aimCell: 5,

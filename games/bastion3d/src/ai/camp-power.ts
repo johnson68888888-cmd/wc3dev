@@ -1,14 +1,14 @@
 // What a neutral camp's guards are worth on the units/power.ts scale, for the hero's ranking and the army's push.
 
 import { CAMPS } from '../data/camps.ts';
-import { BROOD_STATS } from '../data/foe-stats.ts';
+import { BROOD_STATS, type FoeStats } from '../data/foe-stats.ts';
 import { GUARD_STATS, HALL_POSTS, type HallSite } from '../data/hall-posts.ts';
-import { type ZombieType, ZT } from '../data/zombies.ts';
+import { ZT } from '../data/zombies.ts';
 import type { G } from '../sim/game-state.ts';
 import { defPower } from '../units/power.ts';
 
 // Only tier and clearing are public over fog. Estimate a full garrison without inspecting unseen guards.
-function guardPower(t: ZombieType, health: number, hit: number): number {
+function guardPower(t: FoeStats & { evade?: number }, health: number, hit: number): number {
   return defPower({
     dmg: t.dmg * hit,
     rate: t.rate,
@@ -19,10 +19,9 @@ function guardPower(t: ZombieType, health: number, hit: number): number {
     evade: t.evade,
   });
 }
-/** Each camp tier's guard power (units/power.ts scale). The leader counts as an ordinary body of its size with a share
- *  of its health: the margins of the hero and the army (claim.ts, hero-move.ts, push.ts) are tuned to this estimate. */
+/** Each camp tier's guard power (units/power.ts scale): the leader by its own row, without its skills. */
 const TIER_POWER = CAMPS.tiers.map((t, tier) => {
-  let sum = guardPower(ZT[t.leader], BROOD_STATS[tier].hp / t.hpMul / ZT[t.leader].hp, t.pow);
+  let sum = guardPower(BROOD_STATS[tier], 1, t.leaderPow);
   for (const k of t.guards) sum += guardPower(ZT[k], t.hpMul, t.pow);
   return sum;
 });

@@ -60,21 +60,22 @@ export const SPECIAL_STATS = {
   father: row(t`哀恸天父`, 'boss', [2560, 45, 45, 10, 2, 1.608, 3, 1.1], 'heavy', 'siege', heavy),
 } as const;
 /** The legion, by its actors' ids. The moves (data/legion-tracks.json, host-skills.ts, host-elders.ts) say how each
- *  blow lands; a skill has its own amount, the basic blow takes `dmg`. */
+ *  blow lands; a skill has its own amount, the basic blow takes `dmg`. Troops wear armor by build: shell 3, bulk 2,
+ *  patchwork 1; the quick and the far-reaching none. */
 export const LEGION_STATS = {
   F02: row(t`断日傀皇`, 'boss', [3270, 78, 35.1, 6.49, 2.15, 1.83, 3, 1.2], 'heavy', 'siege', giant),
   F04: row(t`血茧圣母`, 'boss', [3270, 70, 31.5, 10.5, 1.94, 1.66, 3, 1.3], 'heavy', 'siege', giant),
   F06: row(t`三首噬魂龙`, 'boss', [3270, 92, 41.4, 5.92, 1.65, 1.53, 3, 1.4], 'heavy', 'siege', giant),
   F08: row(t`断枷狱主`, 'boss', [3270, 93, 41.85, 5.51, 1.98, 1.86, 3, 1.3], 'heavy', 'siege', giant),
   U01: row(t`负城巨尸`, 'troop', [795, 57, 25.65, 3.14, 1.82, 1.64, 3, 0.8], 'heavy', 'siege', heavy),
-  U02: row(t`腐囊炮兽`, 'troop', [795, 57, 25.65, 7.9, 2.12, 1.55, 0, 0.78], 'heavy', 'normal', heavy),
+  U02: row(t`腐囊炮兽`, 'troop', [795, 57, 25.65, 7.9, 2.12, 1.55, 2, 0.78], 'heavy', 'normal', heavy),
   U03: row(t`骨面夜枭`, 'troop', [795, 57, 25.65, 2.61, 1.49, 2.65, 0, 0.5], 'heavy', 'normal', heavy),
-  U04: row(t`裂地潜虫`, 'troop', [795, 57, 25.65, 2.02, 1.42, 1.6, 0, 0.7], 'heavy', 'normal', heavy),
+  U04: row(t`裂地潜虫`, 'troop', [795, 57, 25.65, 2.02, 1.42, 1.6, 3, 0.7], 'heavy', 'normal', heavy),
   U05: row(t`绯纱殓母`, 'troop', [795, 57, 25.65, 6.4, 1.66, 2.25, 0, 0.4], 'heavy', 'normal', heavy),
   U06: row(t`引魂魇`, 'troop', [795, 57, 25.65, 6.1, 1.84, 2.25, 0, 0.45], 'heavy', 'normal', heavy),
-  S02: row(t`错臂缝尸`, 'troop', [795, 57, 25.65, 2.16, 1.25, 2.21, 0, 0.5], 'heavy', 'normal', heavy),
+  S02: row(t`错臂缝尸`, 'troop', [795, 57, 25.65, 2.16, 1.25, 2.21, 1, 0.5], 'heavy', 'normal', heavy),
   S04: row(t`拼骨尸犬`, 'troop', [795, 57, 25.65, 1.95, 1, 3.67, 0, 0.45], 'heavy', 'normal', heavy),
-  S06: row(t`双生缝尸`, 'troop', [795, 57, 25.65, 2.25, 1.31, 1.98, 0, 0.5], 'heavy', 'normal', heavy),
+  S06: row(t`双生缝尸`, 'troop', [795, 57, 25.65, 2.25, 1.31, 1.98, 2, 0.5], 'heavy', 'normal', heavy),
   E02: row(t`铆骨刑卫`, 'elite', [1110, 83, 37.35, 4.47, 1.73, 1.98, 3, 0.8], 'heavy', 'siege', heavy),
   E04: row(t`双首猎爵`, 'elite', [1110, 83, 37.35, 3.21, 1.31, 2.65, 3, 0.7], 'heavy', 'siege', heavy),
   E06: row(t`裂音女妖`, 'elite', [1110, 83, 37.35, 7.3, 1.77, 2.25, 3, 0.6], 'heavy', 'siege', heavy),
