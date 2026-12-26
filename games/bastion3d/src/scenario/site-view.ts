@@ -89,7 +89,6 @@ function rebuild(): void {
     if (s.slot !== undefined) models.remove(s.slot);
     s.label.geometry.dispose();
   }
-  clearFieldHalls();
   clearGroundProps(models);
   root.clear();
   shown = [];
@@ -150,12 +149,16 @@ function paint(s: Shown, k: number): void {
   label.anchor(camera, p.x, s.top, p.z);
 }
 
-/** The guest renderers use landmark indices. Rebind them before the first unit frame on another map. */
+const changed = (): boolean => builtVer !== LAYOUT.mapVer || builtDoc !== LAYER.doc;
+
+/** Discard the previous map's indices before the guest renderers run. Place the models after the other
+ *  buildings as usual so the order of seeded flame and particle effects stays the same. */
 export function syncSites(): void {
-  if (builtVer !== LAYOUT.mapVer || builtDoc !== LAYER.doc) rebuild();
+  if (changed()) clearFieldHalls();
 }
 
 export function mapView(): void {
+  if (changed()) rebuild();
   for (let k = 0; k < shown.length; k++) paint(shown[k], k);
   updateTufts(models);
   models.update();
