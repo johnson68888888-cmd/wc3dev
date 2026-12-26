@@ -7,7 +7,6 @@ import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { Snd } from '../audio/sound.ts';
 import { STORM, WEATHER_LOOK } from '../data/weather.ts';
-import { fireLevel } from '../fire/fire-sound.ts';
 import { CAM } from '../render/camera.ts';
 import { scene } from '../render/render.ts';
 import { GU } from '../render/uniforms.ts';
@@ -34,7 +33,6 @@ export function weatherBuild(): void {
   fall.show(w.fall, PREFS.weatherDensity);
   GU.uWet.value = w.wet;
   GU.uSnow.value = MAP.biome === 'snow' ? 1 : 0;
-  Snd.setWeather(MAP.weather);
   storm = MAP.weather === 'rain' ? new Storm(MAP.seed) : null;
   flicker = 0;
   wind.reset(MAP.seed, MAP.weather);
@@ -51,7 +49,6 @@ export function weatherStep(dt: number): void {
   fall.show(w.fall, PREFS.weatherDensity);
   if (w.fall) fall.centre.set(CAM.tx, groundY(CAM.tx, CAM.tz) + w.fall.box[1] / 2, CAM.tz);
   bolt.step(dt);
-  if (!NO_DRAW && Snd.on) Snd.setFire(fireLevel(CAM.tx, CAM.tz));
   if (!storm || NO_DRAW || !Snd.on) return;
   if (flicker > 0) {
     flicker -= dt;

@@ -6,6 +6,7 @@ import { fieldRank, guardOffset, ZOMBIE, type ZombieType, ZRANK } from '../data/
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { shieldStruck } from '../heroes/shield-wall.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { E, EV } from '../sim/events.ts';
 import { blowOn } from '../units/combat-stats.ts';
 import type { Soldier } from '../units/units.ts';
 import { engageFather } from './father.ts';
@@ -27,6 +28,7 @@ export function zombieAttack(
     return;
   }
   if (contactTick(i, dt, T, rank)) {
+    plainContact(i, rank);
     if (steer.atkU) {
       const damage = T.dmg * zPow(i);
       if (burstRank(rank)) rankBurst(i, steer.atkU);
@@ -41,6 +43,11 @@ export function zombieAttack(
   const brake = brakeRate(rank);
   Z.vx[i] *= brake;
   Z.vz[i] *= brake;
+}
+
+function plainContact(i: number, rank: number): void {
+  if (rank === ZRANK.none || rank === ZRANK.bloat || rank === ZRANK.breaker)
+    EV.emit(E.zombieBlow, Z.x[i], 0, Z.z[i], rank, Z.type[i]);
 }
 
 function contactTick(i: number, dt: number, T: ZombieType, rank: number): boolean {

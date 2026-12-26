@@ -1,5 +1,7 @@
 // Plays the calamities: charges from the clock of a clip, blows from the omens, the pulls out of the nest.
+
 import { cueAt } from '../audio/sound-at.ts';
+import { calamityCharge } from '../audio/sovereigns.ts';
 import type { CalamityId } from '../data/calamity.ts';
 import { CALAMITY_CUES, type CalamitySound } from '../data/calamity-cues.ts';
 import { CALAMITY_BLOWS, CALAMITY_CHARGES, calamitySoundDue } from '../data/calamity-sound.ts';
@@ -89,7 +91,11 @@ function hearCharges(lag: number): void {
     const t = m.t - lag * m.rate;
     const was = heard.get(m.who);
     const to = was?.clip === m.clip && t >= was.to ? was.to : 0;
-    if (t > 0) through(m.hand.lens, () => say(m.x, m.z, calamitySoundDue(CALAMITY_CHARGES[m.clip], to, t)));
+    if (t > 0)
+      through(m.hand.lens, () => {
+        if (to <= 0) calamityCharge(m.form, m.clip, worldX(m.x), worldZ(m.z));
+        say(m.x, m.z, calamitySoundDue(CALAMITY_CHARGES[m.clip], to, t));
+      });
     heard.set(m.who, { clip: m.clip, to: Math.max(0, t) });
   }
 }

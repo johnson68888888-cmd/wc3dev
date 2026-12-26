@@ -112,6 +112,7 @@ function payIncome(): void {
     const gold = deposit(f, 'gold', income.gold);
     const wood = deposit(f, 'wood', income.wood);
     runGain(IN.eco, gold, wood);
+    if (gold > 0 || wood > 0) EV.emit(E.income, 0, 0, 0, Number(gold > 0), Number(wood > 0));
     sawDeplete(wood >= income.wood ? Number.POSITIVE_INFINITY : Math.ceil(wood / G.rules.incomeMul));
   }
 }

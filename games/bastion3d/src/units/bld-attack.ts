@@ -10,6 +10,7 @@ import { isMortar } from '../data/frontier.ts';
 import { MORTAR } from '../data/siege.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { E, EV } from '../sim/events.ts';
 import { HUMAN, isEnemy } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { groundRegion, nearestFree } from '../world/flow.ts';
@@ -25,7 +26,7 @@ import { fireAtBld } from './proj-foe.ts';
 import { fieldRelease, fieldShot } from './release.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uHeading, uSettle } from './unit-orders.ts';
-import { type Soldier, uGo } from './units.ts';
+import { type Soldier, UNIT_INDEX, uGo } from './units.ts';
 
 /** Find an accessible firing position on the near side, outside a mortar's blind spot.
  * The walker checks range along the way and stops as soon as it can hit. */
@@ -119,6 +120,7 @@ function attack(s: Soldier, b: Building, dt: number): void {
   s.shotT = 0;
   const r = rollShot(s);
   if (s.def.melee) {
+    EV.emit(E.unitBlow, s.x, 0, s.z, Number(r.crit), UNIT_INDEX[s.def.key]);
     bDamage(b, r.dmg, s.def.atkType);
     return;
   }

@@ -2,7 +2,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
 import { WILD_RANK } from '../data/frontier.ts';
+import { GUARD_IDS, GUARD_KEY, GUARD_RANK } from '../data/hall-posts.ts';
 import { zombieVoiceKey } from '../data/horde-ack.ts';
+import { HOST } from '../data/legion.ts';
 import { LORD_RANK } from '../data/lords.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 
@@ -63,6 +65,21 @@ it('plays the select voice of a clicked zombie row via Snd.ack', () => {
   expect(spy).toHaveBeenCalledTimes(1);
   expect(spy.mock.calls[0]?.[0]).toBe('witch');
   expect(spy.mock.calls[0]?.[2]).toBe('select');
+});
+
+it('uses the current form or legion model even if the packed row previously held somebody else', () => {
+  const spy = vi.spyOn(Snd, 'ack').mockImplementation(() => {});
+  const i = zSpawn(ZTYPE.fat, 0, 0, true, 1);
+  for (const guard of GUARD_IDS) {
+    Z.rank[i] = GUARD_RANK[guard];
+    ackZombie(i);
+    expect(spy.mock.lastCall?.[0], guard).toBe(GUARD_KEY[guard]);
+  }
+  for (const [k, u] of HOST.entries()) {
+    Z.host[i] = k + 1;
+    ackZombie(i);
+    expect(spy.mock.lastCall?.[0]).toBe(u.id);
+  }
 });
 
 it('throttles repeated boss and ranked battle callouts until reset', () => {

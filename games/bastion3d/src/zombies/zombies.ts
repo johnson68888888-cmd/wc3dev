@@ -262,5 +262,5 @@ export function zWake(i: number, relay = true): void {
   Z.wakeT[i] = 0;
   // A delayed camp alarm must not reawaken the guard that raised it and has already gone back to sleep.
   if (relay) zEach(Z.x[i], Z.z[i], ZOMBIE.alarmR, wakeVisit);
-  EV.emit(E.zombieWake, Z.x[i], 0, Z.z[i]);
+  EV.emit(E.zombieWake, Z.x[i], 0, Z.z[i], Z.rank[i], Z.type[i]);
 }

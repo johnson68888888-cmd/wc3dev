@@ -12,12 +12,16 @@ import { soundReach } from './sound-block.ts';
 import { spotAt } from './spot.ts';
 
 let vol = 0;
+let sample = '';
+let style: Cue | undefined;
 let surface: Surface = 'dirt';
 let ackKey = '';
 let ackVoice: AckVoice | null = null;
 let ackKind: AckKind = 'select';
 
-function fire(spot: Spot, play: () => void, v: number, s: Surface): void {
+function fire(spot: Spot, play: () => void, v: number, s: Surface, key: string, cue?: Cue): void {
+  sample = key;
+  style = cue;
   vol = v;
   surface = s;
   Snd.at(spot, play);
@@ -28,12 +32,12 @@ export function stale(emitStep: number, nowStep: number): boolean {
   return emitStep > nowStep;
 }
 
-function fireLate(spot: Spot, play: () => void, v: number, s: Surface, emitStep: number): void {
-  if (!stale(emitStep, G.step)) fire(spot, play, v, s);
+function fireLate(spot: Spot, play: () => void, v: number, s: Surface, emitStep: number, key: string, cue?: Cue): void {
+  if (!stale(emitStep, G.step)) fire(spot, play, v, s, key, cue);
 }
 
 /** Plays what `play` starts (Snd calls) as if it came from ground point (x, z), `delayFor(distance)` seconds later. */
-function sndAt(x: number, z: number, play: () => void, v = 0, s: Surface = 'dirt'): void {
+function sndAt(x: number, z: number, play: () => void, v = 0, s: Surface = 'dirt', key = '', cue?: Cue): void {
   const dx = x - CAM.tx;
   const dz = z - CAM.tz;
   const d2 = dx * dx + dz * dz;
@@ -41,8 +45,8 @@ function sndAt(x: number, z: number, play: () => void, v = 0, s: Surface = 'dirt
   if (d2 >= SOUND_SPATIAL.range * SOUND_SPATIAL.range) return;
   const delay = delayFor(Math.sqrt(d2));
   const spot = spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range * soundReach(x, z, CAM.tx, CAM.tz));
-  if (delay === 0) fire(spot, play, v, s);
-  else setTimeout(fireLate, delay * 1000, spot, play, v, s, G.step);
+  if (delay === 0) fire(spot, play, v, s, key, cue);
+  else setTimeout(fireLate, delay * 1000, spot, play, v, s, G.step, key, cue);
 }
 
 // Per-event sounds below hand `Snd.at` a module-level function (arguments in module vars), so no closure per event;
@@ -172,8 +176,11 @@ export function castAt(x: number, z: number, kind: CastKind): void {
   sndAt(x, z, CAST_FN[kind]);
 }
 /** A sound mixed for one fighter's move. */
-export function cueAt(x: number, z: number, key: string, cue: Cue): void {
-  sndAt(x, z, () => Snd.playCue(key, cue));
+function recording(): void {
+  if (style) Snd.playCue(sample, style, vol);
+}
+export function cueAt(x: number, z: number, key: string, cue: Cue, scale = 1): void {
+  sndAt(x, z, recording, scale, 'dirt', key, cue);
 }
 /** A beat of the mountain lord's cast. */
 export function lordAt(x: number, z: number, clip: LordClip): void {

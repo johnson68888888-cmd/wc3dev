@@ -127,6 +127,7 @@ function fireBolt(b: Building, zi: number, dmg: number, atk: AtkType, splash: nu
   const out = SHOTS.boltOut;
   bolt.splash = splash;
   bolt.site = defenceSource(b) === -1 ? undefined : b.id;
+  bolt.soundSource = b.def.key === 'spike' ? PERCH_SOURCE.spike : undefined;
   for (let shot = 0; shot < spikeShots(b.def.key); shot++)
     fireProj(
       b.x + shot * SHOTS.arrow2 + Math.sin(b.aimYaw) * out,
@@ -146,6 +147,7 @@ function prepareStone(b: Building, splash: number): void {
   stone.ember = b.st.model === 'catapult2' ? 'stone' : false;
   stone.arc = b.def.key === 'dock' ? SHOTS.shoreArc : SHOTS.stone.arc;
   stone.splash = splash;
+  stone.soundSource = b.def.key === 'dock' ? PERCH_SOURCE.dock : undefined;
 }
 function fireStone(b: Building, zi: number, dmg: number, atk: AtkType, splash: number): void {
   prepareStone(b, splash);
@@ -236,6 +238,7 @@ function foeRound(b: Building) {
   if (o === bolt) {
     bolt.splash = b.def.splash ?? 0;
     bolt.site = defenceSource(b) === -1 ? undefined : b.id;
+    bolt.soundSource = b.def.key === 'spike' ? PERCH_SOURCE.spike : undefined;
   }
   return o;
 }

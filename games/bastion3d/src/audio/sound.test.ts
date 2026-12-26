@@ -1,85 +1,87 @@
-// Tests the English unit voice overlay manifest against the base SFX atlas and ACK table.
-import { describe, expect, it } from 'vitest';
-import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
+// Atlas integrity, language choice and the boundary between intelligible dialogue and creature sounds.
+import type { SfxAtlas } from '@wc3dev/sfx';
+import { expect, test } from 'vitest';
+import { SFX_BODIES } from '../assets/sfx/sfx-bodies.ts';
+import { SFX_COMBAT } from '../assets/sfx/sfx-combat.ts';
+import { SFX_LANDSCAPE } from '../assets/sfx/sfx-landscape.ts';
+import { SFX_SIGNALS } from '../assets/sfx/sfx-signals.ts';
 import { SFX_VOICES_EN } from '../assets/sfx/sfx-voices-en.ts';
+import { SFX_WORKS } from '../assets/sfx/sfx-works.ts';
 import { ACK } from '../data/ack.ts';
-import { ARCANE_UNITS } from '../data/arcane-hires.ts';
-import { COURT_UNITS } from '../data/court-hires.ts';
+import { BDEF } from '../data/buildings.ts';
+import { GUARD_KEY } from '../data/hall-posts.ts';
 import { HORDE_CREATURE_KEYS, HORDE_SPEAKING_KEYS } from '../data/horde-ack.ts';
-import { SKY_UNITS } from '../data/sky-hires.ts';
-import { resolvedVoiceLang } from './sound.ts';
+import { HELPERS } from '../data/horde-industry.ts';
+import { HOST } from '../data/legion.ts';
+import { SKILL_KEYS } from '../data/skills.ts';
+import { replySample, resolvedVoiceLang } from './sound.ts';
 
-const NON_SPEAKING_CREATURES = new Set([
+const banks: SfxAtlas[] = [SFX_BODIES, SFX_COMBAT, SFX_LANDSCAPE, SFX_SIGNALS, SFX_WORKS, SFX_VOICES_EN];
+const modes = ['select', 'order'] as const;
+const creatures = [
+  ...HORDE_CREATURE_KEYS,
+  ...Object.keys(HELPERS),
   'wolf',
   'bear',
-  'crown-stag',
+  'ghoul',
+  'F02',
+  'F06',
+  'F08',
   'tomb-oak',
   'tusk-boar',
+  'crown-stag',
   'web-spider',
   'iron-stag-beetle',
   'caravan-yak',
-]);
+  'fallen-emperor',
+];
 
-describe('SFX_VOICES_EN overlay manifest', () => {
-  it('only overrides existing voice keys with valid non-overlapping slices', () => {
-    const base = SFX_ATLAS as Record<string, readonly (readonly [number, number])[]>;
-    let prevEnd = 0;
-    for (const [key, slices] of Object.entries(SFX_VOICES_EN)) {
-      expect(base[key], `missing base key for ${key}`).toBeDefined();
-      expect(slices.length).toBe(2);
-      for (const [start, dur] of slices) {
-        expect(start).toBeGreaterThanOrEqual(prevEnd);
-        expect(dur).toBeGreaterThan(0.2);
-        prevEnd = start + dur;
+test('independent atlases never mask one another or overlap cuts', () => {
+  const seen = new Set<string>();
+  for (const bank of banks) {
+    let end = 0;
+    for (const [key, slices] of Object.entries(bank)) {
+      expect(seen.has(key), key).toBe(false);
+      seen.add(key);
+      expect(slices.length).toBeGreaterThan(0);
+      for (const [start, duration] of slices) {
+        expect(start, key).toBeGreaterThanOrEqual(end);
+        expect(duration, key).toBeGreaterThan(0);
+        end = start + duration;
       }
     }
-  });
+  }
+});
 
-  it('covers every speaking ACK unit and leaves pure creature vocalizations shared', () => {
-    const base = SFX_ATLAS as Record<string, readonly (readonly [number, number])[]>;
-    const en = SFX_VOICES_EN as Record<string, readonly (readonly [number, number])[]>;
-    for (const unit of Object.keys(ACK)) {
-      // the neutral courts and the sky forge answer with the synth's own tones
-      if ([COURT_UNITS, SKY_UNITS, ARCANE_UNITS].some((all) => Object.hasOwn(all, unit))) continue;
-      for (const kind of ['select', 'order'] as const) {
-        const key = `ack:${unit}:${kind}`;
-        expect(base[key], `base atlas missing ${key}`).toBeDefined();
-        if (NON_SPEAKING_CREATURES.has(unit)) {
-          expect(en[key], `non-speaking creature ${key} should stay shared`).toBeUndefined();
-        } else {
-          expect(en[key], `English overlay missing speaking unit ${key}`).toBeDefined();
-        }
-      }
+test('all buildings, hero spells, units, guards and transformations have recorded sounds', () => {
+  for (const key of Object.keys(BDEF)) expect(Object.hasOwn(SFX_WORKS, `select-${key}`), key).toBe(true);
+  for (const key of SKILL_KEYS) expect(Object.hasOwn(SFX_COMBAT, `cast-${key}`), key).toBe(true);
+  const names = [...Object.keys(ACK), ...Object.values(GUARD_KEY), ...HOST.map((u) => u.id), ...HORDE_SPEAKING_KEYS];
+  for (const name of names)
+    for (const mode of modes) {
+      const key = replySample(name, mode, 'en');
+      expect(Object.hasOwn(SFX_VOICES_EN, key) || Object.hasOwn(SFX_BODIES, key), key).toBe(true);
+      expect(key.startsWith('ack:'), key).toBe(false);
     }
-    for (const beast of NON_SPEAKING_CREATURES) {
-      expect(en[`ack:${beast}:select`]).toBeUndefined();
-      expect(en[`ack:${beast}:order`]).toBeUndefined();
-    }
-  });
+});
 
-  it('covers all 13 Horde units in base atlas and only the 6 speaking Horde villains in EN overlay', () => {
-    const base = SFX_ATLAS as Record<string, readonly (readonly [number, number])[]>;
-    const en = SFX_VOICES_EN as Record<string, readonly (readonly [number, number])[]>;
-    for (const unit of HORDE_SPEAKING_KEYS) {
-      for (const kind of ['select', 'order'] as const) {
-        const key = `ack:${unit}:${kind}`;
-        expect(base[key]?.length, `base atlas missing ${key}`).toBe(2);
-        expect(en[key]?.length, `English overlay missing speaking Horde unit ${key}`).toBe(2);
-      }
+test('undead and animals never fall back to an old human take in either language', () => {
+  for (const name of creatures)
+    for (const mode of modes) {
+      const key = `unit-${name}-${mode}`;
+      expect(replySample(name, mode, 'en')).toBe(key);
+      expect(replySample(name, mode, 'zh')).toBe(key);
+      expect(Object.hasOwn(SFX_BODIES, key), key).toBe(true);
     }
-    for (const beast of HORDE_CREATURE_KEYS) {
-      for (const kind of ['select', 'order'] as const) {
-        const key = `ack:${beast}:${kind}`;
-        expect(base[key]?.length, `base atlas missing ${key}`).toBe(2);
-        expect(en[key], `non-speaking Horde creature ${key} should stay shared`).toBeUndefined();
-      }
-    }
-  });
+  expect(replySample('father', 'select', 'en')).toBe('en:father:select');
+  expect(replySample('F04', 'order', 'en')).toBe('en:F04:order');
+  expect(replySample('pale-widow', 'order', 'en')).toBe('unit-pale-widow-order');
+  expect(SFX_VOICES_EN['en-father-knell']).toHaveLength(1);
+});
 
-  it('resolves voice language independently from the interface language', () => {
-    expect(resolvedVoiceLang('auto', 'zh')).toBe('zh');
-    expect(resolvedVoiceLang('auto', 'en')).toBe('en');
-    expect(resolvedVoiceLang('zh', 'en')).toBe('zh');
-    expect(resolvedVoiceLang('en', 'zh')).toBe('en');
-  });
+test('voice language is independent of the interface', () => {
+  expect(resolvedVoiceLang('auto', 'zh')).toBe('zh');
+  expect(resolvedVoiceLang('auto', 'en')).toBe('en');
+  expect(resolvedVoiceLang('zh', 'en')).toBe('zh');
+  expect(resolvedVoiceLang('en', 'zh')).toBe('en');
 });

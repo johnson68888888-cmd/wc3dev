@@ -35,7 +35,9 @@ export interface Cue {
   readonly vol: number;
   readonly jitter: number;
   readonly duck?: readonly [depth: number, hold: number];
-  /** Sounds of one solo group cut each other off: the newest wins. */
+  /** A positive priority marks foreground dialogue. Only a higher priority can interrupt it. */
+  readonly priority?: number;
+  /** Mutually exclusive group. Ordinary (zero priority) acknowledgements replace each other. */
   readonly solo?: string;
 }
 

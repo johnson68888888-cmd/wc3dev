@@ -54,7 +54,9 @@ describe('Sfx.at', () => {
     s.toggle();
     const c = FakeContext.last;
     now += 10_000;
-    return { s, c, fx: c.nodes[2], base: c.nodes.length };
+    const effects = c.nodes.find((n) => n.out.includes(c.nodes[2]));
+    if (!effects) throw Error('missing effects fader');
+    return { s, c, fx: effects, base: c.nodes.length };
   };
   const isSource = (n: FakeNode): boolean => n.kind === 'osc' || n.kind === 'source';
 
@@ -76,7 +78,7 @@ describe('Sfx.at', () => {
     expect(added.filter(isSource).length).toBe(1);
   });
 
-  it('does not leave the placement on: the next plain sound goes straight to the fx bus', () => {
+  it('does not leave the placement on: the next plain sound goes straight to the effects fader', () => {
     const { s, c, fx, base } = setup();
     s.at({ pan: 1, gain: 0.5 }, () => s.thump());
     now += 10_000;

@@ -26,5 +26,5 @@ export function priestHeal(p: Soldier): void {
   if (!best) return;
   const heal = mend(best, M.amount * (best.def.hero ? M.heroFactor : 1));
   p.healReady = G.time + M.interval;
-  EV.emit(E.heroHeal, best.x, 0, best.z, heal);
+  EV.emit(E.heroHeal, best.x, 0, best.z, heal, p.slot + 1);
 }

@@ -21,6 +21,7 @@ import {
 import { stampCrater } from '../boss/crater-view.ts';
 import { craterRadius } from '../data/crater.ts';
 import { type FxRecipe, type FxSound, PRESENT } from '../data/event-fx.ts';
+import { RECORDED } from '../data/recorded-fx.ts';
 import { camShake } from '../render/camera.ts';
 import { inView } from '../render/in-view.ts';
 import { groundY } from '../world/heights.ts';
@@ -64,7 +65,9 @@ const SOUND_AT: Record<FxSound, (x: number, z: number) => void> = {
 };
 
 /** Spatial sounds play from the event point; map-wide alerts, horns, roars and fanfares play on the FX bus. */
-function playSounds({ thump, sound }: FxRecipe, x: number, z: number): void {
+function playSounds(r: FxRecipe, x: number, z: number): void {
+  if (Snd.atlasReady && RECORDED.has(r)) return;
+  const { thump, sound } = r;
   if (thump) thumpAt(x, z, thump);
   if (sound) SOUND_AT[sound](x, z);
 }

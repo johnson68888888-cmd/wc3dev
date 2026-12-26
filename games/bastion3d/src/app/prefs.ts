@@ -113,7 +113,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
   volFx: 1,
   volAmbient: 1,
   volMusic: 1,
-  voiceLang: 'auto',
+  voiceLang: 'en',
   speed: 1,
   keys: {},
   hints: true,
@@ -126,6 +126,7 @@ export const PREF_DEFAULTS: Readonly<Prefs> = {
 };
 
 const KEY = `${STUDY_SLOT}.prefs`;
+const VOICE_CHOICE = `${KEY}.voiceChoice`;
 
 /** Slot id of a rebindable key, as stored in `Prefs.keys`. */
 export const slotId = (s: { action: string; n: number }): string => `${s.action}.${s.n}`;
@@ -250,17 +251,24 @@ function storage(): Storage | null {
 }
 
 /** The prefs in force; change them with setPref. */
-export const PREFS: Prefs = parsePrefs(storage()?.getItem(KEY) ?? null);
+export const PREFS: Prefs = storedPrefs(storage());
+
+/** Preferences saved before separate English dialogue inherited the UI language. Keep explicit language choices. */
+function storedPrefs(store: Storage | null): Prefs {
+  const prefs = parsePrefs(store?.getItem(KEY) ?? null);
+  if (prefs.voiceLang === 'auto' && !store?.getItem(VOICE_CHOICE)) prefs.voiceLang = PREF_DEFAULTS.voiceLang;
+  return prefs;
+}
 
 export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]): void {
   PREFS[k] = v;
+  if (k === 'voiceLang') storage()?.setItem(VOICE_CHOICE, '1');
   if (k === 'camMax' || k === 'camDefault') PREFS.camDefault = Math.min(PREFS.camDefault, PREFS.camMax);
   storage()?.setItem(KEY, JSON.stringify(PREFS));
 }
 
 /** View state: Alt held this frame, so the loot filter shows every drop (set by gear/loot-view.ts lootView). */
 export const LOOT_PEEK = { all: false };
-
 /** Whether a drop of loot grade `quality` (data/quality.ts index) shows at all (掉落显示: beam, gem, ring, name,
  *  minimap dot, click) under the filter; `all` (Alt held) shows every one. */
 export const lootShown = (quality: number, all = LOOT_PEEK.all): boolean => all || quality >= PREFS.lootMin;
@@ -268,10 +276,8 @@ export const lootShown = (quality: number, all = LOOT_PEEK.all): boolean => all 
 /** Key of a map + difficulty in `Prefs.best` (weather only dresses the map, so it is left out). */
 export const bestKey = (m: MapSpec, diff: number): string =>
   `${m.seed}.${m.size}.${m.water}.${m.relief}.${m.biome}.${diff}${m.start === undefined ? '' : `.${m.start}`}`;
-
 /** Best score stored for this map + difficulty, or -1 when never finished. */
 export const bestScore = (m: MapSpec, diff: number): number => PREFS.best[bestKey(m, diff)] ?? -1;
-
 /** Store `score` if it beats the stored best (the oldest entry goes past BEST_MAX); true when it did. */
 export function recordBest(m: MapSpec, diff: number, score: number): boolean {
   const k = bestKey(m, diff);
@@ -288,5 +294,6 @@ export function recordBest(m: MapSpec, diff: number, score: number): boolean {
 /** Swaps every pref for `p` (a settings import) and stores it. */
 export function replacePrefs(p: Prefs): void {
   Object.assign(PREFS, p);
+  storage()?.setItem(VOICE_CHOICE, '1');
   storage()?.setItem(KEY, JSON.stringify(PREFS));
 }

@@ -25,7 +25,7 @@ import { ruinPlan, trainedMsg } from './present-logic.ts';
 
 /** The launch event covers both soldier and building targets (shotT only covers the latter). */
 function releaseBolt(x: number, _y: number, z: number, scale: number): void {
-  twangAt(x, z, scale);
+  if (!Snd.atlasReady) twangAt(x, z, scale);
   if (scale !== Math.fround(SHOTS.bolt.scale)) return;
   const b = BLD[gBld[cellIdx(x, z)]];
   if (!b?.seen || b.def.key !== 'spike' || b.x !== x || b.z !== z) return;

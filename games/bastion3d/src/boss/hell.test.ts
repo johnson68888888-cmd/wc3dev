@@ -225,7 +225,11 @@ test('Hell fury caps healing at half and opens the next fight with a telegraphed
   expect(count(E.fatherFury)).toBe(1);
   Z.mode[i] = ANIM.move;
   Z.tgt[i] = s.slot;
+  EV.clear();
   engageFather(i, dt, s);
+  expect(count(E.knellWindup)).toBe(2);
+  expect([EV.v[0], EV.v[1]]).toEqual([0, 1]);
+  expect(count(E.fatherStrike)).toBe(0);
   expect(Z.mt[i]).toBeCloseTo(KNELL.start + dt);
   expect(stasis()).toBeNull();
   Z.mt[i] = KNELL.hit - TIME_BREAK.lock;

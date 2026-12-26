@@ -1,0 +1,20 @@
+// Relative volumes for the recorded terrain, time of day, weather and local activity beds.
+export const SOUNDSCAPE = {
+  day: 0.29,
+  night: 0.34,
+  stormBirds: 0.22,
+  rain: 0.46,
+  snow: 0.44,
+  town: 0.27,
+  pool: 0.35,
+  water: 0.24,
+  fire: 0.46,
+  horde: 0.28,
+  swarm: 28,
+  warn: 0.16,
+  townReach: 36,
+  shore: 16,
+  stride: 4,
+  townSize: 3,
+  resolution: 32,
+} as const;

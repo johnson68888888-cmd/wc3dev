@@ -24,6 +24,7 @@ export interface LiveVoice {
   readonly src: AudioBufferSourceNode;
   readonly gain: GainNode;
   readonly end: number;
+  readonly priority?: number;
 }
 
 /** Caches and returns the bake spec for one unit kind + acknowledgement kind. */

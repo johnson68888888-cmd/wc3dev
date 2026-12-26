@@ -12,6 +12,7 @@ import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { HALF, N } from '../world/grid.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { landscape } from './landscape.ts';
 import { freshMoodState, type MoodInput, moodStep, NEAR_CELL, type NearResult, nearBase } from './music-mood.ts';
 import { Snd } from './sound.ts';
 
@@ -19,6 +20,8 @@ const state = freshMoodState();
 const input: MoodInput = { over: false, boss: false, night: false, near: 0, waveOn: false, heroHp: 1 };
 let mood: MusicMood = 'none';
 let tick = -1;
+let audible = false;
+let playing = false;
 let grid = new Uint8Array(0);
 const res: NearResult = { near: 0, waveOn: false };
 let bx = new Float32Array(64);
@@ -28,12 +31,16 @@ let bz = new Float32Array(64);
 export function musicView(): void {
   const night = SESSION.started && G.night;
   const t = Math.floor(G.time * MOOD.rate);
-  if (t !== tick) {
+  const active = SESSION.started && !G.over;
+  if (t !== tick || audible !== Snd.on || playing !== active || night !== input.night || G.over !== input.over) {
+    playing = active;
+    audible = Snd.on;
     tick = t;
     sample(night);
     mood = moodStep(state, input, G.time);
+    landscape(playing, night, input.near, input.waveOn);
   }
-  Snd.setMood(mood, night ? 'night' : 'day');
+  Snd.setMood(mood, 'none');
 }
 
 function sample(night: boolean): void {

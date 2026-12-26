@@ -31,7 +31,6 @@ import { garrisonTake, wallSetTake } from './bld-mods.ts';
 import { BLD } from './roster.ts';
 import { sawClaim } from './sawmill.ts';
 import { territoryUpdate } from './territory.ts';
-
 /** Stats of a building at its current level: the def merged with its upgrade row. */
 export type Stats = BuildingDef &
   Partial<Pick<LevelDef, 'model' | 'sawReach' | 'sawTrees' | 'treesPerWood' | 'sawWood' | 'ig' | 'iw' | 'pop'>>;
@@ -229,6 +228,7 @@ export function constructStep(b: Building, dt: number): void {
   if (b.prog < 1) return;
   b.hpAtDone = b.hp / b.mhp;
   onBuildingDone(b);
+  EV.emit(E.built, b.x, 0, b.z, 0, b.id);
 }
 
 /** Damage multiplier of an atk hit on b: its armor type and value (data/units.ts ARMOR_K), and its material. */

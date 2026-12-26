@@ -80,6 +80,8 @@ export const VERSES = order.map((skill) => {
   return { start, hit: start + skill.seconds * FATHER.contact, end: cursor, skill };
 });
 export const KNELL = VERSES[VERSES.length - 1];
+/** One uncut sentence, with a short pause before contact at normal speed. */
+export const KNELL_WORDS = KNELL.hit - 3.36;
 /** Extend the anticipation, drive through the contact key, hold the follow-through before recovery. */
 export function poseBeat(key: number, phase: number): number {
   const big = key === CANTICLE.knell;

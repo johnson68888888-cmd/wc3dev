@@ -6,6 +6,8 @@ import tracks from './legion-tracks.json' with { type: 'json' };
 export interface Strike {
   kind: string;
   time: number;
+  /** Launch frame of a projectile, in seconds from the start of this motion. */
+  release?: number;
   x: number;
   z: number;
   r: number;

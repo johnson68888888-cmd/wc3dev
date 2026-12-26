@@ -1,4 +1,4 @@
-// Fire crackle level (view only): burning cells weighted by distance to the camera look-at point, fed to Snd.setFire.
+// Fire crackle from burning cells weighted by distance to the camera, used by the recorded ambient mix.
 
 import { SOUND_SPATIAL } from '../data/view.ts';
 import { FIRE_SOUND } from '../data/weather.ts';

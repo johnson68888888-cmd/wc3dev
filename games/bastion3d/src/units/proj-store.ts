@@ -12,7 +12,7 @@ import type { BuildingId } from '../sim/ids.ts';
 import { windAt } from '../weather/wind-sim.ts';
 import { groundY } from '../world/heights.ts';
 import { noiseAt } from '../zombies/noise.ts';
-import { SOL } from './units.ts';
+import { SOL, UNIT_INDEX } from './units.ts';
 
 export const PROJ_MAX = 600;
 /** Negative owners stay building shots for rewards. Distinguish perch releases without a live soldier slot. */
@@ -26,6 +26,8 @@ export const PERCH_SOURCE = {
   D03: -8,
   D04: -9,
   D05: -10,
+  spike: -11,
+  dock: -12,
 } as const;
 export const fortShot = (owner: number): boolean =>
   owner === PERCH_SOURCE.D03 || owner === PERCH_SOURCE.D04 || owner === PERCH_SOURCE.D05;
@@ -102,6 +104,8 @@ export interface ProjOpts {
   ember?: boolean | 'stone';
   rock?: boolean;
   sound?: boolean;
+  /** Presentation only, when a building shares a projectile and owner with another. */
+  soundSource?: number;
   /** loudness: multiplies ZOMBIE.noiseR (1 when absent); a silent shot (`sound: false`) makes none */
   noise?: number;
 }
@@ -168,9 +172,28 @@ export function launch(
   P.own[i] = own;
   P.perch[i] = 0;
   P.oid[i] = own >= 0 ? SOL[own].id : (o.site ?? 0);
-  if (o.sound === false) return;
-  if (shotKind(i) === RAY.sniper) EV.emit(E.sniperShot, sx, sy, sz, Math.atan2(tx - sx, tz - sz));
-  else EV.emit(E.projFired, sx, sy, sz, scale);
+  reportShot(i, o, own, sx, sy, sz, scale, tx, tz, f);
+}
+function reportShot(
+  i: number,
+  o: ProjOpts,
+  own: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  scale: number,
+  tx: number,
+  tz: number,
+  f: number,
+): void {
+  if (o.sound === false) {
+    // Spitting has an audible launch, but does not wake camps.
+    if (own === PERCH_SOURCE.acid) EV.emit(E.projFired, sx, sy, sz, scale, own);
+    return;
+  }
+  const source = own < 0 ? (o.soundSource ?? own) : 1 + UNIT_INDEX[SOL[own].def.key];
+  if (shotKind(i) === RAY.sniper) EV.emit(E.sniperShot, sx, sy, sz, Math.atan2(tx - sx, tz - sz), source);
+  else EV.emit(E.projFired, sx, sy, sz, scale, source);
   noiseAt(sx, sz, (o.noise ?? 1) * shotNoise(f));
 }
 export function shotNoise(f: number): number {

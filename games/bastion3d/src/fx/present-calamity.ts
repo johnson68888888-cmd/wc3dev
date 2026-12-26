@@ -1,8 +1,9 @@
 // Presentation of the war of the five calamities: the seal breaks, their nests come up and fall, the hours are called,
 // who comes out, wakes, marches and dies, and the father who turns time back. Where a nest stands is never told before
 // the player may know it (hud/calamity-watch.ts).
-import { hordeCall } from '../audio/horde-voice.ts';
+
 import { Snd } from '../audio/sound.ts';
+import { calamityArrival, rewindVoice } from '../audio/sovereigns.ts';
 import { HUNTERS } from '../calamity/roll.ts';
 import { CALAMITY_TABLE, type CalamityKind, CRADLES, KINDS, kindOf } from '../data/calamity-nests.ts';
 import { BREED } from '../data/calamity-war.ts';
@@ -28,7 +29,7 @@ const herald = (kicker: string, title: string, kinds: readonly CalamityKind[]): 
 
 function sealBroken(by: number): void {
   if (by !== 1) return;
-  Snd.roar();
+  if (!Snd.atlasReady) Snd.roar();
   msg(t`苍翼龙皇：「锁……断了。你们不知道自己放出了什么。」`, 'warn');
   msg(t`苍翼龙皇陨落，五大灾厄的封印已断`, 'bad');
   herald(t`苍翼龙皇陨落`, t`封印已断`, KINDS);
@@ -37,7 +38,7 @@ function sealBroken(by: number): void {
 function rewinds(x: number, z: number, stage: number): void {
   if (stage > 1) return;
   play(CALAMITY_FX.toll, x, 0, z);
-  hordeCall('father', stage ? 'order' : 'select', 0);
+  rewindVoice(stage);
   if (!stage) {
     msg(t`${FATHER.name}：「我哀悼的从来不是死者，是被你们埋葬的孩子。时间，回去。」`, 'warn');
     return;
@@ -75,7 +76,7 @@ function due(left: number, bits: number): void {
   else Snd.alert();
 }
 function born(x: number, z: number, kind: CalamityKind): void {
-  Snd.roar();
+  calamityArrival(kind);
   play(CALAMITY_FX.rise, x, 0, z);
   alertHit(x, z, G.time);
   msg(t`${nameOf(kind)}冲出${nestName(kind)}！`, 'bad', { x, z });
@@ -85,7 +86,7 @@ function born(x: number, z: number, kind: CalamityKind): void {
 function woke(x: number, z: number, kind: CalamityKind): void {
   const form = HUNTERS.find((m) => kindOf(m.form) === kind)?.form;
   if (!form) return;
-  Snd.roar();
+  calamityArrival(form);
   msg(t`${nameOf(kind)}觉醒为${FIEND_STATS[form].name}！`, 'bad', inSight(x, z) ? { x, z } : undefined);
 }
 function fell(x: number, z: number, kind: CalamityKind, gold: number): void {

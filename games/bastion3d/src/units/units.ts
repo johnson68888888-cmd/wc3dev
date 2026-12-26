@@ -91,6 +91,7 @@ export const TASK = { post: 0, fight: 1, back: 2, flee: 3, rest: 4 } as const;
 
 /** Unit kinds in UDEF order (event payloads carry the index). */
 export const UNIT_KEYS = Object.keys(UDEF) as UnitKey[];
+export const UNIT_INDEX = Object.fromEntries(UNIT_KEYS.map((k, i) => [k, i])) as Record<UnitKey, number>;
 export const SOL: Soldier[] = []; // slots are reused; zombies keep slot indices as targets
 export const SOL_IDS = { next: 1 }; // next soldier id
 
@@ -263,7 +264,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exac
   troopWound(s, loss, attacker, exact);
   s.hitT = G.time;
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));
-  EV.emit(E.soldierHit, s.x, 0, s.z);
+  EV.emit(E.soldierHit, s.x, 0, s.z, Number(s.hp <= 0), UNIT_INDEX[s.def.key]);
   if (s.hp > 0) return;
   if (!s.def.summon) casualty(s.x, s.z, false);
   releaseSoldier(s);

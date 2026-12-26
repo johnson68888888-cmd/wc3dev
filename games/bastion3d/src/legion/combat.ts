@@ -5,6 +5,7 @@ import { HOST, type HostState, hostDamage, type Strike, strikeDistance } from '.
 import type { ZT } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { E, EV } from '../sim/events.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { dazeSoldier, shoveSoldier } from '../units/ailments.ts';
@@ -137,13 +138,14 @@ function throwOf(e: Strike, d: number): number | undefined {
         ? -Math.min(e.pull, d)
         : (e.push ?? e.radial ?? e.lift);
 }
-function strike(i: number, st: HostState, e: Strike): void {
+function strike(i: number, st: HostState, e: Strike, index: number): void {
   const yaw = Z.yaw[i];
   const si = Math.sin(yaw);
   const co = Math.cos(yaw);
   const x0 = strikeDistance(HOST[Z.host[i] - 1], e, st.reach);
   const x = Z.x[i] + si * x0 - co * e.z;
   const z = Z.z[i] + co * x0 + si * e.z;
+  EV.emit(E.hostContact, x, st.move, z, index, Z.host[i]);
   leaveBehind(i, st, e, x, z);
   hitTroops(i, st, e, x, z);
   if (e.amount) hitSites(i, st, e, x, z);
@@ -221,8 +223,9 @@ export function hostStep(i: number, dt: number, stunned: boolean): boolean {
   Z.mt[i] += dt;
   leapStep(i, state, move, prev);
   let last = move.duration;
-  for (const e of move.events) {
-    if (prev < e.time && Z.mt[i] >= e.time) strike(i, state, e);
+  for (let j = 0; j < move.events.length; j++) {
+    const e = move.events[j];
+    if (prev < e.time && Z.mt[i] >= e.time) strike(i, state, e, j);
     last = Math.max(last, e.time);
   }
   if (Z.mt[i] >= last) {

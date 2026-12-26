@@ -1,7 +1,16 @@
 // One horde hero. Existing zombie ids, targeting, stun, death, movement and saved attack clock remain authoritative.
 
 import { fatherEnraged, inHell } from '../boss/hell.ts';
-import { CANTICLE, FATHER, HELL_FATHER, HYMN_LENGTH, KNELL, type Lament, verseAt } from '../data/father.ts';
+import {
+  CANTICLE,
+  FATHER,
+  HELL_FATHER,
+  HYMN_LENGTH,
+  KNELL,
+  KNELL_WORDS,
+  type Lament,
+  verseAt,
+} from '../data/father.ts';
 import { ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { frostArmorHit } from '../heroes/lich-skills.ts';
 import { ANIM } from '../sim/anim-mode.ts';
@@ -69,6 +78,7 @@ export function engageFather(i: number, dt: number, target: Soldier): void {
   if (Z.mode[i] !== ANIM.attack) {
     Z.mode[i] = ANIM.attack;
     Z.mt[i] = fatherEnraged(i) ? KNELL.start : 0;
+    if (Z.mt[i]) EV.emit(E.knellWindup, Z.x[i], 0, Z.z[i], 0);
   }
   fatherAttack(i, dt, target);
 }
@@ -76,6 +86,8 @@ export function fatherAttack(i: number, dt: number, target: Soldier): void {
   const t = Z.mt[i];
   const v = verseAt(t);
   const end = t + dt;
+  if (t < KNELL_WORDS - 1e-5 && end >= KNELL_WORDS - 1e-5) EV.emit(E.knellWindup, Z.x[i], 0, Z.z[i], 0);
+  if (t < KNELL.start + 1e-5 && end >= KNELL.start + 1e-5) EV.emit(E.knellWindup, Z.x[i], 0, Z.z[i], 1);
   Z.vx[i] = Z.vz[i] = 0;
   Z.mt[i] = end >= HYMN_LENGTH - 1e-5 ? Math.max(0, end - HYMN_LENGTH) : end;
   if (t < v.hit - 1e-5 && end >= v.hit - 1e-5) cast(i, target, v.skill);

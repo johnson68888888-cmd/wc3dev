@@ -5,7 +5,11 @@ import { SOL } from '../units/units.ts';
 import { Z, ZSTATE, zGather, zHits } from '../zombies/zombies.ts';
 import type { Building } from './buildings.ts';
 
-const lifts = new WeakMap<Building, { until: number; y: number }>();
+let onGateMove: ((b: Building, open: boolean) => void) | undefined;
+export function hearGates(play: (b: Building, open: boolean) => void): void {
+  onGateMove = play;
+}
+const lifts = new WeakMap<Building, { until: number; y: number; open: boolean }>();
 function passage(b: Building) {
   if (b.def.key === 'D02') {
     const n = zGather(b.x, b.z, 3);
@@ -19,11 +23,15 @@ function passage(b: Building) {
 export function gateLift(b: Building, dt: number): number {
   let state = lifts.get(b);
   if (!state) {
-    state = { until: -1, y: 0 };
+    state = { until: -1, y: 0, open: false };
     lifts.set(b, state);
   }
   if (passage(b)) state.until = G.time + 1.5;
   const open = state.until > G.time;
+  if (open !== state.open) {
+    state.open = open;
+    if (b.seen) onGateMove?.(b, open);
+  }
   state.y = Math.min(1, Math.max(0, state.y + (open ? 1 : -1) * dt * 4));
   return state.y;
 }

@@ -3,23 +3,23 @@ import { createEvents } from '@wc3dev/core';
 
 /** Event kinds. Payload per kind: (x, y, z, v, id); unused fields are 0; y is above the ground. */
 export const E = {
-  /** x, z */
+  /** x, z, v = rank, id = zombie type */
   zombieWake: 1,
   /** x, y = hit height, z, v = damage, id = hitId(zombie id, zombie type) */
   zombieHit: 2,
-  /** x, z, v = corpse decal size, id = zombie type */
+  /** x, z, v = rank or negative legion slot, id = zombie type */
   zombieDie: 3,
-  /** x, z */
+  /** x, z, v = fatal, id = unit kind index */
   soldierHit: 4,
   /** x, z: a fallen soldier rose as a walker */
   soldierRise: 5,
-  /** x, y, z = muzzle */
+  /** x, y, z = muzzle, v = yaw, id = unit kind + 1 or a negative projectile source */
   sniperShot: 6,
-  /** id = unit kind index in UDEF */
+  /** id = unit kind index in UDEF, v = 1 on revival. */
   trained: 7,
-  /** v = arrow scale */
+  /** v = arrow scale, id = unit kind + 1 or a negative projectile source */
   projFired: 8,
-  /** x, z, v = splash radius, id = 1 for a fire pot */
+  /** x, z, v = splash radius, id = SPLASH_KIND */
   splash: 9,
   /** id = building id (construction started) */
   placed: 10,
@@ -31,6 +31,7 @@ export const E = {
   upgraded: 13,
   /** v = segments / buildings done, id = how many were asked (v < id: ran out of money) */
   wallsUpgraded: 14,
+  /** x, z = first paid repair, v = count, id = requested count. */
   repairsStarted: 15,
   /** v = wave number (1-based), x = zombie count, id = bitmask of sides (bit 0 east .. 3 north) */
   waveStart: 16,
@@ -49,7 +50,7 @@ export const E = {
   heroLevel: 24,
   /** x, z: the hero fell (the altar can revive it) */
   heroFell: 25,
-  /** x, z, v = health restored (a potion) */
+  /** x, z, v = health restored. id = priest slot + 1 for a field heal. */
   heroHeal: 26,
   /** v = the item index in IDEF order: bought (id 1) or sold (id 0) */
   itemTrade: 27,
@@ -253,10 +254,27 @@ export const E = {
   domainWon: 130,
   /** x, z and v = centre and radius in metres captured when a soldier prepared a strike. */
   troopBurst: 132,
+  /** A construction site finished by work, never the prebuilt town. id = building id. */
+  built: 133,
+  /** A melee weapon connected. v = critical hit, id = unit kind index. */
+  unitBlow: 134,
+  /** The father's attack clock reached the spoken warning (0) or the lift of the bell (1). */
+  knellWindup: 135,
+  /** x,z = actual impact. y = move index, v = strike index, id = legion slot. */
+  hostContact: 136,
+  /** Successful additions (v = 1) and cancellations (v = 0) at a training building, id = building id. */
+  trainingQueue: 137,
+  /** A soldier entered (1) or one or more left (0) a garrison at building id. */
+  garrison: 138,
+  /** v and id mark an actual gold or wood deposit on the local economy tick. */
+  income: 139,
+  /** A plain attack reached its contact frame. v = rank, id = zombie type. */
+  zombieBlow: 140,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */
 const HIT_TYPES = 8;
+export const SPLASH_KIND = { stone: 0, oil: 1, frost: 2 } as const;
 export const hitId = (zid: number, type: number, side = false): number => (2 * zid + Number(side)) * HIT_TYPES + type;
 export const sideHit = (id: number): boolean => !!(Math.floor(id / HIT_TYPES) & 1);
 export const hitType = (id: number): number => id % HIT_TYPES;

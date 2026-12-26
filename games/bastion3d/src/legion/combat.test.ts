@@ -6,6 +6,7 @@ import { ZTYPE } from '../data/zombies.ts';
 import { freshGame } from '../dev/test-fixtures.ts';
 import { loadGame, saveGame } from '../save/save.ts';
 import { stateHash } from '../save/state-hash.ts';
+import { E, EV } from '../sim/events.ts';
 import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { solIndex } from '../units/soldier-grid.ts';
@@ -15,6 +16,30 @@ import { hellBreach, spawnFromQueue, waveClock } from '../zombies/waves.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { hostStart, hostStep } from './combat.ts';
 import { enlist } from './wave.ts';
+
+test('the jailer reports even the last acid splash, after its motion ends and the move resets', () => {
+  freshGame(true);
+  const slot = HOST.findIndex((u) => u.id === 'F08') + 1;
+  const unit = HOST[slot - 1];
+  const i = zSpawn(ZTYPE.walker, 0, 0, true, 6);
+  enlist(i, slot);
+  const state = G.cohorts[Z.id[i]];
+  const move = unit.moves.findIndex((m) => m.key === 'R');
+  state.move = move;
+  const hits = unit.moves[move].events;
+  const last = hits[hits.length - 1];
+  expect(last.time).toBeGreaterThan(unit.moves[move].duration);
+  Z.mt[i] = last.time - 0.01;
+  Z.yaw[i] = 0;
+  EV.clear();
+  hostStep(i, 0.02, false);
+  expect(state.move).toBe(-1);
+  const k = EV.kind.slice(0, EV.n).indexOf(E.hostContact);
+  expect(k).toBeGreaterThanOrEqual(0);
+  expect([EV.id[k], EV.y[k], EV.v[k]]).toEqual([slot, move, hits.length - 1]);
+  expect(EV.x[k]).toBeCloseTo(Z.x[i] - last.z);
+  expect(EV.z[k]).toBeCloseTo(Z.z[i] + last.x);
+});
 
 function advance() {
   G.nextWave = G.time;

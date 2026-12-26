@@ -14,7 +14,7 @@ import { lightGround } from '../fire/fire-spread.ts';
 import { heroKill, heroShotLanded, heroSteal } from '../gear/legend.ts';
 import { winterHit } from '../gear/winter.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
-import { E, EV } from '../sim/events.ts';
+import { E, EV, SPLASH_KIND } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { entry, inKnell, stasis } from '../sim/stasis.ts';
@@ -285,6 +285,6 @@ export function strike(
 
 function splashAt(i: number, x: number, z: number, splash: number): void {
   const pot = explode(i, x, z, splash);
-  EV.emit(E.splash, x, 0, z, splash, isFrostShot(i) ? 2 : Number(pot));
+  EV.emit(E.splash, x, 0, z, splash, isFrostShot(i) ? SPLASH_KIND.frost : pot ? SPLASH_KIND.oil : SPLASH_KIND.stone);
   noiseAt(x, z, ZOMBIE.noiseImpact * shotNoise(P.f[i]));
 }

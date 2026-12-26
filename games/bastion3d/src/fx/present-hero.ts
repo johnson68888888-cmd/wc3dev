@@ -1,4 +1,5 @@
 // Prime hero effects on the combat event and release the airborne effects from the hero pose.
+import { heroLine, heroRelease } from '../audio/weapons.ts';
 import { FORGESHIELD } from '../data/artifact.ts';
 import { EVENT_FX } from '../data/event-fx.ts';
 import { LEGEND } from '../data/legend.ts';
@@ -37,7 +38,9 @@ export const heroCast: OnEvent = (x, _y, z, lv, k) => {
   if (key === 'bulwark') startRite('wall', x, z, SKILL.bulwark.r * 0.7);
   if (key === 'unbowed') startRite('bastion', x, z, SKILL.unbowed.r * 0.7);
   lichChargeFx(key, x, z);
+  heroLine(key, hx, hz);
   heroCastStart(key, () => {
+    heroRelease(key, hx, hz);
     if (key === 'pierce') {
       const p = releaseAt('hero', hx, groundY(hx, hz), hz, Math.atan2(x - hx, z - hz), UDEF.hero.sc);
       play(EVENT_FX.pierceCast, p.x, p.y, p.z);

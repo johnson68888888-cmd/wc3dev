@@ -308,6 +308,7 @@
 - VSCO-2-CE: Woodwinds/Flute/expvib/LDFlute_expvib_E4_v1_1.wav | https://github.com/sgossner/VSCO-2-CE/blob/master/Woodwinds/Flute/expvib/LDFlute_expvib_E4_v1_1.wav | https://creativecommons.org/publicdomain/zero/1.0/
 - VSCO-2-CE: Woodwinds/Oboe/Vib/Oboe_Vib_D4_v1_Main.wav | https://github.com/sgossner/VSCO-2-CE/blob/master/Woodwinds/Oboe/Vib/Oboe_Vib_D4_v1_Main.wav | https://creativecommons.org/publicdomain/zero/1.0/
 
-## Character, Neutral Creature & Horde Voices (42 Units x 2 Select + 2 Order = 168 Clips)
+## Original base voices and former English overlay (42 Units x 2 Select + 2 Order = 168 Clips)
+These credits cover the legacy recordings. Current routing and new audio credits are in README.md.
 - 27 speaking units (11 core + 7 Iron Canyon + 3 Thornwood + 6 Horde villains: father, king, champion, leader, witch, elite): Microsoft Edge Neural TTS (ZH base + EN overlay) + offline DSP mastering + CC0 foley beds.
 - 15 non-speaking beasts & Horde monsters (wolf, bear, crown-stag, tomb-oak, tusk-boar, web-spider, iron-stag-beetle, caravan-yak, ram, breaker, bloat, spitter, runner, fat, walker): 100% layered authentic CC0 field recordings (shared across languages, no speech).

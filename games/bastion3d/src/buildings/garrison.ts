@@ -9,6 +9,7 @@ import { MORTAR } from '../data/siege.ts';
 import { GARRISON, RANK_CRIT_MUL, SOLDIER, UDEF, type UnitDef, type UnitKey } from '../data/units.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { legionDmg, legionRate, techDmgMul, techRateMul } from '../meta/tech-bonuses.ts';
+import { E, EV } from '../sim/events.ts';
 import { sight } from '../sim/game-state.ts';
 import { why } from '../sim/reason.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -76,6 +77,7 @@ function spawnSlot(b: Building, i: number, x: number, zz: number): void {
 /** Releases one garrisoned slot (when `slot` is set) or everyone inside b in a row in front of it (+z). */
 export function garrisonRelease(b: Building, slot?: number): void {
   const z = b.z + b.def.w / 2 + GARRISON.out;
+  if (b.garN) EV.emit(E.garrison, b.x, 0, b.z, 0, b.id);
   if (slot !== undefined) {
     spawnSlot(b, slot, b.x, z);
     b.garCrew?.splice(slot, 1);
@@ -97,6 +99,7 @@ export function garrisonRelease(b: Building, slot?: number): void {
 /** s steps into b: off the map, its kind / hp / kills kept in b's next slot. */
 function enter(s: Soldier, b: Building): void {
   const i = b.garN++;
+  EV.emit(E.garrison, b.x, 0, b.z, 1, b.id);
   b.garU[i] = UNIT_KEYS.indexOf(s.def.key);
   b.garHp[i] = s.hp;
   b.garKills[i] = s.kills;

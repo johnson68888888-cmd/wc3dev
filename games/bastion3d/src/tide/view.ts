@@ -1,7 +1,9 @@
 // The court on screen: bodies with their weapons, the leviathan, thrown spears, the veil, and all their water.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
+import { speechAt } from '../audio/battle.ts';
 import { courtAt } from '../audio/sound-at.ts';
+import { MIX } from '../data/battle-sound.ts';
 import { COURT_SCALE, COURT_STATS } from '../data/court-wild.ts';
 import { COURT, courtClip, WHALE, whaleAt } from '../data/tide.ts';
 import { courtSoundDue } from '../data/tide-sound.ts';
@@ -204,6 +206,8 @@ export class CourtView {
     const clip = m.move && courtSoundDue(m.id, m.clip, m.t < shown.heard ? 0 : shown.heard, m.t);
     shown.heard = m.move ? m.t : 0;
     if (clip) courtAt(x, z, clip);
+    if (m.id === 'QE' && clip === 'ebb') speechAt(x, z, 'en-deepcourt-4', MIX.lord);
+    if (m.id === 'QE' && clip === 'draw') speechAt(x, z, 'en:abyss-empress:order');
   }
   private missiles(lag: number): void {
     let k = 0;

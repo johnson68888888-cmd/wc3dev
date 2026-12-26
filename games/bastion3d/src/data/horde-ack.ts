@@ -1,13 +1,26 @@
 // Horde and neutral creature voice keys and fallback timbres (pure data table, no DOM or renderer imports).
 import type { AckVoice } from '@wc3dev/sfx';
 import { wildKind } from './frontier.ts';
+import { GUARD_KEY, guardOf } from './hall-posts.ts';
 import { lordId } from './lords.ts';
 import { ZRANK, ZTYPE } from './zombies.ts';
 
-/** The 6 speaking Horde villains with bilingual ZH + EN voice lines in `sfx-atlas.mp3` and `sfx-voices-en.mp3`. */
-export const HORDE_SPEAKING_KEYS = ['father', 'king', 'champion', 'leader', 'witch', 'elite'] as const;
-/** The 7 non-speaking Horde creatures whose language-agnostic CC0 vocalizations stay shared in `sfx-atlas.mp3`. */
-export const HORDE_CREATURE_KEYS = ['ram', 'breaker', 'bloat', 'spitter', 'runner', 'fat', 'walker'] as const;
+/** Only the father speaks among the base horde ranks. Legion members use their own model IDs. */
+export const HORDE_SPEAKING_KEYS = ['father'] as const;
+export const HORDE_CREATURE_KEYS = [
+  'king',
+  'champion',
+  'leader',
+  'witch',
+  'elite',
+  'ram',
+  'breaker',
+  'bloat',
+  'spitter',
+  'runner',
+  'fat',
+  'walker',
+] as const;
 export type HordeVoiceKey = (typeof HORDE_SPEAKING_KEYS)[number] | (typeof HORDE_CREATURE_KEYS)[number];
 
 const SPEAKING_SET = new Set<string>(HORDE_SPEAKING_KEYS);
@@ -47,6 +60,8 @@ export function hordeVoiceSpec(key: string): AckVoice {
 
 /** Resolves a zombie or neutral creature row's `(type, rank)` to its voice atlas key. */
 export function zombieVoiceKey(type: number, rank: number): string {
+  const guard = guardOf(rank);
+  if (guard) return GUARD_KEY[guard];
   const lord = lordId(rank);
   if (lord) return lord;
   const wild = wildKind(rank);

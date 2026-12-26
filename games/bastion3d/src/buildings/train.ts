@@ -95,6 +95,7 @@ export function trainApply(b: Building, key: UnitKey): void {
   const c = trainCost(UDEF[key]);
   pay(b.f, c);
   b.queue.push(key);
+  EV.emit(E.trainingQueue, b.x, 0, b.z, 1, b.id);
 }
 
 /** Why queue entry `index` of b can't be cancelled, or ''. */
@@ -108,6 +109,7 @@ export function trainCancel(b: Building, index: number): void {
   pay(b.f, c, -1);
   runGain(IN.refund, c.gold, c.wood);
   b.queue.splice(index, 1);
+  EV.emit(E.trainingQueue, b.x, 0, b.z, 0, b.id);
   if (index === 0) b.qt = 0;
 }
 
@@ -148,6 +150,7 @@ export function trainStep(dt: number): void {
     b.queue.shift();
     b.qt = b.queue.length ? b.qt - def.bt : 0; // the next unit keeps the step overshoot
     const front = b.z + (b.def.depth ?? b.def.w) / 2;
+    const revival = Number(heroRevives(def));
     const s = uSpawn(def.key, b.x, front + BLD_RULES.doorOut, b.f);
     if (def.hero) heroSpawned(s);
     bindPact(s);
@@ -156,7 +159,7 @@ export function trainStep(dt: number): void {
     const rz = t ? t[1] : front + BLD_RULES.rallyAhead + SR.units() * BLD_RULES.rallyDepth;
     setOrder(s.order, 'attack', rx, rz, s.x, s.z);
     uGo(s);
-    EV.emit(E.trained, s.x, 0, s.z, 0, UNIT_KEYS.indexOf(def.key));
+    EV.emit(E.trained, s.x, 0, s.z, revival, UNIT_KEYS.indexOf(def.key));
   }
 }
 

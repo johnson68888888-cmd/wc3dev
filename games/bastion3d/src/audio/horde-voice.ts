@@ -1,6 +1,8 @@
 // Horde and neutral creature voice triggers: click-select playback and throttled battle skill callouts (view only).
 import type { AckKind } from '@wc3dev/sfx';
 import { type HordeVoiceKey, hordeRankCallKey, hordeVoiceSpec, zombieVoiceKey } from '../data/horde-ack.ts';
+import { hostType } from '../data/legion.ts';
+import { helperOf } from '../hud/zombie-name.ts';
 import { Z } from '../zombies/zombies.ts';
 import { Snd } from './sound.ts';
 import { ackAt } from './sound-at.ts';
@@ -21,7 +23,7 @@ function callDue(key: string, minGapMs: number): boolean {
 
 /** Plays the clicked zombie or neutral creature's select voice or vocalization. */
 export function ackZombie(row: number): void {
-  const key = zombieVoiceKey(Z.type[row], Z.rank[row]);
+  const key = hostType(Z.host[row])?.id ?? helperOf(row) ?? zombieVoiceKey(Z.type[row], Z.rank[row]);
   Snd.ack(key, hordeVoiceSpec(key), 'select');
 }
 

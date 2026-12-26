@@ -15,6 +15,7 @@ import { handOver, performing, stoodAt } from './birth.ts';
 import { hostBody } from './body.ts';
 import type { default as FX, HostAct, HostPose } from './effects.d.mts';
 import effects from './effects.mjs';
+import { HostPlayback, hearMove } from './sound.ts';
 
 type HostRig = ReturnType<typeof FX.createHostRig>;
 interface Slot {
@@ -22,6 +23,7 @@ interface Slot {
   rig: HostRig;
   row: number;
   owner: number;
+  sound: HostPlayback;
 }
 const pool: Slot[] = [];
 const visible: HostRig[] = [];
@@ -39,7 +41,7 @@ function create(unit: HostType): Slot | undefined {
   const pose = { id, x: 0, z: 0, drop: 0, height, turn: 0 };
   const rig = effects.createHostRig(pose, body);
   rig.weapon = body.held;
-  const slot = { rig, pose, row: -1, owner: -1 };
+  const slot = { rig, pose, row: -1, owner: -1, sound: new HostPlayback() };
   pool.push(slot);
   return slot;
 }
@@ -114,6 +116,7 @@ function cast(i: number, slot: Slot, move: Technique, time: number, unit: HostTy
   const state = G.cohorts[Z.id[i]];
   pose.shotDistance = state.reach;
   pose.turn = Z.yaw[i];
+  hearMove(slot, unit, move, time);
   const t = effects.castPhase(move, time) * rig.dur[move.index];
   const events =
     unit.id === 'F04' ? move.events.map((e) => ({ ...e, x: strikeDistance(unit, e, state.reach) })) : move.events;
@@ -128,6 +131,7 @@ function draw(slot: Slot, a: number, lag: number): void {
   const unit = HOST[Z.host[i] - 1];
   const state = G.cohorts[Z.id[i]];
   const age = Math.max(0, Z.mt[i] - lag);
+  if (!state || state.move < 0 || Z.state[i] === ZSTATE.dying) slot.sound.move = undefined;
   if (Z.state[i] === ZSTATE.dying) {
     pose.drop -= unit.height * Math.max(0, age / rig.dur[4] - 0.76);
     rig.sample(4, Math.min(age, rig.dur[4]));

@@ -24,6 +24,7 @@ import { cleave } from '../heroes/iron-skills.ts';
 import { frostmourneProc } from '../heroes/lich-skills.ts';
 import { ringReach } from '../heroes/shield-ring.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import type { ZombieId } from '../sim/ids.ts';
@@ -51,7 +52,7 @@ import { soldierRate } from './stat-mods.ts';
 import { growthStep } from './troop-defense.ts';
 import { fieldHit } from './troop-hit.ts';
 import { uArrived, uGuard, uHeading, uNext, uSettle, uStuckCheck } from './unit-orders.ts';
-import { SOL, type Soldier, uGo } from './units.ts';
+import { SOL, type Soldier, UNIT_INDEX, uGo } from './units.ts';
 import { woundStep } from './wounds.ts';
 import { zFocus, zNearestExcept } from './z-nearest.ts';
 /** Advances every soldier by dt, then the hero's bookkeeping and training. */
@@ -231,6 +232,7 @@ function blow(s: Soldier, zi: number): void {
   const ww = s.def.hero === true && G.hero.st.windwalk > 0;
   const r = rollShot(s);
   const life = Z.hp[zi];
+  if (!s.def.summon) EV.emit(E.unitBlow, s.x, 0, s.z, Number(r.crit), UNIT_INDEX[s.def.key]);
   strike(zi, r.dmg, s.def.atkType, r.crit, s);
   if (s.def.boost) fieldHit(s, zi, life, r.dmg, s.x, s.z);
   if (s.def.summon) ghoulClaw(zi);

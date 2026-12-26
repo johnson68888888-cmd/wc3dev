@@ -4,7 +4,9 @@ import { modelLoader } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { NO_DRAW } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
+import { soundField } from '../audio/battle.ts';
 import { lordAt } from '../audio/sound-at.ts';
+import { MIX } from '../data/battle-sound.ts';
 import { CALDERA, CAST_TIME, FURNACE, MAGMA_ELITE, MOUNTAIN_LORD, type Spell } from '../data/caldera.ts';
 import { chargeAt, jolt, poseAt } from '../data/caldera-beat.ts';
 import { soundDue } from '../data/caldera-sound.ts';
@@ -147,7 +149,14 @@ export class FieldRig {
     camShake(chargeAt(spell, age) ** 3 * RUMBLE);
     this.felt = age;
     const clip = soundDue(spell, from, age);
-    if (clip) lordAt(this.root.position.x, this.root.position.z, clip);
+    if (clip === 'call' || clip === 'inhale')
+      soundField(
+        this.root.position.x,
+        this.root.position.z,
+        clip === 'call' ? 'unit-caldera-order' : 'unit-caldera-select',
+        MIX.guard,
+      );
+    else if (clip) lordAt(this.root.position.x, this.root.position.z, clip);
     if (!power) return;
     camShake(power);
     hitstopTrigger(power * HITSTOP);

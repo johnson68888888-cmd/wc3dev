@@ -130,23 +130,25 @@ describe('Sfx volumes and mastering', () => {
     now += 10_000;
     const before = c.nodes.length;
     s.twang();
-    expect(c.nodes.slice(before).some((n) => n.out.includes(fx))).toBe(true);
+    const effects = c.nodes.find((n) => n.out.includes(fx));
+    expect(effects).toBeDefined();
+    expect(c.nodes.slice(before).some((n) => n.out.includes(effects))).toBe(true);
     expect(c.nodes.some((n) => n.out.includes(ambient))).toBe(true);
   });
 });
 
+const V: AckVoice = { hz: 400, glide: 1.1, blips: 3, len: 0.1, wave: 'triangle', cut: 2000 };
 describe('Sfx.ack', () => {
-  const V: AckVoice = { hz: 400, glide: 1.1, blips: 3, len: 0.1, wave: 'triangle', cut: 2000 };
-
   it('bakes distinct select and order buffers into the fx bus and throttles per kind', () => {
     const { s, c } = setup();
     now += 10_000;
-    const fx = c.nodes[2];
     const n = c.nodes.length;
     s.ack('a', V, 'select');
     const sel = sources(c.nodes.slice(n));
     expect(sel).toHaveLength(1);
-    expect(c.nodes.slice(n).some((x) => x.out.includes(fx))).toBe(true);
+    const effects = c.nodes.find((x) => x.out.includes(c.nodes[2]));
+    expect(effects).toBeDefined();
+    expect(c.nodes.slice(n).some((x) => x.out.includes(effects))).toBe(true);
     const m = c.nodes.length;
     now += ACK_GAP - 1;
     s.ack('a', V, 'order');

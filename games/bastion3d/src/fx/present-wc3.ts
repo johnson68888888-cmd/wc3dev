@@ -1,10 +1,12 @@
 // Presentation handlers for WC3 overhaul events: runes, tech, boss phases/spawn/death and kill streaks.
 
+import { soundField, speakLine } from '../audio/battle.ts';
 import { hordeCall, hordeCallAt } from '../audio/horde-voice.ts';
-import { Snd } from '../audio/sound.ts';
+import { resolvedVoiceLang, Snd } from '../audio/sound.ts';
 import { castAt, frostAt, ruptureAt, slashAt } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
 import { FROSTCROWN } from '../data/artifact.ts';
+import { MIX } from '../data/battle-sound.ts';
 import { EVENT_FX } from '../data/event-fx.ts';
 import { HELL } from '../data/game.ts';
 import { TECH_DEF, TECH_KEYS } from '../data/research.ts';
@@ -59,7 +61,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.bossDie,
     () => {
       hitstopTrigger(0.09);
-      Snd.roar();
+      if (!Snd.atlasReady) Snd.roar();
       if (inHell() && !G.finalSpawned) msg(t`尸王已倒。第 ${HELL.waves} 波哀恸天父降临，抓紧整队！`, 'good');
       else msg(t`尸王倒下了！清剿剩余的尸潮！`, 'good');
     },
@@ -68,7 +70,9 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.fatherRise,
     (x, _y, z) => {
       play(EVENT_FX.requiem, x, 0, z);
-      hordeCall('father', 'select', 0);
+      soundField(x, z, 'unit-father-select', MIX.work);
+      if (resolvedVoiceLang() === 'en') speakLine('en:father:select', MIX.lord);
+      else hordeCall('father', 'select', 0);
       msg(t`哀恸天父降临！避开倒转的钟面，分散迎战。`, 'bad');
     },
   ],
@@ -76,7 +80,8 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.fatherFury,
     (x, _y, z) => {
       play(EVENT_FX.bossRoar, x, 0, z);
-      hordeCall('father', 'order', 0);
+      soundField(x, z, 'cast-fury', MIX.power);
+      speakLine('en-father-5', MIX.lord);
       msg(t`天父陷入狂怒！重新接战时会先施放永夜葬钟。`, 'bad');
     },
   ],
@@ -84,6 +89,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.fatherFall,
     (x, _y, z) => {
       play(EVENT_FX.requiem, x, 0, z);
+      soundField(x, z, 'cast-fall', MIX.power);
       msg(G.bossDead ? t`哀恸天父已被击败！` : t`天父已倒，尸王仍在战场！`, 'good');
     },
   ],
@@ -137,28 +143,28 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.frostBite,
     (x, _y, z, r) => {
       fxFrostBite(x, z, r);
-      frostAt(x, z, false);
+      if (!Snd.atlasReady) frostAt(x, z, false);
     },
   ],
   [
     E.wyrmBreath,
     (x, _y, z, r, crit) => {
       fxWyrmImpact(x, z, r, crit > 0);
-      frostAt(x, z, true);
+      if (!Snd.atlasReady) frostAt(x, z, true);
     },
   ],
   [
     E.ghoulClaw,
     (x, _y, z) => {
       fxGhoulClaw(x, z);
-      slashAt(x, z, 0.7);
+      if (!Snd.atlasReady) slashAt(x, z, 0.7);
     },
   ],
   [
     E.ghoulBurst,
     (x, _y, z, r) => {
       fxGhoulBurst(x, z, r);
-      ruptureAt(x, z, false);
+      if (!Snd.atlasReady) ruptureAt(x, z, false);
     },
   ],
   [E.soulStack, (x, _y, z, n) => fxSoulStack(x, z, n)],
@@ -166,7 +172,7 @@ export const WC3_ON: readonly [number, OnEvent][] = [
     E.summonPoof,
     (x, _y, z, v) => {
       fxSummonPoof(x, z, v > 0);
-      castAt(x, z, 'dark');
+      if (!Snd.atlasReady) castAt(x, z, 'dark');
     },
   ],
 ];

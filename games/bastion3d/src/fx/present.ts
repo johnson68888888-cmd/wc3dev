@@ -2,16 +2,18 @@
 
 import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
+import { clearBattleSounds } from '../audio/battle.ts';
+import { listen } from '../audio/feedback.ts';
 import { hordeCallAt, hordeVoiceReset } from '../audio/horde-voice.ts';
 import { Snd } from '../audio/sound.ts';
-import { crackAt, groanAt } from '../audio/sound-at.ts';
+import { groanAt } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { PHASE, PHASE_NAMES } from '../data/army.ts';
 import { campTitle } from '../data/camps.ts';
 import { CODEX } from '../data/codex.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_FX, PRESENT } from '../data/event-fx.ts';
-import { CANTICLE, HELL_FATHER } from '../data/father.ts';
+import { HELL_FATHER } from '../data/father.ts';
 import { LEGION_STATS } from '../data/foe-stats.ts';
 import { HELL } from '../data/game.ts';
 import { HERO_KINDS, HEROES } from '../data/hero.ts';
@@ -48,11 +50,11 @@ import { eliteCount, hasChampion } from '../weather/night.ts';
 import { cellX, cellZ } from '../world/grid.ts';
 import { clearAwakening } from './awakening-view.ts';
 import { fxDecal } from './blood-view.ts';
-import { clearVerses, keepVerse } from './father-rites.ts';
+import { clearVerses } from './father-rites.ts';
 import { clearImpacts } from './fx.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { hitstopReset } from './hitstop.ts';
-import { clearLines, lineEnd, lineStart } from './line-impact.ts';
+import { clearLines } from './line-impact.ts';
 import { R } from './particles.ts';
 import { BUILDING_ON, buildingHit, upgradeDust } from './present-building.ts';
 import { GEAR_ON, lootAnnounce, meltFlush, meltReset } from './present-gear.ts';
@@ -79,14 +81,14 @@ import { PLAY_ON } from './present-play.ts';
 import { RANK_ON } from './present-rank.ts';
 import { WC3_ON } from './present-wc3.ts';
 import { clearHeroRites } from './ritual-heroes.ts';
-import { clearShortShots, queueShortShot } from './short-shots.ts';
+import { clearShortShots } from './short-shots.ts';
 import { burstFx, clearStrikes } from './siege-strokes.ts';
 
 let lastRiseMsg = -99;
 let wallDust = 0;
 const ON: OnEvent[] = [];
 for (const [k, fn] of [...GEAR_ON, ...PLAY_ON, ...WC3_ON, ...RANK_ON, ...HIT_ON, ...MAP_ON, ...BUILDING_ON]) ON[k] = fn;
-ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && groanAt(x, z);
+ON[E.zombieWake] = (x, _y, z) => R() < EVENT_PICK.groan && !Snd.atlasReady && groanAt(x, z);
 ON[E.zombieDie] = (x, _y, z, _v, type) => {
   const fat = type === ZTYPE.fat;
   fxDecal(x, z, decalSize(type, R()));
@@ -109,18 +111,6 @@ ON[E.soldierRise] = (x, y, z) => {
   if (!riseMsgDue(G.time, lastRiseMsg)) return;
   lastRiseMsg = G.time;
   msg(t`一名士兵倒下，化作了行尸`, 'warn');
-};
-ON[E.fatherStrike] = (x, yaw, z, dist, key) => {
-  keepVerse(x, yaw, z, dist, key);
-  play(key === CANTICLE.knell ? EVENT_FX.requiem : EVENT_FX.lament, x, 0, z);
-  if (key === CANTICLE.knell || key === CANTICLE.harvest) hordeCallAt('father', 'order', x, z);
-};
-ON[E.rayStart] = lineStart;
-ON[E.rayEnd] = lineEnd;
-ON[E.shortShot] = queueShortShot;
-ON[E.sniperShot] = (x, y, z) => {
-  play(EVENT_FX.sniperShot, x, y, z);
-  crackAt(x, z);
 };
 ON[E.heroLevel] = (x, y, z, lv) => {
   play(EVENT_FX.heroLevel, x, y, z);
@@ -268,7 +258,10 @@ ON[E.noiseWake] = (x, _y, z, _n, k) => {
 export function presentEvents(): void {
   wallDust = 0;
   try {
-    for (let i = 0; i < EV.n; i++) ON[EV.kind[i]]?.(EV.x[i], EV.y[i], EV.z[i], EV.v[i], EV.id[i]);
+    for (let i = 0; i < EV.n; i++) {
+      if (Snd.on) listen(EV.kind[i], EV.x[i], EV.z[i], EV.v[i], EV.id[i]);
+      ON[EV.kind[i]]?.(EV.x[i], EV.y[i], EV.z[i], EV.v[i], EV.id[i]);
+    }
     if (!TEST) hintsScan();
   } finally {
     EV.clear();
@@ -291,6 +284,7 @@ export function presentReset(): void {
   lichFxReset();
   meltReset();
   lastRiseMsg = -99;
+  clearBattleSounds();
   hordeVoiceReset();
   alertsReset();
   pingsReset();

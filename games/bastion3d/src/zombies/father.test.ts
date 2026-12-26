@@ -1,7 +1,7 @@
 // Full-faction hero, release ticks, target selection and shipped joint anchors.
 import { AnimationMixer, Box3, SkinnedMesh, Vector3 } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { CANTICLE, FATHER, HYMN_LENGTH, LAMENTS, poseBeat, VERSES } from '../data/father.ts';
+import { CANTICLE, FATHER, HYMN_LENGTH, KNELL, KNELL_WORDS, LAMENTS, poseBeat, VERSES } from '../data/father.ts';
 import { ZRANK } from '../data/zombies.ts';
 import { freshGame, openGround } from '../dev/test-fixtures.ts';
 import {
@@ -63,18 +63,26 @@ test('the anticipation and follow-through hold each preserve the contact key and
 test('two whole cycles release exactly on their damage ticks', () => {
   const { i, s } = group();
   const hits: number[][] = [];
+  const warnings: number[][] = [];
   for (let j = 1; j <= Math.round(2 * HYMN_LENGTH * SIM_HZ); j++) {
     EV.clear();
     const before = s.hp;
     fatherAttack(i, dt, s);
     let count = 0;
-    for (let k = 0; k < EV.n; k++)
+    for (let k = 0; k < EV.n; k++) {
+      if (EV.kind[k] === E.knellWindup) warnings.push([j, EV.v[k]]);
       if (EV.kind[k] === E.fatherStrike) {
         hits.push([j, EV.id[k]]);
         expect(EV.z[k]).toBe(s.z);
         count++;
       }
+    }
     expect(count).toBe(before > s.hp ? 1 : 0);
+  }
+  expect(warnings.map((w) => w[1])).toEqual([0, 1, 0, 1]);
+  for (const [i, [j]] of warnings.entries()) {
+    const at = i % 2 ? KNELL.start : KNELL_WORDS;
+    expect(Math.abs(j * dt - Math.floor(i / 2) * HYMN_LENGTH - at)).toBeLessThanOrEqual(dt + 1e-5);
   }
   expect(hits).toEqual(
     [0, 1].flatMap((cycle) => VERSES.map((v) => [Math.ceil((cycle * HYMN_LENGTH + v.hit) * SIM_HZ), v.skill.key])),

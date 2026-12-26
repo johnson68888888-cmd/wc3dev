@@ -3,6 +3,7 @@
 
 import { lootShown } from '../app/prefs.ts';
 import { ackZombie } from '../audio/horde-voice.ts';
+import { siteSelected } from '../audio/settlement.ts';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { inspectable } from '../buildings/scout.ts';
 import { LOOT_VIEW } from '../data/view.ts';
@@ -72,8 +73,10 @@ export function clickSelect(x: number, y: number, add: boolean, taps = 1): void 
     return;
   }
   const b = zi < 0 ? buildingAt(x, y) : null;
-  if (b) clickOne(sel.bs, b, add, taps, !!sel.z, selClear, () => buildingsIn(SCREEN(), b));
-  else if (clickClears(add, zi >= 0)) selClear();
+  if (b) {
+    clickOne(sel.bs, b, add, taps, !!sel.z, selClear, () => buildingsIn(SCREEN(), b));
+    if (sel.bs.has(b)) siteSelected(b);
+  } else if (clickClears(add, zi >= 0)) selClear();
   selectFoe(zi);
 }
 
@@ -98,7 +101,9 @@ function foeIn(r: Rect): number {
 export function selectInRect(x0: number, y0: number, x1: number, y1: number, add: boolean): void {
   const r: Rect = [x0, y0, x1, y1];
   boxSelect(sel, soldiersIn(r, null), () => buildingsIn(r, null), add, selClear);
-  if (add || sel.bs.size) return;
+  const b = sel.bs.values().next().value;
+  if (b) siteSelected(b);
+  if (add || b) return;
   if (sel.units.size) ackSelected('select');
   else selectFoe(foeIn(r));
 }

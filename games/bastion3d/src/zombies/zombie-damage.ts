@@ -161,7 +161,7 @@ export function zKill(i: number, fire = false, tower = false): void {
     Z.hp[i] = 1;
     return;
   }
-  EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], 0, Z.type[i]);
+  EV.emit(E.zombieDie, Z.x[i], 0, Z.z[i], Z.host[i] ? -Z.host[i] : Z.rank[i], Z.type[i]);
   if (Z.host[i]) hostFell(i);
   if (Z.host[i]) delete G.cohorts[Z.id[i]];
   Z.state[i] = ZSTATE.dying;

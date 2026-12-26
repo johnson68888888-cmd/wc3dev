@@ -106,15 +106,17 @@ export function repairCheck(list: readonly Building[]): string {
 export function repairApply(list: readonly Building[], all = false): void {
   const sorted = [...list].sort((a, b) => a.hp / a.mhp - b.hp / b.mhp);
   let n = 0;
+  let first: Building | undefined;
   for (const b of sorted) {
     const c = repairCost(b);
     if (!c || !canPay(b.f, c)) continue;
     pay(b.f, c);
+    first ??= b;
     b.rep = b.mhp - b.hp;
     takeControl(b, all);
     n++;
   }
-  EV.emit(E.repairsStarted, 0, 0, 0, n, list.length);
+  EV.emit(E.repairsStarted, first?.x ?? 0, 0, first?.z ?? 0, n, list.length);
 }
 
 /** b was hit within the last repairHitT s: repairs run slower. */

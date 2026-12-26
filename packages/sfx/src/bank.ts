@@ -161,6 +161,15 @@ export class SfxBank {
     this.decoded = true;
   }
 
+  /** Wait only for the bank containing the requested key, without consuming a variation. */
+  pendingFor(key: string): Promise<boolean> | null {
+    for (let i = this.overlays.length - 1; i >= -1; i--) {
+      const slot = i < 0 ? this.base : this.overlays[i];
+      if (slot && Object.hasOwn(slot.slices, key)) return slot.entries ? null : slot.decoding;
+    }
+    return null;
+  }
+
   private lookup(key: string): Entry | undefined {
     for (let i = this.overlays.length - 1; i >= 0; i--) {
       const hit = this.overlays[i].entries?.get(key);

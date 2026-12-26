@@ -1,7 +1,10 @@
 // Footstep sounds of the soldiers and the hero on screen near the camera (rules: footsteps.ts).
 
+import { soundField } from '../audio/battle.ts';
 import { stepAt } from '../audio/sound-at.ts';
+import { MIX } from '../data/battle-sound.ts';
 import { FOOTPRINT, FOOTSTEP } from '../data/footstep.ts';
+import { UNIT_SOUNDS } from '../data/unit-sound.ts';
 import { fxDust, R } from '../fx/particles.ts';
 import { CAM } from '../render/camera.ts';
 import { MAP } from '../world/grid.ts';
@@ -27,6 +30,7 @@ export function footstep(s: Soldier, x: number, z: number): void {
   const surface = surfaceFor(MAP.biome, MAP.weather, splatAt(x, z, 2));
   const v = FOOTSTEP.vol * (s.def.hero ? FOOTSTEP.heavy : 1);
   stepAt(x, z, surface, v);
+  soundField(x, z, UNIT_SOUNDS[s.def.key].step, MIX.step, v);
   const mark = stepMark(surface);
   if (mark === 'print') stampPrint(x, z, s.yaw, !!s.def.hero);
   else if (mark === 'dust') {

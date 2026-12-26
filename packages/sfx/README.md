@@ -1,12 +1,12 @@
 # @wc3dev/sfx
 
-Layered game sound effects, music and ambience with Web Audio: supports a compressed stereo sample atlas (`setAtlas` /
-`setAtlasData`) with lazy procedural physical-modeling fallback (Karplus-Strong waveguides, modal resonators, formant
-synthesis, ZDF filters, synthetic reverb, dynamics compression). Sound starts off; `toggle()` from a click turns it on.
-A stereo wind bed plays while on; muted, the context is suspended.
+Web Audio effects, music and ambience use compressed banks and procedural synthesis. Click to enable audio.
+Use `new Sfx({ sampledAmbience: true, ackKey })` for recorded loops and role-specific replies.
+`ackKey(unit, kind)` chooses the sample. `sfx.layers.set(key, level)` fades a loop on the ambient bus.
+Positive `Cue.priority` ducks effects until speech ends. Only a higher priority can interrupt it.
+The FX slider controls effects and dialogue. Muting suspends the context.
 
 ```ts
-new Sfx()
 sfx.on: boolean; sfx.atlasReady: boolean; sfx.toggle(): void
 sfx.setAtlas(url: string, slices: SfxAtlas): void // pre-fetches stereo atlas URL; decoded on toggle()
 sfx.setAtlasData(bytes: ArrayBuffer, slices: SfxAtlas): Promise<boolean> // inline encoded atlas bytes
