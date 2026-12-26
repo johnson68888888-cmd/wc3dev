@@ -1,6 +1,6 @@
 # Battlefield recordings
 
-The game installs the following MP3 banks alongside the original atlas and regional effects. Each matching
+The game installs the following MP3 banks alongside the original atlas. Each matching
 TypeScript manifest stores start time and duration in seconds. The mixer selects one complete take at a time.
 A bank is a storage format. No performance is assembled from words from different recordings.
 
@@ -10,8 +10,11 @@ A bank is a storage format. No performance is assembled from words from differen
 | `sfx-landscape` | 9 | Stereo day, night, rain, snow, settlement, water, fire, nursery and horde loops |
 | `sfx-works` | 131 | Building selections, construction, damage, gates, garrisons and production |
 | `sfx-bodies` | 254 | Creature calls, feet, equipment, wounds and falls |
-| `sfx-combat` | 126 | Weapon releases, hits, hero skills and boss abilities |
+| `sfx-combat` | 248 | Weapon releases, hits, hero skills and boss abilities |
 | `sfx-signals` | 59 | Commands, resources, research, alerts, loot and outcomes |
+| `sfx-casts` | 35 | Volcanic lord and the sunken court, including shield dents and water impacts |
+| `sfx-sky` | 57 | Sky forge, its emperor and mechanical troops |
+| `sfx-calamity` | 112 | Five calamities across their seven forms |
 
 ## Sources and mastering
 
@@ -23,9 +26,13 @@ A bank is a storage format. No performance is assembled from words from differen
 - F02's two breaths, weighted footfalls and harness movement follow his body and swing. The widow uses a single
   English performance with a falling cadence, with her veil and parasol recorded separately. The winged form
   has no spoken lines.
-- The source masters run at 48 kHz. Localized effects and speech use mono, positioned through the existing spatial
-  buses. Landscape loops keep their stereo field and wrap the ends into the encoder padding. Other slices have
-  96 ms of silence on each side. Padding lies outside the manifest ranges.
+- English, location, building, body, combat and signal masters run at 48 kHz. Positional sounds in these
+  banks use mono. Landscape and sustained combat loops wrap into the padding. Other takes leave 96 ms of
+  silence on either side. Padding lies outside the manifest ranges.
+- Rebuild the last three banks with `npm run sfx:casts -w @wc3dev/bastion3d` and FFmpeg. The offline mixer
+  combines the original atlas with synthesized layers and the dry effects in `tools/cast-foley.mp3`.
+  The `cast-layers*` recipes select materials and timing. `cast-master.ts` measures each take before encoding.
+  The production reel stays outside the runtime.
 
 ## Routing
 
@@ -34,6 +41,16 @@ A bank is a storage format. No performance is assembled from words from differen
   The human half of the spider queen can speak. A transformed guard resolves to its current form.
 - `audio/feedback.ts` listens to the existing event dispatcher. `legion/sound.ts` follows the visible release
   clock and consumes contact events at the actual impact point, including later puddles.
+- The 12 active hero skills use separate caster and release cues. Weapon unveiling at +10 uses the
+  animation callback. Ordinary enchanted attacks have their own short launches and contacts.
+- Blade Storm follows the remaining status time. Rotation uses the same angular speed as the visible blade.
+  Each damage tick plays one of three blade passes. A natural expiry plays the wind-down. Pause, mute,
+  stasis and leaving audible range stop the loop. Wind Walk and the nearest visible Fire Rain follow
+  their own timers. These loops share the effects voice budget.
+- The king's charge, slam, aftershock, guard call and nova follow combat events. The stag uses the same
+  strike times in the lab and in battle. The court responds at the actual spear splash and shield rupture.
+  Calamity cues follow each form's move clock, including both flights of falling swords. Each form has its
+  own wind-up group. An impact ends the wind-up and rings out through the next attack.
 - At normal speed the warning begins 3.36 seconds before Knell. The enraged opening has only 1.98 seconds of
   anticipation. Let the complete line continue through the impact and duck competing effects for its duration.
 - Game time controls events. Real time controls recording speed, concurrency and cooldowns. Dialogue and impacts

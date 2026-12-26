@@ -1,7 +1,9 @@
 // The crowned stag in the lab: no match keeps his casts here, so they are noted from the lab's clock, and he runs his
 // charge down the clearing.
 import type * as T from 'three/webgpu';
+import { Snd } from '../audio/sound.ts';
 import { castPhase } from '../data/stag-beat.ts';
+import { stagBeat } from '../data/stag-sound.ts';
 import { HORN_RUSH, STAG_CAST, STAG_CASTS } from '../data/thornwood-skills.ts';
 import { castLength, strikeAfter } from '../thornwood/stag.ts';
 import type { Moment } from '../thornwood/woodland-fx.ts';
@@ -29,6 +31,8 @@ export class StagShow implements Work {
   }
 
   private cast(m: Moment) {
+    const beat = stagBeat(m.skill, m.cast, m.dt);
+    if (beat) Snd.playCue(...beat);
     const rush = m.skill === STAG_CAST.rush;
     const mark = this.marks[m.skill];
     const strike = strikeAfter(m.skill);

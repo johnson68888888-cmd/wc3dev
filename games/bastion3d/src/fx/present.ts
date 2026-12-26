@@ -4,6 +4,7 @@ import { TEST } from '../app/env.ts';
 import { hintsNewGame, hintsScan } from '../app/hints.ts';
 import { clearBattleSounds } from '../audio/battle.ts';
 import { listen } from '../audio/feedback.ts';
+import { clearHeroSounds } from '../audio/hero-sound.ts';
 import { hordeCallAt, hordeVoiceReset } from '../audio/horde-voice.ts';
 import { Snd } from '../audio/sound.ts';
 import { groanAt } from '../audio/sound-at.ts';
@@ -285,6 +286,7 @@ export function presentReset(): void {
   meltReset();
   lastRiseMsg = -99;
   clearBattleSounds();
+  clearHeroSounds();
   hordeVoiceReset();
   alertsReset();
   pingsReset();

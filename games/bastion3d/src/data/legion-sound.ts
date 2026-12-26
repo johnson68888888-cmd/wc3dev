@@ -5,24 +5,24 @@ import type { LegionId } from './foe-stats.ts';
 type Gesture = readonly [wind: BattleClip | null, release: BattleClip, impact: BattleClip];
 export const GESTURES: Record<string, readonly Gesture[]> = {
   F02: [
-    ['unit-F02-order', 'atk-hammer', 'atk-rock'],
-    ['cast-F02', 'cast-awake-forge', 'atk-rock'],
-    ['cast-F02', 'atk-fire', 'cast-flare-burn'],
+    ['unit-F02-order', 'throw-F02-A', 'strike-F02-A'],
+    ['ready-F02-Q', 'throw-F02-Q', 'strike-F02-Q'],
+    ['ready-F02-W', 'throw-F02-W', 'strike-F02-W'],
   ],
   F04: [
-    ['unit-F04-select', 'atk-blood', 'atk-soft'],
-    ['cast-F04', 'atk-spear', 'atk-bloodhit'],
-    ['unit-F04-order', 'atk-web', 'atk-web'],
+    ['unit-F04-select', 'throw-F04-A', 'strike-F04-A'],
+    ['ready-F04-Q', 'throw-F04-Q', 'strike-F04-Q'],
+    ['unit-F04-order', 'throw-F04-W', 'strike-F04-W'],
   ],
   F06: [
-    ['unit-F06-order', 'atk-jaw', 'atk-bloodhit'],
-    ['unit-F06-select', 'atk-fire', 'cast-flare-burn'],
-    ['cast-breath', 'atk-frost', 'cast-frostnova'],
+    ['unit-F06-order', 'throw-F06-A', 'strike-F06-A'],
+    ['unit-F06-select', 'throw-F06-Q', 'strike-F06-Q'],
+    ['ready-F06-W', 'throw-F06-W', 'strike-F06-W'],
   ],
   F08: [
-    ['unit-F08-select', 'atk-smash', 'atk-rock'],
-    ['cast-F08', 'atk-ram', 'cast-stomp'],
-    ['unit-F08-order', 'atk-spit', 'cast-poison'],
+    ['unit-F08-select', 'throw-F08-A', 'strike-F08-A'],
+    ['ready-F08-Q', 'throw-F08-Q', 'strike-F08-Q'],
+    ['unit-F08-order', 'throw-F08-W', 'strike-F08-W'],
   ],
   U01: [
     [null, 'atk-smash', 'atk-rock'],
@@ -110,8 +110,8 @@ export const FINISHERS: Record<string, readonly Accent[]> = {
     ['atk-arrow', -10, 1.63],
     ['cast-F04-hit', -2, 0, 0],
     ['atk-web', -9, 0, 1],
-    ['atk-rock', -6, 0, 2],
-    ['atk-bloodhit2', -6, 0, 2],
+    ['cast-F04-burst', -2, 0, 2],
+    ['atk-bloodhit2', -9, 0, 2],
     ['unit-F04-select', -11, 0.17],
   ],
   F06: [

@@ -1,6 +1,7 @@
 // Weapon reports follow the owner of the shot. Negative sources identify towers and garrisons.
 import { type BattleClip, INVOCATION, MIX, type SpokenLine } from '../data/battle-sound.ts';
 import { SHOTS } from '../data/shots.ts';
+import { FOCUS } from '../data/skill-sound.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { UNIT_SOUNDS } from '../data/unit-sound.ts';
 import type { UnitKey } from '../data/units.ts';
@@ -63,10 +64,13 @@ export function rayHit(x: number, z: number, _v: number, kind: number): void {
 }
 
 export function heroLine(key: SkillKey, x: number, z: number): void {
+  const focus = FOCUS[key];
+  if (focus) soundField(x, z, focus, MIX.lift);
   const line = INVOCATION[key];
   if (line) speechAt(x, z, line);
 }
 /** Called from the release frame, never from the button click. */
 export function heroRelease(key: SkillKey, x: number, z: number): void {
-  soundField(x, z, `cast-${key}`, 'ult' in SKILL[key] ? MIX.power : MIX.spell);
+  const mix = 'ult' in SKILL[key] ? MIX.power : key === 'stomp' || key === 'frostnova' ? MIX.accent : MIX.spell;
+  soundField(x, z, `cast-${key}`, mix);
 }

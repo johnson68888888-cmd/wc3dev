@@ -10,7 +10,7 @@ import { ZT } from '../data/zombies.ts';
 import { heroRefresh } from '../heroes/hero.ts';
 import { hasPerk } from '../heroes/hero-perks.ts';
 import { SRC, setSrc } from '../meta/run-stats.ts';
-import { E, EV } from '../sim/events.ts';
+import { CLEAVE_KIND, E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { mend } from '../units/ailments.ts';
@@ -187,7 +187,7 @@ export function legendStep(dt: number): void {
     const r = waves[k + 2] as number;
     const d = waves[k + 3] as number;
     zDamageArea(x, z, r, d, SPELL_ATK);
-    EV.emit(E.cleave, x, 0, z, r);
+    EV.emit(E.cleave, x, 0, z, r, CLEAVE_KIND.wave);
   }
   waves.length = 0;
   heroStatusStep('late', dt);

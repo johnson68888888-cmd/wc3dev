@@ -79,7 +79,11 @@ test('no extra projectile against an isolated enemy', () => {
   const { hero: s } = ready('watcher');
   const i = target(s.x, s.z + 5);
   const n = P.n;
+  EV.clear();
   multiShot(s, s.x, 1, s.z, i, s.def.dmg, true);
+  expect(Array.from(EV.kind.slice(0, EV.n))).toEqual([E.forgeWave]);
+  expect(EV.x[0]).toBeCloseTo(s.x);
+  expect(EV.z[0]).toBeCloseTo(s.z);
   expect(P.n).toBe(n);
 });
 

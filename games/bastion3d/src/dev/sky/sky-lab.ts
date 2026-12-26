@@ -3,7 +3,7 @@
 import { Group } from 'three/webgpu';
 import sfxSkyUrl from '../../assets/sfx/sfx-sky.mp3?url';
 import { SFX_SKY } from '../../assets/sfx/sfx-sky.ts';
-import { Snd } from '../../audio/sound.ts';
+import { keepAtlas } from '../../audio/sound.ts';
 import { isForm } from '../../data/sky-boss.ts';
 import { inZone, SKY, type SkyId, type SkyZone, SUPPLY, type Supply, ZONES } from '../../data/sky-lab.ts';
 import { FORGE_SIZE, isUnit, UNIT, UNIT_IDS } from '../../data/sky-units.ts';
@@ -209,7 +209,7 @@ class SkyLab {
 
 export async function openSky(): Promise<Visit> {
   await houseFiles('sky');
-  void Snd.addAtlas(sfxSkyUrl, SFX_SKY);
+  void keepAtlas(sfxSkyUrl, SFX_SKY);
   const war = new ForgeView();
   war.crew.prepare([...UNIT_IDS, 'U03', 'J2', 'J3']);
   const park = new Park(war.crew);

@@ -1,17 +1,21 @@
-// What the arcane court sounds like. It borrows clips of the casts already recorded: a clip, how loud, and whether it
-// is one of many (0), a skill (1), the master's own (2) or a charge that her blow cuts off (3).
+// Cards, the grimoire and the eclipsed sun have separate cues. The court's smaller units share weapon sounds.
+// Each note specifies the clip, level and role: common (0), skill (1), the master's own (2), cut by a blow (3).
 import type { Cue } from '@wc3dev/sfx';
+import type { SFX_CASTS } from '../assets/sfx/sfx-casts.ts';
+import type { SFX_COMBAT } from '../assets/sfx/sfx-combat.ts';
+import type { SFX_SKY } from '../assets/sfx/sfx-sky.ts';
 import { blowCue, chargeCue, type SoundRows } from './cast-sound.ts';
 
 const OWN = 2;
 const CUT_OFF = 3;
-export type ArcaneNote = readonly [clip: string, vol: number, kind: 0 | 1 | 2 | 3];
+type Clip = keyof typeof SFX_COMBAT | keyof typeof SFX_CASTS | keyof typeof SFX_SKY;
+export type ArcaneNote = readonly [clip: Clip, vol: number, kind: 0 | 1 | 2 | 3];
 export function arcaneCue([, vol, kind]: ArcaneNote): Cue {
   if (kind === CUT_OFF) return { ...chargeCue('arcane'), vol };
   if (kind === OWN) return { ...blowCue('arcane'), vol };
   return kind ? { gap: 150, tier: 2, vol, jitter: 0.04, duck: [0.75, 0.5] } : { gap: 80, tier: 1, vol, jitter: 0.06 };
 }
-export const ARCANE_SIGNS: Readonly<Record<string, ArcaneNote>> = {
+const ARCANE_SIGNS: Readonly<Record<string, ArcaneNote>> = {
   'hit-star': ['sky:spark', 0.6, 0],
   'hit-page': ['sky:blade', 0.35, 0],
   'hit-feather': ['sky:flame', 0.5, 0],
@@ -22,45 +26,47 @@ export const ARCANE_SIGNS: Readonly<Record<string, ArcaneNote>> = {
   'hit-shard': ['sky:pin', 0.5, 0],
   'hit-arrow': ['court:pierce', 0.4, 0],
   'hit-boulder': ['sky:punch', 0.35, 0],
-  dealt: ['sky:swing', 0.5, 0],
-  cardblade: ['sky:blade', 0.95, 1],
-  cardflame: ['sky:breath', 0.85, 1],
-  cardbolt: ['sky:chain', 0.9, 1],
-  laid: ['sky:pin', 0.45, 0],
-  sprung: ['sky:coil', 0.8, 1],
-  trapblow: ['sky:blast', 0.95, 1],
-  traded: ['sky:leap', 0.7, 1],
-  tossed: ['sky:swing', 0.5, 0],
-  seal: ['sky:gather', 0.95, 1],
-  unseal: ['sky:quake', 1, 1],
-  pounced: ['sky:slam', 0.95, 1],
-  ripped: ['sky:blade', 0.8, 0],
-  landed: ['sky:siege', 1, 2],
-  roar: ['sky:surge', 1, 2],
-  swept: ['sky:slam', 1, 2],
-  turn: ['sky:surge', 0.9, 3],
-  bloom: ['sky:unveil', 1, 2],
-  gather: ['sky:gather', 0.9, 3],
-  crowned: ['sky:clap', 1, 2],
-  stroke: ['sky:blade', 0.75, 1],
-  leaf: ['sky:lift', 0.85, 1],
-  slapped: ['sky:slam', 1, 1],
-  peakbolts: ['sky:bolt', 0.9, 1],
-  opened: ['sky:quake', 0.95, 2],
-  risen: ['sky:crystal', 1, 2],
-  shut: ['sky:shatter', 1, 2],
-  disc: ['sky:blade', 0.9, 1],
-  cardshot: ['sky:blast', 0.6, 0],
-  suncards: ['sky:swing', 0.7, 1],
-  sunice: ['sky:crystal', 0.7, 1],
-  well: ['sky:crush', 0.8, 1],
-  collapse: ['sky:blast', 0.95, 1],
-  stepout: ['sky:leap', 0.9, 1],
-  thousand: ['sky:blade', 0.9, 1],
-  stepin: ['sky:starve', 0.5, 1],
-  sundered: ['sky:shatter', 1, 2],
-  trinity: ['sky:part', 0.9, 1],
-  sunfall: ['sky:supernova', 1, 2],
+  dealt: ['arc-dealt', 0.5, 0],
+  cardblade: ['arc-cardblade', 0.95, 1],
+  cardflame: ['arc-cardflame', 0.85, 1],
+  cardbolt: ['arc-cardbolt', 0.9, 1],
+  laid: ['arc-laid', 0.45, 0],
+  sprung: ['arc-sprung', 0.8, 1],
+  trapblow: ['arc-trapblow', 0.95, 1],
+  traded: ['arc-traded', 0.7, 1],
+  tossed: ['arc-tossed', 0.5, 0],
+  seal: ['arc-seal', 0.95, 1],
+  unseal: ['arc-unseal', 1, 1],
+  pounced: ['arc-pounced', 0.95, 1],
+  ripped: ['arc-ripped', 0.8, 0],
+  landed: ['arc-landed', 1, 2],
+  roar: ['arc-roar', 1, 2],
+  swept: ['arc-swept', 1, 2],
+  turn: ['arc-turn', 0.9, 3],
+  bloom: ['arc-bloom', 1, 2],
+  gather: ['arc-gather', 0.9, 3],
+  crowned: ['arc-crowned', 1, 2],
+  stroke: ['arc-stroke', 0.75, 1],
+  leaf: ['arc-leaf', 0.85, 1],
+  slapped: ['arc-slapped', 1, 1],
+  charged: ['arc-charged', 0.85, 1],
+  sheet: ['arc-sheet', 1, 1],
+  peakbolts: ['arc-peakbolts', 0.9, 1],
+  opened: ['arc-opened', 0.95, 2],
+  risen: ['arc-risen', 1, 2],
+  shut: ['arc-shut', 1, 2],
+  disc: ['arc-disc', 0.9, 1],
+  cardshot: ['arc-cardshot', 0.6, 0],
+  suncards: ['arc-suncards', 0.7, 1],
+  sunice: ['arc-sunice', 0.7, 1],
+  well: ['arc-well', 0.8, 1],
+  collapse: ['arc-collapse', 0.95, 1],
+  stepout: ['arc-stepout', 0.9, 1],
+  thousand: ['arc-thousand', 0.9, 1],
+  stepin: ['arc-stepin', 0.5, 1],
+  sundered: ['arc-sundered', 1, 2],
+  trinity: ['arc-trinity', 0.9, 1],
+  sunfall: ['arc-sunfall', 1, 2],
   conduct: ['sky:spark', 0.5, 0],
   steam: ['sky:gust', 0.6, 0],
   six: ['sky:gather', 0.6, 1],
@@ -113,18 +119,25 @@ export const ARCANE_SIGNS: Readonly<Record<string, ArcaneNote>> = {
   backlash: ['sky:slam', 1, 1],
   domeup: ['sky:pulse', 0.6, 0],
 };
+/** The same page geometry carries ice (size 0) or lightning (size 1). */
+export function arcaneNote(kind: string, size: number): ArcaneNote | undefined {
+  if (size === 1 && kind === 'leaf') return ARCANE_SIGNS.charged;
+  if (size === 1 && kind === 'slapped') return ARCANE_SIGNS.sheet;
+  return ARCANE_SIGNS[kind];
+}
+
 export const ARCANE_MOVES: Readonly<Record<string, SoundRows<ArcaneNote>>> = {
   'F1.Ultimate': [
-    [0.3, ['sky:gather', 0.8, 1]],
-    [1.02, ['sky:launch', 0.95, 2]],
+    [0.3, ['arc-five', 0.8, 1]],
+    [1.02, ['arc-gate', 0.95, 2]],
   ],
   'S03A.Ultimate': [
-    [0.25, ['sky:inhale', 0.7, 1]],
-    [2.24, ['sky:swing', 1, 2]],
+    [0.25, ['arc-read', 0.7, 1]],
+    [2.24, ['arc-close', 0.79, 1]],
   ],
   'S07.Ultimate': [
-    [0.2, ['sky:starve', 1, 3]],
-    [2.2, ['sky:fall', 0.8, 1]],
+    [0.2, ['arc-black', 0.85, 3]],
+    [2.2, ['arc-descend', 0.8, 1]],
   ],
   'E03R.Charge': [[0.3, ['sky:swing', 0.6, 1]]],
   'E04R.Ultimate': [[0.1, ['sky:coil', 0.7, 1]]],

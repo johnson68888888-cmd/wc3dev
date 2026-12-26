@@ -44,6 +44,9 @@ export const BLADES = {
   rains: 0.35,
   burst: 1.4,
 } as const;
+/** A sword hits this long after the fist closes. Scripts, sound and the picture share the same clock. */
+export const rainAt = (i: number): number =>
+  BLADES.falls + (BLADES.lasts - BLADES.falls) * (i / (BLADES.n - 1)) ** 0.65;
 /** He is gone, and six shadows each cut once along a lane through the mark, `long` metres. Seconds are after he
  * vanished,
  *  `goes` seconds into the clip. Then he is back `stands` metres before the mark and cuts the air across it, `wide`

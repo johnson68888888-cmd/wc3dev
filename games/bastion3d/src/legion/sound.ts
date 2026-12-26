@@ -17,9 +17,12 @@ function finisher(unit: HostType, move: Technique): Beat[] {
     return { at: hit?.time ?? prelude, clip, scale: 10 ** (db / 20), hit };
   });
 }
+function lead(clip: BattleClip): Beat {
+  return { at: 0, clip, scale: clip.startsWith('ready-') ? 0.76 : 0.38 };
+}
 function gestures(unit: HostType, move: Technique, index: number): Beat[] {
   const [wind, release, impact] = GESTURES[unit.id][index];
-  const beats: Beat[] = wind ? [{ at: 0, clip: wind, scale: 0.38 }] : [];
+  const beats: Beat[] = wind ? [lead(wind)] : [];
   let next = -1;
   let sent = -1;
   for (const hit of [...move.events].sort((a, b) => a.time - b.time)) {
@@ -76,12 +79,14 @@ export function hearBurden(source: Source, phase: number, hp: number, now: numbe
 }
 // Contacts can outlive a rig (F08 acid) and belong to the simulation's final aim, even after a stun or a save.
 export function hostImpact(x: number, index: number, z: number, strike: number, slot: number): void {
-  const move = HOST[slot - 1].moves[index];
+  const unit = HOST[slot - 1];
+  const move = unit.moves[index];
   const hit = move.events[strike];
   const beats = HOST_BEATS.get(move);
   if (!beats) return;
+  const mix = unit.boss && move.key !== 'A' ? MIX.crush : unit.boss ? MIX.heavy : MIX.blow;
   for (const beat of beats) {
-    if (beat.hit === hit) soundField(x, z, beat.clip, move.key === 'R' ? MIX.heavy : MIX.blow, beat.scale);
+    if (beat.hit === hit) soundField(x, z, beat.clip, mix, beat.scale);
   }
 }
 export function hearMove(source: Source, unit: HostType, move: Technique, time: number): void {
@@ -99,6 +104,6 @@ export function hearMove(source: Source, unit: HostType, move: Technique, time: 
   while (sound.next < beats.length && beats[sound.next].at <= time) {
     const beat = beats[sound.next++];
     if (!beat.hit && time - beat.at <= 0.2)
-      soundField(pose.x, pose.z, beat.clip, power ? MIX.heavy : MIX.blow, beat.scale);
+      soundField(pose.x, pose.z, beat.clip, unit.boss ? MIX.heavy : MIX.blow, beat.scale);
   }
 }

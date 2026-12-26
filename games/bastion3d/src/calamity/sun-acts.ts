@@ -1,6 +1,6 @@
 // What the blows of the eclipsed god do, and which of them he picks.
 import { ECLIPSE, FACETS } from '../data/calamity-eclipse.ts';
-import { BLADES, FLASH, PYRE, REAP, SEVEN, type SunMove, VAULTS } from '../data/calamity-sun.ts';
+import { BLADES, FLASH, PYRE, REAP, rainAt, SEVEN, type SunMove, VAULTS } from '../data/calamity-sun.ts';
 import { after, deed, omen } from './arena.ts';
 import { ahead, lightFacet, run, worth } from './cut-kit.ts';
 import type { FallenEmperor } from './eclipse.ts';
@@ -77,14 +77,12 @@ export function ringSpot(i: number, x: number, z: number, yaw: number): [x: numb
 }
 /** They come down one here, one there. */
 export const ringOrder = (i: number): number => (i * 3) % BLADES.n;
-/** Where falling sword `i` strikes, and how long after the fist. */
+/** Where falling sword `i` strikes. */
 export function rainSpot(i: number, x: number, z: number, yaw: number): [x: number, z: number] {
   const turn = yaw + i * 2.4;
   const far = 1.5 + 5.6 * Math.sqrt((i + 0.5) / BLADES.n);
   return [x + Math.sin(turn) * far, z + Math.cos(turn) * far];
 }
-export const rainAt = (i: number): number =>
-  BLADES.falls + (BLADES.lasts - BLADES.falls) * (i / (BLADES.n - 1)) ** 0.65;
 function comeDown(m: FallenEmperor, r: number, share: number): void {
   const { x, z } = m.aim;
   omen('burst', x, floorY(x, z), z, m.yaw, r);

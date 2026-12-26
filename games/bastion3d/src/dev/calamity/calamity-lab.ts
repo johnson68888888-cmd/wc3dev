@@ -2,7 +2,7 @@
 import { Group } from 'three/webgpu';
 import sfxUrl from '../../assets/sfx/sfx-calamity.mp3?url';
 import { SFX_CALAMITY } from '../../assets/sfx/sfx-calamity.ts';
-import { Snd } from '../../audio/sound.ts';
+import { keepAtlas } from '../../audio/sound.ts';
 import { LENS, worldX, worldZ } from '../../calamity/lens.ts';
 import { HUNTERS } from '../../calamity/roll.ts';
 import { CalamityView } from '../../calamity/view.ts';
@@ -189,7 +189,7 @@ class CalamityLab {
 
 export async function openCalamity(): Promise<Visit> {
   await houseFiles('calamity');
-  void Snd.addAtlas(sfxUrl, SFX_CALAMITY);
+  void keepAtlas(sfxUrl, SFX_CALAMITY);
   const view = new CalamityView();
   Array.from(view.grow());
   const all = new Group().add(view.group);

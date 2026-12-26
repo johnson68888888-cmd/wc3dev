@@ -102,4 +102,4 @@ export const WALL_RITE = {
 /** 霜冻新星: rings of spikes that run to the rim in `spread` s, stand, and shatter at `shatter` s. */
 export const FROST_RITE = { rings: [1, 5, 8, 11, 14], spread: 0.2, shatter: 1.3 } as const;
 /** 剑刃风暴: the ring of ground it sets alight (share of its radius), and the shake of each cut. */
-export const STORM_RITE = { fire: [0.62, 0.92], shake: 0.05 } as const;
+export const STORM_RITE = { radiansPerSecond: 22, fire: [0.62, 0.92], shake: 0.05 } as const;

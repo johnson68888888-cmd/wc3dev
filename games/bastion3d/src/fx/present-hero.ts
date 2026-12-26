@@ -40,7 +40,8 @@ export const heroCast: OnEvent = (x, _y, z, lv, k) => {
   lichChargeFx(key, x, z);
   heroLine(key, hx, hz);
   heroCastStart(key, () => {
-    heroRelease(key, hx, hz);
+    if (key === 'frostnova' || key === 'flare') heroRelease(key, x, z);
+    else heroRelease(key, hx, hz);
     if (key === 'pierce') {
       const p = releaseAt('hero', hx, groundY(hx, hz), hz, Math.atan2(x - hx, z - hz), UDEF.hero.sc);
       play(EVENT_FX.pierceCast, p.x, p.y, p.z);

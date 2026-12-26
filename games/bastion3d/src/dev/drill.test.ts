@@ -6,9 +6,10 @@ import { HOST } from '../data/legion.ts';
 import { SKILL, type SkillKey } from '../data/skills.ts';
 import { weaponReady } from '../heroes/awakening.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { E, EV } from '../sim/events.ts';
+import { E, EV, KING_MOVE } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { deadDrill } from './dead-drill-fixture.ts';
 import { type Drill, emptyField, LAB_MAP, SPOT } from './drill-fixture.ts';
 import { dutyDrills } from './duty-drill-fixture.ts';
 import { heroDrills } from './hero-drill-fixture.ts';
@@ -20,6 +21,39 @@ function open(d: Drill): void {
   emptyField();
   d.enter();
 }
+
+function noteKing(fired: number[][]): void {
+  for (let i = 0; i < EV.n; i++) {
+    const e = EV.kind[i];
+    if (e === E.kingMove) fired.push([e, EV.id[i]]);
+    if (e === E.bossImpact || e === E.bossPhase) fired.push([e, EV.v[i]]);
+    if (e === E.bossEcho || e === E.bossNova) fired.push([e]);
+  }
+}
+
+test('king drills use actual impact, collision, guard and nova events', () => {
+  const d = deadDrill({ name: '尸王', enemy: 'boss', ...SPOT });
+  open(d);
+  const expected = [
+    [[E.kingMove, KING_MOVE.lift], [E.bossImpact, 0], [E.bossEcho]],
+    [
+      [E.kingMove, KING_MOVE.charge],
+      [E.bossImpact, 1],
+    ],
+    [
+      [E.kingMove, KING_MOVE.summon],
+      [E.bossPhase, 2],
+    ],
+    [[E.bossNova]],
+  ];
+  for (const [k, events] of expected.entries()) {
+    const action = d.moves[k + 2];
+    d.play(k + 2);
+    const fired: number[][] = [];
+    runSim(action.seconds, undefined, () => noteKing(fired));
+    expect(fired.slice(0, events.length), action.name).toEqual(events);
+  }
+});
 
 test('four heroes with three casts each, and every round casts anew', () => {
   const drills = heroDrills();

@@ -3,9 +3,9 @@
 import { cueAt } from '../audio/sound-at.ts';
 import { calamityCharge } from '../audio/sovereigns.ts';
 import type { CalamityId } from '../data/calamity.ts';
-import { CALAMITY_CUES, type CalamitySound } from '../data/calamity-cues.ts';
-import { CALAMITY_BLOWS, CALAMITY_CHARGES, calamitySoundDue } from '../data/calamity-sound.ts';
-import type { SoundRows } from '../data/cast-sound.ts';
+import { type CalamitySound, calamityCue } from '../data/calamity-cues.ts';
+import { CALAMITY_BLOWS, calamitySoundDue, chargesFor } from '../data/calamity-sound.ts';
+import { playContacts, type SoundRows } from '../data/cast-sound.ts';
 import { ARENA } from './arena.ts';
 import { FAN } from './blade-fan.ts';
 import { STONE_BURSTS, THROUGH } from './crystal-show.ts';
@@ -15,8 +15,8 @@ import { HUNTERS } from './roll.ts';
 import { SIGHT } from './sight.ts';
 import { BREAKOUT } from './wall-break.ts';
 
-const say = (x: number, z: number, k: CalamitySound | undefined): void => {
-  if (k && SIGHT.sees(worldX(x), worldZ(z), 30)) cueAt(worldX(x), worldZ(z), `calamity:${k}`, CALAMITY_CUES[k]);
+const say = (x: number, z: number, k: CalamitySound | undefined, form?: CalamityId): void => {
+  if (k && SIGHT.sees(worldX(x), worldZ(z), 30)) cueAt(worldX(x), worldZ(z), `calamity:${k}`, calamityCue(k, form));
 };
 const CRYSTAL: SoundRows<CalamitySound> = [
   [THROUGH, 'shiver'],
@@ -72,7 +72,13 @@ export function hearCalamities(lag: number): void {
     if (o.cut !== undefined && o.cut < now) continue;
     // a blow that has not happened yet is no blow; one from before the last frame has been heard
     if (now < o.at) continue;
-    through(o.lens, () => say(o.x, o.z, calamitySoundDue(CALAMITY_BLOWS[o.kind], from - o.at, now - o.at)));
+    const rows = CALAMITY_BLOWS[o.kind];
+    if (rows)
+      through(o.lens, () =>
+        playContacts(rows, from - o.at, now - o.at, (k) =>
+          say(o.x, o.z, k, HUNTERS.find((m) => m.who === o.maker)?.form),
+        ),
+      );
   }
   hearNests(from, now);
   hearCharges(lag);
@@ -82,7 +88,7 @@ function hearNests(from: number, now: number): void {
     if (nest.state === 'out')
       inNest(nest, () => {
         const a = nestAge(now);
-        say(...nestSpot(NEST.mouth, 0), calamitySoundDue(OPENING[NEST.id], a - (now - from), a));
+        say(...nestSpot(NEST.mouth, 0), calamitySoundDue(OPENING[NEST.id], a - (now - from), a), NEST.id);
       });
 }
 function hearCharges(lag: number): void {
@@ -94,7 +100,7 @@ function hearCharges(lag: number): void {
     if (t > 0)
       through(m.hand.lens, () => {
         if (to <= 0) calamityCharge(m.form, m.clip, worldX(m.x), worldZ(m.z));
-        say(m.x, m.z, calamitySoundDue(CALAMITY_CHARGES[m.clip], to, t));
+        say(m.x, m.z, calamitySoundDue(chargesFor(m.form, m.clip), to, t), m.form);
       });
     heard.set(m.who, { clip: m.clip, to: Math.max(0, t) });
   }

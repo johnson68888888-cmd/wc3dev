@@ -2,7 +2,7 @@
 
 import { cueAt } from '../audio/sound-at.ts';
 import { mageCast } from '../audio/sovereigns.ts';
-import { ARCANE_MOVES, ARCANE_SIGNS, type ArcaneNote, arcaneCue } from '../data/arcane-sound.ts';
+import { ARCANE_MOVES, type ArcaneNote, arcaneCue, arcaneNote } from '../data/arcane-sound.ts';
 import { clipDue } from '../data/cast-sound.ts';
 import type { Mage } from './mage.ts';
 import { REALM } from './realm.ts';
@@ -20,7 +20,7 @@ export function hearCourt(lag: number, sees: (x: number, z: number, r: number) =
   // another match
   if (upTo > now + 1) upTo = now;
   for (const s of REALM.signs)
-    if (s.at > upTo && s.at <= now && sees(s.x, s.z, EAR)) say(s.x, s.z, ARCANE_SIGNS[s.kind]);
+    if (s.at > upTo && s.at <= now && sees(s.x, s.z, EAR)) say(s.x, s.z, arcaneNote(s.kind, s.size));
   upTo = now;
   for (const m of MAGES) hearMage(m, m.t - lag, sees);
 }

@@ -2,7 +2,7 @@
 import type { Cue } from '@wc3dev/sfx';
 import { blowCue, chargeCue, clipDue, type SoundRows } from './cast-sound.ts';
 import type { CourtId } from './court-wild.ts';
-import { beat, WHALE } from './tide.ts';
+import { beat, TIDE, WHALE } from './tide.ts';
 
 /** An ordinary blow: several fighters strike at once, so it stays behind the great casts. */
 const light = (vol: number, gap = 90): Cue => ({ gap, tier: 1, vol, jitter: 0.06 });
@@ -33,12 +33,25 @@ export const COURT_CUES = {
   arc: light(0.45),
   lay: { gap: 200, tier: 1, vol: 0.55, jitter: 0.04 },
   mine: { gap: 60, tier: 2, vol: 0.6, jitter: 0.08 },
+  jet: light(0.71),
+  spill: { gap: 180, tier: 2, vol: 0.92, jitter: 0.025, duck: [0.64, 0.8] },
+  dent: light(0.45, 158),
+  drag: light(0.52, 125),
 } satisfies Record<string, Cue>;
 export type CourtSound = keyof typeof COURT_CUES;
 export const COURT_SOUNDS = Object.keys(COURT_CUES) as CourtSound[];
 
 const LOCK = beat('QE', 'Ultimate');
-/** By fighter and clip of the move. Mines are heard where they burst (view.ts). */
+/** Projectiles and the released veil land where the water actually strikes, after a variable delay. */
+export function courtContact(by: CourtId, kind: string, size: number): CourtSound | undefined {
+  if (kind === 'burst' && by === 'QE') return 'jet';
+  if (kind === 'block' && by === 'QE') return 'dent';
+  if (kind === 'ring' && by === 'QE' && size === TIDE.eddy.r) return 'drag';
+  if (kind === 'ring' && by === 'QE' && size === TIDE.veil.r) return 'spill';
+  return kind === 'boom' && (by === 'JA' || size === 2) ? 'mine' : undefined;
+}
+
+/** By fighter and clip of the move. */
 export const COURT_SOUND: Readonly<Record<CourtId, Readonly<Record<string, SoundRows<CourtSound>>>>> = {
   QE: {
     Attack: [[beat('QE', 'Attack'), 'lance']],

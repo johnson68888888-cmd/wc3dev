@@ -1,12 +1,14 @@
-// Mixes the bosses' cast sounds: CC0 recordings already in sfx-atlas.mp3, pitched and layered with synthesised ones.
+// Mixes the bosses' casts from the CC0 atlas, dry effects on the production reel and synthesised layers.
 // Writes sfx-casts.mp3, and sfx-sky.mp3 and sfx-calamity.mp3 for their lab pages, each with its slice table. Run from
 // games/bastion3d (needs ffmpeg): npm run sfx:casts
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { material } from './cast-material.ts';
 import { DIR, type Mix, RATE } from './cast-mix.ts';
 import { BONE_MIXES } from './cast-sfx-bone.ts';
 import { MATRIARCH_MIXES } from './cast-sfx-calamity.ts';
 import { COURT_MIXES } from './cast-sfx-court.ts';
+import { FORM_MIXES } from './cast-sfx-forms.ts';
 import { GLASS_MIXES } from './cast-sfx-glass.ts';
 import { LORD_MIXES } from './cast-sfx-lord.ts';
 import { EMPEROR_MIXES } from './cast-sfx-sky.ts';
@@ -18,7 +20,7 @@ const named = (who: string, set: Readonly<Record<string, () => Mix>>) =>
   Object.entries(set).map(([key, make]) => [`${who}:${key}`, make] as const);
 
 function write(file: string, name: string, clips: readonly (readonly [string, () => Mix])[]): void {
-  const mixes = clips.map(([key, make]) => [key, make()] as const);
+  const mixes = clips.map(([key, make]) => [key, material(key, make())] as const);
   const total = mixes.reduce((sum, [, m]) => sum + m.sides[0].length + GAP * RATE, GAP * RATE);
   const out = new Float32Array(Math.round(total) * 2);
   let at = Math.round(GAP * RATE);
@@ -51,4 +53,5 @@ write('sfx-calamity', 'SFX_CALAMITY', [
   ...named('calamity', MATRIARCH_MIXES),
   ...named('calamity', BONE_MIXES),
   ...named('calamity', GLASS_MIXES),
+  ...named('calamity', FORM_MIXES),
 ]);

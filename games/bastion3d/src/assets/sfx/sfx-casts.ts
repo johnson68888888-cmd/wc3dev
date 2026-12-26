@@ -33,4 +33,8 @@ export const SFX_CASTS = {
   'court:arc': [[50.77, 0.75]],
   'court:lay': [[51.62, 1.1]],
   'court:mine': [[52.82, 1]],
+  'court:jet': [[53.92, 0.85]],
+  'court:spill': [[54.87, 1.65]],
+  'court:dent': [[56.62, 0.51]],
+  'court:drag': [[57.23, 0.48]],
 } as const satisfies SfxAtlas;

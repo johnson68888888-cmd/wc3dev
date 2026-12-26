@@ -39,6 +39,8 @@ export interface Cue {
   readonly priority?: number;
   /** Mutually exclusive group. Ordinary (zero priority) acknowledgements replace each other. */
   readonly solo?: string;
+  /** Clear the group on impact. A later wind-up must not cut off this impact's decay. */
+  readonly ringOut?: boolean;
 }
 
 export const CUES = {

@@ -5,14 +5,17 @@ import { hearGates } from '../buildings/gate-lift.ts';
 import { PHASE } from '../data/army.ts';
 import { type BattleClip, MIX, type SpokenLine } from '../data/battle-sound.ts';
 import { EVENT_PICK } from '../data/event-fx.ts';
-import { HERO_KINDS, type HeroKind } from '../data/hero.ts';
+import { HERO_KINDS } from '../data/hero.ts';
+import { KING_IMPACT, KING_PREPARE, KING_START, WEAPON_SOUND } from '../data/skill-sound.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
-import { E, SPLASH_KIND } from '../sim/events.ts';
+import { STAG_BLOW, STAG_CHARGE, STAG_LAND, STAG_PULL } from '../data/stag-sound.ts';
+import { E, KING_MOVE, SPLASH_KIND } from '../sim/events.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { cellIdx, gBld } from '../world/grid.ts';
 import { notice, soundField, speakLine, speechAt } from './battle.ts';
+import { hearSweep } from './hero-sound.ts';
 import { movingGate, production, siteSound } from './settlement.ts';
 import { fatherAnticipation } from './sovereigns.ts';
 import { foeClaws, foeFell, foeStirs, rankedBlow } from './victims.ts';
@@ -69,7 +72,6 @@ const spatial: Partial<Record<number, CueRow>> = {
   [E.itemDrop]: ['cue-drop', MIX.tick],
   [E.itemPick]: ['cue-loot', MIX.room],
   [E.corpseBurst]: ['cast-poison', MIX.room],
-  [E.cleave]: ['cast-cleave', MIX.blow],
   [E.treeFelled]: ['job-tree', MIX.room],
   [E.treeIgnited]: ['job-fire', MIX.tick],
   [E.treeDoused]: ['job-douse', MIX.tick],
@@ -78,10 +80,9 @@ const spatial: Partial<Record<number, CueRow>> = {
   [E.lightning]: ['cast-thunder', MIX.heavy],
   [E.deadRise]: ['cast-summon', MIX.spell],
   [E.sawDry]: ['job-empty', MIX.work],
-  [E.bossImpact]: ['cast-king-hit', MIX.power],
   [E.bossPhase]: ['cast-king-roar', MIX.power],
   [E.bossNova]: ['cast-king-nova', MIX.power],
-  [E.bossEcho]: ['cast-echo', MIX.spell],
+  [E.bossEcho]: ['cast-king-echo', MIX.heavy],
   [E.frostBite]: ['cast-frostmourne', MIX.room],
   [E.wyrmBreath]: ['cast-breath', MIX.heavy],
   [E.lootMelt]: ['cue-melt', MIX.tick],
@@ -95,11 +96,8 @@ const spatial: Partial<Record<number, CueRow>> = {
   [E.mutated]: ['cue-evolve', MIX.work],
   [E.mutationStart]: ['cue-mutate', MIX.work],
   [E.relic]: ['cue-relic', MIX.spell],
-  [E.sunOrigin]: ['cast-awake-sun', MIX.room],
-  [E.sunImpact]: ['cast-sun-impact', MIX.heavy],
+  [E.sunImpact]: [WEAPON_SOUND.watcher[3], MIX.turn],
   [E.acidLand]: ['atk-acid', MIX.wound],
-  [E.stagWarn]: ['cast-stag-warn', MIX.heavy],
-  [E.stagStrike]: ['cast-stag-hit', MIX.power],
   [E.jobStart]: ['cue-start', MIX.work],
   [E.jobCancel]: ['cue-cancel', MIX.work],
   [E.siteFed]: ['cue-feed', MIX.room],
@@ -110,14 +108,13 @@ const spatial: Partial<Record<number, CueRow>> = {
   [E.demolished]: ['job-recycle', MIX.work],
 };
 
-const awake: Record<HeroKind, BattleClip> = {
-  watcher: 'cast-awake-sun',
-  iron: 'cast-awake-forge',
-  blademaster: 'cast-awake-moon',
-  lichking: 'cast-awake-rift',
-};
 type Respond = (x: number, z: number, value: number, id: number) => void;
 const dynamic: Partial<Record<number, Respond>> = {
+  [E.kingMove]: (x, z, _, id) => soundField(x, z, KING_START[id], id === KING_MOVE.summon ? MIX.heavy : KING_PREPARE),
+  [E.bossImpact]: (x, z, charge) => soundField(x, z, charge ? 'cast-king-crash' : 'cast-king-hit', KING_IMPACT),
+  [E.cleave]: hearSweep,
+  [E.stagWarn]: (x, z, _, id) => soundField(x, z, STAG_PULL[id], STAG_CHARGE),
+  [E.stagStrike]: (x, z, _, id) => soundField(x, z, STAG_BLOW[id], STAG_LAND),
   [E.knellWindup]: fatherAnticipation,
   [E.income]: production,
   [E.cradleRose]: (x, z, _, id) => {
@@ -134,9 +131,9 @@ const dynamic: Partial<Record<number, Respond>> = {
     if (phase === PHASE.defend) notice('cue-under', MIX.alert);
   },
   [E.rankStrike]: rankedBlow,
-  [E.forgeWave]: (x, z, _, code) => soundField(x, z, awake[HERO_KINDS[Math.abs(code)]], MIX.room),
-  [E.forgeContact]: (x, z, _, id) =>
-    soundField(x, z, HERO_KINDS[id] === 'lichking' ? 'atk-freeze' : 'atk-steel', MIX.wound),
+  [E.forgeWave]: (x, z, _, code) =>
+    soundField(x, z, WEAPON_SOUND[HERO_KINDS[Math.abs(code)]][2], code < 0 ? MIX.heavy : MIX.shot),
+  [E.forgeContact]: (x, z, _, id) => soundField(x, z, WEAPON_SOUND[HERO_KINDS[id]][3], MIX.turn),
   [E.heroHeal]: (x, z, _, id) => {
     soundField(x, z, 'cast-blessing', MIX.spell);
     const priest = id > 0 ? SOL[id - 1] : undefined;

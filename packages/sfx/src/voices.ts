@@ -2,7 +2,7 @@
 import { TIER_LIMIT, type Tier, VOICE_CAP } from './sfx-data.ts';
 
 export class Voices {
-  /** Sources started by one-shots and not yet ended. */
+  /** Active effects, including moving loops until their release fades out. */
   live = 0;
   private readonly filters = new Map<AudioNode, Map<BiquadFilterType, Map<number, Map<number, BiquadFilterNode>>>>();
 

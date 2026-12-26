@@ -11,7 +11,7 @@ import { weaponBonus } from '../gear/gems.ts';
 import { artOn, heroHit, kindArt, legendOn } from '../gear/legend.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { windBlade } from '../gear/wind.ts';
-import { E, EV } from '../sim/events.ts';
+import { CLEAVE_KIND, E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
 
@@ -105,7 +105,7 @@ function dashSlash(s: Soldier, x: number, z: number, lv: number): void {
   if (legendOn('gale')) {
     const { r, dmg } = LEGEND.gale;
     heroArea(nx, nz, r, dmg, 0, 0, SPELL_ATK);
-    EV.emit(E.cleave, nx, 0, nz, r);
+    EV.emit(E.cleave, nx, 0, nz, r, CLEAVE_KIND.dash);
   }
   castEvent('dash', nx, nz, lv);
 }
@@ -123,7 +123,7 @@ function windwalkBreak(zi: number, strikeDmg: number): void {
   const stun = hasPerk('windNova') ? PERK_VAL.windNova.stun : 0;
   const burn = art ? FLAMEBLADE.burn : 0;
   heroArea(Z.x[zi], Z.z[zi], r, strikeDmg * W.splash, stun, 0, W.atkType, burn, zi, 'summon');
-  EV.emit(E.cleave, Z.x[zi], 0, Z.z[zi], r);
+  EV.emit(E.cleave, Z.x[zi], 0, Z.z[zi], r, CLEAVE_KIND.wind);
 }
 
 const pull = { x: 0, z: 0, step: 0 };
@@ -153,7 +153,7 @@ export function bladeStep(dt: number, frozen = false): void {
     e.left -= dt;
     if (e.left > 0) continue;
     heroArea(e.x, e.z, e.r, e.dmg, e.stun, 0, SKILL.stomp.atkType, e.burn);
-    EV.emit(E.cleave, e.x, 0, e.z, e.r);
+    EV.emit(E.cleave, e.x, 0, e.z, e.r, CLEAVE_KIND.aftershock);
     h.echoes.splice(k, 1);
   }
 }
@@ -176,7 +176,7 @@ function stormTick(s: Soldier, dt: number): void {
   const r = stormRadius();
   if (first) windBlade(s, -1, r);
   heroArea(s.x, s.z, r, B.dmg[lv - 1] * talentAmp('bladestorm'), 0, 0, B.atkType);
-  EV.emit(E.cleave, s.x, 0, s.z, r);
+  EV.emit(E.cleave, s.x, 0, s.z, r, CLEAVE_KIND.storm);
 }
 
 function thornsTick(s: Soldier, dt: number): void {
@@ -185,7 +185,7 @@ function thornsTick(s: Soldier, dt: number): void {
   if (h.thornsNext > 0) return;
   h.thornsNext += PERK_VAL.thorns.tick;
   heroArea(s.x, s.z, PERK_VAL.thorns.r, PERK_VAL.thorns.dmg, 0, 0, SPELL_ATK);
-  EV.emit(E.cleave, s.x, 0, s.z, PERK_VAL.thorns.r);
+  EV.emit(E.cleave, s.x, 0, s.z, PERK_VAL.thorns.r, CLEAVE_KIND.thorns);
 }
 
 /** Melee hero blow extras: windwalk stealth break shockwave + stunBlow bash perk. */

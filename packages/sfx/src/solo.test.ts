@@ -22,3 +22,18 @@ it('stays silent without the clip, then lets the blow cut the charge', async () 
   expect(swell.stopped).toBeLessThan(c.currentTime + 0.1);
   expect(blow.stopped).toBeGreaterThan(c.currentTime + 3);
 });
+
+it('cuts only the wind-up, even when another charge starts in the impact tail', async () => {
+  const s = new Sfx();
+  s.toggle();
+  const c = FakeContext.last;
+  const base = c.nodes.length;
+  await s.addAtlasData(new ArrayBuffer(80000), { swell: [[0, 4]], blow: [[4, 4]] });
+  s.playCue('swell', cue);
+  s.playCue('blow', { ...cue, ringOut: true });
+  s.playCue('swell', cue);
+  const [first, impact, next] = c.nodes.slice(base).filter((n) => n.kind === 'source');
+  expect(first.stopped).toBeLessThan(c.currentTime + 0.1);
+  expect(impact.stopped).toBeGreaterThan(c.currentTime + 3);
+  expect(next.stopped).toBeGreaterThan(c.currentTime + 3);
+});

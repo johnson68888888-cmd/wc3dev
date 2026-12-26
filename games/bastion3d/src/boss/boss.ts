@@ -7,7 +7,7 @@ import { BLD, bDamage } from '../buildings/buildings.ts';
 import { SPECIAL_STATS } from '../data/foe-stats.ts';
 import { ELITE } from '../data/night.ts';
 import { BOSS_PHASE as BP, BOSS_DEF as D, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
-import { E, EV } from '../sim/events.ts';
+import { E, EV, KING_MOVE } from '../sim/events.ts';
 import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SR } from '../sim/sim-rng.ts';
@@ -20,9 +20,9 @@ import { aftershock, slamPoint } from './boss-echo.ts';
 import { BOSS, bossPace, bossPlay } from './boss-state.ts';
 import { trampleTrees } from './tree-crush.ts';
 
-function impact(i: number): void {
+function impact(i: number, charge = false): void {
   const { x, z } = slamPoint(i);
-  EV.emit(E.bossImpact, x, 0, z);
+  EV.emit(E.bossImpact, x, 0, z, Number(charge));
   trampleTrees(x, z, Z.f[i]);
   const r2 = D.impactR * D.impactR;
   for (const b of BLD) {
@@ -108,8 +108,8 @@ function checkPhase(i: number): void {
     if (!horde()) bossPlay('roar');
   }
 }
-
 function spawnPhaseGuards(bx: number, bz: number): void {
+  EV.emit(E.kingMove, bx, 0, bz, 0, KING_MOVE.summon);
   const el = ELITE[ZRANK.elite];
   for (let k = 0; k < BP.p2Guards; k++) {
     const a = (k / BP.p2Guards) * TAU;
@@ -122,7 +122,6 @@ function spawnPhaseGuards(bx: number, bz: number): void {
     zOutfit(j, SPECIAL_STATS.elite.hp, el.sc, true);
   }
 }
-
 function deathNova(i: number): void {
   const x = Z.x[i];
   const z = Z.z[i];
@@ -156,7 +155,7 @@ function tickCharge(i: number, dt: number): boolean {
   walk(i, dt, BP.chargeSpd);
   if (BOSS.chargeT <= 0 || findTarget(Z.x[i], Z.z[i], horde() ? Z.f[i] : -1)) {
     BOSS.chargeT = 0;
-    impact(i);
+    impact(i, true);
   }
   return true;
 }
@@ -215,6 +214,7 @@ function chooseAct(i: number, dt: number, atkCd: number): void {
   if (skill === 'attack') {
     Z.yaw[i] = Math.atan2(target.x - x, target.z - z);
     BOSS.atkCd = rearm(BOSS.atkCd, atkCd, dt);
+    EV.emit(E.kingMove, x, 0, z, 0, KING_MOVE.lift);
     bossPlay('attack');
     advance(i, dt);
     return;
@@ -223,6 +223,7 @@ function chooseAct(i: number, dt: number, atkCd: number): void {
     Z.yaw[i] = Math.atan2(target.x - x, target.z - z);
     BOSS.chargeCd = BP.chargeCd;
     BOSS.chargeT = BP.chargeDur;
+    EV.emit(E.kingMove, x, 0, z, 0, KING_MOVE.charge);
     EV.emit(E.bossRoar);
     bossPlay('walk');
     return;

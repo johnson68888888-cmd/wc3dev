@@ -1,5 +1,6 @@
 // How each sound of the calamities is mixed.
 import type { Cue } from '@wc3dev/sfx';
+import type { CalamityId } from './calamity.ts';
 import { blowCue, chargeCue } from './cast-sound.ts';
 
 const charge = chargeCue('calamity');
@@ -64,5 +65,74 @@ export const CALAMITY_CUES = {
   thorns: loose(0.9, 200),
   gather: charge,
   unveil: blow,
+  solarEdge: charge,
+  brand: strike,
+  kindling: charge,
+  torrent: blow,
+  spurt: loose(0.54, 80),
+  quiver: charge,
+  // Both finite volleys are already gated by the contact clock. Two swords can land on the same frame.
+  rainsteel: loose(0.48, 0),
+  stormsteel: blow,
+  mirage: charge,
+  blinkcut: loose(0.52, 45),
+  seventh: blow,
+  veil: charge,
+  unfan: charge,
+  liftStone: charge,
+  signal: loose(0.74),
+  carmine: loose(0.88),
+  ruby: loose(0.78),
+  redrain: loose(0.73),
+  casket: strike,
+  lids: blow,
+  bats: loose(0.8),
+  spires: charge,
+  snap: loose(0.96),
+  banquet: blow,
+  wing: charge,
+  skewer: charge,
+  impale: strike,
+  flock: loose(0.88),
+  tether: charge,
+  puppets: blow,
+  bloodsword: charge,
+  freeze: loose(0.82),
+  dance: loose(0.88),
+  decree: loose(0.98),
+  finale: blow,
+  prime: charge,
+  ratchet: charge,
+  exhaust: charge,
+  boiler: charge,
+  brace: charge,
+  prise: loose(0.31),
+  piston: strike,
+  ripclaw: strike,
+  twin: blow,
+  spikes: loose(0.75),
+  rivet: loose(0.88),
+  cinch: loose(0.87),
+  sprint: loose(0.86),
+  skid: loose(0.79),
+  shed: blow,
+  reseat: blow,
+  heart: { ...strike, vol: 1.03, jitter: 0 },
+  quakebeat: { ...strike, vol: 1, jitter: 0 },
+  discharge: { ...loose(1), jitter: 0 },
+  recoil: blow,
 } as const satisfies Record<string, Cue>;
 export type CalamitySound = keyof typeof CALAMITY_CUES;
+
+/** Distinct wind-ups can overlap on the map. Cache only the bounded set of forms and clips. */
+const groups = new Map<string, Cue>();
+export function calamityCue(key: CalamitySound, form?: CalamityId): Cue {
+  const cue: Cue = CALAMITY_CUES[key];
+  if (!form || !cue.solo) return cue;
+  const id = `${form}:${key}`;
+  const known = groups.get(id);
+  if (known) return known;
+  const scoped = { ...cue, solo: `calamity:${form}` };
+  groups.set(id, scoped);
+  return scoped;
+}

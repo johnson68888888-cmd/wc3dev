@@ -1,5 +1,6 @@
 // What the calamities sound like: a charge starts at a second of a clip, a blow with what happens in the world.
 
+import type { CalamityId } from './calamity.ts';
 import { LANCE, RIP } from './calamity-crimson.ts';
 import type { CalamitySound } from './calamity-cues.ts';
 import { CLEAVE, eclipseClip, NIGHT_RIFT, SUNDER } from './calamity-eclipse.ts';
@@ -7,14 +8,18 @@ import { CAGE, RAKE, UPROOT } from './calamity-emperor.ts';
 import { ENGINE_BLOWS, ENGINE_CHARGES } from './calamity-engine-sound.ts';
 import { JAWS } from './calamity-matriarch.ts';
 import { BLOOD_STAR, HARVEST } from './calamity-retinue.ts';
-import { BLADES, PYRE, REAP, SEVEN } from './calamity-sun.ts';
-import { WALTZ } from './calamity-waltz.ts';
+import { BLADES, FLASH, PYRE, REAP, rainAt, SEVEN } from './calamity-sun.ts';
+import { CUTS, WALTZ } from './calamity-waltz.ts';
 import { SHOWER, SUMMON, VIGIL } from './calamity-widow.ts';
 import { clipDue, type SoundRows } from './cast-sound.ts';
 
 const STARFALLS = eclipseClip('Starfall').hits?.[1] ?? 0;
 
-/** By clip; no two calamities share a name for a move. */
+/** Both forms use a clip called Banquet, but only the winged one stops time. */
+export const WALTZ_CHARGE: SoundRows<CalamitySound> = [[0.01, 'bloodsword']];
+export function chargesFor(form: CalamityId, clip: string): SoundRows<CalamitySound> | undefined {
+  return form === 'V13' && clip === 'Banquet' ? WALTZ_CHARGE : CALAMITY_CHARGES[clip];
+}
 export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>> = {
   Bite: [[0.12, 'snarl']],
   Sweep: [[0.2, 'coil']],
@@ -34,28 +39,28 @@ export const CALAMITY_CHARGES: Readonly<Record<string, SoundRows<CalamitySound>>
   ],
   Sunder: [[0.18, 'intone']],
   Shroud: [[0.38, 'whet']],
-  Reap: [[0.1, 'whet']],
-  Pyre: [[0.4, 'whet']],
-  Blades: [[0.18, 'ruffle']],
-  Flash: [[0.05, 'furl']],
+  Reap: [[0.1, 'solarEdge']],
+  Pyre: [[0.4, 'kindling']],
+  Blades: [[0.18, 'quiver']],
+  Flash: [[0.05, 'mirage']],
   Seven: [
-    [0.05, 'whet'],
-    [1.55, 'whet'],
+    [0.05, 'mirage'],
+    [1.55, 'mirage'],
   ],
-  Talons: [[0.02, 'stoop']],
-  Shower: [[0.11, 'furl']],
-  Summon: [[0.01, 'furl']],
-  Swap: [[0.06, 'stoop']],
+  Talons: [[0.02, 'veil']],
+  Shower: [[0.11, 'unfan']],
+  Summon: [[0.01, 'liftStone']],
+  Swap: [[0.06, 'veil']],
   Banquet: [
-    [0.01, 'furl'],
-    [1.45, 'raise'],
+    [0.01, 'unfan'],
+    [1.45, 'signal'],
   ],
-  Rip: [[0.04, 'stoop']],
-  Lance: [[0.46, 'whet']],
-  Swarm: [[0.02, 'stoop']],
+  Rip: [[0.04, 'wing']],
+  Lance: [[0.46, 'skewer']],
+  Swarm: [[0.02, 'wing']],
   Puppets: [
-    [0.06, 'stoop'],
-    [0.66, 'inhale'],
+    [0.06, 'wing'],
+    [0.66, 'tether'],
   ],
   ...ENGINE_CHARGES,
 };
@@ -123,55 +128,45 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
   ],
   arise: [[0, 'slash']],
   reap: [
-    [0, 'slash'],
-    [REAP.burns.wait, 'thorns'],
+    [0, 'brand'],
+    [REAP.burns.wait, 'spurt'],
   ],
   flash: [
     [0, 'vanish'],
-    [0.2, 'whisk'],
-    [0.4, 'whisk'],
-    [0.6, 'whisk'],
+    ...Array.from(
+      { length: FLASH.cuts },
+      (_, i) => [FLASH.first + FLASH.beat * i, i % 2 ? 'whisk' : 'blinkcut'] as const,
+    ),
   ],
-  burst: [[0, 'crash']],
-  pyre: [
-    [0, 'furrow'],
-    [PYRE.beat * 2, 'thorns'],
-    [PYRE.beat * PYRE.hops, 'thorns'],
-  ],
+  burst: [[0, 'stormsteel']],
+  pyre: [[0, 'torrent'], ...Array.from({ length: PYRE.hops }, (_, i) => [PYRE.beat * (i + 1), 'spurt'] as const)],
   blades: [
-    [BLADES.first, 'furrow'],
-    [BLADES.first + 0.2, 'shatter'],
-    [BLADES.first + 0.4, 'furrow'],
+    ...Array.from({ length: BLADES.n }, (_, i) => [BLADES.first + i * BLADES.beat, 'rainsteel'] as const),
     [1.25, 'recall'],
-    [1.25 + BLADES.falls, 'shatter'],
-    [1.25 + 0.8, 'furrow'],
-    [1.25 + 1.05, 'shatter'],
+    ...Array.from({ length: BLADES.n }, (_, i) => [1.25 + rainAt(i), 'rainsteel'] as const),
   ],
   seven: [
     [0, 'vanish'],
-    ...SEVEN.strikes.map((at, i) => [at, i % 2 ? 'whisk' : 'slash'] as const),
+    ...SEVEN.strikes.map((at, i) => [at, i % 2 ? 'whisk' : 'blinkcut'] as const),
     [SEVEN.back, 'recall'],
   ],
   sever: [
     [0, 'rend'],
     [SEVEN.opens, 'unveil'],
-    [SEVEN.shuts, 'firmament'],
+    [SEVEN.shuts, 'seventh'],
   ],
-  claw: [
-    [0, 'slash'],
-    [0.07, 'furrow'],
-  ],
-  clench: [[0, 'shatter']],
-  bloom: [[0, 'thorns']],
+  claw: [[0, 'carmine']],
+  clench: [[0, 'ruby']],
+  bloom: [[0, 'ruby']],
   shower: [
-    [SHOWER.first, 'splash'],
-    [SHOWER.first + SHOWER.beat, 'splash'],
-    [SHOWER.first + SHOWER.beat * 2, 'splash'],
-    [SHOWER.first + SHOWER.beat * 2 + 0.5, 'shatter'],
+    [SHOWER.first, 'redrain'],
+    [SHOWER.first + SHOWER.beat, 'redrain'],
+    [SHOWER.first + SHOWER.beat * 2, 'redrain'],
+    [SHOWER.first + SHOWER.beat * 2 + 0.5, 'ruby'],
   ],
   coffin: [
-    [0, 'uprooted'],
-    [SUMMON.lids, 'portcullis'],
+    [0, 'casket'],
+    [SUMMON.lids, 'lids'],
   ],
   mow: [[0, 'whisk']],
   moon: [[0, 'slash']],
@@ -192,14 +187,14 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [0.4, 'gush'],
   ],
   bats: [
-    [0, 'vanish'],
+    [0, 'bats'],
     [0.3, 'recall'],
   ],
   vigil: [
-    [0.3, 'gather'],
-    [VIGIL.snap, 'gnash'],
-    [VIGIL.lands, 'firmament'],
-    [VIGIL.breaks, 'shatter'],
+    [0.3, 'spires'],
+    [VIGIL.snap, 'snap'],
+    [VIGIL.lands, 'banquet'],
+    [VIGIL.breaks, 'ruby'],
   ],
   bud: [
     [0.05, 'uprooted'],
@@ -212,38 +207,31 @@ export const CALAMITY_BLOWS: Readonly<Record<string, SoundRows<CalamitySound>>> 
     [RIP.wait, 'thorns'],
   ],
   lance: [
-    [0, 'vanish'],
-    [LANCE.flight, 'crash'],
+    [0, 'dart'],
+    [LANCE.flight, 'impale'],
     [LANCE.flight + LANCE.blooms, 'thorns'],
-    [LANCE.flight + LANCE.blooms + 0.75, 'shatter'],
+    [LANCE.flight + LANCE.blooms + 0.75, 'ruby'],
   ],
   river: [
-    [0, 'vanish'],
-    [0.3, 'recall'],
+    [0, 'flock'],
+    [0.3, 'bats'],
     [0.7, 'gush'],
   ],
   alight: [[0, 'breach']],
   strings: [[0, 'dart']],
-  crush: [
-    [0, 'clutch'],
-    [0.24, 'breach'],
-  ],
+  crush: [[0, 'puppets']],
   // in seconds after the floor is shown
   waltz: [
     [0.02, 'recall'],
-    [0.14, 'shiver'],
-    [WALTZ.stops - WALTZ.lays, 'toll'],
-    [WALTZ.dances - WALTZ.lays, 'dart'],
-    [0.76, 'whisk'],
+    [WALTZ.stops - WALTZ.lays, 'freeze'],
+    [WALTZ.dances - WALTZ.lays, 'dance'],
     [WALTZ.ends - WALTZ.lays, 'shiver'],
-    [WALTZ.snap - WALTZ.lays, 'rap'],
-    [WALTZ.snap - WALTZ.lays + 0.03, 'dart'],
-    [WALTZ.snap - WALTZ.lays + 0.2, 'slash'],
+    [WALTZ.snap - WALTZ.lays, 'decree'],
+    ...CUTS.map((at, i) => [at - WALTZ.lays, i % 2 ? 'blinkcut' : 'whisk'] as const),
   ],
   encore: [
-    [0, 'rend'],
-    [0.06, 'unveil'],
-    [0.3, 'thorns'],
+    [0, 'finale'],
+    [0.3, 'ruby'],
   ],
   shroud: [
     [0.85, 'furrow'],

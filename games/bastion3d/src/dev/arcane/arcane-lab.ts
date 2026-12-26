@@ -6,7 +6,7 @@ import type { MageDrill } from '../../arcane/mage-kit.ts';
 import { MAGES } from '../../arcane/roster.ts';
 import sfxSkyUrl from '../../assets/sfx/sfx-sky.mp3?url';
 import { SFX_SKY } from '../../assets/sfx/sfx-sky.ts';
-import { Snd } from '../../audio/sound.ts';
+import { keepAtlas } from '../../audio/sound.ts';
 import { ARCHMAGES, COURT_RANKS, isLord, isMage, LORDS, MAGE_IDS, MAGE_MOVES, type MageId } from '../../data/arcane.ts';
 import { ARCANE, ARCANE_IDS, type ArcaneId, inArcane, isSpire } from '../../data/arcane-lab.ts';
 import { CAM } from '../../render/camera.ts';
@@ -196,7 +196,7 @@ class ArcaneLab {
 }
 export async function openArcane(): Promise<Visit> {
   await houseFiles('arcane');
-  void Snd.addAtlas(sfxSkyUrl, SFX_SKY);
+  void keepAtlas(sfxSkyUrl, SFX_SKY);
   const view = new ArcaneCourtView();
   view.company.prepare([...MAGE_IDS, ...LORDS.slice(1)]);
   view.company.prepare([...ARCHMAGES, 'E05R'], true);

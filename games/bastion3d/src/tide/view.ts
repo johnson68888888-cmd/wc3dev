@@ -6,7 +6,7 @@ import { courtAt } from '../audio/sound-at.ts';
 import { MIX } from '../data/battle-sound.ts';
 import { COURT_SCALE, COURT_STATS } from '../data/court-wild.ts';
 import { COURT, courtClip, WHALE, whaleAt } from '../data/tide.ts';
-import { courtSoundDue } from '../data/tide-sound.ts';
+import { courtContact, courtSoundDue } from '../data/tide-sound.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { hitstopTrigger } from '../fx/hitstop.ts';
 import { CAM, camShake } from '../render/camera.ts';
@@ -41,11 +41,12 @@ interface Shown {
   heard: number;
 }
 
-/** What a splash weighs. Mines and the empress's backflow are heard where they burst; other water by its caster. */
+/** What a splash weighs. The missile, veil and mine land at the site of the splash. */
 function landed(e: Splash): number {
+  const sound = courtContact(e.by, e.kind, e.n);
+  if (sound) courtAt(e.x, e.z, sound);
   if (e.kind === 'burst') return 0.07 * e.n;
   if (e.kind !== 'boom') return 0;
-  if (e.by === 'JA' || e.n === 2) courtAt(e.x, e.z, 'mine');
   return 0.09 * e.n;
 }
 

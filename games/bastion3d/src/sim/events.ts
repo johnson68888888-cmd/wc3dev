@@ -38,7 +38,7 @@ export const E = {
   /** v = number of the coming wave */
   waveWarn: 17,
   bossSpawn: 18,
-  /** x, z = where both fists land */
+  /** x,z = king's impact point. v = 1 on collision after a charge, 0 for the planted slam. */
   bossImpact: 19,
   bossRoar: 20,
   bossDie: 21,
@@ -106,7 +106,7 @@ export const E = {
   awakened: 52,
   /** x, z = the hero, id = inventory slot: the hero's artifact crafted at an altar */
   artMade: 53,
-  /** x, z = the struck zombie, v = radius: the hero's melee hit cleaved the zombies around it */
+  /** x, z = center, v = radius, id = CLEAVE_KIND. A skill can cleave a patch of ground without striking a foe. */
   cleave: 55,
   /** x, z = the tree's cell centre, v = fall angle, id = cell index: a tree was felled (grid.ts fellTree) */
   treeFelled: 56,
@@ -270,10 +270,14 @@ export const E = {
   income: 139,
   /** A plain attack reached its contact frame. v = rank, id = zombie type. */
   zombieBlow: 140,
+  /** The king begins an action at x,z. id indexes KING_MOVE. */
+  kingMove: 141,
 } as const;
 
 /** zombieHit / zombieCrit id: the struck zombie's id and type in one int (the zombie may be gone by the view). */
 const HIT_TYPES = 8;
+export const CLEAVE_KIND = { swing: 0, storm: 1, wind: 2, dash: 3, aftershock: 4, thorns: 5, wave: 6 } as const;
+export const KING_MOVE = { lift: 0, charge: 1, summon: 2 } as const;
 export const SPLASH_KIND = { stone: 0, oil: 1, frost: 2 } as const;
 export const hitId = (zid: number, type: number, side = false): number => (2 * zid + Number(side)) * HIT_TYPES + type;
 export const sideHit = (id: number): boolean => !!(Math.floor(id / HIT_TYPES) & 1);

@@ -1,13 +1,16 @@
 // Presentation of gear events: great drops announced, chain lightning, corpse bursts, forge results.
 
 import { PREFS } from '../app/prefs.ts';
+import { soundField } from '../audio/battle.ts';
 import { Snd } from '../audio/sound.ts';
 import { AWAKENING } from '../data/awakening.ts';
+import { MIX } from '../data/battle-sound.ts';
 import { EVENT_FX, EVENT_PICK, LOOT_CEREMONY } from '../data/event-fx.ts';
 import { FLOAT_TEXT } from '../data/float-text.ts';
 import { JEWEL_KEYS, MATS, type MatCost, UPGRADE } from '../data/forge.ts';
 import { AWAKEN_RITE } from '../data/hero-rites.ts';
 import { QUALITY } from '../data/quality.ts';
+import { WEAPON_SOUND } from '../data/skill-sound.ts';
 import { type Gear, gearLook, gearName, upTier } from '../gear/gear.ts';
 import { addYield, MELT } from '../gear/reclaim.ts';
 import { heroUnit } from '../heroes/hero.ts';
@@ -58,7 +61,9 @@ const UP_FX = [EVENT_FX.forgeUp, EVENT_FX.forgeUp2, EVENT_FX.forgeUp3, EVENT_FX.
 /** The weapon reaches its last rank: the hero raises it, and its new name stands on the screen with the blow. */
 function awaken(x: number, z: number): void {
   const { kind } = G.hero;
+  const [lift, unveil] = WEAPON_SOUND[kind];
   const name = () => {
+    soundField(x, z, unveil, MIX.power);
     play(EVENT_FX.weaponAwake, x, 1.4, z);
     lootBanner.value = {
       id: bannerId++,
@@ -72,13 +77,14 @@ function awaken(x: number, z: number): void {
     name();
     return;
   }
+  soundField(x, z, lift, MIX.lift);
   heroCastStart('awaken', name);
   startRite(AWAKEN_RITE.of[kind], x, z, AWAKEN_RITE.r, heroUnit()?.yaw);
 }
 const gearUp: OnEvent = (x, woke, z, lv, got) => {
   const ok = got > 0;
   const tier = upTier(lv);
-  if (ok) Snd.forge(tier > 0 && UPGRADE.tiers[tier] === lv);
+  if (ok && !woke) Snd.forge(tier > 0 && UPGRADE.tiers[tier] === lv);
   if (woke) awaken(x, z);
   else play(ok ? UP_FX[Math.max(0, tier)] : EVENT_FX.forge, x, 0, z);
   if (ok) floatText(x, FLOAT_TEXT.upY, z, t`+${lv}  战力 +${got - 1}`, 'up');

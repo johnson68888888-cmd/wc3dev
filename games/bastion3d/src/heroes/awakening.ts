@@ -63,6 +63,8 @@ function pick(s: Soldier, zi: number, x: number, z: number, r: number, kind: Her
 
 /** Reserve the talent's target first. The two weapon arrows cannot hit it or the primary. */
 export function multiShot(s: Soldier, x: number, y: number, z: number, zi: number, dmg: number, awake: boolean): void {
+  // One drawn bow, even when two more arrows split off. sunOrigin is the path snapshot sent on impact.
+  if (awake) EV.emit(E.forgeWave, x, s.yaw, z, 0, HERO_KINDS.indexOf('watcher'));
   const talent = hasPerk('multishot') ? M.n : 0;
   if (!awake && !talent) return;
   const a = AWAKENING.watcher;

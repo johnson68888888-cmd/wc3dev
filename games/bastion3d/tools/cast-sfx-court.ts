@@ -228,4 +228,29 @@ export const COURT_MIXES: Readonly<Record<string, () => Mix>> = {
       .drops(2, 20, 0.06, 0.7, 1.4, 0.45, 640)
       .done(1.8, 0.8)
       .settle(0.12, 0.2),
+  // The spear bursts at the target, independently of the trident's release.
+  jet: () => splash(0.85, 44, 0.83).weight(0, 174, 0.84, 0.075).done(1.4, 0.68).settle(0.08, 0.13),
+  // A curtain of heavy water falls outward when the protective sphere gives way.
+  spill: () =>
+    splash(1.65, 45, 0.68)
+      .weight(0, 96, 1.45, 0.18)
+      .spray(3, 0, 1.45, 930, 230, 1.6, 0.008, 0.36)
+      .drops(4, 32, 0.14, 1.1, 0.75, 0.54, 418)
+      .done(1.7, 0.82)
+      .settle(0.14, 0.23),
+  // A short pressure dent in the shield, and each of the eddy's inward tugs.
+  dent: () =>
+    new Mix(0.51, 46)
+      .weight(0, 196, 0.55, 0.08)
+      .spray(1, 0, 0.45, 1700, 345, 1.04, 0.004, 0.086)
+      .drops(2, 5, 0.027, 0.34, 1.1, 0.38, 567)
+      .done(1.3, 0.67)
+      .settle(0.046, 0.075),
+  drag: () =>
+    new Mix(0.48, 47)
+      .weight(0, 108, 0.63, 0.07)
+      .spray(3, 0, 0.46, 352, 1280, 0.96, 0.04, 0.122)
+      .rush(1, 85, 251, 0.88, 0.35)
+      .done(1.4, 0.74)
+      .settle(0.06, 0.084),
 };

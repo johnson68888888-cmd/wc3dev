@@ -7,6 +7,9 @@ class FakeParam {
   constructor(initial = 0) {
     this.value = initial;
   }
+  setTargetAtTime(v: number, t: number, _timeConstant: number): void {
+    this.calls.push(['target', v, t]);
+  }
   setValueAtTime(v: number, t: number): void {
     this.calls.push(['set', v, t]);
   }

@@ -13,6 +13,7 @@ import { buildMixerRig } from './rig.ts';
 import { MASTER, MIN_SPOT_GAIN, NOISE_SEC, type Tier, type WeatherKind } from './sfx-data.ts';
 import { Soundtrack } from './soundtrack.ts';
 import { type Bucket, quantize, type Spot, SpotBuses } from './spatial.ts';
+import { Sustained } from './sustain.ts';
 import { Voices } from './voices.ts';
 import { startWind } from './wind.ts';
 
@@ -42,12 +43,21 @@ export class Sfx extends Palette {
   private readonly last = new Map<string, number>();
   private readonly vox = new Voices();
   private readonly bank = new SfxBank();
+  private readonly sustained = new Sustained(this.bank, this.vox);
   private readonly solo = new Map<string, LiveVoice>();
   private spot: Bucket | null = null;
   private pending?: { priority: number; issued: number };
   private readonly buses = new SpotBuses();
 
-  /** One-shot sources currently alive (never above the voice cap). */
+  /** Follow this effect at a world position, or fade it out when the position becomes null. */
+  sustain(key: string, spot: Spot | null, age = 0): void {
+    if (this.on && this.ctx && this.effects) this.sustained.follow(this.ctx, this.effects, key, spot, age);
+  }
+  stopSustains(): void {
+    this.sustained.clear();
+  }
+
+  /** Sound effects currently alive (never above the voice cap). */
   get voices(): number {
     return this.vox.live;
   }
@@ -95,6 +105,7 @@ export class Sfx extends Palette {
   toggle(): void {
     const c = this.ctx ?? this.init();
     this.on = !this.on;
+    if (!this.on) this.stopSustains();
     this.cancelPendingVoice();
     this.applyMaster();
     this.track?.run(this.on);
@@ -248,9 +259,13 @@ export class Sfx extends Palette {
     src.stop(end);
     if (priority > 0) this.foreground(cue, t, end);
     else if (cue.duck) this.duck(cue.duck[0], cue.duck[1]);
-    if (!cue.solo) return;
-    chokeVoice(this.solo.get(cue.solo), t);
-    this.solo.set(cue.solo, { src, gain: g, end, priority });
+    if (cue.solo) this.replaceSolo(cue.solo, t, { src, gain: g, end, priority }, cue.ringOut);
+  }
+
+  private replaceSolo(group: string, t: number, voice: LiveVoice, ringOut = false): void {
+    chokeVoice(this.solo.get(group), t);
+    if (ringOut && !voice.priority) this.solo.delete(group);
+    else this.solo.set(group, voice);
   }
 
   private begin(src: AudioScheduledSourceNode, t: number, dur: number, loopOffset = true): void {

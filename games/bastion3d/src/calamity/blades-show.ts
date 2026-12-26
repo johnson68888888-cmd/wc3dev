@@ -1,13 +1,13 @@
 // Ten burning swords: they come down round their prey, go up again as he closes his fist, wheel overhead ever closer,
 // and strike one after the other, faster and faster, until he comes down as the last of them.
-import { BLADES } from '../data/calamity-sun.ts';
+import { BLADES, rainAt } from '../data/calamity-sun.ts';
 import { camShake } from '../render/camera.ts';
 import type { Omen } from './arena.ts';
 import type { Brood } from './brood.ts';
 import { coronaRing, stirred, unit } from './crags.ts';
 import { floorY } from './lens.ts';
 import { brokeAt, type OmenShow } from './show-kit.ts';
-import { rainAt, rainSpot, ringOrder, ringSpot } from './sun-acts.ts';
+import { rainSpot, ringOrder, ringSpot } from './sun-acts.ts';
 
 type Way = readonly [number, number, number];
 /** Seconds after they were called at which the fist closes and he himself strikes. */

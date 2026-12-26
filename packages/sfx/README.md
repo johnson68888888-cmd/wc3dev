@@ -11,6 +11,7 @@ sfx.on: boolean; sfx.atlasReady: boolean; sfx.toggle(): void
 sfx.setAtlas(url: string, slices: SfxAtlas): void // pre-fetches stereo atlas URL; decoded on toggle()
 sfx.setAtlasData(bytes: ArrayBuffer, slices: SfxAtlas): Promise<boolean> // inline encoded atlas bytes
 sfx.volume: Record<SfxBus, number>
+sfx.sustain(key: string, spot: Spot | null, age = 0); sfx.stopSustains() // moving effect; null fades it out
 sfx.setVolume(bus: 'master' | 'fx' | 'ambient' | 'music', v: number) // 0–1, any time
 sfx.setMood(music: 'none' | 'calm' | 'dark' | 'tense' | 'battle', ambience: 'none' | 'day' | 'night')
 sfx.setWeather(kind: 'clear' | 'rain' | 'snow' | 'fog'); sfx.setFire(level: number)
@@ -27,14 +28,13 @@ sfx.step(surface: Surface, v = 1) // 'dirt' | 'snow' | 'wet' | 'stone' footfall;
 sfx.playCue(key, cue: Cue) // `solo` cues cut each other. Mixing: addFmHit, addNoise, addSweep, scatter, polish
 sfx.at(spot: Spot, play: () => void) // spatial placement (9 pans x 6 gains + distance air filter)
 sfx.ack(key, voice: AckVoice, 'select' | 'order') // equipment Foley + motif; 250 ms gap per key
-sfx.voices: number // one-shot sources alive; capped at 64 (tier 0 at 50%, tier 1 at 75%)
+sfx.voices: number // active effects including moving loops, capped at 64 (tier 0 at 50%, tier 1 at 75%)
 ```
 
 ```ts
 import { Sfx, spatial } from '@wc3dev/sfx';
 export const Snd = new Sfx();
 button.onclick = () => Snd.toggle();
-Snd.boom(0.8);
 Snd.at(spatial(dx, dz, 80), () => Snd.slash()); // dx along listener's right, dz forward
 Snd.setMood('dark', 'night');
 ```

@@ -1,7 +1,8 @@
 // One of the crowd on the lab page of its side: standing, going for a line of guardsmen, and what only its kind does.
+import { BOSS, bossEnrage, bossPlay, bossReset, bossSpawned } from '../boss/boss-state.ts';
 import { type Building, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import type { Paraded } from '../data/parade.ts';
-import { ZTYPE } from '../data/zombies.ts';
+import { BOSS_DEF, BOSS_PHASE, ZTYPE } from '../data/zombies.ts';
 import { G } from '../sim/game-state.ts';
 import { uHalt } from '../units/unit-orders.ts';
 import { uClear, uSpawn } from '../units/units.ts';
@@ -12,11 +13,34 @@ import { rise } from './parade-fixture.ts';
 
 const TOUGH = 1e6;
 /** What stands in its way: a house to ram, the dead to raise, or men, nearer to one about to burst. */
-function meet(act: string | undefined, big: boolean, id: number): Building | undefined {
+function meet(act: string | undefined, p: Dead, id: number): Building | undefined {
   if (act === '撞墙') return placeBuilding('house', SPOT.x + 5, SPOT.z, true);
   if (act === '复活') fallen(id);
-  else line(act ? 1.9 : big ? 9 : 5);
+  else if (p.enemy === 'boss') king(act, zRowOf(id, -1));
+  else line(act ? 1.9 : p.rank === 'father' ? 9 : 5);
   return undefined;
+}
+
+const KING_ROUNDS = [
+  { name: '重击与余震', seconds: 2.85 },
+  { name: '裂地冲锋', seconds: 3.3 },
+  { name: '召唤暗夜精锐', seconds: 4.2 },
+  { name: '死亡新星', seconds: 3.8 },
+];
+/** Real phase AI: start within arm's reach for the slam, outside it for the rush. */
+function king(act: string | undefined, row: number): void {
+  bossSpawned();
+  line(act === '裂地冲锋' ? BOSS_PHASE.chargeMin + 1 : BOSS_DEF.reach);
+  if (act === '召唤暗夜精锐') {
+    Z.hp[row] = Z.mhp[row] * BOSS_PHASE.p2Hp;
+    return;
+  }
+  bossEnrage();
+  if (!act) return;
+  bossPlay('walk');
+  BOSS.novaCd = act === '死亡新星' ? 0 : BOSS_PHASE.novaCd;
+  // Let both the horde controller and the campaign king select the nova before another arm swing.
+  if (act === '死亡新星') BOSS.atkCd = BOSS_DEF.roarDur;
 }
 type Dead = Extract<Paraded, { enemy: string }>;
 /** The third move of those who have something of their own to show. */
@@ -63,6 +87,7 @@ export function deadDrill(p: Dead): Drill {
     moves: [
       { name: '待机', seconds: 12 },
       { name: '进攻', seconds: big ? 18 : 10 },
+      ...(p.enemy === 'boss' ? KING_ROUNDS : []),
       ...(own ? [{ name: own, seconds: own === '撞墙' ? 9 : 4 }] : []),
     ],
     view: viewOf(p),
@@ -73,12 +98,13 @@ export function deadDrill(p: Dead): Drill {
       zClear();
       uClear();
       if (wall?.alive) bDestroy(wall);
-      const act = k === 2 ? own : undefined;
+      const act = p.enemy === 'boss' ? KING_ROUNDS[k - 2]?.name : k === 2 ? own : undefined;
+      if (p.enemy === 'boss') bossReset();
       const row = rise(p, SPOT.x, SPOT.z, !!k);
       Z.yaw[row] = Z.pyaw[row] = k ? Math.PI / 2 : 0.5;
       id = Z.id[row];
       fuse = act === '自爆' ? G.time + FUSE : Number.POSITIVE_INFINITY;
-      wall = k ? meet(act, big, id) : undefined;
+      wall = k ? meet(act, p, id) : undefined;
       zIndex();
     },
     step() {

@@ -108,3 +108,23 @@ test('aim changes the spider impact point, late visibility skips old beats, a ne
   hearMove(source, unit, move, 0);
   expect(speechAt).toHaveBeenCalledTimes(2);
 });
+
+test('boss moves use separate release and contact recordings, matched to the correct action', () => {
+  const notes: string[] = [];
+  for (const unit of HOST.filter((u) => u.boss)) {
+    for (const move of unit.moves.filter((m) => m.key !== 'R')) {
+      const beats = HOST_BEATS.get(move) ?? [];
+      const id = `${unit.id}-${move.key}`;
+      expect(
+        beats.some((b) => b.clip === `cast-${unit.id}`),
+        id,
+      ).toBe(false);
+      const release = beats.find((b) => !b.hit && b.clip === `throw-${id}`);
+      const contact = beats.find((b) => b.hit && b.clip === `strike-${id}`);
+      if (!release || !contact) throw new Error(id);
+      expect(release.at).toBeLessThanOrEqual(contact.at);
+      notes.push(release.clip, contact.clip);
+    }
+  }
+  expect(new Set(notes).size).toBe(24);
+});

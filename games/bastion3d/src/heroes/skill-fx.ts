@@ -1,7 +1,11 @@
 // Hero skill effects: the stones of the fire rain, dawn's light and the sparks of bladestorm; the great casts
 // themselves are rites (hero-rites.ts).
+
 import { hypot } from '@wc3dev/core';
 import { FxInstances, type FxShot, jet } from '@wc3dev/render';
+import { soundField } from '../audio/battle.ts';
+import { MIX } from '../data/battle-sound.ts';
+import { STORM_RITE } from '../data/hero-rites.ts';
 import { DAWN_FX, FLARE_FX } from '../data/skill-fx.ts';
 import { SKILL } from '../data/skills.ts';
 import { fxDebris, fxFlash, onFxStep } from '../fx/fx.ts';
@@ -79,6 +83,7 @@ function meteor(x: number, z: number, r: number): void {
 }
 
 function impact(x: number, z: number): void {
+  soundField(x, z, 'cast-ember-hit', MIX.cinder);
   const M = FLARE_FX;
   const y = groundY(x, z);
   fxSparks(x, y + 0.2, z, M.sparks[0], M.sparks[1]);
@@ -161,7 +166,7 @@ function stepBladestorm(dt: number): void {
   const r = stormRadius();
   stormAcc += dt * 48;
   for (; stormAcc >= 1; stormAcc--) {
-    const a = (G.time * 22 + R() * 1.4) % (Math.PI * 2);
+    const a = (G.time * STORM_RITE.radiansPerSecond + R() * 1.4) % (Math.PI * 2);
     const d = r * (0.45 + R() * 0.55);
     const px = hx + Math.cos(a) * d;
     const pz = hz + Math.sin(a) * d;

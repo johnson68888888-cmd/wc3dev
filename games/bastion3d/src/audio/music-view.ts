@@ -12,6 +12,7 @@ import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { HALF, N } from '../world/grid.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { hearHeroSkills } from './hero-sound.ts';
 import { landscape } from './landscape.ts';
 import { freshMoodState, type MoodInput, moodStep, NEAR_CELL, type NearResult, nearBase } from './music-mood.ts';
 import { Snd } from './sound.ts';
@@ -32,6 +33,7 @@ export function musicView(): void {
   const night = SESSION.started && G.night;
   const t = Math.floor(G.time * MOOD.rate);
   const active = SESSION.started && !G.over;
+  hearHeroSkills(active && SESSION.speed > 0);
   if (t !== tick || audible !== Snd.on || playing !== active || night !== input.night || G.over !== input.over) {
     playing = active;
     audible = Snd.on;
@@ -40,7 +42,7 @@ export function musicView(): void {
     mood = moodStep(state, input, G.time);
     landscape(playing, night, input.near, input.waveOn);
   }
-  Snd.setMood(mood, 'none');
+  Snd.setMood(import.meta.env.MODE === 'model-lab' ? 'none' : mood, 'none');
 }
 
 function sample(night: boolean): void {

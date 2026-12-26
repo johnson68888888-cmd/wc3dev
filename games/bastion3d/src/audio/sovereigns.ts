@@ -40,7 +40,8 @@ const SIGNATURE = new Set([
 export function calamityCharge(form: CalamityId, move: string, x: number, z: number): void {
   if (!SIGNATURE.has(move)) return;
   const key: BattleClip = `unit-${GUARD_KEY[form]}-order`;
-  soundField(x, z, key, MIX.guard);
+  // The first quiet heartbeat has to come through the turbine, which runs for the whole cast.
+  soundField(x, z, key, MIX.guard, move === 'Beats' ? 0.21 : 1);
 }
 
 export function rewindVoice(stage: number): void {

@@ -8,6 +8,8 @@ import { type Actor, actorOf } from './roll.ts';
 /** One thing to be drawn from its age, in the metres of its lens. `path` as the kind needs it. */
 export interface Omen {
   kind: OmenKind;
+  /** Which wind-up this contact ends when more than one calamity is fighting. */
+  maker?: number;
   lens: Lens;
   x: number;
   y: number;
@@ -111,6 +113,7 @@ export function omen(
   path: readonly number[] = [],
 ): Omen {
   const o: Omen = { kind, lens: LENS, x, y, z, yaw, size, path, at: ARENA.time, seed: (ARENA.serial++ * 7) % 997 };
+  if (HAND.who) o.maker = HAND.who;
   ARENA.omens.push(o);
   return o;
 }
