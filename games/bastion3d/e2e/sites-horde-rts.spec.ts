@@ -231,12 +231,12 @@ for (const enemy of [false, true]) {
     const hint = page.locator('#hint button');
     if (await hint.isVisible()) await hint.click();
     const map = enemy ? MAP_PRESETS.find((m) => m.id === 'iron_canyon')?.map : DEFAULT_MAP;
-    await ev(page, `__dbg.startGame(0.6,${JSON.stringify(map)},${JSON.stringify(DEFAULT_RULES)})`);
+    const args = `${JSON.stringify(map)},${JSON.stringify(DEFAULT_RULES)}`;
+    await ev(page, `__dbg.startGame(0.6,${args});__dbg.setSpeed(0);__dbg.newGame(0.6,${enemy ? 4 : 11},${args})`);
+    if (!(await ev(page, '__dbg.G.founded'))) await page.locator('#card [data-act="foundQuick"]').click();
     await ev(
       page,
-      `(()=>{const d=__dbg;d.setSpeed(0);
-  d.newGame(0.6,${enemy ? 4 : 11},${JSON.stringify(map)},${JSON.stringify(DEFAULT_RULES)});
-  if(!d.G.founded&&d.command({t:'foundBase',x:-53,z:-59}))throw Error('founding failed');
+      `(()=>{const d=__dbg;if(!d.G.founded)throw Error('founding failed');
   d.command({t:'deputy',level:4,on:true});
   for(let k=0;k<1600*d.SIM_HZ&&!d.G.over;k++){
     d.simStep(1/d.SIM_HZ);d.EV.clear();
