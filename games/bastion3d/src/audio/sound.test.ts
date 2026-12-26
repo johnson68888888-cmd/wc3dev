@@ -78,11 +78,8 @@ test('undead and animals answer with their own body sounds', () => {
   expect(SFX_VOICES_EN['en-father-knell']).toHaveLength(1);
 });
 
-test('the first atlas holds wordless calls only: no acknowledgement of a speaking character is left in it', () => {
-  const calls = Object.keys(SFX_ATLAS).filter((key) => key.startsWith('ack:'));
-  for (const key of calls) expect(creatures, key).toContain(key.split(':')[1]);
-  for (const name of ['king', 'champion', 'leader', 'witch', 'elite', 'ghoul'])
-    expect(Object.hasOwn(SFX_ATLAS, `ack:${name}:select`), name).toBe(false);
+test('the first atlas holds effects and music only: voices and calls live in their own banks', () => {
+  expect(Object.keys(SFX_ATLAS).filter((key) => /^(ack|en|unit)[:-]/.test(key))).toEqual([]);
 });
 
 test('a character without a recorded line answers with its own body and equipment sounds', () => {

@@ -1,9 +1,8 @@
 # Battlefield recordings
 
-The game installs the following MP3 banks alongside the original atlas (`sfx-atlas`: field recordings, the four
-music loops and the first wordless calls of 15 creatures, listed in `sfx-creatures.ts`). Each matching
-TypeScript manifest stores start time and duration in seconds. The mixer selects one complete take at a time.
-A bank is a storage format. No performance is assembled from words from different recordings.
+The game installs the following MP3 banks alongside the original atlas (`sfx-atlas`: field recordings and the four
+music loops). Each matching TypeScript manifest stores start time and duration in seconds. The mixer selects one
+complete take at a time. A bank is a storage format. No performance is assembled from words from different recordings.
 
 | Bank | Recordings | Contents |
 | --- | ---: | --- |
@@ -41,7 +40,7 @@ A bank is a storage format. No performance is assembled from words from differen
 ## Routing
 
 - `audio/sound.ts` maps a role to its reply: the English line where one is recorded, else `unit-<role>-<kind>` from
-  `sfx-bodies`. Creatures answer from `sfx-bodies` too, so the first calls in the atlas are not played now. The base
+  `sfx-bodies`. Creatures answer from `sfx-bodies` too. The base
   horde speaks only for the Father. The masked emperor resonates through metal and crystal. The three-headed dragon uses
   layered beast calls. The human half of the spider queen can speak. A transformed guard resolves to its current form.
 - `audio/feedback.ts` listens to the existing event dispatcher. `legion/sound.ts` follows the visible release

@@ -1,6 +1,5 @@
-// Slice times in seconds for sfx-atlas.mp3: CC0 field recordings, orchestral music and the first creature calls.
+// Slice times in seconds for sfx-atlas.mp3: CC0 field recordings and orchestral music.
 import type { SfxAtlas } from '@wc3dev/sfx';
-import { SFX_CREATURES } from './sfx-creatures.ts';
 
 export const SFX_ATLAS = {
   slash: [
@@ -138,5 +137,4 @@ export const SFX_ATLAS = {
   'music:dark': [[129.71365, 16.0]],
   'music:tense': [[146.69365, 17.77777]],
   'music:battle': [[165.45142, 14.11765]],
-  ...SFX_CREATURES,
 } as const satisfies SfxAtlas;
