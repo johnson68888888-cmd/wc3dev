@@ -38,13 +38,17 @@ impl Sim {
         self.issue(r, Placement { kind, at, mark: 0, queued }, portal, &units)
     }
     pub fn concentrate(&mut self, r: &Rules, id: u32, queued: bool, ids: Vec<u32>) -> Answer {
-        let u = self
-            .s
-            .units
-            .iter()
-            .find(|u| u.alive() && self.s.enemy(u.seat) && u.id == id && self.s.visible(u.pos))
-            .ok_or("目标已脱离视野")?;
-        self.issue(r, Placement { kind: Intent::Focus, at: u.pos, mark: u.id, queued }, 0, &self.unit_indices(ids)?)
+        let unit = self.s.units.iter().find(|u| {
+            u.id == id
+                && u.alive()
+                && self.s.enemy(u.seat)
+                && self.s.visible(u.pos)
+                && self.near.cloaked[u.seat.index()] != id
+        });
+        let site =
+            self.s.sites.iter().find(|b| b.id == id && b.hp > 0. && self.s.enemy(b.seat) && self.s.sees_site(r, b));
+        let at = unit.map(|u| u.pos).or_else(|| site.map(|b| b.p)).ok_or("目标已脱离视野")?;
+        self.issue(r, Placement { kind: Intent::Focus, at, mark: id, queued }, 0, &self.unit_indices(ids)?)
     }
     fn formation(&self, r: &Rules, a: &Placement, units: &[usize]) -> Result<(Vec<Member>, P), &'static str> {
         let mut members = Vec::new();

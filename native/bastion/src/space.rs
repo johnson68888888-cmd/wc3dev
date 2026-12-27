@@ -20,6 +20,7 @@ pub struct Field {
     pub trees: Vec<Option<usize>>,
     pub cells: Vec<u32>,
     passable: Vec<u32>,
+    forts: Vec<(usize, SeatId)>,
     owners: std::collections::BTreeMap<u32, SeatId>,
     gates: Vec<(usize, SeatId)>,
     teams: crate::seats::Teams,
@@ -48,6 +49,7 @@ impl Default for Field {
             lanes: Default::default(),
             trees: vec![None; N],
             passable: vec![0; N],
+            forts: vec![],
             owners: Default::default(),
             gates: vec![],
             teams: Default::default(),
@@ -98,6 +100,7 @@ impl Field {
         self.routes.clear();
         self.teams = s.teams;
         self.owners.clear();
+        self.forts.clear();
         self.gates.clear();
         self.cells.copy_from_slice(&self.ground);
         self.trees.fill(None);
@@ -116,6 +119,7 @@ impl Field {
             self.owners.insert(b.id, b.seat);
             for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
                 self.cells[c] = b.id;
+                self.forts.push((c, b.seat));
                 if s.mode.waves.is_none_or(|id| s.teams.hostile(id, b.seat)) {
                     self.work.push(c);
                 }
@@ -206,12 +210,7 @@ impl Field {
                     self.routes.remove(0);
                 }
                 let mut d = vec![0; N];
-                self.work.clear();
-                self.work.push(c);
-                for &(i, id) in &self.gates {
-                    self.passable[i] = if self.teams.friendly(seat, id) { 0 } else { self.cells[i] }
-                }
-                flood(&self.passable, &mut self.work, &mut d);
+                self.route(c, seat, &mut d);
                 self.routes.push((goal, d, seat));
                 self.routes.len() - 1
             });
@@ -238,5 +237,6 @@ impl Field {
 }
 #[cfg(test)]
 mod bottleneck_tests;
+mod breach;
 mod near;
 pub use near::Nearby;

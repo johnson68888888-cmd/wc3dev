@@ -34,6 +34,7 @@ mod seats;
 mod session;
 mod space;
 mod tactics;
+mod targeting;
 #[cfg(test)]
 mod tests;
 mod timing;

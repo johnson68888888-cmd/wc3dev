@@ -54,7 +54,46 @@ func orders_page()->void:
   tx(key,x+128-width,y+24,12,GOLD if live else DIM)
   note(ACTIONS[i] if live else "block",rect,[LABELS[i]+"    "+key,HELP_ORDERS[i]])
 
+func foreign_site(mouse:Vector2)->Dictionary:
+ var cam:Camera3D=game.world.cam
+ var eye:=cam.global_position
+ var ray:=cam.project_ray_normal(mouse)
+ var best:=INF
+ var chosen:Dictionary={}
+ for b in game.s.sites:
+  if b.own:continue
+  var d:=plan_for(b.k,b.tier)
+  var foot:=dims(d,b.vertical)
+  var box:=AABB(Vector3(b.x-foot.x*.5,b.y,b.z-foot.y*.5),Vector3(foot.x,d.height*(.19+.81*b.progress),foot.y))
+  var point=box.intersects_ray(eye,ray)
+  if point!=null and eye.distance_squared_to(point)<best:
+   best=eye.distance_squared_to(point)
+   chosen=b
+ return chosen
+
+func fort_marks()->void:
+ var hover_id:=0
+ if placing<0 and casting<0 and pointer.y>65 and pointer.y<693 and not game.dialog:
+  hover_id=int(foreign_site(pointer).get("id",0))
+ var inspected:int=state.orders.inspect.id if state.orders.inspect!=null else 0
+ for b in state.sites:
+  if b.own or (b.id!=hover_id and b.id!=state.orders.target and b.id!=inspected):continue
+  var d:=plan_for(b.k,b.tier)
+  var color:Color=EMBER if b.hostile else BLUE
+  var p:=Vector2(b.x,b.z)
+  outline(p,dims(d,b.vertical),color)
+  var pt:Vector2=map_view.pixel(p,d.height*(.19+.81*b.progress)+.34)
+  var label:String=d.name
+  if b.id==state.orders.target:label="集火  ·  "+label
+  elif b.hostile and state.count>0 and intent in ["","assault"]:label+=("    左键集火" if intent=="assault" else "    右键集火")
+  else:label=("敌方  ·  " if b.hostile else "友方  ·  ")+label
+  var w:=body.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+24.
+  draw_rect(Rect2(pt.x-w*.5,pt.y-34,w,31),Color("#100c09ec"))
+  tx(label,pt.x,pt.y-19,15,color,body,true)
+  bar(Rect2(pt.x-41,pt.y,82,9),b.hp/b.max,color)
+
 func order_marks()->void:
+ fort_marks()
  if not intent.is_empty():
   var x:=clampf(pointer.x,139.,1461.)
   var y:=clampf(pointer.y+40.,100.,627.)
@@ -74,14 +113,31 @@ func order_marks()->void:
    jewel(q.x,q.y,6,color)
    p=q
  var focus=state.orders.inspect
- if focus!=null:
+ if focus!=null and not focus.has("building"):
   var loc:=Vector2(focus.pos[0],focus.pos[1])
   var radius:float=clampf(rules.units[focus.k].body*1.55,.45,4.6)
   var points:=PackedVector2Array()
   for j in 33:points.append(map_view.pixel(loc+Vector2.from_angle(j*TAU/32.)*radius,.09))
   draw_polyline(points,EMBER,1.6,true)
 
+func fort_card(b:Dictionary)->void:
+ var d:Dictionary=rules.buildings[b.k]
+ var color:Color=EMBER if b.hostile else BLUE
+ tx(d.name,400,733,22,TITLE,title)
+ tx("敌方建筑" if b.hostile else "友方建筑",688,734,15,color)
+ bar(Rect2(400,761,357,11),b.hp/b.max,color)
+ tx("耐久 %d / %d"%[ceili(b.hp),b.max],401,797,16,INK)
+ tx("护甲 %s"%measure(b.armor),643,797,16,DIM)
+ var status:="在建" if not b.ready else "驻兵 %d"%b.crew
+ if b.damage>0:status+="     攻击 %d     射程 %s"%[b.damage,measure(b.range)]
+ tx(status,401,828,15,INK)
+ if b.hostile:tx("选中部队后右键集火",401,863,15,DIM)
+ btn("inspect_center","定位",Rect2(666,847,91,32))
+
 func enemy_card(u:Dictionary)->void:
+ if u.has("building"):
+  fort_card(u)
+  return
  var d:Dictionary=rules.units[u.k]
  var caption:String=d.name.get_slice("·",d.name.count("·"))
  var status:="休眠中" if u.asleep else "警戒中"

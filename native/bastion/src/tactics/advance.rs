@@ -1,6 +1,7 @@
 //! Execute a single command per owner and step. Cursor changes never alter the destination of a running command.
 use super::*;
 use crate::math;
+use crate::targeting::Target;
 impl Sim {
     pub fn advance_orders(&mut self, r: &Rules) {
         if self.s.tactics.plans.is_empty() {
@@ -22,7 +23,7 @@ impl Sim {
         });
         self.s.tactics.plans = plans;
     }
-    fn advance_order(&self, r: &Rules, u: &mut Body, p: &mut Plan) -> bool {
+    fn advance_order(&mut self, r: &Rules, u: &mut Body, p: &mut Plan) -> bool {
         let a = p.current;
         if a.portal > 0 && u.portal == 0 && u.goal.is_none() {
             return p.next(u);
@@ -31,51 +32,72 @@ impl Sim {
             let d = &r.units[u.k];
             let range = self.stats(r, u).range;
             let mark = if a.kind == Intent::Focus {
-                self.near.index_of(&a.mark).copied().filter(|&i| {
-                    self.s.enemy(self.s.units[i].seat) && self.s.units[i].alive() && self.s.visible(self.s.units[i].pos)
-                })
+                self.marked_target(r, a.mark)
             } else {
                 let reach = if d.hand_to_hand() { r.soldier.melee_acquire.max(range) } else { range };
-                self.aim_at(r, u.pos, reach, d.min).filter(|&i| self.s.visible(self.s.units[i].pos))
+                self.acquire(r, u.id, u.pos, reach, d)
+                    .filter(|t| matches!(t, Target::Site(_)) || self.s.visible(t.pos(&self.s)))
             };
-            if let Some(index) = mark {
-                let target = self.s.units[index];
-                let delta = u.pos.dist2(target.pos);
-                let reach = range + if d.hand_to_hand() { (r.units[target.k].body - 0.35).max(0.) } else { 0. };
-                let ready = delta <= math::square(reach)
-                    && delta >= math::square(d.min)
-                    && self.clear_shot(r, u.pos, target.pos);
-                if ready {
-                    p.stuck = 0;
-                    u.victim = target.id;
-                    u.goal = None;
-                    return true;
-                }
-                if delta >= math::square(d.min) {
-                    u.victim = target.id;
-                    u.goal = Some(target.pos);
-                    return self.progressing(r, p, u) || p.next(u);
-                }
-                if a.kind == Intent::Focus {
-                    let away = target.pos.along(target.pos.aim(u.pos), d.min + r.soldier.post_tol);
-                    if self.s.inside(away) && self.field.pass(away, u.seat) {
-                        u.victim = target.id;
-                        u.goal = Some(away);
-                        return self.progressing(r, p, u) || p.next(u);
-                    }
-                    return p.next(u);
+            if let Some(target) = mark {
+                if let Some(ok) = self.engage(r, u, p, target, range) {
+                    return ok;
                 }
             } else if a.kind == Intent::Focus {
                 return p.next(u);
             }
         }
         u.victim = 0;
+        u.target_site = false;
         u.goal = Some(a.anchor);
         let close = u.pos.dist2(a.slot) <= math::square(r.soldier.arrive);
         if close && u.portal == 0 || !self.progressing(r, p, u) {
             return p.next(u);
         }
         true
+    }
+    fn engage(&mut self, r: &Rules, u: &mut Body, p: &mut Plan, mut target: Target, range: f32) -> Option<bool> {
+        let d = &r.units[u.k];
+        let mut q = target.contact(&self.s, r, u.pos);
+        let mut delta = u.pos.dist2(q);
+        let mut reach = range;
+        if let Target::Unit(i) = target
+            && d.hand_to_hand()
+        {
+            reach += (r.units[self.s.units[i].k].body - 0.35).max(0.);
+        }
+        let mut ready = delta <= math::square(reach) && self.clear_shot(r, u.pos, q);
+        if !ready && self.s.opposing_sites() && (matches!(target, Target::Site(_)) || p.stuck > 3) {
+            let next = self.field.walk(u.seat, u.pos, Some(target.pos(&self.s)));
+            let block = self.field.cells[next.cell()];
+            if block != 0
+                && block != target.id(&self.s)
+                && let Some(wall @ Target::Site(_)) = self.marked_target(r, block)
+            {
+                target = wall;
+                q = wall.contact(&self.s, r, u.pos);
+                delta = u.pos.dist2(q);
+                ready = delta <= range * range && self.clear_shot(r, u.pos, q);
+            }
+        }
+        u.victim = target.id(&self.s);
+        u.target_site = matches!(target, Target::Site(_));
+        if delta < math::square(d.min) {
+            if p.current.kind != Intent::Focus && !u.target_site {
+                return None;
+            }
+            let away = q.along(q.aim(u.pos), d.min + r.soldier.post_tol);
+            if !self.s.inside(away) || !self.field.pass(away, u.seat) {
+                return Some(p.next(u));
+            }
+            u.goal = Some(away);
+        } else if ready {
+            u.goal = None;
+            p.stuck = 0;
+            return Some(true);
+        } else {
+            u.goal = Some(target.pos(&self.s))
+        }
+        Some(self.progressing(r, p, u) || p.next(u))
     }
     fn progressing(&self, r: &Rules, p: &mut Plan, u: &Body) -> bool {
         let moved = u.pos.dist2(u.prev);

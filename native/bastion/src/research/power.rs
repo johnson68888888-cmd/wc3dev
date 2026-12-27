@@ -28,7 +28,7 @@ impl Sim {
         stats.damage = (d.damage + gar.dmg * n) * tech.boost.damage;
         stats.rate *= tech.boost.rate;
         stats.range += tech.boost.range + gar.range * n;
-        let Some(j) = self.aim_at(r, b.p, stats.range, d.min) else { return };
+        let Some(j) = self.acquire(r, b.id, b.p, stats.range, d) else { return };
         let kind = if winter {
             DEEP_FROST
         } else if b.k == FROST {
@@ -38,19 +38,20 @@ impl Sim {
         } else {
             TOWER_SHOT
         };
-        let volley = Launch { p: b.p, id: 0, kind, stats, perch: 0. };
+        let volley = Launch { p: b.p, id: if self.s.opposing_sites() { b.id } else { 0 }, kind, stats, perch: 0. };
         let mut second = None;
         if d.multi > 1 {
             let mut best = stats.range * stats.range;
             self.near.visit(b.p, stats.range, |k| {
                 let u = &self.s.units[k];
                 let dist = u.pos.dist2(b.p);
-                if k != j
+                if crate::targeting::Target::Unit(k) != j
                     && u.alive()
                     && self.s.teams.hostile(self.s.acting, u.seat)
                     && dist <= best
                     && dist >= d.min * d.min
                     && (dist <= math::square(stats.range * self.s.sight(r)) || self.s.lit(r, u.pos))
+                    && (!self.s.opposing_sites() || self.s.visible(u.pos))
                     && self.clear_shot(r, b.p, u.pos)
                 {
                     best = dist;
@@ -61,7 +62,7 @@ impl Sim {
         }
         self.fire(r, d, j, volley);
         if let Some(other) = second {
-            self.fire(r, d, other, volley)
+            self.fire(r, d, crate::targeting::Target::Unit(other), volley)
         }
         self.s.sites[i].cool = self.s.step + ticks(stats.rate);
     }

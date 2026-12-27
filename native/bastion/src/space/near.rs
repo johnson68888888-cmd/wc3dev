@@ -112,18 +112,38 @@ impl Nearby {
         })
     }
     pub fn nearest(&self, units: &[Body], p: P, range: f32, min: f32, mask: u16) -> Option<usize> {
+        self.nearest_for(units, p, range, min, mask, (0, 0))
+    }
+    pub fn nearest_for(
+        &self,
+        units: &[Body],
+        p: P,
+        range: f32,
+        min: f32,
+        mask: u16,
+        defend: (u32, u32),
+    ) -> Option<usize> {
         let mut best = range * range;
         let mut out = None;
+        let mut retaliating = false;
         self.matching(p, range, if best <= 0.01 { u16::MAX } else { mask }, |j| {
             let u = &units[j];
             if u.seat.in_set(mask) && u.alive() && u.id != self.cloaked[u.seat.index()] {
                 let d = p.dist2(u.pos);
-                if d <= best && d >= min * min {
+                let threat = defend.0 != 0 && u.victim == defend.0 && (u.windup != 0 || u.cool > defend.1);
+                if d >= min * min
+                    && if threat != retaliating {
+                        threat && d <= range * range
+                    } else {
+                        d <= best && (out.is_none() || best > 0.01)
+                    }
+                {
+                    retaliating = threat;
                     best = d;
                     out = Some(j)
                 }
             }
-            best > 0.01
+            best > 0.01 || defend.0 != 0 && !retaliating
         });
         out
     }

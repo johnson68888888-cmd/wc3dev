@@ -167,12 +167,13 @@ impl Sim {
             let mut stats = self.stats(r, &u);
             let d = &r.units[u.k];
             stats.range += cfg.shot_range;
-            let Some(k) = self.aim_at(r, b.p, stats.range, d.min) else {
+            let Some(k) = self.acquire(r, b.id, b.p, stats.range, d) else {
                 self.s.sites[i].crew[j].cool = self.s.step + 3;
                 continue;
             };
+            let aim = k.contact(&self.s, r, u.pos);
             let sentry = &mut self.s.sites[i].crew[j];
-            sentry.yaw = u.pos.aim(self.s.units[k].pos);
+            sentry.yaw = u.pos.aim(aim);
             sentry.swing = self.s.step;
             sentry.cool = self.s.step + ticks(stats.rate);
             let mut launch = crate::combat::Launch::soldier(u, stats, d);

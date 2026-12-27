@@ -5,6 +5,7 @@ use crate::math;
 #[derive(Clone, Copy, Default)]
 pub(super) struct Strike {
     pub power: f32,
+    pub buildings: bool,
     pub attack: DamageKind,
     pub stun: f32,
     pub chill: f32,
@@ -35,7 +36,8 @@ impl State {
 }
 impl Strike {
     pub fn new(r: &Rules, key: usize, power: f32) -> Self {
-        Self { power, attack: r.champion.spells[key].attack, ..Self::default() }
+        let spell = &r.champion.spells[key];
+        Self { power, attack: spell.attack, buildings: spell.affects_buildings, ..Self::default() }
     }
     pub fn magic(r: &Rules, power: f32) -> Self {
         Self { power, attack: r.champion.magic, ..Self::default() }
@@ -72,6 +74,9 @@ impl Strike {
 impl Sim {
     pub(super) fn area(&mut self, r: &Rules, p: P, radius: f32, s: Strike) -> u32 {
         let mut kills = 0;
+        if s.buildings {
+            self.s.damage_sites(r, s.attack, s.power, |b| b.id != s.skip && b.edge(r, p).dist2(p) <= radius * radius);
+        }
         let frozen = self.s.frozen_host();
         self.near.visit(p, radius + 3., |i| {
             let u = &mut self.s.units[i];
@@ -105,6 +110,23 @@ impl Sim {
         let (dx, dz) = math::sin_cos(p.aim(q));
         let len = math::sqrt(p.dist2(q));
         let mid = P((p.0 + q.0) * 0.5, (p.1 + q.1) * 0.5);
+        if s.buildings {
+            self.s.damage_sites(r, s.attack, s.power, |b| {
+                if b.id == s.skip {
+                    return false;
+                }
+                let (w, h) = r.buildings[b.k].dims(b.vertical);
+                let (x, z) = (b.p.0 - mid.0, b.p.1 - mid.1);
+                let (a, c) = (w as f32 * 0.5, h as f32 * 0.5);
+                let (u, v) = (dx.abs(), dz.abs());
+                let (l, k) = (len * 0.5, width * 0.5);
+                // Separating axes of the weapon strip and the rectangular footprint.
+                x.abs() <= a + u * l + v * k
+                    && z.abs() <= c + v * l + u * k
+                    && (x * dx + z * dz).abs() <= l + u * a + v * c
+                    && (x * dz - z * dx).abs() <= k + v * a + u * c
+            });
+        }
         let mut far = -1.;
         let mut last = p;
         self.near.visit(mid, len * 0.5 + width + 3., |i| {

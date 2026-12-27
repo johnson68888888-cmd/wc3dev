@@ -39,9 +39,24 @@ impl Roster {
             mask &= mask - 1;
         }
     }
-    pub fn show(self, s: &State, n: usize) -> Value {
+    pub fn show(mut self, g: &Sim, r: &Rules, n: usize) -> Value {
+        let s = &g.s;
+        if g.ui.inspect != 0
+            && self.inspect.is_null()
+            && let Some(b) = s.sites.iter().find(|b| b.id == g.ui.inspect && b.hp > 0. && s.sees_site(r, b))
+        {
+            let tech = &s.seats[b.seat].tech;
+            let d = b.spec(r, tech);
+            self.inspect = json!({"building":true,"id":b.id,"k":b.k,"hp":b.hp,"max":b.max_hp(r,tech),"pos":b.p,
+                "hostile":s.enemy(b.seat),"ally":s.friendly(b.seat),"armor":d.armor,"damage":d.damage,"range":d.range,
+                "ready":b.ready(),"crew":b.crew.len()});
+        }
+        let mut target = 0;
         let mut line = vec![];
         if let Some(p) = s.tactics.plans.get(&self.first) {
+            if p.current.kind == Intent::Focus {
+                target = p.current.mark;
+            }
             for item in std::iter::once(&p.current).chain(&p.queue) {
                 let mut q = item.anchor;
                 if item.kind == Intent::Focus
@@ -56,6 +71,6 @@ impl Roster {
             }
         }
         let d = n.max(1) as f32;
-        json!({"groups":self.counts,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line})
+        json!({"groups":self.counts,"target":target,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line})
     }
 }

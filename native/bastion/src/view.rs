@@ -166,13 +166,13 @@ impl Sim {
         let sites: Vec<_> = s
             .sites
             .iter()
-            .filter(|b|s.teams.shares_sight(s.acting,b.seat)||s.visible(b.p))
+            .filter(|b|b.hp>0. && s.sees_site(r,b))
             .map(|b| {
                 let d=b.spec(r,&s.seats[b.seat].tech);
                 let progress = 1. - b.left as f32 / b.time(d,r) as f32;
                 let crew: Vec<_> = b.crew.iter().map(|u| json!([u.k, u.hp, u.max, u.score])).collect();
                 let train = b.queue.first().map_or(0., |k| b.trained as f32 / r.preset.build_ticks(r.units[*k].seconds) as f32);
-                json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
+                json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
    "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
    "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len()})
@@ -211,7 +211,7 @@ impl Sim {
         let mut panel = json!({"seat":s.acting,"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
    "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
-        let extra = json!({"orders":groups.show(s,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
+        let extra = json!({"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
    "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)

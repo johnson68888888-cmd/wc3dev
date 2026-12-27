@@ -155,6 +155,7 @@ pub struct Spell {
     pub ranks: Vec<Rank>,
     pub mana: f32,
     pub attack: crate::kinds::DamageKind,
+    pub affects_buildings: bool,
     pub passive: bool,
     pub point: bool,
     pub auto: Auto,

@@ -203,7 +203,7 @@ impl Survey {
     pub fn update(&mut self, g: &Sim, r: &Rules, lots: &Arc<Lots>, terrain: &Arc<[f32]>) {
         self.board.clone_from(&g.board);
         self.pads.clear();
-        self.pads.extend(crate::local::pads(&g.s));
+        self.pads.extend(crate::local::pads(&g.s, r));
         self.heights.clone_from(terrain);
         self.lots.clone_from(lots);
         self.permits.clear();

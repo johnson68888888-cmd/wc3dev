@@ -58,6 +58,7 @@ impl Sim {
                 summon: true,
                 stun,
                 chill: v.burst_slow,
+                buildings: r.champion.spells[RAISE].affects_buildings,
                 ..Strike::magic(r, v.burst * self.s.seats[self.s.acting].sheet.summon)
             };
             let kills = self.area(r, p, v.burst_r, s);

@@ -51,7 +51,7 @@ impl Sim {
                 }
                 for b in &self.s.sites {
                     let d = b.spec(r, &self.s.seats[b.seat].tech);
-                    if !b.ready() || d.flammable <= 0. {
+                    if !self.s.enemy(b.seat) || !b.ready() || d.flammable <= 0. {
                         continue;
                     }
                     let dims = d.dims(b.vertical);

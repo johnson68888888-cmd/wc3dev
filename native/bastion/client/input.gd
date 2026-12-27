@@ -70,7 +70,7 @@ func process(e:InputEvent)->void:
    ui.queue_redraw()
   if ui.sheet_open and id=="chart":ui.queue_redraw()
   if not battle:return
-  if w.field.monuments and game.paused:ui.queue_redraw()
+  if game.paused:ui.queue_redraw()
   if pan or mini_drag:ui.follow=-1
   if pan and orbiting:
    w.bearing=wrapf(w.bearing-e.relative.x*.007,-PI,PI)

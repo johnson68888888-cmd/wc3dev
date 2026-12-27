@@ -7,7 +7,7 @@ impl Sim {
         let plan = self.s.tactics.plans.get_mut(&u.id)?;
         let goal = u.goal?;
         if u.victim != 0 {
-            if plan.current.kind != Intent::Focus || self.field.straight(u.seat, u.pos, goal) {
+            if !u.target_site && (plan.current.kind != Intent::Focus || self.field.straight(u.seat, u.pos, goal)) {
                 return Some(goal);
             }
             return Some(self.field.walk(u.seat, u.pos, Some(goal)));

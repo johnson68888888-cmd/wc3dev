@@ -54,6 +54,7 @@ enum Gesture {
 }
 
 pub struct Pad {
+    own: bool,
     id: u32,
     k: Building,
     p: P,
@@ -61,8 +62,9 @@ pub struct Pad {
     ready: bool,
     busy: bool,
 }
-pub fn pads(s: &State) -> impl Iterator<Item = Pad> + '_ {
-    s.sites.iter().filter(|b| b.seat == s.acting && b.hp > 0.).map(|b| Pad {
+pub fn pads<'a>(s: &'a State, r: &'a Rules) -> impl Iterator<Item = Pad> + 'a {
+    s.sites.iter().filter(|b| b.hp > 0. && s.sees_site(r, b)).map(|b| Pad {
+        own: b.seat == s.acting,
         id: b.id,
         k: b.k,
         p: b.p,
@@ -100,8 +102,12 @@ impl Selection {
                 self.focus(0);
                 self.picked.extend(actors.iter().filter(|u| u.ally && (matches!(g, All) || is_hero(u.k))).map(|u| u.id))
             }
-            Home => self.focus(sites.iter().find(|b| b.k == CC).ok_or("指挥中心已失守")?.id),
+            Home => self.focus(sites.iter().find(|b| b.own && b.k == CC).ok_or("指挥中心已失守")?.id),
             Pick { id, add, window } => {
+                if let Some(pad) = sites.iter().find(|b| b.id == id) {
+                    self.view_site(pad);
+                    return Ok(());
+                }
                 let u = actors.iter().find(|u| u.id == id && (u.ally || u.visible)).ok_or("目标已离开视野")?;
                 if u.ally {
                     self.window(actors, Some((id, u.k)), add, window)
@@ -115,6 +121,14 @@ impl Selection {
             Idle { all } => self.idle(actors, all)?,
         }
         Ok(())
+    }
+    fn view_site(&mut self, pad: &Pad) {
+        if pad.own {
+            self.focus(pad.id)
+        } else {
+            self.focus(0);
+            self.inspect = pad.id;
+        }
     }
     fn begin(&mut self, add: bool) {
         if !add {
@@ -168,7 +182,7 @@ impl Selection {
             for site in sites {
                 let (w, h) = r.buildings[site.k].dims(site.vertical);
                 if (site.p.0 - a.0).abs() <= w as f32 * 0.5 + 0.32 && (site.p.1 - a.1).abs() <= h as f32 * 0.5 + 0.32 {
-                    self.focus(site.id);
+                    self.view_site(site);
                     return;
                 }
             }
@@ -242,6 +256,7 @@ impl Sim {
                         }
                     }
                 }
+                Event::Removed(id) if self.ui.inspect == id => Arc::make_mut(&mut self.ui).inspect = 0,
                 Event::Removed(id) if self.ui.site == id => Arc::make_mut(&mut self.ui).site = 0,
                 _ => {}
             }
