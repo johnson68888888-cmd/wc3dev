@@ -134,8 +134,9 @@ func rich_tip(box:Rect2,d:Dictionary)->void:
    var cx:=x
    for c in d.cost:
     icon(c[0],Rect2(cx,mid-8,16,16))
-    tx(str(c[1]),cx+20,mid,12,INK if c[2] else EMBER,numbers)
-    cx+=32.+width_of(str(c[1]),12,numbers)
+    var many:=str(int(c[1]))
+    tx(many,cx+20,mid,12,INK if c[2] else EMBER,numbers)
+    cx+=32.+width_of(many,12,numbers)
   else:
    tx(p[0],x,mid,p[1],p[2],p[4])
    if p[5]!="":
