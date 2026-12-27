@@ -102,7 +102,7 @@ func run(host,path:String)->void:
   await pic("deputy")
   action("academy")
   await pic("tech")
-  action("topic2")
+  action("city-tab")
   await pic("tech-city")
   game.controls.cancel()
   game.controls.action("menu")
@@ -110,42 +110,7 @@ func run(host,path:String)->void:
   game.dialog=false
   game.menu()
   await frames(4)
- if only in ["","hero"]:
-  action("choose")
-  await frames()
-  action("drill"+str(Ids.unit("ranger")))
-  await entered()
-  var shop:Dictionary=game.s.sites[1]
-  click(game.world.pixel(Vector2(shop.x,shop.z)))
-  await frames(4)
-  await pic("shop",over("buy1"))
-  game.controls.action("hero")
-  await frames()
-  await pic("hero",over("skill0"))
-  action("learn0")
-  await frames()
-  action("talents")
-  await pic("talents")
-  game.controls.cancel()
-  action("inventory")
-  await frames()
-  if ui.buttons.any(func(b):return b[1]=="sample"):action("sample")
-  await frames(4)
-  game.controls.cancel()
-  game.controls.action("sweep")
-  game.set_pause(false)
-  await get_tree().create_timer(3.).timeout
-  await pic("hero-drops")
-  action("inventory")
-  await frames()
-  await pic("bag",over("wear0"))
-  action("smith")
-  await pic("smith")
-  action("bagPage1")
-  await pic("legends")
-  game.controls.cancel()
-  game.menu()
-  await frames(4)
+ if only in ["","hero"]:await hero_tour()
  if only in ["","field"]:await field()
  if only in ["","spoils"]:await spoils()
  if only in ["","siege"]:
@@ -161,6 +126,150 @@ func run(host,path:String)->void:
   await pic("lord")
  print("UI QA failures=",failed)
  game.shutdown(0 if not failed else 1)
+
+func act(id:String,n:=6)->void:
+ game.controls.action(id)
+ await frames(n)
+
+# Slot of the first piece that passes, or -1.
+func find_gear(ok:Callable)->int:
+ for i in 12:
+  var g=game.s.items.slots[i]
+  if g!=null and ok.call(g):return i
+ return -1
+
+func spot(i:int)->Vector2:
+ for row in game.hud.slot_boxes:
+  if row[0]==i:return row[1].get_center()
+ return Vector2(-9,-9)
+
+func pull(from:Vector2,to:Vector2,shot:="")->void:
+ mouse(from,MOUSE_BUTTON_LEFT,true)
+ slide(from.lerp(to,.5))
+ slide(to)
+ await frames(3)
+ if shot!="":await pic(shot,to)
+ mouse(to,MOUSE_BUTTON_LEFT,false)
+ await frames(5)
+
+func mouse(p:Vector2,button:int,down:bool)->void:
+ var e:=InputEventMouseButton.new()
+ e.position=p
+ e.button_index=button
+ e.pressed=down
+ game.controls.process(e)
+
+func slide(p:Vector2)->void:
+ var e:=InputEventMouseMotion.new()
+ e.position=p
+ e.button_mask=MOUSE_BUTTON_MASK_LEFT
+ game.controls.process(e)
+
+func hero_tour()->void:
+ var ui=game.hud
+ action("choose")
+ await frames()
+ action("drill"+str(Ids.unit("ranger")))
+ await entered()
+ var shop:Dictionary=game.s.sites[1]
+ click(game.world.pixel(Vector2(shop.x,shop.z)))
+ await frames(4)
+ await pic("shop",over("buy1"))
+ await act("buy0")
+ await act("buy1")
+ await act("hero")
+ await pic("hero",over("skill0"))
+ await pic("hero-learn",over("learn0"))
+ await act("learn0")
+ await act("talents")
+ await act("pick0")
+ await pic("talents")
+ await act("pick0")
+ check(game.s.leader.gifts[0]==0,"talent")
+ await act("sample")
+ await frames(6)
+ check(game.s.items.ground.size()==6 and game.s.items.offers.size()==1,"practice loot")
+ await pic("hero-drops")
+ await pic("hero-plate",over("loot"+str(int(game.s.items.ground[0].id))))
+ await act("claim"+str(int(game.s.items.offers[0].keys[0])))
+ check(game.s.items.offers.is_empty(),"claim legend")
+ await act("sweep")
+ check(game.s.items.ground.is_empty(),"sweep")
+ await pic("gear",spot(0))
+ await pic("gear-bag",spot(6))
+ await pic("figures",Vector2(480,700)+Vector2((ui.wide-1600.)*.5,ui.tall-900.))
+ var three:=find_gear(func(g):return g.q==3 and g.set==null)
+ await act("forge:gearUp")
+ await pic("forge-up",spot(0))
+ mouse(spot(0),MOUSE_BUTTON_LEFT,true)
+ await get_tree().create_timer(1.2).timeout
+ mouse(spot(0),MOUSE_BUTTON_LEFT,false)
+ await frames(6)
+ print("HELD UPGRADES ",game.s.items.levels[0])
+ check(game.s.items.levels[0]>1,"hold to upgrade")
+ await act("forge:reroll")
+ await pic("forge-reroll")
+ await act("inkroll")
+ await act("inknew1")
+ await pic("forge-ink")
+ await act("inkapply")
+ await act("forge:promote")
+ if three>=0:await act("slot%d"%three)
+ await pic("forge-promote")
+ await act("route-1")
+ await pic("forge-offer")
+ await act("route0")
+ await act("rise",10)
+ check(ui.forge=="","promoted")
+ await pic("promoted")
+ await act("forge:socket")
+ var holed:=find_gear(func(g):return not g.holes.is_empty())
+ await act("slot%d"%holed)
+ await act("gem4")
+ check(game.s.items.slots[holed].holes[0]==4,"gem")
+ await pic("forge-socket")
+ await act("forge:autoGear")
+ await act("auto:up")
+ await act("menu:cap")
+ await pic("forge-auto")
+ check(game.s.items.routine.cap>0,"automation")
+ await act("auto:up")
+ for key in ["ready","materials","wish"]:
+  await act("drawer:"+key)
+  await pic("drawer-"+key)
+ await act("drawer:")
+ var full:=find_gear(func(_g):return true)
+ var free:=-1
+ for i in range(6,12):
+  if game.s.items.slots[i]==null:free=i
+ if free>=0:
+  await pull(spot(full),spot(free),"drag-slot")
+  check(game.s.items.slots[free]!=null and game.s.items.slots[full]==null,"drag to the bag")
+  var centre:=Vector2(ui.wide*.6,ui.tall*.5)
+  await pull(spot(free),centre,"drag-drop")
+  check(game.s.items.ground.size()==1,"drag to the ground")
+  await act("sweep")
+  var again:=find_gear(func(_g):return true)
+  var gold:float=game.s.gold
+  await pull(spot(again),over("hold"),"drag-sell")
+  check(game.s.gold>gold,"drag to the shop")
+ await act("academy")
+ await pic("tech",over("study:0_3_1"))
+ await act("city-tab")
+ await pic("tech-city")
+ game.controls.cancel()
+ # The same panel for the other three.
+ for key in ["iron-guard","blademaster","frost-knight"]:
+  game.menu()
+  await frames(4)
+  action("choose")
+  await frames()
+  action("drill"+str(Ids.unit(key)))
+  await entered()
+  await act("hero")
+  await pic("hero-"+key)
+ game.menu()
+ await frames(4)
 
 func motion(p:Vector2)->void:
  var e:=InputEventMouseMotion.new()

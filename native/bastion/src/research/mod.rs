@@ -5,7 +5,7 @@ pub mod defs;
 mod job;
 mod power;
 mod veteran;
-use crate::{game::Sim, hero::Stats, model::*};
+use crate::{game::Sim, gear::Legion, hero::Stats, model::*};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 pub const WEAPON: usize = 0;
@@ -48,6 +48,8 @@ pub struct Knowledge {
     pub levels: [u32; TOPICS],
     pub picked: [Option<u8>; 3],
     pub jobs: Vec<Job>,
+    #[serde(default, skip_serializing_if = "Legion::off")]
+    pub legion: Legion,
     #[serde(skip)]
     pub boost: Buffs,
 }
@@ -135,7 +137,7 @@ impl Knowledge {
         }
     }
     pub fn valid(&self, r: &Rules, s: &State) -> bool {
-        if self.jobs.len() > TOPICS {
+        if self.jobs.len() > TOPICS || !self.legion.valid(&r.stores) {
             return false;
         }
         for (k, &v) in self.levels.iter().enumerate() {

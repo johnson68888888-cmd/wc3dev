@@ -173,8 +173,7 @@ func enter()->void:
  hud.company_open=true
  hud.tab=0
  hud.build_page=0
- hud.minimum=0
- hud.bag_page=0
+ hud.fresh_gear()
  hud.topic=0
  hud.clear_view=false
  world.hide_marks=false

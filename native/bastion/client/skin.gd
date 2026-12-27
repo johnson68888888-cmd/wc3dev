@@ -1,5 +1,5 @@
 # Menus outside a battle, the pause sheet, tooltips and short messages.
-extends "res://ui/parts.gd"
+extends "res://ui/face.gd"
 const FOES=["尸群","焚山之主","荆冠鹿王"]
 var toast:=""
 var expire:=0
@@ -11,7 +11,7 @@ func setup(host,folder:String)->void:
  prepare_kit()
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
   "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity",
-  "siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
+  "siege","masonry","keeps","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
   "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
@@ -163,7 +163,8 @@ func modal()->void:
 
 func feedback()->void:
  seat(0,0)
- if not tip.is_empty():
+ if tip.size()>2:rich_tip(tip[0],tip[2])
+ elif not tip.is_empty():
   var help:Array=tip[1]
   var box:Rect2=tip[0]
   var w:=maxf(210.,width_of(help[0],16,title)+32.)

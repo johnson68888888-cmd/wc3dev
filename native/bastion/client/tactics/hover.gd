@@ -53,7 +53,6 @@ func drop_at(p:Vector2)->int:
  var best:=20.
  var found:=-1
  for g in game.s.items.ground:
-  if g.q<ui.minimum:continue
   var far:float=game.world.pixel(Vector2(g.p[0],g.p[1]),.58).distance_to(p)
   if far<best:
    best=far

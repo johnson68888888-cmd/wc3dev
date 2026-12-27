@@ -11,11 +11,8 @@ func step_back()->bool:
   ui.intent=""
   ui.casting=-1
   ui.marking=false
- elif ui.swapping>=0 or ui.carry_from>=0:
-  ui.swapping=-1
-  ui.carry_from=-1
- elif ui.smith>=0:showing(-1)
- elif ui.inventory or ui.gifts or ui.deputy_open:cancel()
+ elif close_gear():pass
+ elif ui.deputy_open:cancel()
  elif ui.tab==0 and chosen()[0]+chosen()[1]>0:game.selection_tab()
  else:
   var c:=chosen()
@@ -105,7 +102,6 @@ func key(e:InputEventKey)->void:
   return
  if ui.academy:return
  if not ui.clear_view and gear_keys(id):return
- if ui.gifts or ui.inventory:return
  # The console may keep keys of its own, such as those of its building pages.
  if ui.has_method("console_key") and ui.console_key(e):return
  if ui.placing==Ids.site("gate") and Keys.code_of(e)==KEY_R:
@@ -244,6 +240,8 @@ func process(e:InputEvent)->void:
  var id:String=ui.hit(p)
  var battle:bool=game.mode=="battle" and not game.dialog
  var w=game.world
+ if battle and gear_mouse(e,id):return
+ if battle and gear_mouse(e,id):return
  if e is InputEventMouseMotion:
   moved(e,id,battle)
   return
@@ -259,8 +257,7 @@ func process(e:InputEvent)->void:
   if e.button_index==MOUSE_BUTTON_LEFT and (id=="map" or (id=="" and ui.on_field(p))):
    ui.send_point(over_map(p) if id=="map" else w.ground(p),false)
    return
- if battle and e.button_index==MOUSE_BUTTON_RIGHT and right_inventory(id):return
- if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
+ if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.academy):
   cancel()
   return
  if battle and id=="map":
