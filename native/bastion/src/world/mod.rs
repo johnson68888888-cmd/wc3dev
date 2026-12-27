@@ -20,6 +20,8 @@ pub struct Board {
     pub corner: Vec<f32>,
     pub trees: Vec<P>,
     pub art: Vec<f32>,
+    /// Per cell: 0, or the row in `layer.domains` + 1, with `RIM` on the border.
+    zones: Vec<u8>,
 }
 impl Board {
     pub fn load(data: &std::path::Path, r: &Rules, key: usize) -> Option<Self> {
@@ -49,7 +51,7 @@ impl Board {
         if trees.iter().any(|p| !p.in_grid(n)) {
             return None;
         }
-        let out = Board { key, n, tiles, corner, trees, art };
+        let out = Board { key, n, tiles, corner, trees, art, zones: picture::zones(&d.layer.domains, n) };
         (out.found(d.home) && d.starts.iter().all(|&p| out.found(p))).then_some(out)
     }
     pub fn tile(&self, p: P) -> [u8; 4] {

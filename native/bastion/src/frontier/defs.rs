@@ -76,6 +76,26 @@ pub struct Crystal {
 pub struct Layer {
     pub sites: Vec<Landmark>,
     pub camps: Vec<Camp>,
+    #[serde(default)]
+    pub domains: Vec<Domain>,
+}
+/// The ground of one neutral power, planned by the map generator: circles, landmarks and camps.
+#[derive(Deserialize)]
+pub struct Domain {
+    pub id: String,
+    pub x: f32,
+    pub z: f32,
+    pub r: f32,
+    pub whole: bool,
+    pub held: Vec<Round>,
+    pub sites: Vec<usize>,
+    pub camps: Vec<usize>,
+}
+#[derive(Deserialize)]
+pub struct Round {
+    pub x: f32,
+    pub z: f32,
+    pub r: f32,
 }
 #[derive(Deserialize)]
 pub struct Block {

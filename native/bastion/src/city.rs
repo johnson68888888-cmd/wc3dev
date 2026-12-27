@@ -99,11 +99,16 @@ impl Sim {
             }
         }
     }
-    pub fn cancel(&mut self, r: &Rules, site: u32) -> Result<(), &'static str> {
+    pub fn cancel(&mut self, r: &Rules, site: u32, slot: Option<usize>) -> Result<(), &'static str> {
         let i = self.site_index(site).ok_or("未选中建筑")?;
         let b = &mut self.s.sites[i];
-        let k = b.queue.pop().ok_or("队列为空")?;
-        if b.queue.is_empty() {
+        let j = slot.unwrap_or(b.queue.len().wrapping_sub(1));
+        if j >= b.queue.len() {
+            return Err(if b.queue.is_empty() { "队列为空" } else { "这一项已经出兵" });
+        }
+        let k = b.queue.remove(j);
+        // The one in training takes its progress with it.
+        if j == 0 {
             b.trained = 0
         }
         let (g, w) = self.training_cost(r, k);

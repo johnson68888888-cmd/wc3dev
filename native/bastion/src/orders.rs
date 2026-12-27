@@ -61,6 +61,8 @@ pub(crate) enum Order {
     },
     Cancel {
         site: u32,
+        #[serde(default)]
+        slot: Option<usize>,
     },
     Remove {
         site: u32,
@@ -223,7 +225,7 @@ impl Sim {
             Study { key, pick, site } => return self.research(r, key, pick, site),
             Abandon { key } => return self.cancel_research(key),
             Unload { site, slot } => return self.unload(r, site, slot),
-            Cancel { site } => return self.cancel(r, site),
+            Cancel { site, slot } => return self.cancel(r, site, slot),
             Remove { site } => return self.remove(r, site),
             Repair { site } => return self.repair(r, site),
             Rally { p, site } => return self.rally(r, site, p),

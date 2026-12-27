@@ -244,3 +244,22 @@ fn siege_weapons_hit_the_enemy_and_keep_their_projectile_on_load() {
         }
     }
 }
+
+#[test]
+fn any_slot_of_the_queue_can_be_called_off_and_keeps_the_others() {
+    let (r, mut g) = empty();
+    build(&mut g, &r, Building::BARRACKS, P(7., 0.));
+    let id = g.ui.site;
+    let i = g.s.sites.iter().position(|b| b.id == id).unwrap();
+    let k = r.buildings[g.s.sites[i].k].train[0];
+    let other = *r.buildings[g.s.sites[i].k].train.last().unwrap();
+    g.s.sites[i].queue = vec![k, other, k];
+    g.s.sites[i].trained = 9;
+    let gold = g.s.seats[g.s.acting].gold;
+    g.command(&r, &format!(r#"{{"op":"cancel","site":{id},"slot":1}}"#)).unwrap();
+    assert!(g.s.sites[i].queue == vec![k, k] && g.s.sites[i].trained == 9);
+    assert_eq!(g.s.seats[g.s.acting].gold, gold + r.units[other].gold);
+    assert!(g.command(&r, &format!(r#"{{"op":"cancel","site":{id},"slot":2}}"#)).is_err());
+    g.command(&r, &format!(r#"{{"op":"cancel","site":{id},"slot":0}}"#)).unwrap();
+    assert!(g.s.sites[i].queue == vec![k] && g.s.sites[i].trained == 0);
+}

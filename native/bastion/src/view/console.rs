@@ -1,0 +1,180 @@
+//! What the battle console reads besides the summary: the roll of the selection, the wind, the neutral domains.
+use super::*;
+use crate::hero::{AURA, BLOOD, DEATH, Stats};
+/// One kind in the selection. Its first member's sheet stands for all of them on the group page.
+#[derive(Clone, Default)]
+pub struct Party {
+    n: u32,
+    hp: f32,
+    max: f32,
+    kills: u32,
+    lead: Option<usize>,
+}
+#[derive(Default)]
+pub struct Muster(Vec<Party>);
+impl Muster {
+    pub fn include(&mut self, u: &Body, index: usize) {
+        if self.0.len() <= u.k.index() {
+            self.0.resize(u.k.index() + 1, Party::default())
+        }
+        let p = &mut self.0[u.k.index()];
+        p.n += 1;
+        p.hp += u.hp;
+        p.max += u.max;
+        p.kills += u.score;
+        p.lead.get_or_insert(index);
+    }
+}
+/// The hero stands first, then the dearest fighters, as on the web's group page.
+fn worth(r: &Rules, k: UnitKind) -> (bool, i32, std::cmp::Reverse<usize>) {
+    (is_hero(k), r.units[k].gold + r.units[k].wood, std::cmp::Reverse(k.index()))
+}
+impl View {
+    /// Rows of four: id, kind, share of life, rank.
+    pub(super) fn roll_call(&mut self, g: &Sim, r: &Rules) {
+        self.roll.clear();
+        let mut list: Vec<&Body> = g.s.units.iter().filter(|u| u.alive() && g.marked(u)).collect();
+        if list.len() > 1 {
+            list.sort_by_cached_key(|u| (std::cmp::Reverse(worth(r, u.k)), u.id));
+        }
+        for u in list {
+            self.roll.extend_from_slice(&[u.id as f32, u.k.index() as f32, u.hp / u.max, g.s.medals(r, u) as f32]);
+        }
+    }
+}
+impl State {
+    fn medals(&self, r: &Rules, u: &Body) -> usize {
+        if !r.units[u.k].veteran(u.k) {
+            return 0;
+        }
+        r.studies.ranks.iter().take_while(|a| u.score >= a.kills).count()
+    }
+}
+impl Sim {
+    /// Timed effects first by name, then what the hero spreads around them (no time of its own).
+    fn plights(&self, r: &Rules, u: &Body) -> Vec<Value> {
+        let (s, t) = (&self.s, self.s.step);
+        let owner = &s.seats[u.seat];
+        let mut list = vec![];
+        let mut add = |key: &str, until: u32| {
+            if until > t {
+                list.push(json!([key, until - t]))
+            }
+        };
+        if s.teams.guided(u.seat) {
+            add("haste", owner.kit.haste);
+            add("double", owner.kit.double);
+        }
+        add("sunder", u.condition.sunder);
+        add("weak", u.weak);
+        add("stun", u.stun);
+        add("chill", u.chill.max(u.frost_mark));
+        if u.burn > 0 {
+            list.push(json!(["burn", u.burn]))
+        }
+        let h = &owner.leader;
+        if h.id != 0 && s.teams.guided(u.seat) {
+            for a in [AURA, BLOOD, DEATH] {
+                if let Some(v) = s.ability(u.seat, r, a)
+                    && h.p.dist2(u.pos) <= math::square(v.r + owner.sheet.aura)
+                {
+                    list.push(json!([a, 0]))
+                }
+            }
+        }
+        list
+    }
+    pub(crate) fn dossier(&self, r: &Rules, u: &Body) -> Value {
+        json!({"id":u.id,"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),
+            "base":Stats::from(self.s.actor_spec(r,u.k)),"score":u.score,"rank":self.s.medals(r,u),"states":self.plights(r,u)})
+    }
+    fn parties(&self, r: &Rules, m: &Muster) -> Vec<Value> {
+        let mut kinds: Vec<usize> = (0..m.0.len()).filter(|&k| m.0[k].n > 0).collect();
+        kinds.sort_by_key(|&k| std::cmp::Reverse(worth(r, UnitKind::at(k))));
+        kinds
+            .into_iter()
+            .map(|k| {
+                let p = &m.0[k];
+                json!({"k":k,"n":p.n,"hp":p.hp,"max":p.max,"kills":p.kills,"lead":p.lead.map(|i|self.dossier(r,&self.s.units[i]))})
+            })
+            .collect()
+    }
+    /// The next minute of wind: seconds to a gust that differs, and whether it is stronger.
+    fn weather(&self, r: &Rules) -> Value {
+        let (yaw, now) = self.s.land.wind(&r.climate, self.s.step);
+        let at = |sec: u32| self.s.land.wind(&r.climate, self.s.step + sec * HZ).1;
+        let band = |v: f32| [0.2, 0.45, 0.7].iter().filter(|&&b| v >= b).count();
+        let rise = (1..=60).find(|&i| band(at(i)) > band(now));
+        let peak = (1..=60).find(|&i| at(i) > at(i - 1) && at(i) >= at(i + 1));
+        json!({"yaw":yaw,"force":now,"rise":rise.map(|i|[i as usize,band(at(i))]),"peak":peak.map(|i|(i,at(i)-now))})
+    }
+    fn realms(&self, r: &Rules) -> Vec<Value> {
+        let Some(t) = self.s.trip else { return vec![] };
+        let layer = &r.maps[t.key].layer;
+        let claims = &self.s.seats[self.s.acting].frontier.claims;
+        layer
+            .domains
+            .iter()
+            .map(|d| {
+                let known = self.s.shade(P(d.x, d.z)) > 0 || d.sites.iter().any(|&i| layer.sites.get(i).is_some_and(|a| self.s.known(a)));
+                let packs = d.camps.iter().filter(|&&i| self.s.camps.get(i).is_some_and(|c| c.left > 0)).count();
+                let free = |i: usize| {
+                    layer.sites.get(i).is_some_and(|a| a.kind != crate::frontier::defs::Kind::Seat && !claims[i].own)
+                };
+                let sites = d.sites.iter().filter(|&&i| free(i)).count();
+                json!([known, packs + sites == 0])
+            })
+            .collect()
+    }
+    /// Camps show through the fog, as on the web: where the fight is worth going is no secret.
+    fn packs(&self, r: &Rules) -> Vec<Value> {
+        let Some(t) = self.s.trip else { return vec![] };
+        self.s
+            .camps
+            .iter()
+            .zip(&r.maps[t.key].layer.camps)
+            .filter(|(g, _)| g.left > 0)
+            .map(|(g, c)| json!([g.home.0, g.home.1, c.tier, c.boss]))
+            .collect()
+    }
+    fn damage_bill(&self, r: &Rules) -> [i32; 4] {
+        let mut bill = [0; 4];
+        for b in self.s.sites.iter().filter(|b| b.seat == self.s.acting && b.ready()) {
+            bill[3] += i32::from(b.hp < b.max_hp(r, &self.s.seats[b.seat].tech));
+            if let Ok((g, w)) = self.repair_quote(r, b.id) {
+                bill = [bill[0] + 1, bill[1] + g, bill[2] + w, bill[3]]
+            }
+        }
+        bill
+    }
+    pub(super) fn console(&self, r: &Rules, m: &Muster) -> Value {
+        let s = &self.s;
+        let next = (!s.waves.is_empty() && !r.final_wave(s.phase().number))
+            .then(|| self.wave_size(r, 0, s.phase().number + 1));
+        json!({"parties":self.parties(r,m),"wind":self.weather(r),"realms":self.realms(r),"packs":self.packs(r),
+            "bill":self.damage_bill(r),"coming":next})
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn roll_lists_only_the_selection_and_kinds_carry_their_base_numbers() {
+        let (r, mut g) = crate::tests::setup();
+        let mut v = View::default();
+        g.command(&r, r#"{"op":"all"}"#).unwrap();
+        v.pack(&g, &r);
+        let own = g.s.units.iter().filter(|u| u.alive() && g.s.controls(u.seat)).count();
+        assert!(own > 1);
+        assert_eq!(v.batch(-6).len(), own * 4);
+        let id = v.batch(-6)[0] as u32;
+        let report: Value = serde_json::from_str(&g.summary(&r)).unwrap();
+        let total: u64 = report["console"]["parties"].as_array().unwrap().iter().map(|p| p["n"].as_u64().unwrap()).sum();
+        assert_eq!(total as usize, own);
+        assert_eq!(report["console"]["parties"][0]["lead"]["base"]["damage"], report["unit"]["base"]["damage"]);
+        g.command(&r, &format!(r#"{{"op":"pick","id":{id},"add":true}}"#)).unwrap();
+        v.pack(&g, &r);
+        assert_eq!(v.batch(-6).len(), (own - 1) * 4);
+        assert!(v.batch(-6).as_chunks::<4>().0.iter().all(|row| row[0] as u32 != id));
+    }
+}
