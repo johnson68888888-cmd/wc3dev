@@ -242,3 +242,46 @@ fn export_after_pause_preserves_command_boundaries() {
     assert_eq!(other.game.history.checks.len(), 1);
     assert_eq!(hash(&mut s), crate::digest::full(&other.game.s))
 }
+
+#[test]
+fn repacking_an_unchanged_scene_retains_the_packet_buffers() {
+    for scene in [Scene::Mass, Scene::Five, Scene::Plains] {
+        let mut sim = session(scene);
+        let mut packet = Frame::default();
+        let mut cache = frame::Cache::new(&sim.game.terrain);
+        let pointers = |frame: &Frame| {
+            let mut data = vec![
+                frame.summary.as_ptr() as usize,
+                frame.radar.as_ptr() as usize,
+                frame.fog.as_ptr() as usize,
+                frame.view.survey.actors.as_ptr() as usize,
+                frame.view.dots.as_ptr() as usize,
+                frame.view.spots.as_ptr() as usize,
+                frame.view.tracers.as_ptr() as usize,
+            ];
+            data.extend(frame.view.batches.iter().map(|b| b.as_ptr() as usize));
+            data
+        };
+        packet.fill(&mut sim, &mut cache, true, false);
+        let original = packet.summary.clone();
+        let addresses = pointers(&packet);
+        let mut moved = vec![];
+        for _ in 0..12 {
+            packet.summary.clear();
+            packet.events.clear();
+            packet.fill(&mut sim, &mut cache, true, false);
+            assert_eq!(original, packet.summary);
+            for (i, (old, now)) in addresses.iter().zip(pointers(&packet)).enumerate() {
+                if *old != now {
+                    moved.push(i);
+                }
+            }
+        }
+        println!(
+            "{scene:?} stable packet check: {} bytes in HUD, {} moved buffers over 12 repeats",
+            original.len(),
+            moved.len()
+        );
+        assert!(moved.is_empty(), "{scene:?} moved {moved:?}");
+    }
+}

@@ -157,6 +157,11 @@ impl View {
 }
 impl Sim {
     pub fn summary(&self, r: &Rules) -> String {
+        let mut text = String::new();
+        self.summary_into(r, &mut vec![], &mut text);
+        text
+    }
+    pub(crate) fn summary_into(&self, r: &Rules, roster: &mut Vec<u32>, text: &mut String) {
         let s = &self.s;
         let sites: Vec<_> = s
             .sites
@@ -173,7 +178,8 @@ impl Sim {
    "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len()})
             })
             .collect();
-        let mut roster = vec![0; r.units.len()];
+        roster.clear();
+        roster.resize(r.units.len(), 0);
         let mut hp = 0.;
         let mut max = 0.;
         let mut n = 0;
@@ -210,6 +216,9 @@ impl Sim {
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
         }
-        panel.to_string()
+        let mut utf8 = std::mem::take(text).into_bytes();
+        utf8.clear();
+        serde_json::to_writer(&mut utf8, &panel).expect("HUD JSON");
+        *text = String::from_utf8(utf8).expect("serialized UTF-8");
     }
 }

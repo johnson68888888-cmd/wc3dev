@@ -13,6 +13,7 @@ pub(super) struct Cache {
     radar_at: u32,
     vision_at: u32,
     kit_at: u32,
+    roster: Vec<u32>,
     cargo: Arc<str>,
     academy: Arc<str>,
 }
@@ -56,7 +57,7 @@ impl Frame {
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
         g.timings.add(crate::timing::PACKET, begin);
         let begin = Instant::now();
-        self.summary = g.summary(r);
+        g.summary_into(r, &mut cache.roster, &mut self.summary);
         if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision {
             cache.kit_at = g.s.seats[g.s.acting].kit.revision;
             cache.cargo = g.s.cargo(r).into();

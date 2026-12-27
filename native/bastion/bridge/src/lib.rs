@@ -1,6 +1,7 @@
 //! Only this crate knows Godot's ABI and owns engine values.
 use bastion_core::{Catalog, Session, worker::Stream};
 use godot::prelude::*;
+mod upload;
 struct Bastion;
 #[gdextension]
 unsafe impl ExtensionLibrary for Bastion {}
@@ -11,7 +12,7 @@ pub struct BastionSim {
     diagnosis: String,
     core: Option<Session>,
     live: Option<Stream>,
-    batches: Vec<PackedFloat32Array>,
+    uploads: upload::Uploads,
 }
 fn message(result: Result<(), &'static str>) -> GString {
     result.err().unwrap_or_default().into()
@@ -201,41 +202,28 @@ impl BastionSim {
         self.core().hit_actor(eye.to_array(), ray.to_array(), pad, foes)
     }
     #[func]
-    fn active_batches(&self) -> PackedInt32Array {
+    fn active_batches(&mut self) -> PackedInt32Array {
         if let Some(l) = &self.live {
-            return l.frame.active_batches().collect();
+            return self.uploads.active(&l.frame);
         }
         self.core().active_batches().collect()
     }
     #[func]
     fn batch(&mut self, index: i32) -> PackedFloat32Array {
         let Some(l) = &self.live else { return self.core().batch(index).into() };
-        let source = l.frame.batch(index);
-        if source.is_empty() {
-            return PackedFloat32Array::new();
-        }
-        let slot = (index + 4) as usize;
-        if slot >= self.batches.len() {
-            self.batches.resize_with(slot + 1, Default::default)
-        }
-        let out = &mut self.batches[slot];
-        if out.len() != source.len() {
-            out.resize(source.len())
-        }
-        out.as_mut_slice().copy_from_slice(source);
-        out.clone()
+        self.uploads.batch(&l.frame, index)
     }
     #[func]
-    fn felled(&self) -> PackedInt32Array {
+    fn felled(&mut self) -> PackedInt32Array {
         if let Some(l) = &self.live {
-            return l.frame.felled().into();
+            return self.uploads.felled(l.frame.felled());
         }
         self.core().felled().collect()
     }
     #[func]
     fn minimap(&mut self) -> PackedByteArray {
         if let Some(l) = &self.live {
-            return l.radar.as_slice().into();
+            return upload::pixels(&mut self.uploads.radar, &l.radar);
         }
         self.core_mut().minimap().as_slice().into()
     }
@@ -251,9 +239,9 @@ impl BastionSim {
         message(self.core_mut().explore(k as usize, p.to_array(), difficulty, fog, sky as usize))
     }
     #[func]
-    fn fog(&self) -> PackedByteArray {
+    fn fog(&mut self) -> PackedByteArray {
         if let Some(l) = &self.live {
-            return l.fog.as_slice().into();
+            return upload::pixels(&mut self.uploads.fog, &l.fog);
         }
         self.core().fog().into()
     }
