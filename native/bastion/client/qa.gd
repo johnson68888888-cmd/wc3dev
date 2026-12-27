@@ -200,7 +200,7 @@ func heroes()->void:
   sim.advance(7)
   game.refresh(true)
   await shot("native-cast"+str(i))
-  action("talents")
+  game.controls.action("talents")
   await shot("native-gifts"+str(i))
 
 func trials()->void:
@@ -220,12 +220,12 @@ func trials()->void:
   var sim=game.sim
   await frames(5)
   check(game.s.leader.level==10 and game.paused and game.s.foes>70,"start trial %d"%i)
-  action("talents")
+  game.controls.action("talents")
   await frames()
   action("gift00")
   check(game.s.leader.gifts[0]==0,"talent")
   await shot("talents-"+str(i))
-  action("talents")
+  game.controls.action("talents")
   await frames()
   var start:String=sim.snapshot()
   for slot in [0,1,4]:
