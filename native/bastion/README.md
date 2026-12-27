@@ -26,9 +26,18 @@ Controls include drag select, Shift add, right-click move or rally, arrow keys, 
 F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and X stop.
 
 The campaign uses the central 192 m of one terrain, six recruits and four heroes.
-The nine waves, king and arena share one simulation. The five calamities, more maps, shop transactions,
-full AI, fog and weather are outside this slice. The mass drill starts with 10,000 attackers and 4,000 allies.
+The nine waves, king and arena share one simulation. More maps, shop transactions, full AI,
+fog and weather remain open. The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.
+
+The siege menu adds five targetable bosses to an imported formation with 10,000 zombies and 4,000 soldiers.
+Synchronized mode uses the experiment's fortified HP and starts the five ultimates together.
+Free mode uses ordinary troops and the bosses pick their own attacks. Both modes start paused and allow casualties.
+Each boss has its main attack and ultimate. The rest of their moves and the campaign encounter remain open.
+Click the left column for a close-up. F4 restores the wide shot. F10 hides the HUD, bars and selection rings.
+Use QA arguments `five` for the five contacts and save check, `siegebench` for timed play and
+`siegebench battle` for free combat. Each CSV includes live unit counts. The first six seconds include the release.
+Terrain in these drills opens up around the exact troop positions to avoid spawning inside trees.
 
 F3 opens city projects, specialties and doctrines. Click a tier and choose the desired research.
 Right-click a tower or the command center with soldiers selected to garrison them. Click a portrait to dismount.

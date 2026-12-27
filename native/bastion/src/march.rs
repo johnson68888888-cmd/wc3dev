@@ -6,7 +6,7 @@ impl Sim {
         let pace = if self.s.night(r) { r.climate.night.spd } else { 1. };
         for i in 0..self.s.units.len() {
             let mut u = self.s.units[i];
-            if !u.alive() {
+            if !u.alive() || crate::war::lord(u.k) {
                 continue;
             }
             u.prev = u.pos;
@@ -19,7 +19,7 @@ impl Sim {
                         &r.units[u.k],
                         u.growth * r.wave.armor_per_wave,
                     );
-                    if !u.alive() {
+                    if !u.alive() || crate::war::lord(u.k) {
                         u.ash = self.s.tech.active(crate::research::OIL);
                         self.s.units[i] = u;
                         continue;

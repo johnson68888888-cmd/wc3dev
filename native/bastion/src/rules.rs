@@ -185,6 +185,7 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    pub war: crate::war::defs::Council,
     pub climate: crate::climate::defs::Climate,
     pub studies: crate::research::defs::Academies,
     pub designs: Vec<Vec<Spec>>,

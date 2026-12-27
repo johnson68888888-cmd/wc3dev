@@ -110,11 +110,18 @@ func present(state:Dictionary,back:float)->void:
   var id:int=e.id
   match e.key:
    "acid":
-    stamp(q,r,5,t,life)
+    stamp(q,r,6,t,life)
     veil(q,r,.8,9,t,.47,id)
     lamp(q,Color("#aedd40"),r*1.75,1.22*exp(-8.*t))
    "promotion":
     for i in 3:veil(q,r*.46,1.35+i*.38,6,t,life,id+i)
+   "lordStrike":
+    var color:=LIGHT_FIRE if r in [2,3,4] else LIGHT_ICE
+    var size:=1.45 if r<3 else 2.
+    rubble(q,size,t,15,id,.3)
+    lamp(q,color,size*1.42,2.1*exp(-5.*t))
+    veil(q,size,1.8,2 if r>1 else 4,t,life,id)
+    stamp(q,size,2 if r>1 else 0,t,life)
    "focus":charge(e,p,q,t,life)
    "flare":
     var dur:=life+1.85

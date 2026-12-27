@@ -1,5 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://city/forts.gd"
+extends "res://war/board.gd"
 const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
 const HELP=["守住这里，击退九波尸潮","提供人口与金币收入","靠近森林建造，持续采集木材","训练士兵，右键设置集结点",
@@ -31,11 +31,14 @@ func _draw()->void:
   map_view=game.world
   rules=map_view.rules
   site=game.selected()
+  if clear_view and not game.dialog and not academy:return
   ground_marks()
+  cast_titles()
   target_marks()
   hero_tag()
   top()
   console_bar()
+  siege_bar()
   gift_panel()
   school_panel()
   if game.dialog:modal()
@@ -111,7 +114,7 @@ func top()->void:
  btn("full","全屏",Rect2(1462,12,53,35),false,["切换全屏","F11"])
  btn("menu","菜单",Rect2(1522,12,64,35),false,["战役菜单","保存 F5    读取 F9    返回 Esc"])
  btn("academy","科技   F3",Rect2(200,85,116,39),academy,["城防与科技","查看研究、全城升级和进度"])
- if game.paused and not game.dialog:tx("空格开始演练" if state.trial and not state.step else "已暂停",800,107,23,LIGHT,title,true)
+ if game.paused and not game.dialog:tx("空格开始演练" if (state.trial or state.war.mode>0) and not state.step else "已暂停",800,107,23,LIGHT,title,true)
  elif state.wave>0 and state.foes>0 and state.step<game.alert_until:
   tx(["北面","东面","南面","西面"][int(state.direction)]+"出现尸潮",800,108,29,EMBER,title,true)
 
@@ -126,10 +129,10 @@ func console_bar()->void:
   var pt:Vector2=map_view.ground(corner)
   small.append(MAP.get_center()+pt.clamp(Vector2(-96,-96),Vector2(96,96))*MAP.size/192.)
  draw_polyline(small,INK,1.25)
- tx("英雄演练" if state.trial else ("万军演练" if state.heavy else "孤城守卫战"),221,735,21,TITLE,title)
+ tx(banner(),221,735,21,TITLE,title)
  tx("守军  %d"%state.allies,221,777,16,INK)
  tx("来袭  %d"%state.foes,221,808,16,EMBER if state.foes else DIM)
- if state.trial:btn("retry","重置演练",Rect2(220,840,129,36))
+ if state.trial or state.war.mode>0:btn("retry","重置演练",Rect2(220,840,129,36))
  else:btn("skip","提前迎战",Rect2(220,840,129,36),false,["提前迎战","下一波尸潮将立即出现"],false,state.wave<rules.waves)
  line(374,715,0,162)
  selection()

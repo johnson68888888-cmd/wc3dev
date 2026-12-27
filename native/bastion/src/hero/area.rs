@@ -25,7 +25,7 @@ impl Strike {
         }
         let shatter = if u.stun > t || u.chill > t { self.shatter } else { 0. };
         u.asleep = false;
-        if self.stun > 0. && u.k != KING {
+        if self.stun > 0. && u.k != KING && !crate::war::lord(u.k) {
             u.stun = u.stun.max(t + ticks(self.stun));
             u.windup = 0;
         }
@@ -40,8 +40,7 @@ impl Strike {
         }
         u.hit = t;
         let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.growth * r.wave.armor_per_wave);
-        let dealt = amt.min(u.hp);
-        u.hp -= amt;
+        let dealt = u.wound(r, t, amt, !self.summon);
         if !u.alive() {
             u.slain = !self.summon
         }

@@ -16,7 +16,7 @@ pub const SPITTER: usize = 16;
 pub const ELITE: usize = 17;
 pub const CHAMPION: usize = 18;
 pub fn hostile(k: usize) -> bool {
-    k >= ENEMY && k != GHOUL
+    k >= ENEMY && k != GHOUL && k != crate::war::HAMMER
 }
 pub const KING: usize = 14;
 pub const CC: usize = 0;
@@ -56,6 +56,16 @@ impl P {
 
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
 pub struct Body {
+    #[serde(default)]
+    pub lift: crate::war::Lift,
+    #[serde(default)]
+    pub weak: u32,
+    #[serde(default)]
+    pub hide: f32,
+    #[serde(default)]
+    pub used: f32,
+    #[serde(default)]
+    pub limit_at: u32,
     pub id: u32,
     pub k: usize,
     pub pos: P,
@@ -186,6 +196,8 @@ pub struct Tree {
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct State {
     #[serde(default)]
+    pub war: crate::war::War,
+    #[serde(default)]
     pub land: crate::climate::Land,
     #[serde(default)]
     pub tech: crate::research::Knowledge,
@@ -233,7 +245,8 @@ impl State {
     pub fn spawn(&mut self, r: &Rules, k: usize, pos: P, sleep: bool) {
         let d = &r.units[k];
         let hostile = hostile(k);
-        let growth = if hostile && k != KING { self.wave.number.saturating_sub(1) as f32 } else { 0. };
+        let growth =
+            if hostile && k != KING && !crate::war::lord(k) { self.wave.number.saturating_sub(1) as f32 } else { 0. };
         let hp = if k < HERO { (d.hp * self.tech.boost.hp).round() } else { d.hp * (1. + growth * r.wave.hp_per_wave) };
         let b = Body {
             id: self.next(),

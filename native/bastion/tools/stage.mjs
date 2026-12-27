@@ -6,9 +6,24 @@ const out = `${root}out/`;
 const lab = 'experiments/godot-siege/game/';
 mkdirSync(`${out}.godot`, { recursive: true });
 cpSync(`${root}client`, out, { recursive: true });
-for (const f of ['actor.gdshader', 'field.gdshader', 'needles.gdshader', 'blob.gdshader', 'geometry.gd', 'field.gd'])
+for (const f of [
+  'actor.gdshader',
+  'field.gdshader',
+  'needles.gdshader',
+  'blob.gdshader',
+  'geometry.gd',
+  'field.gd',
+  'cache.gd',
+  'rites.gd',
+  'jaw.gd',
+  'flame.gdshader',
+  'embers.gdshader',
+  'relic.gdshader',
+  'jaw.gdshader',
+])
   copy(lab + f, out + f);
 copy(`${root}target/release/bastion_native.dll`, `${out}bastion_native.dll`);
+copy('games/bastion3d/src/assets/icons/2x/frontier.webp', `${out}data/frontier.webp`);
 copy('games/bastion3d/src/assets/warehouse.webp', `${out}data/warehouse.webp`);
 for (const key of ['cinzel-700', 'ma-shan-zheng', 'noto-serif-sc-900'])
   copy(`games/bastion3d/src/assets/fonts/${key}.woff2`, `${out}data/${key}.woff2`);

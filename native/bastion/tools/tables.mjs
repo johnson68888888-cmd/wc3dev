@@ -31,6 +31,7 @@ import { ARMOR_K, ARMOR_SOFT, SOLDIER, UDEF } from '../../../games/bastion3d/src
 import { VITALS } from '../../../games/bastion3d/src/data/vitals.ts';
 import { WELL } from '../../../games/bastion3d/src/data/well.ts';
 import { SPITTER, ZOMBIE, ZT } from '../../../games/bastion3d/src/data/zombies.ts';
+import { appendLords, war } from './disasters.mjs';
 import { heroRules } from './hero.mjs';
 import { designs, facility, sites, studies } from './technology.mjs';
 export const rigs = ['hero', 'iron', 'blademaster', 'lichking'].map((key) => GLB_HEROES[key]);
@@ -131,7 +132,9 @@ for (const [key, a, z, t] of [
   });
 }
 if ([...units, ...buildings].some((d) => d.needs.includes(-1))) throw Error('Unknown prerequisite');
+appendLords(units);
 export const rules = {
+  war,
   climate: {
     night: NIGHT,
     elites: NIGHT_WAVE,

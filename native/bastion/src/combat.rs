@@ -117,7 +117,7 @@ impl Sim {
             if u.goal.is_some() || u.cool > self.s.step {
                 continue;
             }
-            let d = &r.units[u.k];
+            let d = self.s.actor_spec(r, u.k);
             if let Some(j) = self.aim_at(r, u.pos, stats.range, d.min) {
                 self.s.units[i].yaw = u.pos.aim(self.s.units[j].pos);
                 self.s.units[i].swing = self.s.step;
@@ -159,7 +159,7 @@ impl Sim {
             }
         } else if let Some(&i) = self.near.ids.get(&u.victim) {
             let target = self.s.units[i];
-            let d = &r.units[target.k];
+            let d = self.s.actor_spec(r, target.k);
             let stats = self.stats(r, &target);
             let reach = spec.body + r.zombie.reach_soldier + self.rim(r, target.id);
             if !target.alive() || u.pos.dist2(target.pos) > (reach + 0.8).powi(2) || self.s.rand() < stats.evade {

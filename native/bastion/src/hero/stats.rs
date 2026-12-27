@@ -165,11 +165,14 @@ impl Sim {
         } else if u.k == GHOUL {
             self.sheet.ghoul[u.rank as usize]
         } else {
-            Stats::from(&r.units[u.k])
+            Stats::from(self.s.actor_spec(r, u.k))
         };
         let h = &self.s.leader;
         let t = self.s.step;
         self.s.tech.soldier(r, u, &mut d);
+        if u.weak > t {
+            d.armor = (d.armor - r.war.bite.sunder).max(0.)
+        }
         if h.id == 0 || !u.ally() {
             return d;
         }
@@ -238,7 +241,11 @@ impl Sim {
                 if u.pos.dist2(h.p) > r.champion.xp_range.powi(2) {
                     continue;
                 }
-                h.xp = h.xp.saturating_add((u.max * r.champion.xp_per_hp).round() as u32);
+                h.xp = h.xp.saturating_add(if crate::war::lord(u.k) {
+                    r.war.spoils.xp
+                } else {
+                    (u.max * r.champion.xp_per_hp).round() as u32
+                });
                 gained = true;
             }
         }

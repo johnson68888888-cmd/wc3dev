@@ -14,8 +14,14 @@ impl View {
         let tick = g.s.step;
         let pos = u.pos;
         let d = &r.units[u.k];
+        if crate::war::lord(u.k) {
+            if u.alive() {
+                self.dots.extend_from_slice(&[pos.0, pos.1, 0.])
+            }
+            return;
+        }
         let row = &mut self.batches[u.k];
-        let (s, c) = u.yaw.sin_cos();
+        let (s, c) = (if u.k == crate::war::HAMMER { u.yaw - std::f32::consts::FRAC_PI_2 } else { u.yaw }).sin_cos();
         let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
         if u.hero() {
             sc *= g.avatar_scale(r);
@@ -35,7 +41,7 @@ impl View {
             60. + 19. * ((tick as f32 / 58. + u.phase) % 1.)
         };
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
-        let y = g.height(pos) + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
+        let y = g.height(pos) + g.support(r, u) + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
         let status = if !u.alive() {
             0
@@ -186,7 +192,7 @@ impl Sim {
             if !u.alive() {
                 continue;
             }
-            if !u.ally() && !u.asleep {
+            if !u.ally() && !u.asleep && !crate::war::lord(u.k) {
                 foes += 1
             }
             if u.selected {
@@ -199,7 +205,7 @@ impl Sim {
                 n += 1;
             }
         }
-        json!({"step":s.step,"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":s.gold,"wood":s.wood,
+        json!({"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":s.gold,"wood":s.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":s.kills,"deaths":s.deaths,
    "direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r),
    "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues,"dragon":s.leader.dragon}).to_string()

@@ -4,6 +4,7 @@ import { copyFileSync as copy, existsSync, readFileSync as read, writeFileSync a
 import * as T from 'three';
 import { destination, emit, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import './rules.mjs';
+import { colossi } from './colossi.mjs';
 
 const src = 'games/bastion3d/src/assets/';
 const dst = 'native/bastion/out/data/';
@@ -38,6 +39,7 @@ async function equip(m, spec, prop) {
   texture(`props/${prop}/BaseColor-2.webp`, prop, 512);
 }
 for (const [i, u] of rules.units.entries()) {
+  if (u.lord || i === 24) continue;
   const key = u.key;
   const m = await getModel(`models/${key}`);
   const hero = i >= 6 && i < 10;
@@ -85,25 +87,27 @@ emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
 );
 texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
 rules.champion.jaw = jaw;
+await colossi(rules);
 // Keep clip boundaries in PCM. A seek into an MP3 can bleed into the adjacent strike.
-execFileSync(
-  'ffmpeg',
-  [
-    '-loglevel',
-    'error',
-    '-y',
-    '-i',
-    `${src}sfx/sfx-combat.mp3`,
-    '-ac',
-    '1',
-    '-ar',
-    '32000',
-    '-f',
-    's16le',
-    `${dst}combat.pcm`,
-  ],
-  { windowsHide: true },
-);
+for (const atlas of ['combat', 'calamity'])
+  execFileSync(
+    'ffmpeg',
+    [
+      '-loglevel',
+      'error',
+      '-y',
+      '-i',
+      `${src}sfx/sfx-${atlas}.mp3`,
+      '-ac',
+      '1',
+      '-ar',
+      '32000',
+      '-f',
+      's16le',
+      `${dst}${atlas}.pcm`,
+    ],
+    { windowsHide: true },
+  );
 for (const key of [...rules.buildings.map((site) => site.key), 'house2', 'catapult2']) {
   const m = await getModel(`buildings/${key}`);
   emit(key, m.parts[0], null, 0);

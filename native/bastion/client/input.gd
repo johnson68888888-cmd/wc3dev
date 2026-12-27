@@ -52,8 +52,10 @@ func action(id:String)->void:
  if id in ["block",""]:return
  if id.begins_with("level"):game.level=int(id.right(1))
  elif id=="quit":game.close()
- elif id=="choose" or id=="back":game.choosing=id=="choose"
- elif id=="new" or id=="mass" or id.begins_with("drill"):game.open_game(id)
+ elif id in ["choose","siege","back"]:
+  game.choosing=id=="choose"
+  game.apocalypse=id=="siege"
+ elif id in ["new","mass","five","invasion"] or id.begins_with("drill"):game.open_game(id)
  elif id=="load" and game.saved:
   if game.mode=="menu":game.open_game("load")
   elif game.restore_game():
@@ -84,7 +86,8 @@ func action(id:String)->void:
    "exit":game.menu()
    "save_exit":
     if game.save_game():game.menu()
-   "retry":game.open_game(("drill%d"%game.s.hero) if game.s.trial else ("mass" if game.s.heavy else "new"))
+   "retry":game.open_game(game.current_run())
+   "panout":game.siege_camera(-1)
    "resume","menu":
     cancel()
     game.dialog=id=="menu"
@@ -98,6 +101,7 @@ func action(id:String)->void:
    "home","hero","all","hold","stop","cancel","skip","repair","remove":
     cancel()
     game.order({"op":id})
+    ui.follow=-1
     if id=="home":
      game.world.focus=Vector2(.5,1.85)
      aim()
@@ -107,7 +111,8 @@ func action(id:String)->void:
       game.world.focus=Vector2(game.s.unit.x,game.s.unit.z)
       aim()
    _:
-    if id.begins_with("unload"):game.order({"op":"unload","slot":int(id.right(1))})
+    if id.begins_with("boss"):game.siege_camera(int(id.right(1)))
+    elif id.begins_with("unload"):game.order({"op":"unload","slot":int(id.right(1))})
     elif id.begins_with("topic"):ui.topic=int(id.substr(5))
     elif id.begins_with("project"):
      cancel()
@@ -143,12 +148,23 @@ func key(e:InputEventKey)->void:
  if game.mode=="menu" and e.keycode==KEY_ESCAPE:action("back")
  if game.mode!="battle":return
  if e.keycode==KEY_ESCAPE:
-  if ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy:cancel()
+  if ui.clear_view:
+   ui.clear_view=false
+   game.world.markers(false)
+   ui.queue_redraw()
+  elif ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy:cancel()
   elif not game.dialog:action("menu")
   elif game.s.status==0:action("resume")
   return
  if e.keycode==KEY_F9:action("load")
  if game.dialog:return
+ if e.keycode==KEY_F10:
+  cancel()
+  ui.clear_view=not ui.clear_view
+  game.world.markers(ui.clear_view)
+  ui.queue_redraw()
+  return
+ if e.keycode==KEY_F4 and game.s.war.mode>0:action("panout")
  if e.keycode==KEY_F3:
   action("academy")
   return
@@ -195,6 +211,7 @@ func process(e:InputEvent)->void:
    ui.hover=id
    ui.queue_redraw()
   if not battle:return
+  if pan or mini_drag:ui.follow=-1
   if pan:w.focus-=Vector2(e.relative.x,e.relative.y/sin(w.pitch))*w.zoom/1000.
   if mini_drag:w.focus=(p-ui.MAP.get_center())/ui.MAP.size*192.
   if ui.drag or ui.placing or ui.casting>=0 or pan or mini_drag:aim()
@@ -226,6 +243,7 @@ func process(e:InputEvent)->void:
  if battle and id=="map":
   var mark:Vector2=(p-ui.MAP.get_center())/ui.MAP.size*192.
   if e.button_index==MOUSE_BUTTON_LEFT:
+   ui.follow=-1
    mini_drag=true
    w.focus=mark
    aim()
@@ -236,7 +254,7 @@ func process(e:InputEvent)->void:
    game.order({"op":"toggle","slot":int(id.right(1))})
   if e.button_index==MOUSE_BUTTON_LEFT:action(id)
   return
- if not battle or p.y<=65 or p.y>=693:return
+ if not battle or (not ui.clear_view and (p.y<=65 or p.y>=693)):return
  match e.button_index:
   MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
    var before:Vector2=w.ground(p)

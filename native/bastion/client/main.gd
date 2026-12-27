@@ -11,6 +11,7 @@ var unit_names:=[]
 var saved:=false
 var dialog:=false
 var choosing:=false
+var apocalypse:=false
 var paused:=false
 var speed:=1
 var world
@@ -49,7 +50,9 @@ func _ready()->void:
  get_window().min_size=Vector2i(960,540)
  Engine.max_fps=60
  if qa:
-  var test=load("res://city/qa.gd" if args.has("science") else "res://qa.gd").new()
+  var script_path:="res://city/qa.gd" if args.has("science") else "res://qa.gd"
+  if args.has("five") or args.has("siegebench"):script_path="res://war/qa.gd"
+  var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])
 
@@ -71,6 +74,7 @@ func shutdown(code:int)->void:
 
 func open_game(id:String)->void:
  choosing=false
+ apocalypse=false
  mode="loading"
  hud.queue_redraw()
  await get_tree().process_frame
@@ -85,6 +89,15 @@ func open_game(id:String)->void:
    menu()
    hud.say("存档无法读取")
    return
+ elif id in ["five","invasion"]:
+  var packet:=FileAccess.get_file_as_bytes(folder+"formation.bin").to_float32_array()
+  if not sim.five(packet,1 if id=="five" else 2,level):
+   menu()
+   hud.say("无法读取围城阵型")
+   return
+  world.focus=Vector2(0.,8.)
+  world.zoom=122.
+  speed=1
  elif id.begins_with("drill"):
   sim.trial(int(id.right(1)))
   world.zoom=24.
@@ -108,6 +121,9 @@ func enter()->void:
  hud.tab=0
  hud.building_more=false
  hud.topic=0
+ hud.clear_view=false
+ world.hide_marks=false
+ hud.follow=-1
  hud.ping_until=0
  controls.cancel()
  debt=0.
@@ -116,11 +132,23 @@ func enter()->void:
  s={}
  refresh(true)
  world.voices.reset(s)
- if s.trial:paused=true
+ if s.trial or s.war.mode>0:paused=true
  selection_tab()
  Engine.max_fps=0 if qa else 144
  stamp=Time.get_ticks_usec()
  hud.queue_redraw()
+
+func current_run()->String:
+ if s.war.mode>0:return "five" if s.war.mode==1 else "invasion"
+ if s.trial:return "drill%d"%s.hero
+ return "mass" if s.heavy else "new"
+
+func siege_camera(index:int)->void:
+ hud.follow=index
+ world.zoom=122. if index<0 else [31.,24.,26.,31.,36.][index]
+ if index<0:world.focus=Vector2(0.,8.)
+ else:hud.follow_lord()
+ controls.aim()
 
 func menu()->void:
  controls.cancel()
@@ -151,6 +179,7 @@ func refresh(force:=false)->void:
   world.current=latest
   if s.status!=0:dialog=true
   world.buildings(s.sites)
+  hud.follow_lord()
   world.troops()
   world.play(sim.events())
   hud.queue_redraw()
@@ -220,6 +249,7 @@ func _process(delta:float)->void:
    move+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
     int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
   if move!=Vector2.ZERO:
+   hud.follow=-1
    world.focus+=move.normalized()*world.zoom*.6*delta
    controls.aim()
   if not paused:tick(dt)

@@ -39,7 +39,7 @@ func setup(host,folder:String)->void:
  brush=face("ma-shan-zheng")
  numbers=face("cinzel-700")
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
-  "siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents"]:
+  "frontier","siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
   photos[key]=ImageTexture.create_from_image(img)
@@ -106,7 +106,10 @@ func btn(id:String,s:String,box:Rect2,active:=false,help:=[],major:=false,enable
 func portrait(build:bool,k:int,box:Rect2,enabled:=true)->void:
  var atlas:Texture2D=photos["portraits-buildings" if build else "portraits-units"]
  var count:=Vector2(7,3) if build else Vector2(5,5)
- var i:int=BUILD[k] if build else UNIT[k]
+ var i:int=BUILD[k] if build else (UNIT[k] if k<UNIT.size() else 0)
+ if not build and k==24:
+  atlas=photos.frontier
+  count=Vector2(7,1)
  if build and k==9:
   atlas=photos.warehouse
   count=Vector2.ONE
@@ -161,6 +164,16 @@ func menu()->void:
  jewel(622,734)
  tx("坚守指挥中心，抵御九波尸潮，击败尸王。",130,776,22,INK,title)
  frame(Rect2(1080,211,400,548))
+ if game.apocalypse:
+  tx("五灾围城",1280,269,35,TITLE,title,true)
+  tx("一万僵尸    四千守军    五大灾厄",1280,318,17,LIGHT,body,true)
+  btn("five","五灾同击",Rect2(1120,359,320,57),true)
+  tx("强化生命，同一时刻发动五招",1280,443,16,DIM,body,true)
+  btn("invasion","五灾实战",Rect2(1120,486,320,57))
+  tx("常规生命，首领自主选择目标与招式",1280,570,16,DIM,body,true)
+  tx("空格开始    F4 全景    F10 隐藏界面",1280,623,15,GOLD,body,true)
+  btn("back","返回",Rect2(1120,674,320,48))
+  return
  if game.choosing:
   tx("英雄演练",1280,268,34,TITLE,title,true)
   tx("满级开场，可加点和选择天赋",1280,316,17,DIM,body,true)
@@ -170,18 +183,19 @@ func menu()->void:
    portrait(false,6+j,Rect2(1126,358+j*74,51,51))
   btn("back","返回",Rect2(1120,676,320,45))
   return
- tx("孤城守卫战",1280,298,33,TITLE,title,true)
- line(1120,342,320)
- jewel(1280,342)
- for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(1120+i*109,371,102,39),game.level==i)
- btn("new","开始战役",Rect2(1120,436,320,67),false,[],true)
- btn("load","继续游戏",Rect2(1120,517,320,49),false,[],false,game.saved)
- line(1120,593,320)
- btn("mass","万军演练",Rect2(1120,613,154,46),false,["万军演练","一万僵尸围攻四千士兵","直接指挥军团，观察大规模交战"])
- btn("choose","英雄演练",Rect2(1285,613,155,46))
+ tx("孤城守卫战",1280,267,33,TITLE,title,true)
+ line(1120,310,320)
+ jewel(1280,310)
+ for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(1120+i*109,332,102,39),game.level==i)
+ btn("new","开始战役",Rect2(1120,393,320,63),false,[],true)
+ btn("load","继续游戏",Rect2(1120,471,320,45),false,[],false,game.saved)
+ line(1120,537,320)
+ btn("siege","五灾围城",Rect2(1120,557,320,46),true,["五灾围城","五灾同击与自主进攻两种演练"])
+ btn("mass","万军演练",Rect2(1120,616,154,46),false,["万军演练","一万僵尸围攻四千士兵","直接指挥军团，观察大规模交战"])
+ btn("choose","英雄演练",Rect2(1285,616,155,46))
  btn("quit","退出",Rect2(1325,681,115,40))
  tx("已有本地存档" if game.saved else "暂无战役存档",1194,700,15,DIM,body,true)
- tx("GODOT    /    0.2",1390,854,15,DIM,numbers)
+ tx("GODOT    /    0.4",1390,854,15,DIM,numbers)
 
 func modal()->void:
  draw_rect(Rect2(0,0,1600,900),Color("#050402a3"))

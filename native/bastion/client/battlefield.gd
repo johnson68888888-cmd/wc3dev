@@ -3,6 +3,7 @@ extends "res://geometry.gd"
 const Field=preload("res://field.gd")
 const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
+var curses
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
@@ -119,7 +120,20 @@ func upload(node:MultiMeshInstance3D,buf:PackedFloat32Array)->void:
 func detail()->int:
  return 2 if zoom>92 else (1 if zoom>55 else 0)
 
+var hide_marks:=false
+
+func markers(hidden:bool)->void:
+ hide_marks=hidden
+ var spots:PackedFloat32Array=PackedFloat32Array() if hidden else sim.batch(-2)
+ upload(fx[0],spots)
+ upload(fx[1],spots)
+
 func troops()->void:
+ if not current.war.actors.is_empty() and not curses:
+  curses=load("res://war/effects.gd").new()
+  add_child(curses)
+  curses.prepare(self)
+ if curses:curses.last_tick=-1.
  watch.update(current)
  var lod:=detail()
  previous_detail=lod
@@ -131,8 +145,10 @@ func troops()->void:
   var key:String=u.key
   var variant:String=key+["","-mass","-horizon"][lod]
   if meshes.has(variant):key=variant
-  var color:=Vector3(1.34,1.48,1.65) if k<10 or k==15 else Vector3(1.,1.05,.91)
-  for part in [key]+u.gear:
+  var color:=Vector3(1.34,1.48,1.65) if k<10 or k in [15,24] else Vector3(1.,1.05,.91)
+  var gear:Array=u.gear
+  if k==24:gear=["hammer"+["","-mass","-horizon"][lod]]
+  for part in [key]+gear:
    if not squads.has(part):
     var ink:=material_for(part,false,color)
     if meshes[part].has("glow"):
@@ -141,12 +157,11 @@ func troops()->void:
      ink.set_shader_parameter("glow_power",meshes[part].glow)
     squads[part]=batch(mesh_for(part),ink,true)
    upload(squads[part],buf)
- var spots:PackedFloat32Array=sim.batch(-2)
- upload(fx[0],spots)
- upload(fx[1],spots)
+ markers(hide_marks)
  upload(fx[2],sim.batch(-1))
 
 func animate(back:float)->void:
+ if curses:curses.present(current,back)
  watch.animate(current.step-back)
  visual.present(current,back)
  for node in squads.values():

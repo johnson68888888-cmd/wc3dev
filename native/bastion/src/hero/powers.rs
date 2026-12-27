@@ -162,7 +162,7 @@ impl Sim {
     fn taunt(&mut self, p: P, radius: f32, until: u32) {
         self.near.visit(p, radius, |i| {
             let u = &mut self.s.units[i];
-            if !u.ally() && u.alive() && u.k != KING && u.pos.dist2(p) <= radius.powi(2) {
+            if !u.ally() && u.alive() && u.k != KING && !crate::war::lord(u.k) && u.pos.dist2(p) <= radius.powi(2) {
                 u.asleep = false;
                 u.victim = self.s.leader.id;
                 u.target_site = false;

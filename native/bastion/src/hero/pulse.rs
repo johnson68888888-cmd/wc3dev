@@ -90,7 +90,7 @@ impl Sim {
     fn vortex(&mut self, p: P, e: Effect) {
         self.near.visit(p, e.r, |i| {
             let u = &mut self.s.units[i];
-            if u.ally() || !u.alive() || u.k == KING {
+            if u.ally() || !u.alive() || u.k == KING || crate::war::lord(u.k) {
                 return true;
             }
             let d = u.pos.dist2(p).sqrt();
@@ -116,7 +116,7 @@ impl Sim {
         let rim = if blast { ring.out + ring.throw } else { ring.out };
         self.near.visit(p, rim + 3., |i| {
             let u = &mut self.s.units[i];
-            if u.ally() || !u.alive() || u.k == KING {
+            if u.ally() || !u.alive() || u.k == KING || crate::war::lord(u.k) {
                 return true;
             }
             let heavy = u.k == 13;

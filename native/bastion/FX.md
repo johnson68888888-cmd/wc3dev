@@ -49,3 +49,14 @@ A displaced hero leaves previous ground marks behind. All short sounds use the o
 - **Energy** — A spitter's windup propels it in a high arc along the server's projectile path.
 - **Ground** — The sac bursts into ragged green drops where it lands and splashes the target.
 - **Remains** — A short-lived acidic stain marks impact. Outside the hit area the soil keeps its normal color.
+
+## Calamities in live combat
+
+- **Material** — Emperor's four-joint ivory fingers and turf slabs, glassy fault walls, red crystalline spears,
+  segmented stone petals lined with teeth and the iron ribs of a recoiling cannon.
+- **Energy** — Track the hand and weapon sockets through the full animation. Hold a committed target
+  when the caster stops aiming. Charge the heart, release the missile, then send a second force back along its path.
+- **Ground** — Warm up only each threatened area. The bones lift a block, the fault closes over the flanks,
+  the spires land at a point, the maw draws its victims in and the shot ploughs a trench.
+- **Remains** — Rigid chunks fall under gravity. Vapor, embers and cracks disperse after contact.
+  Lifted victims land on the same clock as the caster, including pause and save restoration.

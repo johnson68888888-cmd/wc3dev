@@ -1,5 +1,7 @@
 //! Release-mode checks run against the same table consumed by Godot.
 use super::*;
+#[path = "war/tests.rs"]
+mod catastrophe;
 #[path = "hero/tests.rs"]
 mod champion;
 #[path = "climate/tests.rs"]

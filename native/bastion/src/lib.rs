@@ -15,6 +15,7 @@ mod space;
 #[cfg(test)]
 mod tests;
 mod view;
+mod war;
 mod waves;
 use game::Sim;
 use godot::prelude::*;
@@ -44,6 +45,14 @@ impl BastionSim {
     fn begin(&mut self, seed: i64, level: f32, mass: bool) {
         self.game.start(self.rules.as_ref().unwrap(), seed as u32, level, mass);
         self.sync()
+    }
+    #[func]
+    fn five(&mut self, formation: PackedFloat32Array, style: i32, tier: i32) -> bool {
+        if !self.game.five(self.rules.as_ref().unwrap(), formation.as_slice(), style as u8, tier as usize) {
+            return false;
+        }
+        self.sync();
+        true
     }
     #[func]
     fn trial(&mut self, k: i32) {

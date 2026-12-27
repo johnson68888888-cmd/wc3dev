@@ -154,6 +154,7 @@ impl Sim {
             && s.difficulty > 0.
             && s.difficulty <= 1.5
             && s.leader.valid(r, s.hero, s.step)
+            && s.war_valid(r)
             && s.environment_valid()
             && s.wave.extra.len() < 10000
             && s.wave.extra.iter().all(|&(t, k)| t > s.step && matches!(k, SPITTER | ELITE | CHAMPION))
@@ -231,6 +232,7 @@ impl Sim {
         self.hero_step(r);
         self.near.cloaked = if self.s.leader.wind > self.s.step { self.s.leader.id } else { 0 };
         self.weapons(r);
+        self.calamities(r);
         self.march(r);
         self.hero_after_step(r);
         self.losses(r);

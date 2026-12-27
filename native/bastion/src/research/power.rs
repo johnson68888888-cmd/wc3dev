@@ -91,7 +91,7 @@ impl Knowledge {
         if m.kind == 2 && self.active(PIERCE) {
             bonus = (bonus - r.studies.fx.pierce.armor).max(-d.armor)
         }
-        u.hp -= r.damage(m.damage, m.attack, d, bonus);
+        u.wound(r, tick, r.damage(m.damage, m.attack, d, bonus), false);
         match m.kind {
             0 if self.active(BARB) => u.barb = tick + ticks(r.studies.fx.barb.time),
             3 | 4 | 19 => u.burn = ticks(r.burn.dur),
