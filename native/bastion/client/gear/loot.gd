@@ -16,6 +16,8 @@ var lifted:=false
 var folded:=0
 # [slot, window box] of the slot column, filled while it is drawn.
 var slot_boxes:=[]
+# Drops below this grade keep their names to themselves. The player's setting.
+var minimum:=0
 var seen_loot:=-1
 var banner_card:={}
 var banner_from:=0
@@ -44,7 +46,7 @@ func drops()->void:
  for g in state.items.ground:
   var foot:Vector2=map_view.pixel(Vector2(g.p[0],g.p[1]),.17)
   var near:=foot.distance_to(pointer)<20.
-  if not all and not near and g.q<2 and g.set==null:continue
+  if not all and not near and g.set==null and (g.q<2 or g.q<minimum):continue
   var top_at:Vector2=map_view.pixel(Vector2(g.p[0],g.p[1]),rules.stores.draw.labelY)
   if top_at.x<-116. or top_at.x>wide+116. or not on_field(foot):continue
   shown.append([g,top_at,plate_rank(g)*1e8-top_at.distance_squared_to(Vector2(wide,tall-158.)*.5)+(1e12 if near else 0.)])

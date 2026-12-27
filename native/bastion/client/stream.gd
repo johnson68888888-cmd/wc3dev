@@ -6,7 +6,7 @@ var shown:=0.
 
 func mission(id:String)->Dictionary:
  var level_value:float=levels[level].v
- if id=="load":return {"mode":"load","path":ProjectSettings.globalize_path(slot)}
+ if id=="load":return {"mode":"load","path":ProjectSettings.globalize_path(slot_path(reading))}
  if id=="found":
   return hud.founding(level_value)
  if id in ["five","invasion"]:
@@ -14,6 +14,11 @@ func mission(id:String)->Dictionary:
  if id.begins_with("drill"):
   return {"mode":"trial","hero":int(id.trim_prefix("drill").get_slice("-",0)),"opponent":int(id.get_slice("-",1)) if "-" in id else hud.opponent}
  return {"mode":"battle","seed":3,"level":level_value,"mass":id=="mass"}
+
+func write_record(path:String)->void:
+ var id:int=sim.write_replay(path) if threaded else 0
+ if id:pending_orders[id]={"op":"recorded","path":path}
+ else:hud.say("回放无法保存")
 
 func simulation_lost()->void:
  var host=self
@@ -101,9 +106,10 @@ func acknowledge(task:Dictionary,reason:String)->bool:
   world.play("deny")
   return false
  if task.op=="saved":
-  saved=true
-  hud.say("战役进度已保存")
-  if task.leave:host.menu()
+  stored(task.slot,task.then)
+  return true
+ if task.op=="recorded":
+  hud.say("回放已保存到 "+task.path)
   return true
  if task.op in ["pause","speed"]:return true
  if task.op in ["select","home","hero","all","filter","pick","drag","squad","idle","clear"]:

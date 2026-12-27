@@ -6,14 +6,12 @@ use serde_json::{Value, json};
 /// How the player wants units marked. Presentation only, never part of a save.
 #[derive(Clone, Copy, serde::Deserialize)]
 pub struct Style {
-    /// 0 the hurt and the chosen, 1 everyone, 2 heroes only.
-    pub bars: u8,
     pub friend: [u8; 3],
     pub foe: [u8; 3],
 }
 impl Default for Style {
     fn default() -> Self {
-        Self { bars: 0, friend: [123, 230, 255], foe: [255, 71, 45] }
+        Self { friend: [123, 230, 255], foe: [255, 71, 45] }
     }
 }
 #[derive(Default)]

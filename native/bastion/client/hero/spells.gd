@@ -1,6 +1,5 @@
 # Skills on the command card, their live numbers, and the talent slots with their picker.
 extends "res://hero/card.gd"
-const SLOT=["Q","W","E","D","R"]
 const KEYS=[KEY_Q,KEY_W,KEY_E,KEY_D,KEY_R]
 # What each skill's damage is called. The field holds the number of a rank.
 const HITS={"pierce":["dmg","每只伤害"],"flare":["dps","每秒伤害"],"dawn":["dmg","伤害"],"stomp":["dmg","伤害"],"cleave":["pct","溅射"],
@@ -65,7 +64,7 @@ func skill_tip(h:Dictionary,j:int)->Dictionary:
  var facts:=["被动" if sp.passive else "主动","%d/%d 级"%[n,sp.learnAt.size()]]
  if not sp.passive:facts.append_array(["冷却 %s 秒"%measure(cooling(h,j,maxi(n,1))),"魔法 %d"%sp.mana])
  var d:={"title":sp.name,"sub":" · ".join(facts),"rows":skill_rows(h,j,maxi(n,1)),"rows_first":true,"lines":[skill_text(sp)],"foot":[]}
- if not sp.passive:d.key=SLOT[j]
+ if not sp.passive:d.key=key_text("skill%d"%j)
  if h.skill_bonus[j]!=0.:d.lines.append(["装备 "+power_text({"k":Ids.hero_index(h.k)*5+j,"v":h.skill_bonus[j]}),Color("#4f8cff")])
  if h.socket_bonus[j]>0.:
   d.lines.append(["宝石 %s %s"%["冷却 -" if j==4 else ("减伤 +" if sp.key.ends_with("bulwark") else "伤害 +"),pct(h.socket_bonus[j])],Color("#ff9d26")])
@@ -74,14 +73,14 @@ func skill_tip(h:Dictionary,j:int)->Dictionary:
   d.need="英雄 %d 级自动领悟"%need if j==4 else ("" if h.points>0 and h.level>=need else ("需要英雄 %d 级"%need if h.level<need else "需要 1 点技能点"))
  elif not sp.passive:
   if h.mp<sp.mana:d.need="魔法不足"
-  d.foot=["右键：自动施放（%s）· Shift+%s"%["已开启" if h.auto[j] else "已关闭",SLOT[j]],sp.condition]
+  d.foot=["右键：自动施放（%s）· Shift+%s"%["已开启" if h.auto[j] else "已关闭",key_text("skill%d"%j)],sp.condition]
  return d
 
 func learn_tip(h:Dictionary,j:int)->Dictionary:
  var sp:Dictionary=rules.champion.spells[Ids.hero_index(h.k)*5+j]
  var n:int=h.learned[j]
  var rows:=skill_rows(h,j,n+1)
- var d:={"title":("升级" if n>0 else "学习")+sp.name,"key":"O + "+SLOT[j],"rows":rows,"rows_first":true,"lines":[skill_text(sp)],
+ var d:={"title":("升级" if n>0 else "学习")+sp.name,"key":key_text("learn")+" + "+key_text("skill%d"%j),"rows":rows,"rows_first":true,"lines":[skill_text(sp)],
   "foot":["消耗 1 点技能点，当前有 %d 点"%h.points]}
  if n==0:
   d.sub=skill_tip(h,j).sub.replace("0/","1/")
@@ -114,7 +113,7 @@ func skill_cell(i:int,j:int)->void:
    var pip:=Rect2(x-2.5,box.end.y-7,5,4)
    draw_rect(pip.grow(.8),Color(0,0,0,.8))
    draw_rect(pip,LIGHT if lv<n else Color("#3a342b"))
- seal(box,SLOT[j] if not sp.passive or j<4 else "",true,casting==j)
+ seal(box,key_text("skill%d"%j) if not sp.passive or j<4 else "",true,casting==j)
  if h.auto[j]:
   # Autocast runs a bright mark around the button, as in the web client.
   var t:=fmod(state.step*.05,2.)*.5

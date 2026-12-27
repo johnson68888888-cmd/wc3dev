@@ -47,29 +47,31 @@ func hero_key()->void:
 # A digit picks a building while the list is open, unless a squad answers to it.
 func digit(e:InputEventKey)->bool:
  var row:=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_BACKSLASH,KEY_SEMICOLON,KEY_APOSTROPHE]
- var i:=row.find(Keys.code_of(e))
+ var i:=row.find(ui.Prefs.code_of(e))
  if i<0:return false
  var squad_there:bool=i<9 and game.s.orders.groups[i]>0
  var c:=chosen()
  var listed:bool=ui.placing>=0 or ui.tab==0 and (c[0]+c[1]>0 or not squad_there)
- var k:int=ui.build_page*ui.PAGE+i
- if listed and not e.shift_pressed and not e.ctrl_pressed and k<Ids.plans.size():action("build%d"%Ids.plans[k])
+ var place:String=ui.cell_action(i) if listed and not e.shift_pressed and not e.ctrl_pressed else ""
+ if place.begins_with("build"):action(place)
  elif i<9:squad(i+1,e.ctrl_pressed,e.shift_pressed)
  return true
 
-# Every key but the fixed ones is looked up in keys.gd.
+# Every key but the fixed ones is looked up in ui/prefs.gd.
 func key(e:InputEventKey)->void:
- if e.keycode==KEY_ALT and game.mode=="battle":ui.queue_redraw()
+ if e.keycode==KEY_ALT and game.mode=="battle":
+  game.world.loot.update(game.s)
+  ui.queue_redraw()
  if not e.pressed or e.echo:return
+ if ui.menu_key(e):return
+ var id:String=ui.Prefs.action_of(e)
  if e.keycode==KEY_F11:action("full")
  if game.mode=="menu" and e.keycode==KEY_ESCAPE:action("back")
  if game.mode!="battle":return
  if e.keycode==KEY_ESCAPE:
-  if game.dialog:
-   if game.s.status==0:action("resume")
-  elif not step_back():action("menu")
+  if game.dialog:return
+  if not step_back():action("menu")
   return
- var id:=Keys.action_of(e)
  if id=="load":action("load")
  if game.dialog:return
  match id:
@@ -104,12 +106,12 @@ func key(e:InputEventKey)->void:
  if not ui.clear_view and gear_keys(id):return
  # The console may keep keys of its own, such as those of its building pages.
  if ui.has_method("console_key") and ui.console_key(e):return
- if ui.placing==Ids.site("gate") and Keys.code_of(e)==KEY_R:
+ if ui.placing==Ids.site("gate") and ui.Prefs.code_of(e)==KEY_R:
   ui.vertical=not ui.vertical
   aim()
   return
  var c:=chosen()
- if e.ctrl_pressed and Keys.code_of(e)==KEY_A:
+ if e.ctrl_pressed and ui.Prefs.code_of(e)==KEY_A:
   action("all")
   return
  if digit(e):return
@@ -121,7 +123,7 @@ func key(e:InputEventKey)->void:
   undo_key()
   return
  if e.ctrl_pressed and not id.begins_with("skill"):return
- var nth:=Keys.recruit(e)
+ var nth:=recruit(e)
  var home:=alike().filter(trains) if nth>=0 else []
  if not home.is_empty():
   var troops:Array=game.world.rules.buildings[home[0].k].train
@@ -132,7 +134,7 @@ func key(e:InputEventKey)->void:
   if not ui.picked_hero():return
   var j:=int(id.right(1))
   if e.shift_pressed:game.order({"op":"toggle","slot":j})
-  elif e.ctrl_pressed or Keys.held("learn"):game.order({"op":"learn","slot":j})
+  elif e.ctrl_pressed or ui.Prefs.held("learn"):game.order({"op":"learn","slot":j})
   else:ability(j)
   return
  match id:
@@ -189,8 +191,8 @@ func moved(e:InputEventMouseMotion,id:String,battle:bool)->void:
  if ui.sheet_open and id=="chart":ui.queue_redraw()
  if not battle:return
  if pan:
-  w.turn(-e.relative.x*.0072*Keys.of("mouseSens"))
-  if orbiting:w.tilt=clampf(w.tilt+e.relative.y*.004,-.29,.32)
+  w.turn(-e.relative.x*.0072*ui.Prefs.of("mouseSens"))
+  if orbiting:w.tilt=clampf(w.tilt+e.relative.y*.004*ui.Prefs.of("mouseSens"),-.29,.32)
   if game.qa:w.glide(9.)
  if mini_drag:
   ui.follow=-1
@@ -237,10 +239,10 @@ func process(e:InputEvent)->void:
  if not e is InputEventMouse:return
  var p:Vector2=e.position
  ui.pointer=p
+ if ui.menu_mouse(e):return
  var id:String=ui.hit(p)
  var battle:bool=game.mode=="battle" and not game.dialog
  var w=game.world
- if battle and gear_mouse(e,id):return
  if battle and gear_mouse(e,id):return
  if e is InputEventMouseMotion:
   moved(e,id,battle)
@@ -272,7 +274,7 @@ func process(e:InputEvent)->void:
  if game.s.company.watch and e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
  match e.button_index:
   MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
-   w.wheel(p,pow(1.12,Keys.of("camSpeed")*(-1. if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.)))
+   w.wheel(p,pow(1.12,ui.Prefs.of("camSpeed")*(-1. if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.)))
    if game.qa:
     w.glide(9.)
     aim()

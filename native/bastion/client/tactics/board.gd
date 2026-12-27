@@ -5,7 +5,6 @@ const ACTIONS=["move","assault","patrol","hold","stop","all","hero","home","idle
 const SPOTS=[0,3,4,2,1,8,12,13,9,10]
 const MARKS=["move","attack","patrol","hold","stop","allsol","arm:hero","keep","returnTime","pop"]
 const LABELS=["移动","攻击移动","巡逻","坚守","停止","全选部队","选择英雄","指挥中心","闲置士兵","全选闲置"]
-const KEYS_ORDERS=["M","A","P","H","S","F2","F1","",".","⇧."]
 const HELP_ORDERS=["直达目的地，途中不停下来交战","指定地面时沿途迎战，指定敌人时集中攻击",
  "在出发点和目的地间往返，沿途迎战","原地攻击，禁止追击","取消后续指令，自由还击",
  "选中全部在场友军","选中英雄并将视角移到英雄身上","选中并回到指挥中心","切换到下一名闲置士兵","选中所有闲置的普通士兵和佣兵"]
@@ -28,7 +27,9 @@ func squad_bar()->void:
 
 func order_button(i:int)->void:
  var live:bool=i>=5 or state.count>0
- order_cell(SPOTS[i],ACTIONS[i],MARKS[i],KEYS_ORDERS[i],[LABELS[i]+"    "+KEYS_ORDERS[i],HELP_ORDERS[i]],live,
+ var key:=key_text("idle") if ACTIONS[i]=="idle_all" else key_text(ACTIONS[i])
+ if ACTIONS[i]=="idle_all":key="⇧"+key
+ order_cell(SPOTS[i],ACTIONS[i],MARKS[i],key,[LABELS[i]+"    "+key,HELP_ORDERS[i]],live,
   ACTIONS[i]==intent or i==3 and state.unit!=null and state.count==1 and state.unit.hold)
 
 # Selecting everyone, the hero or the keep sits beside the small map. The card holds only orders for the troops.

@@ -52,7 +52,7 @@ func select_at(p:Vector2,add:bool)->void:
  if id==0:id=int(site_at(p).get("id",0))
  if id!=0:
   cmd.id=id
-  if ui.double_pick:cmd.window=cone(Rect2(0,0,ui.wide,ui.tall))
+  if ui.double_pick:cmd.window=cone(Rect2(Vector2.ZERO,ui.span))
   game.order(cmd)
  elif not add:clear_selection()
 

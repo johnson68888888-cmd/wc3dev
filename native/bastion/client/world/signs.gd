@@ -3,7 +3,10 @@
 # battle is.
 extends Node3D
 const Ids=preload("res://identity.gd")
-const Keys=preload("res://keys.gd")
+# For each colour vision: life low and high, may stand and may not.
+const TINTS={"off":["#e6260d","#40d933","#33ff44","#ff2415"],
+ "redgreen":["#ffb000","#3b9bff","#3b9bff","#ffb000"],
+ "blueyellow":["#ff2a60","#33e0d0","#56e2d4","#ff3b6b"]}
 const LIFE=.6
 var world
 var rings:MultiMeshInstance3D
@@ -28,6 +31,19 @@ var glow:=0.
 # Where the player's own buildings were last struck, and when, newest last. One place is not named again for 8 s.
 var alerts:=[]
 var quiet:={}
+
+var bar_mode:=0
+
+# The player's colour vision and which bars to show.
+func paint(palette:String,mode:int)->void:
+ bar_mode=mode
+ var t:Array=TINTS[palette]
+ for node in [bars,works]:
+  node.material_override.set_shader_parameter("low",Color(t[0]))
+  node.material_override.set_shader_parameter("high",Color(t[1]))
+ for m in [overlay,cells.material_override]:
+  m.set_shader_parameter("free",Color(t[2]))
+  m.set_shader_parameter("taken",Color(t[3]))
 
 func ink(shader:Shader,order:int)->ShaderMaterial:
  var m:=ShaderMaterial.new()
@@ -140,7 +156,7 @@ func update()->void:
   alerts.append([Vector2(b.x,b.z),world.current.step])
   if alerts.size()>16:alerts.pop_front()
  lay()
- if not world.hide_marks:world.upload(bars,world.sim.bars(Keys.BARS.find(Keys.of("hpBars"))))
+ if not world.hide_marks:world.upload(bars,world.sim.bars(bar_mode))
 
 func towns(chosen:PackedInt32Array)->void:
  var state:Dictionary=world.current

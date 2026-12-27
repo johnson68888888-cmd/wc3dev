@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
 uniform float clock = 0.;
+uniform vec3 free : source_color = vec3(.2,1.,.267);
+uniform vec3 taken : source_color = vec3(1.,.141,.082);
 varying flat float allowed;
 varying float high;
 void vertex() {
@@ -11,5 +13,5 @@ void vertex() {
 void fragment() {
  float rim = 1. - abs(dot(normalize(NORMAL), normalize(VIEW)));
  float scan = smoothstep(.75, 1., sin(high * 9. - clock * 5.));
- ALBEDO = (allowed > .5 ? vec3(.0331,1.,.0578) * 1.2 : vec3(1.,.0176,.0075) * 1.8) * (rim * rim * .75 + .12 + scan * .25);
+ ALBEDO = (allowed > .5 ? free * 1.2 : taken * 1.8) * (rim * rim * .75 + .12 + scan * .25);
 }

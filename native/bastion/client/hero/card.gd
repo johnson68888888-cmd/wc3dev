@@ -66,7 +66,7 @@ func hero_tag()->void:
  frame(box)
  if chosen or box.has_point(pointer) and alive:rim(box,WARM,2.)
  portrait(false,h.k,Rect2(14,54,48,48),alive)
- cap("F1",15,55,9)
+ cap(key_text("hero"),15,55,9)
  draw_rect(Rect2(46,88,15,13),Color(0,0,0,.8))
  tx("%d"%h.level,53.5,94.5,11,INK,numbers,true)
  var hero:String=rules.units[h.k].name

@@ -5,6 +5,7 @@ const Column=preload("res://gear/beam.gdshader")
 var world
 var parts:=[]
 var last:=-1
+var floor_grade:=0
 func prepare(host)->void:
  world=host
  var d:Dictionary=world.rules.stores.draw
@@ -34,8 +35,10 @@ func prepare(host)->void:
   parts.append(node)
 
 func update(state:Dictionary)->void:
- if last==state.cargo:return
+ var least:int=0 if Input.is_key_pressed(KEY_ALT) else int(world.Prefs.of("lootMin"))
+ if last==state.cargo and least==floor_grade:return
  last=state.cargo
+ floor_grade=least
  visible=not state.items.ground.is_empty()
  if not visible:return
  var d:Dictionary=world.rules.stores
@@ -43,6 +46,7 @@ func update(state:Dictionary)->void:
  var i:=0
  var n:=0
  for g in state.items.ground:
+  if g.q<least:continue
   var spec:Dictionary=d.quality[g.q]
   var tone:Array=d.setBeam if g.set!=null else spec.beam
   var tint:=Color(tone[0],tone[1],tone[2],fmod(float(g.id)*2.399963,TAU))

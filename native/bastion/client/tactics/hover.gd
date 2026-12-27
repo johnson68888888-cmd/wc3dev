@@ -1,6 +1,5 @@
 # What lies under the pointer, the cursor that says so, and the ring under a body a click would take.
 extends "res://frontier/actions.gd"
-const Keys=preload("res://keys.gd")
 # Line art of a 32 px square, drawn over a dark outline so that it reads on any ground.
 const CURSORS={"select":["#7fd35a","<path d='M6 12V6h6M20 6h6v6M26 20v6h-6M12 26H6v-6'/>"],
  "attack":["#e5483a","<circle cx='16' cy='16' r='8'/><path d='M16 3V12M16 20V29M3 16H12M20 16H29'/>"],
@@ -16,6 +15,17 @@ var pick_us:=0
 var under:={}
 var hush:=0
 
+# A building may train more kinds than there are plain keys. The rest take Shift.
+const MUSTER=[KEY_Y,KEY_G,KEY_Z,KEY_X,KEY_C,KEY_Q,KEY_W,KEY_E,KEY_R,KEY_D,KEY_A,KEY_V,KEY_B,KEY_N,KEY_F,KEY_T,KEY_U]
+
+# Which of the kinds a building trains this key asks for, or -1.
+func recruit(e:InputEventKey)->int:
+ if e.shift_pressed:
+  var i:=MUSTER.find(ui.Prefs.code_of(e))
+  return i+4 if i>=0 else -1
+ var id:String=ui.Prefs.action_of(e)
+ return int(id.right(1)) if id.begins_with("train") else -1
+
 func chosen()->PackedInt32Array:
  return game.sim.chosen()
 
@@ -25,7 +35,7 @@ func men()->int:
 
 # A body is as easy to hit from afar as from near: 26 of the web client's pixels round it, in metres per metre.
 func ease_of()->float:
- return 43.3*tan(deg_to_rad(game.world.cam.fov)*.5)/ui.tall
+ return 43.3*tan(deg_to_rad(game.world.cam.fov)*.5)/ui.span.y
 
 func actor_at(p:Vector2,foes:=false)->int:
  var cam:Camera3D=game.world.cam

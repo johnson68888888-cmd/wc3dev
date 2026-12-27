@@ -1,5 +1,6 @@
 # Session, independent native save slot and atomic restore of the camera and official game state.
 extends Node3D
+const Ids=preload("res://identity.gd")
 const World=preload("res://battlefield.gd")
 const Hud=preload("res://hud.gd")
 const Commands=preload("res://input.gd")
@@ -10,6 +11,12 @@ var catalog:Dictionary
 var levels:Array
 var unit_names:=[]
 var saved:=false
+# Quick save first, then the six kept by hand. Each holds the header of its file, or nothing.
+var slots:=[null,null,null,null,null,null,null]
+var reading:=0
+# How this battle was opened, so it can be opened again.
+var opening:={}
+var adopted:={"preset":"core:standard","options":{}}
 var dialog:=false
 var choosing:=false
 var apocalypse:=false
@@ -40,17 +47,72 @@ var main_us:=0
 var refresh_us:=0
 
 func local_state()->Dictionary:
- return {"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt] ,"level":level}
+ return {"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt] ,"level":level,"rules":adopted,"opening":opening,
+  "meta":{"time":int(Time.get_unix_time_from_system()),"wave":int(s.wave),"map":place_name(),"grade":grade_name(),"hero":int(s.leader.level) if s.leader!=null else 0}}
 
-func save_game(leave:=false)->bool:
+func place_name()->String:
+ return "中央练习场" if s.trip==null else catalog.maps[int(s.trip.key)].name
+
+func grade_name()->String:
+ for row in levels:
+  if is_equal_approx(row.v,s.difficulty):return row.name
+ return levels[level].name
+
+func slot_path(n:int)->String:
+ return slot if n==0 else slot.get_basename()+"-%d.v9"%n
+
+func scan_slots()->void:
+ saved=false
+ for n in slots.size():
+  slots[n]=null
+  if not FileAccess.file_exists(slot_path(n)):continue
+  var file:=FileAccess.open(slot_path(n),FileAccess.READ)
+  var head=JSON.parse_string(file.get_line()) if file else null
+  slots[n]=head if head is Dictionary else {}
+  saved=true
+
+func newest()->int:
+ var best:=-1
+ var stamp_of:=-1
+ for n in slots.size():
+  if slots[n]==null:continue
+  var t:int=int(slots[n].get("meta",{}).get("time",0))
+  if t>stamp_of:
+   best=n
+   stamp_of=t
+ return best
+
+func drop_slot(n:int)->void:
+ DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(n)))
+ scan_slots()
+
+# Rebuilds the rule tables. The next battle or save opened must belong to them.
+func adopt(rules:Dictionary)->bool:
+ var line:String=Hud.Prefs.wire(rules.options)
+ if rules.preset==adopted.preset and line==Hud.Prefs.wire(adopted.options):return true
+ var mods:=ProjectSettings.globalize_path("res://").path_join("../mods").simplify_path()
+ var data:String=sim.reshape(folder,mods,rules.preset,line)
+ if data.is_empty():
+  hud.say(sim.problems().get_slice("\n",0))
+  return false
+ catalog=JSON.parse_string(data)
+ Ids.load_rows(catalog)
+ if world:world.rules=catalog
+ adopted=rules.duplicate(true)
+ return true
+
+
+# Writes one slot, then runs `then` once the file is safe.
+func save_game(n:=0,then:=Callable())->bool:
  if s.status!=0 or writing:return false
+ var target:=slot_path(n)
  if threaded:
-  var id:int=sim.store_game(ProjectSettings.globalize_path(slot),JSON.stringify(local_state()))
+  var id:int=sim.store_game(ProjectSettings.globalize_path(target),JSON.stringify(local_state()))
   if not id:return false
-  pending_orders[id]={"op":"saved","leave":leave}
+  pending_orders[id]={"op":"saved","slot":n,"then":then}
   writing=true
   return true
- var file:=FileAccess.open(slot+".tmp",FileAccess.WRITE)
+ var file:=FileAccess.open(target+".tmp",FileAccess.WRITE)
  if not file:
   hud.say("无法创建存档")
   return false
@@ -60,15 +122,19 @@ func save_game(leave:=false)->bool:
  file.flush()
  var ok:=file.get_error()==OK
  file.close()
- if not ok or DirAccess.rename_absolute(ProjectSettings.globalize_path(slot+".tmp"),ProjectSettings.globalize_path(slot))!=OK:
+ if not ok or DirAccess.rename_absolute(ProjectSettings.globalize_path(target+".tmp"),ProjectSettings.globalize_path(target))!=OK:
   hud.say("保存失败，原存档保留")
   return false
- saved=true
- hud.say("战役进度已保存")
+ stored(n,then)
  return true
 
+func stored(n:int,then:Callable)->void:
+ scan_slots()
+ hud.say("已快速存档" if n==0 else "已存入存档位 %d"%n)
+ if then.is_valid():then.call()
+
 func restore_game()->bool:
- var file:=FileAccess.open(slot,FileAccess.READ)
+ var file:=FileAccess.open(slot_path(reading),FileAccess.READ)
  if not file:return false
  var data=JSON.parse_string(file.get_line())
  if not data is Dictionary or not data.get("camera") is Array or data.camera.size()!=3:return false

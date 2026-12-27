@@ -16,6 +16,7 @@ var snags:Array
 var swards:=[]
 var meadow:ShaderMaterial
 const WAVES=preload("res://world/shore.gdshader")
+const Prefs=preload("res://ui/prefs.gd")
 const SHOWER=preload("res://world/weather.gdshader")
 var monuments
 var atlas
@@ -448,7 +449,7 @@ func trim()->void:
   var m:MultiMesh=s[1].multimesh
   m.mesh=s[2][0 if far<24. else (1 if far<58. else 2)]
   s[1].visible=far<170.
-  m.visible_instance_count=int(s[3]*(1. if far<58. else (.6 if far<100. else .3)))
+  m.visible_instance_count=int(s[3]*(1. if far<58. else (.6 if far<100. else .3))*Prefs.STEPS[Prefs.step].grass)
 
 func reveal(actors,version:int)->void:
  if atlas==null or seen==version:return
@@ -472,13 +473,19 @@ func water(actors)->void:
  surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(surface)
 
+var showers:MultiMeshInstance3D
+# The player's share of rain, snow and grass.
+func thin()->void:
+ if showers:showers.multimesh.visible_instance_count=int(showers.multimesh.instance_count*Prefs.of("weather"))
+ if atlas!=null:trim()
+
 func shower()->void:
  var m:=MultiMesh.new()
  m.transform_format=MultiMesh.TRANSFORM_3D
  m.mesh=QuadMesh.new()
  m.instance_count=2900 if sky==1 else 2300
  m.custom_aabb=AABB(Vector3(-300,-10,-300),Vector3(600,80,600))
- var showers:=MultiMeshInstance3D.new()
+ showers=MultiMeshInstance3D.new()
  showers.multimesh=m
  rain=paint(SHOWER)
  showers.material_override=rain

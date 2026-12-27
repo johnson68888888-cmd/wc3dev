@@ -18,8 +18,10 @@ func _draw()->void:
  tip=[]
  begin()
  if game.mode=="menu":
-  if sheet_open:chart_panel()
+  if page_open!="":launcher_page()
+  elif sheet_open:chart_panel()
   else:menu()
+  if sheet!="":modal()
  elif game.mode=="loading":
   loading_page()
  else:
@@ -101,16 +103,16 @@ func top()->void:
   capsule(pill,pill.has_point(pointer) and state.company.canSkip)
   icon("callWave",Rect2(pill.position+Vector2(8,3),Vector2(16,16)),state.company.canSkip,LIGHT)
   tx("提前来袭",pill.position.x+28,pill.position.y+11,12,INK if state.company.canSkip else FAINT)
- if game.paused and not game.dialog:notice("按 ` 键开始演练" if fight and not state.step else "已暂停",168.,16,LIGHT)
+ if game.paused and not game.dialog:notice("按 "+key_text("pause")+" 开始演练" if fight and not state.step else "已暂停",168.,16,LIGHT)
  elif state.wave>0 and state.foes>0 and state.step<game.alert_until:
   notice(["北面","东面","南面","西面"][current_bearing()]+"出现尸潮",174.,24,EMBER)
  right_side()
  strip(1258,334)
- btn("pause","▶" if game.paused else "Ⅱ",Rect2(1266,6,28,24),game.paused,["继续" if game.paused else "暂停","` 键"])
+ btn("pause","▶" if game.paused else "Ⅱ",Rect2(1266,6,28,24),game.paused,["继续" if game.paused else "暂停",key_text("pause")])
  for i in SPEEDS.size():chip("speed"+str(i),["0.5×","1×","2×","3×","5×"][i],Rect2(1298+i*36,6,35,24),game.speed==i)
- icon_btn("audio","control:mute" if map_view.muted else "control:sound",Rect2(1483,6,26,24),map_view.muted,["恢复声音" if map_view.muted else "静音"])
+ icon_btn("audio","control:mute" if map_view.muted else "control:sound",Rect2(1483,6,26,24),map_view.muted,["恢复声音" if map_view.muted else "静音","音量在 设置 · 声音 里调节"])
  icon_btn("full","control:full",Rect2(1511,6,26,24),false,["切换全屏","F11"])
- chip("menu","菜单",Rect2(1540,6,46,24),false,["战役菜单","保存 K    读取 L    返回 Esc"])
+ chip("menu","菜单",Rect2(1540,6,46,24),false,["战役菜单","存档 "+key_text("save")+"    读档 "+key_text("load")+"    返回 Esc"])
 
 func console_shell()->void:
  bottom()
@@ -142,24 +144,24 @@ func orb()->void:
  var job:=0.
  for j in state.tech.jobs:job=maxf(job,(state.step-j.begin)/(j.end-j.begin))
  if job>0.:draw_arc(c,23.,-PI*.5,-PI*.5+TAU*job,96,WARM,2.6,true)
- note("academy",box,["城防与科技    F3","查看研究、全城升级和进度"]+(["正在研究 %d 项"%state.tech.jobs.size()] if state.tech.jobs.size()>0 else []))
+ note("academy",box,["城防与科技    "+key_text("academy"),"查看研究、全城升级和进度"]+(["正在研究 %d 项"%state.tech.jobs.size()] if state.tech.jobs.size()>0 else []))
 
 func mini_ops()->void:
  var x:=58.
- icon_btn("home","keep",Rect2(x,594,30,24),false,["指挥中心","选中并回到指挥中心","空格  回到基地，刚有警报时先看警报"])
+ icon_btn("home","keep",Rect2(x,594,30,24),false,["指挥中心","选中并回到指挥中心",key_text("home")+"  回到基地，刚有警报时先看警报"])
  var n:="%d"%state.allies
  var box:=Rect2(x+33,594,34+width_of(n,12,numbers),24)
- note("all",box,["全选部队    Ctrl + A","选中全部在场友军"])
+ note("all",box,["全选部队    "+key_text("all"),"选中全部在场友军"])
  plate(box,box.has_point(pointer))
  icon("allsol",Rect2(x+37,597,18,18))
  tx(n,x+59,606,12,INK,numbers)
  x=box.end.x+3
- icon_btn("idle","returnTime",Rect2(x,594,30,24),false,["闲置士兵    .","切换到下一名闲置士兵","Shift + .  选中全部闲置士兵"])
+ icon_btn("idle","returnTime",Rect2(x,594,30,24),false,["闲置士兵    "+key_text("idle"),"切换到下一名闲置士兵","Shift + "+key_text("idle")+"  选中全部闲置士兵"])
  north_button(x+33)
 
 func north_button(x:float)->void:
  if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:
-  chip("north","正北",Rect2(x,594,44,24),false,["镜头复位    Home","中键拖动旋转，按住 Ctrl 还可俯仰"])
+  chip("north","正北",Rect2(x,594,44,24),false,["镜头复位    "+key_text("north"),"中键拖动旋转，按住 Ctrl 还可俯仰"])
 
 func side_tabs()->void:
  var can_train:bool=not site.is_empty()
@@ -167,7 +169,7 @@ func side_tabs()->void:
  if tab==3 and not hero:tab=2
  if tab==4 and (site.is_empty() or site.k!=Ids.site("shop")):tab=0
  if tab==1 and not can_train:tab=0
- var rows:=[[0,"build","建造    B"],[1,"upgrade","所选建筑"],[2,"attack","军令"],[3,"arm:hero","英雄"],[4,"gold","商店"]]
+ var rows:=[[0,"build","建造    "+key_text("tab0")],[1,"upgrade","所选建筑"],[2,"attack","军令"],[3,"arm:hero","英雄"],[4,"gold","商店"]]
  var y:=638.
  for row in rows:
   if row[0]==1 and not can_train or row[0]==3 and not hero or row[0]==4 and (site.is_empty() or site.k!=Ids.site("shop")):continue
@@ -179,7 +181,7 @@ func console_bar()->void:
  var box:=Rect2(58,635,257,257)
  well(box)
  var inner:=Rect2(62,639,249,249)
- MAP=Rect2(inner.position+at,inner.size)
+ MAP=Rect2((inner.position+at)*fitted,inner.size*fitted)
  draw_rect(inner,Color("#060606"))
  draw_texture_rect(map_view.minimap,inner,false)
  rim(inner.grow(1.),Color(GOLD,.6))
@@ -272,10 +274,10 @@ func troop_card(u:Dictionary)->void:
 func idle_card()->void:
  emblem(Vector2(411,752),62.)
  tx(banner(),511,672,24,TITLE,title)
- var rows:=["左键选择，拖动框选；右键移动、攻击或进驻","滚轮缩放，方向键或屏幕边缘平移，中键旋转镜头","Ctrl + 数字键编队，按住 Shift 连续下令","M 移动    A 攻击移动    P 巡逻    H 坚守    S 停止"]
+ var rows:=["左键选择，拖动框选；右键移动、攻击或进驻","滚轮缩放，方向键或屏幕边缘平移，中键旋转镜头","Ctrl + 数字键编队，按住 Shift 连续下令","%s 移动    %s 攻击移动    %s 巡逻    %s 坚守    %s 停止"%["move","assault","patrol","hold","stop"].map(key_text)]
  for i in rows.size():tx(rows[i],511,714+26*i,14,DIM)
  rule(868,646,0,236)
- var ops:=[["all","allsol","全选部队","F2"],["hero","arm:hero","选择英雄","F1"],["home","keep","指挥中心","空格"],["idle_all","pop","全选闲置","Shift + ."]]
+ var ops:=[["all","allsol","全选部队",key_text("all")],["hero","arm:hero","选择英雄",key_text("hero")],["home","keep","指挥中心",key_text("home")],["idle_all","pop","全选闲置","Shift + "+key_text("idle")]]
  for i in ops.size():
   var box:=Rect2(900+(i%2)*180,668+floori(i/2.)*96,168,80)
   note(ops[i][0],box)

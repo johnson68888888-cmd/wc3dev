@@ -54,6 +54,9 @@ func ability(slot:int)->void:
 
 func action(id:String)->void:
  if id in ["block",""]:return
+ if ui.menu_act(id):
+  ui.queue_redraw()
+  return
  if game.mode=="menu" and ui.map_act(id):
   ui.queue_redraw()
   return
@@ -67,6 +70,7 @@ func action(id:String)->void:
   game.apocalypse=id=="siege"
  elif id in ["mass","five","invasion"] or id.begins_with("drill"):game.open_game(id)
  elif id=="load" and game.saved:
+  game.reading=game.newest() if game.mode=="menu" else 0
   if game.mode=="menu" or game.threaded:game.open_game("load")
   elif game.restore_game():
    game.enter()
@@ -96,19 +100,17 @@ func action(id:String)->void:
     ui.queried=-1
    "save":game.save_game()
    "exit":game.menu()
-   "save_exit":
-    if game.save_game(true) and not game.threaded:game.menu()
-   "retry":game.open_game(game.current_run())
+   "retry":game.open_game("again")
    "panout":game.siege_camera(-1)
    "resume","menu":
     cancel()
     game.dialog=id=="menu"
+    ui.sheet=""
     game.stamp=Time.get_ticks_usec()
    "pause":
     game.set_pause(not game.paused)
    "audio":
-    game.world.muted=not game.world.muted
-    if game.world.muted:game.world.silence()
+    ui.Prefs.put("sound",not ui.Prefs.of("sound"))
    "home","hero","all","hold","stop","cancel","skip","repair","remove":
     cancel()
     ui.follow=-1
