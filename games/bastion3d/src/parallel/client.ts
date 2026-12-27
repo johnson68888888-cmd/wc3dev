@@ -194,7 +194,7 @@ export class BattleClient {
       this.fail('Battle worker timed out');
       return;
     }
-    this.clock.advance(loop, seconds, speed, this.traffic.steps);
+    this.clock.advance(loop, seconds, speed, this.traffic.steps, this.phase === 'running' && !G.over);
     if (this.phase === 'starting') {
       // Keep the camera responsive at accelerated speeds even while the second realm loads.
       while (this.clock.due && performance.now() - now < BATTLE_THREAD.budgetMs) {
@@ -203,6 +203,9 @@ export class BattleClient {
       }
     } else if (this.phase === 'switching') this.verify(BATTLE_THREAD.budgetMs);
     else this.pump();
+  }
+  get progress(): number {
+    return this.clock.progress;
   }
   alpha(fraction: number): number {
     return this.clock.alpha(fraction);

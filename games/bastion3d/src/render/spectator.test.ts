@@ -44,5 +44,9 @@ test('5x needs L4 and falls back on the first over-budget frame', () => {
   const flash = speedFlash.value;
   expect(limitSpeed(5, true, WATCH.frameMs + 1)).toBe(3);
   expect(speedFlash.value).toBe(flash + 1);
+  expect(limitSpeed(5, true, 0.1, WATCH.minProgress)).toBe(5);
+  expect(limitSpeed(5, true, 0.1, WATCH.minProgress - 0.01)).toBe(3);
+  expect(limitSpeed(3, true, 0.1, 0.1)).toBe(3);
+  expect(speedFlash.value).toBe(flash + 2);
   expect(stateHash()).toBe(hash);
 });

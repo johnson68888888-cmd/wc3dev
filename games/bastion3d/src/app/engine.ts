@@ -81,7 +81,7 @@ import { groundTiles } from '../world/ground.ts';
 import { accountCrowd, crowdProbe } from '../zombies/crowd-compute.ts';
 import { zRender } from '../zombies/zombie-view.ts';
 import { Z, ZS, zSpawn } from '../zombies/zombies.ts';
-import { battleProbe, renderFraction, tickBattle } from './battle.ts';
+import { battleProbe, battleProgress, renderFraction, tickBattle } from './battle.ts';
 import {
   type EngineApi,
   type EngineBootOpts,
@@ -182,7 +182,8 @@ function frame(rdt: number): void {
       const full = !!playerDeputy().army;
       SESSION.speed = limitSpeed(SESSION.speed, full);
       received = tickBattle(loop, rdt * SESSION.speed * hs, SESSION.speed);
-      SESSION.speed = limitSpeed(SESSION.speed, full, performance.now() - t0 + received);
+      const ms = performance.now() - t0 + received;
+      SESSION.speed = limitSpeed(SESSION.speed, full, ms, battleProgress());
     }
     presentEvents();
     stepFx(rdt * SESSION.speed * hs);

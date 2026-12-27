@@ -10,10 +10,10 @@ export function stepSpeed(speed: number, dir: 1 | -1, full = false): number {
   return list[Math.min(list.length - 1, Math.max(0, i + dir))] ?? 1;
 }
 
-export function limitSpeed(speed: number, full: boolean, ms = 0): number {
+export function limitSpeed(speed: number, full: boolean, ms = 0, progress = 1): number {
   if (speed !== WATCH.fast) return speed;
   if (!full) return WATCH.normal;
-  if (ms <= WATCH.frameMs) return speed;
+  if (ms <= WATCH.frameMs && progress >= WATCH.minProgress) return speed;
   speedFlash.value++;
   return WATCH.normal;
 }

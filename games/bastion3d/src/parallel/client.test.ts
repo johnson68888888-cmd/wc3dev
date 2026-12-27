@@ -2,6 +2,7 @@
 // and failure during a command have a deterministic order, including replies queued in a previous match.
 import { createStepLoop } from '@wc3dev/core';
 import { afterEach, expect, it, vi } from 'vitest';
+import { WATCH } from '../data/settings.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { CMD, command, routeInput } from '../sim/commands.ts';
 import { newGame } from '../sim/game.ts';
@@ -193,6 +194,24 @@ it('keeps acknowledgements when a callback captures the following order', async 
   }
   expect(port.pending.map((p) => p.type)).toEqual(['save']);
   expect(ack).toHaveBeenCalledOnce();
+  client.close();
+});
+
+it('does not mistake outstanding turns or command-only replies for completed steps at 5x', async () => {
+  const { port, client, ready, loop } = session();
+  ready();
+  command({ t: 'halt', ids: [SOL[0].id], kind: 'hold' });
+  await Promise.resolve();
+  const writer = new BattleWriter();
+  const turn = port.turn();
+  expect(turn.step).toBe(false);
+  client.tick(loop, loop.dt * WATCH.windowSteps, WATCH.fast);
+  port.emit({ type: 'picture', step: false, frame: structuredClone(writer.write()), errors: [], log: [] });
+  expect(port.pending).toHaveLength(2);
+  client.tick(loop, loop.dt, WATCH.fast);
+  expect(client.progress).toBe(0);
+  client.tick(loop, loop.dt, WATCH.normal);
+  expect(client.progress).toBe(1);
   client.close();
 });
 
