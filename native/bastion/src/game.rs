@@ -138,13 +138,14 @@ impl Sim {
         }
     }
     fn stress(&mut self, r: &Rules) {
+        let cities = crate::seats::members(self.s.teams.bases).collect::<Vec<_>>();
         for (seat, count, inside, width) in [(self.s.acting, 4000, 20., 13.), (self.s.raider(), 10000, 36., 20.)] {
             for i in 0..count {
                 let a = i as f32 * 2.3999631;
                 let radius = inside + width * i as f32 / count as f32;
                 let q = P(math::sin(a) * radius * 1.32, math::cos(a) * radius);
                 let k = if count == 4000 {
-                    UnitKind::SOLDIERS[i % 4]
+                    UnitKind::SOLDIERS[i / cities.len() % 4]
                 } else if i % 23 == 0 {
                     UnitKind::FATTY
                 } else if i % 23 == 1 {
@@ -152,6 +153,7 @@ impl Sim {
                 } else {
                     UnitKind::WALKERS[i % 2]
                 };
+                let seat = if count == 4000 { cities[i % cities.len()] } else { seat };
                 self.s.spawn(r, seat, k, self.field.opening(q).unwrap_or(q), false);
             }
         }

@@ -136,6 +136,10 @@ impl BastionSim {
         self.core_mut().begin(seed as u32, level, mass)
     }
     #[func]
+    fn commanders(&mut self) -> bool {
+        self.core_mut().commanders().is_ok()
+    }
+    #[func]
     fn five(&mut self, formation: PackedFloat32Array, style: i32, tier: i32) -> bool {
         self.core_mut().five(formation.as_slice(), style as u8, tier as usize)
     }

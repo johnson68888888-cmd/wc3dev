@@ -2,6 +2,7 @@
 mod ai;
 pub use ai::{Domain, Orders, Ping};
 mod columns;
+mod drill;
 pub(crate) mod lobby;
 pub use columns::{Course, Source};
 mod mode;
@@ -98,6 +99,10 @@ impl crate::game::Sim {
             owner.kit.seed(seed, seat);
             owner.ai.next = 1 + i as u32;
             if cfg.base {
+                // Full selection in the allied army drill. Real matches start without delegated control.
+                if self.s.heavy && self.s.combined() && seat != self.s.acting && self.s.friendly(seat) {
+                    owner.grants = self.s.acting.bit();
+                }
                 owner.gold = r.preset.start_gold;
                 owner.wood = r.preset.start_wood;
                 let id = self.s.next();

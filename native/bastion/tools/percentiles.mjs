@@ -47,6 +47,7 @@ function summarize(run, scenario) {
     frame: p95(frames, 'dt_us'),
     logic: p95(steps, 'logic_us'),
     step,
+    aiMax: digits(Math.max(...steps.map((s) => s.ai ?? 0)) / 1000),
     packet: detail.packet,
     submit: p95(received, 'sim_packet_us'),
     viewportCPU: digits(average(frames, 'render_cpu_ms')),
@@ -55,14 +56,17 @@ function summarize(run, scenario) {
     foes: frames.at(-1).enemies,
   };
   const pass =
-    shape.main <= 1 && shape.gap <= 1.5 && (scenario === 'natural' || step <= (scenario === 'native' ? 6 : 10));
+    shape.main <= 1 &&
+    shape.gap <= 1.5 &&
+    shape.aiMax <= 2 &&
+    (scenario === 'natural' || step <= (scenario === 'native' ? 6 : 10));
   return { shape: { ...shape, pass }, detail };
 }
 const output = [];
 for (const run of readdirSync(root)
   .filter((s) => /^run\d+$/.test(s))
   .sort()) {
-  for (const name of ['native', 'five', 'natural']) {
+  for (const name of ['native', 'five', 'natural', 'eight']) {
     if (readdirSync(join(root, run)).includes(`${name}-frames.csv`)) output.push(summarize(run, name));
   }
 }
