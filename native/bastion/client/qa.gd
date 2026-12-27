@@ -187,7 +187,7 @@ func heroes()->void:
   click(Vector2(850,795),MOUSE_BUTTON_RIGHT)
   check(not game.s.leader.auto[0],"autocast disabled")
   action("skill0")
-  if i in [6,9]:click(w.pixel(Vector2(game.s.leader.x+3.,game.s.leader.z)))
+  if i in [Ids.unit("ranger"),Ids.unit("frost-knight")]:click(w.pixel(Vector2(game.s.leader.x+3.,game.s.leader.z)))
   check(game.s.leader.locked and game.s.leader.cd[0]>0,"cast, hero "+str(i))
   sim.advance(7)
   game.refresh(true)

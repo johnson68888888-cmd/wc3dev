@@ -114,6 +114,9 @@ impl Tables {
                 continue;
             }
             let plan: crate::rules::WavePlan = parse(&row.data, row)?;
+            if crate::war::lord(plan.unit) || crate::model::is_hero(plan.unit) || plan.unit == UnitKind::GHOUL {
+                return Err(format!("{} 波次只能使用独立作战的单位", row.file));
+            }
             if !(1..=1000).contains(&plan.number)
                 || !(1..=32000).contains(&plan.count)
                 || !(0.05..=3000.).contains(&plan.spread)
@@ -203,6 +206,7 @@ impl Tables {
         r.configure_profile();
         root["climate"]["night"]["len"] = json!(r.climate.night.len);
         r.verify().map_err(|e| format!("{} {e}", self.get("rules", "core:stores").unwrap().file))?;
+        self.references(&r)?;
         Ok((r, root))
     }
     pub(super) fn resolve(&self, selected: Option<profile::Preset>) -> Result<Catalog, String> {

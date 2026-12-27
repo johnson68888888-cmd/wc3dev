@@ -9,7 +9,7 @@ func mission(id:String)->Dictionary:
  if id in ["five","invasion"]:
   return {"mode":"siege","style":1 if id=="five" else 2,"tier":level}
  if id.begins_with("drill"):
-  return {"mode":"trial","hero":int(id[5]),"opponent":int(id.get_slice("-",1)) if "-" in id else hud.opponent}
+  return {"mode":"trial","hero":int(id.trim_prefix("drill").get_slice("-",0)),"opponent":int(id.get_slice("-",1)) if "-" in id else hud.opponent}
  return {"mode":"battle","seed":3,"level":level_value,"mass":id=="mass"}
 
 func simulation_lost()->void:

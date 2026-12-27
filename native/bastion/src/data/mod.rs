@@ -5,6 +5,7 @@ mod games;
 #[cfg(test)]
 mod parity;
 pub mod profile;
+mod references;
 mod roles;
 mod source;
 #[cfg(test)]

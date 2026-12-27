@@ -127,11 +127,12 @@ func open_game(id:String)->void:
   world.focus=Vector2(0.,8.)
   world.zoom=122.
  elif id.begins_with("drill"):
-  var opponent:int=int(id.get_slice("-",1)) if "-" in id else hud.opponent
+  var drill:=mission(id)
+  var opponent:int=drill.opponent
   hud.opponent=opponent
   if not threaded:
-   if opponent:sim.encounter(int(id[5]),opponent)
-   else:sim.trial(int(id[5]))
+   if opponent:sim.encounter(drill.hero,opponent)
+   else:sim.trial(drill.hero)
   world.zoom=30. if opponent else 24.
   if opponent:world.bearing=2.37
   world.focus=Vector2(1.2,15.35) if opponent else Vector2(0.,12.)

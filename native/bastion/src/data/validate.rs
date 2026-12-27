@@ -18,7 +18,7 @@ pub fn patch(table: &str, row: &Row, base: Option<&Row>) -> Result<(), String> {
         "presets" => {
             "name waves firstWave waveGap nightLen woodPerTree startGold startWood incomeMul terrMul buildSpeed fireSpread startRangers campMul heroXpMul zombieHp lootRate horde allies endless dayCycle trees"
         }
-        "waves" if base.is_none() => "number unit count spread",
+        "waves" if row.data["key"] != "core:curve" => "number unit count spread",
         "waves" | "rules" => {
             let prior = base.ok_or_else(|| format!("{} 未知规则", row.file))?;
             if table == "rules"
@@ -85,18 +85,28 @@ pub fn spec(row: &Row, unit: bool, assets: &Assets) -> Result<(), String> {
     )?;
     let icon = &row.data["icon"];
     let (cols, rows) = (icon[1].as_u64().unwrap_or(0), icon[2].as_u64().unwrap_or(0));
-    if !icon[0].is_string() || cols > 100 || rows > 100 || !icon[3].as_u64().is_some_and(|n| n < cols * rows) {
+    if !icon[0].as_str().is_some_and(source::id)
+        || cols > 100
+        || rows > 100
+        || !icon[3].as_u64().is_some_and(|n| n < cols * rows)
+    {
         return Err(format!("{} 无效头像", row.file));
     }
-    bounded(row, "hp", 0.001, 100_000_000.)?;
+    // Veteran and building health are rounded to whole points. A smaller maximum also breaks healing.
+    bounded(row, "hp", 1., 100_000_000.)?;
     bounded(row, "armor damage", 0., 1_000_000.)?;
     bounded(row, "gold wood", 0., 100_000.)?;
     bounded(row, "pop", 0., 1000.)?;
     bounded(row, "range sight splash", 0., 128.)?;
-    if !row.data["art"].as_str().is_some_and(|k| !k.is_empty() && !k.contains(['/', '\\', '.'])) {
+    if !row.data["art"].as_str().is_some_and(source::id)
+        || row.data.get("model").is_some_and(|v| !v.as_str().is_some_and(source::id))
+    {
         return Err(format!("{} 无效的模型标识", row.file));
     }
-    bounded(row, "rate", 0.001, 3600.)?;
+    bounded(row, "rate", 0.5 / crate::model::HZ as f64, 3600.)?;
+    if row.data["min"].as_f64() > row.data["range"].as_f64() {
+        return Err(format!("{} 最小攻击距离超过射程", row.file));
+    }
     bounded(row, "range splash sight min shot high noise height seconds", 0., 4096.)?;
     bounded(row, "arc", -1., 1024.)?;
     if row.data["name"].as_str().is_none_or(|n| n.is_empty() || n.len() > 120) {
@@ -112,16 +122,26 @@ pub fn spec(row: &Row, unit: bool, assets: &Assets) -> Result<(), String> {
             row,
             "scalesWithWaves tone warm wild role regen mana manaRegen speed body stride scale bdmg crit mul evade taunt factor yaw cap spoils gear skill siege veteran",
         )?;
+        if !row.data["warm"].is_boolean()
+            || !row.data["tone"].is_string()
+            || !row.data["gear"].as_array().is_some_and(|v| v.iter().all(|k| k.as_str().is_some_and(source::id)))
+        {
+            return Err(format!("{} 兵种素材格式无效", row.file));
+        }
+        if row.data["skill"] == "core:acid" {
+            bounded(row, "shot", 0.01, 4096.)?;
+        }
         bounded(row, "body stride", 0.001, 100.)?;
         bounded(row, "regen mana manaRegen speed bdmg mul taunt factor cap", 0., 1_000_000.)?;
         bounded(row, "crit evade", 0., 1.)?;
         bounded(row, "yaw", -100., 100.)?;
         bounded(row, "speed", 0., 100.)?;
         let scale = &row.data["scale"];
-        if !scale
-            .as_array()
-            .is_some_and(|v| v.len() == 2 && v.iter().all(|n| n.as_f64().is_some_and(|n| n > 0. && n <= 100.)))
-        {
+        if !scale.as_array().is_some_and(|v| {
+            v.len() == 2
+                && v[0].as_f64() <= v[1].as_f64()
+                && v.iter().all(|n| n.as_f64().is_some_and(|n| n > 0. && n <= 100.))
+        }) {
             return Err(format!("{} 无效模型比例", row.file));
         }
         if !matches!(

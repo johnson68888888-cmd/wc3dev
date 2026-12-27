@@ -258,3 +258,5 @@ fn four_presets_are_complete_and_only_seven_rules_have_player_overrides() {
     assert!(c.notices[0].contains("presets.jsonl:1"));
     assert_eq!(c.presets["core:builder"].build_speed, 1.5);
 }
+#[path = "references_tests.rs"]
+mod references;

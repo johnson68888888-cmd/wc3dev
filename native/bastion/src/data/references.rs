@@ -1,0 +1,73 @@
+//! Check relations that require more than one resolved row, including every inherited upgrade.
+use super::*;
+use crate::model::ticks;
+impl Tables {
+    pub(super) fn references(&self, r: &Rules) -> Result<(), String> {
+        for (key, period) in [("core:ministry", r.ministry.interval), ("core:burn", r.burn.tick)] {
+            if ticks(period) == 0 {
+                return Err(format!("{} 间隔不足一个模拟步", self.get("rules", key)?.file));
+            }
+        }
+        if !(0.0..crate::world::ARENA as f32 * 0.5).contains(&r.distance) {
+            return Err(format!("{} 开局站位超出地图", self.get("rules", "core:distance")?.file));
+        }
+        for (key, d) in r.keys.units.iter().zip(r.units.iter()) {
+            let row = self.get("units", key)?;
+            if d.spoils >= r.stores.source.len() {
+                return Err(format!("{} 无效掉落来源", row.file));
+            }
+            if let Some(model) = row.data.get("model")
+                && !self.listed("units").any(|(_, u)| u.data["art"] == *model)
+            {
+                return Err(format!("{} 未知模型引用 {model}", row.file));
+            }
+            if d.contract || key.starts_with("core:hire-") {
+                let origin = r.maps.iter().any(|m| {
+                    if d.unique {
+                        m.layer.camps.iter().any(|c| c.id.as_ref() == Some(&d.origin))
+                    } else {
+                        m.layer.sites.iter().any(|v| v.skin == d.origin)
+                    }
+                });
+                if !d.contract || !origin || !row.data["melee"].is_boolean() || !row.data["unique"].is_boolean() {
+                    return Err(format!("{} 招募来源或契约字段无效 {}", row.file, d.origin));
+                }
+            }
+        }
+        for (i, key) in r.keys.buildings.iter().enumerate() {
+            let k = Building::at(i);
+            let row = self.get("buildings", key)?;
+            if let Some(topic) = crate::research::Knowledge::project(k) {
+                let def = &r.studies.subjects[topic];
+                if def.place != k || def.fees.len() != r.designs[k].len() {
+                    return Err(format!("{} 建筑升级与研究等级不符", row.file));
+                }
+            }
+            let extra = if k == Building::TOWER { r.studies.fx.merlon.posts } else { 0 };
+            for d in std::iter::once(&r.buildings[k]).chain(&r.designs[k]) {
+                if d.perches.len() < d.garrison.saturating_add(extra) {
+                    return Err(format!("{} 驻军数量超过模型挂点", row.file));
+                }
+                self.train_list(r, row, k, d)?;
+            }
+        }
+        Ok(())
+    }
+    fn train_list(&self, r: &Rules, row: &Row, k: Building, d: &Spec) -> Result<(), String> {
+        for (i, &kind) in d.train.iter().enumerate() {
+            let v = &r.units[kind];
+            if crate::war::lord(kind)
+                || kind == UnitKind::GHOUL
+                || d.train[..i].contains(&kind)
+                || matches!(k, Building::LODGE | Building::LORD_ALTAR)
+                    && (!v.contract || v.unique != (k == Building::LORD_ALTAR))
+            {
+                let key = &r.keys.units[kind.index()];
+                let unit = self.get("units", key)?;
+                let file = if unit.data["trainAt"] == row.data["key"] { &unit.file } else { &row.file };
+                return Err(format!("{file} 不能在此处招募 {key} 或重复配置"));
+            }
+        }
+        Ok(())
+    }
+}

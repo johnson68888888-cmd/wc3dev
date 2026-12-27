@@ -72,6 +72,19 @@ test('kind references in rules, tests and the Godot client have names', () => {
   expect('g.s.units[0].k == UnitKind::RANGER').not.toMatch(literalKind);
 });
 
+test('Godot never decodes troop types as one digit or selects a hero by slot number', () => {
+  const client = paths.filter((p) => p.endsWith('.gd'));
+  const shortcut = /(?:sim\.(?:trial|encounter)\(|"hero":)int\(id\[\d+\]\)|"drill\d/;
+  expect(violations(client, shortcut)).toEqual([]);
+  for (const file of client) {
+    const kinds = /for (\w+) in Ids\.(?:heroes|lords|halls|walls|plans):((?:\n {2}[^\n]*)+)/g;
+    for (const [, id, block] of (code.get(file) ?? '').matchAll(kinds)) {
+      const literal = new RegExp(`\\b${id}\\s*(?:[!=<>]=?|in\\s*\\[)\\s*\\d`);
+      expect(block, file).not.toMatch(literal);
+    }
+  }
+});
+
 test('rule math and random streams are portable and independent of the host', () => {
   const rules = core.filter((p) => !testFile.test(p) && !p.endsWith('math.rs') && !p.startsWith('src/bin/'));
   const systemMath = new RegExp(
