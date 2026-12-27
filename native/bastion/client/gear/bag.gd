@@ -127,7 +127,7 @@ func level_mark(i:int,box:Rect2,g)->void:
  var t:=0
  for q in rules.stores.upgrade.tiers:t+=1 if up>=q else 0
  var tint:Color=UP_TINT[clampi(t-1,0,3)]
- if t>1:rim(box,tint)
+ if t>1:rim(box.grow(1.),tint)
  if t>2:
   for q in 4:rim(box.grow(-1.-q),Color(tint,.34-.08*q))
  var age:=2.
