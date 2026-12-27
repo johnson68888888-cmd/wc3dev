@@ -14,7 +14,7 @@ impl Field {
         for &(i, id) in &self.gates {
             self.passable[i] = if self.teams.friendly(seat, id) { 0 } else { self.cells[i] }
         }
-        flood(&self.passable, &mut self.work, dist);
+        flood(&self.passable, &mut self.work, dist, &mut []);
         if self.teams.foes(seat) & self.teams.bases == 0 {
             return;
         }

@@ -230,9 +230,9 @@ impl Sim {
         let viewer = &s.seats[s.acting];
         let home = s.centre();
         let site = self.site_index(self.ui.site).map_or(0, |i| self.s.sites[i].id);
-        let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
+        let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.phase().start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.phase().number,"next":s.phase().next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
-   "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
+   "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.phase().direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
         let extra = json!({"company":s.company(r,totals),"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
    "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon});
         if let Value::Object(m) = extra {

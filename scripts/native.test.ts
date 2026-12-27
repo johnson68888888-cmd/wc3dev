@@ -145,14 +145,14 @@ test('input adapters and AI cannot write world resources, troops or sites direct
   );
   const direct = new RegExp(
     /\b(?:self|g|game|sim)(?:\.game)?\.s\.(?!seats\[\w+\]\.ai\.(?:next|actions|plan)\b)/.source +
-      /(?:units|sites|seats|wave|shots|streams|trees|end|winner|step|tactics|camps)\b/.source +
+      /(?:units|sites|seats|waves?|shots|streams|trees|end|winner|step|tactics|camps)\b/.source +
       /(?:\s*\[[^\]\n]+\]|\s*\.\w+)*\s*/.source +
       /(?:[+*/%-]?=(?!=)|\.(?:push|clear|retain|remove|insert|append|extend)\()/.source,
   );
   expect(violations(inputs, direct)).toEqual([]);
   expect('g.s.seats[id].gold -= 50').toMatch(direct);
   expect('self.s.units.push(body)').toMatch(direct);
-  expect('g.s.wave.next = 100').toMatch(direct);
+  expect('g.s.waves[0].next = 100').toMatch(direct);
   // Scheduling is local to the controller and counted in the step budget.
   expect('g.s.seats[id].ai.next = g.s.step + delay').not.toMatch(direct);
   expect(read('src/seats/ai.rs')).toContain('self.ai_order(');

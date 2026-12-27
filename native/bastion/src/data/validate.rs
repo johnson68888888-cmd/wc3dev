@@ -180,6 +180,15 @@ pub fn spec(row: &Row, unit: bool, assets: &Assets) -> Result<(), String> {
 }
 pub fn curve(row: &Row) -> Result<(), String> {
     let v = &row.data;
+    let factors: [f32; crate::seats::COMMANDERS] = super::build::parse(&v["cooperation"], row)?;
+    let twin: [crate::seats::Course; 2] = super::build::parse(&v["twin"], row)?;
+    if factors[0] != 1.
+        || factors.iter().any(|c| !(1.0..=8.).contains(c))
+        || factors.windows(2).any(|v| v[0] >= v[1])
+        || twin.iter().any(|t| !t.valid())
+    {
+        return Err(format!("{} 无效合作倍率或双路尸潮参数", row.file));
+    }
     for (group, k, max) in [
         ("size", "base", 32000.),
         ("size", "perWave", 32000.),

@@ -10,7 +10,7 @@ pub(super) fn groups(r: &Rules, levels: &[u8]) -> Mode {
         m.seats[0].spawn = r.maps[0].home;
         return m;
     }
-    m.waves = None;
+    m.waves.clear();
     m.guards = None;
     m.victory = Victory::LastTeam;
     m.treaties.clear();
@@ -48,9 +48,9 @@ fn full_solo_and_skirmish() {
             g.step(&r);
             g.s.events.rows.clear();
         }
-        println!("result {levels:?} step={} wave={} winner={:?}", g.s.step, g.s.wave.number, g.s.winner);
+        println!("result {levels:?} step={} wave={} winner={:?}", g.s.step, g.s.phase().number, g.s.winner);
         if levels.len() == 1 {
-            assert_eq!(g.s.wave.number, 9);
+            assert_eq!(g.s.phase().number, 9);
             let a = &g.s.seats[g.s.acting];
             assert!(a.ai.plan.as_ref().unwrap().work.iter().all(|&n| n > 0));
             assert!(a.leader.level > 1 && a.tech.levels.iter().any(|&lv| lv > 0));

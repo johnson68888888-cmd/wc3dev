@@ -25,7 +25,7 @@ fn melee(r: &mut Rules) {
         .enumerate()
         .map(|(i, x)| new_slot(&base, i as u8, Controller::Human, x, i as u8 + 1))
         .collect();
-    m.waves = None;
+    m.waves.clear();
     m.guards = None;
     m.treaties.clear();
     m.victory = Victory::LastTeam;
@@ -102,7 +102,7 @@ fn play(r: &Rules) {
         "{} at step {} wave {} winner {:?}, {} inputs, {} checks, actors {result:?}",
         r.mode.key,
         g.s.step,
-        g.s.wave.number,
+        g.s.phase().number,
         g.s.winner,
         g.history.orders.len(),
         points.len()
@@ -111,7 +111,7 @@ fn play(r: &Rules) {
     assert!(g.s.winner.is_some());
     if r.mode.victory == Victory::LastTeam {
         assert_eq!(g.s.live_seats().count(), 1);
-        assert_eq!(g.s.wave.number, 0);
+        assert_eq!(g.s.phase().number, 0);
     }
     for ai in members(g.s.teams.ai) {
         assert!(g.s.seats[ai].ai.actions >= 4)

@@ -83,6 +83,30 @@ func ancient_title(a:Dictionary)->void:
  tx(ability,pt.x,pt.y-13,18,color,title,true)
  bar(Rect2(pt.x-57,pt.y+3,114,9),a.hp,color)
 
+const BEARINGS=["北","东","南","西"]
+func split_progress()->void:
+ var list:Array=state.company.columns
+ for i in list.size():
+  var column:Dictionary=list[i]
+  var y:=17+i*27
+  var last:bool=column.number>=rules.waves
+  var due:bool=column.active or last
+  var label:="最终波" if last else "第 %d 波"%int(column.number+(0 if due else 1))
+  tx(BEARINGS[int(column.side)]+"路",681,y,17,GOLD,title)
+  tx(label,780,y,17,TITLE,title,true)
+  var timer:="迎战" if due else clock_text(column.next+19)
+  tx(timer,899,y,18,EMBER if due or column.next<=400 else INK,title if due else numbers,true)
+ note("block",Rect2(652,0,293,62),["两路尸潮","各有 %d 波，倒计时独立。"%rules.waves])
+
+func current_bearing()->int:
+ var side:=int(state.direction)
+ var time:=0
+ for column in state.company.columns:
+  if column.start>time:
+   side=int(column.side)
+   time=int(column.start)
+ return side
+
 func wave_info()->void:
  if state.matchup>0:
   for a in state.ancients:
@@ -91,6 +115,9 @@ func wave_info()->void:
  if not state.company.wave:
   tx("混战   ·   %d 座城池存续"%state.company.cities,800,30,22,TITLE,title,true)
   note("block",Rect2(655,3,291,57),["胜利条件","摧毁所有敌对城主的指挥中心。"])
+  return
+ if state.company.columns.size()>1:
+  split_progress()
   return
  var last:bool=state.wave>=rules.waves
  var hue:=EMBER if state.next<=400 and not last else TITLE

@@ -16,9 +16,9 @@ fn every_deployed_map_accepts_its_recommendation_and_all_directions() {
             let row = g.field.lanes.row(side);
             assert!(!row.is_empty(), "{} missing direction {side}", entry.id);
             assert!(row.iter().all(|p| g.field.free(*p) && g.field.dist[p.cell()] < u16::MAX));
-            g.s.wave.direction = side;
+            g.s.waves[0].direction = side;
             for _ in 0..50 {
-                g.arrive(&r, Some(UnitKind::WALKER));
+                g.arrive(&r, 0, Some(UnitKind::WALKER));
                 let p = g.s.units.last().unwrap().pos;
                 assert!(g.field.free(p) && g.field.dist[p.cell()] < u16::MAX);
             }
@@ -44,7 +44,7 @@ fn switch_from_plains_through_arena_and_replay_the_same_invasion() {
     let (r, mut g) = setup();
     let entry = &r.maps[5];
     g.expedition(&r, 5, entry.home, 1., true, 2).unwrap();
-    g.s.wave.next = 1;
+    g.s.waves[0].next = 1;
     run(&mut g, &r, 40);
     let saved = g.save();
     run(&mut g, &r, 70);

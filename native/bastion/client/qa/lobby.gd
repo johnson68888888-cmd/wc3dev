@@ -30,12 +30,17 @@ func configure()->void:
  check(ui.towns[1].spot==2 and ui.towns[2].spot==1,"exchange towns on map")
  await edit(2,0,0)
  check(ui.participants().size()==2 and ui.allowed_to_start(),"close city")
+ action("double")
+ await frames()
+ action("rivals")
+ await frames()
  ui.remember_table()
  action("format0")
  await frames()
  ui.prepare_lobby(true)
  await frames()
  check(ui.local_town()==1 and ui.towns[1].spot==2 and ui.towns[2].kind==0,"remember settings")
+ check(ui.rival_columns and ui.split_columns,"remember split rivals")
  action("plot6")
  await frames()
  check(ui.towns.size()==3,"small map capacity")
@@ -52,7 +57,11 @@ func launch(preset:int)->void:
  if preset==3:
   await edit(2,0,1)
   action("uncover")
+  action("double")
   await frames()
+  action("rivals")
+  await frames()
+  await shot("lobby-columns")
  if preset==2:await shot("lobby-skirmish")
  action("found")
  if not await wait_for(arrived,"deploy "+str(preset)):return
@@ -63,7 +72,14 @@ func launch(preset:int)->void:
  check(own,"player town position")
  if preset==3:check(game.s.sites.size()==3,"all three bases visible without mist")
  if preset==1:await coalition()
- if preset==3:await target()
+ if preset==3:
+  var list:Array=game.s.company.columns
+  check(list.size()==2 and list[1].next-list[0].next==300,"separate wave timers")
+  if list.size()==2:
+   var flags:Array=game.s.company.flags
+   check(flags[list[0].seat].team!=flags[list[1].seat].team,"rival hordes")
+  await shot("columns")
+  await target()
  action("speed4")
  action("pause")
  await wait_for(func():return game.s.step>=100,"active match")

@@ -117,6 +117,8 @@ pub struct Stage {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Waves {
+    pub cooperation: [f32; crate::seats::COMMANDERS],
+    pub twin: [crate::seats::Course; 2],
     pub stage: Stage,
     pub size: Scale,
     pub spread: Scale,

@@ -9,33 +9,33 @@ fn passage_opens_only_when_the_final_wave_and_boss_are_finished() {
     let seat = s.raider();
     let p = P(24.5, 0.5);
     s.spawn(&r, seat, UnitKind::WALKER, p, false);
-    assert_eq!(s.last_approach(&r), None);
-    s.wave.number = r.waves;
-    s.wave.remaining = 1;
-    assert_eq!(s.last_approach(&r), None);
-    s.wave.remaining = 0;
-    s.wave.extra.push((5, SPITTER));
-    assert_eq!(s.last_approach(&r), None);
-    s.wave.extra.clear();
-    s.wave.king_at = 1;
-    assert_eq!(s.last_approach(&r), None);
-    s.wave.king_at = 0;
+    assert_eq!(s.last_approach(&r, 0), None);
+    s.waves[0].number = r.waves;
+    s.waves[0].remaining = 1;
+    assert_eq!(s.last_approach(&r, 0), None);
+    s.waves[0].remaining = 0;
+    s.waves[0].extra.push((5, SPITTER));
+    assert_eq!(s.last_approach(&r, 0), None);
+    s.waves[0].extra.clear();
+    s.waves[0].king_at = 1;
+    assert_eq!(s.last_approach(&r, 0), None);
+    s.waves[0].king_at = 0;
     s.spawn(&r, seat, KING, p, false);
-    assert_eq!(s.last_approach(&r), None);
+    assert_eq!(s.last_approach(&r, 0), None);
     s.units[1].hp = 0.;
-    assert_eq!(s.last_approach(&r), Some((seat, true)));
+    assert_eq!(s.last_approach(&r, 0), Some((seat, true)));
     for _ in 0..r.zombie.stragglers {
         s.spawn(&r, seat, UnitKind::WALKER, p, false)
     }
-    assert_eq!(s.last_approach(&r), Some((seat, false)));
+    assert_eq!(s.last_approach(&r, 0), Some((seat, false)));
     r.preset.endless = true;
-    assert_eq!(s.last_approach(&r), None);
+    assert_eq!(s.last_approach(&r, 0), None);
 }
 #[test]
 fn a_sleeper_stays_asleep_while_the_last_attacker_keeps_walking() {
     let (r, mut g) = setup();
     g.s.units.clear();
-    g.s.wave.number = r.waves;
+    g.s.waves[0].number = r.waves;
     let seat = g.s.raider();
     let resting = P(36.5, 0.5);
     g.s.spawn(&r, seat, UnitKind::FATTY, resting, true);
@@ -53,7 +53,7 @@ fn a_sleeper_stays_asleep_while_the_last_attacker_keeps_walking() {
 fn a_blocked_diagonal_uses_an_open_cardinal_and_cannot_jump_the_corner() {
     let (r, mut g) = setup();
     g.s.units.clear();
-    g.s.wave.number = r.waves;
+    g.s.waves[0].number = r.waves;
     let seat = g.s.raider();
     let start = P(10.01, 10.01);
     for p in [P(9.5, 10.5), P(10.5, 9.5)] {

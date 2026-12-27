@@ -116,7 +116,7 @@ func top()->void:
  if not state.company.watch:btn("academy","科技   F3",Rect2(200,85,116,39),academy,["城防与科技","查看研究、全城升级和进度"])
  if game.paused and not game.dialog:tx("空格开始演练" if (state.trial or state.war.mode>0) and not state.step else "已暂停",800,107,23,LIGHT,title,true)
  elif state.wave>0 and state.foes>0 and state.step<game.alert_until:
-  tx(["北面","东面","南面","西面"][int(state.direction)]+"出现尸潮",800,108,29,EMBER,title,true)
+  tx(["北面","东面","南面","西面"][current_bearing()]+"出现尸潮",800,108,29,EMBER,title,true)
 
 func console_bar()->void:
  frame(Rect2(-6,693,1612,214))
@@ -138,7 +138,7 @@ func console_bar()->void:
  tx("守军  %d"%state.allies,221,777,16,INK)
  tx(("来袭  %d" if state.company.wave else "发现敌军  %d")%state.foes,221,808,16,EMBER if state.foes else DIM)
  if state.trial or state.war.mode>0:btn("retry","重置演练",Rect2(220,840,129,36))
- elif state.company.wave:btn("skip","提前迎战",Rect2(220,840,129,36),false,["提前迎战","下一波尸潮将立即出现"],false,state.wave<rules.waves)
+ elif state.company.wave:btn("skip","提前迎战",Rect2(220,840,129,36),false,["提前迎战","下一波尸潮将立即出现"],false,state.company.canSkip)
  else:btn("company","战场各方",Rect2(220,840,129,36),company_open)
  line(374,715,0,162)
  selection()

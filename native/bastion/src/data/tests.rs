@@ -154,7 +154,7 @@ fn later_layers_override_in_list_order_including_buildings_waves_and_rules() {
     g.start(r, 7, 1., false);
     g.command(r, r#"{"op":"skip"}"#).unwrap();
     g.step(r);
-    assert_eq!(g.s.wave.count, 30);
+    assert_eq!(g.s.waves[0].count, 30);
     assert_eq!(g.s.units.last().unwrap().k, UnitKind::RUNNER);
 }
 #[test]

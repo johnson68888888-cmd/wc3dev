@@ -46,6 +46,10 @@ func map_act(id:String)->bool:
   region_select(region,true)
  elif not sheet_open:return false
  elif roster_act(id):pass
+ elif id=="single" or id=="double":
+  split_columns=with_horde and id=="double"
+  if not split_columns:rival_columns=false
+ elif id=="joint" or id=="rivals":rival_columns=split_columns and id=="rivals"
  elif id=="back":sheet_open=false
  elif id=="arena" or id=="found":
   if id=="found":
@@ -134,6 +138,14 @@ func chart_panel()->void:
  tx("战前部署",47,51,45,TITLE,brush)
  tx("选择战场与城主",263,56,20,GOLD,title)
  btn("back","返回主菜单",Rect2(1389,30,166,44))
+ if with_horde:
+  tx("来袭尸潮",504,52,19,GOLD,title)
+  btn("single","一股",Rect2(600,30,91,44),not split_columns,["一股尸潮","按战场地形选择来袭方向。"])
+  btn("double","两股",Rect2(699,30,91,44),split_columns,["两股尸潮","南北两路各占一半，错开十五秒来袭。"])
+  if split_columns:
+   tx("双方关系",854,52,19,GOLD,title)
+   btn("joint","同队",Rect2(951,30,90,44),not rival_columns)
+   btn("rivals","互相敌对",Rect2(1049,30,124,44),rival_columns,["互相敌对","两股尸潮相遇时也会互相攻击。"])
  format_row()
  map_list()
  frame(Rect2(286,182,520,550))

@@ -18,6 +18,8 @@ var fog_enabled:=true
 var home:=Vector2.ZERO
 var towns:Array=[]
 var with_horde:=true
+var split_columns:=false
+var rival_columns:=false
 var selected_town:=0
 var editing:=-1
 var row_open:=0
@@ -44,6 +46,8 @@ func active_format()->int:
 
 func choose_format(index:int)->void:
  with_horde=index!=2
+ split_columns=false
+ rival_columns=false
  towns.clear()
  for i in points().size():
   var kind:=1 if i==0 else (2 if index!=0 and i<3 else 0)
@@ -116,7 +120,7 @@ func founding(level_value:float)->Dictionary:
   var c:Color=FLAGS[t.flag]
   team_list.append({"human":t.kind==1,"team":t.team+1,"color":[c.r8,c.g8,c.b8],"level":t.skill+1,"start":t.spot})
  return {"mode":"map","key":region,"p":[home.x,home.y],"level":level_value,"fog":fog_enabled,
-  "sky":sky,"waves":with_horde,"towns":team_list}
+  "sky":sky,"waves":with_horde,"split":split_columns,"rivals":rival_columns,"towns":team_list}
 
 func table_path()->String:
  return game.slot.get_base_dir().path_join("qa-council.json") if game.qa else "user://council.json"
@@ -125,7 +129,7 @@ func remember_table()->void:
  var file:=FileAccess.open(table_path(),FileAccess.WRITE)
  if file:
   file.store_string(JSON.stringify({"map":region,"sky":sky,"fog":fog_enabled,"level":game.level,
-   "x":home.x,"z":home.y,"waves":with_horde,"towns":towns}))
+   "x":home.x,"z":home.y,"waves":with_horde,"split":split_columns,"rivals":rival_columns,"towns":towns}))
   file.close()
 
 func valid_field(d:Dictionary,k:String,n:int)->bool:
@@ -150,6 +154,8 @@ func prepare_lobby(verify:=false)->void:
  region=int(session.map)
  towns=session.towns
  with_horde=session.waves
+ split_columns=with_horde and session.get("split",false)==true
+ rival_columns=split_columns and session.get("rivals",false)==true
  sky=int(session.sky)
  game.level=int(session.level)
  fog_enabled=session.fog

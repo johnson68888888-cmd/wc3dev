@@ -1,7 +1,9 @@
 //! Staged waves with independent arrival and attack clocks.
+mod columns;
 use crate::math;
 use crate::rules::Mix;
 use crate::{game::Sim, model::*};
+pub(crate) use columns::clocks;
 fn mix(d: &Mix, n: u32) -> f32 {
     if n < d.from { 0. } else { d.base + (n - d.from) as f32 * d.per_wave }
 }
@@ -12,15 +14,12 @@ impl Wave {
 }
 impl State {
     /// The public wave has fully arrived, including reinforcements. The last survivors must still fight.
-    pub(crate) fn last_approach(&self, r: &Rules) -> Option<(SeatId, bool)> {
-        if !r.final_wave(self.wave.number)
-            || self.wave.remaining != 0
-            || self.wave.king_at != 0
-            || !self.wave.extra.is_empty()
-        {
+    pub(crate) fn last_approach(&self, r: &Rules, index: usize) -> Option<(SeatId, bool)> {
+        let w = self.waves.get(index)?;
+        if !r.final_wave(w.number) || w.remaining != 0 || w.king_at != 0 || !w.extra.is_empty() {
             return None;
         }
-        let seat = self.mode.waves?;
+        let seat = self.mode.waves[index].seat;
         if self.teams.guided(seat) {
             return None;
         }
@@ -37,10 +36,12 @@ impl State {
     }
 }
 impl Sim {
-    fn begin_wave(&mut self, r: &Rules) {
-        let direction = self.wave_side(r);
-        let w = &mut self.s.wave;
+    fn begin_wave(&mut self, r: &Rules, i: usize) {
+        let direction = self.s.mode.waves[i].approach.direction.side().unwrap_or_else(|| self.wave_side(r));
+        let factor = self.s.factor(r, i);
+        let w = &mut self.s.waves[i];
         w.direction = direction;
+        w.targets.clear();
         w.number += 1;
         w.start = self.s.step;
         let last = r.final_wave(w.number);
@@ -52,22 +53,27 @@ impl Sim {
         } else {
             size.base + size.per_wave * w.number as f32
         };
-        w.count = (math::round(base * self.s.difficulty) as u32).min(MAX_BODIES as u32);
+        w.count = (math::round(base * self.s.difficulty * factor) as u32).min(MAX_BODIES as u32);
         w.remaining = w.count;
         w.next = w.start + r.gap * HZ;
         if last {
             w.king_at = w.start + r.wave.boss_delay * HZ
         }
-        self.night_queue(r);
-        self.s.emit(Event::Wave(self.s.wave.number));
+        self.night_queue(r, i, factor);
+        self.s.emit(Event::Wave(self.s.waves[i].number));
     }
     pub fn wave_clock(&mut self, r: &Rules) {
-        let t = self.s.step;
-        if !r.final_wave(self.s.wave.number) && t >= self.s.wave.next {
-            self.begin_wave(r)
+        for i in 0..self.s.waves.len() {
+            self.column_clock(r, i)
         }
-        self.night_arrivals(r);
-        let w = &self.s.wave;
+    }
+    fn column_clock(&mut self, r: &Rules, i: usize) {
+        let t = self.s.step;
+        if !r.final_wave(self.s.waves[i].number) && t >= self.s.waves[i].next {
+            self.begin_wave(r, i)
+        }
+        self.night_arrivals(r, i);
+        let w = &self.s.waves[i];
         if !r.final_wave(w.number) && w.next == t + r.wave.warn_before * HZ {
             self.s.events.push(self.s.step, Event::Warning)
         }
@@ -83,22 +89,34 @@ impl Sim {
             });
             let due = ((u64::from(t - w.start + 1) * u64::from(w.count)) / u64::from(time) + 1).min(u64::from(w.count))
                 as u32;
-            while self.s.wave.count - self.s.wave.remaining < due {
-                self.arrive(r, plan.map(|v| v.unit));
-                self.s.wave.remaining -= 1;
+            while self.s.waves[i].count - self.s.waves[i].remaining < due {
+                self.arrive(r, i, plan.map(|v| v.unit));
+                self.s.waves[i].remaining -= 1;
             }
         }
-        if self.s.wave.king_at == t {
-            self.arrive(r, Some(KING));
-            self.s.wave.king_at = 0;
+        if self.s.waves[i].king_at == t {
+            self.arrive(r, i, Some(KING));
+            self.s.waves[i].king_at = 0;
         }
     }
-    pub fn arrive(&mut self, r: &Rules, kind: Option<UnitKind>) {
-        let n = self.s.wave.number;
-        let side = (self.s.wave.direction
-            + if n >= r.wave.two_sides_from && self.s.streams.spawn.unit() > 0.5 { 2 } else { 0 })
+    pub fn arrive(&mut self, r: &Rules, i: usize, kind: Option<UnitKind>) {
+        if self.s.units.len() >= MAX_BODIES {
+            return;
+        }
+        let n = self.s.waves[i].number;
+        let side = (self.s.waves[i].direction
+            + if self.s.mode.waves[i].approach.direction.side().is_none()
+                && n >= r.wave.two_sides_from
+                && self.s.streams.spawn.unit() > 0.5
+            {
+                2
+            } else {
+                0
+            })
             % 4;
-        let p = self.wave_point(r, side);
+        let owner = self.s.mode.waves[i].seat;
+        let goal = self.s.assign_front(i);
+        let p = self.wave_point(r, side, goal);
         let roll = self.s.streams.spawn.unit();
         let fat = mix(&r.wave.fats, n);
         let k = if let Some(k) = kind {
@@ -111,8 +129,8 @@ impl Sim {
             UnitKind::WALKERS[(self.s.streams.spawn.unit() > 0.5) as usize]
         };
         let at = self.field.opening(p).unwrap_or(p);
-        if self.s.units.len() < MAX_BODIES && self.s.can_arrive(r, self.s.raider(), k) {
-            self.s.spawn(r, self.s.raider(), k, at, false)
+        if self.s.can_arrive(r, owner, k) {
+            self.s.spawn(r, owner, k, at, false)
         }
     }
     pub fn losses(&mut self, r: &Rules) {
@@ -133,7 +151,7 @@ impl Sim {
             self.s.seats[b.seat].tech.jobs.retain(|j| j.site != b.id);
             self.changed = true;
             self.s.emit(Event::Removed(b.id));
-            if b.k == Building::HOUSE && self.s.mode.waves.is_some() {
+            if b.k == Building::HOUSE && !self.s.mode.waves.is_empty() {
                 let n = if self.s.seats[b.seat].tech.active(crate::research::MILITIA)
                     || self.s.seats[b.seat].tech.level(Building::HOUSE) > 0
                 {
@@ -143,7 +161,11 @@ impl Sim {
                 };
                 for j in 0..n {
                     let a = j as f32 * 2.4;
-                    self.s.spawn(r, self.s.raider(), UnitKind::WALKER, b.p.offset(math::cos(a), math::sin(a)), false);
+                    if self.s.units.len() >= MAX_BODIES {
+                        break;
+                    }
+                    let source = self.s.mode.waves[(b.id as usize + j) % self.s.mode.waves.len()].seat;
+                    self.s.spawn(r, source, UnitKind::WALKER, b.p.offset(math::cos(a), math::sin(a)), false);
                 }
             }
         }
@@ -157,6 +179,7 @@ impl Sim {
             .filter(|&s| !self.s.seats[s].eliminated)
             .fold(0, |m, id| m | self.s.teams.foes(id));
         let width = self.s.width();
+        let loot_wave = self.s.phase().number;
         self.s.units.retain_mut(|u| {
             if u.alive() {
                 if u.seat.in_set(foes) && !u.asleep && u.camp == 0 {
@@ -178,7 +201,7 @@ impl Sim {
                             source,
                             (u.pos, width),
                             self.s.step,
-                            self.s.wave.number,
+                            loot_wave,
                             owner.hero.map(|h| h.hero_slot()),
                         );
                         owner.gold = (owner.gold + r.units[u.k].gold).min(99_999_999);
@@ -201,10 +224,11 @@ impl Sim {
             return;
         }
         if self.s.mode.victory == crate::seats::Victory::SurviveWaves
-            && r.final_wave(self.s.wave.number)
-            && self.s.wave.remaining == 0
-            && self.s.wave.extra.is_empty()
-            && self.s.wave.king_at == 0
+            && self
+                .s
+                .waves
+                .iter()
+                .all(|w| r.final_wave(w.number) && w.remaining == 0 && w.extra.is_empty() && w.king_at == 0)
             && !live
         {
             self.s.survive()

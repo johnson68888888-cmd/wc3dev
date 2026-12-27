@@ -1,7 +1,9 @@
 //! A seat owns one independent economy, technology tree, vision mask, hero, inventory and controller memory.
 mod ai;
 pub use ai::{Domain, Orders, Ping};
+mod columns;
 pub(crate) mod lobby;
+pub use columns::{Course, Source};
 mod mode;
 pub use lobby::Lobby;
 mod ledger;
@@ -69,7 +71,7 @@ impl State {
         self.sites.iter().find(|b| b.seat == id && b.k == CC && b.hp > 0.)
     }
     pub fn raider(&self) -> SeatId {
-        self.mode.waves.expect("wave source")
+        self.mode.waves[0].seat
     }
     pub fn guards(&self) -> SeatId {
         self.mode.guards.expect("guard source")
@@ -117,6 +119,8 @@ impl crate::game::Sim {
         result
     }
 }
+#[cfg(test)]
+mod column_tests;
 #[cfg(test)]
 mod lobby_tests;
 #[cfg(test)]

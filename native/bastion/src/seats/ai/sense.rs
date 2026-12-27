@@ -145,14 +145,14 @@ impl<'a> View<'a> {
             + self.sites.iter().flat_map(|b| b.queue.iter()).filter(|&&q| q == k).count()
     }
     pub fn wave(&self) -> bool {
-        self.g.s.mode.waves.is_some()
+        !self.g.s.mode.waves.is_empty()
     }
     pub fn pvp(&self) -> bool {
         self.g.s.opposing_sites()
     }
     pub fn front(&self) -> P {
         let p = self.danger.or_else(|| self.objective().map(|k| k.p)).unwrap_or_else(|| {
-            let w = &self.g.s.wave;
+            let w = self.g.s.phase();
             if self.wave() && w.number > 0 {
                 let (x, z) = [(0., -1.), (1., 0.), (0., 1.), (-1., 0.)][w.direction];
                 self.home.offset(x, z)
@@ -182,7 +182,7 @@ impl<'a> View<'a> {
         self.plan.intel.iter().min_by(|a, b| cost(a).total_cmp(&cost(b)))
     }
     pub fn returning(&self) -> bool {
-        self.wave() && !self.r.final_wave(self.g.s.wave.number) && self.g.s.wave.next.saturating_sub(self.t) < HZ * 22
+        self.g.s.waves.iter().any(|w| !self.r.final_wave(w.number) && w.next.saturating_sub(self.t) < HZ * 22)
     }
     pub fn allies(&self) -> impl Iterator<Item = &Slot> {
         let s = &self.g.s;

@@ -65,7 +65,7 @@ impl State {
             }
         }
         json!({"multiple":combined,"watch":self.watching(),"war":self.opposing_sites(),
-            "wave":self.mode.waves.is_some(),"cities":self.alive_cities().count(),
+            "wave":!self.mode.waves.is_empty(),"columns":self.approaches(),"canSkip":self.ready_to_skip(r),"cities":self.alive_cities().count(),
             "flags":colors,"allies":contacts,"scores":scores})
     }
 }

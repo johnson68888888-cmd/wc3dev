@@ -215,7 +215,7 @@ impl Force<'_> {
         }
         let Some((q, task)) = dest else { return };
         let travel = math::sqrt(best) / 2.5 + 12.;
-        if v.wave() && !v.r.final_wave(v.g.s.wave.number) && v.g.s.wave.next <= v.t + ticks(2. * travel) {
+        if v.g.s.waves.iter().any(|w| !v.r.final_wave(w.number) && w.next <= v.t + ticks(2. * travel)) {
             return;
         }
         let count = available.min(if task == Task::Camp { 14 } else { 5 });

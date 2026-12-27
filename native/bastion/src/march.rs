@@ -4,7 +4,16 @@ use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
         self.near.prepare(r, &self.s.units);
-        let closing = self.s.last_approach(r);
+        let mut closing = 0;
+        let mut thin = 0;
+        for i in 0..self.s.waves.len() {
+            if let Some((owner, single)) = self.s.last_approach(r, i) {
+                closing |= owner.bit();
+                if single {
+                    thin |= owner.bit()
+                }
+            }
+        }
         let t = self.s.step;
         let weather = self.s.weather(r);
         let cold = self.s.night(r) && self.s.trip.is_some_and(|t| t.cold || t.sky == 2);
@@ -70,8 +79,7 @@ impl Sim {
             };
             let mut delta = if u.hold {
                 P::default()
-            } else if let Some((seat, single_file)) = closing
-                && u.seat == seat
+            } else if u.seat.in_set(closing)
                 && u.camp == 0
                 && u.victim == 0
                 && let Some(q) = target
@@ -80,7 +88,7 @@ impl Sim {
                 if !self.field.free(P(q.0, u.pos.1)) && !self.field.free(P(u.pos.0, q.1)) {
                     target = self.field.next_open(u.pos).or(target)
                 }
-                if single_file { P::default() } else { self.near.passing_sleepers(&u, &self.s.units, r) }
+                if u.seat.in_set(thin) { P::default() } else { self.near.passing_sleepers(&u, &self.s.units, r) }
             } else {
                 self.near.push(&u, &self.s.units, r)
             };

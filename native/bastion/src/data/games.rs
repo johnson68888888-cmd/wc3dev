@@ -32,7 +32,7 @@ fn preset_changes_only_the_intended_parameters() {
     let (c, mut g) = start("core:arcade", Options::default());
     let r = &c.rules;
     assert_eq!((g.s.seats[g.s.acting].gold, g.s.seats[g.s.acting].wood, g.s.soldier_count()), (1000, 600, 8));
-    assert_eq!(g.s.wave.next, 180 * HZ);
+    assert_eq!(g.s.waves[0].next, 180 * HZ);
     assert_eq!(&g.revenue(r)[..2], [20, 10]);
     let target = P(32.5, 30.5);
     g.s.units.retain(|u| u.seat == g.s.acting);
@@ -55,10 +55,10 @@ fn preset_changes_only_the_intended_parameters() {
 fn selected_settings_are_checked_before_loading() {
     let options = Options { first_wave: Some(90), income_mul: Some(1.5), waves: Some(5), ..Default::default() };
     let (c, mut game) = start("core:standard", options);
-    assert_eq!(game.s.wave.next, 90 * HZ);
+    assert_eq!(game.s.waves[0].next, 90 * HZ);
     assert_eq!(game.revenue(&c.rules)[0], 15);
     assert_eq!(c.rules.waves, 5);
     let (_, other) = start("core:standard", Options::default());
     assert_eq!(game.load(&c.rules, &other.save()).unwrap_err(), "存档世界规则不符");
-    assert_eq!(game.s.wave.next, 90 * HZ);
+    assert_eq!(game.s.waves[0].next, 90 * HZ);
 }

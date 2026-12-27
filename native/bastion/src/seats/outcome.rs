@@ -20,7 +20,13 @@ impl State {
             }
         }
         let Some(first) = members(alive).next() else {
-            self.conclude(self.mode.waves);
+            let victor = self
+                .mode
+                .waves
+                .first()
+                .map(|c| c.seat)
+                .filter(|&id| self.mode.waves.iter().all(|w| self.teams.friendly(id, w.seat)));
+            self.conclude(victor);
             return lost;
         };
         if self.mode.victory == Victory::LastTeam && members(alive).all(|id| self.teams.friendly(first, id)) {

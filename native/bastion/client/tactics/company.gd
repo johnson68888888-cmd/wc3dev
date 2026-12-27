@@ -13,6 +13,8 @@ func city_name(id:int)->String:
  var f:Dictionary=game.s.company.flags[id]
  if not f.city:
   if f.guard:return "野外守军"
+  for route in game.s.company.columns:
+   if route.seat==id:return BEARINGS[int(route.side)]+"路尸潮"
   return "尸潮"
  if game.s.seat==id:return "你的城池"
  var c:=livery(id)

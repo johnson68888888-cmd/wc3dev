@@ -143,7 +143,7 @@ impl Recording {
         if self.until >= 100_000_000 || !(0.1..=2.2).contains(&self.difficulty) {
             return Err("回放参数无效");
         }
-        let waves = self.mode.waves.is_some();
+        let waves = !self.mode.waves.is_empty();
         match self.opening {
             Opening::Arena { mass } if !mass || waves => {
                 g.begin_mode(r, self.mode.clone(), self.seed, self.difficulty, mass)

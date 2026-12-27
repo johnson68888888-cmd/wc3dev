@@ -40,7 +40,7 @@ func run(host,path:String)->void:
  var save:String=sim.snapshot()
  save=save.replace('"gold":300,','"gold":20000,').replace('"wood":180,','"wood":20000,')
  var data:Dictionary=JSON.parse_string(save)
- save=save.replace('"next":%d,'%data.state.wave.next,'"next":60000,')
+ save=save.replace('"next":%d,'%data.state.waves[0].next,'"next":60000,')
  check(sim.restore(save),"funded opening")
  game.enter()
  w.zoom=29.

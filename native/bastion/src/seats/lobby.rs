@@ -21,6 +21,8 @@ pub struct Lobby {
     pub sky: usize,
     pub fog: bool,
     pub waves: bool,
+    pub split: bool,
+    pub rivals: bool,
     pub towns: Vec<Town>,
 }
 impl Lobby {
@@ -33,12 +35,16 @@ impl Lobby {
         let mut mode = r.mode.clone();
         let city = mode.slot(mode.viewer()).clone();
         let guard = mode.guards.map(|id| mode.slot(id).clone()).ok_or("缺少野外守军")?;
-        let source = mode.waves.map(|id| mode.slot(id).clone()).ok_or("缺少尸潮配置")?;
+        let original = mode.waves.first().ok_or("缺少尸潮配置")?.to_owned();
+        let source = mode.slot(original.seat).clone();
+        if self.split && !self.waves || self.rivals && !self.split {
+            return Err("请核对尸潮数量和阵营关系");
+        }
         let contest = self.towns.iter().any(|t| t.team != self.towns[0].team);
         if !self.waves && !contest {
             return Err("混战至少需要两支不同的队伍");
         }
-        if n == 1 && self.towns[0].team == city.team {
+        if n == 1 && !self.split && self.towns[0].team == city.team {
             let cfg = &mut mode.seats[city.id.index()];
             self.towns[0].apply(cfg, self.p);
             mode.validate()?;
@@ -65,12 +71,19 @@ impl Lobby {
         .into();
         mode.victory = if contest { Victory::LastTeam } else { Victory::SurviveWaves };
         mode.treaties.clear();
-        mode.waves = None;
+        mode.waves.clear();
         if self.waves {
-            let id = SeatId(n as u8);
-            mode.waves = Some(id);
-            mode.seats.push(Slot { id, team: DIRECTOR, ..source });
-            mode.treaties.push(Treaty { a: DIRECTOR, b: GUARD, stance: Stance::Neutral, share_sight: false });
+            let routes = if self.split { &r.wave.twin[..] } else { std::slice::from_ref(&original.approach) };
+            for (i, &approach) in routes.iter().enumerate() {
+                let seat = SeatId(mode.seats.len() as u8);
+                let team = if self.rivals { DIRECTOR - i as u8 } else { DIRECTOR };
+                let color = if i == 0 { source.color } else { [178, 120, 255] };
+                mode.waves.push(Source { seat, approach });
+                mode.seats.push(Slot { id: seat, team, color, ..source.clone() });
+                if i == 0 || self.rivals {
+                    mode.treaties.push(Treaty { a: team, b: GUARD, stance: Stance::Neutral, share_sight: false })
+                }
+            }
         }
         let id = SeatId(mode.seats.len() as u8);
         mode.guards = Some(id);

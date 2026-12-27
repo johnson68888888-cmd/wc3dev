@@ -235,8 +235,8 @@ impl Sim {
             Gift { tier, pick } => return self.gift(r, tier, pick),
             Toggle { slot } => return self.toggle(r, slot),
             Cast { slot, p } => return self.cast(r, slot, p),
-            Skip if self.s.mode.waves.is_some() && self.s.wave.can_skip(r) => self.s.wave.next = self.s.step + 1,
-            _ => return Err("当前无法执行"),
+            Skip => self.expedite(r)?,
+            Pause { .. } | Speed { .. } => unreachable!(),
         }
         Ok(())
     }

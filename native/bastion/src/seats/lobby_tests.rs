@@ -1,7 +1,7 @@
 use super::{lobby::Town, *};
 use crate::{game::Sim, space::footprint, tests::setup};
 
-fn lobby(r: &Rules, key: usize, n: usize, contest: bool, waves: bool) -> Lobby {
+pub(super) fn lobby(r: &Rules, key: usize, n: usize, contest: bool, waves: bool) -> Lobby {
     Lobby {
         key,
         p: r.maps[key].home,
@@ -9,6 +9,8 @@ fn lobby(r: &Rules, key: usize, n: usize, contest: bool, waves: bool) -> Lobby {
         level: 1.,
         sky: 0,
         waves,
+        split: false,
+        rivals: false,
         towns: (0..n)
             .map(|i| Town {
                 human: i == 0,
@@ -130,7 +132,7 @@ fn configuration_rejections_are_atomic_and_recommended_presets_load() {
         l.open(&mut g, &r).unwrap();
         assert_eq!(g.s.acting, SeatId(1));
         assert_eq!(g.s.opposing_sites(), contest);
-        assert_eq!(g.s.mode.waves.is_some(), waves);
+        assert_eq!(!g.s.mode.waves.is_empty(), waves);
         for _ in 0..101 {
             g.step(&r);
         }

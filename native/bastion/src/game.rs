@@ -39,7 +39,7 @@ impl Sim {
                     self.s.spawn(r, seat, UnitKind::RANGER, p, false);
                 }
             }
-            if self.s.mode.waves.is_some() {
+            if !self.s.mode.waves.is_empty() {
                 self.sleepers(r);
             }
         }
@@ -58,7 +58,13 @@ impl Sim {
             ..State::default()
         };
         self.s.land.seed = seed;
-        self.s.wave.next = r.first * HZ;
+        self.s.waves = self
+            .s
+            .mode
+            .waves
+            .iter()
+            .map(|src| Wave { next: (r.first + src.approach.delay) * HZ, ..Wave::default() })
+            .collect();
         self.seed_seats(r, seed);
         self.history = Default::default();
         self.probe = None;
@@ -125,7 +131,8 @@ impl Sim {
                     UnitKind::WALKERS[(self.s.streams.map.unit() > 0.5) as usize]
                 };
                 if self.field.free(p) {
-                    self.s.spawn(r, self.s.raider(), k, p, true)
+                    let source = self.s.mode.waves[(centres.len() - 1) % self.s.mode.waves.len()].seat;
+                    self.s.spawn(r, source, k, p, true)
                 }
             }
         }
@@ -170,7 +177,7 @@ impl Sim {
             self.changed = false
         }
         self.finish_phase(1);
-        if self.s.mode.waves.is_some() {
+        if !self.s.mode.waves.is_empty() {
             self.wave_clock(r);
         }
         self.finish_phase(2);

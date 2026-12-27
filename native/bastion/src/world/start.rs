@@ -85,7 +85,7 @@ impl Sim {
                 self.s.spawn(r, seat, UnitKind::RANGER, free, false);
             }
         }
-        if self.s.mode.waves.is_some() {
+        if !self.s.mode.waves.is_empty() {
             self.place_groups(r);
         }
         self.post_guards(r);

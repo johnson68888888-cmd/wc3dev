@@ -10,7 +10,7 @@ impl Sim {
         self.s.units.truncate(1);
         self.s.matchup = kind;
         let home = P(0., 12.);
-        self.s.wave.next = 90_000_000;
+        self.s.waves[0].next = 90_000_000;
         for a in &mut self.s.trees {
             if a.p.dist2(home) < 25. * 25. {
                 a.stock = 0

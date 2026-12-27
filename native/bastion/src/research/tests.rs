@@ -6,7 +6,7 @@ fn empty() -> (Rules, Sim) {
     g.s.seats[g.s.acting].gold = 1_000_000;
     g.s.seats[g.s.acting].wood = 1_000_000;
     g.s.units.clear();
-    g.s.wave.next = 999_000;
+    g.s.waves[0].next = 999_000;
     (r, g)
 }
 fn build(g: &mut Sim, r: &Rules, k: Building, p: P) {

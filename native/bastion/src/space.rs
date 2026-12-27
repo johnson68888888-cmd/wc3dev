@@ -25,6 +25,7 @@ pub struct Field {
     gates: Vec<(usize, SeatId)>,
     teams: crate::seats::Teams,
     pub dist: Vec<u16>,
+    pub destinations: Vec<SeatId>,
     pub routes: Vec<(P, Vec<u16>, SeatId)>,
     work: Vec<usize>,
 }
@@ -55,12 +56,13 @@ impl Default for Field {
             teams: Default::default(),
             cells: vec![0; N],
             dist: vec![0; N],
+            destinations: vec![],
             routes: vec![],
             work: Vec::with_capacity(N),
         }
     }
 }
-fn flood(cells: &[u32], work: &mut Vec<usize>, d: &mut [u16]) {
+fn flood(cells: &[u32], work: &mut Vec<usize>, d: &mut [u16], city: &mut [SeatId]) {
     d.fill(u16::MAX);
     for &i in work.iter() {
         d[i] = 0;
@@ -75,6 +77,9 @@ fn flood(cells: &[u32], work: &mut Vec<usize>, d: &mut [u16]) {
                 continue;
             }
             d[j] = d[p] + 1;
+            if !city.is_empty() {
+                city[j] = city[p]
+            }
             work.push(j);
         }
     }
@@ -112,6 +117,8 @@ impl Field {
         }
         s.barriers(r, |i| self.cells[i] = BLOCK);
         self.work.clear();
+        let divide = s.combined() && !s.mode.waves.is_empty();
+        self.destinations.resize(if divide { N } else { 0 }, SeatId::default());
         for b in &s.sites {
             if b.hp <= 0. {
                 continue;
@@ -120,7 +127,10 @@ impl Field {
             for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
                 self.cells[c] = b.id;
                 self.forts.push((c, b.seat));
-                if s.mode.waves.is_none_or(|id| s.teams.hostile(id, b.seat)) {
+                if s.mode.waves.is_empty() || s.mode.waves.iter().any(|c| s.teams.hostile(c.seat, b.seat)) {
+                    if divide {
+                        self.destinations[c] = b.seat
+                    }
                     self.work.push(c);
                 }
             }
@@ -133,7 +143,7 @@ impl Field {
                 }
             }
         }
-        flood(&self.cells, &mut self.work, &mut self.dist);
+        flood(&self.cells, &mut self.work, &mut self.dist, &mut self.destinations);
         self.lanes.route(s, r, &self.cells, &self.dist);
     }
     pub fn pass(&self, p: P, seat: SeatId) -> bool {
@@ -196,7 +206,12 @@ impl Field {
         OFF[..4]
             .iter()
             .map(|d| here.wrapping_add_signed(*d))
-            .find(|&i| i < N && self.cells[i] == 0 && self.dist[i] < depth)
+            .find(|&i| {
+                i < N
+                    && self.cells[i] == 0
+                    && self.dist[i] < depth
+                    && (self.destinations.is_empty() || self.destinations[i] == self.destinations[here])
+            })
             .map(P::center)
     }
     pub fn walk(&mut self, seat: SeatId, p: P, goal: Option<P>) -> P {
@@ -223,7 +238,13 @@ impl Field {
         let mut target = p;
         for (n, delta) in OFF.iter().enumerate() {
             let c = here.wrapping_add_signed(*delta);
-            if c >= N || self.cells[c] == BLOCK {
+            if c >= N
+                || self.cells[c] == BLOCK
+                || (goal.is_none()
+                    && !self.destinations.is_empty()
+                    && dist[here] != u16::MAX
+                    && self.destinations[c] != self.destinations[here])
+            {
                 continue;
             }
             let score = dist[c] as i32 * 10 + if n > 3 { 4 } else { 0 };

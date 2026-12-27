@@ -1,7 +1,7 @@
 //! Wire keys are qualified by source. Reject another data set before decoding state with its registry.
 use crate::{game::Sim, kinds::Source, model::*};
 use serde::{Deserialize, Serialize};
-pub(crate) const VERSION: u8 = 8;
+pub(crate) const VERSION: u8 = 9;
 #[derive(Serialize)]
 struct Save<'a> {
     version: u8,
@@ -132,17 +132,10 @@ impl Sim {
             && s.difficulty <= 2.2
             && s.war_valid(r)
             && s.environment_valid()
-            && s.wave.extra.len() < 10000
-            && s.wave.extra.iter().all(|&(t, k)| t > s.step && matches!(k, SPITTER | ELITE | CHAMPION))
             && s.valid_perches(r)
-            && (s.wave.number <= r.waves || r.preset.endless)
-            && s.wave.direction < 4
+            && s.valid_waves(r)
             && s.trees.len() == forest.len()
             && s.trees.iter().zip(forest).all(|(t, p)| t.p == *p && t.stock <= r.preset.stock())
-            && s.wave.remaining <= s.wave.count
-            && s.wave.count <= MAX_BODIES as u32
-            && s.wave.start <= s.step
-            && s.wave.next < 100_000_000
             && s.units.len() <= MAX_BODIES
             && s.units.iter().all(|u| {
                 id(u.id)

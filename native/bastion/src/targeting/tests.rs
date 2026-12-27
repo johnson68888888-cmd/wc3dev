@@ -15,7 +15,7 @@ fn duel() -> (Rules, Sim) {
         ..a.clone()
     };
     r.mode.seats = vec![a, b];
-    r.mode.waves = None;
+    r.mode.waves.clear();
     r.mode.guards = None;
     r.mode.treaties.clear();
     r.mode.victory = Victory::LastTeam;

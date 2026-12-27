@@ -21,13 +21,11 @@ pub struct Flame {
 }
 impl State {
     pub fn night(&self, r: &Rules) -> bool {
-        if self.mode.waves.is_none() {
-            return false;
-        }
-        let w = &self.wave;
-        r.final_wave(w.number)
-            || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))
-            || r.preset.day_cycle.is_none() && w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
+        self.waves.iter().any(|w| {
+            r.final_wave(w.number)
+                || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))
+                || r.preset.day_cycle.is_none() && w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
+        })
     }
     pub fn sight(&self, r: &Rules) -> f32 {
         self.weather(r).sight

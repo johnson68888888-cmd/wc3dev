@@ -4,7 +4,7 @@ use glam::Vec3;
 fn field() -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
-    g.s.wave.next = 99999;
+    g.s.waves[0].next = 99999;
     g.s.seats[g.s.acting].gold = 30000;
     g.s.seats[g.s.acting].wood = 30000;
     g.s.spawn(&r, g.s.acting, UnitKind::RANGER, P(1., 7.), false);
