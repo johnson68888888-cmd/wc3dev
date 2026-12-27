@@ -89,6 +89,7 @@ pub struct Plan {
     pub work: [u32; 5],
     pub missions: [u32; 9],
     intel: Vec<Intel>,
+    plots: Vec<(u32, usize)>,
 }
 impl Mind {
     pub fn valid(&self, s: &State) -> bool {
@@ -102,6 +103,8 @@ impl Mind {
                     && m.scout <= s.next_id
                     && m.point.inside()
                     && m.intel.len() <= 96
+                    && m.plots.len() <= 1024
+                    && m.plots.iter().all(|&(t, c)| t <= s.step && c < SIDE * SIDE)
                     && m.intel.iter().all(|i| i.id <= s.next_id && i.seen <= s.step && s.inside(i.p))
                     && m.previous.iter().all(|v| (0..=100_000_000).contains(v))
                     && m.demand.iter().all(|v| (0..=100_000_000).contains(v))
@@ -145,6 +148,7 @@ impl Sim {
         let mut plan = self.s.seats[id].ai.plan.take().unwrap_or_default();
         self.s.seats[id].ai.next = self.s.step + pace.interval;
         plan.turns += 1;
+        plan.plots.retain(|(t, _)| self.s.step.saturating_sub(*t) < 120 * HZ);
         if let Some(view) = View::gather(self, r, &pace, &mut plan) {
             let mut proposals = Proposals::default();
             for (domain, propose) in MODULES {
@@ -166,7 +170,10 @@ impl Sim {
             if count >= limit {
                 break;
             }
+            let count_before = self.s.sites.len();
             if self.ai_order(r, bid.cmd, bid.domain).is_ok() {
+                // Don't keep feeding builders to an exposed plot that was just destroyed.
+                plan.plots.extend(self.s.sites.iter().skip(count_before).map(|b| (t, b.p.cell())));
                 plan.last = t;
                 plan.work[bid.domain as usize] += 1;
                 bid.success.apply(plan, t);

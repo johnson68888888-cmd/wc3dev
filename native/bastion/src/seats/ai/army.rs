@@ -1,4 +1,5 @@
 //! Scouts retain coordinates, never a hidden handle. Troops form up before an offensive.
+mod assault;
 use super::budget::Success;
 use super::*;
 use crate::frontier::defs::Kind;
@@ -15,19 +16,9 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     }
     let fresh = v.men.iter().copied().filter(|u| u.hp >= u.max * 0.47 && u.id != m.scout).collect::<Vec<_>>();
     let force = Force { v, pool: fresh };
-    if let Some(q) = v.danger {
-        if m.task != Task::Guard || m.point.dist2(q) > 100. || v.t >= m.army_due {
-            let guards = v
-                .men
-                .iter()
-                .chain(v.escorts.iter().filter(|u| u.pos.dist2(q) < 55. * 55.))
-                .filter(|u| u.pos.dist2(q) > math::square(v.r.units[u.k].range * 0.9))
-                .map(|u| u.id)
-                .collect::<Vec<_>>();
-            if !guards.is_empty() {
-                p.with(132, movement(guards, q, Intent::Assault), Success::Mission(Task::Guard, q, HZ * 5));
-            }
-        }
+    if let Some(q) = v.danger
+        && force.defend(p, q)
+    {
         return;
     }
     let urgent = v.returning() || (m.task == Task::Advance && force.routing());
@@ -67,6 +58,58 @@ struct Force<'a> {
     pool: Vec<&'a Body>,
 }
 impl Force<'_> {
+    // If a large force is already fighting on the far side of the map, recalling
+    // everyone won't reinforce the gates in time. Leave that battle to its escort.
+    fn committed(&self) -> bool {
+        let v = self.v;
+        if v.wave()
+            || !v.pvp()
+            || !matches!(v.plan.task, Task::Advance | Task::Regroup)
+            || v.plan.point.dist2(v.home) < 48. * 48.
+            || v.pace.level < 3
+            || v.sites.iter().any(|b| b.k == CC && b.hp < b.max_hp(v.r, &v.owner.tech) * 0.5)
+        {
+            return false;
+        }
+        self.pool
+            .iter()
+            .filter(|u| u.pos.dist2(v.home) > 40. * 40. && u.pos.dist2(v.plan.point) < 40. * 40.)
+            .take(16)
+            .count()
+            >= 16
+    }
+    fn defend(&self, p: &mut Proposals, q: P) -> bool {
+        let v = self.v;
+        let m = v.plan;
+        let danger = v.foes.iter().filter(|u| !u.asleep && u.camp == 0 && u.pos.dist2(v.home) < 33. * 33.).count();
+        let base = v.sites.iter().any(|b| b.k == CC && b.hit > 0 && b.hit + HZ * 6 > v.t);
+        // A lone scout should not draw the whole army back across the map.
+        let urgent = !v.pvp() || base || danger >= 8 || danger * 3 >= v.men.len() || v.men.len() < 12;
+        let local = urgent && !self.committed() && (m.task != Task::Advance || base || danger >= 12 || v.wave());
+        if m.task != Task::Guard || m.point.dist2(q) > 100. || v.t >= m.army_due {
+            let mut guards = v
+                .men
+                .iter()
+                .chain(v.escorts.iter().filter(|u| u.pos.dist2(q) < 55. * 55.))
+                .filter(|u| {
+                    (local || u.pos.dist2(v.home) < 22. * 22.)
+                        && u.pos.dist2(q) > math::square(v.r.units[u.k].range * 0.9)
+                })
+                .map(|u| u.id);
+            if local {
+                let all = guards.collect::<Vec<_>>();
+                if !all.is_empty() {
+                    p.with(132, movement(all, q, Intent::Assault), Success::Mission(Task::Guard, q, HZ * 5));
+                }
+            } else if v.hurt || q.dist2(v.home) < 18. * 18. {
+                let squad = guards.by_ref().take((danger * 2).clamp(3, 9)).collect::<Vec<_>>();
+                if !squad.is_empty() {
+                    p.offer(83, movement(squad, q, Intent::Assault))
+                }
+            }
+        }
+        local
+    }
     fn routing(&self) -> bool {
         let v = self.v;
         if self.pool.len() < 4 {
@@ -98,10 +141,20 @@ impl Force<'_> {
     fn scout(&self, p: &mut Proposals) {
         let v = self.v;
         let m = v.plan;
-        if v.t < m.scout_due || v.hurt || v.men.len() < 4 || (!v.pvp() && v.g.s.trip.is_none()) {
+        if v.t < m.scout_due
+            || v.hurt && (!v.pvp() || v.men.len() < 18)
+            || v.men.len() < 4
+            || (!v.pvp() && v.g.s.trip.is_none())
+        {
             return;
         }
-        if v.pvp() && v.plan.intel.iter().any(|b| b.base && b.seen + 80 * HZ > v.t) {
+        let first =
+            v.g.s
+                .trip
+                .filter(|_| v.pvp() && v.offensives() == 0 && m.patrol < 9)
+                .map(|trip| v.patrol_site(&v.r.maps[trip.key].starts, 0));
+        let recon = first.filter(|&q| v.g.s.shade(q) == 0 && !m.intel.iter().any(|b| b.p.dist2(q) < 24. * 24.));
+        if v.pvp() && recon.is_none() && v.plan.intel.iter().any(|b| b.base && b.seen + 80 * HZ > v.t) {
             return;
         }
         let scout = v
@@ -110,6 +163,11 @@ impl Force<'_> {
             .filter(|u| u.hp >= u.max * 0.7 && u.k != UnitKind::MORTAR)
             .min_by_key(|u| (u.id != m.scout, u.k != UnitKind::RANGER, u.id));
         let Some(u) = scout else { return };
+        // Finish crossing the fog before receiving a different patrol. Check the likely town
+        // sites first, then all other public sites. No player line-up or rival spawn is read.
+        if v.pvp() && u.id == m.scout && v.g.s.tactics.active(u.id) && v.t < m.scout_due + HZ * 75 {
+            return;
+        }
         let span = v.g.s.width() as f32;
         for offset in 0..12 {
             let n = m.patrol + offset;
@@ -117,7 +175,11 @@ impl Force<'_> {
             let q = if v.pvp() {
                 if let Some(trip) = v.g.s.trip {
                     let starts = &v.r.maps[trip.key].starts;
-                    starts[(n as usize + v.g.s.acting.index() + 1) % starts.len()]
+                    if n.is_multiple_of(3) {
+                        recon.unwrap_or_else(|| v.patrol_site(starts, n))
+                    } else {
+                        v.patrol_site(starts, n)
+                    }
                 } else if n == 0 {
                     P(-v.home.0, -v.home.1)
                 } else {
@@ -129,70 +191,38 @@ impl Force<'_> {
             if !v.g.s.inside(q) || v.g.s.visible(q) {
                 continue;
             }
-            p.with(68, movement(vec![u.id], q, Intent::Move), Success::Scout(u.id, v.pace.scouts, n + 1));
+            p.with(
+                if v.pvp() { 97 } else { 68 },
+                movement(vec![u.id], q, Intent::Move),
+                Success::Scout(u.id, v.pace.scouts, n + 1),
+            );
             break;
         }
-    }
-    fn advance(&self, p: &mut Proposals) -> bool {
-        let v = self.v;
-        let m = v.plan;
-        let Some(target) = v.objective() else { return false };
-        let required = match v.pace.level {
-            1 => 19,
-            2 => 15,
-            3 => 12,
-            4 => 10,
-            _ => 8,
-        };
-        let n = self.pool.len();
-        if n < required {
-            return false;
-        }
-        let contact = v.foes.iter().filter(|u| u.pos.dist2(target.p) < 22. * 22. && !u.asleep).count();
-        if contact * 3 > n * 4 && n < 35 {
-            return false;
-        }
-        let reserve = if v.wave() { 4 } else { 2 };
-        let gather = v.home.along(v.home.aim(target.p), 8.);
-        let units = self.pool.iter().skip(reserve).map(|u| u.id).collect::<Vec<_>>();
-        let grouped = self.pool.iter().skip(reserve).filter(|u| u.pos.dist2(gather) < 20. * 20.).count();
-        let joining = m.task == Task::Regroup && m.rally + HZ * 7 > v.t;
-        let pushing = m.task == Task::Advance && m.point.dist2(target.p) < 25.;
-        if !pushing && (m.task != Task::Regroup || joining && grouped * 3 < units.len() * 2) {
-            if m.task != Task::Regroup {
-                p.with(93, movement(units, gather, Intent::Move), Success::Mission(Task::Regroup, gather, HZ * 3))
-            }
-            return true;
-        }
-        let mut main = units;
-        if target.seen == v.t && v.pace.level >= 3 {
-            let artillery = self
-                .pool
-                .iter()
-                .skip(reserve)
-                .filter(|u| u.k == UnitKind::MORTAR && u.pos.dist2(target.p) < 32. * 32.)
-                .map(|u| u.id)
-                .collect::<Vec<_>>();
-            if !artillery.is_empty() && artillery.len() < main.len() {
-                main.retain(|id| !artillery.contains(id));
-                p.offer(92, Order::Attack { units: artillery, id: target.id, queued: false });
-            }
-        }
-        p.with(94, movement(main, target.p, Intent::Assault), Success::Mission(Task::Advance, target.p, 10 * HZ));
-        true
     }
     fn sortie(&self, p: &mut Proposals) {
         let v = self.v;
         let Some(trip) = v.g.s.trip else { return };
-        if self.pool.len() < 6 || v.hurt || v.plan.task == Task::Advance && v.plan.issued + 35 * HZ > v.t {
+        if self.pool.len() < 6
+            || v.hurt
+            || v.pvp() && v.objective().is_some()
+            || v.plan.task == Task::Advance && v.plan.issued + 35 * HZ > v.t
+        {
             return;
         }
         let available = self.pool.len() - 3;
+        let patrol = available.min(5);
+        let raiders = available.min(14);
         let mut dest = None;
         let mut best = f32::INFINITY;
         let map = &v.r.maps[trip.key].layer;
         for (i, d) in map.sites.iter().enumerate() {
             if v.owner.frontier.claims[i].own || d.kind == Kind::Seat || !v.g.s.visible(d.p()) {
+                continue;
+            }
+            // Estimate against the actual detachment. Visible guards around a
+            // landmark must not be bypassed merely because the landmark is closer.
+            let opposition = v.foes.iter().filter(|u| u.pos.dist2(d.p()) <= 12. * 12.).map(|u| u.hp).sum::<f32>();
+            if opposition > patrol as f32 * 150. {
                 continue;
             }
             let dist = d.p().dist2(v.home);
@@ -203,11 +233,11 @@ impl Force<'_> {
         }
         for u in v.foes.iter().filter(|u| u.camp > 0) {
             let dist = u.pos.dist2(v.home);
-            if dist >= best || u.hp > available as f32 * 150. {
+            if dist >= best || u.hp > raiders as f32 * 150. {
                 continue;
             }
             let defenders = v.foes.iter().filter(|b| b.camp == u.camp).map(|b| b.hp).sum::<f32>();
-            if defenders > available as f32 * 150. {
+            if defenders > raiders as f32 * 150. {
                 continue;
             }
             best = dist;
@@ -218,7 +248,7 @@ impl Force<'_> {
         if v.g.s.waves.iter().any(|w| !v.r.final_wave(w.number) && w.next <= v.t + ticks(2. * travel)) {
             return;
         }
-        let count = available.min(if task == Task::Camp { 14 } else { 5 });
+        let count = if task == Task::Camp { raiders } else { patrol };
         let units = self.pool.iter().rev().take(count).map(|u| u.id).collect();
         p.with(67, movement(units, q, Intent::Assault), Success::Mission(task, q, ticks(travel)));
     }

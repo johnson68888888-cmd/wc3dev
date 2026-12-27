@@ -67,12 +67,10 @@ fn facing(v: &View, k: Building) -> P {
     }
 }
 fn road(v: &View, q: P, w: i32, h: i32) -> bool {
-    v.g.s.sites.iter().any(|b| {
-        b.k == CC && v.g.s.friendly(b.seat) && {
-            let x = (q.0 - b.p.0).abs() - w as f32 * 0.5;
-            let z = (q.1 - b.p.1).abs() - h as f32 * 0.5;
-            x.max(z) < 22. && x.min(z) < 1.5
-        }
+    v.roads.iter().any(|p| {
+        let x = (q.0 - p.0).abs() - w as f32 * 0.5;
+        let z = (q.1 - p.1).abs() - h as f32 * 0.5;
+        x.max(z) < 22. && x.min(z) < 1.5
     })
 }
 fn vacant(v: &View, p: P, size: (i32, i32)) -> bool {
@@ -80,7 +78,10 @@ fn vacant(v: &View, p: P, size: (i32, i32)) -> bool {
         return false;
     }
     let pad = (size.0 + 2, size.1 + 2);
-    if footprint(p, pad).any(|c| v.g.field.cells[c] != 0 || !v.g.s.visible(P::center(c))) {
+    if footprint(p, pad).any(|c| !v.g.s.visible(P::center(c)) || v.g.field.cells[c] != 0) {
+        return false;
+    }
+    if footprint(p, size).any(|c| v.plan.plots.iter().any(|&(_, plot)| plot == c)) {
         return false;
     }
     if let Some(board) = v.g.board.as_ref() {
@@ -122,18 +123,39 @@ pub(super) fn lot(v: &View, k: Building) -> Option<P> {
     let mut sites = Vec::new();
     let mut saws = 0;
     let radius = math::sqrt(v.r.preset.zone(v.owner.tech.design(v.r, CC).zone));
-    for i in 0..160 {
+    // The inner blocks use a four-metre grid for three-metre homes and mills.
+    // Keep a one-metre path between blocks, then try fringe sites near existing buildings.
+    for i in 0..208 {
         let j = (i * 313 + v.plan.turns * 43) % 1681;
-        let (x, z) = ((j % 41) as f32 - 20., (j / 41) as f32 - 20.);
+        let grid = i < 48 && v.pvp();
+        let (x, z) = if grid {
+            let slot = (i * 29 + v.plan.turns * 17) % 100;
+            let axis = |a: u32| if a < 5 { -5. - 4. * a as f32 } else { 5. + 4. * (a - 5) as f32 };
+            (axis(slot % 10), axis(slot / 10))
+        } else if i < 48 {
+            continue;
+        } else if v.pvp() && i >= 160 {
+            let b = v.sites[(j as usize) % v.sites.len()].p;
+            let dx = ((i / 4) % 3) as f32 - 1.;
+            let dz = ((i / 8) % 3) as f32 - 1.;
+            (math::round(b.0 - v.home.0) + dx * 5., math::round(b.1 - v.home.1) + dz * 5.)
+        } else {
+            let j = if v.pvp() { j } else { ((i - 48) * 313 + v.plan.turns * 43) % 1681 };
+            ((j % 41) as f32 - 20., (j / 41) as f32 - 20.)
+        };
         let dist = math::hypot(x, z);
-        if dist > radius || dist < 5. || k == MILL && dist < 9. {
+        if dist > radius
+            && (!v.pvp() || dist > 35. || !v.zones.iter().any(|(p, rr)| p.dist2(v.home.offset(x, z)) <= *rr))
+            || dist < 5.
+            || k == MILL && dist < 9.
+        {
             continue;
         }
         let p = v.home.offset(x + offset(size.0), z + offset(size.1));
         if !vacant(v, p, size) {
             continue;
         }
-        let mut rank = (dist - aim).abs();
+        let mut rank = (dist - aim).abs() - if grid { 10. } else { 0. };
         if k == MILL {
             saws += 1;
             let n = timber(v, p);

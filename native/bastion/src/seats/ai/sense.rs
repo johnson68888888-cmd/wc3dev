@@ -14,6 +14,8 @@ pub(super) struct View<'a> {
     pub champion: Option<&'a Body>,
     pub foes: Vec<&'a Body>,
     pub sites: Vec<&'a Site>,
+    pub roads: Vec<P>,
+    pub zones: Vec<(P, f32)>,
     pub danger: Option<P>,
     pub hurt: bool,
     pub income: [i32; 4],
@@ -59,7 +61,7 @@ impl Plan {
         if !s.opposing_sites() {
             return;
         }
-        self.intel.retain(|v| !s.visible(v.p) && v.seen + HZ * 300 > s.step);
+        self.intel.retain(|v| !s.visible(v.p) && (v.base || v.seen + HZ * 300 > s.step));
         for b in &s.sites {
             if !s.enemy(b.seat) || b.hp <= 0. || b.wall() || !s.sees_site(r, b) {
                 continue;
@@ -117,6 +119,10 @@ impl<'a> View<'a> {
                 foes.push(u);
             }
         }
+        // Score hundreds of candidate lots against a single snapshot of owned land and allied roads.
+        let roads = s.sites.iter().filter(|b| b.k == CC && s.friendly(b.seat)).map(|b| b.p).collect();
+        let zones =
+            sites.iter().filter(|b| b.ready()).map(|b| (b.p, r.preset.zone(a.tech.design(r, b.k).zone))).collect();
         let income = g.revenue(r);
         plan.observe(s, r, a, income);
         Some(Self {
@@ -132,6 +138,8 @@ impl<'a> View<'a> {
             champion,
             foes,
             sites,
+            roads,
+            zones,
             danger,
             hurt,
             income,
@@ -150,6 +158,30 @@ impl<'a> View<'a> {
     }
     pub fn wave(&self) -> bool {
         !self.g.s.mode.waves.is_empty()
+    }
+    pub fn offensives(&self) -> u32 {
+        self.plan.missions[Task::Regroup as usize]
+    }
+    pub fn prolonged(&self) -> bool {
+        self.pvp() && self.pace.level >= 3 && self.offensives() >= [5, 8, 3][self.doctrine()]
+    }
+    // Each leader chooses a stable opening, independently of order of execution and of combat rolls.
+    pub fn doctrine(&self) -> usize {
+        let s = &self.g.s;
+        if self.offensives() >= 4 {
+            crate::random::Dice::siege(s.land.seed, s.acting)
+        } else {
+            crate::random::Dice::strategy(s.land.seed, s.acting).index(3)
+        }
+    }
+    pub fn patrol_site(&self, starts: &[P], patrol: u32) -> P {
+        // Inspect nearby public strongholds from a different starting point in each city.
+        let i = starts.iter().position(|&q| q == self.home).unwrap_or_default();
+        let k = patrol as usize % (starts.len() + 3);
+        let (offset, len) = if k < 3 { (k, 3) } else { (k - 3, starts.len()) };
+        let forward = self.g.s.land.seed.is_multiple_of(2);
+        let delta = if forward { 1 + offset } else { len - 1 - offset };
+        starts[(i + delta) % len]
     }
     pub fn pvp(&self) -> bool {
         self.g.s.opposing_sites()
@@ -174,6 +206,22 @@ impl<'a> View<'a> {
         }
     }
     pub fn objective(&self) -> Option<&Intel> {
+        // Contact with the garrison should not redirect the entire army onto
+        // a different, distant front in the middle of its attack.
+        if self.plan.task == Task::Advance
+            && self.plan.issued + 25 * HZ > self.t
+            && self.pace.level >= 3
+            && let Some(b) = self.plan.intel.iter().find(|b| b.base && b.p.dist2(self.plan.point) < 22. * 22.)
+        {
+            return Some(b);
+        }
+        // Scout the other approach after a failed attack. Do not change the
+        // reference point between the muster and the assault. A public start
+        // alone is never an objective. Only intelligence from visible sites is used.
+        let marching = matches!(self.plan.task, Task::Regroup | Task::Advance);
+        let attempts = self.offensives().saturating_sub(u32::from(marching));
+        let opening =
+            self.g.s.trip.filter(|_| attempts < 3).map(|t| self.patrol_site(&self.r.maps[t.key].starts, attempts % 2));
         let cost = |k: &Intel| {
             let level = if k.base { 0.08 } else { 1. };
             let defenders = if k.base && self.pace.level >= 3 && k.seen == self.t {
@@ -181,7 +229,9 @@ impl<'a> View<'a> {
             } else {
                 0.
             };
-            self.home.dist2(k.p) * level + defenders * 45.
+            let keep = if self.plan.task == Task::Advance && self.plan.point.dist2(k.p) < 25. * 25. { 0.4 } else { 1. };
+            let front = if opening.is_some_and(|q| q.dist2(k.p) < 27. * 27.) { 0.02 } else { 1. };
+            (self.home.dist2(k.p) * level + defenders * 45.) * keep * front
         };
         self.plan.intel.iter().min_by(|a, b| cost(a).total_cmp(&cost(b)))
     }

@@ -164,3 +164,97 @@ fn units_unloaded_by_the_player_keep_their_grace_period_after_restore() {
     play(&mut restored, &r, 3 * HZ);
     assert!(restored.s.units.iter().filter(|v| v.id == u.id || v.id == other.id).all(|v| v.hold));
 }
+
+#[test]
+fn a_contested_breach_gives_the_guns_and_the_escort_distinct_targets() {
+    let (r, mut g) = setup();
+    let m = super::games::groups(&r, &[3, 3]);
+    let us = m.seats[0].id;
+    let foe = m.seats[1].id;
+    let at = m.slot(foe).spawn;
+    g.begin_mode(&r, m, 3001, 1., false);
+    let fortress = g.s.base(foe).unwrap().id;
+    let mut guns = vec![];
+    for i in 0..20 {
+        let k = if i < 5 { UnitKind::MORTAR } else { UnitKind::SNIPER };
+        g.s.spawn(&r, us, k, at.offset(-19., i as f32 - 10.), false);
+        if k == UnitKind::MORTAR {
+            guns.push(g.s.units.last().unwrap().id)
+        }
+    }
+    for i in 0..7 {
+        g.s.spawn(&r, foe, UnitKind::GUARD, at.offset(-6., i as f32), false);
+    }
+    g.s.step = 5000;
+    let mut plan = Plan { task: Task::Advance, point: at, rally: 4900, issued: 4900, ..Default::default() };
+    // At first contact there are seven guards plus the original garrison. Even
+    // with only two left after repeated breaches the escort must keep firing.
+    for attempt in [3, 5] {
+        if attempt == 5 {
+            for i in 0..60 {
+                g.s.spawn(&r, us, UnitKind::SNIPER, at.offset(-24. - (i / 30) as f32, (i % 30) as f32 - 15.), false);
+            }
+            let mut left = 2;
+            g.s.units.retain(|u| {
+                if u.seat != foe {
+                    return true;
+                }
+                if left == 0 {
+                    return false;
+                }
+                left -= 1;
+                true
+            });
+        }
+        plan.missions[Task::Regroup as usize] = attempt;
+        let pace = Pace::for_level(3);
+        let view = View::gather(&g, &r, &pace, &mut plan).unwrap();
+        let mut proposals = Proposals::default();
+        proposals.domain = Domain::Army;
+        army::advise(&view, &mut proposals);
+        let orders = proposals.allocate(&view);
+        assert!(orders.iter().any(|b| matches!(&b.cmd,Order::Attack {id,units,..} if *id==fortress && units==&guns)));
+        assert!(orders.iter().any(|b| matches!(&b.cmd,Order::Move {units,kind:Intent::Assault,..} if units.len()>=10 && !units.iter().any(|u| guns.contains(u)))));
+    }
+}
+
+#[test]
+fn deputy_hero_trains_learns_equips_shops_and_retires_when_wounded() {
+    let (r, mut g) = setup();
+    let id = g.s.acting;
+    let hero = HERO.hero_slot();
+    delegate(&mut g, &r, "hero", true);
+    play(&mut g, &r, 55 * HZ);
+    let idx = g.s.champion_index().expect("trained hero");
+    let us = &g.s.seats[id];
+    assert_eq!(us.hero, Some(HERO));
+    assert!(us.leader.skills[..4].iter().any(|&n| n > 0));
+    assert!(g.s.sites.iter().any(|b| b.k == Building::HERO_ALTAR && b.ready()));
+    g.practice_shop(&r);
+    let shop = g.s.sites.iter().find(|b| b.k == Building::SHOP).unwrap().p;
+    let here = shop.offset(0., 3.);
+    g.s.units[idx].pos = here;
+    let us = &mut g.s.seats[id];
+    us.leader.p = here;
+    us.leader.level = 8;
+    let item = us.kit.workshop.roll_item(&r, hero, r.stores.sets[hero].pieces[0].base, 2, 1);
+    us.kit.slots[6] = Some(item);
+    assert!(g.s.trading(&r));
+    let start = g.s.seats[id].gold;
+    play(&mut g, &r, 8 * HZ);
+    let us = &g.s.seats[id];
+    assert!(us.leader.picks[0].is_some());
+    assert!(us.kit.slots[..6].iter().any(Option::is_some));
+    assert!(us.kit.belt.iter().any(Option::is_some));
+    assert!(us.gold < start);
+    let away = g.s.base(id).unwrap().p.offset(21., 12.);
+    let u = &mut g.s.units[idx];
+    u.hp = 10.;
+    u.pos = away;
+    g.s.seats[id].leader.p = away;
+    play(&mut g, &r, 3 * HZ);
+    let u = &g.s.units[idx];
+    assert!(u.hp > 50.);
+    assert!(u.goal.is_some_and(|p| p.dist2(g.s.mode.slot(id).spawn) < 100.));
+    assert_eq!(g.history.orders.len(), 1);
+}
