@@ -11,9 +11,14 @@ uniform vec2 keep;
 uniform vec3 haze : source_color;
 varying vec3 p;
 varying vec3 facing;
+varying float edge;
 void vertex(){
  p=VERTEX;
- facing=NORMAL;
+ // Slope of the plain grid, rock faces included. The vertex normal leaves those out.
+ vec4 cross_of=vec4(elevation(p.xz-vec2(1.,0.)),elevation(p.xz+vec2(1.,0.)),elevation(p.xz-vec2(0.,1.)),elevation(p.xz+vec2(0.,1.)));
+ facing=normalize(vec3(cross_of.x-cross_of.y,2.,cross_of.z-cross_of.w));
+ vec4 gap=abs(cross_of-p.y);
+ edge=step(.35,max(max(gap.x,gap.y),max(gap.z,gap.w)));
 }
 void fragment(){
  vec2 x=p.xz;
@@ -48,6 +53,18 @@ void fragment(){
  float grit=1.-smoothstep(2.41,3.9,apron+.81*warp.y);
  vec3 stones=texture(road,x*.61).rgb;
  ground=mix(ground,stones*stones*(tundra?.66:.39),grit*.87);
+ // Worn, stony earth along the lip and shade gathered at the foot of a rock face.
+ if(edge>0.){
+  vec4 round_about=vec4(elevation(x+vec2(.8,.8)),elevation(x+vec2(-.8,.8)),elevation(x+vec2(.8,-.8)),elevation(x+vec2(-.8,-.8)))-p.y;
+  float low=min(min(round_about.x,round_about.y),min(round_about.z,round_about.w));
+  float high=max(max(round_about.x,round_about.y),max(round_about.z,round_about.w));
+  float level=smoothstep(.8,.95,face.y)*(1.-wet);
+  float crumbs=grain(x*5.3);
+  float lip=smoothstep(.35,1.25,-low+(herbs-.5)*1.3+(crumbs-.5)*.7)*level;
+  vec3 rubble=texture(stone,q*.31).rgb*(tundra?vec3(.5,.6,.7):vec3(.62,.58,.5));
+  ground=mix(ground,mix(ground*(tundra?vec3(.7,.76,.82):vec3(.72,.6,.5)),rubble,smoothstep(.4,.85,crumbs)*.75),lip*.8);
+  ground*=1.-.42*smoothstep(.2,1.9,high)*level;
+ }
  ground=mix(ground,cliff*1.1,stone_mix);
  float near=1.-smoothstep(34.,78.,length(VERTEX));
  NORMAL=raised(NORMAL,VERTEX,top.a,.085*near*(1.-stone_mix)*(1.-wet)*(tundra?.4:1.));

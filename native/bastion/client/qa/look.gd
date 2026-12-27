@@ -81,19 +81,44 @@ func moves()->void:
    await shot("move-%d-%02d"%[i,n])
  await leave()
 
+func get_node_count_of(n:Node)->int:
+ var total:=0
+ for c in n.find_children("*","GeometryInstance3D",true,false):total+=int(c.is_visible_in_tree())
+ return total
+
+func clocked(id:String,p:Vector2,z:float)->void:
+ w.focus=p
+ w.zoom=z
+ game.controls.aim()
+ await frames(20)
+ var t:=Time.get_ticks_usec()
+ await frames(300)
+ print("MEASURE ",id," zoom=",z," fps=",roundi(300e6/(Time.get_ticks_usec()-t))," draws=",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)," triangles=",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)," nodes=",get_node_count_of(w)," video MB=",roundi(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1e6))
+
+# A real map: how long the land takes to build, then its frame rate from the ground up.
+func country()->void:
+ action("new")
+ await frames()
+ action("plot0")
+ await frames()
+ if game.hud.fog_enabled:action("uncover")
+ await frames()
+ var t:=Time.get_ticks_msec()
+ action("found")
+ if not await enter("country"):return
+ print("MEASURE country built ms=",Time.get_ticks_msec()-t)
+ await step(20)
+ var home:Vector2=w.focus
+ for z in [25.,52.,110.]:await clocked("country",home,z)
+ await leave()
+
 # Frames per second with the camera down in the line, where the detailed bodies are drawn.
 func pace()->void:
  action("mass")
  if not await enter("pace"):return
  await step(320)
  for z in [14.,22.,29.5,31.]:
-  w.focus=Vector2(-57.,-3.)
-  w.zoom=z
-  game.controls.aim()
-  await frames(20)
-  var t:=Time.get_ticks_usec()
-  await frames(300)
-  print("MEASURE zoom=",z," fps=",roundi(300e6/(Time.get_ticks_usec()-t)))
+  await clocked("line",Vector2(-57.,-3.),z)
  await leave()
 
 func loot()->void:
@@ -140,6 +165,7 @@ func run(host,path:String)->void:
  if wants("five"):await calamities()
  if picks.has("moves"):await moves()
  if picks.has("pace"):await pace()
+ if picks.has("country"):await country()
  if picks.has("loot"):await loot()
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)

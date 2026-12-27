@@ -28,7 +28,7 @@ func mesh_for(key:String)->ArrayMesh:
 func material_for(key:String,single:bool,tint:Vector3)->ShaderMaterial:
  var desc:Dictionary=meshes[key]
  var bytes:=FileAccess.get_file_as_bytes(folder+key+".vat")
- var tex:=Image.create_from_data(int(desc.width),int(desc.poses*desc.rows*2),false,Image.FORMAT_RGBAH,bytes)
+ var tex:=Image.create_from_data(int(desc.width),int(desc.poses*desc.rows),false,Image.FORMAT_RGBAH,bytes)
  var m:=ShaderMaterial.new()
  m.shader=ACTOR
  m.set_shader_parameter("paint",picture(key.trim_suffix("-mid").trim_suffix("-shade").trim_suffix("-mass").trim_suffix("-horizon").trim_suffix("-shadow")))

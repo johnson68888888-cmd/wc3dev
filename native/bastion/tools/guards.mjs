@@ -104,7 +104,7 @@ function bake(key, part, m) {
   if (anchors.length) geom[key].anchors = anchors;
   extra.remove(m.scene);
   m.scene.updateMatrixWorld(true);
-  if (geom[key].rows * cycle.length * 40 > 16384) throw Error(`Oversize actor atlas ${key}`);
+  if (geom[key].rows * cycle.length * 20 > 16384) throw Error(`Oversize actor atlas ${key}`);
 }
 async function rig(u, stag, dst) {
   const m = await getModel(u.url);

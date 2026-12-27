@@ -134,11 +134,27 @@ function deform(part, j, mtx, worldMat) {
   }
   mtx.copy(worldMat).multiply(part.bindMatrixInverse).multiply(sumM).multiply(part.bindMatrix);
 }
+// A normal folded onto an octahedron, 247 steps a side, kept as the bits of one ordinary half float (never zero,
+// denormal, infinite or NaN, which a driver may rewrite). actor.gdshader unpacks it.
+const STEPS = 247;
+const SPAN = 30 * 1024;
+export function foldNormal(v) {
+  const sum = Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) || 1;
+  let x = v.x / sum;
+  let y = v.y / sum;
+  if (v.z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)];
+  const step = (k) => Math.min(STEPS - 1, Math.max(0, Math.round((k * 0.5 + 0.5) * (STEPS - 1))));
+  const code = step(x) * STEPS + step(y);
+  return code < SPAN ? code + 1024 : (code - SPAN + 1024) | 0x8000;
+}
 function storeHalf(atlas, off, v) {
   if (!atlas) return;
   atlas[off] = half(v.x);
   atlas[off + 1] = half(v.y);
   atlas[off + 2] = half(v.z);
+}
+function storeNormal(atlas, off, v) {
+  if (atlas) atlas[off] = foldNormal(v);
 }
 function emit(key, part, idx, poses, generate) {
   const { ix, ids } = remap(indices(part, idx));
@@ -150,7 +166,7 @@ function emit(key, part, idx, poses, generate) {
   const rows = Math.ceil(n / 4096);
   const width = Math.ceil(n / rows);
   const pixels = width * rows;
-  const atlas = poses ? new Uint16Array(pixels * 8 * poses) : null;
+  const atlas = poses ? new Uint16Array(pixels * 4 * poses) : null;
   const mtx = new T.Matrix4();
   const normalM = new T.Matrix3();
   const skinned = part.isSkinnedMesh;
@@ -163,7 +179,7 @@ function emit(key, part, idx, poses, generate) {
     if (skinned) part.skeleton.update();
     for (let i = 0; i < n; i++) {
       const j = ids[i];
-      const off = 4 * (frame * 2 * pixels + i);
+      const off = 4 * (frame * pixels + i);
       if (skinned) deform(part, j, mtx, worldMat);
       else mtx.copy(worldMat);
       a.fromBufferAttribute(position, j).applyMatrix4(mtx);
@@ -173,7 +189,7 @@ function emit(key, part, idx, poses, generate) {
       normalM.getNormalMatrix(mtx);
       a.fromBufferAttribute(normal, j).applyNormalMatrix(normalM);
       if (!frame) a.toArray(nor, i * 3);
-      storeHalf(atlas, off + pixels * 4, a);
+      storeNormal(atlas, off + 3, a);
     }
   }
   if (generate) generate(bake);

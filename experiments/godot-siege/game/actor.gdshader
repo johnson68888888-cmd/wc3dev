@@ -1,4 +1,4 @@
-// Two rows per vertex pose, one position and one normal. MultiMesh data carries the clip and interpolation delta.
+// One texel per vertex pose: the position, and the normal folded into the bits of the fourth half float. MultiMesh data carries the clip and interpolation delta.
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
@@ -23,16 +23,27 @@ float speck(vec3 p){
  vec4 a=mix(fract(sin(n)*43758.5),fract(sin(n+1.)*43758.5),f.x);
  return mix(mix(a.x,a.y,f.y),mix(a.z,a.w,f.y),f.z);
 }
-vec3 frame(int i,int slot,int row){
- return texelFetch(poses,ivec2(i%width, i/width + (2*slot+row)*rows),0).rgb;
+vec4 frame(int i,int slot){
+ return texelFetch(poses,ivec2(i%width, i/width + slot*rows),0);
+}
+vec3 unfold(float w){
+ uint bits=packHalf2x16(vec2(w,0.))&65535u;
+ uint code=(bits&32767u)-1024u+(bits>>15u)*30720u;
+ vec2 e=vec2(float(code/247u),float(code%247u))/123.-1.;
+ vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));
+ float t=max(-n.z,0.);
+ n.xy-=t*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);
+ return normalize(n);
 }
 void vertex(){
  float key = single ? pose : INSTANCE_CUSTOM.x;
  int f = int(key);
  float t=fract(key);
  int nf=t>0.001?f+1:f;
- VERTEX=mix(frame(VERTEX_ID,f,0),frame(VERTEX_ID,nf,0),t);
- NORMAL=normalize(mix(frame(VERTEX_ID,f,1),frame(VERTEX_ID,nf,1),t));
+ vec4 here=frame(VERTEX_ID,f);
+ vec4 next=nf==f?here:frame(VERTEX_ID,nf);
+ VERTEX=mix(here.xyz,next.xyz,t);
+ NORMAL=normalize(mix(unfold(here.w),unfold(next.w),t));
  local=VERTEX;
  if(!single){
   vec3 delta=vec3(INSTANCE_CUSTOM.y,0.,INSTANCE_CUSTOM.z);
