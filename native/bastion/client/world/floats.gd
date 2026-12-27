@@ -18,7 +18,7 @@ var shadow:=Color(0,0,0,.85)
 func prepare(host)->void:
  world=host
  mouse_filter=Control.MOUSE_FILTER_IGNORE
- set_anchors_preset(Control.PRESET_FULL_RECT)
+ set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func clear()->void:
  numbers.clear()
@@ -133,7 +133,7 @@ func number(l:Dictionary)->void:
  var wide:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall)).x
  draw_set_transform(at,0.,Vector2.ONE*big)
  var foot:=Vector2(-wide*.5,0.)
- draw_string_outline(font,foot+Vector2(0,.8),s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall),4,Color(shadow,shadow.a*fade))
+ draw_string_outline(font,foot+Vector2(0,.8),s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall),maxi(2,roundi(tall*.18)),Color(shadow,shadow.a*fade))
  draw_string(font,foot,s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall),Color(l.ink,fade))
  draw_set_transform(Vector2.ZERO)
 
