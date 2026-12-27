@@ -21,6 +21,8 @@ for (const f of [
   'flame.gdshader',
   'embers.gdshader',
   'relic.gdshader',
+  'dust.gdshader',
+  'turf.gdshader',
   'jaw.gdshader',
 ])
   copy(lab + f, out + f);
