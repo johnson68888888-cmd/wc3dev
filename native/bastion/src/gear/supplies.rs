@@ -134,6 +134,7 @@ impl Sim {
             u.pos = q;
             u.prev = q;
             u.goal = None;
+            u.portal = 0;
             u.hold = false;
             u.post = 0;
             u.due = 0;

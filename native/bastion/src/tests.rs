@@ -6,6 +6,8 @@ mod catastrophe;
 mod champion;
 #[path = "climate/tests.rs"]
 mod climate_cases;
+#[path = "frontier/tests.rs"]
+mod frontier_cases;
 #[path = "world/tests.rs"]
 mod geography;
 #[path = "gear/tests.rs"]

@@ -64,6 +64,7 @@ impl Sim {
             }
             found = true;
             u.post = id;
+            u.portal = 0;
             u.hold = false;
             u.goal = Some(goal);
             u.tolerance = r.studies.garrison.reach;

@@ -4,6 +4,7 @@ const GROUND=preload("res://world/soil.gdshader")
 const WOOD=preload("res://world/fir.gdshader")
 const WAVES=preload("res://world/shore.gdshader")
 const SHOWER=preload("res://world/weather.gdshader")
+var monuments
 var atlas
 var mask:=ImageTexture.new()
 var cover:=ImageTexture.new()
@@ -32,6 +33,9 @@ func setup(actors,meta)->void:
  if atlas==null:
   extras.free()
   return
+ monuments=preload("res://frontier/scenery.gd").new()
+ add_child(monuments)
+ monuments.prepare(actors,atlas)
  sky=atlas.sky
  env.background_color=Color("#121923") if atlas.cold else Color("#151817")
  if sky==3:
@@ -211,6 +215,7 @@ func flow(actors,t:float)->void:
  if wood:wood.set_shader_parameter("seconds",t)
  if pine:pine.set_shader_parameter("seconds",t)
  extras.update(actors,t)
+ monuments.animate(t)
  if anchor.distance_squared_to(actors.focus)>4. or prior!=actors.zoom:
   anchor=actors.focus
   prior=actors.zoom

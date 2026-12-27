@@ -101,7 +101,7 @@ impl Sim {
         let width = self.s.width();
         self.s.units.retain_mut(|u| {
             if u.alive() {
-                if !u.ally() && !u.asleep {
+                if !u.ally() && !u.asleep && u.camp == 0 {
                     live = true
                 }
                 return true;
@@ -112,7 +112,7 @@ impl Sim {
                 } else {
                     self.s.kit.loot_roll(
                         r,
-                        crate::gear::source(u.k),
+                        if u.camp == 0 { crate::gear::source(u.k) } else { r.units[u.k].spoils.max(2) },
                         (u.pos, width),
                         self.s.step,
                         self.s.wave.number,

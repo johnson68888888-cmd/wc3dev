@@ -168,6 +168,7 @@ impl Sim {
         hero.pos = q;
         hero.prev = q;
         hero.goal = None;
+        hero.portal = 0;
         self.s.leader.p = q;
         q
     }

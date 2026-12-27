@@ -21,7 +21,7 @@ node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$P
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
 Rerun art.mjs when the shared models, sounds, map or tables change. Rebuild the portable client after any change.
 Keep the executable and BastionGodot together.
-Godot saves in user://campaign.v3 leave the earlier trial and web slots untouched.
+Godot saves in user://campaign.v4 leave the earlier trial and web slots untouched.
 Controls include drag select, Shift add, right-click move or rally, arrow keys, middle drag, wheel, Space and F5/F9.
 F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and X stop.
 
@@ -31,7 +31,12 @@ Weather changes visibility, movement and fire. Vision uses terrain, woods, frien
 The small map and the main view share the same visibility mask. Play with fog disabled to inspect the whole field.
 Append `maps` after the QA directory for all nine starts and a coastal build. Use `tour` for a 12 s moving camera
 test on the 512 m plain, with vision restrictions off and a real first wave. Both use a private save slot.
-Map landmarks, their occupants and the opposing faction remain in progress.
+Thirty-three landmark exteriors use the shared footprints, titles and capture rules. Hover for the local benefit.
+Right-click a landmark with troops selected to reach it. Hold it against the horde. Guards defend their homes.
+Campaign maps include ordinary camps, wild animals and the three courts. Basic attacks use the shared stats.
+Paired gates require ownership of both arches. An owned arcane portal leads home.
+Append `posts` for the 33 exteriors, fog, campaign capture, title changes, recovery and guard captures.
+Court abilities, regional events, recruitment, the opposing faction and campaign disasters are still in progress.
 The six recruits, four heroes, nine waves, king and 192 m arena share one simulation.
 The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.

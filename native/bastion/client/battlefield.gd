@@ -136,6 +136,7 @@ var hide_marks:=false
 
 func markers(hidden:bool)->void:
  hide_marks=hidden
+ if field.monuments:field.monuments.paint(current)
  var spots:PackedFloat32Array=PackedFloat32Array() if hidden else sim.batch(-2)
  upload(fx[0],spots)
  upload(fx[1],spots)

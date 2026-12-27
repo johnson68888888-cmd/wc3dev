@@ -112,6 +112,16 @@ impl crate::view::View {
                 add(b.p, d.height * 0.55, d.height * 1.22, d.width as f32, 1.);
             }
         }
+        if let Some(t) = g.s.trip {
+            for d in &r.maps[t.key].layer.sites {
+                let fire = match d.skin.as_str() {
+                    "campfire" => &r.frontier.campfire,
+                    "beacon" => &r.frontier.beacon_fire,
+                    _ => continue,
+                };
+                add(d.p(), fire.height, fire.size, 2. * fire.spread + 0.3, 1.)
+            }
+        }
         for (&i, f) in &g.s.land.flame {
             let p = P::center(i);
             if f.tree {

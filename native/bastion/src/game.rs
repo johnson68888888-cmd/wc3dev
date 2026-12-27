@@ -137,10 +137,10 @@ impl Sim {
         }
     }
     pub fn save(&self) -> String {
-        serde_json::to_string(&Save { version: 3, state: &self.s }).unwrap()
+        serde_json::to_string(&Save { version: 4, state: &self.s }).unwrap()
     }
     pub fn restore(&mut self, r: &Rules, data: &str) -> bool {
-        let Ok(Save { version: 3, state: s }) = serde_json::from_str::<Save<State>>(data) else { return false };
+        let Ok(Save { version: 4, state: s }) = serde_json::from_str::<Save<State>>(data) else { return false };
         let Some(board) = self.saved_board(r, &s) else { return false };
         let forest = board.as_ref().map_or(&self.forest, |b| &b.trees);
         if !self.valid(r, &s, forest) {
@@ -165,6 +165,7 @@ impl Sim {
             && s.step < 100_000_000
             && s.rng != 0
             && s.eyes.valid(s, r)
+            && s.frontier_valid(r)
             && s.difficulty > 0.
             && s.difficulty <= 1.5
             && s.leader.valid(r, s.hero, s.step)
@@ -246,6 +247,7 @@ impl Sim {
         self.impacts(r);
         self.fire_step(r);
         self.hero_step(r);
+        self.site_step(r);
         self.near.cloaked = if self.s.leader.wind > self.s.step { self.s.leader.id } else { 0 };
         self.weapons(r);
         self.calamities(r);

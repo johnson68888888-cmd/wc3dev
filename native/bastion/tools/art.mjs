@@ -6,12 +6,15 @@ import { destination, emit, forms, geom, getModel, sample, texture } from '../..
 import './rules.mjs';
 import './atlas.mjs';
 import { colossi } from './colossi.mjs';
+import { visitors } from './guards.mjs';
+import { outposts } from './landmarks.mjs';
 
 const src = 'games/bastion3d/src/assets/';
 const dst = 'native/bastion/out/data/';
 destination(dst);
 const rules = JSON.parse(read(`${dst}rules.json`));
 rules.maps = JSON.parse(read(`${dst}maps.json`));
+await outposts(rules, dst);
 const rigs = JSON.parse(read(`${dst}rigs.json`));
 const gear = [['ranger-bow'], ['iron-hammer', 'iron-shield'], ['blade-sword'], ['frost-sword']];
 function bake(key, part, ix, m) {
@@ -90,6 +93,7 @@ emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
 texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
 rules.champion.jaw = jaw;
 await colossi(rules);
+await visitors(rules, dst);
 const pine = await getModel('models/fir');
 for (const [i, part] of pine.parts.entries()) {
   const bounds = new T.Box3().setFromObject(part);

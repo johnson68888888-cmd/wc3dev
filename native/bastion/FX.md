@@ -81,3 +81,18 @@ A displaced hero leaves previous ground marks behind. All short sounds use the o
 * Wind sends crossing ripples toward shore and blows rain or flurries past the camera. Day and night change their light.
 * Only wet cells hold water. The contact band follows the bed, with foam at the shallows and darkening under rain.
 * Rain beads break up the surface. Snow and mist soften distance. Explored ground stays dim when the garrison leaves.
+
+## Frontier sites
+
+- **Material** — Soot from the beacon basket, resin flames at the camp, timber and quarried stone in the pass.
+- **Energy** — A burning bed feeds turbulent flames and buoyant cinders. The ruined tower shoots a physical bolt.
+  The release of the trap drops loose rock from above the protected ground.
+- **Ground** — Fire light flickers on the masonry. Stone chips and settling dust spread out from each impact.
+- **Remains** — Sparks cool in the air. Stone sinks into the dust. An opened chest leaves its footprint free.
+
+## Travel gates
+
+- **Material** — A rotating blue film spans the stone aperture. Tiny ridges of light follow its curved surface.
+- **Energy** — The paired gates pull light towards the centre. The home portal draws it upward through the arch.
+- **Ground** — An arriving squad briefly lights the paving beneath its feet. The source flickers as it closes.
+- **Remains** — The two columns of light contract and fade. The idle film stays inside the arch.

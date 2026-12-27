@@ -16,7 +16,8 @@ impl Sim {
         (used, cap)
     }
     pub fn revenue(&self, r: &Rules) -> [i32; 4] {
-        let mut out = [0, 0, r.storage.gold[0], r.storage.wood[0]];
+        let [gold, wood] = self.s.frontier_income(r);
+        let mut out = [gold, wood, r.storage.gold[0], r.storage.wood[0]];
         for b in self.s.sites.iter().filter(|b| b.ready()) {
             let d = self.s.tech.design(r, b.k);
             out[0] += d.income[0];
@@ -55,6 +56,7 @@ impl Sim {
     fn payout(&mut self, r: &Rules) {
         let [g, _, gc, wc] = self.revenue(r);
         self.s.gold += (gc - self.s.gold).clamp(0, g);
+        self.s.wood += (wc - self.s.wood).clamp(0, self.s.frontier_income(r)[1]);
         for i in 0..self.s.sites.len() {
             let b = &self.s.sites[i];
             if !b.ready() {

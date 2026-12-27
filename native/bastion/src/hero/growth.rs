@@ -2,6 +2,8 @@
 use super::*;
 impl Sim {
     pub fn reward_kills(&mut self, r: &Rules) {
+        let bonus = self.camp_losses(r);
+        self.s.leader.xp = self.s.leader.xp.saturating_add(bonus);
         if self.s.leader.id == 0 {
             return;
         }
@@ -20,7 +22,7 @@ impl Sim {
         let h = &mut self.s.leader;
         h.p = self.s.units[i].pos;
         let mut n = 0;
-        let mut gained = false;
+        let mut gained = bonus > 0;
         for u in &self.s.units {
             if !u.ally() && !u.alive() && u.age == 0 {
                 n += u32::from(u.slain);
@@ -47,6 +49,12 @@ impl Sim {
                 *cd = cd.saturating_sub(ticks(def.perks.kill_reset) * n)
             }
         }
+        self.resolve_levels(r, i);
+        self.relic_kills(r, n);
+    }
+    pub(super) fn resolve_levels(&mut self, r: &Rules, i: usize) {
+        let def = &r.champion;
+        let h = &mut self.s.leader;
         let before = h.level;
         while def.xp_to.get(h.level as usize - 1).is_some_and(|&xp| h.xp >= xp) {
             h.level += 1
@@ -59,6 +67,5 @@ impl Sim {
             self.s.cue("level", p, p, 1.75, 1.5);
             self.sound |= 1 << 11;
         }
-        self.relic_kills(r, n);
     }
 }

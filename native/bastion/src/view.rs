@@ -24,7 +24,8 @@ impl View {
             return;
         }
         let row = &mut self.batches[u.k];
-        let (s, c) = (if u.k == crate::war::HAMMER { u.yaw - std::f32::consts::FRAC_PI_2 } else { u.yaw }).sin_cos();
+        let (s, c) =
+            (if u.k == crate::war::HAMMER { u.yaw - std::f32::consts::FRAC_PI_2 } else { u.yaw + d.yaw }).sin_cos();
         let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
         if u.hero() {
             sc *= g.avatar_scale(r);
@@ -217,7 +218,7 @@ impl Sim {
         let mut panel = json!({"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":s.gold,"wood":s.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":s.kills,"deaths":s.deaths,
    "vision":s.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
-        let extra = json!({"cargo":s.kit.revision,"picking":s.kit.pending,"shop":s.trading(r),"belt":s.kit.belt,"item_cd":s.kit.ready,"haste":s.kit.haste,"double":s.kit.double,
+        let extra = json!({"outposts":s.outposts(r),"cargo":s.kit.revision,"picking":s.kit.pending,"shop":s.trading(r),"belt":s.kit.belt,"item_cd":s.kit.ready,"haste":s.kit.haste,"double":s.kit.double,
    "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues,"dragon":s.leader.dragon});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)

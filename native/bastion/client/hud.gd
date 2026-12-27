@@ -1,5 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://gear/bag.gd"
+extends "res://frontier/inspect.gd"
 const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
 const HELP=["守住这里，击退九波尸潮","提供人口与金币收入","靠近森林建造，持续采集木材","训练士兵，右键设置集结点",
@@ -35,6 +35,7 @@ func _draw()->void:
   site=game.selected()
   if clear_view and not game.dialog and not academy:return
   ground_marks()
+  if not placing and not drag:outpost_marks()
   drops()
   cast_titles()
   target_marks()

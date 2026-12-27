@@ -4,6 +4,7 @@ mod climate;
 mod combat;
 mod effects;
 mod forts;
+mod frontier;
 mod game;
 mod gear;
 mod hero;

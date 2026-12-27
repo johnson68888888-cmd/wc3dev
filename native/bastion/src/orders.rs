@@ -186,7 +186,7 @@ impl Sim {
         }
     }
     fn march_to(&mut self, r: &Rules, p: P) -> ResultText {
-        let target = self.field.opening(p).ok_or("无法到达")?;
+        let target = self.approach(r, p).ok_or("无法到达")?;
         if let Some(i) = self.selected() {
             if !matches!(self.s.sites[i].k, 3 | 10) {
                 return Err("请先选中部队");
@@ -201,12 +201,14 @@ impl Sim {
         if let Some(id) = self.entrance(r, p) {
             return self.garrison(r, id);
         }
+        let portal = self.s.portal_at(r, p);
         let radius = ((n as f32).sqrt() * r.soldier.spacing * 0.57).max(0.55);
         for u in self.s.units.iter_mut().filter(|u| u.selected && u.alive()) {
             if u.hero() {
                 self.s.kit.pending = 0
             }
             u.goal = Some(target);
+            u.portal = portal;
             u.post = 0;
             u.hold = false;
             u.due = 0;
@@ -241,6 +243,7 @@ impl Sim {
                             self.s.kit.pending = 0
                         }
                         u.goal = None;
+                        u.portal = 0;
                         u.post = 0;
                         u.hold = matches!(o, Hold)
                     }

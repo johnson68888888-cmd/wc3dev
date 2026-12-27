@@ -83,7 +83,8 @@ fn fog_explores_then_hides_actual_units_and_tracks_terrain() {
     let key = 6;
     let cc = r.maps[key].home;
     g.expedition(&r, key, cc, 1., true, 0).unwrap();
-    g.s.units.truncate(1);
+    let scout = g.s.units[0].id;
+    g.s.units.retain(|u| u.id == scout || u.camp != 0);
     let p = g.field.lanes.row(0)[0];
     assert!(!g.s.visible(p) && g.s.visible(cc));
     g.s.spawn(&r, 10, p, true);

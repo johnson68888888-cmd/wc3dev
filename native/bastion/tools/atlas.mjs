@@ -5,7 +5,7 @@ import { bundle } from '../../../scripts/bundle.ts';
 
 const dir = 'native/bastion/out/data/';
 mkdirSync(dir, { recursive: true });
-const { atlas } = await import(pathToFileURL(await bundle('native/bastion/tools/lands.mjs', 'lands')));
+const { atlas, frontier } = await import(pathToFileURL(await bundle('native/bastion/tools/lands.mjs', 'lands')));
 // A 5-tap tent smooths the coarse game shoreline without moving the pathfinding grid.
 function sweep(a, b, n, stride) {
   for (let y = 0; y < n; y++)
@@ -37,6 +37,7 @@ function soil(grid) {
   }
   return a;
 }
+write(`${dir}frontier.json`, JSON.stringify(frontier));
 const entries = atlas((id, buffers, meta) => {
   write(`${dir + id}.soil`, soil(buffers[0]));
   write(`${dir + id}.land`, Buffer.concat(buffers));

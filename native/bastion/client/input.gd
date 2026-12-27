@@ -222,6 +222,7 @@ func process(e:InputEvent)->void:
    ui.queue_redraw()
   if ui.sheet_open and id=="chart":ui.queue_redraw()
   if not battle:return
+  if w.field.monuments and game.paused:ui.queue_redraw()
   if pan or mini_drag:ui.follow=-1
   if pan:w.focus-=Vector2(e.relative.x,e.relative.y/sin(w.pitch))*w.zoom/1000.
   if mini_drag:w.focus=(p-ui.MAP.get_center())/ui.MAP.size*w.span
@@ -275,7 +276,12 @@ func process(e:InputEvent)->void:
    w.focus+=before-w.ground(p)
    aim()
   MOUSE_BUTTON_MIDDLE:pan=true
-  MOUSE_BUTTON_RIGHT:go_to(w.ground(p))
+  MOUSE_BUTTON_RIGHT:
+   var i:int=w.field.monuments.pick(p) if w.field.monuments else -1
+   if i>=0 and game.s.count>0:
+    var d:Dictionary=w.field.monuments.rows[i]
+    go_to(Vector2(d.x,d.z))
+   else:go_to(w.ground(p))
   MOUSE_BUTTON_LEFT:
    if ui.casting>=0:
     var q:Vector2=w.ground(p)

@@ -58,6 +58,12 @@ impl P {
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
 pub struct Body {
     #[serde(default)]
+    pub portal: u16,
+    #[serde(default)]
+    pub camp: u16,
+    #[serde(default)]
+    pub power: f32,
+    #[serde(default)]
     pub frost_mark: u32,
     #[serde(default)]
     pub lift: crate::war::Lift,
@@ -198,6 +204,8 @@ pub struct Tree {
 }
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct State {
+    #[serde(default)]
+    pub frontier: crate::frontier::Territory,
     pub eyes: crate::world::vision::Eyes,
     #[serde(default)]
     pub trip: Option<crate::world::defs::Expedition>,

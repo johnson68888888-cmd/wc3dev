@@ -109,6 +109,32 @@ func present(state:Dictionary,back:float)->void:
   var r:float=e.radius
   var id:int=e.id
   match e.key:
+   "taken","overrun":
+    veil(p,1.6,4.,2 if e.key=="taken" else 1,t,life,id)
+    lamp(p,LIGHT_SUN if e.key=="taken" else LIGHT_FIRE,5.,1.35*exp(-3.*t))
+   "treasure":
+    veil(p,1.36,2.5,2,t,life,id,true)
+    lamp(p,LIGHT_SUN,4.4,2.45*exp(-5.*t))
+   "siteBolt":
+    stream(p+Vector3.UP*4.,q+Vector3.UP, .085,1,t,life)
+   "sentry":
+    var src:=p+Vector3.UP*r*.73
+    var dst:=q+Vector3.UP
+    var k:=clampf(t/life,0.,1.)
+    var point:=src.lerp(dst,k)+Vector3.UP*sin(k*PI)
+    stream(point.lerp(src,minf(1.,.13/maxf(.01,k))),point,.14,0,t,life)
+    lamp(point,LIGHT_ICE,2.,.72)
+   "rockfall":
+    stamp(p,r,2,t,life)
+    veil(p,r*.96,2.,1,t,life,id,true)
+    rubble(p,r,t,32,id)
+    for j in 14:
+     var v:=randoms[(id+j)%randoms.size()]
+     var f:=minf(t/(.28+.22*v.w),1.)
+     var stone:=p+Vector3(v.x,0.,v.y)*r*(.18+.71*v.z)
+     var size:=(.52+v.w*.61)*smoothstep(0.,.55,life-t)
+     stone.y=floor_at(stone)+8.*(1.-f*f)+size*.23
+     emit("basalt",stone,Basis(Vector3.RIGHT,v.x*TAU+f*4.).scaled(Vector3.ONE*size),Color(0.,0.,0.,0.))
    "chain":
     var prev:=p+Vector3.UP*.94
     for j in 8:
@@ -140,7 +166,7 @@ func present(state:Dictionary,back:float)->void:
      for j in 3:arc(p,sweep,3 if k==3 else 4,t,life,j*2.094-(12. if k==3 else 5.5)*t)
    "forgeHit":
     veil(p,.71,1.5,4 if r==3 else 6,t,life,id)
-   "recall":
+   "recall","passage":
     for j in 2:
      var m:=p if not j else q
      veil(m,r*(1.-.61*t if not j else .62+.4*t),5.*(life-t)+.8,4,t,life,id+j)

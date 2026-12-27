@@ -3,6 +3,7 @@ use crate::model::P;
 use serde::{Deserialize, Serialize};
 #[derive(Deserialize)]
 pub struct Entry {
+    pub layer: crate::frontier::defs::Layer,
     #[serde(default)]
     pub sides: Vec<usize>,
     pub n: usize,

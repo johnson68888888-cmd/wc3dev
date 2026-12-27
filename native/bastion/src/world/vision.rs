@@ -131,6 +131,11 @@ impl Sim {
                 old.paint(&rays, u.pos, d.sight * f, 0)
             }
         }
+        for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.s.frontier.claims) {
+            if c.own && d.kind != crate::frontier::defs::Kind::Cache {
+                old.paint(&rays, d.p(), d.vision, 0);
+            }
+        }
         for &c in self.s.land.flame.keys() {
             old.paint(&rays, P::center(c), spec.fire_light, 0);
         }

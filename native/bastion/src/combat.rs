@@ -166,13 +166,16 @@ impl Sim {
             let target = self.s.units[i];
             let d = self.s.actor_spec(r, target.k);
             let stats = self.stats(r, &target);
-            let reach = spec.body + r.zombie.reach_soldier + self.rim(r, target.id);
+            let reach = spec.range.max(spec.body + r.zombie.reach_soldier + self.rim(r, target.id));
             if !target.alive() || u.pos.dist2(target.pos) > (reach + 0.8).powi(2) || self.s.rand() < stats.evade {
                 return;
             }
             let factor = if target.hero() { self.hero_defend(r, u) } else { 1. };
-            let power =
-                spec.damage * self.s.guard_factor(r, &target) * rage * factor * (1. + u.growth * r.wave.dmg_per_wave);
+            let power = spec.damage
+                * self.s.guard_factor(r, &target)
+                * if u.camp > 0 { u.power } else { rage }
+                * factor
+                * (1. + u.growth * r.wave.dmg_per_wave);
             self.s.units[i].hp -= r.damage(power, spec.attack, d, stats.armor - d.armor);
             self.s.units[i].hit = self.s.step;
         }

@@ -94,6 +94,7 @@ impl Field {
                 self.cells[t.p.cell()] = BLOCK
             }
         }
+        s.barriers(r, |i| self.cells[i] = BLOCK);
         self.work.clear();
         for b in &s.sites {
             if b.hp <= 0. {

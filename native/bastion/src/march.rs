@@ -33,9 +33,13 @@ impl Sim {
                 self.s.units[i] = u;
                 continue;
             }
+            if u.portal > 0 && self.travel(r, &mut u) {
+                self.s.units[i] = u;
+                continue;
+            }
             if u.asleep {
                 if (t + u.id).is_multiple_of(8)
-                    && (self.field.dist[u.pos.cell()] < r.zombie.wake_flow as u16
+                    && (u.camp == 0 && self.field.dist[u.pos.cell()] < r.zombie.wake_flow as u16
                         || self
                             .near
                             .nearest(&self.s.units, u.pos, r.zombie.wake_soldier * weather.z_see, 0., true)
@@ -46,7 +50,13 @@ impl Sim {
                 self.s.units[i] = u;
                 continue;
             }
-            let target = if u.ally() { self.guard(r, &mut u) } else { self.hunt(r, &mut u) };
+            let target = if u.ally() {
+                self.guard(r, &mut u)
+            } else if u.camp > 0 {
+                self.patrol(r, &mut u)
+            } else {
+                self.hunt(r, &mut u)
+            };
             let mut delta = if u.hold { P::default() } else { self.near.push(&u, &self.s.units, r) };
             if let Some(p) = target {
                 let dx = p.0 - u.pos.0;
@@ -84,6 +94,7 @@ impl Sim {
             let radius = u.tolerance.max(0.55);
             if dist <= radius * radius || u.due >= ticks(r.soldier.stuck_t) {
                 u.goal = None;
+                u.portal = 0;
                 u.due = 0;
             } else {
                 if dist < (radius + 0.9).powi(2) {

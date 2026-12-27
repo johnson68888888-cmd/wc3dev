@@ -66,6 +66,20 @@ impl Sim {
                 }
             }
         }
+        if let Some(t) = self.s.trip {
+            for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.s.frontier.claims) {
+                if !self.s.known(d) || (d.kind == crate::frontier::defs::Kind::Cache && c.own) {
+                    continue;
+                }
+                let size = (n / 100).max(2) as i32;
+                for z in -size..=size {
+                    for x in -size + z.abs()..=size - z.abs() {
+                        let k = d.p().offset(x as f32, z as f32).local(n);
+                        pixels[k] = if c.own { [255, 221, 0, 255] } else { [212, 212, 206, 255] };
+                    }
+                }
+            }
+        }
         for v in dots.as_chunks::<3>().0 {
             let i = P(v[0], v[1]).local(n);
             let c = if v[2] == 1. { [123, 230, 255, 255] } else { [255, 71, 45, 255] };

@@ -3,6 +3,7 @@ extends "res://geometry.gd"
 const LEVELS=["","-mass","-horizon"]
 var squads:={}
 var surfaces:={}
+var vertex_paint:Shader
 var roster:=[]
 var rules:Dictionary
 
@@ -32,6 +33,13 @@ func ensure_part(host,k:int,part:String)->void:
  if squads.has(part):return
  var color:=Vector3(1.34,1.48,1.65) if k<10 or k in [15,24] else Vector3(1.,1.05,.91)
  var ink:=material_for(part,false,color)
+ if meshes[part].get("palette",false):
+  if not vertex_paint:
+   vertex_paint=Shader.new()
+   var src:String=ink.shader.code.replace("varying float hit;","varying vec3 dye;\nvarying float hit;")
+   src=src.replace("void vertex(){","void vertex(){\n dye=textureLod(paint,UV,0.).rgb;")
+   vertex_paint.code=src.replace("texture(paint,UV).rgb","dye")
+  ink.shader=vertex_paint
  if meshes[part].has("glow"):
   ink.set_shader_parameter("glow_mask",tex(part+"Emissive-0"))
   ink.set_shader_parameter("surface_map",tex(part+"MetallicRoughness-3"))

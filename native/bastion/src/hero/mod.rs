@@ -201,6 +201,7 @@ impl Sim {
         h.id = b.id;
         h.p = b.pos;
         h.level = h.level.max(1);
+        self.resolve_levels(r, self.s.units.len() - 1);
         self.recalculate(r, true);
         self.s.leader.mana = self.sheet.stats.mana;
         self.s.cue("rise", self.s.leader.p, self.s.leader.p, 1.8, 1.15);

@@ -22,6 +22,7 @@ impl Sim {
         self.install(Some(b));
         self.seed(r, trip.seed, difficulty, false);
         self.s.trip = Some(trip);
+        self.s.frontier.claims.resize(r.maps[key].layer.sites.len(), Default::default());
         let board = self.board.as_ref().unwrap();
         self.s.trees = board.trees.iter().map(|p| Tree { p: *p, stock: r.build.wood_per_tree }).collect();
         for t in &mut self.s.trees {
@@ -46,6 +47,7 @@ impl Sim {
             self.s.spawn(r, 0, free, false);
         }
         self.place_groups(r);
+        self.post_guards(r);
         self.vision(r);
         self.near.rebuild(&self.s.units);
         self.changed = false;

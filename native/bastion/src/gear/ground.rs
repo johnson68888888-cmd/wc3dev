@@ -16,6 +16,10 @@ impl Kit {
         }
         self.touch()
     }
+    pub fn random_jewel(&mut self, d: &Stores) {
+        let k = self.dice.index(3);
+        self.jewel(d, 3 + 3 * k)
+    }
     pub fn jewel(&mut self, d: &Stores, index: usize) {
         self.mats[index] += 1;
         let mut i = index;
@@ -74,8 +78,7 @@ impl Kit {
             self.grant(&s.extra)
         }
         if s.gem_chance > 0. && self.dice.unit() < s.gem_chance {
-            let k = self.dice.index(3);
-            self.jewel(d, 3 + 3 * k)
+            self.random_jewel(d)
         }
         if s.chance < 1. && self.dice.unit() >= s.chance {
             if s.miss != [0; 12] {
@@ -84,8 +87,7 @@ impl Kit {
             return;
         }
         for _ in 0..s.gems {
-            let k = self.dice.index(3);
-            self.jewel(d, 3 + 3 * k)
+            self.random_jewel(d)
         }
         let lv = (wave.max(1) + u32::from(s.bonus)).clamp(d.loot.lv_min as u32, d.loot.lv_max as u32) as u8;
         for i in 0..s.n {

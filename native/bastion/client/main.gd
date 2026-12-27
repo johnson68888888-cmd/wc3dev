@@ -3,7 +3,7 @@ extends "res://session.gd"
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
- if qa:slot=args[1].path_join("qa-save.v3")
+ if qa:slot=args[1].path_join("qa-save.v4")
  var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"rules.json"))
  levels=catalog.levels
  hud.sheet_maps=catalog.maps
@@ -24,6 +24,7 @@ func _ready()->void:
   if args.has("five") or args.has("siegebench"):script_path="res://war/qa.gd"
   if args.has("market"):script_path="res://gear/qa.gd"
   if args.has("maps") or args.has("tour"):script_path="res://world/qa.gd"
+  if args.has("posts"):script_path="res://frontier/qa.gd"
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])
