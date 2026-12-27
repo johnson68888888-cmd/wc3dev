@@ -118,7 +118,7 @@ impl Placement for Sim {
         self.affordable(&r.buildings[k])
     }
     fn owns(&self, p: P, r: &Rules) -> bool {
-        self.s.sites.iter().any(|b| b.ready() && p.dist2(b.p) <= self.s.tech.design(r, b.k).zone.powi(2))
+        self.s.sites.iter().any(|b| b.ready() && p.dist2(b.p) <= r.preset.zone(self.s.tech.design(r, b.k).zone))
     }
     fn board(&self) -> Option<&Board> {
         self.board.as_deref()
@@ -190,7 +190,8 @@ impl Survey {
         self.permits.clear();
         self.permits.extend((0..r.buildings.len()).map(|k| g.permit(r, Building::at(k))));
         self.zones.clear();
-        self.zones.extend(g.s.sites.iter().filter(|b| b.ready()).map(|b| (b.p, g.s.tech.design(r, b.k).zone.powi(2))));
+        self.zones
+            .extend(g.s.sites.iter().filter(|b| b.ready()).map(|b| (b.p, r.preset.zone(g.s.tech.design(r, b.k).zone))));
         let (radius, limit, _, _) = g.s.tech.design(r, MILL).saw;
         self.saw = (radius.powi(2), limit)
     }

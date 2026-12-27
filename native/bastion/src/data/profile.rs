@@ -139,3 +139,32 @@ impl Tables {
             .collect()
     }
 }
+
+impl Preset {
+    pub fn stock(&self) -> u16 {
+        if self.wood_per_tree == 0 { u16::MAX } else { self.wood_per_tree }
+    }
+    pub fn build_ticks(&self, seconds: f32) -> u32 {
+        crate::model::ticks(seconds / self.build_speed).max(1)
+    }
+    pub fn zone(&self, normal: f32) -> f32 {
+        if self.terr_mul == 0. { f32::INFINITY } else { (normal * self.terr_mul).powi(2) }
+    }
+}
+impl Rules {
+    pub fn configure_profile(&mut self) {
+        let p = &self.preset;
+        self.climate.night.len = p.day_cycle.map_or(self.climate.night.len * p.night_len, |c| c.night as f32);
+        let factor = match p.fire_spread {
+            Spread::Off => 0.,
+            Spread::Low => 0.4,
+            Spread::Normal => 1.,
+        };
+        self.climate.fire.spread *= factor;
+        self.climate.ember.odds *= factor;
+        self.build.heat_rate *= factor;
+    }
+    pub fn final_wave(&self, n: u32) -> bool {
+        !self.preset.endless && n >= self.waves
+    }
+}

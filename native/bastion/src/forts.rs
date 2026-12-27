@@ -18,8 +18,8 @@ impl Site {
         self.hp = ratio * self.max_hp(r, tech);
         true
     }
-    pub fn time(&self, d: &Spec) -> u32 {
-        if self.duration != 0 { self.duration } else { ticks(d.seconds).max(1) }
+    pub fn time(&self, d: &Spec, r: &Rules) -> u32 {
+        if self.duration != 0 { self.duration } else { r.preset.build_ticks(d.seconds) }
     }
 }
 impl Sim {
@@ -37,7 +37,7 @@ impl Sim {
             id,
             k,
             p,
-            left: ticks(d.seconds),
+            left: r.preset.build_ticks(d.seconds),
             hp: self.s.tech.max_hp(r, k) * r.build.site_hp,
             vertical,
             trees,
@@ -102,7 +102,7 @@ impl Sim {
                 self.affordable(d)?;
                 self.s.gold -= d.gold;
                 self.s.wood -= d.wood;
-                self.s.sites[i].winter = self.s.step + ticks(r.studies.winter);
+                self.s.sites[i].winter = self.s.step + r.preset.build_ticks(r.studies.winter);
                 self.sound |= 1 << 11;
                 Ok(())
             }
@@ -158,7 +158,7 @@ impl Sim {
             let (Some(a), Some(b)) = (find(p.offset(dx, dz)), find(p.offset(-dx, -dz))) else { continue };
             self.s.gold -= c.gold;
             self.s.wood -= c.wood;
-            let span = ticks(c.bt);
+            let span = r.preset.build_ticks(c.bt);
             let gate = &mut self.s.sites[i];
             gate.k = GATE;
             gate.left = span;

@@ -99,12 +99,13 @@ impl Scene {
         })
     }
 }
+// Full preset is authoritative. Infinite wood uses a live-tree marker and low spread uses the preset multiplier.
 const GOLDEN: [[u64; 4]; 5] = [
-    [0xf46e23f4ec258c0b, 0x6b2bc33cdd13439e, 0xdd2637630ba2f99b, 0x2ab69cb7f08c1c89],
-    [0xc44f34e851c38ad1, 0x34013996118d5246, 0xb06c9872945f2b55, 0xb3416e24198b8f36],
-    [0xadaff94ddb16d5dd, 0xbae0e681912b01c4, 0x57ec29e197130a2c, 0x82cbfb70a95dcde9],
-    [0x9e647c80fb10c772, 0x94f90ef029357ebf, 0x86cd36c7d4b1062, 0x77420363c5275394],
-    [0x8383522cbd37a4ad, 0xa7be6a379925dbde, 0xba08592a886f463e, 0x3c39a3fcb81f8f21],
+    [0xb3c6b3cab0e194e7, 0xfb5e15ce14c4cc72, 0x891bcc3c5f9d4f7, 0xed5f1d06cdc97c5d],
+    [0x304e211f4f5c9fd5, 0x2e1d6f85e55005e2, 0x3ed93fefc45af309, 0xf166d6e2fe055c92],
+    [0xa8e8f514b8233ae1, 0x5212eff197cc6aa2, 0xabfdd9069dc276f6, 0xdd3187add10e1cc],
+    [0x66e77c743c5f1394, 0xc52ec33817e38c51, 0x9c41edf4e94943a4, 0xb2b66f23b898094e],
+    [0x38c41c94ad97de79, 0xf547aa853db3bea, 0x2f28fd26b23a3c4a, 0xfa7f8ea27ad329fd],
 ];
 
 #[test]
@@ -131,4 +132,25 @@ fn only_rule_values_affect_trace() {
     assert_eq!(q, digest::rules(&g.s));
     g.s.units[0].hp -= 1.;
     assert_ne!(q, digest::rules(&g.s))
+}
+const OLD_PROFILE: [[u64; 4]; 5] = [
+    [0xf46e23f4ec258c0b, 0x6b2bc33cdd13439e, 0xdd2637630ba2f99b, 0x2ab69cb7f08c1c89],
+    [0xc44f34e851c38ad1, 0x34013996118d5246, 0xb06c9872945f2b55, 0xb3416e24198b8f36],
+    [0xadaff94ddb16d5dd, 0xbae0e681912b01c4, 0x57ec29e197130a2c, 0x82cbfb70a95dcde9],
+    [0x9e647c80fb10c772, 0x94f90ef029357ebf, 0x86cd36c7d4b1062, 0x77420363c5275394],
+    [0x8383522cbd37a4ad, 0xa7be6a379925dbde, 0xba08592a886f463e, 0x3c39a3fcb81f8f21],
+];
+
+#[test]
+fn prior_wood_and_fire_settings_reproduce_the_structural_baseline() {
+    let (mut r, _) = crate::tests::setup();
+    r.preset.wood_per_tree = 60;
+    r.climate.fire.spread = 0.05;
+    r.build.heat_rate = 0.1;
+    r.climate.ember.odds = 0.15;
+    for (i, case) in CASES.into_iter().enumerate() {
+        let current = case.trace(&r);
+        println!("Old profile {case:?} {current:x?}");
+        assert_eq!(current, OLD_PROFILE[i]);
+    }
 }

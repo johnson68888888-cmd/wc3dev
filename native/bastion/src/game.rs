@@ -23,12 +23,12 @@ impl Sim {
     pub fn start(&mut self, r: &Rules, seed: u32, difficulty: f32, heavy: bool) {
         self.install(None);
         self.seed(r, seed, difficulty, heavy);
-        self.s.trees = self.forest.iter().map(|p| Tree { p: *p, stock: r.build.wood_per_tree }).collect();
+        self.s.trees = self.forest.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();
         self.field.rebuild(&self.s, r);
         if heavy {
             self.stress(r)
         } else {
-            for i in 0..r.rangers {
+            for i in 0..r.preset.start_rangers {
                 self.s.spawn(r, UnitKind::RANGER, P(i as f32 - 1., r.distance), false);
             }
             self.sleepers(r);
@@ -39,8 +39,14 @@ impl Sim {
     pub fn seed(&mut self, r: &Rules, seed: u32, difficulty: f32, heavy: bool) {
         self.keys.clone_from(&r.keys);
         self.sheet = Default::default();
-        self.s =
-            State { rng: seed.max(1), difficulty, gold: r.start.gold, wood: r.start.wood, heavy, ..State::default() };
+        self.s = State {
+            rng: seed.max(1),
+            difficulty,
+            gold: r.preset.start_gold,
+            wood: r.preset.start_wood,
+            heavy,
+            ..State::default()
+        };
         self.flashes.clear();
         self.sound = 0;
         self.s.land.seed = seed;

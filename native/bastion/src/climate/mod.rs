@@ -21,9 +21,9 @@ pub struct Flame {
 impl State {
     pub fn night(&self, r: &Rules) -> bool {
         let w = &self.wave;
-        w.number >= r.waves
+        r.final_wave(w.number)
             || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))
-            || w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
+            || r.preset.day_cycle.is_none() && w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
     }
     pub fn sight(&self, r: &Rules) -> f32 {
         self.weather(r).sight

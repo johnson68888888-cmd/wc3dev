@@ -6,12 +6,14 @@ const VERSION: u8 = 5;
 struct Save<'a> {
     version: u8,
     sources: &'a [Source],
+    preset: &'a Option<crate::Preset>,
     state: &'a State,
 }
 #[derive(Deserialize)]
 struct Header {
     version: u8,
     sources: Vec<Source>,
+    preset: Option<crate::Preset>,
 }
 #[derive(Deserialize)]
 struct BodyData {
@@ -20,7 +22,13 @@ struct BodyData {
 impl Sim {
     pub fn save(&self) -> String {
         self.keys.using(|| {
-            serde_json::to_string(&Save { version: VERSION, sources: &self.keys.sources, state: &self.s }).unwrap()
+            serde_json::to_string(&Save {
+                version: VERSION,
+                sources: &self.keys.sources,
+                preset: &self.keys.profile,
+                state: &self.s,
+            })
+            .unwrap()
         })
     }
     pub fn restore(&mut self, r: &Rules, data: &str) -> bool {
@@ -33,6 +41,9 @@ impl Sim {
         }
         if header.sources != r.keys.sources {
             return Err("存档的模组顺序、版本或数据校验值不符");
+        }
+        if header.preset != r.keys.profile {
+            return Err("存档世界规则不符");
         }
         let BodyData { state } = r.keys.using(|| serde_json::from_str(data)).map_err(|_| "存档中有无效的类型或引用")?;
         if !self.install_save(r, state) {
@@ -83,10 +94,10 @@ impl Sim {
             && (s.leader.id == 0 || s.units.iter().any(|u| u.id == s.leader.id && Some(u.k) == s.hero && u.alive()))
             && s.cues.len() <= 160
             && s.cues.iter().all(|e| e.start <= s.step && e.life > 0 && e.life < 100_000)
-            && s.wave.number <= r.waves
+            && (s.wave.number <= r.waves || r.preset.endless)
             && s.wave.direction < 4
             && s.trees.len() == forest.len()
-            && s.trees.iter().zip(forest).all(|(t, p)| t.p == *p && t.stock <= r.build.wood_per_tree)
+            && s.trees.iter().zip(forest).all(|(t, p)| t.p == *p && t.stock <= r.preset.stock())
             && s.wave.remaining <= s.wave.count
             && s.wave.count <= MAX_BODIES as u32
             && s.wave.start <= s.step

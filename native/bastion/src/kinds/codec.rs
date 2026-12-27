@@ -16,6 +16,7 @@ pub struct Keys {
     pub attacks: Vec<String>,
     pub armor: Vec<String>,
     pub sources: Vec<Source>,
+    pub profile: Option<crate::Preset>,
     pub forms: Vec<String>,
     pub spells: Vec<String>,
     pub lands: Vec<String>,
@@ -35,6 +36,7 @@ impl Default for Keys {
             attacks: owned(DamageKind::BASE),
             armor: owned(ArmorKind::BASE),
             sources: vec![],
+            profile: None,
         }
     }
 }

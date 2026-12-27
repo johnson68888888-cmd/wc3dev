@@ -4,6 +4,11 @@ use crate::{game::Sim, model::*};
 fn mix(d: &Mix, n: u32) -> f32 {
     if n < d.from { 0. } else { d.base + (n - d.from) as f32 * d.per_wave }
 }
+impl Wave {
+    pub fn can_skip(&self, r: &Rules) -> bool {
+        !r.final_wave(self.number) && self.remaining == 0
+    }
+}
 impl Sim {
     fn begin_wave(&mut self, r: &Rules) {
         let direction = self.wave_side(r);
@@ -11,7 +16,7 @@ impl Sim {
         w.direction = direction;
         w.number += 1;
         w.start = self.s.step;
-        let last = w.number == r.waves;
+        let last = r.final_wave(w.number);
         let size = &r.wave.size;
         let base = if let Some(plan) = r.plans.get(&w.number) {
             plan.count as f32
@@ -31,12 +36,12 @@ impl Sim {
     }
     pub fn wave_clock(&mut self, r: &Rules) {
         let t = self.s.step;
-        if self.s.wave.number < r.waves && t >= self.s.wave.next {
+        if !r.final_wave(self.s.wave.number) && t >= self.s.wave.next {
             self.begin_wave(r)
         }
         self.night_arrivals(r);
         let w = &self.s.wave;
-        if w.number < r.waves && w.next == t + r.wave.warn_before * HZ {
+        if !r.final_wave(w.number) && w.next == t + r.wave.warn_before * HZ {
             self.sound |= 1 << 11
         }
         if w.remaining > 0 {
@@ -44,7 +49,7 @@ impl Sim {
             let plan = r.plans.get(&w.number);
             let time = ticks(if let Some(entry) = plan {
                 entry.spread
-            } else if w.number == r.waves {
+            } else if r.final_wave(w.number) {
                 sp.last
             } else {
                 sp.base + sp.per_wave * w.number as f32
@@ -152,7 +157,7 @@ impl Sim {
             }
             return;
         }
-        if self.s.wave.number == r.waves
+        if r.final_wave(self.s.wave.number)
             && self.s.wave.remaining == 0
             && self.s.wave.extra.is_empty()
             && self.s.wave.king_at == 0

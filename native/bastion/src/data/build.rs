@@ -1,6 +1,6 @@
 use super::*;
 use serde_json::json;
-const REQUIRED: &str = "climateMap stores war climate studies wild champion levels flight soldier burn start rangers distance income first gap waves build zombie sleep storage ministry armor_k soft matrix frontier";
+const REQUIRED: &str = "climateMap stores war climate studies wild champion levels flight soldier burn distance income build zombie sleep storage ministry armor_k soft matrix frontier";
 use crate::kinds::fixed::LANDS;
 
 pub(super) fn parse<T: serde::de::DeserializeOwned>(v: &Value, row: &Row) -> Result<T, String> {
@@ -160,6 +160,11 @@ impl Tables {
             let row = self.get("rules", &format!("core:{k}"))?;
             root[k] = row.data["value"].clone()
         }
+        let profile = keys.profile.as_ref().expect("bound preset");
+        root["preset"] = json!(profile);
+        root["first"] = json!(profile.day_cycle.map_or(profile.first_wave, |c| c.day));
+        root["gap"] = json!(profile.day_cycle.map_or(profile.wave_gap, |c| c.day + c.night));
+        root["waves"] = json!(profile.waves);
         self.actors(&mut root, keys)?;
         self.matrix(&mut root)?;
         self.roles(&mut root, keys)?;
@@ -187,15 +192,18 @@ impl Tables {
             format!("{} {e}", source.map_or("core/rules.jsonl:1", |v| &v.file))
         })?;
         r.keys = keys.clone();
+        r.configure_profile();
+        root["climate"]["night"]["len"] = json!(r.climate.night.len);
         r.verify().map_err(|e| format!("{} {e}", self.get("rules", "core:stores").unwrap().file))?;
         Ok((r, root))
     }
-    pub(super) fn resolve(&self) -> Result<Catalog, String> {
-        let keys = self.keys()?;
+    pub(super) fn resolve(&self, selected: Option<profile::Preset>) -> Result<Catalog, String> {
+        let presets = self.profiles()?;
+        let keys = self.keys(selected.unwrap_or_else(|| presets["core:standard"].clone()))?;
         let (rules, mut screen) = keys.using(|| self.compile(&keys))?;
         self.project(&mut screen, &rules);
         Ok(Catalog {
-            presets: self.profiles()?,
+            presets,
             rules: Arc::new(rules),
             screen: screen.to_string(),
             notices: vec![],

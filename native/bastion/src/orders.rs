@@ -268,7 +268,7 @@ impl Sim {
                 }
             }
             Home => self.focus(self.s.sites[0].id),
-            Skip if self.s.wave.number < r.waves && self.s.wave.remaining == 0 => self.s.wave.next = self.s.step + 1,
+            Skip if self.s.wave.can_skip(r) => self.s.wave.next = self.s.step + 1,
             _ => return Err("当前无法执行"),
         }
         Ok(())
@@ -277,7 +277,7 @@ impl Sim {
         if self.s.end != 0 {
             return Err("战役已经结束");
         }
-        let cmd: Order = serde_json::from_str(text)
+        let cmd = serde_json::from_str(text)
             .or_else(|_| r.keys.using(|| serde_json::from_str(text)))
             .map_err(|_| "无效指令")?;
         let key = match &cmd {

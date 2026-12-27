@@ -80,7 +80,9 @@ impl Kit {
         if s.gem_chance > 0. && self.dice.unit() < s.gem_chance {
             self.random_jewel(d)
         }
-        if s.chance < 1. && self.dice.unit() >= s.chance {
+        let rate = r.preset.loot_rate;
+        let chance = rate * s.chance;
+        if chance < 1. && self.dice.unit() >= chance {
             if s.miss != [0; 12] {
                 self.grant(&s.miss)
             }
@@ -90,12 +92,19 @@ impl Kit {
             self.random_jewel(d)
         }
         let lv = (wave.max(1) + u32::from(s.bonus)).clamp(d.loot.lv_min as u32, d.loot.lv_max as u32) as u8;
-        for i in 0..s.n {
-            let last = i + 1 == s.n;
+        let extra = if rate > 1. && chance > 1. {
+            (chance - 1.).floor() as usize + usize::from(self.dice.unit() < chance - chance.floor())
+        } else {
+            0
+        };
+        let count = s.n + extra;
+        for i in 0..count {
+            let last = i + 1 == count;
             let q = self.quality(d, key, wave, lv, last);
             let gear = self.generate(r, hero, key, lv, q);
-            let angle = if s.n > 1 { i as f32 / s.n as f32 * TAU + self.dice.unit() } else { self.dice.unit() * TAU };
-            let dist = d.loot.scatter * if s.n > 1 { 1. } else { self.dice.unit() };
+            let angle =
+                if count > 1 { i as f32 / count as f32 * TAU + self.dice.unit() } else { self.dice.unit() * TAU };
+            let dist = d.loot.scatter * if count > 1 { 1. } else { self.dice.unit() };
             let spot = p.offset(angle.cos() * dist, angle.sin() * dist);
             let pos = if spot.in_grid(width) { spot } else { p };
             if gear.leg.is_some()

@@ -24,7 +24,7 @@ impl Sim {
         self.s.trip = Some(trip);
         self.s.frontier.claims.resize(r.maps[key].layer.sites.len(), Default::default());
         let board = self.board.as_ref().unwrap();
-        self.s.trees = board.trees.iter().map(|p| Tree { p: *p, stock: r.build.wood_per_tree }).collect();
+        self.s.trees = board.trees.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();
         for t in &mut self.s.trees {
             if home.dist2(P::center(t.p.cell())) <= 14. * 14. {
                 t.stock = 0
@@ -41,8 +41,9 @@ impl Sim {
             self.field.rebuild(&self.s, r);
         }
         let start = home.offset(-0.5, -0.5);
-        for i in 0..r.rangers {
-            let goal = start.offset((i % 4) as f32 - (r.rangers.min(4) - 1) as f32 * 0.5, r.distance + (i / 4) as f32);
+        for i in 0..r.preset.start_rangers {
+            let goal = start
+                .offset((i % 4) as f32 - (r.preset.start_rangers.min(4) - 1) as f32 * 0.5, r.distance + (i / 4) as f32);
             let free = self.field.opening(goal).unwrap_or(goal);
             self.s.spawn(r, UnitKind::RANGER, free, false);
         }

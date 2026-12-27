@@ -6,7 +6,10 @@ mod combat;
 mod data;
 #[cfg(test)]
 mod digest;
-pub use data::Catalog;
+pub use data::{
+    Catalog,
+    profile::{Options, Preset},
+};
 mod effects;
 mod forts;
 mod frontier;

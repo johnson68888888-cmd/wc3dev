@@ -184,9 +184,9 @@ impl Sim {
             .iter()
             .map(|b| {
                 let d=b.spec(r,&s.tech);
-                let progress = 1. - b.left as f32 / b.time(d) as f32;
+                let progress = 1. - b.left as f32 / b.time(d,r) as f32;
                 let crew: Vec<_> = b.crew.iter().map(|u| json!([u.k, u.hp, u.max, u.score])).collect();
-                let train = b.queue.first().map_or(0., |k| b.trained as f32 / ticks(r.units[*k].seconds) as f32);
+                let train = b.queue.first().map_or(0., |k| b.trained as f32 / r.preset.build_ticks(r.units[*k].seconds) as f32);
                 json!({"id":b.id,"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.tech),"seats":s.tech.seats(r,b.k),"crew":crew,
    "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.tech.busy(b.id),

@@ -7,7 +7,7 @@ impl Sim {
         let w = &mut self.s.wave;
         let n = w.number;
         let span = &r.wave.spread;
-        let spread = if n == r.waves { span.last } else { span.base + span.per_wave * n as f32 };
+        let spread = if r.final_wave(n) { span.last } else { span.base + span.per_wave * n as f32 };
         let count = if n < e.from { 0 } else { ((e.base + e.per_wave * n) as f32 * self.s.difficulty).round() as u32 };
         let spit = if n < s.from { 0 } else { ((w.count as f32 * s.share).round() as u32).min(s.max) };
         for (n, k) in [(count, ELITE), (spit, SPITTER)] {
@@ -15,7 +15,7 @@ impl Sim {
                 w.extra.push((w.start + ticks((i as f32 + 0.5) / n as f32 * spread), k));
             }
         }
-        if n < r.waves && n.is_multiple_of(e.champ_every) {
+        if !r.final_wave(n) && n.is_multiple_of(e.champ_every) {
             w.extra.push((w.start + ticks(spread * 0.3), CHAMPION));
         }
         w.extra.sort_unstable_by_key(|(time, k)| (std::cmp::Reverse(*time), *k));

@@ -275,6 +275,7 @@ impl State {
             if hostile && k != KING && !crate::war::lord(k) { self.wave.number.saturating_sub(1) as f32 } else { 0. };
         let hp =
             if d.veteran(k) { (d.hp * self.tech.boost.hp).round() } else { d.hp * (1. + growth * r.wave.hp_per_wave) };
+        let hp = if d.scales_with_waves { hp * r.preset.zombie_hp } else { hp };
         let b = Body {
             id: self.next(),
             k,

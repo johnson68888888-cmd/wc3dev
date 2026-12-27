@@ -8,6 +8,8 @@ use std::sync::Arc;
 pub struct Spec {
     pub simultaneous: Option<Box<Spec>>,
     pub skill: Skill,
+    #[serde(rename = "scalesWithWaves")]
+    pub scales_with_waves: bool,
     pub veteran: bool,
     pub defender: bool,
     pub wild: crate::wild::Aspect,
@@ -137,7 +139,6 @@ pub struct Build {
     pub cool: f32,
     pub burn_dps: f32,
     pub site_hp: f32,
-    pub wood_per_tree: u16,
     pub manor_zombies: usize,
     pub queue: usize,
     pub refund: f32,
@@ -249,8 +250,7 @@ pub struct Rules {
     pub matrix: Vec<Vec<f32>>,
     pub armor_k: f32,
     pub soft: Soft,
-    pub start: Cost,
-    pub rangers: usize,
+    pub preset: crate::Preset,
     pub distance: f32,
     pub income: u32,
     pub first: u32,

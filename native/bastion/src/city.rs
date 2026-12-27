@@ -1,4 +1,4 @@
-//! Site construction, repairs, recruitment, finite logging and shared resource accounting.
+//! Site construction, repairs, recruitment, logging and shared resource accounting.
 use crate::{game::Sim, model::*};
 impl Sim {
     pub fn population(&self, r: &Rules) -> (i32, i32) {
@@ -30,6 +30,9 @@ impl Sim {
                 out[3] += r.storage.wood[1]
             }
         }
+        for income in &mut out[..2] {
+            *income = (*income as f32 * r.preset.income_mul).round() as i32;
+        }
         out
     }
     pub fn claims(&self, p: P, r: &Rules) -> Vec<usize> {
@@ -54,25 +57,30 @@ impl Sim {
         ((b.trees.len() as f32 / rate).floor() as i32).min(cap)
     }
     fn payout(&mut self, r: &Rules) {
-        let [g, _, gc, wc] = self.revenue(r);
+        let [g, w, gc, wc] = self.revenue(r);
         self.s.gold += (gc - self.s.gold).clamp(0, g);
-        self.s.wood += (wc - self.s.wood).clamp(0, self.s.frontier_income(r)[1]);
+        let paid = (wc - self.s.wood).clamp(0, w);
+        self.s.wood += paid;
+        // Reclaim open trees after a fire even when felling by the sawmill is disabled.
+        let mut available = if r.preset.wood_per_tree == 0 {
+            0
+        } else if paid == w {
+            i32::MAX
+        } else {
+            (paid as f32 / r.preset.income_mul).ceil() as i32
+        };
         for i in 0..self.s.sites.len() {
             let b = &self.s.sites[i];
-            if !b.ready() {
+            if !b.ready() || b.k != MILL {
                 continue;
             }
-            self.s.wood += (wc - self.s.wood).clamp(0, self.s.tech.design(r, b.k).income[1]);
-            if b.k != MILL {
-                continue;
-            }
-            let mut amount = self.wood(b, r).min((wc - self.s.wood).max(0));
+            let mut amount = self.wood(b, r).min(available);
+            available -= amount;
             while amount > 0 && !self.s.sites[i].trees.is_empty() {
                 let tree = self.s.sites[i].trees[0];
                 let stock = &mut self.s.trees[tree].stock;
                 let cut = amount.min(*stock as i32);
                 *stock -= cut as u16;
-                self.s.wood += cut;
                 amount -= cut;
                 if *stock == 0 {
                     self.s.sites[i].trees.remove(0);
@@ -151,7 +159,7 @@ impl Sim {
             }
             if b.left > 0 {
                 b.left -= 1;
-                b.hp = (b.hp + hp * (1. - r.build.site_hp) / b.time(d) as f32).min(hp);
+                b.hp = (b.hp + hp * (1. - r.build.site_hp) / b.time(d, r) as f32).min(hp);
                 if b.left == 0 {
                     if b.k == crate::research::GATE {
                         self.changed = true
@@ -171,7 +179,7 @@ impl Sim {
             }
             let Some(&k) = b.queue.first() else { continue };
             b.trained += 1;
-            if b.trained < ticks(r.units[k].seconds) {
+            if b.trained < r.preset.build_ticks(r.units[k].seconds) {
                 continue;
             }
             let Some(p) = self.field.opening(b.p.offset(0., d.dims(b.vertical).1 as f32 * 0.5 + r.build.door_out))

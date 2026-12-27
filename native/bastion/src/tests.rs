@@ -26,8 +26,16 @@ mod traits;
 mod workshop;
 use serde_json::json;
 pub(crate) fn setup() -> (Rules, Sim) {
-    let c = crate::Catalog::load(std::path::Path::new("data"), std::path::Path::new("target/empty-mod-list"))
-        .expect("native core data");
+    preset("core:standard")
+}
+fn preset(key: &str) -> (Rules, Sim) {
+    let c = crate::Catalog::configure(
+        std::path::Path::new("data"),
+        std::path::Path::new("target/empty-mod-list"),
+        key,
+        crate::Options::default(),
+    )
+    .expect("native core data");
     let r = std::sync::Arc::try_unwrap(c.rules).ok().unwrap();
     let mut g = Sim::default();
     g.start(&r, 3, 1., false);
@@ -148,7 +156,8 @@ fn hero_limit_and_ordered_queue() {
 }
 #[test]
 fn finite_forest_releases_cells_and_invalid_load_is_atomic() {
-    let (r, mut g) = setup();
+    let (mut r, mut g) = setup();
+    r.preset.wood_per_tree = 60;
     g.forest = (0..8).map(|i| P(12.5, i as f32 - 3.5)).collect();
     g.start(&r, 3, 1., false);
     send(&mut g, &r, json!({"op":"build","k":"core:saw","p":[8.5,0.5]}));

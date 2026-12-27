@@ -95,7 +95,9 @@ fn blaze(g: &mut Sim, r: &Rules, safe: bool) {
 }
 #[test]
 fn fire_replay_and_control() {
-    let (r, mut g) = setup_day();
+    // Full-strength heat is the hardcore preset. Keep duration and damage assertions unchanged.
+    let (r, mut g) = preset("core:hardcore");
+    g.s.units.clear();
     let start = g.save();
     blaze(&mut g, &r, true);
     let damaged = g.s.sites[1].hp;
@@ -130,4 +132,19 @@ fn well_extinguishes_and_saves_tree() {
     run(&mut g, &r, 35);
     assert_eq!(g.s.trees[0].stock, 40);
     assert!(g.s.land.flame.is_empty());
+}
+#[test]
+fn slow_and_disabled_spread_use_the_same_exposure() {
+    let (r, mut g) = setup_day();
+    blaze(&mut g, &r, true);
+    let b = &g.s.sites[1];
+    assert!(b.heat > 0. && b.heat < r.build.ignite_heat);
+    assert_eq!(b.hp, r.buildings[WOOD].hp);
+    let (r, mut g) = preset("core:builder");
+    g.s.units.clear();
+    blaze(&mut g, &r, true);
+    assert_eq!(g.s.sites[1].heat, 0.);
+    assert_eq!(r.climate.fire.spread, 0.);
+    assert_eq!(r.climate.ember.odds, 0.);
+    assert_eq!(g.s.sites[1].hp, r.buildings[WOOD].hp);
 }

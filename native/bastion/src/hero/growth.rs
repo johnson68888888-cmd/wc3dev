@@ -2,7 +2,7 @@
 use super::*;
 impl Sim {
     pub fn reward_kills(&mut self, r: &Rules) {
-        let bonus = self.camp_losses(r);
+        let bonus = (self.camp_losses(r) as f32 * r.preset.hero_xp_mul).round() as u32;
         self.s.leader.xp = self.s.leader.xp.saturating_add(bonus);
         if self.s.leader.id == 0 {
             return;
@@ -30,9 +30,9 @@ impl Sim {
                     continue;
                 }
                 h.xp = h.xp.saturating_add(if crate::war::lord(u.k) {
-                    r.war.spoils.xp
+                    (r.war.spoils.xp as f32 * r.preset.hero_xp_mul).round() as u32
                 } else {
-                    (u.max * r.champion.xp_per_hp).round() as u32
+                    (u.max * r.champion.xp_per_hp * r.preset.hero_xp_mul).round() as u32
                 });
                 gained = true;
             }

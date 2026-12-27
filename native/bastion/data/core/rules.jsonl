@@ -9,14 +9,9 @@
 {"key":"core:flight","value":{"hitY":1,"arcPerM":0.08,"arcMax":2.5}}
 {"key":"core:soldier","value":{"rad":0.28,"firstShot":0.5,"searchRings":11,"pathClear":0.3,"pathProbe":0.35,"meleeAcquire":7,"leash":12,"postTol":1,"restHeal":0.04,"restUntil":0.9,"spacing":0.7,"stride":1.6,"turn":10,"accel":10,"pushSpeed":2.5,"pushMin":0.02,"riseT":2.2,"shotY":1.35,"arrow":{"spd":34,"noise":1},"rangerShot":{"spd":88,"arc":0,"noise":1},"sniperShot":{"spd":300,"arc":0,"scale":1.3,"noise":1.5},"waypoint":0.5,"arrive":0.15,"brake":4,"creep":0.5,"formation":1.3,"queueCap":8,"stuckT":1.5,"stuckFrac":0.15,"idleBrake":0.5,"aimBrake":0.6,"chase":{"repath":2,"direct":24,"focusPush":0.22},"aimTol":0.35}}
 {"key":"core:burn","value":{"dps":12,"dur":4,"tick":0.5,"atk":"magic","radius":1.2,"spread":0.3,"treeLight":0.1,"bldHeat":0.25,"walk":0.5,"douse":-0.6,"rainDouse":-0.15,"attack":"core:magic"}}
-{"key":"core:start","value":{"gold":300,"wood":180}}
-{"key":"core:rangers","value":4}
 {"key":"core:distance","value":4.2}
 {"key":"core:income","value":5}
-{"key":"core:first","value":120}
-{"key":"core:gap","value":110}
-{"key":"core:waves","value":9}
-{"key":"core:build","value":{"siteHp":0.1,"ignite":0.3,"heatRate":0.1,"igniteHeat":1,"cool":0.2,"burnDps":12,"sawReach":9,"sawTrees":32,"treesPerWood":4,"woodPerTree":60,"sawWood":8,"queue":6,"refund":0.5,"cancelRefund":1,"repairCost":0.5,"repairMin":0.01,"repairMinT":5,"repairHitT":1.5,"repairHitSpeed":0.5,"zombieClear":0.3,"houseZombies":4,"manorZombies":2,"houseSpread":2.4,"doorOut":0.8,"rallyAhead":2.5,"rallyDepth":1.5,"rallySpread":3}}
+{"key":"core:build","value":{"siteHp":0.1,"ignite":0.3,"heatRate":0.1,"igniteHeat":1,"cool":0.2,"burnDps":12,"sawReach":9,"sawTrees":32,"treesPerWood":4,"sawWood":8,"queue":6,"refund":0.5,"cancelRefund":1,"repairCost":0.5,"repairMin":0.01,"repairMinT":5,"repairHitT":1.5,"repairHitSpeed":0.5,"zombieClear":0.3,"houseZombies":4,"manorZombies":2,"houseSpread":2.4,"doorOut":0.8,"rallyAhead":2.5,"rallyDepth":1.5,"rallySpread":3}}
 {"key":"core:zombie","value":{"stragglers":12,"firstThink":0.3,"shadeMin":0.95,"shadeMax":1.4,"think":0.5,"wakeFlow":14,"wakeSoldier":11,"alarmR":8,"alarmMin":0.25,"alarmRand":1.2,"noiseR":12,"noiseSkill":1.8,"noiseImpact":1.25,"retarget":0.25,"solRange":7,"dormantFar":1.3,"dormantAdd":2,"corpseT":3.4,"bossCorpseT":6,"reachSoldier":0.75,"reachBuilding":0.3,"slideMin":0.5,"hitAt":0.55,"atkBrake":0.5,"aimTurn":8,"walkTurn":6,"turnMinSpd":0.2,"accel":7,"pushSpeed":3,"pushMin":0.02,"squeezeAfter":3,"squeezeFor":1.5}}
 {"key":"core:sleep","value":{"near":38,"edge":4,"groups":45,"cap":2000,"tries":600,"spacing":11,"size":{"base":5,"rand":8,"perMetre":0.08},"radius":3.2,"fatFrom":60,"fatChance":0.08,"runnerChance":0.1}}
 {"key":"core:storage","value":{"gold":[3000,1500],"wood":[1500,750],"crisis":0.2,"low":0.4,"invest":0.7,"expand":0.85,"full":0.95,"stores":3,"annexes":2,"zone":3,"towers":4,"fighters":24,"mortars":6,"pulse":5,"posts":[18,21,24,27,30],"offsets":[5,9,13,7,11,15],"hordeFighters":[1,2,3,4,5],"hordeGuns":3}}

@@ -1,6 +1,8 @@
 //! Atomic, ordered overlays. Every proposed source, including the base, passes the same validation.
 mod build;
 #[cfg(test)]
+mod games;
+#[cfg(test)]
 mod parity;
 pub mod profile;
 mod roles;
@@ -35,6 +37,9 @@ impl Catalog {
         self.assets.get(key).map_or(&[], AsRef::as_ref)
     }
     pub fn load(root: &Path, mods: &Path) -> Result<Self, String> {
+        Self::configure(root, mods, "core:standard", profile::Options::default())
+    }
+    pub fn configure(root: &Path, mods: &Path, preset: &str, options: profile::Options) -> Result<Self, String> {
         let core = source::load(root, "core")?;
         let (mut data, mut result) = Tables::default().apply(core)?;
         let mut notes = Vec::new();
@@ -51,6 +56,10 @@ impl Catalog {
                 }
                 Err(message) => notes.push(format!("已跳过模组 {id}  {message}")),
             }
+        }
+        let profile = result.presets.get(preset).ok_or_else(|| format!("未知世界预设 {preset}"))?.with(options)?;
+        if Some(&profile) != result.rules.keys.profile.as_ref() {
+            result = data.resolve(Some(profile))?;
         }
         result.notices = notes;
         Ok(result)
@@ -109,11 +118,11 @@ impl Tables {
             next.rows.insert((t, k), row);
         }
         next.sources.push(layer.source);
-        let game = next.resolve()?;
+        let game = next.resolve(None)?;
         Ok((next, game))
     }
-    fn keys(&self) -> Result<Arc<Keys>, String> {
-        let mut ids = Keys { sources: self.sources.clone(), ..Keys::default() };
+    fn keys(&self, profile: profile::Preset) -> Result<Arc<Keys>, String> {
+        let mut ids = Keys { sources: self.sources.clone(), profile: Some(profile), ..Keys::default() };
         for (t, list) in [("units", &mut ids.units), ("buildings", &mut ids.buildings)] {
             for k in list.iter() {
                 self.get(t, k)?;
