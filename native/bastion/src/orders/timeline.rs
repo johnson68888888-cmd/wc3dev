@@ -30,10 +30,15 @@ pub(crate) struct History {
     pub clock: Clock,
     pub checks: Vec<crate::audit::Checkpoint>,
     pub orders: Vec<Stamped>,
+    // A human unload names a building slot, rather than the units the command hands back.
+    // Keep those ids for exactly the same grace period as direct orders.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub released: Vec<(u32, u32)>,
 }
 impl History {
     pub fn valid(&self, s: &State) -> bool {
         self.clock.speed < 5
+            && self.released.iter().all(|&(step, id)| step > 0 && step <= s.step + 1 && id > 0 && id <= s.next_id)
             && self.checks.iter().all(|c| c.valid(s))
             && self.checks.windows(2).all(|p| p[0].step < p[1].step)
             && self.orders.iter().all(|o| {
@@ -83,9 +88,15 @@ impl Sim {
         {
             return Err("指令步数或顺序无效");
         }
+        let unload = !ai && matches!(cmd.input, Order::Unload { .. } | Order::Remove { .. });
+        let before = self.s.units.len();
         let record = (!ai).then(|| cmd.clone());
         self.as_seat(seat, |g| g.execute(r, cmd.input))?;
         if let Some(cmd) = record {
+            if unload {
+                self.history.released.retain(|&(t, _)| t + 30 * HZ > cmd.step);
+                self.history.released.extend(self.s.units.iter().skip(before).map(|u| (cmd.step, u.id)));
+            }
             self.history.orders.push(cmd)
         }
         Ok(())

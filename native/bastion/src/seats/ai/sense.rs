@@ -22,6 +22,7 @@ pub(super) struct View<'a> {
 impl Sim {
     fn manual(&self) -> BTreeSet<u32> {
         let mut locks = BTreeSet::new();
+        locks.extend(self.history.released.iter().filter(|(t, _)| *t + 30 * HZ > self.s.step).map(|x| x.1));
         for o in self.history.orders.iter().rev().take_while(|o| o.step + 30 * HZ > self.s.step) {
             match &o.input {
                 Order::Move { units, .. }
@@ -29,6 +30,9 @@ impl Sim {
                 | Order::Hold { units }
                 | Order::Stop { units } => locks.extend(units),
                 Order::Gear { .. }
+                | Order::Buy { .. }
+                | Order::Sell { .. }
+                | Order::Rearrange { .. }
                 | Order::Use { .. }
                 | Order::Cast { .. }
                 | Order::Gift { .. }

@@ -142,3 +142,25 @@ fn authorized_defenders_respect_the_human_lock_and_revoke() {
     assert!(g.as_seat(friend, |g| g.unit_indices(ids)).is_err());
     assert_eq!(g.history.orders.len(), 3);
 }
+#[test]
+fn units_unloaded_by_the_player_keep_their_grace_period_after_restore() {
+    let (r, mut g) = setup();
+    let me = g.s.acting;
+    let base = g.s.base(me).unwrap().id;
+    let u = g.s.units.remove(0);
+    let other = g.s.units.remove(0);
+    g.s.sites.iter_mut().find(|b| b.id == base).unwrap().crew.extend([u, other]);
+    g.submit(&r, me, Order::Unload { site: base, slot: None }).unwrap();
+    delegate(&mut g, &r, "army", true);
+    play(&mut g, &r, 8 * HZ);
+    let mut restored = Sim::default();
+    restored.load(&r, &g.save()).unwrap();
+    for unit in [u.id, other.id] {
+        let soldiers = |s: &State| s.units.iter().find(|b| b.id == unit).unwrap().hold;
+        assert!(!soldiers(&restored.s));
+    }
+    play(&mut restored, &r, 22 * HZ);
+    assert!(restored.s.units.iter().filter(|v| v.id == u.id || v.id == other.id).all(|v| !v.hold));
+    play(&mut restored, &r, 3 * HZ);
+    assert!(restored.s.units.iter().filter(|v| v.id == u.id || v.id == other.id).all(|v| v.hold));
+}
