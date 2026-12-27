@@ -24,7 +24,7 @@ var socket:=0
 var carry_from:=-1
 
 func grade(g:Dictionary)->Color:
- return JADE if g.set!=null else QUALITY[g.q]
+ return Prefs.grade(5,JADE) if g.set!=null else Prefs.grade(g.q,QUALITY[g.q])
 
 func label(g:Dictionary)->String:
  var d:Dictionary=rules.stores
@@ -82,7 +82,7 @@ func full_help(g:Dictionary)->Array:
 func drops()->void:
  if state.items.ground.is_empty() or state.heavy and state.leader==null:return
  var placed:Array[Rect2]=[]
- var visible:Array=state.items.ground.filter(func(g):return g.q>=minimum)
+ var visible:Array=state.items.ground.filter(func(g):return g.q>=minimum or Input.is_key_pressed(KEY_ALT))
  visible.sort_custom(func(a,b):return a.q>b.q or (a.q==b.q and a.id<b.id))
  for g in visible:
   var p:=Vector2(g.p[0],g.p[1])
@@ -107,7 +107,7 @@ func drops()->void:
   draw_rect(box,tint if hot or g.id==state.picking else Color(tint,.38),false,1.)
   glyph(g,Rect2(box.position+Vector2(2,2),Vector2(20,20)))
   tx(name_text,box.position.x+28,box.position.y+11,15,tint)
-  var tip_text:=[name_text+"    %d 级"%g.lv,"点击让英雄前往拾取","I  拾取周围 %d 米内的装备"%rules.stores.loot.areaR]
+  var tip_text:=[name_text+"    %d 级"%g.lv,"点击让英雄前往拾取",key_text("sweep")+"  拾取周围 %d 米内的装备"%rules.stores.loot.areaR]
   note("loot"+str(int(g.id)),box,tip_text)
 
 func placing_active()->bool:

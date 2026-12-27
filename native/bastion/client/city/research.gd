@@ -193,7 +193,7 @@ func school_panel()->void:
  btn("topic0","军队",Rect2(131,44,72,34),army)
  btn("topic2","城池",Rect2(211,44,72,34),not army)
  if not state.tech.jobs.is_empty():tx("研究中   %d"%state.tech.jobs.size(),312,62,14,WARM)
- tx("战役已暂停" if game.paused else "战役进行中，空格暂停",1048,62,13,LIGHT if game.paused else DIM)
+ tx("战役已暂停" if game.paused else "战役进行中，"+key_text("pause")+" 暂停",1048,62,13,LIGHT if game.paused else DIM)
  icon("gold",Rect2(1240,50,24,24))
  tx(str(int(state.gold)),1269,62,17,INK,numbers)
  icon("wood",Rect2(1338,50,24,24))

@@ -53,7 +53,7 @@ func supplies()->void:
  left_side()
  var y:=112.
  if not hero_panel_open():
-  icon_btn("inventory","arm:hero",Rect2(10,y,34,34),inventory,["行囊    V","装备、传奇与随身物品"])
+  icon_btn("inventory","arm:hero",Rect2(10,y,34,34),inventory,["行囊    "+key_text("inventory"),"装备、传奇与随身物品"])
   for i in 3:item_slot(i,Rect2(47+i*36,y,34,34),false)
   y+=42.
  if ready_gifts(state.leader)>0 and state.leader.id!=0:
@@ -63,7 +63,7 @@ func supplies()->void:
   chip("legends","选择传奇  ×%d"%state.items.offers.size(),Rect2(10,y,143,26),true)
   y+=32.
  if not state.items.ground.is_empty():
-  chip("sweep","拾取附近    I",Rect2(10,y,143,26))
+  chip("sweep","拾取附近    "+key_text("sweep"),Rect2(10,y,143,26))
   y+=32.
  dock_low=y
  if hero_panel_open():return
@@ -76,7 +76,7 @@ func supplies()->void:
 # Worn gear, the bag and the belt, beside the hero's figures.
 func kit_column()->void:
  tx("装备",1082,656,14,TITLE,title)
- chip("inventory","行囊   V",Rect2(1194,645,66,22),inventory,["行囊    V","穿戴、锻造、传奇与交易"])
+ chip("inventory","行囊   "+key_text("inventory"),Rect2(1194,645,66,22),inventory,["行囊    "+key_text("inventory"),"穿戴、锻造、传奇与交易"])
  for i in 6:kit_slot(i,Rect2(1082+(i%3)*61,673+floori(i/3.)*61,55,55))
  tx("背包",1082,804,12,DIM)
  for i in 6:kit_slot(i+6,Rect2(1112+i*25,793,22,22))
@@ -126,7 +126,7 @@ func store_card()->void:
   else:tile("relics",5,3,1+i,box.grow(-1.),Color.WHITE if can else Color(.42,.42,.42))
   price_tag(box,d.gold,0,state.gold>=d.gold)
   seal(box,"",can)
- if state.leader!=null:order_cell(3,"inventory","armor","V",["打开行囊","装备、锻造与出售"])
+ if state.leader!=null:order_cell(3,"inventory","armor",key_text("inventory"),["打开行囊","装备、锻造与出售"])
 
 func price_tag(box:Rect2,gold:float,wood:float,enough:bool)->void:
  grad(Rect2(box.position+Vector2(1,box.size.y-20),Vector2(box.size.x-2,19)),Color(0,0,0,0),Color(0,0,0,.92))

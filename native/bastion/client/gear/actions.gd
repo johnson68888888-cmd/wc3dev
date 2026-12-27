@@ -13,10 +13,10 @@ func changed_gear(act:String)->void:
  ui.carry_from=-1
  if ui.smith>=0 and game.s.items.slots[ui.smith]==null:ui.smith=-1
  if act=="practice":
-  ui.say("演练装备已落在英雄周围，按 I 拾取")
+  ui.say("演练装备已落在英雄周围，按 "+ui.key_text("sweep")+" 拾取")
   ui.inventory=false
  if act=="claim":
-  ui.say("传奇已落地，按 I 拾取附近物品")
+  ui.say("传奇已落地，按 "+ui.key_text("sweep")+" 拾取附近物品")
   if game.s.items.offers.is_empty():ui.inventory=false
 
 func showing(slot:int)->void:
@@ -98,7 +98,7 @@ func gear_event(id:String)->bool:
   if game.s.items.offers.is_empty():return true
   var a:Dictionary=game.s.items.offers.front()
   submit("claim",{"id":int(a.id),"leg":int(id.substr(5))})
- elif id.begins_with("minimum"):ui.minimum=int(id.right(1))
+ elif id.begins_with("minimum"):ui.Prefs.put("lootMin",float(id.right(1)))
  elif id.begins_with("autoMelt"):
   var q:=int(id.right(1))-1
   submit("auto",{"q":q if q>=0 else null})

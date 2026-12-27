@@ -88,7 +88,7 @@ func salvage_page()->void:
  var count:=0
  for g in state.items.ground:
   if g.q<=d.loot.reclaimQ and g.until<=state.step and not g.keep:count+=1
- btn("sweep","拾取附近   I",Rect2(879,290,174,36))
+ btn("sweep","拾取附近   "+key_text("sweep"),Rect2(879,290,174,36))
  btn("reclaim","白昼回收   %d / %d"%[count,d.loot.reclaimMin],Rect2(1070,290,190,36),false,
   ["回收","白天达到数量后，可分解所有未受保护的低品质遗落装备"],false,not state.night and count>=d.loot.reclaimMin)
  btn("clearBag","分解背包蓝装及以下" if pending!="clearBag" else "确认分解",Rect2(1282,290,249,36),pending=="clearBag")
@@ -113,9 +113,9 @@ func bag_panel()->void:
  tx("英雄行囊",880,127,25,TITLE,title)
  for i in 3:btn("bagPage"+str(i),["装备","传奇","回收"][i],Rect2(1020+i*77,110,70,34),bag_page==i)
  if state.trial and not state.items.practice:
-  btn("sample","领取演练装备",Rect2(1275,110,150,34),true,["演练物资","首次领取后，按 I 拾取。仅在本次英雄演练有效。"])
+  btn("sample","领取演练装备",Rect2(1275,110,150,34),true,["演练物资","首次领取后，按 "+key_text("sweep")+" 拾取。仅在本次英雄演练有效。"])
  elif bag_page==0:btn("smith","锻造",Rect2(1310,110,116,34),smith>=0)
- btn("inventory","关闭   V",Rect2(1451,111,87,32))
+ btn("inventory","关闭   "+key_text("inventory"),Rect2(1451,111,87,32))
  line(877,161,660)
  match bag_page:
   1:legend_page()

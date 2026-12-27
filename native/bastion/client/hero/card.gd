@@ -2,8 +2,6 @@
 extends "res://world/chooser.gd"
 const BLUE=Color("#5b97ea")
 const ATTRS=[["力量",Color("#b9573f")],["敏捷",Color("#69a64c")],["智力",Color("#4f7fc4")]]
-const SLOT=["Q","W","E","D","R"]
-const KEYS=[KEY_Q,KEY_W,KEY_E,KEY_D,KEY_R]
 var state:Dictionary
 var map_view
 var rules:Dictionary
@@ -42,7 +40,7 @@ func hero_tag()->void:
  frame(box)
  if chosen or box.has_point(pointer) and alive:rim(box,WARM,2.)
  portrait(false,h.k,Rect2(14,54,48,48),alive)
- cap("F1",15,55,9)
+ cap(key_text("hero"),15,55,9)
  var lv:="%d"%h.level
  draw_rect(Rect2(46,88,15,13),Color(0,0,0,.8))
  tx(lv,53.5,94.5,11,INK,numbers,true)
@@ -55,7 +53,7 @@ func hero_tag()->void:
  var prev:float=xp[lvl-2] if lvl>=2 else 0.
  var pct:float=(h.xp-prev)/(xp[lvl-1]-prev) if lvl<=xp.size() else 1.
  draw_rect(Rect2(68,99,80*pct,2),XP[0])
- note("hero" if alive else "block",box,[hero,"选择并定位英雄    F1" if alive else "在英雄祭坛复活"])
+ note("hero" if alive else "block",box,[hero,"选择并定位英雄    "+key_text("hero") if alive else "在英雄祭坛复活"])
  if alive and (h.points>0 or ready_gifts(h)>0):
   var plus:=Rect2(40,54,22,14)
   draw_rect(plus,Color("#5a3413"))
@@ -180,7 +178,7 @@ func power_text(a:Dictionary)->String:
 
 func skill_notes(h:Dictionary,sp:Dictionary,j:int)->Array:
  var n:int=h.learned[j]
- var lines:=[sp.name+"    "+("被动" if sp.passive else SLOT[j])+"    "+("未学" if not n else "%d 级"%n)]
+ var lines:=[sp.name+"    "+("被动" if sp.passive else key_text("skill%d"%j))+"    "+("未学" if not n else "%d 级"%n)]
  lines.append_array(split_words(sp.tip))
  if h.skill_bonus[j]!=0:
   lines.append("装备    "+power_text({"k":(Ids.hero_index(h.k))*5+j,"v":h.skill_bonus[j]}))
@@ -194,7 +192,7 @@ func skill_notes(h:Dictionary,sp:Dictionary,j:int)->Array:
    lines.append_array(split_words(sp.condition))
  if n<sp.learnAt.size():
   var next:int=sp.learnAt[n]
-  lines.append("%d 级自动领悟"%next if j==4 else ("可加点    O + "+SLOT[j] if h.level>=next and h.points else "下一级需要英雄 %d 级和 1 技能点"%next))
+  lines.append("%d 级自动领悟"%next if j==4 else ("可加点    "+key_text("learn")+" + "+key_text("skill%d"%j) if h.level>=next and h.points else "下一级需要英雄 %d 级和 1 技能点"%next))
  return lines
 
 func skill_art(kind:int,j:int,box:Rect2,live:bool)->void:
@@ -218,7 +216,7 @@ func skill_cell(i:int,j:int)->void:
  for lv in sp.learnAt.size():
   var x:float=box.get_center().x+(lv-(sp.learnAt.size()-1)*.5)*8.
   draw_rect(Rect2(x-3,box.end.y-7,6,3),LIGHT if lv<n else Color(0,0,0,.75))
- seal(box,"" if sp.passive else SLOT[j],true,casting==j)
+ seal(box,"" if sp.passive else key_text("skill%d"%j),true,casting==j)
  if h.auto[j]:
   # Autocast runs a bright mark around the button, as in the web client.
   var t:=fmod(state.step*.05,2.)*.5
