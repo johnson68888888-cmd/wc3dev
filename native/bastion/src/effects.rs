@@ -75,7 +75,7 @@ impl Stage {
             self.sounds.push((s, 1))
         }
     }
-    fn cast(&mut self, step: u32, c: Cast, lens: &Lens) {
+    fn show_cast(&mut self, step: u32, c: Cast, lens: &Lens) {
         use Sample::*;
         if c.skill == Act::Passage
             && self
@@ -143,7 +143,7 @@ impl Stage {
                 self.blasts.push((p, msg.step + 8, self.received));
                 self.play(Boom)
             }
-            Cast(c) => self.cast(msg.step, c, lens),
+            Cast(c) => self.show_cast(msg.step, c, lens),
             Resumed(c) => {
                 self.serial += 1;
                 self.active.push(Mark::new(self.serial, msg.step, c))

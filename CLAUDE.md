@@ -1,7 +1,12 @@
 # Development rules
 
 AI writes all code here; sessions should read little, edit precisely, verify fast. Code conflicting with these
-rules gets changed. Detail rules (read the ones the change touches):
+rules gets changed. Godot in `native/bastion` is the production direction for Bastion.
+Keep `games/bastion3d` as a reference and limit web changes to severe fixes.
+Read [the native rules](docs/rules/native.md) before changing the Godot game.
+
+## Rules by topic
+
 - Sim / state / commands / save / workers: `docs/rules/architecture.md`
   (bastion3d fighters: every number of a unit has one row in one table, see "One table for what a fighter is worth")
 - Rendering / hot paths / performance: `docs/rules/performance.md`

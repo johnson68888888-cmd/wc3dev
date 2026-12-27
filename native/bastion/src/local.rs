@@ -123,7 +123,7 @@ impl Selection {
         self.site = 0;
         self.inspect = 0;
     }
-    fn toggle(&mut self, id: u32, add: bool) {
+    fn toggle_pick(&mut self, id: u32, add: bool) {
         if !add || !self.picked.remove(&id) {
             self.picked.insert(id);
         }
@@ -138,7 +138,7 @@ impl Selection {
                             || w.contains(Vec3::new(u.pos.0, u.base + 0.07, u.pos.1)))
                 });
             if include {
-                self.toggle(u.id, add && w.is_none())
+                self.toggle_pick(u.id, add && w.is_none())
             }
         }
     }
@@ -161,7 +161,7 @@ impl Selection {
             }
         }
         if let Some(i) = id {
-            self.toggle(i, add);
+            self.toggle_pick(i, add);
             return;
         }
         if click {
