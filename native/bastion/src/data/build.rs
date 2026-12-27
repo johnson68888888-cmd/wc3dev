@@ -217,6 +217,7 @@ impl Tables {
         let keys = self.keys(selected.unwrap_or_else(|| presets["core:standard"].clone()))?;
         let (rules, mut screen) = keys.using(|| self.compile(&keys))?;
         self.project(&mut screen, &rules);
+        screen["presets"] = json!(presets.values().collect::<Vec<_>>());
         Ok(Catalog {
             presets,
             rules: Arc::new(rules),

@@ -10,6 +10,8 @@ var bench:=-1
 var bench_mark:=""
 # The slot picked up by a right click, and the one under the mouse button.
 var held:=-1
+# Below this quality, loot keeps its plate hidden (设置，游戏).
+var minimum:=0
 var grab:=-1
 var grab_from:=Vector2.ZERO
 var lifted:=false
@@ -43,7 +45,7 @@ func drops()->void:
  for g in state.items.ground:
   var foot:Vector2=map_view.pixel(Vector2(g.p[0],g.p[1]),.17)
   var near:=foot.distance_to(pointer)<20.
-  if not all and not near and g.q<2 and g.set==null:continue
+  if not all and not near and (g.q<2 and g.set==null or g.q<minimum):continue
   var top_at:Vector2=map_view.pixel(Vector2(g.p[0],g.p[1]),rules.stores.draw.labelY)
   if top_at.x<-116. or top_at.x>wide+116. or not on_field(foot):continue
   shown.append([g,top_at,plate_rank(g)*1e8-top_at.distance_squared_to(Vector2(wide,tall-158.)*.5)+(1e12 if near else 0.)])

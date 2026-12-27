@@ -93,31 +93,34 @@ func strategic(id:String)->bool:
   return true
  return false
 
-func tactics_key(e:InputEventKey)->bool:
- var code:=e.keycode
+# Digits pick squads first. With the build page open, a free digit places the building in that cell.
+const CELL_KEYS=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_BACKSLASH,KEY_SEMICOLON,KEY_APOSTROPHE]
+func tactics_key(e:InputEventKey,id:String)->bool:
+ var code:int=ui.Prefs.code_of(e)
  if e.ctrl_pressed and code==KEY_A:
   action("all")
   return true
- if code>=KEY_1 and code<=KEY_9:
-  var number:=code-KEY_0
-  if e.ctrl_pressed or game.s.orders.groups[number-1]>0:
-   squad(number,e.ctrl_pressed,e.shift_pressed)
-   return true
- if code in [KEY_EQUAL,KEY_KP_ADD,KEY_MINUS,KEY_KP_SUBTRACT]:
-  var delta:=1 if code in [KEY_EQUAL,KEY_KP_ADD] else -1
-  action("speed"+str(clampi(game.speed+delta,0,4)))
+ var cell_at:=CELL_KEYS.find(code)
+ if cell_at>=0 and cell_at<9 and (e.ctrl_pressed or game.s.orders.groups[cell_at]>0):
+  squad(cell_at+1,e.ctrl_pressed,e.shift_pressed)
   return true
- if code==KEY_TAB:
-  strategic("idle_all" if e.shift_pressed else "idle")
+ if cell_at>=0 and id=="" and ui.tab==0:
+  var place:String=ui.cell_action(cell_at)
+  if place.begins_with("build"):action(place)
   return true
- if code==KEY_N:
-  action("skip")
-  return true
- if game.s.count>0 and code in [KEY_A,KEY_M,KEY_P,KEY_S]:
-  if code==KEY_S:action("stop")
-  else:strategic({KEY_A:"assault",KEY_M:"move",KEY_P:"patrol"}[code])
-  return true
- return false
+ match id:
+  "idle":strategic("idle_all" if e.shift_pressed else "idle")
+  "move","assault","patrol":strategic(id)
+  "focus":
+   var spot:Dictionary=game.selected()
+   if game.s.count>0:tracking(game.s.orders.center)
+   elif not spot.is_empty():tracking([spot.x,spot.z])
+  "train0","train1","train2","train3":
+   var hire:String=ui.cell_action(int(id.right(1))) if ui.tab==1 else ""
+   if hire.begins_with("train"):action(hire)
+  "stop","hold","skip","hero","all","home","repair","upgrade","remove":action(id)
+  _:return false
+ return true
 
 func go_to(p:Vector2,queued:=false,kind:="move")->void:
  game.order({"op":"move","p":[p.x,p.y],"kind":kind,"queued":queued},ping.bind(p,kind=="assault",false))

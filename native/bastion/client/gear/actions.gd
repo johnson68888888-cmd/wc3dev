@@ -11,7 +11,7 @@ func submit(act:String,args:Dictionary={},done:=Callable())->bool:
  return game.order({"op":"gear","cmd":cmd},changed_gear.bind(act,done))
 
 func changed_gear(act:String,done:Callable)->void:
- if act=="practice":ui.say("演练装备已落在英雄周围，按 I 拾取")
+ if act=="practice":ui.say("演练装备已落在英雄周围，按 "+ui.key_text("sweep")+" 拾取")
  if done.is_valid():done.call()
  ui.queue_redraw()
 

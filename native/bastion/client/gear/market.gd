@@ -8,7 +8,7 @@ func supplies()->void:
  left_side()
  dock_low=112.
  if state.trial and not state.items.practice:
-  chip("sample","领取演练装备",Rect2(10,112,143,26),true,["演练物资","一套装备、材料和一次传奇选择，落在英雄身边。按 I 拾取"])
+  chip("sample","领取演练装备",Rect2(10,112,143,26),true,["演练物资","一套装备、材料和一次传奇选择，落在英雄身边。按 "+key_text("sweep")+" 拾取"])
   dock_low=144.
 
 func trade_text()->String:

@@ -8,7 +8,7 @@ const MAT_USE=["用于强化和军械库熔炼。分解装备、营地掉落和�
  "用于升品。来自首领或分解史诗及以上装备。","同色碎宝石满 3 颗自动合成 1 颗完整宝石。","同色完整宝石满 3 颗自动合成 1 颗完美宝石。","完美宝石已达最高等级。"]
 
 func grade(g:Dictionary)->Color:
- return JADE if g.set!=null else QUALITY[g.q]
+ return Prefs.grade(5,JADE) if g.set!=null else Prefs.grade(g.q,QUALITY[g.q])
 
 func bare_name(g:Dictionary)->String:
  var d:Dictionary=rules.stores

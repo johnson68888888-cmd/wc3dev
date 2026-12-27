@@ -84,7 +84,7 @@ func run(host,path:String)->void:
  await frames()
  click(w.pixel(Vector2(.5,.5)),MOUSE_BUTTON_RIGHT)
  await play(200)
- hotkey(KEY_F2)
+ hotkey(KEY_SPACE)
  await frames()
  var n:int=game.selected().crew.size()
  check(n>0,"garrison "+str(n))

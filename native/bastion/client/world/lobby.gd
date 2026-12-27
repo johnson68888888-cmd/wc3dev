@@ -1,5 +1,5 @@
 # Match setup is local. Only active towns enter the core, which derives and validates the playable mode.
-extends "res://skin.gd"
+extends "res://ui/codex.gd"
 const FORMATS=["单人守城","合作守城","三方混战","混战加尸潮"]
 const OBJECTIVES=["独守城池，击退全部尸潮","与两名电脑盟友共同守城","各自为战，摧毁对方的指挥中心","抵御尸群，同时击败其他城主"]
 const FLAGS=[Color8(62,164,255),Color8(110,214,94),Color8(255,144,53),Color8(224,120,252),

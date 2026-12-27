@@ -28,18 +28,10 @@ func goods(id:String)->bool:
   return true
  return false
 
-func gear_keys(e:InputEventKey)->bool:
- if e.keycode==KEY_I:
-  game.controls.action("sweep")
-  return true
- if e.keycode==KEY_V:
-  game.controls.action("inventory")
-  return true
- var index:=[KEY_KP_7,KEY_KP_8,KEY_KP_9].find(e.keycode)
- if index>=0:
-  game.controls.action("drink"+str(index))
-  return true
- return false
+func gear_keys(id:String)->bool:
+ if not (id in ["sweep","inventory"] or id.begins_with("drink")):return false
+ game.controls.action(id)
+ return true
 
 func let_go()->void:
  press_token+=1

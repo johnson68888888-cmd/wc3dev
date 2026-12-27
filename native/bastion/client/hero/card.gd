@@ -48,7 +48,7 @@ func xp_span(h:Dictionary)->Array:
  return [h.xp-prev,xp[lv-1]-prev]
 
 func dock_tip(h:Dictionary)->Dictionary:
- var d:={"title":"%s · %d 级"%[rules.units[h.k].name,h.level],"key":"F1"}
+ var d:={"title":"%s · %d 级"%[rules.units[h.k].name,h.level],"key":key_text("hero")}
  if h.id==0:
   d.lines=["英雄已阵亡，前往英雄祭坛复活"]
   return d
@@ -66,7 +66,7 @@ func hero_tag()->void:
  frame(box)
  if chosen or box.has_point(pointer) and alive:rim(box,WARM,2.)
  portrait(false,h.k,Rect2(14,54,48,48),alive)
- cap("F1",15,55,9)
+ cap(key_text("hero"),15,55,9)
  draw_rect(Rect2(46,88,15,13),Color(0,0,0,.8))
  tx("%d"%h.level,53.5,94.5,11,INK,numbers,true)
  var hero:String=rules.units[h.k].name

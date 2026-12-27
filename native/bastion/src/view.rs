@@ -3,8 +3,22 @@ mod flags;
 use crate::math;
 use crate::{game::Sim, model::*};
 use serde_json::{Value, json};
+/// How the player wants units marked. Presentation only, never part of a save.
+#[derive(Clone, Copy, serde::Deserialize)]
+pub struct Style {
+    /// 0 the hurt and the chosen, 1 everyone, 2 heroes only.
+    pub bars: u8,
+    pub friend: [u8; 3],
+    pub foe: [u8; 3],
+}
+impl Default for Style {
+    fn default() -> Self {
+        Self { bars: 0, friend: [123, 230, 255], foe: [255, 71, 45] }
+    }
+}
 #[derive(Default)]
 pub struct View {
+    pub style: Style,
     pub batches: Vec<Vec<f32>>,
     pub tracers: Vec<f32>,
     pub spots: Vec<f32>,
@@ -88,7 +102,15 @@ impl View {
             self.ribbon(&g.s, u, y, d.height * sc);
         }
         let marked = perch == 0. && g.marked(u);
-        if marked || g.ui.inspect == u.id || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
+        let bar = match self.style.bars {
+            1 => true,
+            2 => u.hero(),
+            _ => {
+                let struck = u.hit > 0 && tick - u.hit < 40 || u.hp < u.max && g.s.friendly(u.seat);
+                marked || g.ui.inspect == u.id || u.hero() || u.k == KING || struck
+            }
+        };
+        if marked || bar {
             self.spots.extend_from_slice(&[
                 u.prev.0 - pos.0,
                 0.,
@@ -111,7 +133,8 @@ impl View {
                 } else {
                     -1.
                 },
-                d.height * sc,
+                // A chosen unit keeps its ring when its bar is off.
+                if bar { d.height * sc } else { -1. },
             ]);
         }
         if !u.asleep {
