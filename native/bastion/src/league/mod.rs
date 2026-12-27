@@ -78,7 +78,7 @@ impl Fixture<'_> {
             g.step(r);
             watch.observe(&mut g, r);
             if g.s.step.is_multiple_of(20 * HZ) || g.s.end != 0 {
-                writeln!(file, "{}", watch.trace(&g)).map_err(|e| e.to_string())?;
+                writeln!(file, "{}", watch.trace(&g, r)).map_err(|e| e.to_string())?;
             }
             g.s.events.rows.clear();
         }
