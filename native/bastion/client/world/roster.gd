@@ -45,7 +45,7 @@ func ensure_part(host,k:int,batch_id:String)->void:
  if squads.has(batch_id):return
  var part:=batch_id.get_slice("|",1)
  var d:Dictionary=rules.units[k]
- var color:=Vector3(1.34,1.48,1.65) if d.tone=="steel" else Vector3(1.,1.05,.91)
+ var color:=Vector3(.84,.9,1.) if d.tone=="steel" else Vector3(1.,1.05,.91)
  var ink:=material_for(part,false,color)
  if meshes[part].get("palette",false):
   if not vertex_paint:

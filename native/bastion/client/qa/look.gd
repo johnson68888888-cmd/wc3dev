@@ -1,0 +1,108 @@
+# Fixed steps and cameras for visual review. The same seed and orders give comparable frames before and after a change.
+extends "res://qa.gd"
+var w
+var picks:=PackedStringArray()
+
+func wants(id:String)->bool:
+ return picks.is_empty() or picks.has(id)
+
+func enter(id:String)->bool:
+ for i in 200:
+  await frames(1)
+  if game.mode=="battle":break
+ if game.mode!="battle":
+  check(false,"enter "+id)
+  return false
+ w=game.world
+ game.paused=true
+ key(KEY_F10)
+ return true
+
+func key(code:Key)->void:
+ var e:=InputEventKey.new()
+ e.pressed=true
+ e.keycode=code
+ game._input(e)
+
+func step(n:int)->void:
+ for i in n:
+  game.sim.advance(1)
+  if i%4==3 or i==n-1:game.refresh(true)
+ await frames(2)
+
+func view(id:String,p:Vector2,z:float)->void:
+ game.hud.follow=-1
+ w.focus=p
+ w.zoom=z
+ game.controls.aim()
+ await frames(3)
+ await shot(id)
+
+func leave()->void:
+ key(KEY_F10)
+ game.menu()
+ await frames()
+
+func mass()->void:
+ action("mass")
+ if not await enter("mass"):return
+ await step(320)
+ await view("mass-wide",Vector2(.5,0.),115.)
+ await view("mass-front",Vector2(-57.,-3.),34.)
+ await view("mass-near",Vector2(55.,-8.),19.)
+ await leave()
+
+func calamities()->void:
+ action("siege")
+ await frames()
+ action("five")
+ if not await enter("five"):return
+ var order:=[[49,2],[53,1],[53,0],[59,3],[66,4]]
+ for item in order:
+  if item[0]>game.s.step:await step(item[0]-int(game.s.step))
+  game.siege_camera(item[1])
+  await frames(3)
+  await shot("five-%d"%item[1])
+ game.siege_camera(-1)
+ await shot("five-wide")
+ await leave()
+
+func land(map:int,id:String,sky:=0)->void:
+ action("new")
+ await frames()
+ action("plot"+str(map))
+ await frames()
+ if sky:action("weather"+str(sky))
+ if game.hud.fog_enabled:action("uncover")
+ await frames()
+ action("found")
+ if not await enter(id):return
+ await step(20)
+ var home:Vector2=w.focus
+ await view(id+"-near",home,25.)
+ await view(id+"-mid",home+Vector2(10.,-14.),52.)
+ await view(id+"-far",home,110.)
+ if id=="ring":
+  for i in 9000:
+   if game.s.night and w.watch.level>=1.:break
+   if i==0:game.order({"op":"skip"})
+   game.sim.advance(10)
+   game.refresh(true)
+   if game.s.status!=0:break
+  await view("night-near",home,25.)
+  await view("night-mid",home,52.)
+ await leave()
+
+func run(host,path:String)->void:
+ game=host
+ out=path+"/"
+ for a in OS.get_cmdline_user_args():
+  if a.begins_with("only="):picks=a.trim_prefix("only=").split(",")
+ await frames(4)
+ if wants("mass"):await mass()
+ if wants("five"):await calamities()
+ if wants("ring"):await land(0,"ring")
+ if wants("lake"):await land(2,"lake",1)
+ if wants("snow"):await land(3,"snow",2)
+ print("LOOK failures=",failed)
+ game.shutdown(0 if not failed else 1)

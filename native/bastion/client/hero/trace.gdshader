@@ -45,7 +45,7 @@ void fragment(){
  }else if(fx.x<2.5){
   float angle=atan(rel.y,rel.x+.00001);
   float g=sin(angle*6.+3.1*turbulence(world*1.68)+sin(3.*angle)+d*2.3);
-  float seam=pow(1.-abs(g),7.)*(.36+.64*n);
+  float seam=pow(max(0.,1.-abs(g)),7.)*(.36+.64*n);
   float lit=clamp((seam+wave*.47)*2.4*fade,0.,1.);
   c=mix(vec3(.039,.022,.017)*(.5+fine),heat(lit),smoothstep(.07,.63,lit));
   a=start*edge*min(1.,.58+seam+wave)*fade;

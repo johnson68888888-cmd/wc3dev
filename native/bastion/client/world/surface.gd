@@ -1,7 +1,9 @@
 # Each map owns its sky, terrain chunks and tree index. The camera and combat draw pools survive a map change.
 extends "res://field.gd"
+const HAZE:=[Color("#232b26"),Color("#66727f")]
+const DRILL=preload("res://world/arena.gdshader")
 const GROUND=preload("res://world/soil.gdshader")
-const WOOD=preload("res://world/fir.gdshader")
+const Spire=preload("res://world/spire.gd")
 const WAVES=preload("res://world/shore.gdshader")
 const SHOWER=preload("res://world/weather.gdshader")
 var monuments
@@ -13,7 +15,6 @@ var heightmap:ImageTexture
 var seen:=-1
 var rain:ShaderMaterial
 var tide:ShaderMaterial
-var wood:ShaderMaterial
 var land:ShaderMaterial
 var span:int
 var mesh_tiles:={}
@@ -37,19 +38,21 @@ func setup(actors,meta)->void:
  add_child(monuments)
  monuments.prepare(actors,atlas)
  sky=atlas.sky
- env.background_color=Color("#121923") if atlas.cold else Color("#151817")
+ env.background_color=HAZE[int(atlas.cold)]
  if sky==3:
   env.volumetric_fog_density=.008
   env.volumetric_fog_albedo=Color("#c5cbd0")
   env.volumetric_fog_length=140.
  elif sky>0:
-  env.volumetric_fog_density=.0016
+  env.volumetric_fog_density=.0009
+  env.volumetric_fog_albedo=Color("#aeb9c4")
   shower()
  if actors.rules.maps[atlas.key].map.water!="none":water(actors)
 
 func terrain(actors)->void:
  if atlas==null:
   super.terrain(actors)
+  get_child(get_child_count()-1).material_override.shader=DRILL
   return
  var bytes:PackedByteArray=actors.sim.landscape()
  var file:String=actors.rules.maps[atlas.key].id
@@ -69,11 +72,14 @@ func terrain(actors)->void:
  for z in range(0,span,32):
   for x in range(0,span,32):
    segment(actors.world_h,x,z,mini(32,span-x),mini(32,span-z))
+ outskirts(actors.world_h)
 
 func paint(program:Shader)->ShaderMaterial:
  var m:=ShaderMaterial.new()
  m.shader=program
  m.set_shader_parameter("span",float(span))
+ if atlas==null:return m
+ m.set_shader_parameter("haze",HAZE[int(atlas.cold)])
  m.set_shader_parameter("tundra",atlas.cold)
  m.set_shader_parameter("vision",mask)
  m.set_shader_parameter("tiles",cover)
@@ -125,21 +131,72 @@ func segment(h:PackedFloat32Array,x:int,z:int,w:int,d:int)->void:
  group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(group)
 
+# Land beyond the border follows the edge heights outward, so the horizon never opens onto an empty backdrop.
+func outskirts(h:PackedFloat32Array)->void:
+ var rings:=[0.,14.,46.,150.]
+ var row:=span+1
+ var half:=span*.5
+ var a:=PackedVector3Array()
+ var normal:=PackedVector3Array()
+ var ix:=PackedInt32Array()
+ var border:=[]
+ for i in span:border.append(Vector2i(i,0))
+ for i in span:border.append(Vector2i(span,i))
+ for i in span:border.append(Vector2i(span-i,span))
+ for i in span:border.append(Vector2i(0,span-i))
+ var n:=border.size()
+ for k in rings.size():
+  for c in border:
+   var p:=Vector2(c.x-half,c.y-half)
+   var out:=p/half
+   var y:float=h[c.x+c.y*row]
+   var q:Vector2=p+out*rings[k]
+   var rise:float=0. if y<-.05 else rings[k]*.05*(.6+.4*sin(q.x*.07)*cos(q.y*.06))
+   a.append(Vector3(q.x,y+rise,q.y))
+   normal.append(Vector3.UP)
+ for k in rings.size()-1:
+  for i in n:
+   var j:=(i+1)%n
+   ix.append_array([k*n+i,k*n+j,(k+1)*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i])
+ var arrays:=[]
+ arrays.resize(Mesh.ARRAY_MAX)
+ arrays[Mesh.ARRAY_VERTEX]=a
+ arrays[Mesh.ARRAY_NORMAL]=normal
+ arrays[Mesh.ARRAY_INDEX]=ix
+ var shape:=ArrayMesh.new()
+ shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+ var node:=MeshInstance3D.new()
+ node.mesh=shape
+ node.material_override=land
+ node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(node)
+
+# The drill field lists its trees on disk. Only those inside the playable square can be felled.
+func drill_trees(actors,track:bool)->PackedFloat32Array:
+ var rows:=PackedFloat32Array()
+ var beyond:=PackedFloat32Array()
+ for t in actors.read_json("forest")[1]:
+  if t[5]:continue
+  var inside:bool=track and absf(t[0])<96. and absf(t[2])<96.
+  var record:=PackedFloat32Array([t[0],t[2],t[3],t[4],0.,t[1]])
+  if inside:rows.append_array(record)
+  else:beyond.append_array(record)
+ trunks.resize(rows.size()/6)
+ rows.append_array(beyond)
+ return rows
+
 func forest(actors,track:bool)->void:
- if atlas==null:
-  super.forest(actors,track)
-  return
- actors.meshes["distant"]=actors.read_json("distant")
- var tree:ArrayMesh=actors.mesh_for("distant")
- tree_lods=[actors.mesh_for("fir0"),actors.mesh_for("fir1"),tree]
+ var middle:ArrayMesh=actors.mesh_for("fir1")
+ var tree:ArrayMesh=Spire.reduce(middle)
+ tree_lods=[actors.mesh_for("fir0"),middle,tree]
  pine=paint(preload("res://world/pine.gdshader"))
  pine.set_shader_parameter("pine",actors.picture("pine"))
- wood=paint(WOOD)
- wood.set_shader_parameter("fir",tile(actors,"needles"))
- var records:PackedFloat32Array=actors.sim.trees()
+ var drill:bool=atlas==null
+ var stride:=6 if drill else 5
+ var records:PackedFloat32Array=drill_trees(actors,track) if drill else actors.sim.trees()
  var cells:={}
- trunks.resize(records.size()/5)
- for i in range(0,records.size(),5):
+ if not drill:trunks.resize(records.size()/5)
+ for i in range(0,records.size(),stride):
   var k:=Vector2i(floori(records[i]/24.),floori(records[i+1]/24.))
   if not cells.has(k):cells[k]=[]
   cells[k].append(i)
@@ -155,14 +212,14 @@ func forest(actors,track:bool)->void:
    var z:=records[i+1]
    var scale_factor:=records[i+2]
    var basis3:=Basis(Vector3.UP,records[i+3]).scaled(Vector3.ONE*scale_factor)
-   var origin:=Vector3(x,actors.elevation(Vector2(x,z))-.065,z)
+   var origin:=Vector3(x,records[i+5] if drill else actors.elevation(Vector2(x,z))-.065,z)
    var t:=Transform3D(basis3,origin)
    m.set_instance_transform(j,t)
    m.set_instance_custom_data(j,Color(records[i+4],scale_factor,0.,0.))
-   trunks[i/5]=[m,j,t]
+   if i/stride<trunks.size():trunks[i/stride]=[m,j,t]
   var group:=MultiMeshInstance3D.new()
   group.multimesh=m
-  group.material_override=wood
+  group.material_override=pine
   var first:int=row[0]
   var mid:=Vector2(floorf(records[first]/24.),floorf(records[first+1]/24.))*24.+Vector2.ONE*12.
   patches.append([mid,group,2])
@@ -204,25 +261,24 @@ func shower()->void:
  add_child(showers)
 
 func flow(actors,t:float)->void:
- if atlas==null:return
- var cc:Array=actors.current.home
- land.set_shader_parameter("keep",Vector2(cc[0],cc[1]))
+ if atlas!=null:
+  var cc:Array=actors.current.home
+  land.set_shader_parameter("keep",Vector2(cc[0],cc[1]))
  if tide:tide.set_shader_parameter("seconds",t)
  if rain:
   rain.set_shader_parameter("seconds",t)
   rain.set_shader_parameter("centre",actors.focus)
   rain.set_shader_parameter("reach",clampf(actors.zoom*2.15,36.,190.))
- if wood:wood.set_shader_parameter("seconds",t)
  if pine:pine.set_shader_parameter("seconds",t)
- extras.update(actors,t)
- monuments.animate(t)
+ if atlas!=null:
+  extras.update(actors,t)
+  monuments.animate(t)
  if anchor.distance_squared_to(actors.focus)>4. or prior!=actors.zoom:
   anchor=actors.focus
   prior=actors.zoom
   for entry in patches:
    var delta:float=entry[0].distance_to(anchor)
-   var lod:=0 if delta<39. and prior<=35. else (1 if delta<65. and prior<=65. else 2)
+   var lod:=0 if delta<39. and prior<=35. else (1 if delta<96. and prior<=86. else 2)
    if lod!=entry[2]:
     entry[2]=lod
     entry[1].multimesh.mesh=tree_lods[lod]
-    entry[1].material_override=wood if lod==2 else pine

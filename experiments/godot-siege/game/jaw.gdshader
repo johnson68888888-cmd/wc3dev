@@ -5,6 +5,14 @@ uniform sampler2D rock : source_color,filter_linear_mipmap_anisotropic;
 varying vec3 gum;
 varying float inner_side;
 varying float vein;
+varying vec3 tissue;
+float cell(vec2 p){
+ vec2 i=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ vec4 n=i.x+i.y*57.+vec4(0.,1.,57.,58.);
+ vec4 a=fract(sin(n)*43758.5);
+ return mix(mix(a.x,a.y,f.x),mix(a.z,a.w,f.x),f.y);
+}
 void vertex(){
  float u=VERTEX.x*2.;
  float v=(VERTEX.y+.5)*1.14-.14;
@@ -28,11 +36,17 @@ void vertex(){
  NORMAL=normalize(dir+vec3(.46*u,.07*ripple,.03*jag))*(1.-2.*inner_side);
  UV=vec2(u+seed,v*1.31);
  vein=smoothstep(.68,.99,ripple);
- gum=mix(vec3(.12,.009,.011),vec3(.6,.045,.018),vein);
+ tissue=vec3(u,v,seed);
+ gum=mix(vec3(.055,.007,.008),vec3(.2,.022,.015),vein);
 }
 void fragment(){
  vec3 soil=texture(rock,UV).rgb;
- ALBEDO=mix(soil*vec3(.74,.63,.48)+.027,gum,inner_side);
- ROUGHNESS=mix(.84,.29,inner_side);
- EMISSION=gum*inner_side*(.15+.56*vein);
+ // Wet muscle: dark folds, torn fibres along the petal and a few vessels lit from the throat.
+ float fibre=cell(vec2(tissue.x*17.+tissue.z*7.,tissue.y*5.))*.6+cell(vec2(tissue.x*43.,tissue.y*13.+tissue.z))*.4;
+ float vessel=1.-smoothstep(.0,.07,abs(cell(vec2(tissue.x*4.+tissue.z*3.,tissue.y*7.))-.5));
+ float throat=1.-smoothstep(.0,.62,tissue.y);
+ vec3 flesh=gum*(.35+1.35*fibre);
+ ALBEDO=mix(soil*vec3(.74,.63,.48)+.027,flesh,inner_side);
+ ROUGHNESS=mix(.84,.26+.34*fibre,inner_side);
+ EMISSION=inner_side*(gum*.06+vec3(1.1,.19,.03)*vessel*throat*(.25+.75*fibre)*.8);
 }

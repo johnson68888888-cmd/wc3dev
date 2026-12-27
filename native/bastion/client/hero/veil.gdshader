@@ -106,7 +106,7 @@ void fragment(){
   float n=turbulence(uv*3.2+vec2(seed,-t*.5));
   a=smoothstep(.05,.7,k+(n-.57)*1.21)*smoothstep(.0,.3,k);
   a*=smoothstep(.04,.37,uv.y);
-  if(m<1.5)c=mix(vec3(.058,.049,.042),vec3(.79,.235,.051),pow(1.-bit.w,4.))*(.41+n);
+  if(m<1.5)c=mix(vec3(.058,.049,.042),vec3(.79,.235,.051),pow(max(0.,1.-bit.w),4.))*(.41+n);
   else if(m<3.5)c=mix(vec3(.08,.24,.37),vec3(.71,1.12,1.42),n);
   else c=mix(vec3(.055,.036,.026),vec3(.48,.35,.21),n);
  }

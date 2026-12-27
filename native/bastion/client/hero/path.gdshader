@@ -38,7 +38,7 @@ void fragment(){
  }else if(m<2.5){
   ALBEDO=m<1.5?vec3(2.45,1.19,.22):vec3(2.85,.72,.16);
   float hot=pow(max(0.,1.-abs(x+(n-.5)*.23)),9.);
-  ALPHA=(v*.15+hot*1.02)*(.16+.84*pow(1.-f,.72))*fade*smoothstep(.0,.055,f)*(1.-smoothstep(.84,1.,f));
+  ALPHA=(v*.15+hot*1.02)*(.16+.84*pow(max(0.,1.-f),.72))*fade*smoothstep(.0,.055,f)*(1.-smoothstep(.84,1.,f));
  }else{
   float body=v*.49+edge*edge*.81*n;
   ALBEDO=m<3.5?mix(vec3(.042,.34,.51),vec3(.46,1.8,2.67),v):(m<4.5?vec3(2.4,1.36,.38):heat(.41+.56*n)*1.84);

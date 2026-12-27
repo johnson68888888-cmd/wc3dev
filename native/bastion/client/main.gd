@@ -38,6 +38,7 @@ func _ready()->void:
   if args.has("perf"):script_path="res://profile.gd"
   if args.has("thread"):script_path="res://thread_qa.gd"
   if args.has("campaign"):script_path="res://qa/campaign.gd"
+  if args.has("look"):script_path="res://qa/look.gd"
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])

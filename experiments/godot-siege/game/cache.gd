@@ -47,7 +47,7 @@ func initialize(a)->void:
  solid(a,"crag","iceSpire","schist",Vector3(.092,.068,.18),.95,200)
  solid(a,"heart","boneSlug","boneSlug",Vector3(1.,.81,.62),.6,2)
  solid(a,"ivory","ramSpike","ramSpike",Vector3(1.56,1.42,1.1),.3,112)
- solid(a,"blood","thornSpire","thornSpire",Vector3(1.3,.08,.21),.94,128)
+ solid(a,"blood","thornSpire","thornSpire",Vector3(.52,.022,.05),.94,128)
  preload("res://jaw.gd").configure(self,a)
  solid(a,"tooth","thornSpire","ramSpike",Vector3(1.55,1.2,.86),.41,80)
 
@@ -95,13 +95,13 @@ func flash(key:String,p:Vector3,hue:Vector3,power:float,radius:float)->void:
  orb.visible=true
  orb.position=p
  orb.light_color=Color(hue.x,hue.y,hue.z)
- orb.light_energy=power*.56
+ orb.light_energy=power*.34
  orb.omni_range=radius
  var volume:FogVolume=haze[key]
  volume.visible=true
  volume.position=p
  volume.size=Vector3(1.4,.91,1.4)*radius
- volume.material.density=.072*clampf(power/32.,0.,1.)
+ volume.material.density=.045*clampf(power/32.,0.,1.)
 
 func burst(key:String,p:Vector3,time:float,c:Vector3,d:float,rise:=false)->void:
  if not deluxe or time<0 or time>2.24:return

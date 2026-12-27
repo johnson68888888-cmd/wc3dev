@@ -34,11 +34,11 @@ func update(state:Dictionary)->void:
  if level!=amount:
   amount=level
   var field=world.field
-  field.sun.light_color=Color("#f8ebe1").lerp(Color("#a3c3ff"),level)
-  field.sun.light_energy=lerpf(1.72,.59,level)
-  field.env.ambient_light_color=Color("#becde9").lerp(Color("#8a9bc5"),level)
-  field.env.ambient_light_energy=lerpf(.61,.43,level)
-  field.env.glow_intensity=lerpf(.72,.86,level)
+  field.sun.light_color=Color("#ffe9cf").lerp(Color("#9dbcff"),level)
+  field.sun.light_energy=lerpf(1.95,1.15,level)
+  field.env.ambient_light_color=Color("#a9bfe4").lerp(Color("#7c93cf"),level)
+  field.env.ambient_light_energy=lerpf(.56,.86,level)
+  field.env.glow_intensity=lerpf(.5,.62,level)
  var data:PackedFloat32Array=world.sim.batch(-4)
  world.upload(marks,data)
  var n:=0

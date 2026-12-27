@@ -15,6 +15,14 @@ uniform float backtime=0.0;
 varying float hit;
 varying float little;
 varying float status;
+varying vec3 local;
+float speck(vec3 p){
+ vec3 i=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ vec4 n=i.x+i.y*57.+i.z*113.+vec4(0.,57.,113.,170.);
+ vec4 a=mix(fract(sin(n)*43758.5),fract(sin(n+1.)*43758.5),f.x);
+ return mix(mix(a.x,a.y,f.y),mix(a.z,a.w,f.y),f.z);
+}
 vec3 frame(int i,int slot,int row){
  return texelFetch(poses,ivec2(i%width, i/width + (2*slot+row)*rows),0).rgb;
 }
@@ -25,6 +33,7 @@ void vertex(){
  int nf=t>0.001?f+1:f;
  VERTEX=mix(frame(VERTEX_ID,f,0),frame(VERTEX_ID,nf,0),t);
  NORMAL=normalize(mix(frame(VERTEX_ID,f,1),frame(VERTEX_ID,nf,1),t));
+ local=VERTEX;
  if(!single){
   vec3 delta=vec3(INSTANCE_CUSTOM.y,0.,INSTANCE_CUSTOM.z);
   VERTEX+=transpose(mat3(MODEL_MATRIX))*delta*backtime/max(.001,dot(MODEL_MATRIX[0].xyz,MODEL_MATRIX[0].xyz));
@@ -39,7 +48,7 @@ void fragment(){
  ALBEDO=p;
  ROUGHNESS=.69;
  METALLIC=.13;
- EMISSION=p*(single?.12:.06)+vec3(.26,.09,.03)*hit;
+ EMISSION=p*(single?.12:.06)+vec3(.13,.028,.014)*hit;
  if(glow_power>0.){
   vec3 surface=texture(surface_map,UV).rgb;
   ROUGHNESS=max(.22,surface.g);
@@ -47,12 +56,17 @@ void fragment(){
   EMISSION+=texture(glow_mask,UV).rgb*glow_power;
  }
  if(status>.5){
-  float rim=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),2.);
+  float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.);
   if(status<2.5){
    ALBEDO=mix(p,p*.62+vec3(.04,.19,.31),status*.38);
    EMISSION+=vec3(.03,.24,.44)*(.16+rim)*status;
   }else if(status<3.5){
-   EMISSION+=vec3(.65,.115,.008)*(.15+rim);
+   // Charred cloth keeps its texture. Embers crawl through the seams from the ground up.
+   float n=speck(local*vec3(5.3,6.1,5.3))*.6+speck(local*vec3(15.,17.,15.))*.4;
+   float seam=smoothstep(.53,.74,n);
+   float low=1.-smoothstep(.2,1.9,local.y);
+   ALBEDO=p*mix(.78,.26,smoothstep(.36,.62,n));
+   EMISSION=p*.03+vec3(1.7,.36,.04)*seam*(.2+.7*low)+vec3(.5,.09,.01)*rim*.35;
   }else{
    ALBEDO*=vec3(.47,.79,1.21);
    EMISSION+=vec3(.045,.38,.74)*rim;

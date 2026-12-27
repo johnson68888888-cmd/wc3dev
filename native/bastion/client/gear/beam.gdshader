@@ -14,7 +14,7 @@ void fragment() {
  float x=abs(2.*UV.x-1.);
  float phase=seconds*pulse+tag.a;
  float flute=sin(UV.x*39.+h*4.+phase*.2)*.16+.84;
- float fall=pow(1.-h,1.49);
+ float fall=pow(clamp(1.-h,0.,1.),1.49);
  float reach=1.-smoothstep(.0,.94,x);
  float core=pow(reach,7.);
  float glint=pow(max(0.,cos(phase*1.5-h*29.)),23.)*core;

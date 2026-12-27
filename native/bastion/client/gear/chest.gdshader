@@ -18,6 +18,6 @@ void fragment() {
  ALBEDO=tex;
  ROUGHNESS=.57;
  METALLIC=.29;
- float rim=pow(1.-max(0.,dot(NORMAL,VIEW)),2.);
- EMISSION=trim*(.15+.59*rim)+tex*.31;
+ float rim=pow(clamp(1.-dot(NORMAL,VIEW),0.,1.),2.);
+ EMISSION=trim*(.03+.24*rim)+tex*.1;
 }

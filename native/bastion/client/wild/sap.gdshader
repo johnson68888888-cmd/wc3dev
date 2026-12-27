@@ -20,7 +20,7 @@ void fragment(){
  if(dry>.9)discard;
  vec3 living=mix(skin*1.06,vec3(.126,.005,.011),wet*.89);
  ALBEDO=mix(living,vec3(.156,.114,.109)*(.7+.6*n),smoothstep(.14,.76,dry));
- float rim=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),3.);
+ float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),3.);
  EMISSION=vec3( .38,.011,.013)*(rim*.59+wet*.21)*fx.x*(1.-fx.y);
  ROUGHNESS=mix(.78,.18,wet*(1.-fx.y));
 }
