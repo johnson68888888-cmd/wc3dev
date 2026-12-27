@@ -1,11 +1,13 @@
 # Pass four inward-facing planes for a drag selection. Camera rotation and height stay outside gameplay.
-extends "res://frontier/actions.gd"
-var last_squad:=0
-var last_tap:=0
-
-func actor_at(p:Vector2,foes:=false)->int:
- var w=game.world
- return game.sim.hit_actor(w.cam.global_position,w.cam.project_ray_normal(p),w.zoom*.004,foes)
+extends "res://tactics/hover.gd"
+# A box smaller than this either way is a click whose hand slipped.
+const SLIP=13.3
+const TWICE=400
+var clicked:=0
+var clicked_at:=Vector2.INF
+var bookmarks:={}
+var tap:={"id":"","at":-9999}
+var called:=-9999
 
 func triple(p:Vector3)->Array:
  return [p.x,p.y,p.z]
@@ -23,43 +25,126 @@ func cone(rect:Rect2)->Dictionary:
   edges.append(triple(normal))
  return {"eye":triple(cam.global_position),"edges":edges}
 
+func twice(id:String)->bool:
+ var now:=Time.get_ticks_msec()
+ var again:bool=tap.id==id and now-tap.at<TWICE
+ tap={"id":id,"at":now}
+ return again
+
+# A second click close by within 350 ms takes everything of the same kind on the screen.
+func press_select(p:Vector2)->void:
+ var now:=Time.get_ticks_msec()
+ ui.double_pick=now-clicked<350 and p.distance_to(clicked_at)<5.
+ clicked=now
+ clicked_at=p
+ ui.drag=true
+ ui.origin=p
+
 func select_at(p:Vector2,add:bool)->void:
  ui.roster_page=0
  var box:=Rect2(ui.origin,p-ui.origin).abs()
- if box.size.length()>6.:
-  game.order({"op":"drag","window":cone(box.grow(2.)),"add":add})
+ if box.size.x>=SLIP or box.size.y>=SLIP:
+  game.order({"op":"drag","window":cone(box.grow_individual(.5,.5,.5,.5)),"add":add})
   return
- var actor:=actor_at(p)
- if actor!=0:
-  var cmd:={"op":"pick","id":absi(actor),"add":add}
-  if actor>0 and ui.double_pick:cmd.window=cone(Rect2(0,40,ui.wide,ui.tall-317.))
+ p=ui.origin
+ var cmd:={"op":"pick","add":add}
+ var id:=absi(actor_at(p))
+ if id==0:id=int(site_at(p).get("id",0))
+ if id!=0:
+  cmd.id=id
+  if ui.double_pick:cmd.window=cone(Rect2(0,0,ui.wide,ui.tall))
   game.order(cmd)
-  return
- var b:Dictionary=ui.foreign_site(p)
- if not b.is_empty():
-  game.order({"op":"pick","id":int(b.id)})
-  return
- var point:Vector2=game.world.ground(p)
- game.order({"op":"select","lo":[point.x,point.y],"hi":[point.x,point.y],"add":add})
+ elif not add:clear_selection()
+
+func clear_selection()->void:
+ var c:=chosen()
+ if c[0]>0 or c[1]!=0 or c[2]!=0:game.order({"op":"clear"})
 
 func tracking(p:Array)->void:
+ ui.trailing=false
  ui.follow=-1
  game.world.focus=Vector2(p[0],p[1])
  aim()
 
+# Ctrl stores, Shift adds, a plain digit recalls. An empty number does nothing.
 func squad(n:int,store:bool,add:bool)->void:
+ var c:=chosen()
+ if store or add:
+  if c[0]>0 or c[1]!=0:game.order({"op":"squad","number":n,"store":true,"add":add and not store})
+  return
+ if game.s.orders.groups[n-1]==0:return
  cancel()
- game.order({"op":"squad","number":n,"store":store,"add":add},squad_selected.bind(n,store))
+ var again:=twice("squad%d"%n)
+ game.order({"op":"squad","number":n,"store":false,"add":false},squad_center if again else Callable())
 
-func squad_selected(n:int,store:bool)->void:
- if store:
-  var count:int=game.s.orders.groups[n-1]
-  ui.say("第 %d 队    %d 名"%[n,count] if count>0 else "已清空第 %d 队"%n)
- else:
-  var now:=Time.get_ticks_msec()
-  if last_squad==n and now-last_tap<375:tracking(game.s.orders.center)
-  last_squad=n
-  last_tap=now
+func squad_center()->void:
+ var p=middle()
+ if p!=null:tracking([p.x,p.y])
+
+# The middle of what is selected, or null.
+func middle():
+ var c:=chosen()
+ if c[0]>0 and game.s.count>0:return Vector2(game.s.orders.center[0],game.s.orders.center[1])
+ var sum:=Vector2.ZERO
+ var n:=0
+ for b in game.s.sites:
+  if c.find(int(b.id),3)>=0 or b.id==c[2]:
+   sum+=Vector2(b.x,b.z)
+   n+=1
+ if n>0:return sum/n
+ var look=game.s.orders.inspect
+ return Vector2(look.pos[0],look.pos[1]) if look!=null else null
+
+# F looks at the selection. Shift, or a second tap, stays with it until the camera is moved by hand.
+func focus_key(shift:bool)->void:
+ var was:bool=ui.trailing
+ var again:=twice("focus")
+ var p=middle()
+ if p==null:return
+ tracking([p.x,p.y])
+ ui.trailing=not was if shift else again
+
+func home_key()->void:
+ var w=game.world
+ var p:=Vector2(game.s.home[0],game.s.home[1])
+ var news:Array=w.signs.alerts
+ if not news.is_empty() and game.s.step-news.back()[1]<=400:p=news.back()[0]
+ tracking([p.x,p.y])
+
+func bookmark(n:int,keep:bool)->void:
+ var w=game.world
+ if keep:
+  bookmarks[n]=[w.focus,w.zoom,w.bearing,w.tilt]
+  ui.say("镜头位置 %d 已记录"%n)
+ elif bookmarks.has(n):
+  var b:Array=bookmarks[n]
+  ui.trailing=false
+  ui.follow=-1
+  w.stand(b[0],b[1],b[2],b[3])
+  aim()
+ else:ui.say("镜头位置 %d 为空"%n)
+
+# The selected buildings of the same kind as the one whose card is open.
+func alike()->Array:
+ var c:=chosen()
+ var list:=[]
+ var kind:=-1
+ for b in game.s.sites:
+  if b.id==c[1]:kind=int(b.k)
+ for b in game.s.sites:
+  if int(b.k)==kind and c.find(int(b.id),3)>=0:list.append(b)
+ return list
+
+func trains(b:Dictionary)->bool:
+ return b.progress>=1. and (not game.world.rules.buildings[b.k].train.is_empty() or int(b.k) in Ids.halls)
+
+# One order for each. A refusal is only heard when all of them refuse.
+func each(list:Array,cmd:Dictionary)->void:
+ var tally:={"left":list.size(),"ok":false}
+ for b in list:
+  var one:=cmd.duplicate()
+  one.site=int(b.id)
+  game.order_each(one,tally)
 
 func strategic(id:String)->bool:
  if id=="deputy":
@@ -72,79 +157,115 @@ func strategic(id:String)->bool:
   game.order({"op":"delegate","module":ui.DUTIES[i],"enabled":not game.s.deputy[i]})
   return true
  if id=="north":
+  game.world.turning=false
   game.world.bearing=0.
   game.world.tilt=0.
   aim()
   return true
  if id.begins_with("squad"):
-  squad(int(id.right(1)),false,Input.is_key_pressed(KEY_SHIFT))
+  squad(int(id.right(1)),Input.is_key_pressed(KEY_CTRL),Input.is_key_pressed(KEY_SHIFT))
   return true
  if id in ["move","assault","patrol"]:
   cancel()
-  if game.s.count>0:ui.intent=id
-  else:ui.say("请先选中部队")
+  if men()>0:ui.intent=id
   return true
  if id in ["idle","idle_all"]:
   cancel()
-  game.order({"op":"idle","all":id=="idle_all"},func():tracking(game.s.orders.center))
+  game.order({"op":"idle","all":id=="idle_all"})
   return true
  if id=="inspect_center":
   if game.s.orders.inspect!=null:tracking(game.s.orders.inspect.pos)
   return true
- return false
-
-func tactics_key(e:InputEventKey)->bool:
- var code:=e.keycode
- if e.ctrl_pressed and code==KEY_A:
-  action("all")
-  return true
- if code>=KEY_1 and code<=KEY_9:
-  var number:=code-KEY_0
-  if e.ctrl_pressed or game.s.orders.groups[number-1]>0:
-   squad(number,e.ctrl_pressed,e.shift_pressed)
-   return true
- if code in [KEY_EQUAL,KEY_KP_ADD,KEY_MINUS,KEY_KP_SUBTRACT]:
-  var delta:=1 if code in [KEY_EQUAL,KEY_KP_ADD] else -1
-  action("speed"+str(clampi(game.speed+delta,0,4)))
-  return true
- if code==KEY_TAB:
-  strategic("idle_all" if e.shift_pressed else "idle")
-  return true
- if code==KEY_N:
-  action("skip")
-  return true
- if game.s.count>0 and code in [KEY_A,KEY_M,KEY_P,KEY_S]:
-  if code==KEY_S:action("stop")
-  else:strategic({KEY_A:"assault",KEY_M:"move",KEY_P:"patrol"}[code])
+ var c:=chosen()
+ if c.size()>4 and (id in ["repair","upgrade","remove"] or id.begins_with("train")):
+  cancel()
+  var cmd:={"op":id}
+  if id.begins_with("train"):cmd={"op":"train","k":int(id.substr(5))}
+  var list:=alike()
+  if id in ["repair","remove"]:list=game.s.sites.filter(func(b):return c.find(int(b.id),3)>=0)
+  each(list,cmd)
   return true
  return false
 
+# Backspace takes back the last fighter in each queue before it pulls anything down.
+func undo_key()->void:
+ var c:=chosen()
+ var list:Array=game.s.sites.filter(func(b):return c.find(int(b.id),3)>=0 and not b.queue.is_empty())
+ if list.is_empty():
+  if c[1]!=0:action("remove")
+ else:each(list,{"op":"cancel"})
+
+func deputy_key(all:bool)->void:
+ if all:
+  for i in ui.DUTIES.size():
+   if not game.s.deputy[i]:game.order({"op":"delegate","module":ui.DUTIES[i],"enabled":true})
+  return
+ var n:=men()
+ strategic("duty%d"%ui.DUTIES.find("city" if n==0 else ("hero" if n==1 and ui.picked_hero() else "army")))
+
+# The marker shows at once. The simulation may still be busy with the last step.
 func go_to(p:Vector2,queued:=false,kind:="move")->void:
- game.order({"op":"move","p":[p.x,p.y],"kind":kind,"queued":queued},ping.bind(p,kind=="assault",false))
+ var c:=chosen()
+ if c[0]==0:
+  var list:=alike().filter(trains)
+  if list.is_empty():return
+  each(list,{"op":"rally","p":[p.x,p.y]})
+ elif not game.order({"op":"move","p":[p.x,p.y],"kind":kind,"queued":queued}):return
+ game.world.signs.order(p,kind=="assault")
+ resume()
 
-func ping(p:Vector2,hostile:bool,lock:bool)->void:
- ui.ping=p
- if lock and not game.s.orders.line.is_empty():
-  var a:Array=game.s.orders.line[0]
-  ui.ping=Vector2(a[1],a[2])
- ui.hostile_ping=hostile
- ui.ping_until=Time.get_ticks_msec()+550
+func strike(id:int,p:Vector2,queued:bool)->void:
+ if not game.order({"op":"attack","id":id,"queued":queued}):return
+ game.world.signs.order(p,true)
+ resume()
+
+# A direct order starts a paused battle again.
+func resume()->void:
+ if not game.paused or game.qa and not game.live_qa:return
+ game.set_speed(1)
+ game.set_pause(false)
 
 func issue_at(p:Vector2,queued:bool)->void:
  var w=game.world
  var kind:String=ui.intent
  if not queued:ui.intent=""
- if kind in ["","assault"] and game.s.count>0:
-  var enemy:=actor_at(p,true)
-  if enemy==0:
-   var b:Dictionary=ui.foreign_site(p)
-   if not b.is_empty() and b.hostile:enemy=-int(b.id)
-  if enemy<0:
-   game.order({"op":"attack","id":-enemy,"queued":queued},ping.bind(w.ground(p),true,not queued))
-   return
- var i:int=w.field.monuments.pick(p) if w.field.monuments else -1
  var target:Vector2=w.ground(p)
- if i>=0 and game.s.count>0:
+ var many:=men()
+ var foe:=-actor_at(p,true) if kind in ["","assault"] else 0
+ if foe>0 and many>0:
+  var at:Vector2=game.sim.whereabouts(foe)
+  strike(foe,at if at.is_finite() else target,queued)
+  return
+ if kind=="" and foe==0:
+  var drop:=drop_at(p)
+  if drop>=0 and ui.picked_hero():
+   gear_event("loot%d"%drop)
+   resume()
+   return
+ var b:={}
+ if kind in ["","assault"]:
+  var friend:=actor_at(p) if kind=="" and many==0 else 0
+  if friend>0:
+   var at:Vector2=game.sim.whereabouts(friend)
+   if at.is_finite():target=at
+  else:b=site_at(p)
+ if not b.is_empty() and many>0:
+  if b.hostile:
+   strike(int(b.id),Vector2(b.x,b.z),queued)
+   return
+  if kind=="" and b.own and b.seats>0:target=Vector2(b.x,b.z)
+ var i:int=w.field.monuments.pick(p) if w.field.monuments else -1
+ if i>=0 and many>0 and b.is_empty():
   var d:Dictionary=w.field.monuments.rows[i]
   target=Vector2(d.x,d.z)
  go_to(target,queued,"move" if kind.is_empty() else kind)
+
+# Everybody on the player's side sees where to look.
+func call_out(p:Vector2)->void:
+ var now:=Time.get_ticks_msec()
+ if now-called<3000:return
+ called=now
+ game.world.signs.alerts.append([p,game.s.step])
+ game.world.signs.order(p,false)
+ if game.s.company.multiple:game.order({"op":"signal","p":[p.x,p.y],"help":false},ui.say.bind("你发出了信号"))
+ else:ui.say("你发出了信号")

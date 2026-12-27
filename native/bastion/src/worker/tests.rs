@@ -92,7 +92,7 @@ fn same_preview_same_rejection() {
     assert!(reply(&mut s, id).error.is_empty());
     assert!(!reply(&mut s, rejected).error.is_empty());
     assert_eq!(s.frame.tick, 0);
-    assert_eq!(s.check_site(crate::kinds::Building::HOUSE.index(), -58.5, -70.5, false), Err("地块已被占用"));
+    assert_eq!(s.check_site(crate::kinds::Building::HOUSE.index(), -58.5, -70.5, false), Err("被占用"));
 }
 #[test]
 fn pause_save_switch_load_and_recover() {

@@ -268,6 +268,8 @@ func aim_loop(p:Vector2,radius:float,col:Color)->void:
  for j in 61:pts.append(map_view.pixel(p+Vector2.from_angle(TAU*j/60.)*radius,.07))
  draw_polyline(pts,col,1.8,true)
 
+# The skill in hand can land where the pointer is.
+var aim_ok:=true
 func target_marks()->void:
  var h=state.leader
  if h==null or h.id==0:
@@ -289,6 +291,7 @@ func target_marks()->void:
   ok=ok and p.distance_to(q)<=v.range
   aim_loop(p,v.range,Color("#dabc8380"))
   aim_loop(q,h.radius[casting],LIGHT if ok else EMBER)
+ aim_ok=ok
  var x:=clampf(pointer.x,171.,wide-180.)
  var y:=clampf(pointer.y+48,104.,tall-310.)
  draw_rect(Rect2(x-163,y-19,326,38),Color("#090907ed"))

@@ -114,7 +114,7 @@ func city_fight(s:Dictionary)->Variant:
 func skirmish(s:Dictionary)->bool:
  if (s.wave<3 if coop else s.kills<8) or s.status or s.step<scan_due:return false
  scan_due=int(s.step)+6
- var markers:PackedFloat32Array=game.sim.batch(-2)
+ var markers:PackedFloat32Array=game.sim.bars(0)
  var positions:Array[Vector2]=[]
  for i in range(0,markers.size(),16):
   if markers[i+14]<0. and markers[i+12]<1.:

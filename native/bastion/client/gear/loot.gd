@@ -79,36 +79,60 @@ func full_help(g:Dictionary)->Array:
  info.append("售价  %d 金"%g.price)
  return info
 
+# Names stand over the finer drops by themselves, over the rest while Alt is held or the pointer is on them.
 func drops()->void:
- if state.items.ground.is_empty() or state.heavy and state.leader==null:return
+ if state.items.ground.is_empty() or state.leader==null or placing_active():return
+ var every:=Input.is_key_pressed(KEY_ALT)
+ var near:int=game.controls.drop_at(pointer)
+ var shown:Array=state.items.ground.filter(func(g):return int(g.id)==near or g.q>=minimum and (every or g.q>=2 or g.set!=null))
+ var tier:=func(g):return 45 if g.set!=null else int(g.q)*10
+ shown.sort_custom(func(a,b):return tier.call(a)>tier.call(b) or tier.call(a)==tier.call(b) and a.id<b.id)
+ if not every and shown.size()>10:shown.resize(10)
  var placed:Array[Rect2]=[]
- var visible:Array=state.items.ground.filter(func(g):return g.q>=minimum)
- visible.sort_custom(func(a,b):return a.q>b.q or (a.q==b.q and a.id<b.id))
- for g in visible:
-  var p:=Vector2(g.p[0],g.p[1])
-  var m:Vector2=map_view.pixel(p,.17)
-  if m.x<30. or m.x>wide-30. or not on_field(m):continue
-  var tint:=grade(g)
-  var h:Vector2=map_view.pixel(p,.5+g.q*.39)
-  if map_view.zoom>55:jewel(m.x,m.y,4.2,tint)
-  if placing_active() or state.leader==null:continue
-  var name_text:=label(g)
-  var width:=body.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+43.
-  var box:=Rect2(clampf(h.x-width*.5,4.,wide-4.-width),h.y-24,width,24.)
-  var bump:=0
-  while bump<5 and placed.any(func(v):return v.intersects(box)):
-   box.position.y-=26.
-   bump+=1
-  if bump==5 or box.position.y<42 or box.end.y>=tall-280.:continue
-  placed.append(box)
-  var hot:=box.has_point(pointer)
-  draw_line(m,Vector2(h.x,box.end.y),Color(tint,.6),1.)
-  draw_rect(box,Color("#171109f0") if hot else Color("#0b0805cc"))
-  draw_rect(box,tint if hot or g.id==state.picking else Color(tint,.38),false,1.)
-  glyph(g,Rect2(box.position+Vector2(2,2),Vector2(20,20)))
-  tx(name_text,box.position.x+28,box.position.y+11,15,tint)
-  var tip_text:=[name_text+"    %d 级"%g.lv,"点击让英雄前往拾取","I  拾取周围 %d 米内的装备"%rules.stores.loot.areaR]
-  note("loot"+str(int(g.id)),box,tip_text)
+ for g in shown:
+  var foot:=Vector2(g.p[0],g.p[1])
+  var spot:Vector3=Vector3(foot.x,map_view.elevation(foot)+3.85,foot.y)
+  if map_view.cam.is_position_behind(spot):continue
+  var m:Vector2=map_view.cam.unproject_position(spot)
+  if m.x<-110. or m.x>wide+110. or m.y<-50. or m.y>tall-180.:continue
+  name_plate(g,m,int(g.id)==near,placed)
+
+func name_plate(g:Dictionary,m:Vector2,near:bool,placed:Array[Rect2])->void:
+ var legend:bool=g.set==null and g.q>=4
+ var grand:bool=legend or g.set!=null
+ var tint:=grade(g)
+ var name_text:=label(g)
+ var crest:="◆" if g.set!=null else ("★" if g.q>=4 else ("✦" if g.q>=3 else ""))
+ var tag:="套装" if g.set!=null else ("传奇" if g.q>=4 else ("史诗" if g.q>=3 else ""))
+ var n:=11 if grand else 10
+ var art:=18. if legend else 16.
+ var x:=5.+art+4.
+ var w:=x+width_of(name_text,n)+7.
+ if crest!="":w+=width_of(crest,9)+4.
+ if tag!="":w+=width_of(tag,8)+11.
+ var box:=Rect2(m.x-w*.5,m.y-art-6.,w,art+6.)
+ while placed.any(func(v):return v.intersects(box)):box.position.y-=26.7
+ placed.append(box)
+ var hot:=near or box.has_point(pointer)
+ var rare:bool=g.q>=3 or g.set!=null
+ for i in (4 if rare else 2):draw_rect(box.grow(1.5+i*2.),Color(tint,.07 if rare or hot else .04))
+ grad(box,Color("#141210f0").lerp(Color(tint,.95),.09 if g.q>1 else 0.),Color("#080706f7"))
+ rim(box,LIGHT if hot else Color(GOLD if legend else tint,.9 if rare else .7),1.2 if legend else 1.)
+ if rare:rim(box.grow(-1.2),Color(tint,.35))
+ glyph(g,Rect2(box.position+Vector2(4,3),Vector2(art,art)))
+ x+=box.position.x
+ var y:=box.get_center().y
+ if crest!="":
+  tx(crest,x,y,9,tint)
+  x+=width_of(crest,9)+4.
+ tx(name_text,x,y,n,tint)
+ if tag!="":
+  x+=width_of(name_text,n)+4.
+  var seal_box:=Rect2(x,y-6.5,width_of(tag,8)+7.,13.)
+  draw_rect(seal_box,WARM if legend else Color(0,0,0,.5))
+  rim(seal_box,GOLD if legend else tint)
+  tx(tag,x+3.5,y,8,Color("#1a0f05") if legend else tint)
+ note("loot"+str(int(g.id)),box,[name_text+"    %d 级"%g.lv,"点击让英雄前往拾取","I  拾取周围 %d 米内的装备"%rules.stores.loot.areaR])
 
 func placing_active()->bool:
  return game.hud.placing>=0 or game.hud.drag or casting>=0 or academy or inventory or gifts

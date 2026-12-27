@@ -13,6 +13,9 @@ uniform vec2 plaza;
 uniform vec2 keep;
 uniform vec3 haze : source_color;
 uniform float seconds;
+// The player's own land, shown while a building is in hand.
+uniform sampler2D claim : filter_linear,repeat_disable;
+uniform float claim_shown=0.;
 varying vec3 p;
 varying vec3 up;
 // Per domain: layer, metres a tile covers, whether it lies loose.
@@ -103,9 +106,12 @@ void fragment(){
  float remote=smoothstep(4.,78.,beyond);
  seen*=1.-remote;
  NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
+ float mine=claim_shown>0.?texture(claim,map_uv(x)).r*inside:0.;
+ c=mix(c,c*vec3(.75,1.,1.45)+vec3(0.,.012,.03),smoothstep(.3,.55,mine)*claim_shown);
  ALBEDO=c*seen;
  float pulse=sin(seconds*.7+x.x*.21+x.y*.17);
  EMISSION=root*root*lit*(1.-rocky)*(pulse*.22+1.)*1.5*seen+haze*remote;
+ EMISSION+=vec3(.25,.6,1.4)*smoothstep(.3,.45,mine)*(1.-smoothstep(.45,.6,mine))*claim_shown*seen;
  ROUGHNESS=roughness;
  SPECULAR=(rainy?.4:.16)*seen;
 }

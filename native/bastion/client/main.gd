@@ -1,5 +1,6 @@
 # One 20 Hz authoritative clock. Rendering may interpolate, but never advances a separate world.
 extends "res://stream.gd"
+const Keys=preload("res://keys.gd")
 const Ids=preload("res://identity.gd")
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
@@ -123,8 +124,8 @@ func open_game(id:String)->void:
    else:menu()
    return
  if id!="load":
-  world.bearing=0.
-  world.tilt=0.
+  # The web client's first view: a little from the side, so that walls and roofs show two faces.
+  world.stand(Vector2.ZERO,42.,0.,0.)
  if id=="load":
   if not threaded and not restore_game():
    menu()
@@ -136,8 +137,7 @@ func open_game(id:String)->void:
    menu()
    hud.say(problem)
    return
-  world.zoom=27.
-  world.focus=hud.home+Vector2(0.,1.4)
+  world.stand(hud.home,Keys.of("camDefault"),.55)
  elif id in ["five","invasion"]:
   var packet:=PackedFloat32Array() if threaded else FileAccess.get_file_as_bytes(folder+"formation.bin").to_float32_array()
   if not threaded and not sim.five(packet,1 if id=="five" else 2,level):
@@ -145,7 +145,7 @@ func open_game(id:String)->void:
    hud.say("无法读取围城阵型")
    return
   world.focus=Vector2(0.,8.)
-  world.zoom=122.
+  world.zoom=149.
  elif id.begins_with("drill"):
   var drill:=mission(id)
   var opponent:int=drill.opponent
@@ -153,13 +153,13 @@ func open_game(id:String)->void:
   if not threaded:
    if opponent:sim.encounter(drill.hero,opponent)
    else:sim.trial(drill.hero)
-  world.zoom=30. if opponent else 24.
+  world.zoom=37. if opponent else 29.
   if opponent:world.bearing=2.37
   world.focus=Vector2(1.2,15.35) if opponent else Vector2(0.,12.)
  else:
   var heavy:bool=id=="mass"
   if not threaded:sim.begin(3,levels[level].v,heavy)
-  world.zoom=115. if heavy else 23.
+  world.zoom=140. if heavy else 28.
   world.focus=Vector2(.5,0. if heavy else 1.85)
  enter()
 
@@ -179,10 +179,11 @@ func enter()->void:
  hud.clear_view=false
  world.hide_marks=false
  world.reach_for=-1.
+ world.turning=false
  hud.follow=-1
- hud.ping_until=0
+ hud.trailing=false
+ controls.bookmarks.clear()
  controls.cancel()
- controls.last_squad=0
  debt=0.
  owed=0
  alert_until=0
@@ -207,8 +208,9 @@ func current_run()->String:
 
 func siege_camera(index:int)->void:
  hud.follow=index
+ hud.trailing=false
  world.reach_for=-1.
- world.zoom=122. if index<0 else [31.,24.,26.,31.,36.][index]
+ world.zoom=149. if index<0 else [38.,29.,32.,38.,44.][index]
  if index<0:world.focus=Vector2(0.,8.)
  else:hud.follow_lord()
  controls.aim()
@@ -241,6 +243,7 @@ func refresh(force:=false,packet:=false)->void:
    var delivery:Dictionary=JSON.parse_string(batch)
    latest.effects=delivery.active
    if delivery.wave!=null:alert_until=int(latest.step)+115
+   world.floats.strike(delivery.wounds)
    for sample in delivery.sounds:world.play(sample[0])
    world.voices.pending.append_array(delivery.voices)
   if force or last_status<0 or (fresh_map if threaded else latest.step>=last_status+4):
@@ -257,6 +260,7 @@ func refresh(force:=false,packet:=false)->void:
   world.current=latest
   if s.status!=0:dialog=true
   world.buildings(s.sites)
+  if hud.placing>=0:controls.aim()
   hud.follow_lord()
   world.troops()
   hud.queue_redraw()
@@ -289,23 +293,42 @@ func _process(delta:float)->void:
  var dt:float=pace((now-stamp)/1000000.)
  stamp=now
  if not dialog:
-  var move:=Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
-   int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
-  if s.count==0 and not Input.is_key_pressed(KEY_CTRL):
-   move+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
-    int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+  steer(delta)
   if world.glide(delta):controls.aim()
-  if move!=Vector2.ZERO:
-   hud.follow=-1
-   world.focus+=move.normalized().rotated(-world.bearing)*world.zoom*.6*delta
-   controls.aim()
  if threaded:tick(dt)
  elif not dialog:
   if not paused:tick(dt)
   else:world.animate(0.)
- if hud.ping_until>0:
-  if Time.get_ticks_msec()>=hud.ping_until:hud.ping_until=0
-  hud.queue_redraw()
+ if mode=="battle":controls.watch()
+
+# Held keys and the edges of the window move the camera. Whoever does so by hand ends a follow.
+const EDGE=6.7
+var inside:=true
+func steer(delta:float)->void:
+ var by:=Vector2(int(Keys.held("camRight"))-int(Keys.held("camLeft")),int(Keys.held("camDown"))-int(Keys.held("camUp")))
+ if not qa and inside and get_window().has_focus() and not controls.pan and not hud.drag:
+  var p:=get_viewport().get_mouse_position()
+  var size:=get_viewport().get_visible_rect().size
+  by+=Vector2(int(p.x>=size.x-EDGE)-int(p.x<=EDGE),int(p.y>=size.y-EDGE)-int(p.y<=EDGE))
+ var spin:=int(Keys.held("turnLeft"))-int(Keys.held("turnRight"))
+ if spin!=0:world.turn(spin*1.6*delta)
+ if by!=Vector2.ZERO:
+  hud.follow=-1
+  hud.trailing=false
+  world.focus+=by.limit_length().rotated(-world.bearing)*world.zoom*1.1*Keys.of("camSpeed")*delta
+  controls.aim()
+ elif hud.trailing:
+  var p=controls.middle()
+  if p==null:hud.trailing=false
+  elif world.focus.distance_squared_to(p)>.0001:
+   world.focus=world.focus.lerp(p,1.-exp(-delta*4.))
+   controls.aim()
+ var lock:int=Input.MOUSE_MODE_CONFINED if Keys.of("lockMouse") and not qa and get_window().has_focus() else Input.MOUSE_MODE_VISIBLE
+ if Input.mouse_mode!=lock:Input.mouse_mode=lock
+
+func _notification(what:int)->void:
+ if what==NOTIFICATION_WM_MOUSE_ENTER:inside=true
+ if what==NOTIFICATION_WM_MOUSE_EXIT:inside=false
 
 func _input(event:InputEvent)->void:
  if mode!="loading" and is_node_ready():controls.process(event)

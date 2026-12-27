@@ -495,14 +495,14 @@ func flow(actors,t:float)->void:
  if rain:
   rain.set_shader_parameter("seconds",t)
   rain.set_shader_parameter("centre",actors.focus)
-  rain.set_shader_parameter("reach",clampf(actors.zoom*2.15,36.,190.))
+  rain.set_shader_parameter("reach",clampf(actors.zoom*1.76,36.,190.))
  if pine:pine.set_shader_parameter("seconds",t)
  if land:land.set_shader_parameter("seconds",t)
  if atlas!=null:
   extras.update(actors,t)
   monuments.animate(t)
  # The veil is as thick from high above as from close by, so a blizzard never hides the map.
- if sky==3 and prior!=actors.zoom:env.volumetric_fog_density=minf(.007,.2/actors.zoom)
+ if sky==3 and prior!=actors.zoom:env.volumetric_fog_density=minf(.007,.245/actors.zoom)
  if anchor.distance_squared_to(actors.focus)>4. or prior!=actors.zoom:
   anchor=actors.focus
   prior=actors.zoom

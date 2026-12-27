@@ -253,6 +253,15 @@ impl BastionSim {
         }
         out.as_slice().into()
     }
+    /// Where a fighter in sight stands. Somebody else may have struck it down already.
+    #[func]
+    fn whereabouts(&self, id: i64) -> Vector2 {
+        let p = match &self.live {
+            Some(l) => l.frame.whereabouts(id as u32),
+            None => self.core().whereabouts(id as u32),
+        };
+        p.map_or(Vector2::INF, |p| Vector2::new(p[0], p[1]))
+    }
     #[func]
     fn chosen(&self) -> PackedInt32Array {
         match &self.live {

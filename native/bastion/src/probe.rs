@@ -231,10 +231,10 @@ pub trait Placement {
             return Err("请选择地块");
         }
         if !self.owns(p, r) {
-            return Err("超出领地范围");
+            return Err("不在领地内");
         }
         if footprint(p, size).any(|i| self.blocked(i)) {
-            return Err("地块已被占用");
+            return Err("被占用");
         }
         if let Some(board) = self.board()
             && footprint(p, size).any(|i| !board.buildable(i, board.sample(p)))
@@ -245,7 +245,7 @@ pub trait Placement {
             let clear = if ally { 0. } else { r.build.zombie_clear };
             (q.0 - p.0).abs() < w + clear && (q.1 - p.1).abs() < h + clear
         }) {
-            return Err("地块上有单位");
+            return Err("有单位挡着");
         }
         if k == MILL && !self.wood_at(p, r) {
             return Err("附近没有可采伐的树木");

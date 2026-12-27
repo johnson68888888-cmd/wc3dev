@@ -26,7 +26,7 @@ func wild_aura(state:Dictionary,back:float)->void:
  var t:float=(state.step-back)*.05
  for a in state.ancients:
   var p:=ground(a.p)
-  if world.focus.distance_squared_to(Vector2(p.x,p.z))>pow(world.zoom*1.5+21.,2.):continue
+  if world.focus.distance_squared_to(Vector2(p.x,p.z))>pow(world.zoom*1.23+21.,2.):continue
   var sockets:=body_points(a,back)
   if a.kind=="core:caldera":
    vent_wake(a,sockets,t)

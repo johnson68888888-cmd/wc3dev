@@ -81,9 +81,6 @@ func restore_game()->bool:
 
 func set_local(data:Dictionary)->bool:
  var orbit:Array=data.orbit
- world.focus=Vector2(data.camera[0],data.camera[1])
- world.zoom=clampf(data.camera[2],10.,156.)
- world.bearing=wrapf(orbit[0],-PI,PI)
- world.tilt=clampf(orbit[1],-.29,.32)
+ world.stand(Vector2(data.camera[0],data.camera[1]),data.camera[2],orbit[0],orbit[1])
  level=clampi(data.level,0,levels.size()-1)
  return true

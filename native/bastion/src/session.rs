@@ -65,6 +65,9 @@ impl Session {
     pub fn bars(&self, mode: i32, out: &mut Vec<f32>) {
         crate::overlay::bars(&self.view.survey.actors, mode, out)
     }
+    pub fn whereabouts(&self, id: u32) -> Option<[f32; 2]> {
+        self.view.survey.actors.iter().find(|u| u.id == id && u.visible).map(|u| [u.pos.0, u.pos.1])
+    }
     pub fn chosen(&self) -> Vec<i32> {
         self.game.ui.report(&self.view.survey.actors)
     }

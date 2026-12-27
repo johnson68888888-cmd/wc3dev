@@ -117,7 +117,7 @@ func menu()->void:
   big_card("mass",Rect2(1165,120,360,520),func(r):portrait(false,Ids.unit("plague-king"),r),"万军演练",["一万僵尸围攻四千士兵","直接指挥军团，观察大规模交战"])
   section(389,684,1136,"难度","五灾同击使用固定难度")
   for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(389+184*i,720,172,40),game.level==i)
-  tx("空格 开始与暂停      F4 全景      F10 隐藏界面      点击左侧灾厄名称可跟随镜头",389,812,13,DIM)
+  tx("` 开始与暂停      F4 全景      F10 隐藏界面      点击左侧灾厄名称可跟随镜头",389,812,13,DIM)
   return
  sheet_title("英雄演练","满级开场，可加点和选择天赋" if not opponent else "率十二名士兵挑战首领")
  section(389,128,1136,"演练对手")
@@ -156,8 +156,8 @@ func modal()->void:
   btn("retry","再来一局",Rect2(640,440,320,62),false,[],true)
  else:
   btn("resume","继续战役",Rect2(640,344,320,62),false,[],true)
-  btn("save","保存进度   F5",Rect2(640,436,154,40))
-  btn("load","读档   F9",Rect2(806,436,154,40),false,[],false,game.saved)
+  btn("save","保存进度   K",Rect2(640,436,154,40))
+  btn("load","读档   L",Rect2(806,436,154,40),false,[],false,game.saved)
   btn("save_exit","保存并返回主菜单",Rect2(640,488,320,40))
  btn("exit","返回主菜单" if end else "不保存，返回主菜单",Rect2(640,580,320,40))
 

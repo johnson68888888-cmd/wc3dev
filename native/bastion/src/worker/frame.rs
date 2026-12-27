@@ -103,6 +103,9 @@ impl Frame {
             foes,
         )
     }
+    pub fn whereabouts(&self, id: u32) -> Option<[f32; 2]> {
+        self.view.survey.actors.iter().find(|u| u.id == id && u.visible).map(|u| [u.pos.0, u.pos.1])
+    }
     pub fn batch(&self, index: i32) -> &[f32] {
         self.view.batch(index)
     }

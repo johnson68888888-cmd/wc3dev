@@ -6,8 +6,8 @@ var snap:=Vector2.ZERO
 var denied:=""
 var drag:=false
 var origin:=Vector2.ZERO
-var ping:=Vector2.ZERO
-var ping_until:=0
+# The camera stays with the selection.
+var trailing:=false
 
 var draw_us:=0
 var panel_us:=0
@@ -28,8 +28,6 @@ func _draw()->void:
   rules=map_view.rules
   site=game.selected()
   if clear_view and not game.dialog and not academy:return
-  ground_marks()
-  order_marks()
   if placing<0 and not drag:outpost_marks()
   drops()
   cast_titles()
@@ -55,31 +53,13 @@ func _draw()->void:
  draw_us=Time.get_ticks_usec()-started
  seat(0,0)
 
-func ground_marks()->void:
- for b in state.sites:
-  var d:=plan_for(b.k,b.tier)
-  var p:=Vector2(b.x,b.z)
-  var live:bool=b.progress>=1.
-  if b.id==state.selected:outline(p,dims(d,b.vertical),LIGHT)
-  if not live or b.hp<b.max or b.id==state.selected:
-   var pt:Vector2=map_view.pixel(p,d.height*(.19+.81*b.progress)+.34)
-   bar(Rect2(pt.x-41,pt.y,82,9),b.hp/b.max if live else b.progress,(UP if b.own else BLUE if b.ally else EMBER) if live else WARM)
-  if b.id==state.selected and b.rally!=null:
-   var end:Vector2=map_view.pixel(Vector2(b.rally[0],b.rally[1]))
-   draw_dashed_line(map_view.pixel(p),end,GOLD,2.)
-   jewel(end.x,end.y,7,LIGHT)
- if placing>=0:
-  var msg:=preview_wall(snap,placing,denied)
-  var x:=clampf(pointer.x,160.,wide-160.)
-  var y:=clampf(pointer.y+46,100.,tall-310.)
-  draw_rect(Rect2(x-135,y-18,270,36),Color("#0e0b09ed"))
-  tx(msg,x,y,16,UP if denied.is_empty() else EMBER,body,true)
- if drag:
-  var rec:=Rect2(origin,pointer-origin).abs()
-  draw_rect(rec,Color("#a3e2a82b"))
-  draw_rect(rec,UP,false,1.)
- var t:float=(ping_until-Time.get_ticks_msec())/550.
- if t>0.:draw_arc(map_view.pixel(ping),7.+t*17.,0.,TAU,36,EMBER if hostile_ping else UP,2.,true)
+func follow_on()->bool:
+ return trailing
+
+# The pointer has left the spot of the press far enough to mean a box.
+func boxing()->bool:
+ var d:=(pointer-origin).abs()
+ return d.x>=13.3 or d.y>=13.3
 
 func resource(x:float,key:String,value:String,extra:String,w:float,help:Array)->void:
  icon(key,Rect2(x,6,25,25))
@@ -121,16 +101,16 @@ func top()->void:
   capsule(pill,pill.has_point(pointer) and state.company.canSkip)
   icon("callWave",Rect2(pill.position+Vector2(8,3),Vector2(16,16)),state.company.canSkip,LIGHT)
   tx("提前来袭",pill.position.x+28,pill.position.y+11,12,INK if state.company.canSkip else FAINT)
- if game.paused and not game.dialog:notice("空格开始演练" if fight and not state.step else "已暂停",168.,16,LIGHT)
+ if game.paused and not game.dialog:notice("按 ` 键开始演练" if fight and not state.step else "已暂停",168.,16,LIGHT)
  elif state.wave>0 and state.foes>0 and state.step<game.alert_until:
   notice(["北面","东面","南面","西面"][current_bearing()]+"出现尸潮",174.,24,EMBER)
  right_side()
  strip(1258,334)
- btn("pause","▶" if game.paused else "Ⅱ",Rect2(1266,6,28,24),game.paused,["继续" if game.paused else "暂停","空格键"])
+ btn("pause","▶" if game.paused else "Ⅱ",Rect2(1266,6,28,24),game.paused,["继续" if game.paused else "暂停","` 键"])
  for i in SPEEDS.size():chip("speed"+str(i),["0.5×","1×","2×","3×","5×"][i],Rect2(1298+i*36,6,35,24),game.speed==i)
  icon_btn("audio","control:mute" if map_view.muted else "control:sound",Rect2(1483,6,26,24),map_view.muted,["恢复声音" if map_view.muted else "静音"])
  icon_btn("full","control:full",Rect2(1511,6,26,24),false,["切换全屏","F11"])
- chip("menu","菜单",Rect2(1540,6,46,24),false,["战役菜单","保存 F5    读取 F9    返回 Esc"])
+ chip("menu","菜单",Rect2(1540,6,46,24),false,["战役菜单","保存 K    读取 L    返回 Esc"])
 
 func console_shell()->void:
  bottom()
@@ -166,7 +146,7 @@ func orb()->void:
 
 func mini_ops()->void:
  var x:=58.
- icon_btn("home","keep",Rect2(x,594,30,24),false,["指挥中心    F2","选中并回到指挥中心"])
+ icon_btn("home","keep",Rect2(x,594,30,24),false,["指挥中心","选中并回到指挥中心","空格  回到基地，刚有警报时先看警报"])
  var n:="%d"%state.allies
  var box:=Rect2(x+33,594,34+width_of(n,12,numbers),24)
  note("all",box,["全选部队    Ctrl + A","选中全部在场友军"])
@@ -174,12 +154,12 @@ func mini_ops()->void:
  icon("allsol",Rect2(x+37,597,18,18))
  tx(n,x+59,606,12,INK,numbers)
  x=box.end.x+3
- icon_btn("idle","returnTime",Rect2(x,594,30,24),false,["闲置士兵    Tab","切换到下一名闲置士兵","Shift + Tab  选中全部闲置士兵"])
+ icon_btn("idle","returnTime",Rect2(x,594,30,24),false,["闲置士兵    .","切换到下一名闲置士兵","Shift + .  选中全部闲置士兵"])
  north_button(x+33)
 
 func north_button(x:float)->void:
  if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:
-  chip("north","正北",Rect2(x,594,44,24),false,["镜头复位    Home","Ctrl + 中键拖动可旋转和俯仰"])
+  chip("north","正北",Rect2(x,594,44,24),false,["镜头复位    Home","中键拖动旋转，按住 Ctrl 还可俯仰"])
 
 func side_tabs()->void:
  var can_train:bool=not site.is_empty()
@@ -292,10 +272,10 @@ func troop_card(u:Dictionary)->void:
 func idle_card()->void:
  emblem(Vector2(411,752),62.)
  tx(banner(),511,672,24,TITLE,title)
- var rows:=["左键选择，拖动框选；右键移动、攻击或进驻","滚轮缩放，中键平移，Ctrl + 中键旋转镜头","Ctrl + 数字键编队，按住 Shift 连续下令","M 移动    A 攻击移动    P 巡逻    H 坚守    S 停止"]
+ var rows:=["左键选择，拖动框选；右键移动、攻击或进驻","滚轮缩放，方向键或屏幕边缘平移，中键旋转镜头","Ctrl + 数字键编队，按住 Shift 连续下令","M 移动    A 攻击移动    P 巡逻    H 坚守    S 停止"]
  for i in rows.size():tx(rows[i],511,714+26*i,14,DIM)
  rule(868,646,0,236)
- var ops:=[["all","allsol","全选部队","Ctrl + A"],["hero","arm:hero","选择英雄","F1"],["home","keep","指挥中心","F2"],["idle_all","pop","全选闲置","Shift + Tab"]]
+ var ops:=[["all","allsol","全选部队","F2"],["hero","arm:hero","选择英雄","F1"],["home","keep","指挥中心","空格"],["idle_all","pop","全选闲置","Shift + ."]]
  for i in ops.size():
   var box:=Rect2(900+(i%2)*180,668+floori(i/2.)*96,168,80)
   note(ops[i][0],box)
