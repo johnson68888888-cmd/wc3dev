@@ -1,5 +1,6 @@
 //! Derived values are refreshed on summon, growth, equipment and talent changes.
 use super::*;
+use crate::kinds::Building;
 use crate::math;
 use serde::Serialize;
 
@@ -194,6 +195,33 @@ impl Sim {
         } else {
             1.
         }
+    }
+    /// Health per second from resting at a friendly fire, or faster at a well or command centre. Heroes never rest.
+    pub fn rest(&self, r: &Rules, u: &Body) -> f32 {
+        let rest = &r.soldier.rest;
+        if u.hero() || !self.s.teams.guided(u.seat) {
+            return 0.;
+        }
+        let mut share = 0f32;
+        for b in &self.s.sites {
+            if b.ready() && self.s.teams.friendly(u.seat, b.seat) && b.p.dist2(u.pos) <= rest.r * rest.r {
+                // A building damaged enough to burn gives light too.
+                let tech = &self.s.seats[b.seat].tech;
+                let lit = b.spec(r, tech).light || b.hp < tech.max_hp(r, b.k) * r.build.ignite;
+                share = share.max(if b.k == CC || b.k == Building::WELL {
+                    rest.core
+                } else if lit {
+                    rest.share
+                } else {
+                    0.
+                });
+            }
+        }
+        let foes = self.s.teams.foes(u.seat);
+        if share == 0. || self.near.nearest(&self.s.units, u.pos, rest.calm, 0., foes).is_some() {
+            return 0.;
+        }
+        u.max * share
     }
     pub fn stats(&self, r: &Rules, u: &Body) -> Stats {
         let owner = &self.s.seats[u.seat];
