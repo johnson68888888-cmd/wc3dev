@@ -35,6 +35,8 @@ struct Plan {
     stuck: u32,
     trail: Vec<P>,
     retry: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    progress: Option<(u32, P)>,
 }
 impl Plan {
     fn end(&self) -> P {
@@ -63,6 +65,7 @@ impl Plan {
         self.stuck = 0;
         self.trail.clear();
         self.retry = 0;
+        self.progress = None;
         u.stand(false);
         u.goal = Some(self.current.anchor);
         u.portal = self.current.portal;
@@ -120,6 +123,7 @@ impl Tactics {
             && self.plans.iter().all(|(&id, p)| {
                 id != 0
                     && id <= s.next_id
+                    && p.progress.is_none_or(|(t, q)| t <= s.step && s.inside(q))
                     && p.trail.len() <= 512
                     && p.trail.iter().all(|&q| s.inside(q))
                     && ok(&p.current)

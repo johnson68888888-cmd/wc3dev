@@ -39,6 +39,21 @@ impl Sim {
     }
 }
 impl Field {
+    // A default rally is just a short step away from a door. Do not select a free
+    // tile on the opposite side of a wall or a cliff. Explicit player rallies still pathfind.
+    pub fn exit(&self, seat: SeatId, p: P, spread: f32, step: f32) -> Option<P> {
+        for ahead in [step, step * 0.6, step * 0.4] {
+            for (dx, dz) in
+                [(spread, ahead), (ahead, -spread), (-ahead, spread), (0., ahead), (ahead, 0.), (-ahead, 0.)]
+            {
+                let q = p.offset(dx, dz);
+                if self.pass(q, seat) && self.straight(seat, p, q) {
+                    return Some(q);
+                }
+            }
+        }
+        None
+    }
     fn straight(&self, seat: SeatId, p: P, q: P) -> bool {
         let span = math::ceil(math::sqrt(p.dist2(q)) * 2.).max(1.);
         let delta = P((q.0 - p.0) / span, (q.1 - p.1) / span);

@@ -135,7 +135,14 @@ impl Sim {
                 u.portal = 0;
                 u.due = 0;
             } else {
-                if dist < math::square(radius + 0.9) {
+                // An unplanned rally may be within one exit stride and still outside
+                // the ordinary arrival radius when several recruits crowd the same door.
+                let last = if self.s.combined() && !u.hero() && u.post == 0 {
+                    r.build.rally_ahead + r.build.rally_spread * 0.5
+                } else {
+                    0.9
+                };
+                if dist < math::square(radius + last) {
                     u.due += 1
                 }
                 return Some(self.field.walk(u.seat, u.pos, Some(goal)));

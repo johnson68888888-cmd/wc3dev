@@ -156,6 +156,7 @@ impl Sim {
         Ok(())
     }
     pub fn production(&mut self, r: &Rules) {
+        let combined = self.s.combined();
         for i in 0..self.s.sites.len() {
             let b = &mut self.s.sites[i];
             if b.seat != self.s.acting {
@@ -199,8 +200,13 @@ impl Sim {
                 continue;
             };
             let goal = b.rally.or_else(|| {
-                self.field
-                    .opening(p.offset((b.produced % 5 - 2) as f32 * r.build.rally_spread / 4., r.build.rally_ahead))
+                let spread = (b.produced % 5 - 2) as f32 * r.build.rally_spread / 4.;
+                let ahead = r.build.rally_ahead;
+                if combined {
+                    self.field.exit(b.seat, p, spread, ahead)
+                } else {
+                    self.field.opening(p.offset(spread, ahead))
+                }
             });
             b.queue.remove(0);
             b.trained = 0;

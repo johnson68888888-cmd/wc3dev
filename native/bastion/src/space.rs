@@ -240,6 +240,17 @@ impl Field {
             {
                 continue;
             }
+            if n > 3 && goal.is_some() && self.teams.foes(seat) & self.teams.bases != 0 {
+                // An attack path through a fort must enter the first obstacle, not jitter
+                // against the outside corner of two solid cells.
+                let horizontal = if c % SIDE > here % SIDE { 1 } else { -1 };
+                let vertical = if c > here { SIDE as isize } else { -(SIDE as isize) };
+                if !self.pass(P::center(here.wrapping_add_signed(horizontal)), seat)
+                    && !self.pass(P::center(here.wrapping_add_signed(vertical)), seat)
+                {
+                    continue;
+                }
+            }
             let score = dist[c] as i32 * 10 + if n > 3 { 4 } else { 0 };
             if score < best {
                 best = score;

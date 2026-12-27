@@ -98,6 +98,7 @@ impl Sim {
         } else if ready {
             u.goal = None;
             p.stuck = 0;
+            p.progress = None;
             return Some(true);
         } else {
             u.goal = Some(target.pos(&self.s))
@@ -105,6 +106,19 @@ impl Sim {
         Some(self.progressing(r, p, u) || p.next(u))
     }
     fn progressing(&self, r: &Rules, p: &mut Plan, u: &Body) -> bool {
+        // Dense formations can shuffle at a narrow gate without actually advancing.
+        // Stop contesting a blocked slot after a full movement window to let other ranks through.
+        if self.s.combined() {
+            let t = self.s.step;
+            let (start, origin) = p.progress.get_or_insert((t, u.pos));
+            if t.saturating_sub(*start) >= ticks(r.soldier.stuck_t) * 2 {
+                if u.pos.dist2(*origin) < 1. {
+                    return false;
+                }
+                *start = t;
+                *origin = u.pos;
+            }
+        }
         let moved = u.pos.dist2(u.prev);
         let min = r.units[u.k].speed * DT * r.soldier.stuck_frac;
         if moved >= min * min || u.goal.is_none() {
