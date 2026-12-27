@@ -66,7 +66,7 @@ func run(host,path:String)->void:
  game.controls.action("speed4")
  game.tick(1.)
  check(game.speed==3 and game.s.step==5 and game.debt==95.,"5x debt guard")
- game.speed=1
+ game.set_speed(1)
  game.debt=0.
  game.reset_window()
  await frames()

@@ -122,13 +122,14 @@ fn five_rule_traces() {
 fn only_rule_values_affect_trace() {
     let (_, mut g) = crate::tests::setup();
     let q = digest::rules(&g.s);
-    g.s.cue("flash", P(0., 1.), P(1., 1.), 3., 1.);
+    g.s.action(Act::Echo, P(0., 1.), P(1., 1.), 3., 1.);
     g.s.units[0].phase += 0.1;
-    g.s.units[0].selected = true;
-    g.s.selected = 0;
-    g.s.units[0].platoon = 42;
-    g.s.tactics.inspect = g.s.units[0].id;
-    g.s.log.push((0, g.s.acting, "display".into()));
+    let local = std::sync::Arc::make_mut(&mut g.ui);
+    local.picked.insert(g.s.units[0].id);
+    local.site = 0;
+    local.squads.insert(g.s.units[0].id, 42);
+    local.inspect = g.s.units[0].id;
+    g.history.clock.paused = true;
     assert_eq!(q, digest::rules(&g.s));
     g.s.units[0].hp -= 1.;
     assert_ne!(q, digest::rules(&g.s))

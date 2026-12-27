@@ -11,32 +11,39 @@ impl Sim {
         fog: bool,
         sky: usize,
     ) -> crate::research::Answer {
-        if sky >= 4 || !(0.1..=1.5).contains(&difficulty) {
-            return Err("开局参数有误");
-        }
-        let b = self.board_for(r, key).ok_or("无法读取地图")?;
-        if !b.found(home) {
-            return Err("请选择远离地标和边缘的平地");
-        }
         let mut mode = r.mode.clone();
         let viewer = mode.viewer();
         if mode.slot(viewer).base {
             mode.seats[viewer.index()].spawn = home;
         }
+        self.enter_map(r, mode, key, difficulty, fog, sky)
+    }
+    pub fn enter_map(
+        &mut self,
+        r: &Rules,
+        mut mode: crate::seats::Mode,
+        key: usize,
+        difficulty: f32,
+        fog: bool,
+        sky: usize,
+    ) -> crate::research::Answer {
+        if sky >= 4 || !(0.1..=1.5).contains(&difficulty) {
+            return Err("开局参数有误");
+        }
         mode.validate()?;
+        let b = self.board_for(r, key).ok_or("无法读取地图")?;
+        if !b.found(mode.slot(mode.viewer()).spawn) {
+            return Err("请选择远离地标和边缘的平地");
+        }
         if mode.seats.iter().any(|cfg| cfg.base && !b.found(cfg.spawn)) {
             return Err("其他席位的出生点不是可建造地面");
         }
         let trip = r.maps[key].trip(key, fog, sky);
         self.install(Some(b));
-        self.seed(r, trip.seed, difficulty, false);
+        self.seed(r, mode, trip.seed, difficulty, false);
         self.s.trip = Some(trip);
         for seat in &mut self.s.seats.0 {
             seat.frontier.claims.resize(r.maps[key].layer.sites.len(), Default::default());
-        }
-        self.s.mode = mode;
-        for b in &mut self.s.sites {
-            b.p = self.s.mode.slot(b.seat).spawn
         }
         let board = self.board.as_ref().unwrap();
         self.s.trees = board.trees.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();

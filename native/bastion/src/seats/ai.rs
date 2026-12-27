@@ -12,7 +12,7 @@ impl Sim {
                 let delay = (6 - g.s.mode.slot(id).ai_level as u32) * CAPACITY as u32;
                 g.s.seats[id].ai.next = g.s.step + delay;
                 if let Some(cmd) = g.home_order(r)
-                    && g.execute(r, cmd).is_ok()
+                    && g.ai_order(r, cmd).is_ok()
                 {
                     g.s.seats[id].ai.actions += 1;
                 }
@@ -43,13 +43,13 @@ impl Sim {
             .map(|u| u.id)
             .collect();
         if !guards.is_empty() {
-            return Some(Order::Hold { units: Some(guards) });
+            return Some(Order::Hold { units: guards });
         }
         let b = self
             .s
             .sites
             .iter()
             .find(|b| b.seat == id && b.ready() && b.k == Building::BARRACKS && b.queue.is_empty())?;
-        Some(Order::Train { k: UnitKind::RANGER, site: Some(b.id) })
+        Some(Order::Train { k: UnitKind::RANGER, site: b.id })
     }
 }

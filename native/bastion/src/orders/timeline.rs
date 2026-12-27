@@ -1,0 +1,96 @@
+//! The input phase of step N opens at the boundary after N-1. It stays open while paused.
+//! Player batches have a fixed total order. The subsequent AI phase runs in ascending seat order.
+use super::*;
+use crate::seats::Controller;
+
+#[derive(Serialize, Deserialize, Clone)]
+pub(crate) struct Stamped {
+    pub step: u32,
+    pub sequence: u64,
+    pub seat: SeatId,
+    pub input: Order,
+}
+impl Stamped {
+    pub fn key(&self) -> (u32, u64, SeatId) {
+        (self.step, self.sequence, self.seat)
+    }
+}
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, PartialEq, Eq)]
+pub(crate) struct Clock {
+    pub paused: bool,
+    pub speed: u8,
+}
+impl Default for Clock {
+    fn default() -> Self {
+        Self { paused: false, speed: 1 }
+    }
+}
+#[derive(Default, Serialize, Deserialize)]
+pub(crate) struct History {
+    pub clock: Clock,
+    pub orders: Vec<Stamped>,
+}
+impl History {
+    pub fn valid(&self, s: &State) -> bool {
+        self.clock.speed < 5
+            && self.orders.iter().all(|o| {
+                o.step > 0
+                    && o.step <= s.step.saturating_add(1)
+                    && o.sequence > 0
+                    && s.mode.valid_id(o.seat)
+                    && s.mode.slot(o.seat).controller == Controller::Human
+            })
+            && self.orders.windows(2).all(|p| p[0].key() < p[1].key())
+    }
+}
+#[derive(PartialEq)]
+enum Source {
+    Human,
+    Ai,
+    Auto,
+    Replay,
+}
+
+impl Sim {
+    fn dispatch(&mut self, r: &Rules, cmd: Stamped, source: Source) -> ResultText {
+        let seat = cmd.seat;
+        let ai = matches!(source, Source::Ai | Source::Auto);
+        let authorized = self.s.mode.valid_id(seat)
+            && match source {
+                Source::Auto => self.s.teams.guided(seat) && matches!(cmd.input, Order::Cast { .. }),
+                Source::Ai => self.s.mode.slot(seat).controller == Controller::Ai,
+                Source::Human | Source::Replay => self.s.mode.slot(seat).controller == Controller::Human,
+            };
+        if !authorized {
+            return Err("控制者与席位不匹配");
+        }
+        if cmd.step != self.s.step + u32::from(!ai)
+            || (!ai && (cmd.sequence == 0 || self.history.orders.last().is_some_and(|last| last.key() >= cmd.key())))
+        {
+            return Err("指令步数或顺序无效");
+        }
+        let record = (!ai).then(|| cmd.clone());
+        self.as_seat(seat, |g| g.execute(r, cmd.input))?;
+        if let Some(cmd) = record {
+            self.history.orders.push(cmd)
+        }
+        Ok(())
+    }
+    pub fn auto_order(&mut self, r: &Rules, input: Order) -> ResultText {
+        self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 1, input }, Source::Auto)
+    }
+    pub fn ai_order(&mut self, r: &Rules, input: Order) -> ResultText {
+        self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 0, input }, Source::Ai)
+    }
+    pub fn submit(&mut self, r: &Rules, seat: SeatId, input: Order) -> ResultText {
+        let sequence = self.history.orders.last().map_or(1, |c| c.sequence.saturating_add(1));
+        self.dispatch(r, Stamped { step: self.s.step + 1, seat, sequence, input }, Source::Human)
+    }
+    pub fn playback(&mut self, r: &Rules, batch: &mut [Stamped]) -> ResultText {
+        batch.sort_by_key(Stamped::key);
+        for cmd in batch {
+            self.dispatch(r, cmd.clone(), Source::Replay)?;
+        }
+        Ok(())
+    }
+}

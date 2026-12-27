@@ -141,7 +141,7 @@ fn storm_uses_real_tick_damage_and_releases() {
     g.step(&r);
     assert!(g.s.units[1].hp < after);
     run(&mut g, &r, ticks(v.dur) - ticks(v.tick));
-    assert!(g.s.seats[g.s.acting].leader.cast.is_none() && g.s.cues.iter().any(|c| c.key == "stormEnd"));
+    assert!(g.s.seats[g.s.acting].leader.cast.is_none() && g.marks(&r).iter().any(|c| c.key == "stormEnd"));
 }
 #[test]
 fn wyrm_can_strike_two_living_targets() {
@@ -152,6 +152,6 @@ fn wyrm_can_strike_two_living_targets() {
     g.cast(&r, 4, None).unwrap();
     let time = ticks(r.champion.spells[WYRM].release) + ticks(g.s.skill(&r, WYRM).unwrap().arrive);
     run(&mut g, &r, time);
-    assert_eq!(g.s.cues.iter().filter(|e| e.key == "breath").count(), 2);
+    assert_eq!(g.marks(&r).iter().filter(|e| e.key == "breath").count(), 2);
     assert!(g.s.units[2].hp < g.s.units[2].max);
 }

@@ -84,8 +84,8 @@ impl State {
             return;
         }
         self.seats[self.acting].leader.relics.traces.push(Trace { key, until, p, r: radius, dmg: power });
-        if key != MIRROR {
-            self.cue(if key == RIFT { "fault" } else { "rime" }, p, p, radius, age)
+        if let Some(skill) = ground_action(key) {
+            self.action(skill, p, p, radius, age)
         }
     }
 }
@@ -118,7 +118,7 @@ impl Sim {
             self.s.seats[self.s.acting].leader.relics.traces.swap_remove(j);
             if a.key == MIRROR {
                 self.area(r, a.p, a.r, Strike::new(r, WINDWALK, a.dmg));
-                self.s.cue("mirror", a.p, a.p, a.r, 0.42);
+                self.s.action(Act::Mirror, a.p, a.p, a.r, 0.42);
             }
         }
         self.advance_waves(r);
@@ -145,7 +145,7 @@ impl Sim {
             STOMP if self.s.relic(RIFT) => self.s.relic_zone(r, RIFT, p, v.r, 0.),
             BULWARK | UNBOWED if self.s.relic(BASTION) => {
                 self.s.units[i].heal(d[BASTION].heal);
-                self.s.cue("drink", p, p, 1.44, 0.64);
+                self.s.action(Act::Drink, p, p, 1.44, 0.64);
             }
             DASH if self.s.relic(GALE) => self.relic_burst(r, GALE, DASH, q),
             NOVA if self.s.relic(GLACIER) => self.relic_burst(r, GLACIER, NOVA, q),
@@ -156,7 +156,7 @@ impl Sim {
     fn relic_burst(&mut self, r: &Rules, k: usize, spell: usize, q: P) {
         let d = &r.stores.legends[k];
         self.area(r, q, d.r, Strike::new(r, spell, d.dmg));
-        self.s.cue(if k == GLACIER { "frostTip" } else { "windNova" }, q, q, d.r, 0.74);
+        self.s.action(if k == GLACIER { Act::FrostTip } else { Act::WindNova }, q, q, d.r, 0.74);
     }
     pub(super) fn relic_kills(&mut self, r: &Rules, n: u32) {
         if n == 0 {
@@ -174,9 +174,7 @@ impl Sim {
             {
                 a.end += more
             }
-            if let Some(c) = self.s.cues.iter_mut().rev().find(|e| e.key == "bladestorm") {
-                c.life += more
-            }
+            self.s.emit(Event::Extended { seat: self.s.acting, extra: more });
         }
         if self.s.relic(CORPSE) {
             let d = &r.stores.legends[CORPSE];
@@ -192,7 +190,7 @@ impl Sim {
             }
             for p in list {
                 self.area(r, p, d.r, Strike::magic(r, d.dmg));
-                self.s.cue("burst", p, p, d.r, 0.53)
+                self.s.action(Act::Burst, p, p, d.r, 0.53)
             }
         }
         let d = &r.stores.growth;

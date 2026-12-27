@@ -89,9 +89,6 @@ impl crate::game::Sim {
                 let id = self.s.next();
                 owner.ai.home = id;
                 self.s.sites.push(Site { seat, id, k: CC, p, hp: r.buildings[CC].hp, ..Default::default() });
-                if seat == self.s.acting {
-                    self.s.selected = id
-                }
             }
             self.s.seats.0.push(owner);
         }

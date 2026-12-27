@@ -47,11 +47,11 @@ fn all_spells_pay_once_and_resume_during_windup() {
         let c = g.s.seats[g.s.acting].leader.cast.unwrap();
         assert!(g.cast(&r, j, target).is_err());
         run(&mut g, &r, c.release - 1);
-        assert!(g.s.cues.iter().all(|e| e.key != sp.key));
+        assert!(g.marks(&r).iter().all(|e| e.key != sp.key));
         let mut other = Sim::default();
         assert!(other.restore(&r, &g.save()), "{}", sp.key);
         g.step(&r);
-        assert_eq!(g.s.cues.iter().filter(|e| e.key == sp.key).count(), 1, "{}", sp.key);
+        assert_eq!(g.marks(&r).iter().filter(|e| e.key == sp.key).count(), 1, "{}", sp.key);
         assert!(g.cast(&r, j, target).is_err());
         run(&mut g, &r, 70);
         run(&mut other, &r, 71);
@@ -146,14 +146,14 @@ fn raised_allies_cap_expiry_then_dragon_breath() {
     }
     let t = g.s.step;
     assert_eq!(g.s.units.iter().filter(|u| u.alive() && u.k == GHOUL).count(), v.max);
-    assert!(g.s.cues.iter().all(|x| x.key != "ghoulBurst"));
+    assert!(g.marks(&r).iter().all(|x| x.key != "ghoulBurst"));
     for u in &mut g.s.units {
         if u.alive() && u.k == GHOUL {
             u.expiry = t + 1;
         }
     }
     run(&mut g, &r, 2);
-    assert_eq!(g.s.cues.iter().filter(|x| x.key == "ghoulBurst").count(), v.max);
+    assert_eq!(g.marks(&r).iter().filter(|x| x.key == "ghoulBurst").count(), v.max);
     enemy(&r, &mut g, KING, P(14., 0.));
     g.s.seats[g.s.acting].leader.mana = g.s.seats[g.s.acting].sheet.stats.mana;
     g.cast(&r, 4, None).unwrap();

@@ -11,10 +11,10 @@ pub struct Roster {
     inspect: Value,
 }
 impl Roster {
-    pub fn include(&mut self, g: &Sim, r: &Rules, u: &Body) {
+    pub fn include(&mut self, g: &Sim, r: &Rules, u: &Body, marked: bool) {
         let s = &g.s;
         if !(s.controls(u.seat)) {
-            if s.tactics.inspect == u.id && s.visible(u.pos) {
+            if g.ui.inspect == u.id && s.visible(u.pos) {
                 let d = &r.units[u.k];
                 self.inspect = json!({"id":u.id,"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
        "height":g.unit_height(r,u),"asleep":u.asleep,"stun":u.stun.saturating_sub(s.step),
@@ -24,18 +24,18 @@ impl Roster {
             }
             return;
         }
-        if u.selected {
+        if marked {
             self.x += u.pos.0;
             self.z += u.pos.1;
             if self.first == 0 {
                 self.first = u.id
             }
         }
-        let mut mask = u.platoon & 511;
+        let mut mask = g.ui.squads.get(&u.id).copied().unwrap_or(0) & 511;
         while mask != 0 {
             let index = mask.trailing_zeros() as usize;
             self.counts[index] += 1;
-            self.picked[index] += u.selected as u32;
+            self.picked[index] += marked as u32;
             mask &= mask - 1;
         }
     }

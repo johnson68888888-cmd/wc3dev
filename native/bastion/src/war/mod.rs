@@ -217,7 +217,7 @@ impl Sim {
             });
         }
         self.field.rebuild(&self.s, r);
-        self.sound = 1 << 6;
+        self.s.emit(Event::Wave(0));
         true
     }
 }

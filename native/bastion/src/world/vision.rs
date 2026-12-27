@@ -95,14 +95,17 @@ impl State {
         self.shade(p) == LIT
     }
     pub fn shade(&self, p: P) -> u8 {
-        let n = self.seats[self.acting].eyes.n;
-        if n == 0 {
-            return LIT;
-        }
-        let i = p.local(self.width());
-        let size = self.width() / n;
-        self.seats[self.acting].eyes.mask[(i % self.width()) / size + i / self.width() / size * n]
+        let e = &self.seats[self.acting].eyes;
+        shade(p, self.width(), e.n, &e.mask)
     }
+}
+pub(crate) fn shade(p: P, width: usize, n: usize, mask: &[u8]) -> u8 {
+    if n == 0 {
+        return LIT;
+    }
+    let i = p.local(width);
+    let size = width / n;
+    mask[(i % width) / size + i / width / size * n]
 }
 impl Sim {
     pub fn vision(&mut self, r: &Rules) {

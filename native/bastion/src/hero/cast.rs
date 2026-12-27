@@ -25,7 +25,7 @@ impl Sim {
         }
         h.skills[slot] += 1;
         self.recalculate(r, false);
-        self.sound |= 1 << 7;
+        self.s.emit(Event::Commerce);
         Ok(())
     }
     pub fn gift(&mut self, r: &Rules, tier: usize, pick: usize) -> Answer {
@@ -43,7 +43,7 @@ impl Sim {
         }
         h.picks[tier] = Some(pick);
         self.recalculate(r, false);
-        self.sound |= 1 << 7;
+        self.s.emit(Event::Commerce);
         Ok(())
     }
     pub fn toggle(&mut self, r: &Rules, slot: usize) -> Answer {
@@ -100,7 +100,7 @@ impl Sim {
         let release = t + ticks(spell.release).max(1);
         let end = if key == STORM { release + ticks(stats.dur) } else { (t + ticks(spell.dur)).max(release) };
         h.cast = Some(Cast { skill: key, start: t, release, end, lv, target, fired: false });
-        self.s.cue("focus", origin, target, key as f32, spell.release);
+        self.s.action(Act::Focus(key), origin, target, 0., spell.release);
         Ok(())
     }
     pub(super) fn auto_cast(&mut self, r: &Rules) {
@@ -140,7 +140,7 @@ impl Sim {
                 true
             });
             if (n >= rule.n || hurt) && (!sp.point || target.is_some()) {
-                let _ = self.cast(r, j, target);
+                let _ = self.auto_order(r, crate::orders::Order::Cast { slot: j, p: target });
                 return;
             }
         }

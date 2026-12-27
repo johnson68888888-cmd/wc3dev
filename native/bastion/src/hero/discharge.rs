@@ -22,8 +22,8 @@ impl Sim {
             });
             let Some(n) = target else { break };
             let q = self.s.units[n].pos;
-            Strike::magic(r, leg.dmg).hit(r, self.s.step, self.s.acting, &mut self.s.units[n]);
-            self.s.cue("chain", p, q, 1., 0.28);
+            Strike::magic(r, leg.dmg).hit(r, self.s.step, self.s.acting, &mut self.s.units[n], &mut self.s.events);
+            self.s.action(Act::Chain, p, q, 1., 0.28);
             visited.push(n);
             p = q;
         }
@@ -42,8 +42,8 @@ impl Sim {
                 power: damage,
                 ..Strike::default()
             }
-            .hit(r, self.s.step, self.s.acting, &mut self.s.units[k]);
-            self.s.cue("mirror", p, q, 1.2, 0.31);
+            .hit(r, self.s.step, self.s.acting, &mut self.s.units[k], &mut self.s.events);
+            self.s.action(Act::Mirror, p, q, 1.2, 0.31);
         }
     }
     pub(super) fn landed(&mut self, r: &Rules, i: usize, j: usize, m: Missile) {
@@ -94,7 +94,7 @@ impl Sim {
             radius += r.champion.perks.cleave_leech.r
         }
         self.area(r, p, radius, Strike { skip: m.id, chill, ..Strike::new(r, CLEAVE, power) });
-        self.s.cue("cleave", m.src, p, radius, 0.33);
+        self.s.action(Act::Cleave, m.src, p, radius, 0.33);
     }
     pub fn aura_heal(&mut self, r: &Rules, i: usize) {
         if !self.s.relic(CLOAK) {

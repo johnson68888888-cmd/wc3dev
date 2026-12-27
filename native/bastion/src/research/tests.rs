@@ -10,7 +10,7 @@ fn empty() -> (Rules, Sim) {
     (r, g)
 }
 fn build(g: &mut Sim, r: &Rules, k: Building, p: P) {
-    g.build(r, k, p, false).unwrap();
+    send(g, r, json!({"op":"build","k":k,"p":p}));
     run(g, r, ticks(r.buildings[k].seconds) + 1)
 }
 fn study(g: &mut Sim, r: &Rules, key: usize, pick: Option<u8>) {
@@ -23,7 +23,7 @@ fn temporal_exclusion_cancel_and_destroy() {
     let (r, mut g) = empty();
     assert!(g.research(&r, WEAPON, None, None).is_err());
     build(&mut g, &r, Building::BARRACKS, P(7., 0.));
-    let site = g.s.selected;
+    let site = g.ui.site;
     let gold = g.s.seats[g.s.acting].gold;
     send(&mut g, &r, json!({"op":"train","k":"core:guardsman"}));
     assert!(g.research(&r, WEAPON, None, None).is_err());
@@ -125,7 +125,7 @@ fn projects_refresh_old_and_new_buildings_without_free_repair() {
 fn post_reserves_population_and_survives_load_and_collapse() {
     let (r, mut g) = empty();
     build(&mut g, &r, TOWER, P(6., 1.));
-    let id = g.s.selected;
+    let id = g.ui.site;
     for k in [UnitKind::RANGER, UnitKind::SNIPER, UnitKind::GUARD] {
         g.s.spawn(&r, g.s.acting, k, P(8., 1.), false);
     }
@@ -174,7 +174,7 @@ fn connected_fortifications_and_one_way_gate() {
         assert!(g.field.pass(p, g.s.acting));
         assert!(!g.field.pass(p, g.s.raider()));
         assert_eq!(g.s.sites.iter().filter(|b| b.k == STONE).count(), 2);
-        assert_eq!(g.s.sites[g.selected().unwrap()].vertical, vertical);
+        assert_eq!(g.s.sites[g.site_index(g.ui.site).unwrap()].vertical, vertical);
     }
 }
 #[test]
@@ -183,14 +183,14 @@ fn winter_requires_altar_and_upgrades_only_one_tower() {
     build(&mut g, &r, Building::BARRACKS, P(7., 0.));
     build(&mut g, &r, FROST, P(-6., 0.));
     build(&mut g, &r, FROST, P(1., 7.));
-    let selected = g.s.selected;
-    assert!(g.upgrade(&r).is_err());
+    let selected = g.ui.site;
+    assert!(g.command(&r, r#"{"op":"upgrade"}"#).is_err());
     build(&mut g, &r, Building::HERO_ALTAR, P(0.5, -6.5));
     g.focus(selected);
-    g.upgrade(&r).unwrap();
-    assert!(g.upgrade(&r).is_err());
+    g.command(&r, r#"{"op":"upgrade"}"#).unwrap();
+    assert!(g.command(&r, r#"{"op":"upgrade"}"#).is_err());
     run(&mut g, &r, ticks(r.studies.winter) - 1);
-    let i = g.selected().unwrap();
+    let i = g.site_index(g.ui.site).unwrap();
     assert!(!g.s.sites[i].deep);
     let save = g.save();
     assert!(g.restore(&r, &save));
@@ -199,7 +199,7 @@ fn winter_requires_altar_and_upgrades_only_one_tower() {
     let b = &g.s.sites[i];
     let d = b.spec(&r, &g.s.seats[g.s.acting].tech);
     assert_eq!((b.hp, d.damage, d.range), (850., 34., 18.));
-    assert!(g.upgrade(&r).is_err());
+    assert!(g.command(&r, r#"{"op":"upgrade"}"#).is_err());
     assert!(!g.s.sites[i - 1].deep);
     g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(1., 14.), false);
     run(&mut g, &r, 9);

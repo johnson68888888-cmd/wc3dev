@@ -18,12 +18,15 @@ pub(super) struct Cache {
 }
 #[derive(Default)]
 pub struct Frame {
-    view: View,
+    pub(super) view: View,
+    pub(super) ui: Arc<crate::local::Selection>,
     pub tick: u32,
     pub summary: String,
     pub academy: Arc<str>,
     pub cargo: Arc<str>,
-    pub(super) sound: u32,
+    pub(super) events: Vec<crate::events::Message>,
+    reset: bool,
+    bins: usize,
     pub(super) update_map: bool,
     pub(super) update_fog: bool,
     pub(super) radar: Vec<u8>,
@@ -44,6 +47,10 @@ impl Frame {
         let (g, r) = (&mut s.game, &s.rules);
         let begin = Instant::now();
         self.tick = g.s.step;
+        g.retire_targets();
+        self.reset = reset;
+        self.bins = g.s.seats[g.s.acting].eyes.n;
+        self.ui.clone_from(&g.ui);
         self.view.pack(g, r);
         Lots::update(&mut cache.lots, g, reset);
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
@@ -71,8 +78,17 @@ impl Frame {
             self.fog.clone_from(&g.s.seats[g.s.acting].eyes.mask);
             cache.vision_at = g.s.seats[g.s.acting].eyes.revision
         }
-        self.sound = std::mem::take(&mut g.sound);
+        std::mem::swap(&mut self.events, &mut g.s.events.rows);
         g.timings.add(20, begin)
+    }
+    pub(super) fn present(&mut self, r: &Rules, stage: &mut crate::effects::Stage, fog: &[u8]) {
+        if self.reset {
+            stage.reset()
+        }
+        let p = &self.view.survey;
+        let lens = crate::effects::Lens { board: p.board(), heights: &p.heights, fog, bins: self.bins };
+        stage.receive(r, &self.events, self.tick, lens, &mut self.view.tracers);
+        self.events.clear();
     }
     pub fn hit_actor(&self, eye: [f32; 3], ray: [f32; 3], pad: f32, foes: bool) -> i64 {
         crate::probe::pick_actor(

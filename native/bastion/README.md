@@ -31,7 +31,11 @@ Use a unique namespace for new content. A unit or building uses extends to inher
 A skill must name a registered effect. A texture references a local assets/name.png by source:name.
 The example adds an archer to the barracks and changes ranger health. The deliberately broken source is skipped.
 Append modcheck to the QA command on a copy of the client with the example installed.
-Godot saves in user://campaign.v6 leave the earlier trial and web slots untouched.
+Godot uses user://campaign.v7 and leaves earlier saves intact.
+The camera, selection and squads are local to each client.
+Session::recording writes the starting setup and accepted human orders. Session::replay checks the catalog before play.
+The simulation consumes seat commands at the next 20 Hz input boundary, including while the clock is paused.
+AI orders are regenerated on replay. The client consumes typed events in order even when it skips older transforms.
 Controls include drag select, Shift add, right-click move or rally, arrow keys, middle drag, wheel, Space and F5/F9.
 F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and S or X stop.
 Ctrl+middle drag orbits, Home resets. Box select uses the camera frustum. Double-click picks the visible class.

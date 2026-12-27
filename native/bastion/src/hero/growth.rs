@@ -65,8 +65,7 @@ impl Sim {
             h.skills[4] = def.spells[ult].learn_at.iter().filter(|&&lv| lv <= h.level).count() as u8;
             let p = h.p;
             self.recalculate(r, true);
-            self.s.cue("level", p, p, 1.75, 1.5);
-            self.sound |= 1 << 11;
+            self.s.action(Act::Level, p, p, 1.75, 1.5);
         }
     }
 }

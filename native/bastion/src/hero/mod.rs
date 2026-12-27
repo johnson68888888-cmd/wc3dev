@@ -19,6 +19,13 @@ use defs::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+pub(crate) fn ground_action(key: usize) -> Option<Act> {
+    match key {
+        relic::RIFT => Some(Act::Fault),
+        relic::DRAKE => Some(Act::Rime),
+        _ => None,
+    }
+}
 pub const PIERCE: usize = 0;
 pub const FLARE: usize = 1;
 pub const AURA: usize = 2;
@@ -210,7 +217,7 @@ impl Sim {
         self.resolve_levels(r, self.s.units.len() - 1);
         self.recalculate(r, true);
         self.s.seats[self.s.acting].leader.mana = self.s.seats[self.s.acting].sheet.stats.mana;
-        self.s.cue("rise", self.s.seats[self.s.acting].leader.p, self.s.seats[self.s.acting].leader.p, 1.8, 1.15);
+        self.s.action(Act::Rise, self.s.seats[self.s.acting].leader.p, self.s.seats[self.s.acting].leader.p, 1.8, 1.15);
     }
     pub fn training_cost(&self, r: &Rules, k: UnitKind) -> (i32, i32) {
         if is_hero(k) && self.s.seats[self.s.acting].hero.is_some() {

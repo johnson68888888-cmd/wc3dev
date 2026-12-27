@@ -5,7 +5,7 @@ func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
  live_qa=args.has("thread") or args.has("campaign")
- if qa:slot=args[1].path_join("qa-save.v6")
+ if qa:slot=args[1].path_join("qa-save.v7")
  if not load_catalog():return
  levels=catalog.levels
  hud.sheet_maps=catalog.maps
@@ -117,7 +117,6 @@ func open_game(id:String)->void:
    return
   world.zoom=27.
   world.focus=hud.home+Vector2(0.,1.4)
-  speed=1
  elif id in ["five","invasion"]:
   var packet:=PackedFloat32Array() if threaded else FileAccess.get_file_as_bytes(folder+"formation.bin").to_float32_array()
   if not threaded and not sim.five(packet,1 if id=="five" else 2,level):
@@ -126,7 +125,6 @@ func open_game(id:String)->void:
    return
   world.focus=Vector2(0.,8.)
   world.zoom=122.
-  speed=1
  elif id.begins_with("drill"):
   var opponent:int=int(id.get_slice("-",1)) if "-" in id else hud.opponent
   hud.opponent=opponent
@@ -136,18 +134,15 @@ func open_game(id:String)->void:
   world.zoom=30. if opponent else 24.
   if opponent:world.bearing=2.37
   world.focus=Vector2(1.2,15.35) if opponent else Vector2(0.,12.)
-  speed=1
  else:
   var heavy:bool=id=="mass"
   if not threaded:sim.begin(3,levels[level].v,heavy)
   world.zoom=115. if heavy else 23.
   world.focus=Vector2(.5,0. if heavy else 1.85)
-  speed=1
  enter()
 
 func enter()->void:
  mode="battle"
- paused=qa
  dialog=false
  world.show()
  world.load_land(JSON.parse_string(sim.summary()).trip)
@@ -168,9 +163,13 @@ func enter()->void:
  alert_until=0
  reset_window()
  s={}
+ world.voices.stop()
  refresh(true)
- world.voices.reset(s)
- if s.trial or s.war.mode>0:paused=true
+ speed=int(s.clock.speed)
+ paused=s.clock.paused
+ # Synchronous fixtures withhold clock permits, then manually advance exact step counts.
+ if qa and not live_qa:paused=true
+ elif not paused and (qa or (s.step==0 and (s.trial or s.war.mode>0))):set_pause(true)
  selection_tab()
  Engine.max_fps=0 if qa else 144
  stamp=Time.get_ticks_usec()
@@ -209,7 +208,14 @@ func selected()->Dictionary:
 func refresh(force:=false,packet:=false)->void:
  if force or packet or last_status<0 or steps>0:
   var latest:Dictionary=JSON.parse_string(sim.summary())
-  if not s.is_empty() and latest.wave>s.wave:alert_until=int(latest.step)+115
+  var batch:String=sim.events()
+  latest.effects=[]
+  if not batch.is_empty():
+   var delivery:Dictionary=JSON.parse_string(batch)
+   latest.effects=delivery.active
+   if delivery.wave!=null:alert_until=int(latest.step)+115
+   for sample in delivery.sounds:world.play(sample[0])
+   world.voices.pending.append_array(delivery.voices)
   if force or last_status<0 or (fresh_map if threaded else latest.step>=last_status+4):
    world.tiny_map()
    world.update_trees()
@@ -223,7 +229,6 @@ func refresh(force:=false,packet:=false)->void:
   world.buildings(s.sites)
   hud.follow_lord()
   world.troops()
-  world.play(sim.events())
   hud.queue_redraw()
 
 func selection_tab()->void:

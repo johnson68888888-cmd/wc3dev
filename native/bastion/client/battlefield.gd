@@ -31,8 +31,8 @@ var ghost_ink:=StandardMaterial3D.new()
 var fx:=[]
 var previous_detail:=-1
 var minimap:=ImageTexture.new()
-var sound:=[]
-var last_sound:=[]
+var sound:={}
+var last_sound:={}
 var muted:=false
 var cut:=PackedInt32Array()
 
@@ -78,8 +78,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
   player.stream=AudioStreamWAV.load_from_file(folder+key+".wav")
   player.volume_db=-8.
   add_child(player)
-  sound.append(player)
-  last_sound.append(0)
+  sound[key]=player
+  last_sound[key]=0
 
 func camera_update()->void:
  var edge:=Vector2.ONE*(span*.5-4.)
@@ -280,12 +280,11 @@ func preview(k:int,p:Vector2,valid:bool,vertical:=false)->void:
 
 func silence()->void:
  voices.stop()
- for player in sound:player.stop()
+ for player in sound.values():player.stop()
 
-func play(flags:int)->void:
+func play(key:String)->void:
  if muted:return
  var now:=Time.get_ticks_msec()
- for i in sound.size():
-  if flags&(1<<i) and now-last_sound[i]>130 and not sound[i].playing:
-   last_sound[i]=now
-   sound[i].play()
+ if now-last_sound[key]>130 and not sound[key].playing:
+  last_sound[key]=now
+  sound[key].play()

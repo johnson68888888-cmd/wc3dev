@@ -104,7 +104,7 @@ fn play(r: &Rules) {
         g.s.step,
         g.s.wave.number,
         g.s.winner,
-        g.s.log.len(),
+        g.history.orders.len(),
         points.len()
     );
     assert_ne!(g.s.end, 0);
@@ -116,24 +116,19 @@ fn play(r: &Rules) {
     for ai in members(g.s.teams.ai) {
         assert!(g.s.seats[ai].ai.actions >= 4)
     }
-    let mut replay = start(r);
-    let mut orders = g.s.log.iter().peekable();
-    for (step, expected) in points {
-        while replay.s.step < step {
-            assert_eq!(replay.s.end, 0);
-            while let Some((t, id, line)) = orders.peek() {
-                if *t != replay.s.step {
-                    break;
-                }
-                assert_eq!(r.mode.slot(*id).controller, Controller::Human);
-                replay.player(r, *id, line).unwrap();
-                orders.next();
+    assert!(g.history.orders.iter().all(|cmd| r.mode.slot(cmd.seat).controller == Controller::Human));
+    let record = g.recording().unwrap();
+    let mut replay = Sim::default();
+    let mut actual = vec![];
+    replay
+        .replay(r, &record, |g| {
+            if g.s.step.is_multiple_of(250) || g.s.end != 0 {
+                actual.push((g.s.step, digest::full(&g.s)))
             }
-            replay.step(r)
-        }
-        assert_eq!(digest::full(&replay.s), expected, "first disagreement at {step}");
-    }
-    assert!(orders.next().is_none());
+        })
+        .unwrap();
+    assert_eq!(actual, points);
+    assert_eq!(replay.recording().unwrap(), record);
     assert_eq!(replay.s.winner, g.s.winner);
 }
 #[test]
@@ -155,3 +150,24 @@ fn three_hostile_commanders() {
 }
 #[path = "checks.rs"]
 mod checks;
+#[test]
+fn commands_sort_by_step_sequence_and_seat_not_arrival() {
+    let (mut r, _) = setup();
+    melee(&mut r);
+    let mut g = start(&r);
+    scripted(&mut g, &r);
+    let mut batch = g.history.orders.clone();
+    for cmd in &mut batch {
+        cmd.sequence = 1;
+    }
+    batch.reverse();
+    let mut replay = start(&r);
+    replay.playback(&r, &mut batch).unwrap();
+    assert_eq!(digest::full(&g.s), digest::full(&replay.s));
+    assert_eq!(batch.iter().map(|c| c.seat).collect::<Vec<_>>(), [A, B, C]);
+    let mut stale = batch[1].clone();
+    assert!(replay.playback(&r, std::slice::from_mut(&mut stale)).is_err());
+    stale.step += 1;
+    assert!(replay.playback(&r, &mut [stale]).is_err());
+    assert_eq!(digest::full(&g.s), digest::full(&replay.s));
+}

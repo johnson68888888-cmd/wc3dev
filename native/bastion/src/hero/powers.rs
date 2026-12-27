@@ -102,14 +102,14 @@ impl Sim {
         if c.skill == FLARE && self.s.relic(EMBER) {
             life += r.stores.legends[EMBER].dur
         }
-        self.s.cue(&spell.key, p, q, radius, life);
+        self.s.action(Act::Hero(c.skill), p, q, radius, life);
     }
     fn flare(&mut self, r: &Rules, p: P, v: Rank) {
         let t = self.s.step;
         if self.s.seats[self.s.acting].sheet.has(Perk::Meteor) {
             let m = r.champion.perks.meteor;
             self.area(r, p, v.r, Strike { stun: m.stun, ignite: true, ..Strike::new(r, FLARE, m.dmg) });
-            self.s.cue("meteor", p, p, v.r, 0.85);
+            self.s.action(Act::Meteor, p, p, v.r, 0.85);
         }
         let owner = &mut self.s.seats[self.s.acting];
         owner.leader.zones.push(FieldSpell {
@@ -135,7 +135,7 @@ impl Sim {
                 for side in [-1., 1.] {
                     let end = p.along(yaw + side * d.angle.to_radians(), v.len);
                     self.sweep(r, p, end, v.width, Strike { power: strike.power * d.dmg, ..strike });
-                    self.s.cue("pierce", p, end, v.width, 0.52);
+                    self.s.action(Act::Pierce, p, end, v.width, 0.52);
                 }
             }
             let b = e.pierce_boom;
@@ -143,7 +143,7 @@ impl Sim {
                 let cd = &mut self.s.seats[self.s.acting].leader.cooldown[0];
                 *cd = t + cd.saturating_sub(t) / 2;
                 self.area(r, last, b.r, Strike { power: strike.power * b.pct, ..strike });
-                self.s.cue("pierceBoom", last, last, b.r, 0.58);
+                self.s.action(Act::PierceBoom, last, last, b.r, 0.58);
             }
             return q;
         }
@@ -215,7 +215,7 @@ impl Sim {
                 s.ignite = true;
             } else {
                 self.s.seats[self.s.acting].leader.zones.swap_remove(i);
-                self.s.cue("echo", z.p, z.p, z.range, 0.8);
+                self.s.action(Act::Echo, z.p, z.p, z.range, 0.8);
             }
             self.area(r, z.p, z.range, s);
         }

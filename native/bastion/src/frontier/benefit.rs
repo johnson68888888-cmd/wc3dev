@@ -17,8 +17,7 @@ impl Sim {
                 owner.hero.map(|h| h.hero_slot()),
             );
         }
-        self.s.cue("treasure", p, p, paid as f32, 1.9);
-        self.sound |= 1 << 7;
+        self.s.action(Act::Treasure, p, p, paid as f32, 1.9);
     }
     pub(super) fn benefit(&mut self, r: &Rules, d: &Landmark, c: &mut Claim) {
         let f = &r.frontier;
@@ -68,10 +67,10 @@ impl Sim {
         let power = r.damage(tower.dmg, DamageKind::PIERCE, &r.units[u.k], u.armor_extra(r, self.s.step));
         u.hit = self.s.step;
         u.credit = Some(self.s.acting);
-        u.wound(r, self.s.step, power, false);
+        u.wound(r, self.s.step, power, false, &mut self.s.events);
         let q = u.pos;
-        self.s.cue("siteBolt", p, q, tower.range, 0.19);
-        self.sound |= 1;
+        self.s.action(Act::SiteBolt, p, q, tower.range, 0.19);
+
         c.ready = self.s.step + ticks(tower.period)
     }
     fn rockfall(&mut self, r: &Rules, p: P, c: &mut Claim) {
@@ -96,12 +95,11 @@ impl Sim {
                 u.credit = Some(self.s.acting);
                 u.asleep = false;
                 let power = r.damage(trap.dmg, DamageKind::SIEGE, &r.units[u.k], u.armor_extra(r, self.s.step));
-                u.wound(r, t, power, false);
+                u.wound(r, t, power, false, &mut self.s.events);
             }
             true
         });
         c.ready = t + ticks(trap.cd);
-        self.s.cue("rockfall", p, p, trap.r, 1.65);
-        self.sound |= 1 << 5;
+        self.s.action(Act::Rockfall, p, p, trap.r, 1.65);
     }
 }

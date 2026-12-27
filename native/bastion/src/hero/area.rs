@@ -39,7 +39,7 @@ impl Strike {
     pub fn magic(r: &Rules, power: f32) -> Self {
         Self { power, attack: r.champion.magic, ..Self::default() }
     }
-    pub fn hit(self, r: &Rules, t: u32, seat: SeatId, u: &mut Body) -> f32 {
+    pub fn hit(self, r: &Rules, t: u32, seat: SeatId, u: &mut Body, out: &mut Events) -> f32 {
         if !u.alive() || u.id == self.skip {
             return 0.;
         }
@@ -61,7 +61,7 @@ impl Strike {
         u.credit = Some(seat);
         u.hit = t;
         let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.armor_extra(r, t));
-        let dealt = u.wound(r, t, amt, !self.summon);
+        let dealt = u.wound(r, t, amt, !self.summon, out);
         if !u.alive() {
             u.slain = !self.summon
         }
@@ -79,7 +79,7 @@ impl Sim {
                 && u.pos.dist2(p) <= (radius + r.units[u.k].body).powi(2)
             {
                 let bonus = u.winter_hit(r, self.s.step, frozen, s.summon);
-                Strike { power: s.power * bonus, ..s }.hit(r, self.s.step, self.s.acting, u);
+                Strike { power: s.power * bonus, ..s }.hit(r, self.s.step, self.s.acting, u, &mut self.s.events);
                 if s.ignite && !u.alive() && self.s.seats[self.s.acting].tech.active(crate::research::OIL) {
                     u.ash = true;
                 }
@@ -116,7 +116,7 @@ impl Sim {
             let z = u.pos.1 - p.1;
             let dot = x * dx + z * dz;
             if dot >= -body && dot <= len + body && (x * dz - z * dx).abs() <= width * 0.5 + body {
-                s.hit(r, self.s.step, self.s.acting, u);
+                s.hit(r, self.s.step, self.s.acting, u, &mut self.s.events);
                 hits += 1;
                 kills += u32::from(!u.alive());
                 if dot > far {

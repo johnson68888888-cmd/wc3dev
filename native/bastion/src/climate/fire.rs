@@ -154,8 +154,11 @@ impl Sim {
                 }
                 b.heat = 0.;
             }
-            b.hp -= if b.hp > base { (b.hp - base).min(dt * r.build.burn_dps * d.flammable) } else { through * dt };
-            b.hit = self.s.step;
+            b.damage(
+                self.s.step,
+                if b.hp > base { (b.hp - base).min(dt * r.build.burn_dps * d.flammable) } else { through * dt },
+                &mut self.s.events,
+            );
             for cell in footprint(b.p, dims) {
                 land.light(cell, (c.fire.ground / dt) as u16, false, false)
             }

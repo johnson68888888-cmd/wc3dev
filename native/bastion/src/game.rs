@@ -6,11 +6,11 @@ pub struct Sim {
     pub keys: std::sync::Arc<crate::kinds::Keys>,
     pub timings: crate::timing::Timing,
     pub s: State,
+    pub ui: std::sync::Arc<crate::local::Selection>,
+    pub history: crate::orders::History,
     pub field: Field,
     pub near: Nearby,
     pub changed: bool,
-    pub sound: u32,
-    pub flashes: Vec<(P, u8, u32)>,
     pub terrain: Vec<f32>,
     pub forest: Vec<P>,
     pub data: std::path::PathBuf,
@@ -20,8 +20,11 @@ pub struct Sim {
 
 impl Sim {
     pub fn start(&mut self, r: &Rules, seed: u32, difficulty: f32, heavy: bool) {
+        self.begin_mode(r, r.mode.clone(), seed, difficulty, heavy);
+    }
+    pub fn begin_mode(&mut self, r: &Rules, mode: crate::seats::Mode, seed: u32, difficulty: f32, heavy: bool) {
         self.install(None);
-        self.seed(r, seed, difficulty, heavy);
+        self.seed(r, mode, seed, difficulty, heavy);
         self.s.trees = self.forest.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();
         self.field.rebuild(&self.s, r);
         if heavy {
@@ -41,9 +44,8 @@ impl Sim {
         self.near.rebuild(&self.s.units);
         self.changed = false;
     }
-    pub fn seed(&mut self, r: &Rules, seed: u32, difficulty: f32, heavy: bool) {
+    pub fn seed(&mut self, r: &Rules, mode: crate::seats::Mode, seed: u32, difficulty: f32, heavy: bool) {
         self.keys.clone_from(&r.keys);
-        let mode = r.mode.clone();
         self.s = State {
             acting: mode.viewer(),
             teams: crate::seats::Teams::new(&mode),
@@ -53,11 +55,12 @@ impl Sim {
             heavy,
             ..State::default()
         };
-        self.flashes.clear();
-        self.sound = 0;
         self.s.land.seed = seed;
         self.s.wave.next = r.first * HZ;
         self.seed_seats(r, seed);
+        self.history = Default::default();
+        self.ui = Default::default();
+        self.focus(self.s.base(self.s.acting).map_or(0, |b| b.id));
     }
     pub fn trial(&mut self, r: &Rules, k: UnitKind) {
         self.start(r, 11, 1., false);
@@ -66,7 +69,7 @@ impl Sim {
         }
         self.s.trial = true;
         self.s.units.clear();
-        self.s.selected = 0;
+        self.focus(0);
         let p = P(0., 12.);
         self.s.spawn(r, self.s.acting, k, p, false);
         self.hero_spawned(r, k);
@@ -74,9 +77,9 @@ impl Sim {
         self.s.seats[self.s.acting].leader.xp = *r.champion.xp_to.last().unwrap();
         self.s.seats[self.s.acting].leader.skills = [1, 1, 1, 1, 2];
         self.recalculate(r, true);
-        self.s.units[0].selected = true;
+        std::sync::Arc::make_mut(&mut self.ui).picked.insert(self.s.units[0].id);
         self.s.units[0].yaw = 0.;
-        self.s.cues.clear();
+        self.s.events.rows.clear();
         self.practice_shop(r);
         for j in 0..100 {
             let yaw = j as f32 * 2.3999631;
@@ -144,12 +147,11 @@ impl Sim {
         }
     }
     pub fn step(&mut self, r: &Rules) {
-        if self.s.end != 0 {
+        if self.history.clock.paused || self.s.end != 0 {
             return;
         }
         self.timings.begin(self.s.step + 1);
         self.s.step += 1;
-        self.s.cues.retain(|c| self.s.step - c.start < c.life + c.tail());
         self.think(r);
         self.each_commander(r, Self::research_step);
         self.each_commander(r, Self::production);
@@ -196,13 +198,6 @@ impl Sim {
         self.admit_crew(r);
         self.timings.mark(16);
         self.vision(r);
-        self.flashes.retain(|f| f.2 > self.s.step);
         self.timings.mark(17);
-    }
-    pub fn effect(&mut self, p: P, kind: u8) {
-        if self.flashes.len() < 96 {
-            self.flashes.push((p, kind, self.s.step + 8))
-        }
-        self.sound |= 1 << kind;
     }
 }

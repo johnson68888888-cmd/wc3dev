@@ -77,9 +77,9 @@ func cyclone(t:float,life:float,r:float,id:int)->void:
  lamp(leader,LIGHT_FIRE,r,1.92+.75*sin(t*18.))
 
 func present(state:Dictionary,back:float)->void:
- if state.cues.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
+ if state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
  begin()
- dormant=state.cues.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
+ dormant=state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
  if dormant:
   finish()
   return
@@ -88,7 +88,7 @@ func present(state:Dictionary,back:float)->void:
   leader=ground([state.leader.x,state.leader.z]).lerp(ground(state.leader.prev),back)
  dragon_view(state,back)
  wild_aura(state,back)
- for e in state.cues:
+ for e in state.effects:
   var t:float=maxf(.0,state.step-e.start-back)*.05
   var life:float=e.life*.05
   var q:=ground(e.q)

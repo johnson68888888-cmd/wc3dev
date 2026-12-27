@@ -11,17 +11,20 @@ pub use data::{
     profile::{Options, Preset},
 };
 mod effects;
+mod events;
 mod forts;
 mod frontier;
 mod game;
 mod gear;
 mod hero;
 mod kinds;
+mod local;
 mod march;
 mod model;
 mod orders;
 mod persistence;
 mod probe;
+mod replay;
 mod research;
 mod rules;
 mod seats;

@@ -125,7 +125,7 @@ impl Sim {
 pub fn wet(board: Option<&Board>, terrain: &[f32], p: P) -> bool {
     board.map_or_else(|| flat_height(terrain, p) < -0.45, |b| p.in_grid(b.n) && b.tile(p)[0] == LAKE)
 }
-fn flat_height(terrain: &[f32], p: P) -> f32 {
+pub(crate) fn flat_height(terrain: &[f32], p: P) -> f32 {
     let index = |a: f32| (160. + a).round().clamp(0., 320.) as usize;
     terrain.get(index(p.0) + index(p.1) * 321).copied().unwrap_or_default()
 }

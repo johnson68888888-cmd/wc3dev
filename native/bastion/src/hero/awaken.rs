@@ -63,7 +63,7 @@ impl Sim {
             }
             true
         });
-        self.s.cue(["", "ironFront", "bloodFront", "snowFront"][k], from, from.along(hero.yaw, a.r), start, a.life);
+        self.s.action(Act::Awakening(k), from, from.along(hero.yaw, a.r), start, a.life);
         for (_, id) in best {
             if self.s.seats[self.s.acting].leader.relics.waves.len() >= w.capacity {
                 break;
@@ -87,8 +87,8 @@ impl Sim {
                     }
                     let p = u.pos;
                     Strike { power: w.power, attack: r.units[UnitKind::HEROES[w.kind]].attack, ..Strike::default() }
-                        .hit(r, t, self.s.acting, u);
-                    self.s.cue("forgeHit", p, p, w.kind as f32, 0.32);
+                        .hit(r, t, self.s.acting, u, &mut self.s.events);
+                    self.s.action(Act::ForgeHit, p, p, w.kind as f32, 0.32);
                 }
             }
             self.s.seats[self.s.acting].leader.relics.waves.swap_remove(i);

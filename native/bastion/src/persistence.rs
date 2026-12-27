@@ -1,13 +1,15 @@
 //! Wire keys are qualified by source. Reject another data set before decoding state with its registry.
 use crate::{game::Sim, kinds::Source, model::*};
 use serde::{Deserialize, Serialize};
-const VERSION: u8 = 6;
+pub(crate) const VERSION: u8 = 7;
 #[derive(Serialize)]
 struct Save<'a> {
     version: u8,
     sources: &'a [Source],
     preset: &'a Option<crate::Preset>,
     state: &'a State,
+    local: &'a crate::local::Selection,
+    history: &'a crate::orders::History,
 }
 #[derive(Deserialize)]
 struct Header {
@@ -18,6 +20,21 @@ struct Header {
 #[derive(Deserialize)]
 struct BodyData {
     state: State,
+    local: crate::local::Selection,
+    history: crate::orders::History,
+}
+pub(crate) fn check_header(r: &Rules, data: &str) -> Result<(), &'static str> {
+    let header: Header = serde_json::from_str(data).map_err(|_| "存档格式无效")?;
+    if header.version != VERSION {
+        return Err("存档版本不符，请重新开局");
+    }
+    if header.sources != r.keys.sources {
+        return Err("存档的模组顺序、版本或数据校验值不符");
+    }
+    if header.preset != r.keys.profile {
+        return Err("存档世界规则不符");
+    }
+    Ok(())
 }
 impl Sim {
     pub fn save(&self) -> String {
@@ -27,6 +44,8 @@ impl Sim {
                 sources: &self.keys.sources,
                 preset: &self.keys.profile,
                 state: &self.s,
+                local: &self.ui,
+                history: &self.history,
             })
             .unwrap()
         })
@@ -35,20 +54,15 @@ impl Sim {
         self.load(r, data).is_ok()
     }
     pub fn load(&mut self, r: &Rules, data: &str) -> Result<(), &'static str> {
-        let header: Header = serde_json::from_str(data).map_err(|_| "存档格式无效")?;
-        if header.version != VERSION {
-            return Err("存档版本不符，请重新开局");
-        }
-        if header.sources != r.keys.sources {
-            return Err("存档的模组顺序、版本或数据校验值不符");
-        }
-        if header.preset != r.keys.profile {
-            return Err("存档世界规则不符");
-        }
-        let BodyData { state } = r.keys.using(|| serde_json::from_str(data)).map_err(|_| "存档中有无效的类型或引用")?;
-        if !self.install_save(r, state) {
+        check_header(r, data)?;
+        let BodyData { state, local, history } =
+            r.keys.using(|| serde_json::from_str(data)).map_err(|_| "存档中有无效的类型或引用")?;
+        if !local.valid(&state) || !history.valid(&state) || !self.install_save(r, state) {
             return Err("存档规则状态无效");
         }
+        self.ui = local.into();
+        self.history = history;
+        self.resume_marks(r);
         self.keys.clone_from(&r.keys);
         Ok(())
     }
@@ -84,8 +98,6 @@ impl Sim {
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
         self.changed = false;
-        self.sound = 0;
-        self.flashes.clear();
         true
     }
     fn valid_owner(s: &State, r: &Rules) -> bool {
@@ -119,8 +131,6 @@ impl Sim {
             && s.wave.extra.len() < 10000
             && s.wave.extra.iter().all(|&(t, k)| t > s.step && matches!(k, SPITTER | ELITE | CHAMPION))
             && s.valid_perches(r)
-            && s.cues.len() <= 160
-            && s.cues.iter().all(|e| e.start <= s.step && e.life > 0 && e.life < 100_000)
             && (s.wave.number <= r.waves || r.preset.endless)
             && s.wave.direction < 4
             && s.trees.len() == forest.len()
@@ -143,7 +153,6 @@ impl Sim {
                     && u.due < 100_000_000
                     && u.phase >= 0.
                     && u.phase <= 1.
-                    && (!u.selected || s.controls(u.seat))
                     && u.goal.is_none_or(|p| s.inside(p))
             })
             && s.sites.iter().all(|b| {

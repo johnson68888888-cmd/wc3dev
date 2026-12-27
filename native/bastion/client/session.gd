@@ -27,7 +27,7 @@ var done:=0
 var window:=0.
 var last_status:=-1
 var alert_until:=0
-var slot:="user://campaign.v6"
+var slot:="user://campaign.v7"
 var qa:=false
 var cpu_usec:=0
 var steps:=0
@@ -40,7 +40,7 @@ var main_us:=0
 var refresh_us:=0
 
 func local_state()->Dictionary:
- return {"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt],"speed":speed,"level":level}
+ return {"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt] ,"level":level}
 
 func save_game(leave:=false)->bool:
  if s.status!=0 or writing:return false
@@ -75,7 +75,7 @@ func restore_game()->bool:
  if not data.camera.all(func(n):return n is float and is_finite(n)):return false
  var orbit=data.get("orbit",[0.,0.])
  if not orbit is Array or orbit.size()!=2 or not orbit.all(func(n):return n is float and is_finite(n)):return false
- if not data.get("speed") is float or not data.get("level") is float:return false
+ if not data.get("level") is float:return false
  if not sim.restore(file.get_buffer(file.get_length()-file.get_position()).get_string_from_utf8()):return false
  return set_local(data)
 
@@ -85,6 +85,5 @@ func set_local(data:Dictionary)->bool:
  world.zoom=clampf(data.camera[2],10.,156.)
  world.bearing=wrapf(orbit[0],-PI,PI)
  world.tilt=clampf(orbit[1],-.29,.32)
- speed=clampi(data.speed,0,4)
  level=clampi(data.level,0,2)
  return true

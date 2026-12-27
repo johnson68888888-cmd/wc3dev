@@ -60,7 +60,7 @@ impl Sim {
             let u = &mut self.s.units[index];
             if self.s.seats[self.s.acting].tech.credit(r, u, n) && !self.s.heavy {
                 let p = u.pos;
-                self.s.cue("promotion", p, p, 1.15, 0.92);
+                self.s.action(Act::Promotion, p, p, 1.15, 0.92);
             }
         } else {
             for u in self.s.sites.iter_mut().flat_map(|b| b.crew.iter_mut()) {

@@ -64,10 +64,19 @@ fn example_adds_a_trainable_unit_and_rolls_back_the_whole_bad_source() {
     let empty = Folder::new("empty");
     let base = empty.game();
     assert!(other.load(&base.rules, &saved).unwrap_err().contains("模组"));
+    let recording = g.recording().unwrap();
+    assert!(recording.contains("watch:guard"));
+    assert!(other.replay(&base.rules, &recording, |_| {}).unwrap_err().contains("模组"));
+    let mut replay = Sim::default();
+    replay.replay(r, &recording, |_| {}).unwrap();
+    assert_eq!(crate::digest::full(&replay.s), crate::digest::full(&g.s));
     for field in ["key", "hash", "version"] {
         let mut bad: Value = serde_json::from_str(&saved).unwrap();
         bad["sources"][1][field] = json!("changed");
         assert!(other.load(r, &bad.to_string()).unwrap_err().contains("模组"));
+        let mut changed: Value = serde_json::from_str(&recording).unwrap();
+        changed["sources"][1][field] = json!("changed");
+        assert!(other.replay(r, &changed.to_string(), |_| {}).unwrap_err().contains("模组"));
     }
     assert_eq!(other.save(), saved);
 }

@@ -72,7 +72,7 @@ func horn_wake(a:Dictionary,points:PackedVector3Array,t:float)->void:
  var active_time:float=-9.
  var away:=Vector3.ZERO
  if a.slot==2:
-  for e in world.current.cues:
+  for e in world.current.effects:
    if e.key!="rush":continue
    var q:=ground(e.q)
    var p:=ground(e.p)

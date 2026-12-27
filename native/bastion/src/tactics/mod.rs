@@ -1,4 +1,4 @@
-//! Orders and numbered squads are saved with the battle. Entries exist only for units with outstanding orders.
+//! Only the movement plans are part of the battle. Entries exist only for units with outstanding orders.
 use crate::{game::Sim, model::*, research::Answer};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -84,7 +84,6 @@ impl Body {
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Tactics {
     plans: BTreeMap<u32, Plan>,
-    pub inspect: u32,
 }
 impl Tactics {
     pub fn cancel(&mut self, id: u32) {
@@ -100,8 +99,7 @@ impl Tactics {
                 && w.portal as usize <= s.seats[s.acting].frontier.claims.len()
                 && w.mark <= s.next_id
         };
-        self.inspect <= s.next_id
-            && self.plans.len() <= MAX_BODIES
+        self.plans.len() <= MAX_BODIES
             && self.plans.iter().all(|(&id, p)| {
                 id != 0
                     && id <= s.next_id

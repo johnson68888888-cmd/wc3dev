@@ -275,11 +275,11 @@ impl BastionSim {
         self.core().landscape().into()
     }
     #[func]
-    fn events(&mut self) -> i64 {
+    fn events(&mut self) -> GString {
         if let Some(l) = &mut self.live {
-            return l.events() as i64;
+            return l.events().into();
         }
-        self.core_mut().events() as i64
+        self.core_mut().events().into()
     }
     #[func]
     fn snapshot(&self) -> GString {

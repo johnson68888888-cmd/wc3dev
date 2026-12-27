@@ -1,7 +1,7 @@
 //! Cap individual wounds, never an army's aggregate damage. Duel and regeneration timers survive a save.
 use super::*;
 impl Body {
-    pub fn wound(&mut self, r: &Rules, t: u32, amount: f32, champion: bool) -> f32 {
+    pub fn wound(&mut self, r: &Rules, t: u32, amount: f32, champion: bool, out: &mut Events) -> f32 {
         let mut dealt = amount;
         if lord(self.k) {
             let hard = &r.war.hard;
@@ -15,9 +15,7 @@ impl Body {
                 self.used += dealt;
             }
         }
-        let taken = self.hp.min(dealt);
-        self.hp -= dealt;
-        taken
+        self.damage(t, dealt, out)
     }
 }
 impl Sim {
@@ -57,7 +55,7 @@ impl Sim {
         a.start = t;
         a.prev = a.last;
         self.s.war.fallen += 1;
-        self.sound |= 1 << 5;
+        self.s.emit(Event::LordDown);
     }
     fn lord_step(&mut self, r: &Rules, a: &mut Lord, i: usize, n: usize) {
         let t = self.s.step;
@@ -72,7 +70,7 @@ impl Sim {
             u.burn -= 1;
             if u.burn.is_multiple_of(ticks(r.burn.tick)) {
                 let dmg = r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], 0.);
-                u.wound(r, t, dmg, false);
+                u.wound(r, t, dmg, false, &mut self.s.events);
                 if !u.alive() {
                     self.s.units[i] = u;
                     self.end_lord(r, a);

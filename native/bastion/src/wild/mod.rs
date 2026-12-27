@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const FIRE: Aspect = Aspect::Caldera;
 const STAG: Aspect = Aspect::Stag;
-const KEYS: [[&str; 3]; 2] = [["rift", "bolides", "volcano"], ["tide", "bloom", "rush"]];
+pub(crate) const KEYS: [[&str; 3]; 2] = [["rift", "bolides", "volcano"], ["tide", "bloom", "rush"]];
 #[derive(Default, Clone, Copy, Deserialize, Serialize)]
 pub struct Condition {
     pub sunder: u32,
@@ -42,7 +42,6 @@ struct Casting {
     yaw: f32,
     run: f32,
     hit: BTreeSet<u32>,
-    cue: u32,
 }
 fn local(p: P, yaw: f32, q: P) -> (f32, f32) {
     let (s, c) = yaw.sin_cos();
@@ -50,7 +49,7 @@ fn local(p: P, yaw: f32, q: P) -> (f32, f32) {
     (x * c - z * s, x * s + z * c)
 }
 impl Wilderness {
-    fn spell(&self, kind: Aspect, slot: usize) -> &Spell {
+    pub(crate) fn spell(&self, kind: Aspect, slot: usize) -> &Spell {
         if kind == FIRE { &self.fire[slot] } else { &self.stag[slot] }
     }
 }
@@ -106,6 +105,21 @@ impl State {
     }
 }
 impl Ancient {
+    pub(crate) fn ongoing(&self, s: &State, r: &Rules) -> Option<crate::events::Message> {
+        let c = self.cast.as_ref()?;
+        let b = s.units.iter().find(|u| u.alive() && u.id == self.id)?;
+        let life = ticks(r.wild.spell(self.kind, c.slot).duration + 1.25);
+        let skill = Act::Wild { actor: self.id, aspect: self.kind, slot: c.slot };
+        let cast = crate::events::Cast {
+            skill,
+            seat: b.seat,
+            p: c.origin,
+            q: c.origin.along(c.yaw, c.run.max(1.)),
+            radius: c.run,
+            life,
+        };
+        Some(crate::events::Message { step: c.start, event: Event::Resumed(cast) })
+    }
     pub fn new(id: u32, kind: Aspect) -> Self {
         Self { id, kind, ..Self::default() }
     }
@@ -113,7 +127,7 @@ impl Ancient {
         if let Some(c) = self.cast.take()
             && (s.step - c.start) as f32 * DT < d.spell(self.kind, c.slot).contact
         {
-            s.cues.retain(|v| v.id != c.cue);
+            s.emit(Event::Interrupted { actor: self.id, start: c.start });
         }
         self.rest = s.step + ticks(if self.kind == FIRE { d.forge.recover } else { d.choose.recover })
     }
@@ -161,9 +175,9 @@ impl Sim {
                 u.yaw = c.yaw;
                 u.swing = 0;
                 u.condition.casting = c.start + ticks(d.duration);
-                for (at, key) in &d.sound {
+                for (index, (at, _)) in d.sound.iter().enumerate() {
                     if age == (*at * HZ as f32).ceil() as u32 {
-                        self.s.cue(key, b.pos, b.pos, 0., 0.28)
+                        self.s.emit(Event::Contact { p: b.pos, aspect: a.kind, slot: c.slot, index })
                     }
                 }
                 self.ancient_contact(r, j, a.kind, c);

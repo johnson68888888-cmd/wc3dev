@@ -15,7 +15,7 @@ var heads:=[]
 var cooldown:={}
 var rotor:=AudioStreamPlayer3D.new()
 var seq:=0
-var last_id:=0
+var pending:Array=[]
 var loop_id:=-1
 var host
 var tempo:=1.
@@ -71,11 +71,7 @@ func stop()->void:
  rotor.stop()
  loop_id=-1
  cooldown.clear()
-
-func reset(state:Dictionary)->void:
- stop()
- last_id=0
- for e in state.cues:last_id=maxi(last_id,e.id)
+ pending.clear()
 
 func play_clip(key:String,p:Vector3,level:float,n:int)->void:
  if host.muted or not atlas.has(key):return
@@ -96,7 +92,7 @@ func sync(state:Dictionary,paused:bool,rate:float)->void:
  tempo=clampf(rate,.72,1.5)
  for s in heads:
   if s.stream_paused!=paused:s.stream_paused=paused
- for e in state.cues:
+ for e in state.effects:
   var key:String=e.key
   if key=="bladestorm" and h!=null and h.id!=0 and h.phase[3]>state.step and not host.muted:
    active=true
@@ -105,22 +101,19 @@ func sync(state:Dictionary,paused:bool,rate:float)->void:
    if loop_id!=int(e.id):
     rotor.play(fmod((state.step-e.start)*.05,rotor.stream.get_length()))
     loop_id=int(e.id)
-  if e.id<=last_id:continue
-  last_id=int(e.id)
-  if paused or host.muted:continue
-  var id:String=key if atlas.has(key) else MAP.get(key,"cast-"+key)
-  if key=="voice":
-   var form:int=floori(e.radius/10000.)
-   var slot:int=floori(e.radius/100.)%100
-   var row:int=int(e.radius)%100
-   var list:Array=host.rules.war.forms[form].clips[slot].sounds
-   if row>=list.size():continue
-   id="calamity:"+list[row][1]
-  if key=="focus":id=host.rules.champion.spells[int(e.radius)].draw
-  var q:Vector2=Vector2(e.p[0],e.p[1]) if key in ["focus","pierce"] else Vector2(e.q[0],e.q[1])
-  var level:float=-14. if key in ["slash","claw","summon"] else -7.
-  play_clip(id,Vector3(q.x,1.+host.elevation(q),q.y),level,e.id)
+ if not paused:
+  for e in pending:trigger(e)
+  pending.clear()
  if not active and loop_id!=-1:
   rotor.stop()
   loop_id=-1
  rotor.stream_paused=paused
+
+func trigger(e:Dictionary)->void:
+ if host.muted:return
+ var key:String=e.key
+ var id:String=key if atlas.has(key) else MAP.get(key,"cast-"+key)
+ if key=="focus":id=host.rules.champion.spells[int(e.radius)].draw
+ var q:=Vector2(e.p[0],e.p[1])
+ var level:float=-14. if key in ["slash","claw","summon"] else -7.
+ play_clip(id,Vector3(q.x,1.+host.elevation(q),q.y),level,e.id)

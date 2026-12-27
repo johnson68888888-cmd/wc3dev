@@ -94,17 +94,7 @@ impl Sim {
         u.goal = None;
         u.victim = 0;
         u.due = 0;
-        if !self
-            .s
-            .cues
-            .iter()
-            .rev()
-            .take(12)
-            .any(|c| c.key == "passage" && c.p == entry.p() && self.s.step - c.start < 5)
-        {
-            self.s.cue("passage", entry.p(), exit, 1.5, 0.86);
-            self.sound |= 1 << 11;
-        }
+        self.s.action(Act::Passage, entry.p(), exit, 1.5, 0.86);
         true
     }
 }

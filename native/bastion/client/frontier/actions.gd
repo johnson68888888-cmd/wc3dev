@@ -110,8 +110,7 @@ func action(id:String)->void:
     game.dialog=id=="menu"
     game.stamp=Time.get_ticks_usec()
    "pause":
-    game.paused=not game.paused
-    game.stamp=Time.get_ticks_usec()
+    game.set_pause(not game.paused)
    "audio":
     game.world.muted=not game.world.muted
     if game.world.muted:game.world.silence()
@@ -140,8 +139,7 @@ func action(id:String)->void:
      cancel()
      ui.tab=int(id.right(1))
     elif id.begins_with("speed"):
-     game.speed=int(id.right(1))
-     game.reset_window()
+     game.set_speed(int(id.right(1)))
     elif id.begins_with("build"):
      cancel()
      ui.placing=int(id.substr(5))

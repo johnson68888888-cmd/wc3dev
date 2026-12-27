@@ -59,18 +59,30 @@ func order(data:Dictionary,success:Callable=Callable())->bool:
  if reason.is_empty():host.refresh(true)
  return acknowledge({"op":data.op,"success":success},reason)
 
+func set_pause(value:bool)->void:
+ if order({"op":"pause","paused":value}):
+  paused=value
+  stamp=Time.get_ticks_usec()
+
+func set_speed(index:int)->void:
+ var host=self
+ if order({"op":"speed","index":index}):
+  speed=index
+  host.reset_window()
+
 func acknowledge(task:Dictionary,reason:String)->bool:
  var host=self
  if task.op=="saved":writing=false
  if reason!="":
   hud.say(reason)
-  world.play(1<<8)
+  world.play("deny")
   return false
  if task.op=="saved":
   saved=true
   hud.say("战役进度已保存")
   if task.leave:host.menu()
   return true
+ if task.op in ["pause","speed"]:return true
  if task.op!="squad":controls.last_squad=0
  if task.op in ["select","home","hero","all","build","rampart","filter","pick","drag","squad","idle"]:
   host.selection_tab()
@@ -132,7 +144,7 @@ func tick(dt:float)->void:
    refresh_us=Time.get_ticks_usec()-packet_start
  if due>=100:
   if speed==4 and done*100<due*95:
-   speed=3
+   set_speed(3)
    hud.say("战斗进度低于 95%，已降至 3 倍速")
   due=0
   done=0

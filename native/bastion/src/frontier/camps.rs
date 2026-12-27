@@ -135,7 +135,7 @@ impl Sim {
                 u.windup = ticks(d.rate * r.zombie.hit_at).max(1);
                 u.cool = t + ticks(d.rate);
                 if d.range > 7. {
-                    self.s.cue("sentry", u.pos, q, d.height * u.scale, u.windup as f32 * DT)
+                    self.s.action(Act::Sentry, u.pos, q, d.height * u.scale, u.windup as f32 * DT)
                 }
                 return None;
             }

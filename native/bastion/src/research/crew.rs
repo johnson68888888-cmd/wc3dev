@@ -115,23 +115,23 @@ impl Sim {
             u.goal = None;
             u.post = 0;
             u.swing = 0;
-            u.selected = false;
+            self.s.events.push(self.s.step, Event::Entered(u.id));
             entered = true;
             b.crew.push(*u);
             false
         });
         if entered {
-            self.sound |= 1 << 7
+            self.s.emit(Event::Garrison)
         }
     }
-    pub fn unload(&mut self, r: &Rules, slot: Option<usize>) -> Answer {
-        let i = self.selected().ok_or("请先选择建筑")?;
+    pub fn unload(&mut self, r: &Rules, site: u32, slot: Option<usize>) -> Answer {
+        let i = self.site_index(site).ok_or("请先选择建筑")?;
         let n = self.s.sites[i].crew.len();
         if n == 0 || slot.is_some_and(|j| j >= n) {
             return Err("驻军为空");
         }
         self.release_crew(r, i, slot);
-        self.sound |= 1 << 7;
+        self.s.emit(Event::Garrison);
         Ok(())
     }
     pub fn release_crew(&mut self, r: &Rules, i: usize, slot: Option<usize>) {

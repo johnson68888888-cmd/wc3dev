@@ -39,9 +39,9 @@ func spell(index:int,slot:int,ally:bool)->void:
  s.seats[viewer].hero=null
  s.seats[viewer].leader=JSON.parse_string(clean).state.seats[viewer].leader
  s.matchup="core:none"
- s.cues=[]
  s.step=0
- s.selected=0
+ data.local.site=0
+ data.local.picked=[]
  s.wave.next=120 if ally else 80000
  s.tactics=JSON.parse_string(clean).state.tactics
  var k:int=([Ids.unit("hire-caldera"),Ids.unit("hire-crown-stag")] if ally else [Ids.unit("visitor-caldera"),Ids.unit("visitor-crown-stag")])[index-1]

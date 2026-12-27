@@ -76,7 +76,7 @@ impl Sim {
                     if *n >= ticks(w.heat.interval) {
                         *n = 0;
                         let burn = (w.heat.flat + w.heat.fraction * u.max).min(u.hp);
-                        u.wound(r, t, burn, false);
+                        u.wound(r, t, burn, false, &mut self.s.events);
                         u.hit = t;
                         u.credit = Some(b.seat);
                         u.asleep = false
@@ -140,7 +140,7 @@ impl Sim {
         let factor = if self.s.teams.guided(u.seat) { self.s.guard_factor(r, &u) } else { 1. };
         u.hit = t;
         u.asleep = false;
-        u.wound(r, t, r.damage(power, atk, def, extra) * factor, false);
+        u.wound(r, t, r.damage(power, atk, def, extra) * factor, false, &mut self.s.events);
         if u.alive() && !self.protected(&u) {
             let mut stun = d.daze;
             let mut push = d.knock;

@@ -79,7 +79,8 @@ impl View {
         if !u.alive() {
             return;
         }
-        if u.selected || g.s.tactics.inspect == u.id || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
+        let marked = perch == 0. && g.marked(u);
+        if marked || g.ui.inspect == u.id || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
             self.spots.extend_from_slice(&[
                 1.,
                 0.,
@@ -94,7 +95,7 @@ impl View {
                 1.,
                 pos.1,
                 u.hp / u.max,
-                if u.selected { (d.body * 1.55).max(1.) } else { 0. },
+                if marked { (d.body * 1.55).max(1.) } else { 0. },
                 if g.s.friendly(u.seat) { sc } else { -sc },
                 d.height * sc,
             ]);
@@ -151,29 +152,6 @@ impl View {
                 if m.kind == Projectile::Arrow { 0. } else { m.kind.visual() as f32 },
             ]);
         }
-        for (p, _, until) in &g.flashes {
-            if !g.s.visible(*p) {
-                continue;
-            }
-            self.tracers.extend_from_slice(&[
-                1.,
-                0.,
-                0.,
-                p.0,
-                0.,
-                1.,
-                0.,
-                g.height(*p) + 0.2,
-                0.,
-                0.,
-                1.,
-                p.1,
-                0.,
-                -1.,
-                (*until - tick) as f32 / 8.,
-                0.,
-            ])
-        }
     }
 }
 impl Sim {
@@ -205,11 +183,12 @@ impl Sim {
             if !u.alive() {
                 continue;
             }
-            groups.include(self, r, u);
+            let marked = self.marked(u);
+            groups.include(self, r, u, marked);
             if s.enemy(u.seat) && !u.asleep && !crate::war::lord(u.k) {
                 foes += 1
             }
-            if u.selected {
+            if marked {
                 roster[u.k.index()] += 1;
                 hp += u.hp;
                 max += u.max;
@@ -221,11 +200,12 @@ impl Sim {
         }
         let viewer = &s.seats[s.acting];
         let home = s.centre();
+        let site = self.site_index(self.ui.site).map_or(0, |i| self.s.sites[i].id);
         let mut panel = json!({"seat":s.acting,"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
-   "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":viewer.kills,"deaths":viewer.deaths,
+   "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
    "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
-        let extra = json!({"orders":groups.show(s,n),"contracts":s.recruitment(r),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
-   "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"cues":s.cues.iter().filter(|c|s.visible(c.p)||s.visible(c.q)).collect::<Vec<_>>(),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon});
+        let extra = json!({"orders":groups.show(s,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
+   "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
         }

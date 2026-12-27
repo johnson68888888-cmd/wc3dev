@@ -169,7 +169,7 @@ impl Sim {
             let [z, _, x] = f.clips[BASIC].at[i];
             let p = rite.origin.along(rite.yaw, z * f.scale).along(rite.yaw + std::f32::consts::FRAC_PI_2, x * f.scale);
             let landing = if rite.form == VIGIL { rite.target } else { p };
-            self.s.cue("lordStrike", rite.origin, landing, rite.form as f32, 0.73);
+            self.s.action(Act::LordStrike(rite.form), rite.origin, landing, 0., 0.73);
         }
     }
 }

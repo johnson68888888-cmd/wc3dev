@@ -27,9 +27,18 @@ impl Sim {
         };
         let d = w.spell(a.kind, slot);
         a.ready[slot] = t + ticks(d.cooldown);
-        let key = KEYS[usize::from(a.kind == STAG)][slot];
-        self.s.cue(key, b.pos, b.pos.along(yaw, run.max(1.)), run, d.duration + 1.25);
-        a.cast = Some(Casting { slot, start: t, origin: b.pos, yaw, run, cue: self.s.cue_id, ..Default::default() });
+        self.s.events.push(
+            t,
+            Event::Cast(crate::events::Cast {
+                skill: Act::Wild { actor: b.id, aspect: a.kind, slot },
+                seat: b.seat,
+                p: b.pos,
+                q: b.pos.along(yaw, run.max(1.)),
+                radius: run,
+                life: ticks(d.duration + 1.25),
+            }),
+        );
+        a.cast = Some(Casting { slot, start: t, origin: b.pos, yaw, run, ..Default::default() });
     }
     fn stag_choice(&self, r: &Rules, a: &Ancient, b: Body, p: P) -> Option<(usize, f32, f32)> {
         let w = &r.wild;

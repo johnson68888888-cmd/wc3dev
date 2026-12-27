@@ -13,20 +13,19 @@ pub(super) struct Placement {
     pub queued: bool,
 }
 impl Sim {
-    pub fn order_point(&mut self, r: &Rules, p: P, kind: Intent, queued: bool, ids: Option<Vec<u32>>) -> Answer {
+    pub fn rally(&mut self, r: &Rules, site: u32, p: P) -> Answer {
+        let i = self.site_index(site).ok_or("请先选择建筑")?;
+        if !self.s.inside(p) || r.buildings[self.s.sites[i].k].train.is_empty() {
+            return Err("请选择可以集结的位置");
+        }
+        self.s.sites[i].rally = Some(self.approach(r, p).ok_or("无法到达")?);
+        Ok(())
+    }
+    pub fn order_point(&mut self, r: &Rules, p: P, kind: Intent, queued: bool, ids: Vec<u32>) -> Answer {
         if !self.s.inside(p) || kind == Intent::Focus {
             return Err("请指定地图中的位置");
         }
         let at = self.approach(r, p).ok_or("无法到达")?;
-        if ids.is_none()
-            && let Some(i) = self.selected()
-        {
-            if kind != Intent::Move || r.buildings[self.s.sites[i].k].train.is_empty() {
-                return Err("请先选中部队");
-            }
-            self.s.sites[i].rally = Some(at);
-            return Ok(());
-        }
         let units = self.unit_indices(ids)?;
         if kind == Intent::Move
             && !queued
@@ -37,7 +36,7 @@ impl Sim {
         let portal = if kind == Intent::Move { self.s.portal_at(r, p) } else { 0 };
         self.issue(r, Placement { kind, at, mark: 0, queued }, portal, &units)
     }
-    pub fn concentrate(&mut self, r: &Rules, id: u32, queued: bool, ids: Option<Vec<u32>>) -> Answer {
+    pub fn concentrate(&mut self, r: &Rules, id: u32, queued: bool, ids: Vec<u32>) -> Answer {
         let u = self
             .s
             .units

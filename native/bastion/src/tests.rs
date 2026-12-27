@@ -90,15 +90,18 @@ fn command_log_and_replay() {
     assert!(g.s.seats[g.s.acting].kills > 0 && g.s.wave.number == 1);
     let mut replay = Sim::default();
     replay.start(&r, 3, 1., false);
-    for (step, seat, cmd) in &g.s.log {
-        while replay.s.step < *step {
+    for cmd in &g.history.orders {
+        while replay.s.step + 1 < cmd.step {
             replay.step(&r)
         }
-        replay.player(&r, *seat, cmd).unwrap()
+        replay.playback(&r, &mut [cmd.clone()]).unwrap()
     }
     while replay.s.step < g.s.step {
         replay.step(&r)
     }
+    assert_eq!(crate::digest::full(&g.s), crate::digest::full(&replay.s));
+    assert_ne!(g.ui, replay.ui);
+    replay.ui.clone_from(&g.ui);
     assert_eq!(g.save(), replay.save());
 }
 #[test]
@@ -146,13 +149,18 @@ fn hero_limit_and_ordered_queue() {
     assert!(g.command(&r, r#"{"op":"train","k":"core:ranger"}"#).is_err());
     run(&mut g, &r, 200);
     assert_eq!(g.s.seats[g.s.acting].hero, Some(UnitKind::IRON_GUARD));
+    let before = g.history.orders.len();
     send(&mut g, &r, json!({"op":"hero"}));
-    let picked: Vec<_> = g.s.units.iter().filter(|u| u.selected).collect();
+    assert_eq!(before, g.history.orders.len());
+    let picked: Vec<_> = g.s.units.iter().filter(|u| g.marked(u)).collect();
     assert_eq!(picked.len(), 1);
     assert_eq!(picked[0].k, UnitKind::IRON_GUARD);
     send(&mut g, &r, json!({"op":"hold"}));
     assert!(g.s.units.iter().find(|u| u.hero()).unwrap().hold);
-    assert_eq!(g.s.log.len(), 4);
+    assert_eq!(g.history.orders.len(), 3);
+    assert!(
+        matches!(&g.history.orders[2].input,crate::orders::Order::Hold{units} if units==&[g.s.seats[g.s.acting].leader.id])
+    );
 }
 #[test]
 fn finite_forest_releases_cells_and_invalid_load_is_atomic() {

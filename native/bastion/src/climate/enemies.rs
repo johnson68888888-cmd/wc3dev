@@ -61,7 +61,7 @@ impl Sim {
         }
     }
     pub fn acid_hit(&mut self, r: &Rules, m: Missile) {
-        self.s.cue("acid", m.dst, m.dst, 0.86, 1.3);
+        self.s.action(Act::Acid, m.dst, m.dst, 0.86, 1.3);
         if let Some(&i) = self.near.ids.get(&m.id) {
             let u = self.s.units[i];
             if !self.s.teams.hostile(m.seat, u.seat) || !u.alive() {
@@ -77,7 +77,11 @@ impl Sim {
             } else {
                 1.
             };
-            self.s.units[i].hp -= r.damage(m.damage * factor, m.attack, d, stats.armor - d.armor);
+            self.s.units[i].damage(
+                self.s.step,
+                r.damage(m.damage * factor, m.attack, d, stats.armor - d.armor),
+                &mut self.s.events,
+            );
             self.s.units[i].credit = Some(m.seat);
             self.s.units[i].hit = self.s.step;
         }

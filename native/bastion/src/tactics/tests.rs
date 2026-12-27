@@ -21,10 +21,10 @@ fn numeric_groups_support_assignment_addition_and_stable_ids() {
     send(&mut g, &r, json!({"op":"pick","id":second}));
     send(&mut g, &r, json!({"op":"squad","store":true,"number":1}));
     send(&mut g, &r, json!({"op":"squad","store":false,"number":9,"add":true}));
-    assert_eq!(g.s.units.iter().filter(|u| u.selected).count(), 2);
+    assert_eq!(g.s.units.iter().filter(|u| g.marked(u)).count(), 2);
     send(&mut g, &r, json!({"op":"squad","store":true,"number":5}));
     send(&mut g, &r, json!({"op":"squad","store":false,"number":9}));
-    assert!(g.s.units[0].selected && !g.s.units[1].selected);
+    assert!(g.marked(&g.s.units[0]) && !g.marked(&g.s.units[1]));
     assert_eq!(first, g.s.units[0].id);
     g.s.units[0].hp = 0.;
     g.losses(&r);
@@ -36,7 +36,7 @@ fn numeric_groups_support_assignment_addition_and_stable_ids() {
     }
     assert!(g.restore(&r, &save));
     send(&mut g, &r, json!({"op":"squad","number":5,"store":false}));
-    assert!(g.s.units.iter().any(|u| u.selected && u.id == second));
+    assert!(g.s.units.iter().any(|u| g.marked(u) && u.id == second));
 }
 #[test]
 fn attack_a_specific_unit_then_resume_and_restore() {
@@ -130,12 +130,12 @@ fn click_and_focus_cannot_leak_unseen_foes() {
     let ray = Vec3::new(0., -1., 0.);
     assert_eq!(g.pick_actor(&r, eye, ray, 0., true), 0);
     send(&mut g, &r, json!({"op":"all"}));
-    assert!(g.identify(&r, id, false, None).is_err());
-    assert!(g.concentrate(&r, id, false, None).is_err());
+    assert!(g.command(&r, &json!({"op":"pick","id":id}).to_string()).is_err());
+    assert!(g.command(&r, &json!({"op":"attack","id":id}).to_string()).is_err());
     g.s.units[0].pos = p;
     g.vision(&r);
     assert!(g.pick_actor(&r, eye, ray, 0., true) < 0);
-    g.identify(&r, id, false, None).unwrap();
+    g.command(&r, &json!({"op":"pick","id":id}).to_string()).unwrap();
     let panel: serde_json::Value = serde_json::from_str(&g.summary(&r)).unwrap();
     assert_eq!(panel["orders"]["inspect"]["id"], id);
     assert_eq!(panel["count"], 0)

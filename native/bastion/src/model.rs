@@ -1,4 +1,5 @@
 //! Authoritative, serializable campaign state. Asset handles and spatial caches never enter saves.
+pub use crate::events::{Act, Event, Events};
 pub use crate::rules::{Rules, Spec};
 pub use crate::seats::SeatId;
 use serde::{Deserialize, Serialize};
@@ -58,8 +59,6 @@ pub struct Body {
     #[serde(default)]
     pub condition: crate::wild::Condition,
     #[serde(default)]
-    pub platoon: u16,
-    #[serde(default)]
     pub portal: u16,
     #[serde(default)]
     pub camp: u16,
@@ -92,7 +91,6 @@ pub struct Body {
     pub target_site: bool,
     pub asleep: bool,
     pub age: u32,
-    pub selected: bool,
     pub goal: Option<P>,
     pub tolerance: f32,
     pub hold: bool,
@@ -228,9 +226,8 @@ pub struct State {
     pub rng: u32,
     pub next_id: u32,
     pub difficulty: f32,
-    pub cues: Vec<crate::effects::Cue>,
-    pub cue_id: u32,
-    pub selected: u32,
+    #[serde(skip)]
+    pub events: Events,
     pub wave: Wave,
     pub units: Vec<Body>,
     pub sites: Vec<Site>,
@@ -242,7 +239,6 @@ pub struct State {
     pub trial: bool,
     #[serde(default)]
     pub matchup: crate::wild::Aspect,
-    pub log: Vec<(u32, SeatId, String)>,
 }
 impl State {
     pub fn next(&mut self) -> u32 {

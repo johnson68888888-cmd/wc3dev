@@ -22,7 +22,7 @@ impl Sim {
             u.hp = 0.;
             u.expiry = 0;
             let pos = u.pos;
-            self.s.cue("dismiss", pos, pos, 0.6, 0.7);
+            self.s.action(Act::Dismiss, pos, pos, 0.6, 0.7);
         }
         let start = self.s.rand() * TAU;
         for j in 0..take {
@@ -36,7 +36,7 @@ impl Sim {
             u.yaw = angle;
             u.rise = self.s.step + ticks(v.rise);
             u.expiry = self.s.step + ticks(v.dur);
-            self.s.cue("summon", pos, pos, 0.74, v.rise);
+            self.s.action(Act::Summon, pos, pos, 0.74, v.rise);
         }
     }
     pub(super) fn reap_ghouls(&mut self, r: &Rules) {
@@ -60,7 +60,7 @@ impl Sim {
                 ..Strike::magic(r, v.burst * self.s.seats[self.s.acting].sheet.summon)
             };
             let kills = self.area(r, p, v.burst_r, s);
-            self.s.cue("ghoulBurst", p, p, v.burst_r, 0.82);
+            self.s.action(Act::GhoulBurst, p, p, v.burst_r, 0.82);
             self.souls(r, kills);
         }
     }
@@ -72,7 +72,7 @@ impl Sim {
         if h.souls / cap.per != stacks {
             let p = h.p;
             self.recalculate(r, false);
-            self.s.cue("soul", p, p, 1.65, 1.);
+            self.s.action(Act::Soul, p, p, 1.65, 1.);
         }
     }
     pub(super) fn dragon(&mut self, r: &Rules) {
@@ -148,6 +148,6 @@ impl Sim {
         if self.s.relic(DRAKE) {
             self.s.relic_zone(r, DRAKE, q, v.r, 0.)
         }
-        self.s.cue("breath", p, q, v.r, 0.85);
+        self.s.action(Act::Breath, p, q, v.r, 0.85);
     }
 }

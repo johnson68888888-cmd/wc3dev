@@ -8,7 +8,7 @@ const HOME: P = P(-12., 8.);
 fn arena(k: UnitKind, ally: bool, dist: f32, n: i32) -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
-    g.s.selected = 0;
+    g.focus(0);
     g.s.spawn(&r, if ally { g.s.acting } else { g.s.guards() }, k, HOME, false);
     for j in 0..n {
         let p = HOME.offset(0., dist + j as f32 * 0.12);
@@ -75,13 +75,27 @@ fn furnace_turns_and_interruption_never_land_twice() {
         advance(&r, &mut g, 1);
         assert_eq!(g.s.units[1].hp, hurt);
         advance(&r, &mut g, 105);
-        assert!(g.s.cues.iter().any(|e| e.key == "bolides"));
+        assert!(g.marks(&r).iter().any(|e| e.key == "bolides"));
         g.s.units[0].stun = g.s.step + 60;
         advance(&r, &mut g, 52);
         assert_eq!(g.s.units[1].hp, hurt);
-        assert!(!g.s.cues.iter().any(|e| e.key == "bolides"));
+        assert!(!g.marks(&r).iter().any(|e| e.key == "bolides"));
+        let mut stage = crate::effects::Stage::default();
+        stage.receive(&r, &g.s.events.rows, g.s.step, crate::effects::Lens::from(&g), &mut vec![]);
+        stage.take();
+        let flushed = g.s.events.rows.len();
         advance(&r, &mut g, 130);
-        assert!(g.s.cues.iter().any(|e| e.key == "volcano"));
+        let new = &g.s.events.rows[flushed..];
+        let casts = new
+            .iter()
+            .filter(|m| matches!(m.event, Event::Cast(crate::events::Cast { skill: Act::Wild { slot: 2, .. }, .. })));
+        assert_eq!(casts.count(), 1);
+        assert!(g.marks(&r).iter().any(|e| e.key == "volcano"));
+        stage.receive(&r, new, g.s.step, crate::effects::Lens::from(&g), &mut vec![]);
+        let batch: serde_json::Value = serde_json::from_str(stage.take()).unwrap();
+        assert!(batch["active"].as_array().unwrap().iter().any(|m| m["key"] == "volcano"));
+        stage.receive(&r, &[], g.s.step + 1, crate::effects::Lens::from(&g), &mut vec![]);
+        assert!(!stage.take().contains("volcano"));
         assert!(g.s.units[1].pos.dist2(HOME) > 11. * 11.);
     }
 }

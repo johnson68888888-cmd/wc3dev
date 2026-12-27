@@ -31,7 +31,7 @@ impl Sim {
                 reason = if b.queue.is_empty() { "正在研究其他项目" } else { "正在训练部队" };
                 continue;
             }
-            if available.is_none() || b.id == self.s.selected {
+            if available.is_none() {
                 available = Some(b.id)
             }
         }
@@ -60,7 +60,7 @@ impl Sim {
             gold,
             wood,
         });
-        self.sound |= 1 << 7;
+        self.s.emit(Event::Research);
         Ok(())
     }
     pub fn cancel_research(&mut self, key: usize) -> Answer {
@@ -106,7 +106,7 @@ impl Sim {
                 continue;
             }
             self.apply_study(r, job);
-            self.sound |= 1 << 11;
+            self.s.emit(Event::Advancement);
         }
     }
     fn apply_study(&mut self, r: &Rules, j: Job) {

@@ -7,31 +7,32 @@ pub struct Session {
     pub(crate) rules: std::sync::Arc<Rules>,
     pub(crate) game: Sim,
     pub(crate) view: View,
+    pub(crate) stage: crate::effects::Stage,
 }
 impl Session {
     pub fn new(content: &crate::Catalog, trees: &[f32], terrain: &[f32], data: PathBuf) -> Self {
         let forest = trees.as_chunks::<2>().0.iter().map(|q| P(q[0], q[1])).filter(|p| p.in_grid(ARENA)).collect();
         let game = Sim { terrain: terrain.to_vec(), forest, data, ..Sim::default() };
-        Self { game, rules: content.rules.clone(), view: View::default() }
+        Self { game, rules: content.rules.clone(), view: View::default(), stage: Default::default() }
     }
     pub fn begin(&mut self, seed: u32, level: f32, mass: bool) {
         self.game.start(&self.rules, seed, level, mass);
-        self.sync()
+        self.reset_stage()
     }
     pub fn five(&mut self, formation: &[f32], style: u8, tier: usize) -> bool {
         if !self.game.five(&self.rules, formation, style, tier) {
             return false;
         }
-        self.sync();
+        self.reset_stage();
         true
     }
     pub fn trial(&mut self, k: usize) {
         self.game.trial(&self.rules, UnitKind::at(k));
-        self.sync()
+        self.reset_stage()
     }
     pub fn encounter(&mut self, k: usize, kind: u8) {
         self.game.encounter(&self.rules, UnitKind::at(k), crate::wild::Aspect::from_menu(kind));
-        self.sync()
+        self.reset_stage()
     }
     pub fn command(&mut self, text: &str) -> Result<(), &'static str> {
         self.game.command(&self.rules, text)?;
@@ -100,7 +101,7 @@ impl Session {
         sky: usize,
     ) -> Result<(), &'static str> {
         self.game.expedition(&self.rules, k, P(p[0], p[1]), difficulty, fog, sky)?;
-        self.sync();
+        self.reset_stage();
         Ok(())
     }
     pub fn fog(&self) -> &[u8] {
@@ -115,8 +116,8 @@ impl Session {
     pub fn landscape(&self) -> &[u8] {
         self.game.board.as_ref().map_or(&[], |m| m.tiles.as_flattened())
     }
-    pub fn events(&mut self) -> u32 {
-        std::mem::take(&mut self.game.sound)
+    pub fn events(&mut self) -> &str {
+        self.stage.take()
     }
     pub fn snapshot(&self) -> String {
         self.game.save()
@@ -125,11 +126,24 @@ impl Session {
         if !self.game.restore(&self.rules, data) {
             return false;
         }
-        self.sync();
+        self.reset_stage();
         true
     }
+    pub(crate) fn reset_stage(&mut self) {
+        self.stage.reset();
+        self.sync()
+    }
     fn sync(&mut self) {
-        self.view.pack(&self.game, &self.rules)
+        self.game.retire_targets();
+        self.view.pack(&self.game, &self.rules);
+        self.stage.receive(
+            &self.rules,
+            &self.game.s.events.rows,
+            self.game.s.step,
+            crate::effects::Lens::from(&self.game),
+            &mut self.view.tracers,
+        );
+        self.game.s.events.rows.clear()
     }
 }
 impl View {

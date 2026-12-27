@@ -179,8 +179,7 @@ impl Sim {
             if c.own && r.buildings[contracts::LODGE].train.iter().any(|&key| r.units[key].origin == d.skin) {
                 self.s.seats[self.s.acting].frontier.lodge = true;
             }
-            self.sound |= 1 << if c.own { 11 } else { 6 };
-            self.s.cue(if c.own { "taken" } else { "overrun" }, p, p, d.reach, 1.8);
+            self.s.action(if c.own { Act::Taken } else { Act::Overrun }, p, p, d.reach, 1.8);
         }
     }
     pub fn site_step(&mut self, r: &Rules) {

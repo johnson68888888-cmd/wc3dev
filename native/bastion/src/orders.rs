@@ -1,10 +1,11 @@
 //! All player decisions pass through the same validators. Rejections leave the command log untouched.
 mod control;
-mod selection;
-use crate::tactics::{Intent, Window};
+mod timeline;
+use crate::tactics::Intent;
 use crate::{game::Sim, model::*};
-use serde::Deserialize;
-#[derive(Deserialize)]
+use serde::{Deserialize, Serialize};
+pub(crate) use timeline::{History, Stamped};
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub(crate) enum Order {
     SendResources {
@@ -43,33 +44,30 @@ pub(crate) enum Order {
         p: P,
         q: P,
     },
-    Upgrade,
+    Upgrade {
+        site: u32,
+    },
     Train {
         k: UnitKind,
-        site: Option<u32>,
+        site: u32,
     },
-    Cancel,
-    Remove,
-    Repair,
+    Cancel {
+        site: u32,
+    },
+    Remove {
+        site: u32,
+    },
+    Repair {
+        site: u32,
+    },
     Hold {
-        units: Option<Vec<u32>>,
+        units: Vec<u32>,
     },
     Stop {
-        units: Option<Vec<u32>>,
+        units: Vec<u32>,
     },
-    Select {
-        lo: P,
-        hi: P,
-        add: bool,
-    },
-    Filter {
-        k: UnitKind,
-    },
-    All,
-    Hero,
-    Home,
     Move {
-        units: Option<Vec<u32>>,
+        units: Vec<u32>,
         p: P,
         #[serde(default)]
         kind: Intent,
@@ -77,40 +75,34 @@ pub(crate) enum Order {
         queued: bool,
     },
     Attack {
-        units: Option<Vec<u32>>,
+        units: Vec<u32>,
         id: u32,
         #[serde(default)]
         queued: bool,
     },
-    Pick {
-        id: u32,
-        #[serde(default)]
-        add: bool,
-        window: Option<Window>,
-    },
-    Drag {
-        window: Window,
-        add: bool,
-    },
-    Squad {
-        number: u8,
-        store: bool,
-        #[serde(default)]
-        add: bool,
-    },
-    Idle {
-        all: bool,
-    },
     Skip,
+    Pause {
+        paused: bool,
+    },
+    Speed {
+        index: u8,
+    },
+    Rally {
+        site: u32,
+        p: P,
+    },
     Study {
+        #[serde(with = "crate::kinds::fixed::subjects")]
         key: usize,
         pick: Option<u8>,
         site: Option<u32>,
     },
     Abandon {
+        #[serde(with = "crate::kinds::fixed::subjects")]
         key: usize,
     },
     Unload {
+        site: u32,
         slot: Option<usize>,
     },
     Learn {
@@ -131,8 +123,8 @@ pub(crate) enum Order {
 }
 type ResultText = Result<(), &'static str>;
 impl Sim {
-    pub fn selected(&self) -> Option<usize> {
-        self.s.sites.iter().position(|b| b.seat == self.s.acting && b.id == self.s.selected && b.hp > 0.)
+    pub fn site_index(&self, site: u32) -> Option<usize> {
+        self.s.sites.iter().position(|b| b.seat == self.s.acting && b.id == site && b.hp > 0.)
     }
     pub fn affordable(&self, d: &Spec) -> ResultText {
         for k in &d.needs {
@@ -150,14 +142,8 @@ impl Sim {
             _ => Ok(()),
         }
     }
-    fn train(&mut self, r: &Rules, k: UnitKind, site: Option<u32>) -> ResultText {
-        let site = site.unwrap_or(self.s.selected);
-        let i = self
-            .s
-            .sites
-            .iter()
-            .position(|b| b.seat == self.s.acting && b.id == site && b.hp > 0.)
-            .ok_or("请先选择建筑")?;
+    fn train(&mut self, r: &Rules, k: UnitKind, site: u32) -> ResultText {
+        let i = self.site_index(site).ok_or("请先选择建筑")?;
         let b = &self.s.sites[i];
         if !b.ready() || !r.buildings[b.k].train.contains(&k) {
             return Err("此处无法招募");
@@ -189,10 +175,22 @@ impl Sim {
         self.s.seats[self.s.acting].gold -= gold;
         self.s.seats[self.s.acting].wood -= wood;
         self.s.sites[i].queue.push(k);
-        self.sound |= 1 << 7;
+        self.s.emit(Event::Commerce);
         Ok(())
     }
-    pub(crate) fn execute(&mut self, r: &Rules, o: Order) -> ResultText {
+    fn execute(&mut self, r: &Rules, o: Order) -> ResultText {
+        match o {
+            Order::Pause { paused } => {
+                self.history.clock.paused = paused;
+                return Ok(());
+            }
+            Order::Speed { index } if index < 5 => {
+                self.history.clock.speed = index;
+                return Ok(());
+            }
+            Order::Speed { .. } => return Err("无效速度"),
+            _ => {}
+        }
         if self.s.end != 0 {
             return Err("战役已经结束");
         }
@@ -210,41 +208,23 @@ impl Sim {
             Sell { slot } => return self.sell_supply(r, slot),
             Use { slot } => return self.use_supply(r, slot),
             Rearrange { slot, to } => return self.s.seats[self.s.acting].kit.arrange(&r.stores, slot, to),
-            Upgrade => return self.upgrade(r),
+            Upgrade { site } => return self.upgrade(r, site),
             Train { k, site } => return self.train(r, k, site),
             Study { key, pick, site } => return self.research(r, key, pick, site),
             Abandon { key } => return self.cancel_research(key),
-            Unload { slot } => return self.unload(r, slot),
-            Cancel => return self.cancel(r),
-            Remove => return self.remove(r),
-            Repair => return self.repair(r),
-            Select { lo, hi, add } => self.select(r, lo, hi, add),
+            Unload { site, slot } => return self.unload(r, site, slot),
+            Cancel { site } => return self.cancel(r, site),
+            Remove { site } => return self.remove(r, site),
+            Repair { site } => return self.repair(r, site),
+            Rally { p, site } => return self.rally(r, site, p),
             Move { p, kind, queued, units } => return self.order_point(r, p, kind, queued, units),
             Attack { id, queued, units } => return self.concentrate(r, id, queued, units),
-            Pick { id, add, window } => return self.identify(r, id, add, window),
-            Drag { window, add } => self.pick_window(r, None, add, Some(window)),
-            Squad { number, store, add } => return self.squad(number, store, add),
-            Idle { all } => return self.idle(all),
             Hold { units } => return self.stand_down(units, true),
             Stop { units } => return self.stand_down(units, false),
             Learn { slot } => return self.learn(r, slot),
             Gift { tier, pick } => return self.gift(r, tier, pick),
             Toggle { slot } => return self.toggle(r, slot),
             Cast { slot, p } => return self.cast(r, slot, p),
-            Filter { k } if k.index() < r.units.len() => {
-                for u in &mut self.s.units {
-                    u.selected &= u.k == k
-                }
-            }
-            All | Hero => {
-                let control = self.s.controlled();
-                self.s.tactics.inspect = 0;
-                self.s.selected = 0;
-                for u in &mut self.s.units {
-                    u.selected = u.alive() && u.seat.in_set(control) && (matches!(o, All) || u.hero())
-                }
-            }
-            Home => self.focus(self.s.base(self.s.acting).ok_or("指挥中心已失守")?.id),
             Skip if self.s.mode.waves.is_some() && self.s.wave.can_skip(r) => self.s.wave.next = self.s.step + 1,
             _ => return Err("当前无法执行"),
         }

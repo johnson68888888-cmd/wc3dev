@@ -1,40 +1,238 @@
-//! Timed visual cues are small, rewindable descriptions. The presentation layer owns all meshes and audio.
-use crate::model::*;
-use serde::{Deserialize, Serialize};
+//! Client presentation. Consume every message, including those in a superseded draw packet.
+//! Persistent overlays are sampled at the current tick. One-shot deliveries drain exactly once.
+mod lens;
+mod marks;
+mod resume;
+use crate::{
+    events::{Cast, Message},
+    model::*,
+};
+pub(crate) use lens::Lens;
+use marks::{Mark, Voice};
+use serde::Serialize;
 
-#[derive(Clone, Serialize, Deserialize)]
-pub struct Cue {
-    pub id: u32,
-    pub key: String,
-    pub p: P,
-    pub q: P,
-    pub radius: f32,
-    pub start: u32,
-    pub life: u32,
+#[derive(Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum Sample {
+    Twang,
+    Slash,
+    Boom,
+    Hammer,
+    Build,
+    Crash,
+    Horn,
+    Coin,
+    Splat,
+    Crack,
+    Bell,
 }
-impl State {
-    pub fn cue(&mut self, key: &str, p: P, q: P, radius: f32, seconds: f32) {
-        if self.cues.len() >= 160 {
-            self.cues.remove(0);
+
+#[derive(Default)]
+pub(crate) struct Stage {
+    serial: u64,
+    displayed: u64,
+    sampled: u64,
+    pub received: u64,
+    #[cfg(test)]
+    pub audit: Vec<Message>,
+    pub hits: u64,
+    active: Vec<Mark>,
+    visible: Vec<Mark>,
+    blasts: Vec<(P, u32, u64)>,
+    voices: Vec<Voice>,
+    sounds: Vec<(Sample, u32)>,
+    wave: Option<u32>,
+    wire: Vec<u8>,
+}
+#[derive(Serialize)]
+struct Delivery<'a> {
+    active: &'a [Mark],
+    voices: &'a [Voice],
+    sounds: &'a [(Sample, u32)],
+    wave: Option<u32>,
+}
+impl Stage {
+    pub fn reset(&mut self) {
+        self.serial = 0;
+        self.displayed = 0;
+        self.sampled = 0;
+        self.received = 0;
+        #[cfg(test)]
+        self.audit.clear();
+        self.hits = 0;
+        self.active.clear();
+        self.visible.clear();
+        self.blasts.clear();
+        self.voices.clear();
+        self.sounds.clear();
+        self.wave = None;
+    }
+    // A mix has one physical channel per sample. Preserve the number of overlapping requests.
+    fn play(&mut self, s: Sample) {
+        if let Some((_, n)) = self.sounds.iter_mut().find(|(v, _)| *v == s) {
+            *n += 1
+        } else {
+            self.sounds.push((s, 1))
         }
-        self.cue_id = self.cue_id.wrapping_add(1);
-        self.cues.push(Cue {
-            id: self.cue_id,
-            key: key.to_owned(),
-            p,
-            q,
-            radius,
-            start: self.step,
-            life: ticks(seconds).max(1),
-        });
+    }
+    fn cast(&mut self, step: u32, c: Cast, lens: &Lens) {
+        use Sample::*;
+        if c.skill == Act::Passage
+            && self
+                .active
+                .iter()
+                .rev()
+                .take(12)
+                .any(|m| m.skill == Act::Passage && m.p == c.p && step.saturating_sub(m.start) < 5)
+        {
+            return;
+        }
+        match c.skill {
+            Act::Taken | Act::Level | Act::Passage => self.play(Bell),
+            Act::Overrun => self.play(Horn),
+            Act::Rockfall => self.play(Crash),
+            Act::Treasure => self.play(Coin),
+            Act::SiteBolt => self.play(Twang),
+            _ => {}
+        }
+        self.serial += 1;
+        let m = Mark::new(self.serial, step, c);
+        if lens.lit(m.p) || lens.lit(m.q) {
+            self.voices.push(Voice::from(&m))
+        }
+        self.active.push(m)
+    }
+    fn contact(&mut self, key: String, p: P, lens: &Lens) {
+        self.serial += 1;
+        if lens.lit(p) {
+            self.voices.push(Voice { id: self.serial, key: key.into(), p, radius: 0. })
+        }
+    }
+    fn process(&mut self, r: &Rules, lens: &Lens, msg: Message) {
+        use Event::*;
+        use Sample::*;
+        self.received += 1;
+        #[cfg(test)]
+        self.audit.push(msg);
+        match msg.event {
+            Hit { target, amount } => {
+                debug_assert!(target > 0 && amount > 0.);
+                self.hits += 1
+            }
+            Death(_) => self.play(Splat),
+            Entered(_) => {}
+            Built(id) => {
+                debug_assert_ne!(id, 0);
+                self.play(Build)
+            }
+            Placed => self.play(Hammer),
+            Removed(_) | LordDown => self.play(Crash),
+            Trained | Commerce | Research | Garrison => self.play(Coin),
+            Reinforced => self.play(Build),
+            Advancement | Warning => self.play(Bell),
+            Wave(n) => {
+                if n != 0 {
+                    self.wave = Some(n)
+                }
+                self.play(Horn)
+            }
+            Melee => self.play(Slash),
+            Shot(Projectile::Snipe) => self.play(Crack),
+            Shot(_) => self.play(Twang),
+            Explosion(p) => {
+                self.blasts.push((p, msg.step + 8, self.received));
+                self.play(Boom)
+            }
+            Cast(c) => self.cast(msg.step, c, lens),
+            Resumed(c) => {
+                self.serial += 1;
+                self.active.push(Mark::new(self.serial, msg.step, c))
+            }
+            Interrupted { actor, start } => {
+                self.active.retain(|m| !(start == m.start && matches!(m.skill,Act::Wild{actor:id,..} if id==actor)))
+            }
+            Extended { seat, extra } => {
+                if let Some(m) =
+                    self.active.iter_mut().rev().find(|m| m.seat == seat && m.skill == Act::Hero(crate::hero::STORM))
+                {
+                    m.life += extra
+                }
+            }
+            Rite { actor, form, clip } => {
+                debug_assert!(actor > 0 && clip < r.war.forms[form].clips.len())
+            }
+            Beat { p, form, clip, index } => {
+                let clip = &r.war.forms[form].clips[clip].sounds[index].1;
+                self.contact(format!("calamity:{clip}"), p, lens)
+            }
+            Contact { p, aspect, slot, index } => {
+                self.contact(r.wild.spell(aspect, slot).sound[index].1.clone(), p, lens)
+            }
+        }
+    }
+    pub fn receive(&mut self, r: &Rules, rows: &[Message], step: u32, lens: Lens, tracers: &mut Vec<f32>) {
+        for &m in rows {
+            self.process(r, &lens, m)
+        }
+        // A late packet can first reach the display after a short contact has already ended.
+        // Sample it once without shifting its true deadline or replaying the sound.
+        self.active.retain(|m| m.id > self.displayed || m.active(step));
+        self.visible.clear();
+        for &m in &self.active {
+            if lens.lit(m.p) || lens.lit(m.q) {
+                let mut snapshot = m;
+                if !m.active(step) {
+                    snapshot.start = step.saturating_sub(m.life / 2)
+                }
+                self.visible.push(snapshot)
+            }
+        }
+        self.blasts.retain(|&(_, until, id)| id > self.sampled || step < until);
+        for &(p, until, _) in &self.blasts {
+            if lens.lit(p) {
+                tracers.extend_from_slice(&[
+                    1.,
+                    0.,
+                    0.,
+                    p.0,
+                    0.,
+                    1.,
+                    0.,
+                    lens.height(p) + 0.2,
+                    0.,
+                    0.,
+                    1.,
+                    p.1,
+                    0.,
+                    -1.,
+                    until.saturating_sub(step).max(1) as f32 / 8.,
+                    0.,
+                ])
+            }
+        }
+    }
+    pub fn take(&mut self) -> &str {
+        self.displayed = self.serial;
+        self.sampled = self.received;
+        if self.visible.is_empty() && self.sounds.is_empty() && self.voices.is_empty() && self.wave.is_none() {
+            return "";
+        }
+        self.wire.clear();
+        serde_json::to_writer(
+            &mut self.wire,
+            &Delivery { active: &self.visible, voices: &self.voices, sounds: &self.sounds, wave: self.wave.take() },
+        )
+        .unwrap();
+        self.voices.clear();
+        self.sounds.clear();
+        std::str::from_utf8(&self.wire).unwrap()
     }
 }
-impl Cue {
-    pub fn tail(&self) -> u32 {
-        match self.key.as_str() {
-            "flare" | "meteor" | "stomp" | "frostnova" | "frostwyrm" | "breath" | "dawn" => ticks(1.85),
-            "ghoulBurst" | "summon" | "echo" | "slash" | "dash" | "windNova" => ticks(0.65),
-            _ => 0,
-        }
+#[cfg(test)]
+impl crate::game::Sim {
+    pub fn marks(&self, r: &Rules) -> Vec<Mark> {
+        let mut stage = Stage::default();
+        stage.receive(r, &self.s.events.rows, self.s.step, Lens::from(self), &mut vec![]);
+        stage.visible
     }
 }

@@ -68,7 +68,7 @@ impl Sim {
         if wound > 0. {
             s.war.strikes[rite.form] += 1;
             s.war.wounds[rite.form] += wound.min(u.hp);
-            u.hp -= wound;
+            u.damage(tick, wound, &mut s.events);
             u.hit = tick;
             u.credit = Some(rite.seat);
             if !u.alive() {
@@ -99,9 +99,8 @@ impl Sim {
         let base = f.damage * rite.might * blow.share * f.weight.house;
         let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
         let wound = r.damage(base * factor * take, r.war.siege, d, 0.);
-        b.hit = self.s.step;
         self.s.war.wounds[rite.form] += wound.min(b.hp);
         self.s.war.strikes[rite.form] += 1;
-        b.hp -= wound;
+        b.damage(self.s.step, wound, &mut self.s.events);
     }
 }

@@ -163,8 +163,8 @@ fn both_portals_must_be_owned_and_passage_is_explicit() {
     g.s.seats[g.s.acting].frontier.claims[i].own = true;
     assert_eq!(g.s.portal_at(&r, a), 0);
     g.s.seats[g.s.acting].frontier.claims[j].own = true;
-    g.s.selected = 0;
-    g.s.units[0].selected = true;
+    g.focus(0);
+    std::sync::Arc::make_mut(&mut g.ui).picked.insert(g.s.units[0].id);
     run(&mut g, &r, 2);
     assert!(p.dist2(g.s.units[0].pos) < 1.);
     send(&mut g, &r, json!({"op":"move","p":a}));

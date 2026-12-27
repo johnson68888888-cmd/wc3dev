@@ -35,7 +35,7 @@ fn all_relics_rebuild_their_exact_mask_after_loading() {
 fn enhanced_radius_and_relic_casts_match_the_ui() {
     let (r, mut g) = armed(0, 7);
     fire(&mut g, &r, PIERCE);
-    assert_eq!(g.s.cues.iter().filter(|a| a.key == "pierce").count(), 3);
+    assert_eq!(g.marks(&r).iter().filter(|a| a.key == "pierce").count(), 3);
     let (r, mut g) = armed(0, 8);
     g.s.seats[g.s.acting].kit.mods.powers[FLARE] = 1.5;
     let actual = r.champion.spells[FLARE].ranks[0].r + 1.5;
@@ -66,7 +66,7 @@ fn boots_and_amulet_leave_distinct_ground_effects() {
     assert!(g.s.seats[g.s.acting].leader.relics.traces.is_empty());
     let (r, mut g) = armed(3, 5);
     fire(&mut g, &r, 0);
-    assert!(g.s.cues.iter().any(|a| a.key == "frostTip"));
+    assert!(g.marks(&r).iter().any(|a| a.key == "frostTip"));
 }
 #[test]
 fn mirror_second_strike_is_replayed_once() {

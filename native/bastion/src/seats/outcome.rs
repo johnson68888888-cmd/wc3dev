@@ -84,7 +84,6 @@ impl crate::game::Sim {
             }
             for u in self.s.units.iter_mut().filter(|u| u.seat == id && u.alive()) {
                 u.hp = 0.;
-                u.selected = false;
                 self.s.tactics.cancel(u.id);
             }
             let owner = &mut self.s.seats[id];
@@ -124,9 +123,12 @@ impl crate::game::Sim {
         attacker.yaw = attacker.pos.aim(b.p);
         attacker.swing = self.s.step;
         attacker.cool = self.s.step + ticks(stats.rate);
-        b.hp -= r.damage(stats.damage * factor, r.units[attacker.k].attack, spec, 0.);
-        b.hit = self.s.step;
-        self.sound |= 1 << 1;
+        b.damage(
+            self.s.step,
+            r.damage(stats.damage * factor, r.units[attacker.k].attack, spec, 0.),
+            &mut self.s.events,
+        );
+        self.s.emit(Event::Melee);
         true
     }
 }

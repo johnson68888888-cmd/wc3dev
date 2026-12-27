@@ -72,7 +72,7 @@ impl Sim {
         }
         owner.gold -= d.gold;
         belt[slot].get_or_insert(Stack { item: k, count: 0 }).count += 1;
-        self.sound |= 1 << 7;
+        self.s.emit(Event::Commerce);
         Ok(())
     }
     pub fn exchange(&mut self, r: &Rules, price: i32) -> ResultText {
@@ -81,7 +81,7 @@ impl Sim {
             return Err("金库空间不足");
         }
         self.s.seats[self.s.acting].gold += price;
-        self.sound |= 1 << 7;
+        self.s.emit(Event::Commerce);
         Ok(())
     }
     pub fn sell_supply(&mut self, r: &Rules, slot: usize) -> ResultText {
@@ -106,17 +106,17 @@ impl Sim {
                 return Err("生命值已满");
             }
             u.heal(d.heal);
-            self.s.cue("drink", p, p, 1., 0.65);
+            self.s.action(Act::Drink, p, p, 1., 0.65);
         } else if d.haste > 0. {
             self.s.seats[self.s.acting].kit.haste = self.s.seats[self.s.acting].kit.haste.max(t + ticks(d.haste));
-            self.s.cue("haste", p, p, 1.6, 0.82);
+            self.s.action(Act::Haste, p, p, 1.6, 0.82);
         } else {
             let cc = self.s.base(self.s.acting).ok_or("指挥中心已失守")?;
             self.recall(i, p, cc.p.offset(0., r.buildings[CC].width as f32 * 0.5 + 1.8), d.tp, d.tp_heal);
         }
         self.s.seats[self.s.acting].kit.ready[d.group] = t + ticks(d.cd);
         self.s.seats[self.s.acting].kit.remove(slot);
-        self.sound |= 1 << 11;
+        self.s.emit(Event::Advancement);
         Ok(())
     }
     fn recall(&mut self, hero: usize, p: P, home: P, radius: f32, heal: f32) {
@@ -150,6 +150,6 @@ impl Sim {
         let q = self.s.units[hero].pos;
         self.s.seats[self.s.acting].leader.p = q;
         self.near.rebuild(&self.s.units);
-        self.s.cue("recall", p, q, 2.25, 0.9);
+        self.s.action(Act::Recall, p, q, 2.25, 0.9);
     }
 }

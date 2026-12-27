@@ -72,10 +72,10 @@ fn free_combat_and_boss_wound_budget() {
     let u = g.s.units.last_mut().unwrap();
     let mut damage = 0.;
     for _ in 0..5 {
-        damage += u.wound(&r, 0, u.max, true)
+        damage += u.wound(&r, 0, u.max, true, &mut g.s.events)
     }
     assert!((damage - u.max * r.war.hard.duel.share).abs() < 0.1);
-    let dmg = u.wound(&r, 2, u.max, false);
+    let dmg = u.wound(&r, 2, u.max, false, &mut g.s.events);
     assert_eq!(dmg, u.max * r.war.hard.wound);
     run(&mut g, &r, 103);
     println!("Natural hits {:?}, wounds {:?}, survivors {}", g.s.war.strikes, g.s.war.wounds, g.s.soldier_count());

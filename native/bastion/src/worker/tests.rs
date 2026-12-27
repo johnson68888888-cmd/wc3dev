@@ -25,7 +25,7 @@ fn reply(s: &mut Stream, id: u64) -> Reply {
 }
 fn session(scene: Scene) -> Session {
     let (r, _) = setup();
-    Session { game: scene.start(&r), rules: Arc::new(r), view: Default::default() }
+    Session { game: scene.start(&r), rules: Arc::new(r), view: Default::default(), stage: Default::default() }
 }
 fn begin(scene: Scene) -> Stream {
     let mut stream = Stream::start(session(scene)).unwrap();
@@ -100,7 +100,7 @@ fn pause_save_switch_load_and_recover() {
     tick(&mut s, 13);
     let expected = hash(&mut s);
     let path = PathBuf::from(format!("../../shots/migration/worker-{}.tmp-save", std::process::id()));
-    let header = r#"{"camera":[1.2,2.1,28],"orbit":[0,0],"speed":4,"level":1}"#;
+    let header = r#"{"camera":[1.2,2.1,28],"orbit":[0,0],"level":1}"#;
     let saved = s.save(path.clone(), header.into());
     assert!(reply(&mut s, saved).error.is_empty());
     let denied = s.save(path.clone(), "{}".into());
@@ -128,4 +128,100 @@ fn acknowledgements_survive_skipped_frames() {
     wait(&mut s, |v| v.replies.len() >= ids.len());
     assert!(s.replies.iter().map(|r| r.id).eq(ids));
     assert!(s.replies.iter().all(|r| !r.error.is_empty()));
+}
+#[test]
+fn gestures_resolve_immediately_against_the_latest_read_only_frame() {
+    let mut s = begin(Scene::Campaign);
+    let actor = s.frame.view.survey.actors.iter().find(|a| a.ally).unwrap().id;
+    let other = s.frame.view.survey.actors.iter().find(|a| a.ally && a.id != actor).unwrap().id;
+    let mut input = vec![];
+    for id in [actor, other, actor] {
+        input.push(s.command(serde_json::json!({"op":"pick","id":id}).to_string()));
+        assert_eq!(s.ui.picked.iter().copied().collect::<Vec<_>>(), [id]);
+    }
+    let hold = s.command(r#"{"op":"hold"}"#.into());
+    for id in input {
+        assert!(reply(&mut s, id).error.is_empty());
+        assert_eq!(s.ui.picked.first(), Some(&actor));
+    }
+    assert!(reply(&mut s, hold).error.is_empty());
+    let hud: serde_json::Value = serde_json::from_str(&s.frame.summary).unwrap();
+    assert_eq!(hud["unit"]["hold"], true);
+    let mut sync = session(Scene::Campaign);
+    sync.command(&serde_json::json!({"op":"hold","units":[actor]}).to_string()).unwrap();
+    assert_eq!(hash(&mut s), crate::digest::rules(&sync.game.s));
+}
+#[test]
+fn no_permits_advance_past_pause_even_in_one_burst() {
+    let mut s = begin(Scene::Campaign);
+    let pause = s.command(r#"{"op":"pause","paused":true}"#.into());
+    let speed = s.command(r#"{"op":"speed","index":4}"#.into());
+    assert_eq!(s.request(5), 5);
+    assert!(reply(&mut s, pause).error.is_empty());
+    assert!(reply(&mut s, speed).error.is_empty());
+    wait(&mut s, |s| s.pending == 0);
+    assert_eq!(s.frame.tick, 0);
+    let hud: serde_json::Value = serde_json::from_str(&s.frame.summary).unwrap();
+    assert_eq!(hud["clock"], serde_json::json!({"paused":true,"speed":4}));
+    let resume = s.command(r#"{"op":"pause","paused":false}"#.into());
+    assert_eq!(s.request(5), 5);
+    assert!(reply(&mut s, resume).error.is_empty());
+    wait(&mut s, |s| s.pending == 0);
+    assert_eq!(s.frame.tick, 5);
+}
+#[test]
+fn stalled_renderer_consumes_the_same_events_once_in_fifo_order() {
+    let mut slow = begin(Scene::Five);
+    let mut sync = session(Scene::Five);
+    sync.advance(0);
+    assert_eq!(slow.events(), sync.events());
+    for stop in (5..=120).step_by(5) {
+        for _ in 0..5 {
+            assert_eq!(slow.request(1), 1);
+            sync.advance(1);
+        }
+        // This test barrier lives outside Stream::poll. All packets are in transit before the next render.
+        let (tx, rx) = mpsc::channel();
+        slow.send(Input::Processed(tx));
+        rx.recv_timeout(Duration::from_secs(10)).unwrap();
+        wait(&mut slow, |s| s.pending == 0);
+        assert_eq!(slow.frame.tick, stop);
+        assert_eq!(slow.stage.received, sync.stage.received);
+        assert!(slow.stage.audit == sync.stage.audit, "mismatch before {stop}");
+        assert_eq!(slow.events(), sync.events());
+        let sent = slow.stage.received;
+        assert!(!slow.poll());
+        assert_eq!(slow.stage.received, sent);
+        let again = slow.events();
+        if !again.is_empty() {
+            let packet: serde_json::Value = serde_json::from_str(again).unwrap();
+            assert_eq!(packet["voices"], serde_json::json!([]));
+            assert_eq!(packet["sounds"], serde_json::json!([]));
+            assert!(packet["wave"].is_null());
+        }
+    }
+    println!("stalled renderer: {} events, {} hits in 24 bursts", slow.stage.received, slow.stage.hits);
+    assert!(slow.stage.hits > 1000 && slow.stage.received > slow.stage.hits);
+}
+#[test]
+fn loading_a_sustained_spell_is_silent_and_does_not_save_presentation() {
+    let mut s = session(Scene::Hero);
+    s.trial(crate::model::UnitKind::BLADEMASTER.index());
+    s.command(r#"{"op":"cast","slot":4}"#).unwrap();
+    let release = s.game.s.seats[s.game.s.acting].leader.cast.unwrap().release;
+    s.advance(release + 4);
+    assert!(s.events().contains("bladestorm"));
+    let file = s.snapshot();
+    let value: serde_json::Value = serde_json::from_str(&file).unwrap();
+    for k in ["events", "cues", "cue_id", "flashes", "sound", "log", "selected"] {
+        assert!(value["state"].get(k).is_none())
+    }
+    assert!(value["state"]["units"][0].get("selected").is_none());
+    assert!(value["state"]["units"][0].get("platoon").is_none());
+    assert!(value["local"]["picked"].as_array().is_some_and(|ids| ids.len() == 1));
+    assert!(s.restore(&file));
+    let batch: serde_json::Value = serde_json::from_str(s.events()).unwrap();
+    assert_eq!(batch["voices"], serde_json::json!([]));
+    assert_eq!(batch["sounds"], serde_json::json!([]));
+    assert!(batch["active"].as_array().unwrap().iter().any(|v| v["key"] == "bladestorm" && v["start"] == release));
 }

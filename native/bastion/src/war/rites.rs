@@ -97,6 +97,7 @@ impl State {
             a.last.along(a.yaw, range * form.scale)
         };
         let might = r.war.hard.might[self.war.tier] * (1. + r.war.bond.might * number.saturating_sub(1) as f32);
+        self.emit(Event::Rite { actor: a.id, form: a.form, clip });
         self.war.serial += 1;
         self.war.rites.push(Rite {
             seat: a.seat,
@@ -146,8 +147,7 @@ impl Sim {
                     continue;
                 }
                 let p = if age < fixed { rite.origin } else { rite.target };
-                let code = rite.form * 10000 + rite.clip * 100 + idx;
-                self.s.cue("voice", p, p, code as f32, 0.45);
+                self.s.emit(Event::Beat { p, form: rite.form, clip: rite.clip, index: idx });
             }
             rite.schedule(c, age, &mut events);
             for event in events.drain(..) {

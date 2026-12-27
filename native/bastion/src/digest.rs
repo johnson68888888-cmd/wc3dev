@@ -174,21 +174,7 @@ macro_rules! record {
             type Ok = ();
             type Error = serde::de::value::Error;
             fn serialize_field<T: Serialize + ?Sized>(&mut self, k: &'static str, v: &T) -> Check {
-                if matches!(
-                    k,
-                    "cues"
-                        | "cue"
-                        | "cue_id"
-                        | "revision"
-                        | "log"
-                        | "lift"
-                        | "phase"
-                        | "prev"
-                        | "old_yaw"
-                        | "selected"
-                        | "platoon"
-                        | "inspect"
-                ) {
+                if matches!(k, "revision" | "lift" | "phase" | "prev" | "old_yaw") {
                     return Ok(());
                 }
                 if let Some(viewer) = self.hash.1 {

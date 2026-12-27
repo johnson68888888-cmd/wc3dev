@@ -132,7 +132,7 @@ fn ai_thinks_on_distinct_steps_for_its_own_town() {
     coop(&mut r);
     let mut g = start(&r);
     let ais: Vec<_> = members(g.s.teams.ai).collect();
-    let selected = g.s.selected;
+    let selected = g.ui.site;
     let mut pending = Vec::new();
     for _ in 0..800 {
         let due = ais.iter().filter(|&&i| g.s.seats[i].ai.next == g.s.step + 1).count();
@@ -143,8 +143,8 @@ fn ai_thinks_on_distinct_steps_for_its_own_town() {
         g.step(&r);
     }
     assert!(pending.len() > 20);
-    assert!(g.s.log.is_empty());
-    assert_eq!(selected, g.s.selected);
+    assert!(g.history.orders.is_empty());
+    assert_eq!(selected, g.ui.site);
     for id in ais {
         assert!(g.s.sites.iter().any(|b| b.seat == id && b.k == Building::HOUSE && b.ready()));
         assert!(g.s.units.iter().any(|u| u.seat == id && u.hold));

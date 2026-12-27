@@ -73,7 +73,8 @@ func parade()->void:
  for tree in s.trees:
   if absf(tree.p[0])<28 and tree.p[1]>-36 and tree.p[1]<4:tree.stock=0
  s.units=[]
- s.selected=0
+ data.local.site=0
+ data.local.picked=[]
  var lineup:Array=w.rules.buildings[Ids.site("lordAltar")].train+w.rules.buildings[Ids.site("mercenaryCamp")].train
  for i in lineup.size():
   var k:int=lineup[i]
@@ -84,7 +85,7 @@ func parade()->void:
   u.k=d.uid
   u.max=d.hp
   u.hp=d.hp
-  u.selected=true
+  data.local.picked.append(u.id)
   u.hold=true
   u.goal=null
   u.yaw=0.

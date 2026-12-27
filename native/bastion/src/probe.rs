@@ -11,6 +11,9 @@ use std::sync::Arc;
 #[derive(Clone, Copy)]
 pub struct Capsule {
     pub id: u32,
+    pub k: UnitKind,
+    pub idle: bool,
+    pub hostile: bool,
     pub pos: P,
     pub base: f32,
     pub tall: f32,
@@ -22,6 +25,14 @@ impl Sim {
     pub fn capsule(&self, r: &Rules, u: &Body, base: f32, visible: bool) -> Capsule {
         Capsule {
             id: u.id,
+            k: u.k,
+            idle: self.s.controls(u.seat)
+                && !u.hero()
+                && !u.hold
+                && u.goal.is_none()
+                && !self.s.tactics.active(u.id)
+                && u.cool <= self.s.step + 3,
+            hostile: self.s.enemy(u.seat),
             pos: u.pos,
             ally: self.s.controls(u.seat),
             visible,
@@ -41,7 +52,7 @@ pub fn pick_actor(units: impl Iterator<Item = Capsule>, eye: Vec3, ray: Vec3, pa
     let ray = ray.normalize();
     let horizontal = (ray.x * ray.x + ray.z * ray.z).max(0.000001);
     for u in units {
-        if !u.visible || foes && u.ally || u.pos.dist2(P(ground.x, ground.z)) > 48. * 48. {
+        if !u.visible || foes && !u.hostile || u.pos.dist2(P(ground.x, ground.z)) > 48. * 48. {
             continue;
         }
         let half = u.radius + pad.clamp(0., 1.);
@@ -179,6 +190,7 @@ impl Lots {
 #[derive(Default)]
 pub struct Survey {
     pub actors: Vec<Capsule>,
+    pub pads: Vec<crate::local::Pad>,
     pub lots: Arc<Lots>,
     pub board: Option<Arc<Board>>,
     pub heights: Arc<[f32]>,
@@ -189,6 +201,8 @@ pub struct Survey {
 impl Survey {
     pub fn update(&mut self, g: &Sim, r: &Rules, lots: &Arc<Lots>, terrain: &Arc<[f32]>) {
         self.board.clone_from(&g.board);
+        self.pads.clear();
+        self.pads.extend(crate::local::pads(&g.s));
         self.heights.clone_from(terrain);
         self.lots.clone_from(lots);
         self.permits.clear();

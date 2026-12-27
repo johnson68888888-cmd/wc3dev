@@ -57,7 +57,7 @@ fn construct(g: &mut Sim, r: &Rules, k: Building) -> usize {
             break;
         }
     }
-    g.build(r, k, p.unwrap(), false).unwrap();
+    send(g, r, json!({"op":"build","k":k,"p":p.unwrap()}));
     let i = g.s.sites.len() - 1;
     g.s.sites[i].left = 0;
     i
@@ -76,7 +76,7 @@ fn foreign_rosters_train_without_becoming_enemies() {
     conquer(&mut g, &r);
     for (b, n) in [(CAMP, 21), (PACT, 16)] {
         let i = construct(&mut g, &r, b);
-        let view = g.s.recruitment(&r);
+        let view = g.s.recruitment(&r, g.ui.site);
         assert_eq!(view["list"].as_array().unwrap().len(), n, "{view}");
         for &k in &r.buildings[b].train {
             let order = json!({"op":"train","k":k});
@@ -93,7 +93,7 @@ fn foreign_rosters_train_without_becoming_enemies() {
             if r.units[k].cap == 2 {
                 send(&mut g, &r, order.clone());
                 assert!(g.s.contract_order(&r, k).is_err());
-                g.cancel(&r).unwrap()
+                send(&mut g, &r, json!({"op":"cancel"}))
             }
         }
     }
@@ -104,7 +104,7 @@ fn foreign_rosters_train_without_becoming_enemies() {
     assert!(g.s.contract_order(&r, k).is_ok());
     let save = g.save();
     assert!(g.restore(&r, &save));
-    assert_eq!(g.s.recruitment(&r)["capped"].as_array().unwrap().len(), 15)
+    assert_eq!(g.s.recruitment(&r, g.ui.site)["capped"].as_array().unwrap().len(), 15)
 }
 #[test]
 fn lost_hall_blocks_new_orders_but_honors_a_paid_contract() {

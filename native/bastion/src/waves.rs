@@ -32,7 +32,7 @@ impl Sim {
             w.king_at = w.start + r.wave.boss_delay * HZ
         }
         self.night_queue(r);
-        self.sound |= 1 << 6;
+        self.s.emit(Event::Wave(self.s.wave.number));
     }
     pub fn wave_clock(&mut self, r: &Rules) {
         let t = self.s.step;
@@ -42,7 +42,7 @@ impl Sim {
         self.night_arrivals(r);
         let w = &self.s.wave;
         if !r.final_wave(w.number) && w.next == t + r.wave.warn_before * HZ {
-            self.sound |= 1 << 11
+            self.s.events.push(self.s.step, Event::Warning)
         }
         if w.remaining > 0 {
             let sp = &r.wave.spread;
@@ -100,11 +100,8 @@ impl Sim {
             self.release_crew(r, i, None);
             let b = self.s.sites.remove(i);
             self.s.seats[b.seat].tech.jobs.retain(|j| j.site != b.id);
-            if b.id == self.s.selected {
-                self.s.selected = 0;
-            }
             self.changed = true;
-            self.sound |= 1 << 5;
+            self.s.emit(Event::Removed(b.id));
             if b.k == Building::HOUSE && self.s.mode.waves.is_some() {
                 let n = if self.s.seats[b.seat].tech.active(crate::research::MILITIA)
                     || self.s.seats[b.seat].tech.level(Building::HOUSE) > 0
@@ -153,12 +150,11 @@ impl Sim {
                         owner.gold = (owner.gold + r.units[u.k].gold).min(99_999_999);
                     }
                 }
-                self.sound |= 1 << 9;
+                self.s.events.push(self.s.step, Event::Death(u.id));
             }
             if u.ash {
                 return false;
             }
-            u.selected = false;
             u.age += 1;
             u.age <= ticks(if u.hero() { r.champion.body_t } else { r.zombie.corpse_t })
         });

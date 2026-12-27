@@ -82,7 +82,7 @@ impl Sim {
     }
 }
 impl Knowledge {
-    pub fn munition(&self, r: &Rules, u: &mut Body, tick: u32, m: Missile) -> bool {
+    pub fn munition(&self, r: &Rules, u: &mut Body, tick: u32, m: Missile, out: &mut Events) -> bool {
         if !u.alive() || u.seat == m.seat {
             return false;
         }
@@ -94,7 +94,7 @@ impl Knowledge {
         if m.kind == Projectile::Snipe && self.active(PIERCE) {
             bonus = (bonus - r.studies.fx.pierce.armor).max(-d.armor)
         }
-        u.wound(r, tick, r.damage(m.damage, m.attack, d, bonus), false);
+        u.wound(r, tick, r.damage(m.damage, m.attack, d, bonus), false, out);
         match m.kind {
             Projectile::Bolt if self.active(BARB) => u.barb = tick + ticks(r.studies.fx.barb.time),
             Projectile::Flame | Projectile::Mortar | Projectile::Incendiary => u.burn = ticks(r.burn.dur),

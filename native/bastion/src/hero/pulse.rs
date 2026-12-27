@@ -26,7 +26,7 @@ impl Sim {
                 && let Some(v) = self.s.skill(r, STORM)
             {
                 let p = self.s.seats[self.s.acting].leader.p;
-                self.s.cue("stormEnd", p, p, v.r, 1.);
+                self.s.action(Act::StormEnd, p, p, v.r, 1.);
             }
             self.auras(r);
             if t.is_multiple_of(4) {
@@ -82,7 +82,7 @@ impl Sim {
             let f = e.thorns;
             self.s.seats[self.s.acting].leader.thorns = t + ticks(f.tick);
             self.area(r, p, f.r, Strike::magic(r, f.dmg));
-            self.s.cue("thorns", p, p, f.r, 0.5);
+            self.s.action(Act::Thorns, p, p, f.r, 0.5);
         }
         if self.s.seats[self.s.acting].leader.storm > t
             && let Some(v) = self.s.skill(r, STORM)
@@ -99,7 +99,7 @@ impl Sim {
                 }
                 self.s.seats[self.s.acting].leader.pulse = t + ticks(v.tick);
                 self.area(r, p, v.r, Strike::new(r, STORM, v.dmg * self.s.seats[self.s.acting].sheet.amp[4]));
-                self.s.cue("slash", p, p, v.r, v.tick);
+                self.s.action(Act::Slash, p, p, v.r, v.tick);
             }
         }
     }

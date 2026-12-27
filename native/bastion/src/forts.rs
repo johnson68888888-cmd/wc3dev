@@ -50,16 +50,13 @@ impl Sim {
         }
         Ok(id)
     }
-    fn placed(&mut self, r: &Rules, id: u32) {
-        if self.s.acting == self.s.mode.viewer() {
-            self.focus(id);
-        }
+    fn placed(&mut self, r: &Rules) {
         self.field.rebuild(&self.s, r);
-        self.sound |= 1 << 3;
+        self.s.emit(Event::Placed);
     }
     pub fn build(&mut self, r: &Rules, k: Building, p: P, vertical: bool) -> Answer {
-        let id = self.erect(r, k, p, vertical)?;
-        self.placed(r, id);
+        self.erect(r, k, p, vertical)?;
+        self.placed(r);
         Ok(())
     }
     pub fn rampart(&mut self, r: &Rules, k: Building, p: P, q: P) -> Answer {
@@ -79,11 +76,11 @@ impl Sim {
                 Err(_) => break,
             }
         }
-        self.placed(r, last);
+        self.placed(r);
         Ok(())
     }
-    pub fn upgrade(&mut self, r: &Rules) -> Answer {
-        let i = self.selected().ok_or("请先选择建筑")?;
+    pub fn upgrade(&mut self, r: &Rules, site: u32) -> Answer {
+        let i = self.site_index(site).ok_or("请先选择建筑")?;
         let b = &self.s.sites[i];
         if !b.ready() {
             return Err("建筑尚未完成");
@@ -106,7 +103,7 @@ impl Sim {
                 self.s.seats[self.s.acting].gold -= d.gold;
                 self.s.seats[self.s.acting].wood -= d.wood;
                 self.s.sites[i].winter = self.s.step + r.preset.build_ticks(r.studies.winter);
-                self.sound |= 1 << 11;
+                self.s.emit(Event::Advancement);
                 Ok(())
             }
             _ => Err("此建筑没有可用的升级"),
@@ -148,7 +145,7 @@ impl Sim {
             }
         }
         self.changed = true;
-        self.sound |= 1 << 4;
+        self.s.emit(Event::Reinforced);
         Ok(())
     }
     fn gate(&mut self, r: &Rules, i: usize) -> Answer {
@@ -184,7 +181,7 @@ impl Sim {
             gate.vertical = dz != 0.;
             gate.hp = self.s.seats[self.s.acting].tech.max_hp(r, GATE) * r.build.site_hp;
             self.s.sites.retain(|u| u.id != a && u.id != b);
-            self.placed(r, self.s.selected);
+            self.placed(r);
             return Ok(());
         }
         Err("请选择连续三段完好石墙的中间一段")

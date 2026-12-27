@@ -75,8 +75,8 @@ impl State {
         }
         Ok(())
     }
-    pub fn recruitment(&self, r: &Rules) -> Value {
-        let k = self.sites.iter().find(|b| b.id == self.selected).map_or(CC, |b| b.k);
+    pub fn recruitment(&self, r: &Rules, site: u32) -> Value {
+        let k = self.sites.iter().find(|b| b.id == site).map_or(CC, |b| b.k);
         let (mut active, mut capped) = (vec![], vec![]);
         if matches!(k, LODGE | ALTAR) {
             for &key in &r.buildings[k].train {

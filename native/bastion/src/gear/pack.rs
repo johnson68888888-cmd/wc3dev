@@ -1,6 +1,6 @@
 //! Claim an item immediately or order the hero to its position. Worn slots hold only their own equipment type.
 use super::*;
-#[derive(Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "act", rename_all = "snake_case")]
 pub enum Action {
     Practice,
@@ -156,7 +156,7 @@ impl Sim {
             kit.take(d, j);
             kit.pending = 0;
             self.reset_gear(r);
-            self.sound |= 1 << 7;
+            self.s.emit(Event::Commerce);
         } else {
             let dst = self
                 .field
@@ -193,7 +193,7 @@ impl Sim {
             kit.pending = 0;
             if kit.take(&r.stores, j) {
                 self.reset_gear(r);
-                self.sound |= 1 << 7;
+                self.s.emit(Event::Commerce);
             }
         }
     }
@@ -254,7 +254,7 @@ impl Sim {
         }
         self.s.seats[self.s.acting].kit.touch();
         self.reset_gear(r);
-        self.sound |= 1 << 7;
+        self.s.emit(Event::Commerce);
         Ok(())
     }
 }

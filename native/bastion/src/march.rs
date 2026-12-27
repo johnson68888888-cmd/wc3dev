@@ -19,7 +19,11 @@ impl Sim {
             if u.burn > 0 {
                 u.burn -= 1;
                 if u.burn.is_multiple_of(ticks(r.burn.tick)) {
-                    u.hp -= r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], u.armor_extra(r, t));
+                    u.damage(
+                        self.s.step,
+                        r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], u.armor_extra(r, t)),
+                        &mut self.s.events,
+                    );
                     if !u.alive() || crate::war::lord(u.k) {
                         u.ash = u.credit.is_some_and(|owner| self.s.seats[owner].tech.active(crate::research::OIL));
                         self.s.units[i] = u;

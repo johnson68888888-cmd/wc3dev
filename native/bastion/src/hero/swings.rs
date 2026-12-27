@@ -26,7 +26,7 @@ impl Sim {
         }
         let frozen = self.s.frozen_host();
         shot.power *= self.s.units[j].winter_hit(r, t, frozen, false);
-        let dealt = shot.hit(r, t, self.s.acting, &mut self.s.units[j]);
+        let dealt = shot.hit(r, t, self.s.acting, &mut self.s.units[j], &mut self.s.events);
         let Some(&i) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id) else { return };
         let mut steal =
             if self.s.seats[self.s.acting].sheet.has(Perk::CleaveLeech) { perk.cleave_leech.steal } else { 0. };
@@ -39,7 +39,7 @@ impl Sim {
         if self.s.seats[self.s.acting].sheet.has(Perk::FrostTip) {
             let f = perk.frost_tip;
             self.area(r, p, f.r, Strike { chill: f.dur, ..Strike::default() });
-            self.s.cue("frostTip", p, p, f.r, 0.48);
+            self.s.action(Act::FrostTip, p, p, f.r, 0.48);
         }
         if m.critical {
             for (key, e) in [(Perk::BladeWave, perk.blade_wave), (Perk::CritBoom, perk.crit_boom)] {
@@ -47,7 +47,7 @@ impl Sim {
                     continue;
                 }
                 self.area(r, p, e.r, Strike::magic(r, m.damage * e.pct));
-                self.s.cue(if key == Perk::BladeWave { "bladeWave" } else { "pierceBoom" }, p, p, e.r, 0.45);
+                self.s.action(if key == Perk::BladeWave { Act::BladeWave } else { Act::PierceBoom }, p, p, e.r, 0.45);
             }
         }
         self.gear_cleave(r, p, j, m);
@@ -70,7 +70,7 @@ impl Sim {
                 v.r + boost.r,
                 Strike { stun: boost.stun, skip, ..Strike::new(r, WINDWALK, damage * v.splash) },
             );
-            self.s.cue("windNova", p, p, v.r + boost.r, 0.55);
+            self.s.action(Act::WindNova, p, p, v.r + boost.r, 0.55);
         }
         let Some(v) = self.s.skill(r, BLADE) else { return };
         let chance =
@@ -81,7 +81,7 @@ impl Sim {
         let mut hit = Strike::new(r, BLADE, v.dmg * self.s.seats[self.s.acting].sheet.amp[2]);
         hit.chill = v.slow;
         hit.stun = v.dur;
-        hit.hit(r, self.s.step, self.s.acting, &mut self.s.units[j]);
+        hit.hit(r, self.s.step, self.s.acting, &mut self.s.units[j], &mut self.s.events);
         let mut radius = v.r;
         let harvest = perk.soul_harvest;
         if self.s.seats[self.s.acting].sheet.has(Perk::SoulHarvest) {
@@ -92,7 +92,7 @@ impl Sim {
             hit.power = 0.
         }
         self.area(r, p, radius, Strike { skip, stun: 0., ..hit });
-        self.s.cue("frostmourne", p, p, radius, 0.68);
+        self.s.action(Act::Frostmourne, p, p, radius, 0.68);
     }
     pub fn claw(&mut self, r: &Rules, j: usize) {
         let u = &mut self.s.units[j];
@@ -103,14 +103,14 @@ impl Sim {
         } else {
             self.souls(r, 1)
         }
-        self.s.cue("claw", p, p, 0.5, 0.3);
+        self.s.action(Act::Claw, p, p, 0.5, 0.3);
     }
     pub fn hero_defend(&mut self, r: &Rules, attacker: &mut Body) -> f32 {
         let t = self.s.step;
         let h = &self.s.seats[self.s.acting].leader;
         if self.s.seats[self.s.acting].sheet.has(Perk::FrostArmor) {
             let f = r.champion.perks.frost_armor;
-            Strike { chill: f.slow, ..Strike::magic(r, f.dmg) }.hit(r, t, self.s.acting, attacker);
+            Strike { chill: f.slow, ..Strike::magic(r, f.dmg) }.hit(r, t, self.s.acting, attacker, &mut self.s.events);
         }
         if h.ward > t || h.storm > t || !h.visible(t) {
             return 0.;

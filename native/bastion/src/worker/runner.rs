@@ -13,11 +13,7 @@ fn open(s: &mut Session, start: Launch) -> Result<String, &'static str> {
         }
         Launch::Map { key, p, level, fog, sky } => g.expedition(r, key, p, level, fog, sky)?,
         Launch::Siege { style, tier } => {
-            let bytes = std::fs::read(g.data.join("formation.bin")).map_err(|_| "阵型文件不存在")?;
-            let units = bytes.as_chunks::<4>().0.iter().map(|v| f32::from_le_bytes(*v)).collect::<Vec<_>>();
-            if !g.five(r, &units, style, tier) {
-                return Err("无法读取围城阵型");
-            }
+            g.open_siege(r, style, tier)?;
         }
         Launch::Load { path } => return disk::open(s, &path),
         Launch::Resume => {
@@ -50,8 +46,8 @@ impl Delta {
                 result
             }
             Task::Save(path, local) => disk::save(s, &path, &local),
-            Task::Command(line) => {
-                let result = s.game.command(&s.rules, &line);
+            Task::Command(request) => {
+                let result = request.and_then(|cmd| s.game.accept(&s.rules, cmd));
                 self.changed |= result.is_ok();
                 self.recheck |= result.is_ok();
                 result.map(|_| String::new())
@@ -77,7 +73,7 @@ impl Delta {
             frame.summary.clear();
             frame.update_map = false;
             frame.update_fog = false;
-            frame.sound = 0;
+            frame.events.clear();
         }
         frame.cost = self.cost + start.elapsed().as_micros() as u64;
         self.cost = 0;
@@ -118,6 +114,8 @@ pub(super) fn run(mut s: Session, rx: Receiver<Input>, out: &Sender<Output>) {
                     return;
                 }
             }
+            #[cfg(test)]
+            Input::Processed(tx) => tx.send(()).unwrap(),
             #[cfg(test)]
             Input::Fault => panic!("simulated failure"),
         }

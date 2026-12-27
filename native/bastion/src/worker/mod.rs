@@ -6,6 +6,7 @@ mod runner;
 mod tests;
 use crate::{
     Session,
+    local::{self, Action, Selection},
     model::{P, Rules},
 };
 pub use frame::Frame;
@@ -29,7 +30,7 @@ pub enum Launch {
 }
 enum Task {
     Open(Launch),
-    Command(String),
+    Command(Result<Action, &'static str>),
     Save(PathBuf, String),
     #[cfg(test)]
     Digest,
@@ -42,6 +43,8 @@ enum Input {
     Shutdown,
     #[cfg(test)]
     Fault,
+    #[cfg(test)]
+    Processed(Sender<()>),
 }
 #[derive(serde::Serialize, Debug)]
 pub struct Reply {
@@ -61,6 +64,8 @@ pub struct Stream {
     rules: Arc<Rules>,
     data: PathBuf,
     next: u64,
+    local_ack: u64,
+    ui: Arc<Selection>,
     generation: u64,
     pub frame: Box<Frame>,
     pub radar: Vec<u8>,
@@ -73,7 +78,7 @@ pub struct Stream {
     pub costs: String,
     pub failed: bool,
     stopping: bool,
-    sounds: u32,
+    stage: crate::effects::Stage,
 }
 impl Stream {
     pub fn start(s: Session) -> std::io::Result<Self> {
@@ -101,12 +106,14 @@ impl Stream {
             steps: 0,
             pending: 0,
             next: 0,
+            local_ack: 0,
+            ui: Default::default(),
             generation: 0,
             map_changed: false,
             costs: String::new(),
             failed: false,
             stopping: false,
-            sounds: 0,
+            stage: Default::default(),
         })
     }
     fn send(&mut self, request: Input) -> bool {
@@ -126,13 +133,19 @@ impl Stream {
     pub fn launch(&mut self, start: Launch) -> u64 {
         let id = self.order(Task::Open(start));
         self.generation = id;
+        self.local_ack = 0;
         self.pending = 0;
-        self.sounds = 0;
         self.replies.clear();
         id
     }
     pub fn command(&mut self, text: String) -> u64 {
-        self.order(Task::Command(text))
+        let scene = &self.frame.view.survey;
+        let request = local::prepare(&self.rules, &self.ui, &scene.actors, &scene.pads, &text);
+        if let Ok(Action::Local(ui)) = &request {
+            self.ui.clone_from(ui);
+            self.local_ack = self.next + 1;
+        }
+        self.order(Task::Command(request))
     }
     pub fn save(&mut self, path: PathBuf, local: String) -> u64 {
         self.order(Task::Save(path, local))
@@ -157,8 +170,8 @@ impl Stream {
     pub fn check_site(&self, k: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
         self.frame.check(&self.rules, k, P(x, z), vertical)
     }
-    pub fn events(&mut self) -> u32 {
-        std::mem::take(&mut self.sounds)
+    pub fn events(&mut self) -> &str {
+        self.stage.take()
     }
     pub fn poll(&mut self) -> bool {
         self.steps = 0;
@@ -180,10 +193,12 @@ impl Stream {
                 }
             };
             if next.generation == self.generation {
+                if next.replies.iter().any(|r| r.id == self.local_ack) {
+                    self.local_ack = 0
+                }
                 self.replies.append(&mut next.replies);
                 self.pending = self.pending.saturating_sub(next.credits);
                 self.steps += next.actual;
-                self.sounds |= next.sound;
                 self.cost += next.cost;
                 if next.update_map {
                     std::mem::swap(&mut self.radar, &mut next.radar);
@@ -193,11 +208,16 @@ impl Stream {
                     std::mem::swap(&mut self.fog, &mut next.fog)
                 }
                 if !next.summary.is_empty() {
+                    next.present(&self.rules, &mut self.stage, &self.fog);
+                    if self.local_ack == 0 {
+                        self.ui.clone_from(&next.ui)
+                    }
                     std::mem::swap(&mut self.frame, &mut next);
                     changed = true;
                 }
             }
             next.replies.clear();
+            next.events.clear();
             self.send(Input::Recycle(next));
         }
         changed

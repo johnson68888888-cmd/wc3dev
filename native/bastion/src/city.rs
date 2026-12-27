@@ -98,8 +98,8 @@ impl Sim {
             }
         }
     }
-    pub fn cancel(&mut self, r: &Rules) -> Result<(), &'static str> {
-        let i = self.selected().ok_or("未选中建筑")?;
+    pub fn cancel(&mut self, r: &Rules, site: u32) -> Result<(), &'static str> {
+        let i = self.site_index(site).ok_or("未选中建筑")?;
         let b = &mut self.s.sites[i];
         let k = b.queue.pop().ok_or("队列为空")?;
         if b.queue.is_empty() {
@@ -110,8 +110,8 @@ impl Sim {
         self.s.seats[self.s.acting].wood += w;
         Ok(())
     }
-    pub fn remove(&mut self, r: &Rules) -> Result<(), &'static str> {
-        let i = self.selected().ok_or("未选中建筑")?;
+    pub fn remove(&mut self, r: &Rules, site: u32) -> Result<(), &'static str> {
+        let i = self.site_index(site).ok_or("未选中建筑")?;
         if self.s.sites[i].k == CC {
             return Err("无法拆除指挥中心");
         }
@@ -126,13 +126,12 @@ impl Sim {
         }
         self.s.seats[self.s.acting].gold += (fraction * r.buildings[b.k].gold as f32) as i32;
         self.s.seats[self.s.acting].wood += (fraction * r.buildings[b.k].wood as f32) as i32;
-        self.s.selected = 0;
         self.field.rebuild(&self.s, r);
-        self.sound |= 1 << 5;
+        self.s.emit(Event::Removed(b.id));
         Ok(())
     }
-    pub fn repair(&mut self, r: &Rules) -> Result<(), &'static str> {
-        let i = self.selected().ok_or("未选中建筑")?;
+    pub fn repair(&mut self, r: &Rules, site: u32) -> Result<(), &'static str> {
+        let i = self.site_index(site).ok_or("未选中建筑")?;
         let b = &mut self.s.sites[i];
         let d = &r.buildings[b.k];
         let hp = b.max_hp(r, &self.s.seats[self.s.acting].tech);
@@ -157,7 +156,7 @@ impl Sim {
                 continue;
             }
             if b.frost_ready(r, &self.s.seats[self.s.acting].tech, self.s.step) {
-                self.sound |= 1 << 4;
+                self.s.events.push(self.s.step, Event::Built(b.id));
             }
             let d = b.spec(r, &self.s.seats[self.s.acting].tech);
             let hp = b.max_hp(r, &self.s.seats[self.s.acting].tech);
@@ -171,7 +170,7 @@ impl Sim {
                     if b.k == crate::research::GATE {
                         self.changed = true
                     }
-                    self.sound |= 1 << 4
+                    self.s.events.push(self.s.step, Event::Built(b.id))
                 }
                 continue;
             }
@@ -205,7 +204,7 @@ impl Sim {
             if is_hero(k) {
                 self.hero_spawned(r, k)
             }
-            self.sound |= 1 << 7;
+            self.s.emit(Event::Trained);
         }
         if self.s.step.is_multiple_of(HZ * r.income) {
             self.payout(r)
