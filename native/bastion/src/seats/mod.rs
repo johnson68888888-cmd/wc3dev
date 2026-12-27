@@ -4,6 +4,7 @@ pub use ai::{Domain, Orders, Ping};
 pub(crate) mod lobby;
 mod mode;
 pub use lobby::Lobby;
+mod ledger;
 mod outcome;
 use crate::model::*;
 pub use mode::*;
@@ -36,6 +37,8 @@ pub struct Seat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ping: Option<Ping>,
     pub eliminated: bool,
+    #[serde(default, serialize_with = "crate::digest::visual")]
+    pub record: ledger::Record,
     #[serde(skip)]
     pub sheet: crate::hero::Sheet,
 }

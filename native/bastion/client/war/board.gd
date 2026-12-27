@@ -14,6 +14,9 @@ func banner()->String:
  if state.war.mode==2:return "五灾实战"
  if state.matchup>0:return "首领演练"
  if state.trial:return "英雄演练"
+ if state.company.multiple:
+  if state.company.war:return "混战加尸潮" if state.company.wave else "城主混战"
+  return "合作守城"
  return "万军演练" if state.heavy else "孤城守卫战"
 
 func siege_bar()->void:
@@ -84,6 +87,10 @@ func wave_info()->void:
  if state.matchup>0:
   for a in state.ancients:
    if not a.ally:ancient_title(a)
+  return
+ if not state.company.wave:
+  tx("混战   ·   %d 座城池存续"%state.company.cities,800,30,22,TITLE,title,true)
+  note("block",Rect2(655,3,291,57),["胜利条件","摧毁所有敌对城主的指挥中心。"])
   return
  var last:bool=state.wave>=rules.waves
  var hue:=EMBER if state.next<=400 and not last else TITLE

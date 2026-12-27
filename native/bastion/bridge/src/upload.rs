@@ -15,7 +15,7 @@ impl Uploads {
         if source.is_empty() {
             return PackedFloat32Array::new();
         }
-        let slot = (index + 4) as usize;
+        let slot = (index + 5) as usize;
         if slot >= self.batches.len() {
             self.batches.resize_with(slot + 1, Default::default)
         }

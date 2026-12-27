@@ -152,6 +152,7 @@ func enter()->void:
  world.load_land(JSON.parse_string(sim.summary()).trip)
  world.camera_update()
  hud.roster_page=0
+ hud.company_open=true
  hud.tab=0
  hud.build_page=0
  hud.minimum=0
@@ -227,6 +228,9 @@ func refresh(force:=false,packet:=false)->void:
   world.daylight(latest)
   if s.is_empty() or latest.cargo!=s.cargo:latest.items=JSON.parse_string(sim.cargo())
   else:latest.items=s.items
+  if latest.company.watch and (s.is_empty() or not s.company.watch):
+   controls.cancel()
+   hud.company_open=true
   s=latest
   world.current=latest
   if s.status!=0:dialog=true

@@ -199,6 +199,9 @@ func modal()->void:
  draw_rect(Rect2(0,0,1600,900),Color("#050402a3"))
  buttons.clear()
  tip=[]
+ if game.s.status!=0 and not game.s.trial and not game.s.heavy:
+  game.hud.scorecard()
+  return
  frame(Rect2(572,230,456,430))
  var end:int=game.s.status
  tx("战役胜利" if end==1 else ("孤城失守" if end==-1 else "战役暂停"),800,297,38,TITLE,title,true)

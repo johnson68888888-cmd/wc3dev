@@ -92,14 +92,7 @@ impl Sim {
             .units
             .iter()
             .filter(|u| u.alive())
-            .map(|u| {
-                self.capsule(
-                    r,
-                    u,
-                    self.height(u.pos) + self.support(r, u),
-                    self.s.controls(u.seat) || self.s.visible(u.pos),
-                )
-            })
+            .map(|u| self.capsule(r, u, self.height(u.pos) + self.support(r, u), self.s.player_visible(u)))
             .collect::<Vec<_>>();
         let next = prepare(r, &self.ui, &actors, &pads(&self.s, r).collect::<Vec<_>>(), text)?;
         self.accept(r, next)

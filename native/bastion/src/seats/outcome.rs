@@ -14,6 +14,7 @@ impl State {
                 alive &= !id.bit()
             } else if self.base(id).is_none() {
                 self.seats[id].eliminated = true;
+                self.seats[id].record.fallen = Some(self.step);
                 alive &= !id.bit();
                 lost |= id.bit();
             }

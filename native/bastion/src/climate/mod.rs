@@ -21,6 +21,9 @@ pub struct Flame {
 }
 impl State {
     pub fn night(&self, r: &Rules) -> bool {
+        if self.mode.waves.is_none() {
+            return false;
+        }
         let w = &self.wave;
         r.final_wave(w.number)
             || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))

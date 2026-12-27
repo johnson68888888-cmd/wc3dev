@@ -108,6 +108,8 @@ impl Sim {
             && (!s.mode.slot(id).base || a.eliminated || s.base(id).is_some() || s.end != 0)
             && crate::seats::members(a.grants).all(|seat| s.mode.valid_id(seat) && s.friendly(seat))
             && s.frontier_valid(r)
+            && a.record.fallen.is_none_or(|t| t <= s.step && a.eliminated)
+            && a.record.ruins <= s.next_id
             && a.ai.valid(s)
             && a.ping.is_none_or(|ping| ping.step <= s.step && s.inside(ping.p))
             && a.tech.valid(r, s)

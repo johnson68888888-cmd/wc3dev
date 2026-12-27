@@ -1,5 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://tactics/deputy.gd"
+extends "res://tactics/company.gd"
 const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
 var tab:=0
@@ -37,15 +37,18 @@ func _draw()->void:
   drops()
   cast_titles()
   target_marks()
-  hero_tag()
+  if not state.company.watch:hero_tag()
   top()
   console_bar()
-  squad_bar()
+  if not state.company.watch:squad_bar()
+  field_calls()
+  allies_panel()
   var panel_start:=Time.get_ticks_usec()
   siege_bar()
   panel_us=Time.get_ticks_usec()-panel_start
-  supplies()
-  deputy_controls()
+  if not state.company.watch:
+   supplies()
+   deputy_controls()
   bag_panel()
   gift_panel()
   school_panel()
@@ -61,7 +64,7 @@ func ground_marks()->void:
   if b.id==state.selected:outline(p,dims(d,b.vertical),LIGHT)
   if not live or b.hp<b.max or b.id==state.selected:
    var pt:Vector2=map_view.pixel(p,d.height*(.19+.81*b.progress)+.34)
-   bar(Rect2(pt.x-41,pt.y,82,9),b.hp/b.max if live else b.progress,UP if live else WARM)
+   bar(Rect2(pt.x-41,pt.y,82,9),b.hp/b.max if live else b.progress,(UP if b.own else BLUE if b.ally else EMBER) if live else WARM)
   if b.id==state.selected and b.rally!=null:
    var end:Vector2=map_view.pixel(Vector2(b.rally[0],b.rally[1]))
    draw_dashed_line(map_view.pixel(p),end,GOLD,2.)
@@ -86,7 +89,7 @@ func top()->void:
  var res:=[str(int(state.gold)),str(int(state.wood)),str(int(state.allies)) if state.heavy or state.matchup>0 else "%d / %d"%state.pop,str(int(state.kills))]
  var help:=[["金币","每 %d 秒增加 %d    上限 %d"%[rules.income,state.income[0],state.income[2]]],
   ["木材","每 %d 秒增加 %d    上限 %d"%[rules.income,state.income[1],state.income[3]]],
-  ["守军","演练初始部队不受人口限制"] if state.heavy or state.matchup>0 else ["人口","包含训练队列中的预留人口"],["击杀","已击杀的尸群总数"]]
+  ["守军","演练初始部队不受人口限制"] if state.heavy or state.matchup>0 else ["人口","包含训练队列中的预留人口"],["击杀","你的军队击杀的敌人总数"]]
  for i in 4:
   var x:int=20+[0,158,306,482][i]
   draw_texture_rect_region(sprite,Rect2(x,8,42,42),Rect2(Vector2(i,3)*cell,cell))
@@ -110,7 +113,7 @@ func top()->void:
  btn("audio","静音" if map_view.muted else "音效",Rect2(1397,12,59,35),map_view.muted)
  btn("full","全屏",Rect2(1462,12,53,35),false,["切换全屏","F11"])
  btn("menu","菜单",Rect2(1522,12,64,35),false,["战役菜单","保存 F5    读取 F9    返回 Esc"])
- btn("academy","科技   F3",Rect2(200,85,116,39),academy,["城防与科技","查看研究、全城升级和进度"])
+ if not state.company.watch:btn("academy","科技   F3",Rect2(200,85,116,39),academy,["城防与科技","查看研究、全城升级和进度"])
  if game.paused and not game.dialog:tx("空格开始演练" if (state.trial or state.war.mode>0) and not state.step else "已暂停",800,107,23,LIGHT,title,true)
  elif state.wave>0 and state.foes>0 and state.step<game.alert_until:
   tx(["北面","东面","南面","西面"][int(state.direction)]+"出现尸潮",800,108,29,EMBER,title,true)
@@ -128,11 +131,15 @@ func console_bar()->void:
   var pt:Vector2=map_view.ground(corner)
   small.append(MAP.get_center()+(pt/map_view.span).clamp(Vector2.ONE*-.5,Vector2.ONE*.5)*MAP.size)
  draw_polyline(small,INK,1.25)
+ if state.company.watch:
+  observer_bar()
+  return
  tx(banner(),221,735,21,TITLE,title)
  tx("守军  %d"%state.allies,221,777,16,INK)
- tx("来袭  %d"%state.foes,221,808,16,EMBER if state.foes else DIM)
+ tx(("来袭  %d" if state.company.wave else "发现敌军  %d")%state.foes,221,808,16,EMBER if state.foes else DIM)
  if state.trial or state.war.mode>0:btn("retry","重置演练",Rect2(220,840,129,36))
- else:btn("skip","提前迎战",Rect2(220,840,129,36),false,["提前迎战","下一波尸潮将立即出现"],false,state.wave<rules.waves)
+ elif state.company.wave:btn("skip","提前迎战",Rect2(220,840,129,36),false,["提前迎战","下一波尸潮将立即出现"],false,state.wave<rules.waves)
+ else:btn("company","战场各方",Rect2(220,840,129,36),company_open)
  line(374,715,0,162)
  selection()
  line(787,715,0,162)

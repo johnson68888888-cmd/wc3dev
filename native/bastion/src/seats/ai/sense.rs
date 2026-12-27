@@ -10,6 +10,7 @@ pub(super) struct View<'a> {
     pub home: P,
     pub t: u32,
     pub men: Vec<&'a Body>,
+    pub escorts: Vec<&'a Body>,
     pub champion: Option<&'a Body>,
     pub foes: Vec<&'a Body>,
     pub sites: Vec<&'a Site>,
@@ -81,6 +82,14 @@ impl<'a> View<'a> {
         let hurt = sites.iter().any(|b| b.hit != 0 && b.hit + 8 * HZ >= s.step);
         let locks = g.manual();
         let mut men = Vec::new();
+        let mut escorts = Vec::new();
+        // Borrowed soldiers can defend a trusted ally. Never count them against its budget or send them scouting.
+        let mut lent = 0;
+        for owner in s.live_seats().filter(|&id| id != s.acting && s.controls(id)) {
+            if members(s.seats[owner].grants & s.teams.ai).find(|&id| !s.seats[id].eliminated) == Some(s.acting) {
+                lent |= owner.bit();
+            }
+        }
         let mut foes = Vec::new();
         let mut champion = None;
         let mut nearest = math::square(32.);
@@ -94,6 +103,8 @@ impl<'a> View<'a> {
                     continue;
                 }
                 if u.hero() { champion = Some(u) } else { men.push(u) }
+            } else if u.seat.in_set(lent) && !u.hero() && !locks.contains(&u.id) && u.post == 0 && u.k != GHOUL {
+                escorts.push(u)
             } else if s.enemy(u.seat) && s.visible(u.pos) && !(u.hero() && !s.seats[u.seat].leader.visible(s.step)) {
                 if !u.asleep && u.camp == 0 && home.dist2(u.pos) < nearest {
                     danger = Some(u.pos);
@@ -113,6 +124,7 @@ impl<'a> View<'a> {
             home,
             t: s.step,
             men,
+            escorts,
             champion,
             foes,
             sites,

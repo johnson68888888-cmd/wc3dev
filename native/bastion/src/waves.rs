@@ -129,6 +129,7 @@ impl Sim {
             }
             self.release_crew(r, i, None);
             let b = self.s.sites.remove(i);
+            self.s.seats[b.seat].record.ruins += 1;
             self.s.seats[b.seat].tech.jobs.retain(|j| j.site != b.id);
             self.changed = true;
             self.s.emit(Event::Removed(b.id));

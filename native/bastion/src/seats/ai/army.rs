@@ -10,7 +10,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     if v.hurt && v.t >= m.request_due && v.allies().next().is_some() {
         p.with(138, Order::Signal { p: v.danger.unwrap_or(v.home), help: true }, Success::Help)
     }
-    if v.men.is_empty() {
+    if v.men.is_empty() && v.escorts.is_empty() {
         return;
     }
     let fresh = v.men.iter().copied().filter(|u| u.hp >= u.max * 0.47 && u.id != m.scout).collect::<Vec<_>>();
@@ -20,6 +20,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
             let guards = v
                 .men
                 .iter()
+                .chain(v.escorts.iter().filter(|u| u.pos.dist2(q) < 55. * 55.))
                 .filter(|u| u.pos.dist2(q) > math::square(v.r.units[u.k].range * 0.9))
                 .map(|u| u.id)
                 .collect::<Vec<_>>();

@@ -117,3 +117,28 @@ fn scouting_cannot_read_distant_economies_or_peek_at_enemy_bases() {
     assert!(g.s.sees_site(&r, g.s.base(enemy).unwrap()));
     assert!(View::gather(&g, &r, &pace, &mut plan).unwrap().objective().is_some_and(|k| k.base));
 }
+
+#[test]
+fn authorized_defenders_respect_the_human_lock_and_revoke() {
+    let (r, mut g) = setup();
+    let mut m = super::games::groups(&r, &[3, 3, 3]);
+    let [us, friend, rival] = [m.seats[0].id, m.seats[1].id, m.seats[2].id];
+    m.seats[0].controller = Controller::Human;
+    m.seats[1].team = m.slot(us).team;
+    let home = m.slot(friend).spawn;
+    g.begin_mode(&r, m, 99, 1., false);
+    let mut ids = vec![];
+    for (i, u) in g.s.units.iter_mut().filter(|u| u.seat == us).take(2).enumerate() {
+        u.pos = home.offset(-8., i as f32 + 3.);
+        ids.push(u.id);
+    }
+    g.submit(&r, us, Order::Stop { units: vec![ids[0]] }).unwrap();
+    g.submit(&r, us, Order::Authorize { seat: friend, enabled: true }).unwrap();
+    g.s.spawn(&r, rival, UnitKind::GUARD, home.offset(0., -19.), false);
+    play(&mut g, &r, 2);
+    assert!(!g.s.tactics.active(ids[0]));
+    assert!(g.s.tactics.active(ids[1]));
+    g.submit(&r, us, Order::Authorize { seat: friend, enabled: false }).unwrap();
+    assert!(g.as_seat(friend, |g| g.unit_indices(ids)).is_err());
+    assert_eq!(g.history.orders.len(), 3);
+}

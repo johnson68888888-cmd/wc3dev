@@ -29,6 +29,7 @@ var blueprints:={}
 var ghost:=MeshInstance3D.new()
 var ghost_ink:=StandardMaterial3D.new()
 var fx:=[]
+var banners:MultiMeshInstance3D
 var previous_detail:=-1
 var minimap:=ImageTexture.new()
 var sound:={}
@@ -67,6 +68,13 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
   ink.shader=Marks
   ink.set_shader_parameter("layer",i)
   fx.append(batch(QuadMesh.new(),ink,false))
+ var cloth:=PlaneMesh.new()
+ cloth.size=Vector2.ONE
+ cloth.subdivide_width=11
+ cloth.subdivide_depth=6
+ var dye:=ShaderMaterial.new()
+ dye.shader=preload("res://world/pennant.gdshader")
+ banners=batch(cloth,dye,false)
  ghost_ink.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
  ghost_ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
  ghost.material_override=ghost_ink
@@ -165,6 +173,8 @@ func troops()->void:
    upload(squads[part],buf)
  markers(hide_marks)
  upload(fx[2],sim.batch(-1))
+ if current.company.multiple:upload(banners,sim.batch(-5))
+ else:banners.hide()
 
 func animate(back:float)->void:
  if curses:curses.present(current,back)
@@ -173,6 +183,7 @@ func animate(back:float)->void:
  watch.animate(current.step-back)
  loot.animate(current.step-back)
  visual.present(current,back)
+ if banners.visible:banners.material_override.set_shader_parameter("rewind",Vector2(back,(current.step-back)*.05))
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
 

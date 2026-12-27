@@ -89,9 +89,21 @@ impl Sim {
                 }
             }
         }
+        let multi = self.s.combined();
+        let flag = |seat: SeatId| {
+            let [red, green, blue] = self.s.mode.slot(seat).color;
+            [red, green, blue, 255]
+        };
         for v in dots.as_chunks::<3>().0 {
             let i = P(v[0], v[1]).local(n);
-            let c = if v[2] == 1. { [123, 230, 255, 255] } else { [255, 71, 45, 255] };
+            let id = SeatId(v[2] as u8);
+            let c = if multi {
+                flag(id)
+            } else if self.s.friendly(id) {
+                [123, 230, 255, 255]
+            } else {
+                [255, 71, 45, 255]
+            };
             pixels[i] = c;
             if n >= 256 && i + 1 + n < n * n && i % n < n - 1 {
                 for j in [i + 1, i + n, i + n + 1] {
@@ -100,8 +112,12 @@ impl Sim {
             }
         }
         for b in &self.s.sites {
+            if b.hp <= 0. || !self.s.sees_site(r, b) {
+                continue;
+            }
+            let ink = if multi { flag(b.seat) } else { [248, 207, 125, 255] };
             for i in crate::space::footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
-                pixels[P::center(i).local(n)] = [248, 207, 125, 255]
+                pixels[P::center(i).local(n)] = ink
             }
         }
     }

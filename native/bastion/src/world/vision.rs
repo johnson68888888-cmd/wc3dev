@@ -135,21 +135,25 @@ impl Sim {
         }
         let rays = Sight { board: self.board.as_ref().unwrap(), field: &self.field, sites: &self.s.sites, r };
         let f = self.s.sight(r);
+        // A fallen commander keeps allied sight. After their whole team is gone they may watch the remaining cities.
+        let spectator = self.s.seats[self.s.acting].eliminated && !self.s.alive_cities().any(|id| self.s.friendly(id));
+        let sharing =
+            |id: SeatId| self.s.teams.shares_sight(self.s.acting, id) || spectator && id.in_set(self.s.teams.bases);
         for b in &self.s.sites {
-            if b.hp <= 0. || !self.s.teams.shares_sight(self.s.acting, b.seat) {
+            if b.hp <= 0. || !sharing(b.seat) {
                 continue;
             }
             let d = b.spec(r, &self.s.seats[b.seat].tech);
             old.paint(&rays, b.p, d.sight * if d.light && b.ready() { 1. } else { f }, b.id);
         }
         for u in &self.s.units {
-            if self.s.teams.shares_sight(self.s.acting, u.seat) && u.alive() {
+            if sharing(u.seat) && u.alive() {
                 let d = &r.units[u.k];
                 old.paint(&rays, u.pos, d.sight * f, 0)
             }
         }
         for slot in &self.s.mode.seats {
-            if !self.s.teams.shares_sight(self.s.acting, slot.id) {
+            if !sharing(slot.id) {
                 continue;
             }
             for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.s.seats[slot.id].frontier.claims) {

@@ -1,4 +1,5 @@
 //! Send contiguous instance transforms and bounded contact lists. The HUD reads a small summary at its own rate.
+mod flags;
 use crate::math;
 use crate::{game::Sim, model::*};
 use serde_json::{Value, json};
@@ -7,6 +8,7 @@ pub struct View {
     pub batches: Vec<Vec<f32>>,
     pub tracers: Vec<f32>,
     pub spots: Vec<f32>,
+    pub flags: Vec<f32>,
     pub dots: Vec<f32>,
     pub fires: Vec<f32>,
     pub survey: crate::probe::Survey,
@@ -15,7 +17,7 @@ impl View {
     fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
         let tick = g.s.step;
         let pos = u.pos;
-        let visible = g.s.teams.shares_sight(g.s.acting, u.seat) || g.s.visible(pos);
+        let visible = g.s.player_visible(u);
         let base = g.height(pos) + g.support(r, u);
         if u.alive() && perch == 0. {
             self.survey.actors.push(g.capsule(r, u, base, visible))
@@ -26,7 +28,7 @@ impl View {
         let d = &r.units[u.k];
         if crate::war::lord(u.k) {
             if u.alive() {
-                self.dots.extend_from_slice(&[pos.0, pos.1, 0.])
+                self.dots.extend_from_slice(&[pos.0, pos.1, u.seat.0 as f32])
             }
             return;
         }
@@ -41,7 +43,7 @@ impl View {
         let pose = if !u.alive() {
             40. + (u.age as f32 * DT / 1.1).min(1.) * 19.
         } else if u.hero()
-            && let Some(slot) = g.hero_pose(r)
+            && let Some(slot) = g.hero_pose(r, u.seat)
         {
             slot
         } else if d.wild.active()
@@ -80,6 +82,9 @@ impl View {
         if !u.alive() {
             return;
         }
+        if g.s.combined() && u.seat.in_set(g.s.teams.bases) {
+            self.ribbon(&g.s, u, y, d.height * sc);
+        }
         let marked = perch == 0. && g.marked(u);
         if marked || g.ui.inspect == u.id || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
             self.spots.extend_from_slice(&[
@@ -97,12 +102,18 @@ impl View {
                 pos.1,
                 u.hp / u.max,
                 if marked { (d.body * 1.55).max(1.) } else { 0. },
-                if g.s.friendly(u.seat) { sc } else { -sc },
+                if g.s.acting == u.seat {
+                    1.
+                } else if g.s.friendly(u.seat) {
+                    2.
+                } else {
+                    -1.
+                },
                 d.height * sc,
             ]);
         }
         if !u.asleep {
-            self.dots.extend_from_slice(&[pos.0, pos.1, g.s.friendly(u.seat) as u8 as f32]);
+            self.dots.extend_from_slice(&[pos.0, pos.1, u.seat.0 as f32]);
         }
     }
     pub fn pack(&mut self, g: &Sim, r: &Rules) {
@@ -115,6 +126,10 @@ impl View {
         self.survey.actors.clear();
         self.tracers.clear();
         self.spots.clear();
+        self.flags.clear();
+        if g.s.combined() {
+            self.standards(g, r)
+        }
         let tick = g.s.step;
         for u in &g.s.units {
             self.actor(g, r, u, 0.)
@@ -186,13 +201,20 @@ impl Sim {
         let mut first = Value::Null;
         let mut groups = crate::tactics::Roster::default();
         let mut foes = 0;
+        let mut totals = [0; crate::seats::CAPACITY];
+        let multi = s.combined();
         for u in &s.units {
             if !u.alive() {
                 continue;
             }
             let marked = self.marked(u);
             groups.include(self, r, u, marked);
-            if s.enemy(u.seat) && !u.asleep && !crate::war::lord(u.k) {
+            totals[u.seat.index()] += 1;
+            if s.enemy(u.seat)
+                && !u.asleep
+                && !crate::war::lord(u.k)
+                && (!multi || !u.seat.in_set(s.teams.bases) || s.player_visible(u))
+            {
                 foes += 1
             }
             if marked {
@@ -211,7 +233,7 @@ impl Sim {
         let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
    "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
-        let extra = json!({"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
+        let extra = json!({"company":s.company(r,totals),"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
    "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)

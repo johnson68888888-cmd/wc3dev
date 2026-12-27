@@ -33,11 +33,11 @@ void fragment() {
  vec2 q = UV * 2. - 1.;
  float r = length(q);
  if (layer == 0) {
-  vec3 ink = data.z > 0. ? vec3(.23,.79,.44) : vec3(1.,.14,.04);
+  vec3 ink = data.z > 1.5 ? vec3(.09,.66,1.) : (data.z > 0. ? vec3(.23,.79,.44) : vec3(1.,.14,.04));
   ALBEDO = abs(q.y)<.68 && abs(q.x)<.935 && UV.x < data.x ? ink : vec3(.013);
   ALPHA = .96;
  } else if (layer == 1) {
-  ALBEDO = vec3(.32,.86,.52);
+  ALBEDO = data.z > 1.5 ? vec3(.09,.66,1.) : vec3(.32,.86,.52);
   ALPHA = smoothstep(.77,.88,r)*(1.-smoothstep(.9,1.,r));
  } else {
   float t = max(0.,1.-r);

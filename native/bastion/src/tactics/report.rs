@@ -14,9 +14,9 @@ impl Roster {
     pub fn include(&mut self, g: &Sim, r: &Rules, u: &Body, marked: bool) {
         let s = &g.s;
         if !(s.controls(u.seat)) {
-            if g.ui.inspect == u.id && s.visible(u.pos) {
+            if g.ui.inspect == u.id && s.player_visible(u) {
                 let d = &r.units[u.k];
-                self.inspect = json!({"id":u.id,"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
+                self.inspect = json!({"id":u.id,"seat":u.seat,"hostile":s.enemy(u.seat),"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
        "height":g.unit_height(r,u),"asleep":u.asleep,"stun":u.stun.saturating_sub(s.step),
        "fire":u.burn,"camp":u.camp,"armor":d.armor+u.growth*r.wave.armor_per_wave,
        "damage":d.damage*u.power.max(1.)*(1.+u.growth*r.wave.dmg_per_wave),"range":d.range.max(d.body+r.zombie.reach_soldier),
@@ -47,7 +47,7 @@ impl Roster {
         {
             let tech = &s.seats[b.seat].tech;
             let d = b.spec(r, tech);
-            self.inspect = json!({"building":true,"id":b.id,"k":b.k,"hp":b.hp,"max":b.max_hp(r,tech),"pos":b.p,
+            self.inspect = json!({"building":true,"id":b.id,"seat":b.seat,"k":b.k,"hp":b.hp,"max":b.max_hp(r,tech),"pos":b.p,
                 "hostile":s.enemy(b.seat),"ally":s.friendly(b.seat),"armor":d.armor,"damage":d.damage,"range":d.range,
                 "ready":b.ready(),"crew":b.crew.len()});
         }

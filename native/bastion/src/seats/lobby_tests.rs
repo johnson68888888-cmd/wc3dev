@@ -140,3 +140,65 @@ fn configuration_rejections_are_atomic_and_recommended_presets_load() {
         assert_eq!(crate::digest::full(&g.s), crate::digest::full(&cmp.s));
     }
 }
+
+#[test]
+fn minimap_flags_and_ally_reports_cannot_reveal_hidden_rivals() {
+    let (r, mut g) = setup();
+    let mut open = lobby(&r, 0, 3, true, false);
+    let mut v = crate::view::View::default();
+    open.clone().open(&mut g, &r).unwrap();
+    let target = SeatId(2);
+    let enemy = g.s.base(target).unwrap();
+    let off = 4 * enemy.p.local(g.s.width());
+    let team_rgb = g.s.mode.slot(target).color;
+    v.pack(&g, &r);
+    let pixels = g.map_pixels(&r, &v.dots);
+    assert_eq!(&pixels[off..off + 4], &[11, 13, 16, 255]);
+    assert_eq!(v.flags.len() / 16, g.s.soldier_count() + 1);
+    let report: serde_json::Value = serde_json::from_str(&g.summary(&r)).unwrap();
+    assert_eq!(report["sites"].as_array().unwrap().len(), 1);
+    assert_eq!(report["company"]["allies"].as_array().unwrap().len(), 1);
+    assert!(report["company"]["scores"].as_array().unwrap().is_empty());
+    open.fog = false;
+    open.open(&mut g, &r).unwrap();
+    v.pack(&g, &r);
+    assert_eq!(&g.map_pixels(&r, &v.dots)[off..off + 3], team_rgb);
+    assert_eq!(v.flags.len() / 16, 3 * (g.s.soldier_count() + 1));
+    for t in [1, 20 * 120, 20 * 3600] {
+        g.s.step = t;
+        assert!(!g.s.night(&r));
+    }
+}
+
+#[test]
+fn eliminated_player_watches_a_teammate_win_after_reload() {
+    let (r, mut g) = setup();
+    let mut open = lobby(&r, 0, 3, true, false);
+    open.towns[1].team = 1;
+    open.open(&mut g, &r).unwrap();
+    let [a, b, c] = [SeatId(0), SeatId(1), SeatId(2)];
+    g.s.sites.iter_mut().find(|v| v.seat == a).unwrap().hp = 0.;
+    g.step(&r);
+    assert!(g.s.watching());
+    assert!(g.command(&r, r#"{"op":"send_resources","to":1,"gold":5,"wood":0}"#).is_err());
+    assert!(g.s.visible(g.s.base(b).unwrap().p));
+    assert!(!g.s.visible(g.s.base(c).unwrap().p));
+    assert_eq!(g.s.seats[a].record.ruins, 1);
+    g.load(&r, &g.save()).unwrap();
+    for _ in 0..50 {
+        g.step(&r)
+    }
+    assert!(g.s.watching());
+    g.s.sites.iter_mut().find(|v| v.seat == c && v.k == CC).unwrap().hp = 0.;
+    g.step(&r);
+    assert_eq!(g.s.end, 1);
+    let summary: serde_json::Value = serde_json::from_str(&g.summary(&r)).unwrap();
+    let table = &summary["company"]["scores"];
+    assert_eq!(table.as_array().unwrap().len(), 4);
+    assert_eq!(table[a.index()]["won"], true);
+    assert_eq!(table[a.index()]["time"], 1);
+    assert_eq!(table[a.index()]["ruins"], 1);
+    assert_eq!(table[b.index()]["time"], 52);
+    assert_eq!(table[c.index()]["ruins"], 1);
+    assert_eq!(table[c.index()]["won"], false);
+}

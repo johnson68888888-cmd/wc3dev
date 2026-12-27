@@ -37,7 +37,7 @@ func select_at(p:Vector2,add:bool)->void:
   return
  var b:Dictionary=ui.foreign_site(p)
  if not b.is_empty():
-  game.order({"op":"pick","id":b.id})
+  game.order({"op":"pick","id":int(b.id)})
   return
  var point:Vector2=game.world.ground(p)
  game.order({"op":"select","lo":[point.x,point.y],"hi":[point.x,point.y],"add":add})

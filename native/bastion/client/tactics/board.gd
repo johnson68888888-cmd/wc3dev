@@ -118,7 +118,7 @@ func order_marks()->void:
   var radius:float=clampf(rules.units[focus.k].body*1.55,.45,4.6)
   var points:=PackedVector2Array()
   for j in 33:points.append(map_view.pixel(loc+Vector2.from_angle(j*TAU/32.)*radius,.09))
-  draw_polyline(points,EMBER,1.6,true)
+  draw_polyline(points,EMBER if focus.hostile else BLUE,1.6,true)
 
 func fort_card(b:Dictionary)->void:
  var d:Dictionary=rules.buildings[b.k]
@@ -148,8 +148,9 @@ func enemy_card(u:Dictionary)->void:
  var boss:bool=leader or u.k==Ids.unit("plague-king")
  var side:="灾厄" if leader else ("营地守军" if u.camp else "尸潮")
  tx(caption,400,733,22,TITLE,title)
- tx(side,757-body.get_string_size(side,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x,734,15,EMBER)
- bar(Rect2(400,761,357,11),u.hp/u.max,EMBER)
+ if state.company.multiple and state.company.flags[u.seat].city:side="敌方部队" if u.hostile else "友方部队"
+ tx(side,757-body.get_string_size(side,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x,734,15,EMBER if u.hostile else BLUE)
+ bar(Rect2(400,761,357,11),u.hp/u.max,EMBER if u.hostile else BLUE)
  tx("生命 %d / %d"%[ceili(u.hp),u.max],401,797,16,INK)
  tx("护甲 %s"%measure(u.armor),643,797,16,DIM)
  tx("基础攻击 %d      射程 %s      移速 %.1f"%[u.damage,measure(u.range),u.speed],401,828,15,INK)

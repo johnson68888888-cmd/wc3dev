@@ -228,8 +228,8 @@ impl Sim {
             (r.units[k].gold, r.units[k].wood)
         }
     }
-    pub fn hero_pose(&self, r: &Rules) -> Option<f32> {
-        let c = self.s.seats[self.s.acting].leader.cast?;
+    pub fn hero_pose(&self, r: &Rules, owner: SeatId) -> Option<f32> {
+        let c = self.s.seats[owner].leader.cast?;
         let a = r.champion.spells[c.skill].animation.as_ref()?;
         let age = (self.s.step - c.start) as f32 * DT;
         let mut t = (a.start + age * a.speed) / a.length.max(DT);
