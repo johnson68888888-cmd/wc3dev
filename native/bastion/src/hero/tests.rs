@@ -207,3 +207,20 @@ fn training_never_changes_campaign_start() {
     g.start(&r, 3, 1., false);
     assert!(g.save() == original)
 }
+#[test]
+fn soldiers_rest_beside_shelter_until_a_foe_comes_close() {
+    let (r, mut g) = setup();
+    g.start(&r, 77, 1., false);
+    g.s.units.clear();
+    let home = g.s.sites.iter().find(|b| b.k == CC).unwrap().p;
+    let rest = &r.soldier.rest;
+    g.s.spawn(&r, g.s.acting, UnitKind::RANGER, home.offset(rest.r - 1., 0.), false);
+    g.s.spawn(&r, g.s.acting, UnitKind::RANGER, home.offset(rest.r + 1., 0.), false);
+    g.near.rebuild(&g.s.units);
+    let [near, far] = [g.s.units[0], g.s.units[1]];
+    assert_eq!(g.rest(&r, &near), near.max * rest.core);
+    assert_eq!(g.rest(&r, &far), 0.);
+    enemy(&r, &mut g, UnitKind::FATTY, near.pos.offset(rest.calm - 1., 0.));
+    g.near.rebuild(&g.s.units);
+    assert_eq!(g.rest(&r, &near), 0.);
+}

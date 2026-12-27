@@ -204,7 +204,7 @@ impl Sim {
                 let lead = !led && self.ui.lead == Some(u.k);
                 if n == 0 || lead {
                     led |= lead;
-                    first = json!({"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"score":u.score})
+                    first = json!({"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"rest":self.rest(r,u),"score":u.score})
                 }
                 n += 1;
             }
