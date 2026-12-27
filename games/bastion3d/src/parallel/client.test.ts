@@ -10,6 +10,7 @@ import { G } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { Authority } from './authority.ts';
+import { captureCheckpoint } from './checkpoint.ts';
 import { BattleClient } from './client.ts';
 import { BattleWriter } from './frame.ts';
 import type { BattleReply, BattleRequest, Turn } from './protocol.ts';
@@ -213,6 +214,32 @@ it('does not mistake outstanding turns or command-only replies for completed ste
   client.tick(loop, loop.dt, WATCH.normal);
   expect(client.progress).toBe(1);
   client.close();
+});
+
+it('keeps the last acknowledged checkpoint across a bad cursor, late packets and unsent input', () => {
+  const { client, port, loop, ready } = session();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  ready();
+  const writer = new BattleWriter();
+  const old = captureCheckpoint();
+  for (let i = 0; i < 2; i++) {
+    client.tick(loop, loop.dt, 1);
+    const { step, reuse } = port.turn();
+    simStep(loop.dt);
+    port.emit({ type: 'picture', step, frame: structuredClone(writer.write(reuse)), errors: [], log: [] });
+    const save = captureCheckpoint();
+    port.emit({ type: 'checkpoint', save, god: false, logged: i });
+  }
+  port.emit({ type: 'checkpoint', save: old, god: false, logged: 0 });
+  expect(client.stats.checkpoints).toBe(1);
+  expect(client.stats.checkpointStep).toBe(1);
+  const done = vi.fn();
+  command({ t: 'halt', ids: [SOL[0].id], kind: 'hold' }, done);
+  port.onmessageerror?.();
+  expect(client.stats.recoverySteps).toBe(1);
+  expect(G.step).toBe(2);
+  expect(done).toHaveBeenCalledOnce();
+  expect(CMD.log.map((e) => e.step)).toEqual([2]);
 });
 
 it('ignores a hidden-tab time jump but restores the battle after an unresponsive worker', () => {

@@ -97,8 +97,13 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
   Send orders through the command channel. Wait for acceptance before applying side effects. Ask the owner
   for saves and replay hashes. The display copy omits simulation-only state such as pending path nodes.
 - Transfer the live columns by `postMessage` in two reusable buffers. Include new display state in
-  `parallel/frame.ts` and test its round trip. Keep the full checkpoint for recovery if the Worker stops.
-  Single-file hosting cannot set the COOP/COEP headers required by SharedArrayBuffer.
+  `parallel/frame.ts` and test its round trip. Single-file hosting cannot set the COOP/COEP headers
+  required by SharedArrayBuffer.
+- Refresh the recovery checkpoint at least every 30 seconds of game time. The host can request it earlier
+  under load. Send the picture first and transfer only the snapshot's own arrays. The host keeps the
+  command log and accepts a checkpoint only at its matching step and log cursor. On failure replay the
+  suffix, including commands accepted during pause, then retry outstanding orders. The ten-minute
+  browser test in `e2e/determinism-battle-recovery.spec.ts` reports the cost and checks the hash and the log.
 - Work that would block a frame and need not touch the live game runs in a Worker on its own copy of the sim modules
   (bastion3d `preview-worker.ts` lays out lobby maps); import with `?worker&inline` (single file), list the worker in
   the sim tsconfig.

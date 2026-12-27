@@ -84,6 +84,10 @@ export const BATTLE_THREAD = {
   budgetMs: 4,
   pressure: 10,
   timeoutMs: 15000,
+  // At most 30 simulated seconds. In a dense siege refresh earlier to limit recovery CPU work.
+  checkpointSeconds: 30,
+  checkpointWorkMs: 180,
+  checkpointMinSteps: 10,
 } as const;
 
 /** Volume sliders: sfx bus, the pref that keeps it, label; 0–100 % in `VOLUME_STEP` steps. */

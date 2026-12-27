@@ -9,12 +9,12 @@ import { DEV, G } from '../sim/game-state.ts';
 import { SIM_HZ } from '../sim/sim.ts';
 import { followLog } from './authority.ts';
 import BattleWorker from './battle-worker.ts?worker&inline';
-import { type Checkpoint, captureCheckpoint, resumeCheckpoint } from './checkpoint.ts';
+import { captureCheckpoint, resumeCheckpoint } from './checkpoint.ts';
 import { BattleClock } from './clock.ts';
 import { BattleFiles } from './files.ts';
 import { receiveFrame } from './frame.ts';
 import { BattleStats } from './metrics.ts';
-import type { Accepted, BattleReply, BattleRequest, Picture } from './protocol.ts';
+import type { Accepted, BattleReply, BattleRequest, Picture, RecoveryPoint } from './protocol.ts';
 import { BattleTraffic } from './traffic.ts';
 
 type Click = { cmd: Cmd; done?: () => void; time: number };
@@ -30,8 +30,7 @@ export interface BattleHooks {
 
 export class BattleClient {
   private readonly port: Worker;
-  private base?: Checkpoint;
-  private god = false;
+  private base?: RecoveryPoint;
   private boundary = 0;
   private readonly hooks: BattleHooks;
   private readonly files = new BattleFiles();
@@ -56,7 +55,7 @@ export class BattleClient {
   constructor(hooks: BattleHooks, port: Worker = new BattleWorker()) {
     this.hooks = hooks;
     this.port = port;
-    this.port.onmessage = (e: MessageEvent<BattleReply>) => this.accept(e.data);
+    this.port.onmessage = (e: MessageEvent<BattleReply>) => this.accept(e);
     this.port.onerror = (e) => {
       e.preventDefault();
       this.fail(e.message || 'Battle worker stopped');
@@ -72,11 +71,11 @@ export class BattleClient {
   private handoff(): void {
     if (this.phase !== 'starting') throw Error('Duplicate battle preparation');
     this.boundary = performance.now();
-    this.base = captureCheckpoint();
-    this.god = DEV.god;
-    this.settled = G.step;
+    const save = captureCheckpoint();
+    this.stats.checkpointStep = this.settled = G.step;
     this.delivered = CMD.log.length;
-    this.post({ type: 'start', save: this.base, lang: currentLang(), god: this.god });
+    this.base = { type: 'checkpoint', save, god: DEV.god, logged: this.delivered };
+    this.post({ type: 'start', save, lang: currentLang(), god: DEV.god });
     this.stats.copy = performance.now() - this.boundary;
     this.phase = 'switching';
     routeInput((c, done) => this.order(c, done));
@@ -85,7 +84,7 @@ export class BattleClient {
   private post(request: BattleRequest): void {
     this.port.postMessage(request);
   }
-  private accept(m: BattleReply): void {
+  private accept(event: MessageEvent<BattleReply>): void {
     if (this.phase === 'failed' || this.phase === 'closed') return;
     if (G.map !== this.spec) {
       this.close();
@@ -94,7 +93,9 @@ export class BattleClient {
     const begin = performance.now();
     this.waitMs = 0;
     try {
+      const m = event.data;
       if (m.type === 'prepared') this.handoff();
+      else if (m.type === 'checkpoint') this.checkpoint(m, begin);
       else if (m.type === 'ready') this.ready(m);
       else if (m.type === 'picture') {
         this.receiving = true;
@@ -106,6 +107,18 @@ export class BattleClient {
       this.fail(String(err));
     }
     this.spent += performance.now() - begin;
+  }
+  private checkpoint(point: RecoveryPoint, begin: number): void {
+    // FIFO puts the point just after its picture, before later input. A delayed or partial
+    // point must never replace the last usable one, including during a same-step order.
+    const step = point.save.g.step;
+    if (this.phase !== 'running' || step !== this.settled || point.logged !== this.delivered) return;
+    if (step <= this.stats.checkpointStep) return;
+    this.base = point;
+    this.stats.checkpointStep = step;
+    this.stats.checkpoints++;
+    this.stats.checkpointDelayMax = Math.max(this.stats.checkpointDelayMax, begin - this.traffic.lastPicture);
+    this.stats.checkpointHostMax = Math.max(this.stats.checkpointHostMax, performance.now() - begin);
   }
   private ready(a: Accepted): void {
     const stats = this.stats;
@@ -229,6 +242,7 @@ export class BattleClient {
     this.files.close();
   }
   private fail(reason: string): void {
+    const begin = performance.now();
     const recover = this.phase === 'running';
     const locked = this.owns;
     this.close();
@@ -237,8 +251,10 @@ export class BattleClient {
     console.warn(reason);
     if (!locked) return;
     if (recover && this.base) {
-      const log = CMD.log.slice(this.base.log.length, this.delivered);
-      resumeCheckpoint(this.base, this.god);
+      const { save, god, logged } = this.base;
+      this.stats.recoverySteps = this.settled - save.g.step;
+      const log = CMD.log.slice(logged, this.delivered);
+      resumeCheckpoint(save, god, logged);
       followLog(this.settled, log);
       this.hooks.recovered();
     }
@@ -246,6 +262,7 @@ export class BattleClient {
     this.retry(this.sent);
     this.retry(this.commands);
     this.hooks.changed();
+    this.stats.recoveryMs = performance.now() - begin;
   }
   private retry(orders: Click[]): void {
     for (const c of orders) {

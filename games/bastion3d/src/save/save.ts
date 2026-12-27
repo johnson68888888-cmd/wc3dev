@@ -163,16 +163,17 @@ export function saveGame(): Save {
   return captureGame(SOL.map((s) => ({ ...s, def: s.def.key })));
 }
 
-/** Worker handoff supplies the same soldiers in packed columns instead of an object graph. */
-export function captureGame<Army>(army: Army): GameSnapshot<Army> {
+/** Checkpoints leave unscheduled stumps alone. A refresh borrows live objects only until the
+ *  immediate postMessage, which clones them once. The host already owns the command log. */
+export function captureGame<Army>(army: Army, mode: 'save' | 'handoff' | 'refresh' = 'save'): GameSnapshot<Army> {
   // Typed-array slices & Z/P/vision save() already return fresh copies: keep them out of structuredClone to avoid
   // expensive double-copying of multi-megabyte map grids on every save.
-  const regrow = regrowSave(); // schedules fresh stumps (draws the regrow stream), so before rngStates()
-  const rest = structuredClone({
+  const regrow = mode === 'save' ? regrowSave() : TREE_FELLS.queue; // before rngStates()
+  const rest = {
     v: SAVE_VERSION,
     g: G,
     rng: rngStates(),
-    log: [...CMD.log],
+    log: mode === 'refresh' ? [] : [...CMD.log],
     sol: { next: SOL_IDS.next, list: army },
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key })),
     boss: BOSS,
@@ -182,9 +183,9 @@ export function captureGame<Army>(army: Army): GameSnapshot<Army> {
     sky: skySave(),
     arcane: arcaneSave(),
     calamity: calamitySave(),
-  });
+  };
   return {
-    ...rest,
+    ...(mode === 'refresh' ? rest : structuredClone(rest)),
     run: RUN.slice(),
     flow: saveGridInputs(),
     grid: {
@@ -224,7 +225,7 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
 }
 
 /** Restore an owned snapshot. Decode troops after the world and tech levels are in place. */
-export function restoreGame<Army>(s: GameSnapshot<Army>, restore: (army: Army) => void): void {
+export function restoreGame<Army>(s: GameSnapshot<Army>, restore: (army: Army) => void, logged?: number): void {
   if (s.v !== SAVE_VERSION) throw new Error(`save version ${s.v}, expected ${SAVE_VERSION}`);
   useMap(s.g.map);
   Object.assign(G, s.g);
@@ -233,7 +234,8 @@ export function restoreGame<Army>(s: GameSnapshot<Army>, restore: (army: Army) =
   CAMP.x = G.campX;
   CAMP.z = G.campZ;
   setRngStates(s.rng);
-  CMD.restore(s.log);
+  if (logged === undefined) CMD.restore(s.log);
+  else CMD.rewind(logged);
   EV.clear();
   noiseClear();
   Z.load(s.z);

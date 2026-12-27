@@ -1,9 +1,28 @@
 // Bounded FIFO for the battle channel. A second turn can only be an already due step
 // without commands. The first completed buffer is reusable as soon as its columns have been read.
+import { BATTLE_THREAD } from '../data/settings.ts';
 import type { Cmd } from '../sim/commands.ts';
+import { SIM_HZ } from '../sim/sim.ts';
 import type { Picture, Turn } from './protocol.ts';
 
+// Only the display reads the clock. The worker receives an ordered request tied to an
+// actual simulation step. Round trips intentionally overestimate cost with two turns in flight.
+export class CheckpointCadence {
+  private steps = 0;
+  cost = 0;
+  request(): boolean {
+    this.steps++;
+    const periodic = this.steps >= BATTLE_THREAD.checkpointSeconds * SIM_HZ;
+    const busy = this.steps >= BATTLE_THREAD.checkpointMinSteps && this.cost >= BATTLE_THREAD.checkpointWorkMs;
+    if (!periodic && !busy) return false;
+    this.steps = this.cost = 0;
+    return true;
+  }
+}
+
 export class BattleTraffic {
+  private readonly cadence = new CheckpointCadence();
+  lastPicture = 0;
   private front?: number;
   private next?: number;
   private readonly pool: ArrayBuffer[] = [];
@@ -21,6 +40,7 @@ export class BattleTraffic {
     else this.front = now;
     this.steps += Number(step);
     const turn: Turn = { type: 'turn', step, commands, reuse };
+    if (step && this.cadence.request()) turn.checkpoint = true;
     port.postMessage(turn, reuse ? [reuse] : []);
   }
 
@@ -30,6 +50,8 @@ export class BattleTraffic {
     if (this.front === undefined || m.step !== step || m.frame.world.step !== settled + Number(step))
       throw Error('Stale picture');
     const delay = now - this.front;
+    this.lastPicture = now;
+    if (step) this.cadence.cost += delay;
     this.front = this.next;
     this.next = undefined;
     if (this.steps) this.steps--;

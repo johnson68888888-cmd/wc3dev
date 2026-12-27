@@ -9,7 +9,7 @@ import type { Cmd } from '../sim/commands.ts';
 import type { Checkpoint } from './checkpoint.ts';
 import type { BattleFrame } from './frame.ts';
 
-export type Turn = { type: 'turn'; commands: Cmd[]; step: boolean; reuse?: ArrayBuffer };
+export type Turn = { type: 'turn'; commands: Cmd[]; step: boolean; checkpoint?: boolean; reuse?: ArrayBuffer };
 type Prepare = { type: 'prepare'; map: MapSpec };
 type Start = { type: 'start'; save: Checkpoint; god: boolean; lang: Lang };
 export type BattleRequest = Prepare | Start | Turn | { type: 'save' | 'replay'; id: number };
@@ -21,9 +21,11 @@ export interface Picture {
   step: boolean;
 }
 export type Accepted = { type: 'ready'; step: number; logged: number; hash: string };
+export type RecoveryPoint = { type: 'checkpoint'; save: Checkpoint; god: boolean; logged: number };
 export type BattleReply =
   | { type: 'prepared' }
   | Accepted
+  | RecoveryPoint
   | Picture
   | { type: 'save'; id: number; save: Save }
   | { type: 'replay'; id: number; file: ReplayFile };

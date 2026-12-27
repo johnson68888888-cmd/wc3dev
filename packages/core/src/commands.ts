@@ -42,6 +42,8 @@ export interface Commands<W, U extends Command> {
   clear(): void;
   /** Clears the queue and replaces the log (loading a save that carries its history). */
   restore(log: readonly Recorded<U>[]): void;
+  /** Restore a checkpoint whose command prefix is already in this log. */
+  rewind(length: number): void;
 }
 
 export function createCommands<W, U extends Command>(
@@ -89,6 +91,11 @@ export function createCommands<W, U extends Command>(
     clear() {
       queue.length = 0;
       log.length = 0;
+    },
+    rewind(length) {
+      if (!Number.isInteger(length) || length < 0 || length > log.length) throw new RangeError('Invalid log cursor');
+      queue.length = 0;
+      log.length = length;
     },
     restore(saved) {
       queue.length = 0;
