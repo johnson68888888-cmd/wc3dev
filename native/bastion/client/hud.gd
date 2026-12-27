@@ -1,5 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://tactics/board.gd"
+extends "res://tactics/deputy.gd"
 const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
 var tab:=0
@@ -45,6 +45,7 @@ func _draw()->void:
   siege_bar()
   panel_us=Time.get_ticks_usec()-panel_start
   supplies()
+  deputy_controls()
   bag_panel()
   gift_panel()
   school_panel()

@@ -62,6 +62,15 @@ func squad_selected(n:int,store:bool)->void:
   last_tap=now
 
 func strategic(id:String)->bool:
+ if id=="deputy":
+  var show:bool=not ui.deputy_open
+  cancel()
+  ui.deputy_open=show
+  return true
+ if id.begins_with("duty"):
+  var i:=int(id.right(1))
+  game.order({"op":"delegate","module":ui.DUTIES[i],"enabled":not game.s.deputy[i]})
+  return true
  if id=="north":
   game.world.bearing=0.
   game.world.tilt=0.

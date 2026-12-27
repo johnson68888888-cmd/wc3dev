@@ -9,6 +9,7 @@ func cancel()->void:
  ui.intent=""
  ui.placing=-1
  ui.academy=false
+ ui.deputy_open=false
  ui.queried=-1
  ui.laying=false
  ui.vertical=false

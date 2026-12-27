@@ -10,7 +10,7 @@ func key(e:InputEventKey)->void:
    ui.clear_view=false
    game.world.markers(false)
    ui.queue_redraw()
-  elif not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
+  elif ui.deputy_open or not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
   elif not game.dialog:action("menu")
   elif game.s.status==0:action("resume")
   return

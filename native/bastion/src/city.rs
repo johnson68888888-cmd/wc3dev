@@ -131,9 +131,9 @@ impl Sim {
         self.s.emit(Event::Removed(b.id));
         Ok(())
     }
-    pub fn repair(&mut self, r: &Rules, site: u32) -> Result<(), &'static str> {
+    pub fn repair_quote(&self, r: &Rules, site: u32) -> Result<(i32, i32), &'static str> {
         let i = self.site_index(site).ok_or("未选中建筑")?;
-        let b = &mut self.s.sites[i];
+        let b = &self.s.sites[i];
         let d = &r.buildings[b.k];
         let hp = b.max_hp(r, &self.s.seats[self.s.acting].tech);
         if !b.ready() || b.hp >= hp || b.repair {
@@ -141,7 +141,12 @@ impl Sim {
         }
         let cost = (1. - b.hp / hp) * r.build.repair_cost;
         let (gold, wood) = if b.k == CC { (r.studies.capital.gold, r.studies.capital.wood) } else { (d.gold, d.wood) };
-        let (g, w) = (math::ceil(gold as f32 * cost) as i32, math::ceil(wood as f32 * cost) as i32);
+        Ok((math::ceil(gold as f32 * cost) as i32, math::ceil(wood as f32 * cost) as i32))
+    }
+    pub fn repair(&mut self, r: &Rules, site: u32) -> Result<(), &'static str> {
+        let (g, w) = self.repair_quote(r, site)?;
+        let i = self.site_index(site).ok_or("未选中建筑")?;
+        let b = &mut self.s.sites[i];
         if self.s.seats[self.s.acting].gold < g || self.s.seats[self.s.acting].wood < w {
             return Err("修理资源不足");
         }

@@ -1,56 +1,186 @@
-//! Small test controller. Decision offsets depend only on the seat number and difficulty.
+//! One scheduled commander for AI seats and the opt-in deputy. Proposals never mutate the world.
 use super::*;
-use crate::math;
-use crate::{game::Sim, orders::Order};
-impl Sim {
-    pub fn think(&mut self, r: &Rules) {
-        for id in members(self.s.teams.ai) {
-            let s = &self.s.seats[id];
-            if s.eliminated || s.ai.next > self.s.step {
-                continue;
-            }
-            self.as_seat(id, |g| {
-                let delay = (6 - g.s.mode.slot(id).ai_level as u32) * CAPACITY as u32;
-                g.s.seats[id].ai.next = g.s.step + delay;
-                if let Some(cmd) = g.home_order(r)
-                    && g.ai_order(r, cmd).is_ok()
-                {
-                    g.s.seats[id].ai.actions += 1;
-                }
-            });
-        }
+use crate::{game::Sim, math, orders::Order, tactics::Intent};
+mod army;
+mod budget;
+mod city;
+mod economy;
+mod hero;
+mod recruit;
+mod sense;
+use budget::{Bid, Proposals};
+use sense::View;
+#[cfg(test)]
+mod games;
+#[cfg(test)]
+mod tests;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Domain {
+    Economy,
+    City,
+    Recruit,
+    Hero,
+    Army,
+}
+#[derive(Clone, Copy, Default, Serialize, Deserialize, Debug, PartialEq, Eq)]
+#[serde(transparent)]
+pub struct Orders([bool; 5]);
+impl Orders {
+    pub fn off(&self) -> bool {
+        self.0 == [false; 5]
     }
-    fn home_order(&self, r: &Rules) -> Option<Order> {
-        let id = self.s.acting;
-        let home = self.s.base(id)?.p;
-        for k in [Building::HOUSE, Building::BARRACKS] {
-            if self.s.sites.iter().any(|b| b.seat == id && b.k == k) {
-                continue;
-            }
-            let offset = (r.buildings[k].width % 2) as f32 * 0.5;
-            let p = P(math::floor(home.0) + offset, math::floor(home.1) + offset);
-            for (x, z) in [(6., 0.), (-6., 0.), (0., -6.), (6., -6.), (-6., -6.), (9., 6.), (-9., 6.)] {
-                let q = p.offset(x, z);
-                if self.placement(r, k, q, false).is_ok() {
-                    return Some(Order::Build { k, p: q, vertical: false });
-                }
-            }
-        }
-        let guards: Vec<_> = self
-            .s
-            .units
-            .iter()
-            .filter(|u| u.seat == id && u.alive() && !u.hold && u.goal.is_none() && !self.s.tactics.active(u.id))
-            .map(|u| u.id)
-            .collect();
-        if !guards.is_empty() {
-            return Some(Order::Hold { units: guards });
-        }
-        let b = self
-            .s
-            .sites
-            .iter()
-            .find(|b| b.seat == id && b.ready() && b.k == Building::BARRACKS && b.queue.is_empty())?;
-        Some(Order::Train { k: UnitKind::RANGER, site: b.id })
+    pub fn enabled(&self, d: Domain) -> bool {
+        self.0[d as usize]
+    }
+    pub fn set(&mut self, d: Domain, on: bool) {
+        self.0[d as usize] = on
+    }
+    pub fn next_turn(id: SeatId, t: u32) -> u32 {
+        t + 1 + (12 + id.0 as u32 - t % 12) % 12
     }
 }
+#[derive(Clone, Copy, Serialize, Deserialize)]
+pub struct Ping {
+    pub step: u32,
+    pub p: P,
+    pub help: bool,
+}
+#[derive(Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq, Debug)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Task {
+    #[default]
+    Home,
+    Guard,
+    Scout,
+    Capture,
+    Camp,
+    Assist,
+    Regroup,
+    Advance,
+    Retreat,
+}
+#[derive(Clone, Copy, Serialize, Deserialize)]
+pub(super) struct Intel {
+    id: u32,
+    p: P,
+    base: bool,
+    armed: bool,
+    seen: u32,
+}
+#[derive(Default, Clone, Serialize, Deserialize)]
+pub struct Plan {
+    pub turns: u32,
+    pub last: u32,
+    pub(super) task: Task,
+    pub point: P,
+    pub issued: u32,
+    pub scout: u32,
+    pub scout_due: u32,
+    pub patrol: u32,
+    pub hero_due: u32,
+    pub army_due: u32,
+    pub request_due: u32,
+    pub rally: u32,
+    pub previous: [i32; 2],
+    pub demand: [i32; 2],
+    pub measured: u32,
+    pub work: [u32; 5],
+    pub missions: [u32; 9],
+    intel: Vec<Intel>,
+}
+impl Mind {
+    pub fn valid(&self, s: &State) -> bool {
+        self.next < 101_000_000
+            && self.home <= s.next_id
+            && self.plan.as_ref().is_none_or(|m| {
+                m.turns <= s.step
+                    && m.last <= s.step
+                    && m.measured <= s.step
+                    && m.issued <= s.step
+                    && m.scout <= s.next_id
+                    && m.point.inside()
+                    && m.intel.len() <= 96
+                    && m.intel.iter().all(|i| i.id <= s.next_id && i.seen <= s.step && s.inside(i.p))
+                    && m.previous.iter().all(|v| (0..=100_000_000).contains(v))
+                    && m.demand.iter().all(|v| (0..=100_000_000).contains(v))
+            })
+    }
+}
+struct Pace {
+    interval: u32,
+    scouts: u32,
+    count: usize,
+    level: u8,
+}
+impl Pace {
+    fn for_level(level: u8) -> Self {
+        // All periods are multiples of twelve. A seat always keeps its own turn, even on a difficulty change.
+        let (interval, scouts, count) = match level {
+            1 => (72, 52, 1),
+            2 => (60, 37, 2),
+            3 => (48, 26, 3),
+            4 => (24, 17, 4),
+            _ => (12, 12, 5),
+        };
+        Self { interval, scouts: scouts * HZ, count, level }
+    }
+}
+impl Sim {
+    pub fn think(&mut self, r: &Rules) {
+        for id in self.s.live_seats() {
+            let a = &self.s.seats[id];
+            if a.ai.next > self.s.step || (!id.in_set(self.s.teams.ai) && a.ai.deputy.off()) {
+                continue;
+            }
+            self.as_seat(id, |g| g.commander(r));
+        }
+    }
+    fn commander(&mut self, r: &Rules) {
+        let id = self.s.acting;
+        let cfg = self.s.mode.slot(id);
+        let slots = if cfg.controller == Controller::Ai { Orders([true; 5]) } else { self.s.seats[id].ai.deputy };
+        let pace = Pace::for_level(if cfg.controller == Controller::Human { 3 } else { cfg.ai_level });
+        let mut plan = self.s.seats[id].ai.plan.take().unwrap_or_default();
+        self.s.seats[id].ai.next = self.s.step + pace.interval;
+        plan.turns += 1;
+        if let Some(view) = View::gather(self, r, &pace, &mut plan) {
+            let mut proposals = Proposals::default();
+            for (domain, propose) in MODULES {
+                if slots.enabled(domain) {
+                    proposals.domain = domain;
+                    propose(&view, &mut proposals)
+                }
+            }
+            let orders = proposals.allocate(&view);
+            self.carry_out(r, &mut plan, orders, pace.count);
+        }
+        self.s.seats[id].ai.plan = Some(plan);
+    }
+    fn carry_out(&mut self, r: &Rules, plan: &mut Plan, orders: Vec<Bid>, limit: usize) {
+        let t = self.s.step;
+        let mut count = 0;
+        let id = self.s.acting;
+        for bid in orders {
+            if count >= limit {
+                break;
+            }
+            if self.ai_order(r, bid.cmd, bid.domain).is_ok() {
+                plan.last = t;
+                plan.work[bid.domain as usize] += 1;
+                bid.success.apply(plan, t);
+                self.s.seats[id].ai.actions += 1;
+                count += 1;
+            }
+        }
+    }
+}
+type Advice = fn(&View<'_>, &mut Proposals);
+const MODULES: [(Domain, Advice); 5] = [
+    (Domain::Economy, economy::advise),
+    (Domain::City, city::advise),
+    (Domain::Recruit, recruit::advise),
+    (Domain::Hero, hero::advise),
+    (Domain::Army, army::advise),
+];

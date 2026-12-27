@@ -1,12 +1,13 @@
 //! Optional per-step accounting. Rows stay in native memory until the capture has stopped.
 use std::{fmt::Write, time::Instant};
 pub(crate) const DIGEST: usize = 18;
-pub(crate) const PACKET: usize = DIGEST + 1;
+pub(crate) const AI: usize = DIGEST + 1;
+pub(crate) const PACKET: usize = AI + 1;
 pub(crate) const SUMMARY: usize = PACKET + 1;
 pub(crate) const RADAR: usize = SUMMARY + 1;
 pub(crate) const COLUMNS: [&str; RADAR + 1] = [
     "economy", "flow", "waves", "spatial", "impacts", "fire", "hero", "frontier", "orders", "wild", "weapons", "lords",
-    "march", "hero_end", "losses", "loot", "crew", "vision", "digest", "packet", "summary", "radar",
+    "march", "hero_end", "losses", "loot", "crew", "vision", "digest", "ai", "packet", "summary", "radar",
 ];
 #[derive(Default)]
 pub struct Timing {

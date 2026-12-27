@@ -1,5 +1,6 @@
 //! A seat owns one independent economy, technology tree, vision mask, hero, inventory and controller memory.
 mod ai;
+pub use ai::{Domain, Orders, Ping};
 mod mode;
 mod outcome;
 use crate::model::*;
@@ -11,6 +12,10 @@ pub struct Mind {
     pub next: u32,
     pub actions: u32,
     pub home: u32,
+    #[serde(default, skip_serializing_if = "Orders::off")]
+    pub deputy: Orders,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Box<ai::Plan>>,
 }
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Seat {
@@ -26,6 +31,8 @@ pub struct Seat {
     pub frontier: crate::frontier::Territory,
     pub ai: Mind,
     pub grants: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ping: Option<Ping>,
     pub eliminated: bool,
     #[serde(skip)]
     pub sheet: crate::hero::Sheet,

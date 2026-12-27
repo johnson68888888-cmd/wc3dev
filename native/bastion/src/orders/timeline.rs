@@ -49,7 +49,7 @@ impl History {
 #[derive(PartialEq)]
 enum Source {
     Human,
-    Ai,
+    Ai(crate::seats::Domain),
     Auto,
     Replay,
 }
@@ -57,11 +57,22 @@ enum Source {
 impl Sim {
     fn dispatch(&mut self, r: &Rules, cmd: Stamped, source: Source) -> ResultText {
         let seat = cmd.seat;
-        let ai = matches!(source, Source::Ai | Source::Auto);
+        let ai = matches!(source, Source::Ai(_) | Source::Auto);
         let authorized = self.s.mode.valid_id(seat)
             && match source {
                 Source::Auto => self.s.teams.guided(seat) && matches!(cmd.input, Order::Cast { .. }),
-                Source::Ai => self.s.mode.slot(seat).controller == Controller::Ai,
+                Source::Ai(module) => {
+                    self.s.teams.guided(seat)
+                        && (self.s.mode.slot(seat).controller == Controller::Ai
+                            || self.s.seats[seat].ai.deputy.enabled(module))
+                        && !matches!(
+                            cmd.input,
+                            Order::Delegate { .. }
+                                | Order::Pause { .. }
+                                | Order::Speed { .. }
+                                | Order::Authorize { .. }
+                        )
+                }
                 Source::Human | Source::Replay => self.s.mode.slot(seat).controller == Controller::Human,
             };
         if !authorized {
@@ -82,8 +93,8 @@ impl Sim {
     pub fn auto_order(&mut self, r: &Rules, input: Order) -> ResultText {
         self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 1, input }, Source::Auto)
     }
-    pub fn ai_order(&mut self, r: &Rules, input: Order) -> ResultText {
-        self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 0, input }, Source::Ai)
+    pub fn ai_order(&mut self, r: &Rules, input: Order, module: crate::seats::Domain) -> ResultText {
+        self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 0, input }, Source::Ai(module))
     }
     pub fn submit(&mut self, r: &Rules, seat: SeatId, input: Order) -> ResultText {
         let sequence = self.history.orders.last().map_or(1, |c| c.sequence.saturating_add(1));
