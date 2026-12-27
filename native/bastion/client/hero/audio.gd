@@ -29,6 +29,7 @@ func prepare(world)->void:
  for i in 22:
   var s:=AudioStreamPlayer3D.new()
   s.unit_size=20.
+  s.bus="Effects"
   s.max_distance=180.
   s.attenuation_filter_cutoff_hz=18500
   s.panning_strength=1.7
@@ -36,6 +37,7 @@ func prepare(world)->void:
   add_child(s)
   heads.append(s)
  rotor.unit_size=19.
+ rotor.bus="Effects"
  rotor.volume_db=-11.
  rotor.max_distance=135.
  rotor.stream=clip("cast-cyclone",0)

@@ -2,6 +2,7 @@
 extends "res://world/roster.gd"
 const Ids=preload("res://identity.gd")
 const Field=preload("res://world/surface.gd")
+const Prefs=preload("res://ui/prefs.gd")
 const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
 var loot:=preload("res://gear/trophies.gd").new()
@@ -90,6 +91,7 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
   var player:=AudioStreamPlayer.new()
   player.stream=AudioStreamWAV.load_from_file(folder+key+".wav")
   player.volume_db=-8.
+  player.bus="Effects"
   add_child(player)
   sound[key]=player
   last_sound[key]=0
@@ -166,7 +168,7 @@ var pinned:=Vector2.ZERO
 var pointer:=Vector2.ZERO
 
 func wheel(p:Vector2,factor:float)->void:
- reach_for=clampf((zoom if reach_for<0. else reach_for)*factor,10.,156.)
+ reach_for=clampf((zoom if reach_for<0. else reach_for)*factor,Prefs.CAM_LOW,maxf(zoom,Prefs.of("camMax")))
  pointer=p
  pinned=ground(p)
 
@@ -179,6 +181,24 @@ func glide(dt:float)->bool:
  camera_update()
  focus+=pinned-ground(pointer)
  return true
+
+# Heavy blows and falling buildings move the camera a little, less the farther away they are.
+var quake:=0.
+var shaken:=0
+func jolt(p:Vector2,power:float)->void:
+ if Prefs.of("shake"):quake=maxf(quake,power*clampf(1.4-p.distance_to(focus)/zoom,0.,1.))
+
+func felt(v:Dictionary)->void:
+ if v.key.begins_with("calamity:") or v.key in ["rockfall","fault","meteor","pierceBoom"]:jolt(Vector2(v.p[0],v.p[1]),1.)
+
+func sway()->void:
+ var now:=Time.get_ticks_msec()
+ quake*=exp(-.005*mini(now-shaken,200))
+ shaken=now
+ if quake<.02:quake=0.
+ var t:=now*.02
+ cam.h_offset=quake*.6*sin(t*1.7+sin(t))
+ cam.v_offset=quake*.6*sin(t*2.3+1.)
 
 func markers(hidden:bool)->void:
  hide_marks=hidden
@@ -239,6 +259,7 @@ func present_part(k:int,part:String,buf:PackedFloat32Array)->void:
  upload(squads[part],buf)
 
 func animate(back:float)->void:
+ if quake>0. or cam.h_offset!=0.:sway()
  if curses:curses.present(current,back)
  field.flow(self,maxf(0.,current.step-back)*.05)
  halls.animate(maxf(0.,current.step-back)*.05)
@@ -272,6 +293,7 @@ func load_land(meta)->void:
  field=Field.new()
  add_child(field)
  field.setup(self,meta)
+ Prefs.land()
 
 func daylight(latest:Dictionary)->void:
  field.reveal(self,latest.vision)

@@ -1,16 +1,18 @@
 # One 20 Hz authoritative clock. Rendering may interpolate, but never advances a separate world.
 extends "res://stream.gd"
-const Ids=preload("res://identity.gd")
+const Prefs=preload("res://ui/prefs.gd")
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
  live_qa=args.has("thread") or args.has("campaign") or args.has("lineup") or args.has("company") or args.has("ui")
  if qa:slot=args[1].path_join("qa-save.v9")
+
+ Prefs.open(self,args[1].path_join("qa-prefs.json") if qa else "user://prefs.json")
  if not load_catalog():return
  levels=catalog.levels
  hud.sheet_maps=catalog.maps
  for u in catalog.units:unit_names.append(u.name)
- saved=FileAccess.file_exists(slot) and not qa
+ if not qa:scan_slots()
  var layer:=CanvasLayer.new()
  add_child(layer)
  layer.add_child(hud)
@@ -20,6 +22,7 @@ func _ready()->void:
   print(sim.problems())
   hud.say(sim.problems().get_slice("\n",0))
   hud.expire=Time.get_ticks_msec()+9000
+ Prefs.apply_all()
  controls.game=self
  controls.ui=hud
  if not qa:controls.action("new")
@@ -79,6 +82,7 @@ func load_catalog()->bool:
   return false
  catalog=JSON.parse_string(data)
  Ids.load_rows(catalog)
+ adopted={"preset":"core:standard","options":{}}
  sim.configure(PackedFloat32Array(),PackedFloat32Array(),folder)
  return true
 
@@ -86,8 +90,9 @@ func close()->void:
  if mode=="battle" and not dialog and not qa:
   controls.action("menu")
   return
- if mode=="battle" and dialog and s.status==0 and not qa:
-  hud.say("请先返回主菜单，再退出游戏")
+ if mode=="battle" and s.status==0 and not qa:
+  hud.sheet="exit"
+  hud.queue_redraw()
   return
  shutdown(0)
 
@@ -103,6 +108,17 @@ func shutdown(code:int)->void:
 func open_game(id:String)->void:
  if writing:return
  var from_dialog:=mode=="battle" and id=="load"
+ var again:=id=="again"
+ if again:id=opening.id if not opening.is_empty() else current_run()
+ var start:Dictionary=opening.start if again and not opening.is_empty() else mission(id)
+ # A campaign takes the player's world rules, a save brings its own, drills use the plain ones.
+ var before:=adopted
+ var rules:={"preset":"core:standard","options":{}}
+ var head=slots[reading] if id=="load" else null
+ if again:rules=adopted
+ elif id in ["found","arena"]:rules=Prefs.rules
+ elif head!=null and head.get("rules") is Dictionary:rules=head.rules
+ hud.sheet=""
  choosing=false
  apocalypse=false
  mode="loading"
@@ -114,14 +130,20 @@ func open_game(id:String)->void:
   add_child(world)
   if not sim and not load_catalog():return
   world.prepare(folder,sim,catalog)
+ if not adopt(rules):
+  menu()
+  return
  if not qa or live_qa or threaded:
-  if not await launch_world(mission(id)):
+  if not await launch_world(start):
+   if sim:adopt(before)
    if from_dialog and world:
     mode="battle"
     dialog=true
     hud.queue_redraw()
    else:menu()
    return
+ if id=="load":opening=Prefs.whole(head.get("opening",{})) if head!=null else {}
+ else:opening={"id":id,"start":start}
  if id!="load":
   world.bearing=0.
   world.tilt=0.
@@ -131,13 +153,13 @@ func open_game(id:String)->void:
    hud.say("存档无法读取")
    return
  elif id=="found":
-  var problem:String="" if threaded else sim.council(JSON.stringify(mission(id)))
+  var problem:String="" if threaded else sim.council(JSON.stringify(start))
   if problem!="":
    menu()
    hud.say(problem)
    return
-  world.zoom=27.
-  world.focus=hud.home+Vector2(0.,1.4)
+  world.zoom=Prefs.of("camDefault")
+  world.focus=Vector2(start.p[0],start.p[1])+Vector2(0.,1.4)
  elif id in ["five","invasion"]:
   var packet:=PackedFloat32Array() if threaded else FileAccess.get_file_as_bytes(folder+"formation.bin").to_float32_array()
   if not threaded and not sim.five(packet,1 if id=="five" else 2,level):
@@ -147,7 +169,7 @@ func open_game(id:String)->void:
   world.focus=Vector2(0.,8.)
   world.zoom=122.
  elif id.begins_with("drill"):
-  var drill:=mission(id)
+  var drill:=start
   var opponent:int=drill.opponent
   hud.opponent=opponent
   if not threaded:
@@ -159,7 +181,7 @@ func open_game(id:String)->void:
  else:
   var heavy:bool=id=="mass"
   if not threaded:sim.begin(3,levels[level].v,heavy)
-  world.zoom=115. if heavy else 23.
+  world.zoom=115. if heavy else Prefs.of("camDefault")
   world.focus=Vector2(.5,0. if heavy else 1.85)
  enter()
 
@@ -173,7 +195,12 @@ func enter()->void:
  hud.company_open=true
  hud.tab=0
  hud.build_page=0
- hud.minimum=0
+ hud.minimum=int(Prefs.of("lootMin"))
+ hud.sheet=""
+ Prefs.scale()
+ Prefs.apply("sound")
+ Prefs.marks()
+ blurred=false
  hud.bag_page=0
  hud.topic=0
  hud.clear_view=false
@@ -196,6 +223,7 @@ func enter()->void:
  if qa and not live_qa:paused=true
  elif not paused and (qa or (s.step==0 and (s.trial or s.war.mode>0))):set_pause(true)
  selection_tab()
+ Prefs.apply("salvage")
  Engine.max_fps=0
  stamp=Time.get_ticks_usec()
  hud.queue_redraw()
@@ -223,6 +251,9 @@ func menu()->void:
   world.silence()
   world.hide()
  Engine.max_fps=60
+ hud.sheet=""
+ Prefs.scale()
+ Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
  if not qa:controls.action("new")
  hud.queue_redraw()
 
@@ -241,21 +272,29 @@ func refresh(force:=false,packet:=false)->void:
    var delivery:Dictionary=JSON.parse_string(batch)
    latest.effects=delivery.active
    if delivery.wave!=null:alert_until=int(latest.step)+115
-   for sample in delivery.sounds:world.play(sample[0])
+   for sample in delivery.sounds:
+    world.play(sample[0])
+    if sample[0]=="crash":world.jolt(world.focus,.35)
+   for voice in delivery.voices:world.felt(voice)
    world.voices.pending.append_array(delivery.voices)
   if force or last_status<0 or (fresh_map if threaded else latest.step>=last_status+4):
    world.tiny_map()
    world.update_trees()
    last_status=int(latest.step)
   world.daylight(latest)
-  if s.is_empty() or latest.cargo!=s.cargo:latest.items=JSON.parse_string(sim.cargo())
+  if s.is_empty() or latest.cargo!=s.cargo:
+   latest.items=JSON.parse_string(sim.cargo())
+   hud.collect(latest)
   else:latest.items=s.items
   if latest.company.watch and (s.is_empty() or not s.company.watch):
    controls.cancel()
    hud.company_open=true
   s=latest
   world.current=latest
-  if s.status!=0:dialog=true
+  if s.status!=0:
+   if not dialog or hud.sheet!="":hud.sheet=""
+   dialog=true
+   hud.honour(s)
   world.buildings(s.sites)
   hud.follow_lord()
   world.troops()
@@ -284,21 +323,16 @@ func _process(delta:float)->void:
   hud.expire=0
   hud.queue_redraw()
  if mode!="battle":return
+ Prefs.watch(delta)
+ var held:bool=Prefs.of("lockMouse") and not dialog and not qa and get_window().has_focus()
+ if (Input.mouse_mode==Input.MOUSE_MODE_CONFINED)!=held:Input.mouse_mode=Input.MOUSE_MODE_CONFINED if held else Input.MOUSE_MODE_VISIBLE
  world.voices.sync(s,paused or dialog,Hud.SPEEDS[speed])
  var now:=Time.get_ticks_usec()
  var dt:float=pace((now-stamp)/1000000.)
  stamp=now
  if not dialog:
-  var move:=Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
-   int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
-  if s.count==0 and not Input.is_key_pressed(KEY_CTRL):
-   move+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
-    int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+  steer(delta)
   if world.glide(delta):controls.aim()
-  if move!=Vector2.ZERO:
-   hud.follow=-1
-   world.focus+=move.normalized().rotated(-world.bearing)*world.zoom*.6*delta
-   controls.aim()
  if threaded:tick(dt)
  elif not dialog:
   if not paused:tick(dt)
@@ -306,6 +340,36 @@ func _process(delta:float)->void:
  if hud.ping_until>0:
   if Time.get_ticks_msec()>=hud.ping_until:hud.ping_until=0
   hud.queue_redraw()
+
+# Keys and the window's edges move the camera, C and V turn it.
+const EDGE=6.7
+var inside:=true
+var blurred:=false
+func steer(delta:float)->void:
+ var speed_of:float=Prefs.of("camSpeed")
+ var move:=Vector2(int(Prefs.held("camRight"))-int(Prefs.held("camLeft")),int(Prefs.held("camDown"))-int(Prefs.held("camUp")))
+ if not qa and inside and get_window().has_focus():
+  var p:=get_viewport().get_mouse_position()
+  var size:=get_viewport().get_visible_rect().size
+  move+=Vector2(int(p.x>=size.x-EDGE)-int(p.x<=EDGE),int(p.y>=size.y-EDGE)-int(p.y<=EDGE))
+ var turn:=int(Prefs.held("turnLeft"))-int(Prefs.held("turnRight"))
+ if move==Vector2.ZERO and turn==0:return
+ hud.follow=-1
+ world.bearing=wrapf(world.bearing+turn*1.6*delta,-PI,PI)
+ world.focus+=move.limit_length().rotated(-world.bearing)*world.zoom*.9*speed_of*delta
+ controls.aim()
+
+func _notification(what:int)->void:
+ match what:
+  NOTIFICATION_WM_MOUSE_ENTER:inside=true
+  NOTIFICATION_WM_MOUSE_EXIT:inside=false
+  NOTIFICATION_APPLICATION_FOCUS_OUT:
+   if mode=="battle" and Prefs.of("pauseOnBlur") and not (qa or paused or dialog) and s.status==0:
+    blurred=true
+    set_pause(true)
+  NOTIFICATION_APPLICATION_FOCUS_IN:
+   if blurred and mode=="battle" and paused:hud.say("已暂停")
+   blurred=false
 
 func _input(event:InputEvent)->void:
  if mode!="loading" and is_node_ready():controls.process(event)

@@ -1,7 +1,17 @@
 extends "res://tactics/orders.gd"
+var bookmarks:={}
 
+func pace_step(up:int)->void:
+ action("speed"+str(clampi(game.speed+up,0,4)))
+
+# Every key goes through the table in ui/prefs.gd. Digits, Esc, Alt, F4 to F8 and F11 are fixed.
 func key(e:InputEventKey)->void:
+ if e.keycode==KEY_ALT and game.mode=="battle":
+  game.world.loot.update(game.s)
+  ui.queue_redraw()
  if not e.pressed or e.echo:return
+ if ui.menu_key(e):return
+ var id:String=ui.Prefs.action_of(e)
  if e.keycode==KEY_F11:action("full")
  if game.mode=="menu" and e.keycode==KEY_ESCAPE:action("back")
  if game.mode!="battle":return
@@ -12,48 +22,70 @@ func key(e:InputEventKey)->void:
    ui.queue_redraw()
   elif ui.marking or ui.deputy_open or not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
   elif not game.dialog:action("menu")
-  elif game.s.status==0:action("resume")
   return
- if e.keycode==KEY_F9:action("load")
  if game.dialog:return
- if e.keycode==KEY_F10:
+ if id=="load":
+  action("load")
+  return
+ if id=="bare":
   cancel()
   ui.clear_view=not ui.clear_view
   game.world.markers(ui.clear_view)
   ui.queue_redraw()
   return
- if e.keycode==KEY_HOME:
-  game.world.bearing=0.
-  game.world.tilt=0.
-  aim()
+ if id=="north":
+  strategic("north")
   return
  if e.keycode==KEY_F4 and game.s.war.mode>0:action("panout")
- if game.s.company.watch and e.keycode not in [KEY_F5,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_5]:return
- if e.keycode==KEY_F3:
-  action("academy")
+ if e.keycode>=KEY_F5 and e.keycode<=KEY_F8:
+  bookmark(e.keycode-KEY_F5+1,e.shift_pressed)
   return
- if ui.academy and e.keycode not in [KEY_F5,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_5]:return
- if not ui.clear_view and gear_keys(e):return
- if not (ui.gifts or ui.academy or ui.inventory) and tactics_key(e):return
- if ui.placing==Ids.site("gate") and e.keycode==KEY_R:
+ match id:
+  "pause","save":
+   action(id)
+   return
+  "faster":
+   pace_step(1)
+   return
+  "slower":
+   pace_step(-1)
+   return
+ if game.s.company.watch:return
+ if id=="academy":
+  action(id)
+  return
+ if ui.academy:return
+ if not ui.clear_view and gear_keys(id):return
+ if ui.gifts or ui.inventory:return
+ if ui.placing==Ids.site("gate") and ui.Prefs.code_of(e)==KEY_R:
   ui.vertical=not ui.vertical
   aim()
   return
- if ui.picked_hero() and e.keycode in ui.KEYS:
-  var j:int=ui.KEYS.find(e.keycode)
+ if id.begins_with("skill"):
+  if not ui.picked_hero():return
+  var j:=int(id.right(1))
   if e.shift_pressed:game.order({"op":"toggle","slot":j})
-  elif e.ctrl_pressed or Input.is_key_pressed(KEY_O):game.order({"op":"learn","slot":j})
+  elif e.ctrl_pressed or ui.Prefs.held("learn"):game.order({"op":"learn","slot":j})
   else:ability(j)
   return
- match e.keycode:
-  KEY_SPACE:action("pause")
-  KEY_F1:action("hero")
-  KEY_F2:action("home")
-  KEY_F5:action("save")
-  KEY_H:action("hold")
-  KEY_X:action("stop")
-  KEY_B:action("tab0")
-  KEY_1,KEY_2,KEY_3,KEY_5:action("speed"+str(mini(e.keycode-KEY_0,4)))
+ if tactics_key(e,id):return
+ if id=="tab0":action(id)
+
+func bookmark(n:int,keep:bool)->void:
+ var w=game.world
+ if keep:
+  bookmarks[n]=[w.focus,w.zoom,w.bearing,w.tilt]
+  ui.say("镜头书签 %d 已存储"%n)
+ elif bookmarks.has(n):
+  var b:Array=bookmarks[n]
+  ui.follow=-1
+  w.reach_for=-1.
+  w.focus=b[0]
+  w.zoom=b[1]
+  w.bearing=b[2]
+  w.tilt=b[3]
+  aim()
+ else:ui.say("镜头书签 %d 还是空的，按 Shift 加 F%d 存储"%[n,n+4])
 
 func process(e:InputEvent)->void:
  if e is InputEventKey:
@@ -62,9 +94,11 @@ func process(e:InputEvent)->void:
  if not e is InputEventMouse:return
  var p:Vector2=e.position
  ui.pointer=p
+ if ui.menu_mouse(e):return
  var id:String=ui.hit(p)
  var battle:bool=game.mode=="battle" and not game.dialog
  var w=game.world
+ var sense:float=ui.Prefs.of("mouseSens")
  if e is InputEventMouseMotion:
   if id!=ui.hover:
    ui.hover=id
@@ -74,8 +108,8 @@ func process(e:InputEvent)->void:
   if game.paused:ui.queue_redraw()
   if pan or mini_drag:ui.follow=-1
   if pan and orbiting:
-   w.bearing=wrapf(w.bearing-e.relative.x*.007,-PI,PI)
-   w.tilt=clampf(w.tilt+e.relative.y*.004,-.29,.32)
+   w.bearing=wrapf(w.bearing-e.relative.x*.007*sense,-PI,PI)
+   w.tilt=clampf(w.tilt+e.relative.y*.004*sense,-.29,.32)
   elif pan:w.focus-=Vector2(e.relative.x,e.relative.y/sin(w.pitch)).rotated(-w.bearing)*w.zoom/1000.
   if mini_drag:w.focus=(p-ui.MAP.get_center())/ui.MAP.size*w.span
   if ui.drag or ui.placing>=0 or ui.casting>=0 or pan or mini_drag:aim()
@@ -131,7 +165,7 @@ func process(e:InputEvent)->void:
  if game.s.company.watch and e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
  match e.button_index:
   MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
-   w.wheel(p,.88 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./.88)
+   w.wheel(p,pow(.88,ui.Prefs.of("camSpeed")*(1. if e.button_index==MOUSE_BUTTON_WHEEL_UP else -1.)))
    if game.qa:
     w.glide(9.)
     aim()
