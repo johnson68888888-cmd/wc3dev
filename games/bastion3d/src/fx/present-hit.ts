@@ -1,7 +1,7 @@
 // Presentation of hits on zombies and dodges: blood, sound and combat text (only where the player sees it).
 
 import { PREFS } from '../app/prefs.ts';
-import { soundField } from '../audio/battle.ts';
+import { soundField, speechAt } from '../audio/battle.ts';
 import { Snd } from '../audio/sound.ts';
 import { crackAt, hitAt } from '../audio/sound-at.ts';
 import { FATHER_IMPACT, MIX } from '../data/battle-sound.ts';
@@ -30,6 +30,7 @@ export const HIT_ON: readonly [number, OnEvent][] = [
     E.fatherStrike,
     (x, yaw, z, dist, key) => {
       keepVerse(x, yaw, z, dist, key);
+      if (key === CANTICLE.harvest) speechAt(x, z, 'en:father:order', MIX.lord);
       play(key === CANTICLE.knell ? EVENT_FX.requiem : EVENT_FX.lament, x, 0, z);
       soundField(x, z, FATHER_IMPACT[key], key === CANTICLE.knell ? MIX.power : MIX.spell);
     },

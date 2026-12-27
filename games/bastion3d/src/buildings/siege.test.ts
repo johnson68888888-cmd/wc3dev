@@ -11,7 +11,7 @@ import { loadGame, saveGame } from '../save/save.ts';
 import { HUMAN, terrBit } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
-import { fireSafe, foeBld, foeIndex } from '../units/foe-target.ts';
+import { fireSafe, foeBld, foeIndex, hasHostileBuildings } from '../units/foe-target.ts';
 import { fireGround, pitBody } from '../units/pit-shot.ts';
 import { fireAtBld } from '../units/proj-foe.ts';
 import { stepProjs } from '../units/projectiles.ts';
@@ -54,6 +54,27 @@ test('mortar requires a keep and cannot fire inside six metres or near friendly 
   placeBuilding('house', 10, 16, true);
   expect(fireSafe(HUMAN, 7, 16)).toBe(false);
 });
+test('the building search gate follows new, captured and destroyed targets for each faction', () => {
+  for (const b of BLD) if (b.f !== HUMAN) b.alive = false;
+  foeIndex();
+  expect(hasHostileBuildings(HUMAN)).toBe(false);
+  expect(hasHostileBuildings(H)).toBe(true);
+  const pit = placeBuilding('pit', 9, 8, true);
+  pit.seen = true;
+  foeIndex();
+  expect(hasHostileBuildings(HUMAN)).toBe(true);
+  expect(foeBld(8, 8, 4, HUMAN, false, false)).toBe(pit.id);
+  pit.f = HUMAN;
+  foeIndex();
+  expect(hasHostileBuildings(HUMAN)).toBe(false);
+  const neutral = placeBuilding('nest', 15, 12, true, FACTION.neutral);
+  foeIndex();
+  expect(hasHostileBuildings(HUMAN)).toBe(true);
+  neutral.alive = false;
+  foeIndex();
+  expect(hasHostileBuildings(HUMAN)).toBe(false);
+});
+
 test('mortar rounds ignite the landing footprint and select spikes before totem and pit', () => {
   const pit = placeBuilding('pit', 9, 8, true);
   const totem = placeBuilding('totem', 13, 8, true);

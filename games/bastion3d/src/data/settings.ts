@@ -69,6 +69,9 @@ export const FULL_SPEEDS = [...GAME_SPEEDS, 5] as const;
 export const WATCH = {
   shot: 6,
   frameMs: 4,
+  // Roughly one real second at 5x. Allow for one fractional step and two messages in flight.
+  windowSteps: 100,
+  minProgress: 0.95,
   fast: FULL_SPEEDS[4],
   normal: GAME_SPEEDS[3],
   priority: { wave: 1, camp: 2, alert: 3, ultimate: 4 },
@@ -81,6 +84,10 @@ export const BATTLE_THREAD = {
   budgetMs: 4,
   pressure: 10,
   timeoutMs: 15000,
+  // At most 30 simulated seconds. In a dense siege refresh earlier to limit recovery CPU work.
+  checkpointSeconds: 30,
+  checkpointWorkMs: 180,
+  checkpointMinSteps: 10,
 } as const;
 
 /** Volume sliders: sfx bus, the pref that keeps it, label; 0–100 % in `VOLUME_STEP` steps. */

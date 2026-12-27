@@ -61,6 +61,11 @@ export class Sfx extends Palette {
   get voices(): number {
     return this.vox.live;
   }
+  /** A delayed announcement can wait for a whole sentence, including an ordinary acknowledgement. */
+  get speaking(): boolean {
+    const voice = this.solo.get('ack');
+    return !!(voice && this.ctx && voice.end > this.ctx.currentTime);
+  }
   /** True once an attached studio audio atlas has finished decoding into the sample bank. */
   get atlasReady(): boolean {
     return this.bank.ready;

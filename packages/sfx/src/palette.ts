@@ -86,8 +86,8 @@ export abstract class Palette {
     this.cue('groan');
   }
   /** Unit acknowledgement on select / order; mono-chokes any active voice so dialogue never clashes. */
-  ack(key: string, voice: AckVoice, kind: AckKind): void {
-    const bankKey = this.options.ackKey?.(key, kind) ?? `ack:${key}:${kind}`;
+  ack(key: string, voice: AckVoice, kind: AckKind, sample?: string): void {
+    const bankKey = sample ?? this.options.ackKey?.(key, kind) ?? `ack:${key}:${kind}`;
     const spec = cachedAckSpec(this.ackSpecs, bankKey, voice, kind);
     this.playCue(`ack:${key}`, { spec, gap: ACK_GAP, tier: 1, vol: 0.94, jitter: 0, solo: 'ack' }, 1, bankKey);
   }

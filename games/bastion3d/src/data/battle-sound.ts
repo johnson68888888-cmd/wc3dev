@@ -34,6 +34,7 @@ export const MIX = {
   tick: { gap: 830, tier: 0, vol: 0.26, jitter: 0.05 },
   alert: { gap: 1700, tier: 2, vol: 0.64, jitter: 0, duck: [0.71, 0.9] },
   guard: { gap: 3500, tier: 1, vol: 0.66, jitter: 0.018 },
+  pack: { gap: 3500, tier: 1, vol: 0.93, jitter: 0.018 },
   spell: { gap: 340, tier: 1, vol: 0.7, jitter: 0.015 },
   power: { gap: 980, tier: 2, vol: 0.89, jitter: 0, duck: [0.55, 1.5] },
   troop: { gap: 31000, tier: 1, vol: 0.56, jitter: 0, solo: 'ack', priority: 0, duck: [0.8, 1.1] },
@@ -44,9 +45,15 @@ export const MIX = {
 } as const satisfies Record<string, Cue>;
 
 export const INVOCATION: Partial<Record<SkillKey, SpokenLine>> = {
+  pierce: 'en-hero-5',
+  flare: 'en-hero-6',
+  dawn: 'en-hero-7',
   stomp: 'en-iron-5',
   bulwark: 'en-iron-6',
   unbowed: 'en-iron-7',
+  windwalk: 'en-blademaster-5',
+  dash: 'en-blademaster-6',
+  bladestorm: 'en-blademaster-4',
   frostnova: 'en-lichking-5',
   raiseghoul: 'en-lichking-6',
   frostwyrm: 'en-lichking-7',

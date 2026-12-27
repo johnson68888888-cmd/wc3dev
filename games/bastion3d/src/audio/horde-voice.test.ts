@@ -8,6 +8,7 @@ import { zombieVoiceKey } from '../data/horde-ack.ts';
 import { HOST } from '../data/legion.ts';
 import { LORD_RANK } from '../data/lords.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
+import * as vision from '../world/vision.ts';
 
 // camera.ts pulls in the renderer (needs a DOM): spatial voice playback only reads where it looks
 vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
@@ -84,7 +85,21 @@ it('uses the current form or legion model even if the packed row previously held
   }
 });
 
+it('a hidden attacker or a reply in progress suppresses the rank call without spending its interval', () => {
+  const spy = vi.spyOn(Snd, 'at').mockImplementation(() => {});
+  const view = vi.spyOn(vision, 'inSight').mockReturnValue(false);
+  hordeRankCall(ZRANK.leader, 0, 0);
+  view.mockReturnValue(true);
+  const busy = vi.spyOn(Snd, 'speaking', 'get').mockReturnValue(true);
+  hordeRankCall(ZRANK.leader, 0, 0);
+  expect(spy).not.toHaveBeenCalled();
+  busy.mockReturnValue(false);
+  hordeRankCall(ZRANK.leader, 0, 0);
+  expect(spy).toHaveBeenCalledTimes(1);
+});
+
 it('throttles repeated boss and ranked battle callouts until reset', () => {
+  vi.spyOn(vision, 'inSight').mockReturnValue(true);
   const spy = vi.spyOn(Snd, 'ack').mockImplementation(() => {});
   const atSpy = vi.spyOn(Snd, 'at').mockImplementation((_spot, fn) => fn());
   hordeCall('father', 'order', 5000);

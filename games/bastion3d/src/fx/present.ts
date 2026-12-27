@@ -261,7 +261,7 @@ export function presentEvents(): void {
   groupLightning(EV.n > 1 && Snd.on);
   try {
     for (let i = 0; i < EV.n; i++) {
-      if (Snd.on) listen(EV.kind[i], EV.x[i], EV.z[i], EV.v[i], EV.id[i]);
+      if (Snd.on) listen(EV.kind[i], EV.x[i], EV.z[i], EV.v[i], EV.id[i], EV.y[i]);
       ON[EV.kind[i]]?.(EV.x[i], EV.y[i], EV.z[i], EV.v[i], EV.id[i]);
     }
     if (!TEST) hintsScan();

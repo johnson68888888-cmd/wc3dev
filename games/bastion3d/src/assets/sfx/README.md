@@ -6,11 +6,11 @@ complete take at a time. A bank is a storage format. No performance is assembled
 
 | Bank | Recordings | Contents |
 | --- | ---: | --- |
-| `sfx-voices-en` | 112 | English acknowledgements, hero and boss lines, battlefield reports |
-| `sfx-landscape` | 9 | Stereo day, night, rain, snow, settlement, water, fire, nursery and horde loops |
+| `sfx-voices-en` | 133 | English acknowledgements, hero and boss lines, battlefield reports |
+| `sfx-landscape` | 13 | Stereo wildlife, wind, trees, weather, settlement, water, fire, nursery and horde loops |
 | `sfx-works` | 131 | Building selections, construction, damage, gates, garrisons and production |
-| `sfx-bodies` | 254 | Creature calls, feet, equipment, wounds and falls |
-| `sfx-combat` | 248 | Weapon releases, hits, hero skills and boss abilities |
+| `sfx-bodies` | 279 | Creature calls, wings, hovering, feet, equipment, wounds and falls |
+| `sfx-combat` | 263 | Weapon releases, hits, hero skills and boss abilities |
 | `sfx-signals` | 59 | Commands, resources, research, alerts, loot and outcomes |
 | `sfx-casts` | 35 | Volcanic lord and the sunken court, including shield dents and water impacts |
 | `sfx-sky` | 57 | Sky forge, its emperor and mechanical troops |
@@ -18,14 +18,14 @@ complete take at a time. A bank is a storage format. No performance is assembled
 
 ## Sources and mastering
 
-- Original English takes and original effects were made for this game with Sound. The English bank includes 111
-  new lines and the original uncut English Knell audition. No synthesized (text to speech) line is left in any bank:
-  the old Chinese lines and the last fourteen old English ones were cut out on 2026-12-26, and the frames around
-  them were kept as they were, without encoding again. The Nightwatcher (`hero`), the Blademaster and the ogre have
-  no spoken replies until new ones are recorded, and the Firebrand (`firebearer`) speaks on orders only; they answer
-  with their body and equipment sounds. See [credits](CC0-SOURCES.txt).
+- Sound supplied the original English performances and original effects. The bank includes 132 lines plus
+  the original uncut English Knell audition. The Nightwatcher, Blademaster, Firebrand, Ranger, Star Archer
+  and Storm Adept have complete English takes. The ogre answers with breath and guttural calls.
+  The legacy Chinese and English speech was removed from the field atlas. See [credits](CC0-SOURCES.txt).
 - The effects combine original recordings, existing game sound effects, procedural sound design and offline
-  processing. The music is unchanged.
+  processing. Repeated bow shots, projectiles, impacts and falls rotate takes without immediate repeats.
+  Hired troops and lords use the same movement budget as other units. The four hovering forms skip ground
+  contact and use their own recordings. The music is unchanged.
 - F02's two breaths, weighted footfalls and harness movement follow his body and swing. The widow uses a single
   English performance with a falling cadence, with her veil and parasol recorded separately. The winged form
   has no spoken lines.
@@ -39,14 +39,20 @@ complete take at a time. A bank is a storage format. No performance is assembled
 
 ## Routing
 
-- `audio/sound.ts` maps a role to its reply: the English line where one is recorded, else `unit-<role>-<kind>` from
-  `sfx-bodies`. Creatures answer from `sfx-bodies` too. The base
-  horde speaks only for the Father. The masked emperor resonates through metal and crystal. The three-headed dragon uses
+- `audio/replies.ts` checks the actual order, target, weather, terrain and nearby injuries when choosing a reply.
+  For an action with no matching line, `unit-<role>-<kind>` plays the equipment or body sound.
+  Only the Father speaks among the base horde. The masked emperor resonates through metal and crystal. The dragon uses
   layered beast calls. The human half of the spider queen can speak. A transformed guard resolves to its current form.
+- `audio/landscape.ts` follows the camera. Explored trees and streams contribute by proximity. Flames, enemy
+  settlements and active horde members require current sight. The depot's pack animal reacts at its own position
+  as the site changes hands. The courtyard moves from trade to night patrol or siege. Nearby combat, large fires,
+  snow cover and scenario weather suppress wildlife. Music still follows the global situation.
+- `audio/battle.ts` lets a hit or collapse sound before the guard reports an attack. A breach takes precedence.
+  Fire and lightning still play material damage sounds. They carry no enemy warning.
 - `audio/feedback.ts` listens to the existing event dispatcher. `legion/sound.ts` follows the visible release
   clock and consumes contact events at the actual impact point, including later puddles.
-- The 12 active hero skills use separate caster and release cues. Weapon unveiling at +10 uses the
-  animation callback. Ordinary enchanted attacks have their own short launches and contacts.
+- All 12 active hero skills have a spoken invocation and separate caster and release cues. Weapon unveiling at +10
+  uses the animation callback. Ordinary enchanted attacks have their own short launches and contacts.
 - Blade Storm follows the remaining status time. Rotation uses the same angular speed as the visible blade.
   Each damage tick plays one of three blade passes. A natural expiry plays the wind-down. Pause, mute,
   stasis and leaving audible range stop the loop. Wind Walk and the nearest visible Fire Rain follow

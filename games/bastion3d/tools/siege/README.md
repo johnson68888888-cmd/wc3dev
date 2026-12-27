@@ -48,3 +48,32 @@ draws, triangle count, worker timing and culling status. `--sound` counts starte
 
 Each JSON report shares its folder with start and combat screenshots. Choose a different folder per comparison
 to retain both sets. The default output is `shots/siege/report.json`.
+
+## Frame costs
+
+```sh
+npm run stress:siege -- --profile --case armies --deputy --sound --steps 22 --rounds 1 \
+  --hold --reserves --seconds 16 --json shots/army-live/run.json
+npm run stress:siege -- --profile --case breach --enemies 16000 --troops 4000 --rows 7 --deputy --sound \
+  --steps 22 --rounds 1 --hold --reserves --seconds 16 --json shots/breach-live/run.json
+```
+
+`--profile` enables the WebGPU test and writes `<case>-frames.csv` beside the report. It needs a real device
+with timestamp queries. Readback happens after sampling. Missing markers or a mismatched frame count fail the run.
+Times are milliseconds. The three timelines overlap. Do not add them or subtract CPU time from frame intervals.
+
+- `at` is the end of the game callback, `step` the displayed step and `intervalMs` the time between callbacks.
+  `mainMs` covers the animation loop and delivery of worker replies since the previous callback. `armyMs` is
+  inside the loop. It includes the regular body pass (`soldierMs`, poses, health bars and instance data),
+  guest units and effects from all four domains (`guestMs`), rings (`ringMs`), garrison, markers and final uploads.
+- `workerMs` splits actual turn handlers across those same intervals using the two performance time origins.
+  `battleMs` ends after the picture is posted. `checkpointMs` covers the separate snapshot that follows.
+  The report also lists complete turn and checkpoint durations. With local simulation the worker columns are zero.
+- `gpuMs` sums timestamped render and compute passes. It excludes standalone copies, idle gaps, compositing and
+  display latency. `draws` and `computes` count passes. Each clock measures elapsed work including preemption.
+
+Repeat with `--hide-soldiers` and a separate output directory. This diagnostic hides the instanced soldier and
+equipment groups, including their shadow proxies. It keeps simulation, CPU pose work, selection and bars. Check
+`control.visible` for the remaining individual rigs. `culled` counts actual rejected soldier spheres. `planes`
+times a separate repeat of the xz plane tests on the final paused formation, including iteration. Use these
+measurements to separate work that visibility checks could save from drawing units that are actually in view.

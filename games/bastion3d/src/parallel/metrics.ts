@@ -10,6 +10,12 @@ export class BattleStats {
   queue = 0;
   rounds = 0;
   steps = 0;
+  checkpoints = 0;
+  checkpointStep = 0;
+  checkpointHostMax = 0;
+  checkpointDelayMax = 0;
+  recoverySteps = 0;
+  recoveryMs = 0;
   frames = 0;
   events = 0;
   prefetches = 0;

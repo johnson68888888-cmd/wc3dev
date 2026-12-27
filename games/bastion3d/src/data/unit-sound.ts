@@ -117,9 +117,22 @@ const PARTS = {
 } as const satisfies Record<string, readonly [Body, Attack, Attack]>;
 
 type Sounds = Record<'step' | 'wound' | 'die', BodyClip> & Record<'attack' | 'impact', Attack>;
+// These rigs stay clear of the ground. Their propulsion replaces the contact sound.
+const glide = new Map<string, BodyClip>([
+  ['sky-falcon', 'glide-sky-falcon'],
+  ['sky-mender', 'glide-sky-mender'],
+  ['scarlet-veil', 'glide-scarlet-veil'],
+  ['arcane-goddess', 'glide-arcane-goddess'],
+]);
 export const UNIT_SOUNDS = Object.fromEntries(
   Object.entries(PARTS).map(([key, [body, attack, impact]]) => [
     key,
-    { step: `body-${body}-step`, wound: `body-${body}-wound`, die: `body-${body}-die`, attack, impact },
+    {
+      step: glide.get(key) ?? `body-${body}-step`,
+      wound: `body-${body}-wound`,
+      die: `body-${body}-die`,
+      attack,
+      impact,
+    },
   ]),
 ) as Record<keyof typeof PARTS, Sounds>;

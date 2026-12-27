@@ -167,10 +167,13 @@ function researchingProject(b: Building): boolean {
   return isProject(b.def.key) && researching(b.def.key);
 }
 function doctrine(): boolean {
-  for (const key of DOCTRINE_PLAN[playerDeputy().style]) {
+  const plan = DOCTRINE_PLAN[playerDeputy().style];
+  for (let i = 0; i < plan.length; i++) {
+    const key = plan[i];
     const d = DOCTRINES[key];
     if (G.doctrines[key] || researching(key) || !ownAffords(d.gold, d.wood)) continue;
-    for (const b of BLD)
+    for (let k = 0; k < BLD.length; k++) {
+      const b = BLD[k];
       if (
         b.def.key === d.building &&
         available(b) &&
@@ -178,6 +181,7 @@ function doctrine(): boolean {
         !issue({ t: 'research', id: b.id, key, f: HUMAN })
       )
         return true;
+    }
   }
   return false;
 }

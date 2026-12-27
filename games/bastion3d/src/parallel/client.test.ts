@@ -2,6 +2,7 @@
 // and failure during a command have a deterministic order, including replies queued in a previous match.
 import { createStepLoop } from '@wc3dev/core';
 import { afterEach, expect, it, vi } from 'vitest';
+import { WATCH } from '../data/settings.ts';
 import { stateHash } from '../save/state-hash.ts';
 import { CMD, command, routeInput } from '../sim/commands.ts';
 import { newGame } from '../sim/game.ts';
@@ -9,6 +10,7 @@ import { G } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
 import { SOL } from '../units/units.ts';
 import { Authority } from './authority.ts';
+import { captureCheckpoint } from './checkpoint.ts';
 import { BattleClient } from './client.ts';
 import { BattleWriter } from './frame.ts';
 import type { BattleReply, BattleRequest, Turn } from './protocol.ts';
@@ -194,6 +196,62 @@ it('keeps acknowledgements when a callback captures the following order', async 
   expect(port.pending.map((p) => p.type)).toEqual(['save']);
   expect(ack).toHaveBeenCalledOnce();
   client.close();
+});
+
+it('does not mistake outstanding turns or command-only replies for completed steps at 5x', async () => {
+  const { port, client, ready, loop } = session();
+  ready();
+  command({ t: 'halt', ids: [SOL[0].id], kind: 'hold' });
+  await Promise.resolve();
+  const writer = new BattleWriter();
+  const turn = port.turn();
+  expect(turn.step).toBe(false);
+  client.tick(loop, loop.dt * WATCH.windowSteps, WATCH.fast);
+  port.emit({ type: 'picture', step: false, frame: structuredClone(writer.write()), errors: [], log: [] });
+  expect(port.pending).toHaveLength(2);
+  client.tick(loop, loop.dt, WATCH.fast);
+  expect(client.progress).toBe(0);
+  client.tick(loop, loop.dt, WATCH.normal);
+  expect(client.progress).toBe(1);
+  client.close();
+});
+
+it('keeps the last acknowledged checkpoint across a bad cursor, late packets and unsent input', () => {
+  const { client, port, loop, ready } = session();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  ready();
+  const writer = new BattleWriter();
+  const old = captureCheckpoint();
+  const read = vi.fn();
+  for (let i = 0; i < 2; i++) {
+    client.tick(loop, loop.dt, 1);
+    const { step, reuse } = port.turn();
+    simStep(loop.dt);
+    port.emit({ type: 'picture', step, frame: structuredClone(writer.write(reuse)), errors: [], log: [] });
+    const save = captureCheckpoint();
+    port.emit({ type: 'checkpoint-header', step: save.g.step, logged: i });
+    port.onmessage?.({
+      get data(): BattleReply {
+        read(i);
+        return { type: 'checkpoint', save, god: false, logged: i };
+      },
+    });
+  }
+  port.emit({ type: 'checkpoint-header', step: old.g.step, logged: 0 });
+  port.emit({ type: 'checkpoint', save: old, god: false, logged: 0 });
+  // The final transfer never finished.
+  port.emit({ type: 'checkpoint-header', step: G.step, logged: 0 });
+  expect(read).not.toHaveBeenCalled();
+  expect(client.stats.checkpoints).toBe(1);
+  expect(client.stats.checkpointStep).toBe(1);
+  const done = vi.fn();
+  command({ t: 'halt', ids: [SOL[0].id], kind: 'hold' }, done);
+  port.onmessageerror?.();
+  expect(client.stats.recoverySteps).toBe(1);
+  expect(read).toHaveBeenCalledExactlyOnceWith(0);
+  expect(G.step).toBe(2);
+  expect(done).toHaveBeenCalledOnce();
+  expect(CMD.log.map((e) => e.step)).toEqual([2]);
 });
 
 it('ignores a hidden-tab time jump but restores the battle after an unresponsive worker', () => {

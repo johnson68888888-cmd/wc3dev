@@ -86,15 +86,18 @@ export function tickBattle(loop: StepLoop, seconds: number, speed: number): numb
   return received;
 }
 
+export const battleProgress = (): number => live()?.progress ?? 1;
 export const renderFraction = (fraction: number): number => clock()?.alpha(fraction) ?? fraction;
 export const captureBattle = (): Promise<Save | null> => live()?.save() ?? Promise.resolve(saveGame());
 export const captureReplay = (): Promise<ReplayFile | null> => live()?.replay() ?? Promise.resolve(replayFile());
 
 /** Playwright controls injection before either clock has begun to advance. */
 export const battleProbe = {
+  spent: () => client?.spent ?? 0,
   info: () => ({
     mode,
     targetTime,
+    progress: battleProgress(),
     phase: client?.phase ?? 'main',
     reason: unavailable,
     ...client?.stats,

@@ -34,7 +34,7 @@ import { inStasis, stasis } from '../sim/stasis.ts';
 import { nightLook } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
 import { emerging } from './exit-view.ts';
-import { footstep, footstepsFrame } from './footstep-view.ts';
+import { footstep, footstepsFrame, hireStep } from './footstep-view.ts';
 import { GUEST_VIEW } from './guest-view.ts';
 import { SOLDIER_LIFT } from './lift.ts';
 import { drawRings } from './ring-view.ts';
@@ -116,9 +116,45 @@ function updateBlend(s: Soldier, dt: number, lag: number): number {
   }
   return shotEnvelope(Math.max(0, s.shotT - lag), s.def.key === 'sniper');
 }
+// Only timed on explicit request from the siege lab. Keep clocks out of the soldier loop.
+export const armyProbe = {
+  active: false,
+  ms: 0,
+  soldierMs: 0,
+  guestMs: 0,
+  ringMs: 0,
+  culled: 0,
+  inView,
+  radius: UNIT_VIEW.seen,
+};
 let stoppedAt = 0;
 /** Per display frame (dt real seconds, gdt game seconds, a = loop.alpha): soldier crowds, rings, markers. */
 export function uRender(dt: number, gdt: number, a: number): void {
+  const start = armyProbe.active ? performance.now() : 0;
+  armyProbe.culled = 0;
+  drawFormation(dt, gdt, a);
+  const bodies = armyProbe.active ? performance.now() : 0;
+  GUEST_VIEW.frame(gdt, a);
+  const guests = armyProbe.active ? performance.now() : 0;
+  wyrmRender(gdt, a);
+  garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
+  const rings = armyProbe.active ? performance.now() : 0;
+  drawRings(a);
+  if (armyProbe.active) {
+    armyProbe.soldierMs = bodies - start;
+    armyProbe.guestMs = guests - bodies;
+    armyProbe.ringMs = performance.now() - rings;
+  }
+  torchFrame(SOL, a, CAM.tx, CAM.tz, nightLook());
+  queueLines(sel.units);
+  rallyFlags(sel.bs);
+  for (const c of allSolCrowds) c.end();
+  endHires(CAM.dist, detail.lod);
+  formationDetail(CAM.dist, detail.lod);
+  glbHeroesEnd();
+  if (armyProbe.active) armyProbe.ms = performance.now() - start;
+}
+function drawFormation(dt: number, gdt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
   blendFrame(dt);
   markerStep(dt);
@@ -134,21 +170,13 @@ export function uRender(dt: number, gdt: number, a: number): void {
   for (const s of SOL) {
     if (!s.alive && !s.dying) continue;
     // whoever brought a guest draws it (guest-view.ts)
-    if (s.def.guest) continue;
+    if (s.def.guest) {
+      hireStep(s, lerp(s.px, s.x, a), lerp(s.pz, s.z, a));
+      continue;
+    }
     if (inStasis(field, s) || still?.(s)) uDraw(s, 0, 1, 0, true);
     else uDraw(s, dt, a, lag, false);
   }
-  GUEST_VIEW.frame(gdt, a);
-  wyrmRender(gdt, a);
-  garrisonRender(solCrowds, STYLE_BY_KEY, gdt);
-  drawRings(a);
-  torchFrame(SOL, a, CAM.tx, CAM.tz, nightLook());
-  queueLines(sel.units);
-  rallyFlags(sel.bs);
-  for (const c of allSolCrowds) c.end();
-  endHires(CAM.dist, detail.lod);
-  formationDetail(CAM.dist, detail.lod);
-  glbHeroesEnd();
 }
 function attackBlend(s: Soldier, st: number, recoil: number): number {
   if (s.def.melee) return guardSwing(st, s.cd);
@@ -226,8 +254,12 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
     HERO_AT.x = x;
     HERO_AT.z = z;
   }
-  if (!inView(x, z, UNIT_VIEW.seen)) return;
-  const y = groundY(x, z) + (SOLDIER_LIFT.of?.(s) ?? 0);
+  if (!inView(x, z, UNIT_VIEW.seen)) {
+    if (armyProbe.active) armyProbe.culled++;
+    return;
+  }
+  const lift = SOLDIER_LIFT.of?.(s) ?? 0;
+  const y = groundY(x, z) + lift;
   const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob * bodyScale(s.def));
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
@@ -236,11 +268,11 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   else if (Object.hasOwn(solCrowds, key))
     crowdDraw(s, solCrowds[key as CrowdKey], x, y - sunk, z, a, lag, recoil, frozen);
   if (!s.alive || sunk) return;
-  footstep(s, x, z);
+  footstep(s, x, z, lift);
   if (showHealth(s)) hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
 }
 function deployed(s: Soldier, a: number, lag: number, frozen: boolean): void {
   const x = lerp(s.px, s.x, a);
   const z = lerp(s.pz, s.z, a);
-  drawPact(s, x, groundY(x, z), z, a, lag, frozen);
+  if (drawPact(s, x, groundY(x, z), z, a, lag, frozen) && !frozen) hireStep(s, x, z);
 }

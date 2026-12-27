@@ -70,7 +70,7 @@ import { newGame } from '../sim/game.ts';
 import { G, gameOver } from '../sim/game-state.ts';
 import { replayGame, SIM_HZ, simStep } from '../sim/sim.ts';
 import { treesView } from '../trees/trees.ts';
-import { uRender } from '../units/unit-view.ts';
+import { armyProbe, uRender } from '../units/unit-view.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { nightView } from '../weather/night-view.ts';
 import { weatherStep } from '../weather/weather-view.ts';
@@ -81,7 +81,7 @@ import { groundTiles } from '../world/ground.ts';
 import { accountCrowd, crowdProbe } from '../zombies/crowd-compute.ts';
 import { zRender } from '../zombies/zombie-view.ts';
 import { Z, ZS, zSpawn } from '../zombies/zombies.ts';
-import { battleProbe, renderFraction, tickBattle } from './battle.ts';
+import { battleProbe, battleProgress, renderFraction, tickBattle } from './battle.ts';
 import {
   type EngineApi,
   type EngineBootOpts,
@@ -182,7 +182,8 @@ function frame(rdt: number): void {
       const full = !!playerDeputy().army;
       SESSION.speed = limitSpeed(SESSION.speed, full);
       received = tickBattle(loop, rdt * SESSION.speed * hs, SESSION.speed);
-      SESSION.speed = limitSpeed(SESSION.speed, full, performance.now() - t0 + received);
+      const ms = performance.now() - t0 + received;
+      SESSION.speed = limitSpeed(SESSION.speed, full, ms, battleProgress());
     }
     presentEvents();
     stepFx(rdt * SESSION.speed * hs);
@@ -193,7 +194,7 @@ function frame(rdt: number): void {
   perf?.span('cpu render', performance.now() - t1);
 }
 function debugState() {
-  const display = { scene, camera, renderer, applyDetail, scale, camFocus };
+  const display = { scene, camera, renderer, applyDetail, scale, camFocus, armyProbe };
   const { saveGame, loadGame, stateHash } = battleProbe;
   const persistence = { saveGame, loadGame, unpackBinary, stateHash, battle: battleProbe };
   return {

@@ -243,11 +243,11 @@ export function bDamage(b: Building, dmg: number, atk: AtkType, source = -1): vo
   if (b.def.alarm && G.time - b.hitT >= 1) noiseAt(b.x, b.z, b.def.alarm / ZOMBIE.noiseR);
   b.hitT = G.time;
   if (b.def.wall) wallTouched(b.id);
-  EV.emit(E.bldHit, b.x, 0, b.z, dmg, b.id);
+  EV.emit(E.bldHit, b.x, 1, b.z, dmg, b.id);
   if (b.def.wall && b.mhp - b.hp > 0) FLOW.soft = true; // wall cost depends on hp
   if (b.hp <= 0) {
     if (b.def.key === 'house') feedHorde(source, b.f, FEED.house, b.x, b.z);
-    bDestroy(b);
+    bDestroy(b, false, true);
   }
 }
 
@@ -276,7 +276,7 @@ export const BLD_HOOK: {
 } = { collapse: () => {}, release: () => {}, fell: () => {}, lost: () => {} };
 
 /** Removes b from the map; `quiet` (new game, demolish) skips events and consequences (house zombies, defeat). */
-export function bDestroy(b: Building, quiet = false): void {
+export function bDestroy(b: Building, quiet = false, attacked = false): void {
   if (!b.alive) return;
   b.alive = false;
   if (b.def.key === 'pool') losePool(b.id);
@@ -288,7 +288,7 @@ export function bDestroy(b: Building, quiet = false): void {
   if (b.done && b.def.terr) territoryUpdate(BLD);
   G.dirtyEco = true;
   if (quiet) return;
-  EV.emit(E.bldDestroyed, b.x, 0, b.z, 0, b.id);
+  EV.emit(E.bldDestroyed, b.x, +attacked, b.z, 0, b.id);
   BLD_HOOK.fell(b);
   if (b.f === HUMAN) runLost(!!b.def.wall);
   if (b.def.key === 'house') {

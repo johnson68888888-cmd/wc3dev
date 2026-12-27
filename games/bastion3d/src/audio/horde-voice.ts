@@ -3,6 +3,7 @@ import type { AckKind } from '@wc3dev/sfx';
 import { type HordeVoiceKey, hordeRankCallKey, hordeVoiceSpec, zombieVoiceKey } from '../data/horde-ack.ts';
 import { hostType } from '../data/legion.ts';
 import { helperOf } from '../hud/zombie-name.ts';
+import { inSight } from '../world/vision.ts';
 import { Z } from '../zombies/zombies.ts';
 import { Snd } from './sound.ts';
 import { ackAt } from './sound-at.ts';
@@ -41,7 +42,7 @@ export function hordeCallAt(
   z: number,
   minGapMs = BOSS_CALL_GAP_MS,
 ): void {
-  if (!callDue(`${key}:${kind}`, minGapMs)) return;
+  if (Snd.speaking || !inSight(x, z) || !callDue(`${key}:${kind}`, minGapMs)) return;
   ackAt(x, z, key, hordeVoiceSpec(key), kind);
 }
 

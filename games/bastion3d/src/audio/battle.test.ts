@@ -1,13 +1,18 @@
 // Exercise live rank, material, ambient and weapon routing without a renderer or a real audio device.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { BLD, bDamage, bDestroy, placeBuilding } from '../buildings/buildings.ts';
 import { MIX } from '../data/battle-sound.ts';
 import { GUARD_RANK } from '../data/hall-posts.ts';
 import { HERO_KINDS } from '../data/hero.ts';
 import { HOST } from '../data/legion.ts';
+import { DEFAULT_MAP } from '../data/map.ts';
+import { REPORT } from '../data/soundscape.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
-import { E, KING_MOVE } from '../sim/events.ts';
+import { LAYER } from '../scenario/layer-gen.ts';
+import { E, EV, KING_MOVE } from '../sim/events.ts';
 import { PERCH_SOURCE } from '../units/proj-store.ts';
 import { UNIT_INDEX } from '../units/units.ts';
+import { allocGrid } from '../world/grid.ts';
 
 vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 } }));
 vi.mock('../world/vision.ts', async (original) => ({
@@ -16,13 +21,109 @@ vi.mock('../world/vision.ts', async (original) => ({
 }));
 vi.mock('./sound-at.ts', () => ({ cueAt: vi.fn() }));
 
-import { clearBattleSounds } from './battle.ts';
+import { clearBattleSounds, hearReport, wallReport } from './battle.ts';
 import { listen } from './feedback.ts';
 import { Snd } from './sound.ts';
 import { cueAt } from './sound-at.ts';
-import { calamityArrival, calamityCharge } from './sovereigns.ts';
+import { calamityArrival, calamityCharge, mageCast } from './sovereigns.ts';
 
 const heard = () => vi.mocked(cueAt).mock.calls.map((c) => c[2]);
+
+test('only the visible pack animal at the rotated forest depot reacts to a change of hands', () => {
+  const site = { id: 'test', kind: 'mine', at: [0, 0] } as const;
+  const before = LAYER.doc;
+  LAYER.doc = {
+    sites: [site, { ...site, appearance: 'forest-depot', turn: 1 }],
+    camps: [],
+    zones: [],
+    triggers: [],
+    features: [],
+  };
+  try {
+    const signals = vi.spyOn(Snd, 'playCue').mockImplementation(() => {});
+    listen(E.siteTaken, 8, 3, 0, 0);
+    listen(E.siteLost, -12, 3, 0, 1);
+    expect(heard()).toEqual([]);
+    listen(E.siteTaken, 8, 3, 0, 1);
+    listen(E.siteLost, 8, 3, 0, 1);
+    expect(heard()).toEqual(['unit-caravan-yak-select', 'unit-caravan-yak-order']);
+    expect(vi.mocked(cueAt).mock.calls[0].slice(0, 2)).toEqual([10.5, 10]);
+    expect(signals.mock.calls.map(([key]) => key)).toEqual(['cue-taken', 'cue-lost', 'cue-taken', 'cue-lost']);
+  } finally {
+    LAYER.doc = before;
+  }
+});
+
+test('a breach outranks a pending attack, waits for speech and cannot cross a mute or match reset', () => {
+  const play = vi.spyOn(Snd, 'playCue').mockImplementation(() => {});
+  const busy = vi.spyOn(Snd, 'speaking', 'get').mockReturnValue(true);
+  wallReport(false);
+  wallReport(true);
+  wallReport(false);
+  vi.mocked(performance.now).mockReturnValue(15 + REPORT.breach);
+  hearReport(true);
+  expect(play).not.toHaveBeenCalled();
+  busy.mockReturnValue(false);
+  hearReport(true);
+  expect(play.mock.calls.map(([key]) => key)).toEqual(['en-herald-7']);
+  wallReport(true);
+  hearReport(false);
+  vi.mocked(performance.now).mockReturnValue(15 + REPORT.breach * 2);
+  hearReport(true);
+  wallReport(true);
+  clearBattleSounds();
+  vi.mocked(performance.now).mockReturnValue(15 + REPORT.breach * 3);
+  hearReport(true);
+  expect(play).toHaveBeenCalledTimes(1);
+});
+
+test('the gate always makes contact and collapse sounds, only an assault merits enemy reports', () => {
+  const output = vi.spyOn(Snd, 'playCue').mockImplementation(() => {});
+  const reports = () => output.mock.calls.map(([key]) => key).filter((key) => key.startsWith('en-'));
+  const play = () => {
+    for (let i = 0; i < EV.n; i++) listen(EV.kind[i], EV.x[i], EV.z[i], EV.v[i], EV.id[i], EV.y[i]);
+    EV.clear();
+  };
+  allocGrid(DEFAULT_MAP);
+  BLD.length = 0;
+  const burnt = placeBuilding('gate', 4, 0, true);
+  EV.clear();
+  EV.emit(E.bldHit, burnt.x, 0, burnt.z, 1, burnt.id);
+  play();
+  bDestroy(burnt);
+  play();
+  vi.mocked(performance.now).mockReturnValue(1000);
+  hearReport(true);
+  expect(reports()).toEqual([]);
+  expect(heard()).toEqual([expect.stringMatching(/-hit$/), expect.stringMatching(/-fall$/)]);
+  const attacked = placeBuilding('gate', 4, 0, true);
+  bDamage(attacked, 1, 'siege');
+  play();
+  hearReport(true);
+  expect(reports()).toEqual([]);
+  vi.mocked(performance.now).mockReturnValue(1000 + REPORT.attack);
+  hearReport(true);
+  expect(reports()).toEqual(['en-herald-6']);
+  bDamage(attacked, 1e7, 'siege');
+  play();
+  vi.mocked(performance.now).mockReturnValue(1000 + REPORT.attack + REPORT.breach);
+  hearReport(true);
+  expect(reports()).toEqual(['en-herald-6', 'en-herald-7']);
+});
+
+test('each speaking mage answers their own ultimate, once and in sight', () => {
+  for (const id of ['E01S', 'E02R', 'E03R', 'E04R', 'E05R']) {
+    mageCast(id, -2, 1);
+    mageCast(id, 2, 1);
+    mageCast(id, 2, 1);
+  }
+  expect(heard()).toEqual([
+    'en-pyre-magister-4',
+    'en:frost-saint:order',
+    'en-thunder-arbiter-3',
+    'en:time-weaver:order',
+  ]);
+});
 
 test('a charge lands earlier than a full arm lift and has its own collision, distinct from the delayed echo', () => {
   listen(E.kingMove, 1, 2, 0, KING_MOVE.lift);
@@ -127,6 +228,15 @@ test('a masked emperor and a transformed bat use wordless calls. The widow speak
   calamityCharge('N01', 'Sunder', 2, 3);
   calamityCharge('N02', 'Seven', 2, 3);
   expect(heard()).toEqual(['unit-fallen-emperor-order', 'unit-eclipsed-god-order']);
+});
+
+test('a spontaneous artillery call waits for another salvo when an actor is speaking', () => {
+  const busy = vi.spyOn(Snd, 'speaking', 'get').mockReturnValue(true);
+  listen(E.projFired, 1, 1, 1, UNIT_INDEX.mortar + 1);
+  expect(heard()).not.toContain('en-mortar-5');
+  busy.mockReturnValue(false);
+  listen(E.projFired, 1, 1, 1, UNIT_INDEX.mortar + 1);
+  expect(heard()).toContain('en-mortar-5');
 });
 
 test('each stag cast answers its own warning on the matching strike', () => {

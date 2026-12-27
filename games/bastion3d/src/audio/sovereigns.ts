@@ -8,7 +8,10 @@ const mageSpells: Partial<Record<string, SpokenLine>> = {
   F1: 'en:arcane-lord:order',
   S03A: 'en:arcane-goddess:order',
   S07: 'en:arcane-empress:order',
-  E04R: 'en:thunder-arbiter:order',
+  E01S: 'en-pyre-magister-4',
+  E02R: 'en:frost-saint:order',
+  E04R: 'en-thunder-arbiter-3',
+  E05R: 'en:time-weaver:order',
 };
 export function mageCast(id: string, x: number, z: number): void {
   const line = mageSpells[id];

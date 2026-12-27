@@ -49,6 +49,12 @@ describe('surfaceFor', () => {
     expect(surfaceFor('temperate', 'fog', c - 0.01)).toBe('dirt');
     expect(surfaceFor('temperate', 'snow', 0)).toBe('dirt');
   });
+  it('keeps puddles after rain until the surface dries or snow covers them', () => {
+    expect(surfaceFor('temperate', 'clear', 1, FOOTSTEP.soaked)).toBe('wet');
+    expect(surfaceFor('temperate', 'fog', 1, FOOTSTEP.soaked - 0.01)).toBe('stone');
+    expect(surfaceFor('temperate', 'snow', 0, 1, true)).toBe('snow');
+    expect(surfaceFor('temperate', 'clear', 1, 0, true)).toBe('snow');
+  });
 });
 
 describe('stepMark', () => {

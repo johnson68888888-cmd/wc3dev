@@ -25,7 +25,8 @@ function visit(i: number): void {
 function free(x: number, z: number): boolean {
   return (
     inMap(x, z) &&
-    explored(x - HALF + 0.5, z - HALF + 0.5) &&
+    // Vision cells are whole metres aligned to the grid. The low corner is in the same cell as its centre.
+    explored(x - HALF, z - HALF) &&
     (gBlock[z * N + x] === CELL.free || gGate[z * N + x] === 1)
   );
 }

@@ -81,6 +81,22 @@ it('restore replaces the log and drops queued commands', () => {
   expect(cmds.log).toEqual([{ step: 7, cmd: { t: 'earn', n: 2 } }]);
 });
 
+it('rewinds only the suffix and clears pending input without copying the prefix', () => {
+  const cmds = createCommands(TABLE);
+  const w: W = { gold: 0, built: [] };
+  cmds.run(w, 4, { t: 'earn', n: 3 });
+  const first = cmds.log[0];
+  cmds.run(w, 4, { t: 'earn', n: 2 });
+  cmds.push({ t: 'earn', n: 9 });
+  cmds.rewind(1);
+  cmds.flush(w, 5);
+  expect(cmds.log).toHaveLength(1);
+  expect(cmds.log[0]).toBe(first);
+  expect(w.gold).toBe(5);
+  for (const cursor of [-1, 0.5, 2]) expect(() => cmds.rewind(cursor)).toThrow(RangeError);
+  expect(cmds.log).toHaveLength(1);
+});
+
 it('restore takes a log longer than the engine argument limit', () => {
   const cmds = createCommands(TABLE);
   const long = Array.from({ length: 300_000 }, (_, i) => ({ step: i, cmd: { t: 'earn' as const, n: 1 } }));

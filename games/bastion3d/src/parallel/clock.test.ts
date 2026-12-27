@@ -1,8 +1,47 @@
 // Bounded lag and continuous interpolation, including a paused command during a very slow turn.
 import { createStepLoop } from '@wc3dev/core';
 import { expect, it } from 'vitest';
-import { MAX_FRAME_STEPS } from '../data/settings.ts';
+import { MAX_FRAME_STEPS, WATCH } from '../data/settings.ts';
 import { BattleClock } from './clock.ts';
+
+it('counts completed steps against all game time due at 5x, even when the catch-up queue is full', () => {
+  const clock = new BattleClock();
+  const loop = createStepLoop(20, MAX_FRAME_STEPS);
+  const count = WATCH.windowSteps;
+  for (let i = 0; i < count; i++) {
+    clock.advance(loop, loop.dt, WATCH.fast, 1);
+    if (i % 2) clock.committed(10, loop.dt);
+    expect(clock.progress).toBe(1);
+  }
+  // The next frame has not been issued yet. Count only work due before it.
+  clock.advance(loop, 4 * loop.dt, WATCH.fast, 1);
+  expect(clock.progress).toBe(0.5);
+  clock.pause(1);
+  expect(clock.progress).toBe(1);
+  clock.advance(loop, loop.dt * count, WATCH.fast, 1);
+  for (let i = 0; i < MAX_FRAME_STEPS; i++) clock.committed(4, loop.dt);
+  clock.advance(loop, 0, WATCH.fast, 0);
+  expect(clock.progress).toBeCloseTo(MAX_FRAME_STEPS / count);
+  clock.advance(loop, loop.dt, WATCH.normal, 0);
+  expect(clock.progress).toBe(1);
+});
+
+it('excludes a handoff, pause and hitstop from the worker speed window', () => {
+  const clock = new BattleClock();
+  const loop = createStepLoop();
+  const frame = (seconds: number) => clock.advance(loop, seconds, WATCH.fast, 0);
+  clock.advance(loop, loop.dt * WATCH.windowSteps, WATCH.fast, 0, false);
+  frame(loop.dt * (WATCH.windowSteps - 1));
+  clock.advance(loop, 0, 0, 0);
+  for (let i = 0; i < WATCH.windowSteps; i++) {
+    frame(loop.dt / 2);
+    frame(0);
+    frame(loop.dt / 2);
+    if (i > 1) clock.committed(20, loop.dt);
+  }
+  frame(loop.dt);
+  expect(clock.progress).toBeCloseTo((WATCH.windowSteps - 2) / WATCH.windowSteps);
+});
 
 it('never predicts future poses or rewinds a partially shown step', () => {
   const loop = createStepLoop();

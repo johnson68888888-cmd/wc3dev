@@ -86,9 +86,26 @@ const zx = Float32Array.from({ length: NZ }, () => span(HALF * 0.999));
 const zz = Float32Array.from({ length: NZ }, () => span(HALF * 0.999));
 const zs = Uint8Array.from({ length: NZ }, () => (rnd() < 0.8 ? ACTIVE : rnd() < 0.5 ? 0 : DYING));
 
-function runNear(wave: ArrayLike<number> = new Uint8Array(NZ)): NearResult {
+function runNear(wave: ArrayLike<number> = new Uint8Array(NZ), listen?: (i: number) => void): NearResult {
   const out: NearResult = { near: 0, waveOn: true };
-  nearBase(new Uint8Array(COLS * COLS), COLS, HALF, MOOD.radius, bx, bz, NB, zx, zz, zs, wave, NZ, ACTIVE, DYING, out);
+  nearBase(
+    new Uint8Array(COLS * COLS),
+    COLS,
+    HALF,
+    MOOD.radius,
+    bx,
+    bz,
+    NB,
+    zx,
+    zz,
+    zs,
+    wave,
+    NZ,
+    ACTIVE,
+    DYING,
+    out,
+    listen,
+  );
   return out;
 }
 
@@ -121,6 +138,13 @@ describe('nearBase (coarse grid count)', () => {
   it('equals the cell-model brute force exactly', () => {
     expect(runNear().near).toBe(cellModel());
     expect(runNear().near).toBeGreaterThan(100);
+  });
+
+  it('shares only active rows with the listener without changing the strategic count', () => {
+    const rows: number[] = [];
+    const score = runNear(undefined, (i) => rows.push(i));
+    expect(score).toEqual(runNear());
+    expect(rows).toEqual(Array.from(zs.keys()).filter((i) => zs[i] === ACTIVE));
   });
 
   it('stays within one cell diagonal of the exact distance count', () => {

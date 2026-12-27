@@ -31,8 +31,7 @@ export function inAcquire(s: Soldier, i: number): boolean {
 
 /** Distance within which `s` picks a target: its range, or for a melee unit that can walk or guards its post on
  *  stop, the wider acquire radius. */
-export function acquireR(s: Soldier): number {
-  const r = soldierRange(s);
+export function acquireR(s: Soldier, r = soldierRange(s)): number {
   const k = s.order.kind;
   const roam = ORDER_RULES[k].walk || (k === 'stop' && uOnPost(s));
   if (s.def.key === STAG && G.stag && !G.stag.rest && G.stag.wait.includes(0)) return THORN_TIDE.far;
