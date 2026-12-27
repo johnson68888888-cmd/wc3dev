@@ -217,6 +217,7 @@ impl Sim {
         self.finish_phase(16);
         self.vision(r);
         self.finish_phase(17);
+        self.tally(r);
         self.checkpoint();
     }
 }

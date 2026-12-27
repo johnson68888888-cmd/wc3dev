@@ -9,10 +9,12 @@ mod mode;
 pub use lobby::Lobby;
 mod ledger;
 mod outcome;
+mod tally;
 use crate::model::*;
 pub use mode::*;
 use serde::{Deserialize, Serialize};
 use std::ops::{Index, IndexMut};
+pub use tally::Cause;
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Mind {
     pub next: u32,

@@ -1,13 +1,20 @@
 # Each town can be edited in place or moved by clicking the map.
 extends "res://world/lobby.gd"
 const FIELD_LABELS=["城主","队伍","旗色","电脑难度","出生点"]
-const FIELD_X=[899,1007,1101,1213,1325]
+const FIELD_X=[898,1006,1100,1212,1324]
 const FIELD_WIDTH=[102,88,106,106,106]
-const ROW=274
+const ROW=302
 const PITCH=38
 
+# A column's title, a quiet remark after it, and one at the right end.
+func head(x:float,w:float,s:String,small:="",right:="")->void:
+ tx(s,x,229,15,TITLE,title)
+ if small!="":tx(small,x+width_of(s,15,title)+11,230,12,DIM)
+ if right!="":rtx(right,x+w,230,12,DIM)
+ rule(x,249,w)
+
 func format_row()->void:
- for i in 4:btn("format"+str(i),FORMATS[i],Rect2(742+172*i,54,164,36),i==active_format(),[FORMATS[i],OBJECTIVES[i]])
+ for i in 4:pick("format"+str(i),FORMATS[i],Rect2(1056.3+119*i,56,115,32),i==active_format(),[FORMATS[i],OBJECTIVES[i]],true,13)
 
 func flag_icon(left:float,mid:float,index:int)->void:
  var c:Color=FLAGS[index]
@@ -39,14 +46,14 @@ func table_cell(i:int,column_index:int)->void:
 
 func table_rows()->void:
  var count:=participants().size()
- section(891,228,636,"参战城主","已加入 %d 人 · 最多 %d 人"%[count,towns.size()])
- for j in 5:tx(FIELD_LABELS[j],FIELD_X[j]+FIELD_WIDTH[j]*.5,262,12,DIM,body,true)
+ head(890,638,"参战城主","","已加入 %d 人 · 最多 %d 人"%[count,towns.size()])
+ for j in 5:tx(FIELD_LABELS[j],FIELD_X[j]+FIELD_WIDTH[j]*.5,278,12,DIM,body,true)
  for i in towns.size():
   var t:Dictionary=towns[i]
-  var box:=Rect2(891,ROW-1+i*PITCH,636,36)
+  var box:=Rect2(890,ROW-1+i*PITCH,636,36)
   if selected_town==i and t.kind!=0:
    across(box,Color(.91,.66,.353,.16),Color(.91,.66,.353,.02))
-   draw_rect(Rect2(891,box.position.y,3,36),FLAGS[t.flag])
+   draw_rect(Rect2(890,box.position.y,3,36),FLAGS[t.flag])
   if t.kind!=0:note("town"+str(i),box)
   for j in 5:table_cell(i,j)
   var warning:=table_problem(i)
@@ -55,7 +62,7 @@ func table_rows()->void:
    var tag:="你" if t.kind==1 else "盟友" if local_town()>=0 and towns[local_town()].team==t.team else "对手"
    tx(tag,1481,box.get_center().y,14,LIGHT if t.kind==1 else UP if tag=="盟友" else EMBER,body,true)
  if towns.size()<7:
-  tx("这张地图最多 %d 座城池，想要更多城主请换大一些的地图。"%towns.size(),891,ROW+16+PITCH*towns.size(),13,FAINT)
+  tx("这张地图最多 %d 座城池，想要更多城主请换大一些的地图。"%towns.size(),890,ROW+16+PITCH*towns.size(),13,FAINT)
 
 func popup_values()->void:
  if editing<0:return

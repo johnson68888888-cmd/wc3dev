@@ -79,18 +79,29 @@ func honour(s:Dictionary)->void:
  if s.difficulty>=game.levels[3].v-.001:reach("nightmare")
  reach("first")
 
+func nav_badge(id:String)->String:
+ if id!="page_archive" or game.catalog.is_empty():return ""
+ read_records()
+ var total:int=game.catalog.stores.legends.size()+1+DEEDS.size()
+ for row in game.catalog.stores.sets:total+=row.pieces.size()
+ return "%d/%d"%[records.codex.size()+records.ach.size(),total]
+
+# The summary and the launch button under every page come with the map screen.
+func page_foot()->void:pass
+
 # ---- The shell of a page.
 func launcher_page()->void:
  seat(0,0)
  backdrop()
  page()
  read_records()
- column(page_open)
+ column("page_"+page_open)
  frame(Rect2(359,34,1198,832))
  match page_open:
   "rules":rules_page()
   "archive":archive_page()
   _:guide_page()
+ page_foot()
 
 # ---- World rules.
 func base_rules(key:String)->Dictionary:
@@ -104,7 +115,7 @@ func custom_rules()->int:
  var plain:=base_rules("core:standard")
  var n:=0
  for k in plain:
-  if k not in ["key","name"] and rule_value(k)!=plain[k]:n+=1
+  if k not in ["key","name"] and Prefs.rules.options.get(k,base_rules(Prefs.rules.preset)[k])!=plain[k]:n+=1
  return n
 
 func rules_page()->void:

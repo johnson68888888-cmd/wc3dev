@@ -134,23 +134,35 @@ func terrain(actors)->void:
   return
  var bytes:PackedByteArray=actors.sim.landscape()
  var file:String=actors.rules.maps[atlas.key].id
- var packed:=FileAccess.get_file_as_bytes(actors.folder+file+".soil")
+ # A land laid out this session has no files. The core makes the same layers for it.
+ var made:=file=="custom"
+ var scheme:Dictionary=JSON.parse_string(actors.sim.soil_plan()) if made else {}
+ var packed:PackedByteArray=actors.sim.soil_layer(0) if made else FileAccess.get_file_as_bytes(actors.folder+file+".soil")
  slopes.set_image(Image.create_from_data(span,span,false,Image.FORMAT_RGBA8,packed))
  cover.set_image(Image.create_from_data(span,span,false,Image.FORMAT_RGBA8,bytes))
  reveal(actors,0)
  land=paint(GROUND)
  bedding(actors,land)
- var plot:Array=actors.read_json("ground").paths[file]
- land.set_shader_parameter("paths",actors.picture(file+"-paths"))
+ var plot:Array
+ var paths:Texture2D
+ if made:
+  plot=scheme.paths
+  var ink:=Image.create_from_data(1024,1024,false,Image.FORMAT_RGBA8,actors.sim.soil_layer(1))
+  ink.generate_mipmaps()
+  paths=ImageTexture.create_from_image(ink)
+ else:
+  plot=actors.read_json("ground").paths[file]
+  paths=actors.picture(file+"-paths")
+ land.set_shader_parameter("paths",paths)
  land.set_shader_parameter("paths_width",plot[0])
  land.set_shader_parameter("plaza",Vector2(plot[1],plot[2]))
- var realm:=Image.create_from_data(span,span,false,Image.FORMAT_RG8,FileAccess.get_file_as_bytes(actors.folder+file+".realm"))
+ var realm:Image=Image.create_empty(span,span,false,Image.FORMAT_RG8) if made else Image.create_from_data(span,span,false,Image.FORMAT_RG8,FileAccess.get_file_as_bytes(actors.folder+file+".realm"))
  land.set_shader_parameter("realm",ImageTexture.create_from_image(realm))
  land.set_shader_parameter("stone",actors.tex("cliff"))
  land.set_shader_parameter("rough",actors.tex("cliff-relief"))
  add_child(extras)
  extras.prepare(self,actors,atlas,packed,bytes)
- grass(actors,file)
+ grass(actors,plot,paths,scheme.meadow if made else actors.read_json("ground").meadows[file],actors.sim.soil_layer(2) if made else FileAccess.get_file_as_bytes(actors.folder+file+".meadow"))
  for z in range(0,span,32):
   for x in range(0,span,32):
    segment(actors.world_h,x,z,mini(32,span-x),mini(32,span-z))
@@ -414,20 +426,19 @@ func dead_wood(actors,records:PackedFloat32Array)->void:
   add_child(group)
 
 # The meadow arrives as finished draw rows, one block per 32 m cell.
-func grass(actors,file:String)->void:
+func grass(actors,plot:Array,paths:Texture2D,blocks:Array,tufts:PackedByteArray)->void:
  var info:Dictionary=actors.read_json("ground")
  for key in info.models:actors.meshes[key]=info.models[key]
  meadow=paint(preload("res://world/blades.gdshader"))
  meadow.set_shader_parameter("sheet",actors.tex("blades"))
- meadow.set_shader_parameter("paths",actors.picture(file+"-paths"))
- var plot:Array=info.paths[file]
+ meadow.set_shader_parameter("paths",paths)
  meadow.set_shader_parameter("paths_width",plot[0])
  meadow.set_shader_parameter("plaza",Vector2(plot[1],plot[2]))
  meadow.set_shader_parameter("built",extras.built)
  var shapes:=[actors.mesh_for("turf0"),actors.mesh_for("turf1"),actors.mesh_for("turf2")]
- var rows:=FileAccess.get_file_as_bytes(actors.folder+file+".meadow").to_float32_array()
+ var rows:=tufts.to_float32_array()
  var at:=0
- for cell in info.meadows[file]:
+ for cell in blocks:
   var count:int=cell[2]
   var m:=MultiMesh.new()
   m.transform_format=MultiMesh.TRANSFORM_3D

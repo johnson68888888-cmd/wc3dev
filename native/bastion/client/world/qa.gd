@@ -19,7 +19,7 @@ func inspect_map(key:int)->bool:
   check(ui.home==pick,"coastal site")
   action("weather1")
  if key==4:action("weather3")
- if ui.fog_enabled!=(key in [0,5,6]):action("uncover")
+ if ui.fog_enabled!=(key in [0,5,6]):action("fog_1" if ui.fog_enabled else "fog_0")
  await frames()
  var stamp:=Time.get_ticks_msec()
  action("found")
@@ -96,7 +96,7 @@ func voyage()->void:
  await frames()
  action("plot5")
  await frames()
- action("uncover")
+ action("fog_1" if game.hud.fog_enabled else "fog_0")
  await frames()
  action("found")
  for j in 60:

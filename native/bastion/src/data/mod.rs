@@ -11,6 +11,8 @@ mod source;
 #[cfg(test)]
 mod tests;
 mod validate;
+use crate::kinds::fixed::LANDS;
+use crate::world::forge::{self, Land};
 use crate::{
     kinds::{ArmorKind, Building, DamageKind, Keys, Source, UnitKind},
     model::{Rules, Spec},
@@ -26,9 +28,11 @@ pub struct Catalog {
     pub presets: BTreeMap<String, profile::Preset>,
     pub notices: Vec<String>,
     assets: Assets,
+    tables: Tables,
 }
 #[derive(Clone, Default)]
 struct Tables {
+    land: Option<Arc<Land>>,
     rows: Rows,
     sources: Vec<Source>,
     assets: Assets,
@@ -63,7 +67,26 @@ impl Catalog {
             result = data.resolve(Some(profile))?;
         }
         result.notices = notes;
+        result.tables = data;
         Ok(result)
+    }
+    /// The authored battlefields, which lend a new one their landmarks.
+    pub fn donors(&self) -> Vec<Value> {
+        LANDS.iter().filter_map(|k| self.tables.get("maps", k).ok()).map(|row| row.data.clone()).collect()
+    }
+    pub fn land(&self) -> Option<Arc<Land>> {
+        self.tables.land.clone()
+    }
+    pub fn lay_out(donors: &[Value], spec: &forge::Spec) -> Result<Land, String> {
+        forge::forge(spec, donors)
+    }
+    /// The same rules with one more battlefield, listed last.
+    pub fn settle(mut self, land: Arc<Land>) -> Result<Self, String> {
+        self.tables.land = Some(land);
+        let mut next = self.tables.resolve(self.rules.keys.profile.clone())?;
+        next.notices = self.notices;
+        next.tables = self.tables;
+        Ok(next)
     }
 }
 fn extend(base: &mut Value, patch: &Value) {

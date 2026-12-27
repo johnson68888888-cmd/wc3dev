@@ -1,6 +1,6 @@
 # The hero's own panel: the F1 dock, bars, attributes, combat figures and running effects. Every bonus is shown beside
 # the plain value, and its tooltip lists where it comes from.
-extends "res://world/chooser.gd"
+extends "res://world/briefing.gd"
 const BLUE=Color("#5b97ea")
 const ATTRS=[["力量",Color("#b9573f")],["敏捷",Color("#69a64c")],["智力",Color("#4f7fc4")]]
 const HP_MID=[Color("#e0a83a"),Color("#8a5a12")]
@@ -48,7 +48,7 @@ func xp_span(h:Dictionary)->Array:
  return [h.xp-prev,xp[lv-1]-prev]
 
 func dock_tip(h:Dictionary)->Dictionary:
- var d:={"title":"%s · %d 级"%[rules.units[h.k].name,h.level],"key":"F1"}
+ var d:={"title":"%s · %d 级"%[rules.units[h.k].name,h.level],"key":key_text("hero")}
  if h.id==0:
   d.lines=["英雄已阵亡，前往英雄祭坛复活"]
   return d

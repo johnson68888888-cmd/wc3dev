@@ -194,6 +194,7 @@ impl Tables {
             }
             maps.push(row.data.clone())
         }
+        maps.extend(self.land.iter().map(|l| l.row.clone()));
         root["maps"] = Value::Array(maps);
         let mut r: Rules = serde_path_to_error::deserialize(&root).map_err(|e| {
             let path = e.path().to_string();
@@ -206,6 +207,9 @@ impl Tables {
             format!("{} {e}", source.map_or("core/rules.jsonl:1", |v| &v.file))
         })?;
         r.keys = keys.clone();
+        if let Some(land) = &self.land {
+            r.maps.last_mut().unwrap().made = Some(land.clone())
+        }
         r.configure_profile();
         root["climate"]["night"]["len"] = json!(r.climate.night.len);
         r.verify().map_err(|e| format!("{} {e}", self.get("rules", "core:stores").unwrap().file))?;
@@ -224,6 +228,7 @@ impl Tables {
             screen: screen.to_string(),
             notices: vec![],
             assets: self.assets.clone(),
+            tables: Tables::default(),
         })
     }
 }

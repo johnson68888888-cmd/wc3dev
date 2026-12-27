@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 pub struct Record {
     pub fallen: Option<u32>,
     pub ruins: u32,
+    #[serde(default)]
+    pub run: tally::Run,
 }
 impl State {
     pub fn combined(&self) -> bool {
@@ -64,7 +66,14 @@ impl State {
                 }
             }
         }
-        json!({"multiple":combined,"watch":self.watching(),"war":self.opposing_sites(),
+        // The keep that fell in the last step is still standing in the list.
+        let mut run = (self.end != 0).then(|| self.seats[self.acting].record.run.clone());
+        if let Some(run) = &mut run {
+            for _ in self.sites.iter().filter(|b| b.seat == self.acting && b.hp <= 0.) {
+                run.loses(false, self.phase().number)
+            }
+        }
+        json!({"run":run,"multiple":combined,"watch":self.watching(),"war":self.opposing_sites(),
             "wave":!self.mode.waves.is_empty(),"columns":self.approaches(),"canSkip":self.ready_to_skip(r),"cities":self.alive_cities().count(),
             "flags":colors,"allies":contacts,"scores":scores})
     }

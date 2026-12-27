@@ -129,7 +129,7 @@ impl Sim {
             && s.streams.valid()
             && s.tactics.valid(r, s)
             && s.difficulty > 0.
-            && s.difficulty <= 2.2
+            && s.difficulty <= crate::waves::HELL
             && s.war_valid(r)
             && s.environment_valid()
             && s.valid_perches(r)

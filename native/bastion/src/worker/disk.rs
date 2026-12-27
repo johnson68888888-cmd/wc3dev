@@ -15,7 +15,7 @@ fn local(header: &str) -> Result<(), &'static str> {
     let value: Local = serde_json::from_str(header).map_err(|_| "存档的本机设置无效")?;
     if header.contains(['\r', '\n'])
         || !value.camera.iter().chain(&value.orbit).all(|f| f.is_finite())
-        || !(0.0..=3.).contains(&value.level)
+        || !(0.0..=4.).contains(&value.level)
     {
         return Err("存档的本机设置无效");
     }

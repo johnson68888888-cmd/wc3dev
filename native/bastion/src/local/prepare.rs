@@ -73,7 +73,9 @@ impl Sim {
             Action::Local(next) => self.ui = next,
             Action::World(cmd) => {
                 let removed = if let Order::Remove { site } = cmd { site } else { 0 };
+                self.settle();
                 self.submit(r, self.s.acting, cmd)?;
+                self.settle();
                 if self.ui.wards.contains(&removed) {
                     Arc::make_mut(&mut self.ui).drop_ward(removed)
                 }

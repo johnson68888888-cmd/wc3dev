@@ -80,7 +80,7 @@ func action(id:String)->void:
   var win:Window=game.get_window()
   win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
  elif game.mode=="battle":
-  if ui.company_action(id) or game.controls.strategic(id) or goods(id):
+  if ui.result_act(id) or ui.company_action(id) or game.controls.strategic(id) or goods(id):
    ui.queue_redraw()
    return
   match id:
