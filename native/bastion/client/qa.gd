@@ -20,6 +20,11 @@ func click(p:Vector2,button:=MOUSE_BUTTON_LEFT)->void:
  game._input(e)
 
 func action(id:String)->void:
+ # A player reaches the building list with B whatever is selected.
+ if (id.begins_with("build") or id=="catalog") and not game.hud.buttons.any(func(b):return b[1]==id):
+  game.controls.action("tab0")
+  game.controls.action(id)
+  return
  for pair in game.hud.buttons:
   if pair[1]==id:
    click(pair[0].get_center())
@@ -125,6 +130,8 @@ func run(host,path:String)->void:
  await heroes()
  game.menu()
  await frames()
+ action("siege")
+ await frames()
  action("mass")
  await frames(10)
  game.paused=true
@@ -182,9 +189,9 @@ func heroes()->void:
   action("learn0")
   await frames()
   check(game.s.leader.learned[0]==1 and game.s.leader.points==0,"learn, hero "+str(i))
-  click(Vector2(850,795),MOUSE_BUTTON_RIGHT)
+  click(game.hud.cell(8).get_center(),MOUSE_BUTTON_RIGHT)
   check(game.s.leader.auto[0],"autocast enabled")
-  click(Vector2(850,795),MOUSE_BUTTON_RIGHT)
+  click(game.hud.cell(8).get_center(),MOUSE_BUTTON_RIGHT)
   check(not game.s.leader.auto[0],"autocast disabled")
   action("skill0")
   if i in [Ids.unit("ranger"),Ids.unit("frost-knight")]:click(w.pixel(Vector2(game.s.leader.x+3.,game.s.leader.z)))

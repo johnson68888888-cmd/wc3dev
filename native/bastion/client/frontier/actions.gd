@@ -66,6 +66,7 @@ func action(id:String)->void:
  elif id.begins_with("matchup"):ui.opponent=int(id.right(1))
  elif id in ["choose","siege","back"]:
   ui.opponent=0
+  ui.sheet_open=false
   game.choosing=id=="choose"
   game.apocalypse=id=="siege"
  elif id in ["mass","five","invasion"] or id.begins_with("drill"):game.open_game(id)
@@ -95,7 +96,8 @@ func action(id:String)->void:
    "next_roster":ui.roster_page+=1
    "catalog":
     cancel()
-    ui.build_page=(ui.build_page+1)%ceili(Ids.plans.size()/10.)
+    ui.tab=0
+    ui.build_page=(ui.build_page+1)%ceili(Ids.plans.size()/float(ui.PAGE))
    "upgrade","unload":game.order({"op":id})
    "abandon":
     game.order({"op":"abandon","key":ui.topic})

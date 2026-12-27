@@ -32,7 +32,7 @@ func select_at(p:Vector2,add:bool)->void:
  var actor:=actor_at(p)
  if actor!=0:
   var cmd:={"op":"pick","id":absi(actor),"add":add}
-  if actor>0 and ui.double_pick:cmd.window=cone(Rect2(0,64,1600,629))
+  if actor>0 and ui.double_pick:cmd.window=cone(Rect2(0,40,ui.wide,ui.tall-317.))
   game.order(cmd)
   return
  var b:Dictionary=ui.foreign_site(p)

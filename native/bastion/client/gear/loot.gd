@@ -1,6 +1,6 @@
 # Reuse the original 2× art atlases. The UI only resolves names, descriptions and mouse targets.
 extends "res://war/board.gd"
-const QUALITY=[Color("#c9c3b4"),Color("#84d78a"),Color("#67b6f6"),Color("#ce92ff"),Color("#ffa34c")]
+const QUALITY=[Color("#c9c3b4"),Color("#4fdc5a"),Color("#4f8cff"),Color("#b54dff"),Color("#ff9d26")]
 const JADE=Color("#60dfbb")
 const BASE_ICON=[4,5,6,8,9,11,7,12,10,8,15,13,14]
 const SET_BONUS=[
@@ -87,19 +87,19 @@ func drops()->void:
  for g in visible:
   var p:=Vector2(g.p[0],g.p[1])
   var m:Vector2=map_view.pixel(p,.17)
-  if m.x<30. or m.x>1570. or m.y<78. or m.y>692.:continue
+  if m.x<30. or m.x>wide-30. or not on_field(m):continue
   var tint:=grade(g)
   var h:Vector2=map_view.pixel(p,.5+g.q*.39)
   if map_view.zoom>55:jewel(m.x,m.y,4.2,tint)
   if placing_active() or state.leader==null:continue
   var name_text:=label(g)
   var width:=body.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+43.
-  var box:=Rect2(clampf(h.x-width*.5,4.,1596.-width),h.y-24,width,24.)
+  var box:=Rect2(clampf(h.x-width*.5,4.,wide-4.-width),h.y-24,width,24.)
   var bump:=0
   while bump<5 and placed.any(func(v):return v.intersects(box)):
    box.position.y-=26.
    bump+=1
-  if bump==5 or box.position.y<72 or box.end.y>=690.:continue
+  if bump==5 or box.position.y<42 or box.end.y>=tall-280.:continue
   placed.append(box)
   var hot:=box.has_point(pointer)
   draw_line(m,Vector2(h.x,box.end.y),Color(tint,.6),1.)

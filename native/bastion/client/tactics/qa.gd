@@ -187,6 +187,8 @@ func swivel()->void:
  await frames()
 
 func turn()->void:
+ action("siege")
+ await frames()
  action("mass")
  for j in 80:
   await frames(1)

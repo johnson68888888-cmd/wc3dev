@@ -4,7 +4,7 @@ const Ids=preload("res://identity.gd")
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
- live_qa=args.has("thread") or args.has("campaign") or args.has("lineup") or args.has("company")
+ live_qa=args.has("thread") or args.has("campaign") or args.has("lineup") or args.has("company") or args.has("ui")
  if qa:slot=args[1].path_join("qa-save.v9")
  if not load_catalog():return
  levels=catalog.levels
@@ -22,6 +22,7 @@ func _ready()->void:
   hud.expire=Time.get_ticks_msec()+9000
  controls.game=self
  controls.ui=hud
+ if not qa:controls.action("new")
  get_tree().auto_accept_quit=false
  get_window().close_requested.connect(close)
  get_window().min_size=Vector2i(960,540)
@@ -45,6 +46,7 @@ func _ready()->void:
   if args.has("thread"):script_path="res://thread_qa.gd"
   if args.has("campaign"):script_path="res://qa/campaign.gd"
   if args.has("look"):script_path="res://qa/look.gd"
+  if args.has("ui"):script_path="res://qa/ui.gd"
   # Whoever sits at the desk keeps typing in their own window.
   # A test never covers the screen or takes the keyboard. It is drawn beside the desktop at full size.
   var pane:=get_window()
@@ -53,7 +55,7 @@ func _ready()->void:
    var edge:=0
    for i in DisplayServer.get_screen_count():edge=maxi(edge,DisplayServer.screen_get_position(i).x+DisplayServer.screen_get_size(i).x)
    pane.position=Vector2i(edge+200,0)
-   pane.size=Vector2i(3840,2160)
+   pane.size=Vector2i(4096 if args.has("wide") else 3840,2160)
   if args.has("lineup"):script_path="res://qa/lobby.gd"
   if args.has("company"):script_path="res://qa/company.gd"
   var test=load(script_path).new()
@@ -221,6 +223,7 @@ func menu()->void:
   world.silence()
   world.hide()
  Engine.max_fps=60
+ if not qa:controls.action("new")
  hud.queue_redraw()
 
 func selected()->Dictionary:
@@ -266,7 +269,7 @@ func selection_tab()->void:
  if hud.picked_hero():
   hud.tab=3
   return
- hud.tab=1 if not b.is_empty() and not world.rules.buildings[b.k].train.is_empty() else (2 if s.count>0 or s.orders.inspect!=null else 0)
+ hud.tab=1 if not b.is_empty() and (b.k!=Ids.site("cc") or b.crew.size()>0) else (2 if s.count>0 or s.orders.inspect!=null else 0)
 
 func reset_window()->void:
  stamp=Time.get_ticks_usec()

@@ -1,60 +1,21 @@
-# Canvas items share one font set, atlas cache, palette and hit list.
-extends Control
-const Ids=preload("res://identity.gd")
-const INK=Color("#ece3d0")
-const GOLD=Color("#b8955a")
-const DIM=Color("#b2a691")
-const BASE=Color("#0e0b09")
-const WELL=Color("#171411")
-const LIGHT=Color("#f0cf92")
-const TITLE=Color("#e3cfa3")
-const WARM=Color("#e8a85a")
-const UP=Color("#8fd47a")
-const LINE=Color("#b8955a55")
-const CRIMSON=Color("#642720")
-const EMBER=Color("#e58868")
-var root:String
-var game
-var title:FontFile
-var brush:FontFile
-var body:=SystemFont.new()
-var numbers:FontFile
-var photos:={}
-var buttons:=[]
-var pointer:=Vector2(-1,-1)
-var hover:=""
-var tip:=[]
+# Menus outside a battle, the pause sheet, tooltips and short messages.
+extends "res://ui/parts.gd"
+const FOES=["尸群","焚山之主","荆冠鹿王"]
 var toast:=""
 var expire:=0
-var gradient:GradientTexture2D
+var opponent:=0
 
 func setup(host,folder:String)->void:
  root=folder
  game=host
- size=Vector2(1600,900)
- mouse_filter=Control.MOUSE_FILTER_IGNORE
- body.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei"])
- title=face("noto-serif-sc-900")
- brush=face("ma-shan-zheng")
- numbers=face("cinzel-700")
+ prepare_kit()
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
-  "frontier","hiring","pact","woodland","stag","court","machines","mages",
+  "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity",
   "siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
   "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
   photos[key]=ImageTexture.create_from_image(img)
- gradient=GradientTexture2D.new()
- gradient.gradient=Gradient.new()
- gradient.gradient.colors=PackedColorArray([Color("#05060500"),Color("#080705ed")])
- gradient.fill_from=Vector2(.5,0)
- gradient.fill_to=Vector2(.5,1)
-
-func face(key:String)->FontFile:
- var f:=FontFile.new()
- f.data=FileAccess.get_file_as_bytes(root+key+".woff2")
- f.fallbacks=[body]
- return f
 
 func say(words:String)->void:
  toast=words
@@ -62,157 +23,170 @@ func say(words:String)->void:
  queue_redraw()
 
 func measure(value:float)->String:
- return str(snappedf(value,.01))
+ var v:=snappedf(value,.01)
+ return str(int(v)) if v==floorf(v) else str(v)
 
-func tx(s:String,x:float,y:float,n:=16,col:=INK,font:Font=body,mid:=false)->void:
- var p:=Vector2(x,y+n*.35)
- if mid:p.x-=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x*.5
- p=p.round()
- draw_string(font,p+Vector2(0,2),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color("#000000ee"))
- draw_string(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,col)
+func backdrop(dark:=0.)->void:
+ var tex:Texture2D=photos.splash
+ var s:=maxf(wide/tex.get_width(),tall/tex.get_height())
+ var box:=Rect2((Vector2(wide,tall)-tex.get_size()*s)*.5,tex.get_size()*s)
+ draw_texture_rect(tex,box,false)
+ across(Rect2(0,0,wide*.45,tall),Color(.02,.02,.03,.8),Color(.02,.02,.03,0.))
+ if dark>0.:draw_rect(Rect2(0,0,wide,tall),Color(.02,.02,.025,dark))
 
-func line(x:float,y:float,w:float,h:=0.,col:=LINE)->void:
- draw_line(Vector2(x,y),Vector2(x+w,y+h),col,1.)
+func emblem(c:Vector2,r:float)->void:
+ round_sock(c,r)
+ icon("crest",Rect2(c-Vector2.ONE*r*.74,Vector2.ONE*r*1.48))
+ draw_arc(c,r-4.,0.,TAU,96,Color(GOLD,.28),1.,true)
 
-func jewel(x:float,y:float,r:=4.,color:=GOLD)->void:
- draw_colored_polygon(PackedVector2Array([Vector2(x-r,y),Vector2(x,y-r),Vector2(x+r,y),Vector2(x,y+r)]),color)
+func logo(x:float,y:float,n:int)->void:
+ var s:="尸潮孤城"
+ var w:=width_of(s,n,brush)
+ for i in 4:draw_string(brush,Vector2(x-w*.5,y+n*.35)+Vector2(0,1.+i*1.6),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color(0,0,0,.42))
+ draw_string(brush,Vector2(x-w*.5,y+n*.35),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color("#dcc596"))
+ var t:="B A S T I O N   3 D"
+ var half:=width_of(t,int(n*.19),numbers)*.5
+ var low:=y+n*.72
+ tx(t,x,low,int(n*.19),Color("#8c7e63"),numbers,true)
+ across(Rect2(x-half-54,low,40,1),Color(GOLD,0),Color(GOLD,.6))
+ across(Rect2(x+half+14,low,40,1),Color(GOLD,.6),Color(GOLD,0))
 
-func frame(box:Rect2)->void:
- draw_rect(box.grow(4),Color("#00000073"))
- draw_rect(box,BASE)
- draw_rect(box,GOLD,false,1.)
- draw_rect(box.grow(-4.),LINE,false,1.)
- for p in [box.position+Vector2(4,4),box.end-Vector2(4,4),Vector2(box.end.x-4,box.position.y+4),Vector2(box.position.x+4,box.end.y-4)]:
-  jewel(p.x,p.y,3.)
-
-func note(id:String,box:Rect2,help:=[])->void:
- buttons.append([box,id])
- if box.has_point(pointer):tip=[box,help] if not help.is_empty() else []
-
-func hit(p:Vector2)->String:
- for i in range(buttons.size()-1,-1,-1):
-  if buttons[i][0].has_point(p):return buttons[i][1]
- return ""
-
-func btn(id:String,s:String,box:Rect2,active:=false,help:=[],major:=false,enabled:=true)->void:
- note(id if enabled else "block",box,help)
+func tab_row(id:String,y:float,s:String,mark:String,on:bool,enabled:=true,side:="")->void:
+ var box:=Rect2(43,y,281,48)
+ note(id if enabled else "block",box)
  var hot:=enabled and box.has_point(pointer)
- var c:=box.get_center()
- var base:=CRIMSON if major else (Color("#30241a") if active else WELL)
- draw_rect(box,base.lightened(.08) if hot else base)
- draw_rect(box,LIGHT if hot else (GOLD if major or active else LINE),false,1.)
- if major:draw_rect(box.grow(-4.),LINE,false,1.)
- if active:draw_rect(Rect2(box.position.x,box.end.y-2,box.size.x,2),GOLD)
- tx(s,c.x,c.y,32 if major else (18 if box.size.y>=44 else 15),
-  (LIGHT if active or hot or major else INK) if enabled else DIM.darkened(.34),
-  brush if major else (title if box.size.y>=44 else body),true)
+ plate(box,hot,false,enabled)
+ if on:
+  across(box.grow(-1.),Color(.91,.66,.353,.24),Color(.91,.66,.353,.03))
+  rim(box,GOLD)
+  draw_rect(Rect2(box.position.x,y,3,48),WARM)
+ var c:=Vector2(76,y+24)
+ round_sock(c,16.)
+ icon(mark,Rect2(c-Vector2(11,11),Vector2(22,22)),enabled)
+ tx(s,104,y+24,17,LIGHT if on else (Color("#d8caaa") if hot else Color("#aca28f")) if enabled else FAINT,title)
+ if side!="":rtx(side,309,y+24,12,FAINT)
 
-func portrait(build:bool,k:int,box:Rect2,enabled:=true)->void:
- var d:Dictionary=game.catalog.buildings[k] if build else game.catalog.units[k]
- var icon:Array=d.icon
- var atlas:Texture2D=photos[icon[0]]
- var count:=Vector2(icon[1],icon[2])
- var i:=int(icon[3])
- var cell:=atlas.get_size()/count
- var origin:=Vector2(i%int(count.x),floorf(i/count.x))*cell
- draw_texture_rect_region(atlas,box,Rect2(origin,cell).grow(-1),Color.WHITE if enabled else Color(.43,.43,.43))
- draw_rect(box,GOLD if enabled else LINE,false,1.)
- draw_rect(box.grow(-1),Color("#00000099"),false,1.)
+# The left column stays put while the right side changes.
+func column(active:String)->void:
+ emblem(Vector2(183,85),49.)
+ logo(183,166,66)
+ tab_row("new",238,"战役出征","stat:sight",active=="new")
+ tab_row("siege",296,"灾厄演练","kills",active=="siege")
+ tab_row("choose",354,"英雄演练","arm:hero",active=="choose")
+ tab_row("load",412,"继续战役","stat:rate",false,game.saved,"" if game.saved else "暂无存档")
+ btn("full","全屏 / 窗口",Rect2(43,832,137,34),false,["切换全屏","F11"])
+ btn("quit","退出游戏",Rect2(188,832,137,34))
+ tx("GODOT   "+str(game.catalog.sources.front().version),183,806,11,FAINT,numbers,true)
 
-func bar(box:Rect2,t:float,tint:=UP)->void:
- draw_rect(box,Color("#030302"))
- draw_rect(box,LINE,false,1.)
- var fill:=box.grow(-2.)
- fill.size.x*=clampf(t,0.,1.)
- draw_rect(fill,tint.darkened(.2))
- fill.size.y*=.35
- draw_rect(fill,tint)
+func sheet_title(s:String,small:String)->void:
+ tx(s,389,71,28,TITLE,title)
+ tx(small,389+width_of(s,28,title)+16,77,12,DIM)
 
-func feedback()->void:
- if not tip.is_empty():
-  var help:Array=tip[1]
-  var box:Rect2=tip[0]
-  var w:=270.
-  for s in help:w=maxf(w,body.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+44)
-  var x:=clampf(box.get_center().x-w*.5,10.,1590.-w)
-  var h:=46.+help.size()*23.
-  var y:float=box.position.y-h-12 if box.position.y>=h+84 else box.end.y+14
-  frame(Rect2(x,y,w,h))
-  tx(help[0],x+18,y+26,19,TITLE,title)
-  line(x+18,y+46,w-36)
-  jewel(x+24,y+46,3.)
-  for i in range(1,help.size()):tx(help[i],x+18,y+44+i*23,15,INK if i==1 else DIM)
- if Time.get_ticks_msec()<expire:
-  var w:=body.get_string_size(toast,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+66
-  var y:=624 if game.mode=="battle" else 810
-  draw_rect(Rect2(800.-w*.5,y-21,w,42),Color("#0b0806ec"))
-  line(800.-w*.5,y+21,w,0.,GOLD)
-  tx(toast,800,y,18,LIGHT,body,true)
+func section(x:float,y:float,w:float,s:String,right:="")->void:
+ tx(s,x,y,15,TITLE,title)
+ if right!="":rtx(right,x+w,y+1,12,DIM)
+ rule(x,y+20,w)
 
-var opponent:=0
+func big_card(id:String,box:Rect2,art:Callable,name_text:String,words:Array,on:=false)->void:
+ note(id,box)
+ var hot:=box.has_point(pointer)
+ plate(box,hot,on)
+ var pic:=Rect2(box.position+Vector2(12,12),Vector2(box.size.x-24,box.size.x-24))
+ draw_rect(pic,WELL)
+ art.call(pic)
+ rim(pic,LIGHT if hot else Color(GOLD,.5))
+ var c:=box.get_center().x
+ tx(name_text,c,pic.end.y+28,20,LIGHT if hot or on else TITLE,title,true)
+ for i in words.size():tx(words[i],c,pic.end.y+56+20*i,13,DIM,body,true)
 
 func menu()->void:
- draw_texture_rect(photos.splash,Rect2(0,0,1600,900),false)
- draw_texture_rect(gradient,Rect2(0,285,1600,615),false)
- tx("尸潮孤城",108,645,128,Color("#dcc596"),brush)
- line(126,734,496,0.,GOLD)
- jewel(126,734)
- jewel(622,734)
- tx("坚守指挥中心，抵御九波尸潮，击败尸王。",130,776,22,INK,title)
- frame(Rect2(1080,211,400,548))
+ seat(0,0)
+ backdrop()
+ page()
+ if not game.apocalypse and not game.choosing:
+  column("")
+  return
+ column("siege" if game.apocalypse else "choose")
+ frame(Rect2(359,34,1198,832))
+ btn("back","返回",Rect2(1437,54,90,34))
  if game.apocalypse:
-  tx("五灾围城",1280,269,35,TITLE,title,true)
-  tx("一万僵尸    四千守军    五大灾厄",1280,318,17,LIGHT,body,true)
-  btn("five","五灾同击",Rect2(1120,359,320,57),true)
-  tx("强化生命，同一时刻发动五招",1280,443,16,DIM,body,true)
-  btn("invasion","五灾实战",Rect2(1120,486,320,57))
-  tx("常规生命，首领自主选择目标与招式",1280,570,16,DIM,body,true)
-  tx("空格开始    F4 全景    F10 隐藏界面",1280,623,15,GOLD,body,true)
-  btn("back","返回",Rect2(1120,674,320,48))
+  sheet_title("灾厄演练","一万僵尸 · 四千守军 · 五大灾厄")
+  var lords:=Ids.lords
+  big_card("five",Rect2(389,120,360,520),func(r):portrait(false,lords[0],r),"五灾同击",["强化生命，同一时刻发动五招","适合观察大招与走位"])
+  big_card("invasion",Rect2(777,120,360,520),func(r):portrait(false,lords[3],r),"五灾实战",["常规生命，首领自主选择目标与招式","五王同时存在"])
+  big_card("mass",Rect2(1165,120,360,520),func(r):portrait(false,Ids.unit("plague-king"),r),"万军演练",["一万僵尸围攻四千士兵","直接指挥军团，观察大规模交战"])
+  section(389,684,1136,"难度","五灾同击使用固定难度")
+  for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(389+184*i,720,172,40),game.level==i)
+  tx("空格 开始与暂停      F4 全景      F10 隐藏界面      点击左侧灾厄名称可跟随镜头",389,812,13,DIM)
   return
- if game.choosing:
-  tx("英雄演练",1280,268,34,TITLE,title,true)
-  tx("满级开场，可加点和选择天赋" if not opponent else "率十二名士兵挑战首领",1280,308,17,DIM,body,true)
-  for i in 3:
-   btn("matchup"+str(i),["尸群","焚山之主","荆冠鹿王"][i],Rect2(1120+109*i,337,102,39),opponent==i)
-  for j in Ids.heroes.size():
-   var box:=Rect2(1120,393+j*67,320,56)
-   btn("drill"+str(Ids.heroes[j]),game.unit_names[Ids.heroes[j]],box)
-   portrait(false,Ids.heroes[j],Rect2(1126,396+j*67,50,50))
-  btn("back","返回",Rect2(1120,676,320,45))
-  return
- tx("孤城守卫战",1280,267,33,TITLE,title,true)
- line(1120,310,320)
- jewel(1280,310)
- for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(1120+i*82,332,74,39),game.level==i)
- btn("new","开始战役",Rect2(1120,393,320,63),false,[],true)
- btn("load","继续游戏",Rect2(1120,471,320,45),false,[],false,game.saved)
- line(1120,537,320)
- btn("siege","五灾围城",Rect2(1120,557,320,46),true,["五灾围城","五灾同击与自主进攻两种演练"])
- btn("mass","万军演练",Rect2(1120,616,154,46),false,["万军演练","一万僵尸围攻四千士兵","直接指挥军团，观察大规模交战"])
- btn("choose","英雄演练",Rect2(1285,616,155,46))
- btn("quit","退出",Rect2(1325,681,115,40))
- tx("已有本地存档" if game.saved else "暂无战役存档",1194,700,15,DIM,body,true)
- tx("GODOT    /    "+str(game.catalog.sources.front().version),1390,854,15,DIM,numbers)
+ sheet_title("英雄演练","满级开场，可加点和选择天赋" if not opponent else "率十二名士兵挑战首领")
+ section(389,128,1136,"演练对手")
+ for i in 3:btn("matchup"+str(i),FOES[i],Rect2(389+184*i,164,172,44),opponent==i)
+ section(389,252,1136,"选择英雄","点击即刻开始")
+ for j in Ids.heroes.size():
+  var k:int=Ids.heroes[j]
+  big_card("drill"+str(k),Rect2(389+289*j,290,269,360),func(r):portrait(false,k,r),game.unit_names[k],[])
+
+func loading_page()->void:
+ seat(0,0)
+ backdrop(.25)
+ page()
+ emblem(Vector2(800,300),62.)
+ logo(800,412,96)
+ tx("正在集结守军…",800,560,20,TITLE,title,true)
+ rule(560,592,480)
+ jewel(800,592,5.)
 
 func modal()->void:
- draw_rect(Rect2(0,0,1600,900),Color("#050402a3"))
+ seat(0,0)
+ draw_rect(Rect2(0,0,wide,tall),Color("#050402b0"))
  buttons.clear()
  tip=[]
+ page()
  if game.s.status!=0 and not game.s.trial and not game.s.heavy:
   game.hud.scorecard()
   return
- frame(Rect2(572,230,456,430))
+ frame(Rect2(590,214,420,440))
  var end:int=game.s.status
- tx("战役胜利" if end==1 else ("孤城失守" if end==-1 else "战役暂停"),800,297,38,TITLE,title,true)
- line(628,342,344)
- jewel(800,342)
+ tx("战役胜利" if end==1 else ("孤城失守" if end==-1 else "战役暂停"),800,268,34,TITLE,title,true)
+ rule(630,310,340)
+ jewel(800,310)
  if end!=0:
-  tx("共击杀 %d    ·    阵亡 %d"%( [game.s.kills,game.s.deaths]),800,399,21,INK,body,true)
-  btn("retry","再来一局",Rect2(632,451,336,65),false,[],true)
+  tx("共击杀 %d    ·    阵亡 %d"%( [game.s.kills,game.s.deaths]),800,378,18,INK,body,true)
+  btn("retry","再来一局",Rect2(640,440,320,62),false,[],true)
  else:
-  btn("resume","继续战役",Rect2(632,369,336,59),false,[],true)
-  btn("save","保存进度   F5",Rect2(632,446,162,46))
-  btn("load","读档   F9",Rect2(806,446,162,46),false,[],false,game.saved)
-  btn("save_exit","保存并返回主菜单",Rect2(632,507,336,46))
- btn("exit","返回主菜单" if end else "不保存，返回主菜单",Rect2(632,573,336,46))
+  btn("resume","继续战役",Rect2(640,344,320,62),false,[],true)
+  btn("save","保存进度   F5",Rect2(640,436,154,40))
+  btn("load","读档   F9",Rect2(806,436,154,40),false,[],false,game.saved)
+  btn("save_exit","保存并返回主菜单",Rect2(640,488,320,40))
+ btn("exit","返回主菜单" if end else "不保存，返回主菜单",Rect2(640,580,320,40))
+
+func feedback()->void:
+ seat(0,0)
+ if not tip.is_empty():
+  var help:Array=tip[1]
+  var box:Rect2=tip[0]
+  var w:=maxf(210.,width_of(help[0],16,title)+32.)
+  for i in range(1,help.size()):w=maxf(w,width_of(help[i],13)+32.)
+  var x:=clampf(box.get_center().x-w*.5,8.,wide-8.-w)
+  var h:=(38. if help.size()==1 else 50.)+(help.size()-1)*20.
+  var y:float=box.position.y-h-10. if box.position.y>=h+18. else minf(box.end.y+10.,tall-h-8.)
+  var area:=Rect2(x,y,w,h)
+  shade(area,10.)
+  grad(area,Color("#1a1613f7"),Color("#0a0908fa"))
+  rim(area.grow(1.),Color.BLACK)
+  rim(area,Color(GOLD,.6))
+  tx(help[0],x+16,y+19,16,TITLE,title)
+  if help.size()>1:
+   rule(x+16,y+36,w-32)
+   jewel(x+w*.5,y+36,3.)
+   for i in range(1,help.size()):tx(help[i],x+16,y+32+i*20,13,INK if i==1 else Color("#b6ab98"))
+ if Time.get_ticks_msec()<expire:
+  var w:=width_of(toast,17)+90.
+  var y:=tall-344. if game.mode=="battle" else tall-60.
+  var box:=Rect2((wide-w)*.5,y-19,w,38)
+  across(Rect2(box.position,Vector2(w*.5,38)),Color(.03,.025,.02,0.),Color(.03,.025,.02,.94))
+  across(Rect2(box.position+Vector2(w*.5,0),Vector2(w*.5,38)),Color(.03,.025,.02,.94),Color(.03,.025,.02,0.))
+  rule(box.position.x,box.position.y,w)
+  rule(box.position.x,box.end.y,w)
+  tx(toast,wide*.5,y,17,LIGHT,body,true)

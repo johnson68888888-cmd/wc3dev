@@ -5,16 +5,16 @@ func shelf(i:int,box:Rect2)->void:
  var g=state.items.slots[i]
  var hot:=box.has_point(pointer)
  var line_color:Color=LIGHT if hot or i==smith or i==carry_from else LINE
- var hint:=[rules.stores.titles[i] if i<6 else "背包","右键打开锻造，Shift 加左键交换位置"]
+ var hint:=[rules.stores.titles[i] if i<6 else "空背包格"]
  var mid:=box.get_center()
- draw_rect(box,WELL.lightened(.056) if hot else WELL)
+ sock(box,hot)
  if g!=null:
   glyph(g,box.grow(-4))
   hint=full_help(g)
   hint.append("左键卸下    右键锻造" if i<6 else "左键穿戴    右键锻造")
   if g.keep:
-   draw_rect(Rect2(box.position,Vector2(23,23)),CRIMSON)
-   tx("锁",box.position.x+11,box.position.y+11,14,INK,body,true)
+   draw_rect(Rect2(box.position,Vector2(20,20)),Color("#5a1a12"))
+   tx("锁",box.position.x+10,box.position.y+10,12,INK,body,true)
   if g.level>0:
    draw_rect(Rect2(box.end-Vector2(33,20),Vector2(33,20)),Color("#130d05ea"))
    tx("+%d"%g.level,box.end.x-17,box.end.y-12,15,GOLD,numbers,true)
@@ -26,7 +26,7 @@ func shelf(i:int,box:Rect2)->void:
     jewel(box.position.x+11+12*j,box.end.y-12,5.,color)
  else:
   tx(rules.stores.titles[i] if i<6 else "—",mid.x,mid.y,16,DIM,body,true)
- draw_rect(box,line_color,false,2. if i==smith or i==carry_from else 1.)
+ if i==smith or i==carry_from:rim(box,line_color,2.)
  if i<6:
   var rank:int=state.items.levels[i]
   tx(rules.stores.titles[i]+(" +%d"%rank if rank>0 else ""),mid.x,box.position.y-14,14,GOLD if rank else DIM,body,true)
@@ -54,8 +54,7 @@ func legend_page()->void:
   var key:int=group[i]
   var box:=Rect2(880+i*165,224,150,80)
   var active:bool=state.items.wish==key
-  draw_rect(box,Color("#362715") if active else WELL)
-  draw_rect(box,GOLD if active or box.has_point(pointer) else LINE,false,1.)
+  plate(box,box.has_point(pointer),active)
   legendary(key,Rect2(box.position+Vector2(9,13),Vector2(52,52)))
   tx(d.legends[key].name,box.position.x+68,251,14,INK)
   tx("已许愿" if active else "许愿",box.position.x+68,277,14,GOLD if active else DIM)
@@ -72,8 +71,7 @@ func legend_page()->void:
   var x:=879+j*222
   var box:=Rect2(x,397,207,224)
   var hot:=box.has_point(pointer)
-  draw_rect(box,WELL.lightened(.05) if hot else WELL)
-  draw_rect(box,LIGHT if hot else LINE,false,1.)
+  plate(box,hot)
   legendary(key,Rect2(x+68,411,71,71))
   tx(d.legends[key].name,x+103,506,20,QUALITY[4],title,true)
   var words:=split_words(story(key),176.)
@@ -107,6 +105,8 @@ func salvage_page()->void:
 
 func bag_panel()->void:
  if state.leader==null or not inventory:return
+ page()
+ seat(at.x,(tall-900.)*.5-50.)
  var box:=Rect2(849,91,717,579)
  frame(box)
  note("block",box)

@@ -89,7 +89,7 @@ func process(e:InputEvent)->void:
    if ui.laying and battle:
     aim()
     ui.laying=false
-    if id!="" or p.y<=65 or p.y>=693:return
+    if id!="" or not ui.on_field(p):return
     var a:Vector2=ui.start_wall
     var q:Vector2=ui.snap
     var cmd:={"op":"rampart","k":ui.placing,"p":[a.x,a.y],"q":[q.x,q.y]}
@@ -103,7 +103,7 @@ func process(e:InputEvent)->void:
   if e.button_index==MOUSE_BUTTON_RIGHT:
    cancel()
    return
-  if e.button_index==MOUSE_BUTTON_LEFT and (id=="map" or (id=="" and p.y>65 and p.y<693)):
+  if e.button_index==MOUSE_BUTTON_LEFT and (id=="map" or (id=="" and ui.on_field(p))):
    ui.send_point((p-ui.MAP.get_center())/ui.MAP.size*w.span if id=="map" else w.ground(p),false)
    return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and right_inventory(id):return
@@ -127,7 +127,7 @@ func process(e:InputEvent)->void:
    game.order({"op":"toggle","slot":int(id.right(1))})
   if e.button_index==MOUSE_BUTTON_LEFT:action(id)
   return
- if not battle or (not ui.clear_view and (p.y<=65 or p.y>=693)):return
+ if not battle or (not ui.clear_view and (not ui.on_field(p))):return
  if game.s.company.watch and e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
  match e.button_index:
   MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:

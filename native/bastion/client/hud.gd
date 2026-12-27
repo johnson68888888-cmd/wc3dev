@@ -1,6 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
 extends "res://tactics/company.gd"
-const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
 var tab:=0
 var snap:=Vector2.ZERO
@@ -14,17 +13,15 @@ var draw_us:=0
 var panel_us:=0
 
 func _draw()->void:
- var begin:=Time.get_ticks_usec()
+ var started:=Time.get_ticks_usec()
  buttons.clear()
  tip=[]
+ begin()
  if game.mode=="menu":
   if sheet_open:chart_panel()
   else:menu()
  elif game.mode=="loading":
-  menu()
-  buttons.clear()
-  draw_rect(Rect2(0,0,1600,900),Color("#070605be"))
-  tx("正在集结守军…",800,450,34,TITLE,title,true)
+  loading_page()
  else:
   state=game.s
   map_view=game.world
@@ -37,24 +34,26 @@ func _draw()->void:
   drops()
   cast_titles()
   target_marks()
-  if not state.company.watch:hero_tag()
+  if not state.company.watch:
+   left_side()
+   hero_tag()
+   supplies()
   top()
   console_bar()
-  if not state.company.watch:squad_bar()
+  seat(0,0)
   field_calls()
   allies_panel()
   var panel_start:=Time.get_ticks_usec()
   siege_bar()
   panel_us=Time.get_ticks_usec()-panel_start
-  if not state.company.watch:
-   supplies()
-   deputy_controls()
+  deputy_controls()
   bag_panel()
   gift_panel()
   school_panel()
   if game.dialog:modal()
  feedback()
- draw_us=Time.get_ticks_usec()-begin
+ draw_us=Time.get_ticks_usec()-started
+ seat(0,0)
 
 func ground_marks()->void:
  for b in state.sites:
@@ -71,8 +70,8 @@ func ground_marks()->void:
    jewel(end.x,end.y,7,LIGHT)
  if placing>=0:
   var msg:=preview_wall(snap,placing,denied)
-  var x:=clampf(pointer.x,160.,1440.)
-  var y:=clampf(pointer.y+46,100.,658.)
+  var x:=clampf(pointer.x,160.,wide-160.)
+  var y:=clampf(pointer.y+46,100.,tall-310.)
   draw_rect(Rect2(x-135,y-18,270,36),Color("#0e0b09ed"))
   tx(msg,x,y,16,UP if denied.is_empty() else EMBER,body,true)
  if drag:
@@ -82,132 +81,216 @@ func ground_marks()->void:
  var t:float=(ping_until-Time.get_ticks_msec())/550.
  if t>0.:draw_arc(map_view.pixel(ping),7.+t*17.,0.,TAU,36,EMBER if hostile_ping else UP,2.,true)
 
-func top()->void:
- frame(Rect2(-8,-6,1616,69))
- var sprite:Texture2D=photos["icons-stones-status"]
- var cell:=sprite.get_size()/4.
- var res:=[str(int(state.gold)),str(int(state.wood)),str(int(state.allies)) if state.heavy or state.matchup>0 else "%d / %d"%state.pop,str(int(state.kills))]
- var help:=[["金币","每 %d 秒增加 %d    上限 %d"%[rules.income,state.income[0],state.income[2]]],
-  ["木材","每 %d 秒增加 %d    上限 %d"%[rules.income,state.income[1],state.income[3]]],
-  ["守军","演练初始部队不受人口限制"] if state.heavy or state.matchup>0 else ["人口","包含训练队列中的预留人口"],["击杀","你的军队击杀的敌人总数"]]
- for i in 4:
-  var x:int=20+[0,158,306,482][i]
-  draw_texture_rect_region(sprite,Rect2(x,8,42,42),Rect2(Vector2(i,3)*cell,cell))
-  var dense:bool=i<2 and (res[i].length()>=5 or state.income[i]>99)
-  tx(res[i],x+47,21 if dense else 30,20 if dense or res[i].length()>8 else 23,LIGHT if i==0 else INK,numbers)
-  if i<2:tx("+%d"%state.income[i],x+47 if dense else x+106,43 if dense else 32,14,UP)
-  note("block",Rect2(x,3,136,52),help[i])
-  line(x-12,15,0,30)
- wave_info()
- tx(clock_text(state.step),1025,20,15,DIM,numbers,true)
- tx("夜晚" if state.night else "白昼",1025,44,15,BLUE if state.night else LIGHT,title,true)
- var cycle:Dictionary=rules.climate.night
- var tips:=["昼夜", "尸潮到来前 %d 秒入夜，开战 %d 秒后天亮"%[cycle.dusk,cycle.len],"最后一波持续黑夜"]
- if state.night:
-  tips.append("尸群移速 +%d%%    伤害 +%d%%"%[roundi((cycle.spd-1.)*100.),roundi((cycle.dmg-1.)*100.)])
-  tips.append("夜间视野 %d%%    火光下恢复正常"%roundi(state.sight*100.))
- note("block",Rect2(979,2,90,57),tips)
- btn("pause","▶" if game.paused else "Ⅱ",Rect2(1085,12,42,35),game.paused,["继续" if game.paused else "暂停","空格键"])
- for i in SPEEDS.size():
-  btn("speed"+str(i),["½×","1×","2×","3×","5×"][i],Rect2(1134+i*51,12,46,35),game.speed==i)
- btn("audio","静音" if map_view.muted else "音效",Rect2(1397,12,59,35),map_view.muted)
- btn("full","全屏",Rect2(1462,12,53,35),false,["切换全屏","F11"])
- btn("menu","菜单",Rect2(1522,12,64,35),false,["战役菜单","保存 F5    读取 F9    返回 Esc"])
- if not state.company.watch:btn("academy","科技   F3",Rect2(200,85,116,39),academy,["城防与科技","查看研究、全城升级和进度"])
- if game.paused and not game.dialog:tx("空格开始演练" if (state.trial or state.war.mode>0) and not state.step else "已暂停",800,107,23,LIGHT,title,true)
- elif state.wave>0 and state.foes>0 and state.step<game.alert_until:
-  tx(["北面","东面","南面","西面"][current_bearing()]+"出现尸潮",800,108,29,EMBER,title,true)
+func resource(x:float,key:String,value:String,extra:String,w:float,help:Array)->void:
+ icon(key,Rect2(x,6,25,25))
+ tx(value,x+30,18.5,17,INK,numbers)
+ if extra!="":tx(extra,x+34+width_of(value,17,numbers),19,11,UP,numbers)
+ note("block",Rect2(x-4,0,w,37),help)
 
-func console_bar()->void:
- frame(Rect2(-6,693,1612,214))
- draw_rect(MAP,Color("#28291f"))
- draw_texture_rect(map_view.minimap,MAP,false)
- draw_rect(MAP,GOLD,false,1.)
- note("map",MAP)
+func notice(words:String,y:float,n:int,col:Color)->void:
+ var w:=width_of(words,n,title)*.5+40.
+ across(Rect2(800.-w,y-n,w,n*2.),Color(.03,.025,.02,0.),Color(.03,.025,.02,.72))
+ across(Rect2(800.,y-n,w,n*2.),Color(.03,.025,.02,.72),Color(.03,.025,.02,0.))
+ tx(words,800,y,n,col,title,true)
+
+func top()->void:
+ left_side()
+ strip(8,592)
+ var drill:bool=state.heavy or state.matchup>0
+ resource(24,"gold",str(int(state.gold)),"+%d"%state.income[0],116,["金币","每 %d 秒增加 %d    上限 %d"%[rules.income,state.income[0],state.income[2]]])
+ resource(142,"wood",str(int(state.wood)),"+%d"%state.income[1],108,["木材","每 %d 秒增加 %d    上限 %d"%[rules.income,state.income[1],state.income[3]]])
+ resource(252,"pop",str(int(state.allies)) if drill else "%d/%d"%state.pop,"",100,["守军","演练初始部队不受人口限制"] if drill else ["人口","包含训练队列中的预留人口"])
+ var art:=portrait_art(false,Ids.unit("walker-a"))
+ tile(art[0],int(art[1]),int(art[2]),int(art[3]),Rect2(354,7,23,23))
+ tx(str(int(state.foes)),382,18.5,17 if state.foes<10000 else 14,EMBER if state.foes else INK,numbers)
+ note("block",Rect2(350,0,82,37),["来袭敌军" if state.company.wave else "发现的敌军","场上仍在活动的敌人数量"])
+ resource(438,"kills",str(int(state.kills)),"",76,["击杀","你的军队击杀的敌人总数"])
+ rule(512,8,0,22)
+ sky_mark(Vector2(528,18.5))
+ rtx(clock_text(state.step),592,18.5,13,DIM,numbers)
+ note("block",Rect2(514,0,84,37),day_note())
+ middle()
+ wave_info()
+ var fight:bool=state.trial or state.war.mode>0
+ if fight:chip("retry","重置演练",Rect2(757,72,86,24))
+ elif state.company.wave and not state.company.watch:
+  var pill:=Rect2(755,128,90,22)
+  if state.heavy:pill.position.y=66
+  elif state.company.columns.size()>1:pill.position.y=80
+  note("skip" if state.company.canSkip else "block",pill,["提前迎战","下一波尸潮将立即出现" if state.company.canSkip else "现在不能提前"])
+  capsule(pill,pill.has_point(pointer) and state.company.canSkip)
+  icon("callWave",Rect2(pill.position+Vector2(8,3),Vector2(16,16)),state.company.canSkip,LIGHT)
+  tx("提前来袭",pill.position.x+28,pill.position.y+11,12,INK if state.company.canSkip else FAINT)
+ if game.paused and not game.dialog:notice("空格开始演练" if fight and not state.step else "已暂停",168.,16,LIGHT)
+ elif state.wave>0 and state.foes>0 and state.step<game.alert_until:
+  notice(["北面","东面","南面","西面"][current_bearing()]+"出现尸潮",174.,24,EMBER)
+ right_side()
+ strip(1258,334)
+ btn("pause","▶" if game.paused else "Ⅱ",Rect2(1266,6,28,24),game.paused,["继续" if game.paused else "暂停","空格键"])
+ for i in SPEEDS.size():chip("speed"+str(i),["0.5×","1×","2×","3×","5×"][i],Rect2(1298+i*36,6,35,24),game.speed==i)
+ icon_btn("audio","control:mute" if map_view.muted else "control:sound",Rect2(1483,6,26,24),map_view.muted,["恢复声音" if map_view.muted else "静音"])
+ icon_btn("full","control:full",Rect2(1511,6,26,24),false,["切换全屏","F11"])
+ chip("menu","菜单",Rect2(1540,6,46,24),false,["战役菜单","保存 F5    读取 F9    返回 Esc"])
+
+func console_shell()->void:
+ bottom()
+ var l:=-at.x
+ var box:=Rect2(l,622,wide,278)
+ for i in 6:draw_rect(Rect2(l,622-i*3.,wide,3.),Color(0,0,0,.34-.055*i))
+ grad(box,Color("#241d16"),Color("#0f0d0b"))
+ draw_rect(Rect2(l,621,wide,1),Color.BLACK)
+ draw_rect(Rect2(l,622,wide,1.4),Color("#a5834b"))
+ draw_rect(Rect2(l,624.4,wide,1.4),Color(0,0,0,.85))
+ draw_rect(Rect2(l,627,wide,1.2),Color(GOLD,.55))
+ draw_rect(Rect2(l,629,wide,1),Color(0,0,0,.6))
+ draw_rect(Rect2(l,897,wide,1),Color(GOLD,.3))
+ # Two metal wings rise to the crest.
+ for s in [-1.,1.]:
+  draw_polygon(PackedVector2Array([Vector2(800+s*100,622),Vector2(800+s*30,600),Vector2(800,600),Vector2(800,622)]),PackedColorArray([Color("#241d16"),Color("#34291d"),Color("#34291d"),Color("#241d16")]))
+  draw_line(Vector2(800+s*100,622),Vector2(800+s*28,599),Color("#a5834b"),1.4,true)
+  draw_line(Vector2(800+s*82,622),Vector2(800+s*28,606),Color(GOLD,.4),1.,true)
+
+func orb()->void:
+ var c:=Vector2(800,607)
+ var box:=Rect2(774,581,52,52)
+ var hot:=box.has_point(pointer)
+ if state.tech.jobs.size()>0 or hot:
+  for i in 4:draw_circle(c,27.+i*3.,Color(WARM,.09),true,-1.,true)
+ round_sock(c,26.)
+ icon("study:orb",Rect2(c-Vector2(19,19),Vector2(38,38)))
+ draw_arc(c,26.,0.,TAU,96,LIGHT if hot or academy else GOLD,1.8,true)
+ var job:=0.
+ for j in state.tech.jobs:job=maxf(job,(state.step-j.begin)/(j.end-j.begin))
+ if job>0.:draw_arc(c,23.,-PI*.5,-PI*.5+TAU*job,96,WARM,2.6,true)
+ note("academy",box,["城防与科技    F3","查看研究、全城升级和进度"]+(["正在研究 %d 项"%state.tech.jobs.size()] if state.tech.jobs.size()>0 else []))
+
+func mini_ops()->void:
+ var x:=58.
+ icon_btn("home","keep",Rect2(x,594,30,24),false,["指挥中心    F2","选中并回到指挥中心"])
+ var n:="%d"%state.allies
+ var box:=Rect2(x+33,594,34+width_of(n,12,numbers),24)
+ note("all",box,["全选部队    Ctrl + A","选中全部在场友军"])
+ plate(box,box.has_point(pointer))
+ icon("allsol",Rect2(x+37,597,18,18))
+ tx(n,x+59,606,12,INK,numbers)
+ x=box.end.x+3
+ icon_btn("idle","returnTime",Rect2(x,594,30,24),false,["闲置士兵    Tab","切换到下一名闲置士兵","Shift + Tab  选中全部闲置士兵"])
+ north_button(x+33)
+
+func north_button(x:float)->void:
  if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:
-  btn("north","正北",Rect2(20,657,70,31),false,["镜头复位    Home","Ctrl + 中键拖动可旋转和俯仰"])
- var small:=PackedVector2Array()
- for corner in [Vector2(0,64),Vector2(1600,64),Vector2(1600,692),Vector2(0,692),Vector2(0,64)]:
-  var pt:Vector2=map_view.ground(corner)
-  small.append(MAP.get_center()+(pt/map_view.span).clamp(Vector2.ONE*-.5,Vector2.ONE*.5)*MAP.size)
- draw_polyline(small,INK,1.25)
- if state.company.watch:
-  observer_bar()
-  return
- tx(banner(),221,735,21,TITLE,title)
- tx("守军  %d"%state.allies,221,777,16,INK)
- tx(("来袭  %d" if state.company.wave else "发现敌军  %d")%state.foes,221,808,16,EMBER if state.foes else DIM)
- if state.trial or state.war.mode>0:btn("retry","重置演练",Rect2(220,840,129,36))
- elif state.company.wave:btn("skip","提前迎战",Rect2(220,840,129,36),false,["提前迎战","下一波尸潮将立即出现"],false,state.company.canSkip)
- else:btn("company","战场各方",Rect2(220,840,129,36),company_open)
- line(374,715,0,162)
- selection()
- line(787,715,0,162)
- var can_train:bool=not site.is_empty() and not rules.buildings[site.k].train.is_empty()
+  chip("north","正北",Rect2(x,594,44,24),false,["镜头复位    Home","Ctrl + 中键拖动可旋转和俯仰"])
+
+func side_tabs()->void:
+ var can_train:bool=not site.is_empty()
  var hero:bool=picked_hero()
  if tab==3 and not hero:tab=2
  if tab==4 and (site.is_empty() or site.k!=Ids.site("shop")):tab=0
  if tab==1 and not can_train:tab=0
- for i in 3:
-  btn("tab"+str(i),["建造","招募","军令"][i],Rect2(814+i*90,712,84,33),tab==i,
-   ["招募","请先选中可招募部队的建筑"] if i==1 and not can_train else [],false,i!=1 or can_train)
- if not site.is_empty() and site.k==Ids.site("shop"):
-  if tab==4:
-   store_panel()
-   return
-  btn("tab4","商店",Rect2(1084 if tab!=0 else 1448,712,90,33))
- if hero:btn("tab3","英雄",Rect2(1084,712,84,33),tab==3)
- if tab==0:btn("catalog","常用建筑" if build_page>0 else "更多建筑",Rect2(1084,712,97,33),build_page>0)
- if tab==3:
-  tx("O + 技能键加点    右键自动施放    方向键平移",1190,728,14,DIM)
+ var rows:=[[0,"build","建造    B"],[1,"upgrade","所选建筑"],[2,"attack","军令"],[3,"arm:hero","英雄"],[4,"gold","商店"]]
+ var y:=638.
+ for row in rows:
+  if row[0]==1 and not can_train or row[0]==3 and not hero or row[0]==4 and (site.is_empty() or site.k!=Ids.site("shop")):continue
+  icon_btn("tab"+str(row[0]),row[1],Rect2(1549,y,36,36),tab==row[0],[row[2]])
+  y+=42.
+
+func console_bar()->void:
+ console_shell()
+ var box:=Rect2(58,635,257,257)
+ well(box)
+ var inner:=Rect2(62,639,249,249)
+ MAP=Rect2(inner.position+at,inner.size)
+ draw_rect(inner,Color("#060606"))
+ draw_texture_rect(map_view.minimap,inner,false)
+ rim(inner.grow(1.),Color(GOLD,.6))
+ note("map",inner)
+ var small:=PackedVector2Array()
+ for corner in [Vector2(0,40),Vector2(wide,40),Vector2(wide,tall-278),Vector2(0,tall-278),Vector2(0,40)]:
+  var pt:Vector2=map_view.ground(corner)
+  small.append(inner.get_center()+(pt/map_view.span).clamp(Vector2.ONE*-.5,Vector2.ONE*.5)*inner.size)
+ draw_polyline(small,INK,1.1,true)
+ if state.company.watch:
+  north_button(58.)
+  observer_bar()
+  return
+ mini_ops()
+ squad_bar()
+ well(PANEL)
+ selection()
+ orb()
+ side_tabs()
+ deck()
+ command_card()
+
+func command_card()->void:
+ if tab==0:
+  var plans:=Ids.plans.slice(build_page*PAGE,(build_page+1)*PAGE)
+  for i in plans.size():command_icon(i,int(plans[i]),true)
+  if Ids.plans.size()>PAGE:order_cell(15,"catalog","back" if build_page>0 else "build","",["常用建筑" if build_page>0 else "更多建筑"])
+ elif tab==1:
+  if int(site.k) in Ids.halls:hire_bar()
+  else:
+   var troops:Array=rules.buildings[site.k].train
+   for i in troops.size():command_icon(i,int(troops[i]),false)
+  site_ops(site)
+ elif tab==4:
+  store_card()
+  site_ops(site)
+ elif tab==3:
+  for i in 5:order_button(i)
   skill_bar()
-  return
- if tab==1 and int(site.k) in Ids.halls:
-  hire_bar()
-  return
- if tab==2:
-  orders_page()
-  return
- if site.is_empty() or site.k!=Ids.site("shop"):tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
- var items=Ids.plans.slice(build_page*10,build_page*10+10) if tab==0 else rules.buildings[site.k].train
- for i in items.size():command_icon(int(items[i]),814+i*77,763,tab==0)
+ else:orders_page()
 
 func selection()->void:
  if state.orders.inspect!=null:
   enemy_card(state.orders.inspect)
   return
- var build:bool=not site.is_empty()
- if not build and state.unit==null:
-  tx("未选中目标",408,751,22,TITLE,title)
-  tx("Ctrl + A  全选部队       F1  选择英雄",408,801,16,DIM)
-  tx("F2  回到指挥中心       空格  暂停战役",408,838,16,DIM)
+ if site.is_empty() and state.unit==null:
+  idle_card()
   return
  if state.count>1:
   group_card()
   return
- if not build and picked_hero():
-  hero_info()
+ if not site.is_empty():
+  site_card(site)
+  if int(site.k) in Ids.halls:hire_rows()
+  if site.k==Ids.site("shop"):tx(trade_text(),495,770,14,UP if state.shop else WARM,title)
   return
- var pick:Dictionary=site if build else state.unit
- var k:int=pick.k
- var d:Dictionary=plan_for(k,pick.tier) if build else pick.stat
- portrait(build,k,Rect2(399,722,101,101))
- var caption:String=d.name if build else rules.units[k].name
- if build and pick.tier and k!=Ids.site("cc"):caption+="   %d 级"%(pick.tier+1)
- if not build:caption+="    "+rank_title(pick)
- tx(caption,520,735,21,TITLE,title)
- bar(Rect2(521,759,237,12),pick.hp/pick.max)
- tx("%d / %d   生命"%[ceili(pick.hp),pick.max],522,789,15,INK)
- tx("护甲 %d"%d.armor,678,789,15,DIM)
- if not build:
-  tx("击杀 %d    暴击 %d%%"%[pick.score,d.crit*100],522,818,15,GOLD)
-  tx("攻击 %d    射程 %s    移速 %.1f"%[d.damage,measure(d.range),d.speed],400,856,15,INK)
-  btn("stop" if pick.hold else "hold","解除坚守" if pick.hold else "坚守",Rect2(655,837,103,37),pick.hold)
- elif site.progress<1.:
-  tx("建造中   %d%%"%[100*site.progress],399,855,16,WARM)
-  btn("remove","取消施工",Rect2(653,837,105,37))
- elif not site.queue.is_empty():
-  for i in mini(5,site.queue.size()):portrait(false,int(site.queue[i]),Rect2(399+i*44,834,37,37))
-  bar(Rect2(399,873,216,7),site.train,WARM)
-  btn("cancel","取消末项",Rect2(650,837,108,37))
- else:crew_card(site,d)
+ if picked_hero():
+  hero_info()
+  kit_column()
+  return
+ troop_card(state.unit)
+
+func troop_card(u:Dictionary)->void:
+ var k:int=u.k
+ var d:Dictionary=rules.units[k]
+ var a:Dictionary=u.stat
+ big_portrait(false,k)
+ heading(d.name,rank_title(u))
+ hp_line(682,u.hp,u.max,HP,"+%.1f/秒"%a.regen if a.regen>0 else "")
+ tx("坚守中，原地迎战" if u.hold else "自由迎战",495,722,13,WARM if u.hold else DIM)
+ status_row()
+ columns()
+ var atk:=kind_of(d.attack,ATTACKS)
+ var arm:=kind_of(d.shield,ARMOURS)
+ figure(0,"atk:"+atk,"攻击",str(roundi(a.damage)),"",["攻击 · "+ATTACKS[atk]])
+ figure(1,"arm:"+arm,"护甲",measure(snappedf(a.armor,.1)),"",["护甲 · "+ARMOURS[arm]])
+ table([["射程",measure(snappedf(a.range,.1)),"攻击距离，单位米"],["攻速","%.2fs"%a.rate,"每次攻击的间隔"],["移速",measure(snappedf(a.speed,.1)),"每秒移动的米数"],
+  ["暴击","%d%%"%roundi(a.crit*100)],["闪避","%d%%"%roundi(a.evade*100)],["击杀",str(int(u.score))]])
+
+func idle_card()->void:
+ emblem(Vector2(411,752),62.)
+ tx(banner(),511,672,24,TITLE,title)
+ var rows:=["左键选择，拖动框选；右键移动、攻击或进驻","滚轮缩放，中键平移，Ctrl + 中键旋转镜头","Ctrl + 数字键编队，按住 Shift 连续下令","M 移动    A 攻击移动    P 巡逻    H 坚守    S 停止"]
+ for i in rows.size():tx(rows[i],511,714+26*i,14,DIM)
+ rule(868,646,0,236)
+ var ops:=[["all","allsol","全选部队","Ctrl + A"],["hero","arm:hero","选择英雄","F1"],["home","keep","指挥中心","F2"],["idle_all","pop","全选闲置","Shift + Tab"]]
+ for i in ops.size():
+  var box:=Rect2(900+(i%2)*180,668+floori(i/2.)*96,168,80)
+  note(ops[i][0],box)
+  var hot:=box.has_point(pointer)
+  plate(box,hot)
+  mark(ops[i][1],Rect2(box.position+Vector2(14,24),Vector2(32,32)),LIGHT if hot else INK)
+  tx(ops[i][2],box.position.x+58,box.position.y+30,16,LIGHT if hot else INK,title)
+  tx(ops[i][3],box.position.x+58,box.position.y+54,11,DIM,numbers)

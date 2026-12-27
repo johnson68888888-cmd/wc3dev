@@ -1,7 +1,6 @@
 # Contact details are local to the team. The separate result view receives the complete scorecard.
 extends "res://tactics/deputy.gd"
 const COMPANY_NAMES=["苍蓝军","青藤军","赤焰军","紫荆军","金狮军","碧海军","蔷薇军","银鹰军"]
-const TRACK=Rect2(20,708,176,176)
 var company_open:=true
 var marking:=false
 
@@ -33,6 +32,8 @@ func ping_controls(y:float)->void:
 
 func allies_panel()->void:
  if not state.company.multiple or inventory or gifts or academy:return
+ right_side()
+ seat(at.x,-34.)
  var n:int=state.company.allies.size()
  var help:=false
  for c in state.company.allies:
@@ -69,7 +70,7 @@ func contact_row(y:int,c:Dictionary)->void:
  var me:bool=c.id==state.seat
  var hot:=Rect2(1184,y,382,53)
  var id:=str(int(c.id))
- if hot.has_point(pointer):draw_rect(hot,WELL)
+ if hot.has_point(pointer):draw_rect(hot,Color(1.,.9,.7,.05))
  note("jump"+id,hot,["定位 "+city_name(c.id),"点击将镜头移到这座城。"])
  jewel(1198,y+16,6,livery(c.id))
  tx(city_name(c.id),1212,y+16,16,TITLE,title)
@@ -99,15 +100,15 @@ func field_calls()->void:
   var ink:=EMBER if request.help else LIGHT
   var pt:Vector2=map_view.pixel(q)
   var radius:=9.+fmod(state.step-request.step,25.)*.48
-  var mini:Vector2=TRACK.get_center()+q*TRACK.size/map_view.span
+  var mini:Vector2=MAP.get_center()+q*MAP.size/map_view.span
   draw_arc(mini,radius*.54,0,TAU,24,ink,2.,true)
   jewel(mini.x,mini.y,4.,ink)
-  if pt.x>110 and pt.x<1490 and pt.y>136 and pt.y<664:
+  if pt.x>110 and pt.x<wide-110. and pt.y>136 and pt.y<tall-300.:
    draw_arc(pt,radius,0,TAU,32,ink,2.,true)
    draw_rect(Rect2(pt.x-86,pt.y-52,172,28),Color("#100c09ed"))
    tx(city_name(c.id)+("请求支援" if request.help else "标记此处"),pt.x,pt.y-38,16,ink,body,true)
  if marking:
-  tx("点击战场或小地图标记地点    右键取消",800,157,19,LIGHT,title,true)
+  tx("点击战场或小地图标记地点    右键取消",wide*.5,196,19,LIGHT,title,true)
 
 func company_action(id:String)->bool:
  if id=="company":company_open=not company_open
@@ -137,16 +138,16 @@ func send_point(p:Vector2,help:bool)->void:
  game.order({"op":"signal","p":[p.x,p.y],"help":help},say.bind("已向盟友求援" if help else "已通知盟友"))
 
 func observer_bar()->void:
- tx("正在观战",249,749,24,TITLE,title)
+ well(Rect2(328,635,1213,257))
+ tx("正在观战",356,676,26,TITLE,title)
  var together:bool=state.company.allies.any(func(c):return not c.dead)
- var text:="指挥中心已失守，盟友获胜仍算你赢。" if together else "己方城池已全部失守，可继续观看战斗。"
- tx(text,248,792,17,INK)
- tx("拖动小地图或点击盟友查看战况，仍可暂停和调速。",249,839,15,DIM)
- var x:=701
+ tx("指挥中心已失守，盟友获胜仍算你赢。" if together else "己方城池已全部失守，可继续观看战斗。",356,722,16,INK)
+ tx("拖动小地图或点击盟友查看战况，仍可暂停和调速。",356,754,14,DIM)
+ var x:=356
  for c in state.company.allies:
   if c.dead:continue
-  btn("jump"+str(int(c.id)),city_name(c.id),Rect2(x,775,113,47))
-  x+=123
+  btn("jump"+str(int(c.id)),city_name(c.id),Rect2(x,794,132,46))
+  x+=142
 
 func scorecard()->void:
  var result:Dictionary=game.s
@@ -166,7 +167,7 @@ func scorecard()->void:
  y+=160
  for a in rows:
   var f:Dictionary=result.company.flags[a.id]
-  if a.id==result.seat:draw_rect(Rect2(395,y,811,37),Color("#322615"))
+  if a.id==result.seat:across(Rect2(395,y,811,37),Color(.91,.66,.353,.2),Color(.91,.66,.353,.03))
   jewel(414,y+18,6,livery(a.id))
   tx(city_name(a.id),cols[0],y+18,16,TITLE,title,true)
   var status:="失守" if a.dead else "坚守" if f.city else "—"

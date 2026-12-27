@@ -67,8 +67,7 @@ func gems(d:Dictionary,g:Dictionary)->void:
    var amount:float=d.gems.trinket[color][idx]*g.gems
    bonus=["生命","攻速","暴击"][color]+" +"+String.num(amount if not color else amount*100.,1)+("" if not color else "%")
   var box:=Rect2(x,y,168,69)
-  draw_rect(box,WELL.lightened(.08) if box.has_point(pointer) else WELL)
-  draw_rect(box,GOLD if stock else LINE,false,1.)
+  plate(box,box.has_point(pointer))
   tx("%s    ×%d"%[d.mats[j],stock],x+12,y+19,16,[EMBER,JADE,BLUE][color])
   tx(bonus,x+12,y+47,14,INK if stock else DIM)
   note("gem"+str(j) if stock else "block",box,[d.mats[j],bonus,"每 %d 颗自动合成更高一级"%d.combine])
@@ -87,8 +86,7 @@ func upgrade_quality(d:Dictionary,g:Dictionary)->void:
   var k:int=g.choices[i]
   var box:=Rect2(266+i*180,320,166,139)
   var active:bool=state.items.mats[2]>=cost
-  draw_rect(box,WELL.lightened(.08) if box.has_point(pointer) and active else WELL)
-  draw_rect(box,GOLD if active else LINE,false,1.)
+  plate(box,box.has_point(pointer) and active)
   var x:=box.get_center().x
   legendary(k,Rect2(x-36,334,72,72))
   tx(d.legends[k].name,x,432,17,QUALITY[4],title,true)

@@ -2,33 +2,37 @@
 extends "res://tactics/board.gd"
 const DUTIES=["economy","city","recruit","hero","army"]
 const TITLES=["经济","建城","招兵","英雄","军事"]
+const SHORT=["经济","建城","招兵","英雄","军事"]
 const TASKS=["民居、伐木场与仓库","防御塔、墙体与修理","招募、研究与专精","召唤、战斗与补给","侦察、集结与支援"]
 var deputy_open:=false
 
+func deputy_live()->bool:
+ return not (state.heavy or state.trial or state.war.mode!=0 or state.company.watch)
+
 func deputy_controls()->void:
- if state.heavy or state.trial or state.war.mode!=0:return
- var active:int=state.deputy.count(true)
- var label:="副官" if not active else "副官    %d / 5"%active
- btn("deputy",label,Rect2(326,85,116,39),deputy_open or active>0,
-  ["副官","分配守城事务。你下过令的部队由你继续指挥 30 秒。"])
+ if not deputy_live():return
+ right_side()
+ strip(1002,250)
+ tx("副官",1014,17,14,TITLE,title)
+ for i in DUTIES.size():
+  chip("duty"+str(i),SHORT[i],Rect2(1048+i*35,6,34,24),state.deputy[i],["副官 · "+TITLES[i],TASKS[i],"点击交还给自己" if state.deputy[i] else "点击交给副官"])
+ icon_btn("deputy","deputy",Rect2(1225,6,23,24),deputy_open,["副官职责","逐项说明与开关"])
  if not deputy_open:return
- var box:=Rect2(200,135,366,342)
+ if state.company.multiple:seat(at.x-90.,0.)
+ var box:=Rect2(886,50,366,300)
  frame(box)
  note("block",box)
- tx("副官职责",220,165,21,TITLE,title)
- btn("deputy","收起",Rect2(474,149,73,32))
+ tx("副官职责",906,78,19,TITLE,title)
+ btn("deputy","收起",Rect2(1168,63,68,28))
+ rule(902,102,334)
  for i in DUTIES.size():
-  var y:=199+i*44
+  var y:=112+i*38
   var enabled:bool=state.deputy[i]
-  var row:=Rect2(216,y,334,40)
-  var hot:=row.has_point(pointer)
-  draw_rect(row,WELL.lightened(.085) if hot else WELL)
-  tx(TITLES[i],226,y+20,17,LIGHT if enabled else INK,title)
-  tx(TASKS[i],280,y+20,14,DIM)
-  var choice:=Rect2(475,y+3,70,34)
-  draw_rect(choice,Color("#55412b") if enabled else BASE)
-  draw_rect(choice,GOLD if hot or enabled else LINE,false)
-  tx("接管中" if enabled else "未开启",510,y+20,14,LIGHT if enabled else DIM,body,true)
+  var row:=Rect2(902,y,334,34)
+  plate(row,row.has_point(pointer),enabled)
+  tx(TITLES[i],914,y+17,15,LIGHT if enabled else INK,title)
+  tx(TASKS[i],960,y+17,13,DIM)
+  rtx("接管中" if enabled else "未开启",1226,y+17,13,LIGHT if enabled else FAINT)
   note("duty"+str(i),row)
- line(220,428,326,0)
- tx("你下过令的部队，副官 30 秒内不会调动。",220,451,14,INK)
+ tx("你下过令的部队，副官 30 秒内不会调动。",906,326,13,DIM)
+

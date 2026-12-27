@@ -54,8 +54,8 @@ func outpost_marks()->void:
   if map_view.cam.is_position_behind(p):continue
   var screen:Vector2=map_view.cam.unproject_position(p)
   bar(Rect2(screen.x-37.,screen.y+18.,74.,6.),row[1]*.01,UP if not row[0] else EMBER)
- if busy or pointer.y<=65 or pointer.y>=693:return
+ if busy or not on_field(pointer) or hit(pointer)!="":return
  var index:int=models.pick(pointer)
  if index>=0:
-  var x:=pointer.x+(220. if pointer.x<1200. else -220.)
+  var x:=pointer.x+(220. if pointer.x<wide-400. else -220.)
   tip=[Rect2(Vector2(x,pointer.y+36.)-Vector2.ONE*12.,Vector2.ONE*24.),post_text(models.rows[index],index)]

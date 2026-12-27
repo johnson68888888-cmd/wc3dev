@@ -49,7 +49,7 @@ func place(k:int)->bool:
  if game.hud.tab!=0:
   action("tab0")
   await frames()
- if game.hud.build_page!=floori(Ids.plans.find(k)/10.):
+ if game.hud.build_page!=floori(Ids.plans.find(k)/float(game.hud.PAGE)):
   action("catalog")
   await frames()
  action("build"+str(k))

@@ -27,8 +27,35 @@ impl Board {
         let mut data = vec![0; self.n * self.n * 4];
         for (i, pixel) in data.as_chunks_mut::<4>().0.iter_mut().enumerate() {
             *pixel = self.colour(i, cold);
-            if self.tiles[i][0] == 1 {
-                *pixel = if cold { [76, 109, 103, 255] } else { [49, 85, 57, 255] }
+            // Light falls from the north. Forest stands above the ground: a bright northern rim, a dark southern side
+            // and a shadow on the cells below. A little grain keeps large areas from looking like flat paint.
+            let tree = |k: usize| self.tiles[k][0] == 1;
+            let above = i.checked_sub(self.n);
+            let below = Some(i + self.n).filter(|k| *k < self.tiles.len());
+            let grain = (i as u32 ^ (i as u32) << 7).wrapping_mul(0x9e37_79b1) >> 24;
+            let mut light = 0.95 + grain as f32 / 255. * 0.1;
+            if tree(i) {
+                *pixel = if cold { [70, 103, 97, 255] } else { [44, 80, 47, 255] };
+                light += (grain & 3) as f32 * 0.05 - 0.08;
+                if above.is_some_and(|k| !tree(k)) {
+                    light += 0.28
+                }
+                if below.is_some_and(|k| !tree(k)) {
+                    light -= 0.34
+                }
+            } else {
+                if above.is_some_and(tree) {
+                    light -= 0.3
+                }
+                if above.is_some_and(|k| self.tiles[k][1] > self.tiles[i][1]) {
+                    light -= 0.28
+                }
+                if below.is_some_and(|k| self.tiles[k][1] < self.tiles[i][1]) {
+                    light += 0.14
+                }
+            }
+            for c in &mut pixel[..3] {
+                *c = (*c as f32 * light).min(255.) as u8
             }
             if self.tiles[i][2] & FOUND != 0 {
                 pixel[3] = 254

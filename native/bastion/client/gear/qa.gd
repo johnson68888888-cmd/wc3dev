@@ -35,7 +35,7 @@ func run(host,path:String)->void:
  action("sell0")
  await frames()
  check(game.s.belt[0].count==1 and game.s.gold==gold+20,"sell one")
- click(Vector2(1181,410),MOUSE_BUTTON_RIGHT)
+ await right("stack0")
  await frames()
  action("stack1")
  await frames()

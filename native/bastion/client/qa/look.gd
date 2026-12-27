@@ -44,6 +44,8 @@ func leave()->void:
  await frames()
 
 func mass()->void:
+ action("siege")
+ await frames()
  action("mass")
  if not await enter("mass"):return
  await step(320)
@@ -114,6 +116,8 @@ func country()->void:
 
 # Frames per second with the camera down in the line, where the detailed bodies are drawn.
 func pace()->void:
+ action("siege")
+ await frames()
  action("mass")
  if not await enter("pace"):return
  await step(320)
@@ -122,6 +126,8 @@ func pace()->void:
  await leave()
 
 func loot()->void:
+ action("siege")
+ await frames()
  action("mass")
  if not await enter("loot"):return
  await step(320)
@@ -170,6 +176,8 @@ func listen(id:String,seconds:float)->Dictionary:
  return top
 
 func sounds()->void:
+ action("siege")
+ await frames()
  action("mass")
  if not await enter("mass"):return
  for u in w.scape.book.units:

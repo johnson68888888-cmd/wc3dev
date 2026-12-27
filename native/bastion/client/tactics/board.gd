@@ -1,8 +1,11 @@
 # The inspection panel reflects one visible enemy. Only the first selected path is drawn for large formations.
 extends "res://frontier/panel.gd"
 const ACTIONS=["move","assault","patrol","hold","stop","all","hero","home","idle","idle_all"]
+# Places on the 4 × 4 card and the glyph of each order, in the web client's arrangement.
+const SPOTS=[0,3,4,2,1,8,12,13,9,10]
+const MARKS=["move","attack","patrol","hold","stop","allsol","arm:hero","keep","returnTime","pop"]
 const LABELS=["移动","攻击移动","巡逻","坚守","停止","全选部队","选择英雄","指挥中心","闲置士兵","全选闲置"]
-const KEYS_ORDERS=["M","A","P","H","S","Ctrl + A","F1","F2","Tab","Shift + Tab"]
+const KEYS_ORDERS=["M","A","P","H","S","Ctrl A","F1","F2","Tab","⇧Tab"]
 const HELP_ORDERS=["直达目的地，途中不停下来交战","指定地面时沿途迎战，指定敌人时集中攻击",
  "在出发点和目的地间往返，沿途迎战","原地攻击，禁止追击","取消后续指令，自由还击",
  "选中全部在场友军","选中英雄并将视角移到英雄身上","选中并回到指挥中心","切换到下一名闲置士兵","选中所有闲置的普通士兵和佣兵"]
@@ -17,42 +20,25 @@ func order_color(kind:String)->Color:
 
 func squad_bar()->void:
  var slots:Array=state.orders.groups
- var count:=0
- for n in slots:
-  if n>0:count+=1
- if count==0:return
- var start:=800-count*41
+ var x:=328.
  for i in 9:
   var n:int=slots[i]
   if n==0:continue
   var all_active:bool=state.orders.marked[i]==n
-  var box:=Rect2(start,646,77,39)
-  var stuff:=["编队 %d    ·    %d 名"%[i+1,n],"单击选择，双击定位，Shift 追加选择","Ctrl 加数字键重新编队，Ctrl + Shift 加数字键追加"]
-  frame(box)
-  note("squad%d"%(i+1),box,stuff)
-  if all_active or box.has_point(pointer):draw_rect(box.grow(-2.),Color("#73543177"))
-  tx(str(i+1),start+16,665,18,GOLD,numbers,true)
-  line(start+29,655,0,21)
-  tx(str(n),start+51,665,14 if n<1000 else 12,LIGHT if all_active else INK,numbers,true)
-  start+=82
+  var box:=Rect2(x,592,44,25)
+  note("squad%d"%(i+1),box,["编队 %d    ·    %d 名"%[i+1,n],"单击选择，双击定位，Shift 追加选择","Ctrl 加数字键重新编队，Ctrl + Shift 加数字键追加"])
+  plate(box,box.has_point(pointer),all_active)
+  tx(str(i+1),x+10,604,12,GOLD,numbers,true)
+  tx(str(n),x+29,604,13 if n<1000 else 10,LIGHT if all_active else INK,numbers,true)
+  x+=47.
+
+func order_button(i:int)->void:
+ var live:bool=i>=5 or state.count>0
+ order_cell(SPOTS[i],ACTIONS[i],MARKS[i],KEYS_ORDERS[i],[LABELS[i]+"    "+KEYS_ORDERS[i],HELP_ORDERS[i]],live,
+  ACTIONS[i]==intent or i==3 and state.unit!=null and state.count==1 and state.unit.hold)
 
 func orders_page()->void:
- tx("Ctrl + 数字键编队    ·    按住 Shift 连续下令",1190,728,14,DIM)
- for i in ACTIONS.size():
-  var x:=815+(i%5)*154
-  var y:=763+floori(i/5.)*58
-  var rect:=Rect2(x,y,139,48)
-  var live:bool=i>=5 or state.count>0
-  var active:bool=ACTIONS[i]==intent
-  var glow:=rect.has_point(pointer) and live
-  var hue:=LIGHT if active or glow else (INK if live else DIM.darkened(.35))
-  draw_rect(rect,Color("#48331e") if active else (WELL.lightened(.09) if glow else WELL))
-  draw_rect(rect,GOLD if glow or active else LINE,false)
-  tx(LABELS[i],x+11,y+23,16 if i!=9 else 15,hue,title)
-  var key:String=KEYS_ORDERS[i]
-  var width:=body.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
-  tx(key,x+128-width,y+24,12,GOLD if live else DIM)
-  note(ACTIONS[i] if live else "block",rect,[LABELS[i]+"    "+key,HELP_ORDERS[i]])
+ for i in ACTIONS.size():order_button(i)
 
 func foreign_site(mouse:Vector2)->Dictionary:
  var cam:Camera3D=game.world.cam
@@ -73,7 +59,7 @@ func foreign_site(mouse:Vector2)->Dictionary:
 
 func fort_marks()->void:
  var hover_id:=0
- if placing<0 and casting<0 and pointer.y>65 and pointer.y<693 and not game.dialog:
+ if placing<0 and casting<0 and on_field(pointer) and not game.dialog:
   hover_id=int(foreign_site(pointer).get("id",0))
  var inspected:int=state.orders.inspect.id if state.orders.inspect!=null else 0
  for b in state.sites:
@@ -95,8 +81,8 @@ func fort_marks()->void:
 func order_marks()->void:
  fort_marks()
  if not intent.is_empty():
-  var x:=clampf(pointer.x,139.,1461.)
-  var y:=clampf(pointer.y+40.,100.,627.)
+  var x:=clampf(pointer.x,139.,wide-139.)
+  var y:=clampf(pointer.y+40.,100.,tall-310.)
   var caption:String=LABELS[ACTIONS.find(intent)]
   var color:=order_color(intent)
   draw_rect(Rect2(x-121,y-16,242,33),Color("#0e0b09e5"))
@@ -122,17 +108,22 @@ func order_marks()->void:
 
 func fort_card(b:Dictionary)->void:
  var d:Dictionary=rules.buildings[b.k]
- var color:Color=EMBER if b.hostile else BLUE
- tx(d.name,400,733,22,TITLE,title)
- tx("敌方建筑" if b.hostile else "友方建筑",688,734,15,color)
- bar(Rect2(400,761,357,11),b.hp/b.max,color)
- tx("耐久 %d / %d"%[ceili(b.hp),b.max],401,797,16,INK)
- tx("护甲 %s"%measure(b.armor),643,797,16,DIM)
- var status:="在建" if not b.ready else "驻兵 %d"%b.crew
- if b.damage>0:status+="     攻击 %d     射程 %s"%[b.damage,measure(b.range)]
- tx(status,401,828,15,INK)
- if b.hostile:tx("选中部队后右键集火",401,863,15,DIM)
- btn("inspect_center","定位",Rect2(666,847,91,32))
+ big_portrait(true,b.k)
+ heading(d.name,"敌方建筑" if b.hostile else "友方建筑",EMBER if b.hostile else BLUE)
+ hp_line(682,b.hp,b.max,FOE if b.hostile else MANA)
+ if b.hostile:tx("选中部队后右键集火",495,722,13,DIM)
+ chip("inspect_center","定位",Rect2(375,816,72,26))
+ columns()
+ var row:=0
+ if b.damage>0:
+  var atk:=kind_of(d.attack,ATTACKS)
+  figure(0,"atk:"+atk,"攻击",str(roundi(b.damage)),"",["攻击 · "+ATTACKS[atk]])
+  row=1
+ var arm:=kind_of(d.shield,ARMOURS)
+ figure(row,"arm:"+arm,"护甲",measure(snappedf(b.armor,.1)),ARMOURS[arm])
+ var facts:=[["状态","完好" if b.ready else "在建"],["驻兵",str(int(b.crew))]]
+ if b.damage>0:facts.append(["射程",measure(snappedf(b.range,.1))])
+ table(facts,719. if row==1 else 686.)
 
 func enemy_card(u:Dictionary)->void:
  if u.has("building"):
@@ -147,15 +138,18 @@ func enemy_card(u:Dictionary)->void:
  var leader:bool=int(u.k) in Ids.lords
  var boss:bool=leader or u.k==Ids.unit("plague-king")
  var side:="灾厄" if leader else ("营地守军" if u.camp else "尸潮")
- tx(caption,400,733,22,TITLE,title)
  if state.company.multiple and state.company.flags[u.seat].city:side="敌方部队" if u.hostile else "友方部队"
- tx(side,757-body.get_string_size(side,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x,734,15,EMBER if u.hostile else BLUE)
- bar(Rect2(400,761,357,11),u.hp/u.max,EMBER if u.hostile else BLUE)
- tx("生命 %d / %d"%[ceili(u.hp),u.max],401,797,16,INK)
- tx("护甲 %s"%measure(u.armor),643,797,16,DIM)
- tx("基础攻击 %d      射程 %s      移速 %.1f"%[u.damage,measure(u.range),u.speed],401,828,15,INK)
  if leader:
   for a in state.war.actors:
    if a.form==Ids.lords.find(int(u.k)) and a.clip>=3:status=rules.war.forms[a.form].clips[a.clip].name
- tx(status,401,863,16,WARM if boss else DIM)
- btn("inspect_center","定位",Rect2(666,847,91,32),false,["定位目标","将视角移到该单位身上"])
+ big_portrait(false,u.k)
+ heading(caption,side,EMBER if u.hostile else BLUE)
+ hp_line(682,u.hp,u.max,FOE if u.hostile else MANA)
+ tx(status,495,722,14,WARM if boss else DIM,title)
+ chip("inspect_center","定位",Rect2(375,816,72,26),false,["定位目标","将视角移到该单位身上"])
+ columns()
+ var atk:=kind_of(d.attack,ATTACKS)
+ var arm:=kind_of(d.shield,ARMOURS)
+ figure(0,"atk:"+atk,"攻击",str(roundi(u.damage)),"",["攻击 · "+ATTACKS[atk]])
+ figure(1,"arm:"+arm,"护甲",measure(snappedf(u.armor,.1)),"",["护甲 · "+ARMOURS[arm]])
+ table([["射程",measure(snappedf(u.range,.1))],["移速",measure(snappedf(u.speed,.1))]])

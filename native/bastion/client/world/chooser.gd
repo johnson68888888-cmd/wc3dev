@@ -1,6 +1,6 @@
 # The preview is generated from the same cell masks that accept the command centre in Rust.
 extends "res://world/participants.gd"
-const CHART=Rect2(300,196,492,492)
+const CHART=Rect2(389,260,474,474)
 const FORECAST=["晴朗","降雨","降雪","浓雾"]
 const WEATHER_KEYS=["clear","rain","snow","fog"]
 const WEATHER_LINES=[
@@ -12,6 +12,7 @@ const RELIEF={"flat":"平原","citadel":"中央孤城","ridge":"峡谷山脊","h
 const WATER={"sea":"海岸","none":"内陆","lakes":"湖泊"}
 var allowed:=PackedByteArray()
 var chart:=ImageTexture.new()
+var thumbs:={}
 
 func region_select(index:int,reopen:=false)->void:
  var d:Dictionary=sheet_maps[index]
@@ -28,6 +29,7 @@ func region_select(index:int,reopen:=false)->void:
  elif not valid_home(home):default_home()
  var img:=Image.create_from_data(d.n,d.n,false,Image.FORMAT_RGBA8,bytes)
  chart.set_image(img)
+ thumbs[index]=ImageTexture.create_from_image(img)
  sheet_open=true
 
 func point_at(x:Vector2)->Vector2:
@@ -43,6 +45,8 @@ func valid_home(x:Vector2)->bool:
 func map_act(id:String)->bool:
  if id=="new":
   if not game.sim and not game.load_catalog():return true
+  game.choosing=false
+  game.apocalypse=false
   region_select(region,true)
  elif not sheet_open:return false
  elif roster_act(id):pass
@@ -59,12 +63,14 @@ func map_act(id:String)->bool:
   sheet_open=false
   game.open_game(id)
  elif id=="chart":
+  pointer-=page_shift()
   var j:=pin_at()
   if local_town()<0:say("请先指定一名玩家")
   elif j!=-1:deploy_at(selected_town,j)
   elif participants().size()>1:say("请点选带名称的城址")
   elif valid_home(point_at(pointer)):home=point_at(pointer)
   else:say("需要平整的 5 × 5 地块，请避开水面、地标与边缘")
+  pointer+=page_shift()
  elif id=="recommend":
   if participants().size()<=1:default_home()
   else:
@@ -106,8 +112,8 @@ func deployment_marks()->void:
    var who:=towns.find_custom(func(t):return t.kind!=0 and t.spot==i)
    var color:Color=FLAGS[towns[who].flag] if who!=-1 else DIM
    pin(p,color,selected_town==who or pointed==i)
-   draw_rect(Rect2(spot.x-24,spot.y+15,48,22),Color("#0e0b09ef"))
-   tx(PLACES[i],spot.x,spot.y+26,15,LIGHT if pointed==i else INK if who>=0 else DIM,body,true)
+   draw_rect(Rect2(spot.x-22,spot.y+16,44,20),Color("#0e0b09d8"))
+   tx(PLACES[i],spot.x,spot.y+26,13,LIGHT if pointed==i else INK if who>=0 else DIM,body,true)
   else:
    draw_circle(spot,7,BASE)
    jewel(spot.x,spot.y,6.,GOLD)
@@ -118,63 +124,95 @@ func deployment_marks()->void:
   var aim:=point_at(pointer)
   pin(aim,UP if valid_home(aim) else EMBER,false)
 
+# One missing picture per frame, so the page opens at once.
 func map_list()->void:
- frame(Rect2(42,182,226,550))
- for i in sheet_maps.size():
-  var d:Dictionary=sheet_maps[i]
-  var y:=199+i*52
-  var box:=Rect2(54,y,202,46)
-  note("plot"+str(i),box)
-  if i==region or box.has_point(pointer):draw_rect(box,Color("#423120") if i==region else WELL)
-  if i==region:draw_rect(Rect2(54,y,3,46),GOLD)
-  tx(d.name,70,y+23,19,LIGHT if i==region else INK,title)
-  tx("%d 米"%d.n,185,y+23,15,GOLD if i==region else DIM)
-  line(63,y+49,184)
- btn("arena","中央练习场",Rect2(59,677,192,39),false,["中央练习场","单人演练，使用原练习地形并关闭迷雾。"])
+ var n:=sheet_maps.size()+1
+ var step:=1138./n
+ var pending:=true
+ for i in n:
+  var box:=Rect2(389+step*i,102,step-7.,98)
+  var practice:=i==n-1
+  var on:=i==region and not practice
+  note("arena" if practice else "plot"+str(i),box,["中央练习场","单人演练，使用原练习地形并关闭迷雾。"] if practice else [])
+  var hot:=box.has_point(pointer)
+  if practice:
+   plate(box,hot)
+   icon("hammer" if glyphs.has("hammer") else "build",Rect2(box.get_center()-Vector2(19,34),Vector2(38,38)),true,GOLD)
+  else:
+   if not thumbs.has(i) and pending:
+    pending=false
+    var d:Dictionary=sheet_maps[i]
+    var bytes:PackedByteArray=game.sim.preview(i)
+    if bytes.size()==int(d.n*d.n*4):
+     var img:=Image.create_from_data(d.n,d.n,false,Image.FORMAT_RGBA8,bytes)
+     img.generate_mipmaps()
+     thumbs[i]=ImageTexture.create_from_image(img)
+    queue_redraw.call_deferred()
+   draw_rect(box,WELL)
+   if thumbs.has(i):
+    var side:float=thumbs[i].get_width()
+    var h:=side*box.size.y/box.size.x
+    draw_texture_rect_region(thumbs[i],box,Rect2(0,(side-h)*.5,side,h),Color(1,1,1) if on or hot else Color(.68,.68,.68))
+   grad(Rect2(box.position+Vector2(0,48),Vector2(box.size.x,50)),Color(0,0,0,0),Color(0,0,0,.88))
+  rim(box,LIGHT if on or hot else Color(GOLD,.34),2. if on else 1.)
+  tx("中央练习场" if practice else sheet_maps[i].name,box.get_center().x,182,14,LIGHT if on or hot else INK,title,true)
 
 func chart_panel()->void:
- draw_texture_rect(photos.splash,Rect2(0,0,1600,900),false)
- draw_rect(Rect2(0,0,1600,900),Color("#07080adb"))
- tx("战前部署",47,51,45,TITLE,brush)
- tx("选择战场与城主",263,56,20,GOLD,title)
- btn("back","返回主菜单",Rect2(1389,30,166,44))
- if with_horde:
-  tx("来袭尸潮",504,52,19,GOLD,title)
-  btn("single","一股",Rect2(600,30,91,44),not split_columns,["一股尸潮","按战场地形选择来袭方向。"])
-  btn("double","两股",Rect2(699,30,91,44),split_columns,["两股尸潮","南北两路各占一半，错开十五秒来袭。"])
-  if split_columns:
-   tx("双方关系",854,52,19,GOLD,title)
-   btn("joint","同队",Rect2(951,30,90,44),not rival_columns)
-   btn("rivals","互相敌对",Rect2(1049,30,124,44),rival_columns,["互相敌对","两股尸潮相遇时也会互相攻击。"])
+ seat(0,0)
+ backdrop()
+ page()
+ column("new")
+ frame(Rect2(359,34,1198,832))
+ sheet_title("战役出征","地图、城主与难度")
  format_row()
  map_list()
- frame(Rect2(286,182,520,550))
+ var desc:Dictionary=sheet_maps[region].map
+ section(389,228,474,sheet_maps[region].name,"%d × %d 米"%[sheet_maps[region].n,sheet_maps[region].n])
  draw_texture_rect(chart,CHART,false)
+ draw_texture_rect(vignette,CHART,false,Color(1,1,1,.55))
+ rim(CHART.grow(1.),Color.BLACK)
+ rim(CHART,Color(GOLD,.5))
  note("chart",CHART)
  deployment_marks()
- var desc:Dictionary=sheet_maps[region].map
- tx("  ·  ".join([RELIEF[desc.relief],WATER[desc.water],"雪原" if desc.biome=="snow" else "温带"]),302,709,15,DIM)
- btn("recommend","推荐城址" if participants().size()==1 else "重置城址",Rect2(669,693,123,28))
+ tx("  ·  ".join([RELIEF[desc.relief],WATER[desc.water],"雪原" if desc.biome=="snow" else "温带"]),389,755,12,DIM)
+ btn("recommend","推荐城址" if participants().size()==1 else "重置城址",Rect2(773,742,90,27))
  table_rows()
  region_panel()
  popup_values()
 
+func option_label(y:float,s:String)->void:
+ tx(s,891,y+15,13,DIM)
+
 func region_panel()->void:
- frame(Rect2(42,751,1229,114))
- tx("城防难度",63,779,18,LIGHT,title)
- tx("天候",422,779,18,LIGHT,title)
- for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(63+i*83,803,76,41),game.level==i)
- for j in 4:btn("weather"+str(j),FORECAST[j],Rect2(422+78*j,803,71,41),sky==j,weather_help(j))
- tx("战争迷雾",761,779,18,LIGHT,title)
- btn("uncover","开启" if fog_enabled else "关闭",Rect2(761,803,109,41),fog_enabled,["战争迷雾","需要派人探索未知区域" if fog_enabled else "开局即可查看全境"])
- line(899,770,0,74)
- tx("胜利条件",925,779,18,LIGHT,title)
+ option_label(594,"难度")
+ var n:int=game.levels.size()
+ for i in n:btn("level"+str(i),game.levels[i].name,Rect2(955+i*572./n,594,572./n-6,30),game.level==i)
+ option_label(630,"天气")
+ for j in 4:btn("weather"+str(j),FORECAST[j],Rect2(955+143*j,630,137,30),sky==j,weather_help(j))
+ option_label(666,"战争迷雾")
+ btn("uncover","开启" if fog_enabled else "关闭",Rect2(955,666,280,30),fog_enabled,["战争迷雾","需要派人探索未知区域" if fog_enabled else "开局即可查看全境"])
+ if with_horde:
+  option_label(702,"尸潮")
+  btn("single","一股",Rect2(955,702,137,30),not split_columns,["一股尸潮","按战场地形选择来袭方向。"])
+  btn("double","两股",Rect2(1098,702,137,30),split_columns,["两股尸潮","南北两路各占一半，错开十五秒来袭。"])
+  if split_columns:
+   btn("joint","两股同队",Rect2(1241,702,137,30),not rival_columns)
+   btn("rivals","互相敌对",Rect2(1384,702,137,30),rival_columns,["互相敌对","两股尸潮相遇时也会互相攻击。"])
+ rule(360,778,1196)
  var goal:="守住指挥中心，消灭最后一波来敌"
  if active_format()>=2:goal="摧毁所有对手的指挥中心"
  elif participants().size()>1:goal="守住至少一座城，击退全部尸潮"
- tx(goal,925,821,17,INK)
+ var facts:=[["地图",sheet_maps[region].name],["难度",game.levels[game.level].name],["天气",FORECAST[sky]],["胜利条件",goal]]
+ var x:=389.
+ for i in facts.size():
+  if i:rule(x-18,794,0,54)
+  tx(facts[i][0],x,804,12,DIM)
+  tx(facts[i][1],x,830,16,INK,title)
+  x+=maxf(56.,width_of(facts[i][1],16,title))+38.
+ var hint:="点选城主，再点地图上的城址即可调换位置" if participants().size()>1 else "点击地图上的平地可自选城址"
+ rtx(hint,1527,755,12,FAINT)
  var ok:=allowed_to_start()
- btn("found","开始战役" if ok else "请调整部署",Rect2(1291,751,265,114),false,[],true,ok)
+ btn("found","开始战役" if ok else "请调整部署",Rect2(1290,792,235,58),false,[],true,ok)
 
 func weather_help(j:int)->Array:
  return [FORECAST[j]]+WEATHER_LINES[j]
