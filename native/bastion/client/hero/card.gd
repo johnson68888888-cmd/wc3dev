@@ -47,42 +47,6 @@ func xp_span(h:Dictionary)->Array:
  var prev:float=xp[lv-2] if lv>=2 else 0.
  return [h.xp-prev,xp[lv-1]-prev]
 
-func dock_tip(h:Dictionary)->Dictionary:
- var d:={"title":"%s · %d 级"%[rules.units[h.k].name,h.level],"key":key_text("hero")}
- if h.id==0:
-  d.lines=["英雄已阵亡，前往英雄祭坛复活"]
-  return d
- d.lines=["生命 %d / %d"%[ceili(h.hp),ceili(h.stat.hp)],"魔法 %d / %d"%[floori(h.mp),h.stat.mana]]
- if h.points>0:d.lines.append("可分配技能点 +%d（按住 O 再按技能键）"%h.points)
- d.lines.append("左键选中 · 双击跳转镜头")
- return d
-
-func hero_tag()->void:
- var h=state.leader
- if h==null:return
- var box:=Rect2(10,50,143,56)
- var alive:bool=h.id!=0
- var chosen:=picked_hero()
- frame(box)
- if chosen or box.has_point(pointer) and alive:rim(box,WARM,2.)
- portrait(false,h.k,Rect2(14,54,48,48),alive)
- cap(key_text("hero"),15,55,9)
- draw_rect(Rect2(46,88,15,13),Color(0,0,0,.8))
- tx("%d"%h.level,53.5,94.5,11,INK,numbers,true)
- var hero:String=rules.units[h.k].name
- tx(hero if alive else "阵亡",68,68,13,TITLE if alive else EMBER,title)
- var share:float=h.hp/h.stat.hp
- gauge(Rect2(68,80,80,7),share,HP if share>.6 else (HP_MID if share>.3 else HP_LOW))
- gauge(Rect2(68,90,80,6),h.mp/maxf(h.stat.mana,1.),MANA)
- var xp:=xp_span(h)
- draw_rect(Rect2(68,99,80*clampf(xp[0]/xp[1],0.,1.),2),XP[0])
- rich("hero" if alive else "block",box,dock_tip.bind(h))
- if alive and h.points>0:
-  var plus:=Rect2(40,54,22,14)
-  draw_rect(plus,Color("#5a3413"))
-  rim(plus,LIGHT)
-  tx("+%d"%h.points,51,61,10,LIGHT,numbers,true)
-
 # One number for a fighter: sustained damage, effective health and speed, with the web client's weights.
 func power(a:Dictionary)->float:
  var armor:float=minf(a.armor,rules.soft.at)+maxf(a.armor-rules.soft.at,0.)*rules.soft.rate

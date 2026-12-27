@@ -83,7 +83,7 @@ func acknowledge(task:Dictionary,reason:String)->bool:
  var host=self
  if task.op=="saved":writing=false
  if reason!="":
-  hud.say(reason)
+  hud.say(reason,"warn")
   world.play("deny")
   return false
  if task.op=="saved":

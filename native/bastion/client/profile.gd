@@ -10,9 +10,8 @@ func run(host,path:String)->void:
  var mass:=args.has("mass") or council
  var mode:="native" if mass else ("natural" if args.has("battle") else "five")
  if council:mode="eight"
- if not mass:
-  action("siege")
-  await frames()
+ action("siege")
+ await frames()
  action("mass" if mass else ("five" if mode=="five" else "invasion"))
  for i in 160:
   await frames(1)

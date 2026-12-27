@@ -14,7 +14,7 @@
 {"key":"core:build","value":{"siteHp":0.1,"ignite":0.3,"heatRate":0.1,"igniteHeat":1,"cool":0.2,"burnDps":12,"queue":6,"refund":0.5,"cancelRefund":1,"repairCost":0.5,"repairMinT":5,"repairHitT":1.5,"repairHitSpeed":0.5,"zombieClear":0.3,"houseZombies":4,"manorZombies":2,"doorOut":0.8,"rallyAhead":2.5,"rallySpread":3}}
 {"key":"core:zombie","value":{"stragglers":12,"wakeFlow":14,"wakeSoldier":11,"noiseR":12,"solRange":7,"corpseT":3.4,"reachSoldier":0.75,"reachBuilding":0.3,"hitAt":0.55}}
 {"key":"core:sleep","value":{"near":38,"edge":4,"groups":45,"cap":2000,"tries":600,"spacing":11,"size":{"base":5,"rand":8,"perMetre":0.08},"radius":3.2,"fatFrom":60,"fatChance":0.08,"runnerChance":0.1}}
-{"key":"core:storage","value":{"gold":[3000,1500],"wood":[1500,750]}}
+{"key":"core:storage","value":{"gold":[3000,1500],"wood":[1500,750],"barter":{"rate":3,"lot":0.1}}}
 {"key":"core:ministry","value":{"radius":8,"interval":2,"amount":25,"heroFactor":0.5}}
 {"key":"core:armor_k","value":0.06}
 {"key":"core:soft","value":{"at":15,"rate":0.5}}

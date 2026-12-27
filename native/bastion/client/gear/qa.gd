@@ -28,7 +28,7 @@ func run(host,path:String)->void:
   gold-=w.rules.stores.items[i].gold
   await frames()
  check(game.s.belt[0]!=null and game.s.belt[0].count==2 and game.s.gold==gold,"purchases")
- hotkey(KEY_V)
+ hotkey(KEY_F9)
  await frames()
  await shot("native-belt")
  game.controls.slot_click(12,true)

@@ -120,9 +120,29 @@ func sky_mark(c:Vector2)->void:
  if state.night:
   draw_circle(c,5.,BLUE,true,-1.,true)
   draw_circle(c+Vector2(2.6,-1.6),4.4,Color("#0b0a0b"),true,-1.,true)
-  return
- draw_circle(c,3.2,LIGHT,true,-1.,true)
- for j in 8:draw_line(c+Vector2.from_angle(j*PI*.25)*4.8,c+Vector2.from_angle(j*PI*.25)*6.8,LIGHT,1.2,true)
+ else:sun_mark(c,DIM)
+
+func sun_mark(c:Vector2,col:Color)->void:
+ draw_circle(c,2.8,col,true,-1.,true)
+ for j in 8:draw_line(c+Vector2.from_angle(j*PI*.25)*4.2,c+Vector2.from_angle(j*PI*.25)*6.,col,1.2,true)
+
+# What the next wave brings, from the same tables the simulation reads.
+func wave_note()->Dictionary:
+ var w:Dictionary=rules.wave
+ var k:int=state.wave+1
+ var last:bool=k>=rules.waves
+ var h:Dictionary={"t":"第 %d 波 · 共 %d 波"%[mini(k,rules.waves),rules.waves],"sub":"夜晚" if state.night else "白天","lines":[],"rows":[]}
+ if k>rules.waves:
+  h.lines.append("最终波已来袭")
+  return h
+ if state.console.coming!=null:h.rows.append(["僵尸","%d 只"%state.console.coming])
+ h.rows.append(["生命","×%.2f"%(1.+(k-1)*w.hpPerWave)])
+ h.rows.append(["攻击","×%.2f"%(1.+(k-1)*w.dmgPerWave)])
+ for row in [["快跑者",w.runners],["胖子",w.fats]]:
+  h.rows.append([row[0],"%d%%"%roundi(100.*(0. if k<row[1].from else row[1].base+(k-row[1].from)*row[1].perWave))])
+ h.lines.append("四面围攻，尸王随后登场" if last else ("两个方向来袭" if k>=w.twoSidesFrom else "单个方向来袭"))
+ h.lines.append_array(day_note().slice(1))
+ return h
 
 func day_note()->Array:
  var cycle:Dictionary=rules.climate.night
@@ -155,21 +175,20 @@ func wave_info()->void:
   split_progress()
   return
  var last:bool=state.wave>=rules.waves
- var hue:=EMBER if state.next<=400 and not last else INK
+ var close:bool=state.next<=rules.wave.warnBefore*20. and not last
  var c:=Vector2(800,55)
  for i in 4:draw_circle(c,69.+i*3.,Color(0,0,0,.1),true,-1.,true)
  draw_circle(c,68.,Color.BLACK,true,-1.,true)
  draw_texture_rect(disc,Rect2(c-Vector2(67,67),Vector2(134,134)),false)
- if state.night:draw_circle(c,58.,Color(.1,.16,.34,.34),true,-1.,true)
- draw_arc(c,66.,0.,TAU,128,Color(GOLD,.8),1.4,true)
+ # The last half minute beats in red.
+ if close:draw_circle(c,64.,Color(EMBER,.07+.06*sin(state.step*.05*TAU)),true,-1.,true)
+ draw_arc(c,66.,0.,TAU,128,Color(EMBER if close else GOLD,.8),1.4,true)
  draw_arc(c,60.,0.,TAU,128,Color(GOLD,.16),1.,true)
- var gone:=1.-clampf(state.next/(20.*(rules.first if state.wave==0 else rules.gap)),0.,1.)
- if not last:draw_arc(c,63.,-PI*.5,-PI*.5+TAU*gone,128,WARM,2.4,true)
- tx("最终波" if last else "第 %d 波"%[state.wave+1],800,33,14,TITLE,title,true)
- tx("尸王" if last else clock_text(state.next+19),800,58,24 if last else 27,EMBER if last else hue,title if last else numbers,true)
- sky_mark(Vector2(781,84))
- tx("夜晚" if state.night else "白天",791,84,13,BLUE if state.night else DIM)
- note("block",Rect2(735,0,130,120),["尸潮进度","共 %d 波，已到达 %d 波"%[rules.waves,state.wave]]+day_note().slice(1))
+ tx("最终波" if last else "第 %d 波"%[state.wave+1],800,35,12,TITLE,title,true)
+ tx("尸王" if last else clock_text(state.next+19),800,58,24 if last else 27,EMBER if last or close else INK,title if last else numbers,true)
+ sky_mark(Vector2(786,82))
+ tx("夜晚" if state.night else "白天",795,82,11,BLUE if state.night else DIM)
+ note("block",Rect2(735,0,130,120),[wave_note()])
 
 func cast_titles()->void:
  if not state.matchup:

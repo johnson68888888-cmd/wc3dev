@@ -83,6 +83,17 @@ impl State {
     }
 }
 impl Sim {
+    pub fn wave_size(&self, r: &Rules, i: usize, number: u32) -> u32 {
+        let size = &r.wave.size;
+        let base = if let Some(plan) = r.plans.get(&number) {
+            plan.count as f32
+        } else if r.final_wave(number) {
+            size.last
+        } else {
+            size.base + size.per_wave * number as f32
+        };
+        (math::round(base * self.s.difficulty * self.s.factor(r, i)) as u32).min(MAX_BODIES as u32)
+    }
     fn begin_wave(&mut self, r: &Rules, i: usize) {
         let direction = self.s.mode.waves[i].approach.direction.side().unwrap_or_else(|| self.wave_side(r));
         let factor = self.s.factor(r, i);
@@ -91,16 +102,11 @@ impl Sim {
         w.targets.clear();
         w.number += 1;
         w.start = self.s.step;
-        let last = r.final_wave(w.number);
-        let size = &r.wave.size;
-        let base = if let Some(plan) = r.plans.get(&w.number) {
-            plan.count as f32
-        } else if last {
-            size.last
-        } else {
-            size.base + size.per_wave * w.number as f32
-        };
-        w.count = (math::round(base * self.s.difficulty * factor) as u32).min(MAX_BODIES as u32);
+        let number = w.number;
+        let last = r.final_wave(number);
+        let count = self.wave_size(r, i, number);
+        let w = &mut self.s.waves[i];
+        w.count = count;
         w.remaining = w.count;
         w.next = w.start + r.gap * HZ;
         // Hell sends its king early and once more with the last wave.

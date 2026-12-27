@@ -21,6 +21,9 @@ pub(crate) enum Order {
         gold: i32,
         wood: i32,
     },
+    Barter {
+        wood: bool,
+    },
     Authorize {
         seat: SeatId,
         enabled: bool,
@@ -61,6 +64,8 @@ pub(crate) enum Order {
     },
     Cancel {
         site: u32,
+        #[serde(default)]
+        slot: Option<usize>,
     },
     Remove {
         site: u32,
@@ -210,6 +215,7 @@ impl Sim {
             Delegate { module, enabled } => return self.delegate(module, enabled),
             Signal { p, help } => return self.signal(p, help),
             SendResources { to, gold, wood } => return self.transfer(r, to, gold, wood),
+            Barter { wood } => return self.barter(r, wood),
             Authorize { seat, enabled } => return self.authorize(seat, enabled),
             Build { k, p, vertical } => return self.build(r, k, p, vertical),
             Rampart { k, p, q } => return self.rampart(r, k, p, q),
@@ -223,7 +229,7 @@ impl Sim {
             Study { key, pick, site } => return self.research(r, key, pick, site),
             Abandon { key } => return self.cancel_research(key),
             Unload { site, slot } => return self.unload(r, site, slot),
-            Cancel { site } => return self.cancel(r, site),
+            Cancel { site, slot } => return self.cancel(r, site, slot),
             Remove { site } => return self.remove(r, site),
             Repair { site } => return self.repair(r, site),
             Rally { p, site } => return self.rally(r, site, p),

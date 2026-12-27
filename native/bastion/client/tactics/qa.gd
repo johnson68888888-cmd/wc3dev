@@ -170,7 +170,7 @@ func swivel()->void:
  hotkey(KEY_L)
  await frames()
  check(absf(w.bearing-yaw)<.0001 and w.tilt<-.23,"restore camera")
- hotkey(KEY_SPACE)
+ game.controls.action("home")
  await frames()
  var pos:PackedFloat32Array=game.sim.batch(Ids.unit("ranger-unit"))
  var h:=Vector2(pos[3],pos[11])

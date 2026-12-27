@@ -175,6 +175,7 @@ impl View {
             -3 => &self.dots,
             -4 => &self.fires,
             -5 => &self.flags,
+            -6 => &self.roll,
             _ => self.batches.get(index as usize).map_or(&[], Vec::as_slice),
         }
     }

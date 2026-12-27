@@ -192,10 +192,8 @@ func enter()->void:
  world.show()
  world.load_land(JSON.parse_string(sim.summary()).trip)
  world.camera_update()
- hud.roster_page=0
  hud.company_open=true
  hud.tab=0
- hud.build_page=0
  hud.fresh_gear()
  hud.minimum=int(Prefs.of("lootMin"))
  hud.sheet=""
@@ -309,7 +307,7 @@ func selection_tab()->void:
  if hud.picked_hero():
   hud.tab=3
   return
- hud.tab=1 if not b.is_empty() and (b.k!=Ids.site("cc") or b.crew.size()>0) else (2 if s.count>0 or s.orders.inspect!=null else 0)
+ hud.tab=1 if not b.is_empty() else (2 if s.count>0 or s.orders.inspect!=null else 0)
 
 func reset_window()->void:
  stamp=Time.get_ticks_usec()
