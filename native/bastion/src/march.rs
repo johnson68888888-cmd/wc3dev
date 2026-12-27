@@ -12,16 +12,13 @@ impl Sim {
             if !u.alive() || crate::war::lord(u.k) {
                 continue;
             }
-            u.prev = u.pos;
+            if u.condition.casting <= t {
+                u.prev = u.pos;
+            }
             if u.burn > 0 {
                 u.burn -= 1;
                 if u.burn.is_multiple_of(ticks(r.burn.tick)) {
-                    u.hp -= r.damage(
-                        r.burn.dps * r.burn.tick,
-                        r.burn.attack,
-                        &r.units[u.k],
-                        u.growth * r.wave.armor_per_wave,
-                    );
+                    u.hp -= r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], u.armor_extra(r, t));
                     if !u.alive() || crate::war::lord(u.k) {
                         u.ash = self.s.tech.active(crate::research::OIL);
                         self.s.units[i] = u;
@@ -29,7 +26,7 @@ impl Sim {
                     }
                 }
             }
-            if u.stun > t || u.rise > t || u.hero() && self.s.leader.busy() {
+            if u.condition.casting > t || u.stun > t || u.rise > t || u.hero() && self.s.leader.busy() {
                 self.s.units[i] = u;
                 continue;
             }
@@ -71,7 +68,7 @@ impl Sim {
                             * self.chilled_speed(r, &u)
                             * if cold && u.burn == 0 { r.region.cold } else { 1. }
                     };
-                    let speed = (speed * DT).min(len);
+                    let speed = (speed * DT * if u.condition.drain > 0. { r.wild.thirst.spd } else { 1. }).min(len);
                     delta = delta.offset(dx * speed / len, dz * speed / len);
                     u.yaw = dx.atan2(dz);
                 }

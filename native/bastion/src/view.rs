@@ -37,6 +37,10 @@ impl View {
             && let Some(slot) = g.hero_pose(r)
         {
             slot
+        } else if d.wild > 0
+            && let Some(slot) = g.s.ancient_pose(r, u.id)
+        {
+            slot
         } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
             20. + 19. * elapsed / d.rate.min(1.65)
         } else if u.prev.dist2(pos) > 0.00001 {
@@ -221,7 +225,7 @@ impl Sim {
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":s.kills,"deaths":s.deaths,
    "vision":s.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
         let extra = json!({"orders":groups.show(s,n),"contracts":s.recruitment(r),"outposts":s.outposts(r),"cargo":s.kit.revision,"picking":s.kit.pending,"shop":s.trading(r),"belt":s.kit.belt,"item_cd":s.kit.ready,"haste":s.kit.haste,"double":s.kit.double,
-   "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues,"dragon":s.leader.dragon});
+   "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues.iter().filter(|c|s.visible(c.p)||s.visible(c.q)).collect::<Vec<_>>(),"ancients":s.ancient_info(r),"dragon":s.leader.dragon});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
         }

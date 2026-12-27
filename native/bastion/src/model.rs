@@ -58,6 +58,8 @@ impl P {
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
 pub struct Body {
     #[serde(default)]
+    pub condition: crate::wild::Condition,
+    #[serde(default)]
     pub platoon: u16,
     #[serde(default)]
     pub portal: u16,
@@ -124,7 +126,7 @@ pub struct Body {
 impl Body {
     pub fn heal(&mut self, n: f32) {
         if self.alive() {
-            self.hp = (self.hp + n).min(self.max);
+            self.hp = (self.hp + n * (1. - self.condition.drain)).min(self.max);
         }
     }
     pub fn alive(&self) -> bool {
@@ -207,6 +209,8 @@ pub struct Tree {
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct State {
     #[serde(default)]
+    pub wilderness: Vec<crate::wild::Ancient>,
+    #[serde(default)]
     pub tactics: crate::tactics::Tactics,
     #[serde(default)]
     pub frontier: crate::frontier::Territory,
@@ -242,6 +246,8 @@ pub struct State {
     pub heavy: bool,
     #[serde(default)]
     pub trial: bool,
+    #[serde(default)]
+    pub matchup: u8,
     pub hero: Option<usize>,
     pub log: Vec<(u32, String)>,
 }
@@ -284,6 +290,9 @@ impl State {
             phase: self.rand(),
             ..Body::default()
         };
+        if d.wild > 0 {
+            self.wilderness.push(crate::wild::Ancient::new(b.id, d.wild))
+        }
         self.units.push(b);
     }
 }

@@ -57,7 +57,7 @@ impl Strike {
             return 0.;
         }
         u.hit = t;
-        let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.growth * r.wave.armor_per_wave);
+        let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.armor_extra(r, t));
         let dealt = u.wound(r, t, amt, !self.summon);
         if !u.alive() {
             u.slain = !self.summon

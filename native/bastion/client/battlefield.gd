@@ -158,6 +158,7 @@ func troops()->void:
  for k in sim.active_batches():
   var buf:PackedFloat32Array=sim.batch(k)
   if buf.is_empty():continue
+  if rules.units[k].get("wild",0)>0:visual.actor_marks(k,buf)
   for part in roster[k][lod]:
    if not squads.has(part):ensure_part(self,k,part)
    upload(squads[part],buf)

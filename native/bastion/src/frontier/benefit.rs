@@ -63,7 +63,7 @@ impl Sim {
         });
         let Some(i) = target else { return };
         let u = &mut self.s.units[i];
-        let power = r.damage(tower.dmg, 1, &r.units[u.k], u.growth * r.wave.armor_per_wave);
+        let power = r.damage(tower.dmg, 1, &r.units[u.k], u.armor_extra(r, self.s.step));
         u.hit = self.s.step;
         u.wound(r, self.s.step, power, false);
         let q = u.pos;
@@ -90,7 +90,7 @@ impl Sim {
                 u.stun = u.stun.max(t + ticks(trap.stun));
                 u.hit = t;
                 u.asleep = false;
-                let power = r.damage(trap.dmg, 2, &r.units[u.k], u.growth * r.wave.armor_per_wave);
+                let power = r.damage(trap.dmg, 2, &r.units[u.k], u.armor_extra(r, self.s.step));
                 u.wound(r, t, power, false);
             }
             true

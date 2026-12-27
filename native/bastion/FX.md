@@ -103,3 +103,16 @@ A displaced hero leaves previous ground marks behind. All short sounds use the o
 - **Energy** — A restrained blue tether pulses as the inner shrine rises. Wind moves from each tie to the loose edge.
 - **Ground** — Only the suspended temple moves. The outer foundation stays planted and casts onto the paving.
 - **Remains** — Recruitment feeds the light until the unit emerges. Cancelling removes this pulse immediately.
+## Mountain lord
+
+- **Material** — Basalt plates split into bright molten faces. Dark ejecta roll through smoke and ember sprays.
+- **Energy** — The raised fist starts a travelling rift. Two raised arms call three bolides. The core inhales and vents.
+- **Ground** — Slabs lever along the real strike strip. Falling stones cast shadows on the three hot impact sites.
+- **Remains** — Crust sinks as the channels cool. Stunned bodies reel, and the core blast hurls them away from the vent.
+
+## Crown stag
+
+- **Material** — Woody spines split wet soil. Sap glints at the tips. Blood beads trace back toward the antlers.
+- **Energy** — The crown drives a closing thorn wave, a radial bloom and a low charge that ends in a head toss.
+- **Ground** — Roots break from the soil in the advancing damage band. The rush ploughs two tracks behind the hooves.
+- **Remains** — Thorns shrivel into splinters. Stagger, flung bodies and broken armor mark the victims of each strike.

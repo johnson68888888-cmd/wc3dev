@@ -4,6 +4,7 @@ use serde::Deserialize;
 #[derive(Deserialize, Default, Debug)]
 #[serde(default)]
 pub struct Spec {
+    pub wild: u8,
     pub contract: bool,
     pub unique: bool,
     pub melee: bool,
@@ -212,6 +213,7 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    pub wild: crate::wild::defs::Wilderness,
     pub maps: Vec<crate::world::defs::Entry>,
     pub frontier: crate::frontier::defs::Frontier,
     #[serde(rename = "climateMap")]

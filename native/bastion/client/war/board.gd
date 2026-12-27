@@ -4,9 +4,14 @@ const GEMS=[Color("#74e2b8"),Color("#aaa7ff"),Color("#ed8292"),Color("#f6ac5f"),
 var follow:=-1
 var clear_view:=false
 
+func clock_text(ticks:float)->String:
+ var secs:=floori(ticks/20.)
+ return "%02d:%02d"%[floori(secs/60.),secs%60]
+
 func banner()->String:
  if state.war.mode==1:return "五灾同击"
  if state.war.mode==2:return "五灾实战"
+ if state.matchup>0:return "首领演练"
  if state.trial:return "英雄演练"
  return "万军演练" if state.heavy else "孤城守卫战"
 
@@ -48,7 +53,47 @@ func siege_bar()->void:
   info.append("点击跟随   F4 全景   F10 隐藏界面")
   note("boss%d"%i,box,info)
 
+func ancient_title(a:Dictionary)->void:
+ var d:Dictionary=rules.units[a.k]
+ var list:Array=rules.wild.fire if a.kind==1 else rules.wild.stag
+ var color:Color=UP if a.ally else (WARM if a.kind==1 else Color("#dd7476"))
+ var ability:String=list[a.slot].name if a.slot>=0 else ""
+ if state.matchup>0 and not a.ally:
+  tx(d.name,720,22,19,TITLE,title,true)
+  tx(ability if ability!="" else ("火焰光环" if a.kind==1 else "噬血之心"),871,22,17,color,title,true)
+  bar(Rect2(675,41,248,11),a.hp,color)
+  var help:=[d.name+"    %d%%"%ceili(a.hp*100)]
+  help.append("持续灼烧身边的敌人" if a.kind==1 else "周围敌军减速，受到的治疗减半")
+  for i in 3:
+   help.append(list[i].name+("    施放中" if i==a.slot else ("    %d 秒"%ceili((a.ready[i]-state.step)*.05) if a.ready[i]>state.step else "")))
+  note("block",Rect2(650,1,291,61),help)
+  return
+ if ability=="":return
+ var pos:=Vector2(a.p[0],a.p[1])
+ var pt:Vector2=map_view.pixel(pos,d.height*d.scale[0]+.23)
+ if pt.y<95 or pt.y>682 or pt.x<62 or pt.x>1538:return
+ tx(ability,pt.x,pt.y-13,18,color,title,true)
+ bar(Rect2(pt.x-57,pt.y+3,114,9),a.hp,color)
+
+func wave_info()->void:
+ if state.matchup>0:
+  for a in state.ancients:
+   if not a.ally:ancient_title(a)
+  return
+ var last:bool=state.wave>=rules.waves
+ var hue:=EMBER if state.next<=400 and not last else TITLE
+ tx("最终波" if last else "第 %d 波"%[state.wave+1],705,29,22,hue,title,true)
+ draw_circle(Vector2(800,34),38.,Color("#18243e") if state.night else BASE)
+ draw_arc(Vector2(800,34),36.,0.,TAU,96,GOLD,2.,true)
+ var fraction:=clampf(state.next/(20.*(rules.first if state.wave==0 else rules.gap)),0.,1.)
+ draw_arc(Vector2(800,34),31.,-PI*.5,-PI*.5+TAU*(1.-fraction),96,WARM,3.,true)
+ tx("%d"%state.wave,800,33,26,LIGHT,numbers,true)
+ tx("尸王" if last else clock_text(state.next+19),888,30,23,hue,title if last else numbers,true)
+ note("block",Rect2(652,0,293,62),["尸潮进度","共 %d 波    中央记录已到达波数"%rules.waves])
+
 func cast_titles()->void:
+ if not state.matchup:
+  for a in state.ancients:ancient_title(a)
  for a in state.war.actors:
   if a.clip<3 or a.hp<=0:continue
   var f:Dictionary=rules.war.forms[a.form]

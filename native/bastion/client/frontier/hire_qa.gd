@@ -12,6 +12,7 @@ func write_fixture(data:Dictionary)->bool:
 func held()->bool:
  var data:Dictionary=JSON.parse_string(game.sim.snapshot())
  var s:Dictionary=data.state
+ s.wilderness=[]
  s.gold=8000
  s.wood=5000
  s.units=s.units.filter(func(u):return u.side==0)

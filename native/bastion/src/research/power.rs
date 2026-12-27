@@ -89,7 +89,7 @@ impl Knowledge {
         u.hit = tick;
         u.asleep = false;
         let d = &r.units[u.k];
-        let mut bonus = u.growth * r.wave.armor_per_wave;
+        let mut bonus = u.armor_extra(r, tick);
         if m.kind == 2 && self.active(PIERCE) {
             bonus = (bonus - r.studies.fx.pierce.armor).max(-d.armor)
         }

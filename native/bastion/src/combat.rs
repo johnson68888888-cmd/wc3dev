@@ -117,7 +117,7 @@ impl Sim {
             if u.hp < u.max {
                 self.s.units[i].heal(stats.regen * DT)
             }
-            if u.hero() && (self.s.leader.busy() || self.s.leader.storm > t) {
+            if u.condition.casting > t || u.hero() && (self.s.leader.busy() || self.s.leader.storm > t) {
                 continue;
             }
             if (u.k == 5 || r.units[u.k].role == "ivory-priestess")
@@ -151,7 +151,7 @@ impl Sim {
             let u = &mut self.s.units[i];
             if u.alive() && u.ally() && u.hp < u.max && p.dist2(u.pos) < m.radius * m.radius {
                 let amount = if u.hero() { m.hero_factor * m.amount } else { m.amount };
-                u.hp = (u.hp + amount).min(u.max);
+                u.heal(amount);
             }
             true
         });

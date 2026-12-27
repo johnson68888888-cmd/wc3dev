@@ -20,6 +20,7 @@ mod tests;
 mod view;
 mod war;
 mod waves;
+mod wild;
 mod world;
 use game::Sim;
 use godot::prelude::*;
@@ -64,6 +65,11 @@ impl BastionSim {
         }
         self.sync();
         true
+    }
+    #[func]
+    fn encounter(&mut self, k: i32, kind: i32) {
+        self.game.encounter(self.rules.as_ref().unwrap(), k as usize, kind as u8);
+        self.sync()
     }
     #[func]
     fn trial(&mut self, k: i32) {

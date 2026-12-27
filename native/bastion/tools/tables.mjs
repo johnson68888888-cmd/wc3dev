@@ -38,6 +38,7 @@ import { appendLords, war } from './disasters.mjs';
 import { heroRules } from './hero.mjs';
 import { stores } from './stores.mjs';
 import { designs, facility, sites, studies } from './technology.mjs';
+import { wild } from './wild.mjs';
 export const rigs = ['hero', 'iron', 'blademaster', 'lichking'].map((key) => GLB_HEROES[key]);
 const ranks = 'ranger guardsman sniper firebearer mortar priest hero iron blademaster lichking'.split(' ');
 const models = [
@@ -162,6 +163,7 @@ export const rules = {
     rot: ROT,
   },
   studies,
+  wild,
   designs: designs(stats, ranks),
   champion: heroRules,
   levels: DIFFICULTIES.slice(0, 3),

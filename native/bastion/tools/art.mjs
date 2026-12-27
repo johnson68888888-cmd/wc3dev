@@ -79,6 +79,12 @@ for (const key of ['basalt', 'schist', 'iceSpire']) {
   emit(key, rock.parts[0], null, 0);
   texture(`ground/${key}/BaseColor-0.webp`, key, 256);
 }
+for (const prop of ['arch', 'crown', 'creeper', 'spire']) {
+  const key = `stag-thorn-${prop}`;
+  const m = await getModel(`thornwood/props/${key}`);
+  emit(key, m.parts[0], null, 0);
+  texture(`thornwood/${key}/baseColor.png`, key, 512);
+}
 const plate = await getModel('models/iron-shield');
 emit('plate', plate.parts[0], null, 0);
 const wyrm = await getModel('models/frost-wyrm');
@@ -113,7 +119,7 @@ const chest = await getModel('relics/lootChest');
 emit('lootChest', chest.parts[0], null, 0);
 texture('relics/lootChest/BaseColor-0.webp', 'lootChest', 512);
 // Keep clip boundaries in PCM. A seek into an MP3 can bleed into the adjacent strike.
-for (const atlas of ['combat', 'calamity'])
+for (const atlas of ['combat', 'calamity', 'casts'])
   execFileSync(
     'ffmpeg',
     [

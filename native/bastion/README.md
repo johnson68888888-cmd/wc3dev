@@ -70,6 +70,9 @@ The hero drill starts paused with a level ten hero. Use Q, W, E, D or R to cast.
 Right-click a skill or hold Shift with its key for autocast. WASD pans unless a hero is in the selection.
 The four regular skills spend points. The ultimate upgrades automatically at levels six and ten.
 Hero gains, revival, talents, temporary effects, summoned fighters and dragon attacks survive a save/load cycle.
+Choose a hero and one of the two wild opponents for an isolated battle with twelve regulars.
+The mountain lord and crown stag use the same abilities in camps, contracts and drills.
+Append `wild` to verify both drills, all six attacks, sockets and audio in day and night fixtures.
 Append `spells` after the QA directory to exercise all twelve active casts and capture the effects.
 Select a shop in reach of the hero to buy supplies. Keypad 7, 8 and 9 use the three belt slots.
 V opens the six equipped and six reserve slots. I picks up nearby loot. Right-click a slot for the forge.

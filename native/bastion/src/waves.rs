@@ -130,6 +130,14 @@ impl Sim {
             u.age += 1;
             u.age <= ticks(if u.hero() { r.champion.body_t } else { r.zombie.corpse_t })
         });
+        if self.s.matchup > 0 {
+            if !live {
+                self.s.end = 1
+            } else if self.s.soldier_count() == 0 {
+                self.s.end = -1
+            }
+            return;
+        }
         if self.s.wave.number == r.waves
             && self.s.wave.remaining == 0
             && self.s.wave.extra.is_empty()

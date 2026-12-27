@@ -1,0 +1,176 @@
+//! One persistent brain per champion, only the active cast keeps hit history.
+pub mod defs;
+mod duel;
+mod impact;
+mod mind;
+#[cfg(test)]
+mod tests;
+use crate::{game::Sim, model::*};
+use defs::*;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+
+const FIRE: u8 = 1;
+const STAG: u8 = 2;
+const KEYS: [[&str; 3]; 2] = [["rift", "bolides", "volcano"], ["tide", "bloom", "rush"]];
+#[derive(Default, Clone, Copy, Deserialize, Serialize)]
+pub struct Condition {
+    pub sunder: u32,
+    pub casting: u32,
+    pub drain: f32,
+}
+
+#[derive(Clone, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Ancient {
+    pub id: u32,
+    pub kind: u8,
+    round: usize,
+    rest: u32,
+    ready: [u32; 3],
+    cast: Option<Casting>,
+    heat: BTreeMap<u32, (u32, u32)>,
+    marked: Vec<u32>,
+}
+#[derive(Clone, Default, Deserialize, Serialize)]
+struct Casting {
+    slot: usize,
+    start: u32,
+    origin: P,
+    yaw: f32,
+    run: f32,
+    hit: BTreeSet<u32>,
+    cue: u32,
+}
+fn local(p: P, yaw: f32, q: P) -> (f32, f32) {
+    let (s, c) = yaw.sin_cos();
+    let (x, z) = (q.0 - p.0, q.1 - p.1);
+    (x * c - z * s, x * s + z * c)
+}
+impl Wilderness {
+    fn spell(&self, kind: u8, slot: usize) -> &Spell {
+        if kind == FIRE { &self.fire[slot] } else { &self.stag[slot] }
+    }
+}
+impl State {
+    pub fn restore_champions(&mut self, r: &Rules) -> bool {
+        let mut seen = BTreeSet::new();
+        for a in &self.wilderness {
+            if !(FIRE..=STAG).contains(&a.kind)
+                || a.round >= 3
+                || !seen.insert(a.id)
+                || !self.units.iter().any(|b| b.id == a.id && r.units[b.k].wild == a.kind)
+            {
+                return false;
+            }
+            if let Some(c) = &a.cast
+                && (c.slot >= 3
+                    || c.start > self.step
+                    || !self.inside(c.origin)
+                    || c.run < 0.
+                    || c.run > r.wild.stag[2].run
+                    || c.hit.len() > MAX_BODIES
+                    || self.step - c.start > ticks(r.wild.spell(a.kind, c.slot).duration))
+            {
+                return false;
+            }
+        }
+        for b in &self.units {
+            if !(0. ..=1.).contains(&b.condition.drain) {
+                return false;
+            }
+            let kind = r.units[b.k].wild;
+            if kind > 0 && b.alive() && !seen.contains(&b.id) {
+                self.wilderness.push(Ancient::new(b.id, kind))
+            }
+        }
+        true
+    }
+    pub fn ancient_pose(&self, r: &Rules, id: u32) -> Option<f32> {
+        let a = self.wilderness.iter().find(|a| a.id == id)?;
+        let c = a.cast.as_ref()?;
+        let d = r.wild.spell(a.kind, c.slot);
+        let age = (self.step - c.start) as usize;
+        let u = if d.poses.is_empty() { age as f32 * DT / d.duration } else { d.poses[age.min(d.poses.len() - 1)] };
+        Some(80. + 20. * c.slot as f32 + 19. * u.clamp(0., 1.))
+    }
+    pub fn ancient_info(&self, r: &Rules) -> Vec<serde_json::Value> {
+        self.wilderness.iter().filter_map(|a|{
+ let b=self.units.iter().find(|b|b.id==a.id&&b.alive())?;
+ if !b.ally()&&!self.visible(b.pos){return None}
+ Some(serde_json::json!({"p":b.pos,"id":b.id,"k":b.k,"kind":r.units[b.k].wild,"active":!b.asleep,"hp":b.hp/b.max,
+ "slot":a.cast.as_ref().map_or(-1,|c|c.slot as i32),"ally":b.ally(),"ready":a.ready,"rest":a.rest}))
+ }).collect()
+    }
+}
+impl Ancient {
+    pub fn new(id: u32, kind: u8) -> Self {
+        Self { id, kind, ..Self::default() }
+    }
+    fn end(&mut self, s: &mut State, d: &Wilderness) {
+        if let Some(c) = self.cast.take()
+            && (s.step - c.start) as f32 * DT < d.spell(self.kind, c.slot).contact
+        {
+            s.cues.retain(|v| v.id != c.cue);
+        }
+        self.rest = s.step + ticks(if self.kind == FIRE { d.forge.recover } else { d.choose.recover })
+    }
+}
+impl Sim {
+    pub fn wild_step(&mut self, r: &Rules) {
+        if self.s.wilderness.is_empty() {
+            return;
+        }
+        let mut active = std::mem::take(&mut self.s.wilderness);
+        for a in &mut active {
+            for id in a.marked.drain(..) {
+                if let Some(&j) = self.near.ids.get(&id) {
+                    self.s.units[j].condition.drain = 0.
+                }
+            }
+        }
+        active.retain_mut(|a| {
+            let Some(&j) = self.near.ids.get(&a.id) else {
+                a.end(&mut self.s, &r.wild);
+                return false;
+            };
+            let b = self.s.units[j];
+            if !b.alive() {
+                a.end(&mut self.s, &r.wild);
+                return false;
+            }
+            if !b.asleep {
+                self.ancient_aura(r, a, b)
+            }
+            if b.asleep || b.stun > self.s.step || b.rise > self.s.step {
+                if a.cast.is_some() {
+                    a.end(&mut self.s, &r.wild);
+                    self.s.units[j].condition.casting = 0
+                }
+                return true;
+            }
+            if a.cast.is_none() && self.s.step >= a.rest && b.goal.is_none() && b.windup == 0 {
+                self.choose_spell(r, a, b)
+            }
+            if let Some(c) = a.cast.as_mut() {
+                let d = r.wild.spell(a.kind, c.slot);
+                let age = self.s.step - c.start;
+                let u = &mut self.s.units[j];
+                u.yaw = c.yaw;
+                u.swing = 0;
+                u.condition.casting = c.start + ticks(d.duration);
+                for (at, key) in &d.sound {
+                    if age == (*at * HZ as f32).ceil() as u32 {
+                        self.s.cue(key, b.pos, b.pos, 0., 0.28)
+                    }
+                }
+                self.ancient_contact(r, j, a.kind, c);
+                if age >= ticks(d.duration) {
+                    a.end(&mut self.s, &r.wild)
+                }
+            }
+            true
+        });
+        self.s.wilderness = active;
+    }
+}

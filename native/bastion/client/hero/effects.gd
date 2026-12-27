@@ -1,22 +1,8 @@
 # Age and seed are sufficient to redraw a cast after a rewind. Local weather never advances on wall time.
-extends "res://hero/pool.gd"
+extends "res://wild/effects.gd"
 var leader:=Vector3.ZERO
 var live_hero:=false
 var dormant:=true
-
-func rubble(p:Vector3,r:float,t:float,n:int,seed:int,heat:=0.)->void:
- if t>1.46:return
- for i in n:
-  var v:=randoms[(seed+i)%randoms.size()]
-  var a:=Vector3(v.x,0,v.y)
-  var span:=.31+v.z*.63
-  var f:=clampf(t/span,0.,1.)
-  var size:float=(.085+pow(v.w,4.)*.46)*smoothstep(0.,.44,1.46-t)*minf(1.5,.51+r*.085)
-  if size<.015:continue
-  var pos:=p+a*r*(.12+.8*v.w)*(.3+.76*pow(f,.75))
-  pos.y=floor_at(pos)+4.*f*(1.-f)*span*span*1.33+size*.16
-  var axis:=Basis(Vector3.UP,v.w*TAU)*Basis(Vector3.RIGHT,roundf(1.+v.z*2.)*PI*f)
-  emit("basalt" if v.w>.8 else "schist",pos,axis.scaled_local(Vector3(size,size*.85,size)),Color(heat*(1.-f),0,0,0))
 
 func ice(p:Vector3,r:float,t:float,life:float,seed:int,amp:=1.)->void:
  stamp(p,r,0,t,life+1.66)
@@ -91,9 +77,9 @@ func cyclone(t:float,life:float,r:float,id:int)->void:
  lamp(leader,LIGHT_FIRE,r,1.92+.75*sin(t*18.))
 
 func present(state:Dictionary,back:float)->void:
- if state.cues.is_empty() and state.dragon.until<=state.step and dormant:return
+ if state.cues.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
  begin()
- dormant=state.cues.is_empty() and state.dragon.until<=state.step
+ dormant=state.cues.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
  if dormant:
   finish()
   return
@@ -101,6 +87,7 @@ func present(state:Dictionary,back:float)->void:
  if live_hero:
   leader=ground([state.leader.x,state.leader.z]).lerp(ground(state.leader.prev),back)
  dragon_view(state,back)
+ wild_aura(state,back)
  for e in state.cues:
   var t:float=maxf(.0,state.step-e.start-back)*.05
   var life:float=e.life*.05
@@ -108,6 +95,9 @@ func present(state:Dictionary,back:float)->void:
   var p:=ground(e.p)
   var r:float=e.radius
   var id:int=e.id
+  if e.key in NAMES:
+   wild_effect(e,p,q,t)
+   continue
   match e.key:
    "taken","overrun":
     veil(p,1.6,4.,2 if e.key=="taken" else 1,t,life,id)

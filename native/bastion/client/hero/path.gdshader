@@ -26,7 +26,7 @@ void vertex(){
 void fragment(){
  float m=fx.x,t=fx.y;
  float phase=clamp(t/fx.z,0.,1.);
- float x=coord.x,f=coord.y;
+ float x=coord.x,f=clamp(coord.y,.0,1.);
  float n=turbulence(vec2(x*1.92,f*8.1-t*15.)+fx.w);
  float edge=1.-abs(x);
  float v=pow(max(.0,edge),3.);

@@ -185,6 +185,9 @@ impl Sim {
         let h = &self.s.leader;
         let t = self.s.step;
         self.s.tech.soldier(r, u, &mut d);
+        if u.condition.sunder > t {
+            d.armor = (d.armor - r.wild.stag[2].sunder).max(0.)
+        }
         if u.weak > t {
             d.armor = (d.armor - r.war.bite.sunder).max(0.)
         }

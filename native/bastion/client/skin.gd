@@ -168,6 +168,8 @@ func feedback()->void:
   line(800.-w*.5,y+21,w,0.,GOLD)
   tx(toast,800,y,18,LIGHT,body,true)
 
+var opponent:=0
+
 func menu()->void:
  draw_texture_rect(photos.splash,Rect2(0,0,1600,900),false)
  draw_texture_rect(gradient,Rect2(0,285,1600,615),false)
@@ -189,11 +191,13 @@ func menu()->void:
   return
  if game.choosing:
   tx("英雄演练",1280,268,34,TITLE,title,true)
-  tx("满级开场，可加点和选择天赋",1280,316,17,DIM,body,true)
+  tx("满级开场，可加点和选择天赋" if not opponent else "率十二名士兵挑战首领",1280,308,17,DIM,body,true)
+  for i in 3:
+   btn("matchup"+str(i),["尸群","焚山之主","荆冠鹿王"][i],Rect2(1120+109*i,337,102,39),opponent==i)
   for j in 4:
-   var box:=Rect2(1120,353+j*74,320,61)
+   var box:=Rect2(1120,393+j*67,320,56)
    btn("drill"+str(6+j),game.unit_names[6+j],box)
-   portrait(false,6+j,Rect2(1126,358+j*74,51,51))
+   portrait(false,6+j,Rect2(1126,396+j*67,50,50))
   btn("back","返回",Rect2(1120,676,320,45))
   return
  tx("孤城守卫战",1280,267,33,TITLE,title,true)
@@ -208,7 +212,7 @@ func menu()->void:
  btn("choose","英雄演练",Rect2(1285,616,155,46))
  btn("quit","退出",Rect2(1325,681,115,40))
  tx("已有本地存档" if game.saved else "暂无战役存档",1194,700,15,DIM,body,true)
- tx("GODOT    /    0.7",1390,854,15,DIM,numbers)
+ tx("GODOT    /    0.10",1390,854,15,DIM,numbers)
 
 func modal()->void:
  draw_rect(Rect2(0,0,1600,900),Color("#050402a3"))

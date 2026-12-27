@@ -140,10 +140,10 @@ impl Sim {
         serde_json::to_string(&Save { version: 4, state: &self.s }).unwrap()
     }
     pub fn restore(&mut self, r: &Rules, data: &str) -> bool {
-        let Ok(Save { version: 4, state: s }) = serde_json::from_str::<Save<State>>(data) else { return false };
+        let Ok(Save { version: 4, state: mut s }) = serde_json::from_str::<Save<State>>(data) else { return false };
         let Some(board) = self.saved_board(r, &s) else { return false };
         let forest = board.as_ref().map_or(&self.forest, |b| &b.trees);
-        if !self.valid(r, &s, forest) {
+        if !self.valid(r, &s, forest) || !s.restore_champions(r) {
             return false;
         }
         self.install(board);
@@ -162,6 +162,7 @@ impl Sim {
         let mut ids = std::collections::HashSet::new();
         let mut id = |i| i > 0 && i <= s.next_id && ids.insert(i);
         s.next_id < u32::MAX - 100000
+            && (s.matchup == 0 || s.matchup <= 2 && s.trial && s.hero.is_some())
             && s.step < 100_000_000
             && s.rng != 0
             && s.eyes.valid(s, r)
@@ -251,6 +252,7 @@ impl Sim {
         self.site_step(r);
         self.near.cloaked = if self.s.leader.wind > self.s.step { self.s.leader.id } else { 0 };
         self.advance_orders(r);
+        self.wild_step(r);
         self.weapons(r);
         self.calamities(r);
         self.march(r);

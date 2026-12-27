@@ -61,7 +61,9 @@ func action(id:String)->void:
   return
  if id.begins_with("level"):game.level=int(id.right(1))
  elif id=="quit":game.close()
+ elif id.begins_with("matchup"):ui.opponent=int(id.right(1))
  elif id in ["choose","siege","back"]:
+  ui.opponent=0
   game.choosing=id=="choose"
   game.apocalypse=id=="siege"
  elif id in ["mass","five","invasion"] or id.begins_with("drill"):game.open_game(id)

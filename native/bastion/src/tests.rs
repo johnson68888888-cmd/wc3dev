@@ -25,7 +25,7 @@ mod traits;
 #[path = "gear/smith.rs"]
 mod workshop;
 use serde_json::json;
-fn setup() -> (Rules, Sim) {
+pub(crate) fn setup() -> (Rules, Sim) {
     let text = std::fs::read_to_string("out/data/rules.json").expect("run tools/art.mjs");
     let r = Rules::read(&text);
     let mut g = Sim::default();

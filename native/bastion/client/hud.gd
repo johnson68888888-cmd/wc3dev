@@ -71,18 +71,14 @@ func ground_marks()->void:
  var t:float=(ping_until-Time.get_ticks_msec())/550.
  if t>0.:draw_arc(map_view.pixel(ping),7.+t*17.,0.,TAU,36,EMBER if hostile_ping else UP,2.,true)
 
-func clock_text(ticks:float)->String:
- var secs:=floori(ticks/20.)
- return "%02d:%02d"%[floori(secs/60.),secs%60]
-
 func top()->void:
  frame(Rect2(-8,-6,1616,69))
  var sprite:Texture2D=photos["icons-stones-status"]
  var cell:=sprite.get_size()/4.
- var res:=[str(int(state.gold)),str(int(state.wood)),str(int(state.allies)) if state.heavy else "%d / %d"%state.pop,str(int(state.kills))]
+ var res:=[str(int(state.gold)),str(int(state.wood)),str(int(state.allies)) if state.heavy or state.matchup>0 else "%d / %d"%state.pop,str(int(state.kills))]
  var help:=[["金币","每 %d 秒增加 %d    上限 %d"%[rules.income,state.income[0],state.income[2]]],
   ["木材","每 %d 秒增加 %d    上限 %d"%[rules.income,state.income[1],state.income[3]]],
-  ["守军","演练初始部队不受人口限制"] if state.heavy else ["人口","包含训练队列中的预留人口"],["击杀","已击杀的尸群总数"]]
+  ["守军","演练初始部队不受人口限制"] if state.heavy or state.matchup>0 else ["人口","包含训练队列中的预留人口"],["击杀","已击杀的尸群总数"]]
  for i in 4:
   var x:int=20+[0,158,306,482][i]
   draw_texture_rect_region(sprite,Rect2(x,8,42,42),Rect2(Vector2(i,3)*cell,cell))
@@ -91,16 +87,7 @@ func top()->void:
   if i<2:tx("+%d"%state.income[i],x+47 if dense else x+106,43 if dense else 32,14,UP)
   note("block",Rect2(x,3,136,52),help[i])
   line(x-12,15,0,30)
- var last:bool=state.wave>=rules.waves
- var hue:=EMBER if state.next<=400 and not last else TITLE
- tx("最终波" if last else "第 %d 波"%[state.wave+1],705,29,22,hue,title,true)
- draw_circle(Vector2(800,34),38.,Color("#18243e") if state.night else BASE)
- draw_arc(Vector2(800,34),36.,0.,TAU,96,GOLD,2.,true)
- var fraction:=clampf(state.next/(20.*(rules.first if state.wave==0 else rules.gap)),0.,1.)
- draw_arc(Vector2(800,34),31.,-PI*.5,-PI*.5+TAU*(1.-fraction),96,WARM,3.,true)
- tx("%d"%state.wave,800,33,26,LIGHT,numbers,true)
- tx("尸王" if last else clock_text(state.next+19),888,30,23,hue,title if last else numbers,true)
- note("block",Rect2(652,0,293,62),["尸潮进度","共 %d 波    中央记录已到达波数"%rules.waves])
+ wave_info()
  tx(clock_text(state.step),1025,20,15,DIM,numbers,true)
  tx("夜晚" if state.night else "白昼",1025,44,15,BLUE if state.night else LIGHT,title,true)
  var cycle:Dictionary=rules.climate.night

@@ -24,6 +24,7 @@ func _ready()->void:
   if args.has("five") or args.has("siegebench"):script_path="res://war/qa.gd"
   if args.has("market"):script_path="res://gear/qa.gd"
   if args.has("maps") or args.has("tour"):script_path="res://world/qa.gd"
+  if args.has("wild"):script_path="res://wild/qa.gd"
   if args.has("orders"):script_path="res://tactics/qa.gd"
   if args.has("hires"):script_path="res://frontier/hire_qa.gd"
   if args.has("posts"):script_path="res://frontier/qa.gd"
@@ -85,9 +86,13 @@ func open_game(id:String)->void:
   world.zoom=122.
   speed=1
  elif id.begins_with("drill"):
-  sim.trial(int(id.right(1)))
-  world.zoom=24.
-  world.focus=Vector2(0.,12.)
+  var opponent:int=int(id.get_slice("-",1)) if "-" in id else hud.opponent
+  hud.opponent=opponent
+  if opponent:sim.encounter(int(id[5]),opponent)
+  else:sim.trial(int(id[5]))
+  world.zoom=30. if opponent else 24.
+  if opponent:world.bearing=2.37
+  world.focus=Vector2(1.2,15.35) if opponent else Vector2(0.,12.)
   speed=1
  else:
   var heavy:bool=id=="mass"
@@ -130,7 +135,7 @@ func enter()->void:
 
 func current_run()->String:
  if s.war.mode>0:return "five" if s.war.mode==1 else "invasion"
- if s.trial:return "drill%d"%s.hero
+ if s.trial:return "drill%d-%d"%[s.hero,s.matchup]
  return "mass" if s.heavy else ("arena" if s.trip==null else "found")
 
 func siege_camera(index:int)->void:

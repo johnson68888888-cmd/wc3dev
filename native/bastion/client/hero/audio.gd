@@ -8,6 +8,7 @@ const MAP={
 const HZ=32000
 var atlas:Dictionary
 var data:PackedByteArray
+var casts:PackedByteArray
 var calamity:PackedByteArray
 var cache:={}
 var heads:=[]
@@ -24,6 +25,7 @@ func prepare(world)->void:
  data=FileAccess.get_file_as_bytes(host.folder+"combat.pcm")
  atlas=host.rules.champion.audio.duplicate()
  atlas.merge(host.rules.war.atlas)
+ atlas.merge(host.rules.wild.atlas)
  for i in 22:
   var s:=AudioStreamPlayer3D.new()
   s.unit_size=20.
@@ -50,7 +52,10 @@ func clip(key:String,n:int)->AudioStreamWAV:
  var stream:=AudioStreamWAV.new()
  stream.format=AudioStreamWAV.FORMAT_16_BITS
  stream.mix_rate=HZ
- if key.begins_with("calamity:"):
+ if key.begins_with("lord:"):
+  if casts.is_empty():casts=FileAccess.get_file_as_bytes(host.folder+"casts.pcm")
+  stream.data=casts.slice(start*2,(start+size)*2)
+ elif key.begins_with("calamity:"):
   if calamity.is_empty():calamity=FileAccess.get_file_as_bytes(host.folder+"calamity.pcm")
   stream.data=calamity.slice(start*2,(start+size)*2)
  else:stream.data=data.slice(start*2,(start+size)*2)
@@ -103,7 +108,7 @@ func sync(state:Dictionary,paused:bool,rate:float)->void:
   if e.id<=last_id:continue
   last_id=int(e.id)
   if paused or host.muted:continue
-  var id:String=MAP.get(key,"cast-"+key)
+  var id:String=key if atlas.has(key) else MAP.get(key,"cast-"+key)
   if key=="voice":
    var form:int=floori(e.radius/10000.)
    var slot:int=floori(e.radius/100.)%100

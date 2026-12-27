@@ -3,6 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync as read, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { emit, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { CAST_CLIPS, castClips } from '../../../games/bastion3d/src/thornwood/cast-clips.ts';
+
+import { sockets } from './sockets.mjs';
 
 const dir = 'games/bastion3d/src/assets/';
 function paint(id, key) {
@@ -79,31 +82,47 @@ function mountWeapon(model, child, p) {
 function bake(key, part, url, m) {
   const file = `${dir + url}.lod`;
   const low = existsSync(file) ? read(file) : null;
+  const skills = m.special ?? [];
+  const cycle = ['Walk', 'Attack', 'Death', 'Idle', ...skills];
   const death = m.animations.some((a) => a.name === 'Death');
+  const anchors = [];
   const extra = new T.Group();
   extra.add(m.scene);
-  emit(key, part, low, 80, (cb) =>
-    sample(m, ['Walk', 'Attack', 'Death', 'Idle'], 20, (i) => {
+  emit(key, part, low, cycle.length * 20, (cb) =>
+    sample(m, cycle, 20, (i) => {
       if (!death) {
         const a = i >= 40 && i < 60 ? Math.min(1, (i - 40) / 13) : 0;
         extra.rotation.x = -Math.PI * 0.49 * a * a;
         extra.updateMatrixWorld(true);
       }
+      if (m.anchors) anchors.push(m.anchors.map((f) => f()));
       cb(i);
     }),
   );
+  if (anchors.length) geom[key].anchors = anchors;
   extra.remove(m.scene);
   m.scene.updateMatrixWorld(true);
-  if (geom[key].rows * 160 > 16384) throw Error(`Oversize actor atlas ${key}`);
+  if (geom[key].rows * cycle.length * 40 > 16384) throw Error(`Oversize actor atlas ${key}`);
 }
 async function rig(u, dst) {
   const m = await getModel(u.url);
+  if (u.id === 'caldera') {
+    m.special = ['Fissure', 'Barrage', 'Eruption'];
+    u.wild = 1;
+  }
+  if (u.id === 'crown-stag') {
+    m.animations.push(...castClips(m.animations));
+    m.special = CAST_CLIPS;
+    u.wild = 2;
+  }
   if (u.tall) {
     const height = m.scene.getObjectByName('actor')?.userData.rigHeight ?? m.scene.userData.rigHeight;
     if (!height) throw Error(`Missing scale for ${u.id}`);
     u.scale.fill(u.tall / height);
   }
+  m.anchors = sockets(u, m);
   bake(u.key, m.parts[0], u.url, m);
+  m.anchors = null;
   paint(u.url, u.key);
   const gear = [];
   m.scene.traverse((node) => gear.push(...(node.userData.props ?? [])));
@@ -135,6 +154,7 @@ async function hire(rules, dst, d, ids) {
   if (d.role === 'hammer-guard') source = rules.units[24];
   if (source) {
     d.model = source.key;
+    d.wild = source.wild;
     d.gear = source.gear;
     d.height = source.height;
     if (d.copy) {

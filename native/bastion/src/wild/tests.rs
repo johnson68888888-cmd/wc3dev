@@ -1,0 +1,172 @@
+use super::*;
+use crate::tests::setup;
+const HOME: P = P(-12., 8.);
+fn arena(k: usize, dist: f32, n: i32) -> (Rules, Sim) {
+    let (r, mut g) = setup();
+    g.s.units.clear();
+    g.s.selected = 0;
+    g.s.spawn(&r, k, HOME, false);
+    let ally = g.s.units[0].ally();
+    for j in 0..n {
+        let p = HOME.offset(0., dist + j as f32 * 0.12);
+        g.s.spawn(&r, if ally { 10 } else { 1 }, p, false);
+        let u = g.s.units.last_mut().unwrap();
+        u.hp = 1200.;
+        u.max = 1200.;
+        u.hold = true;
+        u.stun = 400;
+    }
+    g.near.rebuild(&g.s.units);
+    g.field.rebuild(&g.s, &r);
+    (r, g)
+}
+fn advance(r: &Rules, g: &mut Sim, n: u32) {
+    for _ in 0..n {
+        g.s.step += 1;
+        g.near.rebuild(&g.s.units);
+        g.wild_step(r)
+    }
+}
+#[test]
+fn furnace_three_masks_and_stag_lanes() {
+    let (r, _) = setup();
+    let w = &r.wild;
+    for (kind, j, p, off) in [
+        (FIRE, 0, P(-1.4, 12.), P(0.6, 10.)),
+        (FIRE, 1, P(0., 8.5), P(4., 4.)),
+        (FIRE, 2, P(0., 12.), P(0., 12.1)),
+        (STAG, 0, P(1.89, 17.), P(1.91, 8.)),
+        (STAG, 1, P(-8., 0.), P(0., 8.01)),
+        (STAG, 2, P(0.99, 12.59), P(0., 12.61)),
+    ] {
+        let at = w.arrival(kind, j, p.0, p.1, 10.).unwrap();
+        let d = w.spell(kind, j);
+        assert!(at >= d.contact && at < d.duration);
+        assert!(w.arrival(kind, j, off.0, off.1, 10.).is_none());
+    }
+}
+#[test]
+fn furnace_turns_and_interruption_never_land_twice() {
+    for k in [36, 87] {
+        let (r, mut g) = arena(k, 8.5, 1);
+        advance(&r, &mut g, 1);
+        let a = &g.s.wilderness[0];
+        let c = a.cast.as_ref().unwrap();
+        let (x, z) = local(HOME, c.yaw, g.s.units[1].pos);
+        let contact = (r.wild.arrival(FIRE, 0, x, z, 0.).unwrap() * 20.).ceil() as u32;
+        advance(&r, &mut g, contact - 1);
+        assert_eq!(g.s.units[1].hp, 1200.);
+        let saved = g.save();
+        advance(&r, &mut g, 1);
+        let hurt = g.s.units[1].hp;
+        assert!(hurt < 1200.);
+        advance(&r, &mut g, 70);
+        assert_eq!(g.s.units[1].hp, hurt);
+        assert!(g.restore(&r, &saved));
+        advance(&r, &mut g, 1);
+        assert_eq!(g.s.units[1].hp, hurt);
+        advance(&r, &mut g, 105);
+        assert!(g.s.cues.iter().any(|e| e.key == "bolides"));
+        g.s.units[0].stun = g.s.step + 60;
+        advance(&r, &mut g, 52);
+        assert_eq!(g.s.units[1].hp, hurt);
+        assert!(!g.s.cues.iter().any(|e| e.key == "bolides"));
+        advance(&r, &mut g, 130);
+        assert!(g.s.cues.iter().any(|e| e.key == "volcano"));
+        assert!(g.s.units[1].pos.dist2(HOME) > 11. * 11.);
+    }
+}
+#[test]
+fn heat_requires_continuous_contact_and_thirst_follows_the_stag() {
+    let (r, mut g) = arena(36, 4., 1);
+    advance(&r, &mut g, 19);
+    assert_eq!(g.s.units[1].hp, 1200.);
+    g.s.units[1].pos = HOME.offset(4., 8.);
+    advance(&r, &mut g, 1);
+    g.s.units[1].pos = HOME.offset(4., 0.);
+    advance(&r, &mut g, 19);
+    assert_eq!(g.s.units[1].hp, 1200.);
+    advance(&r, &mut g, 1);
+    assert!((g.s.units[1].hp - 1186.4).abs() < 0.001);
+    let (r, mut g) = arena(89, 5., 1);
+    advance(&r, &mut g, 1);
+    g.s.units[1].hp = 100.;
+    g.s.units[1].heal(50.);
+    assert_eq!(g.s.units[1].hp, 125.);
+    g.s.units[0].hp = 0.;
+    advance(&r, &mut g, 1);
+    g.s.units[1].heal(50.);
+    assert_eq!(g.s.units[1].hp, 175.);
+}
+#[test]
+fn stag_decides_by_crowd_and_displaces_both_teams() {
+    for k in [37, 89] {
+        for (slot, gap, n) in [(1, 5., 6), (0, 14., 4), (2, 9., 3)] {
+            let (r, mut g) = arena(k, gap, n);
+            for u in &mut g.s.units[1..] {
+                u.stun = 0
+            }
+            advance(&r, &mut g, 5);
+            let c = g.s.wilderness[0].cast.as_ref().unwrap();
+            assert_eq!(c.slot, slot);
+            advance(&r, &mut g, 40);
+            let u = g.s.units[1];
+            assert!(u.hp < 1200.);
+            match slot {
+                1 => assert!(u.pos.dist2(HOME) > 8. * 8.),
+                0 => assert!(u.stun >= g.s.step + 26),
+                _ => {
+                    assert!(u.condition.sunder > g.s.step + 90);
+                    assert!((u.pos.0 - HOME.0).abs() > 2.9);
+                    assert!((g.s.units[0].pos.1 - HOME.1 - 10.).abs() < 0.001)
+                }
+            }
+        }
+    }
+}
+#[test]
+fn path_probe_and_slide_cannot_cross_a_wall() {
+    let (r, mut g) = arena(37, 9., 3);
+    for dx in -2..=2 {
+        let p = HOME.offset(dx as f32, 7.);
+        g.field.cells[p.cell()] = 1;
+    }
+    advance(&r, &mut g, 5);
+    let c = g.s.wilderness[0].cast.as_ref().unwrap();
+    assert!(c.run <= 6.);
+    let mut pushed = g.s.units[0];
+    g.slide_foe(&mut pushed, 0., 10.);
+    assert!(pushed.pos.1 < HOME.1 + 7.);
+}
+#[test]
+fn every_hero_can_confront_both_world_bosses_and_resume_the_real_encounter() {
+    let (r, mut g) = setup();
+    for k in HERO..ENEMY {
+        for kind in [FIRE, STAG] {
+            g.encounter(&r, k, kind);
+            assert_eq!(g.s.units.len(), 14);
+            assert_eq!(g.s.matchup, kind);
+            for _ in 0..18 {
+                g.step(&r)
+            }
+            assert!(g.s.wilderness[0].cast.is_some());
+            let save = g.save();
+            for _ in 0..160 {
+                g.step(&r)
+            }
+            let after = g.save();
+            assert!(g.restore(&r, &save));
+            for _ in 0..160 {
+                g.step(&r)
+            }
+            assert!(after == g.save(), "encounter {k}, chief {kind}");
+            for _ in 0..3600 {
+                if g.s.end != 0 {
+                    break;
+                }
+                g.step(&r)
+            }
+            assert_ne!(g.s.end, 0, "encounter {k} chief {kind} step {}", g.s.step);
+        }
+    }
+}
