@@ -285,3 +285,22 @@ fn repacking_an_unchanged_scene_retains_the_packet_buffers() {
         assert!(moved.is_empty(), "{scene:?} moved {moved:?}");
     }
 }
+#[test]
+fn new_rules_and_bars_reach_the_next_battle() {
+    let options = crate::Options { waves: Some(5), ..Default::default() };
+    let at = std::path::Path::new;
+    let own = crate::Catalog::configure(at("data"), at("target/empty-mod-list"), "core:hardcore", options).unwrap();
+    let mut s = begin(CASES[0]);
+    let open = |s: &mut Stream| {
+        let id = s.launch(Launch::Battle { seed: 1, level: 1., mass: false });
+        assert!(reply(s, id).error.is_empty());
+        let v: serde_json::Value = serde_json::from_str(&s.frame.summary).unwrap();
+        (v["gold"].as_f64().unwrap(), s.frame.view.spots.len())
+    };
+    assert_eq!(open(&mut s), (300., 0));
+    s.adopt(&own);
+    s.style(crate::view::Style { bars: 1, ..Default::default() });
+    let (gold, bars) = open(&mut s);
+    assert_eq!(gold, 150.);
+    assert!(bars > 0);
+}
