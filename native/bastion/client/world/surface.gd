@@ -5,7 +5,16 @@ const FACE:=1.2
 const HAZE:=[Color("#39443f"),Color("#7b8895")]
 const DRILL=preload("res://world/arena.gdshader")
 const GROUND=preload("res://world/soil.gdshader")
-const Spire=preload("res://world/spire.gd")
+const SKY=preload("res://world/sky.gdshader")
+const SNAG=preload("res://world/snag.gdshader")
+# Layers never change between maps, so they are read once.
+static var layers:={}
+var dome:=ShaderMaterial.new()
+var fill:=DirectionalLight3D.new()
+var snag:ShaderMaterial
+var snags:Array
+var swards:=[]
+var meadow:ShaderMaterial
 const WAVES=preload("res://world/shore.gdshader")
 const SHOWER=preload("res://world/weather.gdshader")
 var monuments
@@ -33,6 +42,7 @@ func setup(actors,meta)->void:
  span=actors.span
  heightmap=actors.visual.height_field
  build_world(actors,false)
+ daylight()
  if atlas==null:
   extras.free()
   return
@@ -51,10 +61,73 @@ func setup(actors,meta)->void:
   shower()
  if actors.rules.maps[atlas.key].map.water!="none":water(actors)
 
+# One light set for every map: the web version's sun, sky, warm fill and film curve.
+func daylight()->void:
+ env.tonemap_exposure=1.157
+ env.tonemap_white=16.
+ env.adjustment_enabled=true
+ env.adjustment_saturation=1.03
+ dome.shader=SKY
+ var sky_light:=Sky.new()
+ sky_light.sky_material=dome
+ sky_light.process_mode=Sky.PROCESS_MODE_REALTIME
+ sky_light.radiance_size=Sky.RADIANCE_SIZE_256
+ env.sky=sky_light
+ env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
+ env.ambient_light_energy=1.
+ env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+ fill.light_color=Color(1.,.62,.38).linear_to_srgb()
+ fill.shadow_enabled=false
+ fill.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+ fill.basis=Basis.looking_at(-Vector3(30.,25.,40.).normalized())
+ add_child(fill)
+ light(.32,0.)
+
+# day: 0 at dawn, 1 at dusk. night: how far the dark has come.
+func light(day:float,night:float)->void:
+ var climb:=lerpf(.36,1.1,sin(PI*day))
+ var turn:=-2.2+(day-.5)*1.6
+ var way:=Vector3(cos(climb)*cos(turn),sin(climb),cos(climb)*sin(turn))
+ way=way.lerp(Vector3(-.45,.62,-.62),night).normalized()
+ sun.basis=Basis.looking_at(-way)
+ var tone:=Color(1.,.9,.76).lerp(Color(.66,.76,1.),night)
+ sun.light_color=tone.linear_to_srgb()
+ sun.light_energy=lerpf(1.19,.5,night)
+ fill.light_energy=lerpf(.143,.09,night)
+ var above:=Vector3(.52,.55,.6).lerp(Vector3(.34,.42,.6),night)*lerpf(.577,.36,night)
+ var below:=Vector3(.12,.1,.07).lerp(Vector3(.08,.06,.04),night)*lerpf(.577,.36,night)
+ dome.set_shader_parameter("above",above)
+ dome.set_shader_parameter("below",below)
+ dome.set_shader_parameter("sun_way",way)
+ dome.set_shader_parameter("sun_glow",Vector3(tone.r,tone.g,tone.b)*lerpf(1.1,.4,night))
+
+static func layer_array(folder:String,file:String,size:int)->Texture2DArray:
+ if layers.has(file):return layers[file]
+ var bytes:=FileAccess.get_file_as_bytes(folder+file+".mips")
+ var chain:=0
+ var n:=size
+ while n>0:
+  chain+=n*n*4
+  n/=2
+ var images:Array[Image]=[]
+ for at in range(0,bytes.size(),chain):
+  images.append(Image.create_from_data(size,size,true,Image.FORMAT_RGBA8,bytes.slice(at,at+chain)))
+ var stack:=Texture2DArray.new()
+ stack.create_from_images(images)
+ layers[file]=stack
+ return stack
+
+func bedding(actors,m:ShaderMaterial)->void:
+ for kind in ["alb","nrm"]:
+  m.set_shader_parameter("fine_"+kind,layer_array(actors.folder,"soil-fine-"+kind,1024))
+  m.set_shader_parameter("coarse_"+kind,layer_array(actors.folder,"soil-coarse-"+kind,512))
+
 func terrain(actors)->void:
  if atlas==null:
   super.terrain(actors)
-  get_child(get_child_count()-1).material_override.shader=DRILL
+  var field_ink:ShaderMaterial=get_child(get_child_count()-1).material_override
+  field_ink.shader=DRILL
+  bedding(actors,field_ink)
   return
  var bytes:PackedByteArray=actors.sim.landscape()
  var file:String=actors.rules.maps[atlas.key].id
@@ -63,14 +136,18 @@ func terrain(actors)->void:
  cover.set_image(Image.create_from_data(span,span,false,Image.FORMAT_RGBA8,bytes))
  reveal(actors,0)
  land=paint(GROUND)
- land.set_shader_parameter("road",tile(actors,"cobble"))
- land.set_shader_parameter("grass",tile(actors,"grass"))
- land.set_shader_parameter("dirt",tile(actors,"dirt"))
+ bedding(actors,land)
+ var plot:Array=actors.read_json("ground").paths[file]
+ land.set_shader_parameter("paths",actors.picture(file+"-paths"))
+ land.set_shader_parameter("paths_width",plot[0])
+ land.set_shader_parameter("plaza",Vector2(plot[1],plot[2]))
+ var realm:=Image.create_from_data(span,span,false,Image.FORMAT_RG8,FileAccess.get_file_as_bytes(actors.folder+file+".realm"))
+ land.set_shader_parameter("realm",ImageTexture.create_from_image(realm))
  land.set_shader_parameter("stone",actors.tex("cliff"))
- land.set_shader_parameter("bed",actors.tex("seabed"))
  land.set_shader_parameter("rough",actors.tex("cliff-relief"))
  add_child(extras)
  extras.prepare(self,actors,atlas,packed,bytes)
+ grass(actors,file)
  for z in range(0,span,32):
   for x in range(0,span,32):
    segment(actors.world_h,x,z,mini(32,span-x),mini(32,span-z))
@@ -160,7 +237,8 @@ func segment(h:PackedFloat32Array,x:int,z:int,w:int,d:int)->void:
  var group:=MeshInstance3D.new()
  group.mesh=shape
  group.material_override=land
- group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ # Only rock faces are tall enough to throw a shadow worth drawing.
+ if not steep:group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(group)
 
 # Land beyond the border follows the edge heights outward, so the horizon never opens onto an empty backdrop.
@@ -252,24 +330,26 @@ func drill_trees(actors,track:bool)->PackedFloat32Array:
 
 func forest(actors,track:bool)->void:
  var middle:ArrayMesh=actors.mesh_for("fir1")
- var tree:ArrayMesh=Spire.reduce(middle)
- tree_lods=[actors.mesh_for("fir0"),middle,tree]
+ tree_lods=[actors.mesh_for("fir0"),middle,actors.mesh_for("fir2")]
  pine=paint(preload("res://world/pine.gdshader"))
  pine.set_shader_parameter("pine",actors.picture("pine"))
  var drill:bool=atlas==null
  var stride:=6 if drill else 5
  var records:PackedFloat32Array=drill_trees(actors,track) if drill else actors.sim.trees()
- if not drill:fringe(actors.world_h,tree)
+ if not drill:
+  fringe(actors.world_h,tree_lods[2])
+  dead_wood(actors,records)
  var cells:={}
  if not drill:trunks.resize(records.size()/5)
  for i in range(0,records.size(),stride):
+  if not drill and records[i+4]>.5:continue
   var k:=Vector2i(floori(records[i]/24.),floori(records[i+1]/24.))
   if not cells.has(k):cells[k]=[]
   cells[k].append(i)
  for row in cells.values():
   var m:=MultiMesh.new()
   m.transform_format=MultiMesh.TRANSFORM_3D
-  m.mesh=tree
+  m.mesh=middle
   m.use_custom_data=true
   m.instance_count=row.size()
   for j in row.size():
@@ -288,8 +368,85 @@ func forest(actors,track:bool)->void:
   group.material_override=pine
   var first:int=row[0]
   var mid:=Vector2(floorf(records[first]/24.),floorf(records[first+1]/24.))*24.+Vector2.ONE*12.
-  patches.append([mid,group,2])
+  patches.append([mid,group,1,tree_lods])
   add_child(group)
+
+# Bare trees stand in patches of their own: another mesh, another skin, the same index for felling.
+func dead_wood(actors,records:PackedFloat32Array)->void:
+ var shapes:Dictionary=actors.read_json("ground").models
+ for key in shapes:actors.meshes[key]=shapes[key]
+ snags=[actors.mesh_for("snag0"),actors.mesh_for("snag1")]
+ snag=paint(SNAG)
+ var skins:=[]
+ for kind in ["alb","nrm"]:
+  var img:Image=layer_array(actors.folder,"soil-bark-"+kind,512).get_layer_data(0)
+  skins.append(ImageTexture.create_from_image(img))
+ snag.set_shader_parameter("bark",skins[0])
+ snag.set_shader_parameter("grooves",skins[1])
+ trunks.resize(records.size()/5)
+ var cells:={}
+ for i in range(0,records.size(),5):
+  if records[i+4]<.5:continue
+  var k:=Vector2i(floori(records[i]/48.),floori(records[i+1]/48.))
+  if not cells.has(k):cells[k]=[]
+  cells[k].append(i)
+ for k in cells:
+  var row:Array=cells[k]
+  var m:=MultiMesh.new()
+  m.transform_format=MultiMesh.TRANSFORM_3D
+  m.mesh=snags[1]
+  m.use_custom_data=true
+  m.instance_count=row.size()
+  for j in row.size():
+   var i:int=row[j]
+   var at:=Vector2(records[i],records[i+1])
+   var t:=Transform3D(Basis(Vector3.UP,records[i+3]).scaled(Vector3.ONE*records[i+2]),Vector3(at.x,actors.elevation(at),at.y))
+   m.set_instance_transform(j,t)
+   m.set_instance_custom_data(j,Color(1.,records[i+2],0.,0.))
+   trunks[i/5]=[m,j,t]
+  var group:=MultiMeshInstance3D.new()
+  group.multimesh=m
+  group.material_override=snag
+  patches.append([Vector2(k)*48.+Vector2.ONE*24.,group,1,snags])
+  add_child(group)
+
+# The meadow arrives as finished draw rows, one block per 32 m cell.
+func grass(actors,file:String)->void:
+ var info:Dictionary=actors.read_json("ground")
+ for key in info.models:actors.meshes[key]=info.models[key]
+ meadow=paint(preload("res://world/blades.gdshader"))
+ meadow.set_shader_parameter("sheet",actors.tex("blades"))
+ meadow.set_shader_parameter("paths",actors.picture(file+"-paths"))
+ var plot:Array=info.paths[file]
+ meadow.set_shader_parameter("paths_width",plot[0])
+ meadow.set_shader_parameter("plaza",Vector2(plot[1],plot[2]))
+ meadow.set_shader_parameter("built",extras.built)
+ var shapes:=[actors.mesh_for("turf0"),actors.mesh_for("turf1"),actors.mesh_for("turf2")]
+ var rows:=FileAccess.get_file_as_bytes(actors.folder+file+".meadow").to_float32_array()
+ var at:=0
+ for cell in info.meadows[file]:
+  var count:int=cell[2]
+  var m:=MultiMesh.new()
+  m.transform_format=MultiMesh.TRANSFORM_3D
+  m.use_custom_data=true
+  m.mesh=shapes[1]
+  m.instance_count=count
+  m.buffer=rows.slice(at,at+count*16)
+  at+=count*16
+  var node:=MultiMeshInstance3D.new()
+  node.multimesh=m
+  node.material_override=meadow
+  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  add_child(node)
+  swards.append([Vector2(cell[0],cell[1])*32.+Vector2.ONE*16.,node,shapes,count])
+
+func trim()->void:
+ for s in swards:
+  var far:=Vector2(maxf(0.,s[0].distance_to(anchor)-14.),prior).length()
+  var m:MultiMesh=s[1].multimesh
+  m.mesh=s[2][0 if far<24. else (1 if far<58. else 2)]
+  s[1].visible=far<170.
+  m.visible_instance_count=int(s[3]*(1. if far<58. else (.6 if far<100. else .3)))
 
 func reveal(actors,version:int)->void:
  if atlas==null or seen==version:return
@@ -330,12 +487,15 @@ func flow(actors,t:float)->void:
  if atlas!=null:
   var cc:Array=actors.current.home
   land.set_shader_parameter("keep",Vector2(cc[0],cc[1]))
+  meadow.set_shader_parameter("keep",Vector2(cc[0],cc[1]))
+  meadow.set_shader_parameter("seconds",t)
  if tide:tide.set_shader_parameter("seconds",t)
  if rain:
   rain.set_shader_parameter("seconds",t)
   rain.set_shader_parameter("centre",actors.focus)
   rain.set_shader_parameter("reach",clampf(actors.zoom*2.15,36.,190.))
  if pine:pine.set_shader_parameter("seconds",t)
+ if land:land.set_shader_parameter("seconds",t)
  if atlas!=null:
   extras.update(actors,t)
   monuments.animate(t)
@@ -344,9 +504,11 @@ func flow(actors,t:float)->void:
  if anchor.distance_squared_to(actors.focus)>4. or prior!=actors.zoom:
   anchor=actors.focus
   prior=actors.zoom
+  trim()
   for entry in patches:
    var delta:float=entry[0].distance_to(anchor)
-   var lod:=0 if delta<39. and prior<=35. else (1 if delta<96. and prior<=86. else 2)
+   var eye:=Vector2(maxf(0.,delta-12.)*.8,prior).length()
+   var lod:=mini(0 if eye<62. else (1 if eye<92. else 2),entry[3].size()-1)
    if lod!=entry[2]:
     entry[2]=lod
-    entry[1].multimesh.mesh=tree_lods[lod]
+    entry[1].multimesh.mesh=entry[3][lod]

@@ -10,7 +10,7 @@ $info=[Diagnostics.ProcessStartInfo]::new('node')
 $info.UseShellExecute=$false
 $info.CreateNoWindow=$true
 foreach ($item in @('experiments/godot-siege/exclusive.mjs',$gamePath,'--log-file',$log,
- '--disable-vsync','--resolution','1920x1080','--quit-after','24000','--','qa',$folder,'quick','thread')){
+ '--disable-vsync','--fullscreen','--quit-after','24000','--','qa',$folder,'quick','thread')){
  $info.ArgumentList.Add($item)
 }
 $child=[Diagnostics.Process]::Start($info)

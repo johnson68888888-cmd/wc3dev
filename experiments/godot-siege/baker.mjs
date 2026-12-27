@@ -82,6 +82,13 @@ function fine(part, triangles) {
     0.05,
   )[0];
 }
+/** A far silhouette. It may cross texture seams, which nobody sees on a tree a hundred pixels tall. */
+function rough(part, triangles) {
+  const { position } = part.geometry.attributes;
+  const flat = Float32Array.from({ length: position.count * 3 }, (_, i) => position.getComponent((i / 3) | 0, i % 3));
+  const full = Uint32Array.from(part.geometry.index.array);
+  return MeshoptSimplifier.simplifySloppy(full, flat, 3, null, triangles * 3, 0.2)[0];
+}
 function indices(part, b) {
   if (!b) return part.geometry.index.array;
   if (b instanceof Uint32Array) return b;
@@ -201,4 +208,4 @@ function emit(key, part, idx, poses, generate) {
   console.log(key, n, ix.length / 3, poses, 'height', b.max.y - b.min.y);
 }
 
-export { emit, fine, forms, geom, getModel, parse, sample, texture };
+export { emit, fine, forms, geom, getModel, parse, rough, sample, texture };

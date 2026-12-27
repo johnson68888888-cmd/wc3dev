@@ -9,6 +9,7 @@ import {
   forms,
   geom,
   getModel,
+  rough,
   sample,
   texture,
 } from '../../../experiments/godot-siege/baker.mjs';
@@ -117,6 +118,8 @@ for (const [i, part] of pine.parts.entries()) {
   part.matrixWorld.premultiply(new T.Matrix4().makeTranslation(-centre.x, -bounds.min.y, -centre.z));
   part.matrixWorld.premultiply(new T.Matrix4().makeScale(k * 1.4, k, k * 1.4));
   emit(`fir${i}`, part, null, 0);
+  // Past ninety metres a tree is a hundred pixels tall at 4K.
+  if (i === 1) emit('fir2', part, rough(part, 240), 0);
 }
 texture('terrain/fir/BaseColor-0.webp', 'pine', 1024);
 for (const key of ['fern', 'sedge', 'meadow', 'pebble', 'granite', 'scree']) {

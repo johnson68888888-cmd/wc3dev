@@ -12,10 +12,15 @@ var seed_value:=0
 var frost:=false
 var rng:=RandomNumberGenerator.new()
 var sheltered:={}
+# One texel per cell under a building, for whatever grows there.
+var built:=ImageTexture.new()
+var plots:Image
 
 func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->void:
  seed_value=view.rules.maps[plan.key].map.seed
  frost=plan.cold
+ plots=Image.create_empty(view.span,view.span,false,Image.FORMAT_R8)
+ built.set_image(plots)
  near=soil
  shapes=cells
  for i in KINDS.size():
@@ -38,6 +43,8 @@ func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->
 
 func shelter(view)->void:
  sheltered.clear()
+ plots.fill(Color.BLACK)
+ var edge:int=view.span/2
  for b in view.current.sites:
   var data:Dictionary=view.rules.buildings[b.k]
   var w:int=data.depth if b.vertical else data.width
@@ -45,6 +52,8 @@ func shelter(view)->void:
   for j in h:
    for i in w:
     sheltered[Vector2i(floori(b.x-w*.5)+i,floori(b.z-h*.5)+j)]=true
+    plots.set_pixelv((Vector2i(floori(b.x-w*.5)+i,floori(b.z-h*.5)+j)+Vector2i.ONE*edge).clamp(Vector2i.ZERO,Vector2i.ONE*(view.span-1)),Color.WHITE)
+ built.update(plots)
 
 func update(view,t:float)->void:
  visible=view.zoom<=72.

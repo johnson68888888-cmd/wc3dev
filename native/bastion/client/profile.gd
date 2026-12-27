@@ -38,7 +38,7 @@ func run(host,path:String)->void:
  var window:=DisplayServer.window_get_size()
  var vsync:=DisplayServer.window_get_vsync_mode()
  print("GPU test pixels=",pixels," window=",window," cap=",Engine.max_fps," vsync=",vsync," UI=",vp.get_visible_rect().size)
- check(pixels==Vector2i(1920,1080) and window==pixels and not Engine.max_fps and vsync==DisplayServer.VSYNC_DISABLED,"uncapped 1080p")
+ check(pixels.y>=2150 and window.y>=2150 and not Engine.max_fps and vsync==DisplayServer.VSYNC_DISABLED,"uncapped 4K")
  var rid:=vp.get_viewport_rid()
  RenderingServer.viewport_set_measure_render_time(rid,true)
  var rows:=[HEAD]

@@ -25,10 +25,11 @@ void fragment(){
  if(fog<.05)discard;
  vec3 c=texture(base_map,UV).rgb;
  if(leaf){
-  c=mix(c,c.ggg*vec3(.82,1.2,.5),.3);
-  c*=vec3(.69,.79,.6)*(.65+.69*dye);
+  c=mix(c,c.ggg*vec3(.82,1.1,.5),.45);
+  c*=vec3(.66,.7,.55)*(.65+.6*dye);
  }else{
-  c=c*.75*vec3(.95,.9,.8);
+  // Field stones take the grey of the rock faces. Their own paint is close to brass.
+  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.3)*vec3(.74,.71,.66);
  }
  if(tundra)c=mix(c,vec3(.23,.285,.34),.85*smoothstep(.25,.95,sky));
  ALBEDO=c*fog;

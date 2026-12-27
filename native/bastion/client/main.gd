@@ -25,6 +25,8 @@ func _ready()->void:
  get_window().close_requested.connect(close)
  get_window().min_size=Vector2i(960,540)
  Engine.max_fps=60
+ # Play opens on the whole screen at its own resolution. The menu still offers a window.
+ if not qa:get_window().mode=Window.MODE_FULLSCREEN
  if qa:
   var script_path:="res://city/qa.gd" if args.has("science") else "res://qa.gd"
   if args.has("five") or args.has("siegebench"):script_path="res://war/qa.gd"

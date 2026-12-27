@@ -6,6 +6,8 @@ var ink:=ShaderMaterial.new()
 var marks:MultiMeshInstance3D
 var lamps:=[]
 var amount:=-1.
+var hour:=-1.
+var span:=0.
 var level:=0.
 
 func prepare(view)->void:
@@ -31,14 +33,16 @@ func update(state:Dictionary)->void:
  else:level=0.
  if state.wave>0 and state.wave<rules.waves and state.dawn<100 and dusk_left<0:
   level=clampf(state.dawn/100.,0.,1.)
- if level!=amount:
+ # The sun crosses the sky between dawn and dusk. A drill without waves keeps a clear forenoon.
+ var left:=maxf(0.,-dusk_left)
+ if state.night or left<=0.:span=0.
+ else:span=maxf(span,left)
+ var day:=1.-left/span if span>0. else (1. if state.night else .32)
+ if absf(level-amount)>.012 or absf(day-hour)>.004 or (level!=amount and (level==0. or level==1.)):
   amount=level
-  var field=world.field
-  field.sun.light_color=Color("#ffe9cf").lerp(Color("#9dbcff"),level)
-  field.sun.light_energy=lerpf(1.95,1.15,level)
-  field.env.ambient_light_color=Color("#a9bfe4").lerp(Color("#7c93cf"),level)
-  field.env.ambient_light_energy=lerpf(.56,.86,level)
-  field.env.glow_intensity=lerpf(.5,.62,level)
+  hour=day
+  world.field.light(day,level)
+  world.field.env.glow_intensity=lerpf(.5,.62,level)
  var data:PackedFloat32Array=world.sim.batch(-4)
  world.upload(marks,data)
  var n:=0

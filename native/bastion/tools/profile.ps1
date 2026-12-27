@@ -15,7 +15,7 @@ for ($i=1; $i -le $Rounds; $i++) {
         $log=Join-Path $folder "$mode.log"
         $output=Join-Path $folder "$mode-engine.log"
         node experiments/godot-siege/exclusive.mjs $gamePath --log-file $log `
-            --resolution 1920x1080 --disable-vsync --quit-after 18000 -- qa $folder perf $mode *> $output
+            --fullscreen --disable-vsync --quit-after 18000 -- qa $folder perf $mode *> $output
         if ($LASTEXITCODE -or !(Test-Path $log) -or !(Select-String -LiteralPath $log -Pattern 'PROFILE failures=0') -or
             (Select-String -CaseSensitive -LiteralPath $log -Pattern 'ERROR|FAIL|WARN')) {
             Get-Content -LiteralPath $output -Tail 15
