@@ -1,0 +1,139 @@
+//! Local steering over a shared flow field. Do not run path searches per individual.
+use crate::{game::Sim, model::*};
+impl Sim {
+    pub fn march(&mut self, r: &Rules) {
+        let t = self.s.step;
+        for i in 0..self.s.units.len() {
+            let mut u = self.s.units[i];
+            if !u.alive() {
+                continue;
+            }
+            u.prev = u.pos;
+            if u.burn > 0 {
+                u.burn -= 1;
+                if u.burn.is_multiple_of(ticks(r.burn.tick)) {
+                    u.hp -= r.damage(
+                        r.burn.dps * r.burn.tick,
+                        r.burn.attack,
+                        &r.units[u.k],
+                        u.growth * r.wave.armor_per_wave,
+                    );
+                    if !u.alive() {
+                        self.s.units[i] = u;
+                        continue;
+                    }
+                }
+            }
+            if u.asleep {
+                if (t + u.id).is_multiple_of(8)
+                    && (self.field.dist[u.pos.cell()] < r.zombie.wake_flow as u16
+                        || self.near.nearest(&self.s.units, u.pos, r.zombie.wake_soldier, 0., true).is_some())
+                {
+                    u.asleep = false;
+                }
+                self.s.units[i] = u;
+                continue;
+            }
+            let target = if u.ally() { self.guard(r, &mut u) } else { self.hunt(r, &mut u) };
+            let mut delta = if u.hold { P::default() } else { self.near.push(&u, &self.s.units, r) };
+            if let Some(p) = target {
+                let dx = p.0 - u.pos.0;
+                let dz = p.1 - u.pos.1;
+                let len = dx.hypot(dz);
+                if len > 0.005 {
+                    let speed = (r.units[u.k].speed * DT).min(len);
+                    delta = delta.offset(dx * speed / len, dz * speed / len);
+                    u.yaw = dx.atan2(dz);
+                }
+            }
+            let a = u.pos.offset(delta.0, 0.);
+            if self.field.free(a) {
+                u.pos = a
+            }
+            let b = u.pos.offset(0., delta.1);
+            if self.field.free(b) {
+                u.pos = b
+            }
+            u.phase = (u.phase + u.pos.dist2(u.prev).sqrt() / r.units[u.k].stride) % 1.;
+            self.s.units[i] = u;
+        }
+    }
+    fn guard(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
+        if let Some(goal) = u.goal {
+            let dist = goal.dist2(u.pos);
+            let radius = u.tolerance.max(0.55);
+            if dist <= radius * radius || u.due >= ticks(r.soldier.stuck_t) {
+                u.goal = None;
+                u.due = 0;
+            } else {
+                if dist < (radius + 0.9).powi(2) {
+                    u.due += 1
+                }
+                return Some(self.field.walk(u.pos, Some(goal)));
+            }
+        }
+        let d = &r.units[u.k];
+        if d.range < 3.
+            && !u.hold
+            && self.s.step >= u.swing + ticks(d.rate)
+            && let Some(i) = self.near.nearest(&self.s.units, u.pos, r.soldier.melee_acquire, 0., false)
+        {
+            let p = self.s.units[i].pos;
+            if p.dist2(u.pos) > d.range * d.range {
+                return Some(p);
+            }
+        }
+        None
+    }
+    fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
+        let t = self.s.step;
+        let d = &r.units[u.k];
+        if u.windup > 0 {
+            u.windup -= 1;
+            if u.windup == 0 {
+                self.blow(r, u)
+            }
+            return None;
+        }
+        if t < u.cool {
+            return None;
+        }
+        if t >= u.due {
+            u.due = t + 5 + u.id % 5;
+            u.victim =
+                self.near.nearest(&self.s.units, u.pos, r.zombie.sol_range, 0., true).map_or(0, |i| self.s.units[i].id);
+            u.target_site = false;
+        }
+        let mut target = None;
+        if !u.target_site
+            && let Some(&i) = self.near.ids.get(&u.victim)
+        {
+            target = Some(self.s.units[i].pos)
+        }
+        let soldier = target.is_some_and(|p| u.pos.dist2(p) <= (d.body + r.zombie.reach_soldier).powi(2));
+        let site = if !soldier && self.field.dist[u.pos.cell()] <= 4 {
+            self.field.site_near(u.pos, d.body + r.zombie.reach_building)
+        } else {
+            0
+        };
+        if soldier || site != 0 {
+            if site != 0 {
+                u.target_site = true;
+                u.victim = site;
+                target = self.s.sites.iter().find(|b| b.id == site).map(|b| b.p);
+            }
+            u.yaw = u.pos.aim(target.unwrap_or(P::default()));
+            u.swing = t;
+            u.windup = ticks(d.rate * r.zombie.hit_at).max(1);
+            u.cool = t + ticks(d.rate);
+            return None;
+        }
+        if let Some(q) = target {
+            let yaw = u.pos.aim(q);
+            if self.field.free(u.pos.offset(yaw.sin() * 0.5, yaw.cos() * 0.5)) {
+                return Some(q);
+            }
+        }
+        Some(self.field.walk(u.pos, None))
+    }
+}

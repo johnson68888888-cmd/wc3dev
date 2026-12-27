@@ -1,0 +1,219 @@
+# Only draw state crosses this boundary. One batch per material and detail level.
+extends "res://geometry.gd"
+const Field=preload("res://field.gd")
+const Marks=preload("res://marks.gdshader")
+var sim
+var rules:Dictionary
+var field:Node3D
+var cam:=Camera3D.new()
+var focus:=Vector2.ZERO
+var zoom:=26.0
+var pitch:=.85
+var world_h:PackedFloat32Array
+var squads:={}
+var sites:={}
+var blueprints:={}
+var ghost:=MeshInstance3D.new()
+var ghost_ink:=StandardMaterial3D.new()
+var fx:=[]
+var previous_detail:=-1
+var minimap:=ImageTexture.new()
+var sound:=[]
+var last_sound:=[]
+var muted:=false
+var cut:=PackedInt32Array()
+
+func prepare(dir:String)->void:
+ folder=dir
+ meshes=read_json("geometry")
+ rules=read_json("rules")
+ sim=ClassDB.instantiate("BastionSim")
+ world_h=FileAccess.get_file_as_bytes(folder+"terrain.bin").to_float32_array()
+ var trunks:=PackedFloat32Array()
+ for t in read_json("forest")[1]:
+  if not t[5]:
+   trunks.append(t[0])
+   trunks.append(t[2])
+ sim.configure(FileAccess.get_file_as_string(folder+"rules.json"),trunks,world_h)
+ field=Field.new()
+ add_child(field)
+ field.build_world(self,false)
+ cam.fov=48
+ cam.far=440
+ cam.near=.45
+ add_child(cam)
+ cam.make_current()
+ for i in 3:
+  var ink:=ShaderMaterial.new()
+  ink.shader=Marks
+  ink.set_shader_parameter("layer",i)
+  fx.append(batch(QuadMesh.new(),ink,false))
+ ghost_ink.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+ ghost_ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ ghost.material_override=ghost_ink
+ ghost.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ ghost.hide()
+ add_child(ghost)
+ for key in ["twang","slash","boom","hammer","build","crash","horn","coin","deny","splat","crack","bell"]:
+  var player:=AudioStreamPlayer.new()
+  player.stream=AudioStreamWAV.load_from_file(folder+key+".wav")
+  player.volume_db=-8.
+  add_child(player)
+  sound.append(player)
+  last_sound.append(0)
+
+func camera_update()->void:
+ focus=focus.clamp(Vector2(-92,-92),Vector2(92,92))
+ pitch=lerpf(.82,1.04,clampf((zoom-27.)/100.,0.,1.))
+ var centre:=Vector3(focus.x,elevation(focus),focus.y)
+ cam.position=centre+Vector3(0.,sin(pitch),cos(pitch))*zoom
+ cam.look_at(centre,Vector3.UP)
+ field.sun.directional_shadow_max_distance=clampf(zoom*2.1,52.,270.)
+
+func elevation(p:Vector2)->float:
+ return world_h[clampi(roundi(p.x)+160,0,320)+321*clampi(roundi(p.y)+160,0,320)]
+
+func ground(p:Vector2)->Vector2:
+ var ray:=cam.project_ray_normal(p)
+ var origin:=cam.project_ray_origin(p)
+ var pos:=origin-ray*(origin.y/ray.y)
+ for _i in 2:pos=origin+ray*((elevation(Vector2(pos.x,pos.z))-origin.y)/ray.y)
+ return Vector2(pos.x,pos.z)
+
+func pixel(p:Vector2,h:=0.)->Vector2:
+ return cam.unproject_position(Vector3(p.x,elevation(p)+h,p.y))
+
+func batch(geo:Mesh,mat:Material,shadow:bool)->MultiMeshInstance3D:
+ var node:=MultiMeshInstance3D.new()
+ var m:=MultiMesh.new()
+ m.transform_format=MultiMesh.TRANSFORM_3D
+ m.use_custom_data=true
+ m.mesh=geo
+ m.custom_aabb=AABB(Vector3(-109,-10,-109),Vector3(218,48,218))
+ node.multimesh=m
+ node.material_override=mat
+ if not shadow:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(node)
+ return node
+
+func upload(node:MultiMeshInstance3D,buf:PackedFloat32Array)->void:
+ var n:=buf.size()>>4
+ node.visible=n>0
+ if not n:return
+ var m:=node.multimesh
+ if m.instance_count!=n:m.instance_count=n
+ m.buffer=buf
+
+func detail()->int:
+ return 2 if zoom>92 else (1 if zoom>55 else 0)
+
+func troops()->void:
+ var lod:=detail()
+ previous_detail=lod
+ for node in squads.values():node.visible=false
+ for k in rules.units.size():
+  var buf:PackedFloat32Array=sim.batch(k)
+  if buf.is_empty():continue
+  var u:Dictionary=rules.units[k]
+  var key:String=u.key
+  var variant:String=key+["","-mass","-horizon"][lod]
+  if meshes.has(variant):key=variant
+  var color:=Vector3(1.34,1.48,1.65) if k<10 else Vector3(1.,1.05,.91)
+  for part in [key]+u.gear:
+   if not squads.has(part):
+    var ink:=material_for(part,false,color)
+    if meshes[part].has("glow"):
+     ink.set_shader_parameter("glow_mask",tex(part+"Emissive-0"))
+     ink.set_shader_parameter("surface_map",tex(part+"MetallicRoughness-3"))
+     ink.set_shader_parameter("glow_power",meshes[part].glow)
+    squads[part]=batch(mesh_for(part),ink,true)
+   upload(squads[part],buf)
+ var spots:PackedFloat32Array=sim.batch(-2)
+ upload(fx[0],spots)
+ upload(fx[1],spots)
+ upload(fx[2],sim.batch(-1))
+
+func animate(back:float)->void:
+ for node in squads.values():
+  if node.visible:node.material_override.set_shader_parameter("backtime",back)
+
+func reset_trees()->void:
+ for i in cut:
+  var record:Array=field.trunks[i]
+  record[0].set_instance_transform(record[1],record[2])
+ cut.clear()
+
+func update_trees()->void:
+ var list:PackedInt32Array=sim.felled()
+ if list.size()==cut.size():return
+ for i in list:
+  if cut.has(i):continue
+  var record:Array=field.trunks[i]
+  record[0].set_instance_transform(record[1],Transform3D(Basis.IDENTITY,Vector3(0,-55,0)))
+ cut=list
+
+func tiny_map()->void:
+ var img:=Image.create_from_data(192,192,false,Image.FORMAT_RGBA8,sim.minimap())
+ if minimap.get_width()==0:minimap.set_image(img)
+ else:minimap.update(img)
+
+func tex(key:String)->Texture2D:
+ var img:=Image.load_from_file(folder+key+".webp")
+ img.generate_mipmaps()
+ return ImageTexture.create_from_image(img)
+
+func plan(k:int)->Array:
+ if blueprints.has(k):return blueprints[k]
+ var d:Dictionary=rules.buildings[k]
+ var mat:=StandardMaterial3D.new()
+ mat.albedo_texture=picture(d.key)
+ mat.roughness_texture=tex(d.key+"MetallicRoughness-1")
+ mat.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+ mat.metallic_texture=mat.roughness_texture
+ mat.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+ mat.metallic=.75
+ mat.normal_enabled=true
+ mat.normal_texture=tex(d.key+"Normal-2")
+ var ratio:float=d.height/meshes[d.key].max[1]
+ var pair:=[mesh_for(d.key),mesh_for(d.key+"-far"),mat,ratio]
+ blueprints[k]=pair
+ return pair
+
+func buildings(list:Array)->void:
+ var live:={}
+ for b in list:
+  var v:=plan(b.k)
+  if not sites.has(b.id):
+   var node:=MeshInstance3D.new()
+   add_child(node)
+   sites[b.id]=node
+  live[b.id]=true
+  var place:MeshInstance3D=sites[b.id]
+  place.mesh=v[int(zoom>60.)]
+  place.material_override=v[2]
+  place.position=Vector3(b.x,b.y,b.z)
+  place.scale=Vector3(1.,.19+.81*b.progress,1.)*v[3]
+ for id in sites.keys():
+  if not live.has(id):
+   sites[id].queue_free()
+   sites.erase(id)
+
+func preview(k:int,p:Vector2,valid:bool)->void:
+ ghost.visible=k>0
+ if k<=0:return
+ var v:=plan(k)
+ ghost.mesh=v[0]
+ ghost.scale=Vector3.ONE*v[3]
+ ghost.position=Vector3(p.x,elevation(p)+.06,p.y)
+ ghost_ink.albedo_color=Color("#5af6b79f") if valid else Color("#fc533a99")
+
+func silence()->void:
+ for player in sound:player.stop()
+
+func play(flags:int)->void:
+ if muted:return
+ var now:=Time.get_ticks_msec()
+ for i in sound.size():
+  if flags&(1<<i) and now-last_sound[i]>130 and not sound[i].playing:
+   last_sound[i]=now
+   sound[i].play()

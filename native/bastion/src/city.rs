@@ -1,0 +1,179 @@
+//! Site construction, repairs, recruitment, finite logging and shared resource accounting.
+use crate::{game::Sim, model::*};
+impl Sim {
+    pub fn population(&self, r: &Rules) -> (i32, i32) {
+        let mut used = self.s.units.iter().filter(|u| u.alive() && u.ally()).map(|u| r.units[u.k].pop).sum::<i32>();
+        let mut cap = 0;
+        for b in &self.s.sites {
+            if b.ready() {
+                cap += r.buildings[b.k].pop
+            }
+            for k in &b.queue {
+                used += r.units[*k].pop
+            }
+        }
+        (used, cap)
+    }
+    pub fn revenue(&self, r: &Rules) -> [i32; 4] {
+        let mut out = [0, 0, r.storage.gold[0], r.storage.wood[0]];
+        for b in self.s.sites.iter().filter(|b| b.ready()) {
+            let d = &r.buildings[b.k];
+            out[0] += d.income[0];
+            out[1] += d.income[1];
+            if b.k == MILL {
+                out[1] += self.wood(b, r)
+            }
+            if b.k == WAREHOUSE {
+                out[2] += r.storage.gold[1];
+                out[3] += r.storage.wood[1]
+            }
+        }
+        out
+    }
+    pub fn claims(&self, p: P, r: &Rules) -> Vec<usize> {
+        let mut trees = self
+            .s
+            .trees
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| {
+                t.stock > 0
+                    && p.dist2(t.p) <= r.build.saw_reach.powi(2)
+                    && !self.s.sites.iter().any(|b| b.trees.contains(i))
+            })
+            .map(|(i, _)| i)
+            .collect::<Vec<_>>();
+        trees.sort_by(|a, b| p.dist2(self.s.trees[*a].p).total_cmp(&p.dist2(self.s.trees[*b].p)));
+        trees.truncate(r.build.saw_trees);
+        trees
+    }
+    fn wood(&self, b: &Site, r: &Rules) -> i32 {
+        (b.trees.len() as i32 / r.build.trees_per_wood).min(r.build.saw_wood)
+    }
+    fn payout(&mut self, r: &Rules) {
+        let [g, _, gc, wc] = self.revenue(r);
+        self.s.gold += (gc - self.s.gold).clamp(0, g);
+        for i in 0..self.s.sites.len() {
+            let b = &self.s.sites[i];
+            if !b.ready() {
+                continue;
+            }
+            self.s.wood += (wc - self.s.wood).clamp(0, r.buildings[b.k].income[1]);
+            if b.k != MILL {
+                continue;
+            }
+            let mut amount = self.wood(b, r).min((wc - self.s.wood).max(0));
+            while amount > 0 && !self.s.sites[i].trees.is_empty() {
+                let tree = self.s.sites[i].trees[0];
+                let stock = &mut self.s.trees[tree].stock;
+                let cut = amount.min(*stock as i32);
+                *stock -= cut as u16;
+                self.s.wood += cut;
+                amount -= cut;
+                if *stock == 0 {
+                    self.s.sites[i].trees.remove(0);
+                    self.changed = true;
+                }
+            }
+            if self.s.sites[i].trees.len() < r.build.saw_trees {
+                let free = self.claims(self.s.sites[i].p, r);
+                let n = r.build.saw_trees - self.s.sites[i].trees.len();
+                self.s.sites[i].trees.extend(free.into_iter().take(n));
+            }
+        }
+    }
+    pub fn cancel(&mut self, r: &Rules) -> Result<(), &'static str> {
+        let i = self.selected().ok_or("未选中建筑")?;
+        let b = &mut self.s.sites[i];
+        let k = b.queue.pop().ok_or("队列为空")?;
+        if b.queue.is_empty() {
+            b.trained = 0
+        }
+        self.s.gold += r.units[k].gold;
+        self.s.wood += r.units[k].wood;
+        Ok(())
+    }
+    pub fn remove(&mut self, r: &Rules) -> Result<(), &'static str> {
+        let i = self.selected().ok_or("未选中建筑")?;
+        if i == 0 {
+            return Err("无法拆除指挥中心");
+        }
+        let b = self.s.sites.remove(i);
+        let fraction = if b.ready() { r.build.refund } else { r.build.cancel_refund };
+        for k in b.queue {
+            self.s.gold += r.units[k].gold;
+            self.s.wood += r.units[k].wood;
+        }
+        self.s.gold += (fraction * r.buildings[b.k].gold as f32) as i32;
+        self.s.wood += (fraction * r.buildings[b.k].wood as f32) as i32;
+        self.s.selected = 0;
+        self.field.rebuild(&self.s, r);
+        self.sound |= 1 << 5;
+        Ok(())
+    }
+    pub fn repair(&mut self, r: &Rules) -> Result<(), &'static str> {
+        let i = self.selected().ok_or("未选中建筑")?;
+        let b = &mut self.s.sites[i];
+        let d = &r.buildings[b.k];
+        if !b.ready() || b.hp >= d.hp || b.repair {
+            return Err("当前无需修理");
+        }
+        let cost = (1. - b.hp / d.hp) * r.build.repair_cost;
+        let (g, w) = ((d.gold as f32 * cost).ceil() as i32, (d.wood as f32 * cost).ceil() as i32);
+        if self.s.gold < g || self.s.wood < w {
+            return Err("修理资源不足");
+        }
+        self.s.gold -= g;
+        self.s.wood -= w;
+        b.repair = true;
+        Ok(())
+    }
+    pub fn production(&mut self, r: &Rules) {
+        for i in 0..self.s.sites.len() {
+            let b = &mut self.s.sites[i];
+            let d = &r.buildings[b.k];
+            if b.hp <= 0. {
+                continue;
+            }
+            if b.left > 0 {
+                b.left -= 1;
+                b.hp = (b.hp + d.hp * (1. - r.build.site_hp) / ticks(d.seconds) as f32).min(d.hp);
+                if b.left == 0 {
+                    self.sound |= 1 << 4
+                }
+                continue;
+            }
+            if b.repair {
+                let slow = if b.hit > 0 && self.s.step - b.hit < ticks(r.build.repair_hit_t) {
+                    r.build.repair_hit_speed
+                } else {
+                    1.
+                };
+                b.hp = (b.hp + slow * d.hp / ticks(d.seconds.max(r.build.repair_min_t)) as f32).min(d.hp);
+                b.repair = b.hp < d.hp;
+            }
+            let Some(&k) = b.queue.first() else { continue };
+            b.trained += 1;
+            if b.trained < ticks(r.units[k].seconds) {
+                continue;
+            }
+            let Some(p) = self.field.opening(b.p.offset(0., d.width as f32 * 0.5 + r.build.door_out)) else { continue };
+            let goal = b.rally.or_else(|| {
+                self.field
+                    .opening(p.offset((b.produced % 5 - 2) as f32 * r.build.rally_spread / 4., r.build.rally_ahead))
+            });
+            b.queue.remove(0);
+            b.trained = 0;
+            b.produced += 1;
+            self.s.spawn(r, k, p, false);
+            self.s.units.last_mut().unwrap().goal = goal;
+            if k >= HERO {
+                self.s.hero = Some(k)
+            }
+            self.sound |= 1 << 7;
+        }
+        if self.s.step.is_multiple_of(HZ * r.income) {
+            self.payout(r)
+        }
+    }
+}

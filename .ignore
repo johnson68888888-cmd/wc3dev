@@ -1,3 +1,6 @@
 # Keep generated / bulky files out of search results
 **/dist/
 package-lock.json
+native/bastion/out/
+native/bastion/target/
+native/bastion/Cargo.lock

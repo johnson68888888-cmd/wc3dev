@@ -1,0 +1,124 @@
+// Read the same live balance tables the current game imports. Only the native roster is exported.
+
+import { SFX_ATLAS } from '../../../games/bastion3d/src/assets/sfx/sfx-atlas.ts';
+import { BLD_RULES } from '../../../games/bastion3d/src/data/building-rules.ts';
+import { BDEF } from '../../../games/bastion3d/src/data/buildings.ts';
+import { ARMOR_TYPES, ATTACK_TYPES, dmgMul } from '../../../games/bastion3d/src/data/damage.ts';
+import { FIRE_POT } from '../../../games/bastion3d/src/data/firebearer.ts';
+import {
+  DIFFICULTIES,
+  DORMANT,
+  ECO_TICK,
+  FIRST_WAVE,
+  FLIGHT,
+  START,
+  START_RANGER_Z,
+  START_RANGERS,
+  WAVE_DEF,
+  WAVE_GAP,
+  WAVES,
+} from '../../../games/bastion3d/src/data/game.ts';
+import { GLB_HEROES } from '../../../games/bastion3d/src/data/hero-glb.ts';
+import { MINISTRY } from '../../../games/bastion3d/src/data/priest.ts';
+import { catapultMount, SHOTS } from '../../../games/bastion3d/src/data/shots.ts';
+import { MORTAR } from '../../../games/bastion3d/src/data/siege.ts';
+import { BURN } from '../../../games/bastion3d/src/data/status.ts';
+import { STORAGE } from '../../../games/bastion3d/src/data/storage.ts';
+import { ARMOR_K, ARMOR_SOFT, SOLDIER, UDEF } from '../../../games/bastion3d/src/data/units.ts';
+import { ZOMBIE, ZT } from '../../../games/bastion3d/src/data/zombies.ts';
+export const rigs = ['hero', 'iron', 'blademaster', 'lichking'].map((key) => GLB_HEROES[key]);
+const sites = 'cc house saw barracks tower wall swall ballista catapult warehouse altar'.split(' ');
+const ranks = 'ranger guardsman sniper firebearer mortar priest hero iron blademaster lichking'.split(' ');
+const models = [
+  ...'ranger-unit guardsman sniper firebearer mortar priest'.split(' '),
+  ...'ranger iron-guard blademaster frost-knight'.split(' '),
+  ...'walker-a walker-b runner fatty plague-king'.split(' '),
+];
+function stats(d) {
+  return {
+    name: d.name,
+    hp: d.hp,
+    armor: d.armor ?? 0,
+    shield: ARMOR_TYPES.indexOf(d.armorType ?? 'fort'),
+    damage: d.dmg ?? 0,
+    attack: ATTACK_TYPES.indexOf(d.atkType ?? 'normal'),
+    rate: d.rate ?? 1,
+    range: d.range ?? 0,
+    splash: d.splash ?? 0,
+    gold: d.gold ?? 0,
+    wood: d.wood ?? 0,
+    seconds: d.bt ?? 0,
+    pop: d.pop ?? 0,
+    needs: (d.requires ?? []).map((k) => sites.indexOf(k)),
+  };
+}
+const buildings = sites.map((key) => {
+  const b = BDEF[key];
+  const round = key === 'ballista' ? SHOTS.bolt : key === 'catapult' ? SHOTS.stone : SHOTS.arrow;
+  const high = key === 'ballista' ? SHOTS.boltY : key === 'catapult' ? catapultMount(false).y : SHOTS.arrowY;
+  return {
+    ...stats(b),
+    key,
+    shot: round.spd,
+    arc: round.arc ?? -1,
+    high,
+    width: b.w,
+    height: b.h,
+    zone: b.terr ?? 0,
+    income: [b.ig ?? 0, b.iw ?? 0],
+    min: b.minRange ?? 0,
+    train: (b.trains ?? []).map((k) => ranks.indexOf(k)).filter((i) => i !== -1),
+  };
+});
+const units = models.map((key, i) => {
+  const v = i < 10 ? UDEF[ranks[i]] : ZT[Math.max(0, i - 11)];
+  const round = [SOLDIER.rangerShot, SOLDIER.arrow, SOLDIER.sniperShot, FIRE_POT.shot, MORTAR.shot][i] ?? SOLDIER.arrow;
+  return {
+    ...stats(v),
+    key,
+    speed: v.spd,
+    body: v.body ?? v.rad ?? SOLDIER.rad,
+    stride: v.stride ?? SOLDIER.stride,
+    bdmg: v.bdmg ?? 0,
+    crit: v.crit ?? 0,
+    mul: v.critMul ?? 1,
+    evade: v.evade ?? 0,
+    scale: Array.isArray(v.sc) ? v.sc : [v.sc, v.sc],
+    min: i === 4 ? MORTAR.min : 0,
+    splash: i === 3 ? FIRE_POT.r : i === 4 ? MORTAR.shot.splash : 0,
+    shot: round.spd,
+    arc: round.arc ?? -1,
+    high: SOLDIER.shotY,
+  };
+});
+if ([...units, ...buildings].some((d) => d.needs.includes(-1))) throw Error('Unknown prerequisite');
+export const rules = {
+  levels: DIFFICULTIES.slice(0, 3),
+  flight: FLIGHT,
+  soldier: SOLDIER,
+  burn: { ...BURN, attack: ATTACK_TYPES.indexOf(BURN.atk) },
+  buildings,
+  units,
+  start: START,
+  rangers: START_RANGERS,
+  distance: START_RANGER_Z,
+  income: ECO_TICK,
+  first: FIRST_WAVE,
+  gap: WAVE_GAP,
+  waves: WAVES,
+  wave: WAVE_DEF,
+  build: BLD_RULES,
+  zombie: ZOMBIE,
+  sleep: DORMANT,
+  storage: STORAGE,
+  ministry: MINISTRY,
+  armor_k: ARMOR_K,
+  soft: ARMOR_SOFT,
+  matrix: ATTACK_TYPES.map((a) => ARMOR_TYPES.map((b) => dmgMul(a, b))),
+};
+export const sounds = Object.fromEntries(
+  ['twang', 'slash', 'boom', 'hammer', 'build', 'crash', 'horn', 'coin', 'deny', 'splat', 'crack', 'bell'].map((k) => [
+    k,
+    SFX_ATLAS[k][0],
+  ]),
+);

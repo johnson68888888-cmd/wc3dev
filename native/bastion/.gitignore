@@ -1,0 +1,5 @@
+# Local builds and Godot import state
+/target/
+/out/
+.godot/
+*.uid

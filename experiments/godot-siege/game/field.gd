@@ -3,8 +3,9 @@ extends Node3D
 const shader=preload("res://field.gdshader")
 var sun:DirectionalLight3D
 var env:Environment
+var trunks:=[]
 
-func build_world(actors)->void:
+func build_world(actors,fortress:=true)->void:
  env=Environment.new()
  env.background_mode=Environment.BG_COLOR
  env.background_color=Color("#34394a")
@@ -38,7 +39,8 @@ func build_world(actors)->void:
  sun.rotation_degrees=Vector3(-55,135,0)
  add_child(sun)
  terrain(actors)
- forest(actors)
+ forest(actors,not fortress)
+ if not fortress:return
  var fort:=MeshInstance3D.new()
  fort.mesh=actors.mesh_for("cc")
  fort.position=Vector3(.5,0,.5)
@@ -85,7 +87,7 @@ func tile(a,key:String)->Texture2D:
  img.generate_mipmaps()
  return ImageTexture.create_from_image(img)
 
-func forest(actors)->void:
+func forest(actors,track:bool)->void:
  var forest_info:Array=actors.read_json("forest")
  actors.meshes["distant"]=actors.read_json("distant")
  var geo:ArrayMesh=actors.mesh_for("distant")
@@ -97,6 +99,10 @@ func forest(actors)->void:
   if tree[5]:continue
   var key:=Vector2i(floori(tree[0]/26.),floori(tree[2]/26.))
   if not cells.has(key):cells[key]=[]
+  if track and absf(tree[0])<96. and absf(tree[2])<96.:
+   tree.append(trunks.size())
+   trunks.append(null)
+  else:tree.append(-1)
   cells[key].append(tree)
  for list in cells.values():
   var m:=MultiMesh.new()
@@ -107,7 +113,9 @@ func forest(actors)->void:
    var t:Array=list[i]
    var k:float=t[3]
    var turn:=Basis(Vector3.UP,t[4]).scaled(Vector3.ONE*k)
-   m.set_instance_transform(i,Transform3D(turn,Vector3(t[0],t[1],t[2])))
+   var transform_at_tree:=Transform3D(turn,Vector3(t[0],t[1],t[2]))
+   m.set_instance_transform(i,transform_at_tree)
+   if t[-1]>=0:trunks[t[-1]]=[m,i,transform_at_tree]
   var inst:=MultiMeshInstance3D.new()
   inst.multimesh=m
   inst.material_override=mat

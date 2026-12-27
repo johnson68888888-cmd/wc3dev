@@ -1,0 +1,184 @@
+//! Release-mode checks run against the same table consumed by Godot.
+use super::*;
+use serde_json::json;
+fn setup() -> (Rules, Sim) {
+    let text = std::fs::read_to_string("out/data/rules.json").expect("run tools/rules.mjs");
+    let r = Rules::read(&text);
+    let mut g = Sim::default();
+    g.start(&r, 3, 1., false);
+    (r, g)
+}
+fn run(g: &mut Sim, r: &Rules, n: u32) {
+    for _ in 0..n {
+        g.step(r)
+    }
+}
+fn send(g: &mut Sim, r: &Rules, j: serde_json::Value) {
+    g.command(r, &j.to_string()).unwrap()
+}
+#[test]
+fn build_train_refund_and_save() {
+    let (r, mut g) = setup();
+    assert_eq!(g.population(&r), (4, 10));
+    let order = json!({"op":"build","k":3,"p":[6,1]});
+    send(&mut g, &r, order.clone());
+    let before = g.save();
+    assert!(g.command(&r, &order.to_string()).is_err());
+    assert_eq!(before, g.save());
+    assert_eq!((g.s.gold, g.s.wood), (180, 120));
+    run(&mut g, &r, 240);
+    assert_eq!(g.s.gold, 200);
+    send(&mut g, &r, json!({"op":"train","k":0}));
+    send(&mut g, &r, json!({"op":"train","k":1}));
+    assert_eq!(g.population(&r), (6, 10));
+    send(&mut g, &r, json!({"op":"cancel"}));
+    assert!(g.command(&r, r#"{"op":"train","k":2}"#).is_err());
+    run(&mut g, &r, 40);
+    let snapshot = g.save();
+    let mut other = Sim::default();
+    assert!(other.restore(&r, &snapshot));
+    assert_eq!(snapshot, other.save());
+    run(&mut g, &r, 160);
+    run(&mut other, &r, 160);
+    assert_eq!(g.s.soldier_count(), 5);
+    assert_eq!(g.save(), other.save());
+    assert!(!g.restore(&r, "broken"));
+    assert_eq!(g.save(), other.save());
+}
+#[test]
+fn command_log_and_replay() {
+    let (r, mut g) = setup();
+    send(&mut g, &r, json!({"op":"all"}));
+    send(&mut g, &r, json!({"op":"move","p":[5,9]}));
+    run(&mut g, &r, 50);
+    assert!(g.s.units[0].pos.1 > 5.);
+    send(&mut g, &r, json!({"op":"skip"}));
+    run(&mut g, &r, 1000);
+    assert!(g.s.kills > 0 && g.s.wave.number == 1);
+    let mut replay = Sim::default();
+    replay.start(&r, 3, 1., false);
+    for (step, cmd) in &g.s.log {
+        while replay.s.step < *step {
+            replay.step(&r)
+        }
+        replay.command(&r, cmd).unwrap()
+    }
+    while replay.s.step < g.s.step {
+        replay.step(&r)
+    }
+    assert_eq!(g.save(), replay.save());
+}
+#[test]
+fn end_state_stops_and_king_arrives() {
+    let (r, mut g) = setup();
+    g.s.wave.number = 8;
+    g.s.wave.next = 1;
+    run(&mut g, &r, 162);
+    assert!(g.s.units.iter().any(|u| u.k == KING));
+    g.s.sites[0].hp = 0.;
+    g.step(&r);
+    let t = g.s.step;
+    g.step(&r);
+    assert_eq!((g.s.end, g.s.step), (-1, t));
+}
+#[test]
+fn idle_and_stress() {
+    let (r, mut g) = setup();
+    run(&mut g, &r, 2399);
+    assert_eq!(g.s.wave.number, 0);
+    g.step(&r);
+    assert_eq!(g.s.wave.count, 100);
+    g.start(&r, 3, 1., true);
+    assert_eq!(g.s.units.len(), 14000);
+    let mut v = View::default();
+    v.pack(&g, &r);
+    assert_eq!(v.batches.iter().map(Vec::len).sum::<usize>(), 14000 * 16);
+    let start = std::time::Instant::now();
+    for _ in 0..120 {
+        g.step(&r);
+        v.pack(&g, &r);
+    }
+    assert_eq!(g.s.step, 120);
+    assert!(g.s.kills > 0);
+    println!("14k sim + render packets: {:?}/step", start.elapsed() / 120);
+}
+#[test]
+fn hero_limit_and_ordered_queue() {
+    let (r, mut g) = setup();
+    send(&mut g, &r, json!({"op":"build","k":10,"p":[6.5,0.5]}));
+    run(&mut g, &r, 320);
+    g.s.gold = 500;
+    g.s.wood = 300;
+    send(&mut g, &r, json!({"op":"train","k":7}));
+    assert!(g.command(&r, r#"{"op":"train","k":6}"#).is_err());
+    run(&mut g, &r, 200);
+    assert_eq!(g.s.hero, Some(7));
+    send(&mut g, &r, json!({"op":"hero"}));
+    let picked: Vec<_> = g.s.units.iter().filter(|u| u.selected).collect();
+    assert_eq!(picked.len(), 1);
+    assert_eq!(picked[0].k, 7);
+    send(&mut g, &r, json!({"op":"hold"}));
+    assert!(g.s.units.iter().find(|u| u.hero()).unwrap().hold);
+    assert_eq!(g.s.log.len(), 4);
+}
+#[test]
+fn finite_forest_releases_cells_and_invalid_load_is_atomic() {
+    let (r, mut g) = setup();
+    g.forest = (0..8).map(|i| P(12.5, i as f32 - 3.5)).collect();
+    g.start(&r, 3, 1., false);
+    send(&mut g, &r, json!({"op":"build","k":2,"p":[8.5,0.5]}));
+    run(&mut g, &r, 300);
+    assert_eq!(g.s.sites[1].trees.len(), 8);
+    let i = g.s.sites[1].trees[0];
+    let p = g.s.trees[i].p;
+    g.s.trees[i].stock = 1;
+    g.s.wood = 0;
+    run(&mut g, &r, 100);
+    assert_eq!(g.s.wood, 7);
+    assert!(g.field.free(p));
+    let good = g.save();
+    let mut bad: serde_json::Value = serde_json::from_str(&good).unwrap();
+    bad["state"]["units"][0]["k"] = json!(1000);
+    assert!(!g.restore(&r, &bad.to_string()));
+    assert_eq!(good, g.save());
+    send(&mut g, &r, json!({"op":"remove"}));
+    assert!(g.restore(&r, &good));
+    assert!(g.field.free(p));
+}
+#[test]
+fn clear_last_wave_and_stop() {
+    let (r, mut g) = setup();
+    g.s.wave.number = r.waves;
+    g.s.wave.king_at = 4;
+    g.s.units.retain(|u| u.ally());
+    run(&mut g, &r, 4);
+    assert_eq!(g.s.end, 0);
+    let king = g.s.units.iter_mut().find(|u| u.k == KING).unwrap();
+    king.hp = 0.;
+    run(&mut g, &r, 40);
+    assert_eq!((g.s.step, g.s.end, g.s.kills), (5, 1, 1));
+    assert!(g.command(&r, r#"{"op":"skip"}"#).is_err());
+}
+#[test]
+fn crowded_splash_does_not_drop_targets() {
+    let (r, mut g) = setup();
+    g.s.units.clear();
+    for _ in 0..151 {
+        g.s.spawn(&r, 10, P(10., 10.), false)
+    }
+    g.s.shots.push(Missile {
+        src: P(2., 2.),
+        dst: P(10., 10.),
+        high: 2.,
+        arc: 3.,
+        due: 1,
+        fired: 0,
+        damage: 1000.,
+        attack: 2,
+        id: 0,
+        splash: 3.,
+        kind: 15,
+    });
+    run(&mut g, &r, 1);
+    assert_eq!(g.s.kills, 151);
+}

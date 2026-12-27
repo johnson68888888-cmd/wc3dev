@@ -1,0 +1,203 @@
+//! Native deserialization of the shared balance tables.
+use crate::model::KING;
+use serde::Deserialize;
+#[derive(Deserialize, Default, Debug)]
+#[serde(default)]
+pub struct Spec {
+    pub hp: f32,
+    pub armor: f32,
+    pub shield: usize,
+    pub damage: f32,
+    pub attack: usize,
+    pub rate: f32,
+    pub range: f32,
+    pub splash: f32,
+    pub gold: i32,
+    pub wood: i32,
+    pub seconds: f32,
+    pub pop: i32,
+    pub needs: Vec<usize>,
+    pub width: i32,
+    pub height: f32,
+    pub zone: f32,
+    pub income: [i32; 2],
+    pub min: f32,
+    pub train: Vec<usize>,
+    pub speed: f32,
+    pub body: f32,
+    pub bdmg: f32,
+    pub crit: f32,
+    pub mul: f32,
+    pub evade: f32,
+    pub scale: [f32; 2],
+    pub shot: f32,
+    pub factor: f32,
+    pub stride: f32,
+    pub arc: f32,
+    pub high: f32,
+}
+#[derive(Deserialize)]
+pub struct Cost {
+    pub gold: i32,
+    pub wood: i32,
+}
+#[derive(Deserialize)]
+pub struct Store {
+    pub gold: [i32; 2],
+    pub wood: [i32; 2],
+}
+#[derive(Deserialize)]
+pub struct Soft {
+    pub at: f32,
+    pub rate: f32,
+}
+#[derive(Deserialize)]
+pub struct Mix {
+    pub from: u32,
+    pub base: f32,
+    #[serde(rename = "perWave")]
+    pub per_wave: f32,
+}
+#[derive(Deserialize)]
+pub struct Scale {
+    pub base: f32,
+    #[serde(rename = "perWave")]
+    pub per_wave: f32,
+    #[serde(rename = "final")]
+    pub last: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Waves {
+    pub size: Scale,
+    pub spread: Scale,
+    pub runners: Mix,
+    pub fats: Mix,
+    pub two_sides_from: u32,
+    pub warn_before: u32,
+    pub boss_delay: u32,
+    pub hp_per_wave: f32,
+    pub dmg_per_wave: f32,
+    pub armor_per_wave: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Build {
+    pub site_hp: f32,
+    pub saw_reach: f32,
+    pub saw_trees: usize,
+    pub trees_per_wood: i32,
+    pub wood_per_tree: u16,
+    pub saw_wood: i32,
+    pub queue: usize,
+    pub refund: f32,
+    pub cancel_refund: f32,
+    pub repair_cost: f32,
+    pub repair_min_t: f32,
+    pub repair_hit_speed: f32,
+    pub repair_hit_t: f32,
+    pub house_zombies: usize,
+    pub door_out: f32,
+    pub rally_ahead: f32,
+    pub rally_spread: f32,
+    pub zombie_clear: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Horde {
+    pub sol_range: f32,
+    pub reach_soldier: f32,
+    pub reach_building: f32,
+    pub wake_soldier: f32,
+    pub wake_flow: f32,
+    pub corpse_t: f32,
+    pub hit_at: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Heal {
+    pub amount: f32,
+    pub radius: f32,
+    pub interval: f32,
+    pub hero_factor: f32,
+}
+#[derive(Deserialize)]
+pub struct Burn {
+    pub dps: f32,
+    pub dur: f32,
+    pub tick: f32,
+    pub attack: usize,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Flight {
+    pub hit_y: f32,
+    pub arc_per_m: f32,
+    pub arc_max: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Soldier {
+    pub spacing: f32,
+    pub melee_acquire: f32,
+    pub stuck_t: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Sleep {
+    pub near: f32,
+    pub edge: f32,
+    pub groups: u32,
+    pub cap: usize,
+    pub tries: u32,
+    pub spacing: f32,
+    pub size: SleepSize,
+    pub radius: f32,
+    pub fat_from: f32,
+    pub fat_chance: f32,
+    pub runner_chance: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SleepSize {
+    pub base: f32,
+    pub rand: f32,
+    pub per_metre: f32,
+}
+#[derive(Deserialize)]
+pub struct Rules {
+    pub sleep: Sleep,
+    pub soldier: Soldier,
+    pub burn: Burn,
+    pub flight: Flight,
+    pub buildings: Vec<Spec>,
+    pub units: Vec<Spec>,
+    pub matrix: Vec<Vec<f32>>,
+    pub armor_k: f32,
+    pub soft: Soft,
+    pub start: Cost,
+    pub rangers: usize,
+    pub distance: f32,
+    pub income: u32,
+    pub first: u32,
+    pub gap: u32,
+    pub waves: u32,
+    pub wave: Waves,
+    pub build: Build,
+    pub zombie: Horde,
+    pub storage: Store,
+    pub ministry: Heal,
+}
+impl Rules {
+    pub fn read(s: &str) -> Self {
+        let r: Self = serde_json::from_str(s).expect("Invalid campaign data");
+        assert_eq!(r.units.len(), KING + 1);
+        assert_eq!(r.buildings.len(), 11);
+        r
+    }
+    pub fn damage(&self, power: f32, attack: usize, victim: &Spec, extra: f32) -> f32 {
+        let a = victim.armor + extra;
+        let effective = a.min(self.soft.at) + (a - self.soft.at).max(0.) * self.soft.rate;
+        power * self.matrix[attack][victim.shield] / (1. + effective * self.armor_k)
+    }
+}

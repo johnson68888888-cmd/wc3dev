@@ -7,6 +7,9 @@ uniform int rows;
 uniform int width;
 uniform bool single=false;
 uniform vec3 tint=vec3(1.);
+uniform sampler2D glow_mask : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D surface_map : filter_linear_mipmap_anisotropic;
+uniform float glow_power=0.0;
 uniform float pose=0.0;
 uniform float backtime=0.0;
 varying float hit;
@@ -34,4 +37,10 @@ void fragment(){
  ROUGHNESS=.69;
  METALLIC=.13;
  EMISSION=p*(single?.12:.06)+vec3(.26,.09,.03)*hit;
+ if(glow_power>0.){
+  vec3 surface=texture(surface_map,UV).rgb;
+  ROUGHNESS=max(.22,surface.g);
+  METALLIC=surface.b;
+  EMISSION+=texture(glow_mask,UV).rgb*glow_power;
+ }
 }

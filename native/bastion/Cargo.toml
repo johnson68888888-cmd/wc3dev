@@ -1,0 +1,18 @@
+# Native simulation and narrow Godot bridge for Bastion.
+[package]
+name = "bastion_native"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib","rlib"]
+
+[dependencies]
+godot = {version = "=0.5.6", default-features = false, features = ["api-4-7"]}
+serde = {version = "1", features = ["derive"]}
+serde_json = {version = "1", features = ["float_roundtrip"]}
+
+[profile.release]
+codegen-units = 8
+opt-level = 3
