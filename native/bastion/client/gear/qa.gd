@@ -28,7 +28,7 @@ func run(host,path:String)->void:
   gold-=w.rules.stores.items[i].gold
   await frames()
  check(game.s.belt[0]!=null and game.s.belt[0].count==2 and game.s.gold==gold,"purchases")
- hotkey(KEY_V)
+ hotkey(KEY_F9)
  await frames()
  check(game.hud.inventory,"inventory")
  await shot("native-belt")
@@ -91,7 +91,7 @@ func smithing()->void:
  await frames()
  print("OFFER ",game.s.items.offers.size()," ground ",game.s.items.ground.size()," visible ",game.hud.inventory)
  check(game.s.items.offers.is_empty() and game.s.items.ground.is_empty(),"claim legend")
- hotkey(KEY_V)
+ hotkey(KEY_F9)
  await frames()
  await shot("native-cargo")
  if game.s.items.slots[5].q!=2:

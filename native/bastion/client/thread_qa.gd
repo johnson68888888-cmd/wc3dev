@@ -67,7 +67,7 @@ func controls()->void:
  if not await wait_for(arrived,"load in play"):return
  await frames()
  check(game.s.step==saved and [game.s.gold,game.s.wood]==wallet and w.focus==camera and game.speed==4,"atomic restore")
- check(game.save_game(true),"save and return request")
+ check(game.save_game(0,game.menu),"save and return request")
  await wait_for(func():return game.mode=="menu","return after write")
  game.controls.action("load")
  await wait_for(arrived,"load from menu")
