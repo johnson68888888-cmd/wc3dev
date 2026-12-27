@@ -1,6 +1,6 @@
 // Camera-facing cards for capped effect pools: one instanced draw per layer, refilled every frame from cast ages.
 // `aSeed` holds the piece's seed and its age or heat, `aTint` a colour when the layer wants one.
-import { showInstances, uploadFirst } from '@wc3dev/render';
+import { InstanceRows } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { camera } from '../render/render.ts';
 
@@ -42,22 +42,18 @@ function write(
 
 export class CardPool {
   readonly mesh: T.InstancedMesh;
-  private readonly seeds: T.InstancedBufferAttribute;
-  private readonly tints: T.InstancedBufferAttribute;
-  private n = 0;
+  private readonly rows: InstanceRows;
 
   /** `standing` cards start at their foot and grow upwards; the others are centred. `cuts`: spans along each side, for
    *  cards that bend. */
   constructor(mat: T.Material, max: number, order: number, standing: boolean, cuts = 1) {
     const geo = new T.PlaneGeometry(1, 1, cuts, cuts);
     if (standing) geo.translate(0, 0.5, 0);
-    this.seeds = new T.InstancedBufferAttribute(new Float32Array(max * 2), 2);
-    this.tints = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3);
-    geo.setAttribute('aSeed', this.seeds).setAttribute('aTint', this.tints);
+    this.rows = new InstanceRows(geo, max, { aSeed: 2, aTint: 3 });
     this.mesh = new T.InstancedMesh(geo, mat, max);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = order;
-    showInstances(this.mesh, 0);
+    this.rows.end(this.mesh);
   }
 
   /** Colour of the pieces pushed next, for layers that read `aTint`. */
@@ -73,10 +69,15 @@ export class CardPool {
 
   /** Next matrix offset, or -1 when the pool is full. */
   private next(seed: number, age: number): number {
-    if (this.n >= this.seeds.count) return -1;
-    this.seeds.setXY(this.n, seed, age);
-    this.tints.setXYZ(this.n, this.r, this.g, this.b);
-    return this.n++ * 16;
+    const offset = this.rows.take();
+    if (offset < 0) return -1;
+    const a = this.rows.data;
+    a[offset] = seed;
+    a[offset + 1] = age;
+    a[offset + 2] = this.r;
+    a[offset + 3] = this.g;
+    a[offset + 4] = this.b;
+    return (offset / 5) * 16;
   }
 
   /** On (x, y, z) along the unit vector `dir`, turned about it to face the camera. */
@@ -110,9 +111,6 @@ export class CardPool {
   }
 
   end(): void {
-    showInstances(this.mesh, this.n);
-    uploadFirst(this.seeds, this.n * 2);
-    uploadFirst(this.tints, this.n * 3);
-    this.n = 0;
+    this.rows.end(this.mesh);
   }
 }

@@ -1,34 +1,36 @@
 // Selection panels for soldiers, groups and inspected enemies.
 
-import { Component, type JSX } from 'preact';
-import type { BuildingDef } from '../data/buildings.ts';
+import type { JSX } from 'preact';
 import { isCalamity, isFiend } from '../data/calamity-wild.ts';
 import { foeModel } from '../data/crowd-variants.ts';
 import { wildKind } from '../data/frontier.ts';
 import { GUARD_KEY, type GuardId, guardOf } from '../data/hall-posts.ts';
 import { hostType } from '../data/legion.ts';
 import { lordId } from '../data/lords.ts';
-import { RANKS, type UnitDef } from '../data/units.ts';
+import { RANKS } from '../data/units.ts';
 import { t } from '../i18n/t.ts';
 import { activeKey, sel, selGroup, selZombieRow, type ZombieRef } from '../input/selection.ts';
 import { camFocus } from '../render/camera.ts';
 import { soldierPower } from '../units/power.ts';
 import { rankOf } from '../units/soldier-rank.ts';
 import { regenBreakdown } from '../units/stat-breakdown.ts';
+import { soldierRange, soldierRate } from '../units/stat-mods.ts';
 import type { Soldier } from '../units/units.ts';
+import { soldierSpeedMul } from '../world/slope-speed.ts';
 import { zombiePower } from '../zombies/zombie-breakdown.ts';
 import { Z } from '../zombies/zombies.ts';
 import { focusKind, selectKind, selectUnit } from './actions.ts';
-import { ControlBadge, ControlButton } from './control-ui.tsx';
+import { ControlButton } from './control-ui.tsx';
+import { type Cell, CellGrid } from './group-grid.tsx';
 import { HeroPanel } from './hero-panel.tsx';
 import { groupKey, hotkey } from './hotkeys.ts';
-import { Icon, type IconName } from './icons/icon.tsx';
-import { Act, HpLine, hpTone } from './parts.tsx';
+import { Act, HpLine } from './parts.tsx';
 import { GroupPortrait } from './portrait-image.tsx';
 import { CombatCol, SelCard, type StatRow, StatTable } from './sel-card.tsx';
 import { fmt, soldierCombat, zombieCombat } from './sel-stats.ts';
 import { StatusRow, soldierStatus, zombieStatus } from './status-row.tsx';
 import { type TipContent, tipHandlers, tipOf } from './tooltip.tsx';
+import { TroopSkills, TroopStats } from './troop-stats.tsx';
 import { helperOf, zombieName } from './zombie-name.ts';
 
 /** The rank's name of a soldier with `kills` kills (data/units.ts RANKS), '' below the first rank. */
@@ -49,6 +51,7 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
       main={
         <div class="bars">
           <HpLine hp={s.hp} mhp={s.def.hp} regen={regenBreakdown(s)} />
+          <TroopStats s={s} />
           {s.ttl > 0 && s.ttlMax > 0 && (
             <div class="ttl" {...tipHandlers(tipOf(t`召唤存续 ${s.ttl.toFixed(1)} / ${s.ttlMax} 秒`))}>
               <i style={{ width: `${Math.min(100, (s.ttl / s.ttlMax) * 100).toFixed(0)}%` }} />
@@ -56,105 +59,29 @@ function SoldierPanel({ s }: { s: Soldier }): JSX.Element {
           )}
         </div>
       }
+      slots={s.def.boost?.rules?.length ? <TroopSkills s={s} /> : undefined}
       status={<StatusRow list={soldierStatus(s)} />}
       combat={<CombatCol {...c} />}
     />
   );
 }
-/** One cell of a group grid: icon and health; click keeps only it, Shift-click drops it from the selection, Ctrl-click
- *  keeps every one of its kind. */
-export type Cell = {
-  id: number;
-  def: UnitDef | BuildingDef;
-  icon: IconName;
-  name: string;
-  f: number;
-  badge?: number;
-  managed?: 'hero' | 'building' | 'soldier';
-  /** rank stars of a soldier */
-  stars?: number;
-  pick: (drop: boolean) => void;
-};
-/** Health bar steps: cells whose bar moves less than one step skip re-rendering. */
-const F_STEPS = 50;
-const quantF = (f: number): number => Math.round(Math.min(1, Math.max(0, f)) * F_STEPS);
-type CellProps = {
-  c: Cell;
-  managed: Cell['managed'];
-  icon: IconName;
-  q: number;
-  on: boolean;
-  badge: number;
-  stars: number;
-};
-/** One grid button; re-renders only when its icon, health step, badge or active-kind highlight changes. */
-class CellButton extends Component<CellProps> {
-  override shouldComponentUpdate(n: CellProps): boolean {
-    const p = this.props;
-    return (
-      n.c !== p.c ||
-      n.managed !== p.managed ||
-      n.icon !== p.icon ||
-      n.q !== p.q ||
-      n.on !== p.on ||
-      n.badge !== p.badge ||
-      n.stars !== p.stars
-    );
-  }
-  private readonly click = (e: MouseEvent): void => {
-    const { c } = this.props;
-    if (e.ctrlKey || e.metaKey) selectKind(c.def);
-    else c.pick(e.shiftKey);
-  };
-  render({ c, q, on, badge, stars }: CellProps): JSX.Element {
-    return (
-      <Act
-        act="unit"
-        class={on ? 'u on' : 'u'}
-        {...tipHandlers(tipOf(c.name, undefined, () => [t`Shift 点击：移出选择 · Ctrl 点击：只选同类`]))}
-        data-kind={c.def.key}
-        onClick={this.click}
-      >
-        <Icon name={c.icon} />
-        {c.managed && <ControlBadge kind={c.managed} />}
-        {badge ? <b class="badge num">{badge}</b> : null}
-        {stars ? <b class="stars">{'★'.repeat(stars)}</b> : null}
-        <i class={`hpb ${hpTone(q / F_STEPS)}`} style={{ '--f': q / F_STEPS }} />
-      </Act>
-    );
-  }
-}
-function CellGrid({ cells }: { cells: readonly Cell[] }): JSX.Element {
-  const key = activeKey();
-  return (
-    <div class="ugrid">
-      {cells.map((c) => (
-        <CellButton
-          key={c.id}
-          c={c}
-          managed={c.managed}
-          icon={c.icon}
-          q={quantF(c.f)}
-          on={c.def.key === key}
-          badge={c.badge ?? 0}
-          stars={c.stars ?? 0}
-        />
-      ))}
-    </div>
-  );
-}
-const kindCount = new Map<UnitDef | BuildingDef, number>();
+const kindCount = new Map<string, number>();
 /** Several soldiers or buildings: title and count, one tab per kind (the active one chosen), the cell grid, and the
  *  active kind's stat table. */
 export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[] }): JSX.Element {
   const key = activeKey();
   kindCount.clear();
-  for (const { def } of p.cells) kindCount.set(def, (kindCount.get(def) ?? 0) + 1);
+  const first: Cell[] = [];
+  for (const cell of p.cells) {
+    const id = cell.def.key;
+    if (!kindCount.has(id)) first.push(cell);
+    kindCount.set(id, (kindCount.get(id) ?? 0) + 1);
+  }
   const g = selGroup();
   const lead = p.cells.find((c) => c.def.key === key);
   const kinds: JSX.Element[] = [];
   const multi = kindCount.size > 1;
-  for (const [d, k] of kindCount)
+  for (const { def: d } of first)
     kinds.push(
       <Act
         key={d.key}
@@ -168,7 +95,7 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
           else focusKind(d);
         }}
       >
-        <span class="hud-name">{d.name}</span> <span class="num">{k}</span>
+        <span class="hud-name">{d.name}</span> <span class="num">{kindCount.get(d.key)}</span>
       </Act>,
     );
   return (
@@ -179,7 +106,7 @@ export function GroupPanel(p: { cells: readonly Cell[]; rows: readonly StatRow[]
           <ControlButton />
           {kinds}
         </header>
-        <CellGrid cells={p.cells} />
+        <CellGrid cells={p.cells} active={key} />
       </div>
       <div class="col-rule" />
       <div class="stats">
@@ -224,15 +151,20 @@ function soldierCell(s: Soldier): Cell {
 /** The active kind's (else the first soldier's) range, rate and speed, and the group's kills. */
 function groupRows(units: readonly Soldier[]): StatRow[] {
   const key = activeKey();
-  const d = (units.find((u) => u.def.key === key) ?? units[0]).def;
+  const lead = units.find((u) => u.def.key === key) ?? units[0];
+  const d = lead.def;
   let kills = 0;
-  for (const u of units) kills += u.kills;
-  const n = units.filter((u) => u.def.key === d.key).length;
+  let n = 0;
+  for (const u of units) {
+    kills += u.kills;
+    if (u.def.key === d.key) n++;
+  }
+  const rate = soldierRate(lead);
   const of = t`${d.name}（选中 ${n} 名）`;
   return [
-    { label: t`射程`, value: fmt(d.range), tip: () => [t`${of}攻击的最远距离，米`] },
-    { label: t`攻速`, value: `${fmt(d.rate, 2)}s`, tip: () => [t`${of}每 ${fmt(d.rate, 2)} 秒攻击一次`] },
-    { label: t`移速`, value: fmt(d.spd, 2), tip: () => [t`${of}每秒走这么多米，上坡更慢`] },
+    { label: t`射程`, value: fmt(soldierRange(lead)), tip: () => [t`${of}首名士兵的攻击距离，米`] },
+    { label: t`攻速`, value: `${fmt(rate, 2)}s`, tip: () => [t`${of}首名士兵每 ${fmt(rate, 2)} 秒攻击一次`] },
+    { label: t`移速`, value: fmt(d.spd * soldierSpeedMul(lead), 2), tip: () => [t`${of}首名士兵的平地移速，米每秒`] },
     { label: t`击杀`, value: String(kills), tip: () => [t`选中的 ${units.length} 名一共击杀的敌人`] },
   ];
 }

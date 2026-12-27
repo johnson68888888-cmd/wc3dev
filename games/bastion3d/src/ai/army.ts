@@ -12,6 +12,7 @@ import { SOLDIER } from '../data/units.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
+import { planSquad } from '../units/formation-paths.ts';
 import { SOL, type Soldier } from '../units/units.ts';
 import { CAMP, cellIdx, gGate, N } from '../world/grid.ts';
 import { inSight } from '../world/vision.ts';
@@ -229,7 +230,10 @@ export function squadThink(a: ArmyState, q: number): void {
     sortiePlan(a);
     countTrips(a);
   }
-  if (!sizes[q]) return;
+  if (sizes[q]) planSquad(sizes[q], () => deploy(a, q));
+}
+
+function deploy(a: ArmyState, q: number) {
   let rank = 0;
   let k = 0;
   let b =

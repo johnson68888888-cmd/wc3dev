@@ -2,6 +2,12 @@
 //! Same numbers as the TypeScript it replaced: a step's cost is rounded to f32 like `Math.fround`, ties go to the
 //! predecessor nearer the source, then the lower cell, so any pop order inside a bucket yields the same field.
 
+#[path = "flow_repair.rs"]
+mod repair;
+#[cfg(test)]
+#[path = "flow_repair_tests.rs"]
+mod repair_tests;
+
 use crate::buckets::Buckets;
 
 const SOLID: u8 = 1;
@@ -30,6 +36,7 @@ pub struct Flow {
     dist: Vec<f32>,
     next: Vec<i32>,
     q: Buckets,
+    repair: repair::Repair,
 }
 
 impl Flow {
@@ -47,7 +54,8 @@ impl Flow {
             flags: vec![0; w * w],
             dist: vec![f32::INFINITY; nn],
             next: vec![-1; nn],
-            q: Buckets::new(64, nn * 2),
+            q: Buckets::new((n * 8).max(64), nn * 2),
+            repair: repair::Repair::new(nn),
         }
     }
 
@@ -55,11 +63,13 @@ impl Flow {
         self.dist.fill(f32::INFINITY);
         self.next.fill(-1);
         self.q.clear();
+        self.repair.clear();
     }
 
     fn source(&mut self, c: usize) {
         self.dist[c] = 0.0;
-        self.q.push(0.0, c as i32);
+        self.next[c] = -1;
+        self.repair.source(c);
     }
 
     #[inline(always)]
@@ -108,15 +118,20 @@ impl Flow {
         }
     }
 
-    fn spread(&mut self) {
-        while self.q.size != 0 {
-            let (d, c) = self.q.pop();
-            let c = c as usize;
-            // SAFETY: only cells of the grid are pushed
-            if d > unsafe { *self.dist.get_unchecked(c) } {
-                continue;
-            }
+    #[inline(always)]
+    fn advance(&mut self) {
+        let (d, c) = self.q.pop();
+        let c = c as usize;
+        // SAFETY: only cells of the grid are pushed
+        if d <= unsafe { *self.dist.get_unchecked(c) } {
             self.relax(c, d);
+        }
+    }
+
+    fn spread(&mut self) {
+        self.prepare();
+        while self.q.size != 0 {
+            self.advance();
         }
     }
 }
@@ -154,6 +169,10 @@ pub extern "C" fn flow_next(f: &mut Flow) -> *mut i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn flow_reset(f: &mut Flow) {
     f.reset();
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn flow_change(f: &mut Flow, c: usize, enter: f64, flags: u8) {
+    f.change(c, enter, flags);
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn flow_source(f: &mut Flow, c: usize) {

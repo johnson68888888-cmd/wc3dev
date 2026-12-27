@@ -54,6 +54,8 @@ export const SOLDIER_BODY = Object.fromEntries(
   ]),
 ) as Record<UnitKey, number>;
 /** What a victim's body adds to the reach of whoever attacks it: giants are struck at the hide, not at the heart. */
-export const beyond = ({ key, guest }: UnitDef): number =>
-  guest || isGiant(key) ? SOLDIER_BODY[key] - SOLDIER.rad : 0;
+const EXTRA = Object.fromEntries(
+  Object.values(UDEF).map(({ key, guest }) => [key, guest || isGiant(key) ? SOLDIER_BODY[key] - SOLDIER.rad : 0]),
+) as Record<UnitKey, number>;
+export const beyond = (d: UnitDef): number => EXTRA[d.key];
 export const bodyOf = (d: UnitDef): number => SOLDIER_BODY[d.key];

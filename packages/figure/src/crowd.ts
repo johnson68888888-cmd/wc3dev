@@ -78,6 +78,10 @@ export class Crowd {
   /** Casts shadows from a shadow-only mesh on SHADOW_LAYER that draws `index` with the current material and
    *  shares the instance data. */
   shadowFrom(index: THREE.BufferAttribute): void {
+    if (this.proxy) {
+      this.proxy.geometry.setIndex(index);
+      return;
+    }
     const g = new THREE.InstancedBufferGeometry();
     g.instanceCount = this.geo.instanceCount; // the default, Infinity, makes a WebGPU draw throw during warm-up
     for (const [name, a] of Object.entries(this.geo.attributes)) g.setAttribute(name, a);
@@ -85,6 +89,10 @@ export class Crowd {
     this.proxy = crowdMesh(this.group, g, this.mesh.material as THREE.Material, true);
     this.proxy.layers.set(SHADOW_LAYER);
     this.mesh.castShadow = false;
+  }
+  /** Shared instances use a second index for a cheaper shadow pass. */
+  get caster(): THREE.Mesh | null {
+    return this.proxy;
   }
   begin(): void {
     this.n = 0;
@@ -111,10 +119,9 @@ export class Crowd {
     b2: 0,
     b3: 0,
   };
-  /** Appends `next` (dropped past max). */
-  add(): void {
+  /** Appends `next` or a paired crowd's member (dropped past max). */
+  add(m: CrowdMember = this.next): void {
     if (this.n >= this.max) return;
-    const m = this.next;
     const o = this.n++ * STRIDE;
     const d = this.data;
     d[o] = m.x;

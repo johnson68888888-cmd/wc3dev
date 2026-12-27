@@ -1,5 +1,5 @@
 // Vitest: world sound triggers hand Snd.at one module-level callback (no closure per event) and play the right sound.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EVENT_PICK } from '../data/event-fx.ts';
 import { delayFor, SOUND_DELAY } from '../data/sound-delay.ts';
 import { SOUND_SPATIAL } from '../data/view.ts';
@@ -19,6 +19,7 @@ import {
   crashAt,
   frostAt,
   groanAt,
+  groupLightning,
   healAt,
   hitAt,
   lootAt,
@@ -45,7 +46,29 @@ function capture(fire: (i: number) => void): Play[] {
   return plays;
 }
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  Snd.on = true;
+});
+afterEach(() => {
+  Snd.on = false;
+  vi.restoreAllMocks();
+});
+
+it('does not schedule inaudible world sounds', () => {
+  vi.useFakeTimers();
+  try {
+    const at = vi.spyOn(Snd, 'at').mockImplementation(() => {});
+    Snd.on = false;
+    zapAt(0, 0);
+    zapAt(SOUND_DELAY.minDist * 2, 0);
+    Snd.on = true;
+    zapAt(SOUND_SPATIAL.range - 0.001, 0);
+    expect(at).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 describe('sound-at triggers', () => {
   it('zombie groan: same callback every call, plays groan', () => {
@@ -146,6 +169,34 @@ describe('sound-at semantic triggers', () => {
       expect(spy.mock.calls[0]).toEqual(args);
     }
   });
+});
+
+it('delivers the first zap per arrival millisecond and keeps other sounds and batches separate', () => {
+  vi.useFakeTimers();
+  try {
+    const at = vi.spyOn(Snd, 'at').mockImplementation((_spot, play) => play());
+    const zap = vi.spyOn(Snd, 'zap').mockImplementation(() => {});
+    const boom = vi.spyOn(Snd, 'boom').mockImplementation(() => {});
+    const far = SOUND_DELAY.minDist * 2;
+    groupLightning(true);
+    for (let i = 0; i < N; i++) {
+      zapAt(i % 2 ? -1 : 1, 0);
+      zapAt(i % 2 ? -far : far, 0);
+    }
+    zapAt(far + 1, 0);
+    boomAt(far, 0);
+    expect(zap).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(3);
+    groupLightning(false);
+    zapAt(far, 0);
+    vi.runAllTimers();
+    expect(zap).toHaveBeenCalledTimes(4);
+    expect(boom).toHaveBeenCalledOnce();
+    expect(at.mock.calls[1]?.[0].pan).toBeGreaterThan(0);
+  } finally {
+    groupLightning(false);
+    vi.useRealTimers();
+  }
 });
 
 describe('sound travel delay', () => {

@@ -15,6 +15,13 @@ export function smoothNormals(g: THREE.BufferGeometry): void {
   g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
 }
 
+/** Update packed indexed triangles in place. Preserve the buffers already bound to a moving surface. */
+export function areaNormals(p: Float32Array, tri: Uint16Array | Uint32Array, n: Float32Array): void {
+  n.fill(0);
+  accumulate(p, tri, n);
+  normalize(n);
+}
+
 /** Adds each triangle's face normal to its three corners. */
 function accumulate(p: Float32Array, idx: ArrayLike<number>, nrm: Float32Array): void {
   for (let t = 0; t + 2 < idx.length; t += 3) {

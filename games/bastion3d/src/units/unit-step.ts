@@ -32,8 +32,10 @@ import { inStasis, stasis } from '../sim/stasis.ts';
 import { losFree } from '../world/flow.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
 import { zInSight } from '../world/vision.ts';
+import { volleyWindow } from '../zombies/volley.ts';
 import { zDodges } from '../zombies/zombie-damage.ts';
 import { Z, zId, zRowOf } from '../zombies/zombies.ts';
+import { beginContacts, endContacts } from './army-contacts.ts';
 import { bldAttackStep, focusBuilding } from './bld-attack.ts';
 import { campHealStep } from './camp-heal.ts';
 import { rollShot } from './combat-stats.ts';
@@ -58,11 +60,15 @@ import { zFocus, zNearestExcept } from './z-nearest.ts';
 /** Advances every soldier by dt, then the hero's bookkeeping and training. */
 export function uUpdate(dt: number): void {
   const field = stasis();
+  beginContacts(SOL);
   for (let k = 0; k < SOL.length; k++) {
     const s = SOL[k] as Soldier;
+    volleyWindow(!s.def.hero && !s.def.guest && !s.dying);
     if (s.dying) dyingStep(s, dt);
     else if (s.alive && !ghoulRising(s) && !inStasis(field, s)) soldierStep(s, dt);
   }
+  endContacts();
+  volleyWindow(false);
   GUEST.rules.after(dt);
   campHealStep(dt);
   heroStep();
@@ -198,7 +204,7 @@ function shotPick(s: Soldier): number {
   SHOT[SHOT_RANGE] = acquireR(s);
   SHOT[SHOT_MIN] = isMortar(s.def.key) ? MORTAR.min : 0;
   zFocus(s.ai, !!s.def.hero, s.def.key === 'sniper');
-  const i = zNearestClear(-1, -2, s.f);
+  const i = zNearestClear(-1, -2, s.f, s.slot);
   return i >= 0 && allowed(s, i) ? i : -1;
 }
 function shoot(s: Soldier, dt: number, zi: number): void {

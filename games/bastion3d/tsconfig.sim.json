@@ -11,6 +11,7 @@
     "src/sim/sim.ts",
     "src/save/save.ts",
     "src/world/preview-worker.ts",
+    "src/parallel/battle-worker.ts",
     "src/sim/commands.ts",
     "src/tide/rival.ts",
     "src/arcane/house.ts",

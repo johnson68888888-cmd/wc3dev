@@ -78,8 +78,7 @@ export class Soil {
     this.lit = 0;
     this.wait = field.alive ? this.wait + dt : 0;
     if (this.wait >= TICK) {
-      field.cool(this.wait);
-      this.map.needsUpdate = true;
+      if (field.cool(this.wait)) this.map.needsUpdate = true;
       this.wait = 0;
     }
     this.mesh.visible = field.alive || this.told > 0;

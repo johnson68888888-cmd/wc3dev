@@ -45,8 +45,7 @@ export class WoodlandGround {
   }
 
   step(dt: number): void {
-    if (dt > 0) this.field.cool(dt);
-    this.map.needsUpdate = true;
+    if (dt <= 0 || this.field.cool(dt)) this.map.needsUpdate = true;
   }
 
   /** A blow of `force` 0..1 about `r` metres wide with a torn, lobed edge; above about 0.6 it bares the roots and

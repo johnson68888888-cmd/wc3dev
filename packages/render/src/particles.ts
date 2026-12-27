@@ -1,6 +1,7 @@
 // CPU-stepped particle pools drawn as instanced camera-facing sprites (soft discs); no per-frame allocation.
 import { instancedBufferAttribute, length, uniform, uv, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import type { BurstQueue } from './burst-queue.ts';
 import { fxRandom } from './fx-random.ts';
 import { uploadFirst } from './instance.ts';
 import { sstep } from './math.ts';
@@ -16,6 +17,7 @@ export interface Points {
   readonly life: Float32Array;
   readonly max: Float32Array;
   readonly s0: Float32Array;
+  pending?: BurstQueue;
   /** Row overwritten next while the pool is full. */
   cur: number;
   live: number;
@@ -90,6 +92,7 @@ export function emit(
   life: number,
   size: number,
 ): void {
+  if (ps.pending?.count) ps.pending.flush(ps);
   let i = ps.live;
   if (i < ps.n) ps.live++;
   else {
@@ -136,6 +139,10 @@ export function burst(
   size = 1,
   life = 1,
 ): void {
+  if (ps.live === ps.n && ps.pending) {
+    ps.pending.add(x, y, z, n, b, spd, size, life);
+    return;
+  }
   for (let i = 0; i < n; i++) {
     const a = fxRandom() * Math.PI * 2;
     const c = Math.cos(a);
@@ -249,6 +256,7 @@ export function stepPoints(
   relief: Relief = FLAT,
   wind: WindVel = CALM,
 ): void {
+  if (ps.pending?.count) ps.pending.flush(ps);
   if (!ps.live && !ps.sprite.visible) return;
   const dr = Math.exp(-o.drag * dt);
   const top = o.floor > NO_FLOOR ? o.floor + relief.span.hi : Number.NEGATIVE_INFINITY;

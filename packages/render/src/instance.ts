@@ -1,6 +1,15 @@
 // Instance lists refilled per frame: yaw-only or aimed transforms written straight into the matrix array (no scratch
 // Object3D, no quaternion) and uploads of only the instances in use.
-import type { BufferAttribute, InstancedMesh, InterleavedBuffer } from 'three/webgpu';
+import {
+  type BufferAttribute,
+  type BufferGeometry,
+  type InstancedBufferGeometry,
+  InstancedInterleavedBuffer,
+  InstancedMesh,
+  type InterleavedBuffer,
+  InterleavedBufferAttribute,
+  type Mesh,
+} from 'three/webgpu';
 
 /** Column-major matrix at out[o..o+15]: scale (sx, sy, sz), then turn `yaw` about Y, then move to (x, y, z). */
 export function yawMatrix(
@@ -121,4 +130,40 @@ export function showInstances(mesh: InstancedMesh, n: number): void {
   mesh.visible = n > 0;
   uploadFirst(mesh.instanceMatrix, n * 16);
   if (mesh.instanceColor) uploadFirst(mesh.instanceColor, n * 3);
+}
+
+/** Pack values that always change together into one vertex buffer. The shader sees ordinary named attributes.
+ * A plain Mesh with InstancedBufferGeometry has no matrix stream. Its shader supplies the entire pose. */
+export class InstanceRows {
+  readonly data: Float32Array;
+  private readonly buffer: InstancedInterleavedBuffer;
+  private n = 0;
+
+  constructor(geo: BufferGeometry, capacity: number, fields: Record<string, 1 | 2 | 3 | 4>) {
+    const stride = Object.values(fields).reduce<number>((sum, size) => sum + size, 0);
+    if (!stride || capacity < 1) throw Error('Empty instance layout');
+    this.data = new Float32Array(capacity * stride);
+    this.buffer = new InstancedInterleavedBuffer(this.data, stride);
+    let offset = 0;
+    for (const [name, size] of Object.entries(fields)) {
+      geo.setAttribute(name, new InterleavedBufferAttribute(this.buffer, size, offset));
+      offset += size;
+    }
+  }
+
+  /** Float offset of the next row, or -1 when full. Fill the entire row before end(). */
+  take(): number {
+    return this.n < this.buffer.count ? this.n++ * this.buffer.stride : -1;
+  }
+
+  /** Publish the active prefix and immediately make the slots available to the next frame. */
+  end(mesh: InstancedMesh | Mesh<InstancedBufferGeometry>): void {
+    if (mesh instanceof InstancedMesh) showInstances(mesh, this.n);
+    else {
+      mesh.visible = this.n > 0;
+      mesh.geometry.instanceCount = this.n;
+    }
+    uploadFirst(this.buffer, this.n * this.buffer.stride);
+    this.n = 0;
+  }
 }

@@ -86,9 +86,7 @@ class PlagueKingView {
     });
     padRig(model);
     model.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(model);
-    const restH = Math.max(0.1, box.max.y - box.min.y);
-    model.scale.setScalar(BOSS_GLB.height / restH);
+    model.scale.setScalar(BOSS_GLB.height / BOSS_GLB.restH);
     this.root.add(model);
     this.headBone = model.getObjectByName('head') ?? null;
     this.footL = model.getObjectByName('foot_l') ?? null;

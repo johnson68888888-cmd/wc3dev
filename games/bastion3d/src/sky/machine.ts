@@ -15,7 +15,7 @@ export const seamUniform = (): ReturnType<typeof uniform<'vec2', T.Vector2>> => 
 /** The painted body, its blue stones lit by `glow` (0: dead glass). */
 export function lit(
   src: T.MeshStandardMaterial,
-  glow: ReturnType<typeof uniform<'float', number>>,
+  glow: T.Node<'float'>,
   seam?: ReturnType<typeof seamUniform>,
   /** Another light than the painted blue. */
   hue?: readonly [number, number, number],
@@ -64,7 +64,7 @@ export class Machine {
   charge = 0;
   private readonly parts = new Map<string, { node: T.Object3D; p: T.Vector3; q: T.Quaternion }>();
 
-  constructor(id: SkyId) {
+  constructor(id: SkyId, light: T.Node<'float'> | null = this.glow) {
     this.id = id;
     const model = skyModel(id).scene.clone();
     let mat: T.Material | undefined;
@@ -75,8 +75,10 @@ export class Machine {
         return;
       }
       if (!(o.material instanceof T.MeshStandardMaterial)) return;
-      mat ??= lit(o.material, this.glow);
-      o.material = mat;
+      if (light) {
+        mat ??= lit(o.material, light);
+        o.material = mat;
+      }
       if (o.layers.isEnabled(0)) count += (o.geometry.index?.count ?? 0) / 3;
     });
     this.triangles = count;

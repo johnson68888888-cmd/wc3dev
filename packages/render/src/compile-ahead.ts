@@ -1,11 +1,11 @@
 // Compiles the pipelines of a frame in parallel and in short slices, before the frame is drawn for real.
-import type { Object3D, WebGPURenderer } from 'three/webgpu';
+import { InstancedMesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
 
 /** three 0.188 internals used here; `_renderObjectDirect` runs once per object and pass (main, shadow, post). */
 interface Inner {
   backend: {
     isWebGPUBackend?: boolean;
-    draw: unknown;
+    draw(o: object, info: unknown): void;
     device?: GPUDevice;
     context?: GPUCanvasContext;
     getRenderCacheKey(object: object): string;
@@ -159,27 +159,88 @@ const LATE_MS = 4;
 /** How often a marked object was left out of a frame because others had their turn: still growing, more to come. */
 export const LATE = { waited: 0 };
 
+/** A hidden batch uses the same render and shadow passes as live objects, without submitting geometry.
+ * Poll once before drawing. Release only after a complete pass with no skipped objects and no pending pipelines. */
+interface WarmBatch {
+  seen: boolean;
+  skipped: boolean;
+  pending: number;
+}
+const warming = new WeakMap<Object3D, WarmBatch>();
+
+/** Temporarily include even empty or offscreen pools. Pass true when a live effect must take over immediately. */
+export function warmLate(root: Object3D): (live?: boolean) => boolean {
+  const batch: WarmBatch = { seen: false, skipped: false, pending: 0 };
+  const hidden: { o: Object3D; visible: boolean; culled: boolean; count: number }[] = [];
+  let done = false;
+  root.traverse((o) => {
+    const count = o instanceof InstancedMesh ? o.count : 0;
+    hidden.push({ o, visible: o.visible, culled: o.frustumCulled, count });
+    o.visible = true;
+    o.frustumCulled = false;
+    if (o instanceof InstancedMesh) o.count = Math.max(1, count);
+    o.userData.late = true;
+    warming.set(o, batch);
+  });
+  return (live = false) => {
+    if (done) return true;
+    done = live || (batch.seen && !batch.skipped && !batch.pending);
+    batch.seen = batch.skipped = false;
+    if (!done) return false;
+    for (const { o, visible, culled, count } of hidden) {
+      warming.delete(o);
+      o.visible = visible;
+      o.frustumCulled = culled;
+      if (o instanceof InstancedMesh) o.count = count;
+    }
+    hidden.length = 0;
+    return true;
+  };
+}
+
+/** Build vertex bindings and pipelines just once per pass without changing which objects cast shadows. */
+function prime(r: Inner, direct: Inner['_renderObjectDirect'], args: unknown[], current: object): void {
+  const submit = r.backend.draw;
+  r.backend.draw = (o, info) => {
+    if (o !== current) submit.call(r.backend, o, info);
+  };
+  try {
+    direct.apply(r, args);
+  } finally {
+    r.backend.draw = submit;
+  }
+}
+
 /** Marked objects enter the frames one after another. */
 function takeTurns(r: Inner): void {
   const direct = r._renderObjectDirect;
   const met = new WeakSet<object>();
   let frame = -1;
   let spent = 0;
+  function wait(batch?: WarmBatch): boolean {
+    const { frameId } = r._nodes.nodeFrame;
+    if (frame !== frameId) spent = 0;
+    frame = frameId;
+    if (spent < LATE_MS) return false;
+    if (batch) batch.skipped = true;
+    LATE.waited++;
+    return true;
+  }
   r._renderObjectDirect = (...a) => {
     const [object, material, scene, camera, lights, , clipping, pass] = a;
     if (ahead || !isLate(object as Object3D)) return direct.apply(r, a);
     const o = r._objects.get(object, material, scene, camera, lights, r._currentRenderContext, clipping, pass);
-    if (met.has(o)) return direct.apply(r, a);
-    const { frameId } = r._nodes.nodeFrame;
-    if (frame !== frameId) spent = 0;
-    frame = frameId;
-    if (spent >= LATE_MS) {
-      LATE.waited++;
+    const batch = warming.get(object as Object3D);
+    if (batch) batch.seen = true;
+    if (met.has(o)) {
+      if (!batch) direct.apply(r, a);
       return;
     }
+    if (wait(batch)) return;
     const from = performance.now();
+    if (batch) prime(r, direct, a, o);
+    else direct.apply(r, a);
     met.add(o);
-    direct.apply(r, a);
     spent += performance.now() - from;
   };
 }
@@ -191,9 +252,21 @@ export function compileLate(renderer: WebGPURenderer): void {
   takeTurns(inner);
   const pipelines = inner._pipelines;
   const direct = pipelines.getForRender;
+  const jobs: Promise<void>[] = [];
   pipelines.getForRender = (o, promises) => {
     const { object } = o as { object: Object3D };
     // three only asks whether there is a list
-    return direct.call(pipelines, o, promises ?? (isLate(object) ? [] : null));
+    if (promises || !isLate(object)) return direct.call(pipelines, o, promises ?? null);
+    const result = direct.call(pipelines, o, jobs);
+    const batch = warming.get(object);
+    if (!jobs.length) return result;
+    if (batch) {
+      batch.pending++;
+      void Promise.all(jobs).finally(() => {
+        batch.pending--;
+      });
+    }
+    jobs.length = 0;
+    return result;
   };
 }

@@ -1,7 +1,7 @@
 // Targets that are not zombies: enemy buildings (a short list per faction, rebuilt once per step) and enemy soldiers.
 // Range to a building is to its footprint's edge. Sim only.
 
-import { hypot } from '@wc3dev/core';
+import { BoxIndex, hypot } from '@wc3dev/core';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { inspectable } from '../buildings/scout.ts';
 import { FACTIONS } from '../data/factions.ts';
@@ -9,6 +9,7 @@ import { materialAt } from '../data/material.ts';
 import { MORTAR } from '../data/siege.ts';
 import { canHit, HUMAN, isAlly, isEnemy } from '../sim/faction.ts';
 import { why } from '../sim/reason.ts';
+import { HALF, N } from '../world/grid.ts';
 import { Z, ZSTATE, zRowOf } from '../zombies/zombies.ts';
 import { SOL } from './units.ts';
 
@@ -26,6 +27,9 @@ export function targetCheck(id: number): string | null {
 const OF: number[][] = FACTIONS.map(() => []);
 /** Beside each id of OF: its middle and half its sides, four numbers a building. */
 const BOX = FACTIONS.map(() => new Float64Array(4 * 64));
+const SECTORS = FACTIONS.map(() => new BoxIndex(2));
+const INDEX_FROM = 24;
+const SHORT = Int32Array.from({ length: INDEX_FROM }, (_, i) => i);
 /** foeIndex: ids written into each OF list so far. */
 const ofN = new Uint32Array(FACTIONS.length);
 
@@ -37,7 +41,10 @@ export function foeIndex(): void {
     const b = BLD[i];
     if (b.alive && b.f < OF.length) list(b);
   }
-  for (let f = 0; f < OF.length; f++) OF[f].length = ofN[f];
+  for (let f = 0; f < OF.length; f++) {
+    OF[f].length = ofN[f];
+    if (ofN[f] >= INDEX_FROM) SECTORS[f].build(ofN[f], BOX[f], -HALF, N);
+  }
 }
 
 function list(b: Building): void {
@@ -80,11 +87,18 @@ function priority(b: Building, ai: boolean): number {
  *  without looking at the building. */
 function boxDist(box: Float64Array, k: number, x: number, z: number, r: number): number {
   const dx = Math.abs(x - box[4 * k]) - box[4 * k + 2];
+  if (dx > r) return -1;
   const dz = Math.abs(z - box[4 * k + 1]) - box[4 * k + 3];
-  if (dx > r || dz > r) return -1;
+  if (dz > r) return -1;
   const d = hypot(Math.max(0, dx), Math.max(0, dz));
   return d > r ? -1 : d;
 }
+function shortlist(g: number, x: number, z: number, r: number): number {
+  return OF[g].length < INDEX_FROM ? OF[g].length : SECTORS[g].gather(x, z, r);
+}
+const indices = (g: number): Int32Array => (OF[g].length < INDEX_FROM ? SHORT : SECTORS[g].hits);
+const cutoff = (ai: boolean, r: number, best: number): number => (ai ? r : best);
+
 /** Id of the nearest building faction f may attack within r of (x, z) (to its edge), or -1. */
 export function foeBld(x: number, z: number, r: number, f: number, siege = false, ai = false): number {
   let best = -1;
@@ -92,14 +106,17 @@ export function foeBld(x: number, z: number, r: number, f: number, siege = false
   let bd = r;
   for (let g = 0; g < OF.length; g++) {
     if (!canHit(f, g)) continue;
-    for (let k = 0; k < OF[g].length; k++) {
-      const d = boxDist(BOX[g], k, x, z, r);
+    const n = shortlist(g, x, z, r);
+    const slots = indices(g);
+    for (let t = 0; t < n; t++) {
+      const k = slots[t];
+      const d = boxDist(BOX[g], k, x, z, cutoff(ai, r, bd));
       if (d < 0) continue;
       const id = OF[g][k];
       const b = BLD[id] as Building;
-      if (!eligible(f, b, siege, ai, d)) continue;
       const p = priority(b, ai);
-      if (better(p, rank, d, bd)) {
+      // Scout the footprint and check mortar safety only if this candidate could win.
+      if (better(p, rank, d, bd) && eligible(f, b, siege, ai, d)) {
         rank = p;
         bd = d;
         best = id;

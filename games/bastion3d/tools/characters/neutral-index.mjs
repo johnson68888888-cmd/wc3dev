@@ -22,8 +22,13 @@ export function neutralIndex(doc, key) {
     .listMeshes()
     .flatMap((m) => m.listPrimitives())
     .reduce((a, b) => (b.getIndices().getCount() > a.getIndices().getCount() ? b : a));
+  const count = p.getIndices().getCount();
+  if (count > 3 * full) throw Error(`${key}: ${count / 3} triangles, limit ${full}`);
+  return primitiveIndex(p, target, key);
+}
+
+export function primitiveIndex(p, target, key, tolerance = 0.05) {
   const indices = Uint32Array.from(p.getIndices().getArray());
-  if (indices.length > 3 * full) throw Error(`${key}: ${indices.length / 3} triangles, limit ${full}`);
   const [low] = MeshoptSimplifier.simplifyWithAttributes(
     indices,
     floats(p.getAttribute('POSITION')),
@@ -33,7 +38,7 @@ export function neutralIndex(doc, key) {
     [0.08, 0.08],
     null,
     3 * target,
-    0.05,
+    tolerance,
     ['Permissive', 'Prune'],
   );
   if (low.length > 3 * target || low.length < 3) throw Error(`Missed shadow budget: ${key}`);

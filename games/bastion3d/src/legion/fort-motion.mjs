@@ -1,13 +1,14 @@
 // The gate follows passage, the two launchers follow shot time, and the gem breathes on the site clock.
 
 import { fbm, snoise } from '@wc3dev/render';
-import { normalLocal, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
+import { normalGeometry, positionGeometry, sin, smoothstep, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { clock, emit, glow, halo, light, lodLevel } from './works-air.mjs';
 export const ramp = (start, end, v) => {
   const x = Math.max(0, Math.min(1, (v - start) / (end - start)));
   return x * x * (3 - 2 * x);
 };
+// Keep facets and fissures in object coordinates even when the instance matrix moves the tower.
 export function cutStone() {
   const p = [];
   const rings = [
@@ -36,8 +37,8 @@ export function cutStone() {
   geo.setAttribute('position', new T.Float32BufferAttribute(p, 3));
   geo.computeVertexNormals();
   const mat = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, depthWrite: true });
-  const v = positionLocal;
-  const f = normalLocal.dot(vec3(0.56, 0.38, 0.76)).abs();
+  const v = positionGeometry;
+  const f = normalGeometry.dot(vec3(0.56, 0.38, 0.76)).abs();
   const ripple = sin(
     v.y
       .mul(24)
@@ -81,10 +82,9 @@ export function surface(old) {
   m.normalScale.copy(old.normalScale);
   return m;
 }
-export function hotStone(obj) {
+export function hotStone(obj, heat) {
   const m = surface(obj.material);
-  const heat = uniform(0);
-  const p = positionLocal;
+  const p = positionGeometry;
   const fissure = fbm(p.mul(6.8))
     .add(snoise(p.mul(23)).mul(0.19))
     .abs();
@@ -94,7 +94,6 @@ export function hotStone(obj) {
     .mul(k)
     .add(vec3(1.34, 0.71, 0.093).mul(k.pow(5)));
   obj.material = m;
-  return heat;
 }
 
 export function gatePose(root, open, h) {
@@ -128,7 +127,7 @@ export function tilt(q) {
     -0.168 * ramp(-0.09, 0, q) * (1 - ramp(0.29, 0.72, q)) + 0.076 * ramp(0.18, 0.32, q) * (1 - ramp(0.32, 0.66, q))
   );
 }
-export function towerPose(root, id, a) {
+export function towerPose(root, id, a, heat) {
   if (id === 'D04') {
     const core = root.getObjectByName('core');
     const height = a.actual[2] * 0.21;
@@ -149,13 +148,12 @@ export function towerPose(root, id, a) {
       emit(tail, null, sacGlow, t, 1 - ramp(0.18, 0.48, q));
     };
   }
-  return thrower(root);
+  return thrower(root, heat);
 }
-function thrower(root) {
+function thrower(root, heat) {
   const arm = root.getObjectByName('arm');
   const stone = root.getObjectByName('payload');
   const rest = stone.position.clone().sub(arm.position);
-  const heat = hotStone(stone);
   return (b, q) => {
     root.rotation.y = b.aimYaw;
     const load = q > 1.7 && q < 3.4 ? ramp(1.22, 0.035, b.cd) : 0;

@@ -8,7 +8,7 @@ import { difficulty, menuOpen, SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
 import { renderer } from '../render/render.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { SOL, type Soldier, uSpawn } from '../units/units.ts';
+import { releaseSoldier, SOL, type Soldier, uSpawn } from '../units/units.ts';
 import { Z, zSpawn } from '../zombies/zombies.ts';
 import { zShowStep } from './gallery-zombies.ts';
 
@@ -52,7 +52,7 @@ export function startShowcase(lock: 'cycle' | 'idle' | 'walk' | 'aim' = 'cycle',
   const hud = document.getElementById('hud');
   if (hud) hud.style.display = 'none';
   for (const s of SOL) {
-    s.alive = false;
+    releaseSoldier(s);
     s.dying = false;
   }
   const spots: readonly [

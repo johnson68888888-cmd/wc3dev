@@ -10,7 +10,7 @@ import { EV } from '../sim/events.ts';
 import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
-import { SOL } from '../units/units.ts';
+import { releaseSoldier, SOL } from '../units/units.ts';
 import { breakSeal } from '../unsealed/seal.ts';
 import type { Cradle } from '../unsealed/state.ts';
 import { computeFlow } from '../world/flow.ts';
@@ -23,7 +23,7 @@ export function sealGame(diff = 1.5, seed = 3, map: Partial<MapSpec> = {}): void
   if (!G.founded) foundBaseAt(CAMP.x, CAMP.z, false);
   Z.n = 0;
   G.nextWave = 1e9;
-  for (const s of SOL) s.alive = false;
+  for (const s of SOL) releaseSoldier(s);
   computeFlow();
 }
 export function openGame(diff = 1.5, seed = 3, map: Partial<MapSpec> = {}): void {

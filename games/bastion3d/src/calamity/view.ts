@@ -20,7 +20,7 @@ import { EngineGod } from './engine.ts';
 import { EngineBody } from './engine-view.ts';
 import { hearCalamities } from './heard.ts';
 import { isOpenJaws, sunkBy } from './jaws-show.ts';
-import { LENS, type Lens, ownX, ownZ, through, worldX, worldZ } from './lens.ts';
+import { type Lens, ownX, ownZ, through, worldX, worldZ } from './lens.ts';
 import { Pane, throughLens } from './lens-ink.ts';
 import { Matriarch } from './matriarch.ts';
 import { MatriarchBody } from './matriarch-view.ts';
@@ -87,6 +87,7 @@ export class CalamityView {
   effects = true;
 
   constructor() {
+    SOLDIER_LIFT.begin = gatherLifts;
     for (const p of Object.values(this.panes)) this.group.add(p.group);
   }
   /** Adds the nests and the layers of `scales` lenses, one a step: a match draws frames in between. */
@@ -150,8 +151,6 @@ export class CalamityView {
   }
   frame(gdt: number, a: number): void {
     const lag = (1 - a) / SIM_HZ;
-    SOLDIER_LIFT.still = stilled();
-    SOLDIER_LIFT.of = ARENA.lifts.size || ARENA.omens.some((o) => LIFTING.has(o.kind)) ? liftOf : undefined;
     for (const b of Object.values(this.bodies)) b.root.visible = false;
     this.eclipse.hide();
     this.widow.hide();
@@ -183,18 +182,25 @@ export class CalamityView {
 }
 /** Whoever is still in its nest is drawn with it. */
 const within = (m: Calamity, draw: () => void): void => (m.den ? inNest(m.den, draw) : draw());
-const LIFTING: ReadonlySet<string> = new Set(['jaws', 'uproot']);
+// A battle may carry hundreds of omens. Only jaws and elevated slabs displace a soldier.
+const lifting: Omen[] = [];
+function gatherLifts(): void {
+  lifting.length = 0;
+  for (const o of ARENA.omens) if (o.cut === undefined && (o.kind === 'jaws' || o.kind === 'uproot')) lifting.push(o);
+  SOLDIER_LIFT.still = stilled();
+  SOLDIER_LIFT.of = ARENA.lifts.size || lifting.length ? liftOf : undefined;
+}
 /** World metres a soldier is drawn above his ground, or in it. */
 function liftOf(s: Soldier): number {
   const now = ARENA.time;
-  let [up, deep] = [airOf(s, now), 0];
-  for (const o of ARENA.omens) {
-    if (!LIFTING.has(o.kind)) continue;
-    through(o.lens, () => {
-      const [x, z] = [ownX(s.x), ownZ(s.z)];
-      if (isOpenJaws(o)) deep = Math.max(deep, sunkBy(o, Math.hypot(x - o.x, z - o.z), now) * LENS.k);
-      else up = Math.max(up, slabLift(o, x, z, now) * LENS.k);
-    });
+  let up = airOf(s, now);
+  let deep = 0;
+  for (const o of lifting) {
+    const lens = o.lens;
+    const x = lens.x + (s.x - lens.x) / lens.k;
+    const z = lens.z + (s.z - lens.z) / lens.k;
+    if (isOpenJaws(o)) deep = Math.max(deep, sunkBy(o, Math.hypot(x - o.x, z - o.z), now) * lens.k);
+    else up = Math.max(up, slabLift(o, x, z, now) * lens.k);
   }
   return up - deep;
 }

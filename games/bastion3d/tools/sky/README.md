@@ -11,6 +11,8 @@ node games/bastion3d/tools/sky/register.mjs <delivery> <plain> <rigged>   # art/
 ```
 
 - `cast.mjs` holds triangles, height (m), texture edge and which way each model faces. U07 comes from `repaired.glb`.
+- After baking P or T parts, run `node games/bastion3d/tools/sky/gear.mjs` at the repository root to rebuild
+  `src/assets/sky/gear.lod`. It keeps distant moving parts attached to the same pivots and materials.
 - `parts.mjs` and `regions.mjs` say where a building or tower is cut and what each part turns or slides about.
 - `bodies.mjs` and `emperor-body.mjs` hold joints and plate rules read off the mesh. A plate follows one bone, so metal
   never stretches. `move-*.mjs` hold the clips, `rest-*`, `rise-*`, `end-*` more of the emperor's.

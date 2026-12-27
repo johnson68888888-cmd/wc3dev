@@ -11,7 +11,6 @@ function flight(l, t) {
   const p = (t + l.fly) / l.fly;
   if (t < 0 && p >= 0) {
     if (stone) {
-      stone.visible = true;
       travel(spot, launch, l.hit, p, 1.18);
       stone.position.copy(spot);
       stone.rotation.set(1.14 + p * 6.2, l.yaw, 0, 'YXZ');

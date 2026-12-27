@@ -15,21 +15,22 @@ import { RETURN_TIMES } from '../data/ai.ts';
 import { MAT_KEYS } from '../data/forge.ts';
 import { waveIntervalSeconds, waveLimit } from '../data/rules.ts';
 import { HERO_STATUS, Z_STATUS } from '../data/status.ts';
-import { BOOST_FIELDS, BOOST_KINDS } from '../data/unit-boost.ts';
+import type { UnitBoosts } from '../data/unit-boost.ts';
 import { bBurning } from '../fire/building-fire.ts';
 import { heroUnit } from '../heroes/hero.ts';
 import { auraRate } from '../heroes/hero-skills.ts';
 import { inMendAura } from '../heroes/iron-skills.ts';
 import { inDeathAura } from '../heroes/lich-skills.ts';
-import { groups, sel, selZombieRow } from '../input/selection.ts';
+import { activeKey, groups, sel, selZombieRow } from '../input/selection.ts';
 import { HUMAN } from '../sim/faction.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { depots } from '../sim/storage.ts';
 import { armyAuraRate } from '../units/army-aura.ts';
 import { campHps } from '../units/camp-heal.ts';
-import { inheritedDmg } from '../units/troop-state.ts';
+import { inheritedDmg, triggerClock, troopShield } from '../units/troop-state.ts';
 import { restHps } from '../units/unit-orders.ts';
 import { guarded, popUsed, type Soldier } from '../units/units.ts';
+import { soldierSpeedMul } from '../world/slope-speed.ts';
 import { zStatusLeft } from '../zombies/status.ts';
 import { Z, ZS } from '../zombies/zombies.ts';
 import { calamitySign } from './calamity-watch.ts';
@@ -48,6 +49,18 @@ function mixText(s: string): void {
   for (let i = 0; i < s.length; i++) mix(s.charCodeAt(i));
 }
 
+let lead: string | null = null;
+function mixGridCell(s: Soldier): void {
+  mix(s.id);
+  mix(+s.ai);
+  mix(+s.alive);
+  mix(Math.round((s.hp / s.def.hp) * 50));
+  mix(s.kills);
+  if (!s.alive || s.def.key !== lead) return;
+  lead = null;
+  mixSoldier(s);
+}
+
 function mixSoldier(s: Soldier): void {
   mix(s.id);
   mix(+s.ai);
@@ -55,8 +68,23 @@ function mixSoldier(s: Soldier): void {
   mix(s.kills);
   if (s.battle) {
     mix(s.battle.stacks);
+    mix(Math.ceil(troopShield(s)));
+    mix(tenths(s.battle.shieldEnd - G.time));
+    mix(tenths(s.battle.immuneEnd - G.time));
+    mix(tenths(s.battle.bonusEnd - G.time));
     mix(Math.round(inheritedDmg(s.battle) * 10000));
   }
+  const rules = s.def.boost?.rules;
+  if (rules)
+    for (let i = 0; i < rules.length; i++) {
+      const c = triggerClock(s, rules[i]);
+      if (!c) continue;
+      mix(c.id);
+      mix(c.count);
+      mix(c.fired);
+      mix(tenths(c.ready - G.time));
+    }
+  mix(Math.round(s.def.spd * soldierSpeedMul(s) * 100));
   mix(s.cd > 0 ? 1 : 0);
   mixText(s.order.kind);
   mix(auraRate(s) < 1 ? 1 : 0);
@@ -135,13 +163,15 @@ function mixHero(): void {
   mix(BOSS.phase);
 }
 
+// The simulation replaces the whole table, including on load. This also catches changes limited to rules.
+let seenBoosts: UnitBoosts | undefined;
+let revision = 0;
 function mixProgress(): void {
-  for (const key of BOOST_KINDS) {
-    const b = G.unitBoosts[key];
-    if (!b) continue;
-    mixText(key);
-    for (const field of BOOST_FIELDS) mix(Math.round((b[field] ?? 0) * 10000));
+  if (seenBoosts !== G.unitBoosts) {
+    seenBoosts = G.unitBoosts;
+    revision++;
   }
+  mix(revision);
   mix(G.legion.points);
   mix(G.legion.dmg);
   mix(G.legion.speed);
@@ -177,7 +207,11 @@ function mixSel(): void {
   mixDeputy();
   mix(sel.units.size);
   mix(sel.bs.size);
-  sel.units.forEach(mixSoldier);
+  if (sel.units.size > 1) {
+    lead = activeKey();
+    if (lead) mixText(lead);
+    sel.units.forEach(mixGridCell);
+  } else sel.units.forEach(mixSoldier);
   sel.bs.forEach(mixBuilding);
   const z = sel.z;
   if (!z) return;

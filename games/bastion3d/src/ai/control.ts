@@ -5,7 +5,7 @@ import { G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId } from '../sim/ids.ts';
 import { why } from '../sim/reason.ts';
 import { uHalt } from '../units/unit-orders.ts';
-import { SOL, type Soldier } from '../units/units.ts';
+import { orderedSoldiers, SOL, type Soldier, soldierById } from '../units/units.ts';
 import {
   controlBusy,
   controlOn,
@@ -14,6 +14,7 @@ import {
   playerDeputy,
   returnSeconds,
   takeControl,
+  takeTroops,
 } from './control-state.ts';
 
 export interface ControlCmd {
@@ -61,7 +62,7 @@ export function controlCheck({ ids, ai }: ControlCmd): string {
   if (!ids.buildings?.length && !ids.units?.length) return why('noControl');
   if (ids.buildings?.some((id) => !BLD[id]?.alive || !inControlScope(BLD[id].f, BLD[id].def))) return why('noControl');
   for (const id of ids.units ?? []) {
-    const s = SOL.find((u) => u.id === id);
+    const s = soldierById(id);
     if (!s?.alive || !inControlScope(s.f, s.def)) return why('noControl');
   }
   return '';
@@ -79,9 +80,11 @@ export function controlApply({ ids, ai }: ControlCmd): void {
   }
   for (const id of ids.buildings ?? []) setOwner(BLD[id], ai);
   if (ids.units?.length) {
-    const units = SOL.filter((s) => ids.units?.includes(s.id));
-    if (!ai) uHalt(units, 'stop');
-    for (const s of units) setOwner(s, ai);
+    const units = orderedSoldiers(ids.units);
+    if (!ai) {
+      uHalt(units, 'stop');
+      takeTroops(units);
+    } else for (const s of units) s.ai = true;
   }
   if (ai) pruneReturned();
 }

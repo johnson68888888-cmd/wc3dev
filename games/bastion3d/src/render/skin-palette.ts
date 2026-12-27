@@ -8,6 +8,7 @@ import {
   Fn,
   float,
   fract,
+  If,
   mix,
   normalLocal,
   positionGeometry,
@@ -30,14 +31,25 @@ type F = T.Node<'float'>;
 type V = T.Node<'vec3'>;
 const clips = ['Walk', 'Attack', 'Die', 'Idle'];
 const frames = 41;
-function writeFrame(skin: T.Skeleton, data: Uint16Array, base: number, mat: T.Matrix4): void {
-  for (const [i, bone] of skin.bones.entries()) {
-    const e = mat.multiplyMatrices(bone.matrixWorld, skin.boneInverses[i]).elements;
-    for (let j = 0; j < 3; j++) {
-      const to = 4 * (base + (i * 3 + j) * frames);
-      for (let k = 0; k < 4; k++) data[to + k] = T.DataUtils.toHalfFloat(e[k * 4 + j]);
-    }
+function writeMatrix(data: Uint16Array, base: number, i: number, mat: T.Matrix4): void {
+  for (let j = 0; j < 3; j++) {
+    const to = 4 * (base + (i * 3 + j) * frames);
+    for (let k = 0; k < 4; k++) data[to + k] = T.DataUtils.toHalfFloat(mat.elements[k * 4 + j]);
   }
+}
+function writeFrame(skin: T.Skeleton, data: Uint16Array, base: number, mat: T.Matrix4, bind?: T.Matrix4): void {
+  for (let i = 0; i < skin.bones.length; i++) {
+    mat.multiplyMatrices(skin.bones[i].matrixWorld, skin.boneInverses[i]);
+    if (bind) mat.multiply(bind);
+    writeMatrix(data, base, i, mat);
+  }
+}
+function palette(data: Uint16Array, rows: number, poses: number): T.DataTexture {
+  const tex = new T.DataTexture(data, frames, rows * poses, T.RGBAFormat, T.HalfFloatType);
+  tex.userData.poses = poses;
+  tex.minFilter = tex.magFilter = T.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
 }
 export function bakeSkin(scene: T.Group, skin: T.Skeleton, animations: T.AnimationClip[]): T.DataTexture {
   const rows = skin.bones.length * 3;
@@ -63,11 +75,41 @@ export function bakeSkin(scene: T.Group, skin: T.Skeleton, animations: T.Animati
       writeFrame(skin, data, idx * rows * frames + f, mat);
     }
   }
-  const tex = new T.DataTexture(data, frames, rows * names.length, T.RGBAFormat, T.HalfFloatType);
-  tex.userData.poses = names.length;
-  tex.minFilter = tex.magFilter = T.LinearFilter;
-  tex.needsUpdate = true;
-  return tex;
+  return palette(data, rows, names.length);
+}
+
+/** Sample an imported rig and its rigid hand prop on the same clock. This accepts uneven key times and tracks
+ * outside the skeleton. The extra joint maps the prop's own vertices directly into the figure's space. */
+export function bakeEquipped(
+  root: T.Group,
+  body: T.SkinnedMesh,
+  prop: T.Mesh,
+  animations: T.AnimationClip[],
+): T.DataTexture {
+  const skin = body.skeleton;
+  const rows = (skin.bones.length + 1) * 3;
+  const data = new Uint16Array(frames * rows * 4 * clips.length);
+  const mat = new T.Matrix4();
+  const mixer = new T.AnimationMixer(root);
+  for (const [idx, name] of clips.entries()) {
+    if (name === 'Die') continue; // field hires leave the scene at death
+    const clip = T.AnimationClip.findByName(animations, name);
+    if (!clip) throw Error(`Missing animation ${name}`);
+    const action = mixer.clipAction(clip).play();
+    action.paused = true;
+    for (let f = 0; f < frames; f++) {
+      action.time = (clip.duration * f) / (frames - 1);
+      mixer.update(0);
+      root.updateMatrixWorld(true);
+      const base = idx * rows * frames + f;
+      writeFrame(skin, data, base, mat, body.bindMatrix);
+      writeMatrix(data, base, skin.bones.length, prop.matrixWorld);
+    }
+    action.stop();
+  }
+  mixer.uncacheRoot(root);
+  root.updateMatrixWorld(true);
+  return palette(data, rows, clips.length);
 }
 /** The pose texture and strike duration a figure's material carries in `userData`. */
 export interface SkinSource {
@@ -128,11 +170,19 @@ function rows(tex: T.TextureNode, anim: T.Node<'vec4'>, zombie: boolean) {
   if (zombie) return rowReader(tex, timing(anim, true), anim.y);
   const b = attribute<'vec4'>('aBlend', 'vec4');
   const die = anim.y.equal(ANIM.die);
-  const mode = die.select(anim.y, b.y.greaterThan(b.x).select(float(ANIM.attack), float(ANIM.move)));
-  const active = rowReader(tex, timing(vec4(anim.x, mode, anim.zw), false), mode);
-  const idle = rowReader(tex, timing(vec4(anim.x, float(ANIM.idle), anim.zw), false), float(ANIM.idle));
-  const k = die.select(float(1), b.x.max(b.y).clamp(0, 1));
-  return (r: number) => mix(idle(r), active(r), k).toVar();
+  // A steady pose needs just one palette in both the colour and shadow passes.
+  // All vertices of a figure take the same branch, including a separate hand prop.
+  const k = die.select(float(1), b.x.max(b.y).clamp(0, 1)).toVar();
+  const live = b.y.greaterThan(b.x).select(float(ANIM.attack), float(ANIM.move));
+  const mode = die.select(anim.y, k.equal(0).select(float(ANIM.idle), live)).toVar();
+  const read = rowReader(tex, timing(vec4(anim.x, mode, anim.zw), false), mode);
+  const pose = [read(0), read(1), read(2)];
+  If(k.greaterThan(0).and(k.lessThan(1)), () => {
+    const mode = float(ANIM.idle);
+    const idle = rowReader(tex, timing(vec4(anim.x, mode, anim.zw), false), mode);
+    for (let r = 0; r < 3; r++) pose[r].assign(mix(idle(r), pose[r], k));
+  });
+  return (r: number) => pose[r];
 }
 /** Skinned position of the figure in hand; materials sharing it carry their `SkinSource`. */
 export function skinPosition(first: SkinSource, zombie: boolean): V {

@@ -3,7 +3,6 @@
 import { lerp, lerpAngle } from '@wc3dev/core';
 import { Crowd } from '@wc3dev/figure';
 import * as THREE from 'three/webgpu';
-import { PREFS } from '../app/prefs.ts';
 import { drawRemains } from '../buildings/remains-view.ts';
 import { beginField, drawWild } from '../caldera/field-view.ts';
 import { drawGuardian } from '../caldera/view.ts';
@@ -16,14 +15,15 @@ import { HORDE_DUST } from '../data/horde-dust.ts';
 import { lordOf } from '../data/lords.ts';
 import { Z_TRACK_ID, Z_TRACKS } from '../data/motion/tracks.ts';
 import { CORPSE_SINK, CROWD_LOD, ZOMBIE_VIEW } from '../data/view.ts';
-import { impactWeight, statusPose, ZSTYLE } from '../data/zombie-pose.ts';
+import { impactWeight, statusPose } from '../data/zombie-pose.ts';
 import { guardOffset, ZRANK, ZT, ZTYPE } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { drawVerses } from '../fx/father-rites.ts';
-import { awaitingRound } from '../fx/line-impact.ts';
+import { roundDue } from '../fx/line-impact.ts';
 import { fxDust, R } from '../fx/particles.ts';
 import { beginDuty, endDuty, showDuty } from '../legion/duty-view.ts';
 import { finishHostView, resetHostView, showHost } from '../legion/view.ts';
+import { CAM } from '../render/camera-state.ts';
 import { FATHER_SOCKETS } from '../render/father-pose.ts';
 import { inView } from '../render/in-view.ts';
 import { camera, detail, scene } from '../render/render.ts';
@@ -36,13 +36,15 @@ import { MAP } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { zFogFrame, zHiddenByFogFast } from '../world/vision.ts';
 import { aloft } from './aloft.ts';
-import { loadCrowdModels } from './crowd-glb.ts';
+import { cullCrowd, stageCulling } from './crowd-compute.ts';
+import { type Horizon, loadCrowdModels } from './crowd-glb.ts';
+import { barShown, tint, zombieStyle } from './crowd-source.ts';
 import { poseFather } from './father-view.ts';
 import { dustChance, dustSize, dustWeather } from './horde-dust.ts';
 import { MAXZ, Z, ZSTATE } from './zombies.ts';
 
 const ZV = ZOMBIE_VIEW;
-const { camY: CAM_Y, seen: SEEN, blob: BLOB, barT: BAR_T, barY, barW } = ZV;
+const { camY: CAM_Y, seen: SEEN, blob: BLOB, barY, barW } = ZV;
 const { after: SINK_AFTER, fat: SINK } = CORPSE_SINK;
 // The installed figures replace this placeholder geometry and material before the first frame.
 const crowd = (max: number): Crowd => {
@@ -54,16 +56,29 @@ const crowd = (max: number): Crowd => {
 const zCrowds = CROWD_LOOKS.map((row) => row.map(() => crowd(MAXZ)));
 const winged = crowd(1);
 let distant: Crowd[][] = [];
+let mass: (Crowd | undefined)[][] = [];
+let views: Horizon[] = [];
+let broad = false;
+function panorama(): void {
+  const d = CROWD_LOD.panorama;
+  const next = !CAM.fix && CAM.dist >= (broad ? d.near : d.far) * Math.max(detail.lod, d.min);
+  if (next === broad) return;
+  broad = next;
+  for (const v of views) v.crowd.geo.setIndex(broad ? v.far : v.normal);
+}
 const allCrowds = [winged, ...zCrowds.flat()];
 export async function loadZombieModels(): Promise<void> {
-  distant = await loadCrowdModels(zCrowds, winged);
-  for (const c of distant.flat()) {
+  broad = false;
+  ({ distant, mass, views } = await loadCrowdModels(zCrowds, winged));
+  for (const c of [...distant.flat(), ...mass.flat()]) {
+    if (!c) continue;
     allCrowds.push(c);
     scene.add(c.group);
   }
+  stageCulling(zCrowds, distant, mass);
 }
 /** Per-frame view numbers shared by the per-zombie draw (no closure per frame). */
-const fv = { fog: false, a: 1, lag: 0, near2: 0, cx: 0, cy2: 0, cz: 0 };
+const fv = { fog: false, a: 1, lag: 0, near2: 0, mass2: 0, cx: 0, cy2: 0, cz: 0 };
 /** `a` = loop.alpha: 0 shows the previous step, 1 the current one; timers lag by the same amount. */
 export function zRender(a: number): void {
   timeLens.value.z = timeLens.value.w = 0;
@@ -72,6 +87,8 @@ export function zRender(a: number): void {
   fv.lag = (1 - a) / SIM_HZ;
   // LOD radii shrink with the detail level, like the forest LOD
   fv.near2 = (CROWD_LOD.zombieNear * detail.lod) ** 2;
+  fv.mass2 = Z.n >= CROWD_LOD.largeHorde ? (CROWD_LOD.mass * detail.lod) ** 2 : Number.POSITIVE_INFINITY;
+  panorama();
   fv.cx = camera.position.x;
   fv.cy2 = camera.position.y ** 2 * CAM_Y;
   fv.cz = camera.position.z;
@@ -81,7 +98,13 @@ export function zRender(a: number): void {
   beginField(fv.lag);
   resetHostView();
   beginDuty(G.time - fv.lag);
-  for (let i = 0; i < Z.n; i++) if (Z.type[i] !== ZTYPE.boss && !lordOf(Z.rank[i])) drawRow(i, a);
+  const indirect = cullCrowd(fv);
+  for (let i = 0; i < Z.n; i++) {
+    if (Z.type[i] === ZTYPE.boss) continue;
+    if (!Z.rank[i] && !Z.host[i] && !Z.duty[i]) {
+      if (!indirect) zDraw(i);
+    } else if (!lordOf(Z.rank[i])) drawRow(i, a);
+  }
   finishHostView(a, fv.lag);
   endDuty();
   if (distant.length) drawRemains(distant[ZTYPE.walker][0]);
@@ -132,18 +155,11 @@ function hordeDust(): void {
 }
 /** The full model near the camera, its coarse twin further out (the radius shrinks with the detail level). */
 function pickCrowd(type: number, v: number, d2: number): Crowd {
-  return d2 <= fv.near2 ? zCrowds[type][v] : distant[type][v];
+  if (d2 <= fv.near2) return zCrowds[type][v];
+  return d2 > fv.mass2 ? (mass[type][v] ?? distant[type][v]) : distant[type][v];
 }
 function armed(rank: number): boolean {
   return rank !== ZRANK.none && rank !== ZRANK.bloat && rank !== ZRANK.breaker;
-}
-/** Motion style (ZSTYLE) packed into aBlend.y so each zombie archetype walks and attacks distinctly. */
-function zombieStyle(type: number, rank: number): number {
-  if (rank === ZRANK.ram) return ZSTYLE.ram;
-  if (rank === ZRANK.bloat) return ZSTYLE.bloat;
-  if (type === ZTYPE.fat || rank === ZRANK.leader) return ZSTYLE.heavy;
-  if (type === ZTYPE.runner) return ZSTYLE.runner;
-  return ZSTYLE.walker;
 }
 function zResponse(i: number, dead: boolean, m: Crowd['next']): void {
   if (Z.rank[i] === ZRANK.spitter && m.mode === ANIM.attack) {
@@ -151,18 +167,11 @@ function zResponse(i: number, dead: boolean, m: Crowd['next']): void {
     m.vr = 0;
   }
   const age = G.time - Z.hitT[i];
-  const waiting = age < 0.01 && awaitingRound(Z.id[i], fv.a);
-  m.b0 = dead || waiting ? 0 : impactWeight(Z.rank[i], (age - fv.lag) / ZV.flashT, m.mode === ANIM.attack);
-  m.b2 = dead ? 0 : statusPose(Z.rank[i], Z.burn[i] > 0, Z.stun[i] > 0);
+  m.b0 = 0;
+  if (!dead && age < ZV.flashT + fv.lag && (age >= 0.01 || fv.a >= roundDue(Z.id[i])))
+    m.b0 = impactWeight(Z.rank[i], (age - fv.lag) / ZV.flashT, m.mode === ANIM.attack);
+  m.b2 = dead || (Z.burn[i] <= 0 && Z.stun[i] <= 0) ? 0 : statusPose(Z.rank[i], Z.burn[i] > 0, Z.stun[i] > 0);
   tint(i, dead, m);
-}
-function tint(i: number, dead: boolean, m: Crowd['next']): void {
-  const k = i * 3;
-  const frozen = !dead && Z.stun[i] > 0 && Z.slow[i] > 0;
-  const chilled = !dead && !frozen && Z.slow[i] > 0;
-  m.r = Z.tint[k] * (frozen ? 0.55 : chilled ? 0.84 : 1);
-  m.g = Z.tint[k + 1] * (frozen ? 1.22 : chilled ? 0.98 : 1);
-  m.b = Z.tint[k + 2] * (frozen ? 1.95 : chilled ? 1.32 : 1);
 }
 function drawFather(i: number, m: Crowd['next'], father: boolean): void {
   if (!father) return;
@@ -210,9 +219,4 @@ function zDraw(i: number): void {
     const top = father ? FATHER_SOCKETS[2].y + 1.38 * m.s : g + barY[type] * m.s;
     hpPush(x, top, z, barW[type], Z.hp[i] / Z.mhp[i]);
   }
-}
-/** Health bar setting: all zombies, recently hit hurt ones, or none (hero only). */
-function barShown(i: number): boolean {
-  if (PREFS.hpBars === 'always') return true;
-  return PREFS.hpBars === 'hurt' && Z.hp[i] < Z.mhp[i] && G.time - Z.hitT[i] < BAR_T;
 }

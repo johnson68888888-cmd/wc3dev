@@ -13,7 +13,7 @@ import { cornerTexBuild } from './corner-tex.ts';
 import { domainTexBuild } from './domain-tex.ts';
 import { grassBuild } from './grass.ts';
 import { HALF, LAYOUT, MAP } from './grid.ts';
-import { groundBuild } from './ground.ts';
+import { groundBuild, tilesReady } from './ground.ts';
 import { siteMap, siteUpdate } from './site.ts';
 import { splatBake } from './splat.ts';
 import { waterBuild } from './water-view.ts';
@@ -32,6 +32,7 @@ async function rebuild(): Promise<void> {
   built = LAYOUT.mapVer;
   GU.uMapHalf.value = HALF;
   await loadTick(56, t`构建地形网格…`);
+  await tilesReady;
   await inTurns(groundBuild, cornerTexBuild, waterBuild);
   await loadTick(70, t`烘焙地表与迷雾…`);
   await splatBake(MAP.seed);

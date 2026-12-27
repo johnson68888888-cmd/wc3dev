@@ -20,6 +20,7 @@ import { buildText } from './building-hover-text.ts';
 import { buildingKind } from './describe.ts';
 import { GarrisonRoster } from './garrison-col.tsx';
 import { GroupBar } from './group-bar.tsx';
+import type { Cell } from './group-grid.tsx';
 import { industryProgress } from './horde-progress.ts';
 import { Icon } from './icons/icon.tsx';
 import { IdleDock } from './idle-dock.tsx';
@@ -29,7 +30,7 @@ import { buildingCombat } from './sel-stats.ts';
 import { type RichTip, tick } from './state.ts';
 import { buildingStatus, StatusRow } from './status-row.tsx';
 import { tipHandlers, tipOf } from './tooltip.tsx';
-import { type Cell, GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';
+import { GroupPanel, selectedZombie, UnitsPanel } from './unit-panel.tsx';
 
 /** A queued soldier's note, live: its place and when it comes out, what cancelling returns. */
 function queueTip(b: Building, i: number): RichTip {

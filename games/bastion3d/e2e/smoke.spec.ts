@@ -29,6 +29,8 @@ test.describe('budget', () => {
     // cloud browsers have no WebGPU adapter: run the WebGPU renderer on its WebGL 2 backend
     await classicMap(page);
     await openGame(page, 'bastion3d', '#webgl#perf');
+    // Keep the fixture writable until the last spawn. The Worker owns subsequent attacks.
+    await page.evaluate("__dbg.battle.configure('main')");
     // a real click waits for the button to hold still over several frames, and software frames take seconds here
     await page.locator('#b-start').dispatchEvent('click');
     await matchStarted(page);
@@ -40,10 +42,12 @@ test.describe('budget', () => {
     expect(await buildSiege(page)).toBeGreaterThan(50);
     await expectGuardFx(page);
     await expectInBudget(page, LOW_BUDGET);
-    expect(await addHorde(page, 3200)).toBeGreaterThan(3400);
+    const horde = await addHorde(page, 3200);
+    expect(horde.total).toBeGreaterThan(3400);
     await expectInBudget(page, LOW_BUDGET);
     if (process.env.PERF) {
-      await liveAwakening(page);
+      await page.waitForFunction("__dbg.battle.info().phase === 'running'", null, { timeout: 20000 });
+      await liveAwakening(page, horde.start);
       await select(page, '[d.heroUnit()]');
       await expect(page.locator('#sel .portrait canvas')).toBeVisible();
       await expectInBudget(page, LOW_BUDGET);
@@ -56,19 +60,7 @@ test.describe('budget', () => {
 });
 
 /** Exercise the real contact surface during the full siege, not just the idle armour. */
-async function liveAwakening(page: Page): Promise<void> {
-  const start = await page.evaluate((quality) => {
-    const d = (window as unknown as { __dbg: SiegeDbg }).__dbg;
-    d.G.hero.items[0] = { base: 'hammer', q: quality, lv: 8, aff: [] };
-    const s = d.heroUnit();
-    if (!s) throw new Error('missing guard');
-    for (const dx of [-1, 0, 1]) {
-      const j = d.zSpawn(0, s.x + dx, s.z + 1.35, true);
-      d.Z.stun[j] = d.Z.stunFull[j] = 30;
-      d.Z.hp[j] = d.Z.mhp[j] = 50000;
-    }
-    return d.G.time;
-  }, Q.purple);
+async function liveAwakening(page: Page, start: number): Promise<void> {
   // Hammer hits now use the shared hero stage. Observe a new wave while its impact is on screen.
   await page.waitForFunction(
     (since) => {
@@ -131,19 +123,34 @@ async function expectGuardFx(page: Page): Promise<void> {
 }
 
 /** n more zombies in a 30–80 m ring around the camp, all in front of the camera at some distance (all four LODs). */
-function addHorde(page: Page, n: number): Promise<number> {
-  return page.evaluate((n) => {
-    const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
-    for (let i = 0; i < n; i++) {
-      const r = 30 + ((i * 0.618) % 1) * 50;
-      D.zSpawn(i % 7 ? 0 : 1 + (i % 2), Math.cos(i * 2.4) * r, Math.sin(i * 2.4) * r, true);
-    }
-    return D.Z.n;
-  }, n);
+function addHorde(page: Page, count: number): Promise<{ total: number; start: number }> {
+  return page.evaluate(
+    ({ n, quality }) => {
+      const D = (window as unknown as { __dbg: SiegeDbg }).__dbg;
+      for (let i = 0; i < n; i++) {
+        const r = 30 + ((i * 0.618) % 1) * 50;
+        D.zSpawn(i % 7 ? 0 : 1 + (i % 2), Math.cos(i * 2.4) * r, Math.sin(i * 2.4) * r, true);
+      }
+      if (quality !== null) {
+        D.G.hero.items[0] = { base: 'hammer', q: quality, lv: 8, aff: [] };
+        const s = D.heroUnit();
+        if (!s) throw new Error('missing guard');
+        for (const dx of [-1, 0, 1]) {
+          const j = D.zSpawn(0, s.x + dx, s.z + 1.35, true);
+          D.Z.stun[j] = D.Z.stunFull[j] = 30;
+          D.Z.hp[j] = D.Z.mhp[j] = 50000;
+        }
+      }
+      D.battle.configure('auto');
+      return { total: D.Z.n, start: D.G.time };
+    },
+    { n: count, quality: process.env.PERF ? Q.purple : null },
+  );
 }
 
 /** Debug handles the siege scenario uses (`window.__dbg`, main.ts). */
 interface SiegeDbg {
+  battle: { configure(mode: 'auto'): void };
   startGame(difficulty: number): void;
   placeBuilding(key: string, x: number, z: number, instant: boolean): void;
   uSpawn(key: string, x: number, z: number): unknown;

@@ -55,6 +55,8 @@ export interface GlbHeroSpec {
   /** Max concurrent instances pooled from one shared mesh/material (default 1). */
   pool?: number;
   perSc: number;
+  /** Bind-pose height with mounted props. Checked against the shipped rig by rest-height.test. */
+  restH: number;
   bodyGlow: number;
   glowGain: number;
   souls?: boolean;
@@ -74,6 +76,7 @@ export interface GlbHeroSpec {
 export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
   hero: {
     name: 'ranger',
+    restH: 1.7812842576652987,
     clips: ['Idle', 'Walk', 'Attack', 'Cast', 'Hit', 'Die'],
     perSc: 1.98,
     bodyGlow: 3.0,
@@ -105,6 +108,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
   },
   blademaster: {
     name: 'blademaster',
+    restH: 1.9018378848225015,
     clips: ['Idle', 'Walk', 'Attack', 'Spin', 'Cast', 'Hit', 'Die'],
     perSc: 2.02,
     bodyGlow: 3.2,
@@ -137,6 +141,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
   },
   lichking: {
     name: 'frost-knight',
+    restH: 2.1999829276556544,
     clips: ['Idle', 'Walk', 'WalkFast', 'Attack', 'Hit', 'Slam', 'Die', 'Snap'],
     perSc: 2.04,
     bodyGlow: 3.2,
@@ -169,6 +174,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
   },
   iron: {
     name: 'iron-guard',
+    restH: 1.9214174642684358,
     clips: ['Idle', 'Walk', 'Attack', 'Slam', 'Cast', 'Hit', 'Die'],
     perSc: 2.02,
     bodyGlow: 2.8,
@@ -208,6 +214,7 @@ export const GLB_HEROES: Readonly<Record<GlbHeroKey, GlbHeroSpec>> = {
   },
   ghoul: {
     name: 'ghoul',
+    restH: 1.6534534831386782,
     clips: ['Idle', 'Walk', 'Attack', 'Hit', 'Die'],
     pool: 8,
     perSc: 1.92,

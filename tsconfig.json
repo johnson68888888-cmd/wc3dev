@@ -20,5 +20,14 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   },
-  "include": ["packages/*/src", "packages/*/*.ts", "games/*/src", "games/*/e2e", "games/*/*.ts", "scripts", "*.ts"]
+  "include": [
+    "packages/*/src",
+    "packages/*/*.ts",
+    "games/*/src",
+    "games/*/e2e",
+    "games/*/tools/siege",
+    "games/*/*.ts",
+    "scripts",
+    "*.ts"
+  ]
 }

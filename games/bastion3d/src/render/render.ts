@@ -1,5 +1,7 @@
 // Renderer, night stage (scene, camera, lights, sky), adaptive detail levels and post (GTAO, bloom, grade, grain).
 import { autoQuality, fitWindow, gradedPipeline, nightStage, rendererOrStop, SHADOW_LAYER } from '@wc3dev/render';
+import { deviceReady } from '../app/adapter.ts';
+import { menuTurn } from '../app/engine-bridge.ts';
 import { ALLOW_WEBGL } from '../app/env.ts';
 import { PREFS } from '../app/prefs.ts';
 import { GFX, type GfxKey } from '../data/settings.ts';
@@ -9,7 +11,8 @@ import { GU } from './uniforms.ts';
 
 export const canvas = document.getElementById('c') as HTMLCanvasElement;
 const loading = document.getElementById('loading') as HTMLElement;
-export const renderer = await rendererOrStop(canvas, loading, { allowWebGL: ALLOW_WEBGL });
+export const renderer = await rendererOrStop(canvas, loading, { allowWebGL: ALLOW_WEBGL, deviceReady });
+await menuTurn();
 /** Scene, camera, shadow-casting moon and warm key light; camera.ts keeps the lights on the view. */
 export const stage = nightStage(renderer, GU.uTime, STAGE);
 export const { scene, camera, moon } = stage;

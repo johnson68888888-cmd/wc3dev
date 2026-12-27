@@ -89,11 +89,16 @@ Sim code compiles under its own tsconfig (`lib` without DOM, no three types) so 
 
 ## Workers
 
-- Sim code must be able to run in a Worker (the sim tsconfig above proves it), but runs on the main thread until a
-  step goes over budget: bastion3d's 3500-zombie siege leaves the main thread ~94 % idle, and a Worker would add
-  snapshot copies for little gain.
-- When moved: snapshots over `postMessage` with Transferables (double buffered). No `SharedArrayBuffer`: single-file
-  / Artifact hosting cannot set COOP/COEP headers.
+- The sim runs on a fixed clock and must pass the sim tsconfig. Small bastion3d games start on the main
+  thread. After founding, a large army, many attackers or sustained step cost triggers one handoff to the
+  battle Worker (`app/battle.ts`, thresholds in `data/settings.ts`). The lab, replay playback and ordinary
+  test fixtures keep a local world. Use `__dbg.battle.configure('worker')` before a test to exercise the handoff.
+- The Worker owns combat, commands and saves after handoff. The page interpolates the last two poses.
+  Send orders through the command channel. Wait for acceptance before applying side effects. Ask the owner
+  for saves and replay hashes. The display copy omits simulation-only state such as pending path nodes.
+- Transfer the live columns by `postMessage` in two reusable buffers. Include new display state in
+  `parallel/frame.ts` and test its round trip. Keep the full checkpoint for recovery if the Worker stops.
+  Single-file hosting cannot set the COOP/COEP headers required by SharedArrayBuffer.
 - Work that would block a frame and need not touch the live game runs in a Worker on its own copy of the sim modules
   (bastion3d `preview-worker.ts` lays out lobby maps); import with `?worker&inline` (single file), list the worker in
   the sim tsconfig.

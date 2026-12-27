@@ -123,6 +123,7 @@ function payIncome(): void {
 function cutTrees(b: Building, need: number): boolean {
   const cap = G.rules.woodPerTree;
   if (cap <= 0) return false;
+  LAYOUT.cutVer++;
   let felled = false;
   let left = need;
   for (let i = 0; left > 0 && i < b.trees.length; ) {

@@ -14,7 +14,7 @@ import { groundY } from '../world/heights.ts';
 import { noiseAt } from '../zombies/noise.ts';
 import { SOL, UNIT_INDEX } from './units.ts';
 
-export const PROJ_MAX = 600;
+export const PROJ_MAX = 2048;
 /** Negative owners stay building shots for rewards. Distinguish perch releases without a live soldier slot. */
 export const PERCH_SOURCE = {
   arrow: -2,
@@ -142,6 +142,12 @@ export function launch(
   f: number,
 ): void {
   P.f[i] = f;
+  // A compacted row may previously have flown at another faction. Do not leak
+  // inactive target slots or exemptions into a save or the next view snapshot.
+  const target = P.tk[i];
+  if (target !== TK.zombie) P.zid[i] = 0;
+  if (target !== TK.sol) P.tid[i] = 0;
+  if (target !== TK.sol && target !== TK.bld) P.ti[i] = 0;
   const dist = hypot(tx - sx, tz - sz) + 0.01;
   const scale = o.scale ?? 1;
   const base = groundY(sx, sz);

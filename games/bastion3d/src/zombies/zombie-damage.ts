@@ -31,9 +31,10 @@ import { blockedCell, HALF } from '../world/grid.ts';
 import { queueBurst } from './bloat-state.ts';
 import { provokeChief } from './countermarch.ts';
 import { zStatusAdd } from './status.ts';
+import { volleyDied, volleyMoved } from './volley.ts';
 import { knockShove, SHOVE } from './zombie-knock.ts';
 import { foeOf, zArmor } from './zombie-power.ts';
-import { MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
+import { crowd, MAX_RAD, Z, ZSTATE, type ZType, zEach, zWake } from './zombies.ts';
 
 /** Share of a hit zombie i takes through its armor (a piercing shot ignores some of its points). */
 const zTake = (i: number, pierce: boolean): number =>
@@ -127,6 +128,7 @@ export function shoveZombie(i: number, dx: number, dz: number, len: number): voi
   }
   Z.x[i] = x;
   Z.z[i] = z;
+  volleyMoved(i, crowd, Z);
 }
 /** Damages every living zombie whose body is within r of (x, z) by an atk hit (only those faction f may attack; -1:
  *  all); returns how many were hit. */
@@ -165,6 +167,7 @@ export function zKill(i: number, fire = false, tower = false): void {
   if (Z.host[i]) hostFell(i);
   if (Z.host[i]) delete G.cohorts[Z.id[i]];
   Z.state[i] = ZSTATE.dying;
+  volleyDied(i, crowd);
   Z.mode[i] = ANIM.die;
   Z.mt[i] = Z.hp[i] = 0;
   if (

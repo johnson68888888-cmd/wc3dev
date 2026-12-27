@@ -3,6 +3,8 @@
 import type { Soldier } from './units.ts';
 
 export const SOLDIER_LIFT: {
+  /** Snapshot active lifts once before traversing soldiers this frame. */
+  begin?: () => void;
   of?: (s: Soldier) => number;
   /** Given only while somebody is held. */
   still?: ((s: Soldier) => boolean) | undefined;

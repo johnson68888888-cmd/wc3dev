@@ -89,6 +89,16 @@ class StonePool {
     this.m.toArray(this.mesh.instanceMatrix.array, this.n * 16);
     this.fire.setXY(this.n++, heat, sun);
   }
+  get remaining(): number {
+    return this.max - this.n;
+  }
+  /** Append as many complete matrices as fit, including a partial group at the cap. */
+  batch(poses: Float32Array, count: number, heat: number, sun: number): void {
+    const n = Math.min(this.remaining, count);
+    if (n <= 0) return;
+    this.mesh.instanceMatrix.array.set(n * 16 === poses.length ? poses : poses.subarray(0, n * 16), this.n * 16);
+    for (let j = 0; j < n; j++) this.fire.setXY(this.n++, heat, sun);
+  }
   end(): void {
     showInstances(this.mesh, this.n);
     uploadFirst(this.fire, this.n * 2);
@@ -111,6 +121,11 @@ export class Obsidian {
     };
     for (const p of Object.values(this.pools)) this.group.add(p.mesh);
   }
+  /** The ice laid on many targets shares a small palette of pre-oriented poses. */
+  get chips(): Pick<StonePool, 'remaining' | 'batch'> {
+    return this.pools.shard;
+  }
+
   /** One piece `long` metres along the unit vector `way`, turned `spin` about it. A shard has its middle at `p`, all
    *  others their foot. `wide` is the scale across; `sun` 0..1 makes its light golden. */
   put(

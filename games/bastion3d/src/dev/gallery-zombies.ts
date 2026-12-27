@@ -6,7 +6,7 @@ import { setSpeed } from '../hud/actions.ts';
 import { difficulty, menuOpen, SESSION } from '../hud/state.ts';
 import { CAM } from '../render/camera.ts';
 import { ANIM } from '../sim/anim-mode.ts';
-import { SOL } from '../units/units.ts';
+import { releaseSoldier, SOL } from '../units/units.ts';
 import { Z, type ZType, zSpawn } from '../zombies/zombies.ts';
 
 type Lock = 'idle' | 'walk' | 'attack' | 'die';
@@ -48,7 +48,7 @@ window.__zshow = (lock = 'walk', ranked = false, yaw = 0.3, dist = 9, focus = -1
   const hud = document.getElementById('hud');
   if (hud) hud.style.display = 'none';
   for (const s of SOL) {
-    s.alive = false;
+    releaseSoldier(s);
     s.dying = false;
   }
   // park every other zombie (camp guards, an earlier row) far off screen; the sim is paused

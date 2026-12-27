@@ -2,6 +2,7 @@
 import { CompressedTexture, RGBA_BPTC_Format } from 'three/webgpu';
 import { expect, it } from 'vitest';
 import { emptyTexture, freeAfterUpload, modelLoader } from './gltf.ts';
+import type { ModelReader } from './model-reader.ts';
 
 it('drops the blocks once the renderer reports the upload and keeps the level sizes', () => {
   const levels = [8, 4].map((n) => ({ data: new Uint8Array(n * n), width: n, height: n }));
@@ -35,4 +36,33 @@ it('refuses a new file once it is done instead of never answering', async () => 
   );
   await loader.done();
   await expect(loader.load('late.glb')).rejects.toThrow('late.glb');
+});
+
+it('yields before assembling a prefetched mesh and only assembles it once', async () => {
+  const ready = Promise.withResolvers<void>();
+  const tasks: string[] = [];
+  const reader: ModelReader = {
+    start() {},
+    stop() {},
+    read(url, job) {
+      tasks.push(url);
+      const json = '{"asset":{"version":"2.0"},"scenes":[{"nodes":[]}],"scene":0}';
+      job.open(new TextEncoder().encode(json).buffer, []);
+    },
+  };
+  const loader = modelLoader(
+    () => Promise.reject(),
+    () => Promise.resolve(),
+    true,
+    reader,
+    () => ready.promise,
+  );
+  loader.start(['prefetched']);
+  const model = loader.load('prefetched').then((m) => tasks.push(m.scene.type));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(tasks).toEqual(['prefetched']);
+  ready.resolve();
+  await model;
+  await loader.done();
+  expect(tasks).toEqual(['prefetched', 'Group']);
 });

@@ -6,7 +6,7 @@ import { crossed } from '@wc3dev/core';
 import { BLD } from '../buildings/buildings.ts';
 import { BLD_RULES } from '../data/building-rules.ts';
 import { BURN_PANIC } from '../data/burn-panic.ts';
-import { BURN, Z_STATUS } from '../data/status.ts';
+import { BURN } from '../data/status.ts';
 import { WEATHER_SIM } from '../data/weather-sim.ts';
 import { WET_RULE } from '../data/wetness.ts';
 import { bBurning, igniteBuilding } from '../fire/building-fire.ts';
@@ -17,7 +17,7 @@ import { SR } from '../sim/sim-rng.ts';
 import { CELL, cellIdx, gBld, gBlock, gFire, N } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { zStatusAdd, zStatusStep } from './status.ts';
-import { Z, ZSTATE, zEach } from './zombies.ts';
+import { MAXZ, Z, ZSTATE, zGather, zHits } from './zombies.ts';
 
 const {
   dps: DPS,
@@ -33,14 +33,18 @@ const {
 } = BURN;
 const { tree: TREE, building: BUILDING, free: FREE } = CELL;
 const HIT = DPS * TICK;
-const R2 = RADIUS * RADIUS;
 /** Odds one burning zombie lights one neighbour in a tick: BURN.spread per s */
 const SPREAD_PER_TICK = 1 - (1 - BURN.spread) ** TICK;
 
-const lit = { x: 0, z: 0 };
-function spreadVisit(i: number, d2: number): void {
-  if (d2 > R2 || Z.burn[i] > 0 || Z.state[i] === ZSTATE.dying) return;
-  if (SR.burn() < SPREAD_PER_TICK) zStatusAdd(i, 'burn', DUR);
+// Applying the timer cannot issue another query. Visit the gathered slots in their original row order.
+function spread(i: number): void {
+  const n = zGather(Z.x[i], Z.z[i], RADIUS);
+  const hits = zHits();
+  for (let k = 0; k < n; k++) {
+    const j = hits[k];
+    if (Z.burn[j] > 0 || Z.state[j] === ZSTATE.dying) continue;
+    if (SR.burn() < SPREAD_PER_TICK) zStatusAdd(j, 'burn', DUR);
+  }
 }
 
 /**
@@ -97,15 +101,12 @@ function heatNearBuildings(x: number, z: number): void {
   }
 }
 
-// Every walker crosses a ground-fire tick at once. Check the clock once per step and skip the common case
-// without live effects. Fall back to the table walk if another zombie status is added.
-const basicTimers = Z_STATUS.every((key) => key === 'burn' || key === 'stun' || key === 'slow');
+// Every walker crosses a ground-fire tick at once. Check the clock once per step.
 export const groundFireTick = (dt: number): boolean => crossed(G.time, dt, TICK);
 /** An awake zombie's status step: every timer runs down, then burn deals and spreads. */
 export function zStatusRun(i: number, dt: number, tick = groundFireTick(dt)): void {
-  if (basicTimers && !tick && !Z.burn[i] && Z.stun[i] <= 0 && Z.slow[i] <= 0) return;
   zStatusStep(i, dt);
-  burnStep(i, dt);
+  if (Z.burn[i] !== 0) burnStep(i, dt);
   if (tick && Z.burn[i] === 0) walkIntoFire(i);
 }
 
@@ -125,7 +126,7 @@ function walkIntoFire(i: number): void {
  */
 function burnStep(i: number, dt: number): void {
   const left = Z.burn[i];
-  if (left === 0 || Z.state[i] === ZSTATE.dying) return;
+  if (Z.state[i] === ZSTATE.dying) return;
   const before = left + dt;
   if (groundY(Z.x[i], Z.z[i]) < (G.map.weather === 'rain' ? RAIN_DOUSE : DOUSE)) {
     Z.burn[i] = 0;
@@ -133,22 +134,31 @@ function burnStep(i: number, dt: number): void {
   }
   if (left < 0) Z.burn[i] = 0;
   if (before < TICK || Math.floor(before / TICK) <= Math.floor(left / TICK)) return;
-  lit.x = Z.x[i];
-  lit.z = Z.z[i];
-  zEach(lit.x, lit.z, RADIUS, spreadVisit);
-  lightNearTree(lit.x, lit.z);
-  heatNearBuildings(lit.x, lit.z);
+  spread(i);
+  lightNearTree(Z.x[i], Z.z[i]);
+  heatNearBuildings(Z.x[i], Z.z[i]);
   heroHit(i, HIT, ATK, true);
 }
+
+// A panic rotation depends only on the row and time slot. Swaps and saves need no invalidation.
+const slotAt = new Float64Array(MAXZ).fill(Number.NaN);
+const cs = new Float64Array(MAXZ);
+const sn = new Float64Array(MAXZ);
 
 /** Turns a burning zombie's steer (st[0], st[1]) by a jitter hashed from (id, time slot) and scales it by spdMul:
  *  stateless, no RNG draw. A target already in reach is still attacked (seek set it); only the walk is shaken. */
 export function zPanic(i: number, st: Float64Array): void {
-  const h0 = Math.imul((i + 1) ^ Math.imul(Math.floor(G.time / BURN_PANIC.period) + 1, 0x9e3779b1), 0x85ebca6b);
-  const h = h0 ^ (h0 >>> 13);
-  const a = (((h >>> 0) / 4294967296) * 2 - 1) * BURN_PANIC.maxTurn;
-  const c = Math.cos(a) * BURN_PANIC.spdMul;
-  const s = Math.sin(a) * BURN_PANIC.spdMul;
+  const slot = Math.floor(G.time / BURN_PANIC.period);
+  if (slotAt[i] !== slot) {
+    slotAt[i] = slot;
+    const h0 = Math.imul((i + 1) ^ Math.imul(slot + 1, 0x9e3779b1), 0x85ebca6b);
+    const h = h0 ^ (h0 >>> 13);
+    const a = (((h >>> 0) / 4294967296) * 2 - 1) * BURN_PANIC.maxTurn;
+    cs[i] = Math.cos(a) * BURN_PANIC.spdMul;
+    sn[i] = Math.sin(a) * BURN_PANIC.spdMul;
+  }
+  const c = cs[i];
+  const s = sn[i];
   const x = st[0];
   st[0] = x * c - st[1] * s;
   st[1] = x * s + st[1] * c;

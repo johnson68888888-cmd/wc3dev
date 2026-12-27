@@ -20,12 +20,16 @@ import { runTaken } from '../meta/run-stats.ts';
 import { domainBoon } from '../scenario/domain-won.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { E, EV } from '../sim/events.ts';
-import { fielderOf, HUMAN } from '../sim/faction.ts';
+import { fielderOf } from '../sim/faction.ts';
 import { DEV, G } from '../sim/game-state.ts';
 import type { BuildingId, SoldierId, ZombieId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { astar, type Path } from '../world/flow.ts';
 import { type Ailments, brokenArmor, noAilments } from './ailments.ts';
+import { enlistSoldier, freeSlot, releaseSoldier, SOL, SOL_IDS } from './soldier-slots.ts';
+
+export { indexSoldiers, orderedSoldiers, releaseSoldier, SOL, SOL_IDS, soldierById, uClear } from './soldier-slots.ts';
+
 import { GUEST } from './guest.ts';
 import { rankedDef } from './soldier-rank.ts';
 import { troopWound } from './troop-defense.ts';
@@ -92,46 +96,24 @@ export const TASK = { post: 0, fight: 1, back: 2, flee: 3, rest: 4 } as const;
 /** Unit kinds in UDEF order (event payloads carry the index). */
 export const UNIT_KEYS = Object.keys(UDEF) as UnitKey[];
 export const UNIT_INDEX = Object.fromEntries(UNIT_KEYS.map((k, i) => [k, i])) as Record<UnitKey, number>;
-export const SOL: Soldier[] = []; // slots are reused; zombies keep slot indices as targets
-export const SOL_IDS = { next: 1 }; // next soldier id
-
-// Only live ids are indexed. Group commands still iterate by slot, preserving order and deduplicating ids.
-const slots = new Map<SoldierId, number>();
-export function releaseSoldier(s: Soldier): void {
-  slots.delete(s.id);
-  s.alive = false;
-}
-
-export function indexSoldiers(): void {
-  slots.clear();
-  for (const s of SOL) if (s.alive) slots.set(s.id, s.slot);
-}
-
-/** The living soldier of that id. */
-export function soldierById(id: number): Soldier | undefined {
-  const slot = slots.get(id as SoldierId);
-  const s = slot === undefined ? undefined : SOL[slot];
-  return s?.alive && s.id === id ? s : undefined;
-}
-
-/** Removes every soldier and restarts ids (new game). */
-export function uClear(): void {
-  slots.clear();
-  SOL.length = 0;
-  SOL_IDS.next = 1;
-}
-
 const INITIAL_SOLDIER = { battle: null, dying: false, sanctified: false, autoHeal: true, healReady: 0 };
 /** Adds a soldier of faction f (default: the faction that fields `key`) in the first free slot. */
 export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielderOf(key)): Soldier {
-  const k = SOL.findIndex((s) => !s.alive && !s.dying);
+  const k = freeSlot();
   const def = UDEF[key].hero ? UDEF[key] : rankedDef(UDEF[key], 0, f);
-  const cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
-  const ph = SR.units() * TAU;
-  const s: Soldier = {
-    id: SOL_IDS.next++ as SoldierId,
+  const s = soldierRow(k, SOL_IDS.next++ as SoldierId, def, f, x, z);
+  s.cd = SR.units() * SOLDIER.firstShot; // draw order matters for determinism: cd, ph, vr
+  s.pph = s.ph = SR.units() * TAU;
+  s.vr = SR.units();
+  return enlistSoldier(s);
+}
+
+/** Allocate a stable row for a new identity. Reading a remote birth must draw no random numbers. */
+export function soldierRow(k: number, id: SoldierId, def: UnitDef, f: FactionId, x: number, z: number): Soldier {
+  return {
+    id,
     ai: inControlScope(f, def),
-    slot: k < 0 ? SOL.length : k,
+    slot: k,
     f,
     def,
     x,
@@ -143,11 +125,11 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
     ...noAilments(),
     path: null,
     pi: 0,
-    cd,
+    cd: 0,
     mode: ANIM.idle,
     mt: 0,
-    ph,
-    vr: SR.units(),
+    ph: 0,
+    vr: 0,
     shotT: 9,
     hitT: -99,
     vx: 0,
@@ -169,12 +151,8 @@ export function uSpawn(key: UnitKey, x: number, z: number, f: FactionId = fielde
     px: x,
     pz: z,
     pyaw: Math.PI,
-    pph: ph,
+    pph: 0,
   };
-  if (k >= 0) slots.delete(SOL[k].id);
-  SOL[s.slot] = s;
-  slots.set(s.id, s.slot);
-  return s;
 }
 
 /** Remembers this step's pose for render interpolation; call at the start of every step. */
@@ -186,25 +164,6 @@ export function uKeepPrev(): void {
     s.pyaw = s.yaw;
     s.pph = s.ph;
   }
-}
-
-// Order validation and execution consume this list synchronously. Avoid an array and predicate per squad order.
-const ordered: Soldier[] = [];
-export function orderedSoldiers(ids: readonly SoldierId[], f: FactionId = HUMAN): Soldier[] {
-  if (ids.length === 1) {
-    const slot = slots.get(ids[0]);
-    const s = slot === undefined ? undefined : SOL[slot];
-    ordered.length = 0;
-    if (s?.alive && s.id === ids[0] && s.f === f) ordered[0] = s;
-    return ordered;
-  }
-  let n = 0;
-  for (let i = 0; i < SOL.length; i++) {
-    const s = SOL[i];
-    if (s.alive && s.f === f && ids.includes(s.id)) ordered[n++] = s;
-  }
-  ordered.length = n;
-  return ordered;
 }
 
 /** Population faction f uses: its living soldiers, soldiers in its garrisons and its training queues. */
@@ -260,7 +219,7 @@ export function uDamage(s: Soldier, dmg: number, atk: AtkType, source = -1, exac
   const share = exact ? 1 : wound * held;
   const hit = s.def.guest ? GUEST.rules.take(s, dmg, share) : dmg;
   const was = s.hp;
-  const loss = GUEST.rules.ward(s.f, s.x, s.z, hit * share);
+  const loss = GUEST.rules.ward(s.f, s.x, s.z, hit * share, s.id);
   troopWound(s, loss, attacker, exact);
   s.hitT = G.time;
   if (s.def.hero) runTaken(was - Math.max(0, s.hp));

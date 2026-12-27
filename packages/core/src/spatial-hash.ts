@@ -11,6 +11,72 @@ export interface GridHashOptions {
   rows: number;
 }
 
+/** Runs of three neighbouring cells share one range of the counting-sort buffer. Ordered by the closest
+ * possible squared distance (in cell widths) from the source cell. Touching cells have zero separation. */
+function cellOrder(radius: number): { left: Int32Array; right: Int32Array; z: Int32Array; min2: Int32Array } {
+  const runs: { left: number; right: number; z: number; d: number }[] = [];
+  for (let z = -radius; z <= radius; z++)
+    for (let x = -3 * Math.floor((radius + 1) / 3); x <= radius + 1; x += 3) {
+      const d = Math.max(0, Math.abs(x) - 2) ** 2 + Math.max(0, Math.abs(z) - 1) ** 2;
+      runs.push({ left: Math.max(-radius, x - 1), right: Math.min(radius, x + 1), z, d });
+    }
+  runs.sort((a, b) => a.d - b.d || Math.abs(a.z) - Math.abs(b.z));
+  return {
+    left: Int32Array.from(runs, (c) => c.left),
+    right: Int32Array.from(runs, (c) => c.right),
+    z: Int32Array.from(runs, (c) => c.z),
+    min2: Int32Array.from(runs, (c) => c.d),
+  };
+}
+
+/** Cursor over grid runs, nearest first. Keep one per caller outside loops. Shrink bound2 after accepting a hit
+ * to stop as soon as all remaining points are too far away. The caller ranks points and decides ties. */
+export class NearRuns {
+  private readonly runs: ReturnType<typeof cellOrder>;
+  private x0 = 0;
+  private z0 = 0;
+  private k = 0;
+  from = 0;
+  end = 0;
+  bound2 = 0;
+
+  readonly radius: number;
+
+  constructor(radius: number) {
+    if (!Number.isInteger(radius) || radius < 1) throw new RangeError('NearRuns needs a positive cell count');
+    this.radius = radius;
+    this.runs = cellOrder(radius);
+  }
+
+  /** Precondition: r < radius * cell. Wide searches should use GridSearch.gather. */
+  begin(o: GridHashOptions, x: number, z: number, r: number): void {
+    if (!(r >= 0 && r < this.radius * o.cell)) throw new RangeError('Radius outside the precomputed grid runs');
+    this.x0 = Math.min(o.cols - 1, Math.max(0, Math.floor((x - o.minX) / o.cell)));
+    this.z0 = Math.min(o.rows - 1, Math.max(0, Math.floor((z - o.minZ) / o.cell)));
+    this.k = 0;
+    this.bound2 = r * r;
+  }
+
+  /** When true, [from, end) is in sorted order, directly indexing list / sx / sz. */
+  next(grid: GridSearch): boolean {
+    const { o, start } = grid;
+    const runs = this.runs;
+    while (this.k < runs.z.length) {
+      const k = this.k++;
+      if (runs.min2[k] * o.cell * o.cell > this.bound2 + 1e-8) return false;
+      const gz = this.z0 + runs.z[k];
+      const left = Math.max(0, this.x0 + runs.left[k]);
+      const right = Math.min(o.cols - 1, this.x0 + runs.right[k]);
+      if (left > right || gz < 0 || gz >= o.rows) continue;
+      const row = gz * o.cols;
+      this.from = start[row + left];
+      this.end = start[row + right + 1];
+      if (this.end > this.from) return true;
+    }
+    return false;
+  }
+}
+
 /** Cells per block of `used`, as a power of two. */
 const BLOCK = 4;
 

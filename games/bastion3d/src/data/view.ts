@@ -1,10 +1,16 @@
 // View-only tuning (crowds, overlays, effects, camera, placement, minimap); the sim never reads it.
 import type { NightStageOpts } from '@wc3dev/render';
 import { BUILDING_STUDY } from './building-study.ts';
-
 /** Crowd LOD, m from the eye (× the detail level's lod): full shadow-casting zombies within `zombieNear`, their coarse
  *  Tripo twins beyond; the canyon wolves switch at the same radius (caldera/canyon-lod.ts). */
-export const CROWD_LOD = { zombieNear: 34 } as const;
+export const CROWD_LOD = {
+  zombieNear: 34,
+  mass: 78,
+  largeHorde: 3600,
+  prepare: 1024, // Compile and allocate asynchronously before the next large wave.
+  compute: 2048, // Store a step on the GPU and cull each frame at this many rows.
+  panorama: { far: 156, near: 142, min: 0.8 },
+} as const;
 /** Light on the unlit farthest zombies: ambient = (hemisphere side-on + moon × `moon`) × `diffuse` (≈ 1/π, the Lambert
  *  albedo factor); a flat stand-in for what the lit LODs get from the lights. */
 export const FAR_LIGHT = { moon: 0.5, diffuse: 0.16 } as const;
@@ -74,7 +80,7 @@ export const STAGE = {
 export const OVERLAYS = {
   bar: {
     /** room for 总是显示 (every unit on screen) */
-    max: 1500,
+    max: 28_672,
     h: 0.16,
     border: 0.03,
     lowAt: 0.25,
@@ -84,7 +90,7 @@ export const OVERLAYS = {
     build: [0.78, 0.6, 0.3],
     alpha: 0.92,
   },
-  blob: { max: 5000, y: 0.04, core: 0.15, dark: 0.55 },
+  blob: { max: 28_672, y: 0.04, core: 0.15, dark: 0.55 },
 } as const;
 /** Building flames: a fixed pool of flickering point lights goes to the lit flames nearest the camera (a constant
  *  light count, so lit shaders never recompile when a tower is built or a building catches fire). */

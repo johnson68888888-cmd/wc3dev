@@ -13,3 +13,18 @@ export function selectionRing(dashed: boolean): THREE.RingGeometry {
   }
   return geo;
 }
+
+/** At strategic distance the ring is a few pixels wide. Preserve the alternating gaps in the deputy's dashes. */
+export function distantRing(dashed = false): THREE.BufferAttribute {
+  const { segments, distant } = UNIT_VIEW.ring;
+  const step = segments / distant;
+  const stride = dashed ? 2 : 1;
+  const count = distant / stride;
+  const indices = new Uint16Array(count * 6);
+  for (let k = 0; k < count; k++) {
+    const a = k * stride * step;
+    const b = a + segments + 1;
+    indices.set([a, b, a + step, b, b + step, a + step], k * 6);
+  }
+  return new THREE.BufferAttribute(indices, 1);
+}

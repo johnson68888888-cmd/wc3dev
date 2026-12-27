@@ -53,7 +53,7 @@ const paintOf = (m: THREE.Material) => m.userData as Paint;
 
 /** Soldiers, zombies and relief zombies: one graph, so one generated shader, for each kind. */
 const graphs = new Map<string, THREE.MeshStandardNodeMaterial>();
-function painted(paint: Paint, look: FigureLook): THREE.MeshStandardNodeMaterial {
+export function painted(paint: Paint, look: FigureLook): THREE.MeshStandardNodeMaterial {
   const kind = `${!!look.zombie}:${!!look.relief}`;
   let graph = graphs.get(kind);
   if (!graph) {

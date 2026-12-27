@@ -4,7 +4,8 @@ import { COURT_STATS, EMPRESS_RAGE, isCourt } from '../data/court-wild.ts';
 import { COURT, courtClip, type Deed, TIDE } from '../data/tide.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
-import { foe, foesNear } from '../units/foes.ts';
+import { countFoes } from '../units/foe-query.ts';
+import { foe, nearestBody } from '../units/foes.ts';
 import { addHouse, type GuestRules, type Shape } from '../units/guest.ts';
 import { pushApart } from '../units/soldier-spacing.ts';
 import type { Soldier } from '../units/units.ts';
@@ -80,7 +81,7 @@ function choose(m: Member, x: number, z: number, d: number): Move | '' {
   for (const [key, act] of Object.entries(COURT[m.id].skills).reverse()) {
     const move = key as Move;
     if ((only && only !== move) || idleSkill(m, move, act.range, d)) continue;
-    if (!only && !m.wild && act.crowd && foesNear(m.s.f, x, z, 4.5).length < act.crowd) continue;
+    if (!only && !m.wild && act.crowd && countFoes(m.s.f, x, z, 4.5) < act.crowd) continue;
     return move;
   }
   return '';
@@ -105,7 +106,7 @@ function giveGround(m: Member, dt: number): boolean {
   const { keep } = COURT[m.id];
   const { s } = m;
   if (!keep || s.cd <= 0 || s.path) return false;
-  const q = foesNear(s.f, s.x, s.z, keep)[0];
+  const q = nearestBody(s.f, s.x, s.z, keep);
   if (!q) return false;
   const d = Math.max(0.1, hypot(q.x - s.x, q.z - s.z));
   s.vx = ((s.x - q.x) / d) * s.def.spd * 0.8;
@@ -206,7 +207,7 @@ addHouse(house);
 /** Her veil takes the blow and keeps its dent; what is too much for it goes through. */
 function soak(m: Member, dmg: number): number {
   if (m.veil <= 0) return dmg;
-  const near = foesNear(m.s.f, m.s.x, m.s.z, 6)[0];
+  const near = nearestBody(m.s.f, m.s.x, m.s.z, 6);
   if (m.dents.length >= 6) m.dents.shift();
   m.dents.push({ yaw: near ? Math.atan2(near.x - m.s.x, near.z - m.s.z) : m.s.yaw, t: 0 });
   const left = m.veil - dmg;

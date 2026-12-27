@@ -24,6 +24,8 @@ export type FromModelWorker =
   | { id: number; error: string };
 
 const basis = Promise.withResolvers<Basis>();
+// A failed decoder can precede the request for the first texture. Each waiting read forwards that failure.
+void basis.promise.catch(() => {});
 /** Transcoding would take the cores from the files still on their way, in this worker and in the others. */
 const waiting: (() => void)[] = [];
 
@@ -50,10 +52,22 @@ function transcode({ KTX2File }: Basis, ktx2: Uint8Array): Uint8Array<ArrayBuffe
   }
 }
 
+// Keep the next mesh in flight without putting every file ahead of the menu's images.
+// Release a slot after reading the response body. Texture decoding waits for *all* the meshes.
+let pendingReads = 0;
+const reads: (() => void)[] = [];
 async function fetched(url: string): Promise<ArrayBuffer> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return response.arrayBuffer();
+  if (pendingReads === 2) await new Promise<void>((go) => reads.push(go));
+  else pendingReads++;
+  try {
+    const response = await fetch(url, { priority: 'low' });
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return await response.arrayBuffer();
+  } finally {
+    const next = reads.shift();
+    if (next) next();
+    else pendingReads--;
+  }
 }
 
 async function read(id: number, file: string | ArrayBuffer): Promise<void> {
@@ -81,13 +95,15 @@ self.onmessage = ({ data }: MessageEvent<ToModelWorker>): void => {
   if ('wasm' in data) {
     void BASIS({
       instantiateWasm: (imports, done) => {
-        void WebAssembly.instantiate(data.wasm, imports).then(done);
+        void WebAssembly.instantiate(data.wasm, imports).then(done).catch(basis.reject);
         return {};
       },
-    }).then((transcoder) => {
-      transcoder.initializeBasis();
-      basis.resolve(transcoder);
-    });
+    })
+      .then((transcoder) => {
+        transcoder.initializeBasis();
+        basis.resolve(transcoder);
+      })
+      .catch(basis.reject);
     return;
   }
   read(data.id, data.file).catch((e: unknown) => send({ id: data.id, error: String(e) }));

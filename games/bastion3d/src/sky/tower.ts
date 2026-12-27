@@ -6,7 +6,8 @@ import { SUPPLY, type Supply } from '../data/sky-lab.ts';
 import { FORGE_SIZE } from '../data/sky-units.ts';
 import { MOUTH, TOWER, type TowerId } from '../data/sky-war.ts';
 import { HUMAN } from '../sim/faction.ts';
-import { foe, foesNear, houseNear } from '../units/foes.ts';
+import { nearestAim } from '../units/foe-query.ts';
+import { foe, houseNear } from '../units/foes.ts';
 import { groundY } from '../world/heights.ts';
 import { clearLine, inSight } from '../world/vision.ts';
 import { ACTIONS } from './tower-acts.ts';
@@ -93,20 +94,13 @@ export class Tower {
     return TOWER[this.id].dmg * this.might;
   }
   /** A building's tower strikes what its side can see and, unless it lofts its shot, has a clear line to. */
-  private open(x: number, z: number): boolean {
+  open(x: number, z: number): boolean {
     return this.own < 0 || (inSight(x, z) && (LOFTED.has(this.id) || clearLine(this.x, this.z, x, z, this.own)));
   }
   /** The nearest foe it may fire at, else an enemy building; its key or 0. */
   private pick(): number {
     const { x, z, range } = this;
-    let best = range;
-    let key = 0;
-    for (const q of foesNear(this.by.f, x, z, range)) {
-      const d = Math.hypot(q.x - x, q.z - z);
-      if (d >= best || d < 3 || !this.open(q.x, q.z)) continue;
-      best = d;
-      key = q.key;
-    }
+    const key = nearestAim(this.by.f, x, z, range, 3, undefined, this);
     return key || (this.own < 0 ? 0 : houseNear(this.by.f, x, z, range));
   }
   private seek(dt: number): void {

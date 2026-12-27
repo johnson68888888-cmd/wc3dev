@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>尸潮孤城 3D</title>
+<!-- Start the graphics process while the browser is still parsing the single-file bundle. -->
+<script id="display">
+document.currentScript.adapter = navigator.gpu
+  ? navigator.gpu.requestAdapter({powerPreference: 'high-performance', featureLevel: 'compatibility'}).catch(() => null)
+  : Promise.resolve(null);
+</script>
 </head>
 
 <canvas id="c" tabindex="0" aria-label="战场。左键选择，右键下令，方向键平移"></canvas>

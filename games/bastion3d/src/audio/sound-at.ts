@@ -1,8 +1,16 @@
 // World sounds placed by the camera: gain by distance from its look-at point, pan by screen side (UI uses `Snd`).
-import type { AckKind, AckVoice, CastKind, Cue, Spot, Surface } from '@wc3dev/sfx';
+import {
+  type AckKind,
+  type AckVoice,
+  type CastKind,
+  type Cue,
+  MIN_SPOT_GAIN,
+  type Spot,
+  type Surface,
+} from '@wc3dev/sfx';
 import { LORD_CUES, type LordClip } from '../data/caldera-sound.ts';
 import { EVENT_PICK } from '../data/event-fx.ts';
-import { delayFor } from '../data/sound-delay.ts';
+import { delayFor, SOUND_DELAY } from '../data/sound-delay.ts';
 import { COURT_CUES, type CourtSound } from '../data/tide-sound.ts';
 import { SOUND_SPATIAL } from '../data/view.ts';
 import { CAM } from '../render/camera.ts';
@@ -36,15 +44,29 @@ function fireLate(spot: Spot, play: () => void, v: number, s: Surface, emitStep:
   if (!stale(emitStep, G.step)) fire(spot, play, v, s, key, cue);
 }
 
+// Zaps share a single 65 ms mixer cooldown. Keep the first audible hit at each browser
+// timer deadline in this event batch, including immediate hits. Recorded cues stay separate.
+const zapDelays = new Uint8Array(Math.ceil(SOUND_DELAY.maxDelay * 1000) + 1);
+let groupZaps = false;
+export function groupLightning(active: boolean): void {
+  groupZaps = active;
+  if (active) zapDelays.fill(0);
+}
+
 /** Plays what `play` starts (Snd calls) as if it came from ground point (x, z), `delayFor(distance)` seconds later. */
 function sndAt(x: number, z: number, play: () => void, v = 0, s: Surface = 'dirt', key = '', cue?: Cue): void {
+  if (!Snd.on) return;
   const dx = x - CAM.tx;
   const dz = z - CAM.tz;
   const d2 = dx * dx + dz * dz;
   // reach only shrinks the range: past the plain range the sound is silent, skip the occlusion samples
   if (d2 >= SOUND_SPATIAL.range * SOUND_SPATIAL.range) return;
   const delay = delayFor(Math.sqrt(d2));
+  const slot = groupZaps && play === zap ? Math.floor(delay * 1000) : -1;
+  if (slot >= 0 && zapDelays[slot]) return;
   const spot = spotAt(x, z, CAM.tx, CAM.tz, CAM.yaw, SOUND_SPATIAL.range * soundReach(x, z, CAM.tx, CAM.tz));
+  if (spot.gain < MIN_SPOT_GAIN) return;
+  if (slot >= 0) zapDelays[slot] = 1;
   if (delay === 0) fire(spot, play, v, s, key, cue);
   else setTimeout(fireLate, delay * 1000, spot, play, v, s, G.step, key, cue);
 }

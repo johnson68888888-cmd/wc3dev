@@ -19,7 +19,7 @@ import { HUMAN } from '../sim/faction.ts';
 import { newGame } from '../sim/game.ts';
 import { G, wallet } from '../sim/game-state.ts';
 import { SIM_HZ, simStep } from '../sim/sim.ts';
-import { SOL, type Soldier, uSpawn } from '../units/units.ts';
+import { releaseSoldier, SOL, type Soldier, uSpawn } from '../units/units.ts';
 import { computeFlow, nearestFree } from '../world/flow.ts';
 import { CELL, cellIdx, cellX, cellZ, gBlock, gLevel, HALF, N } from '../world/grid.ts';
 import { Z, type ZType, zIndex, zSpawn } from '../zombies/zombies.ts';
@@ -33,7 +33,7 @@ export function freshGame(noSoldiers = false, fog: 'on' | 'off' = 'on', map: Map
   G.nextWave = 1e9;
   wallet(HUMAN).gold = 5000;
   wallet(HUMAN).wood = 5000;
-  if (noSoldiers) for (const s of SOL) s.alive = false;
+  if (noSoldiers) for (const s of SOL) releaseSoldier(s);
   computeFlow();
 }
 

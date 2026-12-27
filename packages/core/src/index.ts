@@ -2,6 +2,7 @@
 // heaps, hashing, save slots, keyed data tables, branded ids.
 // No three.js, no DOM.
 
+export { BoxIndex } from './box-index.ts';
 export type { Command, CommandDef, Commands, CommandTable, Recorded } from './commands.ts';
 export { createCommands, replayer } from './commands.ts';
 export type { Events } from './events.ts';
@@ -26,6 +27,7 @@ export {
   rngStream,
   simCos,
   simSin,
+  skipRandom,
   smooth,
   TAU,
 } from './math.ts';
@@ -38,6 +40,6 @@ export type { SaveFault, SaveProblem, SaveSlots } from './save-slots.ts';
 export { createSaveSlots, savedOr, saveFault } from './save-slots.ts';
 export type { Shake } from './shake.ts';
 export { createShake } from './shake.ts';
-export { createGridHash, type GridHash, type GridHashOptions, GridSearch } from './spatial-hash.ts';
+export { createGridHash, type GridHash, type GridHashOptions, GridSearch, NearRuns } from './spatial-hash.ts';
 export type { StepLoop } from './step-loop.ts';
 export { createStepLoop } from './step-loop.ts';

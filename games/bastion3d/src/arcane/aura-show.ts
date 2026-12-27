@@ -131,29 +131,19 @@ export function drawAura(l: Loom, m: Mage, b: MageBody, t: number): void {
   lights(l, m);
   if (m.id === 'U04' && !m.down) bowstring(m, b, t);
 }
+const marked = { key: 0, x: 0, y: 0, z: 0, r: 0 };
 function chilled(l: Loom, now: number): void {
+  const out = l.ice.chips;
+  if (!out.remaining || !FROST.size) return;
   for (const [key, until] of FROST) {
-    const q = until > now ? foe(key) : undefined;
-    if (!q) continue;
-    const y = groundY(q.x, q.z);
-    for (let k = 0; k < 3; k++) {
-      const turn = k * 2.1 + key;
-      l.ice.put(
-        'shard',
-        [q.x + Math.cos(turn) * q.r * 0.9, y + 0.12 + k * 0.05, q.z + Math.sin(turn) * q.r * 0.9],
-        [Math.cos(turn) * 0.7, 1, Math.sin(turn) * 0.7],
-        turn,
-        0.55,
-        0.4,
-        0.9,
-        0,
-      );
-    }
+    const q = until > now ? foe(key, marked) : undefined;
+    if (q && l.frost.place(q, groundY(q.x, q.z)) >= out.remaining) break;
   }
+  l.frost.flush(out);
 }
 function embers(l: Loom, now: number): void {
   for (const [key, own] of EMBERS) {
-    const q = own.until > now ? foe(key) : undefined;
+    const q = own.until > now ? foe(key, marked) : undefined;
     if (!q) continue;
     const y = groundY(q.x, q.z) + q.y * 1.9 + 0.25;
     for (let k = 0; k < own.n; k++)
@@ -172,7 +162,7 @@ export function drawHexes(l: Loom): void {
   chilled(l, now);
   embers(l, now);
   for (const [key, own] of SEALS) {
-    const q = own.until > now ? foe(key) : undefined;
+    const q = own.until > now ? foe(key, marked) : undefined;
     if (q) crawl(q.x, groundY(q.x, q.z) + q.y, q.z, q.r + 0.35, now, key, own.n * 2, 0.8, VIOLET_BOLT);
   }
   for (const s of REALM.strips) {

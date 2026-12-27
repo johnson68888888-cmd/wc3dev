@@ -2,20 +2,38 @@
 /** Moonlit rim of the soldier crowds (soldier-glb.ts). */
 export const SOLDIER_LOOK = {
   rim: [0.14, 0.11, 0.07],
-  formation: { lod: 0.5, far: 38, near: 34, enter: 10, leave: 7 },
+  solo: 3,
+  // Dense ranks at strategic zoom: switch the body and caster together. Return earlier when zooming back.
+  mass: { far: 105, near: 96, enter: 128, leave: 108, min: 0.75 },
+  formation: {
+    lod: 0.5,
+    low: { far: 38, near: 34, enter: 10, leave: 7 },
+    normal: { far: 90, near: 82, enter: 36, leave: 28 },
+  },
 } as const;
 /** Soldier drawing: crowd capacity per kind, blob shadow radius, health bar height / width, the selection ring
  * (inner / outer radius, colour, opacity, y; a selected building's is `ringPerW` × width + `ringPad` m), and the
  * move-order marker (radii, colour, y; it grows by `grow` × its size and fades over 1 / rate s). */
+// Leave room above a 10,000-strong army of one type for visible garrisons and casualties.
+const RANKS = 12_288;
 export const UNIT_VIEW = {
-  crowd: 400,
+  crowd: RANKS,
   seen: 2,
   blob: 0.5,
   barY: 2.05,
   barW: 0.8,
   ringPerW: 0.95,
   ringPad: 0.4,
-  ring: { max: 400, segments: 48, inner: 0.48, outer: 0.52, color: [0.37, 1.42, 0.35], opacity: 0.84, y: 0.07 },
+  ring: {
+    max: RANKS,
+    segments: 48,
+    distant: 16,
+    inner: 0.48,
+    outer: 0.52,
+    color: [0.37, 1.42, 0.35],
+    opacity: 0.84,
+    y: 0.07,
+  },
   /** ring under a selected zombie: red, its radius per m of body radius */
   enemyRing: { color: [2.2, 0.35, 0.25], perRad: 2.6 },
   /** ring under whoever a click would select */

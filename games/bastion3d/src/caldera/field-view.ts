@@ -8,7 +8,6 @@ import { PREFS } from '../app/prefs.ts';
 import { arcaneHall, clearArcaneHalls, loadCourtHouse, needsArcane } from '../arcane/match-view.ts';
 import { watchCalamities } from '../calamity/match-view.ts';
 import { isArcaneSite } from '../data/arcane-wild.ts';
-import { FURNACE } from '../data/caldera.ts';
 import type { CanyonModel } from '../data/canyon-lab.ts';
 import { isCourtSite } from '../data/court-wild.ts';
 import {
@@ -29,6 +28,7 @@ import type { MapLayer } from '../data/map-layer.ts';
 import { MINISTRY } from '../data/priest.ts';
 import { bodyScale } from '../data/unit-boost.ts';
 import { SOLDIER } from '../data/units.ts';
+import { SOLDIER_LOOK } from '../data/view-units.ts';
 import { ZT } from '../data/zombies.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { padRig } from '../heroes/rig-pad.ts';
@@ -46,7 +46,6 @@ import { clearSkyHalls, loadForge, needsForge, skyHall } from '../sky/match-view
 import { forestLod, forestUrl } from '../thornwood/files.ts';
 import { WoodlandLights } from '../thornwood/woodland-lights.ts';
 import { clearCourtHalls, courtHall, loadCourt, needsCourt } from '../tide/match-view.ts';
-import { soldierRate } from '../units/stat-mods.ts';
 import type { Soldier } from '../units/units.ts';
 import { groundY } from '../world/heights.ts';
 import { zHiddenByFog } from '../world/vision.ts';
@@ -54,6 +53,8 @@ import { Z, ZSTATE } from '../zombies/zombies.ts';
 import { coarseTwins } from './canyon-lod.ts';
 import { finishCanyon, pulseCanyon } from './canyon-surface.ts';
 import { canyonUrl } from './files.ts';
+import { hirePhase } from './hire-clock.ts';
+import { type Formation, formationFor } from './hire-formation.ts';
 import { heroLayout } from './rig-layout.ts';
 import { drawGiant, FieldRig } from './view.ts';
 
@@ -65,6 +66,7 @@ interface Pool {
   scale: number;
   stride: number;
   actors: FieldRig[];
+  formation?: Formation;
   used: number;
 }
 const pools = new Map<Role, Pool>();
@@ -103,6 +105,7 @@ async function loadOne(files: ModelLoader, item: CanyonModel): Promise<void> {
       clips,
       scale: item.scale,
       stride: item.actor.stride,
+      formation: await formationFor(key, root, clips),
       actors: [],
       key,
       used: 0,
@@ -243,19 +246,27 @@ export function drawHire(
   a: number,
   lag: number,
   frozen: boolean,
+  walk = 0,
+  attack = 0,
+  stopped = 0,
 ): void {
   const pool = pools.get(key);
   if (!pool || !s.alive) return;
+  const yaw = lerpAngle(s.pyaw, s.yaw, a);
+  const scale = pool.scale * bodyScale(s.def);
+  const step = (lerp(s.pph, s.ph, a) * SOLDIER.stride) / (TAU * pool.scale * pool.stride);
+  if (pool.formation && pool.used >= SOLDIER_LOOK.solo && pool.formation.body.n < pool.formation.body.max) {
+    const t = frozen ? stopped : Math.max(0, G.time - lag);
+    pool.formation.add(x, y, z, yaw, scale, t, step, hirePhase(s, lag, attack > 0), walk, attack);
+    return;
+  }
   const actor = next(pool);
   actor.root.position.set(x, y, z);
-  actor.root.rotation.y = lerpAngle(s.pyaw, s.yaw, a);
-  actor.root.scale.setScalar(pool.scale * bodyScale(s.def));
-  const step = (lerp(s.pph, s.ph, a) * SOLDIER.stride) / (TAU * pool.scale * pool.stride);
-  const rate = soldierRate(s);
-  const hit = FURNACE.contact + ((s.shotT > rate ? -s.cd : s.shotT) - lag) / rate;
+  actor.root.rotation.y = yaw;
+  actor.root.scale.setScalar(scale);
   const age = G.time - lag + MINISTRY.interval - s.healReady;
   const heal = key === 'ivory-priestess' && s.healReady > 0 && age >= 0 && age < 0.75 && s.shotT - lag > age;
-  const phase = heal ? 0.26 + age * 0.96 : Math.max(0, hit);
+  const phase = heal ? 0.26 + age * 0.96 : hirePhase(s, lag);
   const mode = heal ? ANIM.attack : s.mode;
   actor.pose(mode, step, phase, lag, null, frozen);
   lights.get(actor)?.update(G.time - lag, mode === ANIM.attack ? phase : -1);

@@ -1,5 +1,6 @@
 // The ground as five jaws. Each petal is a wedge of the ground hinged at the rim, its tip at the centre: earth and turf
 // on its back, gum and ribs of flesh inside, bent along its length like a finger.
+import { areaNormals } from '@wc3dev/procgeo';
 import { fbm, snoise } from '@wc3dev/render';
 import { attribute, float, mix, smoothstep, uniform, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
@@ -43,6 +44,43 @@ function bulge(k: number, u: number, v: number, inner: boolean, r: number): numb
   const rib = 1 + 0.13 * Math.sin(v * 46);
   return v > 0.97 ? 0 : -r * 0.15 * (1 - u ** 6) * (1 - 0.72 * Math.max(0, v)) * rib;
 }
+const SHEET = (NU + 1) * (NV + 1);
+const along = (j: number) => ROOT + (1 - ROOT) * (j / NV);
+function breadth(k: number, u: number, v: number): number {
+  const jag = 1 + 0.09 * Math.sin(v * 23 + k * 2 + (u > 0 ? 1.7 : 0)) + 0.05 * Math.sin(v * 51 + k);
+  return HALF * 1.03 * Math.max(0, 1 - Math.max(0, v)) ** 0.86 * (Math.abs(u) > 0.7 ? jag : 1);
+}
+
+/** The jagged outline, cup, soil and ribs are fixed on both faces, shared by every live instance. */
+function pattern(): Float64Array {
+  const out = new Float64Array(PETALS * SHEET * 4);
+  let i = 0;
+  for (let k = 0; k < PETALS; k++)
+    for (let j = 0; j <= NV; j++)
+      for (let n = 0; n <= NU; n++) {
+        const u = (n / NU) * 2 - 1;
+        const v = along(j);
+        const w = breadth(k, u, v);
+        out[i++] = u * w;
+        out[i++] = 0.3 * u * u * w;
+        out[i++] = bulge(k, u, v, false, 1);
+        out[i++] = bulge(k, u, v, true, 1);
+      }
+  return out;
+}
+const PATTERN = pattern();
+const arc = { c: 0, s: 0, ahead: 0, up: 0 };
+/** One centre line for every row. Contact points, teeth and the surface must follow the same curve. */
+function spine({ lift, bend, long }: Fold, r: number, v: number) {
+  const L = r * long;
+  const a = lift + bend * v;
+  const flat = Math.abs(bend) < 1e-3;
+  arc.c = Math.cos(a);
+  arc.s = Math.sin(a);
+  arc.ahead = flat ? Math.cos(lift) * v * L : (L * (arc.s - Math.sin(lift))) / bend;
+  arc.up = flat ? Math.sin(lift) * v * L : (L * (Math.cos(lift) - arc.c)) / bend;
+  return arc;
+}
 export class Petals {
   readonly mesh: T.Mesh;
   readonly glow = uniform(0);
@@ -54,6 +92,8 @@ export class Petals {
   yaw = 0;
   private readonly geo = new T.BufferGeometry();
   private readonly at: T.BufferAttribute;
+  private readonly normals: T.BufferAttribute;
+  private readonly triangles: Uint16Array;
 
   constructor() {
     const row = NU + 1;
@@ -70,9 +110,11 @@ export class Petals {
         for (let i = 0; i <= NU; i++) lay.set([(i / NU) * 2 - 1, j / NV, inner, sheetAt >> 1], v++ * 4);
     }
     this.geo.setAttribute('position', this.at);
-    this.geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage));
+    this.normals = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage);
+    this.geo.setAttribute('normal', this.normals);
     this.geo.setAttribute('aLay', new T.BufferAttribute(lay, 4));
-    this.geo.setIndex(index);
+    this.triangles = new Uint16Array(index);
+    this.geo.setIndex(new T.BufferAttribute(this.triangles, 1));
     this.mesh = new T.Mesh(this.geo, this.skin());
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
@@ -84,18 +126,12 @@ export class Petals {
   }
   /** A point of petal k: `u` -1..1 across, `v` 0..1 from hinge to tip, on its back or inside. */
   spot(k: number, u: number, v: number, inner: boolean): PetalSpot {
-    const { lift, bend, long } = this.folds[k];
+    const { lift } = this.folds[k];
     const { r } = this;
-    const L = r * long;
     const turn = this.turn(k);
     const [ox, oz] = [Math.sin(turn), Math.cos(turn)];
-    const a = lift + bend * v;
-    const flat = Math.abs(bend) < 1e-3;
-    const ahead = flat ? Math.cos(lift) * v * L : (L * (Math.sin(a) - Math.sin(lift))) / bend;
-    const up = flat ? Math.sin(lift) * v * L : (L * (Math.cos(lift) - Math.cos(a))) / bend;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    const jag = 1 + 0.09 * Math.sin(v * 23 + k * 2 + (u > 0 ? 1.7 : 0)) + 0.05 * Math.sin(v * 51 + k);
-    const w = r * HALF * 1.03 * Math.max(0, 1 - Math.max(0, v)) ** 0.86 * (Math.abs(u) > 0.7 ? jag : 1);
+    const { c, s, ahead, up } = spine(this.folds[k], r, v);
+    const w = r * breadth(k, u, v);
     const cup = 0.3 * u * u * w * Math.min(1, Math.abs(lift));
     const off = bulge(k, u, v, inner, r) - cup;
     const [bx, by, bz] = [ox * s, c, oz * s];
@@ -113,14 +149,43 @@ export class Petals {
   }
   /** Bends the mesh to the present folds. */
   shape(): void {
-    let i = 0;
-    for (let k = 0; k < PETALS; k++)
-      for (const inner of [false, true])
-        for (let j = 0; j <= NV; j++)
-          for (let n = 0; n <= NU; n++)
-            this.at.setXYZ(i++, ...this.spot(k, (n / NU) * 2 - 1, ROOT + (1 - ROOT) * (j / NV), inner).p);
+    const p = this.at.array as Float32Array;
+    for (let k = 0; k < PETALS; k++) this.fold(k, p);
+    areaNormals(p, this.triangles, this.normals.array as Float32Array);
     this.at.needsUpdate = true;
-    this.geo.computeVertexNormals();
+    this.normals.needsUpdate = true;
+  }
+  private fold(k: number, p: Float32Array): void {
+    const turn = this.turn(k);
+    const ox = Math.sin(turn);
+    const oz = Math.cos(turn);
+    const r = this.r;
+    const press = r * Math.min(1, Math.abs(this.folds[k].lift));
+    let i = k * SHEET * 4;
+    let a = k * SHEET * 6;
+    let b = a + SHEET * 3;
+    for (let j = 0; j <= NV; j++) {
+      const { c, s, ahead, up } = spine(this.folds[k], r, along(j));
+      const x = this.x + ox * (r - ahead);
+      const y = this.y + up;
+      const z = this.z + oz * (r - ahead);
+      const nx = ox * s;
+      const nz = oz * s;
+      for (let n = 0; n <= NU; n++) {
+        const t = r * PATTERN[i++];
+        const cup = press * PATTERN[i++];
+        const back = PATTERN[i++] - cup;
+        const inside = r * PATTERN[i++] - cup;
+        const px = x + oz * t;
+        const pz = z - ox * t;
+        p[a++] = px + nx * back;
+        p[a++] = y + c * back;
+        p[a++] = pz + nz * back;
+        p[b++] = px + nx * inside;
+        p[b++] = y + c * inside;
+        p[b++] = pz + nz * inside;
+      }
+    }
   }
   private skin(): T.MeshStandardNodeMaterial {
     const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide });

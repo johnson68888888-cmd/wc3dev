@@ -53,14 +53,14 @@ export function lineEnd(tx: number, ty: number, tz: number, travel: number, kind
 }
 
 /** Defer the first hit flash until the first visible round has arrived. Only read this step's rows. */
-export function awaitingRound(id: number, alpha: number): boolean {
+export function roundDue(id: number): number {
   let first = Number.POSITIVE_INFINITY;
   for (let j = 1; j <= rows.length; j++) {
     const a = rows[(next + rows.length - j) % rows.length];
     if (a.time !== G.time) break;
     if (a.target === id) first = Math.min(first, a.travel);
   }
-  return first !== Number.POSITIVE_INFINITY && alpha / SIM_HZ < first;
+  return first === Number.POSITIVE_INFINITY ? 0 : first * SIM_HZ;
 }
 
 function glints(a: Ray, t: number, fade: number, sniper: boolean): void {

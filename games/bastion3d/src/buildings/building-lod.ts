@@ -1,13 +1,24 @@
 // Each level reuses all GLB vertex channels. Only triangle indices change with detail.
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as THREE from 'three/webgpu';
+import { distantWorks } from '../data/building-study.ts';
 import { BUILDING_FX } from '../data/view.ts';
 
 const levels = new Map<THREE.BufferGeometry, readonly [THREE.BufferAttribute, THREE.BufferAttribute]>();
+let far = false;
 
 /** The original vertex buffers and bounding volumes cover both index sets. */
 export function buildingDetail({ lod }: { lod: number }): void {
-  for (const [geo, pair] of levels) geo.setIndex(pair[lod < 0.75 ? 1 : 0]);
+  const pick = far || lod < 0.75 ? 1 : 0;
+  for (const [geo, pair] of levels) geo.setIndex(pair[pick]);
+}
+
+/** Change every instance batch together, only on crossing a zoom threshold. */
+export function buildingDistance(distance: number, lod: number): void {
+  const next = distantWorks(distance, lod, far);
+  if (next === far) return;
+  far = next;
+  buildingDetail({ lod });
 }
 
 export interface DetailLevels {

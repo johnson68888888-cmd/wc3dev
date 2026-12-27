@@ -39,12 +39,12 @@ export class CourtPiece {
   /** Height its foot has over the ground at rest. */
   private readonly foot: number;
 
-  constructor(id: ArcaneId) {
+  constructor(id: ArcaneId, light: T.Node<'float'> | null = this.power) {
     this.id = id;
-    this.root.add(this.dress(id));
+    this.root.add(this.dress(id, light));
     const part = LOOSE[id];
     if (part) {
-      this.loose = this.dress(part.id);
+      this.loose = this.dress(part.id, light);
       if (id === 'T05') this.bow = hinge(this.loose);
       this.loose.position.set(0, part.y, part.z);
       this.root.add(this.loose);
@@ -53,14 +53,14 @@ export class CourtPiece {
     if (id === 'B06') this.root.add(portal());
     this.foot = id.startsWith('W') ? 0.7 - box.setFromObject(this.root).min.y : 0;
   }
-  private dress(id: string): T.Object3D {
+  private dress(id: string, light: T.Node<'float'> | null): T.Object3D {
     const own = arcaneModel(id).scene.clone();
     let mat: T.Material | undefined;
     own.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
       if (o.layers.isEnabled(0)) this.triangles += (o.geometry.index?.count ?? 0) / 3;
-      if (!(o.material instanceof T.MeshStandardMaterial)) return;
-      mat ??= coat(o.material, this.power, { warm: id === 'T02' || id === 'W03' || id === 'W06' });
+      if (!light || !(o.material instanceof T.MeshStandardMaterial)) return;
+      mat ??= coat(o.material, light, { warm: id === 'T02' || id === 'W03' || id === 'W06' });
       o.material = mat;
     });
     return own;

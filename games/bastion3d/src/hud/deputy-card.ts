@@ -68,8 +68,9 @@ const styles = Object.keys(DEPUTY_STYLE) as DeputyStyle[];
 export function setDeputy(level: DeputyLevel | 0): void {
   const d = playerDeputy();
   if ((d.on ? d.level : 0) === level) return;
-  const why = command(level ? { t: 'deputy', on: true, level } : { t: 'deputy', on: false });
-  if (!why && level === 4 && d.plans.length) msg(t`全托管已接管蓝图 · ${planStatus()}`);
+  const why = command(level ? { t: 'deputy', on: true, level } : { t: 'deputy', on: false }, () => {
+    if (level === 4 && playerDeputy().plans.length) msg(t`全托管已接管蓝图 · ${planStatus()}`);
+  });
   report(why);
 }
 
@@ -124,8 +125,9 @@ export function planButtons(): CardCmd[] {
       run: () => {
         if (d.reviewing) return;
         const n = d.plans.length;
-        const reason = command({ t: 'blueprint', op: 'recommend' });
-        if (!reason) msg(d.plans.length === n ? t`没有合适的防线` : t`防线已标出 · ${planStatus()}`);
+        const reason = command({ t: 'blueprint', op: 'recommend' }, () => {
+          msg(playerDeputy().plans.length === n ? t`没有合适的防线` : t`防线已标出 · ${planStatus()}`);
+        });
         report(reason);
       },
     },
@@ -139,8 +141,10 @@ export function planButtons(): CardCmd[] {
       tip: d.reviewing ? t`确认整份蓝图并开启副官` : t`先点击推荐防线生成预览`,
       run: () => {
         if (!d.reviewing) return;
-        const reason = command({ t: 'blueprint', op: 'accept' }) || (!d.on ? command({ t: 'deputy', on: true }) : '');
-        if (!reason) msg(planStatus());
+        const reason = command({ t: 'blueprint', op: 'accept' }, () => {
+          if (!playerDeputy().on) report(command({ t: 'deputy', on: true }, () => msg(planStatus())));
+          else msg(planStatus());
+        });
         report(reason);
       },
     },

@@ -1,4 +1,5 @@
 // One palette for the guardian and its sword. Unskinned strokes share the pipeline with zero weights.
+import { RibbonStream } from '@wc3dev/render';
 import {
   attribute,
   cameraPosition,
@@ -17,6 +18,8 @@ import * as T from 'three/webgpu';
 
 import { RIG_JOINTS } from '../data/hero-glb.ts';
 
+export const ribbons = new RibbonStream(7168);
+
 // Ordinary strokes have nonnegative opacity. The guardian stores its local normal and a signed fade instead.
 export const SPIRIT_TAG = -8;
 export const palette = Array.from({ length: RIG_JOINTS + 1 }, () => new T.Matrix4());
@@ -28,7 +31,7 @@ export function lightSpirit(strength: number, time: number, sword: number): void
 export function strokeMaterial(): T.MeshBasicNodeMaterial {
   const mat = new T.MeshBasicNodeMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, fog: false });
   mat.forceSinglePass = true;
-  const ink = attribute('color', 'vec4');
+  const { position, color: ink } = ribbons.vertex();
   const spirit = ink.w.lessThan(-4);
   // Each component encodes joint index + half of its skin weight.
   const binds = attribute('joints', 'vec4');
@@ -41,7 +44,7 @@ export function strokeMaterial(): T.MeshBasicNodeMaterial {
     .add(joints.element(ids.z.toUint()).mul(w.z))
     .add(joints.element(ids.w.toUint()).mul(w.w));
   const world = pose.mul(vec4(positionGeometry, 1)).xyz;
-  mat.positionNode = select(spirit, world, positionGeometry);
+  mat.positionNode = select(spirit, world, position);
   const normal = pose.mul(vec4(ink.xyz, 0)).xyz.normalize();
   const face = dot(normal, cameraPosition.sub(world).normalize());
   const rim = face.abs().oneMinus().max(0).pow(2.9);

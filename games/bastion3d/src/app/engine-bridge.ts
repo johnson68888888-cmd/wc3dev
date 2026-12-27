@@ -125,13 +125,15 @@ export async function loadTick(progress: number, stage: string): Promise<void> {
   if (!fastMode() && (open || !loaded)) await nextFrame();
 }
 
-let turn: Promise<void> = Promise.resolve();
+const now = Promise.resolve();
+let turn: Promise<void> = now;
 let sliceFrom = 0;
 /** Await before each piece of work of a few ms (a model made ready): behind the launcher the pieces share out over
  *  frames, however many are waiting; for a player who waits they run through. */
 export function menuTurn(): Promise<void> {
+  if (open || loaded || fastMode()) return now;
   turn = turn.then(async () => {
-    if (open || loaded || fastMode() || performance.now() - sliceFrom < LOAD.sliceMs) return;
+    if (open || loaded || performance.now() - sliceFrom < LOAD.sliceMs) return;
     await nextFrame();
     sliceFrom = performance.now();
   });
@@ -182,6 +184,12 @@ function ensureEngine(): Promise<EngineApi> {
   return loading;
 }
 
+/** Begin reading models while the first progress frame is presented, even on a slow GPU start. */
+function startEngine(): Promise<EngineApi> {
+  if (!loaded) setLoadProgress(20, t`载入渲染模块…`);
+  return ensureEngine();
+}
+
 /** Starts a new match from the launcher (booting the 3D engine lazily on the first launch). */
 export async function launchStartGame(diff: number, map: MapSpec, rules: GameRules): Promise<void> {
   openLoad({
@@ -192,10 +200,8 @@ export async function launchStartGame(diff: number, map: MapSpec, rules: GameRul
     diff,
     rules,
   });
-  if (!fastMode()) await nextFrame();
   try {
-    if (!loaded) await loadTick(20, t`载入渲染模块…`);
-    const api = await ensureEngine();
+    const api = await startEngine();
     await loadTick(44, t`生成地形与森林…`);
     await api.startGame(diff, map, rules);
     await api.pictureReady();
@@ -216,10 +222,8 @@ async function runLoad(title: string, sub: string, loadFn: (api: EngineApi) => P
     title,
     sub,
   });
-  if (!fastMode()) await nextFrame();
   try {
-    if (!loaded) await loadTick(24, t`载入渲染模块…`);
-    const api = await ensureEngine();
+    const api = await startEngine();
     await loadTick(48, t`还原地图与建筑…`);
     await loadFn(api);
     await api.pictureReady();
@@ -253,10 +257,8 @@ export async function launchPlayReplay(text: string): Promise<string> {
     stage: loaded ? t`解析回放…` : t`启动引擎…`,
     title: t`载入战场回放`,
   });
-  if (!fastMode()) await nextFrame();
   try {
-    if (!loaded) await loadTick(24, t`载入渲染模块…`);
-    const api = await ensureEngine();
+    const api = await startEngine();
     await loadTick(48, t`重建回放地图…`);
     const err = await api.playReplay(text);
     await api.pictureReady();

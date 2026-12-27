@@ -7,7 +7,7 @@ import { Box3, BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, 
 import { expect, test } from 'vitest';
 import { CITY_SCALE, STUDY_FINISH } from '../data/building-study.ts';
 import { COAST_GUN as gun } from '../data/shots.ts';
-import { buildingDetail, buildingGeometry, decodeLevels } from './building-lod.ts';
+import { buildingDetail, buildingDistance, buildingGeometry, decodeLevels } from './building-lod.ts';
 import { fitPort } from './dock-fit.ts';
 import { assembleCity, cityPart } from './fortify.ts';
 
@@ -67,6 +67,23 @@ test('every upgrade keeps the same base and adds height in both LODs and the sha
       previous = parts;
     }
   }
+});
+
+test('a distant spike line switches indices once and restores its close mesh', async () => {
+  const { geo, lod } = await packed('spike');
+  const { shadow } = buildingGeometry(geo, lod);
+  const high = geo.index;
+  const cast = shadow.index;
+  buildingDistance(100, 1);
+  expect(geo.index).toBe(high);
+  buildingDistance(180, 1);
+  expect(geo.index?.array).toBe(lod.low);
+  buildingDetail({ lod: 1 });
+  buildingDistance(100, 1);
+  expect(geo.index?.array).toBe(lod.low);
+  buildingDistance(38, 1);
+  expect(geo.index).toBe(high);
+  expect(shadow.index).toBe(cast);
 });
 
 test('the battery clears the hull, stands on land and can recoil in every direction', async () => {

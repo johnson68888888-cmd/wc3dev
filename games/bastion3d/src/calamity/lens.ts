@@ -35,6 +35,12 @@ export const floorY = (x: number, z: number): number => groundY(worldX(x), world
 export const manly = (own: number): number => own / LENS.k ** 0.55;
 /** The lenses of a match: one for each scale, about the middle of the map, so that all of one scale share one space. */
 const lenses = new Map<number, Lens>();
+/** Later blows at the same scale share the restored origin, exactly as before the save. Local pivots
+ * (for example a body growing at a nest) are private and must never replace a match lens. */
+export function rememberLens(lens: Lens): void {
+  if (lens.x === 0 && lens.z === 0) lenses.set(lens.k, lens);
+}
+
 export function matchLens(k: number): Lens {
   const lens = lenses.get(k) ?? { k, x: 0, z: 0 };
   lenses.set(k, lens);

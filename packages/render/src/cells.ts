@@ -84,6 +84,7 @@ export interface Eye {
 
 export class InstanceCells {
   readonly group = new Group();
+  readonly instanceCount: number;
   private readonly cells: Cell[] = [];
   private readonly squares: Square[] = [];
 
@@ -105,6 +106,7 @@ export class InstanceCells {
     o: CellOpts,
   ) {
     this.levels = levels;
+    this.instanceCount = matrices.length;
     const part = partsBox(levels);
     const all = Array.from(matrices.keys());
     const cell = (ids: readonly number[], square: readonly number[] = ids): Cell => {

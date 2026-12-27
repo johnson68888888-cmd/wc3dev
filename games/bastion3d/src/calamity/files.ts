@@ -32,7 +32,7 @@ export async function loadCalamities(): Promise<void> {
     model.scene.traverse((o) => {
       if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
     });
-    await coarseTwins(model.scene, id, lods[`../assets/calamity/${id}.lod`]);
+    await coarseTwins(model.scene, id, lods[`../assets/calamity/${id}.lod`], isFiend(id) && id !== 'coffin');
     ready.set(id, model);
   });
   await Promise.all([...all, loadRelics(loader), loadBloodSolids(loader), loader.done()]);

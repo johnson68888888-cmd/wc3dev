@@ -5,15 +5,18 @@ import * as THREE from 'three/webgpu';
 import type { Building } from '../buildings/buildings.ts';
 import { giantRing, isGiant } from '../data/lords.ts';
 import { bodyScale } from '../data/unit-boost.ts';
-import { UNIT_VIEW } from '../data/view-units.ts';
+import { CROWD_LOD } from '../data/view.ts';
+import { SOLDIER_LOOK, UNIT_VIEW } from '../data/view-units.ts';
 import { ZT } from '../data/zombies.ts';
 import { POINTED } from '../input/pointed.ts';
 import { sel, selZombieRow } from '../input/selection.ts';
+import { CAM } from '../render/camera.ts';
+import { inView } from '../render/in-view.ts';
 import { scene } from '../render/render.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { groundY } from '../world/heights.ts';
 import { Z, zRowOf } from '../zombies/zombies.ts';
-import { selectionRing } from './selection-ring.ts';
+import { distantRing, selectionRing } from './selection-ring.ts';
 import type { Soldier } from './units.ts';
 
 const { ring: RING, hoverRing } = UNIT_VIEW;
@@ -37,13 +40,19 @@ const RINGS = {
   overOwn: rings(hoverRing.own, hoverRing.opacity, 1),
   overFoe: rings(hoverRing.foe, hoverRing.opacity, 1),
 };
+const formations = [RINGS.own, RINGS.ai].map((r, i) => ({
+  ring: r,
+  near: r.mesh.geometry.index,
+  far: distantRing(i === 1),
+}));
 type RingKind = keyof typeof RINGS;
 /** Whose ring o wears. */
 const ringKind = (o: Building | Soldier): RingKind =>
   !isAlly(HUMAN, o.f) ? 'enemy' : o.f !== HUMAN || o.ai ? 'ai' : 'own';
 function ring(x: number, z: number, r: number, kind: RingKind, deep = r): void {
   const k = RINGS[kind];
-  if (k.n < k.max) setInstance(k.mesh, k.n++, x, groundY(x, z) + RING.y, z, 0, r, 1, deep);
+  if (k.n < k.max && inView(x, z, 1 + Math.max(r, deep)))
+    setInstance(k.mesh, k.n++, x, groundY(x, z) + RING.y, z, 0, r, 1, deep);
 }
 function zombieRing(i: number, a: number, kind: RingKind): void {
   const size = giantRing(Z.rank[i]) ?? ZT[Z.type[i]].rad * Z.sc[i] * FOE.perRad;
@@ -71,6 +80,17 @@ function hoverRingUnder(a: number): void {
   if (row >= 0) zombieRing(row, a, 'overFoe');
 }
 
+function formationRings(): void {
+  const lod = CROWD_LOD.panorama;
+  const mass = SOLDIER_LOOK.mass;
+  for (const { ring, near, far } of formations) {
+    const geo = ring.mesh.geometry;
+    const wide = geo.index === far;
+    const dense = ring.n >= (wide ? mass.leave : mass.enter);
+    const index = dense && CAM.dist >= (wide ? lod.near : lod.far) ? far : near;
+    if (geo.index !== index) geo.setIndex(index);
+  }
+}
 /** Per display frame, after the soldiers. */
 export function drawRings(a: number): void {
   for (const k of Object.values(RINGS)) k.n = 0;
@@ -79,5 +99,6 @@ export function drawRings(a: number): void {
   const foe = sel.z ? selZombieRow(sel.z) : -1;
   if (foe >= 0) zombieRing(foe, a, 'enemy');
   hoverRingUnder(a);
+  formationRings();
   for (const { mesh, n } of Object.values(RINGS)) showInstances(mesh, n);
 }

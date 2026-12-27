@@ -3,7 +3,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 it('the common models leave out every faction with a files.ts of its own', () => {
-  const common = readFileSync('games/bastion3d/src/render/gltf.ts', 'utf8');
+  const common = ['gltf', 'common-models']
+    .map((name) => readFileSync(`games/bastion3d/src/render/${name}.ts`, 'utf8'))
+    .join('\n');
   const own = readdirSync('games/bastion3d/src')
     .map((dir) => `games/bastion3d/src/${dir}/files.ts`)
     .filter((file) => existsSync(file))

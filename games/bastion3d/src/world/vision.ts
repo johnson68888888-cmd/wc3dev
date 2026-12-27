@@ -13,6 +13,7 @@ import { SOL } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
 import { CELL, gBld, gBlock, gLevel, HALF, LAYOUT, MAP, N } from './grid.ts';
 import { GY, groundYIdx } from './heights.ts';
+import { NEAR, noteShadow, RAY_STEP, resetShadow, treesOpaque } from './ray-cover.ts';
 
 /** Vision cells per map edge; VNN = VN * VN. Replaced by visionReset (live bindings). */
 export let VN = 0;
@@ -33,13 +34,8 @@ const see = (c: number): void => {
   vExplored[c] = 1;
 };
 
-// Line of sight: the ray from a source to a vision cell centre is sampled every RAY_STEP m on the 1 m grid and stops
-// at a tree / building cell or a cliff cell above the source's level. The source's surroundings and the target's own
-// cell never block, so one sees the face of a wall and walks out of a forest.
-// Shots (clearLine, shotCellBlocked) use the same cells, except that walls (a palisade is shot over) don't block them
-// and a high-ground shooter shoots over trees.
-const RAY_STEP = 0.5;
-const NEAR = 1.5;
+// Sample every half metre. Ignore the source neighbourhood and target cell. Trees, buildings and higher
+// cliffs block sight. Shots ignore walls and can pass above trees when fired downhill.
 const { tree: TREE, building: BUILDING, cliff: CLIFF } = CELL;
 /** ray scratch in a typed array: a module-level double written per call is a heap number each time */
 const RAY = new Float64Array(6);
@@ -48,22 +44,30 @@ let sLevel = 0;
 const NO_OWN = -2;
 /** building id whose footprint never blocks its own sight, NO_OWN for a soldier */
 let sOwn = NO_OWN;
-/** the ray is a shot's: walls don't block it */
-let sShot = false;
-/** the shot's source stands high above its target: trees don't block it */
-let sHigh = false;
+let sShot = false; // Walls do not block shots.
+let sHigh: boolean | undefined; // Lazily compare heights at the first tree.
+function clearsTrees(): boolean {
+  RAY[TX] = RAY[SX] + RAY[RDX];
+  RAY[TZ] = RAY[SZ] + RAY[RDZ];
+  groundYIdx(RAY, SX, RAY, SZ);
+  groundYIdx(RAY, TX, RAY, TZ, 1);
+  return GY[0] - GY[1] >= HIGH_GROUND.diff;
+}
 
 /** Whether the grid cell c blocks the current ray. */
 function blocks(c: number): boolean {
   const k = gBlock[c];
-  if (k === TREE) return !sHigh;
+  if (k === TREE) {
+    sHigh ??= clearsTrees();
+    return !sHigh;
+  }
   if (k === BUILDING) return gBld[c] !== sOwn && !(sShot && BLD[gBld[c]]?.def.wall === true);
   return k === CLIFF && gLevel[c] > sLevel;
 }
 
 /** Nothing between (sx, sz) and the point (sx, sz) + (rdx, rdz) blocks the ray. No arguments, so no double crosses
  *  the call (docs/rules/performance.md). */
-function march(): boolean {
+function march(remember = false): boolean {
   const sx = RAY[SX];
   const sz = RAY[SZ];
   const rdx = RAY[RDX];
@@ -77,7 +81,10 @@ function march(): boolean {
     const iz = Math.floor(sz + rdz * t + HALF);
     if (ix < 0 || iz < 0 || ix >= N || iz >= N) return false;
     const c = iz * N + ix;
-    if (c !== goal && blocks(c)) return false;
+    if (c !== goal && gBlock[c] !== CELL.free && blocks(c)) {
+      if (remember && (treesOpaque || gBlock[c] !== TREE)) noteShadow(sx, sz, ix, iz, i);
+      return false;
+    }
   }
   return true;
 }
@@ -96,40 +103,33 @@ export function clearLine(x0: number, z0: number, x1: number, z1: number, own = 
   RAY[SZ] = z0;
   RAY[RDX] = x1 - x0;
   RAY[RDZ] = z1 - z0;
-  return shotRay(own);
+  rayFrom(own);
+  return march();
 }
 
-/** clearLine from the point (src[xi], src[zi]) to (tx[ti], tz[ti]): hot callers pass arrays and indices, no doubles. */
-export function clearLineIdx(
-  src: ArrayLike<number>,
-  xi: number,
-  zi: number,
-  tx: ArrayLike<number>,
-  tz: ArrayLike<number>,
-  ti: number,
-  own: number,
-): boolean {
-  RAY[SX] = src[xi] as number;
-  RAY[SZ] = src[zi] as number;
-  RAY[RDX] = (tx[ti] as number) - (src[xi] as number);
-  RAY[RDZ] = (tz[ti] as number) - (src[zi] as number);
-  return shotRay(own);
+/** A search fires from one point. Set the origin, level, and owner once for all its candidates. */
+export function startRays(x: number, z: number, own: number, solid: boolean): void {
+  RAY[SX] = x;
+  RAY[SZ] = z;
+  rayFrom(own);
+  resetShadow(solid);
 }
 
-/** The shot along RAY from its source: sets the shot's level and height, then marches. */
-function shotRay(own: number): boolean {
+export function clearShotAt(i: number): boolean {
+  RAY[RDX] = Z.x[i] - RAY[SX];
+  RAY[RDZ] = Z.z[i] - RAY[SZ];
+  sHigh = treesOpaque ? false : undefined;
+  return march(true);
+}
+
+function rayFrom(own: number): void {
   const x0 = RAY[SX];
   const z0 = RAY[SZ];
   const g = Math.floor(z0 + HALF) * N + Math.floor(x0 + HALF);
   sOwn = own;
   sLevel = g >= 0 && g < N * N ? gLevel[g] : 0;
   sShot = true;
-  RAY[TX] = x0 + RAY[RDX];
-  RAY[TZ] = z0 + RAY[RDZ];
-  groundYIdx(RAY, SX, RAY, SZ);
-  groundYIdx(RAY, TX, RAY, TZ, 1);
-  sHigh = GY[0] - GY[1] >= HIGH_GROUND.diff;
-  return march();
+  sHigh = undefined;
 }
 
 /** Whether grid cell c stops a shot fired from cell c0; `high`: the shooter ignores trees. For a flying projectile
@@ -266,16 +266,12 @@ export function explored(x: number, z: number): boolean {
   const c = visionCell(x, z);
   return c >= 0 && vExplored[c] === 1;
 }
-
 /** Zombie row i stands in sight. */
 export const zInSight = (i: number): boolean => inSight(Z.x[i], Z.z[i]);
-
 /** The 3D view skips zombie row i (corpses and the boss included): fog is on and it stands out of sight. */
 export const zHiddenByFog = (i: number): boolean => !zInSight(i);
-
 /** Fog of war is on this frame: read once per frame, then test rows with zHiddenByFogFast. */
 export const zFogFrame = (): boolean => fogOn();
-
 /** zHiddenByFog for a caller that has checked zFogFrame() (fog on): skips the per-row fog check. */
 export function zHiddenByFogFast(i: number): boolean {
   const c = visionCell(Z.x[i], Z.z[i]);
@@ -289,10 +285,15 @@ export interface VisionSave {
 
 export const visionSave = (): VisionSave => ({ explored: vExplored.slice(), visible: vVisible.slice() });
 
+/** Notify the fog renderer after a new pair of vision grids arrives. */
+export function visionReceived(): void {
+  visionVer++;
+}
+
 /** Restores a saved grid; the map must be on the grid already (useMap). */
 export function visionLoad(s: VisionSave): void {
   visionReset();
   vExplored.set(s.explored);
   vVisible.set(s.visible);
-  visionVer++;
+  visionReceived();
 }

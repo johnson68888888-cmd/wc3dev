@@ -1,6 +1,7 @@
 // The player's own machines on screen: one of each model waits from the start so that its shaders are ready, bodies of
 // the fallen are used again, and each follows its building: rising while it is built, dark under a sign when its
 // current is gone.
+import { partSignal } from '@wc3dev/render';
 import * as T from 'three/webgpu';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { riseFx, wearFx } from '../buildings/rise-fx.ts';
@@ -12,8 +13,10 @@ import { FORGE_SIZE } from '../data/sky-units.ts';
 import { isTower } from '../data/sky-war.ts';
 import { type Flame, removeFlame } from '../fire/flames.ts';
 import { inView } from '../render/in-view.ts';
+import { Mechanisms } from '../render/mechanisms.ts';
 import { scene } from '../render/render.ts';
 import { hasSky, skyModel } from './files.ts';
+import { machineIndex } from './gear-lod.ts';
 import { WORKS, type Works, worksOf } from './grid.ts';
 import { Machine } from './machine.ts';
 import { mendable } from './plants.ts';
@@ -32,6 +35,7 @@ interface Body {
 }
 export const MECH_MODELS: readonly Id[] = Object.values(MECH_TABLE).map((d) => d.mech.id);
 const spare = new Map<Id, Machine[]>();
+const copies = new Mechanisms<Id>();
 const bodies = new Map<number, Body>();
 const domes = new T.Group();
 const shields: Dome[] = [];
@@ -59,7 +63,11 @@ let signs: { cut: T.SpriteMaterial; off: T.SpriteMaterial } | undefined;
 /** One of every machine stands unseen in the scene before the map opens. */
 export function prepareMechs(): void {
   signs = { cut: sign('#ff5a3c'), off: sign('#b9bdc6') };
-  for (const id of MECH_MODELS) give(id, build(id));
+  for (const id of MECH_MODELS) {
+    const m = new Machine(id, partSignal);
+    copies.prepare(id, m.root, machineIndex);
+    give(id, m);
+  }
   for (let k = 0; k < (MECH_TABLE['aegis-spire'].mech.cap ?? 1); k++) {
     const d = new Dome();
     shields.push(d);
@@ -67,17 +75,12 @@ export function prepareMechs(): void {
   }
   scene.add(domes);
 }
-function build(id: Id): Machine {
-  const m = new Machine(id);
-  scene.add(m.root);
-  return m;
-}
 function give(id: Id, m: Machine): void {
   m.root.visible = false;
   spare.set(id, [...(spare.get(id) ?? []), m]);
 }
 function raise(b: Building, id: Id): Body {
-  const m = spare.get(id)?.pop() ?? build(id);
+  const m = spare.get(id)?.pop() ?? new Machine(id, null);
   m.place(b.x, b.z, 0);
   m.glow.value = m.charge = 0;
   const mark = new T.Sprite(signs?.cut);
@@ -139,6 +142,11 @@ export function mechFrame(dt: number): Plant[] {
   }
   drawShields();
   return seen;
+}
+/** Publish after ForgeView has moved the plants and read every muzzle. */
+export function drawMechs(): void {
+  for (const { b, m } of bodies.values()) if (b.def.mech) copies.pose(b.def.mech.id, m.root, m.glow.value);
+  copies.finish();
 }
 function drawShields(): void {
   const up = WORKS.filter((w) => BLD[w.id].def.mech?.id === 'P06');

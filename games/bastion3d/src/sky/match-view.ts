@@ -20,7 +20,7 @@ import type { Emperor } from './emperor.ts';
 import { loadSky } from './files.ts';
 import { ForgeView } from './forge-view.ts';
 import { Machine } from './machine.ts';
-import { MECH_MODELS, mechFrame, prepareMechs } from './mech-view.ts';
+import { drawMechs, MECH_MODELS, mechFrame, prepareMechs } from './mech-view.ts';
 import { gridLines } from './plants.ts';
 import { FIGHTERS } from './roster.ts';
 import { Plant } from './works.ts';
@@ -64,7 +64,10 @@ export async function loadForge(): Promise<void> {
   }
   prepareMechs();
   scene.add(view.group);
-  addGuestView((gdt, a) => view.frame(gdt, a));
+  addGuestView((gdt, a) => {
+    view.frame(gdt, a);
+    drawMechs();
+  });
 }
 
 const foot = ({ x, z }: { x: number; z: number }) => ({ x, y: groundY(x, z), z });

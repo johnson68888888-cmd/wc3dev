@@ -2,7 +2,7 @@
 // water that leap from body to body, and mines that set each other off.
 import { hypot } from '@wc3dev/core';
 import { TIDE } from '../data/tide.ts';
-import { type Foe, foe, foesNear, type Patient, patients, restore, shove } from '../units/foes.ts';
+import { type Foe, foe, foesNear, nearestBody, type Patient, patients, restore, shove } from '../units/foes.ts';
 import { type Cast, cast, type Member, splash } from './court.ts';
 import { hurt, stun, swing } from './foes.ts';
 
@@ -81,7 +81,7 @@ function land(c: Cast, q: Foe): void {
 export function arcStep(c: Cast): void {
   const { hop, jumps, leap, fade } = TIDE.arc;
   while (c.end < 0 && c.t >= c.stage * hop) {
-    const q = c.stage ? foesNear(c.f, c.x, c.z, leap).find((o) => !c.struck.has(o.key)) : foe(c.by.mark);
+    const q = c.stage ? nearestBody(c.f, c.x, c.z, leap, c.struck) : foe(c.by.mark);
     if (!q || c.stage > jumps) {
       c.end = c.t;
       return;

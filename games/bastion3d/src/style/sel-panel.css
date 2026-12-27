@@ -242,3 +242,23 @@
     }
   }
 }
+#sel .troop-skills {
+  & strong {
+    font: 700 15px var(--f-title);
+    color: var(--title);
+  }
+  & .stab {
+    grid-template-columns: 1fr;
+    row-gap: 8px;
+  }
+  & dd {
+    color: var(--gold);
+  }
+}
+#sel .troop-stats .stab {
+  margin-top: 0;
+  row-gap: 2px;
+  & dt {
+    font-size: 11.5px;
+  }
+}

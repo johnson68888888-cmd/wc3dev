@@ -74,6 +74,14 @@ export const WATCH = {
   priority: { wave: 1, camp: 2, alert: 3, ultimate: 4 },
 } as const;
 export const MAX_FRAME_STEPS = 8;
+/** Switch once per live match. Count only whole simulation steps against the CPU budget. */
+export const BATTLE_THREAD = {
+  attackers: 3000,
+  soldiers: 320,
+  budgetMs: 4,
+  pressure: 10,
+  timeoutMs: 15000,
+} as const;
 
 /** Volume sliders: sfx bus, the pref that keeps it, label; 0–100 % in `VOLUME_STEP` steps. */
 export const VOLUMES = [

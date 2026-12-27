@@ -1,6 +1,7 @@
 // Textured appearances in CROWD_LOOKS type/variant order, each with a coarse distant twin and shadow caster.
 // The leader and the champion stand in until their actors of the legion have loaded.
 import type { Crowd } from '@wc3dev/figure';
+import type { BufferAttribute } from 'three/webgpu';
 import bloat from '../assets/models/bloat.glb?url';
 import bloatLow from '../assets/models/bloat.lod?url';
 import breaker from '../assets/models/breaker.glb?url';
@@ -30,9 +31,22 @@ import { CROWD_LOOKS } from '../data/crowd-variants.ts';
 import { Z_TRACK_ID } from '../data/motion/tracks.ts';
 import { ZT } from '../data/zombies.ts';
 import { installFigure } from '../render/figure-glb.ts';
-import { distantCrowd, loadLod } from '../render/figure-lod.ts';
+import { armyIndex, distantCrowd, loadLod } from '../render/figure-lod.ts';
 
 const models = { walker, coat, leader, bloat, ram, runner, elite, fat: fatty, champion, spitter, breaker, witch };
+const horizon: Partial<Record<keyof typeof models, string>> = {
+  walker: 'walker-a',
+  coat: 'walker-b',
+  runner: 'runner',
+  fat: 'fatty',
+};
+
+/** The last two levels share every vertex and the same animation buffer. */
+export interface Horizon {
+  crowd: Crowd;
+  normal: BufferAttribute;
+  far: BufferAttribute;
+}
 const coarse = {
   walker: walkerLow,
   coat: coatLow,
@@ -53,14 +67,22 @@ const rims = [
   [0.06, 0.11, 0.04],
 ] as const;
 /** Installs every near look and returns their distant twins. The lone Father casts its own full shadow. */
-export async function loadCrowdModels(crowds: Crowd[][], winged: Crowd): Promise<Crowd[][]> {
+export async function loadCrowdModels(
+  crowds: Crowd[][],
+  winged: Crowd,
+): Promise<{ distant: Crowd[][]; mass: (Crowd | undefined)[][]; views: Horizon[] }> {
+  const views: Horizon[] = [];
+  const mass: (Crowd | undefined)[][] = crowds.map(() => []);
   const fatherReady = installFigure(winged, 'father', father, { rate: 1, rim: rims[2], relief: true, zombie: true });
   const distant = await Promise.all(
     CROWD_LOOKS.map((row, t) =>
       Promise.all(
         row.map(async (key, i) => {
-          const [index] = await Promise.all([
+          const model = horizon[key];
+          const [index, tiny, far] = await Promise.all([
             loadLod(coarse[key]),
+            model ? armyIndex(model, 'mass') : undefined,
+            model ? armyIndex(model, 'horizon') : undefined,
             installFigure(crowds[t][i], key, models[key], {
               rate: ZT[t].rate,
               rim: rims[t],
@@ -69,6 +91,11 @@ export async function loadCrowdModels(crowds: Crowd[][], winged: Crowd): Promise
             }),
           ]);
           crowds[t][i].shadowFrom(index);
+          if (tiny && far) {
+            const crowd = distantCrowd(crowds[t][i], tiny);
+            mass[t][i] = crowd;
+            views.push({ crowd, normal: tiny, far });
+          }
           return distantCrowd(crowds[t][i], index);
         }),
       ),
@@ -76,5 +103,5 @@ export async function loadCrowdModels(crowds: Crowd[][], winged: Crowd): Promise
   );
   await fatherReady;
   winged.mesh.castShadow = true;
-  return distant;
+  return { distant, mass, views };
 }

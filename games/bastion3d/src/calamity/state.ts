@@ -3,6 +3,7 @@
 import type { Hasher } from '@wc3dev/core';
 import { ARENA, clearArena } from './arena.ts';
 import type { Calamity } from './calamity.ts';
+import { rememberLens } from './lens.ts';
 import { LAIRS, type Nest } from './nest.ts';
 import { Coffin, Retinue } from './retinue.ts';
 import { HUNTERS } from './roll.ts';
@@ -23,7 +24,11 @@ export function calamityLoad(save: CalamitySave): void {
   calamityReset();
   Object.assign(ARENA, save.arena);
   LAIRS.push(...save.lairs);
+  for (const o of ARENA.omens) rememberLens(o.lens);
+  for (const d of ARENA.due) rememberLens(d.hand.lens);
+  for (const n of LAIRS) rememberLens(n.lens);
   for (const row of save.hunters) {
+    rememberLens(row.hand.lens);
     const m = revive(ROSTER[row.form], row);
     if (m instanceof PaleWidow) {
       const { servants, coffins } = m.retinue;

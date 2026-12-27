@@ -17,9 +17,10 @@ import { gateAt, travelGate } from '../scenario/gates.ts';
 import { siteApproach } from '../scenario/site-approach.ts';
 import { isAlly } from '../sim/faction.ts';
 import { G, soldierSpd } from '../sim/game-state.ts';
-import { losFree, nearestFree, type Path } from '../world/flow.ts';
+import { nearestFree } from '../world/flow.ts';
 import { blockedAt, CELL, cellIdx, cellX, cellZ, gBlock } from '../world/grid.ts';
 import { mend } from './ailments.ts';
+import { FormationPaths, squadPaths } from './formation-paths.ts';
 import { formationSlots } from './formation-slots.ts';
 import { type Soldier, TASK, uGo, uPath } from './units.ts';
 
@@ -140,41 +141,11 @@ export function uStuckCheck(s: Soldier, dt: number, moved: number): void {
   else if (s.task !== FLEE || !flee(s)) uGo(s);
 }
 
-type GroupPath = { sx: number; sz: number; path: Path };
-const GROUP_R2 = 12 * 12;
-
-/** Reuses a cluster leader's A* path (or direct LOS line) so 40-unit group orders run ~1 A* instead of 40. */
-function sharePath(s: Soldier, tx: number, tz: number, leaders: readonly GroupPath[]): boolean {
-  if (losFree(s.x, s.z, tx, tz, s.f)) {
-    s.path = [[tx, tz]];
-    s.pi = 0;
-    s.stuck = 0;
-    return true;
-  }
-  for (let i = 0; i < leaders.length; i++) {
-    const L = leaders[i] as GroupPath;
-    if ((s.x - L.sx) ** 2 + (s.z - L.sz) ** 2 > GROUP_R2) continue;
-    const p = L.path;
-    const w0 = p[0] as [number, number];
-    const prev = p[p.length - 2] as [number, number];
-    if (!losFree(s.x, s.z, w0[0], w0[1], s.f) || !losFree(prev[0], prev[1], tx, tz, s.f)) continue;
-    const copy = p.slice();
-    copy[copy.length - 1] = [tx, tz];
-    s.path = copy;
-    s.pi = 0;
-    s.stuck = 0;
-    return true;
-  }
-  return false;
-}
-
 /** Soldier s walks to its own goal (tx, tz) on a point order; a patrol runs between there and where s stands. */
-function goTo(s: Soldier, kind: OrderKind, tx: number, tz: number, leaders?: GroupPath[]): void {
+function goTo(s: Soldier, kind: OrderKind, tx: number, tz: number, paths?: FormationPaths): void {
   setOrder(s.order, kind, tx, tz, s.x, s.z);
-  if (!leaders || !sharePath(s, tx, tz, leaders)) {
-    uGo(s);
-    if (leaders && s.path && s.path.length >= 2) leaders.push({ sx: s.x, sz: s.z, path: s.path });
-  }
+  if (paths) paths.add(s, tx, tz);
+  else uGo(s);
   s.tid = -1;
   s.task = POST;
   s.enter = -1;
@@ -244,7 +215,7 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
   if (Array.isArray(units) && units.length === 1 && !queued && !blockedAt(x, z)) {
     const s: Soldier = units[0];
     if (s.alive) {
-      goTo(s, kind, x, z);
+      goTo(s, kind, x, z, squadPaths);
       s.qn = 0;
     }
     return;
@@ -274,16 +245,17 @@ export function uOrder(units: Iterable<Soldier>, kind: OrderKind, x: number, z: 
     list.map((s) => s.def.melee === true),
   );
   const gate = kind === 'move' ? gateAt(x, z) : -1;
-  const leaders: GroupPath[] | undefined = n > 1 ? [] : undefined;
+  const paths = n > 1 ? new FormationPaths(n) : undefined;
   for (const [i, s] of list.entries()) {
     const ox = slots[i].col * sp;
     const oz = -slots[i].row * sp;
     const [tx, tz] = freeGoal(x + ox * ca + oz * sa, z - ox * sa + oz * ca, x, z, s, queued);
     if (queued && enqueue(s, kind, tx, tz, gate)) continue;
-    goTo(s, kind, tx, tz, leaders);
+    goTo(s, kind, tx, tz, paths);
     s.order.target = gate;
     s.qn = 0;
   }
+  paths?.finish();
 }
 
 /** (tx, tz), or the nearest free cell when it is blocked, or the fallback when none is near. */

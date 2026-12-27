@@ -40,6 +40,7 @@ export function walkerStep(slot: number, id: number, x: number, z: number): bool
   }
   const dx = x - lastX[slot];
   const dz = z - lastZ[slot];
+  if (dx === 0 && dz === 0) return false;
   const d = Math.sqrt(dx * dx + dz * dz);
   lastX[slot] = x;
   lastZ[slot] = z;

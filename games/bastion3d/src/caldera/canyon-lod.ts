@@ -12,7 +12,7 @@ const lodUrl = (key: string): string | undefined => lods[`../assets/canyon/${key
 
 /** Names of the twins, so a cloned root finds its own. */
 export const FAR_BODY = 'coarse-body';
-const CASTER = 'coarse-shadow';
+export const CASTER = 'coarse-shadow';
 /** The models whose twin also draws at a distance. Not the dragon emperor's: his coarse wings melt into one sheet. */
 const FAR_KEYS: ReadonlySet<string> = new Set([
   'wolf',
@@ -57,6 +57,10 @@ export function heavyMeshes(root: T.Object3D): T.Mesh[] {
   return meshes;
 }
 
+const reduced = new WeakMap<T.BufferGeometry, T.BufferAttribute>();
+/** Distant rigid copies use the same reduced index as their shadow. */
+export const coarseIndex = (g: T.BufferGeometry): T.BufferAttribute | undefined => reduced.get(g);
+
 /** The same vertices and skin as `geo`, drawn with the coarse `index`. */
 function coarseGeometry(geo: T.BufferGeometry, index: T.BufferAttribute): T.BufferGeometry {
   const out = new T.BufferGeometry();
@@ -82,20 +86,27 @@ function twin(body: T.Mesh, geo: T.BufferGeometry, name: string): T.Mesh {
   return m;
 }
 
-/** Gives `root` (finished by finishCanyon) its coarse shadow caster, and for the wolf a hidden distant body. */
-export async function coarseTwins(root: T.Group, key: string, url = lodUrl(key)): Promise<void> {
+/** The model's own catalogue can opt in when ids overlap across factions. */
+export async function coarseTwins(
+  root: T.Group,
+  key: string,
+  url = lodUrl(key),
+  distant = FAR_KEYS.has(key),
+): Promise<void> {
   if (!url) return;
   const bodies = heavyMeshes(root);
   const source = bodies[0]?.geometry;
   if (!source) return;
-  const geo = coarseGeometry(source, await loadLod(url, source.attributes.position.count));
+  const index = await loadLod(url, source.attributes.position.count);
+  reduced.set(source, index);
+  const geo = coarseGeometry(source, index);
   for (const body of bodies) {
     const caster = twin(body, geo, CASTER);
     caster.layers.set(SHADOW_LAYER);
     caster.castShadow = true;
     caster.receiveShadow = false;
     body.castShadow = false;
-    if (!FAR_KEYS.has(key)) continue;
+    if (!distant) continue;
     const far = twin(body, geo, FAR_BODY);
     far.castShadow = false;
     far.receiveShadow = body.receiveShadow;

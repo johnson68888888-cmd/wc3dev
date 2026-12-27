@@ -85,7 +85,10 @@ function cultivate(b: Building, view: SiteView, prop: string, unit: HostType) {
   chamber.step({ t: G.time, age, share: age / (due - start), wake, exit, gone });
 }
 function step(b: Building, view: SiteView, dt: number) {
-  if (view.fort) return view.fort.step(b, G.time, dt);
+  if (view.fort) {
+    view.fort.step(b, G.time, dt);
+    return view.fort.submit();
+  }
   if (view.motion) return view.motion.step(dt, siteRunning(b));
   if (b.host && HOST[b.host - 1].boss) {
     const rite = BRANCHES.find((r) => r.temple === view.obj.name);
@@ -96,6 +99,13 @@ function step(b: Building, view: SiteView, dt: number) {
   const elapsed = Math.max(0, G.time - order.start);
   works.factory(view.obj, view.obj.name, elapsed, Math.min(1, elapsed / (order.end - order.start)));
 }
+/** Reuse the last pose while the structure crumples, without firing or venting again. */
+export function fallingSite(group: T.Group): void {
+  sites.get(group)?.fort?.submit();
+}
+export function finishSites(): void {
+  forts.finish();
+}
 export function hasSite(group: T.Group): boolean {
   return sites.has(group);
 }
@@ -103,7 +113,6 @@ export function detachSite(group: T.Group): void {
   const view = sites.get(group);
   view?.motion?.dispose();
   if (view) strikeStage(view);
-  view?.fort?.dispose();
   view?.obj.removeFromParent();
   sites.delete(group);
 }
@@ -131,7 +140,7 @@ function build(id: string, b: Building, group: T.Group): SiteView | undefined {
   const obj = data.scene.clone();
   obj.name = id;
   const motion = works.includes(id) ? works.mount(obj, id) : undefined;
-  const fort = forts.includes(id) ? forts.mount(obj, id) : undefined;
+  const fort = id !== 'D01' && forts.includes(id) ? forts.mount(obj, id) : undefined;
   if (!fort) {
     const facing = productionPose(b)?.facing ?? Math.PI / 2;
     obj.rotation.y = -Math.round(facing / (Math.PI / 2)) * (Math.PI / 2);

@@ -7,6 +7,9 @@ const SPAN = HEAT_EDGE / 2 - 2;
 const COOL = [1.15, 4.6, 2.1] as const;
 /** Colder than this shows nothing. */
 const COLD = 0.004;
+// Contiguous blocks wrap with the texture. Keep tiny residues for at() and subsequent partial reheats.
+const SHIFT = 5;
+const STRIP = 1 << SHIFT;
 
 const wrap = (i: number) => i & (HEAT_EDGE - 1);
 
@@ -16,6 +19,10 @@ export class HeatField {
   private readonly heat = new Float32Array(HEAT_EDGE * HEAT_EDGE);
   private readonly char = new Float32Array(HEAT_EDGE * HEAT_EDGE);
   private readonly melt = new Float32Array(HEAT_EDGE * HEAT_EDGE);
+  private readonly active = new Uint8Array((HEAT_EDGE * HEAT_EDGE) >> SHIFT);
+  private readonly strips = new Uint16Array(this.active.length);
+  private count = 0;
+  private upload = true;
   private cx = 0;
   private cz = 0;
   /** Any cell still warm or charred. */
@@ -27,6 +34,9 @@ export class HeatField {
   }
 
   clear(): void {
+    this.active.fill(0);
+    this.count = 0;
+    this.upload = true;
     this.heat.fill(0);
     this.char.fill(0);
     this.melt.fill(0);
@@ -55,22 +65,40 @@ export class HeatField {
       this.heat[k] = this.char[k] = this.melt[k] = 0;
   }
 
-  cool(dt: number): void {
-    const { heat, char, melt, bytes, fade } = this;
+  /** Decays touched strips. Returns whether the GPU needs an upload, including the last clear. */
+  cool(dt: number): boolean {
+    const { heat, char, melt, bytes, fade, strips } = this;
     const a = Math.exp(-dt / fade[0]);
     const b = Math.exp(-dt / fade[1]);
     const c = Math.exp(-dt / fade[2]);
     let top = 0;
-    for (let i = 0, k = 0; i < heat.length; i++, k += 4) {
-      heat[i] *= a;
-      char[i] *= b;
-      melt[i] *= c;
-      top = Math.max(top, char[i], melt[i]);
-      bytes[k] = heat[i] * 255;
-      bytes[k + 1] = char[i] * 255;
-      bytes[k + 2] = melt[i] * 255;
+    let end = 0;
+    let changed = +this.upload;
+    for (let j = 0; j < this.count; j++) {
+      const block = strips[j];
+      const from = block << SHIFT;
+      let hot = 0;
+      for (let i = from, k = from * 4; i < from + STRIP; i++, k += 4) {
+        heat[i] *= a;
+        char[i] *= b;
+        melt[i] *= c;
+        top = Math.max(top, char[i], melt[i]);
+        hot = Math.max(hot, heat[i], char[i], melt[i]);
+        const r = (heat[i] * 255) & 255;
+        const g = (char[i] * 255) & 255;
+        const blue = (melt[i] * 255) & 255;
+        changed |= (r ^ bytes[k]) | (g ^ bytes[k + 1]) | (blue ^ bytes[k + 2]);
+        bytes[k] = r;
+        bytes[k + 1] = g;
+        bytes[k + 2] = blue;
+      }
+      if (hot) strips[end++] = block;
+      else this.active[block] = 0;
     }
+    this.count = end;
     this.alive = top > COLD;
+    this.upload = false;
+    return !!changed;
   }
 
   /** Heat now in the cell holding world (x, z), 0 outside the window. */
@@ -83,6 +111,11 @@ export class HeatField {
 
   private raise(ix: number, iz: number, heat: number, melt: number, gain: number, soot: number): void {
     const k = wrap(iz) * HEAT_EDGE + wrap(ix);
+    const block = k >> SHIFT;
+    if (!this.active[block]) {
+      this.active[block] = 1;
+      this.strips[this.count++] = block;
+    }
     if (heat > this.heat[k]) this.heat[k] += (heat - this.heat[k]) * gain;
     if (soot > this.char[k]) this.char[k] += (soot - this.char[k]) * gain;
     if (melt > this.melt[k]) this.melt[k] += (melt - this.melt[k]) * gain;

@@ -8,5 +8,5 @@ export type { CastKind } from './fx-magic.ts';
 export type { FanfareKind } from './fx-ui.ts';
 export type { MusicMood } from './music-score.ts';
 export { Sfx, type SfxBus } from './sfx.ts';
-export type { Surface, WeatherKind } from './sfx-data.ts';
+export { MIN_SPOT_GAIN, type Surface, type WeatherKind } from './sfx-data.ts';
 export { type Spot, spatial } from './spatial.ts';

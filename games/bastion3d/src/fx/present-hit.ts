@@ -16,7 +16,6 @@ import { inSight } from '../world/vision.ts';
 import { forgeContact, forgeWaveStart, sunFinish, sunStart } from './awakening-view.ts';
 import { keepVerse } from './father-rites.ts';
 import { floatText } from './float-text.ts';
-import { floatDamageText } from './float-text-logic.ts';
 import { type OnEvent, play } from './fx-play.ts';
 import { lineEnd, lineStart } from './line-impact.ts';
 import { hitFx } from './present-logic.ts';
@@ -55,8 +54,7 @@ export const HIT_ON: readonly [number, OnEvent][] = [
     (x, y, z, v, id) => {
       const type = hitType(id);
       play(hitFx(v, type, false), x, y, z);
-      if (PREFS.dmgText && textSeen(x, z))
-        floatText(x, y, z, floatDamageText(v, 'hit'), 'hit', v, type, hitTarget(id), sideHit(id));
+      if (PREFS.dmgText && textSeen(x, z)) floatText(x, y, z, '', 'hit', v, type, hitTarget(id), sideHit(id));
     },
   ],
   [
@@ -65,8 +63,7 @@ export const HIT_ON: readonly [number, OnEvent][] = [
       const type = hitType(id);
       play(hitFx(v, type, true), x, y, z);
       if (!Snd.atlasReady) hitAt(x, z, true);
-      if (PREFS.critText && textSeen(x, z))
-        floatText(x, y, z, floatDamageText(v, 'crit'), 'crit', v, type, hitTarget(id));
+      if (PREFS.critText && textSeen(x, z)) floatText(x, y, z, '', 'crit', v, type, hitTarget(id));
     },
   ],
   [E.hordeFed, (x, y, z, v) => PREFS.dmgText && textSeen(x, z) && floatText(x, y, z, t`腐肉 +${v}`, 'miss')],

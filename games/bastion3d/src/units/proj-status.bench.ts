@@ -3,6 +3,7 @@
 import { machineScale, simAllocBytes } from '@wc3dev/devtools/bench';
 import { expect, test } from 'vitest';
 import { projSetup, projStep, statusSetup, statusStep } from '../dev/proj-status-fixture.ts';
+import { PROJ_MAX } from './proj-store.ts';
 
 /** Desktop budgets per 20 Hz step, ms: ≈ 3× the time measured on the reference machine (0.03 and 0.02 ms). */
 const PROJ_BUDGET_MS = 0.1;
@@ -11,7 +12,7 @@ const STATUS_BUDGET_MS = 0.08;
 const ALLOC_BUDGET = 4 * 1024;
 const FIXTURE = 'games/bastion3d/src/dev/proj-status-fixture.ts';
 
-test('stepProjs, 600 projectiles over 3000 zombies', async ({ bench }) => {
+test(`stepProjs, ${PROJ_MAX} projectiles over 3000 zombies`, async ({ bench }) => {
   projSetup();
   const budget = PROJ_BUDGET_MS * machineScale();
   const ms = (await bench('stepProjs', projStep).run({ time: 2000 })).latency.p50;

@@ -10,7 +10,7 @@ import { DEEDS } from './acts.ts';
 import { flyShots } from './flight.ts';
 import type { Mage } from './mage.ts';
 import { atEase } from './mage-kit.ts';
-import { clearMarks, pair } from './marks.ts';
+import { clearMarks, EMBERS, FROST, pair, SEALS } from './marks.ts';
 import { clearRealm, type Due, forgetSigns, REALM } from './realm.ts';
 import { MAGES, mageBy } from './roster.ts';
 import { SPIRES } from './spires.ts';
@@ -80,9 +80,26 @@ function shove(m: Mage, o: Mage, dt: number): void {
   m.shift((-dx * push * a) / (a + b), (-dz * push * a) / (a + b));
   o.shift((dx * push * b) / (a + b), (dz * push * b) / (a + b));
 }
+// Expired entries need not survive the whole match. Derive the sweep from the saved clock,
+// even if the last caster has fallen. Map.forEach avoids an iterator and a pair for every entry.
+function forgetCold(until: number, key: number): void {
+  if (until <= REALM.time) FROST.delete(key);
+}
+function forgetLayer<T extends { until: number }>(own: T, key: number, all: Map<number, T>): void {
+  if (own.until <= REALM.time) all.delete(key);
+}
+function forgetMarks(): void {
+  FROST.forEach(forgetCold);
+  EMBERS.forEach(forgetLayer);
+  SEALS.forEach(forgetLayer);
+  SHELTER.forEach(forgetLayer);
+}
+
 /** `live`: one step of a fighter, who may have a body in the match (house.ts). */
 export function stepCourt(dt: number, live: (m: Mage, dt: number) => void): void {
+  const sweep = Math.floor(REALM.time / TICK);
   REALM.time += dt;
+  if (Math.floor(REALM.time / TICK) !== sweep) forgetMarks();
   stepWards();
   forgetSigns();
   if (quiet()) return;

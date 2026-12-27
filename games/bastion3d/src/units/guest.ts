@@ -44,7 +44,7 @@ export interface GuestRules {
   /** It is struck through a zombie row and not by itself. */
   hides(s: Soldier): boolean;
   /** What a shield over (x, z) lets through of `dmg` that would reach the life of somebody of faction `f`. */
-  ward(f: number, x: number, z: number, dmg: number): number;
+  ward(f: number, x: number, z: number, dmg: number, soldier?: number): number;
 }
 const HOUSES: Partial<GuestRules>[] = [];
 type Hold = GuestRules['holds'];
@@ -121,9 +121,9 @@ export const GUEST: { rules: GuestRules } = {
       for (let k = 0; k < HOUSES.length; k++) if (HOUSES[k].hides?.(s)) return true;
       return false;
     },
-    ward(f, x, z, dmg) {
+    ward(f, x, z, dmg, soldier) {
       let left = dmg;
-      for (let k = 0; k < HOUSES.length; k++) left = HOUSES[k].ward?.(f, x, z, left) ?? left;
+      for (let k = 0; k < HOUSES.length; k++) left = HOUSES[k].ward?.(f, x, z, left, soldier) ?? left;
       return left;
     },
   },

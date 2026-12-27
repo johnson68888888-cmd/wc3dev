@@ -1,5 +1,4 @@
-// The crowd around every walking zombie, found in one kernel call per step (Rust, SIMD) instead of a hash query each:
-// zombie-move.ts pushes overlapping bodies apart with it.
+// Find overlapping bodies in movement order. Dense knots reuse the same Rust SIMD buffers in batches.
 import { BODY } from '../data/girth.ts';
 import { ZT, ZTYPE } from '../data/zombies.ts';
 import { sizeOf } from './stand.ts';
@@ -15,8 +14,7 @@ export const roomOf = (i: number): number => ROOM[sizeOf(i)];
 /** Rows at crowdBegin: after a spawn or removal the lists name other zombies. */
 export let crowdRows = 0;
 
-/** Finds the overlaps of every active zombie, after this step's corpses are gone. A zombie without a list (it may
- *  wake during the step, or the kernel ran out of room) has NaN for qx, which never matches its position. */
+/** A sleeper may wake during the step. Its NaN query x never matches its position. */
 export function crowdBegin(): void {
   crowd.begin();
   const { qx, qz, rad } = crowd;
@@ -38,6 +36,6 @@ export function crowdBegin(): void {
     else rad[i] = ROOM[type];
     if (state !== ACTIVE || type === BOSS) qx[i] = Number.NaN;
   }
-  for (let i = crowd.run(n); i < n; i++) qx[i] = Number.NaN;
+  crowd.sweep(n);
   crowdRows = n;
 }

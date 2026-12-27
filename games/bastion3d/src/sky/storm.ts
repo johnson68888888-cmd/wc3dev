@@ -73,9 +73,8 @@ export class Tempest {
     this.time = t;
     fire.begin(this.way.set(x, 0, z), 0, t);
     fire.field.centre(x, z);
-    fire.field.cool(dt);
+    if (fire.field.cool(dt)) this.map.needsUpdate = true;
     this.corner.value.set(Math.round(x), Math.round(z));
-    this.map.needsUpdate = true;
   }
   end(): void {
     this.fire.end();

@@ -37,9 +37,19 @@ export function slowSpeed(i: number): number {
   return Z.slowK[i] || SKILL.flare.slow;
 }
 
+// Specialize the default table without skipping a new timer or a change to the hold rules.
+const basicTimers =
+  Z_STATUS.length === 3 && Z_HOLD[Z_COL.slow] === Z_COL.stun && Z_HOLD[Z_COL.stun] === -1 && Z_HOLD[Z_COL.burn] === -1;
+
 /** Runs down zombie row i's statuses by dt (an awake zombie's step). A held one waits while its holder runs;
  *  the holder is an earlier row, so walking back reads its value from before this step. */
 export function zStatusStep(i: number, dt: number): void {
+  if (basicTimers) {
+    if (Z.stun[i] > 0) Z.stun[i] -= dt;
+    else if (Z.slow[i] > 0) Z.slow[i] -= dt;
+    if (Z.burn[i] > 0) Z.burn[i] -= dt;
+    return;
+  }
   for (let s = Z_LEFT.length - 1; s >= 0; s--) {
     const L = Z_LEFT[s];
     if (L[i] <= 0) continue;

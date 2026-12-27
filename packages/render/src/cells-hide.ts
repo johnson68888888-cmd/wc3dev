@@ -4,53 +4,61 @@ import type { InstancedBufferAttribute, InstancedMesh, Matrix4 } from 'three/web
 import type { InstanceCells } from './cells.ts';
 import { uploadItem } from './instance.ts';
 
-interface RowRef {
-  buf: InstancedBufferAttribute;
-  row: number;
+interface Rows {
+  buffers: InstancedBufferAttribute[];
+  head: Uint32Array;
+  links: Uint32Array;
 }
-const indexCache = new WeakMap<InstanceCells, Map<number, RowRef[]>>();
+const indexCache = new WeakMap<InstanceCells, Rows>();
 
-function refsOf(cells: InstanceCells, id: number): readonly RowRef[] | undefined {
-  let map = indexCache.get(cells);
-  if (!map) {
-    map = new Map();
-    for (const m of cells.group.children as InstancedMesh[]) {
-      const ids = m.userData.ids as readonly number[];
-      const buf = m.instanceMatrix;
-      for (let k = 0; k < ids.length; k++) {
-        const key = ids[k] as number;
-        let list = map.get(key);
-        if (!list) {
-          list = [];
-          map.set(key, list);
-        }
-        // LOD meshes inside one cell often share the same instanceMatrix attribute: avoid duplicate writes/uploads.
-        if (!list.some((r) => r.buf === buf)) list.push({ buf, row: k });
-      }
-    }
-    indexCache.set(cells, map);
+// One list per original id, including compacted variants and far patches. Many LOD parts share a matrix buffer.
+// Walk each distinct buffer just once and avoid allocating arrays and records per instance on the first hit.
+function build(cells: InstanceCells): Rows {
+  const unique = new Map<InstancedBufferAttribute, readonly number[]>();
+  let count = 0;
+  for (const m of cells.group.children as InstancedMesh[]) {
+    if (unique.has(m.instanceMatrix)) continue;
+    const ids = m.userData.ids as readonly number[];
+    unique.set(m.instanceMatrix, ids);
+    count += ids.length;
   }
-  return map.get(id);
+  const buffers: InstancedBufferAttribute[] = [];
+  const head = new Uint32Array(cells.instanceCount);
+  const links = new Uint32Array(1 + 3 * count);
+  let p = 1; // 0 ends a list
+  for (const [buf, ids] of unique) {
+    const b = buffers.push(buf) - 1;
+    for (let row = 0; row < ids.length; row++) {
+      const key = ids[row] as number;
+      links[p] = head[key];
+      head[key] = p;
+      links[p + 1] = b;
+      links[p + 2] = row;
+      p += 3;
+    }
+  }
+  const rows = { buffers, head, links };
+  indexCache.set(cells, rows);
+  return rows;
+}
+
+function write(cells: InstanceCells, id: number, matrix?: Matrix4): void {
+  const { buffers, head, links } = indexCache.get(cells) ?? build(cells);
+  for (let p = head[id]; p; p = links[p]) {
+    const buf = buffers[links[p + 1]] as InstancedBufferAttribute;
+    const row = links[p + 2];
+    if (matrix) buf.array.set(matrix.elements, row * 16);
+    else buf.array.fill(0, row * 16, row * 16 + 16);
+    uploadItem(buf, row);
+  }
 }
 
 /** Stops drawing instance `id` (its index in the constructor's matrices) in every level of `cells`. */
 export function hideInstance(cells: InstanceCells, id: number): void {
-  const refs = refsOf(cells, id);
-  if (!refs) return;
-  for (let i = 0; i < refs.length; i++) {
-    const { buf, row } = refs[i] as RowRef;
-    (buf.array as Float32Array).fill(0, row * 16, row * 16 + 16);
-    uploadItem(buf, row);
-  }
+  write(cells, id);
 }
 
 /** Draws instance `id` again with matrix `m` in every level (it was hidden, or changes size). */
 export function showInstance(cells: InstanceCells, id: number, m: Matrix4): void {
-  const refs = refsOf(cells, id);
-  if (!refs) return;
-  for (let i = 0; i < refs.length; i++) {
-    const { buf, row } = refs[i] as RowRef;
-    (buf.array as Float32Array).set(m.elements, row * 16);
-    uploadItem(buf, row);
-  }
+  write(cells, id, m);
 }

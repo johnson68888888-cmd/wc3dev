@@ -51,9 +51,15 @@ export interface Rng {
   state: number;
 }
 
+const INCREMENT = 0x6d2b79f5;
+/** Advance a mulberry32 stream past unused samples in constant time. */
+export function skipRandom(r: Rng, draws: number): void {
+  r.state = (r.state + Math.imul(INCREMENT, draws)) | 0;
+}
+
 export function rng(seed: number): Rng {
   const r = (() => {
-    r.state = (r.state + 0x6d2b79f5) | 0;
+    r.state = (r.state + INCREMENT) | 0;
     const s = r.state;
     let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);

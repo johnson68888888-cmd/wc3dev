@@ -18,7 +18,7 @@ import { newGame } from '../sim/game.ts';
 import { G } from '../sim/game-state.ts';
 import { CELL, cellIdx, gBlock, gFire, gHeight, N, NN } from '../world/grid.ts';
 import { cornerHeights } from '../world/heights.ts';
-import { zStatusAdd, zStatusLeft } from './status.ts';
+import { zStatusAdd, zStatusLeft, zStatusStep } from './status.ts';
 import { zUpdate } from './zombie-step.ts';
 import { Z, zIndex, zSpawn } from './zombies.ts';
 
@@ -36,6 +36,20 @@ const alone = (x: number, z: number): number => {
 beforeEach(() => {
   newGame(1, 5);
   freshGame(true);
+});
+
+test('stun holds slow for its entire last tick while burning runs independently', () => {
+  const i = alone(0, 0);
+  zStatusAdd(i, 'slow', 2);
+  zStatusAdd(i, 'stun', DT / 2);
+  zStatusAdd(i, 'burn', 1);
+  zStatusStep(i, DT);
+  expect(Z.stun[i]).toBeLessThanOrEqual(0);
+  expect(Z.slow[i]).toBe(2);
+  expect(Z.burn[i]).toBeCloseTo(1 - DT);
+  zStatusStep(i, DT);
+  expect(Z.slow[i]).toBeCloseTo(2 - DT);
+  expect(Z.burn[i]).toBeCloseTo(1 - 2 * DT);
 });
 
 test('flare ground (heroArea with burn) ignites the zombies in it for BURN.dur', () => {

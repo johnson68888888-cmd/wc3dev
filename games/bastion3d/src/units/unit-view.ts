@@ -7,6 +7,7 @@ import { wyrmRender } from '../boss/wyrm-view.ts';
 import { garrisonRender } from '../buildings/garrison-view.ts';
 import { rallyFlags } from '../buildings/rally-view.ts';
 import { drawHire, drawPact } from '../caldera/field-view.ts';
+import { beginHires, endHires } from '../caldera/hire-formation.ts';
 import { type FieldHire, isHire } from '../data/frontier.ts';
 import type { CrowdKey } from '../data/hero-glb.ts';
 import { GLB_HEROES } from '../data/hero-glb.ts';
@@ -78,6 +79,26 @@ function ensureBlend(slot: number): void {
   bWalk = nWalk;
   bAtk = nAtk;
 }
+// Every unfrozen unit on the screen advances by exactly the same display interval.
+let walkIn = 0;
+let walkOut = 0;
+let atkIn = 0;
+let atkOut = 0;
+function blendFrame(dt: number): void {
+  walkIn = 1 - Math.exp(-dt * POSE_BLEND.walkIn);
+  walkOut = 1 - Math.exp(-dt * POSE_BLEND.walkOut);
+  atkIn = 1 - Math.exp(-dt * POSE_BLEND.atkIn);
+  atkOut = 1 - Math.exp(-dt * POSE_BLEND.atkOut);
+}
+// Settle subpixel tails. Float32 rounding can otherwise keep both animation clips active forever.
+function easeWeight(current: number, target: number, factor: number): number {
+  const next = current + (target - current) * factor;
+  return Math.abs(next - target) < 1 / 65536 ? target : next;
+}
+function easeSlot(k: number, wantW: number, wantA: number): void {
+  if (wantW !== bWalk[k]) bWalk[k] = easeWeight(bWalk[k], wantW, wantW ? walkIn : walkOut);
+  if (wantA !== bAtk[k]) bAtk[k] = easeWeight(bAtk[k], wantA, wantA ? atkIn : atkOut);
+}
 /** Updates smooth walk / attack blend weights for `s` and computes its shot and recovery weights. */
 function updateBlend(s: Soldier, dt: number, lag: number): number {
   const k = s.slot;
@@ -88,12 +109,7 @@ function updateBlend(s: Soldier, dt: number, lag: number): number {
     bId[k] = s.id;
     bWalk[k] = wantW;
     bAtk[k] = wantA;
-  } else if (dt > 0) {
-    const rw = wantW > bWalk[k] ? POSE_BLEND.walkIn : POSE_BLEND.walkOut;
-    const ra = wantA > bAtk[k] ? POSE_BLEND.atkIn : POSE_BLEND.atkOut;
-    bWalk[k] += (wantW - bWalk[k]) * (1 - Math.exp(-dt * rw));
-    bAtk[k] += (wantA - bAtk[k]) * (1 - Math.exp(-dt * ra));
-  }
+  } else if (dt > 0) easeSlot(k, wantW, wantA);
   if (wantA && !s.def.melee && s.shotT === 0) {
     bWalk[k] = 0;
     bAtk[k] = 1;
@@ -104,13 +120,16 @@ let stoppedAt = 0;
 /** Per display frame (dt real seconds, gdt game seconds, a = loop.alpha): soldier crowds, rings, markers. */
 export function uRender(dt: number, gdt: number, a: number): void {
   const lag = (1 - a) / SIM_HZ;
+  blendFrame(dt);
   markerStep(dt);
   const field = stasis();
+  SOLDIER_LIFT.begin?.();
   const { still } = SOLDIER_LIFT;
   if (!field && !still) stoppedAt = GU.uTime.value;
   heroCastStep(inStasis(field, SOL[G.hero.slot]) ? 0 : dt);
   for (const c of allSolCrowds) c.begin();
   glbHeroesBegin(gdt, a, SIM_HZ);
+  beginHires();
   footstepsFrame();
   for (const s of SOL) {
     if (!s.alive && !s.dying) continue;
@@ -127,6 +146,7 @@ export function uRender(dt: number, gdt: number, a: number): void {
   queueLines(sel.units);
   rallyFlags(sel.bs);
   for (const c of allSolCrowds) c.end();
+  endHires(CAM.dist, detail.lod);
   formationDetail(CAM.dist, detail.lod);
   glbHeroesEnd();
 }
@@ -212,7 +232,7 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob * bodyScale(s.def));
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
     glbHeroDraw(key, s, x, y - sunk, z, lerpAngle(s.pyaw, s.yaw, a), frozen);
-  else if (isHire(key)) drawHire(key as FieldHire, s, x, y, z, a, lag, frozen);
+  else if (isHire(key)) drawHire(key as FieldHire, s, x, y, z, a, lag, frozen, bWalk[s.slot], bAtk[s.slot], stoppedAt);
   else if (Object.hasOwn(solCrowds, key))
     crowdDraw(s, solCrowds[key as CrowdKey], x, y - sunk, z, a, lag, recoil, frozen);
   if (!s.alive || sunk) return;

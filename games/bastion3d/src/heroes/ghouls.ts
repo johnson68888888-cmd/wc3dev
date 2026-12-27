@@ -17,7 +17,7 @@ import { kindArt, legendOn } from '../gear/legend.ts';
 import { skillGear } from '../gear/skill-gear.ts';
 import { E, EV } from '../sim/events.ts';
 import { G } from '../sim/game-state.ts';
-import { SOL, type Soldier, uGo, uSpawn } from '../units/units.ts';
+import { releaseSoldier, SOL, type Soldier, uGo, uSpawn } from '../units/units.ts';
 import { blockedAt } from '../world/grid.ts';
 import { zStatusAdd } from '../zombies/status.ts';
 import { Z, ZSTATE } from '../zombies/zombies.ts';
@@ -84,7 +84,7 @@ function trimGhouls(makeRoom: number): void {
       if (!oldest || o.ttl < oldest.ttl) oldest = o;
     }
     if (!oldest) break;
-    oldest.alive = false;
+    releaseSoldier(oldest);
     oldest.ttl = 0;
     EV.emit(E.summonPoof, oldest.x, 0, oldest.z, 0);
   }
@@ -139,7 +139,7 @@ export function ghoulStep(dt: number): void {
     if (s.alive) {
       s.ttl -= dt;
       if (s.ttl > 0) continue;
-      s.alive = false;
+      releaseSoldier(s);
     }
     s.ttl = 0;
     ghoulBurst(s);

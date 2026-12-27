@@ -1,10 +1,11 @@
 // Nearest-zombie search for shooters and units (optional per-candidate filter): only zombies the asking faction may
 // attack (sim/faction.ts canHit). No three / DOM.
 
+import { NearRuns } from '@wc3dev/core';
 import { ARMY } from '../data/army.ts';
 import { ZOMBIE, ZRANK, ZT } from '../data/zombies.ts';
 import { CAN_HIT, HUMAN, hitRow } from '../sim/faction.ts';
-import { MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
+import { crowd, MAX_RAD, Z, ZSTATE, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
 
 /** Query point and range for zNearestScan, written by hot callers (a double passed to a call is a heap number). */
 export const NQ = new Float64Array(3);
@@ -47,19 +48,71 @@ export function zNearestExcept(
   NQ[NQ_RANGE] = range;
   return zNearestScan(skip, ok);
 }
-/**
- * zNearestExcept for the point and range in NQ and the faction set by zAskFor. `reach` and `ok` run only for
- * candidates beating the best so far. Neither may gather or search zombies. The
- * hits come from zGather and the loop is inline: a visitor callback gets its squared distance as a boxed double on
- * every call.
- */
+type Filter = ((i: number) => boolean) | null;
+const byDistance = new NearRuns(16);
+
+function rejected(i: number, skip: number, row: number): boolean {
+  return i >= Z.n || i === skip || Z.state[i] === ZSTATE.dying || CAN_HIT[row + Z.f[i]] === 0;
+}
+
+/** Only a distance-ranked scan can stop after its nearest possible target. A dormant winner carries
+ * a penalty, so it must still compete with awake candidates. */
+export const distanceOnly = (): boolean => !hunt;
+export const ordinaryTarget = (i: number, skip: number): boolean =>
+  !rejected(i, skip, askRow) && Z.state[i] === ZSTATE.active;
+
+function improves(s: number, bd: number, q: number, win: number): boolean {
+  return s < bd || (s === bd && q < win);
+}
+
+function accepts(i: number, reach: Filter, ok: Filter): boolean {
+  return (!reach || reach(i)) && (!ok || ok(i));
+}
+
+/** A distance-ranked scan can stop at the winning body plus the largest possible enemy radius. Dormant enemies
+ * only score farther away. Visit close cells first to save line-of-sight rays, but break ties by the original
+ * counting-sort position, including when a farther cell is visited first. The snapshot can predate a knockback. */
+function closeFirst(skip: number, ok: Filter, reach: Filter): number {
+  const { o, sx, sz, list } = crowd;
+  const x = NQ[NQ_X];
+  const z = NQ[NQ_Z];
+  const range = NQ[NQ_RANGE];
+  byDistance.begin(o, x, z, range + MAX_RAD);
+  let win = -1;
+  let bd = Number.POSITIVE_INFINITY;
+  while (byDistance.next(crowd)) {
+    for (let q = byDistance.from; q < byDistance.end; q++) {
+      const dx = sx[q] - x;
+      const dz = sz[q] - z;
+      const d2 = dx * dx + dz * dz;
+      const i = list[q];
+      if (d2 > byDistance.bound2 || rejected(i, skip, askRow)) continue;
+      const d = Math.sqrt(d2) - ZT[Z.type[i]].rad;
+      const s = score(i, d);
+      if (d > range || !improves(s, bd, q, win) || !accepts(i, reach, ok)) continue;
+      bd = s;
+      win = q;
+      byDistance.bound2 = Math.min(byDistance.bound2, (s + MAX_RAD) ** 2 + 1e-8);
+    }
+  }
+  return win < 0 ? -1 : list[win];
+}
+
+/** zNearestExcept for the point and range in NQ and the faction set by zAskFor. Neither filter may gather or search
+ * zombies. Focus fire and threats with priority over distance still consider the whole disc. */
 export function zNearestScan(
   skip: number,
   ok: ((i: number) => boolean) | null,
   reach: ((i: number) => boolean) | null = null,
 ): number {
   const range = NQ[NQ_RANGE];
-  const n = zGather(NQ[NQ_X], NQ[NQ_Z], range + MAX_RAD);
+  if (!hunt && range >= 0 && range + MAX_RAD < byDistance.radius * crowd.o.cell) return closeFirst(skip, ok, reach);
+  return rankCandidates(zGather(NQ[NQ_X], NQ[NQ_Z], range + MAX_RAD), skip, ok, reach);
+}
+
+/** Rank an ordered subset of the gather after conservative line-of-sight pruning. */
+export function rankCandidates(n: number, skip: number, ok: Filter, reach: Filter): number {
+  const range = NQ[NQ_RANGE];
   const hits = zHits();
   const hd2 = zHitD2();
   let best = -1;

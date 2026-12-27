@@ -2,59 +2,13 @@
 // morphological opening/closing (no skinny ridges or jagged slits), safe Lv2 inset, cliffs and stranded lowering.
 // No three / DOM.
 import { hypot, rng } from '@wc3dev/core';
-import { fbmGrid } from '@wc3dev/kernels';
-import { each4, labelPatches, someAround } from '@wc3dev/rts/sim';
+import { fbmGrid, terraces } from '@wc3dev/kernels';
+import { labelPatches, someAround } from '@wc3dev/rts/sim';
 import { RELIEF as R } from '../data/map.ts';
 import { domainFloor } from './domain-ground.ts';
 import { CAMP, CELL, cellIdx, cellX, cellZ, gBlock, gHeight, gLevel, HALF, MAP, N, NN } from './grid.ts';
 import { type Mesa, mesaDist, planMesas, reliefEdgePad, reliefSeaPad } from './relief-shapes.ts';
 import { inlandCell } from './waters.ts';
-
-function relaxFwd(out: Uint16Array, c: number, ix: number, iz: number): void {
-  let d = out[c];
-  if (d === 0) return;
-  if (ix > 0) d = Math.min(d, out[c - 1] + 1);
-  if (iz > 0) d = Math.min(d, out[c - N] + 1);
-  if (iz > 0 && ix > 0) d = Math.min(d, out[c - N - 1] + 1);
-  if (iz > 0 && ix < N - 1) d = Math.min(d, out[c - N + 1] + 1);
-  out[c] = d;
-}
-
-function relaxBwd(out: Uint16Array, c: number, ix: number, iz: number): void {
-  let d = out[c];
-  if (d === 0) return;
-  if (ix < N - 1) d = Math.min(d, out[c + 1] + 1);
-  if (iz < N - 1) d = Math.min(d, out[c + N] + 1);
-  if (iz < N - 1 && ix > 0) d = Math.min(d, out[c + N - 1] + 1);
-  if (iz < N - 1 && ix < N - 1) d = Math.min(d, out[c + N + 1] + 1);
-  out[c] = d;
-}
-
-/** Exact Chebyshev distance (cells) from each cell to the nearest cell where mask[c] === target. */
-function distTo(mask: Uint8Array, target: number, out: Uint16Array): void {
-  const inf = N + N;
-  for (let c = 0; c < NN; c++) out[c] = mask[c] === target ? 0 : inf;
-  for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) relaxFwd(out, iz * N + ix, ix, iz);
-  for (let iz = N - 1; iz >= 0; iz--) for (let ix = N - 1; ix >= 0; ix--) relaxBwd(out, iz * N + ix, ix, iz);
-}
-
-/** Morphological opening (erode then dilate by radius `rad`): eliminates ridges narrower than 2*rad + 1 cells. */
-function morphOpen(mask: Uint8Array, rad: number, dist: Uint16Array): void {
-  if (rad <= 0) return;
-  distTo(mask, 0, dist);
-  for (let c = 0; c < NN; c++) mask[c] = dist[c] > rad ? 1 : 0;
-  distTo(mask, 1, dist);
-  for (let c = 0; c < NN; c++) mask[c] = dist[c] <= rad ? 1 : 0;
-}
-
-/** Morphological closing (dilate then erode by radius `rad`) restricted to cells with forbid[c] === 0. */
-function morphClose(mask: Uint8Array, forbid: Uint8Array, rad: number, dist: Uint16Array): void {
-  if (rad <= 0) return;
-  distTo(mask, 1, dist);
-  for (let c = 0; c < NN; c++) mask[c] = !forbid[c] && dist[c] <= rad ? 1 : 0;
-  distTo(mask, 0, dist);
-  for (let c = 0; c < NN; c++) mask[c] = dist[c] > rad ? 1 : 0;
-}
 
 const nearSea = (c: number, pad: number): boolean => MAP.water === 'sea' && inlandCell(c) < pad;
 
@@ -80,57 +34,31 @@ function buildForbidMask(): Uint8Array {
   return forbid;
 }
 
-/** Highest mesa level covering world point (x, z) with contour warp `w`. */
-function sampleMesas(mesas: readonly Mesa[], x: number, z: number, w: number): number {
-  let lv = 0;
-  for (let i = 0; i < mesas.length; i++) {
-    const m = mesas[i];
-    if (m.lv > lv && mesaDist(m, x, z) + w <= 0) lv = m.lv;
-  }
-  return lv;
-}
-
 /** Rasterises structured mesas with gentle low-frequency contour warp into gLevel. */
 function rasterizeMesas(mesas: readonly Mesa[], forbid: Uint8Array): void {
   const r = rng(MAP.seed + 0x9b31);
   const warp = fbmGrid(N, r() * 512, r() * 512, 2, R.warpFreq, 2);
   const warpAmp = N <= 144 ? R.warpAmp * 0.75 : R.warpAmp;
-  for (let c = 0; c < NN; c++) {
-    gLevel[c] = forbid[c] ? 0 : sampleMesas(mesas, cellX(c), cellZ(c), warp[c] * warpAmp);
-  }
+  // A contour can expand by at most the largest negative warp. Visit its enclosing rectangle once
+  // instead of evaluating every signed distance at every cell. The maximum level wins in either order.
+  let pad = 0;
+  for (let c = 0; c < NN; c++) pad = Math.max(pad, -warp[c] * warpAmp);
+  gLevel.fill(0);
+  for (const m of mesas) paintMesa(m, forbid, warp, warpAmp, pad);
   levelDomains();
 }
 
-/** Insets Level-2 keeps cleanly inside Level-1 aprons and removes thin Level-2 slivers. */
-function cleanLevel2(hi: Uint8Array, top: Uint8Array, dist: Uint16Array, openR: number): void {
-  distTo(hi, 0, dist);
-  const inset = N <= 144 ? 7 : R.l2Inset;
-  for (let c = 0; c < NN; c++) top[c] = hi[c] && top[c] && dist[c] >= inset ? 1 : 0;
-  morphOpen(top, Math.max(2, openR - 1), dist);
-}
-
-/** Writes cleaned binary masks back into gLevel (forbid stays 0). */
-function writeCleanLevels(forbid: Uint8Array, hi: Uint8Array, top: Uint8Array): void {
-  for (let c = 0; c < NN; c++) {
-    if (forbid[c]) gLevel[c] = 0;
-    else gLevel[c] = top[c] ? 2 : hi[c];
-  }
-}
-
-/** Morphologically cleans gLevel: seals narrow slits, deletes thin ridges, insets Lv2 safely inside Lv1. */
-function cleanLevels(forbid: Uint8Array): void {
-  const dist = new Uint16Array(NN);
-  const hi = new Uint8Array(NN);
-  const top = new Uint8Array(NN);
-  for (let c = 0; c < NN; c++) {
-    hi[c] = gLevel[c] >= 1 ? 1 : 0;
-    top[c] = gLevel[c] === 2 ? 1 : 0;
-  }
-  const openR = N <= 144 ? 3 : R.openR;
-  morphClose(hi, forbid, N <= 144 ? 2 : R.closeR, dist);
-  morphOpen(hi, openR, dist);
-  cleanLevel2(hi, top, dist, openR);
-  writeCleanLevels(forbid, hi, top);
+function paintMesa(m: Mesa, forbid: Uint8Array, warp: Float64Array, warpAmp: number, pad: number): void {
+  const x0 = Math.max(0, Math.floor(HALF + m.cx - m.rx - pad));
+  const x1 = Math.min(N, Math.ceil(HALF + m.cx + m.rx + pad));
+  const z0 = Math.max(0, Math.floor(HALF + m.cz - m.rz - pad));
+  const z1 = Math.min(N, Math.ceil(HALF + m.cz + m.rz + pad));
+  for (let z = z0; z < z1; z++)
+    for (let x = x0; x < x1; x++) {
+      const c = z * N + x;
+      if (gLevel[c] >= m.lv || forbid[c]) continue;
+      if (mesaDist(m, x - HALF + 0.5, z - HALF + 0.5) + warp[c] * warpAmp <= 0) gLevel[c] = m.lv;
+    }
 }
 
 /** Lays out structured cliff levels (all 0 on a flat map); sea shores and outer wave highways stay low. */
@@ -138,10 +66,17 @@ export function genLevels(): void {
   if (MAP.relief === 'flat') return;
   const forbid = buildForbidMask();
   rasterizeMesas(planMesas(), forbid);
-  cleanLevels(forbid);
-  majority();
-  for (let k = 0; k < 2 && mergeSmall(); k++);
-  for (let c = 0; c < NN; c++) if (forbid[c]) gLevel[c] = 0;
+  const small = N <= 144;
+  const open = small ? 3 : R.openR;
+  terraces(N, gLevel, forbid, {
+    close: small ? 2 : R.closeR,
+    open,
+    // Distance >= inset is equivalent to erosion by (inset - 1).
+    inset: (small ? 7 : R.l2Inset) - 1,
+    topOpen: Math.max(2, open - 1),
+    minArea: small ? 100 : R.minArea,
+    passes: 2,
+  });
   levelDomains();
 }
 function levelDomains(): void {
@@ -149,61 +84,6 @@ function levelDomains(): void {
     const lv = domainFloor(c);
     if (lv >= 0) gLevel[c] = lv;
   }
-}
-
-/** Level with the highest count in `sum` (four bits per level), `own` on a tie. */
-function mostCommon(sum: number, own: number): number {
-  let best = own;
-  for (let l = 0; l < 3; l++) if (((sum >> (4 * l)) & 15) > ((sum >> (4 * best)) & 15)) best = l;
-  return best;
-}
-
-/** Each cell takes the most common level of its 3 × 3 block on the map (its own on a tie). */
-function majority(): void {
-  // a level counts as 1 in its own four bits, so sums of cells count all levels at once
-  const bit = Uint16Array.from(gLevel, (l) => 1 << (4 * l));
-  const col = new Uint16Array(N + 2);
-  for (let iz = 0; iz < N; iz++) {
-    const row = iz * N;
-    for (let ix = 0; ix < N; ix++) {
-      const c = row + ix;
-      col[ix + 1] = bit[c] + (iz > 0 ? bit[c - N] : 0) + (iz < N - 1 ? bit[c + N] : 0);
-    }
-    for (let ix = 0; ix < N; ix++) gLevel[row + ix] = mostCommon(col[ix] + col[ix + 1] + col[ix + 2], gLevel[row + ix]);
-  }
-}
-
-/** Per patch under minArea cells: how many of its 4-neighbour edges border each level. */
-function borderVotes(id: Int32Array, size: readonly number[]): Map<number, number[]> {
-  const votes = new Map<number, number[]>();
-  const minA = N <= 144 ? 100 : R.minArea;
-  for (let c = 0; c < NN; c++) {
-    const p = id[c];
-    if (size[p] >= minA) continue;
-    const v = votes.get(p) ?? [0, 0, 0];
-    votes.set(p, v);
-    each4(N, c, (o) => {
-      if (id[o] !== p) v[gLevel[o]]++;
-    });
-  }
-  return votes;
-}
-
-/** Patches under minArea cells take the level they border most; true if any changed. */
-function mergeSmall(): boolean {
-  const { id, size } = labelPatches(N, (c) => gLevel[c]);
-  const votes = borderVotes(id, size);
-  let changed = false;
-  for (let c = 0; c < NN; c++) {
-    const v = votes.get(id[c]);
-    if (!v) continue;
-    const to = v.indexOf(Math.max(...v));
-    if (v[to] > 0 && to !== gLevel[c]) {
-      gLevel[c] = to;
-      changed = true;
-    }
-  }
-  return changed;
 }
 
 /** Marks cliffs (land above any of its 8 neighbours), the rest of the land free, heights from the levels. */

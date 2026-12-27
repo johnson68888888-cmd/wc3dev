@@ -11,12 +11,13 @@ export const POOLS = {
     motion: { grav: 0.5, drag: 1.6, grow: 2.5, floor: 0.05, fadeIn: 0.08, peak: 0.55, wind: 0.4 },
   },
   blood: {
+    batch: true,
     n: 2400,
     color: [0.05, 0.09, 0.02],
     blending: normal,
     motion: { grav: 12, drag: 0.5, floor: 0.03, fadeIn: 0.02, peak: 0.9 },
   },
-  sparks: { ...SPARKS, n: 1200 },
+  sparks: { ...SPARKS, n: 1200, batch: true },
   embers: { ...EMBERS, n: 700, motion: { ...EMBERS.motion, wind: 0.3 } },
   /** blood mist and wisps of the frost knight's aura (lich-aura.ts), soul lights of the summons (summon-fx.ts) */
   mist: {

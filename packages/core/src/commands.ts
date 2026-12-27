@@ -37,6 +37,8 @@ export interface Commands<W, U extends Command> {
   exec(world: W, cmd: U): string | null;
   /** Applied commands in order, for replays and bug reports. */
   readonly log: readonly Recorded<U>[];
+  /** Append commands already accepted by the authoritative simulation. Does not apply them twice. */
+  record(entries: readonly Recorded<U>[]): void;
   clear(): void;
   /** Clears the queue and replaces the log (loading a save that carries its history). */
   restore(log: readonly Recorded<U>[]): void;
@@ -81,6 +83,9 @@ export function createCommands<W, U extends Command>(
     run,
     exec,
     log,
+    record(entries) {
+      for (const r of entries) log.push(r);
+    },
     clear() {
       queue.length = 0;
       log.length = 0;

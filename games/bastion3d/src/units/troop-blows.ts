@@ -1,5 +1,6 @@
 // Bounded follow-ups. Select first, then deal damage outside the grid's shared scratch. Ties use stable ids.
 
+import { NearRuns } from '@wc3dev/core';
 import { callLion } from '../arcane/lion.ts';
 import { nextId } from '../arcane/realm.ts';
 import { TROOP_LIMIT } from '../data/army-rules.ts';
@@ -11,7 +12,7 @@ import { canHit } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { groundY } from '../world/heights.ts';
 import { applyWound, BLAME, shoveZombie, zDamage } from '../zombies/zombie-damage.ts';
-import { MAXZ, Z, ZSTATE, zBoss, zGather, zHitD2, zHits, zIndex, zRowOf } from '../zombies/zombies.ts';
+import { crowd, MAXZ, Z, ZSTATE, zBoss, zGather, zHits, zIndex, zRowOf } from '../zombies/zombies.ts';
 import { RAY } from './proj-store.ts';
 import { zShotClear } from './shot-los.ts';
 import { SQ, solGather, solHits } from './soldier-grid.ts';
@@ -42,47 +43,64 @@ function remember(i: number, score: number, n: number, max: number): number {
 function valid(i: number, p: TroopBlow): boolean {
   return Z.state[i] !== ZSTATE.dying && Z.id[i] !== p.victim && canHit(p.f, Z.f[i]);
 }
-function choose(p: TroopBlow): number {
-  const line = p.type === 'pierce';
+
+const links = new NearRuns(16);
+function burst(p: TroopBlow): number {
+  const { list, sx, sz } = crowd;
+  links.begin(crowd.o, p.x, p.z, p.radius);
+  let n = 0;
+  while (links.next(crowd)) {
+    for (let q = links.from; q < links.end; q++) {
+      const d = (sx[q] - p.x) ** 2 + (sz[q] - p.z) ** 2;
+      const i = list[q];
+      if (d > links.bound2 || i >= Z.n || !valid(i, p)) continue;
+      n = remember(i, d, n, p.targets);
+      if (n === p.targets) links.bound2 = scores[n - 1];
+    }
+  }
+  return n;
+}
+
+function pierce(p: TroopBlow): number {
   const ux = Math.sin(p.yaw);
   const uz = Math.cos(p.yaw);
-  const count = zGather(p.x, p.z, line ? Math.hypot(p.radius, p.halfWidth) : p.radius);
-  const d2 = zHitD2();
+  const count = zGather(p.x, p.z, Math.hypot(p.radius, p.halfWidth));
   const hits = zHits();
   let n = 0;
   for (let k = 0; k < count; k++) {
     const i = hits[k];
     if (!valid(i, p)) continue;
-    let score = d2[k];
-    if (line) {
-      const dx = Z.x[i] - p.x;
-      const dz = Z.z[i] - p.z;
-      score = dx * ux + dz * uz;
-      if (score <= 0 || score > p.radius || Math.abs(dx * uz - dz * ux) > p.halfWidth) continue;
-      if (!zShotClear(p.x, p.z, i)) continue;
-    }
-    n = remember(i, score, n, p.targets);
+    const dx = Z.x[i] - p.x;
+    const dz = Z.z[i] - p.z;
+    const score = dx * ux + dz * uz;
+    if (score <= 0 || score > p.radius || Math.abs(dx * uz - dz * ux) > p.halfWidth) continue;
+    if (n === p.targets && score > scores[n - 1]) continue;
+    if (zShotClear(p.x, p.z, i)) n = remember(i, score, n, p.targets);
   }
   return n;
 }
 
 function jump(p: TroopBlow, x: number, z: number, used: number): number {
-  const n = zGather(x, z, p.radius);
-  const hits = zHits();
-  const d2 = zHitD2();
+  const { list, sx, sz } = crowd;
+  links.begin(crowd.o, x, z, p.radius);
   let best = -1;
-  let d = p.radius * p.radius;
-  for (let k = 0; k < n; k++) {
-    const i = hits[k];
-    if (!valid(i, p) || d2[k] > d) continue;
-    if (d2[k] === d && best >= 0 && Z.id[best] < Z.id[i]) continue;
-    let m = 0;
-    while (m < used && selected[m] !== i) m++;
-    if (m < used) continue;
-    best = i;
-    d = d2[k];
+  while (links.next(crowd)) {
+    for (let q = links.from; q < links.end; q++) {
+      const d = (sx[q] - x) ** 2 + (sz[q] - z) ** 2;
+      if (d > links.bound2) continue;
+      const i = list[q];
+      if (i >= Z.n || !valid(i, p) || picked(i, used)) continue;
+      if (d === links.bound2 && best >= 0 && Z.id[best] < Z.id[i]) continue;
+      best = i;
+      links.bound2 = d;
+    }
   }
   return best;
+}
+
+function picked(i: number, used: number): boolean {
+  for (let j = 0; j < used; j++) if (selected[j] === i) return true;
+  return false;
 }
 
 /** A link always starts at the last victim. A dead original still supplies its snapshotted point. */
@@ -190,7 +208,7 @@ function resolve(p: TroopBlow): void {
       chain(p);
       return;
   }
-  const n = choose(p);
+  const n = p.type === 'burst' ? burst(p) : pierce(p);
   if (p.type === 'burst') EV.emit(E.troopBurst, p.x, 0, p.z, p.radius);
   else if (n) trace(p, selected[n - 1]);
   for (let k = 0; k < n; k++) extraHit(selected[k], p);

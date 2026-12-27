@@ -94,9 +94,9 @@ const GRID = { cell: 2, minX: -20, minZ: -20, cols: 20, rows: 20 };
 const WIDE = 0.8;
 
 /** A crowd denser than any horde, partly off the grid: body 7 asks for nothing, every 9th has no body, 5 is wide. */
-function crowdOf(n: number, seed: number) {
+function crowdOf(n: number, seed: number, span = 44) {
   const r = rng(seed);
-  const at = () => Float32Array.from({ length: n }, () => r() * 44 - 22);
+  const at = () => Float32Array.from({ length: n }, () => r() * span - span / 2);
   const [xs, zs] = [at(), at()];
   // two at the same spot
   xs[1] = xs[0];
@@ -122,18 +122,24 @@ function gathered({ g, xs, zs, rad }: ReturnType<typeof crowdOf>, i: number): [n
 }
 
 test('overlaps are those of a hash gather, in its order, with the depth of each', () => {
-  const n = 1500;
-  const k = new OverlapKernel(GRID, n, WIDE);
-  for (const seed of [1, 2, 3]) {
-    const c = crowdOf(n, seed);
+  const k = new OverlapKernel(GRID, 1500, WIDE);
+  // Both widths of the SIMD prefilter. Keep stale tail lanes from the previous batch.
+  for (const [n, seed, span] of [
+    [1500, 1, 44],
+    [1500, 2, 44],
+    [1500, 3, 44],
+    [1431, 4, 32],
+    [1301, 5, 50],
+  ]) {
+    const c = crowdOf(n, seed, span);
     k.build(n, c.xs, c.zs);
     k.rad.set(c.rad);
     k.qx[7] = Number.NaN;
     expect(k.run(n)).toBe(n);
     expect(k.start).toEqual(c.g.start);
-    expect(k.list).toEqual(c.g.list.slice(0, n));
-    expect(k.sx).toEqual(c.g.sx.slice(0, n));
-    expect(k.sz).toEqual(c.g.sz.slice(0, n));
+    expect(k.list.subarray(0, n)).toEqual(c.g.list.slice(0, n));
+    expect(k.sx.subarray(0, n)).toEqual(c.g.sx.slice(0, n));
+    expect(k.sz.subarray(0, n)).toEqual(c.g.sz.slice(0, n));
     let found = 0;
     for (let i = 0; i < n; i++) {
       if (c.rad[i] < 0) continue;
@@ -157,6 +163,32 @@ test('a crowd with more overlaps than fit is answered up to the body that no lon
   expect(done).toBeGreaterThan(0);
   expect(done).toBeLessThan(n);
   for (let i = 0; i < done; i++) expect(k.at[i]).toBe(i * (n - 1));
+  k.free();
+});
+
+test('a descending sweep reuses its buffer and keeps the original neighbours on every page', () => {
+  const n = 1234;
+  const c = crowdOf(n, 3123, 9);
+  const k = new OverlapKernel(GRID, n, WIDE);
+  k.build(n, c.xs, c.zs);
+  k.rad.set(c.rad);
+  k.qx[7] = Number.NaN;
+  k.sweep(n);
+  let found = 0;
+  const buffer = k.depth;
+  for (let i = n - 1; i >= 0; i--) {
+    if (c.rad[i] < 0) continue;
+    const row = k.row(i);
+    const [start, end] = [k.at[row], k.at[row + 1]];
+    const got = [...k.overlaps.subarray(start, end)].map((j, h) => [j, k.depth[start + h]]);
+    expect(got).toEqual(i === 7 ? [] : gathered(c, i));
+    found += got.length;
+  }
+  expect(found).toBeGreaterThan(3 * buffer.length);
+  expect(k.depth).toBe(buffer);
+  for (const i of [n, -1, 0.5, Number.NaN, 2 ** 32]) expect(() => k.row(i)).toThrow(RangeError);
+  k.build(n, c.xs, c.zs);
+  expect(() => k.row(1)).toThrow(RangeError);
   k.free();
 });
 

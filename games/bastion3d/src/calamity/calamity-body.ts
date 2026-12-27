@@ -1,10 +1,12 @@
-// A calamity on screen: its body posed from the fight, with its life above it. There are few of them, so they are drawn
-// whole at any distance.
+// A calamity and its life bar. Both zoom levels follow the same bones and weapon attachments.
 import { lerp, lerpAngle } from '@wc3dev/core';
 import * as T from 'three/webgpu';
+import { FAR_BODY, swapBodies } from '../caldera/canyon-lod.ts';
 import type { CalamityClip, CalamityId, ServantId } from '../data/calamity.ts';
+import { CROWD_LOD } from '../data/view.ts';
 import { blobPush, hpPush } from '../fx/bars.ts';
 import { Puppet, shade } from '../legion/puppet.ts';
+import { CAM } from '../render/camera-state.ts';
 import type { Calamity } from './calamity.ts';
 import { calamityModel } from './files.ts';
 import { floorY, LENS, worldX, worldZ } from './lens.ts';
@@ -32,6 +34,9 @@ export class CalamityBody {
   readonly root: T.Object3D;
   readonly triangles: number;
   private readonly rig: Puppet;
+  private readonly near: T.Mesh[] = [];
+  private readonly far: T.Mesh[] = [];
+  private distant = false;
   private clip = '';
   private fade = 1;
   private readonly spare = new T.Vector3();
@@ -44,7 +49,11 @@ export class CalamityBody {
     let mat: T.Material | undefined;
     this.root.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
-      if (o.layers.isEnabled(0)) count += (o.geometry.index?.count ?? 0) / 3;
+      if (o.name === FAR_BODY) this.far.push(o);
+      else if (o.layers.isEnabled(0)) {
+        this.near.push(o);
+        count += (o.geometry.index?.count ?? 0) / 3;
+      }
       if (!(o.material instanceof T.MeshStandardMaterial)) return;
       mat ??= skin(o.material);
       o.material = mat;
@@ -76,6 +85,9 @@ export class CalamityBody {
     const { root } = this;
     root.visible = !m.buried;
     if (m.buried) return false;
+    const zoom = CROWD_LOD.panorama;
+    this.distant = CAM.dist >= (this.distant ? zoom.near : zoom.far);
+    swapBodies(this.near, this.far, this.distant);
     const [x, z] = [lerp(m.px, m.x, a), lerp(m.pz, m.z, a)];
     root.position.set(x, floorY(x, z) + (m.high ?? 0), z);
     root.rotation.y = lerpAngle(m.pyaw, m.yaw, a) - Math.PI / 2;

@@ -36,8 +36,21 @@ export function controlBusy(o: Building | Soldier): boolean {
   return !o.done || o.rep > 0 || o.queue.length > 0 || !!researchAt(o.id);
 }
 
+type Held = Deputy['held'][number];
+const timers = new Map<number, Held>();
+
+/** Resolve old timers once for a group that may already be in the player's hands.
+ *  Key by id, since a dead unit's slot can have a new occupant before the next prune. */
+export function takeTroops(group: readonly Soldier[], skipHero = false): void {
+  const held = playerDeputy().held;
+  const index = group.length > 1 && held.length > 16 ? timers : undefined;
+  if (index) for (const row of held) if (row.slot >= 0) index.set(row.id, row);
+  for (const s of group) if (!(skipHero && s.def.hero)) takeControl(s, false, index);
+  index?.clear();
+}
+
 /** A second order restarts the clock. Repair-all borrows only buildings previously managed by the AI. */
-export function takeControl(o: Building | Soldier, repairOnly = false): void {
+export function takeControl(o: Building | Soldier, repairOnly = false, index?: ReadonlyMap<number, Held>): void {
   const slot = 'slot' in o ? o.slot : -1;
   if (ISSUE.ai || !o.alive || !inControlScope(o.f, o.def)) return;
   const held = playerDeputy().held;
@@ -48,11 +61,15 @@ export function takeControl(o: Building | Soldier, repairOnly = false): void {
     if (army && slot >= 0 && slot < army.ids.length) army.ids[slot] = -1;
     held.push({ id: o.id, slot, since, repairOnly });
   } else if (!repairOnly) {
-    for (const row of held) {
-      if (row.slot !== slot || row.id !== o.id) continue;
+    const row = index ? index.get(o.id) : lookup(held, o.id, slot);
+    if (row?.slot === slot) {
       row.since = since;
       row.repairOnly = false;
-      break;
     }
   }
+}
+
+function lookup(held: readonly Held[], id: number, slot: number): Held | undefined {
+  for (const row of held) if (row.slot === slot && row.id === id) return row;
+  return undefined;
 }

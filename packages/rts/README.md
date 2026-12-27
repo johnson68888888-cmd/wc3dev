@@ -18,7 +18,7 @@ Sim: an n × n grid, cell `c = iz * n + ix`, 8-way steps that never cut past a `
 import { createFlowField, createGridAStar, DIRS4, nearestOpen } from '@wc3dev/rts/sim';
 const rules = { n, solid: (c) => block[c] !== 0, enter: (c) => cost(c), open: (c) => walkable(c) };
 const field = createFlowField(rules); // dist / next (re-read after a new field: wasm memory may grow); free() when done
-field.readAll(); field.reset(); for (const c of goals) field.source(c); field.spread(); // readCell(c): c changed
+field.readAll(); field.revise(); for (const c of goals) field.source(c); field.spread(); // or readCell(c) for edits
 const astar = createGridAStar(rules); // over non-solid cells, octile heuristic
 if (astar.search(s, t, 40000)) walk(astar.cells(s, t, reuse)); // cells after s up to t
 nearestOpen(rules, c, 11, ok?); // nearest non-solid cell (passing ok) within 11 rings, or -1

@@ -11,7 +11,7 @@ import { ZRANK, ZTYPE } from '../../data/zombies.ts';
 import { FLOW_F } from '../../sim/faction.ts';
 import { foesNear, shove } from '../../units/foes.ts';
 import type { Shape } from '../../units/guest.ts';
-import { type Soldier, uSpawn } from '../../units/units.ts';
+import { releaseSoldier, type Soldier, uSpawn } from '../../units/units.ts';
 import { Z, zRemove, zRowOf, zSpawn } from '../../zombies/zombies.ts';
 
 const HULL = 1e7;
@@ -38,7 +38,7 @@ export function dismissAll(): void {
 function man(m: Mage): void {
   let s = MEN.get(m);
   if (m.down) {
-    if (s) s.alive = false;
+    if (s) releaseSoldier(s);
     return;
   }
   if (!s?.alive) {
@@ -99,7 +99,7 @@ export function standIn(): void {
   for (const m of MAGES) (m.f === FLOW_F ? row : man)(m);
   for (const [m, s] of MEN) {
     if (MAGES.includes(m)) continue;
-    s.alive = false;
+    releaseSoldier(s);
     MEN.delete(m);
   }
   for (const [m, id] of ROWS) {

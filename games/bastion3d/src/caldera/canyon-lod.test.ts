@@ -1,6 +1,7 @@
 // A canyon model's coarse twin casts the shadow in place of the full mesh, follows its bones through a clone, and only
 // the wolf gets a hidden distant body.
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -12,10 +13,10 @@ vi.stubGlobal('fetch', async (url: string) => ({ arrayBuffer: async () => Uint8A
 const { coarseTwins, FAR_BODY, heavyMeshes, swapBodies } = await import('./canyon-lod.ts');
 const { SHADOW_LAYER } = await import('@wc3dev/render');
 
-async function load(key: string): Promise<Group> {
+async function load(key: string, catalogue = 'canyon'): Promise<Group> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.register(() => ({ name: 'KHR_texture_basisu', loadTexture: () => Promise.resolve(new Texture()) }));
-  const bytes = readFileSync(new URL(`../assets/canyon/${key}.glb`, import.meta.url));
+  const bytes = readFileSync(new URL(`../assets/${catalogue}/${key}.glb`, import.meta.url));
   return (await loader.parseAsync(Uint8Array.from(bytes).buffer, '')).scene;
 }
 const named = (root: Group, name: string): Mesh[] => {
@@ -50,6 +51,20 @@ test('a wolf also carries a hidden coarse body for the distance', async () => {
   expect(far.visible).toBe(false);
   expect(far.castShadow).toBe(false);
   expect(far.layers.mask).toBe(1);
+});
+
+test.each(['N02', 'N01', 'M33', 'K24', 'V12', 'V13', 'R01'])('%s shares its bones at panorama zoom', async (key) => {
+  const root = await load(key, 'calamity');
+  await coarseTwins(root, key, fileURLToPath(new URL(`../assets/calamity/${key}.lod`, import.meta.url)), true);
+  const copy = clone(root) as Group;
+  const [near] = heavyMeshes(copy);
+  const [far] = named(copy, FAR_BODY);
+  expect(far).toBeInstanceOf(SkinnedMesh);
+  expect(far.layers.isEnabled(0)).toBe(true);
+  expect(far.geometry.index?.count).toBeLessThan((near.geometry.index?.count ?? 0) / 4);
+  expect((far as SkinnedMesh).skeleton.bones[0]).toBe((near as SkinnedMesh).skeleton.bones[0]);
+  swapBodies([near], [far], true);
+  expect([near.visible, far.visible]).toEqual([false, true]);
 });
 
 test('from afar a model gives way to its distant body, and one without any stays on screen', () => {

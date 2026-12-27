@@ -1,5 +1,6 @@
 // Zombie flow field (multi-source Dijkstra from player buildings) and A* for soldiers, on @wc3dev/rts grids.
 import { hypot } from '@wc3dev/core';
+import { MarchGrid } from '@wc3dev/kernels';
 import { createFlowField, createGridAStar, createGridRegions, nearestOpen } from '@wc3dev/rts/sim';
 import { BLD, type Building } from '../buildings/buildings.ts';
 import { SOLDIER } from '../data/units.ts';
@@ -53,6 +54,9 @@ function navigation(n: number, blocked: (c: number) => boolean) {
   return { map, search: createGridAStar(map), regions: createGridRegions(map), ver: -1 };
 }
 type Nav = ReturnType<typeof navigation>;
+let march: MarchGrid | undefined;
+let marchFor: Nav | undefined;
+let marchVersion = -1;
 let outside = navigation(0, solid);
 let allied = navigation(0, alliedSolid);
 const colonySolid = (c: number) => solid(c) && gGate[c] !== 2;
@@ -71,6 +75,8 @@ export function flowInit(): void {
     grid = { n: N, solid };
     field.free();
     field = createFlowField({ ...grid, enter: flowEnter, open });
+    march?.free();
+    march = N ? new MarchGrid(N) : undefined;
     outside = navigation(N, solid);
     allied = navigation(N, alliedSolid);
     colony = navigation(N, colonySolid);
@@ -124,7 +130,7 @@ function readChanged(): void {
 
 export function computeFlow(): void {
   readChanged();
-  field.reset();
+  field.revise();
   // the horde walks toward every building of a faction it is at war with (sim/faction.ts)
   for (const b of BLD) if (b?.alive && !b.def.wall && isEnemy(FLOW_F, b.f)) for (const c of b.cells) field.source(c);
   field.spread();
@@ -173,6 +179,25 @@ export function astar(sx: number, sz: number, tx: number, tz: number, maxIter = 
   const path = search.cells(s, t, cells);
   return t === t0 ? stringPull(path, sx, sz, tx, tz, f) : stringPull(path, sx, sz, cellX(t), cellZ(t), f);
 }
+/** Large formations share straight runs only while both gate policies and layout agree. */
+export function marchGrid(f: number): MarchGrid | undefined {
+  const nav = network(f);
+  if (march && (marchFor !== nav || marchVersion !== LAYOUT.ver)) {
+    const mask = march.open;
+    const blocked = nav.map.solid;
+    for (let c = 0; c < mask.length; c++) mask[c] = +!blocked(c);
+    // Bias very large multi-destination searches. Centre-line smoothing pays back the small detours.
+    march.commit(SOLDIER.pathClear, 8);
+    marchFor = nav;
+    marchVersion = LAYOUT.ver;
+  }
+  return march;
+}
+
+export function marchGoal(s: number, t: number, f: number): number {
+  return s < 0 || t < 0 ? -1 : reachableGoal(s, t, network(f));
+}
+
 /** Ground component of an open cell, shared by pathfinding and objective placement. */
 export function groundRegion(c: number, f: number = HUMAN): number {
   return regionOf(c, network(f));

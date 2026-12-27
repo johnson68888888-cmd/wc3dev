@@ -228,6 +228,14 @@ function waveHash(h: Hasher): void {
   }
 }
 export function stateHash(): string {
+  const parts = stateSlices();
+  while (true) {
+    const result = parts.next();
+    if (result.done) return result.value;
+  }
+}
+/** The display can yield during handoff. The caller must hold the world still until the last slice. */
+export function* stateSlices(): Generator<void, string> {
   const h = createHasher();
   h.num(G.step).num(wallet(HUMAN).gold).num(wallet(HUMAN).wood);
   for (const k of G_NUMS) h.num(G[k]);
@@ -238,13 +246,16 @@ export function stateHash(): string {
   if (G.step >= RUN_PERIOD) h.arr(RUN.subarray(LEDGER_START));
   for (const s of rngStates()) h.num(s);
   heroHash(h);
+  yield;
   factionsHash(h);
   sidesHash(h);
   campHash(h);
   lootHash(h);
+  yield;
   h.arr(gFire);
   h.arr(gCut);
   h.arr(gBlock);
+  yield;
   crushHash(h);
   regrowHash(h);
   h.num(Z.n);
@@ -255,7 +266,7 @@ export function stateHash(): string {
   }
   for (const c of Z_COLS) h.arr(Z[c], Z.n);
   hashHost(h);
-  soldiersHash(h);
+  yield* soldiersHash(h);
   buildingsHash(h);
   return h.hex();
 }

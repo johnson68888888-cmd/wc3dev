@@ -3,6 +3,7 @@
 // Text tables first: every module after it builds its text in the chosen language.
 import '../i18n/t.ts';
 import './errors.ts';
+import { adapterReady } from './adapter.ts';
 import '../style/fonts.css';
 import '../style/base.css';
 import '../style/chooser.css';
@@ -61,6 +62,7 @@ import { mountLauncherHud } from '../hud/launcher-shell.tsx';
 import { menuOpen } from '../hud/state.ts';
 import { currentLang, t } from '../i18n/t.ts';
 import { loadLegacy } from '../meta/legacy.ts';
+import { pendingModels, startModels } from '../render/common-models.ts';
 import { offerContinue } from '../save/save-store.ts';
 import { type LoadScreenState, loadScreen, setEngineLoader } from './engine-bridge.ts';
 import { ALLOW_WEBGL, NO_DRAW, SHOWCASE, TEST } from './env.ts';
@@ -71,14 +73,7 @@ declare global {
   }
 }
 
-type GpuNav = Navigator & { gpu?: { requestAdapter(): Promise<unknown> } };
-
 const NO_WEBGPU_TEXT = t`需要最新版浏览器（支持 WebGPU 的 Chrome / Edge / Safari / Firefox）`;
-
-async function hasWebGPU(): Promise<boolean> {
-  const gpu = (navigator as GpuNav).gpu;
-  return !!gpu && !!(await gpu.requestAdapter());
-}
 
 function hideLoading(el: HTMLElement | null): void {
   if (!el) return;
@@ -122,29 +117,37 @@ if (NO_DRAW)
     loadScreen.value = s;
   };
 
-if (!ALLOW_WEBGL && !(await hasWebGPU())) {
+const eager =
+  TEST || SHOWCASE || ALLOW_WEBGL || import.meta.env.MODE === 'buildings' || import.meta.env.MODE === 'model-lab';
+if (!ALLOW_WEBGL && navigator.gpu && import.meta.env.MODE === 'production') startModels();
+// Read local progress during driver startup. Keep the icon atlases out of the critical path.
+if (!eager && navigator.gpu) {
+  void offerContinue();
+  void loadLegacy();
+}
+if (!ALLOW_WEBGL && !(await adapterReady)) {
+  pendingModels?.stop();
+  hud.hidden = true;
   window.__noWebGPU = true;
   loading.textContent = NO_WEBGPU_TEXT;
-} else if (
-  TEST ||
-  SHOWCASE ||
-  ALLOW_WEBGL ||
-  import.meta.env.MODE === 'buildings' ||
-  import.meta.env.MODE === 'model-lab'
-) {
+} else if (eager) {
   if (import.meta.env.MODE === 'model-lab') await import('../dev/lab-early.ts');
   await import('./engine.ts').then((m) =>
     m.bootEngine({ eager: true, loadPathDebug, loadGallery, onTestStart: startTests }),
   );
 } else {
+  // On a warm page the adapter may be available before the single-file script has finished.
+  // Finish the document first so the launcher's image requests cannot hold up its first paint.
+  if (document.readyState !== 'complete')
+    await new Promise<void>((resolve) => window.addEventListener('load', () => resolve(), { once: true }));
   mountLauncherHud(hud);
-  void offerContinue();
-  void warmIcons();
-  void loadLegacy();
   window.__ready = true;
   hideLoading(loading);
+  requestAnimationFrame(() => void warmIcons());
   // while the player reads the launcher: map, models and shaders ready before 开始. A failure here shows at 开始,
   // which tries again.
   const ready = (): void => void importEngine().then((m) => m.prepare().catch(() => {}));
-  setTimeout(() => requestIdleCallback(ready, { timeout: LOAD.prepareIdleMs }), LOAD.prepareMs);
+  requestAnimationFrame(() =>
+    setTimeout(() => requestIdleCallback(ready, { timeout: LOAD.prepareIdleMs }), LOAD.prepareMs),
+  );
 }

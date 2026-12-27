@@ -16,6 +16,7 @@ import {
   groups,
   groupsClear,
   mainBuilding,
+  rebindSelection,
   sameKindBuildings,
   sel,
   selCenter,
@@ -34,6 +35,30 @@ const select = (...units: Soldier[]): void => {
   selClear();
   for (const s of units) sel.units.add(s);
 };
+
+test('rebinding after recovery keeps groups and never selects a replacement in the same slot', () => {
+  selClear();
+  groupsClear();
+  const [a, b] = [soldier(0), soldier(1)];
+  const first = { ...a, id: 101 as Soldier['id'] };
+  const second = { ...b, id: 102 as Soldier['id'] };
+  const next = { ...first };
+  const recruit = { ...second, id: 103 as Soldier['id'] };
+  const outpost = building(0);
+  const rebuilt = { ...outpost };
+  sel.bs.add(outpost);
+  groupStore(1, false);
+  select(first, second);
+  groupStore(2, false);
+  rebindSelection([next, recruit], [rebuilt]);
+  expect(sel.units.size).toBe(1);
+  expect(sel.units.has(next)).toBe(true);
+  expect(groupRecall(1)).toBe(true);
+  expect(mainBuilding()).toBe(rebuilt);
+  expect(groupRecall(2)).toBe(true);
+  expect(sel.units.has(next)).toBe(true);
+  expect(sel.units.has(recruit)).toBe(false);
+});
 
 describe('control groups', () => {
   const [a, b, c] = [soldier(0, 0, 0), soldier(1, 2, 4), soldier(2)];

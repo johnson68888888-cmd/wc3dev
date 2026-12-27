@@ -1,54 +1,7 @@
-// Rust kernels (packages/kernels/rust) compiled to WebAssembly: one instance per thread, instantiated synchronously at
-// import (no top-level await: classic workers and file:// pages need it; the module is far below Chrome's 8 MB
-// main-thread compile limit).
-// Typed arrays view the module's memory in place; a growing memory replaces its buffer, so views are re-made then.
+// Allocation and typed views over the Rust grid kernels. Allocate when loading a map and refresh on memory growth.
 import { type GridHashOptions, GridSearch } from '@wc3dev/core';
-import { WASM_BASE64 } from './wasm-bytes.ts';
-
-/** The module's exports (rust/src/*.rs `extern "C"` functions). */
-interface Exports {
-  memory: WebAssembly.Memory;
-  mem_alloc(bytes: number): number;
-  mem_free(ptr: number, bytes: number): void;
-  flow_new(n: number): number;
-  flow_free(f: number): void;
-  flow_enter(f: number): number;
-  flow_flags(f: number): number;
-  flow_dist(f: number): number;
-  flow_next(f: number): number;
-  flow_reset(f: number): void;
-  flow_source(f: number, c: number): void;
-  flow_spread(f: number): void;
-  fbm_grid(n: number, ox: number, oz: number, y: number, freq: number, octaves: number, out: number): void;
-  overlap_new(cols: number, rows: number, cell: number, minX: number, minZ: number, cap: number, wide: number): number;
-  overlap_free(k: number): void;
-  overlap_buffer(k: number, which: number): number;
-  overlap_index(k: number, count: number): void;
-  overlap_run(k: number, count: number, n: number): number;
-  wide_paths(
-    n: number,
-    block: number,
-    wide: number,
-    felled: number,
-    camp: number,
-    half: number,
-    inner: number,
-    outer: number,
-    side: number,
-    treeCost: number,
-    pocket: number,
-  ): number;
-}
-
-function decode(b64: string): Uint8Array<ArrayBuffer> {
-  const s = atob(b64);
-  const out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out;
-}
-
-const instance = new WebAssembly.Instance(new WebAssembly.Module(decode(WASM_BASE64)));
-const K = instance.exports as unknown as Exports;
+import { K } from './binding.ts';
+import { SightGrid } from './sight.ts';
 
 /** Flow field rules and results in wasm memory (packages/rts createFlowField). */
 export interface FlowKernel {
@@ -59,6 +12,7 @@ export interface FlowKernel {
   readonly dist: Float32Array;
   readonly next: Int32Array;
   reset(): void;
+  change(c: number, cost: number, flags: number): void;
   source(c: number): void;
   spread(): void;
   /** Frees the field's memory; the kernel is unusable after. */
@@ -101,6 +55,7 @@ function createFlowKernel(n: number): FlowKernel {
       views();
       return next;
     },
+    change: (c, cost, flags) => K.flow_change(f, c, cost, flags),
     reset: () => K.flow_reset(f),
     source: (c) => K.flow_source(f, c),
     spread: () => K.flow_spread(f),
@@ -143,6 +98,35 @@ function widePaths(n: number, block: Uint8Array, wide: Uint8Array, r: WideRules)
   return felled;
 }
 
+/** Square filters on a three-level grid (0,1,2). Close then open the raised area and inset its highest band
+ * by `inset` cells. A 3×3 vote smooths it before each small connected patch takes its longest border's level.
+ * The exclusion mask restricts closing and keeps its cells at zero after all filters. */
+export function terraces(
+  n: number,
+  levels: Uint8Array,
+  forbidden: Uint8Array,
+  filters: { close: number; open: number; inset: number; topOpen: number; minArea: number; passes: number },
+): void {
+  const { close, open, inset, topOpen, minArea, passes } = filters;
+  const nn = n * n;
+  if (!Number.isInteger(n) || n < 1 || levels.length !== nn || forbidden.length !== nn)
+    throw new RangeError('Expected two square grids');
+  for (const r of [close, open, inset, topOpen])
+    if (!Number.isInteger(r) || r < 0 || r >= 64) throw new RangeError('Invalid filter radius');
+  if (!Number.isInteger(minArea) || minArea < 0 || !Number.isInteger(passes) || passes < 0)
+    throw new RangeError('Invalid patch filter');
+  const p = K.mem_alloc(nn * 2);
+  try {
+    const data = new Uint8Array(K.memory.buffer, p, 2 * nn);
+    data.set(levels);
+    data.set(forbidden, nn);
+    K.terraces(n, p, close, open, inset, topOpen, minArea, passes);
+    levels.set(new Uint8Array(K.memory.buffer, p, nn));
+  } finally {
+    K.mem_free(p, nn * 2);
+  }
+}
+
 /** Fractal noise over a map of cells, equal to @wc3dev/core `fbm3((x + ox) * freq, y, (z + oz) * freq, octaves)` at
  *  each cell centre (x, z) of an n × n map (n even, 1 m cells, centred on the origin). */
 function fbmGrid(n: number, ox: number, oz: number, y: number, freq: number, octaves: number): Float64Array {
@@ -158,6 +142,9 @@ function fbmGrid(n: number, ox: number, oz: number, y: number, freq: number, oct
  *  Refresh views with begin() after map allocation. No run or build grows memory. */
 export class OverlapKernel extends GridSearch {
   private readonly k: number;
+  private pageEnd = 0;
+  private pageStart = 0;
+  private sweepLength = 0;
   private buf: ArrayBuffer | null = null;
   start = new Int32Array(0);
   list = this.start;
@@ -175,11 +162,13 @@ export class OverlapKernel extends GridSearch {
 
   readonly o: GridHashOptions;
   private readonly cap: number;
-  constructor(o: GridHashOptions, cap: number, wide: number) {
+  readonly sight?: SightGrid;
+  constructor(o: GridHashOptions, cap: number, wide: number, sightEdge = 0) {
     super();
     this.o = o;
     this.cap = cap;
     this.k = K.overlap_new(o.cols, o.rows, o.cell, o.minX, o.minZ, cap, wide);
+    if (sightEdge > 0) this.sight = new SightGrid(this.k, cap, sightEdge);
     this.hits = new Int32Array(cap);
     this.hitD2 = new Float64Array(cap);
     this.begin();
@@ -189,6 +178,7 @@ export class OverlapKernel extends GridSearch {
     const buf = K.memory.buffer;
     if (this.buf === buf) return;
     this.buf = buf;
+    this.sight?.refresh(buf);
     const at = (which: number): number => K.overlap_buffer(this.k, which);
     const { cap, o } = this;
     this.start = new Int32Array(buf, at(0), o.cols * o.rows + 1);
@@ -210,6 +200,7 @@ export class OverlapKernel extends GridSearch {
       throw new RangeError('crowd count');
     this.top = 0;
     this.count = n;
+    this.sweepLength = 0;
     if (n < 256 || x.length > this.cap || z.length > this.cap) {
       for (let i = 0; i < n; i++) {
         this.qx[i] = x[i];
@@ -225,11 +216,30 @@ export class OverlapKernel extends GridSearch {
   /** Number of bodies answered before the shared 8 * cap budget ran out. */
   run(n: number): number {
     if (!Number.isInteger(n) || n < 0 || n > this.cap) throw new RangeError('crowd count');
+    this.sweepLength = 0;
     return K.overlap_run(this.k, this.count, n);
   }
+  /** Alternative to run for a descending update. Reuse the same buffer for arbitrarily dense groups. */
+  sweep(n: number): void {
+    if (!Number.isInteger(n) || n < 0 || n > this.cap) throw new RangeError('crowd count');
+    this.sweepLength = this.pageEnd = n;
+    this.pageStart = n - K.overlap_back(this.k, this.count, n, 1);
+  }
+  /** Call from n-1 towards 0 after sweep. Read at[row]..at[row+1] before asking for a new row. */
+  row(i: number): number {
+    if (!Number.isInteger(i) || i < 0 || i >= this.sweepLength) throw new RangeError('crowd row');
+    if (i < this.pageStart || i >= this.pageEnd) {
+      this.pageEnd = i + 1;
+      this.pageStart = this.pageEnd - K.overlap_back(this.k, this.count, this.pageEnd, 0);
+    }
+    return this.pageEnd - 1 - i;
+  }
   free(): void {
+    this.sight?.free();
     K.overlap_free(this.k);
   }
 }
 
+export { MarchGrid } from './march.ts';
+export { SpacingGrid } from './spacing.ts';
 export { createFlowKernel, fbmGrid, widePaths };

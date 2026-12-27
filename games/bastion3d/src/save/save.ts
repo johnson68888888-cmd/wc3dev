@@ -129,13 +129,14 @@ type SavedBuilding = Omit<Building, 'def' | 'st'> & { def: BuildingKey };
 type SavedSoldier = Omit<Soldier, 'def'> & { def: UnitKey };
 
 /** Plain data and typed arrays only: store it with IndexedDB or postMessage as is. */
-export interface Save {
+export type Save = GameSnapshot<SavedSoldier[]>;
+export interface GameSnapshot<Army> {
   v: number;
   g: Game;
   rng: number[];
   log: Recorded<Cmd>[];
   z: ZSave & { nextId: number };
-  sol: { next: number; list: SavedSoldier[] };
+  sol: { next: number; list: Army };
   bld: SavedBuilding[];
   projs: ProjSave;
   boss: typeof BOSS;
@@ -159,6 +160,11 @@ export interface Save {
 
 /** Snapshot of the current game (between steps). */
 export function saveGame(): Save {
+  return captureGame(SOL.map((s) => ({ ...s, def: s.def.key })));
+}
+
+/** Worker handoff supplies the same soldiers in packed columns instead of an object graph. */
+export function captureGame<Army>(army: Army): GameSnapshot<Army> {
   // Typed-array slices & Z/P/vision save() already return fresh copies: keep them out of structuredClone to avoid
   // expensive double-copying of multi-megabyte map grids on every save.
   const regrow = regrowSave(); // schedules fresh stumps (draws the regrow stream), so before rngStates()
@@ -167,7 +173,7 @@ export function saveGame(): Save {
     g: G,
     rng: rngStates(),
     log: [...CMD.log],
-    sol: { next: SOL_IDS.next, list: SOL.map((s) => ({ ...s, def: s.def.key })) },
+    sol: { next: SOL_IDS.next, list: army },
     bld: BLD.map(({ def, st: _st, ...b }) => ({ ...b, def: def.key })),
     boss: BOSS,
     crush: crushSave(),
@@ -197,9 +203,9 @@ export function saveGame(): Save {
 function medicDefaults() {
   return { autoHeal: true, sanctified: false, healReady: 0 };
 }
-function restoreSoldiers(sol: Save['sol']): void {
+function restoreSoldiers(list: SavedSoldier[]): void {
   SOL.length = 0;
-  for (const u of sol.list) {
+  for (const u of list) {
     const raw = UDEF[u.def];
     const def = raw.hero
       ? heroDef()
@@ -208,17 +214,18 @@ function restoreSoldiers(sol: Save['sol']): void {
         : rankedDef(raw, rankOf(u.kills), u.f, u.battle?.stacks);
     SOL.push({ ...medicDefaults(), ...u, def });
   }
-  SOL_IDS.next = sol.next;
-  indexSoldiers();
-  solIndex();
 }
 
 /** Replaces the running game with `save`. Throws on a save from another version. The game takes over the save's
  *  objects (log, entity rows), so a caller that keeps or reuses `save` leaves `owned` unset and pays a clone; data
  *  just deserialized from IndexedDB passes `owned: true`. */
 export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}): void {
-  if (save.v !== SAVE_VERSION) throw new Error(`save version ${save.v}, expected ${SAVE_VERSION}`);
-  const s = owned ? save : structuredClone(save);
+  restoreGame(owned ? save : structuredClone(save), restoreSoldiers);
+}
+
+/** Restore an owned snapshot. Decode troops after the world and tech levels are in place. */
+export function restoreGame<Army>(s: GameSnapshot<Army>, restore: (army: Army) => void): void {
+  if (s.v !== SAVE_VERSION) throw new Error(`save version ${s.v}, expected ${SAVE_VERSION}`);
   useMap(s.g.map);
   Object.assign(G, s.g);
   restoreRim(s.grid.block);
@@ -234,7 +241,10 @@ export function loadGame(save: Save, { owned = false }: { owned?: boolean } = {}
   zReindexIds();
   zIndex(); // the paused view can query the restored map before the next simulation step
   zCount();
-  restoreSoldiers(s.sol);
+  restore(s.sol.list);
+  SOL_IDS.next = s.sol.next;
+  indexSoldiers();
+  solIndex();
   BLD.length = 0;
   for (const b of s.bld) {
     const def = oriented(b.def, b.cells.length > 1 && b.cells[1] !== b.cells[0] + 1);

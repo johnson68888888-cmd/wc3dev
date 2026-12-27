@@ -38,8 +38,10 @@ function ministryHash(h: Hasher, s: (typeof SOL)[number]): void {
   if (isHealer(s.def.key)) h.num(Number(s.autoHeal)).num(s.healReady);
   if (s.dying) h.num(Number(s.sanctified));
 }
-export function soldiersHash(h: Hasher): void {
-  for (const s of SOL) {
+export function* soldiersHash(h: Hasher): Generator<void> {
+  for (let j = 0; j < SOL.length; j++) {
+    if (!(j % 128)) yield;
+    const s = SOL[j];
     h.num(s.alive ? 1 : 0).num(s.dying ? 1 : 0);
     ministryHash(h, s);
     ailmentsHash(h, s);

@@ -15,11 +15,10 @@ import { MAGES, mageBy } from './roster.ts';
 
 /** Shields given to soldiers of the match, by id. */
 export const SHELTER = new Map<number, { left: number; until: number }>();
-/** What a shelter leaves of a wound to the soldier at (x, z). */
-export function sheltered(x: number, z: number, dmg: number): number {
-  if (!SHELTER.size) return dmg;
-  const s = SOL.find((o) => o.alive && o.x === x && o.z === z);
-  const own = s && SHELTER.get(s.id);
+/** Only the struck soldier owns this shield. A building or a coincident ally cannot consume it. */
+export function sheltered(id: number | undefined, dmg: number): number {
+  if (!SHELTER.size || id === undefined) return dmg;
+  const own = SHELTER.get(id);
   if (!own || own.until <= REALM.time) return dmg;
   const held = Math.min(own.left, dmg);
   own.left -= held;

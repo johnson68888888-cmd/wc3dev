@@ -13,6 +13,10 @@ export const BUILDING_STUDY = env?.MODE === 'buildings';
 export const BUILDING_ASSETS = env?.SSR === false && env.MODE !== 'test';
 export const CITY_WIDTH = BUILDING_STUDY ? 7 : 5;
 export const CITY_SCALE = CITY_WIDTH / 7;
+/** Distant structures switch together. The gap keeps a moving camera from toggling the detail level. */
+const WORKS_LOD = { far: 106, near: 95, min: 0.75 } as const;
+export const distantWorks = (distance: number, lod: number, wasFar: boolean): boolean =>
+  distance >= (wasFar ? WORKS_LOD.near : WORKS_LOD.far) * Math.max(lod, WORKS_LOD.min);
 /** Model metres to match metres: how far a building outgrew the ground its model was packed for. */
 export const STUDY_SCALE = { cc: CITY_SCALE, hive: 10 / 6, nest: 7 / 5 } as const;
 export const grownBy = (key: string): number =>

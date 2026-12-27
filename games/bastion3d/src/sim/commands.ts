@@ -60,6 +60,7 @@ import { HUMAN } from './faction.ts';
 import { callWaveNow, G } from './game-state.ts';
 import type { BuildingId, DropId, SoldierId, ZombieId } from './ids.ts';
 import type { GearOptions } from './loot-state.ts';
+import { playerInput } from './player-input.ts';
 import { why } from './reason.ts';
 import { slotCmd } from './slot-cmd.ts';
 import { pay } from './wallet.ts';
@@ -282,13 +283,5 @@ const TABLE: CommandTable<World, Cmd> = {
 guardCommands(TABLE, { horde: HORDE_F, build: 'any', barter: 'any' });
 export const CMD = createCommands<World, Cmd>(TABLE);
 
-let locked = '';
-/** While `reason` is set, command() refuses with it (replay playback feeds CMD directly). */
-export function lockCommands(reason: string): void {
-  locked = reason;
-}
-
-/** Runs a command now (between steps) and records it for replay. Returns '' on success, else the reason. */
-export function command(c: Cmd): string {
-  return locked || (CMD.run(G, G.step, c) ?? '');
-}
+/** Replays feed CMD directly. Once the worker takes over, all other input goes through the port. */
+export const { command, lockCommands, routeInput } = playerInput((c: Cmd) => CMD.run(G, G.step, c));

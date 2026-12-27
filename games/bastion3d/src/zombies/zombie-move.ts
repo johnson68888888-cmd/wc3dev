@@ -35,8 +35,9 @@ function separate(i: number): void {
 function neighbours(i: number): void {
   if (crowd.qx[i] === Z.x[i] && crowd.qz[i] === Z.z[i] && Z.n === crowdRows) {
     const { overlaps, depth } = crowd;
-    const end = crowd.at[i + 1];
-    for (let k = crowd.at[i]; k < end; k++) addPush(i, overlaps[k], k, depth);
+    const row = crowd.row(i);
+    const end = crowd.at[row + 1];
+    for (let k = crowd.at[row]; k < end; k++) addPush(i, overlaps[k], k, depth);
     return;
   }
   // moved or woken since crowdBegin, or the rows changed

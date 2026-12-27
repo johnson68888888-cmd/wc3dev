@@ -2,13 +2,51 @@
 import {
   BoxGeometry,
   InstancedBufferAttribute,
+  InstancedBufferGeometry,
   InstancedMesh,
+  type InterleavedBufferAttribute,
   Matrix4,
+  Mesh,
   MeshBasicNodeMaterial,
   Object3D,
 } from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { aimMatrix, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
+import { aimMatrix, InstanceRows, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
+
+test('effect rows share one instance buffer, upload only active entries and reset without a matrix', () => {
+  const geo = new InstancedBufferGeometry();
+  const mesh = new Mesh(geo, new MeshBasicNodeMaterial());
+  const rows = new InstanceRows(geo, 2, { from: 4, to: 3 });
+  rows.data.set([10, 20, 30, 0.5, 7, 8, 9], rows.take());
+  rows.data.set([0, 1, 2, 0.25, 4, 5, 6], rows.take());
+  expect(rows.take()).toBe(-1);
+  rows.end(mesh);
+  expect(geo.instanceCount).toBe(2);
+  const a = geo.attributes.from as InterleavedBufferAttribute;
+  const b = geo.attributes.to as InterleavedBufferAttribute;
+  expect(a.data).toBe(b.data);
+  expect([a.getW(0), b.getZ(1)]).toEqual([0.5, 6]);
+  expect(a.data.updateRanges).toEqual([{ start: 0, count: 14 }]);
+  expect(rows.take()).toBe(0);
+  rows.end(mesh);
+  expect(a.data.updateRanges).toEqual([{ start: 0, count: 7 }]);
+  rows.end(mesh);
+  expect(mesh.visible).toBe(false);
+  expect(geo.instanceCount).toBe(0);
+  expect(a.data.updateRanges).toHaveLength(0);
+});
+
+test('early frame end also publishes the matching matrix prefix on a posed pool', () => {
+  const geo = new BoxGeometry();
+  const mesh = new InstancedMesh(geo, new MeshBasicNodeMaterial(), 3);
+  const rows = new InstanceRows(geo, 3, { seed: 2, tint: 3 });
+  rows.take();
+  rows.end(mesh);
+  expect(mesh.count).toBe(1);
+  expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 16 }]);
+  rows.end(mesh);
+  expect(mesh.visible).toBe(false);
+});
 
 function composed(x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number): number[] {
   const o = new Object3D();

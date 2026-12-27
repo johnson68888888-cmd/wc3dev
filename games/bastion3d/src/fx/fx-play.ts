@@ -66,7 +66,7 @@ const SOUND_AT: Record<FxSound, (x: number, z: number) => void> = {
 
 /** Spatial sounds play from the event point; map-wide alerts, horns, roars and fanfares play on the FX bus. */
 function playSounds(r: FxRecipe, x: number, z: number): void {
-  if (Snd.atlasReady && RECORDED.has(r)) return;
+  if (!Snd.on || (Snd.atlasReady && RECORDED.has(r))) return;
   const { thump, sound } = r;
   if (thump) thumpAt(x, z, thump);
   if (sound) SOUND_AT[sound](x, z);

@@ -2,7 +2,7 @@
 // snow cover and rain wetness (weather-view.ts sets uSnow / uWet), boss-slam cracks, territory tint.
 import { smooth } from '@wc3dev/core';
 import { heightField, hillsH } from '@wc3dev/procgeo';
-import { crackGlow, impactCracks, opaque, sstep } from '@wc3dev/render';
+import { crackGlow, HeightCull, impactCracks, opaque, sstep } from '@wc3dev/render';
 import {
   abs,
   cameraViewMatrix,
@@ -24,13 +24,14 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { NO_DRAW } from '../app/env.ts';
 import { DOMAIN_SOIL, SOIL_LOOK } from '../data/domain-soil.ts';
 import { DOMAIN_IDS } from '../data/domains.ts';
 import { CLIFF_LOOK, GROUND, GROUND_LOOK, groundGrid, hillsFor } from '../data/terrain.ts';
 import { SNOW_LOOK, WET } from '../data/weather.ts';
 import { type GroundName, groundLayer } from '../render/bake.ts';
 import { MatteMaterial } from '../render/matte-mat.ts';
-import { scene } from '../render/render.ts';
+import { renderer, scene } from '../render/render.ts';
 import { GU, IMPACTS } from '../render/uniforms.ts';
 import { zoneTint } from '../scenario/zone-tex.ts';
 import { cliffRock } from './cliff-rock.ts';
@@ -181,9 +182,16 @@ const ground = new THREE.Mesh<THREE.BufferGeometry>(new THREE.PlaneGeometry().de
 ground.receiveShadow = true;
 ground.renderOrder = 1; // the dearest shader under everything: drawn last, the covered pixels cost nothing
 scene.add(ground);
+export let groundTiles: HeightCull | undefined;
+export const tilesReady = NO_DRAW
+  ? undefined
+  : HeightCull.prepare(renderer).then((c) => {
+      groundTiles = c;
+    });
 /** Shapes the terrain around the map on the grid (after genMap). */
 export function groundBuild(): void {
   hills = hillsFor(HALF);
   ground.geometry.dispose();
   ground.geometry = heightField(groundGrid(HALF), groundH);
+  groundTiles?.attach(ground.geometry);
 }

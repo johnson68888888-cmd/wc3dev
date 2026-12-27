@@ -202,7 +202,7 @@ export function demolishSelected(): void {
 
 /** Keeps only the selected soldiers or buildings of one kind. */
 export function selectKind(def: UnitDef | BuildingDef): void {
-  for (const s of sel.units) if (s.def !== def) sel.units.delete(s);
+  for (const s of sel.units) if (s.def.key !== def.key) sel.units.delete(s);
   for (const b of sel.bs) if (b.def !== def) sel.bs.delete(b);
   refresh();
 }

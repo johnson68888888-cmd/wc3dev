@@ -1,6 +1,6 @@
 // Split the packed model once. Both detail levels use the same pivot and triangle test.
 
-import { worldGeometry } from '@wc3dev/render';
+import { SHADOW_LAYER, worldGeometry } from '@wc3dev/render';
 import { texture } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { buildingGeometry } from '../buildings/building-lod.ts';
@@ -51,7 +51,8 @@ export function prepare(root, id, lod) {
   if (id === 'D02') gate(a, root, mesh, parts);
   if (id === 'D03') divide(mesh, parts, (_x, y) => y > 0.574 * a.actual[2], a.sockets.pivot).name = 'sting';
   if (id === 'D05') catapult(a, mesh, parts);
-  for (const p of parts) buildingGeometry(p.geo, { low: p.far.array, shadow: p.shadow.array });
+  if (id === 'D01') buildingGeometry(geo, lod);
+  else for (const part of parts) addShadow(root, part);
   if (id === 'D04') {
     const gem = cutStone();
     gem.name = 'core';
@@ -60,6 +61,19 @@ export function prepare(root, id, lod) {
     root.add(gem);
   }
   templates.set(id, root);
+  return (geometry) => parts.find((p) => p.geo === geometry)?.far;
+}
+
+// Each reduced shadow follows its own hinge. Keep the source indices immutable for new instance pages.
+const shade = new T.MeshBasicNodeMaterial({ side: T.DoubleSide });
+function addShadow(root, part) {
+  const surface = root.getObjectByProperty('geometry', part.geo);
+  const geo = new T.BufferGeometry().setAttribute('position', part.geo.attributes.position).setIndex(part.shadow);
+  const shadow = new T.Mesh(geo, shade);
+  shadow.layers.set(SHADOW_LAYER);
+  shadow.castShadow = true;
+  surface.castShadow = false;
+  surface.add(shadow);
 }
 export function divide(mesh, parts, select, pivot) {
   const part = parts.find((p) => p.geo === mesh.geometry);

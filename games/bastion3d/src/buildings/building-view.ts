@@ -11,16 +11,17 @@ import { colonySite } from '../data/horde-sites.ts';
 import { BUILDING_FX, DAMAGE_FX } from '../data/view.ts';
 import { addFlame, removeFlame } from '../fire/flames.ts';
 import { FX, fxDust, fxSparks, R } from '../fx/particles.ts';
-import { detachSite, hasSite, showSite } from '../legion/sites.ts';
+import { detachSite, fallingSite, finishSites, hasSite, showSite } from '../legion/sites.ts';
 import works from '../legion/works.mjs';
+import { CAM } from '../render/camera-state.ts';
 import { inView } from '../render/in-view.ts';
-import { onDetail, scene } from '../render/render.ts';
+import { detail, onDetail, scene } from '../render/render.ts';
 import { housesView } from '../scenario/house-view.ts';
 import { G } from '../sim/game-state.ts';
 import { LAYOUT } from '../world/grid.ts';
 import { groundY } from '../world/heights.ts';
 import { siteUpdate, terrUpdate } from '../world/site.ts';
-import { buildingDetail } from './building-lod.ts';
+import { buildingDetail, buildingDistance } from './building-lod.ts';
 import { FLAME_MOUNTS, MODEL_KEYS, modelParts } from './building-models.ts';
 import { studyEffects } from './building-study-fx.ts';
 import { BLD, type Building } from './buildings.ts';
@@ -146,6 +147,7 @@ function collapseFrame(dt: number): void {
     if (v.fall > 0) {
       const t = v.fall / HORDE_ART.collapse;
       scaleLiving(v, v.growing ? cocoonScale(b.prog) * t : -t);
+      fallingSite(v.group);
       falling[n++] = b;
     } else drop(b, v);
   }
@@ -180,6 +182,7 @@ function growOrVent(b: Building, v: BuildingView, dt: number): boolean {
   return false;
 }
 function updateLayout(dt: number): void {
+  if (BUILDING_ASSETS) buildingDistance(CAM.dist, detail.lod);
   if (seen.ver !== LAYOUT.ver) {
     seen.ver = LAYOUT.ver;
     prune();
@@ -223,6 +226,7 @@ export function bView(dt: number): void {
   }
   housesView();
   works.end();
+  finishSites();
   defensesEnd();
   studyEffects(bldView);
   models.update();

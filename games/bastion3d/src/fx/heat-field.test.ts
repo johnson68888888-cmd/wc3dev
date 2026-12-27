@@ -33,6 +33,27 @@ test('cells entering the window are cold even where the buffer held old heat', (
   expect(f.at(lap * 9, 40)).toBe(0);
 });
 
+test('uploads a wrapped hot patch once and removes its bytes on a wipe or a clear', () => {
+  const f = new HeatField();
+  expect(f.cool(0)).toBe(true);
+  expect(f.cool(0.2)).toBe(false);
+  f.ring(0, 0, 0, 1.9, 0.6, 0.8, 1, 0.2);
+  expect(f.cool(0)).toBe(true);
+  expect(f.cool(0)).toBe(false);
+  const lap = HEAT_CELL * HEAT_EDGE;
+  for (const i of [0, HEAT_EDGE - 1, (HEAT_EDGE - 1) * HEAT_EDGE, HEAT_EDGE ** 2 - 1]) {
+    expect(Array.from(f.bytes.subarray(i * 4, i * 4 + 4))).toEqual([153, 51, 204, 0]);
+  }
+  f.centre(lap * 0.7, 0);
+  expect(f.cool(0)).toBe(true);
+  expect(f.bytes.some(Boolean)).toBe(false);
+  f.ring(lap * 0.7, 0, 0, 3, 1, 1);
+  expect(f.cool(0.1)).toBe(true);
+  f.clear();
+  expect(f.cool(0)).toBe(true);
+  expect(f.bytes.some(Boolean)).toBe(false);
+});
+
 test('a ring heats its band only and everything goes out in the end', () => {
   const f = new HeatField();
   f.centre(0, 0);

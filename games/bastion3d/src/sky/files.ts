@@ -8,6 +8,7 @@ import { isUnit } from '../data/sky-units.ts';
 import { SKY_KEY } from '../data/sky-wild.ts';
 import { registerTurned } from '../render/portrait-studio.ts';
 import { renderer } from '../render/render.ts';
+import { gears, installGears } from './gear-lod.ts';
 import { loadRelics } from './relics.ts';
 
 const files = import.meta.glob<string>('../assets/sky/*.glb', { eager: true, query: '?url', import: 'default' });
@@ -27,6 +28,8 @@ export async function loadSky(ids: readonly string[] = [...FILES.keys()]): Promi
   const missing = ids.filter((id) => !ready.has(id));
   if (!missing.length) return;
   const loader = modelLoader(async () => renderer, menuTurn);
+  const moving = (id: string) => id.startsWith('P') || id.startsWith('T');
+  const parts = missing.some(moving) ? gears() : undefined;
   const all = missing.map(async (id) => {
     const url = FILES.get(id);
     if (!url) throw Error(`No file for ${id}`);
@@ -36,6 +39,7 @@ export async function loadSky(ids: readonly string[] = [...FILES.keys()]): Promi
       if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
     });
     await coarseTwins(model.scene, id, lods[`../assets/sky/${id}.lod`]);
+    if (parts && moving(id)) installGears(model.scene, id, await parts);
     ready.set(id, model);
   });
   // the loader closes once everything has been asked of it

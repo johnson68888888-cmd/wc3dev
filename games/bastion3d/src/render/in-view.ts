@@ -20,6 +20,15 @@ export function inViewUpdate(f: Frustum): void {
   }
 }
 
+/** Same four padded planes for a WebGPU uniform. */
+export function writeSides(out: Float32Array, offset: number): void {
+  for (let i = 0; i < 4; i++) {
+    out[offset + 4 * i] = S[i * 3];
+    out[offset + 4 * i + 1] = S[i * 3 + 1];
+    out[offset + 4 * i + 2] = S[i * 3 + 2];
+  }
+}
+
 /** Whether a sphere of radius r, 1 m above the ground at (x, z), may be (partly) on screen this frame: true whenever
  *  three's frustum-sphere test is; near / far planes are left out (the camera looks down from above the relief). */
 export function inView(x: number, z: number, r: number): boolean {

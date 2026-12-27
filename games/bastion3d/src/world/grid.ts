@@ -41,8 +41,8 @@ export const MAP: { -readonly [K in keyof MapSpec]: MapSpec[K] } = { ...DEFAULT_
 export const CAMP = { x: 0, z: 0 };
 /** Bumped by the sim: ver on footprint changes, terrVer on territory, wallVer when walls are replaced wholesale
  *  (upgraded, loaded, new game; single walls placed or destroyed go through `wallTouched`), mapVer on a new map
- *  (genMap); views redraw then. */
-export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0, mapVer: 0, reused: -1 };
+ *  (genMap), cutVer when remaining wood changes. Views redraw then. */
+export const LAYOUT = { ver: 0, terrVer: 0, wallVer: 0, mapVer: 0, cutVer: 0, reused: -1 };
 /** Ids of walls whose hp, progress or existence (placed, destroyed) changed, a ring: entry k at ids[k % length], n
  *  written so far. The wall view redraws entries since the n it last saw (all walls when it fell more than a ring
  *  behind); not hashed. */
@@ -141,7 +141,7 @@ export const trees: Tree[] = [];
 /** Cell -> index in `trees` (-1 if none), rebuilt lazily on mismatch so fellTree is O(1). */
 let treePos = new Int32Array(0);
 
-function treeIdxOf(c: number): number {
+export function treeIdxOf(c: number): number {
   const k = treePos[c];
   if (k >= 0 && k < trees.length && trees[k].c === c) return k;
   treePos.fill(-1);
@@ -186,17 +186,21 @@ export function fellTree(c: number, yaw = 0, burnt = false, regrow = true): void
   gFire[c] = 0;
   TREE_FELLS.felled++;
   TREE_FELLS.cells.push(c);
-  if (idx >= 0) {
-    const last = trees.pop() as Tree;
-    if (idx < trees.length) {
-      trees[idx] = last;
-      treePos[last.c] = idx;
-    }
-    treePos[c] = -1;
-  }
+  removePine(c, idx);
   LAYOUT.ver++;
   FLOW.dirty = true;
   EV.emit(E.treeFelled, cellX(c), 0, cellZ(c), yaw, c);
+}
+
+/** Update just the standing rows, also used by the presentation thread after the grid arrives. */
+export function removePine(c: number, idx = treeIdxOf(c)): void {
+  if (idx < 0) return;
+  const last = trees.pop() as Tree;
+  if (idx < trees.length) {
+    trees[idx] = last;
+    treePos[last.c] = idx;
+  }
+  treePos[c] = -1;
 }
 
 /** Same spec as the map on the grid now? */

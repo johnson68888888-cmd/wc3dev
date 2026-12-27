@@ -20,6 +20,22 @@ function map(rows: string[]) {
 }
 
 describe('createFlowField', () => {
+  it('skips off-map tiles of a clipped footprint during a full spread and an incremental repair', () => {
+    const m = map(['...', '...', '...']);
+    const field = createFlowField(m.rules);
+    field.readAll();
+    for (const source of [0, 8]) {
+      for (const tile of [-1, source, 9]) field.readCell(tile);
+      field.revise();
+      for (const tile of [-1, source, 9]) field.source(tile);
+      field.spread();
+      const ref = bellmanFord(m.rules, [source]);
+      expect(field.dist).toEqual(ref.dist);
+      expect(field.next).toEqual(ref.next);
+    }
+    field.free();
+  });
+
   it('measures 8-way distance to the nearest source and points back along it', () => {
     const m = map(['S....', '.....', '.....', '.....', '....S']);
     const f = createFlowField(m.rules);
@@ -97,6 +113,35 @@ it('createFlowField matches relaxation to a fixed point, ties and steep wall cos
   expect(m.sources.length).toBeGreaterThan(1);
   expect(f.dist).toEqual(ref.dist);
   expect(f.next).toEqual(ref.next);
+});
+
+it('repairs changed costs, blocked corners and disappearing or repeated sources against the fixed point', () => {
+  const rows = ['.....', '.w...', '..#..', '.w#w.', '.....'];
+  const { rules } = map(rows);
+  const f = createFlowField(rules);
+  const check = (...sources: number[]): void => {
+    f.revise();
+    for (const c of sources) f.source(c);
+    f.spread();
+    const ref = bellmanFord(rules, sources);
+    expect(f.dist).toEqual(ref.dist);
+    expect(f.next).toEqual(ref.next);
+  };
+  f.readAll();
+  check(0, 24);
+  rows[1] = '..#..';
+  f.readCell(6);
+  f.readCell(7);
+  check(24, 0, 24);
+  rows[2] = '..w..';
+  f.readCell(12);
+  check(14);
+  check();
+  check(20);
+  rows.fill('.....');
+  f.readAll();
+  check(0, 4);
+  f.free();
 });
 
 describe('createGridAStar', () => {

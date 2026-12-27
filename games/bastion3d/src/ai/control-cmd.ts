@@ -6,8 +6,8 @@ import type { Cmd } from '../sim/commands.ts';
 import { E, EV } from '../sim/events.ts';
 import { HUMAN } from '../sim/faction.ts';
 import type { SoldierId } from '../sim/ids.ts';
-import { SOL, type Soldier, UNIT_KEYS } from '../units/units.ts';
-import { heroPilot, playerDeputy, takeControl } from './control-state.ts';
+import { orderedSoldiers, SOL, type Soldier, soldierById, UNIT_KEYS } from '../units/units.ts';
+import { heroPilot, playerDeputy, takeControl, takeTroops } from './control-state.ts';
 import { ISSUE } from './touch.ts';
 
 const HERO_ORDERS = new Set<Cmd['t']>([
@@ -42,11 +42,12 @@ function accept(o: Soldier | Building | undefined): boolean {
 
 function acceptOrder(ids: readonly SoldierId[], garrison = false): boolean {
   if (!ISSUE.ai && !heroPilot().on && playerDeputy().scope !== 'all') return true;
-  for (let i = 0; i < SOL.length; i++) {
-    const s = SOL[i];
-    if (!s.alive || (garrison && s.def.hero)) continue;
-    if (ids.includes(s.id) && !accept(s)) return false;
-  }
+  if (!ISSUE.ai) takeTroops(orderedSoldiers(ids), garrison);
+  else
+    for (const id of ids) {
+      const s = soldierById(id);
+      if (s && !(garrison && s.def.hero) && !accept(s)) return false;
+    }
   return true;
 }
 

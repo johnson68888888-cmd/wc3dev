@@ -10,6 +10,7 @@ import { zStatusAdd } from '../zombies/status.ts';
 import { BLAME, shoveZombie } from '../zombies/zombie-damage.ts';
 import { Z, ZSTATE, zBoss, zGather, zHits, zRowOf } from '../zombies/zombies.ts';
 import { dazeSoldier, mend, shoveSoldier, steady } from './ailments.ts';
+import { firstFoe, sortedFoes } from './foe-query.ts';
 import { edgeDist, foeBld } from './foe-target.ts';
 import { GUEST } from './guest.ts';
 import { strike } from './projectiles.ts';
@@ -38,38 +39,47 @@ export const houseOf = (key: number): Building | undefined => {
 };
 export const houseKey = (b: Building): number => HOUSE - b.id;
 
-function ofRow(i: number): Foe {
+function body(key: number, x: number, z: number, y: number, r: number, out?: Foe): Foe {
+  if (!out) return { key, x, z, y, r };
+  out.key = key;
+  out.x = x;
+  out.z = z;
+  out.y = y;
+  out.r = r;
+  return out;
+}
+function ofRow(i: number, out?: Foe): Foe {
   const t = ZT[Z.type[i]];
   const shape = Z.rank[i] ? GUEST.rules.shape(i) : undefined;
-  return { key: Z.id[i], x: Z.x[i], z: Z.z[i], y: shape?.high ?? t.hitY * Z.sc[i], r: shape?.body ?? t.rad };
+  return body(Z.id[i], Z.x[i], Z.z[i], shape?.high ?? t.hitY * Z.sc[i], shape?.body ?? t.rad, out);
 }
-const ofSoldier = (s: Soldier): Foe => ({
-  key: -s.id,
-  x: s.x,
-  z: s.z,
-  y: s.def.guest?.high ?? 1.1,
-  r: s.def.guest?.body ?? 0.35,
-});
-const ofHouse = (b: Building): Foe => ({ key: houseKey(b), x: b.x, z: b.z, y: 1.6, r: b.def.w / 2 });
+const ofSoldier = (s: Soldier, out?: Foe): Foe =>
+  body(-s.id, s.x, s.z, s.def.guest?.high ?? 1.1, s.def.guest?.body ?? 0.35, out);
+const ofHouse = (b: Building, out?: Foe): Foe => body(houseKey(b), b.x, b.z, 1.6, b.def.w / 2, out);
 
-export function foe(key: number): Foe | undefined {
+/** A fresh snapshot unless the caller supplies a scratch row for immediate use. */
+export function foe(key: number, out?: Foe): Foe | undefined {
   const i = rowOf(key);
-  if (i >= 0) return ofRow(i);
+  if (i >= 0) return ofRow(i, out);
   const s = soldierOf(key);
-  if (s) return ofSoldier(s);
+  if (s) return ofSoldier(s, out);
   const b = houseOf(key);
-  return b && ofHouse(b);
+  return b && ofHouse(b, out);
 }
 /** Everybody on two legs or more whom faction `f` may strike and whose body reaches into the circle, nearest first. */
 export function foesNear(f: number, x: number, z: number, r: number): Foe[] {
-  const out: Foe[] = [];
-  const n = zGather(x, z, r + 2);
-  const rows = zHits().slice(0, n);
-  for (const i of rows)
-    if (Z.state[i] !== ZSTATE.dying && Z.state[i] !== ZSTATE.dormant && canHit(f, Z.f[i])) out.push(ofRow(i));
-  for (const s of SOL) if (s.alive && canHit(f, s.f) && !(s.def.guest && GUEST.rules.hides(s))) out.push(ofSoldier(s));
-  const d = (q: Foe) => hypot(q.x - x, q.z - z) - q.r;
-  return out.filter((q) => d(q) <= r).sort((a, b) => d(a) - d(b) || a.key - b.key);
+  const list = sortedFoes(f, x, z, r);
+  const out = new Array<Foe>(list.length);
+  for (let k = 0; k < list.length; k++) {
+    const row = list[k];
+    out[k] = row < 0 ? ofSoldier(SOL[~row]) : ofRow(row);
+  }
+  return out;
+}
+/** The first eligible body in area order without collecting the rest of the area. */
+export function nearestBody(f: number, x: number, z: number, r: number, but?: ReadonlySet<number>): Foe | undefined {
+  const key = firstFoe(f, x, z, r, but);
+  return key ? foe(key) : undefined;
 }
 /** The buildings faction `f` may strike whose walls reach into the circle. */
 export function housesNear(f: number, x: number, z: number, r: number): Foe[] {
@@ -165,7 +175,9 @@ export function patients(f: number, x: number, z: number, r: number): Patient[] 
     if (s.alive && s.f === f && s.hp < s.def.hp - 1 && hypot(s.x - x, s.z - z) <= r)
       out.push({ ...ofSoldier(s), share: s.hp / s.def.hp, full: s.def.hp });
   const n = zGather(x, z, r + 1);
-  for (const i of zHits().slice(0, n)) {
+  const hits = zHits();
+  for (let k = 0; k < n; k++) {
+    const i = hits[k];
     if (!Z.rank[i] || Z.f[i] !== f || Z.state[i] === ZSTATE.dying || Z.hp[i] >= Z.mhp[i] - 1) continue;
     if (!GUEST.rules.shape(i) || hypot(Z.x[i] - x, Z.z[i] - z) > r) continue;
     out.push({ ...ofRow(i), share: Z.hp[i] / Z.mhp[i], full: Z.mhp[i] });

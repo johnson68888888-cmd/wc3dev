@@ -4,7 +4,6 @@ import { MOUNTAIN_LORD } from '../data/caldera.ts';
 import { foeRow } from '../data/foes.ts';
 import { BODY, bodyOf } from '../data/girth.ts';
 import { HEFTS, heftOf, YIELD } from '../data/heft.ts';
-import { isGiant } from '../data/lords.ts';
 import { SOLDIER } from '../data/units.ts';
 import { ZOMBIE, ZRANK, ZT } from '../data/zombies.ts';
 import { ringOf } from '../heroes/shield-ring.ts';
@@ -12,7 +11,9 @@ import { ANIM } from '../sim/anim-mode.ts';
 import { G } from '../sim/game-state.ts';
 import { SLIDE, slideBody } from '../world/grid.ts';
 import { sizeOf } from '../zombies/stand.ts';
-import { MAX_RAD, Z, ZSTATE, zBoss, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
+import { volleyMoved } from '../zombies/volley.ts';
+import { crowd, MAX_RAD, Z, ZSTATE, zBoss, zGather, zHitD2, zHits } from '../zombies/zombies.ts';
+import { contacts, spacingRadius } from './army-contacts.ts';
 import { SQ, solMoved, solNear, solNearSlots } from './soldier-grid.ts';
 import { slide } from './soldier-slide.ts';
 import { SOL, type Soldier } from './units.ts';
@@ -82,13 +83,10 @@ function slideZombie(j: number): void {
   slideBody();
   Z.x[j] = SLIDE[0];
   Z.z[j] = SLIDE[1];
+  volleyMoved(j, crowd, Z);
 }
 
 // Large recruits can share an exit or rally point. Guards may still be alive after their lord dies.
-function spacingRadius(s: Soldier): number {
-  if (s.def.guest) return s.def.guest.body;
-  return isGiant(s.def.key) ? s.def.sc * 0.32 : SOLDIER.spacing * 0.5;
-}
 function largestNeighbor(s: Soldier): number {
   if (s.def.guest) return 1.3;
   if ((G.furnace && !G.camps[G.furnace.camp]?.left) || (G.stag && !G.camps[G.stag.camp]?.left))
@@ -97,13 +95,20 @@ function largestNeighbor(s: Soldier): number {
 }
 // push accumulator (module scratch: no allocation per soldier)
 const push = new Float64Array(2);
-/** Separation from other soldiers, room shared with zombies by weight (no walking through crowds), then move. */
-export function pushApart(s: Soldier, dt: number): void {
+function troopPush(s: Soldier): void {
+  const group = heftOf(s.def);
+  const radius = spacingRadius(s);
+  const range = radius + largestNeighbor(s);
+  if (contacts) {
+    const p = contacts.push(s.slot, s.x, s.z, radius, group, range, 1e-6);
+    push[0] = p[0];
+    push[1] = p[1];
+    return;
+  }
   push[0] = 0;
   push[1] = 0;
-  const own = heftOf(s.def) * HEFTS;
-  const radius = spacingRadius(s);
-  SQ[2] = radius + largestNeighbor(s);
+  const own = group * HEFTS;
+  SQ[2] = range;
   const m = solNear(s.slot);
   const near = solNearSlots();
   for (let q = 0; q < m; q++) {
@@ -117,6 +122,10 @@ export function pushApart(s: Soldier, dt: number): void {
     push[0] += dx * p;
     push[1] += dz * p;
   }
+}
+/** Separation from other soldiers, room shared with zombies by weight (no walking through crowds), then move. */
+export function pushApart(s: Soldier, dt: number): void {
+  troopPush(s);
   zombiePush(s, dt);
   if (ringOf(s)) push[0] = push[1] = 0; // rooted behind his shields
   const pl = hypot(push[0], push[1]);

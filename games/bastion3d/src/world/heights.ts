@@ -16,7 +16,7 @@ export function cornerHeights(): void {
   RELIEF_SPAN.hi = 0;
   for (let iz = 0; iz <= N; iz++)
     for (let ix = 0; ix <= N; ix++) {
-      const h = corner(ix, iz);
+      const h = Math.fround(corner(ix, iz));
       gCorner[iz * M + ix] = h;
       RELIEF_SPAN.lo = Math.min(RELIEF_SPAN.lo, h);
       RELIEF_SPAN.hi = Math.max(RELIEF_SPAN.hi, h);

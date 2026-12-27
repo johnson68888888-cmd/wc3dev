@@ -40,8 +40,8 @@ import { minimapDirty } from '../minimap/minimap.ts';
 import { CAM, camFocus, camStart } from '../render/camera.ts';
 import { camMarksClear } from '../render/camera-bookmarks.ts';
 import { canvas } from '../render/render.ts';
-import { createReplayPlayer, parseReplay, type ReplayPlayer, replayFile } from '../save/replay-play.ts';
-import { loadGame, saveGame } from '../save/save.ts';
+import { createReplayPlayer, parseReplay, type ReplayPlayer } from '../save/replay-play.ts';
+import { loadGame } from '../save/save.ts';
 import { newestSlot, slotKey, writeSlot } from '../save/save-meta.ts';
 import { bankSlot, metas, readMetas, refreshSlots, saves } from '../save/save-store.ts';
 import { command, lockCommands } from '../sim/commands.ts';
@@ -51,6 +51,7 @@ import { SIM_HZ } from '../sim/sim.ts';
 import { footprintReset } from '../units/footprint-view.ts';
 import { nightSnap } from '../weather/night-view.ts';
 import { CAMP } from '../world/grid.ts';
+import { captureBattle, captureReplay, leaveBattle } from './battle.ts';
 import { focusBack, focusLost } from './focus-pause.ts';
 import { PREFS } from './prefs.ts';
 import { matchView, pictureReady } from './prepare.ts';
@@ -109,6 +110,7 @@ export function startGame(
   rules: GameRules = DEFAULT_RULES,
 ): Promise<void> | undefined {
   endReplay();
+  leaveBattle();
   newGame(diff, (Math.random() * 2 ** 31) | 0, map, rules);
   // Record the new-match default at step zero. Saves and replays supply their own deputy state.
   command({ t: 'deputy', on: true, level: 3 });
@@ -131,7 +133,9 @@ export function startGame(
 export async function saveSlot(n: number, quiet = false): Promise<void> {
   if (!SESSION.started || SESSION.replay || G.over) return;
   const sandbox = !!G.rules.dayCycle;
-  const fault = await writeSlot(saves, metas, bankSlot(n, sandbox), saveGame(), Date.now());
+  const save = await captureBattle();
+  if (!save) return;
+  const fault = await writeSlot(saves, metas, bankSlot(n, sandbox), save, Date.now());
   await refreshSlots(sandbox);
   if (fault) msg(quiet ? t`自动${saveFaultText(fault, false)}` : saveFaultText(fault, false), 'bad');
   else if (!quiet) msg(n ? t`已存入存档位 ${n}` : t`已存档（${hotkey('quickLoad')} 读档）`, 'good');
@@ -140,6 +144,7 @@ export const quickSave = (quiet = false): Promise<void> => saveSlot(0, quiet);
 export async function loadSlot(n: number, sandbox = activeSlotSandbox.value): Promise<void> {
   const r = await saves.read(slotKey(bankSlot(n, sandbox)));
   if (!('save' in r)) return msg(saveFaultText(r, true), r.problem === 'none' ? '' : 'bad');
+  leaveBattle();
   loadGame(r.save, { owned: true });
   await afterEnter(() => {
     enter();
@@ -171,7 +176,11 @@ function endReplay(): void {
 }
 /** Downloads the game as a replay file: the replay playing, else the live game from its start. */
 export function saveReplay(): void {
-  const f = player?.file ?? replayFile();
+  if (player) download(player.file);
+  else void captureReplay().then(download);
+}
+function download(f: ReplayPlayer['file'] | null): void {
+  if (!f) return;
   const url = URL.createObjectURL(new Blob([JSON.stringify(f)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
@@ -185,6 +194,7 @@ async function playReplay(text: string): Promise<string> {
   if (typeof f === 'string') return f;
   let p: ReplayPlayer;
   try {
+    leaveBattle();
     p = createReplayPlayer(f, REPLAY.keyEvery);
   } catch {
     return t`回放文件已损坏`;

@@ -43,8 +43,6 @@ interface LoadedPool {
   spec: GlbHeroSpec;
   body: THREE.MeshStandardMaterial[];
   props: { mats: THREE.MeshStandardMaterial[]; glow: number }[];
-  /** bind-pose height of the model, m */
-  restH: number;
   slots: LoadedSlot[];
 }
 const H: Partial<Record<Key, LoadedPool>> = {};
@@ -140,7 +138,6 @@ async function loadOne(key: Key): Promise<void> {
   // Clone after rig padding (portrait shares inverse binds) and after attaching the sword.
   prepareGuardian(key, base, bodyGltf.animations);
   base.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(base);
   const n = spec.pool ?? 1;
   const forge = forgeLook(key, base, body, props[0]?.mats, props[1]?.mats);
   const slots: LoadedSlot[] = [];
@@ -148,7 +145,7 @@ async function loadOne(key: Key): Promise<void> {
     const model = i === 0 ? base : cloneSkinned(base);
     slots.push(makeSlot(model, bodyGltf.animations, spec, i));
   }
-  H[key] = { forge, spec, body, props, restH: box.max.y - box.min.y, slots };
+  H[key] = { forge, spec, body, props, slots };
 }
 /** Loads all skinned GLB heroes/summons and their props before warmUp so pipelines compile up front. */
 export async function loadGlbHeroes(): Promise<void> {
@@ -223,7 +220,7 @@ export function glbHeroDraw(key: Key, s: Soldier, x: number, y: number, z: numbe
   h.root.position.set(x, y, z);
   h.root.rotation.y = spinning ? (G.time * 22) % TAU : yaw;
   const soulMul = p.spec.souls ? 1 + soulStacks() * SOUL_LOOK.size : 1;
-  h.root.scale.setScalar((p.spec.perSc * s.def.sc * avatarMul * soulMul) / p.restH);
+  h.root.scale.setScalar((p.spec.perSc * s.def.sc * avatarMul * soulMul) / p.spec.restH);
   fillInput(key, s, h.at.speed);
   h.anim.step(inp, gdt);
   for (let l = 0; l < h.acts.length; l++) {

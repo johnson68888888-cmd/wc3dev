@@ -5,12 +5,14 @@ import { hypot, lerpAngle } from '@wc3dev/core';
 import { SOLDIER, WINDUP } from '../data/units.ts';
 import { BOSS_DEF, ZT, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
+import { canHit } from '../sim/faction.ts';
 import { losFree } from '../world/flow.ts';
 import { soldierSpeed } from '../world/slope-speed.ts';
-import { Z } from '../zombies/zombies.ts';
+import { Z, ZSTATE } from '../zombies/zombies.ts';
+import { firstApproach } from './shot-mask.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import type { Soldier } from './units.ts';
-import { zNearestExcept } from './z-nearest.ts';
+import { distanceOnly, zNearestExcept } from './z-nearest.ts';
 
 /** Plant the feet on entry. Only a fresh attack must wait for the raised blade. */
 export function beginAttack(s: Soldier): void {
@@ -41,6 +43,10 @@ export const meleeOpen = (s: Soldier, i: number): boolean =>
 
 /** Nearest zombie within `r` that melee unit `s` can walk straight at, or -1. */
 export function meleeNearest(s: Soldier, r: number): number {
+  if (distanceOnly()) {
+    const i = firstApproach(s.x, s.z, r, soldierRange(s), s.f);
+    if (i === -1 || (i >= 0 && Z.state[i] === ZSTATE.active && canHit(s.f, Z.f[i]) && meleeOpen(s, i))) return i;
+  }
   asking = s;
   return zNearestExcept(s.x, s.z, r, -1, open, s.f);
 }

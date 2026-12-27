@@ -140,8 +140,8 @@ const HPB_MAX = BAR.max;
 /** Added to a construction bar's fill (fills are 0..1, so anything past 1.5 marks it). */
 const BUILD_FILL = 2;
 const BAR_H = BAR.h;
-const hpAt = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX * 4), 4);
-const hpFill = new THREE.InstancedBufferAttribute(new Float32Array(HPB_MAX), 1);
+// Match the indirect horde's interleaved rows so both draws reuse the pipeline warmed at load.
+const hpRows = new THREE.InstancedInterleavedBuffer(new Float32Array(HPB_MAX * 5), 5);
 const uRight = uniform(new THREE.Vector3(1, 0, 0));
 const uUp = uniform(new THREE.Vector3(0, 1, 0));
 const uLow = uniform(new THREE.Vector3());
@@ -170,8 +170,8 @@ function hpMat(): THREE.MeshBasicNodeMaterial {
   return m;
 }
 const hpGeo = instancedGeo(new THREE.PlaneGeometry(1, 1));
-hpGeo.setAttribute('aBar', hpAt);
-hpGeo.setAttribute('aFill', hpFill);
+hpGeo.setAttribute('aBar', new THREE.InterleavedBufferAttribute(hpRows, 4, 0));
+hpGeo.setAttribute('aFill', new THREE.InterleavedBufferAttribute(hpRows, 1, 4));
 const hpMesh = new THREE.Mesh(hpGeo, hpMat());
 hpMesh.frustumCulled = false;
 hpMesh.renderOrder = 10;
@@ -191,44 +191,58 @@ export function hpBegin(): void {
 /** One camera-facing bar filled to f (0..1); `build`: a construction bar (build colour, not hp colours). */
 export function hpPush(x: number, y: number, z: number, w: number, f: number, build = false): void {
   if (hpN >= HPB_MAX) return;
-  const a = hpAt.array as Float32Array;
-  const o = hpN * 4;
+  const a = hpRows.array;
+  const o = hpN++ * hpRows.stride;
   a[o] = x;
   a[o + 1] = y;
   a[o + 2] = z;
   a[o + 3] = w;
-  (hpFill.array as Float32Array)[hpN++] = build ? BUILD_FILL + f : f;
+  a[o + 4] = build ? BUILD_FILL + f : f;
 }
 export function hpEnd(): void {
   hpGeo.instanceCount = hpN;
   hpMesh.visible = hpN > 0;
-  uploadFirst(hpAt, hpN * 4);
-  uploadFirst(hpFill, hpN);
+  uploadFirst(hpRows, hpN * hpRows.stride);
 }
 
 /** Soft blob shadows under units (ground them where the shadow map is coarse). */
 const BLOB_MAX = BLOB.max;
 function blobMat(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+  const at = attribute<'vec4'>('aBlob', 'vec4');
+  m.positionNode = at.xyz.add(positionGeometry.mul(at.w));
   const d = length(uv().sub(0.5)).mul(2);
   m.colorNode = vec4(0, 0, 0, smoothstep(BLOB.core, 1, d).oneMinus().mul(BLOB.dark));
   return m;
 }
-const blobMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat(), BLOB_MAX);
+// A horizontal disc only needs a centre and diameter, even on a map with 20,000 shadows.
+const disc = instancedGeo(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
+const centres = new Float32Array(BLOB_MAX * 4);
+const blobAt = new THREE.InstancedBufferAttribute(centres, 4);
+disc.setAttribute('aBlob', blobAt);
+const blobMesh = new THREE.Mesh(disc, blobMat());
 blobMesh.frustumCulled = false;
-showInstances(blobMesh, 0);
+disc.instanceCount = 0;
 blobMesh.renderOrder = 1;
 scene.add(blobMesh);
+/** Materials and camera uniforms are shared with the indirect horde. */
+export const crowdOverlays = { hpMesh, blobMesh };
 let blobN = 0;
 export function blobBegin(): void {
   blobN = 0;
 }
 export function blobPush(x: number, gy: number, z: number, r: number): void {
   if (blobN >= BLOB_MAX) return;
-  setInstance(blobMesh, blobN++, x, gy + BLOB.y, z, 0, r * 2, 1, r * 2);
+  const o = blobN++ * 4;
+  centres[o] = x;
+  centres[o + 1] = gy + BLOB.y;
+  centres[o + 2] = z;
+  centres[o + 3] = r * 2;
 }
 export function blobEnd(): void {
-  showInstances(blobMesh, blobN);
+  disc.instanceCount = blobN;
+  blobMesh.visible = blobN > 0;
+  uploadFirst(blobAt, blobN * 4);
 }
 
 function drawIceShot(i: number, ni: number, dx: number, dy: number, dz: number): void {

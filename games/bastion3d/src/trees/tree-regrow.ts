@@ -68,6 +68,7 @@ function unitNear(c: number): boolean {
 function plant(e: Stump): void {
   const c = e.c;
   gBlock[c] = CELL.tree;
+  if (gCut[c]) LAYOUT.cutVer++;
   gCut[c] = 0;
   gClaim[c] = -1;
   gFire[c] = 0;

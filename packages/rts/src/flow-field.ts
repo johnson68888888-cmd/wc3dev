@@ -22,6 +22,8 @@ export interface FlowField {
   readCell(c: number): void;
   /** Starts a new field over the rules last read: clears it; then add sources and call spread(). */
   reset(): void;
+  /** Reuse routes untouched by readCell edits. Supply all current sources again, then spread before reading. */
+  revise(): void;
   source(c: number): void;
   spread(): void;
   /** Frees the field (its arrays are invalid after). */
@@ -38,10 +40,15 @@ export function createFlowField(rules: FlowRules): FlowField {
   const w = n + 2;
   const k = createFlowKernel(n);
   // padded by an empty ring: no neighbour step leaves it, the kernel needs no bounds checks
-  const readCell = (c: number): void => {
-    k.enter[c] = rules.enter(c);
-    k.flags[c + 2 * ((c / n) | 0) + w + 1] = (rules.solid(c) ? SOLID : 0) | (rules.open(c) ? OPEN : 0);
+  let full = true;
+  const reset = (): void => {
+    k.reset();
+    full = false;
   };
+  const bits = (c: number): number => (rules.solid(c) ? SOLID : 0) | (rules.open(c) ? OPEN : 0);
+  // A footprint at the map edge includes -1 for tiles outside it. Never turn that sentinel
+  // into an unsigned WASM index, either as a changed tile or as a destination.
+  const inside = (c: number): boolean => Number.isInteger(c) && c >= 0 && c < nn;
   return {
     get dist() {
       return k.dist;
@@ -50,16 +57,24 @@ export function createFlowField(rules: FlowRules): FlowField {
       return k.next;
     },
     readAll(): void {
+      full = true;
       const enter = k.enter;
       const flags = k.flags;
       for (let c = 0; c < nn; c++) {
         enter[c] = rules.enter(c);
-        flags[c + 2 * ((c / n) | 0) + w + 1] = (rules.solid(c) ? SOLID : 0) | (rules.open(c) ? OPEN : 0);
+        flags[c + 2 * ((c / n) | 0) + w + 1] = bits(c);
       }
     },
-    readCell,
-    reset: k.reset,
-    source: k.source,
+    readCell(c): void {
+      if (inside(c)) k.change(c, rules.enter(c), bits(c));
+    },
+    reset,
+    revise(): void {
+      if (full) reset();
+    },
+    source(c): void {
+      if (inside(c)) k.source(c);
+    },
     spread: k.spread,
     free: k.free,
   };

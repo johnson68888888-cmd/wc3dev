@@ -1,4 +1,5 @@
 // What the forge's blows do to whoever stands in them, on either side: circles, wedges, lanes, and the pull of a sun.
+import { nearestAim } from '../units/foe-query.ts';
 import { daze, drag, type Foe, firm, foesNear, housesNear, lifeOf, shove, soldierOf, wound } from '../units/foes.ts';
 import { type By, type Force, WAR } from './war.ts';
 
@@ -10,15 +11,7 @@ export function hit(by: By, key: number, dmg: number): void {
 }
 /** The foe nearest to (x, z) between `min` and `max` metres away that is not in `but`; its key or 0. */
 export function nearest(by: By, x: number, z: number, max: number, min = 0, but?: ReadonlySet<number>): number {
-  let best = max;
-  let key = 0;
-  for (const q of foesNear(by.f, x, z, max)) {
-    const d = Math.hypot(q.x - x, q.z - z);
-    if (d >= best || d < min || but?.has(q.key)) continue;
-    best = d;
-    key = q.key;
-  }
-  return key;
+  return nearestAim(by.f, x, z, max, min, but);
 }
 function land(by: By, key: number, dmg: number, ux: number, uz: number, f: Force): void {
   f.struck?.add(key);

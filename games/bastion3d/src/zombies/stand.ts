@@ -16,15 +16,26 @@ export function sizeOf(i: number): number {
   const guard = guardOf(Z.rank[i]);
   return guard ? sizeOfGuard(guard) : Z.type[i];
 }
+// Plain walkers, runners and fat zombies have a fixed reach. Ranked attacks and duty assignments are dynamic.
+const BASIC = Float64Array.from(ZT, (t) => guardReach(ZRANK.none, 1, t.rad));
+function attackRange(i: number): number {
+  const rank = Z.rank[i];
+  if (!(rank | Z.host[i] | Z.duty[i])) return BASIC[Z.type[i]];
+  return REACH[sizeOf(i)] || guardReach(rank, Z.sc[i], ZT[Z.type[i]].rad);
+}
+
 /** Distance between the centres of zombie i and `s` within which its blow lands. */
 export function reachTo(i: number, s: Soldier): number {
-  const own = REACH[sizeOf(i)] || guardReach(Z.rank[i], Z.sc[i], ZT[Z.type[i]].rad);
-  return own + ringOf(s) + beyond(s.def);
+  return attackRange(i) + ringOf(s) + beyond(s.def);
 }
 /** Nearest it comes to `s` on its own feet or by the push of others. */
 export function standOff(i: number, s: Soldier): number {
-  const reach = guardOf(Z.rank[i]) ? STAND.ranged + beyond(s.def) : reachTo(i, s);
-  return reach < STAND.ranged + beyond(s.def) ? reach - STAND.slack : BODY[sizeOf(i)] + bodyOf(s.def);
+  if (!guardOf(Z.rank[i])) {
+    const extra = beyond(s.def);
+    const reach = attackRange(i) + ringOf(s) + extra;
+    if (reach < STAND.ranged + extra) return reach - STAND.slack;
+  }
+  return BODY[sizeOf(i)] + bodyOf(s.def);
 }
 
 /** Takes out of `push` (x, z) whatever would drive zombie i into the soldier it fights, and backs it off when it

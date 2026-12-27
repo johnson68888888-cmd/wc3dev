@@ -5,7 +5,7 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
 - Math: `clamp`, `lerp`, `smooth`, `TAU`, `hypot(x, y)`, `simSin`, `simCos`, `angDiff(a, b)`, `lerpAngle(a, b, t)`,
   `rearm(cd, period, dt)` (cooldown after firing); `crossed(t, dt, period)` (step crosses a period multiple);
   `noise3(x, y, z)`, `fbm3(x, y, z, octaves = 4)`.
-- `rng(seed): Rng` mulberry32, `r()` in [0, 1), `r.state` read/write for save; `rngStream(seed, name)` per subsystem.
+- `rng(seed): Rng` mulberry32, `r()` in [0, 1), `r.state`, `skipRandom(r, draws)`, `rngStream(seed, name)`.
 - `createStepLoop(hz = 20, maxSteps = 8)` → `{ step, dt, alpha, advance(sec, run(dt, step)) → n, reset(step = 0) }`.
 - `createCommands(table, onReject?)` → `{ push, check(world, cmd), flush(world, step), run, exec, log, clear,
   restore(log) }`; `exec(world, cmd)` validates and applies unlogged (in-step AI deciders a replay recomputes); table
@@ -18,7 +18,8 @@ Pure TypeScript, no three.js, no DOM (runs in Node and Workers).
   { problem: 'unavailable' | 'full' | 'none' | 'version' | 'broken' | 'error', detail }`; `saveFault(err)` classifies
   a thrown error, `savedOr(read)` → the save or undefined.
 - `createGridHash({ cell, minX, minZ, cols, rows })` → `{ build(n, xs, zs), each(x, z, r, fn(i, d2), limit?),
-  gather(x, z, r, limit?) → count, hits, hitD2 }`; snapshots positions. `GridSearch` shares nested each and flat gather.
+  gather(x, z, r, limit?) → count, hits, hitD2 }`; snapshots positions. `GridSearch` supports nested queries.
+  `NearRuns` scans nearby cells first. `BoxIndex` gathers rectangular footprints in insertion order.
 - `createMinHeap(cap = 64)` → `{ size, push(key, value), pop() → value, clear() }` float32 keys, int32 values.
 - `createShake(decay, freq, scale)` → `{ off, add(a), step(dt, t) }` camera shake offset from noise.
 - `createHasher()` → `{ num, str, arr(typed, n?), hex() }` FNV-1a state hash.

@@ -2,7 +2,35 @@
 // nesting).
 import { expect, it } from 'vitest';
 import { rng } from './math.ts';
-import { createGridHash, type GridHash } from './spatial-hash.ts';
+import { createGridHash, type GridHash, NearRuns } from './spatial-hash.ts';
+
+function neighbours(runs: NearRuns, g: GridHash, x: number, z: number, r: number): number[] {
+  runs.begin(g.o, x, z, r);
+  const got: number[] = [];
+  while (runs.next(g))
+    for (let q = runs.from; q < runs.end; q++)
+      if ((g.sx[q] - x) ** 2 + (g.sz[q] - z) ** 2 <= runs.bound2) got.push(g.list[q]);
+  return got.sort();
+}
+
+it('visits every neighbour once, including touching cells, clamped edges and partial runs', () => {
+  const rand = rng(15);
+  const g = createGridHash({ cell: 1.5, minX: -12, minZ: -6, cols: 16, rows: 8 });
+  const samples = (): number[] => Array.from({ length: 80 }, () => rand() * 44 - 22);
+  const a = samples();
+  const b = samples();
+  g.build(a.length, a, b);
+  for (const radius of [1, 2, 3, 4, 5, 16]) {
+    const runs = new NearRuns(radius);
+    for (let k = 0; k < a.length; k++) {
+      const x = a[k];
+      const z = b[k];
+      const r = (k % 2 ? rand() : 0.9999) * g.o.cell * radius;
+      expect(neighbours(runs, g, x, z, r)).toEqual([...g.hits.subarray(0, g.gather(x, z, r))].sort());
+    }
+    expect(() => runs.begin(g.o, 0, 0, g.o.cell * radius)).toThrow(RangeError);
+  }
+});
 
 it('matches brute force', () => {
   const r = rng(3);

@@ -132,18 +132,21 @@ const SAMPLE = 0.5;
  *  shooter and not the target's own cell (a shooter high above the target shoots over trees): moves it to that
  *  point and returns true. */
 function blockedInFlight(i: number): boolean {
-  const c0 = cellIdx(P.sx[i], P.sz[i]);
-  const goal = cellIdx(P.tx[i], P.tz[i]);
   const n = Math.ceil(hypot(P.x[i] - P.ox[i], P.z[i] - P.oz[i]) / SAMPLE);
   for (let k = 1; k <= n; k++) {
     const f = k / n;
     const x = lerp(P.ox[i], P.x[i], f);
     const z = lerp(P.oz[i], P.z[i], f);
     const c = cellIdx(x, z);
-    if (c < 0 || c === goal || (P.tk[i] === TK.bld && gBld[c] === P.ti[i]) || hypot(x - P.sx[i], z - P.sz[i]) < NEAR)
+    if (c < 0 || gBlock[c] === CELL.free) continue;
+    if (
+      c === cellIdx(P.tx[i], P.tz[i]) ||
+      (P.tk[i] === TK.bld && gBld[c] === P.ti[i]) ||
+      hypot(x - P.sx[i], z - P.sz[i]) < NEAR
+    )
       continue;
     const high = gBlock[c] === TREE && highGroundMul(groundY(P.sx[i], P.sz[i]) - groundY(P.tx[i], P.tz[i])) > 1;
-    if (!shotCellBlocked(c, c0, high)) continue;
+    if (!shotCellBlocked(c, cellIdx(P.sx[i], P.sz[i]), high)) continue;
     P.y[i] = lerp(P.oy[i], P.y[i], f);
     P.x[i] = x;
     P.z[i] = z;

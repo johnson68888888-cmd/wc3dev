@@ -25,6 +25,7 @@ export interface BigStat {
 
 /** One cell of the stat table: label, value, an optional green delta and an optional hover note. */
 export interface StatRow {
+  id?: number;
   label: string;
   value: string;
   delta?: string;
@@ -56,7 +57,11 @@ export function StatTable({ rows }: { rows: readonly StatRow[] }): JSX.Element {
   return (
     <dl class="stab">
       {rows.map((r) => (
-        <div key={r.label} class="sr" {...(r.tip || r.rows ? tipHandlers(statTip(r.label, r.tip, r.rows)) : {})}>
+        <div
+          key={r.id ?? r.label}
+          class="sr"
+          {...(r.tip || r.rows ? tipHandlers(statTip(r.label, r.tip, r.rows)) : {})}
+        >
           <dt>{r.label}</dt>
           <dd class="num">
             {r.value}

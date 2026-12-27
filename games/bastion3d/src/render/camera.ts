@@ -11,24 +11,14 @@ import { gameBindings } from '../input/keymap.ts';
 import { CAMP } from '../world/grid.ts';
 import { groundY, RELIEF_SPAN } from '../world/heights.ts';
 import { followEnd, followStep, panBy } from './camera-follow.ts';
+import { CAM } from './camera-state.ts';
 import { inViewUpdate } from './in-view.ts';
 import { camera, canvas, moon, stage } from './render.ts';
 import { spectating, watchFrame } from './spectator.ts';
 import { bossClip, solarShake } from './time-grade.ts';
 
-export const CAM = {
-  tx: 0,
-  tz: CAMERA.menuZ as number,
-  dist: CAMERA.menuDist as number,
-  tdist: CAMERA.menuDist as number,
-  yaw: CAMERA.startYaw as number,
-  tyaw: CAMERA.startYaw as number,
-  orbit: true,
-  /** Middle-button rotation in progress (no edge panning). */
-  rotating: false,
-  /** Debug close-up pose overriding the camera (`__view`, `__dbg.CAM.fix`). */
-  fix: null as { pos: [number, number, number]; at: [number, number, number] } | null,
-};
+export { CAM } from './camera-state.ts';
+
 // Per-frame DOM hit-test cache: avoids 5+ querySelector and 3+ elementFromPoint calls (and post-write reflows) per
 // frame.
 let domCacheOn = false;
@@ -41,6 +31,8 @@ export function frameDomBegin(): void {
   domCacheOn = true;
   cachedOverlay = null;
   cachedWorld = null;
+  // Hover, loot and cursor all need this hit. Read before changing markers, notices or health bars.
+  if (input.pointer.inside) pointerOnWorld();
 }
 /** Ends per-frame DOM memoization so event handlers between frames always read live state. */
 export function frameDomEnd(): void {
@@ -170,8 +162,10 @@ export function camUpdate(dt: number, target: { x: number; z: number } | null): 
     camera.lookAt(...CAM.fix.at);
   }
   shake.step(dt, performance.now() / 1000);
-  if (shake.active) camera.position.add(_off.set(shake.off[0], shake.off[1], shake.off[2]));
-  camera.position.add(solarShake);
+  if (!CAM.steady) {
+    if (shake.active) camera.position.add(_off.set(shake.off[0], shake.off[1], shake.off[2]));
+    camera.position.add(solarShake);
+  }
   lightsFollow();
 }
 

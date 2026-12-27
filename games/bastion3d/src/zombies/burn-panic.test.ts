@@ -9,10 +9,25 @@ import { G } from '../sim/game-state.ts';
 import { fNext } from '../world/flow.ts';
 import { CELL, cellX, cellZ, gBlock, NN } from '../world/grid.ts';
 import { zStatusAdd } from './status.ts';
+import { zPanic } from './zombie-burn.ts';
 import { zUpdate } from './zombie-step.ts';
 import { Z, type ZType, zIndex, zSpawn, zWake } from './zombies.ts';
 
 const DT = 0.05;
+
+test('panic direction depends only on the current slot and row, including a rewind', () => {
+  for (const slot of [2, 2, 3, 475, 0, 2]) {
+    G.time = (slot + 0.5) * BURN_PANIC.period;
+    for (const row of [0, 1, 9999]) {
+      const v = new Float64Array([1, 0]);
+      zPanic(row, v);
+      const h = Math.imul((row + 1) ^ Math.imul(slot + 1, 0x9e3779b1), 0x85ebca6b);
+      const turn = (((h ^ (h >>> 13)) >>> 0) / 2147483648 - 1) * BURN_PANIC.maxTurn;
+      expect(v[0]).toBe(Math.cos(turn) * BURN_PANIC.spdMul);
+      expect(v[1]).toBe(Math.sin(turn) * BURN_PANIC.spdMul);
+    }
+  }
+});
 
 /** A free cell whose flow target is free too, 20+ m from the camp: nothing to attack there. */
 function openSpot(): [number, number] {

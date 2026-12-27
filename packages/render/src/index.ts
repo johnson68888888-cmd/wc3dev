@@ -1,8 +1,10 @@
 // @wc3dev/render: WebGPU renderer start-up and shared TSL pieces (noise, materials, sky, particles, post).
+
 export { blankMaps, whiteCopies } from './blank-maps.ts';
 export { type CellLevel, type CellOpts, type CellPart, type Eye, InstanceCells, SHADOW_LAYER } from './cells.ts';
 export { hideInstance, showInstance } from './cells-hide.ts';
-export { compileAhead, compileLate, LATE, markLate } from './compile-ahead.ts';
+export { compileAhead, compileLate, LATE, markLate, warmLate } from './compile-ahead.ts';
+export { buildKernel, type ComputeKernel, computeArray, computeView } from './compute-kernel.ts';
 export { crackGlow, Impacts, impactCracks } from './cracks.ts';
 export { type CutSide, cutModel } from './cut-model.ts';
 export { EMBERS, SPARKS } from './data/fire.ts';
@@ -17,10 +19,15 @@ export { fxRandom } from './fx-random.ts';
 export { type GlowFn, glowFamily, type SpellFn, spellFamily } from './glow-family.ts';
 export { lightMap, MODEL_SOURCE, type ModelLoader, modelLoader } from './gltf.ts';
 export { fitWindow, type RendererOpts, rendererOrStop } from './gpu.ts';
-export { aimMatrix, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
+export { HeightCull } from './height-cull.ts';
+export { computeDevice } from './indexed-commands.ts';
+export { type DrawSample, IndirectDraws } from './indirect.ts';
+export { aimMatrix, InstanceRows, setInstance, showInstances, uploadFirst, uploadItem, yawMatrix } from './instance.ts';
 export { casterFrustum, opaque, sstep, uRgb } from './math.ts';
 export { ModelInstances, type ModelInstancesOpts, type ModelPart, type ModelSlot } from './model-instances.ts';
 export { fbm, snoise, voronoiEdge } from './noise.ts';
+export { sharePalettes } from './palettes.ts';
+export { PartBatch, partSignal } from './part-batch.ts';
 export {
   type BurstShape,
   burst,
@@ -45,6 +52,7 @@ export {
   type Step,
 } from './quality.ts';
 export { release } from './release.ts';
+export { type RibbonColor, type RibbonInk, RibbonStream } from './ribbon-stream.ts';
 export { type RingLook, ShockRings } from './shock-rings.ts';
 export type { NightSkyOpts } from './sky.ts';
 export { type NightStage, type NightStageOpts, nightStage } from './stage.ts';

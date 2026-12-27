@@ -51,6 +51,28 @@ export function selZombieRow(r: ZombieRef): number {
   return r.row >= 0 && Z.state[r.row] !== ZSTATE.dying ? r.row : -1;
 }
 
+/** Local recovery after a lost worker reconstructs live entities. Rebind by both slot and
+ * lifetime id, so a reinforcement never inherits a dead unit's group or selection. */
+export function rebindSelection(units: readonly Soldier[], buildings: readonly Building[]): void {
+  for (const g of [sel, ...groups]) rebindGroup(g, units, buildings);
+}
+
+function rebindGroup(g: Selection, units: readonly Soldier[], buildings: readonly Building[]): void {
+  const soldiers = [...g.units];
+  const selected = [...g.bs];
+  g.units.clear();
+  g.bs.clear();
+  for (const s of soldiers) {
+    const live = units[s.slot];
+    if (live?.alive && live.id === s.id) g.units.add(live);
+  }
+  for (const b of selected) {
+    const live = buildings[b.id];
+    if (live?.alive && inspectable(live)) g.bs.add(live);
+  }
+  if (g.z && selZombieRow(g.z) < 0) g.z = null;
+}
+
 /** Prunes the selection and every group. True if anything changed (the HUD shows both). */
 export function selPrune(units: readonly unknown[], buildings: readonly unknown[]): boolean {
   let changed = prune(sel, units, buildings);
@@ -99,34 +121,39 @@ export function groupsClear(): void {
 
 export function selClear(): void {
   clear(sel);
-  sub.kinds = '';
+  sub.kinds.length = 0;
 }
 
 /** Kinds in the selection, first seen first: the live buildings', else the live soldiers' (the sorts never mix). */
 export function subKeys(): string[] {
-  const out: string[] = [];
-  const add = (key: string): void => {
-    if (!out.includes(key)) out.push(key);
-  };
-  for (const b of sel.bs) if (b.alive) add(b.def.key);
-  if (!out.length) for (const s of sel.units) if (s.alive) add(s.def.key);
-  return out;
+  refreshKinds();
+  return order.slice();
 }
-
-/** The active subgroup: `key` is the highlighted kind, `kinds` the kinds it was valid for (a change resets it). */
-const sub = { key: '', kinds: '' };
+// The HUD hashes the active unit every tick. Reuse the scratch list and visitors even with a thousand selected.
+const order: string[] = [];
+const sub = { key: '', kinds: [] as string[] };
+function noteKind(item: { alive: boolean; def: { key: string } }): void {
+  if (item.alive && !order.includes(item.def.key)) order.push(item.def.key);
+}
+function refreshKinds(): void {
+  order.length = 0;
+  sel.bs.forEach(noteKind);
+  if (!order.length) sel.units.forEach(noteKind);
+}
 
 /** WC3 subgroup: the kind the card, portrait and hotkeys follow while several kinds are selected (orders still go to
  *  all). The first kind until Tab picks another; falls back to the first when the selection's kinds change (the
  *  active kind died, a new selection). Null when nothing of ours is selected. */
 export function activeKey(): string | null {
-  const keys = subKeys();
-  const sig = keys.join();
-  if (sig !== sub.kinds || !keys.includes(sub.key)) {
-    sub.kinds = sig;
-    sub.key = keys[0] ?? '';
+  refreshKinds();
+  let changed = order.length !== sub.kinds.length;
+  for (let i = 0; i < order.length; i++) if (order[i] !== sub.kinds[i]) changed = true;
+  if (changed || !order.includes(sub.key)) {
+    sub.kinds.length = order.length;
+    for (let i = 0; i < order.length; i++) sub.kinds[i] = order[i];
+    sub.key = order[0] ?? '';
   }
-  return keys.length ? sub.key : null;
+  return order.length ? sub.key : null;
 }
 
 /** Tab / Shift+Tab: the next (`dir` 1) or previous (-1) kind becomes active, wrapping. False with fewer than two. */

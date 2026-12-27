@@ -7,7 +7,7 @@ import { listen } from '../audio/feedback.ts';
 import { clearHeroSounds } from '../audio/hero-sound.ts';
 import { hordeCallAt, hordeVoiceReset } from '../audio/horde-voice.ts';
 import { Snd } from '../audio/sound.ts';
-import { groanAt } from '../audio/sound-at.ts';
+import { groanAt, groupLightning } from '../audio/sound-at.ts';
 import { inHell } from '../boss/hell.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { PHASE, PHASE_NAMES } from '../data/army.ts';
@@ -258,6 +258,7 @@ ON[E.noiseWake] = (x, _y, z, _n, k) => {
 };
 export function presentEvents(): void {
   wallDust = 0;
+  groupLightning(EV.n > 1 && Snd.on);
   try {
     for (let i = 0; i < EV.n; i++) {
       if (Snd.on) listen(EV.kind[i], EV.x[i], EV.z[i], EV.v[i], EV.id[i]);
@@ -265,6 +266,7 @@ export function presentEvents(): void {
     }
     if (!TEST) hintsScan();
   } finally {
+    groupLightning(false);
     EV.clear();
   }
 }

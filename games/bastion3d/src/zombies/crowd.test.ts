@@ -30,12 +30,13 @@ it('lists the living bodies each active zombie overlaps', () => {
   crowdBegin();
   expect(crowdRows).toBe(Z.n);
   let found = 0;
-  for (let i = 0; i < Z.n; i++) {
+  for (let i = Z.n - 1; i >= 0; i--) {
     if (Z.state[i] !== ZSTATE.active || Z.type[i] === ZTYPE.boss) {
       expect(crowd.qx[i]).toBeNaN();
       continue;
     }
-    const list = [...crowd.overlaps.subarray(crowd.at[i], crowd.at[i + 1])];
+    const row = crowd.row(i);
+    const list = [...crowd.overlaps.subarray(crowd.at[row], crowd.at[row + 1])];
     expect(list).toEqual(overlapping(i));
     found += list.length;
   }
@@ -52,7 +53,9 @@ it('a walker past the packed overlap budget takes the same push as one inside it
     zIndex();
     crowdBegin();
     expect(crowd.qx[0]).toBe(Z.x[0]);
-    expect(crowd.qx[count - 1]).toBeNaN();
+    expect(crowd.qx[count - 1]).toBe(Z.x[count - 1]);
+    const row = crowd.row(i);
+    expect(crowd.at[row + 1] - crowd.at[row]).toBe(count - 1);
     zombieMove(i, 1 / SIM_HZ, ZT[ZTYPE.walker]);
     const result = Z.x[i];
     Z.x[i] = 0;

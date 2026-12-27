@@ -12,6 +12,7 @@ import { flockCoat } from './coat.ts';
 import { Eclipse } from './eclipse.ts';
 import { arcanePiece } from './files.ts';
 import { Flock } from './flock.ts';
+import { FrostPoses } from './frost-pose.ts';
 import { Grand } from './grand/grand.ts';
 import { crackInk, gateInk, glintInk, iceInk, pageInk, rimeInk } from './inks.ts';
 import { frostTide } from './umbra-ink.ts';
@@ -30,6 +31,7 @@ const way = new T.Vector3();
 export class Loom {
   readonly storm = new Tempest(undefined, undefined, [0.45, 0.13, 0.02]);
   readonly ice = new Obsidian(iceInk());
+  readonly frost = new FrostPoses(this.ice.chips.remaining);
   readonly pages = new Flock(leaf(), pageInk(), 520);
   readonly wares: Record<Ware, Flock>;
   /** The slab of a called image: only half there, like him. */

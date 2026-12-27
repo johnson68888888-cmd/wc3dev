@@ -1,6 +1,6 @@
-// Bounded shared air, acid and rock batches. Allocate their GPU resources on the first volley.
+// Bounded shared air, acid and rock batches. The first tower prepares them ahead of impact.
 
-import { markLate } from '@wc3dev/render';
+import { markLate, showInstances } from '@wc3dev/render';
 import { smoothstep, vec3 } from 'three/tsl';
 import * as T from 'three/webgpu';
 import { airInk } from '../fx/air-ink.ts';
@@ -24,7 +24,7 @@ let air;
 let acid;
 let rubble;
 let nRock;
-function init() {
+export function prepareAir(batch = scene) {
   const makeAir = airInk(clock);
   air = {
     fire: makeAir('flame', 80, 5),
@@ -43,27 +43,27 @@ function init() {
       .add(vec3(0.74, 0.9, 0.074).mul(b.pow(7)))
       .add(vec3(0.41, 0.67, 0.075).mul(edge.pow(3)));
   });
-  scene.add(acid.group);
+  batch.add(acid.group);
   for (const layer of Object.values(air)) {
     markLate(layer.mesh);
-    scene.add(layer.mesh);
+    batch.add(layer.mesh);
   }
   const stone = prop('pebble', 1);
   rubble = new T.InstancedMesh(stone.geo, stone.mat, 112);
   rubble.frustumCulled = false;
-  scene.add(rubble);
+  showInstances(rubble, 0);
+  batch.add(rubble);
 }
 function beginShots() {
-  if (!air) init();
+  if (!air) prepareAir();
   nRock = 0;
   faceCamera();
 }
 function endShots() {
   for (const layer of Object.values(air)) layer.end();
   acid.end();
-  rubble.count = nRock;
+  showInstances(rubble, nRock);
   nRock = 0;
-  rubble.instanceMatrix.needsUpdate = true;
 }
 function halo(p, hue, amount, w) {
   if (amount <= 0) return;

@@ -6,7 +6,7 @@ import { COURT } from '../data/tide.ts';
 import { ZRANK, ZTYPE } from '../data/zombies.ts';
 import { ANIM } from '../sim/anim-mode.ts';
 import { NEUTRAL_F } from '../sim/faction.ts';
-import { foesNear } from '../units/foes.ts';
+import { nearestBody } from '../units/foes.ts';
 import { pushApart } from '../units/soldier-spacing.ts';
 import { uDamage, uSpawn } from '../units/units.ts';
 import { Z, zRemove, zRowOf, zSpawn } from '../zombies/zombies.ts';
@@ -33,7 +33,7 @@ function rivalStep(m: Member, dt: number): boolean {
   if (memberStep(m, dt)) return true;
   if (s.daze > 0) return false;
   s.cd -= dt;
-  const q = foesNear(s.f, s.x, s.z, SIGHT)[0];
+  const q = nearestBody(s.f, s.x, s.z, SIGHT);
   if (!q) {
     s.mode = ANIM.idle;
     s.vx = s.vz = 0;

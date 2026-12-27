@@ -31,6 +31,20 @@ impl Buckets {
         self.link.clear();
         self.size = 0;
     }
+    /// Merge a sorted list of outside seeds without growing a bucket ring to the most distant seed.
+    /// Drain all earlier buckets before pushing k. The caller never offers a key below the last pop.
+    pub fn has_before(&mut self, k: f32) -> bool {
+        if self.size == 0 {
+            return false;
+        }
+        let stop = k as i64;
+        let mask = self.head.len() - 1;
+        while self.cur < stop && self.head[(self.cur as usize) & mask] < 0 {
+            self.cur += 1;
+        }
+        self.cur < stop
+    }
+
     #[inline(always)]
     pub fn push(&mut self, k: f32, v: i32) {
         let b = k as i64; // k ≥ 0: truncation is floor

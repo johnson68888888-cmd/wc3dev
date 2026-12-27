@@ -1,15 +1,15 @@
 # @wc3dev/render
-WebGPU renderer start-up and shared TSL pieces. Depends on `three` only; time / rage are passed in as nodes.
 ```ts
-rendererOrStop(canvas, msgEl, { antialias?, allowWebGL? }?): Promise<WebGPURenderer> // #webgl ok; looped point lights
-// MODEL_SOURCE.find, .lend: set one where a page cannot fetch its files, or only slowly
-modelLoader(Promise<renderer>, turn, textures?): { start(urls), load(url): Promise<GLTF>, done(): Promise } // 1 a page,
+sharePalettes(root,minJoints); new RibbonStream(rows); new InstanceRows(geo,max,{field:4,...}) // take, data, end(mesh)
+rendererOrStop(canvas, msgEl, { antialias?, allowWebGL?, deviceReady? }?) // @wc3dev/render/adapter → requestAdapter()
+// MODEL_SOURCE.find / .lend; @wc3dev/render/model-reader → ahead = modelReader(textures); ahead.start(urls)
+modelLoader(renderer, turn, textures?, ahead?, assemble?): { start(urls), load(url): Promise<GLTF>, done(): Promise }
   // blankMaps(mesh), whiteCopies: no own shader; lightMap(m); floatAttribute(attr, n?), worldGeometry(mesh, sizes)
 groundPicker(camera, y = 0, relief?: Relief)(cx, cy, out) // ground at a client point; Relief { at(x, z), span }
-warmUp(scene, () => post.render()); await gpuIdle(renderer) // in compileAhead; in play: compileLate, markLate, LATE
+warmUp(scene, () => post.render()); await gpuIdle(renderer) // compileAhead, compileLate, markLate, warmLate, LATE
 runFrames(renderer, (dt, ms) => …, { maxDt?, scale?, perf?, loading?, first? }) // fitWindow(renderer, camera)
-setInstance(mesh, i, x, y, z, yaw?, sx?, sy?, sz?) // yaw-only instance matrix; yawMatrix(array, offset, …same);
-  // aimMatrix(array, offset, x, y, z, dx, dy, dz, s?): +z toward (dx, dy, dz) like Object3D.lookAt (arrows)
+setInstance(mesh,i,x,y,z,yaw?,sx?,sy?,sz?) // yawMatrix(array,off,…), aimMatrix(array,off,x,y,z,dx,dy,dz,s?)
+new PartBatch(template, coarse?) // put(clone, partSignalValue), end(far?), group. Materials may read partSignal
 showInstances(mesh, n) // draw + upload first n, hidden at 0; uploadFirst(attr, n), uploadItem(attr, i); release(root)
 snoise(p), fbm(p): float // ±1, voronoiEdge(p: vec2); tileNoise, tileFbm, tileHash, tileVoronoi, varyByCell
 bakeTexture(renderer, (uv) => ({ alb, h, r }), size, nstr) / bakeLayers(renderer, [[pattern, nstr]], size): Baked
@@ -32,8 +32,8 @@ cutModel(parts, shell, float): below / above copies per material plus one merged
 pointPools({ [k]: { n, color, blending, motion: { grav?, drag?, grow?, floor?, fadeIn?, peak?, swirl?, wind? } } },
   Relief?, WindVel? {x, z}) // → { pools, group, step(dt, t) }; emit(pools.k, x, y, z, vx, vy, vz, life, size): sprites
   // burst(pool, x, y, z, n, BurstShape, spd?, size?, life?): radial puff; jet(pool, x, y, z, dx, dy, dz, n, JetShape)
-autoQuality(renderer, { details?, detail?(lv), remember?, targetMs?, maxRatio?, levels? }) → { quality, frame(ms),
-  pin, pinStep }: adaptive scale + detail; pin(null) resumes; pinStep({ ratio, detail }): best step that cheap
+autoQuality(renderer, opts) → { quality, frame(ms), pin, pinStep } // pin(null) resumes adaptive scale + detail
+computeDevice, IndirectDraws, HeightCull.prepare, buildKernel(…), computeArray, computeView
 new InstanceCells(levels: { parts: {geo, mat, variant?}[], until, castShadow?, share? }[], matrices, colors, opts)
   // opts { size, levelSize?, farSize?, layer?, variants?, attributes? }; .update(eye, lod?, frusta?): LOD, culling
   // variants[i]-only parts; share: prefix (.setThin); SHADOW_LAYER+castShadow: shadow-only; hideInstance/showInstance

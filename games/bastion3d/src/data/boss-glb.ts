@@ -3,6 +3,8 @@
 export const BOSS_GLB = {
   /** Drawn bind-pose height (m): hunched stance ≈ 5.3 m, chest center ≈ 3.45 m (matches ZT[boss].hitY = 3.55). */
   height: 6,
+  /** Source height at rest, verified against all the vertices before shipping. */
+  restH: 2.002957676812658,
   /** Base emissive strength (crown emerald, abdominal core, amber eyes) plus phase-3 rage and hit-flash boosts. */
   glow: 3.0,
   rageGlow: 1.4,

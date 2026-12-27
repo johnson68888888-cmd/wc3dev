@@ -37,6 +37,7 @@ import '../sky/step.ts';
 import '../tide/step.ts';
 import { stagStep } from '../thornwood/stag.ts';
 import { regrowStep } from '../trees/tree-regrow.ts';
+import { prepareContacts } from '../units/army-contacts.ts';
 import { stepProjs } from '../units/projectiles.ts';
 import { regenStep } from '../units/regen.ts';
 import { solIndex } from '../units/soldier-grid.ts';
@@ -61,6 +62,7 @@ import { HUMAN } from './faction.ts';
 import { gameUpdate, newGame } from './game.ts';
 import { G } from './game-state.ts';
 
+prepareContacts();
 BLD_HOOK.collapse = collapseAt;
 BLD_HOOK.release = releaseHouse;
 BLD_HOOK.fell = deputyFell;

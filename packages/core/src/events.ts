@@ -13,6 +13,8 @@ export interface Events {
   /** Entity id (or -1). */
   readonly id: Int32Array;
   emit(kind: number, x?: number, y?: number, z?: number, v?: number, id?: number): void;
+  /** Set the live size before filling the columns from a batch. */
+  resize(size: number): void;
   clear(): void;
 }
 
@@ -43,11 +45,15 @@ class Queue implements Events {
     this.id[i] = id;
     this.n = i + 1;
   }
+  resize(size: number): void {
+    if (size > this.kind.length) this.grow(size);
+    this.n = size;
+  }
   clear(): void {
     this.n = 0;
   }
-  private grow(): void {
-    const cap = grownCapacity(this.kind.length);
+  private grow(minimum = 0): void {
+    const cap = Math.max(minimum, grownCapacity(this.kind.length));
     this.kind = resized(this.kind, cap);
     this.x = resized(this.x, cap);
     this.y = resized(this.y, cap);

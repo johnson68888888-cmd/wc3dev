@@ -76,17 +76,32 @@ export function battleOf(s: Trooper): TroopState {
 /** Exact deadline comparisons tolerate accumulated 20 Hz clock error. */
 export const activeUntil = (end: number): boolean => end > G.time + 1e-8;
 
-function clockOf(s: Trooper, r: TroopRule): Clock {
-  const shared = r.scope === 'army' || r.scope === 'kind';
-  const clocks = shared ? G.troopWar.shared : battleOf(s).clocks;
+/** Reading the panel must never create a ledger or spend a charge. */
+export function triggerClock(s: Trooper, r: TroopRule): Readonly<Clock> | undefined {
+  const clocks = r.scope === 'army' || r.scope === 'kind' ? G.troopWar.shared : s.battle?.clocks;
+  if (!clocks) return;
   const kind = r.scope === 'kind' ? s.def.key : null;
   for (let i = 0; i < clocks.length; i++) {
     const c = clocks[i];
     if (c.id === r.id && c.kind === kind) return c;
   }
+  return undefined;
+}
+
+function clockOf(s: Trooper, r: TroopRule): Clock {
+  const found = triggerClock(s, r);
+  if (found) return found;
+  const kind = r.scope === 'kind' ? s.def.key : null;
+  const clocks = kind !== null || r.scope === 'army' ? G.troopWar.shared : battleOf(s).clocks;
   const c = { id: r.id, kind, count: 0, fired: 0, wave: G.wave, used: 0, ready: 0 };
   clocks.push(c);
   return c;
+}
+
+/** An army or kind clock is independent of whichever soldier spent it. */
+export function ruleCooldown(s: Trooper, r: TroopRule): number {
+  const base = r.cooldown ?? 0;
+  return r.scope === 'kind' || r.scope === 'army' ? base : troopCooldown(s.def, base);
 }
 
 /** Commit before dispatch. Events on cooldown never bank extra charges. Re-equipping cannot refill a wave. */
@@ -103,8 +118,7 @@ export function spendTrigger(s: Trooper, r: TroopRule): boolean {
   c.count = 0;
   c.used++;
   c.fired++;
-  if (r.cooldown)
-    c.ready = G.time + (r.scope === 'kind' || r.scope === 'army' ? r.cooldown : troopCooldown(s.def, r.cooldown));
+  if (r.cooldown) c.ready = G.time + ruleCooldown(s, r);
   return true;
 }
 

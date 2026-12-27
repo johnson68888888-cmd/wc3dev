@@ -20,17 +20,28 @@ export function shellFiles(): typeof MODEL_SOURCE.lend {
   let next = 0;
   webview.addEventListener('sharedbufferreceived', (e) => {
     const bytes = e.getBuffer();
-    waiting.get(e.additionalData)?.(bytes);
+    const use = waiting.get(e.additionalData);
     waiting.delete(e.additionalData);
-    webview.releaseBuffer(bytes);
+    try {
+      use?.(bytes);
+    } finally {
+      webview.releaseBuffer(bytes);
+    }
   });
   return (url, use) =>
     new Promise((done, fail) => {
       const id = next++;
       waiting.set(id, (bytes) => {
-        use(bytes);
-        done();
+        try {
+          use(bytes);
+          done();
+        } catch (e) {
+          fail(e);
+        }
       });
-      invoke('send_file', { id, path: new URL(url, location.href).pathname }).catch((e) => fail(Error(String(e))));
+      invoke('send_file', { id, path: new URL(url, location.href).pathname }).catch((e) => {
+        waiting.delete(id);
+        fail(Error(String(e)));
+      });
     });
 }

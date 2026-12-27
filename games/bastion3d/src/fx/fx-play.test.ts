@@ -21,6 +21,7 @@ vi.mock('../world/heights.ts', () => ({ groundY: () => 0 }));
 vi.mock('../render/camera.ts', () => ({ CAM: { tx: 0, tz: 0, yaw: 0 }, camShake: () => calls.push('shake') }));
 vi.mock('../audio/sound.ts', () => ({
   Snd: {
+    on: true,
     at: (_s: unknown, p: () => void) => p(),
     thump: () => calls.push('thump'),
     slam: () => calls.push('slam'),

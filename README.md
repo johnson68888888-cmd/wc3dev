@@ -44,8 +44,9 @@ npm run alloc -- bastion3d   # JS allocation per frame
 npm run alloc:sim -- <module.ts> <setup> <step>   # allocation per sim step (Node)
 npm run loadtime   # real GPU: click start to playing, first and later starts; fails over a limit
 npm run loadtime:client # the same for the desktop client, with a data folder of its own
-npm run shots      # real GPU: shoot 21 fixed scenes and list those that differ from the baselines
+npm run shots      # real GPU: shoot the fixed scenes and list those that differ from the baselines
 npm run shots:update  # the same, then make the changed shots the new baselines
+npm run stress:siege -- --case breach --replay # 10k horde, five calamities, boosted army and both tower lines
 npm run gpu-perf   # real GPU (Vulkan) frame time of a 3000-zombie siege per quality tier; PERF=1 @perf tests share it
 npm run playtest -- --seeds 1-8          # scripted player plays whole games: per-difficulty, per-wave stats (balance)
 ```

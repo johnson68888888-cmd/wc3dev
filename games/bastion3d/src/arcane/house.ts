@@ -56,7 +56,7 @@ addHouse({
     stepCourt(dt, live);
     for (let k = MAGES.length - 1; k >= 0; k--) if (buried(MAGES[k])) MAGES.splice(k, 1);
   },
-  ward: (f, x, z, dmg) => behindWard(f, x, z, sheltered(x, z, dmg)),
+  ward: (f, x, z, dmg, id) => behindWard(f, x, z, sheltered(id, dmg)),
   enrol: (i) => WILD.enrol(i),
   strike: (i, s) => WILD.strike(i, s),
   raze: (i, b) => WILD.raze(i, b),

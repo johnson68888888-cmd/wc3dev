@@ -1,5 +1,7 @@
 // One visual track per live projectile or recent contact. Simulation time stops every layer on pause.
+import { markLate, PartBatch, warmLate } from '@wc3dev/render';
 import * as T from 'three/webgpu';
+import { NO_DRAW, TEST } from '../app/env.ts';
 import { BLD } from '../buildings/buildings.ts';
 import { inspectable } from '../buildings/scout.ts';
 import { FLIGHT } from '../data/game.ts';
@@ -10,12 +12,13 @@ import { G } from '../sim/game-state.ts';
 import { P, PERCH_SOURCE } from '../units/proj-store.ts';
 import { groundY } from '../world/heights.ts';
 import { inSight } from '../world/vision.ts';
-import { beginShots, endShots, V } from './fort-air.mjs';
-import { bindRays, bindShot } from './fort-bind.mjs';
-import { scar } from './fort-marks.mjs';
-import { coreY, hotStone, ramp, tilt } from './fort-motion.mjs';
+import { air, beginShots, endShots, prepareAir, V } from './fort-air.mjs';
+import { bindShot } from './fort-bind.mjs';
+import { finishScars, prepareScars, scar } from './fort-marks.mjs';
+import { coreY, ramp, tilt } from './fort-motion.mjs';
 import { mounts, templates } from './fort-parts.mjs';
 import { acidShot } from './fort-plague.mjs';
+import { bindRays, finishRays, prepareRays } from './fort-rays.mjs';
 import { siegeShot } from './fort-siege.mjs';
 
 const expiry = [2.55, 2.15, 1.46];
@@ -26,18 +29,27 @@ const hue = [
   [1.7, 0.48, 0.072],
 ];
 const tracks = [[], [], []];
+const MAX_TRACKS = 64;
 const xAxis = V(1, 0, 0);
 const yAxis = V(0, 1, 0);
 const pivot = V();
 const light = new T.PointLight(0xffffff, 0, 3.5, 1.65);
 const power = [0, 0, 0];
 let active = false;
+let payloads;
+// Sliced compilation begins as soon as a tower model is shown. An early shot has priority.
+let ready;
+function warm() {
+  if (air || TEST || NO_DRAW) return;
+  const batch = new T.Group();
+  prepareAir(batch);
+  prepareScars(batch, MAX_TRACKS);
+  prepareRays(MAX_TRACKS, batch);
+  scene.add(batch);
+  ready = warmLate(batch);
+}
 function create(k) {
-  const line = new T.Group();
-  scene.add(line);
-  const l = { line, k, hue: hue[k], light, from: V(), hit: V(), center: V(), fly: 0 };
-  if (k === 1) l.cords = bindRays(line);
-  return l;
+  return { k, hue: hue[k], light, from: V(), hit: V(), center: V(), fly: 0 };
 }
 function track(k, id) {
   const pool = tracks[k];
@@ -47,7 +59,7 @@ function track(k, id) {
     if (l.id === undefined) free = l;
   }
   if (!free) {
-    if (pool.length >= 16) return;
+    if (pool.length >= MAX_TRACKS) return;
     free = create(k);
     pool.push(free);
   }
@@ -94,29 +106,32 @@ function origin(l) {
   from.y += groundY(b.x, b.z);
 }
 function payload(l) {
-  if (!l.stone) {
-    const stone = templates.get('D05')?.getObjectByName('payload').clone();
-    if (!stone) return;
-    hotStone(stone).value = 1;
-    l.line.add(stone);
-    l.stone = stone;
+  if (l.stone) return;
+  const template = templates.get('D05')?.getObjectByName('payload');
+  if (!template) return;
+  if (!payloads) {
+    payloads = new PartBatch(template);
+    markLate(payloads.group);
+    scene.add(payloads.group);
   }
-  l.stone.visible = true;
+  l.stone = template.clone();
 }
 function draw(l, age) {
   if (!active) {
+    if (ready?.(true)) ready = undefined;
     beginShots();
     active = true;
     power.fill(0);
   }
   l.used = true;
-  l.line.visible = true;
   l.low = detail.lod < 0.75;
   origin(l);
   if (l.k === 2 && age < 0) payload(l);
-  if (l.mark) l.mark(age);
+  if (age >= 0) scar(l, age, MAX_TRACKS);
+  if (l.k === 1) bindRays(l, age, MAX_TRACKS);
   light.intensity = 0;
   shots[l.k](l, age);
+  if (l.stone && age < 0) payloads.put(l.stone, 1);
   if (light.intensity > power[l.k]) {
     power[l.k] = light.intensity;
     light.color.setRGB(...l.hue);
@@ -144,13 +159,8 @@ function contact(x, y, z, owner, id) {
   l.contact = G.time;
   l.center.set(x, groundY(x, z), z);
   l.hit.set(x, l.center.y + y, z);
-  if (l.stone) l.stone.visible = false;
-  if (!l.mark) l.mark = scar(l);
-  l.place();
 }
 function retire(l) {
-  l.line.visible = false;
-  if (l.stone) l.stone.visible = false;
   l.id = undefined;
   l.source = undefined;
   l.used = false;
@@ -160,7 +170,14 @@ function afterglow(l) {
   const { x, z } = l.center;
   if (age >= 0 && age < expiry[l.k] && inView(x, z, 5) && inSight(x, z)) draw(l, age);
 }
+function finish() {
+  endShots();
+  finishRays();
+  payloads?.end();
+  finishScars();
+}
 function end() {
+  if (ready?.()) ready = undefined;
   for (const pool of tracks)
     for (const l of pool) {
       if (l.id === undefined) continue;
@@ -168,7 +185,7 @@ function end() {
       if (!l.used) retire(l);
       l.used = false;
     }
-  if (active || dirty) endShots();
+  if (active || dirty) finish();
   dirty = active;
   active = false;
 }
@@ -177,8 +194,8 @@ function reset() {
   for (const pool of tracks) for (const l of pool) retire(l);
   if (active || dirty) {
     beginShots();
-    endShots();
+    finish();
   }
   active = dirty = false;
 }
-export default { flight, contact, end, reset };
+export default { warm, flight, contact, end, reset };

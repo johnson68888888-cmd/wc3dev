@@ -15,9 +15,11 @@ import type { ZombieId } from '../sim/ids.ts';
 import { SR } from '../sim/sim-rng.ts';
 import { cellX, cellZ, N } from '../world/grid.ts';
 import { BURST } from './bloat-state.ts';
+import { volleyWindow } from './volley.ts';
 import { waveHp } from './wave-growth.ts';
 
-export const MAXZ = 6400;
+/** Space for ten thousand active attackers alongside sleeping camps, neutral guards and fading corpses. */
+export const MAXZ = 16_384;
 /** Zombie type index into ZT (ZTYPE). */
 export type ZType = (typeof ZTYPE)[keyof typeof ZTYPE];
 /** Z.state values (Z.mode: ANIM). */
@@ -198,6 +200,7 @@ export function zRemove(i: number): void {
   if (Z.host[i]) delete G.cohorts[Z.id[i]];
   const last = Z.n - 1;
   if (i !== last) rowById[Z.id[last]] = i;
+  volleyWindow(false);
   Z.remove(i);
 }
 
@@ -219,7 +222,7 @@ export const MAX_RAD = Math.max(...ZT.map((t) => t.rad));
 /** Largest small-zombie radius. The boss shoves its own way through instead of widening every query. */
 export const SEP_R = Math.max(ZT[ZTYPE.walker].rad, ZT[ZTYPE.runner].rad, ZT[ZTYPE.fat].rad);
 const hashFor = (n: number) =>
-  new OverlapKernel({ cell: 2, minX: -n / 2, minZ: -n / 2, cols: n / 2, rows: n / 2 }, MAXZ, SEP_R);
+  new OverlapKernel({ cell: 2, minX: -n / 2, minZ: -n / 2, cols: n / 2, rows: n / 2 }, MAXZ, SEP_R, n);
 export let crowd = hashFor(N);
 /** Allocate only at map load and before flowInit, as this may replace the wasm memory. */
 export function zGridInit(): void {
@@ -229,6 +232,7 @@ export function zGridInit(): void {
 }
 /** Index the current positions for gathers and the crowd's overlap pass. */
 export function zIndex(): void {
+  volleyWindow(false);
   crowd.build(Z.n, Z.x, Z.z);
 }
 /** Calls fn(i, d2) for every zombie (any state) within r of (x, z). Skips indices >= Z.n (removed this step). */
