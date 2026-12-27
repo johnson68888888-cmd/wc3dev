@@ -29,7 +29,7 @@ pub(super) struct Stats {
 pub(super) struct Watch {
     pub seats: Vec<Stats>,
     pub ai: (u32, u64),
-    decisions: Vec<(u32, u64, bool)>,
+    decisions: Vec<(u32, u64, bool, bool)>,
     grid: Vec<u64>,
     revision: u64,
 }
@@ -97,8 +97,9 @@ impl Watch {
             }
         }
         self.revision = g.field.revision;
+        let placed = s.events.rows.iter().any(|e| matches!(e.event, Event::Placed));
         for (step, nano) in g.timings.drain_ai() {
-            self.decisions.push((step, nano, thinking));
+            self.decisions.push((step, nano, thinking, placed));
             if nano > self.ai.1 {
                 self.ai = (step, nano)
             }
@@ -127,14 +128,14 @@ impl Watch {
     }
     pub fn ai_steps(&self) -> String {
         use std::fmt::Write;
-        let mut csv = String::from("tick,ai_ns,scheduled\n");
-        for &(step, nano, active) in &self.decisions {
-            writeln!(&mut csv, "{step},{nano},{}", u8::from(active)).unwrap();
+        let mut csv = String::from("tick,ai_ns,scheduled,placed\n");
+        for &(step, nano, active, placed) in &self.decisions {
+            writeln!(&mut csv, "{step},{nano},{},{}", u8::from(active), u8::from(placed)).unwrap();
         }
         csv
     }
     pub fn ai_p95(&self) -> f64 {
-        let mut times = self.decisions.iter().filter_map(|&(_, n, active)| active.then_some(n)).collect::<Vec<_>>();
+        let mut times = self.decisions.iter().filter_map(|&(_, n, active, _)| active.then_some(n)).collect::<Vec<_>>();
         times.sort_unstable();
         times.get((95 * times.len()).div_ceil(100).saturating_sub(1)).copied().unwrap_or(0) as f64 / 1000.
     }

@@ -119,3 +119,51 @@ fn invalid_column_tables_and_damaged_clock_counts_are_rejected() {
     g.s.waves.pop();
     assert!(Sim::default().load(&r, &g.save()).is_err());
 }
+
+#[test]
+fn append_only_fields_match_full_distances_and_ties_after_every_lot() {
+    use crate::{research::WOOD, space::footprint};
+    let (r, mut g) = setup();
+    let mut ties = 0;
+    for key in 0..r.maps.len() {
+        for waves in [true, false] {
+            lobby(&r, key, 3, true, waves).open(&mut g, &r).unwrap();
+            for k in [WOOD, Building::HOUSE] {
+                let dim = r.buildings[k].dims(false);
+                let middle = (1..SIDE * SIDE)
+                    .map(P::center)
+                    .find(|p| {
+                        g.field.dist[p.cell()] >= 14
+                            && g.field.dist[p.cell()] < 48
+                            && footprint(*p, (11, 7)).all(|i| g.field.cells[i] == 0)
+                    })
+                    .unwrap();
+                // Two equidistant lots, first a single cell then a larger foundation.
+                for (offset, seat) in [(-3., SeatId(1)), (3., SeatId(2))] {
+                    let p = middle.offset(offset, 0.);
+                    let id = g.s.next();
+                    let from = g.s.sites.len();
+                    g.s.sites.push(Site { seat, k, p, id, hp: 1., ..Site::default() });
+                    for i in footprint(p, dim) {
+                        g.field.cells[i] = id
+                    }
+                    assert!(g.field.extend_towns(&g.s, &r, from));
+                    let dist = g.field.dist.clone();
+                    let cities = g.field.destinations.clone();
+                    g.field.rebuild(&g.s, &r);
+                    assert_eq!(dist.iter().zip(&g.field.dist).position(|(a, b)| a != b), None, "map {key}");
+                    assert_eq!(
+                        cities.iter().zip(&g.field.destinations).position(|(a, b)| a != b),
+                        None,
+                        "destinations {key}"
+                    );
+                }
+                if waves {
+                    assert_eq!(g.field.destinations[middle.cell()], SeatId(1));
+                    ties += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(ties, 18);
+}

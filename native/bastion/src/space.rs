@@ -161,14 +161,17 @@ impl Field {
         p.inside() && self.cells[p.cell()] == 0
     }
     pub fn opening(&self, p: P) -> Option<P> {
-        if self.free(p) {
+        self.opening_if(p, |_| true)
+    }
+    pub fn opening_if(&self, p: P, visible: impl Fn(P) -> bool) -> Option<P> {
+        if visible(p) && self.free(p) {
             return Some(p);
         }
         for d in 1..=14 {
             for j in -d..=d {
                 for (x, z) in [(d, j), (-d, j), (j, -d), (j, d)] {
                     let q = p.offset(x as f32, z as f32);
-                    if self.free(q) {
+                    if visible(q) && self.free(q) {
                         return Some(q);
                     }
                 }
@@ -263,6 +266,7 @@ impl Field {
 #[cfg(test)]
 mod bottleneck_tests;
 mod breach;
+mod construction;
 mod near;
 mod routes;
 pub use near::Nearby;
