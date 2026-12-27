@@ -54,7 +54,7 @@ impl Frame {
         self.view.pack(g, r);
         Lots::update(&mut cache.lots, g, reset);
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
-        g.timings.add(18, begin);
+        g.timings.add(crate::timing::PACKET, begin);
         let begin = Instant::now();
         self.summary = g.summary(r);
         if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision {
@@ -67,7 +67,7 @@ impl Frame {
         }
         self.academy.clone_from(&cache.academy);
         self.cargo.clone_from(&cache.cargo);
-        g.timings.add(19, begin);
+        g.timings.add(crate::timing::SUMMARY, begin);
         let begin = Instant::now();
         if self.update_map {
             g.draw_map(r, &self.view.dots, &mut self.radar);
@@ -79,7 +79,7 @@ impl Frame {
             cache.vision_at = g.s.seats[g.s.acting].eyes.revision
         }
         std::mem::swap(&mut self.events, &mut g.s.events.rows);
-        g.timings.add(20, begin)
+        g.timings.add(crate::timing::RADAR, begin)
     }
     pub(super) fn present(&mut self, r: &Rules, stage: &mut crate::effects::Stage, fog: &[u8]) {
         if self.reset {

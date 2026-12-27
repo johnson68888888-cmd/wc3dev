@@ -1,5 +1,6 @@
 //! A ground stack has a stable ID. The full gear object only travels to the UI when the inventory changes.
 use super::*;
+use crate::math;
 use std::f32::consts::TAU;
 impl Drop {
     pub fn protected(&self, d: &Stores, t: u32) -> bool {
@@ -17,7 +18,7 @@ impl Kit {
         self.touch()
     }
     pub fn random_jewel(&mut self, d: &Stores) {
-        let k = self.dice.index(3);
+        let k = self.loot.index(3);
         self.jewel(d, 3 + 3 * k)
     }
     pub fn jewel(&mut self, d: &Stores, index: usize) {
@@ -33,7 +34,7 @@ impl Kit {
     pub fn melt(&mut self, d: &Stores, g: Gear) {
         self.grant(&d.salvage[g.q]);
         if let Some((k, chance)) = d.bonus[g.q]
-            && self.dice.unit() < chance
+            && self.workshop.unit() < chance
         {
             self.mats[k] += 1
         }
@@ -62,13 +63,13 @@ impl Kit {
     }
     pub fn offer(&mut self, d: &Stores, kind: usize, lv: u8, p: P) {
         let mut pool = d.kinds[kind].special.clone();
-        let mut next = self.dice;
+        let mut next = self.loot;
         let keys = std::array::from_fn(|i| {
             let pref = if i == 0 { self.wish.and_then(|k| pool.iter().position(|m| *m == k)) } else { None };
             pool.remove(pref.unwrap_or_else(|| next.index(pool.len())))
         });
         self.serial += 1;
-        self.offers.push(Offer { id: self.serial, p, lv, seed: self.dice, keys, wish: self.wish });
+        self.offers.push(Offer { id: self.serial, p, lv, seed: self.loot, keys, wish: self.wish });
         self.touch();
     }
     pub fn loot_roll(&mut self, r: &Rules, key: usize, (p, width): (P, usize), t: u32, wave: u32, hero: Option<usize>) {
@@ -77,12 +78,12 @@ impl Kit {
         if s.extra != [0; 12] {
             self.grant(&s.extra)
         }
-        if s.gem_chance > 0. && self.dice.unit() < s.gem_chance {
+        if s.gem_chance > 0. && self.loot.unit() < s.gem_chance {
             self.random_jewel(d)
         }
         let rate = r.preset.loot_rate;
         let chance = rate * s.chance;
-        if chance < 1. && self.dice.unit() >= chance {
+        if chance < 1. && self.loot.unit() >= chance {
             if s.miss != [0; 12] {
                 self.grant(&s.miss)
             }
@@ -93,7 +94,7 @@ impl Kit {
         }
         let lv = (wave.max(1) + u32::from(s.bonus)).clamp(d.loot.lv_min as u32, d.loot.lv_max as u32) as u8;
         let extra = if rate > 1. && chance > 1. {
-            (chance - 1.).floor() as usize + usize::from(self.dice.unit() < chance - chance.floor())
+            math::floor(chance - 1.) as usize + usize::from(self.loot.unit() < chance - math::floor(chance))
         } else {
             0
         };
@@ -103,9 +104,9 @@ impl Kit {
             let q = self.quality(d, key, wave, lv, last);
             let gear = self.generate(r, hero, key, lv, q);
             let angle =
-                if count > 1 { i as f32 / count as f32 * TAU + self.dice.unit() } else { self.dice.unit() * TAU };
-            let dist = d.loot.scatter * if count > 1 { 1. } else { self.dice.unit() };
-            let spot = p.offset(angle.cos() * dist, angle.sin() * dist);
+                if count > 1 { i as f32 / count as f32 * TAU + self.loot.unit() } else { self.loot.unit() * TAU };
+            let dist = d.loot.scatter * if count > 1 { 1. } else { self.loot.unit() };
+            let spot = p.offset(math::cos(angle) * dist, math::sin(angle) * dist);
             let pos = if spot.in_grid(width) { spot } else { p };
             if gear.leg.is_some()
                 && let Some(kind) = hero

@@ -1,4 +1,5 @@
 use super::*;
+use crate::math;
 use std::f32::consts::FRAC_PI_2;
 impl Body {
     pub fn armor_extra(&self, r: &Rules, t: u32) -> f32 {
@@ -9,7 +10,7 @@ impl Body {
 impl Wilderness {
     pub(super) fn arrival(&self, kind: Aspect, slot: usize, x: f32, z: f32, run: f32) -> Option<f32> {
         let d = self.spell(kind, slot);
-        let dist = x.hypot(z);
+        let dist = math::hypot(x, z);
         let delay = if kind == FIRE {
             if dist > self.forge.arena {
                 return None;
@@ -24,7 +25,7 @@ impl Wilderness {
                     u * self.rift.travel
                 }
                 1 => {
-                    self.targets.iter().position(|[a, b]| (x - a).hypot(z - b) <= self.bolide.radius)? as f32
+                    self.targets.iter().position(|[a, b]| math::hypot(x - a, z - b) <= self.bolide.radius)? as f32
                         * self.bolide.delay
                 }
                 _ => {
@@ -117,7 +118,7 @@ impl Sim {
             if self.s.teams.hostile(b.seat, u.seat) && u.alive() {
                 let (x, z) = local(c.origin, c.yaw, u.pos);
                 if let Some(at) = r.wild.arrival(kind, c.slot, x, z, c.run)
-                    && (at * HZ as f32).ceil() as u32 == t - c.start
+                    && math::ceil(at * HZ as f32) as u32 == t - c.start
                     && c.hit.insert(u.id)
                 {
                     victims.push((i, x, z))
@@ -174,7 +175,7 @@ impl Sim {
     }
     pub fn slide_foe(&self, u: &mut Body, yaw: f32, by: f32) {
         let origin = u.pos;
-        let steps = (by.abs() * 4.).ceil() as usize;
+        let steps = math::ceil(by.abs() * 4.) as usize;
         for k in 1..=steps {
             let q = origin.along(yaw, by * k as f32 / steps as f32);
             if !self.field.pass(q, u.seat) {

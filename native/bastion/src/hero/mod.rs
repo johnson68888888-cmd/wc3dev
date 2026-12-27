@@ -1,4 +1,5 @@
 //! Saved hero progression, commands and effect clocks. Skill indices follow the shared SKILL_KEYS table.
+use crate::math;
 mod area;
 mod awaken;
 mod cast;
@@ -78,6 +79,7 @@ pub struct Dragon {
     pub next: u32,
     pub shot: u32,
     pub pos: P,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub prev: P,
     pub yaw: f32,
     pub lv: usize,
@@ -232,7 +234,7 @@ impl Sim {
         let age = (self.s.step - c.start) as f32 * DT;
         let mut t = (a.start + age * a.speed) / a.length.max(DT);
         if a.repeat {
-            t = t.fract()
+            t = math::fract(t)
         }
         Some(a.base as f32 + t.clamp(0., 1.) * 19.)
     }

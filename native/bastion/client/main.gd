@@ -5,7 +5,7 @@ func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
  live_qa=args.has("thread") or args.has("campaign")
- if qa:slot=args[1].path_join("qa-save.v7")
+ if qa:slot=args[1].path_join("qa-save.v8")
  if not load_catalog():return
  levels=catalog.levels
  hud.sheet_maps=catalog.maps

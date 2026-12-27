@@ -1,5 +1,6 @@
 //! A camp wakes and pursues locally. It never falls through to the siege flow toward the player's keep.
 use super::*;
+use crate::math;
 use std::f32::consts::{FRAC_PI_2, TAU};
 impl Sim {
     fn nearby_ground(&self, p: P, taken: &[usize]) -> Option<P> {
@@ -50,7 +51,7 @@ impl Sim {
             crew.push(f.chiefs[c.tier]);
             for &z in &tier.guards {
                 crew.push(match z {
-                    UnitKind::WALKER => UnitKind::WALKERS[usize::from(self.s.rand() > 0.5)],
+                    UnitKind::WALKER => UnitKind::WALKERS[usize::from(self.s.streams.wild.unit() > 0.5)],
                     v => v,
                 });
             }
@@ -60,7 +61,7 @@ impl Sim {
         for (j, &k) in crew.iter().enumerate() {
             let target = if c.wild.is_some() && crew.len() > 1 {
                 let a = TAU * j as f32 / crew.len() as f32;
-                g.home.offset(a.cos() * 1.65, a.sin() * 1.65)
+                g.home.offset(math::cos(a) * 1.65, math::sin(a) * 1.65)
             } else if j == 0 {
                 g.home
             } else if c.hall.is_some() {
@@ -68,8 +69,8 @@ impl Sim {
                 let side = if j % 2 == 1 { gap } else { -gap };
                 g.home.along(yaw, 1.2).along(yaw + FRAC_PI_2, side)
             } else {
-                let a = self.s.rand() * TAU;
-                g.home.along(a, (0.5 + self.s.rand() * 0.5) * f.camps.radius)
+                let a = self.s.streams.wild.unit() * TAU;
+                g.home.along(a, (0.5 + self.s.streams.wild.unit() * 0.5) * f.camps.radius)
             };
             let Some(p) = self.nearby_ground(target, &taken) else { continue };
             taken.push(p.cell());
@@ -122,8 +123,8 @@ impl Sim {
             let target = self.near.nearest(&self.s.units, u.pos, r, 0., self.s.teams.foes(u.seat));
             u.victim = target.map_or(0, |i| self.s.units[i].id)
         }
-        if gap < c.leash.powi(2)
-            && let Some(&j) = self.near.ids.get(&u.victim)
+        if gap < math::square(c.leash)
+            && let Some(&j) = self.near.index_of(&u.victim)
             && self.s.units[j].alive()
             && !self.near.cloaked.contains(&u.victim)
         {
@@ -139,11 +140,11 @@ impl Sim {
                 }
                 return None;
             }
-            if q.dist2(g.home) < c.leash.powi(2) {
+            if q.dist2(g.home) < math::square(c.leash) {
                 return Some(q);
             }
         }
-        if gap <= c.home.powi(2) {
+        if gap <= math::square(c.home) {
             u.asleep = true;
             u.victim = 0;
             return None;

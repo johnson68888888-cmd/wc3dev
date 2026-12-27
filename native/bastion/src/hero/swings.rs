@@ -9,7 +9,7 @@ impl Sim {
         {
             return (d.damage * v.mul, true);
         }
-        let crit = d.crit > 0. && self.s.rand() < d.crit;
+        let crit = d.crit > 0. && self.s.streams.combat.unit() < d.crit;
         (if crit { d.damage * d.mul.max(2.) } else { d.damage }, crit)
     }
     pub fn hero_hit(&mut self, r: &Rules, j: usize, m: Missile) {
@@ -21,13 +21,14 @@ impl Sim {
         }
         let perk = &r.champion.perks;
         let p = victim.pos;
-        if self.s.seats[self.s.acting].sheet.has(Perk::StunBlow) && self.s.rand() < perk.stun_blow.chance {
+        if self.s.seats[self.s.acting].sheet.has(Perk::StunBlow) && self.s.streams.combat.unit() < perk.stun_blow.chance
+        {
             shot.stun = perk.stun_blow.dur
         }
         let frozen = self.s.frozen_host();
         shot.power *= self.s.units[j].winter_hit(r, t, frozen, false);
         let dealt = shot.hit(r, t, self.s.acting, &mut self.s.units[j], &mut self.s.events);
-        let Some(&i) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id) else { return };
+        let Some(&i) = self.near.index_of(&self.s.seats[self.s.acting].leader.id) else { return };
         let mut steal =
             if self.s.seats[self.s.acting].sheet.has(Perk::CleaveLeech) { perk.cleave_leech.steal } else { 0. };
         if let Some(v) = self.s.skill(r, BLOOD) {
@@ -75,7 +76,7 @@ impl Sim {
         let Some(v) = self.s.skill(r, BLADE) else { return };
         let chance =
             v.chance + if self.s.seats[self.s.acting].sheet.has(Perk::RuneBlade) { perk.rune_blade } else { 0. };
-        if !self.s.units[j].alive() || self.s.rand() >= chance {
+        if !self.s.units[j].alive() || self.s.streams.combat.unit() >= chance {
             return;
         }
         let mut hit = Strike::new(r, BLADE, v.dmg * self.s.seats[self.s.acting].sheet.amp[2]);

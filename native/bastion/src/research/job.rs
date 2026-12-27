@@ -1,5 +1,6 @@
 //! The technology screen and commands share the same availability checks, including site selection.
 use super::*;
+use crate::math;
 impl Sim {
     fn study_site(&self, r: &Rules, key: usize, requested: Option<u32>) -> Result<u32, &'static str> {
         let tech = &self.s.seats[self.s.acting].tech;
@@ -143,7 +144,7 @@ impl Sim {
             if !(key == FORT || key >= PROJECT && b.k == place) {
                 continue;
             }
-            let before = if key == FORT { (b.spec(r, tech).hp * mult).round() } else { old };
+            let before = if key == FORT { math::round(b.spec(r, tech).hp * mult) } else { old };
             b.hp = b.hp / before * b.max_hp(r, tech);
         }
         if key == 14 {

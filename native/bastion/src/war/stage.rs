@@ -1,5 +1,6 @@
 //! Keep the simulation's actor IDs in saves. The presentation receives five poses and bounded omen rows.
 use super::*;
+use crate::math;
 use serde_json::{Value, json};
 impl State {
     pub fn watch(&self) -> Value {
@@ -40,7 +41,7 @@ impl Sim {
             let t = (self.s.step - a.start) as f32 * DT - f.clips[ULT].hits[0];
             let d = u.pos.dist2(a.target);
             if a.form == SLAB && t > 0.55 && t < r.war.slab.slam && d < 55. {
-                let (s, c) = a.yaw.sin_cos();
+                let (s, c) = math::sin_cos(a.yaw);
                 let x = (u.pos.0 - a.target.0) / f.scale;
                 let z = (u.pos.1 - a.target.1) / f.scale;
                 let data = &r.war.slab;
@@ -50,11 +51,12 @@ impl Sim {
                 let age = (t - data.heave).max(0.);
                 let rise = ((t - 0.55) / 0.8).clamp(0., 1.);
                 let fall = ((age - 0.64) / 0.25).clamp(0., 1.);
-                let ground = (0.42 * rise + (data.high - 0.42) * (1. - (-age * 13.).exp())) * (1. - fall.powf(2.8));
+                let ground =
+                    (0.42 * rise + (data.high - 0.42) * (1. - math::exp(-age * 13.))) * (1. - math::powf(fall, 2.8));
                 high = high.max(f.scale * ground);
             }
             if a.form == JAWS && t > 1.56 && t < r.war.jaws.bite + 0.1 {
-                let r2 = (r.war.jaws.r * f.scale).powi(2);
+                let r2 = math::square(r.war.jaws.r * f.scale);
                 if d < r2 {
                     high -= 0.63 * (0.5 * d / r2 - 1.).abs() * ((t - 1.56) / 1.1).clamp(0., 1.)
                 }

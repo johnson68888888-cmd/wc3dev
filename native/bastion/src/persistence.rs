@@ -1,7 +1,7 @@
 //! Wire keys are qualified by source. Reject another data set before decoding state with its registry.
 use crate::{game::Sim, kinds::Source, model::*};
 use serde::{Deserialize, Serialize};
-pub(crate) const VERSION: u8 = 7;
+pub(crate) const VERSION: u8 = 8;
 #[derive(Serialize)]
 struct Save<'a> {
     version: u8,
@@ -122,7 +122,7 @@ impl Sim {
         s.next_id < u32::MAX - 100000
             && (!s.matchup.active() || s.trial && s.seats[s.acting].hero.is_some())
             && s.step < 100_000_000
-            && s.rng != 0
+            && s.streams.valid()
             && s.tactics.valid(r, s)
             && s.difficulty > 0.
             && s.difficulty <= 1.5

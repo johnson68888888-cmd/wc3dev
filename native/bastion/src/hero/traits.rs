@@ -1,6 +1,7 @@
 //! Behavioral checks for passive, on-hit, automatic and delayed actions.
 use super::*;
 use crate::hero::*;
+use crate::math;
 fn scene(k: usize) -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.trial(&r, UnitKind::HEROES[k]);
@@ -125,7 +126,7 @@ fn earthquake_delayed_pulse_once_and_avatar_is_immune() {
     run(&mut g, &r, 12);
     assert_eq!(g.avatar_scale(&r, g.s.acting), r.champion.perks.avatar.scale);
     assert_eq!(g.hero_defend(&r, &mut Body::default()), 0.);
-    assert!(g.s.units[1].pos.dist2(g.s.seats[g.s.acting].leader.p) > r.champion.shield.unbowed.out.powi(2));
+    assert!(g.s.units[1].pos.dist2(g.s.seats[g.s.acting].leader.p) > math::square(r.champion.shield.unbowed.out));
 }
 #[test]
 fn storm_uses_real_tick_damage_and_releases() {

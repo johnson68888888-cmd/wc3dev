@@ -1,7 +1,9 @@
 //! The recording stores the initial match and accepted human orders. All non-human controllers run again.
+use crate::audit::{Checkpoint, Probe, Report};
 use crate::research::Answer;
 use crate::{Session, game::Sim, model::*, orders::Stamped, persistence, seats::Mode};
 use serde::{Deserialize, Serialize};
+use std::ops::RangeInclusive;
 
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -35,6 +37,8 @@ struct Recording {
     opening: Opening,
     until: u32,
     orders: Vec<Stamped>,
+    checks: Vec<Checkpoint>,
+    tail: Checkpoint,
 }
 impl Sim {
     pub fn open_siege(&mut self, r: &Rules, style: u8, tier: usize) -> Answer {
@@ -63,10 +67,26 @@ impl Sim {
             opening,
             until: s.step,
             orders: self.history.orders.clone(),
+            checks: self.history.checks.clone(),
+            tail: Checkpoint::new(s),
         };
         self.keys.using(|| serde_json::to_string(&record)).map_err(|_| "无法生成回放")
     }
-    pub fn replay(&mut self, r: &Rules, text: &str, mut after: impl FnMut(&Sim)) -> Result<(), String> {
+    pub fn replay(&mut self, r: &Rules, text: &str, after: impl FnMut(&Sim)) -> Result<(), String> {
+        let (g, mismatch) = self.reconstruct(r, text, None, after)?;
+        if let Some(why) = mismatch {
+            return Err(why);
+        }
+        *self = g;
+        Ok(())
+    }
+    pub(crate) fn reconstruct(
+        &self,
+        r: &Rules,
+        text: &str,
+        range: Option<RangeInclusive<u32>>,
+        mut after: impl FnMut(&Sim),
+    ) -> Result<(Self, Option<String>), String> {
         persistence::check_header(r, text).map_err(|e| e.replace("存档", "回放"))?;
         let mut record: Recording = r.keys.using(|| serde_json::from_str(text)).map_err(|_| "回放格式或引用无效")?;
         let mut g = Sim {
@@ -76,6 +96,8 @@ impl Sim {
             ..Sim::default()
         };
         record.open(&mut g, r)?;
+        g.probe = range.map(Probe::new);
+        g.inspect_phase("opening");
         record.orders.sort_by_key(Stamped::key);
         let mut orders = record.orders.as_mut_slice();
         while g.s.step <= record.until {
@@ -92,8 +114,15 @@ impl Sim {
             if g.s.end != 0 || g.history.clock.paused {
                 return Err(format!("回放第 {step} 步无法继续"));
             }
+            let i = g.history.checks.len();
             g.step(r);
             after(&g);
+            if let Some(&actual) = g.history.checks.get(i) {
+                let check = record.checks.get(i).ok_or_else(|| format!("回放缺少第 {step} 步哈希"))?;
+                if let Err(why) = check.compare(actual) {
+                    return Ok((g, Some(why)));
+                }
+            }
             g.s.events.rows.clear();
         }
         if !orders.is_empty() {
@@ -101,8 +130,11 @@ impl Sim {
         }
         g.s.events.rows.clear();
         g.resume_marks(r);
-        *self = g;
-        Ok(())
+        if record.checks.len() != g.history.checks.len() {
+            return Err("回放检查点数量无效".into());
+        }
+        let mismatch = record.tail.compare(Checkpoint::new(&g.s)).err();
+        Ok((g, mismatch))
     }
 }
 impl Recording {
@@ -139,6 +171,11 @@ impl Recording {
     }
 }
 impl Session {
+    /// Verify from the initial seed. The live match is never modified by diagnostics.
+    pub fn audit(&self, text: &str, range: Option<RangeInclusive<u32>>) -> Result<Report, String> {
+        let (g, mismatch) = self.game.reconstruct(&self.rules, text, range, |_| {})?;
+        Ok(Report::from_game(&g, mismatch))
+    }
     pub fn recording(&self) -> Result<String, &'static str> {
         self.game.recording()
     }

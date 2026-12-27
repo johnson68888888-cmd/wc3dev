@@ -1,4 +1,5 @@
 use super::*;
+use crate::math;
 use crate::research::*;
 fn setup_day() -> (Rules, Sim) {
     let (r, mut g) = setup();
@@ -50,7 +51,10 @@ fn extra_wave_clocks_and_bounties() {
     for (k, n) in [
         (ELITE, 8),
         (CHAMPION, 1),
-        (SPITTER, ((g.s.wave.count as f32 * r.climate.spit.share).round() as usize).min(r.climate.spit.max as usize)),
+        (
+            SPITTER,
+            (math::round(g.s.wave.count as f32 * r.climate.spit.share) as usize).min(r.climate.spit.max as usize),
+        ),
     ] {
         let v = g.s.units.iter().filter(|u| u.k == k).count();
         assert_eq!(v, n, "type {k:?}")

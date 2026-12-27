@@ -1,5 +1,6 @@
 //! Share one travel field per command, then fan out into the original melee-first destination ranks.
 use super::*;
+use crate::math;
 struct Member {
     index: usize,
     start: P,
@@ -68,9 +69,9 @@ impl Sim {
     }
     fn issue(&mut self, r: &Rules, a: Placement, portal: u16, units: &[usize]) -> Answer {
         let (mut members, center) = self.formation(r, &a, units)?;
-        let (sin, cos) = center.aim(a.at).sin_cos();
+        let (sin, cos) = math::sin_cos(center.aim(a.at));
         let origin = self.landing(center, a.at);
-        let cols = (members.len() as f32).sqrt().ceil() as usize;
+        let cols = math::ceil(math::sqrt(members.len() as f32)) as usize;
         let close = members.iter().filter(|m| m.close).count();
         let counts = [members.len() - close, close];
         let mut used = [0_usize; 2];

@@ -1,5 +1,6 @@
 //! The tooltips and the combat cache call the same upgrade formulas, including the maximum-rank tier increase.
 use super::*;
+use crate::math;
 impl Gear {
     fn tier(&self, d: &Stores, level: usize, a: Affix, skill: bool) -> Affix {
         if level < d.upgrade.max || a.t <= 1 {
@@ -28,7 +29,7 @@ impl Gear {
         let level = self.effective(d, kit);
         let mut x = self.tier(d, level, self.skill?, true);
         let step = d.skill[x.k].step;
-        x.v = ((x.v * (1. + level as f32 * d.upgrade.step) / step) + 0.5).floor() * step;
+        x.v = math::floor((x.v * (1. + level as f32 * d.upgrade.step) / step) + 0.5) * step;
         Some(x)
     }
     pub fn gem_mul(&self, d: &Stores, kit: &Kit) -> f32 {

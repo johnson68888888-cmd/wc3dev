@@ -1,4 +1,5 @@
 //! Grid flow for large crowds, bucket lookup for targets and local separation.
+use crate::math;
 use crate::model::*;
 const N: usize = SIDE * SIDE;
 const BLOCK: u32 = u32::MAX;
@@ -162,7 +163,7 @@ impl Field {
     pub fn site_near(&self, seat: SeatId, p: P, reach: f32) -> u32 {
         let mut id = 0;
         let mut best = reach * reach;
-        let radius = reach.ceil() as i32 + 1;
+        let radius = math::ceil(reach) as i32 + 1;
         for x in -radius..=radius {
             for z in -radius..=radius {
                 let c = p.offset(x as f32, z as f32).cell();
@@ -171,7 +172,8 @@ impl Field {
                     continue;
                 }
                 let q = P::center(c);
-                let d = ((q.0 - p.0).abs() - 0.5).max(0.).powi(2) + ((q.1 - p.1).abs() - 0.5).max(0.).powi(2);
+                let d =
+                    math::square(((q.0 - p.0).abs() - 0.5).max(0.)) + math::square(((q.1 - p.1).abs() - 0.5).max(0.));
                 if d <= best {
                     best = d;
                     id = b

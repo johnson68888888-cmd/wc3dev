@@ -12,6 +12,7 @@ publish = false
 
 [dependencies]
 glam = "=0.32.1"
+libm = { version = "=0.2.16", default-features = false, features = ["force-soft-floats"] }
 png = "0.18.1"
 serde = {version = "1", features = ["derive"]}
 serde_json = {version = "1", features = ["float_roundtrip"]}

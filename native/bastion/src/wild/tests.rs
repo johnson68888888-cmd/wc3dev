@@ -1,4 +1,5 @@
 use super::*;
+use crate::math;
 use crate::tests::setup;
 const CALDERA: UnitKind = UnitKind::named("core:visitor-caldera");
 const CROWN_STAG: UnitKind = UnitKind::named("core:visitor-crown-stag");
@@ -62,7 +63,7 @@ fn furnace_turns_and_interruption_never_land_twice() {
         let a = &g.s.wilderness[0];
         let c = a.cast.as_ref().unwrap();
         let (x, z) = local(HOME, c.yaw, g.s.units[1].pos);
-        let contact = (r.wild.arrival(FIRE, 0, x, z, 0.).unwrap() * 20.).ceil() as u32;
+        let contact = math::ceil(r.wild.arrival(FIRE, 0, x, z, 0.).unwrap() * 20.) as u32;
         advance(&r, &mut g, contact - 1);
         assert_eq!(g.s.units[1].hp, 1200.);
         let saved = g.save();

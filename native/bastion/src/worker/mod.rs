@@ -32,6 +32,7 @@ enum Task {
     Open(Launch),
     Command(Result<Action, &'static str>),
     Save(PathBuf, String),
+    Record(PathBuf),
     #[cfg(test)]
     Digest,
 }
@@ -149,6 +150,9 @@ impl Stream {
     }
     pub fn save(&mut self, path: PathBuf, local: String) -> u64 {
         self.order(Task::Save(path, local))
+    }
+    pub fn record(&mut self, path: PathBuf) -> u64 {
+        self.order(Task::Record(path))
     }
     pub fn request(&mut self, count: u32) -> u32 {
         let n = count.min(5u32.saturating_sub(self.pending));

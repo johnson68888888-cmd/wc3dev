@@ -26,13 +26,18 @@ pub(super) fn save(s: &Session, path: &Path, header: &str) -> Result<String, &'s
         return Err("战役已结束");
     }
     local(header)?;
+    write(path, Some(header), &s.snapshot())
+}
+pub(super) fn write(path: &Path, header: Option<&str>, data: &str) -> Result<String, &'static str> {
     let mut name = path.as_os_str().to_owned();
     name.push(".tmp");
     let name = Path::new(&name);
     let write = || -> std::io::Result<()> {
         let mut out = File::create(name)?;
-        writeln!(out, "{header}")?;
-        out.write_all(s.snapshot().as_bytes())?;
+        if let Some(header) = header {
+            writeln!(out, "{header}")?
+        }
+        out.write_all(data.as_bytes())?;
         out.sync_all()?;
         drop(out);
         fs::rename(name, path)

@@ -1,4 +1,5 @@
 //! Site construction, repairs, recruitment, logging and shared resource accounting.
+use crate::math;
 use crate::{game::Sim, model::*};
 impl Sim {
     pub fn population(&self, r: &Rules) -> (i32, i32) {
@@ -35,7 +36,7 @@ impl Sim {
             }
         }
         for income in &mut out[..2] {
-            *income = (*income as f32 * r.preset.income_mul).round() as i32;
+            *income = math::round(*income as f32 * r.preset.income_mul) as i32;
         }
         out
     }
@@ -47,7 +48,7 @@ impl Sim {
             .enumerate()
             .filter(|(i, t)| {
                 t.stock > 0
-                    && p.dist2(t.p) <= self.s.seats[self.s.acting].tech.design(r, MILL).saw.0.powi(2)
+                    && p.dist2(t.p) <= math::square(self.s.seats[self.s.acting].tech.design(r, MILL).saw.0)
                     && !self.s.sites.iter().any(|b| b.trees.contains(i))
             })
             .map(|(i, _)| i)
@@ -58,7 +59,7 @@ impl Sim {
     }
     fn wood(&self, b: &Site, r: &Rules) -> i32 {
         let (_, _, rate, cap) = self.s.seats[self.s.acting].tech.design(r, MILL).saw;
-        ((b.trees.len() as f32 / rate).floor() as i32).min(cap)
+        (math::floor(b.trees.len() as f32 / rate) as i32).min(cap)
     }
     fn payout(&mut self, r: &Rules) {
         let [g, w, gc, wc] = self.revenue(r);
@@ -71,7 +72,7 @@ impl Sim {
         } else if paid == w {
             i32::MAX
         } else {
-            (paid as f32 / r.preset.income_mul).ceil() as i32
+            math::ceil(paid as f32 / r.preset.income_mul) as i32
         };
         for i in 0..self.s.sites.len() {
             let b = &self.s.sites[i];
@@ -140,7 +141,7 @@ impl Sim {
         }
         let cost = (1. - b.hp / hp) * r.build.repair_cost;
         let (gold, wood) = if b.k == CC { (r.studies.capital.gold, r.studies.capital.wood) } else { (d.gold, d.wood) };
-        let (g, w) = ((gold as f32 * cost).ceil() as i32, (wood as f32 * cost).ceil() as i32);
+        let (g, w) = (math::ceil(gold as f32 * cost) as i32, math::ceil(wood as f32 * cost) as i32);
         if self.s.seats[self.s.acting].gold < g || self.s.seats[self.s.acting].wood < w {
             return Err("修理资源不足");
         }

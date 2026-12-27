@@ -1,4 +1,5 @@
 //! Read-only interaction proxy. The same geometry and cost checks run again in the authoritative command.
+use crate::math;
 use crate::{
     game::Sim,
     model::*,
@@ -49,7 +50,7 @@ pub fn pick_actor(units: impl Iterator<Item = Capsule>, eye: Vec3, ray: Vec3, pa
         return 0;
     }
     let ground = eye + ray * (-eye.y / ray.y);
-    let ray = ray.normalize();
+    let ray = ray / math::sqrt(ray.length_squared());
     let horizontal = (ray.x * ray.x + ray.z * ray.z).max(0.000001);
     for u in units {
         if !u.visible || foes && !u.hostile || u.pos.dist2(P(ground.x, ground.z)) > 48. * 48. {
@@ -69,7 +70,7 @@ pub fn pick_actor(units: impl Iterator<Item = Capsule>, eye: Vec3, ray: Vec3, pa
         if dist > half * half {
             continue;
         }
-        let score = depth - (half * half - dist).max(0.).sqrt() + dist / (half * half);
+        let score = depth - math::sqrt((half * half - dist).max(0.)) + dist / (half * half);
         if score < best {
             best = score;
             pick = if u.ally { u.id as i64 } else { -(u.id as i64) }
@@ -94,7 +95,7 @@ pub trait Placement {
         self.permit(r, k)?;
         let size = d.dims(vertical);
         let (w, h) = (size.0 as f32 * 0.5, size.1 as f32 * 0.5);
-        if !p.in_grid(self.board().map_or(ARENA, |b| b.n)) || (p.0 - w).fract() != 0. || (p.1 - h).fract() != 0. {
+        if !p.in_grid(self.board().map_or(ARENA, |b| b.n)) || math::fract(p.0 - w) != 0. || math::fract(p.1 - h) != 0. {
             return Err("请选择地块");
         }
         if !self.owns(p, r) {
@@ -215,7 +216,7 @@ impl Survey {
                 .map(|b| (b.p, r.preset.zone(g.s.seats[g.s.acting].tech.design(r, b.k).zone))),
         );
         let (radius, limit, _, _) = g.s.seats[g.s.acting].tech.design(r, MILL).saw;
-        self.saw = (radius.powi(2), limit)
+        self.saw = (math::square(radius), limit)
     }
 }
 impl Placement for Survey {

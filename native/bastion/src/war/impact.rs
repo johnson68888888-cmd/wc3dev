@@ -2,6 +2,7 @@
 use super::force::Blow;
 use super::rites::Contact;
 use super::*;
+use crate::math;
 #[derive(Clone, Copy)]
 struct Point {
     x: f32,
@@ -14,16 +15,16 @@ impl Point {
         self.z > from - self.r && self.z < to + self.r && self.x.abs() < wide + self.r
     }
     fn ring(self, x: f32, z: f32, r: f32) -> bool {
-        (self.x - x).powi(2) + (self.z - z).powi(2) <= (r + self.r).powi(2)
+        math::square(self.x - x) + math::square(self.z - z) <= math::square(r + self.r)
     }
     fn fan(self, range: f32, fan: f32) -> bool {
-        self.ring(0., 0., range) && self.z >= -self.r && self.x.abs() < self.z.max(0.) * fan.tan() + self.r
+        self.ring(0., 0., range) && self.z >= -self.r && self.x.abs() < self.z.max(0.) * math::tan(fan) + self.r
     }
 }
 impl Rite {
     fn point(&self, f: &Form, p: P, width: f32, wall: bool) -> Point {
         let o = if self.clip == ULT { self.target } else { self.origin };
-        let (s, c) = self.yaw.sin_cos();
+        let (s, c) = math::sin_cos(self.yaw);
         let dx = p.0 - o.0;
         let dz = p.1 - o.1;
         Point { x: (c * dx - s * dz) / f.scale, z: (s * dx + c * dz) / f.scale, r: width / f.scale, wall }
@@ -63,7 +64,7 @@ impl Rite {
             }
             (JAWS, Main(_)) => {
                 let d = &c.jaws;
-                let share = if a.x.hypot(a.z) < d.throat { d.swallow } else { d.share };
+                let share = if math::hypot(a.x, a.z) < d.throat { d.swallow } else { d.share };
                 a.ring(0., 0., d.r).then_some(Blow { swallow: true, hold: d.daze, ..Blow::damage(share) })
             }
             (JAWS, Pull) => {
@@ -158,7 +159,7 @@ impl Sim {
                 continue;
             }
             let d = b.spec(r, &self.s.seats[b.seat].tech);
-            let a = rite.point(f, b.p, ((d.width * d.depth) as f32).sqrt() * 0.5, true);
+            let a = rite.point(f, b.p, math::sqrt((d.width * d.depth) as f32) * 0.5, true);
             if let Some(w) = rite.touch(c, a, event, b.id) {
                 self.ruin(r, i, rite, w);
             }

@@ -1,7 +1,7 @@
 //! Projectiles are distinct from their source actor. Variant tags never double as troop types.
 use super::UnitKind;
 use serde::{Deserialize, Serialize};
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Projectile {
     Unit(UnitKind),
@@ -44,29 +44,6 @@ impl Projectile {
             Self::DeepFrost => 18,
             Self::Incendiary => 19,
             Self::Tower => 20,
-        }
-    }
-}
-impl Serialize for Projectile {
-    fn serialize<S: serde::Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
-        if !out.is_human_readable() {
-            return match u8::try_from(self.visual()) {
-                Ok(v) => out.serialize_u8(v),
-                Err(_) => out.serialize_u64(self.visual() as u64),
-            };
-        }
-        match self {
-            Self::Unit(v) => out.serialize_newtype_variant("Projectile", 0, "unit", v),
-            Self::Bolt => out.serialize_str("bolt"),
-            Self::Flame => out.serialize_str("flame"),
-            Self::Mortar => out.serialize_str("mortar"),
-            Self::Snipe => out.serialize_str("snipe"),
-            Self::Acid => out.serialize_str("acid"),
-            Self::Arrow => out.serialize_str("arrow"),
-            Self::Frost => out.serialize_str("frost"),
-            Self::DeepFrost => out.serialize_str("deep_frost"),
-            Self::Incendiary => out.serialize_str("incendiary"),
-            Self::Tower => out.serialize_str("tower"),
         }
     }
 }

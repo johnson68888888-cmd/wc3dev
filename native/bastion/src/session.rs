@@ -54,7 +54,7 @@ impl Session {
             self.game.step(&self.rules)
         }
         self.sync();
-        self.game.timings.mark(18);
+        self.game.timings.mark(crate::timing::PACKET);
         self.game.s.step - before
     }
     pub fn cargo(&self) -> String {
@@ -66,7 +66,7 @@ impl Session {
     pub fn summary(&mut self) -> String {
         let start = Instant::now();
         let text = self.game.summary(&self.rules);
-        self.game.timings.add(19, start);
+        self.game.timings.add(crate::timing::SUMMARY, start);
         text
     }
     pub fn hit_actor(&self, eye: [f32; 3], ray: [f32; 3], pad: f32, foes: bool) -> i64 {
@@ -85,7 +85,7 @@ impl Session {
         let start = Instant::now();
         let mut pixels = Vec::new();
         self.game.draw_map(&self.rules, &self.view.dots, &mut pixels);
-        self.game.timings.add(20, start);
+        self.game.timings.add(crate::timing::RADAR, start);
         pixels
     }
     pub fn preview(&self, k: usize) -> Vec<u8> {

@@ -104,7 +104,7 @@ impl Sim {
             });
         if self.s.seats[self.s.acting].leader.ward == t
             && self.s.relic(RESOLVE)
-            && let Some(&j) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id)
+            && let Some(&j) = self.near.index_of(&self.s.seats[self.s.acting].leader.id)
         {
             let h = &self.s.seats[self.s.acting].leader;
             let lv = r.stores.legends[RESOLVE].min_lv.max(usize::from(h.skills[0])) - 1;
@@ -183,7 +183,7 @@ impl Sim {
                 let u = &self.s.units[j];
                 if u.credit == Some(self.s.acting) && u.slain && !u.alive() && u.age == 0 {
                     let p = u.pos;
-                    if self.s.rand() < d.chance {
+                    if self.s.streams.combat.unit() < d.chance {
                         list.push(p)
                     }
                 }

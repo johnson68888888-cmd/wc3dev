@@ -84,7 +84,7 @@ fn slot_level_gems_reroll_choices_and_promotion() {
 #[test]
 fn random_rolls_and_storage_dont_change_battle_rng() {
     let (r, mut g) = prepared(2);
-    let battle = g.s.rng;
+    let battle = g.s.streams;
     let d = &r.stores;
     let p = g.s.seats[g.s.acting].leader.p;
     for kind in 0..4 {
@@ -104,7 +104,7 @@ fn random_rolls_and_storage_dont_change_battle_rng() {
             }
         }
     }
-    assert_eq!(g.s.rng, battle);
+    assert_eq!(g.s.streams, battle);
     assert_eq!(g.s.seats[g.s.acting].kit.drops.len(), d.loot.drop_cap);
     assert!(g.s.seats[g.s.acting].kit.mats[0] > 100);
     let saved = g.save();

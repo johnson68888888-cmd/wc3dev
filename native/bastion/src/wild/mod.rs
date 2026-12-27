@@ -1,4 +1,5 @@
 //! One persistent brain per champion, only the active cast keeps hit history.
+use crate::math;
 mod aspect;
 pub use aspect::Aspect;
 pub mod defs;
@@ -44,7 +45,7 @@ struct Casting {
     hit: BTreeSet<u32>,
 }
 fn local(p: P, yaw: f32, q: P) -> (f32, f32) {
-    let (s, c) = yaw.sin_cos();
+    let (s, c) = math::sin_cos(yaw);
     let (x, z) = (q.0 - p.0, q.1 - p.1);
     (x * c - z * s, x * s + z * c)
 }
@@ -140,13 +141,13 @@ impl Sim {
         let mut active = std::mem::take(&mut self.s.wilderness);
         for a in &mut active {
             for id in a.marked.drain(..) {
-                if let Some(&j) = self.near.ids.get(&id) {
+                if let Some(&j) = self.near.index_of(&id) {
                     self.s.units[j].condition.drain = 0.
                 }
             }
         }
         active.retain_mut(|a| {
-            let Some(&j) = self.near.ids.get(&a.id) else {
+            let Some(&j) = self.near.index_of(&a.id) else {
                 a.end(&mut self.s, &r.wild);
                 return false;
             };
@@ -176,7 +177,7 @@ impl Sim {
                 u.swing = 0;
                 u.condition.casting = c.start + ticks(d.duration);
                 for (index, (at, _)) in d.sound.iter().enumerate() {
-                    if age == (*at * HZ as f32).ceil() as u32 {
+                    if age == math::ceil(*at * HZ as f32) as u32 {
                         self.s.emit(Event::Contact { p: b.pos, aspect: a.kind, slot: c.slot, index })
                     }
                 }

@@ -1,5 +1,6 @@
 //! Match victory follows surviving command centers. The outcome is separate from any one seat's defeat.
 use super::*;
+use crate::math;
 impl State {
     fn conclude(&mut self, winner: Option<SeatId>) {
         self.winner = winner.map(|id| self.mode.slot(id).team);
@@ -111,7 +112,7 @@ impl crate::game::Sim {
                 let x = ((attacker.0 - b.p.0).abs() - w as f32 * 0.5).max(0.);
                 let z = ((attacker.1 - b.p.1).abs() - d as f32 * 0.5).max(0.);
                 let dist = x * x + z * z;
-                (dist <= stats.range.powi(2) && self.clear_shot(r, attacker, b.p)).then_some((j, dist))
+                (dist <= math::square(stats.range) && self.clear_shot(r, attacker, b.p)).then_some((j, dist))
             })
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let Some((j, _)) = target else { return false };

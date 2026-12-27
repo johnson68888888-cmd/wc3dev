@@ -1,5 +1,6 @@
 //! Loot has a separate stream. Changing the equipment in a bag cannot perturb the combat RNG.
 use super::*;
+use crate::math;
 impl Stores {
     pub fn best(&self, lv: u8) -> u8 {
         self.tiers.iter().position(|t| lv >= t.lv).unwrap() as u8 + 1
@@ -14,7 +15,7 @@ impl Stores {
         } else {
             (self.affix_scale(k, lv), self.affixes[k].step)
         };
-        base.signum() * step * (base.abs() * (a.lo + (a.hi - a.lo) * u) / step).round().max(1.)
+        math::sign(base) * step * math::round(base.abs() * (a.lo + (a.hi - a.lo) * u) / step).max(1.)
     }
     pub fn pool(&self, g: &Gear, kind: usize) -> Vec<usize> {
         self.kinds[kind].pools[g.slot(self)].iter().copied().filter(|k| !g.aff.iter().any(|a| a.k == *k)).collect()
@@ -92,7 +93,7 @@ impl Kit {
         let kind = owner.unwrap_or_default();
         let d = &r.stores;
         let s = &d.source[source];
-        let dice = &mut self.dice;
+        let dice = &mut self.loot;
         if s.grow > 0. && dice.unit() < s.grow && q < PURPLE {
             let mut g = dice.roll_item(r, kind, d.growth.base, d.growth.q, lv);
             g.grow = Some(0);
@@ -126,7 +127,7 @@ impl Kit {
         if source == 5 && wave >= d.loot.orange_night && !self.orange {
             odds[ORANGE] *= d.loot.orange_boost
         }
-        let mut n = self.dice.unit() * odds.iter().sum::<f32>();
+        let mut n = self.loot.unit() * odds.iter().sum::<f32>();
         let mut q = 0;
         while q < ORANGE && n >= odds[q] {
             n -= odds[q];

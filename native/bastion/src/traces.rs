@@ -95,17 +95,18 @@ impl Scene {
                 assert_eq!(sim.s.end, 0, "{self:?} ended at {}", sim.s.step);
                 sim.step(r)
             }
-            digest::rules(&sim.s)
+            digest::full(&sim.s)
         })
     }
 }
-// Full preset is authoritative. Infinite wood uses a live-tree marker and low spread uses the preset multiplier.
+// Version 8 re-records both sets with per-domain random streams, portable math and the complete
+// seat digest. cd6a4de4 is the final shared-stream reference. Orders and sample steps are unchanged.
 const GOLDEN: [[u64; 4]; 5] = [
-    [0xb3c6b3cab0e194e7, 0xfb5e15ce14c4cc72, 0x891bcc3c5f9d4f7, 0xed5f1d06cdc97c5d],
-    [0x304e211f4f5c9fd5, 0x2e1d6f85e55005e2, 0x3ed93fefc45af309, 0xf166d6e2fe055c92],
-    [0xa8e8f514b8233ae1, 0x5212eff197cc6aa2, 0xabfdd9069dc276f6, 0xdd3187add10e1cc],
-    [0x66e77c743c5f1394, 0xc52ec33817e38c51, 0x9c41edf4e94943a4, 0xb2b66f23b898094e],
-    [0x38c41c94ad97de79, 0xf547aa853db3bea, 0x2f28fd26b23a3c4a, 0xfa7f8ea27ad329fd],
+    [0x1f716d5566e74ca7, 0xf3c57c71a030b154, 0xfdb6dba125fc6b65, 0xb531813f4b3f4d4a],
+    [0xf5fd311da4018263, 0xfa3431dccdc4603c, 0x1d14e7e550bf0bb9, 0x8455dc56f2aa1126],
+    [0xd98a66cfbd145423, 0x2685e52886e93d95, 0xff1e8b0e4ce5d32b, 0x72a0fae56f326bba],
+    [0xd6640c2b79e7184e, 0xdb05e9fe913fc59c, 0x9e1d10f061f2817a, 0xf026bf91def2826c],
+    [0x13afdcec024de395, 0xb9ef530eaa1658e7, 0xa3ee996578d23653, 0x19ef11463c811cc5],
 ];
 
 #[test]
@@ -121,37 +122,44 @@ fn five_rule_traces() {
 #[test]
 fn only_rule_values_affect_trace() {
     let (_, mut g) = crate::tests::setup();
-    let q = digest::rules(&g.s);
+    let q = digest::full(&g.s);
     g.s.action(Act::Echo, P(0., 1.), P(1., 1.), 3., 1.);
     g.s.units[0].phase += 0.1;
+    g.s.units[0].scale += 0.2;
+    g.s.mode.seats[0].color = [10, 20, 30];
     let local = std::sync::Arc::make_mut(&mut g.ui);
     local.picked.insert(g.s.units[0].id);
     local.site = 0;
     local.squads.insert(g.s.units[0].id, 42);
     local.inspect = g.s.units[0].id;
     g.history.clock.paused = true;
-    assert_eq!(q, digest::rules(&g.s));
+    assert_eq!(q, digest::full(&g.s));
+    let p = g.s.units[0].prev;
+    g.s.units[0].prev = p.offset(0.5, 0.);
+    assert_ne!(q, digest::full(&g.s));
+    g.s.units[0].prev = p;
     g.s.units[0].hp -= 1.;
-    assert_ne!(q, digest::rules(&g.s))
+    assert_ne!(q, digest::full(&g.s))
 }
 const OLD_PROFILE: [[u64; 4]; 5] = [
-    [0xf46e23f4ec258c0b, 0x6b2bc33cdd13439e, 0xdd2637630ba2f99b, 0x2ab69cb7f08c1c89],
-    [0xc44f34e851c38ad1, 0x34013996118d5246, 0xb06c9872945f2b55, 0xb3416e24198b8f36],
-    [0xadaff94ddb16d5dd, 0xbae0e681912b01c4, 0x57ec29e197130a2c, 0x82cbfb70a95dcde9],
-    [0x9e647c80fb10c772, 0x94f90ef029357ebf, 0x86cd36c7d4b1062, 0x77420363c5275394],
-    [0x8383522cbd37a4ad, 0xa7be6a379925dbde, 0xba08592a886f463e, 0x3c39a3fcb81f8f21],
+    [0xa9178908c48ceeb, 0x82ff76f73b04ab30, 0x4fed2ac1c89893d1, 0xb1d3fd9eeee24e4e],
+    [0x4f5be38687757047, 0xbe6db219d99a83e8, 0xf119e0f9d0647dcd, 0x2163b5f720cfc1d2],
+    [0x109dae387a7df657, 0x7476814c98e062fc, 0xb50802d6bdd74ad6, 0xc4a5be7026b10659],
+    [0xc648f15c428e1948, 0xd8a2279d61529746, 0x6d84b6470a49ef1c, 0xf3071bb78743c5f6],
+    [0xfe1bba2413232769, 0xf0a167c46b30d173, 0xfcfac135f9b860f, 0xd4ddbf2ff2b61859],
 ];
 
 #[test]
-fn prior_wood_and_fire_settings_reproduce_the_structural_baseline() {
+fn prior_wood_and_fire_settings_have_their_own_reference() {
     let (mut r, _) = crate::tests::setup();
     r.preset.wood_per_tree = 60;
     r.climate.fire.spread = 0.05;
     r.build.heat_rate = 0.1;
     r.climate.ember.odds = 0.15;
-    for (i, case) in CASES.into_iter().enumerate() {
+    let actual = CASES.map(|case| {
         let current = case.trace(&r);
         println!("Old profile {case:?} {current:x?}");
-        assert_eq!(current, OLD_PROFILE[i]);
-    }
+        current
+    });
+    assert_eq!(actual, OLD_PROFILE);
 }

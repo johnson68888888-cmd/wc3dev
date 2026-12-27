@@ -1,10 +1,12 @@
 //! Deterministic 20 Hz world. The UI and renderer are consumers, never simulation clocks.
+use crate::math;
 use crate::{model::*, space::*};
 
 #[derive(Default)]
 pub struct Sim {
     pub keys: std::sync::Arc<crate::kinds::Keys>,
     pub timings: crate::timing::Timing,
+    pub probe: Option<crate::audit::Probe>,
     pub s: State,
     pub ui: std::sync::Arc<crate::local::Selection>,
     pub history: crate::orders::History,
@@ -50,7 +52,7 @@ impl Sim {
             acting: mode.viewer(),
             teams: crate::seats::Teams::new(&mode),
             mode,
-            rng: seed.max(1),
+            streams: crate::random::Streams::new(seed),
             difficulty,
             heavy,
             ..State::default()
@@ -59,6 +61,7 @@ impl Sim {
         self.s.wave.next = r.first * HZ;
         self.seed_seats(r, seed);
         self.history = Default::default();
+        self.probe = None;
         self.ui = Default::default();
         self.focus(self.s.base(self.s.acting).map_or(0, |b| b.id));
     }
@@ -102,24 +105,24 @@ impl Sim {
             if centres.len() >= d.groups as usize || self.s.units.len() >= d.cap {
                 break;
             }
-            let mut coord = || (self.s.rand() * 2. - 1.) * (crate::world::ARENA as f32 * 0.5 - d.edge);
+            let mut coord = || (self.s.streams.map.unit() * 2. - 1.) * (crate::world::ARENA as f32 * 0.5 - d.edge);
             let centre = P(coord(), coord());
-            let distance = centre.0.hypot(centre.1);
-            if distance < d.near || centres.iter().any(|p| p.dist2(centre) < d.spacing.powi(2)) {
+            let distance = math::hypot(centre.0, centre.1);
+            if distance < d.near || centres.iter().any(|p| p.dist2(centre) < math::square(d.spacing)) {
                 continue;
             }
             centres.push(centre);
-            let size = d.size.base + d.size.rand * self.s.rand() + d.size.per_metre * distance;
-            let n = (size * self.s.difficulty.sqrt()) as usize;
+            let size = d.size.base + d.size.rand * self.s.streams.map.unit() + d.size.per_metre * distance;
+            let n = (size * math::sqrt(self.s.difficulty)) as usize;
             for _ in 0..n.min(d.cap - self.s.units.len()) {
-                let offset = |s: &mut State| (s.rand() * 2. - 1.) * d.radius;
+                let offset = |s: &mut State| (s.streams.map.unit() * 2. - 1.) * d.radius;
                 let p = centre.offset(offset(&mut self.s), offset(&mut self.s));
-                let k = if self.s.rand() < d.runner_chance {
+                let k = if self.s.streams.map.unit() < d.runner_chance {
                     UnitKind::RUNNER
-                } else if distance > d.fat_from && self.s.rand() < d.fat_chance {
+                } else if distance > d.fat_from && self.s.streams.map.unit() < d.fat_chance {
                     UnitKind::FATTY
                 } else {
-                    UnitKind::WALKERS[(self.s.rand() > 0.5) as usize]
+                    UnitKind::WALKERS[(self.s.streams.map.unit() > 0.5) as usize]
                 };
                 if self.field.free(p) {
                     self.s.spawn(r, self.s.raider(), k, p, true)
@@ -132,7 +135,7 @@ impl Sim {
             for i in 0..count {
                 let a = i as f32 * 2.3999631;
                 let radius = inside + width * i as f32 / count as f32;
-                let q = P(a.sin() * radius * 1.32, a.cos() * radius);
+                let q = P(math::sin(a) * radius * 1.32, math::cos(a) * radius);
                 let k = if count == 4000 {
                     UnitKind::SOLDIERS[i % 4]
                 } else if i % 23 == 0 {
@@ -152,52 +155,57 @@ impl Sim {
         }
         self.timings.begin(self.s.step + 1);
         self.s.step += 1;
+        self.inspect_phase("inputs");
         self.think(r);
+        self.inspect_phase("controllers");
         self.each_commander(r, Self::research_step);
+        self.inspect_phase("research");
         self.each_commander(r, Self::production);
+        self.inspect_phase("production");
         self.s.finance(r);
-        self.timings.mark(0);
+        self.finish_phase(0);
         if self.changed {
             self.field.rebuild(&self.s, r);
             self.changed = false
         }
-        self.timings.mark(1);
+        self.finish_phase(1);
         if self.s.mode.waves.is_some() {
             self.wave_clock(r);
         }
-        self.timings.mark(2);
+        self.finish_phase(2);
         self.near.rebuild(&self.s.units);
-        self.timings.mark(3);
+        self.finish_phase(3);
         self.impacts(r);
-        self.timings.mark(4);
+        self.finish_phase(4);
         self.fire_step(r);
-        self.timings.mark(5);
+        self.finish_phase(5);
         self.each_commander(r, Self::hero_step);
-        self.timings.mark(6);
+        self.finish_phase(6);
         self.each_commander(r, Self::site_step);
-        self.timings.mark(7);
+        self.finish_phase(7);
         for (i, s) in self.s.seats.0.iter().enumerate() {
             self.near.cloaked[i] = if s.leader.wind > self.s.step { s.leader.id } else { 0 };
         }
         self.advance_orders(r);
-        self.timings.mark(8);
+        self.finish_phase(8);
         self.wild_step(r);
-        self.timings.mark(9);
+        self.finish_phase(9);
         self.weapons(r);
-        self.timings.mark(10);
+        self.finish_phase(10);
         self.calamities(r);
-        self.timings.mark(11);
+        self.finish_phase(11);
         self.march(r);
-        self.timings.mark(12);
+        self.finish_phase(12);
         self.each_commander(r, Self::hero_after_step);
-        self.timings.mark(13);
+        self.finish_phase(13);
         self.losses(r);
-        self.timings.mark(14);
+        self.finish_phase(14);
         self.each_commander(r, Self::step_pickup);
-        self.timings.mark(15);
+        self.finish_phase(15);
         self.admit_crew(r);
-        self.timings.mark(16);
+        self.finish_phase(16);
         self.vision(r);
-        self.timings.mark(17);
+        self.finish_phase(17);
+        self.checkpoint();
     }
 }

@@ -1,6 +1,7 @@
 //! Building weapons and shot-specific studies. Towers retain their own targeting and volley clocks.
 use super::*;
 use crate::combat::Launch;
+use crate::math;
 pub const TOWER_SHOT: Projectile = Projectile::Tower;
 pub const FROST_BOLT: Projectile = Projectile::Frost;
 pub const DEEP_FROST: Projectile = Projectile::DeepFrost;
@@ -49,7 +50,7 @@ impl Sim {
                     && self.s.teams.hostile(self.s.acting, u.seat)
                     && dist <= best
                     && dist >= d.min * d.min
-                    && (dist <= (stats.range * self.s.sight(r)).powi(2) || self.s.lit(r, u.pos))
+                    && (dist <= math::square(stats.range * self.s.sight(r)) || self.s.lit(r, u.pos))
                     && self.clear_shot(r, b.p, u.pos)
                 {
                     best = dist;
@@ -126,8 +127,8 @@ impl Sim {
         let base = r.units[UnitKind::GUARD].taunt;
         let taunt = base.max(r.studies.fx.shield.taunt);
         let range = r.zombie.sol_range * self.s.weather(r).z_see;
-        let mut closest = range.powi(2);
-        let mut best = taunt.powi(2);
+        let mut closest = math::square(range);
+        let mut best = math::square(taunt);
         let mut target = 0;
         let mut guard = 0;
         self.near.matching(p, range.max(taunt), foes, |i| {

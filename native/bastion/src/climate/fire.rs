@@ -1,10 +1,11 @@
 //! Active cells only. Fire advances in sorted grid order so wind, dousing and spread replay across a load.
 use super::*;
+use crate::math;
 use crate::space::footprint;
 use std::f32::consts::TAU;
 
 fn ring(p: P, r: f32) -> impl Iterator<Item = usize> {
-    let n = r.ceil() as i32;
+    let n = math::ceil(r) as i32;
     (-n..=n).flat_map(move |dz| {
         (-n..=n).filter_map(move |dx| {
             let pos = p.offset(dx as f32, dz as f32);
@@ -29,9 +30,9 @@ impl Land {
         let phase = (self.seed % 983) as f32 * TAU / 983.;
         let t = tick as f32 * DT * TAU;
         let w = &c.wind;
-        let yaw = phase + w.turn.iter().map(|v| v.swing * (t / v.period + phase).sin()).sum::<f32>();
+        let yaw = phase + w.turn.iter().map(|v| v.swing * math::sin(t / v.period + phase)).sum::<f32>();
         let g = &w.weather.clear;
-        let strength = g.base + g.gust * 0.5 * w.gust_period.iter().map(|p| (t / p + phase).sin()).sum::<f32>();
+        let strength = g.base + g.gust * 0.5 * w.gust_period.iter().map(|p| math::sin(t / p + phase)).sum::<f32>();
         (yaw, strength.clamp(0., 1.))
     }
 }
@@ -105,15 +106,18 @@ impl Sim {
                 continue;
             }
             let q = P::center(n);
-            let water = fire.water_damp.powi(self.water_by(q)).max(fire.water_min);
-            let speed = 1. + fire.wind * strength * (yaw - p.aim(q)).cos();
-            if self.s.rand() < fire.spread * weather.fire_spread * speed * water * fire.tick {
+            let water = math::powi(fire.water_damp, self.water_by(q)).max(fire.water_min);
+            let speed = 1. + fire.wind * strength * math::cos(yaw - p.aim(q));
+            if self.s.streams.map.unit() < fire.spread * weather.fire_spread * speed * water * fire.tick {
                 self.s.land.light(n, span, false, true)
             }
         }
         let e = &c.ember;
-        if tree && self.s.rand() < e.odds * strength {
-            let q = p.along(yaw + (self.s.rand() * 2. - 1.) * e.cone, e.min + (e.reach - e.min) * self.s.rand());
+        if tree && self.s.streams.map.unit() < e.odds * strength {
+            let q = p.along(
+                yaw + (self.s.streams.map.unit() * 2. - 1.) * e.cone,
+                e.min + (e.reach - e.min) * self.s.streams.map.unit(),
+            );
             if q.inside() && self.field.trees[q.cell()].is_some() {
                 self.s.land.light(q.cell(), span, false, true)
             }
@@ -145,7 +149,7 @@ impl Sim {
                 let n = footprint(b.p, (dims.0 + 2, dims.1 + 2))
                     .filter(|k| land.flame.get(k).is_some_and(|f| !f.safe))
                     .count();
-                let cool = wells.iter().filter(|p| p.dist2(b.p) <= c.well.r.powi(2)).count() as f32 * c.well.cool;
+                let cool = wells.iter().filter(|p| p.dist2(b.p) <= math::square(c.well.r)).count() as f32 * c.well.cool;
                 let heat =
                     if n == 0 { -r.build.cool } else { n as f32 * r.build.heat_rate * wx.fire_heat * d.flammable };
                 b.heat = (b.heat + dt * (heat - cool)).max(0.);
@@ -178,7 +182,7 @@ impl Sim {
         let mut active = Vec::with_capacity(self.s.land.flame.len());
         self.s.land.flame.retain(|&k, f| {
             let p = P::center(k);
-            let cut = wells.iter().filter(|well| well.dist2(p) <= c.well.r.powi(2)).count() as u16 * c.well.cut;
+            let cut = wells.iter().filter(|well| well.dist2(p) <= math::square(c.well.r)).count() as u16 * c.well.cut;
             f.fuel = f.fuel.saturating_sub(cut);
             if f.fuel == 0 {
                 return false;

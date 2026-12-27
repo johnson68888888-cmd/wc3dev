@@ -1,6 +1,7 @@
 //! Black-box campaign checks using the shipped ranks, timings, commands and replay format.
 use super::*;
 use crate::hero::*;
+use crate::math;
 fn sample(r: &Rules, g: &mut Sim, k: UnitKind, lv: u8) {
     g.s.units.clear();
     g.s.spawn(r, g.s.acting, k, P(6., 0.), false);
@@ -77,7 +78,7 @@ fn skill_gates_and_talent_choices_are_atomic() {
     enemy(&r, &mut g, KING, P(8., 0.));
     g.s.units[1].hp = 0.;
     g.step(&r);
-    assert_eq!(g.s.seats[g.s.acting].leader.xp, (r.units[KING].hp * r.champion.xp_per_hp).round() as u32);
+    assert_eq!(g.s.seats[g.s.acting].leader.xp, math::round(r.units[KING].hp * r.champion.xp_per_hp) as u32);
     assert_eq!(g.s.seats[g.s.acting].leader.level, 3);
     assert_eq!(g.s.seats[g.s.acting].leader.points(), 2);
     let base = g.s.seats[g.s.acting].sheet.stats;

@@ -1,5 +1,6 @@
 //! One gate for hotkeys, right-click autocast, AI orders and replay. Costs are paid only on acceptance.
 use super::*;
+use crate::math;
 type Answer = Result<(), &'static str>;
 impl Sim {
     fn own(&self, slot: usize) -> Result<usize, &'static str> {
@@ -87,7 +88,7 @@ impl Sim {
         let mut target = origin;
         if spell.point {
             target = p.filter(|p| p.in_grid(n)).ok_or("请选择战场内的目标")?;
-            if matches!(key, FLARE | NOVA) && target.dist2(origin) > stats.range.powi(2) {
+            if matches!(key, FLARE | NOVA) && target.dist2(origin) > math::square(stats.range) {
                 return Err("目标超出施法距离");
             }
             if matches!(key, PIERCE | DASH) && target.dist2(origin) < 0.001 {
@@ -126,7 +127,7 @@ impl Sim {
             self.near.visit(h.p, rule.r, |i| {
                 let u = &self.s.units[i];
                 let d = h.p.dist2(u.pos);
-                if u.alive() && d <= rule.r.powi(2) {
+                if u.alive() && d <= math::square(rule.r) {
                     if !self.s.teams.hostile(self.s.acting, u.seat) {
                         hurt |= u.hp < rule.hurt * u.max
                     } else if !u.asleep {

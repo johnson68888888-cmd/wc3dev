@@ -1,4 +1,5 @@
 use super::*;
+use crate::math;
 fn opening() -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.trial(&r, HERO);
@@ -46,7 +47,7 @@ fn price_range_and_trade_capacity_are_atomic() {
     g.buy_supply(&r, 1).unwrap();
     assert_eq!(g.s.seats[g.s.acting].gold, gold - price);
     g.sell_supply(&r, 0).unwrap();
-    assert_eq!(g.s.seats[g.s.acting].gold, gold - price + (price as f32 * r.stores.sell).floor() as i32);
+    assert_eq!(g.s.seats[g.s.acting].gold, gold - price + math::floor(price as f32 * r.stores.sell) as i32);
     g.buy_supply(&r, 2).unwrap();
     g.s.seats[g.s.acting].gold = g.revenue(&r)[2];
     let before = g.save();

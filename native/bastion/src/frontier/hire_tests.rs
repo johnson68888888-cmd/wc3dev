@@ -1,5 +1,6 @@
 //! Exercise unlocks on a real campaign with all five holds and five world lords.
 use super::*;
+use crate::math;
 const CAMP: Building = Building::LODGE;
 const PACT: Building = Building::LORD_ALTAR;
 
@@ -29,7 +30,7 @@ fn conquer(g: &mut Sim, r: &Rules) {
             continue;
         }
         let at = g.approach(r, d.p()).unwrap();
-        assert!(at.dist2(d.p()) <= d.reach.powi(2), "{}", d.skin);
+        assert!(at.dist2(d.p()) <= math::square(d.reach), "{}", d.skin);
         g.s.units[0].pos = at;
         g.near.rebuild(&g.s.units);
         for _ in 0..ticks(r.frontier.take_t) + r.frontier.every {
@@ -47,7 +48,7 @@ fn construct(g: &mut Sim, r: &Rules, k: Building) -> usize {
     for z in -12..=12 {
         for x in -12..=12 {
             let q = g.s.centre().offset(x as f32, z as f32);
-            let q = P(q.0.floor() + d.width as f32 % 2. * 0.5, q.1.floor() + d.depth as f32 % 2. * 0.5);
+            let q = P(math::floor(q.0) + d.width as f32 % 2. * 0.5, math::floor(q.1) + d.depth as f32 % 2. * 0.5);
             if g.placement(r, k, q, false).is_ok() {
                 p = Some(q);
                 break;

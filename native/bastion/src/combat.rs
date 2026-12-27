@@ -1,4 +1,5 @@
 //! Melee windups and delayed area impacts use stable ids even when casualties remove packed rows.
+use crate::math;
 use crate::{game::Sim, hero::Stats, model::*};
 #[derive(Clone, Copy)]
 pub struct Launch {
@@ -42,10 +43,10 @@ impl Sim {
                 true
             });
             self.s.emit(Event::Explosion(m.dst));
-        } else if let Some(&i) = self.near.ids.get(&m.id)
+        } else if let Some(&i) = self.near.index_of(&m.id)
             && self.s.enemy(self.s.units[i].seat)
             && (m.kind == Projectile::Snipe && self.s.seats[self.s.acting].tech.active(crate::research::PIERCE)
-                || self.s.rand() >= r.units[self.s.units[i].k].evade)
+                || self.s.streams.combat.unit() >= r.units[self.s.units[i].k].evade)
         {
             if m.kind.hero() {
                 self.hero_hit(r, i, m)
@@ -64,7 +65,7 @@ impl Sim {
     pub fn fire(&mut self, r: &Rules, d: &Spec, i: usize, launch: Launch) {
         let Launch { p: src, kind, stats, id, perch } = launch;
         let u = self.s.units[i];
-        let dist = src.dist2(u.pos).sqrt();
+        let dist = math::sqrt(src.dist2(u.pos));
         let speed = d.shot.max(1.);
         let (damage, critical) = self.roll(r, stats, kind.hero());
         let damage = if !d.hand_to_hand() { damage * self.advantage(r, src, u.pos) } else { damage };
@@ -153,8 +154,7 @@ impl Sim {
             let d = self.s.actor_spec(r, u.k);
             let target = if u.victim != 0 {
                 self.near
-                    .ids
-                    .get(&u.victim)
+                    .index_of(&u.victim)
                     .copied()
                     .filter(|&j| self.s.enemy(self.s.units[j].seat) && self.s.units[j].alive())
             } else {
@@ -208,15 +208,15 @@ impl Sim {
                     &mut self.s.events,
                 );
             }
-        } else if let Some(&i) = self.near.ids.get(&u.victim) {
+        } else if let Some(&i) = self.near.index_of(&u.victim) {
             let target = self.s.units[i];
             let d = self.s.actor_spec(r, target.k);
             let stats = self.stats(r, &target);
             let reach = spec.range.max(spec.body + r.zombie.reach_soldier + self.rim(r, target.id));
             if !self.s.teams.hostile(u.seat, target.seat)
                 || !target.alive()
-                || u.pos.dist2(target.pos) > (reach + 0.8).powi(2)
-                || self.s.rand() < stats.evade
+                || u.pos.dist2(target.pos) > math::square(reach + 0.8)
+                || self.s.streams.combat.unit() < stats.evade
             {
                 return;
             }

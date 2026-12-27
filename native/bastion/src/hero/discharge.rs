@@ -1,5 +1,6 @@
 //! Triggered hits do not trigger the same legend again. Chains also exclude every previously struck unit.
 use super::*;
+use crate::math;
 impl Sim {
     fn chain(&mut self, r: &Rules, j: usize, key: usize) {
         let leg = &r.stores.legends[key];
@@ -48,7 +49,7 @@ impl Sim {
     }
     pub(super) fn landed(&mut self, r: &Rules, i: usize, j: usize, m: Missile) {
         let d = &r.stores.legends;
-        if self.s.relic(THUNDER) && self.s.rand() < d[THUNDER].chance {
+        if self.s.relic(THUNDER) && self.s.streams.combat.unit() < d[THUNDER].chance {
             self.chain(r, j, THUNDER)
         }
         if self.s.relic(TEMPEST) && m.critical {
@@ -102,7 +103,7 @@ impl Sim {
         }
         if let Some(a) = self.s.skill(r, AURA)
             && self.s.seats[self.s.acting].leader.p.dist2(self.s.units[i].pos)
-                <= (a.r + self.s.seats[self.s.acting].sheet.aura).powi(2)
+                <= math::square(a.r + self.s.seats[self.s.acting].sheet.aura)
         {
             self.s.units[i].heal(r.stores.legends[CLOAK].heal)
         }

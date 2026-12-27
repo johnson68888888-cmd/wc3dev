@@ -1,5 +1,6 @@
 //! Choose by the actual strike mask. Allied stags count bodies, wild ones weigh a hero as a squad.
 use super::*;
+use crate::math;
 use std::f32::consts::FRAC_PI_2;
 impl Sim {
     pub(super) fn choose_spell(&mut self, r: &Rules, a: &mut Ancient, b: Body) {
@@ -18,8 +19,11 @@ impl Sim {
             }
             let slot = a.round;
             a.round = (a.round + 1) % 3;
-            let adjust =
-                if slot == 0 { (-w.rift.x * w.scale / b.pos.dist2(p).sqrt().max(1.)).min(0.63).asin() } else { 0. };
+            let adjust = if slot == 0 {
+                math::asin((-w.rift.x * w.scale / math::sqrt(b.pos.dist2(p)).max(1.)).min(0.63))
+            } else {
+                0.
+            };
             (slot, yaw + adjust, 0.)
         } else {
             let Some(pick) = self.stag_choice(r, a, b, p) else { return };
@@ -94,10 +98,10 @@ impl Sim {
         let mut target = None;
         for &(p, _) in crowd {
             let dist = p.dist2(b.pos);
-            if dist < w.choose.far.powi(2) || dist > (d.chest + d.run).powi(2) {
+            if dist < math::square(w.choose.far) || dist > math::square(d.chest + d.run) {
                 continue;
             }
-            let count = crowd.iter().filter(|v| v.0.dist2(p) <= w.choose.knot.powi(2)).map(|v| v.1).sum();
+            let count = crowd.iter().filter(|v| v.0.dist2(p) <= math::square(w.choose.knot)).map(|v| v.1).sum();
             if count > best {
                 best = count;
                 target = Some(p)
@@ -113,7 +117,7 @@ impl Sim {
             let dist = i as f32 * 0.25;
             let p = b.pos.along(yaw, dist);
             if [-1.2, -0.6, 0., 0.6, 1.2].iter().any(|&dx| !self.field.pass(p.along(yaw + FRAC_PI_2, dx), b.seat)) {
-                let available = (dist - 0.25).floor() - 1.;
+                let available = math::floor(dist - 0.25) - 1.;
                 return if available < w.choose.clear { 0. } else { available };
             }
         }

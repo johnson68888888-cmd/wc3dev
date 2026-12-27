@@ -1,4 +1,5 @@
 //! Technologies and projects are faction-wide. A building owns the timer, resources are committed at the start.
+use crate::math;
 mod crew;
 pub mod defs;
 mod job;
@@ -88,7 +89,7 @@ impl Knowledge {
         if lv == 0 { &r.buildings[k] } else { &r.designs[k][lv - 1] }
     }
     pub fn max_hp(&self, r: &Rules, k: Building) -> f32 {
-        (self.design(r, k).hp * self.boost.wall).round()
+        math::round(self.design(r, k).hp * self.boost.wall)
     }
     pub fn seats(&self, r: &Rules, k: Building) -> usize {
         self.design(r, k).garrison + if k == TOWER && self.active(MERLON) { r.studies.fx.merlon.posts } else { 0 }
@@ -105,7 +106,7 @@ impl Knowledge {
         let (g, w, _) = def.fees.last()?;
         let d = &r.studies.refine;
         let cost = (1. + d.rise * (n + 1 - r.studies.max) as f32).min(d.top);
-        Some(((*g as f32 * cost).round() as i32, (*w as f32 * cost).round() as i32, d.seconds))
+        Some((math::round(*g as f32 * cost) as i32, math::round(*w as f32 * cost) as i32, d.seconds))
     }
     pub fn choice(&self, r: &Rules, key: usize) -> bool {
         key < 3 && self.levels[key] + 1 == r.studies.max
@@ -115,7 +116,7 @@ impl Knowledge {
         let b = &r.studies.bonus;
         let refine = |k: usize| {
             let f = &r.studies.refine;
-            1. + f.gain * (self.levels[k].saturating_sub(n) as f32).powf(f.fade)
+            1. + f.gain * math::powf(self.levels[k].saturating_sub(n) as f32, f.fade)
         };
         let branch = |k: usize, j: u8| -> usize {
             if self.levels[k] >= n && self.picked[k] != Some(j) {

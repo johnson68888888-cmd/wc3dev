@@ -1,5 +1,6 @@
 //! Only admit sleepers and wave columns on traversable approach routes. Recompute them when geometry changes.
 use super::*;
+use crate::math;
 #[derive(Default)]
 pub struct Lanes {
     pub clear: Vec<(P, usize)>,
@@ -35,7 +36,7 @@ impl Lanes {
             if cells[i] != 0 || dist[i] == u16::MAX || p.dist2(home) < 26. * 26. {
                 continue;
             }
-            let ok = (stage.min..=stage.max).contains(&dist[i]) && p.dist2(home) >= stage.min_dist.powi(2);
+            let ok = (stage.min..=stage.max).contains(&dist[i]) && p.dist2(home) >= math::square(stage.min_dist);
             if ok {
                 self.reserve.push(p)
             }
@@ -67,7 +68,7 @@ impl Lanes {
 }
 impl Sim {
     pub fn wave_side(&mut self, r: &Rules) -> usize {
-        let random = self.s.rand();
+        let random = self.s.streams.spawn.unit();
         if let Some(t) = self.s.trip {
             let sides = &r.maps[t.key].sides;
             if !sides.is_empty() {
@@ -80,8 +81,8 @@ impl Sim {
         let row = self.field.lanes.row(k);
         if self.s.trip.is_some() {
             if !row.is_empty() {
-                let p = row[(self.s.rand() * row.len() as f32) as usize];
-                let mut d = || (self.s.rand() - 0.5) * r.region.jitter;
+                let p = row[(self.s.streams.spawn.unit() * row.len() as f32) as usize];
+                let mut d = || (self.s.streams.spawn.unit() - 0.5) * r.region.jitter;
                 return p.offset(d(), d());
             }
             let home = self.s.centre();
@@ -97,23 +98,23 @@ impl Sim {
             }
             return home;
         }
-        let a = self.s.rand() * 90. - 45.;
-        let b = 62. + self.s.rand() * 14.;
+        let a = self.s.streams.spawn.unit() * 90. - 45.;
+        let b = 62. + self.s.streams.spawn.unit() * 14.;
         [P(a, -b), P(b, a), P(a, b), P(-b, a)][k]
     }
     pub fn place_groups(&mut self, r: &Rules) {
         let d = &r.sleep;
         let home = self.s.centre();
         let h = self.s.width() as f32 * 0.5;
-        let ring = |h: f32| (h - d.edge).powi(2) - d.near.powi(2);
-        let groups = (d.groups as f32 * ring(h) / ring(ARENA as f32 * 0.5)).round() as usize;
+        let ring = |h: f32| math::square(h - d.edge) - math::square(d.near);
+        let groups = math::round(d.groups as f32 * ring(h) / ring(ARENA as f32 * 0.5)) as usize;
         let choices: Vec<_> = self
             .field
             .lanes
             .clear
             .iter()
             .filter_map(|&(p, i)| {
-                (p.dist2(home) > d.near.powi(2)
+                (p.dist2(home) > math::square(d.near)
                     && p.0.abs().max(p.1.abs()) < h - d.edge
                     && self.field.cells[i] == 0
                     && self.field.dist[i] < u16::MAX)
@@ -128,33 +129,36 @@ impl Sim {
             if centres.len() >= groups {
                 break;
             }
-            let p = choices[(self.s.rand() * choices.len() as f32) as usize];
-            if centres.iter().all(|c| p.dist2(*c) >= d.spacing.powi(2)) {
+            let p = choices[(self.s.streams.map.unit() * choices.len() as f32) as usize];
+            if centres.iter().all(|c| p.dist2(*c) >= math::square(d.spacing)) {
                 centres.push(p)
             }
         }
         let mut amount = 0;
         for centre in centres {
-            let distance = centre.dist2(home).sqrt();
-            let size = d.size.base + d.size.rand * self.s.rand() + d.size.per_metre * distance;
-            let n = (size * self.s.difficulty.sqrt()).round() as usize;
+            let distance = math::sqrt(centre.dist2(home));
+            let size = d.size.base + d.size.rand * self.s.streams.map.unit() + d.size.per_metre * distance;
+            let n = math::round(size * math::sqrt(self.s.difficulty)) as usize;
             for _ in 0..n {
                 if amount >= d.cap {
                     return;
                 }
-                let p = centre.along(self.s.rand() * std::f32::consts::TAU, d.radius * self.s.rand().sqrt());
+                let p = centre.along(
+                    self.s.streams.map.unit() * std::f32::consts::TAU,
+                    d.radius * math::sqrt(self.s.streams.map.unit()),
+                );
                 if !self.field.free(p)
                     || self.field.dist[p.cell()] == u16::MAX
                     || self.board.as_ref().unwrap().tile(p)[3] > 0
                 {
                     continue;
                 }
-                let k = if distance > d.fat_from && self.s.rand() < d.fat_chance {
+                let k = if distance > d.fat_from && self.s.streams.map.unit() < d.fat_chance {
                     UnitKind::FATTY
-                } else if self.s.rand() < d.runner_chance {
+                } else if self.s.streams.map.unit() < d.runner_chance {
                     UnitKind::RUNNER
                 } else {
-                    UnitKind::WALKERS[(self.s.rand() > 0.5) as usize]
+                    UnitKind::WALKERS[(self.s.streams.map.unit() > 0.5) as usize]
                 };
                 self.s.spawn(r, self.s.raider(), k, p, true);
                 amount += 1;

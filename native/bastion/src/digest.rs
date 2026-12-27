@@ -1,58 +1,19 @@
 //! A reproducible trace of rule values, independent of JSON spelling and presentation.
 //! Structs feed their values in declared order. Map *keys* are rule values and are included.
 //! Use explicit, fixed-width little-endian bytes so the OS and Rust's random hash seed are irrelevant.
-use crate::model::{SeatId, State};
+use crate::model::State;
 use serde::{Serialize, ser::*};
 const OFFSET: u64 = 0xcbf29ce484222325;
-/// Test the original five traces with the same sequence of rule values. This is not a save codec.
-/// Old camps and wave units both contributed one non-friendly byte. All new rules enter full().
-pub(crate) fn rules(s: &State) -> u64 {
-    let mut h = Digest(OFFSET, Some(s.acting));
-    let a = &s.seats[s.acting];
-    macro_rules! feed {($($f:expr),+)=>{$($f.serialize(&mut h).unwrap();)+}}
-    feed!(
-        s.wilderness,
-        s.tactics,
-        a.frontier,
-        s.camps,
-        a.eyes,
-        s.trip,
-        a.kit,
-        s.war,
-        s.land,
-        a.tech,
-        s.step,
-        s.rng,
-        s.next_id,
-        s.difficulty,
-        a.gold,
-        a.wood,
-        a.kills,
-        a.deaths,
-        a.leader,
-        s.wave,
-        s.units,
-        s.sites,
-        s.shots,
-        s.end,
-        s.trees,
-        s.heavy,
-        s.trial,
-        s.matchup,
-        a.hero
-    );
-    h.0
+/// Presentation fields persist for restoring a frame. They contribute no rule bytes.
+pub(crate) fn visual<T: Serialize, S: Serializer>(v: &T, out: S) -> Result<S::Ok, S::Error> {
+    if out.is_human_readable() { v.serialize(out) } else { out.serialize_unit() }
 }
 pub(crate) fn full(s: &State) -> u64 {
-    let mut h = Digest(OFFSET, None);
+    let mut h = Digest(OFFSET);
     s.serialize(&mut h).unwrap();
     h.0
 }
-struct Digest(u64, Option<SeatId>);
-struct Fields<'a> {
-    hash: &'a mut Digest,
-    unit: bool,
-}
+struct Digest(u64);
 type Check<T = ()> = Result<T, serde::de::value::Error>;
 impl Digest {
     fn put(&mut self, bytes: &[u8]) {
@@ -66,7 +27,7 @@ macro_rules! numbers{
  fn $name(self,n:$value)->Check {self.put(&n.to_le_bytes());Ok(())}
  )*}
 }
-impl<'a> Serializer for &'a mut Digest {
+impl Serializer for &mut Digest {
     type Ok = ();
     type Error = serde::de::value::Error;
     type SerializeSeq = Self;
@@ -74,8 +35,8 @@ impl<'a> Serializer for &'a mut Digest {
     type SerializeTupleStruct = Self;
     type SerializeTupleVariant = Self;
     type SerializeMap = Self;
-    type SerializeStruct = Fields<'a>;
-    type SerializeStructVariant = Fields<'a>;
+    type SerializeStruct = Self;
+    type SerializeStructVariant = Self;
     fn is_human_readable(&self) -> bool {
         false
     }
@@ -141,8 +102,8 @@ impl<'a> Serializer for &'a mut Digest {
         self.serialize_u32(n)?;
         Ok(self)
     }
-    fn serialize_struct(self, name: &'static str, _: usize) -> Check<Self::SerializeStruct> {
-        Ok(Fields { hash: self, unit: name == "Body" })
+    fn serialize_struct(self, _: &'static str, _: usize) -> Check<Self::SerializeStruct> {
+        Ok(self)
     }
     fn serialize_struct_variant(
         self,
@@ -152,7 +113,7 @@ impl<'a> Serializer for &'a mut Digest {
         _: usize,
     ) -> Check<Self::SerializeStructVariant> {
         self.serialize_u32(n)?;
-        Ok(Fields { hash: self, unit: false })
+        Ok(self)
     }
 }
 macro_rules! values{
@@ -170,26 +131,11 @@ values!(SerializeTupleVariant, serialize_field);
 values!(SerializeMap, serialize_key, serialize_value);
 macro_rules! record {
     ($trait:ident) => {
-        impl $trait for Fields<'_> {
+        impl $trait for &mut Digest {
             type Ok = ();
             type Error = serde::de::value::Error;
-            fn serialize_field<T: Serialize + ?Sized>(&mut self, k: &'static str, v: &T) -> Check {
-                if matches!(k, "revision" | "lift" | "phase" | "prev" | "old_yaw") {
-                    return Ok(());
-                }
-                if let Some(viewer) = self.hash.1 {
-                    if k == "credit" {
-                        return Ok(());
-                    }
-                    if k == "seat" {
-                        if self.unit {
-                            let actor = serde_json::to_value(v).unwrap();
-                            self.hash.put(&[u8::from(actor != viewer.0)]);
-                        }
-                        return Ok(());
-                    }
-                }
-                v.serialize(&mut *self.hash)
+            fn serialize_field<T: Serialize + ?Sized>(&mut self, _: &'static str, v: &T) -> Check {
+                v.serialize(&mut **self)
             }
             fn end(self) -> Check {
                 Ok(())
@@ -212,8 +158,8 @@ fn spelling_is_not_part_of_the_trace() {
         tick: u32,
         timber: i32,
     }
-    let mut a = Digest(1, None);
-    let mut b = Digest(1, None);
+    let mut a = Digest(1);
+    let mut b = Digest(1);
     Original { step: 8, wood: 57 }.serialize(&mut a).unwrap();
     Renamed { tick: 8, timber: 57 }.serialize(&mut b).unwrap();
     assert_eq!(a.0, b.0)

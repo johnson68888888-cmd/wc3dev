@@ -15,14 +15,14 @@ impl Kit {
         }
         let piece = &d.sets[k].pieces;
         for (i, a) in piece.iter().enumerate() {
-            let mut g = self.dice.roll_item(r, k, a.base, PURPLE, level);
+            let mut g = self.workshop.roll_item(r, k, a.base, PURPLE, level);
             g.set = Some((k, i));
             self.put(d, g, p.along((i as f32 - 1.) * 1.07, 3.8), t, false)
         }
         for (i, slot) in [5, 3, 4].into_iter().enumerate() {
             let b: Vec<_> = d.kinds[k].bases.iter().copied().filter(|j| d.bases[*j].slot == slot).collect();
-            let key = self.dice.pick(&b);
-            let g = self.dice.roll_item(r, k, key, if i == 0 { BLUE } else { PURPLE }, level);
+            let key = self.workshop.pick(&b);
+            let g = self.workshop.roll_item(r, k, key, if i == 0 { BLUE } else { PURPLE }, level);
             self.put(d, g, p.along(2.1 + i as f32 * 1.07, d.loot.area_r * 0.85), t, false)
         }
         self.offer(d, k, level, p);

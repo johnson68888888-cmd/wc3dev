@@ -1,5 +1,6 @@
 //! Physical responses are independent of damage and persist through rewind, death and landing.
 use super::*;
+use crate::math;
 #[derive(Default, Serialize, Deserialize, Clone, Copy)]
 pub struct Lift {
     pub start: u32,
@@ -18,8 +19,8 @@ impl Lift {
         if high <= 0. {
             return;
         }
-        let high = high * scale.powf(0.45) * if u.hero() { 0.5 } else { 1. };
-        u.lift = Self { start: t, high, duration: step((0.36 * high).sqrt()) }
+        let high = high * math::powf(scale, 0.45) * if u.hero() { 0.5 } else { 1. };
+        u.lift = Self { start: t, high, duration: step(math::sqrt(0.36 * high)) }
     }
 }
 #[derive(Default, Clone, Copy)]
@@ -78,13 +79,13 @@ impl Sim {
         }
         if blow.shove != 0. {
             let dir = if blow.side {
-                let (a, b) = rite.yaw.sin_cos();
+                let (a, b) = math::sin_cos(rite.yaw);
                 let side = (u.pos.0 - rite.origin.0) * b - (u.pos.1 - rite.origin.1) * a;
-                rite.yaw + side.signum() * std::f32::consts::FRAC_PI_2
+                rite.yaw + math::sign(side) * std::f32::consts::FRAC_PI_2
             } else {
                 rite.target.aim(u.pos)
             };
-            self.shove(&mut u, dir, blow.shove * form.scale.powf(0.45));
+            self.shove(&mut u, dir, blow.shove * math::powf(form.scale, 0.45));
         }
         self.s.units[j] = u;
     }

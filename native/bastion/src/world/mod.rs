@@ -1,4 +1,5 @@
 //! Terrain assets stay outside saved state. The drill keeps its benchmark terrain, trees and coordinates.
+use crate::math;
 use crate::{game::Sim, model::*};
 pub mod defs;
 mod picture;
@@ -55,7 +56,10 @@ impl Board {
         self.tiles[p.local(self.n)]
     }
     pub fn found(&self, p: P) -> bool {
-        p.in_grid(self.n) && (p.0 - 0.5).fract() == 0. && (p.1 - 0.5).fract() == 0. && self.tile(p)[2] & FOUND != 0
+        p.in_grid(self.n)
+            && math::fract(p.0 - 0.5) == 0.
+            && math::fract(p.1 - 0.5) == 0.
+            && self.tile(p)[2] & FOUND != 0
     }
     pub fn sample(&self, p: P) -> f32 {
         let m = self.n + 1;
@@ -126,6 +130,6 @@ pub fn wet(board: Option<&Board>, terrain: &[f32], p: P) -> bool {
     board.map_or_else(|| flat_height(terrain, p) < -0.45, |b| p.in_grid(b.n) && b.tile(p)[0] == LAKE)
 }
 pub(crate) fn flat_height(terrain: &[f32], p: P) -> f32 {
-    let index = |a: f32| (160. + a).round().clamp(0., 320.) as usize;
+    let index = |a: f32| math::round(160. + a).clamp(0., 320.) as usize;
     terrain.get(index(p.0) + index(p.1) * 321).copied().unwrap_or_default()
 }

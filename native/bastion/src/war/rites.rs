@@ -1,5 +1,6 @@
 //! Clip times, contacts and effects share one clock. Zones that have already appeared outlive a slain caster.
 use super::*;
+use crate::math;
 #[derive(Clone, Copy)]
 pub enum Contact {
     Main(usize),
@@ -83,7 +84,7 @@ impl State {
     pub fn begin_rite(&mut self, r: &Rules, a: &mut Lord, clip: usize, number: usize) {
         let form = &r.war.forms[a.form];
         let d = &form.clips[clip];
-        let reach = a.last.dist2(a.target).sqrt() / form.scale;
+        let reach = math::sqrt(a.last.dist2(a.target)) / form.scale;
         let range = match a.form {
             SLAB => reach.clamp(r.war.slab.near, r.war.slab.far),
             JAWS => reach.clamp(r.war.jaws.near, r.war.jaws.far),
@@ -158,11 +159,11 @@ impl Sim {
         self.s.war.rites = rites;
     }
     fn follow_mark(&self, r: &Rules, a: &mut Rite, actor: &Lord) {
-        let Some(&j) = self.near.ids.get(&actor.mark) else { return };
+        let Some(&j) = self.near.index_of(&actor.mark) else { return };
         let p = self.s.units[j].pos;
         let c = &r.war;
         let scale = c.forms[a.form].scale;
-        let dist = p.dist2(a.origin).sqrt() / scale;
+        let dist = math::sqrt(p.dist2(a.origin)) / scale;
         let span = match a.form {
             SLAB => dist.clamp(c.slab.near, c.slab.far),
             JAWS => dist.clamp(c.jaws.near, c.jaws.far),

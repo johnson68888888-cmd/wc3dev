@@ -32,8 +32,9 @@ impl Gear {
     }
 }
 impl Kit {
-    pub fn seed(&mut self, seed: u32) {
-        self.dice.0 = (seed ^ 0xb529_7a4d).max(1)
+    pub fn seed(&mut self, seed: u32, id: SeatId) {
+        self.loot = Dice::loot(seed, id);
+        self.workshop = Dice::workshop(seed, id);
     }
     pub fn fit(&mut self, r: &Rules, kind: usize) {
         for g in self.slots.iter_mut().flatten().chain(self.drops.iter_mut().map(|x| &mut x.gear)) {
@@ -45,7 +46,8 @@ impl Kit {
         let mut ids = std::collections::HashSet::new();
         let mut id = |i: u32| i > 0 && i <= self.serial && ids.insert(i);
         let leg = |i: usize| i < d.legends.len();
-        self.dice.0 != 0
+        self.loot.valid()
+            && self.workshop.valid()
             && self.serial < 1_000_000_000
             && self.dry <= d.loot.pity_after
             && self.mats.iter().all(|v| *v < 1_000_000_000)
@@ -62,7 +64,7 @@ impl Kit {
             && self.offers.iter().all(|x| {
                 id(x.id)
                     && x.p.inside()
-                    && x.seed.0 != 0
+                    && x.seed.valid()
                     && x.keys.iter().all(|k| leg(*k))
                     && x.wish.is_none_or(leg)
                     && (1..=d.loot.lv_max).contains(&x.lv)

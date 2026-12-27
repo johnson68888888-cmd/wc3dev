@@ -1,5 +1,6 @@
 //! Authoritative visibility in 4 m bins. Remember seen ground, never reveal hidden units to the renderer.
 use super::*;
+use crate::math;
 use crate::space::Field;
 use serde::{Deserialize, Serialize};
 const EXPLORED: u8 = 92;
@@ -8,6 +9,7 @@ const LIT: u8 = 255;
 pub struct Eyes {
     pub n: usize,
     pub mask: Vec<u8>,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub revision: u32,
 }
 impl Eyes {
@@ -20,10 +22,10 @@ impl Eyes {
             return;
         }
         let size = rays.r.region.vision.cell as f32;
-        let x = (p.0 / size + self.n as f32 * 0.5).floor() as i32;
-        let z = (p.1 / size + self.n as f32 * 0.5).floor() as i32;
+        let x = math::floor(p.0 / size + self.n as f32 * 0.5) as i32;
+        let z = math::floor(p.1 / size + self.n as f32 * 0.5) as i32;
         let n = self.n as i32;
-        let limit = (radius / size).ceil() as i32;
+        let limit = math::ceil(radius / size) as i32;
         let o = size * 0.5 - rays.board.n as f32 * 0.5;
         for b in (z - limit).max(0)..=(z + limit).min(n - 1) {
             for a in (x - limit).max(0)..=(x + limit).min(n - 1) {
@@ -47,7 +49,7 @@ struct Sight<'a> {
 }
 impl Sight<'_> {
     fn open(&self, p: P, q: P, own: u32, shot: bool) -> bool {
-        let d = p.dist2(q).sqrt();
+        let d = math::sqrt(p.dist2(q));
         if d <= 1.5 {
             return true;
         }
@@ -56,7 +58,7 @@ impl Sight<'_> {
         let goal = q.cell();
         let mut last = usize::MAX;
         let level = self.board.tile(p)[1];
-        for j in 3..(d * 2.).ceil() as i32 {
+        for j in 3..math::ceil(d * 2.) as i32 {
             let pos = p.offset(j as f32 * dx, j as f32 * dz);
             let i = pos.cell();
             if last == i || i == goal {

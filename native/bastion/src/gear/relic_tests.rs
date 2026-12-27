@@ -5,7 +5,7 @@ fn armed(k: usize, item: usize) -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.trial(&r, UnitKind::HEROES[k]);
     g.s.units.truncate(1);
-    let gear = g.s.seats[g.s.acting].kit.dice.ordinary(&r, k, 10, 4, Some(item));
+    let gear = g.s.seats[g.s.acting].kit.loot.ordinary(&r, k, 10, 4, Some(item));
     let slot = gear.slot(&r.stores);
     g.s.seats[g.s.acting].kit.slots[slot] = Some(gear);
     g.reset_gear(&r);

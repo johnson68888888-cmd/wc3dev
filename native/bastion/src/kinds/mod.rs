@@ -1,5 +1,5 @@
 //! Runtime handles index canonical rows. Persistence uses scoped stable keys including the source name.
-//! The binary rule digest uses the original canonical slot to preserve the pre-migration trace.
+//! The rule digest uses canonical slot order. Disk row order never changes a handle.
 mod codec;
 pub mod fixed;
 mod impact;

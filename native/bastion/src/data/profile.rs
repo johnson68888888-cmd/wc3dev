@@ -1,5 +1,6 @@
 //! Native world settings. A complete preset is required even when a match overrides no values.
 use super::*;
+use crate::math;
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -148,7 +149,7 @@ impl Preset {
         crate::model::ticks(seconds / self.build_speed).max(1)
     }
     pub fn zone(&self, normal: f32) -> f32 {
-        if self.terr_mul == 0. { f32::INFINITY } else { (normal * self.terr_mul).powi(2) }
+        if self.terr_mul == 0. { f32::INFINITY } else { math::square(normal * self.terr_mul) }
     }
 }
 impl Rules {

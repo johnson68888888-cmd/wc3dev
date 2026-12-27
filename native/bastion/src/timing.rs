@@ -1,8 +1,12 @@
 //! Optional per-step accounting. Rows stay in native memory until the capture has stopped.
 use std::{fmt::Write, time::Instant};
-const COLUMNS: [&str; 21] = [
+pub(crate) const DIGEST: usize = 18;
+pub(crate) const PACKET: usize = DIGEST + 1;
+pub(crate) const SUMMARY: usize = PACKET + 1;
+pub(crate) const RADAR: usize = SUMMARY + 1;
+pub(crate) const COLUMNS: [&str; RADAR + 1] = [
     "economy", "flow", "waves", "spatial", "impacts", "fire", "hero", "frontier", "orders", "wild", "weapons", "lords",
-    "march", "hero_end", "losses", "loot", "crew", "vision", "packet", "summary", "radar",
+    "march", "hero_end", "losses", "loot", "crew", "vision", "digest", "packet", "summary", "radar",
 ];
 #[derive(Default)]
 pub struct Timing {
@@ -44,7 +48,7 @@ impl Timing {
     pub fn csv(&self) -> String {
         let mut csv = format!("tick,{},logic_us,step_us\n", COLUMNS.join(","));
         for (t, row) in &self.rows {
-            let logic = row[..18].iter().sum::<u64>();
+            let logic = row[..PACKET].iter().sum::<u64>();
             let all = row.iter().sum::<u64>();
             write!(csv, "{t}").unwrap();
             for n in row {

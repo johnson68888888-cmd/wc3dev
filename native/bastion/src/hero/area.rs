@@ -1,5 +1,6 @@
 //! One damage path for directional and radial hero powers, including impacts at a later tick.
 use super::*;
+use crate::math;
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Strike {
@@ -76,7 +77,7 @@ impl Sim {
             let u = &mut self.s.units[i];
             if self.s.teams.hostile(self.s.acting, u.seat)
                 && u.alive()
-                && u.pos.dist2(p) <= (radius + r.units[u.k].body).powi(2)
+                && u.pos.dist2(p) <= math::square(radius + r.units[u.k].body)
             {
                 let bonus = u.winter_hit(r, self.s.step, frozen, s.summon);
                 Strike { power: s.power * bonus, ..s }.hit(r, self.s.step, self.s.acting, u, &mut self.s.events);
@@ -101,8 +102,8 @@ impl Sim {
     pub(super) fn sweep(&mut self, r: &Rules, p: P, q: P, width: f32, s: Strike) -> (u32, u32, P) {
         let mut kills = 0;
         let mut hits = 0;
-        let (dx, dz) = p.aim(q).sin_cos();
-        let len = p.dist2(q).sqrt();
+        let (dx, dz) = math::sin_cos(p.aim(q));
+        let len = math::sqrt(p.dist2(q));
         let mid = P((p.0 + q.0) * 0.5, (p.1 + q.1) * 0.5);
         let mut far = -1.;
         let mut last = p;

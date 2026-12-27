@@ -1,4 +1,5 @@
 //! Siege bosses are targetable fighters with their own clocks, never a rendered recording.
+use crate::math;
 pub mod defs;
 mod duel;
 mod force;
@@ -28,7 +29,7 @@ pub fn lord(k: UnitKind) -> bool {
     UnitKind::LORDS.contains(&k)
 }
 pub fn step(t: f32) -> u32 {
-    (t * HZ as f32 - 0.0001).ceil().max(0.) as u32
+    math::ceil(t * HZ as f32 - 0.0001).max(0.) as u32
 }
 
 #[derive(Default, Serialize, Deserialize, Clone)]
@@ -59,8 +60,10 @@ pub struct Lord {
     pub wrath: u32,
     pub hp: f32,
     pub last: P,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub prev: P,
     pub yaw: f32,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub old_yaw: f32,
     pub max: f32,
     pub hurt: u32,
@@ -173,7 +176,7 @@ impl Sim {
                 u.scale = q[3];
             }
             u.yaw = q[4];
-            u.phase = q[5].rem_euclid(1.);
+            u.phase = math::rem_euclid(q[5], 1.);
             u.cool = ticks(q[6]);
         }
         for (i, a) in r.war.drill.iter().enumerate() {

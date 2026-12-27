@@ -68,12 +68,12 @@ impl Kit {
         g.q += 1;
         let mut pool = d.pool(g, k);
         if !pool.is_empty() {
-            g.aff.push(self.dice.take_affix(r, g, &mut pool, k))
+            g.aff.push(self.workshop.take_affix(r, g, &mut pool, k))
         }
         if g.skill.is_none() {
-            self.dice.skill_roll(d, g, k)
+            self.workshop.skill_roll(d, g, k)
         }
-        g.lift(d, &mut self.dice);
+        g.lift(d, &mut self.workshop);
         g.leg = leg;
         Ok(())
     }

@@ -99,7 +99,7 @@ fn pause_save_switch_load_and_recover() {
     let mut s = begin(Scene::Campaign);
     tick(&mut s, 13);
     let expected = hash(&mut s);
-    let path = PathBuf::from(format!("../../shots/migration/worker-{}.tmp-save", std::process::id()));
+    let path = PathBuf::from(format!("target/worker-{}.tmp-save", std::process::id()));
     let header = r#"{"camera":[1.2,2.1,28],"orbit":[0,0],"level":1}"#;
     let saved = s.save(path.clone(), header.into());
     assert!(reply(&mut s, saved).error.is_empty());
@@ -149,7 +149,7 @@ fn gestures_resolve_immediately_against_the_latest_read_only_frame() {
     assert_eq!(hud["unit"]["hold"], true);
     let mut sync = session(Scene::Campaign);
     sync.command(&serde_json::json!({"op":"hold","units":[actor]}).to_string()).unwrap();
-    assert_eq!(hash(&mut s), crate::digest::rules(&sync.game.s));
+    assert_eq!(hash(&mut s), crate::digest::full(&sync.game.s));
 }
 #[test]
 fn no_permits_advance_past_pause_even_in_one_burst() {
@@ -224,4 +224,21 @@ fn loading_a_sustained_spell_is_silent_and_does_not_save_presentation() {
     assert_eq!(batch["voices"], serde_json::json!([]));
     assert_eq!(batch["sounds"], serde_json::json!([]));
     assert!(batch["active"].as_array().unwrap().iter().any(|v| v["key"] == "bladestorm" && v["start"] == release));
+}
+#[test]
+fn export_after_pause_preserves_command_boundaries() {
+    let mut s = begin(Scene::Campaign);
+    tick(&mut s, 104);
+    let id = s.command(r#"{"op":"pause","paused":true}"#.into());
+    let path = PathBuf::from(format!("target/record-{}.json", std::process::id()));
+    let write = s.record(path.clone());
+    assert!(reply(&mut s, id).error.is_empty());
+    assert!(reply(&mut s, write).error.is_empty());
+    let text = std::fs::read_to_string(&path).unwrap();
+    std::fs::remove_file(path).unwrap();
+    let mut other = session(Scene::Campaign);
+    other.replay(&text).unwrap();
+    assert!(other.game.history.clock.paused);
+    assert_eq!(other.game.history.checks.len(), 1);
+    assert_eq!(hash(&mut s), crate::digest::full(&other.game.s))
 }

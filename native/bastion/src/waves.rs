@@ -1,4 +1,5 @@
 //! Staged waves with independent arrival and attack clocks.
+use crate::math;
 use crate::rules::Mix;
 use crate::{game::Sim, model::*};
 fn mix(d: &Mix, n: u32) -> f32 {
@@ -25,7 +26,7 @@ impl Sim {
         } else {
             size.base + size.per_wave * w.number as f32
         };
-        w.count = ((base * self.s.difficulty).round() as u32).min(MAX_BODIES as u32);
+        w.count = (math::round(base * self.s.difficulty) as u32).min(MAX_BODIES as u32);
         w.remaining = w.count;
         w.next = w.start + r.gap * HZ;
         if last {
@@ -68,9 +69,11 @@ impl Sim {
     }
     pub fn arrive(&mut self, r: &Rules, kind: Option<UnitKind>) {
         let n = self.s.wave.number;
-        let side = (self.s.wave.direction + if n >= r.wave.two_sides_from && self.s.rand() > 0.5 { 2 } else { 0 }) % 4;
+        let side = (self.s.wave.direction
+            + if n >= r.wave.two_sides_from && self.s.streams.spawn.unit() > 0.5 { 2 } else { 0 })
+            % 4;
         let p = self.wave_point(r, side);
-        let roll = self.s.rand();
+        let roll = self.s.streams.spawn.unit();
         let fat = mix(&r.wave.fats, n);
         let k = if let Some(k) = kind {
             k
@@ -79,7 +82,7 @@ impl Sim {
         } else if roll < fat + mix(&r.wave.runners, n) {
             UnitKind::RUNNER
         } else {
-            UnitKind::WALKERS[(self.s.rand() > 0.5) as usize]
+            UnitKind::WALKERS[(self.s.streams.spawn.unit() > 0.5) as usize]
         };
         let at = self.field.opening(p).unwrap_or(p);
         if self.s.units.len() < MAX_BODIES && self.s.can_arrive(r, self.s.raider(), k) {
@@ -112,7 +115,7 @@ impl Sim {
                 };
                 for j in 0..n {
                     let a = j as f32 * 2.4;
-                    self.s.spawn(r, self.s.raider(), UnitKind::WALKER, b.p.offset(a.cos(), a.sin()), false);
+                    self.s.spawn(r, self.s.raider(), UnitKind::WALKER, b.p.offset(math::cos(a), math::sin(a)), false);
                 }
             }
         }

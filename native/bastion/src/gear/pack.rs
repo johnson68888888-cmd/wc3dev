@@ -1,5 +1,6 @@
 //! Claim an item immediately or order the hero to its position. Worn slots hold only their own equipment type.
 use super::*;
+use crate::math;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(tag = "act", rename_all = "snake_case")]
 pub enum Action {
@@ -107,7 +108,7 @@ impl Kit {
             .iter()
             .filter_map(|x| {
                 let dist = p.dist2(x.p);
-                (x.gear.q >= min && dist <= d.loot.area_r.powi(2)).then_some((x.gear.q, dist, x.id))
+                (x.gear.q >= min && dist <= math::square(d.loot.area_r)).then_some((x.gear.q, dist, x.id))
             })
             .collect();
         if ids.is_empty() {
@@ -152,7 +153,7 @@ impl Sim {
             return Err("背包已满");
         }
         let hero = &mut self.s.units[i];
-        if hero.pos.dist2(target) <= d.loot.pick_r.powi(2) {
+        if hero.pos.dist2(target) <= math::square(d.loot.pick_r) {
             kit.take(d, j);
             kit.pending = 0;
             self.reset_gear(r);
@@ -161,7 +162,7 @@ impl Sim {
             let dst = self
                 .field
                 .opening(target)
-                .filter(|dst| dst.dist2(target) < d.loot.pick_r.powi(2))
+                .filter(|dst| dst.dist2(target) < math::square(d.loot.pick_r))
                 .ok_or("无法靠近此处")?;
             self.s.tactics.cancel(hero.id);
             hero.victim = 0;
@@ -189,7 +190,7 @@ impl Sim {
             kit.pending = 0;
             return;
         }
-        if kit.drops[j].p.dist2(owner.leader.p) <= r.stores.loot.pick_r.powi(2) {
+        if kit.drops[j].p.dist2(owner.leader.p) <= math::square(r.stores.loot.pick_r) {
             kit.pending = 0;
             if kit.take(&r.stores, j) {
                 self.reset_gear(r);

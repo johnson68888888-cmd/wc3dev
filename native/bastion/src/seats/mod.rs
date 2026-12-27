@@ -81,7 +81,7 @@ impl crate::game::Sim {
             let cfg = &self.s.mode.seats[i];
             let (seat, p) = (cfg.id, cfg.spawn);
             let mut owner = Seat::default();
-            owner.kit.seed(seed.wrapping_add(i as u32));
+            owner.kit.seed(seed, seat);
             owner.ai.next = 1 + i as u32;
             if cfg.base {
                 owner.gold = r.preset.start_gold;

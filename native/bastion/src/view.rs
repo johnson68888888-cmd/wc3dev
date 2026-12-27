@@ -1,4 +1,5 @@
 //! Send contiguous instance transforms and bounded contact lists. The HUD reads a small summary at its own rate.
+use crate::math;
 use crate::{game::Sim, model::*};
 use serde_json::{Value, json};
 #[derive(Default)]
@@ -31,7 +32,7 @@ impl View {
         }
         let row = &mut self.batches[u.k.index()];
         let (s, c) =
-            (if u.k == crate::war::HAMMER { u.yaw - std::f32::consts::FRAC_PI_2 } else { u.yaw + d.yaw }).sin_cos();
+            math::sin_cos(if u.k == crate::war::HAMMER { u.yaw - std::f32::consts::FRAC_PI_2 } else { u.yaw + d.yaw });
         let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
         if u.hero() {
             sc *= g.avatar_scale(r, u.seat);
@@ -52,7 +53,7 @@ impl View {
         } else if u.prev.dist2(pos) > 0.00001 {
             19. * u.phase
         } else {
-            60. + 19. * ((tick as f32 / 58. + u.phase) % 1.)
+            60. + 19. * math::fract(tick as f32 / 58. + u.phase)
         };
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
         let y = base + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);

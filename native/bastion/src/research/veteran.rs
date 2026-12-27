@@ -1,5 +1,6 @@
 //! Promotion, tech and recruitment share the same base stat line and never compound an earlier increase.
 use super::*;
+use crate::math;
 impl Knowledge {
     pub fn soldier(&self, r: &Rules, u: &Body, d: &mut Stats) {
         d.damage *= self.boost.damage;
@@ -34,7 +35,7 @@ impl Knowledge {
             }
             scale += row.hp;
         }
-        let max = (r.units[u.k].hp * scale * self.boost.hp).round();
+        let max = math::round(r.units[u.k].hp * scale * self.boost.hp);
         u.hp = (u.hp + max - u.max).clamp(1., max);
         u.max = max;
     }
@@ -56,7 +57,7 @@ impl Sim {
         if id == 0 || n == 0 {
             return;
         }
-        if let Some(&index) = self.near.ids.get(&id) {
+        if let Some(&index) = self.near.index_of(&id) {
             let u = &mut self.s.units[index];
             if self.s.seats[self.s.acting].tech.credit(r, u, n) && !self.s.heavy {
                 let p = u.pos;

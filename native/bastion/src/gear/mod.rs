@@ -1,4 +1,5 @@
 //! The carried belt and equipment persist through death. Only the simulation can spend gold and items.
+use crate::math;
 pub mod defs;
 mod ground;
 mod practice;
@@ -29,12 +30,14 @@ pub struct Kit {
     pub mats: Cost,
     pub pending: u32,
     pub serial: u32,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub revision: u32,
     pub dry: usize,
     pub orange: bool,
     pub wish: Option<usize>,
     pub auto: Option<usize>,
-    pub dice: Dice,
+    pub loot: Dice,
+    pub workshop: Dice,
     pub drops: Vec<Drop>,
     pub offers: Vec<Offer>,
     #[serde(skip)]
@@ -78,7 +81,7 @@ impl State {
             let (w, d) = r.buildings[b.k].dims(b.vertical);
             let dx = ((b.p.0 - p.0).abs() - w as f32 * 0.5).max(0.);
             let dz = ((b.p.1 - p.1).abs() - d as f32 * 0.5).max(0.);
-            dx * dx + dz * dz <= r.stores.radius.powi(2)
+            dx * dx + dz * dz <= math::square(r.stores.radius)
         })
     }
 }
@@ -123,29 +126,7 @@ pub struct Drop {
     pub lock: bool,
     pub gear: Gear,
 }
-#[derive(Clone, Copy, Serialize, Deserialize)]
-pub struct Dice(u32);
-impl Default for Dice {
-    fn default() -> Self {
-        Self(0xb529_7a4d)
-    }
-}
-impl Dice {
-    fn unit(&mut self) -> f32 {
-        let mut x = self.0;
-        x ^= x << 13;
-        x ^= x >> 17;
-        x ^= x << 5;
-        self.0 = x;
-        (x >> 8) as f32 / 16777216.
-    }
-    fn index(&mut self, n: usize) -> usize {
-        (self.unit() * n as f32) as usize
-    }
-    fn pick<T: Copy>(&mut self, v: &[T]) -> T {
-        v[self.index(v.len())]
-    }
-}
+use crate::random::Dice;
 impl Gear {
     pub fn slot(&self, d: &Stores) -> usize {
         d.bases[self.base].slot
@@ -158,7 +139,7 @@ impl Gear {
         self.keep || self.set.is_some() || self.grow.is_some() || self.leg.is_some() || self.ink.is_some()
     }
     fn value(&self, d: &Stores) -> i32 {
-        (d.quality[self.q].sell * (d.loot.sell_lv_base + d.loot.sell_lv_step * self.lv as f32)).round() as i32
+        math::round(d.quality[self.q].sell * (d.loot.sell_lv_base + d.loot.sell_lv_step * self.lv as f32)) as i32
     }
     fn effective(&self, d: &Stores, kit: &Kit) -> usize {
         kit.level[self.slot(d)].min(d.upgrade.caps[self.q])

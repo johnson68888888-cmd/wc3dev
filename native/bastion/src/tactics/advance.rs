@@ -1,5 +1,6 @@
 //! Execute a single command per owner and step. Cursor changes never alter the destination of a running command.
 use super::*;
+use crate::math;
 impl Sim {
     pub fn advance_orders(&mut self, r: &Rules) {
         if self.s.tactics.plans.is_empty() {
@@ -7,7 +8,7 @@ impl Sim {
         }
         let mut plans = std::mem::take(&mut self.s.tactics.plans);
         plans.retain(|id, plan| {
-            let Some(&i) = self.near.ids.get(id) else { return false };
+            let Some(&i) = self.near.index_of(id) else { return false };
             let mut u = self.s.units[i];
             if !u.alive() || !(self.s.teams.guided(u.seat)) || u.post > 0 {
                 return false;
@@ -30,7 +31,7 @@ impl Sim {
             let d = &r.units[u.k];
             let range = self.stats(r, u).range;
             let mark = if a.kind == Intent::Focus {
-                self.near.ids.get(&a.mark).copied().filter(|&i| {
+                self.near.index_of(&a.mark).copied().filter(|&i| {
                     self.s.enemy(self.s.units[i].seat) && self.s.units[i].alive() && self.s.visible(self.s.units[i].pos)
                 })
             } else {
@@ -41,14 +42,16 @@ impl Sim {
                 let target = self.s.units[index];
                 let delta = u.pos.dist2(target.pos);
                 let reach = range + if d.hand_to_hand() { (r.units[target.k].body - 0.35).max(0.) } else { 0. };
-                let ready = delta <= reach.powi(2) && delta >= d.min.powi(2) && self.clear_shot(r, u.pos, target.pos);
+                let ready = delta <= math::square(reach)
+                    && delta >= math::square(d.min)
+                    && self.clear_shot(r, u.pos, target.pos);
                 if ready {
                     p.stuck = 0;
                     u.victim = target.id;
                     u.goal = None;
                     return true;
                 }
-                if delta >= d.min.powi(2) {
+                if delta >= math::square(d.min) {
                     u.victim = target.id;
                     u.goal = Some(target.pos);
                     return self.progressing(r, p, u) || p.next(u);
@@ -68,7 +71,7 @@ impl Sim {
         }
         u.victim = 0;
         u.goal = Some(a.anchor);
-        let close = u.pos.dist2(a.slot) <= r.soldier.arrive.powi(2);
+        let close = u.pos.dist2(a.slot) <= math::square(r.soldier.arrive);
         if close && u.portal == 0 || !self.progressing(r, p, u) {
             return p.next(u);
         }

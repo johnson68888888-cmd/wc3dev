@@ -1,11 +1,12 @@
 //! Test ownership and recovery through real generated layouts.
 use super::*;
+use crate::math;
 fn place(g: &mut Sim, r: &Rules, k: usize, skin: &str) -> (usize, P) {
     g.expedition(r, k, r.maps[k].home, 1., true, 0).unwrap();
     let index = r.maps[k].layer.sites.iter().position(|d| d.skin == skin).unwrap();
     let d = &r.maps[k].layer.sites[index];
     let p = g.approach(r, d.p()).unwrap();
-    assert!(p.dist2(d.p()) <= d.reach.powi(2), "{skin} stops outside interaction range");
+    assert!(p.dist2(d.p()) <= math::square(d.reach), "{skin} stops outside interaction range");
     g.s.units.retain(|u| u.camp > 0 || u.seat == g.s.acting);
     g.s.units[0].pos = p;
     g.s.units[0].prev = p;
@@ -141,7 +142,7 @@ fn doors_and_props_block_both_sides_and_roads_stay_open() {
             } else {
                 camp.members.len()
             };
-            if camp.p().dist2(d.home) > r.frontier.layer.camp_near.powi(2) {
+            if camp.p().dist2(d.home) > math::square(r.frontier.layer.camp_near) {
                 assert_eq!(g.s.camps[j].left as usize, n, "{} {}", d.id, j)
             }
         }

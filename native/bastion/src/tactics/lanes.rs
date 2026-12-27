@@ -1,5 +1,6 @@
 //! Keep one reverse field per command. A blocked formation slot can reuse that field from its other end.
 use super::*;
+use crate::math;
 use crate::space::Field;
 impl Sim {
     pub fn directive(&mut self, r: &Rules, u: &Body) -> Option<P> {
@@ -22,7 +23,7 @@ impl Sim {
                 || plan.trail.last().is_some_and(|&p| !self.field.straight(u.seat, u.pos, p))
             {
                 plan.trail.clear();
-                let split = slot.dist2(goal).sqrt() + r.soldier.chase.direct;
+                let split = math::sqrt(slot.dist2(goal)) + r.soldier.chase.direct;
                 if slot.dist2(goal) > 0.5 && u.pos.dist2(goal) <= split * split {
                     self.field.branch(u.seat, u.pos, slot, goal, &mut plan.trail)
                 }
@@ -39,7 +40,7 @@ impl Sim {
 }
 impl Field {
     fn straight(&self, seat: SeatId, p: P, q: P) -> bool {
-        let span = (p.dist2(q).sqrt() * 2.).ceil().max(1.);
+        let span = math::ceil(math::sqrt(p.dist2(q)) * 2.).max(1.);
         let delta = P((q.0 - p.0) / span, (q.1 - p.1) / span);
         for i in 1..=span as usize {
             if !self.pass(p.offset(delta.0 * i as f32, delta.1 * i as f32), seat) {

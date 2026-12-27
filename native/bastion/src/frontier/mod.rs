@@ -1,4 +1,5 @@
 //! Ownership has one authoritative clock. Navigation and presentation are derived from it.
+use crate::math;
 use crate::{game::Sim, model::*};
 use serde::{Deserialize, Serialize};
 pub mod defs;
@@ -87,7 +88,7 @@ impl State {
                 }
                 [
                     c.own as i32,
-                    (c.progress * 100.).round() as i32,
+                    math::round(c.progress * 100.) as i32,
                     self.sentries(d) as i32,
                     c.ready.saturating_sub(self.step) as i32,
                 ]

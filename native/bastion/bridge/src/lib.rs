@@ -85,6 +85,10 @@ impl BastionSim {
         self.agent().save(path.to_string().into(), local.to_string()) as i64
     }
     #[func]
+    fn write_replay(&mut self, path: GString) -> i64 {
+        self.agent().record(path.to_string().into()) as i64
+    }
+    #[func]
     fn schedule(&mut self, n: i32) -> i32 {
         self.agent().request(n.max(0) as u32) as i32
     }

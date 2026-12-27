@@ -31,7 +31,7 @@ Use a unique namespace for new content. A unit or building uses extends to inher
 A skill must name a registered effect. A texture references a local assets/name.png by source:name.
 The example adds an archer to the barracks and changes ranger health. The deliberately broken source is skipped.
 Append modcheck to the QA command on a copy of the client with the example installed.
-Godot uses user://campaign.v7 and leaves earlier saves intact.
+Godot uses user://campaign.v8 and leaves earlier saves intact.
 The camera, selection and squads are local to each client.
 Session::recording writes the starting setup and accepted human orders. Session::replay checks the catalog before play.
 The simulation consumes seat commands at the next 20 Hz input boundary, including while the clock is paused.
@@ -105,6 +105,21 @@ QA runs from step zero in a private save slot, then profiles 16 seconds at 1x wi
 
 Run the five named traces with `cargo test --release --locked --manifest-path native/bastion/Cargo.toml traces`.
 They sample four 20 Hz boundaries per match. The hashes omit keys of record fields, UI selection, logs and cue state.
+Version 8 splits wave, combat, map, wild, loot and forge draws and pins the pure-Rust libm implementation.
+The version 7 references in cd6a4de4 cover the former single random stream. Keep the same sample steps and commands.
+Live matches store hashes every 100 steps and on the deciding step. Recording also covers the last open input boundary.
+Use the verifier twice from native/bastion, passing a recording exported by the simulation and the matching assets.
+
+```powershell
+cargo build -p bastion_core --release --locked --bin bastion-replay
+$verify = './target/release/bastion-replay.exe'
+& $verify out/data match.json first.csv
+& $verify out/data match.json second.csv --compare first.csv
+```
+
+Pass `--mods <dir>` for another pack list. A mismatch stops replay without replacing the running match.
+To pinpoint a divergence in steps 101 through 200, run both copies with `--window 101 200` and compare those CSVs.
+This offline mode emits a hash after every system in the interval. The live profiler charges periodic hashes to digest.
 Use `./native/bastion/tools/profile.ps1 -Game $game -Destination shots/profile/before` on the packaged build.
 After warming shaders, each of three passes restores the initial live state and captures 16 seconds per scene.
 Frame times span consecutive frame completions. Main time includes dispatch, new data, HUD decoding and uploads.

@@ -1,4 +1,5 @@
 //! Buildings use an oriented footprint. Converting a gate consumes three intact contiguous stone sections.
+use crate::math;
 use crate::{game::Sim, model::*, research::*, space::footprint};
 
 impl Site {
@@ -6,7 +7,7 @@ impl Site {
         if self.deep && self.k == FROST { &r.designs[FROST][0] } else { tech.design(r, self.k) }
     }
     pub fn max_hp(&self, r: &Rules, tech: &Knowledge) -> f32 {
-        (self.spec(r, tech).hp * tech.boost.wall).round()
+        math::round(self.spec(r, tech).hp * tech.boost.wall)
     }
     pub fn frost_ready(&mut self, r: &Rules, tech: &Knowledge, step: u32) -> bool {
         if self.k != FROST || self.winter == 0 || self.winter > step {
@@ -67,8 +68,8 @@ impl Sim {
         let vertical = b.abs() > a.abs();
         let dist = if vertical { b } else { a };
         let mut last = 0;
-        for j in 0..=dist.abs().round() as i32 {
-            let delta = j as f32 * dist.signum();
+        for j in 0..=math::round(dist.abs()) as i32 {
+            let delta = j as f32 * math::sign(dist);
             let pos = if vertical { p.offset(0., delta) } else { p.offset(delta, 0.) };
             match self.erect(r, k, pos, vertical) {
                 Ok(id) => last = id,

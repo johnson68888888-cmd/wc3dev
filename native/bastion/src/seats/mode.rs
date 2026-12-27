@@ -46,6 +46,7 @@ pub struct Slot {
     pub controller: Controller,
     pub race: Race,
     pub team: u8,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub color: [u8; 3],
     pub ai_level: u8,
     pub spawn: P,

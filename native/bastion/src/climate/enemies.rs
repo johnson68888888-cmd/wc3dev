@@ -1,5 +1,6 @@
 //! Night reinforcements have separate clocks. Acid is an actual projectile which can outlive its shooter.
 use super::*;
+use crate::math;
 impl Sim {
     pub fn night_queue(&mut self, r: &Rules) {
         let e = &r.climate.elites;
@@ -8,8 +9,9 @@ impl Sim {
         let n = w.number;
         let span = &r.wave.spread;
         let spread = if r.final_wave(n) { span.last } else { span.base + span.per_wave * n as f32 };
-        let count = if n < e.from { 0 } else { ((e.base + e.per_wave * n) as f32 * self.s.difficulty).round() as u32 };
-        let spit = if n < s.from { 0 } else { ((w.count as f32 * s.share).round() as u32).min(s.max) };
+        let count =
+            if n < e.from { 0 } else { math::round((e.base + e.per_wave * n) as f32 * self.s.difficulty) as u32 };
+        let spit = if n < s.from { 0 } else { (math::round(w.count as f32 * s.share) as u32).min(s.max) };
         for (n, k) in [(count, ELITE), (spit, SPITTER)] {
             for i in 0..n {
                 w.extra.push((w.start + ticks((i as f32 + 0.5) / n as f32 * spread), k));
@@ -31,12 +33,12 @@ impl Sim {
     }
     pub fn spit(&mut self, r: &Rules, u: &mut Body) {
         let d = &r.units[u.k];
-        if let Some(&index) = self.near.ids.get(&u.victim) {
+        if let Some(&index) = self.near.index_of(&u.victim) {
             let victim = self.s.units[index];
             if !victim.alive() || !self.s.teams.hostile(u.seat, victim.seat) {
                 return;
             }
-            let dist = u.pos.dist2(victim.pos).sqrt();
+            let dist = math::sqrt(u.pos.dist2(victim.pos));
             if dist > d.range + 0.8 {
                 return;
             }
@@ -62,14 +64,14 @@ impl Sim {
     }
     pub fn acid_hit(&mut self, r: &Rules, m: Missile) {
         self.s.action(Act::Acid, m.dst, m.dst, 0.86, 1.3);
-        if let Some(&i) = self.near.ids.get(&m.id) {
+        if let Some(&i) = self.near.index_of(&m.id) {
             let u = self.s.units[i];
             if !self.s.teams.hostile(m.seat, u.seat) || !u.alive() {
                 return;
             }
             let d = &r.units[u.k];
             let stats = self.stats(r, &u);
-            if self.s.rand() < stats.evade {
+            if self.s.streams.combat.unit() < stats.evade {
                 return;
             }
             let factor = if u.k == UnitKind::GUARD && self.s.seats[u.seat].tech.active(SHIELD) {

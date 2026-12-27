@@ -1,5 +1,6 @@
 //! Small test controller. Decision offsets depend only on the seat number and difficulty.
 use super::*;
+use crate::math;
 use crate::{game::Sim, orders::Order};
 impl Sim {
     pub fn think(&mut self, r: &Rules) {
@@ -27,7 +28,7 @@ impl Sim {
                 continue;
             }
             let offset = (r.buildings[k].width % 2) as f32 * 0.5;
-            let p = P(home.0.floor() + offset, home.1.floor() + offset);
+            let p = P(math::floor(home.0) + offset, math::floor(home.1) + offset);
             for (x, z) in [(6., 0.), (-6., 0.), (0., -6.), (6., -6.), (-6., -6.), (9., 6.), (-9., 6.)] {
                 let q = p.offset(x, z);
                 if self.placement(r, k, q, false).is_ok() {

@@ -1,5 +1,6 @@
 //! An awakened weapon contacts a moving target when its physical front arrives. Ranged shots use ordinary arrows.
 use super::*;
+use crate::math;
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Wave {
     kind: usize,
@@ -21,8 +22,8 @@ impl Wave {
             return None;
         }
         if self.kind == 2 {
-            let (s, c) = self.yaw.sin_cos();
-            if (p.0 - self.from.0) * s + (p.1 - self.from.1) * c < d.sqrt() * r.stores.wave.half.cos() {
+            let (s, c) = math::sin_cos(self.yaw);
+            if (p.0 - self.from.0) * s + (p.1 - self.from.1) * c < math::sqrt(d) * math::cos(r.stores.wave.half) {
                 return None;
             }
         }
@@ -45,7 +46,7 @@ impl Sim {
         let w = &r.stores.wave;
         let pos = self.s.units[j].pos;
         let from = if k == 2 { hero.pos } else { pos };
-        let start = if k == 2 { a.r.min(hero.pos.dist2(pos).sqrt()) } else { w.core };
+        let start = if k == 2 { a.r.min(math::sqrt(hero.pos.dist2(pos))) } else { w.core };
         let data = Wave { kind: k, id: 0, from, yaw: hero.yaw, born: self.s.step, power: power * a.pct, start };
         let mut best = vec![];
         self.near.visit(from, a.r, |n| {
@@ -77,12 +78,12 @@ impl Sim {
             let w = self.s.seats[self.s.acting].leader.relics.waves[i];
             let a = &r.stores.awakening[w.kind];
             let dt = (t - w.born) as f32 * DT;
-            if let Some(&j) = self.near.ids.get(&w.id) {
+            if let Some(&j) = self.near.index_of(&w.id) {
                 let u = &mut self.s.units[j];
                 if u.alive()
                     && let Some(d) = w.reaches(r, u.pos)
                 {
-                    if d > (w.start + dt * a.speed).min(a.r).powi(2) && dt < a.life {
+                    if d > math::square((w.start + dt * a.speed).min(a.r)) && dt < a.life {
                         continue;
                     }
                     let p = u.pos;
@@ -117,7 +118,7 @@ impl Sim {
         self.near.visit(m.dst, range.max(a.r), |k| {
             let u = &self.s.units[k];
             let d = u.pos.dist2(m.dst);
-            if k != j && self.s.teams.hostile(self.s.acting, u.seat) && u.alive() && d <= range.max(a.r).powi(2) {
+            if k != j && self.s.teams.hostile(self.s.acting, u.seat) && u.alive() && d <= math::square(range.max(a.r)) {
                 let idx = hits.partition_point(|&(x, _)| x <= d);
                 if idx < n + limit {
                     hits.insert(idx, (d, k));
@@ -139,7 +140,7 @@ impl Sim {
     fn side_arrow(&mut self, r: &Rules, k: usize, m: Missile, factor: f32) {
         let target = &self.s.units[k];
         let dst = target.pos;
-        let dt = m.src.dist2(dst).sqrt() / r.units[HERO].shot.max(1.);
+        let dt = math::sqrt(m.src.dist2(dst)) / r.units[HERO].shot.max(1.);
         self.s.shots.push(Missile {
             seat: self.s.acting,
             id: target.id,

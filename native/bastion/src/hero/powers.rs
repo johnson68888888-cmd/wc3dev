@@ -1,5 +1,6 @@
 //! Releases are independent from the presentation clock. Every cue records resolved geometry.
 use super::*;
+use crate::math;
 impl Sim {
     pub(super) fn release(&mut self, r: &Rules, i: usize, c: Cast) {
         let spell = &r.champion.spells[c.skill];
@@ -133,7 +134,7 @@ impl Sim {
             if self.s.relic(SPLIT) {
                 let d = &r.stores.legends[SPLIT];
                 for side in [-1., 1.] {
-                    let end = p.along(yaw + side * d.angle.to_radians(), v.len);
+                    let end = p.along(yaw + side * math::radians(d.angle), v.len);
                     self.sweep(r, p, end, v.width, Strike { power: strike.power * d.dmg, ..strike });
                     self.s.action(Act::Pierce, p, end, v.width, 0.52);
                 }
@@ -147,7 +148,7 @@ impl Sim {
             }
             return q;
         }
-        let mut dist = p.dist2(c.target).sqrt().min(v.range);
+        let mut dist = math::sqrt(p.dist2(c.target)).min(v.range);
         while dist > 0. && !self.field.free(p.along(yaw, dist)) {
             dist -= 0.25;
         }
@@ -183,7 +184,7 @@ impl Sim {
                 && u.alive()
                 && u.k != KING
                 && !crate::war::lord(u.k)
-                && u.pos.dist2(p) <= radius.powi(2)
+                && u.pos.dist2(p) <= math::square(radius)
             {
                 u.asleep = false;
                 u.victim = self.s.seats[self.s.acting].leader.id;

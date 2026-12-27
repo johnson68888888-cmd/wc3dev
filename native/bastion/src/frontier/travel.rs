@@ -1,5 +1,6 @@
 //! Travel requires an explicit order. Walking past an arch never redirects a unit.
 use super::*;
+use crate::math;
 impl State {
     fn portal_exit(&self, r: &Rules, from: usize) -> Option<P> {
         let layer = &r.maps[self.trip?.key].layer;
@@ -46,14 +47,14 @@ impl Sim {
                 {
                     continue;
                 }
-                let reach = d.reach.ceil() as i32;
+                let reach = math::ceil(d.reach) as i32;
                 let mut best = f32::INFINITY;
                 let mut result = None;
                 for x in -reach..=reach {
                     for z in -reach..=reach {
                         let spot = d.p().offset(x as f32, z as f32);
                         let d2 = spot.dist2(d.p());
-                        if d2 > d.reach.powi(2) || !self.field.free(spot) {
+                        if d2 > math::square(d.reach) || !self.field.free(spot) {
                             continue;
                         }
                         let cost = d2
@@ -80,7 +81,7 @@ impl Sim {
             return false;
         };
         let entry = &r.maps[t.key].layer.sites[from];
-        if entry.p().dist2(u.pos) > r.frontier.r.powi(2) {
+        if entry.p().dist2(u.pos) > math::square(r.frontier.r) {
             return false;
         }
         u.portal = 0;

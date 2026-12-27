@@ -1,4 +1,5 @@
 //! Local steering over a shared flow field. Do not run path searches per individual.
+use crate::math;
 use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
@@ -70,7 +71,7 @@ impl Sim {
             if let Some(p) = target {
                 let dx = p.0 - u.pos.0;
                 let dz = p.1 - u.pos.1;
-                let len = dx.hypot(dz);
+                let len = math::hypot(dx, dz);
                 if len > 0.005 {
                     let speed = if self.s.teams.guided(u.seat) {
                         self.stats(r, &u).speed * weather.s_spd
@@ -82,7 +83,7 @@ impl Sim {
                     };
                     let speed = (speed * DT * if u.condition.drain > 0. { r.wild.thirst.spd } else { 1. }).min(len);
                     delta = delta.offset(dx * speed / len, dz * speed / len);
-                    u.yaw = dx.atan2(dz);
+                    u.yaw = math::atan2(dx, dz);
                 }
             }
             let a = u.pos.offset(delta.0, 0.);
@@ -94,7 +95,7 @@ impl Sim {
                 u.pos = b
             }
             self.near.moved(i, u.pos);
-            u.phase = (u.phase + u.pos.dist2(u.prev).sqrt() / r.units[u.k].stride) % 1.;
+            u.phase = math::fract(u.phase + math::sqrt(u.pos.dist2(u.prev)) / r.units[u.k].stride);
             self.s.units[i] = u;
         }
     }
@@ -110,7 +111,7 @@ impl Sim {
                 u.portal = 0;
                 u.due = 0;
             } else {
-                if dist < (radius + 0.9).powi(2) {
+                if dist < math::square(radius + 0.9) {
                     u.due += 1
                 }
                 return Some(self.field.walk(u.seat, u.pos, Some(goal)));
@@ -164,12 +165,12 @@ impl Sim {
         }
         let mut target = None;
         if !u.target_site
-            && let Some(&i) = self.near.ids.get(&u.victim)
+            && let Some(&i) = self.near.index_of(&u.victim)
         {
             target = Some(self.s.units[i].pos)
         }
         let soldier = target.is_some_and(|p| {
-            u.pos.dist2(p) <= d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim)).powi(2)
+            u.pos.dist2(p) <= math::square(d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim)))
         });
         let site = if !soldier && d.skill != crate::rules::Skill::Acid && self.field.dist[u.pos.cell()] <= 4 {
             self.field.site_near(u.seat, u.pos, d.body + r.zombie.reach_building)
@@ -190,7 +191,7 @@ impl Sim {
         }
         if let Some(q) = target {
             let yaw = u.pos.aim(q);
-            if self.field.free(u.pos.offset(yaw.sin() * 0.5, yaw.cos() * 0.5)) {
+            if self.field.free(u.pos.offset(math::sin(yaw) * 0.5, math::cos(yaw) * 0.5)) {
                 return Some(q);
             }
         }

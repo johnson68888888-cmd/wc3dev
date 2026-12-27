@@ -1,5 +1,6 @@
 //! Preserve the original reverse insertion order inside 4 m cells. Both target ties and the first
 //! six contacts depend on it. Membership stays fixed during a step, positions follow sequential movement.
+use crate::math;
 use crate::model::*;
 use glam::Vec4;
 const BIN: usize = SIDE / 4;
@@ -24,7 +25,7 @@ pub struct Nearby {
     order: Vec<u32>,
     locations: Vec<u32>,
     contacts: Vec<Contacts>,
-    pub ids: std::collections::HashMap<u32, usize>,
+    ids: std::collections::HashMap<u32, usize>,
 }
 fn bucket(x: f32) -> usize {
     (((x + EDGE) * 0.25) as usize).min(BIN - 1)
@@ -46,6 +47,10 @@ impl Default for Nearby {
     }
 }
 impl Nearby {
+    // Only expose point lookups. Simulation order comes from the unit list and ordered cells.
+    pub fn index_of(&self, id: &u32) -> Option<&usize> {
+        self.ids.get(id)
+    }
     pub fn rebuild(&mut self, units: &[Body]) {
         self.cells.fill(Cell::default());
         self.sleeping = false;
@@ -183,7 +188,7 @@ impl Nearby {
                         continue;
                     }
                     let dd = d2[i];
-                    let d = dd.sqrt().max(0.01);
+                    let d = math::sqrt(dd).max(0.01);
                     let w = (reach[i] - d) * 0.16 / d;
                     dx += ax[i] * w;
                     dz += az[i] * w;
@@ -216,7 +221,7 @@ impl Nearby {
             let radius = r.units[u.k].body + r.units[v.k].body;
             let dd = u.pos.dist2(v.pos);
             if dd < radius * radius {
-                let d = dd.sqrt().max(0.01);
+                let d = math::sqrt(dd).max(0.01);
                 let w = (radius - d) * 0.16 / d;
                 dx += (u.pos.0 - v.pos.0) * w;
                 dz += (u.pos.1 - v.pos.1) * w;

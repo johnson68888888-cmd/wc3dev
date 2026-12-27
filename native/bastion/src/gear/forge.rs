@@ -41,7 +41,7 @@ impl Kit {
         }
         self.pay(&d.reroll)?;
         let g = self.slots[slot].as_mut().unwrap();
-        let choices = std::array::from_fn(|_| self.dice.take_affix(r, g, &mut pool, k));
+        let choices = std::array::from_fn(|_| self.workshop.take_affix(r, g, &mut pool, k));
         g.ink = Some((index, choices));
         Ok(())
     }
@@ -74,7 +74,7 @@ impl Kit {
                     return Err("已到最高强化等级");
                 }
                 self.pay(&d.upgrade.cost[rank])?;
-                if self.dice.unit() < d.upgrade.odds[rank] {
+                if self.workshop.unit() < d.upgrade.odds[rank] {
                     self.level[own] += 1
                 }
             }

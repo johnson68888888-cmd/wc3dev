@@ -46,6 +46,7 @@ impl Delta {
                 result
             }
             Task::Save(path, local) => disk::save(s, &path, &local),
+            Task::Record(path) => s.recording().and_then(|text| disk::write(&path, None, &text)),
             Task::Command(request) => {
                 let result = request.and_then(|cmd| s.game.accept(&s.rules, cmd));
                 self.changed |= result.is_ok();
@@ -53,7 +54,7 @@ impl Delta {
                 result.map(|_| String::new())
             }
             #[cfg(test)]
-            Task::Digest => Ok(format!("{:016x}", crate::digest::rules(&s.game.s))),
+            Task::Digest => Ok(format!("{:016x}", crate::digest::full(&s.game.s))),
         };
         let (error, value) = match result {
             Ok(v) => (String::new(), v),

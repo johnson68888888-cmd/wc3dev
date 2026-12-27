@@ -1,5 +1,6 @@
 //! Per-tick phase changes, aura effects and pushes that follow a moving hero.
 use super::*;
+use crate::math;
 impl Sim {
     pub fn hero_step(&mut self, r: &Rules) {
         if self.s.seats[self.s.acting].hero.is_none() {
@@ -7,7 +8,7 @@ impl Sim {
         }
         let t = self.s.step;
         self.relic_step(r);
-        if let Some(&i) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id) {
+        if let Some(&i) = self.near.index_of(&self.s.seats[self.s.acting].leader.id) {
             let owner = &mut self.s.seats[self.s.acting];
             let h = &mut owner.leader;
             h.p = self.s.units[i].pos;
@@ -42,7 +43,7 @@ impl Sim {
         }
         self.reap_ghouls(r);
         if self.s.seats[self.s.acting].leader.active(self.s.step)
-            && let Some(&i) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id)
+            && let Some(&i) = self.near.index_of(&self.s.seats[self.s.acting].leader.id)
         {
             self.push_wall(r, self.s.units[i].pos);
         }
@@ -109,7 +110,7 @@ impl Sim {
             if !self.s.teams.hostile(self.s.acting, u.seat) || !u.alive() || u.k == KING || crate::war::lord(u.k) {
                 return true;
             }
-            let d = u.pos.dist2(p).sqrt();
+            let d = math::sqrt(u.pos.dist2(p));
             if d >= 1.5 && d <= e.r {
                 let q = u.pos.along(u.pos.aim(p), (e.spd * DT).min(d - 1.2));
                 if self.field.free(q) {
@@ -138,7 +139,7 @@ impl Sim {
             let heavy = u.k == UnitKind::FATTY;
             let limit = if heavy { ring.out } else { rim } + r.units[u.k].body;
             let step = if heavy { w.heavy_speed } else { w.speed } * DT;
-            let d = u.pos.dist2(p).sqrt();
+            let d = math::sqrt(u.pos.dist2(p));
             if d < limit {
                 let yaw = if d < 0.001 { u.yaw } else { p.aim(u.pos) };
                 let q = u.pos.along(yaw, step.min(limit - d));

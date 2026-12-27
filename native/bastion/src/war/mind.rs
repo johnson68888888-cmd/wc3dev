@@ -1,13 +1,14 @@
 //! Boss target scoring uses local bins for soldiers and the short building list for armed towers and barriers.
 use super::*;
+use crate::math;
 use std::f32::consts::TAU;
 fn turn(yaw: f32, desired: f32) -> f32 {
-    let d = (desired - yaw).rem_euclid(TAU);
+    let d = math::rem_euclid(desired - yaw, TAU);
     if d > std::f32::consts::PI { d - TAU } else { d }
 }
 impl Sim {
     fn victim(&self, seat: SeatId, id: u32) -> Option<P> {
-        if let Some(&i) = self.near.ids.get(&id) {
+        if let Some(&i) = self.near.index_of(&id) {
             let u = &self.s.units[i];
             return (self.s.teams.hostile(seat, u.seat) && u.alive() && u.id != self.near.cloaked[u.seat.index()])
                 .then_some(u.pos);
@@ -33,7 +34,7 @@ impl Sim {
         let mut best = 0.;
         let taste = &f.taste;
         let mut weigh = |id: u32, q: P, bonus: f32| {
-            let range = q.dist2(p).sqrt();
+            let range = math::sqrt(q.dist2(p));
             if range > f.sight {
                 return;
             }
@@ -103,7 +104,7 @@ impl Sim {
         }
         self.pivot(f, a);
         let angle = turn(a.yaw, u.pos.aim(a.target)).abs();
-        let d = u.pos.dist2(a.target).sqrt();
+        let d = math::sqrt(u.pos.dist2(a.target));
         let ultimate = self.can_unleash(r, a, d / f.scale);
         if angle < 0.46 && (ultimate || d <= f.reach + 0.6) {
             self.s.begin_rite(r, a, if ultimate { ULT } else { BASIC }, n);

@@ -1,8 +1,9 @@
 //! Experience and kills are resolved once, before dead rows become corpses.
 use super::*;
+use crate::math;
 impl Sim {
     pub fn reward_kills(&mut self, r: &Rules) {
-        let bonus = (self.camp_losses(r) as f32 * r.preset.hero_xp_mul).round() as u32;
+        let bonus = math::round(self.camp_losses(r) as f32 * r.preset.hero_xp_mul) as u32;
         self.s.seats[self.s.acting].leader.xp = self.s.seats[self.s.acting].leader.xp.saturating_add(bonus);
         if self.s.seats[self.s.acting].leader.id == 0 {
             return;
@@ -27,13 +28,13 @@ impl Sim {
         for u in &self.s.units {
             if self.s.teams.hostile(self.s.acting, u.seat) && !u.alive() && u.age == 0 {
                 n += u32::from(u.slain && u.credit == Some(self.s.acting));
-                if u.pos.dist2(h.p) > r.champion.xp_range.powi(2) {
+                if u.pos.dist2(h.p) > math::square(r.champion.xp_range) {
                     continue;
                 }
                 h.xp = h.xp.saturating_add(if crate::war::lord(u.k) {
-                    (r.war.spoils.xp as f32 * r.preset.hero_xp_mul).round() as u32
+                    math::round(r.war.spoils.xp as f32 * r.preset.hero_xp_mul) as u32
                 } else {
-                    (u.max * r.champion.xp_per_hp * r.preset.hero_xp_mul).round() as u32
+                    math::round(u.max * r.champion.xp_per_hp * r.preset.hero_xp_mul) as u32
                 });
                 gained = true;
             }

@@ -20,7 +20,7 @@ fn identical_initial_roster_and_facing() {
         assert_eq!(a.clip, ULT);
         assert_eq!(a.max, r.war.drill[j].hp);
         assert!((a.last.aim(a.target) - a.yaw).abs() < 0.00001);
-        let u = g.s.units[g.near.ids[&a.id]];
+        let u = g.s.units[*g.near.index_of(&a.id).unwrap()];
         assert_eq!(u.k, UnitKind::LORDS[j]);
         assert!(u.seat != g.s.acting);
     }
@@ -111,7 +111,7 @@ fn deployment_opens_only_the_occupied_part_of_the_forest() {
 fn a_fallen_calamity_can_be_loaded_during_the_death_clip() {
     let (r, mut g) = ready(2);
     let id = g.s.war.actors[0].id;
-    g.s.units[g.near.ids[&id]].hp = 0.;
+    g.s.units[*g.near.index_of(&id).unwrap()].hp = 0.;
     run(&mut g, &r, 2);
     assert_eq!(g.s.war.actors[0].clip, crate::war::DEATH);
     assert!(g.restore(&r, &g.save()));

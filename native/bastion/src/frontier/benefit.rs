@@ -1,5 +1,6 @@
 //! Deposits respect storehouse limits. An individual claim keeps a single absolute cooldown across saves.
 use super::*;
+use crate::math;
 impl Sim {
     pub(super) fn reward(&mut self, r: &Rules, p: P, gold: i32, drop: Option<usize>) {
         let paid = (self.revenue(r)[2] - self.s.seats[self.s.acting].gold).clamp(0, gold);
@@ -51,7 +52,7 @@ impl Sim {
     }
     pub(super) fn site_bolt(&mut self, r: &Rules, p: P, c: &mut Claim) {
         let tower = &r.frontier.tower;
-        let mut best = tower.range.powi(2);
+        let mut best = math::square(tower.range);
         let mut target = None;
         self.near.visit(p, tower.range, |i| {
             let u = &self.s.units[i];
@@ -76,8 +77,9 @@ impl Sim {
     fn rockfall(&mut self, r: &Rules, p: P, c: &mut Claim) {
         let trap = &r.frontier.trap;
         let mut n = 0;
-        let affected =
-            |u: &Body| self.s.teams.hostile(self.s.acting, u.seat) && u.alive() && u.pos.dist2(p) <= trap.r.powi(2);
+        let affected = |u: &Body| {
+            self.s.teams.hostile(self.s.acting, u.seat) && u.alive() && u.pos.dist2(p) <= math::square(trap.r)
+        };
         self.near.visit(p, trap.r, |i| {
             let u = &self.s.units[i];
             n += usize::from(!u.asleep && affected(u));

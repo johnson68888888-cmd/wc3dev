@@ -26,13 +26,13 @@ impl Sim {
         let mut actors = std::mem::take(&mut self.s.war.actors);
         let t = self.s.step;
         let active =
-            actors.iter().filter(|a| self.near.ids.get(&a.id).is_some_and(|&j| self.s.units[j].alive())).count();
+            actors.iter().filter(|a| self.near.index_of(&a.id).is_some_and(|&j| self.s.units[j].alive())).count();
         let lost = actors.iter().filter(|a| a.clip != DEATH).count() > active;
         for a in &mut actors {
             if a.clip == DEATH {
                 continue;
             }
-            let entry = self.near.ids.get(&a.id).copied();
+            let entry = self.near.index_of(&a.id).copied();
             let Some(j) = entry.filter(|j| self.s.units[*j].alive()) else {
                 self.end_lord(r, a);
                 continue;

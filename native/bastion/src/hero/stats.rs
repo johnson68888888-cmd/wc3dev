@@ -1,5 +1,6 @@
 //! Derived values are refreshed on summon, growth, equipment and talent changes.
 use super::*;
+use crate::math;
 use serde::Serialize;
 
 #[derive(Default, Clone, Copy, Serialize)]
@@ -82,10 +83,11 @@ impl Sheet {
             let bare = &r.units[k];
             let own = &self.stats;
             let mut d = Stats::from(&r.units[GHOUL]);
-            d.hp = (factor
-                * (d.hp * scale * if frenzy { f.hp_mul } else { 1. } + (own.hp - bare.hp).max(0.) * g.inherit.hp))
-                .round();
-            d.damage = (factor * (d.damage * scale + (own.damage - bare.damage).max(0.) * g.inherit.dmg)).round();
+            d.hp = math::round(
+                factor
+                    * (d.hp * scale * if frenzy { f.hp_mul } else { 1. } + (own.hp - bare.hp).max(0.) * g.inherit.hp),
+            );
+            d.damage = math::round(factor * (d.damage * scale + (own.damage - bare.damage).max(0.) * g.inherit.dmg));
             d.armor += (own.armor - bare.armor).max(0.) * g.inherit.armor;
             d.rate *= (own.rate / bare.rate).min(1.) * if frenzy { f.rate_mul } else { 1. };
             d.crit = own.crit * g.inherit.crit;
@@ -227,12 +229,12 @@ impl Sim {
         }
         let dd = h.p.dist2(u.pos);
         let wall = &r.stores.sets[1];
-        if h.relics.guard && dd <= wall.armor_r.powi(2) {
+        if h.relics.guard && dd <= math::square(wall.armor_r) {
             d.armor += wall.armor
         }
         for a in [AURA, BLOOD, DEATH] {
             if let Some(v) = self.s.ability(u.seat, r, a)
-                && dd <= (v.r + owner.sheet.aura).powi(2)
+                && dd <= math::square(v.r + owner.sheet.aura)
             {
                 if a == DEATH {
                     d.speed *= v.spd;

@@ -1,4 +1,5 @@
 //! Night and sight are derived from the wave clocks. A skipped wave is an immediate nightfall.
+use crate::math;
 pub mod defs;
 mod enemies;
 mod fire;
@@ -41,7 +42,7 @@ impl State {
     pub fn lit(&self, r: &Rules, p: P) -> bool {
         self.sites.iter().any(|b| {
             let d = self.seats[b.seat].tech.design(r, b.k);
-            b.ready() && d.light && b.p.dist2(p) <= d.sight.powi(2)
+            b.ready() && d.light && b.p.dist2(p) <= math::square(d.sight)
         }) || self.land.flame.contains_key(&p.cell())
     }
     pub fn environment_valid(&self) -> bool {

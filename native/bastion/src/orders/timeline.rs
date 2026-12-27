@@ -28,11 +28,14 @@ impl Default for Clock {
 #[derive(Default, Serialize, Deserialize)]
 pub(crate) struct History {
     pub clock: Clock,
+    pub checks: Vec<crate::audit::Checkpoint>,
     pub orders: Vec<Stamped>,
 }
 impl History {
     pub fn valid(&self, s: &State) -> bool {
         self.clock.speed < 5
+            && self.checks.iter().all(|c| c.valid(s))
+            && self.checks.windows(2).all(|p| p[0].step < p[1].step)
             && self.orders.iter().all(|o| {
                 o.step > 0
                     && o.step <= s.step.saturating_add(1)

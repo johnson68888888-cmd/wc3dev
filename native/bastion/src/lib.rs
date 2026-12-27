@@ -1,10 +1,11 @@
 //! Standalone deterministic campaign and draw packet builder.
 #![forbid(unsafe_code)]
+mod audit;
+pub use audit::Report;
 mod city;
 mod climate;
 mod combat;
 mod data;
-#[cfg(test)]
 mod digest;
 pub use data::{
     Catalog,
@@ -20,10 +21,12 @@ mod hero;
 mod kinds;
 mod local;
 mod march;
+mod math;
 mod model;
 mod orders;
 mod persistence;
 mod probe;
+mod random;
 mod replay;
 mod research;
 mod rules;
@@ -36,6 +39,7 @@ mod tests;
 mod timing;
 #[cfg(test)]
 mod traces;
+mod verify;
 mod view;
 mod war;
 mod waves;

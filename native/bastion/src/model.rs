@@ -1,5 +1,6 @@
 //! Authoritative, serializable campaign state. Asset handles and spatial caches never enter saves.
 pub use crate::events::{Act, Event, Events};
+use crate::math;
 pub use crate::rules::{Rules, Spec};
 pub use crate::seats::SeatId;
 use serde::{Deserialize, Serialize};
@@ -24,14 +25,14 @@ pub const MILL: Building = Building::MILL;
 pub const WAREHOUSE: Building = Building::WAREHOUSE;
 pub const MAX_BODIES: usize = 48000;
 pub fn ticks(t: f32) -> u32 {
-    (t * HZ as f32).round() as u32
+    math::round(t * HZ as f32) as u32
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct P(pub f32, pub f32);
 impl P {
     pub fn dist2(self, v: P) -> f32 {
-        (self.0 - v.0).powi(2) + (self.1 - v.1).powi(2)
+        math::square(self.0 - v.0) + math::square(self.1 - v.1)
     }
     pub fn offset(self, x: f32, z: f32) -> Self {
         Self(self.0 + x, self.1 + z)
@@ -47,10 +48,10 @@ impl P {
         P((i % SIDE) as f32 - EDGE + 0.5, (i / SIDE) as f32 - EDGE + 0.5)
     }
     pub fn along(self, yaw: f32, d: f32) -> Self {
-        self.offset(yaw.sin() * d, yaw.cos() * d)
+        self.offset(math::sin(yaw) * d, math::cos(yaw) * d)
     }
     pub fn aim(self, p: P) -> f32 {
-        (p.0 - self.0).atan2(p.1 - self.1)
+        math::atan2(p.0 - self.0, p.1 - self.1)
     }
 }
 
@@ -66,7 +67,7 @@ pub struct Body {
     pub power: f32,
     #[serde(default)]
     pub frost_mark: u32,
-    #[serde(default)]
+    #[serde(default, serialize_with = "crate::digest::visual")]
     pub lift: crate::war::Lift,
     #[serde(default)]
     pub weak: u32,
@@ -81,6 +82,7 @@ pub struct Body {
     pub pos: P,
     pub prev: P,
     pub yaw: f32,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub scale: f32,
     pub hp: f32,
     pub max: f32,
@@ -94,6 +96,7 @@ pub struct Body {
     pub goal: Option<P>,
     pub tolerance: f32,
     pub hold: bool,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub phase: f32,
     pub hit: u32,
     pub burn: u32,
@@ -174,7 +177,9 @@ pub struct Missile {
     pub shooter: u32,
     pub src: P,
     pub dst: P,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub high: f32,
+    #[serde(serialize_with = "crate::digest::visual")]
     pub arc: f32,
     pub due: u32,
     pub fired: u32,
@@ -223,7 +228,7 @@ pub struct State {
     #[serde(default)]
     pub land: crate::climate::Land,
     pub step: u32,
-    pub rng: u32,
+    pub streams: crate::random::Streams,
     pub next_id: u32,
     pub difficulty: f32,
     #[serde(skip)]
@@ -245,14 +250,6 @@ impl State {
         self.next_id += 1;
         self.next_id
     }
-    pub fn rand(&mut self) -> f32 {
-        let mut x = self.rng;
-        x ^= x << 13;
-        x ^= x >> 17;
-        x ^= x << 5;
-        self.rng = x;
-        (x >> 8) as f32 / 16777216.
-    }
     pub fn soldier_count(&self) -> usize {
         self.units.iter().filter(|u| u.seat == self.acting && u.alive()).count()
             + self.sites.iter().filter(|b| b.seat == self.acting).map(|b| b.crew.len()).sum::<usize>()
@@ -266,13 +263,15 @@ impl State {
             0.
         };
         let hp = if d.veteran(k) {
-            (d.hp * self.seats[seat].tech.boost.hp).round()
+            math::round(d.hp * self.seats[seat].tech.boost.hp)
         } else {
             d.hp * (1. + growth * r.wave.hp_per_wave)
         };
         let hp = if d.scales_with_waves { hp * r.preset.zombie_hp } else { hp };
+        let id = self.next();
+        let mut look = crate::random::Dice::appearance(self.land.seed, id);
         let b = Body {
-            id: self.next(),
+            id,
             k,
             pos,
             prev: pos,
@@ -282,8 +281,8 @@ impl State {
             asleep: sleep,
             seat,
             yaw: if autonomous { pos.aim(P(0., 0.)) } else { 0. },
-            scale: d.scale[0] + self.rand() * (d.scale[1] - d.scale[0]),
-            phase: self.rand(),
+            scale: d.scale[0] + look.unit() * (d.scale[1] - d.scale[0]),
+            phase: look.unit(),
             ..Body::default()
         };
         if d.wild.active() {

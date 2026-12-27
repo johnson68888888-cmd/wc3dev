@@ -1,5 +1,6 @@
 //! Summoned fighters share the army grid. The dragon has a flight path and no ground collision.
 use super::*;
+use crate::math;
 use std::f32::consts::TAU;
 const WYRM_SPEED: f32 = 8.5;
 const WYRM_TURN: f32 = 5.;
@@ -24,7 +25,7 @@ impl Sim {
             let pos = u.pos;
             self.s.action(Act::Dismiss, pos, pos, 0.6, 0.7);
         }
-        let start = self.s.rand() * TAU;
+        let start = self.s.streams.combat.unit() * TAU;
         for j in 0..take {
             let angle = start + TAU * j as f32 / take as f32;
             let Some(pos) = self.field.opening(p.along(angle, v.ring)) else { continue };
@@ -91,11 +92,11 @@ impl Sim {
             || anchor.along(std::f32::consts::FRAC_PI_2 - t as f32 * DT * 0.65, 4.2),
             |j| self.s.units[j].pos,
         );
-        let d = w.pos.dist2(q).sqrt();
+        let d = math::sqrt(w.pos.dist2(q));
         let angle = w.pos.aim(q);
         if d > 0.2 {
             let diff = angle - w.yaw;
-            w.yaw += diff.sin().atan2(diff.cos()) * (DT * WYRM_TURN).min(1.);
+            w.yaw += math::atan2(math::sin(diff), math::cos(diff)) * (DT * WYRM_TURN).min(1.);
             if w.shot == 0 && prey.is_some() {
                 w.yaw = angle;
             }
@@ -138,7 +139,7 @@ impl Sim {
     fn breathe(&mut self, r: &Rules, p: P, q: P, v: Rank) {
         let d = self.s.seats[self.s.acting].sheet.stats;
         let k = &r.champion.perks.wyrm_storm;
-        let crit = self.s.rand() < d.crit * r.champion.summon.inherit.crit;
+        let crit = self.s.streams.combat.unit() < d.crit * r.champion.summon.inherit.crit;
         let bonus = d.damage * r.champion.summon.wyrm_hero_dmg;
         let raw = (v.dmg * self.s.seats[self.s.acting].sheet.amp[4] + bonus) * self.s.seats[self.s.acting].sheet.summon;
         let power = if crit { raw * d.mul } else { raw };

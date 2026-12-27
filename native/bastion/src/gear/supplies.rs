@@ -1,5 +1,6 @@
 //! Check shops by the edge of their footprints. Rejected transactions leave all state untouched.
 use super::*;
+use crate::math;
 impl Kit {
     fn stack(&self, slot: usize) -> Result<Stack, &'static str> {
         self.belt.get(slot).copied().flatten().ok_or("物品栏为空")
@@ -87,7 +88,7 @@ impl Sim {
     pub fn sell_supply(&mut self, r: &Rules, slot: usize) -> ResultText {
         let stack = self.s.seats[self.s.acting].kit.stack(slot)?;
         let gold = r.stores.items[stack.item].gold;
-        self.exchange(r, (gold as f32 * r.stores.sell).floor() as i32)?;
+        self.exchange(r, math::floor(gold as f32 * r.stores.sell) as i32)?;
         self.s.seats[self.s.acting].kit.remove(slot);
         Ok(())
     }
@@ -123,13 +124,13 @@ impl Sim {
         let mut n = 0;
         for j in std::iter::once(hero).chain((0..self.s.units.len()).filter(|i| *i != hero)) {
             let u = &mut self.s.units[j];
-            if !self.s.teams.friendly(self.s.acting, u.seat) || !u.alive() || u.pos.dist2(p) > radius.powi(2) {
+            if !self.s.teams.friendly(self.s.acting, u.seat) || !u.alive() || u.pos.dist2(p) > math::square(radius) {
                 continue;
             }
             let target = if n < 150 {
                 home.offset(((n % 5) as f32 - 2.) * 1.1, (n / 5) as f32 * 1.1)
             } else {
-                home.along(n as f32 * 2.3999631, (n as f32).sqrt().min(EDGE - 12.))
+                home.along(n as f32 * 2.3999631, math::sqrt(n as f32).min(EDGE - 12.))
             };
             let q = self.field.opening(P::center(target.cell())).or_else(|| self.field.opening(home)).unwrap_or(u.pos);
             u.pos = q;
