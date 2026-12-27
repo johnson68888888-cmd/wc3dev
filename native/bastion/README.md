@@ -20,14 +20,22 @@ node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$P
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
 Rerun art.mjs when the shared models, sounds, map or tables change. Rebuild the portable client after any change.
-Keep the executable and BastionGodot together. Saves in user://campaign.v1 are independent of the web version.
-Controls include drag select, Shift add, right-click move or rally, WASD, middle drag, wheel, Space and F5/F9.
+Keep the executable and BastionGodot together.
+Godot saves in user://campaign.v2 leave the first trial and web slots untouched.
+Controls include drag select, Shift add, right-click move or rally, arrow keys, middle drag, wheel, Space and F5/F9.
 F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and X stop.
 
-This first campaign uses the central 192 m of one terrain, ten build options, six recruits and four basic heroes.
-The nine waves, final king and army drill share the same simulation. Hero skills, technology, five calamities,
-other maps, full AI, fog and weather are outside this slice. A drill starts with 10,000 attackers and 4,000 allies.
+The campaign uses the central 192 m of one terrain, ten build options, six recruits and four heroes.
+The nine waves, king and arena share one simulation. Technology, the five calamities, additional maps, full AI,
+fog and weather are outside this slice. The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.
+
+The hero drill starts paused with a level ten hero. Use Q, W, E, D or R to cast. Hold O to learn or use the + badge.
+Right-click a skill or hold Shift with its key for autocast. WASD pans unless a hero is in the selection.
+The four regular skills spend points. The ultimate upgrades automatically at levels six and ten.
+Hero gains, revival, talents, temporary effects, summoned fighters and dragon attacks survive a save/load cycle.
+Append `spells` after the QA directory to exercise all twelve active casts and capture the effects.
+Ground, flight, metal and fire are described in [FX.md](FX.md).
 
 Keep 20 steps per game second. At 5x, below 95% completion over 100 due steps drops to 3x. Keep the debt.
 Exclude pause and count hit stops by effective game time. Replay every accepted command in order at its original step.

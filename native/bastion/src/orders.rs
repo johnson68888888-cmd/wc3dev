@@ -4,20 +4,48 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 enum Order {
-    Build { k: usize, p: P },
-    Train { k: usize },
+    Build {
+        k: usize,
+        p: P,
+    },
+    Train {
+        k: usize,
+    },
     Cancel,
     Remove,
     Repair,
     Hold,
     Stop,
-    Select { lo: P, hi: P, add: bool },
-    Filter { k: usize },
+    Select {
+        lo: P,
+        hi: P,
+        add: bool,
+    },
+    Filter {
+        k: usize,
+    },
     All,
     Hero,
     Home,
-    Move { p: P },
+    Move {
+        p: P,
+    },
     Skip,
+    Learn {
+        slot: usize,
+    },
+    Gift {
+        tier: usize,
+        pick: usize,
+    },
+    Toggle {
+        slot: usize,
+    },
+    Cast {
+        slot: usize,
+        #[serde(default)]
+        p: Option<P>,
+    },
 }
 type ResultText = Result<(), &'static str>;
 impl Sim {
@@ -101,10 +129,10 @@ impl Sim {
         }
         let d = &r.units[k];
         self.affordable(d)?;
-        if k >= HERO
+        if is_hero(k)
             && (self.s.hero.is_some_and(|key| key != k)
                 || self.s.units.iter().any(|u| u.hero() && u.alive())
-                || self.s.sites.iter().any(|s| s.queue.iter().any(|q| *q >= HERO)))
+                || self.s.sites.iter().any(|s| s.queue.iter().any(|q| is_hero(*q))))
         {
             return Err("只能召唤一名英雄");
         }
@@ -112,8 +140,12 @@ impl Sim {
         if used + d.pop > cap {
             return Err("人口不足，请建造民居");
         }
-        self.s.gold -= d.gold;
-        self.s.wood -= d.wood;
+        let (gold, wood) = self.training_cost(r, k);
+        if self.s.gold < gold || self.s.wood < wood {
+            return Err("复活资源不足");
+        }
+        self.s.gold -= gold;
+        self.s.wood -= wood;
         self.s.sites[i].queue.push(k);
         self.sound |= 1 << 7;
         Ok(())
@@ -203,7 +235,11 @@ impl Sim {
                     }
                 }
             }
-            Filter { k } if k < ENEMY => {
+            Learn { slot } => return self.learn(r, slot),
+            Gift { tier, pick } => return self.gift(r, tier, pick),
+            Toggle { slot } => return self.toggle(r, slot),
+            Cast { slot, p } => return self.cast(r, slot, p),
+            Filter { k } if k < r.units.len() => {
                 for u in &mut self.s.units {
                     u.selected &= u.k == k
                 }

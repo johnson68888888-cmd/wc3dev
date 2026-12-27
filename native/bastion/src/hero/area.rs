@@ -1,0 +1,103 @@
+//! One damage path for directional and radial hero powers, including impacts at a later tick.
+use super::*;
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct Strike {
+    pub power: f32,
+    pub attack: usize,
+    pub stun: f32,
+    pub chill: f32,
+    pub shatter: f32,
+    pub ignite: bool,
+    pub skip: u32,
+    pub summon: bool,
+}
+impl Strike {
+    pub fn new(r: &Rules, key: usize, power: f32) -> Self {
+        Self { power, attack: r.champion.spells[key].attack, ..Self::default() }
+    }
+    pub fn magic(r: &Rules, power: f32) -> Self {
+        Self { power, attack: r.champion.magic, ..Self::default() }
+    }
+    pub fn hit(self, r: &Rules, t: u32, u: &mut Body) -> f32 {
+        if !u.alive() || u.ally() || u.id == self.skip {
+            return 0.;
+        }
+        let shatter = if u.stun > t || u.chill > t { self.shatter } else { 0. };
+        u.asleep = false;
+        if self.stun > 0. && u.k != KING {
+            u.stun = u.stun.max(t + ticks(self.stun));
+            u.windup = 0;
+        }
+        if self.chill > 0. {
+            u.chill = u.chill.max(t + ticks(self.chill));
+        }
+        if self.ignite {
+            u.burn = ticks(r.burn.dur)
+        }
+        if self.power <= 0. {
+            return 0.;
+        }
+        u.hit = t;
+        let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.growth * r.wave.armor_per_wave);
+        let dealt = amt.min(u.hp);
+        u.hp -= amt;
+        if !u.alive() {
+            u.slain = !self.summon
+        }
+        dealt
+    }
+}
+impl Sim {
+    pub(super) fn area(&mut self, r: &Rules, p: P, radius: f32, s: Strike) -> u32 {
+        let mut kills = 0;
+        self.near.visit(p, radius + 3., |i| {
+            let u = &mut self.s.units[i];
+            if !u.ally() && u.alive() && u.pos.dist2(p) <= (radius + r.units[u.k].body).powi(2) {
+                s.hit(r, self.s.step, u);
+                kills += u32::from(!u.alive());
+            }
+            true
+        });
+        kills
+    }
+    pub(super) fn mend(&mut self, p: P, radius: f32, amount: f32) {
+        self.near.visit(p, radius, |i| {
+            let u = &mut self.s.units[i];
+            if u.ally() && u.pos.dist2(p) <= radius * radius {
+                u.heal(amount)
+            }
+            true
+        })
+    }
+    pub(super) fn sweep(&mut self, r: &Rules, p: P, q: P, width: f32, s: Strike) -> (u32, u32, P) {
+        let mut kills = 0;
+        let mut hits = 0;
+        let (dx, dz) = p.aim(q).sin_cos();
+        let len = p.dist2(q).sqrt();
+        let mid = P((p.0 + q.0) * 0.5, (p.1 + q.1) * 0.5);
+        let mut far = -1.;
+        let mut last = p;
+        self.near.visit(mid, len * 0.5 + width + 3., |i| {
+            let u = &mut self.s.units[i];
+            if u.ally() || !u.alive() {
+                return true;
+            }
+            let body = r.units[u.k].body;
+            let x = u.pos.0 - p.0;
+            let z = u.pos.1 - p.1;
+            let dot = x * dx + z * dz;
+            if dot >= -body && dot <= len + body && (x * dz - z * dx).abs() <= width * 0.5 + body {
+                s.hit(r, self.s.step, u);
+                hits += 1;
+                kills += u32::from(!u.alive());
+                if dot > far {
+                    far = dot;
+                    last = u.pos;
+                }
+            }
+            true
+        });
+        (hits, kills, last)
+    }
+}

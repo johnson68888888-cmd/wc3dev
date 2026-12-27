@@ -1,7 +1,9 @@
 //! Godot native integration. The bridge never owns a second command clock.
 mod city;
 mod combat;
+mod effects;
 mod game;
+mod hero;
 mod march;
 mod model;
 mod orders;
@@ -38,6 +40,11 @@ impl BastionSim {
     #[func]
     fn begin(&mut self, seed: i64, level: f32, mass: bool) {
         self.game.start(self.rules.as_ref().unwrap(), seed as u32, level, mass);
+        self.sync()
+    }
+    #[func]
+    fn trial(&mut self, k: i32) {
+        self.game.trial(self.rules.as_ref().unwrap(), k as usize);
         self.sync()
     }
     #[func]

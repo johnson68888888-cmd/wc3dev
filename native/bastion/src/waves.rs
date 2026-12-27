@@ -89,6 +89,7 @@ impl Sim {
                 }
             }
         }
+        self.reward_kills(r);
         let mut live = false;
         self.s.units.retain_mut(|u| {
             if u.alive() {
@@ -102,15 +103,12 @@ impl Sim {
                     self.s.deaths += 1
                 } else {
                     self.s.kills += 1;
-                    if self.s.hero.is_some() {
-                        self.s.xp += 1
-                    }
                 }
                 self.sound |= 1 << 9;
             }
             u.selected = false;
             u.age += 1;
-            u.age <= ticks(r.zombie.corpse_t)
+            u.age <= ticks(if u.hero() { r.champion.body_t } else { r.zombie.corpse_t })
         });
         if self.s.wave.number == r.waves && self.s.wave.remaining == 0 && self.s.wave.king_at == 0 && !live {
             self.s.end = 1

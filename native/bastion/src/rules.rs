@@ -1,9 +1,13 @@
 //! Native deserialization of the shared balance tables.
-use crate::model::KING;
+use crate::model::GHOUL;
 use serde::Deserialize;
 #[derive(Deserialize, Default, Debug)]
 #[serde(default)]
 pub struct Spec {
+    pub regen: f32,
+    pub mana: f32,
+    #[serde(rename = "manaRegen")]
+    pub mana_regen: f32,
     pub hp: f32,
     pub armor: f32,
     pub shield: usize,
@@ -166,6 +170,7 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    pub champion: crate::hero::defs::HeroRules,
     pub sleep: Sleep,
     pub soldier: Soldier,
     pub burn: Burn,
@@ -191,7 +196,7 @@ pub struct Rules {
 impl Rules {
     pub fn read(s: &str) -> Self {
         let r: Self = serde_json::from_str(s).expect("Invalid campaign data");
-        assert_eq!(r.units.len(), KING + 1);
+        assert!(r.units.len() > GHOUL);
         assert_eq!(r.buildings.len(), 11);
         r
     }

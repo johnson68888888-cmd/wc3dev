@@ -3,13 +3,14 @@ use crate::{game::Sim, model::*};
 use serde_json::{Value, json};
 #[derive(Default)]
 pub struct View {
-    pub batches: [Vec<f32>; KING + 1],
+    pub batches: Vec<Vec<f32>>,
     pub tracers: Vec<f32>,
     pub spots: Vec<f32>,
     pub dots: Vec<f32>,
 }
 impl View {
     pub fn pack(&mut self, g: &Sim, r: &Rules) {
+        self.batches.resize_with(r.units.len(), Vec::new);
         for row in &mut self.batches {
             row.clear()
         }
@@ -22,17 +23,17 @@ impl View {
             let d = &r.units[u.k];
             let row = &mut self.batches[u.k];
             let (s, c) = u.yaw.sin_cos();
-            let sc = u.scale
-                * if u.k == KING {
-                    2.6
-                } else if d.factor > 0. {
-                    d.factor
-                } else {
-                    1.
-                };
+            let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
+            if u.hero() {
+                sc *= g.avatar_scale(r);
+            }
             let elapsed = (tick - u.swing) as f32 * DT;
             let pose = if !u.alive() {
                 40. + (u.age as f32 * DT / 1.1).min(1.) * 19.
+            } else if u.hero()
+                && let Some(slot) = g.hero_pose(r)
+            {
+                slot
             } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
                 20. + 19. * elapsed / d.rate.min(1.65)
             } else if u.prev.dist2(pos) > 0.00001 {
@@ -40,8 +41,20 @@ impl View {
             } else {
                 60. + 19. * ((tick as f32 / 58. + u.phase) % 1.)
             };
-            let y = g.height(pos) - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
+            let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
+            let y = g.height(pos) - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
             let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
+            let status = if !u.alive() {
+                0
+            } else if u.hero() && g.s.leader.wind > tick {
+                4
+            } else if u.burn > 0 {
+                3
+            } else if u.chill > tick {
+                if u.stun > tick { 2 } else { 1 }
+            } else {
+                0
+            };
             row.extend_from_slice(&[
                 c * sc,
                 0.,
@@ -58,7 +71,7 @@ impl View {
                 pose,
                 u.prev.0 - pos.0,
                 u.prev.1 - pos.1,
-                hit,
+                hit + 2. * status as f32,
             ]);
             if !u.alive() {
                 continue;
@@ -148,7 +161,7 @@ impl Sim {
    "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len()})
             })
             .collect();
-        let mut roster = [0; ENEMY];
+        let mut roster = vec![0; r.units.len()];
         let mut hp = 0.;
         let mut max = 0.;
         let mut n = 0;
@@ -174,6 +187,6 @@ impl Sim {
         json!({"step":s.step,"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":s.gold,"wood":s.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":s.kills,"deaths":s.deaths,
    "direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r),
-   "status":s.end,"heavy":s.heavy,"hero":s.hero,"xp":s.xp}).to_string()
+   "status":s.end,"heavy":s.heavy,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues,"dragon":s.leader.dragon}).to_string()
     }
 }

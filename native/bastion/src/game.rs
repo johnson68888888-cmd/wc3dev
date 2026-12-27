@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Default)]
 pub struct Sim {
     pub s: State,
+    pub sheet: crate::hero::Sheet,
     pub field: Field,
     pub near: Nearby,
     pub changed: bool,
@@ -20,6 +21,7 @@ struct Save<T> {
 }
 impl Sim {
     pub fn start(&mut self, r: &Rules, seed: u32, difficulty: f32, heavy: bool) {
+        self.sheet = Default::default();
         self.s =
             State { rng: seed.max(1), difficulty, gold: r.start.gold, wood: r.start.wood, heavy, ..State::default() };
         self.flashes.clear();
@@ -40,6 +42,38 @@ impl Sim {
         }
         self.near.rebuild(&self.s.units);
         self.changed = false;
+    }
+    pub fn trial(&mut self, r: &Rules, k: usize) {
+        self.start(r, 11, 1., false);
+        if !is_hero(k) {
+            return;
+        }
+        self.s.trial = true;
+        self.s.units.clear();
+        self.s.selected = 0;
+        let p = P(0., 12.);
+        self.s.spawn(r, k, p, false);
+        self.hero_spawned(r, k);
+        self.s.leader.level = 10;
+        self.s.leader.xp = *r.champion.xp_to.last().unwrap();
+        self.s.leader.skills = [1, 1, 1, 1, 2];
+        self.recalculate(r, true);
+        self.s.units[0].selected = true;
+        self.s.units[0].yaw = 0.;
+        self.s.cues.clear();
+        for j in 0..100 {
+            let yaw = j as f32 * 2.3999631;
+            let q = p.along(yaw, 3.6 + j as f32 * 0.094);
+            if let Some(q) = self.field.opening(q) {
+                let foe = match j % 11 {
+                    0 | 6 => 13,
+                    1 | 3 => 12,
+                    _ => 10 + j % 2,
+                };
+                self.s.spawn(r, foe, q, false);
+            }
+        }
+        self.near.rebuild(&self.s.units);
     }
     fn sleepers(&mut self, r: &Rules) {
         let d = &r.sleep;
@@ -93,14 +127,15 @@ impl Sim {
         }
     }
     pub fn save(&self) -> String {
-        serde_json::to_string(&Save { version: 1, state: &self.s }).unwrap()
+        serde_json::to_string(&Save { version: 2, state: &self.s }).unwrap()
     }
     pub fn restore(&mut self, r: &Rules, data: &str) -> bool {
-        let Ok(Save { version: 1, state: s }) = serde_json::from_str::<Save<State>>(data) else { return false };
+        let Ok(Save { version: 2, state: s }) = serde_json::from_str::<Save<State>>(data) else { return false };
         if !self.valid(r, &s) {
             return false;
         }
         self.s = s;
+        self.sheet = self.s.hero_sheet(r);
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
         self.changed = false;
@@ -116,6 +151,10 @@ impl Sim {
             && s.rng != 0
             && s.difficulty > 0.
             && s.difficulty <= 1.5
+            && s.leader.valid(r, s.hero, s.step)
+            && (s.leader.id == 0 || s.units.iter().any(|u| u.id == s.leader.id && Some(u.k) == s.hero && u.alive()))
+            && s.cues.len() <= 160
+            && s.cues.iter().all(|e| e.start <= s.step && e.life > 0 && e.life < 100_000)
             && s.wave.number <= r.waves
             && s.wave.direction < 4
             && s.trees.len() == self.forest.len()
@@ -133,12 +172,14 @@ impl Sim {
             && s.units.iter().all(|u| {
                 id(u.id)
                     && u.k < r.units.len()
+                    && u.side == u8::from((ENEMY..=KING).contains(&u.k))
                     && u.max > 0.
                     && u.pos.inside()
                     && u.prev.inside()
                     && u.hit <= s.step
                     && u.swing <= s.step
-                    && u.age <= ticks(r.zombie.corpse_t)
+                    && u.age <= ticks(if u.hero() { r.champion.body_t } else { r.zombie.corpse_t })
+                    && u.rank < 3
                     && u.due < 100_000_000
                     && u.phase >= 0.
                     && u.phase <= 1.
@@ -167,6 +208,7 @@ impl Sim {
             return;
         }
         self.s.step += 1;
+        self.s.cues.retain(|c| self.s.step - c.start < c.life + c.tail());
         self.production(r);
         if self.changed {
             self.field.rebuild(&self.s, r);
@@ -175,8 +217,11 @@ impl Sim {
         self.wave_clock(r);
         self.near.rebuild(&self.s.units);
         self.impacts(r);
+        self.hero_step(r);
+        self.near.cloaked = if self.s.leader.wind > self.s.step { self.s.leader.id } else { 0 };
         self.weapons(r);
         self.march(r);
+        self.hero_after_step(r);
         self.losses(r);
         self.flashes.retain(|f| f.2 > self.s.step);
     }

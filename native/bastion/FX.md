@@ -1,0 +1,37 @@
+# Godot battlefield effects
+
+## Watcher
+
+- **Material** — A narrow hot shaft, scattered embers, carbon and shafts of dawn light.
+- **Energy** — The drawn bow releases one line of light. A descending cinder ignites the flare.
+  Dawn reaches the wounded and the attackers in a single sunburst.
+- **Ground** — A few dense burning patches feed ragged flame tongues and lift black smoke.
+  Dawn briefly warms the ground between the rays.
+- **Remains** — Scorched soil and small flying sparks cool in place. The arrow leaves a short, fading wake.
+
+## Iron guard
+
+- **Material** — Metal shield plates, basalt, split slate, ember seams and rock dust.
+- **Energy** — A hammer blow fractures the ground. Deflected rubble flies off the moving shield wall.
+- **Ground** — Lift slabs once at the strike and again on the delayed echo. Keep the scorch at each impact.
+- **Remains** — Chips land, dust spreads outwards, hot fractures go dark. Shield plates settle below grade.
+
+## Blademaster
+
+- **Material** — Steel, windblown dust, sheared air, a fine line of light on the blade edge.
+- **Energy** — Footwork kicks grit off the ground. Rotation carries layered cutting arcs around the moving sword.
+- **Ground** — Each hit leaves a separate, short-lived scuff where it happened. The dash stops at the resolved landing.
+- **Remains** — The slash folds away, grit settles at the impact, the outer edge loses the last of its light.
+
+## Frost knight
+
+- **Material** — Frozen soil, fractured ice, mist, fragments of shale and cold vapor.
+- **Energy** — A descending frost shock grows crystals outwards. The dragon exhales from its animated mouth.
+- **Ground** — The cold front splinters the soil. Raised ghouls throw up clods. Breath chills the strike location.
+- **Remains** — Jagged spires subside into the frost, fragments tumble back and the fractured ground slowly thaws.
+
+## Clocks
+
+The simulation saves each resolved origin, target, release tick, radius and lifespan. Presentation uses the same
+interpolated combat time for light, mesh motion and the jaw joint. Only the active shield and blades move with a hero.
+A displaced hero leaves previous ground marks behind. All short sounds use the original effect atlas.

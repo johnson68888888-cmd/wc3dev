@@ -7,8 +7,10 @@ var folder:=ProjectSettings.globalize_path("res://data/")
 var mode:="menu"
 var level:=1
 var levels:Array
+var unit_names:=[]
 var saved:=false
 var dialog:=false
+var choosing:=false
 var paused:=false
 var speed:=1
 var world
@@ -23,7 +25,7 @@ var done:=0
 var window:=0.
 var last_status:=-1
 var alert_until:=0
-var slot:="user://campaign.v1"
+var slot:="user://campaign.v2"
 var qa:=false
 var cpu_usec:=0
 var steps:=0
@@ -31,8 +33,10 @@ var steps:=0
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
- if qa:slot=args[1].path_join("qa-save.v1")
- levels=JSON.parse_string(FileAccess.get_file_as_string(folder+"rules.json")).levels
+ if qa:slot=args[1].path_join("qa-save.v2")
+ var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"rules.json"))
+ levels=catalog.levels
+ for u in catalog.units:unit_names.append(u.name)
  saved=FileAccess.file_exists(slot) and not qa
  var layer:=CanvasLayer.new()
  add_child(layer)
@@ -66,6 +70,7 @@ func shutdown(code:int)->void:
  get_tree().quit(code)
 
 func open_game(id:String)->void:
+ choosing=false
  mode="loading"
  hud.queue_redraw()
  await get_tree().process_frame
@@ -80,6 +85,11 @@ func open_game(id:String)->void:
    menu()
    hud.say("存档无法读取")
    return
+ elif id.begins_with("drill"):
+  sim.trial(int(id.right(1)))
+  world.zoom=24.
+  world.focus=Vector2(0.,12.)
+  speed=1
  else:
   var heavy:bool=id=="mass"
   sim.begin(3,levels[level].v,heavy)
@@ -103,6 +113,8 @@ func enter()->void:
  reset_window()
  s={}
  refresh(true)
+ world.voices.reset(s)
+ if s.trial:paused=true
  selection_tab()
  Engine.max_fps=0 if qa else 144
  stamp=Time.get_ticks_usec()
@@ -134,6 +146,7 @@ func refresh(force:=false)->void:
    world.update_trees()
    last_status=int(latest.step)
   s=latest
+  world.current=latest
   if s.status!=0:dialog=true
   world.buildings(s.sites)
   world.troops()
@@ -147,12 +160,15 @@ func order(data:Dictionary)->bool:
   world.play(1<<8)
   return false
  refresh(true)
- if data.op in ["select","home","hero","all","build"]:
+ if data.op in ["select","home","hero","all","build","filter"]:
   selection_tab()
  return true
 
 func selection_tab()->void:
  var b:=selected()
+ if hud.picked_hero():
+  hud.tab=3
+  return
  hud.tab=1 if not b.is_empty() and b.k in [3.,10.] else (2 if s.count>0 else 0)
 
 func reset_window()->void:
@@ -191,12 +207,16 @@ func _process(delta:float)->void:
   hud.expire=0
   hud.queue_redraw()
  if mode!="battle":return
+ world.voices.sync(s,paused or dialog,Hud.SPEEDS[speed])
  var now:=Time.get_ticks_usec()
  var dt:float=(now-stamp)/1000000.
  stamp=now
  if not dialog:
-  var move:=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A) and not Input.is_key_pressed(KEY_CTRL)),
-   int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+  var move:=Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
+   int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
+  if not hud.picked_hero() and not Input.is_key_pressed(KEY_CTRL):
+   move+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
+    int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
   if move!=Vector2.ZERO:
    world.focus+=move.normalized()*world.zoom*.6*delta
    controls.aim()

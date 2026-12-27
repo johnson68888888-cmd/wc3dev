@@ -1,6 +1,7 @@
 // Read the same live balance tables the current game imports. Only the native roster is exported.
 
 import { SFX_ATLAS } from '../../../games/bastion3d/src/assets/sfx/sfx-atlas.ts';
+import { BOSS_GLB } from '../../../games/bastion3d/src/data/boss-glb.ts';
 import { BLD_RULES } from '../../../games/bastion3d/src/data/building-rules.ts';
 import { BDEF } from '../../../games/bastion3d/src/data/buildings.ts';
 import { ARMOR_TYPES, ATTACK_TYPES, dmgMul } from '../../../games/bastion3d/src/data/damage.ts';
@@ -25,7 +26,9 @@ import { MORTAR } from '../../../games/bastion3d/src/data/siege.ts';
 import { BURN } from '../../../games/bastion3d/src/data/status.ts';
 import { STORAGE } from '../../../games/bastion3d/src/data/storage.ts';
 import { ARMOR_K, ARMOR_SOFT, SOLDIER, UDEF } from '../../../games/bastion3d/src/data/units.ts';
+import { VITALS } from '../../../games/bastion3d/src/data/vitals.ts';
 import { ZOMBIE, ZT } from '../../../games/bastion3d/src/data/zombies.ts';
+import { heroRules } from './hero.mjs';
 export const rigs = ['hero', 'iron', 'blademaster', 'lichking'].map((key) => GLB_HEROES[key]);
 const sites = 'cc house saw barracks tower wall swall ballista catapult warehouse altar'.split(' ');
 const ranks = 'ranger guardsman sniper firebearer mortar priest hero iron blademaster lichking'.split(' ');
@@ -76,6 +79,8 @@ const units = models.map((key, i) => {
   return {
     ...stats(v),
     key,
+    role: ranks[i] ?? key,
+    ...VITALS[ranks[i]],
     speed: v.spd,
     body: v.body ?? v.rad ?? SOLDIER.rad,
     stride: v.stride ?? SOLDIER.stride,
@@ -91,8 +96,27 @@ const units = models.map((key, i) => {
     high: SOLDIER.shotY,
   };
 });
+const ghoul = UDEF.ghoul;
+const mount = GLB_HEROES.ghoul;
+const king = units[14];
+king.factor = BOSS_GLB.height / BOSS_GLB.restH;
+king.glow = BOSS_GLB.glow;
+units.push({
+  ...stats(ghoul),
+  ...VITALS.ghoul,
+  key: 'ghoul',
+  role: 'ghoul',
+  speed: ghoul.spd,
+  body: SOLDIER.rad,
+  stride: SOLDIER.stride,
+  scale: [ghoul.sc, ghoul.sc],
+  factor: mount.perSc / mount.restH,
+  glow: mount.bodyGlow,
+  mul: 2,
+});
 if ([...units, ...buildings].some((d) => d.needs.includes(-1))) throw Error('Unknown prerequisite');
 export const rules = {
+  champion: heroRules,
   levels: DIFFICULTIES.slice(0, 3),
   flight: FLIGHT,
   soldier: SOLDIER,

@@ -1,13 +1,10 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://skin.gd"
+extends "res://hero/card.gd"
 const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
 const HELP=["守住这里，击退九波尸潮","提供人口与金币收入","靠近森林建造，持续采集木材","训练士兵，右键设置集结点",
  "自动射击范围内的敌军","阻挡尸群，按住 Shift 连续放置","比木栅栏承受更多伤害","射出重弩，对目标周围造成伤害",
  "向远处尸群投掷巨石","提高金币和木材储量上限","召唤一名英雄，右键设置集结点"]
-var state:Dictionary
-var map_view
-var rules:Dictionary
 var tab:=0
 var site={}
 var placing:=0
@@ -33,8 +30,11 @@ func _draw()->void:
   rules=map_view.rules
   site=game.selected()
   ground_marks()
+  target_marks()
+  hero_tag()
   top()
   console_bar()
+  gift_panel()
   if game.dialog:modal()
  feedback()
 
@@ -108,7 +108,7 @@ func top()->void:
  btn("audio","静音" if map_view.muted else "音效",Rect2(1397,12,59,35),map_view.muted)
  btn("full","全屏",Rect2(1462,12,53,35),false,["切换全屏","F11"])
  btn("menu","菜单",Rect2(1522,12,64,35),false,["战役菜单","保存 F5    读取 F9    返回 Esc"])
- if game.paused and not game.dialog:tx("已暂停",800,107,23,LIGHT,title,true)
+ if game.paused and not game.dialog:tx("空格开始演练" if state.trial and not state.step else "已暂停",800,107,23,LIGHT,title,true)
  elif state.wave>0 and state.foes>0 and state.step<game.alert_until:
   tx(["北面","东面","南面","西面"][int(state.direction)]+"出现尸潮",800,108,29,EMBER,title,true)
 
@@ -123,19 +123,27 @@ func console_bar()->void:
   var pt:Vector2=map_view.ground(corner)
   small.append(MAP.get_center()+pt.clamp(Vector2(-96,-96),Vector2(96,96))*MAP.size/192.)
  draw_polyline(small,INK,1.25)
- tx("万军演练" if state.heavy else "孤城守卫战",221,735,21,TITLE,title)
+ tx("英雄演练" if state.trial else ("万军演练" if state.heavy else "孤城守卫战"),221,735,21,TITLE,title)
  tx("守军  %d"%state.allies,221,777,16,INK)
  tx("来袭  %d"%state.foes,221,808,16,EMBER if state.foes else DIM)
- btn("skip","提前迎战",Rect2(220,840,129,36),false,["提前迎战","下一波尸潮将立即出现"],false,state.wave<rules.waves)
+ if state.trial:btn("retry","重置演练",Rect2(220,840,129,36))
+ else:btn("skip","提前迎战",Rect2(220,840,129,36),false,["提前迎战","下一波尸潮将立即出现"],false,state.wave<rules.waves)
  line(374,715,0,162)
  selection()
  line(787,715,0,162)
  var can_train:bool=not site.is_empty() and not rules.buildings[site.k].train.is_empty()
+ var hero:bool=picked_hero()
+ if tab==3 and not hero:tab=2
  if tab==1 and not can_train:tab=0
  for i in 3:
   btn("tab"+str(i),["建造","招募","军令"][i],Rect2(814+i*90,712,84,33),tab==i,
    ["招募","请先选中兵营或英雄祭坛"] if i==1 and not can_train else [],false,i!=1 or can_train)
- tx("左键选择或框选     右键移动     滚轮缩放     WASD 平移",1110,728,14,DIM)
+ if hero:btn("tab3","英雄",Rect2(1084,712,84,33),tab==3)
+ if tab==3:
+  tx("O + 技能键加点    右键自动施放    方向键平移",1190,728,14,DIM)
+  skill_bar()
+  return
+ tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
  if tab==2:
   for i in 5:
    btn(["all","hero","home","hold","stop"][i],["全选部队","选择英雄","指挥中心","坚守原地","停止行军"][i],
@@ -153,6 +161,9 @@ func selection()->void:
   return
  if state.count>1:
   group_card()
+  return
+ if not build and picked_hero():
+  hero_info()
   return
  var pick:Dictionary=site if build else state.unit
  var k:int=pick.k
@@ -201,18 +212,24 @@ func command_icon(k:int,x:int,y:int,build:bool)->void:
  var id:=("build" if build else "train")+str(k)
  var box:=Rect2(x,y,65,65)
  var hot:=box.has_point(pointer)
- var info:=[d.name,HELP[k] if build else "生命 %d    攻击 %d    射程 %s"%[d.hp,d.damage,str(d.range)],
-  "金币 %d    木材 %d    耗时 %d 秒"%[d.gold,d.wood,d.seconds]]
+ var revive:bool=not build and k in [6,7,8,9] and state.hero==k
+ var cost:Dictionary=rules.champion.revive if revive else d
+ var info:=[("复活 " if revive else "")+d.name,HELP[k] if build else "生命 %d    攻击 %d    射程 %s"%[d.hp,d.damage,str(d.range)],
+  "金币 %d    木材 %d    耗时 %d 秒"%[cost.gold,cost.wood,d.seconds]]
  var reason:=""
- if d.gold>state.gold or d.wood>state.wood:reason="资源不足"
+ if cost.gold>state.gold or cost.wood>state.wood:reason="资源不足"
  for need in d.needs:
   if not state.sites.any(func(b):return b.k==need and b.progress>=1.):reason="需要建成"+rules.buildings[need].name
  if not build:
   if state.pop[0]+d.pop>state.pop[1]:reason="人口不足"
+  if k in [6,7,8,9]:
+   if state.hero!=null and (not revive or state.leader.id>0):reason="本局只能召唤一名英雄"
+   elif state.sites.any(func(b):return b.k==10 and not b.queue.is_empty()):reason="正在召唤英雄"
   if site.progress<1.:reason="正在施工"
   if site.queue.size()>=rules.build.queue:reason="训练队列已满"
  if not reason.is_empty():info.append(reason)
  note(id if reason.is_empty() else "block",box.grow(3),info)
  portrait(build,k,box,reason.is_empty())
  if hot or build and placing==k:draw_rect(box.grow(2),LIGHT,false,2.)
+ if revive and state.leader.id==0:tx("复活",x+32,745,14,UP,body,true)
  tx(d.name,x+32,854,13 if d.name.length()>4 else 15,LIGHT if hot else INK,body,true)

@@ -12,7 +12,8 @@ const rules = JSON.parse(read(`${dst}rules.json`));
 const rigs = JSON.parse(read(`${dst}rigs.json`));
 const gear = [['ranger-bow'], ['iron-hammer', 'iron-shield'], ['blade-sword'], ['frost-sword']];
 function bake(key, part, ix, m) {
-  emit(key, part, ix, 80, (cb) => sample(m, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb));
+  const clips = ['Walk', 'Attack', 'Die', 'Idle', ...(m.casts ?? [])];
+  emit(key, part, ix, clips.length * 20, (cb) => sample(m, clips, 20, cb));
 }
 function finish(key, kind, strength) {
   geom[key].glow = strength;
@@ -41,22 +42,68 @@ for (const [i, u] of rules.units.entries()) {
   const m = await getModel(`models/${key}`);
   const hero = i >= 6 && i < 10;
   const lod = `${src}models/${key}.lod`;
+  if (hero) {
+    const spells = rules.champion.spells.slice((i - 6) * 5, (i - 5) * 5).filter((s) => s.animation);
+    m.casts = [...new Set(spells.map((s) => s.animation.clip))];
+    for (const s of spells) {
+      const { animation: a } = s;
+      a.base = 80 + 20 * m.casts.indexOf(a.clip);
+      a.length = m.animations.find((c) => c.name === a.clip).duration;
+    }
+  }
   u.gear = hero ? gear[i - 6] : [];
   for (const [k, prop] of u.gear.entries()) await equip(m, rigs[i - 6].props[k], prop);
   bake(key, m.parts[0], !hero && existsSync(lod) ? read(lod) : null, m);
   u.height = geom[key].max[1] + 0.23;
-  if (hero || i === 14) finish(key, 'units', hero ? rigs[i - 6].bodyGlow : 3.4);
+  if (hero || u.glow) finish(key, 'units', hero ? rigs[i - 6].bodyGlow : u.glow);
   for (const level of ['mass', 'horizon']) {
     const ix = forms.get(`${key}-${level}`);
     if (ix) bake(`${key}-${level}`, m.parts[0], ix, m);
   }
-  const channel = hero || i === 14 ? 2 : 0;
+  const channel = hero || u.glow ? 2 : 0;
   texture(
     `units/${key}/${key === 'walker-a' ? 'BaseColor-1.webp' : `BaseColor-${channel}.webp`}`,
     key,
     hero ? 1024 : 768,
   );
 }
+for (const key of ['basalt', 'schist', 'iceSpire']) {
+  const rock = await getModel(`ground/${key}`);
+  emit(key, rock.parts[0], null, 0);
+  texture(`ground/${key}/BaseColor-0.webp`, key, 256);
+}
+const plate = await getModel('models/iron-shield');
+emit('plate', plate.parts[0], null, 0);
+const wyrm = await getModel('models/frost-wyrm');
+const mouth = wyrm.scene.getObjectByName('Mouth');
+const jaw = [];
+emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
+  sample(wyrm, ['Hover', 'Fly', 'Breath'], 20, (i) => {
+    jaw.push(mouth.getWorldPosition(new T.Vector3()).toArray());
+    cb(i);
+  }),
+);
+texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
+rules.champion.jaw = jaw;
+// Keep clip boundaries in PCM. A seek into an MP3 can bleed into the adjacent strike.
+execFileSync(
+  'ffmpeg',
+  [
+    '-loglevel',
+    'error',
+    '-y',
+    '-i',
+    `${src}sfx/sfx-combat.mp3`,
+    '-ac',
+    '1',
+    '-ar',
+    '32000',
+    '-f',
+    's16le',
+    `${dst}combat.pcm`,
+  ],
+  { windowsHide: true },
+);
 for (const site of rules.buildings) {
   const key = site.key;
   const m = await getModel(`buildings/${key}`);
@@ -74,7 +121,18 @@ for (const site of rules.buildings) {
 }
 write(`${dst}rules.json`, JSON.stringify(rules));
 write(`${dst}geometry.json`, JSON.stringify(geom));
-for (const name of ['portraits-units', 'portraits-buildings', 'icons-stones-status', 'siege2', 'masonry'])
+for (const name of [
+  'portraits-units',
+  'portraits-buildings',
+  'icons-stones-status',
+  'siege2',
+  'masonry',
+  'icons-skills-extra',
+  'icons-lich',
+  'swordmaster',
+  'talents',
+  'icons-combat',
+])
   copy(`${src}icons/2x/${name}.webp`, `${dst + name}.webp`);
 copy(`${src}loading-bg-2x.webp`, `${dst}splash.webp`);
 for (const file of [

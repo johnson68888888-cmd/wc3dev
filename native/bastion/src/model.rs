@@ -8,6 +8,10 @@ pub const SIDE: usize = 192;
 pub const EDGE: f32 = SIDE as f32 / 2.;
 pub const ENEMY: usize = 10;
 pub const HERO: usize = 6;
+pub const GHOUL: usize = 15;
+pub fn is_hero(k: usize) -> bool {
+    (HERO..ENEMY).contains(&k)
+}
 pub const KING: usize = 14;
 pub const CC: usize = 0;
 pub const MILL: usize = 2;
@@ -35,6 +39,9 @@ impl P {
     }
     pub fn center(i: usize) -> Self {
         P((i % SIDE) as f32 - EDGE + 0.5, (i / SIDE) as f32 - EDGE + 0.5)
+    }
+    pub fn along(self, yaw: f32, d: f32) -> Self {
+        self.offset(yaw.sin() * d, yaw.cos() * d)
     }
     pub fn aim(self, p: P) -> f32 {
         (p.0 - self.0).atan2(p.1 - self.1)
@@ -67,16 +74,28 @@ pub struct Body {
     pub burn: u32,
     pub swing: u32,
     pub growth: f32,
+    pub side: u8,
+    pub stun: u32,
+    pub chill: u32,
+    pub rise: u32,
+    pub expiry: u32,
+    pub rank: u8,
+    pub slain: bool,
 }
 impl Body {
+    pub fn heal(&mut self, n: f32) {
+        if self.alive() {
+            self.hp = (self.hp + n).min(self.max);
+        }
+    }
     pub fn alive(&self) -> bool {
         self.hp > 0.
     }
     pub fn ally(&self) -> bool {
-        self.k < ENEMY
+        self.side == 0
     }
     pub fn hero(&self) -> bool {
-        self.ally() && self.k >= HERO
+        self.ally() && is_hero(self.k)
     }
 }
 #[derive(Default, Serialize, Deserialize, Clone)]
@@ -113,6 +132,7 @@ pub struct Missile {
     pub id: u32,
     pub splash: f32,
     pub kind: u8,
+    pub critical: bool,
 }
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Wave {
@@ -139,7 +159,9 @@ pub struct State {
     pub wood: i32,
     pub kills: u32,
     pub deaths: u32,
-    pub xp: u32,
+    pub leader: crate::hero::Champion,
+    pub cues: Vec<crate::effects::Cue>,
+    pub cue_id: u32,
     pub selected: u32,
     pub wave: Wave,
     pub units: Vec<Body>,
@@ -148,6 +170,8 @@ pub struct State {
     pub end: i32,
     pub trees: Vec<Tree>,
     pub heavy: bool,
+    #[serde(default)]
+    pub trial: bool,
     pub hero: Option<usize>,
     pub log: Vec<(u32, String)>,
 }
@@ -169,7 +193,8 @@ impl State {
     }
     pub fn spawn(&mut self, r: &Rules, k: usize, pos: P, sleep: bool) {
         let d = &r.units[k];
-        let growth = if k >= ENEMY && k != KING { self.wave.number.saturating_sub(1) as f32 } else { 0. };
+        let hostile = (ENEMY..=KING).contains(&k);
+        let growth = if hostile && k != KING { self.wave.number.saturating_sub(1) as f32 } else { 0. };
         let hp = d.hp * (1. + growth * r.wave.hp_per_wave);
         let b = Body {
             id: self.next(),
@@ -180,7 +205,8 @@ impl State {
             max: hp,
             growth,
             asleep: sleep,
-            yaw: if k >= ENEMY { pos.aim(P(0., 0.)) } else { 0. },
+            side: hostile as u8,
+            yaw: if hostile { pos.aim(P(0., 0.)) } else { 0. },
             scale: d.scale[0] + self.rand() * (d.scale[1] - d.scale[0]),
             phase: self.rand(),
             ..Body::default()

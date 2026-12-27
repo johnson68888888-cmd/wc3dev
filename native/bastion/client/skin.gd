@@ -13,7 +13,7 @@ const LINE=Color("#b8955a55")
 const CRIMSON=Color("#642720")
 const EMBER=Color("#e58868")
 const BUILD=[0,1,2,11,5,3,4,6,7,0,12]
-const UNIT=[4,6,5,7,0,20,0,1,2,3,9,10,11,12,19]
+const UNIT=[4,6,5,7,0,20,0,1,2,3,9,10,11,12,19,8]
 var root:String
 var game
 var title:FontFile
@@ -38,7 +38,8 @@ func setup(host,folder:String)->void:
  title=face("noto-serif-sc-900")
  brush=face("ma-shan-zheng")
  numbers=face("cinzel-700")
- for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse"]:
+ for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
+  "icons-skills-extra","swordmaster","icons-lich","talents"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
   photos[key]=ImageTexture.create_from_image(img)
@@ -156,7 +157,16 @@ func menu()->void:
  jewel(126,734)
  jewel(622,734)
  tx("坚守指挥中心，抵御九波尸潮，击败尸王。",130,776,22,INK,title)
- frame(Rect2(1080,241,400,502))
+ frame(Rect2(1080,211,400,548))
+ if game.choosing:
+  tx("英雄演练",1280,268,34,TITLE,title,true)
+  tx("满级开场，可加点和选择天赋",1280,316,17,DIM,body,true)
+  for j in 4:
+   var box:=Rect2(1120,353+j*74,320,61)
+   btn("drill"+str(6+j),game.unit_names[6+j],box)
+   portrait(false,6+j,Rect2(1126,358+j*74,51,51))
+  btn("back","返回",Rect2(1120,676,320,45))
+  return
  tx("孤城守卫战",1280,298,33,TITLE,title,true)
  line(1120,342,320)
  jewel(1280,342)
@@ -164,10 +174,11 @@ func menu()->void:
  btn("new","开始战役",Rect2(1120,436,320,67),false,[],true)
  btn("load","继续游戏",Rect2(1120,517,320,49),false,[],false,game.saved)
  line(1120,593,320)
- btn("mass","万军演练",Rect2(1120,620,195,46),false,["万军演练","一万僵尸围攻四千士兵","直接指挥军团，观察大规模交战"])
- btn("quit","退出",Rect2(1325,620,115,46))
- tx("已有本地存档" if game.saved else "暂无战役存档",1280,698,15,DIM,body,true)
- tx("GODOT    /    0.1",1390,854,15,DIM,numbers)
+ btn("mass","万军演练",Rect2(1120,613,154,46),false,["万军演练","一万僵尸围攻四千士兵","直接指挥军团，观察大规模交战"])
+ btn("choose","英雄演练",Rect2(1285,613,155,46))
+ btn("quit","退出",Rect2(1325,681,115,40))
+ tx("已有本地存档" if game.saved else "暂无战役存档",1194,700,15,DIM,body,true)
+ tx("GODOT    /    0.2",1390,854,15,DIM,numbers)
 
 func modal()->void:
  draw_rect(Rect2(0,0,1600,900),Color("#050402a3"))

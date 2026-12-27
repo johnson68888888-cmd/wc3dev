@@ -141,6 +141,7 @@ impl Field {
 }
 const BIN: usize = SIDE / 4;
 pub struct Nearby {
+    pub cloaked: u32,
     head: Vec<usize>,
     next: Vec<usize>,
     pub ids: std::collections::HashMap<u32, usize>,
@@ -150,7 +151,7 @@ fn bucket(x: f32) -> usize {
 }
 impl Default for Nearby {
     fn default() -> Self {
-        Self { head: vec![usize::MAX; BIN * BIN], next: vec![], ids: Default::default() }
+        Self { cloaked: 0, head: vec![usize::MAX; BIN * BIN], next: vec![], ids: Default::default() }
     }
 }
 impl Nearby {
@@ -186,7 +187,7 @@ impl Nearby {
         let mut out = None;
         self.visit(p, range, |j| {
             let u = &units[j];
-            if u.ally() == ally && u.alive() {
+            if u.ally() == ally && u.alive() && u.id != self.cloaked {
                 let d = p.dist2(u.pos);
                 if d <= best && d >= min * min {
                     best = d;

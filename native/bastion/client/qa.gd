@@ -40,6 +40,11 @@ func run(host,path:String)->void:
  game=host
  out=path+"/"
  quick=OS.get_cmdline_user_args().has("quick")
+ if OS.get_cmdline_user_args().has("spells"):
+  await trials()
+  print("HERO QA failures=",failed)
+  game.shutdown(0 if not failed else 1)
+  return
  await shot("native-menu")
  action("new")
  for _n in 100:
@@ -167,6 +172,87 @@ func heroes()->void:
   w.zoom=11.5
   game.controls.aim()
   await shot("native-hero"+str(i))
+  action("learn0")
+  await frames()
+  check(game.s.leader.learned[0]==1 and game.s.leader.points==0,"learn, hero "+str(i))
+  click(Vector2(850,795),MOUSE_BUTTON_RIGHT)
+  check(game.s.leader.auto[0],"autocast enabled")
+  click(Vector2(850,795),MOUSE_BUTTON_RIGHT)
+  check(not game.s.leader.auto[0],"autocast disabled")
+  action("skill0")
+  if i in [6,9]:click(w.pixel(Vector2(game.s.leader.x+3.,game.s.leader.z)))
+  check(game.s.leader.locked and game.s.leader.cd[0]>0,"cast, hero "+str(i))
+  sim.advance(7)
+  game.refresh(true)
+  await shot("native-cast"+str(i))
+  action("talents")
+  await shot("native-gifts"+str(i))
+
+func trials()->void:
+ for i in 4:
+  await frames(4)
+  action("choose")
+  await frames()
+  if i==0:await shot("training-hall")
+  action("drill"+str(6+i))
+  for j in 50:
+   await frames(1)
+   if game.mode=="battle":break
+  if game.mode!="battle":
+   check(false,"open trial")
+   return
+  var w=game.world
+  var sim=game.sim
+  await frames(5)
+  check(game.s.leader.level==10 and game.paused and game.s.foes>70,"start trial %d"%i)
+  action("talents")
+  await frames()
+  action("gift00")
+  check(game.s.leader.gifts[0]==0,"talent")
+  await shot("talents-"+str(i))
+  action("talents")
+  await frames()
+  var start:String=sim.snapshot()
+  for slot in [0,1,4]:
+   check(sim.restore(start),"replay setup")
+   game.enter()
+   await frames()
+   var event:=InputEventKey.new()
+   event.keycode=game.hud.KEYS[slot]
+   event.pressed=true
+   game._input(event)
+   if game.hud.casting>=0:
+    var target:Vector2=w.pixel(Vector2(4.6,13.75))
+    game.hud.pointer=target
+    game.hud.queue_redraw()
+    await frames()
+    click(target)
+   var key:String=w.rules.champion.spells[i*5+slot].key
+   check(game.s.leader.cast==i*5+slot and game.s.leader.cd[slot]>0,"hotkey "+key)
+   var count:=12
+   if key=="frostwyrm":count=36
+   elif key=="flare":count=27
+   elif key=="dash":count=5
+   elif key=="pierce":count=6
+   elif key=="raiseghoul":count=27
+   for j in count:
+    sim.advance(1)
+    game.refresh(true)
+    await frames(1)
+   await shot("spell-"+key)
+   if key=="frostwyrm":
+    check(w.visual.dragon.visible and w.visual.jaw.length()>0. and w.visual.live.path>=1,"jaw to impact")
+    sim.advance(18)
+    game.refresh(true)
+    await shot("spell-fly")
+   if key=="bladestorm":
+    w.voices.sync(game.s,false,1.)
+    check(w.voices.rotor.playing,"storm loop")
+    sim.advance(100)
+    game.refresh(true)
+    await frames()
+    check(not w.voices.rotor.playing,"storm loop ends")
+  game.menu()
 
 func measure()->void:
  var viewport:=get_viewport().get_viewport_rid()

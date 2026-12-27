@@ -89,8 +89,9 @@ impl Sim {
         if b.queue.is_empty() {
             b.trained = 0
         }
-        self.s.gold += r.units[k].gold;
-        self.s.wood += r.units[k].wood;
+        let (g, w) = self.training_cost(r, k);
+        self.s.gold += g;
+        self.s.wood += w;
         Ok(())
     }
     pub fn remove(&mut self, r: &Rules) -> Result<(), &'static str> {
@@ -101,8 +102,9 @@ impl Sim {
         let b = self.s.sites.remove(i);
         let fraction = if b.ready() { r.build.refund } else { r.build.cancel_refund };
         for k in b.queue {
-            self.s.gold += r.units[k].gold;
-            self.s.wood += r.units[k].wood;
+            let (g, w) = self.training_cost(r, k);
+            self.s.gold += g;
+            self.s.wood += w;
         }
         self.s.gold += (fraction * r.buildings[b.k].gold as f32) as i32;
         self.s.wood += (fraction * r.buildings[b.k].wood as f32) as i32;
@@ -167,8 +169,8 @@ impl Sim {
             b.produced += 1;
             self.s.spawn(r, k, p, false);
             self.s.units.last_mut().unwrap().goal = goal;
-            if k >= HERO {
-                self.s.hero = Some(k)
+            if is_hero(k) {
+                self.hero_spawned(r, k)
             }
             self.sound |= 1 << 7;
         }

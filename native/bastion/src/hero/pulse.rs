@@ -1,0 +1,153 @@
+//! Per-tick phase changes, aura effects and pushes that follow a moving hero.
+use super::*;
+impl Sim {
+    pub fn hero_step(&mut self, r: &Rules) {
+        if self.s.hero.is_none() {
+            return;
+        }
+        let t = self.s.step;
+        if let Some(&i) = self.near.ids.get(&self.s.leader.id) {
+            let h = &mut self.s.leader;
+            h.p = self.s.units[i].pos;
+            h.mana = (h.mana + self.sheet.stats.recovery * DT).min(self.sheet.stats.mana);
+            if let Some(mut c) = h.cast {
+                if !c.fired && t >= c.release {
+                    c.fired = true;
+                    h.cast = Some(c);
+                    self.release(r, i, c);
+                }
+                if t >= c.end {
+                    self.s.leader.cast = None;
+                }
+            }
+            if self.s.leader.storm == t
+                && let Some(v) = self.s.skill(r, STORM)
+            {
+                let p = self.s.leader.p;
+                self.s.cue("stormEnd", p, p, v.r, 1.);
+            }
+            self.auras(r);
+            if t.is_multiple_of(4) {
+                self.auto_cast(r)
+            }
+        }
+        self.zones(r);
+        self.dragon(r);
+    }
+    pub fn hero_after_step(&mut self, r: &Rules) {
+        if self.s.hero.is_none() {
+            return;
+        }
+        self.reap_ghouls(r);
+        if self.s.leader.active(self.s.step)
+            && let Some(&i) = self.near.ids.get(&self.s.leader.id)
+        {
+            self.push_wall(r, self.s.units[i].pos);
+        }
+    }
+    fn auras(&mut self, r: &Rules) {
+        let p = self.s.leader.p;
+        let t = self.s.step;
+        let e = &r.champion.perks;
+        if let Some(v) = self.s.skill(r, MEND) {
+            let radius = v.r + self.sheet.aura;
+            for b in &mut self.s.sites {
+                if b.ready() && b.p.dist2(p) <= radius * radius {
+                    b.hp = (b.hp + v.hps * DT).min(r.buildings[b.k].hp);
+                }
+            }
+            if self.sheet.has(Perk::MendBoost) {
+                self.mend(p, radius, e.mend_boost * DT)
+            }
+        }
+        if self.sheet.has(Perk::DeathDecay)
+            && t >= self.s.leader.decay
+            && let Some(v) = self.s.skill(r, DEATH)
+        {
+            let d = e.death_decay;
+            self.s.leader.decay = t + ticks(d.tick);
+            self.area(r, p, v.r + self.sheet.aura, Strike { chill: d.slow, ..Strike::magic(r, d.dps * d.tick) });
+        }
+        if self.s.leader.active(t) && self.sheet.has(Perk::Thorns) && t >= self.s.leader.thorns {
+            let f = e.thorns;
+            self.s.leader.thorns = t + ticks(f.tick);
+            self.area(r, p, f.r, Strike::magic(r, f.dmg));
+            self.s.cue("thorns", p, p, f.r, 0.5);
+        }
+        if self.s.leader.storm > t
+            && let Some(v) = self.s.skill(r, STORM)
+        {
+            if self.sheet.has(Perk::StormPull) {
+                self.vortex(p, e.storm_pull)
+            }
+            if t >= self.s.leader.pulse {
+                self.s.leader.pulse = t + ticks(v.tick);
+                self.area(r, p, v.r, Strike::new(r, STORM, v.dmg * self.sheet.amp[4]));
+                self.s.cue("slash", p, p, v.r, v.tick);
+            }
+        }
+    }
+    fn vortex(&mut self, p: P, e: Effect) {
+        self.near.visit(p, e.r, |i| {
+            let u = &mut self.s.units[i];
+            if u.ally() || !u.alive() || u.k == KING {
+                return true;
+            }
+            let d = u.pos.dist2(p).sqrt();
+            if d >= 1.5 && d <= e.r {
+                let q = u.pos.along(u.pos.aim(p), (e.spd * DT).min(d - 1.2));
+                if self.field.free(q) {
+                    u.pos = q
+                }
+            }
+            true
+        });
+    }
+    fn push_wall(&mut self, r: &Rules, p: P) {
+        let t = self.s.step;
+        let w = &r.champion.shield;
+        let h = &self.s.leader;
+        let start = h.raised + ticks(w.land);
+        if t < start {
+            return;
+        }
+        let (ring, end) = if h.ward > t { (&w.unbowed, h.ward) } else { (&w.bulwark, h.wall) };
+        let blast = t - start < ticks(w.blast) || end - t < ticks(w.burst);
+        let rim = if blast { ring.out + ring.throw } else { ring.out };
+        self.near.visit(p, rim + 3., |i| {
+            let u = &mut self.s.units[i];
+            if u.ally() || !u.alive() || u.k == KING {
+                return true;
+            }
+            let heavy = u.k == 13;
+            let limit = if heavy { ring.out } else { rim } + r.units[u.k].body;
+            let step = if heavy { w.heavy_speed } else { w.speed } * DT;
+            let d = u.pos.dist2(p).sqrt();
+            if d < limit {
+                let yaw = if d < 0.001 { u.yaw } else { p.aim(u.pos) };
+                let q = u.pos.along(yaw, step.min(limit - d));
+                if self.field.free(q) {
+                    u.pos = q
+                }
+            }
+            true
+        });
+    }
+    pub fn rim(&self, r: &Rules, id: u32) -> f32 {
+        let h = &self.s.leader;
+        let w = &r.champion.shield;
+        if h.id != id || id == 0 {
+            return 0.;
+        }
+        if h.ward > self.s.step {
+            w.unbowed.out
+        } else if h.wall > self.s.step {
+            w.bulwark.out
+        } else {
+            0.
+        }
+    }
+    pub fn chilled_speed(&self, r: &Rules, u: &Body) -> f32 {
+        if u.chill > self.s.step { r.champion.spells[FLARE].ranks[0].slow } else { 1. }
+    }
+}

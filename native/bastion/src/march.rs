@@ -24,6 +24,10 @@ impl Sim {
                     }
                 }
             }
+            if u.stun > t || u.rise > t || u.hero() && self.s.leader.busy() {
+                self.s.units[i] = u;
+                continue;
+            }
             if u.asleep {
                 if (t + u.id).is_multiple_of(8)
                     && (self.field.dist[u.pos.cell()] < r.zombie.wake_flow as u16
@@ -41,7 +45,9 @@ impl Sim {
                 let dz = p.1 - u.pos.1;
                 let len = dx.hypot(dz);
                 if len > 0.005 {
-                    let speed = (r.units[u.k].speed * DT).min(len);
+                    let speed =
+                        if u.ally() { self.stats(r, &u).speed } else { r.units[u.k].speed * self.chilled_speed(r, &u) };
+                    let speed = (speed * DT).min(len);
                     delta = delta.offset(dx * speed / len, dz * speed / len);
                     u.yaw = dx.atan2(dz);
                 }
@@ -73,13 +79,14 @@ impl Sim {
             }
         }
         let d = &r.units[u.k];
+        let stats = self.stats(r, u);
         if d.range < 3.
             && !u.hold
-            && self.s.step >= u.swing + ticks(d.rate)
+            && self.s.step >= u.swing + ticks(stats.rate)
             && let Some(i) = self.near.nearest(&self.s.units, u.pos, r.soldier.melee_acquire, 0., false)
         {
             let p = self.s.units[i].pos;
-            if p.dist2(u.pos) > d.range * d.range {
+            if p.dist2(u.pos) > stats.range * stats.range {
                 return Some(p);
             }
         }
@@ -88,6 +95,11 @@ impl Sim {
     fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
         let d = &r.units[u.k];
+        if !u.target_site && u.victim != 0 && u.victim == self.near.cloaked {
+            u.windup = 0;
+            u.due = t;
+            u.victim = 0;
+        }
         if u.windup > 0 {
             u.windup -= 1;
             if u.windup == 0 {
@@ -110,7 +122,8 @@ impl Sim {
         {
             target = Some(self.s.units[i].pos)
         }
-        let soldier = target.is_some_and(|p| u.pos.dist2(p) <= (d.body + r.zombie.reach_soldier).powi(2));
+        let soldier =
+            target.is_some_and(|p| u.pos.dist2(p) <= (d.body + r.zombie.reach_soldier + self.rim(r, u.victim)).powi(2));
         let site = if !soldier && self.field.dist[u.pos.cell()] <= 4 {
             self.field.site_near(u.pos, d.body + r.zombie.reach_building)
         } else {

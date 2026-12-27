@@ -1,6 +1,11 @@
 # Only draw state crosses this boundary. One batch per material and detail level.
 extends "res://geometry.gd"
 const Field=preload("res://field.gd")
+const Visual=preload("res://hero/effects.gd")
+var visual:=Visual.new()
+var current:Dictionary
+const CombatAudio=preload("res://hero/audio.gd")
+var voices:=CombatAudio.new()
 const Marks=preload("res://marks.gdshader")
 var sim
 var rules:Dictionary
@@ -43,6 +48,10 @@ func prepare(dir:String)->void:
  cam.near=.45
  add_child(cam)
  cam.make_current()
+ add_child(voices)
+ voices.prepare(self)
+ add_child(visual)
+ visual.prepare(self)
  for i in 3:
   var ink:=ShaderMaterial.new()
   ink.shader=Marks
@@ -118,7 +127,7 @@ func troops()->void:
   var key:String=u.key
   var variant:String=key+["","-mass","-horizon"][lod]
   if meshes.has(variant):key=variant
-  var color:=Vector3(1.34,1.48,1.65) if k<10 else Vector3(1.,1.05,.91)
+  var color:=Vector3(1.34,1.48,1.65) if k<10 or k==15 else Vector3(1.,1.05,.91)
   for part in [key]+u.gear:
    if not squads.has(part):
     var ink:=material_for(part,false,color)
@@ -134,6 +143,7 @@ func troops()->void:
  upload(fx[2],sim.batch(-1))
 
 func animate(back:float)->void:
+ visual.present(current,back)
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
 
@@ -208,6 +218,7 @@ func preview(k:int,p:Vector2,valid:bool)->void:
  ghost_ink.albedo_color=Color("#5af6b79f") if valid else Color("#fc533a99")
 
 func silence()->void:
+ voices.stop()
  for player in sound:player.stop()
 
 func play(flags:int)->void:

@@ -1,8 +1,12 @@
 //! Release-mode checks run against the same table consumed by Godot.
 use super::*;
+#[path = "hero/tests.rs"]
+mod champion;
+#[path = "hero/traits.rs"]
+mod traits;
 use serde_json::json;
 fn setup() -> (Rules, Sim) {
-    let text = std::fs::read_to_string("out/data/rules.json").expect("run tools/rules.mjs");
+    let text = std::fs::read_to_string("out/data/rules.json").expect("run tools/art.mjs");
     let r = Rules::read(&text);
     let mut g = Sim::default();
     g.start(&r, 3, 1., false);
@@ -178,6 +182,7 @@ fn crowded_splash_does_not_drop_targets() {
         id: 0,
         splash: 3.,
         kind: 15,
+        critical: false,
     });
     run(&mut g, &r, 1);
     assert_eq!(g.s.kills, 151);
