@@ -222,7 +222,12 @@ func trials()->void:
   check(game.s.leader.level==10 and game.paused and game.s.foes>70,"start trial %d"%i)
   game.controls.action("talents")
   await frames()
-  action("gift00")
+  # The first press marks a talent, the second takes it.
+  action("pick0")
+  await frames()
+  check(game.s.leader.gifts[0]==null,"one press only marks a talent")
+  action("pick0")
+  await frames()
   check(game.s.leader.gifts[0]==0,"talent")
   await shot("talents-"+str(i))
   game.controls.action("talents")
