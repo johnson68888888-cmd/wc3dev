@@ -74,6 +74,9 @@ impl Catalog {
     pub fn donors(&self) -> Vec<Value> {
         LANDS.iter().filter_map(|k| self.tables.get("maps", k).ok()).map(|row| row.data.clone()).collect()
     }
+    pub fn land(&self) -> Option<Arc<Land>> {
+        self.tables.land.clone()
+    }
     pub fn lay_out(donors: &[Value], spec: &forge::Spec) -> Result<Land, String> {
         forge::forge(spec, donors)
     }

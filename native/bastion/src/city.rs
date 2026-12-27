@@ -174,6 +174,7 @@ impl Sim {
                 b.left -= 1;
                 b.hp = (b.hp + hp * (1. - r.build.site_hp) / b.time(d, r) as f32).min(hp);
                 if b.left == 0 {
+                    self.s.seats[self.s.acting].record.run.built += 1;
                     if b.k == crate::research::GATE {
                         self.changed = true
                     }

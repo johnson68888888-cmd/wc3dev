@@ -62,9 +62,11 @@ impl Strike {
             return 0.;
         }
         u.credit = Some(seat);
+        u.cause = crate::seats::Cause::Skill;
         u.hit = t;
         let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.armor_extra(r, t));
         let dealt = u.wound(r, t, amt, !self.summon, out);
+        u.hurt += dealt;
         if !u.alive() {
             u.slain = !self.summon
         }

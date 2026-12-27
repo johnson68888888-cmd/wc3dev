@@ -20,6 +20,7 @@ pub struct Entry {
 pub struct Description {
     pub seed: u32,
     pub biome: String,
+    pub spawn: String,
 }
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
 pub struct Expedition {

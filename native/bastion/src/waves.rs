@@ -195,7 +195,10 @@ impl Sim {
             }
             self.release_crew(r, i, None);
             let b = self.s.sites.remove(i);
-            self.s.seats[b.seat].record.ruins += 1;
+            let wave = self.s.phase().number;
+            let record = &mut self.s.seats[b.seat].record;
+            record.ruins += 1;
+            record.run.loses(matches!(b.k, Building::WOOD | Building::STONE | Building::GATE), wave);
             self.s.seats[b.seat].tech.jobs.retain(|j| j.site != b.id);
             self.changed = true;
             self.s.emit(Event::Removed(b.id));
@@ -229,6 +232,12 @@ impl Sim {
         let width = self.s.width();
         let loot_wave = self.s.phase().number;
         self.s.units.retain_mut(|u| {
+            if u.hurt > 0. {
+                if let Some(id) = u.credit {
+                    self.s.seats[id].record.run.dealt += u.hurt
+                }
+                u.hurt = 0.
+            }
             if u.alive() {
                 if u.seat.in_set(foes) && !u.asleep && u.camp == 0 {
                     live = true
@@ -242,6 +251,7 @@ impl Sim {
                 {
                     let owner = &mut self.s.seats[id];
                     owner.kills += 1;
+                    owner.record.run.kills[u.cause as usize] += 1;
                     if self.s.teams.guided(id) && !self.s.teams.guided(u.seat) {
                         let source = if u.camp == 0 { crate::gear::source(u.k) } else { r.units[u.k].spoils.max(2) };
                         owner.kit.loot_roll(

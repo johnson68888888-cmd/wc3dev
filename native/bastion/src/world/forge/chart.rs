@@ -52,7 +52,23 @@ impl Sheet {
 fn code(hex: u32) -> Ink {
     [16, 8, 0].map(|k| f64::from(hex >> k & 255))
 }
+impl Land {
+    pub fn cold(&self) -> bool {
+        self.spec.biome == Biome::Snow
+    }
+    pub fn picture(&self, size: usize) -> Vec<u8> {
+        let home = |i: usize| self.row["home"][i].as_f64().unwrap_or_default();
+        let camp = (self.spec.spawn != Spawn::Pick).then(|| (home(0), home(1)));
+        self.board.chart(size, self.spec.seed, self.cold(), camp)
+    }
+}
 impl Board {
+    /// The chart of a battlefield in the tables.
+    pub fn painted(&self, r: &crate::rules::Rules, size: usize) -> Vec<u8> {
+        let d = &r.maps[self.key];
+        let camp = (d.map.spawn != "pick").then(|| (d.home.0.into(), d.home.1.into()));
+        self.chart(size, d.map.seed, d.map.biome == "snow", camp)
+    }
     /// `size` texels a side. The roads are drawn when the camp is known beforehand.
     pub fn chart(&self, size: usize, seed: u32, cold: bool, camp: Option<(f64, f64)>) -> Vec<u8> {
         let cells = self.n;

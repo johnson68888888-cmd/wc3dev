@@ -74,7 +74,9 @@ impl Sim {
             Action::World(cmd) => {
                 let placed = matches!(cmd, Order::Build { .. } | Order::Rampart { .. });
                 let removed = matches!(cmd,Order::Remove{site} if site==self.ui.site);
+                self.settle();
                 self.submit(r, self.s.acting, cmd)?;
+                self.settle();
                 if placed {
                     self.focus(self.s.sites.last().unwrap().id)
                 }

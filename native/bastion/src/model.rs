@@ -122,6 +122,11 @@ pub struct Body {
     pub winter: u32,
     #[serde(default)]
     pub ash: bool,
+    /// Who struck last and what the hero dealt in this step, for the end screen.
+    #[serde(skip)]
+    pub cause: crate::seats::Cause,
+    #[serde(skip)]
+    pub hurt: f32,
 }
 impl Body {
     pub fn heal(&mut self, n: f32) {
