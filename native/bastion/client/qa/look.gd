@@ -117,7 +117,7 @@ func pace()->void:
  action("mass")
  if not await enter("pace"):return
  await step(320)
- for z in [14.,22.,29.5,31.]:
+ for z in [14.,22.,29.5,31.,41.,43.]:
   await clocked("line",Vector2(-57.,-3.),z)
  await leave()
 
@@ -155,6 +155,60 @@ func land(map:int,id:String,sky:=0)->void:
   await view("night-mid",home,52.)
  await leave()
 
+# Plays for real and reads the buses, so a silent track or a missing recording shows up without anybody listening.
+func listen(id:String,seconds:float)->Dictionary:
+ var top:={"Units":-200.,"Nature":-200.,"Music":-200.}
+ game.paused=false
+ var before:int=w.scape.played
+ var until:=Time.get_ticks_msec()+int(seconds*1000.)
+ while Time.get_ticks_msec()<until:
+  await frames(1)
+  for bus in top:top[bus]=maxf(top[bus],AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index(bus),0))
+ game.paused=true
+ var beds:Array=w.scape.beds.keys().filter(func(k):return w.scape.beds[k].playing)
+ print("MEASURE sound ",id," played=",w.scape.played-before," mood=",w.scape.mood," beds=",beds," peaks=",top)
+ return top
+
+func sounds()->void:
+ action("mass")
+ if not await enter("mass"):return
+ for u in w.scape.book.units:
+  for act in w.scape.ACTS:check(w.scape.clip(u[act]).get_length()>.05,"recording "+u[act])
+ for id in w.scape.book.clips:check(w.scape.clip(id).get_length()>.02,"cut "+id)
+ w.focus=Vector2.ZERO
+ w.zoom=40.
+ var began:=Time.get_ticks_usec()
+ for i in 100:w.scape.bodies()
+ var a:=Time.get_ticks_usec()
+ for i in 20:w.scape.survey(game.s)
+ print("MEASURE sound cost bodies us=",(a-began)/100," survey us=",(Time.get_ticks_usec()-a)/20)
+ var loud:=await listen("mass",7.)
+ check(loud.Units>-24. and w.scape.mood=="tense","fighters are heard over tense music")
+ await leave()
+ check(w.scape.beds.values().all(func(s):return not s.playing),"menu is silent")
+ for map in [0,2,3]:
+  action("new")
+  await frames()
+  action("plot"+str(map))
+  await frames()
+  if map>1:action("weather"+str(map-1))
+  await frames()
+  action("found")
+  if not await enter("land"):return
+  game.order({"op":"select","lo":[w.focus.x-30.,w.focus.y-30.],"hi":[w.focus.x+30.,w.focus.y+30.],"add":false})
+  await frames(4)
+  game.refresh(true)
+  await frames(2)
+  check(game.s.count>0 and w.scape.mouth.playing,"selection reply")
+  var heard:=await listen("map"+str(map),5.)
+  check(heard.Nature>-50. and heard.Music>-50.,"landscape and music")
+  check(w.scape.mood=="calm","calm by day")
+  if game.s.count>0:
+   w.scape.mouth.stop()
+   game.order({"op":"move","p":[w.focus.x+6.,w.focus.y],"kind":"move","queued":false})
+   check(w.scape.mouth.playing,"order reply")
+  await leave()
+
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -165,6 +219,7 @@ func run(host,path:String)->void:
  if wants("five"):await calamities()
  if picks.has("moves"):await moves()
  if picks.has("pace"):await pace()
+ if picks.has("sound"):await sounds()
  if picks.has("country"):await country()
  if picks.has("loot"):await loot()
  if wants("ring"):await land(0,"ring")

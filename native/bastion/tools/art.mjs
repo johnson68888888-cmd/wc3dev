@@ -218,3 +218,4 @@ for (const [key, [start, len]] of Object.entries(baker('sounds'))) {
     { windowsHide: true },
   );
 }
+await import('./soundscape.mjs');

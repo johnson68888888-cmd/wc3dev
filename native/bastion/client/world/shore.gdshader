@@ -8,6 +8,10 @@ uniform float seconds;
 uniform vec3 haze : source_color;
 varying vec2 p;
 void vertex(){p=VERTEX.xz;}
+// Two crossing trains of short ripples. Broad slopes would mirror the sun in sheets.
+float ripples(vec2 q,float t){
+ return grain(q*vec2(1.9,2.6)+vec2(.8,-.35)*t)*.6+grain(q*vec2(4.6,3.4)-vec2(.5,.9)*t)*.4;
+}
 void fragment(){
  float t=seconds;
  vec2 uv=map_uv(p);
@@ -42,8 +46,10 @@ void fragment(){
  float remote=smoothstep(0.,110.,land);
  ALBEDO*=1.-remote;
  EMISSION=haze*remote;
- ROUGHNESS=mix(.52,.3,far);
- SPECULAR=mix(.08,.22,far)*faded*(1.-remote);
- vec3 chop=vec3(offset.x*.3*(.35+.65*far),1.,offset.y*.3*(.35+.65*far)+.12*(spec-.5)*far);
+ ROUGHNESS=mix(.55,.4,far);
+ SPECULAR=mix(.08,.17,far)*faded*(1.-remote);
+ float level=ripples(p,t);
+ vec2 tilt=vec2(ripples(p+vec2(.14,0.),t),ripples(p+vec2(0.,.14),t))-level;
+ vec3 chop=vec3(-tilt.x*(.35+.5*swell)*far-offset.x*.05,1.,-tilt.y*(.35+.5*swell)*far-offset.y*.05);
  NORMAL=normalize((VIEW_MATRIX*vec4(normalize(chop),0.)).xyz);
 }

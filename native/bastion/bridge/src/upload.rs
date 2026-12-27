@@ -26,17 +26,58 @@ impl Uploads {
         out.as_mut_slice().copy_from_slice(source);
         out.clone()
     }
-    /// Only what stands within `reach` of the camera's focus. The tag keeps a soldier's shade while the list changes.
-    pub fn nearby(source: &[f32], x: f32, z: f32, reach: f32) -> PackedFloat32Array {
+    /// Only what stands within `reach` of the camera's focus and at `band` metres from the eye. The tag keeps a soldier's shade while the list changes.
+    pub fn nearby(source: &[f32], focus: Vector2, reach: f32, eye: Vector3, band: Vector2) -> PackedFloat32Array {
+        let (from, to) = (band.x * band.x, band.y * band.y);
         let mut out = Vec::with_capacity(source.len());
         for (i, row) in source.chunks_exact(16).enumerate() {
-            let (dx, dz) = (row[3] - x, row[11] - z);
-            if dx * dx + dz * dz <= reach * reach {
+            let (dx, dz) = (row[3] - focus.x, row[11] - focus.y);
+            let away = eye.distance_squared_to(Vector3::new(row[3], row[7], row[11]));
+            if dx * dx + dz * dz <= reach * reach && away >= from && away < to {
                 out.extend_from_slice(row);
                 *out.last_mut().unwrap() += 16. * (1 + i % 16) as f32;
             }
         }
         out.into()
+    }
+    /// The nearest fighter of each kind that starts a stride, a blow, a wound or a fall in this step: `[kind, act, x, y, z]` rows.
+    pub fn heard<'a>(batches: impl Iterator<Item = &'a [f32]>, focus: Vector2, reach: f32) -> PackedFloat32Array {
+        let mut out = vec![];
+        for (k, source) in batches.enumerate() {
+            let mut best = [(reach * reach, None); 4];
+            for row in source.as_chunks::<16>().0 {
+                let act = match row[12] {
+                    v if (20. ..22.).contains(&v) => 1,
+                    v if (40. ..41.5).contains(&v) => 3,
+                    _ if row[15] % 2. > 0.7 => 2,
+                    v if (0. ..1.5).contains(&v) || (9.5..11.).contains(&v) => 0,
+                    _ => continue,
+                };
+                let away = (row[3] - focus.x).powi(2) + (row[11] - focus.y).powi(2);
+                if away < best[act].0 {
+                    best[act] = (away, Some(row))
+                }
+            }
+            for (act, (_, row)) in best.into_iter().enumerate() {
+                if let Some(row) = row {
+                    out.extend_from_slice(&[k as f32, act as f32, row[3], row[7], row[11]])
+                }
+            }
+        }
+        out.into()
+    }
+    /// How loud the horde around the camera is, and how many of it press the given homes.
+    pub fn threat(dots: &[f32], focus: Vector2, reach: f32, homes: &[Vector2], radius: f32) -> Vector2 {
+        let mut out = Vector2::ZERO;
+        for &[x, z, friend] in dots.as_chunks::<3>().0 {
+            if friend != 0. {
+                continue;
+            }
+            let p = Vector2::new(x, z);
+            out.x += (1. - p.distance_squared_to(focus) / (reach * reach)).max(0.).powi(2);
+            out.y += homes.iter().any(|h| p.distance_squared_to(*h) < radius * radius) as u8 as f32;
+        }
+        out
     }
     pub fn active(&mut self, frame: &Frame) -> PackedInt32Array {
         let out = &mut self.active;

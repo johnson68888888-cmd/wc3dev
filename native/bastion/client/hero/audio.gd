@@ -108,11 +108,13 @@ func sync(state:Dictionary,paused:bool,rate:float)->void:
   rotor.stop()
   loop_id=-1
  rotor.stream_paused=paused
+ host.scape.follow(state,paused,tempo)
 
 func trigger(e:Dictionary)->void:
  if host.muted:return
  var key:String=e.key
  var id:String=key if atlas.has(key) else MAP.get(key,"cast-"+key)
+ host.scape.invoke(key)
  if key=="focus":id=host.rules.champion.spells[int(e.radius)].draw
  var q:=Vector2(e.p[0],e.p[1])
  var level:float=-14. if key in ["slash","claw","summon"] else -7.

@@ -42,7 +42,7 @@ func setup(actors,meta)->void:
  sky=atlas.sky
  env.background_color=HAZE[int(atlas.cold)]
  if sky==3:
-  env.volumetric_fog_density=.008
+  env.volumetric_fog_density=.004
   env.volumetric_fog_albedo=Color("#c5cbd0")
   env.volumetric_fog_length=140.
  elif sky>0:
@@ -339,6 +339,8 @@ func flow(actors,t:float)->void:
  if atlas!=null:
   extras.update(actors,t)
   monuments.animate(t)
+ # The veil is as thick from high above as from close by, so a blizzard never hides the map.
+ if sky==3 and prior!=actors.zoom:env.volumetric_fog_density=minf(.007,.2/actors.zoom)
  if anchor.distance_squared_to(actors.focus)>4. or prior!=actors.zoom:
   anchor=actors.focus
   prior=actors.zoom

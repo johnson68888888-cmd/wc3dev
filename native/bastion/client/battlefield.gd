@@ -11,6 +11,7 @@ var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
 var voices:=CombatAudio.new()
+var scape:=preload("res://world/soundscape.gd").new()
 const Marks=preload("res://marks.gdshader")
 var sim
 var field
@@ -58,6 +59,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  cam.make_current()
  add_child(voices)
  voices.prepare(self)
+ add_child(scape)
+ scape.prepare(self)
  add_child(visual)
  visual.prepare(self)
  add_child(watch)
@@ -135,8 +138,10 @@ func upload(node:MultiMeshInstance3D,buf:PackedFloat32Array)->void:
  if m.instance_count!=n:m.instance_count=n
  m.buffer=buf
 
+# Bodies nearer to the eye than this are drawn in full. Past it the crowd mesh looks the same.
+const FINE:=30.
 func detail()->int:
- return 2 if zoom>92 else (1 if zoom>30. else 0)
+ return 2 if zoom>92 else (1 if zoom>42. else 0)
 
 # Close up, only the soldiers around the view are drawn. The margin covers their shadows and a short pan.
 func reach()->float:
@@ -144,7 +149,7 @@ func reach()->float:
 
 func stale()->bool:
  if detail()!=previous_detail:return true
- return previous_detail==0 and (Vector2(gathered.x,gathered.y).distance_to(focus)>7. or reach()>gathered.z+5.)
+ return previous_detail==0 and (Vector2(gathered.x,gathered.y).distance_to(focus)>4. or absf(reach()-gathered.z)>3.)
 
 var hide_marks:=false
 
@@ -171,12 +176,38 @@ func troops()->void:
   var buf:PackedFloat32Array=sim.batch(k)
   if buf.is_empty():continue
   if rules.units[k].wild!="core:none":visual.actor_marks(k,buf)
-  if lod==0:buf=sim.nearby(k,focus,gathered.z)
+  if lod==0:
+   split(k)
+   continue
   for part in roster[k][lod]:
    if not squads.has(part):ensure_part(self,k,part)
    upload(squads[part],buf)
  markers(hide_marks)
  upload(fx[2],sim.batch(-1))
+
+# Each soldier gets the mesh its own distance calls for, so nothing changes shape across the whole screen at once.
+func split(k:int)->void:
+ var eye:=cam.position
+ var full:Array=roster[k][0]
+ var crowd:Array=roster[k][1]
+ var everyone:PackedFloat32Array
+ var close:PackedFloat32Array
+ var rest:PackedFloat32Array
+ if full!=crowd:
+  close=sim.nearby(k,focus,gathered.z,eye,Vector2(0.,FINE))
+  rest=sim.nearby(k,focus,gathered.z,eye,Vector2(FINE,1e5))
+ for i in full.size():
+  if full[i]==crowd[i]:
+   if everyone.is_empty():everyone=sim.nearby(k,focus,gathered.z,eye,Vector2(0.,1e5))
+   present_part(k,full[i],everyone)
+  else:
+   present_part(k,full[i],close)
+   present_part(k,crowd[i],rest)
+
+func present_part(k:int,part:String,buf:PackedFloat32Array)->void:
+ if buf.is_empty():return
+ if not squads.has(part):ensure_part(self,k,part)
+ upload(squads[part],buf)
 
 func animate(back:float)->void:
  if curses:curses.present(current,back)
@@ -293,10 +324,11 @@ func preview(k:int,p:Vector2,valid:bool,vertical:=false)->void:
 
 func silence()->void:
  voices.stop()
+ scape.stop()
  for player in sound.values():player.stop()
 
 func play(key:String)->void:
- if muted:return
+ if muted or scape.covers(key):return
  var now:=Time.get_ticks_msec()
  if now-last_sound[key]>130 and not sound[key].playing:
   last_sound[key]=now

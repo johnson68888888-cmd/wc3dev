@@ -12,6 +12,19 @@ func picture(key:String)->Texture2D:
  if not surfaces.has(key):surfaces[key]=super.picture(key)
  return surfaces[key]
 
+# Decode many pictures at once on the worker pool. The textures themselves are made here, on the main thread.
+func prefetch(keys:Array)->void:
+ var wanted:=keys.filter(func(k):return not surfaces.has(k))
+ var images:=[]
+ images.resize(wanted.size())
+ if wanted.is_empty():return
+ var job:=WorkerThreadPool.add_group_task(func(i:int):
+  var img:=Image.load_from_file(folder+wanted[i]+".png")
+  img.generate_mipmaps()
+  images[i]=img,wanted.size(),-1,true)
+ WorkerThreadPool.wait_for_group_task_completion(job)
+ for i in wanted.size():surfaces[wanted[i]]=ImageTexture.create_from_image(images[i])
+
 func tex(key:String)->Texture2D:
  var img:=Image.load_from_file(folder+key+".webp")
  img.generate_mipmaps()

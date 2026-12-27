@@ -26,6 +26,12 @@ func prepare(host,meta:Dictionary)->void:
   ink.set_shader_parameter("metal",Color.hex((int(color)<<8)|255))
   for k in ["base","middle","highlight","side"]:ink.set_shader_parameter(k,letter[k])
   metals.append(ink)
+ var skins:={}
+ for row in rows:
+  for part in row.parts:
+   if part.key!="brazier":
+    for kind in ["","-n","-orm"]:skins[part.key+kind]=true
+ view.prefetch(skins.keys())
  for row in rows:build(row)
 
 func form(key:String)->Mesh:

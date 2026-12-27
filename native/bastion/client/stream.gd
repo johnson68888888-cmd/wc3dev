@@ -50,6 +50,7 @@ func launch_world(start:Dictionary)->bool:
 func order(data:Dictionary,success:Callable=Callable())->bool:
  var host=self
  var line:=JSON.stringify(data)
+ world.scape.ordered(data)
  if threaded:
   var id:int=sim.submit(line)
   if not id:return false

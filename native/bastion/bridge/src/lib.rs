@@ -24,6 +24,12 @@ impl BastionSim {
     fn core(&self) -> &Session {
         self.core.as_ref().expect("configure before use")
     }
+    fn rows(&self, index: i32) -> &[f32] {
+        match &self.live {
+            Some(l) => l.frame.batch(index),
+            None => self.core().batch(index),
+        }
+    }
     fn core_mut(&mut self) -> &mut Session {
         self.core.as_mut().expect("configure before use")
     }
@@ -214,12 +220,16 @@ impl BastionSim {
         self.uploads.batch(&l.frame, index)
     }
     #[func]
-    fn nearby(&self, index: i32, focus: Vector2, reach: f32) -> PackedFloat32Array {
-        let source = match &self.live {
-            Some(l) => l.frame.batch(index),
-            None => self.core().batch(index),
-        };
-        upload::Uploads::nearby(source, focus.x, focus.y, reach)
+    fn nearby(&self, index: i32, focus: Vector2, reach: f32, eye: Vector3, band: Vector2) -> PackedFloat32Array {
+        upload::Uploads::nearby(self.rows(index), focus, reach, eye, band)
+    }
+    #[func]
+    fn heard(&self, kinds: i32, focus: Vector2, reach: f32) -> PackedFloat32Array {
+        upload::Uploads::heard((0..kinds).map(|k| self.rows(k)), focus, reach)
+    }
+    #[func]
+    fn threat(&self, focus: Vector2, reach: f32, homes: PackedVector2Array, radius: f32) -> Vector2 {
+        upload::Uploads::threat(self.rows(-3), focus, reach, homes.as_slice(), radius)
     }
     #[func]
     fn felled(&mut self) -> PackedInt32Array {
