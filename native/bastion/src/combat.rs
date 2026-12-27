@@ -165,7 +165,8 @@ impl Sim {
             }
             let stats = self.stats(r, &u);
             if u.hp < u.max {
-                self.s.units[i].heal(stats.regen * DT)
+                let rest = self.rest(r, &u);
+                self.s.units[i].heal((stats.regen + rest) * DT)
             }
             if u.condition.casting > t
                 || u.hero()
