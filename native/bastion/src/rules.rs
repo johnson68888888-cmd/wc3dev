@@ -86,6 +86,13 @@ pub struct Cost {
 pub struct Store {
     pub gold: [i32; 2],
     pub wood: [i32; 2],
+    pub barter: Barter,
+}
+/// `rate` of one good buys one of the other, a lot of `lot` of the store at a time.
+#[derive(Deserialize)]
+pub struct Barter {
+    pub rate: i32,
+    pub lot: f32,
 }
 #[derive(Deserialize)]
 pub struct Soft {

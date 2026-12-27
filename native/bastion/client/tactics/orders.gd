@@ -41,7 +41,6 @@ func press_select(p:Vector2)->void:
  ui.origin=p
 
 func select_at(p:Vector2,add:bool)->void:
- ui.roster_page=0
  var box:=Rect2(ui.origin,p-ui.origin).abs()
  if box.size.x>=SLIP or box.size.y>=SLIP:
   game.order({"op":"drag","window":cone(box.grow_individual(.5,.5,.5,.5)),"add":add})

@@ -46,12 +46,6 @@ func place(k:int)->bool:
   return false
  var w=game.world
  await centre(p-Vector2(0,1.45),17.)
- if game.hud.tab!=0:
-  action("tab0")
-  await frames()
- if game.hud.build_page!=floori(Ids.plans.find(k)/float(game.hud.PAGE)):
-  action("catalog")
-  await frames()
  action("build"+str(k))
  await frames()
  var n:int=game.s.sites.size()
@@ -109,12 +103,10 @@ func parade()->void:
   for part in w.roster[k][w.detail()]:
    check(w.squads.has(part) and w.squads[part].visible,"deployed "+part)
  await shot("hire-roster")
- for i in 3:
-  action("next_roster")
-  await frames()
- check(game.hud.roster_page==3,"stable roster pages")
+ check(game.hud.scroll(Vector2(600,game.hud.tall-100.),9) and game.hud.roll_row>0,"the wheel turns the group's rows")
+ await frames()
  await shot("hire-roster-last")
- action("roster"+str(Ids.unit("hire-arcane-lord")))
+ game.controls.action("roster"+str(Ids.unit("hire-arcane-lord")))
  await frames()
  check(game.s.count==1 and game.s.unit.k==Ids.unit("hire-arcane-lord"),"filter by contract")
  for z in [62.,118.]:await centre(center,z)
@@ -146,7 +138,7 @@ func exercise()->void:
  check(float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"unique queue")
  check(game.save_game(),"save pact")
  await shot("hire-thread")
- action("cancel")
+ action("recede0")
  await frames()
  check(not float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"released contract")
  hotkey(KEY_L)

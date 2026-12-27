@@ -1,6 +1,15 @@
 # Input-driven integrated checks. Start with a funded sandbox so fees do not hide later tiers.
 extends "res://qa.gd"
 
+# Picks a study on the technology page and starts it.
+func learn(id:String)->void:
+ if not game.hud.academy:game.controls.action("academy")
+ await frames()
+ game.controls.action("study:"+id)
+ await frames()
+ action("study_go")
+ await frames()
+
 func hotkey(code:Key)->void:
  var e:=InputEventKey.new()
  e.pressed=true
@@ -12,11 +21,6 @@ func page()->void:
  game.selection_tab()
  game.hud.queue_redraw()
  await frames()
-
-func study(id:String)->void:
- action("study:"+id)
- await frames()
- action("study_go")
 
 func play(n:int)->void:
  game.sim.advance(n)
@@ -64,19 +68,17 @@ func run(host,path:String)->void:
  await frames()
  check(game.hud.academy,"F3")
  var gold:float=game.s.gold
- await study("0_1")
- await frames()
+ await learn("0_1")
  check(game.s.tech.jobs.size()==1,"begin")
  action("abandon")
  await frames()
  check(game.s.tech.jobs.is_empty() and game.s.gold==gold,"refund")
  for n in range(1,3):
-  await study("0_%d"%n)
+  await learn("0_%d"%n)
   await play(300)
   check(game.s.tech.levels[0]==n,"study %d"%n)
  await shot("native-tech")
- await study("0_3_1")
- await frames()
+ await learn("0_3_1")
  check(game.save_game(),"save in research")
  var frozen:String=sim.snapshot()
  await play(340)
@@ -86,7 +88,7 @@ func run(host,path:String)->void:
  check(game.s.tech.picked[0]==1 and game.s.bonus.rate<1.,"specialization")
  hotkey(KEY_F3)
  await frames()
- await study("3_1")
+ await learn("3_1")
  await shot("native-doctrine")
  hotkey(KEY_ESCAPE)
  game.controls.action("all")
@@ -119,21 +121,16 @@ func run(host,path:String)->void:
  action("upgrade")
  await play(220)
  check(game.selected().k==Ids.site("gate") and not game.selected().vertical,"gate")
- action("catalog")
- await frames()
  action("build"+str(Ids.site("gate")))
  hotkey(KEY_R)
  click(w.pixel(Vector2(-9.5,1.5)))
  await play(340)
  check(game.selected().k==Ids.site("gate") and game.selected().vertical,"rotated gate")
  await shot("native-rampart")
- action("catalog")
- await frames()
  action("build"+str(Ids.site("house")))
  click(w.pixel(Vector2(-5.5,1.5)))
  await play(210)
- await page()
- action("project13")
+ game.controls.action("project13")
  await frames()
  action("study_go")
  await play(560)
@@ -141,8 +138,6 @@ func run(host,path:String)->void:
  await shot("native-project")
  hotkey(KEY_F3)
  await shot("native-house")
- action("catalog")
- await frames()
  action("build"+str(Ids.site("brazier")))
  click(w.pixel(Vector2(3.5,4.5)))
  await play(180)

@@ -102,7 +102,7 @@ func acknowledge(task:Dictionary,reason:String)->bool:
   if reason.is_empty():task.tally.ok=true
   if task.tally.left>0 or task.tally.ok:return true
  if reason!="":
-  hud.say(reason)
+  hud.say(reason,"warn")
   world.play("deny")
   return false
  if task.op=="saved":

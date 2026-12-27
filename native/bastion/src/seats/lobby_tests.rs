@@ -155,7 +155,7 @@ fn minimap_flags_and_ally_reports_cannot_reveal_hidden_rivals() {
     let team_rgb = g.s.mode.slot(target).color;
     v.pack(&g, &r);
     let pixels = g.map_pixels(&r, &v.dots);
-    assert_eq!(&pixels[off..off + 4], &[11, 13, 16, 255]);
+    assert_eq!(&pixels[off..off + 4], &[7, 6, 5, 255]);
     assert_eq!(v.flags.len() / 16, g.s.soldier_count() + 1);
     let report: serde_json::Value = serde_json::from_str(&g.summary(&r)).unwrap();
     assert_eq!(report["sites"].as_array().unwrap().len(), 1);

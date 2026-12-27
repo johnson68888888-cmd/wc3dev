@@ -1,4 +1,5 @@
 //! Send contiguous instance transforms and bounded contact lists. The HUD reads a small summary at its own rate.
+mod console;
 mod flags;
 use crate::math;
 use crate::{game::Sim, model::*};
@@ -22,6 +23,8 @@ pub struct View {
     pub flags: Vec<f32>,
     pub dots: Vec<f32>,
     pub fires: Vec<f32>,
+    /// The selected fighters in display order, `console::ROLL` floats each.
+    pub roll: Vec<f32>,
     pub survey: crate::probe::Survey,
 }
 impl View {
@@ -126,6 +129,7 @@ impl View {
                 self.actor(g, r, &u, y);
             }
         }
+        self.roll_call(g, r);
         for m in g.s.shots.iter().rev().take(512) {
             let span = (m.due - m.fired) as f32;
             let f = (tick - m.fired) as f32 / span;
@@ -190,11 +194,12 @@ impl Sim {
         let mut n = 0;
         let mut first = Value::Null;
         let mut led = false;
+        let mut muster = console::Muster::default();
         let mut groups = crate::tactics::Roster::default();
         let mut foes = 0;
         let mut totals = [0; crate::seats::CAPACITY];
         let multi = s.combined();
-        for u in &s.units {
+        for (index, u) in s.units.iter().enumerate() {
             if !u.alive() {
                 continue;
             }
@@ -210,13 +215,14 @@ impl Sim {
             }
             if marked {
                 roster[u.k.index()] += 1;
+                muster.include(u, index);
                 hp += u.hp;
                 max += u.max;
                 // A mixed company shows the card of the kind the player turned to.
                 let lead = !led && self.ui.lead == Some(u.k);
                 if n == 0 || lead {
                     led |= lead;
-                    first = json!({"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"rest":self.rest(r,u),"score":u.score})
+                    first = self.dossier(r, u)
                 }
                 n += 1;
             }
@@ -228,7 +234,7 @@ impl Sim {
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
    "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.phase().direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
         let extra = json!({"company":s.company(r,totals),"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
-   "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon});
+   "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon,"console":self.console(r,&muster)});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
         }

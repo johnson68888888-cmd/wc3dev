@@ -57,15 +57,19 @@ func signed(v:float,digits:=0,unit:="")->String:
  if s.contains("."):s=s.rstrip("0").trim_suffix(".")
  return ("-" if v<0. else "+")+s+unit
 
-func rich_tip(box:Rect2,d:Dictionary)->void:
- # Shown after a short rest, at once while moving from one control to the next.
+# Shown after a short rest, at once while moving from one control to the next.
+func ripe(box:Rect2)->bool:
  var now:=Time.get_ticks_msec()
  if box!=ripe_spot:
   ripe_spot=box
   ripe_since=now if now-ripe_last>400 else now-300
   if ripe_since==now:get_tree().create_timer(.31).timeout.connect(queue_redraw)
- if now-ripe_since<300 and not game.qa:return
+ if now-ripe_since<300 and not game.qa:return false
  ripe_last=now
+ return true
+
+func rich_tip(box:Rect2,d:Dictionary)->void:
+ if not ripe(box):return
  var tint:Color=d.get("color",TITLE)
  var parts:=[]
  var head:Array=fold(d.title,TIP_TEXT-(30. if d.has("key") else 0.),13)

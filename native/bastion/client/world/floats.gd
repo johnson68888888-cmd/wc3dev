@@ -167,7 +167,8 @@ func panel(title:String,lines:Array)->void:
  var high:=38.+lines.size()*17.
  var at:Vector2=ui.pointer+Vector2(15.,15.)
  if at.x+w>size.x-6.:at.x=ui.pointer.x-15.-w
- if at.y+high>size.y-6.:at.y=ui.pointer.y-15.-high
+ # The console is drawn over this layer.
+ if at.y+high>size.y-277.*ui.bar_fit()-6.:at.y=ui.pointer.y-15.-high
  var box:=Rect2(at.round(),Vector2(w,high))
  for i in 4:draw_rect(box.grow(1.+i*2.5),Color(0,0,0,.13))
  draw_polygon(PackedVector2Array([box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]),

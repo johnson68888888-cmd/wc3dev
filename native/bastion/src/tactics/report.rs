@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 pub struct Roster {
     counts: [u32; 9],
     picked: [u32; 9],
+    life: [[f32; 2]; 9],
+    kinds: [std::collections::BTreeMap<crate::kinds::UnitKind, u32>; 9],
     x: f32,
     z: f32,
     first: u32,
@@ -62,6 +64,9 @@ impl Roster {
             let index = mask.trailing_zeros() as usize;
             self.counts[index] += 1;
             self.picked[index] += marked as u32;
+            self.life[index][0] += u.hp;
+            self.life[index][1] += u.max;
+            *self.kinds[index].entry(u.k).or_default() += 1;
             mask &= mask - 1;
         }
     }
@@ -96,6 +101,8 @@ impl Roster {
                 line.push(json!([Intent::Patrol, p.back.anchor.0, p.back.anchor.1]))
             }
         }
+        let life = self.life.map(|[now, most]| now / most.max(1.));
+        let kinds = self.kinds.map(|m| m.into_iter().collect::<Vec<_>>());
         let d = n.max(1) as f32;
         for b in s.sites.iter().filter(|b| b.seat == s.acting && b.hp > 0.) {
             let mut mask = g.ui.squads.get(&b.id).copied().unwrap_or(0) & 511;
@@ -106,6 +113,6 @@ impl Roster {
                 mask &= mask - 1;
             }
         }
-        json!({"wards":g.ui.wards,"lead":g.ui.lead,"groups":self.counts,"target":target,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line,"trails":self.trails})
+        json!({"wards":g.ui.wards,"lead":g.ui.lead,"groups":self.counts,"target":target,"marked":self.picked,"life":life,"kinds":kinds,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line,"trails":self.trails})
     }
 }

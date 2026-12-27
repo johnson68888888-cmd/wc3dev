@@ -51,9 +51,9 @@ func digit(e:InputEventKey)->bool:
  if i<0:return false
  var squad_there:bool=i<9 and game.s.orders.groups[i]>0
  var c:=chosen()
- var listed:bool=ui.placing>=0 or ui.tab==0 and (c[0]+c[1]>0 or not squad_there)
- var place:String=ui.cell_action(i) if listed and not e.shift_pressed and not e.ctrl_pressed else ""
- if place.begins_with("build"):action(place)
+ var listed:bool=ui.placing>=0 or ui.build_shown() and (c[0]+c[1]>0 or not squad_there)
+ var k:int=ui.build_at(i) if listed and not e.shift_pressed and not e.ctrl_pressed else -1
+ if k>=0:ui.ask_build(k)
  elif i<9:squad(i+1,e.ctrl_pressed,e.shift_pressed)
  return true
 
@@ -75,6 +75,8 @@ func key(e:InputEventKey)->void:
   return
  if id=="load":action("load")
  if game.dialog:return
+ # The open building page and the group grid have keys of their own.
+ if not game.s.company.watch and not ui.academy and ui.console_key(e):return
  match id:
   "bare":
    cancel()
@@ -105,8 +107,6 @@ func key(e:InputEventKey)->void:
   return
  if ui.academy:return
  if not ui.clear_view and gear_keys(id):return
- # The console may keep keys of its own, such as those of its building pages.
- if ui.has_method("console_key") and ui.console_key(e):return
  if ui.placing==Ids.site("gate") and ui.Prefs.code_of(e)==KEY_R:
   ui.vertical=not ui.vertical
   aim()
@@ -117,8 +117,7 @@ func key(e:InputEventKey)->void:
   return
  if digit(e):return
  if e.keycode==KEY_TAB:
-  if c[0]+c[1]>0 and ui.placing<0:game.order({"op":"cycle","back":e.shift_pressed})
-  else:action("catalog")
+  game.order({"op":"cycle","back":e.shift_pressed})
   return
  if e.keycode==KEY_BACKSPACE:
   undo_key()
@@ -139,7 +138,9 @@ func key(e:InputEventKey)->void:
   else:ability(j)
   return
  match id:
-  "home":home_key()
+  "home":
+   if e.shift_pressed:action("roam")
+   else:home_key()
   "focus":focus_key(e.shift_pressed)
   "hero":hero_key()
   "deputy":deputy_key(e.shift_pressed)
@@ -260,6 +261,7 @@ func process(e:InputEvent)->void:
   if e.button_index==MOUSE_BUTTON_LEFT and (id=="map" or (id=="" and ui.on_field(p))):
    ui.send_point(over_map(p) if id=="map" else w.ground(p),false)
    return
+ if battle and ui.secondary(id,e):return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.academy):
   cancel()
   return

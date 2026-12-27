@@ -320,7 +320,8 @@ pub fn forge(spec: &Spec, donors: &[serde_json::Value]) -> Result<Land, String> 
         art.extend([t.x as f32, t.z as f32, t.size as f32, t.turn as f32, f32::from(t.dead)])
     }
     let trees = art.as_chunks::<5>().0.iter().map(|a| P(a[0], a[1])).collect();
-    let board = Board { key: donors.len(), n, tiles, corner, trees, art };
+    let zones = super::picture::zones(&[], n);
+    let board = Board { key: donors.len(), n, tiles, corner, trees, art, zones };
     let row = g.describe(&board, plan)?;
     Ok(Land { spec: spec.clone(), board, row })
 }
