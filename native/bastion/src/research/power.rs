@@ -28,6 +28,7 @@ impl Sim {
         stats.damage = (d.damage + gar.dmg * n) * tech.boost.damage;
         stats.rate *= tech.boost.rate;
         stats.range += tech.boost.range + gar.range * n;
+        tech.legion.arm(r, &mut stats);
         let Some(j) = self.acquire(r, b.id, b.p, stats.range, d) else { return };
         let kind = if winter {
             DEEP_FROST

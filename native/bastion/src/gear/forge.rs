@@ -1,7 +1,7 @@
 //! Validate every input before spending stock or advancing the loot generator. Ink choices travel with a piece.
 use super::*;
 impl Kit {
-    fn pay(&mut self, cost: &Cost) -> ResultText {
+    pub(super) fn pay(&mut self, cost: &Cost) -> ResultText {
         if self.mats.iter().zip(cost).any(|(have, due)| have < due) {
             return Err("锻造材料不足");
         }
@@ -66,7 +66,15 @@ impl Kit {
         use Action::*;
         let d = &r.stores;
         match cmd {
-            Auto { q } if q.is_none_or(|q| q <= d.loot.auto_max) => self.auto = q,
+            Auto { q, routine } if q.is_none_or(|q| q <= d.loot.auto_max) => {
+                if let Some(v) = routine {
+                    if !v.valid(d) {
+                        return Err("请选择有效的自动设置");
+                    }
+                    self.routine = v
+                }
+                self.auto = q
+            }
             Hammer { slot } => {
                 let own = self.at(slot)?.slot(d);
                 let rank = self.level[own];

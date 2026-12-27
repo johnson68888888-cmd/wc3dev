@@ -14,6 +14,9 @@ mod display;
 mod fitting;
 mod forge;
 mod promote;
+mod routine;
+mod worth;
+pub use routine::{Legion, Routine};
 use crate::{game::Sim, model::*};
 pub use cache::Modifiers;
 use defs::Cost;
@@ -36,6 +39,8 @@ pub struct Kit {
     pub orange: bool,
     pub wish: Option<usize>,
     pub auto: Option<usize>,
+    #[serde(skip_serializing_if = "Routine::off")]
+    pub routine: Routine,
     pub loot: Dice,
     pub workshop: Dice,
     pub drops: Vec<Drop>,

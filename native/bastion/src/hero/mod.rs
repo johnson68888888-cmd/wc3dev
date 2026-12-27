@@ -174,6 +174,15 @@ impl State {
         self.ability(self.acting, r, key)
     }
     pub fn ability(&self, owner: SeatId, r: &Rules, key: usize) -> Option<Rank> {
+        self.ability_with(owner, r, key, &self.seats[owner].kit.mods)
+    }
+    pub fn ability_with(
+        &self,
+        owner: SeatId,
+        r: &Rules,
+        key: usize,
+        mods: &crate::gear::Modifiers,
+    ) -> Option<Rank> {
         if self.seats[owner].hero != UnitKind::HEROES.get(key / 5).copied() {
             return None;
         }
@@ -181,7 +190,7 @@ impl State {
         if n == 0 {
             return None;
         }
-        Some(self.seats[owner].kit.mods.rank(key, r.champion.spells[key].ranks[n - 1]))
+        Some(mods.rank(key, r.champion.spells[key].ranks[n - 1]))
     }
     pub fn champion_info(&self, r: &Rules, sheet: &Sheet) -> Value {
         let Some(k) = self.seats[self.acting].hero else { return Value::Null };
@@ -200,7 +209,7 @@ impl State {
         json!({"k":k,"id":h.id,"level":h.level,"xp":h.xp,"mp":h.mana,"hp":unit.map_or(0.,|u|u.hp),
    "x":h.p.0,"z":h.p.1,"prev":unit.map_or(h.p,|u|u.prev),"yaw":unit.map_or(0.,|u|u.yaw),"points":h.points(),"learned":h.skills,"cd":left,"auto":h.toggles,
    "radius":radius,"skill_bonus":&self.seats[self.acting].kit.mods.powers[base..base+5],"socket_bonus":&self.seats[self.acting].kit.mods.gems[base..base+5],
-   "full":total,"gifts":h.picks,"stat":sheet.stats,"attrs":sheet.attrs,"soul":h.souls,"cast":key,
+   "full":total,"gifts":h.picks,"stat":sheet.stats,"plain":self.plain_stats(r),"power":self.worth(r,sheet,&self.seats[self.acting].kit.mods,&self.seats[self.acting].kit.worn()),"attrs":sheet.attrs,"soul":h.souls,"cast":key,
    "target":point,"locked":h.busy(),"phase":[h.ward,h.wall,h.wind,h.storm],"amp":sheet.amp})
     }
 }
