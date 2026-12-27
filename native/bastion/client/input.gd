@@ -122,11 +122,10 @@ func process(e:InputEvent)->void:
  if not battle or (not ui.clear_view and (p.y<=65 or p.y>=693)):return
  match e.button_index:
   MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
-   var before:Vector2=w.ground(p)
-   w.zoom=clampf(w.zoom*(.88 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./.88),10.,156.)
-   w.camera_update()
-   w.focus+=before-w.ground(p)
-   aim()
+   w.wheel(p,.88 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./.88)
+   if game.qa:
+    w.glide(9.)
+    aim()
   MOUSE_BUTTON_MIDDLE:
    pan=true
    orbiting=e.ctrl_pressed

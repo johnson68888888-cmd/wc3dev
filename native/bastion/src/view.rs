@@ -38,8 +38,10 @@ impl View {
             sc *= g.avatar_scale(r, u.seat);
         }
         let elapsed = (tick - u.swing) as f32 * DT;
-        let pose = if !u.alive() {
-            40. + (u.age as f32 * DT / 1.1).min(1.) * 19.
+        // The frame of this step, and the frames since the last one: the client draws the moments between.
+        let (pose, pace) = if !u.alive() {
+            let t = u.age as f32 * DT / 1.1;
+            (40. + t.min(1.) * 19., if t < 1. { 19. * DT / 1.1 } else { 0. })
         } else if u.hero()
             && let Some(slot) = g.hero_pose(r)
         {
@@ -49,11 +51,11 @@ impl View {
         {
             slot
         } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
-            20. + 19. * elapsed / d.rate.min(1.65)
+            (20. + 19. * elapsed / d.rate.min(1.65), 19. * DT / d.rate.min(1.65))
         } else if u.prev.dist2(pos) > 0.00001 {
-            19. * u.phase
+            (19. * u.phase, 19. * math::sqrt(pos.dist2(u.prev)) / d.stride)
         } else {
-            60. + 19. * math::fract(tick as f32 / 58. + u.phase)
+            (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
         };
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
         let y = base + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
@@ -75,7 +77,7 @@ impl View {
             pose,
             u.prev.0 - pos.0,
             u.prev.1 - pos.1,
-            hit + 2. * status as f32,
+            hit + 2. * status as f32 + 512. * (pace.abs() * 16.).round().min(63.),
         ]);
         if !u.alive() {
             return;
@@ -83,7 +85,7 @@ impl View {
         let marked = perch == 0. && g.marked(u);
         if marked || g.ui.inspect == u.id || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
             self.spots.extend_from_slice(&[
-                1.,
+                u.prev.0 - pos.0,
                 0.,
                 0.,
                 pos.0,
@@ -91,7 +93,7 @@ impl View {
                 1.,
                 0.,
                 y,
-                0.,
+                u.prev.1 - pos.1,
                 0.,
                 1.,
                 pos.1,
@@ -126,24 +128,28 @@ impl View {
             }
         }
         for m in g.s.shots.iter().rev().take(512) {
-            let f = (tick - m.fired) as f32 / (m.due - m.fired) as f32;
+            let span = (m.due - m.fired) as f32;
+            let f = (tick - m.fired) as f32 / span;
             let x = m.src.0 + (m.dst.0 - m.src.0) * f;
             let z = m.src.1 + (m.dst.1 - m.src.1) * f;
+            let before = f - (1. / span).min(f);
             if !g.s.visible(P(x, z)) {
                 continue;
             }
             let lift = m.arc;
-            let h = g.height(P(x, z)) + m.high + (r.flight.hit_y - m.high) * f + 4. * f * (1. - f) * lift;
+            let rise = |f: f32| (r.flight.hit_y - m.high) * f + 4. * f * (1. - f) * lift;
+            let h = g.height(P(x, z)) + m.high + rise(f);
+            // The shader only needs the place, so the first column carries the way back to the last step.
             self.tracers.extend_from_slice(&[
-                1.,
+                (m.dst.0 - m.src.0) * (before - f),
                 0.,
                 0.,
                 x,
-                0.,
+                rise(before) - rise(f),
                 1.,
                 0.,
                 h,
-                0.,
+                (m.dst.1 - m.src.1) * (before - f),
                 0.,
                 1.,
                 z,

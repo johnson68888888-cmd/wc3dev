@@ -1,6 +1,9 @@
 # The clock issues bounded permits. No worker step runs on the engine thread.
 extends "res://session.gd"
 
+# The battle time in the picture, in steps.
+var shown:=0.
+
 func mission(id:String)->Dictionary:
  var level_value:float=levels[level].v
  if id=="load":return {"mode":"load","path":ProjectSettings.globalize_path(slot)}
@@ -90,6 +93,28 @@ func acknowledge(task:Dictionary,reason:String)->bool:
  if task.success.is_valid():task.success.call()
  return true
 
+# Steps asked for and not yet shown.
+var owed:=0
+var beat:=0.
+var drift:=0.
+# A step is asked for this much ahead of its time, so it is always ready when the picture reaches it.
+func lead()->float:
+ return minf(1.,.35*Hud.SPEEDS[speed])
+
+# The time between two pictures jitters by a millisecond or so. Even it out and work the remainder off slowly.
+func pace(dt:float)->float:
+ drift+=dt
+ # A new rhythm, such as after a hitch, is taken over at once. No time is ever lost.
+ if beat<=0. or dt>.05 or absf(drift-beat)>beat:
+  var all:=drift
+  beat=dt
+  drift=0.
+  return all
+ beat=lerpf(beat,dt,.1)
+ var give:=beat+(drift-beat)*.08
+ drift-=give
+ return give
+
 func ingest()->void:
  var host=self
  var update:int=sim.receive()
@@ -100,6 +125,7 @@ func ingest()->void:
   steps=sim.completed()
   cpu_usec=sim.elapsed_us()
   done+=steps
+  owed=maxi(0,owed-steps)
   fresh_map=bool(update&4)
   var start:=Time.get_ticks_usec()
   host.refresh(false,true)
@@ -117,23 +143,26 @@ func tick(dt:float)->void:
  var host=self
  var main_start:=Time.get_ticks_usec()
  refresh_us=0
+ var elapsed:float=dt*Hud.SPEEDS[speed]*20.
  if threaded:
-  ingest()
+  # A finished step waits until the last one has been shown to its end.
+  if owed==0 or dialog or paused or debt+elapsed+owed>=1.:ingest()
   if mode!="battle":return
   if dialog or paused:
    main_us=Time.get_ticks_usec()-main_start
    if not dialog:world.animate(0.)
    return
- var elapsed:float=dt*Hud.SPEEDS[speed]*20.
  debt+=elapsed
  window+=elapsed
  var accrued:=floori(window)
  window-=accrued
  due+=accrued
- var request:=mini(5,floori(debt))
+ var request:=mini(5,floori(debt+(lead() if threaded else 0.)))
  if request>0:
   if threaded:
-   debt-=sim.schedule(request)
+   var granted:int=sim.schedule(request)
+   debt-=granted
+   owed+=granted
   else:
    var start:=Time.get_ticks_usec()
    steps=sim.advance(request)
@@ -149,6 +178,9 @@ func tick(dt:float)->void:
    hud.say("战斗进度低于 95%，已降至 3 倍速")
   due=0
   done=0
- var back:=0. if threaded and sim.outstanding()>0 else clampf(1.-debt,0.,1.)
+ # The picture runs one step behind the newest and never stands still waiting for it.
+ var back:=clampf(1.-owed-debt,0.,1.)
  main_us=Time.get_ticks_usec()-main_start
+ shown=float(host.s.step)-back
+ if host.hud.follow>=0:host.hud.follow_lord(back)
  world.animate(back)

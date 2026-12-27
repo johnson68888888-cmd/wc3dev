@@ -88,13 +88,18 @@ impl State {
         }
         true
     }
-    pub fn ancient_pose(&self, r: &Rules, id: u32) -> Option<f32> {
+    /// The frame of a cast and how many frames it moved since the step before.
+    pub fn ancient_pose(&self, r: &Rules, id: u32) -> Option<(f32, f32)> {
         let a = self.wilderness.iter().find(|a| a.id == id)?;
         let c = a.cast.as_ref()?;
         let d = r.wild.spell(a.kind, c.slot);
         let age = (self.step - c.start) as usize;
-        let u = if d.poses.is_empty() { age as f32 * DT / d.duration } else { d.poses[age.min(d.poses.len() - 1)] };
-        Some(80. + 20. * c.slot as f32 + 19. * u.clamp(0., 1.))
+        let at = |age: usize| {
+            let u = if d.poses.is_empty() { age as f32 * DT / d.duration } else { d.poses[age.min(d.poses.len() - 1)] };
+            19. * u.clamp(0., 1.)
+        };
+        let now = at(age);
+        Some((80. + 20. * c.slot as f32 + now, now - at(age.saturating_sub(1))))
     }
     pub fn ancient_info(&self, r: &Rules) -> Vec<serde_json::Value> {
         self.wilderness.iter().filter_map(|a|{

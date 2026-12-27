@@ -3,11 +3,14 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 #include "res://hero/grain.gdshaderinc"
 uniform int layer = 0;
+uniform float backtime = 0.;
 varying flat vec4 data;
 varying flat float seed;
 void vertex() {
  data = INSTANCE_CUSTOM;
+ // Column one is the way back to the last step. A burst stays where it is.
  vec3 centre = MODEL_MATRIX[3].xyz;
+ if (layer < 2 || data.y >= 0.) centre += MODEL_MATRIX[0].xyz * backtime;
  vec2 q = VERTEX.xy;
  seed = dot(centre.xz, vec2(.71, 1.13));
  if (layer == 0) {

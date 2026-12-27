@@ -84,7 +84,7 @@ func daylight()->void:
  light(.32,0.)
 
 # day: 0 at dawn, 1 at dusk. night: how far the dark has come.
-func light(day:float,night:float)->void:
+func light(day:float,night:float,dome_too:=true)->void:
  var climb:=lerpf(.36,1.1,sin(PI*day))
  var turn:=-2.2+(day-.5)*1.6
  var way:=Vector3(cos(climb)*cos(turn),sin(climb),cos(climb)*sin(turn))
@@ -94,6 +94,8 @@ func light(day:float,night:float)->void:
  sun.light_color=tone.linear_to_srgb()
  sun.light_energy=lerpf(1.19,.5,night)
  fill.light_energy=lerpf(.143,.09,night)
+ # The sky is filtered again whenever it changes, so it follows in small steps.
+ if not dome_too:return
  var above:=Vector3(.52,.55,.6).lerp(Vector3(.34,.42,.6),night)*lerpf(.577,.36,night)
  var below:=Vector3(.12,.1,.07).lerp(Vector3(.08,.06,.04),night)*lerpf(.577,.36,night)
  dome.set_shader_parameter("above",above)

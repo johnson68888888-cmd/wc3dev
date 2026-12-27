@@ -8,6 +8,9 @@ var lamps:=[]
 var amount:=-1.
 var hour:=-1.
 var span:=0.
+var until:=0.
+var dark:=false
+var dome_hour:=-1.
 var level:=0.
 
 func prepare(view)->void:
@@ -33,16 +36,10 @@ func update(state:Dictionary)->void:
  else:level=0.
  if state.wave>0 and state.wave<rules.waves and state.dawn<100 and dusk_left<0:
   level=clampf(state.dawn/100.,0.,1.)
- # The sun crosses the sky between dawn and dusk. A drill without waves keeps a clear forenoon.
- var left:=maxf(0.,-dusk_left)
- if state.night or left<=0.:span=0.
- else:span=maxf(span,left)
- var day:=1.-left/span if span>0. else (1. if state.night else .32)
- if absf(level-amount)>.012 or absf(day-hour)>.004 or (level!=amount and (level==0. or level==1.)):
-  amount=level
-  hour=day
-  world.field.light(day,level)
-  world.field.env.glow_intensity=lerpf(.5,.62,level)
+ until=-dusk_left
+ dark=state.night
+ if dark or until<=0.:span=0.
+ else:span=maxf(span,until)
  var data:PackedFloat32Array=world.sim.batch(-4)
  world.upload(marks,data)
  var n:=0
@@ -71,3 +68,15 @@ func update(state:Dictionary)->void:
 
 func animate(t:float)->void:
  if marks.visible:ink.set_shader_parameter("clock",t*.05)
+
+# The sun crosses the sky between dawn and dusk, a little every frame. A drill without waves keeps a clear forenoon.
+func shine(back:float)->void:
+ var day:=1. if dark else .32
+ if span>0.:day=1.-clampf((until+back)/span,0.,1.)
+ if day==hour and level==amount:return
+ var turned:bool=absf(day-dome_hour)>.01 or absf(level-amount)>0.
+ hour=day
+ amount=level
+ if turned:dome_hour=day
+ world.field.light(day,level,turned)
+ world.field.env.glow_intensity=lerpf(.5,.62,level)

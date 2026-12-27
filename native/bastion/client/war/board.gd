@@ -111,13 +111,14 @@ func cast_titles()->void:
    draw_rect(box,Color("#080706cd"))
    tx(c.name,pt.x,pt.y-8,16,color,title,true)
   bar(Rect2(pt.x-63,pt.y+3,126,8),a.hp/a.max,color)
-func follow_lord()->void:
+func follow_lord(back:=0.)->void:
  if follow<0:return
  for a in game.s.war.actors:
   if a.form!=follow:continue
-  var p:=Vector2(a.p[0],a.p[1])
+  var p:=Vector2(a.p[0],a.p[1]).lerp(Vector2(a.prev[0],a.prev[1]),back)
+  var yaw:=lerp_angle(a.yaw,a.turn,back)
   var look:float=[4.5,2.,2.5,3.4,5.][follow]
-  var dest:=p+Vector2(sin(a.yaw),cos(a.yaw))*look-Vector2(0.,rules.war.forms[follow].tall*.19).rotated(-game.world.bearing)
+  var dest:=p+Vector2(sin(yaw),cos(yaw))*look-Vector2(0.,rules.war.forms[follow].tall*.19).rotated(-game.world.bearing)
   game.world.focus=dest
   game.world.camera_update()
   return

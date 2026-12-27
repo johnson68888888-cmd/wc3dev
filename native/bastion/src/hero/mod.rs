@@ -228,7 +228,8 @@ impl Sim {
             (r.units[k].gold, r.units[k].wood)
         }
     }
-    pub fn hero_pose(&self, r: &Rules) -> Option<f32> {
+    /// The frame of a cast and how many frames it moves in a step.
+    pub fn hero_pose(&self, r: &Rules) -> Option<(f32, f32)> {
         let c = self.s.seats[self.s.acting].leader.cast?;
         let a = r.champion.spells[c.skill].animation.as_ref()?;
         let age = (self.s.step - c.start) as f32 * DT;
@@ -236,7 +237,8 @@ impl Sim {
         if a.repeat {
             t = math::fract(t)
         }
-        Some(a.base as f32 + t.clamp(0., 1.) * 19.)
+        let pace = if t < 1. { 19. * DT * a.speed / a.length.max(DT) } else { 0. };
+        Some((a.base as f32 + t.clamp(0., 1.) * 19., pace))
     }
 }
 pub use stats::{Sheet, Stats};

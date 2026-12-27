@@ -26,7 +26,10 @@ func _ready()->void:
  get_window().min_size=Vector2i(960,540)
  Engine.max_fps=60
  # Play opens on the whole screen at its own resolution. The menu still offers a window.
- if not qa:get_window().mode=Window.MODE_FULLSCREEN
+ if not qa:
+  get_window().mode=Window.MODE_FULLSCREEN
+ # "paced" measures with the screen's own rhythm, as in play.
+ if not qa or args.has("paced"):DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
  if qa:
   var script_path:="res://city/qa.gd" if args.has("science") else "res://qa.gd"
   if args.has("five") or args.has("siegebench"):script_path="res://war/qa.gd"
@@ -42,7 +45,14 @@ func _ready()->void:
   if args.has("campaign"):script_path="res://qa/campaign.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   # Whoever sits at the desk keeps typing in their own window.
-  get_window().unfocusable=true
+  # A test never covers the screen or takes the keyboard. It is drawn beside the desktop at full size.
+  var pane:=get_window()
+  pane.unfocusable=true
+  if pane.borderless:
+   var edge:=0
+   for i in DisplayServer.get_screen_count():edge=maxi(edge,DisplayServer.screen_get_position(i).x+DisplayServer.screen_get_size(i).x)
+   pane.position=Vector2i(edge+200,0)
+   pane.size=Vector2i(3840,2160)
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])
@@ -162,11 +172,13 @@ func enter()->void:
  hud.topic=0
  hud.clear_view=false
  world.hide_marks=false
+ world.reach_for=-1.
  hud.follow=-1
  hud.ping_until=0
  controls.cancel()
  controls.last_squad=0
  debt=0.
+ owed=0
  alert_until=0
  reset_window()
  s={}
@@ -178,7 +190,7 @@ func enter()->void:
  if qa and not live_qa:paused=true
  elif not paused and (qa or (s.step==0 and (s.trial or s.war.mode>0))):set_pause(true)
  selection_tab()
- Engine.max_fps=0 if qa else 144
+ Engine.max_fps=0
  stamp=Time.get_ticks_usec()
  hud.queue_redraw()
 
@@ -189,6 +201,7 @@ func current_run()->String:
 
 func siege_camera(index:int)->void:
  hud.follow=index
+ world.reach_for=-1.
  world.zoom=122. if index<0 else [31.,24.,26.,31.,36.][index]
  if index<0:world.focus=Vector2(0.,8.)
  else:hud.follow_lord()
@@ -263,7 +276,7 @@ func _process(delta:float)->void:
  if mode!="battle":return
  world.voices.sync(s,paused or dialog,Hud.SPEEDS[speed])
  var now:=Time.get_ticks_usec()
- var dt:float=(now-stamp)/1000000.
+ var dt:float=pace((now-stamp)/1000000.)
  stamp=now
  if not dialog:
   var move:=Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
@@ -271,6 +284,7 @@ func _process(delta:float)->void:
   if s.count==0 and not Input.is_key_pressed(KEY_CTRL):
    move+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
     int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+  if world.glide(delta):controls.aim()
   if move!=Vector2.ZERO:
    hud.follow=-1
    world.focus+=move.normalized().rotated(-world.bearing)*world.zoom*.6*delta

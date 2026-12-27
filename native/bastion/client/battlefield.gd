@@ -152,6 +152,25 @@ func stale()->bool:
  return previous_detail==0 and (Vector2(gathered.x,gathered.y).distance_to(focus)>4. or absf(reach()-gathered.z)>3.)
 
 var hide_marks:=false
+# Where the wheel wants the camera, and the spot under the pointer that stays put. Below zero: at rest.
+var reach_for:=-1.
+var pinned:=Vector2.ZERO
+var pointer:=Vector2.ZERO
+
+func wheel(p:Vector2,factor:float)->void:
+ reach_for=clampf((zoom if reach_for<0. else reach_for)*factor,10.,156.)
+ pointer=p
+ pinned=ground(p)
+
+func glide(dt:float)->bool:
+ if reach_for<0.:return false
+ zoom=lerpf(zoom,reach_for,1.-exp(-dt*14.))
+ if absf(zoom-reach_for)<zoom*.002:
+  zoom=reach_for
+  reach_for=-1.
+ camera_update()
+ focus+=pinned-ground(pointer)
+ return true
 
 func markers(hidden:bool)->void:
  hide_marks=hidden
@@ -218,6 +237,8 @@ func animate(back:float)->void:
  visual.present(current,back)
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
+ for node in fx:node.material_override.set_shader_parameter("backtime",back)
+ watch.shine(back)
 
 func load_land(meta)->void:
  var tag:int=-1 if meta==null else int(meta.key)*8+int(meta.sky)*2+int(meta.fog)
