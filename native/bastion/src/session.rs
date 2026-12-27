@@ -38,6 +38,9 @@ impl Session {
     pub fn adopt(&mut self, content: &crate::Catalog) {
         self.rules = content.rules.clone()
     }
+    pub fn style(&mut self, style: crate::view::Style) {
+        self.view.style = style
+    }
     pub fn command(&mut self, text: &str) -> Result<(), &'static str> {
         self.game.command(&self.rules, text)?;
         self.sync();
@@ -88,7 +91,7 @@ impl Session {
     pub fn minimap(&mut self) -> Vec<u8> {
         let start = Instant::now();
         let mut pixels = Vec::new();
-        self.game.draw_map(&self.rules, &self.view.dots, &mut pixels);
+        self.game.draw_map(&self.rules, &self.view.dots, &self.view.style, &mut pixels);
         self.game.timings.add(crate::timing::RADAR, start);
         pixels
     }

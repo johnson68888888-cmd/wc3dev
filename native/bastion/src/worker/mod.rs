@@ -41,6 +41,7 @@ enum Input {
     Order(u64, Task),
     Profile(bool),
     Adopt(Arc<Rules>),
+    Style(crate::view::Style),
     Recycle(Box<Frame>),
     Shutdown,
     #[cfg(test)]
@@ -172,6 +173,9 @@ impl Stream {
     pub fn adopt(&mut self, content: &crate::Catalog) {
         self.rules = content.rules.clone();
         self.send(Input::Adopt(content.rules.clone()));
+    }
+    pub fn style(&mut self, style: crate::view::Style) {
+        self.send(Input::Style(style));
     }
     pub fn preview(&self, k: usize) -> Vec<u8> {
         let Some(board) = crate::world::Board::load(&self.data, &self.rules, k) else { return vec![] };

@@ -68,10 +68,10 @@ impl Sim {
     #[cfg(test)]
     pub fn map_pixels(&self, r: &Rules, dots: &[f32]) -> Vec<u8> {
         let mut data = Vec::new();
-        self.draw_map(r, dots, &mut data);
+        self.draw_map(r, dots, &Default::default(), &mut data);
         data
     }
-    pub fn draw_map(&self, r: &Rules, dots: &[f32], data: &mut Vec<u8>) {
+    pub fn draw_map(&self, r: &Rules, dots: &[f32], style: &crate::view::Style, data: &mut Vec<u8>) {
         let n = self.s.width();
         data.resize(n * n * 4, 0);
         if self.board.is_none() {
@@ -117,6 +117,7 @@ impl Sim {
             }
         }
         let multi = self.s.combined();
+        let opaque = |[r, g, b]: [u8; 3]| [r, g, b, 255];
         let flag = |seat: SeatId| {
             let [red, green, blue] = self.s.mode.slot(seat).color;
             [red, green, blue, 255]
@@ -127,9 +128,9 @@ impl Sim {
             let c = if multi {
                 flag(id)
             } else if self.s.friendly(id) {
-                [123, 230, 255, 255]
+                opaque(style.friend)
             } else {
-                [255, 71, 45, 255]
+                opaque(style.foe)
             };
             pixels[i] = c;
             if n >= 256 && i + 1 + n < n * n && i % n < n - 1 {
