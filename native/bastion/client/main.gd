@@ -49,7 +49,7 @@ func _ready()->void:
  get_window().min_size=Vector2i(960,540)
  Engine.max_fps=60
  if qa:
-  var test=load("res://qa.gd").new()
+  var test=load("res://city/qa.gd" if args.has("science") else "res://qa.gd").new()
   add_child(test)
   test.call_deferred("run",self,args[1])
 
@@ -106,6 +106,8 @@ func enter()->void:
  world.camera_update()
  world.reset_trees()
  hud.tab=0
+ hud.building_more=false
+ hud.topic=0
  hud.ping_until=0
  controls.cancel()
  debt=0.
@@ -160,7 +162,7 @@ func order(data:Dictionary)->bool:
   world.play(1<<8)
   return false
  refresh(true)
- if data.op in ["select","home","hero","all","build","filter"]:
+ if data.op in ["select","home","hero","all","build","rampart","filter"]:
   selection_tab()
  return true
 

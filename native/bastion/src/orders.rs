@@ -1,5 +1,5 @@
 //! All player decisions pass through the same validators. Rejections leave the command log untouched.
-use crate::{game::Sim, model::*, space::footprint};
+use crate::{game::Sim, model::*};
 use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -7,7 +7,15 @@ enum Order {
     Build {
         k: usize,
         p: P,
+        #[serde(default)]
+        vertical: bool,
     },
+    Rampart {
+        k: usize,
+        p: P,
+        q: P,
+    },
+    Upgrade,
     Train {
         k: usize,
     },
@@ -31,6 +39,17 @@ enum Order {
         p: P,
     },
     Skip,
+    Study {
+        key: usize,
+        pick: Option<u8>,
+        site: Option<u32>,
+    },
+    Abandon {
+        key: usize,
+    },
+    Unload {
+        slot: Option<usize>,
+    },
     Learn {
         slot: usize,
     },
@@ -70,59 +89,14 @@ impl Sim {
         }
         Ok(())
     }
-    pub fn placement(&self, r: &Rules, k: usize, p: P) -> ResultText {
-        if k == CC || k >= r.buildings.len() {
-            return Err("无法建造");
-        }
-        let d = &r.buildings[k];
-        self.affordable(d)?;
-        let w = d.width as f32 * 0.5;
-        if !p.inside() || (p.0 - w).fract() != 0. || (p.1 - w).fract() != 0. {
-            return Err("请选择地块");
-        }
-        if !self.s.sites.iter().any(|b| b.ready() && p.dist2(b.p) <= r.buildings[b.k].zone.powi(2)) {
-            return Err("超出领地范围");
-        }
-        if footprint(p, d.width).any(|i| self.field.cells[i] != 0) {
-            return Err("地块已被占用");
-        }
-        for u in &self.s.units {
-            let clear = if u.ally() { 0. } else { r.build.zombie_clear };
-            if u.alive() && (u.pos.0 - p.0).abs() < w + clear && (u.pos.1 - p.1).abs() < w + clear {
-                return Err("地块上有单位");
-            }
-        }
-        if k == MILL && self.claims(p, r).is_empty() {
-            return Err("附近没有可采伐的树木");
-        }
-        Ok(())
-    }
-    fn build(&mut self, r: &Rules, k: usize, p: P) -> ResultText {
-        self.placement(r, k, p)?;
-        let d = &r.buildings[k];
-        self.s.gold -= d.gold;
-        self.s.wood -= d.wood;
-        let id = self.s.next();
-        let trees = if k == MILL { self.claims(p, r) } else { Vec::new() };
-        self.s.sites.push(Site {
-            id,
-            k,
-            p,
-            left: ticks(d.seconds),
-            hp: d.hp * r.build.site_hp,
-            trees,
-            ..Site::default()
-        });
-        self.focus(id);
-        self.field.rebuild(&self.s, r);
-        self.sound |= 1 << 3;
-        Ok(())
-    }
     fn train(&mut self, r: &Rules, k: usize) -> ResultText {
         let i = self.selected().ok_or("请先选择建筑")?;
         let b = &self.s.sites[i];
         if !b.ready() || !r.buildings[b.k].train.contains(&k) {
             return Err("此处无法招募");
+        }
+        if self.s.tech.busy(b.id) {
+            return Err("兵营正在研究");
         }
         if b.queue.len() >= r.build.queue {
             return Err("训练队列已满");
@@ -150,7 +124,7 @@ impl Sim {
         self.sound |= 1 << 7;
         Ok(())
     }
-    fn focus(&mut self, id: u32) {
+    pub fn focus(&mut self, id: u32) {
         self.s.selected = id;
         for u in &mut self.s.units {
             u.selected = false
@@ -187,8 +161,8 @@ impl Sim {
         }
         if click {
             for site in &self.s.sites {
-                let radius = r.buildings[site.k].width as f32 * 0.5 + 0.32;
-                if (site.p.0 - a.0).abs() <= radius && (site.p.1 - a.1).abs() <= radius {
+                let (w, h) = r.buildings[site.k].dims(site.vertical);
+                if (site.p.0 - a.0).abs() <= w as f32 * 0.5 + 0.32 && (site.p.1 - a.1).abs() <= h as f32 * 0.5 + 0.32 {
                     self.focus(site.id);
                     return;
                 }
@@ -208,9 +182,13 @@ impl Sim {
         if n == 0 {
             return Err("请先选中部队");
         }
+        if let Some(id) = self.entrance(r, p) {
+            return self.garrison(r, id);
+        }
         let radius = ((n as f32).sqrt() * r.soldier.spacing * 0.57).max(0.55);
         for u in self.s.units.iter_mut().filter(|u| u.selected && u.alive()) {
             u.goal = Some(target);
+            u.post = 0;
             u.hold = false;
             u.due = 0;
             u.tolerance = radius;
@@ -220,8 +198,13 @@ impl Sim {
     fn execute(&mut self, r: &Rules, o: Order) -> ResultText {
         use Order::*;
         match o {
-            Build { k, p } => return self.build(r, k, p),
+            Build { k, p, vertical } => return self.build(r, k, p, vertical),
+            Rampart { k, p, q } => return self.rampart(r, k, p, q),
+            Upgrade => return self.upgrade(r),
             Train { k } => return self.train(r, k),
+            Study { key, pick, site } => return self.research(r, key, pick, site),
+            Abandon { key } => return self.cancel_research(key),
+            Unload { slot } => return self.unload(r, slot),
             Cancel => return self.cancel(r),
             Remove => return self.remove(r),
             Repair => return self.repair(r),
@@ -231,6 +214,7 @@ impl Sim {
                 for u in &mut self.s.units {
                     if u.selected {
                         u.goal = None;
+                        u.post = 0;
                         u.hold = matches!(o, Hold)
                     }
                 }

@@ -4,6 +4,18 @@ use serde::Deserialize;
 #[derive(Deserialize, Default, Debug)]
 #[serde(default)]
 pub struct Spec {
+    pub saw: (f32, usize, f32, i32),
+    pub garrison: usize,
+    pub perches: Vec<crate::research::defs::Perch>,
+    #[serde(rename = "perchScale")]
+    pub perch_scale: f32,
+    pub multi: usize,
+    pub noise: f32,
+    pub taunt: f32,
+    pub sight: f32,
+    pub light: bool,
+    pub depth: i32,
+    pub flammable: f32,
     pub regen: f32,
     pub mana: f32,
     #[serde(rename = "manaRegen")]
@@ -87,12 +99,14 @@ pub struct Waves {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Build {
+    pub ignite: f32,
+    pub heat_rate: f32,
+    pub ignite_heat: f32,
+    pub cool: f32,
+    pub burn_dps: f32,
     pub site_hp: f32,
-    pub saw_reach: f32,
-    pub saw_trees: usize,
-    pub trees_per_wood: i32,
     pub wood_per_tree: u16,
-    pub saw_wood: i32,
+    pub manor_zombies: usize,
     pub queue: usize,
     pub refund: f32,
     pub cancel_refund: f32,
@@ -110,6 +124,7 @@ pub struct Build {
 #[serde(rename_all = "camelCase")]
 pub struct Horde {
     pub sol_range: f32,
+    pub noise_r: f32,
     pub reach_soldier: f32,
     pub reach_building: f32,
     pub wake_soldier: f32,
@@ -170,6 +185,9 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    pub climate: crate::climate::defs::Climate,
+    pub studies: crate::research::defs::Academies,
+    pub designs: Vec<Vec<Spec>>,
     pub champion: crate::hero::defs::HeroRules,
     pub sleep: Sleep,
     pub soldier: Soldier,
@@ -197,7 +215,8 @@ impl Rules {
     pub fn read(s: &str) -> Self {
         let r: Self = serde_json::from_str(s).expect("Invalid campaign data");
         assert!(r.units.len() > GHOUL);
-        assert_eq!(r.buildings.len(), 11);
+        assert_eq!(r.buildings.len(), r.designs.len());
+        assert_eq!(r.studies.subjects.len(), 19);
         r
     }
     pub fn damage(&self, power: f32, attack: usize, victim: &Spec, extra: f32) -> f32 {

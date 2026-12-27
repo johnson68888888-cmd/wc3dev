@@ -169,6 +169,7 @@ impl Sim {
         };
         let h = &self.s.leader;
         let t = self.s.step;
+        self.s.tech.soldier(r, u, &mut d);
         if h.id == 0 || !u.ally() {
             return d;
         }

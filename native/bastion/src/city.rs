@@ -6,8 +6,9 @@ impl Sim {
         let mut cap = 0;
         for b in &self.s.sites {
             if b.ready() {
-                cap += r.buildings[b.k].pop
+                cap += self.s.tech.design(r, b.k).pop
             }
+            used += b.crew.iter().map(|u| r.units[u.k].pop).sum::<i32>();
             for k in &b.queue {
                 used += r.units[*k].pop
             }
@@ -17,7 +18,7 @@ impl Sim {
     pub fn revenue(&self, r: &Rules) -> [i32; 4] {
         let mut out = [0, 0, r.storage.gold[0], r.storage.wood[0]];
         for b in self.s.sites.iter().filter(|b| b.ready()) {
-            let d = &r.buildings[b.k];
+            let d = self.s.tech.design(r, b.k);
             out[0] += d.income[0];
             out[1] += d.income[1];
             if b.k == MILL {
@@ -38,17 +39,18 @@ impl Sim {
             .enumerate()
             .filter(|(i, t)| {
                 t.stock > 0
-                    && p.dist2(t.p) <= r.build.saw_reach.powi(2)
+                    && p.dist2(t.p) <= self.s.tech.design(r, MILL).saw.0.powi(2)
                     && !self.s.sites.iter().any(|b| b.trees.contains(i))
             })
             .map(|(i, _)| i)
             .collect::<Vec<_>>();
         trees.sort_by(|a, b| p.dist2(self.s.trees[*a].p).total_cmp(&p.dist2(self.s.trees[*b].p)));
-        trees.truncate(r.build.saw_trees);
+        trees.truncate(self.s.tech.design(r, MILL).saw.1);
         trees
     }
     fn wood(&self, b: &Site, r: &Rules) -> i32 {
-        (b.trees.len() as i32 / r.build.trees_per_wood).min(r.build.saw_wood)
+        let (_, _, rate, cap) = self.s.tech.design(r, MILL).saw;
+        ((b.trees.len() as f32 / rate).floor() as i32).min(cap)
     }
     fn payout(&mut self, r: &Rules) {
         let [g, _, gc, wc] = self.revenue(r);
@@ -58,7 +60,7 @@ impl Sim {
             if !b.ready() {
                 continue;
             }
-            self.s.wood += (wc - self.s.wood).clamp(0, r.buildings[b.k].income[1]);
+            self.s.wood += (wc - self.s.wood).clamp(0, self.s.tech.design(r, b.k).income[1]);
             if b.k != MILL {
                 continue;
             }
@@ -75,9 +77,9 @@ impl Sim {
                     self.changed = true;
                 }
             }
-            if self.s.sites[i].trees.len() < r.build.saw_trees {
+            if self.s.sites[i].trees.len() < self.s.tech.design(r, MILL).saw.1 {
                 let free = self.claims(self.s.sites[i].p, r);
-                let n = r.build.saw_trees - self.s.sites[i].trees.len();
+                let n = self.s.tech.design(r, MILL).saw.1 - self.s.sites[i].trees.len();
                 self.s.sites[i].trees.extend(free.into_iter().take(n));
             }
         }
@@ -99,7 +101,9 @@ impl Sim {
         if i == 0 {
             return Err("无法拆除指挥中心");
         }
+        self.release_crew(r, i, None);
         let b = self.s.sites.remove(i);
+        self.s.tech.jobs.retain(|j| j.site != b.id);
         let fraction = if b.ready() { r.build.refund } else { r.build.cancel_refund };
         for k in b.queue {
             let (g, w) = self.training_cost(r, k);
@@ -117,11 +121,13 @@ impl Sim {
         let i = self.selected().ok_or("未选中建筑")?;
         let b = &mut self.s.sites[i];
         let d = &r.buildings[b.k];
-        if !b.ready() || b.hp >= d.hp || b.repair {
+        let hp = b.max_hp(r, &self.s.tech);
+        if !b.ready() || b.hp >= hp || b.repair {
             return Err("当前无需修理");
         }
-        let cost = (1. - b.hp / d.hp) * r.build.repair_cost;
-        let (g, w) = ((d.gold as f32 * cost).ceil() as i32, (d.wood as f32 * cost).ceil() as i32);
+        let cost = (1. - b.hp / hp) * r.build.repair_cost;
+        let (gold, wood) = if b.k == CC { (r.studies.capital.gold, r.studies.capital.wood) } else { (d.gold, d.wood) };
+        let (g, w) = ((gold as f32 * cost).ceil() as i32, (wood as f32 * cost).ceil() as i32);
         if self.s.gold < g || self.s.wood < w {
             return Err("修理资源不足");
         }
@@ -133,14 +139,21 @@ impl Sim {
     pub fn production(&mut self, r: &Rules) {
         for i in 0..self.s.sites.len() {
             let b = &mut self.s.sites[i];
-            let d = &r.buildings[b.k];
+            if b.frost_ready(r, &self.s.tech, self.s.step) {
+                self.sound |= 1 << 4;
+            }
+            let d = b.spec(r, &self.s.tech);
+            let hp = b.max_hp(r, &self.s.tech);
             if b.hp <= 0. {
                 continue;
             }
             if b.left > 0 {
                 b.left -= 1;
-                b.hp = (b.hp + d.hp * (1. - r.build.site_hp) / ticks(d.seconds) as f32).min(d.hp);
+                b.hp = (b.hp + hp * (1. - r.build.site_hp) / b.time(d) as f32).min(hp);
                 if b.left == 0 {
+                    if b.k == crate::research::GATE {
+                        self.changed = true
+                    }
                     self.sound |= 1 << 4
                 }
                 continue;
@@ -151,8 +164,8 @@ impl Sim {
                 } else {
                     1.
                 };
-                b.hp = (b.hp + slow * d.hp / ticks(d.seconds.max(r.build.repair_min_t)) as f32).min(d.hp);
-                b.repair = b.hp < d.hp;
+                b.hp = (b.hp + slow * hp / ticks(d.seconds.max(r.build.repair_min_t)) as f32).min(hp);
+                b.repair = b.hp < hp;
             }
             let Some(&k) = b.queue.first() else { continue };
             b.trained += 1;

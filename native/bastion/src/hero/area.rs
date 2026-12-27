@@ -55,6 +55,9 @@ impl Sim {
             let u = &mut self.s.units[i];
             if !u.ally() && u.alive() && u.pos.dist2(p) <= (radius + r.units[u.k].body).powi(2) {
                 s.hit(r, self.s.step, u);
+                if s.ignite && !u.alive() && self.s.tech.active(crate::research::OIL) {
+                    u.ash = true;
+                }
                 kills += u32::from(!u.alive());
             }
             true

@@ -1,12 +1,15 @@
 //! Godot native integration. The bridge never owns a second command clock.
 mod city;
+mod climate;
 mod combat;
 mod effects;
+mod forts;
 mod game;
 mod hero;
 mod march;
 mod model;
 mod orders;
+mod research;
 mod rules;
 mod space;
 #[cfg(test)]
@@ -57,8 +60,8 @@ impl BastionSim {
         GString::new()
     }
     #[func]
-    fn check_site(&self, key: i32, x: f32, z: f32) -> GString {
-        match self.game.placement(self.rules.as_ref().unwrap(), key as usize, P(x, z)) {
+    fn check_site(&self, key: i32, x: f32, z: f32, vertical: bool) -> GString {
+        match self.game.placement(self.rules.as_ref().unwrap(), key as usize, P(x, z), vertical) {
             Ok(_) => GString::new(),
             Err(text) => GString::from(text),
         }
@@ -73,6 +76,10 @@ impl BastionSim {
         (self.game.s.step - before) as i64
     }
     #[func]
+    fn academy(&self) -> GString {
+        self.game.academic_panel(self.rules.as_ref().unwrap()).as_str().into()
+    }
+    #[func]
     fn summary(&self) -> GString {
         self.game.summary(self.rules.as_ref().unwrap()).as_str().into()
     }
@@ -82,6 +89,7 @@ impl BastionSim {
             -1 => &self.view.tracers,
             -2 => &self.view.spots,
             -3 => &self.view.dots,
+            -4 => &self.view.fires,
             _ => match self.view.batches.get(index as usize) {
                 Some(row) => row,
                 None => return PackedFloat32Array::new(),
@@ -109,7 +117,7 @@ impl BastionSim {
             mark(P(v[0], v[1]).cell(), col);
         }
         for b in &self.game.s.sites {
-            for i in crate::space::footprint(b.p, self.rules.as_ref().unwrap().buildings[b.k].width) {
+            for i in crate::space::footprint(b.p, self.rules.as_ref().unwrap().buildings[b.k].dims(b.vertical)) {
                 mark(i, [248, 207, 125, 255]);
             }
         }

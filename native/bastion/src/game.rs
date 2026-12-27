@@ -26,6 +26,7 @@ impl Sim {
             State { rng: seed.max(1), difficulty, gold: r.start.gold, wood: r.start.wood, heavy, ..State::default() };
         self.flashes.clear();
         self.sound = 0;
+        self.s.land.seed = seed;
         self.s.wave.next = r.first * HZ;
         self.s.trees = self.forest.iter().map(|p| Tree { p: *p, stock: r.build.wood_per_tree }).collect();
         let id = self.s.next();
@@ -135,6 +136,7 @@ impl Sim {
             return false;
         }
         self.s = s;
+        self.s.tech.refresh(r);
         self.sheet = self.s.hero_sheet(r);
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
@@ -152,6 +154,11 @@ impl Sim {
             && s.difficulty > 0.
             && s.difficulty <= 1.5
             && s.leader.valid(r, s.hero, s.step)
+            && s.environment_valid()
+            && s.wave.extra.len() < 10000
+            && s.wave.extra.iter().all(|&(t, k)| t > s.step && matches!(k, SPITTER | ELITE | CHAMPION))
+            && s.tech.valid(r, s)
+            && s.valid_perches(r)
             && (s.leader.id == 0 || s.units.iter().any(|u| u.id == s.leader.id && Some(u.k) == s.hero && u.alive()))
             && s.cues.len() <= 160
             && s.cues.iter().all(|e| e.start <= s.step && e.life > 0 && e.life < 100_000)
@@ -172,7 +179,7 @@ impl Sim {
             && s.units.iter().all(|u| {
                 id(u.id)
                     && u.k < r.units.len()
-                    && u.side == u8::from((ENEMY..=KING).contains(&u.k))
+                    && u.side == u8::from(hostile(u.k))
                     && u.max > 0.
                     && u.pos.inside()
                     && u.prev.inside()
@@ -190,6 +197,8 @@ impl Sim {
                 id(b.id)
                     && b.p.inside()
                     && b.k < r.buildings.len()
+                    && (!b.deep || b.k == crate::research::FROST && b.winter == 0)
+                    && (b.winter == 0 || b.k == crate::research::FROST && b.winter > s.step)
                     && b.queue.len() <= r.build.queue
                     && b.hit <= s.step
                     && b.trained < 100_000_000
@@ -209,6 +218,7 @@ impl Sim {
         }
         self.s.step += 1;
         self.s.cues.retain(|c| self.s.step - c.start < c.life + c.tail());
+        self.research_step(r);
         self.production(r);
         if self.changed {
             self.field.rebuild(&self.s, r);
@@ -217,12 +227,14 @@ impl Sim {
         self.wave_clock(r);
         self.near.rebuild(&self.s.units);
         self.impacts(r);
+        self.fire_step(r);
         self.hero_step(r);
         self.near.cloaked = if self.s.leader.wind > self.s.step { self.s.leader.id } else { 0 };
         self.weapons(r);
         self.march(r);
         self.hero_after_step(r);
         self.losses(r);
+        self.admit_crew(r);
         self.flashes.retain(|f| f.2 > self.s.step);
     }
     pub fn effect(&mut self, p: P, kind: u8) {

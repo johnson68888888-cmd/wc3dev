@@ -7,97 +7,109 @@ pub struct View {
     pub tracers: Vec<f32>,
     pub spots: Vec<f32>,
     pub dots: Vec<f32>,
+    pub fires: Vec<f32>,
 }
 impl View {
+    fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
+        let tick = g.s.step;
+        let pos = u.pos;
+        let d = &r.units[u.k];
+        let row = &mut self.batches[u.k];
+        let (s, c) = u.yaw.sin_cos();
+        let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
+        if u.hero() {
+            sc *= g.avatar_scale(r);
+        }
+        let elapsed = (tick - u.swing) as f32 * DT;
+        let pose = if !u.alive() {
+            40. + (u.age as f32 * DT / 1.1).min(1.) * 19.
+        } else if u.hero()
+            && let Some(slot) = g.hero_pose(r)
+        {
+            slot
+        } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
+            20. + 19. * elapsed / d.rate.min(1.65)
+        } else if u.prev.dist2(pos) > 0.00001 {
+            19. * u.phase
+        } else {
+            60. + 19. * ((tick as f32 / 58. + u.phase) % 1.)
+        };
+        let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
+        let y = g.height(pos) + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
+        let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
+        let status = if !u.alive() {
+            0
+        } else if u.hero() && g.s.leader.wind > tick {
+            4
+        } else if u.burn > 0 {
+            3
+        } else if u.chill > tick || u.frost > tick || u.winter > tick {
+            if u.stun > tick { 2 } else { 1 }
+        } else {
+            0
+        };
+        row.extend_from_slice(&[
+            c * sc,
+            0.,
+            s * sc,
+            pos.0,
+            0.,
+            sc,
+            0.,
+            y,
+            -s * sc,
+            0.,
+            c * sc,
+            pos.1,
+            pose,
+            u.prev.0 - pos.0,
+            u.prev.1 - pos.1,
+            hit + 2. * status as f32,
+        ]);
+        if !u.alive() {
+            return;
+        }
+        if u.selected || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
+            self.spots.extend_from_slice(&[
+                1.,
+                0.,
+                0.,
+                pos.0,
+                0.,
+                1.,
+                0.,
+                y,
+                0.,
+                0.,
+                1.,
+                pos.1,
+                u.hp / u.max,
+                u.selected as u8 as f32,
+                if u.ally() { sc } else { -sc },
+                d.height * sc,
+            ]);
+        }
+        if !u.asleep {
+            self.dots.extend_from_slice(&[pos.0, pos.1, u.ally() as u8 as f32]);
+        }
+    }
     pub fn pack(&mut self, g: &Sim, r: &Rules) {
         self.batches.resize_with(r.units.len(), Vec::new);
         for row in &mut self.batches {
             row.clear()
         }
+        self.fire_marks(g, r);
         self.dots.clear();
         self.tracers.clear();
         self.spots.clear();
         let tick = g.s.step;
         for u in &g.s.units {
-            let pos = u.pos;
-            let d = &r.units[u.k];
-            let row = &mut self.batches[u.k];
-            let (s, c) = u.yaw.sin_cos();
-            let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
-            if u.hero() {
-                sc *= g.avatar_scale(r);
-            }
-            let elapsed = (tick - u.swing) as f32 * DT;
-            let pose = if !u.alive() {
-                40. + (u.age as f32 * DT / 1.1).min(1.) * 19.
-            } else if u.hero()
-                && let Some(slot) = g.hero_pose(r)
-            {
-                slot
-            } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
-                20. + 19. * elapsed / d.rate.min(1.65)
-            } else if u.prev.dist2(pos) > 0.00001 {
-                19. * u.phase
-            } else {
-                60. + 19. * ((tick as f32 / 58. + u.phase) % 1.)
-            };
-            let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
-            let y = g.height(pos) - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
-            let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
-            let status = if !u.alive() {
-                0
-            } else if u.hero() && g.s.leader.wind > tick {
-                4
-            } else if u.burn > 0 {
-                3
-            } else if u.chill > tick {
-                if u.stun > tick { 2 } else { 1 }
-            } else {
-                0
-            };
-            row.extend_from_slice(&[
-                c * sc,
-                0.,
-                s * sc,
-                pos.0,
-                0.,
-                sc,
-                0.,
-                y,
-                -s * sc,
-                0.,
-                c * sc,
-                pos.1,
-                pose,
-                u.prev.0 - pos.0,
-                u.prev.1 - pos.1,
-                hit + 2. * status as f32,
-            ]);
-            if !u.alive() {
-                continue;
-            }
-            if u.selected || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
-                self.spots.extend_from_slice(&[
-                    1.,
-                    0.,
-                    0.,
-                    pos.0,
-                    0.,
-                    1.,
-                    0.,
-                    y,
-                    0.,
-                    0.,
-                    1.,
-                    pos.1,
-                    u.hp / u.max,
-                    u.selected as u8 as f32,
-                    if u.ally() { sc } else { -sc },
-                    d.height * sc,
-                ]);
-            }
-            if !u.asleep {
-                self.dots.extend_from_slice(&[pos.0, pos.1, u.ally() as u8 as f32]);
+            self.actor(g, r, u, 0.)
+        }
+        for b in &g.s.sites {
+            for j in 0..b.crew.len() {
+                let (u, y) = b.sentry(r, &g.s.tech, j);
+                self.actor(g, r, &u, y);
             }
         }
         for m in g.s.shots.iter().rev().take(512) {
@@ -122,7 +134,7 @@ impl View {
                 m.src.aim(m.dst),
                 m.splash,
                 0.,
-                0.,
+                m.kind as f32,
             ]);
         }
         for (p, _, until) in &g.flashes {
@@ -154,10 +166,13 @@ impl Sim {
             .sites
             .iter()
             .map(|b| {
-                let d = &r.buildings[b.k];
-                let progress = 1. - b.left as f32 / ticks(d.seconds).max(1) as f32;
+                let d=b.spec(r,&s.tech);
+                let progress = 1. - b.left as f32 / b.time(d) as f32;
+                let crew: Vec<_> = b.crew.iter().map(|u| json!([u.k, u.hp, u.max, u.score])).collect();
                 let train = b.queue.first().map_or(0., |k| b.trained as f32 / ticks(r.units[*k].seconds) as f32);
                 json!({"id":b.id,"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
+   "tier":s.tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.tech),"seats":s.tech.seats(r,b.k),"crew":crew,
+   "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.tech.busy(b.id),
    "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len()})
             })
             .collect();
@@ -179,14 +194,14 @@ impl Sim {
                 hp += u.hp;
                 max += u.max;
                 if n == 0 {
-                    first = json!({"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold})
+                    first = json!({"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"score":u.score})
                 }
                 n += 1;
             }
         }
-        json!({"step":s.step,"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":s.gold,"wood":s.wood,
+        json!({"step":s.step,"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":s.gold,"wood":s.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":s.kills,"deaths":s.deaths,
    "direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r),
-   "status":s.end,"heavy":s.heavy,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues,"dragon":s.leader.dragon}).to_string()
+   "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues,"dragon":s.leader.dragon}).to_string()
     }
 }

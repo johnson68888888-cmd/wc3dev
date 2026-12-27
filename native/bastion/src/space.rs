@@ -4,14 +4,23 @@ const N: usize = SIDE * SIDE;
 const BLOCK: u32 = u32::MAX;
 const OFF: [isize; 8] = [1, -1, SIDE as isize, -(SIDE as isize), 193, 191, -193, -191];
 pub struct Field {
+    pub trees: Vec<Option<usize>>,
     pub cells: Vec<u32>,
+    pub allies: Vec<u32>,
     pub dist: Vec<u16>,
     pub routes: Vec<(P, Vec<u16>)>,
     work: Vec<usize>,
 }
 impl Default for Field {
     fn default() -> Self {
-        Self { cells: vec![0; N], dist: vec![0; N], routes: vec![], work: Vec::with_capacity(N) }
+        Self {
+            trees: vec![None; N],
+            allies: vec![0; N],
+            cells: vec![0; N],
+            dist: vec![0; N],
+            routes: vec![],
+            work: Vec::with_capacity(N),
+        }
     }
 }
 fn flood(cells: &[u32], work: &mut Vec<usize>, d: &mut [u16]) {
@@ -33,9 +42,16 @@ fn flood(cells: &[u32], work: &mut Vec<usize>, d: &mut [u16]) {
         }
     }
 }
-pub fn footprint(center: P, w: i32) -> impl Iterator<Item = usize> {
-    let half = (w - 1) as f32 * 0.5;
-    (0..w).flat_map(move |i| (0..w).map(move |j| center.offset(i as f32 - half, j as f32 - half).cell()))
+pub fn footprint(center: P, dim: (i32, i32)) -> impl Iterator<Item = usize> {
+    let (w, d) = dim;
+    let x = (w - 1) as f32 * 0.5;
+    let z = (d - 1) as f32 * 0.5;
+    (0..w).flat_map(move |i| (0..d).map(move |j| center.offset(i as f32 - x, j as f32 - z).cell()))
+}
+impl Spec {
+    pub fn dims(&self, vertical: bool) -> (i32, i32) {
+        if vertical { (self.depth, self.width) } else { (self.width, self.depth) }
+    }
 }
 impl Field {
     pub fn rebuild(&mut self, s: &State, r: &Rules) {
@@ -44,8 +60,10 @@ impl Field {
             let border = !(SIDE..N - SIDE).contains(&i) || i % SIDE == 0 || i % SIDE == SIDE - 1;
             *cell = if border { BLOCK } else { 0 };
         }
-        for t in &s.trees {
+        self.trees.fill(None);
+        for (i, t) in s.trees.iter().enumerate() {
             if t.stock > 0 {
+                self.trees[t.p.cell()] = Some(i);
                 self.cells[t.p.cell()] = BLOCK
             }
         }
@@ -54,12 +72,23 @@ impl Field {
             if b.hp <= 0. {
                 continue;
             }
-            for c in footprint(b.p, r.buildings[b.k].width) {
+            for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
                 self.cells[c] = b.id;
                 self.work.push(c);
             }
         }
+        self.allies.copy_from_slice(&self.cells);
+        for b in &s.sites {
+            if b.k == crate::research::GATE && b.ready() {
+                for cell in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
+                    self.allies[cell] = 0;
+                }
+            }
+        }
         flood(&self.cells, &mut self.work, &mut self.dist);
+    }
+    pub fn pass(&self, p: P, ally: bool) -> bool {
+        p.inside() && if ally { self.allies[p.cell()] == 0 } else { self.cells[p.cell()] == 0 }
     }
     pub fn free(&self, p: P) -> bool {
         p.inside() && self.cells[p.cell()] == 0
@@ -114,7 +143,7 @@ impl Field {
                 let mut d = vec![0; N];
                 self.work.clear();
                 self.work.push(c);
-                flood(&self.cells, &mut self.work, &mut d);
+                flood(&self.allies, &mut self.work, &mut d);
                 self.routes.push((goal, d));
                 self.routes.len() - 1
             });
@@ -142,6 +171,7 @@ impl Field {
 const BIN: usize = SIDE / 4;
 pub struct Nearby {
     pub cloaked: u32,
+    pub sleeping: bool,
     head: Vec<usize>,
     next: Vec<usize>,
     pub ids: std::collections::HashMap<u32, usize>,
@@ -151,12 +181,13 @@ fn bucket(x: f32) -> usize {
 }
 impl Default for Nearby {
     fn default() -> Self {
-        Self { cloaked: 0, head: vec![usize::MAX; BIN * BIN], next: vec![], ids: Default::default() }
+        Self { sleeping: false, cloaked: 0, head: vec![usize::MAX; BIN * BIN], next: vec![], ids: Default::default() }
     }
 }
 impl Nearby {
     pub fn rebuild(&mut self, units: &[Body]) {
         self.head.fill(usize::MAX);
+        self.sleeping = false;
         self.next.resize(units.len(), usize::MAX);
         self.ids.clear();
         for (i, u) in units.iter().enumerate() {
@@ -164,6 +195,7 @@ impl Nearby {
                 continue;
             }
             self.ids.insert(u.id, i);
+            self.sleeping |= u.asleep;
             let b = bucket(u.pos.0) + BIN * bucket(u.pos.1);
             self.next[i] = self.head[b];
             self.head[b] = i;

@@ -12,7 +12,7 @@ const UP=Color("#8fd47a")
 const LINE=Color("#b8955a55")
 const CRIMSON=Color("#642720")
 const EMBER=Color("#e58868")
-const BUILD=[0,1,2,11,5,3,4,6,7,0,12]
+const BUILD=[0,1,2,11,5,3,4,6,7,0,12,15,9,14,0,13,1]
 const UNIT=[4,6,5,7,0,20,0,1,2,3,9,10,11,12,19,8]
 var root:String
 var game
@@ -39,7 +39,7 @@ func setup(host,folder:String)->void:
  brush=face("ma-shan-zheng")
  numbers=face("cinzel-700")
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
-  "icons-skills-extra","swordmaster","icons-lich","talents"]:
+  "siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
   photos[key]=ImageTexture.create_from_image(img)
@@ -110,6 +110,9 @@ func portrait(build:bool,k:int,box:Rect2,enabled:=true)->void:
  if build and k==9:
   atlas=photos.warehouse
   count=Vector2.ONE
+ if build and k in [14,16]:
+  atlas=photos.siege
+  count=Vector2(2,1)
  if not build and k==4:
   atlas=photos.siege2
   count=Vector2(4,1)

@@ -35,3 +35,17 @@
 The simulation saves each resolved origin, target, release tick, radius and lifespan. Presentation uses the same
 interpolated combat time for light, mesh motion and the jaw joint. Only the active shield and blades move with a hero.
 A displaced hero leaves previous ground marks behind. All short sounds use the original effect atlas.
+
+## City fires and night watch
+
+- **Material** — Dry conifer needles, splintered planks, glowing coals and slow brown smoke.
+- **Energy** — Incendiary pots and burning arrows light nearby fuel. A brazier keeps a steady core above its bowl.
+- **Ground** — Broken streaks of orange follow the exact hot cells. Local warm pools contrast with cool moonlight.
+- **Remains** — Flames recede with the simulation and the last embers fade. Spent trees disappear from the grove.
+
+## Acid spit
+
+- **Material** — A viscous sac of luminous green bile, most opaque along its leading edge.
+- **Energy** — A spitter's windup propels it in a high arc along the server's projectile path.
+- **Ground** — The sac bursts into ragged green drops where it lands and splashes the target.
+- **Remains** — A short-lived acidic stain marks impact. Outside the hit area the soil keeps its normal color.

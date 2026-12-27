@@ -53,7 +53,7 @@ impl Sim {
             let radius = v.r + self.sheet.aura;
             for b in &mut self.s.sites {
                 if b.ready() && b.p.dist2(p) <= radius * radius {
-                    b.hp = (b.hp + v.hps * DT).min(r.buildings[b.k].hp);
+                    b.hp = (b.hp + v.hps * DT).min(b.max_hp(r, &self.s.tech));
                 }
             }
             if self.sheet.has(Perk::MendBoost) {
@@ -148,6 +148,19 @@ impl Sim {
         }
     }
     pub fn chilled_speed(&self, r: &Rules, u: &Body) -> f32 {
-        if u.chill > self.s.step { r.champion.spells[FLARE].ranks[0].slow } else { 1. }
+        let mut v = 1_f32;
+        if u.chill > self.s.step {
+            v = v.min(r.champion.spells[FLARE].ranks[0].slow)
+        }
+        if u.frost > self.s.step {
+            v = v.min(r.studies.shots.frost_speed)
+        }
+        if u.winter > self.s.step {
+            v = v.min(r.studies.shots.winter_speed)
+        }
+        if u.barb > self.s.step {
+            v = v.min(r.studies.fx.barb.pace)
+        }
+        v
     }
 }

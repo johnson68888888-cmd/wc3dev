@@ -3,6 +3,7 @@ use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
         let t = self.s.step;
+        let pace = if self.s.night(r) { r.climate.night.spd } else { 1. };
         for i in 0..self.s.units.len() {
             let mut u = self.s.units[i];
             if !u.alive() {
@@ -19,6 +20,7 @@ impl Sim {
                         u.growth * r.wave.armor_per_wave,
                     );
                     if !u.alive() {
+                        u.ash = self.s.tech.active(crate::research::OIL);
                         self.s.units[i] = u;
                         continue;
                     }
@@ -45,19 +47,22 @@ impl Sim {
                 let dz = p.1 - u.pos.1;
                 let len = dx.hypot(dz);
                 if len > 0.005 {
-                    let speed =
-                        if u.ally() { self.stats(r, &u).speed } else { r.units[u.k].speed * self.chilled_speed(r, &u) };
+                    let speed = if u.ally() {
+                        self.stats(r, &u).speed
+                    } else {
+                        r.units[u.k].speed * pace * self.chilled_speed(r, &u)
+                    };
                     let speed = (speed * DT).min(len);
                     delta = delta.offset(dx * speed / len, dz * speed / len);
                     u.yaw = dx.atan2(dz);
                 }
             }
             let a = u.pos.offset(delta.0, 0.);
-            if self.field.free(a) {
+            if self.field.pass(a, u.ally()) {
                 u.pos = a
             }
             let b = u.pos.offset(0., delta.1);
-            if self.field.free(b) {
+            if self.field.pass(b, u.ally()) {
                 u.pos = b
             }
             u.phase = (u.phase + u.pos.dist2(u.prev).sqrt() / r.units[u.k].stride) % 1.;
@@ -112,8 +117,15 @@ impl Sim {
         }
         if t >= u.due {
             u.due = t + 5 + u.id % 5;
-            u.victim =
-                self.near.nearest(&self.s.units, u.pos, r.zombie.sol_range, 0., true).map_or(0, |i| self.s.units[i].id);
+            u.victim = self.hunt_target(r, u.pos);
+            if u.k == SPITTER {
+                u.due = t + ticks(r.climate.spit.think);
+                if u.victim == 0
+                    && let Some(j) = self.near.nearest(&self.s.units, u.pos, d.range, 0., true)
+                {
+                    u.victim = self.s.units[j].id;
+                }
+            }
             u.target_site = false;
         }
         let mut target = None;
@@ -122,9 +134,10 @@ impl Sim {
         {
             target = Some(self.s.units[i].pos)
         }
-        let soldier =
-            target.is_some_and(|p| u.pos.dist2(p) <= (d.body + r.zombie.reach_soldier + self.rim(r, u.victim)).powi(2));
-        let site = if !soldier && self.field.dist[u.pos.cell()] <= 4 {
+        let soldier = target.is_some_and(|p| {
+            u.pos.dist2(p) <= d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim)).powi(2)
+        });
+        let site = if !soldier && u.k != SPITTER && self.field.dist[u.pos.cell()] <= 4 {
             self.field.site_near(u.pos, d.body + r.zombie.reach_building)
         } else {
             0

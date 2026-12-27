@@ -3,6 +3,7 @@ extends "res://geometry.gd"
 const Field=preload("res://field.gd")
 const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
+var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
 var voices:=CombatAudio.new()
@@ -52,6 +53,8 @@ func prepare(dir:String)->void:
  voices.prepare(self)
  add_child(visual)
  visual.prepare(self)
+ add_child(watch)
+ watch.prepare(self)
  for i in 3:
   var ink:=ShaderMaterial.new()
   ink.shader=Marks
@@ -117,6 +120,7 @@ func detail()->int:
  return 2 if zoom>92 else (1 if zoom>55 else 0)
 
 func troops()->void:
+ watch.update(current)
  var lod:=detail()
  previous_detail=lod
  for node in squads.values():node.visible=false
@@ -143,6 +147,7 @@ func troops()->void:
  upload(fx[2],sim.batch(-1))
 
 func animate(back:float)->void:
+ watch.animate(current.step-back)
  visual.present(current,back)
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
@@ -172,27 +177,29 @@ func tex(key:String)->Texture2D:
  img.generate_mipmaps()
  return ImageTexture.create_from_image(img)
 
-func plan(k:int)->Array:
- if blueprints.has(k):return blueprints[k]
+func plan(k:int,tier:=0)->Array:
  var d:Dictionary=rules.buildings[k]
+ var key:String=d.key
+ if tier>0 and k in [1,8]:key+="2"
+ if blueprints.has(key):return blueprints[key]
  var mat:=StandardMaterial3D.new()
- mat.albedo_texture=picture(d.key)
- mat.roughness_texture=tex(d.key+"MetallicRoughness-1")
+ mat.albedo_texture=picture(key)
+ mat.roughness_texture=tex(key+"MetallicRoughness-1")
  mat.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
  mat.metallic_texture=mat.roughness_texture
  mat.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE
  mat.metallic=.75
  mat.normal_enabled=true
- mat.normal_texture=tex(d.key+"Normal-2")
- var ratio:float=d.height/meshes[d.key].max[1]
- var pair:=[mesh_for(d.key),mesh_for(d.key+"-far"),mat,ratio]
- blueprints[k]=pair
+ mat.normal_texture=tex(key+"Normal-2")
+ var ratio:float=d.height/meshes[key].max[1] if d.key==key else 1.
+ var pair:=[mesh_for(key),mesh_for(key+"-far"),mat,ratio]
+ blueprints[key]=pair
  return pair
 
 func buildings(list:Array)->void:
  var live:={}
  for b in list:
-  var v:=plan(b.k)
+  var v:=plan(b.k,b.tier)
   if not sites.has(b.id):
    var node:=MeshInstance3D.new()
    add_child(node)
@@ -202,17 +209,21 @@ func buildings(list:Array)->void:
   place.mesh=v[int(zoom>60.)]
   place.material_override=v[2]
   place.position=Vector3(b.x,b.y,b.z)
-  place.scale=Vector3(1.,.19+.81*b.progress,1.)*v[3]
+  var height:=1.
+  if b.tier and b.k==4:height=rules.designs[b.k][b.tier-1].height/rules.buildings[b.k].height
+  place.rotation.y=PI*.5 if b.vertical else 0.
+  place.scale=Vector3(1.,height*(.19+.81*b.progress),1.)*v[3]
  for id in sites.keys():
   if not live.has(id):
    sites[id].queue_free()
    sites.erase(id)
 
-func preview(k:int,p:Vector2,valid:bool)->void:
+func preview(k:int,p:Vector2,valid:bool,vertical:=false)->void:
  ghost.visible=k>0
  if k<=0:return
  var v:=plan(k)
  ghost.mesh=v[0]
+ ghost.rotation.y=PI*.5 if vertical else 0.
  ghost.scale=Vector3.ONE*v[3]
  ghost.position=Vector3(p.x,elevation(p)+.06,p.y)
  ghost_ink.albedo_color=Color("#5af6b79f") if valid else Color("#fc533a99")

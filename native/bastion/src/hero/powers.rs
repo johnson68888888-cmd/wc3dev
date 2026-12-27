@@ -186,6 +186,7 @@ impl Sim {
             let mut s = Strike::new(r, z.skill, z.power);
             s.stun = z.stun;
             if z.skill == FLARE {
+                self.scorch(r, z.p, z.range, false);
                 let dt = r.champion.spells[FLARE].ranks[0].tick;
                 self.s.leader.zones[i].next += ticks(dt);
                 s.chill = dt * 2.;

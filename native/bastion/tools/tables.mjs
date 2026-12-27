@@ -3,9 +3,10 @@
 import { SFX_ATLAS } from '../../../games/bastion3d/src/assets/sfx/sfx-atlas.ts';
 import { BOSS_GLB } from '../../../games/bastion3d/src/data/boss-glb.ts';
 import { BLD_RULES } from '../../../games/bastion3d/src/data/building-rules.ts';
-import { BDEF } from '../../../games/bastion3d/src/data/buildings.ts';
 import { ARMOR_TYPES, ATTACK_TYPES, dmgMul } from '../../../games/bastion3d/src/data/damage.ts';
+import { FIRE, FIRE_EMBER, FIRE_THROUGH, WIND_SIM } from '../../../games/bastion3d/src/data/fire.ts';
 import { FIRE_POT } from '../../../games/bastion3d/src/data/firebearer.ts';
+import { LEGION_STATS, SPECIAL_STATS } from '../../../games/bastion3d/src/data/foe-stats.ts';
 import {
   DIFFICULTIES,
   DORMANT,
@@ -20,17 +21,19 @@ import {
   WAVES,
 } from '../../../games/bastion3d/src/data/game.ts';
 import { GLB_HEROES } from '../../../games/bastion3d/src/data/hero-glb.ts';
+import { ROT } from '../../../games/bastion3d/src/data/horde-buildings.ts';
+import { ELITE, NIGHT, NIGHT_WAVE } from '../../../games/bastion3d/src/data/night.ts';
 import { MINISTRY } from '../../../games/bastion3d/src/data/priest.ts';
-import { catapultMount, SHOTS } from '../../../games/bastion3d/src/data/shots.ts';
 import { MORTAR } from '../../../games/bastion3d/src/data/siege.ts';
 import { BURN } from '../../../games/bastion3d/src/data/status.ts';
 import { STORAGE } from '../../../games/bastion3d/src/data/storage.ts';
 import { ARMOR_K, ARMOR_SOFT, SOLDIER, UDEF } from '../../../games/bastion3d/src/data/units.ts';
 import { VITALS } from '../../../games/bastion3d/src/data/vitals.ts';
-import { ZOMBIE, ZT } from '../../../games/bastion3d/src/data/zombies.ts';
+import { WELL } from '../../../games/bastion3d/src/data/well.ts';
+import { SPITTER, ZOMBIE, ZT } from '../../../games/bastion3d/src/data/zombies.ts';
 import { heroRules } from './hero.mjs';
+import { designs, facility, sites, studies } from './technology.mjs';
 export const rigs = ['hero', 'iron', 'blademaster', 'lichking'].map((key) => GLB_HEROES[key]);
-const sites = 'cc house saw barracks tower wall swall ballista catapult warehouse altar'.split(' ');
 const ranks = 'ranger guardsman sniper firebearer mortar priest hero iron blademaster lichking'.split(' ');
 const models = [
   ...'ranger-unit guardsman sniper firebearer mortar priest'.split(' '),
@@ -55,24 +58,14 @@ function stats(d) {
     needs: (d.requires ?? []).map((k) => sites.indexOf(k)),
   };
 }
-const buildings = sites.map((key) => {
-  const b = BDEF[key];
-  const round = key === 'ballista' ? SHOTS.bolt : key === 'catapult' ? SHOTS.stone : SHOTS.arrow;
-  const high = key === 'ballista' ? SHOTS.boltY : key === 'catapult' ? catapultMount(false).y : SHOTS.arrowY;
+const buildings = sites.map((k) => facility(k, 1, stats, ranks));
+function sizes(v) {
   return {
-    ...stats(b),
-    key,
-    shot: round.spd,
-    arc: round.arc ?? -1,
-    high,
-    width: b.w,
-    height: b.h,
-    zone: b.terr ?? 0,
-    income: [b.ig ?? 0, b.iw ?? 0],
-    min: b.minRange ?? 0,
-    train: (b.trains ?? []).map((k) => ranks.indexOf(k)).filter((i) => i !== -1),
+    body: v.body ?? v.rad ?? SOLDIER.rad,
+    stride: v.stride ?? SOLDIER.stride,
+    scale: Array.isArray(v.sc) ? v.sc : [v.sc, v.sc],
   };
-});
+}
 const units = models.map((key, i) => {
   const v = i < 10 ? UDEF[ranks[i]] : ZT[Math.max(0, i - 11)];
   const round = [SOLDIER.rangerShot, SOLDIER.arrow, SOLDIER.sniperShot, FIRE_POT.shot, MORTAR.shot][i] ?? SOLDIER.arrow;
@@ -81,16 +74,17 @@ const units = models.map((key, i) => {
     key,
     role: ranks[i] ?? key,
     ...VITALS[ranks[i]],
+    sight: v.sight ?? 0,
     speed: v.spd,
-    body: v.body ?? v.rad ?? SOLDIER.rad,
-    stride: v.stride ?? SOLDIER.stride,
+    ...sizes(v),
     bdmg: v.bdmg ?? 0,
     crit: v.crit ?? 0,
     mul: v.critMul ?? 1,
     evade: v.evade ?? 0,
-    scale: Array.isArray(v.sc) ? v.sc : [v.sc, v.sc],
     min: i === 4 ? MORTAR.min : 0,
     splash: i === 3 ? FIRE_POT.r : i === 4 ? MORTAR.shot.splash : 0,
+    noise: round.noise,
+    taunt: v.taunt ?? 0,
     shot: round.spd,
     arc: round.arc ?? -1,
     high: SOLDIER.shotY,
@@ -114,8 +108,44 @@ units.push({
   glow: mount.bodyGlow,
   mul: 2,
 });
+for (const [key, a, z, t] of [
+  ['spitter', SPECIAL_STATS.spitter, 0, 0],
+  ['elite', SPECIAL_STATS.elite, 1, 1],
+  ['champion', LEGION_STATS.C01, 2, 2],
+]) {
+  const body = ZT[z];
+  units.push({
+    ...stats(a),
+    key,
+    role: key,
+    speed: a.spd,
+    bdmg: a.bdmg,
+    body: a.body,
+    stride: body.stride,
+    scale: t ? [ELITE[t].sc, ELITE[t].sc] : body.sc,
+    gold: t ? ELITE[t].gold : 0,
+    shot: SPITTER.flight.spd,
+    arc: SPITTER.flight.arc,
+    high: body.hitY,
+    mul: 1,
+  });
+}
 if ([...units, ...buildings].some((d) => d.needs.includes(-1))) throw Error('Unknown prerequisite');
 export const rules = {
+  climate: {
+    night: NIGHT,
+    elites: NIGHT_WAVE,
+    spit: SPITTER,
+    fire: FIRE,
+    through: FIRE_THROUGH,
+    well: WELL,
+    ember: FIRE_EMBER,
+    mortar: MORTAR.fire,
+    wind: WIND_SIM,
+    rot: ROT,
+  },
+  studies,
+  designs: designs(stats, ranks),
   champion: heroRules,
   levels: DIFFICULTIES.slice(0, 3),
   flight: FLIGHT,

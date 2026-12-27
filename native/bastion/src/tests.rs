@@ -2,6 +2,10 @@
 use super::*;
 #[path = "hero/tests.rs"]
 mod champion;
+#[path = "climate/tests.rs"]
+mod climate_cases;
+#[path = "research/tests.rs"]
+mod projects;
 #[path = "hero/traits.rs"]
 mod traits;
 use serde_json::json;
@@ -183,6 +187,7 @@ fn crowded_splash_does_not_drop_targets() {
         splash: 3.,
         kind: 15,
         critical: false,
+        shooter: 0,
     });
     run(&mut g, &r, 1);
     assert_eq!(g.s.kills, 151);

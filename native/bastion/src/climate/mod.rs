@@ -1,0 +1,114 @@
+//! Night and sight are derived from the wave clocks. A skipped wave is an immediate nightfall.
+pub mod defs;
+mod enemies;
+mod fire;
+use crate::{game::Sim, model::*, research::*};
+use defs::Climate;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+#[derive(Default, Clone, Serialize, Deserialize)]
+pub struct Land {
+    pub flame: BTreeMap<usize, Flame>,
+    pub sterile: BTreeMap<usize, u32>,
+    pub seed: u32,
+}
+#[derive(Clone, Copy, Serialize, Deserialize)]
+pub struct Flame {
+    pub fuel: u16,
+    pub safe: bool,
+    pub tree: bool,
+}
+impl State {
+    pub fn night(&self, r: &Rules) -> bool {
+        let w = &self.wave;
+        w.number >= r.waves
+            || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))
+            || w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
+    }
+    pub fn sight(&self, r: &Rules) -> f32 {
+        if !self.night(r) {
+            1.
+        } else if self.tech.active(BEACON) {
+            r.studies.fx.beacon.sight
+        } else {
+            r.climate.night.sight
+        }
+    }
+    pub fn rage(&self, r: &Rules) -> f32 {
+        if self.night(r) { r.climate.night.dmg } else { 1. }
+    }
+    pub fn lit(&self, r: &Rules, p: P) -> bool {
+        self.sites.iter().any(|b| {
+            let d = self.tech.design(r, b.k);
+            b.ready() && d.light && b.p.dist2(p) <= d.sight.powi(2)
+        }) || self.land.flame.contains_key(&p.cell())
+    }
+    pub fn environment_valid(&self) -> bool {
+        self.land.flame.iter().all(|(c, v)| *c < SIDE * SIDE && v.fuel > 0)
+            && self.land.sterile.keys().all(|c| *c < SIDE * SIDE)
+    }
+}
+impl Sim {
+    pub fn aim_at(&self, r: &Rules, p: P, range: f32, min: f32) -> Option<usize> {
+        let goal = self.near.nearest(&self.s.units, p, range, min, false)?;
+        let radius = range * self.s.sight(r);
+        let pos = self.s.units[goal].pos;
+        if p.dist2(pos) <= radius * radius || self.s.lit(r, pos) {
+            return Some(goal);
+        }
+        let mut best = range * range;
+        let mut found = None;
+        self.near.visit(p, range, |j| {
+            let u = &self.s.units[j];
+            let d = p.dist2(u.pos);
+            if !u.ally() && u.alive() && d <= best && d >= min * min && self.s.lit(r, u.pos) {
+                best = d;
+                found = Some(j)
+            }
+            true
+        });
+        found
+    }
+}
+impl crate::view::View {
+    pub fn fire_marks(&mut self, g: &Sim, r: &Rules) {
+        self.fires.clear();
+        let mut add = |p: P, height: f32, h: f32, spread: f32, strength: f32| {
+            self.fires.extend_from_slice(&[
+                1.,
+                0.,
+                0.,
+                p.0,
+                0.,
+                1.,
+                0.,
+                g.height(p) + height,
+                0.,
+                0.,
+                1.,
+                p.1,
+                h,
+                spread,
+                (p.cell() % 211) as f32 * 0.061,
+                strength,
+            ]);
+        };
+        for b in &g.s.sites {
+            if b.ready() && b.k == BRAZIER {
+                add(b.p, r.buildings[BRAZIER].height - 0.28, 1.15, 0.88, 1.)
+            }
+            if b.ready() && g.s.land.flame.contains_key(&b.p.cell()) {
+                let d = g.s.tech.design(r, b.k);
+                add(b.p, d.height * 0.55, d.height * 1.22, d.width as f32, 1.);
+            }
+        }
+        for (&i, f) in &g.s.land.flame {
+            let p = P::center(i);
+            if f.tree {
+                add(p, 0.25, 4.5, 2.35, (f.fuel as f32 / 6.).min(1.))
+            } else if g.field.cells[i] == 0 {
+                add(p, 0., 0.92, 1.43, (f.fuel as f32 / 3.).min(1.))
+            }
+        }
+    }
+}

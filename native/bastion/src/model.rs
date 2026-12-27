@@ -12,6 +12,12 @@ pub const GHOUL: usize = 15;
 pub fn is_hero(k: usize) -> bool {
     (HERO..ENEMY).contains(&k)
 }
+pub const SPITTER: usize = 16;
+pub const ELITE: usize = 17;
+pub const CHAMPION: usize = 18;
+pub fn hostile(k: usize) -> bool {
+    k >= ENEMY && k != GHOUL
+}
 pub const KING: usize = 14;
 pub const CC: usize = 0;
 pub const MILL: usize = 2;
@@ -81,6 +87,18 @@ pub struct Body {
     pub expiry: u32,
     pub rank: u8,
     pub slain: bool,
+    #[serde(default)]
+    pub post: u32,
+    #[serde(default)]
+    pub score: u32,
+    #[serde(default)]
+    pub barb: u32,
+    #[serde(default)]
+    pub frost: u32,
+    #[serde(default)]
+    pub winter: u32,
+    #[serde(default)]
+    pub ash: bool,
 }
 impl Body {
     pub fn heal(&mut self, n: f32) {
@@ -100,11 +118,23 @@ impl Body {
 }
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Site {
+    #[serde(default)]
+    pub heat: f32,
+    #[serde(default)]
+    pub crew: Vec<Body>,
+    #[serde(default)]
+    pub winter: u32,
+    #[serde(default)]
+    pub deep: bool,
+    #[serde(default)]
+    pub vertical: bool,
     pub id: u32,
     pub k: usize,
     pub p: P,
     pub hp: f32,
     pub left: u32,
+    #[serde(default)]
+    pub duration: u32,
     pub queue: Vec<usize>,
     pub trained: u32,
     pub rally: Option<P>,
@@ -121,6 +151,8 @@ impl Site {
 }
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Missile {
+    #[serde(default)]
+    pub shooter: u32,
     pub src: P,
     pub dst: P,
     pub high: f32,
@@ -136,6 +168,8 @@ pub struct Missile {
 }
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Wave {
+    #[serde(default)]
+    pub extra: Vec<(u32, usize)>,
     pub number: u32,
     pub next: u32,
     pub remaining: u32,
@@ -151,6 +185,10 @@ pub struct Tree {
 }
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct State {
+    #[serde(default)]
+    pub land: crate::climate::Land,
+    #[serde(default)]
+    pub tech: crate::research::Knowledge,
     pub step: u32,
     pub rng: u32,
     pub next_id: u32,
@@ -190,12 +228,13 @@ impl State {
     }
     pub fn soldier_count(&self) -> usize {
         self.units.iter().filter(|u| u.ally() && u.alive()).count()
+            + self.sites.iter().map(|b| b.crew.len()).sum::<usize>()
     }
     pub fn spawn(&mut self, r: &Rules, k: usize, pos: P, sleep: bool) {
         let d = &r.units[k];
-        let hostile = (ENEMY..=KING).contains(&k);
+        let hostile = hostile(k);
         let growth = if hostile && k != KING { self.wave.number.saturating_sub(1) as f32 } else { 0. };
-        let hp = d.hp * (1. + growth * r.wave.hp_per_wave);
+        let hp = if k < HERO { (d.hp * self.tech.boost.hp).round() } else { d.hp * (1. + growth * r.wave.hp_per_wave) };
         let b = Body {
             id: self.next(),
             k,

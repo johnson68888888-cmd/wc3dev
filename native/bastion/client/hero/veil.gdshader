@@ -110,6 +110,7 @@ void fragment(){
   else if(m<3.5)c=mix(vec3(.08,.24,.37),vec3(.71,1.12,1.42),n);
   else c=mix(vec3(.055,.036,.026),vec3(.48,.35,.21),n);
  }
+ if (m>8.5) c=vec3(.58,1.98,.07);
  ALPHA=clamp(a*power,0.,1.);
  ALBEDO=c*ALPHA;
 }

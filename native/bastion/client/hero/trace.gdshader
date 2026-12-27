@@ -59,6 +59,7 @@ void fragment(){
   float scars=smoothstep(.32,.7,n+.15*fine);
   c=vec3(.03,.023,.019)*(.42+scars);
   a=(.25+scars*.43)*edge*fade;
+  if(fx.x>4.5){c=vec3(.25,.48,.035)*(.58+n);a*=1.1;}
  }
  ALBEDO=c;
  ALPHA=clamp(a*fx.w,0.,1.);

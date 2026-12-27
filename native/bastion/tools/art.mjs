@@ -104,8 +104,7 @@ execFileSync(
   ],
   { windowsHide: true },
 );
-for (const site of rules.buildings) {
-  const key = site.key;
+for (const key of [...rules.buildings.map((site) => site.key), 'house2', 'catapult2']) {
   const m = await getModel(`buildings/${key}`);
   emit(key, m.parts[0], null, 0);
   const level = read(`${src}buildings/${key}.lod`);
@@ -126,6 +125,7 @@ for (const name of [
   'portraits-buildings',
   'icons-stones-status',
   'siege2',
+  'siege',
   'masonry',
   'icons-skills-extra',
   'icons-lich',

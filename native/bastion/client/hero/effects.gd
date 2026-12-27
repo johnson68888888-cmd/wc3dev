@@ -109,6 +109,12 @@ func present(state:Dictionary,back:float)->void:
   var r:float=e.radius
   var id:int=e.id
   match e.key:
+   "acid":
+    stamp(q,r,5,t,life)
+    veil(q,r,.8,9,t,.47,id)
+    lamp(q,Color("#aedd40"),r*1.75,1.22*exp(-8.*t))
+   "promotion":
+    for i in 3:veil(q,r*.46,1.35+i*.38,6,t,life,id+i)
    "focus":charge(e,p,q,t,life)
    "flare":
     var dur:=life+1.85

@@ -1,0 +1,79 @@
+//! Night reinforcements have separate clocks. Acid is an actual projectile which can outlive its shooter.
+use super::*;
+impl Sim {
+    pub fn night_queue(&mut self, r: &Rules) {
+        let e = &r.climate.elites;
+        let s = &r.climate.spit;
+        let w = &mut self.s.wave;
+        let n = w.number;
+        let span = &r.wave.spread;
+        let spread = if n == r.waves { span.last } else { span.base + span.per_wave * n as f32 };
+        let count = if n < e.from { 0 } else { ((e.base + e.per_wave * n) as f32 * self.s.difficulty).round() as u32 };
+        let spit = if n < s.from { 0 } else { ((w.count as f32 * s.share).round() as u32).min(s.max) };
+        for (n, k) in [(count, ELITE), (spit, SPITTER)] {
+            for i in 0..n {
+                w.extra.push((w.start + ticks((i as f32 + 0.5) / n as f32 * spread), k));
+            }
+        }
+        if n < r.waves && n.is_multiple_of(e.champ_every) {
+            w.extra.push((w.start + ticks(spread * 0.3), CHAMPION));
+        }
+        w.extra.sort_unstable_by_key(|(time, k)| (std::cmp::Reverse(*time), *k));
+    }
+    pub fn night_arrivals(&mut self, r: &Rules) {
+        while let Some(&(t, k)) = self.s.wave.extra.last() {
+            if self.s.step < t {
+                break;
+            }
+            self.s.wave.extra.pop();
+            self.arrive(r, Some(k));
+        }
+    }
+    pub fn spit(&mut self, r: &Rules, u: &mut Body) {
+        let d = &r.units[SPITTER];
+        if let Some(&index) = self.near.ids.get(&u.victim) {
+            let victim = self.s.units[index];
+            if !victim.alive() || !victim.ally() {
+                return;
+            }
+            let dist = u.pos.dist2(victim.pos).sqrt();
+            if dist > d.range + 0.8 {
+                return;
+            }
+            let tick = self.s.step;
+            let m = Missile {
+                src: u.pos,
+                dst: victim.pos,
+                high: d.high,
+                arc: d.arc,
+                shooter: u.id,
+                due: tick + ticks(dist / d.shot).max(1),
+                fired: tick,
+                id: u.victim,
+                attack: d.attack,
+                kind: SPITTER as u8,
+                damage: d.damage * self.s.rage(r) * (1. + u.growth * r.wave.dmg_per_wave),
+                critical: false,
+                splash: 0.,
+            };
+            self.s.shots.push(m);
+        }
+    }
+    pub fn acid_hit(&mut self, r: &Rules, m: Missile) {
+        self.s.cue("acid", m.dst, m.dst, 0.86, 1.3);
+        if let Some(&i) = self.near.ids.get(&m.id) {
+            let u = self.s.units[i];
+            if !u.ally() || !u.alive() {
+                return;
+            }
+            let d = &r.units[u.k];
+            let stats = self.stats(r, &u);
+            if self.s.rand() < stats.evade {
+                return;
+            }
+            let factor = if u.k == 1 && self.s.tech.active(SHIELD) { r.studies.fx.shield.shot } else { 1. };
+            self.s.units[i].hp -= r.damage(m.damage * factor, m.attack, d, stats.armor - d.armor);
+            self.s.units[i].hit = self.s.step;
+        }
+    }
+}

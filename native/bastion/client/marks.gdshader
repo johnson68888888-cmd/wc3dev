@@ -24,7 +24,7 @@ void vertex() {
   } else {
    vec3 ray = vec3(sin(data.x), 0., cos(data.x));
    vec3 cross_ray = normalize(cross(ray, INV_VIEW_MATRIX[2].xyz));
-   p = centre + ray * q.x * 1.32 + cross_ray * q.y * (data.y > 0. ? .43 : .118);
+   p = centre + ray * q.x * 1.32 + cross_ray * q.y * (data.w == 16. ? .34 : (data.y > 0. ? .43 : .118));
   }
   POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.);
  }
@@ -43,6 +43,8 @@ void fragment() {
   float t = max(0.,1.-r);
   vec3 hot = vec3(3.9,1.4,.31);
   ALBEDO = data.y == 0. ? vec3(2.4,1.86,.92) : hot * (.4+t);
+  if(data.w==16.) ALBEDO=vec3(.6,2.66,.14)*(.39+t);
+  if(data.w==17.||data.w==18.) ALBEDO=vec3(.46,2.1,3.7)*(.39+t);
   ALPHA = data.y<0. ? t*data.z : smoothstep(.0,.42,t);
  }
 }

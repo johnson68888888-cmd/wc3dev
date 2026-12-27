@@ -1,0 +1,133 @@
+//! Building weapons and shot-specific studies. Towers retain their own targeting and volley clocks.
+use super::*;
+use crate::combat::Launch;
+pub const FROST_BOLT: u8 = 17;
+pub const DEEP_FROST: u8 = 18;
+impl Sim {
+    pub fn battery(&mut self, r: &Rules, i: usize) {
+        let b = &self.s.sites[i];
+        if !b.ready() {
+            return;
+        }
+        self.watch(r, i);
+        let b = &self.s.sites[i];
+        if b.cool > self.s.step {
+            return;
+        }
+        let tech = &self.s.tech;
+        let winter = b.deep;
+        let d = b.spec(r, tech);
+        if d.damage <= 0. {
+            return;
+        }
+        let gar = &r.studies.garrison;
+        let n = b.crew.len() as f32;
+        let mut stats = Stats::from(d);
+        stats.damage = (d.damage + gar.dmg * n) * tech.boost.damage;
+        stats.rate *= tech.boost.rate;
+        stats.range += tech.boost.range + gar.range * n;
+        let Some(j) = self.aim_at(r, b.p, stats.range, d.min) else { return };
+        let kind = if winter {
+            DEEP_FROST
+        } else if b.k == FROST {
+            FROST_BOLT
+        } else if b.k == 8 && tech.level(8) > 0 {
+            19
+        } else {
+            16
+        };
+        let volley = Launch { p: b.p, id: 0, kind, stats, perch: 0. };
+        let mut second = None;
+        if d.multi > 1 {
+            let mut best = stats.range * stats.range;
+            self.near.visit(b.p, stats.range, |k| {
+                let u = &self.s.units[k];
+                let dist = u.pos.dist2(b.p);
+                if k != j
+                    && u.alive()
+                    && !u.ally()
+                    && dist <= best
+                    && dist >= d.min * d.min
+                    && (dist <= (stats.range * self.s.sight(r)).powi(2) || self.s.lit(r, u.pos))
+                {
+                    best = dist;
+                    second = Some(k)
+                }
+                true
+            });
+        }
+        self.fire(r, d, j, volley);
+        if let Some(other) = second {
+            self.fire(r, d, other, volley)
+        }
+        self.s.sites[i].cool = self.s.step + ticks(stats.rate);
+    }
+    pub fn alert(&mut self, r: &Rules, p: P, noise: f32) {
+        if !self.near.sleeping || noise <= 0. {
+            return;
+        }
+        let mut radius = r.zombie.noise_r * noise;
+        if self.s.tech.active(QUIET) {
+            radius *= r.studies.fx.quiet.noise
+        }
+        self.near.visit(p, radius, |i| {
+            let u = &mut self.s.units[i];
+            if u.asleep && u.pos.dist2(p) <= radius * radius {
+                u.asleep = false
+            }
+            true
+        });
+    }
+}
+impl Knowledge {
+    pub fn munition(&self, r: &Rules, u: &mut Body, tick: u32, m: Missile) -> bool {
+        if !u.alive() || u.ally() {
+            return false;
+        }
+        u.hit = tick;
+        u.asleep = false;
+        let d = &r.units[u.k];
+        let mut bonus = u.growth * r.wave.armor_per_wave;
+        if m.kind == 2 && self.active(PIERCE) {
+            bonus = (bonus - r.studies.fx.pierce.armor).max(-d.armor)
+        }
+        u.hp -= r.damage(m.damage, m.attack, d, bonus);
+        match m.kind {
+            0 if self.active(BARB) => u.barb = tick + ticks(r.studies.fx.barb.time),
+            3 | 4 | 19 => u.burn = ticks(r.burn.dur),
+            FROST_BOLT => u.frost = tick + ticks(r.studies.shots.frost_time),
+            DEEP_FROST => u.winter = tick + ticks(r.studies.shots.frost_time),
+            _ => {}
+        }
+        if !u.alive() {
+            u.ash = self.active(OIL) && matches!(m.kind, 3 | 4 | 16..=19);
+        }
+        !u.alive()
+    }
+}
+impl Sim {
+    pub fn hunt_target(&self, r: &Rules, p: P) -> u32 {
+        let taunt = if self.s.tech.active(SHIELD) { r.studies.fx.shield.taunt } else { r.units[1].taunt };
+        let range = r.zombie.sol_range;
+        let mut closest = range.powi(2);
+        let mut best = taunt.powi(2);
+        let mut target = 0;
+        let mut guard = 0;
+        self.near.visit(p, range.max(taunt), |i| {
+            let u = &self.s.units[i];
+            if u.ally() && u.alive() && u.id != self.near.cloaked {
+                let d = p.dist2(u.pos);
+                if u.k == 1 && d <= best {
+                    best = d;
+                    guard = u.id;
+                }
+                if d <= closest {
+                    closest = d;
+                    target = u.id
+                }
+            }
+            best > 0.01
+        });
+        if guard != 0 { guard } else { target }
+    }
+}

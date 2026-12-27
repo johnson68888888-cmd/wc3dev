@@ -7,6 +7,10 @@ var pan:=false
 
 func cancel()->void:
  ui.placing=0
+ ui.academy=false
+ ui.queried=-1
+ ui.laying=false
+ ui.vertical=false
  ui.casting=-1
  ui.gifts=false
  ui.drag=false
@@ -24,8 +28,12 @@ func aim()->void:
  if ui.placing:
   var off:float=w.rules.buildings[ui.placing].width*.5
   ui.snap=(w.ground(ui.pointer)-Vector2.ONE*off).round()+Vector2.ONE*off
-  ui.denied=w.sim.check_site(ui.placing,ui.snap.x,ui.snap.y)
-  w.preview(ui.placing,ui.snap,ui.denied.is_empty())
+  if ui.laying and ui.placing==16:
+   var v:Vector2=ui.snap-ui.start_wall
+   if v.length_squared()>.5:ui.vertical=absf(v.y)>absf(v.x)
+   ui.snap=ui.start_wall
+  ui.denied=w.sim.check_site(ui.placing,ui.snap.x,ui.snap.y,ui.vertical)
+  w.preview(ui.placing,ui.snap,ui.denied.is_empty(),ui.vertical)
  ui.queue_redraw()
 
 func ability(slot:int)->void:
@@ -61,6 +69,17 @@ func action(id:String)->void:
     var active:bool=not ui.gifts
     cancel()
     ui.gifts=active
+   "academy":
+    var show:bool=not ui.academy
+    cancel()
+    ui.academy=show
+   "catalog":
+    cancel()
+    ui.building_more=not ui.building_more
+   "upgrade","unload":game.order({"op":id})
+   "abandon":
+    game.order({"op":"abandon","key":ui.topic})
+    ui.queried=-1
    "save":game.save_game()
    "exit":game.menu()
    "save_exit":
@@ -88,7 +107,18 @@ func action(id:String)->void:
       game.world.focus=Vector2(game.s.unit.x,game.s.unit.z)
       aim()
    _:
-    if id.begins_with("skill"):ability(int(id.right(1)))
+    if id.begins_with("unload"):game.order({"op":"unload","slot":int(id.right(1))})
+    elif id.begins_with("topic"):ui.topic=int(id.substr(5))
+    elif id.begins_with("project"):
+     cancel()
+     ui.academy=true
+     ui.topic=int(id.substr(7))
+    elif id.begins_with("study"):
+     var cmd:={"op":"study","key":ui.topic}
+     if id.length()>5:cmd.pick=int(id.right(1))
+     game.order(cmd)
+     ui.queried=-1
+    elif id.begins_with("skill"):ability(int(id.right(1)))
     elif id.begins_with("learn"):game.order({"op":"learn","slot":int(id.right(1))})
     elif id.begins_with("gift"):game.order({"op":"gift","tier":int(id[4]),"pick":int(id[5])})
     elif id.begins_with("tab"):
@@ -113,12 +143,20 @@ func key(e:InputEventKey)->void:
  if game.mode=="menu" and e.keycode==KEY_ESCAPE:action("back")
  if game.mode!="battle":return
  if e.keycode==KEY_ESCAPE:
-  if ui.placing or ui.drag or ui.casting>=0 or ui.gifts:cancel()
+  if ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy:cancel()
   elif not game.dialog:action("menu")
   elif game.s.status==0:action("resume")
   return
  if e.keycode==KEY_F9:action("load")
  if game.dialog:return
+ if e.keycode==KEY_F3:
+  action("academy")
+  return
+ if ui.academy and e.keycode not in [KEY_F5,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_5]:return
+ if ui.placing==16 and e.keycode==KEY_R:
+  ui.vertical=not ui.vertical
+  aim()
+  return
  if ui.picked_hero() and e.keycode in ui.KEYS:
   var j:int=ui.KEYS.find(e.keycode)
   if e.shift_pressed:game.order({"op":"toggle","slot":j})
@@ -166,13 +204,23 @@ func process(e:InputEvent)->void:
   if e.button_index==MOUSE_BUTTON_MIDDLE:pan=false
   if e.button_index==MOUSE_BUTTON_LEFT:
    mini_drag=false
+   if ui.laying and battle:
+    aim()
+    ui.laying=false
+    if id!="" or p.y<=65 or p.y>=693:return
+    var a:Vector2=ui.start_wall
+    var q:Vector2=ui.snap
+    var cmd:={"op":"rampart","k":ui.placing,"p":[a.x,a.y],"q":[q.x,q.y]}
+    if ui.placing==16:cmd={"op":"build","k":16,"p":[a.x,a.y],"vertical":ui.vertical}
+    if game.order(cmd) and not e.shift_pressed:cancel()
+    else:aim()
    if ui.drag and battle:
     ui.drag=false
     var a:Vector2=w.ground(ui.origin)
     var b:Vector2=w.ground(p)
     game.order({"op":"select","lo":[a.x,a.y],"hi":[b.x,b.y],"add":e.shift_pressed})
   return
- if battle and e.button_index==MOUSE_BUTTON_RIGHT and (ui.placing or ui.drag or ui.casting>=0 or ui.gifts):
+ if battle and e.button_index==MOUSE_BUTTON_RIGHT and (ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
   cancel()
   return
  if battle and id=="map":
@@ -204,6 +252,10 @@ func process(e:InputEvent)->void:
     if game.order({"op":"cast","slot":ui.casting,"p":[q.x,q.y]}):cancel()
    elif ui.placing:
     aim()
+    if ui.placing in [5,6,16]:
+     ui.laying=true
+     ui.start_wall=ui.snap
+     return
     if game.order({"op":"build","k":ui.placing,"p":[ui.snap.x,ui.snap.y]}):
      if not e.shift_pressed:cancel()
      else:aim()

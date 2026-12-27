@@ -25,10 +25,17 @@ Godot saves in user://campaign.v2 leave the first trial and web slots untouched.
 Controls include drag select, Shift add, right-click move or rally, arrow keys, middle drag, wheel, Space and F5/F9.
 F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and X stop.
 
-The campaign uses the central 192 m of one terrain, ten build options, six recruits and four heroes.
-The nine waves, king and arena share one simulation. Technology, the five calamities, additional maps, full AI,
-fog and weather are outside this slice. The mass drill starts with 10,000 attackers and 4,000 allies.
+The campaign uses the central 192 m of one terrain, six recruits and four heroes.
+The nine waves, king and arena share one simulation. The five calamities, more maps, shop transactions,
+full AI, fog and weather are outside this slice. The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.
+
+F3 opens city projects, specialties and doctrines. Click a tier and choose the desired research.
+Right-click a tower or the command center with soldiers selected to garrison them. Click a portrait to dismount.
+Drag a line of fence or stone. Upgrade a fence run or convert three intact stone segments to a gate.
+R rotates a planned gate. A frost tower can become a winter tower after the altar is complete.
+Night follows the wave timer. Fire spreads through connected fuel, wells douse nearby cells and trees.
+Append `science` after the QA directory to exercise these controls in a funded scenario.
 
 The hero drill starts paused with a level ten hero. Use Q, W, E, D or R to cast. Hold O to learn or use the + badge.
 Right-click a skill or hold Shift with its key for autocast. WASD pans unless a hero is in the selection.
