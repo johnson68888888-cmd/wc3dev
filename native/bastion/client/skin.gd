@@ -1,8 +1,20 @@
 # Menus outside a battle, the pause sheet, tooltips and short messages.
 extends "res://ui/parts.gd"
 const FOES=["尸群","焚山之主","荆冠鹿王"]
-var toast:=""
+# Short messages on screen, oldest first: words, tone, start, repeats, ground they speak of.
+const TONES={"":Color("#ece3d0"),"warn":Color8(255,186,150),"bad":Color("#ff5a4a"),"good":Color("#9fd36b")}
+const LINGER={"":3500,"good":3500,"warn":4500,"bad":6000}
+const FADE=700
+var news:=[]
 var expire:=0
+var toast:String:
+ get:return news.back().words if not news.is_empty() else ""
+# Lower edge of the wave dial and the boss bars, where the messages start.
+var mid_low:=135.
+# Where the tooltip belongs, since when, and when the last one went away.
+var tip_box:=Rect2()
+var tip_since:=0
+var tip_gone:=-9999
 var opponent:=0
 
 func setup(host,folder:String)->void:
@@ -17,10 +29,20 @@ func setup(host,folder:String)->void:
   img.generate_mipmaps()
   photos[key]=ImageTexture.create_from_image(img)
 
-func say(words:String)->void:
- toast=words
- expire=Time.get_ticks_msec()+2200
+func say(words:String,tone:="",place=null)->void:
+ var now:=Time.get_ticks_msec()
+ var last:Dictionary={}
+ for m in news:
+  if m.words==words and now<m.start+LINGER[m.tone]:last=m
+ if last.is_empty():
+  last={"words":words,"tone":tone,"n":0,"place":place}
+  news.append(last)
+  if news.size()>3:news.pop_front()
+ last.start=now
+ last.n+=1
+ expire=maxi(expire,now+LINGER[tone])
  queue_redraw()
+
 
 func measure(value:float)->String:
  var v:=snappedf(value,.01)
@@ -163,30 +185,133 @@ func modal()->void:
 
 func feedback()->void:
  seat(0,0)
- if not tip.is_empty():
-  var help:Array=tip[1]
-  var box:Rect2=tip[0]
-  var w:=maxf(210.,width_of(help[0],16,title)+32.)
-  for i in range(1,help.size()):w=maxf(w,width_of(help[i],13)+32.)
-  var x:=clampf(box.get_center().x-w*.5,8.,wide-8.-w)
-  var h:=(38. if help.size()==1 else 50.)+(help.size()-1)*20.
-  var y:float=box.position.y-h-10. if box.position.y>=h+18. else minf(box.end.y+10.,tall-h-8.)
-  var area:=Rect2(x,y,w,h)
-  shade(area,10.)
-  grad(area,Color("#1a1613f7"),Color("#0a0908fa"))
-  rim(area.grow(1.),Color.BLACK)
-  rim(area,Color(GOLD,.6))
-  tx(help[0],x+16,y+19,16,TITLE,title)
-  if help.size()>1:
-   rule(x+16,y+36,w-32)
-   jewel(x+w*.5,y+36,3.)
-   for i in range(1,help.size()):tx(help[i],x+16,y+32+i*20,13,INK if i==1 else Color("#b6ab98"))
- if Time.get_ticks_msec()<expire:
-  var w:=width_of(toast,17)+90.
-  var y:=tall-344. if game.mode=="battle" else tall-60.
-  var box:=Rect2((wide-w)*.5,y-19,w,38)
-  across(Rect2(box.position,Vector2(w*.5,38)),Color(.03,.025,.02,0.),Color(.03,.025,.02,.94))
-  across(Rect2(box.position+Vector2(w*.5,0),Vector2(w*.5,38)),Color(.03,.025,.02,.94),Color(.03,.025,.02,0.))
-  rule(box.position.x,box.position.y,w)
-  rule(box.position.x,box.end.y,w)
-  tx(toast,wide*.5,y,17,LIGHT,body,true)
+ if not tip.is_empty() and not tip[1].is_empty():
+  if tip_ripe(tip[0]):tooltip(tip[0],tip[1])
+ elif tip_box!=Rect2():
+  if tip_since>0 and Time.get_ticks_msec()-tip_since>300:tip_gone=Time.get_ticks_msec()
+  tip_box=Rect2()
+ messages()
+
+# A tooltip waits 0.3 s, unless one was open a moment ago.
+func tip_ripe(box:Rect2)->bool:
+ var now:=Time.get_ticks_msec()
+ if box!=tip_box:
+  if tip_box!=Rect2() and now-tip_since>300:tip_gone=now
+  tip_box=box
+  tip_since=now if now-tip_gone>400 else now-301
+  if tip_since==now:get_tree().create_timer(.31).timeout.connect(queue_redraw)
+ return game.qa or now-tip_since>300
+
+const TIP_MIN=167.
+const TIP_MAX=267.
+# Lines broken to the tooltip's width. Chinese breaks anywhere, a run of letters or digits stays whole.
+func wrap(s:String,limit:float,n:int)->Array:
+ if width_of(s,n)<=limit:return [s]
+ var rows:=[]
+ var row:=""
+ var word:=""
+ for c in s+" ":
+  if c.unicode_at(0)>32 and c.unicode_at(0)<128:
+   word+=c
+   continue
+  if row!="" and width_of(row+word,n)>limit:
+   rows.append(row)
+   row=""
+  row+=word
+  word=""
+  if width_of(row+c,n)>limit and c not in "，。、；：！？）":
+   rows.append(row)
+   row=""
+  row+=c
+ if row.strip_edges()!="":rows.append(row)
+ return rows.map(func(r):return r.strip_edges())
+
+# [title, lines...], or one table: t title, key, sub and its tone, cost [gold, wood, seconds, people], need, lines,
+# rows [label, value, colour], foot.
+func tooltip(box:Rect2,help:Array)->void:
+ var h:Dictionary=help[0] if help[0] is Dictionary else {"t":help[0],"lines":help.slice(1)}
+ var key:String=h.get("key","")
+ var cost:Array=h.get("cost",[])
+ var rows:Array=h.get("rows",[])
+ var limit:=TIP_MAX-24.
+ var parts:=[]
+ if h.has("sub"):parts.append_array(wrap(h.sub,limit,11).map(func(r):return [r,11,h.get("tone",DIM)]))
+ if not cost.is_empty():parts.append(["",15,null])
+ for need in h.get("need",[]):parts.append_array(wrap(need,limit,11).map(func(r):return [r,11,EMBER]))
+ for one in h.get("lines",[]):parts.append_array(wrap(one,limit,11).map(func(r):return [r,11,Color("#cfc4ae")]))
+ var foot:=wrap(h.foot,limit,10) if h.has("foot") else []
+ var w:float=width_of(h.t,14,title)+24.+(width_of(key,9,numbers)+18. if key!="" else 0.)
+ for a in parts:w=maxf(w,width_of(a[0],a[1])+24.)
+ for a in rows:w=maxf(w,width_of(a[0],11)+width_of(str(a[1]),11)+44.)
+ for a in foot:w=maxf(w,width_of(a,10)+24.)
+ if not cost.is_empty():w=maxf(w,200.)
+ w=maxf(w,TIP_MIN)
+ var high:=33.+(7. if parts.size()+rows.size()+foot.size()>0 else -3.)+parts.size()*17.
+ if not rows.is_empty():high+=rows.size()*16.+(8. if not parts.is_empty() else 0.)
+ if not foot.is_empty():high+=foot.size()*15.+4.
+ # Above its button and flush with it. Below when there is no room.
+ var y:=box.position.y-high-7.
+ if y<6.:y=minf(box.end.y+7.,tall-high-6.)
+ var area:=Rect2(Vector2(clampf(box.position.x,6.,wide-6.-w),y).round(),Vector2(w,high))
+ shade(area,8.)
+ grad(area,Color("#1c1713fa"),Color("#0b0908fc"))
+ rim(area.grow(1.),Color.BLACK)
+ rim(area,Color(GOLD,.62))
+ var x:=area.position.x+12.
+ y=area.position.y+16.
+ tx(h.t,x,y,14,TITLE,title)
+ if key!="":cap(key,area.end.x-12.-maxf(12.,width_of(key,9,numbers)+6.),y-6.)
+ if parts.is_empty() and rows.is_empty() and foot.is_empty():return
+ rule(x,y+13,w-24)
+ jewel(area.get_center().x,y+13,2.5)
+ y+=26.
+ for a in parts:
+  if a[2]==null:cost_line(x,y,cost)
+  else:tx(a[0],x,y,a[1],a[2])
+  y+=17.
+ if not rows.is_empty():
+  if not parts.is_empty():
+   line(x,y-5,w-24)
+   y+=8.
+  for a in rows:
+   tx(a[0],x,y,11,DIM)
+   rtx(str(a[1]),area.end.x-12,y,11,a[2] if a.size()>2 else INK)
+   y+=16.
+ for a in foot:
+  tx(a,x,y+2,10,FAINT)
+  y+=15.
+
+func cost_line(x:float,y:float,cost:Array)->void:
+ var s:Dictionary=game.s
+ for i in 2:
+  if cost[i]<=0:continue
+  icon(["gold","wood"][i],Rect2(x,y-8,15,15))
+  var words:=str(int(cost[i]))
+  tx(words,x+18,y,12,INK if s.is_empty() or [s.gold,s.wood][i]>=cost[i] else EMBER,numbers)
+  x+=30.+width_of(words,12,numbers)
+ if cost.size()>2 and cost[2]>0:
+  mark("stat:rate",Rect2(x,y-7,13,13),DIM)
+  tx("%s 秒"%measure(cost[2]),x+16,y,11,DIM)
+  x+=30.+width_of("%s 秒"%measure(cost[2]),11)
+ if cost.size()>3 and cost[3]>0:
+  icon("pop",Rect2(x,y-7,14,14))
+  tx(str(int(cost[3])),x+17,y,12,INK,numbers)
+
+func messages()->void:
+ var now:=Time.get_ticks_msec()
+ if now>=expire:
+  news.clear()
+  return
+ news=news.filter(func(m):return now<m.start+LINGER[m.tone])
+ var y:=mid_low+12. if game.mode=="battle" else tall-40.-28.*news.size()
+ for m in news:
+  var rest:int=m.start+LINGER[m.tone]-now
+  var a:=clampf(rest/float(FADE),0.,1.)
+  var words:String=m.words+("  ×%d"%m.n if m.n>1 else "")
+  var w:=width_of(words,12)*.5+34.
+  var dark:=Color(.03,.025,.02,.88*a)
+  across(Rect2(wide*.5-w,y-12,w,24),Color(dark,0.),dark)
+  across(Rect2(wide*.5,y-12,w,24),dark,Color(dark,0.))
+  tx(words,wide*.5,y,12,Color(TONES[m.tone],a),body,true)
+  y+=28.
+  if rest<FADE:queue_redraw.call_deferred()

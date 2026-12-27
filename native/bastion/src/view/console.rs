@@ -116,13 +116,15 @@ impl Sim {
             .domains
             .iter()
             .map(|d| {
-                let known = self.s.shade(P(d.x, d.z)) > 0 || d.sites.iter().any(|&i| layer.sites.get(i).is_some_and(|a| self.s.known(a)));
+                let known = self.s.shade(P(d.x, d.z)) > 0
+                    || d.sites.iter().any(|&i| layer.sites.get(i).is_some_and(|a| self.s.known(a)));
                 let packs = d.camps.iter().filter(|&&i| self.s.camps.get(i).is_some_and(|c| c.left > 0)).count();
                 let free = |i: usize| {
                     layer.sites.get(i).is_some_and(|a| a.kind != crate::frontier::defs::Kind::Seat && !claims[i].own)
                 };
                 let sites = d.sites.iter().filter(|&&i| free(i)).count();
-                json!([known, packs + sites == 0])
+                let camp = |u: &Body| u.alive() && self.s.controls(u.seat) && u.pos.dist2(P(d.x, d.z)) < d.r * d.r;
+                json!([known, packs + sites == 0, self.s.units.iter().any(camp)])
             })
             .collect()
     }
@@ -136,6 +138,12 @@ impl Sim {
             .filter(|(g, _)| g.left > 0)
             .map(|(g, c)| json!([g.home.0, g.home.1, c.tier, c.boss]))
             .collect()
+    }
+    /// The plague king while the player can see him.
+    fn king(&self) -> Value {
+        let king =
+            self.s.units.iter().find(|u| u.k == KING && u.alive() && self.s.enemy(u.seat) && self.s.player_visible(u));
+        king.map_or(Value::Null, |u| json!({"id":u.id,"k":u.k,"hp":u.hp,"max":u.max,"p":u.pos}))
     }
     fn damage_bill(&self, r: &Rules) -> [i32; 4] {
         let mut bill = [0; 4];
@@ -152,7 +160,7 @@ impl Sim {
         let next = (!s.waves.is_empty() && !r.final_wave(s.phase().number))
             .then(|| self.wave_size(r, 0, s.phase().number + 1));
         json!({"parties":self.parties(r,m),"wind":self.weather(r),"realms":self.realms(r),"packs":self.packs(r),
-            "bill":self.damage_bill(r),"coming":next})
+            "bill":self.damage_bill(r),"coming":next,"king":self.king()})
     }
 }
 #[cfg(test)]
@@ -169,7 +177,8 @@ mod tests {
         assert_eq!(v.batch(-6).len(), own * 4);
         let id = v.batch(-6)[0] as u32;
         let report: Value = serde_json::from_str(&g.summary(&r)).unwrap();
-        let total: u64 = report["console"]["parties"].as_array().unwrap().iter().map(|p| p["n"].as_u64().unwrap()).sum();
+        let total: u64 =
+            report["console"]["parties"].as_array().unwrap().iter().map(|p| p["n"].as_u64().unwrap()).sum();
         assert_eq!(total as usize, own);
         assert_eq!(report["console"]["parties"][0]["lead"]["base"]["damage"], report["unit"]["base"]["damage"]);
         g.command(&r, &format!(r#"{{"op":"pick","id":{id},"add":true}}"#)).unwrap();
