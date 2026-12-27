@@ -29,7 +29,7 @@ pub(super) struct Stats {
 pub(super) struct Watch {
     pub seats: Vec<Stats>,
     pub ai: (u32, u64),
-    decisions: Vec<u64>,
+    decisions: Vec<(u32, u64, bool)>,
     grid: Vec<u64>,
     revision: u64,
 }
@@ -98,9 +98,7 @@ impl Watch {
         }
         self.revision = g.field.revision;
         for (step, nano) in g.timings.drain_ai() {
-            if thinking {
-                self.decisions.push(nano)
-            }
+            self.decisions.push((step, nano, thinking));
             if nano > self.ai.1 {
                 self.ai = (step, nano)
             }
@@ -127,10 +125,18 @@ impl Watch {
         }).collect::<Vec<_>>();
         json!({"step":s.step,"wave":s.phase().number,"towns":towns,"units":s.units.len()})
     }
-    pub fn ai_p95(&self) -> u64 {
-        let mut times = self.decisions.clone();
+    pub fn ai_steps(&self) -> String {
+        use std::fmt::Write;
+        let mut csv = String::from("tick,ai_ns,scheduled\n");
+        for &(step, nano, active) in &self.decisions {
+            writeln!(&mut csv, "{step},{nano},{}", u8::from(active)).unwrap();
+        }
+        csv
+    }
+    pub fn ai_p95(&self) -> f64 {
+        let mut times = self.decisions.iter().filter_map(|&(_, n, active)| active.then_some(n)).collect::<Vec<_>>();
         times.sort_unstable();
-        times.get((95 * times.len()).div_ceil(100).saturating_sub(1)).copied().unwrap_or(0) / 1000
+        times.get((95 * times.len()).div_ceil(100).saturating_sub(1)).copied().unwrap_or(0) as f64 / 1000.
     }
     pub fn faults(&self) -> Vec<String> {
         let mut out = Vec::new();

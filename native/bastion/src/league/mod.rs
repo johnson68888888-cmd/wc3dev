@@ -83,6 +83,7 @@ impl Fixture<'_> {
             g.s.events.rows.clear();
         }
         let report = self.report(&g, &lobby, &watch, start.elapsed().as_secs_f64());
+        fs::write(out.join("ai.csv"), watch.ai_steps()).map_err(|e| e.to_string())?;
         fs::write(out.join("record.json"), g.recording()?).map_err(|e| e.to_string())?;
         fs::write(out.join("result.json"), format!("{report}\n")).map_err(|e| e.to_string())?;
         println!("{report}");
@@ -110,7 +111,7 @@ impl Fixture<'_> {
         json!({"group":self.group,"seed":self.seed,"rotation":self.rotation,"map":self.key,
              "step":s.step,"wave":s.phase().number,"winner":s.winner,"end":s.end,
              "hash":format!("{:016x}",crate::digest::full(s)),"cities":cities,
-             "elapsedSeconds":seconds,"aiMaxUs":watch.ai.1/1000,"aiMaxStep":watch.ai.0,
+             "elapsedSeconds":seconds,"aiMaxUs":watch.ai.1 as f64/1000.,"aiMaxStep":watch.ai.0,
              "aiP95Us":watch.ai_p95(),"faults":watch.faults()})
     }
 }

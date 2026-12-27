@@ -77,6 +77,9 @@ for (const group of selection.split(',')) {
     data.map((d) => d.wave).join('/'),
     'flagged',
     data.filter((d) => d.faults.length).length,
+    'aiOver2ms',
+    data.filter((d) => d.aiMaxUs > 2000).length,
   );
 }
-if (rows.some((r) => !r.end || r.faults.length)) process.exitCode = 1;
+if (rows.some((r) => !r.end || r.faults.length || !Number.isFinite(r.aiMaxUs) || r.aiMaxUs > 2000))
+  process.exitCode = 1;
