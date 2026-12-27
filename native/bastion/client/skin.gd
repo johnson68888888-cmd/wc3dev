@@ -12,9 +12,9 @@ var toast:String:
 # Lower edge of the wave dial and the boss bars, where the messages start.
 var mid_low:=135.
 # Where the tooltip belongs, since when, and when the last one went away.
-var tip_box:=Rect2()
-var tip_since:=0
-var tip_gone:=-9999
+var note_spot:=Rect2()
+var note_since:=0
+var note_gone:=-9999
 var opponent:=0
 
 func setup(host,folder:String)->void:
@@ -186,21 +186,23 @@ func modal()->void:
 func feedback()->void:
  seat(0,0)
  if not tip.is_empty() and not tip[1].is_empty():
-  if tip_ripe(tip[0]):tooltip(tip[0],tip[1])
- elif tip_box!=Rect2():
-  if tip_since>0 and Time.get_ticks_msec()-tip_since>300:tip_gone=Time.get_ticks_msec()
-  tip_box=Rect2()
+  if tip_ripe(tip[0]):
+   if tip.size()>2 and has_method("rich_tip"):call("rich_tip",tip[0],tip[2])
+   else:tooltip(tip[0],tip[1])
+ elif note_spot!=Rect2():
+  if note_since>0 and Time.get_ticks_msec()-note_since>300:note_gone=Time.get_ticks_msec()
+  note_spot=Rect2()
  messages()
 
 # A tooltip waits 0.3 s, unless one was open a moment ago.
 func tip_ripe(box:Rect2)->bool:
  var now:=Time.get_ticks_msec()
- if box!=tip_box:
-  if tip_box!=Rect2() and now-tip_since>300:tip_gone=now
-  tip_box=box
-  tip_since=now if now-tip_gone>400 else now-301
-  if tip_since==now:get_tree().create_timer(.31).timeout.connect(queue_redraw)
- return game.qa or now-tip_since>300
+ if box!=note_spot:
+  if note_spot!=Rect2() and now-note_since>300:note_gone=now
+  note_spot=box
+  note_since=now if now-note_gone>400 else now-301
+  if note_since==now:get_tree().create_timer(.31).timeout.connect(queue_redraw)
+ return game.qa or now-note_since>300
 
 const TIP_MIN=167.
 const TIP_MAX=267.
@@ -239,7 +241,7 @@ func tooltip(box:Rect2,help:Array)->void:
  if not cost.is_empty():parts.append(["",15,null])
  for need in h.get("need",[]):parts.append_array(wrap(need,limit,11).map(func(r):return [r,11,EMBER]))
  for one in h.get("lines",[]):parts.append_array(wrap(one,limit,11).map(func(r):return [r,11,Color("#cfc4ae")]))
- var foot:=wrap(h.foot,limit,10) if h.has("foot") else []
+ var foot:Array=wrap(h.foot,limit,10) if h.has("foot") else []
  var w:float=width_of(h.t,14,title)+24.+(width_of(key,9,numbers)+18. if key!="" else 0.)
  for a in parts:w=maxf(w,width_of(a[0],a[1])+24.)
  for a in rows:w=maxf(w,width_of(a[0],11)+width_of(str(a[1]),11)+44.)

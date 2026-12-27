@@ -269,7 +269,7 @@ func selection_tab()->void:
  if hud.picked_hero():
   hud.tab=3
   return
- hud.tab=1 if not b.is_empty() and (b.k!=Ids.site("cc") or b.crew.size()>0) else (2 if s.count>0 or s.orders.inspect!=null else 0)
+ hud.tab=1 if not b.is_empty() else (2 if s.count>0 or s.orders.inspect!=null else 0)
 
 func reset_window()->void:
  stamp=Time.get_ticks_usec()

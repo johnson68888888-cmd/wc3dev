@@ -137,23 +137,23 @@ func control_strip()->float:
  strip(x,w)
  x+=10.
  var pause:=Rect2(x,7,29,24)
- note("pause",pause,[{"t":"继续" if game.paused else "暂停","key":"空格"}])
+ note("pause",pause,[{"t":"继续" if game.paused else "暂停","key":key_of("pause")}])
  plate(pause,pause.has_point(pointer),game.paused)
  var ink:=LIGHT if game.paused else INK
  for i in 2:draw_rect(Rect2(x+10+i*6,13,3,12),ink)
  x+=31.
  for i in SPEEDS.size():
-  chip("speed"+str(i),["0.5×","1×","2×","3×","5×"][i],Rect2(x,7,30,24),game.speed==i and not game.paused,[{"t":"%s 倍速"%measure(SPEEDS[i]),"key":["","1","2","3","5"][i]}])
+  chip("speed"+str(i),["0.5×","1×","2×","3×","5×"][i],Rect2(x,7,30,24),game.speed==i and not game.paused,[{"t":"%s 倍速"%measure(SPEEDS[i])}])
   x+=31.
  x+=3.
  var tools:=[["roam","control:watch",roving,{"t":"观战镜头","lines":["自动转向战况激烈处，移动镜头退出"]}],
   ["audio","control:mute" if map_view.muted else "control:sound",map_view.muted,{"t":"恢复声音" if map_view.muted else "静音"}],
   ["full","control:full",false,{"t":"全屏","key":"F11"}],
-  ["messages","control:messages",chronicle_open,{"t":"消息记录 · 侦察与敌情","lines":["最近的战报，点击可定位"]}]]
+  ["messages","control:messages",chronicle_open,{"t":"消息记录 · 侦察与敌情","key":key_of("messages"),"lines":["最近的战报，点击可定位"]}]]
  for a in tools:
   icon_btn(a[0],a[1],Rect2(x,7,24,24),a[2],[a[3]])
   x+=27.
- chip("menu","菜单",Rect2(x,7,42,24),false,[{"t":"战役菜单","key":"Esc","rows":[["保存","F5"],["读取","F9"]]}])
+ chip("menu","菜单",Rect2(x,7,42,24),false,[{"t":"战役菜单","key":"Esc","rows":[["保存",key_of("save")],["读取",key_of("load")]]}])
  return 1593.-w
 
 func top()->void:
@@ -169,7 +169,7 @@ func top()->void:
  elif state.company.wave and not state.company.watch:call_wave()
  bosses()
  if game.paused and not game.dialog:
-  notice("空格开始演练" if fight and not state.step else "已暂停",mid_low+12.,14,LIGHT)
+  notice("按 "+key_of("pause")+" 开始演练" if fight and not state.step else "已暂停",mid_low+12.,14,LIGHT)
   mid_low+=28.
  deputy_controls(edge-8.)
 
@@ -178,7 +178,7 @@ func call_wave()->void:
  if state.heavy:box.position.y=66
  elif state.company.columns.size()>1:box.position.y=80
  var can:bool=state.company.canSkip
- note("skip" if can else "block",box,[{"t":"提前来袭","key":"N","lines":["下一波尸潮立即进攻" if can else "上一波还在进场，稍后再叫"]}])
+ note("skip" if can else "block",box,[{"t":"提前来袭","key":key_of("skip"),"lines":["下一波尸潮立即进攻" if can else "上一波还在进场，稍后再叫"]}])
  capsule(box,can and box.has_point(pointer))
  mark("callWave",Rect2(box.position+Vector2(9,3),Vector2(13,13)),INK if can else FAINT)
  tx("提前来袭",box.position.x+27,box.position.y+10,11,INK if can else FAINT)

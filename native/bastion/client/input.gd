@@ -16,6 +16,7 @@ func key(e:InputEventKey)->void:
   return
  if e.keycode==KEY_F9:action("load")
  if game.dialog:return
+ if not game.s.company.watch and not (ui.academy or ui.inventory or ui.gifts) and ui.console_key(e):return
  if e.keycode==KEY_F10:
   cancel()
   ui.clear_view=not ui.clear_view
@@ -106,6 +107,7 @@ func process(e:InputEvent)->void:
   if e.button_index==MOUSE_BUTTON_LEFT and (id=="map" or (id=="" and ui.on_field(p))):
    ui.send_point((p-ui.MAP.get_center())/ui.MAP.size*w.span if id=="map" else w.ground(p),false)
    return
+ if battle and ui.secondary(id,e):return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and right_inventory(id):return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
   cancel()
