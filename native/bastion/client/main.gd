@@ -3,9 +3,10 @@ extends "res://session.gd"
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
- if qa:slot=args[1].path_join("qa-save.v2")
+ if qa:slot=args[1].path_join("qa-save.v3")
  var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"rules.json"))
  levels=catalog.levels
+ hud.sheet_maps=catalog.maps
  for u in catalog.units:unit_names.append(u.name)
  saved=FileAccess.file_exists(slot) and not qa
  var layer:=CanvasLayer.new()
@@ -22,6 +23,7 @@ func _ready()->void:
   var script_path:="res://city/qa.gd" if args.has("science") else "res://qa.gd"
   if args.has("five") or args.has("siegebench"):script_path="res://war/qa.gd"
   if args.has("market"):script_path="res://gear/qa.gd"
+  if args.has("maps") or args.has("tour"):script_path="res://world/qa.gd"
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])
@@ -59,6 +61,15 @@ func open_game(id:String)->void:
    menu()
    hud.say("存档无法读取")
    return
+ elif id=="found":
+  var problem:String=sim.explore(hud.region,hud.home,levels[level].v,hud.fog_enabled,hud.sky)
+  if problem!="":
+   menu()
+   hud.say(problem)
+   return
+  world.zoom=27.
+  world.focus=hud.home+Vector2(0.,1.4)
+  speed=1
  elif id in ["five","invasion"]:
   var packet:=FileAccess.get_file_as_bytes(folder+"formation.bin").to_float32_array()
   if not sim.five(packet,1 if id=="five" else 2,level):
@@ -86,8 +97,8 @@ func enter()->void:
  paused=qa
  dialog=false
  world.show()
+ world.load_land(JSON.parse_string(sim.summary()).trip)
  world.camera_update()
- world.reset_trees()
  hud.tab=0
  hud.building_more=false
  hud.minimum=0
@@ -113,7 +124,7 @@ func enter()->void:
 func current_run()->String:
  if s.war.mode>0:return "five" if s.war.mode==1 else "invasion"
  if s.trial:return "drill%d"%s.hero
- return "mass" if s.heavy else "new"
+ return "mass" if s.heavy else ("arena" if s.trip==null else "found")
 
 func siege_camera(index:int)->void:
  hud.follow=index
@@ -147,6 +158,7 @@ func refresh(force:=false)->void:
    world.tiny_map()
    world.update_trees()
    last_status=int(latest.step)
+  world.daylight(latest)
   if s.is_empty() or latest.cargo!=s.cargo:latest.items=JSON.parse_string(sim.cargo())
   else:latest.items=s.items
   s=latest

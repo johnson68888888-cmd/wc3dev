@@ -3,7 +3,10 @@ use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
         let t = self.s.step;
-        let pace = if self.s.night(r) { r.climate.night.spd } else { 1. };
+        let weather = self.s.weather(r);
+        let cold = self.s.night(r) && self.s.trip.is_some_and(|t| t.cold || t.sky == 2);
+        let speed = weather.z_spd;
+        let pace = speed * if self.s.night(r) { r.climate.night.spd } else { 1. };
         for i in 0..self.s.units.len() {
             let mut u = self.s.units[i];
             if !u.alive() || crate::war::lord(u.k) {
@@ -33,7 +36,10 @@ impl Sim {
             if u.asleep {
                 if (t + u.id).is_multiple_of(8)
                     && (self.field.dist[u.pos.cell()] < r.zombie.wake_flow as u16
-                        || self.near.nearest(&self.s.units, u.pos, r.zombie.wake_soldier, 0., true).is_some())
+                        || self
+                            .near
+                            .nearest(&self.s.units, u.pos, r.zombie.wake_soldier * weather.z_see, 0., true)
+                            .is_some())
                 {
                     u.asleep = false;
                 }
@@ -48,9 +54,12 @@ impl Sim {
                 let len = dx.hypot(dz);
                 if len > 0.005 {
                     let speed = if u.ally() {
-                        self.stats(r, &u).speed
+                        self.stats(r, &u).speed * weather.s_spd
                     } else {
-                        r.units[u.k].speed * pace * self.chilled_speed(r, &u)
+                        r.units[u.k].speed
+                            * pace
+                            * self.chilled_speed(r, &u)
+                            * if cold && u.burn == 0 { r.region.cold } else { 1. }
                     };
                     let speed = (speed * DT).min(len);
                     delta = delta.offset(dx * speed / len, dz * speed / len);

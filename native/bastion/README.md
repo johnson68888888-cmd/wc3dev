@@ -21,13 +21,19 @@ node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$P
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
 Rerun art.mjs when the shared models, sounds, map or tables change. Rebuild the portable client after any change.
 Keep the executable and BastionGodot together.
-Godot saves in user://campaign.v2 leave the first trial and web slots untouched.
+Godot saves in user://campaign.v3 leave the earlier trial and web slots untouched.
 Controls include drag select, Shift add, right-click move or rally, arrow keys, middle drag, wheel, Space and F5/F9.
 F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and X stop.
 
-The campaign uses the central 192 m of one terrain, six recruits and four heroes.
-The nine waves, king and arena share one simulation. More maps, full AI,
-fog and weather remain open. The mass drill starts with 10,000 attackers and 4,000 allies.
+The map picker offers all six original presets and three free layouts. The original map generator runs at build time.
+These nine fixed seeds cover every size from 144 m to 512 m. Choose an eligible founding spot or the recommendation.
+Weather changes visibility, movement and fire. Vision uses terrain, woods, friendly soldiers, buildings and flames.
+The small map and the main view share the same visibility mask. Play with fog disabled to inspect the whole field.
+Append `maps` after the QA directory for all nine starts and a coastal build. Use `tour` for a 12 s moving camera
+test on the 512 m plain, with vision restrictions off and a real first wave. Both use a private save slot.
+Map landmarks, their occupants and the opposing faction remain in progress.
+The six recruits, four heroes, nine waves, king and 192 m arena share one simulation.
+The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.
 
 The siege menu adds five targetable bosses to an imported formation with 10,000 zombies and 4,000 soldiers.

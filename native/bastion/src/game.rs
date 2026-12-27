@@ -13,6 +13,9 @@ pub struct Sim {
     pub flashes: Vec<(P, u8, u32)>,
     pub terrain: Vec<f32>,
     pub forest: Vec<P>,
+    pub data: std::path::PathBuf,
+    pub mask_prev: Vec<u8>,
+    pub board: Option<crate::world::Board>,
 }
 #[derive(Serialize, Deserialize)]
 struct Save<T> {
@@ -21,18 +24,9 @@ struct Save<T> {
 }
 impl Sim {
     pub fn start(&mut self, r: &Rules, seed: u32, difficulty: f32, heavy: bool) {
-        self.sheet = Default::default();
-        self.s =
-            State { rng: seed.max(1), difficulty, gold: r.start.gold, wood: r.start.wood, heavy, ..State::default() };
-        self.flashes.clear();
-        self.sound = 0;
-        self.s.land.seed = seed;
-        self.s.kit.seed(seed);
-        self.s.wave.next = r.first * HZ;
+        self.install(None);
+        self.seed(r, seed, difficulty, heavy);
         self.s.trees = self.forest.iter().map(|p| Tree { p: *p, stock: r.build.wood_per_tree }).collect();
-        let id = self.s.next();
-        self.s.sites.push(Site { id, k: CC, p: P(0.5, 0.5), hp: r.buildings[CC].hp, ..Site::default() });
-        self.s.selected = id;
         self.field.rebuild(&self.s, r);
         if heavy {
             self.stress(r)
@@ -44,6 +38,19 @@ impl Sim {
         }
         self.near.rebuild(&self.s.units);
         self.changed = false;
+    }
+    pub fn seed(&mut self, r: &Rules, seed: u32, difficulty: f32, heavy: bool) {
+        self.sheet = Default::default();
+        self.s =
+            State { rng: seed.max(1), difficulty, gold: r.start.gold, wood: r.start.wood, heavy, ..State::default() };
+        self.flashes.clear();
+        self.sound = 0;
+        self.s.land.seed = seed;
+        self.s.kit.seed(seed);
+        self.s.wave.next = r.first * HZ;
+        let id = self.s.next();
+        self.s.sites.push(Site { id, k: CC, p: P(0.5, 0.5), hp: r.buildings[CC].hp, ..Site::default() });
+        self.s.selected = id;
     }
     pub fn trial(&mut self, r: &Rules, k: usize) {
         self.start(r, 11, 1., false);
@@ -85,7 +92,7 @@ impl Sim {
             if centres.len() >= d.groups as usize || self.s.units.len() >= d.cap {
                 break;
             }
-            let mut coord = || (self.s.rand() * 2. - 1.) * (EDGE - d.edge);
+            let mut coord = || (self.s.rand() * 2. - 1.) * (crate::world::ARENA as f32 * 0.5 - d.edge);
             let centre = P(coord(), coord());
             let distance = centre.0.hypot(centre.1);
             if distance < d.near || centres.iter().any(|p| p.dist2(centre) < d.spacing.powi(2)) {
@@ -130,13 +137,16 @@ impl Sim {
         }
     }
     pub fn save(&self) -> String {
-        serde_json::to_string(&Save { version: 2, state: &self.s }).unwrap()
+        serde_json::to_string(&Save { version: 3, state: &self.s }).unwrap()
     }
     pub fn restore(&mut self, r: &Rules, data: &str) -> bool {
-        let Ok(Save { version: 2, state: s }) = serde_json::from_str::<Save<State>>(data) else { return false };
-        if !self.valid(r, &s) {
+        let Ok(Save { version: 3, state: s }) = serde_json::from_str::<Save<State>>(data) else { return false };
+        let Some(board) = self.saved_board(r, &s) else { return false };
+        let forest = board.as_ref().map_or(&self.forest, |b| &b.trees);
+        if !self.valid(r, &s, forest) {
             return false;
         }
+        self.install(board);
         self.s = s;
         self.s.tech.refresh(r);
         self.s.refresh_gear(r);
@@ -148,12 +158,13 @@ impl Sim {
         self.flashes.clear();
         true
     }
-    fn valid(&self, r: &Rules, s: &State) -> bool {
+    fn valid(&self, r: &Rules, s: &State, forest: &[P]) -> bool {
         let mut ids = std::collections::HashSet::new();
         let mut id = |i| i > 0 && i <= s.next_id && ids.insert(i);
         s.next_id < u32::MAX - 100000
             && s.step < 100_000_000
             && s.rng != 0
+            && s.eyes.valid(s, r)
             && s.difficulty > 0.
             && s.difficulty <= 1.5
             && s.leader.valid(r, s.hero, s.step)
@@ -170,8 +181,8 @@ impl Sim {
             && s.cues.iter().all(|e| e.start <= s.step && e.life > 0 && e.life < 100_000)
             && s.wave.number <= r.waves
             && s.wave.direction < 4
-            && s.trees.len() == self.forest.len()
-            && s.trees.iter().zip(&self.forest).all(|(t, p)| t.p == *p && t.stock <= r.build.wood_per_tree)
+            && s.trees.len() == forest.len()
+            && s.trees.iter().zip(forest).all(|(t, p)| t.p == *p && t.stock <= r.build.wood_per_tree)
             && s.wave.remaining <= s.wave.count
             && s.wave.count <= MAX_BODIES as u32
             && s.wave.start <= s.step
@@ -187,8 +198,8 @@ impl Sim {
                     && u.k < r.units.len()
                     && u.side == u8::from(hostile(u.k))
                     && u.max > 0.
-                    && u.pos.inside()
-                    && u.prev.inside()
+                    && s.inside(u.pos)
+                    && s.inside(u.prev)
                     && u.hit <= s.step
                     && u.swing <= s.step
                     && u.age <= ticks(if u.hero() { r.champion.body_t } else { r.zombie.corpse_t })
@@ -197,11 +208,11 @@ impl Sim {
                     && u.phase >= 0.
                     && u.phase <= 1.
                     && (!u.selected || u.ally())
-                    && u.goal.is_none_or(P::inside)
+                    && u.goal.is_none_or(|p| s.inside(p))
             })
             && s.sites.iter().all(|b| {
                 id(b.id)
-                    && b.p.inside()
+                    && s.inside(b.p)
                     && b.k < r.buildings.len()
                     && (!b.deep || b.k == crate::research::FROST && b.winter == 0)
                     && (b.winter == 0 || b.k == crate::research::FROST && b.winter > s.step)
@@ -210,12 +221,12 @@ impl Sim {
                     && b.trained < 100_000_000
                     && b.produced >= 0
                     && b.produced < 100_000_000
-                    && b.rally.is_none_or(P::inside)
+                    && b.rally.is_none_or(|p| s.inside(p))
                     && b.queue.iter().all(|k| r.buildings[b.k].train.contains(k))
                     && b.trees.iter().all(|i| *i < s.trees.len())
             })
             && s.shots.iter().all(|m| {
-                m.attack < r.matrix.len() && m.fired <= s.step && m.due > s.step && m.src.inside() && m.dst.inside()
+                m.attack < r.matrix.len() && m.fired <= s.step && m.due > s.step && s.inside(m.src) && s.inside(m.dst)
             })
     }
     pub fn step(&mut self, r: &Rules) {
@@ -243,6 +254,7 @@ impl Sim {
         self.losses(r);
         self.step_pickup(r);
         self.admit_crew(r);
+        self.vision(r);
         self.flashes.retain(|f| f.2 > self.s.step);
     }
     pub fn effect(&mut self, p: P, kind: u8) {
@@ -250,9 +262,5 @@ impl Sim {
             self.flashes.push((p, kind, self.s.step + 8))
         }
         self.sound |= 1 << kind;
-    }
-    pub fn height(&self, p: P) -> f32 {
-        let i = (160. + p.0).round() as usize + (160. + p.1).round() as usize * 321;
-        self.terrain.get(i).copied().unwrap_or(0.)
     }
 }

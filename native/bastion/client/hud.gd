@@ -20,7 +20,9 @@ var ping_until:=0
 func _draw()->void:
  buttons.clear()
  tip=[]
- if game.mode=="menu":menu()
+ if game.mode=="menu":
+  if sheet_open:chart_panel()
+  else:menu()
  elif game.mode=="loading":
   menu()
   buttons.clear()
@@ -130,7 +132,7 @@ func console_bar()->void:
  var small:=PackedVector2Array()
  for corner in [Vector2(0,64),Vector2(1600,64),Vector2(1600,692),Vector2(0,692),Vector2(0,64)]:
   var pt:Vector2=map_view.ground(corner)
-  small.append(MAP.get_center()+pt.clamp(Vector2(-96,-96),Vector2(96,96))*MAP.size/192.)
+  small.append(MAP.get_center()+(pt/map_view.span).clamp(Vector2.ONE*-.5,Vector2.ONE*.5)*MAP.size)
  draw_polyline(small,INK,1.25)
  tx(banner(),221,735,21,TITLE,title)
  tx("守军  %d"%state.allies,221,777,16,INK)

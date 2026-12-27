@@ -84,7 +84,15 @@ pub struct Scale {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct Stage {
+    pub min: u16,
+    pub max: u16,
+    pub min_dist: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Waves {
+    pub stage: Stage,
     pub size: Scale,
     pub spread: Scale,
     pub runners: Mix,
@@ -185,6 +193,9 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    pub maps: Vec<crate::world::defs::Entry>,
+    #[serde(rename = "climateMap")]
+    pub region: crate::world::defs::Clime,
     pub stores: crate::gear::defs::Stores,
     pub war: crate::war::defs::Council,
     pub climate: crate::climate::defs::Climate,

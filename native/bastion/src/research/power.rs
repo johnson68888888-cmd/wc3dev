@@ -49,6 +49,7 @@ impl Sim {
                     && dist <= best
                     && dist >= d.min * d.min
                     && (dist <= (stats.range * self.s.sight(r)).powi(2) || self.s.lit(r, u.pos))
+                    && self.clear_shot(r, b.p, u.pos)
                 {
                     best = dist;
                     second = Some(k)
@@ -108,7 +109,7 @@ impl Knowledge {
 impl Sim {
     pub fn hunt_target(&self, r: &Rules, p: P) -> u32 {
         let taunt = if self.s.tech.active(SHIELD) { r.studies.fx.shield.taunt } else { r.units[1].taunt };
-        let range = r.zombie.sol_range;
+        let range = r.zombie.sol_range * self.s.weather(r).z_see;
         let mut closest = range.powi(2);
         let mut best = taunt.powi(2);
         let mut target = 0;

@@ -57,6 +57,7 @@ impl Sim {
         let dist = src.dist2(u.pos).sqrt();
         let speed = d.shot.max(1.);
         let (damage, critical) = self.roll(r, stats, is_hero(kind as usize));
+        let damage = if d.range > 3. { damage * self.advantage(r, src, u.pos) } else { damage };
         let mut m = Missile {
             src,
             dst: u.pos,

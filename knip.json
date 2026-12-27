@@ -3,7 +3,7 @@
     ".": {
       "entry": [
         "scripts/test-bundle-hook.ts",
-        "native/bastion/tools/{tables,art,stage}.mjs",
+        "native/bastion/tools/{tables,art,stage,lands}.mjs",
         "experiments/godot-siege/{assets,encounter,exclusive,measure,movie,prepare,stream,verify,web,web-build}.mjs"
       ]
     },

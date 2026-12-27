@@ -1,6 +1,6 @@
 # Only draw state crosses this boundary. One batch per material and detail level.
-extends "res://geometry.gd"
-const Field=preload("res://field.gd")
+extends "res://world/roster.gd"
+const Field=preload("res://world/surface.gd")
 const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
 var loot:=preload("res://gear/trophies.gd").new()
@@ -11,14 +11,15 @@ const CombatAudio=preload("res://hero/audio.gd")
 var voices:=CombatAudio.new()
 const Marks=preload("res://marks.gdshader")
 var sim
-var rules:Dictionary
-var field:Node3D
+var field
+var span:=192
+var height_side:=320
+var active_land:=-2
 var cam:=Camera3D.new()
 var focus:=Vector2.ZERO
 var zoom:=26.0
 var pitch:=.85
 var world_h:PackedFloat32Array
-var squads:={}
 var sites:={}
 var blueprints:={}
 var ghost:=MeshInstance3D.new()
@@ -35,6 +36,7 @@ func prepare(dir:String)->void:
  folder=dir
  meshes=read_json("geometry")
  rules=read_json("rules")
+ prepare_army(self)
  sim=ClassDB.instantiate("BastionSim")
  world_h=FileAccess.get_file_as_bytes(folder+"terrain.bin").to_float32_array()
  var trunks:=PackedFloat32Array()
@@ -42,12 +44,9 @@ func prepare(dir:String)->void:
   if not t[5]:
    trunks.append(t[0])
    trunks.append(t[2])
- sim.configure(FileAccess.get_file_as_string(folder+"rules.json"),trunks,world_h)
- field=Field.new()
- add_child(field)
- field.build_world(self,false)
+ sim.configure(FileAccess.get_file_as_string(folder+"rules.json"),trunks,world_h,ProjectSettings.globalize_path(folder))
  cam.fov=48
- cam.far=440
+ cam.far=530
  cam.near=.45
  add_child(cam)
  cam.make_current()
@@ -79,7 +78,8 @@ func prepare(dir:String)->void:
   last_sound.append(0)
 
 func camera_update()->void:
- focus=focus.clamp(Vector2(-92,-92),Vector2(92,92))
+ var edge:=Vector2.ONE*(span*.5-4.)
+ focus=focus.clamp(-edge,edge)
  pitch=lerpf(.82,1.04,clampf((zoom-27.)/100.,0.,1.))
  var centre:=Vector3(focus.x,elevation(focus),focus.y)
  cam.position=centre+Vector3(0.,sin(pitch),cos(pitch))*zoom
@@ -87,7 +87,16 @@ func camera_update()->void:
  field.sun.directional_shadow_max_distance=clampf(zoom*2.1,52.,270.)
 
 func elevation(p:Vector2)->float:
- return world_h[clampi(roundi(p.x)+160,0,320)+321*clampi(roundi(p.y)+160,0,320)]
+ var x:=clampf(p.x+height_side*.5,0.,height_side)
+ var z:=clampf(p.y+height_side*.5,0.,height_side)
+ if active_land<0:return world_h[roundi(x)+321*roundi(z)]
+ var u:=mini(floori(x),height_side-1)
+ var v:=mini(floori(z),height_side-1)
+ var stride:=height_side+1
+ var i:=u+stride*v
+ var h0:=lerpf(world_h[i],world_h[i+1],x-u)
+ var h1:=lerpf(world_h[i+stride],world_h[i+stride+1],x-u)
+ return lerpf(h0,h1,z-v)
 
 func ground(p:Vector2)->Vector2:
  var ray:=cam.project_ray_normal(p)
@@ -105,7 +114,7 @@ func batch(geo:Mesh,mat:Material,shadow:bool)->MultiMeshInstance3D:
  m.transform_format=MultiMesh.TRANSFORM_3D
  m.use_custom_data=true
  m.mesh=geo
- m.custom_aabb=AABB(Vector3(-109,-10,-109),Vector3(218,48,218))
+ m.custom_aabb=AABB(Vector3(-275,-15,-275),Vector3(550,72,550))
  node.multimesh=m
  node.material_override=mat
  if not shadow:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -145,32 +154,45 @@ func troops()->void:
  for k in rules.units.size():
   var buf:PackedFloat32Array=sim.batch(k)
   if buf.is_empty():continue
-  var u:Dictionary=rules.units[k]
-  var key:String=u.key
-  var variant:String=key+["","-mass","-horizon"][lod]
-  if meshes.has(variant):key=variant
-  var color:=Vector3(1.34,1.48,1.65) if k<10 or k in [15,24] else Vector3(1.,1.05,.91)
-  var gear:Array=u.gear
-  if k==24:gear=["hammer"+["","-mass","-horizon"][lod]]
-  for part in [key]+gear:
-   if not squads.has(part):
-    var ink:=material_for(part,false,color)
-    if meshes[part].has("glow"):
-     ink.set_shader_parameter("glow_mask",tex(part+"Emissive-0"))
-     ink.set_shader_parameter("surface_map",tex(part+"MetallicRoughness-3"))
-     ink.set_shader_parameter("glow_power",meshes[part].glow)
-    squads[part]=batch(mesh_for(part),ink,true)
+  for part in roster[k][lod]:
+   if not squads.has(part):ensure_part(self,k,part)
    upload(squads[part],buf)
  markers(hide_marks)
  upload(fx[2],sim.batch(-1))
 
 func animate(back:float)->void:
  if curses:curses.present(current,back)
+ field.flow(self,maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
  loot.animate(current.step-back)
  visual.present(current,back)
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
+
+func load_land(meta)->void:
+ var tag:int=-1 if meta==null else int(meta.key)*8+int(meta.sky)*2+int(meta.fog)
+ if tag==active_land:
+  reset_trees()
+  field.seen=-1
+  if meta!=null:field.extras.before=-1
+  return
+ if field:
+  remove_child(field)
+  field.queue_free()
+ active_land=tag
+ span=192 if meta==null else int(meta.n)
+ height_side=320 if meta==null else span
+ world_h=sim.heights()
+ visual.height_field.set_image(Image.create_from_data(height_side+1,height_side+1,false,Image.FORMAT_RF,world_h.to_byte_array()))
+ cut.clear()
+ loot.last=-1
+ watch.amount=-1.
+ field=Field.new()
+ add_child(field)
+ field.setup(self,meta)
+
+func daylight(latest:Dictionary)->void:
+ field.reveal(self,latest.vision)
 
 func reset_trees()->void:
  loot.last=-1
@@ -189,14 +211,9 @@ func update_trees()->void:
  cut=list
 
 func tiny_map()->void:
- var img:=Image.create_from_data(192,192,false,Image.FORMAT_RGBA8,sim.minimap())
- if minimap.get_width()==0:minimap.set_image(img)
+ var img:=Image.create_from_data(span,span,false,Image.FORMAT_RGBA8,sim.minimap())
+ if minimap.get_width()!=span:minimap.set_image(img)
  else:minimap.update(img)
-
-func tex(key:String)->Texture2D:
- var img:=Image.load_from_file(folder+key+".webp")
- img.generate_mipmaps()
- return ImageTexture.create_from_image(img)
 
 func plan(k:int,tier:=0)->Array:
  var d:Dictionary=rules.buildings[k]

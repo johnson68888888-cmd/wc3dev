@@ -82,15 +82,17 @@ impl Sim {
         }
     }
     fn water_by(&self, p: P) -> i32 {
-        if self.terrain.is_empty() {
+        if self.terrain.is_empty() && self.board.is_none() {
             return 0;
         }
-        ring(P::center(p.cell()), 1.5).filter(|&i| self.height(P::center(i)) < -0.45).count() as i32
+        ring(P::center(p.cell()), 1.5).filter(|&i| self.water(P::center(i))).count() as i32
     }
-    fn spread(&mut self, c: &Climate, cell: usize, tree: bool, wind: (f32, f32)) {
+    fn spread(&mut self, r: &Rules, cell: usize, tree: bool, wind: (f32, f32)) {
+        let c = &r.climate;
+        let weather = self.s.weather(r);
         let p = P::center(cell);
         let fire = &c.fire;
-        let span = (fire.burn / fire.tick) as u16;
+        let span = (fire.burn * weather.fire_burn / fire.tick) as u16;
         let (yaw, strength) = wind;
         for n in ring(p, 1.5) {
             if self.field.trees[n].is_none() || self.s.land.flame.contains_key(&n) {
@@ -99,7 +101,7 @@ impl Sim {
             let q = P::center(n);
             let water = fire.water_damp.powi(self.water_by(q)).max(fire.water_min);
             let speed = 1. + fire.wind * strength * (yaw - p.aim(q)).cos();
-            if self.s.rand() < fire.spread * speed * water * fire.tick {
+            if self.s.rand() < fire.spread * weather.fire_spread * speed * water * fire.tick {
                 self.s.land.light(n, span, false, true)
             }
         }
@@ -113,6 +115,7 @@ impl Sim {
     }
     fn heat_sites(&mut self, r: &Rules, wells: &[P]) {
         let c = &r.climate;
+        let wx = self.s.weather(r);
         let land = &mut self.s.land;
         let dt = c.fire.tick;
         for b in &mut self.s.sites {
@@ -137,7 +140,8 @@ impl Sim {
                     .filter(|k| land.flame.get(k).is_some_and(|f| !f.safe))
                     .count();
                 let cool = wells.iter().filter(|p| p.dist2(b.p) <= c.well.r.powi(2)).count() as f32 * c.well.cool;
-                let heat = if n == 0 { -r.build.cool } else { n as f32 * r.build.heat_rate * d.flammable };
+                let heat =
+                    if n == 0 { -r.build.cool } else { n as f32 * r.build.heat_rate * wx.fire_heat * d.flammable };
                 b.heat = (b.heat + dt * (heat - cool)).max(0.);
                 if b.heat < r.build.ignite_heat {
                     continue;
@@ -187,7 +191,7 @@ impl Sim {
             f.fuel > 0
         });
         for (cell, tree) in active {
-            self.spread(c, cell, tree, wind);
+            self.spread(r, cell, tree, wind);
         }
         self.heat_sites(r, &wells);
     }

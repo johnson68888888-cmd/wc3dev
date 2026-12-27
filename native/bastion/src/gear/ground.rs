@@ -67,7 +67,7 @@ impl Kit {
         self.offers.push(Offer { id: self.serial, p, lv, seed: self.dice, keys, wish: self.wish });
         self.touch();
     }
-    pub fn loot_roll(&mut self, r: &Rules, key: usize, p: P, t: u32, wave: u32, hero: Option<usize>) {
+    pub fn loot_roll(&mut self, r: &Rules, key: usize, (p, width): (P, usize), t: u32, wave: u32, hero: Option<usize>) {
         let d = &r.stores;
         let s = &d.source[key];
         if s.extra != [0; 12] {
@@ -95,7 +95,7 @@ impl Kit {
             let angle = if s.n > 1 { i as f32 / s.n as f32 * TAU + self.dice.unit() } else { self.dice.unit() * TAU };
             let dist = d.loot.scatter * if s.n > 1 { 1. } else { self.dice.unit() };
             let spot = p.offset(angle.cos() * dist, angle.sin() * dist);
-            let pos = if spot.inside() { spot } else { p };
+            let pos = if spot.in_grid(width) { spot } else { p };
             if gear.leg.is_some()
                 && let Some(kind) = hero
                 && (key == 5 || key == 6 && last)

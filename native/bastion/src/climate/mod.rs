@@ -26,13 +26,14 @@ impl State {
             || w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
     }
     pub fn sight(&self, r: &Rules) -> f32 {
-        if !self.night(r) {
-            1.
-        } else if self.tech.active(BEACON) {
-            r.studies.fx.beacon.sight
-        } else {
-            r.climate.night.sight
-        }
+        self.weather(r).sight
+            * if !self.night(r) {
+                1.
+            } else if self.tech.active(BEACON) {
+                r.studies.fx.beacon.sight
+            } else {
+                r.climate.night.sight
+            }
     }
     pub fn rage(&self, r: &Rules) -> f32 {
         if self.night(r) { r.climate.night.dmg } else { 1. }
@@ -53,7 +54,7 @@ impl Sim {
         let goal = self.near.nearest(&self.s.units, p, range, min, false)?;
         let radius = range * self.s.sight(r);
         let pos = self.s.units[goal].pos;
-        if p.dist2(pos) <= radius * radius || self.s.lit(r, pos) {
+        if (p.dist2(pos) <= radius * radius || self.s.lit(r, pos)) && self.clear_shot(r, p, pos) {
             return Some(goal);
         }
         let mut best = range * range;
@@ -61,7 +62,13 @@ impl Sim {
         self.near.visit(p, range, |j| {
             let u = &self.s.units[j];
             let d = p.dist2(u.pos);
-            if !u.ally() && u.alive() && d <= best && d >= min * min && self.s.lit(r, u.pos) {
+            if !u.ally()
+                && u.alive()
+                && d <= best
+                && d >= min * min
+                && (d <= radius * radius || self.s.lit(r, u.pos))
+                && self.clear_shot(r, p, u.pos)
+            {
                 best = d;
                 found = Some(j)
             }
@@ -74,6 +81,9 @@ impl crate::view::View {
     pub fn fire_marks(&mut self, g: &Sim, r: &Rules) {
         self.fires.clear();
         let mut add = |p: P, height: f32, h: f32, spread: f32, strength: f32| {
+            if !g.s.visible(p) {
+                return;
+            }
             self.fires.extend_from_slice(&[
                 1.,
                 0.,

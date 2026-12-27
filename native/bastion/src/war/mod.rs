@@ -142,7 +142,7 @@ impl Sim {
         if formation.as_chunks::<8>().0.iter().enumerate().any(|(i, q)| {
             let k = q[0] as usize;
             let present = if i < 10000 { (10..=13).contains(&k) } else { matches!(k, 0..=2 | HAMMER) };
-            !present || !P(q[1], q[2]).inside() || !q.iter().all(|v| v.is_finite()) || q[3] <= 0.
+            !present || !P(q[1], q[2]).in_grid(crate::world::ARENA) || !q.iter().all(|v| v.is_finite()) || q[3] <= 0.
         }) {
             return false;
         }

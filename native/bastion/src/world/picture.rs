@@ -1,0 +1,86 @@
+//! Rasterise the full terrain once for the selector. The minimap adds changing forest, visibility and force marks.
+use super::*;
+impl Board {
+    fn colour(&self, i: usize, cold: bool) -> [u8; 4] {
+        let [kind, level, _, _] = self.tiles[i];
+        let [r, g, b] = match kind {
+            LAKE => [40, 92, 118],
+            CLIFF => {
+                if cold {
+                    [120, 128, 141]
+                } else {
+                    [92, 73, 55]
+                }
+            }
+            _ => {
+                if cold {
+                    [177, 196, 200]
+                } else {
+                    [128, 130, 91]
+                }
+            }
+        };
+        let lift = level.min(2) * 18;
+        [r + lift, g + lift, b + lift, 255]
+    }
+    pub fn thumbnail(&self, cold: bool) -> Vec<u8> {
+        let mut data = vec![0; self.n * self.n * 4];
+        for (i, pixel) in data.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            *pixel = self.colour(i, cold);
+            if self.tiles[i][0] == 1 {
+                *pixel = if cold { [76, 109, 103, 255] } else { [49, 85, 57, 255] }
+            }
+            if self.tiles[i][2] & FOUND != 0 {
+                pixel[3] = 254
+            }
+        }
+        data
+    }
+}
+impl Sim {
+    pub fn map_pixels(&self, r: &Rules, dots: &[f32]) -> Vec<u8> {
+        let n = self.s.width();
+        let mut data = vec![0; n * n * 4];
+        let pixels = data.as_chunks_mut::<4>().0;
+        if let Some(board) = &self.board {
+            for (i, pixel) in pixels.iter_mut().enumerate() {
+                *pixel = board.colour(i, self.s.trip.unwrap().cold)
+            }
+        }
+        for t in &self.s.trees {
+            if t.stock > 0 {
+                pixels[t.p.local(n)] = if self.board.is_some() { [53, 85, 59, 255] } else { [83, 103, 68, 255] };
+            }
+        }
+        if let Some(size) = n.checked_div(self.s.eyes.n) {
+            for (i, pixel) in pixels.iter_mut().enumerate() {
+                let c = i % n / size + i / n / size * self.s.eyes.n;
+                match self.s.eyes.mask[c] {
+                    0 => *pixel = [11, 13, 16, 255],
+                    255 => {}
+                    _ => {
+                        for a in &mut pixel[..3] {
+                            *a /= 2
+                        }
+                    }
+                }
+            }
+        }
+        for v in dots.as_chunks::<3>().0 {
+            let i = P(v[0], v[1]).local(n);
+            let c = if v[2] == 1. { [123, 230, 255, 255] } else { [255, 71, 45, 255] };
+            pixels[i] = c;
+            if n >= 256 && i + 1 + n < n * n && i % n < n - 1 {
+                for j in [i + 1, i + n, i + n + 1] {
+                    pixels[j] = c
+                }
+            }
+        }
+        for b in &self.s.sites {
+            for i in crate::space::footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
+                pixels[P::center(i).local(n)] = [248, 207, 125, 255]
+            }
+        }
+        data
+    }
+}

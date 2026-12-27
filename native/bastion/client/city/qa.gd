@@ -30,6 +30,8 @@ func run(host,path:String)->void:
  out=path+"/"
  await frames(4)
  action("new")
+ await frames()
+ action("arena")
  for i in 80:
   await frames(1)
   if game.mode=="battle":break

@@ -196,7 +196,7 @@ func menu()->void:
  btn("choose","英雄演练",Rect2(1285,616,155,46))
  btn("quit","退出",Rect2(1325,681,115,40))
  tx("已有本地存档" if game.saved else "暂无战役存档",1194,700,15,DIM,body,true)
- tx("GODOT    /    0.5",1390,854,15,DIM,numbers)
+ tx("GODOT    /    0.6",1390,854,15,DIM,numbers)
 
 func modal()->void:
  draw_rect(Rect2(0,0,1600,900),Color("#050402a3"))

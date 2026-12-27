@@ -1,0 +1,125 @@
+//! Terrain assets stay outside saved state. The drill keeps its benchmark terrain, trees and coordinates.
+use crate::{game::Sim, model::*};
+pub mod defs;
+mod picture;
+pub mod spawn;
+mod start;
+pub mod vision;
+use defs::*;
+pub const ARENA: usize = 192;
+pub const LAKE: u8 = 3;
+pub const CLIFF: u8 = 4;
+pub const BROAD: u8 = 1;
+pub const RESERVED: u8 = 2;
+pub const FOUND: u8 = 4;
+pub struct Board {
+    pub key: usize,
+    pub n: usize,
+    pub tiles: Vec<[u8; 4]>,
+    pub corner: Vec<f32>,
+    pub trees: Vec<P>,
+    pub art: Vec<f32>,
+}
+impl Board {
+    pub fn load(data: &std::path::Path, r: &Rules, key: usize) -> Option<Self> {
+        let d = r.maps.get(key)?;
+        if !d.id.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+            || !matches!(d.n, 144 | 192 | 256 | 320 | 384 | 512)
+        {
+            return None;
+        }
+        let raw = std::fs::read(data.join(format!("{}.land", d.id))).ok()?;
+        let n = d.n;
+        let cells = n * n;
+        let heights = (n + 1).pow(2);
+        if d.trunks > cells || raw.len() != (cells + heights + 5 * d.trunks) * 4 {
+            return None;
+        }
+        let (bytes, floats) = raw.split_at(4 * cells);
+        let tiles = bytes.as_chunks::<4>().0.to_vec();
+        let numbers =
+            |bytes: &[u8]| bytes.as_chunks::<4>().0.iter().copied().map(f32::from_le_bytes).collect::<Vec<_>>();
+        let corner = numbers(&floats[..heights * 4]);
+        let art = numbers(&floats[heights * 4..]);
+        if !corner.iter().all(|v| v.abs() <= 64.) || !art.iter().all(|v| v.is_finite()) {
+            return None;
+        }
+        let trees: Vec<_> = art.as_chunks::<5>().0.iter().map(|a| P(a[0], a[1])).collect();
+        if trees.iter().any(|p| !p.in_grid(n)) {
+            return None;
+        }
+        let out = Board { key, n, tiles, corner, trees, art };
+        out.found(d.home).then_some(out)
+    }
+    pub fn tile(&self, p: P) -> [u8; 4] {
+        self.tiles[p.local(self.n)]
+    }
+    pub fn found(&self, p: P) -> bool {
+        p.in_grid(self.n) && (p.0 - 0.5).fract() == 0. && (p.1 - 0.5).fract() == 0. && self.tile(p)[2] & FOUND != 0
+    }
+    pub fn sample(&self, p: P) -> f32 {
+        let m = self.n + 1;
+        let local = |v: f32| (v + self.n as f32 * 0.5).clamp(0., self.n as f32);
+        let (x, z) = (local(p.0), local(p.1));
+        let ix = (x as usize).min(self.n - 1);
+        let iz = (z as usize).min(self.n - 1);
+        let (a, b) = (x - ix as f32, z - iz as f32);
+        let i = iz * m + ix;
+        let h = &self.corner;
+        (h[i] + (h[i + 1] - h[i]) * a) * (1. - b) + (h[i + m] + (h[i + m + 1] - h[i + m]) * a) * b
+    }
+    pub fn buildable(&self, i: usize, h: f32) -> bool {
+        let p = P::center(i);
+        if !p.in_grid(self.n) || self.tile(p)[2] & RESERVED != 0 {
+            return false;
+        }
+        let j = p.local(self.n);
+        let m = self.n + 1;
+        let o = j + j / self.n;
+        [o, o + 1, o + m, o + m + 1].iter().all(|k| self.corner[*k] == h)
+    }
+}
+impl P {
+    pub fn in_grid(self, n: usize) -> bool {
+        self.0.abs().max(self.1.abs()) < n as f32 * 0.5 && self.0.is_finite() && self.1.is_finite()
+    }
+    pub fn local(self, n: usize) -> usize {
+        let index = |x: f32| ((x + n as f32 * 0.5) as usize).min(n - 1);
+        index(self.0) + n * index(self.1)
+    }
+    pub fn from_tile(i: usize, n: usize) -> Self {
+        let x = 0.5 - n as f32 * 0.5;
+        Self((i % n) as f32 + x, (i / n) as f32 + x)
+    }
+}
+impl State {
+    pub fn width(&self) -> usize {
+        self.trip.map_or(ARENA, |v| v.n)
+    }
+    pub fn inside(&self, p: P) -> bool {
+        p.in_grid(self.width())
+    }
+    pub fn weather(&self, r: &Rules) -> Weather {
+        r.region.weather[self.trip.map_or(0, |v| v.sky)]
+    }
+    pub fn centre(&self) -> P {
+        self.sites.first().map_or(P::default(), |b| b.p)
+    }
+}
+impl Sim {
+    pub fn board_for(&self, r: &Rules, k: usize) -> Option<Board> {
+        let data =
+            if self.data.as_os_str().is_empty() { std::path::Path::new("out/data") } else { self.data.as_path() };
+        Board::load(data, r, k)
+    }
+    pub fn water(&self, p: P) -> bool {
+        self.board.as_ref().map_or_else(|| self.height(p) < -0.45, |b| p.in_grid(b.n) && b.tile(p)[0] == LAKE)
+    }
+    pub fn height(&self, p: P) -> f32 {
+        if let Some(b) = &self.board {
+            return b.sample(p);
+        }
+        let index = |a: f32| (160. + a).round().clamp(0., 320.) as usize;
+        self.terrain.get(index(p.0) + index(p.1) * 321).copied().unwrap_or_default()
+    }
+}

@@ -24,6 +24,8 @@ for (const f of [
   copy(lab + f, out + f);
 copy(`${root}target/release/bastion_native.dll`, `${out}bastion_native.dll`);
 copy('games/bastion3d/src/assets/icons/2x/frontier.webp', `${out}data/frontier.webp`);
+for (const tile of ['cliff', 'cliff-relief', 'seabed'])
+  copy(`games/bastion3d/src/assets/ground/${tile}.webp`, `${out}data/${tile}.webp`);
 copy('games/bastion3d/src/assets/warehouse.webp', `${out}data/warehouse.webp`);
 for (const key of ['cinzel-700', 'ma-shan-zheng', 'noto-serif-sc-900'])
   copy(`games/bastion3d/src/assets/fonts/${key}.woff2`, `${out}data/${key}.woff2`);

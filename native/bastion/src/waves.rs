@@ -6,7 +6,7 @@ fn mix(d: &Mix, n: u32) -> f32 {
 }
 impl Sim {
     fn begin_wave(&mut self, r: &Rules) {
-        let direction = (self.s.rand() * 4.) as usize;
+        let direction = self.wave_side(r);
         let w = &mut self.s.wave;
         w.direction = direction;
         w.number += 1;
@@ -50,9 +50,7 @@ impl Sim {
     pub fn arrive(&mut self, r: &Rules, kind: Option<usize>) {
         let n = self.s.wave.number;
         let side = (self.s.wave.direction + if n >= r.wave.two_sides_from && self.s.rand() > 0.5 { 2 } else { 0 }) % 4;
-        let a = self.s.rand() * 90. - 45.;
-        let b = 62. + self.s.rand() * 14.;
-        let p = [P(a, -b), P(b, a), P(a, b), P(-b, a)][side];
+        let p = self.wave_point(r, side);
         let roll = self.s.rand();
         let fat = mix(&r.wave.fats, n);
         let k = if let Some(k) = kind {
@@ -100,6 +98,7 @@ impl Sim {
         }
         self.reward_kills(r);
         let mut live = false;
+        let width = self.s.width();
         self.s.units.retain_mut(|u| {
             if u.alive() {
                 if !u.ally() && !u.asleep {
@@ -114,7 +113,7 @@ impl Sim {
                     self.s.kit.loot_roll(
                         r,
                         crate::gear::source(u.k),
-                        u.pos,
+                        (u.pos, width),
                         self.s.step,
                         self.s.wave.number,
                         self.s.hero.map(|h| h - HERO),

@@ -77,7 +77,7 @@ impl Sim {
             }
             WYRM => {
                 // Leave the caster visible below the wing. Range and breath use this same airborne location.
-                let wing = if p.0 < -EDGE + v.r { v.r } else { -v.r };
+                let wing = if p.0 < -(self.s.width() as f32 * 0.5) + v.r { v.r } else { -v.r };
                 let entry = p.offset(wing, 0.);
                 self.s.leader.dragon = Dragon {
                     born: t,

@@ -1,5 +1,5 @@
 # Hero status, talent tiers and aimed abilities. Commands always go through the simulation validator.
-extends "res://skin.gd"
+extends "res://world/chooser.gd"
 const BLUE=Color("#75b8e8")
 const SLOT=["Q","W","E","D","R"]
 const KEYS=[KEY_Q,KEY_W,KEY_E,KEY_D,KEY_R]
@@ -194,7 +194,7 @@ func target_marks()->void:
  var v=sp.ranks[int(h.learned[casting])-1]
  var q:Vector2=map_view.ground(pointer)
  var p:=Vector2(h.x,h.z)
- var ok:=absf(q.x)<96. and absf(q.y)<96.
+ var ok:bool=maxf(absf(q.x),absf(q.y))<map_view.span*.5
  if v.has("width"):
   var length:float=v.len if v.has("len") else minf(p.distance_to(q),v.range)
   var dir:=p.direction_to(q)

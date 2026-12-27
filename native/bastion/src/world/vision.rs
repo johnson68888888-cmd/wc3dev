@@ -1,0 +1,164 @@
+//! Authoritative visibility in 4 m bins. Remember seen ground, never reveal hidden units to the renderer.
+use super::*;
+use crate::space::Field;
+use serde::{Deserialize, Serialize};
+const EXPLORED: u8 = 92;
+const LIT: u8 = 255;
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct Eyes {
+    pub n: usize,
+    pub mask: Vec<u8>,
+    pub revision: u32,
+}
+impl Eyes {
+    pub fn valid(&self, s: &State, r: &Rules) -> bool {
+        let n = if s.trip.is_some_and(|v| v.fog) { s.width() / r.region.vision.cell } else { 0 };
+        self.n == n && self.mask.len() == n * n && self.mask.iter().all(|v| matches!(*v, 0 | EXPLORED | LIT))
+    }
+    fn paint(&mut self, rays: &Sight<'_>, p: P, radius: f32, own: u32) {
+        if radius <= 0. {
+            return;
+        }
+        let size = rays.r.region.vision.cell as f32;
+        let x = (p.0 / size + self.n as f32 * 0.5).floor() as i32;
+        let z = (p.1 / size + self.n as f32 * 0.5).floor() as i32;
+        let n = self.n as i32;
+        let limit = (radius / size).ceil() as i32;
+        let o = size * 0.5 - rays.board.n as f32 * 0.5;
+        for b in (z - limit).max(0)..=(z + limit).min(n - 1) {
+            for a in (x - limit).max(0)..=(x + limit).min(n - 1) {
+                let i = (b * n + a) as usize;
+                if self.mask[i] == LIT {
+                    continue;
+                }
+                let q = P(a as f32 * size + o, b as f32 * size + o);
+                if (x == a && z == b) || (p.dist2(q) <= radius * radius && rays.open(p, q, own, false)) {
+                    self.mask[i] = LIT;
+                }
+            }
+        }
+    }
+}
+struct Sight<'a> {
+    board: &'a Board,
+    field: &'a Field,
+    sites: &'a [Site],
+    r: &'a Rules,
+}
+impl Sight<'_> {
+    fn open(&self, p: P, q: P, own: u32, shot: bool) -> bool {
+        let d = p.dist2(q).sqrt();
+        if d <= 1.5 {
+            return true;
+        }
+        let dx = (q.0 - p.0) * 0.5 / d;
+        let dz = (q.1 - p.1) * 0.5 / d;
+        let goal = q.cell();
+        let mut last = usize::MAX;
+        let level = self.board.tile(p)[1];
+        for j in 3..(d * 2.).ceil() as i32 {
+            let pos = p.offset(j as f32 * dx, j as f32 * dz);
+            let i = pos.cell();
+            if last == i || i == goal {
+                continue;
+            }
+            last = i;
+            let cell = self.field.cells[i];
+            if cell == 0 || cell == own {
+                continue;
+            }
+            if self.field.trees[i].is_some() {
+                if self.board.sample(p) - self.board.sample(q) < self.r.region.height.diff {
+                    return false;
+                }
+            } else if cell != u32::MAX {
+                if !shot || !self.sites.iter().any(|b| b.id == cell && matches!(b.k, 5 | 6 | 16)) {
+                    return false;
+                }
+            } else {
+                let tile = self.board.tile(pos);
+                if tile[0] == CLIFF && tile[1] > level {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+}
+impl State {
+    pub fn visible(&self, p: P) -> bool {
+        self.shade(p) == LIT
+    }
+    pub fn shade(&self, p: P) -> u8 {
+        let n = self.eyes.n;
+        if n == 0 {
+            return LIT;
+        }
+        let i = p.local(self.width());
+        let size = self.width() / n;
+        self.eyes.mask[(i % self.width()) / size + i / self.width() / size * n]
+    }
+}
+impl Sim {
+    pub fn vision(&mut self, r: &Rules) {
+        let spec = r.region.vision;
+        let Some(t) = self.s.trip else { return };
+        if !t.fog || !self.s.step.is_multiple_of(spec.step) {
+            return;
+        }
+        let n = t.n / spec.cell;
+        let mut old = std::mem::take(&mut self.s.eyes);
+        let previous = &mut self.mask_prev;
+        previous.clear();
+        previous.extend_from_slice(&old.mask);
+        old.n = n;
+        old.mask.resize(n * n, 0);
+        for a in &mut old.mask {
+            *a = (*a).min(EXPLORED)
+        }
+        let rays = Sight { board: self.board.as_ref().unwrap(), field: &self.field, sites: &self.s.sites, r };
+        let f = self.s.sight(r);
+        for b in &self.s.sites {
+            if b.hp <= 0. {
+                continue;
+            }
+            let d = b.spec(r, &self.s.tech);
+            old.paint(&rays, b.p, d.sight * if d.light && b.ready() { 1. } else { f }, b.id);
+        }
+        for u in &self.s.units {
+            if u.ally() && u.alive() {
+                let d = &r.units[u.k];
+                old.paint(&rays, u.pos, d.sight * f, 0)
+            }
+        }
+        for &c in self.s.land.flame.keys() {
+            old.paint(&rays, P::center(c), spec.fire_light, 0);
+        }
+        if old.mask != *previous {
+            old.revision = old.revision.wrapping_add(1);
+            if !self.s.kit.drops.is_empty() {
+                self.s.kit.touch()
+            }
+        }
+        self.s.eyes = old;
+    }
+    pub fn clear_shot(&self, r: &Rules, p: P, q: P) -> bool {
+        let Some(board) = &self.board else { return true };
+        let own = self.field.cells[p.cell()];
+        Sight { board, field: &self.field, sites: &self.s.sites, r }.open(p, q, own, true)
+    }
+    pub fn advantage(&self, r: &Rules, p: P, q: P) -> f32 {
+        if self.board.is_none() {
+            return 1.;
+        }
+        let h = r.region.height;
+        let diff = self.height(p) - self.height(q);
+        if diff >= h.diff {
+            1. + h.bonus
+        } else if diff <= -h.diff {
+            1. - h.penalty
+        } else {
+            1.
+        }
+    }
+}

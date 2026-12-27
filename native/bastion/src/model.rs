@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 
 pub const HZ: u32 = 20;
 pub const DT: f32 = 1. / HZ as f32;
-pub const SIDE: usize = 192;
+// Stable indices for spatial bins and saved fire cells. Actual play boundaries come from State::width.
+pub const SIDE: usize = 512;
 pub const EDGE: f32 = SIDE as f32 / 2.;
 pub const ENEMY: usize = 10;
 pub const HERO: usize = 6;
@@ -197,6 +198,9 @@ pub struct Tree {
 }
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct State {
+    pub eyes: crate::world::vision::Eyes,
+    #[serde(default)]
+    pub trip: Option<crate::world::defs::Expedition>,
     #[serde(default)]
     pub kit: crate::gear::Kit,
     #[serde(default)]

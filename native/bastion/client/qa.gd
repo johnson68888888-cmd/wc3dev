@@ -47,6 +47,8 @@ func run(host,path:String)->void:
   return
  await shot("native-menu")
  action("new")
+ await frames()
+ action("arena")
  for _n in 100:
   await frames(1)
   if game.mode=="battle":break

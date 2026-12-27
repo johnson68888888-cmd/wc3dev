@@ -233,7 +233,7 @@ impl Sim {
             Remove => return self.remove(r),
             Repair => return self.repair(r),
             Select { lo, hi, add } => self.select(r, lo, hi, add),
-            Move { p } if p.inside() => return self.march_to(r, p),
+            Move { p } if self.s.inside(p) => return self.march_to(r, p),
             Hold | Stop => {
                 for u in &mut self.s.units {
                     if u.selected {

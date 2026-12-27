@@ -53,12 +53,15 @@ func ability(slot:int)->void:
 
 func action(id:String)->void:
  if id in ["block",""]:return
+ if game.mode=="menu" and ui.map_act(id):
+  ui.queue_redraw()
+  return
  if id.begins_with("level"):game.level=int(id.right(1))
  elif id=="quit":game.close()
  elif id in ["choose","siege","back"]:
   game.choosing=id=="choose"
   game.apocalypse=id=="siege"
- elif id in ["new","mass","five","invasion"] or id.begins_with("drill"):game.open_game(id)
+ elif id in ["mass","five","invasion"] or id.begins_with("drill"):game.open_game(id)
  elif id=="load" and game.saved:
   if game.mode=="menu":game.open_game("load")
   elif game.restore_game():
@@ -109,7 +112,7 @@ func action(id:String)->void:
     game.order({"op":id})
     ui.follow=-1
     if id=="home":
-     game.world.focus=Vector2(.5,1.85)
+     game.world.focus=Vector2(game.s.sites[0].x,game.s.sites[0].z+1.35)
      aim()
     if id=="hero":
      if game.s.unit==null:ui.say("尚无可用英雄")
@@ -217,10 +220,11 @@ func process(e:InputEvent)->void:
   if id!=ui.hover:
    ui.hover=id
    ui.queue_redraw()
+  if ui.sheet_open and id=="chart":ui.queue_redraw()
   if not battle:return
   if pan or mini_drag:ui.follow=-1
   if pan:w.focus-=Vector2(e.relative.x,e.relative.y/sin(w.pitch))*w.zoom/1000.
-  if mini_drag:w.focus=(p-ui.MAP.get_center())/ui.MAP.size*192.
+  if mini_drag:w.focus=(p-ui.MAP.get_center())/ui.MAP.size*w.span
   if ui.drag or ui.placing or ui.casting>=0 or pan or mini_drag:aim()
   return
  if not e is InputEventMouseButton:return
@@ -249,7 +253,7 @@ func process(e:InputEvent)->void:
   cancel()
   return
  if battle and id=="map":
-  var mark:Vector2=(p-ui.MAP.get_center())/ui.MAP.size*192.
+  var mark:Vector2=(p-ui.MAP.get_center())/ui.MAP.size*w.span
   if e.button_index==MOUSE_BUTTON_LEFT:
    ui.follow=-1
    mini_drag=true

@@ -4,12 +4,14 @@ import { copyFileSync as copy, existsSync, readFileSync as read, writeFileSync a
 import * as T from 'three';
 import { destination, emit, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import './rules.mjs';
+import './atlas.mjs';
 import { colossi } from './colossi.mjs';
 
 const src = 'games/bastion3d/src/assets/';
 const dst = 'native/bastion/out/data/';
 destination(dst);
 const rules = JSON.parse(read(`${dst}rules.json`));
+rules.maps = JSON.parse(read(`${dst}maps.json`));
 const rigs = JSON.parse(read(`${dst}rigs.json`));
 const gear = [['ranger-bow'], ['iron-hammer', 'iron-shield'], ['blade-sword'], ['frost-sword']];
 function bake(key, part, ix, m) {
@@ -88,6 +90,21 @@ emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
 texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
 rules.champion.jaw = jaw;
 await colossi(rules);
+const pine = await getModel('models/fir');
+for (const [i, part] of pine.parts.entries()) {
+  const bounds = new T.Box3().setFromObject(part);
+  const centre = bounds.getCenter(new T.Vector3());
+  const k = 5.73 / (bounds.max.y - bounds.min.y);
+  part.matrixWorld.premultiply(new T.Matrix4().makeTranslation(-centre.x, -bounds.min.y, -centre.z));
+  part.matrixWorld.premultiply(new T.Matrix4().makeScale(k * 1.4, k, k * 1.4));
+  emit(`fir${i}`, part, null, 0);
+}
+texture('terrain/fir/BaseColor-0.webp', 'pine', 1024);
+for (const key of ['fern', 'sedge', 'meadow', 'pebble', 'granite', 'scree']) {
+  const model = await getModel(`ground/${key}`);
+  emit(`wild-${key}`, model.parts[0], null, 0);
+  texture(`ground/${key}/BaseColor-0.webp`, `wild-${key}`, 512);
+}
 const chest = await getModel('relics/lootChest');
 emit('lootChest', chest.parts[0], null, 0);
 texture('relics/lootChest/BaseColor-0.webp', 'lootChest', 512);

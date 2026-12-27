@@ -10,7 +10,7 @@ void vertex(){
  fx=INSTANCE_CUSTOM;
  world=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
  rel=VERTEX.xz;
- float h=textureLod(terrain,(world+160.5)/321.,0.).r;
+ float h=textureLod(terrain,world/float(textureSize(terrain,0).x)+.5,0.).r;
  VERTEX.y=h+.052-MODEL_MATRIX[3].y;
 }
 void fragment(){

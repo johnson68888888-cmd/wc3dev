@@ -20,6 +20,7 @@ impl State {
         let ground: Vec<_> = kit
             .drops
             .iter()
+            .filter(|x| self.shade(x.p) > 0)
             .map(|x| {
                 let g = &x.gear;
                 json!({"id":x.id,"p":x.p,"q":g.q,"lv":g.lv,"base":g.base,"leg":g.leg,"set":g.set,"grow":g.grow,

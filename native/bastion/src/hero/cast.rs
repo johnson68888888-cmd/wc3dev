@@ -63,6 +63,7 @@ impl Sim {
         let i = self.s.champion_index().ok_or("英雄已阵亡")?;
         let t = self.s.step;
         let spell = &r.champion.spells[key];
+        let n = self.s.width();
         let h = &mut self.s.leader;
         if h.busy() || h.storm > t || self.s.units[i].stun > t {
             return Err("英雄当前无法施法");
@@ -84,7 +85,7 @@ impl Sim {
         let origin = self.s.units[i].pos;
         let mut target = origin;
         if spell.point {
-            target = p.filter(|p| p.inside()).ok_or("请选择战场内的目标")?;
+            target = p.filter(|p| p.in_grid(n)).ok_or("请选择战场内的目标")?;
             if matches!(key, FLARE | NOVA) && target.dist2(origin) > stats.range.powi(2) {
                 return Err("目标超出施法距离");
             }

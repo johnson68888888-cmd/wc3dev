@@ -18,6 +18,7 @@ mod tests;
 mod view;
 mod war;
 mod waves;
+mod world;
 use game::Sim;
 use godot::prelude::*;
 use model::*;
@@ -36,11 +37,18 @@ pub struct BastionSim {
 #[godot_api]
 impl BastionSim {
     #[func]
-    fn configure(&mut self, table: GString, trees: PackedFloat32Array, terrain: PackedFloat32Array) {
+    fn configure(&mut self, table: GString, trees: PackedFloat32Array, terrain: PackedFloat32Array, folder: GString) {
+        self.game.data = std::path::PathBuf::from(folder.to_string());
         self.rules = Some(Rules::read(&table.to_string()));
         self.game.terrain = terrain.as_slice().to_vec();
-        self.game.forest =
-            trees.as_slice().as_chunks::<2>().0.iter().map(|a| P(a[0], a[1])).filter(|p| p.inside()).collect();
+        self.game.forest = trees
+            .as_slice()
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|a| P(a[0], a[1]))
+            .filter(|p| p.in_grid(world::ARENA))
+            .collect();
     }
     #[func]
     fn begin(&mut self, seed: i64, level: f32, mass: bool) {
@@ -119,23 +127,39 @@ impl BastionSim {
     }
     #[func]
     fn minimap(&self) -> PackedByteArray {
-        let mut image = vec![0u8; SIDE * SIDE * 4];
-        let mut mark = |i: usize, col: [u8; 4]| image[i * 4..i * 4 + 4].copy_from_slice(&col);
-        for t in &self.game.s.trees {
-            if t.stock > 0 {
-                mark(t.p.cell(), [83, 103, 68, 255]);
-            }
+        self.game.map_pixels(self.rules.as_ref().unwrap(), &self.view.dots).as_slice().into()
+    }
+    #[func]
+    fn preview(&self, k: i32) -> PackedByteArray {
+        let r = self.rules.as_ref().unwrap();
+        let Some(board) = self.game.board_for(r, k as usize) else { return PackedByteArray::new() };
+        board.thumbnail(r.maps[board.key].map.biome == "snow").as_slice().into()
+    }
+    #[func]
+    fn explore(&mut self, k: i32, p: Vector2, difficulty: f32, fog: bool, sky: i32) -> GString {
+        if let Err(msg) =
+            self.game.expedition(self.rules.as_ref().unwrap(), k as usize, P(p.x, p.y), difficulty, fog, sky as usize)
+        {
+            return GString::from(msg);
         }
-        for v in self.view.dots.as_chunks::<3>().0 {
-            let col = if v[2] == 1. { [139, 218, 239, 255] } else { [245, 90, 62, 255] };
-            mark(P(v[0], v[1]).cell(), col);
-        }
-        for b in &self.game.s.sites {
-            for i in crate::space::footprint(b.p, self.rules.as_ref().unwrap().buildings[b.k].dims(b.vertical)) {
-                mark(i, [248, 207, 125, 255]);
-            }
-        }
-        image.as_slice().into()
+        self.sync();
+        GString::new()
+    }
+    #[func]
+    fn fog(&self) -> PackedByteArray {
+        self.game.s.eyes.mask.as_slice().into()
+    }
+    #[func]
+    fn heights(&self) -> PackedFloat32Array {
+        self.game.board.as_ref().map_or(&self.game.terrain, |m| &m.corner).as_slice().into()
+    }
+    #[func]
+    fn trees(&self) -> PackedFloat32Array {
+        self.game.board.as_ref().map_or_else(PackedFloat32Array::new, |m| m.art.as_slice().into())
+    }
+    #[func]
+    fn landscape(&self) -> PackedByteArray {
+        self.game.board.as_ref().map_or_else(PackedByteArray::new, |m| m.tiles.as_flattened().into())
     }
     #[func]
     fn events(&mut self) -> i64 {

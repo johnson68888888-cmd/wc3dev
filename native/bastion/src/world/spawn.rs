@@ -1,0 +1,164 @@
+//! Only admit sleepers and wave columns on traversable approach routes. Recompute them when geometry changes.
+use super::*;
+#[derive(Default)]
+pub struct Lanes {
+    pub clear: Vec<(P, usize)>,
+    bands: [Vec<P>; 4],
+    edge: [Vec<P>; 4],
+    reserve: Vec<P>,
+    distant: Vec<P>,
+}
+impl Lanes {
+    pub fn reset(&mut self, b: Option<&Board>) {
+        self.clear.clear();
+        let Some(b) = b else { return };
+        for (i, t) in b.tiles.iter().enumerate() {
+            if t[2] & BROAD == 0 || t[3] > 0 || matches!(t[0], LAKE | CLIFF) {
+                continue;
+            }
+            let p = P::from_tile(i, b.n);
+            self.clear.push((p, p.cell()));
+        }
+    }
+    pub fn route(&mut self, s: &State, r: &Rules, cells: &[u32], dist: &[u16]) {
+        for a in self.bands.iter_mut().chain(&mut self.edge) {
+            a.clear()
+        }
+        self.reserve.clear();
+        self.distant.clear();
+        let Some(trip) = s.trip else { return };
+        let home = s.centre();
+        let h = trip.n as f32 * 0.5;
+        let band = r.region.edge;
+        let stage = &r.wave.stage;
+        for &(p, i) in &self.clear {
+            if cells[i] != 0 || dist[i] == u16::MAX || p.dist2(home) < 26. * 26. {
+                continue;
+            }
+            let ok = (stage.min..=stage.max).contains(&dist[i]) && p.dist2(home) >= stage.min_dist.powi(2);
+            if ok {
+                self.reserve.push(p)
+            }
+            if p.0.abs().max(p.1.abs()) > h - band.far {
+                self.distant.push(p)
+            }
+            let (dx, dz) = (p.0 - home.0, p.1 - home.1);
+            for (j, (a, b, f, w)) in
+                [(-p.1, p.0, -dz, dx), (p.0, p.1, dx, dz), (p.1, p.0, dz, dx), (-p.0, p.1, -dx, dz)]
+                    .iter()
+                    .copied()
+                    .enumerate()
+            {
+                if (band.outer..=band.inner).contains(&(h - a)) && b.abs() <= h - band.side {
+                    self.edge[j].push(p)
+                }
+                if ok && f > 0. && w.abs() <= f * 1.15 {
+                    self.bands[j].push(p)
+                }
+            }
+        }
+    }
+    pub fn row(&self, k: usize) -> &[P] {
+        [&self.bands[k], &self.edge[k], &self.reserve, &self.distant]
+            .into_iter()
+            .find(|v| !v.is_empty())
+            .map_or(&[], Vec::as_slice)
+    }
+}
+impl Sim {
+    pub fn wave_side(&mut self, r: &Rules) -> usize {
+        let random = self.s.rand();
+        if let Some(t) = self.s.trip {
+            let sides = &r.maps[t.key].sides;
+            if !sides.is_empty() {
+                return sides[(random * sides.len() as f32) as usize];
+            }
+        }
+        (random * 4.) as usize
+    }
+    pub fn wave_point(&mut self, r: &Rules, k: usize) -> P {
+        let row = self.field.lanes.row(k);
+        if self.s.trip.is_some() {
+            if !row.is_empty() {
+                let p = row[(self.s.rand() * row.len() as f32) as usize];
+                let mut d = || (self.s.rand() - 0.5) * r.region.jitter;
+                return p.offset(d(), d());
+            }
+            let home = self.s.centre();
+            if let Some((i, _)) = self
+                .field
+                .dist
+                .iter()
+                .enumerate()
+                .filter(|(i, v)| **v != u16::MAX && self.field.cells[*i] == 0)
+                .max_by_key(|(_, v)| **v)
+            {
+                return P::center(i);
+            }
+            return home;
+        }
+        let a = self.s.rand() * 90. - 45.;
+        let b = 62. + self.s.rand() * 14.;
+        [P(a, -b), P(b, a), P(a, b), P(-b, a)][k]
+    }
+    pub fn place_groups(&mut self, r: &Rules) {
+        let d = &r.sleep;
+        let home = self.s.centre();
+        let h = self.s.width() as f32 * 0.5;
+        let ring = |h: f32| (h - d.edge).powi(2) - d.near.powi(2);
+        let groups = (d.groups as f32 * ring(h) / ring(ARENA as f32 * 0.5)).round() as usize;
+        let choices: Vec<_> = self
+            .field
+            .lanes
+            .clear
+            .iter()
+            .filter_map(|&(p, i)| {
+                (p.dist2(home) > d.near.powi(2)
+                    && p.0.abs().max(p.1.abs()) < h - d.edge
+                    && self.field.cells[i] == 0
+                    && self.field.dist[i] < u16::MAX)
+                    .then_some(p)
+            })
+            .collect();
+        if choices.is_empty() {
+            return;
+        }
+        let mut centres: Vec<P> = vec![];
+        for _ in 0..d.tries {
+            if centres.len() >= groups {
+                break;
+            }
+            let p = choices[(self.s.rand() * choices.len() as f32) as usize];
+            if centres.iter().all(|c| p.dist2(*c) >= d.spacing.powi(2)) {
+                centres.push(p)
+            }
+        }
+        let mut amount = 0;
+        for centre in centres {
+            let distance = centre.dist2(home).sqrt();
+            let size = d.size.base + d.size.rand * self.s.rand() + d.size.per_metre * distance;
+            let n = (size * self.s.difficulty.sqrt()).round() as usize;
+            for _ in 0..n {
+                if amount >= d.cap {
+                    return;
+                }
+                let p = centre.along(self.s.rand() * std::f32::consts::TAU, d.radius * self.s.rand().sqrt());
+                if !self.field.free(p)
+                    || self.field.dist[p.cell()] == u16::MAX
+                    || self.board.as_ref().unwrap().tile(p)[3] > 0
+                {
+                    continue;
+                }
+                let k = if distance > d.fat_from && self.s.rand() < d.fat_chance {
+                    13
+                } else if self.s.rand() < d.runner_chance {
+                    12
+                } else {
+                    10 + (self.s.rand() > 0.5) as usize
+                };
+                self.s.spawn(r, k, p, true);
+                amount += 1;
+            }
+        }
+    }
+}

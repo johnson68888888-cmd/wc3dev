@@ -68,7 +68,7 @@ void vertex(){
  }
  vec3 p=anchor;
  p.xz+=dir*dist*r;
- float ground=textureLod(terrain,(p.xz+160.5)/321.,0.).r;
+ float ground=textureLod(terrain,p.xz/float(textureSize(terrain,0).x)+.5,0.).r;
  p.y=ground+y;
  if(m>0.5&&m<1.5)p.x+=f*.62;
  vec3 pos=(VIEW_MATRIX*vec4(p,1.)).xyz;

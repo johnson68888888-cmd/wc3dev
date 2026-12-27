@@ -116,7 +116,7 @@ fn saved_offer_is_deterministic_and_wish_is_respected() {
     let leg = d.kinds[0].special[1];
     g.gear(&r, Wish { leg: Some(leg) }).unwrap();
     let p = g.s.leader.p;
-    g.s.kit.loot_roll(&r, 6, p, 0, 9, Some(0));
+    g.s.kit.loot_roll(&r, 6, (p, g.s.width()), 0, 9, Some(0));
     let a = g.s.kit.offers.last().unwrap();
     assert_eq!(a.keys[0], leg);
     let id = a.id;

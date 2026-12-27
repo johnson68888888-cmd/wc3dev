@@ -2,8 +2,19 @@
 use crate::model::*;
 const N: usize = SIDE * SIDE;
 const BLOCK: u32 = u32::MAX;
-const OFF: [isize; 8] = [1, -1, SIDE as isize, -(SIDE as isize), 193, 191, -193, -191];
+const OFF: [isize; 8] = [
+    1,
+    -1,
+    SIDE as isize,
+    -(SIDE as isize),
+    SIDE as isize + 1,
+    SIDE as isize - 1,
+    -(SIDE as isize + 1),
+    1 - SIDE as isize,
+];
 pub struct Field {
+    ground: Vec<u32>,
+    pub lanes: crate::world::spawn::Lanes,
     pub trees: Vec<Option<usize>>,
     pub cells: Vec<u32>,
     pub allies: Vec<u32>,
@@ -11,9 +22,24 @@ pub struct Field {
     pub routes: Vec<(P, Vec<u16>)>,
     work: Vec<usize>,
 }
+fn terrain(board: Option<&crate::world::Board>) -> Vec<u32> {
+    let w = board.map_or(crate::world::ARENA, |b| b.n);
+    let offset = (SIDE - w) / 2;
+    let mut data = vec![BLOCK; N];
+    for y in 1..w - 1 {
+        for x in 1..w - 1 {
+            if board.is_none_or(|b| !matches!(b.tiles[x + w * y][0], crate::world::LAKE | crate::world::CLIFF)) {
+                data[x + offset + (y + offset) * SIDE] = 0;
+            }
+        }
+    }
+    data
+}
 impl Default for Field {
     fn default() -> Self {
         Self {
+            ground: terrain(None),
+            lanes: Default::default(),
             trees: vec![None; N],
             allies: vec![0; N],
             cells: vec![0; N],
@@ -54,12 +80,13 @@ impl Spec {
     }
 }
 impl Field {
+    pub fn load(&mut self, b: Option<&crate::world::Board>) {
+        self.ground = terrain(b);
+        self.lanes.reset(b);
+    }
     pub fn rebuild(&mut self, s: &State, r: &Rules) {
         self.routes.clear();
-        for (i, cell) in self.cells.iter_mut().enumerate() {
-            let border = !(SIDE..N - SIDE).contains(&i) || i % SIDE == 0 || i % SIDE == SIDE - 1;
-            *cell = if border { BLOCK } else { 0 };
-        }
+        self.cells.copy_from_slice(&self.ground);
         self.trees.fill(None);
         for (i, t) in s.trees.iter().enumerate() {
             if t.stock > 0 {
@@ -86,6 +113,7 @@ impl Field {
             }
         }
         flood(&self.cells, &mut self.work, &mut self.dist);
+        self.lanes.route(s, r, &self.cells, &self.dist);
     }
     pub fn pass(&self, p: P, ally: bool) -> bool {
         p.inside() && if ally { self.allies[p.cell()] == 0 } else { self.cells[p.cell()] == 0 }

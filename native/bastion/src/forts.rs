@@ -24,7 +24,7 @@ impl Site {
 }
 impl Sim {
     fn shore(&self, p: P) -> bool {
-        (-4..=4).any(|x| (-4..=4).any(|z| self.height(p.offset(x as f32, z as f32)) < -0.45))
+        (-4..=4).any(|x| (-4..=4).any(|z| self.water(p.offset(x as f32, z as f32))))
     }
     pub fn placement(&self, r: &Rules, k: usize, p: P, vertical: bool) -> Answer {
         if k == CC || k >= r.buildings.len() {
@@ -34,7 +34,7 @@ impl Sim {
         self.affordable(d)?;
         let size = d.dims(vertical);
         let (w, h) = (size.0 as f32 * 0.5, size.1 as f32 * 0.5);
-        if !p.inside() || (p.0 - w).fract() != 0. || (p.1 - h).fract() != 0. {
+        if !self.s.inside(p) || (p.0 - w).fract() != 0. || (p.1 - h).fract() != 0. {
             return Err("请选择地块");
         }
         if !self.s.sites.iter().any(|b| b.ready() && p.dist2(b.p) <= self.s.tech.design(r, b.k).zone.powi(2)) {
@@ -42,6 +42,11 @@ impl Sim {
         }
         if footprint(p, size).any(|i| self.field.cells[i] != 0) {
             return Err("地块已被占用");
+        }
+        if let Some(board) = &self.board
+            && footprint(p, size).any(|i| !board.buildable(i, board.sample(p)))
+        {
+            return Err("需要平整且未预留的地块");
         }
         for u in &self.s.units {
             let clear = if u.ally() { 0. } else { r.build.zombie_clear };
@@ -90,7 +95,7 @@ impl Sim {
         Ok(())
     }
     pub fn rampart(&mut self, r: &Rules, k: usize, p: P, q: P) -> Answer {
-        if !matches!(k, WOOD | STONE) || !q.inside() || !p.inside() {
+        if !matches!(k, WOOD | STONE) || !self.s.inside(q) || !self.s.inside(p) {
             return Err("请选择墙体");
         }
         let (a, b) = (q.0 - p.0, q.1 - p.1);

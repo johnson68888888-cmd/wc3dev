@@ -3,7 +3,7 @@
 import { SFX_ATLAS } from '../../../games/bastion3d/src/assets/sfx/sfx-atlas.ts';
 import { BOSS_GLB } from '../../../games/bastion3d/src/data/boss-glb.ts';
 import { BLD_RULES } from '../../../games/bastion3d/src/data/building-rules.ts';
-import { ARMOR_TYPES, ATTACK_TYPES, dmgMul } from '../../../games/bastion3d/src/data/damage.ts';
+import { ARMOR_TYPES, ATTACK_TYPES, dmgMul, HIGH_GROUND } from '../../../games/bastion3d/src/data/damage.ts';
 import { FIRE, FIRE_EMBER, FIRE_THROUGH, WIND_SIM } from '../../../games/bastion3d/src/data/fire.ts';
 import { FIRE_POT } from '../../../games/bastion3d/src/data/firebearer.ts';
 import { LEGION_STATS, SPECIAL_STATS } from '../../../games/bastion3d/src/data/foe-stats.ts';
@@ -16,6 +16,7 @@ import {
   START,
   START_RANGER_Z,
   START_RANGERS,
+  VISION,
   WAVE_DEF,
   WAVE_GAP,
   WAVES,
@@ -29,6 +30,7 @@ import { BURN } from '../../../games/bastion3d/src/data/status.ts';
 import { STORAGE } from '../../../games/bastion3d/src/data/storage.ts';
 import { ARMOR_K, ARMOR_SOFT, SOLDIER, UDEF } from '../../../games/bastion3d/src/data/units.ts';
 import { VITALS } from '../../../games/bastion3d/src/data/vitals.ts';
+import { COLD, WEATHER_SIM } from '../../../games/bastion3d/src/data/weather-sim.ts';
 import { WELL } from '../../../games/bastion3d/src/data/well.ts';
 import { SPITTER, ZOMBIE, ZT } from '../../../games/bastion3d/src/data/zombies.ts';
 import { appendLords, war } from './disasters.mjs';
@@ -135,6 +137,14 @@ for (const [key, a, z, t] of [
 if ([...units, ...buildings].some((d) => d.needs.includes(-1))) throw Error('Unknown prerequisite');
 appendLords(units);
 export const rules = {
+  climateMap: {
+    cold: COLD.zSpd,
+    weather: Object.values(WEATHER_SIM),
+    vision: VISION,
+    height: HIGH_GROUND,
+    edge: WAVE_DEF.edge,
+    jitter: WAVE_DEF.jitter,
+  },
   stores: { ...stores, skill: heroRules.spells.map((s) => stores.skill[s.key]) },
   war,
   climate: {
