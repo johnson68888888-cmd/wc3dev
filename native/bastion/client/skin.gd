@@ -1,5 +1,5 @@
 # Menus outside a battle, the pause sheet, tooltips and short messages.
-extends "res://ui/parts.gd"
+extends "res://ui/tips.gd"
 const FOES=["尸群","焚山之主","荆冠鹿王"]
 var toast:=""
 var expire:=0
@@ -163,7 +163,8 @@ func modal()->void:
 
 func feedback()->void:
  seat(0,0)
- if not tip.is_empty():
+ if tip.size()>2:rich_tip(tip[0],tip[2])
+ elif not tip.is_empty():
   var help:Array=tip[1]
   var box:Rect2=tip[0]
   var w:=maxf(210.,width_of(help[0],16,title)+32.)

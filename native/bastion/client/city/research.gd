@@ -1,5 +1,5 @@
 # One simulation query provides both a forecast and the exact availability reason for each project.
-extends "res://hero/card.gd"
+extends "res://hero/spells.gd"
 var academy:=false
 var topic:=0
 var school:={}
