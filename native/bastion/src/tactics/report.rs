@@ -14,9 +14,9 @@ impl Roster {
     pub fn include(&mut self, g: &Sim, r: &Rules, u: &Body, marked: bool) {
         let s = &g.s;
         if !(s.controls(u.seat)) {
-            if g.ui.inspect == u.id && s.visible(u.pos) {
+            if g.ui.inspect == u.id && s.player_visible(u) {
                 let d = &r.units[u.k];
-                self.inspect = json!({"id":u.id,"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
+                self.inspect = json!({"id":u.id,"seat":u.seat,"hostile":s.enemy(u.seat),"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
        "height":g.unit_height(r,u),"asleep":u.asleep,"stun":u.stun.saturating_sub(s.step),
        "fire":u.burn,"camp":u.camp,"armor":d.armor+u.growth*r.wave.armor_per_wave,
        "damage":d.damage*u.power.max(1.)*(1.+u.growth*r.wave.dmg_per_wave),"range":d.range.max(d.body+r.zombie.reach_soldier),
@@ -39,9 +39,24 @@ impl Roster {
             mask &= mask - 1;
         }
     }
-    pub fn show(self, s: &State, n: usize) -> Value {
+    pub fn show(mut self, g: &Sim, r: &Rules, n: usize) -> Value {
+        let s = &g.s;
+        if g.ui.inspect != 0
+            && self.inspect.is_null()
+            && let Some(b) = s.sites.iter().find(|b| b.id == g.ui.inspect && b.hp > 0. && s.sees_site(r, b))
+        {
+            let tech = &s.seats[b.seat].tech;
+            let d = b.spec(r, tech);
+            self.inspect = json!({"building":true,"id":b.id,"seat":b.seat,"k":b.k,"hp":b.hp,"max":b.max_hp(r,tech),"pos":b.p,
+                "hostile":s.enemy(b.seat),"ally":s.friendly(b.seat),"armor":d.armor,"damage":d.damage,"range":d.range,
+                "ready":b.ready(),"crew":b.crew.len()});
+        }
+        let mut target = 0;
         let mut line = vec![];
         if let Some(p) = s.tactics.plans.get(&self.first) {
+            if p.current.kind == Intent::Focus {
+                target = p.current.mark;
+            }
             for item in std::iter::once(&p.current).chain(&p.queue) {
                 let mut q = item.anchor;
                 if item.kind == Intent::Focus
@@ -56,6 +71,6 @@ impl Roster {
             }
         }
         let d = n.max(1) as f32;
-        json!({"groups":self.counts,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line})
+        json!({"groups":self.counts,"target":target,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line})
     }
 }

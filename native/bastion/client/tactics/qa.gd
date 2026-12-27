@@ -42,6 +42,20 @@ func commands()->void:
   if game.mode=="battle":break
  var w=game.world
  await centre(Vector2(0.,6.),19.)
+ check(game.s.deputy.count(true)==0,"deputy is opt-in")
+ action("deputy")
+ await frames()
+ for i in 5:
+  action("duty"+str(i))
+  await frames()
+  check(game.s.deputy[i],"delegate "+game.hud.TITLES[i])
+ await shot("deputy")
+ for i in 5:
+  action("duty"+str(i))
+  await frames()
+ check(game.s.deputy.count(true)==0,"dismiss deputy")
+ action("deputy")
+ await frames()
  var one:=Vector2(-1.,w.rules.distance)
  var first:Vector2=w.pixel(one,.75)
  press(first)

@@ -10,39 +10,39 @@ fn setup_day() -> (Rules, Sim) {
 fn dusk_dawn_final_wave_and_beacon() {
     let (r, mut g) = setup_day();
     let s = &mut g.s;
-    s.step = s.wave.next - ticks(r.climate.night.dusk) - 1;
+    s.step = s.waves[0].next - ticks(r.climate.night.dusk) - 1;
     assert!(!s.night(&r));
     s.step += 1;
     assert!(s.night(&r));
     assert_eq!(s.sight(&r), r.climate.night.sight);
     s.seats[s.acting].tech.levels[BEACON] = 1;
     assert_eq!(s.sight(&r), r.studies.fx.beacon.sight);
-    s.wave.number = 1;
-    s.wave.start = s.wave.next;
-    s.wave.next += ticks(r.gap as f32);
-    s.step = s.wave.start + ticks(r.climate.night.len) - 1;
+    s.waves[0].number = 1;
+    s.waves[0].start = s.waves[0].next;
+    s.waves[0].next += ticks(r.gap as f32);
+    s.step = s.waves[0].start + ticks(r.climate.night.len) - 1;
     assert!(s.night(&r));
     s.step += 1;
     assert!(!s.night(&r));
-    s.wave.number = r.waves;
+    s.waves[0].number = r.waves;
     assert!(s.night(&r));
 }
 #[test]
 fn lit_target_taken_beyond_reduced_sight() {
     let (r, mut g) = setup_day();
     let p = P(43., 1.);
-    g.s.step = g.s.wave.next - 1;
+    g.s.step = g.s.waves[0].next - 1;
     g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(54., 1.), false);
     g.near.rebuild(&g.s.units);
-    assert!(g.aim_at(&r, p, 12., 0.).is_none());
+    assert!(g.aim_at(&r, p, 12., 0., 0).is_none());
     g.s.sites.push(Site { k: BRAZIER, id: 100, hp: 100., p, ..Site::default() });
-    assert_eq!(g.aim_at(&r, p, 12., 0.), Some(0));
+    assert_eq!(g.aim_at(&r, p, 12., 0., 0), Some(0));
 }
 #[test]
 fn extra_wave_clocks_and_bounties() {
     let (r, mut g) = setup_day();
-    g.s.wave.number = 5;
-    g.s.wave.next = 1;
+    g.s.waves[0].number = 5;
+    g.s.waves[0].next = 1;
     run(&mut g, &r, 3);
     let saved = g.save();
     assert!(g.restore(&r, &saved));
@@ -53,7 +53,7 @@ fn extra_wave_clocks_and_bounties() {
         (CHAMPION, 1),
         (
             SPITTER,
-            (math::round(g.s.wave.count as f32 * r.climate.spit.share) as usize).min(r.climate.spit.max as usize),
+            (math::round(g.s.waves[0].count as f32 * r.climate.spit.share) as usize).min(r.climate.spit.max as usize),
         ),
     ] {
         let v = g.s.units.iter().filter(|u| u.k == k).count();

@@ -188,7 +188,10 @@ impl Tables {
         let mut maps = vec![];
         for k in LANDS {
             let row = self.get("maps", k)?;
-            let _: crate::world::defs::Entry = parse(&row.data, row)?;
+            let map: crate::world::defs::Entry = parse(&row.data, row)?;
+            if !map.has_towns() {
+                return Err(format!("{} 出生点数量、坐标或间距无效", row.file));
+            }
             maps.push(row.data.clone())
         }
         root["maps"] = Value::Array(maps);

@@ -87,7 +87,7 @@ fn command_log_and_replay() {
     assert!(g.s.units[0].pos.1 > 5.);
     send(&mut g, &r, json!({"op":"skip"}));
     run(&mut g, &r, 1000);
-    assert!(g.s.seats[g.s.acting].kills > 0 && g.s.wave.number == 1);
+    assert!(g.s.seats[g.s.acting].kills > 0 && g.s.waves[0].number == 1);
     let mut replay = Sim::default();
     replay.start(&r, 3, 1., false);
     for cmd in &g.history.orders {
@@ -107,8 +107,8 @@ fn command_log_and_replay() {
 #[test]
 fn end_state_stops_and_king_arrives() {
     let (r, mut g) = setup();
-    g.s.wave.number = 8;
-    g.s.wave.next = 1;
+    g.s.waves[0].number = 8;
+    g.s.waves[0].next = 1;
     run(&mut g, &r, 162);
     assert!(g.s.units.iter().any(|u| u.k == KING));
     g.s.sites[0].hp = 0.;
@@ -121,9 +121,9 @@ fn end_state_stops_and_king_arrives() {
 fn idle_and_stress() {
     let (r, mut g) = setup();
     run(&mut g, &r, 2399);
-    assert_eq!(g.s.wave.number, 0);
+    assert_eq!(g.s.waves[0].number, 0);
     g.step(&r);
-    assert_eq!(g.s.wave.count, 100);
+    assert_eq!(g.s.waves[0].count, 100);
     g.start(&r, 3, 1., true);
     assert_eq!(g.s.units.len(), 14000);
     let mut v = View::default();
@@ -190,8 +190,8 @@ fn finite_forest_releases_cells_and_invalid_load_is_atomic() {
 #[test]
 fn clear_last_wave_and_stop() {
     let (r, mut g) = setup();
-    g.s.wave.number = r.waves;
-    g.s.wave.king_at = 4;
+    g.s.waves[0].number = r.waves;
+    g.s.waves[0].king_at = 4;
     g.s.units.retain(|u| u.seat == g.s.acting);
     run(&mut g, &r, 4);
     assert_eq!(g.s.end, 0);

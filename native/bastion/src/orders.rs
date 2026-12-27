@@ -8,6 +8,14 @@ pub(crate) use timeline::{History, Stamped};
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub(crate) enum Order {
+    Delegate {
+        module: crate::seats::Domain,
+        enabled: bool,
+    },
+    Signal {
+        p: P,
+        help: bool,
+    },
     SendResources {
         to: SeatId,
         gold: i32,
@@ -199,6 +207,8 @@ impl Sim {
         }
         use Order::*;
         match o {
+            Delegate { module, enabled } => return self.delegate(module, enabled),
+            Signal { p, help } => return self.signal(p, help),
             SendResources { to, gold, wood } => return self.transfer(r, to, gold, wood),
             Authorize { seat, enabled } => return self.authorize(seat, enabled),
             Build { k, p, vertical } => return self.build(r, k, p, vertical),
@@ -225,8 +235,8 @@ impl Sim {
             Gift { tier, pick } => return self.gift(r, tier, pick),
             Toggle { slot } => return self.toggle(r, slot),
             Cast { slot, p } => return self.cast(r, slot, p),
-            Skip if self.s.mode.waves.is_some() && self.s.wave.can_skip(r) => self.s.wave.next = self.s.step + 1,
-            _ => return Err("当前无法执行"),
+            Skip => self.expedite(r)?,
+            Pause { .. } | Speed { .. } => unreachable!(),
         }
         Ok(())
     }

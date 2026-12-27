@@ -1,6 +1,5 @@
 //! Match victory follows surviving command centers. The outcome is separate from any one seat's defeat.
 use super::*;
-use crate::math;
 impl State {
     fn conclude(&mut self, winner: Option<SeatId>) {
         self.winner = winner.map(|id| self.mode.slot(id).team);
@@ -15,12 +14,19 @@ impl State {
                 alive &= !id.bit()
             } else if self.base(id).is_none() {
                 self.seats[id].eliminated = true;
+                self.seats[id].record.fallen = Some(self.step);
                 alive &= !id.bit();
                 lost |= id.bit();
             }
         }
         let Some(first) = members(alive).next() else {
-            self.conclude(self.mode.waves);
+            let victor = self
+                .mode
+                .waves
+                .first()
+                .map(|c| c.seat)
+                .filter(|&id| self.mode.waves.iter().all(|w| self.teams.friendly(id, w.seat)));
+            self.conclude(victor);
             return lost;
         };
         if self.mode.victory == Victory::LastTeam && members(alive).all(|id| self.teams.friendly(first, id)) {
@@ -110,44 +116,5 @@ impl crate::game::Sim {
                 }
             }
         }
-    }
-    /// Ordered troops can assault a hostile base once they reach its perimeter.
-    pub fn assault(&mut self, r: &Rules, i: usize, stats: &crate::hero::Stats) -> bool {
-        let unit = &self.s.units[i];
-        if self.s.teams.foes(unit.seat) & self.s.teams.bases == 0 || stats.damage <= 0. {
-            return false;
-        }
-        let attacker = unit.pos;
-        let seat = unit.seat;
-        let target = self
-            .s
-            .sites
-            .iter()
-            .enumerate()
-            .filter(|(_, b)| b.hp > 0. && self.s.teams.hostile(seat, b.seat))
-            .filter_map(|(j, b)| {
-                let (w, d) = r.buildings[b.k].dims(b.vertical);
-                let x = ((attacker.0 - b.p.0).abs() - w as f32 * 0.5).max(0.);
-                let z = ((attacker.1 - b.p.1).abs() - d as f32 * 0.5).max(0.);
-                let dist = x * x + z * z;
-                (dist <= math::square(stats.range) && self.clear_shot(r, attacker, b.p)).then_some((j, dist))
-            })
-            .min_by(|a, b| a.1.total_cmp(&b.1));
-        let Some((j, _)) = target else { return false };
-        let target = self.s.sites[j].seat;
-        let factor = self.s.fort_factor(r, target);
-        let b = &mut self.s.sites[j];
-        let spec = b.spec(r, &self.s.seats[target].tech);
-        let attacker = &mut self.s.units[i];
-        attacker.yaw = attacker.pos.aim(b.p);
-        attacker.swing = self.s.step;
-        attacker.cool = self.s.step + ticks(stats.rate);
-        b.damage(
-            self.s.step,
-            r.damage(stats.damage * factor, r.units[attacker.k].attack, spec, 0.),
-            &mut self.s.events,
-        );
-        self.s.emit(Event::Melee);
-        true
     }
 }

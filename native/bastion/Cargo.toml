@@ -10,6 +10,13 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[features]
+league = []
+
+[[bin]]
+name = "bastion-league"
+required-features = ["league"]
+
 [dependencies]
 glam = "=0.32.1"
 libm = { version = "=0.2.16", default-features = false, features = ["force-soft-floats"] }

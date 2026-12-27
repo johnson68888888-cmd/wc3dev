@@ -1,8 +1,8 @@
 //! The defense scenario names its seats and objectives. A controller can operate any roster.
 use super::*;
 use serde::{Deserialize, Serialize};
-const COMMANDERS: usize = 8;
-pub const CAPACITY: usize = COMMANDERS + 2;
+pub const COMMANDERS: usize = 8;
+pub const CAPACITY: usize = COMMANDERS + 3;
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize, Hash)]
 pub struct SeatId(pub u8);
 impl SeatId {
@@ -82,7 +82,8 @@ pub struct Mode {
     pub key: String,
     pub seats: Vec<Slot>,
     pub victory: Victory,
-    pub waves: Option<SeatId>,
+    #[serde(serialize_with = "super::columns::sources")]
+    pub waves: Vec<Source>,
     pub guards: Option<SeatId>,
     pub treaties: Vec<Treaty>,
 }
@@ -96,9 +97,15 @@ impl Mode {
         {
             return Err("参战席位应为一至八个");
         }
-        if self.waves.is_some() && self.waves == self.guards
-            || self.waves.into_iter().chain(self.guards).any(|id| id.index() >= n)
-            || (self.victory == Victory::SurviveWaves && self.waves.is_none())
+        if self.waves.len() > 2
+            || self.guards.is_some_and(|id| id.index() >= n)
+            || self.waves.iter().enumerate().any(|(i, w)| {
+                w.seat.index() >= n
+                    || Some(w.seat) == self.guards
+                    || !w.approach.valid()
+                    || self.waves[..i].iter().any(|u| u.seat == w.seat)
+            })
+            || (self.victory == Victory::SurviveWaves && self.waves.is_empty())
         {
             return Err("波次或守卫席位无效");
         }
@@ -111,7 +118,7 @@ impl Mode {
             {
                 return Err("席位编号、出生点、补贴或难度无效");
             }
-            if !s.base && Some(s.id) != self.waves && Some(s.id) != self.guards {
+            if !s.base && !self.waves.iter().any(|w| w.seat == s.id) && Some(s.id) != self.guards {
                 return Err("附加席位须指定为波次或野外来源");
             }
             if s.base && self.seats[..i].iter().any(|p| p.base && s.spawn.dist2(p.spawn) < 36.) {

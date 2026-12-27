@@ -10,7 +10,7 @@ func key(e:InputEventKey)->void:
    ui.clear_view=false
    game.world.markers(false)
    ui.queue_redraw()
-  elif not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
+  elif ui.marking or ui.deputy_open or not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
   elif not game.dialog:action("menu")
   elif game.s.status==0:action("resume")
   return
@@ -28,6 +28,7 @@ func key(e:InputEventKey)->void:
   aim()
   return
  if e.keycode==KEY_F4 and game.s.war.mode>0:action("panout")
+ if game.s.company.watch and e.keycode not in [KEY_F5,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_5]:return
  if e.keycode==KEY_F3:
   action("academy")
   return
@@ -70,7 +71,7 @@ func process(e:InputEvent)->void:
    ui.queue_redraw()
   if ui.sheet_open and id=="chart":ui.queue_redraw()
   if not battle:return
-  if w.field.monuments and game.paused:ui.queue_redraw()
+  if game.paused:ui.queue_redraw()
   if pan or mini_drag:ui.follow=-1
   if pan and orbiting:
    w.bearing=wrapf(w.bearing-e.relative.x*.007,-PI,PI)
@@ -98,6 +99,13 @@ func process(e:InputEvent)->void:
     ui.drag=false
     select_at(p,e.shift_pressed)
   return
+ if battle and ui.marking:
+  if e.button_index==MOUSE_BUTTON_RIGHT:
+   cancel()
+   return
+  if e.button_index==MOUSE_BUTTON_LEFT and (id=="map" or (id=="" and p.y>65 and p.y<693)):
+   ui.send_point((p-ui.MAP.get_center())/ui.MAP.size*w.span if id=="map" else w.ground(p),false)
+   return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and right_inventory(id):return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
   cancel()
@@ -112,7 +120,7 @@ func process(e:InputEvent)->void:
    mini_drag=true
    w.focus=mark
    aim()
-  elif e.button_index==MOUSE_BUTTON_RIGHT:go_to(mark,e.shift_pressed)
+  elif e.button_index==MOUSE_BUTTON_RIGHT and not game.s.company.watch:go_to(mark,e.shift_pressed)
   return
  if id!="":
   if battle and id.begins_with("skill") and e.button_index==MOUSE_BUTTON_RIGHT:
@@ -120,6 +128,7 @@ func process(e:InputEvent)->void:
   if e.button_index==MOUSE_BUTTON_LEFT:action(id)
   return
  if not battle or (not ui.clear_view and (p.y<=65 or p.y>=693)):return
+ if game.s.company.watch and e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
  match e.button_index:
   MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
    w.wheel(p,.88 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./.88)

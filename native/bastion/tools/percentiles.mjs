@@ -13,9 +13,12 @@ function readCSV(dir, name) {
     return Object.fromEntries(columns.map((key, i) => [key, values[i]]));
   });
 }
-function p95(a, k) {
+function quantile(a, k) {
   if (!a.length) throw Error(`Empty population ${k}`);
-  return digits(a.map((x) => x[k]).sort((x, y) => x - y)[Math.ceil(a.length * 0.95) - 1] / 1000);
+  return a.map((x) => x[k]).sort((x, y) => x - y)[Math.ceil(a.length * 0.95) - 1];
+}
+function p95(a, k) {
+  return digits(quantile(a, k) / 1000);
 }
 function average(a, k) {
   return a.reduce((sum, row) => sum + row[k], 0) / a.length;
@@ -28,7 +31,11 @@ function summarize(run, scenario) {
   const idle = frames.filter((f) => !f.steps);
   const full = p95(received, 'dt_us');
   const quiet = p95(idle, 'dt_us');
-  const step = p95(steps, 'step_us');
+  const total = quantile(steps, 'step_us');
+  const step = digits(total / 1000);
+  const tracked = Object.hasOwn(steps[0], 'ai');
+  if (!tracked && scenario === 'eight') throw Error('Missing per-step AI clock');
+  const peak = tracked ? Math.max(...steps.map((s) => s.ai)) : null;
   const systems = Object.keys(steps[0]).filter((k) => !['tick', 'logic_us', 'step_us'].includes(k));
   const detail = Object.fromEntries(systems.map((k) => [k, p95(steps, k)]));
   const shape = {
@@ -47,6 +54,7 @@ function summarize(run, scenario) {
     frame: p95(frames, 'dt_us'),
     logic: p95(steps, 'logic_us'),
     step,
+    aiMax: tracked ? peak / 1000 : null,
     packet: detail.packet,
     submit: p95(received, 'sim_packet_us'),
     viewportCPU: digits(average(frames, 'render_cpu_ms')),
@@ -55,14 +63,17 @@ function summarize(run, scenario) {
     foes: frames.at(-1).enemies,
   };
   const pass =
-    shape.main <= 1 && shape.gap <= 1.5 && (scenario === 'natural' || step <= (scenario === 'native' ? 6 : 10));
+    quantile(frames, 'main_us') <= 1000 &&
+    Math.abs(quantile(received, 'dt_us') - quantile(idle, 'dt_us')) <= 1500 &&
+    (!tracked || peak <= 2000) &&
+    (scenario === 'natural' || total <= (scenario === 'native' ? 6000 : 10000));
   return { shape: { ...shape, pass }, detail };
 }
 const output = [];
 for (const run of readdirSync(root)
   .filter((s) => /^run\d+$/.test(s))
   .sort()) {
-  for (const name of ['native', 'five', 'natural']) {
+  for (const name of ['native', 'five', 'natural', 'eight']) {
     if (readdirSync(join(root, run)).includes(`${name}-frames.csv`)) output.push(summarize(run, name));
   }
 }
@@ -72,3 +83,4 @@ const rows = output.map((r) => r.shape);
 const lines = [Object.keys(rows[0]).join(','), ...rows.map((r) => Object.values(r).join(','))];
 writeFileSync(join(root, 'percentiles.csv'), `${lines.join('\n')}\n`);
 console.log(lines.join('\n'));
+if (rows.some((r) => !r.pass)) process.exitCode = 1;

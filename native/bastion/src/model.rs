@@ -192,6 +192,8 @@ pub struct Missile {
 }
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Wave {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<u32>,
     #[serde(default)]
     pub extra: Vec<(u32, UnitKind)>,
     pub number: u32,
@@ -233,7 +235,8 @@ pub struct State {
     pub difficulty: f32,
     #[serde(skip)]
     pub events: Events,
-    pub wave: Wave,
+    #[serde(serialize_with = "crate::waves::clocks")]
+    pub waves: Vec<Wave>,
     pub units: Vec<Body>,
     pub sites: Vec<Site>,
     pub shots: Vec<Missile>,
@@ -258,7 +261,8 @@ impl State {
         let d = &r.units[k];
         let autonomous = !self.teams.guided(seat);
         let growth = if d.scales_with_waves && k != KING && !crate::war::lord(k) {
-            self.wave.number.saturating_sub(1) as f32
+            let index = self.mode.waves.iter().position(|c| c.seat == seat).unwrap_or(0);
+            self.waves.get(index).map_or(0, |w| w.number.saturating_sub(1)) as f32
         } else {
             0.
         };

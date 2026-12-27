@@ -1,6 +1,23 @@
 //! Each source submits an order for its seat. Only accepted human input enters the recording.
 use super::*;
 impl Sim {
+    pub(super) fn delegate(&mut self, module: crate::seats::Domain, enabled: bool) -> ResultText {
+        let id = self.s.acting;
+        let mind = &mut self.s.seats[id].ai;
+        mind.deputy.set(module, enabled);
+        if enabled && mind.next <= self.s.step {
+            mind.next = crate::seats::Orders::next_turn(id, self.s.step);
+        }
+        Ok(())
+    }
+    pub(super) fn signal(&mut self, p: P, help: bool) -> ResultText {
+        if !self.s.inside(p) {
+            return Err("请标记地图中的位置");
+        }
+        let id = self.s.acting;
+        self.s.seats[id].ping = Some(crate::seats::Ping { p, help, step: self.s.step });
+        Ok(())
+    }
     fn teammate(&self, id: SeatId) -> ResultText {
         if !self.s.mode.valid_id(id)
             || id == self.s.acting

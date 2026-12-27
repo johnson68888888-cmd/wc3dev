@@ -101,7 +101,7 @@ fn fog_is_owned_and_shared_only_by_agreement() {
 #[test]
 fn configuration_not_roster_controls_authority_and_wave_cost() {
     let (mut r, _) = setup();
-    let source = r.mode.waves.unwrap();
+    let source = r.mode.waves.first().unwrap().seat;
     let mut g = start(&r);
     assert!(!g.s.teams.guided(source));
     assert!(g.s.can_arrive(&r, source, UnitKind::WALKER));

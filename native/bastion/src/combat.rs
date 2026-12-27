@@ -1,5 +1,6 @@
 //! Melee windups and delayed area impacts use stable ids even when casualties remove packed rows.
 use crate::math;
+use crate::targeting::Target;
 use crate::{game::Sim, hero::Stats, model::*};
 #[derive(Clone, Copy)]
 pub struct Launch {
@@ -42,6 +43,7 @@ impl Sim {
                 }
                 true
             });
+            self.s.damage_sites(r, m.attack, m.damage, |b| b.edge(r, m.dst).dist2(m.dst) <= m.splash * m.splash);
             self.s.emit(Event::Explosion(m.dst));
         } else if let Some(&i) = self.near.index_of(&m.id)
             && self.s.enemy(self.s.units[i].seat)
@@ -59,20 +61,34 @@ impl Sim {
                     &mut self.s.events,
                 ));
             }
+        } else if self.s.opposing_sites()
+            && let Some(j) = self.s.sites.iter().position(|b| b.id == m.id)
+        {
+            self.s.strike_site(r, j, m.attack, m.damage);
         }
         self.promote(r, m.shooter, credit);
     }
-    pub fn fire(&mut self, r: &Rules, d: &Spec, i: usize, launch: Launch) {
+    pub fn fire(&mut self, r: &Rules, d: &Spec, target: Target, launch: Launch) {
         let Launch { p: src, kind, stats, id, perch } = launch;
-        let u = self.s.units[i];
-        let dist = math::sqrt(src.dist2(u.pos));
+        let dst = target.contact(&self.s, r, src);
+        let aim = target.id(&self.s);
+        if self.s.opposing_sites()
+            && id != 0
+            && match target {
+                Target::Unit(i) => self.s.teams.guided(self.s.units[i].seat),
+                Target::Site(_) => true,
+            }
+        {
+            self.s.tactics.incoming(aim, id, self.s.step + ticks(stats.rate));
+        }
+        let dist = math::sqrt(src.dist2(dst));
         let speed = d.shot.max(1.);
         let (damage, critical) = self.roll(r, stats, kind.hero());
-        let damage = if !d.hand_to_hand() { damage * self.advantage(r, src, u.pos) } else { damage };
+        let damage = if !d.hand_to_hand() { damage * self.advantage(r, src, dst) } else { damage };
         let mut m = Missile {
             seat: self.s.acting,
             src,
-            dst: u.pos,
+            dst,
             high: d.high + perch,
             shooter: id,
             arc: if d.arc < 0. { (dist * r.flight.arc_per_m).min(r.flight.arc_max) } else { d.arc },
@@ -81,11 +97,22 @@ impl Sim {
             damage,
             critical,
             attack: d.attack,
-            id: u.id,
+            id: aim,
             splash: d.splash,
             kind,
         };
         if d.hand_to_hand() && perch == 0. {
+            let i = match target {
+                Target::Unit(i) => i,
+                Target::Site(j) => {
+                    self.s.strike_site(r, j, m.attack, m.damage);
+                    if kind.hero() {
+                        self.break_stealth(r, m)
+                    }
+                    self.s.emit(Event::Melee);
+                    return;
+                }
+            };
             if kind.hero() {
                 self.hero_hit(r, i, m)
             } else {
@@ -109,7 +136,9 @@ impl Sim {
             }
             self.s.emit(Event::Melee);
         } else {
-            if kind == Projectile::Unit(HERO) {
+            if kind == Projectile::Unit(HERO)
+                && let Target::Unit(i) = target
+            {
                 self.additional_arrows(r, i, m)
             }
             self.s.shots.push(m);
@@ -118,6 +147,7 @@ impl Sim {
         }
     }
     pub fn weapons(&mut self, r: &Rules) {
+        self.s.tactics.expire(self.s.step);
         let before = self.s.acting;
         for i in 0..self.s.sites.len() {
             self.s.acting = self.s.sites[i].seat;
@@ -153,20 +183,17 @@ impl Sim {
             }
             let d = self.s.actor_spec(r, u.k);
             let target = if u.victim != 0 {
-                self.near
-                    .index_of(&u.victim)
-                    .copied()
-                    .filter(|&j| self.s.enemy(self.s.units[j].seat) && self.s.units[j].alive())
+                self.marked_target(r, u.victim)
             } else {
-                self.aim_at(r, u.pos, stats.range, d.min)
+                self.acquire(r, u.id, u.pos, stats.range, d)
             };
             if let Some(j) = target {
-                self.s.units[i].yaw = u.pos.aim(self.s.units[j].pos);
+                self.s.units[i].yaw = u.pos.aim(j.contact(&self.s, r, u.pos));
                 self.s.units[i].swing = self.s.step;
                 self.s.units[i].cool = self.s.step + ticks(stats.rate);
                 self.fire(r, d, j, Launch::soldier(u, stats, d));
                 self.aura_heal(r, i);
-            } else if !self.assault(r, i, &stats) {
+            } else {
                 self.s.units[i].cool = self.s.step + 3
             }
         }

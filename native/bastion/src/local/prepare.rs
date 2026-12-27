@@ -53,7 +53,11 @@ pub(crate) fn prepare(
         Order::Study { site, key, .. } if site.is_none() => {
             if let Some(topic) = r.studies.subjects.get(*key)
                 && sites.iter().any(|b| {
-                    b.id == ui.site && b.k == topic.place && b.ready && (!b.busy || *key >= crate::research::PROJECT)
+                    b.own
+                        && b.id == ui.site
+                        && b.k == topic.place
+                        && b.ready
+                        && (!b.busy || *key >= crate::research::PROJECT)
                 })
             {
                 *site = Some(ui.site)
@@ -88,16 +92,9 @@ impl Sim {
             .units
             .iter()
             .filter(|u| u.alive())
-            .map(|u| {
-                self.capsule(
-                    r,
-                    u,
-                    self.height(u.pos) + self.support(r, u),
-                    self.s.controls(u.seat) || self.s.visible(u.pos),
-                )
-            })
+            .map(|u| self.capsule(r, u, self.height(u.pos) + self.support(r, u), self.s.player_visible(u)))
             .collect::<Vec<_>>();
-        let next = prepare(r, &self.ui, &actors, &pads(&self.s).collect::<Vec<_>>(), text)?;
+        let next = prepare(r, &self.ui, &actors, &pads(&self.s, r).collect::<Vec<_>>(), text)?;
         self.accept(r, next)
     }
     #[cfg(test)]

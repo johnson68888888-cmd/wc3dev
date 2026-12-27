@@ -2,15 +2,18 @@
 use super::*;
 use crate::math;
 impl Sim {
-    pub fn night_queue(&mut self, r: &Rules) {
+    pub fn night_queue(&mut self, r: &Rules, i: usize, factor: f32) {
         let e = &r.climate.elites;
         let s = &r.climate.spit;
-        let w = &mut self.s.wave;
+        let w = &mut self.s.waves[i];
         let n = w.number;
         let span = &r.wave.spread;
         let spread = if r.final_wave(n) { span.last } else { span.base + span.per_wave * n as f32 };
-        let count =
-            if n < e.from { 0 } else { math::round((e.base + e.per_wave * n) as f32 * self.s.difficulty) as u32 };
+        let count = if n < e.from {
+            0
+        } else {
+            math::round((e.base + e.per_wave * n) as f32 * self.s.difficulty * factor) as u32
+        };
         let spit = if n < s.from { 0 } else { (math::round(w.count as f32 * s.share) as u32).min(s.max) };
         for (n, k) in [(count, ELITE), (spit, SPITTER)] {
             for i in 0..n {
@@ -22,13 +25,13 @@ impl Sim {
         }
         w.extra.sort_unstable_by_key(|(time, k)| (std::cmp::Reverse(*time), *k));
     }
-    pub fn night_arrivals(&mut self, r: &Rules) {
-        while let Some(&(t, k)) = self.s.wave.extra.last() {
+    pub fn night_arrivals(&mut self, r: &Rules, i: usize) {
+        while let Some(&(t, k)) = self.s.waves[i].extra.last() {
             if self.s.step < t {
                 break;
             }
-            self.s.wave.extra.pop();
-            self.arrive(r, Some(k));
+            self.s.waves[i].extra.pop();
+            self.arrive(r, i, Some(k));
         }
     }
     pub fn spit(&mut self, r: &Rules, u: &mut Body) {

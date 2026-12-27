@@ -67,7 +67,7 @@ impl Report {
             csv,
             mismatch,
             step: g.s.step,
-            wave: g.s.wave.number,
+            wave: g.s.phase().number,
             end: g.s.end,
             winner: g.s.winner,
             orders: g.history.orders.len(),

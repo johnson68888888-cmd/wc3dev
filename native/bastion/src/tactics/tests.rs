@@ -4,7 +4,7 @@ use glam::Vec3;
 fn field() -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
-    g.s.wave.next = 99999;
+    g.s.waves[0].next = 99999;
     g.s.seats[g.s.acting].gold = 30000;
     g.s.seats[g.s.acting].wood = 30000;
     g.s.spawn(&r, g.s.acting, UnitKind::RANGER, P(1., 7.), false);
@@ -186,4 +186,22 @@ fn restored_orders_do_not_bypass_a_fogged_or_stale_target() {
     g.s.units.pop();
     g.step(&r);
     assert!(!g.s.tactics.active(g.s.units[0].id));
+}
+#[test]
+fn recruits_use_the_side_lane_if_the_normal_exit_looks_through_a_wall() {
+    let (r, mut g) = field();
+    let seat = g.s.acting;
+    let door = P(1.5, 7.5);
+    let ahead = r.build.rally_ahead;
+    let goal = door.offset(0., ahead);
+    assert_eq!(g.field.exit(seat, door, 0., ahead), Some(goal));
+    g.rampart(&r, Building::WOOD, P(-5.5, 8.5), P(6.5, 8.5)).unwrap();
+    assert!(g.field.free(goal));
+    let alternate = g.field.exit(seat, door, 0., ahead).unwrap();
+    assert_ne!(alternate, goal);
+    assert_eq!(alternate.1, door.1);
+    g.s.units[0].pos = door;
+    g.s.units[0].goal = Some(alternate);
+    run(&mut g, &r, 100);
+    assert!(g.s.units[0].goal.is_none() && g.s.units[0].pos.dist2(alternate) < 1.);
 }

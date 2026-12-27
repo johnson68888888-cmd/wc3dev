@@ -39,7 +39,7 @@ impl Sim {
                     self.s.spawn(r, seat, UnitKind::RANGER, p, false);
                 }
             }
-            if self.s.mode.waves.is_some() {
+            if !self.s.mode.waves.is_empty() {
                 self.sleepers(r);
             }
         }
@@ -58,7 +58,13 @@ impl Sim {
             ..State::default()
         };
         self.s.land.seed = seed;
-        self.s.wave.next = r.first * HZ;
+        self.s.waves = self
+            .s
+            .mode
+            .waves
+            .iter()
+            .map(|src| Wave { next: (r.first + src.approach.delay) * HZ, ..Wave::default() })
+            .collect();
         self.seed_seats(r, seed);
         self.history = Default::default();
         self.probe = None;
@@ -125,19 +131,21 @@ impl Sim {
                     UnitKind::WALKERS[(self.s.streams.map.unit() > 0.5) as usize]
                 };
                 if self.field.free(p) {
-                    self.s.spawn(r, self.s.raider(), k, p, true)
+                    let source = self.s.mode.waves[(centres.len() - 1) % self.s.mode.waves.len()].seat;
+                    self.s.spawn(r, source, k, p, true)
                 }
             }
         }
     }
     fn stress(&mut self, r: &Rules) {
+        let cities = crate::seats::members(self.s.teams.bases).collect::<Vec<_>>();
         for (seat, count, inside, width) in [(self.s.acting, 4000, 20., 13.), (self.s.raider(), 10000, 36., 20.)] {
             for i in 0..count {
                 let a = i as f32 * 2.3999631;
                 let radius = inside + width * i as f32 / count as f32;
                 let q = P(math::sin(a) * radius * 1.32, math::cos(a) * radius);
                 let k = if count == 4000 {
-                    UnitKind::SOLDIERS[i % 4]
+                    UnitKind::SOLDIERS[i / cities.len() % 4]
                 } else if i % 23 == 0 {
                     UnitKind::FATTY
                 } else if i % 23 == 1 {
@@ -145,6 +153,7 @@ impl Sim {
                 } else {
                     UnitKind::WALKERS[i % 2]
                 };
+                let seat = if count == 4000 { cities[i % cities.len()] } else { seat };
                 self.s.spawn(r, seat, k, self.field.opening(q).unwrap_or(q), false);
             }
         }
@@ -157,6 +166,7 @@ impl Sim {
         self.s.step += 1;
         self.inspect_phase("inputs");
         self.think(r);
+        self.timings.mark(crate::timing::AI);
         self.inspect_phase("controllers");
         self.each_commander(r, Self::research_step);
         self.inspect_phase("research");
@@ -169,7 +179,7 @@ impl Sim {
             self.changed = false
         }
         self.finish_phase(1);
-        if self.s.mode.waves.is_some() {
+        if !self.s.mode.waves.is_empty() {
             self.wave_clock(r);
         }
         self.finish_phase(2);

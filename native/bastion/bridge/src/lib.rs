@@ -142,6 +142,10 @@ impl BastionSim {
         self.core_mut().begin(seed as u32, level, mass)
     }
     #[func]
+    fn commanders(&mut self) -> bool {
+        self.core_mut().commanders().is_ok()
+    }
+    #[func]
     fn five(&mut self, formation: PackedFloat32Array, style: i32, tier: i32) -> bool {
         self.core_mut().five(formation.as_slice(), style as u8, tier as usize)
     }
@@ -253,8 +257,8 @@ impl BastionSim {
         self.core().preview(k as usize).as_slice().into()
     }
     #[func]
-    fn explore(&mut self, k: i32, p: Vector2, difficulty: f32, fog: bool, sky: i32) -> GString {
-        message(self.core_mut().explore(k as usize, p.to_array(), difficulty, fog, sky as usize))
+    fn council(&mut self, json: GString) -> GString {
+        message(self.core_mut().council(&json.to_string()))
     }
     #[func]
     fn fog(&mut self) -> PackedByteArray {

@@ -21,13 +21,25 @@ impl Sim {
     pub fn enter_map(
         &mut self,
         r: &Rules,
-        mut mode: crate::seats::Mode,
+        mode: crate::seats::Mode,
         key: usize,
         difficulty: f32,
         fog: bool,
         sky: usize,
     ) -> crate::research::Answer {
-        if sky >= 4 || !(0.1..=1.5).contains(&difficulty) {
+        let trip = r.maps.get(key).ok_or("无法读取地图")?.trip(key, fog, sky);
+        self.begin_trip(r, mode, trip, difficulty, trip.seed)
+    }
+    pub fn begin_trip(
+        &mut self,
+        r: &Rules,
+        mut mode: crate::seats::Mode,
+        trip: Expedition,
+        difficulty: f32,
+        seed: u32,
+    ) -> crate::research::Answer {
+        let key = trip.key;
+        if trip.sky >= 4 || !(0.1..=2.2).contains(&difficulty) {
             return Err("开局参数有误");
         }
         mode.validate()?;
@@ -38,9 +50,8 @@ impl Sim {
         if mode.seats.iter().any(|cfg| cfg.base && !b.found(cfg.spawn)) {
             return Err("其他席位的出生点不是可建造地面");
         }
-        let trip = r.maps[key].trip(key, fog, sky);
         self.install(Some(b));
-        self.seed(r, mode, trip.seed, difficulty, false);
+        self.seed(r, mode, seed, difficulty, false);
         self.s.trip = Some(trip);
         for seat in &mut self.s.seats.0 {
             seat.frontier.claims.resize(r.maps[key].layer.sites.len(), Default::default());
@@ -74,7 +85,7 @@ impl Sim {
                 self.s.spawn(r, seat, UnitKind::RANGER, free, false);
             }
         }
-        if self.s.mode.waves.is_some() {
+        if !self.s.mode.waves.is_empty() {
             self.place_groups(r);
         }
         self.post_guards(r);

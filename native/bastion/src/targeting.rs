@@ -1,0 +1,148 @@
+//! Global ids survive casualties. Use a row index only within the current phase.
+use crate::{game::Sim, math, model::*, space::footprint};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Target {
+    Unit(usize),
+    Site(usize),
+}
+impl Target {
+    pub fn id(self, s: &State) -> u32 {
+        match self {
+            Self::Unit(j) => s.units[j].id,
+            Self::Site(j) => s.sites[j].id,
+        }
+    }
+    pub fn pos(self, s: &State) -> P {
+        match self {
+            Self::Unit(j) => s.units[j].pos,
+            Self::Site(j) => s.sites[j].p,
+        }
+    }
+    pub fn contact(self, s: &State, r: &Rules, p: P) -> P {
+        match self {
+            Self::Unit(j) => s.units[j].pos,
+            Self::Site(j) => s.sites[j].edge(r, p),
+        }
+    }
+}
+impl Site {
+    pub fn edge(&self, r: &Rules, p: P) -> P {
+        let (w, h) = r.buildings[self.k].dims(self.vertical);
+        let (x, z) = (w as f32 * 0.5, h as f32 * 0.5);
+        self.p.offset((p.0 - self.p.0).clamp(-x, x), (p.1 - self.p.1).clamp(-z, z))
+    }
+    pub fn wall(&self) -> bool {
+        matches!(self.k, Building::WOOD | Building::STONE | Building::GATE)
+    }
+    pub fn defensive(&self, r: &Rules) -> bool {
+        r.buildings[self.k].damage > 0. || self.wall() || !self.crew.is_empty()
+    }
+}
+impl State {
+    pub fn opposing_sites(&self) -> bool {
+        self.teams.foes(self.acting) & self.teams.bases != 0
+    }
+    pub fn sees_site(&self, r: &Rules, b: &Site) -> bool {
+        self.teams.shares_sight(self.acting, b.seat)
+            || self.visible(b.p)
+            || footprint(b.p, r.buildings[b.k].dims(b.vertical)).any(|c| self.visible(P::center(c)))
+    }
+    pub fn strike_site(&mut self, r: &Rules, j: usize, attack: DamageKind, power: f32) {
+        let owner = self.sites[j].seat;
+        if !self.enemy(owner) || self.sites[j].hp <= 0. || power <= 0. {
+            return;
+        }
+        let factor = self.fort_factor(r, owner);
+        let b = &mut self.sites[j];
+        let armor = (1. - r.studies.garrison.armor * b.crew.len() as f32).max(0.);
+        let spec = b.spec(r, &self.seats[owner].tech);
+        b.damage(self.step, armor * r.damage(power * factor, attack, spec, 0.), &mut self.events);
+    }
+    pub fn damage_sites(&mut self, r: &Rules, attack: DamageKind, power: f32, inside: impl Fn(&Site) -> bool) {
+        if !self.opposing_sites() || power <= 0. {
+            return;
+        }
+        for j in 0..self.sites.len() {
+            let b = &self.sites[j];
+            if self.enemy(b.seat) && b.hp > 0. && inside(b) {
+                self.strike_site(r, j, attack, power)
+            }
+        }
+    }
+}
+impl Sim {
+    pub fn marked_target(&self, r: &Rules, id: u32) -> Option<Target> {
+        if let Some(&i) = self.near.index_of(&id) {
+            let u = &self.s.units[i];
+            return (u.alive()
+                && self.s.enemy(u.seat)
+                && self.s.visible(u.pos)
+                && self.near.cloaked[u.seat.index()] != id)
+                .then_some(Target::Unit(i));
+        }
+        self.s
+            .sites
+            .iter()
+            .position(|b| b.id == id && b.hp > 0. && self.s.enemy(b.seat) && self.s.sees_site(r, b))
+            .map(Target::Site)
+    }
+    pub fn acquire(&self, r: &Rules, id: u32, p: P, range: f32, d: &Spec) -> Option<Target> {
+        let can_siege = self.s.opposing_sites() && d.damage > 0.;
+        let siege = can_siege && d.attack == DamageKind::SIEGE;
+        let mut fort = None;
+        if can_siege {
+            if let Some(shooter) = self.s.tactics.attacker(id, self.s.step)
+                && let Some(mark) = self.marked_target(r, shooter)
+                && self.in_arc(r, p, mark.contact(&self.s, r, p), range, d.min)
+            {
+                return Some(mark);
+            }
+            if siege {
+                fort = self.fort_in_range(r, p, range, d.min, siege);
+                if let Some(Target::Site(i)) = fort
+                    && self.s.sites[i].defensive(r)
+                {
+                    return fort;
+                }
+            }
+        }
+        if let Some(i) = self.aim_at(r, p, range, d.min, id) {
+            return Some(Target::Unit(i));
+        }
+        if can_siege && !siege {
+            return self.fort_in_range(r, p, range, d.min, siege);
+        }
+        fort
+    }
+    fn in_arc(&self, r: &Rules, p: P, q: P, range: f32, min: f32) -> bool {
+        let d = p.dist2(q);
+        d <= range * range
+            && d >= min * min
+            && (d <= math::square(range * self.s.sight(r)) || self.s.lit(r, q))
+            && self.clear_shot(r, p, q)
+    }
+    fn fort_in_range(&self, r: &Rules, p: P, range: f32, min: f32, siege: bool) -> Option<Target> {
+        let mut out = None;
+        let mut best = (u8::MAX, f32::INFINITY);
+        for (i, b) in self.s.sites.iter().enumerate() {
+            if b.hp <= 0. || !self.s.enemy(b.seat) {
+                continue;
+            }
+            let q = b.edge(r, p);
+            let distance = q.dist2(p);
+            if distance > range * range || distance < min * min {
+                continue;
+            }
+            let tier = if b.wall() && !siege { 2 } else { u8::from(!b.defensive(r)) };
+            let rank = (tier, distance);
+            if rank < best && self.s.sees_site(r, b) && self.in_arc(r, p, q, range, min) {
+                best = rank;
+                out = Some(Target::Site(i));
+            }
+        }
+        out
+    }
+}
+#[cfg(test)]
+mod tests;

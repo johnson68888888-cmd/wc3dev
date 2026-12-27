@@ -35,6 +35,10 @@ func select_at(p:Vector2,add:bool)->void:
   if actor>0 and ui.double_pick:cmd.window=cone(Rect2(0,64,1600,629))
   game.order(cmd)
   return
+ var b:Dictionary=ui.foreign_site(p)
+ if not b.is_empty():
+  game.order({"op":"pick","id":int(b.id)})
+  return
  var point:Vector2=game.world.ground(p)
  game.order({"op":"select","lo":[point.x,point.y],"hi":[point.x,point.y],"add":add})
 
@@ -58,6 +62,15 @@ func squad_selected(n:int,store:bool)->void:
   last_tap=now
 
 func strategic(id:String)->bool:
+ if id=="deputy":
+  var show:bool=not ui.deputy_open
+  cancel()
+  ui.deputy_open=show
+  return true
+ if id.begins_with("duty"):
+  var i:=int(id.right(1))
+  game.order({"op":"delegate","module":ui.DUTIES[i],"enabled":not game.s.deputy[i]})
+  return true
  if id=="north":
   game.world.bearing=0.
   game.world.tilt=0.
@@ -123,6 +136,9 @@ func issue_at(p:Vector2,queued:bool)->void:
  if not queued:ui.intent=""
  if kind in ["","assault"] and game.s.count>0:
   var enemy:=actor_at(p,true)
+  if enemy==0:
+   var b:Dictionary=ui.foreign_site(p)
+   if not b.is_empty() and b.hostile:enemy=-int(b.id)
   if enemy<0:
    game.order({"op":"attack","id":-enemy,"queued":queued},ping.bind(w.ground(p),true,not queued))
    return

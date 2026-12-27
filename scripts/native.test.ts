@@ -116,11 +116,13 @@ test('authoritative inputs enter the same timeline and execute in the command ta
     ),
   ).toEqual([]);
   const routing = read(timeline);
-  for (const controller of ['Human', 'Ai', 'Auto', 'Replay']) {
+  for (const controller of ['Human', 'Ai\\(module\\)', 'Auto', 'Replay']) {
     expect(routing).toMatch(new RegExp(`self\\.dispatch\\([^;]*Source::${controller}\\)`));
   }
   const handlers = [...read(table).matchAll(/=> return self\.(\w+)\(/g)].map((x) => x[1]);
-  expect(handlers).toEqual(expect.arrayContaining(['build', 'train', 'cast', 'stand_down', 'transfer', 'authorize']));
+  expect(handlers).toEqual(
+    expect.arrayContaining(['build', 'train', 'cast', 'stand_down', 'transfer', 'authorize', 'delegate', 'signal']),
+  );
   const bypass = new RegExp(`\\b(?:self|g|game|sim)(?:\\.game)?\\.(?:${handlers.join('|')})\\(`);
   const errors = production
     .filter((p) => p !== table)
@@ -139,21 +141,26 @@ test('input adapters and AI cannot write world resources, troops or sites direct
   const inputs = paths.filter(
     (p) =>
       !testFile.test(p) &&
-      /^(?:bridge\/src\/|src\/(?:worker\/|local[/.]|seats\/ai\.rs|replay\.rs|session\.rs))/.test(p),
+      /^(?:bridge\/src\/|src\/(?:worker\/|local[/.]|seats\/ai[/.]|replay\.rs|session\.rs))/.test(p),
   );
   const direct = new RegExp(
-    /\b(?:self|g|game|sim)(?:\.game)?\.s\.(?!seats\[\w+\]\.ai\.(?:next|actions)\b)/.source +
-      /(?:units|sites|seats|wave|shots|streams|trees|end|winner|step|tactics|camps)\b/.source +
+    /\b(?:self|g|game|sim)(?:\.game)?\.s\.(?!seats\[\w+\]\.ai\.(?:next|actions|plan)\b)/.source +
+      /(?:units|sites|seats|waves?|shots|streams|trees|end|winner|step|tactics|camps)\b/.source +
       /(?:\s*\[[^\]\n]+\]|\s*\.\w+)*\s*/.source +
       /(?:[+*/%-]?=(?!=)|\.(?:push|clear|retain|remove|insert|append|extend)\()/.source,
   );
   expect(violations(inputs, direct)).toEqual([]);
   expect('g.s.seats[id].gold -= 50').toMatch(direct);
   expect('self.s.units.push(body)').toMatch(direct);
-  expect('g.s.wave.next = 100').toMatch(direct);
+  expect('g.s.waves[0].next = 100').toMatch(direct);
   // Scheduling is local to the controller and counted in the step budget.
   expect('g.s.seats[id].ai.next = g.s.step + delay').not.toMatch(direct);
-  expect(read('src/seats/ai.rs')).toContain('g.ai_order(');
+  expect(read('src/seats/ai.rs')).toContain('self.ai_order(');
+  const advice = inputs.filter((p) => p.startsWith('src/seats/ai/'));
+  expect(advice).toContain('src/seats/ai/army.rs');
+  expect(violations(advice, /&mut (?:Sim|State|Seat|Body|Site)\b|\.(?:ai_order|auto_order|submit|dispatch)\(/)).toEqual(
+    [],
+  );
   expect(read('src/replay.rs')).toContain('g.playback(');
   expect(read('src/local/prepare.rs')).toContain('self.submit(');
 });

@@ -1,9 +1,12 @@
 //! Only admit sleepers and wave columns on traversable approach routes. Recompute them when geometry changes.
+mod landing;
 use super::*;
 use crate::math;
 #[derive(Default)]
 pub struct Lanes {
     pub clear: Vec<(P, usize)>,
+    cities: Vec<landing::Landing>,
+    stale: bool,
     bands: [Vec<P>; 4],
     edge: [Vec<P>; 4],
     reserve: Vec<P>,
@@ -27,6 +30,10 @@ impl Lanes {
         }
         self.reserve.clear();
         self.distant.clear();
+        self.stale = true;
+        if s.combined() || s.waves.is_empty() {
+            return;
+        }
         let Some(trip) = s.trip else { return };
         let home = s.centre();
         let h = trip.n as f32 * 0.5;
@@ -77,7 +84,16 @@ impl Sim {
         }
         (random * 4.) as usize
     }
-    pub fn wave_point(&mut self, r: &Rules, k: usize) -> P {
+    pub fn wave_point(&mut self, r: &Rules, k: usize, goal: Option<SeatId>) -> P {
+        if let Some(town) = goal {
+            self.prepare_landings(r);
+            let row = self.field.lanes.cities[town.index()].row(k);
+            if !row.is_empty() {
+                let p = row[(self.s.streams.spawn.unit() * row.len() as f32) as usize];
+                let mut d = || (self.s.streams.spawn.unit() - 0.5) * r.region.jitter.min(0.99);
+                return p.offset(d(), d());
+            }
+        }
         let row = self.field.lanes.row(k);
         if self.s.trip.is_some() {
             if !row.is_empty() {
@@ -104,7 +120,8 @@ impl Sim {
     }
     pub fn place_groups(&mut self, r: &Rules) {
         let d = &r.sleep;
-        let home = self.s.centre();
+        let bases = self.s.sites.iter().filter(|b| b.k == CC).map(|b| b.p).collect::<Vec<_>>();
+        let nearest = |q: P| bases.iter().map(|p| p.dist2(q)).fold(f32::INFINITY, f32::min);
         let h = self.s.width() as f32 * 0.5;
         let ring = |h: f32| math::square(h - d.edge) - math::square(d.near);
         let groups = math::round(d.groups as f32 * ring(h) / ring(ARENA as f32 * 0.5)) as usize;
@@ -114,7 +131,7 @@ impl Sim {
             .clear
             .iter()
             .filter_map(|&(p, i)| {
-                (p.dist2(home) > math::square(d.near)
+                (nearest(p) > math::square(d.near)
                     && p.0.abs().max(p.1.abs()) < h - d.edge
                     && self.field.cells[i] == 0
                     && self.field.dist[i] < u16::MAX)
@@ -135,8 +152,9 @@ impl Sim {
             }
         }
         let mut amount = 0;
-        for centre in centres {
-            let distance = math::sqrt(centre.dist2(home));
+        for (group, centre) in centres.into_iter().enumerate() {
+            let source = self.s.mode.waves[group % self.s.mode.waves.len()].seat;
+            let distance = math::sqrt(nearest(centre));
             let size = d.size.base + d.size.rand * self.s.streams.map.unit() + d.size.per_metre * distance;
             let n = math::round(size * math::sqrt(self.s.difficulty)) as usize;
             for _ in 0..n {
@@ -160,7 +178,7 @@ impl Sim {
                 } else {
                     UnitKind::WALKERS[(self.s.streams.map.unit() > 0.5) as usize]
                 };
-                self.s.spawn(r, self.s.raider(), k, p, true);
+                self.s.spawn(r, source, k, p, true);
                 amount += 1;
             }
         }

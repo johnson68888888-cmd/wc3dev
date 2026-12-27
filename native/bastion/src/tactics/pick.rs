@@ -19,14 +19,12 @@ impl Sim {
         (d.height * scale - if crate::war::lord(u.k) { 0. } else { 0.22 }).max(0.55)
     }
     pub fn pick_actor(&self, r: &Rules, eye: Vec3, ray: Vec3, pad: f32, foes: bool) -> i64 {
-        let live = self.s.units.iter().filter(|u| u.alive()).map(|u| {
-            self.capsule(
-                r,
-                u,
-                self.height(u.pos) + self.support(r, u),
-                self.s.controls(u.seat) || self.s.visible(u.pos),
-            )
-        });
+        let live = self
+            .s
+            .units
+            .iter()
+            .filter(|u| u.alive())
+            .map(|u| self.capsule(r, u, self.height(u.pos) + self.support(r, u), self.s.player_visible(u)));
         crate::probe::pick_actor(live, eye, ray, pad, foes)
     }
 }

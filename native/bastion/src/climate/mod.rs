@@ -21,10 +21,11 @@ pub struct Flame {
 }
 impl State {
     pub fn night(&self, r: &Rules) -> bool {
-        let w = &self.wave;
-        r.final_wave(w.number)
-            || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))
-            || r.preset.day_cycle.is_none() && w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
+        self.waves.iter().any(|w| {
+            r.final_wave(w.number)
+                || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))
+                || r.preset.day_cycle.is_none() && w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
+        })
     }
     pub fn sight(&self, r: &Rules) -> f32 {
         self.weather(r).sight
@@ -51,11 +52,21 @@ impl State {
     }
 }
 impl Sim {
-    pub fn aim_at(&self, r: &Rules, p: P, range: f32, min: f32) -> Option<usize> {
-        let goal = self.near.nearest(&self.s.units, p, range, min, self.s.teams.foes(self.s.acting))?;
+    pub fn aim_at(&self, r: &Rules, p: P, range: f32, min: f32, defend: u32) -> Option<usize> {
+        let goal = self.near.nearest_for(
+            &self.s.units,
+            p,
+            range,
+            min,
+            self.s.teams.foes(self.s.acting),
+            (defend, self.s.step),
+        )?;
         let radius = range * self.s.sight(r);
         let pos = self.s.units[goal].pos;
-        if (p.dist2(pos) <= radius * radius || self.s.lit(r, pos)) && self.clear_shot(r, p, pos) {
+        if (!self.s.opposing_sites() || self.s.visible(pos))
+            && (p.dist2(pos) <= radius * radius || self.s.lit(r, pos))
+            && self.clear_shot(r, p, pos)
+        {
             return Some(goal);
         }
         let mut best = range * range;
@@ -68,6 +79,8 @@ impl Sim {
                 && d <= best
                 && d >= min * min
                 && (d <= radius * radius || self.s.lit(r, u.pos))
+                && (!self.s.opposing_sites() || self.s.visible(u.pos))
+                && u.id != self.near.cloaked[u.seat.index()]
                 && self.clear_shot(r, p, u.pos)
             {
                 best = d;

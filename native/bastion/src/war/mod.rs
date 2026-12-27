@@ -164,7 +164,7 @@ impl Sim {
         self.s.heavy = true;
         self.s.war.mode = style;
         self.s.war.tier = if style == SYNC { 2 } else { tier };
-        self.s.wave.next = 600 * HZ;
+        self.s.waves[0].next = 600 * HZ;
         self.s.units.reserve(14005);
         for (i, q) in formation.as_chunks::<7>().0.iter().enumerate() {
             let k = r.war.lineup[i];

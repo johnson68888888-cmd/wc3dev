@@ -6,8 +6,10 @@ func run(host,path:String)->void:
  game=host
  out=path+"/"
  await frames()
- var mass:=args.has("mass")
+ var council:=args.has("eight")
+ var mass:=args.has("mass") or council
  var mode:="native" if mass else ("natural" if args.has("battle") else "five")
+ if council:mode="eight"
  if not mass:
   action("siege")
   await frames()
@@ -18,6 +20,9 @@ func run(host,path:String)->void:
  if game.mode!="battle":
   game.shutdown(1)
   return
+ if council:
+  check(game.sim.commanders(),"eight active AI cities")
+  game.enter()
  w=game.world
  await frames(8)
  game.controls.action("all")
@@ -30,7 +35,8 @@ func run(host,path:String)->void:
   return
  game.enter()
  await frames(40)
- check(game.s.step==0 and game.s.allies==4000 and game.s.foes==10000,"full army")
+ check(game.s.step==0 and friendly_force()==4000 and game.s.foes==10000,"full army")
+ if council:check(game.s.company.allies.size()==8,"all eight cities")
  check(game.s.count==4000 and not w.muted and not w.hide_marks,"selected, bars and audio")
  check(game.s.war.actors.size()==(0 if mass else 5) and game.speed==1,"roster and speed")
  var vp=get_viewport()
@@ -56,7 +62,7 @@ func run(host,path:String)->void:
   var gpu:=RenderingServer.viewport_get_measured_render_time_gpu(rid)
   if game.steps:serial+=1
   rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f"%[
-   now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,game.s.allies,
+   now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,friendly_force(),
    game.s.foes,game.s.war.rites.size(),game.main_us,game.refresh_us,serial,game.hud.draw_us,game.hud.panel_us,game.shown])
   game.hud.draw_us=0
   game.hud.panel_us=0
@@ -71,11 +77,17 @@ func run(host,path:String)->void:
   if not costs.is_empty():break
  check(not costs.is_empty(),"worker profile drain")
  write_rows(mode+"-steps.csv",costs)
- print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," soldiers=",game.s.allies," enemies=",game.s.foes)
+ print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," soldiers=",friendly_force()," enemies=",game.s.foes)
  check(game.s.step>=316 and (mass or game.s.war.wounds.all(func(v):return v>0)),"full-speed simulation")
  await shot(mode+"-end")
  print("PROFILE failures=",failed)
  game.shutdown(0 if not failed else 1)
+
+func friendly_force()->int:
+ if not game.s.company.multiple:return int(game.s.allies)
+ var n:=0
+ for c in game.s.company.allies:n+=int(c.men)
+ return n
 
 func write_rows(filename:String,data:String)->void:
  var stream:=FileAccess.open(out+filename,FileAccess.WRITE)

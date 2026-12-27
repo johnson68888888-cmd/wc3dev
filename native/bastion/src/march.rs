@@ -4,7 +4,16 @@ use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
         self.near.prepare(r, &self.s.units);
-        let closing = self.s.last_approach(r);
+        let mut closing = 0;
+        let mut thin = 0;
+        for i in 0..self.s.waves.len() {
+            if let Some((owner, single)) = self.s.last_approach(r, i) {
+                closing |= owner.bit();
+                if single {
+                    thin |= owner.bit()
+                }
+            }
+        }
         let t = self.s.step;
         let weather = self.s.weather(r);
         let cold = self.s.night(r) && self.s.trip.is_some_and(|t| t.cold || t.sky == 2);
@@ -68,10 +77,12 @@ impl Sim {
             } else {
                 self.hunt(r, &mut u)
             };
+            // The final boss must reach combat before the ordinary end-of-wave passage opens.
+            // A distant boss pinned by the crowd can take the same clear route on its own.
+            let delayed = u.k == KING && self.s.late_boss(r, &u);
             let mut delta = if u.hold {
                 P::default()
-            } else if let Some((seat, single_file)) = closing
-                && u.seat == seat
+            } else if (delayed || u.seat.in_set(closing))
                 && u.camp == 0
                 && u.victim == 0
                 && let Some(q) = target
@@ -80,7 +91,11 @@ impl Sim {
                 if !self.field.free(P(q.0, u.pos.1)) && !self.field.free(P(u.pos.0, q.1)) {
                     target = self.field.next_open(u.pos).or(target)
                 }
-                if single_file { P::default() } else { self.near.passing_sleepers(&u, &self.s.units, r) }
+                if delayed || u.seat.in_set(thin) {
+                    P::default()
+                } else {
+                    self.near.passing_sleepers(&u, &self.s.units, r)
+                }
             } else {
                 self.near.push(&u, &self.s.units, r)
             };
@@ -127,7 +142,14 @@ impl Sim {
                 u.portal = 0;
                 u.due = 0;
             } else {
-                if dist < math::square(radius + 0.9) {
+                // An unplanned rally may be within one exit stride and still outside
+                // the ordinary arrival radius when several recruits crowd the same door.
+                let last = if self.s.combined() && !u.hero() && u.post == 0 {
+                    r.build.rally_ahead + r.build.rally_spread * 0.5
+                } else {
+                    0.9
+                };
+                if dist < math::square(radius + last) {
                     u.due += 1
                 }
                 return Some(self.field.walk(u.seat, u.pos, Some(goal)));

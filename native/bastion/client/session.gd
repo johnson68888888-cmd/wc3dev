@@ -27,7 +27,7 @@ var done:=0
 var window:=0.
 var last_status:=-1
 var alert_until:=0
-var slot:="user://campaign.v8"
+var slot:="user://campaign.v9"
 var qa:=false
 var cpu_usec:=0
 var steps:=0
@@ -85,5 +85,5 @@ func set_local(data:Dictionary)->bool:
  world.zoom=clampf(data.camera[2],10.,156.)
  world.bearing=wrapf(orbit[0],-PI,PI)
  world.tilt=clampf(orbit[1],-.29,.32)
- level=clampi(data.level,0,2)
+ level=clampi(data.level,0,levels.size()-1)
  return true

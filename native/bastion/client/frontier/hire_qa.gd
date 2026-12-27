@@ -17,7 +17,7 @@ func held()->bool:
  owner.gold=8000
  owner.wood=5000
  s.units=s.units.filter(func(u):return u.seat==game.s.seat)
- s.wave.next=80000
+ s.waves[0].next=80000
  for c in s.camps:c.left=0
  var layer:Dictionary=game.world.rules.maps[5].layer
  owner.frontier.lodge=true

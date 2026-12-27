@@ -9,6 +9,8 @@ func cancel()->void:
  ui.intent=""
  ui.placing=-1
  ui.academy=false
+ ui.deputy_open=false
+ ui.marking=false
  ui.queried=-1
  ui.laying=false
  ui.vertical=false
@@ -77,7 +79,7 @@ func action(id:String)->void:
   var win:Window=game.get_window()
   win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
  elif game.mode=="battle":
-  if game.controls.strategic(id) or goods(id):
+  if ui.company_action(id) or game.controls.strategic(id) or goods(id):
    ui.queue_redraw()
    return
   match id:

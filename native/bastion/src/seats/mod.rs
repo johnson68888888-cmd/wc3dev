@@ -1,6 +1,13 @@
 //! A seat owns one independent economy, technology tree, vision mask, hero, inventory and controller memory.
 mod ai;
+pub use ai::{Domain, Orders, Ping};
+mod columns;
+mod drill;
+pub(crate) mod lobby;
+pub use columns::{Course, Source};
 mod mode;
+pub use lobby::Lobby;
+mod ledger;
 mod outcome;
 use crate::model::*;
 pub use mode::*;
@@ -11,6 +18,10 @@ pub struct Mind {
     pub next: u32,
     pub actions: u32,
     pub home: u32,
+    #[serde(default, skip_serializing_if = "Orders::off")]
+    pub deputy: Orders,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Box<ai::Plan>>,
 }
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Seat {
@@ -26,7 +37,11 @@ pub struct Seat {
     pub frontier: crate::frontier::Territory,
     pub ai: Mind,
     pub grants: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ping: Option<Ping>,
     pub eliminated: bool,
+    #[serde(default, serialize_with = "crate::digest::visual")]
+    pub record: ledger::Record,
     #[serde(skip)]
     pub sheet: crate::hero::Sheet,
 }
@@ -57,7 +72,7 @@ impl State {
         self.sites.iter().find(|b| b.seat == id && b.k == CC && b.hp > 0.)
     }
     pub fn raider(&self) -> SeatId {
-        self.mode.waves.expect("wave source")
+        self.mode.waves[0].seat
     }
     pub fn guards(&self) -> SeatId {
         self.mode.guards.expect("guard source")
@@ -84,6 +99,10 @@ impl crate::game::Sim {
             owner.kit.seed(seed, seat);
             owner.ai.next = 1 + i as u32;
             if cfg.base {
+                // Full selection in the allied army drill. Real matches start without delegated control.
+                if self.s.heavy && self.s.combined() && seat != self.s.acting && self.s.friendly(seat) {
+                    owner.grants = self.s.acting.bit();
+                }
                 owner.gold = r.preset.start_gold;
                 owner.wood = r.preset.start_wood;
                 let id = self.s.next();
@@ -105,5 +124,9 @@ impl crate::game::Sim {
         result
     }
 }
+#[cfg(test)]
+mod column_tests;
+#[cfg(test)]
+mod lobby_tests;
 #[cfg(test)]
 mod tests;

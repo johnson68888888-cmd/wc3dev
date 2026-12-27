@@ -8,15 +8,9 @@ impl Sim {
         if let Some(key) = drop {
             let width = self.s.width();
             let spot = self.approach(r, p).unwrap_or(p);
+            let wave = self.s.phase().number;
             let owner = &mut self.s.seats[self.s.acting];
-            owner.kit.loot_roll(
-                r,
-                key,
-                (spot, width),
-                self.s.step,
-                self.s.wave.number,
-                owner.hero.map(|h| h.hero_slot()),
-            );
+            owner.kit.loot_roll(r, key, (spot, width), self.s.step, wave, owner.hero.map(|h| h.hero_slot()));
         }
         self.s.action(Act::Treasure, p, p, paid as f32, 1.9);
     }

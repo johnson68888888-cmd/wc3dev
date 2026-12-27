@@ -51,13 +51,16 @@ impl Sim {
         }
         Ok(id)
     }
-    fn placed(&mut self, r: &Rules) {
-        self.field.rebuild(&self.s, r);
+    fn placed(&mut self, r: &Rules, from: Option<usize>) {
+        if self.changed || !from.is_some_and(|i| self.field.extend_towns(&self.s, r, i)) {
+            self.field.rebuild(&self.s, r);
+        }
         self.s.emit(Event::Placed);
     }
     pub fn build(&mut self, r: &Rules, k: Building, p: P, vertical: bool) -> Answer {
+        let from = self.s.sites.len();
         self.erect(r, k, p, vertical)?;
-        self.placed(r);
+        self.placed(r, Some(from));
         Ok(())
     }
     pub fn rampart(&mut self, r: &Rules, k: Building, p: P, q: P) -> Answer {
@@ -67,6 +70,7 @@ impl Sim {
         let (a, b) = (q.0 - p.0, q.1 - p.1);
         let vertical = b.abs() > a.abs();
         let dist = if vertical { b } else { a };
+        let from = self.s.sites.len();
         let mut last = 0;
         for j in 0..=math::round(dist.abs()) as i32 {
             let delta = j as f32 * math::sign(dist);
@@ -77,7 +81,7 @@ impl Sim {
                 Err(_) => break,
             }
         }
-        self.placed(r);
+        self.placed(r, Some(from));
         Ok(())
     }
     pub fn upgrade(&mut self, r: &Rules, site: u32) -> Answer {
@@ -182,7 +186,7 @@ impl Sim {
             gate.vertical = dz != 0.;
             gate.hp = self.s.seats[self.s.acting].tech.max_hp(r, GATE) * r.build.site_hp;
             self.s.sites.retain(|u| u.id != a && u.id != b);
-            self.placed(r);
+            self.placed(r, None);
             return Ok(());
         }
         Err("请选择连续三段完好石墙的中间一段")

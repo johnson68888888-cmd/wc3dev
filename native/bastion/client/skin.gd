@@ -184,7 +184,7 @@ func menu()->void:
  tx("孤城守卫战",1280,267,33,TITLE,title,true)
  line(1120,310,320)
  jewel(1280,310)
- for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(1120+i*109,332,102,39),game.level==i)
+ for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(1120+i*82,332,74,39),game.level==i)
  btn("new","开始战役",Rect2(1120,393,320,63),false,[],true)
  btn("load","继续游戏",Rect2(1120,471,320,45),false,[],false,game.saved)
  line(1120,537,320)
@@ -193,12 +193,15 @@ func menu()->void:
  btn("choose","英雄演练",Rect2(1285,616,155,46))
  btn("quit","退出",Rect2(1325,681,115,40))
  tx("已有本地存档" if game.saved else "暂无战役存档",1194,700,15,DIM,body,true)
- tx("GODOT    /    0.10",1390,854,15,DIM,numbers)
+ tx("GODOT    /    "+str(game.catalog.sources.front().version),1390,854,15,DIM,numbers)
 
 func modal()->void:
  draw_rect(Rect2(0,0,1600,900),Color("#050402a3"))
  buttons.clear()
  tip=[]
+ if game.s.status!=0 and not game.s.trial and not game.s.heavy:
+  game.hud.scorecard()
+  return
  frame(Rect2(572,230,456,430))
  var end:int=game.s.status
  tx("战役胜利" if end==1 else ("孤城失守" if end==-1 else "战役暂停"),800,297,38,TITLE,title,true)

@@ -1,7 +1,7 @@
 //! Wire keys are qualified by source. Reject another data set before decoding state with its registry.
 use crate::{game::Sim, kinds::Source, model::*};
 use serde::{Deserialize, Serialize};
-pub(crate) const VERSION: u8 = 8;
+pub(crate) const VERSION: u8 = 9;
 #[derive(Serialize)]
 struct Save<'a> {
     version: u8,
@@ -108,6 +108,10 @@ impl Sim {
             && (!s.mode.slot(id).base || a.eliminated || s.base(id).is_some() || s.end != 0)
             && crate::seats::members(a.grants).all(|seat| s.mode.valid_id(seat) && s.friendly(seat))
             && s.frontier_valid(r)
+            && a.record.fallen.is_none_or(|t| t <= s.step && a.eliminated)
+            && a.record.ruins <= s.next_id
+            && a.ai.valid(s)
+            && a.ping.is_none_or(|ping| ping.step <= s.step && s.inside(ping.p))
             && a.tech.valid(r, s)
             && a.eyes.valid(s, r)
             && a.leader.valid(r, a.hero, s.step)
@@ -125,20 +129,13 @@ impl Sim {
             && s.streams.valid()
             && s.tactics.valid(r, s)
             && s.difficulty > 0.
-            && s.difficulty <= 1.5
+            && s.difficulty <= 2.2
             && s.war_valid(r)
             && s.environment_valid()
-            && s.wave.extra.len() < 10000
-            && s.wave.extra.iter().all(|&(t, k)| t > s.step && matches!(k, SPITTER | ELITE | CHAMPION))
             && s.valid_perches(r)
-            && (s.wave.number <= r.waves || r.preset.endless)
-            && s.wave.direction < 4
+            && s.valid_waves(r)
             && s.trees.len() == forest.len()
             && s.trees.iter().zip(forest).all(|(t, p)| t.p == *p && t.stock <= r.preset.stock())
-            && s.wave.remaining <= s.wave.count
-            && s.wave.count <= MAX_BODIES as u32
-            && s.wave.start <= s.step
-            && s.wave.next < 100_000_000
             && s.units.len() <= MAX_BODIES
             && s.units.iter().all(|u| {
                 id(u.id)

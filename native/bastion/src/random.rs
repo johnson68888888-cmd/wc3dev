@@ -17,6 +17,19 @@ impl Dice {
     pub fn appearance(seed: u32, id: u32) -> Self {
         Self::new(seed, *b"look", id)
     }
+    pub fn strategy(seed: u32, id: SeatId) -> Self {
+        Self::new(seed, *b"plan", id.0.into())
+    }
+    // A failed rush prompts a different late plan. Each set of three commanders
+    // gets distinct plans to avoid rebuilding identical armies indefinitely.
+    pub fn siege(seed: u32, id: SeatId) -> usize {
+        let index = id.index();
+        let mut dice = Self::new(seed, *b"camp", (index / 3) as u32);
+        let mut deck = [0, 1, 2];
+        deck.swap(2, dice.index(3));
+        deck.swap(1, dice.index(2));
+        deck[index % 3]
+    }
     pub fn loot(seed: u32, id: SeatId) -> Self {
         Self::new(seed, *b"loot", id.0.into())
     }

@@ -53,4 +53,5 @@ fn ring_fortress_resolves_after_nine_full_waves() {
     assert_eq!(proof.orders, orders.len());
     assert_eq!(proof.end, 1);
     assert_eq!(proof.checks, at.div_ceil(100) as usize);
+    proof.compare(include_str!("ring.csv")).unwrap();
 }

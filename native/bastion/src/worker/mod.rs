@@ -22,7 +22,7 @@ use std::{
 #[serde(tag = "mode", rename_all = "snake_case")]
 pub enum Launch {
     Battle { seed: u32, level: f32, mass: bool },
-    Map { key: usize, p: P, level: f32, fog: bool, sky: usize },
+    Map(crate::seats::Lobby),
     Trial { hero: usize, opponent: u8 },
     Siege { style: u8, tier: usize },
     Load { path: PathBuf },

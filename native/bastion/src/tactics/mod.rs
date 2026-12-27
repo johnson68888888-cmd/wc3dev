@@ -35,6 +35,8 @@ struct Plan {
     stuck: u32,
     trail: Vec<P>,
     retry: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    progress: Option<(u32, P)>,
 }
 impl Plan {
     fn end(&self) -> P {
@@ -63,6 +65,7 @@ impl Plan {
         self.stuck = 0;
         self.trail.clear();
         self.retry = 0;
+        self.progress = None;
         u.stand(false);
         u.goal = Some(self.current.anchor);
         u.portal = self.current.portal;
@@ -75,6 +78,7 @@ impl Body {
         self.portal = 0;
         self.post = 0;
         self.victim = 0;
+        self.target_site = false;
         self.due = 0;
         self.tolerance = 0.;
         self.hold = hold
@@ -84,8 +88,21 @@ impl Body {
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Tactics {
     plans: BTreeMap<u32, Plan>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    incoming: BTreeMap<u32, (u32, u32)>,
 }
 impl Tactics {
+    pub fn incoming(&mut self, target: u32, shooter: u32, until: u32) {
+        self.incoming.insert(target, (shooter, until));
+    }
+    pub fn attacker(&self, id: u32, step: u32) -> Option<u32> {
+        self.incoming.get(&id).and_then(|&(source, until)| (step <= until).then_some(source))
+    }
+    pub fn expire(&mut self, step: u32) {
+        if !self.incoming.is_empty() && step.is_multiple_of(HZ) {
+            self.incoming.retain(|_, pair| pair.1 >= step);
+        }
+    }
     pub fn cancel(&mut self, id: u32) {
         self.plans.remove(&id);
     }
@@ -99,10 +116,14 @@ impl Tactics {
                 && w.portal as usize <= s.seats[s.acting].frontier.claims.len()
                 && w.mark <= s.next_id
         };
-        self.plans.len() <= MAX_BODIES
+        self.incoming
+            .iter()
+            .all(|(&id, &(shooter, _))| id > 0 && id <= s.next_id && shooter > 0 && shooter <= s.next_id)
+            && self.plans.len() <= MAX_BODIES
             && self.plans.iter().all(|(&id, p)| {
                 id != 0
                     && id <= s.next_id
+                    && p.progress.is_none_or(|(t, q)| t <= s.step && s.inside(q))
                     && p.trail.len() <= 512
                     && p.trail.iter().all(|&q| s.inside(q))
                     && ok(&p.current)

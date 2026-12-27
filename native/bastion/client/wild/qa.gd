@@ -42,7 +42,7 @@ func spell(index:int,slot:int,ally:bool)->void:
  s.step=0
  data.local.site=0
  data.local.picked=[]
- s.wave.next=120 if ally else 80000
+ s.waves[0].next=120 if ally else 80000
  s.tactics=JSON.parse_string(clean).state.tactics
  var k:int=([Ids.unit("hire-caldera"),Ids.unit("hire-crown-stag")] if ally else [Ids.unit("visitor-caldera"),Ids.unit("visitor-crown-stag")])[index-1]
  boss.k=w.rules.units[k].uid
@@ -59,7 +59,7 @@ func spell(index:int,slot:int,ally:bool)->void:
  unit.k=other.uid
  unit.scale=other.scale[0]
  unit.condition.drain=0.
- unit.seat=s.mode.waves if ally else viewer
+ unit.seat=s.mode.waves[0].seat if ally else viewer
  unit.stun=800
  unit.hold=true
  unit.hp=1250.

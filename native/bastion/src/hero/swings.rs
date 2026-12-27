@@ -52,11 +52,11 @@ impl Sim {
             }
         }
         self.gear_cleave(r, p, j, m);
-        self.blade(r, i, j, m.damage);
+        self.break_stealth(r, m);
+        self.blade(r, i, j);
     }
-    fn blade(&mut self, r: &Rules, i: usize, j: usize, damage: f32) {
-        let p = self.s.units[j].pos;
-        let skip = self.s.units[j].id;
+    pub fn break_stealth(&mut self, r: &Rules, m: Missile) {
+        let (p, skip, damage) = (m.dst, m.id, m.damage);
         let perk = &r.champion.perks;
         if self.s.seats[self.s.acting].leader.wind > self.s.step
             && let Some(v) = self.s.skill(r, WINDWALK)
@@ -73,6 +73,11 @@ impl Sim {
             );
             self.s.action(Act::WindNova, p, p, v.r + boost.r, 0.55);
         }
+    }
+    fn blade(&mut self, r: &Rules, i: usize, j: usize) {
+        let p = self.s.units[j].pos;
+        let skip = self.s.units[j].id;
+        let perk = &r.champion.perks;
         let Some(v) = self.s.skill(r, BLADE) else { return };
         let chance =
             v.chance + if self.s.seats[self.s.acting].sheet.has(Perk::RuneBlade) { perk.rune_blade } else { 0. };

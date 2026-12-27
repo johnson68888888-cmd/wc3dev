@@ -30,10 +30,15 @@ pub(crate) struct History {
     pub clock: Clock,
     pub checks: Vec<crate::audit::Checkpoint>,
     pub orders: Vec<Stamped>,
+    // A human unload names a building slot, rather than the units the command hands back.
+    // Keep those ids for exactly the same grace period as direct orders.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub released: Vec<(u32, u32)>,
 }
 impl History {
     pub fn valid(&self, s: &State) -> bool {
         self.clock.speed < 5
+            && self.released.iter().all(|&(step, id)| step > 0 && step <= s.step + 1 && id > 0 && id <= s.next_id)
             && self.checks.iter().all(|c| c.valid(s))
             && self.checks.windows(2).all(|p| p[0].step < p[1].step)
             && self.orders.iter().all(|o| {
@@ -49,7 +54,7 @@ impl History {
 #[derive(PartialEq)]
 enum Source {
     Human,
-    Ai,
+    Ai(crate::seats::Domain),
     Auto,
     Replay,
 }
@@ -57,11 +62,22 @@ enum Source {
 impl Sim {
     fn dispatch(&mut self, r: &Rules, cmd: Stamped, source: Source) -> ResultText {
         let seat = cmd.seat;
-        let ai = matches!(source, Source::Ai | Source::Auto);
+        let ai = matches!(source, Source::Ai(_) | Source::Auto);
         let authorized = self.s.mode.valid_id(seat)
             && match source {
                 Source::Auto => self.s.teams.guided(seat) && matches!(cmd.input, Order::Cast { .. }),
-                Source::Ai => self.s.mode.slot(seat).controller == Controller::Ai,
+                Source::Ai(module) => {
+                    self.s.teams.guided(seat)
+                        && (self.s.mode.slot(seat).controller == Controller::Ai
+                            || self.s.seats[seat].ai.deputy.enabled(module))
+                        && !matches!(
+                            cmd.input,
+                            Order::Delegate { .. }
+                                | Order::Pause { .. }
+                                | Order::Speed { .. }
+                                | Order::Authorize { .. }
+                        )
+                }
                 Source::Human | Source::Replay => self.s.mode.slot(seat).controller == Controller::Human,
             };
         if !authorized {
@@ -72,9 +88,15 @@ impl Sim {
         {
             return Err("指令步数或顺序无效");
         }
+        let unload = !ai && matches!(cmd.input, Order::Unload { .. } | Order::Remove { .. });
+        let before = self.s.units.len();
         let record = (!ai).then(|| cmd.clone());
         self.as_seat(seat, |g| g.execute(r, cmd.input))?;
         if let Some(cmd) = record {
+            if unload {
+                self.history.released.retain(|&(t, _)| t + 30 * HZ > cmd.step);
+                self.history.released.extend(self.s.units.iter().skip(before).map(|u| (cmd.step, u.id)));
+            }
             self.history.orders.push(cmd)
         }
         Ok(())
@@ -82,8 +104,8 @@ impl Sim {
     pub fn auto_order(&mut self, r: &Rules, input: Order) -> ResultText {
         self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 1, input }, Source::Auto)
     }
-    pub fn ai_order(&mut self, r: &Rules, input: Order) -> ResultText {
-        self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 0, input }, Source::Ai)
+    pub fn ai_order(&mut self, r: &Rules, input: Order, module: crate::seats::Domain) -> ResultText {
+        self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 0, input }, Source::Ai(module))
     }
     pub fn submit(&mut self, r: &Rules, seat: SeatId, input: Order) -> ResultText {
         let sequence = self.history.orders.last().map_or(1, |c| c.sequence.saturating_add(1));

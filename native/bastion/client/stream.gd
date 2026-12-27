@@ -8,7 +8,7 @@ func mission(id:String)->Dictionary:
  var level_value:float=levels[level].v
  if id=="load":return {"mode":"load","path":ProjectSettings.globalize_path(slot)}
  if id=="found":
-  return {"mode":"map","key":hud.region,"p":[hud.home.x,hud.home.y],"level":level_value,"fog":hud.fog_enabled,"sky":hud.sky}
+  return hud.founding(level_value)
  if id in ["five","invasion"]:
   return {"mode":"siege","style":1 if id=="five" else 2,"tier":level}
  if id.begins_with("drill"):

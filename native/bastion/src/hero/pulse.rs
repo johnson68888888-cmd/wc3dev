@@ -54,7 +54,7 @@ impl Sim {
         let e = &r.champion.perks;
         if let Some(v) = self.s.skill(r, MEND) {
             let radius = v.r + self.s.seats[self.s.acting].sheet.aura;
-            for b in &mut self.s.sites {
+            for b in self.s.sites.iter_mut().filter(|_| r.champion.spells[MEND].affects_buildings) {
                 if self.s.teams.friendly(self.s.acting, b.seat) && b.ready() && b.p.dist2(p) <= radius * radius {
                     b.hp = (b.hp + v.hps * DT).min(b.max_hp(r, &self.s.seats[b.seat].tech));
                 }
@@ -73,7 +73,11 @@ impl Sim {
                 r,
                 p,
                 v.r + self.s.seats[self.s.acting].sheet.aura,
-                Strike { chill: d.slow, ..Strike::magic(r, d.dps * d.tick) },
+                Strike {
+                    chill: d.slow,
+                    buildings: r.champion.spells[DEATH].affects_buildings,
+                    ..Strike::magic(r, d.dps * d.tick)
+                },
             );
         }
         if self.s.seats[self.s.acting].leader.active(t)

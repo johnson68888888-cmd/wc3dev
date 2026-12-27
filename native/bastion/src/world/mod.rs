@@ -50,7 +50,7 @@ impl Board {
             return None;
         }
         let out = Board { key, n, tiles, corner, trees, art };
-        out.found(d.home).then_some(out)
+        (out.found(d.home) && d.starts.iter().all(|&p| out.found(p))).then_some(out)
     }
     pub fn tile(&self, p: P) -> [u8; 4] {
         self.tiles[p.local(self.n)]
