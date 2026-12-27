@@ -56,11 +56,25 @@ pub enum Biome {
     Temperate,
     Snow,
 }
+/// JSON written by the client may spell a whole number as 192.0.
+fn whole<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    let v = f64::deserialize(d)?;
+    if v.fract() == 0. && (0. ..=2147483647.).contains(&v) {
+        Ok(v as u32)
+    } else {
+        Err(serde::de::Error::custom("不是有效的整数"))
+    }
+}
+fn wide_whole<'de, D: serde::Deserializer<'de>>(d: D) -> Result<usize, D::Error> {
+    whole(d).map(|v| v as usize)
+}
 /// What decides the land. Weather and fog belong to the match.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
+    #[serde(deserialize_with = "whole")]
     pub seed: u32,
+    #[serde(deserialize_with = "wide_whole")]
     pub n: usize,
     pub spawn: Spawn,
     pub trees: crate::data::profile::Density,
