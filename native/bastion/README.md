@@ -85,3 +85,13 @@ Exclude pause and count hit stops by effective game time. Replay every accepted 
 Use packed draw buffers per update. Never clone world state per frame. Set GPU_BENCH_LOCK across worktrees.
 Report frame intervals, CPU per step including packet generation and viewport CPU/GPU separately. They can overlap.
 QA runs from step zero in a private save slot, then profiles 16 seconds at 1x with selection, health bars and audio.
+
+## Comparing simulation changes
+
+Run the five named traces with `cargo test --release --locked --manifest-path native/bastion/Cargo.toml traces`.
+They sample four 20 Hz boundaries per match. The hashes omit keys of record fields, UI selection, logs and cue state.
+Use `./native/bastion/tools/profile.ps1 -Game $game -Destination shots/profile/before` on the packaged build.
+After warming shaders, each of three passes restores the initial live state and captures 16 seconds per scene.
+Frame times span consecutive frame completions. Main time includes dispatch, new data, HUD decoding and uploads.
+Compare frames that receive data with all other frames. Simulation includes packing, summary and minimap generation.
+Report the nearest-rank 95th percentile within each run. Do not pool frames from different runs or drop slow frames.

@@ -2,6 +2,8 @@
 mod city;
 mod climate;
 mod combat;
+#[cfg(test)]
+mod digest;
 mod effects;
 mod forts;
 mod frontier;
@@ -17,6 +19,9 @@ mod space;
 mod tactics;
 #[cfg(test)]
 mod tests;
+mod timing;
+#[cfg(test)]
+mod traces;
 mod view;
 mod war;
 mod waves;
@@ -93,12 +98,21 @@ impl BastionSim {
         }
     }
     #[func]
+    fn profile(&mut self, capture: bool) {
+        self.game.timings.record(capture)
+    }
+    #[func]
+    fn costs(&self) -> GString {
+        self.game.timings.csv().as_str().into()
+    }
+    #[func]
     fn advance(&mut self, count: i32) -> i64 {
         let before = self.game.s.step;
         for _ in 0..count.clamp(0, 10000) {
             self.game.step(self.rules.as_ref().unwrap());
         }
         self.sync();
+        self.game.timings.mark(18);
         (self.game.s.step - before) as i64
     }
     #[func]
@@ -110,8 +124,11 @@ impl BastionSim {
         self.game.academic_panel(self.rules.as_ref().unwrap()).as_str().into()
     }
     #[func]
-    fn summary(&self) -> GString {
-        self.game.summary(self.rules.as_ref().unwrap()).as_str().into()
+    fn summary(&mut self) -> GString {
+        let start = std::time::Instant::now();
+        let text = self.game.summary(self.rules.as_ref().unwrap());
+        self.game.timings.add(19, start);
+        text.as_str().into()
     }
     #[func]
     fn hit_actor(&self, eye: Vector3, ray: Vector3, pad: f32, foes: bool) -> i64 {
@@ -142,8 +159,11 @@ impl BastionSim {
         rows.as_slice().into()
     }
     #[func]
-    fn minimap(&self) -> PackedByteArray {
-        self.game.map_pixels(self.rules.as_ref().unwrap(), &self.view.dots).as_slice().into()
+    fn minimap(&mut self) -> PackedByteArray {
+        let start = std::time::Instant::now();
+        let pixels = self.game.map_pixels(self.rules.as_ref().unwrap(), &self.view.dots);
+        self.game.timings.add(20, start);
+        pixels.as_slice().into()
     }
     #[func]
     fn preview(&self, k: i32) -> PackedByteArray {

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Default)]
 pub struct Sim {
+    pub timings: crate::timing::Timing,
     pub s: State,
     pub sheet: crate::hero::Sheet,
     pub field: Field,
@@ -236,32 +237,51 @@ impl Sim {
         if self.s.end != 0 {
             return;
         }
+        self.timings.begin(self.s.step + 1);
         self.s.step += 1;
         self.s.cues.retain(|c| self.s.step - c.start < c.life + c.tail());
         self.research_step(r);
         self.production(r);
+        self.timings.mark(0);
         if self.changed {
             self.field.rebuild(&self.s, r);
             self.changed = false
         }
+        self.timings.mark(1);
         self.wave_clock(r);
+        self.timings.mark(2);
         self.near.rebuild(&self.s.units);
+        self.timings.mark(3);
         self.impacts(r);
+        self.timings.mark(4);
         self.fire_step(r);
+        self.timings.mark(5);
         self.hero_step(r);
+        self.timings.mark(6);
         self.site_step(r);
+        self.timings.mark(7);
         self.near.cloaked = if self.s.leader.wind > self.s.step { self.s.leader.id } else { 0 };
         self.advance_orders(r);
+        self.timings.mark(8);
         self.wild_step(r);
+        self.timings.mark(9);
         self.weapons(r);
+        self.timings.mark(10);
         self.calamities(r);
+        self.timings.mark(11);
         self.march(r);
+        self.timings.mark(12);
         self.hero_after_step(r);
+        self.timings.mark(13);
         self.losses(r);
+        self.timings.mark(14);
         self.step_pickup(r);
+        self.timings.mark(15);
         self.admit_crew(r);
+        self.timings.mark(16);
         self.vision(r);
         self.flashes.retain(|f| f.2 > self.s.step);
+        self.timings.mark(17);
     }
     pub fn effect(&mut self, p: P, kind: u8) {
         if self.flashes.len() < 96 {

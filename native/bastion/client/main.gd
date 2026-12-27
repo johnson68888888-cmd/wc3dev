@@ -28,6 +28,7 @@ func _ready()->void:
   if args.has("orders"):script_path="res://tactics/qa.gd"
   if args.has("hires"):script_path="res://frontier/hire_qa.gd"
   if args.has("posts"):script_path="res://frontier/qa.gd"
+  if args.has("perf"):script_path="res://profile.gd"
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])
@@ -210,7 +211,12 @@ func reset_window()->void:
  due=0
  window=0.
 
+var main_us:=0
+var refresh_us:=0
+
 func tick(dt:float)->void:
+ var main_start:=Time.get_ticks_usec()
+ refresh_us=0
  var elapsed:float=dt*Hud.SPEEDS[speed]*20.
  debt+=elapsed
  window+=elapsed
@@ -224,13 +230,16 @@ func tick(dt:float)->void:
   cpu_usec=Time.get_ticks_usec()-start
   done+=steps
   debt-=steps
+  var packet_start:=Time.get_ticks_usec()
   refresh()
+  refresh_us=Time.get_ticks_usec()-packet_start
  if due>=100:
   if speed==4 and done*100<due*95:
    speed=3
    hud.say("战斗进度低于 95%，已降至 3 倍速")
   due=0
   done=0
+ main_us=Time.get_ticks_usec()-main_start
  world.animate(clampf(1.-debt,0.,1.))
 
 func _process(delta:float)->void:

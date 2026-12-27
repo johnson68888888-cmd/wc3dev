@@ -1,0 +1,71 @@
+# Identical opening state and 16-second clock on either side of the worker migration.
+extends "res://war/qa.gd"
+const HEAD="us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,enemies,casts,main_us,refresh_us,frame_id"
+
+func run(host,path:String)->void:
+ game=host
+ out=path+"/"
+ await frames()
+ var mass:=args.has("mass")
+ var mode:="native" if mass else ("natural" if args.has("battle") else "five")
+ if not mass:
+  action("siege")
+  await frames()
+ action("mass" if mass else ("five" if mode=="five" else "invasion"))
+ for i in 160:
+  await frames(1)
+  if game.mode=="battle":break
+ if game.mode!="battle":
+  game.shutdown(1)
+  return
+ w=game.world
+ await frames(8)
+ game.controls.action("all")
+ var start:String=game.sim.snapshot()
+ for i in range(0,132,3):await advance(3)
+ check(game.sim.restore(start),"restore warmup seed")
+ game.enter()
+ await frames(40)
+ check(game.s.step==0 and game.s.allies==4000 and game.s.foes==10000,"full army")
+ check(game.s.count==4000 and not w.muted and not w.hide_marks,"selected, bars and audio")
+ check(game.s.war.actors.size()==(0 if mass else 5) and game.speed==1,"roster and speed")
+ var vp=get_viewport()
+ var pixels:=vp.get_texture().get_image().get_size()
+ var window:=DisplayServer.window_get_size()
+ var vsync:=DisplayServer.window_get_vsync_mode()
+ print("GPU test pixels=",pixels," window=",window," cap=",Engine.max_fps," vsync=",vsync," UI=",vp.get_visible_rect().size)
+ check(pixels==Vector2i(1920,1080) and window==pixels and not Engine.max_fps and vsync==DisplayServer.VSYNC_DISABLED,"uncapped 1080p")
+ var rid:=vp.get_viewport_rid()
+ RenderingServer.viewport_set_measure_render_time(rid,true)
+ var rows:=[HEAD]
+ await frames(15)
+ var serial:=0
+ game.sim.profile(true)
+ game.paused=false
+ game.reset_window()
+ var t0:=Time.get_ticks_usec()
+ var last:=t0
+ while last-t0<16000000:
+  await RenderingServer.frame_post_draw
+  var now:=Time.get_ticks_usec()
+  var cpu:=RenderingServer.viewport_get_measured_render_time_cpu(rid)
+  var gpu:=RenderingServer.viewport_get_measured_render_time_gpu(rid)
+  if game.steps:serial+=1
+  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d"%[
+   now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,game.s.allies,
+   game.s.foes,game.s.war.rites.size(),game.main_us,game.refresh_us,serial])
+  last=now
+ game.paused=true
+ game.sim.profile(false)
+ write_rows(mode+"-frames.csv","\n".join(rows)+"\n")
+ write_rows(mode+"-steps.csv",game.sim.costs())
+ print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," soldiers=",game.s.allies," enemies=",game.s.foes)
+ check(game.s.step>=316 and (mass or game.s.war.wounds.all(func(v):return v>0)),"full-speed simulation")
+ await shot(mode+"-end")
+ print("PROFILE failures=",failed)
+ game.shutdown(0 if not failed else 1)
+
+func write_rows(filename:String,data:String)->void:
+ var stream:=FileAccess.open(out+filename,FileAccess.WRITE)
+ stream.store_string(data)
+ stream.close()
