@@ -101,6 +101,7 @@ func choose_value(j:int)->void:
 func table_problem(i:int)->String:
  var t:Dictionary=towns[i]
  if local_town()<0 and i==0:return "请指定玩家"
+ if t.kind==1 and i!=local_town():return "只留一名玩家"
  if t.kind==0:return ""
  for other in towns:
   if other.kind==0 or is_same(other,t):continue

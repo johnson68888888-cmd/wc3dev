@@ -9,12 +9,16 @@ func edit(i:int,column:int,j:int)->void:
 
 func configure()->void:
  var ui=game.hud
+ await shot("lobby-title")
  action("new")
  await frames()
  await shot("lobby-solo")
  action("format1")
  await frames()
  check(ui.participants().size()==3 and ui.active_format()==1,"recommended coalition")
+ ui.towns[1].kind=1
+ check(not ui.allowed_to_start() and ui.table_problem(1)!="","damaged lineup cannot set two players")
+ ui.towns[1].kind=2
  await shot("lobby-coop")
  await edit(1,2,0)
  check(not ui.allowed_to_start() and ui.hit(Vector2(1400,800))=="block","duplicate flag disables launch")

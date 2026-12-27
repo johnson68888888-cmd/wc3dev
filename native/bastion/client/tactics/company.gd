@@ -77,7 +77,7 @@ func contact_row(y:int,c:Dictionary)->void:
   tx("已失守",1320,y+26,16,EMBER)
   line(1190,y+53,370)
   return
- tx("%d 兵"%c.men,1302,y+16,14,INK)
+ tx("%d 兵"%c.men,1284,y+16,14,INK)
  bar(Rect2(1193,y+32,87,10),c.hp/maxf(c.max,1.),UP if me else BLUE)
  tx("%d / %d"%[ceili(c.hp),ceili(c.max)],1288,y+36,13,DIM)
  if not me and not state.company.watch:
@@ -86,7 +86,7 @@ func contact_row(y:int,c:Dictionary)->void:
   btn("grant"+id,"收回" if c.grant else "授权",Rect2(1499,y+10,64,32),c.grant,
    ["收回指挥权" if c.grant else "授权守城","允许该盟友调用你在附近的普通部队守城。","你手动指挥过的部队仍保留 30 秒。"])
  var alarm:String="求援" if c.ping!=null and c.ping.help else "遇袭" if c.hurt else ""
- if alarm!="":tx(alarm,1354,y+16,13,EMBER)
+ if alarm!="":tx(alarm,1346,y+16,13,EMBER)
  if me:tx("本方",1501,y+27,16,LIGHT)
  line(1190,y+53,370)
 
