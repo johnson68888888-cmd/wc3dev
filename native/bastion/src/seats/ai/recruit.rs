@@ -38,7 +38,10 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         return;
     }
     let push = v.pvp() && v.pace.level >= 3;
-    let limit = if v.prolonged() {
+    let push_on = v.large_muster();
+    let limit = if push_on {
+        10
+    } else if v.prolonged() {
         7
     } else if push {
         4
@@ -52,7 +55,9 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     let enemy = Opposition::observe(v);
     let need = count < 6 || v.hurt && (!v.pvp() || count < 18);
     let research_requested = !need && study(v, p, &enemy);
-    let size = if v.prolonged() {
+    let size = if push_on {
+        180
+    } else if v.prolonged() {
         130
     } else if v.pvp() {
         90

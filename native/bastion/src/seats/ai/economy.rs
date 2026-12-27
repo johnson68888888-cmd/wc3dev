@@ -4,7 +4,10 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     let [gold, wood, g_limit, w_limit] = v.income;
     let stock = v.owner;
     let n = v.count(Building::HOUSE);
-    let expand = v.prolonged() && n < [28, 23, 31][v.doctrine()];
+    // Heavier batteries and reserve columns need more population in a
+    // prolonged siege. The smaller marksman force keeps its faster cadence.
+    let capacity = if v.offensives() >= 7 && stock.wood > 300 { [28, 30, 44] } else { [28, 23, 31] };
+    let expand = v.prolonged() && n < capacity[v.doctrine()];
     let building = |k| v.sites.iter().any(|b| b.k == k && !b.ready());
     let mills = v.count(MILL);
     let timber = stock.wood + wood * 5 - v.plan.demand[1] * 2;

@@ -53,8 +53,9 @@ impl Force<'_> {
         let m = v.plan;
         // An advanced keep repairs faster than a trickle of recruits can damage it.
         // Stage the next force at home until it can arrive together, with artillery.
-
-        let required = if v.prolonged() {
+        let required = if v.large_muster() {
+            [110, 120, 158][v.doctrine()]
+        } else if v.prolonged() {
             [88, 106, 123][v.doctrine()]
         } else if repulsed && v.owner.tech.level(Building::HOUSE) > 0 {
             [68, 78, 84][v.doctrine()]

@@ -165,6 +165,9 @@ impl<'a> View<'a> {
     pub fn prolonged(&self) -> bool {
         self.pvp() && self.pace.level >= 3 && self.offensives() >= [5, 8, 3][self.doctrine()]
     }
+    pub fn large_muster(&self) -> bool {
+        self.prolonged() && self.count(Building::HOUSE) > 31
+    }
     // Each leader chooses a stable opening, independently of order of execution and of combat rolls.
     pub fn doctrine(&self) -> usize {
         let s = &self.g.s;
