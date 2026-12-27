@@ -25,7 +25,7 @@ foreach ($mode in $Modes) {
             if ([DateTime]::UtcNow -gt $deadline) { throw 'GPU is in use.' }
             Start-Sleep -Milliseconds 500
         }
-        node experiments/godot-siege/exclusive.mjs $client --log-file $log --resolution 1920x1080 --disable-vsync `
+        node native/bastion/tools/quiet.mjs $client --log-file $log --disable-vsync `
             --quit-after 2000000 -- qa $folder company $mode *> (Join-Path $folder 'stdout.log')
         if ($LASTEXITCODE) { throw "Game failed. Inspect $log" }
     }

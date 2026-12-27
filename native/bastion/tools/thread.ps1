@@ -9,8 +9,8 @@ $log=Join-Path $folder ('worker-'+[guid]::NewGuid().ToString('N')+'.log')
 $info=[Diagnostics.ProcessStartInfo]::new('node')
 $info.UseShellExecute=$false
 $info.CreateNoWindow=$true
-foreach ($item in @('experiments/godot-siege/exclusive.mjs',$gamePath,'--log-file',$log,
- '--disable-vsync','--fullscreen','--quit-after','24000','--','qa',$folder,'quick','thread')){
+foreach ($item in @('native/bastion/tools/quiet.mjs',$gamePath,'--log-file',$log,
+ '--disable-vsync','--quit-after','24000','--','qa',$folder,'quick','thread')){
  $info.ArgumentList.Add($item)
 }
 $child=[Diagnostics.Process]::Start($info)

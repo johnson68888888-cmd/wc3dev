@@ -19,7 +19,7 @@ node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
 cargo test --release --locked --manifest-path native/bastion/Cargo.toml
 ./native/bastion/tools/portable.ps1
 $game = 'shots/godot-native/尸潮孤城-Godot.exe'
-node "$lab/exclusive.mjs" $game --fullscreen --disable-vsync -- qa "$PWD/shots/duel"
+node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/duel"
 ```
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
@@ -27,7 +27,10 @@ Close-up meshes are reduced from the full model and never across a texture seam 
 Animation textures hold one half-float texel per vertex and pose, with the normal folded into the fourth channel. Run art.mjs after changing that format.
 The loot chest is repainted from its original by tools/chest.mjs.
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was unwrapped again.
+Tests go through quiet.mjs: a 4K window beside the desktop that never covers the screen or takes the keyboard.
 Append `look` for fixed review cameras (`only=mass,five,moves,pace,country,loot,ring,lake,snow`).
+Append `ui` for a tour of every menu and panel (`only=menu,city,hero,siege`), and `wide` for a 4096 by 2160 window.
+The interface is drawn in `client/ui` (palette, frames, icons, seats) and follows the web client. glyphs.mjs exports its line icons.
 Use atlas.mjs only to rebake the shared terrain and ground.mjs for its materials, paths and meadows. Run art.mjs for changes to meshes, animations or sounds.
 The native client reads its own data/core/*.jsonl on launch. Packaging only stages those tables and the baked assets.
 Rebuild the portable client after a code change.
