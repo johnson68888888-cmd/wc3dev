@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync as read, readdirSync } from 'node:fs';
 import * as T from 'three';
-import { emit, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { emit, fine, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
 
@@ -78,16 +78,14 @@ function mountWeapon(model, child, p) {
   grip.add(child.scene);
   socket.add(grip);
 }
-function bake(key, part, url, m) {
-  const file = `${dir + url}.lod`;
-  const low = existsSync(file) ? read(file) : null;
+function bake(key, part, m) {
   const skills = m.special ?? [];
   const cycle = ['Walk', 'Attack', 'Death', 'Idle', ...skills];
   const death = m.animations.some((a) => a.name === 'Death');
   const anchors = [];
   const extra = new T.Group();
   extra.add(m.scene);
-  emit(key, part, low, cycle.length * 20, (cb) =>
+  emit(key, part, fine(part, 4500), cycle.length * 20, (cb) =>
     sample(m, cycle, 20, (i) => {
       if (!death) {
         const a = i >= 40 && i < 60 ? Math.min(1, (i - 40) / 13) : 0;
@@ -113,7 +111,7 @@ async function rig(u, stag, dst) {
     m.special = CAST_CLIPS;
   }
   m.anchors = sockets(u, m);
-  bake(u.key, m.parts[0], u.url, m);
+  bake(u.key, m.parts[0], m);
   m.anchors = null;
   paint(u.url, u.key);
   const gear = [];
@@ -123,7 +121,7 @@ async function rig(u, stag, dst) {
     const held = await getModel(id);
     mountWeapon(m, held, p);
     const key = `${u.key}-weapon${i}`;
-    bake(key, held.parts[0], id, m);
+    bake(key, held.parts[0], m);
     paint(id, key);
     u.gear.push(key);
   }
@@ -133,7 +131,7 @@ async function rig(u, stag, dst) {
       const file = u.url.startsWith('thornwood') ? 'color-5.jpeg' : 'color-4.png';
       texture(`units/${u.role}/${file}`, name, 512);
     } else palette(part.geometry, name, dst, u.url, i + 1);
-    bake(name, part, 'unused', m);
+    bake(name, part, m);
     geom[name].palette = !u.contract;
     u.gear.push(name);
   }

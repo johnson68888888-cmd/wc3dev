@@ -1,6 +1,6 @@
 # Each map owns its sky, terrain chunks and tree index. The camera and combat draw pools survive a map change.
 extends "res://field.gd"
-const HAZE:=[Color("#232b26"),Color("#66727f")]
+const HAZE:=[Color("#39443f"),Color("#7b8895")]
 const DRILL=preload("res://world/arena.gdshader")
 const GROUND=preload("res://world/soil.gdshader")
 const Spire=preload("res://world/spire.gd")
@@ -157,7 +157,7 @@ func outskirts(h:PackedFloat32Array)->void:
  for k in rings.size()-1:
   for i in n:
    var j:=(i+1)%n
-   ix.append_array([k*n+i,k*n+j,(k+1)*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i])
+   ix.append_array([k*n+i,(k+1)*n+i,k*n+j,k*n+j,(k+1)*n+i,(k+1)*n+j])
  var arrays:=[]
  arrays.resize(Mesh.ARRAY_MAX)
  arrays[Mesh.ARRAY_VERTEX]=a
@@ -170,6 +170,39 @@ func outskirts(h:PackedFloat32Array)->void:
  node.material_override=land
  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(node)
+
+# Scenery past the border: no shadows, no detail levels, no part in the rules.
+func fringe(h:PackedFloat32Array,tree:ArrayMesh)->void:
+ var random:=RandomNumberGenerator.new()
+ random.seed=span*31+atlas.sky
+ var half:=span*.5
+ var cells:={}
+ for i in 9500:
+  var p:=Vector2(random.randf_range(-1.,1.),random.randf_range(-1.,1.))*(half+74.)
+  var size:=random.randf_range(.72,1.25)
+  var turn:=random.randf()*TAU
+  var out:=maxf(absf(p.x),absf(p.y))-half
+  if out<1.2 or sin(p.x*.083+1.3*cos(p.y*.061))+cos(p.y*.077)<-.75:continue
+  var edge:=p.clamp(Vector2.ONE*-half,Vector2.ONE*half)
+  var y:float=h[int(edge.x+half)+int(edge.y+half)*(span+1)]
+  if y<-.05:continue
+  var k:=Vector2i(floori(p.x/64.),floori(p.y/64.))
+  if not cells.has(k):cells[k]=[]
+  cells[k].append(Transform3D(Basis(Vector3.UP,turn).scaled(Vector3.ONE*size),Vector3(p.x,y+out*.025,p.y)))
+ for row in cells.values():
+  var m:=MultiMesh.new()
+  m.transform_format=MultiMesh.TRANSFORM_3D
+  m.use_custom_data=true
+  m.mesh=tree
+  m.instance_count=row.size()
+  for j in row.size():
+   m.set_instance_transform(j,row[j])
+   m.set_instance_custom_data(j,Color(0.,1.,0.,0.))
+  var node:=MultiMeshInstance3D.new()
+  node.multimesh=m
+  node.material_override=pine
+  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  add_child(node)
 
 # The drill field lists its trees on disk. Only those inside the playable square can be felled.
 func drill_trees(actors,track:bool)->PackedFloat32Array:
@@ -194,6 +227,7 @@ func forest(actors,track:bool)->void:
  var drill:bool=atlas==null
  var stride:=6 if drill else 5
  var records:PackedFloat32Array=drill_trees(actors,track) if drill else actors.sim.trees()
+ if not drill:fringe(actors.world_h,tree)
  var cells:={}
  if not drill:trunks.resize(records.size()/5)
  for i in range(0,records.size(),stride):

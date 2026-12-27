@@ -15,9 +15,9 @@ void vertex() {
 }
 void fragment() {
  vec3 tex=texture(paint,UV).rgb;
- ALBEDO=tex;
+ ALBEDO=tex*.72;
  ROUGHNESS=.57;
  METALLIC=.29;
  float rim=pow(clamp(1.-dot(NORMAL,VIEW),0.,1.),2.);
- EMISSION=trim*(.03+.24*rim)+tex*.1;
+ EMISSION=trim*(.01+.12*rim)+tex*.03;
 }

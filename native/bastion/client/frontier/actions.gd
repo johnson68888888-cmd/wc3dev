@@ -29,9 +29,8 @@ func cancel()->void:
 func aim()->void:
  var w=game.world
  w.camera_update()
- if w.detail()!=w.previous_detail:
-  w.troops()
-  w.buildings(game.s.sites)
+ if w.stale():w.troops()
+ if w.far_halls!=(w.zoom>60.):w.buildings(game.s.sites)
  if ui.placing>=0:
   var off:Vector2=ui.dims(w.rules.buildings[ui.placing],ui.vertical)*.5
   ui.snap=(w.ground(ui.pointer)-off).round()+off

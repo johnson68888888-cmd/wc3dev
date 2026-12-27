@@ -6,6 +6,7 @@ const embers=preload("res://embers.gdshader")
 var batches:Dictionary={}
 var amounts:Dictionary={}
 var sprites:ShaderMaterial
+var smoke:ShaderMaterial
 var sparks:Dictionary={}
 var orbs:Dictionary={}
 var haze:Dictionary={}
@@ -39,6 +40,21 @@ func initialize(a)->void:
  sprites=ShaderMaterial.new()
  sprites.shader=ink
  group("air",QuadMesh.new(),sprites,768,false)
+ smoke=ShaderMaterial.new()
+ smoke.shader=preload("res://dust.gdshader")
+ group("dust",QuadMesh.new(),smoke,900,false)
+ var sod:=BoxMesh.new()
+ sod.size=Vector3(6.3,2.3,11.5)
+ sod.subdivide_width=11
+ sod.subdivide_depth=21
+ sod.subdivide_height=5
+ var soil:=ShaderMaterial.new()
+ soil.shader=preload("res://turf.gdshader")
+ for key in ["grass","dirt"]:soil.set_shader_parameter(key,raw_tile(a,key))
+ # The pivot sits on the grass, where the soldiers stand.
+ var lifted:=SurfaceTool.new()
+ lifted.append_from(sod,0,Transform3D(Basis.IDENTITY,Vector3(0.,-1.15,0.)))
+ group("sod",lifted.commit(),soil,2,true)
  for j in 4:
   var bone:="bone"+str(j)
   solid(a,bone,bone,"K24",Vector3(1.6,1.55,1.38),.2,16)
@@ -48,10 +64,22 @@ func initialize(a)->void:
  solid(a,"heart","boneSlug","boneSlug",Vector3(1.,.81,.62),.6,2)
  solid(a,"ivory","ramSpike","ramSpike",Vector3(1.56,1.42,1.1),.3,112)
  solid(a,"blood","thornSpire","thornSpire",Vector3(.52,.022,.05),.94,128)
+ solid(a,"lance","iceSpire","schist",Vector3(.62,.012,.035),.9,104)
  preload("res://jaw.gd").configure(self,a)
  solid(a,"tooth","thornSpire","ramSpike",Vector3(1.55,1.2,.86),.41,80)
 
+func raw_tile(a,key:String)->Texture2D:
+ var raw:=FileAccess.get_file_as_bytes(a.folder+key+".rgba")
+ var width:=roundi(sqrt(raw.size()*.25))
+ var img:=Image.create_from_data(width,width,false,Image.FORMAT_RGBA8,raw)
+ img.generate_mipmaps()
+ return ImageTexture.create_from_image(img)
+
+func puff(p:Vector3,size:float,tone:Vector3,cover:float)->void:
+ if cover>.01 and int(amounts.dust)<900:shape("dust",p,Basis.IDENTITY,Vector3(size,size,1.),tone,cover)
+
 func start(t:float)->void:
+ smoke.set_shader_parameter("clock",t)
  sprites.set_shader_parameter("clock",t)
  for k in batches:amounts[k]=0
  for o in orbs.values():o.visible=false
@@ -110,13 +138,13 @@ func burst(key:String,p:Vector3,time:float,c:Vector3,d:float,rise:=false)->void:
   var mm:=MultiMesh.new()
   mm.transform_format=MultiMesh.TRANSFORM_3D
   mm.mesh=QuadMesh.new()
-  mm.instance_count=780 if rise else 1200
+  mm.instance_count=420 if rise else 760
   mm.custom_aabb=AABB(-Vector3.ONE*25.,Vector3.ONE*50.)
   for i in mm.instance_count:mm.set_instance_transform(i,Transform3D.IDENTITY)
   var m:=ShaderMaterial.new()
   m.shader=embers
   m.set_shader_parameter("radius",d)
-  m.set_shader_parameter("energy",1.65)
+  m.set_shader_parameter("energy",1.05)
   m.set_shader_parameter("hue",c)
   m.set_shader_parameter("rise",rise)
   b.multimesh=mm

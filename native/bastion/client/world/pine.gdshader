@@ -5,6 +5,7 @@ render_mode cull_disabled;
 #include "res://world/foliage.gdshaderinc"
 uniform sampler2D pine : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform float seconds;
+uniform vec3 haze : source_color;
 varying vec2 base;
 varying float bare;
 varying float height;
@@ -27,8 +28,11 @@ void fragment(){
  float bark=smoothstep(.02,.09,c.r-c.g);
  vec3 ink=needles(smoothstep(.02,.3,brightness),base,height,bare);
  ink=mix(ink,c*vec3(.62,.55,.5),bark*.8);
- if(tundra)ink=mix(ink,vec3(.29,.37,.46),smoothstep(.12,.86,face)*(.42+.5*height));
- ALBEDO=ink*vis;
+ if(tundra)ink=mix(ink,vec3(.29,.37,.46),smoothstep(.34,.92,face+.5*(smoothstep(.02,.3,brightness)-.5))*(.3+.5*height));
+ // The forest beyond the border recedes with the land.
+ float remote=smoothstep(0.,72.,max(abs(base.x),abs(base.y))-span*.5);
+ ALBEDO=ink*vis*(1.-remote);
+ EMISSION=haze*remote;
  ROUGHNESS=.93;
  SPECULAR=.14;
 }

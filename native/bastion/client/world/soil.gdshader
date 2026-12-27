@@ -17,7 +17,8 @@ void vertex(){
 }
 void fragment(){
  vec2 x=p.xz;
- vec4 zones=texture(slopes,map_uv(x));
+ float beyond=max(abs(x.x),abs(x.y))-span*.5;
+ vec4 zones=texture(slopes,map_uv(x))*(1.-smoothstep(-1.,5.,beyond));
  float broad=turbulence(x*.088);
  float herbs=turbulence(x*.54+3.);
  vec2 warp=vec2(broad,herbs)-.5;
@@ -52,8 +53,7 @@ void fragment(){
  NORMAL=raised(NORMAL,VERTEX,top.a,.085*near*(1.-stone_mix)*(1.-wet)*(tundra?.4:1.));
  float vision_light=shade(x);
  // Past the playable edge the land recedes into haze instead of ending in a void.
- float beyond=max(abs(x.x),abs(x.y))-span*.5;
- float remote=smoothstep(0.,92.,beyond);
+ float remote=smoothstep(4.,78.,beyond);
  vision_light*=1.-remote;
  ALBEDO=ground*(rainy?.79:1.)*vision_light;
  EMISSION=vec3(.003,.004,.006)*(1.-vision_light)+haze*remote;

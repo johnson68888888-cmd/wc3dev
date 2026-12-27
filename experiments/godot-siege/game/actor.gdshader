@@ -39,12 +39,21 @@ void vertex(){
   VERTEX+=transpose(mat3(MODEL_MATRIX))*delta*backtime/max(.001,dot(MODEL_MATRIX[0].xyz,MODEL_MATRIX[0].xyz));
  }
  float encoded=single?0.:INSTANCE_CUSTOM.w;
+ // A list cut to the camera carries each soldier's own number. A full list keeps its order.
+ float slot=floor(encoded/16.);
+ encoded-=slot*16.;
+ if(slot<.5)slot=float(1+INSTANCE_ID%16);
  status=floor(encoded*.5);
  hit=encoded-2.*status;
- little=single?1.:mix(.78,1.15,fract(float(INSTANCE_ID)*.618));
+ little=single?1.:mix(.78,1.15,fract(slot*.618));
 }
 void fragment(){
  vec3 p=texture(paint,UV).rgb*tint*little;
+ if(!single){
+  // Pale plate keeps its shape in a dense line: the brightest paint is held down and the legs fall into shade.
+  float peak=max(p.r,max(p.g,p.b));
+  p*=mix(1.,.4,smoothstep(.2,.8,peak))*mix(.5,1.06,smoothstep(.05,1.45,local.y));
+ }
  ALBEDO=p;
  ROUGHNESS=.69;
  METALLIC=.13;

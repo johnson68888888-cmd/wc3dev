@@ -37,7 +37,8 @@ static func reduce(source:ArrayMesh)->ArrayMesh:
     face=[peak,ring[1],ring[0]]
    for p in face:
     out.append(p)
-    normal.append(n)
+    # Boughs droop flatter than these cones, so snow and sky light need the raised normal.
+    normal.append((n+Vector3.UP*.8).normalized())
     uv.append(coords[nearest(verts,p)])
  var data:=[]
  data.resize(Mesh.ARRAY_MAX)

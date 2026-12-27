@@ -2,6 +2,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync as read, writeFileSync as write } from 'node:fs';
+import { MeshoptSimplifier } from 'meshoptimizer';
 import * as T from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -14,7 +15,7 @@ export function destination(path) {
 
 globalThis.ProgressEvent = class extends Event {};
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-await MeshoptDecoder.ready;
+await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const a = new T.Vector3();
 const half = T.DataUtils.toHalfFloat;
 const geom = {};
@@ -26,8 +27,8 @@ for (let p = 0; p < bytes.length; ) {
   forms.set(bytes.subarray(p + 3, start).toString(), bytes.subarray(start, end));
   p = end;
 }
-async function getModel(name) {
-  const buf = read(`${src + name}.glb`);
+const getModel = (name) => parse(read(`${src + name}.glb`));
+async function parse(buf) {
   const len = buf.readUInt32LE(12);
   const o = JSON.parse(buf.subarray(20, 20 + len));
   delete o.materials;
@@ -62,8 +63,28 @@ function texture(file, name, w) {
       { windowsHide: true },
     );
 }
+/** Close-up triangles. The web's own coarse lists collapse across texture seams, which breaks the paint up close. */
+function fine(part, triangles) {
+  const { position, uv } = part.geometry.attributes;
+  const full = Uint32Array.from(part.geometry.index.array);
+  if (full.length <= triangles * 3) return full;
+  const flat = (attr, n) =>
+    Float32Array.from({ length: attr.count * n }, (_, i) => attr.getComponent((i / n) | 0, i % n));
+  return MeshoptSimplifier.simplifyWithAttributes(
+    full,
+    flat(position, 3),
+    3,
+    flat(uv, 2),
+    2,
+    [1, 1],
+    null,
+    triangles * 3,
+    0.05,
+  )[0];
+}
 function indices(part, b) {
   if (!b) return part.geometry.index.array;
+  if (b instanceof Uint32Array) return b;
   const len = b.readUInt32LE(0);
   const n = part.geometry.attributes.position.count;
   const out = n > 65536 ? new Uint32Array(len) : new Uint16Array(len);
@@ -126,8 +147,8 @@ function emit(key, part, idx, poses, generate) {
   const pos = new Float32Array(n * 3);
   const nor = new Float32Array(n * 3);
   const tex = new Float32Array(n * 2);
-  const width = Math.min(4096, n);
-  const rows = Math.ceil(n / width);
+  const rows = Math.ceil(n / 4096);
+  const width = Math.ceil(n / rows);
   const pixels = width * rows;
   const atlas = poses ? new Uint16Array(pixels * 8 * poses) : null;
   const mtx = new T.Matrix4();
@@ -164,4 +185,4 @@ function emit(key, part, idx, poses, generate) {
   console.log(key, n, ix.length / 3, poses, 'height', b.max.y - b.min.y);
 }
 
-export { emit, forms, geom, getModel, sample, texture };
+export { emit, fine, forms, geom, getModel, parse, sample, texture };

@@ -30,7 +30,7 @@ void fragment(){
  }else{
   c=c*.75*vec3(.95,.9,.8);
  }
- if(tundra)c=mix(c,vec3(.39,.48,.56),.9*smoothstep(-.05,.92,sky));
+ if(tundra)c=mix(c,vec3(.23,.285,.34),.85*smoothstep(.25,.95,sky));
  ALBEDO=c*fog;
  ROUGHNESS=.92;
  SPECULAR=.17;

@@ -67,6 +67,43 @@ func calamities()->void:
  await shot("five-wide")
  await leave()
 
+# One contact strip per ultimate: the whole move at a fixed stride.
+func moves()->void:
+ action("siege")
+ await frames()
+ action("five")
+ if not await enter("moves"):return
+ for n in 13:
+  await step(28 if n==0 else 6)
+  for i in 5:
+   game.siege_camera(i)
+   await frames(2)
+   await shot("move-%d-%02d"%[i,n])
+ await leave()
+
+# Frames per second with the camera down in the line, where the detailed bodies are drawn.
+func pace()->void:
+ action("mass")
+ if not await enter("pace"):return
+ await step(320)
+ for z in [14.,22.,29.5,31.]:
+  w.focus=Vector2(-57.,-3.)
+  w.zoom=z
+  game.controls.aim()
+  await frames(20)
+  var t:=Time.get_ticks_usec()
+  await frames(300)
+  print("MEASURE zoom=",z," fps=",roundi(300e6/(Time.get_ticks_usec()-t)))
+ await leave()
+
+func loot()->void:
+ action("mass")
+ if not await enter("loot"):return
+ await step(320)
+ var p:Array=game.s.items.ground[0].p
+ await view("loot",Vector2(p[0],p[1]),9.)
+ await leave()
+
 func land(map:int,id:String,sky:=0)->void:
  action("new")
  await frames()
@@ -101,6 +138,9 @@ func run(host,path:String)->void:
  await frames(4)
  if wants("mass"):await mass()
  if wants("five"):await calamities()
+ if picks.has("moves"):await moves()
+ if picks.has("pace"):await pace()
+ if picks.has("loot"):await loot()
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)
  if wants("snow"):await land(3,"snow",2)

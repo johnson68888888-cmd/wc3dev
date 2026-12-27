@@ -30,6 +30,8 @@ var ghost:=MeshInstance3D.new()
 var ghost_ink:=StandardMaterial3D.new()
 var fx:=[]
 var previous_detail:=-1
+var far_halls:=false
+var gathered:=Vector3(INF,INF,0.)
 var minimap:=ImageTexture.new()
 var sound:={}
 var last_sound:={}
@@ -134,7 +136,15 @@ func upload(node:MultiMeshInstance3D,buf:PackedFloat32Array)->void:
  m.buffer=buf
 
 func detail()->int:
- return 2 if zoom>92 else (1 if zoom>55 else 0)
+ return 2 if zoom>92 else (1 if zoom>30. else 0)
+
+# Close up, only the soldiers around the view are drawn. The margin covers their shadows and a short pan.
+func reach()->float:
+ return zoom*(.75+.65/sin(pitch))+12.
+
+func stale()->bool:
+ if detail()!=previous_detail:return true
+ return previous_detail==0 and (Vector2(gathered.x,gathered.y).distance_to(focus)>7. or reach()>gathered.z+5.)
 
 var hide_marks:=false
 
@@ -155,11 +165,13 @@ func troops()->void:
  loot.update(current)
  var lod:=detail()
  previous_detail=lod
+ gathered=Vector3(focus.x,focus.y,reach())
  for node in squads.values():node.visible=false
  for k in sim.active_batches():
   var buf:PackedFloat32Array=sim.batch(k)
   if buf.is_empty():continue
   if rules.units[k].wild!="core:none":visual.actor_marks(k,buf)
+  if lod==0:buf=sim.nearby(k,focus,gathered.z)
   for part in roster[k][lod]:
    if not squads.has(part):ensure_part(self,k,part)
    upload(squads[part],buf)
@@ -243,6 +255,7 @@ func plan(k:int,tier:=0)->Array:
  return pair
 
 func buildings(list:Array)->void:
+ far_halls=zoom>60.
  var live:={}
  for b in list:
   var v:=plan(b.k,b.tier)

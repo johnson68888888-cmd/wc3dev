@@ -26,6 +26,18 @@ impl Uploads {
         out.as_mut_slice().copy_from_slice(source);
         out.clone()
     }
+    /// Only what stands within `reach` of the camera's focus. The tag keeps a soldier's shade while the list changes.
+    pub fn nearby(source: &[f32], x: f32, z: f32, reach: f32) -> PackedFloat32Array {
+        let mut out = Vec::with_capacity(source.len());
+        for (i, row) in source.chunks_exact(16).enumerate() {
+            let (dx, dz) = (row[3] - x, row[11] - z);
+            if dx * dx + dz * dz <= reach * reach {
+                out.extend_from_slice(row);
+                *out.last_mut().unwrap() += 16. * (1 + i % 16) as f32;
+            }
+        }
+        out.into()
+    }
     pub fn active(&mut self, frame: &Frame) -> PackedInt32Array {
         let out = &mut self.active;
         if !out.as_slice().iter().copied().eq(frame.active_batches()) {

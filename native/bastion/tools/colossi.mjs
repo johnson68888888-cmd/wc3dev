@@ -1,10 +1,8 @@
 // Time is supplied by the running simulation. Only rig-local poses and weapon sockets are baked here.
-import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
 import { finger } from '../../../experiments/godot-siege/attachment.mjs';
-import { emit, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { emit, fine, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 
-const folder = 'games/bastion3d/src/assets/calamity/';
 function clips(m, seq) {
   let poses = 0;
   for (const c of seq) {
@@ -24,7 +22,7 @@ async function lord(data) {
   const m = await getModel(`calamity/${id}`);
   const { poses, bake } = clips(m, data.clips);
   data.gear = [];
-  emit(id, m.parts[0], read(`${folder + id}.lod`), poses, bake);
+  emit(id, m.parts[0], fine(m.parts[0], 16000), poses, bake);
   if (geom[id].rows * poses * 2 > 16384) throw Error(`Animation atlas too tall ${id}`);
   texture(`calamity/${id}/baseColor.jpeg`, id, 1536);
   if (!mounts[id]) return;
@@ -35,7 +33,7 @@ async function lord(data) {
   const q = new T.Quaternion();
   const scale = new T.Vector3();
   const world = new T.Matrix4();
-  emit(prop, held, read(`${folder + prop}.lod`), poses, (cb) =>
+  emit(prop, held, fine(held, 4500), poses, (cb) =>
     bake((frame) => {
       socket.matrixWorld.decompose(p, q, scale);
       world.compose(p, q, scale.setScalar(1)).multiply(held.matrixWorld);
@@ -54,8 +52,8 @@ async function hammer() {
     ['-mass', 'mass', 'prop'],
     ['-horizon', 'horizon', 'hand'],
   ]) {
-    emit(key + ext, rig.parts[0], body ? forms.get(`${key}-${body}`) : null, 80, animate);
-    emit(`hammer${ext}`, rig.parts[1], hand ? forms.get(`${key}-${hand}`) : null, 80, animate);
+    emit(key + ext, rig.parts[0], body ? forms.get(`${key}-${body}`) : fine(rig.parts[0], 4500), 80, animate);
+    emit(`hammer${ext}`, rig.parts[1], hand ? forms.get(`${key}-${hand}`) : fine(rig.parts[1], 1500), 80, animate);
   }
   texture('units/hammer-guard/color-1.jpeg', key, 768);
   texture('units/hammer-guard/color-6.png', 'hammer', 512);

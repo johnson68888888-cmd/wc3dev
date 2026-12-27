@@ -214,6 +214,14 @@ impl BastionSim {
         self.uploads.batch(&l.frame, index)
     }
     #[func]
+    fn nearby(&self, index: i32, focus: Vector2, reach: f32) -> PackedFloat32Array {
+        let source = match &self.live {
+            Some(l) => l.frame.batch(index),
+            None => self.core().batch(index),
+        };
+        upload::Uploads::nearby(source, focus.x, focus.y, reach)
+    }
+    #[func]
     fn felled(&mut self) -> PackedInt32Array {
         if let Some(l) = &self.live {
             return self.uploads.felled(l.frame.felled());

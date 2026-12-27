@@ -38,7 +38,8 @@ void fragment(){
   float crack=(1.-smoothstep(.0,.21,f))*smoothstep(1.,.31,r);
   mask=smoothstep(.97,.15,r+.08*d);
   gain=.16+crack*2.3+pow(1.-min(r,1.),3.);
-  blend=.93;
+  // A dying rupture must take its dark ground with it.
+  blend=.93*clamp(max(color.r,max(color.g,color.b))*2.5,0.,1.);
  }else if(k<2.5){
   float d=noise(3.25*p+vec2(seed,clock*.88))+.55*noise(p*6.4-seed+clock*.54);
   mask=smoothstep(1.,.22,length(p)+.42*(d-.9));

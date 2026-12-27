@@ -2,7 +2,16 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync as copy, existsSync, mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
-import { destination, emit, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import {
+  destination,
+  emit,
+  fine,
+  forms,
+  geom,
+  getModel,
+  sample,
+  texture,
+} from '../../../experiments/godot-siege/baker.mjs';
 import { colossi } from './colossi.mjs';
 import { visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
@@ -48,7 +57,6 @@ for (const key of roster.basic) {
   const u = troops.get(key);
   const m = await getModel(`models/${key}`);
   const hero = u.hero;
-  const lod = `${src}models/${key}.lod`;
   if (hero) {
     const spells = hero.skills
       .map((id) => rules.champion.spells.find((row) => row.key === id))
@@ -61,7 +69,7 @@ for (const key of roster.basic) {
     }
   }
   for (const [k, prop] of u.gear.entries()) await equip(m, rigs.get(key).props[k], prop);
-  bake(key, m.parts[0], !hero && existsSync(lod) ? read(lod) : null, m);
+  bake(key, m.parts[0], hero ? null : fine(m.parts[0], 3600), m);
 
   if (hero || u.glow) finish(key, 'units', hero ? rigs.get(key).bodyGlow : u.glow);
   for (const level of ['mass', 'horizon']) {
@@ -116,9 +124,9 @@ for (const key of ['fern', 'sedge', 'meadow', 'pebble', 'granite', 'scree']) {
   emit(`wild-${key}`, model.parts[0], null, 0);
   texture(`ground/${key}/BaseColor-0.webp`, `wild-${key}`, 512);
 }
-const chest = await getModel('relics/lootChest');
-emit('lootChest', chest.parts[0], null, 0);
-texture('relics/lootChest/BaseColor-0.webp', 'lootChest', 512);
+geom.lootChest = JSON.parse(read('art/relics/lootChest/near/mesh.json'));
+copy('art/relics/lootChest/near/mesh.bin', `${dst}lootChest.meshbin`);
+texture('relics/lootChest/near/color.webp', 'lootChest', 1152);
 // Keep clip boundaries in PCM. A seek into an MP3 can bleed into the adjacent strike.
 for (const atlas of ['combat', 'calamity', 'casts'])
   execFileSync(
