@@ -34,6 +34,7 @@ func _draw()->void:
   drops()
   cast_titles()
   target_marks()
+  herald_shade()
   if not state.company.watch:
    left_side()
    hero_tag()
@@ -130,6 +131,9 @@ func console_bar()->void:
  command_card()
 
 func selection()->void:
+ if state.count<2:
+  active_kind=-1
+  roll_row=0
  if state.orders.inspect!=null:enemy_card(state.orders.inspect)
  elif state.count>1 and not state.console.parties.is_empty():group_card()
  elif not site.is_empty():

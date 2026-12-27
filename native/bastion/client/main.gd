@@ -169,10 +169,8 @@ func enter()->void:
  world.show()
  world.load_land(JSON.parse_string(sim.summary()).trip)
  world.camera_update()
- hud.roster_page=0
  hud.company_open=true
  hud.tab=0
- hud.build_page=0
  hud.minimum=0
  hud.bag_page=0
  hud.topic=0

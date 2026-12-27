@@ -24,7 +24,6 @@ func cone(rect:Rect2)->Dictionary:
  return {"eye":triple(cam.global_position),"edges":edges}
 
 func select_at(p:Vector2,add:bool)->void:
- ui.roster_page=0
  var box:=Rect2(ui.origin,p-ui.origin).abs()
  if box.size.length()>6.:
   game.order({"op":"drag","window":cone(box.grow(2.)),"add":add})

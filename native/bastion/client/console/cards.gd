@@ -187,11 +187,27 @@ func group_card()->void:
  if lead.is_empty():return
  active_kind=int(lead.k)
  var x:=341.
- for p in state.console.parties:
-  var words:="%s %d"%[rules.units[p.k].name,p.n]
-  var w:=width_of(words,10)+13.
-  if x+w>970.:
-   tx("…",x+2,657,12,DIM)
+ var kinds:Array=state.console.parties
+ var labels:=kinds.map(func(p):return "%s %d"%[rules.units[p.k].name,p.n])
+ var widths:=labels.map(func(s):return width_of(s,10)+13.)
+ # A long row starts late enough to show the chosen kind.
+ var from:=0
+ var run:=0.
+ for i in kinds.size():
+  run+=widths[i]+8.
+  while run>600. and from<i:
+   run-=widths[from]+8.
+   from+=1
+  if int(kinds[i].k)==active_kind:break
+ if from>0:
+  chip("kind%d"%kinds[from-1].k,"‹",Rect2(x,647,16,20),false,[{"t":labels[from-1]}])
+  x+=20.
+ for i in range(from,kinds.size()):
+  var p:Dictionary=kinds[i]
+  var words:String=labels[i]
+  var w:float=widths[i]
+  if x+w>964.:
+   chip("kind%d"%p.k,"›",Rect2(x,647,16,20),false,[{"t":words}])
    break
   chip("kind%d"%p.k,words,Rect2(x,647,w,20),int(p.k)==active_kind,[{"t":words,"sub":"平均生命 %d%%"%roundi(100.*p.hp/maxf(p.max,1.)),
    "foot":"点击：切换子组（保留全部） · Ctrl 点击：只保留此类"}])

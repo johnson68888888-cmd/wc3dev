@@ -92,12 +92,6 @@ func action(id:String)->void:
     var show:bool=not ui.academy
     cancel()
     ui.academy=show
-   "prior_roster":ui.roster_page-=1
-   "next_roster":ui.roster_page+=1
-   "catalog":
-    cancel()
-    ui.tab=0
-    ui.build_page=(ui.build_page+1)%ceili(Ids.plans.size()/float(ui.PAGE))
    "upgrade","unload":game.order({"op":id})
    "abandon":
     game.order({"op":"abandon","key":ui.topic})

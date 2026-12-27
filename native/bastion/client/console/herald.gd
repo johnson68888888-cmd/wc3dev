@@ -8,7 +8,9 @@ const HERALD_MS=5600
 # The web's keys, shown in tips and on the card.
 const HOTKEYS={"move":"M","assault":"A","stop":"S","hold":"H","patrol":"P","all":"F2","hero":"F1","home":"Space","locate":"F","pause":"~","skip":"N",
  "repair":"T","upgrade":"U","remove":"Del","academy":"F3","tab0":"B","messages":"Enter","north":"Home","idle":".","save":"K","load":"L"}
+# The player's own keys once the settings page brings its table. Enter, Esc and Tab stay fixed.
 func key_of(id:String)->String:
+ if id!="messages" and has_method("key_text"):return call("key_text",{"locate":"focus"}.get(id,id))
  return HOTKEYS.get(id,"")
 
 # [clock, words, tone, place, whether it belongs to scouting]
@@ -139,25 +141,36 @@ func tell_realms(was:Dictionary)->void:
    proclaim("整片领地已拿下",name_text,[],"",true)
    scout("拿下整片%s！"%name_text,"good",Vector2(d.x,d.z))
 
-# The night's title in blood red. Good news comes in gold and without the dark edge.
-func herald_banner()->void:
- if herald.is_empty():return
+# How strongly the title shows now. It clears itself after its time.
+func herald_force()->float:
+ if herald.is_empty():return 0.
  var t:float=(Time.get_ticks_msec()-herald.start)/float(HERALD_MS)
  if game.qa and t<.9:t=.4
  if t>=1.:
   herald.clear()
-  return
+  return 0.
  again()
- var a:=clampf(minf(t/.1,(1.-t)/.2),0.,1.)
+ return clampf(minf(t/.1,(1.-t)/.2),0.,1.)
+
+# A breathing blood-dark edge. It lies under the panels, so the console stays readable while the horde comes.
+var blood:GradientTexture2D
+var haze:GradientTexture2D
+func herald_shade()->void:
+ var a:=herald_force()
+ if a<=0. or herald.won:return
+ if blood==null:
+  blood=radial([[0.,Color("#a3150b00")],[.52,Color("#a3150b00")],[.72,Color("#a3150b38")],[1.,Color("#120100d9")]])
+  haze=radial([[0.,Color("#1201008c")],[1.,Color("#12010000")]])
  seat(0,0)
- if not herald.won:
-  var red:=Color(.42,.03,.01,(.42+.1*sin(t*TAU*3.))*a)
-  var none:=Color(red,0.)
-  var side:=wide*.24
-  across(Rect2(0,0,side,tall),red,none)
-  across(Rect2(wide-side,0,side,tall),none,red)
-  grad(Rect2(0,0,wide,tall*.26),red,none)
-  grad(Rect2(0,tall*.5,wide,tall*.5),none,red)
+ var breath:=.86+.14*cos(Time.get_ticks_msec()/2400.*PI)
+ draw_texture_rect(blood,Rect2(-wide*.25,-tall*.25,wide*1.5,tall*1.4),false,Color(1,1,1,a*breath))
+ draw_texture_rect(haze,Rect2(wide*.08,tall*.25,wide*.84,210.),false,Color(1,1,1,a))
+
+# The night's title in blood red. Good news comes in gold and without the dark edge.
+func herald_banner()->void:
+ var a:=herald_force()
+ if a<=0.:return
+ seat(0,0)
  var x:=wide*.5
  var y:=tall*.25+16.
  var hush:=Color("#c9b795",a)
@@ -168,11 +181,11 @@ func herald_banner()->void:
  across(Rect2(x+half,y,100,1),Color(hush,.8*a),Color(hush,0.))
  var n:=63 if herald.won else 87
  var face_now:Font=title if herald.won else brush
- var ink:=Color("#ffdd00",a) if herald.won else Color("#b3170d",a)
+ var ink:=Color("#ffdd00",a) if herald.won else Color("#a3150b",a)
  y+=66.
  var w:=width_of(herald.title,n,face_now)
  var base:=Vector2(x-w*.5,y+n*.35)
- draw_string(face_now,base+Vector2(4,5),herald.title,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color(0,0,0,.85*a))
+ draw_string(face_now,base+Vector2(3.4,4.2),herald.title,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color("#120100",a))
  draw_string(face_now,base,herald.title,HORIZONTAL_ALIGNMENT_LEFT,-1,n,ink)
  if herald.kinds.is_empty():return
  y+=70.
@@ -184,9 +197,9 @@ func herald_banner()->void:
  for i in herald.kinds.size():
   tx(herald.kinds[i],at_x,y,27,bone,brush)
   at_x+=width_of(herald.kinds[i],27,brush)+17.
-  if i<herald.kinds.size()-1:jewel(at_x,y,4.,Color("#a3200f",a))
+  if i<herald.kinds.size()-1:jewel(at_x,y,4.,Color("#8e1a0c",a))
   at_x+=17.
- tx(herald.filler,at_x-6.,y+2.,13,Color("#8f7f76",a))
+ tx(herald.filler,at_x-6.,y+2.,13,Color("#8f7f76",a),title)
 
 # The last lines at the right edge. A line with a place takes the camera there.
 func chronicle_panel()->void:
@@ -294,6 +307,9 @@ func company_action(id:String)->bool:
    elif not site.is_empty():game.controls.tracking([site.x,site.z])
    elif game.s.count>0:game.controls.tracking(game.s.orders.center)
   "mend_all":mend_all()
+  "repair":
+   if not site.is_empty():return super(id)
+   mend_all()
   _:
    if id.begins_with("aide"):set_deputy(int(id.right(1)))
    elif id.begins_with("recall"):

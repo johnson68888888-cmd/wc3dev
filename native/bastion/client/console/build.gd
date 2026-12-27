@@ -1,5 +1,6 @@
 # The 4 × 4 card at the right: the building page with its tabs, a building's commands, the troops' orders.
 extends "res://console/cards.gd"
+# Core keys only. A building from a mod joins the group of its kind.
 const GROUPS={"经济":["house","saw","well","dock","warehouse"],"军事":["barracks","altar","mercenaryCamp"],
  "防御":["wall","swall","tower","ballista","catapult","frost","gate"],"辅助":["shop","brazier"],"奇迹":["lordAltar"],"常用":[]}
 const FAVORITES=["house","saw","wall","swall","tower","ballista","barracks","altar","shop","brazier","frost","gate"]
@@ -15,11 +16,12 @@ var build_tab:="常用"
 var favorites:=[]
 
 func load_tastes()->void:
+ tastes_read=true
  favorites=FAVORITES.duplicate()
  if game.qa or not FileAccess.file_exists(TASTES):return
  var kept=JSON.parse_string(FileAccess.get_file_as_string(TASTES))
  if not kept is Dictionary:return
- if kept.get("favorites") is Array:favorites=kept.favorites.filter(func(k):return k is String and Ids.places.has("core:"+k)).slice(0,BUILD_LIMIT)
+ if kept.get("favorites") is Array:favorites=kept.favorites.filter(func(k):return k is String and (Ids.places.has("core:"+k) or Ids.places.has(k))).slice(0,BUILD_LIMIT)
  if GROUPS.has(kept.get("tab","")):build_tab=kept.tab
 
 func keep_tastes()->void:
@@ -27,9 +29,23 @@ func keep_tastes()->void:
  var f:=FileAccess.open(TASTES,FileAccess.WRITE)
  if f:f.store_string(JSON.stringify({"favorites":favorites,"tab":build_tab}))
 
+func plan_key(k:int)->String:
+ return rules.buildings[k].uid.trim_prefix("core:")
+
+func plan_id(key:String)->int:
+ return Ids.places.get("core:"+key,Ids.places.get(key,-1))
+
 func build_list()->Array:
- if favorites.is_empty() and build_tab!="常用":load_tastes()
- return favorites if build_tab=="常用" else GROUPS[build_tab]
+ if favorites.is_empty() and not tastes_read:load_tastes()
+ var out:=[]
+ for key in favorites if build_tab=="常用" else GROUPS[build_tab]:
+  if plan_id(key)>=0:out.append(plan_id(key))
+ if build_tab!="常用":
+  for k in Ids.plans:
+   if rules.buildings[k].uid.begins_with("core:"):continue
+   if FAMILY[fort_kind(k,rules.buildings[k])]==build_tab:out.append(k)
+ return out.slice(0,BUILD_LIMIT)
+const FAMILY={"城墙":"防御","防御建筑":"防御","军事建筑":"军事","经济建筑":"经济","奇迹建筑":"奇迹","辅助建筑":"辅助"}
 
 func nothing_picked()->bool:
  return state.count==0 and site.is_empty() and state.orders.inspect==null
@@ -55,11 +71,8 @@ func command_card()->void:
 
 # ---- What can be built.
 func build_card()->void:
- if favorites.is_empty() and build_tab=="常用" and not tastes_read:
-  tastes_read=true
-  load_tastes()
  var list:=build_list()
- for i in list.size():command_icon(i,Ids.site(list[i]),true,DIGITS[i])
+ for i in list.size():command_icon(i,int(list[i]),true,DIGITS[i])
  if list.is_empty():
   tx("右键其他分类的建筑",DECK.get_center().x,740,12,DIM,body,true)
   tx("加入常用",DECK.get_center().x,758,12,DIM,body,true)
@@ -86,7 +99,7 @@ func turn_tab(i:int)->void:
  tab=0
 
 func toggle_favorite(k:int)->void:
- var key:String=rules.buildings[k].uid.trim_prefix("core:")
+ var key:=plan_key(k)
  var name_text:String=rules.buildings[k].name
  if favorites.has(key):
   if placing==k and build_tab=="常用":game.controls.cancel()
@@ -178,7 +191,7 @@ func command_icon(i:int,k:int,build:bool,key:="")->void:
   var h:={"t":("复活" if revive else "")+d.name,"key":key,"cost":[cost.gold,cost.wood,d.seconds,0 if build else d.pop],"lines":plan_lines(k) if build else fighter_lines(k)}
   if need!="":h.need=[need]
   elif poor:h.need=["资源不足"]
-  if build:h.foot="右键移出常用" if favorites.has(d.uid.trim_prefix("core:")) else "右键加入常用"
+  if build:h.foot="右键移出常用" if favorites.has(plan_key(k)) else "右键加入常用"
   help=[h]
  var box:=open_cell(i,id,help,live,on)
  if build and not live:buttons.back()[1]="shut%d"%k
@@ -270,7 +283,13 @@ func company_action(id:String)->bool:
  elif id.begins_with("kind"):
   var k:=int(id.substr(4))
   if Input.is_key_pressed(KEY_CTRL):game.order({"op":"filter","k":k})
-  else:active_kind=k
+  else:
+   active_kind=k
+   var data:=roster()
+   for j in range(0,data.size(),ROLL):
+    if int(data[j+1])==k:
+     roll_row=floori(j/float(ROLL*PER))
+     break
  elif id.begins_with("member"):
   var who:=int(id.substr(6))
   if Input.is_key_pressed(KEY_CTRL):
@@ -295,8 +314,36 @@ func secondary(id:String,e:InputEventMouseButton)->bool:
    return true
  return false
 
+# The web's keys, until the settings page's table reads them. Nothing calls this once `key_text` exists.
+func web_key(e:InputEventKey)->bool:
+ var act:Callable=game.controls.action
+ if e.keycode==KEY_PERIOD and e.shift_pressed:
+  act.call("idle_all")
+  return true
+ if e.ctrl_pressed or e.shift_pressed:return false
+ var own:bool=not site.is_empty() and game.s.count==0
+ match e.keycode:
+  KEY_F2:act.call("all")
+  KEY_SPACE:act.call("alert")
+  KEY_QUOTELEFT:act.call("pause")
+  KEY_F:act.call("locate")
+  KEY_T:act.call("repair")
+  KEY_K:act.call("save")
+  KEY_L:act.call("load")
+  KEY_PERIOD:act.call("idle")
+  KEY_U when own:act.call("upgrade")
+  KEY_DELETE when own:act.call("remove")
+  KEY_Z,KEY_X,KEY_G,KEY_Y when own and tab==1:
+   var into:=cell([KEY_Z,KEY_X,KEY_G,KEY_Y].find(e.keycode)).get_center()
+   var hire:=hit(into+Vector2((wide-1600.)*.5,tall-900.).round())
+   if not hire.begins_with("train"):return false
+   act.call(hire)
+  _:return false
+ return true
+
 # Keys that belong to the console alone.
 func console_key(e:InputEventKey)->bool:
+ if not has_method("key_text") and web_key(e):return true
  var act:Callable=game.controls.action
  match e.keycode:
   KEY_ENTER,KEY_KP_ENTER:act.call("messages")
@@ -316,7 +363,7 @@ func console_key(e:InputEventKey)->bool:
     if i<0 or e.ctrl_pressed or not build_shown() or i>=build_list().size():return false
     # A squad on this digit comes first.
     if i<9 and game.s.orders.groups[i]>0:return false
-    var k:=Ids.site(build_list()[i])
+    var k:int=build_list()[i]
     var need:=barrier(rules.buildings[k],k,true,false)
     if need=="":act.call("build%d"%k)
     else:say(need,"warn")
