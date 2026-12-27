@@ -4,7 +4,7 @@ const Ids=preload("res://identity.gd")
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
- live_qa=args.has("thread") or args.has("campaign") or args.has("lineup")
+ live_qa=args.has("thread") or args.has("campaign") or args.has("lineup") or args.has("company")
  if qa:slot=args[1].path_join("qa-save.v9")
  if not load_catalog():return
  levels=catalog.levels
@@ -40,6 +40,7 @@ func _ready()->void:
   if args.has("thread"):script_path="res://thread_qa.gd"
   if args.has("campaign"):script_path="res://qa/campaign.gd"
   if args.has("lineup"):script_path="res://qa/lobby.gd"
+  if args.has("company"):script_path="res://qa/company.gd"
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])

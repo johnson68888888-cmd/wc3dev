@@ -19,6 +19,8 @@ mod game;
 mod gear;
 mod hero;
 mod kinds;
+#[cfg(any(test, feature = "league"))]
+pub mod league;
 mod local;
 mod march;
 mod math;

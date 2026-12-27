@@ -33,7 +33,7 @@ impl State {
         json!({"id":id,"p":cfg.spawn,"hp":hp,"max":max,"men":troops,
             "hurt":hurt,"grant":id.in_set(self.seats[self.acting].grants),"ping":ping,"dead":seat.eliminated})
     }
-    fn result(&self, cfg: &Slot) -> Value {
+    pub(crate) fn result(&self, cfg: &Slot) -> Value {
         let id = cfg.id;
         let a = &self.seats[id];
         let pending = self.units.iter().filter(|u| !u.alive() && u.age == 0);

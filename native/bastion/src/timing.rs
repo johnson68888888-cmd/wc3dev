@@ -46,6 +46,10 @@ impl Timing {
             row.1[k] += start.elapsed().as_nanos() as u64
         }
     }
+    #[cfg(any(test, feature = "league"))]
+    pub(crate) fn drain_ai(&mut self) -> impl Iterator<Item = (u32, u64)> + '_ {
+        self.rows.drain(..).map(|(t, row)| (t, row[AI]))
+    }
     pub fn csv(&self) -> String {
         let mut csv = format!("tick,{},logic_us,step_us\n", COLUMNS.join(","));
         for (t, row) in &self.rows {

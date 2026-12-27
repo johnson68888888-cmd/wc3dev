@@ -18,7 +18,7 @@ pub struct Description {
     pub seed: u32,
     pub biome: String,
 }
-#[derive(Serialize, Deserialize, Clone, Copy)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
 pub struct Expedition {
     #[serde(with = "crate::kinds::fixed::lands")]
     pub key: usize,

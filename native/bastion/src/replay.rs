@@ -1,4 +1,5 @@
 //! The recording stores the initial match and accepted human orders. All non-human controllers run again.
+mod resume;
 use crate::audit::{Checkpoint, Probe, Report};
 use crate::research::Answer;
 use crate::{Session, game::Sim, model::*, orders::Stamped, persistence, seats::Mode};
@@ -85,6 +86,16 @@ impl Sim {
         r: &Rules,
         text: &str,
         range: Option<RangeInclusive<u32>>,
+        after: impl FnMut(&Sim),
+    ) -> Result<(Self, Option<String>), String> {
+        self.reconstruct_from(r, text, range, None, after)
+    }
+    fn reconstruct_from(
+        &self,
+        r: &Rules,
+        text: &str,
+        range: Option<RangeInclusive<u32>>,
+        saved: Option<&str>,
         mut after: impl FnMut(&Sim),
     ) -> Result<(Self, Option<String>), String> {
         persistence::check_header(r, text).map_err(|e| e.replace("存档", "回放"))?;
@@ -95,11 +106,14 @@ impl Sim {
             data: self.data.clone(),
             ..Sim::default()
         };
+        record.orders.sort_by_key(Stamped::key);
         record.open(&mut g, r)?;
+        if let Some(saved) = saved {
+            record.resume(&mut g, r, saved)?;
+        }
         g.probe = range.map(Probe::new);
         g.inspect_phase("opening");
-        record.orders.sort_by_key(Stamped::key);
-        let mut orders = record.orders.as_mut_slice();
+        let mut orders = &mut record.orders[g.history.orders.len()..];
         while g.s.step <= record.until {
             let step = g.s.step + 1;
             let n = orders.partition_point(|c| c.step <= step);
