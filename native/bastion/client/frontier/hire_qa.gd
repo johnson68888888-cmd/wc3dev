@@ -52,6 +52,9 @@ func place(k:int)->bool:
  click(w.pixel(p))
  await play(int(w.rules.buildings[k].seconds*20)+2)
  var valid:bool=game.s.sites.size()==n+1 and game.selected().get("k",-1)==k
+ # Without the worker the fixture selects what it laid out; the page follows a real selection only.
+ game.selection_tab()
+ await frames()
  check(valid,"place %d at %s"%[k,p])
  if not valid:print("site reason ",game.hud.toast," snap=",game.hud.snap)
  return valid

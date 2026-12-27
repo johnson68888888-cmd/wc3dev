@@ -47,10 +47,11 @@ impl Sim {
             self.s.emit(Event::Explosion(m.dst));
         } else if let Some(&i) = self.near.index_of(&m.id)
             && self.s.enemy(self.s.units[i].seat)
-            && (m.kind == Projectile::Snipe && self.s.seats[self.s.acting].tech.active(crate::research::PIERCE)
-                || self.s.streams.combat.unit() >= r.units[self.s.units[i].k].evade)
         {
-            if m.kind.hero() {
+            let sure = m.kind == Projectile::Snipe && self.s.seats[self.s.acting].tech.active(crate::research::PIERCE);
+            if !sure && self.s.streams.combat.unit() < r.units[self.s.units[i].k].evade {
+                self.s.emit(Event::Evaded(self.s.units[i].pos));
+            } else if m.kind.hero() {
                 self.hero_hit(r, i, m)
             } else {
                 credit = u32::from(self.s.seats[self.s.acting].tech.munition(
@@ -244,8 +245,11 @@ impl Sim {
             if !self.s.teams.hostile(u.seat, target.seat)
                 || !target.alive()
                 || u.pos.dist2(target.pos) > math::square(reach + 0.8)
-                || self.s.streams.combat.unit() < stats.evade
-            {
+                {
+                return;
+            }
+            if self.s.streams.combat.unit() < stats.evade {
+                self.s.emit(Event::Evaded(target.pos));
                 return;
             }
             let factor = if target.hero() { self.as_seat(target.seat, |g| g.hero_defend(r, u)) } else { 1. };

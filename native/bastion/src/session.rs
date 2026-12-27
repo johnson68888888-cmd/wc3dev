@@ -1,5 +1,5 @@
 //! Typed, engine-free entry points shared by the interactive client, replay checks and native benchmarks.
-use crate::{game::Sim, model::*, view::View, world::ARENA};
+use crate::{game::Sim, model::*, probe::Placement, view::View, world::ARENA};
 use glam::Vec3;
 use std::{path::PathBuf, time::Instant};
 
@@ -48,6 +48,28 @@ impl Session {
     }
     pub fn check_site(&self, key: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
         self.game.placement(&self.rules, Building::at(key), P(x, z), vertical)
+    }
+    pub fn judge(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> crate::probe::Verdict {
+        self.game.judge(&self.rules, Building::at(k), P(p[0], p[1]), P(q[0], q[1]), vertical)
+    }
+    pub fn grove(&self, p: [f32; 2]) -> (usize, i32) {
+        self.game.grove(P(p[0], p[1]), &self.rules)
+    }
+    pub fn realm(&self) -> Vec<u8> {
+        self.game.realm(&self.rules)
+    }
+    pub fn rings(&self, hover: u32, out: &mut Vec<f32>) {
+        let pads = crate::local::pads(&self.game, &self.rules).collect::<Vec<_>>();
+        crate::overlay::rings(&self.rules, &self.view.survey.actors, &pads, &self.game.ui, hover, out)
+    }
+    pub fn bars(&self, mode: i32, out: &mut Vec<f32>) {
+        crate::overlay::bars(&self.view.survey.actors, mode, out)
+    }
+    pub fn whereabouts(&self, id: u32) -> Option<[f32; 2]> {
+        self.view.survey.actors.iter().find(|u| u.id == id && u.visible).map(|u| [u.pos.0, u.pos.1])
+    }
+    pub fn chosen(&self) -> Vec<i32> {
+        self.game.ui.report(&self.view.survey.actors)
     }
     pub fn profile(&mut self, on: bool) {
         self.game.timings.record(on)
@@ -171,7 +193,6 @@ impl View {
     pub fn batch(&self, index: i32) -> &[f32] {
         match index {
             -1 => &self.tracers,
-            -2 => &self.spots,
             -3 => &self.dots,
             -4 => &self.fires,
             -5 => &self.flags,

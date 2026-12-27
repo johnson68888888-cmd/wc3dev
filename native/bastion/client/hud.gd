@@ -4,8 +4,8 @@ var snap:=Vector2.ZERO
 var denied:=""
 var drag:=false
 var origin:=Vector2.ZERO
-var ping:=Vector2.ZERO
-var ping_until:=0
+# The camera stays with the selection.
+var trailing:=false
 
 var draw_us:=0
 var panel_us:=0
@@ -30,8 +30,6 @@ func _draw()->void:
   watch_events()
   rove()
   if clear_view and not game.dialog and not academy:return
-  ground_marks()
-  order_marks()
   if placing<0 and not drag:outpost_marks()
   drops()
   cast_titles()
@@ -59,31 +57,13 @@ func _draw()->void:
  draw_us=Time.get_ticks_usec()-started
  seat(0,0)
 
-func ground_marks()->void:
- for b in state.sites:
-  var d:=plan_for(b.k,b.tier)
-  var p:=Vector2(b.x,b.z)
-  var live:bool=b.progress>=1.
-  if b.id==state.selected:outline(p,dims(d,b.vertical),LIGHT)
-  if not live or b.hp<b.max or b.id==state.selected:
-   var pt:Vector2=map_view.pixel(p,d.height*(.19+.81*b.progress)+.34)
-   bar(Rect2(pt.x-41,pt.y,82,9),b.hp/b.max if live else b.progress,(Prefs.tint("good") if b.own else BLUE if b.ally else Prefs.tint("bad")) if live else WARM)
-  if b.id==state.selected and b.rally!=null:
-   var end:Vector2=map_view.pixel(Vector2(b.rally[0],b.rally[1]))
-   draw_dashed_line(map_view.pixel(p),end,GOLD,2.)
-   jewel(end.x,end.y,7,LIGHT)
- if placing>=0:
-  var msg:=preview_wall(snap,placing,denied)
-  var x:=clampf(pointer.x,160.,wide-160.)
-  var y:=clampf(pointer.y+46,100.,tall-310.)
-  draw_rect(Rect2(x-135,y-18,270,36),Color("#0e0b09ed"))
-  tx(msg,x,y,16,UP if denied.is_empty() else EMBER,body,true)
- if drag:
-  var rec:=Rect2(origin,pointer-origin).abs()
-  draw_rect(rec,Color("#a3e2a82b"))
-  draw_rect(rec,UP,false,1.)
- var t:float=(ping_until-Time.get_ticks_msec())/550.
- if t>0.:draw_arc(map_view.pixel(ping),7.+t*17.,0.,TAU,36,EMBER if hostile_ping else UP,2.,true)
+func follow_on()->bool:
+ return trailing
+
+# The pointer has left the spot of the press far enough to mean a box.
+func boxing()->bool:
+ var d:=(pointer-origin).abs()
+ return d.x>=13.3 or d.y>=13.3
 
 func console_shell()->void:
  bottom()

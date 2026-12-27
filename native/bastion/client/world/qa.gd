@@ -57,7 +57,7 @@ func inspect_map(key:int)->bool:
  check(w.focus.distance_to(Vector2(.22,-.2)*d.n)<1.,"minimap "+str(key))
  hotkey(KEY_SPACE)
  await frames()
- check(w.focus.distance_to(ui.home)<2.,"F2")
+ check(w.focus.distance_to(ui.home)<2.,"home key")
  if key==5:check(game.save_game(),"saved vast")
  if key==6:
   hotkey(KEY_L)

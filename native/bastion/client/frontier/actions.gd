@@ -21,14 +21,14 @@ func cancel()->void:
  mini_drag=false
  pan=false
  orbiting=false
- if game.world:game.world.ghost.hide()
+ if game.world:game.world.signs.hold(-1,Vector2.ZERO,Vector2.ZERO,false)
  ui.queue_redraw()
 
 func aim()->void:
  var w=game.world
  w.camera_update()
  if w.stale():w.troops()
- if w.far_halls!=(w.zoom>60.):w.buildings(game.s.sites)
+ if w.far_halls!=(w.zoom>w.PLAIN):w.buildings(game.s.sites)
  if ui.placing>=0:
   var off:Vector2=ui.dims(w.rules.buildings[ui.placing],ui.vertical)*.5
   ui.snap=(w.ground(ui.pointer)-off).round()+off
@@ -36,8 +36,8 @@ func aim()->void:
    var v:Vector2=ui.snap-ui.start_wall
    if v.length_squared()>.5:ui.vertical=absf(v.y)>absf(v.x)
    ui.snap=ui.start_wall
-  ui.denied=w.sim.check_site(ui.placing,ui.snap.x,ui.snap.y,ui.vertical)
-  w.preview(ui.placing,ui.snap,ui.denied.is_empty(),ui.vertical)
+  w.signs.hold(ui.placing,ui.start_wall if ui.laying else ui.snap,ui.snap,ui.vertical)
+  ui.denied=w.signs.plan.reason
  ui.queue_redraw()
 
 func ability(slot:int)->void:
@@ -131,9 +131,15 @@ func action(id:String)->void:
      ui.tab=int(id.right(1))
     elif id.begins_with("speed"):
      game.set_speed(int(id.right(1)))
+     ui.say("速度 ×%s"%String.num(ui.SPEEDS[int(id.right(1))]))
     elif id.begins_with("build"):
+     # The same key puts it back.
+     var k:=int(id.substr(5))
+     var again:bool=ui.placing==k
      cancel()
-     ui.placing=int(id.substr(5))
+     if again:return
+     game.order({"op":"clear"})
+     ui.placing=k
      aim()
     elif id.begins_with("roster"):
      game.order({"op":"filter","k":int(id.substr(6))})

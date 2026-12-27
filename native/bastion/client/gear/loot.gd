@@ -35,6 +35,7 @@ func loot_tip(g:Dictionary)->Dictionary:
 func plate_rank(g:Dictionary)->int:
  return 45 if g.set!=null else int(g.q)*10
 
+# Names stand over the finer drops by themselves, over the rest while Alt is held or the pointer is on them.
 func drops()->void:
  slot_boxes.clear()
  loot_banner()

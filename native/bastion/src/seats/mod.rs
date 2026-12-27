@@ -79,6 +79,10 @@ impl State {
     pub fn guards(&self) -> SeatId {
         self.mode.guards.expect("guard source")
     }
+    /// Every seat the viewer fights, one bit each.
+    pub fn foes(&self) -> u32 {
+        self.teams.foes(self.acting).into()
+    }
     pub fn enemy(&self, owner: SeatId) -> bool {
         self.teams.hostile(self.acting, owner)
     }

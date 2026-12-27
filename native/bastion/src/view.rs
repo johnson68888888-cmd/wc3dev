@@ -7,14 +7,12 @@ use serde_json::{Value, json};
 /// How the player wants units marked. Presentation only, never part of a save.
 #[derive(Clone, Copy, serde::Deserialize)]
 pub struct Style {
-    /// 0 the hurt and the chosen, 1 everyone, 2 heroes only.
-    pub bars: u8,
     pub friend: [u8; 3],
     pub foe: [u8; 3],
 }
 impl Default for Style {
     fn default() -> Self {
-        Self { bars: 0, friend: [123, 230, 255], foe: [255, 71, 45] }
+        Self { friend: [123, 230, 255], foe: [255, 71, 45] }
     }
 }
 #[derive(Default)]
@@ -22,7 +20,6 @@ pub struct View {
     pub style: Style,
     pub batches: Vec<Vec<f32>>,
     pub tracers: Vec<f32>,
-    pub spots: Vec<f32>,
     pub flags: Vec<f32>,
     pub dots: Vec<f32>,
     pub fires: Vec<f32>,
@@ -104,42 +101,6 @@ impl View {
         if g.s.combined() && u.seat.in_set(g.s.teams.bases) {
             self.ribbon(&g.s, u, y, d.height * sc);
         }
-        let marked = perch == 0. && g.marked(u);
-        let bar = match self.style.bars {
-            1 => true,
-            2 => u.hero(),
-            _ => {
-                let struck = u.hit > 0 && tick - u.hit < 40 || u.hp < u.max && g.s.friendly(u.seat);
-                marked || g.ui.inspect == u.id || u.hero() || u.k == KING || struck
-            }
-        };
-        if marked || bar {
-            self.spots.extend_from_slice(&[
-                u.prev.0 - pos.0,
-                0.,
-                0.,
-                pos.0,
-                0.,
-                1.,
-                0.,
-                y,
-                u.prev.1 - pos.1,
-                0.,
-                1.,
-                pos.1,
-                u.hp / u.max,
-                if marked { (d.body * 1.55).max(1.) } else { 0. },
-                if g.s.acting == u.seat {
-                    1.
-                } else if g.s.friendly(u.seat) {
-                    2.
-                } else {
-                    -1.
-                },
-                // A chosen unit keeps its ring when its bar is off.
-                if bar { d.height * sc } else { -1. },
-            ]);
-        }
         if !u.asleep {
             self.dots.extend_from_slice(&[pos.0, pos.1, u.seat.0 as f32]);
         }
@@ -153,7 +114,6 @@ impl View {
         self.dots.clear();
         self.survey.actors.clear();
         self.tracers.clear();
-        self.spots.clear();
         self.flags.clear();
         if g.s.combined() {
             self.standards(g, r)
@@ -162,6 +122,7 @@ impl View {
         for u in &g.s.units {
             self.actor(g, r, u, 0.)
         }
+        g.mark_deputies(&mut self.survey.actors);
         for b in &g.s.sites {
             for j in 0..b.crew.len() {
                 let (u, y) = b.sentry(r, &g.s.seats[b.seat].tech, j);
@@ -223,7 +184,7 @@ impl Sim {
                 json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
    "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
-   "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len()})
+   "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
             })
             .collect();
         roster.clear();
@@ -232,6 +193,7 @@ impl Sim {
         let mut max = 0.;
         let mut n = 0;
         let mut first = Value::Null;
+        let mut led = false;
         let mut muster = console::Muster::default();
         let mut groups = crate::tactics::Roster::default();
         let mut foes = 0;
@@ -256,7 +218,10 @@ impl Sim {
                 muster.include(u, index);
                 hp += u.hp;
                 max += u.max;
-                if n == 0 {
+                // A mixed company shows the card of the kind the player turned to.
+                let lead = !led && self.ui.lead == Some(u.k);
+                if n == 0 || lead {
+                    led |= lead;
                     first = self.dossier(r, u)
                 }
                 n += 1;

@@ -147,7 +147,7 @@ fn formation_routes_share_one_field_around_a_wall() {
     for i in 0..36 {
         g.s.spawn(&r, g.s.acting, UnitKind::RANGER, P(-12. + (i % 6) as f32, 10. + (i / 6) as f32), false)
     }
-    g.rampart(&r, Building::WOOD, P(0.5, 3.5), P(0.5, 20.5)).unwrap();
+    g.rampart(&r, Building::WOOD, P(0.5, 3.5), P(0.5, 20.5), false).unwrap();
     send(&mut g, &r, json!({"op":"all"}));
     send(&mut g, &r, json!({"op":"move","p":[17,12]}));
     run(&mut g, &r, 420);
@@ -195,7 +195,7 @@ fn recruits_use_the_side_lane_if_the_normal_exit_looks_through_a_wall() {
     let ahead = r.build.rally_ahead;
     let goal = door.offset(0., ahead);
     assert_eq!(g.field.exit(seat, door, 0., ahead), Some(goal));
-    g.rampart(&r, Building::WOOD, P(-5.5, 8.5), P(6.5, 8.5)).unwrap();
+    g.rampart(&r, Building::WOOD, P(-5.5, 8.5), P(6.5, 8.5), false).unwrap();
     assert!(g.field.free(goal));
     let alternate = g.field.exit(seat, door, 0., ahead).unwrap();
     assert_ne!(alternate, goal);

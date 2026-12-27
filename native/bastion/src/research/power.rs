@@ -99,6 +99,7 @@ impl Knowledge {
             bonus = (bonus - r.studies.fx.pierce.armor).max(-d.armor)
         }
         u.wound(r, tick, r.damage(m.damage, m.attack, d, bonus), false, out);
+        out.sharpen(m.critical);
         match m.kind {
             Projectile::Bolt if self.active(BARB) => u.barb = tick + ticks(r.studies.fx.barb.time),
             Projectile::Flame | Projectile::Mortar | Projectile::Incendiary => u.burn = ticks(r.burn.dur),

@@ -92,7 +92,7 @@ fn same_preview_same_rejection() {
     assert!(reply(&mut s, id).error.is_empty());
     assert!(!reply(&mut s, rejected).error.is_empty());
     assert_eq!(s.frame.tick, 0);
-    assert_eq!(s.check_site(crate::kinds::Building::HOUSE.index(), -58.5, -70.5, false), Err("地块已被占用"));
+    assert_eq!(s.check_site(crate::kinds::Building::HOUSE.index(), -58.5, -70.5, false), Err("被占用"));
 }
 #[test]
 fn pause_save_switch_load_and_recover() {
@@ -256,7 +256,6 @@ fn repacking_an_unchanged_scene_retains_the_packet_buffers() {
                 frame.fog.as_ptr() as usize,
                 frame.view.survey.actors.as_ptr() as usize,
                 frame.view.dots.as_ptr() as usize,
-                frame.view.spots.as_ptr() as usize,
                 frame.view.tracers.as_ptr() as usize,
             ];
             data.extend(frame.view.batches.iter().map(|b| b.as_ptr() as usize));
@@ -286,7 +285,7 @@ fn repacking_an_unchanged_scene_retains_the_packet_buffers() {
     }
 }
 #[test]
-fn new_rules_and_bars_reach_the_next_battle() {
+fn new_rules_and_colours_reach_the_next_battle() {
     let options = crate::Options { waves: Some(5), ..Default::default() };
     let at = std::path::Path::new;
     let own = crate::Catalog::configure(at("data"), at("target/empty-mod-list"), "core:hardcore", options).unwrap();
@@ -295,12 +294,25 @@ fn new_rules_and_bars_reach_the_next_battle() {
         let id = s.launch(Launch::Battle { seed: 1, level: 1., mass: false });
         assert!(reply(s, id).error.is_empty());
         let v: serde_json::Value = serde_json::from_str(&s.frame.summary).unwrap();
-        (v["gold"].as_f64().unwrap(), s.frame.view.spots.len())
+        (v["gold"].as_f64().unwrap(), s.frame.view.style.friend)
     };
-    assert_eq!(open(&mut s), (300., 0));
+    assert_eq!(open(&mut s), (300., [123, 230, 255]));
     s.adopt(&own);
-    s.style(crate::view::Style { bars: 1, ..Default::default() });
-    let (gold, bars) = open(&mut s);
-    assert_eq!(gold, 150.);
-    assert!(bars > 0);
+    s.style(crate::view::Style { friend: [1, 2, 3], ..Default::default() });
+    assert_eq!(open(&mut s), (150., [1, 2, 3]));
+}
+#[test]
+fn a_fight_sends_numbers_over_struck_foes() {
+    let mut s = begin(Scene::Campaign);
+    let id = s.launch(Launch::Battle { seed: 3, level: 1., mass: true });
+    assert!(reply(&mut s, id).error.is_empty());
+    s.events();
+    let mut seen = 0;
+    for _ in 0..12 {
+        let now = s.frame.tick;
+        tick(&mut s, now + 10);
+        let sent: serde_json::Value = serde_json::from_str(s.events()).unwrap_or_default();
+        seen += sent["wounds"].as_array().map_or(0, Vec::len);
+    }
+    assert!(seen > 0);
 }

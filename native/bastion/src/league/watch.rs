@@ -57,7 +57,7 @@ impl Watch {
         let s = &g.s;
         let t = s.step;
         for msg in &s.events.rows {
-            if let Event::Hit { target, amount } = msg.event
+            if let Event::Hit { target, amount, .. } = msg.event
                 && let Some(a) = self.seats.iter_mut().find(|a| a.castle == target)
             {
                 a.damage += amount;

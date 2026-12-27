@@ -6,9 +6,7 @@ const GROUPS={"经济":["house","saw","well","dock","warehouse"],"军事":["barr
 const FAVORITES=["house","saw","wall","swall","tower","ballista","barracks","altar","shop","brazier","frost","gate"]
 const BUILD_LIMIT=15
 const DIGITS=["1","2","3","4","5","6","7","8","9","0","[","]","\\",";","'"]
-const DIGIT_KEYS=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_BACKSLASH,KEY_SEMICOLON,KEY_APOSTROPHE]
 const SIGNS=["[","]","\\",";","'"]
-const HIRE_KEYS=["Z","X","G","Y"]
 const ORDER_ROWS=[["move","move","移动","走到目标点，路上不还手"],["stop","stop","停止","原地待命，射程内自动开火"],["hold","hold","保持","原地不动，只打射程内的敌人"],
  ["assault","attack","攻击","点地面：攻击移动，遇敌停下射击；点敌人：只打它"],["patrol","patrol","巡逻","在当前位置和目标点之间来回，遇敌开火"]]
 const TASTES="user://console.json"
@@ -215,7 +213,7 @@ func hire_card()->int:
   var list:=hire_factions()
   if not list.is_empty():troops=list[allegiance]
  else:troops=rules.buildings[site.k].train
- for i in mini(12,troops.size()):command_icon(i,int(troops[i]),false,HIRE_KEYS[i] if i<HIRE_KEYS.size() else "")
+ for i in mini(12,troops.size()):command_icon(i,int(troops[i]),false,key_of("train%d"%i) if i<4 else "")
  return ceili(mini(12,troops.size())/4.)*4
 
 # One good for the other at the keep and the warehouse.
@@ -320,24 +318,25 @@ func console_key(e:InputEventKey)->bool:
  match e.keycode:
   KEY_ENTER,KEY_KP_ENTER:act.call("messages")
   KEY_TAB:
-   if game.s.count>1:
+   # The open building page comes before the kinds of a mixed company.
+   if build_shown() or placing>=0:turn_tab(GROUPS.keys().find(build_tab)+(-1 if e.shift_pressed else 1))
+   elif game.s.count>1:
     var list:Array=game.s.console.parties
     var i:=0
     for j in list.size():
      if int(list[j].k)==active_kind:i=j
-    active_kind=int(list[posmod(i+(-1 if e.shift_pressed else 1),list.size())].k)
-   elif build_shown():turn_tab(GROUPS.keys().find(build_tab)+(-1 if e.shift_pressed else 1))
+    if not list.is_empty():active_kind=int(list[posmod(i+(-1 if e.shift_pressed else 1),list.size())].k)
    else:return false
-  _:
-   if Prefs.action_of(e)=="home":act.call("roam" if e.shift_pressed else "alert")
-   else:
-    var i:=DIGIT_KEYS.find(e.keycode)
-    if i<0 or e.ctrl_pressed or not build_shown() or i>=build_list().size():return false
-    # A squad on this digit comes first.
-    if i<9 and game.s.orders.groups[i]>0:return false
-    var k:int=build_list()[i]
-    var need:=barrier(rules.buildings[k],k,true,false)
-    if need=="":act.call("build%d"%k)
-    else:say(need,"warn")
+  _:return false
  queue_redraw()
  return true
+
+# The building a digit asks for on the open page, or -1.
+func build_at(i:int)->int:
+ var list:=build_list()
+ return int(list[i]) if i<list.size() else -1
+
+func ask_build(k:int)->void:
+ var need:=barrier(rules.buildings[k],k,true,false)
+ if need=="":game.controls.action("build%d"%k)
+ else:say(need,"warn")

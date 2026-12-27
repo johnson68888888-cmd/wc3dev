@@ -62,11 +62,26 @@ func order(data:Dictionary,success:Callable=Callable())->bool:
  if threaded:
   var id:int=sim.submit(line)
   if not id:return false
+  # The bridge has already changed the selection. Its rings follow in this picture.
+  world.signs.dirty=true
   pending_orders[id]={"op":data.op,"success":success}
   return true
  var reason:String=sim.command(line)
  if reason.is_empty():host.refresh(true)
  return acknowledge({"op":data.op,"success":success},reason)
+
+# One of several orders given by one key. Only when all are refused does the last reason show.
+func order_each(data:Dictionary,tally:Dictionary)->void:
+ var line:=JSON.stringify(data)
+ var task:={"op":data.op,"success":Callable(),"tally":tally}
+ if threaded:
+  var id:int=sim.submit(line)
+  if id:pending_orders[id]=task
+  return
+ var host=self
+ var reason:String=sim.command(line)
+ host.refresh(true)
+ acknowledge(task,reason)
 
 func set_pause(value:bool)->void:
  if order({"op":"pause","paused":value}):
@@ -82,6 +97,10 @@ func set_speed(index:int)->void:
 func acknowledge(task:Dictionary,reason:String)->bool:
  var host=self
  if task.op=="saved":writing=false
+ if task.has("tally"):
+  task.tally.left-=1
+  if reason.is_empty():task.tally.ok=true
+  if task.tally.left>0 or task.tally.ok:return true
  if reason!="":
   hud.say(reason,"warn")
   world.play("deny")
@@ -93,8 +112,7 @@ func acknowledge(task:Dictionary,reason:String)->bool:
   hud.say("回放已保存到 "+task.path)
   return true
  if task.op in ["pause","speed"]:return true
- if task.op!="squad":controls.last_squad=0
- if task.op in ["select","home","hero","all","build","rampart","filter","pick","drag","squad","idle"]:
+ if task.op in ["select","home","hero","all","filter","pick","drag","squad","idle","clear"]:
   host.selection_tab()
  if task.success.is_valid():task.success.call()
  return true

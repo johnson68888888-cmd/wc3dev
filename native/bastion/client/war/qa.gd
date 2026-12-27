@@ -62,7 +62,7 @@ func visual_review()->void:
   await shot("war-"+str(j))
   key(KEY_F10)
   await shot("war-clean-"+str(j))
-  check(not w.fx[0].visible and not w.fx[1].visible,"clean field")
+  check(not w.signs.rings.visible and not w.signs.bars.visible,"clean field")
   key(KEY_F10)
   key(KEY_F4)
   await frames()

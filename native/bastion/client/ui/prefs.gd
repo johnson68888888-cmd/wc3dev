@@ -1,14 +1,14 @@
 # The player's settings, the one key table and what each setting changes in the engine. Kept in one small file.
 extends RefCounted
 const DEFAULTS={"gfx":"ultra","palette":"off","weather":1.,"shake":true,"uiScale":1.,"hpBars":"hurt","lootMin":0,
- "sound":true,"volMaster":1.,"volFx":1.,"volAmbient":1.,"volMusic":1.,"camSpeed":1.,"camMax":156.,"camDefault":34.,
+ "sound":true,"volMaster":1.,"volFx":1.,"volAmbient":1.,"volMusic":1.,"camSpeed":1.,"camMax":130.,"camDefault":42.,
  "mouseSens":1.,"lockMouse":false,"pauseOnBlur":true,"salvage":-1}
 # What each choice row offers. A stored value outside these falls back to the default.
 const CHOICES={"gfx":["auto","ultra","high","mid","low"],"palette":["off","redgreen","blueyellow"],"weather":[0.,.35,.7,1.],
  "uiScale":[.8,1.,1.25,1.5],"hpBars":["hurt","always","hero"],"lootMin":[0.,1.,2.,3.,4.],"camSpeed":[.5,.75,1.,1.5,2.],
  "mouseSens":[.5,.75,1.,1.5,2.],"salvage":[-1.,0.,1.,2.]}
-const CAM_LOW=10.
-const CAM_HIGH=156.
+const CAM_LOW=14.
+const CAM_HIGH=180.
 const RANGES={"volMaster":[0.,1.],"volFx":[0.,1.],"volAmbient":[0.,1.],"volMusic":[0.,1.],"camMax":[CAM_LOW,CAM_HIGH],"camDefault":[CAM_LOW,CAM_HIGH]}
 # Best first. Automatic walks down this list only while frames stay late.
 const STEPS=[
@@ -29,7 +29,7 @@ const KEY_GROUPS=[["unit","单位与战斗"],["hero","英雄技能与物品"],["
 # Every key a player may change: action, group, name, default. Skills take their names from the heroes.
 const KEYS=[["move","unit","移动",KEY_M],["assault","unit","攻击",KEY_A],["stop","unit","停止",KEY_S],["hold","unit","保持",KEY_H],
  ["patrol","unit","巡逻",KEY_P],["hero","unit","选中英雄",KEY_F1],["all","unit","全部士兵",KEY_F2],["idle","unit","闲置士兵",KEY_PERIOD],
- ["sweep","unit","英雄拾取周围装备",KEY_I],
+ ["deputy","unit","副官接管",KEY_J],["sweep","unit","英雄拾取周围装备",KEY_I],
  ["skill0","hero","",KEY_Q],["skill1","hero","",KEY_W],["skill2","hero","",KEY_E],["skill3","hero","",KEY_D],["skill4","hero","",KEY_R],
  ["learn","hero","按住加技能点",KEY_O],["drink0","hero","消耗品 1",KEY_KP_7],["drink1","hero","消耗品 2",KEY_KP_8],["drink2","hero","消耗品 3",KEY_KP_9],
  ["inventory","hero","装备与背包",KEY_F9],
@@ -182,9 +182,8 @@ static func marks()->void:
  var bytes:=func(s:String)->Array:
   var c:=Color(s)
   return [c.r8,c.g8,c.b8]
- host.sim.style(JSON.stringify({"bars":CHOICES.hpBars.find(now.hpBars),"friend":bytes.call(p.friend),"foe":bytes.call(p.foe)}))
- for node in host.world.fx:
-  for role in ["high","ally","low"]:node.material_override.set_shader_parameter(role,Color(p[role]))
+ host.sim.style(JSON.stringify({"friend":bytes.call(p.friend),"foe":bytes.call(p.foe)}))
+ host.world.signs.paint(now.palette,CHOICES.hpBars.find(now.hpBars))
 
 # Automatic quality: two seconds of late frames go one step down, ten easy ones go back up.
 static func watch(delta:float)->void:

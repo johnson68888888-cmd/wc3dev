@@ -199,7 +199,7 @@ fn wall(v: &View) -> Option<Order> {
                     continue;
                 }
                 if v.g.placement(v.r, WOOD, at(3), false).is_ok() {
-                    return Some(Order::Rampart { k: WOOD, p: at(3), q: at(2 + size) });
+                    return Some(Order::Rampart { k: WOOD, p: at(3), q: at(2 + size), gaps: false });
                 }
             }
         }

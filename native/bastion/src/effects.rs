@@ -42,6 +42,7 @@ pub(crate) struct Stage {
     voices: Vec<Voice>,
     sounds: Vec<(Sample, u32)>,
     wave: Option<u32>,
+    wounds: Vec<Wound>,
     wire: Vec<u8>,
 }
 #[derive(Serialize)]
@@ -50,7 +51,13 @@ struct Delivery<'a> {
     voices: &'a [Voice],
     sounds: &'a [(Sample, u32)],
     wave: Option<u32>,
+    wounds: &'a [Wound],
 }
+/// One number over a struck enemy: `[target, x, z, sum, share of its life, critical, kind]`. A kind below zero is a miss.
+#[derive(Serialize, Clone, Copy)]
+struct Wound(u32, f32, f32, f32, f32, bool, i32);
+/// The picture never shows more labels than this at once, so a siege step sends only its hardest blows.
+const WOUNDS: usize = 48;
 impl Stage {
     pub fn reset(&mut self) {
         self.serial = 0;
@@ -66,6 +73,20 @@ impl Stage {
         self.voices.clear();
         self.sounds.clear();
         self.wave = None;
+        self.wounds.clear();
+    }
+    /// Blows of one step on one target add up, as they do in the label that shows them.
+    fn wounded(&mut self, target: u32, amount: f32, b: crate::events::Struck, lens: &Lens) {
+        if lens.foes >> b.seat.0 & 1 == 0 || !lens.lit(b.p) {
+            return;
+        }
+        let share = amount / b.max.max(1.);
+        if let Some(w) = self.wounds.iter_mut().rev().take(24).find(|w| w.0 == target && w.5 == b.critical && w.6 >= 0) {
+            w.3 += amount;
+            w.4 += share;
+            return;
+        }
+        self.wounds.push(Wound(target, b.p.0, b.p.1, amount, share, b.critical, b.k.index() as i32))
     }
     // A mix has one physical channel per sample. Preserve the number of overlapping requests.
     fn play(&mut self, s: Sample) {
@@ -115,9 +136,17 @@ impl Stage {
         #[cfg(test)]
         self.audit.push(msg);
         match msg.event {
-            Hit { target, amount } => {
+            Hit { target, amount, body } => {
                 debug_assert!(target > 0 && amount > 0.);
-                self.hits += 1
+                self.hits += 1;
+                if let Some(b) = body {
+                    self.wounded(target, amount, b, lens)
+                }
+            }
+            Evaded(p) => {
+                if lens.lit(p) {
+                    self.wounds.push(Wound(0, p.0, p.1, 0., 0., false, -1))
+                }
             }
             Death(_) => self.play(Splat),
             Entered(_) => {}
@@ -214,17 +243,26 @@ impl Stage {
     pub fn take(&mut self) -> &str {
         self.displayed = self.serial;
         self.sampled = self.received;
-        if self.visible.is_empty() && self.sounds.is_empty() && self.voices.is_empty() && self.wave.is_none() {
+        if self.visible.is_empty()
+            && self.sounds.is_empty()
+            && self.voices.is_empty()
+            && self.wounds.is_empty()
+            && self.wave.is_none()
+        {
             return "";
         }
+        // Chosen here, once, so that the way the steps were bundled does not change the picture.
+        self.wounds.sort_by(|a, b| b.5.cmp(&a.5).then(b.3.total_cmp(&a.3)));
+        self.wounds.truncate(WOUNDS);
         self.wire.clear();
         serde_json::to_writer(
             &mut self.wire,
-            &Delivery { active: &self.visible, voices: &self.voices, sounds: &self.sounds, wave: self.wave.take() },
+            &Delivery { active: &self.visible, voices: &self.voices, sounds: &self.sounds, wounds: &self.wounds, wave: self.wave.take() },
         )
         .unwrap();
         self.voices.clear();
         self.sounds.clear();
+        self.wounds.clear();
         std::str::from_utf8(&self.wire).unwrap()
     }
 }

@@ -16,6 +16,12 @@ func hotkey(code:Key)->void:
  e.keycode=code
  game._input(e)
 
+# Opens the page of what the fixture has just laid out.
+func page()->void:
+ game.selection_tab()
+ game.hud.queue_redraw()
+ await frames()
+
 func play(n:int)->void:
  game.sim.advance(n)
  game.refresh(true)
@@ -104,9 +110,12 @@ func run(host,path:String)->void:
  drag_build(Vector2(-7.5,-4.5),Vector2(-3.5,-4.5))
  await play(180)
  check(game.s.sites.size()==7,"drag row")
+ await page()
  action("upgrade")
  await frames()
  check(game.selected().k==Ids.site("swall"),"stone")
+ # A wall stays in hand after it is laid.
+ hotkey(KEY_ESCAPE)
  click(w.pixel(Vector2(-5.5,-4.5)))
  await frames()
  action("upgrade")
@@ -133,6 +142,7 @@ func run(host,path:String)->void:
  click(w.pixel(Vector2(3.5,4.5)))
  await play(180)
  check(game.selected().k==Ids.site("brazier"),"brazier")
+ await page()
  action("skip")
  await play(60)
  check(game.s.night,"night")

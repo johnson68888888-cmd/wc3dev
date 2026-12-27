@@ -80,7 +80,7 @@ func commands()->void:
  check(game.s.count==1 and game.speed==1,"recall instead of speed")
  key_event(KEY_2,false,true)
  await frames()
- check(game.s.count==2,"append selection")
+ check(game.s.orders.groups[1]>=2 and game.s.count==1,"Shift adds to the squad")
  action("squad9")
  await frames()
  check(game.s.count==4,"recall from strip")

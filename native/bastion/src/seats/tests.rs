@@ -217,3 +217,10 @@ fn casualties_reduce_camp_strength_even_without_a_surviving_commander_to_pay() {
     g.load(&r, &saved).unwrap();
     assert_eq!(g.save(), saved);
 }
+
+#[test]
+fn the_horde_is_a_foe_although_it_holds_no_town() {
+    let (_, g) = setup();
+    assert!(g.s.foes() >> g.s.raider().0 & 1 == 1);
+    assert!(g.s.foes() >> g.s.acting.0 & 1 == 0);
+}

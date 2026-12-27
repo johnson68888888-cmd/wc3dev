@@ -298,7 +298,7 @@ func company_action(id:String)->bool:
   "seek_foe":
    var p:=threat()
    game.controls.tracking([p.x,p.y])
-  "alert":game.controls.tracking([alarms.back()[0].x,alarms.back()[0].y] if not alarms.is_empty() and game.s.step-alarms.back()[1]<1200 else home)
+  "alert":game.controls.home_key()
   "locate":
    if game.s.orders.inspect!=null:game.controls.tracking(game.s.orders.inspect.pos)
    elif not site.is_empty():game.controls.tracking([site.x,site.z])

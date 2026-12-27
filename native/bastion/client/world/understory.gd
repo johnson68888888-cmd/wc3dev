@@ -56,7 +56,7 @@ func shelter(view)->void:
  built.update(plots)
 
 func update(view,t:float)->void:
- visible=view.zoom<=72.
+ visible=view.zoom<=88.
  if not visible:return
  for mat in ink:mat.set_shader_parameter("seconds",t)
  var middle:=Vector2i((view.focus/12.).round())*12

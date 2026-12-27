@@ -14,6 +14,7 @@ pub struct BastionSim {
     core: Option<Session>,
     live: Option<Stream>,
     uploads: upload::Uploads,
+    scratch: Vec<f32>,
     desk: land::Desk,
 }
 fn message(result: Result<(), &'static str>) -> GString {
@@ -259,6 +260,73 @@ impl BastionSim {
             return message(l.check_site(key as usize, x, z, vertical));
         }
         message(self.core().check_site(key as usize, x, z, vertical))
+    }
+    /// The plan under the pointer: `plots` as `[x, z, allowed, turned]` rows, and why the first refused one is.
+    #[func]
+    fn judge(&self, k: i32, p: Vector2, q: Vector2, vertical: bool) -> VarDictionary {
+        let (k, p, q) = (k as usize, p.to_array(), q.to_array());
+        let out = match &self.live {
+            Some(l) => l.judge(k, p, q, vertical),
+            None => self.core().judge(k, p, q, vertical),
+        };
+        let rows = out.plots.iter().flat_map(|v| [v.0.0, v.0.1, f32::from(v.1), f32::from(v.2)]);
+        let mut d = VarDictionary::new();
+        d.set("plots", &rows.collect::<PackedFloat32Array>());
+        d.set("reason", out.reason);
+        d
+    }
+    /// Free trees a sawmill here would take, and the wood in them.
+    #[func]
+    fn grove(&self, p: Vector2) -> Vector2i {
+        let (n, wood) = match &self.live {
+            Some(l) => l.grove(p.to_array()),
+            None => self.core().grove(p.to_array()),
+        };
+        Vector2i::new(n as i32, wood)
+    }
+    #[func]
+    fn realm(&self) -> PackedByteArray {
+        match &self.live {
+            Some(l) => l.realm(),
+            None => self.core().realm(),
+        }
+        .into()
+    }
+    /// Rings under the selection and under the body `hover`. They follow a click at once, without the simulation.
+    #[func]
+    fn rings(&mut self, hover: i64) -> PackedFloat32Array {
+        let out = &mut self.scratch;
+        match &self.live {
+            Some(l) => l.rings(hover as u32, out),
+            None => self.core.as_ref().unwrap().rings(hover as u32, out),
+        }
+        out.as_slice().into()
+    }
+    #[func]
+    fn bars(&mut self, mode: i32) -> PackedFloat32Array {
+        let out = &mut self.scratch;
+        match &self.live {
+            Some(l) => l.bars(mode, out),
+            None => self.core.as_ref().unwrap().bars(mode, out),
+        }
+        out.as_slice().into()
+    }
+    /// Where a fighter in sight stands. Somebody else may have struck it down already.
+    #[func]
+    fn whereabouts(&self, id: i64) -> Vector2 {
+        let p = match &self.live {
+            Some(l) => l.frame.whereabouts(id as u32),
+            None => self.core().whereabouts(id as u32),
+        };
+        p.map_or(Vector2::INF, |p| Vector2::new(p[0], p[1]))
+    }
+    #[func]
+    fn chosen(&self) -> PackedInt32Array {
+        match &self.live {
+            Some(l) => l.chosen(),
+            None => self.core().chosen(),
+        }
+        .into()
     }
     #[func]
     fn profile(&mut self, capture: bool) {

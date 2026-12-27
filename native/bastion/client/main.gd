@@ -146,8 +146,8 @@ func open_game(id:String)->void:
  if id=="load":opening=Prefs.whole(head.get("opening",{})) if head!=null else {}
  else:opening={"id":id,"start":start}
  if id!="load":
-  world.bearing=0.
-  world.tilt=0.
+  # The web client's first view: a little from the side, so that walls and roofs show two faces.
+  world.stand(Vector2.ZERO,42.,0.,0.)
  if id=="load":
   if not threaded and not restore_game():
    menu()
@@ -168,7 +168,7 @@ func open_game(id:String)->void:
    hud.say("无法读取围城阵型")
    return
   world.focus=Vector2(0.,8.)
-  world.zoom=122.
+  world.zoom=149.
  elif id.begins_with("drill"):
   var drill:=start
   var opponent:int=drill.opponent
@@ -176,7 +176,7 @@ func open_game(id:String)->void:
   if not threaded:
    if opponent:sim.encounter(drill.hero,opponent)
    else:sim.trial(drill.hero)
-  world.zoom=30. if opponent else 24.
+  world.zoom=37. if opponent else 29.
   if opponent:world.bearing=2.37
   world.focus=Vector2(1.2,15.35) if opponent else Vector2(0.,12.)
  else:
@@ -205,10 +205,11 @@ func enter()->void:
  hud.clear_view=false
  world.hide_marks=false
  world.reach_for=-1.
+ world.turning=false
  hud.follow=-1
- hud.ping_until=0
+ hud.trailing=false
+ controls.bookmarks.clear()
  controls.cancel()
- controls.last_squad=0
  debt=0.
  owed=0
  alert_until=0
@@ -234,8 +235,9 @@ func current_run()->String:
 
 func siege_camera(index:int)->void:
  hud.follow=index
+ hud.trailing=false
  world.reach_for=-1.
- world.zoom=122. if index<0 else [31.,24.,26.,31.,36.][index]
+ world.zoom=149. if index<0 else [38.,29.,32.,38.,44.][index]
  if index<0:world.focus=Vector2(0.,8.)
  else:hud.follow_lord()
  controls.aim()
@@ -271,6 +273,7 @@ func refresh(force:=false,packet:=false)->void:
    var delivery:Dictionary=JSON.parse_string(batch)
    latest.effects=delivery.active
    if delivery.wave!=null:alert_until=int(latest.step)+115
+   world.floats.strike(delivery.wounds)
    for sample in delivery.sounds:
     world.play(sample[0])
     if sample[0]=="crash":world.jolt(world.focus,.35)
@@ -295,6 +298,7 @@ func refresh(force:=false,packet:=false)->void:
    dialog=true
    hud.honour(s)
   world.buildings(s.sites)
+  if hud.placing>=0:controls.aim()
   hud.follow_lord()
   world.troops()
   hud.queue_redraw()
@@ -336,27 +340,31 @@ func _process(delta:float)->void:
  elif not dialog:
   if not paused:tick(dt)
   else:world.animate(0.)
- if hud.ping_until>0:
-  if Time.get_ticks_msec()>=hud.ping_until:hud.ping_until=0
-  hud.queue_redraw()
+ if mode=="battle":controls.watch()
 
-# Keys and the window's edges move the camera, C and V turn it.
+# Held keys and the edges of the window move the camera. Whoever does so by hand ends a follow.
 const EDGE=6.7
 var inside:=true
 var blurred:=false
 func steer(delta:float)->void:
- var speed_of:float=Prefs.of("camSpeed")
- var move:=Vector2(int(Prefs.held("camRight"))-int(Prefs.held("camLeft")),int(Prefs.held("camDown"))-int(Prefs.held("camUp")))
- if not qa and inside and get_window().has_focus():
+ var by:=Vector2(int(Prefs.held("camRight"))-int(Prefs.held("camLeft")),int(Prefs.held("camDown"))-int(Prefs.held("camUp")))
+ if not qa and inside and get_window().has_focus() and not controls.pan and not hud.drag:
   var p:=get_viewport().get_mouse_position()
   var size:=get_viewport().get_visible_rect().size
-  move+=Vector2(int(p.x>=size.x-EDGE)-int(p.x<=EDGE),int(p.y>=size.y-EDGE)-int(p.y<=EDGE))
- var turn:=int(Prefs.held("turnLeft"))-int(Prefs.held("turnRight"))
- if move==Vector2.ZERO and turn==0:return
- hud.follow=-1
- world.bearing=wrapf(world.bearing+turn*1.6*delta,-PI,PI)
- world.focus+=move.limit_length().rotated(-world.bearing)*world.zoom*.9*speed_of*delta
- controls.aim()
+  by+=Vector2(int(p.x>=size.x-EDGE)-int(p.x<=EDGE),int(p.y>=size.y-EDGE)-int(p.y<=EDGE))
+ var spin:=int(Prefs.held("turnLeft"))-int(Prefs.held("turnRight"))
+ if spin!=0:world.turn(spin*1.6*delta)
+ if by!=Vector2.ZERO:
+  hud.follow=-1
+  hud.trailing=false
+  world.focus+=by.limit_length().rotated(-world.bearing)*world.zoom*1.1*Prefs.of("camSpeed")*delta
+  controls.aim()
+ elif hud.trailing:
+  var p=controls.middle()
+  if p==null:hud.trailing=false
+  elif world.focus.distance_squared_to(p)>.0001:
+   world.focus=world.focus.lerp(p,1.-exp(-delta*4.))
+   controls.aim()
 
 func _notification(what:int)->void:
  match what:

@@ -29,7 +29,7 @@ func goods(id:String)->bool:
  return false
 
 func gear_keys(id:String)->bool:
- if not (id in ["sweep","inventory"] or id.begins_with("drink")):return false
+ if id not in ["sweep","inventory"] and not id.begins_with("drink"):return false
  game.controls.action(id)
  return true
 

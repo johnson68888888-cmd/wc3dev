@@ -10,9 +10,11 @@ func run(host,path:String)->void:
  var mass:=args.has("mass") or council
  var mode:="native" if mass else ("natural" if args.has("battle") else "five")
  if council:mode="eight"
- action("siege")
- await frames()
- action("mass" if mass else ("five" if mode=="five" else "invasion"))
+ # The launcher shows these entries on one of its pages only.
+ if not mass:
+  game.controls.action("siege")
+  await frames()
+ game.controls.action("mass" if mass else ("five" if mode=="five" else "invasion"))
  for i in 160:
   await frames(1)
   if game.mode=="battle":break
