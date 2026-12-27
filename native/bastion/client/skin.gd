@@ -1,5 +1,5 @@
 # Menus outside a battle, the pause sheet, tooltips and short messages.
-extends "res://ui/tips.gd"
+extends "res://ui/face.gd"
 const FOES=["尸群","焚山之主","荆冠鹿王"]
 var toast:=""
 var expire:=0

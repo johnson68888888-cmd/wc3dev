@@ -52,7 +52,8 @@ impl State {
     }
     pub(super) fn sort_by_gain(&mut self, r: &Rules) {
         let kit = &self.seats[self.acting].kit;
-        let mut rows: Vec<_> = kit.slots[WORN..].iter().flatten().map(|g| (self.appraise(r, g, false).1, g.clone())).collect();
+        let mut rows: Vec<_> =
+            kit.slots[WORN..].iter().flatten().map(|g| (self.appraise(r, g, false).1, g.clone())).collect();
         rows.sort_by_key(|(gain, g)| std::cmp::Reverse((*gain, g.q, g.lv)));
         let kit = &mut self.seats[self.acting].kit;
         let mut rows = rows.into_iter();

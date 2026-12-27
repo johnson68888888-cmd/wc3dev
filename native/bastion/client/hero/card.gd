@@ -5,9 +5,9 @@ const BLUE=Color("#5b97ea")
 const ATTRS=[["力量",Color("#b9573f")],["敏捷",Color("#69a64c")],["智力",Color("#4f7fc4")]]
 const HP_MID=[Color("#e0a83a"),Color("#8a5a12")]
 const HP_LOW=[Color("#e2452a"),Color("#78120a")]
-const EDGES={"aura":GOLD,"buff":Color("#5f9c4a"),"debuff":Color("#b0473a")}
-const TONES={"aura":LIGHT,"buff":UP,"debuff":EMBER}
-const KINDS={"aura":"光环","buff":"增益","debuff":"减益"}
+const EFFECT_EDGES={"aura":GOLD,"buff":Color("#5f9c4a"),"debuff":Color("#b0473a")}
+const EFFECT_TONES={"aura":LIGHT,"buff":UP,"debuff":EMBER}
+const EFFECT_KINDS={"aura":"光环","buff":"增益","debuff":"减益"}
 const DOINGS={"待命":"待命：射程内自动开火","移动":"移动：走到目标点，路上不还手","攻击移动":"攻击移动：遇敌停下攻击",
  "攻击目标":"攻击目标：只打指定的敌人","保持位置":"保持位置：原地不动，只打射程内的敌人","巡逻":"巡逻：在两点之间来回，遇敌开火"}
 const GIVES=["每点 +%s 生命、+%s 生命恢复/秒","每点 +%s 护甲、+%s%% 攻速","每点 +%s 魔法、+%s 魔法恢复/秒"]
@@ -230,7 +230,7 @@ func hero_info()->void:
  var lv:int=h.level
  var f:=hero_figures(h)
  big_portrait(false,k,str(lv))
- game.faces.live_portrait(k,Rect2(341,650,140,140))
+ live_portrait(k,Rect2(341,650,140,140))
  rank_disc(411,790,str(lv))
  rich("hero",Rect2(341,650,140,140),portrait_tip.bind(h))
  if h.points>0:
@@ -366,10 +366,10 @@ func effect_icon(key:String,box:Rect2)->void:
   "frostwyrm":tile("icons-lich",3,3,6,box)
 
 func effect_tip(e:Dictionary)->Dictionary:
- var words:=[KINDS[e.kind]]
+ var words:=[EFFECT_KINDS[e.kind]]
  if e.left>=0.:words.append("剩余 %s 秒"%measure(snappedf(e.left,.1)))
  if e.n>1:words.append("%d 层"%e.n)
- var d:={"title":e.name,"sub":" · ".join(words),"tone":TONES[e.kind],"lines":[e.about],"rows":[["来源",e.from]]}
+ var d:={"title":e.name,"sub":" · ".join(words),"tone":EFFECT_TONES[e.kind],"lines":[e.about],"rows":[["来源",e.from]]}
  if e.cure!="":d.rows.append(["解除",e.cure])
  return d
 
@@ -379,7 +379,7 @@ func status_row()->void:
   var box:=Rect2(x,856.5,23.5,23.5)
   effect_icon(e.key,box)
   sweep(box,1.-e.share)
-  rim(box,EDGES[e.kind],1.7)
+  rim(box,EFFECT_EDGES[e.kind],1.7)
   if e.left>=0.:
    draw_rect(Rect2(x+2,box.end.y-9,19.5,7.3),Color(0,0,0,.72))
    tx("%ds"%ceili(e.left),box.get_center().x,box.end.y-5.5,8,INK,numbers,true)

@@ -7,9 +7,14 @@ impl Gear {
         let d = &r.stores;
         let slot = self.slot(d);
         let aff: Vec<_> = self.values(d, kit).collect();
+        let level = self.effective(d, kit);
+        let next: Vec<_> = self.values_at(d, (kit.level[slot] + 1).min(d.upgrade.caps[self.q])).collect();
+        // Shown as they would count on the piece now.
+        let offer: Option<Vec<_>> =
+            self.ink.as_ref().map(|(_, v)| v.iter().map(|a| self.raised(d, *a, level)).collect());
         let promotion = if self.q == PURPLE && self.set.is_none() { self.candidates(d, kind) } else { vec![] };
         json!({"base":self.base,"slot":slot,"q":self.q,"lv":self.lv,"leg":self.leg,"set":self.set,"grow":self.grow,
-      "level":self.effective(d,kit),"aff":aff,"skill":self.skill_bonus(d,kit),"keep":self.keep,"holes":self.holes,
+      "level":level,"aff":aff,"next":next,"offer":offer,"skill":self.skill_bonus(d,kit),"keep":self.keep,"holes":self.holes,
       "ink":self.ink,"gems":self.gem_mul(d,kit),"price":self.value(d),"choices":promotion,"worth":worth,"gain":gain})
     }
 }

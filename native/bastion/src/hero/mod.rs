@@ -176,13 +176,7 @@ impl State {
     pub fn ability(&self, owner: SeatId, r: &Rules, key: usize) -> Option<Rank> {
         self.ability_with(owner, r, key, &self.seats[owner].kit.mods)
     }
-    pub fn ability_with(
-        &self,
-        owner: SeatId,
-        r: &Rules,
-        key: usize,
-        mods: &crate::gear::Modifiers,
-    ) -> Option<Rank> {
+    pub fn ability_with(&self, owner: SeatId, r: &Rules, key: usize, mods: &crate::gear::Modifiers) -> Option<Rank> {
         if self.seats[owner].hero != UnitKind::HEROES.get(key / 5).copied() {
             return None;
         }

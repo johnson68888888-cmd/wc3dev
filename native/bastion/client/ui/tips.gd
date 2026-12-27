@@ -5,9 +5,9 @@ extends "res://ui/parts.gd"
 const BONE_DIM=Color("#9d9384")
 const TIP_TEXT=267.
 var folds:={}
-var tip_since:=0
-var tip_last:=0
-var tip_spot:=Rect2()
+var ripe_since:=0
+var ripe_last:=0
+var ripe_spot:=Rect2()
 
 # Chinese breaks anywhere except before closing marks. A number or a Latin word stays in one piece.
 func fold(s:String,width:=TIP_TEXT,n:=11)->Array:
@@ -60,12 +60,12 @@ func signed(v:float,digits:=0,unit:="")->String:
 func rich_tip(box:Rect2,d:Dictionary)->void:
  # Shown after a short rest, at once while moving from one control to the next.
  var now:=Time.get_ticks_msec()
- if box!=tip_spot:
-  tip_spot=box
-  tip_since=now if now-tip_last>400 else now-300
-  if tip_since==now:get_tree().create_timer(.31).timeout.connect(queue_redraw)
- if now-tip_since<300 and not game.qa:return
- tip_last=now
+ if box!=ripe_spot:
+  ripe_spot=box
+  ripe_since=now if now-ripe_last>400 else now-300
+  if ripe_since==now:get_tree().create_timer(.31).timeout.connect(queue_redraw)
+ if now-ripe_since<300 and not game.qa:return
+ ripe_last=now
  var tint:Color=d.get("color",TITLE)
  var parts:=[]
  var head:Array=fold(d.title,TIP_TEXT-(30. if d.has("key") else 0.),13)
