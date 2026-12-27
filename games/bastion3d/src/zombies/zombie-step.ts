@@ -286,7 +286,7 @@ function walk(i: number, dt: number, T: ZombieType): void {
   const slow = Z.slow[i] > 0 ? slowSpeed(i) : 1;
   const sp = steer.idle
     ? 0
-    : (Z.host[i] || Z.rage[i] > 0 ? paceOf(i, T.spd) : T.spd) *
+    : paceOf(i, T.spd) *
       (G.hero.fields.length ? fieldSpeed(Z.x[i], Z.z[i], slow) : slow) *
       (drainedZombie(i) ? BLOOD_THIRST.spd : 1) *
       spdK *

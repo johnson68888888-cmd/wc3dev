@@ -132,7 +132,11 @@ export function computeFlow(): void {
   readChanged();
   field.revise();
   // the horde walks toward every building of a faction it is at war with (sim/faction.ts)
-  for (const b of BLD) if (b?.alive && !b.def.wall && isEnemy(FLOW_F, b.f)) for (const c of b.cells) field.source(c);
+  for (let i = 0; i < BLD.length; i++) {
+    const b = BLD[i];
+    if (!b?.alive || b.def.wall || !isEnemy(FLOW_F, b.f)) continue;
+    for (let j = 0; j < b.cells.length; j++) field.source(b.cells[j]);
+  }
   field.spread();
   // the kernel's memory may have grown during the search, which replaces its arrays
   fDist = field.dist;
@@ -225,17 +229,17 @@ function stringPull(path: readonly number[], sx: number, sz: number, tx: number,
   const out: Path = [];
   let px = sx;
   let pz = sz;
-  for (let i = 0; i < path.length; i++) {
+  for (let i = 0; i + 1 < path.length; i++) {
     const c = path[i];
     const nxt = path[i + 1];
-    if (nxt !== undefined && losFree(px, pz, cellX(nxt), cellZ(nxt), f)) continue;
+    if (losFree(px, pz, cellX(nxt), cellZ(nxt), f)) continue;
     const wx = cellX(c);
     const wz = cellZ(c);
     out.push([wx, wz]);
     px = wx;
     pz = wz;
   }
-  if (out.length) out[out.length - 1] = [tx, tz];
+  if (path.length) out.push([tx, tz]);
   return out;
 }
 /** Walking needs shoulder room. A melee strike only needs its centre line. */

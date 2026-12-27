@@ -257,9 +257,9 @@ function huntShot(s: Soldier, x: number, y: number, z: number, zi: number, dmg: 
 }
 function followPath(s: Soldier, dt: number): void {
   const path = s.path as NonNullable<Soldier['path']>;
-  const [wx, wz] = path[s.pi];
-  const dx = wx - s.x;
-  const dz = wz - s.z;
+  const next = path[s.pi];
+  const dx = next[0] - s.x;
+  const dz = next[1] - s.z;
   const d = hypot(dx, dz);
   s.mode = ANIM.move;
   if (d < (s.pi === path.length - 1 ? SOLDIER.arrive : SOLDIER.waypoint)) {
@@ -279,14 +279,14 @@ function sieging(s: Soldier): boolean {
 }
 function orders(s: Soldier, dt: number, walk: boolean): boolean {
   const siege = sieging(s);
-  const engaged = siege && bldAttackStep(s, dt, acquireR(s));
+  const engaged = siege && bldAttackStep(s, dt);
   const zi = engaged ? -1 : aim(s);
   const moving = (walk || uHeading(s)) && !!s.path && s.pi < s.path.length;
   if (attemptCast(s, zi)) return false;
   if (engaged) s.stuck = 0;
   else if (zi >= 0 && !inRange(s, zi)) closeIn(s, zi, dt);
   else if (zi >= 0) shoot(s, dt, zi);
-  else if (!siege && bldAttackStep(s, dt, acquireR(s))) s.stuck = 0;
+  else if (!siege && bldAttackStep(s, dt)) s.stuck = 0;
   else if (moving) followPath(s, dt);
   else stand(s);
   return moving;

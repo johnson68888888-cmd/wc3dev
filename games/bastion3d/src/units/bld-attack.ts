@@ -19,10 +19,11 @@ import { soldierSpeed } from '../world/slope-speed.ts';
 import { clearLine } from '../world/vision.ts';
 import { Z } from '../zombies/zombies.ts';
 import { rollShot } from './combat-stats.ts';
-import { edgeDist, foeBld } from './foe-target.ts';
+import { edgeDist, foeBld, hasHostileBuildings } from './foe-target.ts';
 import { beginAttack } from './melee.ts';
 import { fireGround, pitBody } from './pit-shot.ts';
 import { fireAtBld } from './proj-foe.ts';
+import { acquireR } from './reach.ts';
 import { fieldRelease, fieldShot } from './release.ts';
 import { soldierRange, soldierRate } from './stat-mods.ts';
 import { uHeading, uSettle } from './unit-orders.ts';
@@ -77,12 +78,15 @@ export function focusBuilding(s: Soldier, dt: number): boolean {
   return false;
 }
 
-/** Soldier s's step against an enemy building (acq: its acquire radius); false when there is none to attack. */
-export function bldAttackStep(s: Soldier, dt: number, acq: number): boolean {
+/** Soldier s's step against an enemy building; false when there is none to attack. */
+export function bldAttackStep(s: Soldier, dt: number): boolean {
+  if (!hasHostileBuildings(s.f)) return false;
   const rule = ORDER_RULES[s.order.kind];
   if (!rule.acquire || uHeading(s) || (s.def.hero && G.hero.st.bladestorm > 0)) return false;
-  const reach = soldierRange(s) + (s.def.melee ? SOLDIER.rad : 0);
-  const id = foeBld(s.x, s.z, rule.walk ? Math.max(acq, reach) : reach, s.f, isMortar(s.def.key), s.ai);
+  const range = soldierRange(s);
+  const reach = range + (s.def.melee ? SOLDIER.rad : 0);
+  const search = rule.walk ? Math.max(acquireR(s, range), reach) : reach;
+  const id = foeBld(s.x, s.z, search, s.f, isMortar(s.def.key), s.ai);
   if (id < 0) return false;
   const b = BLD[id] as Building;
   const clear = s.def.melee || clearLine(s.x, s.z, b.x, b.z, b.id);

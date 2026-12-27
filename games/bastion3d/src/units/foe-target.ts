@@ -33,6 +33,10 @@ const SHORT = Int32Array.from({ length: INDEX_FROM }, (_, i) => i);
 /** foeIndex: ids written into each OF list so far. */
 const ofN = new Uint32Array(FACTIONS.length);
 
+// Skip the entire range and mortar check for soldiers with no building to attack on the map.
+const hostileBuildings = new Uint8Array(FACTIONS.length);
+export const hasHostileBuildings = (f: number): boolean => hostileBuildings[f] === 1;
+
 /** Rebuilds the per-faction lists; once per step before buildings and soldiers act. */
 export function foeIndex(): void {
   // written over and cut to length: emptying a list first would drop its store and allocate it again every step
@@ -41,10 +45,16 @@ export function foeIndex(): void {
     const b = BLD[i];
     if (b.alive && b.f < OF.length) list(b);
   }
+  hostileBuildings.fill(0);
   for (let f = 0; f < OF.length; f++) {
+    if (ofN[f]) markTargets(f);
     OF[f].length = ofN[f];
     if (ofN[f] >= INDEX_FROM) SECTORS[f].build(ofN[f], BOX[f], -HALF, N);
   }
+}
+
+function markTargets(owner: number): void {
+  for (let f = 0; f < OF.length; f++) if (canHit(f, owner)) hostileBuildings[f] = 1;
 }
 
 function list(b: Building): void {

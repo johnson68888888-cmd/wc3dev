@@ -6,6 +6,8 @@ import { SOL } from '../units/units.ts';
 import { Z } from '../zombies/zombies.ts';
 
 export function paceOf(i: number, plain: number): number {
+  // Select the multiplier here. Merging a boxed speed with a cold call in walk allocates per ordinary walker.
+  if (!Z.host[i] && Z.rage[i] <= 0) return plain;
   const howled = Z.rage[i] > G.time ? ELITE_PASSIVE.howl.pace : 1;
   const unit = hostType(Z.host[i]);
   const prey = unit?.id === 'E04' && Z.tgt[i] >= 0 ? SOL[Z.tgt[i]] : undefined;
