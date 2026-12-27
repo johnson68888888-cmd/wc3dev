@@ -268,6 +268,7 @@ func run(host,path:String)->void:
   game.dialog=false
   game.menu()
   await frames(4)
+ if only=="" or only.contains("hud"):await console()
  if only=="" or only.contains("hero"):
   action("choose")
   await frames()
@@ -315,6 +316,5 @@ func run(host,path:String)->void:
   action("boss1")
   await frames(4)
   await pic("lord")
- if only=="" or only.contains("hud"):await console()
  print("UI QA failures=",failed)
  game.shutdown(0 if not failed else 1)

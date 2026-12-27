@@ -132,7 +132,7 @@ func sky_glyph(sky:int,c:Vector2)->void:
 # Left edge of the control strip.
 func control_strip()->float:
  right_side()
- var w:=24.+SPEEDS.size()*31.+30.+4*27.+44.
+ var w:=24.+SPEEDS.size()*30.+39.+4*27.+44.
  var x:=1593.-w
  strip(x,w)
  x+=10.
@@ -142,9 +142,8 @@ func control_strip()->float:
  var ink:=LIGHT if game.paused else INK
  for i in 2:draw_rect(Rect2(x+10+i*6,13,3,12),ink)
  x+=31.
- for i in SPEEDS.size():
-  chip("speed"+str(i),["0.5×","1×","2×","3×","5×"][i],Rect2(x,7,30,24),game.speed==i and not game.paused,[{"t":"%s 倍速"%measure(SPEEDS[i])}])
-  x+=31.
+ x=segments(x,range(SPEEDS.size()).map(func(i):return ["speed%d"%i,["0.5×","1×","2×","3×","5×"][i],38. if i==0 else 30.,{"t":"%s 倍速"%measure(SPEEDS[i])}]),-1 if game.paused else game.speed)
+ x+=1.
  x+=3.
  var tools:=[["roam","control:watch",roving,{"t":"观战镜头","lines":["自动转向战况激烈处，移动镜头退出"]}],
   ["audio","control:mute" if map_view.muted else "control:sound",map_view.muted,{"t":"恢复声音" if map_view.muted else "静音"}],

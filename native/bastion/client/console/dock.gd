@@ -28,11 +28,12 @@ func hero_tag()->void:
  var share:float=clampf((h.xp-from)/(xp[lv-1]-from),0.,1.) if lv<=xp.size() else 1.
  draw_rect(Rect2(16,95,41,2.5),Color(0,0,0,.8))
  draw_rect(Rect2(16,95,41*share,2.5),XP[0])
- draw_rect(Rect2(47,83,11,12),Color(0,0,0,.78))
- tx(str(lv),52.5,89,10,INK,numbers,true)
+ var lw:=7.+width_of(str(lv),11,numbers)
+ draw_rect(Rect2(58-lw,82,lw,13),Color(0,0,0,.78))
+ tx(str(lv),58-lw*.5,88.5,11,INK,numbers,true)
  cap(key_of("hero"),16,56,8)
  if alive and unspent>0:
-  var plus:=Rect2(42,54,18,12)
+  var plus:=Rect2(43,54,17,12)
   draw_rect(plus,WARM)
   tx("+%d"%unspent,51,60,9,Color("#1a0f05"),body,true)
  if not alive:tx("阵亡",36,77,12,EMBER,title,true)

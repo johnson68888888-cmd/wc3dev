@@ -25,6 +25,24 @@ func set_deputy(level:int)->void:
  for i in 5:
   if want[i]!=now[i]:game.order({"op":"delegate","module":DUTIES[i],"enabled":want[i]})
 
+# One groove with a cell per choice: [id, label, width, help]. Only the chosen one stands out.
+func segments(x:float,rows:Array,chosen:int,font:Font=body)->float:
+ var w:=0.
+ for r in rows:w+=r[2]
+ draw_rect(Rect2(x,6,w,26),Color(.03,.027,.024,.9))
+ rim(Rect2(x-1,5,w+2,28),Color(GOLD,.28))
+ for i in rows.size():
+  var r:Array=rows[i]
+  var box:=Rect2(x,6,r[2],26)
+  note(r[0],box,[r[3]])
+  var hot:=box.has_point(pointer)
+  if i==chosen:plate(box,hot,true)
+  elif hot:draw_rect(box,Color(1.,.9,.7,.08))
+  if i>0:draw_rect(Rect2(x,7,1,24),Color(GOLD,.16))
+  tx(r[1],box.get_center().x,19,12,LIGHT if i==chosen else (INK if hot else FAINT),font,true)
+  x+=r[2]
+ return x
+
 # The strip ends at `right`.
 func deputy_controls(right:=1277.)->void:
  if not deputy_live():return
@@ -33,8 +51,7 @@ func deputy_controls(right:=1277.)->void:
  strip(x,230)
  tx("副官",x+9,18,13,WARM,title)
  var level:=deputy_level(state.deputy)
- for i in 5:
-  chip("aide%d"%i,LEVELS[i],Rect2(x+42+i*31,7,30,24),level==i,[{"t":LEVEL_NAMES[i],"lines":[LEVEL_HINTS[i]]}])
+ segments(x+42,range(5).map(func(i):return ["aide%d"%i,LEVELS[i],30.,{"t":LEVEL_NAMES[i],"lines":[LEVEL_HINTS[i]]}]),level,title)
  var more:=Rect2(x+199,7,23,24)
  note("deputy",more,[{"t":"副官设置","lines":["逐项开关经济、建城、招兵、英雄和军事"]}])
  plate(more,more.has_point(pointer),deputy_open)
