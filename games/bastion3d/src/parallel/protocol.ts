@@ -21,10 +21,12 @@ export interface Picture {
   step: boolean;
 }
 export type Accepted = { type: 'ready'; step: number; logged: number; hash: string };
+export type CheckpointHeader = { type: 'checkpoint-header'; step: number; logged: number };
 export type RecoveryPoint = { type: 'checkpoint'; save: Checkpoint; god: boolean; logged: number };
 export type BattleReply =
   | { type: 'prepared' }
   | Accepted
+  | CheckpointHeader
   | RecoveryPoint
   | Picture
   | { type: 'save'; id: number; save: Save }

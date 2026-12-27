@@ -222,21 +222,33 @@ it('keeps the last acknowledged checkpoint across a bad cursor, late packets and
   ready();
   const writer = new BattleWriter();
   const old = captureCheckpoint();
+  const read = vi.fn();
   for (let i = 0; i < 2; i++) {
     client.tick(loop, loop.dt, 1);
     const { step, reuse } = port.turn();
     simStep(loop.dt);
     port.emit({ type: 'picture', step, frame: structuredClone(writer.write(reuse)), errors: [], log: [] });
     const save = captureCheckpoint();
-    port.emit({ type: 'checkpoint', save, god: false, logged: i });
+    port.emit({ type: 'checkpoint-header', step: save.g.step, logged: i });
+    port.onmessage?.({
+      get data(): BattleReply {
+        read(i);
+        return { type: 'checkpoint', save, god: false, logged: i };
+      },
+    });
   }
+  port.emit({ type: 'checkpoint-header', step: old.g.step, logged: 0 });
   port.emit({ type: 'checkpoint', save: old, god: false, logged: 0 });
+  // The final transfer never finished.
+  port.emit({ type: 'checkpoint-header', step: G.step, logged: 0 });
+  expect(read).not.toHaveBeenCalled();
   expect(client.stats.checkpoints).toBe(1);
   expect(client.stats.checkpointStep).toBe(1);
   const done = vi.fn();
   command({ t: 'halt', ids: [SOL[0].id], kind: 'hold' }, done);
   port.onmessageerror?.();
   expect(client.stats.recoverySteps).toBe(1);
+  expect(read).toHaveBeenCalledExactlyOnceWith(0);
   expect(G.step).toBe(2);
   expect(done).toHaveBeenCalledOnce();
   expect(CMD.log.map((e) => e.step)).toEqual([2]);

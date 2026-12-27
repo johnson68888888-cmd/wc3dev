@@ -14,7 +14,7 @@ import { BattleClock } from './clock.ts';
 import { BattleFiles } from './files.ts';
 import { receiveFrame } from './frame.ts';
 import { BattleStats } from './metrics.ts';
-import type { Accepted, BattleReply, BattleRequest, Picture, RecoveryPoint } from './protocol.ts';
+import type { Accepted, BattleReply, BattleRequest, CheckpointHeader, Picture, RecoveryPoint } from './protocol.ts';
 import { BattleTraffic } from './traffic.ts';
 
 type Click = { cmd: Cmd; done?: () => void; time: number };
@@ -30,7 +30,9 @@ export interface BattleHooks {
 
 export class BattleClient {
   private readonly port: Worker;
-  private base?: RecoveryPoint;
+  private base?: () => RecoveryPoint;
+  private header?: CheckpointHeader;
+  private headerMs = 0;
   private boundary = 0;
   private readonly hooks: BattleHooks;
   private readonly files = new BattleFiles();
@@ -74,7 +76,8 @@ export class BattleClient {
     const save = captureCheckpoint();
     this.stats.checkpointStep = this.settled = G.step;
     this.delivered = CMD.log.length;
-    this.base = { type: 'checkpoint', save, god: DEV.god, logged: this.delivered };
+    const base: RecoveryPoint = { type: 'checkpoint', save, god: DEV.god, logged: this.delivered };
+    this.base = () => base;
     this.post({ type: 'start', save, lang: currentLang(), god: DEV.god });
     this.stats.copy = performance.now() - this.boundary;
     this.phase = 'switching';
@@ -93,32 +96,44 @@ export class BattleClient {
     const begin = performance.now();
     this.waitMs = 0;
     try {
-      const m = event.data;
-      if (m.type === 'prepared') this.handoff();
-      else if (m.type === 'checkpoint') this.checkpoint(m, begin);
-      else if (m.type === 'ready') this.ready(m);
-      else if (m.type === 'picture') {
-        this.receiving = true;
-        this.receive(m);
-        this.receiving = false;
-        this.pump();
-      } else this.files.receive(m);
+      if (this.header) this.checkpoint(this.header, event, begin);
+      else this.message(event.data);
     } catch (err) {
       this.fail(String(err));
     }
-    this.spent += performance.now() - begin;
+    const elapsed = performance.now() - begin;
+    if (this.header) this.headerMs = elapsed;
+    this.spent += elapsed;
   }
-  private checkpoint(point: RecoveryPoint, begin: number): void {
-    // FIFO puts the point just after its picture, before later input. A delayed or partial
-    // point must never replace the last usable one, including during a same-step order.
-    const step = point.save.g.step;
-    if (this.phase !== 'running' || step !== this.settled || point.logged !== this.delivered) return;
+  private message(m: BattleReply): void {
+    if (m.type === 'prepared') this.handoff();
+    else if (m.type === 'checkpoint-header') this.header = m;
+    else if (m.type === 'ready') this.ready(m);
+    else if (m.type === 'picture') {
+      this.receiving = true;
+      this.receive(m);
+      this.receiving = false;
+      this.pump();
+    } else if (m.type !== 'checkpoint') this.files.receive(m);
+  }
+
+  private checkpoint(header: CheckpointHeader, event: MessageEvent<BattleReply>, begin: number): void {
+    // Do not touch event.data until recovery. FIFO delivers these two messages consecutively.
+    // Losing the worker after the header alone leaves the previous complete point in place.
+    this.header = undefined;
+    const { step, logged } = header;
+    if (this.phase !== 'running' || step !== this.settled || logged !== this.delivered) return;
     if (step <= this.stats.checkpointStep) return;
-    this.base = point;
+    this.base = () => {
+      const point = event.data;
+      if (point.type !== 'checkpoint' || point.save.g.step !== step || point.logged !== logged)
+        throw Error('Mismatched recovery checkpoint');
+      return point;
+    };
     this.stats.checkpointStep = step;
     this.stats.checkpoints++;
     this.stats.checkpointDelayMax = Math.max(this.stats.checkpointDelayMax, begin - this.traffic.lastPicture);
-    this.stats.checkpointHostMax = Math.max(this.stats.checkpointHostMax, performance.now() - begin);
+    this.stats.checkpointHostMax = Math.max(this.stats.checkpointHostMax, this.headerMs + performance.now() - begin);
   }
   private ready(a: Accepted): void {
     const stats = this.stats;
@@ -251,7 +266,7 @@ export class BattleClient {
     console.warn(reason);
     if (!locked) return;
     if (recover && this.base) {
-      const { save, god, logged } = this.base;
+      const { save, god, logged } = this.base();
       this.stats.recoverySteps = this.settled - save.g.step;
       const log = CMD.log.slice(logged, this.delivered);
       resumeCheckpoint(save, god, logged);
