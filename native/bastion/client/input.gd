@@ -2,6 +2,7 @@ extends "res://tactics/orders.gd"
 
 func key(e:InputEventKey)->void:
  if not e.pressed or e.echo:return
+ if game.mode=="menu" and ui.typed(e):return
  if e.keycode==KEY_F11:action("full")
  if game.mode=="menu" and e.keycode==KEY_ESCAPE:action("back")
  if game.mode!="battle":return

@@ -26,6 +26,83 @@ func stand(pos:Vector2,zoom:float)->void:
  game.controls.aim()
  await frames(6)
 
+# Waits until the chart shows the land the options ask for.
+func charted()->bool:
+ for i in 240:
+  await frames(1)
+  if game.hud.settled():return true
+ check(false,"land laid out")
+ return false
+
+# The campaign page with every kind of choice, a battle on a new land, its loading page and its result.
+func play_pages()->void:
+ var ui=game.hud
+ action("new")
+ await frames(16)
+ await pic("play-map",over("plot4"))
+ action("start_2")
+ await pic("play-start",over("found"))
+ action("weather1")
+ await pic("play-rain",over("trees_2"))
+ action("size_1")
+ check(await charted(),"another size of a drawn map")
+ await pic("play-resized")
+ action("own_map")
+ for id in ["size_1","relief_0","water_0","spawn_3"]:
+  action(id)
+  await frames(2)
+ check(await charted(),"own land")
+ await pic("play-own",over("level4"))
+ action("roll")
+ await frames(2)
+ check(await charted(),"rolled land")
+ action("unroll")
+ await frames(2)
+ check(ui.own_land.seed==2026,"previous seed")
+ for id in ["biome_1","relief_2","spawn_0","size_2","weather2","level4","preset3","ally1"]:
+  action(id)
+  await frames(2)
+ check(await charted(),"snow land")
+ check(ui.participants().size()==2 and ui.active_format()==1,"one ally")
+ await pic("play-snow")
+ action("format3")
+ await pic("play-lords")
+ action("side0")
+ await pic("play-war")
+ action("format0")
+ await charted()
+ action("found")
+ await frames(1)
+ check(game.mode=="loading","loading opens")
+ game.get_viewport().get_texture().get_image().save_jpg(out+"play-loading.jpg",.95)
+ await entered()
+ check(game.s.trip!=null and int(game.s.trip.key)==9 and game.world.span==256,"battle on the new land")
+ var home:=Vector2(game.s.home[0],game.s.home[1])
+ await stand(home,34.)
+ await pic("play-land")
+ await stand(home+Vector2(20.,-20.),110.)
+ await pic("play-land-wide")
+ game.set_speed(4)
+ game.set_pause(false)
+ await get_tree().create_timer(4.).timeout
+ game.set_pause(true)
+ await frames(6)
+ # The page itself, over a battle still running: only the figures of the end are filled in.
+ var run:={"kills":[812,96,1240,388,205,0],"dealt":48210.,"taken":3120.,"gold":[5230,4980],"wood":[2110,1980],"built":31,"lost":4,"items":[12,6,3,1],"leaks":[0,0,0,1,0,2],"crowd":62}
+ for win in [1,-1]:
+  game.s=game.s.duplicate(true)
+  game.s.status=win
+  game.s.wave=12 if win==1 else 7
+  game.s.step=24360
+  game.s.kills=2741
+  game.s.company.run=run
+  game.dialog=true
+  ui.judged=""
+  await pic("play-won" if win==1 else "play-lost",over("record"))
+ game.dialog=false
+ game.menu()
+ await frames(4)
+
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -52,6 +129,7 @@ func run(host,path:String)->void:
   action("dismiss")
   await frames()
   action("format0")
+ if only in ["","play"]:await play_pages()
  if only in ["","city"]:
   action("new")
   await frames()

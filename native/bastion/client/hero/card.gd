@@ -1,5 +1,5 @@
 # Hero status, talent tiers and aimed abilities. Commands always go through the simulation validator.
-extends "res://world/chooser.gd"
+extends "res://world/briefing.gd"
 const BLUE=Color("#5b97ea")
 const ATTRS=[["力量",Color("#b9573f")],["敏捷",Color("#69a64c")],["智力",Color("#4f7fc4")]]
 const SLOT=["Q","W","E","D","R"]
