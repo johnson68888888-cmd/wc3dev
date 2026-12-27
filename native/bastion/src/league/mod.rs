@@ -26,7 +26,8 @@ impl Fixture<'_> {
             "normal" | "towers" => (&[3][..], 1., false, true),
             "hard" => (&[3][..], 1.5, false, true),
             "nightmare" => (&[3][..], 2.2, false, true),
-            "coop" | "split" => (&[3, 3, 3][..], 1., false, true),
+            "coop" | "split" | "rivals" => (&[3, 3, 3][..], 1., false, true),
+            "coalition8" => (&[3; crate::seats::COMMANDERS][..], 1., false, true),
             "brawl" => (&[3, 3, 3][..], 1., true, false),
             "mixed" => (&[3, 3, 3][..], 1., true, true),
             "duel3" => (&[3, 1][..], 1., true, false),
@@ -51,8 +52,8 @@ impl Fixture<'_> {
             sky: 0,
             fog: true,
             waves,
-            split: self.group == "split",
-            rivals: false,
+            split: matches!(self.group, "split" | "rivals"),
+            rivals: self.group == "rivals",
             towns,
         })
     }
