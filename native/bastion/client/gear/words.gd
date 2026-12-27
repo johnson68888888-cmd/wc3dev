@@ -91,7 +91,7 @@ func jewel_text(g:Dictionary,j:int)->String:
  var color:=floori(j/3.)-1
  var rank:=j%3
  var d:Dictionary=rules.stores.gems
- var note_text:=["力量","敏捷","智力"][color]+" +"+measure(d.armor[rank]*g.gems)
+ var note_text:String=["力量","敏捷","智力"][color]+" +"+measure(d.armor[rank]*g.gems)
  if g.slot==0:note_text=["一技能伤害 +","二技能效果 +","大招冷却 -"][color]+"%d%%"%roundi(d.weapon[color][rank]*g.gems*100.)
  elif g.slot==5:
   var v:float=d.trinket[color][rank]*g.gems

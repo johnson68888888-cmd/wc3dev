@@ -20,7 +20,7 @@ func skill_art(kind:int,j:int,box:Rect2,live:bool)->void:
 
 func power_text(a:Dictionary)->String:
  var d:Dictionary=rules.stores.skill[a.k]
- var n:=measure(snappedf(a.v*100.,.1))+"%" if d.get("pct",false) else measure(snappedf(a.v,.01))+d.get("unit","")
+ var n:String=measure(snappedf(a.v*100.,.1))+"%" if d.get("pct",false) else measure(snappedf(a.v,.01))+d.get("unit","")
  return "%s：%s %s%s"%[rules.champion.spells[a.k].name,d.label,"+" if a.v>0. else "",n]
 
 func skill_text(sp:Dictionary)->String:
