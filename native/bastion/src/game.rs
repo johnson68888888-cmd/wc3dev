@@ -197,7 +197,7 @@ impl Sim {
             && s.units.iter().all(|u| {
                 id(u.id)
                     && u.k < r.units.len()
-                    && u.side == u8::from(hostile(u.k))
+                    && u.side == u8::from(hostile(r, u.k))
                     && u.max > 0.
                     && s.inside(u.pos)
                     && s.inside(u.prev)

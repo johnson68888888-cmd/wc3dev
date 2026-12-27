@@ -1,0 +1,170 @@
+# Start from a cleared copy of the largest realm. Use normal buttons, input and the save codec thereafter.
+extends "res://frontier/qa.gd"
+
+func write_fixture(data:Dictionary)->bool:
+ var exp:=RegEx.new()
+ exp.compile("\\.0(?=[,}\\]])")
+ var raw:=exp.sub(JSON.stringify(data,"",false,true),"",true)
+ if not game.sim.restore(raw):return false
+ game.enter()
+ return true
+
+func held()->bool:
+ var data:Dictionary=JSON.parse_string(game.sim.snapshot())
+ var s:Dictionary=data.state
+ s.gold=8000
+ s.wood=5000
+ s.units=s.units.filter(func(u):return u.side==0)
+ s.wave.next=80000
+ for c in s.frontier.garrisons:c.left=0
+ var layer:Dictionary=game.world.rules.maps[5].layer
+ s.frontier.lodge=true
+ for i in layer.sites.size():
+  if layer.sites[i].skin in game.hud.HIRE_ORIGINS:
+   s.frontier.claims[i].own=true
+   s.frontier.claims[i].progress=1.
+ return write_fixture(data)
+
+func spot(k:int)->Vector2:
+ var d:Dictionary=game.world.rules.buildings[k]
+ var home:Dictionary=game.s.sites[0]
+ var c:=Vector2(floorf(home.x),floorf(home.z))+Vector2(fmod(d.width,2.),fmod(d.depth,2.))*.5
+ for dist in range(5,18):
+  for z in range(-dist,dist+1):
+   for x in range(-dist,dist+1):
+    if maxi(absi(x),absi(z))!=dist:continue
+    var p:=c+Vector2(x,z)
+    if game.sim.check_site(k,p.x,p.y,false).is_empty():return p
+ return Vector2.INF
+
+func place(k:int)->bool:
+ var p:=spot(k)
+ if p==Vector2.INF:
+  check(false,"no space "+str(k))
+  return false
+ var w=game.world
+ await centre(p-Vector2(0,1.45),17.)
+ if game.hud.tab!=0:
+  action("tab0")
+  await frames()
+ if game.hud.building_more!=(k>10):
+  action("catalog")
+  await frames()
+ action("build"+str(k))
+ await frames()
+ var n:int=game.s.sites.size()
+ click(w.pixel(p))
+ await play(int(w.rules.buildings[k].seconds*20)+2)
+ var valid:bool=game.s.sites.size()==n+1 and game.selected().get("k",-1)==k
+ check(valid,"place %d at %s"%[k,p])
+ if not valid:print("site reason ",game.hud.toast," snap=",game.hud.snap)
+ return valid
+
+func parade()->void:
+ game.sim.begin(5,1.,false)
+ var data:Dictionary=JSON.parse_string(game.sim.snapshot())
+ var w=game.world
+ var s:Dictionary=data.state
+ var base:Dictionary=s.units[0]
+ var center:=Vector2(0.,-16.)
+ s.heavy=true
+ for tree in s.trees:
+  if absf(tree.p[0])<28 and tree.p[1]>-36 and tree.p[1]<4:tree.stock=0
+ s.units=[]
+ s.selected=0
+ var lineup:Array=w.rules.buildings[18].train+w.rules.buildings[17].train
+ for i in lineup.size():
+  var k:int=lineup[i]
+  var d:Dictionary=w.rules.units[k]
+  var u:=base.duplicate(true)
+  s.next_id+=1
+  u.id=s.next_id
+  u.k=k
+  u.max=d.hp
+  u.hp=d.hp
+  u.selected=true
+  u.hold=true
+  u.goal=null
+  u.yaw=0.
+  u.scale=d.scale[0]
+  var row:=floori(i/6.)
+  var gap:=5.8 if row<2 else 3.8
+  if i==36:row=5
+  var col:=6 if i==36 else i%6
+  u.pos=[center.x+(col-2.5)*gap,center.y+[-12.,-5.2,.5,5.,8.8,12.][row]]
+  u.prev=u.pos
+  s.units.append(u)
+ if not write_fixture(data):
+  check(false,"deploy roster")
+  return
+ check(game.s.count==37,"all contracts")
+ await centre(center+Vector2(0,2.3),53.)
+ for k in lineup:
+  for part in w.roster[k][0]:
+   check(w.squads.has(part) and w.squads[part].visible,"deployed "+part)
+ await shot("hire-roster")
+ for i in 3:
+  action("next_roster")
+  await frames()
+ check(game.hud.roster_page==3,"stable roster pages")
+ await shot("hire-roster-last")
+ action("roster101")
+ await frames()
+ check(game.s.count==1 and game.s.unit.k==101,"filter by contract")
+ for z in [62.,118.]:await centre(center,z)
+ await centre(center-Vector2(0,10.4),30.)
+ await shot("hire-lords")
+
+func exercise()->void:
+ if not await enter(5,false):return
+ check(not game.s.contracts.camp and not game.s.contracts.altar,"initial locks")
+ if not held():
+  check(false,"restore cleared realm")
+  return
+ await frames()
+ if not await place(18):return
+ var w=game.world
+ var b:Dictionary=game.selected()
+ check(game.s.contracts.list.size()==16,"pact titles")
+ var beam=w.halls.alive[w.sites[b.id]].beam
+ var y:float=beam.position.y
+ await play(38)
+ check(beam.visible and absf(beam.position.y-y)>.02,"rising temple")
+ action("pactarcane-lord")
+ await frames()
+ await shot("hire-temple")
+ action("pactcaldera")
+ await frames()
+ action("train86")
+ await frames()
+ check(86. in game.s.contracts.capped,"unique queue")
+ check(game.save_game(),"save pact")
+ await shot("hire-thread")
+ action("cancel")
+ await frames()
+ check(not 86. in game.s.contracts.capped,"released contract")
+ hotkey(KEY_F9)
+ await frames()
+ await play(20*int(w.rules.units[86].seconds)+5)
+ check(not game.sim.batch(86).is_empty() and 86. in game.s.contracts.capped,"summon after load")
+ if not await place(17):return
+ check(game.s.contracts.list.size()==21,"outpost titles")
+ for tag in ["warden-lodge","sky-hive","court-temple","arcane-college","mercenary-hall"]:
+  action("pact"+tag)
+  await frames()
+  check(game.hud.allegiance==tag,tag)
+ action("train65")
+ await frames()
+ await shot("hire-lodge")
+ await play(204)
+ check(not game.sim.batch(65).is_empty(),"hammer contract")
+ await shot("hire-soldier")
+ await parade()
+
+func run(host,path:String)->void:
+ game=host
+ out=path+"/"
+ await frames(4)
+ await exercise()
+ print("HIRE QA failures=",failed)
+ game.shutdown(0 if not failed else 1)

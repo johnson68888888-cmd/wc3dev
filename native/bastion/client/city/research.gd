@@ -61,11 +61,11 @@ func forecast(k:int,d:Dictionary)->String:
  match k:
   0:return "攻击 +%.1f%%      攻速 +%.1f%%"%[(d.damage-1.)*100.,(1./d.rate-1.)*100.]
   1:return "护甲 +%d          生命 +%.1f%%"%[d.armor,(d.hp-1.)*100.]
-  _:return "耐久 +%.1f%%      射程 +%s 米"%[(d.wall-1.)*100.,str(d.range)]
+  _:return "耐久 +%.1f%%      射程 +%s 米"%[(d.wall-1.)*100.,measure(d.range)]
 
 func project_lines(d:Dictionary)->Array:
  var rows:=["耐久  %d"%roundi(d.hp*state.bonus.wall),"护甲  %d"%d.armor]
- if d.damage>0:rows.append("攻击  %d    射程  %s 米"%[d.damage*state.bonus.damage,str(d.range+state.bonus.range)])
+ if d.damage>0:rows.append("攻击  %d    射程  %s 米"%[d.damage*state.bonus.damage,measure(d.range+state.bonus.range)])
  if d.multi>1:rows.append("同时攻击 %d 个目标"%d.multi)
  if d.income[0] or d.income[1]:rows.append("收入  %d 金    %d 木"%d.income)
  if d.pop:rows.append("人口  +%d"%d.pop)

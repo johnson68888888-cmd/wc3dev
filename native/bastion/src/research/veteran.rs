@@ -7,7 +7,7 @@ impl Knowledge {
         }
         d.damage *= self.boost.damage;
         d.rate *= self.boost.rate;
-        if u.k >= HERO {
+        if !r.units[u.k].veteran(u.k) {
             return;
         }
         d.armor += self.boost.armor;
@@ -27,7 +27,7 @@ impl Knowledge {
         d.mul = d.mul.max(r.studies.rank_mul);
     }
     pub(super) fn refresh_soldier(&self, r: &Rules, u: &mut Body) {
-        if !u.alive() || !u.ally() || u.k >= HERO {
+        if !u.alive() || !u.ally() || !r.units[u.k].veteran(u.k) {
             return;
         }
         let mut scale = 1.;
@@ -42,7 +42,7 @@ impl Knowledge {
         u.max = max;
     }
     fn credit(&self, r: &Rules, u: &mut Body, n: u32) -> bool {
-        if u.k >= HERO || !u.alive() {
+        if !r.units[u.k].veteran(u.k) || !u.alive() {
             return false;
         }
         let before = u.score;

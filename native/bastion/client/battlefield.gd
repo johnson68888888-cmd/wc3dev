@@ -5,6 +5,7 @@ const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
 var loot:=preload("res://gear/trophies.gd").new()
 var curses
+var halls:=preload("res://frontier/workshop.gd").new()
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
@@ -152,7 +153,7 @@ func troops()->void:
  var lod:=detail()
  previous_detail=lod
  for node in squads.values():node.visible=false
- for k in rules.units.size():
+ for k in sim.active_batches():
   var buf:PackedFloat32Array=sim.batch(k)
   if buf.is_empty():continue
   for part in roster[k][lod]:
@@ -164,6 +165,7 @@ func troops()->void:
 func animate(back:float)->void:
  if curses:curses.present(current,back)
  field.flow(self,maxf(0.,current.step-back)*.05)
+ halls.animate(maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
  loot.animate(current.step-back)
  visual.present(current,back)
@@ -246,7 +248,10 @@ func buildings(list:Array)->void:
   live[b.id]=true
   var place:MeshInstance3D=sites[b.id]
   place.mesh=v[int(zoom>60.)]
-  place.material_override=v[2]
+  if b.k in [17.,18.]:halls.attach(place,v[2],b)
+  else:
+   halls.release(place)
+   place.material_override=v[2]
   place.position=Vector3(b.x,b.y,b.z)
   var height:=1.
   if b.tier and b.k==4:height=rules.designs[b.k][b.tier-1].height/rules.buildings[b.k].height
@@ -254,6 +259,7 @@ func buildings(list:Array)->void:
   place.scale=Vector3(1.,height*(.19+.81*b.progress),1.)*v[3]
  for id in sites.keys():
   if not live.has(id):
+   halls.release(sites[id])
    sites[id].queue_free()
    sites.erase(id)
 

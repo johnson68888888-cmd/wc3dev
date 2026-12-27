@@ -143,6 +143,7 @@ pub struct Tier {
 }
 #[derive(Deserialize)]
 pub struct Camp {
+    pub id: Option<String>,
     pub x: f32,
     pub z: f32,
     pub tier: usize,

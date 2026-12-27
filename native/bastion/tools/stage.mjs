@@ -23,7 +23,9 @@ for (const f of [
 ])
   copy(lab + f, out + f);
 copy(`${root}target/release/bastion_native.dll`, `${out}bastion_native.dll`);
-copy('games/bastion3d/src/assets/icons/2x/frontier.webp', `${out}data/frontier.webp`);
+for (const name of ['frontier', 'hiring', 'pact', 'woodland', 'stag', 'court', 'machines', 'mages']) {
+  copy(`games/bastion3d/src/assets/icons/2x/${name}.webp`, `${out}data/${name}.webp`);
+}
 for (const tile of ['cliff', 'cliff-relief', 'seabed'])
   copy(`games/bastion3d/src/assets/ground/${tile}.webp`, `${out}data/${tile}.webp`);
 copy('games/bastion3d/src/assets/warehouse.webp', `${out}data/warehouse.webp`);

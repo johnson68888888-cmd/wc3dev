@@ -16,8 +16,8 @@ pub fn is_hero(k: usize) -> bool {
 pub const SPITTER: usize = 16;
 pub const ELITE: usize = 17;
 pub const CHAMPION: usize = 18;
-pub fn hostile(k: usize) -> bool {
-    k >= ENEMY && k != GHOUL && k != crate::war::HAMMER
+pub fn hostile(r: &Rules, k: usize) -> bool {
+    k >= ENEMY && k != GHOUL && k != crate::war::HAMMER && !r.units[k].contract
 }
 pub const KING: usize = 14;
 pub const CC: usize = 0;
@@ -260,10 +260,11 @@ impl State {
     }
     pub fn spawn(&mut self, r: &Rules, k: usize, pos: P, sleep: bool) {
         let d = &r.units[k];
-        let hostile = hostile(k);
+        let hostile = hostile(r, k);
         let growth =
             if hostile && k != KING && !crate::war::lord(k) { self.wave.number.saturating_sub(1) as f32 } else { 0. };
-        let hp = if k < HERO { (d.hp * self.tech.boost.hp).round() } else { d.hp * (1. + growth * r.wave.hp_per_wave) };
+        let hp =
+            if d.veteran(k) { (d.hp * self.tech.boost.hp).round() } else { d.hp * (1. + growth * r.wave.hp_per_wave) };
         let b = Body {
             id: self.next(),
             k,

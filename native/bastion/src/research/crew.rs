@@ -26,8 +26,9 @@ impl State {
                     || u.id > self.next_id
                     || !used.insert(u.id)
                     || !u.alive()
+                    || u.k >= r.units.len()
                     || !u.ally()
-                    || u.k >= HERO
+                    || !r.units[u.k].veteran(u.k)
                     || u.max <= 0.
                     || u.hit > self.step
                     || u.swing > self.step
@@ -59,7 +60,7 @@ impl Sim {
         let goal = self.field.opening(b.p).ok_or("无法抵达建筑")?;
         let mut found = false;
         for u in &mut self.s.units {
-            if !u.selected || !u.alive() || u.k >= HERO {
+            if !u.selected || !u.alive() || !r.units[u.k].veteran(u.k) {
                 continue;
             }
             found = true;

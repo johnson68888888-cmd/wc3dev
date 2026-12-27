@@ -174,7 +174,10 @@ impl Sim {
             if b.trained < ticks(r.units[k].seconds) {
                 continue;
             }
-            let Some(p) = self.field.opening(b.p.offset(0., d.width as f32 * 0.5 + r.build.door_out)) else { continue };
+            let Some(p) = self.field.opening(b.p.offset(0., d.dims(b.vertical).1 as f32 * 0.5 + r.build.door_out))
+            else {
+                continue;
+            };
             let goal = b.rally.or_else(|| {
                 self.field
                     .opening(p.offset((b.produced % 5 - 2) as f32 * r.build.rally_spread / 4., r.build.rally_ahead))

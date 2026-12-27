@@ -107,6 +107,10 @@ impl BastionSim {
         self.game.summary(self.rules.as_ref().unwrap()).as_str().into()
     }
     #[func]
+    fn active_batches(&self) -> PackedInt32Array {
+        self.view.batches.iter().enumerate().filter(|(_, buf)| !buf.is_empty()).map(|(i, _)| i as i32).collect()
+    }
+    #[func]
     fn batch(&self, index: i32) -> PackedFloat32Array {
         let row = match index {
             -1 => &self.view.tracers,

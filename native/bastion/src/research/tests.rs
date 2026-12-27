@@ -205,3 +205,38 @@ fn winter_requires_altar_and_upgrades_only_one_tower() {
     run(&mut g, &r, 9);
     assert_eq!(g.chilled_speed(&r, &g.s.units[0]), r.studies.shots.winter_speed);
 }
+#[test]
+fn siege_weapons_hit_the_enemy_and_keep_their_projectile_on_load() {
+    for k in [TOWER, 7, 8, FROST] {
+        let (r, mut g) = empty();
+        build(&mut g, &r, 3, P(-7., 0.));
+        let p = if r.buildings[k].width % 2 == 0 { P(6., 0.) } else { P(6.5, 0.5) };
+        build(&mut g, &r, k, p);
+        g.s.spawn(&r, 13, p.offset(12., 0.), false);
+        g.near.rebuild(&g.s.units);
+        let hp = g.s.units[0].hp;
+        g.battery(&r, 2);
+        assert!(!g.s.shots.is_empty(), "{k}");
+        let shot = g.s.shots[0];
+        assert_ne!(shot.kind as usize, SPITTER);
+        assert_eq!(shot.shooter, 0);
+        let s = g.save();
+        assert!(g.restore(&r, &s));
+        g.s.step = shot.due - 1;
+        g.impacts(&r);
+        assert_eq!(g.s.units[0].hp, hp);
+        g.s.step += 1;
+        g.impacts(&r);
+        assert!(g.s.units[0].hp < hp, "{k}");
+        if k == FROST {
+            assert!(g.s.units[0].frost > g.s.step)
+        }
+        if k == TOWER {
+            assert!(g.restore(&r, &s));
+            g.s.shots[0].kind = SPITTER as u8;
+            g.s.step = shot.due;
+            g.impacts(&r);
+            assert!(g.s.units[0].hp < hp)
+        }
+    }
+}

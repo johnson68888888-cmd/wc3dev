@@ -22,10 +22,9 @@ import {
   WINTER_TIME,
 } from '../../../games/bastion3d/src/data/upgrades.ts';
 
-export const sites =
-  'cc house saw barracks tower wall swall ballista catapult warehouse altar dock well brazier frost shop gate'.split(
-    ' ',
-  );
+const city =
+  'cc house saw barracks tower wall swall ballista catapult warehouse altar dock well brazier frost shop gate';
+export const sites = [...city.split(' '), 'mercenaryCamp', 'lordAltar'];
 const projects = 'cc house saw dock tower ballista catapult'.split(' ');
 const topics = 'weapon armor fort'.split(' ');
 const manuals = 'shield pierce barb alchemy quiet beacon militia merlon oil'.split(' ');

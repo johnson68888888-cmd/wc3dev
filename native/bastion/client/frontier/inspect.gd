@@ -34,6 +34,12 @@ func post_text(d:Dictionary,i:int)->Array:
    rows.append("每 %d 秒额外产出一枚宝石碎片。"%[f.gem.cd if d.skin=="gem-mine" else f.arcane.mine.shard])
   "gate":rows.append("占领两座传送门后，选中部队右键门洞传送。")
   "arcane-portal":rows.append("占领后，选中部队右键门洞返回主城。")
+ var troupe:=[]
+ for k in rules.buildings[17].train:
+  if rules.units[k].origin==d.skin:troupe.append(rules.units[k].name)
+ if not troupe.is_empty():
+  rows.append("从雇佣兵营招募" if owned else "占领后可在雇佣兵营招募")
+  for j in range(0,troupe.size(),3):rows.append("、".join(troupe.slice(j,j+3)))
  if owned and cell[3]>0. and d.kind!="tower":rows.append("距下次生效 %d 秒。"%ceili(cell[3]*.05))
  return rows
 

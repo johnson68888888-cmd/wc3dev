@@ -24,6 +24,7 @@ func _ready()->void:
   if args.has("five") or args.has("siegebench"):script_path="res://war/qa.gd"
   if args.has("market"):script_path="res://gear/qa.gd"
   if args.has("maps") or args.has("tour"):script_path="res://world/qa.gd"
+  if args.has("hires"):script_path="res://frontier/hire_qa.gd"
   if args.has("posts"):script_path="res://frontier/qa.gd"
   var test=load(script_path).new()
   add_child(test)
@@ -190,7 +191,7 @@ func selection_tab()->void:
  if hud.picked_hero():
   hud.tab=3
   return
- hud.tab=1 if not b.is_empty() and b.k in [3.,10.] else (2 if s.count>0 else 0)
+ hud.tab=1 if not b.is_empty() and not world.rules.buildings[b.k].train.is_empty() else (2 if s.count>0 else 0)
 
 func reset_window()->void:
  stamp=Time.get_ticks_usec()

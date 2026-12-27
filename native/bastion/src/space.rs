@@ -263,7 +263,8 @@ impl Nearby {
         let mut dx = 0.;
         let mut dz = 0.;
         let mut count = 0;
-        self.visit(u.pos, 1.6, |i| {
+        let radius = r.units[u.k].body;
+        self.visit(u.pos, (radius * 2.).max(1.6), |i| {
             let v = &units[i];
             if u.id == v.id || !v.alive() {
                 return true;

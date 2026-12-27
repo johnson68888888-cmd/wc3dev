@@ -118,6 +118,7 @@ impl Sim {
             return Err("训练队列已满");
         }
         let d = &r.units[k];
+        self.s.contract_order(r, k)?;
         self.affordable(d)?;
         if is_hero(k)
             && (self.s.hero.is_some_and(|key| key != k)
@@ -188,7 +189,7 @@ impl Sim {
     fn march_to(&mut self, r: &Rules, p: P) -> ResultText {
         let target = self.approach(r, p).ok_or("无法到达")?;
         if let Some(i) = self.selected() {
-            if !matches!(self.s.sites[i].k, 3 | 10) {
+            if r.buildings[self.s.sites[i].k].train.is_empty() {
                 return Err("请先选中部队");
             }
             self.s.sites[i].rally = Some(target);

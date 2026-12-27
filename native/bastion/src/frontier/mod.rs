@@ -5,10 +5,13 @@ pub mod defs;
 use defs::*;
 mod benefit;
 mod camps;
+mod contracts;
 mod travel;
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Territory {
+    #[serde(default)]
+    pub lodge: bool,
     pub claims: Vec<Claim>,
     pub garrisons: Vec<Garrison>,
 }
@@ -166,6 +169,9 @@ impl Sim {
             }
         }
         if before != c.own {
+            if c.own && r.buildings[contracts::LODGE].train.iter().any(|&key| r.units[key].origin == d.skin) {
+                self.s.frontier.lodge = true;
+            }
             self.sound |= 1 << if c.own { 11 } else { 6 };
             self.s.cue(if c.own { "taken" } else { "overrun" }, p, p, d.reach, 1.8);
         }

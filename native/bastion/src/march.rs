@@ -105,7 +105,7 @@ impl Sim {
         }
         let d = &r.units[u.k];
         let stats = self.stats(r, u);
-        if d.range < 3.
+        if d.hand_to_hand()
             && !u.hold
             && self.s.step >= u.swing + ticks(stats.rate)
             && let Some(i) = self.near.nearest(&self.s.units, u.pos, r.soldier.melee_acquire, 0., false)

@@ -31,6 +31,7 @@ impl Sim {
             return Err("无法建造");
         }
         let d = &r.buildings[k];
+        self.s.contract_building(r, k)?;
         self.affordable(d)?;
         let size = d.dims(vertical);
         let (w, h) = (size.0 as f32 * 0.5, size.1 as f32 * 0.5);

@@ -96,3 +96,10 @@ A displaced hero leaves previous ground marks behind. All short sounds use the o
 - **Energy** — The paired gates pull light towards the centre. The home portal draws it upward through the arch.
 - **Ground** — An arriving squad briefly lights the paving beneath its feet. The source flickers as it closes.
 - **Remains** — The two columns of light contract and fade. The idle film stays inside the arch.
+
+## Contract buildings
+
+- **Material** — Heavy stone floats above the pool. Six cloth panels are pinned to their timber supports.
+- **Energy** — A restrained blue tether pulses as the inner shrine rises. Wind moves from each tie to the loose edge.
+- **Ground** — Only the suspended temple moves. The outer foundation stays planted and casts onto the paving.
+- **Remains** — Recruitment feeds the light until the unit emerges. Cancelling removes this pulse immediately.

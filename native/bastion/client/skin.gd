@@ -39,7 +39,8 @@ func setup(host,folder:String)->void:
  brush=face("ma-shan-zheng")
  numbers=face("cinzel-700")
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
-  "frontier","siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
+  "frontier","hiring","pact","woodland","stag","court","machines","mages",
+  "siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
   "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
@@ -60,6 +61,9 @@ func say(words:String)->void:
  toast=words
  expire=Time.get_ticks_msec()+2200
  queue_redraw()
+
+func measure(value:float)->String:
+ return str(snappedf(value,.01))
 
 func tx(s:String,x:float,y:float,n:=16,col:=INK,font:Font=body,mid:=false)->void:
  var p:=Vector2(x,y+n*.35)
@@ -107,7 +111,15 @@ func btn(id:String,s:String,box:Rect2,active:=false,help:=[],major:=false,enable
 func portrait(build:bool,k:int,box:Rect2,enabled:=true)->void:
  var atlas:Texture2D=photos["portraits-buildings" if build else "portraits-units"]
  var count:=Vector2(7,3) if build else Vector2(5,5)
- var i:int=BUILD[k] if build else (UNIT[k] if k<UNIT.size() else 0)
+ var i:int=(BUILD[k] if k<BUILD.size() else k-17) if build else (UNIT[k] if k<UNIT.size() else 0)
+ if build and k in [17,18]:
+  atlas=photos.hiring
+  count=Vector2(2,1)
+ if not build and game.world and game.world.rules.units[k].has("icon"):
+  var icon:Array=game.world.rules.units[k].icon
+  atlas=photos[icon[0]]
+  count=Vector2(icon[1],icon[2])
+  i=int(icon[3])
  if not build and k==24:
   atlas=photos.frontier
   count=Vector2(7,1)

@@ -33,6 +33,7 @@ import { VITALS } from '../../../games/bastion3d/src/data/vitals.ts';
 import { COLD, WEATHER_SIM } from '../../../games/bastion3d/src/data/weather-sim.ts';
 import { WELL } from '../../../games/bastion3d/src/data/well.ts';
 import { SPITTER, ZOMBIE, ZT } from '../../../games/bastion3d/src/data/zombies.ts';
+import { contracts } from './contracts.mjs';
 import { appendLords, war } from './disasters.mjs';
 import { heroRules } from './hero.mjs';
 import { stores } from './stores.mjs';
@@ -137,6 +138,7 @@ for (const [key, a, z, t] of [
 if ([...units, ...buildings].some((d) => d.needs.includes(-1))) throw Error('Unknown prerequisite');
 appendLords(units);
 export const rules = {
+  contracts: contracts(stats),
   climateMap: {
     cold: COLD.zSpd,
     weather: Object.values(WEATHER_SIM),

@@ -55,7 +55,7 @@ func crew_card(b:Dictionary,d:Dictionary)->void:
    else:note("block",box,help)
   if not members.is_empty():btn("unload","全出",Rect2(517,842,67,35))
  elif d.damage:
-  msg="攻击 %d    射程 %s 米"%[d.damage*state.bonus.damage,str(d.range+state.bonus.range)]
+  msg="攻击 %d    射程 %s 米"%[d.damage*state.bonus.damage,measure(d.range+state.bonus.range)]
  elif b.k==2:msg="采伐半径 %s 米"%str(d.saw[0])
  elif d.pop:msg="人口 +%d     收入 %d 金   %d 木"%[d.pop,d.income[0],d.income[1]]
  tx(msg,x,822,14,WARM if b.busy else DIM)

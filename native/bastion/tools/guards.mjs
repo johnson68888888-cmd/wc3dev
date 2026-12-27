@@ -118,13 +118,39 @@ async function rig(u, dst) {
   }
   for (const [i, part] of m.parts.slice(1).entries()) {
     const name = `${u.key}-held${i}`;
-    palette(part.geometry, name, dst, u.url, i + 1);
+    if (u.contract) {
+      const file = u.url.startsWith('thornwood') ? 'color-5.jpeg' : 'color-4.png';
+      texture(`units/${u.role}/${file}`, name, 512);
+    } else palette(part.geometry, name, dst, u.url, i + 1);
     bake(name, part, 'unused', m);
-    geom[name].palette = true;
+    geom[name].palette = !u.contract;
     u.gear.push(name);
   }
   u.height = geom[u.key].max[1] + 0.23 / u.scale[0];
   if (!Number.isFinite(u.height + u.stride + u.body)) throw Error(`Invalid scale ${u.id}`);
+}
+async function hire(rules, dst, d, ids) {
+  let source;
+  if (d.copy) source = rules.units[ids.get(d.copy)];
+  if (d.role === 'hammer-guard') source = rules.units[24];
+  if (source) {
+    d.model = source.key;
+    d.gear = source.gear;
+    d.height = source.height;
+    if (d.copy) {
+      d.scale = source.scale;
+      d.yaw = source.yaw;
+      d.stride = source.stride;
+    }
+  } else {
+    if (d.copy) throw Error(`Missing model ${d.copy}`);
+    await rig(d, dst);
+  }
+  delete d.url;
+  if (d.melee === false) d.high = d.height * d.scale[0] * 0.64;
+  const b = rules.buildings.find((b) => b.key === (d.unique ? 'lordAltar' : 'mercenaryCamp'));
+  b.train.push(rules.units.length);
+  rules.units.push(d);
 }
 export async function visitors(rules, dst) {
   const ids = new Map();
@@ -138,6 +164,8 @@ export async function visitors(rules, dst) {
   }
   rules.frontier.chiefs = [0, 1, 2].map((i) => ids.get(`chief${i}`));
   delete rules.frontier.visitors;
+  for (const d of rules.contracts) await hire(rules, dst, d, ids);
+  delete rules.contracts;
   for (const d of rules.maps)
     for (const c of d.layer.camps) {
       c.members = c.party.map((a) => {

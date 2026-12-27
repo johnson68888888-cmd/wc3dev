@@ -4,6 +4,13 @@ use serde::Deserialize;
 #[derive(Deserialize, Default, Debug)]
 #[serde(default)]
 pub struct Spec {
+    pub contract: bool,
+    pub unique: bool,
+    pub melee: bool,
+    pub origin: String,
+    pub copy: Option<String>,
+    pub role: String,
+    pub cap: usize,
     pub yaw: f32,
     pub spoils: usize,
     pub saw: (f32, usize, f32, i32),

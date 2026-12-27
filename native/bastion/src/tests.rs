@@ -16,6 +16,8 @@ mod inventory;
 mod legendary;
 #[path = "research/tests.rs"]
 mod projects;
+#[path = "frontier/hire_tests.rs"]
+mod recruitment;
 #[path = "hero/traits.rs"]
 mod traits;
 #[path = "gear/smith.rs"]

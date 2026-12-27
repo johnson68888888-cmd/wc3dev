@@ -20,7 +20,8 @@ impl Sim {
                 continue;
             }
             let m = self.s.shots.swap_remove(j);
-            if m.kind as usize == SPITTER {
+            // Earlier campaign saves used the same tag for tower arrows and acid. Only towers have no shooter id.
+            if m.kind as usize == SPITTER && m.shooter != 0 {
                 self.acid_hit(r, m);
                 continue;
             }
@@ -57,7 +58,7 @@ impl Sim {
         let dist = src.dist2(u.pos).sqrt();
         let speed = d.shot.max(1.);
         let (damage, critical) = self.roll(r, stats, is_hero(kind as usize));
-        let damage = if d.range > 3. { damage * self.advantage(r, src, u.pos) } else { damage };
+        let damage = if !d.hand_to_hand() { damage * self.advantage(r, src, u.pos) } else { damage };
         let mut m = Missile {
             src,
             dst: u.pos,
@@ -73,7 +74,7 @@ impl Sim {
             splash: d.splash,
             kind,
         };
-        if d.range <= 3. && perch == 0. {
+        if d.hand_to_hand() && perch == 0. {
             if is_hero(kind as usize) {
                 self.hero_hit(r, i, m)
             } else {
@@ -119,7 +120,9 @@ impl Sim {
             if u.hero() && (self.s.leader.busy() || self.s.leader.storm > t) {
                 continue;
             }
-            if u.k == 5 && (self.s.step + u.id).is_multiple_of(ticks(r.ministry.interval)) {
+            if (u.k == 5 || r.units[u.k].role == "ivory-priestess")
+                && (self.s.step + u.id).is_multiple_of(ticks(r.ministry.interval))
+            {
                 self.heal(r, u.pos)
             }
             if u.goal.is_some() || u.cool > self.s.step {

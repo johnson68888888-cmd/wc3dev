@@ -50,12 +50,12 @@ async function hammer(u) {
   const rig = await getModel(`canyon/${key}`);
   const animate = (cb) => sample(rig, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb);
   for (const [ext, body, hand] of [
-    ['', 'mass', 'prop'],
+    ['', '', ''],
     ['-mass', 'mass', 'prop'],
     ['-horizon', 'horizon', 'hand'],
   ]) {
-    emit(key + ext, rig.parts[0], forms.get(`${key}-${body}`), 80, animate);
-    emit(`hammer${ext}`, rig.parts[1], forms.get(`${key}-${hand}`), 80, animate);
+    emit(key + ext, rig.parts[0], body ? forms.get(`${key}-${body}`) : null, 80, animate);
+    emit(`hammer${ext}`, rig.parts[1], hand ? forms.get(`${key}-${hand}`) : null, 80, animate);
   }
   u.height = geom[key].max[1] + 0.23;
   texture('units/hammer-guard/color-1.jpeg', key, 768);

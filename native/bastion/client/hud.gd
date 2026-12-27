@@ -1,15 +1,8 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://frontier/inspect.gd"
+extends "res://frontier/panel.gd"
 const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
-const HELP=["守住这里，击退九波尸潮","提供人口与金币收入","靠近森林建造，持续采集木材","训练士兵，右键设置集结点",
- "自动射击范围内的敌军","阻挡尸群，按住 Shift 连续放置","比木栅栏承受更多伤害","射出重弩，对目标周围造成伤害",
- "向远处尸群投掷巨石","提高金币和木材储量上限","召唤一名英雄，右键设置集结点",
- "靠岸建造，提供人口和资源","扑灭附近地火，防止火势蔓延","照亮周围，夜间提供视野",
- "命中减速，在祭坛建成后可升级凛冬","英雄在附近可交易装备","友军可通行，按 R 切换方向"]
 var tab:=0
-var site={}
-var placing:=0
 var snap:=Vector2.ZERO
 var denied:=""
 var drag:=false
@@ -91,8 +84,9 @@ func top()->void:
  for i in 4:
   var x:int=20+[0,158,306,482][i]
   draw_texture_rect_region(sprite,Rect2(x,8,42,42),Rect2(Vector2(i,3)*cell,cell))
-  tx(res[i],x+47,30,23,LIGHT if i==0 else INK,numbers)
-  if i<2:tx("+%d"%state.income[i],x+104,32,14,UP)
+  var dense:bool=i<2 and (res[i].length()>=5 or state.income[i]>99)
+  tx(res[i],x+47,21 if dense else 30,20 if dense or res[i].length()>8 else 23,LIGHT if i==0 else INK,numbers)
+  if i<2:tx("+%d"%state.income[i],x+47 if dense else x+106,43 if dense else 32,14,UP)
   note("block",Rect2(x,3,136,52),help[i])
   line(x-12,15,0,30)
  var last:bool=state.wave>=rules.waves
@@ -150,7 +144,7 @@ func console_bar()->void:
  if tab==1 and not can_train:tab=0
  for i in 3:
   btn("tab"+str(i),["建造","招募","军令"][i],Rect2(814+i*90,712,84,33),tab==i,
-   ["招募","请先选中兵营或英雄祭坛"] if i==1 and not can_train else [],false,i!=1 or can_train)
+   ["招募","请先选中可招募部队的建筑"] if i==1 and not can_train else [],false,i!=1 or can_train)
  if not site.is_empty() and site.k==15:
   if tab==4:
    store_panel()
@@ -162,13 +156,16 @@ func console_bar()->void:
   tx("O + 技能键加点    右键自动施放    方向键平移",1190,728,14,DIM)
   skill_bar()
   return
+ if tab==1 and site.k in [17.,18.]:
+  hire_bar()
+  return
  if site.is_empty() or site.k!=15:tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
  if tab==2:
   for i in 5:
    btn(["all","hero","home","hold","stop"][i],["全选部队","选择英雄","指挥中心","坚守原地","停止行军"][i],
     Rect2(814+i*154,779,141,52),false,[[ "全选部队","选择英雄","指挥中心","坚守原地","停止行军"][i],["Ctrl + A","F1","F2","H","X"][i]])
   return
- var items=(range(11,17) if building_more else range(1,11)) if tab==0 else rules.buildings[site.k].train
+ var items=(range(11,19) if building_more else range(1,11)) if tab==0 else rules.buildings[site.k].train
  for i in items.size():command_icon(int(items[i]),814+i*77,763,tab==0)
 
 func selection()->void:
@@ -197,7 +194,7 @@ func selection()->void:
  tx("护甲 %d"%d.armor,678,789,15,DIM)
  if not build:
   tx("击杀 %d    暴击 %d%%"%[pick.score,d.crit*100],522,818,15,GOLD)
-  tx("攻击 %d    射程 %s    移速 %.1f"%[d.damage,str(d.range),d.speed],400,856,16,INK)
+  tx("攻击 %d    射程 %s    移速 %.1f"%[d.damage,measure(d.range),d.speed],400,856,15,INK)
   btn("stop" if pick.hold else "hold","解除坚守" if pick.hold else "坚守",Rect2(655,837,103,37),pick.hold)
  elif site.progress<1.:
   tx("建造中   %d%%"%[100*site.progress],399,855,16,WARM)
@@ -207,49 +204,3 @@ func selection()->void:
   bar(Rect2(399,873,216,7),site.train,WARM)
   btn("cancel","取消末项",Rect2(650,837,108,37))
  else:crew_card(site,d)
-
-func group_card()->void:
- tx("已选部队  × %d"%state.count,400,732,22,TITLE,title)
- tx("生命  %d / %d"%state.health,601,733,13,INK)
- bar(Rect2(399,760,360,9),state.health[0]/state.health[1])
- var i:=0
- for k in state.roster.size():
-  var n:int=state.roster[k]
-  if not n:continue
-  var x:=400+(i%5)*74
-  var y:=781+floori(i/5.)*51
-  var box:=Rect2(x,y,42,42)
-  portrait(false,k,box)
-  note("roster"+str(k),box,[rules.units[k].name+"  × %d"%n,"点击仅选择该兵种"])
-  draw_rect(Rect2(x+23,y+24,39,21),BASE)
-  tx(str(n),x+42,y+34,14,LIGHT,numbers,true)
-  i+=1
- if i<=5:tx("点击头像单选兵种    ·    右键下达移动命令",400,858,14,DIM)
-
-func command_icon(k:int,x:int,y:int,build:bool)->void:
- var d:Dictionary=rules.buildings[k] if build else rules.units[k]
- var id:=("build" if build else "train")+str(k)
- var box:=Rect2(x,y,65,65)
- var hot:=box.has_point(pointer)
- var revive:bool=not build and k in [6,7,8,9] and state.hero==k
- var cost:Dictionary=rules.champion.revive if revive else d
- var info:=[("复活 " if revive else "")+d.name,HELP[k] if build else "生命 %d    攻击 %d    射程 %s"%[d.hp,d.damage,str(d.range)],
-  "金币 %d    木材 %d    耗时 %d 秒"%[cost.gold,cost.wood,d.seconds]]
- var reason:=""
- if cost.gold>state.gold or cost.wood>state.wood:reason="资源不足"
- for need in d.needs:
-  if not state.sites.any(func(b):return b.k==need and b.progress>=1.):reason="需要建成"+rules.buildings[need].name
- if not build:
-  if state.pop[0]+d.pop>state.pop[1]:reason="人口不足"
-  if k in [6,7,8,9]:
-   if state.hero!=null and (not revive or state.leader.id>0):reason="本局只能召唤一名英雄"
-   elif state.sites.any(func(b):return b.k==10 and not b.queue.is_empty()):reason="正在召唤英雄"
-  if site.busy:reason="正在研究科技"
-  if site.progress<1.:reason="正在施工"
-  if site.queue.size()>=rules.build.queue:reason="训练队列已满"
- if not reason.is_empty():info.append(reason)
- note(id if reason.is_empty() else "block",box.grow(3),info)
- portrait(build,k,box,reason.is_empty())
- if hot or build and placing==k:draw_rect(box.grow(2),LIGHT,false,2.)
- if revive and state.leader.id==0:tx("复活",x+32,745,14,UP,body,true)
- tx(d.name,x+32,854,13 if d.name.length()>4 else 15,LIGHT if hot else INK,body,true)

@@ -36,7 +36,10 @@ Right-click a landmark with troops selected to reach it. Hold it against the hor
 Campaign maps include ordinary camps, wild animals and the three courts. Basic attacks use the shared stats.
 Paired gates require ownership of both arches. An owned arcane portal leads home.
 Append `posts` for the 33 exteriors, fog, campaign capture, title changes, recovery and guard captures.
-Court abilities, regional events, recruitment, the opposing faction and campaign disasters are still in progress.
+Occupy one of five recruiting posts to build a mercenary camp. Losing a post preserves paid orders.
+Slay a world lord to build the pact altar. Each pact is unique, including all queued summons.
+Append `hires` to place both buildings, use the two queues and inspect all 37 contracts in a separate drill.
+Court abilities, regional events, the opposing faction and campaign disasters are still in progress.
 The six recruits, four heroes, nine waves, king and 192 m arena share one simulation.
 The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.

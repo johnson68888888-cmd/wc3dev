@@ -1,6 +1,7 @@
 //! Building weapons and shot-specific studies. Towers retain their own targeting and volley clocks.
 use super::*;
 use crate::combat::Launch;
+pub const TOWER_SHOT: u8 = 20;
 pub const FROST_BOLT: u8 = 17;
 pub const DEEP_FROST: u8 = 18;
 impl Sim {
@@ -34,7 +35,7 @@ impl Sim {
         } else if b.k == 8 && tech.level(8) > 0 {
             19
         } else {
-            16
+            TOWER_SHOT
         };
         let volley = Launch { p: b.p, id: 0, kind, stats, perch: 0. };
         let mut second = None;
@@ -101,7 +102,7 @@ impl Knowledge {
             _ => {}
         }
         if !u.alive() {
-            u.ash = self.active(OIL) && matches!(m.kind, 3 | 4 | 16..=19);
+            u.ash = self.active(OIL) && matches!(m.kind, 3 | 4 | 16..=19 | TOWER_SHOT);
         }
         !u.alive()
     }
@@ -118,7 +119,14 @@ impl Sim {
             let u = &self.s.units[i];
             if u.ally() && u.alive() && u.id != self.near.cloaked {
                 let d = p.dist2(u.pos);
-                if u.k == 1 && d <= best {
+                let lure = if u.k == 1 {
+                    taunt
+                } else if r.units[u.k].contract {
+                    r.units[u.k].taunt
+                } else {
+                    0.
+                };
+                if lure > 0. && d <= lure * lure && d <= best {
                     best = d;
                     guard = u.id;
                 }

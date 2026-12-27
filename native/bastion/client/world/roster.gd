@@ -21,9 +21,11 @@ func prepare_army(host)->void:
   var u:Dictionary=rules.units[k]
   var variants:=[]
   for suffix in LEVELS:
-   var name_key:String=u.key
+   var name_key:String=u.get("model",u.key)
    if meshes.has(name_key+suffix):name_key+=suffix
-   var parts:Array=[name_key]+u.gear if k!=24 else [name_key,"hammer"+suffix]
+   var parts:Array=[name_key]+u.gear
+   if k==24 or u.get("role","")=="hammer-guard":parts=[name_key,"hammer"+suffix]
+   if u.has("model"):parts=parts.map(func(part):return "contract:"+part)
    variants.append(parts)
    if k<6 or k in [10,11,12,13,24]:
     for part in parts:ensure_part(host,k,part)
@@ -31,7 +33,17 @@ func prepare_army(host)->void:
 
 func ensure_part(host,k:int,part:String)->void:
  if squads.has(part):return
- var color:=Vector3(1.34,1.48,1.65) if k<10 or k in [15,24] else Vector3(1.,1.05,.91)
+ var ally:bool=k<10 or k in [15,24] or rules.units[k].get("contract",false)
+ var color:=Vector3(1.34,1.48,1.65) if ally else Vector3(1.,1.05,.91)
+ if part.begins_with("contract:"):
+  var key:=part.trim_prefix("contract:")
+  if not squads.has(key):ensure_part(host,25,key)
+  var source:MultiMeshInstance3D=squads[key]
+  var signed:ShaderMaterial=source.material_override.duplicate()
+  signed.set_shader_parameter("tint",color)
+  squads[part]=host.batch(source.multimesh.mesh,signed,true)
+  squads[part].visible=false
+  return
  var ink:=material_for(part,false,color)
  if meshes[part].get("palette",false):
   if not vertex_paint:
