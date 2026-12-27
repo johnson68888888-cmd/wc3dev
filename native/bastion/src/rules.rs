@@ -189,9 +189,18 @@ pub struct Flight {
     pub arc_per_m: f32,
     pub arc_max: f32,
 }
+/// Share of full health regained each second within `r` metres of shelter while no foe stands inside `calm`.
+#[derive(Deserialize)]
+pub struct Rest {
+    pub r: f32,
+    pub calm: f32,
+    pub share: f32,
+    pub core: f32,
+}
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Soldier {
+    pub rest: Rest,
     pub formation: f32,
     pub arrive: f32,
     pub post_tol: f32,

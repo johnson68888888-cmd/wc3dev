@@ -275,7 +275,7 @@ func troop_card(u:Dictionary)->void:
  var a:Dictionary=u.stat
  big_portrait(false,k)
  heading(d.name,rank_title(u))
- hp_line(682,u.hp,u.max,HP,"+%.1f/秒"%a.regen if a.regen>0 else "")
+ hp_line(682,u.hp,u.max,HP,"+%.1f/秒"%(a.regen+u.rest) if a.regen+u.rest>0 else "")
  power_line(power(a))
  status_row()
  columns()
