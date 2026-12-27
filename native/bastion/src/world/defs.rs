@@ -9,6 +9,7 @@ pub struct Entry {
     pub n: usize,
     pub id: String,
     pub home: P,
+    pub starts: Vec<P>,
     pub map: Description,
     pub trunks: usize,
 }
@@ -68,6 +69,14 @@ pub struct Weather {
     pub fire_burn: f32,
 }
 impl Entry {
+    pub fn has_towns(&self) -> bool {
+        (3..=8).contains(&self.starts.len())
+            && self
+                .starts
+                .iter()
+                .enumerate()
+                .all(|(i, &p)| p.in_grid(self.n) && self.starts[..i].iter().all(|q| q.dist2(p) >= 56. * 56.))
+    }
     pub fn trip(&self, key: usize, fog: bool, sky: usize) -> Expedition {
         Expedition { key, n: self.n, seed: self.map.seed, cold: self.map.biome == "snow", fog, sky }
     }

@@ -140,7 +140,7 @@ impl Sim {
 impl Recording {
     fn open(&mut self, g: &mut Sim, r: &Rules) -> Answer {
         self.mode.validate()?;
-        if self.until >= 100_000_000 || !(0.1..=1.5).contains(&self.difficulty) {
+        if self.until >= 100_000_000 || !(0.1..=2.2).contains(&self.difficulty) {
             return Err("回放参数无效");
         }
         let waves = self.mode.waves.is_some();
@@ -149,7 +149,8 @@ impl Recording {
                 g.begin_mode(r, self.mode.clone(), self.seed, self.difficulty, mass)
             }
             Opening::Expedition { map, fog, sky } => {
-                g.enter_map(r, self.mode.clone(), map, self.difficulty, fog, sky)?
+                let trip = r.maps.get(map).ok_or("回放地图无效")?.trip(map, fog, sky);
+                g.begin_trip(r, self.mode.clone(), trip, self.difficulty, self.seed)?
             }
             Opening::Trial { hero, opponent } if is_hero(hero) && waves && self.mode == r.mode => {
                 if opponent.active() {

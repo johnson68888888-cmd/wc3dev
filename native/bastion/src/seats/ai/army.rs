@@ -114,7 +114,10 @@ impl Force<'_> {
             let n = m.patrol + offset;
             let yaw = v.home.aim(P::default()) + (n as f32) * 2.3999631;
             let q = if v.pvp() {
-                if n == 0 {
+                if let Some(trip) = v.g.s.trip {
+                    let starts = &v.r.maps[trip.key].starts;
+                    starts[(n as usize + v.g.s.acting.index() + 1) % starts.len()]
+                } else if n == 0 {
                     P(-v.home.0, -v.home.1)
                 } else {
                     P::default().along(yaw, span * if n % 3 == 1 { 0.36 } else { 0.21 })
@@ -125,7 +128,7 @@ impl Force<'_> {
             if !v.g.s.inside(q) || v.g.s.visible(q) {
                 continue;
             }
-            p.with(68, movement(vec![u.id], q, Intent::Move), Success::Scout(u.id, v.pace.scouts));
+            p.with(68, movement(vec![u.id], q, Intent::Move), Success::Scout(u.id, v.pace.scouts, n + 1));
             break;
         }
     }

@@ -104,7 +104,8 @@ impl Sim {
     }
     pub fn place_groups(&mut self, r: &Rules) {
         let d = &r.sleep;
-        let home = self.s.centre();
+        let bases = self.s.sites.iter().filter(|b| b.k == CC).map(|b| b.p).collect::<Vec<_>>();
+        let nearest = |q: P| bases.iter().map(|p| p.dist2(q)).fold(f32::INFINITY, f32::min);
         let h = self.s.width() as f32 * 0.5;
         let ring = |h: f32| math::square(h - d.edge) - math::square(d.near);
         let groups = math::round(d.groups as f32 * ring(h) / ring(ARENA as f32 * 0.5)) as usize;
@@ -114,7 +115,7 @@ impl Sim {
             .clear
             .iter()
             .filter_map(|&(p, i)| {
-                (p.dist2(home) > math::square(d.near)
+                (nearest(p) > math::square(d.near)
                     && p.0.abs().max(p.1.abs()) < h - d.edge
                     && self.field.cells[i] == 0
                     && self.field.dist[i] < u16::MAX)
@@ -136,7 +137,7 @@ impl Sim {
         }
         let mut amount = 0;
         for centre in centres {
-            let distance = math::sqrt(centre.dist2(home));
+            let distance = math::sqrt(nearest(centre));
             let size = d.size.base + d.size.rand * self.s.streams.map.unit() + d.size.per_metre * distance;
             let n = math::round(size * math::sqrt(self.s.difficulty)) as usize;
             for _ in 0..n {

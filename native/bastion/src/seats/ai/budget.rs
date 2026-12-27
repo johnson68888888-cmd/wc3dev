@@ -9,7 +9,7 @@ pub(super) struct Bid {
 pub(super) enum Success {
     #[default]
     None,
-    Scout(u32, u32),
+    Scout(u32, u32, u32),
     Mission(Task, P, u32),
     Recall,
     Help,
@@ -18,9 +18,9 @@ impl Success {
     pub fn apply(self, m: &mut Plan, t: u32) {
         match self {
             Self::None => {}
-            Self::Scout(id, wait) => {
+            Self::Scout(id, wait, next) => {
                 m.scout = id;
-                m.patrol += 1;
+                m.patrol = next;
                 m.scout_due = t + wait;
                 m.missions[Task::Scout as usize] += 1
             }

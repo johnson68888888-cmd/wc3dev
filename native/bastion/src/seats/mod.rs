@@ -1,7 +1,9 @@
 //! A seat owns one independent economy, technology tree, vision mask, hero, inventory and controller memory.
 mod ai;
 pub use ai::{Domain, Orders, Ping};
+pub(crate) mod lobby;
 mod mode;
+pub use lobby::Lobby;
 mod outcome;
 use crate::model::*;
 pub use mode::*;
@@ -112,5 +114,7 @@ impl crate::game::Sim {
         result
     }
 }
+#[cfg(test)]
+mod lobby_tests;
 #[cfg(test)]
 mod tests;

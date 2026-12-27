@@ -92,6 +92,14 @@ impl Session {
         let Some(board) = self.game.board_for(&self.rules, k) else { return vec![] };
         board.thumbnail(self.rules.maps[board.key].map.biome == "snow")
     }
+    pub fn council(&mut self, text: &str) -> Result<(), &'static str> {
+        let Ok(crate::worker::Launch::Map(lobby)) = serde_json::from_str(text) else {
+            return Err("请核对开局设置");
+        };
+        lobby.open(&mut self.game, &self.rules)?;
+        self.reset_stage();
+        Ok(())
+    }
     pub fn explore(
         &mut self,
         k: usize,

@@ -4,7 +4,7 @@ const Ids=preload("res://identity.gd")
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
- live_qa=args.has("thread") or args.has("campaign")
+ live_qa=args.has("thread") or args.has("campaign") or args.has("lineup")
  if qa:slot=args[1].path_join("qa-save.v8")
  if not load_catalog():return
  levels=catalog.levels
@@ -15,6 +15,7 @@ func _ready()->void:
  add_child(layer)
  layer.add_child(hud)
  hud.setup(self,folder)
+ hud.prepare_lobby()
  if sim.problems()!="":
   print(sim.problems())
   hud.say(sim.problems().get_slice("\n",0))
@@ -38,6 +39,7 @@ func _ready()->void:
   if args.has("perf"):script_path="res://profile.gd"
   if args.has("thread"):script_path="res://thread_qa.gd"
   if args.has("campaign"):script_path="res://qa/campaign.gd"
+  if args.has("lineup"):script_path="res://qa/lobby.gd"
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])
@@ -111,7 +113,7 @@ func open_game(id:String)->void:
    hud.say("存档无法读取")
    return
  elif id=="found":
-  var problem:String="" if threaded else sim.explore(hud.region,hud.home,levels[level].v,hud.fog_enabled,hud.sky)
+  var problem:String="" if threaded else sim.council(JSON.stringify(mission(id)))
   if problem!="":
    menu()
    hud.say(problem)

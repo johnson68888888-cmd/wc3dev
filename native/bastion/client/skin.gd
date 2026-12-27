@@ -184,7 +184,7 @@ func menu()->void:
  tx("孤城守卫战",1280,267,33,TITLE,title,true)
  line(1120,310,320)
  jewel(1280,310)
- for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(1120+i*109,332,102,39),game.level==i)
+ for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(1120+i*82,332,74,39),game.level==i)
  btn("new","开始战役",Rect2(1120,393,320,63),false,[],true)
  btn("load","继续游戏",Rect2(1120,471,320,45),false,[],false,game.saved)
  line(1120,537,320)

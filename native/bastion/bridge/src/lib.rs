@@ -235,8 +235,8 @@ impl BastionSim {
         self.core().preview(k as usize).as_slice().into()
     }
     #[func]
-    fn explore(&mut self, k: i32, p: Vector2, difficulty: f32, fog: bool, sky: i32) -> GString {
-        message(self.core_mut().explore(k as usize, p.to_array(), difficulty, fog, sky as usize))
+    fn council(&mut self, json: GString) -> GString {
+        message(self.core_mut().council(&json.to_string()))
     }
     #[func]
     fn fog(&mut self) -> PackedByteArray {
