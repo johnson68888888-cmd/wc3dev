@@ -109,14 +109,19 @@ func map_options()->void:
   y+=step*(2. if split_columns else 1.)
  if front>=0:
   y+=10.
-  for j in range(1,STORY[sheet_maps[front].id].size()):
+  for words in tale():
    for k in range(1,99):
-    var rows:=explain("",STORY[sheet_maps[front].id][j],340.)
+    var rows:=explain("",words,340.)
     if k>=rows.size():break
     if k==1:jewel(LEFT+5,y+4,2.6)
     tx(rows[k],LEFT+15,y+4,12,DIM)
     y+=19.
    y+=5.
+
+# What a drawn map holds. At another size its landmarks move, so only its shape is still true.
+func tale()->Array:
+ var out:Array=STORY[sheet_maps[front].id].slice(1)
+ return out.slice(0,1) if region==CUSTOM else out
 
 func own_home()->Vector2:
  var pair:Array=sheet_maps[region].home

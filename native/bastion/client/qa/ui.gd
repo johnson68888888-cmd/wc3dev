@@ -59,7 +59,26 @@ func play_pages()->void:
  action("unroll")
  await frames(2)
  check(ui.own_land.seed==2026,"previous seed")
- for id in ["biome_1","relief_2","spawn_0","size_2","weather2","level4","preset3","ally1"]:
+ action("seed")
+ for c in "77":
+  var e:=InputEventKey.new()
+  e.pressed=true
+  e.keycode=KEY_BACKSPACE
+  game._input(e)
+  e=InputEventKey.new()
+  e.pressed=true
+  e.keycode=KEY_7
+  e.unicode=c.unicode_at(0)
+  game._input(e)
+ check(ui.own_land.seed==2027,"typed seed "+str(ui.own_land.seed))
+ game.saved=true
+ await pic("play-typing",over("load"))
+ game.saved=false
+ action("copy")
+ check(await charted(),"typed land")
+ ui.own_land.seed=2026
+ ui.land_changed()
+ for id in ["biome_1","relief_2","spawn_0","size_2","weather2","level4","preset3","fog_1","ally1"]:
   action(id)
   await frames(2)
  check(await charted(),"snow land")
@@ -80,7 +99,7 @@ func play_pages()->void:
  var home:=Vector2(game.s.home[0],game.s.home[1])
  await stand(home,34.)
  await pic("play-land")
- await stand(home+Vector2(20.,-20.),110.)
+ await stand(home+Vector2(0.,20.),110.)
  await pic("play-land-wide")
  game.set_speed(4)
  game.set_pause(false)
@@ -99,7 +118,22 @@ func play_pages()->void:
   game.dialog=true
   ui.judged=""
   await pic("play-won" if win==1 else "play-lost",over("record"))
+ action("record")
+ for i in 90:
+  await frames(1)
+  if game.hud.toast.begins_with("回放"):break
+ check(game.hud.toast.begins_with("回放已保存") and Array(DirAccess.get_files_at(out)).any(func(f):return f.ends_with(".replay")),"replay written")
  game.dialog=false
+ game.menu()
+ await frames(4)
+ action("siege")
+ await pic("play-siege")
+ action("choose")
+ await pic("play-choose")
+ action("drill"+str(Ids.unit("blademaster")))
+ await frames(2)
+ game.get_viewport().get_texture().get_image().save_jpg(out+"play-loading-drill.jpg",.95)
+ await entered()
  game.menu()
  await frames(4)
 

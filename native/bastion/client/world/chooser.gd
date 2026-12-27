@@ -159,7 +159,6 @@ func map_act(id:String)->bool:
   if participants().size()<=1:default_home()
   else:
    for j in towns.size():towns[j].spot=j
- elif id=="uncover":fog_enabled=not fog_enabled
  elif id=="own_map":
   if front>=0:
    front=-1
@@ -199,7 +198,7 @@ func base_pin(p:Vector2,ink:Color,on:bool,label:="",faint:=false)->void:
  var r:=15.
  draw_circle(p+Vector2(0,1),r+2.,Color(0,0,0,.7),true,-1.,true)
  draw_circle(p,r,WELL,true,-1.,true)
- nav_art("site:cc",Rect2(p-Vector2.ONE*r*.72,Vector2.ONE*r*1.44))
+ roundel("site:cc",p,r-.8)
  if faint:draw_circle(p,r,Color(0,0,0,.42),true,-1.,true)
  draw_arc(p,r,0.,TAU,40,Color(ink,.6) if faint else ink,1.7,true)
  if on:draw_arc(p,r+3.6,0.,TAU,40,ink,1.7,true)
@@ -319,6 +318,7 @@ func chart_board()->void:
  var n:int=front_size if front>=0 else int(own_land.n)
  var remark:String=STORY[sheet_maps[front].id][0] if front>=0 else RELIEF_WORDS[RELIEF_KEYS.find(own_land.relief)]
  head(388.3,475,front_name(),remark,"%d × %d 米"%[n,n])
+ var fixed:=fixed_home()
  draw_texture_rect(chart,CHART,false,Color.WHITE if ready_now else Color(.45,.45,.45))
  if ready_now:weather_wash()
  rim(CHART.grow(1.),Color.BLACK)
@@ -327,13 +327,18 @@ func chart_board()->void:
  if ready_now:
   deployment_marks()
   compass(Vector2(CHART.end.x-20,CHART.position.y+17))
+  # The scale bar moves along the foot when a town stands in its corner.
+  var spots:=[] if fixed and participants().size()==1 else range(points().size())
   var at_x:=CHART.position.x+14.
+  for x in [CHART.position.x+14.,CHART.end.x-73.4,CHART.get_center().x-30.,CHART.position.x+130.]:
+   if not spots.any(func(i):return Rect2(x-28,CHART.end.y-75,115,75).has_point(on_chart(location(i)))):
+    at_x=x
+    break
   var low:=CHART.end.y-15.
   draw_rect(Rect2(at_x,low,59.4,1.7),INK)
   tx("%d m"%roundi(n/8.),at_x+29.7,low-9,10,INK,body,true)
  else:tx("正在绘制地图…" if asked!="" else "这组选项生成不了地图，请换一个种子",CHART.get_center().x,CHART.get_center().y,16,LIGHT,title,true)
  var x:=388.3
- var fixed:=fixed_home()
  var cold:bool=(own_land.biome if front<0 else sheet_maps[front].map.biome)=="snow"
  for i in LEGEND.size():
   if not fixed and i in [0,5]:continue
@@ -391,9 +396,9 @@ func launch_bar()->void:
    rule(x,794,0,56)
    x+=18.3
   tx(facts[i][0],x,804,11,FAINT)
-  tx(facts[i][1],x,822.5,14,INK,title)
+  tx(facts[i][1],x,822.5,14,INK,strong)
   if facts[i][2]!="":tx(facts[i][2],x,840,11,DIM)
-  x+=maxf(28.,maxf(width_of(facts[i][1],14,title),width_of(facts[i][2],11)))+18.3
+  x+=maxf(28.,maxf(width_of(facts[i][1],14,strong),width_of(facts[i][2],11)))+18.3
  if game.saved:
   var box:=Rect2(1112,790.5,158.3,61.5)
   note("load",box)
@@ -403,11 +408,7 @@ func launch_bar()->void:
   tx("继续存档",box.get_center().x,820. if more=="" else 812.,17,LIGHT if hot else INK,title,true)
   if more!="":tx(more,box.get_center().x,834,11,DIM,body,true)
  var ok:=allowed_to_start()
- var go:=Rect2(1286.7,790.5,241,61.5)
- btn("found","",go,false,[],true,ok and settled())
- var words:="开始战役" if ok else "请调整部署"
- var step:=37. if ok else 32.
- for i in words.length():tx(words[i],go.get_center().x+(i-(words.length()-1)*.5)*step,go.get_center().y,31 if ok else 26,Color("#e6d3ab") if ok and settled() else DIM.darkened(.3),brush,true)
+ go("found","开始战役" if ok else "请调整部署",Rect2(1286.7,790.5,241,61.5),ok and settled(),31 if ok else 25)
 
 # How well this map and difficulty went before.
 func best_words()->String:

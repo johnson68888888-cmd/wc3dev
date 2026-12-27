@@ -4,11 +4,26 @@ const FOES=["尸群","焚山之主","荆冠鹿王"]
 var toast:=""
 var expire:=0
 var opponent:=0
+# Chosen labels and figures are bolder, as on the web.
+var strong:=SystemFont.new()
+var ember_core:=GradientTexture2D.new()
 
 func setup(host,folder:String)->void:
  root=folder
  game=host
  prepare_kit()
+ strong.font_names=body.font_names
+ strong.font_weight=700
+ strong.oversampling=body.oversampling
+ var ramp:=Gradient.new()
+ ramp.set_color(0,Color.WHITE)
+ ramp.set_color(1,Color(1,1,1,0))
+ ember_core.gradient=ramp
+ ember_core.width=256
+ ember_core.height=64
+ ember_core.fill=GradientTexture2D.FILL_RADIAL
+ ember_core.fill_from=Vector2(.5,1.15)
+ ember_core.fill_to=Vector2(.5,.52)
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
   "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity",
   "siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
@@ -41,21 +56,64 @@ func backdrop(dark:=0.,swell:=1.,ink:=.62)->void:
  if dark>0.:draw_rect(Rect2(0,0,wide,tall),Color(.02,.02,.025,dark))
 
 func emblem(c:Vector2,r:float)->void:
- round_sock(c,r)
- icon("crest",Rect2(c-Vector2.ONE*r*.74,Vector2.ONE*r*1.48))
- draw_arc(c,r-4.,0.,TAU,96,Color(GOLD,.28),1.,true)
+ draw_circle(c,r+1.,Color(0,0,0,.75),true,-1.,true)
+ draw_circle(c,r,Color("#0a0807"),true,-1.,true)
+ roundel("crest",c,r*.64)
+ draw_arc(c,r-4.8,0.,TAU,96,Color(GOLD,.9),1.,true)
+ draw_arc(c,r,0.,TAU,96,Color(GOLD,.45),1.,true)
+
+# A square picture cut to a circle, so its corners stay inside the ring.
+func roundel(key:String,c:Vector2,r:float,inset:=.86)->void:
+ var a:Array
+ if ":" in key:
+  var build:=key.begins_with("site:")
+  a=portrait_art(build,Ids.site(key.get_slice(":",1)) if build else Ids.unit(key.get_slice(":",1)))
+ elif ART.has(key):a=ART[key]
+ else:
+  icon(key,Rect2(c-Vector2.ONE*r*.7,Vector2.ONE*r*1.4))
+  return
+ var tex:Texture2D=photos[a[0]]
+ var cell:=Vector2(1./a[1],1./a[2])
+ var at:=Vector2(int(a[3])%int(a[1]),floori(float(a[3])/a[1]))
+ var ring:=PackedVector2Array()
+ var uv:=PackedVector2Array()
+ for i in 40:
+  var v:=Vector2.from_angle(TAU*i/40.)
+  ring.append(c+v*r)
+  uv.append((at+Vector2(.5,.5)+v*.5*inset)*cell)
+ draw_colored_polygon(ring,Color.WHITE,uv,tex)
+
+# The launch button: dark iron, a blood core rising from the foot, a double thin edge and a red halo.
+func go(id:String,s:String,box:Rect2,enabled:=true,n:=31,step:=1.3)->void:
+ note(id if enabled else "block",box)
+ var hot:=enabled and box.has_point(pointer)
+ if enabled:
+  for i in 6:draw_rect(box.grow(1.+i*2.2),Color(.59,.09,.04,.05 if hot else .026))
+ draw_rect(box,Color("#0c0806"))
+ rim(box,Color(GOLD,.55 if hot else .4))
+ var core:=box.grow(-4.2)
+ grad(core,Color("#2b1712"),Color("#0e0605"))
+ draw_texture_rect(ember_core,core,false,Color(.588,.094,.039,(.8 if hot else .56) if enabled else .1))
+ rim(core,Color(GOLD,.8 if enabled else .3))
+ var ink:=Color("#e6d3ab") if enabled else DIM.darkened(.3)
+ var c:=box.get_center()
+ for i in s.length():
+  var x:=c.x+(i-(s.length()-1)*.5)*n*step
+  tx(s[i],x,c.y+1.8,n,Color.BLACK,brush,true)
+  tx(s[i],x,c.y,n,ink,brush,true)
 
 func logo(x:float,y:float,n:int)->void:
  var s:="尸潮孤城"
- var w:=width_of(s,n,brush)
- for i in 4:draw_string(brush,Vector2(x-w*.5,y+n*.35)+Vector2(0,1.+i*1.6),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color(0,0,0,.42))
- draw_string(brush,Vector2(x-w*.5,y+n*.35),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color("#dcc596"))
- var t:="B A S T I O N   3 D"
- var half:=width_of(t,int(n*.18),numbers)*.5
+ for j in 3:
+  for i in 4:
+   var at:=Vector2(x+(i-1.5)*n*1.03-n*.5,y+n*.35)+Vector2(1.,1.5)*(2-j)
+   draw_string(brush,at,s[i],HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color("#dcc596") if j==2 else Color(0,0,0,.75))
+ var t:="B\u2002A\u2002S\u2002T\u2002I\u2002O\u2002N\u2002\u20023\u2002D"
+ var half:=n*1.02
  var low:=y+n*.68
- tx(t,x,low,int(n*.18),Color("#8c7e63"),numbers,true)
- across(Rect2(x-half-54,low,40,1),Color(GOLD,0),Color(GOLD,.6))
- across(Rect2(x+half+14,low,40,1),Color(GOLD,.6),Color(GOLD,0))
+ tx(t,x,low,int(n*.175),Color("#8c7e63"),numbers,true)
+ across(Rect2(x-half-54,low,40,1),Color(GOLD,.5),Color(GOLD,.6))
+ across(Rect2(x+half+14,low,40,1),Color(GOLD,.6),Color(GOLD,.5))
 
 # The launcher's pages and tools: action, name, tooltip, picture. A page shows up once its id is in `pages`,
 # a tool once it is in `tools`, so a screen kept in another file joins with one line.
@@ -94,7 +152,7 @@ func tab_row(id:String,y:float,s:String,art:String,on:bool,help:Array)->void:
  else:plate(box,hot)
  var c:=box.position+Vector2(29,25)
  round_sock(c,16.)
- nav_art(art,Rect2(c-Vector2(11.5,11.5),Vector2(23,23)))
+ roundel(art,c,13.5,.92)
  tx(s,box.position.x+56,y+25,17,LIGHT if on else (Color("#d8caaa") if hot else Color("#aca28f")),title)
  var badge_text:=nav_badge(id)
  if badge_text!="":
@@ -127,7 +185,7 @@ func pick(id:String,s:String,box:Rect2,on:=false,help:=[],enabled:=true,n:=12)->
  var hot:=enabled and box.has_point(pointer)
  plate(box,hot,on and enabled,enabled)
  var ink:=LIGHT if on else (INK if hot else Color("#c4b8a2"))
- tx(s,box.get_center().x,box.get_center().y,n,ink if enabled else DIM.darkened(.38),body,true)
+ tx(s,box.get_center().x,box.get_center().y,n,ink if enabled else DIM.darkened(.38),strong if on else body,true)
 
 # A tooltip whose text runs over as many lines as it needs.
 func explain(head:String,text:String,limit:=330.)->Array:

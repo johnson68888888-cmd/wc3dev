@@ -28,7 +28,7 @@ func loading_page()->void:
  grad(Rect2(0,tall*.55,wide,tall*.45),Color(.024,.024,.027,0.),Color(.024,.024,.027,.92))
  var campaign:=loading_as=="found"
  var low:=tall-130.
- var story:Array=STORY[sheet_maps[front].id].slice(1) if campaign and front>=0 else []
+ var story:Array=tale() if campaign and front>=0 else []
  var tip_row:Array=TIPS[tip_index]
  var lines:=[]
  for words in story:lines.append_array(wrapped(words,630.,13))
@@ -229,7 +229,7 @@ func scorecard()->void:
  if not rows.is_empty():
   lord_table(x,y+8,w,rows)
   y+=lords
- btn("retry","再来一局",Rect2(x,y+16,w,52),false,[],true)
+ go("retry","再来一局",Rect2(x,y+16,w,52),true,26)
  var half:=(w-8.)*.5
  pick("exit","返回主菜单",Rect2(x,y+78,half,38),false,[],true,14)
  pick("record","保存回放",Rect2(x+half+8,y+78,half,38),false,[],true,14)
@@ -250,10 +250,11 @@ func lord_table(x:float,y:float,w:float,rows:Array)->void:
   y+=30.
 
 func result_act(id:String)->bool:
+ if id in ["load","retry"]:opened_at=0
  if id=="load":loading_as="load"
  if id!="record":return false
  if not game.threaded:return true
- var place:=ProjectSettings.globalize_path("user://replays")
+ var place:String=game.slot.get_base_dir() if game.qa else ProjectSettings.globalize_path("user://replays")
  DirAccess.make_dir_recursive_absolute(place)
  var path:=place.path_join("bastion-"+Time.get_datetime_string_from_system().replace(":","")+".replay")
  var ticket:int=game.sim.write_replay(path)
