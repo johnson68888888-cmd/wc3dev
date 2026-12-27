@@ -3,6 +3,9 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 #include "res://hero/grain.gdshaderinc"
 uniform int layer = 0;
+uniform vec3 high : source_color = vec3(.23,.79,.44);
+uniform vec3 ally : source_color = vec3(.09,.66,1.);
+uniform vec3 low : source_color = vec3(1.,.14,.04);
 uniform float backtime = 0.;
 varying flat vec4 data;
 varying flat float seed;
@@ -19,6 +22,8 @@ void vertex() {
   vec2 size = clamp(1340. / max(clip.w, 1.), 7., 39.) * vec2(1., .135);
   clip.xy += 2. * size * q / VIEWPORT_SIZE * clip.w;
   clip.z = clip.w * .99;
+  // Its bar is off, only the ring is drawn.
+  if (data.w < 0.) clip = vec4(2., 2., 2., 1.);
   POSITION = clip;
  } else if (layer == 1) {
   vec3 foot = centre + vec3(q.x * 1.36, .065, q.y * 1.36) * data.y;
@@ -48,7 +53,7 @@ void fragment() {
  vec2 q = UV * 2. - 1.;
  float r = length(q);
  if (layer == 0) {
-  vec3 ink = data.z > 1.5 ? vec3(.09,.66,1.) : (data.z > 0. ? vec3(.23,.79,.44) : vec3(1.,.14,.04));
+  vec3 ink = data.z > 1.5 ? ally : (data.z > 0. ? high : low);
   ALBEDO = abs(q.y)<.68 && abs(q.x)<.935 && UV.x < data.x ? ink : vec3(.013);
   ALPHA = .96;
  } else if (layer == 1) {

@@ -233,7 +233,7 @@ func trials()->void:
    game.enter()
    await frames()
    var event:=InputEventKey.new()
-   event.keycode=game.hud.KEYS[slot]
+   event.keycode=game.Prefs.key("skill%d"%slot)
    event.pressed=true
    game._input(event)
    if game.hud.casting>=0:

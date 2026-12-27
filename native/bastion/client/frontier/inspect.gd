@@ -46,7 +46,7 @@ func post_text(d:Dictionary,i:int)->Array:
 func outpost_marks()->void:
  if state.trip==null:return
  var models=map_view.field.monuments
- var busy:bool=game.dialog or inventory or gifts or academy or casting>=0
+ var busy:bool=game.dialog or academy or casting>=0
  for i in state.outposts.size():
   var row:Array=state.outposts[i]
   if row[0]<0 or row[1] in [0.,100.]:continue

@@ -134,12 +134,12 @@ impl Sim {
     #[cfg(test)]
     pub fn map_pixels(&self, r: &Rules, dots: &[f32]) -> Vec<u8> {
         let mut data = Vec::new();
-        self.draw_map(r, dots, &mut data);
+        self.draw_map(r, dots, &Default::default(), &mut data);
         data
     }
     /// Ground, buildings, fire and units, then the fog over them and the neutral domains over the fog. Names, camps
     /// and landmarks are drawn sharp by the client.
-    pub fn draw_map(&self, r: &Rules, dots: &[f32], data: &mut Vec<u8>) {
+    pub fn draw_map(&self, r: &Rules, dots: &[f32], style: &crate::view::Style, data: &mut Vec<u8>) {
         let n = self.s.width();
         data.resize(n * n * 4, 0);
         if self.board.is_none() {
@@ -165,7 +165,7 @@ impl Sim {
                 pixels[p.local(n)] = [255, 138, 48, 255]
             }
         }
-        self.mark_troops(dots, n, pixels);
+        self.mark_troops(dots, style, n, pixels);
         self.shade_map(n, pixels);
         if let (Some(board), Some(t)) = (&self.board, self.s.trip) {
             let inks: Vec<_> = r.maps[t.key].layer.domains.iter().map(|d| domain_ink(&d.id)).collect();
@@ -216,15 +216,16 @@ impl Sim {
             }
         }
     }
-    fn mark_troops(&self, dots: &[f32], n: usize, pixels: &mut [[u8; 4]]) {
+    fn mark_troops(&self, dots: &[f32], style: &crate::view::Style, n: usize, pixels: &mut [[u8; 4]]) {
         let multi = self.s.combined();
         let wide = if n >= 256 { 2 } else { 1 };
         let row = |v: &[f32; 3]| (P(v[0], v[1]).local(n), SeatId(v[2] as u8));
+        let solid = |[r, g, b]: [u8; 3]| [r, g, b, 255];
         let ours = |seat: SeatId| multi || self.s.friendly(seat);
         let list = dots.as_chunks::<3>().0;
         for (i, seat) in list.iter().map(row) {
             if !ours(seat) {
-                pixels[i] = [255, 71, 45, 255]
+                pixels[i] = solid(style.foe)
             }
         }
         // A dark edge first, so a lone soldier still reads on bright ground.
@@ -236,7 +237,7 @@ impl Sim {
             }
         }
         for (i, seat) in list.iter().map(row).filter(|(_, s)| ours(*s)) {
-            let ink = if multi { self.flag(seat) } else { [94, 200, 232, 255] };
+            let ink = if multi { self.flag(seat) } else { solid(style.friend) };
             for j in [i, i + 1, i + n, i + n + 1].into_iter().step_by(if wide > 1 { 1 } else { 4 }) {
                 if j < pixels.len() && (j == i || i % n < n - 1) {
                     pixels[j] = ink

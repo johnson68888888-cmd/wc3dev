@@ -9,7 +9,7 @@ func radar_at(x:float,z:float)->Vector2:
 
 func radar()->void:
  well(Rect2(58,635,257,257))
- MAP=Rect2(radar_box.position+at,radar_box.size)
+ MAP=Rect2((radar_box.position+at)*fitted,radar_box.size*fitted)
  draw_rect(radar_box,Color("#070605"))
  draw_texture_rect(map_view.minimap,radar_box,false)
  rim(radar_box.grow(1.),Color(GOLD,.6))
@@ -67,7 +67,7 @@ func realm_names()->void:
 # The ground the camera sees, cut at the map's edge instead of squeezed into it.
 func view_frame()->void:
  var pts:=PackedVector2Array()
- for corner in [Vector2(0,40),Vector2(wide,40),Vector2(wide,tall-278),Vector2(0,tall-278)]:
+ for corner in [Vector2(0,40)*fitted,Vector2(wide,40)*fitted,Vector2(wide,tall-278)*fitted,Vector2(0,tall-278)*fitted]:
   if map_view.cam.project_ray_normal(corner).y>-.02:return
   var q:Vector2=map_view.ground(corner)
   pts.append(radar_at(q.x,q.y))

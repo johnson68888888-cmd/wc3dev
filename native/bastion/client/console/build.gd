@@ -314,36 +314,8 @@ func secondary(id:String,e:InputEventMouseButton)->bool:
    return true
  return false
 
-# The web's keys, until the settings page's table reads them. Nothing calls this once `key_text` exists.
-func web_key(e:InputEventKey)->bool:
- var act:Callable=game.controls.action
- if e.keycode==KEY_PERIOD and e.shift_pressed:
-  act.call("idle_all")
-  return true
- if e.ctrl_pressed or e.shift_pressed:return false
- var own:bool=not site.is_empty() and game.s.count==0
- match e.keycode:
-  KEY_F2:act.call("all")
-  KEY_SPACE:act.call("alert")
-  KEY_QUOTELEFT:act.call("pause")
-  KEY_F:act.call("locate")
-  KEY_T:act.call("repair")
-  KEY_K:act.call("save")
-  KEY_L:act.call("load")
-  KEY_PERIOD:act.call("idle")
-  KEY_U when own:act.call("upgrade")
-  KEY_DELETE when own:act.call("remove")
-  KEY_Z,KEY_X,KEY_G,KEY_Y when own and tab==1:
-   var into:=cell([KEY_Z,KEY_X,KEY_G,KEY_Y].find(e.keycode)).get_center()
-   var hire:=hit(into+Vector2((wide-1600.)*.5,tall-900.).round())
-   if not hire.begins_with("train"):return false
-   act.call(hire)
-  _:return false
- return true
-
 # Keys that belong to the console alone.
 func console_key(e:InputEventKey)->bool:
- if not has_method("key_text") and web_key(e):return true
  var act:Callable=game.controls.action
  match e.keycode:
   KEY_ENTER,KEY_KP_ENTER:act.call("messages")
@@ -357,7 +329,7 @@ func console_key(e:InputEventKey)->bool:
    elif build_shown():turn_tab(GROUPS.keys().find(build_tab)+(-1 if e.shift_pressed else 1))
    else:return false
   _:
-   if e.keycode==KEY_SPACE and e.shift_pressed:act.call("roam")
+   if Prefs.action_of(e)=="home":act.call("roam" if e.shift_pressed else "alert")
    else:
     var i:=DIGIT_KEYS.find(e.keycode)
     if i<0 or e.ctrl_pressed or not build_shown() or i>=build_list().size():return false

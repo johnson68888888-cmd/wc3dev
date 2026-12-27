@@ -54,6 +54,7 @@ impl Kit {
             && self.level.iter().all(|n| *n <= d.upgrade.max)
             && self.wish.is_none_or(leg)
             && self.auto.is_none_or(|q| q <= d.loot.auto_max)
+            && self.routine.valid(d)
             && self
                 .slots
                 .iter()

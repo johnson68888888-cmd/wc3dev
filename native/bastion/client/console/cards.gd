@@ -250,7 +250,7 @@ func group_card()->void:
 
 # The wheel turns the page of a large group. Input asks here before it zooms.
 func scroll(p:Vector2,dir:int)->bool:
- if game.s.count<2 or p.y<tall-265.:return false
+ if game.s.count<2 or p.y<span.y-265.*bar_fit():return false
  var data_rows:=ceili(game.s.count/float(PER))
  roll_row=clampi(roll_row+dir,0,maxi(0,data_rows-3))
  queue_redraw()

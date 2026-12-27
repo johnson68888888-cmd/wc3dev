@@ -1,6 +1,11 @@
 # The hero at the left edge of the field: who, how well, what is unspent, and whether the deputy leads.
 extends "res://console/radar.gd"
 
+# Talent tiers the hero has reached without a pick.
+func ready_gifts(h:Dictionary)->int:
+ var tiers:Array=rules.champion.kinds[Ids.hero_index(h.k)].talents
+ return range(tiers.size()).filter(func(j):return h.gifts[j]==null and h.level>=tiers[j].at).size()
+
 func hero_tag()->void:
  var h=state.leader
  if h==null:return

@@ -138,7 +138,7 @@ func exercise()->void:
  action("recede0")
  await frames()
  check(not float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"released contract")
- hotkey(KEY_F9)
+ hotkey(KEY_L)
  await frames()
  await play(20*int(w.rules.units[Ids.unit("hire-colossus")].seconds)+5)
  check(not game.sim.batch(Ids.unit("hire-colossus")).is_empty() and float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"summon after load")

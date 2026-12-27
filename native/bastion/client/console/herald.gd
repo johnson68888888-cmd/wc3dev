@@ -5,13 +5,10 @@ const REALMS={"canyon":["熔岩峡谷","焚山之主"],"grove":["荆棘古林","
  "sky":["苍穹神庭","苍翼龙皇"],"arcane":["万象奥庭","万法之主"]}
 const SIDES=["北","东","南","西"]
 const HERALD_MS=5600
-# The web's keys, shown in tips and on the card.
-const HOTKEYS={"move":"M","assault":"A","stop":"S","hold":"H","patrol":"P","all":"F2","hero":"F1","home":"Space","locate":"F","pause":"~","skip":"N",
- "repair":"T","upgrade":"U","remove":"Del","academy":"F3","tab0":"B","messages":"Enter","north":"Home","idle":".","save":"K","load":"L"}
-# The player's own keys once the settings page brings its table. Enter, Esc and Tab stay fixed.
+const RENAMED={"locate":"focus"}
+# The key shown in tips and on the card.
 func key_of(id:String)->String:
- if id!="messages" and has_method("key_text"):return call("key_text",{"locate":"focus"}.get(id,id))
- return HOTKEYS.get(id,"")
+ return "Enter" if id=="messages" else key_text(RENAMED.get(id,id))
 
 # [clock, words, tone, place, whether it belongs to scouting]
 var chronicle:=[]

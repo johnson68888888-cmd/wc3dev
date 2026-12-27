@@ -64,7 +64,7 @@ func siege_bar()->void:
   if not move_notes.has(move.note):move_notes[move.note]=split_words(move.note)
   info.append_array(move_notes[move.note])
   info.append("累计命中 %d    造成伤害 %d"%[state.war.strikes[i],state.war.wounds[i]])
-  info.append("点击跟随   F4 全景   F10 隐藏界面")
+  info.append("点击跟随   F4 全景   "+key_text("bare")+" 隐藏界面")
   note("boss%d"%i,box,info)
 
 func ancient_title(a:Dictionary)->void:

@@ -1,5 +1,5 @@
 # Menus outside a battle, the pause sheet, tooltips and short messages.
-extends "res://ui/parts.gd"
+extends "res://ui/face.gd"
 const FOES=["尸群","焚山之主","荆冠鹿王"]
 # Short messages on screen, oldest first: words, tone, start, repeats, ground they speak of.
 const TONES={"":Color("#ece3d0"),"warn":Color8(255,186,150),"bad":Color("#ff5a4a"),"good":Color("#9fd36b")}
@@ -12,9 +12,6 @@ var toast:String:
 # Lower edge of the wave dial and the boss bars, where the messages start.
 var mid_low:=135.
 # Where the tooltip belongs, since when, and when the last one went away.
-var note_spot:=Rect2()
-var note_since:=0
-var note_gone:=-9999
 var opponent:=0
 
 func setup(host,folder:String)->void:
@@ -23,7 +20,7 @@ func setup(host,folder:String)->void:
  prepare_kit()
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
   "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity",
-  "siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
+  "siege","masonry","keeps","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
   "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
@@ -96,6 +93,12 @@ func column(active:String)->void:
  tab_row("siege",296,"灾厄演练","kills",active=="siege")
  tab_row("choose",354,"英雄演练","arm:hero",active=="choose")
  tab_row("load",412,"继续战役","stat:rate",false,game.saved,"" if game.saved else "暂无存档")
+ # For the integrator: stand-in entries until the launcher shell has its own.
+ tab_row("page_rules",470,"世界规则","hammer",active=="rules")
+ tab_row("page_archive",528,"档案图鉴","sword",active=="archive")
+ tab_row("page_guide",586,"战备指南","priest",active=="guide")
+ btn("open_saves","存档管理",Rect2(43,762,137,34))
+ btn("open_settings","设置",Rect2(188,762,137,34))
  btn("full","全屏 / 窗口",Rect2(43,832,137,34),false,["切换全屏","F11"])
  btn("quit","退出游戏",Rect2(188,832,137,34))
  tx("GODOT   "+str(game.catalog.sources.front().version),183,806,11,FAINT,numbers,true)
@@ -139,7 +142,7 @@ func menu()->void:
   big_card("mass",Rect2(1165,120,360,520),func(r):portrait(false,Ids.unit("plague-king"),r),"万军演练",["一万僵尸围攻四千士兵","直接指挥军团，观察大规模交战"])
   section(389,684,1136,"难度","五灾同击使用固定难度")
   for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(389+184*i,720,172,40),game.level==i)
-  tx("空格 开始与暂停      F4 全景      F10 隐藏界面      点击左侧灾厄名称可跟随镜头",389,812,13,DIM)
+  tx(game.hud.key_text("pause")+" 开始与暂停      F4 全景      "+game.hud.key_text("bare")+" 隐藏界面      点击左侧灾厄名称可跟随镜头",389,812,13,DIM)
   return
  sheet_title("英雄演练","满级开场，可加点和选择天赋" if not opponent else "率十二名士兵挑战首领")
  section(389,128,1136,"演练对手")
@@ -159,75 +162,18 @@ func loading_page()->void:
  rule(560,592,480)
  jewel(800,592,5.)
 
+# The screens over the battle and the launcher live in ui/pause.gd.
 func modal()->void:
- seat(0,0)
- draw_rect(Rect2(0,0,wide,tall),Color("#050402b0"))
- buttons.clear()
- tip=[]
- page()
- if game.s.status!=0 and not game.s.trial and not game.s.heavy:
-  game.hud.scorecard()
-  return
- frame(Rect2(590,214,420,440))
- var end:int=game.s.status
- tx("战役胜利" if end==1 else ("孤城失守" if end==-1 else "战役暂停"),800,268,34,TITLE,title,true)
- rule(630,310,340)
- jewel(800,310)
- if end!=0:
-  tx("共击杀 %d    ·    阵亡 %d"%( [game.s.kills,game.s.deaths]),800,378,18,INK,body,true)
-  btn("retry","再来一局",Rect2(640,440,320,62),false,[],true)
- else:
-  btn("resume","继续战役",Rect2(640,344,320,62),false,[],true)
-  btn("save","保存进度   F5",Rect2(640,436,154,40))
-  btn("load","读档   F9",Rect2(806,436,154,40),false,[],false,game.saved)
-  btn("save_exit","保存并返回主菜单",Rect2(640,488,320,40))
- btn("exit","返回主菜单" if end else "不保存，返回主菜单",Rect2(640,580,320,40))
+ game.hud.overlay()
 
 func feedback()->void:
  seat(0,0)
- if not tip.is_empty() and not tip[1].is_empty():
-  if tip_ripe(tip[0]):
-   if tip.size()>2 and has_method("rich_tip"):call("rich_tip",tip[0],tip[2])
-   else:tooltip(tip[0],tip[1])
- elif note_spot!=Rect2():
-  if note_since>0 and Time.get_ticks_msec()-note_since>300:note_gone=Time.get_ticks_msec()
-  note_spot=Rect2()
+ if tip.size()>2:rich_tip(tip[0],tip[2])
+ elif not tip.is_empty() and not tip[1].is_empty() and ripe(tip[0]):tooltip(tip[0],tip[1])
  messages()
-
-# A tooltip waits 0.3 s, unless one was open a moment ago.
-func tip_ripe(box:Rect2)->bool:
- var now:=Time.get_ticks_msec()
- if box!=note_spot:
-  if note_spot!=Rect2() and now-note_since>300:note_gone=now
-  note_spot=box
-  note_since=now if now-note_gone>400 else now-301
-  if note_since==now:get_tree().create_timer(.31).timeout.connect(queue_redraw)
- return game.qa or now-note_since>300
 
 const TIP_MIN=167.
 const TIP_MAX=267.
-# Lines broken to the tooltip's width. Chinese breaks anywhere, a run of letters or digits stays whole.
-func fold_text(s:String,limit:float,n:int)->Array:
- if width_of(s,n)<=limit:return [s]
- var rows:=[]
- var row:=""
- var word:=""
- for c in s+" ":
-  if c.unicode_at(0)>32 and c.unicode_at(0)<128:
-   word+=c
-   continue
-  if row!="" and width_of(row+word,n)>limit:
-   rows.append(row)
-   row=""
-  row+=word
-  word=""
-  if width_of(row+c,n)>limit and c not in "，。、；：！？）":
-   rows.append(row)
-   row=""
-  row+=c
- if row.strip_edges()!="":rows.append(row)
- return rows.map(func(r):return r.strip_edges())
-
 # [title, lines...], or one table: t title, key, sub and its tone, cost [gold, wood, seconds, people], need, lines,
 # rows [label, value, colour], foot.
 func tooltip(box:Rect2,help:Array)->void:
@@ -237,11 +183,11 @@ func tooltip(box:Rect2,help:Array)->void:
  var rows:Array=h.get("rows",[])
  var limit:=TIP_MAX-24.
  var parts:=[]
- if h.has("sub"):parts.append_array(fold_text(h.sub,limit,11).map(func(r):return [r,11,h.get("tone",DIM)]))
+ if h.has("sub"):parts.append_array(fold(h.sub,limit,11).map(func(r):return [r,11,h.get("tone",DIM)]))
  if not cost.is_empty():parts.append(["",15,null])
- for need in h.get("need",[]):parts.append_array(fold_text(need,limit,11).map(func(r):return [r,11,EMBER]))
- for one in h.get("lines",[]):parts.append_array(fold_text(one,limit,11).map(func(r):return [r,11,Color("#cfc4ae")]))
- var foot:Array=fold_text(h.foot,limit,10) if h.has("foot") else []
+ for need in h.get("need",[]):parts.append_array(fold(need,limit,11).map(func(r):return [r,11,EMBER]))
+ for one in h.get("lines",[]):parts.append_array(fold(one,limit,11).map(func(r):return [r,11,Color("#cfc4ae")]))
+ var foot:Array=fold(h.foot,limit,10) if h.has("foot") else []
  var w:float=width_of(h.t,14,title)+24.+(width_of(key,9,numbers)+18. if key!="" else 0.)
  for a in parts:w=maxf(w,width_of(a[0],a[1])+24.)
  for a in rows:w=maxf(w,width_of(a[0],11)+width_of(str(a[1]),11)+44.)

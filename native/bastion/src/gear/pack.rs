@@ -27,7 +27,10 @@ pub enum Action {
     Keep {
         slot: usize,
     },
-    Sort,
+    Sort {
+        #[serde(default)]
+        gain: bool,
+    },
     Wish {
         leg: Option<usize>,
     },
@@ -44,6 +47,12 @@ pub enum Action {
     Reclaim,
     Auto {
         q: Option<usize>,
+        #[serde(default)]
+        routine: Option<Routine>,
+    },
+    Smelt,
+    Boost {
+        track: usize,
     },
     Hammer {
         slot: usize,
@@ -76,13 +85,13 @@ impl Kit {
     fn spare(&self) -> Option<usize> {
         (WORN..self.slots.len()).find(|i| self.slots[*i].is_none())
     }
-    fn can_take(&self, d: &Stores, g: &Gear) -> bool {
+    pub(super) fn can_take(&self, d: &Stores, g: &Gear) -> bool {
         self.auto_melt(g) || self.slots[g.slot(d)].is_none() || self.spare().is_some()
     }
     fn auto_melt(&self, g: &Gear) -> bool {
         self.auto.is_some_and(|q| g.q <= q) && !g.spared()
     }
-    fn take(&mut self, d: &Stores, i: usize) -> bool {
+    pub(super) fn take(&mut self, d: &Stores, i: usize) -> bool {
         let g = &self.drops[i].gear;
         if !self.can_take(d, g) {
             return false;
@@ -201,9 +210,16 @@ impl Sim {
     pub fn gear(&mut self, r: &Rules, cmd: Action) -> ResultText {
         use Action::*;
         let d = &r.stores;
+        if let Smelt | Boost { .. } = cmd {
+            return self.legion(r, cmd);
+        }
         let k = self.s.seats[self.s.acting].hero.ok_or("请先召唤英雄")?.hero_slot();
-        if self.s.seats[self.s.acting].leader.id == 0 && !matches!(cmd, Keep { .. } | Sort | Wish { .. }) {
+        if self.s.seats[self.s.acting].leader.id == 0 && !matches!(cmd, Keep { .. } | Sort { .. } | Wish { .. }) {
             return Err("英雄尚未复活");
+        }
+        if let Sort { gain: true } = cmd {
+            self.s.sort_by_gain(r);
+            return Ok(());
         }
         let p = self.s.seats[self.s.acting].leader.p;
         let kit = &mut self.s.seats[self.s.acting].kit;
@@ -236,7 +252,7 @@ impl Sim {
                 let old = kit.at(slot)?.keep;
                 kit.slots[slot].as_mut().unwrap().keep = !old
             }
-            Sort => kit.slots[WORN..]
+            Sort { .. } => kit.slots[WORN..]
                 .sort_by_key(|g| g.as_ref().map_or((9, 9, 9), |x| (ORANGE - x.q, 255 - x.lv, x.slot(d)))),
             Wish { leg } => {
                 if leg.is_some_and(|i| !d.kinds[k].special.contains(&i)) {

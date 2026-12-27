@@ -56,7 +56,7 @@ func campaign()->void:
  var gold=game.s.gold
  var income=game.s.income[0]
  await shot("post-gold")
- hotkey(KEY_F9)
+ hotkey(KEY_L)
  await frames(5)
  await play(72)
  check(game.s.gold==gold and game.s.income[0]==income and game.s.outposts[0][0]==1,"replay claim")

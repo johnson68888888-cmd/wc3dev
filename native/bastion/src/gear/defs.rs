@@ -5,6 +5,8 @@ use serde::Deserialize;
 pub struct Stores {
     pub source: [Source; 7],
     pub loot: Loot,
+    pub auto: AutoRules,
+    pub legion: LegionRules,
     pub stream: Stream,
     pub quality: [Grade; 5],
     pub affixes: [Trait; 15],
@@ -199,6 +201,26 @@ pub struct Loot {
     pub scatter: f32,
     pub sell_lv_base: f32,
     pub sell_lv_step: f32,
+}
+/// What the hero's automation may be set to. `period` is seconds between two pulses.
+#[derive(Deserialize)]
+pub struct AutoRules {
+    pub radii: Vec<f32>,
+    pub caps: Vec<usize>,
+    pub reserves: Vec<u32>,
+    pub priorities: Vec<String>,
+    pub period: f32,
+}
+#[derive(Deserialize)]
+pub struct LegionRules {
+    pub batch: Batch,
+    pub costs: Vec<u32>,
+    pub dmg: f32,
+    pub speed: f32,
+}
+#[derive(Deserialize)]
+pub struct Batch {
+    pub scrap: u32,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

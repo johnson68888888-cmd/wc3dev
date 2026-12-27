@@ -38,6 +38,7 @@ for (const name of [
   'mages',
   'studies',
   'calamity',
+  'keeps',
 ]) {
   copy(`games/bastion3d/src/assets/icons/2x/${name}.webp`, `${out}data/${name}.webp`);
 }

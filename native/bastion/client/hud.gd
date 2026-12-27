@@ -16,8 +16,10 @@ func _draw()->void:
  tip=[]
  begin()
  if game.mode=="menu":
-  if sheet_open:chart_panel()
+  if page_open!="":launcher_page()
+  elif sheet_open:chart_panel()
   else:menu()
+  if sheet!="":modal()
  elif game.mode=="loading":
   loading_page()
  else:
@@ -65,7 +67,7 @@ func ground_marks()->void:
   if b.id==state.selected:outline(p,dims(d,b.vertical),LIGHT)
   if not live or b.hp<b.max or b.id==state.selected:
    var pt:Vector2=map_view.pixel(p,d.height*(.19+.81*b.progress)+.34)
-   bar(Rect2(pt.x-41,pt.y,82,9),b.hp/b.max if live else b.progress,(UP if b.own else BLUE if b.ally else EMBER) if live else WARM)
+   bar(Rect2(pt.x-41,pt.y,82,9),b.hp/b.max if live else b.progress,(Prefs.tint("good") if b.own else BLUE if b.ally else Prefs.tint("bad")) if live else WARM)
   if b.id==state.selected and b.rally!=null:
    var end:Vector2=map_view.pixel(Vector2(b.rally[0],b.rally[1]))
    draw_dashed_line(map_view.pixel(p),end,GOLD,2.)
