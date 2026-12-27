@@ -34,6 +34,10 @@ impl Session {
         self.game.encounter(&self.rules, UnitKind::at(k), crate::wild::Aspect::from_menu(kind));
         self.reset_stage()
     }
+    /// Swaps the rule set. The caller opens a new battle or a save made with the same rules next.
+    pub fn adopt(&mut self, content: &crate::Catalog) {
+        self.rules = content.rules.clone()
+    }
     pub fn command(&mut self, text: &str) -> Result<(), &'static str> {
         self.game.command(&self.rules, text)?;
         self.sync();

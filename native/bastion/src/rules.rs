@@ -129,6 +129,10 @@ pub struct Waves {
     pub boss_delay: u32,
     pub hp_per_wave: f32,
     pub dmg_per_wave: f32,
+    pub night_hp_per_wave: f32,
+    pub night_dmg_per_wave: f32,
+    pub hell_hp_per_wave: f32,
+    pub hell_dmg_per_wave: f32,
     pub armor_per_wave: f32,
 }
 #[derive(Deserialize)]

@@ -109,6 +109,7 @@ pub(super) fn run(mut s: Session, rx: Receiver<Input>, out: &Sender<Output>) {
                 delta.changed = true;
                 delta.cost += begin.elapsed().as_micros() as u64
             }
+            Input::Adopt(rules) => s.rules = rules,
             Input::Profile(on) => {
                 s.profile(on);
                 if !on && out.send(Output::Costs(s.costs())).is_err() {

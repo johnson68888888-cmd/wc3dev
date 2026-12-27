@@ -252,7 +252,7 @@ impl Sim {
                 * self.s.guard_factor(r, &target)
                 * if u.camp > 0 { u.power } else { rage }
                 * factor
-                * (1. + u.growth * r.wave.dmg_per_wave);
+                * (1. + u.growth * self.s.wave_growth(r).1);
             self.s.units[i].credit = Some(u.seat);
             self.s.units[i].damage(
                 self.s.step,

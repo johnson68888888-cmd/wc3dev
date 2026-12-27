@@ -2,17 +2,21 @@
 use crate::math;
 use crate::{game::Sim, model::*};
 pub mod defs;
+pub mod forge;
 mod picture;
 pub mod spawn;
 mod start;
 pub mod vision;
 use defs::*;
+/// The key of a battlefield laid out from the player's own seed and options.
+pub const CUSTOM: &str = "core:custom";
 pub const ARENA: usize = 192;
 pub const LAKE: u8 = 3;
 pub const CLIFF: u8 = 4;
 pub const BROAD: u8 = 1;
 pub const RESERVED: u8 = 2;
 pub const FOUND: u8 = 4;
+#[derive(Clone)]
 pub struct Board {
     pub key: usize,
     pub n: usize,
@@ -24,6 +28,9 @@ pub struct Board {
 impl Board {
     pub fn load(data: &std::path::Path, r: &Rules, key: usize) -> Option<Self> {
         let d = r.maps.get(key)?;
+        if let Some(land) = &d.made {
+            return Some(land.board.clone());
+        }
         if !d.id.chars().all(|c| c.is_ascii_lowercase() || c == '_')
             || !matches!(d.n, 144 | 192 | 256 | 320 | 384 | 512)
         {

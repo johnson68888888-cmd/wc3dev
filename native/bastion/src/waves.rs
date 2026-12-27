@@ -4,6 +4,11 @@ use crate::math;
 use crate::rules::Mix;
 use crate::{game::Sim, model::*};
 pub(crate) use columns::clocks;
+/// The two highest difficulties, as their share of the horde.
+pub const NIGHTMARE: f32 = 2.2;
+pub const HELL: f32 = 2.5;
+/// Hell meets its first king on this wave.
+const HELL_KING: u32 = 9;
 fn mix(d: &Mix, n: u32) -> f32 {
     if n < d.from { 0. } else { d.base + (n - d.from) as f32 * d.per_wave }
 }
@@ -13,6 +18,17 @@ impl Wave {
     }
 }
 impl State {
+    /// Health and damage that every wave adds, by difficulty.
+    pub fn wave_growth(&self, r: &Rules) -> (f32, f32) {
+        let w = &r.wave;
+        if self.difficulty >= HELL {
+            (w.hell_hp_per_wave, w.hell_dmg_per_wave)
+        } else if self.difficulty >= NIGHTMARE {
+            (w.night_hp_per_wave, w.night_dmg_per_wave)
+        } else {
+            (w.hp_per_wave, w.dmg_per_wave)
+        }
+    }
     pub(crate) fn late_boss(&self, r: &Rules, u: &Body) -> bool {
         if self.teams.guided(u.seat) || u.camp != 0 || u.victim != 0 {
             return false;
@@ -87,7 +103,8 @@ impl Sim {
         w.count = (math::round(base * self.s.difficulty * factor) as u32).min(MAX_BODIES as u32);
         w.remaining = w.count;
         w.next = w.start + r.gap * HZ;
-        if last {
+        // Hell sends its king early and once more with the last wave.
+        if last || self.s.difficulty >= HELL && w.number == HELL_KING {
             w.king_at = w.start + r.wave.boss_delay * HZ
         }
         self.night_queue(r, i, factor);

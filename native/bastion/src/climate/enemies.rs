@@ -58,7 +58,7 @@ impl Sim {
                 id: u.victim,
                 attack: d.attack,
                 kind: Projectile::Acid,
-                damage: d.damage * self.s.rage(r) * (1. + u.growth * r.wave.dmg_per_wave),
+                damage: d.damage * self.s.rage(r) * (1. + u.growth * self.s.wave_growth(r).1),
                 critical: false,
                 splash: 0.,
             };

@@ -30,7 +30,7 @@ impl Default for Keys {
             forms: UnitKind::LORDS.into_iter().map(|k| UnitKind::BASE[k.index()].to_owned()).collect(),
             spells: qualified(super::fixed::SPELLS),
             subjects: qualified(super::fixed::SUBJECTS),
-            lands: owned(&super::fixed::LANDS),
+            lands: super::fixed::LANDS.iter().copied().chain([crate::world::CUSTOM]).map(str::to_owned).collect(),
             units: owned(UnitKind::BASE),
             buildings: owned(Building::BASE),
             attacks: owned(DamageKind::BASE),

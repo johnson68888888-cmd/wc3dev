@@ -269,7 +269,7 @@ impl State {
         let hp = if d.veteran(k) {
             math::round(d.hp * self.seats[seat].tech.boost.hp)
         } else {
-            d.hp * (1. + growth * r.wave.hp_per_wave)
+            d.hp * (1. + growth * self.wave_growth(r).0)
         };
         let hp = if d.scales_with_waves { hp * r.preset.zombie_hp } else { hp };
         let id = self.next();

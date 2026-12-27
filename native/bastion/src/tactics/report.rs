@@ -19,7 +19,7 @@ impl Roster {
                 self.inspect = json!({"id":u.id,"seat":u.seat,"hostile":s.enemy(u.seat),"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
        "height":g.unit_height(r,u),"asleep":u.asleep,"stun":u.stun.saturating_sub(s.step),
        "fire":u.burn,"camp":u.camp,"armor":d.armor+u.growth*r.wave.armor_per_wave,
-       "damage":d.damage*u.power.max(1.)*(1.+u.growth*r.wave.dmg_per_wave),"range":d.range.max(d.body+r.zombie.reach_soldier),
+       "damage":d.damage*u.power.max(1.)*(1.+u.growth*s.wave_growth(r).1),"range":d.range.max(d.body+r.zombie.reach_soldier),
        "cool":u.cool.saturating_sub(s.step),"speed":d.speed});
             }
             return;
