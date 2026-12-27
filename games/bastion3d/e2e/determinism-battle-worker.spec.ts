@@ -1,7 +1,46 @@
 // Built single file, real Worker. Validate a moving handoff, queued orders during pause,
 // a save and a replay. The final comparison runs the ordinary sim in the main realm.
 import { expect, type Page, test } from '@playwright/test';
+import { WATCH } from '../src/data/settings.ts';
 import { open } from './view.ts';
+
+test('5x backs off before the worker timeout when only the off-thread simulation stalls', async ({ page }) => {
+  const errors = await open(page, (id) => page.locator(id).click());
+  const [worker] = await Promise.all([
+    page.waitForEvent('worker'),
+    page.evaluate(() => {
+      const d = window.__dbg;
+      if (d.command({ t: 'deputy', on: true, level: 4 })) throw Error('Could not enable full deputy');
+      d.battle.configure('worker');
+    }),
+  ]);
+  await page.waitForFunction(() => window.__dbg.battle.info().phase === 'running');
+  // Keep the renderer and main clock running. Deliberately withhold every reply from this paused step.
+  await worker.evaluate(() => {
+    self.onmessage = null;
+  });
+  const result = await page.evaluate(async (fast) => {
+    const d = window.__dbg;
+    const before = d.battle.info();
+    d.setSpeed(fast);
+    const selected = d.SESSION.speed;
+    while (d.SESSION.speed === fast && d.battle.info().targetTime - before.targetTime < 10)
+      await new Promise(requestAnimationFrame);
+    const after = d.battle.info();
+    return {
+      selected,
+      speed: d.SESSION.speed,
+      progress: after.progress,
+      phase: after.phase,
+      wanted: (after.targetTime - before.targetTime) * d.SIM_HZ,
+      steps: d.G.step,
+    };
+  }, WATCH.fast);
+  console.log('Slow battle worker', result);
+  expect(result).toMatchObject({ selected: WATCH.fast, speed: WATCH.normal, progress: 0, phase: 'running' });
+  expect(result.wanted).toBeGreaterThanOrEqual(WATCH.windowSteps);
+  expect(errors).toEqual([]);
+});
 
 async function waitForTransfer(page: Page): Promise<void> {
   await page.evaluate(() => {
