@@ -25,7 +25,6 @@ const CREW: Partial<Record<number, BattleClip>> = {
 const BARK: Partial<Record<UnitKey, SpokenLine>> = {
   mortar: 'en-mortar-5',
   firebearer: 'en-firebearer-5',
-  ranger: 'en-ranger-5',
 };
 
 function shotClip(source: number, scale: number): BattleClip {

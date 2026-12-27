@@ -1,5 +1,5 @@
 // Installs the recorded banks. Dialogue is English only, whatever the interface language is.
-import { type AckKind, Sfx, type SfxAtlas } from '@wc3dev/sfx';
+import { Sfx, type SfxAtlas } from '@wc3dev/sfx';
 import { PREFS } from '../app/prefs.ts';
 import sfxAtlasUrl from '../assets/sfx/sfx-atlas.mp3?url';
 import { SFX_ATLAS } from '../assets/sfx/sfx-atlas.ts';
@@ -19,12 +19,9 @@ import worksUrl from '../assets/sfx/sfx-works.mp3?url';
 import { SFX_WORKS } from '../assets/sfx/sfx-works.ts';
 import { VOLUMES } from '../data/settings.ts';
 import { scriptFile } from '../render/script-files.ts';
+import { replySample } from './replies.ts';
 
-/** A character's spoken reply, or its body and equipment sound where no line is recorded. */
-export function replySample(key: string, kind: AckKind): string {
-  const line = `en:${key}:${kind}`;
-  return Object.hasOwn(SFX_VOICES_EN, line) ? line : `unit-${key}-${kind}`;
-}
+export { replySample };
 
 const lab = import.meta.env.MODE === 'model-lab';
 const game = !lab && import.meta.env.MODE !== 'buildings';

@@ -1,10 +1,9 @@
 # @wc3dev/sfx
 
 Web Audio effects, music and ambience use compressed banks and procedural synthesis. Click to enable audio.
-Use `new Sfx({ sampledAmbience: true, ackKey })` for recorded loops and role-specific replies.
-`ackKey(unit, kind)` chooses the sample. `sfx.layers.set(key, level)` fades a loop on the ambient bus.
-Positive `Cue.priority` ducks effects until speech ends. Only a higher priority can interrupt it.
-The FX slider controls effects and dialogue. Muting suspends the context.
+Use `new Sfx({ sampledAmbience: true, ackKey })` for recorded loops. Fade them with `sfx.layers.set(key, level)`.
+`ackKey(unit, kind)` picks a default reply. Pass a sample to `ack` for a specific order.
+Positive `Cue.priority` ducks effects under speech. Higher priorities can interrupt it. The FX slider sets both levels.
 
 ```ts
 sfx.on: boolean; sfx.atlasReady: boolean; sfx.toggle(): void
@@ -27,7 +26,8 @@ sfx.groan(); sfx.roar(); sfx.horn(); sfx.alert(); sfx.deny() // creatures, horn,
 sfx.step(surface: Surface, v = 1) // 'dirt' | 'snow' | 'wet' | 'stone' footfall; tier 0, 30 ms gap
 sfx.playCue(key, cue: Cue) // `solo` cues cut each other. Mixing: addFmHit, addNoise, addSweep, scatter, polish
 sfx.at(spot: Spot, play: () => void) // skips gain below MIN_SPOT_GAIN, spatial pan, gain and distance filter
-sfx.ack(key, voice: AckVoice, 'select' | 'order') // equipment Foley + motif; 250 ms gap per key
+sfx.ack(key, voice: AckVoice, 'select' | 'order', sample?: string) // 250 ms gap per actor key
+sfx.speaking: boolean // a reply is in progress, including ordinary acknowledgements
 sfx.voices: number // active effects including moving loops, capped at 64 (tier 0 at 50%, tier 1 at 75%)
 ```
 

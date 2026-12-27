@@ -83,6 +83,7 @@ export function nearBase(
   active: number,
   dying: number,
   out: NearResult,
+  onActive?: (i: number) => void,
 ): void {
   grid.fill(0);
   stamped = grid;
@@ -97,6 +98,7 @@ export function nearBase(
     const s = zstate[i];
     if (zwave[i] > 0 && s !== dying) waveOn = true;
     if (s !== active) continue;
+    onActive?.(i);
     const x = Math.floor((zx[i] + half) / NEAR_CELL);
     const z = Math.floor((zz[i] + half) / NEAR_CELL);
     if (x >= 0 && x < cols && z >= 0 && z < cols) near += grid[z * cols + x];

@@ -18,7 +18,7 @@ export function garrisonOn(b: Building): boolean {
   report(reason);
   if (!reason) {
     fxMarker(b.x, b.z);
-    ackSelected('order');
+    ackSelected('order', 'garrison');
   }
   return true;
 }

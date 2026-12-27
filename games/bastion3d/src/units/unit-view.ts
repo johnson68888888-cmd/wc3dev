@@ -34,7 +34,7 @@ import { inStasis, stasis } from '../sim/stasis.ts';
 import { nightLook } from '../weather/night-view.ts';
 import { groundY } from '../world/heights.ts';
 import { emerging } from './exit-view.ts';
-import { footstep, footstepsFrame } from './footstep-view.ts';
+import { footstep, footstepsFrame, hireStep } from './footstep-view.ts';
 import { GUEST_VIEW } from './guest-view.ts';
 import { SOLDIER_LIFT } from './lift.ts';
 import { drawRings } from './ring-view.ts';
@@ -170,7 +170,10 @@ function drawFormation(dt: number, gdt: number, a: number): void {
   for (const s of SOL) {
     if (!s.alive && !s.dying) continue;
     // whoever brought a guest draws it (guest-view.ts)
-    if (s.def.guest) continue;
+    if (s.def.guest) {
+      hireStep(s, lerp(s.px, s.x, a), lerp(s.pz, s.z, a));
+      continue;
+    }
     if (inStasis(field, s) || still?.(s)) uDraw(s, 0, 1, 0, true);
     else uDraw(s, dt, a, lag, false);
   }
@@ -255,7 +258,8 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
     if (armyProbe.active) armyProbe.culled++;
     return;
   }
-  const y = groundY(x, z) + (SOLDIER_LIFT.of?.(s) ?? 0);
+  const lift = SOLDIER_LIFT.of?.(s) ?? 0;
+  const y = groundY(x, z) + lift;
   const sunk = s.ttlMax > 0 ? riseDepth(s.ttlMax - s.ttl - lag) : 0;
   if (!sunk) blobPush(x, y, z, UNIT_VIEW.blob * bodyScale(s.def));
   if (key === 'hero' || key === 'iron' || key === 'blademaster' || key === 'lichking' || key === 'ghoul')
@@ -264,11 +268,11 @@ function uDraw(s: Soldier, dt: number, a: number, lag: number, frozen: boolean):
   else if (Object.hasOwn(solCrowds, key))
     crowdDraw(s, solCrowds[key as CrowdKey], x, y - sunk, z, a, lag, recoil, frozen);
   if (!s.alive || sunk) return;
-  footstep(s, x, z);
+  footstep(s, x, z, lift);
   if (showHealth(s)) hpPush(x, y + barHeight(s), z, UNIT_VIEW.barW, s.hp / s.def.hp);
 }
 function deployed(s: Soldier, a: number, lag: number, frozen: boolean): void {
   const x = lerp(s.px, s.x, a);
   const z = lerp(s.pz, s.z, a);
-  drawPact(s, x, groundY(x, z), z, a, lag, frozen);
+  if (drawPact(s, x, groundY(x, z), z, a, lag, frozen) && !frozen) hireStep(s, x, z);
 }

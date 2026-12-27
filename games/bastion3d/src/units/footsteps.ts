@@ -13,10 +13,16 @@ export function strideRest(acc: number, d: number, stride: number): number {
   return d >= FOOTSTEP.jump ? 0 : (acc + d) % stride;
 }
 
-/** Snow biome first, then rain, then cobble / road (splat cobble weight `cobble`), else dirt. */
-export function surfaceFor(biome: MapSpec['biome'], weather: MapSpec['weather'], cobble: number): Surface {
-  if (biome === 'snow') return 'snow';
-  if (weather === 'rain') return 'wet';
+/** A snowfield or settled snow covers puddles. Fresh flakes alone do not cover the road. */
+export function surfaceFor(
+  biome: MapSpec['biome'],
+  weather: MapSpec['weather'],
+  cobble: number,
+  wet = 0,
+  covered = false,
+): Surface {
+  if (biome === 'snow' || covered) return 'snow';
+  if (weather === 'rain' || wet >= FOOTSTEP.soaked) return 'wet';
   return cobble >= FOOTSTEP.cobble ? 'stone' : 'dirt';
 }
 

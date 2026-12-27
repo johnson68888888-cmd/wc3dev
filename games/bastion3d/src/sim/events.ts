@@ -23,9 +23,9 @@ export const E = {
   splash: 9,
   /** id = building id (construction started) */
   placed: 10,
-  /** id = building id, v = damage */
+  /** id = building id, v = damage, y = 1 for an attack, 0 for fire or lightning */
   bldHit: 11,
-  /** id = building id */
+  /** id = building id, y = 1 for a direct attack, 0 for environmental damage */
   bldDestroyed: 12,
   /** id = building id (one upgrade level, or one wall segment) */
   upgraded: 13,

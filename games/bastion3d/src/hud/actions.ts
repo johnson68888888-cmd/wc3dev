@@ -140,7 +140,7 @@ export function orderSelected(kind: PointOrder, x: number, z: number, queued = f
     report(reason);
     if (!reason) {
       fxMarker(x, z, kind === 'attack');
-      ackSelected('order');
+      ackSelected('order', kind, x, z);
     }
     return true;
   }
@@ -166,7 +166,7 @@ export function giveOrder(kind: PointOrder | HaltOrder): void {
   if (kind === 'stop' || kind === 'hold') {
     const reason = command({ t: 'halt', kind, ids: selIds() });
     report(reason);
-    if (!reason) ackSelected('order');
+    if (!reason) ackSelected('order', kind);
   } else aim.value = kind;
 }
 

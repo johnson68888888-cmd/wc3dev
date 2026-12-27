@@ -30,7 +30,7 @@ function attackSelected(target: number | Building, queued = false): boolean {
   );
   report(reason);
   if (reason) return true;
-  ackSelected('order');
+  ackSelected('order', 'target');
   if (typeof target !== 'number') fxMarker(target.x, target.z, true);
   else fxMarker(Z.x[target], Z.z[target], true);
   return true;

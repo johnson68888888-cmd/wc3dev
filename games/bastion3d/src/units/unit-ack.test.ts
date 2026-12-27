@@ -22,5 +22,5 @@ it.each(['select', 'order'] as const)('%s plays the lead soldier kind voice, not
   expect(spy).not.toHaveBeenCalled();
   sel.units.add(uSpawn('sniper', 0, 0));
   ackSelected(kind);
-  expect(spy).toHaveBeenCalledWith('sniper', ACK.sniper, kind);
+  expect(spy).toHaveBeenCalledWith('sniper', ACK.sniper, kind, `en:sniper:${kind}`);
 });

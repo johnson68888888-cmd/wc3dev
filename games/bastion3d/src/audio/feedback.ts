@@ -9,14 +9,15 @@ import { HERO_KINDS } from '../data/hero.ts';
 import { KING_IMPACT, KING_PREPARE, KING_START, WEAPON_SOUND } from '../data/skill-sound.ts';
 import { SKILL, SKILL_KEYS } from '../data/skills.ts';
 import { STAG_BLOW, STAG_CHARGE, STAG_LAND, STAG_PULL } from '../data/stag-sound.ts';
+import { WX } from '../scenario/scn-state.ts';
 import { E, KING_MOVE, SPLASH_KIND } from '../sim/events.ts';
 import { HUMAN, isAlly } from '../sim/faction.ts';
 import { G } from '../sim/game-state.ts';
 import { SOL } from '../units/units.ts';
 import { cellIdx, gBld } from '../world/grid.ts';
-import { notice, soundField, speakLine, speechAt } from './battle.ts';
+import { notice, soundField, speakLine, speechAt, wallReport } from './battle.ts';
 import { hearSweep } from './hero-sound.ts';
-import { movingGate, production, siteSound } from './settlement.ts';
+import { landmarkChanged, movingGate, production, siteSound } from './settlement.ts';
 import { fatherAnticipation } from './sovereigns.ts';
 import { foeClaws, foeFell, foeStirs, rankedBlow } from './victims.ts';
 import { closeShot, injured, melee, rayHit, soundShot } from './weapons.ts';
@@ -38,8 +39,6 @@ const publicCues: Partial<Record<number, CueRow>> = {
   [E.talentPick]: ['cue-talent', MIX.work],
   [E.techUp]: ['cue-research', MIX.work, 'en-herald-2'],
   [E.campCleared]: ['cue-clear', MIX.work],
-  [E.siteTaken]: ['cue-taken', MIX.work],
-  [E.siteLost]: ['cue-lost', MIX.alert],
   [E.streakTier]: ['cue-streak', MIX.room],
   [E.gearSold]: ['cue-sell', MIX.work],
   [E.gearReroll]: ['cue-reroll', MIX.work],
@@ -108,8 +107,10 @@ const spatial: Partial<Record<number, CueRow>> = {
   [E.demolished]: ['job-recycle', MIX.work],
 };
 
-type Respond = (x: number, z: number, value: number, id: number) => void;
+type Respond = (x: number, z: number, value: number, id: number, y: number) => void;
 const dynamic: Partial<Record<number, Respond>> = {
+  [E.siteTaken]: (x, z, _, id) => landmarkChanged(x, z, id, true),
+  [E.siteLost]: (x, z, _, id) => landmarkChanged(x, z, id, false),
   [E.kingMove]: (x, z, _, id) => soundField(x, z, KING_START[id], id === KING_MOVE.summon ? MIX.heavy : KING_PREPARE),
   [E.bossImpact]: (x, z, charge) => soundField(x, z, charge ? 'cast-king-crash' : 'cast-king-hit', KING_IMPACT),
   [E.cleave]: hearSweep,
@@ -175,7 +176,7 @@ const dynamic: Partial<Record<number, Respond>> = {
   [E.gameOver]: (_x, _z, won) => notice(won === 1 ? 'cue-win' : 'cue-loss', MIX.work),
   [E.mapSky]: (_x, _z, v) => {
     if (v > 0) notice('cue-storm', MIX.alert);
-    if (v === 1) speakLine('en-herald-4');
+    if (v === WX.storm) speakLine('en-herald-4');
   },
   [E.placed]: (_x, _z, _, id) => siteSound(BLD[id], 'place'),
   [E.built]: (_x, _z, _, id) => siteSound(BLD[id], 'built'),
@@ -184,17 +185,17 @@ const dynamic: Partial<Record<number, Respond>> = {
     const b = BLD[gBld[cellIdx(x, z)]];
     if (n && b) siteSound(b, 'mend');
   },
-  [E.bldHit]: (_x, _z, dmg, id) => {
+  [E.bldHit]: (_x, _z, dmg, id, attacked) => {
     const b = BLD[id];
     siteSound(b, dmg >= EVENT_PICK.bldHardHit ? 'hit2' : 'hit');
-    if (b.def.wall && isAlly(HUMAN, b.f) && b.hp > 0) speakLine('en-herald-6');
+    if (attacked && b.def.wall && isAlly(HUMAN, b.f) && b.hp > 0) wallReport(false);
   },
-  [E.bldDestroyed]: (_x, _z, _, id) => {
+  [E.bldDestroyed]: (_x, _z, _, id, attacked) => {
     const b = BLD[id];
     siteSound(b, 'fall');
     if (b.def.key === 'gate' && isAlly(HUMAN, b.f)) {
       notice('cue-breach', MIX.alert);
-      speakLine('en-herald-7');
+      if (attacked) wallReport(true);
     }
   },
   [E.sealBroken]: (_x, _z, by) => {
@@ -203,7 +204,7 @@ const dynamic: Partial<Record<number, Respond>> = {
 };
 
 /** The FX and gameplay event queue may have only one consumer, so the presenter calls this in its existing loop. */
-export function listen(k: number, x: number, z: number, value: number, id: number): void {
+export function listen(k: number, x: number, z: number, value: number, id: number, y = 0): void {
   const p = publicCues[k];
   if (p) {
     notice(p[0], p[1]);
@@ -212,5 +213,5 @@ export function listen(k: number, x: number, z: number, value: number, id: numbe
   }
   const at = spatial[k];
   if (at) soundField(x, z, at[0], at[1]);
-  else dynamic[k]?.(x, z, value, id);
+  else dynamic[k]?.(x, z, value, id, y);
 }

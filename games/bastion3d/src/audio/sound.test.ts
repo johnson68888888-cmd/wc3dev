@@ -9,12 +9,16 @@ import { SFX_SIGNALS } from '../assets/sfx/sfx-signals.ts';
 import { SFX_VOICES_EN } from '../assets/sfx/sfx-voices-en.ts';
 import { SFX_WORKS } from '../assets/sfx/sfx-works.ts';
 import { ACK } from '../data/ack.ts';
+import { INVOCATION } from '../data/battle-sound.ts';
+import { unitShape } from '../data/body-shape.ts';
 import { BDEF } from '../data/buildings.ts';
 import { GUARD_KEY } from '../data/hall-posts.ts';
 import { HORDE_CREATURE_KEYS, HORDE_SPEAKING_KEYS } from '../data/horde-ack.ts';
 import { HELPERS } from '../data/horde-industry.ts';
 import { HOST } from '../data/legion.ts';
-import { SKILL_KEYS } from '../data/skills.ts';
+import { SKILL, SKILL_KEYS } from '../data/skills.ts';
+import { UNIT_SOUNDS } from '../data/unit-sound.ts';
+import { UDEF } from '../data/units.ts';
 import { replySample } from './sound.ts';
 
 const banks: SfxAtlas[] = [SFX_ATLAS, SFX_BODIES, SFX_COMBAT, SFX_LANDSCAPE, SFX_SIGNALS, SFX_WORKS, SFX_VOICES_EN];
@@ -54,6 +58,21 @@ test('independent atlases never mask one another or overlap cuts', () => {
   }
 });
 
+test('floating soldiers have propulsion instead of ground contact and volleys rotate recordings', () => {
+  for (const { key } of Object.values(UDEF)) {
+    const step = UNIT_SOUNDS[key].step;
+    expect(step.startsWith('glide-'), key).toBe(unitShape(key)[3] > 0);
+    expect(Object.hasOwn(SFX_BODIES, step), key).toBe(true);
+  }
+  for (const bank of [
+    SFX_COMBAT['atk-bow'],
+    SFX_COMBAT['atk-arrow'],
+    SFX_COMBAT['atk-bloodhit'],
+    SFX_BODIES['body-flesh-die'],
+  ])
+    expect(bank.length).toBeGreaterThan(1);
+});
+
 test('all buildings, hero spells, units, guards and transformations have recorded sounds', () => {
   for (const key of Object.keys(BDEF)) expect(Object.hasOwn(SFX_WORKS, `select-${key}`), key).toBe(true);
   for (const key of SKILL_KEYS) expect(Object.hasOwn(SFX_COMBAT, `cast-${key}`), key).toBe(true);
@@ -82,9 +101,11 @@ test('the first atlas holds effects and music only: voices and calls live in the
   expect(Object.keys(SFX_ATLAS).filter((key) => /^(ack|en|unit)[:-]/.test(key))).toEqual([]);
 });
 
-test('a character without a recorded line answers with its own body and equipment sounds', () => {
-  for (const name of ['hero', 'blademaster', 'ogre'])
-    for (const mode of modes) expect(replySample(name, mode)).toBe(`unit-${name}-${mode}`);
-  expect(replySample('firebearer', 'select')).toBe('unit-firebearer-select');
+test('the four heroes have selection, order and active cast performances, with wordless wildlife', () => {
+  for (const name of ['hero', 'blademaster', 'iron', 'lichking'])
+    for (const mode of modes) expect(replySample(name, mode)).toBe(`en:${name}:${mode}`);
+  for (const mode of modes) expect(replySample('ogre', mode)).toBe(`unit-ogre-${mode}`);
+  for (const k of SKILL_KEYS) expect(!!INVOCATION[k], k).toBe(SKILL[k].use !== 'passive');
+  expect(replySample('firebearer', 'select')).toMatch(/^en[:-]firebearer/);
   expect(replySample('firebearer', 'order')).toBe('en:firebearer:order');
 });
