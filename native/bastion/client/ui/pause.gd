@@ -102,7 +102,7 @@ func saves_row(n:int,y:float,latest:bool,inside:bool)->void:
   var m:Dictionary=head.get("meta",{})
   var w:=int(m.get("wave",0))
   tx("第 %d 波"%w if w>0 else "备战中",184,mid,13,INK,title)
-  tx(fit("%s · %s · 英雄 Lv%d"%[m.get("map","未知地图"),m.get("grade","—"),m.get("hero",0)],250.,12),264,mid,12,DIM)
+  tx(fit("%s · %s · %s"%[m.get("map","未知地图"),m.get("grade","—"),"英雄 Lv%d"%m.hero if m.get("hero",0)>0 else "尚无英雄"],250.,12),264,mid,12,DIM)
   tx(date_of(int(m.get("time",0))),530,mid,12,FAINT)
  var side:=Vector2(63,31)
  if asking.get_slice(":",1)==str(n) and asking.contains(":"):
@@ -147,9 +147,11 @@ func take_shot()->void:
  await RenderingServer.frame_post_draw
  var img:=get_viewport().get_texture().get_image()
  show()
- WorkerThreadPool.add_task(func():
-  var ok:=img.save_png(path)==OK
-  say.call_deferred("截图已保存" if ok else "截图失败"))
+ var done:=[false]
+ var job:=WorkerThreadPool.add_task(func():done[0]=img.save_png(path)==OK)
+ while not WorkerThreadPool.is_task_completed(job):await get_tree().process_frame
+ WorkerThreadPool.wait_for_task_completion(job)
+ say("截图已保存" if done[0] else "截图失败")
 
 func leave(id:String)->void:
  match id:
