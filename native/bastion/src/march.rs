@@ -77,9 +77,12 @@ impl Sim {
             } else {
                 self.hunt(r, &mut u)
             };
+            // The final boss must reach combat before the ordinary end-of-wave passage opens.
+            // A distant boss pinned by the crowd can take the same clear route on its own.
+            let delayed = u.k == KING && self.s.late_boss(r, &u);
             let mut delta = if u.hold {
                 P::default()
-            } else if u.seat.in_set(closing)
+            } else if (delayed || u.seat.in_set(closing))
                 && u.camp == 0
                 && u.victim == 0
                 && let Some(q) = target
@@ -88,7 +91,11 @@ impl Sim {
                 if !self.field.free(P(q.0, u.pos.1)) && !self.field.free(P(u.pos.0, q.1)) {
                     target = self.field.next_open(u.pos).or(target)
                 }
-                if u.seat.in_set(thin) { P::default() } else { self.near.passing_sleepers(&u, &self.s.units, r) }
+                if delayed || u.seat.in_set(thin) {
+                    P::default()
+                } else {
+                    self.near.passing_sleepers(&u, &self.s.units, r)
+                }
             } else {
                 self.near.push(&u, &self.s.units, r)
             };

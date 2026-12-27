@@ -13,6 +13,25 @@ impl Wave {
     }
 }
 impl State {
+    pub(crate) fn late_boss(&self, r: &Rules, u: &Body) -> bool {
+        if self.teams.guided(u.seat) || u.camp != 0 || u.victim != 0 {
+            return false;
+        }
+        self.mode.waves.iter().zip(&self.waves).any(|(route, w)| {
+            if route.seat != u.seat
+                || !r.final_wave(w.number)
+                || w.king_at != 0
+                || w.remaining != 0
+                || !w.extra.is_empty()
+            {
+                return false;
+            }
+            let width = self.width() as f32;
+            let travel = ticks(width / r.units[u.k].speed);
+            let departure = w.start + HZ * r.wave.boss_delay;
+            self.step.saturating_sub(departure.max(u.swing).max(u.hit)) >= travel
+        })
+    }
     /// The public wave has fully arrived, including reinforcements. The last survivors must still fight.
     pub(crate) fn last_approach(&self, r: &Rules, index: usize) -> Option<(SeatId, bool)> {
         let w = self.waves.get(index)?;
@@ -24,15 +43,27 @@ impl State {
             return None;
         }
         let mut left = 0;
+        let mut slowest = r.units[UnitKind::FATTY].speed;
         for u in &self.units {
             if u.seat == seat && u.alive() && !u.asleep && u.camp == 0 {
                 if u.k == KING {
                     return None;
                 }
                 left += 1;
+                slowest = slowest.min(r.units[u.k].speed);
             }
         }
-        (left > 0).then_some((seat, left <= r.zombie.stragglers))
+        if left == 0 {
+            return None;
+        }
+        // Detached packs on different roads can pin each other against stationary camp guards.
+        // When the last formation has had time to cross the map, allow the same single-file
+        // passage as for the last few stragglers. March still tests terrain, targets and windups.
+        let span = r.plans.get(&w.number).map_or(r.wave.spread.last, |p| p.spread);
+        let arrival = span.max(r.wave.spread.last).max(r.wave.boss_delay as f32);
+        let crossing = ticks(arrival + self.width() as f32 / slowest);
+        let overdue = self.step.saturating_sub(w.start) >= crossing;
+        Some((seat, left <= r.zombie.stragglers || overdue))
     }
 }
 impl Sim {
