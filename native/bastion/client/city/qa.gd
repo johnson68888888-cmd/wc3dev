@@ -7,6 +7,17 @@ func hotkey(code:Key)->void:
  e.keycode=code
  game._input(e)
 
+# Opens the page of what the fixture has just laid out.
+func page()->void:
+ game.selection_tab()
+ game.hud.queue_redraw()
+ await frames()
+
+func study(id:String)->void:
+ action("study:"+id)
+ await frames()
+ action("study_go")
+
 func play(n:int)->void:
  game.sim.advance(n)
  game.refresh(true)
@@ -53,18 +64,18 @@ func run(host,path:String)->void:
  await frames()
  check(game.hud.academy,"F3")
  var gold:float=game.s.gold
- action("study")
+ await study("0_1")
  await frames()
  check(game.s.tech.jobs.size()==1,"begin")
  action("abandon")
  await frames()
  check(game.s.tech.jobs.is_empty() and game.s.gold==gold,"refund")
  for n in range(1,3):
-  action("study")
+  await study("0_%d"%n)
   await play(300)
   check(game.s.tech.levels[0]==n,"study %d"%n)
  await shot("native-tech")
- action("study1")
+ await study("0_3_1")
  await frames()
  check(game.save_game(),"save in research")
  var frozen:String=sim.snapshot()
@@ -75,9 +86,7 @@ func run(host,path:String)->void:
  check(game.s.tech.picked[0]==1 and game.s.bonus.rate<1.,"specialization")
  hotkey(KEY_F3)
  await frames()
- action("topic3")
- await frames()
- action("study")
+ await study("3_1")
  await shot("native-doctrine")
  hotkey(KEY_ESCAPE)
  game.controls.action("all")
@@ -99,9 +108,12 @@ func run(host,path:String)->void:
  drag_build(Vector2(-7.5,-4.5),Vector2(-3.5,-4.5))
  await play(180)
  check(game.s.sites.size()==7,"drag row")
+ await page()
  action("upgrade")
  await frames()
  check(game.selected().k==Ids.site("swall"),"stone")
+ # A wall stays in hand after it is laid.
+ hotkey(KEY_ESCAPE)
  click(w.pixel(Vector2(-5.5,-4.5)))
  await frames()
  action("upgrade")
@@ -120,9 +132,10 @@ func run(host,path:String)->void:
  action("build"+str(Ids.site("house")))
  click(w.pixel(Vector2(-5.5,1.5)))
  await play(210)
+ await page()
  action("project13")
  await frames()
- action("study")
+ action("study_go")
  await play(560)
  check(game.selected().tier==1,"upgrade house")
  await shot("native-project")
@@ -134,6 +147,7 @@ func run(host,path:String)->void:
  click(w.pixel(Vector2(3.5,4.5)))
  await play(180)
  check(game.selected().k==Ids.site("brazier"),"brazier")
+ await page()
  action("skip")
  await play(60)
  check(game.s.night,"night")

@@ -79,8 +79,9 @@ func _draw()->void:
  if ui.placing>=0 and ui.on_field(ui.pointer) and not world.get_parent().dialog:tip()
  elif about():about_site(world.get_parent().controls.under)
  if ui.follow_on() and not ui.clear_view:
+  # Below the wave clock and its call button, which would cover it at the web's height.
   var w:float=ui.width_of("跟随",10)+20.
-  var pill:=Rect2((size.x-w)*.5,66.7,w,19.)
+  var pill:=Rect2((size.x-w)*.5,184.,w,19.)
   var round_box:=StyleBoxFlat.new()
   round_box.bg_color=Color(14/255.,12/255.,10/255.,.88)
   round_box.border_color=Color(ui.GOLD,.55)
