@@ -52,8 +52,8 @@ void fragment(){
  }else if(fx.x<3.5){
   float angle=atan(rel.y,rel.x+.00001);
   float rays=pow(grain(vec2(angle*6.3,2.1)),4.);
-  c=vec3(1.82,.94,.28)*(.31+rays+wave*.29+exp(-6.*d));
-  a=edge*start*(.31+.49*rays)*fade;
+  c=vec3(1.5,.8,.26)*(.25+rays+wave*.4+exp(-7.*d));
+  a=edge*start*(.07+.42*rays+.3*wave+.3*exp(-7.*d))*fade;
  }else{
   float scars=smoothstep(.32,.7,n+.15*fine);
   c=vec3(.03,.023,.019)*(.42+scars);

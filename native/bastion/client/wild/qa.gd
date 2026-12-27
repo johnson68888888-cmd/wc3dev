@@ -111,6 +111,7 @@ func spell(index:int,slot:int,ally:bool)->void:
    check(tips.size()==5,"pose sockets "+key)
    if not ally:print("anchors ",key," ",tips)
   if j==10 and not ally:await shot("wild-"+key+"-contact")
+  if j==14 and not ally:await shot("wild-"+key+"-after")
   if j==18:
    check(w.visual.live.scar>0,"ground warning "+key)
    await shot("wild-"+key+("-night" if ally else ""))

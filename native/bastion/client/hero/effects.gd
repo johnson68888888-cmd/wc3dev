@@ -214,11 +214,13 @@ func present(state:Dictionary,back:float)->void:
     veil(q,r,2.22,2,t,life,id+1,true)
     lamp(q,LIGHT_FIRE,r*1.32,5.7*exp(-3.8*t))
     rubble(q,r,t,49,id,.51)
+    skirt(q,r*.62,r*.5,t,CLOD,18,id)
    "bulwark","unbowed":wall(e,p,t,life)
    "bladestorm":cyclone(t,life,r,id)
    "stormEnd":
     for j in 5:arc(q+Vector3.UP*(.25+j*.16),r*(.47+1.51*t),5,t,.65,j*2.28)
     rubble(q,r*1.46,t,33,id)
+    skirt(q,r*.7,r*.7,t,CLOD,16,id)
     veil(q,r*1.38,2.1,2,t,life,id,true)
    "slash","windNova","cleave","bladeWave","windwalk":
     if e.key=="slash":

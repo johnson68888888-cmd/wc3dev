@@ -47,5 +47,5 @@ void fragment(){
  c+=wave*(.13+veins*.54)*(thorns?vec3(1.15,.11,.063):vec3(2.12,.83,.16));
  c=mix(old,c,mix(1.,active,at))*.87;
  ALBEDO=c;
- ALPHA=clamp(expose*(edge*(.16+.81*at+.58*warn)+rim*(.7-.28*at)+veins*.36)*(1.-smoothstep(linger*.63,linger,t)),0.,.94);
+ ALPHA=clamp(expose*(edge*(.12+.3*at+.4*warn)+rim*(.7-.28*at)+veins*(.36+.4*at))*(1.-smoothstep(linger*.63,linger,t)),0.,.94);
 }

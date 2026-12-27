@@ -1,6 +1,6 @@
 // Offline conversion of existing meshes, portraits, field textures and short sound effects.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync as copy, existsSync, mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs';
+import { copyFileSync as copy, mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import {
   destination,
