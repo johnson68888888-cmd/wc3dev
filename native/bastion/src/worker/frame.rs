@@ -54,6 +54,7 @@ impl Frame {
         self.bins = g.s.seats[g.s.acting].eyes.n;
         self.foes = g.s.foes();
         self.ui.clone_from(&g.ui);
+        self.view.style = s.view.style;
         self.view.pack(g, r);
         Lots::update(&mut cache.lots, g, reset);
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
@@ -73,7 +74,7 @@ impl Frame {
         g.timings.add(crate::timing::SUMMARY, begin);
         let begin = Instant::now();
         if self.update_map {
-            g.draw_map(r, &self.view.dots, &mut self.radar);
+            g.draw_map(r, &self.view.dots, &self.view.style, &mut self.radar);
             cache.radar_at = self.tick;
         }
         self.update_fog = reset || cache.vision_at != g.s.seats[g.s.acting].eyes.revision;

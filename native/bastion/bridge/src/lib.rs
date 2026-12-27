@@ -54,6 +54,40 @@ impl BastionSim {
             }
         }
     }
+    /// Rebuilds the tables with a world preset and the player's own values. Empty when they are refused.
+    #[func]
+    fn reshape(&mut self, folder: GString, mods: GString, preset: GString, options: GString) -> GString {
+        let root = std::path::PathBuf::from(folder.to_string());
+        let mods = std::path::PathBuf::from(mods.to_string());
+        let made = serde_json::from_str(&options.to_string())
+            .map_err(|e| e.to_string())
+            .and_then(|options| Catalog::configure(&root, &mods, &preset.to_string(), options));
+        match made {
+            Err(why) => {
+                self.diagnosis = why;
+                GString::new()
+            }
+            Ok(value) => {
+                if let Some(l) = &mut self.live {
+                    l.adopt(&value)
+                } else if let Some(s) = &mut self.core {
+                    s.adopt(&value)
+                }
+                let data = value.screen.as_str().into();
+                self.content = Some(value);
+                data
+            }
+        }
+    }
+    #[func]
+    fn style(&mut self, json: GString) {
+        let Ok(style) = serde_json::from_str(&json.to_string()) else { return };
+        if let Some(l) = &mut self.live {
+            l.style(style)
+        } else if let Some(s) = &mut self.core {
+            s.style(style)
+        }
+    }
     #[func]
     fn problems(&self) -> GString {
         self.diagnosis.as_str().into()
