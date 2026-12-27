@@ -98,6 +98,7 @@ func adopt(rules:Dictionary)->bool:
  catalog=JSON.parse_string(data)
  Ids.load_rows(catalog)
  if world:world.rules=catalog
+ hud.new_tables()
  adopted=rules.duplicate(true)
  return true
 

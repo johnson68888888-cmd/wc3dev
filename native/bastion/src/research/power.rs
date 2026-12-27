@@ -90,6 +90,7 @@ impl Knowledge {
             return false;
         }
         u.credit = Some(m.seat);
+        u.cause = crate::seats::Cause::of(&m);
         u.hit = tick;
         u.asleep = false;
         let d = &r.units[u.k];

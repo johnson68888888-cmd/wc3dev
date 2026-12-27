@@ -7,7 +7,7 @@ func enter(index:int,fog:bool)->bool:
  await frames()
  action("plot"+str(index))
  await frames()
- if game.hud.fog_enabled!=fog:action("uncover")
+ if game.hud.fog_enabled!=fog:action("fog_0" if fog else "fog_1")
  await frames()
  action("found")
  for j in 100:

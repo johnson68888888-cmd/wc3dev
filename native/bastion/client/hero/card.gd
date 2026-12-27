@@ -1,6 +1,6 @@
 # The hero's own panel: the F1 dock, bars, attributes, combat figures and running effects. Every bonus is shown beside
 # the plain value, and its tooltip lists where it comes from.
-extends "res://world/chooser.gd"
+extends "res://world/briefing.gd"
 const BLUE=Color("#5b97ea")
 const ATTRS=[["力量",Color("#b9573f")],["敏捷",Color("#69a64c")],["智力",Color("#4f7fc4")]]
 const HP_MID=[Color("#e0a83a"),Color("#8a5a12")]

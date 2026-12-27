@@ -69,11 +69,28 @@ func capacity()->void:
  await frames()
  check(game.s.company.allies.size()==8 and game.s.company.columns.size()==2,"eight allies and two directors")
  await shot("army-eight")
+ await result_table()
  action("jump7")
  check(game.world.focus.is_equal_approx(ui.location(7)),"last contact clickable")
  game.menu()
  await frames()
  action("new")
+ await frames()
+
+# The longest result: eight lords under the figures.
+func result_table()->void:
+ var kept:Dictionary=game.s
+ var rows:=[]
+ for i in 8:rows.append({"id":i,"kills":1204-90*i,"deaths":18+7*i,"ruins":4+i,"time":24360-900*i,"dead":i>5,"won":i<6})
+ game.s=kept.duplicate(true)
+ game.s.status=1
+ game.s.company.scores=rows
+ game.s.company.run={"kills":[812,96,1240,388,205,0],"dealt":48210.,"taken":3120.,"gold":[5230,4980],"wood":[2110,1980],"built":31,"lost":4,"items":[12,6,3,1],"leaks":[0,0,0,1],"crowd":62}
+ game.dialog=true
+ await shot("result-eight")
+ game.dialog=false
+ game.s=kept
+ game.hud.queue_redraw()
  await frames()
 
 func launch(preset:int)->void:
@@ -82,7 +99,9 @@ func launch(preset:int)->void:
  await frames()
  if preset==3:
   await edit(2,0,1)
-  action("uncover")
+  action("side0")
+  await frames()
+  action("fog_1")
   action("double")
   await frames()
   action("rivals")

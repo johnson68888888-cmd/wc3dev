@@ -39,7 +39,7 @@ impl Sim {
         seed: u32,
     ) -> crate::research::Answer {
         let key = trip.key;
-        if trip.sky >= 4 || !(0.1..=2.2).contains(&difficulty) {
+        if trip.sky >= 4 || !(0.1..=crate::waves::HELL).contains(&difficulty) {
             return Err("开局参数有误");
         }
         mode.validate()?;

@@ -1,4 +1,4 @@
-# Contact details are local to the team. The separate result view receives the complete scorecard.
+# Contact details are local to the team.
 extends "res://tactics/deputy.gd"
 const COMPANY_NAMES=["苍蓝军","青藤军","赤焰军","紫荆军","金狮军","碧海军","蔷薇军","银鹰军"]
 var company_open:=true
@@ -151,34 +151,3 @@ func observer_bar()->void:
   if c.dead:continue
   btn("jump"+str(int(c.id)),city_name(c.id),Rect2(x,794,132,46))
   x+=142
-
-func scorecard()->void:
- var result:Dictionary=game.s
- var rows:Array=result.company.scores
- var height:int=245+39*rows.size()
- var y:float=(900.-height)*.5
- frame(Rect2(368,y,864,height))
- tx("战役胜利" if result.status==1 else "战役失利",800,y+48,40,TITLE,title,true)
- var time:=clock_text(result.step)
- var line2:="战斗时长  "+time
- if result.company.wave:line2+="      已至第 %d 波"%result.wave
- if result.status==1 and rows[result.seat].dead:line2+="      盟友守住了城池"
- tx(line2,800,y+91,17,INK,body,true)
- line(404,y+114,792)
- var cols:=[470,602,706,827,949,1095]
- for j in cols.size():tx(["城主","战况","击杀","阵亡","损失建筑","存活时间"][j],cols[j],y+137,16,GOLD,title,true)
- y+=160
- for a in rows:
-  var f:Dictionary=result.company.flags[a.id]
-  if a.id==result.seat:across(Rect2(395,y,811,37),Color(.91,.66,.353,.2),Color(.91,.66,.353,.03))
-  jewel(414,y+18,6,livery(a.id))
-  tx(city_name(a.id),cols[0],y+18,16,TITLE,title,true)
-  var status:="失守" if a.dead else "坚守" if f.city else "—"
-  if a.won and not a.dead:status="胜利"
-  tx(status,cols[1],y+18,16,EMBER if a.dead else UP if a.won else DIM,body,true)
-  for j in 4:
-   var val:String=["%d"%a.kills,"%d"%a.deaths,"%d"%a.ruins,clock_text(a.time)][j]
-   tx(val,cols[j+2],y+18,17,INK,numbers,true)
-  y+=39
- btn("exit","返回主菜单",Rect2(552,y+9,235,52))
- btn("retry","再来一局",Rect2(813,y+9,235,52),false,[],true)

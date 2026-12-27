@@ -103,7 +103,7 @@ func country()->void:
  await frames()
  action("plot0")
  await frames()
- if game.hud.fog_enabled:action("uncover")
+ if game.hud.fog_enabled:action("fog_1")
  await frames()
  var t:=Time.get_ticks_msec()
  action("found")
@@ -141,7 +141,7 @@ func land(map:int,id:String,sky:=0)->void:
  action("plot"+str(map))
  await frames()
  if sky:action("weather"+str(sky))
- if game.hud.fog_enabled:action("uncover")
+ if game.hud.fog_enabled:action("fog_1")
  await frames()
  action("found")
  if not await enter(id):return

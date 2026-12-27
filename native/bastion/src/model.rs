@@ -122,6 +122,11 @@ pub struct Body {
     pub winter: u32,
     #[serde(default)]
     pub ash: bool,
+    /// Who struck last and what the hero dealt in this step, for the end screen.
+    #[serde(skip)]
+    pub cause: crate::seats::Cause,
+    #[serde(skip)]
+    pub hurt: f32,
 }
 impl Body {
     pub fn heal(&mut self, n: f32) {
@@ -269,7 +274,7 @@ impl State {
         let hp = if d.veteran(k) {
             math::round(d.hp * self.seats[seat].tech.boost.hp)
         } else {
-            d.hp * (1. + growth * r.wave.hp_per_wave)
+            d.hp * (1. + growth * self.wave_growth(r).0)
         };
         let hp = if d.scales_with_waves { hp * r.preset.zombie_hp } else { hp };
         let id = self.next();

@@ -50,3 +50,4 @@ mod wild;
 pub mod worker;
 mod world;
 pub use session::Session;
+pub use world::forge::{Land, Spec, soil::Soil};

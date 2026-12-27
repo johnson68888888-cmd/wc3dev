@@ -181,6 +181,9 @@ impl Stream {
         let Some(board) = crate::world::Board::load(&self.data, &self.rules, k) else { return vec![] };
         board.thumbnail(self.rules.maps[k].map.biome == "snow")
     }
+    pub fn chart(&self, k: usize, size: usize) -> Vec<u8> {
+        crate::world::Board::load(&self.data, &self.rules, k).map_or_else(Vec::new, |b| b.painted(&self.rules, size))
+    }
     pub fn check_site(&self, k: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
         self.frame.check(&self.rules, k, P(x, z), vertical)
     }

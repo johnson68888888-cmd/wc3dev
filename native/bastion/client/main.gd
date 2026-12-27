@@ -10,7 +10,7 @@ func _ready()->void:
  Prefs.open(self,args[1].path_join("qa-prefs.json") if qa else "user://prefs.json")
  if not load_catalog():return
  levels=catalog.levels
- hud.sheet_maps=catalog.maps
+ hud.sheet_maps=catalog.maps.duplicate()
  for u in catalog.units:unit_names.append(u.name)
  if not qa:scan_slots()
  var layer:=CanvasLayer.new()
@@ -116,7 +116,8 @@ func open_game(id:String)->void:
  var rules:={"preset":"core:standard","options":{}}
  var head=slots[reading] if id=="load" else null
  if again:rules=adopted
- elif id in ["found","arena"]:rules=Prefs.rules
+ elif id=="found":rules=hud.world_rules()
+ elif id=="arena":rules=Prefs.rules
  elif head!=null and head.get("rules") is Dictionary:rules=head.rules
  hud.sheet=""
  choosing=false

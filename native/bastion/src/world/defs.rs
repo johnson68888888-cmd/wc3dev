@@ -12,11 +12,15 @@ pub struct Entry {
     pub starts: Vec<P>,
     pub map: Description,
     pub trunks: usize,
+    /// Set for a land laid out in this session, which has no file.
+    #[serde(skip)]
+    pub made: Option<std::sync::Arc<super::forge::Land>>,
 }
 #[derive(Deserialize)]
 pub struct Description {
     pub seed: u32,
     pub biome: String,
+    pub spawn: String,
 }
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq)]
 pub struct Expedition {

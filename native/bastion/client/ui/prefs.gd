@@ -260,6 +260,6 @@ static func whole(v):
 
 static func wire(options:Dictionary)->String:
  var out:={}
- for k in ["waves","firstWave","incomeMul","zombieHp","lootRate"]:
+ for k in ["waves","firstWave","incomeMul","zombieHp","lootRate","land"]:
   if options.has(k):out[k]=options[k]
  return JSON.stringify(whole(out))

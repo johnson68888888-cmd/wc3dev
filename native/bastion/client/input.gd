@@ -11,6 +11,7 @@ func key(e:InputEventKey)->void:
   ui.queue_redraw()
  if not e.pressed or e.echo:return
  if ui.menu_key(e):return
+ if game.mode=="menu" and ui.typed(e):return
  var id:String=ui.Prefs.action_of(e)
  if e.keycode==KEY_F11:action("full")
  if game.mode=="menu" and e.keycode==KEY_ESCAPE:action("back")
