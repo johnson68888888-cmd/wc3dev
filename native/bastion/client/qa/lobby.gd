@@ -49,6 +49,28 @@ func configure()->void:
  await shot("lobby-small")
  action("plot0")
  await frames()
+ await capacity()
+
+func capacity()->void:
+ action("format1")
+ await frames()
+ var ui=game.hud
+ for i in range(3,8):await edit(i,0,2)
+ check(ui.allowed_to_start() and ui.participants().size()==8,"eight cities")
+ action("double")
+ await frames()
+ await shot("lobby-eight")
+ action("found")
+ if not await wait_for(arrived,"eight castles and both columns"):return
+ await frames()
+ check(game.s.company.allies.size()==8 and game.s.company.columns.size()==2,"eight allies and two directors")
+ await shot("army-eight")
+ action("jump7")
+ check(game.world.focus.is_equal_approx(ui.location(7)),"last contact clickable")
+ game.menu()
+ await frames()
+ action("new")
+ await frames()
 
 func launch(preset:int)->void:
  var ui=game.hud

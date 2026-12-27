@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Game,
     [Parameter(Mandatory)][string]$Destination,
-    [ValidateSet('coop','brawl')][string[]]$Modes=@('coop','brawl'),
+    [ValidateSet('coop','brawl','observe')][string[]]$Modes=@('coop','brawl'),
     [switch]$VerifyOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -33,6 +33,9 @@ foreach ($mode in $Modes) {
         (Select-String -LiteralPath $log -CaseSensitive -Pattern 'ERROR|FAIL|WARN')) { throw "Inspect $log" }
     foreach ($name in 'deployment','opening','delegation','checkpoint','fighting','settlement','restored') {
         if (!(Test-Path -LiteralPath (Join-Path $folder "$name.jpg"))) { throw "Missing $mode $name" }
+    }
+    if ($mode -eq 'observe' -and !(Test-Path -LiteralPath (Join-Path $folder 'observing.jpg'))) {
+        throw 'Observer mode was never reached.'
     }
     $first = Join-Path $folder 'first.csv'
     $rows = foreach ($job in 'first','second','restored') {

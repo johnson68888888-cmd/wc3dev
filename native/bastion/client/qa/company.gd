@@ -1,6 +1,7 @@
 # Real menu and input handlers drive the packaged client. Replay and save paths never use the personal slot.
 extends "res://thread_qa.gd"
 var coop:=false
+var observe:=false
 var recorded:=false
 var save_step:=0
 var last_report:=0
@@ -9,12 +10,14 @@ var saved_stats:=[]
 var started:=0
 var seen_spectator:=false
 var saw_battle:=false
+var scan_due:=0
 
 func run(host,path:String)->void:
  game=host
  out=path+"/"
  var args:=OS.get_cmdline_user_args()
- coop=args.has("coop")
+ observe=args.has("observe")
+ coop=observe or args.has("coop")
  await frames()
  action("new")
  await frames()
@@ -44,11 +47,11 @@ func orders()->void:
  await wait_for(settled,"hold first line")
  action("deputy")
  await frames()
- for j in 5:
+ for j in (0 if observe else 5):
   action("duty"+str(j))
   await wait_for(settled,"delegate "+str(j))
   await frames()
- check(game.s.deputy.count(true)==5,"five duties accepted")
+ check(game.s.deputy.count(true)==(0 if observe else 5),"agreed duties")
  await shot("delegation")
  action("deputy")
  await frames()
@@ -79,6 +82,66 @@ func mid_save()->void:
  await wait_for(func():return game.s.step>save_step,"unpause")
  print("CHECKPOINT step=",save_step," values=",saved_stats)
 
+# Use the player's visible radar contacts for lethal volleys that leave no wounded survivors.
+func city_fight(s:Dictionary)->Variant:
+ var marks:PackedFloat32Array=game.sim.batch(-3)
+ var ours:Array[Vector2]=[]
+ var rivals:Array[Vector2]=[]
+ for i in range(0,marks.size(),3):
+  var flag:Dictionary=s.company.flags[int(marks[i+2])]
+  if not flag.city:continue
+  var point=Vector2(marks[i],marks[i+1])
+  if flag.ally:ours.append(point)
+  else:rivals.append(point)
+ if ours.size()<4 or rivals.size()<5:return null
+ for q in rivals:
+  var contacts:=0
+  var cluster:=0
+  var sum:=Vector2.ZERO
+  for p in ours:
+   if p.distance_squared_to(q)<529.:
+    contacts+=1
+    sum+=p
+  if contacts<4:continue
+  for p in rivals:
+   if p.distance_squared_to(q)<225.:
+    cluster+=1
+    sum+=p
+  if cluster>=5:return sum/(contacts+cluster)
+ return null
+
+# Frame the action using only visible health bars and radar.
+func skirmish(s:Dictionary)->bool:
+ if (s.wave<3 if coop else s.kills<8) or s.status or s.step<scan_due:return false
+ scan_due=int(s.step)+6
+ var markers:PackedFloat32Array=game.sim.batch(-2)
+ var positions:Array[Vector2]=[]
+ for i in range(0,markers.size(),16):
+  if markers[i+14]<0. and markers[i+12]<1.:
+   positions.append(Vector2(markers[i+3],markers[i+11]))
+ var group:=0
+ var center:=Vector2.ZERO
+ for q in positions:
+  var n:=0
+  var total:=Vector2.ZERO
+  for p in positions:
+   if q.distance_squared_to(p)<180.:
+    total+=p
+    n+=1
+  if n>group:
+   group=n
+   center=total/n
+ if group<4:
+  if coop:return false
+  var contact=city_fight(s)
+  if contact==null:return false
+  center=contact
+ game.world.zoom=36.
+ game.world.focus=center
+ game.controls.aim()
+ print("CONTACT step=",s.step," wounded=",group," point=",center)
+ return true
+
 func progress()->void:
  var s:Dictionary=game.s
  if int(s.step)-last_report>=1200 or int(s.wave)!=last_wave or s.status!=0:
@@ -86,16 +149,16 @@ func progress()->void:
   last_wave=int(s.wave)
   print("MATCH step=",s.step," wave=",s.wave," cities=",s.company.cities," troops=",s.allies," kills=",s.kills,
    " spectator=",s.company.watch," speed=",game.speed," ms=",Time.get_ticks_msec()-started)
- if not saw_battle and (s.wave>=4 or not coop and s.kills>10):
+ if not saw_battle and skirmish(s):
   saw_battle=true
   await shot("fighting")
  if s.company.watch and not seen_spectator:
   seen_spectator=true
-  await shot("observing")
   for c in game.s.company.allies:
    if not c.dead:
     action("jump"+str(int(c.id)))
     break
+  await shot("observing")
 
 func exported()->void:
  recorded=true
@@ -111,6 +174,9 @@ func play()->void:
  var rows:Array=game.s.company.scores
  check(rows.size()==(5 if coop else 4) and rows.filter(func(c):return c.won).size()>=1,"all participants scored")
  check(save_step>0 and save_step<game.s.step,"mid-match save")
+ if observe:
+  check(seen_spectator and rows[game.s.seat].dead,"own base fell")
+  check(game.s.status==1 and rows[game.s.seat].won,"ally victory counted for observer")
  print("SCORES ",JSON.stringify(rows))
  await shot("settlement")
  var ticket:int=game.sim.write_replay(out+"record.json")
@@ -124,5 +190,5 @@ func play()->void:
   await frames()
   var s:Dictionary=game.s
   check(s.step==save_step and [s.gold,s.wood,s.allies,s.kills,s.wave]==saved_stats,"restore saved economy and forces")
-  check(game.paused and s.deputy.count(true)==5,"restore paused deputy")
+  check(game.paused and s.deputy.count(true)==(0 if observe else 5),"restore paused deputy")
   await shot("restored")
