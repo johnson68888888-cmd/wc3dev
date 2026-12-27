@@ -296,8 +296,8 @@ func field()->void:
  check(game.s.sites.any(func(b):return int(b.k)==barracks),"barracks laid")
  var wall:=Ids.site("wall")
  game.controls.action("build%d"%wall)
- var a:=home+Vector2(-9,8)
- var b:=home+Vector2(7,11)
+ var a:=home+Vector2(-9,6)
+ var b:=home+Vector2(-3,8)
  motion(w.pixel(a))
  press(w.pixel(a),true)
  motion(w.pixel(b))
@@ -307,7 +307,7 @@ func field()->void:
  check(ui.placing==wall,"walls stay in hand")
  strike_key(KEY_ESCAPE)
  await frames(8)
- print("FIELD walls=",game.s.sites.filter(func(s):return int(s.k)==wall).size())
+ check(game.s.sites.filter(func(s):return int(s.k)==wall).size()>1,"a drag lays a row")
  action("all")
  await frames(4)
  for q in [Vector2(6,-9),Vector2(14,-2),Vector2(12,9)]:
@@ -397,9 +397,11 @@ func spoils()->void:
  game.controls.action("hero")
  await frames(6)
  await pic("hero-ring")
- var near:Dictionary=game.s.items.ground[0]
- var p:Vector2=w.pixel(Vector2(near.p[0],near.p[1]),.58)
- await pic("loot",p)
+ for near in game.s.items.ground:
+  var p:Vector2=w.pixel(Vector2(near.p[0],near.p[1]),.58)
+  if ui.on_field(p) and game.controls.actor_at(p)==0:
+   await pic("loot",p)
+   break
  check(game.controls.cursor=="pickup","cursor over a drop")
  game.controls.action("sweep")
  game.set_speed(2)

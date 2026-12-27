@@ -79,7 +79,7 @@ impl State {
     }
     /// Every seat the viewer fights, one bit each.
     pub fn foes(&self) -> u32 {
-        (0..self.seats.0.len()).filter(|&i| self.enemy(SeatId(i as _))).fold(0, |all, i| all | 1 << i)
+        self.teams.foes(self.acting).into()
     }
     pub fn enemy(&self, owner: SeatId) -> bool {
         self.teams.hostile(self.acting, owner)

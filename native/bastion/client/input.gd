@@ -195,6 +195,7 @@ func moved(e:InputEventMouseMotion,id:String,battle:bool)->void:
  if pan:
   w.turn(-e.relative.x*.0072*Keys.of("mouseSens"))
   if orbiting:w.tilt=clampf(w.tilt+e.relative.y*.004,-.29,.32)
+  if game.qa:w.glide(9.)
  if mini_drag:
   ui.follow=-1
   ui.trailing=false
