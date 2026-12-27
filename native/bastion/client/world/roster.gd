@@ -2,6 +2,7 @@
 extends "res://geometry.gd"
 const LEVELS=["","-mass","-horizon"]
 var squads:={}
+var pieces:={}
 var surfaces:={}
 var vertex_paint:Shader
 var roster:=[]
@@ -16,6 +17,15 @@ func tex(key:String)->Texture2D:
  img.generate_mipmaps()
  return ImageTexture.create_from_image(img)
 
+func mod_image(host,key:String)->Texture2D:
+ if not surfaces.has(key):
+  var image:=Image.new()
+  var bytes:PackedByteArray=host.sim.picture(key)
+  if image.load_png_from_buffer(bytes)!=OK:return null
+  image.generate_mipmaps()
+  surfaces[key]=ImageTexture.create_from_image(image)
+ return surfaces[key]
+
 func prepare_army(host)->void:
  for k in rules.units.size():
   var u:Dictionary=rules.units[k]
@@ -24,26 +34,18 @@ func prepare_army(host)->void:
    var name_key:String=u.get("model",u.key)
    if meshes.has(name_key+suffix):name_key+=suffix
    var parts:Array=[name_key]+u.gear
-   if k==24 or u.get("role","")=="hammer-guard":parts=[name_key,"hammer"+suffix]
-   if u.has("model"):parts=parts.map(func(part):return "contract:"+part)
-   variants.append(parts)
-   if k<6 or k in [10,11,12,13,24]:
-    for part in parts:ensure_part(host,k,part)
+   if u.role=="hammer-guard":parts=[name_key,"hammer"+suffix]
+   var batch_ids:Array=parts.map(func(part):return u.uid+"|"+part)
+   variants.append(batch_ids)
+   if u.warm:
+    for part in batch_ids:ensure_part(host,k,part)
   roster.append(variants)
 
-func ensure_part(host,k:int,part:String)->void:
- if squads.has(part):return
- var ally:bool=k<10 or k in [15,24] or rules.units[k].get("contract",false)
- var color:=Vector3(1.34,1.48,1.65) if ally else Vector3(1.,1.05,.91)
- if part.begins_with("contract:"):
-  var key:=part.trim_prefix("contract:")
-  if not squads.has(key):ensure_part(host,25,key)
-  var source:MultiMeshInstance3D=squads[key]
-  var signed:ShaderMaterial=source.material_override.duplicate()
-  signed.set_shader_parameter("tint",color)
-  squads[part]=host.batch(source.multimesh.mesh,signed,true)
-  squads[part].visible=false
-  return
+func ensure_part(host,k:int,batch_id:String)->void:
+ if squads.has(batch_id):return
+ var part:=batch_id.get_slice("|",1)
+ var d:Dictionary=rules.units[k]
+ var color:=Vector3(1.34,1.48,1.65) if d.tone=="steel" else Vector3(1.,1.05,.91)
  var ink:=material_for(part,false,color)
  if meshes[part].get("palette",false):
   if not vertex_paint:
@@ -56,5 +58,7 @@ func ensure_part(host,k:int,part:String)->void:
   ink.set_shader_parameter("glow_mask",tex(part+"Emissive-0"))
   ink.set_shader_parameter("surface_map",tex(part+"MetallicRoughness-3"))
   ink.set_shader_parameter("glow_power",meshes[part].glow)
- squads[part]=host.batch(mesh_for(part),ink,true)
- squads[part].visible=false
+ if d.has("texture"):ink.set_shader_parameter("paint",mod_image(host,d.texture))
+ if not pieces.has(part):pieces[part]=mesh_for(part)
+ squads[batch_id]=host.batch(pieces[part],ink,true)
+ squads[batch_id].visible=false

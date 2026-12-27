@@ -3,9 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync as read, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { emit, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
-import { CAST_CLIPS, castClips } from '../../../games/bastion3d/src/thornwood/cast-clips.ts';
-
 import { sockets } from './sockets.mjs';
+import { CAST_CLIPS, castClips } from './stag.mjs';
 
 const dir = 'games/bastion3d/src/assets/';
 function paint(id, key) {
@@ -104,21 +103,14 @@ function bake(key, part, url, m) {
   m.scene.updateMatrixWorld(true);
   if (geom[key].rows * cycle.length * 40 > 16384) throw Error(`Oversize actor atlas ${key}`);
 }
-async function rig(u, dst) {
+async function rig(u, stag, dst) {
   const m = await getModel(u.url);
   if (u.id === 'caldera') {
     m.special = ['Fissure', 'Barrage', 'Eruption'];
-    u.wild = 1;
   }
   if (u.id === 'crown-stag') {
-    m.animations.push(...castClips(m.animations));
+    m.animations.push(...castClips(m.animations, stag));
     m.special = CAST_CLIPS;
-    u.wild = 2;
-  }
-  if (u.tall) {
-    const height = m.scene.getObjectByName('actor')?.userData.rigHeight ?? m.scene.userData.rigHeight;
-    if (!height) throw Error(`Missing scale for ${u.id}`);
-    u.scale.fill(u.tall / height);
   }
   m.anchors = sockets(u, m);
   bake(u.key, m.parts[0], u.url, m);
@@ -145,53 +137,11 @@ async function rig(u, dst) {
     geom[name].palette = !u.contract;
     u.gear.push(name);
   }
-  u.height = geom[u.key].max[1] + 0.23 / u.scale[0];
-  if (!Number.isFinite(u.height + u.stride + u.body)) throw Error(`Invalid scale ${u.id}`);
+  if (JSON.stringify(u.gear) !== JSON.stringify(u.expected)) throw Error(`Invalid attachments for ${u.key}`);
 }
-async function hire(rules, dst, d, ids) {
-  let source;
-  if (d.copy) source = rules.units[ids.get(d.copy)];
-  if (d.role === 'hammer-guard') source = rules.units[24];
-  if (source) {
-    d.model = source.key;
-    d.wild = source.wild;
-    d.gear = source.gear;
-    d.height = source.height;
-    if (d.copy) {
-      d.scale = source.scale;
-      d.yaw = source.yaw;
-      d.stride = source.stride;
-    }
-  } else {
-    if (d.copy) throw Error(`Missing model ${d.copy}`);
-    await rig(d, dst);
+export async function visitors(troops, media, stag, dst) {
+  for (const { key, url } of media) {
+    const u = troops.get(key);
+    await rig({ ...u, key, url, gear: [], expected: u.gear }, stag, dst);
   }
-  delete d.url;
-  if (d.melee === false) d.high = d.height * d.scale[0] * 0.64;
-  const b = rules.buildings.find((b) => b.key === (d.unique ? 'lordAltar' : 'mercenaryCamp'));
-  b.train.push(rules.units.length);
-  rules.units.push(d);
-}
-export async function visitors(rules, dst) {
-  const ids = new Map();
-  for (const row of rules.frontier.visitors) {
-    const u = { ...row, spoils: rules.stores.source.findIndex((s) => s.key === row.reward) };
-    if (u.spoils < 0) throw Error(`Missing spoils ${row.id}`);
-    ids.set(row.id, rules.units.length);
-    await rig(u, dst);
-    delete u.url;
-    rules.units.push(u);
-  }
-  rules.frontier.chiefs = [0, 1, 2].map((i) => ids.get(`chief${i}`));
-  delete rules.frontier.visitors;
-  for (const d of rules.contracts) await hire(rules, dst, d, ids);
-  delete rules.contracts;
-  for (const d of rules.maps)
-    for (const c of d.layer.camps) {
-      c.members = c.party.map((a) => {
-        if (!ids.has(a)) throw Error(`Unknown guard ${a}`);
-        return ids.get(a);
-      });
-      delete c.party;
-    }
 }

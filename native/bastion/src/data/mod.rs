@@ -1,0 +1,133 @@
+//! Atomic, ordered overlays. Every proposed source, including the base, passes the same validation.
+mod build;
+#[cfg(test)]
+mod parity;
+pub mod profile;
+mod roles;
+mod source;
+#[cfg(test)]
+mod tests;
+mod validate;
+use crate::{
+    kinds::{ArmorKind, Building, DamageKind, Keys, Source, UnitKind},
+    model::{Rules, Spec},
+};
+use serde_json::Value;
+use source::{Layer, Row};
+use std::{collections::BTreeMap, path::Path, sync::Arc};
+type Rows = BTreeMap<(String, String), Row>;
+type Assets = BTreeMap<String, Arc<[u8]>>;
+pub struct Catalog {
+    pub(crate) rules: Arc<Rules>,
+    pub screen: String,
+    pub presets: BTreeMap<String, profile::Preset>,
+    pub notices: Vec<String>,
+    assets: Assets,
+}
+#[derive(Clone, Default)]
+struct Tables {
+    rows: Rows,
+    sources: Vec<Source>,
+    assets: Assets,
+}
+impl Catalog {
+    pub fn image(&self, key: &str) -> &[u8] {
+        self.assets.get(key).map_or(&[], AsRef::as_ref)
+    }
+    pub fn load(root: &Path, mods: &Path) -> Result<Self, String> {
+        let core = source::load(root, "core")?;
+        let (mut data, mut result) = Tables::default().apply(core)?;
+        let mut notes = Vec::new();
+        let active = source::active(mods).unwrap_or_else(|e| {
+            notes.push(e);
+            vec![]
+        });
+        for id in active {
+            let attempt = source::load(mods, &id).and_then(|layer| data.apply(layer));
+            match attempt {
+                Ok((next, game)) => {
+                    data = next;
+                    result = game
+                }
+                Err(message) => notes.push(format!("已跳过模组 {id}  {message}")),
+            }
+        }
+        result.notices = notes;
+        Ok(result)
+    }
+}
+fn extend(base: &mut Value, patch: &Value) {
+    if let (Some(to), Some(from)) = (base.as_object_mut(), patch.as_object()) {
+        for (k, v) in from {
+            if let Some(prev) = to.get_mut(k) {
+                extend(prev, v)
+            } else {
+                to.insert(k.clone(), v.clone());
+            }
+        }
+    } else {
+        *base = patch.clone()
+    }
+}
+impl Tables {
+    fn get(&self, table: &str, key: &str) -> Result<&Row, String> {
+        self.rows.get(&(table.into(), key.into())).ok_or_else(|| format!("core/{table}.jsonl:1 缺少 {key}"))
+    }
+    fn listed<'a>(&'a self, table: &'a str) -> impl Iterator<Item = (&'a str, &'a Row)> {
+        self.rows.iter().filter(move |((t, _), _)| t == table).map(|((_, k), row)| (k.as_str(), row))
+    }
+    fn apply(&self, layer: Layer) -> Result<(Self, Catalog), String> {
+        let source = &layer.source.key;
+        if self.sources.iter().any(|v| &v.key == source) {
+            return Err(format!("{source}/manifest.json:1 来源重复"));
+        }
+        let mut next = self.clone();
+        next.assets.extend(layer.assets);
+        for ((t, k), mut row) in layer.rows {
+            let existing = self.rows.get(&(t.clone(), k.clone()));
+            let new = existing.is_none();
+            if new && k.split_once(':').unwrap().0 != source {
+                return Err(format!("{} 新行 {k} 必须使用来源 {source}", row.file));
+            }
+            let parent = if let Some(x) = row.data.as_object_mut().unwrap().remove("extends") {
+                if !new || !matches!(t.as_str(), "units" | "buildings" | "presets") {
+                    return Err(format!("{} 无法继承", row.file));
+                }
+                let id = x.as_str().ok_or_else(|| format!("{} extends 必须是 key", row.file))?;
+                Some(self.get(&t, id).map_err(|_| format!("{} 无效继承 {id}", row.file))?)
+            } else {
+                existing
+            };
+            if !self.sources.is_empty() {
+                validate::patch(&t, &row, parent)?;
+            }
+            if let Some(parent) = parent {
+                let mut data = parent.data.clone();
+                extend(&mut data, &row.data);
+                row.data = data;
+            }
+            next.rows.insert((t, k), row);
+        }
+        next.sources.push(layer.source);
+        let game = next.resolve()?;
+        Ok((next, game))
+    }
+    fn keys(&self) -> Result<Arc<Keys>, String> {
+        let mut ids = Keys { sources: self.sources.clone(), ..Keys::default() };
+        for (t, list) in [("units", &mut ids.units), ("buildings", &mut ids.buildings)] {
+            for k in list.iter() {
+                self.get(t, k)?;
+            }
+            for (k, row) in self.listed(t) {
+                if list.iter().any(|v| v == k) {
+                    continue;
+                }
+                if list.len() >= 4096 {
+                    return Err(format!("{} {t} 数量过多", row.file));
+                }
+                list.push(k.to_owned())
+            }
+        }
+        Ok(Arc::new(ids))
+    }
+}

@@ -19,7 +19,7 @@ pub struct Frontier {
     pub iron: Iron,
     pub arcane: Arcane,
     pub camps: Camps,
-    pub chiefs: [usize; 3],
+    pub chiefs: [crate::kinds::UnitKind; 3],
     pub layer: LayerRule,
 }
 #[derive(Deserialize)]
@@ -134,7 +134,7 @@ pub struct Camps {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tier {
-    pub guards: Vec<usize>,
+    pub guards: Vec<crate::kinds::UnitKind>,
     pub hp_mul: f32,
     pub pow: f32,
     pub leader_pow: f32,
@@ -149,7 +149,7 @@ pub struct Camp {
     pub tier: usize,
     pub wild: Option<String>,
     pub hall: Option<String>,
-    pub members: Vec<usize>,
+    pub members: Vec<crate::kinds::UnitKind>,
     #[serde(default)]
     pub turn: i32,
     #[serde(default)]

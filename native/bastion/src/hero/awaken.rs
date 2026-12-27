@@ -40,7 +40,7 @@ impl Sim {
         if !hero.hero() || hero.k == HERO || !self.awake(r) {
             return;
         }
-        let k = hero.k - HERO;
+        let k = hero.k.hero_slot();
         let a = &r.stores.awakening[k];
         let w = &r.stores.wave;
         let pos = self.s.units[j].pos;
@@ -86,7 +86,8 @@ impl Sim {
                         continue;
                     }
                     let p = u.pos;
-                    Strike { power: w.power, attack: r.units[w.kind + HERO].attack, ..Strike::default() }.hit(r, t, u);
+                    Strike { power: w.power, attack: r.units[UnitKind::HEROES[w.kind]].attack, ..Strike::default() }
+                        .hit(r, t, u);
                     self.s.cue("forgeHit", p, p, w.kind as f32, 0.32);
                 }
             }

@@ -44,7 +44,7 @@ impl Sim {
         for i in 0..r.rangers {
             let goal = start.offset((i % 4) as f32 - (r.rangers.min(4) - 1) as f32 * 0.5, r.distance + (i / 4) as f32);
             let free = self.field.opening(goal).unwrap_or(goal);
-            self.s.spawn(r, 0, free, false);
+            self.s.spawn(r, UnitKind::RANGER, free, false);
         }
         self.place_groups(r);
         self.post_guards(r);

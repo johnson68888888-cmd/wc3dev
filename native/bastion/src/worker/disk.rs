@@ -49,8 +49,6 @@ pub(super) fn open(s: &mut Session, path: &Path) -> Result<String, &'static str>
     let data = fs::read_to_string(path).map_err(|_| "存档无法读取")?;
     let (header, state) = data.split_once('\n').ok_or("存档缺少本机设置")?;
     local(header)?;
-    if !s.game.restore(&s.rules, state) {
-        return Err("存档版本或内容无效");
-    }
+    s.game.load(&s.rules, state)?;
     Ok(header.to_owned())
 }

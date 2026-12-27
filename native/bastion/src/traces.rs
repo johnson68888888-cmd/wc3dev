@@ -51,7 +51,7 @@ impl Scene {
     pub(crate) fn orders(self) -> &'static [(u32, &'static str)] {
         match self {
             Campaign => &[
-                (0, r#"{"op":"build","k":1,"p":[-58.5,-70.5]}"#),
+                (0, r#"{"op":"build","k":"core:house","p":[-58.5,-70.5]}"#),
                 (0, ALL),
                 (0, ASSIGN),
                 (12, r#"{"op":"move","p":[-55.5,-65.5]}"#),

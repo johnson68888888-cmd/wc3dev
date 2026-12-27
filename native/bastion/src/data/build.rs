@@ -1,0 +1,205 @@
+use super::*;
+use serde_json::json;
+const REQUIRED: &str = "climateMap stores war climate studies wild champion levels flight soldier burn start rangers distance income first gap waves build zombie sleep storage ministry armor_k soft matrix frontier";
+use crate::kinds::fixed::LANDS;
+
+pub(super) fn parse<T: serde::de::DeserializeOwned>(v: &Value, row: &Row) -> Result<T, String> {
+    serde_path_to_error::deserialize(v).map_err(|e| format!("{} {} {e}", row.file, row.data["key"]))
+}
+fn identity(row: &mut Value) {
+    row["uid"] = row["key"].take();
+    row["key"] = row["art"].take()
+}
+impl Tables {
+    fn actors(&self, root: &mut Value, keys: &Keys) -> Result<(), String> {
+        let mut troops = Vec::new();
+        let mut add = Vec::new();
+        for id in &keys.units {
+            let row = self.get("units", id)?;
+            validate::spec(row, true, &self.assets)?;
+            let mut v = row.data.clone();
+            if let Some(k) = v.get("trainAt") {
+                let site: Building = parse(k, row)?;
+                add.push((site, id))
+            }
+            let delta = v.as_object_mut().unwrap().remove("siege").unwrap();
+            let changes = delta.as_object().ok_or_else(|| format!("{} 演练覆盖必须是对象", row.file))?;
+            if !changes.is_empty() {
+                let mut drill = v.clone();
+                extend(&mut drill, &delta);
+                let mut full = drill.clone();
+                full["siege"] = json!({});
+                validate::spec(&Row { file: row.file.clone(), data: full }, true, &self.assets)?;
+                v["simultaneous"] = drill;
+            }
+            let _: Spec = parse(&v, row)?;
+            troops.push(v)
+        }
+        let mut sites = Vec::new();
+        let mut designs = Vec::new();
+        for id in &keys.buildings {
+            let row = self.get("buildings", id)?;
+            validate::spec(row, false, &self.assets)?;
+            let mut v = row.data.clone();
+            let mut levels = Vec::new();
+            let diffs = v.as_object_mut().unwrap().remove("upgrades").unwrap();
+            for delta in diffs.as_array().ok_or_else(|| format!("{} 无效升级行", row.file))? {
+                if !delta.is_object() {
+                    return Err(format!("{} 无效的升级行", row.file));
+                }
+                let mut spec = v.clone();
+                extend(&mut spec, delta);
+                let mut full = spec.clone();
+                full["upgrades"] = json!([]);
+                validate::spec(&Row { file: row.file.clone(), data: full }, false, &self.assets)?;
+                let _: Spec = parse(&spec, row)?;
+                levels.push(spec);
+            }
+            let _: Spec = parse(&v, row)?;
+            sites.push(v);
+            designs.push(Value::Array(levels))
+        }
+        for (site, id) in add {
+            let train = sites[site.index()]["train"].as_array_mut().unwrap();
+            if !train.iter().any(|v| v.as_str() == Some(id)) {
+                train.push(json!(id))
+            }
+        }
+        root["units"] = Value::Array(troops);
+        root["buildings"] = Value::Array(sites);
+        root["designs"] = Value::Array(designs);
+        Ok(())
+    }
+    fn formation(&self) -> Result<Value, String> {
+        let mut ids = vec![Value::Null; 14000];
+        for (key, row) in self.listed("formation") {
+            let _: UnitKind = parse(&row.data["key"], row)?;
+            let positions: Vec<usize> = parse(&row.data["rows"], row)?;
+            for i in positions {
+                if i >= ids.len() || !ids[i].is_null() {
+                    return Err(format!("{} 阵型位置无效 {i}", row.file));
+                }
+                ids[i] = json!(key)
+            }
+        }
+        if ids.iter().any(Value::is_null) {
+            return Err("core/formation.jsonl:1 缺少阵型".into());
+        }
+        Ok(Value::Array(ids))
+    }
+    fn matrix(&self, root: &mut Value) -> Result<(), String> {
+        let mut matrix = vec![];
+        for d in DamageKind::ALL {
+            let a = DamageKind::BASE[d.index()];
+            let mut row = vec![];
+            for p in ArmorKind::ALL {
+                let b = ArmorKind::BASE[p.index()];
+                let scale = root["matrix"][a][b].as_f64().filter(|v| (0.0..=100.0).contains(v)).ok_or_else(|| {
+                    format!("{} 缺少伤害倍率 {a}/{b}", self.get("rules", "core:matrix").unwrap().file)
+                })?;
+                row.push(scale)
+            }
+            matrix.push(row)
+        }
+        root["matrix"] = json!(matrix);
+        Ok(())
+    }
+    fn waves(&self, root: &mut Value) -> Result<(), String> {
+        let curve = self.get("waves", "core:curve")?;
+        validate::curve(curve)?;
+        root["wave"] = curve.data.clone();
+        let mut schedules = BTreeMap::new();
+        for (key, row) in self.listed("waves") {
+            if key == "core:curve" {
+                continue;
+            }
+            let plan: crate::rules::WavePlan = parse(&row.data, row)?;
+            if !(1..=1000).contains(&plan.number)
+                || !(1..=32000).contains(&plan.count)
+                || !(0.05..=3000.).contains(&plan.spread)
+                || schedules.insert(plan.number, row.data.clone()).is_some()
+            {
+                return Err(format!("{} 波次重复或数值越界", row.file));
+            }
+        }
+        root["plans"] = json!(schedules);
+        Ok(())
+    }
+    fn project(&self, root: &mut Value, r: &Rules) {
+        // Draw-packet handles are private to this loaded catalog. Authored rows and saves always keep source keys.
+        for (i, v) in root["units"].as_array_mut().unwrap().iter_mut().enumerate() {
+            identity(v);
+            v["needs"] = json!(r.units[UnitKind::at(i)].needs);
+            for field in ["simultaneous", "hero", "lord", "drill"] {
+                v.as_object_mut().unwrap().remove(field);
+            }
+        }
+        for (i, v) in root["buildings"].as_array_mut().unwrap().iter_mut().enumerate() {
+            let d = &r.buildings[Building::at(i)];
+            identity(v);
+            v["train"] = json!(d.train);
+            v["needs"] = json!(d.needs);
+        }
+        for (i, levels) in root["designs"].as_array_mut().unwrap().iter_mut().enumerate() {
+            for (j, v) in levels.as_array_mut().unwrap().iter_mut().enumerate() {
+                let d = &r.designs[Building::at(i)][j];
+                identity(v);
+                v["train"] = json!(d.train);
+                v["needs"] = json!(d.needs)
+            }
+        }
+        for (i, d) in r.studies.subjects.iter().enumerate() {
+            root["studies"]["subjects"][i]["place"] = json!(d.place)
+        }
+        root["war"].as_object_mut().unwrap().remove("lineup");
+        root["sources"] = json!(r.keys.sources);
+    }
+    fn compile(&self, keys: &Arc<Keys>) -> Result<(Rules, Value), String> {
+        let mut root = json!({});
+        for k in REQUIRED.split_whitespace() {
+            let row = self.get("rules", &format!("core:{k}"))?;
+            root[k] = row.data["value"].clone()
+        }
+        self.actors(&mut root, keys)?;
+        self.matrix(&mut root)?;
+        self.roles(&mut root, keys)?;
+        self.waves(&mut root)?;
+        let war = self.get("rules", "core:war")?;
+        root.get_mut("war")
+            .and_then(Value::as_object_mut)
+            .ok_or_else(|| format!("{} 缺少五灾配置", war.file))?
+            .insert("lineup".into(), self.formation()?);
+        let mut maps = vec![];
+        for k in LANDS {
+            let row = self.get("maps", k)?;
+            let _: crate::world::defs::Entry = parse(&row.data, row)?;
+            maps.push(row.data.clone())
+        }
+        root["maps"] = Value::Array(maps);
+        let mut r: Rules = serde_path_to_error::deserialize(&root).map_err(|e| {
+            let path = e.path().to_string();
+            let field = path.split(['.', '[']).next().unwrap_or("");
+            let source = if field == "wave" {
+                self.get("waves", "core:curve")
+            } else {
+                self.get("rules", &format!("core:{field}"))
+            };
+            format!("{} {e}", source.map_or("core/rules.jsonl:1", |v| &v.file))
+        })?;
+        r.keys = keys.clone();
+        r.verify().map_err(|e| format!("{} {e}", self.get("rules", "core:stores").unwrap().file))?;
+        Ok((r, root))
+    }
+    pub(super) fn resolve(&self) -> Result<Catalog, String> {
+        let keys = self.keys()?;
+        let (rules, mut screen) = keys.using(|| self.compile(&keys))?;
+        self.project(&mut screen, &rules);
+        Ok(Catalog {
+            presets: self.profiles()?,
+            rules: Arc::new(rules),
+            screen: screen.to_string(),
+            notices: vec![],
+            assets: self.assets.clone(),
+        })
+    }
+}

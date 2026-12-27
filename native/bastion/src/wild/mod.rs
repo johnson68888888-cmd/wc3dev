@@ -1,4 +1,6 @@
 //! One persistent brain per champion, only the active cast keeps hit history.
+mod aspect;
+pub use aspect::Aspect;
 pub mod defs;
 mod duel;
 mod impact;
@@ -10,8 +12,8 @@ use defs::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-const FIRE: u8 = 1;
-const STAG: u8 = 2;
+const FIRE: Aspect = Aspect::Caldera;
+const STAG: Aspect = Aspect::Stag;
 const KEYS: [[&str; 3]; 2] = [["rift", "bolides", "volcano"], ["tide", "bloom", "rush"]];
 #[derive(Default, Clone, Copy, Deserialize, Serialize)]
 pub struct Condition {
@@ -24,7 +26,7 @@ pub struct Condition {
 #[serde(default)]
 pub struct Ancient {
     pub id: u32,
-    pub kind: u8,
+    pub kind: Aspect,
     round: usize,
     rest: u32,
     ready: [u32; 3],
@@ -48,7 +50,7 @@ fn local(p: P, yaw: f32, q: P) -> (f32, f32) {
     (x * c - z * s, x * s + z * c)
 }
 impl Wilderness {
-    fn spell(&self, kind: u8, slot: usize) -> &Spell {
+    fn spell(&self, kind: Aspect, slot: usize) -> &Spell {
         if kind == FIRE { &self.fire[slot] } else { &self.stag[slot] }
     }
 }
@@ -56,7 +58,7 @@ impl State {
     pub fn restore_champions(&mut self, r: &Rules) -> bool {
         let mut seen = BTreeSet::new();
         for a in &self.wilderness {
-            if !(FIRE..=STAG).contains(&a.kind)
+            if !a.kind.active()
                 || a.round >= 3
                 || !seen.insert(a.id)
                 || !self.units.iter().any(|b| b.id == a.id && r.units[b.k].wild == a.kind)
@@ -80,7 +82,7 @@ impl State {
                 return false;
             }
             let kind = r.units[b.k].wild;
-            if kind > 0 && b.alive() && !seen.contains(&b.id) {
+            if kind.active() && b.alive() && !seen.contains(&b.id) {
                 self.wilderness.push(Ancient::new(b.id, kind))
             }
         }
@@ -104,7 +106,7 @@ impl State {
     }
 }
 impl Ancient {
-    pub fn new(id: u32, kind: u8) -> Self {
+    pub fn new(id: u32, kind: Aspect) -> Self {
         Self { id, kind, ..Self::default() }
     }
     fn end(&mut self, s: &mut State, d: &Wilderness) {

@@ -40,7 +40,7 @@ impl Sim {
         }
     }
     pub(super) fn reap_ghouls(&mut self, r: &Rules) {
-        if self.s.hero != Some(HERO + 3) {
+        if self.s.hero != Some(UnitKind::FROST_KNIGHT) {
             return;
         }
         for i in 0..self.s.units.len() {

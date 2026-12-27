@@ -6,6 +6,8 @@ const out = `${root}out/`;
 const lab = 'experiments/godot-siege/game/';
 mkdirSync(`${out}.godot`, { recursive: true });
 cpSync(`${root}client`, out, { recursive: true });
+cpSync(`${root}data/core`, `${out}data/core`, { recursive: true });
+copy(`${root}data/bake/formation.bin`, `${out}data/formation.bin`);
 for (const f of [
   'actor.gdshader',
   'field.gdshader',

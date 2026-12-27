@@ -7,7 +7,7 @@ impl Body {
     }
 }
 impl Wilderness {
-    pub(super) fn arrival(&self, kind: u8, slot: usize, x: f32, z: f32, run: f32) -> Option<f32> {
+    pub(super) fn arrival(&self, kind: Aspect, slot: usize, x: f32, z: f32, run: f32) -> Option<f32> {
         let d = self.spell(kind, slot);
         let dist = x.hypot(z);
         let delay = if kind == FIRE {
@@ -89,7 +89,7 @@ impl Sim {
         });
         a.heat.retain(|_, (t0, _)| *t0 == t);
     }
-    pub(super) fn ancient_contact(&mut self, r: &Rules, j: usize, kind: u8, c: &mut Casting) {
+    pub(super) fn ancient_contact(&mut self, r: &Rules, j: usize, kind: Aspect, c: &mut Casting) {
         let t = self.s.step;
         let d = r.wild.spell(kind, c.slot);
         let age = (t - c.start) as f32 * DT;
@@ -128,7 +128,7 @@ impl Sim {
             self.ancient_strike(r, c, b, kind, v)
         }
     }
-    fn ancient_strike(&mut self, r: &Rules, c: &Casting, b: Body, kind: u8, (i, x, z): (usize, f32, f32)) {
+    fn ancient_strike(&mut self, r: &Rules, c: &Casting, b: Body, kind: Aspect, (i, x, z): (usize, f32, f32)) {
         let t = self.s.step;
         let w = &r.wild;
         let d = w.spell(kind, c.slot);

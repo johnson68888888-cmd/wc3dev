@@ -3,7 +3,7 @@ import { readFileSync as read, readdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { emit, geom, getModel, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { emit, getModel, texture } from '../../../experiments/godot-siege/baker.mjs';
 
 const shapes = JSON.parse(read('games/bastion3d/src/assets/fonts/landmarks.txt'));
 function glyph(char, l) {
@@ -65,15 +65,9 @@ function wagon(part) {
 async function building(p) {
   const { parts } = await getModel(p.url);
   if (p.key === 'mine') wagon(parts[0]);
-  let low = Number.POSITIVE_INFINITY;
-  let high = Number.NEGATIVE_INFINITY;
-  const pieces = [];
   for (const [j, part] of parts.entries()) {
     const name = j ? `${p.key}-${j}` : p.key;
     emit(name, part, null, 0);
-    low = Math.min(low, geom[name].min[1]);
-    high = Math.max(high, geom[name].max[1]);
-    pieces.push({ name, bone: part.parent.name });
   }
   const res = p.url.startsWith('buildings/') ? 768 : 1024;
   texture(p.file, p.key, res);
@@ -86,86 +80,15 @@ async function building(p) {
     if (!file) throw Error(`Missing finish ${dir}${id}`);
     texture(`${dir}/${file}`, p.key + id, res);
   }
-  return { pieces, low, high };
 }
-// Keep the visible roof vertices from all camera bearings. Project these same 3D points during orbit.
-function roof(d, dst) {
-  const main = d.parts[0];
-  const angle = (main.yaw ?? 0) + ((d.turn ?? 0) * Math.PI) / 2;
-  const co = Math.cos(angle);
-  const si = Math.sin(angle);
-  const scale = main.scale ?? 1;
-  const peaks = new Map();
-  for (const piece of main.pieces ?? []) {
-    const b = read(`${dst + piece.name}.meshbin`);
-    const xyz = new Float32Array(b.buffer, b.byteOffset, geom[piece.name].n * 3);
-    for (let j = 0; j < xyz.length; j += 3) {
-      const x = (xyz[j] * co + xyz[j + 2] * si) * scale;
-      const z = (xyz[j + 2] * co - xyz[j] * si) * scale;
-      const y = xyz[j + 1] * scale + (main.y ?? 0);
-      const cell = Math.round(x * 15) * 65536 + Math.round(z * 15);
-      if (!peaks.has(cell) || peaks.get(cell)[1] < y) peaks.set(cell, [x, y, z]);
+export async function outposts(maps, style, parts) {
+  const done = new Set();
+  for (const map of maps) {
+    for (const site of map.layer.sites) {
+      if (done.has(site.label)) continue;
+      lettering(site.label, site.name, style);
+      done.add(site.label);
     }
   }
-  return peaks;
-}
-function peakAt(peaks, dx, dz) {
-  let height = Number.NEGATIVE_INFINITY;
-  let best;
-  for (const point of peaks.values()) {
-    const h = point[1] + point[0] * dx + point[2] * dz;
-    if (h > height) {
-      height = h;
-      best = point;
-    }
-  }
-  return best;
-}
-function silhouette(d, dst) {
-  const peaks = roof(d, dst);
-  const rim = new Set();
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12;
-    for (const slope of [0.12, 0.45, 0.8, 1.35, 2.1, 3.7, 8]) {
-      const best = peakAt(peaks, Math.sin(a) * slope, Math.cos(a) * slope);
-      if (best) rim.add(best);
-    }
-  }
-  return Array.from(rim, (point) => point.map((n) => +n.toFixed(3)));
-}
-async function assemble(s, buildings) {
-  for (const p of s.parts) {
-    if (!p.url) continue;
-    if (p.key === 'gate') p.key = 'ancient-gate';
-    if (!buildings.has(p.key)) buildings.set(p.key, await building(p));
-    const { pieces, low, high } = buildings.get(p.key);
-    p.pieces = pieces;
-    if (p.floor) p.y = -low * p.scale - 0.06;
-    s.top = Math.max(s.top ?? 0, p.top ?? 0, high * (p.scale ?? 1) + (p.y ?? 0));
-    delete p.url;
-    delete p.file;
-  }
-}
-export async function outposts(rules, dst) {
-  const words = new Map();
-  const buildings = new Map();
-  rules.frontier = JSON.parse(read(`${dst}frontier.json`));
-  for (const map of rules.maps) {
-    const layer = JSON.parse(read(`${dst + map.id}.json`));
-    for (const s of layer.sites) {
-      if (!words.has(s.name)) {
-        const label = `inscription-${words.size}`;
-        lettering(label, s.name, rules.frontier.label);
-        words.set(s.name, label);
-      }
-      s.label = words.get(s.name);
-      if (s.loot) {
-        s.drop = rules.stores.source.findIndex((row) => row.key === s.loot);
-        if (s.drop < 0) throw Error(`Unknown reward ${s.loot}`);
-      }
-      await assemble(s, buildings);
-      s.profile = silhouette(s, dst);
-    }
-    map.layer = layer;
-  }
+  for (const part of parts) await building(part);
 }

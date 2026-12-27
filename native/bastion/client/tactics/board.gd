@@ -88,8 +88,8 @@ func enemy_card(u:Dictionary)->void:
  if u.cool:status="攻击间隔   %.1f 秒"%(u.cool*.05)
  if u.stun:status="眩晕   %.1f 秒"%(u.stun*.05)
  elif u.fire:status="灼烧   %.1f 秒"%(u.fire*.05)
- var leader:bool=u.k>=19 and u.k<=23
- var boss:bool=leader or u.k==14
+ var leader:bool=int(u.k) in Ids.lords
+ var boss:bool=leader or u.k==Ids.unit("plague-king")
  var side:="灾厄" if leader else ("营地守军" if u.camp else "尸潮")
  tx(caption,400,733,22,TITLE,title)
  tx(side,757-body.get_string_size(side,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x,734,15,EMBER)
@@ -99,6 +99,6 @@ func enemy_card(u:Dictionary)->void:
  tx("基础攻击 %d      射程 %s      移速 %.1f"%[u.damage,measure(u.range),u.speed],401,828,15,INK)
  if leader:
   for a in state.war.actors:
-   if a.form==u.k-19 and a.clip>=3:status=rules.war.forms[a.form].clips[a.clip].name
+   if a.form==Ids.lords.find(int(u.k)) and a.clip>=3:status=rules.war.forms[a.form].clips[a.clip].name
  tx(status,401,863,16,WARM if boss else DIM)
  btn("inspect_center","定位",Rect2(666,847,91,32),false,["定位目标","将视角移到该单位身上"])

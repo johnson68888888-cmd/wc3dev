@@ -1,5 +1,6 @@
 # Exercise the shipped UI and simulation together. Always use a separate save slot.
 extends Node
+const Ids=preload("res://identity.gd")
 var game
 var out:String
 var failed:=0
@@ -69,7 +70,7 @@ func run(host,path:String)->void:
  game.debt=0.
  game.reset_window()
  await frames()
- action("build3")
+ action("build"+str(Ids.site("barracks")))
  click(w.pixel(Vector2(6.,1.)))
  await frames()
  check(game.s.sites.size()==2 and game.s.gold==180,"barracks click")
@@ -77,9 +78,9 @@ func run(host,path:String)->void:
   sim.advance(242)
   game.refresh(true)
   await frames()
-  action("train0")
+  action("train"+str(Ids.unit("ranger-unit")))
   await frames()
-  action("train1")
+  action("train"+str(Ids.unit("guardsman")))
   check(game.selected().queue.size()==2,"training")
   click(w.pixel(Vector2(4.,6.)),MOUSE_BUTTON_RIGHT)
   await shot("native-train")
@@ -92,12 +93,12 @@ func run(host,path:String)->void:
   check(game.s.allies==6,"two soldiers")
   game.controls.action("tab0")
   await frames()
-  action("build1")
+  action("build"+str(Ids.site("house")))
   click(w.pixel(Vector2(-6.5,1.5)))
   sim.advance(210)
   game.refresh(true)
   await frames()
-  action("build4")
+  action("build"+str(Ids.site("tower")))
   click(w.pixel(Vector2(-3.,-5.)))
   sim.advance(280)
   game.refresh(true)
@@ -107,7 +108,7 @@ func run(host,path:String)->void:
   click(w.pixel(Vector2(-2.,6.6)),MOUSE_BUTTON_RIGHT)
   sim.advance(65)
   game.refresh(true)
-  var guards:PackedFloat32Array=sim.batch(1)
+  var guards:PackedFloat32Array=sim.batch(Ids.unit("guardsman"))
   var lead:=Vector2(guards[3],guards[11])
   check(game.s.count==6 and lead.distance_to(Vector2(-2.,6.6))<.3,"move order")
   var ranger:=Vector2(game.s.unit.x,game.s.unit.z)
@@ -131,7 +132,7 @@ func run(host,path:String)->void:
  game.controls.action("all")
  await frames(12)
  await shot("native-army")
- action("roster0")
+ action("roster"+str(Ids.unit("ranger-unit")))
  check(game.s.count==1000,"roster")
  game.controls.action("all")
  game.paused=false
@@ -152,7 +153,7 @@ func heroes()->void:
  game.refresh(true)
  game.controls.action("tab0")
  await frames()
- action("build10")
+ action("build"+str(Ids.site("altar")))
  click(w.pixel(Vector2(-6.5,1.5)))
  sim.advance(320)
  game.refresh(true)
@@ -160,7 +161,7 @@ func heroes()->void:
  check(game.s.sites.size()==3,"altar")
  if game.s.sites.size()!=3:return
  var altar:String=sim.snapshot()
- for i in range(6,10):
+ for i in Ids.heroes:
   check(sim.restore(altar),"restore altar")
   game.enter()
   await frames()
@@ -200,7 +201,7 @@ func trials()->void:
   action("choose")
   await frames()
   if i==0:await shot("training-hall")
-  action("drill"+str(6+i))
+  action("drill"+str(Ids.heroes[i]))
   for j in 50:
    await frames(1)
    if game.mode=="battle":break

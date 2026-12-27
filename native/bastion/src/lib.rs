@@ -3,17 +3,21 @@
 mod city;
 mod climate;
 mod combat;
+mod data;
 #[cfg(test)]
 mod digest;
+pub use data::Catalog;
 mod effects;
 mod forts;
 mod frontier;
 mod game;
 mod gear;
 mod hero;
+mod kinds;
 mod march;
 mod model;
 mod orders;
+mod persistence;
 mod probe;
 mod research;
 mod rules;

@@ -32,8 +32,8 @@ pub struct Bite {
 }
 #[derive(Deserialize)]
 pub struct Wilderness {
-    pub magic: usize,
-    pub chaos: usize,
+    pub magic: crate::kinds::DamageKind,
+    pub chaos: crate::kinds::DamageKind,
     pub scale: f32,
     pub fire: [Spell; 3],
     pub stag: [Spell; 3],

@@ -1,0 +1,2 @@
+{"key":"watch:guard","extends":"core:ranger-unit","name":"试验弓手","trainAt":"core:barracks","hp":155}
+{"key":"core:ranger-unit","hp":135}

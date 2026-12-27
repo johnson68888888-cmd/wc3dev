@@ -3,13 +3,13 @@ use super::*;
 use crate::hero::*;
 fn scene(k: usize) -> (Rules, Sim) {
     let (r, mut g) = setup();
-    g.trial(&r, HERO + k);
+    g.trial(&r, UnitKind::HEROES[k]);
     g.s.units.truncate(1);
     g.s.units[0].hold = true;
     g.s.units[0].cool = 1000;
     (r, g)
 }
-fn put(g: &mut Sim, r: &Rules, k: usize, x: f32) {
+fn put(g: &mut Sim, r: &Rules, k: UnitKind, x: f32) {
     g.s.spawn(r, k, g.s.leader.p.offset(x, 0.), false);
     let u = g.s.units.last_mut().unwrap();
     u.hold = true;
@@ -19,11 +19,11 @@ fn put(g: &mut Sim, r: &Rules, k: usize, x: f32) {
 fn passive_stats_and_all_talents_survive_roundtrip() {
     for n in 0..4 {
         let (r, mut g) = scene(n);
-        put(&mut g, &r, 0, 1.);
+        put(&mut g, &r, UnitKind::RANGER, 1.);
         let boosted = g.stats(&r, &g.s.units[1]);
-        let d = &r.units[0];
+        let d = &r.units[UnitKind::RANGER];
         match n {
-            0 | 2 => assert!(boosted.rate < d.rate && g.sheet.stats.crit > r.units[HERO + n].crit),
+            0 | 2 => assert!(boosted.rate < d.rate && g.sheet.stats.crit > r.units[UnitKind::HEROES[n]].crit),
             1 => {
                 g.s.sites[0].hp -= 80.;
                 g.s.units[0].pos = P(0., 6.);
@@ -52,11 +52,11 @@ fn multi_shot_and_aura_crit_are_local() {
     let (r, mut g) = scene(0);
     g.gift(&r, 0, 1).unwrap();
     g.gift(&r, 2, 0).unwrap();
-    put(&mut g, &r, 0, 1.);
-    put(&mut g, &r, 0, 28.);
+    put(&mut g, &r, UnitKind::RANGER, 1.);
+    put(&mut g, &r, UnitKind::RANGER, 28.);
     assert!(g.stats(&r, &g.s.units[1]).crit > g.stats(&r, &g.s.units[2]).crit);
-    put(&mut g, &r, 13, 5.);
-    put(&mut g, &r, 13, 6.);
+    put(&mut g, &r, UnitKind::FATTY, 5.);
+    put(&mut g, &r, UnitKind::FATTY, 6.);
     g.s.units[0].cool = 0;
     g.step(&r);
     assert_eq!(g.s.shots.len(), 2);
@@ -67,11 +67,11 @@ fn only_personal_kills_refund_basic_abilities() {
     let (r, mut g) = scene(0);
     g.gift(&r, 3, 0).unwrap();
     g.s.leader.cooldown = [200; 5];
-    put(&mut g, &r, 10, 3.);
+    put(&mut g, &r, UnitKind::WALKER, 3.);
     g.s.units[1].hp = 0.;
     g.step(&r);
     assert_eq!(g.s.leader.cooldown, [200; 5]);
-    put(&mut g, &r, 10, 4.);
+    put(&mut g, &r, UnitKind::WALKER, 4.);
     g.s.units[2].hp = 0.;
     g.s.units[2].slain = true;
     g.step(&r);
@@ -84,11 +84,11 @@ fn auto_waits_for_a_cluster_and_zone_uses_fixed_time() {
     let rule = &r.champion.spells[FLARE].auto;
     g.toggle(&r, 1).unwrap();
     for i in 1..rule.n {
-        put(&mut g, &r, 13, 5. + i as f32)
+        put(&mut g, &r, UnitKind::FATTY, 5. + i as f32)
     }
     run(&mut g, &r, 5);
     assert!(g.s.leader.cast.is_none());
-    put(&mut g, &r, 13, 7.);
+    put(&mut g, &r, UnitKind::FATTY, 7.);
     run(&mut g, &r, 3);
     assert_eq!(g.s.leader.cast.unwrap().skill, FLARE);
     let time = ticks(r.champion.spells[FLARE].release);
@@ -104,7 +104,7 @@ fn earthquake_delayed_pulse_once_and_avatar_is_immune() {
     let (r, mut g) = scene(1);
     g.gift(&r, 1, 0).unwrap();
     g.gift(&r, 3, 1).unwrap();
-    put(&mut g, &r, 13, 1.);
+    put(&mut g, &r, UnitKind::FATTY, 1.);
     g.cast(&r, 0, None).unwrap();
     run(&mut g, &r, ticks(r.champion.spells[STOMP].release));
     let before = g.s.units[1].hp;

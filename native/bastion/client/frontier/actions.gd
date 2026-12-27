@@ -1,12 +1,13 @@
 # UI clicks and keyboard shortcuts use the same actions. Consume a press before interpreting it as map input.
 extends "res://gear/touch.gd"
+const Ids=preload("res://identity.gd")
 var mini_drag:=false
 var pan:=false
 var orbiting:=false
 
 func cancel()->void:
  ui.intent=""
- ui.placing=0
+ ui.placing=-1
  ui.academy=false
  ui.queried=-1
  ui.laying=false
@@ -31,10 +32,10 @@ func aim()->void:
  if w.detail()!=w.previous_detail:
   w.troops()
   w.buildings(game.s.sites)
- if ui.placing:
+ if ui.placing>=0:
   var off:Vector2=ui.dims(w.rules.buildings[ui.placing],ui.vertical)*.5
   ui.snap=(w.ground(ui.pointer)-off).round()+off
-  if ui.laying and ui.placing==16:
+  if ui.laying and ui.placing==Ids.site("gate"):
    var v:Vector2=ui.snap-ui.start_wall
    if v.length_squared()>.5:ui.vertical=absf(v.y)>absf(v.x)
    ui.snap=ui.start_wall
@@ -45,7 +46,7 @@ func aim()->void:
 func ability(slot:int)->void:
  var h=game.s.leader
  if h==null or h.id==0:return
- var sp=game.world.rules.champion.spells[(int(h.k)-6)*5+slot]
+ var sp=game.world.rules.champion.spells[(Ids.hero_index(h.k))*5+slot]
  cancel()
  if h.learned[slot]==0:
   game.order({"op":"learn","slot":slot})
@@ -93,7 +94,7 @@ func action(id:String)->void:
    "next_roster":ui.roster_page+=1
    "catalog":
     cancel()
-    ui.building_more=not ui.building_more
+    ui.build_page=(ui.build_page+1)%ceili(Ids.plans.size()/10.)
    "upgrade","unload":game.order({"op":id})
    "abandon":
     game.order({"op":"abandon","key":ui.topic})

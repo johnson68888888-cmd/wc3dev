@@ -1,17 +1,17 @@
 //! Form-local dimensions are scaled once, when resolving a hit. The entire move clock uses seconds from the clips.
-use crate::model::Spec;
+use crate::model::UnitKind;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Council {
     pub forms: [Form; 5],
-    pub guards: [Spec; 4],
+    pub lineup: Vec<UnitKind>,
     pub drill: [Start; 5],
     pub hard: Hard,
     pub bond: Bond,
     pub wounds: Wounds,
     pub spoils: Spoils,
-    pub siege: usize,
+    pub siege: crate::kinds::DamageKind,
     pub slab: Slab,
     pub fault: Fault,
     pub vigil: Vigil,

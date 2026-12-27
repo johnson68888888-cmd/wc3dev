@@ -21,19 +21,20 @@ pub const MERLON: usize = 10;
 pub const OIL: usize = 11;
 pub const PROJECT: usize = 12;
 const TOPICS: usize = 19;
-pub const TOWER: usize = 4;
-pub const WOOD: usize = 5;
-pub const STONE: usize = 6;
-pub const DOCK: usize = 11;
-pub const WELL: usize = 12;
-pub const BRAZIER: usize = 13;
-pub const FROST: usize = 14;
-pub const GATE: usize = 16;
+pub const TOWER: Building = Building::TOWER;
+pub const WOOD: Building = Building::WOOD;
+pub const STONE: Building = Building::STONE;
+pub const DOCK: Building = Building::DOCK;
+pub const WELL: Building = Building::WELL;
+pub const BRAZIER: Building = Building::BRAZIER;
+pub const FROST: Building = Building::FROST;
+pub const GATE: Building = Building::GATE;
 pub type Answer = Result<(), &'static str>;
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Job {
     pub site: u32,
+    #[serde(with = "crate::kinds::fixed::subjects")]
     pub topic: usize,
     pub pick: Option<u8>,
     pub begin: u32,
@@ -67,29 +68,29 @@ impl Knowledge {
     pub fn active(&self, k: usize) -> bool {
         self.levels[k] > 0
     }
-    pub fn project(k: usize) -> Option<usize> {
+    pub fn project(k: Building) -> Option<usize> {
         Some(match k {
             CC => 12,
-            1 => 13,
+            Building::HOUSE => 13,
             MILL => 14,
             DOCK => 15,
             TOWER => 16,
-            7 => 17,
-            8 => 18,
+            Building::BALLISTA => 17,
+            Building::CATAPULT => 18,
             _ => return None,
         })
     }
-    pub fn level(&self, k: usize) -> usize {
+    pub fn level(&self, k: Building) -> usize {
         Self::project(k).map_or(0, |i| self.levels[i] as usize)
     }
-    pub fn design<'a>(&self, r: &'a Rules, k: usize) -> &'a Spec {
+    pub fn design<'a>(&self, r: &'a Rules, k: Building) -> &'a Spec {
         let lv = self.level(k);
         if lv == 0 { &r.buildings[k] } else { &r.designs[k][lv - 1] }
     }
-    pub fn max_hp(&self, r: &Rules, k: usize) -> f32 {
+    pub fn max_hp(&self, r: &Rules, k: Building) -> f32 {
         (self.design(r, k).hp * self.boost.wall).round()
     }
-    pub fn seats(&self, r: &Rules, k: usize) -> usize {
+    pub fn seats(&self, r: &Rules, k: Building) -> usize {
         self.design(r, k).garrison + if k == TOWER && self.active(MERLON) { r.studies.fx.merlon.posts } else { 0 }
     }
     pub fn busy(&self, id: u32) -> bool {

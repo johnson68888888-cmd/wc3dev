@@ -111,4 +111,4 @@ func drops()->void:
   note("loot"+str(int(g.id)),box,tip_text)
 
 func placing_active()->bool:
- return game.hud.placing!=0 or game.hud.drag or casting>=0 or academy or inventory or gifts
+ return game.hud.placing>=0 or game.hud.drag or casting>=0 or academy or inventory or gifts

@@ -2,7 +2,7 @@ use super::*;
 use crate::gear::{Action, Action::*, Gear};
 fn prepared(k: usize) -> (Rules, Sim) {
     let (r, mut g) = setup();
-    g.trial(&r, HERO + k);
+    g.trial(&r, UnitKind::HEROES[k]);
     g.s.units.truncate(1);
     g.near.rebuild(&g.s.units);
     g.gear(&r, Practice).unwrap();

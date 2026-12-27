@@ -126,7 +126,7 @@ impl State {
         let mut m = Modifiers::default();
         if let Some(k) = self.hero {
             for g in self.kit.slots[..WORN].iter().flatten() {
-                m.wear(r, &self.kit, g, k - HERO)
+                m.wear(r, &self.kit, g, k.hero_slot())
             }
             if m.sets[0] >= 2 {
                 m.add(6, r.stores.sets[0].crit)

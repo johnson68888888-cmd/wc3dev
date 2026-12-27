@@ -1,5 +1,6 @@
 # Mesh masks are evaluated before shadow projection. The pool remains attached to the foundation.
 extends RefCounted
+const Ids=preload("res://identity.gd")
 const HALL=preload("res://frontier/hiring.gdshader")
 const TETHER=preload("res://frontier/tether.gdshader")
 var alive:={}
@@ -26,7 +27,7 @@ func thread(place:MeshInstance3D)->MeshInstance3D:
  return beam
 
 func attach(place:MeshInstance3D,base:StandardMaterial3D,b:Dictionary)->void:
- var shrine:bool=b.k==18
+ var shrine:bool=b.k==Ids.site("lordAltar")
  if alive.has(place) and alive[place].shrine!=shrine:release(place)
  if not alive.has(place):
   var ink:=ShaderMaterial.new()

@@ -1,11 +1,11 @@
 // Run the layout converter separately to keep its simulation state out of the rule exporter.
-import { mkdirSync, writeFileSync as write } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync as write } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { bundle } from '../../../scripts/bundle.ts';
 
 const dir = 'native/bastion/out/data/';
 mkdirSync(dir, { recursive: true });
-const { atlas, frontier } = await import(pathToFileURL(await bundle('native/bastion/tools/lands.mjs', 'lands')));
+const { atlas } = await import(pathToFileURL(await bundle('native/bastion/tools/lands.mjs', 'lands')));
 // A 5-tap tent smooths the coarse game shoreline without moving the pathfinding grid.
 function sweep(a, b, n, stride) {
   for (let y = 0; y < n; y++)
@@ -37,11 +37,9 @@ function soil(grid) {
   }
   return a;
 }
-write(`${dir}frontier.json`, JSON.stringify(frontier));
-const entries = atlas((id, buffers, meta) => {
+const layouts = readFileSync('native/bastion/data/core/maps.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
+atlas(layouts, (id, buffers) => {
   write(`${dir + id}.soil`, soil(buffers[0]));
   write(`${dir + id}.land`, Buffer.concat(buffers));
-  write(`${dir + id}.json`, meta);
+  console.log(id);
 });
-write(`${dir}maps.json`, JSON.stringify(entries));
-for (const m of entries) console.log(m.name, m.n, m.home, m.trunks);

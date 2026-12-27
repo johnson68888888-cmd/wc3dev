@@ -116,9 +116,9 @@ impl Kit {
         Ok(())
     }
 }
-pub fn source(k: usize) -> usize {
+pub fn source(k: UnitKind) -> usize {
     match k {
-        13 => 1,
+        UnitKind::FATTY => 1,
         ELITE => 4,
         CHAMPION => 5,
         KING => 6,

@@ -150,11 +150,11 @@ impl Sim {
                     continue;
                 }
                 let k = if distance > d.fat_from && self.s.rand() < d.fat_chance {
-                    13
+                    UnitKind::FATTY
                 } else if self.s.rand() < d.runner_chance {
-                    12
+                    UnitKind::RUNNER
                 } else {
-                    10 + (self.s.rand() > 0.5) as usize
+                    UnitKind::WALKERS[(self.s.rand() > 0.5) as usize]
                 };
                 self.s.spawn(r, k, p, true);
                 amount += 1;

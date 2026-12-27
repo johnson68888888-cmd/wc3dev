@@ -1,5 +1,5 @@
 use super::*;
-use crate::war::{BASIC, CANNON, FIRST, HAMMER, JAWS, SLAB, SUNDER, ULT, VIGIL};
+use crate::war::{BASIC, CANNON, HAMMER, JAWS, SLAB, SUNDER, ULT, VIGIL};
 fn formation() -> Vec<f32> {
     std::fs::read("out/data/formation.bin").unwrap().as_chunks::<4>().0.iter().map(|q| f32::from_le_bytes(*q)).collect()
 }
@@ -21,7 +21,7 @@ fn identical_initial_roster_and_facing() {
         assert_eq!(a.max, r.war.drill[j].hp);
         assert!((a.last.aim(a.target) - a.yaw).abs() < 0.00001);
         let u = g.s.units[g.near.ids[&a.id]];
-        assert_eq!(u.k, FIRST + j);
+        assert_eq!(u.k, UnitKind::LORDS[j]);
         assert!(!u.ally());
     }
 }
@@ -41,10 +41,10 @@ fn simultaneous_ultimates_use_five_different_deadlines() {
         g.step(&r);
         for (k, &n) in first.iter().enumerate() {
             if tick < n {
-                assert_eq!(g.s.war.strikes[k], 0, "{k} struck on step {tick} before {n}")
+                assert_eq!(g.s.war.strikes[k], 0, "{k:?} struck on step {tick} before {n}")
             }
             if tick == n && k != CANNON {
-                assert!(g.s.war.strikes[k] > 0, "{k} failed to land on step {tick}")
+                assert!(g.s.war.strikes[k] > 0, "{k:?} failed to land on step {tick}")
             }
         }
     }

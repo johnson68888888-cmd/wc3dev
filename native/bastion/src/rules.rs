@@ -1,10 +1,16 @@
-//! Native deserialization of the shared balance tables.
-use crate::model::GHOUL;
+//! Validated native balance rows. Per-scenario overrides belong with the row they modify.
+use crate::kinds::Table;
+use crate::kinds::{ArmorKind, Building, DamageKind, Keys, UnitKind};
 use serde::Deserialize;
+use std::sync::Arc;
 #[derive(Deserialize, Default, Debug)]
 #[serde(default)]
 pub struct Spec {
-    pub wild: u8,
+    pub simultaneous: Option<Box<Spec>>,
+    pub skill: Skill,
+    pub veteran: bool,
+    pub defender: bool,
+    pub wild: crate::wild::Aspect,
     pub contract: bool,
     pub unique: bool,
     pub melee: bool,
@@ -32,9 +38,9 @@ pub struct Spec {
     pub mana_regen: f32,
     pub hp: f32,
     pub armor: f32,
-    pub shield: usize,
+    pub shield: ArmorKind,
     pub damage: f32,
-    pub attack: usize,
+    pub attack: DamageKind,
     pub rate: f32,
     pub range: f32,
     pub splash: f32,
@@ -42,13 +48,13 @@ pub struct Spec {
     pub wood: i32,
     pub seconds: f32,
     pub pop: i32,
-    pub needs: Vec<usize>,
+    pub needs: Vec<Building>,
     pub width: i32,
     pub height: f32,
     pub zone: f32,
     pub income: [i32; 2],
     pub min: f32,
-    pub train: Vec<usize>,
+    pub train: Vec<UnitKind>,
     pub speed: f32,
     pub body: f32,
     pub bdmg: f32,
@@ -61,6 +67,14 @@ pub struct Spec {
     pub stride: f32,
     pub arc: f32,
     pub high: f32,
+}
+pub use crate::kinds::Skill;
+#[derive(Deserialize)]
+pub struct WavePlan {
+    pub number: u32,
+    pub count: u32,
+    pub unit: UnitKind,
+    pub spread: f32,
 }
 #[derive(Deserialize)]
 pub struct Cost {
@@ -163,7 +177,7 @@ pub struct Burn {
     pub dps: f32,
     pub dur: f32,
     pub tick: f32,
-    pub attack: usize,
+    pub attack: DamageKind,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -213,6 +227,8 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    #[serde(skip)]
+    pub keys: Arc<Keys>,
     pub wild: crate::wild::defs::Wilderness,
     pub maps: Vec<crate::world::defs::Entry>,
     pub frontier: crate::frontier::defs::Frontier,
@@ -222,14 +238,14 @@ pub struct Rules {
     pub war: crate::war::defs::Council,
     pub climate: crate::climate::defs::Climate,
     pub studies: crate::research::defs::Academies,
-    pub designs: Vec<Vec<Spec>>,
+    pub designs: Table<Building, Vec<Spec>>,
     pub champion: crate::hero::defs::HeroRules,
     pub sleep: Sleep,
     pub soldier: Soldier,
     pub burn: Burn,
     pub flight: Flight,
-    pub buildings: Vec<Spec>,
-    pub units: Vec<Spec>,
+    pub buildings: Table<Building, Spec>,
+    pub units: Table<UnitKind, Spec>,
     pub matrix: Vec<Vec<f32>>,
     pub armor_k: f32,
     pub soft: Soft,
@@ -241,25 +257,31 @@ pub struct Rules {
     pub gap: u32,
     pub waves: u32,
     pub wave: Waves,
+    pub plans: std::collections::BTreeMap<u32, WavePlan>,
     pub build: Build,
     pub zombie: Horde,
     pub storage: Store,
     pub ministry: Heal,
 }
 impl Rules {
-    pub fn read(s: &str) -> Self {
-        let r: Self = serde_json::from_str(s).expect("Invalid campaign data");
-        assert_eq!(r.stores.slots, [6, 6, 3]);
-        r.stores.verify();
-        assert!(r.stores.items.iter().all(|d| d.stack > 0 && d.group < 3));
-        assert!(r.units.len() > GHOUL);
-        assert_eq!(r.buildings.len(), r.designs.len());
-        assert_eq!(r.studies.subjects.len(), 19);
-        r
+    pub fn verify(&self) -> Result<(), &'static str> {
+        if self.stores.slots != [6, 6, 3]
+            || !self.stores.verify()
+            || !self.stores.items.iter().all(|d| d.stack > 0 && d.group < 3)
+        {
+            return Err("装备或物品引用无效");
+        }
+        if self.units.len() < UnitKind::BASE.len()
+            || self.buildings.len() != self.designs.len()
+            || self.studies.subjects.len() != 19
+        {
+            return Err("缺少单位、建筑或科技行");
+        }
+        Ok(())
     }
-    pub fn damage(&self, power: f32, attack: usize, victim: &Spec, extra: f32) -> f32 {
+    pub fn damage(&self, power: f32, attack: DamageKind, victim: &Spec, extra: f32) -> f32 {
         let a = victim.armor + extra;
         let effective = a.min(self.soft.at) + (a - self.soft.at).max(0.) * self.soft.rate;
-        power * self.matrix[attack][victim.shield] / (1. + effective * self.armor_k)
+        power * self.matrix[attack.index()][victim.shield.index()] / (1. + effective * self.armor_k)
     }
 }

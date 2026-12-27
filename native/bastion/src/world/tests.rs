@@ -18,7 +18,7 @@ fn every_deployed_map_accepts_its_recommendation_and_all_directions() {
             assert!(row.iter().all(|p| g.field.free(*p) && g.field.dist[p.cell()] < u16::MAX));
             g.s.wave.direction = side;
             for _ in 0..50 {
-                g.arrive(&r, Some(10));
+                g.arrive(&r, Some(UnitKind::WALKER));
                 let p = g.s.units.last().unwrap().pos;
                 assert!(g.field.free(p) && g.field.dist[p.cell()] < u16::MAX);
             }
@@ -87,7 +87,7 @@ fn fog_explores_then_hides_actual_units_and_tracks_terrain() {
     g.s.units.retain(|u| u.id == scout || u.camp != 0);
     let p = g.field.lanes.row(0)[0];
     assert!(!g.s.visible(p) && g.s.visible(cc));
-    g.s.spawn(&r, 10, p, true);
+    g.s.spawn(&r, UnitKind::WALKER, p, true);
     let mut v = crate::view::View::default();
     v.pack(&g, &r);
     assert!(v.batches[10].is_empty());

@@ -27,8 +27,8 @@ function bind(root, name, point) {
 export function sockets(u, model) {
   const root = model.scene;
   root.updateMatrixWorld(true);
-  if (u.wild === 1) return vents.map(([name, ...p]) => bind(root, name, new T.Vector3(...p)));
-  if (u.wild === 2) {
+  if (u.wild === 'core:caldera') return vents.map(([name, ...p]) => bind(root, name, new T.Vector3(...p)));
+  if (u.wild === 'core:crown-stag') {
     const head = root.getObjectByName('tripoHead_0');
     const handles = antlers.map((p) => {
       const local = new T.Vector3(...p).applyAxisAngle(new T.Vector3(0, 1, 0), -u.yaw);

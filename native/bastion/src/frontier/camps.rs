@@ -49,9 +49,8 @@ impl Sim {
             crew.push(f.chiefs[c.tier]);
             for &z in &tier.guards {
                 crew.push(match z {
-                    0 => ENEMY + usize::from(self.s.rand() > 0.5),
-                    1 => 12,
-                    _ => 13,
+                    UnitKind::WALKER => UnitKind::WALKERS[usize::from(self.s.rand() > 0.5)],
+                    v => v,
                 });
             }
         }

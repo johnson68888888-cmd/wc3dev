@@ -29,7 +29,7 @@ impl View {
             }
             return;
         }
-        let row = &mut self.batches[u.k];
+        let row = &mut self.batches[u.k.index()];
         let (s, c) =
             (if u.k == crate::war::HAMMER { u.yaw - std::f32::consts::FRAC_PI_2 } else { u.yaw + d.yaw }).sin_cos();
         let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
@@ -43,7 +43,7 @@ impl View {
             && let Some(slot) = g.hero_pose(r)
         {
             slot
-        } else if d.wild > 0
+        } else if d.wild.active()
             && let Some(slot) = g.s.ancient_pose(r, u.id)
         {
             slot
@@ -57,17 +57,7 @@ impl View {
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
         let y = base + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
-        let status = if !u.alive() {
-            0
-        } else if u.hero() && g.s.leader.wind > tick {
-            4
-        } else if u.burn > 0 {
-            3
-        } else if u.chill > tick || u.frost > tick || u.winter > tick {
-            if u.stun > tick { 2 } else { 1 }
-        } else {
-            0
-        };
+        let status = u.status(&g.s) as u8;
         row.extend_from_slice(&[
             c * sc,
             0.,
@@ -158,7 +148,7 @@ impl View {
                 m.src.aim(m.dst),
                 m.splash,
                 0.,
-                if m.kind as usize == SPITTER && m.shooter == 0 { 0. } else { m.kind as f32 },
+                if m.kind == Projectile::Arrow { 0. } else { m.kind.visual() as f32 },
             ]);
         }
         for (p, _, until) in &g.flashes {
@@ -219,7 +209,7 @@ impl Sim {
                 foes += 1
             }
             if u.selected {
-                roster[u.k] += 1;
+                roster[u.k.index()] += 1;
                 hp += u.hp;
                 max += u.max;
                 if n == 0 {
@@ -232,7 +222,7 @@ impl Sim {
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":s.kills,"deaths":s.deaths,
    "vision":s.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
         let extra = json!({"orders":groups.show(s,n),"contracts":s.recruitment(r),"outposts":s.outposts(r),"cargo":s.kit.revision,"picking":s.kit.pending,"shop":s.trading(r),"belt":s.kit.belt,"item_cd":s.kit.ready,"haste":s.kit.haste,"double":s.kit.double,
-   "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues.iter().filter(|c|s.visible(c.p)||s.visible(c.q)).collect::<Vec<_>>(),"ancients":s.ancient_info(r),"dragon":s.leader.dragon});
+   "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues.iter().filter(|c|s.visible(c.p)||s.visible(c.q)).collect::<Vec<_>>(),"ancients":s.ancient_info(r),"dragon":s.leader.dragon});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
         }

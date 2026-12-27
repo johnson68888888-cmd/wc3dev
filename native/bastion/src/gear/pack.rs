@@ -199,7 +199,7 @@ impl Sim {
     pub fn gear(&mut self, r: &Rules, cmd: Action) -> ResultText {
         use Action::*;
         let d = &r.stores;
-        let k = self.s.hero.ok_or("请先召唤英雄")? - HERO;
+        let k = self.s.hero.ok_or("请先召唤英雄")?.hero_slot();
         if self.s.leader.id == 0 && !matches!(cmd, Keep { .. } | Sort | Wish { .. }) {
             return Err("英雄尚未复活");
         }

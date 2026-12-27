@@ -93,7 +93,7 @@ impl Sim {
         self.s.leader.relics.guard = h.id != 0
             && self.s.kit.mods.sets[1] >= 3
             && self.s.sites.iter().any(|b| {
-                matches!(b.k, 5 | 6 | 16)
+                matches!(b.k, Building::WOOD | Building::STONE | Building::GATE)
                     && b.hp > 0.
                     && (b.p.0 - h.p.0).abs().max((b.p.1 - h.p.1).abs()) <= wall.wall_r
             });

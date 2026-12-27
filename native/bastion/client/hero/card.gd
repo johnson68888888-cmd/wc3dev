@@ -72,11 +72,11 @@ func hero_info()->void:
  var tip_stat:=[rules.units[k].name+"    %d 级"%lv,"力量 %.1f    敏捷 %.1f    智力 %.1f"%h.attrs,
   "每秒恢复 %.1f 生命、%.1f 法力"%[a.regen,a.recovery],"攻速 %.2f 秒    移速 %.2f 米 / 秒"%[a.rate,a.speed],
   "暴击率 %d%%    暴击倍率 %.2f    闪避 %d%%"%[a.crit*100,a.mul,a.evade*100]]
- if k==9:tip_stat.append("魂火 %d    每 %d 点提升召唤强度"%[h.soul,rules.champion.summon.souls.per])
+ if k==Ids.unit("frost-knight"):tip_stat.append("魂火 %d    每 %d 点提升召唤强度"%[h.soul,rules.champion.summon.souls.per])
  note("hero",Rect2(397,717,365,113),tip_stat)
 
 func ready_gifts(h:Dictionary)->int:
- var tiers=rules.champion.kinds[int(h.k)-6].talents
+ var tiers=rules.champion.kinds[Ids.hero_index(h.k)].talents
  var count:=0
  for j in tiers.size():
   if h.level>=tiers[j].at and h.gifts[j]==null:count+=1
@@ -85,7 +85,7 @@ func ready_gifts(h:Dictionary)->int:
 func gift_panel()->void:
  var h=state.leader
  if h==null or not gifts:return
- var kind:=int(h.k)-6
+ var kind:=Ids.hero_index(h.k)
  var box:=Rect2(1074,93,502,557)
  frame(box)
  note("block",box)
@@ -125,7 +125,7 @@ func skill_notes(h:Dictionary,sp:Dictionary,j:int)->Array:
  var lines:=[sp.name+"    "+("被动" if sp.passive else SLOT[j])+"    "+("未学" if not n else "%d 级"%n)]
  lines.append_array(split_words(sp.tip))
  if h.skill_bonus[j]!=0:
-  lines.append("装备    "+power_text({"k":(int(h.k)-6)*5+j,"v":h.skill_bonus[j]}))
+  lines.append("装备    "+power_text({"k":(Ids.hero_index(h.k))*5+j,"v":h.skill_bonus[j]}))
  if h.socket_bonus[j]>0:
   var effect:String="冷却缩短" if j==4 else ("减伤增强" if sp.key=="bulwark" else "伤害增强")
   lines.append("宝石    %s %s%%"%[effect,String.num(h.socket_bonus[j]*100.,1)])
@@ -141,7 +141,7 @@ func skill_notes(h:Dictionary,sp:Dictionary,j:int)->Array:
 
 func skill_bar()->void:
  var h=state.leader
- var start:=(int(h.k)-6)*5
+ var start:=(Ids.hero_index(h.k))*5
  for j in 5:
   var sp=rules.champion.spells[start+j]
   var x:=825+j*100
@@ -190,7 +190,7 @@ func target_marks()->void:
   casting=-1
   return
  if casting<0:return
- var sp=rules.champion.spells[(int(h.k)-6)*5+casting]
+ var sp=rules.champion.spells[(Ids.hero_index(h.k))*5+casting]
  var v=sp.ranks[int(h.learned[casting])-1]
  var q:Vector2=map_view.ground(pointer)
  var p:=Vector2(h.x,h.z)

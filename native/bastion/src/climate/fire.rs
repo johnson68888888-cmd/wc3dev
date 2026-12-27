@@ -41,8 +41,8 @@ impl Sim {
     }
     pub fn fireburst(&mut self, r: &Rules, m: Missile) {
         match m.kind {
-            3 => self.scorch(r, m.dst, m.splash, true),
-            4 => {
+            Projectile::Flame => self.scorch(r, m.dst, m.splash, true),
+            Projectile::Mortar => {
                 let radius = r.climate.mortar;
                 self.scorch(r, m.dst, radius, true);
                 if self.s.tech.active(ALCHEMY) {
@@ -63,7 +63,9 @@ impl Sim {
                     }
                 }
             }
-            19 => self.burn_ground(r, m.dst, r.studies.stone.radius, false, r.studies.stone.duration),
+            Projectile::Incendiary => {
+                self.burn_ground(r, m.dst, r.studies.stone.radius, false, r.studies.stone.duration)
+            }
             _ => {}
         }
     }
@@ -125,7 +127,7 @@ impl Sim {
             }
             let base = self.s.tech.max_hp(r, b.k) * r.build.ignite;
             let through = match b.k {
-                1 if self.s.tech.level(1) == 0 => c.through.house.dps,
+                Building::HOUSE if self.s.tech.level(Building::HOUSE) == 0 => c.through.house.dps,
                 WOOD => c.through.wall.dps,
                 _ => 0.,
             };

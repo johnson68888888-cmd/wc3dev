@@ -103,6 +103,6 @@ impl Frame {
         self.view.survey.board().map_or(&[], |b| &b.art)
     }
     pub(super) fn check(&self, r: &Rules, k: usize, p: P, vertical: bool) -> Result<(), &'static str> {
-        self.view.survey.test_site(r, k, p, vertical)
+        self.view.survey.test_site(r, crate::kinds::Building::at(k), p, vertical)
     }
 }

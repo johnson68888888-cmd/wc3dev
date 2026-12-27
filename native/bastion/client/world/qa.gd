@@ -76,13 +76,13 @@ func dock()->void:
  for j in range(-9,10):
   for x in range(5,13):
    var p:Vector2=game.hud.home+Vector2(x,j)
-   if game.sim.check_site(11,p.x,p.y,false)=="":
+   if game.sim.check_site(Ids.site("dock"),p.x,p.y,false)=="":
     shore=p
     break
   if shore!=Vector2.ZERO:break
  check(shore!=Vector2.ZERO,"harbor footprint")
  if shore==Vector2.ZERO:return
- check(game.order({"op":"build","k":11,"p":[shore.x,shore.y]}),"construct dock")
+ check(game.order({"op":"build","k":Ids.site("dock"),"p":[shore.x,shore.y]}),"construct dock")
  await play(165)
  check(game.s.sites.size()==2 and game.s.sites[1].progress==1.,"completed dock")
  w.focus=shore

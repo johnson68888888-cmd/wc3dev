@@ -35,7 +35,7 @@ func post_text(d:Dictionary,i:int)->Array:
   "gate":rows.append("占领两座传送门后，选中部队右键门洞传送。")
   "arcane-portal":rows.append("占领后，选中部队右键门洞返回主城。")
  var troupe:=[]
- for k in rules.buildings[17].train:
+ for k in rules.buildings[Ids.site("mercenaryCamp")].train:
   if rules.units[k].origin==d.skin:troupe.append(rules.units[k].name)
  if not troupe.is_empty():
   rows.append("从雇佣兵营招募" if owned else "占领后可在雇佣兵营招募")

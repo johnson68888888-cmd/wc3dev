@@ -6,6 +6,7 @@ const Commands=preload("res://input.gd")
 var folder:=ProjectSettings.globalize_path("res://data/")
 var mode:="menu"
 var level:=1
+var catalog:Dictionary
 var levels:Array
 var unit_names:=[]
 var saved:=false
@@ -26,7 +27,7 @@ var done:=0
 var window:=0.
 var last_status:=-1
 var alert_until:=0
-var slot:="user://campaign.v4"
+var slot:="user://campaign.v5"
 var qa:=false
 var cpu_usec:=0
 var steps:=0

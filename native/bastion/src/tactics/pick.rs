@@ -45,7 +45,7 @@ impl Sim {
         self.pick_window(r, Some((target.id, target.k)), add, window);
         Ok(())
     }
-    pub fn pick_window(&mut self, r: &Rules, kind: Option<(u32, usize)>, add: bool, window: Option<Window>) {
+    pub fn pick_window(&mut self, r: &Rules, kind: Option<(u32, UnitKind)>, add: bool, window: Option<Window>) {
         self.s.selected = 0;
         self.s.tactics.inspect = 0;
         for i in 0..self.s.units.len() {

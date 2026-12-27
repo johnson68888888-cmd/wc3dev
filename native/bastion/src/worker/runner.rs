@@ -6,9 +6,9 @@ fn open(s: &mut Session, start: Launch) -> Result<String, &'static str> {
         Launch::Battle { seed, level, mass } => g.start(r, seed, level, mass),
         Launch::Trial { hero, opponent } => {
             if opponent == 0 {
-                g.trial(r, hero)
+                g.trial(r, crate::kinds::UnitKind::at(hero))
             } else {
-                g.encounter(r, hero, opponent)
+                g.encounter(r, crate::kinds::UnitKind::at(hero), crate::wild::Aspect::from_menu(opponent))
             }
         }
         Launch::Map { key, p, level, fog, sky } => g.expedition(r, key, p, level, fog, sky)?,

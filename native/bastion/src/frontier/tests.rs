@@ -27,7 +27,7 @@ fn voluntary_capture_contest_loss_and_income() {
     let income = g.revenue(&r);
     check_sites(&mut g, &r, 30);
     assert!((g.s.frontier.claims[i].progress - 0.5).abs() < 0.001);
-    g.s.spawn(&r, ENEMY, p, true);
+    g.s.spawn(&r, UnitKind::WALKER, p, true);
     check_sites(&mut g, &r, 60);
     assert!((g.s.frontier.claims[i].progress - 0.5).abs() < 0.001);
     g.s.units.pop();
@@ -41,7 +41,7 @@ fn voluntary_capture_contest_loss_and_income() {
     g.s.units[0].pos = g.s.centre();
     g.vision(&r);
     assert!(g.s.visible(p));
-    g.s.spawn(&r, ENEMY, p, false);
+    g.s.spawn(&r, UnitKind::WALKER, p, false);
     check_sites(&mut g, &r, 115);
     assert!(g.s.frontier.claims[i].own);
     check_sites(&mut g, &r, 5);
@@ -54,19 +54,19 @@ fn rocks_tower_heal_and_mine_are_live() {
     let (i, p) = place(&mut g, &r, 1, "trap");
     g.s.frontier.claims[i].own = true;
     for _ in 0..5 {
-        g.s.spawn(&r, 13, p, false)
+        g.s.spawn(&r, UnitKind::FATTY, p, false)
     }
     check_sites(&mut g, &r, 5);
     assert_eq!(g.s.frontier.claims[i].ready, 0);
-    g.s.spawn(&r, 13, p, false);
+    g.s.spawn(&r, UnitKind::FATTY, p, false);
     check_sites(&mut g, &r, 5);
     let u = g.s.units.last().unwrap();
     assert!(u.hp < u.max && u.stun == g.s.step + ticks(r.frontier.trap.stun));
     assert_eq!(g.s.frontier.claims[i].ready, g.s.step + ticks(r.frontier.trap.cd));
     let (i, p) = place(&mut g, &r, 0, "tower");
     g.s.frontier.claims[i].own = true;
-    g.s.spawn(&r, 13, p, true);
-    g.s.spawn(&r, 13, p.offset(3., 0.), false);
+    g.s.spawn(&r, UnitKind::FATTY, p, true);
+    g.s.spawn(&r, UnitKind::FATTY, p.offset(3., 0.), false);
     check_sites(&mut g, &r, 1);
     let u = g.s.units.last().unwrap();
     assert!(u.hp < u.max);

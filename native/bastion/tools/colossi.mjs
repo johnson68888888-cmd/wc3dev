@@ -45,7 +45,7 @@ async function lord(data) {
   texture(`calamity/${prop}/baseColor.jpeg`, prop, 768);
   data.gear.push(prop);
 }
-async function hammer(u) {
+async function hammer() {
   const key = 'hammer-guard';
   const rig = await getModel(`canyon/${key}`);
   const animate = (cb) => sample(rig, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb);
@@ -57,12 +57,11 @@ async function hammer(u) {
     emit(key + ext, rig.parts[0], body ? forms.get(`${key}-${body}`) : null, 80, animate);
     emit(`hammer${ext}`, rig.parts[1], hand ? forms.get(`${key}-${hand}`) : null, 80, animate);
   }
-  u.height = geom[key].max[1] + 0.23;
   texture('units/hammer-guard/color-1.jpeg', key, 768);
   texture('units/hammer-guard/color-6.png', 'hammer', 512);
 }
-export async function colossi(rules) {
-  for (const row of rules.war.forms) await lord(row);
+export async function colossi(actors) {
+  for (const row of actors) await lord(row);
   const hand = (await getModel('calamity/K24')).parts[0];
   for (let i = 0; i < 4; i++) emit(`bone${i}`, finger(hand, i), null, 0);
   for (const key of ['thornSpire', 'ramSpike', 'boneSlug']) {
@@ -71,5 +70,5 @@ export async function colossi(rules) {
     texture(`calamity/props/${key}/BaseColor-0.webp`, key, 512);
   }
   texture('ground/graveSod/BaseColor-0.webp', 'graveSod', 512);
-  await hammer(rules.units[24]);
+  await hammer();
 }

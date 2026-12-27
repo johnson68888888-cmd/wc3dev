@@ -3,7 +3,7 @@ use super::*;
 use crate::hero::{DAWN, FLARE, PIERCE};
 fn armed(k: usize, item: usize) -> (Rules, Sim) {
     let (r, mut g) = setup();
-    g.trial(&r, HERO + k);
+    g.trial(&r, UnitKind::HEROES[k]);
     g.s.units.truncate(1);
     let gear = g.s.kit.dice.ordinary(&r, k, 10, 4, Some(item));
     let slot = gear.slot(&r.stores);
@@ -70,7 +70,7 @@ fn boots_and_amulet_leave_distinct_ground_effects() {
 fn mirror_second_strike_is_replayed_once() {
     let (r, mut g) = armed(2, 24);
     let p = g.s.leader.p.offset(1., 0.);
-    g.s.spawn(&r, 13, p, false);
+    g.s.spawn(&r, UnitKind::FATTY, p, false);
     g.s.units[1].hold = true;
     g.s.units[1].cool = 500;
     g.s.units[1].max = 100000.;

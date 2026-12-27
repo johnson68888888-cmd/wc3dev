@@ -61,7 +61,7 @@ impl Sim {
             let d = b.spec(r, &self.s.tech);
             let priority = if b.k == CC {
                 taste.house * 0.3
-            } else if matches!(b.k, 5 | 6 | 16) {
+            } else if matches!(b.k, Building::WOOD | Building::STONE | Building::GATE) {
                 taste.wall
             } else if d.damage > 0. {
                 taste.gun

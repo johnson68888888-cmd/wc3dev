@@ -31,7 +31,7 @@ fn lit_target_taken_beyond_reduced_sight() {
     let (r, mut g) = setup_day();
     let p = P(43., 1.);
     g.s.step = g.s.wave.next - 1;
-    g.s.spawn(&r, 10, P(54., 1.), false);
+    g.s.spawn(&r, UnitKind::WALKER, P(54., 1.), false);
     g.near.rebuild(&g.s.units);
     assert!(g.aim_at(&r, p, 12., 0.).is_none());
     g.s.sites.push(Site { k: BRAZIER, id: 100, hp: 100., p, ..Site::default() });
@@ -53,7 +53,7 @@ fn extra_wave_clocks_and_bounties() {
         (SPITTER, ((g.s.wave.count as f32 * r.climate.spit.share).round() as usize).min(r.climate.spit.max as usize)),
     ] {
         let v = g.s.units.iter().filter(|u| u.k == k).count();
-        assert_eq!(v, n, "type {k}")
+        assert_eq!(v, n, "type {k:?}")
     }
     let gold = g.s.gold;
     let u = g.s.units.iter_mut().find(|u| u.k == CHAMPION).unwrap();
@@ -65,7 +65,7 @@ fn extra_wave_clocks_and_bounties() {
 #[test]
 fn acid_has_flight_time_and_shield_protection() {
     let (r, mut g) = setup_day();
-    g.s.spawn(&r, 1, P(9., 0.), false);
+    g.s.spawn(&r, UnitKind::GUARD, P(9., 0.), false);
     g.s.spawn(&r, SPITTER, P(17., 0.), false);
     g.s.units[0].hold = true;
     let start = g.s.units[0].hp;
@@ -74,7 +74,7 @@ fn acid_has_flight_time_and_shield_protection() {
     assert_eq!(start, g.s.units[0].hp);
     let save = g.save();
     let until_hit = g.s.shots[0].due - g.s.step;
-    let recovered = r.units[1].regen * DT;
+    let recovered = r.units[UnitKind::GUARD].regen * DT;
     run(&mut g, &r, until_hit);
     let unarmored = start - g.s.units[0].hp + recovered;
     assert!(unarmored > 0.);

@@ -72,7 +72,12 @@ impl Sight<'_> {
                     return false;
                 }
             } else if cell != u32::MAX {
-                if !shot || !self.sites.iter().any(|b| b.id == cell && matches!(b.k, 5 | 6 | 16)) {
+                if !shot
+                    || !self
+                        .sites
+                        .iter()
+                        .any(|b| b.id == cell && matches!(b.k, Building::WOOD | Building::STONE | Building::GATE))
+                {
                     return false;
                 }
             } else {

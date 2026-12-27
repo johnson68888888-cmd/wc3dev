@@ -1,7 +1,7 @@
 //! Exercise unlocks on a real campaign with all five holds and five world lords.
 use super::*;
-const CAMP: usize = 17;
-const PACT: usize = 18;
+const CAMP: Building = Building::LODGE;
+const PACT: Building = Building::LORD_ALTAR;
 
 fn realm() -> (Rules, Sim) {
     let (mut r, mut g) = setup();
@@ -41,7 +41,7 @@ fn conquer(g: &mut Sim, r: &Rules) {
     g.near.rebuild(&g.s.units);
     assert!(g.s.frontier.lodge)
 }
-fn construct(g: &mut Sim, r: &Rules, k: usize) -> usize {
+fn construct(g: &mut Sim, r: &Rules, k: Building) -> usize {
     let d = &r.buildings[k];
     let mut p = None;
     for z in -12..=12 {
@@ -62,7 +62,7 @@ fn construct(g: &mut Sim, r: &Rules, k: usize) -> usize {
     g.s.sites[i].left = 0;
     i
 }
-fn finish(g: &mut Sim, r: &Rules, k: usize, i: usize) {
+fn finish(g: &mut Sim, r: &Rules, k: UnitKind, i: usize) {
     g.s.sites[i].trained = ticks(r.units[k].seconds) - 1;
     g.s.step += 1;
     g.production(r);
@@ -115,7 +115,7 @@ fn lost_hall_blocks_new_orders_but_honors_a_paid_contract() {
     let order = json!({"op":"train","k":k});
     send(&mut g, &r, order.clone());
     let d = r.maps[5].layer.sites.iter().find(|d| d.skin == r.units[k].origin).unwrap();
-    g.s.spawn(&r, ENEMY, d.p(), true);
+    g.s.spawn(&r, UnitKind::WALKER, d.p(), true);
     g.near.rebuild(&g.s.units);
     for _ in 0..ticks(r.frontier.lose_t) + r.frontier.every {
         g.s.step += 1;

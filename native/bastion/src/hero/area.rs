@@ -4,7 +4,7 @@ use super::*;
 #[derive(Clone, Copy, Default)]
 pub(super) struct Strike {
     pub power: f32,
-    pub attack: usize,
+    pub attack: DamageKind,
     pub stun: f32,
     pub chill: f32,
     pub shatter: f32,
@@ -27,7 +27,7 @@ impl Body {
 }
 impl State {
     pub fn frozen_host(&self) -> bool {
-        self.leader.id > 0 && self.hero == Some(HERO + 3) && self.kit.mods.sets[3] >= 3
+        self.leader.id > 0 && self.hero == Some(UnitKind::FROST_KNIGHT) && self.kit.mods.sets[3] >= 3
     }
 }
 impl Strike {

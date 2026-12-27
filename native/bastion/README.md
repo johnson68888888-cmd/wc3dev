@@ -13,6 +13,7 @@ $lab = 'experiments/godot-siege'
 node "$lab/prepare.mjs"
 node "$lab/web-build.mjs"
 node "$lab/exclusive.mjs" node "$lab/web.mjs" surface
+node native/bastion/tools/atlas.mjs
 node native/bastion/tools/art.mjs
 cargo test --release --locked --manifest-path native/bastion/Cargo.toml
 ./native/bastion/tools/portable.ps1
@@ -21,9 +22,16 @@ node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$P
 ```
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
-Rerun art.mjs when the shared models, sounds, map or tables change. Rebuild the portable client after any change.
-Keep the executable and BastionGodot together.
-Godot saves in user://campaign.v4 leave the earlier trial and web slots untouched.
+Use atlas.mjs only to rebake the shared terrain. Run art.mjs for changes to meshes, animations or sounds.
+The native client reads its own data/core/*.jsonl on launch. Packaging only stages those tables and the baked assets.
+Rebuild the portable client after a code change.
+Keep the executable and BastionGodot together. For the data-only test pack, copy examples/mods beside BastionGodot.
+The manifest order in mods/active.json applies after core. Each source has a version and a hash of its rows and images.
+Use a unique namespace for new content. A unit or building uses extends to inherit a mesh and override fields.
+A skill must name a registered effect. A texture references a local assets/name.png by source:name.
+The example adds an archer to the barracks and changes ranger health. The deliberately broken source is skipped.
+Append modcheck to the QA command on a copy of the client with the example installed.
+Godot saves in user://campaign.v5 leave the earlier trial and web slots untouched.
 Controls include drag select, Shift add, right-click move or rally, arrow keys, middle drag, wheel, Space and F5/F9.
 F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and S or X stop.
 Ctrl+middle drag orbits, Home resets. Box select uses the camera frustum. Double-click picks the visible class.

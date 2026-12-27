@@ -28,7 +28,7 @@ func wild_aura(state:Dictionary,back:float)->void:
   var p:=ground(a.p)
   if world.focus.distance_squared_to(Vector2(p.x,p.z))>pow(world.zoom*1.5+21.,2.):continue
   var sockets:=body_points(a,back)
-  if a.kind==1:
+  if a.kind=="core:caldera":
    vent_wake(a,sockets,t)
    veil(p,1.66,5.,6,t,t+200.,a.id,true)
    if a.active:veil(p,wild.heat.radius*.87,1.04,2,t,t+200.,a.id,true)

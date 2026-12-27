@@ -1,22 +1,16 @@
 # Use one roster page per allied outpost or defeated lord. The server owns both availability and limits.
 extends "res://frontier/inspect.gd"
-const HELP=["守住这里，击退九波尸潮","提供人口与金币收入","靠近森林建造，持续采集木材","训练士兵，右键设置集结点",
- "自动射击范围内的敌军","阻挡尸群，按住 Shift 连续放置","比木栅栏承受更多伤害","射出重弩，对目标周围造成伤害",
- "向远处尸群投掷巨石","提高金币和木材储量上限","召唤一名英雄，右键设置集结点",
- "靠岸建造，提供人口和资源","扑灭附近地火，防止火势蔓延","照亮周围，夜间提供视野",
- "命中减速，在祭坛建成后可升级凛冬","英雄在附近可交易装备","友军可通行，按 R 切换方向",
- "占领招募据点后可建，失守后保留已付费的订单","击败世界首领后可建，限建一座"]
 const HIRE_ORIGINS={"mercenary-hall":"矮人营地","warden-lodge":"守林人","court-temple":"潮汐神殿","sky-hive":"机兵巢",
  "arcane-college":"星律学院","caldera":"焚山之主","crown-stag":"荆冠鹿王","abyss-empress":"深渊女帝",
  "sky-emperor":"苍翼龙皇","arcane-lord":"万法之主"}
 var site={}
-var placing:=0
+var placing:=-1
 var allegiance:=""
 var roster_page:=0
 
 func hire_bar()->void:
  var roster:Dictionary={}
- var unique:bool=site.k==18
+ var unique:bool=site.k==Ids.site("lordAltar")
  for k in state.contracts.list:
   var origin_key:String=rules.units[k].origin
   if not roster.has(origin_key):roster[origin_key]=[]
@@ -71,18 +65,18 @@ func command_icon(k:int,x:int,y:int,build:bool)->void:
  var id:=("build" if build else "train")+str(k)
  var box:=Rect2(x,y,65,65)
  var hot:=box.has_point(pointer)
- var revive:bool=not build and k in [6,7,8,9] and state.hero==k
+ var revive:bool=not build and k in Ids.heroes and state.hero==k
  var cost:Dictionary=rules.champion.revive if revive else d
- var info:=[("复活 " if revive else "")+d.name,HELP[k] if build else "生命 %d    攻击 %d    射程 %s"%[d.hp,d.damage,measure(d.range)],
+ var info:=[("复活 " if revive else "")+d.name,d.help if build else "生命 %d    攻击 %d    射程 %s"%[d.hp,d.damage,measure(d.range)],
   "金币 %d    木材 %d    耗时 %d 秒"%[cost.gold,cost.wood,d.seconds]]
  var reason:=""
  if cost.gold>state.gold or cost.wood>state.wood:reason="资源不足"
  for need in d.needs:
   if not state.sites.any(func(b):return b.k==need and b.progress>=1.):reason="需要建成"+rules.buildings[need].name
- if build and k==17 and not state.contracts.camp:reason="先占领一处招募据点"
- if build and k==18:
+ if build and k==Ids.site("mercenaryCamp") and not state.contracts.camp:reason="先占领一处招募据点"
+ if build and k==Ids.site("lordAltar"):
   if not state.contracts.altar:reason="先击败一名世界首领"
-  elif state.sites.any(func(b):return b.k==18):reason="首领祭坛限建一座"
+  elif state.sites.any(func(b):return b.k==Ids.site("lordAltar")):reason="首领祭坛限建一座"
  if not build:
   if d.get("contract",false):
    var extra:="占用 %d 人口"%d.pop
@@ -90,9 +84,9 @@ func command_icon(k:int,x:int,y:int,build:bool)->void:
    info.append(extra)
    if float(k) in state.contracts.capped:reason="已达招募上限"
   if state.pop[0]+d.pop>state.pop[1]:reason="人口不足"
-  if k in [6,7,8,9]:
+  if k in Ids.heroes:
    if state.hero!=null and (not revive or state.leader.id>0):reason="本局只能召唤一名英雄"
-   elif state.sites.any(func(b):return b.k==10 and not b.queue.is_empty()):reason="正在召唤英雄"
+   elif state.sites.any(func(b):return b.k==Ids.site("altar") and not b.queue.is_empty()):reason="正在召唤英雄"
   if site.busy:reason="正在研究科技"
   if site.progress<1.:reason="正在施工"
   if site.queue.size()>=rules.build.queue:reason="训练队列已满"

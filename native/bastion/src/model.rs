@@ -7,22 +7,22 @@ pub const DT: f32 = 1. / HZ as f32;
 // Stable indices for spatial bins and saved fire cells. Actual play boundaries come from State::width.
 pub const SIDE: usize = 512;
 pub const EDGE: f32 = SIDE as f32 / 2.;
-pub const ENEMY: usize = 10;
-pub const HERO: usize = 6;
-pub const GHOUL: usize = 15;
-pub fn is_hero(k: usize) -> bool {
-    (HERO..ENEMY).contains(&k)
+pub use crate::kinds::{Building, DamageKind, Projectile, UnitKind};
+pub const HERO: UnitKind = UnitKind::SCOUT;
+pub const GHOUL: UnitKind = UnitKind::GHOUL;
+pub fn is_hero(k: UnitKind) -> bool {
+    UnitKind::HEROES.contains(&k)
 }
-pub const SPITTER: usize = 16;
-pub const ELITE: usize = 17;
-pub const CHAMPION: usize = 18;
-pub fn hostile(r: &Rules, k: usize) -> bool {
-    k >= ENEMY && k != GHOUL && k != crate::war::HAMMER && !r.units[k].contract
+pub const SPITTER: UnitKind = UnitKind::SPITTER;
+pub const ELITE: UnitKind = UnitKind::ELITE;
+pub const CHAMPION: UnitKind = UnitKind::CHAMPION;
+pub fn hostile(r: &Rules, k: UnitKind) -> bool {
+    !r.units[k].defender
 }
-pub const KING: usize = 14;
-pub const CC: usize = 0;
-pub const MILL: usize = 2;
-pub const WAREHOUSE: usize = 9;
+pub const KING: UnitKind = UnitKind::KING;
+pub const CC: Building = Building::CC;
+pub const MILL: Building = Building::MILL;
+pub const WAREHOUSE: Building = Building::WAREHOUSE;
 pub const MAX_BODIES: usize = 48000;
 pub fn ticks(t: f32) -> u32 {
     (t * HZ as f32).round() as u32
@@ -80,7 +80,7 @@ pub struct Body {
     #[serde(default)]
     pub limit_at: u32,
     pub id: u32,
-    pub k: usize,
+    pub k: UnitKind,
     pub pos: P,
     pub prev: P,
     pub yaw: f32,
@@ -152,13 +152,13 @@ pub struct Site {
     #[serde(default)]
     pub vertical: bool,
     pub id: u32,
-    pub k: usize,
+    pub k: Building,
     pub p: P,
     pub hp: f32,
     pub left: u32,
     #[serde(default)]
     pub duration: u32,
-    pub queue: Vec<usize>,
+    pub queue: Vec<UnitKind>,
     pub trained: u32,
     pub rally: Option<P>,
     pub cool: u32,
@@ -183,16 +183,16 @@ pub struct Missile {
     pub due: u32,
     pub fired: u32,
     pub damage: f32,
-    pub attack: usize,
+    pub attack: DamageKind,
     pub id: u32,
     pub splash: f32,
-    pub kind: u8,
+    pub kind: Projectile,
     pub critical: bool,
 }
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Wave {
     #[serde(default)]
-    pub extra: Vec<(u32, usize)>,
+    pub extra: Vec<(u32, UnitKind)>,
     pub number: u32,
     pub next: u32,
     pub remaining: u32,
@@ -247,8 +247,8 @@ pub struct State {
     #[serde(default)]
     pub trial: bool,
     #[serde(default)]
-    pub matchup: u8,
-    pub hero: Option<usize>,
+    pub matchup: crate::wild::Aspect,
+    pub hero: Option<UnitKind>,
     pub log: Vec<(u32, String)>,
 }
 impl State {
@@ -268,7 +268,7 @@ impl State {
         self.units.iter().filter(|u| u.ally() && u.alive()).count()
             + self.sites.iter().map(|b| b.crew.len()).sum::<usize>()
     }
-    pub fn spawn(&mut self, r: &Rules, k: usize, pos: P, sleep: bool) {
+    pub fn spawn(&mut self, r: &Rules, k: UnitKind, pos: P, sleep: bool) {
         let d = &r.units[k];
         let hostile = hostile(r, k);
         let growth =
@@ -290,7 +290,7 @@ impl State {
             phase: self.rand(),
             ..Body::default()
         };
-        if d.wild > 0 {
+        if d.wild.active() {
             self.wilderness.push(crate::wild::Ancient::new(b.id, d.wild))
         }
         self.units.push(b);

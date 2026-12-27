@@ -7,7 +7,7 @@ impl Sim {
         if slot >= 5 {
             return Err("无效技能");
         }
-        Ok((k - HERO) * 5 + slot)
+        Ok((k.hero_slot()) * 5 + slot)
     }
     pub fn learn(&mut self, r: &Rules, slot: usize) -> Answer {
         let key = self.own(slot)?;
@@ -30,7 +30,7 @@ impl Sim {
     }
     pub fn gift(&mut self, r: &Rules, tier: usize, pick: usize) -> Answer {
         let k = self.s.hero.ok_or("请先召唤英雄")?;
-        let ability = r.champion.kinds[k - HERO].talents.get(tier).ok_or("无效天赋")?;
+        let ability = r.champion.kinds[k.hero_slot()].talents.get(tier).ok_or("无效天赋")?;
         let h = &mut self.s.leader;
         if pick > 1 {
             return Err("无效天赋");
@@ -113,7 +113,7 @@ impl Sim {
             if !h.toggles[j] || h.cooldown[j] > t || h.skills[j] == 0 {
                 continue;
             }
-            let sp = &r.champion.spells[(k - HERO) * 5 + j];
+            let sp = &r.champion.spells[(k.hero_slot()) * 5 + j];
             if h.mana < sp.mana {
                 continue;
             }

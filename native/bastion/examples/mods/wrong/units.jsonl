@@ -1,0 +1,2 @@
+{"key":"core:ranger-unit","hp":990}
+{"key":"wrong:ghost","extends":"core:ranger-unit","trainAt":"wrong:missing"}

@@ -23,10 +23,10 @@ impl Site {
     }
 }
 impl Sim {
-    pub fn placement(&self, r: &Rules, k: usize, p: P, vertical: bool) -> Answer {
+    pub fn placement(&self, r: &Rules, k: Building, p: P, vertical: bool) -> Answer {
         crate::probe::Placement::test_site(self, r, k, p, vertical)
     }
-    fn erect(&mut self, r: &Rules, k: usize, p: P, vertical: bool) -> Result<u32, &'static str> {
+    fn erect(&mut self, r: &Rules, k: Building, p: P, vertical: bool) -> Result<u32, &'static str> {
         self.placement(r, k, p, vertical)?;
         let d = &r.buildings[k];
         self.s.gold -= d.gold;
@@ -54,12 +54,12 @@ impl Sim {
         self.field.rebuild(&self.s, r);
         self.sound |= 1 << 3;
     }
-    pub fn build(&mut self, r: &Rules, k: usize, p: P, vertical: bool) -> Answer {
+    pub fn build(&mut self, r: &Rules, k: Building, p: P, vertical: bool) -> Answer {
         let id = self.erect(r, k, p, vertical)?;
         self.placed(r, id);
         Ok(())
     }
-    pub fn rampart(&mut self, r: &Rules, k: usize, p: P, q: P) -> Answer {
+    pub fn rampart(&mut self, r: &Rules, k: Building, p: P, q: P) -> Answer {
         if !matches!(k, WOOD | STONE) || !self.s.inside(q) || !self.s.inside(p) {
             return Err("请选择墙体");
         }
@@ -142,7 +142,7 @@ impl Sim {
         let c = &r.studies.gate;
         let b = &self.s.sites[i];
         let hp = self.s.tech.max_hp(r, STONE);
-        if !self.s.sites.iter().any(|q| q.ready() && q.k == 3) {
+        if !self.s.sites.iter().any(|q| q.ready() && q.k == Building::BARRACKS) {
             return Err("需要先建成兵营");
         }
         if self.s.gold < c.gold || self.s.wood < c.wood {

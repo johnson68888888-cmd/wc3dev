@@ -44,9 +44,7 @@ func valid_home(x:Vector2)->bool:
 
 func map_act(id:String)->bool:
  if id=="new":
-  if not game.sim:
-   game.sim=ClassDB.instantiate("BastionSim")
-   game.sim.configure(FileAccess.get_file_as_string(root+"rules.json"),PackedFloat32Array(),PackedFloat32Array(),root)
+  if not game.sim and not game.load_catalog():return true
   region_select(region)
  elif not sheet_open:return false
  elif id=="back":sheet_open=false

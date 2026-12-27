@@ -18,7 +18,7 @@ impl State {
     pub fn valid_perches(&self, r: &Rules) -> bool {
         let mut used = std::collections::HashSet::new();
         for b in &self.sites {
-            if b.k >= r.buildings.len() || b.crew.len() > self.tech.seats(r, b.k) {
+            if b.k.index() >= r.buildings.len() || b.crew.len() > self.tech.seats(r, b.k) {
                 return false;
             }
             for u in &b.crew {
@@ -26,7 +26,7 @@ impl State {
                     || u.id > self.next_id
                     || !used.insert(u.id)
                     || !u.alive()
-                    || u.k >= r.units.len()
+                    || u.k.index() >= r.units.len()
                     || !u.ally()
                     || !r.units[u.k].veteran(u.k)
                     || u.max <= 0.
@@ -165,7 +165,7 @@ impl Sim {
             sentry.yaw = u.pos.aim(self.s.units[k].pos);
             sentry.swing = self.s.step;
             sentry.cool = self.s.step + ticks(stats.rate);
-            let mut launch = crate::combat::Launch::soldier(u, stats);
+            let mut launch = crate::combat::Launch::soldier(u, stats, d);
             launch.perch = y;
             self.fire(r, d, k, launch);
         }

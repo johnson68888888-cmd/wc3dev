@@ -48,7 +48,7 @@ func place(k:int)->bool:
  if game.hud.tab!=0:
   action("tab0")
   await frames()
- if game.hud.building_more!=(k>10):
+ if game.hud.build_page!=floori(Ids.plans.find(k)/10.):
   action("catalog")
   await frames()
  action("build"+str(k))
@@ -73,14 +73,14 @@ func parade()->void:
   if absf(tree.p[0])<28 and tree.p[1]>-36 and tree.p[1]<4:tree.stock=0
  s.units=[]
  s.selected=0
- var lineup:Array=w.rules.buildings[18].train+w.rules.buildings[17].train
+ var lineup:Array=w.rules.buildings[Ids.site("lordAltar")].train+w.rules.buildings[Ids.site("mercenaryCamp")].train
  for i in lineup.size():
   var k:int=lineup[i]
   var d:Dictionary=w.rules.units[k]
   var u:=base.duplicate(true)
   s.next_id+=1
   u.id=s.next_id
-  u.k=k
+  u.k=d.uid
   u.max=d.hp
   u.hp=d.hp
   u.selected=true
@@ -109,9 +109,9 @@ func parade()->void:
   await frames()
  check(game.hud.roster_page==3,"stable roster pages")
  await shot("hire-roster-last")
- action("roster101")
+ action("roster"+str(Ids.unit("hire-arcane-lord")))
  await frames()
- check(game.s.count==1 and game.s.unit.k==101,"filter by contract")
+ check(game.s.count==1 and game.s.unit.k==Ids.unit("hire-arcane-lord"),"filter by contract")
  for z in [62.,118.]:await centre(center,z)
  await centre(center-Vector2(0,10.4),30.)
  await shot("hire-lords")
@@ -123,7 +123,7 @@ func exercise()->void:
   check(false,"restore cleared realm")
   return
  await frames()
- if not await place(18):return
+ if not await place(Ids.site("lordAltar")):return
  var w=game.world
  var b:Dictionary=game.selected()
  check(game.s.contracts.list.size()==16,"pact titles")
@@ -136,29 +136,29 @@ func exercise()->void:
  await shot("hire-temple")
  action("pactcaldera")
  await frames()
- action("train86")
+ action("train"+str(Ids.unit("hire-colossus")))
  await frames()
- check(86. in game.s.contracts.capped,"unique queue")
+ check(float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"unique queue")
  check(game.save_game(),"save pact")
  await shot("hire-thread")
  action("cancel")
  await frames()
- check(not 86. in game.s.contracts.capped,"released contract")
+ check(not float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"released contract")
  hotkey(KEY_F9)
  await frames()
  await play(20*int(w.rules.units[86].seconds)+5)
- check(not game.sim.batch(86).is_empty() and 86. in game.s.contracts.capped,"summon after load")
- if not await place(17):return
+ check(not game.sim.batch(Ids.unit("hire-colossus")).is_empty() and float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"summon after load")
+ if not await place(Ids.site("mercenaryCamp")):return
  check(game.s.contracts.list.size()==21,"outpost titles")
  for tag in ["warden-lodge","sky-hive","court-temple","arcane-college","mercenary-hall"]:
   action("pact"+tag)
   await frames()
   check(game.hud.allegiance==tag,tag)
- action("train65")
+ action("train"+str(Ids.unit("hire-hammer-guard")))
  await frames()
  await shot("hire-lodge")
  await play(204)
- check(not game.sim.batch(65).is_empty(),"hammer contract")
+ check(not game.sim.batch(Ids.unit("hire-hammer-guard")).is_empty(),"hammer contract")
  await shot("hire-soldier")
  await parade()
 

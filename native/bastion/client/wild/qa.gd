@@ -7,7 +7,7 @@ func duel(index:int)->bool:
  action("matchup"+str(index))
  await frames()
  if index==1:await shot("wild-choose")
- action("drill7")
+ action("drill"+str(Ids.unit("iron-guard")))
  for i in 100:
   await frames(1)
   if game.mode=="battle":break
@@ -37,14 +37,14 @@ func spell(index:int,slot:int,ally:bool)->void:
  s.units=[boss]
  s.hero=null
  s.leader=JSON.parse_string(clean).state.leader
- s.matchup=0
+ s.matchup="core:none"
  s.cues=[]
  s.step=0
  s.selected=0
  s.wave.next=120 if ally else 80000
  s.tactics=JSON.parse_string(clean).state.tactics
- var k:int=([87,89] if ally else [36,37])[index-1]
- boss.k=k
+ var k:int=([Ids.unit("hire-caldera"),Ids.unit("hire-crown-stag")] if ally else [Ids.unit("visitor-caldera"),Ids.unit("visitor-crown-stag")])[index-1]
+ boss.k=w.rules.units[k].uid
  boss.side=0 if ally else 1
  boss.yaw=0.
  boss.swing=0
@@ -54,8 +54,9 @@ func spell(index:int,slot:int,ally:bool)->void:
  boss.hold=true
  boss.hit=0
  boss.cool=400
- unit.k=10 if ally else 0
- unit.scale=w.rules.units[unit.k].scale[0]
+ var other:Dictionary=w.rules.units[Ids.unit("walker-a") if ally else Ids.unit("ranger-unit")]
+ unit.k=other.uid
+ unit.scale=other.scale[0]
  unit.condition.drain=0.
  unit.side=1 if ally else 0
  unit.stun=800
@@ -83,7 +84,7 @@ func spell(index:int,slot:int,ally:bool)->void:
   s.units.append(u)
  var options:=[500,500,500]
  options[slot]=0
- s.wilderness=[{"id":boss.id,"kind":index,"round":slot,"ready":options}]
+ s.wilderness=[{"id":boss.id,"kind":w.rules.units[k].wild,"round":slot,"ready":options}]
  if not write_fixture(data):
   check(false,"fixture "+key)
   return

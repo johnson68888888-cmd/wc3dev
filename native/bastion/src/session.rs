@@ -9,10 +9,10 @@ pub struct Session {
     pub(crate) view: View,
 }
 impl Session {
-    pub fn new(table: &str, trees: &[f32], terrain: &[f32], data: PathBuf) -> Self {
+    pub fn new(content: &crate::Catalog, trees: &[f32], terrain: &[f32], data: PathBuf) -> Self {
         let forest = trees.as_chunks::<2>().0.iter().map(|q| P(q[0], q[1])).filter(|p| p.in_grid(ARENA)).collect();
         let game = Sim { terrain: terrain.to_vec(), forest, data, ..Sim::default() };
-        Self { game, rules: std::sync::Arc::new(Rules::read(table)), view: View::default() }
+        Self { game, rules: content.rules.clone(), view: View::default() }
     }
     pub fn begin(&mut self, seed: u32, level: f32, mass: bool) {
         self.game.start(&self.rules, seed, level, mass);
@@ -26,11 +26,11 @@ impl Session {
         true
     }
     pub fn trial(&mut self, k: usize) {
-        self.game.trial(&self.rules, k);
+        self.game.trial(&self.rules, UnitKind::at(k));
         self.sync()
     }
     pub fn encounter(&mut self, k: usize, kind: u8) {
-        self.game.encounter(&self.rules, k, kind);
+        self.game.encounter(&self.rules, UnitKind::at(k), crate::wild::Aspect::from_menu(kind));
         self.sync()
     }
     pub fn command(&mut self, text: &str) -> Result<(), &'static str> {
@@ -39,7 +39,7 @@ impl Session {
         Ok(())
     }
     pub fn check_site(&self, key: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
-        self.game.placement(&self.rules, key, P(x, z), vertical)
+        self.game.placement(&self.rules, Building::at(key), P(x, z), vertical)
     }
     pub fn profile(&mut self, on: bool) {
         self.game.timings.record(on)

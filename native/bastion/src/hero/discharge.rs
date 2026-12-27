@@ -58,7 +58,7 @@ impl Sim {
         self.weapon_wave(r, j, i, m.damage);
     }
     pub(super) fn gear_cleave(&mut self, r: &Rules, p: P, j: usize, m: Missile) {
-        if m.kind as usize == HERO {
+        if m.kind == Projectile::Unit(HERO) {
             return;
         }
         let d = &r.stores.legends;

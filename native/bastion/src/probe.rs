@@ -68,15 +68,15 @@ pub fn pick_actor(units: impl Iterator<Item = Capsule>, eye: Vec3, ray: Vec3, pa
 }
 
 pub trait Placement {
-    fn permit(&self, r: &Rules, k: usize) -> Answer;
+    fn permit(&self, r: &Rules, k: Building) -> Answer;
     fn owns(&self, p: P, r: &Rules) -> bool;
     fn board(&self) -> Option<&Board>;
     fn blocked(&self, i: usize) -> bool;
     fn live(&self) -> impl Iterator<Item = (P, bool)>;
     fn wood_at(&self, p: P, r: &Rules) -> bool;
     fn wet(&self, p: P) -> bool;
-    fn test_site(&self, r: &Rules, k: usize, p: P, vertical: bool) -> Answer {
-        if k == CC || k >= r.buildings.len() {
+    fn test_site(&self, r: &Rules, k: Building, p: P, vertical: bool) -> Answer {
+        if k == CC || k.index() >= r.buildings.len() {
             return Err("无法建造");
         }
         let d = &r.buildings[k];
@@ -113,7 +113,7 @@ pub trait Placement {
     }
 }
 impl Placement for Sim {
-    fn permit(&self, r: &Rules, k: usize) -> Answer {
+    fn permit(&self, r: &Rules, k: Building) -> Answer {
         self.s.contract_building(r, k)?;
         self.affordable(&r.buildings[k])
     }
@@ -188,7 +188,7 @@ impl Survey {
         self.heights.clone_from(terrain);
         self.lots.clone_from(lots);
         self.permits.clear();
-        self.permits.extend((0..r.buildings.len()).map(|k| g.permit(r, k)));
+        self.permits.extend((0..r.buildings.len()).map(|k| g.permit(r, Building::at(k))));
         self.zones.clear();
         self.zones.extend(g.s.sites.iter().filter(|b| b.ready()).map(|b| (b.p, g.s.tech.design(r, b.k).zone.powi(2))));
         let (radius, limit, _, _) = g.s.tech.design(r, MILL).saw;
@@ -196,8 +196,8 @@ impl Survey {
     }
 }
 impl Placement for Survey {
-    fn permit(&self, _: &Rules, k: usize) -> Answer {
-        self.permits.get(k).copied().unwrap_or(Err("无法建造"))
+    fn permit(&self, _: &Rules, k: Building) -> Answer {
+        self.permits.get(k.index()).copied().unwrap_or(Err("无法建造"))
     }
     fn owns(&self, p: P, _: &Rules) -> bool {
         self.zones.iter().any(|&(q, d)| p.dist2(q) <= d)

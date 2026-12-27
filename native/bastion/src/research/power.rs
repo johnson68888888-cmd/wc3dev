@@ -1,9 +1,9 @@
 //! Building weapons and shot-specific studies. Towers retain their own targeting and volley clocks.
 use super::*;
 use crate::combat::Launch;
-pub const TOWER_SHOT: u8 = 20;
-pub const FROST_BOLT: u8 = 17;
-pub const DEEP_FROST: u8 = 18;
+pub const TOWER_SHOT: Projectile = Projectile::Tower;
+pub const FROST_BOLT: Projectile = Projectile::Frost;
+pub const DEEP_FROST: Projectile = Projectile::DeepFrost;
 impl Sim {
     pub fn battery(&mut self, r: &Rules, i: usize) {
         let b = &self.s.sites[i];
@@ -32,8 +32,8 @@ impl Sim {
             DEEP_FROST
         } else if b.k == FROST {
             FROST_BOLT
-        } else if b.k == 8 && tech.level(8) > 0 {
-            19
+        } else if b.k == Building::CATAPULT && tech.level(Building::CATAPULT) > 0 {
+            Projectile::Incendiary
         } else {
             TOWER_SHOT
         };
@@ -90,26 +90,38 @@ impl Knowledge {
         u.asleep = false;
         let d = &r.units[u.k];
         let mut bonus = u.armor_extra(r, tick);
-        if m.kind == 2 && self.active(PIERCE) {
+        if m.kind == Projectile::Snipe && self.active(PIERCE) {
             bonus = (bonus - r.studies.fx.pierce.armor).max(-d.armor)
         }
         u.wound(r, tick, r.damage(m.damage, m.attack, d, bonus), false);
         match m.kind {
-            0 if self.active(BARB) => u.barb = tick + ticks(r.studies.fx.barb.time),
-            3 | 4 | 19 => u.burn = ticks(r.burn.dur),
+            Projectile::Bolt if self.active(BARB) => u.barb = tick + ticks(r.studies.fx.barb.time),
+            Projectile::Flame | Projectile::Mortar | Projectile::Incendiary => u.burn = ticks(r.burn.dur),
             FROST_BOLT => u.frost = tick + ticks(r.studies.shots.frost_time),
             DEEP_FROST => u.winter = tick + ticks(r.studies.shots.frost_time),
             _ => {}
         }
         if !u.alive() {
-            u.ash = self.active(OIL) && matches!(m.kind, 3 | 4 | 16..=19 | TOWER_SHOT);
+            u.ash = self.active(OIL)
+                && matches!(
+                    m.kind,
+                    Projectile::Flame
+                        | Projectile::Mortar
+                        | Projectile::Acid
+                        | Projectile::Unit(ELITE | CHAMPION)
+                        | Projectile::Arrow
+                        | Projectile::Frost
+                        | Projectile::DeepFrost
+                        | Projectile::Incendiary
+                        | Projectile::Tower
+                );
         }
         !u.alive()
     }
 }
 impl Sim {
     pub fn hunt_target(&self, r: &Rules, p: P) -> u32 {
-        let taunt = if self.s.tech.active(SHIELD) { r.studies.fx.shield.taunt } else { r.units[1].taunt };
+        let taunt = if self.s.tech.active(SHIELD) { r.studies.fx.shield.taunt } else { r.units[UnitKind::GUARD].taunt };
         let range = r.zombie.sol_range * self.s.weather(r).z_see;
         let mut closest = range.powi(2);
         let mut best = taunt.powi(2);
@@ -119,7 +131,7 @@ impl Sim {
             let u = &self.s.units[i];
             if u.ally() && u.alive() && u.id != self.near.cloaked {
                 let d = p.dist2(u.pos);
-                let lure = if u.k == 1 {
+                let lure = if u.k == UnitKind::GUARD {
                     taunt
                 } else if r.units[u.k].contract {
                     r.units[u.k].taunt

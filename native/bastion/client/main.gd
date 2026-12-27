@@ -1,11 +1,12 @@
 # One 20 Hz authoritative clock. Rendering may interpolate, but never advances a separate world.
 extends "res://stream.gd"
+const Ids=preload("res://identity.gd")
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
  live_qa=args.has("thread") or args.has("campaign")
- if qa:slot=args[1].path_join("qa-save.v4")
- var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"rules.json"))
+ if qa:slot=args[1].path_join("qa-save.v5")
+ if not load_catalog():return
  levels=catalog.levels
  hud.sheet_maps=catalog.maps
  for u in catalog.units:unit_names.append(u.name)
@@ -14,6 +15,10 @@ func _ready()->void:
  add_child(layer)
  layer.add_child(hud)
  hud.setup(self,folder)
+ if sim.problems()!="":
+  print(sim.problems())
+  hud.say(sim.problems().get_slice("\n",0))
+  hud.expire=Time.get_ticks_msec()+9000
  controls.game=self
  controls.ui=hud
  get_tree().auto_accept_quit=false
@@ -29,11 +34,32 @@ func _ready()->void:
   if args.has("orders"):script_path="res://tactics/qa.gd"
   if args.has("hires"):script_path="res://frontier/hire_qa.gd"
   if args.has("posts"):script_path="res://frontier/qa.gd"
+  if args.has("modcheck"):script_path="res://mod_qa.gd"
   if args.has("perf"):script_path="res://profile.gd"
   if args.has("thread"):script_path="res://thread_qa.gd"
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])
+
+func load_catalog()->bool:
+ sim=ClassDB.instantiate("BastionSim")
+ var root:=ProjectSettings.globalize_path("res://")
+ var mods:=root.path_join("../mods").simplify_path()
+ var data:String=sim.catalog(folder,mods)
+ if data.is_empty():
+  var fatal:=Label.new()
+  fatal.text="游戏数据加载失败\n"+sim.problems()
+  fatal.position=Vector2(45,74)
+  add_child(fatal)
+  push_error(sim.problems())
+  set_process(false)
+  set_process_input(false)
+  if qa:get_tree().quit(1)
+  return false
+ catalog=JSON.parse_string(data)
+ Ids.load_rows(catalog)
+ sim.configure(PackedFloat32Array(),PackedFloat32Array(),folder)
+ return true
 
 func close()->void:
  if mode=="battle" and not dialog and not qa:
@@ -65,8 +91,8 @@ func open_game(id:String)->void:
  if not world:
   world=World.new()
   add_child(world)
-  world.prepare(folder)
-  sim=world.sim
+  if not sim and not load_catalog():return
+  world.prepare(folder,sim,catalog)
  if not qa or live_qa or threaded:
   if not await launch_world(mission(id)):
    if from_dialog and world:
@@ -128,7 +154,7 @@ func enter()->void:
  world.camera_update()
  hud.roster_page=0
  hud.tab=0
- hud.building_more=false
+ hud.build_page=0
  hud.minimum=0
  hud.bag_page=0
  hud.topic=0
@@ -202,7 +228,7 @@ func refresh(force:=false,packet:=false)->void:
 
 func selection_tab()->void:
  var b:=selected()
- if not b.is_empty() and b.k==15:
+ if not b.is_empty() and b.k==Ids.site("shop"):
   hud.tab=4
   return
  if hud.picked_hero():

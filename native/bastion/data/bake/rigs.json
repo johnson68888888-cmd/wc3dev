@@ -1,0 +1,139 @@
+[
+  {
+    "name": "ranger",
+    "restH": 1.7812842576652987,
+    "clips": ["Idle", "Walk", "Attack", "Cast", "Hit", "Die"],
+    "perSc": 1.98,
+    "bodyGlow": 3,
+    "glowGain": 0.3,
+    "props": [
+      {
+        "bone": "hand_l",
+        "up": [-0.99, 0.02, -0.13],
+        "front": [0.12, -0.3, -0.95],
+        "pos": [0.01, 0.08, 0.015],
+        "scale": 1,
+        "glow": 3.6
+      }
+    ],
+    "upper": {},
+    "upperOnly": ["Cast"],
+    "walk": { "clip": "Walk", "natural": 3.55, "min": 0.7, "max": 1.8 },
+    "moving": 0.7,
+    "speedEase": 8,
+    "attack": { "hit": 1.06, "lead": 0.14, "fresh": 0.35, "catchUp": 12, "minRate": 0.35 },
+    "hit": { "window": 0.15, "hold": 0.65, "gap": 1.2 },
+    "fade": { "strike": 0.09, "cast": 0.1, "other": 0.15 },
+    "casts": {
+      "4": { "clip": "Cast", "start": 1.38, "speed": 2.36 },
+      "5": { "clip": "Cast", "start": 1.44, "speed": 2.3 },
+      "6": { "clip": "Cast", "start": 1.1, "speed": 2.5 },
+      "16": { "clip": "Cast", "start": 1, "speed": 1.12 }
+    }
+  },
+  {
+    "name": "iron-guard",
+    "restH": 1.9214174642684358,
+    "clips": ["Idle", "Walk", "Attack", "Slam", "Cast", "Hit", "Die"],
+    "perSc": 2.02,
+    "bodyGlow": 2.8,
+    "glowGain": 0.25,
+    "props": [
+      {
+        "bone": "hand_r",
+        "up": [0.95, 0.22, 0.22],
+        "front": [-0.24, 0.04, 0.97],
+        "pos": [-0.01, 0.085, 0.015],
+        "scale": 1,
+        "glow": 3
+      },
+      {
+        "bone": "forearm_l",
+        "up": [-0.99, -0.05, 0.06],
+        "front": [-0.08, 0.52, -0.85],
+        "pos": [-0.01, 0.18, -0.11],
+        "scale": 0.95,
+        "glow": 3
+      }
+    ],
+    "upper": {},
+    "upperOnly": ["Cast"],
+    "walk": { "clip": "Walk", "natural": 2.54, "min": 0.65, "max": 1.8 },
+    "moving": 0.8,
+    "speedEase": 8,
+    "attack": { "hit": 0.75, "lead": 0.1, "fresh": 0.25, "catchUp": 12, "minRate": 0.35 },
+    "hit": { "window": 0.15, "hold": 0.65, "gap": 1.2 },
+    "fade": { "strike": 0.09, "cast": 0.1, "other": 0.16 },
+    "casts": {
+      "7": { "clip": "Slam", "start": 0.2, "speed": 1.9 },
+      "8": { "clip": "Cast", "start": 0.3, "speed": 2.25 },
+      "9": { "clip": "Cast", "start": 0.36, "speed": 2 },
+      "16": { "clip": "Slam", "start": 0.1, "speed": 0.7 }
+    }
+  },
+  {
+    "name": "blademaster",
+    "restH": 1.9018378848225015,
+    "clips": ["Idle", "Walk", "Attack", "Spin", "Cast", "Hit", "Die"],
+    "perSc": 2.02,
+    "bodyGlow": 3.2,
+    "glowGain": 0.3,
+    "stealth": true,
+    "props": [
+      {
+        "bone": "hand_r",
+        "up": [0.974, 0.185, -0.132],
+        "front": [0.126, 0.042, 0.991],
+        "pos": [0, 0.104, 0.028],
+        "scale": 1,
+        "glow": 3.8
+      }
+    ],
+    "upper": {},
+    "upperOnly": ["Cast"],
+    "walk": { "clip": "Walk", "natural": 4.35, "min": 0.7, "max": 1.9 },
+    "moving": 0.7,
+    "speedEase": 9,
+    "attack": { "hit": 0.73, "lead": 0.1, "fresh": 0.2, "catchUp": 12, "minRate": 0.32 },
+    "hit": { "window": 0.15, "hold": 0.65, "gap": 1.2 },
+    "fade": { "strike": 0.08, "cast": 0.09, "other": 0.14 },
+    "casts": {
+      "10": { "clip": "Cast", "start": 0.07, "speed": 1.8 },
+      "11": { "clip": "Cast", "start": 1.1, "speed": 3 },
+      "12": { "clip": "Spin", "start": 0.3, "speed": 2.2, "loop": true },
+      "16": { "clip": "Cast", "start": 0.5, "speed": 1.05 }
+    }
+  },
+  {
+    "name": "frost-knight",
+    "restH": 2.1999829276556544,
+    "clips": ["Idle", "Walk", "WalkFast", "Attack", "Hit", "Slam", "Die", "Snap"],
+    "perSc": 2.04,
+    "bodyGlow": 3.2,
+    "glowGain": 0.25,
+    "props": [
+      {
+        "bone": "hand_r",
+        "up": [0.105, -0.099, -0.99],
+        "front": [0.855, -0.5, 0.141],
+        "pos": [0.06, 0.087, -0.015],
+        "scale": 1.06,
+        "glow": 3.5
+      }
+    ],
+    "upper": {},
+    "upperOnly": ["Snap"],
+    "walk": { "clip": "WalkFast", "natural": 3.71, "min": 0.6, "max": 1.5 },
+    "moving": 0.8,
+    "speedEase": 8,
+    "attack": { "hit": 0.56, "lead": 0.08, "fresh": 0.2, "catchUp": 12, "minRate": 0.3 },
+    "hit": { "window": 0.15, "hold": 0.7, "gap": 1.2 },
+    "fade": { "strike": 0.09, "cast": 0.1, "other": 0.16 },
+    "casts": {
+      "13": { "clip": "Slam", "start": 0.38, "speed": 2 },
+      "14": { "clip": "Snap", "start": 0.32, "speed": 1 },
+      "15": { "clip": "Snap", "start": 0.24, "speed": 1 },
+      "16": { "clip": "Slam", "start": 0.1, "speed": 0.9 }
+    }
+  }
+]

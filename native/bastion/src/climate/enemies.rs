@@ -30,7 +30,7 @@ impl Sim {
         }
     }
     pub fn spit(&mut self, r: &Rules, u: &mut Body) {
-        let d = &r.units[SPITTER];
+        let d = &r.units[u.k];
         if let Some(&index) = self.near.ids.get(&u.victim) {
             let victim = self.s.units[index];
             if !victim.alive() || !victim.ally() {
@@ -51,7 +51,7 @@ impl Sim {
                 fired: tick,
                 id: u.victim,
                 attack: d.attack,
-                kind: SPITTER as u8,
+                kind: Projectile::Acid,
                 damage: d.damage * self.s.rage(r) * (1. + u.growth * r.wave.dmg_per_wave),
                 critical: false,
                 splash: 0.,
@@ -71,7 +71,8 @@ impl Sim {
             if self.s.rand() < stats.evade {
                 return;
             }
-            let factor = if u.k == 1 && self.s.tech.active(SHIELD) { r.studies.fx.shield.shot } else { 1. };
+            let factor =
+                if u.k == UnitKind::GUARD && self.s.tech.active(SHIELD) { r.studies.fx.shield.shot } else { 1. };
             self.s.units[i].hp -= r.damage(m.damage * factor, m.attack, d, stats.armor - d.armor);
             self.s.units[i].hit = self.s.step;
         }

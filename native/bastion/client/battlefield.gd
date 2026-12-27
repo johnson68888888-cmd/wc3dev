@@ -1,5 +1,6 @@
 # Only draw state crosses this boundary. One batch per material and detail level.
 extends "res://world/roster.gd"
+const Ids=preload("res://identity.gd")
 const Field=preload("res://world/surface.gd")
 const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
@@ -35,19 +36,19 @@ var last_sound:=[]
 var muted:=false
 var cut:=PackedInt32Array()
 
-func prepare(dir:String)->void:
+func prepare(dir:String,session,catalog:Dictionary)->void:
+ sim=session
  folder=dir
  meshes=read_json("geometry")
- rules=read_json("rules")
+ rules=catalog
  prepare_army(self)
- sim=ClassDB.instantiate("BastionSim")
  world_h=FileAccess.get_file_as_bytes(folder+"terrain.bin").to_float32_array()
  var trunks:=PackedFloat32Array()
  for t in read_json("forest")[1]:
   if not t[5]:
    trunks.append(t[0])
    trunks.append(t[2])
- sim.configure(FileAccess.get_file_as_string(folder+"rules.json"),trunks,world_h,ProjectSettings.globalize_path(folder))
+ sim.configure(trunks,world_h,ProjectSettings.globalize_path(folder))
  cam.fov=48
  cam.far=530
  cam.near=.45
@@ -158,7 +159,7 @@ func troops()->void:
  for k in sim.active_batches():
   var buf:PackedFloat32Array=sim.batch(k)
   if buf.is_empty():continue
-  if rules.units[k].get("wild",0)>0:visual.actor_marks(k,buf)
+  if rules.units[k].wild!="core:none":visual.actor_marks(k,buf)
   for part in roster[k][lod]:
    if not squads.has(part):ensure_part(self,k,part)
    upload(squads[part],buf)
@@ -224,10 +225,11 @@ func tiny_map()->void:
 func plan(k:int,tier:=0)->Array:
  var d:Dictionary=rules.buildings[k]
  var key:String=d.key
- if tier>0 and k in [1,8]:key+="2"
- if blueprints.has(key):return blueprints[key]
+ if tier>0 and k in [Ids.site("house"),Ids.site("catapult")]:key+="2"
+ var cached:String=d.uid+"|"+key
+ if blueprints.has(cached):return blueprints[cached]
  var mat:=StandardMaterial3D.new()
- mat.albedo_texture=picture(key)
+ mat.albedo_texture=mod_image(self,d.texture) if d.has("texture") else picture(key)
  mat.roughness_texture=tex(key+"MetallicRoughness-1")
  mat.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
  mat.metallic_texture=mat.roughness_texture
@@ -237,7 +239,7 @@ func plan(k:int,tier:=0)->Array:
  mat.normal_texture=tex(key+"Normal-2")
  var ratio:float=d.height/meshes[key].max[1] if d.key==key else 1.
  var pair:=[mesh_for(key),mesh_for(key+"-far"),mat,ratio]
- blueprints[key]=pair
+ blueprints[cached]=pair
  return pair
 
 func buildings(list:Array)->void:
@@ -251,13 +253,13 @@ func buildings(list:Array)->void:
   live[b.id]=true
   var place:MeshInstance3D=sites[b.id]
   place.mesh=v[int(zoom>60.)]
-  if b.k in [17.,18.]:halls.attach(place,v[2],b)
+  if int(b.k) in Ids.halls:halls.attach(place,v[2],b)
   else:
    halls.release(place)
    place.material_override=v[2]
   place.position=Vector3(b.x,b.y,b.z)
   var height:=1.
-  if b.tier and b.k==4:height=rules.designs[b.k][b.tier-1].height/rules.buildings[b.k].height
+  if b.tier and b.k==Ids.site("tower"):height=rules.designs[b.k][b.tier-1].height/rules.buildings[b.k].height
   place.rotation.y=PI*.5 if b.vertical else 0.
   place.scale=Vector3(1.,height*(.19+.81*b.progress),1.)*v[3]
  for id in sites.keys():
@@ -267,8 +269,8 @@ func buildings(list:Array)->void:
    sites.erase(id)
 
 func preview(k:int,p:Vector2,valid:bool,vertical:=false)->void:
- ghost.visible=k>0
- if k<=0:return
+ ghost.visible=k>=0
+ if k<0:return
  var v:=plan(k)
  ghost.mesh=v[0]
  ghost.rotation.y=PI*.5 if vertical else 0.

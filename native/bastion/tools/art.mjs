@@ -1,22 +1,23 @@
 // Offline conversion of existing meshes, portraits, field textures and short sound effects.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync as copy, existsSync, readFileSync as read, writeFileSync as write } from 'node:fs';
+import { copyFileSync as copy, existsSync, mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
-import './rules.mjs';
-import './atlas.mjs';
 import { colossi } from './colossi.mjs';
 import { visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
 
 const src = 'games/bastion3d/src/assets/';
 const dst = 'native/bastion/out/data/';
+mkdirSync(dst, { recursive: true });
 destination(dst);
-const rules = JSON.parse(read(`${dst}rules.json`));
-rules.maps = JSON.parse(read(`${dst}maps.json`));
-await outposts(rules, dst);
-const rigs = JSON.parse(read(`${dst}rigs.json`));
-const gear = [['ranger-bow'], ['iron-hammer', 'iron-shield'], ['blade-sword'], ['frost-sword']];
+const baker = (name) => JSON.parse(read(`native/bastion/data/bake/${name}.json`));
+const rows = (name) => read(`native/bastion/data/core/${name}.jsonl`, 'utf8').trim().split('\n').map(JSON.parse);
+const rules = Object.fromEntries(rows('rules').map((row) => [row.key.slice(5), row.value]));
+const troops = new Map(rows('units').map((row) => [row.art, row]));
+const roster = baker('actors');
+await outposts(rows('maps'), rules.frontier.label, baker('outposts'));
+const rigs = new Map(baker('rigs').map((r) => [r.name, r]));
 function bake(key, part, ix, m) {
   const clips = ['Walk', 'Attack', 'Die', 'Idle', ...(m.casts ?? [])];
   emit(key, part, ix, clips.length * 20, (cb) => sample(m, clips, 20, cb));
@@ -43,26 +44,26 @@ async function equip(m, spec, prop) {
   finish(prop, 'props', spec.glow);
   texture(`props/${prop}/BaseColor-2.webp`, prop, 512);
 }
-for (const [i, u] of rules.units.entries()) {
-  if (u.lord || i === 24) continue;
-  const key = u.key;
+for (const key of roster.basic) {
+  const u = troops.get(key);
   const m = await getModel(`models/${key}`);
-  const hero = i >= 6 && i < 10;
+  const hero = u.hero;
   const lod = `${src}models/${key}.lod`;
   if (hero) {
-    const spells = rules.champion.spells.slice((i - 6) * 5, (i - 5) * 5).filter((s) => s.animation);
+    const spells = hero.skills
+      .map((id) => rules.champion.spells.find((row) => row.key === id))
+      .filter((s) => s.animation);
     m.casts = [...new Set(spells.map((s) => s.animation.clip))];
-    for (const s of spells) {
-      const { animation: a } = s;
-      a.base = 80 + 20 * m.casts.indexOf(a.clip);
-      a.length = m.animations.find((c) => c.name === a.clip).duration;
+    for (const { animation: a } of spells) {
+      const length = m.animations.find((c) => c.name === a.clip).duration;
+      if (a.base !== 80 + 20 * m.casts.indexOf(a.clip) || Math.abs(length - a.length) > 0.00001)
+        throw Error(`Stale timing for ${key} ${a.clip}`);
     }
   }
-  u.gear = hero ? gear[i - 6] : [];
-  for (const [k, prop] of u.gear.entries()) await equip(m, rigs[i - 6].props[k], prop);
+  for (const [k, prop] of u.gear.entries()) await equip(m, rigs.get(key).props[k], prop);
   bake(key, m.parts[0], !hero && existsSync(lod) ? read(lod) : null, m);
-  u.height = geom[key].max[1] + 0.23;
-  if (hero || u.glow) finish(key, 'units', hero ? rigs[i - 6].bodyGlow : u.glow);
+
+  if (hero || u.glow) finish(key, 'units', hero ? rigs.get(key).bodyGlow : u.glow);
   for (const level of ['mass', 'horizon']) {
     const ix = forms.get(`${key}-${level}`);
     if (ix) bake(`${key}-${level}`, m.parts[0], ix, m);
@@ -97,9 +98,9 @@ emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
   }),
 );
 texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
-rules.champion.jaw = jaw;
-await colossi(rules);
-await visitors(rules, dst);
+if (jaw.length !== rules.champion.jaw.length) throw Error('Missing dragon frames');
+await colossi([...troops.values()].filter((u) => u.lord).map((u) => ({ id: u.art, clips: u.lord.clips })));
+await visitors(troops, roster.media, rules.wild.stag, dst);
 const pine = await getModel('models/fir');
 for (const [i, part] of pine.parts.entries()) {
   const bounds = new T.Box3().setFromObject(part);
@@ -138,7 +139,7 @@ for (const atlas of ['combat', 'calamity', 'casts'])
     ],
     { windowsHide: true },
   );
-for (const key of [...rules.buildings.map((site) => site.key), 'house2', 'catapult2']) {
+for (const key of [...rows('buildings').map((site) => site.art), 'house2', 'catapult2']) {
   const m = await getModel(`buildings/${key}`);
   emit(key, m.parts[0], null, 0);
   const level = read(`${src}buildings/${key}.lod`);
@@ -152,7 +153,6 @@ for (const key of [...rules.buildings.map((site) => site.key), 'house2', 'catapu
   for (const suffix of ['Normal-2', 'MetallicRoughness-1'])
     copy(`art/buildings/${key}/${suffix}.webp`, `${dst + key + suffix}.webp`);
 }
-write(`${dst}rules.json`, JSON.stringify(rules));
 write(`${dst}geometry.json`, JSON.stringify(geom));
 for (const name of [
   'portraits-units',
@@ -188,7 +188,7 @@ for (const file of [
   'splat.bin',
 ])
   copy(`shots/duel/data/${file}`, dst + file);
-for (const [key, [start, len]] of Object.entries(JSON.parse(read(`${dst}sounds.json`)))) {
+for (const [key, [start, len]] of Object.entries(baker('sounds'))) {
   execFileSync(
     'ffmpeg',
     [

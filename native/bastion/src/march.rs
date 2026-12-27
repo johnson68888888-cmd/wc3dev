@@ -141,7 +141,7 @@ impl Sim {
         if t >= u.due {
             u.due = t + 5 + u.id % 5;
             u.victim = self.hunt_target(r, u.pos);
-            if u.k == SPITTER {
+            if d.skill == crate::rules::Skill::Acid {
                 u.due = t + ticks(r.climate.spit.think);
                 if u.victim == 0
                     && let Some(j) = self.near.nearest(&self.s.units, u.pos, d.range, 0., true)
@@ -160,7 +160,7 @@ impl Sim {
         let soldier = target.is_some_and(|p| {
             u.pos.dist2(p) <= d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim)).powi(2)
         });
-        let site = if !soldier && u.k != SPITTER && self.field.dist[u.pos.cell()] <= 4 {
+        let site = if !soldier && d.skill != crate::rules::Skill::Acid && self.field.dist[u.pos.cell()] <= 4 {
             self.field.site_near(u.pos, d.body + r.zombie.reach_building)
         } else {
             0

@@ -22,19 +22,19 @@ enum Order {
         to: usize,
     },
     Build {
-        k: usize,
+        k: Building,
         p: P,
         #[serde(default)]
         vertical: bool,
     },
     Rampart {
-        k: usize,
+        k: Building,
         p: P,
         q: P,
     },
     Upgrade,
     Train {
-        k: usize,
+        k: UnitKind,
     },
     Cancel,
     Remove,
@@ -47,7 +47,7 @@ enum Order {
         add: bool,
     },
     Filter {
-        k: usize,
+        k: UnitKind,
     },
     All,
     Hero,
@@ -120,21 +120,19 @@ impl Sim {
         for k in &d.needs {
             if !self.s.sites.iter().any(|b| b.ready() && b.k == *k) {
                 return Err(match *k {
-                    4 => "需要先建好箭塔",
-                    10 => "需要先建好英雄祭坛",
+                    Building::TOWER => "需要先建好箭塔",
+                    Building::HERO_ALTAR => "需要先建好英雄祭坛",
                     _ => "需要先建好兵营",
                 });
             }
         }
-        if self.s.gold < d.gold {
-            return Err("金币不足");
+        match (self.s.gold < d.gold, self.s.wood < d.wood) {
+            (true, _) => Err("金币不足"),
+            (_, true) => Err("木材不足"),
+            _ => Ok(()),
         }
-        if self.s.wood < d.wood {
-            return Err("木材不足");
-        }
-        Ok(())
     }
-    fn train(&mut self, r: &Rules, k: usize) -> ResultText {
+    fn train(&mut self, r: &Rules, k: UnitKind) -> ResultText {
         let i = self.selected().ok_or("请先选择建筑")?;
         let b = &self.s.sites[i];
         if !b.ready() || !r.buildings[b.k].train.contains(&k) {
@@ -257,7 +255,7 @@ impl Sim {
             Gift { tier, pick } => return self.gift(r, tier, pick),
             Toggle { slot } => return self.toggle(r, slot),
             Cast { slot, p } => return self.cast(r, slot, p),
-            Filter { k } if k < r.units.len() => {
+            Filter { k } if k.index() < r.units.len() => {
                 for u in &mut self.s.units {
                     u.selected &= u.k == k
                 }
@@ -279,8 +277,23 @@ impl Sim {
         if self.s.end != 0 {
             return Err("战役已经结束");
         }
-        self.execute(r, serde_json::from_str(text).map_err(|_| "无效指令")?)?;
-        self.s.log.push((self.s.step, text.to_owned()));
+        let cmd: Order = serde_json::from_str(text)
+            .or_else(|_| r.keys.using(|| serde_json::from_str(text)))
+            .map_err(|_| "无效指令")?;
+        let key = match &cmd {
+            Order::Build { k, .. } | Order::Rampart { k, .. } => Some(r.keys.buildings.get(k.index())),
+            Order::Train { k } | Order::Filter { k } => Some(r.keys.units.get(k.index())),
+            _ => None,
+        };
+        let logged = if let Some(id) = key {
+            let mut record: serde_json::Value = serde_json::from_str(text).map_err(|_| "无效指令")?;
+            record["k"] = serde_json::json!(id.ok_or("无效单位或建筑")?);
+            record.to_string()
+        } else {
+            text.to_owned()
+        };
+        self.execute(r, cmd)?;
+        self.s.log.push((self.s.step, logged));
         Ok(())
     }
 }

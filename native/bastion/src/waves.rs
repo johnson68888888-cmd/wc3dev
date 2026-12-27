@@ -13,8 +13,14 @@ impl Sim {
         w.start = self.s.step;
         let last = w.number == r.waves;
         let size = &r.wave.size;
-        let base = if last { size.last } else { size.base + size.per_wave * w.number as f32 };
-        w.count = (base * self.s.difficulty).round() as u32;
+        let base = if let Some(plan) = r.plans.get(&w.number) {
+            plan.count as f32
+        } else if last {
+            size.last
+        } else {
+            size.base + size.per_wave * w.number as f32
+        };
+        w.count = ((base * self.s.difficulty).round() as u32).min(MAX_BODIES as u32);
         w.remaining = w.count;
         w.next = w.start + r.gap * HZ;
         if last {
@@ -35,10 +41,18 @@ impl Sim {
         }
         if w.remaining > 0 {
             let sp = &r.wave.spread;
-            let time = ticks(if w.number == r.waves { sp.last } else { sp.base + sp.per_wave * w.number as f32 });
-            let due = (((t - w.start + 1) * w.count) / time + 1).min(w.count);
+            let plan = r.plans.get(&w.number);
+            let time = ticks(if let Some(entry) = plan {
+                entry.spread
+            } else if w.number == r.waves {
+                sp.last
+            } else {
+                sp.base + sp.per_wave * w.number as f32
+            });
+            let due = ((u64::from(t - w.start + 1) * u64::from(w.count)) / u64::from(time) + 1).min(u64::from(w.count))
+                as u32;
             while self.s.wave.count - self.s.wave.remaining < due {
-                self.arrive(r, None);
+                self.arrive(r, plan.map(|v| v.unit));
                 self.s.wave.remaining -= 1;
             }
         }
@@ -47,7 +61,7 @@ impl Sim {
             self.s.wave.king_at = 0;
         }
     }
-    pub fn arrive(&mut self, r: &Rules, kind: Option<usize>) {
+    pub fn arrive(&mut self, r: &Rules, kind: Option<UnitKind>) {
         let n = self.s.wave.number;
         let side = (self.s.wave.direction + if n >= r.wave.two_sides_from && self.s.rand() > 0.5 { 2 } else { 0 }) % 4;
         let p = self.wave_point(r, side);
@@ -56,11 +70,11 @@ impl Sim {
         let k = if let Some(k) = kind {
             k
         } else if roll < fat {
-            13
+            UnitKind::FATTY
         } else if roll < fat + mix(&r.wave.runners, n) {
-            12
+            UnitKind::RUNNER
         } else {
-            10 + (self.s.rand() > 0.5) as usize
+            UnitKind::WALKERS[(self.s.rand() > 0.5) as usize]
         };
         let at = self.field.opening(p).unwrap_or(p);
         if self.s.units.len() < MAX_BODIES {
@@ -84,15 +98,15 @@ impl Sim {
             }
             self.changed = true;
             self.sound |= 1 << 5;
-            if b.k == 1 {
-                let n = if self.s.tech.active(crate::research::MILITIA) || self.s.tech.level(1) > 0 {
+            if b.k == Building::HOUSE {
+                let n = if self.s.tech.active(crate::research::MILITIA) || self.s.tech.level(Building::HOUSE) > 0 {
                     r.build.manor_zombies
                 } else {
                     r.build.house_zombies
                 };
                 for j in 0..n {
                     let a = j as f32 * 2.4;
-                    self.s.spawn(r, 10, b.p.offset(a.cos(), a.sin()), false);
+                    self.s.spawn(r, UnitKind::WALKER, b.p.offset(a.cos(), a.sin()), false);
                 }
             }
         }
@@ -116,7 +130,7 @@ impl Sim {
                         (u.pos, width),
                         self.s.step,
                         self.s.wave.number,
-                        self.s.hero.map(|h| h - HERO),
+                        self.s.hero.map(|h| h.hero_slot()),
                     );
                     self.s.kills += 1;
                     self.s.gold += r.units[u.k].gold;
@@ -130,7 +144,7 @@ impl Sim {
             u.age += 1;
             u.age <= ticks(if u.hero() { r.champion.body_t } else { r.zombie.corpse_t })
         });
-        if self.s.matchup > 0 {
+        if self.s.matchup.active() {
             if !live {
                 self.s.end = 1
             } else if self.s.soldier_count() == 0 {

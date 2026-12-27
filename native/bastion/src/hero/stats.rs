@@ -71,7 +71,7 @@ impl Sheet {
             }
         }
     }
-    fn summons(&mut self, r: &Rules, k: usize, mag: f32, h: &Champion) {
+    fn summons(&mut self, r: &Rules, k: UnitKind, mag: f32, h: &Champion) {
         let g = &r.champion.summon;
         let f = &r.champion.perks.ghoul_frenzy;
         let frenzy = self.has(Perk::GhoulFrenzy);
@@ -98,7 +98,7 @@ impl State {
     pub fn hero_sheet(&self, r: &Rules) -> Sheet {
         let Some(k) = self.hero else { return Sheet::default() };
         let h = &self.leader;
-        let a = &r.champion.kinds[k - HERO];
+        let a = &r.champion.kinds[k.hero_slot()];
         let pts = &r.champion.per_point;
         let mut gain = a.gain.map(|v| v * h.level.saturating_sub(1) as f32);
         let mods = &self.kit.mods;
@@ -126,7 +126,7 @@ impl State {
         d.mana += gain[2] * pts.mana;
         d.recovery += gain[2] * pts.mana_regen;
         let mut out = Sheet { stats: d, attrs, cd: 1., amp: [1.; 5], ..Sheet::default() };
-        let offset = (k - HERO) * 5;
+        let offset = (k.hero_slot()) * 5;
         for (i, choice) in h.picks.iter().enumerate() {
             if let Some(j) = choice {
                 out.gift(&a.talents[i].picks[*j], &r.champion.spells[offset..offset + 5])
@@ -140,7 +140,7 @@ impl State {
         }
         out.stats.crit = out.stats.crit.min(r.champion.cap.crit);
         out.stats.evade = out.stats.evade.min(r.champion.cap.evade);
-        if k == HERO + 3 {
+        if k == UnitKind::FROST_KNIGHT {
             out.summons(r, k, gain[2], h)
         }
         out

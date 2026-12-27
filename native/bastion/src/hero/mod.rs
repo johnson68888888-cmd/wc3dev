@@ -42,6 +42,7 @@ pub const WYRM: usize = 19;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Default)]
 pub struct Cast {
+    #[serde(with = "crate::kinds::fixed::spells")]
     pub skill: usize,
     pub lv: usize,
     pub start: u32,
@@ -53,6 +54,7 @@ pub struct Cast {
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct FieldSpell {
+    #[serde(with = "crate::kinds::fixed::spells")]
     pub skill: usize,
     pub next: u32,
     pub end: u32,
@@ -112,7 +114,7 @@ impl Champion {
     pub fn active(&self, t: u32) -> bool {
         self.wall > t || self.ward > t
     }
-    pub fn valid(&self, r: &Rules, k: Option<usize>, t: u32) -> bool {
+    pub fn valid(&self, r: &Rules, k: Option<UnitKind>, t: u32) -> bool {
         if !self.relics.valid(t)
             || self.picks.iter().flatten().any(|&v| v >= 2)
             || self.zones.len() > 64
@@ -130,7 +132,7 @@ impl Champion {
         if !is_hero(k) || !(1..=10).contains(&self.level) || !self.p.inside() {
             return false;
         }
-        let start = (k - HERO) * 5;
+        let start = (k.hero_slot()) * 5;
         self.skills.iter().enumerate().all(|(i, &lv)| {
             lv == 0 || r.champion.spells[start + i].learn_at.get(lv as usize - 1).is_some_and(|&n| n <= self.level)
         }) && self.skills[..4].iter().map(|&v| v as u32).sum::<u32>() <= self.level as u32
@@ -138,7 +140,7 @@ impl Champion {
                 .picks
                 .iter()
                 .enumerate()
-                .all(|(i, p)| p.is_none() || self.level >= r.champion.kinds[k - HERO].talents[i].at)
+                .all(|(i, p)| p.is_none() || self.level >= r.champion.kinds[k.hero_slot()].talents[i].at)
             && self.cast.is_none_or(|c| {
                 (start..start + 5).contains(&c.skill)
                     && c.start <= t
@@ -160,7 +162,7 @@ impl State {
         self.units.iter().position(|u| u.id == id && u.alive())
     }
     pub fn skill(&self, r: &Rules, key: usize) -> Option<Rank> {
-        if self.hero != Some(HERO + key / 5) {
+        if self.hero != UnitKind::HEROES.get(key / 5).copied() {
             return None;
         }
         let n = self.leader.skills[key % 5] as usize;
@@ -175,10 +177,10 @@ impl State {
         let unit = self.champion_index().map(|i| self.units[i]);
         let left = h.cooldown.map(|t| t.saturating_sub(self.step));
         let total: [u32; 5] = std::array::from_fn(|j| {
-            self.skill(r, (k - HERO) * 5 + j)
-                .map_or(0, |v| ticks(self.kit.mods.cooldown(r, (k - HERO) * 5 + j, v.cd * sheet.cd)))
+            self.skill(r, (k.hero_slot()) * 5 + j)
+                .map_or(0, |v| ticks(self.kit.mods.cooldown(r, (k.hero_slot()) * 5 + j, v.cd * sheet.cd)))
         });
-        let base = (k - HERO) * 5;
+        let base = (k.hero_slot()) * 5;
         let radius: [f32; 5] = std::array::from_fn(|j| self.skill(r, base + j).map_or(0., |v| v.r));
         let key = h.cast.map(|c| c.skill);
         let point = h.cast.map(|c| c.target);
@@ -190,9 +192,9 @@ impl State {
     }
 }
 impl Sim {
-    pub fn hero_spawned(&mut self, r: &Rules, k: usize) {
+    pub fn hero_spawned(&mut self, r: &Rules, k: UnitKind) {
         if self.s.hero.is_none() {
-            self.s.kit.fit(r, k - HERO);
+            self.s.kit.fit(r, k.hero_slot());
         }
         self.s.hero = Some(k);
         self.s.refresh_gear(r);
@@ -206,7 +208,7 @@ impl Sim {
         self.s.leader.mana = self.sheet.stats.mana;
         self.s.cue("rise", self.s.leader.p, self.s.leader.p, 1.8, 1.15);
     }
-    pub fn training_cost(&self, r: &Rules, k: usize) -> (i32, i32) {
+    pub fn training_cost(&self, r: &Rules, k: UnitKind) -> (i32, i32) {
         if is_hero(k) && self.s.hero.is_some() {
             (r.champion.revive.gold, r.champion.revive.wood)
         } else {

@@ -1,10 +1,10 @@
 //! A drill isolates one genuine opponent. The arena has no wave clock or separate damage table.
 use super::*;
 impl Sim {
-    pub fn encounter(&mut self, r: &Rules, k: usize, kind: u8) {
+    pub fn encounter(&mut self, r: &Rules, k: UnitKind, kind: Aspect) {
         self.trial(r, k);
         let Some(foe) = r.units.iter().position(|d| d.wild == kind && !d.contract) else { return };
-        if !is_hero(k) || kind == 0 {
+        if !is_hero(k) || !kind.active() {
             return;
         }
         self.s.units.truncate(1);
@@ -20,9 +20,9 @@ impl Sim {
             let line = j / 4;
             let x = (j % 4) as f32 - 1.5;
             let p = home.offset(x * 1.47, 1.72 - line as f32 * 1.6);
-            self.s.spawn(r, [1, 0, 2][line], p, false)
+            self.s.spawn(r, [UnitKind::GUARD, UnitKind::RANGER, UnitKind::SNIPER][line], p, false)
         }
-        self.s.spawn(r, foe, home.offset(0., 10.2), false);
+        self.s.spawn(r, UnitKind::at(foe), home.offset(0., 10.2), false);
         let u = self.s.units.last_mut().unwrap();
         u.yaw = std::f32::consts::PI;
         self.near.rebuild(&self.s.units);

@@ -1,7 +1,11 @@
 use super::*;
 use crate::tests::setup;
+const CALDERA: UnitKind = UnitKind::named("core:visitor-caldera");
+const CROWN_STAG: UnitKind = UnitKind::named("core:visitor-crown-stag");
+const HIRED_CALDERA: UnitKind = UnitKind::named("core:hire-caldera");
+const HIRED_STAG: UnitKind = UnitKind::named("core:hire-crown-stag");
 const HOME: P = P(-12., 8.);
-fn arena(k: usize, dist: f32, n: i32) -> (Rules, Sim) {
+fn arena(k: UnitKind, dist: f32, n: i32) -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
     g.s.selected = 0;
@@ -9,7 +13,7 @@ fn arena(k: usize, dist: f32, n: i32) -> (Rules, Sim) {
     let ally = g.s.units[0].ally();
     for j in 0..n {
         let p = HOME.offset(0., dist + j as f32 * 0.12);
-        g.s.spawn(&r, if ally { 10 } else { 1 }, p, false);
+        g.s.spawn(&r, if ally { UnitKind::WALKER } else { UnitKind::GUARD }, p, false);
         let u = g.s.units.last_mut().unwrap();
         u.hp = 1200.;
         u.max = 1200.;
@@ -47,7 +51,7 @@ fn furnace_three_masks_and_stag_lanes() {
 }
 #[test]
 fn furnace_turns_and_interruption_never_land_twice() {
-    for k in [36, 87] {
+    for k in [CALDERA, HIRED_CALDERA] {
         let (r, mut g) = arena(k, 8.5, 1);
         advance(&r, &mut g, 1);
         let a = &g.s.wilderness[0];
@@ -78,7 +82,7 @@ fn furnace_turns_and_interruption_never_land_twice() {
 }
 #[test]
 fn heat_requires_continuous_contact_and_thirst_follows_the_stag() {
-    let (r, mut g) = arena(36, 4., 1);
+    let (r, mut g) = arena(CALDERA, 4., 1);
     advance(&r, &mut g, 19);
     assert_eq!(g.s.units[1].hp, 1200.);
     g.s.units[1].pos = HOME.offset(4., 8.);
@@ -88,7 +92,7 @@ fn heat_requires_continuous_contact_and_thirst_follows_the_stag() {
     assert_eq!(g.s.units[1].hp, 1200.);
     advance(&r, &mut g, 1);
     assert!((g.s.units[1].hp - 1186.4).abs() < 0.001);
-    let (r, mut g) = arena(89, 5., 1);
+    let (r, mut g) = arena(HIRED_STAG, 5., 1);
     advance(&r, &mut g, 1);
     g.s.units[1].hp = 100.;
     g.s.units[1].heal(50.);
@@ -100,7 +104,7 @@ fn heat_requires_continuous_contact_and_thirst_follows_the_stag() {
 }
 #[test]
 fn stag_decides_by_crowd_and_displaces_both_teams() {
-    for k in [37, 89] {
+    for k in [CROWN_STAG, HIRED_STAG] {
         for (slot, gap, n) in [(1, 5., 6), (0, 14., 4), (2, 9., 3)] {
             let (r, mut g) = arena(k, gap, n);
             for u in &mut g.s.units[1..] {
@@ -126,7 +130,7 @@ fn stag_decides_by_crowd_and_displaces_both_teams() {
 }
 #[test]
 fn path_probe_and_slide_cannot_cross_a_wall() {
-    let (r, mut g) = arena(37, 9., 3);
+    let (r, mut g) = arena(CROWN_STAG, 9., 3);
     for dx in -2..=2 {
         let p = HOME.offset(dx as f32, 7.);
         g.field.cells[p.cell()] = 1;
@@ -141,7 +145,7 @@ fn path_probe_and_slide_cannot_cross_a_wall() {
 #[test]
 fn every_hero_can_confront_both_world_bosses_and_resume_the_real_encounter() {
     let (r, mut g) = setup();
-    for k in HERO..ENEMY {
+    for k in UnitKind::HEROES {
         for kind in [FIRE, STAG] {
             g.encounter(&r, k, kind);
             assert_eq!(g.s.units.len(), 14);
@@ -159,14 +163,14 @@ fn every_hero_can_confront_both_world_bosses_and_resume_the_real_encounter() {
             for _ in 0..160 {
                 g.step(&r)
             }
-            assert!(after == g.save(), "encounter {k}, chief {kind}");
+            assert!(after == g.save(), "encounter {k:?}, chief {kind:?}");
             for _ in 0..3600 {
                 if g.s.end != 0 {
                     break;
                 }
                 g.step(&r)
             }
-            assert_ne!(g.s.end, 0, "encounter {k} chief {kind} step {}", g.s.step);
+            assert_ne!(g.s.end, 0, "encounter {k:?} chief {kind:?} step {}", g.s.step);
         }
     }
 }

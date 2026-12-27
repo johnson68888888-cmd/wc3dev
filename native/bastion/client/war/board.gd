@@ -60,15 +60,15 @@ func siege_bar()->void:
 
 func ancient_title(a:Dictionary)->void:
  var d:Dictionary=rules.units[a.k]
- var list:Array=rules.wild.fire if a.kind==1 else rules.wild.stag
- var color:Color=UP if a.ally else (WARM if a.kind==1 else Color("#dd7476"))
+ var list:Array=rules.wild.fire if a.kind=="core:caldera" else rules.wild.stag
+ var color:Color=UP if a.ally else (WARM if a.kind=="core:caldera" else Color("#dd7476"))
  var ability:String=list[a.slot].name if a.slot>=0 else ""
  if state.matchup>0 and not a.ally:
   tx(d.name,720,22,19,TITLE,title,true)
-  tx(ability if ability!="" else ("火焰光环" if a.kind==1 else "噬血之心"),871,22,17,color,title,true)
+  tx(ability if ability!="" else ("火焰光环" if a.kind=="core:caldera" else "噬血之心"),871,22,17,color,title,true)
   bar(Rect2(675,41,248,11),a.hp,color)
   var help:=[d.name+"    %d%%"%ceili(a.hp*100)]
-  help.append("持续灼烧身边的敌人" if a.kind==1 else "周围敌军减速，受到的治疗减半")
+  help.append("持续灼烧身边的敌人" if a.kind=="core:caldera" else "周围敌军减速，受到的治疗减半")
   for i in 3:
    help.append(list[i].name+("    施放中" if i==a.slot else ("    %d 秒"%ceili((a.ready[i]-state.step)*.05) if a.ready[i]>state.step else "")))
   note("block",Rect2(650,1,291,61),help)

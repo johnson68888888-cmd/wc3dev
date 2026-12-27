@@ -6,7 +6,7 @@ func run(host,path:String)->void:
  await frames(4)
  action("choose")
  await frames()
- action("drill6")
+ action("drill"+str(Ids.unit("ranger")))
  for i in 120:
   await frames(1)
   if game.mode=="battle":break

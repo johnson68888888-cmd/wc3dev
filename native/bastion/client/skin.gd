@@ -1,5 +1,6 @@
 # Canvas items share one font set, atlas cache, palette and hit list.
 extends Control
+const Ids=preload("res://identity.gd")
 const INK=Color("#ece3d0")
 const GOLD=Color("#b8955a")
 const DIM=Color("#b2a691")
@@ -12,8 +13,6 @@ const UP=Color("#8fd47a")
 const LINE=Color("#b8955a55")
 const CRIMSON=Color("#642720")
 const EMBER=Color("#e58868")
-const BUILD=[0,1,2,11,5,3,4,6,7,0,12,15,9,14,0,13,1]
-const UNIT=[4,6,5,7,0,20,0,1,2,3,9,10,11,12,19,8]
 var root:String
 var game
 var title:FontFile
@@ -109,29 +108,11 @@ func btn(id:String,s:String,box:Rect2,active:=false,help:=[],major:=false,enable
   brush if major else (title if box.size.y>=44 else body),true)
 
 func portrait(build:bool,k:int,box:Rect2,enabled:=true)->void:
- var atlas:Texture2D=photos["portraits-buildings" if build else "portraits-units"]
- var count:=Vector2(7,3) if build else Vector2(5,5)
- var i:int=(BUILD[k] if k<BUILD.size() else k-17) if build else (UNIT[k] if k<UNIT.size() else 0)
- if build and k in [17,18]:
-  atlas=photos.hiring
-  count=Vector2(2,1)
- if not build and game.world and game.world.rules.units[k].has("icon"):
-  var icon:Array=game.world.rules.units[k].icon
-  atlas=photos[icon[0]]
-  count=Vector2(icon[1],icon[2])
-  i=int(icon[3])
- if not build and k==24:
-  atlas=photos.frontier
-  count=Vector2(7,1)
- if build and k==9:
-  atlas=photos.warehouse
-  count=Vector2.ONE
- if build and k in [14,16]:
-  atlas=photos.siege
-  count=Vector2(2,1)
- if not build and k==4:
-  atlas=photos.siege2
-  count=Vector2(4,1)
+ var d:Dictionary=game.catalog.buildings[k] if build else game.catalog.units[k]
+ var icon:Array=d.icon
+ var atlas:Texture2D=photos[icon[0]]
+ var count:=Vector2(icon[1],icon[2])
+ var i:=int(icon[3])
  var cell:=atlas.get_size()/count
  var origin:=Vector2(i%int(count.x),floorf(i/count.x))*cell
  draw_texture_rect_region(atlas,box,Rect2(origin,cell).grow(-1),Color.WHITE if enabled else Color(.43,.43,.43))
@@ -194,10 +175,10 @@ func menu()->void:
   tx("满级开场，可加点和选择天赋" if not opponent else "率十二名士兵挑战首领",1280,308,17,DIM,body,true)
   for i in 3:
    btn("matchup"+str(i),["尸群","焚山之主","荆冠鹿王"][i],Rect2(1120+109*i,337,102,39),opponent==i)
-  for j in 4:
+  for j in Ids.heroes.size():
    var box:=Rect2(1120,393+j*67,320,56)
-   btn("drill"+str(6+j),game.unit_names[6+j],box)
-   portrait(false,6+j,Rect2(1126,396+j*67,50,50))
+   btn("drill"+str(Ids.heroes[j]),game.unit_names[Ids.heroes[j]],box)
+   portrait(false,Ids.heroes[j],Rect2(1126,396+j*67,50,50))
   btn("back","返回",Rect2(1120,676,320,45))
   return
  tx("孤城守卫战",1280,267,33,TITLE,title,true)

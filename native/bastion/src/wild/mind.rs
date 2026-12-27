@@ -27,7 +27,7 @@ impl Sim {
         };
         let d = w.spell(a.kind, slot);
         a.ready[slot] = t + ticks(d.cooldown);
-        let key = KEYS[a.kind as usize - 1][slot];
+        let key = KEYS[usize::from(a.kind == STAG)][slot];
         self.s.cue(key, b.pos, b.pos.along(yaw, run.max(1.)), run, d.duration + 1.25);
         a.cast = Some(Casting { slot, start: t, origin: b.pos, yaw, run, cue: self.s.cue_id, ..Default::default() });
     }

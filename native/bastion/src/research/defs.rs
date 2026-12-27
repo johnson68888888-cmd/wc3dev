@@ -21,7 +21,7 @@ pub struct Academies {
 }
 #[derive(Deserialize)]
 pub struct Subject {
-    pub place: usize,
+    pub place: crate::kinds::Building,
     pub fees: Vec<(i32, i32, f32)>,
     #[serde(default)]
     pub keep: bool,

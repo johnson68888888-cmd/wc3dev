@@ -39,13 +39,15 @@ impl Gear {
     }
 }
 impl Stores {
-    pub fn verify(&self) {
+    pub fn verify(&self) -> bool {
         let order = [
             "splash", "recovery", "dmg", "hp", "armor", "rate", "crit", "critMul", "evade", "range", "spd", "main",
             "str", "agi", "int",
         ];
         for (i, v) in order.iter().enumerate() {
-            assert_eq!(&self.affixes[i].key, v)
+            if self.affixes.get(i).is_none_or(|item| &item.key != v) {
+                return false;
+            }
         }
         let names = [
             "quake",
@@ -77,8 +79,10 @@ impl Stores {
             "drake",
         ];
         for (i, v) in names.iter().enumerate() {
-            assert_eq!(&self.legends[i].key, v)
+            if self.legends.get(i).is_none_or(|item| &item.key != v) {
+                return false;
+            }
         }
-        assert!(self.kinds.iter().all(|k| k.special.len() >= 3));
+        self.kinds.iter().all(|k| k.special.len() >= 3)
     }
 }

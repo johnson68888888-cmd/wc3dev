@@ -1,5 +1,5 @@
 //! Only this crate knows Godot's ABI and owns engine values.
-use bastion_core::{Session, worker::Stream};
+use bastion_core::{Catalog, Session, worker::Stream};
 use godot::prelude::*;
 struct Bastion;
 #[gdextension]
@@ -7,6 +7,8 @@ unsafe impl ExtensionLibrary for Bastion {}
 #[derive(GodotClass)]
 #[class(base=RefCounted,init)]
 pub struct BastionSim {
+    content: Option<Catalog>,
+    diagnosis: String,
     core: Option<Session>,
     live: Option<Stream>,
     batches: Vec<PackedFloat32Array>,
@@ -28,9 +30,38 @@ impl BastionSim {
 #[godot_api]
 impl BastionSim {
     #[func]
-    fn configure(&mut self, table: GString, trees: PackedFloat32Array, terrain: PackedFloat32Array, folder: GString) {
-        self.core =
-            Some(Session::new(&table.to_string(), trees.as_slice(), terrain.as_slice(), folder.to_string().into()))
+    fn catalog(&mut self, folder: GString, mods: GString) -> GString {
+        let root = std::path::PathBuf::from(folder.to_string());
+        let mods = std::path::PathBuf::from(mods.to_string());
+        match Catalog::load(&root, &mods) {
+            Err(why) => {
+                self.diagnosis = why;
+                GString::new()
+            }
+            Ok(value) => {
+                self.diagnosis = value.notices.join("\n");
+                let data = value.screen.as_str().into();
+                self.content = Some(value);
+                data
+            }
+        }
+    }
+    #[func]
+    fn problems(&self) -> GString {
+        self.diagnosis.as_str().into()
+    }
+    #[func]
+    fn picture(&self, key: GString) -> PackedByteArray {
+        self.content.as_ref().unwrap().image(&key.to_string()).into()
+    }
+    #[func]
+    fn configure(&mut self, trees: PackedFloat32Array, terrain: PackedFloat32Array, folder: GString) {
+        self.core = Some(Session::new(
+            self.content.as_ref().unwrap(),
+            trees.as_slice(),
+            terrain.as_slice(),
+            folder.to_string().into(),
+        ))
     }
     #[func]
     fn start_stream(&mut self) -> bool {

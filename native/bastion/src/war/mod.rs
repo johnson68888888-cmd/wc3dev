@@ -10,8 +10,8 @@ use crate::{game::Sim, model::*};
 use defs::{Council, Form};
 pub use force::Lift;
 use serde::{Deserialize, Serialize};
-pub const FIRST: usize = 19;
-pub const HAMMER: usize = 24;
+
+pub const HAMMER: UnitKind = UnitKind::HAMMER;
 pub const SLAB: usize = 0;
 pub const SUNDER: usize = 1;
 pub const VIGIL: usize = 2;
@@ -24,8 +24,8 @@ pub const ULT: usize = 3;
 pub const BASIC: usize = 4;
 const SYNC: u8 = 1;
 const BATTLE: u8 = 2;
-pub fn lord(k: usize) -> bool {
-    (FIRST..HAMMER).contains(&k)
+pub fn lord(k: UnitKind) -> bool {
+    UnitKind::LORDS.contains(&k)
 }
 pub fn step(t: f32) -> u32 {
     (t * HZ as f32 - 0.0001).ceil().max(0.) as u32
@@ -46,6 +46,7 @@ pub struct War {
 #[derive(Default, Serialize, Deserialize, Clone, Copy)]
 pub struct Lord {
     pub id: u32,
+    #[serde(with = "crate::kinds::fixed::forms")]
     pub form: usize,
     pub clip: usize,
     pub start: u32,
@@ -66,6 +67,7 @@ pub struct Lord {
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Rite {
     pub id: u32,
+    #[serde(with = "crate::kinds::fixed::forms")]
     pub form: usize,
     pub clip: usize,
     pub start: u32,
@@ -77,17 +79,9 @@ pub struct Rite {
     pub counter: Vec<u32>,
 }
 impl State {
-    pub fn actor_spec<'a>(&self, r: &'a Rules, k: usize) -> &'a Spec {
-        if self.war.mode == SYNC {
-            match k {
-                1 => return &r.war.guards[0],
-                HAMMER => return &r.war.guards[1],
-                0 => return &r.war.guards[2],
-                2 => return &r.war.guards[3],
-                _ => {}
-            }
-        }
-        &r.units[k]
+    pub fn actor_spec<'a>(&self, r: &'a Rules, k: UnitKind) -> &'a Spec {
+        let unit = &r.units[k];
+        if self.war.mode == SYNC { unit.simultaneous.as_deref().unwrap_or(unit) } else { unit }
     }
     pub fn war_valid(&self, r: &Rules) -> bool {
         let w = &self.war;
@@ -99,7 +93,10 @@ impl State {
             || self.units.iter().any(|u| {
                 u.alive()
                     && lord(u.k)
-                    && !w.actors.iter().any(|a| a.id == u.id && a.form == u.k - FIRST && a.clip != DEATH)
+                    && !w
+                        .actors
+                        .iter()
+                        .any(|a| a.id == u.id && UnitKind::LORDS.get(a.form) == Some(&u.k) && a.clip != DEATH)
             })
         {
             return false;
@@ -114,7 +111,8 @@ impl State {
                 && a.hurt <= self.step
                 && a.hp <= a.max
                 && w.actors[..i].iter().all(|b| b.form != a.form && b.id != a.id)
-                && (a.clip == DEATH || self.units.iter().any(|u| u.id == a.id && u.k == FIRST + a.form && u.alive()))
+                && (a.clip == DEATH
+                    || self.units.iter().any(|u| u.id == a.id && u.k == UnitKind::LORDS[a.form] && u.alive()))
         }) && w.rites.iter().all(|a| {
             a.form < 5
                 && a.clip >= ULT
@@ -133,16 +131,21 @@ impl State {
 impl Sim {
     pub fn five(&mut self, r: &Rules, formation: &[f32], style: u8, tier: usize) -> bool {
         if r.war.drill.iter().any(|a| a.target == 0 || a.target > 4000)
-            || formation.len() != 14000 * 8
+            || formation.len() != 14000 * 7
+            || r.war.lineup.len() != 14000
             || !matches!(style, SYNC | BATTLE)
             || tier >= r.war.hard.life.len()
         {
             return false;
         }
-        if formation.as_chunks::<8>().0.iter().enumerate().any(|(i, q)| {
-            let k = q[0] as usize;
-            let present = if i < 10000 { (10..=13).contains(&k) } else { matches!(k, 0..=2 | HAMMER) };
-            !present || !P(q[1], q[2]).in_grid(crate::world::ARENA) || !q.iter().all(|v| v.is_finite()) || q[3] <= 0.
+        if formation.as_chunks::<7>().0.iter().enumerate().any(|(i, q)| {
+            let k = r.war.lineup[i];
+            let present = if i < 10000 {
+                matches!(k, UnitKind::WALKER | UnitKind::WALKER_B | UnitKind::RUNNER | UnitKind::FATTY)
+            } else {
+                matches!(k, UnitKind::RANGER | UnitKind::GUARD | UnitKind::SNIPER | HAMMER)
+            };
+            !present || !P(q[0], q[1]).in_grid(crate::world::ARENA) || !q.iter().all(|v| v.is_finite()) || q[2] <= 0.
         }) {
             return false;
         }
@@ -153,22 +156,22 @@ impl Sim {
         self.s.war.tier = if style == SYNC { 2 } else { tier };
         self.s.wave.next = 600 * HZ;
         self.s.units.reserve(14005);
-        for q in formation.as_chunks::<8>().0 {
-            let k = q[0] as usize;
-            self.s.spawn(r, k, P(q[1], q[2]), false);
+        for (i, q) in formation.as_chunks::<7>().0.iter().enumerate() {
+            let k = r.war.lineup[i];
+            self.s.spawn(r, k, P(q[0], q[1]), false);
             let u = self.s.units.last_mut().unwrap();
             if style == SYNC {
-                u.hp = q[3];
+                u.hp = q[2];
                 u.max = u.hp;
-                u.scale = q[4];
+                u.scale = q[3];
             }
-            u.yaw = q[5];
-            u.phase = q[6].rem_euclid(1.);
-            u.cool = ticks(q[7]);
+            u.yaw = q[4];
+            u.phase = q[5].rem_euclid(1.);
+            u.cool = ticks(q[6]);
         }
         for (i, a) in r.war.drill.iter().enumerate() {
             let p = P(a.x, a.z);
-            self.s.spawn(r, FIRST + i, p, false);
+            self.s.spawn(r, UnitKind::LORDS[i], p, false);
             let j = self.s.units.len() - 1;
             let u = &mut self.s.units[j];
             u.hp = if style == SYNC { a.hp } else { u.max * r.war.hard.life[tier] };

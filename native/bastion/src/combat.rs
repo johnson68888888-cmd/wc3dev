@@ -4,13 +4,13 @@ use crate::{game::Sim, hero::Stats, model::*};
 pub struct Launch {
     pub p: P,
     pub id: u32,
-    pub kind: u8,
+    pub kind: Projectile,
     pub stats: Stats,
     pub perch: f32,
 }
 impl Launch {
-    pub fn soldier(u: Body, stats: Stats) -> Self {
-        Self { p: u.pos, id: u.id, kind: u.k as u8, stats, perch: 0. }
+    pub fn soldier(u: Body, stats: Stats, d: &Spec) -> Self {
+        Self { p: u.pos, id: u.id, kind: Projectile::for_skill(u.k, d.skill), stats, perch: 0. }
     }
 }
 impl Sim {
@@ -20,13 +20,12 @@ impl Sim {
                 continue;
             }
             let m = self.s.shots.swap_remove(j);
-            // Earlier campaign saves used the same tag for tower arrows and acid. Only towers have no shooter id.
-            if m.kind as usize == SPITTER && m.shooter != 0 {
+            if m.kind == Projectile::Acid {
                 self.acid_hit(r, m);
                 continue;
             }
             let mut credit = 0;
-            if matches!(m.kind, 3 | 4 | 19) {
+            if matches!(m.kind, Projectile::Flame | Projectile::Mortar | Projectile::Incendiary) {
                 self.fireburst(r, m);
             }
             if m.splash > 0. {
@@ -40,10 +39,10 @@ impl Sim {
                 });
                 self.effect(m.dst, 2);
             } else if let Some(&i) = self.near.ids.get(&m.id)
-                && (m.kind == 2 && self.s.tech.active(crate::research::PIERCE)
+                && (m.kind == Projectile::Snipe && self.s.tech.active(crate::research::PIERCE)
                     || self.s.rand() >= r.units[self.s.units[i].k].evade)
             {
-                if is_hero(m.kind as usize) {
+                if m.kind.hero() {
                     self.hero_hit(r, i, m)
                 } else {
                     credit = u32::from(self.s.tech.munition(r, &mut self.s.units[i], self.s.step, m));
@@ -57,7 +56,7 @@ impl Sim {
         let u = self.s.units[i];
         let dist = src.dist2(u.pos).sqrt();
         let speed = d.shot.max(1.);
-        let (damage, critical) = self.roll(r, stats, is_hero(kind as usize));
+        let (damage, critical) = self.roll(r, stats, kind.hero());
         let damage = if !d.hand_to_hand() { damage * self.advantage(r, src, u.pos) } else { damage };
         let mut m = Missile {
             src,
@@ -75,10 +74,10 @@ impl Sim {
             kind,
         };
         if d.hand_to_hand() && perch == 0. {
-            if is_hero(kind as usize) {
+            if kind.hero() {
                 self.hero_hit(r, i, m)
             } else {
-                if kind as usize == GHOUL {
+                if kind == Projectile::Unit(GHOUL) {
                     let frozen = self.s.frozen_host();
                     m.damage *= self.s.units[i].winter_hit(r, self.s.step, frozen, true);
                 }
@@ -86,18 +85,18 @@ impl Sim {
                 if kill {
                     self.promote(r, id, 1)
                 }
-                if kind as usize == GHOUL {
+                if kind == Projectile::Unit(GHOUL) {
                     self.claw(r, i)
                 }
             }
             self.sound |= 1 << 1;
         } else {
-            if kind as usize == HERO {
+            if kind == Projectile::Unit(HERO) {
                 self.additional_arrows(r, i, m)
             }
             self.s.shots.push(m);
             self.alert(r, src, d.noise);
-            self.sound |= if kind == 2 { 1 << 10 } else { 1 };
+            self.sound |= if kind == Projectile::Snipe { 1 << 10 } else { 1 };
         }
     }
     pub fn weapons(&mut self, r: &Rules) {
@@ -120,7 +119,7 @@ impl Sim {
             if u.condition.casting > t || u.hero() && (self.s.leader.busy() || self.s.leader.storm > t) {
                 continue;
             }
-            if (u.k == 5 || r.units[u.k].role == "ivory-priestess")
+            if r.units[u.k].skill == crate::rules::Skill::Heal
                 && (self.s.step + u.id).is_multiple_of(ticks(r.ministry.interval))
             {
                 self.heal(r, u.pos)
@@ -138,7 +137,7 @@ impl Sim {
                 self.s.units[i].yaw = u.pos.aim(self.s.units[j].pos);
                 self.s.units[i].swing = self.s.step;
                 self.s.units[i].cool = self.s.step + ticks(stats.rate);
-                self.fire(r, d, j, Launch::soldier(u, stats));
+                self.fire(r, d, j, Launch::soldier(u, stats, d));
                 self.aura_heal(r, i);
             } else {
                 self.s.units[i].cool = self.s.step + 3
@@ -158,7 +157,7 @@ impl Sim {
     }
     pub fn blow(&mut self, r: &Rules, u: &mut Body) {
         let spec = &r.units[u.k];
-        if u.k == SPITTER {
+        if spec.skill == crate::rules::Skill::Acid {
             self.spit(r, u);
             return;
         }

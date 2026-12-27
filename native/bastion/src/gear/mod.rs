@@ -19,7 +19,7 @@ use defs::Cost;
 use defs::Stores;
 use serde::{Deserialize, Serialize};
 type ResultText = Result<(), &'static str>;
-const SHOP: usize = 15;
+const SHOP: Building = Building::SHOP;
 #[derive(Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Kit {

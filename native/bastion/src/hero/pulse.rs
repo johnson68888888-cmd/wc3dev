@@ -126,7 +126,7 @@ impl Sim {
             if u.ally() || !u.alive() || u.k == KING || crate::war::lord(u.k) {
                 return true;
             }
-            let heavy = u.k == 13;
+            let heavy = u.k == UnitKind::FATTY;
             let limit = if heavy { ring.out } else { rim } + r.units[u.k].body;
             let step = if heavy { w.heavy_speed } else { w.speed } * DT;
             let d = u.pos.dist2(p).sqrt();

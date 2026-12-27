@@ -33,7 +33,7 @@ func _draw()->void:
   if clear_view and not game.dialog and not academy:return
   ground_marks()
   order_marks()
-  if not placing and not drag:outpost_marks()
+  if placing<0 and not drag:outpost_marks()
   drops()
   cast_titles()
   target_marks()
@@ -65,7 +65,7 @@ func ground_marks()->void:
    var end:Vector2=map_view.pixel(Vector2(b.rally[0],b.rally[1]))
    draw_dashed_line(map_view.pixel(p),end,GOLD,2.)
    jewel(end.x,end.y,7,LIGHT)
- if placing>0:
+ if placing>=0:
   var msg:=preview_wall(snap,placing,denied)
   var x:=clampf(pointer.x,160.,1440.)
   var y:=clampf(pointer.y+46,100.,658.)
@@ -138,30 +138,30 @@ func console_bar()->void:
  var can_train:bool=not site.is_empty() and not rules.buildings[site.k].train.is_empty()
  var hero:bool=picked_hero()
  if tab==3 and not hero:tab=2
- if tab==4 and (site.is_empty() or site.k!=15):tab=0
+ if tab==4 and (site.is_empty() or site.k!=Ids.site("shop")):tab=0
  if tab==1 and not can_train:tab=0
  for i in 3:
   btn("tab"+str(i),["建造","招募","军令"][i],Rect2(814+i*90,712,84,33),tab==i,
    ["招募","请先选中可招募部队的建筑"] if i==1 and not can_train else [],false,i!=1 or can_train)
- if not site.is_empty() and site.k==15:
+ if not site.is_empty() and site.k==Ids.site("shop"):
   if tab==4:
    store_panel()
    return
   btn("tab4","商店",Rect2(1084 if tab!=0 else 1448,712,90,33))
  if hero:btn("tab3","英雄",Rect2(1084,712,84,33),tab==3)
- if tab==0:btn("catalog","常用建筑" if building_more else "更多建筑",Rect2(1084,712,97,33),building_more)
+ if tab==0:btn("catalog","常用建筑" if build_page>0 else "更多建筑",Rect2(1084,712,97,33),build_page>0)
  if tab==3:
   tx("O + 技能键加点    右键自动施放    方向键平移",1190,728,14,DIM)
   skill_bar()
   return
- if tab==1 and site.k in [17.,18.]:
+ if tab==1 and int(site.k) in Ids.halls:
   hire_bar()
   return
  if tab==2:
   orders_page()
   return
- if site.is_empty() or site.k!=15:tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
- var items=(range(11,19) if building_more else range(1,11)) if tab==0 else rules.buildings[site.k].train
+ if site.is_empty() or site.k!=Ids.site("shop"):tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
+ var items=Ids.plans.slice(build_page*10,build_page*10+10) if tab==0 else rules.buildings[site.k].train
  for i in items.size():command_icon(int(items[i]),814+i*77,763,tab==0)
 
 func selection()->void:
@@ -185,7 +185,7 @@ func selection()->void:
  var d:Dictionary=plan_for(k,pick.tier) if build else pick.stat
  portrait(build,k,Rect2(399,722,101,101))
  var caption:String=d.name if build else rules.units[k].name
- if build and pick.tier and k!=0:caption+="   %d 级"%(pick.tier+1)
+ if build and pick.tier and k!=Ids.site("cc"):caption+="   %d 级"%(pick.tier+1)
  if not build:caption+="    "+rank_title(pick)
  tx(caption,520,735,21,TITLE,title)
  bar(Rect2(521,759,237,12),pick.hp/pick.max)

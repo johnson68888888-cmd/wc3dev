@@ -32,12 +32,12 @@ func run(host,path:String)->void:
 func controls()->void:
  var w=game.world
  check(game.paused and game.s.step==0,"paused before orders")
- action("build3")
+ action("build"+str(Ids.site("barracks")))
  click(w.pixel(Vector2(6.,1.)))
  await wait_for(settled,"commit while paused")
  check(game.s.sites.size()==2 and game.s.gold==180,"barracks accepted")
- check(game.sim.check_site(3,6.,1.,false)!="","preview retired")
- game.order({"op":"build","k":3,"p":[6.,1.]})
+ check(game.sim.check_site(Ids.site("barracks"),6.,1.,false)!="","preview retired")
+ game.order({"op":"build","k":Ids.site("barracks"),"p":[6.,1.]})
  await wait_for(settled,"race rejected")
  check(game.s.sites.size()==2 and game.s.gold==180,"no duplicate debit")
  game.controls.action("all")

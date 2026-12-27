@@ -10,7 +10,7 @@ func key(e:InputEventKey)->void:
    ui.clear_view=false
    game.world.markers(false)
    ui.queue_redraw()
-  elif not ui.intent.is_empty() or ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
+  elif not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
   elif not game.dialog:action("menu")
   elif game.s.status==0:action("resume")
   return
@@ -34,7 +34,7 @@ func key(e:InputEventKey)->void:
  if ui.academy and e.keycode not in [KEY_F5,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_5]:return
  if not ui.clear_view and gear_keys(e):return
  if not (ui.gifts or ui.academy or ui.inventory) and tactics_key(e):return
- if ui.placing==16 and e.keycode==KEY_R:
+ if ui.placing==Ids.site("gate") and e.keycode==KEY_R:
   ui.vertical=not ui.vertical
   aim()
   return
@@ -77,7 +77,7 @@ func process(e:InputEvent)->void:
    w.tilt=clampf(w.tilt+e.relative.y*.004,-.29,.32)
   elif pan:w.focus-=Vector2(e.relative.x,e.relative.y/sin(w.pitch)).rotated(-w.bearing)*w.zoom/1000.
   if mini_drag:w.focus=(p-ui.MAP.get_center())/ui.MAP.size*w.span
-  if ui.drag or ui.placing or ui.casting>=0 or pan or mini_drag:aim()
+  if ui.drag or ui.placing>=0 or ui.casting>=0 or pan or mini_drag:aim()
   if not ui.intent.is_empty():ui.queue_redraw()
   return
  if not e is InputEventMouseButton:return
@@ -92,14 +92,14 @@ func process(e:InputEvent)->void:
     var a:Vector2=ui.start_wall
     var q:Vector2=ui.snap
     var cmd:={"op":"rampart","k":ui.placing,"p":[a.x,a.y],"q":[q.x,q.y]}
-    if ui.placing==16:cmd={"op":"build","k":16,"p":[a.x,a.y],"vertical":ui.vertical}
+    if ui.placing==Ids.site("gate"):cmd={"op":"build","k":ui.placing,"p":[a.x,a.y],"vertical":ui.vertical}
     game.order(cmd,aim if e.shift_pressed else cancel)
    if ui.drag and battle:
     ui.drag=false
     select_at(p,e.shift_pressed)
   return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and right_inventory(id):return
- if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
+ if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
   cancel()
   return
  if battle and id=="map":
@@ -137,9 +137,9 @@ func process(e:InputEvent)->void:
    elif ui.casting>=0:
     var q:Vector2=w.ground(p)
     game.order({"op":"cast","slot":ui.casting,"p":[q.x,q.y]},cancel)
-   elif ui.placing:
+   elif ui.placing>=0:
     aim()
-    if ui.placing in [5,6,16]:
+    if ui.placing in Ids.walls or ui.placing==Ids.site("gate"):
      ui.laying=true
      ui.start_wall=ui.snap
      return

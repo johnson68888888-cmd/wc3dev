@@ -39,7 +39,7 @@ fn price_range_and_trade_capacity_are_atomic() {
     g.s.sites[1].left = 1;
     assert!(g.buy_supply(&r, 1).is_err());
     g.s.sites[1].left = 0;
-    let edge = g.s.sites[1].p.offset(r.stores.radius + r.buildings[15].width as f32 * 0.5, 0.);
+    let edge = g.s.sites[1].p.offset(r.stores.radius + r.buildings[Building::SHOP].width as f32 * 0.5, 0.);
     g.s.leader.p = edge.offset(0.01, 0.);
     assert!(g.buy_supply(&r, 1).is_err());
     g.s.leader.p = edge;
@@ -61,9 +61,9 @@ fn recall_and_haste_use_actual_troops() {
     }
     let p = g.s.leader.p;
     let radius = r.stores.items[2].tp;
-    g.s.spawn(&r, 0, p.offset(0., radius), false);
-    g.s.spawn(&r, 1, p.offset(0., radius + 0.1), false);
-    g.s.spawn(&r, 10, p.offset(1., 0.), false);
+    g.s.spawn(&r, UnitKind::RANGER, p.offset(0., radius), false);
+    g.s.spawn(&r, UnitKind::GUARD, p.offset(0., radius + 0.1), false);
+    g.s.spawn(&r, UnitKind::WALKER, p.offset(1., 0.), false);
     let enemy = g.s.units[3].pos;
     let remote = g.s.units[2].pos;
     g.s.units[1].goal = Some(P(42., 42.));

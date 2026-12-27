@@ -49,7 +49,7 @@ func legend_page()->void:
  var list:Array=state.items.offers
  tx("传奇祈愿",878,198,20,TITLE,title)
  tx("许愿会提高专属传奇的掉落权重。再次点击取消。",1001,199,15,DIM)
- var group:Array=d.kinds[int(state.leader.k)-6].special
+ var group:Array=d.kinds[Ids.hero_index(state.leader.k)].special
  for i in 4:
   var key:int=group[i]
   var box:=Rect2(880+i*165,224,150,80)

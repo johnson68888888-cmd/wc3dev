@@ -3,11 +3,11 @@ use super::*;
 use crate::research::Answer;
 use serde_json::{Value, json};
 
-pub const LODGE: usize = 17;
-pub const ALTAR: usize = 18;
+pub const LODGE: Building = Building::LODGE;
+pub const ALTAR: Building = Building::LORD_ALTAR;
 impl Spec {
-    pub fn veteran(&self, k: usize) -> bool {
-        k < HERO || self.contract && !self.unique && self.copy.is_none()
+    pub fn veteran(&self, _k: UnitKind) -> bool {
+        self.veteran
     }
     pub fn hand_to_hand(&self) -> bool {
         if self.contract { self.melee } else { self.range <= 3. }
@@ -30,7 +30,7 @@ impl State {
     fn pact_available(&self, r: &Rules) -> bool {
         self.trip.is_some() && r.buildings[ALTAR].train.iter().any(|&k| self.felled(r, &r.units[k].origin))
     }
-    pub fn contract_building(&self, r: &Rules, k: usize) -> Answer {
+    pub fn contract_building(&self, r: &Rules, k: Building) -> Answer {
         match k {
             LODGE if !self.frontier.lodge => Err("先占领一处可以招募佣兵的营地"),
             ALTAR if !self.pact_available(r) => Err("先击败一名世界首领"),
@@ -41,7 +41,7 @@ impl State {
     fn contract_open(&self, r: &Rules, d: &Spec) -> bool {
         if d.unique { self.felled(r, &d.origin) } else { self.held(r, &d.origin) }
     }
-    fn full(&self, r: &Rules, k: usize) -> bool {
+    fn full(&self, r: &Rules, k: UnitKind) -> bool {
         let cap = r.units[k].cap;
         if cap == 0 {
             return false;
@@ -50,7 +50,7 @@ impl State {
         let deployed = self.units.iter().filter(|u| u.alive() && u.k == k).take(cap).count();
         queued + deployed >= cap
     }
-    pub fn contract_order(&self, r: &Rules, k: usize) -> Answer {
+    pub fn contract_order(&self, r: &Rules, k: UnitKind) -> Answer {
         let d = &r.units[k];
         if !d.contract {
             return Ok(());
@@ -64,7 +64,7 @@ impl State {
         Ok(())
     }
     pub fn recruitment(&self, r: &Rules) -> Value {
-        let k = self.sites.iter().find(|b| b.id == self.selected).map_or(0, |b| b.k);
+        let k = self.sites.iter().find(|b| b.id == self.selected).map_or(CC, |b| b.k);
         let (mut active, mut capped) = (vec![], vec![]);
         if matches!(k, LODGE | ALTAR) {
             for &key in &r.buildings[k].train {

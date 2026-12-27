@@ -1,6 +1,6 @@
 extends "res://city/research.gd"
 var vertical:=false
-var building_more:=false
+var build_page:=0
 var laying:=false
 var start_wall:=Vector2.ZERO
 
@@ -15,21 +15,21 @@ func fort_upgrade(b:Dictionary)->void:
   var job:=study_job(key)
   if job.is_empty():
    if b.tier>=rules.designs[k].size():return
-   title_text="扩建" if k==0 else "升级"
+   title_text="扩建" if k==Ids.site("cc") else "升级"
    var d:Dictionary=rules.studies.subjects[key]
    help=[d.name,"全城升级    %d 金   %d 木    %d 秒"%d.fees[b.tier]]
   else:
    title_text=remaining(job)
    help=["查看升级进度","可中止并退还全部消耗"]
- elif k in [5,6,14]:
+ elif k in Ids.walls or k==Ids.site("frost"):
   var c:Dictionary=rules.studies.wall
   var detail:="相连木栅栏逐段升级，每段"
   title_text="升级石墙"
-  if k==6:
+  if k==Ids.site("swall"):
    c=rules.studies.gate
    title_text="改建城门"
    detail="连续三段完好石墙，选中间一段"
-  elif k==14:
+  elif k==Ids.site("frost"):
    if b.tier:return
    c=rules.designs[k][0]
    title_text="凛冬 %d"%ceili(b.winter/20.) if b.winter else "凛冬"
@@ -56,12 +56,12 @@ func crew_card(b:Dictionary,d:Dictionary)->void:
   if not members.is_empty():btn("unload","全出",Rect2(517,842,67,35))
  elif d.damage:
   msg="攻击 %d    射程 %s 米"%[d.damage*state.bonus.damage,measure(d.range+state.bonus.range)]
- elif b.k==2:msg="采伐半径 %s 米"%str(d.saw[0])
+ elif b.k==Ids.site("saw"):msg="采伐半径 %s 米"%str(d.saw[0])
  elif d.pop:msg="人口 +%d     收入 %d 金   %d 木"%[d.pop,d.income[0],d.income[1]]
  tx(msg,x,822,14,WARM if b.busy else DIM)
  fort_upgrade(b)
  btn("repair","修理",Rect2(594,842,78,35),b.repair,[],false,b.hp<b.max and not b.repair)
- btn("remove","拆除",Rect2(680,842,77,35),false,[],false,b.k>0)
+ btn("remove","拆除",Rect2(680,842,77,35),false,[],false,b.k!=Ids.site("cc"))
 
 func rank_title(u:Dictionary)->String:
  var name:=""
@@ -82,7 +82,7 @@ func dims(d:Dictionary,rot:bool)->Vector2:
 func preview_wall(p:Vector2,k:int,denied:String)->String:
  var d:Dictionary=rules.buildings[k]
  var delta:=p-start_wall
- if k in [5,6] and laying:
+ if k in Ids.walls and laying:
   var along:bool=absf(delta.y)>absf(delta.x)
   var n:=roundi(absf(delta.y if along else delta.x))+1
   var axis:=Vector2(0,signf(delta.y)) if along else Vector2(signf(delta.x),0)
@@ -95,6 +95,6 @@ func preview_wall(p:Vector2,k:int,denied:String)->String:
   return "%d 段    %d 金币   %d 木材"%[length,d.gold*length,d.wood*length]
  outline(p,dims(d,vertical),UP if denied.is_empty() else EMBER)
  if not denied.is_empty():return denied
- if k==16:return "城门    R 旋转    按住拖动定向"
- if k in [5,6]:return d.name+"    左键拖拽成排"
+ if k==Ids.site("gate"):return "城门    R 旋转    按住拖动定向"
+ if k in Ids.walls:return d.name+"    左键拖拽成排"
  return d.name+"    右键取消"

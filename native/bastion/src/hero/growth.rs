@@ -60,7 +60,7 @@ impl Sim {
             h.level += 1
         }
         if h.level != before {
-            let ult = (self.s.units[i].k - HERO) * 5 + 4;
+            let ult = (self.s.units[i].k.hero_slot()) * 5 + 4;
             h.skills[4] = def.spells[ult].learn_at.iter().filter(|&&lv| lv <= h.level).count() as u8;
             let p = h.p;
             self.recalculate(r, true);

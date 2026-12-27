@@ -19,6 +19,7 @@ pub struct Description {
 }
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Expedition {
+    #[serde(with = "crate::kinds::fixed::lands")]
     pub key: usize,
     pub n: usize,
     pub seed: u32,

@@ -26,8 +26,9 @@ mod traits;
 mod workshop;
 use serde_json::json;
 pub(crate) fn setup() -> (Rules, Sim) {
-    let text = std::fs::read_to_string("out/data/rules.json").expect("run tools/art.mjs");
-    let r = Rules::read(&text);
+    let c = crate::Catalog::load(std::path::Path::new("data"), std::path::Path::new("target/empty-mod-list"))
+        .expect("native core data");
+    let r = std::sync::Arc::try_unwrap(c.rules).ok().unwrap();
     let mut g = Sim::default();
     g.start(&r, 3, 1., false);
     (r, g)
@@ -44,7 +45,7 @@ fn send(g: &mut Sim, r: &Rules, j: serde_json::Value) {
 fn build_train_refund_and_save() {
     let (r, mut g) = setup();
     assert_eq!(g.population(&r), (4, 10));
-    let order = json!({"op":"build","k":3,"p":[6,1]});
+    let order = json!({"op":"build","k":"core:barracks","p":[6,1]});
     send(&mut g, &r, order.clone());
     let before = g.save();
     assert!(g.command(&r, &order.to_string()).is_err());
@@ -52,11 +53,11 @@ fn build_train_refund_and_save() {
     assert_eq!((g.s.gold, g.s.wood), (180, 120));
     run(&mut g, &r, 240);
     assert_eq!(g.s.gold, 200);
-    send(&mut g, &r, json!({"op":"train","k":0}));
-    send(&mut g, &r, json!({"op":"train","k":1}));
+    send(&mut g, &r, json!({"op":"train","k":"core:ranger-unit"}));
+    send(&mut g, &r, json!({"op":"train","k":"core:guardsman"}));
     assert_eq!(g.population(&r), (6, 10));
     send(&mut g, &r, json!({"op":"cancel"}));
-    assert!(g.command(&r, r#"{"op":"train","k":2}"#).is_err());
+    assert!(g.command(&r, r#"{"op":"train","k":"core:sniper"}"#).is_err());
     run(&mut g, &r, 40);
     let snapshot = g.save();
     let mut other = Sim::default();
@@ -129,18 +130,18 @@ fn idle_and_stress() {
 #[test]
 fn hero_limit_and_ordered_queue() {
     let (r, mut g) = setup();
-    send(&mut g, &r, json!({"op":"build","k":10,"p":[6.5,0.5]}));
+    send(&mut g, &r, json!({"op":"build","k":"core:altar","p":[6.5,0.5]}));
     run(&mut g, &r, 320);
     g.s.gold = 500;
     g.s.wood = 300;
-    send(&mut g, &r, json!({"op":"train","k":7}));
-    assert!(g.command(&r, r#"{"op":"train","k":6}"#).is_err());
+    send(&mut g, &r, json!({"op":"train","k":"core:iron-guard"}));
+    assert!(g.command(&r, r#"{"op":"train","k":"core:ranger"}"#).is_err());
     run(&mut g, &r, 200);
-    assert_eq!(g.s.hero, Some(7));
+    assert_eq!(g.s.hero, Some(UnitKind::IRON_GUARD));
     send(&mut g, &r, json!({"op":"hero"}));
     let picked: Vec<_> = g.s.units.iter().filter(|u| u.selected).collect();
     assert_eq!(picked.len(), 1);
-    assert_eq!(picked[0].k, 7);
+    assert_eq!(picked[0].k, UnitKind::IRON_GUARD);
     send(&mut g, &r, json!({"op":"hold"}));
     assert!(g.s.units.iter().find(|u| u.hero()).unwrap().hold);
     assert_eq!(g.s.log.len(), 4);
@@ -150,7 +151,7 @@ fn finite_forest_releases_cells_and_invalid_load_is_atomic() {
     let (r, mut g) = setup();
     g.forest = (0..8).map(|i| P(12.5, i as f32 - 3.5)).collect();
     g.start(&r, 3, 1., false);
-    send(&mut g, &r, json!({"op":"build","k":2,"p":[8.5,0.5]}));
+    send(&mut g, &r, json!({"op":"build","k":"core:saw","p":[8.5,0.5]}));
     run(&mut g, &r, 300);
     assert_eq!(g.s.sites[1].trees.len(), 8);
     let i = g.s.sites[1].trees[0];
@@ -188,7 +189,7 @@ fn crowded_splash_does_not_drop_targets() {
     let (r, mut g) = setup();
     g.s.units.clear();
     for _ in 0..151 {
-        g.s.spawn(&r, 10, P(10., 10.), false)
+        g.s.spawn(&r, UnitKind::WALKER, P(10., 10.), false)
     }
     g.s.shots.push(Missile {
         src: P(2., 2.),
@@ -198,10 +199,10 @@ fn crowded_splash_does_not_drop_targets() {
         due: 1,
         fired: 0,
         damage: 1000.,
-        attack: 2,
+        attack: DamageKind::SIEGE,
         id: 0,
         splash: 3.,
-        kind: 15,
+        kind: Projectile::Unit(GHOUL),
         critical: false,
         shooter: 0,
     });

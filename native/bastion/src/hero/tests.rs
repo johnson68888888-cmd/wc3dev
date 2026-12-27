@@ -1,7 +1,7 @@
 //! Black-box campaign checks using the shipped ranks, timings, commands and replay format.
 use super::*;
 use crate::hero::*;
-fn sample(r: &Rules, g: &mut Sim, k: usize, lv: u8) {
+fn sample(r: &Rules, g: &mut Sim, k: UnitKind, lv: u8) {
     g.s.units.clear();
     g.s.spawn(r, k, P(6., 0.), false);
     g.hero_spawned(r, k);
@@ -16,7 +16,7 @@ fn sample(r: &Rules, g: &mut Sim, k: usize, lv: u8) {
     }
     g.recalculate(r, true);
 }
-fn enemy(r: &Rules, g: &mut Sim, k: usize, pos: P) {
+fn enemy(r: &Rules, g: &mut Sim, k: UnitKind, pos: P) {
     g.s.spawn(r, k, pos, false);
     let u = g.s.units.last_mut().unwrap();
     u.cool = 1000;
@@ -27,12 +27,12 @@ fn all_spells_pay_once_and_resume_during_windup() {
     let (r, mut g) = setup();
     for key in 0..20 {
         g.start(&r, 77, 1., false);
-        sample(&r, &mut g, HERO + key / 5, 10);
+        sample(&r, &mut g, UnitKind::HEROES[key / 5], 10);
         let j = key % 5;
         if j < 4 {
             g.learn(&r, j).unwrap();
         }
-        enemy(&r, &mut g, 13, P(9., 0.));
+        enemy(&r, &mut g, UnitKind::FATTY, P(9., 0.));
         let sp = &r.champion.spells[key];
         let target = Some(P(10., 0.));
         let mp = g.s.leader.mana;
@@ -85,12 +85,12 @@ fn skill_gates_and_talent_choices_are_atomic() {
     assert!(g.sheet.stats.range > base.range);
     assert!(g.gift(&r, 0, 0).is_err());
     g.s.leader.xp = r.champion.xp_to[4];
-    enemy(&r, &mut g, 10, P(8., 0.));
+    enemy(&r, &mut g, UnitKind::WALKER, P(8., 0.));
     g.s.units[2].hp = 0.;
     g.step(&r);
     assert_eq!(g.s.leader.skills[4], 1);
     g.s.leader.xp = *r.champion.xp_to.last().unwrap();
-    enemy(&r, &mut g, 10, P(8., 0.));
+    enemy(&r, &mut g, UnitKind::WALKER, P(8., 0.));
     g.s.units[3].hp = 0.;
     g.step(&r);
     assert_eq!(g.s.leader.skills[4], 2);
@@ -101,14 +101,14 @@ fn directional_width_and_blocked_dash_landing() {
     sample(&r, &mut g, HERO, 1);
     g.learn(&r, 0).unwrap();
     for p in [P(7., 0.2), P(16., 0.), P(8., 2.5), P(3., 0.), P(28., 0.)] {
-        enemy(&r, &mut g, 10, p)
+        enemy(&r, &mut g, UnitKind::WALKER, p)
     }
     g.cast(&r, 0, Some(P(9., 0.))).unwrap();
     run(&mut g, &r, ticks(r.champion.spells[PIERCE].release));
     assert_eq!(g.s.kills, 2);
     assert!(g.s.units[3..].iter().all(|u| u.hp == u.max));
     g.start(&r, 2, 1., false);
-    sample(&r, &mut g, HERO + 2, 1);
+    sample(&r, &mut g, UnitKind::BLADEMASTER, 1);
     g.learn(&r, 1).unwrap();
     g.cast(&r, 1, Some(P(0.5, 0.5))).unwrap();
     run(&mut g, &r, 3);
@@ -118,10 +118,10 @@ fn directional_width_and_blocked_dash_landing() {
 #[test]
 fn nova_timing_chill_and_giant_stun_immunity() {
     let (r, mut g) = setup();
-    sample(&r, &mut g, HERO + 3, 1);
+    sample(&r, &mut g, UnitKind::FROST_KNIGHT, 1);
     g.learn(&r, 0).unwrap();
     assert!(g.cast(&r, 0, Some(P(30., 3.))).is_err());
-    for k in [13, KING] {
+    for k in [UnitKind::FATTY, KING] {
         enemy(&r, &mut g, k, P(9., 0.));
     }
     g.cast(&r, 0, Some(P(9., 0.))).unwrap();
@@ -135,7 +135,7 @@ fn nova_timing_chill_and_giant_stun_immunity() {
 #[test]
 fn raised_allies_cap_expiry_then_dragon_breath() {
     let (r, mut g) = setup();
-    sample(&r, &mut g, HERO + 3, 10);
+    sample(&r, &mut g, UnitKind::FROST_KNIGHT, 10);
     g.learn(&r, 1).unwrap();
     let v = g.s.skill(&r, RAISE).unwrap();
     for _ in 0..4 {
@@ -167,10 +167,10 @@ fn death_revive_refund_preserves_choices() {
     let (r, mut g) = setup();
     g.s.gold = 1500;
     g.s.wood = 900;
-    send(&mut g, &r, json!({"op":"build","k":10,"p":[6.5,0.5]}));
+    send(&mut g, &r, json!({"op":"build","k":"core:altar","p":[6.5,0.5]}));
     run(&mut g, &r, 320);
     let before = (g.s.gold, g.s.wood);
-    send(&mut g, &r, json!({"op":"train","k":7}));
+    send(&mut g, &r, json!({"op":"train","k":"core:iron-guard"}));
     assert_eq!(before, (g.s.gold, g.s.wood));
     run(&mut g, &r, 201);
     g.learn(&r, 0).unwrap();
@@ -180,12 +180,12 @@ fn death_revive_refund_preserves_choices() {
     g.step(&r);
     assert_eq!(g.s.leader.id, 0);
     let gold = g.s.gold;
-    assert!(g.command(&r, r#"{"op":"train","k":6}"#).is_err());
-    send(&mut g, &r, json!({"op":"train","k":7}));
+    assert!(g.command(&r, r#"{"op":"train","k":"core:ranger"}"#).is_err());
+    send(&mut g, &r, json!({"op":"train","k":"core:iron-guard"}));
     assert_eq!(g.s.gold, gold - r.champion.revive.gold);
     send(&mut g, &r, json!({"op":"cancel"}));
     assert_eq!(g.s.gold, gold);
-    send(&mut g, &r, json!({"op":"train","k":7}));
+    send(&mut g, &r, json!({"op":"train","k":"core:iron-guard"}));
     run(&mut g, &r, 201);
     assert!(g.s.leader.id > old);
     assert_eq!(g.s.leader.skills[0], 1);
@@ -194,7 +194,7 @@ fn death_revive_refund_preserves_choices() {
 fn training_never_changes_campaign_start() {
     let (r, mut g) = setup();
     let original = g.save();
-    for k in HERO..ENEMY {
+    for k in UnitKind::HEROES {
         g.trial(&r, k);
         assert!(g.s.trial && g.s.leader.level == 10);
         let before = g.save();
