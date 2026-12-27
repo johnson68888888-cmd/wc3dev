@@ -10,6 +10,32 @@ impl Wave {
         !r.final_wave(self.number) && self.remaining == 0
     }
 }
+impl State {
+    /// The public wave has fully arrived, including reinforcements. The last survivors must still fight.
+    pub(crate) fn last_approach(&self, r: &Rules) -> Option<(SeatId, bool)> {
+        if !r.final_wave(self.wave.number)
+            || self.wave.remaining != 0
+            || self.wave.king_at != 0
+            || !self.wave.extra.is_empty()
+        {
+            return None;
+        }
+        let seat = self.mode.waves?;
+        if self.teams.guided(seat) {
+            return None;
+        }
+        let mut left = 0;
+        for u in &self.units {
+            if u.seat == seat && u.alive() && !u.asleep && u.camp == 0 {
+                if u.k == KING {
+                    return None;
+                }
+                left += 1;
+            }
+        }
+        (left > 0).then_some((seat, left <= r.zombie.stragglers))
+    }
+}
 impl Sim {
     fn begin_wave(&mut self, r: &Rules) {
         let direction = self.wave_side(r);

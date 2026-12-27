@@ -155,6 +155,7 @@ pub struct Build {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Horde {
+    pub stragglers: usize,
     pub sol_range: f32,
     pub noise_r: f32,
     pub reach_soldier: f32,

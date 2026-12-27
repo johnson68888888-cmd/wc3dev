@@ -52,6 +52,12 @@ Weather changes visibility, movement and fire. Vision uses terrain, woods, frien
 The small map and the main view share the same visibility mask. Play with fog disabled to inspect the whole field.
 Append `maps` after the QA directory for all nine starts and a coastal build. Use `tour` for a 12 s moving camera
 test on the 512 m plain, with vision restrictions off and a real first wave. Both use a private save slot.
+
+Append `campaign` for the full Ring Fortress acceptance run on normal difficulty with fog and the original wave clock.
+Use `--quit-after 250000` or omit the frame limit. The player script in `client/qa/defense.json` uses 72 regular inputs.
+The worker writes the actual accepted orders, speed changes and hashes to `campaign.json` in the QA directory.
+After the last arrivals and the king's defeat, sleepers no longer pin the advancing column. The final few can
+travel single file, and a blocked diagonal uses an open cardinal step. No living attacker is discounted for victory.
 Thirty-three landmark exteriors use the shared footprints, titles and capture rules. Hover for the local benefit.
 Right-click a landmark with troops selected to reach it. Hold it against the horde. Guards defend their homes.
 Campaign maps include ordinary camps, wild animals and the three courts. Basic attacks use the shared stats.

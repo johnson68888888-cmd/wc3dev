@@ -4,6 +4,7 @@ use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
         self.near.prepare(r, &self.s.units);
+        let closing = self.s.last_approach(r);
         let t = self.s.step;
         let weather = self.s.weather(r);
         let cold = self.s.night(r) && self.s.trip.is_some_and(|t| t.cold || t.sky == 2);
@@ -60,14 +61,29 @@ impl Sim {
                 self.s.units[i] = u;
                 continue;
             }
-            let target = if self.s.teams.guided(u.seat) {
+            let mut target = if self.s.teams.guided(u.seat) {
                 self.guard(r, &mut u)
             } else if u.camp > 0 {
                 self.patrol(r, &mut u)
             } else {
                 self.hunt(r, &mut u)
             };
-            let mut delta = if u.hold { P::default() } else { self.near.push(&u, &self.s.units, r) };
+            let mut delta = if u.hold {
+                P::default()
+            } else if let Some((seat, single_file)) = closing
+                && u.seat == seat
+                && u.camp == 0
+                && u.victim == 0
+                && let Some(q) = target
+            {
+                // Finish the approach without sleepers becoming permanent walls. Respect solid terrain on both axes.
+                if !self.field.free(P(q.0, u.pos.1)) && !self.field.free(P(u.pos.0, q.1)) {
+                    target = self.field.next_open(u.pos).or(target)
+                }
+                if single_file { P::default() } else { self.near.passing_sleepers(&u, &self.s.units, r) }
+            } else {
+                self.near.push(&u, &self.s.units, r)
+            };
             if let Some(p) = target {
                 let dx = p.0 - u.pos.0;
                 let dz = p.1 - u.pos.1;

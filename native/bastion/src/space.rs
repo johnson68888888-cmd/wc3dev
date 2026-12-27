@@ -182,6 +182,19 @@ impl Field {
         }
         id
     }
+    /// A cardinal descent always has support along the entire step. Never cut across two solid corners.
+    pub fn next_open(&self, p: P) -> Option<P> {
+        let here = p.cell();
+        let depth = self.dist[here];
+        if depth == u16::MAX {
+            return None;
+        }
+        OFF[..4]
+            .iter()
+            .map(|d| here.wrapping_add_signed(*d))
+            .find(|&i| i < N && self.cells[i] == 0 && self.dist[i] < depth)
+            .map(P::center)
+    }
     pub fn walk(&mut self, seat: SeatId, p: P, goal: Option<P>) -> P {
         let dist = if let Some(goal) = goal {
             if p.dist2(goal) < 1.6 {
@@ -223,5 +236,7 @@ impl Field {
         target
     }
 }
+#[cfg(test)]
+mod bottleneck_tests;
 mod near;
 pub use near::Nearby;

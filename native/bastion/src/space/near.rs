@@ -165,6 +165,12 @@ impl Nearby {
         q.z[lane] = p.1
     }
     pub fn push(&self, u: &Body, units: &[Body], r: &Rules) -> P {
+        self.pressure::<true>(u, units, r)
+    }
+    pub fn passing_sleepers(&self, u: &Body, units: &[Body], r: &Rules) -> P {
+        self.pressure::<false>(u, units, r)
+    }
+    fn pressure<const RESTING: bool>(&self, u: &Body, units: &[Body], r: &Rules) -> P {
         let mut dx = 0.;
         let mut dz = 0.;
         let mut count = 0;
@@ -184,7 +190,7 @@ impl Nearby {
                     let i = hits.trailing_zeros() as usize;
                     hits &= hits - 1;
                     let v = &units[q.actor[i] as usize];
-                    if u.id == v.id || !v.alive() {
+                    if u.id == v.id || !v.alive() || (!RESTING && v.asleep) {
                         continue;
                     }
                     let dd = d2[i];
