@@ -136,6 +136,12 @@ func level_mark(i:int,box:Rect2,g)->void:
  outlined("+%d"%active,box.position.x+2,box.end.y-2.5,10 if t<4 else 11,tint)
  if active<up:outlined("/%d"%up,box.position.x+4+width_of("+%d"%active,10,numbers),box.end.y-2.5,8,Color("#beb9b0"))
 
+func better_arrow(c:Vector2)->void:
+ draw_rect(Rect2(c-Vector2(5,6),Vector2(10.5,12.5)),Color("#142314e8"))
+ var tint:=Color("#a3ff76")
+ draw_line(c+Vector2(0,4.5),c+Vector2(0,-3.5),tint,1.8,true)
+ draw_polyline(PackedVector2Array([c+Vector2(-3.2,-.6),c+Vector2(0,-4),c+Vector2(3.2,-.6)]),tint,1.8,true)
+
 func kit_slot(i:int)->void:
  var box:=slot_box(i)
  slot_boxes.append([i,Rect2(box.position+at,box.size)])
@@ -155,7 +161,7 @@ func kit_slot(i:int)->void:
  if g==null or hot or marked:rim(box,LIGHT if marked else Color(GOLD,.85 if hot else base_a))
  if i<6:level_mark(i,box,g)
  if g!=null:
-  if i>=6 and g.gain>0:outlined("↑",box.end.x-10,box.position.y+11,12,Color("#8fff6a"),body)
+  if i>=6 and g.gain>0:better_arrow(Vector2(box.end.x-6.,box.position.y+6.5))
   if g.keep:
    var c:=Vector2(box.end.x-6,box.position.y+(8 if i<6 else 7))
    draw_arc(c-Vector2(0,2),2.2,PI,TAU,8,INK,1.3,true)
@@ -190,13 +196,16 @@ func bag_panel()->void:
    boss_choice()
    reclaim_button()
    seat(0,0)
-   if seen and lifted and grab>=0:drag_ghost()
+   if seen and lifted and grab>=0:
+    tip=[]
+    drag_ghost()
 
 # A new battle forgets what the last one showed.
 func fresh_gear()->void:
  leave_bag()
  menu_open=""
  seen_loot=-1
+ study_topic=-1
  folded=0
  ready_seen=0
  last_levels=[]

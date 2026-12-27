@@ -5,7 +5,7 @@ const DRAG_AFTER=.22
 var press_token:=0
 
 func goods(id:String)->bool:
- if ui.talent_action(id) or gear_event(id):return true
+ if ui.talent_action(id) or ui.study_action(id) or gear_event(id):return true
  if id=="talents":
   ui.tab=3
   var h=game.s.leader

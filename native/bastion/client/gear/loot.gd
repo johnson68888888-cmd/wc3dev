@@ -151,7 +151,7 @@ func loot_banner()->void:
  if f>0.:
   for i in 7:
    var d:=i*12.
-   rim(Rect2(d,d,wide-2.*d,tall-2.*d),Color(tint,f*.5*(1.-i/7.)),12.)
+   rim(Rect2(d,d,wide-2.*d,tall-2.*d),Color(tint,f*.3*(1.-i/7.)),12.)
  var a:=clampf(t/.12,0.,1.) if t<.75 else clampf((1.-t)/.25,0.,1.)
  var grow:=lerpf(1.6,1.,clampf(t/.12,0.,1.))
  var n:=int(banner_card.size*grow)

@@ -11,7 +11,7 @@ func setup(host,folder:String)->void:
  prepare_kit()
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
   "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity",
-  "siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
+  "siege","masonry","keeps","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
   "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()

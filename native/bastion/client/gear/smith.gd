@@ -169,7 +169,8 @@ func ink_entry(id:String,a:Dictionary,box:Rect2,on:bool,locked:bool,words:Array)
  note("block" if locked else id,box)
  plate(box,hot,on,not locked or on)
  var tier:="T%d"%a.t if a.t>0 else ""
- tx(fit(affix_label(a),box.size.x-34.,11),box.position.x+6,box.get_center().y,11,LIGHT if on else (INK if not locked else BONE_DIM))
+ var s:=affix_label(a)
+ tx(fit(s,box.size.x-28.,10),box.position.x+6,box.get_center().y,11 if width_of(s,11)<box.size.x-28. else 10,LIGHT if on else (INK if not locked else BONE_DIM))
  rtx(tier,box.end.x-6,box.get_center().y,10,BONE_DIM)
  rich("block" if locked else id,box,func():return {"title":words[0],"lines":[affix_label(a),words[1]]})
 
@@ -364,7 +365,7 @@ func auto_tray()->void:
  switch_row("up","自动强化","只强化穿戴部位，达到品质上限或精铁保留量即停。",up,x,y)
  popup.append(menu_box("cap","强化上限",up,x+308.4,y))
  y+=31.
- popup.append(menu_box("priority","强化顺序",up,x+92.,y))
+ popup.append(menu_box("priority","强化顺序",up,x+74.,y))
  mat_icon(0,Rect2(x+144,y+2,20,20))
  rich("block",Rect2(x+144,y+2,20,20),stuff_tip.bind(0))
  popup.append(menu_box("reserve","精铁保留",up,x+308.4,y))
