@@ -7,8 +7,20 @@ import { HEADLESS, PORTRAITS } from '../../../games/bastion3d/src/data/portraits
 const units = read('native/bastion/data/core/units.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
 const { media } = JSON.parse(read('native/bastion/data/bake/actors.json'));
 const urls = new Map(media.map((m) => [m.key, m.url]));
-const lords = { K24: 'bone-emperor', M33: 'abyss-mother', N01: 'fallen-emperor', V12: 'pale-widow', R01: 'runaway-god' };
-const names = { 'ranger-unit': 'ranger', 'walker-a': 'walker', 'walker-b': 'coat', fatty: 'fat', 'plague-king': 'king' };
+const lords = {
+  K24: 'bone-emperor',
+  M33: 'abyss-mother',
+  N01: 'fallen-emperor',
+  V12: 'pale-widow',
+  R01: 'runaway-god',
+};
+const names = {
+  'ranger-unit': 'ranger',
+  'walker-a': 'walker',
+  'walker-b': 'coat',
+  fatty: 'fat',
+  'plague-king': 'king',
+};
 const framed = (key) => (Object.hasOwn(PORTRAITS, key) ? key : null);
 function faceOf(u) {
   const model = u.model ?? u.art;
@@ -21,7 +33,9 @@ for (const u of units) {
   const model = u.model ?? u.art;
   const key = faceOf(u);
   if (!key || out[model]) continue;
-  const url = lords[model] ? `calamity/${model}` : (urls.get(model) ?? (u.role === 'hammer-guard' ? `canyon/${u.role}` : `models/${model}`));
+  const url = lords[model]
+    ? `calamity/${model}`
+    : (urls.get(model) ?? (u.role === 'hammer-guard' ? `canyon/${u.role}` : `models/${model}`));
   const { scene, animations } = await getModel(url);
   const mixer = new T.AnimationMixer(scene);
   const idle = animations.find((c) => c.name === 'Idle');
@@ -45,4 +59,7 @@ for (const u of units) {
   };
 }
 write('native/bastion/client/faces.json', `${JSON.stringify(out).replaceAll('},"', '},\n"')}\n`);
-console.log(Object.keys(out).length, units.filter((u) => !out[u.model ?? u.art]).map((u) => u.art));
+console.log(
+  Object.keys(out).length,
+  units.filter((u) => !out[u.model ?? u.art]).map((u) => u.art),
+);
