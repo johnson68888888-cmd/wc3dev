@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { emit, getModel, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { packedImage, REWRAPPED } from './atlas-image.mjs';
 
 const shapes = JSON.parse(read('games/bastion3d/src/assets/fonts/landmarks.txt'));
 function glyph(char, l) {
@@ -62,7 +63,7 @@ function wagon(part) {
   emit('oreCart', part, null, 0);
   g.setIndex(fixed);
 }
-async function building(p) {
+async function building(p, dst) {
   const { parts } = await getModel(p.url);
   if (p.key === 'mine') wagon(parts[0]);
   for (const [j, part] of parts.entries()) {
@@ -70,6 +71,11 @@ async function building(p) {
     emit(name, part, null, 0);
   }
   const res = p.url.startsWith('buildings/') ? 768 : 1024;
+  if (REWRAPPED.has(p.key)) {
+    for (const kind of ['', '-n', '-orm'])
+      packedImage(`games/bastion3d/src/assets/${p.url}.glb`, kind, `${dst + p.key + kind}.png`, res);
+    return;
+  }
   texture(p.file, p.key, res);
   const dir = dirname(p.file);
   for (const [id, match] of [
@@ -81,7 +87,7 @@ async function building(p) {
     texture(`${dir}/${file}`, p.key + id, res);
   }
 }
-export async function outposts(maps, style, parts) {
+export async function outposts(maps, style, parts, dst) {
   const done = new Set();
   for (const map of maps) {
     for (const site of map.layer.sites) {
@@ -90,5 +96,5 @@ export async function outposts(maps, style, parts) {
       done.add(site.label);
     }
   }
-  for (const part of parts) await building(part);
+  for (const part of parts) await building(part, dst);
 }

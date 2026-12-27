@@ -103,7 +103,7 @@ func parade()->void:
  check(game.s.count==37,"all contracts")
  await centre(center+Vector2(0,2.3),53.)
  for k in lineup:
-  for part in w.roster[k][0]:
+  for part in w.roster[k][w.detail()]:
    check(w.squads.has(part) and w.squads[part].visible,"deployed "+part)
  await shot("hire-roster")
  for i in 3:

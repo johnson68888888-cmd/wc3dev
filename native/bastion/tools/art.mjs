@@ -25,7 +25,7 @@ const rows = (name) => read(`native/bastion/data/core/${name}.jsonl`, 'utf8').tr
 const rules = Object.fromEntries(rows('rules').map((row) => [row.key.slice(5), row.value]));
 const troops = new Map(rows('units').map((row) => [row.art, row]));
 const roster = baker('actors');
-await outposts(rows('maps'), rules.frontier.label, baker('outposts'));
+await outposts(rows('maps'), rules.frontier.label, baker('outposts'), dst);
 const rigs = new Map(baker('rigs').map((r) => [r.name, r]));
 function bake(key, part, ix, m) {
   const clips = ['Walk', 'Attack', 'Die', 'Idle', ...(m.casts ?? [])];

@@ -12,6 +12,9 @@ var masts:=[]
 var wheels:=[]
 var gates:=[]
 const VORTEX=preload("res://frontier/vortex.gdshader")
+const CASCADE=preload("res://frontier/cascade.gd")
+const BASIN=preload("res://frontier/basin.gdshader")
+var tides:Array[ShaderMaterial]=[]
 
 func prepare(host,meta:Dictionary)->void:
  view=host
@@ -80,12 +83,13 @@ func assemble(node:Node3D,d:Dictionary)->void:
  group.position=Vector3(d.get("dx",0.),d.get("y",0.),d.get("dz",0.))
  group.rotation.y=d.get("yaw",0.)
  group.scale=Vector3.ONE*d.get("scale",1.)
- var surface:=finish(d.key)
+ var surface:Material=basin(d.key) if d.key=="shrine" else finish(d.key)
  for part in d.pieces:
   var model:=MeshInstance3D.new()
   model.mesh=form(part.name)
   model.material_override=surface
   group.add_child(model)
+ if CASCADE.FALLS.has(d.key):tides.append_array(CASCADE.pour(group,d.key,d.get("scale",1.)))
  if d.key in ["ancient-gate","arcane-portal"]:vortex(group,d.key=="arcane-portal")
  if d.key=="mine":
   var cart:=MeshInstance3D.new()
@@ -94,6 +98,16 @@ func assemble(node:Node3D,d:Dictionary)->void:
   group.add_child(cart)
   wheels.append([cart,cart.position,Vector3(.18,0.,1.),figures.size()-1])
  elif d.key=="cart":wheels.append([group,group.position,Vector3(0.,0.,.45*group.scale.x),figures.size()-1])
+
+# The holy spring paints its own pool. Ripples and the falling jet live in that surface.
+func basin(key:String)->ShaderMaterial:
+ var m:=ShaderMaterial.new()
+ m.shader=BASIN
+ m.set_shader_parameter("paint",view.picture(key))
+ m.set_shader_parameter("bumps",view.picture(key+"-n"))
+ m.set_shader_parameter("finish",view.picture(key+"-orm"))
+ tides.append(m)
+ return m
 
 func vortex(group:Node3D,arcane:bool)->void:
  var mist:=MeshInstance3D.new()
@@ -125,6 +139,7 @@ func animate(t:float)->void:
  var up:=cam.basis.y
  var back:=cam.basis.z
  for g in gates:g[0].set_shader_parameter("clock",t)
+ for m in tides:m.set_shader_parameter("clock",t)
  for pair in masts:
   var title:MeshInstance3D=pair[0]
   if not title.visible:continue

@@ -3,12 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync as read, readdirSync } from 'node:fs';
 import * as T from 'three';
 import { emit, fine, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { packedImage, REWRAPPED } from './atlas-image.mjs';
 import { sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
 
 const dir = 'games/bastion3d/src/assets/';
-function paint(id, key) {
+function paint(id, key, dst) {
   const [folder, name] = id.split('/');
+  if (REWRAPPED.has(name)) {
+    packedImage(`${dir + id}.glb`, '', `${dst + key}.png`, 768);
+    return;
+  }
   let file = `${id}/baseColor.jpeg`;
   if (folder === 'legion') file = `${id}/color.jpeg`;
   if (['thornwood', 'canyon'].includes(folder)) {
@@ -113,7 +118,7 @@ async function rig(u, stag, dst) {
   m.anchors = sockets(u, m);
   bake(u.key, m.parts[0], m);
   m.anchors = null;
-  paint(u.url, u.key);
+  paint(u.url, u.key, dst);
   const gear = [];
   m.scene.traverse((node) => gear.push(...(node.userData.props ?? [])));
   for (const [i, p] of gear.entries()) {
@@ -122,7 +127,7 @@ async function rig(u, stag, dst) {
     mountWeapon(m, held, p);
     const key = `${u.key}-weapon${i}`;
     bake(key, held.parts[0], m);
-    paint(id, key);
+    paint(id, key, dst);
     u.gear.push(key);
   }
   for (const [i, part] of m.parts.slice(1).entries()) {
