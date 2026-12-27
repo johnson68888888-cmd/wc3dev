@@ -129,7 +129,7 @@ func level_mark(i:int,box:Rect2,g)->void:
  var tint:Color=UP_TINT[clampi(t-1,0,3)]
  if t>1:rim(box.grow(1.),tint)
  if t>2:
-  for q in 4:rim(box.grow(-1.-q),Color(tint,.34-.08*q))
+  for q in 4:rim(box.grow(-3.-q),Color(tint,.34-.08*q))
  var age:=2.
  if level_flash.has(i):age=(Time.get_ticks_msec()-level_flash[i])/320.
  if age<1.:draw_circle(box.position+Vector2(14,box.size.y-10),24.,Color(tint,.55*(1.-age)))
