@@ -1,6 +1,6 @@
 //! Motion, squad identity and queued targets share the ordinary command path and the campaign save codec.
 use super::*;
-use godot::prelude::Vector3;
+use glam::Vec3;
 fn field() -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
@@ -126,8 +126,8 @@ fn click_and_focus_cannot_leak_unseen_foes() {
     let enemy = g.s.units.iter().find(|u| !u.ally() && !g.s.visible(u.pos)).unwrap();
     let (id, p) = (enemy.id, enemy.pos);
     let height = g.height(p);
-    let eye = Vector3::new(p.0, height + 12., p.1);
-    let ray = Vector3::new(0., -1., 0.);
+    let eye = Vec3::new(p.0, height + 12., p.1);
+    let ray = Vec3::new(0., -1., 0.);
     assert_eq!(g.pick_actor(&r, eye, ray, 0., true), 0);
     send(&mut g, &r, json!({"op":"all"}));
     assert!(g.identify(&r, id, false, None).is_err());

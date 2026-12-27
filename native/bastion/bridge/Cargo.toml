@@ -1,0 +1,12 @@
+[package]
+name = "bastion_native"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bastion_core = { path = ".." }
+godot = {version = "=0.5.6", default-features = false, features = ["api-4-7"]}

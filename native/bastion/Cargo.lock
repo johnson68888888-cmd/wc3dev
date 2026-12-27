@@ -3,12 +3,20 @@
 version = 4
 
 [[package]]
+name = "bastion_core"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "bastion_native"
 version = "0.1.0"
 dependencies = [
+ "bastion_core",
  "godot",
- "serde",
- "serde_json",
 ]
 
 [[package]]

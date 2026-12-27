@@ -1,15 +1,15 @@
 //! Pick projected, vertical actor capsules in the native simulation. UI calls this only on pointer presses.
 use super::*;
-use godot::prelude::Vector3;
+use glam::Vec3;
 #[derive(Deserialize)]
 pub struct Window {
     pub eye: [f32; 3],
     pub edges: [[f32; 3]; 4],
 }
 impl Window {
-    fn contains(&self, v: Vector3) -> bool {
-        let ray = v - Vector3::from_array(self.eye);
-        self.edges.iter().all(|p| Vector3::from_array(*p).dot(ray) >= 0.)
+    fn contains(&self, v: Vec3) -> bool {
+        let ray = v - Vec3::from_array(self.eye);
+        self.edges.iter().all(|p| Vec3::from_array(*p).dot(ray) >= 0.)
     }
 }
 impl Body {
@@ -23,14 +23,14 @@ impl Sim {
         let scale = u.scale * if d.factor > 0. { d.factor } else { 1. };
         (d.height * scale - if crate::war::lord(u.k) { 0. } else { 0.22 }).max(0.55)
     }
-    pub fn pick_actor(&self, r: &Rules, eye: Vector3, ray: Vector3, pad: f32, foes: bool) -> i64 {
+    pub fn pick_actor(&self, r: &Rules, eye: Vec3, ray: Vec3, pad: f32, foes: bool) -> i64 {
         let mut best = f32::INFINITY;
         let mut pick = 0;
         if !eye.is_finite() || !ray.is_finite() || ray.y >= -0.01 {
             return 0;
         }
         let ground = eye + ray * (-eye.y / ray.y);
-        let ray = ray.normalized();
+        let ray = ray.normalize();
         let horizontal = (ray.x * ray.x + ray.z * ray.z).max(0.000001);
         for u in &self.s.units {
             if !u.alive() || foes && u.ally() || u.pos.dist2(P(ground.x, ground.z)) > 48. * 48. {
@@ -42,7 +42,7 @@ impl Sim {
             let tall = self.unit_height(r, u);
             let t = ((u.pos.0 - eye.x) * ray.x + (u.pos.1 - eye.z) * ray.z) / horizontal;
             let h = (eye.y + t * ray.y).clamp(base + 0.12, base + tall * 0.92);
-            let v = Vector3::new(u.pos.0, h, u.pos.1) - eye;
+            let v = Vec3::new(u.pos.0, h, u.pos.1) - eye;
             let depth = v.dot(ray);
             if depth <= 0. {
                 continue;
@@ -88,8 +88,8 @@ impl Sim {
             {
                 let y = self.height(u.pos) + self.support(r, u);
                 let height = self.unit_height(r, u);
-                include |= w.contains(Vector3::new(u.pos.0, y + height * 0.46, u.pos.1))
-                    || w.contains(Vector3::new(u.pos.0, y + 0.07, u.pos.1));
+                include |= w.contains(Vec3::new(u.pos.0, y + height * 0.46, u.pos.1))
+                    || w.contains(Vec3::new(u.pos.0, y + 0.07, u.pos.1));
             }
             let toggle = add && window.is_none() && include;
             self.s.units[i].selected = if toggle { !u.selected } else { include || add && u.selected };

@@ -1,5 +1,5 @@
 //! Release-mode checks run against the same table consumed by Godot.
-use super::*;
+use crate::{game::Sim, model::*, view::View};
 #[path = "war/tests.rs"]
 mod catastrophe;
 #[path = "hero/tests.rs"]

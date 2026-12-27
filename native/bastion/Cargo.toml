@@ -1,15 +1,17 @@
-# Native simulation and narrow Godot bridge for Bastion.
+# The default build produces both the standalone simulation and the loadable bridge.
+[workspace]
+members = ["bridge"]
+default-members = [".","bridge"]
+resolver = "3"
+
 [package]
-name = "bastion_native"
+name = "bastion_core"
 version = "0.1.0"
 edition = "2024"
 publish = false
 
-[lib]
-crate-type = ["cdylib","rlib"]
-
 [dependencies]
-godot = {version = "=0.5.6", default-features = false, features = ["api-4-7"]}
+glam = "=0.32.1"
 serde = {version = "1", features = ["derive"]}
 serde_json = {version = "1", features = ["float_roundtrip"]}
 

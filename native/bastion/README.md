@@ -1,6 +1,8 @@
 # Bastion on Godot
 
-Windows x64 migration branch. The simulation is an in-process Rust GDExtension. Only the offline converters use Node.
+Windows x64 migration branch. The rules and simulation compile in the standalone `bastion_core` crate.
+Only the offline converters use Node. Only `bridge/` depends on Godot.
+Run `cargo test -p bastion_core --release --locked` in native/bastion.
 Use PowerShell 7, Node 24, Rust stable MSVC, the Windows SDK, FFmpeg and Godot 4.7.2. Run from the repository root.
 The initial terrain bake needs the repository's Chromium with hardware WebGPU. Retain its output for incremental builds.
 
