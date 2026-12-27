@@ -1,7 +1,10 @@
 {
   "workspaces": {
     ".": {
-      "entry": ["scripts/test-bundle-hook.ts"]
+      "entry": [
+        "scripts/test-bundle-hook.ts",
+        "experiments/godot-siege/{assets,encounter,exclusive,measure,movie,prepare,stream,verify,web,web-build}.mjs"
+      ]
     },
     "games/bastion3d": {
       "entry": [
@@ -27,5 +30,5 @@
       ]
     }
   },
-  "ignoreBinaries": ["ffmpeg"]
+  "ignoreBinaries": ["ffmpeg", "godot_console.exe"]
 }
