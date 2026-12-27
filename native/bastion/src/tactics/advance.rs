@@ -8,6 +8,9 @@ impl Sim {
             return;
         }
         let mut plans = std::mem::take(&mut self.s.tactics.plans);
+        if plans.len() >= 128 {
+            self.near.mark_bounds(&self.s.units, self.s.step);
+        }
         plans.retain(|id, plan| {
             let Some(&i) = self.near.index_of(id) else { return false };
             let mut u = self.s.units[i];
@@ -18,9 +21,11 @@ impl Sim {
                 return true;
             }
             let keep = self.as_seat(u.seat, |g| g.advance_order(r, &mut u, plan));
+            self.near.update_mark(i, &u, self.s.step);
             self.s.units[i] = u;
             keep
         });
+        self.near.clear_bounds();
         self.s.tactics.plans = plans;
     }
     fn advance_order(&mut self, r: &Rules, u: &mut Body, p: &mut Plan) -> bool {

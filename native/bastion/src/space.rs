@@ -26,7 +26,8 @@ pub struct Field {
     teams: crate::seats::Teams,
     pub dist: Vec<u16>,
     pub destinations: Vec<SeatId>,
-    pub routes: Vec<(P, Vec<u16>, SeatId)>,
+    pub routes: Vec<routes::Route>,
+    spare: Vec<routes::Route>,
     work: Vec<usize>,
 }
 fn terrain(board: Option<&crate::world::Board>) -> Vec<u32> {
@@ -58,6 +59,7 @@ impl Default for Field {
             dist: vec![0; N],
             destinations: vec![],
             routes: vec![],
+            spare: vec![],
             work: Vec::with_capacity(N),
         }
     }
@@ -102,7 +104,7 @@ impl Field {
     }
     pub fn rebuild(&mut self, s: &State, r: &Rules) {
         self.revision += 1;
-        self.routes.clear();
+        self.spare.append(&mut self.routes);
         self.teams = s.teams;
         self.owners.clear();
         self.forts.clear();
@@ -219,17 +221,8 @@ impl Field {
             if p.dist2(goal) < 1.6 {
                 return goal;
             }
-            let c = goal.cell();
-            let index = self.routes.iter().position(|t| t.0.cell() == c && t.2 == seat).unwrap_or_else(|| {
-                if self.routes.len() == 16 {
-                    self.routes.remove(0);
-                }
-                let mut d = vec![0; N];
-                self.route(c, seat, &mut d);
-                self.routes.push((goal, d, seat));
-                self.routes.len() - 1
-            });
-            &self.routes[index].1
+            let index = self.route_index(goal.cell(), seat, p.cell());
+            &self.routes[index].distance
         } else {
             &self.dist
         };
@@ -260,4 +253,5 @@ impl Field {
 mod bottleneck_tests;
 mod breach;
 mod near;
+mod routes;
 pub use near::Nearby;
