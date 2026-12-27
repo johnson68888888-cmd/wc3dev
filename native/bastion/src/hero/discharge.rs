@@ -1,0 +1,104 @@
+//! Triggered hits do not trigger the same legend again. Chains also exclude every previously struck unit.
+use super::*;
+impl Sim {
+    fn chain(&mut self, r: &Rules, j: usize, key: usize) {
+        let leg = &r.stores.legends[key];
+        let mut visited = vec![j];
+        let mut p = self.s.units[j].pos;
+        for _ in 0..leg.jumps {
+            let mut target = None;
+            let mut dist = leg.r * leg.r;
+            self.near.visit(p, leg.r, |k| {
+                let u = &self.s.units[k];
+                if !u.ally() && u.alive() && u.pos.dist2(p) < dist && !visited.contains(&k) {
+                    target = Some(k);
+                    dist = u.pos.dist2(p)
+                }
+                true
+            });
+            let Some(n) = target else { break };
+            let q = self.s.units[n].pos;
+            Strike::magic(r, leg.dmg).hit(r, self.s.step, &mut self.s.units[n]);
+            self.s.cue("chain", p, q, 1., 0.28);
+            visited.push(n);
+            p = q;
+        }
+    }
+    pub(super) fn wind_blade(&mut self, r: &Rules, j: usize) {
+        let s = &r.stores.sets[2];
+        let p = self.s.units[j].pos;
+        if self.s.kit.mods.sets[2] < 3 {
+            return;
+        }
+        if let Some(k) = self.second_target(p, s.r, j) {
+            let q = self.s.units[k].pos;
+            let damage = self.sheet.stats.damage * s.hit;
+            Strike { attack: r.units[self.s.hero.unwrap()].attack, power: damage, ..Strike::default() }.hit(
+                r,
+                self.s.step,
+                &mut self.s.units[k],
+            );
+            self.s.cue("mirror", p, q, 1.2, 0.31);
+        }
+    }
+    pub(super) fn landed(&mut self, r: &Rules, i: usize, j: usize, m: Missile) {
+        let d = &r.stores.legends;
+        if self.s.relic(THUNDER) && self.s.rand() < d[THUNDER].chance {
+            self.chain(r, j, THUNDER)
+        }
+        if self.s.relic(TEMPEST) && m.critical {
+            self.chain(r, j, TEMPEST)
+        }
+        if self.s.leader.wind > self.s.step {
+            self.wind_blade(r, j);
+            if self.s.relic(MIRROR) {
+                self.s.relic_zone(r, MIRROR, self.s.units[j].pos, d[MIRROR].r, m.damage * d[MIRROR].pct)
+            }
+        }
+        self.weapon_wave(r, j, i, m.damage);
+    }
+    pub(super) fn gear_cleave(&mut self, r: &Rules, p: P, j: usize, m: Missile) {
+        if m.kind as usize == HERO {
+            return;
+        }
+        let d = &r.stores.legends;
+        let a = self.s.kit.mods;
+        let mut power = a.add[0];
+        let mut chill = 0.;
+        if a.cleave {
+            power += m.damage * r.stores.wave.splash
+        }
+        if a.has(QUAKE) {
+            power += d[QUAKE].dmg
+        }
+        if a.has(RIME) {
+            power += d[RIME].dmg;
+            chill = d[RIME].slow;
+            let u = &mut self.s.units[j];
+            u.chill = u.chill.max(self.s.step + ticks(chill))
+        }
+        let mut radius = r.champion.spells[CLEAVE].ranks[0].r;
+        if let Some(v) = self.s.skill(r, CLEAVE) {
+            radius = v.r;
+            power += m.damage * v.pct * self.sheet.amp[3];
+        }
+        if power <= 0. {
+            return;
+        }
+        if self.sheet.has(Perk::CleaveLeech) {
+            radius += r.champion.perks.cleave_leech.r
+        }
+        self.area(r, p, radius, Strike { skip: m.id, chill, ..Strike::new(r, CLEAVE, power) });
+        self.s.cue("cleave", m.src, p, radius, 0.33);
+    }
+    pub fn aura_heal(&mut self, r: &Rules, i: usize) {
+        if !self.s.relic(CLOAK) {
+            return;
+        }
+        if let Some(a) = self.s.skill(r, AURA)
+            && self.s.leader.p.dist2(self.s.units[i].pos) <= (a.r + self.sheet.aura).powi(2)
+        {
+            self.s.units[i].heal(r.stores.legends[CLOAK].heal)
+        }
+    }
+}

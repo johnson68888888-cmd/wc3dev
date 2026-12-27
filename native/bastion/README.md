@@ -26,7 +26,7 @@ Controls include drag select, Shift add, right-click move or rally, arrow keys, 
 F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and X stop.
 
 The campaign uses the central 192 m of one terrain, six recruits and four heroes.
-The nine waves, king and arena share one simulation. More maps, shop transactions, full AI,
+The nine waves, king and arena share one simulation. More maps, full AI,
 fog and weather remain open. The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.
 
@@ -51,6 +51,10 @@ Right-click a skill or hold Shift with its key for autocast. WASD pans unless a 
 The four regular skills spend points. The ultimate upgrades automatically at levels six and ten.
 Hero gains, revival, talents, temporary effects, summoned fighters and dragon attacks survive a save/load cycle.
 Append `spells` after the QA directory to exercise all twelve active casts and capture the effects.
+Select a shop in reach of the hero to buy supplies. Keypad 7, 8 and 9 use the three belt slots.
+V opens the six equipped and six reserve slots. I picks up nearby loot. Right-click a slot for the forge.
+Each hero drill includes a shop and one optional equipment pack. These supplies are exclusive to practice.
+Append `market` after the QA directory for purchases, item use, loot, legendary choices, forging and restore.
 Ground, flight, metal and fire are described in [FX.md](FX.md).
 
 Keep 20 steps per game second. At 5x, below 95% completion over 100 due steps drops to 3x. Keep the debt.

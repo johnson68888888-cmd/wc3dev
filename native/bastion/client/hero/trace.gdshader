@@ -36,8 +36,7 @@ void fragment(){
   c=mix(vec3(.021,.092,.16),vec3(.33,.79,1.2),rime*.26+fissure*.42);
   c+=vec3(.19,.67,1.19)*(wave*1.18+fissure+exp(-t*6.))*fade;
   a=start*edge*(.47+.31*rime+.41*fissure)*fade;
- }else if(fx.x<1.5||fx.x>4.5){
-  if(fx.x>5.5)edge*=smoothstep(.35,.64,rim)*smoothstep(.20,.59,n);
+ }else if(fx.x<1.5||(fx.x>4.5&&fx.x<5.5)){
   float scorch=smoothstep(.05,.5,phase)*.52;
   float flow=turbulence(world*2.15+vec2(.06*t,-.19*t));
   float hot=smoothstep(.35,.69,mix(n,flow,.43)+.1*fine);

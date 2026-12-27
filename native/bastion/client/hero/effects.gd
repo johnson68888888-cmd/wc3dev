@@ -109,6 +109,46 @@ func present(state:Dictionary,back:float)->void:
   var r:float=e.radius
   var id:int=e.id
   match e.key:
+   "chain":
+    var prev:=p+Vector3.UP*.94
+    for j in 8:
+     var v:=randoms[(j+id*7)%randoms.size()]
+     var next:Vector3=p.lerp(q,float(j+1)*.125)+Vector3.UP*.94
+     if j<7:next+=Vector3(v.x,.84-v.z*1.52,v.y)*.21
+     stream(prev,next,.18,0,t,life)
+     if j==2 or j==5:stream(prev,next+Vector3(v.x,-v.z,v.y)*.48,.072,0,t,life)
+     prev=next
+    lamp(q,LIGHT_ICE,2.1,3.5*exp(-11.*t))
+   "fault":
+    stamp(p,r,2,t,life)
+    rubble(p,r,t,21,id,.25)
+   "rime":
+    stamp(p,r,0,t,life)
+    veil(p,r,1.2,4,t,life,id)
+   "mirror":
+    for j in 2:arc(q+Vector3.UP*(.4+.5*j),r,3,t,life,j*PI+id)
+   "burst":
+    veil(p,r,1.44,5,t,life,id,true)
+    stamp(p,r*.8,4,t,life)
+   "bloodFront","snowFront","ironFront":
+    var k:int={"bloodFront":2,"snowFront":3,"ironFront":1}[e.key]
+    var a:Dictionary=world.rules.stores.awakening[k]
+    var sweep:float=minf(r+t*a.speed,a.r)
+    if k==2:
+     arc(p+Vector3.UP*.38,sweep,5,t,life,p.direction_to(q).signed_angle_to(Vector3.BACK,Vector3.UP)-1.-t*5.5)
+    else:
+     for j in 3:arc(p,sweep,3 if k==3 else 4,t,life,j*2.094-(12. if k==3 else 5.5)*t)
+   "forgeHit":
+    veil(p,.71,1.5,4 if r==3 else 6,t,life,id)
+   "recall":
+    for j in 2:
+     var m:=p if not j else q
+     veil(m,r*(1.-.61*t if not j else .62+.4*t),5.*(life-t)+.8,4,t,life,id+j)
+     lamp(m,LIGHT_ICE,r*1.7,2.44*exp(-4.*t))
+   "drink","haste":
+    var flame:bool=e.key=="haste"
+    veil(q,r*(.65+t if flame else 1.-.84*t),1.95 if flame else 1.03,6 if flame else 8,t,life,id,true)
+    lamp(q,Color("#ff4e27") if flame else Color("#c74158"),2.,1.7*exp(-3.*t))
    "acid":
     stamp(q,r,6,t,life)
     veil(q,r,.8,9,t,.47,id)
@@ -116,7 +156,7 @@ func present(state:Dictionary,back:float)->void:
    "promotion":
     for i in 3:veil(q,r*.46,1.35+i*.38,6,t,life,id+i)
    "lordStrike":
-    var color:=LIGHT_FIRE if r in [2,3,4] else LIGHT_ICE
+    var color:=LIGHT_FIRE if int(r) in [2,3,4] else LIGHT_ICE
     var size:=1.45 if r<3 else 2.
     rubble(q,size,t,15,id,.3)
     lamp(q,color,size*1.42,2.1*exp(-5.*t))

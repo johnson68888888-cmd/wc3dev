@@ -1,0 +1,65 @@
+# Session, independent native save slot and atomic restore of the camera and official game state.
+extends Node3D
+const World=preload("res://battlefield.gd")
+const Hud=preload("res://hud.gd")
+const Commands=preload("res://input.gd")
+var folder:=ProjectSettings.globalize_path("res://data/")
+var mode:="menu"
+var level:=1
+var levels:Array
+var unit_names:=[]
+var saved:=false
+var dialog:=false
+var choosing:=false
+var apocalypse:=false
+var paused:=false
+var speed:=1
+var world
+var sim
+var s:Dictionary
+var hud:=Hud.new()
+var controls:=Commands.new()
+var stamp:=0
+var debt:=0.
+var due:=0
+var done:=0
+var window:=0.
+var last_status:=-1
+var alert_until:=0
+var slot:="user://campaign.v2"
+var qa:=false
+var cpu_usec:=0
+var steps:=0
+
+func save_game()->bool:
+ if s.status!=0:return false
+ var file:=FileAccess.open(slot+".tmp",FileAccess.WRITE)
+ if not file:
+  hud.say("无法创建存档")
+  return false
+ var data:={"camera":[world.focus.x,world.focus.y,world.zoom],"speed":speed,"level":level}
+ file.store_line(JSON.stringify(data))
+ file.store_string(sim.snapshot())
+ file.flush()
+ var ok:=file.get_error()==OK
+ file.close()
+ if not ok or DirAccess.rename_absolute(ProjectSettings.globalize_path(slot+".tmp"),ProjectSettings.globalize_path(slot))!=OK:
+  hud.say("保存失败，原存档保留")
+  return false
+ saved=true
+ hud.say("战役进度已保存")
+ return true
+
+func restore_game()->bool:
+ var file:=FileAccess.open(slot,FileAccess.READ)
+ if not file:return false
+ var data=JSON.parse_string(file.get_line())
+ if not data is Dictionary or not data.get("camera") is Array or data.camera.size()!=3:return false
+ if not data.camera.all(func(n):return n is float and is_finite(n)):return false
+ if not data.get("speed") is float or not data.get("level") is float:return false
+ if not sim.restore(file.get_buffer(file.get_length()-file.get_position()).get_string_from_utf8()):return false
+ world.focus=Vector2(data.camera[0],data.camera[1])
+ world.zoom=clampf(data.camera[2],10.,156.)
+ speed=clampi(data.speed,0,4)
+ level=clampi(data.level,0,2)
+ return true

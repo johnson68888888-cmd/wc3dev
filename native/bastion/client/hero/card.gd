@@ -114,10 +114,21 @@ func gift_panel()->void:
    tx(tag,x+79,y+68,14,UP if selected else (LIGHT if live else DIM))
    note("gift%d%d"%[j,col] if live else "block",card,[g.name]+split_words(g.tip,322.))
 
+func power_text(a:Dictionary)->String:
+ var d:Dictionary=rules.stores.skill[a.k]
+ var value:float=a.v*(100. if d.get("pct",false) else 1.)
+ var unit:String="%" if d.get("pct",false) else d.get("unit","")
+ return "%s  %s %s%s%s"%[rules.champion.spells[a.k].name,d.label,"+" if value>=0 else "",String.num(value,2),unit]
+
 func skill_notes(h:Dictionary,sp:Dictionary,j:int)->Array:
  var n:int=h.learned[j]
  var lines:=[sp.name+"    "+("被动" if sp.passive else SLOT[j])+"    "+("未学" if not n else "%d 级"%n)]
  lines.append_array(split_words(sp.tip))
+ if h.skill_bonus[j]!=0:
+  lines.append("装备    "+power_text({"k":(int(h.k)-6)*5+j,"v":h.skill_bonus[j]}))
+ if h.socket_bonus[j]>0:
+  var effect:String="冷却缩短" if j==4 else ("减伤增强" if sp.key=="bulwark" else "伤害增强")
+  lines.append("宝石    %s %s%%"%[effect,String.num(h.socket_bonus[j]*100.,1)])
  if not sp.passive:
   lines.append("法力消耗 %d    冷却 %.1f 秒"%[sp.mana,h.full[j]*.05 if n else sp.ranks[0].cd])
   if n:
@@ -193,7 +204,7 @@ func target_marks()->void:
  else:
   ok=ok and p.distance_to(q)<=v.range
   aim_loop(p,v.range,Color("#dabc8380"))
-  aim_loop(q,v.r,LIGHT if ok else EMBER)
+  aim_loop(q,h.radius[casting],LIGHT if ok else EMBER)
  var x:=clampf(pointer.x,171.,1420.)
  var y:=clampf(pointer.y+48,104.,650.)
  draw_rect(Rect2(x-163,y-19,326,38),Color("#090907ed"))

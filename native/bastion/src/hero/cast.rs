@@ -80,7 +80,7 @@ impl Sim {
             return Err("法力不足");
         }
         let lv = h.skills[slot] as usize - 1;
-        let stats = &spell.ranks[lv];
+        let stats = self.s.kit.mods.rank(key, spell.ranks[lv]);
         let origin = self.s.units[i].pos;
         let mut target = origin;
         if spell.point {
@@ -94,7 +94,7 @@ impl Sim {
             self.s.units[i].yaw = origin.aim(target);
         }
         h.mana -= spell.mana;
-        h.cooldown[slot] = t + ticks(stats.cd * self.sheet.cd);
+        h.cooldown[slot] = t + ticks(self.s.kit.mods.cooldown(r, key, stats.cd * self.sheet.cd));
         let release = t + ticks(spell.release).max(1);
         let end = if key == STORM { release + ticks(stats.dur) } else { (t + ticks(spell.dur)).max(release) };
         h.cast = Some(Cast { skill: key, start: t, release, end, lv, target, fired: false });

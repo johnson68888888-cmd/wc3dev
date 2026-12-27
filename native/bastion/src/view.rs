@@ -208,6 +208,7 @@ impl Sim {
         json!({"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":s.gold,"wood":s.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":s.kills,"deaths":s.deaths,
    "direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r),
+   "cargo":s.kit.revision,"picking":s.kit.pending,"shop":s.trading(r),"belt":s.kit.belt,"item_cd":s.kit.ready,"haste":s.kit.haste,"double":s.kit.double,
    "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues,"dragon":s.leader.dragon}).to_string()
     }
 }

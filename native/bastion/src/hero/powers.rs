@@ -5,7 +5,7 @@ impl Sim {
         let spell = &r.champion.spells[c.skill];
         let t = self.s.step;
         let p = self.s.units[i].pos;
-        let v = spell.ranks[c.lv];
+        let v = self.s.kit.mods.rank(c.skill, spell.ranks[c.lv]);
         let power = v.dmg * self.sheet.amp[c.skill % 5];
         let mut strike = Strike::new(r, c.skill, power);
         strike.stun = v.stun;
@@ -98,6 +98,10 @@ impl Sim {
             }
             _ => return,
         }
+        self.relic_cast(r, i, c.skill, p, q, v);
+        if c.skill == FLARE && self.s.relic(EMBER) {
+            life += r.stores.legends[EMBER].dur
+        }
         self.s.cue(&spell.key, p, q, radius, life);
     }
     fn flare(&mut self, r: &Rules, p: P, v: Rank) {
@@ -125,6 +129,14 @@ impl Sim {
         if c.skill == PIERCE {
             let q = p.along(yaw, v.len);
             let (hits, _, last) = self.sweep(r, p, q, v.width, strike);
+            if self.s.relic(SPLIT) {
+                let d = &r.stores.legends[SPLIT];
+                for side in [-1., 1.] {
+                    let end = p.along(yaw + side * d.angle.to_radians(), v.len);
+                    self.sweep(r, p, end, v.width, Strike { power: strike.power * d.dmg, ..strike });
+                    self.s.cue("pierce", p, end, v.width, 0.52);
+                }
+            }
             let b = e.pierce_boom;
             if self.sheet.has(Perk::PierceBoom) && hits >= b.hits {
                 let cd = &mut self.s.leader.cooldown[0];

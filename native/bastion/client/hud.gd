@@ -1,5 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://war/board.gd"
+extends "res://gear/bag.gd"
 const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
 const HELP=["守住这里，击退九波尸潮","提供人口与金币收入","靠近森林建造，持续采集木材","训练士兵，右键设置集结点",
@@ -33,12 +33,15 @@ func _draw()->void:
   site=game.selected()
   if clear_view and not game.dialog and not academy:return
   ground_marks()
+  drops()
   cast_titles()
   target_marks()
   hero_tag()
   top()
   console_bar()
   siege_bar()
+  supplies()
+  bag_panel()
   gift_panel()
   school_panel()
   if game.dialog:modal()
@@ -140,17 +143,23 @@ func console_bar()->void:
  var can_train:bool=not site.is_empty() and not rules.buildings[site.k].train.is_empty()
  var hero:bool=picked_hero()
  if tab==3 and not hero:tab=2
+ if tab==4 and (site.is_empty() or site.k!=15):tab=0
  if tab==1 and not can_train:tab=0
  for i in 3:
   btn("tab"+str(i),["建造","招募","军令"][i],Rect2(814+i*90,712,84,33),tab==i,
    ["招募","请先选中兵营或英雄祭坛"] if i==1 and not can_train else [],false,i!=1 or can_train)
+ if not site.is_empty() and site.k==15:
+  if tab==4:
+   store_panel()
+   return
+  btn("tab4","商店",Rect2(1084 if tab!=0 else 1448,712,90,33))
  if hero:btn("tab3","英雄",Rect2(1084,712,84,33),tab==3)
  if tab==0:btn("catalog","常用建筑" if building_more else "更多建筑",Rect2(1084,712,97,33),building_more)
  if tab==3:
   tx("O + 技能键加点    右键自动施放    方向键平移",1190,728,14,DIM)
   skill_bar()
   return
- tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
+ if site.is_empty() or site.k!=15:tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
  if tab==2:
   for i in 5:
    btn(["all","hero","home","hold","stop"][i],["全选部队","选择英雄","指挥中心","坚守原地","停止行军"][i],
@@ -235,7 +244,6 @@ func command_icon(k:int,x:int,y:int,build:bool)->void:
   if site.busy:reason="正在研究科技"
   if site.progress<1.:reason="正在施工"
   if site.queue.size()>=rules.build.queue:reason="训练队列已满"
- if build and k==15:reason="商店交易尚未开放"
  if not reason.is_empty():info.append(reason)
  note(id if reason.is_empty() else "block",box.grow(3),info)
  portrait(build,k,box,reason.is_empty())

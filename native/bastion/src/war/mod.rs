@@ -97,7 +97,9 @@ impl State {
         if w.serial >= u32::MAX - 10000
             || w.fallen > 5
             || self.units.iter().any(|u| {
-                lord(u.k) && !w.actors.iter().any(|a| a.id == u.id && a.form == u.k - FIRST && a.clip != DEATH)
+                u.alive()
+                    && lord(u.k)
+                    && !w.actors.iter().any(|a| a.id == u.id && a.form == u.k - FIRST && a.clip != DEATH)
             })
         {
             return false;

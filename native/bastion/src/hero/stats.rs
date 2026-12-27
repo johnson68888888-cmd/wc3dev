@@ -100,9 +100,24 @@ impl State {
         let h = &self.leader;
         let a = &r.champion.kinds[k - HERO];
         let pts = &r.champion.per_point;
-        let gain = a.gain.map(|v| v * h.level.saturating_sub(1) as f32);
+        let mut gain = a.gain.map(|v| v * h.level.saturating_sub(1) as f32);
+        let mods = &self.kit.mods;
+        let bonus = &mods.add;
+        gain[a.primary] += bonus[11];
+        for i in 0..3 {
+            gain[i] += bonus[i + 12]
+        }
         let attrs = std::array::from_fn(|j| a.base[j] + gain[j]);
         let mut d = Stats::from(&r.units[k]);
+        d.damage += bonus[2];
+        d.hp += bonus[3];
+        d.armor += bonus[4];
+        d.rate *= mods.interval;
+        d.crit += bonus[6];
+        d.mul += bonus[7];
+        d.evade += bonus[8];
+        d.range += bonus[9];
+        d.speed += bonus[10];
         d.hp += gain[0] * pts.hp;
         d.damage += gain[a.primary] * pts.dmg;
         d.regen += gain[0] * pts.regen;
@@ -135,7 +150,7 @@ impl Sim {
     pub fn recalculate(&mut self, r: &Rules, refill: bool) {
         let sheet = self.s.hero_sheet(r);
         let h = &mut self.s.leader;
-        h.mana = (h.mana + sheet.stats.mana - self.sheet.stats.mana).clamp(0., sheet.stats.mana);
+        h.mana = (h.mana + (sheet.stats.mana - self.sheet.stats.mana)).clamp(0., sheet.stats.mana);
         for u in &mut self.s.units {
             if !u.alive() || !(u.hero() || u.k == GHOUL) {
                 continue;
@@ -146,7 +161,7 @@ impl Sim {
             } else if refill {
                 max
             } else {
-                (u.hp + max - u.max).clamp(1., max)
+                (u.hp + (max - u.max)).clamp(1., max)
             };
             u.max = max;
         }
@@ -173,6 +188,15 @@ impl Sim {
         if u.weak > t {
             d.armor = (d.armor - r.war.bite.sunder).max(0.)
         }
+        if u.ally() {
+            if self.s.kit.haste > t {
+                d.speed *= r.stores.buff.haste_spd;
+                d.rate *= r.stores.buff.haste_rate
+            }
+            if self.s.kit.double > t {
+                d.damage *= r.stores.buff.dmg2x_mul
+            }
+        }
         if h.id == 0 || !u.ally() {
             return d;
         }
@@ -197,6 +221,10 @@ impl Sim {
             }
         }
         let dd = h.p.dist2(u.pos);
+        let wall = &r.stores.sets[1];
+        if h.relics.guard && dd <= wall.armor_r.powi(2) {
+            d.armor += wall.armor
+        }
         for a in [AURA, BLOOD, DEATH] {
             if let Some(v) = self.s.skill(r, a)
                 && dd <= (v.r + self.sheet.aura).powi(2)
@@ -216,62 +244,5 @@ impl Sim {
             }
         }
         d
-    }
-    pub fn reward_kills(&mut self, r: &Rules) {
-        if self.s.leader.id == 0 {
-            return;
-        }
-        let Some(i) = self.s.champion_index() else {
-            let h = &mut self.s.leader;
-            h.id = 0;
-            h.cast = None;
-            h.wall = 0;
-            h.ward = 0;
-            h.wind = 0;
-            h.storm = 0;
-            return;
-        };
-        let h = &mut self.s.leader;
-        h.p = self.s.units[i].pos;
-        let mut n = 0;
-        let mut gained = false;
-        for u in &self.s.units {
-            if !u.ally() && !u.alive() && u.age == 0 {
-                n += u32::from(u.slain);
-                if u.pos.dist2(h.p) > r.champion.xp_range.powi(2) {
-                    continue;
-                }
-                h.xp = h.xp.saturating_add(if crate::war::lord(u.k) {
-                    r.war.spoils.xp
-                } else {
-                    (u.max * r.champion.xp_per_hp).round() as u32
-                });
-                gained = true;
-            }
-        }
-        if n == 0 && !gained {
-            return;
-        }
-        let def = &r.champion;
-        if self.sheet.has(Perk::KillHeal) {
-            self.s.units[i].heal(def.perks.kill_heal * n as f32)
-        }
-        if self.sheet.has(Perk::KillReset) {
-            for cd in &mut h.cooldown[..4] {
-                *cd = cd.saturating_sub(ticks(def.perks.kill_reset) * n)
-            }
-        }
-        let before = h.level;
-        while def.xp_to.get(h.level as usize - 1).is_some_and(|&xp| h.xp >= xp) {
-            h.level += 1
-        }
-        if h.level != before {
-            let ult = (self.s.units[i].k - HERO) * 5 + 4;
-            h.skills[4] = def.spells[ult].learn_at.iter().filter(|&&lv| lv <= h.level).count() as u8;
-            let p = h.p;
-            self.recalculate(r, true);
-            self.s.cue("level", p, p, 1.75, 1.5);
-            self.sound |= 1 << 11;
-        }
     }
 }

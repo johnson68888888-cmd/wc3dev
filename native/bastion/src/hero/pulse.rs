@@ -6,6 +6,7 @@ impl Sim {
             return;
         }
         let t = self.s.step;
+        self.relic_step(r);
         if let Some(&i) = self.near.ids.get(&self.s.leader.id) {
             let h = &mut self.s.leader;
             h.p = self.s.units[i].pos;
@@ -81,6 +82,12 @@ impl Sim {
                 self.vortex(p, e.storm_pull)
             }
             if t >= self.s.leader.pulse {
+                if self.s.leader.pulse + ticks(v.dur) == self.s.leader.storm
+                    && self.s.kit.mods.sets[2] >= 3
+                    && let Some(j) = self.second_target(p, v.r, usize::MAX)
+                {
+                    self.wind_blade(r, j)
+                }
                 self.s.leader.pulse = t + ticks(v.tick);
                 self.area(r, p, v.r, Strike::new(r, STORM, v.dmg * self.sheet.amp[4]));
                 self.s.cue("slash", p, p, v.r, v.tick);
@@ -161,6 +168,6 @@ impl Sim {
         if u.barb > self.s.step {
             v = v.min(r.studies.fx.barb.pace)
         }
-        v
+        self.s.leader.relics.pace(r, u.pos, v)
     }
 }

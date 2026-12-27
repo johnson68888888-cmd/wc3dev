@@ -51,8 +51,9 @@ impl Sim {
             g.expiry = 0;
             g.hp = 0.;
             let p = g.pos;
-            let v = r.champion.spells[RAISE].ranks[g.rank as usize];
-            let s = Strike { summon: true, chill: v.burst_slow, ..Strike::magic(r, v.burst * self.sheet.summon) };
+            let v = self.s.kit.mods.rank(RAISE, r.champion.spells[RAISE].ranks[g.rank as usize]);
+            let stun = if self.s.relic(MARROW) { r.stores.legends[MARROW].dur } else { 0. };
+            let s = Strike { summon: true, stun, chill: v.burst_slow, ..Strike::magic(r, v.burst * self.sheet.summon) };
             let kills = self.area(r, p, v.burst_r, s);
             self.s.cue("ghoulBurst", p, p, v.burst_r, 0.82);
             self.souls(r, kills);
@@ -139,6 +140,9 @@ impl Sim {
         let stun = v.stun + if self.sheet.has(Perk::WyrmStorm) { k.stun_add } else { 0. };
         let kills = self.area(r, q, v.r, Strike { summon: true, chill: v.slow, stun, ..Strike::new(r, WYRM, power) });
         self.souls(r, kills);
+        if self.s.relic(DRAKE) {
+            self.s.relic_zone(r, DRAKE, q, v.r, 0.)
+        }
         self.s.cue("breath", p, q, v.r, 0.85);
     }
 }

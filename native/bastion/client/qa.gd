@@ -29,7 +29,7 @@ func frames(n:=3)->void:
  for i in n:await RenderingServer.frame_post_draw
 
 func shot(id:String)->void:
- game.hud.pointer=Vector2(750,521)
+ game.hud.pointer=Vector2(800,683)
  game.hud.expire=0
  game.hud.queue_redraw()
  await frames(5)

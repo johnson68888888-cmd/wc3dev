@@ -27,6 +27,7 @@ impl Sim {
         self.flashes.clear();
         self.sound = 0;
         self.s.land.seed = seed;
+        self.s.kit.seed(seed);
         self.s.wave.next = r.first * HZ;
         self.s.trees = self.forest.iter().map(|p| Tree { p: *p, stock: r.build.wood_per_tree }).collect();
         let id = self.s.next();
@@ -62,6 +63,7 @@ impl Sim {
         self.s.units[0].selected = true;
         self.s.units[0].yaw = 0.;
         self.s.cues.clear();
+        self.practice_shop(r);
         for j in 0..100 {
             let yaw = j as f32 * 2.3999631;
             let q = p.along(yaw, 3.6 + j as f32 * 0.094);
@@ -137,6 +139,7 @@ impl Sim {
         }
         self.s = s;
         self.s.tech.refresh(r);
+        self.s.refresh_gear(r);
         self.sheet = self.s.hero_sheet(r);
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
@@ -155,6 +158,8 @@ impl Sim {
             && s.difficulty <= 1.5
             && s.leader.valid(r, s.hero, s.step)
             && s.war_valid(r)
+            && s.kit.valid(r)
+            && (s.hero.is_some() || s.kit.slots[..6].iter().all(Option::is_none))
             && s.environment_valid()
             && s.wave.extra.len() < 10000
             && s.wave.extra.iter().all(|&(t, k)| t > s.step && matches!(k, SPITTER | ELITE | CHAMPION))
@@ -236,6 +241,7 @@ impl Sim {
         self.march(r);
         self.hero_after_step(r);
         self.losses(r);
+        self.step_pickup(r);
         self.admit_crew(r);
         self.flashes.retain(|f| f.2 > self.s.step);
     }

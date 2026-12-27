@@ -88,6 +88,9 @@ emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
 texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
 rules.champion.jaw = jaw;
 await colossi(rules);
+const chest = await getModel('relics/lootChest');
+emit('lootChest', chest.parts[0], null, 0);
+texture('relics/lootChest/BaseColor-0.webp', 'lootChest', 512);
 // Keep clip boundaries in PCM. A seek into an MP3 can bleed into the adjacent strike.
 for (const atlas of ['combat', 'calamity'])
   execFileSync(
@@ -126,6 +129,13 @@ write(`${dst}rules.json`, JSON.stringify(rules));
 write(`${dst}geometry.json`, JSON.stringify(geom));
 for (const name of [
   'portraits-units',
+  'items-basic',
+  'items-rare',
+  'forge',
+  'relics',
+  'heirlooms',
+  'regalia',
+  'signatures',
   'portraits-buildings',
   'icons-stones-status',
   'siege2',

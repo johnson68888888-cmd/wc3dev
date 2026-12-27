@@ -57,7 +57,7 @@ impl Sim {
         let dist = src.dist2(u.pos).sqrt();
         let speed = d.shot.max(1.);
         let (damage, critical) = self.roll(r, stats, is_hero(kind as usize));
-        let m = Missile {
+        let mut m = Missile {
             src,
             dst: u.pos,
             high: d.high + perch,
@@ -76,6 +76,10 @@ impl Sim {
             if is_hero(kind as usize) {
                 self.hero_hit(r, i, m)
             } else {
+                if kind as usize == GHOUL {
+                    let frozen = self.s.frozen_host();
+                    m.damage *= self.s.units[i].winter_hit(r, self.s.step, frozen, true);
+                }
                 let kill = self.s.tech.munition(r, &mut self.s.units[i], self.s.step, m);
                 if kill {
                     self.promote(r, id, 1)
@@ -86,6 +90,9 @@ impl Sim {
             }
             self.sound |= 1 << 1;
         } else {
+            if kind as usize == HERO {
+                self.additional_arrows(r, i, m)
+            }
             self.s.shots.push(m);
             self.alert(r, src, d.noise);
             self.sound |= if kind == 2 { 1 << 10 } else { 1 };
@@ -123,11 +130,7 @@ impl Sim {
                 self.s.units[i].swing = self.s.step;
                 self.s.units[i].cool = self.s.step + ticks(stats.rate);
                 self.fire(r, d, j, Launch::soldier(u, stats));
-                if u.hero()
-                    && let Some((other, factor)) = self.extra_arrow(r, j)
-                {
-                    self.fire(r, d, other, Launch::soldier(u, Stats { damage: stats.damage * factor, ..stats }))
-                }
+                self.aura_heal(r, i);
             } else {
                 self.s.units[i].cool = self.s.step + 3
             }
@@ -152,9 +155,10 @@ impl Sim {
         }
         let rage = self.s.rage(r);
         if u.target_site {
+            let take = self.s.fort_factor(r);
             if let Some(b) = self.s.sites.iter_mut().find(|b| b.id == u.victim) {
                 let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
-                b.hp -= factor * r.damage(spec.bdmg * rage, spec.attack, self.s.tech.design(r, b.k), 0.);
+                b.hp -= factor * take * r.damage(spec.bdmg * rage, spec.attack, self.s.tech.design(r, b.k), 0.);
                 b.hit = self.s.step;
             }
         } else if let Some(&i) = self.near.ids.get(&u.victim) {
@@ -166,7 +170,8 @@ impl Sim {
                 return;
             }
             let factor = if target.hero() { self.hero_defend(r, u) } else { 1. };
-            let power = spec.damage * rage * factor * (1. + u.growth * r.wave.dmg_per_wave);
+            let power =
+                spec.damage * self.s.guard_factor(r, &target) * rage * factor * (1. + u.growth * r.wave.dmg_per_wave);
             self.s.units[i].hp -= r.damage(power, spec.attack, d, stats.armor - d.armor);
             self.s.units[i].hit = self.s.step;
         }

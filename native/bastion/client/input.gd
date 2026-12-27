@@ -1,7 +1,5 @@
 # UI clicks and keyboard shortcuts use the same actions. Consume a press before interpreting it as map input.
-extends RefCounted
-var game
-var ui
+extends "res://gear/touch.gd"
 var mini_drag:=false
 var pan:=false
 
@@ -13,6 +11,11 @@ func cancel()->void:
  ui.vertical=false
  ui.casting=-1
  ui.gifts=false
+ ui.inventory=false
+ ui.swapping=-1
+ ui.smith=-1
+ ui.pending=""
+ ui.carry_from=-1
  ui.drag=false
  mini_drag=false
  pan=false
@@ -66,6 +69,9 @@ func action(id:String)->void:
   var win:Window=game.get_window()
   win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
  elif game.mode=="battle":
+  if goods(id):
+   ui.queue_redraw()
+   return
   match id:
    "talents":
     var active:bool=not ui.gifts
@@ -152,7 +158,7 @@ func key(e:InputEventKey)->void:
    ui.clear_view=false
    game.world.markers(false)
    ui.queue_redraw()
-  elif ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy:cancel()
+  elif ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
   elif not game.dialog:action("menu")
   elif game.s.status==0:action("resume")
   return
@@ -169,6 +175,7 @@ func key(e:InputEventKey)->void:
   action("academy")
   return
  if ui.academy and e.keycode not in [KEY_F5,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_5]:return
+ if not ui.clear_view and gear_keys(e):return
  if ui.placing==16 and e.keycode==KEY_R:
   ui.vertical=not ui.vertical
   aim()
@@ -237,6 +244,7 @@ func process(e:InputEvent)->void:
     var b:Vector2=w.ground(p)
     game.order({"op":"select","lo":[a.x,a.y],"hi":[b.x,b.y],"add":e.shift_pressed})
   return
+ if battle and e.button_index==MOUSE_BUTTON_RIGHT and right_inventory(id):return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and (ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
   cancel()
   return

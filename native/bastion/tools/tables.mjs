@@ -33,6 +33,7 @@ import { WELL } from '../../../games/bastion3d/src/data/well.ts';
 import { SPITTER, ZOMBIE, ZT } from '../../../games/bastion3d/src/data/zombies.ts';
 import { appendLords, war } from './disasters.mjs';
 import { heroRules } from './hero.mjs';
+import { stores } from './stores.mjs';
 import { designs, facility, sites, studies } from './technology.mjs';
 export const rigs = ['hero', 'iron', 'blademaster', 'lichking'].map((key) => GLB_HEROES[key]);
 const ranks = 'ranger guardsman sniper firebearer mortar priest hero iron blademaster lichking'.split(' ');
@@ -134,6 +135,7 @@ for (const [key, a, z, t] of [
 if ([...units, ...buildings].some((d) => d.needs.includes(-1))) throw Error('Unknown prerequisite');
 appendLords(units);
 export const rules = {
+  stores: { ...stores, skill: heroRules.spells.map((s) => stores.skill[s.key]) },
   war,
   climate: {
     night: NIGHT,

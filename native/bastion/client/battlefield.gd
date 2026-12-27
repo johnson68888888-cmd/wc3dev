@@ -3,6 +3,7 @@ extends "res://geometry.gd"
 const Field=preload("res://field.gd")
 const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
+var loot:=preload("res://gear/trophies.gd").new()
 var curses
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
@@ -56,6 +57,8 @@ func prepare(dir:String)->void:
  visual.prepare(self)
  add_child(watch)
  watch.prepare(self)
+ add_child(loot)
+ loot.prepare(self)
  for i in 3:
   var ink:=ShaderMaterial.new()
   ink.shader=Marks
@@ -135,6 +138,7 @@ func troops()->void:
   curses.prepare(self)
  if curses:curses.last_tick=-1.
  watch.update(current)
+ loot.update(current)
  var lod:=detail()
  previous_detail=lod
  for node in squads.values():node.visible=false
@@ -163,11 +167,13 @@ func troops()->void:
 func animate(back:float)->void:
  if curses:curses.present(current,back)
  watch.animate(current.step-back)
+ loot.animate(current.step-back)
  visual.present(current,back)
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
 
 func reset_trees()->void:
+ loot.last=-1
  for i in cut:
   var record:Array=field.trunks[i]
   record[0].set_instance_transform(record[1],record[2])

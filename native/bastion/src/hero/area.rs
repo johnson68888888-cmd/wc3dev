@@ -12,6 +12,24 @@ pub(super) struct Strike {
     pub skip: u32,
     pub summon: bool,
 }
+impl Body {
+    pub fn winter_hit(&mut self, r: &Rules, t: u32, enabled: bool, summon: bool) -> f32 {
+        if !enabled {
+            return 1.;
+        }
+        let set = &r.stores.sets[3];
+        let bonus = self.frost_mark > t;
+        if summon {
+            self.frost_mark = t + ticks(set.dur)
+        }
+        if bonus { set.mul } else { 1. }
+    }
+}
+impl State {
+    pub fn frozen_host(&self) -> bool {
+        self.leader.id > 0 && self.hero == Some(HERO + 3) && self.kit.mods.sets[3] >= 3
+    }
+}
 impl Strike {
     pub fn new(r: &Rules, key: usize, power: f32) -> Self {
         Self { power, attack: r.champion.spells[key].attack, ..Self::default() }
@@ -50,10 +68,12 @@ impl Strike {
 impl Sim {
     pub(super) fn area(&mut self, r: &Rules, p: P, radius: f32, s: Strike) -> u32 {
         let mut kills = 0;
+        let frozen = self.s.frozen_host();
         self.near.visit(p, radius + 3., |i| {
             let u = &mut self.s.units[i];
             if !u.ally() && u.alive() && u.pos.dist2(p) <= (radius + r.units[u.k].body).powi(2) {
-                s.hit(r, self.s.step, u);
+                let bonus = u.winter_hit(r, self.s.step, frozen, s.summon);
+                Strike { power: s.power * bonus, ..s }.hit(r, self.s.step, u);
                 if s.ignite && !u.alive() && self.s.tech.active(crate::research::OIL) {
                     u.ash = true;
                 }

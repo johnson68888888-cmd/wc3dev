@@ -107,3 +107,12 @@ fn deployment_opens_only_the_occupied_part_of_the_forest() {
     g.start(&r, 3, 1., false);
     assert!(!g.field.free(p))
 }
+#[test]
+fn a_fallen_calamity_can_be_loaded_during_the_death_clip() {
+    let (r, mut g) = ready(2);
+    let id = g.s.war.actors[0].id;
+    g.s.units[g.near.ids[&id]].hp = 0.;
+    run(&mut g, &r, 2);
+    assert_eq!(g.s.war.actors[0].clip, crate::war::DEATH);
+    assert!(g.restore(&r, &g.save()));
+}

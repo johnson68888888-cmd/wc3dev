@@ -5,6 +5,7 @@ mod combat;
 mod effects;
 mod forts;
 mod game;
+mod gear;
 mod hero;
 mod march;
 mod model;
@@ -83,6 +84,10 @@ impl BastionSim {
         }
         self.sync();
         (self.game.s.step - before) as i64
+    }
+    #[func]
+    fn cargo(&self) -> GString {
+        self.game.s.cargo(self.rules.as_ref().unwrap()).as_str().into()
     }
     #[func]
     fn academy(&self) -> GString {

@@ -1,0 +1,64 @@
+//! Experience and kills are resolved once, before dead rows become corpses.
+use super::*;
+impl Sim {
+    pub fn reward_kills(&mut self, r: &Rules) {
+        if self.s.leader.id == 0 {
+            return;
+        }
+        let Some(i) = self.s.champion_index() else {
+            let h = &mut self.s.leader;
+            h.id = 0;
+            h.relics.aegis = 0;
+            h.relics.guard = false;
+            h.cast = None;
+            h.wall = 0;
+            h.ward = 0;
+            h.wind = 0;
+            h.storm = 0;
+            return;
+        };
+        let h = &mut self.s.leader;
+        h.p = self.s.units[i].pos;
+        let mut n = 0;
+        let mut gained = false;
+        for u in &self.s.units {
+            if !u.ally() && !u.alive() && u.age == 0 {
+                n += u32::from(u.slain);
+                if u.pos.dist2(h.p) > r.champion.xp_range.powi(2) {
+                    continue;
+                }
+                h.xp = h.xp.saturating_add(if crate::war::lord(u.k) {
+                    r.war.spoils.xp
+                } else {
+                    (u.max * r.champion.xp_per_hp).round() as u32
+                });
+                gained = true;
+            }
+        }
+        if n == 0 && !gained {
+            return;
+        }
+        let def = &r.champion;
+        if self.sheet.has(Perk::KillHeal) {
+            self.s.units[i].heal(def.perks.kill_heal * n as f32)
+        }
+        if self.sheet.has(Perk::KillReset) {
+            for cd in &mut h.cooldown[..4] {
+                *cd = cd.saturating_sub(ticks(def.perks.kill_reset) * n)
+            }
+        }
+        let before = h.level;
+        while def.xp_to.get(h.level as usize - 1).is_some_and(|&xp| h.xp >= xp) {
+            h.level += 1
+        }
+        if h.level != before {
+            let ult = (self.s.units[i].k - HERO) * 5 + 4;
+            h.skills[4] = def.spells[ult].learn_at.iter().filter(|&&lv| lv <= h.level).count() as u8;
+            let p = h.p;
+            self.recalculate(r, true);
+            self.s.cue("level", p, p, 1.75, 1.5);
+            self.sound |= 1 << 11;
+        }
+        self.relic_kills(r, n);
+    }
+}

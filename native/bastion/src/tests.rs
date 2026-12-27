@@ -6,10 +6,16 @@ mod catastrophe;
 mod champion;
 #[path = "climate/tests.rs"]
 mod climate_cases;
+#[path = "gear/tests.rs"]
+mod inventory;
+#[path = "gear/relic_tests.rs"]
+mod legendary;
 #[path = "research/tests.rs"]
 mod projects;
 #[path = "hero/traits.rs"]
 mod traits;
+#[path = "gear/smith.rs"]
+mod workshop;
 use serde_json::json;
 fn setup() -> (Rules, Sim) {
     let text = std::fs::read_to_string("out/data/rules.json").expect("run tools/art.mjs");

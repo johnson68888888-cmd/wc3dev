@@ -60,3 +60,16 @@ A displaced hero leaves previous ground marks behind. All short sounds use the o
   the spires land at a point, the maw draws its victims in and the shot ploughs a trench.
 - **Remains** — Rigid chunks fall under gravity. Vapor, embers and cracks disperse after contact.
   Lifted victims land on the same clock as the caster, including pause and save restoration.
+## Supplies and trophies
+
+* Glass holds a bright healing draught. Blood-red spray gathers at the wounded hero and burns down into warm flecks.
+* The haste scroll sheds sparks from its bearer. A recall draws a column of blue glints from each end of the trip.
+* The hero's former position keeps the departure streaks. The landing lights the actual return point near the keep.
+* Sparks cool and disappear. A dropped item stays at its physical landing site, lit by its quality-colored glint.
+## Worn legends
+
+* Lightning arcs use a bright core and forked discharge. An icy trail breaks into splinters. The ground tears
+under a stomp.
+* The wearer's hit starts each chain. Ground effects originate on the actual stomp, dragon impact or dying target.
+* Reflected blows arrive after a delay at the old hit position. Scorch and ice fields occupy their own collision radii.
+* Sparks decay after the electrical contact. Cracks linger exactly as long as the field that slows the walkers.

@@ -12,16 +12,6 @@ impl Sim {
         let crit = d.crit > 0. && self.s.rand() < d.crit;
         (if crit { d.damage * d.mul.max(2.) } else { d.damage }, crit)
     }
-    pub fn extra_arrow(&self, r: &Rules, i: usize) -> Option<(usize, f32)> {
-        if !self.sheet.has(Perk::Multishot) {
-            return None;
-        }
-        let e = r.champion.perks.multishot;
-        if e.n == 0 {
-            return None;
-        }
-        self.second_target(self.s.units[i].pos, e.r, i).map(|j| (j, e.pct))
-    }
     pub fn hero_hit(&mut self, r: &Rules, j: usize, m: Missile) {
         let mut shot = Strike { attack: m.attack, power: m.damage, ..Strike::default() };
         let t = self.s.step;
@@ -34,13 +24,17 @@ impl Sim {
         if self.sheet.has(Perk::StunBlow) && self.s.rand() < perk.stun_blow.chance {
             shot.stun = perk.stun_blow.dur
         }
+        let frozen = self.s.frozen_host();
+        shot.power *= self.s.units[j].winter_hit(r, t, frozen, false);
         let dealt = shot.hit(r, t, &mut self.s.units[j]);
         let Some(&i) = self.near.ids.get(&self.s.leader.id) else { return };
         let mut steal = if self.sheet.has(Perk::CleaveLeech) { perk.cleave_leech.steal } else { 0. };
         if let Some(v) = self.s.skill(r, BLOOD) {
             steal += v.steal
         }
-        self.s.units[i].heal(dealt * steal);
+        let mods = &self.s.kit.mods;
+        self.s.units[i].heal(dealt * (steal + mods.steal) + mods.add[1]);
+        self.landed(r, i, j, m);
         if self.sheet.has(Perk::FrostTip) {
             let f = perk.frost_tip;
             self.area(r, p, f.r, Strike { chill: f.dur, ..Strike::default() });
@@ -55,12 +49,7 @@ impl Sim {
                 self.s.cue(if key == Perk::BladeWave { "bladeWave" } else { "pierceBoom" }, p, p, e.r, 0.45);
             }
         }
-        if let Some(v) = self.s.skill(r, CLEAVE) {
-            let radius = v.r + if self.sheet.has(Perk::CleaveLeech) { perk.cleave_leech.r } else { 0. };
-            let power = m.damage * v.pct * self.sheet.amp[3];
-            self.area(r, p, radius, Strike { skip: victim.id, ..Strike::new(r, CLEAVE, power) });
-            self.s.cue("cleave", m.src, p, radius, 0.33);
-        }
+        self.gear_cleave(r, p, j, m);
         self.blade(r, i, j, m.damage);
     }
     fn blade(&mut self, r: &Rules, i: usize, j: usize, damage: f32) {

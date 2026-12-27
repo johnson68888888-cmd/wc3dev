@@ -57,6 +57,8 @@ impl P {
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
 pub struct Body {
     #[serde(default)]
+    pub frost_mark: u32,
+    #[serde(default)]
     pub lift: crate::war::Lift,
     #[serde(default)]
     pub weak: u32,
@@ -195,6 +197,8 @@ pub struct Tree {
 }
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct State {
+    #[serde(default)]
+    pub kit: crate::gear::Kit,
     #[serde(default)]
     pub war: crate::war::War,
     #[serde(default)]

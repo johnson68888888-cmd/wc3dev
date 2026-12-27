@@ -111,6 +111,14 @@ impl Sim {
                 if u.ally() {
                     self.s.deaths += 1
                 } else {
+                    self.s.kit.loot_roll(
+                        r,
+                        crate::gear::source(u.k),
+                        u.pos,
+                        self.s.step,
+                        self.s.wave.number,
+                        self.s.hero.map(|h| h - HERO),
+                    );
                     self.s.kills += 1;
                     self.s.gold += r.units[u.k].gold;
                 }

@@ -1,7 +1,12 @@
 //! Saved hero progression, commands and effect clocks. Skill indices follow the shared SKILL_KEYS table.
 mod area;
+mod awaken;
 mod cast;
+mod discharge;
+mod relic;
+use relic::*;
 pub mod defs;
+mod growth;
 mod powers;
 mod stats;
 use area::Strike;
@@ -70,6 +75,8 @@ pub struct Dragon {
 }
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Champion {
+    #[serde(default)]
+    pub relics: relic::Relics,
     pub id: u32,
     pub p: P,
     pub xp: u32,
@@ -106,7 +113,11 @@ impl Champion {
         self.wall > t || self.ward > t
     }
     pub fn valid(&self, r: &Rules, k: Option<usize>, t: u32) -> bool {
-        if self.picks.iter().flatten().any(|&v| v >= 2) || self.zones.len() > 64 || self.mana < 0. {
+        if !self.relics.valid(t)
+            || self.picks.iter().flatten().any(|&v| v >= 2)
+            || self.zones.len() > 64
+            || self.mana < 0.
+        {
             return false;
         }
         let Some(k) = k else {
@@ -156,26 +167,35 @@ impl State {
         if n == 0 {
             return None;
         }
-        Some(r.champion.spells[key].ranks[n - 1])
+        Some(self.kit.mods.rank(key, r.champion.spells[key].ranks[n - 1]))
     }
     pub fn champion_info(&self, r: &Rules, sheet: &Sheet) -> Value {
         let Some(k) = self.hero else { return Value::Null };
         let h = &self.leader;
         let unit = self.champion_index().map(|i| self.units[i]);
         let left = h.cooldown.map(|t| t.saturating_sub(self.step));
-        let total: [u32; 5] =
-            std::array::from_fn(|j| self.skill(r, (k - HERO) * 5 + j).map_or(0, |v| ticks(v.cd * sheet.cd)));
+        let total: [u32; 5] = std::array::from_fn(|j| {
+            self.skill(r, (k - HERO) * 5 + j)
+                .map_or(0, |v| ticks(self.kit.mods.cooldown(r, (k - HERO) * 5 + j, v.cd * sheet.cd)))
+        });
+        let base = (k - HERO) * 5;
+        let radius: [f32; 5] = std::array::from_fn(|j| self.skill(r, base + j).map_or(0., |v| v.r));
         let key = h.cast.map(|c| c.skill);
         let point = h.cast.map(|c| c.target);
         json!({"k":k,"id":h.id,"level":h.level,"xp":h.xp,"mp":h.mana,"hp":unit.map_or(0.,|u|u.hp),
    "x":h.p.0,"z":h.p.1,"prev":unit.map_or(h.p,|u|u.prev),"yaw":unit.map_or(0.,|u|u.yaw),"points":h.points(),"learned":h.skills,"cd":left,"auto":h.toggles,
+   "radius":radius,"skill_bonus":&self.kit.mods.powers[base..base+5],"socket_bonus":&self.kit.mods.gems[base..base+5],
    "full":total,"gifts":h.picks,"stat":sheet.stats,"attrs":sheet.attrs,"soul":h.souls,"cast":key,
    "target":point,"locked":h.busy(),"phase":[h.ward,h.wall,h.wind,h.storm],"amp":sheet.amp})
     }
 }
 impl Sim {
     pub fn hero_spawned(&mut self, r: &Rules, k: usize) {
+        if self.s.hero.is_none() {
+            self.s.kit.fit(r, k - HERO);
+        }
         self.s.hero = Some(k);
+        self.s.refresh_gear(r);
         let h = &mut self.s.leader;
         let b = self.s.units.last().unwrap();
         h.id = b.id;

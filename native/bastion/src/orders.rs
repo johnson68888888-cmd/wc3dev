@@ -4,6 +4,22 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 enum Order {
+    Gear {
+        cmd: crate::gear::Action,
+    },
+    Buy {
+        k: usize,
+    },
+    Sell {
+        slot: usize,
+    },
+    Use {
+        slot: usize,
+    },
+    Rearrange {
+        slot: usize,
+        to: usize,
+    },
     Build {
         k: usize,
         p: P,
@@ -187,6 +203,9 @@ impl Sim {
         }
         let radius = ((n as f32).sqrt() * r.soldier.spacing * 0.57).max(0.55);
         for u in self.s.units.iter_mut().filter(|u| u.selected && u.alive()) {
+            if u.hero() {
+                self.s.kit.pending = 0
+            }
             u.goal = Some(target);
             u.post = 0;
             u.hold = false;
@@ -200,6 +219,11 @@ impl Sim {
         match o {
             Build { k, p, vertical } => return self.build(r, k, p, vertical),
             Rampart { k, p, q } => return self.rampart(r, k, p, q),
+            Gear { cmd } => return self.gear(r, cmd),
+            Buy { k } => return self.buy_supply(r, k),
+            Sell { slot } => return self.sell_supply(r, slot),
+            Use { slot } => return self.use_supply(r, slot),
+            Rearrange { slot, to } => return self.s.kit.arrange(&r.stores, slot, to),
             Upgrade => return self.upgrade(r),
             Train { k } => return self.train(r, k),
             Study { key, pick, site } => return self.research(r, key, pick, site),
@@ -213,6 +237,9 @@ impl Sim {
             Hold | Stop => {
                 for u in &mut self.s.units {
                     if u.selected {
+                        if u.hero() {
+                            self.s.kit.pending = 0
+                        }
                         u.goal = None;
                         u.post = 0;
                         u.hold = matches!(o, Hold)

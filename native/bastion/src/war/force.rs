@@ -57,6 +57,7 @@ impl Sim {
         if u.hero() {
             wound = wound.max(d.hp * (form.weight.hero * base / c.wounds.of).min(c.wounds.most));
         }
+        wound *= s.guard_factor(r, &u);
         if blow.hold > 0. {
             u.stun = u.stun.max(tick + step(if u.hero() { blow.hold.min(0.35) } else { blow.hold }));
         }
@@ -91,11 +92,12 @@ impl Sim {
             return;
         }
         let f = &r.war.forms[rite.form];
+        let take = self.s.fort_factor(r);
         let b = &mut self.s.sites[index];
         let d = b.spec(r, &self.s.tech);
         let base = f.damage * rite.might * blow.share * f.weight.house;
         let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
-        let wound = r.damage(base * factor, r.war.siege, d, 0.);
+        let wound = r.damage(base * factor * take, r.war.siege, d, 0.);
         b.hit = self.s.step;
         self.s.war.wounds[rite.form] += wound.min(b.hp);
         self.s.war.strikes[rite.form] += 1;

@@ -39,7 +39,8 @@ func setup(host,folder:String)->void:
  brush=face("ma-shan-zheng")
  numbers=face("cinzel-700")
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
-  "frontier","siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents"]:
+  "frontier","siege","masonry","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
+  "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
   photos[key]=ImageTexture.create_from_image(img)
@@ -195,7 +196,7 @@ func menu()->void:
  btn("choose","英雄演练",Rect2(1285,616,155,46))
  btn("quit","退出",Rect2(1325,681,115,40))
  tx("已有本地存档" if game.saved else "暂无战役存档",1194,700,15,DIM,body,true)
- tx("GODOT    /    0.4",1390,854,15,DIM,numbers)
+ tx("GODOT    /    0.5",1390,854,15,DIM,numbers)
 
 func modal()->void:
  draw_rect(Rect2(0,0,1600,900),Color("#050402a3"))

@@ -185,6 +185,7 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    pub stores: crate::gear::defs::Stores,
     pub war: crate::war::defs::Council,
     pub climate: crate::climate::defs::Climate,
     pub studies: crate::research::defs::Academies,
@@ -215,6 +216,9 @@ pub struct Rules {
 impl Rules {
     pub fn read(s: &str) -> Self {
         let r: Self = serde_json::from_str(s).expect("Invalid campaign data");
+        assert_eq!(r.stores.slots, [6, 6, 3]);
+        r.stores.verify();
+        assert!(r.stores.items.iter().all(|d| d.stack > 0 && d.group < 3));
         assert!(r.units.len() > GHOUL);
         assert_eq!(r.buildings.len(), r.designs.len());
         assert_eq!(r.studies.subjects.len(), 19);
