@@ -24,6 +24,7 @@ node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$P
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
 Close-up meshes are reduced from the full model and never across a texture seam (`fine` in baker.mjs).
 The loot chest is repainted from its original by tools/chest.mjs.
+Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was unwrapped again.
 Append `look` for fixed review cameras (`only=mass,five,moves,pace,loot,ring,lake,snow`).
 Use atlas.mjs only to rebake the shared terrain. Run art.mjs for changes to meshes, animations or sounds.
 The native client reads its own data/core/*.jsonl on launch. Packaging only stages those tables and the baked assets.

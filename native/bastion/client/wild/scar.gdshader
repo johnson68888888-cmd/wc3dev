@@ -43,9 +43,9 @@ void fragment(){
  float pulse=(heatup*.26+.09+wave*.45)*(1.-at)+at;
  float glow=threads*(pulse+warn)+wave*(.08+.3*n);
  vec3 c=thorns?mix(vec3(.053,.003,.009),vec3(.71,.015,.024),glow):heat(glow*.83);
- vec3 old=thorns?vec3(.061,.005,.007):vec3(.037,.016,.009);
+ vec3 old=thorns?vec3(.061,.005,.007):vec3(.022,.013,.01);
  c+=wave*(.13+veins*.54)*(thorns?vec3(1.15,.11,.063):vec3(2.12,.83,.16));
  c=mix(old,c,mix(1.,active,at))*.87;
  ALBEDO=c;
- ALPHA=clamp(expose*(edge*(.12+.3*at+.4*warn)+rim*(.7-.28*at)+veins*(.36+.4*at))*(1.-smoothstep(linger*.63,linger,t)),0.,.94);
+ ALPHA=clamp(expose*(edge*(.12+(thorns?.3:.54)*at+.4*warn)+rim*(.7-.28*at)+veins*(.36+.4*at))*(1.-smoothstep(linger*.63,linger,t)),0.,.94);
 }
