@@ -7,9 +7,10 @@ import { DEFAULT_RULES } from '../../src/data/rules.ts';
 import type { LateSiege } from '../../src/dev/late-siege-fixture.ts';
 import type { Save } from '../../src/save/save.ts';
 import { SIM_HZ } from '../../src/sim/sim.ts';
-import { countArmy } from './army-screen.ts';
+import { countArmy, hideSoldiers } from './army-screen.ts';
 import { auditCulling } from './audit.ts';
 import type { prepareSiege } from './battle.ts';
+import { startProfile, type Timer } from './frame-profile.ts';
 import { checkOrders } from './handoff.ts';
 import { settings as opt } from './options.ts';
 import { countBattle } from './screen.ts';
@@ -31,10 +32,10 @@ async function enableSound(page: Page) {
   if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
   await page.getByRole('button', { name: /^(声音|Sound)$/i, pressed: true }).waitFor();
 }
-async function capture(page: Page) {
+async function capture(page: Page, path: string) {
   const sources = () => page.evaluate(() => Reflect.get(window, 'playedSources') as number);
   const before = opt.sound ? await sources() : 0;
-  const data = await sample(page);
+  const data = await sample(page, path);
   const started = opt.sound ? (await sources()) - before : 0;
   if (opt.sound && !started) throw Error('No audio started during the battle');
   if (opt.sound) console.log('  Audio sources started', started);
@@ -124,8 +125,9 @@ interface Capture {
   speed: number;
   hzTarget: number;
   monitor: ReturnType<typeof beginMonitor>;
+  timer?: Timer;
 }
-async function collect({ seconds, speed, hzTarget, monitor }: Capture) {
+async function collect({ seconds, speed, hzTarget, monitor, timer }: Capture) {
   const d = window.__dbg;
   const { state, ob, timeline, stalls, frames, frame } = monitor;
   d.setSpeed(speed);
@@ -138,6 +140,7 @@ async function collect({ seconds, speed, hzTarget, monitor }: Capture) {
     openingFrames.push(now - stamp);
     stamp = now;
   } while (stamp < ready);
+  timer?.start();
   const begin = performance.now();
   const step = d.G.step;
   const startTime = d.battle.info().targetTime;
@@ -153,6 +156,7 @@ async function collect({ seconds, speed, hzTarget, monitor }: Capture) {
       next += 1000;
     }
   } while (t - begin < seconds * 1000);
+  timer?.stop();
   const progress = d.G.step - step;
   const actualSpeed = d.SESSION.speed;
   // Hitstop deliberately slows the battle. Measure lateness against the time that the frame loop requested.
@@ -176,11 +180,21 @@ async function collect({ seconds, speed, hzTarget, monitor }: Capture) {
   };
 }
 
-async function sample(page: Page) {
+async function sample(page: Page, path: string) {
+  const profile = opt.profile ? await startProfile(page) : undefined;
   const monitor = await page.evaluateHandle(beginMonitor);
   try {
-    return await page.evaluate(collect, { seconds: opt.seconds, speed: opt.speed, hzTarget: SIM_HZ, monitor });
+    const data = await page.evaluate(collect, {
+      seconds: opt.seconds,
+      speed: opt.speed,
+      hzTarget: SIM_HZ,
+      monitor,
+      timer: profile?.timer,
+    });
+    const timing = await profile?.finish(path, data.frames.length, data.thread.phase === 'running');
+    return { ...data, timing };
   } finally {
+    await profile?.dispose();
     await monitor.dispose();
   }
 }
@@ -208,7 +222,8 @@ async function run(page: Page, start: Fixture, layout: LateSiege, name: string) 
   const path = join(dirname(opt.json), name);
   await page.screenshot({ path: `${path}-start.jpg`, quality: 92 });
   await validateOpening(page, opening, layout);
-  const { data, started } = await capture(page);
+  const control = opt.hideSoldiers ? await hideSoldiers(page, opening.army) : undefined;
+  const { data, started } = await capture(page, path);
   await page.screenshot({ path: `${path}-combat.jpg`, quality: 92 });
   const audit = opt.audit ? await auditCulling(page) : undefined;
   const orders = opt.orders ? await checkOrders(page, start.bytes, opt.thread === 'main') : undefined;
@@ -237,7 +252,7 @@ async function run(page: Page, start: Fixture, layout: LateSiege, name: string) 
       `${data.hz.toFixed(2)} steps/s, ` +
       `${data.progress}/${data.requested.toFixed(1)} steps, ${data.stalls.length} long frames including warmup`,
   );
-  return { adapter, audit, orders, opening, frame, fps, started, ...data };
+  return { adapter, audit, orders, opening, control, frame, fps, started, ...data };
 }
 
 export async function display(

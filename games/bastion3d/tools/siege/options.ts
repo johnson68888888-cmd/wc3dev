@@ -40,6 +40,8 @@ const { values: v } = parseArgs({
     reserves: flag,
     replay: flag,
     gpu: flag,
+    profile: flag,
+    'hide-soldiers': flag,
     sound: flag,
     cull: str,
     audit: flag,
@@ -61,7 +63,7 @@ if (v.help) {
     'npm run stress:siege -- --case ' +
       Object.keys(presets).join(',') +
       '\n [--enemies 10000 --troops 1200 --rows 3] [--steps 430 --rounds 2 --hold --reserves --replay]' +
-      '\n [--gpu --thread auto|worker|main --cull auto|gpu|cpu --audit --orders --sound]' +
+      '\n [--gpu --thread auto|worker|main --cull auto|gpu|cpu --audit --orders --sound --profile --hide-soldiers]' +
       '\n [--speed 1 --seconds 15 --distance 180 --deputy] (5x enables full deputy, reports any slowdown)' +
       '\n [--size 1920x1080 --level 0] [--json shots/siege/report.json]' +
       '\n--hold and --reserves affect CPU runs only. Browser battles have no refills.',
@@ -112,7 +114,9 @@ export const settings = {
   hold: !!v.hold,
   reserves: !!v.reserves,
   replay: !!v.replay,
-  gpu: !!v.gpu,
+  gpu: !!(v.gpu || v.profile || v['hide-soldiers']),
+  profile: !!(v.profile || v['hide-soldiers']),
+  hideSoldiers: !!v['hide-soldiers'],
   sound: !!v.sound,
   seconds: integer('seconds', v.seconds, 1, 1800, 15),
   distance: integer('distance', v.distance, 24, 180, 180),

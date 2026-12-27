@@ -75,6 +75,39 @@ function inspectArmy({ take, result }: ReturnType<typeof deployed>): ArmyScreen 
   return result;
 }
 
+// Diagnostic control. Hide only the matched body, rigid weapon and shadow groups after the normal opening audit.
+// Keep animation, instance production, effects, health bars and selection work in both runs.
+function muteCrowds() {
+  const d = window.__dbg;
+  const key = (x: number, z: number) => `${Math.fround(x)}/${Math.fround(z)}`;
+  const soldiers = new Set(d.SOL.filter((s) => s.alive).map((s) => key(s.x, s.z)));
+  const groups = new Set<Object3D>();
+  d.scene.traverseVisible((o) => {
+    const g = (o as Mesh<InstancedBufferGeometry>).geometry;
+    if (!g || !(o.layers.mask & 1) || g.indirect || !g.instanceCount) return;
+    const at = g.attributes.aXf;
+    if (!at || !soldiers.has(key(at.getX(0), at.getZ(0)))) return;
+    if (!o.parent || o.parent === d.scene) throw Error('Expected a dedicated crowd group');
+    for (let i = 1; i < g.instanceCount; i++) {
+      if (!soldiers.has(key(at.getX(i), at.getZ(i)))) throw Error('Mixed crowd group');
+    }
+    groups.add(o.parent);
+  });
+  for (const group of groups) group.visible = false;
+  return groups.size;
+}
+
+type Control = { groups: number; visible: ArmyScreen };
+export async function hideSoldiers(page: Page, opening: ArmyScreen): Promise<Control> {
+  const groups = await page.evaluate(muteCrowds);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  const visible = await countArmy(page);
+  if (!groups || visible.submitted > opening.submitted * 0.01) throw Error(`Unmuted soldiers: ${visible.submitted}`);
+  if (visible.bars !== opening.bars || visible.rings !== opening.rings) throw Error('Lost bars or rings');
+  console.log('  Model control', groups, 'hidden groups', visible);
+  return { groups, visible };
+}
+
 export async function countArmy(page: Page): Promise<ArmyScreen> {
   const army = await page.evaluateHandle(deployed);
   try {

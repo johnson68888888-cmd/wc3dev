@@ -70,7 +70,7 @@ import { newGame } from '../sim/game.ts';
 import { G, gameOver } from '../sim/game-state.ts';
 import { replayGame, SIM_HZ, simStep } from '../sim/sim.ts';
 import { treesView } from '../trees/trees.ts';
-import { uRender } from '../units/unit-view.ts';
+import { armyProbe, uRender } from '../units/unit-view.ts';
 import { SOL, uSpawn } from '../units/units.ts';
 import { nightView } from '../weather/night-view.ts';
 import { weatherStep } from '../weather/weather-view.ts';
@@ -194,7 +194,7 @@ function frame(rdt: number): void {
   perf?.span('cpu render', performance.now() - t1);
 }
 function debugState() {
-  const display = { scene, camera, renderer, applyDetail, scale, camFocus };
+  const display = { scene, camera, renderer, applyDetail, scale, camFocus, armyProbe };
   const { saveGame, loadGame, stateHash } = battleProbe;
   const persistence = { saveGame, loadGame, unpackBinary, stateHash, battle: battleProbe };
   return {

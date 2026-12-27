@@ -93,6 +93,7 @@ export const captureReplay = (): Promise<ReplayFile | null> => live()?.replay() 
 
 /** Playwright controls injection before either clock has begun to advance. */
 export const battleProbe = {
+  spent: () => client?.spent ?? 0,
   info: () => ({
     mode,
     targetTime,
