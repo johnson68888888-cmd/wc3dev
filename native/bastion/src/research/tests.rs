@@ -263,3 +263,14 @@ fn any_slot_of_the_queue_can_be_called_off_and_keeps_the_others() {
     g.command(&r, &format!(r#"{{"op":"cancel","site":{id},"slot":0}}"#)).unwrap();
     assert!(g.s.sites[i].queue == vec![k] && g.s.sites[i].trained == 0);
 }
+#[test]
+fn a_lot_of_gold_buys_wood_at_the_rate_and_never_overfills_the_store() {
+    let (r, mut g) = empty();
+    let me = g.s.acting;
+    (g.s.seats[me].gold, g.s.seats[me].wood) = (1000, 0);
+    g.barter(&r, true).unwrap();
+    assert_eq!((g.s.seats[me].gold, g.s.seats[me].wood), (700, 100));
+    assert!(g.barter(&r, false).is_err(), "too little wood for a lot");
+    g.s.seats[me].wood = r.storage.wood[0];
+    assert!(g.barter(&r, true).is_err(), "the store is full");
+}

@@ -207,7 +207,7 @@ func tip_ripe(box:Rect2)->bool:
 const TIP_MIN=167.
 const TIP_MAX=267.
 # Lines broken to the tooltip's width. Chinese breaks anywhere, a run of letters or digits stays whole.
-func wrap(s:String,limit:float,n:int)->Array:
+func fold_text(s:String,limit:float,n:int)->Array:
  if width_of(s,n)<=limit:return [s]
  var rows:=[]
  var row:=""
@@ -237,18 +237,18 @@ func tooltip(box:Rect2,help:Array)->void:
  var rows:Array=h.get("rows",[])
  var limit:=TIP_MAX-24.
  var parts:=[]
- if h.has("sub"):parts.append_array(wrap(h.sub,limit,11).map(func(r):return [r,11,h.get("tone",DIM)]))
+ if h.has("sub"):parts.append_array(fold_text(h.sub,limit,11).map(func(r):return [r,11,h.get("tone",DIM)]))
  if not cost.is_empty():parts.append(["",15,null])
- for need in h.get("need",[]):parts.append_array(wrap(need,limit,11).map(func(r):return [r,11,EMBER]))
- for one in h.get("lines",[]):parts.append_array(wrap(one,limit,11).map(func(r):return [r,11,Color("#cfc4ae")]))
- var foot:Array=wrap(h.foot,limit,10) if h.has("foot") else []
+ for need in h.get("need",[]):parts.append_array(fold_text(need,limit,11).map(func(r):return [r,11,EMBER]))
+ for one in h.get("lines",[]):parts.append_array(fold_text(one,limit,11).map(func(r):return [r,11,Color("#cfc4ae")]))
+ var foot:Array=fold_text(h.foot,limit,10) if h.has("foot") else []
  var w:float=width_of(h.t,14,title)+24.+(width_of(key,9,numbers)+18. if key!="" else 0.)
  for a in parts:w=maxf(w,width_of(a[0],a[1])+24.)
  for a in rows:w=maxf(w,width_of(a[0],11)+width_of(str(a[1]),11)+44.)
  for a in foot:w=maxf(w,width_of(a,10)+24.)
  if not cost.is_empty():w=maxf(w,200.)
  w=maxf(w,TIP_MIN)
- var high:=33.+(7. if parts.size()+rows.size()+foot.size()>0 else -3.)+parts.size()*17.
+ var high:=33.+(7. if parts.size()+rows.size()+foot.size()>0 else -3.)+parts.size()*17.+(3. if not cost.is_empty() else 0.)
  if not rows.is_empty():high+=rows.size()*16.+(8. if not parts.is_empty() else 0.)
  if not foot.is_empty():high+=foot.size()*15.+4.
  # Above its button and flush with it. Below when there is no room.
@@ -268,7 +268,9 @@ func tooltip(box:Rect2,help:Array)->void:
  jewel(area.get_center().x,y+13,2.5)
  y+=26.
  for a in parts:
-  if a[2]==null:cost_line(x,y,cost)
+  if a[2]==null:
+   cost_line(x,y,cost)
+   y+=3.
   else:tx(a[0],x,y,a[1],a[2])
   y+=17.
  if not rows.is_empty():
@@ -299,6 +301,10 @@ func cost_line(x:float,y:float,cost:Array)->void:
   icon("pop",Rect2(x,y-7,14,14))
   tx(str(int(cost[3])),x+17,y,12,INK,numbers)
 
+# One more picture next frame, for what fades. A deferred redraw would run again within the same frame.
+func again()->void:
+ if not get_tree().process_frame.is_connected(queue_redraw):get_tree().process_frame.connect(queue_redraw,CONNECT_ONE_SHOT)
+
 func messages()->void:
  var now:=Time.get_ticks_msec()
  if now>=expire:
@@ -316,4 +322,4 @@ func messages()->void:
   across(Rect2(wide*.5,y-12,w,24),dark,Color(dark,0.))
   tx(words,wide*.5,y,12,Color(TONES[m.tone],a),body,true)
   y+=28.
-  if rest<FADE:queue_redraw.call_deferred()
+  if rest<FADE:again()

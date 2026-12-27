@@ -2,10 +2,11 @@
 extends "res://console/cards.gd"
 const GROUPS={"经济":["house","saw","well","dock","warehouse"],"军事":["barracks","altar","mercenaryCamp"],
  "防御":["wall","swall","tower","ballista","catapult","frost","gate"],"辅助":["shop","brazier"],"奇迹":["lordAltar"],"常用":[]}
-const FAVORITES=["house","saw","barracks","tower","wall","swall","ballista","catapult","warehouse","altar","frost","gate"]
+const FAVORITES=["house","saw","wall","swall","tower","ballista","barracks","altar","shop","brazier","frost","gate"]
 const BUILD_LIMIT=15
 const DIGITS=["1","2","3","4","5","6","7","8","9","0","[","]","\\",";","'"]
 const DIGIT_KEYS=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_BACKSLASH,KEY_SEMICOLON,KEY_APOSTROPHE]
+const SIGNS=["[","]","\\",";","'"]
 const HIRE_KEYS=["Z","X","G","Y"]
 const ORDER_ROWS=[["move","move","移动","走到目标点，路上不还手"],["stop","stop","停止","原地待命，射程内自动开火"],["hold","hold","保持","原地不动，只打射程内的敌人"],
  ["assault","attack","攻击","点地面：攻击移动，遇敌停下射击；点敌人：只打它"],["patrol","patrol","巡逻","在当前位置和目标点之间来回，遇敌开火"]]
@@ -49,7 +50,7 @@ func command_card()->void:
   site_ops(site,4)
  else:
   var n:=0
-  if site.progress>=1.:n=hire_card()
+  if site.progress>=1.:n=trade_card() if int(site.k) in [Ids.site("cc"),Ids.site("warehouse")] else hire_card()
   site_ops(site,n)
 
 # ---- What can be built.
@@ -188,7 +189,11 @@ func command_icon(i:int,k:int,build:bool,key:="")->void:
   if waiting>0 and int(site.queue[0])==k:sweep(box.grow(-1.),1.-site.train)
   if waiting>1:rank_disc(box.end.x-10,box.end.y-10,str(waiting),8.)
  if poor and need=="":draw_rect(box.grow(-1.),Color(.45,.05,.02,.28))
- seal(box,key,live,on)
+ seal(box,"" if key in SIGNS else key,live,on)
+ # The number face has no brackets, they would read as a one.
+ if key in SIGNS:
+  draw_rect(Rect2(box.position+Vector2(2,2),Vector2(12,12)),Color(0,0,0,.8))
+  tx(key,box.position.x+8,box.position.y+7.5,9,INK,body,true)
 
 # ---- A building: what it trains, then repair, upgrade, release and demolition packed after full rows.
 func hire_card()->int:
@@ -199,6 +204,22 @@ func hire_card()->int:
  else:troops=rules.buildings[site.k].train
  for i in mini(12,troops.size()):command_icon(i,int(troops[i]),false,HIRE_KEYS[i] if i<HIRE_KEYS.size() else "")
  return ceili(mini(12,troops.size())/4.)*4
+
+# One good for the other at the keep and the warehouse.
+func trade_card()->int:
+ var rule:Dictionary=rules.storage.barter
+ for i in 2:
+  var wood:bool=i==1
+  var gain:=floori(state.income[2 if wood else 3]*rule.lot/rule.rate)
+  var give:int=gain*int(rule.rate)
+  var need:=""
+  if (state.gold if wood else state.wood)<give:need="资源不足"
+  elif (state.wood if wood else state.gold)+gain>state.income[3 if wood else 2]:need="仓储已满"
+  var box:=open_cell(i,"barter%d"%i,[{"t":"金换木" if wood else "木换金","cost":[give,0] if wood else [0,give],"need":[need] if need!="" else [],
+   "lines":["立即换得 %d %s，%s 比 1。仓库越大，一次换得越多。"%[gain,"木" if wood else "金",measure(rule.rate)]]}],need=="")
+  icon("wood" if wood else "gold",box.grow(-1.),need=="")
+  seal(box,"",need=="")
+ return 4
 
 func wall_upgrade(b:Dictionary)->Dictionary:
  if b.k==Ids.site("wall"):return {"t":"升级","cost":rules.studies.wall,"lines":["木栅栏改建为石墙，相连的整段逐段升级（价格按段计）"]}
@@ -257,6 +278,7 @@ func company_action(id:String)->bool:
    for j in range(0,data.size(),ROLL):
     if int(data[j])==who:game.order({"op":"filter","k":int(data[j+1])})
   else:game.order({"op":"pick","id":who,"add":Input.is_key_pressed(KEY_SHIFT)})
+ elif id.begins_with("barter"):game.order({"op":"barter","wood":id=="barter1"})
  elif id=="seek_altar":next_site(id,func(b):return b.k==Ids.site("altar"))
  else:return super(id)
  return true

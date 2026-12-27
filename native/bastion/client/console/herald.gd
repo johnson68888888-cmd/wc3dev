@@ -147,7 +147,7 @@ func herald_banner()->void:
  if t>=1.:
   herald.clear()
   return
- queue_redraw.call_deferred()
+ again()
  var a:=clampf(minf(t/.1,(1.-t)/.2),0.,1.)
  seat(0,0)
  if not herald.won:

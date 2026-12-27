@@ -99,6 +99,27 @@ impl Sim {
             }
         }
     }
+    /// Trades one lot of gold for wood, or of wood for gold.
+    pub fn barter(&mut self, r: &Rules, wood: bool) -> Result<(), &'static str> {
+        let cap = self.revenue(r);
+        let rule = &r.storage.barter;
+        let gain = (cap[if wood { 2 } else { 3 }] as f32 * rule.lot) as i32 / rule.rate;
+        let seat = &mut self.s.seats[self.s.acting];
+        if !self.s.sites.iter().any(|b| b.seat == self.s.acting && b.ready() && (b.k == CC || b.k == WAREHOUSE)) {
+            return Err("需要指挥中心或物资仓库");
+        }
+        let (from, to, room) =
+            if wood { (&mut seat.gold, &mut seat.wood, cap[3]) } else { (&mut seat.wood, &mut seat.gold, cap[2]) };
+        if *from < gain * rule.rate {
+            return Err("资源不足");
+        }
+        if *to + gain > room {
+            return Err("仓储已满");
+        }
+        *from -= gain * rule.rate;
+        *to += gain;
+        Ok(())
+    }
     pub fn cancel(&mut self, r: &Rules, site: u32, slot: Option<usize>) -> Result<(), &'static str> {
         let i = self.site_index(site).ok_or("未选中建筑")?;
         let b = &mut self.s.sites[i];

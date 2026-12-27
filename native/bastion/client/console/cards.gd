@@ -124,7 +124,7 @@ func troop_card(u:Dictionary)->void:
  power_line(worth)
  note("block",Rect2(341,802,140,20),[{"t":"战力 %d"%roundi(worth),"lines":["持续输出（含暴击、射程）、有效生命（含护甲、闪避）与移速的综合评分"]}])
  plights(u)
- columns()
+ rule(817,646,0,236)
  var atk:=kind_of(d.attack,ATTACKS)
  var arm:=kind_of(d.shield,ARMOURS)
  var hit_gain:=delta_text(a.damage-b.damage,0)
@@ -303,7 +303,8 @@ func site_card(b:Dictionary)->void:
  plight_row(good,bad)
  if b.busy:tx("研究中",495,832,12,WARM,title)
  if b.winter:tx("凛冬升级  %d 秒"%ceili(b.winter/20.),495,832,12,BLUE,title)
- columns()
+ rule(817,646,0,236)
+ if b.seats>0:rule(1068,646,0,236)
  var g:Dictionary=rules.studies.garrison
  var crew:int=b.crew.size()
  var row:=0
@@ -406,7 +407,7 @@ func enemy_card(u:Dictionary)->void:
  if u.stun:bad.append(PLIGHTS.stun.slice(0,3)+[u.stun,-1])
  if u.fire:bad.append(PLIGHTS.burn.slice(0,3)+[u.fire,-1])
  plight_row([],bad)
- columns()
+ rule(817,646,0,236)
  var atk:=kind_of(d.attack,ATTACKS)
  var arm:=kind_of(d.shield,ARMOURS)
  var hit_gain:=delta_text(u.damage-d.damage,0)

@@ -21,6 +21,9 @@ pub(crate) enum Order {
         gold: i32,
         wood: i32,
     },
+    Barter {
+        wood: bool,
+    },
     Authorize {
         seat: SeatId,
         enabled: bool,
@@ -212,6 +215,7 @@ impl Sim {
             Delegate { module, enabled } => return self.delegate(module, enabled),
             Signal { p, help } => return self.signal(p, help),
             SendResources { to, gold, wood } => return self.transfer(r, to, gold, wood),
+            Barter { wood } => return self.barter(r, wood),
             Authorize { seat, enabled } => return self.authorize(seat, enabled),
             Build { k, p, vertical } => return self.build(r, k, p, vertical),
             Rampart { k, p, q } => return self.rampart(r, k, p, q),

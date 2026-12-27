@@ -69,7 +69,6 @@ impl Sim {
         self.history = Default::default();
         self.probe = None;
         self.ui = Default::default();
-        self.focus(self.s.base(self.s.acting).map_or(0, |b| b.id));
     }
     pub fn trial(&mut self, r: &Rules, k: UnitKind) {
         self.start(r, 11, 1., false);
