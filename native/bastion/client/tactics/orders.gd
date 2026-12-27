@@ -136,7 +136,7 @@ func alike()->Array:
  return list
 
 func trains(b:Dictionary)->bool:
- return b.progress>=1. and (not game.world.rules.buildings[b.k].train.is_empty() or int(b.k) in Ids.halls)
+ return b.progress>=1. and not game.world.rules.buildings[b.k].train.is_empty()
 
 # One order for each. A refusal is only heard when all of them refuse.
 func each(list:Array,cmd:Dictionary)->void:

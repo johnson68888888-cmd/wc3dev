@@ -147,6 +147,7 @@ func run(host,path:String)->void:
   game.menu()
   await frames(4)
  if only in ["","field"]:await field()
+ if only in ["","spoils"]:await spoils()
  if only in ["","siege"]:
   action("siege")
   await frames()
@@ -325,9 +326,10 @@ func field()->void:
  game.set_pause(true)
  for s in game.s.sites:
   if int(s.k)==barracks:click(w.pixel(Vector2(s.x,s.z),.8))
- click(w.pixel(home+Vector2(12,4)),MOUSE_BUTTON_RIGHT)
+ click(w.pixel(home+Vector2(1,7)),MOUSE_BUTTON_RIGHT)
  game.set_pause(true)
  await frames(10)
+ print("FIELD rally ",ui.toast," ",game.controls.chosen()," ",game.controls.alike().map(func(b):return b.rally))
  await pic("rally")
  game.controls.cancel()
  game.menu()
@@ -371,6 +373,58 @@ func field()->void:
  print("MEASURE clear us=",Time.get_ticks_usec()-start," left=",game.sim.chosen()[0])
  check(game.sim.chosen()[0]==0,"cleared at once in battle")
  game.set_pause(true)
+ game.controls.cancel()
+ game.menu()
+ await frames(4)
+
+# Names over what lies on the ground, and the numbers of a fight.
+func spoils()->void:
+ var ui=game.hud
+ action("choose")
+ await frames()
+ action("drill"+str(Ids.unit("ranger")))
+ await entered()
+ action("inventory")
+ await frames()
+ action("sample")
+ await frames(4)
+ game.controls.cancel()
+ var w=game.world
+ var h=game.s.leader
+ game.set_pause(true)
+ w.stand(Vector2(h.x,h.z),24.,.55)
+ game.controls.aim()
+ game.controls.action("hero")
+ await frames(6)
+ await pic("hero-ring")
+ var near:Dictionary=game.s.items.ground[0]
+ var p:Vector2=w.pixel(Vector2(near.p[0],near.p[1]),.58)
+ await pic("loot",p)
+ check(game.controls.cursor=="pickup","cursor over a drop")
+ game.controls.action("sweep")
+ game.set_speed(2)
+ game.set_pause(false)
+ for i in 6:
+  await get_tree().create_timer(1.2).timeout
+  await pic("blows%d"%i)
+ game.set_pause(true)
+ var foe:=PackedFloat32Array()
+ for k in w.rules.units.size():
+  if w.rules.units[k].uid.contains("walker"):foe=game.sim.batch(k)
+  if not foe.is_empty():break
+ if not foe.is_empty():
+  var q:=Vector2(foe[3],foe[11])
+  w.stand(q,24.,.55)
+  game.controls.aim()
+  await frames(4)
+  motion(w.pixel(q,.9))
+  await frames(12)
+  await pic("foe-hover",w.pixel(q,.9))
+  check(game.controls.cursor=="attack","cursor over a foe")
+  click(w.pixel(q,.9))
+  await frames(6)
+  await pic("foe-picked")
+  check(game.s.orders.inspect!=null,"a foe can be looked at")
  game.controls.cancel()
  game.menu()
  await frames(4)
