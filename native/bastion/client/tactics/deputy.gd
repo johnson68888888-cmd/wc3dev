@@ -18,7 +18,6 @@ func deputy_controls()->void:
   chip("duty"+str(i),SHORT[i],Rect2(1048+i*35,6,34,24),state.deputy[i],["副官 · "+TITLES[i],TASKS[i],"点击交还给自己" if state.deputy[i] else "点击交给副官"])
  icon_btn("deputy","deputy",Rect2(1225,6,23,24),deputy_open,["副官职责","逐项说明与开关"])
  if not deputy_open:return
- if state.company.multiple:seat(at.x-90.,0.)
  var box:=Rect2(886,50,366,300)
  frame(box)
  note("block",box)

@@ -38,7 +38,8 @@ func allies_panel()->void:
  var help:=false
  for c in state.company.allies:
   if c.id!=state.seat and (c.hurt or c.ping!=null and c.ping.help):help=true
- if not company_open:
+ # The deputy list needs the same corner. A plain button stays, so calls for help are still seen.
+ if not company_open or deputy_open:
   btn("company","盟军求援" if help else "队伍",Rect2(1464,85,116,39),help)
   return
  var members_only:bool=n==1 and state.company.war
@@ -111,7 +112,9 @@ func field_calls()->void:
   tx("点击战场或小地图标记地点    右键取消",wide*.5,196,19,LIGHT,title,true)
 
 func company_action(id:String)->bool:
- if id=="company":company_open=not company_open
+ if id=="company":
+  company_open=deputy_open or not company_open
+  deputy_open=false
  elif id=="point_call":
   var ready:=not marking
   game.controls.cancel()

@@ -37,8 +37,9 @@ func order_button(i:int)->void:
  order_cell(SPOTS[i],ACTIONS[i],MARKS[i],KEYS_ORDERS[i],[LABELS[i]+"    "+KEYS_ORDERS[i],HELP_ORDERS[i]],live,
   ACTIONS[i]==intent or i==3 and state.unit!=null and state.count==1 and state.unit.hold)
 
+# Selecting everyone, the hero or the keep sits beside the small map. The card holds only orders for the troops.
 func orders_page()->void:
- for i in ACTIONS.size():order_button(i)
+ for i in 5:order_button(i)
 
 func foreign_site(mouse:Vector2)->Dictionary:
  var cam:Camera3D=game.world.cam

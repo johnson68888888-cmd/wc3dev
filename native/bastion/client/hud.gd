@@ -262,6 +262,11 @@ func selection()->void:
   return
  troop_card(state.unit)
 
+func doing(u:Dictionary)->String:
+ if u.hold:return "保持位置"
+ var line:Array=state.orders.line
+ return {"move":"移动","assault":"攻击移动","patrol":"巡逻","focus":"攻击目标"}.get(line[0][0],"待命") if not line.is_empty() else "待命"
+
 func troop_card(u:Dictionary)->void:
  var k:int=u.k
  var d:Dictionary=rules.units[k]
@@ -269,15 +274,20 @@ func troop_card(u:Dictionary)->void:
  big_portrait(false,k)
  heading(d.name,rank_title(u))
  hp_line(682,u.hp,u.max,HP,"+%.1f/秒"%a.regen if a.regen>0 else "")
- tx("坚守中，原地迎战" if u.hold else "自由迎战",495,722,13,WARM if u.hold else DIM)
+ power_line(power(a))
  status_row()
  columns()
  var atk:=kind_of(d.attack,ATTACKS)
  var arm:=kind_of(d.shield,ARMOURS)
  figure(0,"atk:"+atk,"攻击",str(roundi(a.damage)),"",["攻击 · "+ATTACKS[atk]])
  figure(1,"arm:"+arm,"护甲",measure(snappedf(a.armor,.1)),"",["护甲 · "+ARMOURS[arm]])
- table([["射程",measure(snappedf(a.range,.1)),"攻击距离，单位米"],["攻速","%.2fs"%a.rate,"每次攻击的间隔"],["移速",measure(snappedf(a.speed,.1)),"每秒移动的米数"],
-  ["暴击","%d%%"%roundi(a.crit*100)],["闪避","%d%%"%roundi(a.evade*100)],["击杀",str(int(u.score))]])
+ var rows:=[["射程",measure(snappedf(a.range,.1)),"攻击距离，单位米"],["攻速",measure(snappedf(a.rate,.01))+"s","每次攻击的间隔"],["移速",measure(snappedf(a.speed,.1)),"每秒移动的米数"],
+  ["视野",measure(snappedf(d.sight*state.sight,.1)),"能看清的距离，单位米。夜晚和坏天气会缩短"]]
+ if a.crit>0.:rows.append(["暴击","%d%%"%roundi(a.crit*100),"暴击造成 %s 倍伤害"%measure(a.mul)])
+ if a.evade>0.:rows.append(["闪避","%d%%"%roundi(a.evade*100)])
+ rows.append(["击杀",str(int(u.score))])
+ rows.append(["状态",doing(u)])
+ table(rows)
 
 func idle_card()->void:
  emblem(Vector2(411,752),62.)

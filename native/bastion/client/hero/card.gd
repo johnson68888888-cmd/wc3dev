@@ -62,6 +62,13 @@ func hero_tag()->void:
   rim(plus,LIGHT)
   tx("+%d"%(h.points+ready_gifts(h)),51,61,10,LIGHT,numbers,true)
 
+# One number for a fighter: sustained damage, effective health and speed, with the web client's weights.
+func power(a:Dictionary)->float:
+ var armor:float=minf(a.armor,rules.soft.at)+maxf(a.armor-rules.soft.at,0.)*rules.soft.rate
+ var dps:float=a.damage/a.rate*(1.+minf(a.crit,1.)*(a.mul-1.))*(1.+a.range*.02)
+ var body_hp:float=a.hp*(1.+armor*rules.armor_k)/(1.-minf(a.evade,.9))
+ return dps*8.+body_hp*.5+a.speed*20.
+
 func hero_info()->void:
  var h=state.leader
  var a=h.stat
@@ -72,7 +79,12 @@ func hero_info()->void:
  big_portrait(false,k,str(lv))
  note("hero",Rect2(341,650,140,140),[rules.units[k].name,"点击定位英雄"])
  if h.points>0:
-  tx("技能点  %d"%h.points,411,822,13,LIGHT,title,true)
+  tx("技能点  %d"%h.points,411,838,13,LIGHT,title,true)
+ var worth:=power(a)
+ for n in h.learned:worth+=40.*n
+ for g in state.items.slots.slice(0,6):
+  if g!=null:worth+=120. if g.get("leg")!=null or g.get("art")!=null else 60. if g.get("set")!=null else 0.
+ power_line(worth)
  heading(rules.units[k].name,"坚守中" if state.unit.hold else "")
  hp_line(682,h.hp,a.hp,HP,"+%.1f/秒"%a.regen)
  hp_line(706,h.mp,a.mana,MANA,"+%.1f/秒"%a.recovery)

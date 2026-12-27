@@ -43,6 +43,12 @@ func big_portrait(build:bool,k:int,level:="",live:=true)->void:
  portrait(build,k,Rect2(341,650,140,140),live)
  if level!="":rank_disc(411,790,level)
 
+func power_line(n:float,y:=812.)->void:
+ var s:=str(roundi(n))
+ var w:=30.+width_of(s,18,numbers)
+ tx("战力",411.-w*.5,y,12,DIM)
+ tx(s,441.-w*.5,y,18,TITLE,numbers)
+
 func heading(name_text:String,kind:="",color:=DIM)->void:
  tx(name_text,495,660,20,TITLE,title)
  if kind!="":tx(kind,505+width_of(name_text,20,title),662,12,color)
