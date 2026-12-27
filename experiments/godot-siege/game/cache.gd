@@ -57,16 +57,45 @@ func initialize(a)->void:
  group("sod",lifted.commit(),soil,2,true)
  for j in 4:
   var bone:="bone"+str(j)
-  solid(a,bone,bone,"K24",Vector3(1.6,1.55,1.38),.2,16)
- solid(a,"shale","schist","schist",Vector3(.37,.32,.31),.1,512)
+  solid(a,bone,bone,"K24",Vector3(.98,.92,.76),.2,40)
+ solid(a,"shale","schist","schist",Vector3(.37,.32,.31),.1,700)
  solid(a,"slab","basalt","graveSod",Vector3(1.,.87,.64),.12,32)
- solid(a,"crag","iceSpire","schist",Vector3(.092,.068,.18),.95,200)
+ solid(a,"crag","iceSpire","schist",Vector3(.07,.055,.13),.95,200)
+ var stone:=ShaderMaterial.new()
+ stone.shader=skin
+ stone.set_shader_parameter("albedo_tex",a.picture("schist"))
+ stone.set_shader_parameter("dye",Vector3(.075,.07,.105))
+ stone.set_shader_parameter("glaze",.8)
+ stone.set_shader_parameter("rooted",1.)
+ group("pillar",prism(),stone,128,true)
  solid(a,"heart","boneSlug","boneSlug",Vector3(1.,.81,.62),.6,2)
  solid(a,"ivory","ramSpike","ramSpike",Vector3(1.56,1.42,1.1),.3,112)
  solid(a,"blood","thornSpire","thornSpire",Vector3(.52,.022,.05),.94,128)
  solid(a,"lance","iceSpire","schist",Vector3(.62,.012,.035),.9,104)
  preload("res://jaw.gd").configure(self,a)
  solid(a,"tooth","thornSpire","ramSpike",Vector3(1.55,1.2,.86),.41,80)
+
+# A six-sided crystal, one metre tall about its middle, with an uneven point and flat faces.
+func prism()->ArrayMesh:
+ var tool:=SurfaceTool.new()
+ tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+ tool.set_smooth_group(-1)
+ var low:=[]
+ var high:=[]
+ for i in 6:
+  var a:=TAU*i/6.
+  var r:=.17+.035*sin(i*2.4)
+  low.append(Vector3(cos(a)*r*1.15,-.5,sin(a)*r*1.15))
+  high.append(Vector3(cos(a)*r,.24+.07*sin(i*1.9+1.),sin(a)*r))
+ var tip:=Vector3(.03,.5,-.02)
+ for i in 6:
+  var j:=(i+1)%6
+  for tri in [[low[i],high[i],low[j]],[low[j],high[i],high[j]],[high[i],tip,high[j]]]:
+   for p in tri:
+    tool.set_uv(Vector2(atan2(p.z,p.x)*.4,p.y))
+    tool.add_vertex(p)
+ tool.generate_normals()
+ return tool.commit()
 
 func raw_tile(a,key:String)->Texture2D:
  var raw:=FileAccess.get_file_as_bytes(a.folder+key+".rgba")

@@ -4,6 +4,7 @@ render_mode cull_disabled;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform vec3 dye;
 uniform float glaze;
+uniform float rooted=0.;
 varying vec4 glow;
 varying vec3 local;
 void vertex(){ glow=INSTANCE_CUSTOM; local=VERTEX; }
@@ -17,5 +18,7 @@ void fragment(){
  METALLIC=glaze*.45;
  ROUGHNESS=mix(.85,.25,glaze);
  // Light escapes through the cracks and thin edges. The body stays dark enough to show its own facets.
- EMISSION=glow.rgb*glow.a*(.02+rim*.4+crack*.42*(.4+.6*rim)+c.r*.07+glaze*.02);
+ // A rooted crystal is lit from the ground it broke through.
+ float rise=mix(1.,.12+2.6*pow(clamp(.5-local.y,0.,1.),2.2),rooted);
+ EMISSION=glow.rgb*glow.a*rise*(.02+rim*.4+crack*.42*(.4+.6*rim)+c.r*.07+glaze*.02);
 }

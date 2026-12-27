@@ -1,5 +1,6 @@
 # Runtime counterpart of the isolated five-cast viewer. Each effect has its own world anchor and clock.
 extends "res://rites.gd"
+const TITAN=preload("res://war/titan.gdshader")
 var world
 var rigs:={}
 var hot:=false
@@ -18,11 +19,20 @@ func prepare(host)->void:
 
 func make(form:Dictionary)->Array:
  var group:=[]
- for name_key in [form.id]+form.gear:
+ var keys:Array=[form.id]+form.gear
+ var skins:=[]
+ for key in keys:skins.append_array([key+"-n",key+"-orm"])
+ world.prefetch(skins)
+ for name_key in keys:
   var node:=MeshInstance3D.new()
   node.mesh=world.mesh_for(name_key)
   node.name=name_key
-  node.material_override=world.material_for(name_key,true,Vector3(1.19,1.16,1.18))
+  node.material_override=world.material_for(name_key,true,Vector3.ONE)
+  var ink:ShaderMaterial=node.material_override
+  ink.shader=TITAN
+  ink.set_shader_parameter("kind",["K24","N01","V12","M33","R01"].find(form.id))
+  ink.set_shader_parameter("bumps",world.picture(name_key+"-n"))
+  ink.set_shader_parameter("orm",world.picture(name_key+"-orm"))
   node.custom_aabb=AABB(Vector3(-24,-20,-24),Vector3(48,60,48))
   add_child(node)
   group.append(node)
@@ -49,7 +59,16 @@ func actor(a:Dictionary,step:float,back:float)->void:
   node.rotation.y=turn
   node.scale=Vector3.ONE*f.scale
   node.material_override.set_shader_parameter("pose",frame)
-  node.material_override.set_shader_parameter("tint",Vector3(1.19,1.16,1.18)+Vector3(.76,.28,.23)*glow)
+  node.material_override.set_shader_parameter("hurt",glow)
+  node.material_override.set_shader_parameter("clock",step*.05)
+  node.material_override.set_shader_parameter("flare",charge(a,clip,t))
+
+# The light in a body rises towards its blow, breaks out with it and dies down again.
+func charge(a:Dictionary,clip:Dictionary,t:float)->float:
+ if a.clip<3 or clip.hits.is_empty():return .3
+ var last:float=clip.hits[-1]
+ if t<last:return .3+1.6*pow(t/last,2.)
+ return .3+2.4*exp((last-t)*2.4)
 
 func play(a:Dictionary,t:float)->void:
  var d:Dictionary=world.rules.war.forms[a.form]

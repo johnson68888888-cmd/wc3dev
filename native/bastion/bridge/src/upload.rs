@@ -30,7 +30,7 @@ impl Uploads {
     pub fn nearby(source: &[f32], focus: Vector2, reach: f32, eye: Vector3, band: Vector2) -> PackedFloat32Array {
         let (from, to) = (band.x * band.x, band.y * band.y);
         let mut out = Vec::with_capacity(source.len());
-        for (i, row) in source.chunks_exact(16).enumerate() {
+        for (i, row) in source.as_chunks::<16>().0.iter().enumerate() {
             let (dx, dz) = (row[3] - focus.x, row[11] - focus.y);
             let away = eye.distance_squared_to(Vector3::new(row[3], row[7], row[11]));
             if dx * dx + dz * dz <= reach * reach && away >= from && away < to {

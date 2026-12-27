@@ -6,6 +6,7 @@ const billboard=Basis(Vector3.RIGHT,-.81)
 const amber=Vector3(1.,.225,.021)
 const garnet=Vector3(1.,.026,.094)
 const blue=Vector3(.25,.18,1.)
+const violet=Vector3(.42,.16,1.)
 const jade=Vector3(.065,1.,.62)
 const venom=Vector3(.9,.19,.043)
 const clod=Vector3(.2,.145,.1)
@@ -122,6 +123,7 @@ func city(t:float,o:Vector3,b:Basis)->void:
    if i%2:puff(o+b*edge+up*y,.9+u*1.5,clod,.7*(1.-u))
    else:shape("shale",o+b*edge+up*y,Basis(up,u*9.+i)*Basis(Vector3.RIGHT,u*7.),Vector3.ONE*(.2+.5*d.z*d.z),jade,0.)
  for i in 10:curl(i,o,b,t,h,pulse)
+ ruin(t-2.35,o,b)
  for j in 27:
   var d:Vector4=debris[j]
   var size:=fresh*(minf(h,2.6)*.7+2.2*pulse+.5)*(.49+.68*d.z)
@@ -131,26 +133,58 @@ func city(t:float,o:Vector3,b:Basis)->void:
  burst("bone_blast",o,t-2.35,jade,8.4)
  debris_at(o,t-1.46,5.5,jade,34)
  debris_at(o,t-2.35,8.6,jade,68)
- ash(o,t-2.35,6.5,chalk)
  skirt(o,b,t-1.46,3.1,5.7,1.6,clod,30)
  skirt(o,b,t-2.35,3.2,5.8,5.2,clod,56)
- skirt(o,b,t-2.38,3.,5.4,3.2,chalk,24)
+ skirt(o,b,t-2.38,3.4,6.2,3.6,chalk,20)
  for i in 10:
   var side:=1. if i<5 else -1.
   ash(o+b*Vector3(3.4*side,0.,(i%5-2)*2.16),t-.1-.03*i,1.25,clod)
+
+# What the slab leaves: a pit of broken ground, a wall of green fire round it and spears of bone through its rim.
+func ruin(t:float,o:Vector3,b:Basis)->void:
+ if t<0. or t>2.45:return
+ var gone:=smoothstep(1.75,2.45,t)
+ var up_run:=smoothstep(0.,.14,t)
+ for j in 44:
+  var d:Vector4=debris[j+96]
+  var spread:=sqrt(d.z)
+  var p:=o+b*Vector3(d.x*2.9*spread,.12+.75*(1.-spread)*up_run-1.5*gone,d.y*5.5*spread)
+  var turn:=b*Basis(up,d.w*6.)*Basis(Vector3.RIGHT,d.x*.7)
+  shape("shale",p,turn,Vector3(2.1+1.7*d.w,1.8+1.6*d.z,2.+1.5*d.w)*up_run,jade,.5*exp(-t*1.6))
+ var burn:=smoothstep(0.,.09,t)*smoothstep(1.5,.45,t)
+ if burn>.01:
+  for j in 56:
+   var d:Vector4=debris[j+140]
+   var a:=TAU*(j+.6*d.z)/56.
+   var tall:=(4.1+4.2*d.w)*burn
+   var p:=o+b*Vector3(cos(a)*3.35,tall*.46,sin(a)*6.)
+   sheet(p,billboard,1.9+.9*d.z,tall,jade*(.5+.4*d.w),0)
+ for j in 14:
+  var d:Vector4=debris[j+20]
+  var u:=smoothstep(.05+.012*j,.2+.012*j,t)*(1.-gone)
+  if u<.01:continue
+  var a:=TAU*(j+.5*d.z)/14.
+  var out:=Vector3(cos(a),0.,sin(a))
+  var at:=o+b*Vector3(out.x*3.5,-.5,out.z*6.2)
+  var m:=b*Basis(up,atan2(out.x,out.z))*Basis(Vector3.RIGHT,.3+.25*d.w)
+  for k in 3:
+   var len:=(1.55-.3*k)*(.8+.45*d.z)*u
+   shape("bone"+str(k+1),at,m,Vector3(len*1.05,len,len*1.05),jade,.75*exp(-t*1.1)+.12)
+   at+=m.y*len
+   m=m*Basis(Vector3.RIGHT,-.13)
 
 func curl(i:int,o:Vector3,b:Basis,t:float,h:float,hit:float)->void:
  var side:=1. if i<5 else -1.
  var seed:Vector4=debris[i]
  var u:=smoothstep(.035*seed.w,.42,t)
- var gone:=smoothstep(3.52,4.44,t)
+ var gone:=smoothstep(2.42,2.95,t)
  var at:=o+b*Vector3(3.23*side,-7.4*(1.-u)-1.7+.48*h-7.*gone,(i%5-2)*2.16)
  var curl_in:=smoothstep(.25,.7,t)+.35*hit-.47*smoothstep(1.4,1.58,t)+.32*smoothstep(2.04,2.31,t)
  var m:=b*Basis(Vector3.BACK,side*(-.36+.16*seed.z))
  for j in 4:
   m=m*Basis(Vector3.BACK,side*(.14+.55*curl_in if j>0 else .03))
   var len:=(2.17-.24*j)*(.91+.13*seed.z)
-  shape("bone"+str(j),at,m,Vector3(len*1.47,len,len*1.48),jade,.39+.6*hit)
+  shape("bone"+str(j),at,m,Vector3(len*1.47,len,len*1.48),jade,.14+.5*hit)
   at+=m.y*len
 
 func canyon(t:float,o:Vector3,b:Basis)->void:
@@ -172,11 +206,13 @@ func canyon(t:float,o:Vector3,b:Basis)->void:
   for j in 23:
    var d:Vector4=debris[j+int(24+side*23)]
    var u:=smoothstep(0.,.19,t-j*.006)*(1.-breakage)
-   var size:=3.93*(.7+.49*d.w)*u
+   # Every third one is a pillar. The rest stand as shards about its foot.
+   var pillar:=j%3==0
+   var size:=(4.7+2.2*d.w if pillar else 2.1+1.5*d.w)*u
    if size<.01:continue
    var pos:=o+b*Vector3(side*(.53+.7*d.z),-.2,.96+j*.34)
    var turn:=lean*Basis(Vector3.UP,d.z*1.145)*Basis(Vector3.RIGHT,.22*d.x)
-   shape("crag",pos+turn.y*size*.48,turn,Vector3(1.35,size,1.24),blue,(.16+d.z*.43+pulse)*u)
+   shape("pillar",pos+turn.y*size*.45,turn,Vector3(3.9,size,3.6) if pillar else Vector3(2.5,size,2.3),violet,(1.2+.6*d.z+pulse)*u)
    if j%2==0:sheet(pos+turn.y*size*.44,turn,.26,size*1.6,blue*1.6,3)
   var wall:=mid+b.x*side*2.52
   debris_at(wall,t-1.32,4.4,blue,32,"crag")
@@ -184,8 +220,14 @@ func canyon(t:float,o:Vector3,b:Basis)->void:
   skirt(wall,b,t-1.32,1.,4.4,3.,night,22)
   skirt(wall,b,t,.6,4.4,1.7,clod,20)
  sheet(mid+up*2.28,billboard,3.2,5.*rise,blue*glow*.3,2)
- burst("shear",mid,t,blue,5.6,true)
- burst("shatter",mid,t-1.32,blue,7.3)
+ burst("shatter",mid,t-1.32,violet,5.2)
+ # Splinters lie about until the ground closes.
+ var rest:=t-1.5
+ if rest>0.:
+  for j in 34:
+   var d:Vector4=debris[j+70]
+   var p:=o+b*Vector3(d.x*(1.4+2.4*d.z),.12-.5*smoothstep(1.,1.65,rest),.8+7.8*d.w)
+   shape("crag",p,b*Basis(up,d.z*6.)*Basis(Vector3.RIGHT,1.3+d.y*.3),Vector3.ONE*(.5+1.1*d.z),violet,.9*exp(-rest*1.3))
 
 func veil(t:float,o:Vector3,b:Basis)->void:
  if t<0. or t>4.:return

@@ -16,6 +16,10 @@ function clips(m, seq) {
   }
   return { poses, bake };
 }
+function relief(id, size) {
+  texture(`calamity/${id}/normal.png`, `${id}-n`, size);
+  texture(`calamity/${id}/metallicRoughness.jpeg`, `${id}-orm`, size / 2);
+}
 const mounts = { N01: ['W03', 'Blade'], V12: ['W14', 'Held'] };
 async function lord(data) {
   const { id } = data;
@@ -25,6 +29,7 @@ async function lord(data) {
   emit(id, m.parts[0], fine(m.parts[0], 16000), poses, bake);
   if (geom[id].rows * poses * 2 > 16384) throw Error(`Animation atlas too tall ${id}`);
   texture(`calamity/${id}/baseColor.jpeg`, id, 1536);
+  relief(id, 1536);
   if (!mounts[id]) return;
   const [prop, bone] = mounts[id];
   const socket = m.scene.getObjectByName(bone);
@@ -41,6 +46,7 @@ async function lord(data) {
     }),
   );
   texture(`calamity/${prop}/baseColor.jpeg`, prop, 768);
+  relief(prop, 768);
   data.gear.push(prop);
 }
 async function hammer() {
