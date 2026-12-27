@@ -71,6 +71,15 @@ impl Roster {
             }
         }
         let d = n.max(1) as f32;
-        json!({"groups":self.counts,"target":target,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line})
+        for b in s.sites.iter().filter(|b| b.seat == s.acting && b.hp > 0.) {
+            let mut mask = g.ui.squads.get(&b.id).copied().unwrap_or(0) & 511;
+            while mask != 0 {
+                let index = mask.trailing_zeros() as usize;
+                self.counts[index] += 1;
+                self.picked[index] += g.ui.wards.contains(&b.id) as u32;
+                mask &= mask - 1;
+            }
+        }
+        json!({"wards":g.ui.wards,"lead":g.ui.lead,"groups":self.counts,"target":target,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line})
     }
 }

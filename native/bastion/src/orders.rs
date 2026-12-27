@@ -51,6 +51,9 @@ pub(crate) enum Order {
         k: Building,
         p: P,
         q: P,
+        /// Build on past a spot that cannot take a piece, as a player's drag does.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        gaps: bool,
     },
     Upgrade {
         site: u32,
@@ -212,7 +215,7 @@ impl Sim {
             SendResources { to, gold, wood } => return self.transfer(r, to, gold, wood),
             Authorize { seat, enabled } => return self.authorize(seat, enabled),
             Build { k, p, vertical } => return self.build(r, k, p, vertical),
-            Rampart { k, p, q } => return self.rampart(r, k, p, q),
+            Rampart { k, p, q, gaps } => return self.rampart(r, k, p, q, gaps),
             Gear { cmd } => return self.gear(r, cmd),
             Buy { k } => return self.buy_supply(r, k),
             Sell { slot } => return self.sell_supply(r, slot),

@@ -22,7 +22,7 @@ pub(crate) fn prepare(
     let op = value["op"].as_str().ok_or("无效指令")?;
     let mut fill = false;
     match op {
-        "home" | "hero" | "all" | "pick" | "select" | "idle" | "filter" | "drag" | "squad" => {
+        "clear" | "cycle" | "home" | "hero" | "all" | "pick" | "select" | "idle" | "filter" | "drag" | "squad" => {
             let mut next = ui.as_ref().clone();
             next.apply(r, actors, sites, parse(r, &value)?)?;
             return Ok(Action::Local(Arc::new(next)));
@@ -72,14 +72,10 @@ impl Sim {
         match a {
             Action::Local(next) => self.ui = next,
             Action::World(cmd) => {
-                let placed = matches!(cmd, Order::Build { .. } | Order::Rampart { .. });
-                let removed = matches!(cmd,Order::Remove{site} if site==self.ui.site);
+                let removed = if let Order::Remove { site } = cmd { site } else { 0 };
                 self.submit(r, self.s.acting, cmd)?;
-                if placed {
-                    self.focus(self.s.sites.last().unwrap().id)
-                }
-                if removed {
-                    self.focus(0)
+                if self.ui.wards.contains(&removed) {
+                    Arc::make_mut(&mut self.ui).drop_ward(removed)
                 }
             }
         }
@@ -94,8 +90,14 @@ impl Sim {
             .filter(|u| u.alive())
             .map(|u| self.capsule(r, u, self.height(u.pos) + self.support(r, u), self.s.player_visible(u)))
             .collect::<Vec<_>>();
-        let next = prepare(r, &self.ui, &actors, &pads(&self.s, r).collect::<Vec<_>>(), text)?;
-        self.accept(r, next)
+        let next = prepare(r, &self.ui, &actors, &pads(self, r).collect::<Vec<_>>(), text)?;
+        let placed = matches!(next, Action::World(Order::Build { .. } | Order::Rampart { .. }));
+        self.accept(r, next)?;
+        // A scripted city works on what it has just laid out. In the client a placement leaves the selection empty.
+        if placed {
+            self.focus(self.s.sites.last().unwrap().id)
+        }
+        Ok(())
     }
     #[cfg(test)]
     pub fn player(&mut self, r: &Rules, seat: SeatId, text: &str) -> Answer {

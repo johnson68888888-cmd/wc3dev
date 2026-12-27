@@ -75,6 +75,7 @@ impl Sim {
             let d = &r.units[u.k];
             let stats = self.stats(r, &u);
             if self.s.streams.combat.unit() < stats.evade {
+                self.s.emit(Event::Evaded(u.pos));
                 return;
             }
             let factor = if u.k == UnitKind::GUARD && self.s.seats[u.seat].tech.active(SHIELD) {

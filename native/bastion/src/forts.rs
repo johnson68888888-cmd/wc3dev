@@ -63,23 +63,22 @@ impl Sim {
         self.placed(r, Some(from));
         Ok(())
     }
-    pub fn rampart(&mut self, r: &Rules, k: Building, p: P, q: P) -> Answer {
-        if !matches!(k, WOOD | STONE) || !self.s.inside(q) || !self.s.inside(p) {
-            return Err("请选择墙体");
+    pub fn rampart(&mut self, r: &Rules, k: Building, p: P, q: P, gaps: bool) -> Answer {
+        if k.index() >= r.buildings.len() || matches!(k, GATE | CC) || !self.s.inside(q) || !self.s.inside(p) {
+            return Err("请选择地块");
         }
-        let (a, b) = (q.0 - p.0, q.1 - p.1);
-        let vertical = b.abs() > a.abs();
-        let dist = if vertical { b } else { a };
         let from = self.s.sites.len();
-        let mut last = 0;
-        for j in 0..=math::round(dist.abs()) as i32 {
-            let delta = j as f32 * math::sign(dist);
-            let pos = if vertical { p.offset(0., delta) } else { p.offset(delta, 0.) };
-            match self.erect(r, k, pos, vertical) {
-                Ok(id) => last = id,
-                Err(msg) if last == 0 => return Err(msg),
-                Err(_) => break,
+        let mut why = None;
+        for (pos, vertical) in crate::probe::plots(r, k, p, q, false) {
+            if let Err(msg) = self.erect(r, k, pos, vertical) {
+                why = why.or(Some(msg));
+                if !gaps {
+                    break;
+                }
             }
+        }
+        if self.s.sites.len() == from {
+            return Err(why.unwrap_or("请选择地块"));
         }
         self.placed(r, Some(from));
         Ok(())

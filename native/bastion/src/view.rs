@@ -7,7 +7,6 @@ use serde_json::{Value, json};
 pub struct View {
     pub batches: Vec<Vec<f32>>,
     pub tracers: Vec<f32>,
-    pub spots: Vec<f32>,
     pub flags: Vec<f32>,
     pub dots: Vec<f32>,
     pub fires: Vec<f32>,
@@ -87,33 +86,6 @@ impl View {
         if g.s.combined() && u.seat.in_set(g.s.teams.bases) {
             self.ribbon(&g.s, u, y, d.height * sc);
         }
-        let marked = perch == 0. && g.marked(u);
-        if marked || g.ui.inspect == u.id || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
-            self.spots.extend_from_slice(&[
-                u.prev.0 - pos.0,
-                0.,
-                0.,
-                pos.0,
-                0.,
-                1.,
-                0.,
-                y,
-                u.prev.1 - pos.1,
-                0.,
-                1.,
-                pos.1,
-                u.hp / u.max,
-                if marked { (d.body * 1.55).max(1.) } else { 0. },
-                if g.s.acting == u.seat {
-                    1.
-                } else if g.s.friendly(u.seat) {
-                    2.
-                } else {
-                    -1.
-                },
-                d.height * sc,
-            ]);
-        }
         if !u.asleep {
             self.dots.extend_from_slice(&[pos.0, pos.1, u.seat.0 as f32]);
         }
@@ -127,7 +99,6 @@ impl View {
         self.dots.clear();
         self.survey.actors.clear();
         self.tracers.clear();
-        self.spots.clear();
         self.flags.clear();
         if g.s.combined() {
             self.standards(g, r)
@@ -136,6 +107,7 @@ impl View {
         for u in &g.s.units {
             self.actor(g, r, u, 0.)
         }
+        g.mark_deputies(&mut self.survey.actors);
         for b in &g.s.sites {
             for j in 0..b.crew.len() {
                 let (u, y) = b.sentry(r, &g.s.seats[b.seat].tech, j);
@@ -196,7 +168,7 @@ impl Sim {
                 json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
    "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
-   "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len()})
+   "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
             })
             .collect();
         roster.clear();
@@ -205,6 +177,7 @@ impl Sim {
         let mut max = 0.;
         let mut n = 0;
         let mut first = Value::Null;
+        let mut led = false;
         let mut groups = crate::tactics::Roster::default();
         let mut foes = 0;
         let mut totals = [0; crate::seats::CAPACITY];
@@ -227,7 +200,10 @@ impl Sim {
                 roster[u.k.index()] += 1;
                 hp += u.hp;
                 max += u.max;
-                if n == 0 {
+                // A mixed company shows the card of the kind the player turned to.
+                let lead = !led && self.ui.lead == Some(u.k);
+                if n == 0 || lead {
+                    led |= lead;
                     first = json!({"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"score":u.score})
                 }
                 n += 1;

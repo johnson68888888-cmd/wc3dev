@@ -8,6 +8,7 @@ use crate::{
     Session,
     local::{self, Action, Selection},
     model::{P, Rules},
+    probe::{Placement, Verdict},
 };
 pub use frame::Frame;
 use std::{
@@ -173,6 +174,26 @@ impl Stream {
     }
     pub fn check_site(&self, k: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
         self.frame.check(&self.rules, k, P(x, z), vertical)
+    }
+    pub fn judge(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> Verdict {
+        self.frame.view.survey.judge(&self.rules, crate::kinds::Building::at(k), P(p[0], p[1]), P(q[0], q[1]), vertical)
+    }
+    pub fn grove(&self, p: [f32; 2]) -> (usize, i32) {
+        self.frame.view.survey.grove(P(p[0], p[1]), &self.rules)
+    }
+    pub fn realm(&self) -> Vec<u8> {
+        self.frame.view.survey.realm(&self.rules)
+    }
+    /// These three read the newest local selection, which may be ahead of the frame.
+    pub fn rings(&self, hover: u32, out: &mut Vec<f32>) {
+        let scene = &self.frame.view.survey;
+        crate::overlay::rings(&self.rules, &scene.actors, &scene.pads, &self.ui, hover, out)
+    }
+    pub fn bars(&self, mode: i32, out: &mut Vec<f32>) {
+        crate::overlay::bars(&self.frame.view.survey.actors, mode, out)
+    }
+    pub fn chosen(&self) -> Vec<i32> {
+        self.ui.report(&self.frame.view.survey.actors)
     }
     pub fn events(&mut self) -> &str {
         self.stage.take()

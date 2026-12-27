@@ -256,7 +256,6 @@ fn repacking_an_unchanged_scene_retains_the_packet_buffers() {
                 frame.fog.as_ptr() as usize,
                 frame.view.survey.actors.as_ptr() as usize,
                 frame.view.dots.as_ptr() as usize,
-                frame.view.spots.as_ptr() as usize,
                 frame.view.tracers.as_ptr() as usize,
             ];
             data.extend(frame.view.batches.iter().map(|b| b.as_ptr() as usize));
