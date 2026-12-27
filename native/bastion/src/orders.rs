@@ -1,4 +1,5 @@
 //! All player decisions pass through the same validators. Rejections leave the command log untouched.
+use crate::tactics::{Intent, Window};
 use crate::{game::Sim, model::*};
 use serde::Deserialize;
 #[derive(Deserialize)]
@@ -53,6 +54,34 @@ enum Order {
     Home,
     Move {
         p: P,
+        #[serde(default)]
+        kind: Intent,
+        #[serde(default)]
+        queued: bool,
+    },
+    Attack {
+        id: u32,
+        #[serde(default)]
+        queued: bool,
+    },
+    Pick {
+        id: u32,
+        #[serde(default)]
+        add: bool,
+        window: Option<Window>,
+    },
+    Drag {
+        window: Window,
+        add: bool,
+    },
+    Squad {
+        number: u8,
+        store: bool,
+        #[serde(default)]
+        add: bool,
+    },
+    Idle {
+        all: bool,
     },
     Skip,
     Study {
@@ -142,6 +171,7 @@ impl Sim {
         Ok(())
     }
     pub fn focus(&mut self, id: u32) {
+        self.s.tactics.inspect = 0;
         self.s.selected = id;
         for u in &mut self.s.units {
             u.selected = false
@@ -152,6 +182,7 @@ impl Sim {
         if !add {
             self.focus(0)
         }
+        self.s.tactics.inspect = 0;
         self.s.selected = 0;
         let mut best = 1.7;
         let mut index = None;
@@ -186,37 +217,6 @@ impl Sim {
             }
         }
     }
-    fn march_to(&mut self, r: &Rules, p: P) -> ResultText {
-        let target = self.approach(r, p).ok_or("无法到达")?;
-        if let Some(i) = self.selected() {
-            if r.buildings[self.s.sites[i].k].train.is_empty() {
-                return Err("请先选中部队");
-            }
-            self.s.sites[i].rally = Some(target);
-            return Ok(());
-        }
-        let n = self.s.units.iter().filter(|u| u.selected && u.alive()).count();
-        if n == 0 {
-            return Err("请先选中部队");
-        }
-        if let Some(id) = self.entrance(r, p) {
-            return self.garrison(r, id);
-        }
-        let portal = self.s.portal_at(r, p);
-        let radius = ((n as f32).sqrt() * r.soldier.spacing * 0.57).max(0.55);
-        for u in self.s.units.iter_mut().filter(|u| u.selected && u.alive()) {
-            if u.hero() {
-                self.s.kit.pending = 0
-            }
-            u.goal = Some(target);
-            u.portal = portal;
-            u.post = 0;
-            u.hold = false;
-            u.due = 0;
-            u.tolerance = radius;
-        }
-        Ok(())
-    }
     fn execute(&mut self, r: &Rules, o: Order) -> ResultText {
         use Order::*;
         match o {
@@ -236,17 +236,20 @@ impl Sim {
             Remove => return self.remove(r),
             Repair => return self.repair(r),
             Select { lo, hi, add } => self.select(r, lo, hi, add),
-            Move { p } if self.s.inside(p) => return self.march_to(r, p),
+            Move { p, kind, queued } => return self.order_point(r, p, kind, queued),
+            Attack { id, queued } => return self.concentrate(r, id, queued),
+            Pick { id, add, window } => return self.identify(r, id, add, window),
+            Drag { window, add } => self.pick_window(r, None, add, Some(window)),
+            Squad { number, store, add } => return self.squad(number, store, add),
+            Idle { all } => return self.idle(all),
             Hold | Stop => {
                 for u in &mut self.s.units {
                     if u.selected {
                         if u.hero() {
                             self.s.kit.pending = 0
                         }
-                        u.goal = None;
-                        u.portal = 0;
-                        u.post = 0;
-                        u.hold = matches!(o, Hold)
+                        self.s.tactics.cancel(u.id);
+                        u.stand(matches!(o, Hold))
                     }
                 }
             }
@@ -260,6 +263,7 @@ impl Sim {
                 }
             }
             All | Hero => {
+                self.s.tactics.inspect = 0;
                 self.s.selected = 0;
                 for u in &mut self.s.units {
                     u.selected = u.alive() && u.ally() && (matches!(o, All) || u.hero())

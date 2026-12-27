@@ -29,7 +29,7 @@ func frames(n:=3)->void:
  for i in n:await RenderingServer.frame_post_draw
 
 func shot(id:String)->void:
- game.hud.pointer=Vector2(800,683)
+ game.hud.pointer=Vector2(1565,670)
  game.hud.expire=0
  game.hud.queue_redraw()
  await frames(5)
@@ -107,7 +107,11 @@ func run(host,path:String)->void:
   click(w.pixel(Vector2(-2.,6.6)),MOUSE_BUTTON_RIGHT)
   sim.advance(65)
   game.refresh(true)
-  check(game.s.unit.z>5. and game.s.count==6,"move order")
+  var guards:PackedFloat32Array=sim.batch(1)
+  var lead:=Vector2(guards[3],guards[11])
+  check(game.s.count==6 and lead.distance_to(Vector2(-2.,6.6))<.3,"move order")
+  var ranger:=Vector2(game.s.unit.x,game.s.unit.z)
+  check(ranger.distance_to(lead)>1. and ranger.distance_to(lead)<3.6 and game.s.orders.line.is_empty(),"rear rank")
   game.order({"op":"skip"})
   sim.advance(690)
   game.refresh(true)

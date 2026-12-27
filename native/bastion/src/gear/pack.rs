@@ -163,6 +163,8 @@ impl Sim {
                 .opening(target)
                 .filter(|dst| dst.dist2(target) < d.loot.pick_r.powi(2))
                 .ok_or("无法靠近此处")?;
+            self.s.tactics.cancel(hero.id);
+            hero.victim = 0;
             hero.goal = Some(dst);
             hero.portal = 0;
             hero.hold = false;

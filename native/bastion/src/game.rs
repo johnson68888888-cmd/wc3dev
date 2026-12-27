@@ -166,6 +166,7 @@ impl Sim {
             && s.rng != 0
             && s.eyes.valid(s, r)
             && s.frontier_valid(r)
+            && s.tactics.valid(r, s)
             && s.difficulty > 0.
             && s.difficulty <= 1.5
             && s.leader.valid(r, s.hero, s.step)
@@ -249,6 +250,7 @@ impl Sim {
         self.hero_step(r);
         self.site_step(r);
         self.near.cloaked = if self.s.leader.wind > self.s.step { self.s.leader.id } else { 0 };
+        self.advance_orders(r);
         self.weapons(r);
         self.calamities(r);
         self.march(r);

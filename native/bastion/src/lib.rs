@@ -14,6 +14,7 @@ mod orders;
 mod research;
 mod rules;
 mod space;
+mod tactics;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -105,6 +106,10 @@ impl BastionSim {
     #[func]
     fn summary(&self) -> GString {
         self.game.summary(self.rules.as_ref().unwrap()).as_str().into()
+    }
+    #[func]
+    fn hit_actor(&self, eye: Vector3, ray: Vector3, pad: f32, foes: bool) -> i64 {
+        self.game.pick_actor(self.rules.as_ref().unwrap(), eye, ray, pad, foes)
     }
     #[func]
     fn active_batches(&self) -> PackedInt32Array {

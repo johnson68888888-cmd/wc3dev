@@ -133,6 +133,7 @@ impl Sim {
             let q = self.field.opening(P::center(target.cell())).or_else(|| self.field.opening(home)).unwrap_or(u.pos);
             u.pos = q;
             u.prev = q;
+            self.s.tactics.cancel(u.id);
             u.goal = None;
             u.portal = 0;
             u.hold = false;

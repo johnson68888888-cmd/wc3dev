@@ -2,8 +2,10 @@
 extends "res://gear/touch.gd"
 var mini_drag:=false
 var pan:=false
+var orbiting:=false
 
 func cancel()->void:
+ ui.intent=""
  ui.placing=0
  ui.academy=false
  ui.queried=-1
@@ -19,6 +21,7 @@ func cancel()->void:
  ui.drag=false
  mini_drag=false
  pan=false
+ orbiting=false
  if game.world:game.world.ghost.hide()
  ui.queue_redraw()
 
@@ -72,7 +75,7 @@ func action(id:String)->void:
   var win:Window=game.get_window()
   win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
  elif game.mode=="battle":
-  if goods(id):
+  if game.controls.strategic(id) or goods(id):
    ui.queue_redraw()
    return
   match id:
@@ -114,7 +117,7 @@ func action(id:String)->void:
     game.order({"op":id})
     ui.follow=-1
     if id=="home":
-     game.world.focus=Vector2(game.s.sites[0].x,game.s.sites[0].z+1.35)
+     game.world.focus=Vector2(game.s.sites[0].x,game.s.sites[0].z)+Vector2(0.,1.35).rotated(-game.world.bearing)
      aim()
     if id=="hero":
      if game.s.unit==null:ui.say("尚无可用英雄")

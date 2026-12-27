@@ -23,7 +23,13 @@ Rerun art.mjs when the shared models, sounds, map or tables change. Rebuild the 
 Keep the executable and BastionGodot together.
 Godot saves in user://campaign.v4 leave the earlier trial and web slots untouched.
 Controls include drag select, Shift add, right-click move or rally, arrow keys, middle drag, wheel, Space and F5/F9.
-F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and X stop.
+F1 selects the hero, F2 the command centre, Ctrl+A the army, B construction, H hold and S or X stop.
+Ctrl+middle drag orbits, Home resets. Box select uses the camera frustum. Double-click picks the visible class.
+Right-click an enemy to focus fire or the ground to move. M, A and P target a move, attack-move or patrol.
+Shift queues up to eight orders. Ctrl+1 through 9 binds groups. Tap twice to center, Shift to add, Tab for idle.
+Use + and - for speed. Unbound 1, 2, 3 and 5 still change speed. WASD pans with no troops selected.
+Append `orders` to test camera, numbered groups, command queues, path replay and four full-army turns.
+The turn trace advances one simulation step per rendered frame. Keep this separate from real-time FPS tests.
 
 The map picker offers all six original presets and three free layouts. The original map generator runs at build time.
 These nine fixed seeds cover every size from 144 m to 512 m. Choose an eligible founding spot or the recommendation.

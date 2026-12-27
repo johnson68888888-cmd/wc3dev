@@ -63,6 +63,8 @@ impl Sim {
             if !u.selected || !u.alive() || !r.units[u.k].veteran(u.k) {
                 continue;
             }
+            self.s.tactics.cancel(u.id);
+            u.victim = 0;
             found = true;
             u.post = id;
             u.portal = 0;

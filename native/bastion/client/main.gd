@@ -24,6 +24,7 @@ func _ready()->void:
   if args.has("five") or args.has("siegebench"):script_path="res://war/qa.gd"
   if args.has("market"):script_path="res://gear/qa.gd"
   if args.has("maps") or args.has("tour"):script_path="res://world/qa.gd"
+  if args.has("orders"):script_path="res://tactics/qa.gd"
   if args.has("hires"):script_path="res://frontier/hire_qa.gd"
   if args.has("posts"):script_path="res://frontier/qa.gd"
   var test=load(script_path).new()
@@ -58,6 +59,8 @@ func open_game(id:String)->void:
   add_child(world)
   world.prepare(folder)
   sim=world.sim
+ world.bearing=0.
+ world.tilt=0.
  if id=="load":
   if not restore_game():
    menu()
@@ -101,6 +104,7 @@ func enter()->void:
  world.show()
  world.load_land(JSON.parse_string(sim.summary()).trip)
  world.camera_update()
+ hud.roster_page=0
  hud.tab=0
  hud.building_more=false
  hud.minimum=0
@@ -111,6 +115,7 @@ func enter()->void:
  hud.follow=-1
  hud.ping_until=0
  controls.cancel()
+ controls.last_squad=0
  debt=0.
  alert_until=0
  reset_window()
@@ -178,8 +183,9 @@ func order(data:Dictionary)->bool:
   hud.say(reason)
   world.play(1<<8)
   return false
+ if data.op!="squad":controls.last_squad=0
  refresh(true)
- if data.op in ["select","home","hero","all","build","rampart","filter"]:
+ if data.op in ["select","home","hero","all","build","rampart","filter","pick","drag","squad","idle"]:
   selection_tab()
  return true
 
@@ -191,7 +197,7 @@ func selection_tab()->void:
  if hud.picked_hero():
   hud.tab=3
   return
- hud.tab=1 if not b.is_empty() and not world.rules.buildings[b.k].train.is_empty() else (2 if s.count>0 else 0)
+ hud.tab=1 if not b.is_empty() and not world.rules.buildings[b.k].train.is_empty() else (2 if s.count>0 or s.orders.inspect!=null else 0)
 
 func reset_window()->void:
  stamp=Time.get_ticks_usec()
@@ -236,12 +242,12 @@ func _process(delta:float)->void:
  if not dialog:
   var move:=Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
    int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
-  if not hud.picked_hero() and not Input.is_key_pressed(KEY_CTRL):
+  if s.count==0 and not Input.is_key_pressed(KEY_CTRL):
    move+=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
     int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
   if move!=Vector2.ZERO:
    hud.follow=-1
-   world.focus+=move.normalized()*world.zoom*.6*delta
+   world.focus+=move.normalized().rotated(-world.bearing)*world.zoom*.6*delta
    controls.aim()
   if not paused:tick(dt)
   else:world.animate(0.)

@@ -69,7 +69,7 @@ func build(d:Dictionary)->void:
  title.extra_cull_margin=1.
  add_child(title)
  var points:=PackedVector3Array()
- for edge in d.get("profile",[]):points.append(node.position+Vector3(0.,edge[1],edge[0]))
+ for edge in d.get("profile",[]):points.append(node.position+Vector3(edge[0],edge[1],edge[2]))
  masts.append([title,node.position+Vector3.UP*top,points])
  node.hide()
  title.hide()
@@ -154,7 +154,10 @@ func pick(p:Vector2)->int:
   var head:Vector2=cam.unproject_position(masts[i][0].position)
   var b:Array=rows[i].boxes
   var w:float=b[0].w+.65 if b.size() else 1.6
-  var px:float=absf(cam.unproject_position(figures[i].position+Vector3.RIGHT*w).x-point.x)
+  if b.size():
+   var along:float=view.bearing-figures[i].rotation.y
+   w=absf(cos(along))*w+absf(sin(along))*(b[0].h+.65)
+  var px:float=absf(cam.unproject_position(figures[i].position+cam.basis.x*w).x-point.x)
   var dx:=absf(p.x-point.x)
   if dx>maxf(10.,px) or p.y<head.y-8. or p.y>point.y+px*.4:continue
   var score:=dx+absf(p.y-(head.y+point.y)*.5)*.4

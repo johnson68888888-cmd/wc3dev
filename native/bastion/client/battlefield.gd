@@ -20,6 +20,8 @@ var cam:=Camera3D.new()
 var focus:=Vector2.ZERO
 var zoom:=26.0
 var pitch:=.85
+var bearing:=0.
+var tilt:=0.
 var world_h:PackedFloat32Array
 var sites:={}
 var blueprints:={}
@@ -81,9 +83,9 @@ func prepare(dir:String)->void:
 func camera_update()->void:
  var edge:=Vector2.ONE*(span*.5-4.)
  focus=focus.clamp(-edge,edge)
- pitch=lerpf(.82,1.04,clampf((zoom-27.)/100.,0.,1.))
+ pitch=clampf(lerpf(.82,1.04,clampf((zoom-27.)/100.,0.,1.))+tilt,.53,1.36)
  var centre:=Vector3(focus.x,elevation(focus),focus.y)
- cam.position=centre+Vector3(0.,sin(pitch),cos(pitch))*zoom
+ cam.position=centre+Vector3(sin(bearing)*cos(pitch),sin(pitch),cos(bearing)*cos(pitch))*zoom
  cam.look_at(centre,Vector3.UP)
  field.sun.directional_shadow_max_distance=clampf(zoom*2.1,52.,270.)
 

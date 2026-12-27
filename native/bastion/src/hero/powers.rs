@@ -167,6 +167,8 @@ impl Sim {
         let hero = &mut self.s.units[i];
         hero.pos = q;
         hero.prev = q;
+        self.s.tactics.cancel(hero.id);
+        hero.victim = 0;
         hero.goal = None;
         hero.portal = 0;
         self.s.leader.p = q;

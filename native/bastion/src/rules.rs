@@ -174,9 +174,19 @@ pub struct Flight {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Soldier {
-    pub spacing: f32,
+    pub formation: f32,
+    pub arrive: f32,
+    pub post_tol: f32,
+    pub stuck_frac: f32,
+    pub queue_cap: usize,
+    pub chase: Chase,
     pub melee_acquire: f32,
     pub stuck_t: f32,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Chase {
+    pub direct: f32,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

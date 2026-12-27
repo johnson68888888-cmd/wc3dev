@@ -1,0 +1,61 @@
+//! Report group membership during the existing HUD traversal. Only one selected path is needed by the map.
+use super::*;
+use serde_json::{Value, json};
+#[derive(Default)]
+pub struct Roster {
+    counts: [u32; 9],
+    picked: [u32; 9],
+    x: f32,
+    z: f32,
+    first: u32,
+    inspect: Value,
+}
+impl Roster {
+    pub fn include(&mut self, g: &Sim, r: &Rules, u: &Body) {
+        let s = &g.s;
+        if !u.ally() {
+            if s.tactics.inspect == u.id && s.visible(u.pos) {
+                let d = &r.units[u.k];
+                self.inspect = json!({"id":u.id,"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
+       "height":g.unit_height(r,u),"asleep":u.asleep,"stun":u.stun.saturating_sub(s.step),
+       "fire":u.burn,"camp":u.camp,"armor":d.armor+u.growth*r.wave.armor_per_wave,
+       "damage":d.damage*u.power.max(1.)*(1.+u.growth*r.wave.dmg_per_wave),"range":d.range.max(d.body+r.zombie.reach_soldier),
+       "cool":u.cool.saturating_sub(s.step),"speed":d.speed});
+            }
+            return;
+        }
+        if u.selected {
+            self.x += u.pos.0;
+            self.z += u.pos.1;
+            if self.first == 0 {
+                self.first = u.id
+            }
+        }
+        let mut mask = u.platoon & 511;
+        while mask != 0 {
+            let index = mask.trailing_zeros() as usize;
+            self.counts[index] += 1;
+            self.picked[index] += u.selected as u32;
+            mask &= mask - 1;
+        }
+    }
+    pub fn show(self, s: &State, n: usize) -> Value {
+        let mut line = vec![];
+        if let Some(p) = s.tactics.plans.get(&self.first) {
+            for item in std::iter::once(&p.current).chain(&p.queue) {
+                let mut q = item.anchor;
+                if item.kind == Intent::Focus
+                    && let Some(target) = s.units.iter().find(|u| u.id == item.mark && u.alive() && s.visible(u.pos))
+                {
+                    q = target.pos
+                }
+                line.push(json!([item.kind, q.0, q.1]));
+            }
+            if p.current.kind == Intent::Patrol {
+                line.push(json!([Intent::Patrol, p.back.anchor.0, p.back.anchor.1]))
+            }
+        }
+        let d = n.max(1) as f32;
+        json!({"groups":self.counts,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line})
+    }
+}

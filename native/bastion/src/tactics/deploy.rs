@@ -1,0 +1,127 @@
+//! Share one travel field per command, then fan out into the original melee-first destination ranks.
+use super::*;
+struct Member {
+    index: usize,
+    start: P,
+    close: bool,
+    across: f32,
+}
+pub(super) struct Placement {
+    pub kind: Intent,
+    pub at: P,
+    pub mark: u32,
+    pub queued: bool,
+}
+impl Sim {
+    pub fn order_point(&mut self, r: &Rules, p: P, kind: Intent, queued: bool) -> Answer {
+        if !self.s.inside(p) || kind == Intent::Focus {
+            return Err("请指定地图中的位置");
+        }
+        let at = self.approach(r, p).ok_or("无法到达")?;
+        if let Some(i) = self.selected() {
+            if kind != Intent::Move || r.buildings[self.s.sites[i].k].train.is_empty() {
+                return Err("请先选中部队");
+            }
+            self.s.sites[i].rally = Some(at);
+            return Ok(());
+        }
+        if kind == Intent::Move
+            && !queued
+            && let Some(id) = self.entrance(r, p)
+        {
+            return self.garrison(r, id);
+        }
+        let portal = if kind == Intent::Move { self.s.portal_at(r, p) } else { 0 };
+        self.issue(r, Placement { kind, at, mark: 0, queued }, portal)
+    }
+    pub fn concentrate(&mut self, r: &Rules, id: u32, queued: bool) -> Answer {
+        let u = self
+            .s
+            .units
+            .iter()
+            .find(|u| u.alive() && !u.ally() && u.id == id && self.s.visible(u.pos))
+            .ok_or("目标已脱离视野")?;
+        self.issue(r, Placement { kind: Intent::Focus, at: u.pos, mark: u.id, queued }, 0)
+    }
+    fn formation(&self, r: &Rules, a: &Placement) -> Result<(Vec<Member>, P), &'static str> {
+        let mut members = Vec::new();
+        let mut center = P::default();
+        let mut room = false;
+        for (index, u) in self.s.units.iter().enumerate().filter(|(_, u)| u.alive() && u.ally() && u.selected) {
+            let plan = self.s.tactics.plans.get(&u.id).filter(|_| a.queued);
+            let start = plan.map_or(u.pos, Plan::end);
+            room |= plan.is_none_or(|p| p.queue.len() < r.soldier.queue_cap);
+            center = center.offset(start.0, start.1);
+            members.push(Member { index, start, close: r.units[u.k].hand_to_hand(), across: 0. });
+        }
+        if members.is_empty() {
+            return Err("请先选中部队");
+        }
+        if !room {
+            return Err("行军队列已满");
+        }
+        let n = members.len() as f32;
+        Ok((members, P(center.0 / n, center.1 / n)))
+    }
+    fn issue(&mut self, r: &Rules, a: Placement, portal: u16) -> Answer {
+        let (mut members, center) = self.formation(r, &a)?;
+        let (sin, cos) = center.aim(a.at).sin_cos();
+        let origin = self.landing(center, a.at);
+        let cols = (members.len() as f32).sqrt().ceil() as usize;
+        let close = members.iter().filter(|m| m.close).count();
+        let counts = [members.len() - close, close];
+        let mut used = [0_usize; 2];
+        let rank = close.div_ceil(cols);
+        if a.kind != Intent::Focus && members.len() > 1 {
+            for m in &mut members {
+                m.across = (m.start.0 - center.0) * cos - (m.start.1 - center.1) * sin
+            }
+            members.sort_by(|a, b| a.across.total_cmp(&b.across));
+        }
+        for m in members {
+            let k = m.close as usize;
+            let idx = used[k];
+            used[k] += 1;
+            let row = idx / cols;
+            let width = cols.min(counts[k] - row * cols);
+            let x = (idx % cols) as f32 - (width - 1) as f32 * 0.5;
+            let z = (row + if m.close { 0 } else { rank }) as f32;
+            let slot = if a.kind == Intent::Focus || portal > 0 {
+                a.at
+            } else {
+                let goal =
+                    a.at.offset((x * cos - z * sin) * r.soldier.formation, (-x * sin - z * cos) * r.soldier.formation);
+                self.landing(goal, a.at)
+            };
+            let u = &mut self.s.units[m.index];
+            let way = Way { kind: a.kind, anchor: a.at, slot, mark: a.mark, portal };
+            if a.queued
+                && let Some(plan) = self.s.tactics.plans.get_mut(&u.id)
+            {
+                if plan.queue.len() < r.soldier.queue_cap {
+                    plan.queue.push(way)
+                }
+                continue;
+            }
+            if u.hero() {
+                self.s.kit.pending = 0
+            }
+            let back = Way { kind: Intent::Patrol, anchor: origin, slot: m.start, ..Way::default() };
+            let mut plan = Plan { current: way, back, ..Default::default() };
+            plan.begin(u);
+            self.s.tactics.plans.insert(u.id, plan);
+        }
+        Ok(())
+    }
+    fn landing(&self, p: P, fallback: P) -> P {
+        if self.s.inside(p) && self.field.pass(p, true) {
+            return p;
+        }
+        if self.s.inside(p)
+            && let Some(free) = self.field.opening(p)
+        {
+            return free;
+        }
+        fallback
+    }
+}

@@ -88,37 +88,50 @@ async function building(p) {
   }
   return { pieces, low, high };
 }
-// The camera can pitch steeply enough to project a parapet above the centre of a high roof.
-function silhouette(d, dst) {
+// Keep the visible roof vertices from all camera bearings. Project these same 3D points during orbit.
+function roof(d, dst) {
   const main = d.parts[0];
-  const peaks = new Map();
   const angle = (main.yaw ?? 0) + ((d.turn ?? 0) * Math.PI) / 2;
   const co = Math.cos(angle);
   const si = Math.sin(angle);
   const scale = main.scale ?? 1;
+  const peaks = new Map();
   for (const piece of main.pieces ?? []) {
     const b = read(`${dst + piece.name}.meshbin`);
     const xyz = new Float32Array(b.buffer, b.byteOffset, geom[piece.name].n * 3);
     for (let j = 0; j < xyz.length; j += 3) {
-      const z = Math.round((xyz[j + 2] * co - xyz[j] * si) * scale * 100) * 0.01;
+      const x = (xyz[j] * co + xyz[j + 2] * si) * scale;
+      const z = (xyz[j + 2] * co - xyz[j] * si) * scale;
       const y = xyz[j + 1] * scale + (main.y ?? 0);
-      if (y > (peaks.get(z) ?? Number.NEGATIVE_INFINITY)) peaks.set(z, y);
+      const cell = Math.round(x * 15) * 65536 + Math.round(z * 15);
+      if (!peaks.has(cell) || peaks.get(cell)[1] < y) peaks.set(cell, [x, y, z]);
     }
   }
-  return envelope(peaks);
+  return peaks;
 }
-function envelope(peaks) {
-  const top = [];
-  for (const [x, y] of [...peaks].sort((a, b) => a[0] - b[0])) {
-    while (top.length >= 2) {
-      const [a, b] = top.at(-2);
-      const [c, e] = top.at(-1);
-      if ((c - a) * (y - b) < (e - b) * (x - a)) break;
-      top.pop();
+function peakAt(peaks, dx, dz) {
+  let height = Number.NEGATIVE_INFINITY;
+  let best;
+  for (const point of peaks.values()) {
+    const h = point[1] + point[0] * dx + point[2] * dz;
+    if (h > height) {
+      height = h;
+      best = point;
     }
-    top.push([x, y]);
   }
-  return top.map(([x, y]) => [+x.toFixed(2), +y.toFixed(3)]);
+  return best;
+}
+function silhouette(d, dst) {
+  const peaks = roof(d, dst);
+  const rim = new Set();
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12;
+    for (const slope of [0.12, 0.45, 0.8, 1.35, 2.1, 3.7, 8]) {
+      const best = peakAt(peaks, Math.sin(a) * slope, Math.cos(a) * slope);
+      if (best) rim.add(best);
+    }
+  }
+  return Array.from(rim, (point) => point.map((n) => +n.toFixed(3)));
 }
 async function assemble(s, buildings) {
   for (const p of s.parts) {

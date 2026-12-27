@@ -89,6 +89,9 @@ impl Sim {
         }
     }
     fn guard(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
+        if self.s.tactics.active(u.id) {
+            return self.directive(r, u);
+        }
         if let Some(goal) = u.goal {
             let dist = goal.dist2(u.pos);
             let radius = u.tolerance.max(0.55);

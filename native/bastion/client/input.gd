@@ -1,4 +1,4 @@
-extends "res://frontier/actions.gd"
+extends "res://tactics/orders.gd"
 
 func key(e:InputEventKey)->void:
  if not e.pressed or e.echo:return
@@ -10,7 +10,7 @@ func key(e:InputEventKey)->void:
    ui.clear_view=false
    game.world.markers(false)
    ui.queue_redraw()
-  elif ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
+  elif not ui.intent.is_empty() or ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
   elif not game.dialog:action("menu")
   elif game.s.status==0:action("resume")
   return
@@ -22,12 +22,18 @@ func key(e:InputEventKey)->void:
   game.world.markers(ui.clear_view)
   ui.queue_redraw()
   return
+ if e.keycode==KEY_HOME:
+  game.world.bearing=0.
+  game.world.tilt=0.
+  aim()
+  return
  if e.keycode==KEY_F4 and game.s.war.mode>0:action("panout")
  if e.keycode==KEY_F3:
   action("academy")
   return
  if ui.academy and e.keycode not in [KEY_F5,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_5]:return
  if not ui.clear_view and gear_keys(e):return
+ if not (ui.gifts or ui.academy or ui.inventory) and tactics_key(e):return
  if ui.placing==16 and e.keycode==KEY_R:
   ui.vertical=not ui.vertical
   aim()
@@ -46,14 +52,7 @@ func key(e:InputEventKey)->void:
   KEY_H:action("hold")
   KEY_X:action("stop")
   KEY_B:action("tab0")
-  KEY_A:
-   if e.ctrl_pressed:action("all")
   KEY_1,KEY_2,KEY_3,KEY_5:action("speed"+str(mini(e.keycode-KEY_0,4)))
-
-func go_to(p:Vector2)->void:
- if game.order({"op":"move","p":[p.x,p.y]}):
-  ui.ping=p
-  ui.ping_until=Time.get_ticks_msec()+550
 
 func process(e:InputEvent)->void:
  if e is InputEventKey:
@@ -73,9 +72,13 @@ func process(e:InputEvent)->void:
   if not battle:return
   if w.field.monuments and game.paused:ui.queue_redraw()
   if pan or mini_drag:ui.follow=-1
-  if pan:w.focus-=Vector2(e.relative.x,e.relative.y/sin(w.pitch))*w.zoom/1000.
+  if pan and orbiting:
+   w.bearing=wrapf(w.bearing-e.relative.x*.007,-PI,PI)
+   w.tilt=clampf(w.tilt+e.relative.y*.004,-.29,.32)
+  elif pan:w.focus-=Vector2(e.relative.x,e.relative.y/sin(w.pitch)).rotated(-w.bearing)*w.zoom/1000.
   if mini_drag:w.focus=(p-ui.MAP.get_center())/ui.MAP.size*w.span
   if ui.drag or ui.placing or ui.casting>=0 or pan or mini_drag:aim()
+  if not ui.intent.is_empty():ui.queue_redraw()
   return
  if not e is InputEventMouseButton:return
  if not e.pressed:
@@ -94,22 +97,23 @@ func process(e:InputEvent)->void:
     else:aim()
    if ui.drag and battle:
     ui.drag=false
-    var a:Vector2=w.ground(ui.origin)
-    var b:Vector2=w.ground(p)
-    game.order({"op":"select","lo":[a.x,a.y],"hi":[b.x,b.y],"add":e.shift_pressed})
+    select_at(p,e.shift_pressed)
   return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and right_inventory(id):return
- if battle and e.button_index==MOUSE_BUTTON_RIGHT and (ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
+ if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
   cancel()
   return
  if battle and id=="map":
   var mark:Vector2=(p-ui.MAP.get_center())/ui.MAP.size*w.span
-  if e.button_index==MOUSE_BUTTON_LEFT:
+  if e.button_index==MOUSE_BUTTON_LEFT and not ui.intent.is_empty():
+   go_to(mark,e.shift_pressed,ui.intent)
+   if not e.shift_pressed:ui.intent=""
+  elif e.button_index==MOUSE_BUTTON_LEFT:
    ui.follow=-1
    mini_drag=true
    w.focus=mark
    aim()
-  elif e.button_index==MOUSE_BUTTON_RIGHT:go_to(mark)
+  elif e.button_index==MOUSE_BUTTON_RIGHT:go_to(mark,e.shift_pressed)
   return
  if id!="":
   if battle and id.begins_with("skill") and e.button_index==MOUSE_BUTTON_RIGHT:
@@ -124,15 +128,14 @@ func process(e:InputEvent)->void:
    w.camera_update()
    w.focus+=before-w.ground(p)
    aim()
-  MOUSE_BUTTON_MIDDLE:pan=true
-  MOUSE_BUTTON_RIGHT:
-   var i:int=w.field.monuments.pick(p) if w.field.monuments else -1
-   if i>=0 and game.s.count>0:
-    var d:Dictionary=w.field.monuments.rows[i]
-    go_to(Vector2(d.x,d.z))
-   else:go_to(w.ground(p))
+  MOUSE_BUTTON_MIDDLE:
+   pan=true
+   orbiting=e.ctrl_pressed
+  MOUSE_BUTTON_RIGHT:issue_at(p,e.shift_pressed)
   MOUSE_BUTTON_LEFT:
-   if ui.casting>=0:
+   if not ui.intent.is_empty():
+    issue_at(p,e.shift_pressed)
+   elif ui.casting>=0:
     var q:Vector2=w.ground(p)
     if game.order({"op":"cast","slot":ui.casting,"p":[q.x,q.y]}):cancel()
    elif ui.placing:
@@ -146,4 +149,5 @@ func process(e:InputEvent)->void:
      else:aim()
    else:
     ui.drag=true
+    ui.double_pick=e.double_click
     ui.origin=p

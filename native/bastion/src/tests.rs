@@ -14,6 +14,8 @@ mod geography;
 mod inventory;
 #[path = "gear/relic_tests.rs"]
 mod legendary;
+#[path = "tactics/tests.rs"]
+mod maneuvers;
 #[path = "research/tests.rs"]
 mod projects;
 #[path = "frontier/hire_tests.rs"]

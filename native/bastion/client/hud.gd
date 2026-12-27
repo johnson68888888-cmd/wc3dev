@@ -1,5 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://frontier/panel.gd"
+extends "res://tactics/board.gd"
 const MAP=Rect2(20,708,176,176)
 const SPEEDS=[.5,1.,2.,3.,5.]
 var tab:=0
@@ -28,6 +28,7 @@ func _draw()->void:
   site=game.selected()
   if clear_view and not game.dialog and not academy:return
   ground_marks()
+  order_marks()
   if not placing and not drag:outpost_marks()
   drops()
   cast_titles()
@@ -35,6 +36,7 @@ func _draw()->void:
   hero_tag()
   top()
   console_bar()
+  squad_bar()
   siege_bar()
   supplies()
   bag_panel()
@@ -67,7 +69,7 @@ func ground_marks()->void:
   draw_rect(rec,Color("#a3e2a82b"))
   draw_rect(rec,UP,false,1.)
  var t:float=(ping_until-Time.get_ticks_msec())/550.
- if t>0.:draw_arc(map_view.pixel(ping),7.+t*17.,0.,TAU,36,UP,2.,true)
+ if t>0.:draw_arc(map_view.pixel(ping),7.+t*17.,0.,TAU,36,EMBER if hostile_ping else UP,2.,true)
 
 func clock_text(ticks:float)->String:
  var secs:=floori(ticks/20.)
@@ -124,6 +126,8 @@ func console_bar()->void:
  draw_texture_rect(map_view.minimap,MAP,false)
  draw_rect(MAP,GOLD,false,1.)
  note("map",MAP)
+ if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:
+  btn("north","正北",Rect2(20,657,70,31),false,["镜头复位    Home","Ctrl + 中键拖动可旋转和俯仰"])
  var small:=PackedVector2Array()
  for corner in [Vector2(0,64),Vector2(1600,64),Vector2(1600,692),Vector2(0,692),Vector2(0,64)]:
   var pt:Vector2=map_view.ground(corner)
@@ -159,16 +163,17 @@ func console_bar()->void:
  if tab==1 and site.k in [17.,18.]:
   hire_bar()
   return
- if site.is_empty() or site.k!=15:tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
  if tab==2:
-  for i in 5:
-   btn(["all","hero","home","hold","stop"][i],["全选部队","选择英雄","指挥中心","坚守原地","停止行军"][i],
-    Rect2(814+i*154,779,141,52),false,[[ "全选部队","选择英雄","指挥中心","坚守原地","停止行军"][i],["Ctrl + A","F1","F2","H","X"][i]])
+  orders_page()
   return
+ if site.is_empty() or site.k!=15:tx("左键框选     右键移动     滚轮缩放     方向键平移",1190,728,14,DIM)
  var items=(range(11,19) if building_more else range(1,11)) if tab==0 else rules.buildings[site.k].train
  for i in items.size():command_icon(int(items[i]),814+i*77,763,tab==0)
 
 func selection()->void:
+ if state.orders.inspect!=null:
+  enemy_card(state.orders.inspect)
+  return
  var build:bool=not site.is_empty()
  if not build and state.unit==null:
   tx("未选中目标",408,751,22,TITLE,title)

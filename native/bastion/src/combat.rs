@@ -129,7 +129,12 @@ impl Sim {
                 continue;
             }
             let d = self.s.actor_spec(r, u.k);
-            if let Some(j) = self.aim_at(r, u.pos, stats.range, d.min) {
+            let target = if u.victim != 0 {
+                self.near.ids.get(&u.victim).copied().filter(|&j| !self.s.units[j].ally() && self.s.units[j].alive())
+            } else {
+                self.aim_at(r, u.pos, stats.range, d.min)
+            };
+            if let Some(j) = target {
                 self.s.units[i].yaw = u.pos.aim(self.s.units[j].pos);
                 self.s.units[i].swing = self.s.step;
                 self.s.units[i].cool = self.s.step + ticks(stats.rate);

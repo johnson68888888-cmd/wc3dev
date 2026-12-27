@@ -1,0 +1,133 @@
+# Pass four inward-facing planes for a drag selection. Camera rotation and height stay outside gameplay.
+extends "res://frontier/actions.gd"
+var last_squad:=0
+var last_tap:=0
+
+func actor_at(p:Vector2,foes:=false)->int:
+ var w=game.world
+ return game.sim.hit_actor(w.cam.global_position,w.cam.project_ray_normal(p),w.zoom*.004,foes)
+
+func triple(p:Vector3)->Array:
+ return [p.x,p.y,p.z]
+
+func cone(rect:Rect2)->Dictionary:
+ var cam:Camera3D=game.world.cam
+ var middle:=cam.project_ray_normal(rect.get_center())
+ var a:=rect.position
+ var b:=rect.end
+ var tips:=[a,Vector2(b.x,a.y),b,Vector2(a.x,b.y)]
+ var edges:=[]
+ for i in 4:
+  var normal:=cam.project_ray_normal(tips[i]).cross(cam.project_ray_normal(tips[(i+1)%4])).normalized()
+  if normal.dot(middle)<0:normal=-normal
+  edges.append(triple(normal))
+ return {"eye":triple(cam.global_position),"edges":edges}
+
+func select_at(p:Vector2,add:bool)->void:
+ ui.roster_page=0
+ var box:=Rect2(ui.origin,p-ui.origin).abs()
+ if box.size.length()>6.:
+  game.order({"op":"drag","window":cone(box.grow(2.)),"add":add})
+  return
+ var actor:=actor_at(p)
+ if actor!=0:
+  var cmd:={"op":"pick","id":absi(actor),"add":add}
+  if actor>0 and ui.double_pick:cmd.window=cone(Rect2(0,64,1600,629))
+  game.order(cmd)
+  return
+ var point:Vector2=game.world.ground(p)
+ game.order({"op":"select","lo":[point.x,point.y],"hi":[point.x,point.y],"add":add})
+
+func tracking(p:Array)->void:
+ ui.follow=-1
+ game.world.focus=Vector2(p[0],p[1])
+ aim()
+
+func squad(n:int,store:bool,add:bool)->void:
+ cancel()
+ if not game.order({"op":"squad","number":n,"store":store,"add":add}):return
+ if store:
+  var count:int=game.s.orders.groups[n-1]
+  ui.say("第 %d 队    %d 名"%[n,count] if count>0 else "已清空第 %d 队"%n)
+ else:
+  var now:=Time.get_ticks_msec()
+  if last_squad==n and now-last_tap<375:tracking(game.s.orders.center)
+  last_squad=n
+  last_tap=now
+
+func strategic(id:String)->bool:
+ if id=="north":
+  game.world.bearing=0.
+  game.world.tilt=0.
+  aim()
+  return true
+ if id.begins_with("squad"):
+  squad(int(id.right(1)),false,Input.is_key_pressed(KEY_SHIFT))
+  return true
+ if id in ["move","assault","patrol"]:
+  cancel()
+  if game.s.count>0:ui.intent=id
+  else:ui.say("请先选中部队")
+  return true
+ if id in ["idle","idle_all"]:
+  cancel()
+  if game.order({"op":"idle","all":id=="idle_all"}):tracking(game.s.orders.center)
+  return true
+ if id=="inspect_center":
+  if game.s.orders.inspect!=null:tracking(game.s.orders.inspect.pos)
+  return true
+ return false
+
+func tactics_key(e:InputEventKey)->bool:
+ var code:=e.keycode
+ if e.ctrl_pressed and code==KEY_A:
+  action("all")
+  return true
+ if code>=KEY_1 and code<=KEY_9:
+  var number:=code-KEY_0
+  if e.ctrl_pressed or game.s.orders.groups[number-1]>0:
+   squad(number,e.ctrl_pressed,e.shift_pressed)
+   return true
+ if code in [KEY_EQUAL,KEY_KP_ADD,KEY_MINUS,KEY_KP_SUBTRACT]:
+  var delta:=1 if code in [KEY_EQUAL,KEY_KP_ADD] else -1
+  action("speed"+str(clampi(game.speed+delta,0,4)))
+  return true
+ if code==KEY_TAB:
+  strategic("idle_all" if e.shift_pressed else "idle")
+  return true
+ if code==KEY_N:
+  action("skip")
+  return true
+ if game.s.count>0 and code in [KEY_A,KEY_M,KEY_P,KEY_S]:
+  if code==KEY_S:action("stop")
+  else:strategic({KEY_A:"assault",KEY_M:"move",KEY_P:"patrol"}[code])
+  return true
+ return false
+
+func go_to(p:Vector2,queued:=false,kind:="move")->void:
+ if game.order({"op":"move","p":[p.x,p.y],"kind":kind,"queued":queued}):
+  ui.ping=p
+  ui.hostile_ping=kind=="assault"
+  ui.ping_until=Time.get_ticks_msec()+550
+
+func issue_at(p:Vector2,queued:bool)->void:
+ var w=game.world
+ var kind:String=ui.intent
+ if not queued:ui.intent=""
+ if kind in ["","assault"] and game.s.count>0:
+  var enemy:=actor_at(p,true)
+  if enemy<0:
+   if game.order({"op":"attack","id":-enemy,"queued":queued}):
+    ui.ping=w.ground(p)
+    if not game.s.orders.line.is_empty() and not queued:
+     var a:Array=game.s.orders.line[0]
+     ui.ping=Vector2(a[1],a[2])
+    ui.hostile_ping=true
+    ui.ping_until=Time.get_ticks_msec()+550
+   return
+ var i:int=w.field.monuments.pick(p) if w.field.monuments else -1
+ var target:Vector2=w.ground(p)
+ if i>=0 and game.s.count>0:
+  var d:Dictionary=w.field.monuments.rows[i]
+  target=Vector2(d.x,d.z)
+ go_to(target,queued,"move" if kind.is_empty() else kind)

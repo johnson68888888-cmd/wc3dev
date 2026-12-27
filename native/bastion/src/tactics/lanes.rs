@@ -1,0 +1,75 @@
+//! Keep one reverse field per command. A blocked formation slot can reuse that field from its other end.
+use super::*;
+use crate::space::Field;
+impl Sim {
+    pub fn directive(&mut self, r: &Rules, u: &Body) -> Option<P> {
+        let plan = self.s.tactics.plans.get_mut(&u.id)?;
+        let goal = u.goal?;
+        if u.victim != 0 {
+            if plan.current.kind != Intent::Focus || self.field.straight(u.pos, goal) {
+                return Some(goal);
+            }
+            return Some(self.field.walk(u.pos, Some(goal)));
+        }
+        let slot = plan.current.slot;
+        if self.s.step >= plan.retry || plan.stuck > 8 {
+            plan.retry = self.s.step + 8 + u.id % 4;
+            if self.field.straight(u.pos, slot) {
+                plan.trail.clear();
+                plan.trail.push(slot);
+            } else if plan.stuck > 8
+                || plan.trail.len() < 2
+                || plan.trail.last().is_some_and(|&p| !self.field.straight(u.pos, p))
+            {
+                plan.trail.clear();
+                let split = slot.dist2(goal).sqrt() + r.soldier.chase.direct;
+                if slot.dist2(goal) > 0.5 && u.pos.dist2(goal) <= split * split {
+                    self.field.branch(u.pos, slot, goal, &mut plan.trail)
+                }
+            }
+        }
+        while plan.trail.len() > 1 && plan.trail.last().unwrap().dist2(u.pos) <= 0.54 * 0.54 {
+            plan.trail.pop();
+        }
+        if let Some(&next) = plan.trail.last() {
+            return Some(next);
+        }
+        Some(self.field.walk(u.pos, Some(goal)))
+    }
+}
+impl Field {
+    fn straight(&self, p: P, q: P) -> bool {
+        let span = (p.dist2(q).sqrt() * 2.).ceil().max(1.);
+        let delta = P((q.0 - p.0) / span, (q.1 - p.1) / span);
+        for i in 1..=span as usize {
+            if !self.pass(p.offset(delta.0 * i as f32, delta.1 * i as f32), true) {
+                return false;
+            }
+        }
+        true
+    }
+    fn branch(&mut self, p: P, slot: P, anchor: P, out: &mut Vec<P>) {
+        if !self.pass(slot, true) {
+            return;
+        }
+        out.push(slot);
+        let mut q = P::center(slot.cell());
+        let mut past = P::default();
+        for _ in 0..510 {
+            let m = self.walk(q, Some(anchor));
+            let dir = P(m.0 - q.0, m.1 - q.1);
+            if dir != past && q.dist2(slot) > 0.01 {
+                out.push(q);
+                if self.straight(p, q) {
+                    return;
+                }
+            }
+            if m == q || m == anchor {
+                break;
+            }
+            past = dir;
+            q = m
+        }
+        if self.straight(p, anchor) { out.push(anchor) } else { out.clear() }
+    }
+}

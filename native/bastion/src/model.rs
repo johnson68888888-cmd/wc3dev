@@ -58,6 +58,8 @@ impl P {
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
 pub struct Body {
     #[serde(default)]
+    pub platoon: u16,
+    #[serde(default)]
     pub portal: u16,
     #[serde(default)]
     pub camp: u16,
@@ -204,6 +206,8 @@ pub struct Tree {
 }
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct State {
+    #[serde(default)]
+    pub tactics: crate::tactics::Tactics,
     #[serde(default)]
     pub frontier: crate::frontier::Territory,
     pub eyes: crate::world::vision::Eyes,

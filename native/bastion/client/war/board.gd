@@ -67,7 +67,7 @@ func follow_lord()->void:
   if a.form!=follow:continue
   var p:=Vector2(a.p[0],a.p[1])
   var look:float=[4.5,2.,2.5,3.4,5.][follow]
-  var dest:=p+Vector2(sin(a.yaw),cos(a.yaw))*look-Vector2(0.,rules.war.forms[follow].tall*.19)
+  var dest:=p+Vector2(sin(a.yaw),cos(a.yaw))*look-Vector2(0.,rules.war.forms[follow].tall*.19).rotated(-game.world.bearing)
   game.world.focus=dest
   game.world.camera_update()
   return

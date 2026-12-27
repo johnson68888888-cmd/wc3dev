@@ -37,7 +37,7 @@ func save_game()->bool:
  if not file:
   hud.say("无法创建存档")
   return false
- var data:={"camera":[world.focus.x,world.focus.y,world.zoom],"speed":speed,"level":level}
+ var data:={"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt],"speed":speed,"level":level}
  file.store_line(JSON.stringify(data))
  file.store_string(sim.snapshot())
  file.flush()
@@ -56,10 +56,14 @@ func restore_game()->bool:
  var data=JSON.parse_string(file.get_line())
  if not data is Dictionary or not data.get("camera") is Array or data.camera.size()!=3:return false
  if not data.camera.all(func(n):return n is float and is_finite(n)):return false
+ var orbit=data.get("orbit",[0.,0.])
+ if not orbit is Array or orbit.size()!=2 or not orbit.all(func(n):return n is float and is_finite(n)):return false
  if not data.get("speed") is float or not data.get("level") is float:return false
  if not sim.restore(file.get_buffer(file.get_length()-file.get_position()).get_string_from_utf8()):return false
  world.focus=Vector2(data.camera[0],data.camera[1])
  world.zoom=clampf(data.camera[2],10.,156.)
+ world.bearing=wrapf(orbit[0],-PI,PI)
+ world.tilt=clampf(orbit[1],-.29,.32)
  speed=clampi(data.speed,0,4)
  level=clampi(data.level,0,2)
  return true
