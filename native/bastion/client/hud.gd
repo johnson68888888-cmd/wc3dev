@@ -10,7 +10,11 @@ var origin:=Vector2.ZERO
 var ping:=Vector2.ZERO
 var ping_until:=0
 
+var draw_us:=0
+var panel_us:=0
+
 func _draw()->void:
+ var begin:=Time.get_ticks_usec()
  buttons.clear()
  tip=[]
  if game.mode=="menu":
@@ -37,13 +41,16 @@ func _draw()->void:
   top()
   console_bar()
   squad_bar()
+  var panel_start:=Time.get_ticks_usec()
   siege_bar()
+  panel_us=Time.get_ticks_usec()-panel_start
   supplies()
   bag_panel()
   gift_panel()
   school_panel()
   if game.dialog:modal()
  feedback()
+ draw_us=Time.get_ticks_usec()-begin
 
 func ground_marks()->void:
  for b in state.sites:

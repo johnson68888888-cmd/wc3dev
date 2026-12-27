@@ -38,9 +38,18 @@ impl Board {
     }
 }
 impl Sim {
+    #[cfg(test)]
     pub fn map_pixels(&self, r: &Rules, dots: &[f32]) -> Vec<u8> {
+        let mut data = Vec::new();
+        self.draw_map(r, dots, &mut data);
+        data
+    }
+    pub fn draw_map(&self, r: &Rules, dots: &[f32], data: &mut Vec<u8>) {
         let n = self.s.width();
-        let mut data = vec![0; n * n * 4];
+        data.resize(n * n * 4, 0);
+        if self.board.is_none() {
+            data.fill(0)
+        }
         let pixels = data.as_chunks_mut::<4>().0;
         if let Some(board) = &self.board {
             for (i, pixel) in pixels.iter_mut().enumerate() {
@@ -95,6 +104,5 @@ impl Sim {
                 pixels[P::center(i).local(n)] = [248, 207, 125, 255]
             }
         }
-        data
     }
 }

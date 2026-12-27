@@ -57,7 +57,7 @@ impl Sim {
         if b.is_some() || self.board.is_some() {
             self.field.load(b.as_ref())
         }
-        self.board = b;
+        self.board = b.map(std::sync::Arc::new);
     }
     pub fn saved_board(&self, r: &Rules, s: &State) -> Option<Option<Board>> {
         let Some(trip) = s.trip else { return Some(None) };

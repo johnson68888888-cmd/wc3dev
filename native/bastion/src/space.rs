@@ -13,6 +13,7 @@ const OFF: [isize; 8] = [
     1 - SIDE as isize,
 ];
 pub struct Field {
+    pub revision: u64,
     ground: Vec<u32>,
     pub lanes: crate::world::spawn::Lanes,
     pub trees: Vec<Option<usize>>,
@@ -38,6 +39,7 @@ fn terrain(board: Option<&crate::world::Board>) -> Vec<u32> {
 impl Default for Field {
     fn default() -> Self {
         Self {
+            revision: 0,
             ground: terrain(None),
             lanes: Default::default(),
             trees: vec![None; N],
@@ -85,6 +87,7 @@ impl Field {
         self.lanes.reset(b);
     }
     pub fn rebuild(&mut self, s: &State, r: &Rules) {
+        self.revision += 1;
         self.routes.clear();
         self.cells.copy_from_slice(&self.ground);
         self.trees.fill(None);
@@ -197,92 +200,5 @@ impl Field {
         target
     }
 }
-const BIN: usize = SIDE / 4;
-pub struct Nearby {
-    pub cloaked: u32,
-    pub sleeping: bool,
-    head: Vec<usize>,
-    next: Vec<usize>,
-    pub ids: std::collections::HashMap<u32, usize>,
-}
-fn bucket(x: f32) -> usize {
-    (((x + EDGE) * 0.25) as usize).min(BIN - 1)
-}
-impl Default for Nearby {
-    fn default() -> Self {
-        Self { sleeping: false, cloaked: 0, head: vec![usize::MAX; BIN * BIN], next: vec![], ids: Default::default() }
-    }
-}
-impl Nearby {
-    pub fn rebuild(&mut self, units: &[Body]) {
-        self.head.fill(usize::MAX);
-        self.sleeping = false;
-        self.next.resize(units.len(), usize::MAX);
-        self.ids.clear();
-        for (i, u) in units.iter().enumerate() {
-            if !u.alive() {
-                continue;
-            }
-            self.ids.insert(u.id, i);
-            self.sleeping |= u.asleep;
-            let b = bucket(u.pos.0) + BIN * bucket(u.pos.1);
-            self.next[i] = self.head[b];
-            self.head[b] = i;
-        }
-    }
-    pub fn visit(&self, p: P, r: f32, mut f: impl FnMut(usize) -> bool) {
-        for z in bucket(p.1 - r)..=bucket(p.1 + r) {
-            for x in bucket(p.0 - r)..=bucket(p.0 + r) {
-                let mut i = self.head[x + z * BIN];
-                while i != usize::MAX {
-                    if !f(i) {
-                        return;
-                    }
-                    i = self.next[i];
-                }
-            }
-        }
-    }
-    pub fn nearest(&self, units: &[Body], p: P, range: f32, min: f32, ally: bool) -> Option<usize> {
-        let mut best = range * range;
-        let mut out = None;
-        self.visit(p, range, |j| {
-            let u = &units[j];
-            if u.ally() == ally && u.alive() && u.id != self.cloaked {
-                let d = p.dist2(u.pos);
-                if d <= best && d >= min * min {
-                    best = d;
-                    out = Some(j)
-                }
-            }
-            best > 0.01
-        });
-        out
-    }
-    pub fn push(&self, u: &Body, units: &[Body], r: &Rules) -> P {
-        let mut dx = 0.;
-        let mut dz = 0.;
-        let mut count = 0;
-        let radius = r.units[u.k].body;
-        self.visit(u.pos, (radius * 2.).max(1.6), |i| {
-            let v = &units[i];
-            if u.id == v.id || !v.alive() {
-                return true;
-            }
-            let radius = r.units[u.k].body + r.units[v.k].body;
-            let dd = u.pos.dist2(v.pos);
-            if dd < radius * radius {
-                let d = dd.sqrt().max(0.01);
-                let w = (radius - d) * 0.16 / d;
-                dx += (u.pos.0 - v.pos.0) * w;
-                dz += (u.pos.1 - v.pos.1) * w;
-                count += 1;
-                if dd == 0. {
-                    dx += if u.id < v.id { 0.025 } else { -0.025 }
-                }
-            }
-            count < 6
-        });
-        P(dx.clamp(-0.09, 0.09), dz.clamp(-0.09, 0.09))
-    }
-}
+mod near;
+pub use near::Nearby;

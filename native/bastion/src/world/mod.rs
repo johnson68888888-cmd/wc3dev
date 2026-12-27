@@ -113,13 +113,19 @@ impl Sim {
         Board::load(data, r, k)
     }
     pub fn water(&self, p: P) -> bool {
-        self.board.as_ref().map_or_else(|| self.height(p) < -0.45, |b| p.in_grid(b.n) && b.tile(p)[0] == LAKE)
+        wet(self.board.as_deref(), &self.terrain, p)
     }
     pub fn height(&self, p: P) -> f32 {
         if let Some(b) = &self.board {
             return b.sample(p);
         }
-        let index = |a: f32| (160. + a).round().clamp(0., 320.) as usize;
-        self.terrain.get(index(p.0) + index(p.1) * 321).copied().unwrap_or_default()
+        flat_height(&self.terrain, p)
     }
+}
+pub fn wet(board: Option<&Board>, terrain: &[f32], p: P) -> bool {
+    board.map_or_else(|| flat_height(terrain, p) < -0.45, |b| p.in_grid(b.n) && b.tile(p)[0] == LAKE)
+}
+fn flat_height(terrain: &[f32], p: P) -> f32 {
+    let index = |a: f32| (160. + a).round().clamp(0., 320.) as usize;
+    terrain.get(index(p.0) + index(p.1) * 321).copied().unwrap_or_default()
 }

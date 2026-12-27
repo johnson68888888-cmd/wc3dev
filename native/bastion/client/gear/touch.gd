@@ -23,12 +23,14 @@ func goods(id:String)->bool:
    var item=game.s.belt[slot]
    if item!=null:
     var recall:bool=item.item==2
-    if game.order({"op":"use","slot":slot}) and recall:
-     game.world.focus=Vector2(game.s.leader.x,game.s.leader.z)
-     game.controls.aim()
+    game.order({"op":"use","slot":slot},recalled if recall else Callable())
   ui.swapping=-1
   return true
  return false
+
+func recalled()->void:
+ game.world.focus=Vector2(game.s.leader.x,game.s.leader.z)
+ game.controls.aim()
 
 func gear_keys(e:InputEventKey)->bool:
  if e.keycode==KEY_I:

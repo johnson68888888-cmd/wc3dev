@@ -24,40 +24,11 @@ impl Sim {
         (d.height * scale - if crate::war::lord(u.k) { 0. } else { 0.22 }).max(0.55)
     }
     pub fn pick_actor(&self, r: &Rules, eye: Vec3, ray: Vec3, pad: f32, foes: bool) -> i64 {
-        let mut best = f32::INFINITY;
-        let mut pick = 0;
-        if !eye.is_finite() || !ray.is_finite() || ray.y >= -0.01 {
-            return 0;
-        }
-        let ground = eye + ray * (-eye.y / ray.y);
-        let ray = ray.normalize();
-        let horizontal = (ray.x * ray.x + ray.z * ray.z).max(0.000001);
-        for u in &self.s.units {
-            if !u.alive() || foes && u.ally() || u.pos.dist2(P(ground.x, ground.z)) > 48. * 48. {
-                continue;
-            }
-            let d = &r.units[u.k];
-            let half = (d.body * 1.12).max(0.33) + pad.clamp(0., 1.);
-            let base = self.height(u.pos) + self.support(r, u);
-            let tall = self.unit_height(r, u);
-            let t = ((u.pos.0 - eye.x) * ray.x + (u.pos.1 - eye.z) * ray.z) / horizontal;
-            let h = (eye.y + t * ray.y).clamp(base + 0.12, base + tall * 0.92);
-            let v = Vec3::new(u.pos.0, h, u.pos.1) - eye;
-            let depth = v.dot(ray);
-            if depth <= 0. {
-                continue;
-            }
-            let dist = (v - ray * depth).length_squared();
-            if dist > half * half || !u.ally() && !self.s.visible(u.pos) {
-                continue;
-            }
-            let score = depth - (half * half - dist).max(0.).sqrt() + dist / (half * half);
-            if score < best {
-                best = score;
-                pick = if u.ally() { u.id as i64 } else { -(u.id as i64) }
-            }
-        }
-        pick
+        let live =
+            self.s.units.iter().filter(|u| u.alive()).map(|u| {
+                self.capsule(r, u, self.height(u.pos) + self.support(r, u), u.ally() || self.s.visible(u.pos))
+            });
+        crate::probe::pick_actor(live, eye, ray, pad, foes)
     }
     pub fn identify(&mut self, r: &Rules, id: u32, add: bool, window: Option<Window>) -> Answer {
         let target = *self

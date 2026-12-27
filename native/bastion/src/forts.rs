@@ -23,45 +23,8 @@ impl Site {
     }
 }
 impl Sim {
-    fn shore(&self, p: P) -> bool {
-        (-4..=4).any(|x| (-4..=4).any(|z| self.water(p.offset(x as f32, z as f32))))
-    }
     pub fn placement(&self, r: &Rules, k: usize, p: P, vertical: bool) -> Answer {
-        if k == CC || k >= r.buildings.len() {
-            return Err("无法建造");
-        }
-        let d = &r.buildings[k];
-        self.s.contract_building(r, k)?;
-        self.affordable(d)?;
-        let size = d.dims(vertical);
-        let (w, h) = (size.0 as f32 * 0.5, size.1 as f32 * 0.5);
-        if !self.s.inside(p) || (p.0 - w).fract() != 0. || (p.1 - h).fract() != 0. {
-            return Err("请选择地块");
-        }
-        if !self.s.sites.iter().any(|b| b.ready() && p.dist2(b.p) <= self.s.tech.design(r, b.k).zone.powi(2)) {
-            return Err("超出领地范围");
-        }
-        if footprint(p, size).any(|i| self.field.cells[i] != 0) {
-            return Err("地块已被占用");
-        }
-        if let Some(board) = &self.board
-            && footprint(p, size).any(|i| !board.buildable(i, board.sample(p)))
-        {
-            return Err("需要平整且未预留的地块");
-        }
-        for u in &self.s.units {
-            let clear = if u.ally() { 0. } else { r.build.zombie_clear };
-            if u.alive() && (u.pos.0 - p.0).abs() < w + clear && (u.pos.1 - p.1).abs() < h + clear {
-                return Err("地块上有单位");
-            }
-        }
-        if k == MILL && self.claims(p, r).is_empty() {
-            return Err("附近没有可采伐的树木");
-        }
-        if k == DOCK && !self.shore(p) {
-            return Err("请靠近水域建造");
-        }
-        Ok(())
+        crate::probe::Placement::test_site(self, r, k, p, vertical)
     }
     fn erect(&mut self, r: &Rules, k: usize, p: P, vertical: bool) -> Result<u32, &'static str> {
         self.placement(r, k, p, vertical)?;
@@ -80,6 +43,7 @@ impl Sim {
             trees,
             ..Site::default()
         });
+        self.field.revision += 1;
         for c in footprint(p, d.dims(vertical)) {
             self.field.cells[c] = id
         }

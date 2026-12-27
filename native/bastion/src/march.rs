@@ -2,6 +2,7 @@
 use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
+        self.near.prepare(r, &self.s.units);
         let t = self.s.step;
         let weather = self.s.weather(r);
         let cold = self.s.night(r) && self.s.trip.is_some_and(|t| t.cold || t.sky == 2);
@@ -31,6 +32,7 @@ impl Sim {
                 continue;
             }
             if u.portal > 0 && self.travel(r, &mut u) {
+                self.near.moved(i, u.pos);
                 self.s.units[i] = u;
                 continue;
             }
@@ -81,6 +83,7 @@ impl Sim {
             if self.field.pass(b, u.ally()) {
                 u.pos = b
             }
+            self.near.moved(i, u.pos);
             u.phase = (u.phase + u.pos.dist2(u.prev).sqrt() / r.units[u.k].stride) % 1.;
             self.s.units[i] = u;
         }

@@ -1,8 +1,9 @@
 # One 20 Hz authoritative clock. Rendering may interpolate, but never advances a separate world.
-extends "res://session.gd"
+extends "res://stream.gd"
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
+ live_qa=args.has("thread") or args.has("campaign")
  if qa:slot=args[1].path_join("qa-save.v4")
  var catalog:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"rules.json"))
  levels=catalog.levels
@@ -29,6 +30,7 @@ func _ready()->void:
   if args.has("hires"):script_path="res://frontier/hire_qa.gd"
   if args.has("posts"):script_path="res://frontier/qa.gd"
   if args.has("perf"):script_path="res://profile.gd"
+  if args.has("thread"):script_path="res://thread_qa.gd"
   var test=load(script_path).new()
   add_child(test)
   test.call_deferred("run",self,args[1])
@@ -44,12 +46,16 @@ func close()->void:
 
 func shutdown(code:int)->void:
  mode="loading"
+ if threaded and sim:sim.shutdown()
  if world:
   world.silence()
   await get_tree().create_timer(.18).timeout
+ while threaded and sim and not sim.stopped():await get_tree().process_frame
  get_tree().quit(code)
 
 func open_game(id:String)->void:
+ if writing:return
+ var from_dialog:=mode=="battle" and id=="load"
  choosing=false
  apocalypse=false
  mode="loading"
@@ -61,15 +67,24 @@ func open_game(id:String)->void:
   add_child(world)
   world.prepare(folder)
   sim=world.sim
- world.bearing=0.
- world.tilt=0.
+ if not qa or live_qa or threaded:
+  if not await launch_world(mission(id)):
+   if from_dialog and world:
+    mode="battle"
+    dialog=true
+    hud.queue_redraw()
+   else:menu()
+   return
+ if id!="load":
+  world.bearing=0.
+  world.tilt=0.
  if id=="load":
-  if not restore_game():
+  if not threaded and not restore_game():
    menu()
    hud.say("存档无法读取")
    return
  elif id=="found":
-  var problem:String=sim.explore(hud.region,hud.home,levels[level].v,hud.fog_enabled,hud.sky)
+  var problem:String="" if threaded else sim.explore(hud.region,hud.home,levels[level].v,hud.fog_enabled,hud.sky)
   if problem!="":
    menu()
    hud.say(problem)
@@ -78,8 +93,8 @@ func open_game(id:String)->void:
   world.focus=hud.home+Vector2(0.,1.4)
   speed=1
  elif id in ["five","invasion"]:
-  var packet:=FileAccess.get_file_as_bytes(folder+"formation.bin").to_float32_array()
-  if not sim.five(packet,1 if id=="five" else 2,level):
+  var packet:=PackedFloat32Array() if threaded else FileAccess.get_file_as_bytes(folder+"formation.bin").to_float32_array()
+  if not threaded and not sim.five(packet,1 if id=="five" else 2,level):
    menu()
    hud.say("无法读取围城阵型")
    return
@@ -89,15 +104,16 @@ func open_game(id:String)->void:
  elif id.begins_with("drill"):
   var opponent:int=int(id.get_slice("-",1)) if "-" in id else hud.opponent
   hud.opponent=opponent
-  if opponent:sim.encounter(int(id[5]),opponent)
-  else:sim.trial(int(id[5]))
+  if not threaded:
+   if opponent:sim.encounter(int(id[5]),opponent)
+   else:sim.trial(int(id[5]))
   world.zoom=30. if opponent else 24.
   if opponent:world.bearing=2.37
   world.focus=Vector2(1.2,15.35) if opponent else Vector2(0.,12.)
   speed=1
  else:
   var heavy:bool=id=="mass"
-  sim.begin(3,levels[level].v,heavy)
+  if not threaded:sim.begin(3,levels[level].v,heavy)
   world.zoom=115. if heavy else 23.
   world.focus=Vector2(.5,0. if heavy else 1.85)
   speed=1
@@ -147,6 +163,7 @@ func siege_camera(index:int)->void:
  controls.aim()
 
 func menu()->void:
+ if writing:return
  controls.cancel()
  mode="menu"
  dialog=false
@@ -163,11 +180,11 @@ func selected()->Dictionary:
    if site.id==s.selected:return site
  return {}
 
-func refresh(force:=false)->void:
- if force or last_status<0 or steps>0:
+func refresh(force:=false,packet:=false)->void:
+ if force or packet or last_status<0 or steps>0:
   var latest:Dictionary=JSON.parse_string(sim.summary())
   if not s.is_empty() and latest.wave>s.wave:alert_until=int(latest.step)+115
-  if force or last_status<0 or latest.step>=last_status+4:
+  if force or last_status<0 or (fresh_map if threaded else latest.step>=last_status+4):
    world.tiny_map()
    world.update_trees()
    last_status=int(latest.step)
@@ -182,18 +199,6 @@ func refresh(force:=false)->void:
   world.troops()
   world.play(sim.events())
   hud.queue_redraw()
-
-func order(data:Dictionary)->bool:
- var reason:String=sim.command(JSON.stringify(data))
- if not reason.is_empty():
-  hud.say(reason)
-  world.play(1<<8)
-  return false
- if data.op!="squad":controls.last_squad=0
- refresh(true)
- if data.op in ["select","home","hero","all","build","rampart","filter","pick","drag","squad","idle"]:
-  selection_tab()
- return true
 
 func selection_tab()->void:
  var b:=selected()
@@ -210,37 +215,6 @@ func reset_window()->void:
  done=0
  due=0
  window=0.
-
-var main_us:=0
-var refresh_us:=0
-
-func tick(dt:float)->void:
- var main_start:=Time.get_ticks_usec()
- refresh_us=0
- var elapsed:float=dt*Hud.SPEEDS[speed]*20.
- debt+=elapsed
- window+=elapsed
- var accrued:=floori(window)
- window-=accrued
- due+=accrued
- var request:=mini(5,floori(debt))
- if request>0:
-  var start:=Time.get_ticks_usec()
-  steps=sim.advance(request)
-  cpu_usec=Time.get_ticks_usec()-start
-  done+=steps
-  debt-=steps
-  var packet_start:=Time.get_ticks_usec()
-  refresh()
-  refresh_us=Time.get_ticks_usec()-packet_start
- if due>=100:
-  if speed==4 and done*100<due*95:
-   speed=3
-   hud.say("战斗进度低于 95%，已降至 3 倍速")
-  due=0
-  done=0
- main_us=Time.get_ticks_usec()-main_start
- world.animate(clampf(1.-debt,0.,1.))
 
 func _process(delta:float)->void:
  steps=0
@@ -263,6 +237,8 @@ func _process(delta:float)->void:
    hud.follow=-1
    world.focus+=move.normalized().rotated(-world.bearing)*world.zoom*.6*delta
    controls.aim()
+ if threaded:tick(dt)
+ elif not dialog:
   if not paused:tick(dt)
   else:world.animate(0.)
  if hud.ping_until>0:

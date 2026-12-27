@@ -93,8 +93,7 @@ func process(e:InputEvent)->void:
     var q:Vector2=ui.snap
     var cmd:={"op":"rampart","k":ui.placing,"p":[a.x,a.y],"q":[q.x,q.y]}
     if ui.placing==16:cmd={"op":"build","k":16,"p":[a.x,a.y],"vertical":ui.vertical}
-    if game.order(cmd) and not e.shift_pressed:cancel()
-    else:aim()
+    game.order(cmd,aim if e.shift_pressed else cancel)
    if ui.drag and battle:
     ui.drag=false
     select_at(p,e.shift_pressed)
@@ -137,16 +136,14 @@ func process(e:InputEvent)->void:
     issue_at(p,e.shift_pressed)
    elif ui.casting>=0:
     var q:Vector2=w.ground(p)
-    if game.order({"op":"cast","slot":ui.casting,"p":[q.x,q.y]}):cancel()
+    game.order({"op":"cast","slot":ui.casting,"p":[q.x,q.y]},cancel)
    elif ui.placing:
     aim()
     if ui.placing in [5,6,16]:
      ui.laying=true
      ui.start_wall=ui.snap
      return
-    if game.order({"op":"build","k":ui.placing,"p":[ui.snap.x,ui.snap.y]}):
-     if not e.shift_pressed:cancel()
-     else:aim()
+    game.order({"op":"build","k":ui.placing,"p":[ui.snap.x,ui.snap.y]},aim if e.shift_pressed else cancel)
    else:
     ui.drag=true
     ui.double_pick=e.double_click

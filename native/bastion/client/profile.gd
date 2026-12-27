@@ -1,6 +1,6 @@
 # Identical opening state and 16-second clock on either side of the worker migration.
 extends "res://war/qa.gd"
-const HEAD="us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,enemies,casts,main_us,refresh_us,frame_id"
+const HEAD="us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,enemies,casts,main_us,refresh_us,frame_id,hud_us,panel_us"
 
 func run(host,path:String)->void:
  game=host
@@ -24,6 +24,10 @@ func run(host,path:String)->void:
  var start:String=game.sim.snapshot()
  for i in range(0,132,3):await advance(3)
  check(game.sim.restore(start),"restore warmup seed")
+ check(await game.launch_world({"mode":"resume"}),"worker owns restored world")
+ if not game.threaded:
+  game.shutdown(1)
+  return
  game.enter()
  await frames(40)
  check(game.s.step==0 and game.s.allies==4000 and game.s.foes==10000,"full army")
@@ -51,14 +55,22 @@ func run(host,path:String)->void:
   var cpu:=RenderingServer.viewport_get_measured_render_time_cpu(rid)
   var gpu:=RenderingServer.viewport_get_measured_render_time_gpu(rid)
   if game.steps:serial+=1
-  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d"%[
+  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d"%[
    now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,game.s.allies,
-   game.s.foes,game.s.war.rites.size(),game.main_us,game.refresh_us,serial])
+   game.s.foes,game.s.war.rites.size(),game.main_us,game.refresh_us,serial,game.hud.draw_us,game.hud.panel_us])
+  game.hud.draw_us=0
+  game.hud.panel_us=0
   last=now
  game.paused=true
  game.sim.profile(false)
  write_rows(mode+"-frames.csv","\n".join(rows)+"\n")
- write_rows(mode+"-steps.csv",game.sim.costs())
+ var costs:=""
+ for i in 500:
+  await frames(1)
+  costs=game.sim.costs()
+  if not costs.is_empty():break
+ check(not costs.is_empty(),"worker profile drain")
+ write_rows(mode+"-steps.csv",costs)
  print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," soldiers=",game.s.allies," enemies=",game.s.foes)
  check(game.s.step>=316 and (mass or game.s.war.wounds.all(func(v):return v>0)),"full-speed simulation")
  await shot(mode+"-end")

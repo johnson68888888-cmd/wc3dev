@@ -16,7 +16,7 @@ pub struct Sim {
     pub forest: Vec<P>,
     pub data: std::path::PathBuf,
     pub mask_prev: Vec<u8>,
-    pub board: Option<crate::world::Board>,
+    pub board: Option<std::sync::Arc<crate::world::Board>>,
 }
 #[derive(Serialize, Deserialize)]
 struct Save<T> {

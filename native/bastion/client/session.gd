@@ -30,14 +30,30 @@ var slot:="user://campaign.v4"
 var qa:=false
 var cpu_usec:=0
 var steps:=0
+var threaded:=false
+var pending_orders:={}
+var writing:=false
+var fresh_map:=false
+var live_qa:=false
+var main_us:=0
+var refresh_us:=0
 
-func save_game()->bool:
- if s.status!=0:return false
+func local_state()->Dictionary:
+ return {"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt],"speed":speed,"level":level}
+
+func save_game(leave:=false)->bool:
+ if s.status!=0 or writing:return false
+ if threaded:
+  var id:int=sim.store_game(ProjectSettings.globalize_path(slot),JSON.stringify(local_state()))
+  if not id:return false
+  pending_orders[id]={"op":"saved","leave":leave}
+  writing=true
+  return true
  var file:=FileAccess.open(slot+".tmp",FileAccess.WRITE)
  if not file:
   hud.say("无法创建存档")
   return false
- var data:={"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt],"speed":speed,"level":level}
+ var data:=local_state()
  file.store_line(JSON.stringify(data))
  file.store_string(sim.snapshot())
  file.flush()
@@ -60,6 +76,10 @@ func restore_game()->bool:
  if not orbit is Array or orbit.size()!=2 or not orbit.all(func(n):return n is float and is_finite(n)):return false
  if not data.get("speed") is float or not data.get("level") is float:return false
  if not sim.restore(file.get_buffer(file.get_length()-file.get_position()).get_string_from_utf8()):return false
+ return set_local(data)
+
+func set_local(data:Dictionary)->bool:
+ var orbit:Array=data.orbit
  world.focus=Vector2(data.camera[0],data.camera[1])
  world.zoom=clampf(data.camera[2],10.,156.)
  world.bearing=wrapf(orbit[0],-PI,PI)

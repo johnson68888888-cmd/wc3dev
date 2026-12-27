@@ -6,12 +6,18 @@ var ui
 func submit(act:String,args:Dictionary={})->bool:
  var cmd:=args.duplicate()
  cmd.act=act
- var ok:bool=game.order({"op":"gear","cmd":cmd})
- if ok:
-  ui.pending=""
-  ui.carry_from=-1
-  if ui.smith>=0 and game.s.items.slots[ui.smith]==null:ui.smith=-1
- return ok
+ return game.order({"op":"gear","cmd":cmd},changed_gear.bind(act))
+
+func changed_gear(act:String)->void:
+ ui.pending=""
+ ui.carry_from=-1
+ if ui.smith>=0 and game.s.items.slots[ui.smith]==null:ui.smith=-1
+ if act=="practice":
+  ui.say("演练装备已落在英雄周围，按 I 拾取")
+  ui.inventory=false
+ if act=="claim":
+  ui.say("传奇已落地，按 I 拾取附近物品")
+  if game.s.items.offers.is_empty():ui.inventory=false
 
 func showing(slot:int)->void:
  ui.pending=""
@@ -78,9 +84,7 @@ func gear_event(id:String)->bool:
   ui.inventory=true
   ui.bag_page=1
  elif id=="sample":
-  if submit("practice"):
-   ui.say("演练装备已落在英雄周围，按 I 拾取")
-   ui.inventory=false
+  submit("practice")
  elif id=="sweep":submit("sweep",{"min":ui.minimum})
  elif not ui.inventory:return false
  elif id.begins_with("wear"):equip_slot(int(id.substr(4)))
@@ -93,9 +97,7 @@ func gear_event(id:String)->bool:
  elif id.begins_with("claim"):
   if game.s.items.offers.is_empty():return true
   var a:Dictionary=game.s.items.offers.front()
-  if submit("claim",{"id":int(a.id),"leg":int(id.substr(5))}):
-   ui.say("传奇已落地，按 I 拾取附近物品")
-   if game.s.items.offers.is_empty():ui.inventory=false
+  submit("claim",{"id":int(a.id),"leg":int(id.substr(5))})
  elif id.begins_with("minimum"):ui.minimum=int(id.right(1))
  elif id.begins_with("autoMelt"):
   var q:=int(id.right(1))-1

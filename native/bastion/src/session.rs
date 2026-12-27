@@ -4,7 +4,7 @@ use glam::Vec3;
 use std::{path::PathBuf, time::Instant};
 
 pub struct Session {
-    pub(crate) rules: Rules,
+    pub(crate) rules: std::sync::Arc<Rules>,
     pub(crate) game: Sim,
     pub(crate) view: View,
 }
@@ -12,7 +12,7 @@ impl Session {
     pub fn new(table: &str, trees: &[f32], terrain: &[f32], data: PathBuf) -> Self {
         let forest = trees.as_chunks::<2>().0.iter().map(|q| P(q[0], q[1])).filter(|p| p.in_grid(ARENA)).collect();
         let game = Sim { terrain: terrain.to_vec(), forest, data, ..Sim::default() };
-        Self { game, rules: Rules::read(table), view: View::default() }
+        Self { game, rules: std::sync::Arc::new(Rules::read(table)), view: View::default() }
     }
     pub fn begin(&mut self, seed: u32, level: f32, mass: bool) {
         self.game.start(&self.rules, seed, level, mass);
@@ -72,23 +72,18 @@ impl Session {
         self.game.pick_actor(&self.rules, Vec3::from_array(eye), Vec3::from_array(ray), pad, foes)
     }
     pub fn active_batches(&self) -> impl Iterator<Item = i32> + '_ {
-        self.view.batches.iter().enumerate().filter(|(_, buf)| !buf.is_empty()).map(|(i, _)| i as i32)
+        self.view.active_batches()
     }
     pub fn batch(&self, index: i32) -> &[f32] {
-        match index {
-            -1 => &self.view.tracers,
-            -2 => &self.view.spots,
-            -3 => &self.view.dots,
-            -4 => &self.view.fires,
-            _ => self.view.batches.get(index as usize).map_or(&[], Vec::as_slice),
-        }
+        self.view.batch(index)
     }
     pub fn felled(&self) -> impl Iterator<Item = i32> + '_ {
         self.game.s.trees.iter().enumerate().filter(|(_, t)| t.stock == 0).map(|(i, _)| i as i32)
     }
     pub fn minimap(&mut self) -> Vec<u8> {
         let start = Instant::now();
-        let pixels = self.game.map_pixels(&self.rules, &self.view.dots);
+        let mut pixels = Vec::new();
+        self.game.draw_map(&self.rules, &self.view.dots, &mut pixels);
         self.game.timings.add(20, start);
         pixels
     }
@@ -135,5 +130,19 @@ impl Session {
     }
     fn sync(&mut self) {
         self.view.pack(&self.game, &self.rules)
+    }
+}
+impl View {
+    pub fn active_batches(&self) -> impl Iterator<Item = i32> + '_ {
+        self.batches.iter().enumerate().filter(|(_, buf)| !buf.is_empty()).map(|(i, _)| i as i32)
+    }
+    pub fn batch(&self, index: i32) -> &[f32] {
+        match index {
+            -1 => &self.tracers,
+            -2 => &self.spots,
+            -3 => &self.dots,
+            -4 => &self.fires,
+            _ => self.batches.get(index as usize).map_or(&[], Vec::as_slice),
+        }
     }
 }

@@ -3,6 +3,7 @@ extends "res://city/forts.gd"
 const GEMS=[Color("#74e2b8"),Color("#aaa7ff"),Color("#ed8292"),Color("#f6ac5f"),Color("#eb8348")]
 var follow:=-1
 var clear_view:=false
+var move_notes:={}
 
 func clock_text(ticks:float)->String:
  var secs:=floori(ticks/20.)
@@ -45,10 +46,14 @@ func siege_bar()->void:
   bar(Rect2(47,y+24,133,9),ratio,GEMS[i])
   if casting:bar(Rect2(47,y+33,133,7),(state.step-a.start)*.05/c.seconds,WARM)
   tx("%d%%"%ceili(ratio*100),158,y+11,12,DIM,body,true)
+  if not hot:
+   note("boss%d"%i,box)
+   continue
   var info:=[name_text+"    %d / %d"%[ceili(a.hp),a.max]]
   info.append("正在施放    "+c.name if casting else ("大招冷却    %d 秒"%ceili(a.cd*.05) if a.cd>0 else "大招就绪"))
   info.append(move.name)
-  info.append_array(split_words(move.note,336.))
+  if not move_notes.has(move.note):move_notes[move.note]=split_words(move.note,336.)
+  info.append_array(move_notes[move.note])
   info.append("累计命中 %d    造成伤害 %d"%[state.war.strikes[i],state.war.wounds[i]])
   info.append("点击跟随   F4 全景   F10 隐藏界面")
   note("boss%d"%i,box,info)

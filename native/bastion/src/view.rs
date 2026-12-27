@@ -8,12 +8,18 @@ pub struct View {
     pub spots: Vec<f32>,
     pub dots: Vec<f32>,
     pub fires: Vec<f32>,
+    pub survey: crate::probe::Survey,
 }
 impl View {
     fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
         let tick = g.s.step;
         let pos = u.pos;
-        if !u.ally() && !g.s.visible(pos) {
+        let visible = u.ally() || g.s.visible(pos);
+        let base = g.height(pos) + g.support(r, u);
+        if u.alive() && perch == 0. {
+            self.survey.actors.push(g.capsule(r, u, base, visible))
+        }
+        if !visible {
             return;
         }
         let d = &r.units[u.k];
@@ -49,7 +55,7 @@ impl View {
             60. + 19. * ((tick as f32 / 58. + u.phase) % 1.)
         };
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
-        let y = g.height(pos) + g.support(r, u) + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
+        let y = base + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
         let status = if !u.alive() {
             0
@@ -114,6 +120,7 @@ impl View {
         }
         self.fire_marks(g, r);
         self.dots.clear();
+        self.survey.actors.clear();
         self.tracers.clear();
         self.spots.clear();
         let tick = g.s.step;

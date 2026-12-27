@@ -1,0 +1,217 @@
+//! One owner of the world. No engine values cross these queues. Main thread API is send/try_recv only.
+mod disk;
+mod frame;
+mod runner;
+#[cfg(test)]
+mod tests;
+use crate::{
+    Session,
+    model::{P, Rules},
+};
+pub use frame::Frame;
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        mpsc::{self, Receiver, Sender, TryRecvError},
+    },
+    thread::{Builder, JoinHandle},
+};
+#[derive(serde::Deserialize)]
+#[serde(tag = "mode", rename_all = "snake_case")]
+pub enum Launch {
+    Battle { seed: u32, level: f32, mass: bool },
+    Map { key: usize, p: P, level: f32, fog: bool, sky: usize },
+    Trial { hero: usize, opponent: u8 },
+    Siege { style: u8, tier: usize },
+    Load { path: PathBuf },
+    Resume,
+}
+enum Task {
+    Open(Launch),
+    Command(String),
+    Save(PathBuf, String),
+    #[cfg(test)]
+    Digest,
+}
+enum Input {
+    Advance(u32),
+    Order(u64, Task),
+    Profile(bool),
+    Recycle(Box<Frame>),
+    Shutdown,
+    #[cfg(test)]
+    Fault,
+}
+#[derive(serde::Serialize, Debug)]
+pub struct Reply {
+    pub id: u64,
+    pub error: String,
+    pub value: String,
+}
+enum Output {
+    Ready(Box<Frame>),
+    Failed,
+    Costs(String),
+}
+pub struct Stream {
+    tx: Sender<Input>,
+    rx: Receiver<Output>,
+    thread: JoinHandle<()>,
+    rules: Arc<Rules>,
+    data: PathBuf,
+    next: u64,
+    generation: u64,
+    pub frame: Box<Frame>,
+    pub radar: Vec<u8>,
+    pub fog: Vec<u8>,
+    pub map_changed: bool,
+    pub cost: u64,
+    pub steps: u32,
+    pub pending: u32,
+    pub replies: Vec<Reply>,
+    pub costs: String,
+    pub failed: bool,
+    stopping: bool,
+    sounds: u32,
+}
+impl Stream {
+    pub fn start(s: Session) -> std::io::Result<Self> {
+        let rules = s.rules.clone();
+        let data = s.game.data.clone();
+        let (tx, commands) = mpsc::channel();
+        let (out, rx) = mpsc::channel();
+        let thread = Builder::new().name("bastion-simulation".into()).stack_size(8 * 1024 * 1024).spawn(move || {
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| runner::run(s, commands, &out)));
+            if result.is_err() {
+                let _ = out.send(Output::Failed);
+            }
+        })?;
+        Ok(Self {
+            tx,
+            rx,
+            rules,
+            data,
+            thread,
+            frame: Box::default(),
+            radar: vec![],
+            fog: vec![],
+            replies: vec![],
+            cost: 0,
+            steps: 0,
+            pending: 0,
+            next: 0,
+            generation: 0,
+            map_changed: false,
+            costs: String::new(),
+            failed: false,
+            stopping: false,
+            sounds: 0,
+        })
+    }
+    fn send(&mut self, request: Input) -> bool {
+        if self.failed || self.stopping {
+            return false;
+        }
+        if self.tx.send(request).is_err() {
+            self.failed = true;
+            return false;
+        }
+        true
+    }
+    fn order(&mut self, task: Task) -> u64 {
+        self.next += 1;
+        if self.send(Input::Order(self.next, task)) { self.next } else { 0 }
+    }
+    pub fn launch(&mut self, start: Launch) -> u64 {
+        let id = self.order(Task::Open(start));
+        self.generation = id;
+        self.pending = 0;
+        self.sounds = 0;
+        self.replies.clear();
+        id
+    }
+    pub fn command(&mut self, text: String) -> u64 {
+        self.order(Task::Command(text))
+    }
+    pub fn save(&mut self, path: PathBuf, local: String) -> u64 {
+        self.order(Task::Save(path, local))
+    }
+    pub fn request(&mut self, count: u32) -> u32 {
+        let n = count.min(5u32.saturating_sub(self.pending));
+        if n > 0 && self.send(Input::Advance(n)) {
+            self.pending += n;
+            n
+        } else {
+            0
+        }
+    }
+    pub fn profile(&mut self, on: bool) {
+        self.costs.clear();
+        self.send(Input::Profile(on));
+    }
+    pub fn preview(&self, k: usize) -> Vec<u8> {
+        let Some(board) = crate::world::Board::load(&self.data, &self.rules, k) else { return vec![] };
+        board.thumbnail(self.rules.maps[k].map.biome == "snow")
+    }
+    pub fn check_site(&self, k: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
+        self.frame.check(&self.rules, k, P(x, z), vertical)
+    }
+    pub fn events(&mut self) -> u32 {
+        std::mem::take(&mut self.sounds)
+    }
+    pub fn poll(&mut self) -> bool {
+        self.steps = 0;
+        self.cost = 0;
+        self.map_changed = false;
+        let mut changed = false;
+        // Only the newest transforms are displayed. Drain every acknowledgement and side channel in FIFO order.
+        loop {
+            let mut next = match self.rx.try_recv() {
+                Ok(Output::Ready(v)) => v,
+                Ok(Output::Costs(v)) => {
+                    self.costs = v;
+                    continue;
+                }
+                Err(TryRecvError::Empty) => break,
+                Ok(Output::Failed) | Err(TryRecvError::Disconnected) => {
+                    self.failed = !self.stopping;
+                    break;
+                }
+            };
+            if next.generation == self.generation {
+                self.replies.append(&mut next.replies);
+                self.pending = self.pending.saturating_sub(next.credits);
+                self.steps += next.actual;
+                self.sounds |= next.sound;
+                self.cost += next.cost;
+                if next.update_map {
+                    std::mem::swap(&mut self.radar, &mut next.radar);
+                    self.map_changed = true;
+                }
+                if next.update_fog {
+                    std::mem::swap(&mut self.fog, &mut next.fog)
+                }
+                if !next.summary.is_empty() {
+                    std::mem::swap(&mut self.frame, &mut next);
+                    changed = true;
+                }
+            }
+            next.replies.clear();
+            self.send(Input::Recycle(next));
+        }
+        changed
+    }
+    pub fn stop(&mut self) {
+        self.send(Input::Shutdown);
+        self.stopping = true
+    }
+    pub fn stopped(&self) -> bool {
+        self.thread.is_finished()
+    }
+}
+impl Drop for Stream {
+    fn drop(&mut self) {
+        self.stop()
+    }
+}

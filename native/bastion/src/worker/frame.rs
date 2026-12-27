@@ -1,0 +1,108 @@
+//! Three reusable render packets. Large terrain and occupancy data change independently of transforms.
+use super::*;
+use crate::{
+    probe::{Lots, Placement},
+    view::View,
+};
+use glam::Vec3;
+use std::time::Instant;
+#[derive(Default)]
+pub(super) struct Cache {
+    pub terrain: Arc<[f32]>,
+    lots: Arc<Lots>,
+    radar_at: u32,
+    vision_at: u32,
+    kit_at: u32,
+    cargo: Arc<str>,
+    academy: Arc<str>,
+}
+#[derive(Default)]
+pub struct Frame {
+    view: View,
+    pub tick: u32,
+    pub summary: String,
+    pub academy: Arc<str>,
+    pub cargo: Arc<str>,
+    pub(super) sound: u32,
+    pub(super) update_map: bool,
+    pub(super) update_fog: bool,
+    pub(super) radar: Vec<u8>,
+    pub(super) fog: Vec<u8>,
+    pub(super) actual: u32,
+    pub(super) credits: u32,
+    pub(super) replies: Vec<Reply>,
+    pub(super) cost: u64,
+    pub(super) generation: u64,
+}
+impl Cache {
+    pub fn new(t: &[f32]) -> Self {
+        Self { terrain: t.into(), ..Self::default() }
+    }
+}
+impl Frame {
+    pub(super) fn fill(&mut self, s: &mut Session, cache: &mut Cache, reset: bool, recheck: bool) {
+        let (g, r) = (&mut s.game, &s.rules);
+        let begin = Instant::now();
+        self.tick = g.s.step;
+        self.view.pack(g, r);
+        Lots::update(&mut cache.lots, g, reset);
+        self.view.survey.update(g, r, &cache.lots, &cache.terrain);
+        g.timings.add(18, begin);
+        let begin = Instant::now();
+        self.summary = g.summary(r);
+        if reset || cache.kit_at != g.s.kit.revision {
+            cache.kit_at = g.s.kit.revision;
+            cache.cargo = g.s.cargo(r).into();
+        }
+        self.update_map = reset || recheck || self.tick >= cache.radar_at + 4;
+        if self.update_map {
+            cache.academy = g.academic_panel(r).into()
+        }
+        self.academy.clone_from(&cache.academy);
+        self.cargo.clone_from(&cache.cargo);
+        g.timings.add(19, begin);
+        let begin = Instant::now();
+        if self.update_map {
+            g.draw_map(r, &self.view.dots, &mut self.radar);
+            cache.radar_at = self.tick;
+        }
+        self.update_fog = reset || cache.vision_at != g.s.eyes.revision;
+        if self.update_fog {
+            self.fog.clone_from(&g.s.eyes.mask);
+            cache.vision_at = g.s.eyes.revision
+        }
+        self.sound = std::mem::take(&mut g.sound);
+        g.timings.add(20, begin)
+    }
+    pub fn hit_actor(&self, eye: [f32; 3], ray: [f32; 3], pad: f32, foes: bool) -> i64 {
+        crate::probe::pick_actor(
+            self.view.survey.actors.iter().copied(),
+            Vec3::from_array(eye),
+            Vec3::from_array(ray),
+            pad,
+            foes,
+        )
+    }
+    pub fn batch(&self, index: i32) -> &[f32] {
+        self.view.batch(index)
+    }
+    pub fn active_batches(&self) -> impl Iterator<Item = i32> + '_ {
+        self.view.active_batches()
+    }
+    pub fn felled(&self) -> &[i32] {
+        &self.view.survey.lots.felled
+    }
+    pub fn heights(&self) -> &[f32] {
+        let p = &self.view.survey;
+        p.board().map_or(&p.heights, |b| &b.corner)
+    }
+    pub fn landscape(&self) -> &[u8] {
+        self.view.survey.board().map_or(&[], |b| b.tiles.as_flattened())
+    }
+    pub fn trees(&self) -> &[f32] {
+        self.view.survey.board().map_or(&[], |b| &b.art)
+    }
+    pub(super) fn check(&self, r: &Rules, k: usize, p: P, vertical: bool) -> Result<(), &'static str> {
+        self.view.survey.test_site(r, k, p, vertical)
+    }
+}

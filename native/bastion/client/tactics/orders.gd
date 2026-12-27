@@ -45,7 +45,9 @@ func tracking(p:Array)->void:
 
 func squad(n:int,store:bool,add:bool)->void:
  cancel()
- if not game.order({"op":"squad","number":n,"store":store,"add":add}):return
+ game.order({"op":"squad","number":n,"store":store,"add":add},squad_selected.bind(n,store))
+
+func squad_selected(n:int,store:bool)->void:
  if store:
   var count:int=game.s.orders.groups[n-1]
   ui.say("第 %d 队    %d 名"%[n,count] if count>0 else "已清空第 %d 队"%n)
@@ -71,7 +73,7 @@ func strategic(id:String)->bool:
   return true
  if id in ["idle","idle_all"]:
   cancel()
-  if game.order({"op":"idle","all":id=="idle_all"}):tracking(game.s.orders.center)
+  game.order({"op":"idle","all":id=="idle_all"},func():tracking(game.s.orders.center))
   return true
  if id=="inspect_center":
   if game.s.orders.inspect!=null:tracking(game.s.orders.inspect.pos)
@@ -105,10 +107,15 @@ func tactics_key(e:InputEventKey)->bool:
  return false
 
 func go_to(p:Vector2,queued:=false,kind:="move")->void:
- if game.order({"op":"move","p":[p.x,p.y],"kind":kind,"queued":queued}):
-  ui.ping=p
-  ui.hostile_ping=kind=="assault"
-  ui.ping_until=Time.get_ticks_msec()+550
+ game.order({"op":"move","p":[p.x,p.y],"kind":kind,"queued":queued},ping.bind(p,kind=="assault",false))
+
+func ping(p:Vector2,hostile:bool,lock:bool)->void:
+ ui.ping=p
+ if lock and not game.s.orders.line.is_empty():
+  var a:Array=game.s.orders.line[0]
+  ui.ping=Vector2(a[1],a[2])
+ ui.hostile_ping=hostile
+ ui.ping_until=Time.get_ticks_msec()+550
 
 func issue_at(p:Vector2,queued:bool)->void:
  var w=game.world
@@ -117,13 +124,7 @@ func issue_at(p:Vector2,queued:bool)->void:
  if kind in ["","assault"] and game.s.count>0:
   var enemy:=actor_at(p,true)
   if enemy<0:
-   if game.order({"op":"attack","id":-enemy,"queued":queued}):
-    ui.ping=w.ground(p)
-    if not game.s.orders.line.is_empty() and not queued:
-     var a:Array=game.s.orders.line[0]
-     ui.ping=Vector2(a[1],a[2])
-    ui.hostile_ping=true
-    ui.ping_until=Time.get_ticks_msec()+550
+   game.order({"op":"attack","id":-enemy,"queued":queued},ping.bind(w.ground(p),true,not queued))
    return
  var i:int=w.field.monuments.pick(p) if w.field.monuments else -1
  var target:Vector2=w.ground(p)

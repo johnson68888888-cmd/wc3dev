@@ -115,7 +115,7 @@ impl Sim {
         let mut best = taunt.powi(2);
         let mut target = 0;
         let mut guard = 0;
-        self.near.visit(p, range.max(taunt), |i| {
+        self.near.matching(p, range.max(taunt), 1, |i| {
             let u = &self.s.units[i];
             if u.ally() && u.alive() && u.id != self.near.cloaked {
                 let d = p.dist2(u.pos);

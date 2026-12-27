@@ -68,7 +68,7 @@ func action(id:String)->void:
   game.apocalypse=id=="siege"
  elif id in ["mass","five","invasion"] or id.begins_with("drill"):game.open_game(id)
  elif id=="load" and game.saved:
-  if game.mode=="menu":game.open_game("load")
+  if game.mode=="menu" or game.threaded:game.open_game("load")
   elif game.restore_game():
    game.enter()
    ui.say("已读取战役进度")
@@ -101,7 +101,7 @@ func action(id:String)->void:
    "save":game.save_game()
    "exit":game.menu()
    "save_exit":
-    if game.save_game():game.menu()
+    if game.save_game(true) and not game.threaded:game.menu()
    "retry":game.open_game(game.current_run())
    "panout":game.siege_camera(-1)
    "resume","menu":
@@ -116,16 +116,8 @@ func action(id:String)->void:
     if game.world.muted:game.world.silence()
    "home","hero","all","hold","stop","cancel","skip","repair","remove":
     cancel()
-    game.order({"op":id})
     ui.follow=-1
-    if id=="home":
-     game.world.focus=Vector2(game.s.sites[0].x,game.s.sites[0].z)+Vector2(0.,1.35).rotated(-game.world.bearing)
-     aim()
-    if id=="hero":
-     if game.s.unit==null:ui.say("尚无可用英雄")
-     else:
-      game.world.focus=Vector2(game.s.unit.x,game.s.unit.z)
-      aim()
+    game.order({"op":id},accepted_action.bind(id))
    _:
     if id.begins_with("pact"):ui.allegiance=id.substr(4)
     elif id.begins_with("boss"):game.siege_camera(int(id.right(1)))
@@ -158,3 +150,13 @@ func action(id:String)->void:
     elif id.begins_with("train"):
      game.order({"op":"train","k":int(id.substr(5))})
  ui.queue_redraw()
+
+func accepted_action(id:String)->void:
+ if id=="home":
+  game.world.focus=Vector2(game.s.sites[0].x,game.s.sites[0].z)+Vector2(0.,1.35).rotated(-game.world.bearing)
+  aim()
+ if id=="hero":
+  if game.s.unit==null:ui.say("尚无可用英雄")
+  else:
+   game.world.focus=Vector2(game.s.unit.x,game.s.unit.z)
+   aim()
