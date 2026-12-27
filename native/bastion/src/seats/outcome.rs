@@ -6,22 +6,27 @@ impl State {
         self.winner = winner.map(|id| self.mode.slot(id).team);
         self.end = if winner.is_some_and(|id| self.teams.friendly(id, self.mode.viewer())) { 1 } else { -1 };
     }
-    pub fn resolve_bases(&mut self) -> bool {
+    /// Return the seats lost at this boundary. Retire each owner's orders and claims exactly once.
+    pub fn resolve_bases(&mut self) -> u16 {
         let mut alive = self.teams.bases;
+        let mut lost = 0;
         for id in members(self.teams.bases) {
-            if self.seats[id].eliminated || self.base(id).is_none() {
+            if self.seats[id].eliminated {
+                alive &= !id.bit()
+            } else if self.base(id).is_none() {
                 self.seats[id].eliminated = true;
                 alive &= !id.bit();
+                lost |= id.bit();
             }
         }
         let Some(first) = members(alive).next() else {
             self.conclude(self.mode.waves);
-            return true;
+            return lost;
         };
         if self.mode.victory == Victory::LastTeam && members(alive).all(|id| self.teams.friendly(first, id)) {
             self.conclude(Some(first));
         }
-        self.end != 0
+        lost
     }
     pub fn survive(&mut self) {
         let winner = members(self.teams.bases).find(|&id| !self.seats[id].eliminated);
@@ -75,13 +80,14 @@ impl State {
     }
 }
 impl crate::game::Sim {
-    pub fn eliminate(&mut self) {
-        for id in members(self.s.teams.bases) {
-            if !self.s.seats[id].eliminated {
-                continue;
-            }
+    pub fn eliminate(&mut self, r: &Rules, lost: u16) {
+        for id in members(lost) {
             for b in self.s.sites.iter_mut().filter(|b| b.seat == id) {
                 b.hp = 0.;
+                // Destruction releases the crew later in this step, after the on-field death sweep.
+                for u in &mut b.crew {
+                    u.hp = 0.;
+                }
             }
             for u in self.s.units.iter_mut().filter(|u| u.seat == id && u.alive()) {
                 u.hp = 0.;
@@ -90,7 +96,19 @@ impl crate::game::Sim {
             let owner = &mut self.s.seats[id];
             owner.tech.jobs.clear();
             owner.leader.id = 0;
+            owner.leader.cast = None;
+            owner.leader.relics = Default::default();
+            owner.leader.zones.clear();
+            owner.leader.dragon = Default::default();
             owner.grants = 0;
+            if let Some(t) = self.s.trip {
+                for (c, d) in owner.frontier.claims.iter_mut().zip(&r.maps[t.key].layer.sites) {
+                    // An opened cache stays spent even when its original claimant is gone.
+                    if d.kind != crate::frontier::defs::Kind::Cache {
+                        *c = Default::default()
+                    }
+                }
+            }
         }
     }
     /// Ordered troops can assault a hostile base once they reach its perimeter.

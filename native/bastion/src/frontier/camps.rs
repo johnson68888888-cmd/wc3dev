@@ -152,22 +152,28 @@ impl Sim {
         let direct = u.pos.along(u.pos.aim(g.home), 0.55);
         Some(if self.field.free(direct) { g.home } else { self.field.walk(u.seat, u.pos, Some(g.home)) })
     }
-    pub fn camp_losses(&mut self, r: &Rules) -> u32 {
-        let Some(t) = self.s.trip else { return 0 };
-        let mut xp = 0;
+    /// Count every fallen guard exactly once. Only the last hit's eligible seat receives the bounty.
+    pub fn camp_losses(&mut self, r: &Rules) -> [u32; crate::seats::CAPACITY] {
+        let mut xp = [0; crate::seats::CAPACITY];
+        let Some(t) = self.s.trip else { return xp };
         for i in 0..self.s.units.len() {
             let u = &self.s.units[i];
-            if u.camp == 0 || u.age > 0 || u.alive() || u.credit != Some(self.s.acting) {
+            if u.camp == 0 || u.age > 0 || u.alive() {
                 continue;
             }
             let k = u.camp as usize - 1;
             let camp = &mut self.s.camps[k];
             camp.left = camp.left.saturating_sub(1);
-            if camp.left == 0 {
+            if camp.left == 0
+                && let Some(id) = u.credit
+                && self.s.teams.guided(id)
+                && self.s.teams.hostile(id, u.seat)
+                && !self.s.seats[id].eliminated
+            {
                 let tier = &r.frontier.camps.tiers[r.maps[t.key].layer.camps[k].tier];
                 let p = camp.home;
-                self.reward(r, p, tier.gold, None);
-                xp += tier.xp;
+                self.as_seat(id, |g| g.reward(r, p, tier.gold, None));
+                xp[id.index()] += tier.xp;
             }
         }
         xp

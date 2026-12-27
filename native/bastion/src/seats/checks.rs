@@ -55,8 +55,7 @@ fn same_unit_can_fight_every_opponent() {
         assert!(g.s.teams.hostile(id, enemy.seat))
     }
 }
-#[test]
-fn fog_is_owned_and_shared_only_by_agreement() {
+fn plains() -> (Rules, Sim, Vec<P>) {
     let (mut r, mut g) = setup();
     melee(&mut r);
     let board = g.board_for(&r, 5).unwrap();
@@ -75,6 +74,11 @@ fn fog_is_owned_and_shared_only_by_agreement() {
         slot.spawn = *p;
     }
     g.expedition(&r, 5, bases[0], 1., true, 0).unwrap();
+    (r, g, bases)
+}
+#[test]
+fn fog_is_owned_and_shared_only_by_agreement() {
+    let (mut r, mut g, bases) = plains();
     for seat in [A, B, C] {
         for (i, &p) in bases.iter().enumerate() {
             assert_eq!(g.as_seat(seat, |g| g.s.visible(p)), i == seat.index());
@@ -224,4 +228,35 @@ fn own_hero_tech_inventory_and_income_survive_storage() {
     assert_eq!(g.s.seats[A].hero, Some(UnitKind::IRON_GUARD));
     assert_eq!(g.s.seats[B].hero, Some(HERO));
     assert_ne!(g.s.seats[B].sheet.stats.hp, g.s.seats[A].sheet.stats.hp)
+}
+#[test]
+fn lost_seat_releases_landmarks_but_never_respawns_a_collected_cache() {
+    use crate::frontier::defs::Kind;
+    let (r, mut g, _) = plains();
+    let sites = &r.maps[5].layer.sites;
+    let mine = sites.iter().position(|v| v.kind == Kind::Mine).unwrap();
+    let cache = sites.iter().position(|v| v.kind == Kind::Cache).unwrap();
+    let point = g.approach(&r, sites[mine].p()).unwrap();
+    for i in [mine, cache] {
+        let claim = &mut g.s.seats[B].frontier.claims[i];
+        claim.own = true;
+        claim.progress = 1.;
+    }
+    g.s.sites.iter_mut().find(|b| b.seat == B).unwrap().hp = 0.;
+    g.step(&r);
+    assert!(g.s.seats[B].eliminated);
+    assert!(!g.s.claimed(mine));
+    assert!(g.s.claimed(cache));
+    let soldier = g.s.units.iter_mut().find(|u| u.seat == A).unwrap();
+    soldier.pos = point;
+    soldier.prev = point;
+    soldier.hold = true;
+    for _ in 0..ticks(r.frontier.take_t) + r.frontier.every {
+        g.step(&r)
+    }
+    assert!(g.s.seats[A].frontier.claims[mine].own);
+    let save = g.save();
+    g.load(&r, &save).unwrap();
+    assert!(g.s.claimed(cache));
+    assert_eq!(g.save(), save);
 }

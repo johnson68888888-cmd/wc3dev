@@ -171,3 +171,49 @@ fn commands_sort_by_step_sequence_and_seat_not_arrival() {
     assert!(replay.playback(&r, &mut [stale]).is_err());
     assert_eq!(digest::full(&g.s), digest::full(&replay.s));
 }
+
+#[test]
+fn a_defeated_owner_cannot_release_live_troops_or_block_an_opponent() {
+    let (mut r, _) = setup();
+    melee(&mut r);
+    let mut g = start(&r);
+    let slot = g.s.units.iter().position(|u| u.seat == B).unwrap();
+    let soldier = g.s.units.remove(slot);
+    let cc = g.s.sites.iter_mut().find(|b| b.seat == B).unwrap();
+    cc.crew.push(soldier);
+    cc.hp = 0.;
+    g.step(&r);
+    assert_eq!(g.s.end, 0);
+    assert!(g.s.seats[B].eliminated);
+    assert!(g.s.units.iter().all(|u| u.seat != B || !u.alive()));
+    assert_eq!(g.s.seats[B].deaths, r.preset.start_rangers as u32);
+    assert_eq!(g.s.units.iter().find(|u| u.id == soldier.id).unwrap().age, 1);
+    let save = g.save();
+    g.load(&r, &save).unwrap();
+    g.step(&r);
+    assert_eq!(g.s.seats[B].deaths, r.preset.start_rangers as u32);
+}
+
+#[test]
+fn casualties_reduce_camp_strength_even_without_a_surviving_commander_to_pay() {
+    let (mut r, mut g) = setup();
+    r.mode.treaties.clear();
+    g.expedition(&r, 0, r.maps[0].home, 1., true, 0).unwrap();
+    let source = g.s.raider();
+    assert!(g.s.teams.hostile(source, g.s.guards()));
+    let camp = g.s.camps.iter().position(|c| c.left > 0).unwrap();
+    let gold = g.s.seats[A].gold;
+    for u in &mut g.s.units {
+        if u.camp as usize == camp + 1 {
+            u.credit = Some(source);
+            u.hp = 0.;
+        }
+    }
+    g.step(&r);
+    assert_eq!(g.s.camps[camp].left, 0);
+    assert_eq!(g.s.seats[A].gold, gold);
+    assert_eq!(g.s.seats[A].leader.xp, 0);
+    let saved = g.save();
+    g.load(&r, &saved).unwrap();
+    assert_eq!(g.save(), saved);
+}

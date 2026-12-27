@@ -2,8 +2,8 @@
 use super::*;
 use crate::math;
 impl Sim {
-    pub fn reward_kills(&mut self, r: &Rules) {
-        let bonus = math::round(self.camp_losses(r) as f32 * r.preset.hero_xp_mul) as u32;
+    pub fn reward_kills(&mut self, r: &Rules, camp_xp: u32) {
+        let bonus = math::round(camp_xp as f32 * r.preset.hero_xp_mul) as u32;
         self.s.seats[self.s.acting].leader.xp = self.s.seats[self.s.acting].leader.xp.saturating_add(bonus);
         if self.s.seats[self.s.acting].leader.id == 0 {
             return;

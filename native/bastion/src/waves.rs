@@ -116,11 +116,12 @@ impl Sim {
         }
     }
     pub fn losses(&mut self, r: &Rules) {
-        if self.s.resolve_bases() {
+        let lost = self.s.resolve_bases();
+        if self.s.end != 0 {
             return;
         }
-        if self.s.seats.0.iter().any(|s| s.eliminated) {
-            self.eliminate()
+        if lost != 0 {
+            self.eliminate(r, lost)
         }
         for i in (0..self.s.sites.len()).rev() {
             if self.s.sites[i].hp > 0. {
@@ -146,7 +147,10 @@ impl Sim {
             }
         }
         self.s.assign_credit();
-        self.each_commander(r, Self::reward_kills);
+        let xp = self.camp_losses(r);
+        for seat in self.s.live_seats() {
+            self.as_seat(seat, |g| g.reward_kills(r, xp[seat.index()]))
+        }
         let mut live = false;
         let foes = crate::seats::members(self.s.teams.bases)
             .filter(|&s| !self.s.seats[s].eliminated)
