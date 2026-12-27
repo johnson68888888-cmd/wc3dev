@@ -1,10 +1,21 @@
 //! All player decisions pass through the same validators. Rejections leave the command log untouched.
+mod control;
+mod selection;
 use crate::tactics::{Intent, Window};
 use crate::{game::Sim, model::*};
 use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
-enum Order {
+pub(crate) enum Order {
+    SendResources {
+        to: SeatId,
+        gold: i32,
+        wood: i32,
+    },
+    Authorize {
+        seat: SeatId,
+        enabled: bool,
+    },
     Gear {
         cmd: crate::gear::Action,
     },
@@ -35,12 +46,17 @@ enum Order {
     Upgrade,
     Train {
         k: UnitKind,
+        site: Option<u32>,
     },
     Cancel,
     Remove,
     Repair,
-    Hold,
-    Stop,
+    Hold {
+        units: Option<Vec<u32>>,
+    },
+    Stop {
+        units: Option<Vec<u32>>,
+    },
     Select {
         lo: P,
         hi: P,
@@ -53,6 +69,7 @@ enum Order {
     Hero,
     Home,
     Move {
+        units: Option<Vec<u32>>,
         p: P,
         #[serde(default)]
         kind: Intent,
@@ -60,6 +77,7 @@ enum Order {
         queued: bool,
     },
     Attack {
+        units: Option<Vec<u32>>,
         id: u32,
         #[serde(default)]
         queued: bool,
@@ -114,11 +132,11 @@ enum Order {
 type ResultText = Result<(), &'static str>;
 impl Sim {
     pub fn selected(&self) -> Option<usize> {
-        self.s.sites.iter().position(|b| b.id == self.s.selected && b.hp > 0.)
+        self.s.sites.iter().position(|b| b.seat == self.s.acting && b.id == self.s.selected && b.hp > 0.)
     }
     pub fn affordable(&self, d: &Spec) -> ResultText {
         for k in &d.needs {
-            if !self.s.sites.iter().any(|b| b.ready() && b.k == *k) {
+            if !self.s.sites.iter().any(|b| b.seat == self.s.acting && b.ready() && b.k == *k) {
                 return Err(match *k {
                     Building::TOWER => "需要先建好箭塔",
                     Building::HERO_ALTAR => "需要先建好英雄祭坛",
@@ -126,19 +144,25 @@ impl Sim {
                 });
             }
         }
-        match (self.s.gold < d.gold, self.s.wood < d.wood) {
+        match (self.s.seats[self.s.acting].gold < d.gold, self.s.seats[self.s.acting].wood < d.wood) {
             (true, _) => Err("金币不足"),
             (_, true) => Err("木材不足"),
             _ => Ok(()),
         }
     }
-    fn train(&mut self, r: &Rules, k: UnitKind) -> ResultText {
-        let i = self.selected().ok_or("请先选择建筑")?;
+    fn train(&mut self, r: &Rules, k: UnitKind, site: Option<u32>) -> ResultText {
+        let site = site.unwrap_or(self.s.selected);
+        let i = self
+            .s
+            .sites
+            .iter()
+            .position(|b| b.seat == self.s.acting && b.id == site && b.hp > 0.)
+            .ok_or("请先选择建筑")?;
         let b = &self.s.sites[i];
         if !b.ready() || !r.buildings[b.k].train.contains(&k) {
             return Err("此处无法招募");
         }
-        if self.s.tech.busy(b.id) {
+        if self.s.seats[self.s.acting].tech.busy(b.id) {
             return Err("兵营正在研究");
         }
         if b.queue.len() >= r.build.queue {
@@ -148,9 +172,9 @@ impl Sim {
         self.s.contract_order(r, k)?;
         self.affordable(d)?;
         if is_hero(k)
-            && (self.s.hero.is_some_and(|key| key != k)
-                || self.s.units.iter().any(|u| u.hero() && u.alive())
-                || self.s.sites.iter().any(|s| s.queue.iter().any(|q| is_hero(*q))))
+            && (self.s.seats[self.s.acting].hero.is_some_and(|key| key != k)
+                || self.s.units.iter().any(|u| u.seat == self.s.acting && u.hero() && u.alive())
+                || self.s.sites.iter().any(|s| s.seat == self.s.acting && s.queue.iter().any(|q| is_hero(*q))))
         {
             return Err("只能召唤一名英雄");
         }
@@ -159,74 +183,35 @@ impl Sim {
             return Err("人口不足，请建造民居");
         }
         let (gold, wood) = self.training_cost(r, k);
-        if self.s.gold < gold || self.s.wood < wood {
+        if self.s.seats[self.s.acting].gold < gold || self.s.seats[self.s.acting].wood < wood {
             return Err("复活资源不足");
         }
-        self.s.gold -= gold;
-        self.s.wood -= wood;
+        self.s.seats[self.s.acting].gold -= gold;
+        self.s.seats[self.s.acting].wood -= wood;
         self.s.sites[i].queue.push(k);
         self.sound |= 1 << 7;
         Ok(())
     }
-    pub fn focus(&mut self, id: u32) {
-        self.s.tactics.inspect = 0;
-        self.s.selected = id;
-        for u in &mut self.s.units {
-            u.selected = false
+    pub(crate) fn execute(&mut self, r: &Rules, o: Order) -> ResultText {
+        if self.s.end != 0 {
+            return Err("战役已经结束");
         }
-    }
-    fn select(&mut self, r: &Rules, a: P, b: P, add: bool) {
-        let click = a.dist2(b) < 0.49;
-        if !add {
-            self.focus(0)
+        if self.s.seats[self.s.acting].eliminated || !self.s.teams.guided(self.s.acting) {
+            return Err("此席位无法指挥");
         }
-        self.s.tactics.inspect = 0;
-        self.s.selected = 0;
-        let mut best = 1.7;
-        let mut index = None;
-        for (i, u) in self.s.units.iter_mut().enumerate() {
-            if !u.ally() || !u.alive() {
-                continue;
-            }
-            if click {
-                if u.pos.dist2(a) < best {
-                    best = u.pos.dist2(a);
-                    index = Some(i)
-                }
-            } else if u.pos.0 >= a.0.min(b.0)
-                && u.pos.0 <= a.0.max(b.0)
-                && u.pos.1 >= a.1.min(b.1)
-                && u.pos.1 <= a.1.max(b.1)
-            {
-                u.selected = true
-            }
-        }
-        if let Some(i) = index {
-            self.s.units[i].selected = !add || !self.s.units[i].selected;
-            return;
-        }
-        if click {
-            for site in &self.s.sites {
-                let (w, h) = r.buildings[site.k].dims(site.vertical);
-                if (site.p.0 - a.0).abs() <= w as f32 * 0.5 + 0.32 && (site.p.1 - a.1).abs() <= h as f32 * 0.5 + 0.32 {
-                    self.focus(site.id);
-                    return;
-                }
-            }
-        }
-    }
-    fn execute(&mut self, r: &Rules, o: Order) -> ResultText {
         use Order::*;
         match o {
+            SendResources { to, gold, wood } => return self.transfer(r, to, gold, wood),
+            Authorize { seat, enabled } => return self.authorize(seat, enabled),
             Build { k, p, vertical } => return self.build(r, k, p, vertical),
             Rampart { k, p, q } => return self.rampart(r, k, p, q),
             Gear { cmd } => return self.gear(r, cmd),
             Buy { k } => return self.buy_supply(r, k),
             Sell { slot } => return self.sell_supply(r, slot),
             Use { slot } => return self.use_supply(r, slot),
-            Rearrange { slot, to } => return self.s.kit.arrange(&r.stores, slot, to),
+            Rearrange { slot, to } => return self.s.seats[self.s.acting].kit.arrange(&r.stores, slot, to),
             Upgrade => return self.upgrade(r),
-            Train { k } => return self.train(r, k),
+            Train { k, site } => return self.train(r, k, site),
             Study { key, pick, site } => return self.research(r, key, pick, site),
             Abandon { key } => return self.cancel_research(key),
             Unload { slot } => return self.unload(r, slot),
@@ -234,23 +219,14 @@ impl Sim {
             Remove => return self.remove(r),
             Repair => return self.repair(r),
             Select { lo, hi, add } => self.select(r, lo, hi, add),
-            Move { p, kind, queued } => return self.order_point(r, p, kind, queued),
-            Attack { id, queued } => return self.concentrate(r, id, queued),
+            Move { p, kind, queued, units } => return self.order_point(r, p, kind, queued, units),
+            Attack { id, queued, units } => return self.concentrate(r, id, queued, units),
             Pick { id, add, window } => return self.identify(r, id, add, window),
             Drag { window, add } => self.pick_window(r, None, add, Some(window)),
             Squad { number, store, add } => return self.squad(number, store, add),
             Idle { all } => return self.idle(all),
-            Hold | Stop => {
-                for u in &mut self.s.units {
-                    if u.selected {
-                        if u.hero() {
-                            self.s.kit.pending = 0
-                        }
-                        self.s.tactics.cancel(u.id);
-                        u.stand(matches!(o, Hold))
-                    }
-                }
-            }
+            Hold { units } => return self.stand_down(units, true),
+            Stop { units } => return self.stand_down(units, false),
             Learn { slot } => return self.learn(r, slot),
             Gift { tier, pick } => return self.gift(r, tier, pick),
             Toggle { slot } => return self.toggle(r, slot),
@@ -261,39 +237,17 @@ impl Sim {
                 }
             }
             All | Hero => {
+                let control = self.s.controlled();
                 self.s.tactics.inspect = 0;
                 self.s.selected = 0;
                 for u in &mut self.s.units {
-                    u.selected = u.alive() && u.ally() && (matches!(o, All) || u.hero())
+                    u.selected = u.alive() && u.seat.in_set(control) && (matches!(o, All) || u.hero())
                 }
             }
-            Home => self.focus(self.s.sites[0].id),
-            Skip if self.s.wave.can_skip(r) => self.s.wave.next = self.s.step + 1,
+            Home => self.focus(self.s.base(self.s.acting).ok_or("指挥中心已失守")?.id),
+            Skip if self.s.mode.waves.is_some() && self.s.wave.can_skip(r) => self.s.wave.next = self.s.step + 1,
             _ => return Err("当前无法执行"),
         }
-        Ok(())
-    }
-    pub fn command(&mut self, r: &Rules, text: &str) -> ResultText {
-        if self.s.end != 0 {
-            return Err("战役已经结束");
-        }
-        let cmd = serde_json::from_str(text)
-            .or_else(|_| r.keys.using(|| serde_json::from_str(text)))
-            .map_err(|_| "无效指令")?;
-        let key = match &cmd {
-            Order::Build { k, .. } | Order::Rampart { k, .. } => Some(r.keys.buildings.get(k.index())),
-            Order::Train { k } | Order::Filter { k } => Some(r.keys.units.get(k.index())),
-            _ => None,
-        };
-        let logged = if let Some(id) = key {
-            let mut record: serde_json::Value = serde_json::from_str(text).map_err(|_| "无效指令")?;
-            record["k"] = serde_json::json!(id.ok_or("无效单位或建筑")?);
-            record.to_string()
-        } else {
-            text.to_owned()
-        };
-        self.execute(r, cmd)?;
-        self.s.log.push((self.s.step, logged));
         Ok(())
     }
 }

@@ -5,9 +5,9 @@ fn field() -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
     g.s.wave.next = 99999;
-    g.s.gold = 30000;
-    g.s.wood = 30000;
-    g.s.spawn(&r, UnitKind::RANGER, P(1., 7.), false);
+    g.s.seats[g.s.acting].gold = 30000;
+    g.s.seats[g.s.acting].wood = 30000;
+    g.s.spawn(&r, g.s.acting, UnitKind::RANGER, P(1., 7.), false);
     send(&mut g, &r, json!({"op":"all"}));
     (r, g)
 }
@@ -16,7 +16,7 @@ fn numeric_groups_support_assignment_addition_and_stable_ids() {
     let (r, mut g) = field();
     let first = g.s.units[0].id;
     send(&mut g, &r, json!({"op":"squad","store":true,"number":9}));
-    g.s.spawn(&r, UnitKind::GUARD, P(3., 7.), false);
+    g.s.spawn(&r, g.s.acting, UnitKind::GUARD, P(3., 7.), false);
     let second = g.s.units[1].id;
     send(&mut g, &r, json!({"op":"pick","id":second}));
     send(&mut g, &r, json!({"op":"squad","store":true,"number":1}));
@@ -42,7 +42,7 @@ fn numeric_groups_support_assignment_addition_and_stable_ids() {
 fn attack_a_specific_unit_then_resume_and_restore() {
     let (r, mut g) = field();
     for x in [4., 10.] {
-        g.s.spawn(&r, UnitKind::WALKER, P(x, 7.), false);
+        g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(x, 7.), false);
         let u = g.s.units.last_mut().unwrap();
         u.hp = 1.;
         u.stun = 300;
@@ -63,7 +63,7 @@ fn attack_a_specific_unit_then_resume_and_restore() {
 #[test]
 fn attack_move_engages_while_plain_movement_passes() {
     let (r, mut g) = field();
-    g.s.spawn(&r, UnitKind::WALKER, P(10., 10.), false);
+    g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(10., 10.), false);
     g.s.units[1].stun = 600;
     let save = g.save();
     for intent in ["move", "assault", "patrol"] {
@@ -106,7 +106,7 @@ fn patrol_returns_then_halt_clears_future_attacks() {
 #[test]
 fn queued_path_respects_the_limit_and_keeps_melee_in_front() {
     let (r, mut g) = field();
-    g.s.spawn(&r, UnitKind::GUARD, P(-1., 7.), false);
+    g.s.spawn(&r, g.s.acting, UnitKind::GUARD, P(-1., 7.), false);
     send(&mut g, &r, json!({"op":"all"}));
     send(&mut g, &r, json!({"op":"move","p":[0,20]}));
     for _ in 0..r.soldier.queue_cap {
@@ -123,7 +123,7 @@ fn queued_path_respects_the_limit_and_keeps_melee_in_front() {
 fn click_and_focus_cannot_leak_unseen_foes() {
     let (r, mut g) = field();
     g.expedition(&r, 0, r.maps[0].home, 1., true, 0).unwrap();
-    let enemy = g.s.units.iter().find(|u| !u.ally() && !g.s.visible(u.pos)).unwrap();
+    let enemy = g.s.units.iter().find(|u| u.seat != g.s.acting && !g.s.visible(u.pos)).unwrap();
     let (id, p) = (enemy.id, enemy.pos);
     let height = g.height(p);
     let eye = Vec3::new(p.0, height + 12., p.1);
@@ -131,7 +131,7 @@ fn click_and_focus_cannot_leak_unseen_foes() {
     assert_eq!(g.pick_actor(&r, eye, ray, 0., true), 0);
     send(&mut g, &r, json!({"op":"all"}));
     assert!(g.identify(&r, id, false, None).is_err());
-    assert!(g.concentrate(&r, id, false).is_err());
+    assert!(g.concentrate(&r, id, false, None).is_err());
     g.s.units[0].pos = p;
     g.vision(&r);
     assert!(g.pick_actor(&r, eye, ray, 0., true) < 0);
@@ -145,7 +145,7 @@ fn formation_routes_share_one_field_around_a_wall() {
     let (r, mut g) = field();
     g.s.units.clear();
     for i in 0..36 {
-        g.s.spawn(&r, UnitKind::RANGER, P(-12. + (i % 6) as f32, 10. + (i / 6) as f32), false)
+        g.s.spawn(&r, g.s.acting, UnitKind::RANGER, P(-12. + (i % 6) as f32, 10. + (i / 6) as f32), false)
     }
     g.rampart(&r, Building::WOOD, P(0.5, 3.5), P(0.5, 20.5)).unwrap();
     send(&mut g, &r, json!({"op":"all"}));
@@ -160,7 +160,7 @@ fn far_wings_take_slots_outside_the_direct_chase_radius() {
     let (r, mut g) = field();
     g.s.units.clear();
     for i in 0..484 {
-        g.s.spawn(&r, UnitKind::RANGER, P(-50. + (i % 22) as f32 * 1.3, 12. + (i / 22) as f32 * 1.3), false)
+        g.s.spawn(&r, g.s.acting, UnitKind::RANGER, P(-50. + (i % 22) as f32 * 1.3, 12. + (i / 22) as f32 * 1.3), false)
     }
     send(&mut g, &r, json!({"op":"all"}));
     send(&mut g, &r, json!({"op":"move","p":[44,26]}));
@@ -174,7 +174,7 @@ fn far_wings_take_slots_outside_the_direct_chase_radius() {
 #[test]
 fn restored_orders_do_not_bypass_a_fogged_or_stale_target() {
     let (r, mut g) = field();
-    g.s.spawn(&r, UnitKind::WALKER, P(-4., 12.), false);
+    g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(-4., 12.), false);
     let id = g.s.units[1].id;
     send(&mut g, &r, json!({"op":"attack","id":id}));
     let saved = g.save();

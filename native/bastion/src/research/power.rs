@@ -15,7 +15,7 @@ impl Sim {
         if b.cool > self.s.step {
             return;
         }
-        let tech = &self.s.tech;
+        let tech = &self.s.seats[self.s.acting].tech;
         let winter = b.deep;
         let d = b.spec(r, tech);
         if d.damage <= 0. {
@@ -46,7 +46,7 @@ impl Sim {
                 let dist = u.pos.dist2(b.p);
                 if k != j
                     && u.alive()
-                    && !u.ally()
+                    && self.s.teams.hostile(self.s.acting, u.seat)
                     && dist <= best
                     && dist >= d.min * d.min
                     && (dist <= (stats.range * self.s.sight(r)).powi(2) || self.s.lit(r, u.pos))
@@ -69,7 +69,7 @@ impl Sim {
             return;
         }
         let mut radius = r.zombie.noise_r * noise;
-        if self.s.tech.active(QUIET) {
+        if self.s.seats[self.s.acting].tech.active(QUIET) {
             radius *= r.studies.fx.quiet.noise
         }
         self.near.visit(p, radius, |i| {
@@ -83,9 +83,10 @@ impl Sim {
 }
 impl Knowledge {
     pub fn munition(&self, r: &Rules, u: &mut Body, tick: u32, m: Missile) -> bool {
-        if !u.alive() || u.ally() {
+        if !u.alive() || u.seat == m.seat {
             return false;
         }
+        u.credit = Some(m.seat);
         u.hit = tick;
         u.asleep = false;
         let d = &r.units[u.k];
@@ -120,19 +121,21 @@ impl Knowledge {
     }
 }
 impl Sim {
-    pub fn hunt_target(&self, r: &Rules, p: P) -> u32 {
-        let taunt = if self.s.tech.active(SHIELD) { r.studies.fx.shield.taunt } else { r.units[UnitKind::GUARD].taunt };
+    pub fn hunt_target(&self, r: &Rules, seat: SeatId, p: P) -> u32 {
+        let foes = self.s.teams.foes(seat);
+        let base = r.units[UnitKind::GUARD].taunt;
+        let taunt = base.max(r.studies.fx.shield.taunt);
         let range = r.zombie.sol_range * self.s.weather(r).z_see;
         let mut closest = range.powi(2);
         let mut best = taunt.powi(2);
         let mut target = 0;
         let mut guard = 0;
-        self.near.matching(p, range.max(taunt), 1, |i| {
+        self.near.matching(p, range.max(taunt), foes, |i| {
             let u = &self.s.units[i];
-            if u.ally() && u.alive() && u.id != self.near.cloaked {
+            if u.seat.in_set(foes) && u.alive() && u.id != self.near.cloaked[u.seat.index()] {
                 let d = p.dist2(u.pos);
                 let lure = if u.k == UnitKind::GUARD {
-                    taunt
+                    if self.s.seats[u.seat].tech.active(SHIELD) { r.studies.fx.shield.taunt } else { base }
                 } else if r.units[u.k].contract {
                     r.units[u.k].taunt
                 } else {

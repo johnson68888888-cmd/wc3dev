@@ -29,11 +29,11 @@ impl State {
 impl Sim {
     pub fn support(&self, r: &Rules, u: &Body) -> f32 {
         let mut high = u.lift.y(self.s.step);
-        if !u.ally() || self.s.war.rites.is_empty() {
+        if self.s.war.rites.is_empty() {
             return high;
         }
         for a in &self.s.war.rites {
-            if a.clip != ULT || !matches!(a.form, SLAB | JAWS) {
+            if !self.s.teams.hostile(a.seat, u.seat) || a.clip != ULT || !matches!(a.form, SLAB | JAWS) {
                 continue;
             }
             let f = &r.war.forms[a.form];

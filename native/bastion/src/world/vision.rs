@@ -95,13 +95,13 @@ impl State {
         self.shade(p) == LIT
     }
     pub fn shade(&self, p: P) -> u8 {
-        let n = self.eyes.n;
+        let n = self.seats[self.acting].eyes.n;
         if n == 0 {
             return LIT;
         }
         let i = p.local(self.width());
         let size = self.width() / n;
-        self.eyes.mask[(i % self.width()) / size + i / self.width() / size * n]
+        self.seats[self.acting].eyes.mask[(i % self.width()) / size + i / self.width() / size * n]
     }
 }
 impl Sim {
@@ -111,8 +111,15 @@ impl Sim {
         if !t.fog || !self.s.step.is_multiple_of(spec.step) {
             return;
         }
+        for i in 0..self.s.mode.seats.len() {
+            let seat = self.s.mode.seats[i].id;
+            self.as_seat(seat, |g| g.paint_sight(r, t));
+        }
+    }
+    fn paint_sight(&mut self, r: &Rules, t: defs::Expedition) {
+        let spec = r.region.vision;
         let n = t.n / spec.cell;
-        let mut old = std::mem::take(&mut self.s.eyes);
+        let mut old = std::mem::take(&mut self.s.seats[self.s.acting].eyes);
         let previous = &mut self.mask_prev;
         previous.clear();
         previous.extend_from_slice(&old.mask);
@@ -124,21 +131,26 @@ impl Sim {
         let rays = Sight { board: self.board.as_ref().unwrap(), field: &self.field, sites: &self.s.sites, r };
         let f = self.s.sight(r);
         for b in &self.s.sites {
-            if b.hp <= 0. {
+            if b.hp <= 0. || !self.s.teams.shares_sight(self.s.acting, b.seat) {
                 continue;
             }
-            let d = b.spec(r, &self.s.tech);
+            let d = b.spec(r, &self.s.seats[b.seat].tech);
             old.paint(&rays, b.p, d.sight * if d.light && b.ready() { 1. } else { f }, b.id);
         }
         for u in &self.s.units {
-            if u.ally() && u.alive() {
+            if self.s.teams.shares_sight(self.s.acting, u.seat) && u.alive() {
                 let d = &r.units[u.k];
                 old.paint(&rays, u.pos, d.sight * f, 0)
             }
         }
-        for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.s.frontier.claims) {
-            if c.own && d.kind != crate::frontier::defs::Kind::Cache {
-                old.paint(&rays, d.p(), d.vision, 0);
+        for slot in &self.s.mode.seats {
+            if !self.s.teams.shares_sight(self.s.acting, slot.id) {
+                continue;
+            }
+            for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.s.seats[slot.id].frontier.claims) {
+                if c.own && d.kind != crate::frontier::defs::Kind::Cache {
+                    old.paint(&rays, d.p(), d.vision, 0);
+                }
             }
         }
         for &c in self.s.land.flame.keys() {
@@ -146,11 +158,11 @@ impl Sim {
         }
         if old.mask != *previous {
             old.revision = old.revision.wrapping_add(1);
-            if !self.s.kit.drops.is_empty() {
-                self.s.kit.touch()
+            if !self.s.seats[self.s.acting].kit.drops.is_empty() {
+                self.s.seats[self.s.acting].kit.touch()
             }
         }
-        self.s.eyes = old;
+        self.s.seats[self.s.acting].eyes = old;
     }
     pub fn clear_shot(&self, r: &Rules, p: P, q: P) -> bool {
         let Some(board) = &self.board else { return true };

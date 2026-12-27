@@ -72,11 +72,11 @@ func command_icon(k:int,x:int,y:int,build:bool)->void:
  var reason:=""
  if cost.gold>state.gold or cost.wood>state.wood:reason="资源不足"
  for need in d.needs:
-  if not state.sites.any(func(b):return b.k==need and b.progress>=1.):reason="需要建成"+rules.buildings[need].name
+  if not state.sites.any(func(b):return b.own and b.k==need and b.progress>=1.):reason="需要建成"+rules.buildings[need].name
  if build and k==Ids.site("mercenaryCamp") and not state.contracts.camp:reason="先占领一处招募据点"
  if build and k==Ids.site("lordAltar"):
   if not state.contracts.altar:reason="先击败一名世界首领"
-  elif state.sites.any(func(b):return b.k==Ids.site("lordAltar")):reason="首领祭坛限建一座"
+  elif state.sites.any(func(b):return b.own and b.k==Ids.site("lordAltar")):reason="首领祭坛限建一座"
  if not build:
   if d.get("contract",false):
    var extra:="占用 %d 人口"%d.pop
@@ -86,7 +86,7 @@ func command_icon(k:int,x:int,y:int,build:bool)->void:
   if state.pop[0]+d.pop>state.pop[1]:reason="人口不足"
   if k in Ids.heroes:
    if state.hero!=null and (not revive or state.leader.id>0):reason="本局只能召唤一名英雄"
-   elif state.sites.any(func(b):return b.k==Ids.site("altar") and not b.queue.is_empty()):reason="正在召唤英雄"
+   elif state.sites.any(func(b):return b.own and b.k==Ids.site("altar") and not b.queue.is_empty()):reason="正在召唤英雄"
   if site.busy:reason="正在研究科技"
   if site.progress<1.:reason="正在施工"
   if site.queue.size()>=rules.build.queue:reason="训练队列已满"

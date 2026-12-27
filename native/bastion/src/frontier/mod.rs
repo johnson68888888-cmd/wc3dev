@@ -13,7 +13,6 @@ pub struct Territory {
     #[serde(default)]
     pub lodge: bool,
     pub claims: Vec<Claim>,
-    pub garrisons: Vec<Garrison>,
 }
 #[derive(Serialize, Deserialize, Clone, Copy, Default)]
 pub struct Claim {
@@ -29,30 +28,31 @@ pub struct Garrison {
 }
 impl State {
     pub fn frontier_valid(&self, r: &Rules) -> bool {
-        let land = &self.frontier;
+        let land = &self.seats[self.acting].frontier;
         let Some(map) = self.trip.map(|t| &r.maps[t.key].layer) else {
             return land.claims.is_empty()
-                && land.garrisons.is_empty()
+                && self.camps.is_empty()
                 && self.units.iter().all(|u| u.camp == 0 && u.portal == 0);
         };
-        if land.claims.len() != map.sites.len() || land.garrisons.len() != map.camps.len() {
+        if land.claims.len() != map.sites.len() || self.camps.len() != map.camps.len() {
             return false;
         }
         let mut sizes = vec![0; map.camps.len()];
         for u in &self.units {
-            if u.portal as usize > map.sites.len() || (u.portal > 0 && (!u.ally() || u.goal.is_none())) {
+            if u.portal as usize > map.sites.len() || (u.portal > 0 && (!self.teams.guided(u.seat) || u.goal.is_none()))
+            {
                 return false;
             }
             if u.camp == 0 {
                 continue;
             }
             let Some(total) = sizes.get_mut(u.camp as usize - 1) else { return false };
-            if u.ally() || !(0.1..=10.).contains(&u.power) {
+            if Some(u.seat) != self.mode.guards || !(0.1..=10.).contains(&u.power) {
                 return false;
             }
             *total += u.alive() as usize;
         }
-        land.garrisons.iter().zip(sizes).all(|(g, n)| self.inside(g.home) && n == g.left as usize)
+        self.camps.iter().zip(sizes).all(|(g, n)| self.inside(g.home) && n == g.left as usize)
             && land.claims.iter().zip(&map.sites).all(|(c, d)| {
                 (0.0..=1.).contains(&c.progress)
                     && (!c.own || d.kind != Kind::Seat)
@@ -72,7 +72,7 @@ impl State {
         })
     }
     fn sentries(&self, d: &Landmark) -> u16 {
-        self.frontier.garrisons.get(d.watch as usize).map_or(0, |g| g.left)
+        self.camps.get(d.watch as usize).map_or(0, |g| g.left)
     }
     pub fn outposts(&self, r: &Rules) -> Vec<[i32; 4]> {
         let Some(t) = self.trip else { return vec![] };
@@ -80,7 +80,7 @@ impl State {
             .layer
             .sites
             .iter()
-            .zip(&self.frontier.claims)
+            .zip(&self.seats[self.acting].frontier.claims)
             .map(|(d, c)| {
                 if !self.known(d) {
                     return [-1, 0, 0, 0];
@@ -96,8 +96,8 @@ impl State {
     }
     pub fn barriers(&self, r: &Rules, mut block: impl FnMut(usize)) {
         let Some(t) = self.trip else { return };
-        for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.frontier.claims) {
-            if c.own && d.kind == Kind::Cache && !d.hall {
+        for (i, d) in r.maps[t.key].layer.sites.iter().enumerate() {
+            if d.kind == Kind::Cache && !d.hall && self.claimed(i) {
                 continue;
             }
             for b in &d.boxes {
@@ -109,10 +109,13 @@ impl State {
             }
         }
     }
+    pub fn claimed(&self, i: usize) -> bool {
+        self.seats.0.iter().any(|a| a.frontier.claims[i].own)
+    }
     pub fn frontier_income(&self, r: &Rules) -> [i32; 2] {
         let mut revenue = [0; 2];
         let Some(t) = self.trip else { return revenue };
-        for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.frontier.claims) {
+        for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.seats[self.acting].frontier.claims) {
             if c.own {
                 match d.kind {
                     Kind::Mine => revenue[0] += r.frontier.mine.gold,
@@ -131,7 +134,11 @@ impl Sim {
         self.near.visit(p, radius, |i| {
             let u = &self.s.units[i];
             if u.alive() && u.pos.dist2(p) <= radius * radius {
-                if u.ally() { us = true } else { them = true }
+                if u.seat == self.s.acting {
+                    us = true
+                } else if self.s.enemy(u.seat) {
+                    them = true
+                }
             }
             !(us && them)
         });
@@ -170,7 +177,7 @@ impl Sim {
         }
         if before != c.own {
             if c.own && r.buildings[contracts::LODGE].train.iter().any(|&key| r.units[key].origin == d.skin) {
-                self.s.frontier.lodge = true;
+                self.s.seats[self.s.acting].frontier.lodge = true;
             }
             self.sound |= 1 << if c.own { 11 } else { 6 };
             self.s.cue(if c.own { "taken" } else { "overrun" }, p, p, d.reach, 1.8);
@@ -180,17 +187,19 @@ impl Sim {
         let Some(t) = self.s.trip else { return };
         let check = self.s.step.is_multiple_of(r.frontier.every);
         for (i, d) in r.maps[t.key].layer.sites.iter().enumerate() {
-            let mut c = self.s.frontier.claims[i];
+            let mut c = self.s.seats[self.s.acting].frontier.claims[i];
             if d.kind == Kind::Tower && c.own && c.ready <= self.s.step {
                 self.site_bolt(r, d.p(), &mut c)
             }
             if check {
-                self.capture(r, d, &mut c);
+                if c.own || !self.s.claimed(i) {
+                    self.capture(r, d, &mut c);
+                }
                 if c.own && c.ready <= self.s.step {
                     self.benefit(r, d, &mut c)
                 }
             }
-            self.s.frontier.claims[i] = c;
+            self.s.seats[self.s.acting].frontier.claims[i] = c;
         }
     }
 }

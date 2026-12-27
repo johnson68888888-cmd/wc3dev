@@ -51,7 +51,7 @@ fn gun_noise_is_circular_on_both_sides_of_the_wind() {
     let p = P(0., 0.);
     for (x, z) in [(0., 1.), (1., 0.), (-1., 0.), (0., -1.)] {
         for factor in [0.999, 1.001] {
-            g.s.spawn(&r, UnitKind::WALKER, p.offset(x * radius * factor, z * radius * factor), true);
+            g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, p.offset(x * radius * factor, z * radius * factor), true);
         }
     }
     g.near.rebuild(&g.s.units);

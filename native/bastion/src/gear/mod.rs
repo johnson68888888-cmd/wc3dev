@@ -67,12 +67,12 @@ impl Kit {
 }
 impl State {
     pub fn trading(&self, r: &Rules) -> bool {
-        if self.leader.id == 0 {
+        if self.seats[self.acting].leader.id == 0 {
             return false;
         }
-        let p = self.leader.p;
+        let p = self.seats[self.acting].leader.p;
         self.sites.iter().any(|b| {
-            if b.k != SHOP || !b.ready() {
+            if b.seat != self.acting || b.k != SHOP || !b.ready() {
                 return false;
             }
             let (w, d) = r.buildings[b.k].dims(b.vertical);

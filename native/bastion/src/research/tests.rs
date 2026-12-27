@@ -3,8 +3,8 @@ use super::*;
 use crate::research::*;
 fn empty() -> (Rules, Sim) {
     let (r, mut g) = setup();
-    g.s.gold = 1_000_000;
-    g.s.wood = 1_000_000;
+    g.s.seats[g.s.acting].gold = 1_000_000;
+    g.s.seats[g.s.acting].wood = 1_000_000;
     g.s.units.clear();
     g.s.wave.next = 999_000;
     (r, g)
@@ -14,7 +14,7 @@ fn build(g: &mut Sim, r: &Rules, k: Building, p: P) {
     run(g, r, ticks(r.buildings[k].seconds) + 1)
 }
 fn study(g: &mut Sim, r: &Rules, key: usize, pick: Option<u8>) {
-    let (_, _, t) = g.s.tech.price(r, key).unwrap();
+    let (_, _, t) = g.s.seats[g.s.acting].tech.price(r, key).unwrap();
     send(g, r, json!({"op":"study","key":key,"pick":pick}));
     run(g, r, ticks(t));
 }
@@ -24,7 +24,7 @@ fn temporal_exclusion_cancel_and_destroy() {
     assert!(g.research(&r, WEAPON, None, None).is_err());
     build(&mut g, &r, Building::BARRACKS, P(7., 0.));
     let site = g.s.selected;
-    let gold = g.s.gold;
+    let gold = g.s.seats[g.s.acting].gold;
     send(&mut g, &r, json!({"op":"train","k":"core:guardsman"}));
     assert!(g.research(&r, WEAPON, None, None).is_err());
     send(&mut g, &r, json!({"op":"cancel"}));
@@ -32,17 +32,17 @@ fn temporal_exclusion_cancel_and_destroy() {
     assert!(g.command(&r, r#"{"op":"train","k":"core:ranger-unit"}"#).is_err());
     assert!(g.research(&r, ARMOR, None, None).is_err());
     send(&mut g, &r, json!({"op":"abandon","key":0}));
-    assert_eq!(g.s.gold, gold);
+    assert_eq!(g.s.seats[g.s.acting].gold, gold);
     build(&mut g, &r, Building::BARRACKS, P(-7., 0.));
     g.research(&r, WEAPON, None, Some(site)).unwrap();
     assert!(g.research(&r, WEAPON, None, None).is_err());
     g.research(&r, ARMOR, None, None).unwrap();
-    let money = g.s.gold;
+    let money = g.s.seats[g.s.acting].gold;
     g.s.sites[1].hp = 0.;
     g.step(&r);
-    assert_eq!(g.s.gold, money);
-    assert_eq!(g.s.tech.jobs.len(), 1);
-    assert_eq!(g.s.tech.jobs[0].topic, ARMOR);
+    assert_eq!(g.s.seats[g.s.acting].gold, money);
+    assert_eq!(g.s.seats[g.s.acting].tech.jobs.len(), 1);
+    assert_eq!(g.s.seats[g.s.acting].tech.jobs[0].topic, ARMOR);
 }
 #[test]
 fn every_specialization_and_refinement() {
@@ -57,7 +57,7 @@ fn every_specialization_and_refinement() {
             assert!(g.research(&r, track, None, None).is_err());
             assert!(g.research(&r, track, Some(2), None).is_err());
             study(&mut g, &r, track, Some(side));
-            let at = g.s.tech.boost;
+            let at = g.s.seats[g.s.acting].tech.boost;
             let base = &r.studies.bonus;
             let index = if side == 0 { r.studies.max } else { r.studies.max - 1 } as usize;
             match track {
@@ -68,7 +68,7 @@ fn every_specialization_and_refinement() {
                 ARMOR => assert_eq!(at.armor, base.armor_add[index]),
                 _ => assert_eq!(at.wall, 1. + base.fort_hp[index]),
             }
-            let price = g.s.tech.price(&r, track).unwrap();
+            let price = g.s.seats[g.s.acting].tech.price(&r, track).unwrap();
             assert_eq!(price.2, r.studies.refine.seconds);
             g.research(&r, track, None, None).unwrap();
             run(&mut g, &r, 11);
@@ -77,7 +77,7 @@ fn every_specialization_and_refinement() {
             run(&mut other, &r, ticks(price.2));
             run(&mut g, &r, ticks(price.2));
             assert!(g.save() == other.save());
-            let after = g.s.tech.boost;
+            let after = g.s.seats[g.s.acting].tech.boost;
             assert!(after.damage > at.damage || after.hp > at.hp || after.wall > at.wall);
         }
     }
@@ -88,19 +88,19 @@ fn doctrine_gates_and_armour_exclusions() {
     build(&mut g, &r, Building::BARRACKS, P(7., 0.));
     assert!(g.research(&r, MERLON, None, None).is_err());
     study(&mut g, &r, PROJECT, None);
-    let old = g.s.tech.seats(&r, TOWER);
+    let old = g.s.seats[g.s.acting].tech.seats(&r, TOWER);
     for k in 3..PROJECT {
         study(&mut g, &r, k, None);
         assert!(g.research(&r, k, None, None).is_err());
     }
-    assert_eq!(g.s.tech.seats(&r, TOWER), old + r.studies.fx.merlon.posts);
-    g.s.spawn(&r, UnitKind::RANGER, P(6., 6.), false);
-    g.s.spawn(&r, HERO, P(7., 6.), false);
+    assert_eq!(g.s.seats[g.s.acting].tech.seats(&r, TOWER), old + r.studies.fx.merlon.posts);
+    g.s.spawn(&r, g.s.acting, UnitKind::RANGER, P(6., 6.), false);
+    g.s.spawn(&r, g.s.acting, HERO, P(7., 6.), false);
     g.hero_spawned(&r, HERO);
     study(&mut g, &r, ARMOR, None);
     assert!(g.s.units[0].max > r.units[UnitKind::RANGER].hp);
     assert_eq!(g.s.units[1].max, r.units[HERO].hp);
-    g.s.spawn(&r, UnitKind::RANGER, P(6., 7.), false);
+    g.s.spawn(&r, g.s.acting, UnitKind::RANGER, P(6., 7.), false);
     assert_eq!(g.s.units[0].max, g.s.units[2].max);
 }
 #[test]
@@ -119,7 +119,7 @@ fn projects_refresh_old_and_new_buildings_without_free_repair() {
     let cap = g.population(&r).1;
     assert_eq!(cap, r.buildings[Building::CC].pop + 3 * r.designs[Building::HOUSE][0].pop);
     study(&mut g, &r, FORT, None);
-    assert_eq!(g.s.sites[1].hp, g.s.tech.max_hp(&r, Building::HOUSE) * 0.5);
+    assert_eq!(g.s.sites[1].hp, g.s.seats[g.s.acting].tech.max_hp(&r, Building::HOUSE) * 0.5);
 }
 #[test]
 fn post_reserves_population_and_survives_load_and_collapse() {
@@ -127,7 +127,7 @@ fn post_reserves_population_and_survives_load_and_collapse() {
     build(&mut g, &r, TOWER, P(6., 1.));
     let id = g.s.selected;
     for k in [UnitKind::RANGER, UnitKind::SNIPER, UnitKind::GUARD] {
-        g.s.spawn(&r, k, P(8., 1.), false);
+        g.s.spawn(&r, g.s.acting, k, P(8., 1.), false);
     }
     let n = g.population(&r).0;
     g.s.units[0].hp -= 25.;
@@ -142,7 +142,7 @@ fn post_reserves_population_and_survives_load_and_collapse() {
     assert_eq!(g.s.units.len(), 1);
     let saved = g.save();
     assert!(g.restore(&r, &saved));
-    assert!(g.garrison(&r, id).is_err());
+    assert!(g.garrison(&r, id, &[0]).is_err());
     let mut v = crate::view::View::default();
     v.pack(&g, &r);
     assert!(v.batches[0][7] > r.buildings[TOWER].perches[0].y - 0.01);
@@ -169,10 +169,10 @@ fn connected_fortifications_and_one_way_gate() {
         send(&mut g, &r, json!({"op":"upgrade"}));
         assert_eq!(g.s.sites.iter().filter(|b| b.k == STONE).count(), 5);
         send(&mut g, &r, json!({"op":"upgrade"}));
-        assert!(!g.field.pass(p, true));
+        assert!(!g.field.pass(p, g.s.acting));
         run(&mut g, &r, ticks(r.studies.gate.bt));
-        assert!(g.field.pass(p, true));
-        assert!(!g.field.pass(p, false));
+        assert!(g.field.pass(p, g.s.acting));
+        assert!(!g.field.pass(p, g.s.raider()));
         assert_eq!(g.s.sites.iter().filter(|b| b.k == STONE).count(), 2);
         assert_eq!(g.s.sites[g.selected().unwrap()].vertical, vertical);
     }
@@ -197,11 +197,11 @@ fn winter_requires_altar_and_upgrades_only_one_tower() {
     g.step(&r);
     assert!(g.s.sites[i].deep);
     let b = &g.s.sites[i];
-    let d = b.spec(&r, &g.s.tech);
+    let d = b.spec(&r, &g.s.seats[g.s.acting].tech);
     assert_eq!((b.hp, d.damage, d.range), (850., 34., 18.));
     assert!(g.upgrade(&r).is_err());
     assert!(!g.s.sites[i - 1].deep);
-    g.s.spawn(&r, UnitKind::WALKER, P(1., 14.), false);
+    g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(1., 14.), false);
     run(&mut g, &r, 9);
     assert_eq!(g.chilled_speed(&r, &g.s.units[0]), r.studies.shots.winter_speed);
 }
@@ -212,7 +212,7 @@ fn siege_weapons_hit_the_enemy_and_keep_their_projectile_on_load() {
         build(&mut g, &r, Building::BARRACKS, P(-7., 0.));
         let p = if r.buildings[k].width % 2 == 0 { P(6., 0.) } else { P(6.5, 0.5) };
         build(&mut g, &r, k, p);
-        g.s.spawn(&r, UnitKind::FATTY, p.offset(12., 0.), false);
+        g.s.spawn(&r, g.s.raider(), UnitKind::FATTY, p.offset(12., 0.), false);
         g.near.rebuild(&g.s.units);
         let hp = g.s.units[0].hp;
         g.battery(&r, 2);

@@ -13,23 +13,24 @@ func held()->bool:
  var data:Dictionary=JSON.parse_string(game.sim.snapshot())
  var s:Dictionary=data.state
  s.wilderness=[]
- s.gold=8000
- s.wood=5000
- s.units=s.units.filter(func(u):return u.side==0)
+ var owner:Dictionary=s.seats[int(game.s.seat)]
+ owner.gold=8000
+ owner.wood=5000
+ s.units=s.units.filter(func(u):return u.seat==game.s.seat)
  s.wave.next=80000
- for c in s.frontier.garrisons:c.left=0
+ for c in s.camps:c.left=0
  var layer:Dictionary=game.world.rules.maps[5].layer
- s.frontier.lodge=true
+ owner.frontier.lodge=true
  for i in layer.sites.size():
   if layer.sites[i].skin in game.hud.HIRE_ORIGINS:
-   s.frontier.claims[i].own=true
-   s.frontier.claims[i].progress=1.
+   owner.frontier.claims[i].own=true
+   owner.frontier.claims[i].progress=1.
  return write_fixture(data)
 
 func spot(k:int)->Vector2:
  var d:Dictionary=game.world.rules.buildings[k]
- var home:Dictionary=game.s.sites[0]
- var c:=Vector2(floorf(home.x),floorf(home.z))+Vector2(fmod(d.width,2.),fmod(d.depth,2.))*.5
+ var home:Array=game.s.home
+ var c:=Vector2(floorf(home[0]),floorf(home[1]))+Vector2(fmod(d.width,2.),fmod(d.depth,2.))*.5
  for dist in range(5,18):
   for z in range(-dist,dist+1):
    for x in range(-dist,dist+1):
@@ -146,7 +147,7 @@ func exercise()->void:
  check(not float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"released contract")
  hotkey(KEY_F9)
  await frames()
- await play(20*int(w.rules.units[86].seconds)+5)
+ await play(20*int(w.rules.units[Ids.unit("hire-colossus")].seconds)+5)
  check(not game.sim.batch(Ids.unit("hire-colossus")).is_empty() and float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"summon after load")
  if not await place(Ids.site("mercenaryCamp")):return
  check(game.s.contracts.list.size()==21,"outpost titles")

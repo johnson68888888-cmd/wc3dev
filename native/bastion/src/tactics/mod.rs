@@ -70,6 +70,7 @@ impl Plan {
 }
 impl Body {
     pub fn stand(&mut self, hold: bool) {
+        self.asleep = false;
         self.goal = None;
         self.portal = 0;
         self.post = 0;
@@ -96,7 +97,7 @@ impl Tactics {
         let ok = |w: &Way| {
             s.inside(w.anchor)
                 && s.inside(w.slot)
-                && w.portal as usize <= s.frontier.claims.len()
+                && w.portal as usize <= s.seats[s.acting].frontier.claims.len()
                 && w.mark <= s.next_id
         };
         self.inspect <= s.next_id

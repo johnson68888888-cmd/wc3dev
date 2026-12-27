@@ -55,19 +55,23 @@ impl Relics {
 }
 impl State {
     pub fn relic(&self, k: usize) -> bool {
-        self.leader.id > 0 && self.kit.mods.has(k)
+        self.seats[self.acting].leader.id > 0 && self.seats[self.acting].kit.mods.has(k)
     }
-    pub fn fort_factor(&self, r: &Rules) -> f32 {
-        if self.leader.id > 0 && self.kit.mods.sets[1] >= 2 { r.stores.sets[1].bld_take } else { 1. }
+    pub fn fort_factor(&self, r: &Rules, seat: SeatId) -> f32 {
+        if self.seats[seat].leader.id > 0 && self.seats[seat].kit.mods.sets[1] >= 2 {
+            r.stores.sets[1].bld_take
+        } else {
+            1.
+        }
     }
     pub fn guard_factor(&self, r: &Rules, u: &Body) -> f32 {
-        if self.leader.id == 0 {
+        if self.seats[u.seat].leader.id == 0 {
             return 1.;
         }
-        if u.id == self.leader.id && self.leader.relics.aegis > self.step {
+        if u.id == self.seats[u.seat].leader.id && self.seats[u.seat].leader.relics.aegis > self.step {
             return r.stores.legends[DAWNPLATE].take;
         }
-        if u.k == GHOUL && self.kit.mods.sets[3] >= 2 {
+        if u.k == GHOUL && self.seats[u.seat].kit.mods.sets[3] >= 2 {
             return r.stores.sets[3].take;
         }
         1.
@@ -76,10 +80,10 @@ impl State {
         let d = &r.stores.legends[key];
         let age = if key == MIRROR { d.delay } else { d.dur };
         let until = self.step + ticks(age);
-        if self.leader.relics.traces.len() >= 256 {
+        if self.seats[self.acting].leader.relics.traces.len() >= 256 {
             return;
         }
-        self.leader.relics.traces.push(Trace { key, until, p, r: radius, dmg: power });
+        self.seats[self.acting].leader.relics.traces.push(Trace { key, until, p, r: radius, dmg: power });
         if key != MIRROR {
             self.cue(if key == RIFT { "fault" } else { "rime" }, p, p, radius, age)
         }
@@ -88,29 +92,30 @@ impl State {
 impl Sim {
     pub(super) fn relic_step(&mut self, r: &Rules) {
         let t = self.s.step;
-        let h = &self.s.leader;
+        let h = &self.s.seats[self.s.acting].leader;
         let wall = &r.stores.sets[1];
-        self.s.leader.relics.guard = h.id != 0
-            && self.s.kit.mods.sets[1] >= 3
+        self.s.seats[self.s.acting].leader.relics.guard = h.id != 0
+            && self.s.seats[self.s.acting].kit.mods.sets[1] >= 3
             && self.s.sites.iter().any(|b| {
-                matches!(b.k, Building::WOOD | Building::STONE | Building::GATE)
+                self.s.friendly(b.seat)
+                    && matches!(b.k, Building::WOOD | Building::STONE | Building::GATE)
                     && b.hp > 0.
                     && (b.p.0 - h.p.0).abs().max((b.p.1 - h.p.1).abs()) <= wall.wall_r
             });
-        if self.s.leader.ward == t
+        if self.s.seats[self.s.acting].leader.ward == t
             && self.s.relic(RESOLVE)
-            && let Some(&j) = self.near.ids.get(&self.s.leader.id)
+            && let Some(&j) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id)
         {
-            let h = &self.s.leader;
+            let h = &self.s.seats[self.s.acting].leader;
             let lv = r.stores.legends[RESOLVE].min_lv.max(usize::from(h.skills[0])) - 1;
             self.release(r, j, Cast { skill: STOMP, lv, target: h.p, ..Cast::default() });
         }
-        for j in (0..self.s.leader.relics.traces.len()).rev() {
-            let a = self.s.leader.relics.traces[j];
+        for j in (0..self.s.seats[self.s.acting].leader.relics.traces.len()).rev() {
+            let a = self.s.seats[self.s.acting].leader.relics.traces[j];
             if a.until > t {
                 continue;
             }
-            self.s.leader.relics.traces.swap_remove(j);
+            self.s.seats[self.s.acting].leader.relics.traces.swap_remove(j);
             if a.key == MIRROR {
                 self.area(r, a.p, a.r, Strike::new(r, WINDWALK, a.dmg));
                 self.s.cue("mirror", a.p, a.p, a.r, 0.42);
@@ -124,7 +129,7 @@ impl Sim {
         match key {
             FLARE if self.s.relic(EMBER) => {
                 let start = t + ticks(v.dur);
-                self.s.leader.zones.push(FieldSpell {
+                self.s.seats[self.s.acting].leader.zones.push(FieldSpell {
                     skill: FLARE,
                     next: start,
                     end: start + ticks(d[EMBER].dur),
@@ -134,7 +139,9 @@ impl Sim {
                     stun: 0.,
                 });
             }
-            DAWN if self.s.relic(DAWNPLATE) => self.s.leader.relics.aegis = t + ticks(d[DAWNPLATE].ward),
+            DAWN if self.s.relic(DAWNPLATE) => {
+                self.s.seats[self.s.acting].leader.relics.aegis = t + ticks(d[DAWNPLATE].ward)
+            }
             STOMP if self.s.relic(RIFT) => self.s.relic_zone(r, RIFT, p, v.r, 0.),
             BULWARK | UNBOWED if self.s.relic(BASTION) => {
                 self.s.units[i].heal(d[BASTION].heal);
@@ -142,7 +149,7 @@ impl Sim {
             }
             DASH if self.s.relic(GALE) => self.relic_burst(r, GALE, DASH, q),
             NOVA if self.s.relic(GLACIER) => self.relic_burst(r, GLACIER, NOVA, q),
-            STORM => self.s.leader.relics.storm = 0,
+            STORM => self.s.seats[self.s.acting].leader.relics.storm = 0,
             _ => (),
         }
     }
@@ -156,9 +163,9 @@ impl Sim {
             return;
         }
         let t = self.s.step;
-        if self.s.relic(CYCLONE) && self.s.leader.storm > t {
+        if self.s.relic(CYCLONE) && self.s.seats[self.s.acting].leader.storm > t {
             let d = &r.stores.legends[CYCLONE];
-            let h = &mut self.s.leader;
+            let h = &mut self.s.seats[self.s.acting].leader;
             let more = ticks(d.step * n as f32).min(ticks(d.max).saturating_sub(h.relics.storm));
             h.storm += more;
             h.relics.storm += more;
@@ -176,7 +183,7 @@ impl Sim {
             let mut list = vec![];
             for j in 0..self.s.units.len() {
                 let u = &self.s.units[j];
-                if u.slain && !u.alive() && u.age == 0 {
+                if u.credit == Some(self.s.acting) && u.slain && !u.alive() && u.age == 0 {
                     let p = u.pos;
                     if self.s.rand() < d.chance {
                         list.push(p)
@@ -191,7 +198,7 @@ impl Sim {
         let d = &r.stores.growth;
         let mut dirty = false;
         let mut grew = false;
-        for g in self.s.kit.slots[..6].iter_mut().flatten() {
+        for g in self.s.seats[self.s.acting].kit.slots[..6].iter_mut().flatten() {
             if let Some(v) = &mut g.grow
                 && *v < d.per * d.cap
             {
@@ -202,7 +209,7 @@ impl Sim {
             }
         }
         if grew {
-            self.s.kit.touch()
+            self.s.seats[self.s.acting].kit.touch()
         }
         if dirty {
             self.reset_gear(r)

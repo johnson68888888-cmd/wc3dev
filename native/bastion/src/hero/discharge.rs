@@ -10,7 +10,11 @@ impl Sim {
             let mut dist = leg.r * leg.r;
             self.near.visit(p, leg.r, |k| {
                 let u = &self.s.units[k];
-                if !u.ally() && u.alive() && u.pos.dist2(p) < dist && !visited.contains(&k) {
+                if self.s.teams.hostile(self.s.acting, u.seat)
+                    && u.alive()
+                    && u.pos.dist2(p) < dist
+                    && !visited.contains(&k)
+                {
                     target = Some(k);
                     dist = u.pos.dist2(p)
                 }
@@ -18,7 +22,7 @@ impl Sim {
             });
             let Some(n) = target else { break };
             let q = self.s.units[n].pos;
-            Strike::magic(r, leg.dmg).hit(r, self.s.step, &mut self.s.units[n]);
+            Strike::magic(r, leg.dmg).hit(r, self.s.step, self.s.acting, &mut self.s.units[n]);
             self.s.cue("chain", p, q, 1., 0.28);
             visited.push(n);
             p = q;
@@ -27,17 +31,18 @@ impl Sim {
     pub(super) fn wind_blade(&mut self, r: &Rules, j: usize) {
         let s = &r.stores.sets[2];
         let p = self.s.units[j].pos;
-        if self.s.kit.mods.sets[2] < 3 {
+        if self.s.seats[self.s.acting].kit.mods.sets[2] < 3 {
             return;
         }
         if let Some(k) = self.second_target(p, s.r, j) {
             let q = self.s.units[k].pos;
-            let damage = self.sheet.stats.damage * s.hit;
-            Strike { attack: r.units[self.s.hero.unwrap()].attack, power: damage, ..Strike::default() }.hit(
-                r,
-                self.s.step,
-                &mut self.s.units[k],
-            );
+            let damage = self.s.seats[self.s.acting].sheet.stats.damage * s.hit;
+            Strike {
+                attack: r.units[self.s.seats[self.s.acting].hero.unwrap()].attack,
+                power: damage,
+                ..Strike::default()
+            }
+            .hit(r, self.s.step, self.s.acting, &mut self.s.units[k]);
             self.s.cue("mirror", p, q, 1.2, 0.31);
         }
     }
@@ -49,7 +54,7 @@ impl Sim {
         if self.s.relic(TEMPEST) && m.critical {
             self.chain(r, j, TEMPEST)
         }
-        if self.s.leader.wind > self.s.step {
+        if self.s.seats[self.s.acting].leader.wind > self.s.step {
             self.wind_blade(r, j);
             if self.s.relic(MIRROR) {
                 self.s.relic_zone(r, MIRROR, self.s.units[j].pos, d[MIRROR].r, m.damage * d[MIRROR].pct)
@@ -62,7 +67,7 @@ impl Sim {
             return;
         }
         let d = &r.stores.legends;
-        let a = self.s.kit.mods;
+        let a = self.s.seats[self.s.acting].kit.mods;
         let mut power = a.add[0];
         let mut chill = 0.;
         if a.cleave {
@@ -80,12 +85,12 @@ impl Sim {
         let mut radius = r.champion.spells[CLEAVE].ranks[0].r;
         if let Some(v) = self.s.skill(r, CLEAVE) {
             radius = v.r;
-            power += m.damage * v.pct * self.sheet.amp[3];
+            power += m.damage * v.pct * self.s.seats[self.s.acting].sheet.amp[3];
         }
         if power <= 0. {
             return;
         }
-        if self.sheet.has(Perk::CleaveLeech) {
+        if self.s.seats[self.s.acting].sheet.has(Perk::CleaveLeech) {
             radius += r.champion.perks.cleave_leech.r
         }
         self.area(r, p, radius, Strike { skip: m.id, chill, ..Strike::new(r, CLEAVE, power) });
@@ -96,7 +101,8 @@ impl Sim {
             return;
         }
         if let Some(a) = self.s.skill(r, AURA)
-            && self.s.leader.p.dist2(self.s.units[i].pos) <= (a.r + self.sheet.aura).powi(2)
+            && self.s.seats[self.s.acting].leader.p.dist2(self.s.units[i].pos)
+                <= (a.r + self.s.seats[self.s.acting].sheet.aura).powi(2)
         {
             self.s.units[i].heal(r.stores.legends[CLOAK].heal)
         }

@@ -9,13 +9,13 @@ impl Sim {
         plans.retain(|id, plan| {
             let Some(&i) = self.near.ids.get(id) else { return false };
             let mut u = self.s.units[i];
-            if !u.alive() || !u.ally() || u.post > 0 {
+            if !u.alive() || !(self.s.teams.guided(u.seat)) || u.post > 0 {
                 return false;
             }
-            if u.stun > self.s.step || u.rise > self.s.step || u.hero() && self.s.leader.busy() {
+            if u.stun > self.s.step || u.rise > self.s.step || u.hero() && self.s.seats[u.seat].leader.busy() {
                 return true;
             }
-            let keep = self.advance_order(r, &mut u, plan);
+            let keep = self.as_seat(u.seat, |g| g.advance_order(r, &mut u, plan));
             self.s.units[i] = u;
             keep
         });
@@ -30,11 +30,9 @@ impl Sim {
             let d = &r.units[u.k];
             let range = self.stats(r, u).range;
             let mark = if a.kind == Intent::Focus {
-                self.near
-                    .ids
-                    .get(&a.mark)
-                    .copied()
-                    .filter(|&i| self.s.units[i].alive() && self.s.visible(self.s.units[i].pos))
+                self.near.ids.get(&a.mark).copied().filter(|&i| {
+                    self.s.enemy(self.s.units[i].seat) && self.s.units[i].alive() && self.s.visible(self.s.units[i].pos)
+                })
             } else {
                 let reach = if d.hand_to_hand() { r.soldier.melee_acquire.max(range) } else { range };
                 self.aim_at(r, u.pos, reach, d.min).filter(|&i| self.s.visible(self.s.units[i].pos))
@@ -57,7 +55,7 @@ impl Sim {
                 }
                 if a.kind == Intent::Focus {
                     let away = target.pos.along(target.pos.aim(u.pos), d.min + r.soldier.post_tol);
-                    if self.s.inside(away) && self.field.pass(away, true) {
+                    if self.s.inside(away) && self.field.pass(away, u.seat) {
                         u.victim = target.id;
                         u.goal = Some(away);
                         return self.progressing(r, p, u) || p.next(u);

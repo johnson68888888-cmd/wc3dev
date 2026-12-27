@@ -141,7 +141,7 @@ impl Sim {
         };
         self.near.visit(center, area, |i| {
             let u = &self.s.units[i];
-            if u.ally() && u.alive() {
+            if self.s.teams.hostile(rite.seat, u.seat) && u.alive() {
                 let a = rite.point(f, u.pos, 0.35, false);
                 if let Some(w) = rite.touch(c, a, event, u.id) {
                     touched.push((i, w));
@@ -154,10 +154,10 @@ impl Sim {
         }
         for i in 0..self.s.sites.len() {
             let b = &self.s.sites[i];
-            if b.hp <= 0. {
+            if b.hp <= 0. || !self.s.teams.hostile(rite.seat, b.seat) {
                 continue;
             }
-            let d = b.spec(r, &self.s.tech);
+            let d = b.spec(r, &self.s.seats[b.seat].tech);
             let a = rite.point(f, b.p, ((d.width * d.depth) as f32).sqrt() * 0.5, true);
             if let Some(w) = rite.touch(c, a, event, b.id) {
                 self.ruin(r, i, rite, w);

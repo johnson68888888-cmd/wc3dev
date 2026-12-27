@@ -45,11 +45,11 @@ impl Sim {
             Projectile::Mortar => {
                 let radius = r.climate.mortar;
                 self.scorch(r, m.dst, radius, true);
-                if self.s.tech.active(ALCHEMY) {
+                if self.s.seats[self.s.acting].tech.active(ALCHEMY) {
                     return;
                 }
                 for b in &self.s.sites {
-                    let d = b.spec(r, &self.s.tech);
+                    let d = b.spec(r, &self.s.seats[b.seat].tech);
                     if !b.ready() || d.flammable <= 0. {
                         continue;
                     }
@@ -71,8 +71,12 @@ impl Sim {
     }
     fn burn_ground(&mut self, r: &Rules, p: P, radius: f32, controlled: bool, lifetime: f32) {
         let c = &r.climate;
-        let duration = if self.s.tech.active(ALCHEMY) { r.studies.fx.alchemy.barren } else { c.rot.burn_block };
-        let safe = controlled && self.s.tech.active(ALCHEMY);
+        let duration = if self.s.seats[self.s.acting].tech.active(ALCHEMY) {
+            r.studies.fx.alchemy.barren
+        } else {
+            c.rot.burn_block
+        };
+        let safe = controlled && self.s.seats[self.s.acting].tech.active(ALCHEMY);
         for cell in ring(p, radius) {
             if self.field.cells[cell] != 0 || self.height(P::center(cell)) < -0.45 {
                 continue;
@@ -121,13 +125,13 @@ impl Sim {
         let land = &mut self.s.land;
         let dt = c.fire.tick;
         for b in &mut self.s.sites {
-            let d = self.s.tech.design(r, b.k);
+            let d = self.s.seats[b.seat].tech.design(r, b.k);
             if d.flammable <= 0. || !b.ready() {
                 continue;
             }
-            let base = self.s.tech.max_hp(r, b.k) * r.build.ignite;
+            let base = self.s.seats[b.seat].tech.max_hp(r, b.k) * r.build.ignite;
             let through = match b.k {
-                Building::HOUSE if self.s.tech.level(Building::HOUSE) == 0 => c.through.house.dps,
+                Building::HOUSE if self.s.seats[b.seat].tech.level(Building::HOUSE) == 0 => c.through.house.dps,
                 WOOD => c.through.wall.dps,
                 _ => 0.,
             };

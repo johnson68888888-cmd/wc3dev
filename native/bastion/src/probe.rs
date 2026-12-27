@@ -23,7 +23,7 @@ impl Sim {
         Capsule {
             id: u.id,
             pos: u.pos,
-            ally: u.ally(),
+            ally: self.s.controls(u.seat),
             visible,
             base,
             tall: self.unit_height(r, u),
@@ -118,7 +118,11 @@ impl Placement for Sim {
         self.affordable(&r.buildings[k])
     }
     fn owns(&self, p: P, r: &Rules) -> bool {
-        self.s.sites.iter().any(|b| b.ready() && p.dist2(b.p) <= r.preset.zone(self.s.tech.design(r, b.k).zone))
+        self.s.sites.iter().any(|b| {
+            b.seat == self.s.acting
+                && b.ready()
+                && p.dist2(b.p) <= r.preset.zone(self.s.seats[self.s.acting].tech.design(r, b.k).zone)
+        })
     }
     fn board(&self) -> Option<&Board> {
         self.board.as_deref()
@@ -127,7 +131,7 @@ impl Placement for Sim {
         self.field.cells[i] != 0
     }
     fn live(&self) -> impl Iterator<Item = (P, bool)> {
-        self.s.units.iter().filter(|u| u.alive()).map(|u| (u.pos, u.ally()))
+        self.s.units.iter().filter(|u| u.alive()).map(|u| (u.pos, self.s.controls(u.seat)))
     }
     fn wood_at(&self, p: P, r: &Rules) -> bool {
         !self.claims(p, r).is_empty()
@@ -190,9 +194,13 @@ impl Survey {
         self.permits.clear();
         self.permits.extend((0..r.buildings.len()).map(|k| g.permit(r, Building::at(k))));
         self.zones.clear();
-        self.zones
-            .extend(g.s.sites.iter().filter(|b| b.ready()).map(|b| (b.p, r.preset.zone(g.s.tech.design(r, b.k).zone))));
-        let (radius, limit, _, _) = g.s.tech.design(r, MILL).saw;
+        self.zones.extend(
+            g.s.sites
+                .iter()
+                .filter(|b| b.seat == g.s.acting && b.ready())
+                .map(|b| (b.p, r.preset.zone(g.s.seats[g.s.acting].tech.design(r, b.k).zone))),
+        );
+        let (radius, limit, _, _) = g.s.seats[g.s.acting].tech.design(r, MILL).saw;
         self.saw = (radius.powi(2), limit)
     }
 }

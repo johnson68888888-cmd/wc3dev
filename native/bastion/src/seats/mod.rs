@@ -1,0 +1,112 @@
+//! A seat owns one independent economy, technology tree, vision mask, hero, inventory and controller memory.
+mod ai;
+mod mode;
+mod outcome;
+use crate::model::*;
+pub use mode::*;
+use serde::{Deserialize, Serialize};
+use std::ops::{Index, IndexMut};
+#[derive(Serialize, Deserialize, Clone, Default)]
+pub struct Mind {
+    pub next: u32,
+    pub actions: u32,
+    pub home: u32,
+}
+#[derive(Serialize, Deserialize, Clone, Default)]
+pub struct Seat {
+    pub gold: i32,
+    pub wood: i32,
+    pub kills: u32,
+    pub deaths: u32,
+    pub leader: crate::hero::Champion,
+    pub hero: Option<UnitKind>,
+    pub kit: crate::gear::Kit,
+    pub tech: crate::research::Knowledge,
+    pub eyes: crate::world::vision::Eyes,
+    pub frontier: crate::frontier::Territory,
+    pub ai: Mind,
+    pub grants: u16,
+    pub eliminated: bool,
+    #[serde(skip)]
+    pub sheet: crate::hero::Sheet,
+}
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct Seats(pub Vec<Seat>);
+impl Index<SeatId> for Seats {
+    type Output = Seat;
+    fn index(&self, id: SeatId) -> &Seat {
+        &self.0[id.index()]
+    }
+}
+impl IndexMut<SeatId> for Seats {
+    fn index_mut(&mut self, id: SeatId) -> &mut Seat {
+        &mut self.0[id.index()]
+    }
+}
+impl State {
+    pub fn live_seats(&self) -> impl Iterator<Item = SeatId> + use<> {
+        let mut mask = self.teams.guided;
+        for id in members(mask) {
+            if self.seats[id].eliminated {
+                mask &= !id.bit()
+            }
+        }
+        members(mask)
+    }
+    pub fn base(&self, id: SeatId) -> Option<&Site> {
+        self.sites.iter().find(|b| b.seat == id && b.k == CC && b.hp > 0.)
+    }
+    pub fn raider(&self) -> SeatId {
+        self.mode.waves.expect("wave source")
+    }
+    pub fn guards(&self) -> SeatId {
+        self.mode.guards.expect("guard source")
+    }
+    pub fn enemy(&self, owner: SeatId) -> bool {
+        self.teams.hostile(self.acting, owner)
+    }
+    pub fn friendly(&self, owner: SeatId) -> bool {
+        self.teams.friendly(self.acting, owner)
+    }
+    pub fn controlled(&self) -> u16 {
+        self.mode.seats.iter().map(|s| if self.controls(s.id) { s.id.bit() } else { 0 }).fold(0, |a, b| a | b)
+    }
+    pub fn controls(&self, owner: SeatId) -> bool {
+        self.acting == owner || (self.friendly(owner) && self.acting.in_set(self.seats[owner].grants))
+    }
+}
+impl crate::game::Sim {
+    pub fn seed_seats(&mut self, r: &Rules, seed: u32) {
+        for i in 0..self.s.mode.seats.len() {
+            let cfg = &self.s.mode.seats[i];
+            let (seat, p) = (cfg.id, cfg.spawn);
+            let mut owner = Seat::default();
+            owner.kit.seed(seed.wrapping_add(i as u32));
+            owner.ai.next = 1 + i as u32;
+            if cfg.base {
+                owner.gold = r.preset.start_gold;
+                owner.wood = r.preset.start_wood;
+                let id = self.s.next();
+                owner.ai.home = id;
+                self.s.sites.push(Site { seat, id, k: CC, p, hp: r.buildings[CC].hp, ..Default::default() });
+                if seat == self.s.acting {
+                    self.s.selected = id
+                }
+            }
+            self.s.seats.0.push(owner);
+        }
+    }
+    pub fn each_commander(&mut self, r: &Rules, run: fn(&mut Self, &Rules)) {
+        for id in self.s.live_seats() {
+            self.as_seat(id, |sim| run(sim, r));
+        }
+    }
+    pub fn as_seat<T>(&mut self, id: SeatId, action: impl FnOnce(&mut Self) -> T) -> T {
+        let before = std::mem::replace(&mut self.s.acting, id);
+        let result = action(self);
+        self.s.acting = before;
+        result
+    }
+}
+#[cfg(test)]
+mod tests;

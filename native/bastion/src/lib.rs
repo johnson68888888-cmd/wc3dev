@@ -24,6 +24,7 @@ mod persistence;
 mod probe;
 mod research;
 mod rules;
+mod seats;
 mod session;
 mod space;
 mod tactics;

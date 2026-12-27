@@ -3,12 +3,12 @@ use super::*;
 impl Sim {
     pub fn reward_kills(&mut self, r: &Rules) {
         let bonus = (self.camp_losses(r) as f32 * r.preset.hero_xp_mul).round() as u32;
-        self.s.leader.xp = self.s.leader.xp.saturating_add(bonus);
-        if self.s.leader.id == 0 {
+        self.s.seats[self.s.acting].leader.xp = self.s.seats[self.s.acting].leader.xp.saturating_add(bonus);
+        if self.s.seats[self.s.acting].leader.id == 0 {
             return;
         }
         let Some(i) = self.s.champion_index() else {
-            let h = &mut self.s.leader;
+            let h = &mut self.s.seats[self.s.acting].leader;
             h.id = 0;
             h.relics.aegis = 0;
             h.relics.guard = false;
@@ -19,13 +19,14 @@ impl Sim {
             h.storm = 0;
             return;
         };
-        let h = &mut self.s.leader;
+        let owner = &mut self.s.seats[self.s.acting];
+        let h = &mut owner.leader;
         h.p = self.s.units[i].pos;
         let mut n = 0;
         let mut gained = bonus > 0;
         for u in &self.s.units {
-            if !u.ally() && !u.alive() && u.age == 0 {
-                n += u32::from(u.slain);
+            if self.s.teams.hostile(self.s.acting, u.seat) && !u.alive() && u.age == 0 {
+                n += u32::from(u.slain && u.credit == Some(self.s.acting));
                 if u.pos.dist2(h.p) > r.champion.xp_range.powi(2) {
                     continue;
                 }
@@ -41,10 +42,10 @@ impl Sim {
             return;
         }
         let def = &r.champion;
-        if self.sheet.has(Perk::KillHeal) {
+        if owner.sheet.has(Perk::KillHeal) {
             self.s.units[i].heal(def.perks.kill_heal * n as f32)
         }
-        if self.sheet.has(Perk::KillReset) {
+        if owner.sheet.has(Perk::KillReset) {
             for cd in &mut h.cooldown[..4] {
                 *cd = cd.saturating_sub(ticks(def.perks.kill_reset) * n)
             }
@@ -54,7 +55,7 @@ impl Sim {
     }
     pub(super) fn resolve_levels(&mut self, r: &Rules, i: usize) {
         let def = &r.champion;
-        let h = &mut self.s.leader;
+        let h = &mut self.s.seats[self.s.acting].leader;
         let before = h.level;
         while def.xp_to.get(h.level as usize - 1).is_some_and(|&xp| h.xp >= xp) {
             h.level += 1

@@ -14,7 +14,7 @@ fn belt_stack_move_shared_cd_and_read() {
     for _ in 0..=potion.stack {
         send(&mut g, &r, json!({"op":"buy","k":0}));
     }
-    assert_eq!(g.s.kit.belt[0].unwrap().count, potion.stack);
+    assert_eq!(g.s.seats[g.s.acting].kit.belt[0].unwrap().count, potion.stack);
     let before = g.save();
     assert!(g.command(&r, r#"{"op":"use","slot":0}"#).is_err());
     assert_eq!(g.save(), before);
@@ -24,8 +24,8 @@ fn belt_stack_move_shared_cd_and_read() {
     assert!(g.use_supply(&r, 1).is_err());
     let saved = g.save();
     send(&mut g, &r, json!({"op":"rearrange","slot":1,"to":0}));
-    assert!(g.s.kit.belt[1].is_none());
-    assert_eq!(g.s.kit.belt[0].unwrap().count, potion.stack);
+    assert!(g.s.seats[g.s.acting].kit.belt[1].is_none());
+    assert_eq!(g.s.seats[g.s.acting].kit.belt[0].unwrap().count, potion.stack);
     assert!(g.restore(&r, &saved));
     assert!(g.use_supply(&r, 1).is_err());
     run(&mut g, &r, ticks(potion.cd));
@@ -35,20 +35,20 @@ fn belt_stack_move_shared_cd_and_read() {
 fn price_range_and_trade_capacity_are_atomic() {
     let (r, mut g) = opening();
     let price = r.stores.items[1].gold;
-    let gold = g.s.gold;
+    let gold = g.s.seats[g.s.acting].gold;
     g.s.sites[1].left = 1;
     assert!(g.buy_supply(&r, 1).is_err());
     g.s.sites[1].left = 0;
     let edge = g.s.sites[1].p.offset(r.stores.radius + r.buildings[Building::SHOP].width as f32 * 0.5, 0.);
-    g.s.leader.p = edge.offset(0.01, 0.);
+    g.s.seats[g.s.acting].leader.p = edge.offset(0.01, 0.);
     assert!(g.buy_supply(&r, 1).is_err());
-    g.s.leader.p = edge;
+    g.s.seats[g.s.acting].leader.p = edge;
     g.buy_supply(&r, 1).unwrap();
-    assert_eq!(g.s.gold, gold - price);
+    assert_eq!(g.s.seats[g.s.acting].gold, gold - price);
     g.sell_supply(&r, 0).unwrap();
-    assert_eq!(g.s.gold, gold - price + (price as f32 * r.stores.sell).floor() as i32);
+    assert_eq!(g.s.seats[g.s.acting].gold, gold - price + (price as f32 * r.stores.sell).floor() as i32);
     g.buy_supply(&r, 2).unwrap();
-    g.s.gold = g.revenue(&r)[2];
+    g.s.seats[g.s.acting].gold = g.revenue(&r)[2];
     let before = g.save();
     assert!(g.sell_supply(&r, 0).is_err());
     assert_eq!(before, g.save());
@@ -59,11 +59,11 @@ fn recall_and_haste_use_actual_troops() {
     for k in [1, 2] {
         g.buy_supply(&r, k).unwrap()
     }
-    let p = g.s.leader.p;
+    let p = g.s.seats[g.s.acting].leader.p;
     let radius = r.stores.items[2].tp;
-    g.s.spawn(&r, UnitKind::RANGER, p.offset(0., radius), false);
-    g.s.spawn(&r, UnitKind::GUARD, p.offset(0., radius + 0.1), false);
-    g.s.spawn(&r, UnitKind::WALKER, p.offset(1., 0.), false);
+    g.s.spawn(&r, g.s.acting, UnitKind::RANGER, p.offset(0., radius), false);
+    g.s.spawn(&r, g.s.acting, UnitKind::GUARD, p.offset(0., radius + 0.1), false);
+    g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, p.offset(1., 0.), false);
     let enemy = g.s.units[3].pos;
     let remote = g.s.units[2].pos;
     g.s.units[1].goal = Some(P(42., 42.));
@@ -73,7 +73,7 @@ fn recall_and_haste_use_actual_troops() {
     g.use_supply(&r, 0).unwrap();
     assert!((g.stats(&r, &g.s.units[1]).rate - original.rate * r.stores.buff.haste_rate).abs() < f32::EPSILON);
     g.use_supply(&r, 1).unwrap();
-    assert_eq!(g.s.leader.p, g.s.units[0].pos);
+    assert_eq!(g.s.seats[g.s.acting].leader.p, g.s.units[0].pos);
     assert_eq!(g.s.units[1].pos, g.s.units[1].prev);
     assert_eq!(g.s.units[1].goal, None);
     assert_eq!(g.s.units[0].hp, 1. + r.stores.items[2].tp_heal);

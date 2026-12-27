@@ -31,13 +31,14 @@ impl Sim {
         for (i, c) in r.maps[t.key].layer.camps.iter().enumerate() {
             let mut g = Garrison { home: c.p(), ..Default::default() };
             let near = if c.hall.is_some() { 16. } else { r.frontier.layer.camp_near };
-            if self.s.centre().dist2(c.p()) >= near * near
+            if self.s.mode.guards.is_some()
+                && self.s.sites.iter().filter(|b| b.k == CC).all(|b| b.p.dist2(c.p()) >= near * near)
                 && let Some(home) = self.nearby_ground(c.p(), &[])
             {
                 g.home = home;
                 self.party(r, c, i, &mut g)
             }
-            self.s.frontier.garrisons.push(g);
+            self.s.camps.push(g);
         }
     }
     fn party(&mut self, r: &Rules, c: &Camp, i: usize, g: &mut Garrison) {
@@ -73,7 +74,7 @@ impl Sim {
             let Some(p) = self.nearby_ground(target, &taken) else { continue };
             taken.push(p.cell());
             let face = if c.hall.is_some() { yaw } else { p.aim(self.s.centre()) };
-            self.s.spawn(r, k, p, true);
+            self.s.spawn(r, self.s.guards(), k, p, true);
             let u = self.s.units.last_mut().unwrap();
             u.yaw = face;
             u.camp = (i + 1) as u16;
@@ -101,7 +102,7 @@ impl Sim {
     }
     pub fn patrol(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let c = &r.frontier.camps;
-        let g = self.s.frontier.garrisons[u.camp as usize - 1];
+        let g = self.s.camps[u.camp as usize - 1];
         let d = &r.units[u.k];
         let t = self.s.step;
         let gap = u.pos.dist2(g.home);
@@ -118,13 +119,13 @@ impl Sim {
         if t >= u.due {
             u.due = t + 4 + u.id % 4;
             let r = d.range.max(c.leash);
-            let target = self.near.nearest(&self.s.units, u.pos, r, 0., true);
+            let target = self.near.nearest(&self.s.units, u.pos, r, 0., self.s.teams.foes(u.seat));
             u.victim = target.map_or(0, |i| self.s.units[i].id)
         }
         if gap < c.leash.powi(2)
             && let Some(&j) = self.near.ids.get(&u.victim)
             && self.s.units[j].alive()
-            && u.victim != self.near.cloaked
+            && !self.near.cloaked.contains(&u.victim)
         {
             let q = self.s.units[j].pos;
             let reach = d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim));
@@ -148,18 +149,18 @@ impl Sim {
             return None;
         }
         let direct = u.pos.along(u.pos.aim(g.home), 0.55);
-        Some(if self.field.free(direct) { g.home } else { self.field.walk(u.pos, Some(g.home)) })
+        Some(if self.field.free(direct) { g.home } else { self.field.walk(u.seat, u.pos, Some(g.home)) })
     }
     pub fn camp_losses(&mut self, r: &Rules) -> u32 {
         let Some(t) = self.s.trip else { return 0 };
         let mut xp = 0;
         for i in 0..self.s.units.len() {
             let u = &self.s.units[i];
-            if u.camp == 0 || u.age > 0 || u.alive() {
+            if u.camp == 0 || u.age > 0 || u.alive() || u.credit != Some(self.s.acting) {
                 continue;
             }
             let k = u.camp as usize - 1;
-            let camp = &mut self.s.frontier.garrisons[k];
+            let camp = &mut self.s.camps[k];
             camp.left = camp.left.saturating_sub(1);
             if camp.left == 0 {
                 let tier = &r.frontier.camps.tiers[r.maps[t.key].layer.camps[k].tier];

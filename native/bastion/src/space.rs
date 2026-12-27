@@ -18,9 +18,12 @@ pub struct Field {
     pub lanes: crate::world::spawn::Lanes,
     pub trees: Vec<Option<usize>>,
     pub cells: Vec<u32>,
-    pub allies: Vec<u32>,
+    passable: Vec<u32>,
+    owners: std::collections::BTreeMap<u32, SeatId>,
+    gates: Vec<(usize, SeatId)>,
+    teams: crate::seats::Teams,
     pub dist: Vec<u16>,
-    pub routes: Vec<(P, Vec<u16>)>,
+    pub routes: Vec<(P, Vec<u16>, SeatId)>,
     work: Vec<usize>,
 }
 fn terrain(board: Option<&crate::world::Board>) -> Vec<u32> {
@@ -43,7 +46,10 @@ impl Default for Field {
             ground: terrain(None),
             lanes: Default::default(),
             trees: vec![None; N],
-            allies: vec![0; N],
+            passable: vec![0; N],
+            owners: Default::default(),
+            gates: vec![],
+            teams: Default::default(),
             cells: vec![0; N],
             dist: vec![0; N],
             routes: vec![],
@@ -89,6 +95,9 @@ impl Field {
     pub fn rebuild(&mut self, s: &State, r: &Rules) {
         self.revision += 1;
         self.routes.clear();
+        self.teams = s.teams;
+        self.owners.clear();
+        self.gates.clear();
         self.cells.copy_from_slice(&self.ground);
         self.trees.fill(None);
         for (i, t) in s.trees.iter().enumerate() {
@@ -103,24 +112,33 @@ impl Field {
             if b.hp <= 0. {
                 continue;
             }
+            self.owners.insert(b.id, b.seat);
             for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
                 self.cells[c] = b.id;
-                self.work.push(c);
+                if s.mode.waves.is_none_or(|id| s.teams.hostile(id, b.seat)) {
+                    self.work.push(c);
+                }
             }
         }
-        self.allies.copy_from_slice(&self.cells);
+        self.passable.copy_from_slice(&self.cells);
         for b in &s.sites {
             if b.k == crate::research::GATE && b.ready() {
                 for cell in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
-                    self.allies[cell] = 0;
+                    self.gates.push((cell, b.seat));
                 }
             }
         }
         flood(&self.cells, &mut self.work, &mut self.dist);
         self.lanes.route(s, r, &self.cells, &self.dist);
     }
-    pub fn pass(&self, p: P, ally: bool) -> bool {
-        p.inside() && if ally { self.allies[p.cell()] == 0 } else { self.cells[p.cell()] == 0 }
+    pub fn pass(&self, p: P, seat: SeatId) -> bool {
+        if !p.inside() {
+            return false;
+        }
+        let cell = p.cell();
+        self.cells[cell] == 0
+            || (!self.gates.is_empty()
+                && self.gates.iter().any(|&(i, owner)| cell == i && self.teams.friendly(seat, owner)))
     }
     pub fn free(&self, p: P) -> bool {
         p.inside() && self.cells[p.cell()] == 0
@@ -141,7 +159,7 @@ impl Field {
         }
         None
     }
-    pub fn site_near(&self, p: P, reach: f32) -> u32 {
+    pub fn site_near(&self, seat: SeatId, p: P, reach: f32) -> u32 {
         let mut id = 0;
         let mut best = reach * reach;
         let radius = reach.ceil() as i32 + 1;
@@ -149,7 +167,7 @@ impl Field {
             for z in -radius..=radius {
                 let c = p.offset(x as f32, z as f32).cell();
                 let b = self.cells[c];
-                if b == 0 || b == BLOCK {
+                if b == 0 || b == BLOCK || !self.owners.get(&b).is_some_and(|&o| self.teams.hostile(seat, o)) {
                     continue;
                 }
                 let q = P::center(c);
@@ -162,21 +180,24 @@ impl Field {
         }
         id
     }
-    pub fn walk(&mut self, p: P, goal: Option<P>) -> P {
+    pub fn walk(&mut self, seat: SeatId, p: P, goal: Option<P>) -> P {
         let dist = if let Some(goal) = goal {
             if p.dist2(goal) < 1.6 {
                 return goal;
             }
             let c = goal.cell();
-            let index = self.routes.iter().position(|t| t.0.cell() == c).unwrap_or_else(|| {
+            let index = self.routes.iter().position(|t| t.0.cell() == c && t.2 == seat).unwrap_or_else(|| {
                 if self.routes.len() == 16 {
                     self.routes.remove(0);
                 }
                 let mut d = vec![0; N];
                 self.work.clear();
                 self.work.push(c);
-                flood(&self.allies, &mut self.work, &mut d);
-                self.routes.push((goal, d));
+                for &(i, id) in &self.gates {
+                    self.passable[i] = if self.teams.friendly(seat, id) { 0 } else { self.cells[i] }
+                }
+                flood(&self.passable, &mut self.work, &mut d);
+                self.routes.push((goal, d, seat));
                 self.routes.len() - 1
             });
             &self.routes[index].1

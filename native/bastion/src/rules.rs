@@ -11,7 +11,6 @@ pub struct Spec {
     #[serde(rename = "scalesWithWaves")]
     pub scales_with_waves: bool,
     pub veteran: bool,
-    pub defender: bool,
     pub wild: crate::wild::Aspect,
     pub contract: bool,
     pub unique: bool,
@@ -228,6 +227,7 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    pub mode: crate::seats::Mode,
     #[serde(skip)]
     pub keys: Arc<Keys>,
     pub wild: crate::wild::defs::Wilderness,

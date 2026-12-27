@@ -3,7 +3,7 @@ use super::*;
 type Answer = Result<(), &'static str>;
 impl Sim {
     fn own(&self, slot: usize) -> Result<usize, &'static str> {
-        let k = self.s.hero.ok_or("请先召唤英雄")?;
+        let k = self.s.seats[self.s.acting].hero.ok_or("请先召唤英雄")?;
         if slot >= 5 {
             return Err("无效技能");
         }
@@ -14,7 +14,7 @@ impl Sim {
         if slot == 4 {
             return Err("终极技能随等级自动领悟");
         }
-        let h = &mut self.s.leader;
+        let h = &mut self.s.seats[self.s.acting].leader;
         let lv = h.skills[slot] as usize;
         let at = r.champion.spells[key].learn_at.get(lv).ok_or("技能已满级")?;
         if h.level < *at {
@@ -29,9 +29,9 @@ impl Sim {
         Ok(())
     }
     pub fn gift(&mut self, r: &Rules, tier: usize, pick: usize) -> Answer {
-        let k = self.s.hero.ok_or("请先召唤英雄")?;
+        let k = self.s.seats[self.s.acting].hero.ok_or("请先召唤英雄")?;
         let ability = r.champion.kinds[k.hero_slot()].talents.get(tier).ok_or("无效天赋")?;
-        let h = &mut self.s.leader;
+        let h = &mut self.s.seats[self.s.acting].leader;
         if pick > 1 {
             return Err("无效天赋");
         }
@@ -51,7 +51,7 @@ impl Sim {
         if r.champion.spells[key].passive {
             return Err("被动技能无需开启");
         }
-        let h = &mut self.s.leader;
+        let h = &mut self.s.seats[self.s.acting].leader;
         if h.skills[slot] == 0 {
             return Err("请先学习技能");
         }
@@ -64,7 +64,8 @@ impl Sim {
         let t = self.s.step;
         let spell = &r.champion.spells[key];
         let n = self.s.width();
-        let h = &mut self.s.leader;
+        let owner = &mut self.s.seats[self.s.acting];
+        let h = &mut owner.leader;
         if h.busy() || h.storm > t || self.s.units[i].stun > t {
             return Err("英雄当前无法施法");
         }
@@ -81,7 +82,7 @@ impl Sim {
             return Err("法力不足");
         }
         let lv = h.skills[slot] as usize - 1;
-        let stats = self.s.kit.mods.rank(key, spell.ranks[lv]);
+        let stats = owner.kit.mods.rank(key, spell.ranks[lv]);
         let origin = self.s.units[i].pos;
         let mut target = origin;
         if spell.point {
@@ -95,7 +96,7 @@ impl Sim {
             self.s.units[i].yaw = origin.aim(target);
         }
         h.mana -= spell.mana;
-        h.cooldown[slot] = t + ticks(self.s.kit.mods.cooldown(r, key, stats.cd * self.sheet.cd));
+        h.cooldown[slot] = t + ticks(owner.kit.mods.cooldown(r, key, stats.cd * owner.sheet.cd));
         let release = t + ticks(spell.release).max(1);
         let end = if key == STORM { release + ticks(stats.dur) } else { (t + ticks(spell.dur)).max(release) };
         h.cast = Some(Cast { skill: key, start: t, release, end, lv, target, fired: false });
@@ -103,8 +104,8 @@ impl Sim {
         Ok(())
     }
     pub(super) fn auto_cast(&mut self, r: &Rules) {
-        let Some(k) = self.s.hero else { return };
-        let h = &self.s.leader;
+        let Some(k) = self.s.seats[self.s.acting].hero else { return };
+        let h = &self.s.seats[self.s.acting].leader;
         let t = self.s.step;
         if h.id == 0 || h.busy() || h.storm > t {
             return;
@@ -126,7 +127,7 @@ impl Sim {
                 let u = &self.s.units[i];
                 let d = h.p.dist2(u.pos);
                 if u.alive() && d <= rule.r.powi(2) {
-                    if u.ally() {
+                    if !self.s.teams.hostile(self.s.acting, u.seat) {
                         hurt |= u.hp < rule.hurt * u.max
                     } else if !u.asleep {
                         n += 1;

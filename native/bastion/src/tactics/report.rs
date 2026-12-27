@@ -13,7 +13,7 @@ pub struct Roster {
 impl Roster {
     pub fn include(&mut self, g: &Sim, r: &Rules, u: &Body) {
         let s = &g.s;
-        if !u.ally() {
+        if !(s.controls(u.seat)) {
             if s.tactics.inspect == u.id && s.visible(u.pos) {
                 let d = &r.units[u.k];
                 self.inspect = json!({"id":u.id,"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,

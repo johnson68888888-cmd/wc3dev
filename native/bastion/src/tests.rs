@@ -58,9 +58,9 @@ fn build_train_refund_and_save() {
     let before = g.save();
     assert!(g.command(&r, &order.to_string()).is_err());
     assert_eq!(before, g.save());
-    assert_eq!((g.s.gold, g.s.wood), (180, 120));
+    assert_eq!((g.s.seats[g.s.acting].gold, g.s.seats[g.s.acting].wood), (180, 120));
     run(&mut g, &r, 240);
-    assert_eq!(g.s.gold, 200);
+    assert_eq!(g.s.seats[g.s.acting].gold, 200);
     send(&mut g, &r, json!({"op":"train","k":"core:ranger-unit"}));
     send(&mut g, &r, json!({"op":"train","k":"core:guardsman"}));
     assert_eq!(g.population(&r), (6, 10));
@@ -87,14 +87,14 @@ fn command_log_and_replay() {
     assert!(g.s.units[0].pos.1 > 5.);
     send(&mut g, &r, json!({"op":"skip"}));
     run(&mut g, &r, 1000);
-    assert!(g.s.kills > 0 && g.s.wave.number == 1);
+    assert!(g.s.seats[g.s.acting].kills > 0 && g.s.wave.number == 1);
     let mut replay = Sim::default();
     replay.start(&r, 3, 1., false);
-    for (step, cmd) in &g.s.log {
+    for (step, seat, cmd) in &g.s.log {
         while replay.s.step < *step {
             replay.step(&r)
         }
-        replay.command(&r, cmd).unwrap()
+        replay.player(&r, *seat, cmd).unwrap()
     }
     while replay.s.step < g.s.step {
         replay.step(&r)
@@ -132,7 +132,7 @@ fn idle_and_stress() {
         v.pack(&g, &r);
     }
     assert_eq!(g.s.step, 120);
-    assert!(g.s.kills > 0);
+    assert!(g.s.seats[g.s.acting].kills > 0);
     println!("14k sim + render packets: {:?}/step", start.elapsed() / 120);
 }
 #[test]
@@ -140,12 +140,12 @@ fn hero_limit_and_ordered_queue() {
     let (r, mut g) = setup();
     send(&mut g, &r, json!({"op":"build","k":"core:altar","p":[6.5,0.5]}));
     run(&mut g, &r, 320);
-    g.s.gold = 500;
-    g.s.wood = 300;
+    g.s.seats[g.s.acting].gold = 500;
+    g.s.seats[g.s.acting].wood = 300;
     send(&mut g, &r, json!({"op":"train","k":"core:iron-guard"}));
     assert!(g.command(&r, r#"{"op":"train","k":"core:ranger"}"#).is_err());
     run(&mut g, &r, 200);
-    assert_eq!(g.s.hero, Some(UnitKind::IRON_GUARD));
+    assert_eq!(g.s.seats[g.s.acting].hero, Some(UnitKind::IRON_GUARD));
     send(&mut g, &r, json!({"op":"hero"}));
     let picked: Vec<_> = g.s.units.iter().filter(|u| u.selected).collect();
     assert_eq!(picked.len(), 1);
@@ -166,9 +166,9 @@ fn finite_forest_releases_cells_and_invalid_load_is_atomic() {
     let i = g.s.sites[1].trees[0];
     let p = g.s.trees[i].p;
     g.s.trees[i].stock = 1;
-    g.s.wood = 0;
+    g.s.seats[g.s.acting].wood = 0;
     run(&mut g, &r, 100);
-    assert_eq!(g.s.wood, 7);
+    assert_eq!(g.s.seats[g.s.acting].wood, 7);
     assert!(g.field.free(p));
     let good = g.save();
     let mut bad: serde_json::Value = serde_json::from_str(&good).unwrap();
@@ -184,13 +184,13 @@ fn clear_last_wave_and_stop() {
     let (r, mut g) = setup();
     g.s.wave.number = r.waves;
     g.s.wave.king_at = 4;
-    g.s.units.retain(|u| u.ally());
+    g.s.units.retain(|u| u.seat == g.s.acting);
     run(&mut g, &r, 4);
     assert_eq!(g.s.end, 0);
     let king = g.s.units.iter_mut().find(|u| u.k == KING).unwrap();
     king.hp = 0.;
     run(&mut g, &r, 40);
-    assert_eq!((g.s.step, g.s.end, g.s.kills), (5, 1, 1));
+    assert_eq!((g.s.step, g.s.end, g.s.seats[g.s.acting].kills), (5, 1, 1));
     assert!(g.command(&r, r#"{"op":"skip"}"#).is_err());
 }
 #[test]
@@ -198,9 +198,10 @@ fn crowded_splash_does_not_drop_targets() {
     let (r, mut g) = setup();
     g.s.units.clear();
     for _ in 0..151 {
-        g.s.spawn(&r, UnitKind::WALKER, P(10., 10.), false)
+        g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(10., 10.), false)
     }
     g.s.shots.push(Missile {
+        seat: g.s.acting,
         src: P(2., 2.),
         dst: P(10., 10.),
         high: 2.,
@@ -216,5 +217,5 @@ fn crowded_splash_does_not_drop_targets() {
         shooter: 0,
     });
     run(&mut g, &r, 1);
-    assert_eq!(g.s.kills, 151);
+    assert_eq!(g.s.seats[g.s.acting].kills, 151);
 }

@@ -7,11 +7,11 @@ fn realm() -> (Rules, Sim) {
     let (mut r, mut g) = setup();
     r.buildings[CC].pop = 400;
     g.expedition(&r, 5, r.maps[5].home, 1., false, 0).unwrap();
-    g.s.gold = 1_000_000;
-    g.s.wood = 1_000_000;
+    g.s.seats[g.s.acting].gold = 1_000_000;
+    g.s.seats[g.s.acting].wood = 1_000_000;
     assert!(g.s.contract_building(&r, CAMP).is_err());
     assert!(g.s.contract_building(&r, PACT).is_err());
-    g.s.units.retain(|u| u.camp > 0 || u.ally());
+    g.s.units.retain(|u| u.camp > 0 || u.seat == g.s.acting);
     for u in &mut g.s.units {
         if u.camp > 0 {
             u.hp = 0.
@@ -39,7 +39,7 @@ fn conquer(g: &mut Sim, r: &Rules) {
     }
     g.s.units[0].pos = center;
     g.near.rebuild(&g.s.units);
-    assert!(g.s.frontier.lodge)
+    assert!(g.s.seats[g.s.acting].frontier.lodge)
 }
 fn construct(g: &mut Sim, r: &Rules, k: Building) -> usize {
     let d = &r.buildings[k];
@@ -67,7 +67,7 @@ fn finish(g: &mut Sim, r: &Rules, k: UnitKind, i: usize) {
     g.s.step += 1;
     g.production(r);
     let u = g.s.units.last().unwrap();
-    assert!(u.ally() && u.k == k && !u.hero(), "{}", r.units[k].role);
+    assert!(u.seat == g.s.acting && u.k == k && !u.hero(), "{}", r.units[k].role);
     assert!(g.field.free(u.pos))
 }
 #[test]
@@ -80,10 +80,10 @@ fn foreign_rosters_train_without_becoming_enemies() {
         assert_eq!(view["list"].as_array().unwrap().len(), n, "{view}");
         for &k in &r.buildings[b].train {
             let order = json!({"op":"train","k":k});
-            let before = (g.s.gold, g.s.wood);
+            let before = (g.s.seats[g.s.acting].gold, g.s.seats[g.s.acting].wood);
             send(&mut g, &r, order.clone());
             send(&mut g, &r, json!({"op":"cancel"}));
-            assert_eq!(before, (g.s.gold, g.s.wood));
+            assert_eq!(before, (g.s.seats[g.s.acting].gold, g.s.seats[g.s.acting].wood));
             send(&mut g, &r, order.clone());
             if b == PACT {
                 assert!(g.command(&r, &order.to_string()).is_err())
@@ -115,7 +115,7 @@ fn lost_hall_blocks_new_orders_but_honors_a_paid_contract() {
     let order = json!({"op":"train","k":k});
     send(&mut g, &r, order.clone());
     let d = r.maps[5].layer.sites.iter().find(|d| d.skin == r.units[k].origin).unwrap();
-    g.s.spawn(&r, UnitKind::WALKER, d.p(), true);
+    g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, d.p(), true);
     g.near.rebuild(&g.s.units);
     for _ in 0..ticks(r.frontier.lose_t) + r.frontier.every {
         g.s.step += 1;

@@ -160,6 +160,14 @@ impl Tables {
             let row = self.get("rules", &format!("core:{k}"))?;
             root[k] = row.data["value"].clone()
         }
+        self.get("modes", "core:defense")?;
+        for (key, row) in self.listed("modes") {
+            let mut mode: crate::seats::Mode = parse(&row.data, row)?;
+            mode.validate().map_err(|e| format!("{} {e}", row.file))?;
+            if key == "core:defense" {
+                root["mode"] = json!(mode);
+            }
+        }
         let profile = keys.profile.as_ref().expect("bound preset");
         root["preset"] = json!(profile);
         root["first"] = json!(profile.day_cycle.map_or(profile.first_wave, |c| c.day));

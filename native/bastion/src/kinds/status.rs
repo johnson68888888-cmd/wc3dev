@@ -12,7 +12,7 @@ impl Body {
     pub fn status(&self, s: &State) -> Status {
         if !self.alive() {
             Status::Normal
-        } else if self.hero() && s.leader.wind > s.step {
+        } else if self.hero() && s.seats[self.seat].leader.wind > s.step {
             Status::Windwalk
         } else if self.burn > 0 {
             Status::Burning

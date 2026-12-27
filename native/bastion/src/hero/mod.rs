@@ -155,30 +155,34 @@ impl Champion {
 }
 impl State {
     pub fn champion_index(&self) -> Option<usize> {
-        let id = self.leader.id;
+        let id = self.seats[self.acting].leader.id;
         if id == 0 {
             return None;
         }
         self.units.iter().position(|u| u.id == id && u.alive())
     }
     pub fn skill(&self, r: &Rules, key: usize) -> Option<Rank> {
-        if self.hero != UnitKind::HEROES.get(key / 5).copied() {
+        self.ability(self.acting, r, key)
+    }
+    pub fn ability(&self, owner: SeatId, r: &Rules, key: usize) -> Option<Rank> {
+        if self.seats[owner].hero != UnitKind::HEROES.get(key / 5).copied() {
             return None;
         }
-        let n = self.leader.skills[key % 5] as usize;
+        let n = self.seats[owner].leader.skills[key % 5] as usize;
         if n == 0 {
             return None;
         }
-        Some(self.kit.mods.rank(key, r.champion.spells[key].ranks[n - 1]))
+        Some(self.seats[owner].kit.mods.rank(key, r.champion.spells[key].ranks[n - 1]))
     }
     pub fn champion_info(&self, r: &Rules, sheet: &Sheet) -> Value {
-        let Some(k) = self.hero else { return Value::Null };
-        let h = &self.leader;
+        let Some(k) = self.seats[self.acting].hero else { return Value::Null };
+        let h = &self.seats[self.acting].leader;
         let unit = self.champion_index().map(|i| self.units[i]);
         let left = h.cooldown.map(|t| t.saturating_sub(self.step));
         let total: [u32; 5] = std::array::from_fn(|j| {
-            self.skill(r, (k.hero_slot()) * 5 + j)
-                .map_or(0, |v| ticks(self.kit.mods.cooldown(r, (k.hero_slot()) * 5 + j, v.cd * sheet.cd)))
+            self.skill(r, (k.hero_slot()) * 5 + j).map_or(0, |v| {
+                ticks(self.seats[self.acting].kit.mods.cooldown(r, (k.hero_slot()) * 5 + j, v.cd * sheet.cd))
+            })
         });
         let base = (k.hero_slot()) * 5;
         let radius: [f32; 5] = std::array::from_fn(|j| self.skill(r, base + j).map_or(0., |v| v.r));
@@ -186,37 +190,37 @@ impl State {
         let point = h.cast.map(|c| c.target);
         json!({"k":k,"id":h.id,"level":h.level,"xp":h.xp,"mp":h.mana,"hp":unit.map_or(0.,|u|u.hp),
    "x":h.p.0,"z":h.p.1,"prev":unit.map_or(h.p,|u|u.prev),"yaw":unit.map_or(0.,|u|u.yaw),"points":h.points(),"learned":h.skills,"cd":left,"auto":h.toggles,
-   "radius":radius,"skill_bonus":&self.kit.mods.powers[base..base+5],"socket_bonus":&self.kit.mods.gems[base..base+5],
+   "radius":radius,"skill_bonus":&self.seats[self.acting].kit.mods.powers[base..base+5],"socket_bonus":&self.seats[self.acting].kit.mods.gems[base..base+5],
    "full":total,"gifts":h.picks,"stat":sheet.stats,"attrs":sheet.attrs,"soul":h.souls,"cast":key,
    "target":point,"locked":h.busy(),"phase":[h.ward,h.wall,h.wind,h.storm],"amp":sheet.amp})
     }
 }
 impl Sim {
     pub fn hero_spawned(&mut self, r: &Rules, k: UnitKind) {
-        if self.s.hero.is_none() {
-            self.s.kit.fit(r, k.hero_slot());
+        if self.s.seats[self.s.acting].hero.is_none() {
+            self.s.seats[self.s.acting].kit.fit(r, k.hero_slot());
         }
-        self.s.hero = Some(k);
+        self.s.seats[self.s.acting].hero = Some(k);
         self.s.refresh_gear(r);
-        let h = &mut self.s.leader;
+        let h = &mut self.s.seats[self.s.acting].leader;
         let b = self.s.units.last().unwrap();
         h.id = b.id;
         h.p = b.pos;
         h.level = h.level.max(1);
         self.resolve_levels(r, self.s.units.len() - 1);
         self.recalculate(r, true);
-        self.s.leader.mana = self.sheet.stats.mana;
-        self.s.cue("rise", self.s.leader.p, self.s.leader.p, 1.8, 1.15);
+        self.s.seats[self.s.acting].leader.mana = self.s.seats[self.s.acting].sheet.stats.mana;
+        self.s.cue("rise", self.s.seats[self.s.acting].leader.p, self.s.seats[self.s.acting].leader.p, 1.8, 1.15);
     }
     pub fn training_cost(&self, r: &Rules, k: UnitKind) -> (i32, i32) {
-        if is_hero(k) && self.s.hero.is_some() {
+        if is_hero(k) && self.s.seats[self.s.acting].hero.is_some() {
             (r.champion.revive.gold, r.champion.revive.wood)
         } else {
             (r.units[k].gold, r.units[k].wood)
         }
     }
     pub fn hero_pose(&self, r: &Rules) -> Option<f32> {
-        let c = self.s.leader.cast?;
+        let c = self.s.seats[self.s.acting].leader.cast?;
         let a = r.champion.spells[c.skill].animation.as_ref()?;
         let age = (self.s.step - c.start) as f32 * DT;
         let mut t = (a.start + age * a.speed) / a.length.max(DT);

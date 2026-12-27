@@ -33,10 +33,11 @@ func inspect_map(key:int)->bool:
  var s=game.s
  print("Map ",d.name," spawn_ms=",Time.get_ticks_msec()-stamp," width=",w.span," trees=",w.field.trunks.size())
  check(s.trip.key==key and w.span==d.n and w.field.trunks.size()==d.trunks,"map and trees "+str(key))
- check(ui.home==Vector2(s.sites[0].x,s.sites[0].z),"command centre")
+ var base=s.sites.filter(func(b):return b.own and b.k==Ids.site("cc")).front()
+ check(ui.home==Vector2(base.x,base.z),"command centre")
  check(ui.fog_enabled==(game.sim.fog().size()>0),"vision flag")
  check(w.minimap.get_width()==d.n,"raster width")
- check(absf(w.elevation(ui.home)-s.sites[0].y)<.01,"ground height")
+ check(absf(w.elevation(ui.home)-base.y)<.01,"ground height")
  await play(6)
  if key in [0,2,3,5,7]:
   await shot("map-"+str(key))

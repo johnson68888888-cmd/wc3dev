@@ -104,7 +104,7 @@ impl Session {
         Ok(())
     }
     pub fn fog(&self) -> &[u8] {
-        &self.game.s.eyes.mask
+        &self.game.s.seats[self.game.s.acting].eyes.mask
     }
     pub fn heights(&self) -> &[f32] {
         self.game.board.as_ref().map_or(&self.game.terrain, |m| &m.corner)

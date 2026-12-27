@@ -3,21 +3,21 @@ use super::*;
 use crate::hero::*;
 fn sample(r: &Rules, g: &mut Sim, k: UnitKind, lv: u8) {
     g.s.units.clear();
-    g.s.spawn(r, k, P(6., 0.), false);
+    g.s.spawn(r, g.s.acting, k, P(6., 0.), false);
     g.hero_spawned(r, k);
     g.s.units[0].hold = true;
     g.s.units[0].cool = 1000;
-    g.s.leader.level = lv;
+    g.s.seats[g.s.acting].leader.level = lv;
     if lv > 1 {
-        g.s.leader.xp = r.champion.xp_to[lv as usize - 2];
+        g.s.seats[g.s.acting].leader.xp = r.champion.xp_to[lv as usize - 2];
     }
     if lv >= 6 {
-        g.s.leader.skills[4] = if lv >= 10 { 2 } else { 1 }
+        g.s.seats[g.s.acting].leader.skills[4] = if lv >= 10 { 2 } else { 1 }
     }
     g.recalculate(r, true);
 }
 fn enemy(r: &Rules, g: &mut Sim, k: UnitKind, pos: P) {
-    g.s.spawn(r, k, pos, false);
+    g.s.spawn(r, g.s.raider(), k, pos, false);
     let u = g.s.units.last_mut().unwrap();
     u.cool = 1000;
     u.hold = true;
@@ -35,16 +35,16 @@ fn all_spells_pay_once_and_resume_during_windup() {
         enemy(&r, &mut g, UnitKind::FATTY, P(9., 0.));
         let sp = &r.champion.spells[key];
         let target = Some(P(10., 0.));
-        let mp = g.s.leader.mana;
+        let mp = g.s.seats[g.s.acting].leader.mana;
         if sp.passive {
             assert!(g.cast(&r, j, target).is_err());
             assert!(g.toggle(&r, j).is_err());
-            assert_eq!(g.s.leader.mana, mp);
+            assert_eq!(g.s.seats[g.s.acting].leader.mana, mp);
             continue;
         }
         g.cast(&r, j, target).unwrap();
-        assert_eq!(g.s.leader.mana, mp - sp.mana);
-        let c = g.s.leader.cast.unwrap();
+        assert_eq!(g.s.seats[g.s.acting].leader.mana, mp - sp.mana);
+        let c = g.s.seats[g.s.acting].leader.cast.unwrap();
         assert!(g.cast(&r, j, target).is_err());
         run(&mut g, &r, c.release - 1);
         assert!(g.s.cues.iter().all(|e| e.key != sp.key));
@@ -77,23 +77,23 @@ fn skill_gates_and_talent_choices_are_atomic() {
     enemy(&r, &mut g, KING, P(8., 0.));
     g.s.units[1].hp = 0.;
     g.step(&r);
-    assert_eq!(g.s.leader.xp, (r.units[KING].hp * r.champion.xp_per_hp).round() as u32);
-    assert_eq!(g.s.leader.level, 3);
-    assert_eq!(g.s.leader.points(), 2);
-    let base = g.sheet.stats;
+    assert_eq!(g.s.seats[g.s.acting].leader.xp, (r.units[KING].hp * r.champion.xp_per_hp).round() as u32);
+    assert_eq!(g.s.seats[g.s.acting].leader.level, 3);
+    assert_eq!(g.s.seats[g.s.acting].leader.points(), 2);
+    let base = g.s.seats[g.s.acting].sheet.stats;
     send(&mut g, &r, json!({"op":"gift","tier":0,"pick":1}));
-    assert!(g.sheet.stats.range > base.range);
+    assert!(g.s.seats[g.s.acting].sheet.stats.range > base.range);
     assert!(g.gift(&r, 0, 0).is_err());
-    g.s.leader.xp = r.champion.xp_to[4];
+    g.s.seats[g.s.acting].leader.xp = r.champion.xp_to[4];
     enemy(&r, &mut g, UnitKind::WALKER, P(8., 0.));
     g.s.units[2].hp = 0.;
     g.step(&r);
-    assert_eq!(g.s.leader.skills[4], 1);
-    g.s.leader.xp = *r.champion.xp_to.last().unwrap();
+    assert_eq!(g.s.seats[g.s.acting].leader.skills[4], 1);
+    g.s.seats[g.s.acting].leader.xp = *r.champion.xp_to.last().unwrap();
     enemy(&r, &mut g, UnitKind::WALKER, P(8., 0.));
     g.s.units[3].hp = 0.;
     g.step(&r);
-    assert_eq!(g.s.leader.skills[4], 2);
+    assert_eq!(g.s.seats[g.s.acting].leader.skills[4], 2);
 }
 #[test]
 fn directional_width_and_blocked_dash_landing() {
@@ -105,7 +105,7 @@ fn directional_width_and_blocked_dash_landing() {
     }
     g.cast(&r, 0, Some(P(9., 0.))).unwrap();
     run(&mut g, &r, ticks(r.champion.spells[PIERCE].release));
-    assert_eq!(g.s.kills, 2);
+    assert_eq!(g.s.seats[g.s.acting].kills, 2);
     assert!(g.s.units[3..].iter().all(|u| u.hp == u.max));
     g.start(&r, 2, 1., false);
     sample(&r, &mut g, UnitKind::BLADEMASTER, 1);
@@ -139,8 +139,8 @@ fn raised_allies_cap_expiry_then_dragon_breath() {
     g.learn(&r, 1).unwrap();
     let v = g.s.skill(&r, RAISE).unwrap();
     for _ in 0..4 {
-        g.s.leader.cooldown[1] = 0;
-        g.s.leader.mana = g.sheet.stats.mana;
+        g.s.seats[g.s.acting].leader.cooldown[1] = 0;
+        g.s.seats[g.s.acting].leader.mana = g.s.seats[g.s.acting].sheet.stats.mana;
         g.cast(&r, 1, None).unwrap();
         run(&mut g, &r, 8);
     }
@@ -155,40 +155,40 @@ fn raised_allies_cap_expiry_then_dragon_breath() {
     run(&mut g, &r, 2);
     assert_eq!(g.s.cues.iter().filter(|x| x.key == "ghoulBurst").count(), v.max);
     enemy(&r, &mut g, KING, P(14., 0.));
-    g.s.leader.mana = g.sheet.stats.mana;
+    g.s.seats[g.s.acting].leader.mana = g.s.seats[g.s.acting].sheet.stats.mana;
     g.cast(&r, 4, None).unwrap();
     run(&mut g, &r, 15);
     let max = g.s.units.last().unwrap().hp;
     run(&mut g, &r, 20);
-    assert!(g.s.units.last().unwrap().hp < max && g.s.leader.dragon.shot > 0);
+    assert!(g.s.units.last().unwrap().hp < max && g.s.seats[g.s.acting].leader.dragon.shot > 0);
 }
 #[test]
 fn death_revive_refund_preserves_choices() {
     let (r, mut g) = setup();
-    g.s.gold = 1500;
-    g.s.wood = 900;
+    g.s.seats[g.s.acting].gold = 1500;
+    g.s.seats[g.s.acting].wood = 900;
     send(&mut g, &r, json!({"op":"build","k":"core:altar","p":[6.5,0.5]}));
     run(&mut g, &r, 320);
-    let before = (g.s.gold, g.s.wood);
+    let before = (g.s.seats[g.s.acting].gold, g.s.seats[g.s.acting].wood);
     send(&mut g, &r, json!({"op":"train","k":"core:iron-guard"}));
-    assert_eq!(before, (g.s.gold, g.s.wood));
+    assert_eq!(before, (g.s.seats[g.s.acting].gold, g.s.seats[g.s.acting].wood));
     run(&mut g, &r, 201);
     g.learn(&r, 0).unwrap();
     let i = g.s.champion_index().unwrap();
     let old = g.s.units[i].id;
     g.s.units[i].hp = 0.;
     g.step(&r);
-    assert_eq!(g.s.leader.id, 0);
-    let gold = g.s.gold;
+    assert_eq!(g.s.seats[g.s.acting].leader.id, 0);
+    let gold = g.s.seats[g.s.acting].gold;
     assert!(g.command(&r, r#"{"op":"train","k":"core:ranger"}"#).is_err());
     send(&mut g, &r, json!({"op":"train","k":"core:iron-guard"}));
-    assert_eq!(g.s.gold, gold - r.champion.revive.gold);
+    assert_eq!(g.s.seats[g.s.acting].gold, gold - r.champion.revive.gold);
     send(&mut g, &r, json!({"op":"cancel"}));
-    assert_eq!(g.s.gold, gold);
+    assert_eq!(g.s.seats[g.s.acting].gold, gold);
     send(&mut g, &r, json!({"op":"train","k":"core:iron-guard"}));
     run(&mut g, &r, 201);
-    assert!(g.s.leader.id > old);
-    assert_eq!(g.s.leader.skills[0], 1);
+    assert!(g.s.seats[g.s.acting].leader.id > old);
+    assert_eq!(g.s.seats[g.s.acting].leader.skills[0], 1);
 }
 #[test]
 fn training_never_changes_campaign_start() {
@@ -196,7 +196,7 @@ fn training_never_changes_campaign_start() {
     let original = g.save();
     for k in UnitKind::HEROES {
         g.trial(&r, k);
-        assert!(g.s.trial && g.s.leader.level == 10);
+        assert!(g.s.trial && g.s.seats[g.s.acting].leader.level == 10);
         let before = g.save();
         send(&mut g, &r, json!({"op":"cast","slot":4}));
         run(&mut g, &r, 50);

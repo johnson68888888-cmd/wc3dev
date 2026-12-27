@@ -21,17 +21,17 @@ impl Sim {
                 if u.burn.is_multiple_of(ticks(r.burn.tick)) {
                     u.hp -= r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], u.armor_extra(r, t));
                     if !u.alive() || crate::war::lord(u.k) {
-                        u.ash = self.s.tech.active(crate::research::OIL);
+                        u.ash = u.credit.is_some_and(|owner| self.s.seats[owner].tech.active(crate::research::OIL));
                         self.s.units[i] = u;
                         continue;
                     }
                 }
             }
-            if u.condition.casting > t || u.stun > t || u.rise > t || u.hero() && self.s.leader.busy() {
+            if u.condition.casting > t || u.stun > t || u.rise > t || u.hero() && self.s.seats[u.seat].leader.busy() {
                 self.s.units[i] = u;
                 continue;
             }
-            if u.portal > 0 && self.travel(r, &mut u) {
+            if u.portal > 0 && self.as_seat(u.seat, |g| g.travel(r, &mut u)) {
                 self.near.moved(i, u.pos);
                 self.s.units[i] = u;
                 continue;
@@ -41,7 +41,13 @@ impl Sim {
                     && (u.camp == 0 && self.field.dist[u.pos.cell()] < r.zombie.wake_flow as u16
                         || self
                             .near
-                            .nearest(&self.s.units, u.pos, r.zombie.wake_soldier * weather.z_see, 0., true)
+                            .nearest(
+                                &self.s.units,
+                                u.pos,
+                                r.zombie.wake_soldier * weather.z_see,
+                                0.,
+                                self.s.teams.foes(u.seat),
+                            )
                             .is_some())
                 {
                     u.asleep = false;
@@ -49,7 +55,7 @@ impl Sim {
                 self.s.units[i] = u;
                 continue;
             }
-            let target = if u.ally() {
+            let target = if self.s.teams.guided(u.seat) {
                 self.guard(r, &mut u)
             } else if u.camp > 0 {
                 self.patrol(r, &mut u)
@@ -62,7 +68,7 @@ impl Sim {
                 let dz = p.1 - u.pos.1;
                 let len = dx.hypot(dz);
                 if len > 0.005 {
-                    let speed = if u.ally() {
+                    let speed = if self.s.teams.guided(u.seat) {
                         self.stats(r, &u).speed * weather.s_spd
                     } else {
                         r.units[u.k].speed
@@ -76,11 +82,11 @@ impl Sim {
                 }
             }
             let a = u.pos.offset(delta.0, 0.);
-            if self.field.pass(a, u.ally()) {
+            if self.field.pass(a, u.seat) {
                 u.pos = a
             }
             let b = u.pos.offset(0., delta.1);
-            if self.field.pass(b, u.ally()) {
+            if self.field.pass(b, u.seat) {
                 u.pos = b
             }
             self.near.moved(i, u.pos);
@@ -103,7 +109,7 @@ impl Sim {
                 if dist < (radius + 0.9).powi(2) {
                     u.due += 1
                 }
-                return Some(self.field.walk(u.pos, Some(goal)));
+                return Some(self.field.walk(u.seat, u.pos, Some(goal)));
             }
         }
         let d = &r.units[u.k];
@@ -111,7 +117,8 @@ impl Sim {
         if d.hand_to_hand()
             && !u.hold
             && self.s.step >= u.swing + ticks(stats.rate)
-            && let Some(i) = self.near.nearest(&self.s.units, u.pos, r.soldier.melee_acquire, 0., false)
+            && let Some(i) =
+                self.near.nearest(&self.s.units, u.pos, r.soldier.melee_acquire, 0., self.s.teams.foes(u.seat))
         {
             let p = self.s.units[i].pos;
             if p.dist2(u.pos) > stats.range * stats.range {
@@ -123,7 +130,7 @@ impl Sim {
     fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
         let d = &r.units[u.k];
-        if !u.target_site && u.victim != 0 && u.victim == self.near.cloaked {
+        if !u.target_site && u.victim != 0 && self.near.cloaked.contains(&u.victim) {
             u.windup = 0;
             u.due = t;
             u.victim = 0;
@@ -140,11 +147,11 @@ impl Sim {
         }
         if t >= u.due {
             u.due = t + 5 + u.id % 5;
-            u.victim = self.hunt_target(r, u.pos);
+            u.victim = self.hunt_target(r, u.seat, u.pos);
             if d.skill == crate::rules::Skill::Acid {
                 u.due = t + ticks(r.climate.spit.think);
                 if u.victim == 0
-                    && let Some(j) = self.near.nearest(&self.s.units, u.pos, d.range, 0., true)
+                    && let Some(j) = self.near.nearest(&self.s.units, u.pos, d.range, 0., self.s.teams.foes(u.seat))
                 {
                     u.victim = self.s.units[j].id;
                 }
@@ -161,7 +168,7 @@ impl Sim {
             u.pos.dist2(p) <= d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim)).powi(2)
         });
         let site = if !soldier && d.skill != crate::rules::Skill::Acid && self.field.dist[u.pos.cell()] <= 4 {
-            self.field.site_near(u.pos, d.body + r.zombie.reach_building)
+            self.field.site_near(u.seat, u.pos, d.body + r.zombie.reach_building)
         } else {
             0
         };
@@ -183,6 +190,6 @@ impl Sim {
                 return Some(q);
             }
         }
-        Some(self.field.walk(u.pos, None))
+        Some(self.field.walk(u.seat, u.pos, None))
     }
 }

@@ -5,15 +5,20 @@ const CROWN_STAG: UnitKind = UnitKind::named("core:visitor-crown-stag");
 const HIRED_CALDERA: UnitKind = UnitKind::named("core:hire-caldera");
 const HIRED_STAG: UnitKind = UnitKind::named("core:hire-crown-stag");
 const HOME: P = P(-12., 8.);
-fn arena(k: UnitKind, dist: f32, n: i32) -> (Rules, Sim) {
+fn arena(k: UnitKind, ally: bool, dist: f32, n: i32) -> (Rules, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
     g.s.selected = 0;
-    g.s.spawn(&r, k, HOME, false);
-    let ally = g.s.units[0].ally();
+    g.s.spawn(&r, if ally { g.s.acting } else { g.s.guards() }, k, HOME, false);
     for j in 0..n {
         let p = HOME.offset(0., dist + j as f32 * 0.12);
-        g.s.spawn(&r, if ally { UnitKind::WALKER } else { UnitKind::GUARD }, p, false);
+        g.s.spawn(
+            &r,
+            if ally { g.s.raider() } else { g.s.acting },
+            if ally { UnitKind::WALKER } else { UnitKind::GUARD },
+            p,
+            false,
+        );
         let u = g.s.units.last_mut().unwrap();
         u.hp = 1200.;
         u.max = 1200.;
@@ -51,8 +56,8 @@ fn furnace_three_masks_and_stag_lanes() {
 }
 #[test]
 fn furnace_turns_and_interruption_never_land_twice() {
-    for k in [CALDERA, HIRED_CALDERA] {
-        let (r, mut g) = arena(k, 8.5, 1);
+    for (k, ally) in [(CALDERA, false), (HIRED_CALDERA, true)] {
+        let (r, mut g) = arena(k, ally, 8.5, 1);
         advance(&r, &mut g, 1);
         let a = &g.s.wilderness[0];
         let c = a.cast.as_ref().unwrap();
@@ -82,7 +87,7 @@ fn furnace_turns_and_interruption_never_land_twice() {
 }
 #[test]
 fn heat_requires_continuous_contact_and_thirst_follows_the_stag() {
-    let (r, mut g) = arena(CALDERA, 4., 1);
+    let (r, mut g) = arena(CALDERA, false, 4., 1);
     advance(&r, &mut g, 19);
     assert_eq!(g.s.units[1].hp, 1200.);
     g.s.units[1].pos = HOME.offset(4., 8.);
@@ -92,7 +97,7 @@ fn heat_requires_continuous_contact_and_thirst_follows_the_stag() {
     assert_eq!(g.s.units[1].hp, 1200.);
     advance(&r, &mut g, 1);
     assert!((g.s.units[1].hp - 1186.4).abs() < 0.001);
-    let (r, mut g) = arena(HIRED_STAG, 5., 1);
+    let (r, mut g) = arena(HIRED_STAG, true, 5., 1);
     advance(&r, &mut g, 1);
     g.s.units[1].hp = 100.;
     g.s.units[1].heal(50.);
@@ -104,9 +109,9 @@ fn heat_requires_continuous_contact_and_thirst_follows_the_stag() {
 }
 #[test]
 fn stag_decides_by_crowd_and_displaces_both_teams() {
-    for k in [CROWN_STAG, HIRED_STAG] {
+    for (k, ally) in [(CROWN_STAG, false), (HIRED_STAG, true)] {
         for (slot, gap, n) in [(1, 5., 6), (0, 14., 4), (2, 9., 3)] {
-            let (r, mut g) = arena(k, gap, n);
+            let (r, mut g) = arena(k, ally, gap, n);
             for u in &mut g.s.units[1..] {
                 u.stun = 0
             }
@@ -130,7 +135,7 @@ fn stag_decides_by_crowd_and_displaces_both_teams() {
 }
 #[test]
 fn path_probe_and_slide_cannot_cross_a_wall() {
-    let (r, mut g) = arena(CROWN_STAG, 9., 3);
+    let (r, mut g) = arena(CROWN_STAG, false, 9., 3);
     for dx in -2..=2 {
         let p = HOME.offset(dx as f32, 7.);
         g.field.cells[p.cell()] = 1;

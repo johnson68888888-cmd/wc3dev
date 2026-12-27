@@ -20,9 +20,9 @@ impl Sim {
             let line = j / 4;
             let x = (j % 4) as f32 - 1.5;
             let p = home.offset(x * 1.47, 1.72 - line as f32 * 1.6);
-            self.s.spawn(r, [UnitKind::GUARD, UnitKind::RANGER, UnitKind::SNIPER][line], p, false)
+            self.s.spawn(r, self.s.acting, [UnitKind::GUARD, UnitKind::RANGER, UnitKind::SNIPER][line], p, false)
         }
-        self.s.spawn(r, UnitKind::at(foe), home.offset(0., 10.2), false);
+        self.s.spawn(r, self.s.guards(), UnitKind::at(foe), home.offset(0., 10.2), false);
         let u = self.s.units.last_mut().unwrap();
         u.yaw = std::f32::consts::PI;
         self.near.rebuild(&self.s.units);

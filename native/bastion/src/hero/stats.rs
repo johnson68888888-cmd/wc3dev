@@ -35,7 +35,7 @@ impl Stats {
         }
     }
 }
-#[derive(Default)]
+#[derive(Default, Clone, Copy)]
 pub struct Sheet {
     pub stats: Stats,
     pub ghoul: [Stats; 3],
@@ -96,12 +96,12 @@ impl Sheet {
 }
 impl State {
     pub fn hero_sheet(&self, r: &Rules) -> Sheet {
-        let Some(k) = self.hero else { return Sheet::default() };
-        let h = &self.leader;
+        let Some(k) = self.seats[self.acting].hero else { return Sheet::default() };
+        let h = &self.seats[self.acting].leader;
         let a = &r.champion.kinds[k.hero_slot()];
         let pts = &r.champion.per_point;
         let mut gain = a.gain.map(|v| v * h.level.saturating_sub(1) as f32);
-        let mods = &self.kit.mods;
+        let mods = &self.seats[self.acting].kit.mods;
         let bonus = &mods.add;
         gain[a.primary] += bonus[11];
         for i in 0..3 {
@@ -149,10 +149,11 @@ impl State {
 impl Sim {
     pub fn recalculate(&mut self, r: &Rules, refill: bool) {
         let sheet = self.s.hero_sheet(r);
-        let h = &mut self.s.leader;
-        h.mana = (h.mana + (sheet.stats.mana - self.sheet.stats.mana)).clamp(0., sheet.stats.mana);
+        let owner = &mut self.s.seats[self.s.acting];
+        let h = &mut owner.leader;
+        h.mana = (h.mana + (sheet.stats.mana - owner.sheet.stats.mana)).clamp(0., sheet.stats.mana);
         for u in &mut self.s.units {
-            if !u.alive() || !(u.hero() || u.k == GHOUL) {
+            if u.seat != self.s.acting || !u.alive() || !(u.hero() || u.k == GHOUL) {
                 continue;
             }
             let max = if u.hero() { sheet.stats.hp } else { sheet.ghoul[u.rank as usize].hp };
@@ -165,42 +166,43 @@ impl Sim {
             };
             u.max = max;
         }
-        self.sheet = sheet;
+        self.s.seats[self.s.acting].sheet = sheet;
     }
-    pub fn avatar_scale(&self, r: &Rules) -> f32 {
-        if self.s.leader.ward > self.s.step && self.sheet.has(Perk::Avatar) {
+    pub fn avatar_scale(&self, r: &Rules, seat: SeatId) -> f32 {
+        if self.s.seats[seat].leader.ward > self.s.step && self.s.seats[seat].sheet.has(Perk::Avatar) {
             r.champion.perks.avatar.scale
         } else {
             1.
         }
     }
     pub fn stats(&self, r: &Rules, u: &Body) -> Stats {
+        let owner = &self.s.seats[u.seat];
         let mut d = if u.hero() {
-            self.sheet.stats
+            owner.sheet.stats
         } else if u.k == GHOUL {
-            self.sheet.ghoul[u.rank as usize]
+            owner.sheet.ghoul[u.rank as usize]
         } else {
             Stats::from(self.s.actor_spec(r, u.k))
         };
-        let h = &self.s.leader;
+        let h = &owner.leader;
         let t = self.s.step;
-        self.s.tech.soldier(r, u, &mut d);
+        owner.tech.soldier(r, u, &mut d);
         if u.condition.sunder > t {
             d.armor = (d.armor - r.wild.stag[2].sunder).max(0.)
         }
         if u.weak > t {
             d.armor = (d.armor - r.war.bite.sunder).max(0.)
         }
-        if u.ally() {
-            if self.s.kit.haste > t {
+        if self.s.teams.guided(u.seat) {
+            if owner.kit.haste > t {
                 d.speed *= r.stores.buff.haste_spd;
                 d.rate *= r.stores.buff.haste_rate
             }
-            if self.s.kit.double > t {
+            if owner.kit.double > t {
                 d.damage *= r.stores.buff.dmg2x_mul
             }
         }
-        if h.id == 0 || !u.ally() {
+        if h.id == 0 || !(self.s.teams.guided(u.seat)) {
             return d;
         }
         if u.hero() {
@@ -208,17 +210,17 @@ impl Sim {
                 let walls = &r.champion.shield;
                 let tier = if h.ward > t { &walls.unbowed } else { &walls.bulwark };
                 d.range = d.range.max(tier.out + walls.over);
-                if h.ward > t && self.sheet.has(Perk::Avatar) {
+                if h.ward > t && owner.sheet.has(Perk::Avatar) {
                     d.damage *= r.champion.perks.avatar.dmg_mul
                 }
             }
             if h.wind > t
-                && let Some(v) = self.s.skill(r, WINDWALK)
+                && let Some(v) = self.s.ability(u.seat, r, WINDWALK)
             {
                 d.speed *= v.spd
             }
             if h.storm > t
-                && let Some(v) = self.s.skill(r, STORM)
+                && let Some(v) = self.s.ability(u.seat, r, STORM)
             {
                 d.speed *= v.spd
             }
@@ -229,8 +231,8 @@ impl Sim {
             d.armor += wall.armor
         }
         for a in [AURA, BLOOD, DEATH] {
-            if let Some(v) = self.s.skill(r, a)
-                && dd <= (v.r + self.sheet.aura).powi(2)
+            if let Some(v) = self.s.ability(u.seat, r, a)
+                && dd <= (v.r + owner.sheet.aura).powi(2)
             {
                 if a == DEATH {
                     d.speed *= v.spd;
@@ -241,7 +243,7 @@ impl Sim {
                 } else {
                     d.rate *= v.rate
                 }
-                if self.sheet.has(Perk::AuraCrit) {
+                if owner.sheet.has(Perk::AuraCrit) {
                     d.crit = (d.crit + r.champion.perks.aura_crit).min(r.champion.cap.crit)
                 }
             }

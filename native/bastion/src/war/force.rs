@@ -40,7 +40,7 @@ impl Blow {
 impl Sim {
     pub fn shove(&self, u: &mut Body, aim: f32, by: f32) {
         let dest = u.pos.along(aim, by);
-        if dest.inside() && self.field.pass(dest, true) {
+        if dest.inside() && self.field.pass(dest, u.seat) {
             u.pos = dest
         }
     }
@@ -70,6 +70,7 @@ impl Sim {
             s.war.wounds[rite.form] += wound.min(u.hp);
             u.hp -= wound;
             u.hit = tick;
+            u.credit = Some(rite.seat);
             if !u.alive() {
                 s.war.losses[rite.form] += 1;
                 u.ash = blow.swallow && !u.hero()
@@ -92,9 +93,9 @@ impl Sim {
             return;
         }
         let f = &r.war.forms[rite.form];
-        let take = self.s.fort_factor(r);
+        let take = self.s.fort_factor(r, self.s.sites[index].seat);
         let b = &mut self.s.sites[index];
-        let d = b.spec(r, &self.s.tech);
+        let d = b.spec(r, &self.s.seats[b.seat].tech);
         let base = f.damage * rite.might * blow.share * f.weight.house;
         let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
         let wound = r.damage(base * factor * take, r.war.siege, d, 0.);

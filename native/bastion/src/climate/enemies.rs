@@ -33,7 +33,7 @@ impl Sim {
         let d = &r.units[u.k];
         if let Some(&index) = self.near.ids.get(&u.victim) {
             let victim = self.s.units[index];
-            if !victim.alive() || !victim.ally() {
+            if !victim.alive() || !self.s.teams.hostile(u.seat, victim.seat) {
                 return;
             }
             let dist = u.pos.dist2(victim.pos).sqrt();
@@ -42,6 +42,7 @@ impl Sim {
             }
             let tick = self.s.step;
             let m = Missile {
+                seat: u.seat,
                 src: u.pos,
                 dst: victim.pos,
                 high: d.high,
@@ -63,7 +64,7 @@ impl Sim {
         self.s.cue("acid", m.dst, m.dst, 0.86, 1.3);
         if let Some(&i) = self.near.ids.get(&m.id) {
             let u = self.s.units[i];
-            if !u.ally() || !u.alive() {
+            if !self.s.teams.hostile(m.seat, u.seat) || !u.alive() {
                 return;
             }
             let d = &r.units[u.k];
@@ -71,9 +72,13 @@ impl Sim {
             if self.s.rand() < stats.evade {
                 return;
             }
-            let factor =
-                if u.k == UnitKind::GUARD && self.s.tech.active(SHIELD) { r.studies.fx.shield.shot } else { 1. };
+            let factor = if u.k == UnitKind::GUARD && self.s.seats[u.seat].tech.active(SHIELD) {
+                r.studies.fx.shield.shot
+            } else {
+                1.
+            };
             self.s.units[i].hp -= r.damage(m.damage * factor, m.attack, d, stats.armor - d.armor);
+            self.s.units[i].credit = Some(m.seat);
             self.s.units[i].hit = self.s.step;
         }
     }

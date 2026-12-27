@@ -29,16 +29,17 @@ impl Sim {
     fn erect(&mut self, r: &Rules, k: Building, p: P, vertical: bool) -> Result<u32, &'static str> {
         self.placement(r, k, p, vertical)?;
         let d = &r.buildings[k];
-        self.s.gold -= d.gold;
-        self.s.wood -= d.wood;
+        self.s.seats[self.s.acting].gold -= d.gold;
+        self.s.seats[self.s.acting].wood -= d.wood;
         let id = self.s.next();
         let trees = if k == MILL { self.claims(p, r) } else { Vec::new() };
         self.s.sites.push(Site {
+            seat: self.s.acting,
             id,
             k,
             p,
             left: r.preset.build_ticks(d.seconds),
-            hp: self.s.tech.max_hp(r, k) * r.build.site_hp,
+            hp: self.s.seats[self.s.acting].tech.max_hp(r, k) * r.build.site_hp,
             vertical,
             trees,
             ..Site::default()
@@ -50,7 +51,9 @@ impl Sim {
         Ok(id)
     }
     fn placed(&mut self, r: &Rules, id: u32) {
-        self.focus(id);
+        if self.s.acting == self.s.mode.viewer() {
+            self.focus(id);
+        }
         self.field.rebuild(&self.s, r);
         self.sound |= 1 << 3;
     }
@@ -100,8 +103,8 @@ impl Sim {
                 }
                 let d = &r.designs[FROST][0];
                 self.affordable(d)?;
-                self.s.gold -= d.gold;
-                self.s.wood -= d.wood;
+                self.s.seats[self.s.acting].gold -= d.gold;
+                self.s.seats[self.s.acting].wood -= d.wood;
                 self.s.sites[i].winter = self.s.step + r.preset.build_ticks(r.studies.winter);
                 self.sound |= 1 << 11;
                 Ok(())
@@ -111,25 +114,35 @@ impl Sim {
     }
     fn stone(&mut self, r: &Rules, first: usize) -> Answer {
         let c = &r.studies.wall;
-        if self.s.gold < c.gold || self.s.wood < c.wood {
+        if self.s.seats[self.s.acting].gold < c.gold || self.s.seats[self.s.acting].wood < c.wood {
             return Err("资源不足");
         }
         let mut stack = vec![first];
         let mut n = 0;
-        let ratio = self.s.tech.max_hp(r, STONE) / self.s.tech.max_hp(r, WOOD);
-        while n < stack.len() && n < 400 && self.s.gold >= c.gold && self.s.wood >= c.wood {
+        let ratio =
+            self.s.seats[self.s.acting].tech.max_hp(r, STONE) / self.s.seats[self.s.acting].tech.max_hp(r, WOOD);
+        while n < stack.len()
+            && n < 400
+            && self.s.seats[self.s.acting].gold >= c.gold
+            && self.s.seats[self.s.acting].wood >= c.wood
+        {
             let b = &mut self.s.sites[stack[n]];
             n += 1;
             if b.k != WOOD {
                 continue;
             }
-            self.s.gold -= c.gold;
-            self.s.wood -= c.wood;
+            self.s.seats[self.s.acting].gold -= c.gold;
+            self.s.seats[self.s.acting].wood -= c.wood;
             b.k = STONE;
             b.hp *= ratio;
             let p = b.p;
             for (j, other) in self.s.sites.iter().enumerate() {
-                if other.k == WOOD && other.ready() && p.dist2(other.p) == 1. && !stack.contains(&j) {
+                if other.seat == self.s.acting
+                    && other.k == WOOD
+                    && other.ready()
+                    && p.dist2(other.p) == 1.
+                    && !stack.contains(&j)
+                {
                     stack.push(j)
                 }
             }
@@ -141,30 +154,35 @@ impl Sim {
     fn gate(&mut self, r: &Rules, i: usize) -> Answer {
         let c = &r.studies.gate;
         let b = &self.s.sites[i];
-        let hp = self.s.tech.max_hp(r, STONE);
-        if !self.s.sites.iter().any(|q| q.ready() && q.k == Building::BARRACKS) {
+        let hp = self.s.seats[self.s.acting].tech.max_hp(r, STONE);
+        if !self.s.sites.iter().any(|q| q.seat == self.s.acting && q.ready() && q.k == Building::BARRACKS) {
             return Err("需要先建成兵营");
         }
-        if self.s.gold < c.gold || self.s.wood < c.wood {
+        if self.s.seats[self.s.acting].gold < c.gold || self.s.seats[self.s.acting].wood < c.wood {
             return Err("资源不足");
         }
         if b.hp < hp {
             return Err("需要三段完好的石墙");
         }
         let p = b.p;
-        let find =
-            |pos: P| self.s.sites.iter().find(|u| u.k == STONE && u.p == pos && u.ready() && u.hp >= hp).map(|b| b.id);
+        let find = |pos: P| {
+            self.s
+                .sites
+                .iter()
+                .find(|u| u.seat == self.s.acting && u.k == STONE && u.p == pos && u.ready() && u.hp >= hp)
+                .map(|b| b.id)
+        };
         for (dx, dz) in [(1., 0.), (0., 1.)] {
             let (Some(a), Some(b)) = (find(p.offset(dx, dz)), find(p.offset(-dx, -dz))) else { continue };
-            self.s.gold -= c.gold;
-            self.s.wood -= c.wood;
+            self.s.seats[self.s.acting].gold -= c.gold;
+            self.s.seats[self.s.acting].wood -= c.wood;
             let span = r.preset.build_ticks(c.bt);
             let gate = &mut self.s.sites[i];
             gate.k = GATE;
             gate.left = span;
             gate.duration = span;
             gate.vertical = dz != 0.;
-            gate.hp = self.s.tech.max_hp(r, GATE) * r.build.site_hp;
+            gate.hp = self.s.seats[self.s.acting].tech.max_hp(r, GATE) * r.build.site_hp;
             self.s.sites.retain(|u| u.id != a && u.id != b);
             self.placed(r, self.s.selected);
             return Ok(());

@@ -12,11 +12,6 @@ impl Window {
         self.edges.iter().all(|p| Vec3::from_array(*p).dot(ray) >= 0.)
     }
 }
-impl Body {
-    fn selectable(&self) -> bool {
-        self.ally() && self.alive()
-    }
-}
 impl Sim {
     pub fn unit_height(&self, r: &Rules, u: &Body) -> f32 {
         let d = &r.units[u.k];
@@ -24,10 +19,14 @@ impl Sim {
         (d.height * scale - if crate::war::lord(u.k) { 0. } else { 0.22 }).max(0.55)
     }
     pub fn pick_actor(&self, r: &Rules, eye: Vec3, ray: Vec3, pad: f32, foes: bool) -> i64 {
-        let live =
-            self.s.units.iter().filter(|u| u.alive()).map(|u| {
-                self.capsule(r, u, self.height(u.pos) + self.support(r, u), u.ally() || self.s.visible(u.pos))
-            });
+        let live = self.s.units.iter().filter(|u| u.alive()).map(|u| {
+            self.capsule(
+                r,
+                u,
+                self.height(u.pos) + self.support(r, u),
+                self.s.controls(u.seat) || self.s.visible(u.pos),
+            )
+        });
         crate::probe::pick_actor(live, eye, ray, pad, foes)
     }
     pub fn identify(&mut self, r: &Rules, id: u32, add: bool, window: Option<Window>) -> Answer {
@@ -35,9 +34,9 @@ impl Sim {
             .s
             .units
             .iter()
-            .find(|u| u.alive() && u.id == id && (u.ally() || self.s.visible(u.pos)))
+            .find(|u| u.alive() && u.id == id && (self.s.controls(u.seat) || self.s.visible(u.pos)))
             .ok_or("目标已离开视野")?;
-        if !target.ally() {
+        if !self.s.controls(target.seat) {
             self.focus(0);
             self.s.tactics.inspect = target.id;
             return Ok(());
@@ -50,7 +49,7 @@ impl Sim {
         self.s.tactics.inspect = 0;
         for i in 0..self.s.units.len() {
             let u = &self.s.units[i];
-            if !u.selectable() {
+            if !u.alive() || !self.s.controls(u.seat) {
                 continue;
             }
             let mut include = kind.is_some_and(|k| u.id == k.0);
@@ -71,8 +70,11 @@ impl Sim {
             return Err("编队编号无效");
         }
         let bit = 1u16 << (number - 1);
-        let found =
-            self.s.units.iter().any(|u| u.selectable() && if store { u.selected } else { u.platoon & bit != 0 });
+        let found = self
+            .s
+            .units
+            .iter()
+            .any(|u| u.alive() && self.s.controls(u.seat) && if store { u.selected } else { u.platoon & bit != 0 });
         if !found && !store {
             return Err("此编队没有可用部队");
         }
@@ -85,8 +87,9 @@ impl Sim {
                 u.platoon &= !bit
             }
         }
+        let control = self.s.controlled();
         for u in &mut self.s.units {
-            if !u.selectable() {
+            if !u.alive() || !u.seat.in_set(control) {
                 continue;
             }
             if store {
@@ -104,12 +107,15 @@ impl Sim {
     }
     pub fn idle(&mut self, all: bool) -> Answer {
         let mut start = 0;
-        if !all && let Some(index) = self.s.units.iter().position(|u| u.selectable() && u.selected) {
+        if !all
+            && let Some(index) = self.s.units.iter().position(|u| u.alive() && self.s.controls(u.seat) && u.selected)
+        {
             start = index + 1
         }
         let mut choices =
             self.s.units.iter().enumerate().cycle().skip(start).take(self.s.units.len()).filter(|(_, u)| {
-                u.selectable()
+                u.alive()
+                    && self.s.controls(u.seat)
                     && !u.hero()
                     && !u.hold
                     && u.goal.is_none()

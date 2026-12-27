@@ -6,14 +6,14 @@ const WYRM_TURN: f32 = 5.;
 
 impl Sim {
     pub(super) fn raise(&mut self, r: &Rules, p: P, v: Rank) {
-        let lv = self.s.leader.skills[1] - 1;
+        let lv = self.s.seats[self.s.acting].leader.skills[1] - 1;
         let take = v.count.min(MAX_BODIES.saturating_sub(self.s.units.len()));
         let mut living: Vec<_> = self
             .s
             .units
             .iter()
             .enumerate()
-            .filter(|(_, u)| u.k == GHOUL && u.alive())
+            .filter(|(_, u)| u.seat == self.s.acting && u.k == GHOUL && u.alive())
             .map(|(i, u)| (u.expiry, i))
             .collect();
         living.sort_unstable();
@@ -28,10 +28,10 @@ impl Sim {
         for j in 0..take {
             let angle = start + TAU * j as f32 / take as f32;
             let Some(pos) = self.field.opening(p.along(angle, v.ring)) else { continue };
-            self.s.spawn(r, GHOUL, pos, false);
+            self.s.spawn(r, self.s.acting, GHOUL, pos, false);
             let u = self.s.units.last_mut().unwrap();
             u.rank = lv;
-            u.max = self.sheet.ghoul[lv as usize].hp;
+            u.max = self.s.seats[self.s.acting].sheet.ghoul[lv as usize].hp;
             u.hp = u.max;
             u.yaw = angle;
             u.rise = self.s.step + ticks(v.rise);
@@ -40,20 +40,25 @@ impl Sim {
         }
     }
     pub(super) fn reap_ghouls(&mut self, r: &Rules) {
-        if self.s.hero != Some(UnitKind::FROST_KNIGHT) {
+        if self.s.seats[self.s.acting].hero != Some(UnitKind::FROST_KNIGHT) {
             return;
         }
         for i in 0..self.s.units.len() {
             let g = &mut self.s.units[i];
-            if g.k != GHOUL || g.expiry == 0 || g.alive() && g.expiry > self.s.step {
+            if g.seat != self.s.acting || g.k != GHOUL || g.expiry == 0 || g.alive() && g.expiry > self.s.step {
                 continue;
             }
             g.expiry = 0;
             g.hp = 0.;
             let p = g.pos;
-            let v = self.s.kit.mods.rank(RAISE, r.champion.spells[RAISE].ranks[g.rank as usize]);
+            let v = self.s.seats[self.s.acting].kit.mods.rank(RAISE, r.champion.spells[RAISE].ranks[g.rank as usize]);
             let stun = if self.s.relic(MARROW) { r.stores.legends[MARROW].dur } else { 0. };
-            let s = Strike { summon: true, stun, chill: v.burst_slow, ..Strike::magic(r, v.burst * self.sheet.summon) };
+            let s = Strike {
+                summon: true,
+                stun,
+                chill: v.burst_slow,
+                ..Strike::magic(r, v.burst * self.s.seats[self.s.acting].sheet.summon)
+            };
             let kills = self.area(r, p, v.burst_r, s);
             self.s.cue("ghoulBurst", p, p, v.burst_r, 0.82);
             self.souls(r, kills);
@@ -61,7 +66,7 @@ impl Sim {
     }
     pub(super) fn souls(&mut self, r: &Rules, n: u32) {
         let cap = &r.champion.summon.souls;
-        let h = &mut self.s.leader;
+        let h = &mut self.s.seats[self.s.acting].leader;
         let stacks = h.souls / cap.per;
         h.souls = h.souls.saturating_add(n).min(cap.per * cap.max);
         if h.souls / cap.per != stacks {
@@ -72,7 +77,7 @@ impl Sim {
     }
     pub(super) fn dragon(&mut self, r: &Rules) {
         let t = self.s.step;
-        let mut w = self.s.leader.dragon;
+        let mut w = self.s.seats[self.s.acting].leader.dragon;
         if w.until <= t {
             return;
         }
@@ -80,8 +85,8 @@ impl Sim {
         if t - w.born < ticks(v.arrive) {
             return;
         }
-        let anchor = self.s.leader.p;
-        let prey = self.near.nearest(&self.s.units, anchor, v.leash, 0., false);
+        let anchor = self.s.seats[self.s.acting].leader.p;
+        let prey = self.near.nearest(&self.s.units, anchor, v.leash, 0., self.s.teams.foes(self.s.acting));
         let q = prey.map_or_else(
             || anchor.along(std::f32::consts::FRAC_PI_2 - t as f32 * DT * 0.65, 4.2),
             |j| self.s.units[j].pos,
@@ -108,21 +113,21 @@ impl Sim {
             w.shot = t;
             self.breathe(r, w.pos, q, v);
             let k = &r.champion.perks.wyrm_storm;
-            if self.sheet.has(Perk::WyrmStorm)
+            if self.s.seats[self.s.acting].sheet.has(Perk::WyrmStorm)
                 && k.targets > 1
                 && let Some(next) = self.second_target(q, v.range, j)
             {
                 self.breathe(r, w.pos, self.s.units[next].pos, v);
             }
         }
-        self.s.leader.dragon = w;
+        self.s.seats[self.s.acting].leader.dragon = w;
     }
     pub(super) fn second_target(&self, p: P, range: f32, skip: usize) -> Option<usize> {
         let mut best = range * range;
         let mut target = None;
         self.near.visit(p, range, |j| {
             let u = &self.s.units[j];
-            if skip != j && !u.ally() && u.alive() && u.pos.dist2(p) <= best {
+            if skip != j && self.s.teams.hostile(self.s.acting, u.seat) && u.alive() && u.pos.dist2(p) <= best {
                 best = u.pos.dist2(p);
                 target = Some(j);
             }
@@ -131,13 +136,13 @@ impl Sim {
         target
     }
     fn breathe(&mut self, r: &Rules, p: P, q: P, v: Rank) {
-        let d = self.sheet.stats;
+        let d = self.s.seats[self.s.acting].sheet.stats;
         let k = &r.champion.perks.wyrm_storm;
         let crit = self.s.rand() < d.crit * r.champion.summon.inherit.crit;
         let bonus = d.damage * r.champion.summon.wyrm_hero_dmg;
-        let raw = (v.dmg * self.sheet.amp[4] + bonus) * self.sheet.summon;
+        let raw = (v.dmg * self.s.seats[self.s.acting].sheet.amp[4] + bonus) * self.s.seats[self.s.acting].sheet.summon;
         let power = if crit { raw * d.mul } else { raw };
-        let stun = v.stun + if self.sheet.has(Perk::WyrmStorm) { k.stun_add } else { 0. };
+        let stun = v.stun + if self.s.seats[self.s.acting].sheet.has(Perk::WyrmStorm) { k.stun_add } else { 0. };
         let kills = self.area(r, q, v.r, Strike { summon: true, chill: v.slow, stun, ..Strike::new(r, WYRM, power) });
         self.souls(r, kills);
         if self.s.relic(DRAKE) {

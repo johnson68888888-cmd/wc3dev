@@ -14,7 +14,7 @@ impl View {
     fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
         let tick = g.s.step;
         let pos = u.pos;
-        let visible = u.ally() || g.s.visible(pos);
+        let visible = g.s.teams.shares_sight(g.s.acting, u.seat) || g.s.visible(pos);
         let base = g.height(pos) + g.support(r, u);
         if u.alive() && perch == 0. {
             self.survey.actors.push(g.capsule(r, u, base, visible))
@@ -34,7 +34,7 @@ impl View {
             (if u.k == crate::war::HAMMER { u.yaw - std::f32::consts::FRAC_PI_2 } else { u.yaw + d.yaw }).sin_cos();
         let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
         if u.hero() {
-            sc *= g.avatar_scale(r);
+            sc *= g.avatar_scale(r, u.seat);
         }
         let elapsed = (tick - u.swing) as f32 * DT;
         let pose = if !u.alive() {
@@ -95,12 +95,12 @@ impl View {
                 pos.1,
                 u.hp / u.max,
                 if u.selected { (d.body * 1.55).max(1.) } else { 0. },
-                if u.ally() { sc } else { -sc },
+                if g.s.friendly(u.seat) { sc } else { -sc },
                 d.height * sc,
             ]);
         }
         if !u.asleep {
-            self.dots.extend_from_slice(&[pos.0, pos.1, u.ally() as u8 as f32]);
+            self.dots.extend_from_slice(&[pos.0, pos.1, g.s.friendly(u.seat) as u8 as f32]);
         }
     }
     pub fn pack(&mut self, g: &Sim, r: &Rules) {
@@ -119,7 +119,7 @@ impl View {
         }
         for b in &g.s.sites {
             for j in 0..b.crew.len() {
-                let (u, y) = b.sentry(r, &g.s.tech, j);
+                let (u, y) = b.sentry(r, &g.s.seats[b.seat].tech, j);
                 self.actor(g, r, &u, y);
             }
         }
@@ -182,14 +182,15 @@ impl Sim {
         let sites: Vec<_> = s
             .sites
             .iter()
+            .filter(|b|s.teams.shares_sight(s.acting,b.seat)||s.visible(b.p))
             .map(|b| {
-                let d=b.spec(r,&s.tech);
+                let d=b.spec(r,&s.seats[b.seat].tech);
                 let progress = 1. - b.left as f32 / b.time(d,r) as f32;
                 let crew: Vec<_> = b.crew.iter().map(|u| json!([u.k, u.hp, u.max, u.score])).collect();
                 let train = b.queue.first().map_or(0., |k| b.trained as f32 / r.preset.build_ticks(r.units[*k].seconds) as f32);
-                json!({"id":b.id,"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
-   "tier":s.tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.tech),"seats":s.tech.seats(r,b.k),"crew":crew,
-   "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.tech.busy(b.id),
+                json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
+   "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
+   "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
    "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len()})
             })
             .collect();
@@ -205,7 +206,7 @@ impl Sim {
                 continue;
             }
             groups.include(self, r, u);
-            if !u.ally() && !u.asleep && !crate::war::lord(u.k) {
+            if s.enemy(u.seat) && !u.asleep && !crate::war::lord(u.k) {
                 foes += 1
             }
             if u.selected {
@@ -218,11 +219,13 @@ impl Sim {
                 n += 1;
             }
         }
-        let mut panel = json!({"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":s.gold,"wood":s.wood,
-   "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":s.kills,"deaths":s.deaths,
-   "vision":s.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
-        let extra = json!({"orders":groups.show(s,n),"contracts":s.recruitment(r),"outposts":s.outposts(r),"cargo":s.kit.revision,"picking":s.kit.pending,"shop":s.trading(r),"belt":s.kit.belt,"item_cd":s.kit.ready,"haste":s.kit.haste,"double":s.kit.double,
-   "tech":s.tech,"bonus":s.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":s.hero,"xp":s.leader.xp,"leader":s.champion_info(r,&self.sheet),"cues":s.cues.iter().filter(|c|s.visible(c.p)||s.visible(c.q)).collect::<Vec<_>>(),"ancients":s.ancient_info(r),"dragon":s.leader.dragon});
+        let viewer = &s.seats[s.acting];
+        let home = s.centre();
+        let mut panel = json!({"seat":s.acting,"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.wave.start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.wave.number,"next":s.wave.next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
+   "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":s.selected,"kills":viewer.kills,"deaths":viewer.deaths,
+   "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.wave.direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
+        let extra = json!({"orders":groups.show(s,n),"contracts":s.recruitment(r),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
+   "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"cues":s.cues.iter().filter(|c|s.visible(c.p)||s.visible(c.q)).collect::<Vec<_>>(),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
         }

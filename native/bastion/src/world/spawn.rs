@@ -156,7 +156,7 @@ impl Sim {
                 } else {
                     UnitKind::WALKERS[(self.s.rand() > 0.5) as usize]
                 };
-                self.s.spawn(r, k, p, true);
+                self.s.spawn(r, self.s.raider(), k, p, true);
                 amount += 1;
             }
         }

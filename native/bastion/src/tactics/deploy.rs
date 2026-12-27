@@ -13,41 +13,45 @@ pub(super) struct Placement {
     pub queued: bool,
 }
 impl Sim {
-    pub fn order_point(&mut self, r: &Rules, p: P, kind: Intent, queued: bool) -> Answer {
+    pub fn order_point(&mut self, r: &Rules, p: P, kind: Intent, queued: bool, ids: Option<Vec<u32>>) -> Answer {
         if !self.s.inside(p) || kind == Intent::Focus {
             return Err("请指定地图中的位置");
         }
         let at = self.approach(r, p).ok_or("无法到达")?;
-        if let Some(i) = self.selected() {
+        if ids.is_none()
+            && let Some(i) = self.selected()
+        {
             if kind != Intent::Move || r.buildings[self.s.sites[i].k].train.is_empty() {
                 return Err("请先选中部队");
             }
             self.s.sites[i].rally = Some(at);
             return Ok(());
         }
+        let units = self.unit_indices(ids)?;
         if kind == Intent::Move
             && !queued
             && let Some(id) = self.entrance(r, p)
         {
-            return self.garrison(r, id);
+            return self.garrison(r, id, &units);
         }
         let portal = if kind == Intent::Move { self.s.portal_at(r, p) } else { 0 };
-        self.issue(r, Placement { kind, at, mark: 0, queued }, portal)
+        self.issue(r, Placement { kind, at, mark: 0, queued }, portal, &units)
     }
-    pub fn concentrate(&mut self, r: &Rules, id: u32, queued: bool) -> Answer {
+    pub fn concentrate(&mut self, r: &Rules, id: u32, queued: bool, ids: Option<Vec<u32>>) -> Answer {
         let u = self
             .s
             .units
             .iter()
-            .find(|u| u.alive() && !u.ally() && u.id == id && self.s.visible(u.pos))
+            .find(|u| u.alive() && self.s.enemy(u.seat) && u.id == id && self.s.visible(u.pos))
             .ok_or("目标已脱离视野")?;
-        self.issue(r, Placement { kind: Intent::Focus, at: u.pos, mark: u.id, queued }, 0)
+        self.issue(r, Placement { kind: Intent::Focus, at: u.pos, mark: u.id, queued }, 0, &self.unit_indices(ids)?)
     }
-    fn formation(&self, r: &Rules, a: &Placement) -> Result<(Vec<Member>, P), &'static str> {
+    fn formation(&self, r: &Rules, a: &Placement, units: &[usize]) -> Result<(Vec<Member>, P), &'static str> {
         let mut members = Vec::new();
         let mut center = P::default();
         let mut room = false;
-        for (index, u) in self.s.units.iter().enumerate().filter(|(_, u)| u.alive() && u.ally() && u.selected) {
+        for &index in units {
+            let u = &self.s.units[index];
             let plan = self.s.tactics.plans.get(&u.id).filter(|_| a.queued);
             let start = plan.map_or(u.pos, Plan::end);
             room |= plan.is_none_or(|p| p.queue.len() < r.soldier.queue_cap);
@@ -63,8 +67,8 @@ impl Sim {
         let n = members.len() as f32;
         Ok((members, P(center.0 / n, center.1 / n)))
     }
-    fn issue(&mut self, r: &Rules, a: Placement, portal: u16) -> Answer {
-        let (mut members, center) = self.formation(r, &a)?;
+    fn issue(&mut self, r: &Rules, a: Placement, portal: u16, units: &[usize]) -> Answer {
+        let (mut members, center) = self.formation(r, &a, units)?;
         let (sin, cos) = center.aim(a.at).sin_cos();
         let origin = self.landing(center, a.at);
         let cols = (members.len() as f32).sqrt().ceil() as usize;
@@ -104,7 +108,7 @@ impl Sim {
                 continue;
             }
             if u.hero() {
-                self.s.kit.pending = 0
+                self.s.seats[u.seat].kit.pending = 0
             }
             let back = Way { kind: Intent::Patrol, anchor: origin, slot: m.start, ..Way::default() };
             let mut plan = Plan { current: way, back, ..Default::default() };
@@ -114,7 +118,7 @@ impl Sim {
         Ok(())
     }
     fn landing(&self, p: P, fallback: P) -> P {
-        if self.s.inside(p) && self.field.pass(p, true) {
+        if self.s.inside(p) && self.field.pass(p, self.s.acting) {
             return p;
         }
         if self.s.inside(p)

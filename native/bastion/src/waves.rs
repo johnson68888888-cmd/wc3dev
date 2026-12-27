@@ -82,63 +82,76 @@ impl Sim {
             UnitKind::WALKERS[(self.s.rand() > 0.5) as usize]
         };
         let at = self.field.opening(p).unwrap_or(p);
-        if self.s.units.len() < MAX_BODIES {
-            self.s.spawn(r, k, at, false)
+        if self.s.units.len() < MAX_BODIES && self.s.can_arrive(r, self.s.raider(), k) {
+            self.s.spawn(r, self.s.raider(), k, at, false)
         }
     }
     pub fn losses(&mut self, r: &Rules) {
-        if self.s.sites[0].hp <= 0. {
-            self.s.end = -1;
+        if self.s.resolve_bases() {
             return;
         }
-        for i in (1..self.s.sites.len()).rev() {
+        if self.s.seats.0.iter().any(|s| s.eliminated) {
+            self.eliminate()
+        }
+        for i in (0..self.s.sites.len()).rev() {
             if self.s.sites[i].hp > 0. {
                 continue;
             }
             self.release_crew(r, i, None);
             let b = self.s.sites.remove(i);
-            self.s.tech.jobs.retain(|j| j.site != b.id);
+            self.s.seats[b.seat].tech.jobs.retain(|j| j.site != b.id);
             if b.id == self.s.selected {
                 self.s.selected = 0;
             }
             self.changed = true;
             self.sound |= 1 << 5;
-            if b.k == Building::HOUSE {
-                let n = if self.s.tech.active(crate::research::MILITIA) || self.s.tech.level(Building::HOUSE) > 0 {
+            if b.k == Building::HOUSE && self.s.mode.waves.is_some() {
+                let n = if self.s.seats[b.seat].tech.active(crate::research::MILITIA)
+                    || self.s.seats[b.seat].tech.level(Building::HOUSE) > 0
+                {
                     r.build.manor_zombies
                 } else {
                     r.build.house_zombies
                 };
                 for j in 0..n {
                     let a = j as f32 * 2.4;
-                    self.s.spawn(r, UnitKind::WALKER, b.p.offset(a.cos(), a.sin()), false);
+                    self.s.spawn(r, self.s.raider(), UnitKind::WALKER, b.p.offset(a.cos(), a.sin()), false);
                 }
             }
         }
-        self.reward_kills(r);
+        self.s.assign_credit();
+        self.each_commander(r, Self::reward_kills);
         let mut live = false;
+        let foes = crate::seats::members(self.s.teams.bases)
+            .filter(|&s| !self.s.seats[s].eliminated)
+            .fold(0, |m, id| m | self.s.teams.foes(id));
         let width = self.s.width();
         self.s.units.retain_mut(|u| {
             if u.alive() {
-                if !u.ally() && !u.asleep && u.camp == 0 {
+                if u.seat.in_set(foes) && !u.asleep && u.camp == 0 {
                     live = true
                 }
                 return true;
             }
             if u.age == 0 {
-                if u.ally() {
-                    self.s.deaths += 1
-                } else {
-                    self.s.kit.loot_roll(
-                        r,
-                        if u.camp == 0 { crate::gear::source(u.k) } else { r.units[u.k].spoils.max(2) },
-                        (u.pos, width),
-                        self.s.step,
-                        self.s.wave.number,
-                        self.s.hero.map(|h| h.hero_slot()),
-                    );
-                    self.s.kills += 1;
-                    self.s.gold += r.units[u.k].gold;
+                self.s.seats[u.seat].deaths += 1;
+                if let Some(id) = u.credit
+                    && self.s.teams.hostile(id, u.seat)
+                {
+                    let owner = &mut self.s.seats[id];
+                    owner.kills += 1;
+                    if self.s.teams.guided(id) && !self.s.teams.guided(u.seat) {
+                        let source = if u.camp == 0 { crate::gear::source(u.k) } else { r.units[u.k].spoils.max(2) };
+                        owner.kit.loot_roll(
+                            r,
+                            source,
+                            (u.pos, width),
+                            self.s.step,
+                            self.s.wave.number,
+                            owner.hero.map(|h| h.hero_slot()),
+                        );
+                        owner.gold = (owner.gold + r.units[u.k].gold).min(99_999_999);
+                    }
                 }
                 self.sound |= 1 << 9;
             }
@@ -157,13 +170,14 @@ impl Sim {
             }
             return;
         }
-        if r.final_wave(self.s.wave.number)
+        if self.s.mode.victory == crate::seats::Victory::SurviveWaves
+            && r.final_wave(self.s.wave.number)
             && self.s.wave.remaining == 0
             && self.s.wave.extra.is_empty()
             && self.s.wave.king_at == 0
             && !live
         {
-            self.s.end = 1
+            self.s.survive()
         }
     }
 }

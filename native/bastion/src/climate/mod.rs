@@ -29,7 +29,7 @@ impl State {
         self.weather(r).sight
             * if !self.night(r) {
                 1.
-            } else if self.tech.active(BEACON) {
+            } else if self.seats[self.acting].tech.active(BEACON) {
                 r.studies.fx.beacon.sight
             } else {
                 r.climate.night.sight
@@ -40,7 +40,7 @@ impl State {
     }
     pub fn lit(&self, r: &Rules, p: P) -> bool {
         self.sites.iter().any(|b| {
-            let d = self.tech.design(r, b.k);
+            let d = self.seats[b.seat].tech.design(r, b.k);
             b.ready() && d.light && b.p.dist2(p) <= d.sight.powi(2)
         }) || self.land.flame.contains_key(&p.cell())
     }
@@ -51,7 +51,7 @@ impl State {
 }
 impl Sim {
     pub fn aim_at(&self, r: &Rules, p: P, range: f32, min: f32) -> Option<usize> {
-        let goal = self.near.nearest(&self.s.units, p, range, min, false)?;
+        let goal = self.near.nearest(&self.s.units, p, range, min, self.s.teams.foes(self.s.acting))?;
         let radius = range * self.s.sight(r);
         let pos = self.s.units[goal].pos;
         if (p.dist2(pos) <= radius * radius || self.s.lit(r, pos)) && self.clear_shot(r, p, pos) {
@@ -62,7 +62,7 @@ impl Sim {
         self.near.visit(p, range, |j| {
             let u = &self.s.units[j];
             let d = p.dist2(u.pos);
-            if !u.ally()
+            if self.s.teams.hostile(self.s.acting, u.seat)
                 && u.alive()
                 && d <= best
                 && d >= min * min
@@ -108,7 +108,7 @@ impl crate::view::View {
                 add(b.p, r.buildings[BRAZIER].height - 0.28, 1.15, 0.88, 1.)
             }
             if b.ready() && g.s.land.flame.contains_key(&b.p.cell()) {
-                let d = g.s.tech.design(r, b.k);
+                let d = g.s.seats[b.seat].tech.design(r, b.k);
                 add(b.p, d.height * 0.55, d.height * 1.22, d.width as f32, 1.);
             }
         }

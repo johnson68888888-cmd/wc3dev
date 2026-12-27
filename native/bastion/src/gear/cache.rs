@@ -124,9 +124,9 @@ impl Modifiers {
 impl State {
     pub fn refresh_gear(&mut self, r: &Rules) {
         let mut m = Modifiers::default();
-        if let Some(k) = self.hero {
-            for g in self.kit.slots[..WORN].iter().flatten() {
-                m.wear(r, &self.kit, g, k.hero_slot())
+        if let Some(k) = self.seats[self.acting].hero {
+            for g in self.seats[self.acting].kit.slots[..WORN].iter().flatten() {
+                m.wear(r, &self.seats[self.acting].kit, g, k.hero_slot())
             }
             if m.sets[0] >= 2 {
                 m.add(6, r.stores.sets[0].crit)
@@ -135,6 +135,6 @@ impl State {
                 m.interval /= 1. + r.stores.sets[2].haste
             }
         }
-        self.kit.mods = m;
+        self.seats[self.acting].kit.mods = m;
     }
 }

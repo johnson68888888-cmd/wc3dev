@@ -51,7 +51,7 @@ func update(view,t:float)->void:
  if not visible:return
  for mat in ink:mat.set_shader_parameter("seconds",t)
  var middle:=Vector2i((view.focus/12.).round())*12
- var key:int=view.current.sites.size()*100000+view.current.sites[-1].id
+ var key:int=0 if view.current.sites.is_empty() else view.current.sites.size()*100000+view.current.sites[-1].id
  if middle==last and before==key:return
  last=middle
  before=key

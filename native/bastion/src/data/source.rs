@@ -112,7 +112,7 @@ impl<'de> Deserialize<'de> for Unique {
         d.deserialize_any(Check)
     }
 }
-const TABLES: &[&str] = &["units", "buildings", "presets", "waves", "rules", "maps", "formation"];
+const TABLES: &[&str] = &["units", "buildings", "presets", "waves", "rules", "maps", "formation", "modes"];
 fn rows(root: &Path, table: &str, path: &Path, out: &mut BTreeMap<(String, String), Row>) -> Result<(), String> {
     let bytes = read(root, path, 4 * 1024 * 1024)?;
     let text = std::str::from_utf8(&bytes).map_err(|e| format!("{}:1 {e}", path.display()))?;

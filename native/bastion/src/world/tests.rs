@@ -11,7 +11,7 @@ fn every_deployed_map_accepts_its_recommendation_and_all_directions() {
         assert_eq!(g.s.trees.len(), entry.trunks);
         assert_eq!(g.s.centre(), entry.home);
         assert!(g.s.units.iter().all(|u| g.field.free(u.pos)));
-        assert!(g.s.units.iter().filter(|u| !u.ally()).count() > 40);
+        assert!(g.s.units.iter().filter(|u| u.seat != g.s.acting).count() > 40);
         for side in 0..4 {
             let row = g.field.lanes.row(side);
             assert!(!row.is_empty(), "{} missing direction {side}", entry.id);
@@ -34,7 +34,7 @@ fn every_deployed_map_accepts_its_recommendation_and_all_directions() {
         for (j, a) in board.tiles.iter().enumerate() {
             if matches!(a[0], CLIFF | LAKE) {
                 let p = P::from_tile(j, entry.n);
-                assert!(!g.field.free(p) && !g.field.pass(p, true));
+                assert!(!g.field.free(p) && !g.field.pass(p, g.s.acting));
             }
         }
     }
@@ -87,7 +87,7 @@ fn fog_explores_then_hides_actual_units_and_tracks_terrain() {
     g.s.units.retain(|u| u.id == scout || u.camp != 0);
     let p = g.field.lanes.row(0)[0];
     assert!(!g.s.visible(p) && g.s.visible(cc));
-    g.s.spawn(&r, UnitKind::WALKER, p, true);
+    g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, p, true);
     let mut v = crate::view::View::default();
     v.pack(&g, &r);
     assert!(v.batches[10].is_empty());
@@ -104,7 +104,7 @@ fn fog_explores_then_hides_actual_units_and_tracks_terrain() {
     assert!(g.restore(&r, &save));
     assert!(before == g.map_pixels(&r, &[]));
     g.expedition(&r, key, cc, 1., false, 1).unwrap();
-    assert!(g.s.eyes.mask.is_empty() && g.s.visible(p));
+    assert!(g.s.seats[g.s.acting].eyes.mask.is_empty() && g.s.visible(p));
 }
 #[test]
 fn cliff_height_and_actual_tree_cover_affect_shots() {

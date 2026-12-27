@@ -18,7 +18,7 @@ struct Contacts {
     actor: [u32; 4],
 }
 pub struct Nearby {
-    pub cloaked: u32,
+    pub cloaked: [u32; crate::seats::CAPACITY],
     pub sleeping: bool,
     cells: Vec<Cell>,
     order: Vec<u32>,
@@ -35,7 +35,7 @@ fn cell(p: P) -> usize {
 impl Default for Nearby {
     fn default() -> Self {
         Self {
-            cloaked: 0,
+            cloaked: Default::default(),
             sleeping: false,
             cells: vec![Cell::default(); BIN * BIN],
             order: vec![],
@@ -58,7 +58,7 @@ impl Nearby {
             self.sleeping |= u.asleep;
             let c = &mut self.cells[cell(u.pos)];
             c.end += 1;
-            c.mask |= 1 << u.side;
+            c.mask |= u.seat.bit();
         }
         let mut end = 0;
         for c in &mut self.cells {
@@ -106,12 +106,12 @@ impl Nearby {
             true
         })
     }
-    pub fn nearest(&self, units: &[Body], p: P, range: f32, min: f32, ally: bool) -> Option<usize> {
+    pub fn nearest(&self, units: &[Body], p: P, range: f32, min: f32, mask: u16) -> Option<usize> {
         let mut best = range * range;
         let mut out = None;
-        self.matching(p, range, if best <= 0.01 { u16::MAX } else { 1 << u16::from(!ally) }, |j| {
+        self.matching(p, range, if best <= 0.01 { u16::MAX } else { mask }, |j| {
             let u = &units[j];
-            if u.ally() == ally && u.alive() && u.id != self.cloaked {
+            if u.seat.in_set(mask) && u.alive() && u.id != self.cloaked[u.seat.index()] {
                 let d = p.dist2(u.pos);
                 if d <= best && d >= min * min {
                     best = d;

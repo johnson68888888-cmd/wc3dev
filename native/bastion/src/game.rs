@@ -6,7 +6,6 @@ pub struct Sim {
     pub keys: std::sync::Arc<crate::kinds::Keys>,
     pub timings: crate::timing::Timing,
     pub s: State,
-    pub sheet: crate::hero::Sheet,
     pub field: Field,
     pub near: Nearby,
     pub changed: bool,
@@ -28,33 +27,37 @@ impl Sim {
         if heavy {
             self.stress(r)
         } else {
-            for i in 0..r.preset.start_rangers {
-                self.s.spawn(r, UnitKind::RANGER, P(i as f32 - 1., r.distance), false);
+            for seat in crate::seats::members(self.s.teams.bases) {
+                let home = self.s.mode.slot(seat).spawn.offset(-0.5, -0.5);
+                for i in 0..r.preset.start_rangers {
+                    let p = home.offset(i as f32 - 1., r.distance);
+                    self.s.spawn(r, seat, UnitKind::RANGER, p, false);
+                }
             }
-            self.sleepers(r);
+            if self.s.mode.waves.is_some() {
+                self.sleepers(r);
+            }
         }
         self.near.rebuild(&self.s.units);
         self.changed = false;
     }
     pub fn seed(&mut self, r: &Rules, seed: u32, difficulty: f32, heavy: bool) {
         self.keys.clone_from(&r.keys);
-        self.sheet = Default::default();
+        let mode = r.mode.clone();
         self.s = State {
+            acting: mode.viewer(),
+            teams: crate::seats::Teams::new(&mode),
+            mode,
             rng: seed.max(1),
             difficulty,
-            gold: r.preset.start_gold,
-            wood: r.preset.start_wood,
             heavy,
             ..State::default()
         };
         self.flashes.clear();
         self.sound = 0;
         self.s.land.seed = seed;
-        self.s.kit.seed(seed);
         self.s.wave.next = r.first * HZ;
-        let id = self.s.next();
-        self.s.sites.push(Site { id, k: CC, p: P(0.5, 0.5), hp: r.buildings[CC].hp, ..Site::default() });
-        self.s.selected = id;
+        self.seed_seats(r, seed);
     }
     pub fn trial(&mut self, r: &Rules, k: UnitKind) {
         self.start(r, 11, 1., false);
@@ -65,11 +68,11 @@ impl Sim {
         self.s.units.clear();
         self.s.selected = 0;
         let p = P(0., 12.);
-        self.s.spawn(r, k, p, false);
+        self.s.spawn(r, self.s.acting, k, p, false);
         self.hero_spawned(r, k);
-        self.s.leader.level = 10;
-        self.s.leader.xp = *r.champion.xp_to.last().unwrap();
-        self.s.leader.skills = [1, 1, 1, 1, 2];
+        self.s.seats[self.s.acting].leader.level = 10;
+        self.s.seats[self.s.acting].leader.xp = *r.champion.xp_to.last().unwrap();
+        self.s.seats[self.s.acting].leader.skills = [1, 1, 1, 1, 2];
         self.recalculate(r, true);
         self.s.units[0].selected = true;
         self.s.units[0].yaw = 0.;
@@ -84,7 +87,7 @@ impl Sim {
                     1 | 3 => UnitKind::RUNNER,
                     _ => UnitKind::WALKERS[j % 2],
                 };
-                self.s.spawn(r, foe, q, false);
+                self.s.spawn(r, self.s.raider(), foe, q, false);
             }
         }
         self.near.rebuild(&self.s.units);
@@ -116,13 +119,13 @@ impl Sim {
                     UnitKind::WALKERS[(self.s.rand() > 0.5) as usize]
                 };
                 if self.field.free(p) {
-                    self.s.spawn(r, k, p, true)
+                    self.s.spawn(r, self.s.raider(), k, p, true)
                 }
             }
         }
     }
     fn stress(&mut self, r: &Rules) {
-        for (count, inside, width) in [(4000, 20., 13.), (10000, 36., 20.)] {
+        for (seat, count, inside, width) in [(self.s.acting, 4000, 20., 13.), (self.s.raider(), 10000, 36., 20.)] {
             for i in 0..count {
                 let a = i as f32 * 2.3999631;
                 let radius = inside + width * i as f32 / count as f32;
@@ -136,7 +139,7 @@ impl Sim {
                 } else {
                     UnitKind::WALKERS[i % 2]
                 };
-                self.s.spawn(r, k, self.field.opening(q).unwrap_or(q), false);
+                self.s.spawn(r, seat, k, self.field.opening(q).unwrap_or(q), false);
             }
         }
     }
@@ -147,15 +150,19 @@ impl Sim {
         self.timings.begin(self.s.step + 1);
         self.s.step += 1;
         self.s.cues.retain(|c| self.s.step - c.start < c.life + c.tail());
-        self.research_step(r);
-        self.production(r);
+        self.think(r);
+        self.each_commander(r, Self::research_step);
+        self.each_commander(r, Self::production);
+        self.s.finance(r);
         self.timings.mark(0);
         if self.changed {
             self.field.rebuild(&self.s, r);
             self.changed = false
         }
         self.timings.mark(1);
-        self.wave_clock(r);
+        if self.s.mode.waves.is_some() {
+            self.wave_clock(r);
+        }
         self.timings.mark(2);
         self.near.rebuild(&self.s.units);
         self.timings.mark(3);
@@ -163,11 +170,13 @@ impl Sim {
         self.timings.mark(4);
         self.fire_step(r);
         self.timings.mark(5);
-        self.hero_step(r);
+        self.each_commander(r, Self::hero_step);
         self.timings.mark(6);
-        self.site_step(r);
+        self.each_commander(r, Self::site_step);
         self.timings.mark(7);
-        self.near.cloaked = if self.s.leader.wind > self.s.step { self.s.leader.id } else { 0 };
+        for (i, s) in self.s.seats.0.iter().enumerate() {
+            self.near.cloaked[i] = if s.leader.wind > self.s.step { s.leader.id } else { 0 };
+        }
         self.advance_orders(r);
         self.timings.mark(8);
         self.wild_step(r);
@@ -178,11 +187,11 @@ impl Sim {
         self.timings.mark(11);
         self.march(r);
         self.timings.mark(12);
-        self.hero_after_step(r);
+        self.each_commander(r, Self::hero_after_step);
         self.timings.mark(13);
         self.losses(r);
         self.timings.mark(14);
-        self.step_pickup(r);
+        self.each_commander(r, Self::step_pickup);
         self.timings.mark(15);
         self.admit_crew(r);
         self.timings.mark(16);

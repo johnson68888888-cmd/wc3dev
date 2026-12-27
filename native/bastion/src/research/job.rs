@@ -2,7 +2,7 @@
 use super::*;
 impl Sim {
     fn study_site(&self, r: &Rules, key: usize, requested: Option<u32>) -> Result<u32, &'static str> {
-        let tech = &self.s.tech;
+        let tech = &self.s.seats[self.s.acting].tech;
         let d = r.studies.subjects.get(key).ok_or("未知研究项目")?;
         let (gold, wood, _) = tech.price(r, key).ok_or("已完成")?;
         if tech.jobs.iter().any(|j| j.topic == key) {
@@ -13,14 +13,18 @@ impl Sim {
         }
         if key >= PROJECT {
             let next = &r.designs[d.place][tech.level(d.place)];
-            if next.needs.iter().any(|k| !self.s.sites.iter().any(|b| b.k == *k && b.ready())) {
+            if next
+                .needs
+                .iter()
+                .any(|k| !self.s.sites.iter().any(|b| b.seat == self.s.acting && b.k == *k && b.ready()))
+            {
                 return Err("需要建成兵营");
             }
         }
         let mut available = None;
         let mut reason = "需要先建造";
         for b in &self.s.sites {
-            if b.k != d.place || !b.ready() || requested.is_some_and(|id| b.id != id) {
+            if b.seat != self.s.acting || b.k != d.place || !b.ready() || requested.is_some_and(|id| b.id != id) {
                 continue;
             }
             if key < PROJECT && (tech.busy(b.id) || !b.queue.is_empty()) {
@@ -32,20 +36,21 @@ impl Sim {
             }
         }
         let id = available.ok_or(reason)?;
-        if self.s.gold < gold || self.s.wood < wood {
+        if self.s.seats[self.s.acting].gold < gold || self.s.seats[self.s.acting].wood < wood {
             return Err("资源不足");
         }
         Ok(id)
     }
     pub fn research(&mut self, r: &Rules, key: usize, pick: Option<u8>, requested: Option<u32>) -> Answer {
         let site = self.study_site(r, key, requested)?;
-        let tech = &mut self.s.tech;
+        let owner = &mut self.s.seats[self.s.acting];
+        let tech = &mut owner.tech;
         if pick.is_some() != tech.choice(r, key) || pick.is_some_and(|n| n > 1) {
             return Err("请选择一项专精");
         }
         let (gold, wood, seconds) = tech.price(r, key).unwrap();
-        self.s.gold -= gold;
-        self.s.wood -= wood;
+        owner.gold -= gold;
+        owner.wood -= wood;
         tech.jobs.push(Job {
             site,
             topic: key,
@@ -59,14 +64,14 @@ impl Sim {
         Ok(())
     }
     pub fn cancel_research(&mut self, key: usize) -> Answer {
-        let i = self.s.tech.jobs.iter().position(|j| j.topic == key).ok_or("研究已经结束")?;
-        let j = self.s.tech.jobs.remove(i);
-        self.s.gold += j.gold;
-        self.s.wood += j.wood;
+        let i = self.s.seats[self.s.acting].tech.jobs.iter().position(|j| j.topic == key).ok_or("研究已经结束")?;
+        let j = self.s.seats[self.s.acting].tech.jobs.remove(i);
+        self.s.seats[self.s.acting].gold += j.gold;
+        self.s.seats[self.s.acting].wood += j.wood;
         Ok(())
     }
     pub fn academic_panel(&self, r: &Rules) -> String {
-        let tech = &self.s.tech;
+        let tech = &self.s.seats[self.s.acting].tech;
         let entries:Vec<Value>=(0..TOPICS).map(|k|{
    let available=self.study_site(r,k,None);
    let reason=available.err().unwrap_or_default();
@@ -86,18 +91,18 @@ impl Sim {
         json!({"entries":entries,"stats":tech.boost}).to_string()
     }
     pub fn research_step(&mut self, r: &Rules) {
-        if self.s.tech.jobs.is_empty() {
+        if self.s.seats[self.s.acting].tech.jobs.is_empty() {
             return;
         }
         let mut index = 0;
-        while index < self.s.tech.jobs.len() {
-            let job = self.s.tech.jobs[index];
+        while index < self.s.seats[self.s.acting].tech.jobs.len() {
+            let job = self.s.seats[self.s.acting].tech.jobs[index];
             if job.end > self.s.step {
                 index += 1;
                 continue;
             }
-            self.s.tech.jobs.remove(index);
-            if !self.s.sites.iter().any(|b| b.id == job.site && b.ready()) {
+            self.s.seats[self.s.acting].tech.jobs.remove(index);
+            if !self.s.sites.iter().any(|b| b.seat == self.s.acting && b.id == job.site && b.ready()) {
                 continue;
             }
             self.apply_study(r, job);
@@ -106,7 +111,7 @@ impl Sim {
     }
     fn apply_study(&mut self, r: &Rules, j: Job) {
         let key = j.topic;
-        let tech = &mut self.s.tech;
+        let tech = &mut self.s.seats[self.s.acting].tech;
         let place = r.studies.subjects[key].place;
         let old = tech.max_hp(r, place);
         let mult = tech.boost.wall;
@@ -117,15 +122,24 @@ impl Sim {
         tech.refresh(r);
         if key == ARMOR {
             for u in &mut self.s.units {
+                if u.seat != self.s.acting {
+                    continue;
+                }
                 tech.refresh_soldier(r, u)
             }
             for b in &mut self.s.sites {
+                if b.seat != self.s.acting {
+                    continue;
+                }
                 for u in &mut b.crew {
                     tech.refresh_soldier(r, u)
                 }
             }
         }
         for b in &mut self.s.sites {
+            if b.seat != self.s.acting {
+                continue;
+            }
             if !(key == FORT || key >= PROJECT && b.k == place) {
                 continue;
             }
@@ -134,7 +148,7 @@ impl Sim {
         }
         if key == 14 {
             for i in 0..self.s.sites.len() {
-                if self.s.sites[i].k == MILL {
+                if self.s.sites[i].seat == self.s.acting && self.s.sites[i].k == MILL {
                     self.s.sites[i].trees.clear();
                     self.s.sites[i].trees = self.claims(self.s.sites[i].p, r)
                 }

@@ -53,7 +53,7 @@ impl Sim {
     fn protected(&self, u: &Body) -> bool {
         u.k == KING
             || crate::war::lord(u.k)
-            || u.camp > 0 && self.s.frontier.garrisons.get(u.camp as usize - 1).is_some_and(|g| g.chief == u.id)
+            || u.camp > 0 && self.s.camps.get(u.camp as usize - 1).is_some_and(|g| g.chief == u.id)
     }
     pub(super) fn ancient_aura(&mut self, r: &Rules, a: &mut Ancient, b: Body) {
         let w = &r.wild;
@@ -63,11 +63,11 @@ impl Sim {
         self.near.visit(b.pos, radius, |j| {
             let u = &mut self.s.units[j];
             if u.alive()
-                && b.ally() != u.ally()
+                && self.s.teams.hostile(b.seat, u.seat)
                 && u.pos.dist2(b.pos) <= radius * radius
                 && u.k != KING
                 && !crate::war::lord(u.k)
-                && !(u.camp > 0 && self.s.frontier.garrisons.get(u.camp as usize - 1).is_some_and(|g| g.chief == u.id))
+                && !(u.camp > 0 && self.s.camps.get(u.camp as usize - 1).is_some_and(|g| g.chief == u.id))
             {
                 if fire && r.units[u.k].wild != FIRE {
                     let (seen, n) = a.heat.entry(u.id).or_default();
@@ -78,6 +78,7 @@ impl Sim {
                         let burn = (w.heat.flat + w.heat.fraction * u.max).min(u.hp);
                         u.wound(r, t, burn, false);
                         u.hit = t;
+                        u.credit = Some(b.seat);
                         u.asleep = false
                     }
                 } else if !fire {
@@ -100,7 +101,7 @@ impl Sim {
         }
         if kind == STAG && c.slot == 2 {
             let p = c.origin.along(c.yaw, c.run * ((age - d.contact) / d.dash).clamp(0., 1.));
-            if self.field.pass(p, b.ally()) {
+            if self.field.pass(p, b.seat) {
                 self.s.units[j].pos = p
             }
         }
@@ -113,7 +114,7 @@ impl Sim {
         let radius = if kind == FIRE { r.wild.forge.arena } else { r.wild.stag[0].far + 1. };
         self.near.visit(c.origin, radius, |i| {
             let u = &self.s.units[i];
-            if b.ally() != u.ally() && u.alive() {
+            if self.s.teams.hostile(b.seat, u.seat) && u.alive() {
                 let (x, z) = local(c.origin, c.yaw, u.pos);
                 if let Some(at) = r.wild.arrival(kind, c.slot, x, z, c.run)
                     && (at * HZ as f32).ceil() as u32 == t - c.start
@@ -135,8 +136,8 @@ impl Sim {
         let mut u = self.s.units[i];
         let (power, atk) = if kind == FIRE { (d.damage, w.magic) } else { (r.units[b.k].damage * d.mul, w.chaos) };
         let def = self.s.actor_spec(r, u.k);
-        let extra = if u.ally() { self.stats(r, &u).armor - def.armor } else { u.armor_extra(r, t) };
-        let factor = if u.ally() { self.s.guard_factor(r, &u) } else { 1. };
+        let extra = if self.s.teams.guided(u.seat) { self.stats(r, &u).armor - def.armor } else { u.armor_extra(r, t) };
+        let factor = if self.s.teams.guided(u.seat) { self.s.guard_factor(r, &u) } else { 1. };
         u.hit = t;
         u.asleep = false;
         u.wound(r, t, r.damage(power, atk, def, extra) * factor, false);
@@ -176,7 +177,7 @@ impl Sim {
         let steps = (by.abs() * 4.).ceil() as usize;
         for k in 1..=steps {
             let q = origin.along(yaw, by * k as f32 / steps as f32);
-            if !self.field.pass(q, u.ally()) {
+            if !self.field.pass(q, u.seat) {
                 break;
             }
             u.pos = q;

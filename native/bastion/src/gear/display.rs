@@ -14,8 +14,8 @@ impl Gear {
 }
 impl State {
     pub fn cargo(&self, r: &Rules) -> String {
-        let kit = &self.kit;
-        let kind = self.hero.unwrap_or(HERO).hero_slot();
+        let kit = &self.seats[self.acting].kit;
+        let kind = self.seats[self.acting].hero.unwrap_or(HERO).hero_slot();
         let slots: Vec<_> = kit.slots.iter().map(|g| g.as_ref().map(|v| v.details(r, kit, kind))).collect();
         let ground: Vec<_> = kit
             .drops

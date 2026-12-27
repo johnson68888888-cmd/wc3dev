@@ -154,7 +154,7 @@ func action(id:String)->void:
 
 func accepted_action(id:String)->void:
  if id=="home":
-  game.world.focus=Vector2(game.s.sites[0].x,game.s.sites[0].z)+Vector2(0.,1.35).rotated(-game.world.bearing)
+  game.world.focus=Vector2(game.s.home[0],game.s.home[1])+Vector2(0.,1.35).rotated(-game.world.bearing)
   aim()
  if id=="hero":
   if game.s.unit==null:ui.say("尚无可用英雄")

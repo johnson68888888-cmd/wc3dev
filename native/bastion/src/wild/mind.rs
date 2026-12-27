@@ -9,7 +9,7 @@ impl Sim {
             return;
         }
         let reach = if a.kind == FIRE { w.forge.reach } else { w.stag[0].far + 1. };
-        let Some(j) = self.near.nearest(&self.s.units, b.pos, reach, 0., !b.ally()) else { return };
+        let Some(j) = self.near.nearest(&self.s.units, b.pos, reach, 0., self.s.teams.foes(b.seat)) else { return };
         let p = self.s.units[j].pos;
         let yaw = b.pos.aim(p);
         let (slot, yaw, run) = if a.kind == FIRE {
@@ -35,19 +35,20 @@ impl Sim {
         let w = &r.wild;
         let yaw = b.pos.aim(p);
         let clear = self.clear_shot(r, b.pos, p);
-        if b.ally() && !clear {
+        if self.s.teams.guided(b.seat) && !clear {
             return None;
         }
-        let run = if b.ally() && a.ready[2] <= self.s.step { self.path_length(w, b, yaw) } else { 0. };
+        let run =
+            if self.s.teams.guided(b.seat) && a.ready[2] <= self.s.step { self.path_length(w, b, yaw) } else { 0. };
         let mut total = [0; 3];
         let mut crowd = vec![];
         let reach = w.stag[0].far + 1.;
         self.near.visit(b.pos, reach, |i| {
             let u = self.s.units[i];
-            if u.ally() == b.ally() || !u.alive() || u.pos.dist2(b.pos) > reach * reach {
+            if !self.s.teams.hostile(b.seat, u.seat) || !u.alive() || u.pos.dist2(b.pos) > reach * reach {
                 return true;
             }
-            let weight = if b.ally() {
+            let weight = if self.s.teams.guided(b.seat) {
                 1
             } else if u.hero() {
                 w.choose.hero
@@ -60,7 +61,7 @@ impl Sim {
                     *n += weight
                 }
             }
-            if !b.ally() {
+            if !self.s.teams.guided(b.seat) {
                 crowd.push((u.pos, weight))
             }
             true
@@ -69,7 +70,7 @@ impl Sim {
             if a.ready[k] > self.s.step || (k == 0 && !clear) {
                 continue;
             }
-            if k == 2 && !b.ally() {
+            if k == 2 && !self.s.teams.guided(b.seat) {
                 return self.rush_target(w, b, &crowd);
             }
             if total[k] >= w.stag[k].crowd {
@@ -102,7 +103,7 @@ impl Sim {
         for i in 1..=((max + 1.) * 4.) as i32 {
             let dist = i as f32 * 0.25;
             let p = b.pos.along(yaw, dist);
-            if [-1.2, -0.6, 0., 0.6, 1.2].iter().any(|&dx| !self.field.pass(p.along(yaw + FRAC_PI_2, dx), b.ally())) {
+            if [-1.2, -0.6, 0., 0.6, 1.2].iter().any(|&dx| !self.field.pass(p.along(yaw + FRAC_PI_2, dx), b.seat)) {
                 let available = (dist - 0.25).floor() - 1.;
                 return if available < w.choose.clear { 0. } else { available };
             }

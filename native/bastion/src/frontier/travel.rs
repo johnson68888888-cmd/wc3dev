@@ -4,7 +4,7 @@ impl State {
     fn portal_exit(&self, r: &Rules, from: usize) -> Option<P> {
         let layer = &r.maps[self.trip?.key].layer;
         let entry = layer.sites.get(from)?;
-        if !self.frontier.claims[from].own {
+        if !self.seats[self.acting].frontier.claims[from].own {
             return None;
         }
         match entry.skin.as_str() {
@@ -13,7 +13,7 @@ impl State {
                 .sites
                 .iter()
                 .enumerate()
-                .find(|(i, d)| *i != from && d.skin == "gate" && self.frontier.claims[*i].own)
+                .find(|(i, d)| *i != from && d.skin == "gate" && self.seats[self.acting].frontier.claims[*i].own)
                 .map(|(_, d)| d.p()),
             _ => None,
         }
@@ -37,7 +37,7 @@ impl Sim {
     pub fn approach(&self, r: &Rules, p: P) -> Option<P> {
         if let Some(t) = self.s.trip {
             for (i, d) in r.maps[t.key].layer.sites.iter().enumerate() {
-                let opened = d.kind == Kind::Cache && self.s.frontier.claims[i].own && !d.hall;
+                let opened = d.kind == Kind::Cache && self.s.claimed(i) && !d.hall;
                 if opened
                     || !d
                         .boxes

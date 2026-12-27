@@ -5,8 +5,8 @@ impl Sim {
         let spell = &r.champion.spells[c.skill];
         let t = self.s.step;
         let p = self.s.units[i].pos;
-        let v = self.s.kit.mods.rank(c.skill, spell.ranks[c.lv]);
-        let power = v.dmg * self.sheet.amp[c.skill % 5];
+        let v = self.s.seats[self.s.acting].kit.mods.rank(c.skill, spell.ranks[c.lv]);
+        let power = v.dmg * self.s.seats[self.s.acting].sheet.amp[c.skill % 5];
         let mut strike = Strike::new(r, c.skill, power);
         strike.stun = v.stun;
         let until = t + ticks(v.dur);
@@ -28,10 +28,10 @@ impl Sim {
                 self.area(r, p, v.r, strike);
                 if c.skill == DAWN {
                     self.mend(p, v.r, v.heal)
-                } else if self.sheet.has(Perk::Aftershock) {
+                } else if self.s.seats[self.s.acting].sheet.has(Perk::Aftershock) {
                     let echo = r.champion.perks.aftershock;
                     let at = t + ticks(echo.delay);
-                    self.s.leader.zones.push(FieldSpell {
+                    self.s.seats[self.s.acting].leader.zones.push(FieldSpell {
                         skill: STOMP,
                         next: at,
                         end: at + 1,
@@ -43,7 +43,7 @@ impl Sim {
                 }
             }
             BULWARK | UNBOWED => {
-                let h = &mut self.s.leader;
+                let h = &mut self.s.seats[self.s.acting].leader;
                 if c.skill == UNBOWED {
                     h.ward = until
                 } else {
@@ -55,18 +55,18 @@ impl Sim {
                 life = v.dur;
             }
             WINDWALK => {
-                self.s.leader.wind = until;
+                self.s.seats[self.s.acting].leader.wind = until;
                 life = 0.6;
             }
             STORM => {
-                self.s.leader.storm = until;
-                self.s.leader.pulse = t;
+                self.s.seats[self.s.acting].leader.storm = until;
+                self.s.seats[self.s.acting].leader.pulse = t;
                 life = v.dur;
             }
             NOVA => {
                 q = c.target;
                 strike.chill = v.slow;
-                if self.sheet.has(Perk::NovaShatter) {
+                if self.s.seats[self.s.acting].sheet.has(Perk::NovaShatter) {
                     strike.shatter = r.champion.perks.nova_shatter
                 }
                 self.area(r, q, v.r, strike);
@@ -79,7 +79,7 @@ impl Sim {
                 // Leave the caster visible below the wing. Range and breath use this same airborne location.
                 let wing = if p.0 < -(self.s.width() as f32 * 0.5) + v.r { v.r } else { -v.r };
                 let entry = p.offset(wing, 0.);
-                self.s.leader.dragon = Dragon {
+                self.s.seats[self.s.acting].leader.dragon = Dragon {
                     born: t,
                     until,
                     next: t + ticks(v.arrive),
@@ -106,18 +106,19 @@ impl Sim {
     }
     fn flare(&mut self, r: &Rules, p: P, v: Rank) {
         let t = self.s.step;
-        if self.sheet.has(Perk::Meteor) {
+        if self.s.seats[self.s.acting].sheet.has(Perk::Meteor) {
             let m = r.champion.perks.meteor;
             self.area(r, p, v.r, Strike { stun: m.stun, ignite: true, ..Strike::new(r, FLARE, m.dmg) });
             self.s.cue("meteor", p, p, v.r, 0.85);
         }
-        self.s.leader.zones.push(FieldSpell {
+        let owner = &mut self.s.seats[self.s.acting];
+        owner.leader.zones.push(FieldSpell {
             skill: FLARE,
             next: t,
             end: t + ticks(v.dur),
             p,
             range: v.r,
-            power: v.dps * v.tick * self.sheet.amp[FLARE],
+            power: v.dps * v.tick * owner.sheet.amp[FLARE],
             stun: 0.,
         });
     }
@@ -138,8 +139,8 @@ impl Sim {
                 }
             }
             let b = e.pierce_boom;
-            if self.sheet.has(Perk::PierceBoom) && hits >= b.hits {
-                let cd = &mut self.s.leader.cooldown[0];
+            if self.s.seats[self.s.acting].sheet.has(Perk::PierceBoom) && hits >= b.hits {
+                let cd = &mut self.s.seats[self.s.acting].leader.cooldown[0];
                 *cd = t + cd.saturating_sub(t) / 2;
                 self.area(r, last, b.r, Strike { power: strike.power * b.pct, ..strike });
                 self.s.cue("pierceBoom", last, last, b.r, 0.58);
@@ -156,9 +157,10 @@ impl Sim {
         let q = p.along(yaw, dist);
         let (_, kills, _) = self.sweep(r, p, q, v.width, strike);
         if kills > 0 {
-            let cd = &mut self.s.leader.cooldown[1];
+            let owner = &mut self.s.seats[self.s.acting];
+            let cd = &mut owner.leader.cooldown[1];
             let left = cd.saturating_sub(t) as f32 * DT;
-            *cd = t + ticks(if self.sheet.has(Perk::DashReset) && kills >= e.dash_reset {
+            *cd = t + ticks(if owner.sheet.has(Perk::DashReset) && kills >= e.dash_reset {
                 (left * 0.5).max(2.5)
             } else {
                 (left * 0.6).max(left - kills as f32 * v.refund)
@@ -171,15 +173,20 @@ impl Sim {
         hero.victim = 0;
         hero.goal = None;
         hero.portal = 0;
-        self.s.leader.p = q;
+        self.s.seats[self.s.acting].leader.p = q;
         q
     }
     fn taunt(&mut self, p: P, radius: f32, until: u32) {
         self.near.visit(p, radius, |i| {
             let u = &mut self.s.units[i];
-            if !u.ally() && u.alive() && u.k != KING && !crate::war::lord(u.k) && u.pos.dist2(p) <= radius.powi(2) {
+            if self.s.teams.hostile(self.s.acting, u.seat)
+                && u.alive()
+                && u.k != KING
+                && !crate::war::lord(u.k)
+                && u.pos.dist2(p) <= radius.powi(2)
+            {
                 u.asleep = false;
-                u.victim = self.s.leader.id;
+                u.victim = self.s.seats[self.s.acting].leader.id;
                 u.target_site = false;
                 u.due = until;
                 u.windup = 0;
@@ -189,10 +196,10 @@ impl Sim {
     }
     pub(super) fn zones(&mut self, r: &Rules) {
         let t = self.s.step;
-        for i in (0..self.s.leader.zones.len()).rev() {
-            let z = self.s.leader.zones[i];
+        for i in (0..self.s.seats[self.s.acting].leader.zones.len()).rev() {
+            let z = self.s.seats[self.s.acting].leader.zones[i];
             if t >= z.end {
-                self.s.leader.zones.swap_remove(i);
+                self.s.seats[self.s.acting].leader.zones.swap_remove(i);
                 continue;
             }
             if z.next > t {
@@ -203,11 +210,11 @@ impl Sim {
             if z.skill == FLARE {
                 self.scorch(r, z.p, z.range, false);
                 let dt = r.champion.spells[FLARE].ranks[0].tick;
-                self.s.leader.zones[i].next += ticks(dt);
+                self.s.seats[self.s.acting].leader.zones[i].next += ticks(dt);
                 s.chill = dt * 2.;
                 s.ignite = true;
             } else {
-                self.s.leader.zones.swap_remove(i);
+                self.s.seats[self.s.acting].leader.zones.swap_remove(i);
                 self.s.cue("echo", z.p, z.p, z.range, 0.8);
             }
             self.area(r, z.p, z.range, s);

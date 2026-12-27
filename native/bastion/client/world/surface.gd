@@ -205,8 +205,8 @@ func shower()->void:
 
 func flow(actors,t:float)->void:
  if atlas==null:return
- var cc:Dictionary=actors.current.sites[0]
- land.set_shader_parameter("keep",Vector2(cc.x,cc.z))
+ var cc:Array=actors.current.home
+ land.set_shader_parameter("keep",Vector2(cc[0],cc[1]))
  if tide:tide.set_shader_parameter("seconds",t)
  if rain:
   rain.set_shader_parameter("seconds",t)

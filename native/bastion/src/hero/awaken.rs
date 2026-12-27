@@ -31,9 +31,9 @@ impl Wave {
 }
 impl Sim {
     fn awake(&self, r: &Rules) -> bool {
-        self.s.kit.slots[0]
-            .as_ref()
-            .is_some_and(|g| g.q >= 3 && self.s.kit.level[0].min(r.stores.upgrade.caps[g.q]) >= r.stores.upgrade.max)
+        self.s.seats[self.s.acting].kit.slots[0].as_ref().is_some_and(|g| {
+            g.q >= 3 && self.s.seats[self.s.acting].kit.level[0].min(r.stores.upgrade.caps[g.q]) >= r.stores.upgrade.max
+        })
     }
     pub(super) fn weapon_wave(&mut self, r: &Rules, j: usize, i: usize, power: f32) {
         let hero = self.s.units[i];
@@ -51,7 +51,7 @@ impl Sim {
         self.near.visit(from, a.r, |n| {
             let u = &self.s.units[n];
             if n != j
-                && !u.ally()
+                && self.s.teams.hostile(self.s.acting, u.seat)
                 && u.alive()
                 && let Some(d) = data.reaches(r, u.pos)
             {
@@ -65,16 +65,16 @@ impl Sim {
         });
         self.s.cue(["", "ironFront", "bloodFront", "snowFront"][k], from, from.along(hero.yaw, a.r), start, a.life);
         for (_, id) in best {
-            if self.s.leader.relics.waves.len() >= w.capacity {
+            if self.s.seats[self.s.acting].leader.relics.waves.len() >= w.capacity {
                 break;
             }
-            self.s.leader.relics.waves.push(Wave { id, ..data });
+            self.s.seats[self.s.acting].leader.relics.waves.push(Wave { id, ..data });
         }
     }
     pub(super) fn advance_waves(&mut self, r: &Rules) {
         let t = self.s.step;
-        for i in (0..self.s.leader.relics.waves.len()).rev() {
-            let w = self.s.leader.relics.waves[i];
+        for i in (0..self.s.seats[self.s.acting].leader.relics.waves.len()).rev() {
+            let w = self.s.seats[self.s.acting].leader.relics.waves[i];
             let a = &r.stores.awakening[w.kind];
             let dt = (t - w.born) as f32 * DT;
             if let Some(&j) = self.near.ids.get(&w.id) {
@@ -87,18 +87,18 @@ impl Sim {
                     }
                     let p = u.pos;
                     Strike { power: w.power, attack: r.units[UnitKind::HEROES[w.kind]].attack, ..Strike::default() }
-                        .hit(r, t, u);
+                        .hit(r, t, self.s.acting, u);
                     self.s.cue("forgeHit", p, p, w.kind as f32, 0.32);
                 }
             }
-            self.s.leader.relics.waves.swap_remove(i);
+            self.s.seats[self.s.acting].leader.relics.waves.swap_remove(i);
         }
     }
     pub fn additional_arrows(&mut self, r: &Rules, j: usize, m: Missile) {
         let perk = &r.champion.perks.multishot;
-        let talent = self.sheet.has(Perk::Multishot);
+        let talent = self.s.seats[self.s.acting].sheet.has(Perk::Multishot);
         let awake = self.awake(r);
-        let hunter = self.s.kit.mods.sets[0] >= 3 && m.critical;
+        let hunter = self.s.seats[self.s.acting].kit.mods.sets[0] >= 3 && m.critical;
         if !talent && !awake && !hunter {
             return;
         }
@@ -117,7 +117,7 @@ impl Sim {
         self.near.visit(m.dst, range.max(a.r), |k| {
             let u = &self.s.units[k];
             let d = u.pos.dist2(m.dst);
-            if k != j && !u.ally() && u.alive() && d <= range.max(a.r).powi(2) {
+            if k != j && self.s.teams.hostile(self.s.acting, u.seat) && u.alive() && d <= range.max(a.r).powi(2) {
                 let idx = hits.partition_point(|&(x, _)| x <= d);
                 if idx < n + limit {
                     hits.insert(idx, (d, k));
@@ -141,6 +141,7 @@ impl Sim {
         let dst = target.pos;
         let dt = m.src.dist2(dst).sqrt() / r.units[HERO].shot.max(1.);
         self.s.shots.push(Missile {
+            seat: self.s.acting,
             id: target.id,
             dst,
             damage: m.damage * factor,

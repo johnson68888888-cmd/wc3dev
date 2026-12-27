@@ -2,15 +2,16 @@
 use super::*;
 impl Sim {
     pub fn hero_step(&mut self, r: &Rules) {
-        if self.s.hero.is_none() {
+        if self.s.seats[self.s.acting].hero.is_none() {
             return;
         }
         let t = self.s.step;
         self.relic_step(r);
-        if let Some(&i) = self.near.ids.get(&self.s.leader.id) {
-            let h = &mut self.s.leader;
+        if let Some(&i) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id) {
+            let owner = &mut self.s.seats[self.s.acting];
+            let h = &mut owner.leader;
             h.p = self.s.units[i].pos;
-            h.mana = (h.mana + self.sheet.stats.recovery * DT).min(self.sheet.stats.mana);
+            h.mana = (h.mana + owner.sheet.stats.recovery * DT).min(owner.sheet.stats.mana);
             if let Some(mut c) = h.cast {
                 if !c.fired && t >= c.release {
                     c.fired = true;
@@ -18,13 +19,13 @@ impl Sim {
                     self.release(r, i, c);
                 }
                 if t >= c.end {
-                    self.s.leader.cast = None;
+                    self.s.seats[self.s.acting].leader.cast = None;
                 }
             }
-            if self.s.leader.storm == t
+            if self.s.seats[self.s.acting].leader.storm == t
                 && let Some(v) = self.s.skill(r, STORM)
             {
-                let p = self.s.leader.p;
+                let p = self.s.seats[self.s.acting].leader.p;
                 self.s.cue("stormEnd", p, p, v.r, 1.);
             }
             self.auras(r);
@@ -36,60 +37,68 @@ impl Sim {
         self.dragon(r);
     }
     pub fn hero_after_step(&mut self, r: &Rules) {
-        if self.s.hero.is_none() {
+        if self.s.seats[self.s.acting].hero.is_none() {
             return;
         }
         self.reap_ghouls(r);
-        if self.s.leader.active(self.s.step)
-            && let Some(&i) = self.near.ids.get(&self.s.leader.id)
+        if self.s.seats[self.s.acting].leader.active(self.s.step)
+            && let Some(&i) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id)
         {
             self.push_wall(r, self.s.units[i].pos);
         }
     }
     fn auras(&mut self, r: &Rules) {
-        let p = self.s.leader.p;
+        let p = self.s.seats[self.s.acting].leader.p;
         let t = self.s.step;
         let e = &r.champion.perks;
         if let Some(v) = self.s.skill(r, MEND) {
-            let radius = v.r + self.sheet.aura;
+            let radius = v.r + self.s.seats[self.s.acting].sheet.aura;
             for b in &mut self.s.sites {
-                if b.ready() && b.p.dist2(p) <= radius * radius {
-                    b.hp = (b.hp + v.hps * DT).min(b.max_hp(r, &self.s.tech));
+                if self.s.teams.friendly(self.s.acting, b.seat) && b.ready() && b.p.dist2(p) <= radius * radius {
+                    b.hp = (b.hp + v.hps * DT).min(b.max_hp(r, &self.s.seats[b.seat].tech));
                 }
             }
-            if self.sheet.has(Perk::MendBoost) {
+            if self.s.seats[self.s.acting].sheet.has(Perk::MendBoost) {
                 self.mend(p, radius, e.mend_boost * DT)
             }
         }
-        if self.sheet.has(Perk::DeathDecay)
-            && t >= self.s.leader.decay
+        if self.s.seats[self.s.acting].sheet.has(Perk::DeathDecay)
+            && t >= self.s.seats[self.s.acting].leader.decay
             && let Some(v) = self.s.skill(r, DEATH)
         {
             let d = e.death_decay;
-            self.s.leader.decay = t + ticks(d.tick);
-            self.area(r, p, v.r + self.sheet.aura, Strike { chill: d.slow, ..Strike::magic(r, d.dps * d.tick) });
+            self.s.seats[self.s.acting].leader.decay = t + ticks(d.tick);
+            self.area(
+                r,
+                p,
+                v.r + self.s.seats[self.s.acting].sheet.aura,
+                Strike { chill: d.slow, ..Strike::magic(r, d.dps * d.tick) },
+            );
         }
-        if self.s.leader.active(t) && self.sheet.has(Perk::Thorns) && t >= self.s.leader.thorns {
+        if self.s.seats[self.s.acting].leader.active(t)
+            && self.s.seats[self.s.acting].sheet.has(Perk::Thorns)
+            && t >= self.s.seats[self.s.acting].leader.thorns
+        {
             let f = e.thorns;
-            self.s.leader.thorns = t + ticks(f.tick);
+            self.s.seats[self.s.acting].leader.thorns = t + ticks(f.tick);
             self.area(r, p, f.r, Strike::magic(r, f.dmg));
             self.s.cue("thorns", p, p, f.r, 0.5);
         }
-        if self.s.leader.storm > t
+        if self.s.seats[self.s.acting].leader.storm > t
             && let Some(v) = self.s.skill(r, STORM)
         {
-            if self.sheet.has(Perk::StormPull) {
+            if self.s.seats[self.s.acting].sheet.has(Perk::StormPull) {
                 self.vortex(p, e.storm_pull)
             }
-            if t >= self.s.leader.pulse {
-                if self.s.leader.pulse + ticks(v.dur) == self.s.leader.storm
-                    && self.s.kit.mods.sets[2] >= 3
+            if t >= self.s.seats[self.s.acting].leader.pulse {
+                if self.s.seats[self.s.acting].leader.pulse + ticks(v.dur) == self.s.seats[self.s.acting].leader.storm
+                    && self.s.seats[self.s.acting].kit.mods.sets[2] >= 3
                     && let Some(j) = self.second_target(p, v.r, usize::MAX)
                 {
                     self.wind_blade(r, j)
                 }
-                self.s.leader.pulse = t + ticks(v.tick);
-                self.area(r, p, v.r, Strike::new(r, STORM, v.dmg * self.sheet.amp[4]));
+                self.s.seats[self.s.acting].leader.pulse = t + ticks(v.tick);
+                self.area(r, p, v.r, Strike::new(r, STORM, v.dmg * self.s.seats[self.s.acting].sheet.amp[4]));
                 self.s.cue("slash", p, p, v.r, v.tick);
             }
         }
@@ -97,7 +106,7 @@ impl Sim {
     fn vortex(&mut self, p: P, e: Effect) {
         self.near.visit(p, e.r, |i| {
             let u = &mut self.s.units[i];
-            if u.ally() || !u.alive() || u.k == KING || crate::war::lord(u.k) {
+            if !self.s.teams.hostile(self.s.acting, u.seat) || !u.alive() || u.k == KING || crate::war::lord(u.k) {
                 return true;
             }
             let d = u.pos.dist2(p).sqrt();
@@ -113,7 +122,7 @@ impl Sim {
     fn push_wall(&mut self, r: &Rules, p: P) {
         let t = self.s.step;
         let w = &r.champion.shield;
-        let h = &self.s.leader;
+        let h = &self.s.seats[self.s.acting].leader;
         let start = h.raised + ticks(w.land);
         if t < start {
             return;
@@ -123,7 +132,7 @@ impl Sim {
         let rim = if blast { ring.out + ring.throw } else { ring.out };
         self.near.visit(p, rim + 3., |i| {
             let u = &mut self.s.units[i];
-            if u.ally() || !u.alive() || u.k == KING || crate::war::lord(u.k) {
+            if !self.s.teams.hostile(self.s.acting, u.seat) || !u.alive() || u.k == KING || crate::war::lord(u.k) {
                 return true;
             }
             let heavy = u.k == UnitKind::FATTY;
@@ -141,7 +150,7 @@ impl Sim {
         });
     }
     pub fn rim(&self, r: &Rules, id: u32) -> f32 {
-        let h = &self.s.leader;
+        let Some(h) = self.s.seats.0.iter().map(|s| &s.leader).find(|h| h.id == id) else { return 0. };
         let w = &r.champion.shield;
         if h.id != id || id == 0 {
             return 0.;
@@ -168,6 +177,7 @@ impl Sim {
         if u.barb > self.s.step {
             v = v.min(r.studies.fx.barb.pace)
         }
-        self.s.leader.relics.pace(r, u.pos, v)
+        crate::seats::members(self.s.teams.foes(u.seat) & self.s.teams.guided)
+            .fold(v, |speed, id| self.s.seats[id].leader.relics.pace(r, u.pos, speed))
     }
 }

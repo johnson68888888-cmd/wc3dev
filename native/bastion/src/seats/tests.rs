@@ -1,0 +1,157 @@
+use super::*;
+use crate::{digest, game::Sim, tests::setup};
+use serde_json::json;
+const A: SeatId = SeatId(0);
+const B: SeatId = SeatId(1);
+const C: SeatId = SeatId(2);
+fn new_slot(master: &Slot, id: u8, controller: Controller, x: f32, team: u8) -> Slot {
+    Slot { id: SeatId(id), controller, team, spawn: P(x, 0.5), color: [id * 17, 20, 100], ..master.clone() }
+}
+fn coop(r: &mut Rules) {
+    let m = &mut r.mode;
+    m.key = "tests:coalition".into();
+    let base = m.seats[0].clone();
+    for (n, x) in [(3, -24.5), (4, 25.5)] {
+        m.seats.push(new_slot(&base, n, Controller::Ai, x, base.team));
+    }
+    m.validate().unwrap()
+}
+fn melee(r: &mut Rules) {
+    let m = &mut r.mode;
+    m.key = "tests:three".into();
+    let base = m.seats[0].clone();
+    m.seats = [-34.5, 0.5, 34.5]
+        .into_iter()
+        .enumerate()
+        .map(|(i, x)| new_slot(&base, i as u8, Controller::Human, x, i as u8 + 1))
+        .collect();
+    m.waves = None;
+    m.guards = None;
+    m.treaties.clear();
+    m.victory = Victory::LastTeam;
+    m.validate().unwrap()
+}
+fn start(r: &Rules) -> Sim {
+    let mut sim = Sim::default();
+    sim.start(r, 20261227, 1., false);
+    sim
+}
+fn scripted(g: &mut Sim, r: &Rules) {
+    let troops = |seat| g.s.units.iter().filter(|u| u.seat == seat && u.alive()).map(|u| u.id).collect::<Vec<_>>();
+    let (b, c) = (troops(B), troops(C));
+    let mut play =
+        |id, o: serde_json::Value| g.player(r, id, &o.to_string()).unwrap_or_else(|e| panic!("{id:?} {o} {e}"));
+    match r.mode.victory {
+        Victory::LastTeam => {
+            play(A, json!({"op":"build","k":"core:barracks","p":[-29,0]}));
+            play(B, json!({"op":"hold","units":b}));
+            play(C, json!({"op":"move","p":[5,6],"kind":"assault","units":c}));
+        }
+        Victory::SurviveWaves => {
+            play(A, json!({"op":"build","k":"core:house","p":[6.5,0.5]}));
+            play(A, json!({"op":"all"}));
+            play(A, json!({"op":"hold"}));
+            play(A, json!({"op":"skip"}));
+        }
+    }
+}
+fn push(g: &mut Sim, r: &Rules) {
+    if g.s.step == 245 {
+        let barracks = g.s.sites.iter().find(|b| b.seat == A && b.k == Building::BARRACKS).unwrap().id;
+        for _ in 0..4 {
+            g.player(r, A, &json!({"op":"train","site":barracks,"k":"core:ranger-unit"}).to_string()).unwrap();
+        }
+    }
+    let dest = match g.s.step {
+        1200 => [-6., 4.],
+        5200 => [28., 4.],
+        _ => return,
+    };
+    g.player(r, A, r#"{"op":"all"}"#).unwrap();
+    g.player(r, A, &json!({"op":"move","p":dest,"kind":"assault"}).to_string()).unwrap()
+}
+fn play(r: &Rules) {
+    let mut g = start(r);
+    scripted(&mut g, r);
+    let mut points = vec![];
+    while g.s.end == 0 && g.s.step < 60000 {
+        if r.mode.victory == Victory::LastTeam {
+            push(&mut g, r)
+        }
+        g.step(r);
+        if g.s.step.is_multiple_of(250) || g.s.end != 0 {
+            points.push((g.s.step, digest::full(&g.s)))
+        }
+        if g.s.step == 720 {
+            let mut restored = Sim::default();
+            restored.load(r, &g.save()).unwrap();
+            assert_eq!(digest::full(&restored.s), digest::full(&g.s));
+            g = restored;
+        }
+    }
+    let result: Vec<_> =
+        g.s.mode
+            .seats
+            .iter()
+            .map(|slot| {
+                let a = &g.s.seats[slot.id];
+                (slot.id.0, a.eliminated, a.ai.actions, a.kills, a.deaths, g.s.base(slot.id).map(|b| b.hp))
+            })
+            .collect();
+    println!(
+        "{} at step {} wave {} winner {:?}, {} inputs, {} checks, actors {result:?}",
+        r.mode.key,
+        g.s.step,
+        g.s.wave.number,
+        g.s.winner,
+        g.s.log.len(),
+        points.len()
+    );
+    assert_ne!(g.s.end, 0);
+    assert!(g.s.winner.is_some());
+    if r.mode.victory == Victory::LastTeam {
+        assert_eq!(g.s.live_seats().count(), 1);
+        assert_eq!(g.s.wave.number, 0);
+    }
+    for ai in members(g.s.teams.ai) {
+        assert!(g.s.seats[ai].ai.actions >= 4)
+    }
+    let mut replay = start(r);
+    let mut orders = g.s.log.iter().peekable();
+    for (step, expected) in points {
+        while replay.s.step < step {
+            assert_eq!(replay.s.end, 0);
+            while let Some((t, id, line)) = orders.peek() {
+                if *t != replay.s.step {
+                    break;
+                }
+                assert_eq!(r.mode.slot(*id).controller, Controller::Human);
+                replay.player(r, *id, line).unwrap();
+                orders.next();
+            }
+            replay.step(r)
+        }
+        assert_eq!(digest::full(&replay.s), expected, "first disagreement at {step}");
+    }
+    assert!(orders.next().is_none());
+    assert_eq!(replay.s.winner, g.s.winner);
+}
+#[test]
+fn current_defense_replay() {
+    let (r, _) = setup();
+    play(&r)
+}
+#[test]
+fn one_human_two_ai_vs_director() {
+    let (mut r, _) = setup();
+    coop(&mut r);
+    play(&r)
+}
+#[test]
+fn three_hostile_commanders() {
+    let (mut r, _) = setup();
+    melee(&mut r);
+    play(&r)
+}
+#[path = "checks.rs"]
+mod checks;

@@ -18,36 +18,58 @@ impl Sim {
         if !b.found(home) {
             return Err("请选择远离地标和边缘的平地");
         }
+        let mut mode = r.mode.clone();
+        let viewer = mode.viewer();
+        if mode.slot(viewer).base {
+            mode.seats[viewer.index()].spawn = home;
+        }
+        mode.validate()?;
+        if mode.seats.iter().any(|cfg| cfg.base && !b.found(cfg.spawn)) {
+            return Err("其他席位的出生点不是可建造地面");
+        }
         let trip = r.maps[key].trip(key, fog, sky);
         self.install(Some(b));
         self.seed(r, trip.seed, difficulty, false);
         self.s.trip = Some(trip);
-        self.s.frontier.claims.resize(r.maps[key].layer.sites.len(), Default::default());
+        for seat in &mut self.s.seats.0 {
+            seat.frontier.claims.resize(r.maps[key].layer.sites.len(), Default::default());
+        }
+        self.s.mode = mode;
+        for b in &mut self.s.sites {
+            b.p = self.s.mode.slot(b.seat).spawn
+        }
         let board = self.board.as_ref().unwrap();
         self.s.trees = board.trees.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();
         for t in &mut self.s.trees {
-            if home.dist2(P::center(t.p.cell())) <= 14. * 14. {
+            if self.s.sites.iter().any(|b| b.p.dist2(P::center(t.p.cell())) <= 14. * 14.) {
                 t.stock = 0
             }
         }
-        self.s.sites[0].p = home;
         self.field.rebuild(&self.s, r);
-        if let Some(path) = board.to_lane(home, &self.field) {
-            for i in path {
-                if let Some(k) = self.field.trees[i] {
-                    self.s.trees[k].stock = 0
+        for b in &self.s.sites {
+            if let Some(path) = board.to_lane(b.p, &self.field) {
+                for i in path {
+                    if let Some(k) = self.field.trees[i] {
+                        self.s.trees[k].stock = 0
+                    }
                 }
+                self.field.rebuild(&self.s, r);
             }
-            self.field.rebuild(&self.s, r);
         }
-        let start = home.offset(-0.5, -0.5);
-        for i in 0..r.preset.start_rangers {
-            let goal = start
-                .offset((i % 4) as f32 - (r.preset.start_rangers.min(4) - 1) as f32 * 0.5, r.distance + (i / 4) as f32);
-            let free = self.field.opening(goal).unwrap_or(goal);
-            self.s.spawn(r, UnitKind::RANGER, free, false);
+        for seat in crate::seats::members(self.s.teams.bases) {
+            let start = self.s.mode.slot(seat).spawn.offset(-0.5, -0.5);
+            for i in 0..r.preset.start_rangers {
+                let goal = start.offset(
+                    (i % 4) as f32 - (r.preset.start_rangers.min(4) - 1) as f32 * 0.5,
+                    r.distance + (i / 4) as f32,
+                );
+                let free = self.field.opening(goal).unwrap_or(goal);
+                self.s.spawn(r, seat, UnitKind::RANGER, free, false);
+            }
         }
-        self.place_groups(r);
+        if self.s.mode.waves.is_some() {
+            self.place_groups(r);
+        }
         self.post_guards(r);
         self.vision(r);
         self.near.rebuild(&self.s.units);
@@ -66,7 +88,7 @@ impl Sim {
             return None;
         }
         let b = self.board_for(r, trip.key)?;
-        b.found(s.sites.first()?.p).then_some(Some(b))
+        s.mode.seats.iter().filter(|cfg| cfg.base).all(|cfg| b.found(cfg.spawn)).then_some(Some(b))
     }
 }
 impl Board {

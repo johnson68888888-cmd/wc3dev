@@ -6,23 +6,30 @@ fn turn(yaw: f32, desired: f32) -> f32 {
     if d > std::f32::consts::PI { d - TAU } else { d }
 }
 impl Sim {
-    fn victim(&self, id: u32) -> Option<P> {
+    fn victim(&self, seat: SeatId, id: u32) -> Option<P> {
         if let Some(&i) = self.near.ids.get(&id) {
             let u = &self.s.units[i];
-            return (u.ally() && u.alive() && u.id != self.near.cloaked).then_some(u.pos);
+            return (self.s.teams.hostile(seat, u.seat) && u.alive() && u.id != self.near.cloaked[u.seat.index()])
+                .then_some(u.pos);
         }
-        self.s.sites.iter().find(|b| b.id == id && b.hp > 0.).map(|b| b.p)
+        self.s.sites.iter().find(|b| b.id == id && b.hp > 0. && self.s.teams.hostile(seat, b.seat)).map(|b| b.p)
     }
     pub fn pivot(&self, f: &Form, a: &mut Lord) {
-        if let Some(p) = self.victim(a.mark) {
+        if let Some(p) = self.victim(a.seat, a.mark) {
             a.target = p
         }
         let delta = turn(a.yaw, a.last.aim(a.target));
         let limit = f.turn * DT;
         a.yaw += delta.clamp(-limit, limit)
     }
-    fn pick(&self, r: &Rules, f: &Form, p: P) -> (u32, P) {
-        let mut mark = (self.s.sites[0].id, self.s.sites[0].p);
+    fn pick(&self, r: &Rules, seat: SeatId, f: &Form, p: P) -> (u32, P) {
+        let mut mark = self
+            .s
+            .sites
+            .iter()
+            .filter(|b| b.k == CC && b.hp > 0. && self.s.teams.hostile(seat, b.seat))
+            .min_by(|a, b| p.dist2(a.p).total_cmp(&p.dist2(b.p)))
+            .map_or((0, p), |b| (b.id, b.p));
         let mut best = 0.;
         let taste = &f.taste;
         let mut weigh = |id: u32, q: P, bonus: f32| {
@@ -38,7 +45,7 @@ impl Sim {
         };
         self.near.visit(p, f.sight, |j| {
             let u = &self.s.units[j];
-            if u.ally() && u.alive() && u.id != self.near.cloaked {
+            if self.s.teams.hostile(seat, u.seat) && u.alive() && u.id != self.near.cloaked[u.seat.index()] {
                 let d = self.s.actor_spec(r, u.k);
                 weigh(
                     u.id,
@@ -55,10 +62,10 @@ impl Sim {
             true
         });
         for b in &self.s.sites {
-            if b.hp <= 0. {
+            if b.hp <= 0. || !self.s.teams.hostile(seat, b.seat) {
                 continue;
             }
-            let d = b.spec(r, &self.s.tech);
+            let d = b.spec(r, &self.s.seats[b.seat].tech);
             let priority = if b.k == CC {
                 taste.house * 0.3
             } else if matches!(b.k, Building::WOOD | Building::STONE | Building::GATE) {
@@ -90,8 +97,8 @@ impl Sim {
     pub fn decide(&mut self, r: &Rules, a: &mut Lord, u: &mut Body, n: usize) {
         let f = &r.war.forms[a.form];
         let t = self.s.step;
-        if t >= a.look || self.victim(a.mark).is_none() {
-            (a.mark, a.target) = self.pick(r, f, u.pos);
+        if t >= a.look || self.victim(a.seat, a.mark).is_none() {
+            (a.mark, a.target) = self.pick(r, a.seat, f, u.pos);
             a.look = t + step(0.5)
         }
         self.pivot(f, a);
@@ -115,7 +122,7 @@ impl Sim {
         if self.field.free(p) {
             u.pos = p;
         } else {
-            let route = self.field.walk(u.pos, None);
+            let route = self.field.walk(u.seat, u.pos, None);
             let alt = u.pos.along(u.pos.aim(route), speed * DT);
             if self.field.free(alt) {
                 u.pos = alt

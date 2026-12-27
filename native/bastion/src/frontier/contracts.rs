@@ -20,21 +20,28 @@ impl State {
             .layer
             .camps
             .iter()
-            .zip(&self.frontier.garrisons)
+            .zip(&self.camps)
             .any(|(d, c)| d.id.as_deref() == Some(req) && c.chief != 0 && c.left == 0)
     }
     fn held(&self, r: &Rules, req: &str) -> bool {
         let Some(t) = self.trip else { return false };
-        r.maps[t.key].layer.sites.iter().zip(&self.frontier.claims).any(|(d, c)| d.skin == req && c.own)
+        r.maps[t.key]
+            .layer
+            .sites
+            .iter()
+            .zip(&self.seats[self.acting].frontier.claims)
+            .any(|(d, c)| d.skin == req && c.own)
     }
     fn pact_available(&self, r: &Rules) -> bool {
         self.trip.is_some() && r.buildings[ALTAR].train.iter().any(|&k| self.felled(r, &r.units[k].origin))
     }
     pub fn contract_building(&self, r: &Rules, k: Building) -> Answer {
         match k {
-            LODGE if !self.frontier.lodge => Err("先占领一处可以招募佣兵的营地"),
+            LODGE if !self.seats[self.acting].frontier.lodge => Err("先占领一处可以招募佣兵的营地"),
             ALTAR if !self.pact_available(r) => Err("先击败一名世界首领"),
-            ALTAR if self.sites.iter().any(|b| b.hp > 0. && b.k == ALTAR) => Err("只能建造一座首领祭坛"),
+            ALTAR if self.sites.iter().any(|b| b.seat == self.acting && b.hp > 0. && b.k == ALTAR) => {
+                Err("只能建造一座首领祭坛")
+            }
             _ => Ok(()),
         }
     }
@@ -46,8 +53,13 @@ impl State {
         if cap == 0 {
             return false;
         }
-        let queued: usize = self.sites.iter().map(|b| b.queue.iter().filter(|&&v| v == k).count()).sum();
-        let deployed = self.units.iter().filter(|u| u.alive() && u.k == k).take(cap).count();
+        let queued: usize = self
+            .sites
+            .iter()
+            .filter(|b| b.seat == self.acting)
+            .map(|b| b.queue.iter().filter(|&&v| v == k).count())
+            .sum();
+        let deployed = self.units.iter().filter(|u| u.seat == self.acting && u.alive() && u.k == k).take(cap).count();
         queued + deployed >= cap
     }
     pub fn contract_order(&self, r: &Rules, k: UnitKind) -> Answer {
@@ -76,6 +88,6 @@ impl State {
                 }
             }
         }
-        json!({"camp":self.frontier.lodge,"altar":self.pact_available(r),"list":active,"capped":capped})
+        json!({"camp":self.seats[self.acting].frontier.lodge,"altar":self.pact_available(r),"list":active,"capped":capped})
     }
 }

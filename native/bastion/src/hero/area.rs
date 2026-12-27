@@ -27,7 +27,9 @@ impl Body {
 }
 impl State {
     pub fn frozen_host(&self) -> bool {
-        self.leader.id > 0 && self.hero == Some(UnitKind::FROST_KNIGHT) && self.kit.mods.sets[3] >= 3
+        self.seats[self.acting].leader.id > 0
+            && self.seats[self.acting].hero == Some(UnitKind::FROST_KNIGHT)
+            && self.seats[self.acting].kit.mods.sets[3] >= 3
     }
 }
 impl Strike {
@@ -37,8 +39,8 @@ impl Strike {
     pub fn magic(r: &Rules, power: f32) -> Self {
         Self { power, attack: r.champion.magic, ..Self::default() }
     }
-    pub fn hit(self, r: &Rules, t: u32, u: &mut Body) -> f32 {
-        if !u.alive() || u.ally() || u.id == self.skip {
+    pub fn hit(self, r: &Rules, t: u32, seat: SeatId, u: &mut Body) -> f32 {
+        if !u.alive() || u.id == self.skip {
             return 0.;
         }
         let shatter = if u.stun > t || u.chill > t { self.shatter } else { 0. };
@@ -56,6 +58,7 @@ impl Strike {
         if self.power <= 0. {
             return 0.;
         }
+        u.credit = Some(seat);
         u.hit = t;
         let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.armor_extra(r, t));
         let dealt = u.wound(r, t, amt, !self.summon);
@@ -71,10 +74,13 @@ impl Sim {
         let frozen = self.s.frozen_host();
         self.near.visit(p, radius + 3., |i| {
             let u = &mut self.s.units[i];
-            if !u.ally() && u.alive() && u.pos.dist2(p) <= (radius + r.units[u.k].body).powi(2) {
+            if self.s.teams.hostile(self.s.acting, u.seat)
+                && u.alive()
+                && u.pos.dist2(p) <= (radius + r.units[u.k].body).powi(2)
+            {
                 let bonus = u.winter_hit(r, self.s.step, frozen, s.summon);
-                Strike { power: s.power * bonus, ..s }.hit(r, self.s.step, u);
-                if s.ignite && !u.alive() && self.s.tech.active(crate::research::OIL) {
+                Strike { power: s.power * bonus, ..s }.hit(r, self.s.step, self.s.acting, u);
+                if s.ignite && !u.alive() && self.s.seats[self.s.acting].tech.active(crate::research::OIL) {
                     u.ash = true;
                 }
                 kills += u32::from(!u.alive());
@@ -86,7 +92,7 @@ impl Sim {
     pub(super) fn mend(&mut self, p: P, radius: f32, amount: f32) {
         self.near.visit(p, radius, |i| {
             let u = &mut self.s.units[i];
-            if u.ally() && u.pos.dist2(p) <= radius * radius {
+            if self.s.teams.friendly(self.s.acting, u.seat) && u.pos.dist2(p) <= radius * radius {
                 u.heal(amount)
             }
             true
@@ -102,7 +108,7 @@ impl Sim {
         let mut last = p;
         self.near.visit(mid, len * 0.5 + width + 3., |i| {
             let u = &mut self.s.units[i];
-            if u.ally() || !u.alive() {
+            if !self.s.teams.hostile(self.s.acting, u.seat) || !u.alive() {
                 return true;
             }
             let body = r.units[u.k].body;
@@ -110,7 +116,7 @@ impl Sim {
             let z = u.pos.1 - p.1;
             let dot = x * dx + z * dz;
             if dot >= -body && dot <= len + body && (x * dz - z * dx).abs() <= width * 0.5 + body {
-                s.hit(r, self.s.step, u);
+                s.hit(r, self.s.step, self.s.acting, u);
                 hits += 1;
                 kills += u32::from(!u.alive());
                 if dot > far {

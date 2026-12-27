@@ -42,14 +42,14 @@ impl Sim {
                     continue;
                 }
                 let id = self.s.next();
-                self.s.sites.push(Site { id, k: SHOP, p, hp: d.hp, ..Site::default() });
+                self.s.sites.push(Site { seat: self.s.acting, id, k: SHOP, p, hp: d.hp, ..Site::default() });
                 self.field.rebuild(&self.s, r);
                 return;
             }
         }
     }
     pub fn trader(&self, r: &Rules) -> ResultText {
-        if self.s.leader.id == 0 {
+        if self.s.seats[self.s.acting].leader.id == 0 {
             return Err("请先召唤或复活英雄");
         }
         if !self.s.trading(r) {
@@ -60,42 +60,43 @@ impl Sim {
     pub fn buy_supply(&mut self, r: &Rules, k: usize) -> ResultText {
         let d = r.stores.items.get(k).ok_or("无此商品")?;
         self.trader(r)?;
-        let belt = &mut self.s.kit.belt;
+        let owner = &mut self.s.seats[self.s.acting];
+        let belt = &mut owner.kit.belt;
         let slot = belt
             .iter()
             .position(|s| s.is_some_and(|v| v.item == k && v.count < d.stack))
             .or_else(|| belt.iter().position(Option::is_none))
             .ok_or("物品栏已满")?;
-        if self.s.gold < d.gold {
+        if owner.gold < d.gold {
             return Err("金币不足");
         }
-        self.s.gold -= d.gold;
+        owner.gold -= d.gold;
         belt[slot].get_or_insert(Stack { item: k, count: 0 }).count += 1;
         self.sound |= 1 << 7;
         Ok(())
     }
     pub fn exchange(&mut self, r: &Rules, price: i32) -> ResultText {
         self.trader(r)?;
-        if self.s.gold > self.revenue(r)[2] - price {
+        if self.s.seats[self.s.acting].gold > self.revenue(r)[2] - price {
             return Err("金库空间不足");
         }
-        self.s.gold += price;
+        self.s.seats[self.s.acting].gold += price;
         self.sound |= 1 << 7;
         Ok(())
     }
     pub fn sell_supply(&mut self, r: &Rules, slot: usize) -> ResultText {
-        let stack = self.s.kit.stack(slot)?;
+        let stack = self.s.seats[self.s.acting].kit.stack(slot)?;
         let gold = r.stores.items[stack.item].gold;
         self.exchange(r, (gold as f32 * r.stores.sell).floor() as i32)?;
-        self.s.kit.remove(slot);
+        self.s.seats[self.s.acting].kit.remove(slot);
         Ok(())
     }
     pub fn use_supply(&mut self, r: &Rules, slot: usize) -> ResultText {
-        let stack = self.s.kit.stack(slot)?;
+        let stack = self.s.seats[self.s.acting].kit.stack(slot)?;
         let i = self.s.champion_index().ok_or("英雄尚未复活")?;
         let d = &r.stores.items[stack.item];
         let t = self.s.step;
-        if self.s.kit.ready[d.group] > t {
+        if self.s.seats[self.s.acting].kit.ready[d.group] > t {
             return Err("同类物品冷却中");
         }
         let p = self.s.units[i].pos;
@@ -107,14 +108,14 @@ impl Sim {
             u.heal(d.heal);
             self.s.cue("drink", p, p, 1., 0.65);
         } else if d.haste > 0. {
-            self.s.kit.haste = self.s.kit.haste.max(t + ticks(d.haste));
+            self.s.seats[self.s.acting].kit.haste = self.s.seats[self.s.acting].kit.haste.max(t + ticks(d.haste));
             self.s.cue("haste", p, p, 1.6, 0.82);
         } else {
-            let cc = self.s.sites.first().filter(|b| b.k == CC && b.hp > 0.).ok_or("指挥中心已失守")?;
+            let cc = self.s.base(self.s.acting).ok_or("指挥中心已失守")?;
             self.recall(i, p, cc.p.offset(0., r.buildings[CC].width as f32 * 0.5 + 1.8), d.tp, d.tp_heal);
         }
-        self.s.kit.ready[d.group] = t + ticks(d.cd);
-        self.s.kit.remove(slot);
+        self.s.seats[self.s.acting].kit.ready[d.group] = t + ticks(d.cd);
+        self.s.seats[self.s.acting].kit.remove(slot);
         self.sound |= 1 << 11;
         Ok(())
     }
@@ -122,7 +123,7 @@ impl Sim {
         let mut n = 0;
         for j in std::iter::once(hero).chain((0..self.s.units.len()).filter(|i| *i != hero)) {
             let u = &mut self.s.units[j];
-            if !u.ally() || !u.alive() || u.pos.dist2(p) > radius.powi(2) {
+            if !self.s.teams.friendly(self.s.acting, u.seat) || !u.alive() || u.pos.dist2(p) > radius.powi(2) {
                 continue;
             }
             let target = if n < 150 {
@@ -145,9 +146,9 @@ impl Sim {
             u.heal(heal);
             n += 1;
         }
-        self.s.kit.pending = 0;
+        self.s.seats[self.s.acting].kit.pending = 0;
         let q = self.s.units[hero].pos;
-        self.s.leader.p = q;
+        self.s.seats[self.s.acting].leader.p = q;
         self.near.rebuild(&self.s.units);
         self.s.cue("recall", p, q, 2.25, 0.9);
     }

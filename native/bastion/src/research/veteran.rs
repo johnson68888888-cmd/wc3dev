@@ -2,9 +2,6 @@
 use super::*;
 impl Knowledge {
     pub fn soldier(&self, r: &Rules, u: &Body, d: &mut Stats) {
-        if !u.ally() {
-            return;
-        }
         d.damage *= self.boost.damage;
         d.rate *= self.boost.rate;
         if !r.units[u.k].veteran(u.k) {
@@ -27,7 +24,7 @@ impl Knowledge {
         d.mul = d.mul.max(r.studies.rank_mul);
     }
     pub(super) fn refresh_soldier(&self, r: &Rules, u: &mut Body) {
-        if !u.alive() || !u.ally() || !r.units[u.k].veteran(u.k) {
+        if !u.alive() || !r.units[u.k].veteran(u.k) {
             return;
         }
         let mut scale = 1.;
@@ -61,14 +58,14 @@ impl Sim {
         }
         if let Some(&index) = self.near.ids.get(&id) {
             let u = &mut self.s.units[index];
-            if self.s.tech.credit(r, u, n) && !self.s.heavy {
+            if self.s.seats[self.s.acting].tech.credit(r, u, n) && !self.s.heavy {
                 let p = u.pos;
                 self.s.cue("promotion", p, p, 1.15, 0.92);
             }
         } else {
             for u in self.s.sites.iter_mut().flat_map(|b| b.crew.iter_mut()) {
                 if u.id == id {
-                    self.s.tech.credit(r, u, n);
+                    self.s.seats[self.s.acting].tech.credit(r, u, n);
                     break;
                 }
             }

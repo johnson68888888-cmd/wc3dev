@@ -50,8 +50,8 @@ impl Frame {
         g.timings.add(18, begin);
         let begin = Instant::now();
         self.summary = g.summary(r);
-        if reset || cache.kit_at != g.s.kit.revision {
-            cache.kit_at = g.s.kit.revision;
+        if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision {
+            cache.kit_at = g.s.seats[g.s.acting].kit.revision;
             cache.cargo = g.s.cargo(r).into();
         }
         self.update_map = reset || recheck || self.tick >= cache.radar_at + 4;
@@ -66,10 +66,10 @@ impl Frame {
             g.draw_map(r, &self.view.dots, &mut self.radar);
             cache.radar_at = self.tick;
         }
-        self.update_fog = reset || cache.vision_at != g.s.eyes.revision;
+        self.update_fog = reset || cache.vision_at != g.s.seats[g.s.acting].eyes.revision;
         if self.update_fog {
-            self.fog.clone_from(&g.s.eyes.mask);
-            cache.vision_at = g.s.eyes.revision
+            self.fog.clone_from(&g.s.seats[g.s.acting].eyes.mask);
+            cache.vision_at = g.s.seats[g.s.acting].eyes.revision
         }
         self.sound = std::mem::take(&mut g.sound);
         g.timings.add(20, begin)

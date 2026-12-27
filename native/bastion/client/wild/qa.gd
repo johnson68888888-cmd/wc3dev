@@ -35,8 +35,9 @@ func spell(index:int,slot:int,ally:bool)->void:
  var unit:Dictionary=s.units[1]
  var spec:Dictionary=w.rules.wild.fire[slot] if index==1 else w.rules.wild.stag[slot]
  s.units=[boss]
- s.hero=null
- s.leader=JSON.parse_string(clean).state.leader
+ var viewer:=int(game.s.seat)
+ s.seats[viewer].hero=null
+ s.seats[viewer].leader=JSON.parse_string(clean).state.seats[viewer].leader
  s.matchup="core:none"
  s.cues=[]
  s.step=0
@@ -45,7 +46,7 @@ func spell(index:int,slot:int,ally:bool)->void:
  s.tactics=JSON.parse_string(clean).state.tactics
  var k:int=([Ids.unit("hire-caldera"),Ids.unit("hire-crown-stag")] if ally else [Ids.unit("visitor-caldera"),Ids.unit("visitor-crown-stag")])[index-1]
  boss.k=w.rules.units[k].uid
- boss.side=0 if ally else 1
+ boss.seat=viewer if ally else s.mode.guards
  boss.yaw=0.
  boss.swing=0
  boss.pos=[0.,10.]
@@ -58,7 +59,7 @@ func spell(index:int,slot:int,ally:bool)->void:
  unit.k=other.uid
  unit.scale=other.scale[0]
  unit.condition.drain=0.
- unit.side=1 if ally else 0
+ unit.seat=s.mode.waves if ally else viewer
  unit.stun=800
  unit.hold=true
  unit.hp=1250.

@@ -4,7 +4,7 @@ use super::*;
 impl Sim {
     pub fn roll(&mut self, r: &Rules, d: Stats, hero: bool) -> (f32, bool) {
         if hero
-            && self.s.leader.wind > self.s.step
+            && self.s.seats[self.s.acting].leader.wind > self.s.step
             && let Some(v) = self.s.skill(r, WINDWALK)
         {
             return (d.damage * v.mul, true);
@@ -21,28 +21,29 @@ impl Sim {
         }
         let perk = &r.champion.perks;
         let p = victim.pos;
-        if self.sheet.has(Perk::StunBlow) && self.s.rand() < perk.stun_blow.chance {
+        if self.s.seats[self.s.acting].sheet.has(Perk::StunBlow) && self.s.rand() < perk.stun_blow.chance {
             shot.stun = perk.stun_blow.dur
         }
         let frozen = self.s.frozen_host();
         shot.power *= self.s.units[j].winter_hit(r, t, frozen, false);
-        let dealt = shot.hit(r, t, &mut self.s.units[j]);
-        let Some(&i) = self.near.ids.get(&self.s.leader.id) else { return };
-        let mut steal = if self.sheet.has(Perk::CleaveLeech) { perk.cleave_leech.steal } else { 0. };
+        let dealt = shot.hit(r, t, self.s.acting, &mut self.s.units[j]);
+        let Some(&i) = self.near.ids.get(&self.s.seats[self.s.acting].leader.id) else { return };
+        let mut steal =
+            if self.s.seats[self.s.acting].sheet.has(Perk::CleaveLeech) { perk.cleave_leech.steal } else { 0. };
         if let Some(v) = self.s.skill(r, BLOOD) {
             steal += v.steal
         }
-        let mods = &self.s.kit.mods;
+        let mods = &self.s.seats[self.s.acting].kit.mods;
         self.s.units[i].heal(dealt * (steal + mods.steal) + mods.add[1]);
         self.landed(r, i, j, m);
-        if self.sheet.has(Perk::FrostTip) {
+        if self.s.seats[self.s.acting].sheet.has(Perk::FrostTip) {
             let f = perk.frost_tip;
             self.area(r, p, f.r, Strike { chill: f.dur, ..Strike::default() });
             self.s.cue("frostTip", p, p, f.r, 0.48);
         }
         if m.critical {
             for (key, e) in [(Perk::BladeWave, perk.blade_wave), (Perk::CritBoom, perk.crit_boom)] {
-                if !self.sheet.has(key) {
+                if !self.s.seats[self.s.acting].sheet.has(key) {
                     continue;
                 }
                 self.area(r, p, e.r, Strike::magic(r, m.damage * e.pct));
@@ -56,12 +57,13 @@ impl Sim {
         let p = self.s.units[j].pos;
         let skip = self.s.units[j].id;
         let perk = &r.champion.perks;
-        if self.s.leader.wind > self.s.step
+        if self.s.seats[self.s.acting].leader.wind > self.s.step
             && let Some(v) = self.s.skill(r, WINDWALK)
         {
-            self.s.leader.wind = 0;
-            self.near.cloaked = 0;
-            let boost = if self.sheet.has(Perk::WindNova) { perk.wind_nova } else { Effect::default() };
+            self.s.seats[self.s.acting].leader.wind = 0;
+            self.near.cloaked[self.s.acting.index()] = 0;
+            let boost =
+                if self.s.seats[self.s.acting].sheet.has(Perk::WindNova) { perk.wind_nova } else { Effect::default() };
             self.area(
                 r,
                 p,
@@ -71,17 +73,18 @@ impl Sim {
             self.s.cue("windNova", p, p, v.r + boost.r, 0.55);
         }
         let Some(v) = self.s.skill(r, BLADE) else { return };
-        let chance = v.chance + if self.sheet.has(Perk::RuneBlade) { perk.rune_blade } else { 0. };
+        let chance =
+            v.chance + if self.s.seats[self.s.acting].sheet.has(Perk::RuneBlade) { perk.rune_blade } else { 0. };
         if !self.s.units[j].alive() || self.s.rand() >= chance {
             return;
         }
-        let mut hit = Strike::new(r, BLADE, v.dmg * self.sheet.amp[2]);
+        let mut hit = Strike::new(r, BLADE, v.dmg * self.s.seats[self.s.acting].sheet.amp[2]);
         hit.chill = v.slow;
         hit.stun = v.dur;
-        hit.hit(r, self.s.step, &mut self.s.units[j]);
+        hit.hit(r, self.s.step, self.s.acting, &mut self.s.units[j]);
         let mut radius = v.r;
         let harvest = perk.soul_harvest;
-        if self.sheet.has(Perk::SoulHarvest) {
+        if self.s.seats[self.s.acting].sheet.has(Perk::SoulHarvest) {
             radius = harvest.r;
             hit.power *= harvest.pct;
             self.s.units[i].heal(harvest.heal)
@@ -104,10 +107,10 @@ impl Sim {
     }
     pub fn hero_defend(&mut self, r: &Rules, attacker: &mut Body) -> f32 {
         let t = self.s.step;
-        let h = &self.s.leader;
-        if self.sheet.has(Perk::FrostArmor) {
+        let h = &self.s.seats[self.s.acting].leader;
+        if self.s.seats[self.s.acting].sheet.has(Perk::FrostArmor) {
             let f = r.champion.perks.frost_armor;
-            Strike { chill: f.slow, ..Strike::magic(r, f.dmg) }.hit(r, t, attacker);
+            Strike { chill: f.slow, ..Strike::magic(r, f.dmg) }.hit(r, t, self.s.acting, attacker);
         }
         if h.ward > t || h.storm > t || !h.visible(t) {
             return 0.;

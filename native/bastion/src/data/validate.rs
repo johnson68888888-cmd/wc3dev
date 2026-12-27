@@ -110,7 +110,7 @@ pub fn spec(row: &Row, unit: bool, assets: &Assets) -> Result<(), String> {
     if unit {
         fields(
             row,
-            "scalesWithWaves tone warm wild role regen mana manaRegen speed body stride scale bdmg crit mul evade taunt factor yaw cap spoils gear skill siege defender veteran",
+            "scalesWithWaves tone warm wild role regen mana manaRegen speed body stride scale bdmg crit mul evade taunt factor yaw cap spoils gear skill siege veteran",
         )?;
         bounded(row, "body stride", 0.001, 100.)?;
         bounded(row, "regen mana manaRegen speed bdmg mul taunt factor cap", 0., 1_000_000.)?;

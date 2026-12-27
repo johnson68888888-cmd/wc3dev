@@ -99,9 +99,9 @@ impl State {
     pub fn ancient_info(&self, r: &Rules) -> Vec<serde_json::Value> {
         self.wilderness.iter().filter_map(|a|{
  let b=self.units.iter().find(|b|b.id==a.id&&b.alive())?;
- if !b.ally()&&!self.visible(b.pos){return None}
+ if !self.friendly(b.seat)&&!self.visible(b.pos){return None}
  Some(serde_json::json!({"p":b.pos,"id":b.id,"k":b.k,"kind":r.units[b.k].wild,"active":!b.asleep,"hp":b.hp/b.max,
- "slot":a.cast.as_ref().map_or(-1,|c|c.slot as i32),"ally":b.ally(),"ready":a.ready,"rest":a.rest}))
+ "slot":a.cast.as_ref().map_or(-1,|c|c.slot as i32),"ally":self.friendly(b.seat),"ready":a.ready,"rest":a.rest}))
  }).collect()
     }
 }

@@ -161,7 +161,9 @@ impl Knowledge {
                 && j.end - j.begin == ticks(t)
                 && j.gold == g
                 && j.wood == w
-                && s.sites.iter().any(|b| b.ready() && b.id == j.site && b.k == r.studies.subjects[j.topic].place)
+                && s.sites.iter().any(|b| {
+                    b.seat == s.acting && b.ready() && b.id == j.site && b.k == r.studies.subjects[j.topic].place
+                })
         })
     }
 }

@@ -20,36 +20,40 @@ impl Sim {
                 continue;
             }
             let m = self.s.shots.swap_remove(j);
-            if m.kind == Projectile::Acid {
-                self.acid_hit(r, m);
-                continue;
-            }
-            let mut credit = 0;
-            if matches!(m.kind, Projectile::Flame | Projectile::Mortar | Projectile::Incendiary) {
-                self.fireburst(r, m);
-            }
-            if m.splash > 0. {
-                let tick = self.s.step;
-                self.near.visit(m.dst, m.splash, |i| {
-                    let u = &mut self.s.units[i];
-                    if !u.ally() && u.pos.dist2(m.dst) <= m.splash * m.splash {
-                        credit += u32::from(self.s.tech.munition(r, u, tick, m));
-                    }
-                    true
-                });
-                self.effect(m.dst, 2);
-            } else if let Some(&i) = self.near.ids.get(&m.id)
-                && (m.kind == Projectile::Snipe && self.s.tech.active(crate::research::PIERCE)
-                    || self.s.rand() >= r.units[self.s.units[i].k].evade)
-            {
-                if m.kind.hero() {
-                    self.hero_hit(r, i, m)
-                } else {
-                    credit = u32::from(self.s.tech.munition(r, &mut self.s.units[i], self.s.step, m));
-                }
-            }
-            self.promote(r, m.shooter, credit);
+            self.as_seat(m.seat, |g| g.impact(r, m));
         }
+    }
+    fn impact(&mut self, r: &Rules, m: Missile) {
+        if m.kind == Projectile::Acid {
+            self.acid_hit(r, m);
+            return;
+        }
+        let mut credit = 0;
+        if matches!(m.kind, Projectile::Flame | Projectile::Mortar | Projectile::Incendiary) {
+            self.fireburst(r, m);
+        }
+        if m.splash > 0. {
+            let tick = self.s.step;
+            self.near.visit(m.dst, m.splash, |i| {
+                let u = &mut self.s.units[i];
+                if self.s.teams.hostile(self.s.acting, u.seat) && u.pos.dist2(m.dst) <= m.splash * m.splash {
+                    credit += u32::from(self.s.seats[self.s.acting].tech.munition(r, u, tick, m));
+                }
+                true
+            });
+            self.effect(m.dst, 2);
+        } else if let Some(&i) = self.near.ids.get(&m.id)
+            && self.s.enemy(self.s.units[i].seat)
+            && (m.kind == Projectile::Snipe && self.s.seats[self.s.acting].tech.active(crate::research::PIERCE)
+                || self.s.rand() >= r.units[self.s.units[i].k].evade)
+        {
+            if m.kind.hero() {
+                self.hero_hit(r, i, m)
+            } else {
+                credit = u32::from(self.s.seats[self.s.acting].tech.munition(r, &mut self.s.units[i], self.s.step, m));
+            }
+        }
+        self.promote(r, m.shooter, credit);
     }
     pub fn fire(&mut self, r: &Rules, d: &Spec, i: usize, launch: Launch) {
         let Launch { p: src, kind, stats, id, perch } = launch;
@@ -59,6 +63,7 @@ impl Sim {
         let (damage, critical) = self.roll(r, stats, kind.hero());
         let damage = if !d.hand_to_hand() { damage * self.advantage(r, src, u.pos) } else { damage };
         let mut m = Missile {
+            seat: self.s.acting,
             src,
             dst: u.pos,
             high: d.high + perch,
@@ -81,7 +86,7 @@ impl Sim {
                     let frozen = self.s.frozen_host();
                     m.damage *= self.s.units[i].winter_hit(r, self.s.step, frozen, true);
                 }
-                let kill = self.s.tech.munition(r, &mut self.s.units[i], self.s.step, m);
+                let kill = self.s.seats[self.s.acting].tech.munition(r, &mut self.s.units[i], self.s.step, m);
                 if kill {
                     self.promote(r, id, 1)
                 }
@@ -100,14 +105,17 @@ impl Sim {
         }
     }
     pub fn weapons(&mut self, r: &Rules) {
+        let before = self.s.acting;
         for i in 0..self.s.sites.len() {
+            self.s.acting = self.s.sites[i].seat;
             self.battery(r, i)
         }
         for i in 0..self.s.units.len() {
             let u = self.s.units[i];
-            if !u.alive() || !u.ally() {
+            if !u.alive() || !self.s.teams.guided(u.seat) {
                 continue;
             }
+            self.s.acting = u.seat;
             let t = self.s.step;
             if u.rise > t || u.stun > t {
                 continue;
@@ -116,7 +124,10 @@ impl Sim {
             if u.hp < u.max {
                 self.s.units[i].heal(stats.regen * DT)
             }
-            if u.condition.casting > t || u.hero() && (self.s.leader.busy() || self.s.leader.storm > t) {
+            if u.condition.casting > t
+                || u.hero()
+                    && (self.s.seats[self.s.acting].leader.busy() || self.s.seats[self.s.acting].leader.storm > t)
+            {
                 continue;
             }
             if r.units[u.k].skill == crate::rules::Skill::Heal
@@ -129,7 +140,11 @@ impl Sim {
             }
             let d = self.s.actor_spec(r, u.k);
             let target = if u.victim != 0 {
-                self.near.ids.get(&u.victim).copied().filter(|&j| !self.s.units[j].ally() && self.s.units[j].alive())
+                self.near
+                    .ids
+                    .get(&u.victim)
+                    .copied()
+                    .filter(|&j| self.s.enemy(self.s.units[j].seat) && self.s.units[j].alive())
             } else {
                 self.aim_at(r, u.pos, stats.range, d.min)
             };
@@ -139,16 +154,21 @@ impl Sim {
                 self.s.units[i].cool = self.s.step + ticks(stats.rate);
                 self.fire(r, d, j, Launch::soldier(u, stats, d));
                 self.aura_heal(r, i);
-            } else {
+            } else if !self.assault(r, i, &stats) {
                 self.s.units[i].cool = self.s.step + 3
             }
         }
+        self.s.acting = before;
     }
     fn heal(&mut self, r: &Rules, p: P) {
         let m = &r.ministry;
         self.near.visit(p, m.radius, |i| {
             let u = &mut self.s.units[i];
-            if u.alive() && u.ally() && u.hp < u.max && p.dist2(u.pos) < m.radius * m.radius {
+            if u.alive()
+                && self.s.teams.friendly(self.s.acting, u.seat)
+                && u.hp < u.max
+                && p.dist2(u.pos) < m.radius * m.radius
+            {
                 let amount = if u.hero() { m.hero_factor * m.amount } else { m.amount };
                 u.heal(amount);
             }
@@ -163,10 +183,14 @@ impl Sim {
         }
         let rage = self.s.rage(r);
         if u.target_site {
-            let take = self.s.fort_factor(r);
-            if let Some(b) = self.s.sites.iter_mut().find(|b| b.id == u.victim) {
+            if let Some(j) = self.s.sites.iter().position(|b| b.id == u.victim && self.s.teams.hostile(u.seat, b.seat))
+            {
+                let take = self.s.fort_factor(r, self.s.sites[j].seat);
+                let b = &mut self.s.sites[j];
                 let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
-                b.hp -= factor * take * r.damage(spec.bdmg * rage, spec.attack, self.s.tech.design(r, b.k), 0.);
+                b.hp -= factor
+                    * take
+                    * r.damage(spec.bdmg * rage, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.);
                 b.hit = self.s.step;
             }
         } else if let Some(&i) = self.near.ids.get(&u.victim) {
@@ -174,15 +198,20 @@ impl Sim {
             let d = self.s.actor_spec(r, target.k);
             let stats = self.stats(r, &target);
             let reach = spec.range.max(spec.body + r.zombie.reach_soldier + self.rim(r, target.id));
-            if !target.alive() || u.pos.dist2(target.pos) > (reach + 0.8).powi(2) || self.s.rand() < stats.evade {
+            if !self.s.teams.hostile(u.seat, target.seat)
+                || !target.alive()
+                || u.pos.dist2(target.pos) > (reach + 0.8).powi(2)
+                || self.s.rand() < stats.evade
+            {
                 return;
             }
-            let factor = if target.hero() { self.hero_defend(r, u) } else { 1. };
+            let factor = if target.hero() { self.as_seat(target.seat, |g| g.hero_defend(r, u)) } else { 1. };
             let power = spec.damage
                 * self.s.guard_factor(r, &target)
                 * if u.camp > 0 { u.power } else { rage }
                 * factor
                 * (1. + u.growth * r.wave.dmg_per_wave);
+            self.s.units[i].credit = Some(u.seat);
             self.s.units[i].hp -= r.damage(power, spec.attack, d, stats.armor - d.armor);
             self.s.units[i].hit = self.s.step;
         }

@@ -103,7 +103,7 @@ impl State {
         r.region.weather[self.trip.map_or(0, |v| v.sky)]
     }
     pub fn centre(&self) -> P {
-        self.sites.first().map_or(P::default(), |b| b.p)
+        self.base(self.acting).map_or_else(|| self.mode.slot(self.acting).spawn, |b| b.p)
     }
 }
 impl Sim {

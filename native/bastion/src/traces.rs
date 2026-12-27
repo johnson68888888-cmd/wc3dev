@@ -128,7 +128,7 @@ fn only_rule_values_affect_trace() {
     g.s.selected = 0;
     g.s.units[0].platoon = 42;
     g.s.tactics.inspect = g.s.units[0].id;
-    g.s.log.push((0, "display".into()));
+    g.s.log.push((0, g.s.acting, "display".into()));
     assert_eq!(q, digest::rules(&g.s));
     g.s.units[0].hp -= 1.;
     assert_ne!(q, digest::rules(&g.s))

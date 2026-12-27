@@ -14,7 +14,7 @@ fn dusk_dawn_final_wave_and_beacon() {
     s.step += 1;
     assert!(s.night(&r));
     assert_eq!(s.sight(&r), r.climate.night.sight);
-    s.tech.levels[BEACON] = 1;
+    s.seats[s.acting].tech.levels[BEACON] = 1;
     assert_eq!(s.sight(&r), r.studies.fx.beacon.sight);
     s.wave.number = 1;
     s.wave.start = s.wave.next;
@@ -31,7 +31,7 @@ fn lit_target_taken_beyond_reduced_sight() {
     let (r, mut g) = setup_day();
     let p = P(43., 1.);
     g.s.step = g.s.wave.next - 1;
-    g.s.spawn(&r, UnitKind::WALKER, P(54., 1.), false);
+    g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(54., 1.), false);
     g.near.rebuild(&g.s.units);
     assert!(g.aim_at(&r, p, 12., 0.).is_none());
     g.s.sites.push(Site { k: BRAZIER, id: 100, hp: 100., p, ..Site::default() });
@@ -55,18 +55,18 @@ fn extra_wave_clocks_and_bounties() {
         let v = g.s.units.iter().filter(|u| u.k == k).count();
         assert_eq!(v, n, "type {k:?}")
     }
-    let gold = g.s.gold;
+    let gold = g.s.seats[g.s.acting].gold;
     let u = g.s.units.iter_mut().find(|u| u.k == CHAMPION).unwrap();
     u.hp = 0.;
     g.losses(&r);
     g.losses(&r);
-    assert_eq!(g.s.gold - gold, r.units[CHAMPION].gold);
+    assert_eq!(g.s.seats[g.s.acting].gold - gold, r.units[CHAMPION].gold);
 }
 #[test]
 fn acid_has_flight_time_and_shield_protection() {
     let (r, mut g) = setup_day();
-    g.s.spawn(&r, UnitKind::GUARD, P(9., 0.), false);
-    g.s.spawn(&r, SPITTER, P(17., 0.), false);
+    g.s.spawn(&r, g.s.acting, UnitKind::GUARD, P(9., 0.), false);
+    g.s.spawn(&r, g.s.raider(), SPITTER, P(17., 0.), false);
     g.s.units[0].hold = true;
     let start = g.s.units[0].hp;
     run(&mut g, &r, ticks(r.units[SPITTER].rate * r.zombie.hit_at) + 2);
@@ -79,7 +79,7 @@ fn acid_has_flight_time_and_shield_protection() {
     let unarmored = start - g.s.units[0].hp + recovered;
     assert!(unarmored > 0.);
     assert!(g.restore(&r, &save));
-    g.s.tech.levels[SHIELD] = 1;
+    g.s.seats[g.s.acting].tech.levels[SHIELD] = 1;
     run(&mut g, &r, until_hit);
     assert!((start - g.s.units[0].hp + recovered - unarmored * r.studies.fx.shield.shot).abs() < 0.001);
 }
@@ -109,7 +109,7 @@ fn fire_replay_and_control() {
     run(&mut g, &r, 60);
     assert!(g.save() == end);
     assert!(g.restore(&r, &start));
-    g.s.tech.levels[ALCHEMY] = 1;
+    g.s.seats[g.s.acting].tech.levels[ALCHEMY] = 1;
     blaze(&mut g, &r, true);
     assert_eq!(g.s.sites[1].hp, r.buildings[WOOD].hp);
     let until = *g.s.land.sterile.values().max().unwrap();

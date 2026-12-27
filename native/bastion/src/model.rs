@@ -1,5 +1,6 @@
 //! Authoritative, serializable campaign state. Asset handles and spatial caches never enter saves.
 pub use crate::rules::{Rules, Spec};
+pub use crate::seats::SeatId;
 use serde::{Deserialize, Serialize};
 
 pub const HZ: u32 = 20;
@@ -16,9 +17,6 @@ pub fn is_hero(k: UnitKind) -> bool {
 pub const SPITTER: UnitKind = UnitKind::SPITTER;
 pub const ELITE: UnitKind = UnitKind::ELITE;
 pub const CHAMPION: UnitKind = UnitKind::CHAMPION;
-pub fn hostile(r: &Rules, k: UnitKind) -> bool {
-    !r.units[k].defender
-}
 pub const KING: UnitKind = UnitKind::KING;
 pub const CC: Building = Building::CC;
 pub const MILL: Building = Building::MILL;
@@ -103,7 +101,8 @@ pub struct Body {
     pub burn: u32,
     pub swing: u32,
     pub growth: f32,
-    pub side: u8,
+    pub seat: SeatId,
+    pub credit: Option<SeatId>,
     pub stun: u32,
     pub chill: u32,
     pub rise: u32,
@@ -132,15 +131,13 @@ impl Body {
     pub fn alive(&self) -> bool {
         self.hp > 0.
     }
-    pub fn ally(&self) -> bool {
-        self.side == 0
-    }
     pub fn hero(&self) -> bool {
-        self.ally() && is_hero(self.k)
+        is_hero(self.k)
     }
 }
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Site {
+    pub seat: SeatId,
     #[serde(default)]
     pub heat: f32,
     #[serde(default)]
@@ -174,6 +171,7 @@ impl Site {
 }
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Missile {
+    pub seat: SeatId,
     #[serde(default)]
     pub shooter: u32,
     pub src: P,
@@ -208,32 +206,28 @@ pub struct Tree {
 }
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct State {
+    pub mode: crate::seats::Mode,
+    pub seats: crate::seats::Seats,
+    pub winner: Option<u8>,
+    pub camps: Vec<crate::frontier::Garrison>,
+    #[serde(skip)]
+    pub teams: crate::seats::Teams,
+    #[serde(skip)]
+    pub acting: SeatId,
     #[serde(default)]
     pub wilderness: Vec<crate::wild::Ancient>,
     #[serde(default)]
     pub tactics: crate::tactics::Tactics,
     #[serde(default)]
-    pub frontier: crate::frontier::Territory,
-    pub eyes: crate::world::vision::Eyes,
-    #[serde(default)]
     pub trip: Option<crate::world::defs::Expedition>,
-    #[serde(default)]
-    pub kit: crate::gear::Kit,
     #[serde(default)]
     pub war: crate::war::War,
     #[serde(default)]
     pub land: crate::climate::Land,
-    #[serde(default)]
-    pub tech: crate::research::Knowledge,
     pub step: u32,
     pub rng: u32,
     pub next_id: u32,
     pub difficulty: f32,
-    pub gold: i32,
-    pub wood: i32,
-    pub kills: u32,
-    pub deaths: u32,
-    pub leader: crate::hero::Champion,
     pub cues: Vec<crate::effects::Cue>,
     pub cue_id: u32,
     pub selected: u32,
@@ -248,8 +242,7 @@ pub struct State {
     pub trial: bool,
     #[serde(default)]
     pub matchup: crate::wild::Aspect,
-    pub hero: Option<UnitKind>,
-    pub log: Vec<(u32, String)>,
+    pub log: Vec<(u32, SeatId, String)>,
 }
 impl State {
     pub fn next(&mut self) -> u32 {
@@ -265,16 +258,22 @@ impl State {
         (x >> 8) as f32 / 16777216.
     }
     pub fn soldier_count(&self) -> usize {
-        self.units.iter().filter(|u| u.ally() && u.alive()).count()
-            + self.sites.iter().map(|b| b.crew.len()).sum::<usize>()
+        self.units.iter().filter(|u| u.seat == self.acting && u.alive()).count()
+            + self.sites.iter().filter(|b| b.seat == self.acting).map(|b| b.crew.len()).sum::<usize>()
     }
-    pub fn spawn(&mut self, r: &Rules, k: UnitKind, pos: P, sleep: bool) {
+    pub fn spawn(&mut self, r: &Rules, seat: SeatId, k: UnitKind, pos: P, sleep: bool) {
         let d = &r.units[k];
-        let hostile = hostile(r, k);
-        let growth =
-            if hostile && k != KING && !crate::war::lord(k) { self.wave.number.saturating_sub(1) as f32 } else { 0. };
-        let hp =
-            if d.veteran(k) { (d.hp * self.tech.boost.hp).round() } else { d.hp * (1. + growth * r.wave.hp_per_wave) };
+        let autonomous = !self.teams.guided(seat);
+        let growth = if d.scales_with_waves && k != KING && !crate::war::lord(k) {
+            self.wave.number.saturating_sub(1) as f32
+        } else {
+            0.
+        };
+        let hp = if d.veteran(k) {
+            (d.hp * self.seats[seat].tech.boost.hp).round()
+        } else {
+            d.hp * (1. + growth * r.wave.hp_per_wave)
+        };
         let hp = if d.scales_with_waves { hp * r.preset.zombie_hp } else { hp };
         let b = Body {
             id: self.next(),
@@ -285,8 +284,8 @@ impl State {
             max: hp,
             growth,
             asleep: sleep,
-            side: hostile as u8,
-            yaw: if hostile { pos.aim(P(0., 0.)) } else { 0. },
+            seat,
+            yaw: if autonomous { pos.aim(P(0., 0.)) } else { 0. },
             scale: d.scale[0] + self.rand() * (d.scale[1] - d.scale[0]),
             phase: self.rand(),
             ..Body::default()

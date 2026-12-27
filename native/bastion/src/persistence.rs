@@ -1,7 +1,7 @@
 //! Wire keys are qualified by source. Reject another data set before decoding state with its registry.
 use crate::{game::Sim, kinds::Source, model::*};
 use serde::{Deserialize, Serialize};
-const VERSION: u8 = 5;
+const VERSION: u8 = 6;
 #[derive(Serialize)]
 struct Save<'a> {
     version: u8,
@@ -53,6 +53,27 @@ impl Sim {
         Ok(())
     }
     fn install_save(&mut self, r: &Rules, mut s: State) -> bool {
+        if s.mode.validate().is_err()
+            || s.mode.seats.len() != s.seats.0.len()
+            || s.units.iter().any(|u| !s.mode.valid_id(u.seat) || u.credit.is_some_and(|x| !s.mode.valid_id(x)))
+            || s.sites.iter().any(|b| !s.mode.valid_id(b.seat) || b.crew.iter().any(|u| u.seat != b.seat))
+            || s.shots.iter().any(|m| !s.mode.valid_id(m.seat))
+            || s.trip.is_some_and(|t| !r.maps.get(t.key).is_some_and(|m| t.matches(m)))
+        {
+            return false;
+        }
+        s.teams = crate::seats::Teams::new(&s.mode);
+        for i in 0..s.mode.seats.len() {
+            let id = s.mode.seats[i].id;
+            s.acting = id;
+            if !Self::valid_owner(&s, r) {
+                return false;
+            }
+            s.seats[id].tech.refresh(r);
+            s.refresh_gear(r);
+            s.seats[id].sheet = s.hero_sheet(r);
+        }
+        s.acting = s.mode.viewer();
         let Some(board) = self.saved_board(r, &s) else { return false };
         let forest = board.as_ref().map_or(&self.forest, |b| &b.trees);
         if !self.valid(r, &s, forest) || !s.restore_champions(r) {
@@ -60,9 +81,6 @@ impl Sim {
         }
         self.install(board);
         self.s = s;
-        self.s.tech.refresh(r);
-        self.s.refresh_gear(r);
-        self.sheet = self.s.hero_sheet(r);
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
         self.changed = false;
@@ -70,28 +88,37 @@ impl Sim {
         self.flashes.clear();
         true
     }
+    fn valid_owner(s: &State, r: &Rules) -> bool {
+        let id = s.acting;
+        let a = &s.seats[id];
+        (0..100_000_000).contains(&a.gold)
+            && (0..100_000_000).contains(&a.wood)
+            && (!s.mode.slot(id).base || a.eliminated || s.base(id).is_some() || s.end != 0)
+            && crate::seats::members(a.grants).all(|seat| s.mode.valid_id(seat) && s.friendly(seat))
+            && s.frontier_valid(r)
+            && a.tech.valid(r, s)
+            && a.eyes.valid(s, r)
+            && a.leader.valid(r, a.hero, s.step)
+            && a.kit.valid(r)
+            && (a.hero.is_some() || a.kit.slots[..6].iter().all(Option::is_none))
+            && (a.leader.id == 0
+                || s.units.iter().any(|u| u.seat == id && u.id == a.leader.id && Some(u.k) == a.hero && u.alive()))
+    }
     fn valid(&self, r: &Rules, s: &State, forest: &[P]) -> bool {
         let mut ids = std::collections::HashSet::new();
         let mut id = |i| i > 0 && i <= s.next_id && ids.insert(i);
         s.next_id < u32::MAX - 100000
-            && (!s.matchup.active() || s.trial && s.hero.is_some())
+            && (!s.matchup.active() || s.trial && s.seats[s.acting].hero.is_some())
             && s.step < 100_000_000
             && s.rng != 0
-            && s.eyes.valid(s, r)
-            && s.frontier_valid(r)
             && s.tactics.valid(r, s)
             && s.difficulty > 0.
             && s.difficulty <= 1.5
-            && s.leader.valid(r, s.hero, s.step)
             && s.war_valid(r)
-            && s.kit.valid(r)
-            && (s.hero.is_some() || s.kit.slots[..6].iter().all(Option::is_none))
             && s.environment_valid()
             && s.wave.extra.len() < 10000
             && s.wave.extra.iter().all(|&(t, k)| t > s.step && matches!(k, SPITTER | ELITE | CHAMPION))
-            && s.tech.valid(r, s)
             && s.valid_perches(r)
-            && (s.leader.id == 0 || s.units.iter().any(|u| u.id == s.leader.id && Some(u.k) == s.hero && u.alive()))
             && s.cues.len() <= 160
             && s.cues.iter().all(|e| e.start <= s.step && e.life > 0 && e.life < 100_000)
             && (s.wave.number <= r.waves || r.preset.endless)
@@ -102,16 +129,10 @@ impl Sim {
             && s.wave.count <= MAX_BODIES as u32
             && s.wave.start <= s.step
             && s.wave.next < 100_000_000
-            && s.gold < 100_000_000
-            && s.wood < 100_000_000
-            && s.gold >= 0
-            && s.wood >= 0
-            && s.sites.first().is_some_and(|b| b.k == CC)
             && s.units.len() <= MAX_BODIES
             && s.units.iter().all(|u| {
                 id(u.id)
                     && u.k.index() < r.units.len()
-                    && u.side == u8::from(hostile(r, u.k))
                     && u.max > 0.
                     && s.inside(u.pos)
                     && s.inside(u.prev)
@@ -122,7 +143,7 @@ impl Sim {
                     && u.due < 100_000_000
                     && u.phase >= 0.
                     && u.phase <= 1.
-                    && (!u.selected || u.ally())
+                    && (!u.selected || s.controls(u.seat))
                     && u.goal.is_none_or(|p| s.inside(p))
             })
             && s.sites.iter().all(|b| {

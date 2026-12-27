@@ -61,10 +61,10 @@ impl Sim {
                 pixels[t.p.local(n)] = if self.board.is_some() { [53, 85, 59, 255] } else { [83, 103, 68, 255] };
             }
         }
-        if let Some(size) = n.checked_div(self.s.eyes.n) {
+        if let Some(size) = n.checked_div(self.s.seats[self.s.acting].eyes.n) {
             for (i, pixel) in pixels.iter_mut().enumerate() {
-                let c = i % n / size + i / n / size * self.s.eyes.n;
-                match self.s.eyes.mask[c] {
+                let c = i % n / size + i / n / size * self.s.seats[self.s.acting].eyes.n;
+                match self.s.seats[self.s.acting].eyes.mask[c] {
                     0 => *pixel = [11, 13, 16, 255],
                     255 => {}
                     _ => {
@@ -76,7 +76,7 @@ impl Sim {
             }
         }
         if let Some(t) = self.s.trip {
-            for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.s.frontier.claims) {
+            for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.s.seats[self.s.acting].frontier.claims) {
                 if !self.s.known(d) || (d.kind == crate::frontier::defs::Kind::Cache && c.own) {
                     continue;
                 }

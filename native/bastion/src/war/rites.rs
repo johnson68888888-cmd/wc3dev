@@ -99,6 +99,7 @@ impl State {
         let might = r.war.hard.might[self.war.tier] * (1. + r.war.bond.might * number.saturating_sub(1) as f32);
         self.war.serial += 1;
         self.war.rites.push(Rite {
+            seat: a.seat,
             id: self.war.serial,
             form: a.form,
             clip,

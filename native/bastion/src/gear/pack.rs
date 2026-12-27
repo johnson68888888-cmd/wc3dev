@@ -145,7 +145,7 @@ impl Sim {
     fn pickup(&mut self, r: &Rules, id: u32) -> ResultText {
         let d = &r.stores;
         let i = self.s.champion_index().ok_or("英雄尚未复活")?;
-        let kit = &mut self.s.kit;
+        let kit = &mut self.s.seats[self.s.acting].kit;
         let j = kit.drops.iter().position(|x| x.id == id).ok_or("物品已被取走")?;
         let target = kit.drops[j].p;
         if !kit.can_take(d, &kit.drops[j].gear) {
@@ -176,7 +176,8 @@ impl Sim {
         Ok(())
     }
     pub fn step_pickup(&mut self, r: &Rules) {
-        let kit = &mut self.s.kit;
+        let owner = &mut self.s.seats[self.s.acting];
+        let kit = &mut owner.kit;
         if kit.pending == 0 {
             return;
         }
@@ -184,11 +185,11 @@ impl Sim {
             kit.pending = 0;
             return;
         };
-        if self.s.leader.id == 0 {
+        if owner.leader.id == 0 {
             kit.pending = 0;
             return;
         }
-        if kit.drops[j].p.dist2(self.s.leader.p) <= r.stores.loot.pick_r.powi(2) {
+        if kit.drops[j].p.dist2(owner.leader.p) <= r.stores.loot.pick_r.powi(2) {
             kit.pending = 0;
             if kit.take(&r.stores, j) {
                 self.reset_gear(r);
@@ -199,12 +200,12 @@ impl Sim {
     pub fn gear(&mut self, r: &Rules, cmd: Action) -> ResultText {
         use Action::*;
         let d = &r.stores;
-        let k = self.s.hero.ok_or("请先召唤英雄")?.hero_slot();
-        if self.s.leader.id == 0 && !matches!(cmd, Keep { .. } | Sort | Wish { .. }) {
+        let k = self.s.seats[self.s.acting].hero.ok_or("请先召唤英雄")?.hero_slot();
+        if self.s.seats[self.s.acting].leader.id == 0 && !matches!(cmd, Keep { .. } | Sort | Wish { .. }) {
             return Err("英雄尚未复活");
         }
-        let kit = &mut self.s.kit;
-        let p = self.s.leader.p;
+        let p = self.s.seats[self.s.acting].leader.p;
+        let kit = &mut self.s.seats[self.s.acting].kit;
         let t = self.s.step;
         match cmd {
             Practice if self.s.trial && !kit.sample => kit.practice(r, k, p, t),
@@ -228,7 +229,7 @@ impl Sim {
                 }
                 let price = g.value(d);
                 self.exchange(r, price)?;
-                self.s.kit.slots[slot] = None;
+                self.s.seats[self.s.acting].kit.slots[slot] = None;
             }
             Keep { slot } => {
                 let old = kit.at(slot)?.keep;
@@ -247,11 +248,11 @@ impl Sim {
                 if self.s.night(r) {
                     return Err("仅白昼能回收遗落装备");
                 }
-                self.s.kit.reclaim(d, t)?
+                self.s.seats[self.s.acting].kit.reclaim(d, t)?
             }
             _ => kit.forge(r, k, cmd)?,
         }
-        self.s.kit.touch();
+        self.s.seats[self.s.acting].kit.touch();
         self.reset_gear(r);
         self.sound |= 1 << 7;
         Ok(())

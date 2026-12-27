@@ -13,8 +13,8 @@ fn identical_initial_roster_and_facing() {
     let (r, g) = ready(1);
     assert_eq!(g.s.soldier_count(), 4000);
     assert_eq!(g.s.units.len(), 14005);
-    assert_eq!(g.s.units.iter().filter(|u| u.k == HAMMER && u.ally()).count(), 1000);
-    assert!(g.s.units[..10000].iter().all(|u| !u.ally() && u.max == 350000.));
+    assert_eq!(g.s.units.iter().filter(|u| u.k == HAMMER && u.seat == g.s.acting).count(), 1000);
+    assert!(g.s.units[..10000].iter().all(|u| u.seat != g.s.acting && u.max == 350000.));
     for (j, a) in g.s.war.actors.iter().enumerate() {
         assert_eq!(a.form, j);
         assert_eq!(a.clip, ULT);
@@ -22,7 +22,7 @@ fn identical_initial_roster_and_facing() {
         assert!((a.last.aim(a.target) - a.yaw).abs() < 0.00001);
         let u = g.s.units[g.near.ids[&a.id]];
         assert_eq!(u.k, UnitKind::LORDS[j]);
-        assert!(!u.ally());
+        assert!(u.seat != g.s.acting);
     }
 }
 #[test]

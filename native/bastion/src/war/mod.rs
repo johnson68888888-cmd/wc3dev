@@ -45,6 +45,7 @@ pub struct War {
 }
 #[derive(Default, Serialize, Deserialize, Clone, Copy)]
 pub struct Lord {
+    pub seat: SeatId,
     pub id: u32,
     #[serde(with = "crate::kinds::fixed::forms")]
     pub form: usize,
@@ -66,6 +67,7 @@ pub struct Lord {
 }
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Rite {
+    pub seat: SeatId,
     pub id: u32,
     #[serde(with = "crate::kinds::fixed::forms")]
     pub form: usize,
@@ -102,7 +104,8 @@ impl State {
             return false;
         }
         w.actors.iter().enumerate().all(|(i, a)| {
-            a.form < 5
+            self.mode.valid_id(a.seat)
+                && a.form < 5
                 && a.clip < r.war.forms[a.form].clips.len()
                 && a.start <= self.step
                 && a.last.inside()
@@ -112,9 +115,13 @@ impl State {
                 && a.hp <= a.max
                 && w.actors[..i].iter().all(|b| b.form != a.form && b.id != a.id)
                 && (a.clip == DEATH
-                    || self.units.iter().any(|u| u.id == a.id && u.k == UnitKind::LORDS[a.form] && u.alive()))
+                    || self
+                        .units
+                        .iter()
+                        .any(|u| u.id == a.id && u.seat == a.seat && u.k == UnitKind::LORDS[a.form] && u.alive()))
         }) && w.rites.iter().all(|a| {
-            a.form < 5
+            self.mode.valid_id(a.seat)
+                && a.form < 5
                 && a.clip >= ULT
                 && a.clip < r.war.forms[a.form].clips.len()
                 && a.start <= self.step
@@ -158,7 +165,7 @@ impl Sim {
         self.s.units.reserve(14005);
         for (i, q) in formation.as_chunks::<7>().0.iter().enumerate() {
             let k = r.war.lineup[i];
-            self.s.spawn(r, k, P(q[0], q[1]), false);
+            self.s.spawn(r, if i < 10000 { self.s.raider() } else { self.s.acting }, k, P(q[0], q[1]), false);
             let u = self.s.units.last_mut().unwrap();
             if style == SYNC {
                 u.hp = q[2];
@@ -171,7 +178,7 @@ impl Sim {
         }
         for (i, a) in r.war.drill.iter().enumerate() {
             let p = P(a.x, a.z);
-            self.s.spawn(r, UnitKind::LORDS[i], p, false);
+            self.s.spawn(r, self.s.raider(), UnitKind::LORDS[i], p, false);
             let j = self.s.units.len() - 1;
             let u = &mut self.s.units[j];
             u.hp = if style == SYNC { a.hp } else { u.max * r.war.hard.life[tier] };
@@ -179,6 +186,7 @@ impl Sim {
             u.yaw = a.yaw;
             u.hide = 4. * r.war.bond.hide;
             let mut actor = Lord {
+                seat: u.seat,
                 form: i,
                 id: u.id,
                 last: p,

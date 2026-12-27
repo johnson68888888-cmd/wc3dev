@@ -18,7 +18,7 @@ impl State {
     pub fn valid_perches(&self, r: &Rules) -> bool {
         let mut used = std::collections::HashSet::new();
         for b in &self.sites {
-            if b.k.index() >= r.buildings.len() || b.crew.len() > self.tech.seats(r, b.k) {
+            if b.k.index() >= r.buildings.len() || b.crew.len() > self.seats[b.seat].tech.seats(r, b.k) {
                 return false;
             }
             for u in &b.crew {
@@ -27,7 +27,7 @@ impl State {
                     || !used.insert(u.id)
                     || !u.alive()
                     || u.k.index() >= r.units.len()
-                    || !u.ally()
+                    || u.seat != b.seat
                     || !r.units[u.k].veteran(u.k)
                     || u.max <= 0.
                     || u.hit > self.step
@@ -47,20 +47,27 @@ impl Sim {
             .sites
             .iter()
             .find(|b| {
+                if b.seat != self.s.acting {
+                    return false;
+                }
                 let w = r.buildings[b.k].width as f32 * 0.5;
-                self.s.tech.seats(r, b.k) > 0 && (b.p.0 - p.0).abs() <= w && (b.p.1 - p.1).abs() <= w
+                self.s.seats[self.s.acting].tech.seats(r, b.k) > 0
+                    && (b.p.0 - p.0).abs() <= w
+                    && (b.p.1 - p.1).abs() <= w
             })
             .map(|b| b.id)
     }
-    pub fn garrison(&mut self, r: &Rules, id: u32) -> Answer {
-        let b = self.s.sites.iter().find(|b| b.id == id && b.ready()).ok_or("建筑尚未完成")?;
-        if self.s.tech.seats(r, b.k) <= b.crew.len() {
+    pub fn garrison(&mut self, r: &Rules, id: u32, units: &[usize]) -> Answer {
+        let b =
+            self.s.sites.iter().find(|b| b.seat == self.s.acting && b.id == id && b.ready()).ok_or("建筑尚未完成")?;
+        if self.s.seats[self.s.acting].tech.seats(r, b.k) <= b.crew.len() {
             return Err("驻军已满");
         }
         let goal = self.field.opening(b.p).ok_or("无法抵达建筑")?;
         let mut found = false;
-        for u in &mut self.s.units {
-            if !u.selected || !u.alive() || !r.units[u.k].veteran(u.k) {
+        for &index in units {
+            let u = &mut self.s.units[index];
+            if u.seat != b.seat || !u.alive() || !r.units[u.k].veteran(u.k) {
                 continue;
             }
             self.s.tactics.cancel(u.id);
@@ -88,9 +95,12 @@ impl Sim {
             if u.post == 0 || !u.alive() {
                 return true;
             }
-            let Some(b) =
-                sites.iter_mut().find(|b| b.id == u.post && b.ready() && b.crew.len() < self.s.tech.seats(r, b.k))
-            else {
+            let Some(b) = sites.iter_mut().find(|b| {
+                b.id == u.post
+                    && u.seat == b.seat
+                    && b.ready()
+                    && b.crew.len() < self.s.seats[b.seat].tech.seats(r, b.k)
+            }) else {
                 u.post = 0;
                 u.goal = None;
                 return true;
@@ -153,7 +163,7 @@ impl Sim {
             if b.crew[j].cool > self.s.step {
                 continue;
             }
-            let (u, y) = b.sentry(r, &self.s.tech, j);
+            let (u, y) = b.sentry(r, &self.s.seats[self.s.acting].tech, j);
             let mut stats = self.stats(r, &u);
             let d = &r.units[u.k];
             stats.range += cfg.shot_range;
