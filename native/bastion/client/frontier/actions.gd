@@ -15,12 +15,8 @@ func cancel()->void:
  ui.laying=false
  ui.vertical=false
  ui.casting=-1
- ui.gifts=false
- ui.inventory=false
- ui.swapping=-1
- ui.smith=-1
- ui.pending=""
- ui.carry_from=-1
+ ui.tier_open=-1
+ ui.tier_pick=-1
  ui.drag=false
  mini_drag=false
  pan=false
@@ -84,10 +80,6 @@ func action(id:String)->void:
    ui.queue_redraw()
    return
   match id:
-   "talents":
-    var active:bool=not ui.gifts
-    cancel()
-    ui.gifts=active
    "academy":
     var show:bool=not ui.academy
     cancel()

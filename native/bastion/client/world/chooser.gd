@@ -382,8 +382,9 @@ func launch_bar()->void:
  draw_rect(foot,Color(0,0,0,.28))
  draw_rect(Rect2(foot.position,Vector2(foot.size.x,1)),LINE)
  var n:int=front_size if front>=0 else int(own_land.n)
- var spot:=points().find_custom(func(v):return Vector2(v[0],v[1])==home)
- var place:=("%s %s"%["ABCDEFGH"[spot],PLACES[spot]] if spot>=0 else "推荐城址" if home==own_home() else "自选城址") if front>=0 else "%d · %s"%[n,RELIEF_WORDS[RELIEF_KEYS.find(own_land.relief)]]
+ var mine:Vector2=home if participants().size()<2 or local_town()<0 else location(towns[local_town()].spot)
+ var spot:=points().find_custom(func(v):return Vector2(v[0],v[1])==mine)
+ var place:=("%s %s"%["ABCDEFGH"[spot],PLACES[spot]] if spot>=0 else "推荐城址" if mine==own_home() else "自选城址") if front>=0 else "%d · %s"%[n,RELIEF_WORDS[RELIEF_KEYS.find(own_land.relief)]]
  var changed:=changed_rules()
  var facts:=[["地图",front_name(),place],["难度",game.levels[game.level].name,"两次尸王" if hell() and with_horde else ""],
   ["尸潮","%d 波"%law("waves"),"约 %d 分钟"%minutes()] if with_horde else ["尸潮","没有",""],["规则","定制 %d 项"%changed if changed else "标准",""]]

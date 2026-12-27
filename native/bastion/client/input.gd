@@ -7,11 +7,12 @@ func key(e:InputEventKey)->void:
  if game.mode=="menu" and e.keycode==KEY_ESCAPE:action("back")
  if game.mode!="battle":return
  if e.keycode==KEY_ESCAPE:
+  if not game.dialog and close_gear():return
   if ui.clear_view:
    ui.clear_view=false
    game.world.markers(false)
    ui.queue_redraw()
-  elif ui.marking or ui.deputy_open or not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy or ui.inventory:cancel()
+  elif ui.marking or ui.deputy_open or not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.academy:cancel()
   elif not game.dialog:action("menu")
   elif game.s.status==0:action("resume")
   return
@@ -35,7 +36,7 @@ func key(e:InputEventKey)->void:
   return
  if ui.academy and e.keycode not in [KEY_F5,KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_5]:return
  if not ui.clear_view and gear_keys(e):return
- if not (ui.gifts or ui.academy or ui.inventory) and tactics_key(e):return
+ if not ui.academy and tactics_key(e):return
  if ui.placing==Ids.site("gate") and e.keycode==KEY_R:
   ui.vertical=not ui.vertical
   aim()
@@ -66,6 +67,7 @@ func process(e:InputEvent)->void:
  var id:String=ui.hit(p)
  var battle:bool=game.mode=="battle" and not game.dialog
  var w=game.world
+ if battle and gear_mouse(e,id):return
  if e is InputEventMouseMotion:
   if id!=ui.hover:
    ui.hover=id
@@ -107,8 +109,7 @@ func process(e:InputEvent)->void:
   if e.button_index==MOUSE_BUTTON_LEFT and (id=="map" or (id=="" and ui.on_field(p))):
    ui.send_point((p-ui.MAP.get_center())/ui.MAP.size*w.span if id=="map" else w.ground(p),false)
    return
- if battle and e.button_index==MOUSE_BUTTON_RIGHT and right_inventory(id):return
- if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.gifts or ui.academy):
+ if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.academy):
   cancel()
   return
  if battle and id=="map":

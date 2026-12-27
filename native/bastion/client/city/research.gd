@@ -1,9 +1,14 @@
 # One simulation query provides both a forecast and the exact availability reason for each project.
-extends "res://hero/card.gd"
+extends "res://hero/spells.gd"
 var academy:=false
 var topic:=0
 var school:={}
 var queried:=-1
+# The chosen node of the tree, and the topic it was chosen under: another topic from outside clears it.
+var study_id:=""
+var study_topic:=-1
+var study_city:=false
+var study_go:={}
 # Above 99 the picture comes from the combat sheet.
 const TECH_ICON=[100,105,108,1,4,5,2,3,6,7,8,9]
 
@@ -20,204 +25,368 @@ func study_job(k:int)->Dictionary:
   if item.topic==k:return item
  return {}
 
-func study_info(k:int)->String:
- var n:int=state.tech.levels[k]
- if k<3:
-  var chosen=state.tech.picked[k]
-  var part:String=rules.studies.subjects[k].picks[chosen] if chosen!=null else ""
-  return ("精研 %d  "%(n-rules.studies.max) if n>rules.studies.max else "%d 级  "%n)+part
- if k<12:return "已掌握" if n else "未研究"
- if k==12:return "已扩建 %d 次"%n
- return "全城 %d 级"%(n+1)
-
-func tech_badge(k:int,box:Rect2,live:=true)->void:
- if k<12:badge("icons-combat" if TECH_ICON[k]>99 else "studies",4,4,TECH_ICON[k]%100,box,live)
- else:portrait(true,rules.studies.subjects[k].place,box,live)
-
 func remaining(j:Dictionary)->String:
  return "%d 秒"%ceili((j.end-state.step)/20.)
 
-# States of one step on the tree.
-enum {DONE,BUSY,OPEN,SHUT}
-const TREE_X=[329.,516.,703.,889.,1076.]
+# One node of the tree: what it is called, what it does, its price and why it cannot start yet.
+func quote(id:String,name_text:String,art:Array,source:int,effect:String)->Dictionary:
+ return {"id":id,"name":name_text,"art":art,"source":source,"effect":effect,"cost":[],"seconds":0,"done":false,"lost":false,"job":{},"need":"","topic":-1}
 
-func node(k:int,x:float,y:float,label:String,state_now:int,art:int,chosen:bool)->void:
- var box:=Rect2(x-29,y-29,58,58)
- var hot:=box.grow(8.).has_point(pointer)
- if chosen:
-  for i in 4:draw_rect(box.grow(2.+i*2.5),Color(WARM,.1))
- draw_rect(box,WELL)
- var tint:=Color.WHITE if state_now<SHUT else Color(.44,.43,.42)
- if art>=0:tile("icons-combat" if art>99 else "studies",4,4,art%100,box,tint)
- else:
-  var icon_row:=portrait_art(true,int(rules.studies.subjects[k].place))
-  tile(icon_row[0],int(icon_row[1]),int(icon_row[2]),int(icon_row[3]),box,tint)
- rim(box.grow(1.),Color.BLACK)
- rim(box,LIGHT if chosen or hot else (GOLD if state_now<SHUT else Color(GOLD,.42)),2. if chosen else 1.)
- var spot:=box.end-Vector2(9,9)
- match state_now:
-  DONE:
-   draw_rect(Rect2(spot-Vector2(9,9),Vector2(17,17)),Color("#14240f"))
-   rim(Rect2(spot-Vector2(9,9),Vector2(17,17)),UP)
-   draw_polyline(PackedVector2Array([spot+Vector2(-5,0),spot+Vector2(-1,4),spot+Vector2(5,-5)]),UP,2.,true)
-  BUSY:
-   var job:=study_job(k)
-   sweep(box.grow(-1.),1.-(state.step-job.begin)/(job.end-job.begin),"%d"%ceili((job.end-state.step)/20.))
-  SHUT:
-   draw_rect(Rect2(spot-Vector2(7,4),Vector2(13,11)),Color(0,0,0,.8))
-   rim(Rect2(spot-Vector2(7,4),Vector2(13,11)),DIM)
-   draw_arc(spot+Vector2(-.5,-4),4.,PI,TAU,12,DIM,1.4,true)
- tx(label,x,y+45,14,LIGHT if chosen else (INK if state_now<SHUT or hot else DIM),body,true)
- note("topic%d"%k,Rect2(box.position.x-14,box.position.y,86,88))
+func study_reason(k:int)->String:
+ var why:String=school.entries[k].reason
+ match why:
+  "需要先建造":return "需"+rules.buildings[rules.studies.subjects[k].place].name
+  "请先完成城防扩建":return "需要要塞"
+  "需要建成兵营":return "需要兵营"
+ return why
 
-func step_state(k:int,step:int)->int:
- var n:int=state.tech.levels[k]
- if n>=step:return DONE
- if n==step-1:
-  if not study_job(k).is_empty():return BUSY
-  if school.entries[k].site!=null:return OPEN
- return SHUT
+func price_of(k:int,step:int)->Array:
+ var fees:Array=rules.studies.subjects[k].fees
+ if step<=fees.size():return fees[step-1]
+ if step==int(state.tech.levels[k])+1 and school.entries[k].price!=null:return school.entries[k].price
+ var o:Dictionary=rules.studies.refine
+ var many:=minf(o.top,1.+o.rise*(step-fees.size()))
+ var base:Array=fees.back()
+ return [roundi(base[0]*many),roundi(base[1]*many),o.seconds]
 
-# Two ranks, a choice for the rest of the match, then endless refinement.
-func chain(k:int,y:float,art:int,picks:Array)->void:
- var name_text:String=rules.studies.subjects[k].name
- var n:int=state.tech.levels[k]
- var here:bool=topic==k
- line(180,y,867)
- node(k,TREE_X[0],y,name_text+" 1",step_state(k,1),art,here and n==0)
- node(k,TREE_X[1],y,name_text+" 2",step_state(k,2),art,here and n==1)
- var fork:=Rect2(632,y-44,328,108)
- draw_rect(fork,Color("#070605"))
- rim(fork,Color(GOLD,.4))
- tx("或",796,y,15,DIM,title,true)
- var chosen=state.tech.picked[k]
- for i in 2:
-  var now:=step_state(k,3)
-  if chosen!=null and int(chosen)!=i:now=SHUT
-  node(k,711.+170.*i,y,rules.studies.subjects[k].picks[i],now,picks[i],here and n==2)
- node(k,TREE_X[4],y,"精研 %d"%maxi(1,n-2),step_state(k,maxi(4,n+1)),art,here and n>=3)
-
-func row_house(k:int,y:float)->void:
- var place:int=rules.studies.subjects[k].place
- portrait(true,place,Rect2(104,y-38,76,76))
- tx(rules.buildings[place].name,142,y+53,14,TITLE,title,true)
-
-func single(k:int,x:float,y:float)->void:
+func settle(n:Dictionary,k:int,step:int,before:String,side:=-1)->Dictionary:
+ var now:int=state.tech.levels[k]
+ var chosen=state.tech.picked[k] if k<3 else null
+ var price:=price_of(k,step)
+ n.topic=k
+ n.cost=[price[0],price[1]]
+ n.seconds=price[2]
+ n.lost=side>=0 and chosen!=null and int(chosen)!=side
+ n.done=now>=step and not n.lost
  var job:=study_job(k)
- var entry:Dictionary=school.entries[k]
- var now:=BUSY if not job.is_empty() else (DONE if entry.price==null else (OPEN if entry.site!=null else SHUT))
- var label:String=rules.studies.subjects[k].name
- if k==12:label="扩建  %d"%state.tech.levels[k]
- elif k>12:label+="  %d 级"%(state.tech.levels[k]+1)
- node(k,x,y,label,now,TECH_ICON[k] if k<12 else -1,topic==k)
+ if now+1==step and not job.is_empty() and (side<0 or job.pick!=null and int(job.pick)==side):n.job=job
+ if now+1<step:n.need="需"+before
+ elif now+1==step:n.need=study_reason(k)
+ return n
 
-func forecast(k:int,d:Dictionary)->Array:
+func study_effect(k:int,step:int,side:=-1)->String:
+ var b:Dictionary=rules.studies.bonus
+ var lv:=mini(step,3)
+ var one:=2 if step>=3 and side==1 else lv
+ var two:=2 if step>=3 and side==0 else lv
  match k:
-  0:return ["攻击  +%.1f%%"%((d.damage-1.)*100.),"攻速  +%.1f%%"%((1./d.rate-1.)*100.)]
-  1:return ["护甲  +%d"%d.armor,"生命  +%.1f%%"%((d.hp-1.)*100.)]
-  _:return ["耐久  +%.1f%%"%((d.wall-1.)*100.),"射程  +%s 米"%measure(d.range)]
+  0:return "全军与防御塔伤害 +%s%s"%[pct(b.weaponDmg[one]),"，攻速 +"+pct(b.speed) if side==1 else ""]
+  1:return "士兵护甲 +%d，生命 +%s"%[b.armorAdd[one],pct(b.armorHp[two])]
+ return "建筑生命 +%s，防御塔射程 +%d 米"%[pct(b.fortHp[one]),b.fortRange[two]]
 
-func project_lines(d:Dictionary)->Array:
- var rows:=["耐久  %d"%roundi(d.hp*state.bonus.wall),"护甲  %d"%d.armor]
- if d.damage>0:rows.append("攻击  %d    射程  %s 米"%[d.damage*state.bonus.damage,measure(d.range+state.bonus.range)])
- if d.multi>1:rows.append("同时攻击 %d 个目标"%d.multi)
- if d.income[0] or d.income[1]:rows.append("收入  %d 金    %d 木"%d.income)
- if d.pop:rows.append("人口  +%d"%d.pop)
- if d.key=="saw":rows.append("采伐半径  %s 米"%str(d.saw[0]))
- if d.garrison:rows.append("驻军  %d 位"%d.garrison)
- return rows
+func refine_gain(n:int)->String:
+ return pct(rules.studies.refine.gain*pow(n,rules.studies.refine.fade)) if n>0 else "0%"
 
-func facts(x:float,y:float,head:String,rows:Array,color:Color)->float:
- tx(head,x,y,14,GOLD,title)
- for i in rows.size():tx(rows[i],x,y+27+i*23,15,color)
- return y+27+rows.size()*23+16
+func track_nodes(k:int)->Array:
+ var d:Dictionary=rules.studies.subjects[k]
+ var art:Array=[["items-basic",4,4,0],["items-basic",4,4,1],["portraits-buildings",7,3,4]][k]
+ var out:=[]
+ for step in [1,2]:out.append(settle(quote("%d_%d"%[k,step],"%s %d"%[d.name,step],art,d.place,study_effect(k,step)),k,step,"%s %d"%[d.name,step-1]))
+ for side in 2:
+  var picture:=["studies",4,4,[12,10,14][k]+side]
+  out.append(settle(quote("%d_3_%d"%[k,side],d.picks[side],picture,d.place,study_effect(k,3,side)+"。与「%s」互斥"%d.picks[1-side]),k,3,d.name+" 2",side))
+ var top:=maxi(3,state.tech.levels[k])+1
+ var words:String=["全军与防御塔伤害再 +%s","士兵生命再 +%s","建筑生命再 +%s"][k]%refine_gain(top-3)
+ out.append(settle(quote("%d_+"%k,"精研 %d"%(top-3),art,d.place,words+"（现 +%s）。可以一直精研，越往后越贵、加成越少"%refine_gain(top-4)),k,top,"%s %d"%[d.name,top-1]))
+ return out
 
-func describe_topic(entry:Dictionary,d:Dictionary)->void:
- var n:int=state.tech.levels[topic]
- var y:=256.
- if topic<3:
-  y=facts(1213,y,"全军现有效果",forecast(topic,state.bonus),INK)
-  for i in entry.preview.size():
-   y=facts(1213,y,("专精 · "+d.picks[i]) if entry.choice else "完成后",forecast(topic,entry.preview[i]),UP)
- elif topic<12:
-  facts(1213,y,"全城永久生效",split_words(d.detail,275.),INK)
- else:
-  for i in range(1 if entry.price==null else 2):
-   var head:String="现有效果" if not i else ("扩建后" if topic==12 else "全城升级后")
-   y=facts(1213,y,head,project_lines(plan_for(d.place,n+i)),UP if i else INK)
-  if entry.price!=null:tx("已完工和新建的同类建筑同步生效",1213,y+4,13,DIM)
+func doctrine_node(k:int)->Dictionary:
+ var d:Dictionary=rules.studies.subjects[k]
+ return settle(quote("%d_1"%k,d.name,["studies",4,4,TECH_ICON[k]],d.place,d.detail),k,1,"")
 
-func topic_detail()->void:
- var d:Dictionary=rules.studies.subjects[topic]
- var entry:Dictionary=school.entries[topic]
- var job:=study_job(topic)
- var place:String=rules.buildings[d.place].name
- well(Rect2(1192,101,358,752))
- tech_badge(topic,Rect2(1213,124,82,82))
- tx(d.name,1314,152,21,TITLE,title)
- tx(place+"  ·  "+study_info(topic),1314,186,13,DIM)
- rule(1213,225,315)
- describe_topic(entry,d)
- if not job.is_empty():
-  tx("正在进行    "+remaining(job),1213,752,16,LIGHT)
-  gauge(Rect2(1213,771,315,12),(state.step-job.begin)/(job.end-job.begin),[WARM,WARM.darkened(.5)])
-  btn("abandon","取消并退还资源",Rect2(1213,794,315,44),false,[d.name,"%d 金币    %d 木材"%[job.gold,job.wood]])
- elif entry.price==null:
-  tx("研究已完成",1370,806,20,UP,title,true)
- else:
-  icon("gold",Rect2(1213,738,22,22))
-  tx("%d"%entry.price[0],1241,750,17,INK if state.gold>=entry.price[0] else EMBER,numbers)
-  icon("wood",Rect2(1303,738,22,22))
-  tx("%d"%entry.price[1],1331,750,17,INK if state.wood>=entry.price[1] else EMBER,numbers)
-  tx("%d 秒"%entry.price[2],1393,750,15,DIM)
-  var ready:bool=entry.site!=null
-  var reason:String=entry.reason+place if entry.reason=="需要先建造" else entry.reason
-  tx(("专精一经确定，本局无法更改" if entry.choice else "研究期间可关闭此面板") if ready else reason,1213,778,13,DIM if ready else EMBER)
-  if entry.choice:
-   for i in 2:btn("study%d"%i,d.picks[i],Rect2(1213+161*i,794,154,44),false,["专精 · "+d.picks[i]]+forecast(topic,entry.preview[i]),false,ready)
-  else:btn("study","开始扩建" if topic>=12 else "开始研究",Rect2(1213,794,315,44),ready,[],false,ready)
+func place_art(place:int)->Array:return portrait_art(true,place)
+
+func project_node(k:int,step:int)->Dictionary:
+ var d:Dictionary=rules.studies.subjects[k]
+ var place:int=d.place
+ var plan:Dictionary=rules.designs[place][step-1]
+ var key:String=rules.buildings[place].key.trim_prefix("core:")
+ var kind:String=rules.buildings[place].name
+ var name_text:="%s %d"%[kind,step+1]
+ var art:=place_art(place)
+ match key:
+  "cc":
+   name_text=["要塞","堡垒"][step-1]
+   art=["keeps",2,1,step-1]
+  "house":
+   name_text=plan.name
+   art=["masonry",2,1,0]
+  "catapult":
+   name_text="燃烧投石"
+   art=["masonry",2,1,1]
+ var parts:=[]
+ if key=="saw":parts.append("采集半径 %s 米，最多 %d 棵树，每 %d 秒上限 +%d 木"%[measure(plan.saw[0]),plan.saw[1],rules.income,plan.saw[3]])
+ var eco:=[]
+ if plan.income[0]>0:eco.append("+%d 金"%plan.income[0])
+ if plan.income[1]>0:eco.append("+%d 木"%plan.income[1])
+ if plan.pop>0:eco.append("+%d 人口"%plan.pop)
+ if not eco.is_empty():parts.append("每 %d 秒 %s"%[rules.income," ".join(eco)])
+ if plan.range>0:parts.append("射程 %s%s，伤害 %d%s%s，每 %s 秒攻击一次"%[measure(plan.min)+"–" if plan.min>0 else "",measure(plan.range),plan.damage,
+  " ×%d 目标"%plan.multi if plan.multi>1 else "","，溅射 %s 米"%measure(plan.splash) if plan.splash>0 else "",measure(plan.rate)])
+ parts.append("血量 %d"%plan.hp)
+ if key=="house":parts.append("石质防火，攻破时涌出两只行尸")
+ if key=="catapult":parts.append("落点留下半径 %d 米的地火，持续 %d 秒"%[rules.studies.stone.radius,rules.studies.stone.duration])
+ var words:="，".join(parts)
+ words+="，驻军 %d%s"%[plan.garrison,"，解锁迫击炮手" if step==1 else ""] if key=="cc" else "。现有和新建的同类建筑同步升级"
+ return settle(quote("%d_%d"%[k,step],name_text,art,place,words),k,step,"要塞" if key=="cc" else "%s %d"%[kind,step])
+
+func has_barracks()->bool:
+ return state.sites.any(func(b):return b.own and b.k==Ids.site("barracks") and b.progress>=1.)
+
+func legion()->Dictionary:
+ var o=state.tech.get("legion")
+ return {"points":0,"track":[0,0]} if o==null else o
+
+func legion_node(track:int,step:int)->Dictionary:
+ var d:Dictionary=rules.stores.legion
+ var name_text:String=["伤害","攻速"][track]
+ var now:int=legion().track[track]
+ var n:=quote("L%d_%d"%[track,step],"%s %d"%[name_text,step],["icons-combat",4,4,[0,13][track]],Ids.site("barracks"),
+  "士兵和防御塔%s +%s，消耗 %d 点锻造值"%[name_text,pct([d.dmg,d.speed][track]*step),d.costs[step-1]])
+ n.done=step<=now
+ if not has_barracks():n.need="需兵营"
+ elif step>now+1:n.need="需%s %d"%[name_text,step-1]
+ elif legion().points<d.costs[step-1]:n.need="军团锻造值不足"
+ return n
+
+func node_state(n:Dictionary)->String:
+ if n.done:return "已研发"
+ if n.lost:return "已选另一专精"
+ if not n.job.is_empty():return "研发中 %d%%"%floori(100.*(state.step-n.job.begin)/(n.job.end-n.job.begin))
+ return n.need
+
+func node_look(n:Dictionary)->String:
+ if n.done:return "done"
+ if n.lost:return "lost"
+ if not n.job.is_empty():return "working"
+ if n.need=="":return "ready"
+ return "poor" if n.need=="资源不足" else "locked"
+
+# Places on the page follow the web's own numbers, measured on a picture 1600 wide and 844 tall.
+func px(x:float)->float:return x*wide/1600.
+func py(y:float)->float:return y*tall/844.
+
+func tree_node(n:Dictionary,x:float,y:float)->void:
+ var c:=Vector2(px(x),py(y))
+ var r:=py(27.)
+ var box:=Rect2(c-Vector2(r,r),Vector2(r,r)*2.)
+ var look:=node_look(n)
+ var area:=Rect2(c.x-r-9,box.position.y,r*2.+18,r*2.+py(30.))
+ var hot:=area.has_point(pointer)
+ var on:bool=study_id==n.id
+ if on or hot:
+  for i in 4:draw_rect(box.grow(3.+i*2.5),Color(GOLD,.1))
+  draw_rect(box.grow(3.),GOLD)
+  draw_rect(box.grow(2.),WELL)
+ draw_rect(box,Color.BLACK)
+ var tint:=Color.WHITE
+ if look in ["locked","lost"]:tint=Color(.36,.36,.36)
+ elif look=="poor":tint=Color(.62,.6,.56)
+ tile(n.art[0],int(n.art[1]),int(n.art[2]),int(n.art[3]),box.grow(-1.),tint)
+ rim(box,LIGHT if on or hot else GOLD)
+ var corner:=box.end
+ match look:
+  "working":
+   var left:float=1.-(state.step-n.job.begin)/(n.job.end-n.job.begin)
+   draw_rect(Rect2(box.position+Vector2(1,1),Vector2(box.size.x-2,(box.size.y-2)*left)),Color(0,0,0,.75))
+   draw_rect(Rect2(box.position.x+1,box.position.y+(box.size.y-2)*left,box.size.x-2,2),GOLD)
+  "done":
+   draw_rect(Rect2(corner-Vector2(17,17),Vector2(17,17)),WELL)
+   draw_polyline(PackedVector2Array([corner+Vector2(-14,-8),corner+Vector2(-10,-4),corner+Vector2(-3,-13)]),LIGHT,2.,true)
+  "locked":
+   var lock:=Rect2(corner-Vector2(14.5,13),Vector2(14,12.5))
+   draw_rect(lock,WELL)
+   rim(lock,BONE_DIM)
+   draw_arc(Vector2(lock.get_center().x,lock.position.y),4.8,PI,TAU,14,BONE_DIM,1.1,true)
+ tx(n.name,c.x,py(y+42.),15,LIGHT if on or hot else (BONE_DIM if look in ["locked","poor","lost"] else INK),body,true)
+ rich("study:"+n.id,area,node_tip.bind(n))
+
+func node_tip(n:Dictionary)->Dictionary:
+ var lines:=[[n.effect,Color.WHITE]]
+ var s:=node_state(n)
+ if s!="":lines.append([s,BONE_DIM])
+ var d:={"title":n.name,"lines":lines}
+ if not n.cost.is_empty():d.cost=[["gold",int(n.cost[0]),state.gold>=n.cost[0]],["wood",int(n.cost[1]),state.wood>=n.cost[1]]]
+ return d
+
+func source_mark(place:int,x:float,y:float,r:=27.)->void:
+ var half:=py(r)
+ var box:=Rect2(px(x)-half,py(y)-half,half*2.,half*2.)
+ var a:=place_art(place)
+ draw_rect(box,Color.BLACK)
+ tile(a[0],int(a[1]),int(a[2]),int(a[3]),box.grow(-1.),Color.WHITE)
+ rim(box,GOLD)
+ tx(rules.buildings[place].name,px(x),py(y+r+15.5),14,LIGHT,title,true)
+ rich("block",box.grow_individual(8,0,8,24),func():return {"title":rules.buildings[place].name,"lines":["这一行的科技在这座建筑里研发，需要它已建成"]})
+
+func thread(x:float,y:float,to:float)->void:
+ draw_rect(Rect2(px(x),py(y),px(to-x),1),TRIM_DIM)
+
+func track_row(list:Array,y:float,from:float)->void:
+ thread(from,y+12.5,1050.)
+ var fork:=Rect2(px(631),py(y-35.),px(329),py(95.5))
+ draw_rect(fork,WELL)
+ rim(fork,TRIM_DIM)
+ tx("或",px(796),py(y+13.),15,BONE_DIM,body,true)
+ for i in 5:tree_node(list[i],[329.,516.,710.5,881.,1076.][i],y)
+
+func tree_rows(city:bool)->Array:
+ if not city:
+  var out:=[track_nodes(0),track_nodes(1),range(3,8).map(doctrine_node)]
+  for t in 2:out.append(range(1,rules.stores.legion.costs.size()+1).map(func(s):return legion_node(t,s)))
+  return out
+ return [track_nodes(2),[doctrine_node(8),doctrine_node(9),project_node(12,1),doctrine_node(10),doctrine_node(11),project_node(12,2)],
+  [project_node(13,1)],[project_node(17,1)],[project_node(14,1),project_node(14,2)],[project_node(18,1)],
+  [project_node(15,1),project_node(15,2)],[project_node(16,1),project_node(16,2)]]
+
+func forge_box()->void:
+ var box:=Rect2(px(48),py(494),px(188),py(86.5))
+ draw_rect(box,WELL)
+ var o:=legion()
+ var d:Dictionary=rules.stores.legion
+ tx("军团锻造",px(142),py(510),20,LIGHT,title,true)
+ tx("锻造值　%d"%o.points,px(142),py(539.5),15,INK,body,true)
+ var due:=0
+ for t in 2:
+  for i in range(int(o.track[t]),d.costs.size()):due+=int(d.costs[i])
+ var can:bool=has_barracks() and state.items.mats[0]>=d.batch.scrap and o.points<due
+ var b:=Rect2(px(142)-47,py(554),94,py(26))
+ page_btn("smelt","熔炼 %d → 1"%d.batch.scrap,b,can,14)
+ rich("smelt" if can else "block",b,func():return {"title":"熔炼","lines":["铁料 %d，每 %d 份换 1 点锻造值"%[state.items.mats[0],d.batch.scrap]]})
+
+func page_btn(id:String,s:String,box:Rect2,live:=true,n:=17)->void:
+ note(id if live else "block",box)
+ draw_rect(box,WELL)
+ rim(box,(LIGHT if box.has_point(pointer) else GOLD) if live else TRIM_DIM)
+ tx(s,box.get_center().x,box.get_center().y,n,LIGHT if live else BONE_DIM,body,true)
+
+func coins(x:float,y:float,gold:float,wood:float,check:bool)->float:
+ for row in [["gold",gold,state.gold,"金币"],["wood",wood,state.wood,"木材"]]:
+  icon(row[0],Rect2(x,y-10,20,20))
+  var s:=str(int(row[1]))
+  tx(s,x+26,y,16,EMBER if check and row[2]<row[1] else INK)
+  var w:=26.+width_of(s,16)
+  rich("block",Rect2(x,y-12,w,24),func():return {"title":row[3],"lines":["现有 %d"%int(row[2])]})
+  x+=w+px(24.)
+ return x-px(24.)
+
+func study_detail(n:Dictionary)->void:
+ var box:=Rect2(px(1191),py(96),px(360),py(703))
+ well(box)
+ var x:=px(1213)
+ var w:=px(316)
+ var pic:=Rect2(x,py(118),py(81),py(81))
+ draw_rect(pic,Color.BLACK)
+ tile(n.art[0],int(n.art[1]),int(n.art[2]),int(n.art[3]),pic.grow(-1.),Color.WHITE)
+ rim(pic,GOLD)
+ tx(n.name,pic.end.x+px(19),py(146),22,LIGHT,title)
+ tx(rules.buildings[n.source].name,pic.end.x+px(19),py(178),14,BONE_DIM)
+ draw_rect(Rect2(x,py(217),w,1),TRIM_DIM)
+ var y:=py(250)
+ for part in n.effect.replace("。","，").split("，",false):
+  for s in fold(part,w,16):
+   tx(s,x,y,16,INK)
+   y+=25.5
+  y+=4.
+ var busy:bool=not n.job.is_empty()
+ var low:=py(776)
+ if busy:
+  tx(node_state(n)+" · 取消返还全部资源",x+w*.5,low-8,13,BONE_DIM,body,true)
+  low-=py(32)
+ var button:=Rect2(x,low-py(45),w,py(45))
+ if not n.done and not n.lost and not n.cost.is_empty():
+  var end_x:=coins(x,button.position.y-py(29),n.cost[0],n.cost[1],not busy)
+  tx("%d 秒"%(ceili((n.job.end-state.step)/20.) if busy else n.seconds),end_x+px(16),button.position.y-py(27),16,INK)
+ if busy:gauge(Rect2(x,button.position.y-py(62),w,9),(state.step-n.job.begin)/(n.job.end-n.job.begin),[WARM,WARM.darkened(.5)])
+ var shut:bool=not busy and (n.done or n.lost or n.need!="")
+ study_go=n
+ page_btn("abandon" if busy else "study_go","取消研发" if busy else (node_state(n) if shut else ("锻造" if n.topic<0 else "研发")),button,not shut)
+
+func study_action(id:String)->bool:
+ if id.begins_with("study:"):
+  study_id=id.substr(6)
+  if not study_id.begins_with("L"):
+   topic=int(study_id.get_slice("_",0))
+   study_topic=topic
+ elif id in ["army-tab","city-tab"]:
+  study_city=id=="city-tab"
+  topic=2 if study_city else 0
+  study_topic=topic
+  study_id="%d_1"%topic
+ elif id=="smelt":game.controls.submit("smelt")
+ elif id=="study_go":
+  if study_go.topic<0:game.controls.submit("boost",{"track":int(study_go.id[1])})
+  else:
+   var cmd:={"op":"study","key":study_go.topic}
+   if study_go.id.count("_")==2:cmd.pick=int(study_go.id.right(1))
+   game.order(cmd)
+  queried=-1
+ else:return false
+ return true
 
 func school_panel()->void:
  if not academy:return
  if queried<0 or state.step>=queried+4:
   school=JSON.parse_string(game.sim.academy())
   queried=int(state.step)
+ if topic!=study_topic:
+  # Sent here by a building or a shortcut: open its page on the next step.
+  study_topic=topic
+  study_city=topic==2 or topic>7
+  study_id="%d_%d"%[topic,mini(int(state.tech.levels[topic])+1,1 if topic in range(3,12) else maxi(1,rules.studies.subjects[topic].fees.size()))]
+  if topic<3 and int(state.tech.levels[topic])>=3:study_id="%d_+"%topic
+  elif topic<3 and int(state.tech.levels[topic])==2:study_id="%d_3_0"%topic
  seat(0,0)
  var cover:=Rect2(0,0,wide,tall)
- draw_rect(cover,Color("#030301b4"))
+ draw_rect(cover,Color(0,0,0,.77))
  note("block",cover)
- page()
- frame(Rect2(27,24,1546,853))
- tx("科技",49,62,30,TITLE,title)
- var army:bool=topic in [0,1,3,4,5,6,7]
- btn("topic0","军队",Rect2(131,44,72,34),army)
- btn("topic2","城池",Rect2(211,44,72,34),not army)
- if not state.tech.jobs.is_empty():tx("研究中   %d"%state.tech.jobs.size(),312,62,14,WARM)
- tx("战役已暂停" if game.paused else "战役进行中，空格暂停",1048,62,13,LIGHT if game.paused else DIM)
- icon("gold",Rect2(1240,50,24,24))
- tx(str(int(state.gold)),1269,62,17,INK,numbers)
- icon("wood",Rect2(1338,50,24,24))
- tx(str(int(state.wood)),1367,62,17,INK,numbers)
- btn("academy","收起   Esc",Rect2(1454,44,97,34))
- rule(49,90,1502)
- if army:
-  chain(0,180,100,[12,13])
-  chain(1,372,105,[10,11])
-  line(142,255,0,309)
-  line(142,372,38)
-  line(142,564,934)
-  for i in 5:single(3+i,TREE_X[i],564)
-  row_house(0,180)
+ var box:=Rect2(wide*.016,tall*.026,wide*.968,tall*.948)
+ frame(box)
+ tx("科技",px(49),py(59),29,LIGHT,title)
+ for row in [["army-tab","军队",127.,not study_city],["city-tab","城池",216.,study_city]]:
+  var tab_box:=Rect2(px(row[2]),py(41),px(68),py(32))
+  note(row[0],tab_box)
+  if row[3] or tab_box.has_point(pointer):
+   draw_rect(tab_box,WELL)
+   rim(tab_box,GOLD)
+  tx(row[1],tab_box.get_center().x,tab_box.get_center().y,16,LIGHT if row[3] or tab_box.has_point(pointer) else INK,body,true)
+ coins(px(1304),py(58),state.gold,state.wood,false)
+ var close:=Rect2(px(1458),py(41),px(93),py(32))
+ page_btn("academy","",close)
+ tx("收起",close.position.x+px(19),close.get_center().y,16,LIGHT)
+ cap("Esc",close.position.x+px(19)+37,close.get_center().y-5,8)
+ draw_rect(Rect2(px(49),py(84),px(1502),1),TRIM_DIM)
+ var rows:=tree_rows(study_city)
+ if not study_city:
+  draw_rect(Rect2(px(142),py(212),1,py(228)),TRIM_DIM)
+  track_row(rows[0],152.,178.)
+  track_row(rows[1],291.,142.)
+  thread(142.,426.,1050.)
+  for i in 5:tree_node(rows[2][i],[329.,516.,703.,889.5,1076.][i],414.)
+  thread(48.,479.,1169.)
+  thread(236.,538.,677.)
+  thread(142.,652.,677.)
+  for t in 2:
+   for i in rows[3+t].size():tree_node(rows[3+t][i],329.+187.*i,525.+115.*t)
+  source_mark(Ids.site("barracks"),142.,152.,35.)
+  forge_box()
  else:
-  chain(2,163,108,[14,15])
-  row_house(2,163)
-  tx("城防战术",142,316,16,TITLE,title,true)
-  line(200,316,689)
-  for i in 4:single(8+i,TREE_X[i],316)
-  rule(49,398,1120)
-  tx("全城升级",142,482,16,TITLE,title,true)
-  line(200,482,876)
-  for i in 5:single(12+i,TREE_X[i],482)
-  line(300,620,216)
-  for i in 2:single(17+i,TREE_X[i],620)
- topic_detail()
+  draw_rect(Rect2(px(142),py(208),1,py(84)),TRIM_DIM)
+  track_row(rows[0],148.,178.)
+  thread(142.,291.5,1065.)
+  for i in 6:tree_node(rows[1][i],313.5+155.6*i,279.)
+  source_mark(Ids.site("cc"),142.,148.,35.)
+  thread(48.,357.,601.)
+  thread(617.,357.,1169.)
+  for i in 6:
+   var list:Array=rows[2+i]
+   var x:=141.+568.*(i%2)
+   var y:=391.+92.*floori(i/2.)
+   thread(x+27.,y+12.,x+184.3*list.size()-27.)
+   for j in list.size():tree_node(list[j],x+184.3*(j+1),y)
+   source_mark(list[0].source,x,y)
+ var chosen:Dictionary=rows[0][0]
+ for row in rows:
+  for n in row:
+   if n.id==study_id:chosen=n
+ study_detail(chosen)

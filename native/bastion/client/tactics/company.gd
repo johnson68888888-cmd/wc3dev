@@ -31,7 +31,7 @@ func ping_controls(y:float)->void:
  btn("aid_call","请求支援",Rect2(1378,y,184,36),false,["请求支援","请盟友派兵支援你的指挥中心。"])
 
 func allies_panel()->void:
- if not state.company.multiple or inventory or gifts or academy:return
+ if not state.company.multiple or academy:return
  right_side()
  seat(at.x,-34.)
  var n:int=state.company.allies.size()
