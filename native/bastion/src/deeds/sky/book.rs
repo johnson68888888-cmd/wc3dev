@@ -1,5 +1,8 @@
 //! The machines of the sky forge as data. tools/sky.mjs writes the row from the web game's own tables.
-use crate::kinds::UnitKind;
+use crate::kinds::{
+    UnitKind,
+    roster::{Plays, Roster},
+};
 use serde::{Deserialize, Serialize};
 
 macro_rules! numbers {
@@ -98,6 +101,11 @@ pub struct Machine {
     /// The great moves in the order he uses them, and how near his mark must be.
     pub great: Vec<(Feat, f32)>,
 }
+impl Plays for Machine {
+    fn kinds(&self) -> impl Iterator<Item = UnitKind> {
+        std::iter::once(self.unit).chain(self.hire)
+    }
+}
 impl Machine {
     pub fn clip(&self, act: Feat) -> &Clip {
         self.clips.iter().find(|c| c.act == act).unwrap_or(&self.clips[0])
@@ -130,7 +138,7 @@ pub struct Forge {
     pub end: End,
     pub cannon: Cannon,
     pub starfall: Starfall,
-    pub machines: Vec<Machine>,
+    pub machines: Roster<Machine>,
     pub yard: super::Yard,
     pub sounds: Vec<String>,
     /// What is heard when something happens: by its size, from the greatest down.
@@ -138,7 +146,7 @@ pub struct Forge {
 }
 impl Forge {
     pub fn machine(&self, k: UnitKind) -> Option<&Machine> {
-        self.machines.iter().find(|m| m.unit == k || m.hire == Some(k))
+        self.machines.of(k)
     }
     pub fn form(&self, role: Role) -> Option<&Machine> {
         self.machines.iter().find(|m| m.role == role)

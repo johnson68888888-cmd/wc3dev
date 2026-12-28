@@ -62,6 +62,8 @@ Compare three uncapped 1080p runs per scene, full armies and effects. Report P95
 and simulation including AI and packing. Keep GPU timing separate. Check save, load, pause, speed and ten map swaps.
 Budget 1 ms main, 1.5 ms interval difference, 6 ms per mass step and 10 ms with simultaneous calamities or eight
 cities. Limit peak AI work to 2 ms. Run the headless league with a 90-minute game limit. Finish nine waves.
+Never walk a list or ask a map once per body in a step or a packet. Ask `Roster::of` (kinds/roster.rs) for the row of
+a kind and `place` (deeds/mod.rs) for the row of an id.
 
 GitHub runs the Rust tests and compares battle speed with the last good commit (`native.yml`, `native-speed.yml`).
 It cannot see frame time or pictures.

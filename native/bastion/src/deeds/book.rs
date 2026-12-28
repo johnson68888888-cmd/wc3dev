@@ -1,5 +1,8 @@
 //! The moves of the sunken court as data. tools/deeds.mjs writes the row from the web game's own tables.
-use crate::kinds::UnitKind;
+use crate::kinds::{
+    UnitKind,
+    roster::{Plays, Roster},
+};
 use serde::{Deserialize, Serialize};
 macro_rules! numbers {
     ($($name:ident { $($f:ident)* })*) => {
@@ -87,6 +90,11 @@ pub struct Fighter {
     pub blow: Deed,
     pub skills: Vec<Deed>,
 }
+impl Plays for Fighter {
+    fn kinds(&self) -> impl Iterator<Item = UnitKind> {
+        std::iter::once(self.unit).chain(self.hire)
+    }
+}
 impl Fighter {
     pub fn deed(&self, key: Move) -> &Deed {
         self.skills.iter().find(|d| d.key == key).unwrap_or(&self.blow)
@@ -113,12 +121,12 @@ pub struct Tide {
     pub arc: Arc,
     pub mines: Mines,
     pub whale: Whale,
-    pub fighters: Vec<Fighter>,
+    pub fighters: Roster<Fighter>,
     pub sounds: Vec<String>,
 }
 impl Tide {
     pub fn fighter(&self, k: UnitKind) -> Option<&Fighter> {
-        self.fighters.iter().find(|f| f.unit == k || f.hire == Some(k))
+        self.fighters.of(k)
     }
     /// The beat of a move of the court, for whoever plays it.
     pub fn beat(&self, key: Move, i: usize) -> f32 {
