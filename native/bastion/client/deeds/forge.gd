@@ -97,8 +97,9 @@ func build()->void:
  for row in RELICS:
   if row[0] in ["fulgur","quartz","star"]:
    var glass:=ShaderMaterial.new()
-   glass.shader=preload("res://deeds/fulgur.gdshader") if row[0]=="fulgur" else preload("res://deeds/quartz.gdshader")
-   if row[0]=="star":glass.set_shader_parameter("star",true)
+   glass.shader={"fulgur":preload("res://deeds/fulgur.gdshader"),"quartz":preload("res://deeds/ice.gdshader"),"star":preload("res://deeds/starstone.gdshader")}[row[0]]
+   if row[0]=="quartz":
+    for key in ["grows","amethyst"]:glass.set_shader_parameter(key,true)
    layer(Torn.ball(24,14),glass,true)
    continue
   if BROKEN.has(row[0]):
@@ -147,9 +148,12 @@ func court()->void:
    continue
   m.set_shader_parameter("kind",i)
   layer(QuadMesh.new(),m)
- var ice:=ShaderMaterial.new()
- ice.shader=preload("res://deeds/ice.gdshader")
- for key in ["iceShard","iceSpire","starCrystal"]:layer(world.mesh_for(key),ice,true)
+ # Splinters, spires, and crags that grow with six sides.
+ for i in 3:
+  var ice:=ShaderMaterial.new()
+  ice.shader=preload("res://deeds/ice.gdshader")
+  ice.set_shader_parameter("grows",i==2)
+  layer(Torn.ball(14,8) if i==0 else Torn.ball(24,14),ice,true)
  var page:=ShaderMaterial.new()
  page.shader=preload("res://deeds/leaf.gdshader")
  layer(leaf(),page,true)
@@ -306,11 +310,6 @@ func master()->void:
  layer(page(),folio,true)
  great.fire=blaze(ECLIPSE,2)
  great.fire.set_shader_parameter("curl",.62)
- var frost:=ink(preload("res://deeds/umbra.gdshader"),2)
- frost.set_shader_parameter("calm",.85)
- frost.set_shader_parameter("curl",.62)
- drapes.append(frost)
- layer(wall(288,14),frost)
  layer(ball(.17),ink(preload("res://deeds/clot.gdshader"),2))
 
 # A page unrolled: UV.x runs from its hinge outwards.

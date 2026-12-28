@@ -97,7 +97,7 @@ pub struct Storm {
     pub grand: super::grand::Grand,
     pub works: super::doom::Works,
     /// Where the next piece of ground was torn from, and which break it is.
-    torn: Option<P3>,
+    pub(super) torn: Option<P3>,
     /// Metres of the world to one of whatever is being drawn.
     pub lens: f32,
     pub court: super::arcane::Memory,

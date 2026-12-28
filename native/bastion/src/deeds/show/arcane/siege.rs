@@ -123,6 +123,7 @@ pub fn comet(s: &mut Storm, n: &Mark, a: f32) {
         let grown = eased(a, 0., 0.3);
         let to = less(at(a + 0.02), p);
         let back = mul(to, -1.);
+        s.from(0., 0., 7);
         s.ice(Ice::Crag, add(p, to), back, a * 5., 5.2 * grown, 3. * grown, 1.6, 0.);
         for k in 0..5 {
             let turn = k as f32 / 5. * TAU + a * 7.;

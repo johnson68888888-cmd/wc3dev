@@ -10,6 +10,7 @@ use std::f32::consts::PI;
 fn plunge(s: &mut Storm, from: P3, to: P3, u: f32) {
     let at = |v: f32| part(from, to, (u - (1. - v) * 0.5).max(0.).powf(1.7));
     let p = at(1.);
+    s.from(0., 0., 7);
     s.ice(Ice::Crag, add(p, [0., -0.6, 0.]), [0.1, 1., 0.15], u * 9., 2.6, 2.2, 2.2, 0.);
     s.glint(p, 6., STAR, 1.5);
     streamer(s, at, 12, 0.75, ARCANE, 0.9, false);
@@ -23,6 +24,7 @@ fn great(s: &mut Storm, n: &Mark, a: f32) {
         return;
     }
     let at = add(n.p, [0., 16.5 * (1. - drop) + 1., 0.]);
+    s.from(0., 0., 7);
     s.ice(Ice::Crag, add(at, [0., -3. * g, 0.]), [0.1, 1., 0.1], a * 1.5, 6.5 * g, 4.5 * g, 1.4 + g, 0.);
     s.glow(at, 7. * g, ARCANE, 0.7 * g);
     s.glint(at, 15. * g, STAR, 1.1 * g);

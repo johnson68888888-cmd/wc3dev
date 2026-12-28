@@ -60,11 +60,13 @@ pub fn fly(s: &mut Storm, q: &Flown, lag: f32) {
         }
         Dart::Cone => {
             tail(s, 0.13, 0.22, FROST);
+            s.from(0., 0., q.seed);
             s.ice(Ice::Shard, p, d, t * 12., 1.5, 0.62, 1.4, 0.);
             s.glint(p, 1.1, FROST, 0.7)
         }
         Dart::Icicle => {
             tail(s, 0.1, 0.12, FROST);
+            s.from(0., 0., q.seed);
             s.ice(Ice::Shard, p, d, t * 14., 0.95, 0.42, 1.2, 0.)
         }
         Dart::Thread => {
