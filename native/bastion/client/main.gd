@@ -57,6 +57,10 @@ func _ready()->void:
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
   if args.has("lab"):script_path="res://lab/qa.gd"
+  if args.has("lab") and args.has("skills"):
+   script_path="res://lab/skill_measure.gd" if args.has("bench") else "res://lab/skills_qa.gd"
+   if args.has("swarm"):
+    script_path="res://lab/skill_siege.gd" if args.has("moving") else "res://lab/skill_crowd.gd"
   # Whoever sits at the desk keeps typing in their own window.
   # A test never covers the screen or takes the keyboard. It is drawn beside the desktop at full size.
   var pane:=get_window()
@@ -217,7 +221,9 @@ func open_lab()->void:
  add_child(world)
  world.prepare(folder,sim,catalog)
  adopt({"preset":"core:standard","options":{}})
- lab.choose(0)
+ var showcase:=OS.get_cmdline_user_args().has("skills")
+ lab.night=showcase
+ lab.choose(lab.book.size()-1 if showcase else 0)
 
 func enter()->void:
  mode="battle"
@@ -400,7 +406,7 @@ func _process(delta:float)->void:
  Prefs.watch(delta)
  var held:bool=Prefs.of("lockMouse") and not dialog and not qa and get_window().has_focus()
  if (Input.mouse_mode==Input.MOUSE_MODE_CONFINED)!=held:Input.mouse_mode=Input.MOUSE_MODE_CONFINED if held else Input.MOUSE_MODE_VISIBLE
- world.voices.sync(s,paused or dialog or (viewing() and s.replay.goal!=null),rate())
+ if not (lab and lab.skills and lab.skills.visible):world.voices.sync(s,paused or dialog or (viewing() and s.replay.goal!=null),rate())
  var now:=Time.get_ticks_usec()
  var dt:float=pace((now-stamp)/1000000.)
  stamp=now
