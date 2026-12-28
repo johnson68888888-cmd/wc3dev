@@ -52,6 +52,11 @@ pub struct Raider {
     stacks: BTreeMap<u32, lords::Stack>,
     #[serde(default, skip_serializing_if = "king::Rage::calm")]
     pub rage: king::Rage,
+    /// Who stood where when the father stopped his clock, and how whole he was himself.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    past: Vec<(u32, P)>,
+    #[serde(default, skip_serializing_if = "nil")]
+    whole: f32,
 }
 /// The last cry of a siren: where, and when.
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -83,6 +88,11 @@ pub struct Band {
     pub rabble: Rabble,
 }
 impl Band {
+    /// Metres that whoever `id` is about to send back has walked by now, for the test map.
+    pub fn astray(&self, id: u32) -> Option<f32> {
+        let m = self.raiders.iter().find(|m| m.id == id && !m.past.is_empty())?;
+        Some(1.7 * (m.t - 0.5).clamp(0., 1.6))
+    }
     pub fn fresh(&self) -> bool {
         self.raiders.is_empty()
             && self.after.is_empty()
@@ -138,6 +148,8 @@ pub struct Stance {
     pub fell: f32,
     /// Whom the great moves of a leader reach for.
     pub prey: Vec<Prey>,
+    /// Where they are whom the father sends back, and where to.
+    pub past: Vec<(P, P)>,
     /// The same row the picture of the body is drawn from.
     pub row: [f32; 16],
 }
@@ -158,6 +170,9 @@ impl Stage {
             && self.scars.is_empty()
     }
 }
+fn nil(v: &f32) -> bool {
+    *v == 0.
+}
 impl Raider {
     fn new(id: u32) -> Self {
         Self {
@@ -172,6 +187,8 @@ impl Raider {
             count: 0,
             stacks: BTreeMap::new(),
             rage: king::Rage::default(),
+            past: vec![],
+            whole: 0.,
         }
     }
 }
@@ -231,12 +248,17 @@ impl State {
                 stage: m.map_or(1, |m| m.rage.stage),
                 fell: if u.alive() { -1. } else { u.age as f32 * DT },
                 prey: m.filter(|m| m.act.is_some()).map_or(vec![], |_| self.prey(r, u)),
+                past: m.map_or(vec![], |m| self.sent_back(m)),
                 row: [0.; 16],
             })
         }
     }
 }
 impl State {
+    fn sent_back(&self, m: &Raider) -> Vec<(P, P)> {
+        let now = |id: u32| self.units.iter().find(|u| u.id == id && u.alive()).map(|u| u.pos);
+        m.past.iter().take(24).filter_map(|&(id, then)| Some((now(id)?, then))).collect()
+    }
     /// Up to eight enemies on the ground before a leader, the nearest ones to begin with.
     fn prey(&self, r: &Rules, u: &Body) -> Vec<Prey> {
         if r.legion.kin(u.k).is_none_or(|k| k.creed.is_none()) {
@@ -434,6 +456,8 @@ impl Sim {
         m.act = Some(n);
         (m.t, m.was) = (0., 0.);
         m.struck.clear();
+        m.past.clear();
+        m.whole = 0.;
         m.ready.resize(kin.moves.len(), 0);
         m.ready[n] = now + ticks(d.cd);
         m.count += u32::from(!kin.order.is_empty());
@@ -487,7 +511,7 @@ impl Sim {
                 self.near.moved(i, q)
             }
         }
-        if d.follows && d.events.last().is_some_and(|e| m.t < e.time + DT) {
+        if d.follows && m.past.is_empty() && d.events.last().is_some_and(|e| m.t < e.time + DT) {
             self.follow(r, m, i)
         }
         let u = self.s.units[i];

@@ -117,6 +117,7 @@ pub enum Look {
     Ribs,
     Harvest,
     Knell,
+    Rewind,
     Heave,
     Bellow,
     Rush,

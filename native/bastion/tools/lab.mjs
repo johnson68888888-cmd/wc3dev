@@ -2,7 +2,7 @@
 // What this game has not got yet stays in it with `missing`. From the root: node native/bastion/tools/lab.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
-import { FATHER, LAMENTS } from '../../../games/bastion3d/src/data/father.ts';
+import { FATHER } from '../../../games/bastion3d/src/data/father.ts';
 import { COLONY } from '../../../games/bastion3d/src/data/horde-sites.ts';
 
 const root = 'games/bastion3d';
@@ -120,12 +120,15 @@ const deed = (name, note, slot) => ({
   ...(slot === undefined ? { missing: true } : { slot }),
 });
 
+const NOTES = {
+  逆时: '时光倒流：4.4 米内的敌人被拽回 1.5 秒前站的位置，受伤并定身 0.7 秒；天父找回期间失去的生命。',
+};
 /** The horde camp's fighters. Slot -1 is the ordinary blow. */
 function raid(name) {
-  const mourns = name === FATHER.name && { name, moves: LAMENTS.map((skill) => ({ skill })) };
-  const toils = kin.find((k) => k.unit === unit(name) && (k.reign || k.moves.some((m) => m.chore)));
-  if (toils) return toils.moves.map((m, i) => deed(m.name, undefined, i - 1));
-  const host = mourns || legion.HOST.find((h) => h.name === name || h.title === name);
+  const own = (k) => k.reign || k.id === 'father' || k.moves.some((m) => m.chore);
+  const toils = kin.find((k) => k.unit === unit(name) && own(k));
+  if (toils) return toils.moves.map((m, i) => deed(m.name, NOTES[m.name], i - 1));
+  const host = legion.HOST.find((h) => h.name === name || h.title === name);
   const raise = '每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。';
   if (!host) return name === '唤尸骨巫' ? [deed('唤起亡者', raise, 0)] : [];
   const known = (i) => (trained.has(unit(host.name)) ? i - 1 : undefined);

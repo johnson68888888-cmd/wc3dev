@@ -104,6 +104,14 @@ impl Sim {
         };
         let p = u.pos.along(u.yaw, ahead).offset(-math::cos(u.yaw) * e.z, math::sin(u.yaw) * e.z);
         self.leave(r, by, e, p, u.yaw);
+        if e.kind == "wind" {
+            m.whole = u.hp;
+            m.past = self.foes_near(r, u.seat, p, e.r).iter().map(|q| (q.id, q.p)).collect();
+            return;
+        }
+        if e.kind == "rewind" {
+            return self.send_back(r, m, i, e);
+        }
         if e.kind == "howl" {
             return self.rouse(r, &u, e.r);
         }
@@ -175,6 +183,28 @@ impl Sim {
         if wall > 0. {
             self.batter(r, m, by, p, e, wall, ahead, armed)
         }
+    }
+    /// Everybody the clock knew stands again where he stood when it was stopped, and pays for the way. What the father
+    /// lost in the meantime comes back to him, up to a limit.
+    fn send_back(&mut self, r: &Rules, m: &mut Raider, i: usize, e: &Contact) {
+        let u = self.s.units[i];
+        let by = self.s.who(&u);
+        let (share, rage) = self.might(r, by);
+        for (id, then) in std::mem::take(&mut m.past) {
+            let Some(&j) = self.near.index_of(&id) else { continue };
+            let q = self.s.units[j];
+            if !q.alive() || self.near.cloaked.contains(&id) {
+                continue;
+            }
+            if !self.firm(r, j) && self.field.pass(then, q.seat) {
+                self.s.units[j].pos = then;
+                self.near.moved(j, then)
+            }
+            self.stagger(r, j, e.stop);
+            self.harm_as(r, by, j, e.amount * share * rage, r.units[u.k].attack)
+        }
+        let me = &mut self.s.units[i];
+        me.hp += (std::mem::take(&mut m.whole) - me.hp).clamp(0., e.most)
     }
     #[allow(clippy::too_many_arguments)]
     fn batter(

@@ -14,6 +14,7 @@ mod laments;
 mod lords;
 mod prelate;
 mod regalia;
+mod rewinding;
 mod troops;
 mod vision;
 mod weaver;
@@ -146,7 +147,7 @@ fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) 
         if s <= act.seconds {
             (mood.t, mood.duration, mood.clip) = (b.t, b.duration, clip)
         }
-        perform(&b, k, l, &st.prey);
+        perform(&b, k, l, &st.prey, &st.past);
         return aura::draw(k, &kin.id, &b.fig, kin.height, st.yaw, &mood);
     } else if st.walks {
         let t = (st.stride.0 - st.stride.1 * back).rem_euclid(1.);
@@ -157,7 +158,7 @@ fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) 
     }
     aura::draw(k, &kin.id, &fig, kin.height, st.yaw, &mood)
 }
-fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey]) {
+fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey], past: &[(P, P)]) {
     match b.act.look {
         Look::Blow => blows::draw(b, k),
         Look::Shake => troops::shake(b, k),
@@ -197,6 +198,7 @@ fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey]) {
         Look::Hoarfrost => wyrm::breath(b, k, true),
         Look::Abyss => wyrm::abyss(b, k, prey),
         Look::Weep | Look::Ribs | Look::Harvest | Look::Knell => father::cast(b, k),
+        Look::Rewind => rewinding::cast(b, k, past),
         Look::Heave => king::windup(b, k),
         Look::Bellow => king::bellow(b, k, false),
         Look::Muster => king::bellow(b, k, true),

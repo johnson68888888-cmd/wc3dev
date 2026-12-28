@@ -418,9 +418,17 @@ impl Sim {
         lab.spent |= show.once && self.at_it(lab.subject);
         let me = self.s.acting;
         let mut standing = false;
+        // Whoever the father is about to send back walks off first, or nobody would see him sent.
+        let astray = self.s.band.astray(lab.subject);
         for (id, p) in &lab.dummies {
             let Some(u) = self.s.units.iter_mut().find(|u| u.id == *id) else { continue };
             standing |= u.alive();
+            if let Some(far) = astray.filter(|_| !show.live && u.alive()) {
+                let yaw = p.0 * 1.7 + p.1 * 2.9;
+                (u.hp, u.stun, u.windup, u.yaw) = (u.max, 0, 0, yaw);
+                (u.prev, u.pos) = (u.pos, p.along(yaw, far));
+                continue;
+            }
             if !show.live && u.alive() {
                 u.stun = u.stun.max(t + 3);
                 u.hp = u.max;

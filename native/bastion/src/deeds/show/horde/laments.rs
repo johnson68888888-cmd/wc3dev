@@ -38,7 +38,7 @@ impl Kit {
         }
     }
     /// A soul torn out of a living man; `t` is how far it is gone.
-    fn wail(&mut self, p: P3, high: f32, long: f32, turned: P3, t: f32) {
+    pub fn wail(&mut self, p: P3, high: f32, long: f32, turned: P3, t: f32) {
         self.ghost(p, high, long, turned, t);
         if let Some(row) = self.visions[Vision::Ghost as usize].rows.last_mut().filter(|_| high >= 0.03) {
             (row[13], row[14]) = (1., t)

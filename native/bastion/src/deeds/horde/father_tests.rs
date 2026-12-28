@@ -21,11 +21,11 @@ fn lost(g: &Sim, id: u32) -> f32 {
     1e5 - body(g, id).hp
 }
 #[test]
-fn he_sings_five_verses_in_their_order() {
+fn he_sings_his_verses_in_their_order() {
     let (r, _) = setup();
     let (mut g, me, _) = duel(&r, "father", 7.);
     g.s.units[1].stun = u32::MAX;
-    for n in [0, 1, 2, 0, 3, 0] {
+    for n in [0, 1, 2, 0, 3, 0, 4, 0] {
         play(&mut g, &r, me, n)
     }
 }
@@ -62,4 +62,30 @@ fn the_bell_holds_its_field_still_before_it_tolls() {
     }
     assert!((12..=15).contains(&held), "{held}");
     assert!(lost(&g, foe) > 0.)
+}
+#[test]
+fn he_turns_back_whoever_stood_in_the_field() {
+    let (r, _) = setup();
+    let (mut g, me, foe) = duel(&r, "father", 7.);
+    g.s.units[1].stun = u32::MAX;
+    g.s.band.raiders[0].count = 6;
+    let (from, mut fled) = (body(&g, foe).pos, false);
+    let whole = body(&g, me).hp;
+    for _ in 0..HZ * 3 {
+        g.step(&r);
+        if !fled && !g.s.band.raiders[0].past.is_empty() {
+            fled = true;
+            for u in &mut g.s.units {
+                if u.id == foe {
+                    u.pos = from.offset(3., 2.)
+                } else if u.id == me {
+                    u.hp -= 100.
+                }
+            }
+            g.near.rebuild(&g.s.units)
+        }
+    }
+    assert!(fled && body(&g, foe).pos.dist2(from) < 0.3, "{:?} {:?}", body(&g, foe).pos, from);
+    assert!(lost(&g, foe) > 0.);
+    assert!(body(&g, me).hp >= whole - 1.)
 }

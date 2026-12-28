@@ -39,6 +39,30 @@ const SOUNDS = [
     [t, 'cast-knell', true],
   ],
 ];
+/** The native game's own fifth lament: the clock runs backwards over a field, and whoever stood in it when he began is
+ * put back there. Its clip runs to the middle, waits, and runs back as well. */
+const RETURN = { seconds: 3, wind: 0.5, hit: 2.05, radius: 4.4, power: 1.05, stop: 0.7, mend: 160 };
+function rewind(damage, heard) {
+  const n = Math.round(RETURN.seconds * HZ);
+  const ease = (x) => Math.min(1, Math.max(0, x)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, x)));
+  const key = (t) => 0.5 * ease(t / 0.9) + 0.03 * Math.sin(Math.max(0, t - 0.9) * 5) * (t < RETURN.hit ? 1 : 0);
+  const back = (t) => key(RETURN.hit - 0.12) * (1 - ease((t - RETURN.hit + 0.12) / 0.7));
+  const pose = (t) => (t < RETURN.hit - 0.12 ? key(t) : back(t));
+  const field = { fix: false, fire: false, single: false, r: RETURN.radius };
+  return {
+    ...{ name: '逆时', look: 'rewind', clip: 2, seconds: RETURN.seconds, cd: 0 },
+    ...{ troops: true, pick: false, follows: true, lift: [], beat: [] },
+    curve: Array.from({ length: n + 1 }, (_, i) => round(pose(i / HZ))),
+    events: [
+      { ...field, time: RETURN.wind, kind: 'wind' },
+      { ...field, time: RETURN.hit, kind: 'rewind', amount: round(damage * RETURN.power), stop: RETURN.stop, most: RETURN.mend },
+    ],
+    sound: [
+      [RETURN.wind, heard('cast-knell-rise'), true],
+      [RETURN.hit, heard('cast-harvest'), true],
+    ],
+  };
+}
 /** His row in the table of moves. `heard` numbers the sounds. */
 export function kin(stats, clips, heard) {
   return {
@@ -46,13 +70,16 @@ export function kin(stats, clips, heard) {
     ...{ height: 6.4, range: stats.range, sight: FATHER.sight },
     ...{ hue: [1, 0.02, 0.045], ranged: true, double: false, clips, frames: FRAMES },
     feet: [],
-    order: VERSES.map((v) => v.skill.key),
-    moves: LAMENTS.map((m) => ({
+    order: [...VERSES.map((v) => v.skill.key), CANTICLE.bolt, LAMENTS.length],
+    moves: [
+      ...LAMENTS.map((m) => ({
       ...{ name: m.name, look: LOOKS[m.key], clip: m.key, seconds: m.seconds, cd: 0 },
       ...{ troops: m.key > 0, pick: false, follows: true, lift: [], beat: [], curve: curve(m) },
       events: events(m, stats.dmg).map((e) => ({ fix: false, fire: false, single: false, ...e })),
       sound: SOUNDS[m.key](round(m.seconds * FATHER.contact)).map(([t, clip, there]) => [t, heard(clip), there]),
-    })),
+      })),
+      rewind(stats.dmg, heard),
+    ],
   };
 }
 export function unit(pattern, s) {

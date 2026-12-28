@@ -36,7 +36,7 @@ pub enum Vision {
     Doom,
 }
 pub const VISIONS: usize = 21;
-const ROOM: [usize; VISIONS] = [3, 3, 3, 3, 8800, 3, 3, 3, 3, 3, 23, 1, 6, 3, 130, 1, 14, 640, 80, 2, 3];
+const ROOM: [usize; VISIONS] = [3, 3, 3, 3, 8800, 3, 3, 3, 3, 3, 23, 1, 6, 3, 220, 1, 14, 640, 80, 2, 3];
 /// Height of the baked wraith, and its pose at the start of her cast and how many follow.
 const WRAITH: f32 = 0.9767;
 const CAST: (f32, f32) = (112., 31.);
