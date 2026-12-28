@@ -36,6 +36,13 @@ const SHINE = {
   'thornwood/crown-stag': RED,
   'thornwood/ivory-priestess#1': AMBER,
   'canyon/caldera': molten([1, -1.5, 0, 0], [0.1, 0.42, 0.28, 0.72], [1.85, 0.255, 0.015]),
+  'legion/U04': { ...molten([1, -1, 0, 0], [0.15, 0.38, 0.29, 0.7], [1, 0.015, 0.008]), light: [1.04, 0] },
+  'legion/U06': { ...molten([-1, 1, 0, 0], [0.12, 0.42, ...NONE], [0.05, 0.86, 1]), light: [1.04, 0] },
+  'legion/E06': {
+    ...molten([0, -1, 1, 0], [0.04, 0.16, 0.12, 0.44], [0.56, 0.075, 1]),
+    gate: [0, 0, 1],
+    light: [1.04, 0],
+  },
   'canyon/magma-colossus': molten([1, -1.6, 0, 0], [0.045, 0.22, 0.16, 0.74], [1.55, 0.24, 0.022]),
 };
 /** Embers instead of violet stones (games/bastion3d/src/arcane/mage-view.ts, piece.ts). */

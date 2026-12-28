@@ -1,0 +1,124 @@
+use super::*;
+use crate::{lab::*, tests::setup};
+
+fn named(r: &Rules, key: &str) -> UnitKind {
+    let c = &r.legion.crowd;
+    match key {
+        "bloat" => c.bloat.unit,
+        "breaker" => c.breaker.unit,
+        "ram" => c.ram.unit,
+        _ => c.witch.unit,
+    }
+}
+/// Open ground with one of the crowd in the middle and a guardsman `d` metres before it.
+fn field(key: &str, d: f32) -> (Rules, Sim, u32, u32) {
+    let (r, mut g) = setup();
+    let k = named(&r, key);
+    let text = format!(r#"{{"unit":{},"play":"attack","slot":0}}"#, k.index());
+    g.exhibit(&r, serde_json::from_str::<Exhibit>(&text).unwrap()).unwrap();
+    let (me, foe) = (g.s.acting, g.s.raider());
+    g.lab = None;
+    g.s.units.clear();
+    g.s.spawn(&r, foe, k, P(0., 0.), false);
+    g.s.spawn(&r, me, UnitKind::GUARD, P(0., d), false);
+    let ids = (g.s.units[0].id, g.s.units[1].id);
+    g.near.rebuild(&g.s.units);
+    (r, g, ids.0, ids.1)
+}
+fn body(g: &Sim, id: u32) -> Body {
+    *g.s.units.iter().find(|u| u.id == id).unwrap()
+}
+#[test]
+fn a_dead_bloater_bursts_once_and_only_over_its_foes() {
+    for (d, struck) in [(2., true), (4., false)] {
+        let (r, mut g, me, foe) = field("bloat", d);
+        let raider = g.s.raider();
+        g.s.spawn(&r, raider, UnitKind::WALKER, P(1., 0.), false);
+        let ally = g.s.units[2].id;
+        g.s.units[0].hp = 0.;
+        g.near.rebuild(&g.s.units);
+        let was = body(&g, foe).hp;
+        g.step_rabble(&r);
+        let once = body(&g, foe).hp;
+        g.step_rabble(&r);
+        assert_eq!(once < was, struck);
+        assert_eq!(body(&g, foe).hp, once);
+        assert_eq!(body(&g, ally).hp, body(&g, ally).max);
+        assert_eq!(g.s.band.rabble.scars.len(), 1);
+        assert_eq!(body(&g, me).hp, 0.)
+    }
+}
+#[test]
+fn a_breaker_goes_to_pieces_at_the_first_wall() {
+    let (r, mut g, me, _) = field("breaker", 30.);
+    let seat = g.s.acting;
+    let id = g.s.next();
+    let wall = crate::model::Site { seat, id, k: Building::WOOD, p: P(0., 1.), hp: 1e4, ..Default::default() };
+    g.s.sites.push(wall);
+    g.s.units[0].target_site = true;
+    g.s.units[0].windup = 5;
+    g.step_rabble(&r);
+    assert!(!body(&g, me).alive());
+    assert!(g.s.sites.last().unwrap().hp < 1e4 - 100.);
+    assert_eq!(g.s.band.rabble.scars[0].kind, Trace::Rubble)
+}
+#[test]
+fn a_log_strikes_wood_three_times_as_hard() {
+    let (r, mut g, me, _) = field("ram", 30.);
+    let seat = g.s.acting;
+    for k in [Building::WOOD, Building::STONE] {
+        let id = g.s.next();
+        g.s.sites.push(crate::model::Site { seat, id, k, hp: 1e4, ..Default::default() })
+    }
+    let (u, n) = (body(&g, me), g.s.sites.len());
+    assert_eq!(g.rammed(&r, &u, Some(n - 2), P(0., 0.)), 3.);
+    assert_eq!(g.rammed(&r, &u, Some(n - 1), P(0., 0.)), 1.);
+    let plain = Body { k: UnitKind::WALKER, ..u };
+    assert_eq!(g.rammed(&r, &plain, Some(n - 2), P(0., 0.)), 1.)
+}
+#[test]
+fn a_witch_calls_three_of_her_dead_and_no_more_than_a_wave_allows() {
+    let (r, mut g, me, foe) = field("witch", 40.);
+    let seat = g.s.raider();
+    let fill = |g: &mut Sim| {
+        for i in 0..5 {
+            g.s.spawn(&r, seat, UnitKind::WALKER, P(1. + i as f32 * 0.5, 0.), false);
+            g.s.units.last_mut().unwrap().hp = 0.
+        }
+    };
+    fill(&mut g);
+    assert_eq!(g.wake_dead(&r, P(0., 0.), seat), 3);
+    let risen: Vec<_> = g.s.units.iter().filter(|u| u.alive() && u.k == UnitKind::WALKER).copied().collect();
+    assert!(risen.len() == 3 && risen.iter().all(|u| u.hp == u.max * 0.5 && u.rise > g.s.step));
+    assert_eq!(g.wake_dead(&r, P(0., 0.), seat), 2);
+    assert_eq!(g.wake_dead(&r, P(0., 0.), seat), 0);
+    for _ in 0..12 {
+        fill(&mut g);
+        g.wake_dead(&r, P(0., 0.), seat);
+    }
+    assert_eq!(g.s.band.rabble.risen.1, 30);
+    // She calls by herself after her eight seconds, and never strikes.
+    let was = body(&g, foe).hp;
+    g.s.band.rabble.risen.1 = 0;
+    let from = g.s.step;
+    while g.s.band.rabble.risen.1 == 0 && g.s.step < from + HZ * 9 {
+        g.s.step += 1;
+        g.near.rebuild(&g.s.units);
+        g.step_rabble(&r)
+    }
+    assert_eq!(g.s.step - from, ticks(8.) + 1);
+    assert!(body(&g, me).condition.casting > g.s.step && body(&g, foe).hp == was)
+}
+#[test]
+fn the_laboratory_shows_a_call_every_round() {
+    let (r, mut g) = setup();
+    let text = format!(r#"{{"unit":{},"play":"cast","slot":0}}"#, named(&r, "witch").index());
+    g.exhibit(&r, serde_json::from_str::<Exhibit>(&text).unwrap()).unwrap();
+    let mut calls = 0;
+    for _ in 0..HZ * 10 {
+        let was = g.s.band.rabble.risen.1;
+        g.step(&r);
+        calls += u32::from(was == 0 && g.s.band.rabble.risen.1 == 3)
+    }
+    assert!(calls >= 2, "{calls}")
+}

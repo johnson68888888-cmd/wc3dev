@@ -122,7 +122,10 @@ pub struct Figure<'a> {
 impl<'a> Figure<'a> {
     /// The same walk between two steps as the shader of the bodies takes, `back` steps before `row` was written.
     pub fn new(row: &'a [f32; 16], rig: Option<&'a Rig>, back: f32) -> Self {
-        let pace = (row[15] / 512.).floor() / 16.;
+        let mut pace = (row[15] / 512.).floor() / 16.;
+        if pace >= 4. {
+            pace = 4. - pace
+        }
         let first = (row[12] / 20.).floor() * 20.;
         let mut key = row[12] - pace * back;
         if key < first && row[12] < 80. {
@@ -133,7 +136,7 @@ impl<'a> Figure<'a> {
             rig,
             pose: (low as usize, key.max(0.).ceil() as usize, key.max(0.) - low),
             row,
-            p: [row[3] + back * row[13], row[7], row[11] + back * row[14]],
+            p: [row[3] + back * row[13], row[7] + back * row[4], row[11] + back * row[14]],
         }
     }
     pub fn has(&self, name: &str) -> bool {

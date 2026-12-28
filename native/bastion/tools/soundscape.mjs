@@ -47,7 +47,9 @@ function voice(u) {
 }
 const cast = units.map(voice);
 const clips = {};
-const used = new Set(cast.flatMap((u) => [u.step, u.wound, u.die, u.attack]));
+const rules = read('native/bastion/data/core/rules.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
+const { sounds } = rules.find((r) => r.key === 'core:legion').value;
+const used = new Set([...cast.flatMap((u) => [u.step, u.wound, u.die, u.attack]), ...sounds]);
 function take(file, atlas, channels, wants) {
   for (const [key, cuts] of Object.entries(atlas)) if (wants(key)) clips[key] = { file, channels, cuts };
 }

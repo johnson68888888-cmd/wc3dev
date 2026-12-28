@@ -12,6 +12,7 @@ import {
   sample,
   texture,
 } from '../../../experiments/godot-siege/baker.mjs';
+import { horde } from './barracks.mjs';
 import { colossi } from './colossi.mjs';
 import { grand } from './grand.mjs';
 import { sea, visitors } from './guards.mjs';
@@ -107,6 +108,7 @@ await colossi(
 );
 await visitors(troops, roster.media, rules.wild.stag, dst, rules);
 await sea(rules.tide);
+await horde(rules.legion.kin, dst);
 const pine = await getModel('models/fir');
 for (const [i, part] of pine.parts.entries()) {
   const bounds = new T.Box3().setFromObject(part);

@@ -37,7 +37,9 @@ for (const u of units) {
   if (!key || out[model]) continue;
   const url = lords[model]
     ? `calamity/${model}`
-    : (urls.get(model) ?? (u.role === 'hammer-guard' ? `canyon/${u.role}` : `models/${model}`));
+    : model.startsWith('horde-')
+      ? `legion/${u.role}`
+      : (urls.get(model) ?? (u.role === 'hammer-guard' ? `canyon/${u.role}` : `models/${model}`));
   const { scene, animations } = await getModel(url);
   const mixer = new T.AnimationMixer(scene);
   const idle = animations.find((c) => c.name === 'Idle');

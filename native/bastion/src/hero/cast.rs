@@ -70,6 +70,9 @@ impl Sim {
         if h.busy() || h.storm > t || self.s.units[i].stun > t {
             return Err("英雄当前无法施法");
         }
+        if self.s.band.hushed(self.s.units[i].id, t) {
+            return Err("英雄被沉默");
+        }
         if spell.passive {
             return Err("这是被动技能");
         }

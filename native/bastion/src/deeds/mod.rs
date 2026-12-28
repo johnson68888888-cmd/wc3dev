@@ -3,6 +3,7 @@
 pub mod arcane;
 mod book;
 pub mod doom;
+pub mod horde;
 pub mod show;
 pub mod sky;
 #[cfg(test)]
@@ -118,6 +119,7 @@ pub struct Scene {
     pub stage: sky::Stage,
     pub court: arcane::Stage,
     pub doom: doom::Stage,
+    pub camp: horde::Stage,
 }
 #[derive(Clone)]
 pub struct Dome {
@@ -218,6 +220,9 @@ impl State {
         if r.arcane.mage(u.k).is_some() {
             return self.mage_pose(r, u);
         }
+        if r.legion.kin(u.k).is_some() {
+            return self.raid_pose(r, u);
+        }
         let m = self.house.performers.iter().find(|m| m.id == u.id)?;
         let d = r.tide.fighter(u.k)?.deed(m.act?);
         let at = |t: f32| d.base + (d.frames - 1.) * (t / d.seconds).clamp(0., 1.);
@@ -229,6 +234,7 @@ impl State {
         self.stage(r, &mut out.stage);
         self.court(r, &mut out.court);
         self.dooms(r, &mut out.doom);
+        self.camp(r, &mut out.camp);
         let lit = |p: P| self.visible(p);
         out.casts.clear();
         out.casts.extend(self.house.casts.iter().filter(|c| lit(c.p)).cloned());
@@ -283,6 +289,9 @@ impl Sim {
         }
     }
     fn harm(&mut self, r: &Rules, by: Who, i: usize, power: f32) {
+        self.harm_as(r, by, i, power, r.units[by.k].attack)
+    }
+    fn harm_as(&mut self, r: &Rules, by: Who, i: usize, power: f32, attack: DamageKind) {
         let t = self.s.step;
         let mut u = self.s.units[i];
         if !u.alive() {
@@ -290,12 +299,16 @@ impl Sim {
         }
         let def = self.s.actor_spec(r, u.k);
         let led = self.s.teams.guided(u.seat);
-        let extra = if led { self.stats(r, &u).armor - def.armor } else { u.armor_extra(r, t) };
+        let extra = if led {
+            self.stats(r, &u).armor - def.armor
+        } else {
+            (u.armor_extra(r, t) - self.s.band.broken(u.id, t)).max(-def.armor)
+        };
         let factor = if led { self.s.guard_factor(r, &u) } else { 1. };
         u.hit = t;
         u.asleep = false;
         u.credit = Some(by.seat);
-        u.wound(r, t, r.damage(power, r.units[by.k].attack, def, extra) * factor, false, &mut self.s.events);
+        u.wound(r, t, r.damage(power, attack, def, extra) * factor, false, &mut self.s.events);
         self.s.units[i] = u;
     }
     fn stagger(&mut self, r: &Rules, i: usize, seconds: f32) {
@@ -323,6 +336,7 @@ impl Sim {
     pub fn assemble(&mut self, r: &Rules) {
         self.assemble_forge(r);
         self.assemble_court(r);
+        self.assemble_band(r);
         for u in self.s.units.iter().filter(|u| u.alive() && r.tide.fighter(u.k).is_some()) {
             if !self.s.house.performers.iter().any(|m| m.id == u.id) {
                 self.s.house.performers.push(Performer::new(u.id))
@@ -335,6 +349,7 @@ impl Sim {
         }
         self.forge(r);
         self.step_court(r);
+        self.step_band(r);
         if self.s.house.idle() {
             return;
         }

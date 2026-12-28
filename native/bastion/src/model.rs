@@ -234,6 +234,8 @@ pub struct State {
     pub realm: crate::deeds::arcane::Realm,
     #[serde(default, skip_serializing_if = "crate::deeds::doom::Doom::fresh")]
     pub doom: crate::deeds::doom::Doom,
+    #[serde(default, skip_serializing_if = "crate::deeds::horde::Band::fresh")]
+    pub band: crate::deeds::horde::Band,
     #[serde(default)]
     pub tactics: crate::tactics::Tactics,
     #[serde(default)]

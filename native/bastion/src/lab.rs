@@ -168,6 +168,12 @@ impl Sim {
                 let far = m.moves.get(slot).map_or(8., |w| w.cast);
                 return m.body + if far < 5. { far * 0.7 } else { (far * 0.7).min(11.) };
             }
+            if let Some(m) = r.legion.kin(k) {
+                let slot = if show.play == Play::Cast { show.slot + 1 } else { 0 };
+                let w = &m.moves[slot.min(m.moves.len() - 1)];
+                let far = w.range.unwrap_or(m.range);
+                return if far < 4.6 { far * 0.8 } else { (far * 0.72).max(w.near + 0.8) };
+            }
             if let Some(f) = r.tide.fighter(k).filter(|f| show.play != Play::Cast && f.blow.range < 4.) {
                 return f.blow.range * 0.85;
             }
@@ -364,6 +370,11 @@ impl Sim {
         }
         for a in &mut self.s.wilderness {
             a.rehearse(t, (show.play == Play::Cast).then_some(show.slot))
+        }
+        let gone = gone || show.play == Play::Cast && self.s.band.rested(lab.subject, t);
+        if gone && r.legion.kin(self.s.units[i].k).is_some() {
+            let u = &mut self.s.units[i];
+            (u.pos, u.prev, u.yaw) = (HOME, HOME, 0.)
         }
         // A charge or a leap ends elsewhere. The next round begins in the middle again.
         let calm = !hero || !self.s.seats[me].leader.busy() && self.s.seats[me].leader.storm <= t;

@@ -54,6 +54,8 @@ void vertex(){
  // Frames the clip moved in the last step, in sixteenths. Limbs glide between two steps just as the body does.
  float pace=floor(encoded/512.);
  encoded-=pace*512.;
+ // From 64 on the clip ran backwards.
+ if(pace>=64.)pace=64.-pace;
  float key = single ? pose : INSTANCE_CUSTOM.x;
  if(!single){
   float first=floor(key/20.)*20.;
@@ -71,6 +73,9 @@ void vertex(){
  if(!single){
   vec3 delta=vec3(INSTANCE_CUSTOM.y,0.,INSTANCE_CUSTOM.z);
   VERTEX+=transpose(mat3(MODEL_MATRIX))*delta*backtime/max(.001,dot(MODEL_MATRIX[0].xyz,MODEL_MATRIX[0].xyz));
+  // A body that leaps or digs carries its climb of the last step beside its scale.
+  float climb=MODEL_MATRIX[0][1];
+  if(climb!=0.)VERTEX.y+=climb*(backtime-VERTEX.x)/MODEL_MATRIX[1][1];
  }
  // A list cut to the camera carries each soldier's own number. A full list keeps its order.
  float slot=floor(encoded/16.);

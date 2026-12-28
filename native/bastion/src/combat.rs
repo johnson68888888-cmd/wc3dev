@@ -179,6 +179,7 @@ impl Sim {
                 continue;
             }
             if r.units[u.k].skill == crate::rules::Skill::Heal
+                && !self.s.band.hushed(u.id, t)
                 && (self.s.step + u.id).is_multiple_of(ticks(r.ministry.interval))
             {
                 self.heal(r, u.pos)
@@ -231,6 +232,8 @@ impl Sim {
         if u.target_site {
             if let Some(j) = self.s.sites.iter().position(|b| b.id == u.victim && self.s.teams.hostile(u.seat, b.seat))
             {
+                let edge = self.s.sites[j].edge(r, u.pos);
+                let logs = self.rammed(r, u, Some(j), edge);
                 let take = self.s.fort_factor(r, self.s.sites[j].seat);
                 let b = &mut self.s.sites[j];
                 let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
@@ -238,7 +241,7 @@ impl Sim {
                     self.s.step,
                     factor
                         * take
-                        * r.damage(spec.bdmg * rage, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.),
+                        * r.damage(spec.bdmg * rage * logs, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.),
                     &mut self.s.events,
                 );
             }
@@ -270,6 +273,7 @@ impl Sim {
                 &mut self.s.events,
             );
             self.s.units[i].hit = self.s.step;
+            self.rammed(r, u, None, target.pos);
         }
         self.s.emit(Event::Melee);
     }

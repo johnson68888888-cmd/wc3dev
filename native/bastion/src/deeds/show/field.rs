@@ -22,6 +22,9 @@ fn slot(x: i32, z: i32) -> usize {
     ((z & (EDGE - 1)) * EDGE + (x & (EDGE - 1))) as usize
 }
 impl Field {
+    pub fn fading(fade: [f32; 3]) -> Self {
+        Self { fade, ..Self::default() }
+    }
     /// Ground entering the window starts dry. The rest keeps its place in the world.
     pub fn centre(&mut self, x: f32, z: f32) {
         let next = ((x / CELL).floor() as i32, (z / CELL).floor() as i32);

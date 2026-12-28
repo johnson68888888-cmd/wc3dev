@@ -42,6 +42,8 @@ for (const name of [
 ]) {
   copy(`games/bastion3d/src/assets/icons/2x/${name}.webp`, `${out}data/${name}.webp`);
 }
+copy('games/bastion3d/src/assets/legion/fx/stamps.webp', `${out}data/stamps.webp`);
+copy(`${root}data/bake/horde.webp`, `${out}data/horde.webp`);
 for (const tile of ['cliff', 'cliff-relief', 'seabed'])
   copy(`games/bastion3d/src/assets/ground/${tile}.webp`, `${out}data/${tile}.webp`);
 copy('games/bastion3d/src/assets/warehouse.webp', `${out}data/warehouse.webp`);

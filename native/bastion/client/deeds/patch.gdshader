@@ -73,7 +73,7 @@ vec4 spill(vec2 p){
 }
 vec4 gloom(vec2 p){
  float r=length(p)+swell(vec3(p*3.,clock*.5))*.025;
- float line=ebb(.05,0.,abs(r-.93))*.7;
+ float line=ebb(.022,0.,abs(r-.93))*.45;
  float a=(ebb(.98,.9,r)*.62+line*.3)*age;
  return vec4(vec3(.03,.001,.003)*a+vec3(.55,.02,.03)*line*age,a);
 }
