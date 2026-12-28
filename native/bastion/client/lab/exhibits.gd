@@ -1,6 +1,9 @@
 # The shared model lab runs real fights and lists the exhibits still due to be ported.
 extends "res://ui/parts.gd"
 const Scenery=preload("res://frontier/scenery.gd")
+const House=preload("res://colony/house.gd")
+# Where the towers of the camp aim, one shot after another, as a share of their reach and an angle.
+const TARGETS=[[.55,.5],[.62,-.45],[.5,.1]]
 const LEFT=176.
 const DOING=[["idle","待机"],["walk","移动"],["attack","普攻"],["hurt","受击"],["die","死亡"]]
 const MISSING=Color("#c9764f")
@@ -106,6 +109,12 @@ func monument()->void:
  if stand:
   stand.queue_free()
   stand=null
+ if seen().has("colony"):
+  stand=House.new()
+  game.world.add_child(stand)
+  stand.raise(game.world,seen().colony,Vector2.ZERO)
+  toil()
+  return
  if not seen().has("land"):return
  for map in catalog.maps:
   if "core:"+str(map.id).trim_prefix("core:")!=seen().land[0]:continue
@@ -121,6 +130,27 @@ func monument()->void:
    stand.masts[0][0].show()
    return
 
+# What a building of the camp can be told to do.
+func chores()->Array:
+ var id:String=seen().get("colony","")
+ if id=="D02":return [["idle","关门"],["work","开门"]]
+ if id in ["D03","D04","D05"]:return [["idle","待命"],["work","攻击"]]
+ return [["idle","待机"],["work","生产"]] if id.length()==3 and id!="pit" and id[0]!="D" else []
+
+func toil()->void:
+ stand.busy=play=="work"
+ stand.open=play=="work"
+ stand.target=null
+
+func train()->void:
+ if not stand.row.has("shot"):return
+ if play!="work":
+  stand.target=null
+  return
+ var goal:Array=TARGETS[stand.fired%TARGETS.size()]
+ var p:=Vector2(sin(goal[1]),cos(goal[1]))*float(goal[0])*float(stand.row.shot.range)
+ stand.target=Vector3(p.x,game.world.elevation(p),p.y)
+
 func stature()->float:
  var d:=seen()
  if d.has("unit"):return unit().height*float(unit().scale[0])
@@ -129,8 +159,9 @@ func stature()->float:
 
 func bounds()->AABB:
  var box:=AABB()
- for m:MeshInstance3D in stand.figures[0].find_children("*","MeshInstance3D",true,false):
-  if m.mesh:box=box.merge(stand.figures[0].global_transform.affine_inverse()*m.global_transform*m.get_aabb())
+ var from:Node3D=stand if seen().has("colony") else stand.figures[0]
+ for m:MeshInstance3D in from.find_children("*","MeshInstance3D",true,false):
+  if m.mesh and m.visible:box=box.merge(Transform3D(Basis(),-from.global_position)*m.global_transform*m.get_aabb())
  return box
 
 # Blows are seen from the side, with the fighter and its targets in the picture.
@@ -141,7 +172,8 @@ func look()->void:
  var h:=stature()
  var duel:=play in ["attack","cast"]
  var gap:=reach() if duel else 0.
- var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7 if duel else 0.)+(2. if seen().has("unit") else 4.5),4.,95.)
+ if seen().has("colony") and stand.row.has("shot") and play=="work":gap=stand.row.shot.range*.55
+ var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7)+(2. if seen().has("unit") else 4.5),4.,95.)
  var ahead:=gap*.45-h*.12
  # The greatest fill far more ground than they stand on.
  if duel and h>7.:

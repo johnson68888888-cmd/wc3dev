@@ -13,6 +13,7 @@ var impacts:=preload("res://world/impacts.gd").new()
 var water:=preload("res://deeds/water.gd").new()
 var forge:=preload("res://deeds/forge.gd").new()
 var horde:=preload("res://deeds/horde.gd").new()
+var homes:=preload("res://colony/air.gd").new()
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
@@ -77,6 +78,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  forge.prepare(self)
  add_child(horde)
  horde.prepare(self)
+ add_child(homes)
+ homes.prepare(self)
  water.land()
  add_child(watch)
  watch.prepare(self)
@@ -218,6 +221,8 @@ func stand(p:Vector2,far:float,turned:float,leaned:=0.)->void:
  reach_for=-1.
  turning=false
 # Heavy blows and falling buildings move the camera a little, less the farther away they are.
+# Steps between the newest state and the moment shown.
+var rewind:=0.
 var quake:=0.
 var shaken:=0
 func jolt(p:Vector2,power:float)->void:
@@ -292,6 +297,7 @@ func present_part(k:int,part:String,buf:PackedFloat32Array)->void:
  upload(squads[part],buf)
 
 func animate(back:float)->void:
+ rewind=back
  signs.animate(back,get_process_delta_time())
  if quake>0. or cam.h_offset!=0.:sway()
  if curses:curses.present(current,back)
@@ -330,6 +336,7 @@ func load_land(meta)->void:
  water.land()
  forge.land()
  horde.land()
+ homes.land()
  visual.height_field.set_image(Image.create_from_data(height_side+1,height_side+1,false,Image.FORMAT_RF,world_h.to_byte_array()))
  signs.ground_changed()
  floats.clear()

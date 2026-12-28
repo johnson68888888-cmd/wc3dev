@@ -28,7 +28,7 @@ if (!process.argv.includes('--reuse'))
 
 const CORE = new RegExp(
   '^(cc|house|saw|dock|tower|frost|ballista|catapult|warehouse|altar|barracks|well|brazier|shop|' +
-    'mercenaryCamp|lordAltar|gate|wall|swall|blade|skiff|portcullis|gun)',
+    'mercenaryCamp|lordAltar|gate|wall|swall|blade|skiff|portcullis|gun|hive|nest|totem|pit|spike|pool)',
 );
 const SETS = ['BaseColor', 'Normal', 'MetallicRoughness'];
 // The numbers the texture files carry in the two source folders.

@@ -5,6 +5,7 @@ pub mod doom;
 mod field;
 pub mod forge;
 pub mod grand;
+pub mod home;
 pub mod horde;
 mod ink;
 pub mod loom;

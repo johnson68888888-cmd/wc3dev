@@ -3,7 +3,9 @@ extends "res://lab/exhibits.gd"
 
 func _process(_dt:float)->void:
  if skills and skills.visible and not busy:skills.player.update(skills,self)
- if stand:stand.animate(game.world.current.get("step",0)*.05 if game.world.current else 0.)
+ if stand and game.world.current:
+  if seen().has("colony"):train()
+  stand.animate(maxf(0.,game.world.current.step-game.world.rewind)*.05)
  if not bare:queue_redraw()
 
 # Chips from left to right, on as many rows as they need. Returns the lower edge.
@@ -105,6 +107,7 @@ func console(x:float,room:float)->void:
   acts.append(["worn","残血",worn])
   var k:int=request().site
   for i in catalog.designs[k].size()+1 if not catalog.designs[k].is_empty() else 0:acts.append(["level%d"%i,"%d 级"%(i+1),level==i])
+ for a in chores():acts.append(["chore:"+a[0],a[1],play==a[0]])
  var line_y:=foot-32.
  if d.has("moves"):
   for i in d.moves.size():
@@ -137,6 +140,10 @@ func act(id:String)->void:
   play=id.trim_prefix("do:")
   worn=false
   stage()
+ elif id.begins_with("chore:"):
+  play=id.trim_prefix("chore:")
+  toil()
+  look()
  elif id.begins_with("move"):
   slot=int(seen().moves[int(id.trim_prefix("move"))].slot)
   play="attack" if slot<0 else "cast"

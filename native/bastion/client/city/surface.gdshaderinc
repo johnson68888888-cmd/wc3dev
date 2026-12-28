@@ -14,6 +14,9 @@ instance uniform float worn = 0.;
 varying vec3 spot;
 const int CC = 0, ALTAR = 1, HOUSE = 2, SAW = 3, DOCK = 4, CAMP = 5, SHRINE = 6, BARRACKS = 7, SHOP = 8, WELL = 9;
 const int GATE = 10, FROST = 11, TOWER = 12, STORE = 13, WALL = 14, SWALL = 15, BALLISTA = 16, CATAPULT = 17, BRAZIER = 18;
+// The oldest buildings of the horde: hard shell or wet tissue.
+const int HIVE = 19, NEST = 20, TOTEM = 21, PIT = 22, SPIKE = 23, POOL = 24;
+const vec3 VENOM = vec3(1.1, 1.8, .025);
 const float COURSE = .65;
 const vec3 LAMP = vec3(1.74, .72, .165);
 const vec3 AZURE = vec3(.045, .83, 2.65);
@@ -75,6 +78,8 @@ vec2 finish(vec3 base, float luma, vec3 mr, float gold, float red, float blue, f
   case 2: return vec2(mr.b * .34, mr.g * .8 + .06 - red * .1);
   case 5: case 8: case 18: return vec2(max(mr.b, trim * .81), mr.g * .85 + .13 - trim * .45);
   case 6: case 9: case 10: case 11: case 12: return vec2(trim * .52, mr.g * .69 + .19 - aqua * .49);
+  case 19: case 21: case 23: return vec2(dark * .24, mr.g * .73 + .12 - red * .37 - dark * .26 - bright * .14);
+  case 20: case 22: case 24: return vec2(dark * .06, mr.g * .73 + .12 - red * .26 - smoothstep(.035, .37, base.g - max(base.r, base.b)) * .39 - bright * .14);
   case 15: case 16: return vec2(max(mr.b, trim * .77 + dark * .27), mr.g * .84 - trim * .24 - blue * .18);
  }
  return vec2(max(mr.b * .48, dark * .24), mr.g * .8 + .11 - bright * .15 - base.b * .04);
@@ -98,6 +103,15 @@ vec3 sapphire(vec3 base) {
  vec3 rim = vec3(.012, .12, .39) * (1. - smoothstep(.08, .34, length(q))) * pulse;
  float lancet = glass * (1. - smoothstep(.83, .95, spot.y)) * smoothstep(.025, .083, base.g - base.r);
  return core * face * blue + rim + AZURE * lancet * pulse;
+}
+// The swollen gland of the bone spire, and the violet that seeps from its foot.
+vec3 venom(vec3 base) {
+ vec3 q = spot - vec3(-.207, 2.234, -.149);
+ float sac = 1. - smoothstep(.22, .35, length(q));
+ float peel = pow(smoothstep(.006, .19, base.g - base.b), 1.8);
+ float pulse = sin(TIME * 3.1 - q.y * 7.) * .35 + .92;
+ float violet = smoothstep(.009, .1, base.b - max(base.r, base.g)) * (1. - smoothstep(.32, .67, spot.y));
+ return vec3(.51, .87, .009) * sac * peel * pulse + vec3(.72, .1, 1.56) * violet * (1.42 - pulse);
 }
 float lantern(vec3 at) { return 1. - smoothstep(.08, .21, length(spot - at)); }
 
@@ -138,6 +152,9 @@ vec3 radiance(vec3 base, float mask, float gold, float aqua) {
   case 13: return vec3(2.6, 1.18, .24) * (lantern(vec3(-.64, .85, .8)) + lantern(vec3(.38, .82, .86))) * smoothstep(.32, .8, base.r) * (sin(TIME * 3.9 + p.x * 2.3) * .07 + .95);
   case 16: return sapphire(base);
   case 17: return FLAME * smoothstep(.22, .6, base.r - base.b) * smoothstep(.42, .85, base.r) * smoothstep(1.3, 2., p.y) * rank;
+  case 19: case 20: return vec3(1.05, .011, .005) * smoothstep(.04, .36, base.r - base.g * 1.45) * smoothstep(.19, .64, base.r) * (smoothstep(.45, 1.7, p.y) + .24) * (sin(TIME * 3.7 - p.y * 1.6) * .38 + .87);
+  case 23: return venom(base);
+  case 24: return VENOM * smoothstep(.035, .37, base.g - max(base.r, base.b)) * smoothstep(.21, .67, base.g) * (sin(TIME * 2.3 + p.x * 5.) * .25 + .92);
   case 18: return FLAME * smoothstep(.86, 1.3, p.y) * smoothstep(.16, .74, base.r) * 1.8;
  }
  return vec3(0.);
@@ -192,6 +209,32 @@ float water(vec3 base, vec3 dye, inout vec3 color, inout vec3 light, out vec3 up
  return mask;
 }
 
+// The acid of the hatching pool and the blood of the corpse pit turn in slow spirals.
+float swirl(vec3 base, vec3 dye, inout vec3 color, inout vec3 light, out vec3 up) {
+ bool acid = design == POOL;
+ vec2 q = spot.xz - (acid ? vec2(-.31, .06) : vec2(0.));
+ float r = length(q);
+ float level = abs(spot.y - (acid ? 1.015 : .088));
+ float span = acid ? 1.27 : .89;
+ float mask = (1. - (acid ? smoothstep(.055, .115, level) : smoothstep(.023, .051, level))) * (1. - smoothstep(span * .94, span, r));
+ mask *= acid ? smoothstep(.018, .105, base.g - base.b) : smoothstep(.002, .022, base.r - base.g);
+ float a = q.x * 32. + q.y * 17. + TIME * 2.4;
+ float b = q.y * 41. - q.x * 13. - TIME * 3.2;
+ float ripple = (sin(a) + sin(b)) * .26;
+ vec2 way = q / max(.001, r);
+ float angle = r * TAU / (acid ? .427 : .54) + TIME * TAU * (acid ? .54 : .42) + ripple * .39 + sin(q.y * 6. + TIME) * .67;
+ float wave = sin(angle) * (way.x * way.x - way.y * way.y) + cos(angle) * way.x * way.y * 2.;
+ vec2 slope = (way * wave + vec2(cos(a), cos(b)) * .37) * (acid ? .146 : .092);
+ up = normalize(vec3(slope.x, 1., slope.y));
+ vec3 wet = (dye * .59 + (acid ? vec3(.065, .16, .002) : vec3(.074, .001, .004))) * (wave * .43 + .8);
+ color = mix(color, wet, mask);
+ light *= 1. - mask * (acid ? .53 : .26);
+ float fizz = pow(smoothstep(.53, 1.05, wave + ripple * .64), 2.);
+ float eddy = 1. - smoothstep(.01, .21, r);
+ light += mask * (acid ? vec3(.64, 1., .048) * (fizz * .285 + eddy * .27) : vec3(.36, .008, .016) * (fizz * .45 + wave * .055 + .064));
+ return mask;
+}
+
 // Splits open as a wall wears down.
 vec3 cracked(vec3 c) {
  float seam = sin(spot.y * 13.) * .052 + sin(spot.y * 33.) * .027 + sin(spot.y * 78.) * .013;
@@ -231,6 +274,12 @@ void fragment() {
   float wet = water(base, dye, color, light, up);
   n = normalize(mix(n, normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(up, 0.)).xyz), wet));
   rough = mix(rough, .095, wet);
+ }
+ if (design == POOL || design == PIT) {
+  vec3 up;
+  float wet = swirl(base, dye, color, light, up);
+  n = normalize(mix(n, normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(up, 0.)).xyz), wet));
+  rough = mix(rough, design == POOL ? .16 : .095, wet);
  }
  if (worn > .3) color = cracked(color);
  ALBEDO = color * mix(1., .45, worn * step(9.5, float(design)) * step(float(design), 15.5));

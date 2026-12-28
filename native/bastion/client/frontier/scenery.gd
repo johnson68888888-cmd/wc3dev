@@ -155,6 +155,7 @@ func animate(t:float)->void:
  for g in gates:g[0].set_shader_parameter("clock",t)
  for m in tides:m.set_shader_parameter("clock",t)
  if houses.size():court(t)
+ breathe(t)
  for pair in masts:
   var title:MeshInstance3D=pair[0]
   if not title.visible:continue
@@ -173,6 +174,16 @@ func animate(t:float)->void:
  var delta:=-.67*smoothstep(0.,1.,minf(f/.36,(.94-f)/.38))
  for a in wheels:
   a[0].position=a[1]+a[2]*(delta if a[3]<view.current.outposts.size() and view.current.outposts[a[3]][0]==1 else 0.)
+
+# Hearths, chimneys and motes of every house in sight. A held one works harder.
+func breathe(t:float)->void:
+ for i in rows.size():
+  var node:Node3D=figures[i]
+  if not node.visible or not view.homes.known(rows[i].skin):continue
+  var p:=node.global_position
+  if Vector2(p.x-view.focus.x,p.z-view.focus.y).length_squared()>8100.:continue
+  var held:bool=i<view.current.outposts.size() and view.current.outposts[i][0]==1
+  view.homes.put(rows[i].skin,p,node.rotation.y,1.,t+i*7.3,1. if held else .72,t)
 
 # The palace hangs in the air and works by itself, any other house for whoever holds it.
 func court(t:float)->void:

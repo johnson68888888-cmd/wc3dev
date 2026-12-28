@@ -27,7 +27,9 @@ func shape(row:Dictionary)->Array:
  var shade:=f.get_buffer(n*4).to_float32_array()
  var second:=PackedVector2Array()
  second.resize(n)
- for i in n:second[i]=Vector2(shade[i],0.)
+ # A building of the horde also says how far each vertex goes with its working part.
+ var loose:=f.get_buffer(n*4).to_float32_array() if row.get("masked",false) else PackedFloat32Array()
+ for i in n:second[i]=Vector2(shade[i],loose[i] if loose.size() else 0.)
  fields[Mesh.ARRAY_TEX_UV2]=second
  var pair:=[]
  for count in [row.near,row.far]:
