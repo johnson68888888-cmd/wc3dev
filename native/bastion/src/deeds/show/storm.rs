@@ -139,6 +139,19 @@ impl<'a> Figure<'a> {
             p: [row[3] + back * row[13], row[7] + back * row[4], row[11] + back * row[14]],
         }
     }
+    /// The row its body is drawn from.
+    pub fn frame(&self) -> [f32; 16] {
+        *self.row
+    }
+    /// The pose it is in, between two of the baked ones.
+    pub fn key(&self) -> f32 {
+        self.pose.0 as f32 + self.pose.2
+    }
+    /// Where a named point would be, stood it here in pose `key`.
+    pub fn posed(&self, name: &str, key: f32) -> Option<P3> {
+        let key = key.max(0.);
+        Figure { pose: (key.floor() as usize, key.ceil() as usize, key.fract()), ..*self }.on(name)
+    }
     pub fn has(&self, name: &str) -> bool {
         self.rig.is_some_and(|r| r.names.iter().any(|n| n == name))
     }

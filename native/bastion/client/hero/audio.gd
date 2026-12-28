@@ -77,9 +77,13 @@ func stop()->void:
 
 func play_clip(key:String,p:Vector3,level:float,n:int)->void:
  if host.muted:return
+ # The horde writes the loudness behind the name.
+ var loud:=float(key.get_slice("@",1)) if "@" in key else 1.
+ key=key.get_slice("@",0)
+ level+=linear_to_db(loud)
  if not atlas.has(key):
   # Voices and footsteps are kept with the soundscape.
-  host.scape.cue(key,p,"blow",.38)
+  host.scape.cue(key,p,"blow",.38*loud)
   return
  var now:=Time.get_ticks_msec()
  if cooldown.get(key,0)>now:return
@@ -119,7 +123,7 @@ func sync(state:Dictionary,paused:bool,rate:float)->void:
 func trigger(e:Dictionary)->void:
  if host.muted:return
  var key:String=e.key
- var id:String=key if atlas.has(key) else MAP.get(key,"cast-"+key)
+ var id:String=key if atlas.has(key.get_slice("@",0)) or "@" in key else MAP.get(key,"cast-"+key)
  host.scape.invoke(key)
  if key=="focus":id=host.rules.champion.spells[int(e.radius)].draw
  var q:=Vector2(e.p[0],e.p[1])

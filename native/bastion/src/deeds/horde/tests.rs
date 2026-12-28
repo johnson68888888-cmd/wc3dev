@@ -12,7 +12,7 @@ fn kin<'a>(r: &'a Rules, id: &str) -> &'a Kin {
     r.legion.kin.iter().find(|k| k.id == id).unwrap()
 }
 /// One of the horde and a guardsman of the player `d` metres before it, on open ground.
-fn duel(r: &Rules, id: &str, d: f32) -> (Sim, u32, u32) {
+pub(super) fn duel(r: &Rules, id: &str, d: f32) -> (Sim, u32, u32) {
     let mut g = staged(r, kin(r, id), None);
     let (me, foe) = (g.s.acting, g.s.raider());
     g.lab = None;
@@ -28,11 +28,11 @@ fn duel(r: &Rules, id: &str, d: f32) -> (Sim, u32, u32) {
     g.assemble(r);
     (g, ids.0, ids.1)
 }
-fn body(g: &Sim, id: u32) -> Body {
+pub(super) fn body(g: &Sim, id: u32) -> Body {
     *g.s.units.iter().find(|u| u.id == id).unwrap()
 }
 /// Steps until its move `n` has ended, and returns what it saw of the victim's place at every step.
-fn play(g: &mut Sim, r: &Rules, id: u32, n: usize) {
+pub(super) fn play(g: &mut Sim, r: &Rules, id: u32, n: usize) {
     let mut began = false;
     for _ in 0..HZ * 12 {
         g.step(r);
@@ -59,7 +59,11 @@ fn everyone_makes_every_move_and_hits() {
                 seen += u32::from(act == Some(asked) && g.s.band.raiders[0].t == 0.);
                 hurt |= g.s.units.iter().any(|q| q.id != u.id && q.hit == g.s.step);
                 if let Some((pose, _)) = g.s.deed_pose(&r, &u) {
-                    assert!((80. ..=143.).contains(&pose), "{} leaves its clips", k.id)
+                    assert!(
+                        (80. ..=80. + k.frames.iter().sum::<u32>() as f32).contains(&pose),
+                        "{} leaves its clips",
+                        k.id
+                    )
                 }
                 assert!(u.pos.0.is_finite() && u.windup == 0 && u.swing == 0)
             }

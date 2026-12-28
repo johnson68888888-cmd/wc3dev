@@ -100,12 +100,13 @@ impl Scene {
     }
 }
 // Since the calamities have all their moves, the end of the five-lord fight differs.
+// Counting the leaders' hits, stacks and hang time changes six campaign samples.
 // Three camp mothers gained independent moves. The previous campaign samples still hold without them.
 // Campaign and Plains start with a director's settlements. The previous two profiles, including
 // all 16 campaign samples, still replay with fixed waves without the new moves (waves/colony/tests.rs).
 // Only the Campaign step 1080 sample in each profile includes a first killing-blow payment.
 const GOLDEN: [[u64; 4]; 5] = [
-    [0x6a590a0f46ecd5fb, 0xdaa16673e31f3997, 0xba743102dc4b7d75, 0x6d83628fdced7cbb],
+    [0x6a590a0f46ecd5fb, 0x8c7da5c338edaac7, 0xd402282ab8220b75, 0x91827d114a3d20bb],
     [0xf5fd311da4018263, 0xfa3431dccdc4603c, 0x3953dbb3bd848634, 0x8c1560ac4bd46cb7],
     [0xd98a66cfbd145423, 0x2685e52886e93d95, 0xff1e8b0e4ce5d32b, 0x5daf24651a7b077e],
     [0xd6640c2b79e7184e, 0x947a6dc650d4362c, 0xd142e8c6c000e1e3, 0x2cbf93ff5f3d8a93],
@@ -145,7 +146,7 @@ fn only_rule_values_affect_trace() {
     assert_ne!(q, digest::full(&g.s))
 }
 const OLD_PROFILE: [[u64; 4]; 5] = [
-    [0x169b1b440c3c3aaf, 0xeacdb94c2dfbc6eb, 0xcec9f84a8ed67ee9, 0x18f0de5a5062ab6f],
+    [0x169b1b440c3c3aaf, 0x19f8274c52a2899b, 0xe857ef726aad0ce9, 0x3ceff8dbbdb24f6f],
     [0x4f5be38687757047, 0xbe6db219d99a83e8, 0x4678334375588560, 0xe10a54d93e0544db],
     [0x109dae387a7df657, 0x7476814c98e062fc, 0xb50802d6bdd74ad6, 0xeed9661d46314549],
     [0xc648f15c428e1948, 0xe914142ecb1172b6, 0xa13e108123e4f4cd, 0x4bf4c141562b515d],

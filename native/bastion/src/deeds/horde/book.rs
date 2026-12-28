@@ -11,6 +11,12 @@ pub struct Contact {
     /// Metres ahead, counted from the body only when `fix` is set; otherwise the blow lands where it was aimed.
     pub x: f32,
     pub fix: bool,
+    /// Metres to its side.
+    pub z: f32,
+    /// Share of the distance to the mark at which it lands instead.
+    pub along: f32,
+    /// A great arm strikes whoever stands before it within this many metres.
+    pub near: f32,
     pub r: f32,
     /// Nobody nearer than this is struck.
     pub inner: f32,
@@ -27,6 +33,23 @@ pub struct Contact {
     pub low: f32,
     /// Drags its victim to this many metres before the body.
     pub haul: f32,
+    /// Metres towards the body, share of the way to the middle of the blow, metres away from it.
+    pub pull: f32,
+    pub draw: f32,
+    pub radial: f32,
+    pub lift: f32,
+    /// Seconds its victims hang in the net, and seconds they fall out of it.
+    pub hang: f32,
+    pub fall: f32,
+    /// Added for every dose of poison in the victim.
+    pub stack: f32,
+    /// The head it comes from, as a bit.
+    pub head: u32,
+    /// Where and when a missile left, and its number in the row.
+    pub origin: P3,
+    pub release: f32,
+    pub order: f32,
+    pub span: f32,
     pub bleed: f32,
     pub bind: f32,
     pub hush: f32,
@@ -67,14 +90,33 @@ pub enum Look {
     Flurry,
     Snarl,
     Descend,
+    Ridges,
+    Crownfall,
+    Eclipse,
+    Needles,
+    Tethers,
+    Prison,
+    Lance,
+    Hoarfrost,
+    Abyss,
+    Shackle,
+    Boils,
+    Jail,
 }
+type P3 = [f32; 3];
 #[derive(Clone, Deserialize)]
 pub struct Technique {
     pub name: String,
     pub look: Look,
-    /// Played on the cast clip, otherwise on the swing.
-    pub cast: bool,
+    /// 0 is the swing, 1 the cast, 2 the great move's own clip.
+    pub clip: usize,
     pub seconds: f32,
+    /// Radians it turns past its mark, so that the head of its weapon meets it.
+    #[serde(default)]
+    pub veer: f32,
+    /// Shares of the clip at even moments of the move.
+    #[serde(default)]
+    pub curve: Vec<f32>,
     pub cd: f32,
     pub range: Option<f32>,
     #[serde(default)]
@@ -95,6 +137,11 @@ pub struct Technique {
 impl Technique {
     /// Share of the clip shown `t` seconds in: eased between holds, straight through a blow.
     pub fn phase(&self, t: f32) -> f32 {
+        if let Some(last) = self.curve.len().checked_sub(1).filter(|n| *n > 0) {
+            let at = (t / self.seconds).clamp(0., 1.) * last as f32;
+            let i = (at as usize).min(last - 1);
+            return self.curve[i] + (self.curve[i + 1] - self.curve[i]) * (at - i as f32);
+        }
         if self.beat.is_empty() {
             return (t / self.seconds).clamp(0., 1.);
         }
@@ -122,6 +169,22 @@ impl Technique {
         self.events.iter().fold(self.seconds, |t, e| t.max(e.time))
     }
 }
+/// What the hits of a leader leave in their victims.
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Creed {
+    /// Every so many moves that hit, a blast follows.
+    Crown { every: u32, delay: f32, r: f32, amount: f32 },
+    /// So many threads within the time close: harm, and it is held.
+    Cocoon { most: u32, time: f32, amount: f32, hold: f32 },
+    /// Struck by all three heads within the time, its soul bursts.
+    Souls { time: f32, r: f32, amount: f32 },
+    /// Harm every second for each dose.
+    Venom { most: u32, time: f32, amount: f32 },
+}
+fn common() -> [u32; 3] {
+    [32, 32, 0]
+}
 #[derive(Clone, Deserialize)]
 pub struct Kin {
     pub unit: UnitKind,
@@ -138,10 +201,22 @@ pub struct Kin {
     pub ranged: bool,
     /// Seconds of the idle, walk, swing, cast and death of the web rig.
     pub clips: [f32; 5],
+    /// Poses of the swing, the cast and the great move. They follow the 80 of the common clips.
+    #[serde(default = "common")]
+    pub frames: [u32; 3],
+    #[serde(default)]
+    pub creed: Option<Creed>,
     /// Share of the stride, metres ahead and to the left where each foot comes down.
     pub feet: Vec<(f32, f32, f32)>,
     /// The plain blow, then its skills.
     pub moves: Vec<Technique>,
+}
+impl Kin {
+    /// The pose of its body `t` seconds into move `d`.
+    pub fn pose(&self, d: &Technique, t: f32) -> f32 {
+        let first = 80 + self.frames[..d.clip].iter().sum::<u32>();
+        first as f32 + (self.frames[d.clip] - 1) as f32 * d.phase(t)
+    }
 }
 #[derive(Clone, Deserialize)]
 pub struct Sunder {

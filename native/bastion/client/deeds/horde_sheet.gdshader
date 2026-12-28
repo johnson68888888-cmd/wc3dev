@@ -24,8 +24,32 @@ void vertex(){
  at=vec2((float(own&63)+y)/float((own>>6)&127),x);
  VERTEX=(VIEW_MATRIX*vec4(mix(mix(a,b,x),mix(c,d,x),y),1.)).xyz;
 }
+// A wet thread with light running along it, and from 5 on the twelve bands of the net round a victim.
+vec4 silk(float f,float v){
+ float x=v*2.-1.;
+ if(kind==4){
+  float run=sin(f*29.-clock*13.+seed);
+  float spine=exp(-6.*abs(x-run*.23));
+  float gleam=pow(run*.5+.5,5.);
+  vec3 c=tint*(spine*1.02+.46)+vec3(1.19,.54,.44)*spine*(gleam*.93+.11);
+  return vec4(c,.86)*ebb(1.,.62,abs(x));
+ }
+ float y=(float(kind-5)+v)/12.;
+ float warp=sin(f*18.84956+y*7.2)*1.62+cos(f*31.4159+y*12.1)*.85;
+ float left=abs(sin(f*25.13274+y*78.+warp)),right=abs(sin(f*18.84956-y*53.+warp));
+ float gauze=exp(-5.4*min(left,right));
+ float beat=pow(sin(clock*12.+seed-y*5.)*.5+.5,3.);
+ float lit=cos(f*6.28318+seed)*.35+.65;
+ vec3 c=vec3(.047,.0005,.006)+vec3(.76,.005,.024)*(beat*.47+.09)*lit+vec3(.61,.156,.105)*gauze*lit;
+ return vec4(c,gauze*.51+.36);
+}
 void fragment(){
  float s=at.x,v=at.y,u=gone;
+ if(kind>3){
+  vec4 q=silk(s,v)*(1.-u);
+  ALBEDO=q.rgb;
+  ALPHA=clamp(q.a,0.,1.);
+ }else{
  float x=abs(v*2.-1.);
  vec3 q=kind==0?vec3(v*6.5+seed,s*1.7+seed*3.1,seed)
   :kind==1?vec3(v*2.5+seed,s*2.-u*3.2,seed*1.7)
@@ -67,4 +91,5 @@ void fragment(){
  }
  ALBEDO=c;
  ALPHA=a;
+ }
 }

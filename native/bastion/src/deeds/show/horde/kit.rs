@@ -7,6 +7,8 @@ use super::super::{
     storm::{P3, Rig, TAU, add, aligned, card, cross, dot, less, mul, spun, unit},
 };
 pub use super::super::{glide as ease, sat};
+use super::vision::VISIONS;
+pub use super::vision::{Veil, Vision};
 use std::sync::Arc;
 pub type Hue = [f32; 3];
 type Path<'a> = &'a dyn Fn(f32) -> P3;
@@ -17,6 +19,21 @@ pub enum Sheet {
     Tongue,
     Wave,
     Breath,
+    /// A wet thread, and one of twelve bands of the net round a victim.
+    Thread,
+    Net(i32),
+}
+impl Sheet {
+    fn code(self) -> i32 {
+        match self {
+            Sheet::Slash => 0,
+            Sheet::Tongue => 1,
+            Sheet::Wave => 2,
+            Sheet::Breath => 3,
+            Sheet::Thread => 4,
+            Sheet::Net(band) => 5 + band,
+        }
+    }
 }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Spray {
@@ -33,8 +50,9 @@ pub enum Stone {
     Bark,
     Gob,
     Link,
+    Frost,
 }
-const STONES: [usize; 5] = [300, 52, 40, 48, 400];
+const STONES: [usize; 6] = [300, 52, 40, 48, 400, 62];
 /// Cells of the picture the stamps are cut from.
 pub const SMOKE: f32 = 8.;
 pub const RING: f32 = 11.;
@@ -54,10 +72,10 @@ pub struct Pool {
     room: usize,
 }
 impl Pool {
-    fn new(room: usize) -> Self {
+    pub(super) fn new(room: usize) -> Self {
         Self { rows: vec![], room }
     }
-    fn push(&mut self, row: [f32; 16]) {
+    pub(super) fn push(&mut self, row: [f32; 16]) {
         if self.rows.len() < self.room {
             self.rows.push(row)
         }
@@ -82,7 +100,10 @@ pub struct Kit {
     pub sparks: Pool,
     pub sheets: Pool,
     pub stamps: Pool,
-    pub stones: [Pool; 5],
+    pub stones: [Pool; 6],
+    pub visions: [Pool; VISIONS],
+    /// Where the ground shakes hardest, and how hard.
+    pub shake: P3,
     pub lamps: Vec<Lamp>,
     pub field: Field,
     pub heights: Arc<Land>,
@@ -107,6 +128,8 @@ impl Default for Kit {
             sheets: Pool::new(3600),
             stamps: Pool::new(320),
             stones: STONES.map(Pool::new),
+            visions: super::vision::pools(),
+            shake: [0.; 3],
             lamps: vec![],
             field: Field::fading(SOIL),
             heights: Arc::default(),
@@ -161,7 +184,8 @@ impl Kit {
         ] {
             l.rows.clear()
         }
-        self.stones.iter_mut().for_each(|l| l.rows.clear());
+        self.stones.iter_mut().chain(&mut self.visions).for_each(|l| l.rows.clear());
+        self.shake = [0.; 3];
         self.lamps.clear()
     }
     /// Every list in the order the client keeps its layers.
@@ -179,6 +203,7 @@ impl Kit {
         ]
         .into_iter()
         .chain(&self.stones)
+        .chain(&self.visions)
         .map(|p| &p.rows)
     }
     pub fn floor(&self, x: f32, z: f32) -> f32 {
@@ -269,8 +294,9 @@ impl Kit {
         let mut a = edge(0.);
         for j in 0..n {
             let b = edge((j + 1) as f32 / n as f32);
-            let own = (j + 64 * n + 8192 * kind as i32) as f32;
-            self.sheets.push([
+            let own = (j + 64 * n + 8192 * kind.code()) as f32;
+            let pool = if kind.code() < 4 { &mut self.sheets } else { &mut self.visions[Vision::Silk as usize] };
+            pool.push([
                 a[0][0], a[0][1], a[0][2], a[1][0], a[1][1], a[1][2], b[0][0], b[0][1], b[0][2], b[1][0], b[1][1],
                 b[1][2], tint, u, own, seed,
             ]);

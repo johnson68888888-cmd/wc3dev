@@ -5,6 +5,9 @@ mod book;
 mod crowd;
 #[cfg(test)]
 mod crowd_tests;
+mod lords;
+#[cfg(test)]
+mod lords_tests;
 #[cfg(test)]
 mod tests;
 use super::*;
@@ -34,6 +37,11 @@ pub struct Raider {
     /// The ground a rush crosses.
     pub leap: P,
     struck: BTreeSet<(u32, u32)>,
+    /// Moves that hit, and what they laid on each victim.
+    #[serde(default)]
+    count: u32,
+    #[serde(default)]
+    stacks: BTreeMap<u32, lords::Stack>,
 }
 /// The last cry of a siren: where, and when.
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -73,6 +81,15 @@ impl Band {
         self.mark(id).filter(|m| m.sunder > t).map_or(0., |m| m.broken)
     }
 }
+/// Somebody a leader has before him: where, how high off the ground, and whether threads hold him.
+#[derive(Clone, Copy)]
+pub struct Prey {
+    pub p: P,
+    pub lift: f32,
+    pub hung: bool,
+}
+/// Seconds a victim is drawn up into the net.
+const HOIST: f32 = 0.92;
 /// What the picture needs of one of them at one step.
 #[derive(Clone)]
 pub struct Stance {
@@ -92,6 +109,8 @@ pub struct Stance {
     pub wound: f32,
     /// Seconds since it fell, below 0 while it lives.
     pub fell: f32,
+    /// Whom the great moves of a leader reach for.
+    pub prey: Vec<Prey>,
     /// The same row the picture of the body is drawn from.
     pub row: [f32; 16],
 }
@@ -109,7 +128,18 @@ impl Stage {
 }
 impl Raider {
     fn new(id: u32) -> Self {
-        Self { id, act: None, t: 0., was: 0., ready: vec![], reach: 0., leap: P(0., 0.), struck: BTreeSet::new() }
+        Self {
+            id,
+            act: None,
+            t: 0.,
+            was: 0.,
+            ready: vec![],
+            reach: 0.,
+            leap: P(0., 0.),
+            struck: BTreeSet::new(),
+            count: 0,
+            stacks: BTreeMap::new(),
+        }
     }
 }
 impl State {
@@ -120,12 +150,16 @@ impl State {
     }
     pub(super) fn raid_pose(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
         let (m, n) = self.in_move(r, u)?;
-        let d = &r.legion.kin(u.k)?.moves[n];
-        let at = |t: f32| if d.cast { 112. } else { 80. } + 31. * d.phase(t);
-        Some((at(m.t), at(m.t) - at(m.was)))
+        let kin = r.legion.kin(u.k)?;
+        let d = &kin.moves[n];
+        // What still seeps out of the ground when the move is over does not hold the body.
+        (m.t <= d.seconds).then(|| (kin.pose(d, m.t), kin.pose(d, m.t) - kin.pose(d, m.was)))
     }
     /// Metres off the ground, and a step ago.
     pub fn raid_lift(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
+        if let Some(m) = self.band.mark(u.id).filter(|m| m.hung(self.step)) {
+            return Some((m.height(self.step, u.id), m.height(self.step.saturating_sub(1), u.id)));
+        }
         let (m, n) = self.in_move(r, u)?;
         let d = &r.legion.kin(u.k)?.moves[n];
         (!d.lift.is_empty()).then(|| (d.height(m.t), d.height(m.was)))
@@ -156,9 +190,33 @@ impl State {
                 stride: (u.phase, gone / r.units[u.k].stride),
                 wound: 1. - (u.hp / u.max).clamp(0., 1.),
                 fell: if u.alive() { -1. } else { u.age as f32 * DT },
+                prey: m.filter(|m| m.act.is_some()).map_or(vec![], |_| self.prey(r, u)),
                 row: [0.; 16],
             })
         }
+    }
+}
+impl State {
+    /// Up to eight enemies on the ground before a leader, the nearest ones to begin with.
+    fn prey(&self, r: &Rules, u: &Body) -> Vec<Prey> {
+        if r.legion.kin(u.k).is_none_or(|k| k.creed.is_none()) {
+            return vec![];
+        }
+        let (sin, cos) = (math::sin(u.yaw), math::cos(u.yaw));
+        let before = |q: &Body| {
+            let (dx, dz) = (q.pos.0 - u.pos.0, q.pos.1 - u.pos.1);
+            let (x, z) = (dx * sin + dz * cos, dz * sin - dx * cos);
+            x > 0. && x < 15. && z.abs() < 5.
+        };
+        let foe = |q: &&Body| q.alive() && self.teams.hostile(u.seat, q.seat) && before(q);
+        let held = |q: &Body| {
+            let m = self.band.mark(q.id).filter(|m| m.hung(self.step));
+            Prey { p: q.pos, lift: m.map_or(0., |m| m.height(self.step, q.id)), hung: m.is_some() }
+        };
+        let mut out: Vec<Prey> = self.units.iter().filter(foe).map(held).collect();
+        out.sort_by(|a, b| a.p.dist2(u.pos).total_cmp(&b.p.dist2(u.pos)));
+        out.truncate(8);
+        out
     }
 }
 impl Sim {
@@ -180,11 +238,15 @@ impl Sim {
             let i = self.near.index_of(&m.id).copied().or_else(|| self.s.units.iter().position(|u| u.id == m.id));
             let Some(i) = i else { return false };
             let u = self.s.units[i];
+            let kin = r.legion.kin(u.k);
             if !u.alive() {
-                if r.legion.kin(u.k).is_some_and(|k| k.id == "E06") {
+                if kin.is_some_and(|k| k.id == "E06") {
                     self.last_cry(r, &u)
                 }
                 return false;
+            }
+            if let Some(creed) = kin.and_then(|k| k.creed.as_ref()) {
+                self.fester(r, creed, m, self.s.who(&u))
             }
             self.raid(r, m, i);
             true
@@ -277,7 +339,7 @@ impl Sim {
         let u = &mut self.s.units[i];
         let far = math::sqrt(u.pos.dist2(p));
         if far > 0.01 {
-            u.yaw = u.pos.aim(p)
+            u.yaw = u.pos.aim(p) + d.veer
         }
         let go = if d.rush.is_some() { (far - (kin.range - SLACK + wide)).max(0.) } else { 0. };
         m.reach = far - go;

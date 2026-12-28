@@ -11,7 +11,7 @@ void vertex(){
  wet=INSTANCE_CUSTOM.x;
 }
 void fragment(){
- if(kind<2){
+ if(kind<2||kind==5){
   // Fresh breaks have hard edges.
   NORMAL=normalize(cross(dFdy(VERTEX),dFdx(VERTEX)));
   if(dot(NORMAL,VIEW)<0.)NORMAL=-NORMAL;
@@ -41,6 +41,13 @@ void fragment(){
   ALBEDO=vec3(.58,.91,.044)*(base.r*1.72+base.b*.71);
   ROUGHNESS=mix(.75,.1,wet);
   EMISSION=vec3(.432,.64,.041)*.234*edge*edge*wet*dim(.35);
+ }else if(kind==5){
+  // Ice is dark in its body and lights up along its edges.
+  float rim=1.-abs(dot(NORMAL,VIEW));
+  float veil=surge(own*5.)*.5+.5;
+  ALBEDO=(vec3(.064,.27,.51)+vec3(.32,.64,.79)*rim*rim)*(.6+veil*.7);
+  ROUGHNESS=.18;
+  EMISSION=vec3(.16,.651,1.)*(rim*rim+.13)*wet*dim(.6)*.8;
  }else{
   ALBEDO=vec3(.242,.133,.087);
   METALLIC=.73;

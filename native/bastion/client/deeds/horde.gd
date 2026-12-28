@@ -4,13 +4,26 @@ const CARD=preload("res://deeds/horde_card.gdshader")
 const STONE=preload("res://deeds/horde_stone.gdshader")
 # Which card lies over which: dust, vapour, splinters, drops, strokes, trails, sparks.
 const CARDS=[4,5,5,5,6,6,6]
-# Thrown soil, glowing rock, bark, bile. The chain links come last.
-const STONES=["wild-scree","schist","horde-bark","horde-clot"]
+# Thrown soil, glowing rock, bark, bile. Then chain links, then ice.
+const STONES=["wild-scree","schist","horde-bark","horde-clot","","iceShard"]
+# What only the four leaders need, in the order of the library's list: shader, which face of it, and what lies over what.
+const SKY=preload("res://deeds/lords_sky.gdshader")
+const FLOOR=preload("res://deeds/lords_floor.gdshader")
+const SHELL=preload("res://deeds/lords_shell.gdshader")
+const GHOST=preload("res://deeds/lords_ghost.gdshader")
+const VISIONS=[
+ [preload("res://deeds/lords_veil.gdshader"),0,-90],[SKY,0,1],[FLOOR,0,1],[SHELL,0,4],
+ [preload("res://deeds/horde_sheet.gdshader"),0,7],[FLOOR,1,1],[FLOOR,2,1],[SKY,1,3],[SKY,2,8],[SKY,3,9],[GHOST,0,7],
+ [preload("res://deeds/lords_lens.gdshader"),0,-95]]
+# Bodies that are drawn a second time in fire or as a soul. Their poses are read when first needed.
+const TWICE={3:"horde-F02-weapon0",10:"horde-E06"}
+var first_vision:=0
+var floors:=[]
 var stamps:ShaderMaterial
 var lamps:Array[OmniLight3D]=[]
 
 func land()->void:
- if ready_:relief([soil,stamps])
+ if ready_:relief([soil,stamps]+floors)
 
 func build()->void:
  for k in world.rules.units.size():
@@ -34,12 +47,13 @@ func build()->void:
  cloth.subdivide_width=4
  cloth.subdivide_depth=4
  layer(cloth,stamps)
- for i in 5:
+ for i in STONES.size():
   var m:=ShaderMaterial.new()
   m.shader=STONE
   m.set_shader_parameter("kind",i)
   if i<4:m.set_shader_parameter("paint",world.picture(STONES[i]))
-  layer(world.mesh_for(STONES[i]) if i<4 else link(),m,true)
+  layer(world.mesh_for(STONES[i]) if STONES[i] else link(),m,true)
+ envision()
  for i in 3:
   var lamp:=OmniLight3D.new()
   lamp.omni_attenuation=1.6
@@ -50,6 +64,32 @@ func build()->void:
  sheet(preload("res://deeds/horde_soil.gdshader"))
  ready_=true
  land()
+
+func envision()->void:
+ first_vision=layers.size()
+ var land_:=PlaneMesh.new()
+ land_.size=Vector2.ONE
+ land_.subdivide_width=27
+ land_.subdivide_depth=27
+ for i in VISIONS.size():
+  var row:Array=VISIONS[i]
+  var m:=ink(row[0],row[2])
+  if row[0]==SKY or row[0]==FLOOR:m.set_shader_parameter("kind",row[1])
+  if row[0]==FLOOR:floors.append(m)
+  layer(land_ if row[0]==FLOOR else QuadMesh.new(),m)
+
+# The mesh and the poses of a body that may stand on the field already.
+func lend(i:int)->void:
+ var part:String=TWICE[i]
+ var node:=layers[first_vision+i]
+ if node.has_meta("lent") or not world.meshes.has(part):return
+ node.set_meta("lent",true)
+ var own:ShaderMaterial=null
+ for id in world.squads:
+  if id.ends_with("|"+part):own=world.squads[id].material_override
+ if not own:own=world.material_for(part,false,Vector3.ONE)
+ for key in ["poses","rows","width"]:node.material_override.set_shader_parameter(key,own.get_shader_parameter(key))
+ node.multimesh.mesh=world.mesh_for(part)
 
 # One link along Y, a metre long: a rounded loop of bent rod.
 func link()->ArrayMesh:
@@ -102,6 +142,11 @@ func present(back:float,dt:float)->void:
  if not ready_:build()
  shown=true
  tick(back)
- for i in layers.size():world.upload(layers[i],world.sim.raid_rows(i))
+ for i in layers.size():
+  var rows:PackedFloat32Array=world.sim.raid_rows(i)
+  if not rows.is_empty() and TWICE.has(i-first_vision):lend(i-first_vision)
+  world.upload(layers[i],rows)
+ var hit:Vector3=world.sim.raid_jolt()
+ if hit.z>.012:world.jolt(Vector2(hit.x,hit.y),minf(.75,hit.z)*1.4)
  shine(world.sim.raid_lamps())
  remember(world.sim.raid_soil())

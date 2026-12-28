@@ -50,6 +50,10 @@ pub fn tone(id: &str) -> Tone {
         "E02" => ([1., 0.33, 0.044], 0xef8d2b),
         "E04" => ([1., 0.072, 0.039], 0xfe2b41),
         "C01" => ([1., 0.3, 0.04], 0xff7a22),
+        "F02" => ([1., 0.334, 0.038], 0xff8b14),
+        "F04" => ([1., 0.035, 0.083], 0xf51e39),
+        "F06" => ([0.51, 0.184, 1.], 0x9b54ff),
+        "F08" => ([0.53, 1., 0.047], 0xb9f427),
         "C02" => ([1., 0.5, 0.1], 0xf2a03a),
         _ => ([0.635, 0.283, 1.], 0xb754fe),
     };
@@ -99,10 +103,10 @@ impl Body<'_> {
         self.kin.id == id
     }
     fn wet(&self) -> bool {
-        self.is("U02")
+        self.is("U02") || self.is("F08")
     }
     pub fn force(&self) -> f32 {
-        if self.act.cast { 1. } else { 0.62 }
+        if self.act.clip > 0 { 1. } else { 0.62 }
     }
     pub fn shine(&self, k: &mut Kit, p: P3, force: f32, r: f32) {
         if force > 0.005 {
@@ -170,7 +174,7 @@ impl Body<'_> {
         let n = k.many(30, 10);
         let outs = if hold.is_none() { self.outward(k.eye, tag, from, to, n, wide) } else { vec![] };
         let seed = if tag == "Second" { 7.3 } else { 2.1 };
-        let light = ink(c, if self.act.cast { 1.05 } else { 0.8 });
+        let light = ink(c, if self.act.clip > 0 { 1.05 } else { 0.8 });
         k.strip(Sheet::Slash, seed, gone, light, n, &|f| {
             let u = to - (to - from) * f;
             let p = self.tip_at(tag, u);
@@ -287,6 +291,9 @@ impl Body<'_> {
         if self.is("E02") {
             self.scars(k, p, r, age)
         }
+        if self.is("F02") {
+            self.sunburst(k, p, r, age)
+        }
         if self.is("U01") {
             let size = r * 0.217 * ease((1. - t) / 0.145);
             for i in 0..9 {
@@ -326,6 +333,19 @@ impl Body<'_> {
             }
         }
     }
+    fn sunburst(&self, k: &mut Kit, p: P3, r: f32, age: f32) {
+        k.fault(p, age, r * 1.42, self.tone.hue, 3.);
+        for i in 0..k.many(7, 3) {
+            let i = i as f32;
+            let b = (age - 0.012 * i) / (0.42 + 0.05 * i);
+            let (x, z) = (i * 2.4).sin_cos();
+            if b > 0. && b < 1. {
+                let q = add(p, [x * r * 0.2, 0., z * r * 0.2]);
+                let c = ink(self.tone.hue, 1.25);
+                k.tongue(q, r * (1.02 - 0.07 * i), r * 0.42, b, i * 1.9 + 31., c, [x * 0.34, 0., z * 0.34])
+            }
+        }
+    }
     pub fn venom(&self, k: &mut Kit, p: P3, age: f32, r: f32, left: f32) {
         k.strike(p[0], p[2], r * 0.93, 0.36, left);
         self.shine(k, p, left * 1.294, r);
@@ -339,6 +359,9 @@ impl Body<'_> {
             let q = add(p, [a.cos() * rho, r * v * 0.59, a.sin() * rho]);
             k.vapour(q, r * (0.17 + 0.37 * v) * left, i + 4., v, [0.234, 0.357, 0.055]);
             k.spark(q, r * 0.143, (v * std::f32::consts::PI).sin() * left * 1.28, self.tone.hue, 1.);
+            if self.is("F08") {
+                k.drop(q, r * 0.044, v, [0.285, 0.42, 0.009])
+            }
             if n % 2 == 0 {
                 k.toss(Stone::Gob, p, n, 91, age, r * 1.07, r * 0.55, r * 0.124 * left, 0.96)
             }

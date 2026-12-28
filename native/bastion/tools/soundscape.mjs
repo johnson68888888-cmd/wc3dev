@@ -49,7 +49,9 @@ const cast = units.map(voice);
 const clips = {};
 const rules = read('native/bastion/data/core/rules.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
 const { sounds } = rules.find((r) => r.key === 'core:legion').value;
-const used = new Set([...cast.flatMap((u) => [u.step, u.wound, u.die, u.attack]), ...sounds]);
+// A sound of the horde may carry its loudness: `atk-rock@0.28`.
+const blows = sounds.map((s) => s.split('@')[0]);
+const used = new Set([...cast.flatMap((u) => [u.step, u.wound, u.die, u.attack]), ...blows]);
 function take(file, atlas, channels, wants) {
   for (const [key, cuts] of Object.entries(atlas)) if (wants(key)) clips[key] = { file, channels, cuts };
 }

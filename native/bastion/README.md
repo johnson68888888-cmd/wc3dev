@@ -251,9 +251,15 @@ stop nearer the enemy and engage on the way. Where the two towns' engagement zon
 they relieve the column first, then commit the reinforcements. On short roads the original
 column gets the first attack. They only focus a keep while it is visible. Two
 independent processes replayed the resulting 24006-step coalition and 44700-step skirmish.
-The coalition tape did not change. Long marches on large maps use the expedition escort and a counterattack
+Long marches on large maps use the expedition escort and a counterattack
 window after a successful defense. The other siege decisions still require scouted ground for construction
 and direct sight of a keep for focus fire.
+
+The four new horde leaders add count and stacks to Raider, and hang to Mark. Omitting only
+these fields while hashing the merged game reproduced all 40 campaign checkpoints and every
+row of the previous coalition, skirmish and nine-wave defense tapes. With the fields included,
+six campaign checkpoints changed. Fresh processes verified the new tapes. The three games
+still finished at steps 24006, 44700 and 25357 with the same winners.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay

@@ -473,13 +473,13 @@ fn camp_mothers_alone_reproduce_the_visual_branch_campaign() {
     r.preset.horde = Horde::Off;
     let current = Scene::Campaign.trace(&r);
     println!("New settlement-free values {current:x?}");
-    assert_eq!(current, [0x1f716d5566e74ca7, 0xf15ac73c17010bf3, 0x7d80caee56983c5a, 0xaee29ba3f52605bb]);
+    assert_eq!(current, [0x1f716d5566e74ca7, 0xa878fc9748ec1743, 0x15793f36427ff70a, 0xc7129bfea6f7f35b]);
     r.preset.wood_per_tree = 60;
     r.climate.fire.spread = 0.05;
     r.build.heat_rate = 0.1;
     r.climate.ember.odds = 0.15;
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0xa9178908c48ceeb, 0x72fd728fa07c5b27, 0x2886f7fb4e1e989e, 0x8c662019c0bc4e4f]
+        [0xa9178908c48ceeb, 0xb053b373c28dcb37, 0x2cce0ec62b4b060e, 0x2f9e5633c6def46f]
     );
 }
