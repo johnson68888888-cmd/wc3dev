@@ -1,4 +1,4 @@
-// A torn flame sheet, a ground rupture, a wandering column of soot, or a luminous ballistic wake.
+// Rising torn filaments, a ground rupture, a wandering column of soot, or a luminous ballistic wake.
 shader_type spatial;
 render_mode unshaded,blend_premul_alpha,cull_disabled,depth_draw_never,shadows_disabled;
 uniform float clock;
@@ -23,14 +23,20 @@ void fragment(){
  float gain=1.;
  float blend=.25;
  if(k<.5){
+  // Torn filaments that rise and split. No outline of a flame, no white heart.
   float y=1.-UV.y;
-  vec2 q=vec2(p.x*2.5,UV.y*3.+clock*4.);
-  float n=noise(q+seed)+.48*noise(q*2.17+seed)+.22*noise(q*4.78-seed);
-  float h=1.-y+.76*(n-.73)-abs(p.x+.23*sin(y*8.-clock*6.+seed));
-  mask=smoothstep(.0,.45,h)*smoothstep(0.,.14,y)*(1.-smoothstep(.5,1.,y))*(1.-smoothstep(.75,1.,abs(p.x)));
-  gain=.35+1.65*max(0.,h);
-  color=mix(color,vec3(3.9,2.85,1.75)*color.g*.6,smoothstep(.78,1.4,h)*.55);
-  blend=.8;
+  float sway=(noise(vec2(y*2.1-clock*1.3,seed))-.5)*1.1*y;
+  float x=p.x+sway;
+  float broad=noise(vec2(x*3.1+seed,y*1.5-clock*1.9));
+  float thin=1.-abs(2.*noise(vec2(x*9.+broad*2.2+seed*1.7,y*2.3-clock*3.1))-1.);
+  float fine=noise(vec2(x*23.-seed,y*6.-clock*5.2));
+  float body=.5*broad+.42*thin+.2*fine;
+  float wear=.36+.5*y*y+.62*pow(abs(p.x),1.6);
+  mask=smoothstep(wear,wear+.2,body)*smoothstep(0.,.12,y+.08*broad)*(1.-smoothstep(.72,1.,abs(p.x)))*(1.-smoothstep(.8,1.,y));
+  float heat=clamp((body-wear)*2.4,0.,1.)*(1.-.55*y);
+  gain=.3+1.05*heat;
+  color=mix(color*vec3(.75,.5,.6),color,heat);
+  blend=.55;
  }else if(k<1.5){
   float r=length(p);float a=atan(p.y,p.x);
   float d=noise(p*5.+seed);

@@ -1,5 +1,5 @@
 // Put a complete runtime project next to the offline asset pack. Directories are isolated from the web game.
-import { copyFileSync as copy, cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync as copy, cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 
 const root = 'native/bastion/';
 const out = `${root}out/`;
@@ -33,7 +33,7 @@ const fresh = Math.max(...sounds.map(modified));
 if (Object.keys(JSON.parse(readFileSync(sheet)).casts).some((key) => modified(`${out}data/skill-${key}.wav`) < fresh))
   await import('./skill-sound.mjs');
 copy(`${root}data/bake/formation.bin`, `${out}data/formation.bin`);
-for (const f of [
+const shared = [
   'actor.gdshader',
   'field.gdshader',
   'needles.gdshader',
@@ -44,12 +44,23 @@ for (const f of [
   'rites.gd',
   'jaw.gd',
   'embers.gdshader',
+  'flame.gdshader',
   'relic.gdshader',
   'dust.gdshader',
   'turf.gdshader',
   'jaw.gdshader',
-])
-  copy(lab + f, out + f);
+];
+for (const f of shared) copy(lab + f, out + f);
+// The pack may still hold a file that no longer comes along. Whatever a script loads has to be put there by this run.
+const brought = new Set([
+  ...shared,
+  ...readdirSync(`${root}client`, { recursive: true }).map((f) => f.replaceAll('\\', '/')),
+]);
+for (const f of [...brought].filter((name) => /\.(?:gd|gdshader|gdshaderinc)$/.test(name)))
+  for (const [, need] of readFileSync(out + f, 'utf8').matchAll(
+    /(?:load\(|extends |#include )"res:\/\/([^"%]+\.\w+)"/g,
+  ))
+    if (!brought.has(need)) throw new Error(`${f} loads ${need}, which is not staged`);
 copy(`${root}target/release/bastion_native.dll`, `${out}bastion_native.dll`);
 for (const name of [
   'frontier',
