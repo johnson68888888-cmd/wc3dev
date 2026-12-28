@@ -36,7 +36,7 @@ fn terrain(board: Option<&crate::world::Board>) -> Vec<u32> {
     let mut data = vec![BLOCK; N];
     for y in 1..w - 1 {
         for x in 1..w - 1 {
-            if board.is_none_or(|b| !matches!(b.tiles[x + w * y][0], crate::world::LAKE | crate::world::CLIFF)) {
+            if board.is_none_or(|b| !crate::world::barred(b.tiles[x + w * y][0])) {
                 data[x + offset + (y + offset) * SIDE] = 0;
             }
         }

@@ -106,8 +106,9 @@ impl Scene {
 // Since the calamities have all their moves, the end of the five-lord fight differs.
 // The campaign's map has three camp mothers. They fight with moves of their own now, so its last three samples differ.
 // The state of whoever fights so now also counts hits, stacks and hanging; with those fields left out they are the same.
+// What dresses the domains stands on solid ground, as on the web, so the campaign walks round it from its first wave.
 const GOLDEN: [[u64; 4]; 5] = [
-    [0x1f716d5566e74ca7, 0xa878fc9748ec1743, 0x15793f36427ff70a, 0xc7129bfea6f7f35b],
+    [0x1f716d5566e74ca7, 0xa878fc9748ec1743, 0x37dcf0c1704dd0d8, 0x9aadb6f6418f8a9c],
     [0xf5fd311da4018263, 0xfa3431dccdc4603c, 0x3953dbb3bd848634, 0x8c1560ac4bd46cb7],
     [0xd98a66cfbd145423, 0x2685e52886e93d95, 0xff1e8b0e4ce5d32b, 0x5daf24651a7b077e],
     [0xd6640c2b79e7184e, 0x947a6dc650d4362c, 0xd142e8c6c000e1e3, 0x2cbf93ff5f3d8a93],
@@ -147,7 +148,7 @@ fn only_rule_values_affect_trace() {
     assert_ne!(q, digest::full(&g.s))
 }
 const OLD_PROFILE: [[u64; 4]; 5] = [
-    [0xa9178908c48ceeb, 0xb053b373c28dcb37, 0x2cce0ec62b4b060e, 0x2f9e5633c6def46f],
+    [0xa9178908c48ceeb, 0xb053b373c28dcb37, 0xa64771a34f7fb624, 0x23131e1f1bbccc38],
     [0x4f5be38687757047, 0xbe6db219d99a83e8, 0x4678334375588560, 0xe10a54d93e0544db],
     [0x109dae387a7df657, 0x7476814c98e062fc, 0xb50802d6bdd74ad6, 0xeed9661d46314549],
     [0xc648f15c428e1948, 0xe914142ecb1172b6, 0xa13e108123e4f4cd, 0x4bf4c141562b515d],

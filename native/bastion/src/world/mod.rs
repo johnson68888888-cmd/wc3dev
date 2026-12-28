@@ -13,6 +13,12 @@ pub const CUSTOM: &str = "core:custom";
 pub const ARENA: usize = 192;
 pub const LAKE: u8 = 3;
 pub const CLIFF: u8 = 4;
+/// Under the foot of what dresses a domain.
+pub const STATUE: u8 = 5;
+/// Ground nobody ever walks.
+pub fn barred(kind: u8) -> bool {
+    matches!(kind, LAKE | CLIFF | STATUE)
+}
 pub const BROAD: u8 = 1;
 pub const RESERVED: u8 = 2;
 pub const FOUND: u8 = 4;
