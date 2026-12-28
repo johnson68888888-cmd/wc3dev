@@ -30,11 +30,27 @@ impl Wave {
         Some(d)
     }
 }
+impl crate::gear::Kit {
+    fn awake(&self, r: &Rules) -> bool {
+        let d = &r.stores.upgrade;
+        self.slots[0].as_ref().is_some_and(|g| g.q >= 3 && self.level[0].min(d.caps[g.q]) >= d.max)
+    }
+}
+impl State {
+    /// Every hero whose weapon is awake: kind, place and the step in which the rite began, while it lasts.
+    pub fn risen(&self, r: &Rules) -> Vec<(usize, f32, f32, Option<u32>)> {
+        let of = |seat: &crate::seats::Seat| {
+            let id = seat.leader.id;
+            let k = seat.hero.filter(|_| id != 0 && seat.kit.awake(r))?;
+            let u = self.units.iter().find(|u| u.id == id && u.alive())?;
+            Some((k.hero_slot(), u.pos.0, u.pos.1, seat.leader.vow.filter(|t| self.step.saturating_sub(*t) < 60)))
+        };
+        self.seats.0.iter().filter_map(of).collect()
+    }
+}
 impl Sim {
     pub(crate) fn awake(&self, r: &Rules) -> bool {
-        self.s.seats[self.s.acting].kit.slots[0].as_ref().is_some_and(|g| {
-            g.q >= 3 && self.s.seats[self.s.acting].kit.level[0].min(r.stores.upgrade.caps[g.q]) >= r.stores.upgrade.max
-        })
+        self.s.seats[self.s.acting].kit.awake(r)
     }
     pub(super) fn weapon_wave(&mut self, r: &Rules, j: usize, i: usize, power: f32) {
         let hero = self.s.units[i];

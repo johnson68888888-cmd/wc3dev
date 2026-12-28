@@ -10,9 +10,12 @@ const GLOW=[.75,.95,.8,.85]
 ## The row of a hero's five skills that is an aura.
 const SKILL=[2,2,3,3]
 const FAINT=.42
+## How high the air is moved, metres.
+const TALL=[3.4,2.1,2.3,1.5]
 ## Soldiers that carry the light of an aura they stand in, and how many are shown.
 const SQUAD=["ranger-unit","guardsman","sniper","firebearer","mortar","priest","ghoul"]
 const MOST=48
+var form:=preload("res://hero/form/form.gd").new()
 var world
 var layers:=[]
 var inks:Array[ShaderMaterial]=[]
@@ -35,6 +38,16 @@ func prepare(host,fibre:Texture2D,terrain:Texture2D)->void:
   m.set_shader_parameter("terrain",terrain)
   inks.append(m)
   layers.append(world.batch(rows[i][0],m,false))
+ var box:=BoxMesh.new()
+ box.size=Vector3(2.,1.05,2.)
+ var air:=ShaderMaterial.new()
+ air.shader=preload("res://hero/aura/volume.gdshader")
+ air.render_priority=1
+ air.set_shader_parameter("fibre",fibre)
+ inks.append(air)
+ layers.append(world.batch(shifted(box),air,false))
+ add_child(form)
+ form.prepare(host,fibre)
  for i in 4:
   var l:=OmniLight3D.new()
   l.omni_attenuation=1.3
@@ -46,7 +59,19 @@ func prepare(host,fibre:Texture2D,terrain:Texture2D)->void:
 static func specks(n:int)->ArrayMesh:
  return preload("res://hero/pool.gd").new().parts(n)
 
+## A box that stands on its foot.
+static func shifted(box:BoxMesh)->ArrayMesh:
+ var data:=box.get_mesh_arrays()
+ var at:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+ for i in at.size():at[i].y+=.475
+ data[Mesh.ARRAY_VERTEX]=at
+ var out:=ArrayMesh.new()
+ out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+ return out
+
 func present(state:Dictionary,back:float)->void:
+ var risen:=form.present(state,back)
+ var clouds:PackedFloat32Array=[]
  var h=state.leader
  var dt:=clampf(get_process_delta_time(),0.,.1)
  var now:float=(state.step-back)*.05
@@ -86,20 +111,29 @@ func present(state:Dictionary,back:float)->void:
    kept.append([p,way,k_now,calm])
    if world.focus.distance_squared_to(p)>pow(world.zoom*1.25+12.,2.):continue
    var y:float=world.elevation(p)
-   var r:float=REACH[j]*(.75+.25*k_now)
-   rows.append_array([r,0.,0.,p.x,0.,HIGH[j]*(.6+.4*k_now),0.,y,0.,0.,r,p.y,j,k_now,way.x,way.y])
+   var up:=0.
+   for one_up in risen:
+    if one_up[0]==j and p.distance_squared_to(one_up[1])<.3:up=one_up[2]
+   var r:float=REACH[j]*(.75+.25*k_now)*(1.+.22*up)
+   var wide:=r*1.18
+   clouds.append_array([wide,0.,0.,p.x,0.,TALL[j]*(.55+.45*k_now)*(1.+.3*up),0.,y,0.,0.,wide,p.y,j,.3+.6*k_now+.3*up,up,0.])
+   rows.append_array([r,0.,0.,p.x,0.,HIGH[j]*(.6+.4*k_now),0.,y,0.,0.,r,p.y,j+(.45*up if j==3 else 0.),k_now,way.x,way.y])
    if own and here.size()>0 and kept.size()==1 and int(state.matchup)==0:bless(blessed,j,p,maxf(h.radius[SKILL[j]],0.),k_now)
    if lit<lamps.size():
     var l:=lamps[lit]
     l.position=Vector3(p.x,y+.7,p.y)
     l.light_color=LIGHT[j]
-    l.omni_range=4.2
-    l.light_energy=GLOW[j]*k_now*(1.+.12*sin(now*5.3+j)+.07*sin(now*11.7))
+    l.omni_range=4.2+1.6*up
+    if j==3:l.light_color=LIGHT[3].lerp(Color("#4fb4ff"),up)
+    l.light_energy=GLOW[j]*(k_now+.9*up)*(1.+.12*sin(now*5.3+j)+.07*sin(now*11.7))
+    # The glow of an awakened hero throws the shadows of his legs and of the stones that hang round him.
+    l.shadow_enabled=up>.5
     l.show()
     lit+=1
   seen[j]=kept
  for i in range(lit,lamps.size()):lamps[i].hide()
  for m in inks:m.set_shader_parameter("clock",now)
+ world.upload(layers[4],clouds)
  for i in 4:
   var mine:=rows if i<3 else blessed
   if i==0:

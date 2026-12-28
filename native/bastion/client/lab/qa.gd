@@ -61,6 +61,9 @@ func run(host,path:String)->void:
     if args.has("brief") and (g>0 or i>1):continue
     lab.choose(p,g,i)
     await settled()
+    if args.has("awake"):
+     lab.act("level1")
+     await settled()
     n+=1
     var id:String="%s-%d-%d"%[lab.book[p].id,g,i]
     await wait(.5)

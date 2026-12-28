@@ -29,6 +29,12 @@ uniform float backtime=0.0;
 // A body whose clip from pose 100 on turns about itself. Where the player's own stands, its bearing, and everyone else's.
 uniform bool whirls=false;
 uniform vec4 whirl=vec4(0.);
+// Awakened heroes (native/bastion/client/hero/form): where each stands, how far he is awake, the clock.
+uniform bool rises=false;
+uniform vec4 risen[4];
+uniform vec3 risen_hue=vec3(0.);
+varying flat vec2 awake;
+varying vec3 still;
 varying float hit;
 varying float little;
 varying float status;
@@ -98,6 +104,11 @@ void vertex(){
   NORMAL.xz=round_by*NORMAL.xz;
  }
  local=VERTEX;
+ awake=vec2(0.);
+ if(rises&&!single){
+  for(int i=0;i<4;i++)if(risen[i].z>0.&&distance(risen[i].xy,MODEL_MATRIX[3].xz)<.05)awake=risen[i].zw;
+  if(awake.x>0.)still=frame(VERTEX_ID,60).xyz;
+ }
  if(!single){
   // It turns between two steps as well (src/view/blend.rs): the whole of the last turn, in thousandths.
   float turned=-MODEL_MATRIX[1][0]*1e3*backtime;
@@ -155,6 +166,19 @@ void fragment(){
   EMISSION+=light*stone*(shine_light.x+shine_light.y*dusk);
  }
  if(glow_power>0.)EMISSION+=texture(glow_mask,UV).rgb*glow_power;
+ if(awake.x>0.){
+  // His power runs through the joints of what he wears and stands off its edges.
+  vec3 bent=still+.05*vec3(speck(still*17.),speck(still*17.+9.),speck(still*17.+31.));
+  float n=speck(bent*vec3(13.,8.,13.))*.7+speck(bent*vec3(41.,33.,41.)+5.)*.3;
+  // Hair cracks, and only here and there.
+  float some=smoothstep(.5,.72,speck(still*vec3(4.3,3.1,4.3)+3.));
+  float seam=(smoothstep(.014,.002,abs(n-.5))+.22*smoothstep(.06,.0,abs(n-.5)))*some;
+  float tide=.35+.65*smoothstep(-.3,.9,sin(still.y*5.-awake.y*2.1+n*5.));
+  float edge=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),3.);
+  float own_light=dot(EMISSION,vec3(.4,.4,.4));
+  EMISSION=mix(EMISSION,risen_hue*own_light*1.25,awake.x*.85)+risen_hue*(seam*tide*.95+edge*.3)*awake.x;
+  ALBEDO*=1.-.12*awake.x;
+ }
  if(status>.5){
   float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.);
   if(status<2.5){

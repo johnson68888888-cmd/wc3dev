@@ -10,6 +10,10 @@ func _process(dt:float)->void:
   warmer.step()
   var n:=lab_state()
   if n.has("reach"):edge=n.reach
+  # It paces up and down. The camera walks beside it.
+  if play=="walk" and following and not dueling() and n.has("p"):
+   game.world.focus=game.world.focus.lerp(spot(n)+clearing(),1.-exp(-dt*7.))
+   game.world.camera_update()
   if dueling() and following and n.get("mark")!=null:
    var goal:=(spot(n)+spot(n.mark))*.5-Vector2(sin(game.world.bearing),cos(game.world.bearing))*stature()*.45+clearing()
    game.world.focus=game.world.focus.lerp(goal,1.-exp(-dt*2.5))

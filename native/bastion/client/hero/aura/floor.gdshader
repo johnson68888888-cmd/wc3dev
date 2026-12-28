@@ -11,11 +11,14 @@ varying vec2 at;
 varying vec2 pos;
 varying flat vec4 fx;
 varying flat float size;
+varying vec2 lean;
 void vertex(){
  fx=INSTANCE_CUSTOM;
  pos=VERTEX.xz;
  size=length(MODEL_MATRIX[0].xyz);
  at=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+ vec3 v=normalize(vec3(at.x,MODEL_MATRIX[3].y,at.y)-CAMERA_POSITION_WORLD);
+ lean=v.xz/max(-v.y,.3);
  VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.045-MODEL_MATRIX[3].y;
 }
 // How near the border between two broken plates is.
@@ -44,19 +47,23 @@ void fragment(){
  float dark=0.;
  if(fx.x<.5){
   // Dawn light sifting down through leaves nobody sees, and grass bowing before a slow wind.
-  float leaf=surf(at*3.1+vec2(clock*.13,clock*.08)+n*.6);
-  float dapple=smoothstep(.5,.6,leaf);
-  float rim=exp(-abs(leaf-.52)*34.);
+  vec2 q=at+.16*vec2(cloud(at*1.9+clock*.11),cloud(at.yx*1.9-clock*.09));
+  float leaf=min(abs(cloud(q*2.7+clock*.06)-.5),abs(cloud(q*2.3-clock*.05+7.)-.5));
+  // Light as water throws it on a wall: thin bright threads in a soft glow.
+  float rim=exp(-leaf*34.);
+  float dapple=smoothstep(.35,.7,cloud(at*1.3+vec2(clock*.05,0.)));
   float ray=pow(.5+.5*sin(a*7.+cloud(vec2(a*2.,clock*.25))*7.-clock*.22),5.)*smoothstep(.1,.5,d);
-  light=vec3(1.,.74,.4)*body*(dapple*.24+rim*.2+ray*.3);
+  light=vec3(1.,.74,.4)*body*(.03+dapple*.04+rim*(.1+.34*dapple)+ray*.08);
  }else if(fx.x<1.5){
   // The joints of the ground run with the heat of his forge. It goes out from him in slow beats.
   float g=seams(at*1.5+(n-.5)*.5);
   float beat=.5+.5*sin(length(pos)*7.-clock*2.6+n*3.);
-  float line=(1.-smoothstep(.012,.055,g))*body*smoothstep(.3,.56,n+.25*beat);
+  float deep=seams((at+lean*.022)*1.5+(n-.5)*.5);
+  float gap=1.-smoothstep(.05,.085,g);
+  float line=(1.-smoothstep(.016,.062,deep))*gap*body*smoothstep(.3,.56,n+.25*beat);
   float halo=exp(-g*9.)*body;
   light=mix(vec3(.95,.13,.008),vec3(2.3,1.05,.24),line*(.35+.65*beat))*(line*1.35+halo*halo*.36*(.5+beat));
-  dark=halo*.34;
+  dark=max(halo*.34,gap*body*.8*smoothstep(.2,.5,n+.25*beat));
  }else if(fx.x<2.5){
   // Torn streaks of heat race round him, never a closed ring.
   float swirl=a/TAU*3.+log(length(pos)+.12)*1.15-clock*.75;
@@ -67,7 +74,8 @@ void fragment(){
   dark=streak*.35;
  }else{
   // Blood drawn inwards through the cracks, a heartbeat running out, and the runes of the pact while he stands.
-  float vein=(1.-smoothstep(.01,.09,seams(at*1.75+(n-.5)*.8)))*body;
+  float gape=(1.-smoothstep(.03,.06,seams(at*1.75+(n-.5)*.8)))*body;
+  float vein=(1.-smoothstep(.02,.1,seams((at+lean*.018)*1.75+(n-.5)*.8)))*gape;
   float whirl=pow(.5+.5*sin(a*3.+log(length(pos)+.1)*6.3+clock*1.6+n*5.),2.6)*body*smoothstep(.05,.3,d);
   float beat=fract(clock*.62);
   float wave=exp(-abs(d-beat*.9)*26.)*(1.-beat);
@@ -83,8 +91,9 @@ void fragment(){
   }
   stroke*=smoothstep(.3,.6,surf(at*1.6+vec2(clock*.12,3.)))*(.22+.78*fx.w);
   float k=vein*.42+whirl*.38+wave*.4+stroke*.95;
-  light=mix(vec3(.5,.006,.012),vec3(2.1,.16,.1),smoothstep(.35,1.1,k))*k*.95;
-  dark=body*(.5+.25*whirl);
+  float cold_by=unit((fx.x-3.)/.45);
+  light=mix(mix(vec3(.5,.006,.012),vec3(.015,.12,.42),cold_by),mix(vec3(2.1,.16,.1),vec3(.4,1.3,2.2),cold_by),smoothstep(.35,1.1,k))*k*.95;
+  dark=max(body*(.5+.25*whirl),gape*.9);
  }
  ALBEDO=light*fx.y;
  ALPHA=clamp(dark*fx.y,0.,.8);

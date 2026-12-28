@@ -1,0 +1,227 @@
+# 觉醒形态: what a hero wears for as long as his weapon is awake. Wings of light on the watcher, furnace fire on the iron
+# guard, a fan of blood swords behind the blademaster, the guardian spirit over the frost knight. All of it hangs on the
+# baked poses (mantle.json, tools/mantle.mjs), so it moves with the body.
+extends Node3D
+const Hearth=preload("res://fire/hearth.gd")
+const UP=Vector3.UP
+## Seconds of the rite before the form breaks out, and how long it takes to stand (src/hero/vow.rs).
+const BLOW=.8
+const RISE=.7
+const HUE=[Vector3(1.5,.86,.3),Vector3(2.,.46,.05),Vector3(1.8,.05,.05),Vector3(.12,.72,1.8)]
+const KEYS=[["ranger","ranger-bow"],["iron-guard","iron-hammer","iron-shield"],["blademaster","blade-sword"],["frost-knight","frost-sword"]]
+## The swords behind the blademaster: how far they fan out, how far off they hang, how long they are.
+const FAN=[[.34,.3,1.05],[.78,.36,.95],[1.24,.42,.82]]
+enum {FLAME,WING,SHARD,VEIL,GHOST,VEIL_ARM,GHOST_ARM,VEIL_BLOOD,GHOST_BLOOD,ARC,PLUME,HEAT}
+var world
+var tracks:=[]
+var layers:=[]
+var inks:Array[ShaderMaterial]=[]
+var bodies:=[[],[],[],[]]
+var rows:=[]
+var shown:=false
+var known:=-1
+var spin
+
+func prepare(host,fibre:Texture2D)->void:
+ world=host
+ for one in JSON.parse_string(FileAccess.get_file_as_string("res://hero/form/mantle.json")):
+  var t:={"ends":[at(one.ends[0]),at(one.ends[1])]}
+  for key in ["chest","head","arm"]:t[key]=one[key].map(func(v):return Transform3D(Basis(Quaternion(v[3],v[4],v[5],v[6]).normalized()),at(v)))
+  tracks.append(t)
+ var rock:=SphereMesh.new()
+ rock.radius=1.
+ rock.height=2.
+ rock.radial_segments=9
+ rock.rings=5
+ var plume:Mesh=preload("res://hero/watcher/kit.gd").plumage()
+ add(Hearth.strips(16,7),preload("res://hero/form/flame.gdshader"),3,Hearth.weave())
+ add(plume,preload("res://hero/watcher/pinion.gdshader"),4,fibre)
+ add(rock,preload("res://hero/form/shard.gdshader"),0,fibre)
+ for key in ["frost-knight","frost-sword","blade-sword"]:
+  var baked:ShaderMaterial=world.material_for(key,false,Vector3.ONE)
+  var mesh:Mesh=world.mesh_for(key)
+  for i in 2:
+   var m:=add(mesh,preload("res://hero/form/ghost.gdshader") if i else preload("res://hero/form/depth.gdshader"),i+1,fibre)
+   for name_of in ["poses","paint","rows","width"]:m.set_shader_parameter(name_of,baked.get_shader_parameter(name_of))
+ add(Hearth.strips(7,33),preload("res://hero/form/arc.gdshader"),4,fibre)
+ add(leaves(22),preload("res://hero/form/plume.gdshader"),4,fibre)
+ add(QuadMesh.new(),preload("res://hero/form/heat.gdshader"),-2,fibre)
+
+static func leaves(n:int)->ArrayMesh:
+ return preload("res://hero/pool.gd").new().parts(n)
+
+static func at(v:Array)->Vector3:return Vector3(v[0],v[1],v[2])
+
+func add(mesh:Mesh,shader:Shader,order:int,fibre:Texture2D)->ShaderMaterial:
+ var m:=ShaderMaterial.new()
+ m.shader=shader
+ m.render_priority=order
+ m.set_shader_parameter("fibre",fibre)
+ inks.append(m)
+ layers.append(world.batch(mesh,m,false))
+ return m
+
+func put(layer:int,t:Transform3D,a:float,b:float,c:float,d:float)->void:
+ var x:=t.basis.x
+ var y:=t.basis.y
+ var z:=t.basis.z
+ var o:=t.origin
+ rows[layer].append_array([x.x,y.x,z.x,o.x,x.y,y.y,z.y,o.y,x.z,y.z,z.z,o.z,a,b,c,d])
+
+## How far each kind of hero at each place is awake: [place, strength], for the aura.
+func present(state:Dictionary,back:float)->Array:
+ var out:=[]
+ var list:Array=state.get("risen",[])
+ if list.is_empty() and not shown:return out
+ shown=not list.is_empty()
+ var now:float=(state.step-back)*.05
+ rows=layers.map(func(_l):return PackedFloat32Array())
+ var marks:=[[],[],[],[]]
+ for one in list:
+  var j:int=one[0]
+  var k:=1.
+  if one[3]!=null:k=smoothstep(BLOW,BLOW+RISE,now-float(one[3])*.05)
+  if k<=0.:continue
+  var row:=find(world.Ids.heroes[j],Vector2(one[1],one[2]))
+  if row.is_empty():continue
+  marks[j].append(Vector4(row[3],row[11],k,now))
+  var body:=stand(j,row,back)
+  out.append([j,Vector2(body.place.origin.x,body.place.origin.z),k])
+  if world.focus.distance_squared_to(out[-1][1])>pow(world.zoom*1.25+14.,2.):continue
+  var foot:Vector3=body.place.origin
+  if j>1:put(ARC,Transform3D(Basis(UP,body.yaw).scaled_local(Vector3(1.15,1.75,1.15)*body.size),foot),j,k,j*3.3,0.)
+  if j==1 or j==2:put(HEAT,Transform3D(Basis.from_scale(Vector3(1.7,3.3,1.)),foot),k*[0.,1.,.7,0.][j],0.,0.,0.)
+  match j:
+   0:watcher(body,now,k)
+   1:iron(body,now,k)
+   2:blade(body,now,k)
+   3:knight(body,now,k)
+ if known!=world.squads.size():
+  known=world.squads.size()
+  bodies=[[],[],[],[]]
+ for j in 4:glow(j,marks[j])
+ for m in inks:m.set_shader_parameter("clock",now)
+ for i in layers.size():world.upload(layers[i],rows[i])
+ return out
+
+func find(k:int,p:Vector2)->PackedFloat32Array:
+ if not world.sim.active_batches().has(k):return PackedFloat32Array()
+ var all:PackedFloat32Array=world.sim.batch(k)
+ for i in range(0,all.size(),16):
+  if p.distance_squared_to(Vector2(all[i+3],all[i+11]))<.05:return all.slice(i,i+16)
+ return PackedFloat32Array()
+
+## Tells the shader of the living bodies which of them are awake.
+func glow(j:int,marks:Array)->void:
+ if bodies[j].is_empty():
+  for id in world.squads:
+   if str(id).get_slice("|",1).trim_suffix("-mass").trim_suffix("-horizon") in KEYS[j]:bodies[j].append(world.squads[id].material_override)
+  for m in bodies[j]:m.set_shader_parameter("risen_hue",HUE[j])
+ var four:=PackedVector4Array()
+ for i in 4:four.append(marks[i] if i<marks.size() else Vector4.ZERO)
+ for m in bodies[j]:
+  m.set_shader_parameter("rises",not marks.is_empty())
+  if not marks.is_empty():m.set_shader_parameter("risen",four)
+
+## The same reading of a row as in actor.gdshader: where the body stands between two steps, and its chest, head and weapon.
+func stand(j:int,row:PackedFloat32Array,back:float)->Dictionary:
+ var size:float=row[5]
+ var pace:=floorf(row[15]/512.)
+ if pace>=64.:pace=64.-pace
+ var first:=floorf(row[12]/20.)*20.
+ var key:float=row[12]-pace*.0625*back
+ var turns:bool=j==2 and first==100.
+ if key<first:key=key+19. if first==0. or first==60. or turns else first
+ var yaw:=atan2(row[2],row[0])-row[1]*1e3*back
+ if turns and spin!=null:yaw=spin.own if spin.place.distance_to(Vector2(row[3],row[11]))<.6 else spin.clock
+ var o:=Vector3(row[3]+row[13]*back,row[7],row[11]+row[14]*back)
+ var place:=Transform3D(Basis(UP,yaw).scaled_local(Vector3.ONE*size),o)
+ var note:=int(roundf(row[6]*1e7))
+ var fade:=note&7
+ var left:=0.
+ if fade>0 and fade<7:
+  var f:Vector2=[Vector2.ZERO,Vector2(3.,3.),Vector2(0.,3.),Vector2(4.5,1.5),Vector2(3.,1.5),Vector2(1.5,1.5),Vector2(0.,1.5)][fade]
+  left=(f.x+f.y*back)/6.
+ var out:={"place":place,"key":key,"yaw":yaw,"size":size,"way":-Vector3(row[13],0.,row[14])*20.}
+ for name_of in ["chest","head","arm"]:
+  var t:=sample(tracks[j][name_of],key)
+  if left>0.:t=t.interpolate_with(sample(tracks[j][name_of],float(note>>4)*.125),left)
+  out[name_of]=place*t
+ out.ends=tracks[j].ends.map(func(e):return out.arm*e)
+ return out
+
+static func sample(track:Array,key:float)->Transform3D:
+ var i:=clampi(int(key),0,track.size()-1)
+ return track[i].interpolate_with(track[mini(i+1,track.size()-1)],key-i) if key-i>.001 else track[i]
+
+func fire(p:Vector3,line:Vector3,up:Vector3,b:Dictionary,kind:int,k:float,seed:int,wide:=.13)->void:
+ put(FLAME,Transform3D(Basis(line,up,-b.way*.06*up.length()),p),kind,k,seed,wide)
+
+func shards(b:Dictionary,now:float,k:float,kind:int,n:int,far:float)->void:
+ for i in n:
+  var u:=fposmod(i*.618,1.)
+  var v:=fposmod(i*.367+.2,1.)
+  var turn:=TAU*(i+.4*v)/n+now*(.1+.07*u)
+  var o:Vector3=b.place.origin+Vector3(sin(turn),0.,cos(turn))*far*(.62+.5*v)
+  o.y=world.elevation(Vector2(o.x,o.z))+(.18+.75*u*u+.06*sin(now*1.3+i*2.1))*k
+  var size:=(.13+.2*v*v)*k
+  put(SHARD,Transform3D(Basis(Vector3(u-.5,.7,v-.5).normalized(),now*(.25+.3*u)+i).scaled_local(Vector3(size,size*(.7+.5*u),size)),o),i*1.7,.8*k,kind,0.)
+
+func watcher(b:Dictionary,now:float,k:float)->void:
+ var turn:=Basis(UP,b.yaw).slerp(b.chest.basis.orthonormalized(),.45)
+ var fight:=bool(b.key>=20. and b.key<40.)
+ var beat:=-.075+.035*sin(now*2.)+(.03 if fight else 0.)
+ put(WING,Transform3D(turn.scaled_local(Vector3.ONE*b.size*.6*(.35+.65*k)),b.chest.origin+turn*Vector3(0.,.06,-.17)*b.size),beat,.06+.5*(1.-k),7.,k*.62)
+ put(PLUME,Transform3D(turn.scaled_local(Vector3.ONE*b.size),b.chest.origin),k,3.,0.,0.)
+ for i in 2:
+  var limb:Vector3=b.ends[i]-b.arm.origin
+  fire(b.arm.origin+limb*.6,limb*.6,limb*.4+UP*.05,b,0,k*.7,i*5+1,.08)
+
+func iron(b:Dictionary,now:float,k:float)->void:
+ var turn:Basis=b.chest.basis
+ for side in [-1.,1.]:
+  var p:Vector3=b.chest*Vector3(side*.2,.03,-.1)
+  for i in 2:fire(p+turn*Vector3(side*.07*i,.02*i,-.05*i),turn.x*.2,(UP*.8-turn.z*.42/b.size+turn.x*side*.2)*(.62-.16*i)*b.size,b,1,k,int(side)+4+i*3,.15)
+ var head:Vector3=b.ends[1]
+ var shaft:Vector3=(b.ends[1]-b.ends[0]).normalized()
+ fire(head-shaft*.1,shaft.cross(UP).normalized()*.34,UP*.55*b.size,b,1,k,11,.16)
+ fire(head-shaft*.05,shaft*.2,UP*.36*b.size,b,1,k,17,.18)
+ shards(b,now,k,1,13,1.35)
+
+func blade(b:Dictionary,now:float,k:float)->void:
+ var ends:Array=tracks[2].ends
+ var still:Transform3D=tracks[2].arm[60]
+ # The sword of the mesh, stood on its hilt with the point up.
+ var up:Vector3=(ends[0]-ends[1]).normalized()
+ var side:=up.cross(Vector3.BACK).normalized()
+ var own:=Transform3D(Basis(side,up,side.cross(up)),still*ends[1]).affine_inverse()
+ var fight:=bool(b.key>=20. and b.key<40. or b.key>=80.)
+ var turn:=Basis(UP,b.yaw)
+ var heart:Vector3=b.chest.origin+turn*Vector3(0.,-.42,-.34)*b.size
+ for s in [-1.,1.]:
+  for i in 3:
+   var f:Array=FAN[i]
+   var lean:float=f[0]+(.16 if fight else 0.)+.035*sin(now*1.6+i*1.3+s)
+   var dir:=Vector3(sin(lean)*s,cos(lean),0.)
+   var p:Vector3=heart+turn*(dir*f[1]*(.55+.45*k)+Vector3(0.,.04*sin(now*2.1+i*1.9+s),-.05*i))*b.size
+   # Points outward, the flat towards whoever stands before him.
+   var b1:=turn*Basis(Vector3(cos(lean),-sin(lean)*s,0.),dir,Vector3(0.,0.,1.)) if s>0. else turn*Basis(Vector3(cos(lean),sin(lean),0.),dir,Vector3(0.,0.,1.))
+   var t:=Transform3D(b1.scaled_local(Vector3.ONE*b.size*f[2]*.62),p)*own
+   put(VEIL_BLOOD,t,60.,k,1.,i)
+   put(GHOST_BLOOD,t,60.,k,1.,i)
+   fire(p+turn*dir*.5*f[2]*b.size,turn*dir*.5*f[2],turn*dir*.38*b.size+UP*.08,b,2,k*.7,i*4+int(s)+2,.1)
+ var edge:Vector3=b.ends[0]-b.ends[1]
+ for i in 3:fire(b.ends[1]+edge*(.42+.2*i),edge*.3,edge*.36+UP*.03*b.size,b,2,k,31+i*6,.12)
+ shards(b,now,k,2,8,1.3)
+
+func knight(b:Dictionary,now:float,k:float)->void:
+ var acts:=bool(b.key>=20. and b.key<40. or b.key>=80.)
+ var key:float=b.key if acts else 60.+fposmod(now*6.1-1.2,19.)
+ var turn:=Basis(UP,b.yaw)
+ var bob:=.1+.07*sin(now*1.5)
+ var t:=Transform3D(turn.scaled_local(Vector3.ONE*b.size*1.5*(.7+.3*k)),b.place.origin+turn*Vector3(.06*sin(now*.9),0.,-.78)*b.size+UP*(bob-.12)*b.size)
+ for l in [VEIL,GHOST,VEIL_ARM,GHOST_ARM]:put(l,t,key,k,0.,3.)
+ var edge:Vector3=b.ends[0]-b.ends[1]
+ for i in 3:fire(b.ends[1]+edge*(.42+.2*i),edge*.3,edge*.36+UP*.03*b.size,b,3,k,41+i*6,.12)
+ for side in [-1.,1.]:fire(b.chest*Vector3(side*.22,.05,-.08),b.chest.basis.x*.16,(UP*.6-turn.z*.3)*.5*b.size,b,3,k*.8,int(side)+50,.14)
+ shards(b,now,k,3,10,1.5)
