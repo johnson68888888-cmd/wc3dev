@@ -81,7 +81,9 @@ void fragment(){
   ALBEDO=tint.rgb*max(lump*.85-p.x*.22+uv.y*.28+.72,.25)*dim(.34)*a;
   ALPHA=a;
  }else{
-  ALBEDO=tint.rgb*pow(max(1.-length(p),0.),2.4);
+  // Light fades into the ground and the bodies it reaches instead of being cut there.
+  vec4 q=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(behind,SCREEN_UV).r,1.);
+  ALBEDO=tint.rgb*pow(max(1.-length(p),0.),2.4)*smoothstep(0.,.9,VERTEX.z-q.z/q.w);
   ALPHA=0.;
  }
 }

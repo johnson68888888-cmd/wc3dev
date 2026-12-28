@@ -33,17 +33,19 @@ vec4 warnings(vec2 p,float rough,float grit){
   float disc=far-b.z;
   float strip=max(abs(side)-b.z,abs(ahead)-b.w);
   float fan=max(disc,(abs(atan(side,ahead))-b.w)*far);
-  float gap=(w.z<.5?disc:(w.z<1.5?strip:fan))+grit*.05;
-  float inside=ebb(.03,-.05,gap);
+  float gap=(w.z<.5?disc:(w.z<1.5?strip:fan))+rough*.38+grit*.16;
+  float inside=ebb(.06,-.35,gap);
   float run=w.z>.5&&w.z<1.5?ahead/b.w*.5+.5:far/b.z;
   float flow=mix(run,1.-run,w.w);
   // Ripples chase each other faster as the blow comes near, and the lit front meets the edge with it.
   float beat=run*9.+clock*mix(-3.,3.,w.w)*(s.x*1.6+.7);
   float ripple=smoothstep(.72,1.,sin(beat+rough*1.6))*(grit*.4+.6);
-  float front=ebb(.05,0.,abs(flow-s.x))*.8;
-  float rim=ebb(.15,.02,abs(gap+.12))*clamp(rough*.8+.9,.45,1.2)*(s.x*.7+.65);
-  float light=(ripple*.24+front*.35)*inside+rim;
-  sum+=vec4(vec3(.13,.5,.53)*light*s.y,inside*s.y);
+  // The edge is a lip of scum the water pushed there: it is broken, it creeps and it whitens as the blow comes near.
+  float front=ebb(.05,0.,abs(flow-s.x+rough*.05))*smoothstep(-.1,.4,grit);
+  float torn=smoothstep(-.3,.3,rough+grit*.8+s.x*.2);
+  float rim=(ebb(.13,.01,abs(gap+.08))*.8+ebb(.7,0.,abs(gap+.4))*max(grit,0.)*.5)*torn*(s.x*.5+.6);
+  float light=(ripple*.2+front*.42)*inside+rim;
+  sum+=vec4(vec3(.24,.33,.33)*light*s.y*dim(.45),inside*s.y);
  }
  return min(sum,vec4(1.4,1.4,1.4,1.));
 }
@@ -55,7 +57,7 @@ vec4 under(vec2 p,float rough,float grit){
  float hole=length(vec2(q.x/(rift.z*.72),q.y/rift.z))+rough*.3+grit*.05;
  float k=hole/max(rift.w,.01),there=smoothstep(.02,.2,rift.w);
  float open=ebb(1.,.86,k)*there;
- float lip=ebb(.2,0.,abs(k-1.))*there;
+ float lip=ebb(.13,0.,abs(k-1.02-grit*.05))*smoothstep(-.35,.3,grit+rough*.6)*there;
  vec2 w=turned(p-shade.xy);
  float size=max(shade.z,.01);
  float u=w.x/(size*.5),v=abs(w.y/size);
@@ -67,7 +69,7 @@ vec4 under(vec2 p,float rough,float grit){
  float swirl=swell(vec3(q*.7,clock*1.2));
  vec3 c=mix(vec3(.002,.012,.02),vec3(.004,.035,.045),swirl*.5+.4)*open+vec3(.34,.42,.42)*lip*(grit*.4+.6)*.8;
  float gleam=ebb(.09,0.,abs(shape))*shade.w*(grit*.4+.6)*.16;
- c=c*(1.-dark*.9)+vec3(.25,.9,.95)*gleam;
+ c=c*(1.-dark*.9)+vec3(.12,.24,.26)*gleam;
  return vec4(c,max(open*.96,max(lip*.7,dark*.94)));
 }
 void fragment(){
@@ -88,17 +90,30 @@ void fragment(){
  float web=(1.-abs(swell(vec3(drift*.62,clock*.16+1.))))*.46+(1.-abs(swell(vec3(drift*1.7,clock*.16+5.))))*.32
   +(1.-abs(swell(vec3(drift*4.4,clock*.16+9.))))*.22;
  float lace=smoothstep(.86,.985,web+foam*.13+grit*.02);
+ // Foam is a heap of small bubbles: it is eaten away from its thin places and never lies as a smooth white skin.
+ float froth=0.;
+ if(foam>.03)froth=swell(vec3(drift*7.3,clock*.5))*.6+swell(vec3(drift*17.,clock*.7+4.))*.55;
  float cover=smoothstep(.12,.6,film+rough*.25);
- float glint=smoothstep(.55,.8,swell(vec3(p*1.7,clock*.8))+grit*.3);
- float damp=smoothstep(.03,.5,wet+rough*.2)*.5;
- vec3 water=mix(vec3(.01,.032,.036),vec3(.035,.085,.09),rough*.5+.45+glint*.3);
- vec3 white=vec3(.4,.46,.46)*(lace*smoothstep(.05,.5,foam)+smoothstep(.5,1.1,foam+web*.5-.3)*.55);
+ float damp=smoothstep(.02,.8,wet+rough*.3*smoothstep(0.,.3,wet))*.5;
+ // The film shivers: its slopes catch the sun and the sky.
+ vec3 eye=normalize(CAMERA_POSITION_WORLD-vec3(p.x,elevation(p),p.y));
+ float glint=0.,sky=0.;
+ if(wet+film>.03){
+  vec2 q=p*2.3+rough*.7;
+  float t=clock*.9,mid=swell(vec3(q,t)),e=.12;
+  vec3 n=normalize(vec3((mid-swell(vec3(q+vec2(e,0.),t)))*2.1,1.,(mid-swell(vec3(q+vec2(0.,e),t)))*2.1)*vec3(1.,1.,1.)+vec3(grit*.05,0.,-grit*.05));
+  sky=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+  glint=pow(clamp(dot(n,normalize(eye+vec3(.45,.75,.3))),0.,1.),240.);
+ }
+ vec3 water=mix(vec3(.01,.032,.036),vec3(.035,.085,.09),rough*.5+.45)+vec3(.2,.26,.28)*sky+vec3(.5,.52,.48)*glint;
+ float heap=lace*smoothstep(.05,.5,foam)*.8+smoothstep(.55,1.2,foam+web*.5-.3)*.6;
+ vec3 white=vec3(.36,.41,.4)*smoothstep(.12,1.15,heap+froth*1.15)*(.72+froth*.7);
  float a=max(damp,cover*.6);
- vec3 c=vec3(.012,.022,.026)*damp*(1.-cover)+water*cover*.62+vec3(.1,.16,.18)*damp*glint*.45;
+ vec3 c=vec3(.012,.022,.026)*damp*(1.-cover)+water*cover*.62+(vec3(.1,.13,.14)*sky+vec3(.4,.42,.4)*glint)*damp*(1.-cover);
  float whole=min(white.y*1.7,.85);
  c=(c*(1.-whole)+white)*dim(.42);
  a=a*(1.-whole)+whole;
- float shadow=warn.w*.45;
+ float shadow=warn.w*.44;
  c=c*(1.-shadow)+warn.rgb;
  a=a*(1.-shadow)+shadow;
  ALBEDO=c*(1.-deep.w)+deep.rgb;

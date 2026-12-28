@@ -57,7 +57,7 @@ fn heal(s: &mut Ink, e: &Splash, a: f32, y: f32) {
         let (b, c) = (i as f32 * 2.4 + u * 4.).sin_cos();
         let p = [e.p.0 + c * 0.55, y + u * 2.3, e.p.1 + b * 0.55];
         s.gob(p, [0., 3., 0.], 0.15 * (1. - u), 0.6);
-        s.halo(p[0], p[1], p[2], 0.7, 0.6 * (1. - u), BALM)
+        s.halo(p[0], p[1], p[2], 0.6, 0.3 * (1. - u), BALM)
     }
 }
 /// Chips of the broken plate, and the light that stays on the crack.
@@ -133,25 +133,6 @@ pub fn marks(s: &mut Ink, scene: &Scene, back: f32) {
             let (b, c) = (t * 3. + i as f32 * std::f32::consts::TAU / n as f32).sin_cos();
             let (x, z) = (p.0 + c * (r + 0.32), p.1 + b * (r + 0.32));
             s.gob([x, y + (t * 5. + i as f32).sin() * 0.08, z], [0., 1., 0.], 0.2, 0.92);
-            s.halo(x, y, z, 0.7, if n == 3 { 0.7 } else { 0.25 }, LUME)
-        }
-    }
-}
-/// The empress and her floating kin leave the ground damp.
-pub fn trails(s: &mut Ink, scene: &Scene, back: f32) {
-    let t = s.time;
-    for &(p, prev, id, queen) in &scene.wet {
-        let p = between(p, prev, back);
-        if queen {
-            s.soak(p.0, p.1, [0., 1.5], 0.16, 0.2, 0.4)
-        }
-        let y = s.floor(p.0, p.1);
-        for i in 0..4 {
-            let run = t * 0.55 + i as f32 / 4.;
-            let u = run.fract();
-            let (b, c) = (i as f32 * 2.4 + id as f32 * 1.3 + run.floor()).sin_cos();
-            let h = if queen { 3.6 } else { 1.5 } * (1. - u * u);
-            s.drop([p.0 + c * 0.7, y + h, p.1 + b * 0.7], [0., -2. - u * 5., 0.], 0.12, 0.8)
         }
     }
 }

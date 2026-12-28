@@ -491,7 +491,7 @@ impl BastionSim {
     #[func]
     fn strokes(&self, kind: i32) -> PackedFloat32Array {
         let i = &self.ink;
-        let list = [&i.gobs, &i.curtains, &i.mists, &i.drops, &i.halos, &i.threads, &i.stones, &i.spears];
+        let list = [&i.gobs, &i.curtains, &i.mists, &i.drops, &i.halos, &i.threads, &i.stones, &i.spears, &i.streams];
         list[kind as usize].as_flattened().into()
     }
     #[func]

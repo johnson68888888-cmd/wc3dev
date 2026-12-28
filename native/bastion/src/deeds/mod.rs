@@ -112,8 +112,8 @@ pub struct Scene {
     pub casts: Vec<Cast>,
     pub splashes: Vec<Splash>,
     pub veils: Vec<Dome>,
-    /// Who drips as it goes: where it is and was, its number and whether it is the empress.
-    pub wet: Vec<(P, P, u32, bool)>,
+    /// The court of the sea: water never leaves them.
+    pub wet: Vec<show::Damp>,
     /// Tide marks: whose they are, where it is and was, its width and height, and how many.
     pub marks: Vec<(P, P, f32, f32, u32)>,
     pub stage: sky::Stage,
@@ -252,9 +252,10 @@ impl State {
         }
         for m in &self.house.performers {
             let Some(u) = self.units.iter().find(|u| u.id == m.id && u.alive() && lit(u.pos)) else { continue };
-            let knows = |key| r.tide.fighter(u.k).is_some_and(|f| f.skills.iter().any(|d| d.key == key));
-            if knows(Move::Depths) || knows(Move::Mines) {
-                out.wet.push((u.pos, u.prev, u.id, knows(Move::Depths)))
+            // The last skill of each is its own. The pincer's is its other claw.
+            let own = r.tide.fighter(u.k).and_then(|f| f.skills.iter().rfind(|d| d.key != Move::Left));
+            if let Some(d) = own {
+                out.wet.push(show::Damp { p: u.pos, prev: u.prev, yaw: u.yaw, id: u.id, key: d.key })
             }
         }
         out.veils.clear();
