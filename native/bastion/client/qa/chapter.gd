@@ -232,8 +232,10 @@ func run(host,path:String)->void:
  game.Prefs.put("gfx","ultra")
  await frames()
  await button("page_archive")
- await button("book:mutations")
- await picture("mutations")
+ for section in ["gear","siege","machines","power","dead","lords","mutations"]:
+  await button("book:"+section)
+  check(game.hud.book==section,"open "+section+" in the archive")
+  await picture(section)
  await button("new")
  await button("level4")
  await button("page_rules")

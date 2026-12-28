@@ -20,6 +20,8 @@ Develop in `native/bastion`. Use `games/bastion3d` for comparison and severe fix
 - Keep one commander for AI and the opt-in deputy. Its five modules propose orders to one budget. Vary skill by
   decisions, never by stat bonuses. Use visible intel and public map sites. Honor manual orders for 30 game seconds.
 - Give each wave source its own clock, strength, front and team. Split targets among living hostile cities.
+  Its final wave wakes its own groups. Ordinary zombie camps join the first final assault and retain their rewards.
+  Keep domain creatures and hall garrisons local. Endless Hell has no final assault.
   Check every start for buildable land, forest and a route to each other start. Save the assembled seats in the replay.
 
 ## Rules and data
@@ -38,6 +40,19 @@ Develop in `native/bastion`. Use `games/bastion3d` for comparison and severe fix
 - Hash rule values every 100 steps and at resolution. Keep the five reference traces fixed during refactors.
   Document the rule change before revising affected checkpoints in a separate commit.
   Replay in two fresh processes. Resume a mid-game save and compare every remaining boundary.
+
+## Test map
+
+Use it before and after every change to a model, move, skill or reach. Judge motion in frame sequences beside the web.
+
+- Left list: page, group, unit. Bottom bar: one move at a time (1-9), or a fight (D) with any foe, 1v1 up to 10v40,
+  starting gap, endless life and hero casts. V shows reach, R replays, Space pauses, H hides the panels.
+- The gold ring is the rule's reach, the line gives the gap and what is missing. The right panel compares rule reach
+  and interval with the measured ones and lists each blow.
+- Pictures at 4K without a window: `lab page=human set=0 who=3 acts moves=4 at=0.3,1` for a move,
+  `lab duels pairs=<page>-<group>-<item>:<foe>:<friends>:<foes>:<gap> at=1,4` for fights, `lab clicks` for click times.
+- No picture flames. Build fire from small moving tongues, embers and smoke. An effect shows what its skill is named
+  after. Body, contact frame, blow and effect share one clock.
 
 ## Verification
 

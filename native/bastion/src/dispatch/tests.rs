@@ -218,9 +218,10 @@ fn preview_does_not_advance_randomness_and_every_segment_of_the_march_is_open() 
 fn reinforcements_in_the_briefing_match_the_queue_and_hells_king() {
     let (r, mut g) = setup();
     g.s.difficulty = crate::waves::HELL;
-    for n in [1, 3, 6, 9] {
+    for n in [1, 3, 6, 7, 9, 12] {
         let w = &mut g.s.waves[0];
         w.number = n - 1;
+        w.king_at = 0;
         w.remaining = 0;
         w.extra.clear();
         w.next = g.s.step + 1;
@@ -228,16 +229,22 @@ fn reinforcements_in_the_briefing_match_the_queue_and_hells_king() {
         let expected = &preview["rows"][0]["next"];
         g.step(&r);
         let w = &g.s.waves[0];
+        assert_eq!(w.number, n);
         for pair in expected["kinds"].as_array().unwrap() {
             let k = pair[0].as_u64().unwrap() as usize;
-            let actual = if k == KING.index() {
+            let actual = if k == KING.index() || k == r.unsealed.hell.father.index() {
                 usize::from(w.king_at > 0)
+            } else if k == r.legion.crowd.witch.unit.index() {
+                (0..w.count).filter(|&j| g.column_unit(&r, n, j) == Some(r.legion.crowd.witch.unit)).count()
             } else {
                 w.extra.iter().filter(|(_, u)| u.index() == k).count()
             };
             assert_eq!(pair[1], actual)
         }
-        assert_eq!(expected["king"], n == 9);
+        assert_eq!(expected["king"], n == 9 || n == 12);
+        assert_eq!(expected["father"], n == 12);
+        let shown = expected["kinds"].as_array().unwrap().iter().any(|q| q[0] == r.legion.crowd.witch.unit.index());
+        assert_eq!(shown, n >= 7);
     }
 }
 

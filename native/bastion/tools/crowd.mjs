@@ -37,19 +37,29 @@ export async function crowdRule(web, buildings, heard) {
   const [{ WITCH }, { SPECIAL_STATS }] = [await web('siege'), await web('foe-stats')];
   const { BLD_MATERIAL } = await web('material');
   return {
-    bloat: { unit: 'core:bloat', r: BLOAT.r, amount: BLOAT.dmg, sound: heard('cast-poison') },
+    bloat: {
+      unit: 'core:bloat',
+      from: BLOAT.from,
+      share: BLOAT.share,
+      r: BLOAT.r,
+      amount: BLOAT.dmg,
+      sound: heard('cast-poison'),
+    },
     breaker: {
       unit: 'core:breaker',
+      ...{ from: BREAKER.from, share: BREAKER.share, max: BREAKER.max, per: BREAKER.per },
       ...{ r: BREAKER.radius, site: BREAKER.building, amount: BREAKER.soldier },
       sound: heard('cast-breaker'),
     },
     ram: {
       unit: 'core:ram',
+      ...{ from: RAM.from, share: RAM.share },
       times: RAM.woodMul,
       wood: buildings.filter((b) => BLD_MATERIAL[b.slice(5)] === 'wood'),
     },
     witch: {
       unit: 'core:witch',
+      ...{ from: WITCH.from, max: WITCH.max },
       ...{ r: SPECIAL_STATS.witch.range, every: SPECIAL_STATS.witch.rate },
       ...{ count: WITCH.count, most: WITCH.limit },
       sound: heard('cast-summon'),

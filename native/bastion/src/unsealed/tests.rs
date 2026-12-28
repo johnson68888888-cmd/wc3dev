@@ -162,6 +162,11 @@ fn an_unstarted_horde_is_preserved_when_the_hive_goes_down() {
     }
     assert!(g.s.waves[0].throne.ruin.is_none());
     assert_eq!(g.s.units.len(), before + count as usize);
+    let witch = &r.legion.crowd.witch;
+    for n in 1..=r.unsealed.hell.waves {
+        let number = g.s.units[before..].iter().filter(|u| u.k == witch.unit && u.growth == (n - 1) as f32).count();
+        assert_eq!(number as u32, g.witches(&r, n));
+    }
     assert_eq!(g.s.units.iter().filter(|u| u.k == KING || u.k == r.unsealed.hell.father).count(), 2);
     assert!(g.s.units.iter().any(|u| u.growth == 11.));
 }

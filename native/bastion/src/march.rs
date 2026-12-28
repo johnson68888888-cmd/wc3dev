@@ -4,6 +4,7 @@ use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
         self.near.prepare(r, &self.s.units);
+        let assault = self.s.assault(r);
         let mut closing = 0;
         let mut thin = 0;
         for i in 0..self.s.waves.len() {
@@ -73,9 +74,10 @@ impl Sim {
                 self.s.units[i] = u;
                 continue;
             }
+            let column = assault.column(&u);
             let mut target = if self.s.teams.guided(u.seat) {
                 self.guard(r, &mut u)
-            } else if u.camp > 0 {
+            } else if column.is_none() {
                 self.patrol(r, &mut u)
             } else {
                 self.hunt(r, &mut u)
@@ -85,8 +87,8 @@ impl Sim {
             let delayed = (u.k == KING || u.k == r.unsealed.hell.father) && self.s.late_boss(r, &u);
             let mut delta = if u.hold {
                 P::default()
-            } else if (delayed || u.seat.in_set(closing))
-                && u.camp == 0
+            } else if let Some(seat) = column
+                && (delayed || seat.in_set(closing))
                 && u.victim == 0
                 && let Some(q) = target
             {
@@ -94,7 +96,7 @@ impl Sim {
                 if !self.field.free(P(q.0, u.pos.1)) && !self.field.free(P(u.pos.0, q.1)) {
                     target = self.field.next_open(u.pos).or(target)
                 }
-                if delayed || u.seat.in_set(thin) {
+                if delayed || seat.in_set(thin) {
                     P::default()
                 } else {
                     self.near.passing_sleepers(&u, &self.s.units, r)

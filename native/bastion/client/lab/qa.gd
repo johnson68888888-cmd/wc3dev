@@ -47,7 +47,7 @@ func run(host,path:String)->void:
   if a.begins_with("at="):beats=Array(a.trim_prefix("at=").split(",")).map(func(v):return float(v))
   if a.begins_with("moves="):only=Array(a.trim_prefix("moves=").split(","))
   if a.begins_with("page="):pages=Array(a.trim_prefix("page=").split(","))
- while game.lab==null or game.mode!="battle":await get_tree().process_frame
+ while game.lab==null or game.lab.priming or game.mode!="battle":await get_tree().process_frame
  var lab=game.lab
  var began:=Time.get_ticks_msec()
  var n:=0

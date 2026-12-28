@@ -35,6 +35,7 @@ fn field_capacity_carries_the_old_road_rank_and_king_across_a_save() {
         assert_eq!(added.len(), 4);
         assert_eq!(added[0].k, if n == 9 { KING } else { r.unsealed.hell.father });
         assert_eq!(added[1].k, ELITE);
+        assert!(added[2..].iter().all(|u| u.k == r.legion.crowd.witch.unit));
         for u in &added[1..] {
             assert_eq!(u.growth, (n - 1) as f32)
         }
@@ -42,6 +43,38 @@ fn field_capacity_carries_the_old_road_rank_and_king_across_a_save() {
         assert_eq!(g.s.units.len(), len + 4);
         round_trip(&mut g, &r);
     }
+}
+#[test]
+fn the_first_witch_keeps_her_place_across_capacity_and_a_hive_breach() {
+    let (r, _) = setup();
+    let mut g = field(&r, 0, HELL);
+    let witch = &r.legion.crowd.witch;
+    let n = (1..=r.unsealed.hell.waves).find(|&n| g.witches(&r, n) > 0).unwrap();
+    let w = &mut g.s.waves[0];
+    w.number = n;
+    w.count = 10;
+    w.remaining = 9;
+    w.start = 1;
+    w.next = g.s.step;
+    let before = g.s.units.len();
+    g.s.units.resize(MAX_BODIES, Body::default());
+    g.wave_clock(&r);
+    assert_eq!(g.s.waves[0].number, n + 1);
+    g.s.units.truncate(before);
+    round_trip(&mut g, &r);
+    g.s.sites.iter_mut().find(|b| b.k == Building::HIVE).unwrap().hp = 0.;
+    g.losses(&r);
+    round_trip(&mut g, &r);
+    for _ in 0..HZ * 90 {
+        if g.s.waves[0].throne.ruin.is_none() {
+            break;
+        }
+        g.s.step += 1;
+        g.wave_clock(&r)
+    }
+    assert!(g.s.waves[0].throne.ruin.is_none());
+    let led = g.s.units[before..].iter().filter(|u| u.k == witch.unit && u.growth == (n - 1) as f32);
+    assert_eq!(led.count() as u32, g.witches(&r, n) - 1);
 }
 #[test]
 fn backlog_stops_the_endless_clock_without_losing_a_single_soldier() {
@@ -123,8 +156,9 @@ fn ending_needs_the_last_lair_but_an_endless_run_needs_only_the_hive() {
             assert!(g.s.seal.looming());
         } else {
             let raider = g.s.raider();
+            let assault = g.s.assault(&r);
             for u in &mut g.s.units {
-                if u.seat == raider && u.camp == 0 && u.alive() {
+                if assault.column(u) == Some(raider) && u.alive() {
                     u.hp = 0.;
                 }
             }

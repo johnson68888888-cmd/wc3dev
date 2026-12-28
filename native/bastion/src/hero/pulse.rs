@@ -145,7 +145,7 @@ impl Sim {
             if !self.s.teams.hostile(self.s.acting, u.seat) || !u.alive() || u.k == KING || crate::war::lord(u.k) {
                 return true;
             }
-            let heavy = u.k == UnitKind::FATTY;
+            let heavy = u.k == UnitKind::FATTY || u.k == r.legion.crowd.breaker.unit;
             let limit = if heavy { ring.out } else { rim } + r.units[u.k].body;
             let step = if heavy { w.heavy_speed } else { w.speed } * DT;
             let d = math::sqrt(u.pos.dist2(p));

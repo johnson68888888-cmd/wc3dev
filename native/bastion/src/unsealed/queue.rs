@@ -9,6 +9,7 @@ pub struct Waiting {
     pub number: u32,
     pub direction: usize,
     pub remaining: u32,
+    pub sent: u32,
     pub extra: Vec<UnitKind>,
     royal: bool,
 }
@@ -35,7 +36,7 @@ impl Wave {
                 && a.number < self.number
                 && a.direction < 4
                 && a.count() > 0
-                && a.remaining <= MAX_BODIES as u32
+                && a.remaining.saturating_add(a.sent) <= MAX_BODIES as u32
                 && a.extra.len() < 10000
                 && a.extra.iter().all(|&k| matches!(k, ELITE | SPITTER | CHAMPION))
                 && (!a.royal || a.number == r.unsealed.hell.king_wave || a.number == r.unsealed.hell.waves);
@@ -71,6 +72,7 @@ impl Sim {
             number: w.number,
             direction: w.direction,
             remaining: w.remaining,
+            sent: w.count - w.remaining,
             royal: w.king_at != 0,
             extra: w.extra.drain(..).map(|(_, k)| k).collect(),
         });
@@ -89,8 +91,10 @@ impl Sim {
                 let kind = if let Some(k) = a.extra.pop() {
                     Some(k)
                 } else if a.remaining > 0 {
+                    let kind = self.column_unit(r, a.number, a.sent);
                     a.remaining -= 1;
-                    r.plans.get(&a.number).map(|row| row.unit)
+                    a.sent += 1;
+                    kind
                 } else {
                     break;
                 };

@@ -5,6 +5,7 @@ var live_hero:=false
 var dormant:=true
 const Rites=preload("res://hero/rites.gd")
 var rites:=Rites.new()
+var quiver:=preload("res://hero/watcher/quiver.gd").new()
 # Whether an effect began at the side of the player's own hero, and so goes with that hero.
 var mine:={}
 
@@ -12,22 +13,7 @@ func prepare(host)->void:
  super.prepare(host)
  add_child(rites)
  rites.prepare(host)
-
-func ice(p:Vector3,r:float,t:float,life:float,seed:int,amp:=1.)->void:
- if t>life+.37:return
- var n:=clampi(roundi(r*6.8),8,45)
- for j in n:
-  var v:=randoms[(seed+j)%randoms.size()]
-  var d:=sqrt(v.w)*.84
-  var f:float=smoothstep(.13*d,.21+.17*d,t)*(1.-smoothstep(life*.33+v.w*.38,life+.37,t))
-  if f<.005:continue
-  var h:float=(.28+pow(v.z,3.)*2.09)*minf(1.58,.55+r*.18)*amp
-  var a:=Vector3(v.x,0,v.y)
-  var pos:=p+a*r*d
-  pos.y=floor_at(pos)+h*(.64*f-.31)
-  var axis:=Basis(Vector3.UP,atan2(v.x,v.y))*Basis(Vector3.RIGHT,(.11+v.z*.55)*d)
-  var scale:=Vector3(.23+h*.35,h,.21+h*.38)*(.58+.42*f)
-  emit("iceSpire",pos,axis.scaled_local(scale),Color(1.-t/life,amp,0,0))
+ rites.cold.gate.fit(dragon)
 
 func wall(e:Dictionary,p:Vector3,t:float,life:float)->void:
  if t>=life:return
@@ -51,10 +37,11 @@ func wall(e:Dictionary,p:Vector3,t:float,life:float)->void:
   rites.slam(p,plate.out,age,e.key=="unbowed",int(e.id))
 
 func present(state:Dictionary,back:float)->void:
- if state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
+ var shooting:=quiver.look(world,state)
+ if not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
  begin()
  rites.begin()
- dormant=state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
+ dormant=not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
  if dormant:
   mine.clear()
   finish()
@@ -63,7 +50,9 @@ func present(state:Dictionary,back:float)->void:
  live_hero=state.leader!=null and state.leader.id>0
  if live_hero:
   leader=ground([state.leader.x,state.leader.z]).lerp(ground(state.leader.prev),back)
+ if shooting:quiver.draw(rites,back)
  dragon_view(state,back)
+ rites.cold.gate.lead(self,state.dragon,(state.step-back-state.dragon.born)*.05)
  wild_aura(state,back)
  for e in state.effects:
   var t:float=maxf(.0,state.step-e.start-back)*.05
@@ -76,7 +65,7 @@ func present(state:Dictionary,back:float)->void:
    wild_effect(e,p,q,t)
    continue
   if not mine.has(id):mine[id]=live_hero and p.distance_squared_to(leader)<6.
-  if rites.draw(e,p,q,t,life,leader if mine[id] else p) and not e.key in ["frostnova","frostwyrm","ghoulBurst","breath"]:continue
+  if rites.draw(e,p,q,t,life,leader if mine[id] else p):continue
   match e.key:
    "taken","overrun":
     veil(p,1.6,4.,2 if e.key=="taken" else 1,t,life,id)
@@ -132,11 +121,6 @@ func present(state:Dictionary,back:float)->void:
     lamp(q,color,size*1.42,2.1*exp(-5.*t))
     veil(q,size,1.8,2 if r>1 else 4,t,life,id)
     stamp(q,size,2 if r>1 else 0,t,life)
-   "frostnova","frostwyrm","ghoulBurst","breath":
-    ice(q,r,t,life,id,1.13 if e.key=="frostwyrm" else .93)
-    if e.key=="breath" and dragon.visible and t<=.78:
-     stream(jaw,q+Vector3.UP*.42,1.15,0,t,.78)
-     stream(jaw,q+Vector3.UP*.4,.48,0,t,.78)
    "bulwark","unbowed":wall(e,leader if mine[id] else p,t,life)
  finish()
  rites.finish()

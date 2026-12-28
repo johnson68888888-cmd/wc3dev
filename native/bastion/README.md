@@ -190,11 +190,15 @@ test on the 512 m plain, with vision restrictions off and a real first wave. Bot
 Append `campaign` for the full Ring Fortress acceptance run on normal difficulty with fog and the original wave clock.
 Use `--quit-after 250000` or omit the frame limit. The player script in `client/qa/defense.json` uses 72 regular inputs.
 The worker writes the actual accepted orders, speed changes and hashes to `campaign.json` in the QA directory.
-After the last arrivals and the king's defeat, sleepers no longer pin the advancing column. The final few can
+The final scheduled wave calls every sleeping group of that director into combat. The first such wave
+also calls ordinary zombie camps. Those guards keep their bounty and count toward victory. Animals, hall
+parties and domain bosses stay at their posts. A finite Hell breach also calls the assault. Endless Hell
+has no final assault. The first witches lead even delayed columns and keep their place across a breach.
+After the last arrivals and the king's defeat, stationary guards no longer pin the column. The final few can
 travel single file, and a blocked diagonal uses an open cardinal step. No living attacker is discounted for victory.
 Thirty-three landmark exteriors use the shared footprints, titles and capture rules. Hover for the local benefit,
 the domain bonus and the camps and landmarks still needed. A march grants half the full bonus.
-Right-click a landmark with troops selected to reach it. Hold it against the horde. Guards defend their homes.
+Right-click a landmark with troops selected to reach it. Hold it against the horde.
 Campaign maps include ordinary camps, wild animals and the three courts. Basic attacks use the shared stats.
 Paired gates require ownership of both arches. An owned arcane portal leads home.
 A domain pays once when the last guard falls and every required landmark is held. Losing a landmark
@@ -353,6 +357,12 @@ Remembering which buildings the scouts saw for the five calamities also changes 
 without changing that finish. With only this memory disabled, the entire research recording matched.
 Disabling both additions in an isolated test build recovered all prior checks and all three recordings.
 Two fresh processes verified the new result. The skirmish, defense and all main traces are unchanged.
+
+Wave replacements and bone witches first change the coalition and fixed defense at step 9100.
+Isolating those rules recovers every prior checkpoint. Waking the map for the final assault first
+changes both at step 20000. The 72 orders still win the defense at 24859, against 27464 with the
+sleepers left behind. The coalition wins at 24649. The skirmish still ends at 65007. All three
+recordings agree in separate processes. The 40 main and legacy trace values did not change.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay

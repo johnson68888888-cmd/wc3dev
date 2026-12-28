@@ -79,6 +79,7 @@ impl Sim {
             (CHAMPION, champ),
             (ELITE, guard),
             (SPITTER, acid),
+            (r.legion.crowd.witch.unit, if plan.is_none() { self.witches(r, n).min(size) } else { 0 }),
         ] {
             if total > 0 {
                 kinds.push([k.index(), total as usize])

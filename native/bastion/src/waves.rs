@@ -1,4 +1,5 @@
 //! Staged waves with independent arrival and attack clocks.
+mod assault;
 pub(crate) mod colony;
 mod columns;
 use crate::math;
@@ -62,8 +63,9 @@ impl State {
         }
         let mut left = 0;
         let mut slowest = r.units[UnitKind::FATTY].speed;
+        let assault = self.assault(r);
         for u in &self.units {
-            if u.seat == seat && u.alive() && !u.asleep && u.camp == 0 {
+            if u.alive() && !u.asleep && assault.column(u) == Some(seat) {
                 if u.k == KING || u.id == w.throne.father {
                     return None;
                 }
@@ -119,6 +121,9 @@ impl Sim {
         if royal {
             w.king_at = w.start + delay * HZ
         }
+        if self.s.last_wave(r, number) {
+            self.s.final_assault(r, src.seat)
+        }
         self.night_queue(r, i, factor);
         self.s.emit(Event::Wave(self.s.waves[i].number));
     }
@@ -152,13 +157,19 @@ impl Sim {
             let due = ((u64::from(t - w.start + 1) * u64::from(w.count)) / u64::from(time) + 1).min(u64::from(w.count))
                 as u32;
             while self.s.units.len() < MAX_BODIES && self.s.waves[i].count - self.s.waves[i].remaining < due {
-                self.arrive(r, i, plan.map(|v| v.unit));
+                let w = &self.s.waves[i];
+                let kind = self.column_unit(r, w.number, w.count - w.remaining);
+                self.arrive(r, i, kind);
                 self.s.waves[i].remaining -= 1;
             }
         }
         if self.s.waves[i].king_at != 0 && self.s.waves[i].king_at <= t && self.royal_entry(r, i) {
             self.s.waves[i].king_at = 0;
         }
+    }
+    /// A delayed column or a breached hive resumes at the same row as an ordinary wave.
+    pub(crate) fn column_unit(&self, r: &Rules, n: u32, sent: u32) -> Option<UnitKind> {
+        r.plans.get(&n).map(|v| v.unit).or_else(|| (sent < self.witches(r, n)).then_some(r.legion.crowd.witch.unit))
     }
     pub fn arrive(&mut self, r: &Rules, i: usize, kind: Option<UnitKind>) {
         self.arrive_wave(r, i, kind, self.s.waves[i].number);
@@ -191,6 +202,7 @@ impl Sim {
         } else {
             UnitKind::WALKERS[(self.s.streams.spawn.unit() > 0.5) as usize]
         };
+        let k = if kind.is_none() { self.crafted(r, owner, k, n) } else { k };
         let at = self.field.opening(p).unwrap_or(p);
         if self.s.can_arrive(r, owner, k) {
             self.s.spawn_wave(r, owner, k, at, n)
@@ -258,6 +270,7 @@ impl Sim {
         let width = self.s.width();
         let loot_wave = self.s.phase().number;
         let kneeling = self.s.seal.kneels;
+        let assault = self.s.assault(r);
         self.s.units.retain_mut(|u| {
             if kneeling != 0 && u.id == kneeling {
                 return true;
@@ -269,7 +282,7 @@ impl Sim {
                 u.hurt = 0.
             }
             if u.alive() {
-                if u.seat.in_set(foes) && !u.asleep && u.camp == 0 {
+                if u.seat.in_set(foes) && !u.asleep && assault.column(u).is_some() {
                     live = true
                 }
                 return true;

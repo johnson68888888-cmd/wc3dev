@@ -15,21 +15,22 @@ struct Group {
     kind: Option<UnitKind>,
     total: u32,
     sent: u32,
+    offset: u32,
 }
 impl Ruin {
     pub(super) fn waiting(&self) -> u64 {
         self.groups.iter().map(|g| u64::from(g.total - g.sent)).sum()
     }
-    fn add(&mut self, number: u32, kind: Option<UnitKind>, total: u32) {
+    fn add(&mut self, number: u32, kind: Option<UnitKind>, total: u32, offset: u32) {
         if total > 0 {
-            self.groups.push(Group { number, kind, total, sent: 0 });
+            self.groups.push(Group { number, kind, total, sent: 0, offset });
         }
     }
-    fn next(&mut self) -> Option<(u32, Option<UnitKind>)> {
+    fn next(&mut self) -> Option<(u32, Option<UnitKind>, u32)> {
         let (j, q) = self.groups.iter_mut().enumerate().min_by(|(_, a), (_, b)| {
             (u64::from(a.sent) * u64::from(b.total)).cmp(&(u64::from(b.sent) * u64::from(a.total)))
         })?;
-        let pair = (q.number, q.kind);
+        let pair = (q.number, q.kind, q.offset + q.sent);
         q.sent += 1;
         if q.sent >= q.total {
             self.groups.remove(j);
@@ -44,10 +45,8 @@ impl Ruin {
             && self.groups.iter().all(|g| {
                 g.number <= r.unsealed.hell.waves
                     && g.sent < g.total
-                    && g.total <= MAX_BODIES as u32
-                    && g.kind.is_none_or(|k| {
-                        matches!(k, ELITE | SPITTER | CHAMPION) || r.plans.get(&g.number).is_some_and(|p| p.unit == k)
-                    })
+                    && g.total.saturating_add(g.offset) <= MAX_BODIES as u32
+                    && g.kind.is_none_or(|k| g.offset == 0 && matches!(k, ELITE | SPITTER | CHAMPION))
             })
     }
 }
@@ -61,21 +60,21 @@ impl Sim {
         }
         let mut out = Ruin { p, groups: vec![] };
         for a in &w.throne.waiting {
-            out.add(a.number, r.plans.get(&a.number).map(|p| p.unit), a.remaining);
+            out.add(a.number, None, a.remaining, a.sent);
             for k in [ELITE, SPITTER, CHAMPION] {
-                out.add(a.number, Some(k), a.extra.iter().filter(|&&e| e == k).count() as u32);
+                out.add(a.number, Some(k), a.extra.iter().filter(|&&e| e == k).count() as u32, 0);
             }
         }
-        out.add(w.number, r.plans.get(&w.number).map(|p| p.unit), w.remaining);
+        out.add(w.number, None, w.remaining, w.count - w.remaining);
         let elite = [ELITE, SPITTER, CHAMPION];
         for k in elite {
-            out.add(w.number, Some(k), w.extra.iter().filter(|e| e.1 == k).count() as u32);
+            out.add(w.number, Some(k), w.extra.iter().filter(|e| e.1 == k).count() as u32, 0);
         }
         for n in w.number + 1..=last {
             let count = self.wave_size(r, i, n);
-            out.add(n, r.plans.get(&n).map(|p| p.unit), count);
+            out.add(n, None, count, 0);
             for (k, total) in elite.into_iter().zip(self.reinforcements(r, n, count, self.s.factor(r, i))) {
-                out.add(n, Some(k), total)
+                out.add(n, Some(k), total, 0)
             }
         }
         let w = &mut self.s.waves[i];
@@ -90,10 +89,10 @@ impl Sim {
         if let Some(c) = self.s.seats[id].colony.as_mut() {
             c.release_all(self.s.step);
         }
+        self.s.final_assault(r, id);
         for u in &mut self.s.units {
             if u.seat == id && u.camp == 0 {
                 u.hold = false;
-                u.asleep = false;
             }
         }
         self.s.emit(Event::Wave(last));
@@ -133,8 +132,8 @@ impl Sim {
                 if self.s.units.len() >= MAX_BODIES {
                     break;
                 }
-                let Some((n, k)) = ruin.next() else { return };
-                self.arrive_wave(r, i, k, n);
+                let Some((n, k, sent)) = ruin.next() else { return };
+                self.arrive_wave(r, i, k.or_else(|| self.column_unit(r, n, sent)), n);
             }
             if ruin.groups.is_empty() {
                 return;

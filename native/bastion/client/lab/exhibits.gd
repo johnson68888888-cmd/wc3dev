@@ -7,7 +7,6 @@ const Still=preload("res://lab/still.gd")
 const HOME=Vector2(76.5,-65.5)
 # Where the towers of the camp aim, one shot after another, as a share of their reach and an angle.
 const TARGETS=[[.55,.5],[.62,-.45],[.5,.1]]
-const LEFT=176.
 const DOING=[["idle","待机"],["walk","移动"],["attack","普攻"],["hurt","受击"],["die","死亡"]]
 const MISSING=Color("#c9764f")
 var book:Array
@@ -28,24 +27,44 @@ var stand
 var skills
 var grab:=Vector2(-1,-1)
 var moved:=false
+# Two sides against each other instead of one that shows its moves.
+var arena:=false
+# The camera keeps the fight in the middle until the player moves it.
+var following:=true
+var foe:=-1
+var friends:=1
+var foes:=1
+var gap:=9.
+var sturdy:=false
+var skills_on:=true
+# Where the targets of a shown move stand, and which kind they are.
+var stance:=""
+var dummy:=""
+var index_of:={}
+var site_of:={}
+var warmer=preload("res://lab/warm.gd").new()
 
 func setup(host)->void:
  game=host
  root=host.folder
  catalog=host.catalog
  prepare_kit()
+ # The portraits the battle panels loaded.
+ photos=host.hud.photos
  book=JSON.parse_string(FileAccess.get_file_as_string("res://lab/catalog.json"))
  book.append(preload("res://skills/book.gd").page())
+ for k in catalog.units.size():index_of[catalog.units[k].uid]=k
+ for k in catalog.buildings.size():site_of[catalog.buildings[k].uid]=k
 
 func seen()->Dictionary:
  return book[leaf].groups[shelf].items[item]
 
 func unit()->Dictionary:
  var d:=seen()
- return catalog.units.filter(func(u):return u.uid==d.unit)[0] if d.has("unit") else {}
+ return catalog.units[index_of[d.unit]] if d.has("unit") else {}
 
 func site_plan()->Dictionary:
- return catalog.buildings.filter(func(b):return b.uid==seen().site)[0] if seen().has("site") else {}
+ return catalog.buildings[site_of[seen().site]] if seen().has("site") else {}
 
 # What the core is asked to stage.
 func request()->Dictionary:
@@ -54,11 +73,27 @@ func request()->Dictionary:
   "split":false,"rivals":false,"towns":[{"human":true,"team":1,"color":[60,120,220],"level":1,"start":0}]}
  var out:={"mode":"lab","play":play if d.has("unit") or play=="build" else "idle","slot":slot,
   "level":level,"live":live,"night":night,"life":.22 if worn else 1.}
- for k in catalog.units.size() if d.has("unit") else 0:
-  if catalog.units[k].uid==d.unit:out.unit=k
- for k in catalog.buildings.size() if d.has("site") else 0:
-  if catalog.buildings[k].uid==d.site:out.site=k
+ if d.has("unit") and index_of.has(d.unit):out.unit=index_of[d.unit]
+ if d.has("site") and site_of.has(d.site):out.site=site_of[d.site]
+ if dueling():
+  out.merge({"play":"duel","foe":rival(),"foes":foes,"friends":friends,"gap":gap,"sturdy":sturdy,"skills":skills_on},true)
+ elif out.has("unit") and play in ["attack","cast"]:
+  if dummy!="":out.foe=index_of[dummy]
+  if stance=="near":out.gap=.05
+  if stance=="edge":out.gap=maxf(0.,edge-float(unit().body)-.05)
  return out
+
+func dueling()->bool:
+ return arena and seen().has("unit") and not seen().has("missing")
+
+# Whoever was chosen, or an ordinary opponent: the horde for the city, the city for the horde.
+func rival()->int:
+ if foe>=0:return foe
+ var id:String=book[leaf].id
+ return index_of["core:guardsman"] if id in ["legion","calamity"] else index_of["core:walker-a"]
+
+# The reach of the shown fighter, as the core gave it last.
+var edge:=0.
 
 func choose(p:int,g:=0,i:=0)->void:
  leaf=p
@@ -68,6 +103,9 @@ func choose(p:int,g:=0,i:=0)->void:
  slot=0
  level=int(seen().get("level",0))
  worn=false
+ stance=""
+ scroll_to()
+ if game.world:warmer.setup(game.world,soon(p))
  if skills and skills.visible and seen().has("effect") and not busy:
   skills.select(seen().effect,night)
   skills.look()
@@ -75,9 +113,19 @@ func choose(p:int,g:=0,i:=0)->void:
   return
  stage(true)
 
+# Who may be asked for next: the open list, then whoever opens each other page.
+func soon(p:int)->Array:
+ var list:=[]
+ for d in book[p].groups[shelf].items:list.append(d)
+ for q in book:list.append(q.groups[0].items[0])
+ return list.map(func(d):return index_of.get(d.get("unit",""),-1)).filter(func(k):return k>=0)
+
+func scroll_to()->void:pass
+
 # Quick clicks do not pile up: only the last wish is staged.
 func stage(frame_it:=false)->void:
  queue_redraw()
+ warmer.touched()
  if busy:
   again=true
   return
@@ -102,7 +150,7 @@ func stage(frame_it:=false)->void:
   game.mode="battle"
   busy=false
   game.reset_window()
- if frame_it or play in ["attack","cast"] or seen().has("site"):look()
+ if frame_it or dueling() or play in ["attack","cast"] or seen().has("site"):look()
  queue_redraw()
 
 func monument()->void:
@@ -189,7 +237,7 @@ func look()->void:
  var h:=stature()
  # The towers of the court work by themselves.
  var spire:bool=seen().has("site") and (site_plan().model.begins_with("spire-") or site_plan().model.begins_with("mech-"))
- var duel:bool=play in ["attack","cast"] or spire
+ var duel:bool=play in ["attack","cast"] or spire or dueling()
  var gap:=reach() if duel else 0.
  if seen().has("colony") and stand.row.has("shot") and play=="work":gap=stand.row.shot.range*.55
  var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7)+(2. if seen().has("unit") or stand and seen().has("colony") and not stand.good.is_empty() else 4.5),2.6,95.)
@@ -206,7 +254,14 @@ func look()->void:
  if stand and seen().has("colony") and stand.good.has("hover"):up=-Vector2(sin(.5),cos(.5))*(h*.5+.7)
  w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
  w.zoom=far
+ w.focus+=clearing()
+ following=true
  w.camera_update()
+
+# The panels cover the left and the lower edge. What is looked at belongs in the middle of the rest.
+func clearing()->Vector2:
+ var w=game.world
+ return Vector2.ZERO if bare else -Vector2(14.,-90.).rotated(-w.bearing)*w.zoom*.0011
 
 # How far away the targets stand.
 func reach()->float:

@@ -59,7 +59,7 @@ func _ready()->void:
   if args.has("chapter"):script_path="res://qa/chapter.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
-  if args.has("lab"):script_path="res://lab/qa.gd"
+  if args.has("lab"):script_path="res://lab/clicks.gd" if args.has("clicks") else "res://lab/duels_qa.gd" if args.has("duels") else "res://lab/qa.gd"
   if args.has("lab") and args.has("skills"):
    script_path="res://lab/skill_measure.gd" if args.has("bench") else "res://lab/skills_qa.gd"
    if args.has("swarm"):
@@ -231,7 +231,10 @@ func open_lab()->void:
  adopt({"preset":"core:standard","options":{}})
  var showcase:=OS.get_cmdline_user_args().has("skills")
  lab.night=showcase
- lab.choose(lab.book.size()-1 if showcase else 0)
+ if showcase:
+  lab.priming=false
+  lab.choose(lab.book.size()-1)
+ else:lab.prime()
 
 func enter()->void:
  mode="battle"

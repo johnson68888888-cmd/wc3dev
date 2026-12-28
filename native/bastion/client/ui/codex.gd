@@ -1,5 +1,6 @@
 # The launcher's own pages: world rules, the archive with its achievements, and the field guide.
 extends "res://ui/vault.gd"
+const Build=preload("res://console/build.gd")
 const RULE_ROWS={
  "endless":["无尽试炼","摧毁主巢即获胜。第 13 波起，双王阵亡后主巢可以复活他们。拆掉禁忌祭坛可暂停复活。",[false,true],["关闭 · 守 12 波","开启 · 拆主巢"]],
  "waves":["总波次数","设置本局总尸潮波数，最后一波触发全图总攻与尸王降临",[5.,7.,9.,12.,15.],["5 波","7 波","9 波","12 波","15 波"]],
@@ -11,7 +12,7 @@ const RULE_ROWS={
 const RULE_WORDS={"core:standard":"魔兽快节奏 · 9 波 · 2 分备战 · 无限木材","core:builder":"5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局",
  "core:arcade":"全图建造 · 8 兵 · 2× 经验/掉率 · 无限木材","core:hardcore":"12 波高压 · 2 兵开局 · 有限林地 · 标准火势"}
 const FIRES={"off":"关闭","low":"减缓","normal":"标准"}
-const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","查看攻城与城防图鉴"],["mutations","变异","变异图鉴","查看尸潮变异图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
+const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","城墙、炮塔和奥术塔"],["machines","机械","机械图鉴","苍穹机械神庭的防御塔"],["power","电力","电力图鉴","给机械供电的设施"],["dead","尸潮","尸潮图鉴","混在尸潮里的特殊敌人和首领"],["mutations","变异","变异图鉴","查看尸潮变异图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
 const TALE=["很久以前，哀恸天父有五个孩子，后来成了五场灾厄。苍翼龙皇把他们一一镇压，从此坐镇神庭，他自己就是那道锁。天父从此只剩哀恸，他掌管时间，却救不回他们。",
  "杀死龙皇，锁就断了。不去碰龙皇，天父也会在临死时用尽最后的力气，把时间拨回封印落下之前。"]
 # What the two that wake turn into, by the place of their form.
@@ -134,7 +135,10 @@ func archive_page()->void:
  for i in BOOKS.size():option("book:"+BOOKS[i][0],BOOKS[i][1],Rect2(1059-61-67.4*(BOOKS.size()-1-i),101,61,26),book==BOOKS[i][0],true,[BOOKS[i][3]])
  draw_rect(Rect2(389,134,670,1),TRIM_DIM)
  match book:
-  "siege":siege_book()
+  "siege":works_book("守城",["swall","gate","tower","frost","ballista","catapult"]+Build.GROUPS["奥术"])
+  "machines":works_book("机械防线",Build.GROUPS["机械"])
+  "power":works_book("电网",Build.GROUPS["电力"])
+  "dead":dead_book()
   "mutations":mutation_book()
   "lords":lords_book()
   _:gear_book()
@@ -213,27 +217,35 @@ func cards(s:String,list:Array,y:float)->float:
   y+=h+6.7
  return y+17
 
-func siege_book()->void:
+func works_book(head:String,keys:Array)->void:
  var c:Dictionary=game.catalog
  var walls_of:=[]
- for key in ["swall","gate","tower","frost","ballista","catapult","arcane-well","frost-obelisk","storm-obelisk","ember-obelisk","arcane-lance","arcane-barrier","doom-obelisk"]+preload("res://console/build.gd").GROUPS["机械"]+preload("res://console/build.gd").GROUPS["电力"]:
+ for key in keys:
   var k:=Ids.site(key)
   var d:Dictionary=c.buildings[k]
   var words:String=d.note if d.note!="" else d.help
   if not words.ends_with("。"):words+="。"
   if d.damage>0:words+="攻击 %d，射程 %s，每 %s 秒一次。"%[roundi(d.damage),measure(d.range),measure(d.rate)]
   walls_of.append([true,k,d.name,words,[],""])
- var y:=cards("守城",walls_of,159)
+ cards(head,walls_of,159)
+
+func dead_book()->void:
+ var c:Dictionary=game.catalog
  var elite:Dictionary=c.climate.elites
  var spit:Dictionary=c.climate.spit
+ var crowd:Dictionary=c.legion.crowd
  var foe:=func(key:String,since:String,words:String)->Array:
   var k:int=Ids.unit(key)
   return [false,k,c.units[k].name,words,[],since]
  cards("破城的尸潮",[
   foe.call("spitter","第 %d 波起"%spit.from,"%s 米外吐腐液，专打士兵，伤不到建筑。让箭塔和狙击手先点掉。"%measure(c.units[Ids.unit("spitter")].range)),
+  foe.call("bloat","第 %d 波起"%crowd.bloat.from,"死时炸开，毒伤 %s 米内的士兵。用弓箭远远射死它。"%measure(crowd.bloat.r)),
+  foe.call("ram","第 %d 波起"%crowd.ram.from,"扛着巨木，砸木质建筑的伤害是 %d 倍。外圈换成石墙。"%roundi(crowd.ram.times)),
+  foe.call("breaker","普通难度起，第 %d 波起"%crowd.breaker.from,"撞上第一座建筑就自爆，伤害 %d。走得慢，在它靠近城墙前打倒它。"%roundi(crowd.breaker.site)),
+  foe.call("witch","困难难度起，第 %d 波起"%crowd.witch.from,"自己不动手，每 %d 秒复活身边至多 %d 具尸体。优先点掉它。"%[roundi(crowd.witch.every),crowd.witch.count]),
   foe.call("elite","第 %d 波起"%elite.from,"夜里混在尸潮中，数量随波次和难度增加。跑得快，别让它绕到后排。"),
   foe.call("champion","每 %d 波一头"%elite.champEvery,"血厚攻高，一路砸墙。集中火力，用石墙拖住它。"),
-  foe.call("plague-king","最终波","最后一波带队总攻，击退它就能守住孤城。")],y)
+  foe.call("plague-king","末波总攻","地狱难度下，第 %d 波由尸王带队，第 %d 波由哀恸天父带队。"%[c.unsealed.hell.kingWave,c.unsealed.hell.waves])],159)
 
 func mutation_book()->void:
  var chart:Dictionary=game.catalog.colony.mutations

@@ -87,7 +87,7 @@ impl Sim {
             }
         }
     }
-    fn line_up(&mut self, r: &Rules, group: &[Fighter], city: P) -> Vec<Marcher> {
+    fn assemble_host(&mut self, r: &Rules, group: &[Fighter], city: P) -> Vec<Marcher> {
         let d = &r.unsealed.host;
         let wise = self.s.war.tier >= d.wits;
         let sides = SIDES.map(|(i, x, z)| {
@@ -132,7 +132,7 @@ impl Sim {
         let d = &r.unsealed.host;
         let t = self.s.step;
         let city = self.city_of_seal();
-        let line = self.line_up(r, group, city);
+        let line = self.assemble_host(r, group, city);
         let s = &mut self.s.seal;
         if s.storms == 0 {
             let n = line.iter().filter(|a| a.dist < d.near).count();

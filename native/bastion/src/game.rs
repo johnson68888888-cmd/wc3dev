@@ -174,6 +174,8 @@ impl Sim {
         if self.history.clock.paused || self.s.end != 0 {
             return;
         }
+        // In a fight everybody follows the rules of a match, not those of a show.
+        let fight = self.lab.take_if(|l| l.natural(r));
         self.timings.begin(self.s.step + 1);
         self.begin_tick();
         self.inspect_phase("inputs");
@@ -237,5 +239,8 @@ impl Sim {
         self.finish_phase(17);
         self.tally(r);
         self.checkpoint();
+        if fight.is_some() {
+            self.lab = fight
+        }
     }
 }

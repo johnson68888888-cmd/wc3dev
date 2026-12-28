@@ -1,4 +1,4 @@
-//! A camp wakes and pursues locally. It never falls through to the siege flow toward the player's keep.
+//! Local pursuits, camp placement and bounties. The final assault releases ordinary zombie patrols.
 use super::*;
 use crate::math;
 use std::f32::consts::{FRAC_PI_2, TAU};
