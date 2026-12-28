@@ -22,7 +22,7 @@ uniform float gone=0.;
 uniform float burn=1.;
 // How far blood has climbed her dress 0..1, how strongly it moves in what is red, how bright her eyes are.
 uniform float dye=0.;
-uniform float flow=0.;
+uniform float stir=0.;
 uniform float eyes=0.;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/gold.gdshaderinc"
@@ -94,7 +94,7 @@ vec3 silk(inout vec3 own,float graze){
  float red=smoothstep(.05,.3,own.r-own.g);
  vec3 light=own*.07+vec3(.24,.006,.014)*graze*(red+.08);
  float moves=smoothstep(-.5,.9,swell(bent*.2-vec3(0.,clock*.55,0.)))*.85+.1;
- light+=vec3(.42,.003,.009)*red*moves*flow;
+ light+=vec3(.42,.003,.009)*red*moves*stir;
  if(eyes>0.){
   float slit=0.;
   for(int i=0;i<2;i++){

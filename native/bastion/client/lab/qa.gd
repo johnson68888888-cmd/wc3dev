@@ -15,6 +15,16 @@ func settled()->void:
  await get_tree().process_frame
  while game.lab.busy or game.mode!="battle":await get_tree().process_frame
 
+# The second at which a calamity begins its move, or the present one for everybody else.
+func opening()->float:
+ var world=game.world
+ for i in 600:
+  var lords:Array=world.current.war.actors
+  if lords.is_empty():break
+  if lords[0].clip>=3:return lords[0].start*.05
+  await get_tree().process_frame
+ return world.current.step*.05
+
 func run(host,path:String)->void:
  game=host
  folder=path
@@ -24,10 +34,13 @@ func run(host,path:String)->void:
  var sets:=[]
  # Seconds of a move at which it is looked at.
  var beats:=[]
+ # Which of its moves, by their place in the row.
+ var only:=[]
  for a in args:
   if a.begins_with("who="):who=Array(a.trim_prefix("who=").split(","))
   if a.begins_with("set="):sets=Array(a.trim_prefix("set=").split(","))
   if a.begins_with("at="):beats=Array(a.trim_prefix("at=").split(",")).map(func(v):return float(v))
+  if a.begins_with("moves="):only=Array(a.trim_prefix("moves=").split(","))
   if a.begins_with("page="):pages=Array(a.trim_prefix("page=").split(","))
  while game.lab==null or game.mode!="battle":await get_tree().process_frame
  var lab=game.lab
@@ -50,7 +63,7 @@ func run(host,path:String)->void:
     if not args.has("acts") or not d.has("unit"):continue
     var plays:=[["do:walk",1.6],["do:attack",2.2],["do:die",2.6]]
     for m in d.get("moves",[]).size():
-     if not d.moves[m].has("missing") and not lab.is_passive(d.moves[m]):plays.append(["move%d"%m,2.3])
+     if (only.is_empty() or str(m) in only) and not d.moves[m].has("missing") and not lab.is_passive(d.moves[m]):plays.append(["move%d"%m,2.3])
     for a in plays:
      lab.act(a[0])
      await settled()
@@ -60,7 +73,7 @@ func run(host,path:String)->void:
       await shot(id+"-"+a[0].replace("do:",""))
       continue
      if not a[0].begins_with("move"):continue
-     var from:float=game.world.current.step*.05
+     var from:float=await opening()
      for b in beats:
       while game.world.current.step*.05-from<b:await get_tree().process_frame
       await shot("%s-%s-%03d"%[id,a[0],int(b*100)])

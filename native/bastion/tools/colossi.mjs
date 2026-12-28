@@ -22,7 +22,20 @@ const SOCKETS = {
   N01: ['Chest', 'Chest.x', 'Chest.y', 'Blade', 'Blade.x', 'Blade.y'],
   N02: ['Chest', 'Chest.x', 'Chest.y', 'Head', 'Head.x', 'Head.y', 'Blade', 'Blade.x', 'Blade.y'],
   V12: ['HandL', 'NailL', 'NailL.x', 'NailL.y', 'HandR', 'NailR', 'NailR.x', 'NailR.y', 'Chest'],
-  V13: ['HandL', 'NailL', 'NailL.x', 'NailL.y', 'HandR', 'NailR', 'NailR.x', 'NailR.y', 'Held', 'Held.x', 'Held.y', 'Chest'],
+  V13: [
+    'HandL',
+    'NailL',
+    'NailL.x',
+    'NailL.y',
+    'HandR',
+    'NailR',
+    'NailR.x',
+    'NailR.y',
+    'Held',
+    'Held.x',
+    'Held.y',
+    'Chest',
+  ],
   M33: ['Mouth', 'Neck', 'Chest', 'Waist', 'Rise2', 'Rise1', 'Belly', 'Tail1', 'Tail3', 'Tail5'],
 };
 /** Awake the fallen emperor's sword is so many times as thick and as long. */

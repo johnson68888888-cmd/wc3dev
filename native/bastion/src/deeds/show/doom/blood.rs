@@ -32,7 +32,7 @@ pub struct Blood {
     pub lists: [Vec<[f32; 16]>; REDS],
 }
 impl Blood {
-    pub fn rows(&mut self) -> impl Iterator<Item = (Row, &mut Vec<[f32; 16]>)> {
+    pub(super) fn rows(&mut self) -> impl Iterator<Item = (Row, &mut Vec<[f32; 16]>)> {
         let cards = [Red::Strand as usize, Red::Slit as usize, Red::Hush as usize];
         self.lists
             .iter_mut()

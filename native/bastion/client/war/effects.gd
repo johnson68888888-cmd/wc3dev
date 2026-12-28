@@ -86,7 +86,7 @@ func bleed(a:Dictionary,f:Dictionary,clip:Dictionary,t:float)->void:
   var ink:ShaderMaterial=node.material_override
   ink.set_shader_parameter("gone",lost)
   ink.set_shader_parameter("dye",clampf((t-.1)/1.25,0.,1.) if clip.key=="Redden" and node.name==f.id else 0.)
-  ink.set_shader_parameter("flow",0. if not awake else .2 if falls else .75+1.1*rise+(.9 if clip.key=="Puppets" and t>hit else 0.))
+  ink.set_shader_parameter("stir",0. if not awake else .2 if falls else .75+1.1*rise+(.9 if clip.key=="Puppets" and t>hit else 0.))
   ink.set_shader_parameter("eyes",eyes if awake else 0.)
   # The bud has shut round the umbrella by then.
   if node.name!=f.id and clip.key=="Redden" and t>1.3:node.visible=false
