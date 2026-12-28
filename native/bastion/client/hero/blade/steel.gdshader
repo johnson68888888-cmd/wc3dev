@@ -17,8 +17,14 @@ vec3 along(float pose,float w){
  float t=fract(pose);
  float next=pose+1.;
  if(next>=first+19.)next=first>99.?first:first+19.;
- int a=place(pose),b=place(next);
- return mix(mix(hilt[a],hilt[b],t),mix(tip[a],tip[b],t),w);
+ float before=pose-1.;
+ if(before<first)before=first>99.?before+19.:first;
+ float after=next+1.;
+ if(after>=first+19.)after=first>99.?first+1.:first+19.;
+ // Twenty poses a clip: a smooth curve through them, or a fast blow would show its corners.
+ int i=place(before),a=place(pose),b=place(next),j=place(after);
+ vec4 f=.5*vec4(-t+2.*t*t-t*t*t,2.-5.*t*t+3.*t*t*t,t+4.*t*t-3.*t*t*t,t*t*t-t*t);
+ return mix(hilt[i]*f.x+hilt[a]*f.y+hilt[b]*f.z+hilt[j]*f.w,tip[i]*f.x+tip[a]*f.y+tip[b]*f.z+tip[j]*f.w,w);
 }
 void vertex(){
  vec4 fx=INSTANCE_CUSTOM;

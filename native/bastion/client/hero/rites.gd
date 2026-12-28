@@ -8,6 +8,7 @@ const Stroke=preload("res://skills/return_stroke.gd")
 const Wake=preload("res://skills/wake.gd")
 const Blade=preload("res://hero/blade/blade.gd")
 const Spin=preload("res://hero/blade/spin.gd")
+const Iron=preload("res://hero/iron/iron.gd")
 const UP=Vector3.UP
 const SUN=Impact.SUN
 const ICE=Impact.ICE
@@ -26,9 +27,11 @@ const FLIGHT=.16
 const RUSH=.2
 const INK=1.15
 var spin:=Spin.new()
+var iron:=Iron.new()
 
 func prepare(host)->void:
  sea=false
+ defs=host.rules.champion
  super.prepare(host)
  var steel=preload("res://skills/volley.gdshader")
  layer("embers",bands(756,35,4),steel,18,2,bands(261,16,2))
@@ -45,6 +48,7 @@ func prepare(host)->void:
    mat.set_shader_parameter("warm",true)
    mat.set_shader_parameter("duration",Book.ROWS.rain.volley)
  Blade.setup(self)
+ Iron.setup(self)
 
 ## Whether the player's own hero turns with the storm at `at`.
 func whirls(at:Vector3)->bool:
@@ -75,7 +79,7 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  salt=posmod(int(e.id)*37,65521)
  tint=Color.WHITE
  distant=world.cam.position.distance_to(q)>39.
- if Blade.draw(self,e,p,q,t,life,at):return true
+ if Blade.draw(self,e,p,q,t,life,at) or Iron.draw(self,e,p,q,t,life,at):return true
  match e.key:
   "focus":focus(int(r),p,q,t,life)
   "pierce":pierce(p,q,r,t)
@@ -424,16 +428,3 @@ func chain(p:Vector3,q:Vector3,t:float,life:float)->void:
  Impact.glow(self,b,1.5,1.4,ARC,k*.6,.6)
  Impact.spray(self,q+UP*.5,.9,.7,t,ARC,.4,salt)
  lamp(q,Impact.LIGHT[ARC],2.6,3.4*exp(-9.*t))
-
-## The ring of shields bites into the ground.
-func slam(p:Vector3,out:float,t:float,great:bool,seed:int)->void:
- salt=posmod(seed*37,65521)
- tint=Color.WHITE
- distant=world.cam.position.distance_to(p)>39.
- Impact.contact(self,p,out*1.15,t,SUN,1.6,salt,.7,.7)
- Impact.surge(self,p,out*(2.1 if great else 1.6),out*.36,t,SUN,.5,salt)
- Impact.smoke(self,p,out*1.7,out*.4,t,DUSTY,1.3,salt)
- if great:
-  Impact.ridge(self,p,out*1.25,t,SUN,2.2,salt,.55)
-  Impact.surge(self,p,out*1.5,out*.7,t-.05,SUN,.46,salt+7)
-  Impact.radial(self,p,out*1.5,out*1.3,t,SUN,.6,salt)

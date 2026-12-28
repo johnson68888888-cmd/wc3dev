@@ -29,27 +29,6 @@ func ice(p:Vector3,r:float,t:float,life:float,seed:int,amp:=1.)->void:
   var scale:=Vector3(.23+h*.35,h,.21+h*.38)*(.58+.42*f)
   emit("iceSpire",pos,axis.scaled_local(scale),Color(1.-t/life,amp,0,0))
 
-func wall(e:Dictionary,p:Vector3,t:float,life:float)->void:
- if t>=life:return
- var rule=defs.wall
- var plate=rule[e.key]
- var fall:float=rule.fall
- var out:=smoothstep(life-rule.burst,life,t)
- var warm:=1.-smoothstep(.31,.91,t)
- var tall:float=plate.tall
- var n:int=plate.n
- for i in n:
-  var angle:float=TAU*i/n+.15
-  var a:=Vector3(sin(angle),0.,cos(angle))
-  var f:=smoothstep(.0,fall,t)
-  var pos:Vector3=p+a*(plate.out+rule.fling*out)
-  pos.y=floor_at(pos)+tall*.45+rule.drop*(1.-f)-out*out*tall
-  var b:=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,out*.72)
-  emit("plate",pos,b.scaled_local(Vector3(tall,tall,tall)),Color(warm,1,0,0))
- if t>=defs.shield.land:
-  var age:float=t-defs.shield.land
-  rites.slam(p,plate.out,age,e.key=="unbowed",int(e.id))
-
 func present(state:Dictionary,back:float)->void:
  if state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
  begin()
@@ -137,6 +116,6 @@ func present(state:Dictionary,back:float)->void:
     if e.key=="breath" and dragon.visible and t<=.78:
      stream(jaw,q+Vector3.UP*.42,1.15,0,t,.78)
      stream(jaw,q+Vector3.UP*.4,.48,0,t,.78)
-   "bulwark","unbowed":wall(e,leader if mine[id] else p,t,life)
+   "bulwark","unbowed":rites.iron.wall(rites,e,leader if mine[id] else p,t,life,mine[id])
  finish()
  rites.finish()

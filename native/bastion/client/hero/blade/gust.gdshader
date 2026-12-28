@@ -36,10 +36,10 @@ void fragment(){
  float age=1.-fx.w;
  // Threads run with the motion. Between them the air is open, more so towards the tail and with age.
  float comb=cloud(vec2(s*fx.x*1.1-t*3.+fx.z*3.1,v*19.+n*.12));
- float left=smoothstep(.0,.16,torn*.62+comb*.5+.1-.62*v-.52*age-.3*smoothstep(.3,-1.,s));
+ float left=smoothstep(.0,.16,torn*.62+mix(torn,comb,unit(.25+heat*2.))*.5+.1-.62*v-.52*age-.3*smoothstep(.3,-1.,s));
  float ends=smoothstep(-1.,-.55,s)*(1.-smoothstep(.9,1.,s));
  float hair=exp(-v*mix(38.,15.,age))*unit(1.-1.15*age)*smoothstep(-.35,.6,s)*smoothstep(.3,.52,m+.12);
- float thread=pow(smoothstep(.46,.7,fine*.4+comb*.6),2.);
+ float thread=pow(smoothstep(.46,.7,fine*.4+mix(m,comb,unit(.25+heat*2.))*.6),2.);
  float body=left*ends*(1.-smoothstep(.55,1.,v));
  float day=1.-.72*dusk*(1.-heat);
  vec3 lit=dye*body*(.14+.3*n*n+1.05*thread*(.35+.65*heat));

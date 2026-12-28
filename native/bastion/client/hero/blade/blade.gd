@@ -31,6 +31,7 @@ static func setup(b)->void:
  b.layer("gyre",b.parts(420),preload("res://hero/blade/gyre.gdshader"),6,3,b.parts(150))
  b.layer("rend",b.sheet(90,9),preload("res://hero/blade/rend.gdshader"),16,4,b.sheet(40,4))
  b.layer("scar",b.sheet(96,4),preload("res://hero/blade/scar.gdshader"),64,-6)
+ b.layer("soil",b.parts(150),preload("res://hero/blade/soil.gdshader"),64,1,b.parts(56))
  b.layer("shade",b.world.mesh_for("blademaster"),preload("res://hero/blade/shade.gdshader"),12,1)
 
 static func draw(b,e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
@@ -76,10 +77,11 @@ static func scar(b,p:Vector3,q:Vector3,wide:float,t:float,life:float,heat:float,
  b.tint=Color(1.5,.42,.07,heat)
  b.emit("scar",p,Basis(way,UP,way.normalized().cross(UP)*wide),Color(t,life,seed%61,way.length()))
 
-static func dust(b,p:Vector3,r:float,t:float,life:float,seed:int,k:=1.)->void:
- for i in 5:
-  var yaw:float=TAU*(i+.4*b.randoms[(seed+i)%b.randoms.size()].w)/5.
-  gust(b,p+UP*.12,r*(.45+.6*(1.-exp(-5.*t/life))),yaw,.62,r*.3,t,k*fade(t,life*.25,life),EARTH,0.,seed+i*5,-.12)
+## Earth thrown out from `p`, first `from` (a share of `r`) away, `high` metres up.
+static func dust(b,p:Vector3,r:float,t:float,life:float,seed:int,k:=1.,high:=.8,from:=.25)->void:
+ if t<=0. or t>=life:return
+ b.tint=Color(.27,.2,.135,k)
+ b.emit("soil",p,Basis.from_scale(Vector3(r,high,r)),Color(t,life,seed%89,from))
 
 static func focus(b,key:int,at:Vector3,t:float,life:float)->bool:
  if key<10 or key>14:return false
