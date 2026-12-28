@@ -1,6 +1,7 @@
 use super::*;
 use crate::tests::setup;
 use serde_json::json;
+mod relief_tests;
 
 fn play(g: &mut Sim, r: &Rules, n: u32) {
     for _ in 0..n {

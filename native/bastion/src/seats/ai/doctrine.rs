@@ -135,6 +135,7 @@ pub struct Muster {
     pub relief_mix: [(usize, usize); 3],
     pub barracks_priority: u16,
     pub relief_force: [usize; 3],
+    pub relay_force: [usize; 3],
     pub breach_after: u32,
     pub breach_force: usize,
     pub rifle_stride: usize,
@@ -232,7 +233,7 @@ impl Muster {
             && (1..=100).contains(&self.rifle_stride)
             && (self.breach_after..=7200).contains(&self.relief_after)
             && (1..=200).contains(&self.barracks_priority)
-            && self.relief_force.iter().all(|n| (self.sortie..=self.limit).contains(n))
+            && self.relief_force.iter().chain(&self.relay_force).all(|n| (self.sortie..=self.limit).contains(n))
             && self.column.iter().chain(&self.relief_mix).all(|&(b, n)| (1..=50).contains(&b) && n <= 100)
             && (self.after..=7200).contains(&self.breakout)
             && (1..=self.max_wait).contains(&self.prepare)

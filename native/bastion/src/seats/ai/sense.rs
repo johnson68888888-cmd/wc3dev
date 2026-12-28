@@ -178,11 +178,25 @@ impl<'a> View<'a> {
         if self.t < m.attack.after * HZ {
             return None;
         }
-        // Measure from a remembered enemy base, never an undiscovered spawn.
-        let reach = self.r.siege.reach;
-        let far = self.t >= m.relay_after * HZ
-            && self.plan.intel.iter().any(|b| b.base && b.p.dist2(self.home) > math::square(reach + reach));
+        let far = self.t >= m.relay_after * HZ && self.long_front();
         Some(if m.rotate(self.t / HZ, far) { &m.rotation } else { &m.attack })
+    }
+    // Only a remembered keep establishes a long supply line. Public starts cannot do this.
+    fn long_front(&self) -> bool {
+        let reach = self.r.siege.reach;
+        self.plan.intel.iter().any(|b| b.base && b.p.dist2(self.home) > math::square(reach + reach))
+    }
+    pub fn relief_force(&self) -> usize {
+        let m = &self.r.siege.muster;
+        let size = if !self.relief() {
+            &m.threshold
+        } else if self.long_front() {
+            // The relief train has farther to travel. Send its escort in time to join the first wave.
+            &m.relay_force
+        } else {
+            &m.relief_force
+        };
+        size[self.doctrine()]
     }
     pub fn relief(&self) -> bool {
         self.goals().is_none()
@@ -213,6 +227,28 @@ impl<'a> View<'a> {
         let forward = self.g.s.land.seed.is_multiple_of(2);
         let delta = if forward { 1 + offset } else { len - 1 - offset };
         starts[(i + delta) % len]
+    }
+    // When the first line holds, look for an approach deeper in the town. Consider public
+    // starts near observed buildings. A visible but empty start is never evidence.
+    fn foothold(&self) -> Option<P> {
+        let t = self.g.s.trip?;
+        if !self.relief() || self.plan.intel.is_empty() || self.plan.intel.iter().any(|b| b.base) {
+            return None;
+        }
+        self.r.maps[t.key]
+            .starts
+            .iter()
+            .copied()
+            .filter(|&q| q != self.home && !self.g.s.visible(q))
+            .filter_map(|q| {
+                let count = self.plan.intel.iter().filter(|b| b.p.dist2(q) <= math::square(self.r.siege.near)).count();
+                // A patrol can cross the edge of a town between two decisions. On ground
+                // it once saw, require several corroborating sightings before turning inland.
+                let clustered = self.t >= self.r.siege.muster.rotation.after * HZ && count >= self.r.siege.screen;
+                (count > 0 && (self.g.s.shade(q) == 0 || clustered)).then_some((count, q))
+            })
+            .max_by_key(|&(n, _)| n)
+            .map(|(_, q)| q)
     }
     pub fn pvp(&self) -> bool {
         self.g.s.opposing_cities()
@@ -253,6 +289,7 @@ impl<'a> View<'a> {
         let attempts = self.offensives().saturating_sub(u32::from(marching));
         let opening =
             self.g.s.trip.filter(|_| attempts < 3).map(|t| self.patrol_site(&self.r.maps[t.key].starts, attempts % 2));
+        let start = self.foothold().unwrap_or(self.home);
         let cost = |k: &Intel| {
             let level = if k.base { 0.08 } else { 1. };
             let defenders = if k.base && self.pace.level >= 3 && k.seen == self.t {
@@ -262,7 +299,7 @@ impl<'a> View<'a> {
             };
             let keep = if self.plan.task == Task::Advance && self.plan.point.dist2(k.p) < 25. * 25. { 0.4 } else { 1. };
             let front = if opening.is_some_and(|q| q.dist2(k.p) < 27. * 27.) { 0.02 } else { 1. };
-            let route = (self.home.dist2(k.p) * level + defenders * 45.) * keep * front;
+            let route = (start.dist2(k.p) * level + defenders * 45.) * keep * front;
             if k.base && self.pace.level >= 3 && attempts >= 4 { route * self.r.siege.prefer_keep } else { route }
         };
         self.plan.intel.iter().min_by(|a, b| cost(a).total_cmp(&cost(b)))

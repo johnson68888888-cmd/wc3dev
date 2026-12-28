@@ -12,7 +12,7 @@ impl Force<'_> {
             && m.point.dist2(target.p) < 30. * 30.
             && (close >= 14 || v.t < m.issued + HZ * 40 && v.t < m.rally + HZ * 100);
         let repulsed = v.offensives() > 0 && v.pace.level >= 3;
-        let muster = self.muster(repulsed);
+        let muster = self.muster(repulsed, target.p, close == 0 && target.base && target.seen == v.t);
         if n < if pressing || m.task == Task::Regroup { 14 } else { muster }
             || !pressing && defenders * 3 > n * 4 && n < 35
         {
@@ -90,7 +90,16 @@ impl Force<'_> {
             p.offer(130, Order::Attack { units: shots, id: fort.id, queued: false });
         }
     }
-    fn muster(&self, repulsed: bool) -> usize {
+    fn watched(&self, target: P) -> bool {
+        let v = self.v;
+        let d = math::sqrt(v.home.dist2(target));
+        let n = math::ceil(d / v.r.region.vision.cell as f32) as usize;
+        (1..=n).all(|i| {
+            let t = i as f32 / n as f32;
+            v.g.s.visible(v.home.offset((target.0 - v.home.0) * t, (target.1 - v.home.1) * t))
+        })
+    }
+    fn muster(&self, repulsed: bool, target: P, exposed: bool) -> usize {
         let v = self.v;
         if let Some(goals) = v.goals()
             && v.full()
@@ -122,16 +131,23 @@ impl Force<'_> {
         // Stage the next force at home until it can arrive together, with artillery.
         if v.mobilize() {
             let war = &v.r.siege.muster;
-            // After prolonged fighting the roster may never fill. Once mobile artillery has
-            // an escort, let it take the field. A reserve column can relieve it later.
-            if v.t >= war.breakout * HZ && v.t >= m.rally + HZ * war.prepare {
+            // Don't regroup a vanguard still bombarding the keep. When the keep is visible
+            // but the previous column is gone, reinforce a watched route with one battery.
+            // Across fog keep the full train, but don't wait for the largest roster to fill.
+            let breach = v.t >= war.rotation.after * HZ && exposed && v.relief();
+            let size = v.relief_force();
+            let (wait, guns, ready) = if breach && self.watched(target) {
+                (war.relay_seconds, v.r.siege.battery, size)
+            } else if breach && size > war.rotation.guards {
+                (war.attack.delay, war.mortars, war.rotation.guards)
+            } else {
+                (war.prepare, war.mortars, size)
+            };
+            if v.t >= war.breakout * HZ && v.t >= m.rally + HZ * wait {
                 if v.t >= m.rally + HZ * war.max_wait {
                     return war.sortie;
                 }
-                let ready = if v.relief() { war.relief_force[v.doctrine()] } else { war.threshold[v.doctrine()] };
-                if self.pool.len() >= ready
-                    && self.pool.iter().filter(|u| u.k == UnitKind::MORTAR).count() >= war.mortars
-                {
+                if self.pool.len() >= ready && self.pool.iter().filter(|u| u.k == UnitKind::MORTAR).count() >= guns {
                     return ready;
                 }
             }
