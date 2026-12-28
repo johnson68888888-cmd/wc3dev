@@ -2,12 +2,16 @@
 //! one of them. blows.rs says whom a contact strikes and what it leaves behind, show/horde how it looks.
 mod blows;
 mod book;
+mod crowd;
+#[cfg(test)]
+mod crowd_tests;
 #[cfg(test)]
 mod tests;
 use super::*;
 use crate::events::Event;
 pub use blows::{After, Left, Mark};
 pub use book::*;
+pub use crowd::{Crowd, Rabble, Scar, Trace};
 
 /// An attacker is not carried nearer than its reach less this.
 const SLACK: f32 = 0.15;
@@ -43,10 +47,16 @@ pub struct Band {
     pub after: Vec<After>,
     pub cries: Vec<Cried>,
     marks: BTreeMap<u32, Mark>,
+    #[serde(default)]
+    pub rabble: Rabble,
 }
 impl Band {
     pub fn fresh(&self) -> bool {
-        self.raiders.is_empty() && self.after.is_empty() && self.cries.is_empty() && self.marks.is_empty()
+        self.raiders.is_empty()
+            && self.after.is_empty()
+            && self.cries.is_empty()
+            && self.marks.is_empty()
+            && self.rabble.fresh()
     }
     pub fn mark(&self, id: u32) -> Option<&Mark> {
         self.marks.get(&id)
@@ -90,10 +100,11 @@ pub struct Stage {
     pub stances: Vec<Stance>,
     pub after: Vec<After>,
     pub cries: Vec<Cried>,
+    pub scars: Vec<Scar>,
 }
 impl Stage {
     pub fn quiet(&self) -> bool {
-        self.stances.is_empty() && self.after.is_empty() && self.cries.is_empty()
+        self.stances.is_empty() && self.after.is_empty() && self.cries.is_empty() && self.scars.is_empty()
     }
 }
 impl Raider {
@@ -125,6 +136,8 @@ impl State {
         out.after.extend(self.band.after.iter().filter(|a| lit(a.p)));
         out.cries.clear();
         out.cries.extend(self.band.cries.iter().filter(|c| lit(c.p)));
+        out.scars.clear();
+        out.scars.extend(self.band.rabble.scars.iter().filter(|s| lit(s.p)));
         out.stances.clear();
         for u in self.units.iter().filter(|u| r.legion.kin(u.k).is_some() && lit(u.pos)) {
             let m = self.band.raiders.iter().find(|m| m.id == u.id);
@@ -157,6 +170,7 @@ impl Sim {
         }
     }
     pub(super) fn step_band(&mut self, r: &Rules) {
+        self.step_rabble(r);
         if self.s.band.fresh() {
             return;
         }

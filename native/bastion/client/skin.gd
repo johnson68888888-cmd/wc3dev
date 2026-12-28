@@ -36,7 +36,7 @@ func setup(host,folder:String)->void:
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
   "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity",
   "siege","masonry","keeps","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
-  "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures"]:
+  "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures","horde"]:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
   photos[key]=ImageTexture.create_from_image(img)

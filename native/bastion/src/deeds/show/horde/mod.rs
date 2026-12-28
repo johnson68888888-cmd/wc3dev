@@ -2,10 +2,11 @@
 mod aura;
 mod blows;
 mod body;
+mod crowd;
 mod elites;
 mod kit;
 mod troops;
-use super::storm::{Figure, P3, TAU, add};
+use super::storm::{Figure, P3, TAU, add, unit};
 use crate::{
     deeds::horde::{After, Kin, Left, Legion, Look, Stage, Stance},
     model::{DT, P},
@@ -32,7 +33,7 @@ fn paths() -> &'static Paths {
 pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
     let lag = back * DT;
     k.time = step as f32 * DT - lag;
-    k.solo = stage.stances.len() < 5;
+    k.solo = stage.stances.len() + stage.scars.len() < 5;
     let rigs = std::mem::take(&mut k.rigs);
     for st in &stage.stances {
         let Some(kin) = l.kin(st.k) else { continue };
@@ -48,6 +49,9 @@ pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
             Left::Pool if a.last && age >= 0. => pool(k, a, age, 1. - ease(-left / 0.45)),
             Left::Pool => {}
         }
+    }
+    for s in &stage.scars {
+        crowd::draw(k, s, ((step - s.at) as f32 * DT - lag).max(0.))
     }
     for c in &stage.cries {
         let at = [c.p.0, k.floor(c.p.0, c.p.1), c.p.1];

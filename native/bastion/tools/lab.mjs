@@ -119,7 +119,10 @@ const deed = (name, note, slot) => ({
 /** The horde camp's fighters. Slot -1 is the ordinary blow. */
 function raid(name) {
   const host = legion.HOST.find((h) => h.name === name || h.title === name);
-  if (!host) return [];
+  if (!host)
+    return name === '唤尸骨巫'
+      ? [deed('唤起亡者', '每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。', 0)]
+      : [];
   const known = (i) => (unit(host.name)?.startsWith('core:horde-') ? i - 1 : undefined);
   return host.moves.map((m, i) => deed(m.skill?.name ?? m.key, m.skill?.text, known(i)));
 }

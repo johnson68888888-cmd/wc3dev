@@ -650,7 +650,14 @@
     "items": [
      {
       "name": "唤尸骨巫",
-      "missing": true
+      "unit": "core:witch",
+      "moves": [
+       {
+        "name": "唤起亡者",
+        "note": "每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。",
+        "slot": 0
+       }
+      ]
      },
      {
       "name": "腐液喷吐者",
@@ -658,15 +665,15 @@
      },
      {
       "name": "剧毒爆囊尸",
-      "missing": true
+      "unit": "core:bloat"
      },
      {
       "name": "裂石爆尸",
-      "missing": true
+      "unit": "core:breaker"
      },
      {
       "name": "撞城巨尸",
-      "missing": true
+      "unit": "core:ram"
      }
     ]
    },

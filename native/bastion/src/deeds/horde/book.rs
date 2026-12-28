@@ -181,6 +181,7 @@ pub struct Legion {
     pub passive: Passive,
     pub blades: Blades,
     pub kin: Vec<Kin>,
+    pub crowd: super::Crowd,
     pub sounds: Vec<String>,
 }
 impl Legion {

@@ -3,6 +3,7 @@
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
+import { CROWD } from './crowd.mjs';
 import { skin } from './skins.mjs';
 
 const at = new T.Vector3();
@@ -53,6 +54,14 @@ async function fighter(id, dst) {
   bake(`${key}-weapon0`, held.parts[0], m);
   skin(`legion/${mount.id}`, `${key}-weapon0`, dst);
 }
+/** Those of the crowd carry their burden in the mesh and play the common four clips. */
+async function crowd(dst) {
+  for (const key of Object.keys(CROWD)) {
+    const m = await getModel(`models/${key}`);
+    emit(key, m.parts[0], null, 80, (cb) => sample(m, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb));
+    skin(`models/${key}`, key, dst);
+  }
+}
 /** One unit long and with its middle at the origin, as the web game throws them; a lump of bile is a thickened clot. */
 async function piece(file, key, thick, dst) {
   const m = await getModel(`spoils/${file}`);
@@ -68,6 +77,7 @@ async function piece(file, key, thick, dst) {
 }
 export async function horde(kin, dst) {
   for (const { id } of kin) await fighter(id, dst);
+  await crowd(dst);
   await piece('venom-clot', 'horde-clot', 3.6, dst);
   await piece('oak-bark-splinter', 'horde-bark', 1, dst);
 }

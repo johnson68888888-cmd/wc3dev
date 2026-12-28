@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createServer } from 'vite';
+import { CROWD, crowdRule, crowdUnits } from './crowd.mjs';
 
 const ASSETS = 'games/bastion3d/src/assets/legion/';
 const BAKE = 'native/bastion/data/bake/';
@@ -97,11 +98,21 @@ const kin = TROOPS.map((id) => {
 });
 const passive = skills.ELITE_PASSIVE;
 const { sunder, bind, pool } = (await web('host-blows')).HOST_AILMENT;
+const buildings = lines('buildings.jsonl').map((l) => JSON.parse(l).key);
+const crowd = await crowdRule(web, buildings, heard);
 save('rules.jsonl', [
   ...lines('rules.jsonl').filter((l) => !l.startsWith('{"key":"core:legion"')),
   JSON.stringify({
     key: 'core:legion',
-    value: { siege: legion.HOST_SIEGE, ail: { sunder, bind, pool }, passive, blades: skills.SOUND_BLADES, kin, sounds },
+    value: {
+      siege: legion.HOST_SIEGE,
+      ail: { sunder, bind, pool },
+      passive,
+      blades: skills.SOUND_BLADES,
+      kin,
+      crowd,
+      sounds,
+    },
   }),
 ]);
 
@@ -120,13 +131,18 @@ function unit(id, i) {
     ...{ scale: [round(h.height / rig), round(h.height / rig)], height: round(rig), tall: h.height },
     gear: legion.HOST_WEAPONS[id] ? [`${own}-weapon0`] : [],
     icon: ['horde', 4, 3, i],
-    ...{ skill: 'core:none', tone: 'moss' },
+    ...{ skill: 'core:none', tone: 'moss', warm: false },
   };
 }
-save('units.jsonl', [
-  ...lines('units.jsonl').filter((l) => !l.startsWith('{"key":"core:horde-')),
-  ...TROOPS.map((id, i) => JSON.stringify(unit(id, i))),
-]);
+const own = (key) => key.startsWith('core:horde-') || Object.hasOwn(CROWD, key.slice(5));
+const rest = lines('units.jsonl')
+  .map((l) => JSON.parse(l))
+  .filter((u) => !own(u.key));
+const special = await crowdUnits(web, rest);
+save(
+  'units.jsonl',
+  [...rest, ...TROOPS.map(unit), ...special].map((u) => JSON.stringify(u)),
+);
 /** By unit, clip and name: metres ahead, up and to the left, at even steps of the clip. */
 const paths = Object.fromEntries(
   TROOPS.map((id) => [
