@@ -311,6 +311,7 @@ func animate(back:float)->void:
  impacts.animate(maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
  loot.animate(current.step-back)
+ visual.rites.spin.turn(self,back)
  visual.present(current,back)
  water.present(back,get_process_delta_time())
  forge.present(back,get_process_delta_time())

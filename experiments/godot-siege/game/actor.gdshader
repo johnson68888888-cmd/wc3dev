@@ -26,6 +26,9 @@ uniform vec2 shine_light=vec2(0.);
 global uniform float dusk;
 uniform float pose=0.0;
 uniform float backtime=0.0;
+// A body whose clip from pose 100 on turns about itself. Where the player's own stands, its bearing, and everyone else's.
+uniform bool whirls=false;
+uniform vec4 whirl=vec4(0.);
 varying float hit;
 varying float little;
 varying float status;
@@ -60,7 +63,7 @@ void vertex(){
  if(!single){
   float first=floor(key/20.)*20.;
   float past=key-pace*.0625*backtime;
-  key=past>=first||loose&&key>=80.?past:(first==0.||first==60.?past+19.:first);
+  key=past>=first||loose&&key>=80.?past:(first==0.||first==60.||whirls&&first==100.?past+19.:first);
  }
  int f = int(key);
  float t=fract(key);
@@ -69,6 +72,13 @@ void vertex(){
  vec4 next=nf==f?here:frame(VERTEX_ID,nf);
  VERTEX=mix(here.xyz,next.xyz,t);
  NORMAL=normalize(mix(unfold(here.w),unfold(next.w),t));
+ if(whirls&&!single&&key>=100.){
+  vec2 off=abs(MODEL_MATRIX[3].xz-whirl.xy);
+  float turn=(max(off.x,off.y)<.3?whirl.z:whirl.w)-atan(MODEL_MATRIX[2].x,MODEL_MATRIX[2].z);
+  mat2 round_by=mat2(vec2(cos(turn),-sin(turn)),vec2(sin(turn),cos(turn)));
+  VERTEX.xz=round_by*VERTEX.xz;
+  NORMAL.xz=round_by*NORMAL.xz;
+ }
  local=VERTEX;
  if(!single){
   vec3 delta=vec3(INSTANCE_CUSTOM.y,0.,INSTANCE_CUSTOM.z);

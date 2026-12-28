@@ -35,8 +35,8 @@ void fragment() {
  float cover = max(smoothstep(.0, state.z > .5 ? .5 : .1, body * open + (open - 1.) * .3), drops * open * (1. - state.z));
  float dry = smoothstep(2., 26., age);
  ALBEDO = dye.rgb * (.7 + .5 * grain(rel * 7. + state.y)) * mix(1., .72, dry);
- ROUGHNESS = state.z > .5 ? 1. : mix(.2, .86, dry);
- SPECULAR = state.z > .5 ? 0. : .5;
+ ROUGHNESS = state.z > .5 ? 1. : mix(.52, .9, dry);
+ SPECULAR = state.z > .5 ? 0. : .16;
  ALPHA = cover * dye.a * (1. - smoothstep(55., 85., age)) * step(0., age);
  }
 }

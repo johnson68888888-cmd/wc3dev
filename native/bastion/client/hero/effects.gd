@@ -15,27 +15,6 @@ func prepare(host)->void:
  rites.prepare(host)
  rites.cold.gate.fit(dragon)
 
-func wall(e:Dictionary,p:Vector3,t:float,life:float)->void:
- if t>=life:return
- var rule=defs.wall
- var plate=rule[e.key]
- var fall:float=rule.fall
- var out:=smoothstep(life-rule.burst,life,t)
- var warm:=1.-smoothstep(.31,.91,t)
- var tall:float=plate.tall
- var n:int=plate.n
- for i in n:
-  var angle:float=TAU*i/n+.15
-  var a:=Vector3(sin(angle),0.,cos(angle))
-  var f:=smoothstep(.0,fall,t)
-  var pos:Vector3=p+a*(plate.out+rule.fling*out)
-  pos.y=floor_at(pos)+tall*.45+rule.drop*(1.-f)-out*out*tall
-  var b:=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,out*.72)
-  emit("plate",pos,b.scaled_local(Vector3(tall,tall,tall)),Color(warm,1,0,0))
- if t>=defs.shield.land:
-  var age:float=t-defs.shield.land
-  rites.slam(p,plate.out,age,e.key=="unbowed",int(e.id))
-
 func present(state:Dictionary,back:float)->void:
  var shooting:=quiver.look(world,state)
  if not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
@@ -121,6 +100,6 @@ func present(state:Dictionary,back:float)->void:
     lamp(q,color,size*1.42,2.1*exp(-5.*t))
     veil(q,size,1.8,2 if r>1 else 4,t,life,id)
     stamp(q,size,2 if r>1 else 0,t,life)
-   "bulwark","unbowed":wall(e,leader if mine[id] else p,t,life)
+   "bulwark","unbowed":rites.iron.wall(rites,e,leader if mine[id] else p,t,life,mine[id])
  finish()
  rites.finish()

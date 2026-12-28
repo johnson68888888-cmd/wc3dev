@@ -44,8 +44,7 @@ func group(key:String,mesh:Mesh,shader:Shader,capacity:int,family:=-1)->void:
  mat.shader=shader
  if family>=0:
   mat.set_shader_parameter("family",family)
-  mat.set_shader_parameter("paint",world.picture("iron-shield" if family==2 else key))
-  if family==2:mat.set_shader_parameter("shine",world.picture("iron-shield-lit"))
+  mat.set_shader_parameter("paint",world.picture(key))
  elif shader!=PATH:
   mat.set_shader_parameter("terrain",height_field)
  var layer:MultiMeshInstance3D=world.batch(mesh,mat,family>=0)
@@ -70,8 +69,8 @@ func prepare(host)->void:
  group("cloud",parts(36),VEIL,80)
  group("wisps",parts(13),VEIL,120)
  group("soot",QuadMesh.new(),preload("res://dust.gdshader"),420)
- for prop in ["schist","basalt","iceSpire","plate"]:
-  group(prop,world.mesh_for(prop),SOLID,14 if prop=="plate" else 256,2 if prop=="plate" else (1 if prop=="iceSpire" else 0))
+ for prop in ["schist","basalt","iceSpire"]:
+  group(prop,world.mesh_for(prop),SOLID,256,1 if prop=="iceSpire" else 0)
  for j in 7:
   var l:=OmniLight3D.new()
   l.light_specular=.6
