@@ -12,7 +12,7 @@ mod night;
 mod ossuary;
 mod retinue;
 mod widow;
-use super::super::doom::{Omen, Sign, Stage, Stance, burrow, siphon, spit, sweep};
+use super::super::doom::{Omen, Sign, Stage, Stance, Stunt, burrow, siphon, spit, sweep};
 use super::ink::rod;
 use super::storm::*;
 use super::*;
@@ -62,6 +62,10 @@ pub struct Works {
     pub irons: [Vec<[f32; 16]>; IRONS],
     pub night: night::Night,
     pub blood: blood::Blood,
+    /// Pieces of the ground they broke (show/sod.rs).
+    pub sods: Vec<[f32; 16]>,
+    /// What stands about them (show/dread.rs), in the world's own metres.
+    pub dreads: Vec<[f32; 16]>,
 }
 impl Works {
     pub fn clear(&mut self) {
@@ -73,6 +77,7 @@ impl Works {
             .chain(&mut self.irons)
             .chain(&mut self.night.lists)
             .chain(&mut self.blood.lists)
+            .chain([&mut self.dreads, &mut self.sods])
             .for_each(Vec::clear)
     }
     pub fn lists(&self) -> impl Iterator<Item = &Vec<[f32; 16]>> {
@@ -118,7 +123,7 @@ fn lists(s: &mut Storm) -> impl Iterator<Item = (Row, &mut Vec<[f32; 16]>)> {
         .chain(
             s.relics
                 .iter_mut()
-                .chain([&mut s.gobs])
+                .chain([&mut s.gobs, &mut w.sods])
                 .chain(&mut w.drops)
                 .chain(&mut w.bones)
                 .chain(&mut w.irons)
@@ -128,6 +133,25 @@ fn lists(s: &mut Storm) -> impl Iterator<Item = (Row, &mut Vec<[f32; 16]>)> {
         .chain([(Row::Ribbon, &mut s.ribbons)])
         .chain(w.night.rows())
         .chain(w.blood.rows())
+}
+/// Rock and slabs of the floor, as pieces of the very ground they came out of.
+pub fn torn_ground(s: &mut Storm, kind: Relic, row: &[f32; 16]) {
+    let p = [row[3], row[7], row[11]];
+    let k = s.lens;
+    let rest = s.lay.unwrap_or([p[0], p[2]]).map(|v| v * k);
+    let seed = ((rest[0] * 31.).abs() + (rest[1] * 17.).abs() + (row[0] + row[6]).abs() * 900.) as i32;
+    let own = sod::axes(row);
+    let (axes, yaw) = match kind {
+        Relic::Slab => {
+            let axes = sod::plate(row);
+            (axes, sod::lay(&axes))
+        }
+        Relic::Crust => ([mul(own[0], 0.5), mul(own[1], 0.24), mul(own[2], 0.5)], 0.),
+        // A lump is as thick as it is wide.
+        _ => ([mul(own[0], 0.55), mul(own[1], 0.72), mul(own[2], 0.5)], 0.),
+    };
+    let heat = row[12].min(1.4);
+    sod::put(&mut s.works.sods, p, axes, sod::Piece { rest, yaw, seed, heat, wet: 0. }, k)
 }
 /// Draws `f` through a lens of `k`: what it adds in its own metres comes out in the world's.
 fn through(s: &mut Storm, k: f32, f: impl FnOnce(&mut Storm)) {
@@ -214,6 +238,7 @@ const OWN: f32 = 0.32;
 pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
     use Sign::*;
     let rigs = std::mem::take(&mut s.rigs);
+    s.loam = true;
     for o in &stage.omens {
         let a = (step as f32 - o.at as f32) * DT - lag;
         if a < 0. {
@@ -306,6 +331,7 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
     for b in &stage.stances {
         if let Some(rig) = rigs.get(&(UnitKind::LORDS[b.form].index() as u16)) {
             let body = &Body::new(b, rig, lag);
+            stand(s, body);
             through(s, b.k, |s| match b.form {
                 crate::war::JAWS => matriarch::breathe(s, body),
                 crate::war::SLAB => ossuary::breathe(s, body),
@@ -319,7 +345,33 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
             })
         }
     }
+    s.loam = false;
     s.rigs = rigs
+}
+/// The ground and the air about one of them: of what, how far and how high.
+fn stand(s: &mut Storm, b: &Body) {
+    use crate::war::*;
+    use dread::Dread;
+    let (of, size) = match b.of.form {
+        JAWS => (Dread::Maw, [3.2, 1.7]),
+        SLAB => (Dread::Grave, [3.4, 1.9]),
+        SUNDER => (Dread::Night, [2.7, 1.8]),
+        GOD => (Dread::Corona, [3., 2.1]),
+        VIGIL => (Dread::Rose, [2.6, 1.7]),
+        ANCESTOR => (Dread::Vein, [2.6, 1.6]),
+        CANNON => (Dread::Machine, [2.8, 1.5]),
+        _ => return,
+    };
+    let k = b.of.k;
+    let alive = match b.of.act {
+        Stunt::Under => 0.,
+        Stunt::Death => 1. - sat(b.t / 1.4),
+        _ => 1. + 0.4 * sat(b.of.raging),
+    };
+    let (x, z) = (b.p[0] * k, b.p[2] * k);
+    let p = [x, s.heights.floor(x, z), z];
+    let way = [(b.of.p.0 - b.of.prev.0) / DT, (b.of.p.1 - b.of.prev.1) / DT];
+    dread::stand(&mut s.works.dreads, of, p, size, alive, way)
 }
 /// One of them at the moment that is drawn, with the named points of its body, in its own metres.
 pub struct Body<'a> {

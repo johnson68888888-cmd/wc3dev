@@ -100,6 +100,9 @@ pub struct Storm {
     torn: Option<P3>,
     /// Metres of the world to one of whatever is being drawn.
     pub lens: f32,
+    /// Loose rock and slabs are pieces of the ground they came out of (show/sod.rs), and where the next one lay.
+    pub loam: bool,
+    pub lay: Option<[f32; 2]>,
     pub court: super::arcane::Memory,
     pub yard: super::forge::Yarn,
     /// The arcane court's houses in view.
@@ -259,6 +262,8 @@ impl Storm {
         self.works.clear();
         self.yard.clear();
         self.lens = 1.;
+        self.loam = false;
+        self.lay = None;
         self.dt = dt;
         self.jolt = [0.; 3];
         self.sheets = Default::default();
@@ -523,6 +528,10 @@ impl Storm {
         self.torn = Some([x * self.lens, z * self.lens, seed.rem_euclid(997) as f32])
     }
     fn piece(&mut self, kind: Relic, mut row: [f32; 16]) {
+        if self.loam && matches!(kind, Relic::Rock | Relic::Crust | Relic::Slab | Relic::Block) {
+            self.torn = None;
+            return super::doom::torn_ground(self, kind, &row);
+        }
         if !matches!(kind, Relic::Feather | Relic::Blade | Relic::Ring | Relic::Sword | Relic::Claw) {
             let [x, z, seed] = self.torn.take().unwrap_or([row[3] * self.lens, row[11] * self.lens, 0.]);
             row[13..].copy_from_slice(&[x, z, seed])

@@ -2,6 +2,7 @@
 //! knows the engine: the client uploads the lists of `Ink` as they are.
 pub mod arcane;
 pub mod doom;
+pub mod dread;
 mod field;
 pub mod forge;
 pub mod grand;
@@ -12,6 +13,7 @@ pub mod loom;
 mod queen;
 mod rest;
 mod shots;
+pub mod sod;
 mod spill;
 pub mod storm;
 mod whale;
