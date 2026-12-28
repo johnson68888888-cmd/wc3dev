@@ -14,6 +14,7 @@ fn tooth(s: &mut Storm, x: f32, z: f32, turn: f32, a: f32, high: f32, seed: i32)
     let dir = [turn.cos() * lean, 1., turn.sin() * lean];
     let y = s.floor(x, z) + high * (0.82 * up - 0.5) - sink;
     let wide = high * (0.72 + 0.22 * dice(seed, 2));
+    s.from(x, z, seed);
     s.put(Relic::Fang, [x, y, z], dir, seed as f32 * 1.7, high, wide, 1.7 * (-a * 1.3).exp())
 }
 /// Cracks that run out from the middle and hold melt.
@@ -52,7 +53,9 @@ fn lumps(s: &mut Storm, n: &Mark, a: f32, many: i32, big: f32, out: f32) {
         let up = size * 0.3 + lift * t - 0.5 * PULL * t * t - (a - 1.7).max(0.) * 1.3;
         let p = n.round(s, i as f32 * 2.4 + n.seed as f32, far, up);
         let roll = t * (4. + 4. * dice(j, 4)) + i as f32;
-        s.put(Relic::Hill, p, [roll.sin(), roll.cos(), (i as f32).sin()], roll, size, size, 1.6 * (-a * 1.5).exp())
+        let own = [1., 0.7 + 0.5 * dice(j, 5), 0.8 + 0.4 * dice(j, 6)].map(|k| size * k);
+        s.from(n.p[0], n.p[2], j);
+        s.rubble(Relic::Rock, p, own, i as f32, roll, 0.4 * roll, 0.9 * (-a * 1.5).exp())
     }
 }
 /// An ordinary fist: a short crown of teeth and the melt under it.

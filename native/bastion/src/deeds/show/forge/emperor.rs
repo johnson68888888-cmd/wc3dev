@@ -16,7 +16,8 @@ fn spire(s: &mut Storm, x: f32, z: f32, turn: f32, a: f32, long: f32, seed: i32,
     let mid = size * 0.42;
     let p = [x + dir[0] * mid, s.floor(x, z) + mid, z + dir[2] * mid];
     let heat = 0.45 + 2. * (-a * 7.).exp() + 1.6 * way(a, ends - 0.25, ends);
-    s.put(Relic::Spire, p, dir, seed as f32, size, size * (0.85 + 0.3 * dice(seed, 8)), heat)
+    s.from(x, z, seed);
+    s.put(Relic::Spire, p, dir, seed as f32, size, size * (0.42 + 0.22 * dice(seed, 8)), heat)
 }
 /// The fist of thunder: what it struck stands up as lightning in glass, tallest in the middle.
 pub fn fulgur(s: &mut Storm, n: &Mark, a: f32) {
@@ -57,19 +58,34 @@ pub fn scythes(s: &mut Storm, n: &Mark, a: f32) {
         let (x, z) = (n.p[0] + c * far, n.p[2] + d * far);
         let g = s.floor(x, z);
         let b = a - 0.38;
-        let long = (5. + 1.6 * dice(j, 2)) * (a * 9.).min(1.) * (1. - way(b, 0.95, 1.12));
+        let long = (3.2 + 1.3 * dice(j, 2)) * (a * 9.).min(1.) * (1. - way(b, 0.95, 1.12));
         if b < 0. {
             // Edge on to its way, whirling.
             let whirl = a * 26. + i as f32;
             let flat = [whirl.cos(), 0.25, whirl.sin()];
             s.put(Relic::Blade, [x, g + 1.3 + 0.7 * dice(j, 3), z], flat, i as f32, long, long, 1.2);
-            let y = n.p[1] + 1.4;
-            s.beam([x - c * 3., y, z - d * 3.], [x, y, z], 0.5, STARLIGHT, j as f32, 0.35);
+            // A thread of torn air bends after each of them.
+            let y = n.p[1] + 1.3 + 0.7 * dice(j, 3);
+            for k in 0..=7 {
+                let u = k as f32 / 7.;
+                let (e, q) = (turn - 0.16 * v.signum() * (1. - u) * (1. - u)).sin_cos();
+                let back = (far - 3.8 * (1. - u)).max(1.);
+                let p = [n.p[0] + e * back, y, n.p[2] + q * back];
+                s.point(k == 0, p, [q * 0.12 * u, 0.05, -e * 0.12 * u], WIND, 0.8 * u)
+            }
             continue;
         }
-        let quiver = 0.45 + 0.2 * (-b * 7.).exp() * (b * 70.).sin();
+        let quiver = 0.2 + 0.6 * dice(j, 4) + 0.2 * (-b * 7.).exp() * (b * 70.).sin();
         let dir = [-c * quiver, 1., -d * quiver];
-        s.put(Relic::Blade, [x, g + long * 0.38, z], dir, turn, long, long, 0.3 + 1.3 * fade(b, 0.3));
+        s.put(
+            Relic::Blade,
+            [x, g + long * 0.38, z],
+            dir,
+            turn + dice(j, 5) * 2.4 - 1.2,
+            long,
+            long,
+            0.3 + 1.3 * fade(b, 0.3),
+        );
         s.plate(x + c * 0.6, z + d * 0.6, std::f32::consts::FRAC_PI_2 - turn, b, 0.8, j, 0.)
     }
 }
@@ -107,7 +123,15 @@ pub fn squall(s: &mut Storm, n: &Mark, a: f32) {
         if on > 0.05 {
             let h = y + 0.6 + 3.2 * dice(j, 3);
             let u = 0.2 + 0.6 * (1. - on);
-            s.beam([x - c * 2.6, h, z - d * 2.6], [x, h - 0.15, z], 0.42, BLUE, j as f32, u)
+            // They ride the bow of the front, each along its own curve.
+            for k in 0..=6 {
+                let w = k as f32 / 6.;
+                let (e, q) = (n.yaw + v + 0.22 * (w - 0.5)).sin_cos();
+                let out = far - 0.9 * (1. - w);
+                let p = [n.p[0] + e * out, h - 0.5 * (1. - w), n.p[2] + q * out];
+                let thin = 0.09 * (std::f32::consts::PI * w).sin();
+                s.point(k == 0, p, [e * thin, thin, q * thin], WIND, 0.8 * (1. - u))
+            }
         }
         let roll = (r + a * 2.).min(n.size + 2.) * (0.7 + 0.3 * dice(j, 4));
         let p = [n.p[0] + c * roll, y + 0.7 + a * 1.4, n.p[2] + d * roll];

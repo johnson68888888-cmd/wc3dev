@@ -56,6 +56,7 @@ fn city(s: &mut Storm, h: &House) {
         let size = 0.4 + 0.7 * dice(k, 704);
         let up = 1.5 + 7. * dice(k, 705) + 0.4 * (t + k as f32).sin();
         let p = h.at(turn.cos() * r, up, turn.sin() * r);
+        s.from(k as f32, 0., k + 7);
         s.rubble(Relic::Rock, p, [size, size * 0.8, size], turn, t * 0.3 + k as f32, 0., 0.)
     }
     for k in 0..26 {

@@ -203,6 +203,7 @@ pub fn raked(s: &mut Storm, o: &Mark, a: f32) {
         let [x, z] = ahead(o, far, (dice(j, 4) - 0.5) * 5.);
         let size = 0.35 + 1.1 * dice(j, 5).powi(2);
         let way = [(b * 8. + i as f32).sin(), (b * 8.).cos(), 0.4];
+        s.from(o.p[0], o.p[2], j);
         s.put(Relic::Block, [x, s.floor(x, z) + high, z], way, i as f32, size, size * 0.8, 0.)
     }
 }

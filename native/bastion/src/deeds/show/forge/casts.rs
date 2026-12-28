@@ -51,7 +51,7 @@ pub fn mend(s: &mut Storm, n: &Mark, a: f32) {
     if a < 0.62 {
         let (f, p) = (n.at(0), n.at(3));
         let u = a / 0.62;
-        s.beam(f, p, 0.75, BALM, n.seed as f32, 0.15 + u * 0.8);
+        s.beam(f, p, 0.4, BALM, n.seed as f32, 0.15 + u * 0.8);
         s.glow(f, 1.6, BALM, 1.1 * (1. - u));
         for i in 0..5 {
             let b = a - i as f32 * 0.1;

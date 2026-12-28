@@ -16,6 +16,7 @@ void fragment(){
  vec3 crust=mix(vec3(.42,.07,.01),vec3(1.7,.62,.1),smoothstep(0.,.45,hot));
  float rim=pow(1.-facing,2.4);
  ALBEDO=(mix(crust,vec3(2.5,1.95,1.15),smoothstep(.4,.95,hot))+vec3(1.9,1.1,.42)*rim)*life.x;
- float thin=smoothstep(life.y-.15,life.y+.15,rim*.75+hot*.25+.001);
+ // It goes out in holes that eat through its fire, never as an empty shell.
+ float thin=smoothstep(life.y-.08,life.y+.2,hot*.8+rim*.12);
  ALPHA=mix(1.,thin*(1.-life.y),smoothstep(0.,.05,life.y));
 }

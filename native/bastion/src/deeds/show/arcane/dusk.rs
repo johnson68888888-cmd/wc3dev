@@ -122,6 +122,7 @@ fn feed(s: &mut Storm, n: &Mark, a: f32, heart: P3, tense: f32) {
         let w = 0.35 + 0.75 * d2;
         let p = [x, s.floor(x, z) + u * (h - 3.) * (0.25 + 0.6 * d3), z];
         let heat = 0.12 + 0.35 * tense * d3;
+        s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
         s.rubble(Relic::Rock, p, [w, w * 0.6, w * 0.85], d1 * 9. + a * d3, a * (0.6 + d1), d2 * 4., heat)
     }
     if a > 0.9 {
@@ -157,6 +158,7 @@ pub fn sunfall(s: &mut Storm, n: &Mark, a: f32) {
         let w = (0.3 + 0.8 * d3 * d1) * (1. - eased(a, 2.2, 3.));
         let p = [q[0], s.floor(q[0], q[2]) + (vy * t - 10.5 * t * t).max(0.05), q[2]];
         let heat = (1.3 - a * 0.7).max(0.) * d2;
+        s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
         s.rubble(Relic::Rock, p, [w, w * 0.7, w * 0.9], d1 * 9. + t * 4., t * (4. + 5. * d2), d3 * 5., heat)
     }
     starburst(s, add(n.p, [0., 1., 0.]), 44, 24., 0.7, SUN, a, n.seed, 1.4, 9.);
@@ -195,6 +197,7 @@ fn brink(s: &mut Storm, n: &Mark, a: f32) {
         let w = 1.1 + 0.9 * d2;
         let p = [q[0], s.floor(q[0], q[2]) - 0.4 + (0.55 + 0.3 * d1) * up, q[2]];
         let heat = 1.1 * (1. - eased(a, 0.6, 3.4));
+        s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
         s.rubble(Relic::Rock, p, [w * 0.55, w * 1.3 * up, w * 0.9], -turn, 0., -0.55 - 0.3 * d1, heat)
     }
 }

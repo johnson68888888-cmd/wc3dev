@@ -39,14 +39,14 @@ pub fn verdict(s: &mut Storm, n: &Mark, a: f32, stage: &Stage) {
     s.put(Relic::Feather, p, [lean * 0.5, -1., -lean * 0.5], k, LEAF, LEAF, heat);
     // The line it will fall along.
     if out >= 1. && drop < 1. {
-        s.beam(p, [foot[0], g, foot[2]], 0.16, GOLD, n.seed as f32, 0.75 - 0.6 * (a / falls))
+        s.beam(p, [foot[0], g, foot[2]], 0.07, GOLD, n.seed as f32, 0.9 - 0.5 * (a / falls))
     }
     let b = a - falls - 0.07;
     if b <= 0. {
         return;
     }
     if b < 0.22 {
-        ruled(s, [foot[0], g, foot[2]], add(high, [0., 2., 0.]), 0.6 * fade(b, 0.22), n.seed, b / 0.22)
+        ruled(s, [foot[0], g, foot[2]], add(high, [0., 2., 0.]), 0.34 * fade(b, 0.22), n.seed, b / 0.22)
     }
     s.glow([foot[0], g + 0.3, foot[2]], 1.8, GOLD, 1.3 * fade(b, 0.15));
     s.ring([x, g, z], 0.2 + 0.4 * out3(b * 12.), GOLD, n.seed, b / 0.2)
