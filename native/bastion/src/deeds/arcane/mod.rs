@@ -499,7 +499,7 @@ impl Sim {
             return self.become_next(r, m, i);
         }
         m.act = None;
-        m.rest = if self.lab.is_some() { 0.45 } else { kin.rest };
+        m.rest = if self.staged() { 0.45 } else { kin.rest };
         self.s.units[i].condition.casting = self.s.step
     }
     /// How hard `m` strikes: an image only with its share.

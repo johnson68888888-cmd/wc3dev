@@ -432,7 +432,7 @@ impl Sim {
                 continue;
             }
             let whole = u.hp / u.max;
-            if self.lab.is_none()
+            if !self.staged()
                 && (d.key == Move::Depths && !led && whole > 0.6
                     || d.key == Move::Veil && (m.veil_end > t || whole > 0.75)
                     || led && (self.foes_near(r, u.seat, foe.p, 4.5).len() as f32) < d.crowd)

@@ -392,7 +392,7 @@ impl Sim {
         self.s.units[i].condition.guard = if sealed { 1e9 } else { 0. };
         if !sealed {
             // One in the player's pay keeps the shape he was hired in.
-            if m.role == Role::Emperor && m.unit == u.k && u.hp < u.max * r.sky.turns && self.lab.is_none() {
+            if m.role == Role::Emperor && m.unit == u.k && u.hp < u.max * r.sky.turns && !self.staged() {
                 e.begin(Feat::Ascend)
             } else if u.stun > now || u.rise > now {
                 // A great move of the emperor is never broken off.
@@ -537,7 +537,7 @@ impl Sim {
             return;
         }
         e.act = None;
-        e.rest = if self.lab.is_some() { 0.45 } else { m.rest };
+        e.rest = if self.staged() { 0.45 } else { m.rest };
         self.s.units[i].condition.casting = self.s.step
     }
     fn dash(&mut self, r: &Rules, m: &Machine, e: &mut Engine, i: usize, c: &Clip) {

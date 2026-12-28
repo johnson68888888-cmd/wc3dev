@@ -3,7 +3,7 @@ extends "res://lab/panels.gd"
 
 func _process(dt:float)->void:
  if skills and skills.visible and not busy:skills.player.update(skills,self)
- if stand and game.world.current:
+ if stand and game.world.current and not busy:
   if seen().has("colony"):train()
   stand.animate(maxf(0.,game.world.current.step-game.world.rewind)*.05)
  if game.world and game.mode=="battle" and not busy:
@@ -188,10 +188,12 @@ func handle(e:InputEvent)->void:
   if grab.x>=0.:
    if skills and skills.adjust(e.relative,e.button_mask):return
    if e.button_mask&MOUSE_BUTTON_MASK_LEFT:
+    steered=true
     w.bearing=wrapf(w.bearing-e.relative.x*.006,-PI,PI)
     w.tilt=clampf(w.tilt+e.relative.y*.004,-.62,.5)
    elif e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
     following=false
+    steered=true
     w.focus-=Vector2(e.relative.x,e.relative.y*1.4).rotated(-w.bearing)*w.zoom*.0011
    w.camera_update()
  elif e is InputEventMouseButton:
@@ -211,6 +213,7 @@ func handle(e:InputEvent)->void:
     return
    var factor:=.9 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.11
    if skills and skills.adjust(Vector2.ZERO,0,factor):return
+   steered=true
    w.zoom=clampf(w.zoom*factor,3.,150.)
    w.camera_update()
  elif e is InputEventKey and e.pressed and not e.echo:

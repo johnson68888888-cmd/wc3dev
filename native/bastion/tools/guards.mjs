@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
 import { emit, fine, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { fall } from './fall.mjs';
 import { skin } from './skins.mjs';
 import { socketNames, sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
@@ -74,21 +75,13 @@ function bake(key, part, m) {
   const cycle = ['Walk', 'Attack', 'Death', 'Idle', ...skills];
   const lengths = cycle.map((c) => m.deeds?.find((d) => d.base >= 80 && d.clip === c)?.frames ?? 20);
   const poses = lengths.reduce((a, b) => a + b);
-  const death = m.animations.some((a) => a.name === 'Death');
   const anchors = [];
-  const extra = new T.Group();
-  extra.add(m.scene);
   emit(key, part, fine(part, m.budget ?? 4500), poses, (cb) =>
     sample(
       m,
       cycle,
       lengths,
       (i) => {
-        if (!death) {
-          const a = i >= 40 && i < 60 ? Math.min(1, (i - 40) / 13) : 0;
-          extra.rotation.x = -Math.PI * 0.49 * a * a;
-          extra.updateMatrixWorld(true);
-        }
         if (m.anchors) anchors.push(m.anchors.map((f) => f()));
         cb(i);
       },
@@ -97,8 +90,6 @@ function bake(key, part, m) {
   );
   if (anchors.length) geom[key].anchors = anchors;
   if (m.deeds) geom[key].loose = true;
-  extra.remove(m.scene);
-  m.scene.updateMatrixWorld(true);
   if (geom[key].rows * poses > 16384) throw Error(`Oversize actor atlas ${key}`);
 }
 /** Triangles up close, by its rank. The painted relief carries the rest. */
@@ -116,6 +107,7 @@ const thrown = (deeds, grip) => (clip, t) => {
 };
 async function rig(u, stag, dst, fighter) {
   const m = await getModel(u.url);
+  fall(m, u.url.split('/')[1]);
   m.budget = detail(u);
   if (fighter) learn(m, u, fighter);
   if (u.id === 'caldera') {

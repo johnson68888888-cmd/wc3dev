@@ -183,7 +183,7 @@ fn cleave(g: &mut Sim, q: &mut Turn) {
     }
     g.owe(q.h, BREAKS, Fate::Shards, &[x, z, yaw], true);
     // In the laboratory his stone is always full.
-    if q.m.count >= facets::FULL || g.lab.is_some() {
+    if q.m.count >= facets::FULL || g.staged() {
         q.m.count = 0;
         let far = c.reach + facets::LONGER;
         g.portend(Sign::Sliver, q.h, [x, 0., z], yaw, far, &[]);

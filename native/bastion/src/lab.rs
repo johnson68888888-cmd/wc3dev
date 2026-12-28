@@ -85,6 +85,10 @@ impl Lab {
     }
 }
 impl Sim {
+    /// One body alone shows what it can. A duel goes by the rules of the game.
+    pub fn staged(&self) -> bool {
+        self.lab.as_ref().is_some_and(|l| !l.duel())
+    }
     pub fn exhibit(&mut self, r: &Rules, show: Exhibit) -> Result<(), &'static str> {
         if show.unit.is_some_and(|k| k >= r.units.len()) || show.site.is_some_and(|k| k >= r.buildings.len()) {
             return Err("没有这个展品");

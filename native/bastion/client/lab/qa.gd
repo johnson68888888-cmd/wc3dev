@@ -100,6 +100,7 @@ func run(host,path:String)->void:
     for m in d.get("moves",[]).size():
      if (only.is_empty() or str(m) in only) and not d.moves[m].has("missing") and not lab.is_passive(d.moves[m]):plays.append(["move%d"%m,2.3])
     for a in plays:
+     if args.has("deaths") and a[0]!="do:die":continue
      lab.act(a[0])
      await settled()
      lab.look()

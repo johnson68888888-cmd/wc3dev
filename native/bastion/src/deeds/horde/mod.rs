@@ -362,7 +362,7 @@ impl Sim {
         let (now, u) = (self.s.step, self.s.units[i]);
         let at = m.act.filter(|n| kin.moves[*n].chore);
         let asked = self.lab.as_ref().and_then(|l| l.slot()).map(|n| n + 1);
-        if self.lab.is_none() && (u.goal.is_some() || u.victim != 0 || u.stun > now || u.rise > now) {
+        if !self.staged() && (u.goal.is_some() || u.victim != 0 || u.stun > now || u.rise > now) {
             if at.is_some() {
                 m.act = None;
                 self.s.units[i].condition.casting = 0
@@ -431,14 +431,14 @@ impl Sim {
     /// The last skill that is ready and whose distance fits, or else the plain blow.
     fn choose(&self, kin: &Kin, m: &Raider, d: f32, wide: f32, alive: bool) -> Option<usize> {
         let off = (d - wide - 0.05).max(0.);
-        if !kin.order.is_empty() && self.lab.is_none() {
+        if !kin.order.is_empty() && !self.staged() {
             // A building only ever gets the plain one.
             let n = if alive { kin.order[m.count as usize % kin.order.len()] } else { 0 };
             return (off <= kin.range).then_some(n);
         }
         (0..kin.moves.len()).rev().find(|&n| {
             let q = &kin.moves[n];
-            if q.chore || self.lab.is_none() && !m.rage.allows(kin, n) {
+            if q.chore || !self.staged() && !m.rage.allows(kin, n) {
                 return false;
             }
             let ready = m.ready.get(n).is_none_or(|t| *t <= self.s.step);
@@ -527,7 +527,7 @@ impl Sim {
                     let p = u.pos.along(u.yaw, m.reach);
                     self.s.band.verses.push(Verse { n, p, yaw: u.yaw, reach: m.reach, at: now, king: false })
                 }
-                if e.stage > m.rage.stage && self.lab.is_none() {
+                if e.stage > m.rage.stage && !self.staged() {
                     continue;
                 }
                 self.come_down(r, m, i, e, n == 0)
@@ -536,7 +536,7 @@ impl Sim {
         if m.t >= d.lasts() {
             m.act = None;
             self.s.units[i].condition.casting = now;
-            if self.lab.is_some() {
+            if self.staged() {
                 m.ready[n] = now + ticks(PAUSE)
             }
         }

@@ -241,7 +241,7 @@ impl Sim {
         self.s.doom.servants.push(own)
     }
     pub(super) fn attend(&mut self, r: &Rules) {
-        if self.lab.is_some() {
+        if self.staged() {
             self.exhibit_servants(r)
         }
         if self.s.doom.servants.is_empty() {

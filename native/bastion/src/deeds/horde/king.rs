@@ -45,7 +45,7 @@ impl State {
 impl Sim {
     /// Counts his stages. True when he has just begun to roar.
     pub(super) fn rule(&mut self, kin: &Kin, reign: &Reign, m: &mut Raider, i: usize) -> bool {
-        if self.lab.is_some() {
+        if self.staged() {
             return false;
         }
         let (now, u) = (self.s.step, self.s.units[i]);
@@ -99,7 +99,7 @@ impl Sim {
                 for k in 0..reign.guards {
                     let turn = u.yaw + k as f32 / reign.guards as f32 * std::f32::consts::TAU;
                     let p = u.pos.along(turn, reign.ring);
-                    if self.lab.is_none() && self.field.free(p) {
+                    if !self.staged() && self.field.free(p) {
                         self.s.spawn(r, u.seat, UnitKind::ELITE, p, false)
                     }
                 }

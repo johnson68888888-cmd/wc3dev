@@ -110,10 +110,31 @@ function remap(list) {
     }
   return { ix, ids: [...map.keys()] };
 }
+/** Lays the dead on the ground: neither above it nor in it. Whatever hangs on the body goes with it. */
+function settle(m, stand, t) {
+  const u = Math.min(1, t / 0.6);
+  const ease = u * u * (3 - 2 * u);
+  const { position } = m.scene;
+  position.copy(stand);
+  m.scene.updateMatrixWorld(true);
+  const part = m.parts[0];
+  const p = new T.Vector3();
+  part.skeleton?.update();
+  const high = [];
+  for (let i = 0; i < part.geometry.attributes.position.count; i += 2)
+    high.push(part.getVertexPosition(i, p).applyMatrix4(part.matrixWorld).y);
+  high.sort((x, y) => x - y);
+  if (!t) stand.tall = high.at(-1) - high[0];
+  // One toe or the rim of a shield does not hold up a body: the lowest fiftieth may press into the ground a little.
+  const low = Math.max(high[0], high[Math.floor(high.length / 50)] - 0.03 * stand.tall);
+  position.y -= low * ease;
+  m.scene.updateMatrixWorld(true);
+}
 /** `n` poses of every clip, or as many as each entry of a list says. `dress` may change the model before a pose. */
 function sample(m, clips, n, cb, dress) {
   let first = 0;
   const mixer = new T.AnimationMixer(m.scene);
+  const stand = m.scene.position.clone();
   for (const [key, start] of clips.entries()) {
     const clip = m.animations.find((c) => c.name === start) || m.animations.find((c) => c.name === 'Idle');
     const action = mixer.clipAction(clip);
@@ -126,10 +147,12 @@ function sample(m, clips, n, cb, dress) {
       mixer.update(0);
       dress?.(start, action.time);
       m.scene.updateMatrixWorld(true);
+      if (/^(Death|Die)$/.test(clip.name)) settle(m, stand, i / (poses - 1));
       cb(first + i);
     }
     first += poses;
     action.stop();
+    m.scene.position.copy(stand);
   }
 }
 const boneM = new T.Matrix4();
@@ -183,11 +206,18 @@ function emit(key, part, idx, poses, generate) {
   const mtx = new T.Matrix4();
   const normalM = new T.Matrix3();
   const skinned = part.isSkinnedMesh;
+  // The middle of the body in the last pose of dying: there its blood runs together.
+  const lies = [0, 0];
   for (let i = 0; i < n; i++) {
     const j = ids[i];
     tex[i * 2] = uv.getX(j);
     tex[i * 2 + 1] = uv.getY(j);
   }
+  const rest = (frame, { x, z }) => {
+    if (frame !== 59) return;
+    lies[0] += x / n;
+    lies[1] += z / n;
+  };
   function bake(frame, worldMat = part.matrixWorld) {
     if (skinned) part.skeleton.update();
     for (let i = 0; i < n; i++) {
@@ -199,6 +229,7 @@ function emit(key, part, idx, poses, generate) {
       if (!Number.isFinite(a.y)) throw Error(`${key} invalid vertex`);
       if (!frame) a.toArray(pos, i * 3);
       storeHalf(atlas, off, a);
+      rest(frame, a);
       normalM.getNormalMatrix(mtx);
       a.fromBufferAttribute(normal, j).applyNormalMatrix(normalM);
       if (!frame) a.toArray(nor, i * 3);
@@ -209,6 +240,7 @@ function emit(key, part, idx, poses, generate) {
   else bake(0);
   const b = new T.Box3().setFromArray(pos);
   geom[key] = { n, index: ix.length, poses, width, rows, min: b.min.toArray(), max: b.max.toArray() };
+  if (poses >= 80) geom[key].lies = lies.map((v) => +v.toFixed(3));
   write(`${dst + key}.meshbin`, Buffer.concat([pos, nor, tex, ix].map((x) => Buffer.from(x.buffer))));
   if (atlas) write(`${dst + key}.vat`, atlas);
   console.log(key, n, ix.length / 3, poses, 'height', b.max.y - b.min.y);

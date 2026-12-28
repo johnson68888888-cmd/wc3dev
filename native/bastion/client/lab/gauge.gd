@@ -90,7 +90,7 @@ func readout(box:Rect2)->void:
  y+=26.
  var rows:=[]
  if not n.has("p"):
-  rows=[["没有单位在场",""]]
+  rows=[["已经倒下，点其他动作重新开始" if play=="die" else "没有单位在场",""]]
  else:
   var beat:=rhythm(n)
   rows.append(["规则射程","%.2f 米"%n.reach])

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { finger } from '../../../experiments/godot-siege/attachment.mjs';
 import { emit, fine, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { fall } from './fall.mjs';
 import { mend } from './mend.mjs';
 import { SERVANTS, servant } from './retinue.mjs';
 import { skin } from './skins.mjs';
@@ -132,6 +133,7 @@ export async function lord(data, dst) {
 async function hammer(dst) {
   const key = 'hammer-guard';
   const rig = await getModel(`canyon/${key}`);
+  fall(rig, key, 'Die');
   const animate = (cb) => sample(rig, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb);
   for (const [ext, body, hand] of [
     ['', '', ''],

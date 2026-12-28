@@ -439,7 +439,7 @@ impl Sim {
     }
     /// Counts what one that can wake has lost since the step before. True once that is enough.
     pub fn tires(&mut self, a: &Lord, hp: f32) -> bool {
-        let Some(w) = waking(a.form).filter(|_| self.lab.is_none()) else { return false };
+        let Some(w) = waking(a.form).filter(|_| !self.staged()) else { return false };
         let lost = (a.hp - hp).max(0.);
         if lost > 0. {
             let mut m = self.mind(a.id);

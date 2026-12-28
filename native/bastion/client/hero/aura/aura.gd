@@ -81,13 +81,20 @@ func present(state:Dictionary,back:float)->void:
  for j in 4:
   var k:int=world.Ids.heroes[j]
   var here:=[]
+  var fallen:=[]
   var own:bool=h!=null and h.id>0 and int(h.k)==k
   if own:here.append([Vector2(h.x,h.z).lerp(Vector2(h.prev[0],h.prev[1]),back),1. if h.learned[SKILL[j]]>0 else FAINT,true])
   if world.sim.active_batches().has(k):
    var all:PackedFloat32Array=world.sim.batch(k)
    for i in range(0,mini(all.size(),16*8),16):
     var p:=Vector2(all[i+3],all[i+11])
+    # The poses 40 to 59 are those of dying.
+    if all[i+12]>=40. and all[i+12]<60.:
+     fallen.append(p)
+     here.append([p,0.,false])
+     continue
     if not own or p.distance_squared_to(Vector2(h.x,h.z))>.05:here.append([p,1.,false])
+  if own and fallen.any(func(p):return p.distance_squared_to(Vector2(h.x,h.z))<.05):here.remove_at(0)
   var kept:=[]
   for one in here:
    var p:Vector2=one[0]
@@ -107,6 +114,7 @@ func present(state:Dictionary,back:float)->void:
     k_now=was[2]
     calm=was[3]
    k_now=move_toward(k_now,one[1],dt*1.6)
+   if one[1]<=0. and k_now<=0.:continue
    calm=move_toward(calm,1. if way.length()<.4 else 0.,dt*2.)
    kept.append([p,way,k_now,calm])
    if world.focus.distance_squared_to(p)>pow(world.zoom*1.25+12.,2.):continue

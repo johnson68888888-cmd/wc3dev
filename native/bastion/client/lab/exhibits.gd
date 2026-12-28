@@ -31,6 +31,8 @@ var moved:=false
 var arena:=false
 # The camera keeps the fight in the middle until the player moves it.
 var following:=true
+# Whoever turned or zoomed the picture keeps it so until another exhibit is chosen or the camera is called back.
+var steered:=false
 var foe:=-1
 var friends:=1
 var foes:=1
@@ -124,8 +126,10 @@ func soon(p:int)->Array:
 
 func scroll_to()->void:pass
 
-# Quick clicks do not pile up: only the last wish is staged.
+# Quick clicks do not pile up: only the last wish is staged. A click is a wish to see it, so a halted clock goes on.
 func stage(frame_it:=false)->void:
+ if frame_it:steered=false
+ if game.paused and not busy:game.set_pause(false)
  queue_redraw()
  warmer.touched()
  if busy:
@@ -152,7 +156,8 @@ func stage(frame_it:=false)->void:
   game.mode="battle"
   busy=false
   game.reset_window()
- if frame_it or dueling() or play in ["attack","cast"] or seen().has("site"):look()
+ if not steered:look()
+ else:game.world.camera_update()
  queue_redraw()
 
 func monument()->void:
@@ -233,6 +238,7 @@ func bounds()->AABB:
 
 # Blows are seen from the side, with the fighter and its targets in the picture.
 func look()->void:
+ steered=false
  if seen().has("glade"):
   game.world.stand(game.world.field.extras.glade(HOME),15.,.56,.1)
   game.world.camera_update()

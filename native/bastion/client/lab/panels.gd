@@ -105,6 +105,24 @@ func list_items(area:Rect2)->void:
   draw_rect(track,Color(GOLD,.15))
   draw_rect(Rect2(track.position+Vector2(0,track.size.y*scroll/items.size()),Vector2(3.,track.size.y*seenable/items.size())),GOLD)
 
+# A note on as many lines as it needs beside the panels.
+func lines_of(s:String)->Array:
+ var room:=wide-LEFT-18.-8.-24.-4.
+ var out:=[]
+ while s!="":
+  var n:=s.length()
+  if width_of(s,14)>room:
+   n=int(s.length()*room/width_of(s,14))
+   while n>1 and width_of(s.left(n),14)>room:n-=1
+   # Better after a stop or a comma than in the middle of a word.
+   for j in range(n,int(n*.6),-1):
+    if s[j-1] in "。，；：、":
+     n=j
+     break
+  out.append(s.left(n))
+  s=s.substr(n)
+ return out
+
 # The bar along the bottom.
 func console(x:float,room:float)->void:
  var d:=seen()
@@ -123,7 +141,8 @@ func console(x:float,room:float)->void:
  var words:=""
  for m in d.get("moves",[]):
   if not dueling() and shows(m) and m.has("note"):words=m.note
- var text:=20. if words!="" or d.has("missing") else 0.
+ var said:=lines_of(words)
+ var text:=20. if d.has("missing") else said.size()*20.
  var box:=Rect2(x,tall-8.-(h+extra+text+44.),room,h+extra+text+44.)
  note("block",box)
  frame(box)
@@ -135,7 +154,8 @@ func console(x:float,room:float)->void:
  clock_bar(box.end.x-12.,y)
  y=below+2.
  if d.has("missing"):tx("模型还没有移植到 Godot",x+14.,y+8.,14,MISSING)
- elif words!="":tx(fit(words,inner,14),x+14.,y+8.,14,DIM)
+ else:
+  for i in said.size():tx(said[i],x+14.,y+8.+i*20.,14,DIM)
  y+=text
  y=row(acts,x+12.,y,inner,34.,15)
  if tools.size():row(tools,x+12.,y+2.,inner,26.,13)

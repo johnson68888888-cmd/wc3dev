@@ -27,7 +27,7 @@ impl Sim {
     pub(super) fn ripen(&mut self, m: &mut Mage, kin: &Kin, i: usize) {
         let u = self.s.units[i];
         let Some(line) = self.line(kin, &u) else { return };
-        if self.lab.is_none() && !m.ripe && m.act != Some(Verse::Change) && u.hp <= line + 0.5 {
+        if !self.staged() && !m.ripe && m.act != Some(Verse::Change) && u.hp <= line + 0.5 {
             self.s.units[i].hp = line;
             m.ripe = true
         }

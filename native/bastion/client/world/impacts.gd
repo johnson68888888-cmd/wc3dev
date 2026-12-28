@@ -132,7 +132,7 @@ func body(q:Vector2,ground:float,force:float,k:int)->void:
  if force>0. or randf()<.55:spatter(at,0,tint,force,high)
  if force<1.5:return
  var great:bool=d.body>.6
- pool(q,(2.6 if d.hp<2000. else 5.) if great else .95+randf()*.55,tint*.8 if kind==0 else tint*.42,.6 if kind==0 else .78)
+ pool(resting(q,k),(2.6 if d.hp<2000. else 5.) if great else .95+randf()*.55,tint*.8 if kind==0 else tint*.42,.6 if kind==0 else .78)
  for i in 10 if great else 2:world.works.spirit.puff(Vector3(q.x,ground+.15,q.y),1.5 if great else .7,.8 if great else .45)
  if great:
   spatter(at,0,tint,2.,high)
@@ -154,6 +154,14 @@ func blast(q:Vector2,ground:float)->void:
  pool(q,2.3+randf()*.5,Color(.03,.024,.019),.42,true)
 
 # Snow and wet earth keep a footprint, dry earth gives a breath of dust.
+## Where the body of one that dies at `q` comes to lie.
+func resting(q:Vector2,k:int)->Vector2:
+ var d:Dictionary=world.rules.units[k]
+ var lies:Array=world.meshes.get(d.get("model",d.key),{}).get("lies",[0.,0.])
+ var row:PackedFloat32Array=world.sim.nearby(k,q,.3,world.cam.position,Vector2(0.,1e5))
+ if row.size()<16:return q
+ return q+Vector2(row[0]*lies[0]+row[2]*lies[1],row[8]*lies[0]+row[10]*lies[1])
+
 func strides()->void:
  var ground:String=world.scape.surface(Vector3(world.focus.x,0.,world.focus.y))
  var marked:=ground=="snow" or ground=="wet"
