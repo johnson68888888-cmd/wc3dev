@@ -8,8 +8,12 @@ const dst = 'native/bastion/out/data/';
 destination(dst);
 const rows = (name) => read(`native/bastion/data/core/${name}.jsonl`, 'utf8').trim().split('\n').map(JSON.parse);
 const rules = Object.fromEntries(rows('rules').map((r) => [r.key.replace('core:', ''), r.value]));
-const { tide, sky } = rules;
-const own = [...tide.fighters, ...sky.machines].map((f) => f.unit);
+const { tide, sky, arcane } = rules;
+/** Named on the command line, or all of them. */
+const asked = process.argv.slice(2);
+const own = [...tide.fighters, ...sky.machines, ...arcane.kin]
+  .map((f) => f.unit)
+  .filter((u) => !asked.length || asked.some((a) => u.includes(a)));
 const troops = new Map(rows('units').map((row) => [row.art, row]));
 const { media } = JSON.parse(read('native/bastion/data/bake/actors.json'));
 Object.assign(geom, JSON.parse(read(`${dst}geometry.json`)));
@@ -20,5 +24,5 @@ await visitors(
   dst,
   rules,
 );
-await sea(tide);
+if (!asked.length) await sea(tide);
 write(`${dst}geometry.json`, JSON.stringify(geom));

@@ -1,5 +1,6 @@
 //! Fighters whose blows are moves of their own: a clip with beats, and water let loose that lives on by itself. This file
 //! runs the performer. tide.rs says what each beat does, show/ how it looks.
+pub mod arcane;
 mod book;
 pub mod show;
 pub mod sky;
@@ -114,6 +115,7 @@ pub struct Scene {
     /// Tide marks: whose they are, where it is and was, its width and height, and how many.
     pub marks: Vec<(P, P, f32, f32, u32)>,
     pub stage: sky::Stage,
+    pub court: arcane::Stage,
 }
 #[derive(Clone)]
 pub struct Dome {
@@ -211,6 +213,9 @@ impl State {
         if r.sky.machine(u.k).is_some() {
             return self.engine_pose(r, u);
         }
+        if r.arcane.mage(u.k).is_some() {
+            return self.mage_pose(r, u);
+        }
         let m = self.house.performers.iter().find(|m| m.id == u.id)?;
         let d = r.tide.fighter(u.k)?.deed(m.act?);
         let at = |t: f32| d.base + (d.frames - 1.) * (t / d.seconds).clamp(0., 1.);
@@ -220,6 +225,7 @@ impl State {
     pub fn scene(&self, r: &Rules, out: &mut Scene) {
         out.step = self.step;
         self.stage(r, &mut out.stage);
+        self.court(r, &mut out.court);
         let lit = |p: P| self.visible(p);
         out.casts.clear();
         out.casts.extend(self.house.casts.iter().filter(|c| lit(c.p)).cloned());
@@ -313,6 +319,7 @@ impl Sim {
     /// Whoever has moves of its own gets a performer.
     pub fn assemble(&mut self, r: &Rules) {
         self.assemble_forge(r);
+        self.assemble_court(r);
         for u in self.s.units.iter().filter(|u| u.alive() && r.tide.fighter(u.k).is_some()) {
             if !self.s.house.performers.iter().any(|m| m.id == u.id) {
                 self.s.house.performers.push(Performer::new(u.id))
@@ -324,6 +331,7 @@ impl Sim {
             self.assemble(r)
         }
         self.forge(r);
+        self.step_court(r);
         if self.s.house.idle() {
             return;
         }

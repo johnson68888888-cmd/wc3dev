@@ -256,6 +256,7 @@ pub struct Rules {
     pub wild: crate::wild::defs::Wilderness,
     pub tide: crate::deeds::Tide,
     pub sky: crate::deeds::sky::Forge,
+    pub arcane: crate::deeds::arcane::Court,
     pub maps: Vec<crate::world::defs::Entry>,
     pub frontier: crate::frontier::defs::Frontier,
     #[serde(rename = "climateMap")]

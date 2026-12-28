@@ -154,8 +154,8 @@ async function rig(u, stag, dst, fighter) {
   if (JSON.stringify(u.gear) !== JSON.stringify(u.expected)) throw Error(`Invalid attachments for ${u.key}`);
 }
 /** Whoever has moves of its own: the first is its common blow. */
-function moves(unit, { tide, sky }) {
-  const m = sky.machines.find((f) => f.unit === unit);
+function moves(unit, { tide, sky, arcane }) {
+  const m = [...sky.machines, ...arcane.kin].find((f) => f.unit === unit);
   if (!m) return tide.fighters.find((f) => f.unit === unit);
   const [blow, ...skills] = m.clips.map((c) => ({ ...c, clip: c.act }));
   return { blow, skills };

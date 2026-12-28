@@ -437,7 +437,7 @@ impl Sim {
         u.condition.second = r.sky.machine(k).is_some_and(|m| m.role == Role::Emperor);
         (e.charge, e.turn, e.full) = (0, 0, false)
     }
-    fn face(&mut self, i: usize, p: P, quick: f32) {
+    pub(super) fn face(&mut self, i: usize, p: P, quick: f32) {
         let u = &mut self.s.units[i];
         if u.pos.dist2(p) < 0.01 {
             return;

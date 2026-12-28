@@ -27,6 +27,17 @@ pub struct Condition {
     /// Another body follows this one: no blow is great enough to end it before.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub second: bool,
+    /// Behind a wall of light until this step, and what the wall held back since it was last asked.
+    #[serde(default, skip_serializing_if = "never")]
+    pub cover: u32,
+    #[serde(default, skip_serializing_if = "none")]
+    pub held: f32,
+    /// Only an image of this fighter.
+    #[serde(default, skip_serializing_if = "never")]
+    pub echo: u32,
+}
+fn never(v: &u32) -> bool {
+    *v == 0
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]

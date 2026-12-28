@@ -84,7 +84,7 @@ pub enum Late {
 }
 impl Sim {
     /// The middle of a living body: x, height above its ground, z.
-    pub(super) fn body_of(&self, r: &Rules, id: u32) -> Option<[f32; 3]> {
+    pub(in crate::deeds) fn body_of(&self, r: &Rules, id: u32) -> Option<[f32; 3]> {
         let u = &self.s.units[*self.near.index_of(&id)?];
         u.alive().then(|| [u.pos.0, r.units[u.k].height * 0.5, u.pos.1])
     }
@@ -103,7 +103,7 @@ impl Sim {
             self.stagger(r, q.i, f.stun)
         }
     }
-    pub(super) fn in_disc(&self, r: &Rules, by: Who, p: P, reach: f32) -> Vec<Foe> {
+    pub(in crate::deeds) fn in_disc(&self, r: &Rules, by: Who, p: P, reach: f32) -> Vec<Foe> {
         self.foes_near(r, by.seat, p, reach)
     }
     /// Buildings of the other side whose walls reach into the circle.
@@ -112,7 +112,7 @@ impl Sim {
         self.s.damage_sites(r, r.units[by.k].attack, dmg, |b| reaches(b.p, r.buildings[b.k].body));
         self.s.acting = was
     }
-    pub(super) fn blast(&mut self, r: &Rules, by: Who, p: P, reach: f32, dmg: f32, f: Force) {
+    pub(in crate::deeds) fn blast(&mut self, r: &Rules, by: Who, p: P, reach: f32, dmg: f32, f: Force) {
         for q in self.in_disc(r, by, p, reach) {
             if self.fresh(f.group, q.id) {
                 let d = math::sqrt(q.p.dist2(p));
@@ -124,7 +124,7 @@ impl Sim {
     }
     /// Everyone within `reach` before `p`, `half` radians to each side of `yaw`.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn sector(
+    pub(in crate::deeds) fn sector(
         &mut self,
         r: &Rules,
         by: Who,
@@ -149,7 +149,7 @@ impl Sim {
     }
     /// Everyone in the strip from `p` along `yaw`, `half` metres to each side, nearest first.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn rake(
+    pub(in crate::deeds) fn rake(
         &mut self,
         r: &Rules,
         by: Who,
@@ -160,7 +160,7 @@ impl Sim {
         half: f32,
         dmg: f32,
         f: Force,
-    ) {
+    ) -> Vec<u32> {
         let (s, c) = math::sin_cos(yaw);
         let inside = |q: P, wide: f32| {
             let (x, z) = (q.0 - p.0, q.1 - p.1);
@@ -170,13 +170,14 @@ impl Sim {
         let mid = p.along(yaw, (from + to) / 2.);
         let mut all = self.in_disc(r, by, mid, math::hypot((to - from) / 2., half));
         all.retain(|q| inside(q.p, q.r) && self.fresh(f.group, q.id));
-        for q in all {
-            self.land(r, by, q, dmg, yaw, f)
+        for q in &all {
+            self.land(r, by, *q, dmg, yaw, f)
         }
         self.walls(r, by, dmg, inside);
+        all.iter().map(|q| q.id).collect()
     }
     /// Draws everyone near a few steps' worth towards `p`.
-    pub(super) fn pull(&mut self, r: &Rules, by: Who, p: P, reach: f32, step: f32) {
+    pub(in crate::deeds) fn pull(&mut self, r: &Rules, by: Who, p: P, reach: f32, step: f32) {
         for q in self.in_disc(r, by, p, reach) {
             let d = math::sqrt(q.p.dist2(p));
             if d >= 0.6 {
@@ -185,7 +186,7 @@ impl Sim {
         }
     }
     /// Carries everyone round `mid` by `turn` radians.
-    pub(super) fn swirl(&mut self, r: &Rules, by: Who, mid: P, reach: f32, turn: f32) {
+    pub(in crate::deeds) fn swirl(&mut self, r: &Rules, by: Who, mid: P, reach: f32, turn: f32) {
         if turn <= 0. {
             return;
         }
@@ -200,7 +201,7 @@ impl Sim {
         }
     }
     /// Lands everything that has fallen due, in the order it was called for.
-    pub(super) fn run_late(&mut self, r: &Rules) {
+    pub(in crate::deeds) fn run_late(&mut self, r: &Rules) {
         let now = self.s.step;
         let all = std::mem::take(&mut self.s.war_of_forge.due);
         let (ripe, rest): (Vec<_>, Vec<_>) = all.into_iter().partition(|d| d.at <= now);
@@ -212,7 +213,9 @@ impl Sim {
     fn come_due(&mut self, r: &Rules, by: Who, deed: Late) {
         match deed {
             Late::Blast { p, r: reach, dmg, f } => self.blast(r, by, p, reach, dmg, f),
-            Late::Rake { p, yaw, from, to, half, dmg, f } => self.rake(r, by, p, yaw, from, to, half, dmg, f),
+            Late::Rake { p, yaw, from, to, half, dmg, f } => {
+                self.rake(r, by, p, yaw, from, to, half, dmg, f);
+            }
             Late::Sector { p, yaw, r: reach, half, dmg, f } => {
                 self.sector(r, by, p, yaw, reach, half, dmg, f);
             }

@@ -34,6 +34,8 @@ const ALIAS = {
   'visitor-chief1': 'C02',
   'visitor-chief2': 'C02',
   'visitor-J3': 'sky-ascended',
+  'visitor-arc-S03A': 'arcane-goddess',
+  'visitor-arc-S07': 'arcane-empress',
 };
 function voice(u) {
   const key = u.key.slice(5);

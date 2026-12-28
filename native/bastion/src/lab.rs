@@ -157,6 +157,11 @@ impl Sim {
             if let Some(m) = r.sky.machine(k).filter(|m| show.play != Play::Cast && m.reach < 5.) {
                 return m.body + m.reach * 0.7;
             }
+            if let Some(m) = r.arcane.mage(k) {
+                let slot = if show.play == Play::Cast { show.slot + 1 } else { 0 };
+                let far = m.moves.get(slot).map_or(8., |w| w.cast);
+                return m.body + if far < 5. { far * 0.7 } else { (far * 0.7).min(11.) };
+            }
             if let Some(f) = r.tide.fighter(k).filter(|f| show.play != Play::Cast && f.blow.range < 4.) {
                 return f.blow.range * 0.85;
             }
@@ -205,9 +210,18 @@ impl Sim {
                 .unit
                 .and_then(|k| r.sky.machine(UnitKind::at(k)))
                 .is_some_and(|m| m.role == crate::deeds::sky::Role::Healer);
-        if healer && show.play == Play::Cast {
+        let mage = show.unit.and_then(|k| r.arcane.mage(UnitKind::at(k))).map(|m| m.id);
+        let far = mage == Some(crate::deeds::arcane::Id::Weaver);
+        let healer = healer || far || mage == Some(crate::deeds::arcane::Id::Dawn);
+        if healer && (show.play == Play::Cast || mage.is_some() && !far && show.play == Play::Attack) {
             for (x, z) in [(-3., 4.), (2., 6.), (5., 2.), (-6., 1.), (0., 9.)] {
-                self.s.spawn(r, self.s.acting, UnitKind::WALKERS[0], HOME.offset(x, z), false);
+                self.s.spawn(
+                    r,
+                    self.s.acting,
+                    UnitKind::WALKERS[0],
+                    HOME.offset(x * if far { 2.4 } else { 1. }, z * if far { 2.4 } else { 1. }),
+                    false,
+                );
                 lab.patients.push(self.s.units.last().unwrap().id)
             }
         }

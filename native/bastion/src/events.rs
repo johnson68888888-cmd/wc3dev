@@ -130,6 +130,10 @@ pub enum Event {
         p: P,
         index: usize,
     },
+    Arcane {
+        p: P,
+        index: usize,
+    },
     Contact {
         p: P,
         aspect: Aspect,
@@ -173,6 +177,12 @@ impl State {
 }
 impl Body {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) -> f32 {
+        let amount = if self.condition.cover > t {
+            self.condition.held += amount * crate::deeds::arcane::HOLDS;
+            amount * (1. - crate::deeds::arcane::HOLDS)
+        } else {
+            amount
+        };
         let held = self.condition.guard.min(amount);
         self.condition.guard -= held;
         let amount = amount - held;
