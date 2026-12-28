@@ -1,0 +1,36 @@
+name: native
+# the Godot game (native/bastion): its rule tests pass on a clean Linux machine and the bridge compiles. No GPU, no Godot.
+# Speed has its own workflow, native-speed.yml, so that a red mark says which of the two broke.
+on:
+  pull_request:
+    {
+      paths:
+        &paths [
+          native/bastion/**,
+          games/bastion3d/src/**,
+          packages/**,
+          experiments/godot-siege/**,
+          scripts/bundle.ts,
+          package-lock.json,
+          .github/workflows/native.yml,
+        ],
+    }
+  push: { branches: [main], paths: *paths }
+  workflow_dispatch:
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "*", check-latest: true, cache: npm }
+      - run: npm ci
+      # the maps, the drill field and the tables the tests read from out/data
+      - run: node native/bastion/tools/fixtures.mjs
+      - run: cargo fmt --all --check
+        working-directory: native/bastion
+      - run: cargo test --release --locked --no-fail-fast --features bastion_core/league
+        working-directory: native/bastion
