@@ -60,7 +60,10 @@ impl View {
         let (pose, pace) = if !u.alive() {
             let own = r.legion.kin(u.k).map(|k| k.clips[4]);
             let over = own.unwrap_or_else(|| r.doom.servitor(u.k).map_or(1.1, |(_, s)| s.fall));
-            let t = u.age as f32 * DT / over;
+            let mut t = u.age as f32 * DT / over;
+            if g.s.seal.kneels != 0 && g.s.seal.kneels == u.id {
+                t = ((tick - g.s.seal.knelt) as f32 * DT / over).min(r.unsealed.rewind.kneel);
+            }
             (40. + t.min(1.) * 19., if t < 1. { 19. * DT / over } else { 0. })
         } else if u.hero()
             && let Some(slot) = g.hero_pose(r, u.seat)
@@ -233,7 +236,7 @@ impl Sim {
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
    "burning":fire>0,"burnLeft":tenths(fire),"buildLeft":tenths(b.left),"upgradeLeft":tenths(b.winter.saturating_sub(s.step)),
    "heat":(b.heat/r.build.ignite_heat).clamp(0.,1.),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
-   "queue":b.queue,"train":train,"repair":b.repair.is_some(),"aim":self.aimed(b),"open":self.ajar(b),"front":r.arcane.tower(b.k).map(|_|s.spire_front(b.seat,b.p)),"spire":s.spire_note(r,b.id),"mech":s.plant_note(r,b.id),"cool":b.cool.saturating_sub(s.step),"rally":if b.seat==s.acting {following.map(|u|u.pos).or(b.rally)}else{None},"follow":following.map(|u|u.id),"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
+   "queue":b.queue,"train":train,"repair":b.repair.is_some(),"aim":self.aimed(b),"open":self.ajar(b),"front":s.lair_front(b).or_else(||r.arcane.tower(b.k).map(|_|s.spire_front(b.seat,b.p))),"spire":s.spire_note(r,b.id),"mech":s.plant_note(r,b.id),"cool":b.cool.saturating_sub(s.step),"rally":if b.seat==s.acting {following.map(|u|u.pos).or(b.rally)}else{None},"follow":following.map(|u|u.id),"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
             })
             .collect();
         roster.clear();
@@ -281,7 +284,7 @@ impl Sim {
         let viewer = &s.seats[s.acting];
         let home = s.centre();
         let site = self.site_index(self.ui.site).map_or(0, |i| self.s.sites[i].id);
-        let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"aide":aide.show(self,r),"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.phase().start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.phase().number,"next":s.phase().next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
+        let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"aide":aide.show(self,r),"home":home,"step":s.step,"war":s.watch(r),"chapter":self.chapter_board(r),"night":s.night(r),"sight":s.sight(r),"dawn":(s.phase().start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.phase().number,"waveLimit":s.wave_limit(r),"endless":s.endless(r),"next":s.phase().next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
    "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.phase().direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
         let extra = json!({"grid":s.grid(r,s.acting),"company":s.company(r,totals),"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"dens":s.dens(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,

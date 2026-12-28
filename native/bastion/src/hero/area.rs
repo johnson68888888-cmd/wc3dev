@@ -50,11 +50,12 @@ impl Strike {
         let shatter = if u.stun > t || u.chill > t { self.shatter } else { 0. };
         u.asleep = false;
         if self.stun > 0. && u.k != KING && !crate::war::lord(u.k) {
-            u.stun = u.stun.max(t + ticks(self.stun));
+            let duration = if self.chill > 0. { u.strains.slow(r, self.stun) } else { ticks(self.stun) };
+            u.stun = u.stun.max(t + duration);
             u.windup = 0;
         }
         if self.chill > 0. {
-            u.chill = u.chill.max(t + ticks(self.chill));
+            u.chill = u.chill.max(t + u.strains.slow(r, self.chill));
         }
         if self.burn > 0. {
             u.burn = u.burn.max(ticks(self.burn))
@@ -66,7 +67,7 @@ impl Strike {
         u.cause = crate::seats::Cause::Skill;
         u.hit = t;
         let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.armor_extra(r, t));
-        let dealt = u.wound(r, t, amt, !self.summon, out);
+        let dealt = u.wound(r, t, amt.burning(self.burn > 0.), !self.summon, out);
         u.hurt += dealt;
         if !u.alive() {
             u.slain = !self.summon

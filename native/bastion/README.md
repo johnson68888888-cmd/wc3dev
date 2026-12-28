@@ -203,8 +203,22 @@ Append `posts` for the 33 exteriors, fog, campaign capture, title changes, recov
 Occupy one of five recruiting posts to build a mercenary camp. Losing a post preserves paid orders.
 Slay a world lord to build the pact altar. Each pact is unique, including all queued summons.
 Append `hires` to place both buildings, use the two queues and inspect all 37 contracts in a separate drill.
-Court abilities, regional events, additional playable races and campaign disasters are still in progress.
-The six recruits, four heroes, nine waves, king and 192 m arena share one simulation.
+A full horde can pay for eight different strains at spawning pools. The limit is four at Nightmare
+and below and five in Hell. Inspect a visible pool for the clock or an enemy for its active traits.
+The director uses sightings to choose the next counter. Its jobs, payments and scout reports survive a save.
+
+On Hell the king arrives on wave nine, the father on wave twelve. A raid that destroys the hive
+brings the remaining columns forward. Full spawn queues keep their original wave and road.
+The fallen father kneels for six seconds. At three seconds he breaks the seal or restores lost lairs.
+The wild dragon emperor can open the seal earlier. Once the final chapter begins, destroy the lairs
+or kill their offspring, then finish the wave. A victory here can award 永夜破晓.
+In endless Hell, destroy the hive to win. From wave thirteen the colony can pay to revive the two
+sovereigns after both have fallen. Losing the altar pauses the active rite. The hive shows its progress
+only during a sighting. The score counts losses after wave fifteen in the last bucket.
+
+Run `node experiments/godot-siege/colony.mjs` after pulling this change to refresh the director pack,
+including the five nests, altar and portrait sheets. Append `chapter` to the standalone QA arguments for
+real menu input and private checkpoints at research, both sovereign arrivals, the rewind and both endings.
 
 The vault page spends shards on talents and picks a single heirloom and a trial. A pure start keeps the trial.
 Only the accepted step-zero order enters the recording. Saves and playback ignore later changes to
@@ -219,7 +233,7 @@ It is live combat with casualties. Do not compare it to the earlier synchronized
 The siege menu adds five targetable bosses to an imported formation with 10,000 zombies and 4,000 soldiers.
 Synchronized mode uses the experiment's fortified HP and starts the five ultimates together.
 Free mode uses ordinary troops and the bosses pick their own attacks. Both modes start paused and allow casualties.
-Each boss has its main attack and ultimate. The rest of their moves and the campaign encounter remain open.
+The campaign spawns the same fighters at their own lairs. Drills do not affect the campaign ledger.
 Click the left column for a close-up. F4 restores the wide shot. F10 hides the HUD, bars and selection rings.
 Use QA arguments `five` for the five contacts and save check, `siegebench` for timed play and
 `siegebench battle` for free combat. Each CSV includes live unit counts. The first six seconds include the release.
@@ -333,6 +347,12 @@ All 40 main checks stayed the same. Allowing passage through just those props re
 checks and the three full recordings. With collisions, independent reruns first differ from the old
 coalition, skirmish and defense at steps 4700, 5300 and 2600. Their winners are unchanged at steps
 26918, 65007 and 24763 respectively.
+
+Pool research changes the coalition's first checkpoint at step 1800 and victory to step 24049.
+Remembering which buildings the scouts saw for the five calamities also changes the digest at 400,
+without changing that finish. With only this memory disabled, the entire research recording matched.
+Disabling both additions in an isolated test build recovered all prior checks and all three recordings.
+Two fresh processes verified the new result. The skirmish, defense and all main traces are unchanged.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay

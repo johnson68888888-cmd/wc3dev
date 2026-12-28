@@ -48,7 +48,7 @@ impl ResultRow {
         let me = &s.seats[s.acting];
         let win = s.end == 1;
         let a = &r.legacy;
-        let nights = if win { r.waves } else { s.phase().number.saturating_sub(1) };
+        let nights = if win { s.wave_limit(r) } else { s.phase().number.saturating_sub(1) };
         let base = u64::from(nights) * a.per_night
             + u64::from(me.kills / a.kills) * a.per_kills
             + u64::from(s.journey.king) * a.boss
@@ -66,9 +66,7 @@ impl ResultRow {
                         Target::Win => win,
                         Target::WinDiff => win && s.difficulty >= r.levels[v.n as usize].v,
                         Target::Finale => {
-                            win && s.journey.rewound > 0
-                                && !r.preset.endless
-                                && s.difficulty >= r.levels[v.n as usize].v
+                            win && s.journey.rewound > 0 && !s.endless(r) && s.difficulty >= r.levels[v.n as usize].v
                         }
                         Target::Kills => me.kills >= v.n,
                         Target::NoLoss => win && me.record.run.lost == 0,

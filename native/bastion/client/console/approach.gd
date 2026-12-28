@@ -32,9 +32,19 @@ func march_note(i:int,cycle:Array)->Dictionary:
   h.rows.append(["快跑者 / 胖子","%d%%   /   %d%%"%[roundi(100.*next.fast),roundi(100.*next.fat)]])
   for k in next.kinds:
    h.rows.append([rules.units[k[0]].name,"%d 只"%k[1]])
-  if next.king:h.lines.append("开战 %d 秒后尸王出战"%rules.wave.bossDelay)
+  if next.king:h.lines.append("开战 %d 秒后%s出战"%[next.delay,"哀恸天父" if next.father else "尸王"])
   if now.active:h.lines.append("当前 · 第 %d 波从%s面来袭"%[now.wave,march_sides(now.roads)])
- else:h.lines.append("最终尸潮已来袭，歼灭余敌")
+ else:
+  var chapter:Dictionary=state.get("chapter",{})
+  if chapter.get("final",false):
+   h.t="终章 · 五灾齐世"
+   h.lines.append("拆掉巢穴或击败出世的灾厄，再清完剩余尸潮获胜。终章中不会重生。")
+  elif chapter.get("breach")!=null:
+   h.t="主巢已毁，剩余波次一齐进攻"
+   h.lines.append("待入场 %d 只。击败尸王和天父，再清完尸潮获胜。"%chapter.breach)
+  elif chapter.get("hell",false):h.lines.append("天父倒下后将逆转时间，开启终章。")
+  else:h.lines.append("最终尸潮已来袭，歼灭余敌")
+ if state.endless:h.lines.append("无尽试炼 · 摧毁主巢获胜。摧毁禁忌祭坛可暂停双王复活。")
  var rows:=night_rows()
  var omens:Array=next.omens if next!=null else briefing.omens
  for j in omens:

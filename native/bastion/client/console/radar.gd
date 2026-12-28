@@ -24,6 +24,12 @@ func radar()->void:
   var p:=radar_at(rows[i].x,rows[i].z)
   jewel(p.x,p.y,4.6,Color(0,0,0,.67))
   jewel(p.x,p.y,3.6,Color("#ffcf4a") if chest else (Color("#6cc8ff") if own else Color("#e8e2d0")))
+ for row in state.get("chapter",{}).get("rows",[]):
+  if row.nest==null:continue
+  var p:=radar_at(row.nest[0],row.nest[1])
+  var ink:Color=EMBER if row.soon else WARM
+  jewel(p.x,p.y,4.,ink)
+  if row.fate in ["grows","barred"]:draw_arc(p,6.+sin(state.step*.2),0.,TAU,20,ink,1.2,true)
  var great:Array=state.ancients.map(func(a):return [a.p,a.ally])
  for a in state.war.actors:
   if a.hp>0:great.append([a.p,false])

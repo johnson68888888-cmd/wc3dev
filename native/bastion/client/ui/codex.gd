@@ -1,6 +1,7 @@
 # The launcher's own pages: world rules, the archive with its achievements, and the field guide.
 extends "res://ui/vault.gd"
 const RULE_ROWS={
+ "endless":["无尽试炼","摧毁主巢即获胜。第 13 波起，双王阵亡后主巢可以复活他们。拆掉禁忌祭坛可暂停复活。",[false,true],["关闭 · 守 12 波","开启 · 拆主巢"]],
  "waves":["总波次数","设置本局总尸潮波数，最后一波触发全图总攻与尸王降临",[5.,7.,9.,12.,15.],["5 波","7 波","9 波","12 波","15 波"]],
  "firstWave":["开局备战","第一波尸潮到来前的准备时间",[90.,120.,180.,240.,300.],["1.5 分","2 分","3 分","4 分","5 分"]],
  "incomeMul":["产出倍率","民居税收、指挥中心与伐木场的每轮产出倍率",[.75,1.,1.5,2.,3.],["0.75×","1×","1.5×","2×","3×"]],
@@ -10,7 +11,7 @@ const RULE_ROWS={
 const RULE_WORDS={"core:standard":"魔兽快节奏 · 9 波 · 2 分备战 · 无限木材","core:builder":"5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局",
  "core:arcade":"全图建造 · 8 兵 · 2× 经验/掉率 · 无限木材","core:hardcore":"12 波高压 · 2 兵开局 · 有限林地 · 标准火势"}
 const FIRES={"off":"关闭","low":"减缓","normal":"标准"}
-const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","查看攻城与城防图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
+const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","查看攻城与城防图鉴"],["mutations","变异","变异图鉴","查看尸潮变异图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
 const TALE=["很久以前，哀恸天父有五个孩子，后来成了五场灾厄。苍翼龙皇把他们一一镇压，从此坐镇神庭，他自己就是那道锁。天父从此只剩哀恸，他掌管时间，却救不回他们。",
  "杀死龙皇，锁就断了。不去碰龙皇，天父也会在临死时用尽最后的力气，把时间拨回封印落下之前。"]
 # What the two that wake turn into, by the place of their form.
@@ -56,6 +57,9 @@ func base_rules(key:String)->Dictionary:
  for row in game.catalog.presets:if row.key==key:return row
  return game.catalog.presets[0]
 
+func hell()->bool:
+ return game.levels[game.level].hell
+
 func rule_value(k:String):
  return Prefs.rules.options.get(k,base_rules(Prefs.rules.preset)[k])
 
@@ -83,10 +87,14 @@ func rules_page()->void:
   for j in words.size():tx(words[j],box.position.x+12,158-9*words.size()+17*j,11,DIM)
  var n:=custom_rules()
  plain_button("rules_reset","恢复默认 (%d)"%n if n else "已为默认",Rect2(1421,104,106,68),["恢复默认规则","重置 %d 项自定义规则"%n if n else "当前所有规则均为默认值"],n>0)
- rule_group("时长与波次",389,199,["waves","firstWave"])
+ rule_group("时长与波次",389,199,["endless" if hell() else "waves","firstWave"])
  rule_group("资源与森林",389,199+122,["incomeMul"])
  rule_group("战斗与掉落",977,199,["zombieHp","lootRate"])
- rule_group("尸潮势力",977,321,["horde"])
+ if rule_value("endless"):
+  rule_group("尸潮势力",977,321,[])
+  tx("完整势力",987,367,13,LIGHT)
+  tx("摧毁主巢获胜，禁忌祭坛可复活双王",1074,367,13,DIM)
+ else:rule_group("尸潮势力",977,321,["horde"])
  # The other values come with the preset, so the page says what they are.
  var b:=base_rules(Prefs.rules.preset)
  section(389,437,1138,"预设自带","来自「%s」，改换上方预设会一起更换"%b.name)
@@ -100,7 +108,7 @@ func rules_page()->void:
   tx(facts[i][1],x+72,y,13)
 
 func rule_matches(a,b)->bool:
- return a==b if a is String else is_equal_approx(a,b)
+ return a==b if a is String or a is bool else is_equal_approx(a,b)
 
 func rule_group(s:String,x:float,y:float,ids:Array)->void:
  tx(s,x,y,15,TITLE,title)
@@ -127,6 +135,7 @@ func archive_page()->void:
  draw_rect(Rect2(389,134,670,1),TRIM_DIM)
  match book:
   "siege":siege_book()
+  "mutations":mutation_book()
   "lords":lords_book()
   _:gear_book()
  deeds()
@@ -193,7 +202,11 @@ func cards(s:String,list:Array,y:float)->float:
    var box:=Rect2(389+338.4*j,y,331.6,h)
    draw_rect(box,WELL)
    rim(box,Color(GOLD,.25))
-   portrait(c[0],c[1],Rect2(box.position+Vector2(9,8.5),Vector2(45,45)))
+   var image:=Rect2(box.position+Vector2(9,8.5),Vector2(45,45))
+   if c[0] is String:
+    icon(c[0],image)
+    rim(image,TRIM_DIM)
+   else:portrait(c[0],c[1],image)
    tx(c[2],box.position.x+66,y+17,13,TITLE,title)
    if c[5]!="":rtx(c[5],box.end.x-10,y+17,10,FAINT)
    for k in c[4].size():tx(c[4][k],box.position.x+66,y+37+16*k,11)
@@ -221,6 +234,14 @@ func siege_book()->void:
   foe.call("elite","第 %d 波起"%elite.from,"夜里混在尸潮中，数量随波次和难度增加。跑得快，别让它绕到后排。"),
   foe.call("champion","每 %d 波一头"%elite.champEvery,"血厚攻高，一路砸墙。集中火力，用石墙拖住它。"),
   foe.call("plague-king","最终波","最后一波带队总攻，击退它就能守住孤城。")],y)
+
+func mutation_book()->void:
+ var chart:Dictionary=game.catalog.colony.mutations
+ tx("只在完整尸潮势力出现。噩梦最多 %d 项，地狱最多 %d 项。"%[chart.limit[0],chart.limit[1]],389,160,12,DIM)
+ var list:=[]
+ for d in chart.rows:
+  list.append([d.icon,0,d.name,d.tip,[],"%d 腐肉 · %d 秒"%[d.essence,d.time]])
+ cards("尸潮用腐肉研究变异",list,194)
 
 func lords_book()->void:
  var y:=157.

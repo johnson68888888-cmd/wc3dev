@@ -25,7 +25,10 @@ const BRASS=[Color("#b8955a"),Color("#4a3a26")]
 const PAINT={"gold":WARM,"ember":WARM,"blood":Color("#ff5a4a"),"hp-high":Color("#58c255"),"bone":INK,"q2":Color("#4f8cff"),
  "wood":Color("#9fd36b"),"k-unit":Color("#5ec8e8"),"xp":Color("#8a7cf0"),"q3":Color("#b54dff"),"trim":GOLD,"frost":Color("#8fd8ff")}
 # Painted icons: atlas, columns, rows, cell.
-const ART={"gold":["icons-stones-status",4,4,12],"wood":["icons-stones-status",4,4,13],"pop":["icons-stones-status",4,4,14],
+const ART={"stat:flame":["icons-stones-status",4,4,7],"status:ward":["ward",1,1,0],
+ "bulwark":["icons-skills-extra",4,4,6],"stomp":["icons-skills-extra",4,4,5],"unbowed":["icons-skills-extra",4,4,9],
+ "frostwyrm":["icons-lich",3,3,6],"deathaura":["icons-lich",3,3,5],"raiseghoul":["icons-lich",3,3,3],
+ "gold":["icons-stones-status",4,4,12],"wood":["icons-stones-status",4,4,13],"pop":["icons-stones-status",4,4,14],
  "kills":["icons-stones-status",4,4,15],"study:orb":["studies",4,4,0],"crest":["portraits-buildings",7,3,20],
  "atk:normal":["icons-combat",4,4,0],"atk:pierce":["icons-combat",4,4,1],"atk:siege":["icons-combat",4,4,2],
  "atk:magic":["icons-combat",4,4,3],"atk:chaos":["icons-combat",4,4,4],"arm:light":["icons-combat",4,4,5],

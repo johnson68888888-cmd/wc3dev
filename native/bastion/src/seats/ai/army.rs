@@ -256,7 +256,7 @@ impl Force<'_> {
         }
         let Some((q, task)) = dest else { return };
         let travel = math::sqrt(best) / 2.5 + 12.;
-        if v.g.s.waves.iter().any(|w| !v.r.final_wave(w.number) && w.next <= v.t + ticks(2. * travel)) {
+        if v.g.s.waves.iter().any(|w| !v.g.s.last_wave(v.r, w.number) && w.next <= v.t + ticks(2. * travel)) {
             return;
         }
         let count = if task == Task::Camp { raiders } else { patrol };

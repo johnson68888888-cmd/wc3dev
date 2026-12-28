@@ -48,6 +48,7 @@ impl Header {
             loot_rate: Some(p.loot_rate),
             horde: Some(p.horde),
             allies: Some(p.allies),
+            endless: Some(p.endless),
         }
     }
 }

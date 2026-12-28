@@ -94,6 +94,7 @@ impl Sim {
         if !self.valid(r, &s, forest) || !s.restore_champions(r) {
             return false;
         }
+        s.restore_strains();
         self.install(board);
         self.s = s;
         self.near.rebuild(&self.s.units);
@@ -140,6 +141,7 @@ impl Sim {
             && s.difficulty > 0.
             && s.difficulty <= crate::waves::HELL
             && s.war_valid(r)
+            && s.valid_chapter(r)
             && s.environment_valid()
             && s.valid_perches(r)
             && s.valid_waves(r)

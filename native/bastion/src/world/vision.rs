@@ -93,6 +93,10 @@ impl Sight<'_> {
     }
 }
 impl State {
+    pub(crate) fn visible_to(&self, id: SeatId, p: P) -> bool {
+        let e = &self.seats[id].eyes;
+        shade(p, self.width(), e.n, &e.mask) == LIT
+    }
     pub fn visible(&self, p: P) -> bool {
         self.shade(p) == LIT
     }
@@ -172,6 +176,9 @@ impl Sim {
             }
         }
         self.s.seats[self.s.acting].eyes = old;
+        if self.s.seal.freed != 0 {
+            self.s.report_lairs(r);
+        }
     }
     pub fn clear_shot(&self, r: &Rules, p: P, q: P) -> bool {
         let Some(board) = &self.board else { return true };

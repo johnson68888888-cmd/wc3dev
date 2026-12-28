@@ -58,7 +58,7 @@ pub struct Preset {
     pub day_cycle: Option<Cycle>,
     pub trees: Density,
 }
-/// The only seven player-adjustable rule values. Mode switches stay outside this group.
+/// Seven adjustable rules and the separate endless Hell objective.
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct Options {
@@ -69,12 +69,13 @@ pub struct Options {
     pub loot_rate: Option<f32>,
     pub horde: Option<Horde>,
     pub allies: Option<bool>,
+    pub endless: Option<bool>,
 }
 impl Preset {
     pub fn with(&self, o: Options) -> Result<Self, String> {
         let mut result = self.clone();
         macro_rules! patch{($($k:ident),+)=>{$(if let Some(v)=o.$k{result.$k=v;})+};}
-        patch!(waves, first_wave, income_mul, zombie_hp, loot_rate, horde, allies);
+        patch!(waves, first_wave, income_mul, zombie_hp, loot_rate, horde, allies, endless);
         result.validate()?;
         Ok(result)
     }
@@ -164,8 +165,5 @@ impl Rules {
         self.climate.fire.spread *= factor;
         self.climate.ember.odds *= factor;
         self.build.heat_rate *= factor;
-    }
-    pub fn final_wave(&self, n: u32) -> bool {
-        !self.preset.endless && n >= self.waves
     }
 }

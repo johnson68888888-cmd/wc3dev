@@ -42,7 +42,11 @@ impl Plot {
         self.on_grid(s.width(), r)
     }
     fn on_grid(self, width: usize, r: &Rules) -> bool {
-        if self.k == CC || self.k.index() >= r.buildings.len() || r.colony.plot(self.k).is_some() {
+        if self.k == CC
+            || self.k.index() >= r.buildings.len()
+            || r.colony.plot(self.k).is_some()
+            || r.unsealed.seal.is_lair(self.k)
+        {
             return false;
         }
         let (w, h) = self.size(r);

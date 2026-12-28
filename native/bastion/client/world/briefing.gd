@@ -120,7 +120,7 @@ func brief(campaign:bool)->void:
  tx("北",dial.x,dial.y,12,INK,title,true)
  var changed:=changed_rules()
  var facts:=[["难度",game.levels[game.level].name+" ×"+measure(game.levels[game.level].v),true],
-  ["尸潮","%d 波 · 约 %d 分钟"%[law("waves"),minutes()] if with_horde else "没有",true],
+  ["尸潮","无尽试炼 · 摧毁主巢" if with_horde and law("endless") else "%d 波 · 约 %d 分钟"%[law("waves"),minutes()] if with_horde else "没有",true],
   ["首波",measure(snappedf(law("firstWave")/60.,.1))+" 分钟后" if with_horde else "—",false],["开局","%d 游侠 · %d 金"%[law("startRangers"),law("startGold")],false],
   ["环境","%s · %s"%["雪原" if d.map.biome=="snow" else "温带",FORECAST[sky]],false],["规则","自定义 %d 项"%changed if changed else "标准",false]]
  for i in facts.size():
@@ -137,7 +137,7 @@ func brief(campaign:bool)->void:
  tx("本图尸群",x,y+44,12,FAINT)
  var foes:=horde_kinds()
  for i in foes.size():
-  var slot_box:=Rect2(x+64+45*i,y+24,40,40)
+  var slot_box:=Rect2(x+64+minf(45.,312./foes.size())*i,y+24,40,40)
   sock(slot_box)
   portrait(false,foes[i],slot_box)
 
@@ -150,6 +150,7 @@ func horde_kinds()->Array:
  if waves>=int(c.elites.from):kinds.append(Ids.unit("elite"))
  if waves>int(c.elites.champEvery):kinds.append(Ids.unit("champion"))
  kinds.append(Ids.unit("plague-king"))
+ if hell():kinds.append(int(game.catalog.unsealed.hell.father))
  return kinds
 
 func compact(v:float)->String:
@@ -165,12 +166,7 @@ func judge()->void:
  var stamp_text:="%d-%d"%[int(game.s.step),int(game.s.kills)]
  if judged==stamp_text:return
  judged=stamp_text
- var r:Dictionary=game.s.company.run
- var lost:=0.
- for n in r.leaks:lost+=n
- var waves:float=game.catalog.waves
- var points_won:float=(40. if game.s.status==1 else 0.)+40.*minf(game.s.wave,waves)/waves+20.-3.*lost-.5*game.s.deaths
- var score:=clampi(roundi(points_won),0,100)
+ var score:=int(game.s.company.score)
  var fresh:bool=game.s.trip!=null and game.s.company.wave and loading_as=="found" and keep_record(score)
  verdict=[score,fresh]
 
@@ -178,10 +174,14 @@ func result_words()->String:
  var g:Dictionary=game.s
  var secs:=int(g.step)/20
  var clock:="%d 分 %d 秒"%[secs/60,secs%60]
- var waves:=int(game.catalog.waves)
+ var waves:=int(g.waveLimit)
  var tail:="用时 %s，击杀 %d 只僵尸。"%[clock,int(g.kills)]
  if g.heavy:return ("尸群已被全部歼灭。" if g.status==1 else "守军全部阵亡。")+tail
  if not g.company.wave:return ("你摧毁了所有对手的指挥中心。" if g.status==1 else "你的指挥中心被摧毁。")+"用时 %s，击杀 %d 名敌人。"%[clock,int(g.kills)]
+ if g.endless:
+  var kills:Array=g.chapter.kills
+  return "无尽试炼 · %s · 第 %d 波 · %s · 击杀尸王 %d 次、天父 %d 次"%["主巢已毁" if g.status==1 else "孤城陷落",g.wave,clock,kills[0],kills[1]]
+ if g.status==1 and g.get("chapter",{}).get("rewound",false):return "永夜破晓 · 五灾齐世已平息。"+tail
  if g.status==1:return "你击败了尸王，撑过了全部 %d 波尸潮。"%waves+tail
  return "指挥中心被摧毁。你撑到了第 %d / %d 波，"%[int(g.wave),waves]+tail
 
@@ -194,7 +194,10 @@ func scorecard()->void:
  var rows:Array=g.company.scores if g.company.multiple else []
  var leaks:=[]
  for i in run.leaks.size():
-  if run.leaks[i]>0:leaks.append("%s %d"%["开局" if i==0 else "第 %d 波"%i,int(run.leaks[i])])
+  if run.leaks[i]>0:
+   var tag:="开局" if i==0 else "第 %d 波"%i
+   if g.endless and i==game.catalog.legacy.score.last:tag+="起"
+   leaks.append("%s %d"%[tag,int(run.leaks[i])])
  var facts:=[["击杀",joined(CAUSES,run.kills)],["英雄伤害","造成 %s · 承受 %s"%[compact(run.dealt),compact(run.taken)]],
   ["金币","获得 %s · 花费 %s"%[compact(run.gold[0]),compact(run.gold[1])]],["木材","获得 %s · 花费 %s"%[compact(run.wood[0]),compact(run.wood[1])]],
   ["建筑","建成 %d · 损失 %d"%[int(run.built),int(run.lost)]],["装备掉落",joined(QUALITIES,run.items)],["人口峰值",str(int(run.crowd))],

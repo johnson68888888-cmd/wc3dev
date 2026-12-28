@@ -115,7 +115,7 @@ impl Sim {
         let p = u.pos;
         if u.alive() {
             let v = r.champion.spells[RAISE].ranks[0];
-            u.chill = u.chill.max(self.s.step + ticks(v.claw))
+            u.chill = u.chill.max(self.s.step + u.strains.slow(r, v.claw))
         } else {
             self.souls(r, 1)
         }

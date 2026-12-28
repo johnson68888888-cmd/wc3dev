@@ -115,7 +115,7 @@ impl State {
             .iter()
             .enumerate()
             .filter_map(|(i, w)| {
-                if r.final_wave(w.number) {
+                if self.last_wave(r, w.number) {
                     Some((i, w.number))
                 } else if r.preset.day_cycle.is_none()
                     && w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)

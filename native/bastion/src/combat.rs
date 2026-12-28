@@ -251,7 +251,9 @@ impl Sim {
                     self.s.step,
                     factor
                         * take
-                        * r.damage(spec.bdmg * rage * logs, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.),
+                        * u.strains.siege(r)
+                        * r.damage(spec.bdmg * rage * logs, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.)
+                            .power,
                     &mut self.s.events,
                 );
                 if house && b.hp <= 0. {
@@ -281,9 +283,11 @@ impl Sim {
                 * factor
                 * (1. + u.growth * self.s.wave_growth(r).1);
             self.s.units[i].credit = Some(u.seat);
-            self.s.units[i].damage(
+            self.s.units[i].wound(
+                r,
                 self.s.step,
                 r.damage(power, spec.attack, d, stats.armor - d.armor),
+                false,
                 &mut self.s.events,
             );
             self.s.units[i].hit = self.s.step;

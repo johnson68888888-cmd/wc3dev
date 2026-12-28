@@ -392,8 +392,8 @@ func launch_bar()->void:
  var spot:=points().find_custom(func(v):return Vector2(v[0],v[1])==mine)
  var place:=("%s %s"%["ABCDEFGH"[spot],PLACES[spot]] if spot>=0 else "推荐城址" if mine==own_home() else "自选城址") if front>=0 else "%d · %s"%[n,RELIEF_WORDS[RELIEF_KEYS.find(own_land.relief)]]
  var changed:=changed_rules()
- var facts:=[["地图",front_name(),place],["难度",game.levels[game.level].name,"两次尸王" if hell() and with_horde else ""],
-  ["尸潮","%d 波"%law("waves"),"约 %d 分钟"%minutes()] if with_horde else ["尸潮","没有",""],["规则","定制 %d 项"%changed if changed else "标准",""]]
+ var facts:=[["地图",front_name(),place],["难度",game.levels[game.level].name,"尸王与天父" if hell() and with_horde else ""],
+  ["尸潮","无尽试炼","摧毁主巢获胜"] if with_horde and law("endless") else ["尸潮","%d 波"%law("waves"),"约 %d 分钟"%minutes()] if with_horde else ["尸潮","没有",""],["规则","定制 %d 项"%changed if changed else "标准",""]]
  if active_format()>0:facts.append(["胜利条件",["","守住至少一座城","摧毁所有对手","击败其他城主"][active_format()],FORMATS[active_format()]])
  if not account.is_empty() and (account.choice.trial>0 or account.choice.pure or account.choice.carry!=null):
   var pick_text:String="纯净开局" if account.choice.pure else ("携带传家宝" if account.choice.carry!=null else "传承天赋")
@@ -425,13 +425,10 @@ func best_words()->String:
  var kept:int=scores().get(record_key(),-1)
  return "" if kept<0 else "%s · 评分 %d"%[grade_of(kept),kept]
 
-const GRADES=[["S",90],["A",75],["B",55],["C",35],["D",0]]
 var record_book=null
 
 func grade_of(score:int)->String:
- for g in GRADES:
-  if score>=g[1]:return g[0]
- return "D"
+ return game.catalog.legacy.grades[clampi(score,0,100)]
 
 func scores_path()->String:
  return game.slot.get_base_dir().path_join("qa-scores.json") if game.qa else "user://scores.json"

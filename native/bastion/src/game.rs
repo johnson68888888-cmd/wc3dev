@@ -17,6 +17,7 @@ pub struct Sim {
     pub forest: Vec<P>,
     pub data: std::path::PathBuf,
     pub mask_prev: Vec<u8>,
+    pub(crate) slow_start: Vec<(usize, u32)>,
     pub board: Option<std::sync::Arc<crate::world::Board>>,
     pub lab: Option<crate::lab::Lab>,
 }
@@ -193,6 +194,9 @@ impl Sim {
         self.finish_phase(1);
         if !self.s.mode.waves.is_empty() {
             self.wave_clock(r);
+            if self.s.seal.freed > 0 {
+                self.chapter_step(r);
+            }
         }
         self.finish_phase(2);
         self.near.rebuild(&self.s.units);
@@ -211,7 +215,7 @@ impl Sim {
         self.advance_orders(r);
         self.finish_phase(8);
         self.wild_step(r);
-        self.deeds(r);
+        self.sovereign_moves(r);
         self.finish_phase(9);
         self.weapons(r);
         self.finish_phase(10);

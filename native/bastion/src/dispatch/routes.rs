@@ -1,9 +1,6 @@
 //! The briefing may reveal announced approaches but never a director's private plan, future RNG or hidden units.
 use super::*;
-use crate::{
-    game::Sim,
-    waves::{HELL, mix},
-};
+use crate::{game::Sim, waves::HELL};
 impl State {
     fn title<'a>(&self, r: &'a Rules, n: u32) -> &'a str {
         let cfg = &r.dispatch;
@@ -67,23 +64,29 @@ impl Sim {
         let [guard, acid, champ] = self.reinforcements(r, n, size, s.factor(r, i));
         let king = s.royal_wave(r, n);
         let (hp, attack) = s.wave_growth(r);
-        let growth = n.saturating_sub(1) as f32;
+        let growth = s.growth_wave(r, n).saturating_sub(1) as f32;
         let plan = r.plans.get(&n);
-        let share = |k, rule| {
+        let [runner, fat] = s.mix_shares(r, n);
+        let share = |k| {
             plan.map_or_else(
-                || if k == UnitKind::RUNNER { s.journey.runner_share(r, n) } else { mix(rule, n) },
+                || if k == UnitKind::RUNNER { runner } else { fat },
                 |row| if row.unit == k { 1. } else { 0. },
             )
         };
         let mut kinds = Vec::new();
-        for (k, total) in [(KING, u32::from(king)), (CHAMPION, champ), (ELITE, guard), (SPITTER, acid)] {
+        for (k, total) in [
+            (if s.father_wave(r, n) { r.unsealed.hell.father } else { KING }, u32::from(king)),
+            (CHAMPION, champ),
+            (ELITE, guard),
+            (SPITTER, acid),
+        ] {
             if total > 0 {
                 kinds.push([k.index(), total as usize])
             }
         }
-        json!({"wave":n,"title":s.title(r,n),"last":r.final_wave(n),"size":size,"hp":(1.+hp*growth)*r.preset.zombie_hp*s.journey.enemy_hp(r,UnitKind::WALKER),
-            "attack":1.+attack*growth,"fast":share(UnitKind::RUNNER,&r.wave.runners),"fat":share(UnitKind::FATTY,&r.wave.fats),
-            "kinds":kinds,"king":king,"omens":s.omens(r,n),"roads":s.roads(r,i,n,side),"fixed":side.is_some(),
+        json!({"wave":n,"title":s.title(r,n),"last":s.last_wave(r,n),"size":size,"hp":(1.+hp*growth)*r.preset.zombie_hp*s.journey.enemy_hp(r,UnitKind::WALKER),
+            "attack":1.+attack*growth,"fast":share(UnitKind::RUNNER),"fat":share(UnitKind::FATTY),
+            "kinds":kinds,"king":king,"father":s.father_wave(r,n),"delay":if s.father_wave(r,n){r.unsealed.hell.delay}else{r.wave.boss_delay},"omens":s.omens(r,n),"roads":s.roads(r,i,n,side),"fixed":side.is_some(),
             "twin":s.twin_front(r,i,n),"warn":s.waves[i].next.saturating_sub(s.step)<=r.wave.warn_before*HZ})
     }
     pub(crate) fn fronts(&self, r: &Rules) -> Value {
@@ -95,12 +98,12 @@ impl Sim {
         let mut fronts = Vec::with_capacity(s.waves.len());
         for (i, w) in s.waves.iter().enumerate() {
             let n = w.number;
-            let next = (!r.final_wave(n)).then(|| self.forecast(r, i, n + 1));
+            let next = (!s.last_wave(r, n)).then(|| self.forecast(r, i, n + 1));
             let active = n > 0
                 && (w.remaining > 0
                     || !w.extra.is_empty()
                     || w.king_at != 0
-                    || r.final_wave(n)
+                    || s.last_wave(r, n)
                     || s.step < w.start + ticks(r.climate.night.len));
             let roads = if n > 0 { s.roads(r, i, n, Some(w.direction)) } else { vec![] };
             let front = s.mode.waves[i];
@@ -110,7 +113,7 @@ impl Sim {
                     for &k in &roads {
                         arrows[k] = 3
                     }
-                } else if !r.final_wave(n) {
+                } else if !s.last_wave(r, n) {
                     let bearing = front.approach.direction.side();
                     for k in s.roads(r, i, n + 1, bearing) {
                         arrows[k] = arrows[k].max(if bearing.is_some() { 2 } else { 1 })
@@ -119,7 +122,7 @@ impl Sim {
             }
             fronts.push(
                 json!({"seat":front.seat,"wave":n,"start":w.start,"size":w.count,"title":s.title(r,n),"roads":roads,
-                "last":r.final_wave(n),"active":active,"next":next,"left":w.next.saturating_sub(s.step)}),
+                "last":s.last_wave(r,n),"active":active,"next":next,"left":w.next.saturating_sub(s.step)}),
             );
         }
         let mut paths = Vec::new();
@@ -132,6 +135,6 @@ impl Sim {
             }
         }
         let dusk = s.dusk(r).map(|(_, n)| n);
-        json!({"rows":fronts,"paths":paths,"dusk":dusk,"omens":dusk.map(|n|s.omens(r,n)).unwrap_or_default(),"endless":r.preset.endless})
+        json!({"rows":fronts,"paths":paths,"dusk":dusk,"omens":dusk.map(|n|s.omens(r,n)).unwrap_or_default(),"endless":s.endless(r)})
     }
 }

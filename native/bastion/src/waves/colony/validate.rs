@@ -10,6 +10,7 @@ impl Colony {
         s.mode.slot(id).controller == Controller::Director
             && s.mode.waves.iter().any(|w| w.seat == id)
             && self.dice.valid()
+            && self.research.valid(r, s, self.full)
             && self.casts.iter().all(|(&k, v)| known(k) && v.valid(s, id, k))
             && self.goods.iter().all(|x| (0..100_000_000).contains(x))
             && self.remainder.iter().all(|x| (0..100).contains(x))
@@ -45,7 +46,19 @@ impl Colony {
                         b.ready()
                             && (nest(b.k)
                                 && (UnitKind::WALKERS.contains(&h.kind)
-                                    || matches!(h.kind, UnitKind::RUNNER | UnitKind::FATTY))
+                                    || matches!(h.kind, UnitKind::RUNNER | UnitKind::FATTY)
+                                    || h.kind == r.colony.mutations.ram
+                                        && self.research.done.contains(&mutations::Kind::Siege)
+                                    || b.k == B::NEST
+                                        && r.colony.mutations.elders.contains(&h.kind)
+                                        && self.research.done.contains(&mutations::Kind::Hatch)
+                                        && !self.research.born.iter().any(|&(door, _)| door == b.id)
+                                        && self
+                                            .hatch
+                                            .iter()
+                                            .filter(|q| q.door == b.id && r.colony.mutations.elders.contains(&q.kind))
+                                            .count()
+                                            == 1)
                                 || r.colony.factories.iter().any(|f| f.at == b.k && f.product == h.kind))
                     })
             })

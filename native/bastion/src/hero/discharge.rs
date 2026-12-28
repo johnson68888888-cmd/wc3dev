@@ -85,7 +85,7 @@ impl Sim {
             power += d[RIME].dmg;
             chill = d[RIME].slow;
             let u = &mut self.s.units[j];
-            u.chill = u.chill.max(self.s.step + ticks(chill))
+            u.chill = u.chill.max(self.s.step + u.strains.slow(r, chill))
         }
         let mut radius = r.champion.spells[CLEAVE].ranks[0].r;
         if let Some(v) = self.s.skill(r, CLEAVE) {

@@ -13,7 +13,7 @@ impl State {
                 let Some(c) = &self.seats[id].colony else { return false };
                 c.full
                     && c.fallen
-                    && (r.preset.endless
+                    && (self.endless(r)
                         || self.difficulty < crate::waves::HELL
                             && !self
                                 .units
@@ -25,8 +25,14 @@ impl State {
 impl Sim {
     pub(crate) fn nest_lost(&mut self, r: &Rules, b: &Site) {
         let id = b.seat;
+        let endless = self.s.endless(r);
         let Some(c) = self.s.seats[id].colony.as_mut() else { return };
         c.hatch.retain(|h| h.door != b.id);
+        c.research.jobs.retain(|j| j.pool != b.id);
+        c.research.born.retain(|&(door, _)| door != b.id);
+        if b.k == B::NEST {
+            c.research.lost += 1;
+        }
         if !nest(b.k) {
             return;
         }
@@ -39,9 +45,12 @@ impl Sim {
         if c.lane.is_some_and(|l| l.0 == b.id) {
             c.lane = None
         }
-        c.fallen |=
-            r.preset.endless && b.k == B::HIVE || !self.s.sites.iter().any(|n| n.seat == id && nest(n.k) && n.hp > 0.);
-        if b.k == B::HIVE && !c.king_out && !r.preset.endless && self.s.units.len() < MAX_BODIES {
+        c.fallen |= endless && b.k == B::HIVE || !self.s.sites.iter().any(|n| n.seat == id && nest(n.k) && n.hp > 0.);
+        if b.k == B::HIVE && self.s.difficulty >= crate::waves::HELL && !endless {
+            self.hell_breach(r, id, b.p);
+            return;
+        }
+        if b.k == B::HIVE && !c.king_out && !endless && self.s.units.len() < MAX_BODIES {
             let door = b
                 .p
                 .along(b.p.aim(c.objective.unwrap_or_default()), r.buildings[b.k].width as f32 * 0.5 + r.colony.door);
@@ -55,13 +64,14 @@ impl Sim {
         let dt = r.colony.rot.tick as f32;
         let t = self.s.step;
         let soil = &r.colony.rot;
+        let growth = c.research.traits().factor(r, mutations::Kind::Giantnest);
         c.rot.retain_mut(|a| {
             if a.lost > 0 {
                 a.grown = a.size * (1. - (t - a.lost) as f32 / ticks(soil.recede) as f32);
                 return a.grown > 0.;
             }
             if t > a.since {
-                a.grown = (a.grown + dt * soil.grow).min(a.size)
+                a.grown = (a.grown + dt * soil.grow * growth).min(a.size)
             }
             true
         });
@@ -69,7 +79,7 @@ impl Sim {
         let mut totems = vec![];
         let mut alerts = vec![];
         for b in self.s.sites.iter_mut().filter(|b| b.seat == id && b.ready()) {
-            if !nest(b.k) && !active(b.p) {
+            if !nest(b.k) && r.colony.plot(b.k).is_some() && !active(b.p) {
                 b.hp -= r.buildings[b.k].hp * soil.decay * dt
             }
             if b.k == B::TOTEM && b.hp > 0. {
@@ -83,7 +93,8 @@ impl Sim {
                 alerts.push((b.p, math::square(d.alarm)))
             }
         }
-        let all_in = self.s.mode.waves.iter().zip(&self.s.waves).any(|(a, w)| a.seat == id && r.final_wave(w.number));
+        let all_in =
+            self.s.mode.waves.iter().zip(&self.s.waves).any(|(a, w)| a.seat == id && self.s.last_wave(r, w.number));
         let (reach, heal, save) = r.colony.totem;
         for u in self.s.units.iter_mut().filter(|u| u.seat == id && u.alive() && u.camp == 0) {
             u.totem = None;

@@ -56,6 +56,7 @@ func _ready()->void:
   if args.has("brief"):script_path="res://qa/brief.gd"
   if args.has("rewards"):script_path="res://qa/rewards.gd"
   if args.has("vault"):script_path="res://qa/vault.gd"
+  if args.has("chapter"):script_path="res://qa/chapter.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
   if args.has("lab"):script_path="res://lab/qa.gd"

@@ -52,6 +52,14 @@ impl Settings {
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Notice {
+    Father { stage: u8, p: P },
+    Unsealed { by_father: bool },
+    Lair { row: usize, gold: i32, up: bool, rebuilt: bool },
+    Woken { row: usize, form: usize },
+    Due { left: u32, bits: u8 },
+    Calamity { row: usize, p: P, gold: i32, born: bool },
+    March { bits: u8 },
+    Mutation { seat: SeatId, row: usize, ready: bool },
     Streak { seat: SeatId, tier: usize, kills: u32 },
     Growth { seat: SeatId, base: usize },
     Weapon { seat: SeatId, hero: usize },
@@ -109,8 +117,16 @@ impl Streak {
 impl Notice {
     pub(crate) fn visible(self, viewer: SeatId) -> bool {
         match self {
-            Self::Night { .. } => true,
-            Self::Artifact { seat, .. }
+            Self::Night { .. }
+            | Self::Woken { .. }
+            | Self::Father { .. }
+            | Self::Unsealed { .. }
+            | Self::Lair { .. }
+            | Self::Due { .. }
+            | Self::Calamity { .. }
+            | Self::March { .. } => true,
+            Self::Mutation { seat, .. }
+            | Self::Artifact { seat, .. }
             | Self::Domain { seat, .. }
             | Self::Growth { seat, .. }
             | Self::Streak { seat, .. }

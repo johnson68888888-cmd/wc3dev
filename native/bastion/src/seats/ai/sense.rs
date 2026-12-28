@@ -141,7 +141,7 @@ impl<'a> View<'a> {
         !self.g.s.mode.waves.is_empty()
             && (!self.pvp()
                 || self.g.s.waves.iter().any(|w| {
-                    !self.r.final_wave(w.number)
+                    !self.g.s.last_wave(self.r, w.number)
                         || w.remaining > 0
                         || w.king_at != 0
                         || !w.extra.is_empty()
@@ -305,7 +305,7 @@ impl<'a> View<'a> {
         self.plan.intel.iter().min_by(|a, b| cost(a).total_cmp(&cost(b)))
     }
     pub fn returning(&self) -> bool {
-        self.g.s.waves.iter().any(|w| !self.r.final_wave(w.number) && w.next.saturating_sub(self.t) < HZ * 22)
+        self.g.s.waves.iter().any(|w| !self.g.s.last_wave(self.r, w.number) && w.next.saturating_sub(self.t) < HZ * 22)
     }
     pub fn allies(&self) -> impl Iterator<Item = &Slot> {
         let s = &self.g.s;

@@ -51,6 +51,7 @@ mod tests;
 mod timing;
 #[cfg(test)]
 mod traces;
+mod unsealed;
 mod verify;
 mod view;
 mod war;

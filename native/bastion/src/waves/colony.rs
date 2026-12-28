@@ -2,6 +2,7 @@
 mod defs;
 mod layout;
 mod legion;
+pub(crate) mod mutations;
 mod orders;
 mod reports;
 mod soil;
@@ -41,6 +42,10 @@ pub struct Colony {
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     casts: std::collections::BTreeMap<u32, legion::Casting>,
     reports: Vec<reports::Report>,
+    #[serde(default, skip_serializing_if = "mutations::Research::empty")]
+    pub research: mutations::Research,
+    #[serde(skip)]
+    sighted: mutations::Counters,
     army: [f32; 4],
     pub hatch: Vec<Hatch>,
     rot: Vec<Claim>,
@@ -69,6 +74,7 @@ struct Claim {
 #[serde(tag = "act", rename_all = "snake_case")]
 pub enum Action {
     Plan,
+    Mutate { pool: u32, kind: mutations::Kind },
     Train { home: u32 },
     Grow { site: Building, p: P, home: u32 },
     Raid { final_push: bool },
@@ -101,6 +107,8 @@ impl Colony {
             worth: [0.; 4],
             casts: Default::default(),
             reports: Vec::new(),
+            research: Default::default(),
+            sighted: Default::default(),
             army: [0.; 4],
             objective: None,
             hatch: Vec::new(),
@@ -111,10 +119,17 @@ impl Colony {
             consumed: 0,
         }
     }
-    fn can_pay(&self, goods: Goods) -> bool {
+    pub(crate) fn release_all(&mut self, now: u32) {
+        self.gathering.clear();
+        for h in &mut self.hatch {
+            h.at = now;
+            h.batch = now
+        }
+    }
+    pub(crate) fn can_pay(&self, goods: Goods) -> bool {
         self.goods.iter().zip(goods).all(|(&v, c)| v >= c)
     }
-    fn pay(&mut self, goods: Goods) {
+    pub(crate) fn pay(&mut self, goods: Goods) {
         for (v, c) in self.goods.iter_mut().zip(goods) {
             *v -= c
         }
@@ -129,7 +144,10 @@ impl Colony {
         let mut cap = d.cap;
         for b in s.sites.iter().filter(|b| b.seat == id && b.ready()) {
             match b.k {
-                B::NEST | B::HIVE => gains[0] += d.flesh,
+                B::NEST => {
+                    gains[0] += (d.flesh as f32 * self.research.traits().factor(r, mutations::Kind::Giantnest)) as i32
+                }
+                B::HIVE => gains[0] += d.flesh,
                 B::FLESH => gains[0] += d.produce[0],
                 B::BONE => gains[1] += d.produce[1],
                 B::SOUL => gains[2] += d.produce[2],
@@ -153,7 +171,8 @@ impl Colony {
 impl Sim {
     // This path is only used for a real expedition, never the art stage or the mass fixture.
     pub(crate) fn found_colonies(&mut self, r: &Rules) {
-        if r.preset.horde == Horde::Off || r.preset.horde == Horde::Auto && self.s.difficulty <= 0. {
+        let endless = self.s.endless(r);
+        if !endless && (r.preset.horde == Horde::Off || r.preset.horde == Horde::Auto && self.s.difficulty <= 0.) {
             return;
         }
         for i in 0..self.s.mode.waves.len() {
@@ -162,6 +181,10 @@ impl Sim {
                 continue;
             }
             let mut c = Colony::new(r, self.s.land.seed, id);
+            if endless && !c.full {
+                c.goods = r.colony.start;
+                c.full = true;
+            }
             if c.full {
                 self.found_nests(r, id, &mut c);
                 c.full = !c.rot.is_empty();
@@ -178,11 +201,14 @@ impl Sim {
         for i in 0..self.s.mode.waves.len() {
             let id = self.s.mode.waves[i].seat;
             let Some(mut c) = self.s.seats[id].colony.take() else { continue };
+            if !c.research.jobs.is_empty() {
+                self.incubation(id, &mut c);
+            }
             let step = self.s.step;
             let w = &self.s.waves[i];
             let warning =
-                !r.final_wave(w.number) && w.next <= step + r.wave.warn_before * HZ && c.announced <= w.number;
-            let done = r.final_wave(w.number);
+                !self.s.last_wave(r, w.number) && w.next <= step + r.wave.warn_before * HZ && c.announced <= w.number;
+            let done = self.s.last_wave(r, w.number);
             let think = step >= c.next;
             if think {
                 if !c.casts.is_empty() {
@@ -212,7 +238,7 @@ impl Sim {
             if warning {
                 let _ = self.direct_horde(r, id, Action::Plan);
                 if build {
-                    let final_push = r.final_wave(self.s.waves[i].number + 1);
+                    let final_push = self.s.last_wave(r, self.s.waves[i].number + 1);
                     let _ = self.direct_horde(r, id, Action::Raid { final_push });
                 }
             } else if surge {
@@ -232,7 +258,8 @@ impl Sim {
         let mut c = self.s.seats[id].colony.take().ok_or("该席位没有统帅")?;
         let result = match cmd {
             Action::Plan => self.plan_side(r, i, &mut c),
-            _ if !c.full || c.fallen || r.final_wave(self.s.waves[i].number) => Err("尸巢不再扩张"),
+            Action::Mutate { pool, kind } => self.start_strain(r, &mut c, pool, kind),
+            _ if !c.full || c.fallen || self.s.last_wave(r, self.s.waves[i].number) => Err("尸巢不再扩张"),
             Action::Train { home } => self.reinforce(r, &mut c, home),
             Action::Grow { site, p, home } => self.raise_site(r, &mut c, site, p, home),
             Action::Raid { final_push } => self.buy_party(r, &mut c, None, final_push),

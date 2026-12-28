@@ -162,7 +162,8 @@ func plight_row(good:Array,bad:Array)->void:
   if p[0] is Array:tile(p[0][0],p[0][1],p[0][2],p[0][3],box)
   elif p[0] is String:
    draw_rect(box,WELL)
-   mark(p[0],box.grow(-2.),INK)
+   if ART.has(p[0]):icon(p[0],box)
+   else:mark(p[0],box.grow(-2.),INK)
   else:skill_art(int(p[0])/5,int(p[0])%5,box,true)
   rim(box.grow(1.),[Color("#b0473a"),Color.WHITE,Color("#5f9c4a"),GOLD][int(p[4])+1],2.)
   var help:={"t":p[1],"lines":[p[2]]}
@@ -286,7 +287,7 @@ func idle_card()->void:
  var men:="%d 野外 · %d 驻守"%[out,inside] if inside>0 else ("%d 名可用"%out if out>0 else "暂无士兵")
  dock_row(0,"all",key_of("all"),"allsol","全选士兵",men,out>0,DIM)
  if state.company.wave:
-  var last:bool=state.wave>=rules.waves
+  var last:bool=not state.endless and state.wave>=state.waveLimit
   var gone:float=1.-clampf(state.next/(20.*(rules.first if state.wave==0 else rules.gap)),0.,1.)
   dock_row(1,"skip",key_of("skip"),"callWave","提前来袭","终波已至" if last else clock_text(state.next+19)+" 后到达",state.company.canSkip,DIM,-1. if last else gone,
    {"t":"提前来袭","key":key_of("skip"),"lines":["下一波尸潮立即进攻" if state.company.canSkip else "上一波还在进场，稍后再叫"]})
@@ -440,6 +441,9 @@ func garrison(b:Dictionary)->void:
 func enemy_card(u:Dictionary)->void:
  if u.has("building"):
   fort_card(u)
+  if u.has("study"):
+   var study:Dictionary=rules.colony.mutations.rows[u.study.row]
+   plight_row([[study.icon,study.name+" · 变异中",study.tip,u.study.left,2]],[])
   return
  var d:Dictionary=rules.units[u.k]
  var leader:bool=int(u.k) in Ids.lords or int(u.k) in Ids.woken
@@ -460,7 +464,11 @@ func enemy_card(u:Dictionary)->void:
  var bad:=[]
  if u.stun:bad.append(PLIGHTS.stun.slice(0,3)+[u.stun,-1])
  if u.fire:bad.append(PLIGHTS.burn.slice(0,3)+[u.fire,-1])
- plight_row([],bad)
+ var good:=[]
+ for row in u.get("mutations",[]):
+  var trait_row:Dictionary=rules.colony.mutations.rows[row]
+  good.append([trait_row.icon,trait_row.name+" · 永久变异",trait_row.tip,0,2])
+ plight_row(good,bad)
  rule(817,646,0,236)
  var atk:=kind_of(d.attack,ATTACKS)
  var arm:=kind_of(d.shield,ARMOURS)

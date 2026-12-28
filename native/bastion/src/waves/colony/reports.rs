@@ -8,6 +8,69 @@ pub(super) struct Report {
     pub fire: f32,
     pub worth: f32,
     pub seen: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub defense: Option<mutations::Defense>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    interest: Option<Interest>,
+}
+
+// Store what scouts saw, so a hidden demolition or tower upgrade cannot
+// change a calamity's choice until somebody visits the site again.
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+enum Interest {
+    Wall,
+    Gate,
+    Long,
+    Shrine,
+    House,
+    Work,
+    Machine,
+}
+impl Interest {
+    fn seen(r: &Rules, k: Building, spec: &Spec) -> Option<Self> {
+        use Building as B;
+        Some(match k {
+            B::WOOD | B::STONE => Self::Wall,
+            B::GATE => Self::Gate,
+            B::BARRACKS | B::HERO_ALTAR => Self::Shrine,
+            B::HOUSE => Self::House,
+            MILL | B::DOCK | WAREHOUSE => Self::Work,
+            _ if r.sky.yard.work(k).is_some() => Self::Machine,
+            _ if spec.damage > 0. && spec.range > r.unsealed.likes.range => Self::Long,
+            _ => return None,
+        })
+    }
+}
+impl Colony {
+    pub(crate) fn tastes(&self, r: &Rules, home: P, side: Option<usize>) -> [f32; 5] {
+        use Interest::*;
+        let d = &r.unsealed.likes;
+        let army = side.map_or_else(|| self.army.iter().sum::<f32>(), |i| self.army[i]) / d.army;
+        let mut v = [0., 0., army, 0., army];
+        for b in self.reports.iter().filter(|b| side.is_none_or(|i| i == bearing(home, b.p))) {
+            if b.interest == Some(Wall) {
+                v[0] += d.wall
+            } else if b.fire > 0. {
+                v[0] += d.gun;
+            }
+            if b.fire > 0. && side.is_some() {
+                v[3] -= d.quiet;
+            }
+            match b.interest {
+                Some(Long) => v[1] += d.distant,
+                Some(Shrine) => v[2] += d.shrine,
+                Some(House) => {
+                    v[2] += d.house;
+                    v[3] += d.work;
+                }
+                Some(Work) => v[3] += d.work,
+                Some(Machine) => v[4] += d.machine,
+                Some(Gate) => v[4] += d.gate,
+                _ => {}
+            }
+        }
+        v
+    }
 }
 
 fn bearing(home: P, p: P) -> usize {
@@ -25,6 +88,7 @@ impl Sim {
     pub(super) fn observe_horde(&self, r: &Rules, i: usize, c: &mut Colony) {
         let s = &self.s;
         let d = &r.colony;
+        c.sighted = Default::default();
         let n = s.alive_cities().filter(|&id| s.enemy(id)).count();
         let Some(id) = s.alive_cities().filter(|&id| s.enemy(id)).nth((s.waves[i].number as usize + i) % n.max(1))
         else {
@@ -55,6 +119,8 @@ impl Sim {
                     id: b.id,
                     p: b.p,
                     seen: s.step,
+                    defense: if c.full { mutations::Defense::from(b, spec) } else { None },
+                    interest: Interest::seen(r, b.k, spec),
                     fire: if spec.damage > 0. { spec.damage / spec.rate } else { 0. },
                     worth: (spec.gold + spec.wood) as f32,
                 });
@@ -68,6 +134,9 @@ impl Sim {
                 && !(s.seats[u.seat].leader.wind > s.step && u.hero())
                 && seen(u.pos)
             {
+                if c.full {
+                    c.sighted.count(r, u);
+                }
                 let spec = &r.units[u.k];
                 army[bearing(home, u.pos)] += if spec.damage > 0. { spec.damage / spec.rate } else { 0. };
             }

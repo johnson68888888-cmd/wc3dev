@@ -30,9 +30,12 @@ impl Sim {
             if u.burn > 0 {
                 u.burn -= 1;
                 if u.burn.is_multiple_of(ticks(r.burn.tick)) {
-                    u.damage(
+                    u.wound(
+                        r,
                         self.s.step,
-                        r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], u.armor_extra(r, t)),
+                        r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], u.armor_extra(r, t))
+                            .burning(true),
+                        false,
                         &mut self.s.events,
                     );
                     if !u.alive() || crate::war::lord(u.k) {
@@ -79,7 +82,7 @@ impl Sim {
             };
             // The final boss must reach combat before the ordinary end-of-wave passage opens.
             // A distant boss pinned by the crowd can take the same clear route on its own.
-            let delayed = u.k == KING && self.s.late_boss(r, &u);
+            let delayed = (u.k == KING || u.k == r.unsealed.hell.father) && self.s.late_boss(r, &u);
             let mut delta = if u.hold {
                 P::default()
             } else if (delayed || u.seat.in_set(closing))
@@ -250,6 +253,12 @@ impl Sim {
             if self.field.free(u.pos.offset(math::sin(yaw) * 0.5, math::cos(yaw) * 0.5)) {
                 return Some(q);
             }
+        }
+        if u.victim == 0
+            && self.s.seal.freed != 0
+            && let Some(order) = self.escort_order(r, u)
+        {
+            return order;
         }
         Some(self.field.walk(u.seat, u.pos, None))
     }

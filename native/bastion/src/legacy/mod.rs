@@ -49,9 +49,6 @@ impl Journey {
         !self.active && !self.king && self.rewound == 0
     }
     pub fn valid(&self, r: &Rules) -> bool {
-        if self.rewound != 0 {
-            return false;
-        }
         if !self.active {
             return self.tree == [0; 5] && self.tier == 0 && !self.night;
         }

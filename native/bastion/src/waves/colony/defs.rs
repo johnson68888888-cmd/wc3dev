@@ -19,6 +19,7 @@ pub struct Level {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Industry {
     pub plots: Vec<Plot>,
+    pub mutations: super::mutations::Chart,
     pub rate: [i32; 5],
     pub start: Goods,
     pub store: Goods,
@@ -145,9 +146,11 @@ impl Industry {
             B::DEPOT,
             B::STITCH,
             B::HOUND,
+            B::FORBIDDEN,
         ];
         let goods = |v: Goods| v.iter().all(|&q| (0..=10000).contains(&q));
         self.legion.valid()
+            && self.mutations.valid(r)
             && self.factories.iter().all(|p| {
                 matches!((p.at, p.product), (B::STITCH, UnitKind::STITCHED) | (B::HOUND, UnitKind::HOUND))
                     && p.attack.valid(r, p.product)

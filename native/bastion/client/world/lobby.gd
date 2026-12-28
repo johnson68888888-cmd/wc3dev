@@ -25,7 +25,6 @@ const SPAWN_KEYS=["pick","random","edge","center"]
 const SPAWN_WORDS=["开局自选","随机","边角","中央"]
 const PRESETS=["core:standard","core:builder","core:arcade","core:hardcore"]
 const CUSTOM=9
-const HELL=2.5
 const FIRST_LAND={"seed":2026,"n":256,"spawn":"pick","trees":"normal","water":"lakes","relief":"highland","biome":"temperate"}
 var sheet_maps:Array
 # The picked campaign map, or -1 for a land of the player's own. Size and trees may differ from the drawn map.
@@ -157,21 +156,20 @@ func founding(level_value:float)->Dictionary:
 
 func preset_row(key:=preset)->Dictionary:return base_rules(key)
 
-func hell()->bool:
- return game.levels[game.level].v>=HELL
-
 func law(key:String):
- if key=="waves" and hell():return maxi(12,int(rule_options.get(key,0)))
+ if key=="waves" and hell():return int(game.catalog.unsealed.hell.waves)
+ if key=="endless" and not hell():return false
+ if key=="horde" and law("endless"):return "full"
  return rule_options.get(key,preset_row()[key])
 
-# The rules page shows what the battle will use: the hell difficulty never has fewer than twelve waves.
+# The rules page displays the campaign values supplied by the core.
 func rule_value(k:String):return law(k)
 
 func changed_rules()->int:
  var n:=0
  var plain:=preset_row("core:standard")
  for key in plain:
-  if key in ["key","name","trees"] or key=="waves" and hell():continue
+  if key in ["key","name","trees"] or key=="waves" and hell() or key=="horde" and law("endless"):continue
   if law(key)!=plain[key]:n+=1
  return n+int(front<0 and own_land.trees!="normal")
 
@@ -192,7 +190,10 @@ func wanted_text()->String:
 # Everything the next battle's rule tables depend on. Saves keep it, so a land can be laid out again.
 func world_rules()->Dictionary:
  var out:=rule_options.duplicate()
- if hell():out.waves=law("waves")
+ if hell():
+  out.waves=law("waves")
+  if law("endless"):out.horde="full"
+ else:out.erase("endless")
  if region==CUSTOM:out.land=wanted()
  return {"preset":preset,"options":out}
 

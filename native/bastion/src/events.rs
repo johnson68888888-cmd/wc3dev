@@ -219,6 +219,7 @@ impl Body {
 }
 impl Site {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) {
+        let amount = self.shell.as_mut().map_or(amount, |shell| shell.ration(t, amount));
         if self.screen > t {
             self.screened += amount;
             return;

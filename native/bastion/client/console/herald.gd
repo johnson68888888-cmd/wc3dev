@@ -84,7 +84,7 @@ func tell_lords(was:Dictionary)->void:
   if a.id not in seen.waking or a.id in was.waking:continue
   var first:String=rules.units[Ids.lords[a.form]].name
   var second:String=rules.units[Ids.lord_kind(5 if a.form==1 else 6)].name
-  say("%s觉醒为%s！"%[first,second],"bad",Vector2(a.p[0],a.p[1]))
+  if state.war.mode!=0:say("%s觉醒为%s！"%[first,second],"bad",Vector2(a.p[0],a.p[1]))
   if game.world!=null and not game.world.muted:game.world.scape.cue("cue-wake",Vector3(game.world.focus.x,game.world.elevation(game.world.focus),game.world.focus.y),"room")
 
 func tell_waves(was:Dictionary)->void:
@@ -111,7 +111,7 @@ func tell_waves(was:Dictionary)->void:
    proclaim("夜幕降临 · "+tag,warning.title,kinds,"混在尸群中" if not kinds.is_empty() else "")
    say("最后的长夜降临了……" if warning.last else "夜幕降临，尸群更快更凶，视野缩小","warn")
  if was.night and not state.night:say("天亮了，趁白天清剿野怪营地","good")
- if was.king==null and state.console.king!=null:say("尸王出现了！","warn",Vector2(state.console.king.p[0],state.console.king.p[1]))
+ if was.king==null and state.console.king!=null and state.console.king.k!=rules.unsealed.hell.father:say("尸王出现了！","warn",Vector2(state.console.king.p[0],state.console.king.p[1]))
 
 func tell_forts(was:Dictionary)->void:
  for id in was.forts:

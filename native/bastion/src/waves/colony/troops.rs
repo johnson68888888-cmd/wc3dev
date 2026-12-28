@@ -9,6 +9,7 @@ impl State {
         }
         let Some(c) = self.seats[id].colony.as_mut().filter(|c| c.full && !c.fallen) else { return };
         let depots = self.sites.iter().filter(|b| b.seat == id && b.k == B::DEPOT && b.ready()).count() as i32;
+        let gain = (gain as f32 * c.research.traits().factor(r, mutations::Kind::Infection)) as i32;
         c.goods[0] = (c.goods[0] + gain).min(r.colony.cap[0] + r.colony.store[0] * depots);
     }
 }
@@ -110,6 +111,24 @@ impl Sim {
         let time = |j: usize| {
             s.step + ticks(if defend.is_some() { t.defend_gap * j as f32 } else { t.spread * j as f32 / t.max as f32 })
         };
+        let m = &d.mutations;
+        let traits = c.research.traits();
+        if defend.is_none() && traits.has(mutations::Kind::Hatch) {
+            let i = s.mode.waves.iter().position(|w| w.seat == id).unwrap();
+            let wave = c.announced.max(s.waves[i].number);
+            for &(b, _) in &nests {
+                if b.k != B::NEST
+                    || c.goods[0] < keep + m.brood
+                    || c.research.born.iter().any(|&(door, _)| door == b.id)
+                    || c.hatch.iter().any(|h| h.door == b.id && m.elders.contains(&h.kind))
+                {
+                    continue;
+                }
+                c.pay([m.brood, 0, 0]);
+                let kind = m.elders[((wave + b.id) % 2) as usize];
+                c.hatch.push(Hatch { door: b.id, at: s.step, kind, batch: s.step });
+            }
+        }
         'purchase: for j in 0..rounds {
             for &(b, pool) in &nests {
                 let roll = c.dice.unit();
@@ -118,6 +137,8 @@ impl Sim {
                     (t.cost[2], UnitKind::FATTY)
                 } else if roll < fat + t.runner {
                     (t.cost[1], UnitKind::RUNNER)
+                } else if traits.has(mutations::Kind::Siege) && roll < fat + t.runner + m.ram_share {
+                    (m.ram_cost, m.ram)
                 } else {
                     (t.cost[0], c.dice.pick(&UnitKind::WALKERS))
                 };
@@ -163,8 +184,12 @@ impl Sim {
             let h = c.hatch.remove(i);
             self.s.spawn(r, id, h.kind, q, false);
             c.sent += 1;
+            let u = self.s.units.last_mut().unwrap();
+            u.strains = c.research.traits();
+            if r.colony.mutations.elders.contains(&h.kind) {
+                c.research.born.push((h.door, u.id));
+            }
             if t < h.batch {
-                let u = self.s.units.last_mut().unwrap();
                 u.hold = true;
                 c.gathering.push((u.id, h.batch));
             }

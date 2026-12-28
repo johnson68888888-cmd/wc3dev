@@ -1,15 +1,11 @@
 # Siege status and close-up controls. No extra simulation or page-specific timers.
-extends "res://console/approach.gd"
+extends "res://war/chapter.gd"
 const GEMS=[Color("#74e2b8"),Color("#aaa7ff"),Color("#ed8292"),Color("#f6ac5f"),Color("#eb8348")]
 var follow:=-1
 # Where the hero's dock ends, so the next panel starts below it.
 var dock_low:=0.
 var clear_view:=false
 var move_notes:={}
-
-func clock_text(ticks:float)->String:
- var secs:=floori(ticks/20.)
- return "%d:%02d"%[floori(secs/60.),secs%60]
 
 func banner()->String:
  if state.war.mode==1:return "五灾同击"
@@ -22,7 +18,9 @@ func banner()->String:
  return "万军演练" if state.heavy else "孤城守卫战"
 
 func siege_bar()->void:
- if state.war.mode==0:return
+ if state.war.mode==0:
+  chapter_list(0. if state.company.watch else dock_low)
+  return
  left_side()
  var top:=maxf(50.,dock_low+4.)
  var panel:=Rect2(10,top,186,274)
@@ -160,8 +158,9 @@ func wave_info()->void:
  if close:draw_circle(c,64.,Color(EMBER,.07+.06*sin(state.step*.05*TAU)),true,-1.,true)
  draw_arc(c,66.,0.,TAU,128,Color(EMBER if close else GOLD,.8),1.4,true)
  draw_arc(c,60.,0.,TAU,128,Color(GOLD,.16),1.,true)
- tx("最终波" if last else "第 %d 波"%[state.wave+1],800,35,12,TITLE,title,true)
- tx("尸王" if last else clock_text(state.next+19),800,58,24 if last else 27,EMBER if last or close else INK,title if last else numbers,true)
+ var mark:=chapter_clock(battle)
+ tx(mark[0],800,35,12,TITLE,title,true)
+ tx(mark[1],800,58,24 if last else 27,EMBER if last or close else INK,title if last else numbers,true)
  sky_mark(Vector2(786,82))
  tx("夜晚" if state.night else "白天",795,82,11,BLUE if state.night else DIM)
  note("block",Rect2(735,0,130,120),[march_note(0,day_note().slice(1))])

@@ -212,7 +212,7 @@ fn texture_bytes_are_checked_before_becoming_visible() {
 }
 
 #[test]
-fn four_presets_are_complete_and_only_seven_rules_have_player_overrides() {
+fn four_presets_are_complete_and_seven_rules_and_endless_have_player_overrides() {
     let dir = Folder::new("profiles");
     let c = dir.game();
     assert_eq!(c.presets.len(), 4);
@@ -247,8 +247,8 @@ fn four_presets_are_complete_and_only_seven_rules_have_player_overrides() {
         assert_eq!(p.night_len, 1.);
     }
     let keys = serde_json::to_value(profile::Options::default()).unwrap();
-    assert_eq!(keys.as_object().unwrap().len(), 7);
-    for key in ["waves", "firstWave", "incomeMul", "zombieHp", "lootRate", "horde", "allies"] {
+    assert_eq!(keys.as_object().unwrap().len(), 8);
+    for key in ["waves", "firstWave", "incomeMul", "zombieHp", "lootRate", "horde", "allies", "endless"] {
         assert!(keys.get(key).is_some())
     }
     assert!(serde_json::from_value::<profile::Options>(json!({"startGold":0})).is_err());

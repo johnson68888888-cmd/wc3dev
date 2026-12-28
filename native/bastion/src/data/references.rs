@@ -3,6 +3,9 @@ use super::*;
 use crate::model::ticks;
 impl Tables {
     pub(super) fn references(&self, r: &Rules) -> Result<(), String> {
+        if !r.unsealed.valid(r) {
+            return Err(format!("{} 终章、波次或灾巢定义无效", self.get("rules", "core:unsealed")?.file));
+        }
         if !r.legacy.valid(r) {
             return Err(format!("{} 传承或试炼参数无效", self.get("rules", "core:legacy")?.file));
         }

@@ -274,6 +274,7 @@ pub struct Rules {
     pub region: crate::world::defs::Clime,
     pub stores: crate::gear::defs::Stores,
     pub war: crate::war::defs::Council,
+    pub unsealed: crate::unsealed::defs::Chapter,
     pub climate: crate::climate::defs::Climate,
     pub studies: crate::research::defs::Academies,
     pub designs: Table<Building, Vec<Spec>>,
@@ -316,9 +317,10 @@ impl Rules {
         }
         Ok(())
     }
-    pub fn damage(&self, power: f32, attack: DamageKind, victim: &Spec, extra: f32) -> f32 {
+    pub fn damage(&self, power: f32, attack: DamageKind, victim: &Spec, extra: f32) -> crate::waves::colony::mutations::Hit {
         let a = victim.armor + extra;
         let effective = a.min(self.soft.at) + (a - self.soft.at).max(0.) * self.soft.rate;
-        power * self.matrix[attack.index()][victim.shield.index()] / (1. + effective * self.armor_k)
+        let power = power * self.matrix[attack.index()][victim.shield.index()] / (1. + effective * self.armor_k);
+        crate::waves::colony::mutations::Hit::new(power, attack)
     }
 }

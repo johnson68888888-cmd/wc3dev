@@ -72,7 +72,7 @@ fn siege_engines_hit_once_on_arrival_even_at_the_edge_and_spare_friends() {
         }
         for b in &g.s.sites {
             let d = &r.buildings[b.k];
-            let harm = if b.seat == FOE && b.k != CC { r.damage(m.damage, m.attack, d, 0.) } else { 0. };
+            let harm = if b.seat == FOE && b.k != CC { r.damage(m.damage, m.attack, d, 0.).power } else { 0. };
             assert_eq!(b.hp, d.hp - harm, "{weapon:?} {:?}", b.k)
         }
     }

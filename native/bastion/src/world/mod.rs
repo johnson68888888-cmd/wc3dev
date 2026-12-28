@@ -87,6 +87,9 @@ impl Board {
         let h = &self.corner;
         (h[i] + (h[i + 1] - h[i]) * a) * (1. - b) + (h[i + m] + (h[i + m + 1] - h[i + m]) * a) * b
     }
+    pub(crate) fn domain_cell(&self, p: P) -> bool {
+        self.zones[p.local(self.n)] != 0
+    }
     pub fn buildable(&self, i: usize, h: f32) -> bool {
         let p = P::center(i);
         if !p.in_grid(self.n) || self.tile(p)[2] & RESERVED != 0 {

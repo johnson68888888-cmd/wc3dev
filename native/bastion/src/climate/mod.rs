@@ -24,7 +24,7 @@ pub struct Flame {
 impl State {
     pub fn night(&self, r: &Rules) -> bool {
         self.waves.iter().any(|w| {
-            r.final_wave(w.number)
+            self.last_wave(r, w.number)
                 || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))
                 || r.preset.day_cycle.is_none() && w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
         })

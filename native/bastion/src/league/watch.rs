@@ -137,7 +137,7 @@ impl Watch {
             .collect::<Vec<_>>();
         let mut survivors = Vec::new();
         let mut active = 0;
-        if !s.mode.waves.is_empty() && s.waves.iter().all(|w| r.final_wave(w.number) && w.remaining == 0) {
+        if !s.mode.waves.is_empty() && s.waves.iter().all(|w| s.last_wave(r, w.number) && w.remaining == 0) {
             for u in s.units.iter().filter(|u| !u.seat.in_set(s.teams.bases) && u.alive() && !u.asleep && u.camp == 0) {
                 active += 1;
                 if survivors.len() < 16 || u.k == KING {

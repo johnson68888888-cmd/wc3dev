@@ -8,7 +8,7 @@ impl Sim {
         let d = &r.colony;
         let src = s.mode.waves[i];
         let w = &s.waves[i];
-        if c.announced > w.number || r.final_wave(w.number) || w.next > s.step + r.wave.warn_before * HZ {
+        if c.announced > w.number || s.last_wave(r, w.number) || w.next > s.step + r.wave.warn_before * HZ {
             return Err("未到预警时间");
         }
         c.objective.ok_or("没有攻击目标")?;
@@ -126,6 +126,14 @@ impl Sim {
             }
         }
         let tier = r.horde_tier(s.difficulty);
+        if s.endless(r)
+            && w.number >= s.wave_limit(r)
+            && count(B::FORBIDDEN) == 0
+            && can(B::FORBIDDEN)
+            && let Some(order) = homes.iter().find_map(|h| lot(h, B::FORBIDDEN))
+        {
+            return Some(order);
+        }
         let reserve = if d.rate[tier] < 100 { d.campaign_reserve[tier] } else { d.stock[tier] };
         if c.goods[0] >= 2 * d.reserve
             && count(B::DEPOT) == 0
@@ -174,6 +182,7 @@ impl Sim {
         if let Some(cmd) = self.growth(r, i) {
             let _ = self.direct_horde(r, id, cmd);
         }
+        self.adapt(r, i);
         if let Some(home) = self
             .s
             .sites

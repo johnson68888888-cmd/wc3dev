@@ -136,10 +136,14 @@ impl Sim {
             .map(|(g, c)| json!([g.home.0, g.home.1, c.tier, c.boss]))
             .collect()
     }
-    /// The plague king while the player can see him.
-    fn king(&self) -> Value {
-        let king =
-            self.s.units.iter().find(|u| u.k == KING && u.alive() && self.s.enemy(u.seat) && self.s.player_visible(u));
+    /// A visible siege sovereign. The board tracks their independent clocks.
+    fn king(&self, r: &Rules) -> Value {
+        let king = self.s.units.iter().find(|u| {
+            (u.k == KING || u.k == r.unsealed.hell.father)
+                && u.alive()
+                && self.s.enemy(u.seat)
+                && self.s.player_visible(u)
+        });
         king.map_or(Value::Null, |u| json!({"id":u.id,"k":u.k,"hp":u.hp,"max":u.max,"p":u.pos}))
     }
     fn damage_bill(&self, r: &Rules, selected: bool) -> [i32; 5] {
@@ -200,10 +204,10 @@ impl Sim {
     }
     pub(super) fn console(&self, r: &Rules, m: &Muster) -> Value {
         let s = &self.s;
-        let next = (!s.waves.is_empty() && !r.final_wave(s.phase().number))
+        let next = (!s.waves.is_empty() && !s.last_wave(r, s.phase().number))
             .then(|| self.wave_size(r, 0, s.phase().number + 1));
         json!({"parties":self.parties(r,m),"wind":self.weather(r),"realms":self.realms(r),"packs":self.packs(r),
-            "fronts":self.fronts(r),"streak":s.seats[s.acting].streak.summary(r,s.step),"workshops":self.workshops(r),"bill":self.damage_bill(r,false),"selectedBill":self.damage_bill(r,true),"coming":next,"king":self.king()})
+            "fronts":self.fronts(r),"streak":s.seats[s.acting].streak.summary(r,s.step),"workshops":self.workshops(r),"bill":self.damage_bill(r,false),"selectedBill":self.damage_bill(r,true),"coming":next,"king":self.king(r)})
     }
 }
 #[cfg(test)]

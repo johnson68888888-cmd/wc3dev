@@ -16,6 +16,41 @@ pub struct Ruleset {
     pub trials: Trials,
     pub achievements: Vec<Milestone>,
     pub codex: Codex,
+    pub score: Score,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Score {
+    win: f64,
+    progress: f64,
+    base: f64,
+    leak: f64,
+    fallen: f64,
+    pub last: u32,
+    grades: Vec<(String, u8)>,
+}
+impl Score {
+    fn valid(&self) -> bool {
+        (1..=100).contains(&self.last)
+            && [self.win, self.progress, self.base, self.leak, self.fallen]
+                .into_iter()
+                .all(|v| (0.0..=100.).contains(&v))
+            && self.grades.last().is_some_and(|g| g.1 == 0)
+            && self.grades.iter().all(|g| g.1 <= 100 && !g.0.is_empty())
+            && self.grades.windows(2).all(|a| a[0].1 > a[1].1)
+    }
+    pub fn grade(&self, value: u8) -> &str {
+        self.grades.iter().find(|g| value >= g.1).map_or("", |g| &g.0)
+    }
+    pub(crate) fn tally(&self, wave: u32, limit: u32, won: bool, leaks: &[u32], deaths: u32) -> u8 {
+        let lost = leaks.iter().copied().map(u64::from).sum::<u64>();
+        let earned = if won { self.win } else { 0. };
+        let total = earned + self.progress * f64::from(wave.min(limit)) / f64::from(limit.max(1)) + self.base
+            - self.leak * lost as f64
+            - self.fallen * f64::from(deaths);
+        crate::math::double::round(total.clamp(0., 100.)) as u8
+    }
 }
 
 #[derive(Deserialize)]
@@ -87,6 +122,7 @@ impl Ruleset {
         r.stores.affixes.iter().all(|a| a.step.is_finite() && a.step > 0.)
             && r.stores.roll.lv_base > 0.
             && r.stores.roll.lv_step >= 0.
+            && self.score.valid()
             && self.kills > 0
             && [self.per_night, self.per_kills, self.boss, self.win, self.codex.reward]
                 .into_iter()

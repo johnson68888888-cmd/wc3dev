@@ -250,7 +250,13 @@ kind!(Building,
 "core:rail-lance",
 "core:rain-battery",
 "core:siege-launcher",
-"core:dragon-wrath"
+"core:dragon-wrath",
+"core:calamityCitadel",
+"core:calamityAbyss",
+"core:calamityCourt",
+"core:calamityWarren",
+"core:calamityFurnace",
+"core:T03"
 ],
 {
 CC:"core:cc",
@@ -283,7 +289,8 @@ BONE:"core:R02",
 SOUL:"core:R03",
 DEPOT:"core:R04",
 STITCH:"core:S01",
-HOUND:"core:S03"
+HOUND:"core:S03",
+FORBIDDEN:"core:T03"
 });
 kind!(DamageKind,
  attacks,
