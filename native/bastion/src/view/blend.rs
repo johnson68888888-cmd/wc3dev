@@ -1,7 +1,7 @@
 //! Clips flow into one another. A body that changes its clip keeps the frame it leaves for two or three steps, and the
 //! shader (actor.gdshader) lets go of it. One small number beside the matrix carries that frame, so a row stays as long
 //! as it was. In a crowd of thousands nobody sees the change: there only the heroes are followed.
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 /// Up to this many bodies everybody is followed.
 const CROWD: usize = 1500;
 /// Small enough to leave the matrix as good as untouched.
@@ -18,7 +18,7 @@ struct Last {
 }
 #[derive(Default)]
 pub struct Blend {
-    all: HashMap<u32, Last>,
+    all: BTreeMap<u32, Last>,
     everybody: bool,
 }
 /// Past the four common clips a hero's skills have twenty frames each. Others go on in clips of their own length.

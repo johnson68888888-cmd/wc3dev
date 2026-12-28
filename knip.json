@@ -4,7 +4,7 @@
       "entry": [
         "scripts/test-bundle-hook.ts",
         "native/bastion/tools/{atlas,art,stage,lands,league,percentiles,skill-reel}.mjs",
-        "native/bastion/tools/{arcane,calamity,chest,colony,court,deeds,doom,faces,glyphs,ground,horde,lab,mechs,props,quiet,sky,spires,works}.mjs",
+        "native/bastion/tools/{arcane,arms,calamity,chest,colony,court,deeds,doom,faces,glyphs,ground,horde,lab,mechs,props,quiet,sky,spires,works}.mjs",
         "experiments/godot-siege/{assets,colony,encounter,exclusive,measure,movie,prepare,stream,verify,web,web-build}.mjs"
       ]
     },
