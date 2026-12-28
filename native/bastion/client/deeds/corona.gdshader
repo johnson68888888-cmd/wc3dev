@@ -4,7 +4,11 @@ render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vert
 #include "res://deeds/swell.gdshaderinc"
 uniform vec3 life;
 uniform vec4 seat;
-void vertex(){VERTEX=(VIEW_MATRIX*vec4(seat.xyz,1.)).xyz+vec3(VERTEX.xy*seat.w,0.);}
+// Drawn nearer to the eye and smaller by as much, so that the ground does not cut it off.
+void vertex(){
+ vec3 at=(VIEW_MATRIX*vec4(seat.xyz,1.)).xyz;
+ VERTEX=(at+vec3(VERTEX.xy*seat.w,0.))*(1.-min(seat.w/length(at),.6));
+}
 void fragment(){
  vec2 p=UV*2.-1.;
  float d=length(p),t=life.x;

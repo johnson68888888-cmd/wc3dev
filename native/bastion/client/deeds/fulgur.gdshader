@@ -3,19 +3,14 @@
 shader_type spatial;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/cut.gdshaderinc"
-varying vec3 own;
-varying vec3 look;
+#include "res://deeds/gaze.gdshaderinc"
 varying flat vec2 fx;
-varying flat mat3 turn;
 void vertex(){
  fx=INSTANCE_CUSTOM.xw;
  vec3 d=normalize(VERTEX);
  own=d*tooth_at(d,fx.y);
  VERTEX=own*.8;
- vec3 size=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
- turn=mat3(MODEL_MATRIX[0].xyz/size.x/size.x,MODEL_MATRIX[1].xyz/size.y/size.y,MODEL_MATRIX[2].xyz/size.z/size.z);
- vec3 at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
- look=transpose(mat3(MODEL_MATRIX[0].xyz/size.x,MODEL_MATRIX[1].xyz/size.y,MODEL_MATRIX[2].xyz/size.z))*(at-CAMERA_POSITION_WORLD);
+ GAZE;
 }
 // A bolt up the middle at this depth, with its branches.
 float bolt(vec3 p){

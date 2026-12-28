@@ -45,6 +45,7 @@ pub fn coldfan(s: &mut Storm, n: &Mark, a: f32) {
         let (dx, dz) = (n.yaw + (d2 - 0.5) * 1.2).sin_cos();
         let far = 0.6 + n.size * (1. - (1. - u) * (1. - u));
         let p = [n.p[0] + dx * far, y + 1.2 - 0.7 * u + d1 * 0.5, n.p[2] + dz * far];
+        s.from(0., 0., 7);
         s.ice(Ice::Shard, p, [dx, -0.1, dz], a * 14., 0.7, 0.3, 1.2, 0.);
         if k % 2 == 1 {
             s.puff(add(p, [0., -0.3, 0.]), 1.6 + u, n.seed + k, u, [0.45, 0.55, 0.66])
