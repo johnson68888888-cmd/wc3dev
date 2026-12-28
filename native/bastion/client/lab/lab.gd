@@ -3,6 +3,9 @@
 # stays in the list, marked, and the counts at the top come from that list.
 extends "res://ui/parts.gd"
 const Scenery=preload("res://frontier/scenery.gd")
+const House=preload("res://colony/house.gd")
+# Where the towers of the camp aim, one shot after another, as a share of their reach and an angle.
+const TARGETS=[[.55,.5],[.62,-.45],[.5,.1]]
 const LEFT=176.
 const DOING=[["idle","待机"],["walk","移动"],["attack","普攻"],["hurt","受击"],["die","死亡"]]
 const MISSING=Color("#c9764f")
@@ -86,6 +89,12 @@ func monument()->void:
  if stand:
   stand.queue_free()
   stand=null
+ if seen().has("colony"):
+  stand=House.new()
+  game.world.add_child(stand)
+  stand.raise(game.world,seen().colony,Vector2.ZERO)
+  toil()
+  return
  if not seen().has("land"):return
  for map in catalog.maps:
   if "core:"+str(map.id).trim_prefix("core:")!=seen().land[0]:continue
@@ -101,6 +110,27 @@ func monument()->void:
    stand.masts[0][0].show()
    return
 
+# What a building of the camp can be told to do.
+func chores()->Array:
+ var id:String=seen().get("colony","")
+ if id=="D02":return [["idle","关门"],["work","开门"]]
+ if id in ["D03","D04","D05"]:return [["idle","待命"],["work","攻击"]]
+ return [["idle","待机"],["work","生产"]] if id.length()==3 and id!="pit" and id[0]!="D" else []
+
+func toil()->void:
+ stand.busy=play=="work"
+ stand.open=play=="work"
+ stand.target=null
+
+func train()->void:
+ if not stand.row.has("shot"):return
+ if play!="work":
+  stand.target=null
+  return
+ var goal:Array=TARGETS[stand.fired%TARGETS.size()]
+ var p:=Vector2(sin(goal[1]),cos(goal[1]))*float(goal[0])*float(stand.row.shot.range)
+ stand.target=Vector3(p.x,game.world.elevation(p),p.y)
+
 func stature()->float:
  var d:=seen()
  if d.has("unit"):return unit().height*float(unit().scale[0])
@@ -109,8 +139,9 @@ func stature()->float:
 
 func bounds()->AABB:
  var box:=AABB()
- for m:MeshInstance3D in stand.figures[0].find_children("*","MeshInstance3D",true,false):
-  if m.mesh:box=box.merge(stand.figures[0].global_transform.affine_inverse()*m.global_transform*m.get_aabb())
+ var from:Node3D=stand if seen().has("colony") else stand.figures[0]
+ for m:MeshInstance3D in from.find_children("*","MeshInstance3D",true,false):
+  if m.mesh and m.visible:box=box.merge(Transform3D(Basis(),-from.global_position)*m.global_transform*m.get_aabb())
  return box
 
 # Blows are seen from the side, with the fighter and its targets in the picture.
@@ -118,7 +149,8 @@ func look()->void:
  var h:=stature()
  var duel:=play in ["attack","cast"]
  var gap:=reach() if duel else 0.
- var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7 if duel else 0.)+(2. if seen().has("unit") else 4.5),4.,95.)
+ if seen().has("colony") and stand.row.has("shot") and play=="work":gap=stand.row.shot.range*.55
+ var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7)+(2. if seen().has("unit") else 4.5),4.,95.)
  var ahead:=gap*.45-h*.12
  # The greatest fill far more ground than they stand on.
  if duel and h>7.:
@@ -139,7 +171,9 @@ func reach()->float:
  return minf(most,40.)
 
 func _process(_dt:float)->void:
- if stand:stand.animate(game.world.current.get("step",0)*.05 if game.world.current else 0.)
+ if stand and game.world.current:
+  if seen().has("colony"):train()
+  stand.animate(maxf(0.,game.world.current.step-game.world.rewind)*.05)
  if not bare:queue_redraw()
 
 # Chips from left to right, on as many rows as they need. Returns the lower edge.
@@ -229,6 +263,7 @@ func console(x:float,room:float)->void:
   acts.append(["worn","残血",worn])
   var k:int=request().site
   for i in catalog.designs[k].size()+1 if not catalog.designs[k].is_empty() else 0:acts.append(["level%d"%i,"%d 级"%(i+1),level==i])
+ for a in chores():acts.append(["chore:"+a[0],a[1],play==a[0]])
  var line_y:=foot-32.
  if d.has("moves"):
   for i in d.moves.size():
@@ -261,6 +296,10 @@ func act(id:String)->void:
   play=id.trim_prefix("do:")
   worn=false
   stage()
+ elif id.begins_with("chore:"):
+  play=id.trim_prefix("chore:")
+  toil()
+  look()
  elif id.begins_with("move"):
   slot=int(seen().moves[int(id.trim_prefix("move"))].slot)
   play="attack" if slot<0 else "cast"

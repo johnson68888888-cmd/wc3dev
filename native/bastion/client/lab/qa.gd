@@ -25,6 +25,9 @@ func opening()->float:
   await get_tree().process_frame
  return world.current.step*.05
 
+func world_time()->float:
+ return game.world.current.step*.05
+
 func run(host,path:String)->void:
  game=host
  folder=path
@@ -60,6 +63,12 @@ func run(host,path:String)->void:
     var id:String="%s-%d-%d"%[lab.book[p].id,g,i]
     await wait(.5)
     await shot(id)
+    if args.has("acts") and lab.chores().size():
+     lab.act("chore:work")
+     var start:float=world_time()
+     for b in beats if beats.size() else [2.]:
+      while world_time()-start<b:await get_tree().process_frame
+      await shot("%s-move1-%03d"%[id,int(b*100)])
     if not args.has("acts") or not d.has("unit"):continue
     var plays:=[["do:walk",1.6],["do:attack",2.2],["do:die",2.6]]
     for m in d.get("moves",[]).size():

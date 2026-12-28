@@ -773,39 +773,39 @@
     "items": [
      {
       "name": "骸骨城墙",
-      "missing": true
+      "colony": "D01"
      },
      {
       "name": "血肉城门",
-      "missing": true
+      "colony": "D02"
      },
      {
       "name": "瘟疫喷射塔",
-      "missing": true
+      "colony": "D03"
      },
      {
       "name": "灵魂束缚塔",
-      "missing": true
+      "colony": "D04"
      },
      {
       "name": "巨骸投射塔",
-      "missing": true
+      "colony": "D05"
      },
      {
       "name": "骨刺塔",
-      "missing": true
+      "colony": "spike"
      },
      {
       "name": "嚎叫图腾",
-      "missing": true
+      "colony": "totem"
      },
      {
       "name": "尸坑",
-      "missing": true
+      "colony": "pit"
      },
      {
       "name": "孵化池",
-      "missing": true
+      "colony": "pool"
      }
     ]
    },
@@ -814,7 +814,7 @@
     "items": [
      {
       "name": "拼尸作坊",
-      "missing": true,
+      "colony": "S01",
       "moves": [
        {
         "name": "挥击",
@@ -829,7 +829,7 @@
      },
      {
       "name": "兽骨缝棚",
-      "missing": true,
+      "colony": "S03",
       "moves": [
        {
         "name": "撕咬",
@@ -844,7 +844,7 @@
      },
      {
       "name": "双生孵床",
-      "missing": true,
+      "colony": "S05",
       "moves": [
        {
         "name": "重击",
@@ -859,7 +859,7 @@
      },
      {
       "name": "铸骨熔炉",
-      "missing": true,
+      "colony": "B01",
       "moves": [
        {
         "name": "重拳",
@@ -874,7 +874,7 @@
      },
      {
       "name": "瘟疫酿坊",
-      "missing": true,
+      "colony": "B02",
       "moves": [
        {
         "name": "抛射",
@@ -889,7 +889,7 @@
      },
      {
       "name": "丧钟楼",
-      "missing": true,
+      "colony": "B03",
       "moves": [
        {
         "name": "掠击",
@@ -904,7 +904,7 @@
      },
      {
       "name": "地喉井",
-      "missing": true,
+      "colony": "B04",
       "moves": [
        {
         "name": "夹击",
@@ -919,7 +919,7 @@
      },
      {
       "name": "缝尸工坊",
-      "missing": true,
+      "colony": "B05",
       "moves": [
        {
         "name": "飞针",
@@ -934,7 +934,7 @@
      },
      {
       "name": "引魂灯塔",
-      "missing": true,
+      "colony": "B06",
       "moves": [
        {
         "name": "魂火",
@@ -949,7 +949,7 @@
      },
      {
       "name": "铆骨重铸场",
-      "missing": true,
+      "colony": "E01",
       "moves": [
        {
         "name": "横劈",
@@ -974,7 +974,7 @@
      },
      {
       "name": "猎骸囚笼",
-      "missing": true,
+      "colony": "E03",
       "moves": [
        {
         "name": "扑咬",
@@ -999,7 +999,7 @@
      },
      {
       "name": "哀鸣风琴塔",
-      "missing": true,
+      "colony": "E05",
       "moves": [
        {
         "name": "音刃",
@@ -1029,47 +1029,47 @@
     "items": [
      {
       "name": "腐肉培养场",
-      "missing": true
+      "colony": "R01"
      },
      {
       "name": "白骨采掘场",
-      "missing": true
+      "colony": "R02"
      },
      {
       "name": "灵魂收割塔",
-      "missing": true
+      "colony": "R03"
      },
      {
       "name": "血肉储藏窟",
-      "missing": true
+      "colony": "R04"
      },
      {
       "name": "尸骸回收场",
-      "missing": true
+      "colony": "R05"
      },
      {
       "name": "腐土之心",
-      "missing": true
+      "colony": "R06"
      },
      {
       "name": "黑血研究所",
-      "missing": true
+      "colony": "T01"
      },
      {
       "name": "骸骨锻造厂",
-      "missing": true
+      "colony": "T02"
      },
      {
       "name": "禁忌祭坛",
-      "missing": true
+      "colony": "T03"
      },
      {
       "name": "尸潮号令台",
-      "missing": true
+      "colony": "T04"
      },
      {
       "name": "深渊传送门",
-      "missing": true
+      "colony": "T05"
      }
     ]
    },
@@ -1078,7 +1078,7 @@
     "items": [
      {
       "name": "万骸王庭",
-      "missing": true,
+      "colony": "F01",
       "moves": [
        {
         "name": "王锤重击",
@@ -1103,7 +1103,7 @@
      },
      {
       "name": "血茧圣殿",
-      "missing": true,
+      "colony": "F03",
       "moves": [
        {
         "name": "血丝刺",
@@ -1128,15 +1128,15 @@
      },
      {
       "name": "主巢",
-      "missing": true
+      "colony": "hive"
      },
      {
       "name": "尸巢",
-      "missing": true
+      "colony": "nest"
      },
      {
       "name": "葬龙大墓",
-      "missing": true,
+      "colony": "F05",
       "moves": [
        {
         "name": "噬魂撕咬",
@@ -1161,7 +1161,7 @@
      },
      {
       "name": "断枷地牢",
-      "missing": true,
+      "colony": "F07",
       "moves": [
        {
         "name": "狱主重拳",

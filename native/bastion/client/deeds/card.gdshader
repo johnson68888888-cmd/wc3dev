@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
-// 0 vapour, 1 a drop, 2 light, 3 soot that still burns inside, 4 a spark.
+// 0 vapour, 1 a drop, 2 light, 3 soot that still burns inside, 4 a spark, 5 a torn strand of soul, 6 dust that stands.
 uniform int kind;
 uniform float clock;
 uniform sampler2D behind:hint_depth_texture,filter_nearest,repeat_disable;
@@ -23,7 +23,7 @@ void vertex(){
   up=way;
   right=normalize(cross(way,CAMERA_POSITION_WORLD-p));
  }
- VERTEX=(VIEW_MATRIX*vec4(p+right*VERTEX.x*wide+up*VERTEX.y*tall,1.)).xyz;
+ VERTEX=(VIEW_MATRIX*vec4(p+right*VERTEX.x*wide+up*(VERTEX.y+(kind==6?.5:0.))*tall,1.)).xyz;
 }
 void fragment(){
  vec2 uv=vec2(UV.x,1.-UV.y);
@@ -61,6 +61,25 @@ void fragment(){
   float d=length(p);
   ALBEDO=tint.rgb*(pow(max(1.-d,0.),2.2+broad)*mix(1.,.62,broad)+ebb(.42,0.,d)*mix(1.,.16,broad));
   ALPHA=0.;
+ }else if(kind==5){
+  float flow=uv.y*2.1-clock*1.7;
+  float bend=surge(vec3(seed,flow*.9,seed+clock*.25));
+  float fine=swell(vec3(p.x*2.4+seed,flow*2.2,seed-clock*.5));
+  float show=smoothstep(0.,.3,uv.y)*ebb(1.,.62,uv.y)*ebb(1.,.7,abs(p.x))*u;
+  float off=p.x+bend*.75;
+  float veil=smoothstep(0.,1.1,1.-abs(off)*1.5+fine*.35);
+  float twist=bend*1.6+flow*1.4+seed;
+  float line=ebb(.34,0.,abs(off-sin(twist)*.24)+fine*.09)+ebb(.26,0.,abs(off+cos(twist)*.3)+fine*.1)*.6;
+  ALBEDO=(tint.rgb*(veil*.75+line*line*.7)+vec3(.028,.026,.036)*line*line)*show;
+  ALPHA=veil*.5*show;
+ }else if(kind==6){
+  float n=surge(vec3(p.x*1.4+seed,uv.y*1.2-u*1.6,seed+clock*.12));
+  float lump=surge(vec3(p.x*3.1-seed,uv.y*2.6-u*2.2,seed));
+  float side=1.-abs(p.x+n*.42)/(uv.y*.42+.4);
+  float body=smoothstep(.02,.62,side+n*.7+lump*.35-u*.35);
+  float a=body*ebb(1.,.8,abs(p.x))*ebb(.98,.3,uv.y+n*.22)*smoothstep(0.,.2,uv.y-p.x*p.x*.3+n*.12)*ebb(1.,.34,u)*.74;
+  ALBEDO=tint.rgb*max(lump*.85-p.x*.22+uv.y*.28+.72,.25)*dim(.34)*a;
+  ALPHA=a;
  }else{
   ALBEDO=tint.rgb*pow(max(1.-length(p),0.),2.4);
   ALPHA=0.;
