@@ -5,7 +5,6 @@ const Impact=preload("res://skills/impact.gd")
 const Debris=preload("res://skills/debris.gd")
 const Bolt=preload("res://skills/leader.gd")
 const Stroke=preload("res://skills/return_stroke.gd")
-const Wake=preload("res://skills/wake.gd")
 const Blade=preload("res://hero/blade/blade.gd")
 const Spin=preload("res://hero/blade/spin.gd")
 const Iron=preload("res://hero/iron/iron.gd")
@@ -16,16 +15,10 @@ const ARC=Impact.ARC
 const DUSTY=6
 const GOLD=Color(1.,1.12,.94)
 const EMBER=Color(1.2,1.24,.3)
-const BLOOD=Color(1.42,.3,.12)
-const CRIMSON=Color(1.12,.36,.3)
-const WIND=Color(.86,.97,1.02)
 const FROST=Color(.52,.98,1.24)
 ## Seconds between two drops of the fire rain, and between two turns of the whirling blade.
 const DROP=.31
-const TURN=.21
 const FLIGHT=.16
-const RUSH=.2
-const INK=1.15
 var spin:=Spin.new()
 var iron:=Iron.new()
 
@@ -85,20 +78,8 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
   "pierce":pierce(p,q,r,t)
   "flare":flare(p,q,r,t,life)
   "dawn":dawn(q,r,t)
-  "stomp":quake(q,r,t,1.)
-  "echo":quake(q,r,t,.62)
   "meteor":meteor(q,r,t)
   "thorns","pierceBoom","burst":pop(q,r,t,SUN)
-  "windwalk":gale(at,r,t)
-  "windNova":cut(q,r,t,WIND,salt%4)
-  "cleave","mirror":crescent(p,q,r,t,GOLD)
-  "bladeWave":crescent(at,q,r,t,CRIMSON)
-  "dash":dash(p,q,r,t)
-  "bladestorm":cyclone(at,r,t,life)
-  "slash":
-   Impact.radial(self,at,r*.8,r*.34,t,SUN,.42,salt)
-   Impact.spray(self,at,r*.95,r*.4,t,SUN,.6,salt)
-  "stormEnd":release(q,r,t)
   "frostnova":frost(q,r,t)
   "frostwyrm":
    frost(q,r,t)
@@ -110,7 +91,7 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
   "summon":grave(q,r,t)
   "raiseghoul","dismiss","soul":chill(q,r,t)
   "level","rise":ascend(q,r,t)
-  "ironFront","bloodFront","snowFront":front(e.key,p,q,r,t)
+  "snowFront":front(p,q,t)
   "forgeHit":Impact.radial(self,q+UP*.8,.8,.8,t,ICE if r==3 else SUN,.3,salt)
   "chain":chain(p,q,t,life)
   _:return false
@@ -265,94 +246,6 @@ func nick(q:Vector3,r:float,t:float,kind:int)->void:
  Impact.smoke(self,q,r*.6,r*.3,t,kind,.62,salt)
  Impact.glow(self,chest,r*.8,r*.7,kind,.9*exp(-t*12.),.7)
 
-## One turn of a thin blade round `q`. `plane` 0..3 picks its tilt.
-func ring(q:Vector3,r:float,a:float,hue:Color,plane:int,long:=.34,high:=.6)->void:
- var k:=fade(a,long,long+.3)
- if a<Book.SWING.x or k<=.002:return
- var old:=tint
- tint=hue
- var axis:=Basis(UP,salt*.37).scaled_local(Vector3(r,r*high,r))
- emit("wave",q,axis,Color(plane,a,salt%94,k))
- if not distant:emit("spritz",q,axis,Color(plane,a,salt%94,k))
- tint=old
-
-func cut(q:Vector3,r:float,t:float,hue:Color,plane:int)->void:
- ring(q,r*.95,t,hue,plane,.16)
- Impact.radial(self,q+UP*.4,r*.6,r*.3,t,ICE if hue==WIND else SUN,.3,salt)
-
-# A hooked cut through whoever stands at `q`, thrown on past him.
-func crescent(p:Vector3,q:Vector3,r:float,t:float,hue:Color)->void:
- var way:=Vector3(q.x-p.x,0.,q.z-p.z).normalized()
- if way==Vector3.ZERO:way=Vector3.BACK
- var side:=(way.cross(UP)+UP*(.35 if salt%2 else -.35)).normalized()
- var k:=smoothstep(-.02,.03,t)*fade(t,.08,.3)
- blade(q+UP*1.+way*r*(.2+.5*(1.-exp(-9.*t))),side,way*r*1.7,(UP+way*.4)*r*.55,r*.95,t,k,hue)
- Impact.radial(self,q+UP*.8,r*.45,r*.3,t,SUN,.28,salt)
- Impact.spray(self,q+UP*.4,r*.5,r*.35,t,SUN,.42,salt)
-
-func gale(at:Vector3,r:float,t:float)->void:
- for i in 3:ring(at,r*(.62+.2*i),t-.07*i,WIND,i,.2)
- Impact.smoke(self,at,r*.9,r*.3,t,ICE,.8,salt)
- Impact.surge(self,at,r*.9,r*.2,t,ICE,.45,salt)
- lamp(at,Impact.LIGHT[ICE],r*1.5,2.6*exp(-5.*t))
-
-func dash(p:Vector3,q:Vector3,r:float,t:float)->void:
- var long:=p.distance_to(q)
- if long>.3:
-  # The stroke stays where the brush went, then dries out.
-  var u:=clampf(t/RUSH,0.,1.)
-  var wet:=fade(t,.3,.95)
-  for i in 5:
-   var mark:float=(i+1)*Book.RUN*.2
-   var clock:=minf(u*Book.RUN,mark-.12)
-   if u*Book.RUN<mark-Book.RUN*.2 or wet<.01:continue
-   var way:=Vector3(q.x-p.x,0.,q.z-p.z).normalized()
-   var axis:=Basis(way,UP,way.cross(UP)).scaled_local(Vector3(INK,INK*.72,INK))
-   var data:=Color(1.,clock+t*.05,salt%713+i,long/INK)
-   tint=Color(1.5,1.2,1.1,wet)
-   for key in ["wake","flecks","spatter"]:emit(key,p,axis,data)
-  tint=Color.WHITE
-  for i in 6:
-   var a:=t-RUSH*(i+.5)/6.
-   var at:=on_ground(p.lerp(q,(i+.5)/6.))
-   Impact.spray(self,at,r*.9,r*.6,a,SUN,.7,salt+i)
-   Impact.smoke(self,at,r*.8,r*.3,a,DUSTY,.7,salt+i*3)
- var end:=t-RUSH*.8
- if end< -.05:return
- var way2:=p.direction_to(q)
- var side:=way2.cross(UP).normalized()
- var k:=smoothstep(-.05,.02,end)*fade(end,.08,.36)
- blade(q+UP*1.1,(side+UP*.42).normalized(),way2*1.4,(UP-side*.42)*1.3,r*2.7,end,k*1.2,CRIMSON)
- blade(q+UP*1.1,(side-UP*.3).normalized(),way2*1.4,(UP+side*.3)*.9,r*2.3,end-.05,k*.8,GOLD)
- Impact.contact(self,q,r*1.25,end,SUN,1.4,salt,.8,.7)
- lamp(q,Impact.LIGHT[SUN],r*3.,4.6*exp(-4.*maxf(end,0.)))
-
-func cyclone(at:Vector3,r:float,t:float,life:float)->void:
- var spent:=t-life
- if spent>.5:return
- var now:=floori(minf(t,life)/TURN)
- for i in range(maxi(0,now-2),now+1):
-  salt+=17
-  ring(at,r*(.74+.12*(i%3)),t-i*TURN,BLOOD if i%3 else WIND,i%4,.1,.4)
- for i in 3:
-  var beat:=.32*(floorf(t/.32)-i)
-  if beat<0. or beat>life:continue
-  var a:=beat*8.3+i
-  var edge:=on_ground(at+Vector3(sin(a),0.,cos(a))*r*.86)
-  Impact.spray(self,edge,1.7,1.5,t-beat,SUN,.8,salt+i*31)
-  Impact.smoke(self,edge,1.5,.8,t-beat,DUSTY,.95,salt+i*17)
- lamp(at,Impact.LIGHT[SUN],r*1.7,(2.6+.8*sin(t*19.))*fade(spent,-.1,.3))
-
-func release(q:Vector3,r:float,t:float)->void:
- var k:=smoothstep(-.01,.04,t)*fade(t,.09,.42)
- for i in 4:
-  var a:=i*PI*.25+salt
-  var way:=Vector3(sin(a),.16*(i%2),cos(a)).normalized()
-  blade(q+UP*(.8+.2*i),way,Vector3(way.z,0.,-way.x)*.9,UP*1.5,r*(.7+1.1*(1.-exp(-t*9.))),t,k,CRIMSON if i%2 else GOLD)
- for i in 3:ring(q,r*(.8+.26*i+.5*(1.-exp(-t*6.))),t-.03*i,BLOOD,i+1,.2)
- quake(q,r*1.05,t,.7)
- Impact.radial(self,q,r*1.2,r*.9,t,SUN,.6,salt)
-
 func frost(q:Vector3,r:float,t:float)->void:
  Impact.contact(self,q,r*.72,t,ICE,1.5,salt,1.05,.6)
  Impact.surge(self,q,r*1.12,r*.36,t,ICE,.5,salt)
@@ -389,35 +282,17 @@ func ascend(q:Vector3,r:float,t:float)->void:
  lamp(q,Impact.LIGHT[SUN],r*2.6,3.6*exp(-2.4*t))
 
 ## The blow of a weapon at its last rank runs outwards at the pace the rules give it.
-func front(key:String,p:Vector3,q:Vector3,start:float,t:float)->void:
- var a:Dictionary=world.rules.stores.awakening[{"ironFront":1,"bloodFront":2,"snowFront":3}[key]]
+func front(p:Vector3,q:Vector3,t:float)->void:
+ var a:Dictionary=world.rules.stores.awakening[3]
  var r:float=a.r
- var reach:=minf(start+t*a.speed,r)
  var way:=Vector3(q.x-p.x,0.,q.z-p.z).normalized()
- match key:
-  "bloodFront":
-   var half:float=world.rules.stores.wave.half
-   var k:=smoothstep(-.01,.03,t)*fade(t,.16,.42)
-   var side:=way.cross(UP)
-   blade(p+way*reach+UP*.9,side,way*reach*1.5,UP*1.7,reach*sin(half)*1.1,t,k*1.2,CRIMSON)
-   blade(p+way*reach*.84+UP*.7,side,way*reach*1.3,UP,reach*sin(half)*.9,t,k*.6,GOLD)
-   for i in 3:
-    var at:=on_ground(p+way.rotated(UP,(i-1)*half*.6)*reach)
-    Impact.spray(self,at,1.1,.8,t,SUN,.6,salt+i)
-    Impact.smoke(self,at,1.,.4,t,DUSTY,.6,salt+i*5)
-  "ironFront":
-   Impact.scorch(self,q if r<.1 else p,r*.9,t,SUN,1.,salt)
-   Impact.surge(self,p,r,r*.3,t,SUN,.42,salt)
-   Impact.spray(self,p,r,r*.6,t,SUN,.7,salt)
-   stones(p,r*.9,t,SUN,30,.8,.9)
-  _:
-   for i in 4:
-    var u:=(i+.7)/4.
-    var lag:float=t-u*r/a.speed
-    var at:=on_ground(p+way*u*r)
-    nick(at,1.4+.5*i,lag,ICE)
-    stones(at,1.2,lag,ICE,10,.7,.8)
-   Impact.surge(self,p,r*.8,r*.2,t,ICE,.42,salt)
+ for i in 4:
+  var u:=(i+.7)/4.
+  var lag:float=t-u*r/a.speed
+  var at:=on_ground(p+way*u*r)
+  nick(at,1.4+.5*i,lag,ICE)
+  stones(at,1.2,lag,ICE,10,.7,.8)
+ Impact.surge(self,p,r*.8,r*.2,t,ICE,.42,salt)
 
 func chain(p:Vector3,q:Vector3,t:float,life:float)->void:
  var k:=fade(t,life*.3,life)*1.9
