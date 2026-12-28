@@ -5,7 +5,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdtempSync, writeFileSync } 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-/** A scene fails above this share of the old time. The same code measured against itself stays within 3% (README). */
+/** A scene fails above this share of the old time. The same code differs from itself by up to 1.2%. */
 const LIMIT = 1.1;
 const NAMES = { mass: '1.4 万单位混战', lords: '1.4 万单位加五位灾厄', campaign: '带基地的战役，第 3 到第 4 波' };
 const [base, rounds = '6'] = process.argv.slice(2);

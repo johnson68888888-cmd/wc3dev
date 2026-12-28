@@ -292,8 +292,8 @@ is needed: tools/fixtures.mjs writes the maps, drill field and tables the tests 
 
 `native-speed.yml` runs tools/speed.mjs, which builds the current and an older commit on one machine and plays three
 battles in turns (examples/speed.rs): 14,000 fighters, the same with five calamities, and a campaign with cities. It
-fails when one gets more than 10% slower per step. The same code against itself stays within 3%. Main is compared with
-the last commit that passed, so a slowdown stays red. To accept one, run the workflow by hand on main with `accept`.
+fails when one gets more than 10% slower per step. The same code differs from itself by up to 1.2%. Main is compared
+with the last commit that passed, so a slowdown stays red. To accept one, run the workflow on main with `accept`.
 Frame time, drawing, bridge and GPU cost are not measured there. Locally, with a clean target or not:
 
 ```
