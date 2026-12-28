@@ -922,6 +922,9 @@ func menus()->void:
  await pic("archive")
  await press("book:siege")
  await pic("archive-siege")
+ for part in ["machines","power","dead"]:
+  await press("book:"+part)
+  await pic("archive-"+part)
  await press("book:lords")
  await pic("archive-lords")
  await press("book:gear")

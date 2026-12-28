@@ -122,3 +122,47 @@ fn the_laboratory_shows_a_call_every_round() {
     }
     assert!(calls >= 2, "{calls}")
 }
+/// Everybody who comes with wave `n` at `difficulty`, by kind.
+fn arrivals(difficulty: f32, n: u32) -> (Rules, std::collections::BTreeMap<UnitKind, u32>, u32) {
+    let (r, mut g) = setup();
+    g.s.units.clear();
+    g.s.difficulty = difficulty;
+    g.s.waves[0].number = n - 1;
+    g.s.step = g.s.waves[0].next;
+    let mut told = std::collections::BTreeMap::new();
+    let mut seen = g.s.next_id;
+    let mut most = 0;
+    while g.s.waves[0].remaining > 0 || g.s.waves[0].number < n {
+        g.wave_clock(&r);
+        for u in g.s.units.iter().filter(|u| u.id > seen) {
+            *told.entry(u.k).or_insert(0) += 1
+        }
+        seen = g.s.next_id;
+        most = most.max(g.s.units.iter().filter(|u| u.k == r.legion.crowd.breaker.unit).count() as u32);
+        g.s.step += 1
+    }
+    (r, told, most)
+}
+#[test]
+fn the_crafted_join_the_waves_from_their_own_wave_on() {
+    let count = |difficulty: f32, n: u32| {
+        let (r, told, most) = arrivals(difficulty, n);
+        let of = |key: &str| told.get(&named(&r, key)).copied().unwrap_or(0);
+        let walkers = UnitKind::WALKERS.iter().map(|k| told.get(k).copied().unwrap_or(0)).sum::<u32>();
+        assert!(told.values().sum::<u32>() >= r.wave.size.base as u32);
+        ([of("bloat"), of("ram"), of("breaker"), of("witch")], walkers, most)
+    };
+    assert_eq!(count(1., 3).0, [0; 4]);
+    let (four, ..) = count(1., 4);
+    assert!(four[0] > 0 && four[1..] == [0; 3], "{four:?}");
+    let (five, ..) = count(1., 5);
+    assert!(five[1] > 0 && five[2] == 0, "{five:?}");
+    let (nine, walkers, most) = count(2.2, 9);
+    let all = (walkers + nine[0] + nine[1]) as f32;
+    assert!((nine[0] as f32 / all - 0.06).abs() < 0.025 && (nine[1] as f32 / all - 0.05).abs() < 0.025, "{nine:?}");
+    assert!(nine[2] > 0 && most <= 12 && nine[3] == 2, "{nine:?}");
+    assert_eq!(count(1.5, 7).0[3], 1);
+    assert_eq!(count(1.5, 6).0[3], 0);
+    assert_eq!(count(1., 7).0[3], 0);
+    assert_eq!(count(0.7, 8).0[2], 0)
+}

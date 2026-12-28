@@ -680,6 +680,51 @@ func breach()->void:
   await view("breach%02d"%j,Vector2(home[0]-5.,home[1]+15.),20.)
  await leave()
 
+# A real ninth wave on nightmare, as it walks in: who comes, how it looks and what it costs.
+func ninth()->void:
+ action("new")
+ await frames()
+ action("plot0")
+ await frames()
+ if game.hud.fog_enabled:action("fog_1")
+ await frames()
+ action("found")
+ if not await enter("ninth"):return
+ await step(8)
+ var fixture:Dictionary=JSON.parse_string(game.sim.snapshot())
+ var s:Dictionary=fixture.state
+ s.difficulty=2.2
+ s.waves[0].number=8
+ s.waves[0].next=s.step+20
+ s.units=s.units.filter(func(u):return u.seat==game.s.seat)
+ s.wilderness=[]
+ for c in s.camps:c.left=0
+ if not renewed(fixture):
+  check(false,"ninth")
+  return
+ await step(420)
+ var told:={}
+ var middle:=Vector2.ZERO
+ var n:=0
+ var horde:Array=JSON.parse_string(game.sim.snapshot()).state.units
+ for u in horde:
+  var key:String=(u.k if u.k is String else w.rules.units[int(u.k)].uid).trim_prefix("core:")
+  u.k=key
+  told[key]=told.get(key,0)+1
+  if key in ["breaker","ram","bloat","witch"]:
+   middle+=Vector2(u.pos[0],u.pos[1])
+   n+=1
+ print("MEASURE ninth ",told)
+ check(n>0,"specials in the ninth")
+ for u in horde:
+  var key:String=u.k
+  if key in ["breaker","witch","bloat","ram"] and told.has(key):
+   told.erase(key)
+   await view("ninth-"+key,Vector2(u.pos[0],u.pos[1]),13.)
+ await clocked("ninth",middle/maxf(n,1),40.)
+ await shot("ninth-wide")
+ await leave()
+
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -699,6 +744,7 @@ func run(host,path:String)->void:
  if picks.has("town"):await town()
  if picks.has("court"):await court()
  if picks.has("realms"):await realms()
+ if picks.has("ninth"):await ninth()
  if picks.has("breach"):await breach()
  if picks.has("hired"):await hired()
  if picks.has("forge"):await court("mech-","forge","机械")

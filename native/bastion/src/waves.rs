@@ -144,7 +144,10 @@ impl Sim {
             let due = ((u64::from(t - w.start + 1) * u64::from(w.count)) / u64::from(time) + 1).min(u64::from(w.count))
                 as u32;
             while self.s.waves[i].count - self.s.waves[i].remaining < due {
-                self.arrive(r, i, plan.map(|v| v.unit));
+                let w = &self.s.waves[i];
+                let led = plan.is_none() && w.count - w.remaining < self.witches(r, w.number);
+                let kind = if led { Some(r.legion.crowd.witch.unit) } else { plan.map(|v| v.unit) };
+                self.arrive(r, i, kind);
                 self.s.waves[i].remaining -= 1;
             }
         }
@@ -182,6 +185,7 @@ impl Sim {
         } else {
             UnitKind::WALKERS[(self.s.streams.spawn.unit() > 0.5) as usize]
         };
+        let k = if kind.is_none() { self.crafted(r, owner, k, n) } else { k };
         let at = self.field.opening(p).unwrap_or(p);
         if self.s.can_arrive(r, owner, k) {
             self.s.spawn(r, owner, k, at, false)
