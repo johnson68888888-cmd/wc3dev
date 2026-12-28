@@ -113,7 +113,7 @@ func console(x:float,room:float)->void:
    ["night","夜晚",night],["live","靶子会还手",live],["look","镜头归位",false],["bare","隐藏界面 H",false]])
   return
  hotkeys=[]
- var acts:=duel_bar() if arena else show_bar(d)
+ var acts:=duel_bar() if dueling() else show_bar(d)
  for i in mini(acts.size(),KEYS.length()):
   if acts[i][0]!="none":hotkeys.append(acts[i][0])
  var tools:=setup_bar()
@@ -122,7 +122,7 @@ func console(x:float,room:float)->void:
  var extra:=0. if tools.is_empty() else rows_of(tools,inner,26.,13)+8.
  var words:=""
  for m in d.get("moves",[]):
-  if not arena and shows(m) and m.has("note"):words=m.note
+  if not dueling() and shows(m) and m.has("note"):words=m.note
  var text:=20. if words!="" or d.has("missing") else 0.
  var box:=Rect2(x,tall-8.-(h+extra+text+44.),room,h+extra+text+44.)
  note("block",box)
@@ -173,7 +173,7 @@ func duel_bar()->Array:
 
 func setup_bar()->Array:
  var out:=[]
- if arena:
+ if dueling():
   for i in GAPS.size():out.append(["gap%d"%i,("起步距离 " if i==0 else "")+GAPS[i][1],is_equal_approx(gap,GAPS[i][0])])
   out.append(["sturdy","双方不掉血",sturdy,false,["双方不掉血","只量伤害、距离和节奏，谁也不会倒下。"]])
   out.append(["skills_on","英雄放技能",skills_on])

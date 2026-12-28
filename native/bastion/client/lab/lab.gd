@@ -54,11 +54,11 @@ func _draw()->void:
  var x:=LEFT+18.
  var room:=wide-x-8.
  if not effect and seen().has("unit"):
-  var box:=Rect2(wide-RIGHT-8.,8.,RIGHT,452. if arena else 176.)
+  var box:=Rect2(wide-RIGHT-8.,8.,RIGHT,452. if dueling() else 176.)
   note("block",box)
   readout(box)
  console(x,room)
- if choosing and arena:chooser()
+ if choosing and dueling():chooser()
  if busy:tx("载入中…",wide*.5+LEFT*.5,24.,15,DIM,body,true)
  if tip.size()>1 and tip[1].size():words(tip[1])
 

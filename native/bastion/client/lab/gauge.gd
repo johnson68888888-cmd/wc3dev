@@ -47,7 +47,7 @@ func measure()->void:
  var m:Dictionary=n.mark
  var b:=spot(m)
  ringed(b,m.body,HOSTILE,2.)
- if arena:ringed(b,m.reach,Color(HOSTILE,.5),1.2,true)
+ if dueling():ringed(b,m.reach,Color(HOSTILE,.5),1.2,true)
  var far:=a.distance_to(b)
  var way:=a.direction_to(b)
  var open:=maxf(0.,far-n.body-m.body)
@@ -86,7 +86,7 @@ func readout(box:Rect2)->void:
  var r:=box.end.x-14.
  var y:=box.position.y+22.
  var n:=lab_state()
- tx("对战数据" if arena else "动作数据",x,y,16,TITLE,title)
+ tx("对战数据" if dueling() else "动作数据",x,y,16,TITLE,title)
  y+=26.
  var rows:=[]
  if not n.has("p"):
