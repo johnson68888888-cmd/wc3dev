@@ -70,8 +70,10 @@ void fragment(){
  float quill=exp(-square(uv.x*17.))*(1.-v);
  // The lower neighbour lies in the shade of the feather above.
  float shade=mix(.42,1.,smoothstep(-1.,.35,uv.x/max(body,.01)))*(.68+.32*v);
- vec3 light=mix(vec3(.92,.84,.7),vec3(.95,.74,.47),smoothstep(.2,1.,v))*shade*barbs+vec3(.4,.35,.26)*quill;
+ // Light, not plumage: thin inside, burning along the vanes' edges, the shafts and the tips.
+ float rim=smoothstep(.5,.98,fit);
+ vec3 light=mix(vec3(.62,.2,.03),vec3(1.05,.55,.16),shade)*barbs*(.35+.5*v)+vec3(1.9,1.15,.42)*(rim*.75+quill*.8)+vec3(1.5,.8,.24)*smoothstep(.55,1.,v)*.7;
  float k=mask*fx.w;
- ALBEDO=light*COLOR.rgb*k*.5;
- ALPHA=k*.34;
+ ALBEDO=light*COLOR.rgb*k*.85;
+ ALPHA=k*.3;
 }

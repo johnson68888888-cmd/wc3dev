@@ -29,7 +29,8 @@ static func setup(b)->void:
  part.call("wake",box,32,3)
  part.call("arrow",broadhead(),32,4)
  part.call("motes",b.parts(130),40,5,b.parts(70))
- part.call("sunray",b.bands(1,24),48,3)
+ part.call("daybreak",b.sheet(72,72),8,-4)
+ part.call("morning",preload("res://fire/hearth.gd").strips(260,5),12,4)
  part.call("pinion",plumage(),4,4)
  for i in 4:
   var mat:=ShaderMaterial.new()

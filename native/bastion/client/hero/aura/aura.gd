@@ -1,0 +1,126 @@
+# The standing aura of every hero on the field: what it does to the ground, what rises from it and the light it throws.
+# It is there from the first day, faint, and full once its skill is learned.
+extends Node3D
+const Hearth=preload("res://fire/hearth.gd")
+## Metres round the hero, and how high its fires stand.
+const REACH=[1.75,1.7,1.7,1.95]
+const HIGH=[2.1,.62,1.15,.95]
+const LIGHT=[Color("#ffd58a"),Color("#ff8a35"),Color("#ff5a2a"),Color("#ff2f2f")]
+const GLOW=[.75,.95,.8,.85]
+## The row of a hero's five skills that is an aura.
+const SKILL=[2,2,3,3]
+const FAINT=.42
+## Soldiers that carry the light of an aura they stand in, and how many are shown.
+const SQUAD=["ranger-unit","guardsman","sniper","firebearer","mortar","priest","ghoul"]
+const MOST=48
+var world
+var layers:=[]
+var inks:Array[ShaderMaterial]=[]
+var lamps:Array[OmniLight3D]=[]
+# For each hero kind: where each of them was drawn, its way, its strength and how long it has stood.
+var seen:=[[],[],[],[]]
+
+func prepare(host,fibre:Texture2D,terrain:Texture2D)->void:
+ world=host
+ var plane:=PlaneMesh.new()
+ plane.size=Vector2(2.,2.)
+ plane.subdivide_width=20
+ plane.subdivide_depth=20
+ var rows:=[[plane,preload("res://hero/aura/floor.gdshader"),-5],[Hearth.strips(30,6),preload("res://hero/aura/tongues.gdshader"),2],[specks(64),preload("res://hero/aura/motes.gdshader"),3],[specks(7),preload("res://hero/aura/motes.gdshader"),3]]
+ for i in 4:
+  var m:=ShaderMaterial.new()
+  m.shader=rows[i][1]
+  m.render_priority=rows[i][2]
+  m.set_shader_parameter("fibre",Hearth.weave() if i==1 else fibre)
+  m.set_shader_parameter("terrain",terrain)
+  inks.append(m)
+  layers.append(world.batch(rows[i][0],m,false))
+ for i in 4:
+  var l:=OmniLight3D.new()
+  l.omni_attenuation=1.3
+  l.light_specular=.4
+  l.hide()
+  add_child(l)
+  lamps.append(l)
+
+static func specks(n:int)->ArrayMesh:
+ return preload("res://hero/pool.gd").new().parts(n)
+
+func present(state:Dictionary,back:float)->void:
+ var h=state.leader
+ var dt:=clampf(get_process_delta_time(),0.,.1)
+ var now:float=(state.step-back)*.05
+ var rows:PackedFloat32Array=[]
+ var lit:=0
+ var blessed:PackedFloat32Array=[]
+ for j in 4:
+  var k:int=world.Ids.heroes[j]
+  var here:=[]
+  var own:bool=h!=null and h.id>0 and int(h.k)==k
+  if own:here.append([Vector2(h.x,h.z).lerp(Vector2(h.prev[0],h.prev[1]),back),1. if h.learned[SKILL[j]]>0 else FAINT,true])
+  if world.sim.active_batches().has(k):
+   var all:PackedFloat32Array=world.sim.batch(k)
+   for i in range(0,mini(all.size(),16*8),16):
+    var p:=Vector2(all[i+3],all[i+11])
+    if not own or p.distance_squared_to(Vector2(h.x,h.z))>.05:here.append([p,1.,false])
+  var kept:=[]
+  for one in here:
+   var p:Vector2=one[0]
+   var was=null
+   for old in seen[j]:
+    if old[0].distance_squared_to(p)<9.:
+     was=old
+     break
+   var way:=Vector2.ZERO
+   var k_now:=0.
+   var calm:=1.
+   if was!=null:
+    seen[j].erase(was)
+    # The others are only known at whole steps.
+    if not one[2]:p=was[0].lerp(p,1.-exp(-dt*14.))
+    way=was[1].lerp((p-was[0])/dt if dt>.0001 else Vector2.ZERO,1.-exp(-dt*7.))
+    k_now=was[2]
+    calm=was[3]
+   k_now=move_toward(k_now,one[1],dt*1.6)
+   calm=move_toward(calm,1. if way.length()<.4 else 0.,dt*2.)
+   kept.append([p,way,k_now,calm])
+   if world.focus.distance_squared_to(p)>pow(world.zoom*1.25+12.,2.):continue
+   var y:float=world.elevation(p)
+   var r:float=REACH[j]*(.75+.25*k_now)
+   rows.append_array([r,0.,0.,p.x,0.,HIGH[j]*(.6+.4*k_now),0.,y,0.,0.,r,p.y,j,k_now,way.x,way.y])
+   if own and here.size()>0 and kept.size()==1 and int(state.matchup)==0:bless(blessed,j,p,maxf(h.radius[SKILL[j]],0.),k_now)
+   if lit<lamps.size():
+    var l:=lamps[lit]
+    l.position=Vector3(p.x,y+.7,p.y)
+    l.light_color=LIGHT[j]
+    l.omni_range=4.2
+    l.light_energy=GLOW[j]*k_now*(1.+.12*sin(now*5.3+j)+.07*sin(now*11.7))
+    l.show()
+    lit+=1
+  seen[j]=kept
+ for i in range(lit,lamps.size()):lamps[i].hide()
+ for m in inks:m.set_shader_parameter("clock",now)
+ for i in 4:
+  var mine:=rows if i<3 else blessed
+  if i==0:
+   # The floor tells still from walking instead of the way.
+   mine=rows.duplicate()
+   var n:=0
+   for list in seen:
+    for one in list:
+     if world.focus.distance_squared_to(one[0])>pow(world.zoom*1.25+12.,2.):continue
+     mine[n*16+14]=one[1].length()
+     mine[n*16+15]=one[3]
+     n+=1
+  world.upload(layers[i],mine)
+
+## Specks of the hero's light at the feet of the soldiers his aura reaches.
+func bless(out:PackedFloat32Array,j:int,p:Vector2,r:float,k:float)->void:
+ if k<=FAINT or r<=0. or world.zoom>46.:return
+ for key in SQUAD:
+  var kind:int=world.Ids.unit(key)
+  if not world.sim.active_batches().has(kind):continue
+  var near:PackedFloat32Array=world.sim.nearby(kind,p,r,world.cam.position,Vector2(0.,1e5))
+  for i in range(0,near.size(),16):
+   if out.size()>=MOST*16:return
+   out.append_array([.46,0.,0.,near[i+3],0.,1.15,0.,near[i+7],0.,0.,.46,near[i+11],j,k*.8,0.,0.])

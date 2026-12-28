@@ -8,14 +8,18 @@ var rites:=Rites.new()
 var quiver:=preload("res://hero/watcher/quiver.gd").new()
 # Whether an effect began at the side of the player's own hero, and so goes with that hero.
 var mine:={}
+var aura:=preload("res://hero/aura/aura.gd").new()
 
 func prepare(host)->void:
  super.prepare(host)
  add_child(rites)
  rites.prepare(host)
  rites.cold.gate.fit(dragon)
+ add_child(aura)
+ aura.prepare(host,rites.fibre,rites.height_field)
 
 func present(state:Dictionary,back:float)->void:
+ aura.present(state,back)
  var shooting:=quiver.look(world,state)
  if not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
  begin()

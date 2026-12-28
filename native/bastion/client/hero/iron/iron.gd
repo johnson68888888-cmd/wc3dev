@@ -22,9 +22,23 @@ static func setup(b)->void:
  for pair in [["paint","iron-shield"],["bump","iron-shield-n"],["surface","iron-shield-orm"],["runes","iron-shield-lit"]]:
   metal.set_shader_parameter(pair[0],b.world.picture(pair[1]))
  b.add_layer("aegis",b.world.mesh_for("plate"),metal,28,true)
+ b.layer("phalanx",ring(110,10),preload("res://hero/iron/phalanx.gdshader"),6,3)
  var faults:=preload("res://skills/faults.gd").new()
  b.layer("crack",faults.build(),preload("res://hero/iron/crack.gdshader"),40,-5)
  Ground.setup(b,faults)
+
+# An upright band round the origin, 1 m in radius and height. UV.x runs round it, UV.y up.
+static func ring(around:int,up:int)->ArrayMesh:
+ var s:=SurfaceTool.new()
+ s.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for j in up+1:
+  for i in around+1:
+   s.set_uv(Vector2(float(i)/around,float(j)/up))
+   s.add_vertex(Vector3(sin(TAU*i/around),float(j)/up,cos(TAU*i/around)))
+   if i<around and j<up:
+    var k:=j*(around+1)+i
+    for v in [k,k+1,k+around+2,k+around+2,k+around+1,k]:s.add_index(v)
+ return s.commit()
 
 static func draw(b,e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  var r:float=e.radius
@@ -140,7 +154,7 @@ func wall(b,e:Dictionary,p:Vector3,t:float,life:float,mine:bool)->void:
   var axes:=Basis(UP,turn)*Basis(Vector3.RIGHT,-.13+.12*up+shake+1.1*gone)*Basis(Vector3.BACK,shake*.5+.05*(dice(b,i).w-.5))
   foot.y+=-.16*(1.-up)+rule.drop*(1.-down*down)+up*(rule.lift+.05*sin(a*11.+i*2.))+gone*(1.-gone)*1.6
   b.tint=FORGE if great else STEEL
-  b.emit("aegis",foot+axes*UP*.5*tall,axes.scaled_local(Vector3.ONE*tall),Color(.16+1.1*ring+(.14 if great else 0.),0.,0.,0.))
+  b.emit("aegis",foot+axes*UP*.5*tall,axes.scaled_local(Vector3.ONE*tall),Color(.5+1.6*ring+(.3 if great else 0.),0.,0.,0.))
   b.tint=Color.WHITE
   if land<=0.:continue
   var spot:Vector3=b.on_ground(p+way*plate.out)
@@ -150,6 +164,16 @@ func wall(b,e:Dictionary,p:Vector3,t:float,life:float,mine:bool)->void:
    Impact.spray(b,spot+UP*.15,.95,.55,land,SUN if great else Impact.ICE,.4,b.salt+i*3)
    Blade.dust(b,spot,1.9 if great else 1.5,land,.75,b.salt+i*3,.6,.6,.2)
  var struck:=t-fall
+ if struck>0.:
+  # Shields of light close the gaps. Those of a wall that nothing breaks are gold.
+  b.tint=Color(1.7,.82,.2) if great else Color(.34,.78,1.7)
+  b.emit("phalanx",p+UP*(.02+.3*up),Basis.from_scale(Vector3(plate.out*.98,plate.tall*(1.2 if great else 1.05),plate.out*.98)),Color(struck,1.-gone,n,b.salt%97))
+  b.tint=Color.WHITE
+  # The challenge goes out over the ground to everyone it calls.
+  if struck<1.2:
+   b.tint=Color(1.1,.75,.4) if great else Color(.35,.7,1.5)
+   b.emit("morning",p,Basis.from_scale(Vector3(e.radius,1.7 if great else 1.1,e.radius)),Color(struck,.32,b.salt%97,1.))
+   b.tint=Color.WHITE
  if struck>0. and struck<.8:
   # The challenge rolls out over everyone it calls.
   Blade.dust(b,p,e.radius,struck,.8,b.salt,.75 if great else .55,.45,plate.out/e.radius)
