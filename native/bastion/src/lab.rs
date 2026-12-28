@@ -2,11 +2,13 @@
 //! the rules of a real match, so what is seen here is what a match shows. Never part of a saved game.
 use crate::{game::Sim, kinds::*, math, model::*, war};
 use serde::Deserialize;
+mod duel;
 
 const HOME: P = P(0., 0.);
 /// The ends of the walk ahead of and behind the middle.
 const PACE: f32 = 9.;
-const REST: u32 = 26;
+/// Steps before the first move: enough to stand, too few to wait for.
+const REST: u32 = 3;
 
 #[derive(Clone, Copy, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -19,9 +21,11 @@ pub enum Play {
     Hurt,
     Die,
     Build,
+    /// Two sides that fight until one is gone.
+    Duel,
 }
 /// What the player asks to see. Kinds are the handles of the loaded catalog.
-#[derive(Clone, Copy, Default, Deserialize)]
+#[derive(Clone, Copy, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct Exhibit {
     pub unit: Option<usize>,
@@ -34,6 +38,16 @@ pub struct Exhibit {
     /// Targets fight back and can die.
     pub live: bool,
     pub night: bool,
+    /// Whom it faces, in a fight or as a target.
+    pub foe: Option<usize>,
+    pub foes: usize,
+    pub friends: usize,
+    /// Open ground between the two bodies.
+    pub gap: Option<f32>,
+    /// Blows are measured, nobody loses life.
+    pub sturdy: bool,
+    /// Heroes cast whatever is ready.
+    pub skills: bool,
 }
 pub struct Lab {
     show: Exhibit,
@@ -43,11 +57,17 @@ pub struct Lab {
     patients: Vec<u32>,
     from: u32,
     ahead: bool,
+    score: duel::Tally,
+    /// How far the subject's nearest foe was in the last step.
+    measured: f32,
 }
 impl Lab {
+    pub fn duel(&self) -> bool {
+        self.show.play == Play::Duel
+    }
     /// Ordinary blows are part of what was asked for.
     pub fn blows(&self) -> bool {
-        self.show.play == Play::Attack
+        matches!(self.show.play, Play::Attack | Play::Duel)
     }
     /// The great move that was asked for.
     pub fn slot(&self) -> Option<usize> {
@@ -59,7 +79,14 @@ impl Sim {
         if show.unit.is_some_and(|k| k >= r.units.len()) || show.site.is_some_and(|k| k >= r.buildings.len()) {
             return Err("没有这个展品");
         }
-        self.start(r, 11, 1., false);
+        let wins = self.lab.take().filter(|l| l.show == show).map_or([0; 2], |l| l.score.wins);
+        let fight = show.play == Play::Duel && show.unit.is_some();
+        if fight {
+            let foe = show.foe.map_or(UnitKind::WALKER, UnitKind::at);
+            self.begin_mode(r, Self::rival_mode(r, foe), 11, 1., false)
+        } else {
+            self.start(r, 11, 1., false)
+        }
         self.s.trial = true;
         self.s.units.clear();
         self.s.camps.clear();
@@ -78,6 +105,24 @@ impl Sim {
         }
         let me = self.s.acting;
         let mut subject = 0;
+        if fight {
+            let (ours, dummies, sides) = self.line_up(r, &show, UnitKind::at(show.unit.unwrap()));
+            let score = duel::Tally::round(wins, self.s.step, sides);
+            self.lab = Some(Lab {
+                show,
+                subject: ours[0],
+                dummies,
+                patients: vec![],
+                from: self.s.step,
+                ahead: true,
+                score,
+                measured: 0.,
+            });
+            self.near.rebuild(&self.s.units);
+            self.field.rebuild(&self.s, r);
+            self.changed = false;
+            return Ok(());
+        }
         if let Some(k) = show.unit.map(UnitKind::at) {
             self.s.spawn(r, me, k, HOME, false);
             let u = self.s.units.last_mut().unwrap();
@@ -85,14 +130,7 @@ impl Sim {
             subject = u.id;
             if is_hero(k) {
                 self.hero_spawned(r, k);
-                let h = &mut self.s.seats[me].leader;
-                h.level = 10;
-                h.xp = *r.champion.xp_to.last().unwrap();
-                h.toggles = [false; 5];
-                for j in 0..5 {
-                    h.skills[j] = r.champion.spells[k.hero_slot() * 5 + j].learn_at.len().max(1) as _
-                }
-                self.recalculate(r, true);
+                self.groom(r, k);
                 self.s.events.rows.clear();
             }
             if war::lord(k) {
@@ -138,12 +176,32 @@ impl Sim {
         if let Some(k) = show.site.filter(|_| show.play != Play::Build) {
             self.company(r, k)
         }
-        self.lab = Some(Lab { show, subject, dummies: vec![], patients: vec![], from: self.s.step, ahead: true });
+        self.lab = Some(Lab {
+            show,
+            subject,
+            dummies: vec![],
+            patients: vec![],
+            from: self.s.step,
+            ahead: true,
+            score: duel::Tally::default(),
+            measured: 0.,
+        });
         self.muster(r);
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
         self.changed = false;
         Ok(())
+    }
+    /// A hero of the last level with every skill learned.
+    fn groom(&mut self, r: &Rules, k: UnitKind) {
+        let h = &mut self.s.seats[self.s.acting].leader;
+        h.level = 10;
+        h.xp = *r.champion.xp_to.last().unwrap();
+        h.toggles = [false; 5];
+        for j in 0..5 {
+            h.skills[j] = r.champion.spells[k.hero_slot() * 5 + j].learn_at.len().max(1) as _
+        }
+        self.recalculate(r, true);
     }
     /// How far off the targets stand.
     fn stand_off(&self, r: &Rules, show: &Exhibit) -> f32 {
@@ -245,13 +303,26 @@ impl Sim {
         let calm = show.play == Play::Cast && kin.and_then(|k| k.moves.get(show.slot + 1)).is_some_and(|d| d.chore);
         if matches!(show.play, Play::Attack | Play::Cast) && !calm || armed {
             let off = self.stand_off(r, &show);
-            let n = if show.play == Play::Cast || armed { 14 } else { 3 };
+            let chosen = show.foe.map(UnitKind::at);
+            let n = match show.foes {
+                0 if show.play == Play::Cast || armed => 14,
+                0 => 3,
+                n => n.min(60),
+            };
+            // A chosen distance counts from body to body.
+            let size = |k: UnitKind| r.units[k].body;
+            let off = show
+                .gap
+                .zip(show.unit)
+                .map_or(off, |(g, k)| g + size(UnitKind::at(k)) + size(chosen.unwrap_or(UnitKind::WALKER)));
             for j in 0..n {
                 let row = j / 5;
                 let side = ((j % 5) as f32 + 1.) / 2.;
                 let x = math::floor(side) * if j % 2 == 0 { 1. } else { -1. } * 1.25;
                 let p = HOME.offset(x + row as f32 * 0.3, off + row as f32 * 1.35);
-                let k = if j == 5 { UnitKind::FATTY } else { UnitKind::WALKERS[j % 2] };
+                let wide = chosen.map_or(1., |k| (size(k) * 1.9).max(1.));
+                let p = HOME.offset((p.0 - HOME.0) * wide, off + row as f32 * 1.35 * wide);
+                let k = chosen.unwrap_or(if j == 5 { UnitKind::FATTY } else { UnitKind::WALKERS[j % 2] });
                 self.s.spawn(r, self.s.raider(), k, p, false);
                 let u = self.s.units.last_mut().unwrap();
                 u.yaw = std::f32::consts::PI;
@@ -299,6 +370,14 @@ impl Sim {
         let t = self.s.step;
         let age = t - lab.from;
         let show = lab.show;
+        if lab.duel() {
+            let done = self.spar(r, &mut lab);
+            self.lab = Some(lab);
+            if done {
+                let _ = self.exhibit(r, show);
+            }
+            return;
+        }
         let me = self.s.acting;
         let mut standing = false;
         for (id, p) in &lab.dummies {
@@ -438,7 +517,7 @@ impl Sim {
         // A charge or a leap ends elsewhere. The next round begins in the middle again.
         let calm = !hero || !self.s.seats[me].leader.busy() && self.s.seats[me].leader.storm <= t;
         let p = self.s.units[i].pos;
-        if show.play == Play::Cast && calm && age > REST && age % ticks(3.4) == REST - 8 && p.dist2(HOME) > 1. {
+        if show.play == Play::Cast && calm && age > REST && (age + 8) % ticks(3.4) == REST && p.dist2(HOME) > 1. {
             let casting = self.s.units[i].condition.casting > t;
             let busy = self.s.war.actors.iter().any(|a| a.clip >= war::ULT);
             if !casting && !busy {

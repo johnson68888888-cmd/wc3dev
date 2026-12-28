@@ -1,0 +1,128 @@
+# Reach drawn on the ground and the numbers of a fight: what the rules say beside what was measured.
+extends "res://lab/exhibits.gd"
+const OWN=Color("#8fd8ff")
+const HOSTILE=Color("#ff7a5c")
+const STRIKE=Color("#f0cf92")
+const TURNS=72
+var marks:=true
+
+func lab_state()->Dictionary:
+ var s:Dictionary=game.s if game.s is Dictionary else {}
+ var n=s.get("lab")
+ return n if n is Dictionary else {}
+
+func ringed(p:Vector2,r:float,col:Color,w:=1.6,dashed:=false)->void:
+ if r<.05:return
+ var pts:=PackedVector2Array()
+ var eye:Camera3D=game.world.cam
+ for j in TURNS+1:
+  var q:=p+Vector2.from_angle(TAU*j/TURNS)*r
+  if eye.is_position_behind(Vector3(q.x,game.world.elevation(q),q.y)):return
+  pts.append(game.world.pixel(q,.05))
+ if dashed:
+  for j in range(0,TURNS,2):draw_line(pts[j],pts[j+1],col,w,true)
+ else:draw_polyline(pts,col,w,true)
+
+func tag(s:String,p:Vector2,col:Color)->void:
+ var w:=width_of(s,13)
+ draw_rect(Rect2(p.x-w*.5-6.,p.y-11.,w+12.,22.),Color(0,0,0,.72))
+ tx(s,p.x,p.y,13,col,body,true)
+
+# Where a body stands in this picture, between two steps.
+func spot(d:Dictionary)->Vector2:
+ var now:=Vector2(d.p[0],d.p[1])
+ var before:=Vector2(d.prev[0],d.prev[1])
+ return now.lerp(before,clampf(game.world.rewind,0.,1.)) if now.distance_to(before)<3. else now
+
+func measure()->void:
+ var n:=lab_state()
+ if not marks or not n.has("p") or seen().has("glade"):return
+ var a:=spot(n)
+ ringed(a,n.body,OWN,2.)
+ ringed(a,n.reach,STRIKE)
+ if n.min>0.:ringed(a,n.min,Color(STRIKE,.5),1.2,true)
+ tag("射程 %.1f"%n.reach,game.world.pixel(a+Vector2(n.reach,0.).rotated(-game.world.bearing),.05),STRIKE)
+ if play=="cast":spell_marks(a)
+ if n.mark==null:return
+ var m:Dictionary=n.mark
+ var b:=spot(m)
+ ringed(b,m.body,HOSTILE,2.)
+ if arena:ringed(b,m.reach,Color(HOSTILE,.5),1.2,true)
+ var far:=a.distance_to(b)
+ var way:=a.direction_to(b)
+ var open:=maxf(0.,far-n.body-m.body)
+ # Reach counts to the edge of the body that is struck.
+ var short:float=far-m.body-n.reach
+ var from:Vector2=game.world.pixel(a+way*minf(n.body,far*.5),.08)
+ var to:Vector2=game.world.pixel(b-way*minf(m.body,far*.5),.08)
+ var ok:=short<=.05
+ draw_line(from,to,UP if ok else HOSTILE,2.,true)
+ tag("空隙 %.1f 米　%s"%[open,"够得到" if ok else "还差 %.1f 米"%short],(from+to)*.5+Vector2(0,20),UP if ok else HOSTILE)
+
+func spell_marks(a:Vector2)->void:
+ var h:int=Ids.hero_index(request().unit)
+ if h<0:return
+ var sp:Dictionary=catalog.champion.spells[h*5+slot]
+ var ranks:Array=sp.get("ranks",[])
+ if ranks.is_empty():return
+ var v:Dictionary=ranks[-1]
+ if v.has("range"):ringed(a,v.range,Color("#b894f0"),1.4,true)
+ if v.has("r") and not v.has("range"):ringed(a,v.r,Color("#b894f0"),1.8)
+
+# Seconds between two blows of the shown fighter, and how far off they landed.
+func rhythm(n:Dictionary)->Array:
+ var at:=[]
+ var far:=[0.,0.]
+ for b in n.get("blows",[]):
+  if not b[3]:continue
+  if at.is_empty() or b[0]-at[-1]>.12:at.append(b[0])
+  far[0]=b[2] if far[0]==0. else minf(far[0],b[2])
+  far[1]=maxf(far[1],b[2])
+ return [(at[-1]-at[0])/(at.size()-1) if at.size()>1 else 0.,far[0],far[1]]
+
+func readout(box:Rect2)->void:
+ frame(box)
+ var x:=box.position.x+14.
+ var r:=box.end.x-14.
+ var y:=box.position.y+22.
+ var n:=lab_state()
+ tx("对战数据" if arena else "动作数据",x,y,16,TITLE,title)
+ y+=26.
+ var rows:=[]
+ if not n.has("p"):
+  rows=[["没有单位在场",""]]
+ else:
+  var beat:=rhythm(n)
+  rows.append(["规则射程","%.2f 米"%n.reach])
+  if arena:rows.append(["实测出手距离","—" if beat[2]<=0. else "%.2f–%.2f 米"%[beat[1],beat[2]]])
+  rows.append(["规则攻速","%.2f 秒一击"%n.rate])
+  if arena and friends==1 and not (arena and skills_on and unit().get("name","")!="" and Ids.hero_index(request().unit)>=0):rows.append(["实测间隔","—" if beat[0]<=0. else "%.2f 秒"%beat[0],INK if beat[0]<=0. or absf(beat[0]-n.rate)<.12 else HOSTILE])
+  if n.min>0.:rows.append(["最近射程","%.2f 米"%n.min])
+  rows.append(["伤害","%d"%n.power])
+  rows.append(["体型半径","%.2f 米"%n.body])
+  if n.mark!=null:rows.append(["对手体型","%.2f 米"%n.mark.body])
+ if arena and n.has("sides"):
+  if n.has("dealt"):
+   var t:=maxf(n.get("time",0.),.05)
+   rows.append(["我方输出","%d（每秒 %d）"%[n.dealt[0],n.dealt[0]/t],OWN])
+   rows.append(["敌方输出","%d（每秒 %d）"%[n.dealt[1],n.dealt[1]/t],HOSTILE])
+  rows.append(["场上人数","%d / %d　对　%d / %d"%[n.sides[0][0],n.sides[0][1],n.sides[1][0],n.sides[1][1]]])
+  rows.append(["胜负","%d 胜　%d 负"%[n.wins[0],n.wins[1]]])
+ for row_ in rows:
+  if y>box.end.y-12.:break
+  tx(row_[0],x,y,13,DIM)
+  rtx(row_[1],r,y,14,row_[2] if row_.size()>2 else INK)
+  y+=22.
+ if n.get("blows",[]).is_empty():return
+ y+=4.
+ line(x,y-8.,r-x)
+ tx("最近的命中",x,y+6.,12,FAINT)
+ y+=26.
+ var list:Array=n.blows.duplicate()
+ list.reverse()
+ for b in list:
+  if y>box.end.y-10.:break
+  tx("%.1f 秒"%b[0],x,y,12,FAINT)
+  tx("%d 伤害"%b[1],x+62.,y,12,OWN if b[3] else HOSTILE)
+  rtx("%.2f 米"%b[2],r,y,12,DIM)
+  y+=18.

@@ -1,0 +1,223 @@
+# The panels of the laboratory: who is shown on the left, what they do along the bottom, what was measured on the right.
+extends "res://lab/gauge.gd"
+const LEFT=296.
+const RIGHT=268.
+const KEYS="1234567890"
+const COUNTS=[[1,1,"1 对 1"],[1,5,"1 对 5"],[1,20,"1 对 20"],[1,60,"1 对 60"],[5,5,"5 对 5"],[10,40,"10 对 40"]]
+const GAPS=[[0.,"贴身"],[4.,"4 米"],[9.,"9 米"],[18.,"18 米"]]
+# What the number keys do in this picture.
+var hotkeys:=[]
+var choosing:=false
+var other:=0
+var scroll:=0.
+var most:=0.
+
+# Buttons from left to right, on as many rows as they need. An entry: id, words, chosen, missing, help. Returns the lower edge.
+func row(list:Array,x:float,y:float,room:float,high:=24.,size_of:=13)->float:
+ var cx:=x
+ for c in list:
+  var gone:bool=c.size()>3 and c[3]
+  var w:=width_of(c[1],size_of)+(24. if high>28. else 18.)
+  if cx+w>x+room and cx>x:
+   cx=x
+   y+=high+4.
+  var box:=Rect2(cx,y,w,high)
+  note(c[0],box,c[4] if c.size()>4 else [])
+  plate(box,box.has_point(pointer),c[2],not gone)
+  tx(c[1],box.get_center().x,box.get_center().y,size_of,MISSING if gone else (LIGHT if c[2] else INK),body,true)
+  cx+=w+4.
+ return y+high+4.
+
+func chips_wide(list:Array)->float:
+ var w:=0.
+ for c in list:w+=width_of(c[1],13)+22.
+ return w
+
+func rows_of(list:Array,room:float,high:float,size_of:int)->float:
+ var cx:=0.
+ var h:=high
+ for c in list:
+  var w:=width_of(c[1],size_of)+(24. if high>28. else 18.)
+  if cx+w>room and cx>0.:
+   cx=0.
+   h+=high+4.
+  cx+=w+4.
+ return h
+
+func tally(items:Array)->Array:
+ var out:=[0,0]
+ for i in items:
+  for m in [i]+i.get("moves",[]):
+   out[1]+=1
+   if not m.has("missing"):out[0]+=1
+ return out
+
+func kind_index(uid:String)->int:
+ return index_of.get(uid,-1)
+
+func catalogue()->void:
+ var box:=Rect2(8,8,LEFT,tall-16.)
+ note("block",box)
+ frame(box)
+ tx("测试地图",22,31,19,TITLE,title)
+ rtx("H 隐藏",box.end.x-14.,31,12,FAINT)
+ var y:=50.
+ var half:=(LEFT-32.)*.5
+ for i in book.size():
+  var p:Dictionary=book[i]
+  var all:=[]
+  for g in p.groups:all.append_array(g.items)
+  var t:=tally(all)
+  var b:=Rect2(18.+(i%2)*(half+4.),y,half,30.)
+  note("page%d"%i,b,[p.name,"模型和招式：%d / %d 已完成"%t])
+  plate(b,b.has_point(pointer),i==leaf)
+  tx(p.name,b.get_center().x,b.get_center().y,14,LIGHT if i==leaf else INK,body,true)
+  if i%2==1 or i==book.size()-1:y+=34.
+ y+=4.
+ line(20.,y,LEFT-26.)
+ y+=8.
+ var groups:Array=book[leaf].groups
+ if groups.size()>1:y=row(range(groups.size()).map(func(i):return ["shelf%d"%i,groups[i].name,i==shelf]),18.,y,LEFT-20.)+4.
+ list_items(Rect2(14.,y,LEFT-12.,box.end.y-y-8.))
+
+func list_items(area:Rect2)->void:
+ var items:Array=book[leaf].groups[shelf].items
+ var high:=38.
+ var seenable:=floori(area.size.y/high)
+ most=maxf(0.,items.size()-seenable)
+ scroll=clampf(scroll,0.,most)
+ for i in range(int(scroll),mini(items.size(),int(scroll)+seenable)):
+  var d:Dictionary=items[i]
+  var b:=Rect2(area.position.x+4.,area.position.y+(i-int(scroll))*high,area.size.x-14.,high-4.)
+  note("item%d"%i,b)
+  plate(b,b.has_point(pointer),i==item)
+  var x:=b.position.x+10.
+  var k:int=index_of.get(d.get("unit",""),-1)
+  var s:int=site_of.get(d.get("site",""),-1)
+  if k>=0 or s>=0:
+   portrait(k<0,k if k>=0 else s,Rect2(b.position+Vector2(3,3),Vector2(28,28)))
+   x+=28.
+  tx(fit(d.name,b.end.x-x-34.,15),x,b.get_center().y,15,MISSING if d.has("missing") else (LIGHT if i==item else INK))
+  var n:int=d.get("moves",[]).size()
+  if n:rtx("%d 招"%n,b.end.x-8.,b.get_center().y,11,FAINT)
+ if most>0.:
+  var track:=Rect2(area.end.x-7.,area.position.y,3.,seenable*high-4.)
+  draw_rect(track,Color(GOLD,.15))
+  draw_rect(Rect2(track.position+Vector2(0,track.size.y*scroll/items.size()),Vector2(3.,track.size.y*seenable/items.size())),GOLD)
+
+# The bar along the bottom.
+func console(x:float,room:float)->void:
+ var d:=seen()
+ if d.has("effect") and skills and skills.visible:
+  skills.player.controls(self,x,tall-34.,room,[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","重播",false],
+   ["night","夜晚",night],["live","靶子会还手",live],["look","镜头归位",false],["bare","隐藏界面 H",false]])
+  return
+ hotkeys=[]
+ var acts:=duel_bar() if arena else show_bar(d)
+ for i in mini(acts.size(),KEYS.length()):
+  if acts[i][0]!="none":hotkeys.append(acts[i][0])
+ var tools:=setup_bar()
+ var inner:=room-24.
+ var h:=rows_of(acts,inner,34.,15)+4.
+ var extra:=0. if tools.is_empty() else rows_of(tools,inner,26.,13)+8.
+ var words:=""
+ for m in d.get("moves",[]):
+  if not arena and shows(m) and m.has("note"):words=m.note
+ var text:=20. if words!="" or d.has("missing") else 0.
+ var box:=Rect2(x,tall-8.-(h+extra+text+44.),room,h+extra+text+44.)
+ note("block",box)
+ frame(box)
+ var y:=box.position.y+8.
+ var tabs:=[]
+ if d.has("unit") and not d.has("missing"):tabs=[["mode:show","单独看动作",not arena],["mode:duel","对战　D",arena]]
+ var below:=row(tabs,x+12.,y,300.,26.,14) if tabs.size() else y+30.
+ tx(d.name,x+(12. if tabs.is_empty() else 230.),y+13.,18,TITLE,title)
+ clock_bar(box.end.x-12.,y)
+ y=below+2.
+ if d.has("missing"):tx("模型还没有移植到 Godot",x+14.,y+8.,14,MISSING)
+ elif words!="":tx(fit(words,inner,14),x+14.,y+8.,14,DIM)
+ y+=text
+ y=row(acts,x+12.,y,inner,34.,15)
+ if tools.size():row(tools,x+12.,y+2.,inner,26.,13)
+
+# Time and picture, from the right edge.
+func clock_bar(right:float,y:float)->void:
+ var list:=[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","重来 R",false],["night","夜晚",night],["marks","射程圈 V",marks],["look","镜头归位",false]]
+ var w:=0.
+ for c in list:w+=width_of(c[1],13)+22.
+ row(list,right-w+4.,y,w+20.,26.,13)
+
+func show_bar(d:Dictionary)->Array:
+ var acts:=[]
+ if d.has("unit"):
+  for a in DOING:acts.append(["do:"+a[0],a[1],play==a[0]])
+ elif d.has("site"):
+  acts.append(["do:idle","完好",play=="idle" and not worn])
+  acts.append(["do:build","施工",play=="build"])
+  acts.append(["worn","残血",worn])
+  var k:int=request().site
+  for i in catalog.designs[k].size()+1 if not catalog.designs[k].is_empty() else 0:acts.append(["level%d"%i,"%d 级"%(i+1),level==i])
+ for a in chores():acts.append(["chore:"+a[0],a[1],play==a[0]])
+ for i in d.get("moves",[]).size():
+  var m:Dictionary=d.moves[i]
+  if m.slot is float and m.slot<0 and d.has("unit"):continue
+  var idle:bool=is_passive(m)
+  var gone:=m.has("missing")
+  acts.append(["move%d"%i if not gone and not idle else "none",m.name+("（被动）" if idle else ""),shows(m),gone,[m.name,m.get("note","")+("（还没有移植）" if gone else "")]])
+ return acts
+
+func duel_bar()->Array:
+ var out:=[["foes","对手：%s　更换"%catalog.units[rival()].name,choosing],["swap","双方对调",false]]
+ for i in COUNTS.size():out.append(["count%d"%i,COUNTS[i][2],friends==COUNTS[i][0] and foes==COUNTS[i][1]])
+ return out
+
+func setup_bar()->Array:
+ var out:=[]
+ if arena:
+  for i in GAPS.size():out.append(["gap%d"%i,("起步距离 " if i==0 else "")+GAPS[i][1],is_equal_approx(gap,GAPS[i][0])])
+  out.append(["sturdy","双方不掉血",sturdy,false,["双方不掉血","只量伤害、距离和节奏，谁也不会倒下。"]])
+  out.append(["skills_on","英雄放技能",skills_on])
+ elif seen().has("unit") and play in ["attack","cast"]:
+  out=[["stand:","站位：默认",stance==""],["stand:near","贴身",stance=="near"],["stand:edge","射程边缘",stance=="edge"],
+   ["body:","靶子：普通尸",dummy==""],["body:core:fatty","胖尸",dummy=="core:fatty"],["body:core:plague-king","瘟疫尸王",dummy=="core:plague-king"],["live","靶子会还手",live]]
+ return out
+
+func shows(m:Dictionary)->bool:
+ if m.has("missing"):return false
+ return play=="attack" if m.slot<0 else play=="cast" and m.slot==slot
+
+func is_passive(m:Dictionary)->bool:
+ if m.has("missing") or not unit().has("role"):return false
+ var h:int=Ids.hero_index(request().unit)
+ return h>=0 and catalog.champion.spells[h*5+int(m.slot)].passive
+
+# Everybody who can stand on the other side.
+func chooser()->void:
+ var pages:=range(book.size()).filter(func(i):return folk(i).size()>0)
+ if other not in pages:other=pages[0]
+ var people:=folk(other)
+ var w:=minf(wide-LEFT-RIGHT-60.,760.)
+ var columns:=maxi(3,int((w-20.)/148.))
+ var box:=Rect2(LEFT+22.,0.,w,96.+ceilf(people.size()/float(columns))*46.)
+ box.position.y=maxf(10.,tall-196.-box.size.y)
+ note("block",box)
+ frame(box)
+ tx("选择对手",box.position.x+14.,box.position.y+22.,17,TITLE,title)
+ btn("foes","关闭",Rect2(box.end.x-66.,box.position.y+9.,54.,26.))
+ var y:=row(pages.map(func(i):return ["other%d"%i,book[i].name,i==other]),box.position.x+12.,box.position.y+42.,w-24.,26.,13)
+ box.size.y=maxf(box.size.y,y-box.position.y+ceilf(people.size()/float(columns))*46.)
+ var cw:=(w-24.)/columns
+ for i in people.size():
+  var k:int=people[i]
+  var b:=Rect2(box.position.x+12.+(i%columns)*cw,y+4.+(i/columns)*44.,cw-4.,40.)
+  note("rival%d"%k,b)
+  plate(b,b.has_point(pointer),k==rival())
+  portrait(false,k,Rect2(b.position+Vector2(3,3),Vector2(34,34)))
+  tx(fit(catalog.units[k].name,cw-50.,14),b.position.x+43.,b.get_center().y,14,LIGHT if k==rival() else INK)
+
+func folk(p:int)->Array:
+ var out:=[]
+ for g in book[p].groups:
+  for d in g.items:
+   if index_of.has(d.get("unit","")) and not d.has("missing"):out.append(index_of[d.unit])
+ return out

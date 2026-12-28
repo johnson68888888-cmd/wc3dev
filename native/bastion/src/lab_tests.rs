@@ -29,3 +29,48 @@ fn every_exhibit_stages_every_move() {
         }
     }
 }
+/// Every kind but the coffin and the witch, who strike nobody themselves, finds, reaches and hurts its foe, and is hurt itself or wins.
+#[test]
+fn every_kind_fights_its_match() {
+    let (r, _) = setup();
+    let hero = crate::kinds::UnitKind::HEROES[0].index();
+    let names = &r.keys.units;
+    let fights = |k: usize| {
+        let mut idle = vec![];
+        if k == crate::kinds::UnitKind::COFFIN.index() || names[k].ends_with("witch") {
+            return idle;
+        }
+        for (unit, foe) in [(hero, k), (k, crate::kinds::UnitKind::FATTY.index())] {
+            let text = format!(
+                r#"{{"mode":"lab","unit":{unit},"foe":{foe},"foes":1,"friends":1,"gap":6.0,"play":"duel","sturdy":true}}"#
+            );
+            let g = staged(&text, 300);
+            let note = g.lab_note(&r);
+            let dealt = &note["dealt"];
+            if unit == k && dealt[0].as_f64().unwrap_or(0.) <= 0. {
+                idle.push(format!("{} deals nothing {}", names[k], note["mark"]))
+            }
+            if foe == k && dealt[1].as_f64().unwrap_or(0.) <= 0. {
+                idle.push(format!("{} as a foe deals nothing {}", names[k], note["mark"]))
+            }
+        }
+        idle
+    };
+    let idle: Vec<String> = std::thread::scope(|s| {
+        let fights = &fights;
+        let n = r.units.len();
+        let crew: Vec<_> =
+            (0..6).map(|j| s.spawn(move || (j..n).step_by(6).flat_map(fights).collect::<Vec<_>>())).collect();
+        crew.into_iter().flat_map(|c| c.join().unwrap()).collect()
+    });
+    assert!(idle.is_empty(), "{idle:#?}");
+}
+#[test]
+fn a_fight_ends_and_begins_again() {
+    let (r, _) = setup();
+    let hero = crate::kinds::UnitKind::HEROES[0].index();
+    let text = format!(r#"{{"mode":"lab","unit":{hero},"foes":10,"friends":1,"play":"duel","skills":true}}"#);
+    let g = staged(&text, 20 * 60);
+    let wins = g.lab_note(&r)["wins"].clone();
+    assert!(wins[0].as_u64().unwrap() >= 2, "{wins}");
+}
