@@ -241,6 +241,11 @@ impl Sim {
         if u.condition.sunder > t {
             d.armor = (d.armor - r.wild.stag[2].sunder).max(0.)
         }
+        let broken = self.s.band.broken(u.id, t);
+        if broken > 0. {
+            d.armor = (d.armor - broken).max(0.)
+        }
+        d.speed *= self.driven(r, u);
         if u.weak > t {
             d.armor = (d.armor - r.war.bite.sunder).max(0.)
         }

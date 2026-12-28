@@ -183,6 +183,6 @@ impl Sim {
             v = v.min(r.studies.fx.barb.pace)
         }
         crate::seats::members(self.s.teams.foes(u.seat) & self.s.teams.guided)
-            .fold(v, |speed, id| self.s.seats[id].leader.relics.pace(r, u.pos, speed))
+            .fold(v * self.driven(r, u), |speed, id| self.s.seats[id].leader.relics.pace(r, u.pos, speed))
     }
 }

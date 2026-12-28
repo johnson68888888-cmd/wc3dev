@@ -100,6 +100,10 @@ impl Catalog {
         s.houses = houses;
         if s.jolt[2] > felt[2] { s.jolt } else { felt }
     }
+    /// The same for the horde camp.
+    pub fn raid(&self, scene: &crate::deeds::Scene, back: f32, k: &mut crate::deeds::show::horde::Kit) {
+        crate::deeds::show::horde::draw(k, &scene.camp, scene.step, &self.rules.legion, back)
+    }
     /// The same rules with one more battlefield, listed last.
     pub fn settle(mut self, land: Arc<Land>) -> Result<Self, String> {
         self.tables.land = Some(land);

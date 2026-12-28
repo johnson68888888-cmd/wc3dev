@@ -179,6 +179,7 @@ impl Sim {
                 continue;
             }
             if r.units[u.k].skill == crate::rules::Skill::Heal
+                && !self.s.band.hushed(u.id, t)
                 && (self.s.step + u.id).is_multiple_of(ticks(r.ministry.interval))
             {
                 self.heal(r, u.pos)

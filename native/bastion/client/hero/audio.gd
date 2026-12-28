@@ -76,7 +76,11 @@ func stop()->void:
  pending.clear()
 
 func play_clip(key:String,p:Vector3,level:float,n:int)->void:
- if host.muted or not atlas.has(key):return
+ if host.muted:return
+ if not atlas.has(key):
+  # Voices and footsteps are kept with the soundscape.
+  host.scape.cue(key,p,"blow",.38)
+  return
  var now:=Time.get_ticks_msec()
  if cooldown.get(key,0)>now:return
  cooldown[key]=now+65

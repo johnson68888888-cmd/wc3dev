@@ -77,7 +77,8 @@ impl View {
             (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
         };
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
-        let y = base + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
+        let (lift, before) = g.s.raid_lift(r, u).unwrap_or_default();
+        let y = base + perch + lift - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
         let status = u.status(&g.s) as u8;
         row.extend_from_slice(&[
@@ -85,7 +86,8 @@ impl View {
             0.,
             s * sc,
             pos.0,
-            0.,
+            // How far it climbed since the last step. The shader of the bodies takes it back out.
+            before - lift,
             sc,
             0.,
             y,
@@ -96,7 +98,7 @@ impl View {
             pose,
             u.prev.0 - pos.0,
             u.prev.1 - pos.1,
-            hit + 2. * status as f32 + 512. * (pace.abs() * 16.).round().min(63.),
+            hit + 2. * status as f32 + 512. * ((pace.abs() * 16.).round().min(63.) + if pace < 0. { 64. } else { 0. }),
         ]);
         if let Some(b) = self.scene.stage.stances.iter_mut().find(|b| b.id == u.id) {
             b.row.copy_from_slice(&row[row.len() - 16..])
@@ -106,6 +108,9 @@ impl View {
             if b.apart() {
                 row.truncate(row.len() - 16)
             }
+        }
+        if let Some(b) = self.scene.camp.stances.iter_mut().find(|b| b.id == u.id) {
+            b.row.copy_from_slice(&row[row.len() - 16..])
         }
         if !u.alive() {
             return;

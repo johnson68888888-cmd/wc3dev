@@ -18,6 +18,7 @@ pub struct BastionSim {
     desk: land::Desk,
     ink: bastion_core::deeds::show::Ink,
     storm: bastion_core::deeds::show::storm::Storm,
+    brawl: bastion_core::deeds::show::horde::Kit,
     blow: [f32; 3],
 }
 fn message(result: Result<(), &'static str>) -> GString {
@@ -292,7 +293,8 @@ impl BastionSim {
     fn ink_land(&mut self, heights: PackedFloat32Array, side: i32) {
         let land = bastion_core::deeds::show::Land { heights: heights.to_vec(), side: side as usize };
         self.ink.land = std::sync::Arc::new(land);
-        self.storm.heights = self.ink.land.clone()
+        self.storm.heights = self.ink.land.clone();
+        self.brawl.heights = self.ink.land.clone()
     }
     /// Where light clings to a body of the forge: the names of its points, then all of them for every pose.
     #[func]
@@ -313,6 +315,39 @@ impl BastionSim {
         self.content.as_ref().unwrap().draw(scene, back, &mut self.ink);
         self.ink.field.pack();
         true
+    }
+    /// Where light clings to a fighter of the horde camp.
+    #[func]
+    fn raid_rig(&mut self, unit: i32, names: PackedStringArray, rows: PackedVector3Array) {
+        let names = names.as_slice().iter().map(|n| n.to_string()).collect();
+        let rows = rows.as_slice().iter().map(|p| p.to_array()).collect();
+        self.brawl.rigs.insert(unit as u16, bastion_core::deeds::show::storm::Rig { names, rows });
+    }
+    /// The blows of the horde camp as `eye` sees them. False when there is nothing to draw.
+    #[func]
+    fn raid(&mut self, back: f32, dt: f32, focus: Vector2, eye: Vector3) -> bool {
+        let Some(l) = &self.live else { return false };
+        let scene = l.frame.scene();
+        if scene.camp.quiet() && !self.brawl.field.alive {
+            return false;
+        }
+        self.brawl.begin(eye.to_array(), focus.x, focus.y, dt);
+        self.content.as_ref().unwrap().raid(scene, back, &mut self.brawl);
+        self.brawl.field.pack();
+        true
+    }
+    #[func]
+    fn raid_rows(&self, kind: i32) -> PackedFloat32Array {
+        self.brawl.lists().nth(kind as usize).unwrap().as_flattened().into()
+    }
+    /// Place, colour, strength and reach of up to three lights.
+    #[func]
+    fn raid_lamps(&self) -> PackedFloat32Array {
+        self.brawl.lamps.as_flattened().into()
+    }
+    #[func]
+    fn raid_soil(&self) -> PackedByteArray {
+        self.brawl.field.bytes.as_slice().into()
     }
     /// The arcane court's houses in view: kind, place, way, size and how hard each works.
     #[func]

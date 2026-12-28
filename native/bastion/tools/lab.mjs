@@ -116,6 +116,13 @@ const deed = (name, note, slot) => ({
   ...(slot === undefined ? { missing: true } : { slot }),
 });
 
+/** The horde camp's fighters. Slot -1 is the ordinary blow. */
+function raid(name) {
+  const host = legion.HOST.find((h) => h.name === name || h.title === name);
+  if (!host) return [];
+  const known = (i) => (unit(host.name)?.startsWith('core:horde-') ? i - 1 : undefined);
+  return host.moves.map((m, i) => deed(m.skill?.name ?? m.key, m.skill?.text, known(i)));
+}
 const heroes = ['守夜人', '铸铁守卫', '烈刃剑圣', '霜誓骑士'];
 /** The moves of an exhibit in the web game, each with the slot that plays it here. */
 function moves(name) {
@@ -156,9 +163,7 @@ function moves(name) {
       ...mages.MAGE_MOVES[mage].map((m, i) => deed(m.name, m.note, i - 1)),
       ...(['F1', 'S03A'].includes(mage) ? [deed('化身', '生命跌到界线时，她在光里化为下一个自己', 3)] : []),
     ];
-  const host = legion.HOST.find((h) => h.name === name || h.title === name);
-  if (host) return host.moves.map((m) => deed(m.skill?.name ?? m.key, m.skill?.text));
-  return [];
+  return raid(name);
 }
 const TIER = { 要塞: ['指挥中心', 1], 堡垒: ['指挥中心', 2] };
 function exhibit(name) {
