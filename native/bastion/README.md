@@ -197,12 +197,22 @@ the domain bonus and the camps and landmarks still needed. A march grants half t
 Right-click a landmark with troops selected to reach it. Hold it against the horde. Guards defend their homes.
 Campaign maps include ordinary camps, wild animals and the three courts. Basic attacks use the shared stats.
 Paired gates require ownership of both arches. An owned arcane portal leads home.
+A domain pays once when the last guard falls and every required landmark is held. Losing a landmark
+later does not take away the blessing. The arcane stele itself only reduces cooldowns while held.
 Append `posts` for the 33 exteriors, fog, campaign capture, title changes, recovery and guard captures.
 Occupy one of five recruiting posts to build a mercenary camp. Losing a post preserves paid orders.
 Slay a world lord to build the pact altar. Each pact is unique, including all queued summons.
 Append `hires` to place both buildings, use the two queues and inspect all 37 contracts in a separate drill.
 Court abilities, regional events, additional playable races and campaign disasters are still in progress.
 The six recruits, four heroes, nine waves, king and 192 m arena share one simulation.
+
+The vault page spends shards on talents and picks a single heirloom and a trial. A pure start keeps the trial.
+Only the accepted step-zero order enters the recording. Saves and playback ignore later changes to
+user://records.json. On the results screen select an equipped item or a backpack item, then an old one
+to replace if the vault is full. The vault keeps a copy with the original affix values for nightly growth.
+Craft each hero's artifact at a completed altar. Only an equipped artifact changes abilities.
+Append `rewards` for four altar recipes and a domain. Append `vault` for settlement, replacement and backup,
+or `vault thread` for a live start, save, restore and replay against an empty profile.
 The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.
 
@@ -312,6 +322,11 @@ the damage bonus too restored the third hero sample and all three changed stress
 The two fixed-wave plains tails differed only by the counter and deadline. Independent replay
 processes agreed through 25886, 44700 and 25399 steps with the same winners and the same 72 orders
 in the defense.
+
+The vault records the king's death for shard awards. Omitting only this flag restored all three previous
+recordings and both sets of campaign checkpoints. Two independent processes verified the new coalition
+and defense tapes. Their first changed checks are at steps 21900 and 22900. All three outcomes and
+end steps are unchanged, as is every skirmish check.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay

@@ -12,6 +12,7 @@ func grade(g:Dictionary)->Color:
 
 func bare_name(g:Dictionary)->String:
  var d:Dictionary=rules.stores
+ if g.get("art")!=null:return d.artifacts[g.art].name
  if g.leg!=null:return d.legends[g.leg].name
  if g.set!=null:return d.sets[g.set[0]].pieces[g.set[1]].name
  if g.grow!=null:return ("觉醒·" if g.grow>=d.growth.per*d.growth.cap else "")+d.growth.name
@@ -34,8 +35,23 @@ func base_icon(base:int,box:Rect2)->void:
  if base in [0,1,2,6,9]:tile("relics",5,3,BASE_ICON[base],box)
  else:tile("items-basic",4,4,BASE_ICON[base],box)
 
+func artifact_icon(kind:int,box:Rect2,live:=true)->void:
+ var tint:=Color.WHITE if live else Color(.36,.36,.36)
+ if kind<2:tile("items-rare",4,4,6+kind,box,tint)
+ elif kind==2:tile("swordmaster",4,2,6,box,tint)
+ else:tile("icons-lich",3,3,8,box,tint)
+
+func artifact_lines(kind:int)->Array:
+ var v:Dictionary=rules.stores.artifacts[kind].effect
+ match kind:
+  0:return ["穿刺箭化为连锁闪电，击中线上首个敌人后，在 %s 米内再跳 %d 次"%[measure(v.r),v.jumps],"每次造成穿刺箭伤害的 %s，破晓眩晕延长 %s 秒"%[pct(v.dmg),measure(v.stun)]]
+  1:return ["震地范围增加 %s 米，点燃敌人 %s 秒"%[measure(v.stompR),measure(v.burn)],"不屈延长 %s 秒，施放时为 %s 米内己方建筑恢复 %d 生命"%[measure(v.unbowedDur),measure(rules.champion.spells[9].ranks[0].r),v.mend]]
+  2:return ["剑刃风暴延长 %s 秒，范围增加 %s 米"%[measure(v.stormDur),measure(v.stormR)],"疾风步破隐触发 %s 米烈焰新星，点燃敌人 %s 秒"%[measure(v.novaR),measure(v.burn)]]
+  _:return ["霜冻新星范围增加 %s 米，冰冻延长 %s 秒"%[measure(v.novaR),str(v.freezeAdd)],"冰霜巨龙延长 %s 秒，额外召唤 %d 只食尸鬼"%[measure(v.wyrmDur),v.extraGhoul]]
+
 func glyph(g:Dictionary,box:Rect2,frame_width:=2.)->void:
- if g.leg!=null:legendary(g.leg,box)
+ if g.get("art")!=null:artifact_icon(g.art,box)
+ elif g.leg!=null:legendary(g.leg,box)
  elif g.set!=null:
   var k:int=g.set[0]
   var n:int=g.set[1]
@@ -133,6 +149,10 @@ func gear_tip(g:Dictionary,hint:="",worn:=true,raising:=false)->Dictionary:
   var s:Dictionary=g.skill
   var mine:bool=int(s.k)/5==Ids.hero_index(state.leader.k) and state.leader.learned[int(s.k)%5]>0
   out.append([power_text(s)+" · T%d"%s.t,blue if mine else Color(blue,.45)])
+ if g.get("heir")!=null:
+  out.append(["传家宝 · 每夜提升 1 级，最高 %d 级"%g.heir if g.lv<g.heir else "传家宝 · 已恢复原等级",LIGHT])
+ if g.get("art")!=null:
+  for text in artifact_lines(g.art):out.append([text,QUALITY[4]])
  if g.leg!=null:out.append(["传奇："+legend_text(g.leg),QUALITY[4]])
  if g.set!=null:
   var k:int=g.set[0]

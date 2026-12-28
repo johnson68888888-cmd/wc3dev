@@ -7,6 +7,7 @@ use defs::*;
 mod benefit;
 mod camps;
 mod contracts;
+mod domains;
 mod travel;
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -14,6 +15,8 @@ pub struct Territory {
     #[serde(default)]
     pub lodge: bool,
     pub claims: Vec<Claim>,
+    #[serde(default, skip_serializing_if = "domains::Conquests::empty")]
+    pub won: domains::Conquests,
 }
 #[derive(Serialize, Deserialize, Clone, Copy, Default)]
 pub struct Claim {
@@ -32,10 +35,12 @@ impl State {
         let land = &self.seats[self.acting].frontier;
         let Some(map) = self.trip.map(|t| &r.maps[t.key].layer) else {
             return land.claims.is_empty()
+                && land.won.empty()
                 && self.camps.is_empty()
                 && self.units.iter().all(|u| u.camp == 0 && u.portal == 0);
         };
-        if land.claims.len() != map.sites.len() || self.camps.len() != map.camps.len() {
+        if !land.won.valid(&map.domains) || land.claims.len() != map.sites.len() || self.camps.len() != map.camps.len()
+        {
             return false;
         }
         let mut sizes = vec![0; map.camps.len()];
@@ -211,6 +216,9 @@ impl Sim {
                 }
             }
             self.s.seats[self.s.acting].frontier.claims[i] = c;
+        }
+        if check {
+            self.domain_step(r)
         }
     }
 }

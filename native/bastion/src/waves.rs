@@ -117,7 +117,7 @@ impl Sim {
         let w = &mut self.s.waves[i];
         w.count = count;
         w.remaining = w.count;
-        w.next = w.start + r.gap * HZ;
+        w.next = w.start + ticks(r.gap as f32 * r.legacy.trials.rush.at(self.s.journey.tier));
         // Hell sends its king early and once more with the last wave.
         if royal {
             w.king_at = w.start + r.wave.boss_delay * HZ
@@ -129,6 +129,7 @@ impl Sim {
         for i in 0..self.s.waves.len() {
             self.column_clock(r, i)
         }
+        self.night_heir(r);
         self.night_events(r)
     }
     fn column_clock(&mut self, r: &Rules, i: usize) {
@@ -187,7 +188,7 @@ impl Sim {
             k
         } else if roll < fat {
             UnitKind::FATTY
-        } else if roll < fat + mix(&r.wave.runners, n) {
+        } else if roll < fat + self.s.journey.runner_share(r, n) {
             UnitKind::RUNNER
         } else {
             UnitKind::WALKERS[(self.s.streams.spawn.unit() > 0.5) as usize]
@@ -263,6 +264,9 @@ impl Sim {
                 return true;
             }
             if u.age == 0 {
+                if u.k == KING {
+                    self.s.journey.king = true
+                }
                 self.s.seats[u.seat].deaths += 1;
                 if let Some(id) = u.credit
                     && self.s.teams.hostile(id, u.seat)

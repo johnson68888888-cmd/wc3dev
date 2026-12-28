@@ -10,7 +10,8 @@ pub(super) struct Strike {
     pub stun: f32,
     pub chill: f32,
     pub shatter: f32,
-    pub ignite: bool,
+    pub burn: f32,
+    pub lightning: bool,
     pub skip: u32,
     pub summon: bool,
 }
@@ -55,8 +56,8 @@ impl Strike {
         if self.chill > 0. {
             u.chill = u.chill.max(t + ticks(self.chill));
         }
-        if self.ignite {
-            u.burn = ticks(r.burn.dur)
+        if self.burn > 0. {
+            u.burn = u.burn.max(ticks(self.burn))
         }
         if self.power <= 0. {
             return 0.;
@@ -88,7 +89,7 @@ impl Sim {
             {
                 let bonus = u.winter_hit(r, self.s.step, frozen, s.summon);
                 Strike { power: s.power * bonus, ..s }.hit(r, self.s.step, self.s.acting, u, &mut self.s.events);
-                if s.ignite && !u.alive() && self.s.seats[self.s.acting].tech.active(crate::research::OIL) {
+                if s.burn > 0. && !u.alive() && self.s.seats[self.s.acting].tech.active(crate::research::OIL) {
                     u.ash = true;
                 }
                 kills += u32::from(!u.alive());
@@ -130,6 +131,8 @@ impl Sim {
             });
         }
         let mut far = -1.;
+        let mut first = None;
+        let mut earliest = f32::MAX;
         let mut last = p;
         self.near.visit(mid, len * 0.5 + width + 3., |i| {
             let u = &mut self.s.units[i];
@@ -141,6 +144,13 @@ impl Sim {
             let z = u.pos.1 - p.1;
             let dot = x * dx + z * dz;
             if dot >= -body && dot <= len + body && (x * dz - z * dx).abs() <= width * 0.5 + body {
+                if s.lightning {
+                    if dot < earliest {
+                        first = Some(i);
+                        earliest = dot;
+                    }
+                    return true;
+                }
                 s.hit(r, self.s.step, self.s.acting, u, &mut self.s.events);
                 hits += 1;
                 kills += u32::from(!u.alive());
@@ -151,6 +161,13 @@ impl Sim {
             }
             true
         });
+        if let Some(i) = first {
+            let art = self.s.seats[self.s.acting].kit.mods.art;
+            let power = s.power * art.dmg;
+            last = self.s.units[i].pos;
+            hits = self.arcs(r, i, art.jumps, art.r, power);
+            Strike::magic(r, power).hit(r, self.s.step, self.s.acting, &mut self.s.units[i], &mut self.s.events);
+        }
         (hits, kills, last)
     }
 }

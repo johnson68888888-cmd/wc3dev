@@ -57,6 +57,25 @@ func launch_world(start:Dictionary)->bool:
  simulation_lost()
  return false
 
+# Keep the exact Rust serialization, including all affix values. Wait for acceptance before starting the clock.
+func launch_selection(command:String)->bool:
+ if not threaded:
+  var problem:String=sim.command(command)
+  if problem!="":hud.say(problem,"warn")
+  return problem==""
+ var ticket:int=sim.submit(command)
+ while ticket:
+  var change:int=sim.receive()
+  if change<0:break
+  if change&2:
+   for reply in JSON.parse_string(sim.receipts()):
+    if int(reply.id)==ticket:
+     if reply.error!="":hud.say(reply.error,"warn")
+     return reply.error==""
+  await get_tree().process_frame
+ simulation_lost()
+ return false
+
 func order(data:Dictionary,success:Callable=Callable())->bool:
  if viewing():return false
  var host=self

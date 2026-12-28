@@ -8,10 +8,12 @@ mod combat;
 mod data;
 mod digest;
 mod dispatch;
+mod legacy;
 pub use data::{
     Catalog,
     profile::{Options, Preset},
 };
+pub use legacy::Archive;
 pub mod deeds;
 mod effects;
 mod events;

@@ -88,6 +88,7 @@ impl Sim {
             s.seats[id].sheet = s.hero_sheet(r);
         }
         s.acting = s.mode.viewer();
+        s.seats[s.acting].kit.trial_level = s.journey.tier;
         let Some(board) = self.saved_board(r, &s) else { return false };
         let forest = board.as_ref().map_or(&self.forest, |b| &b.trees);
         if !self.valid(r, &s, forest) || !s.restore_champions(r) {
@@ -121,7 +122,9 @@ impl Sim {
             && a.eyes.valid(s, r)
             && a.leader.valid(r, a.hero, s.step)
             && a.kit.valid(r)
-            && (a.hero.is_some() || a.kit.slots[..6].iter().all(Option::is_none))
+            && a.kit.valid_artifacts(a.hero)
+            && (a.hero.is_some()
+                || a.kit.slots[..6].iter().flatten().all(|g| s.acting == s.mode.viewer() && g.heir.is_some()))
             && (a.leader.id == 0
                 || s.units.iter().any(|u| u.seat == id && u.id == a.leader.id && Some(u.k) == a.hero && u.alive()))
     }
@@ -132,6 +135,7 @@ impl Sim {
             && (!s.matchup.active() || s.trial && s.seats[s.acting].hero.is_some())
             && s.step < 100_000_000
             && s.streams.valid()
+            && s.journey.valid(r)
             && s.tactics.valid(r, s)
             && s.difficulty > 0.
             && s.difficulty <= crate::waves::HELL

@@ -256,6 +256,7 @@ pub struct Rules {
     pub siege: crate::seats::Siege,
     pub deputy: crate::seats::deputy::Policy,
     pub dispatch: crate::dispatch::Settings,
+    pub legacy: crate::legacy::Ruleset,
     pub levels: [crate::waves::colony::Level; 5],
     pub colony: crate::waves::colony::Industry,
     pub mode: crate::seats::Mode,

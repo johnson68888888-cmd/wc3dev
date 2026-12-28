@@ -30,6 +30,7 @@ impl Sim {
         stats.rate *= tech.boost.rate;
         stats.range += tech.boost.range + gar.range * n;
         tech.legion.arm(r, &mut stats);
+        stats.damage *= self.s.seats[b.seat].frontier.won.towers(r);
         let Some(j) = self.acquire(r, b.id, b.p, stats.range, d) else { return };
         let kind = if winter {
             DEEP_FROST

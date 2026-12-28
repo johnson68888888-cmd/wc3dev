@@ -10,6 +10,14 @@ impl Sim {
         let power = v.dmg * self.s.seats[self.s.acting].sheet.amp[c.skill % 5];
         let mut strike = Strike::new(r, c.skill, power);
         strike.stun = v.stun;
+        let art = self.s.seats[self.s.acting].kit.mods.art;
+        if c.skill == STOMP {
+            strike.burn = art.burn
+        }
+        if c.skill == PIERCE && art.jumps > 0 {
+            strike.lightning = true;
+            strike.buildings = false
+        }
         let until = t + ticks(v.dur);
         let mut q = p;
         let mut radius = v.r;
@@ -40,6 +48,7 @@ impl Sim {
                         range: v.r,
                         power: power * echo.pct,
                         stun: v.stun * 0.5,
+                        burn: strike.burn,
                     });
                 }
             }
@@ -53,6 +62,9 @@ impl Sim {
                 h.raised = t;
                 h.thorns = t;
                 self.taunt(p, v.r, until);
+                if c.skill == UNBOWED && art.mend > 0. {
+                    self.mend_buildings(r, p, v.r, art.mend)
+                }
                 life = v.dur;
             }
             WINDWALK => {
@@ -109,7 +121,7 @@ impl Sim {
         let t = self.s.step;
         if self.s.seats[self.s.acting].sheet.has(Perk::Meteor) {
             let m = r.champion.perks.meteor;
-            self.area(r, p, v.r, Strike { stun: m.stun, ignite: true, ..Strike::new(r, FLARE, m.dmg) });
+            self.area(r, p, v.r, Strike { stun: m.stun, burn: r.burn.dur, ..Strike::new(r, FLARE, m.dmg) });
             self.s.action(Act::Meteor, p, p, v.r, 0.85);
         }
         let owner = &mut self.s.seats[self.s.acting];
@@ -121,6 +133,7 @@ impl Sim {
             range: v.r,
             power: v.dps * v.tick * owner.sheet.amp[FLARE],
             stun: 0.,
+            burn: 0.,
         });
     }
     fn sweep_cast(&mut self, r: &Rules, i: usize, c: Cast, v: Rank, strike: Strike) -> P {
@@ -130,12 +143,12 @@ impl Sim {
         let t = self.s.step;
         if c.skill == PIERCE {
             let q = p.along(yaw, v.len);
-            let (hits, _, last) = self.sweep(r, p, q, v.width, strike);
+            let (mut hits, _, last) = self.sweep(r, p, q, v.width, strike);
             if self.s.relic(SPLIT) {
                 let d = &r.stores.legends[SPLIT];
                 for side in [-1., 1.] {
                     let end = p.along(yaw + side * math::radians(d.angle), v.len);
-                    self.sweep(r, p, end, v.width, Strike { power: strike.power * d.dmg, ..strike });
+                    hits += self.sweep(r, p, end, v.width, Strike { power: strike.power * d.dmg, ..strike }).0;
                     self.s.action(Act::Pierce, p, end, v.width, 0.52);
                 }
             }
@@ -208,12 +221,13 @@ impl Sim {
             }
             let mut s = Strike::new(r, z.skill, z.power);
             s.stun = z.stun;
+            s.burn = z.burn;
             if z.skill == FLARE {
                 self.scorch(r, z.p, z.range, false);
                 let dt = r.champion.spells[FLARE].ranks[0].tick;
                 self.s.seats[self.s.acting].leader.zones[i].next += ticks(dt);
                 s.chill = dt * 2.;
-                s.ignite = true;
+                s.burn = r.burn.dur;
             } else {
                 self.s.seats[self.s.acting].leader.zones.swap_remove(i);
                 self.s.action(Act::Echo, z.p, z.p, z.range, 0.8);

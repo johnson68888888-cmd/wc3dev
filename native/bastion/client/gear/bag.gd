@@ -49,7 +49,7 @@ func melt_list(q:int)->Array:
  var out:=[]
  for i in range(6,12):
   var g=state.items.slots[i]
-  if g!=null and g.q<=q and not g.keep and g.set==null and g.grow==null and g.leg==null and g.ink==null:out.append(i)
+  if g!=null and g.q<=q and not g.keep and g.set==null and g.grow==null and g.leg==null and g.get("art")==null and g.ink==null:out.append(i)
  return out
 
 func bag_heads()->void:
@@ -90,7 +90,7 @@ func bag_heads()->void:
  x=words_btn("clearBag","一键分解",1258.8,811,BONE_DIM,func():return {"title":"一键分解","lines":["按左侧品质档位分解背包所有%s及以下装备，共 %d 件"%[d.quality[salvage_q].name,list.size()],
   "保护锁定、铭刻中和成长装备；若只分解无提升蓝装请用「整备 → 分解多余」","背包中没有符合条件的装备" if list.is_empty() else "材料："+mats_text()]},not list.is_empty())
  words_btn("salvageQ","≤"+d.quality[salvage_q].short,x-18.,811,BONE_DIM if salvage_q==0 else QUALITY[salvage_q],func():return {"title":"分解品质","lines":[
-  "一键分解只分解%s及以下的装备"%d.quality[salvage_q].name,"左键提高一档，右键降低一档（白、绿、蓝、紫）","传奇、套装、锁定和成长装备始终不会被分解"]})
+  "一键分解只分解%s及以下的装备"%d.quality[salvage_q].name,"左键提高一档，右键降低一档（白、绿、蓝、紫）","一键分解保留神器、传奇、套装、锁定和成长装备"]})
 
 func slot_hint(i:int)->String:
  if i>=12:return "点击使用 · 拖到商店出售"

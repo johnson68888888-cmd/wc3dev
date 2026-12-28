@@ -26,6 +26,19 @@ func read_reports()->void:
     else:
      var extra:="（%d 只）"%event.count if event.count>0 else ""
      say(omen.title+" · "+omen.text+extra,"warn")
+   "artifact":
+    var name_text:String=rules.stores.artifacts[event.hero].name
+    var where:="已装备" if event.slot<6 else "已放入背包，装备后生效"
+    say("合成神器 · "+name_text+"，"+where,"good")
+    honours.append(["artifact","英雄神器",name_text,where])
+   "domain":
+    var domains:=realm_rows()
+    if event.row>=domains.size():continue
+    var d:Dictionary=domains[event.row]
+    var name_text:String=REALMS[d.id][0]+("外围" if d.march else "")
+    var reward:=boon_line(d.id,state.console.realms[event.row][5])
+    scout("拿下%s · %s，获得 %d 金币"%[name_text,reward,event.gold],"good",Vector2(d.x,d.z))
+    honours.append(["domain","领地祝福",name_text,reward])
    "streak":
     var level:Dictionary=rules.dispatch.streak.tiers[event.tier]
     var effect:="全军伤害 +%d%%"%roundi(level.dmgMul*100.)

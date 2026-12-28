@@ -1,5 +1,5 @@
 # The launcher's own pages: world rules, the archive with its achievements, and the field guide.
-extends "res://ui/recordings.gd"
+extends "res://ui/vault.gd"
 const RULE_ROWS={
  "waves":["总波次数","设置本局总尸潮波数，最后一波触发全图总攻与尸王降临",[5.,7.,9.,12.,15.],["5 波","7 波","9 波","12 波","15 波"]],
  "firstWave":["开局备战","第一波尸潮到来前的准备时间",[90.,120.,180.,240.,300.],["1.5 分","2 分","3 分","4 分","5 分"]],
@@ -10,8 +10,6 @@ const RULE_ROWS={
 const RULE_WORDS={"core:standard":"魔兽快节奏 · 9 波 · 2 分备战 · 无限木材","core:builder":"5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局",
  "core:arcade":"全图建造 · 8 兵 · 2× 经验/掉率 · 无限木材","core:hardcore":"12 波高压 · 2 兵开局 · 有限林地 · 标准火势"}
 const FIRES={"off":"关闭","low":"减缓","normal":"标准"}
-const DEEDS=[["first","黎明","赢得一局"],["nightmare","噩梦终结者","在噩梦难度赢得一局"],["slayer","千尸斩","一局击杀 1000 只僵尸"],
- ["intact","固若金汤","赢得一局且不损失任何建筑"],["legend","传奇初现","一局中获得一件传奇装备"]]
 const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","查看攻城与城防图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
 const TALE="很久以前，哀恸天父有五个孩子，后来成了五场灾厄。苍翼龙皇把他们一一镇压，从此坐镇神庭，他自己就是那道锁。天父从此只剩哀恸，他掌管时间，却救不回他们。"
 const TALES=["破城：直取城墙和塔群最密的一侧。别把部队挤在墙根，躲开掌印落点。",
@@ -20,70 +18,11 @@ const TALES=["破城：直取城墙和塔群最密的一侧。别把部队挤在
  "偷家：钻地绕过正面，打矿场、伐木场和薄弱入口。后方留一支守军。","凿阵：直冲重甲前排和机械防线。看见直线预警就让开。"]
 var page_open:=""
 var book:="gear"
-var records:={"codex":[],"ach":[]}
-var records_read:=false
-
-# ---- What the player has carried and achieved, over all campaigns.
-func records_path()->String:
- return game.slot.get_base_dir().path_join("qa-records.json") if game.qa else "user://records.json"
-
-func read_records()->void:
- if records_read:return
- records_read=true
- if FileAccess.file_exists(records_path()):take_records(JSON.parse_string(FileAccess.get_file_as_string(records_path())))
-
-func take_records(x)->bool:
- if not x is Dictionary:return false
- for k in ["codex","ach"]:
-  if x.get(k) is Array:records[k]=x[k].filter(func(v):return v is String)
- return true
-
-func adopt_records(x)->void:
- records_read=true
- if take_records(x):store_records()
-
-func store_records()->void:
- var out:=FileAccess.open(records_path(),FileAccess.WRITE)
- if out:out.store_string(JSON.stringify(records))
-
-func campaign(latest:Dictionary)->bool:
- return not latest.trial and not latest.heavy and latest.war.mode==0
-
-func gear_id(g:Dictionary)->String:
- if g.leg!=null:return "leg:"+str(game.catalog.stores.legends[g.leg].key)
- if g.set!=null:return "set:%s:%d"%[game.catalog.stores.sets[g.set[0]].key,g.set[1]]
- return "blade" if g.grow!=null else ""
-
-func reach(id:String)->void:
- if records.ach.has(id):return
- records.ach.append(id)
- store_records()
- for row in DEEDS:if row[0]==id:say("成就达成：%s"%row[1])
-
-func collect(latest:Dictionary)->void:
- if not campaign(latest):return
- read_records()
- var before:int=records.codex.size()
- for g in latest.items.slots:
-  if g==null:continue
-  var id:=gear_id(g)
-  if id!="" and not records.codex.has(id):records.codex.append(id)
- if records.codex.size()!=before:store_records()
-
-func honour(s:Dictionary)->void:
- if not campaign(s) or s.aide.delegated:return
- read_records()
- if s.aide.legends>0:reach("legend")
- if s.kills>=1000:reach("slayer")
- if s.status!=1:return
- if s.company.scores[s.seat].ruins==0:reach("intact")
- if s.difficulty>=game.levels[3].v-.001:reach("nightmare")
- reach("first")
-
 func nav_badge(id:String)->String:
- if id!="page_archive" or game.catalog.is_empty():return ""
+ if game.catalog.is_empty() or id not in ["page_archive","page_legacy"]:return ""
  read_records()
- var total:int=game.catalog.stores.legends.size()+1+DEEDS.size()
+ if id=="page_legacy":return str(int(records.get("shards",0)))
+ var total:int=game.catalog.stores.legends.size()+game.catalog.stores.artifacts.size()+1+game.catalog.legacy.achievements.size()
  for row in game.catalog.stores.sets:total+=row.pieces.size()
  return "%d/%d"%[records.codex.size()+records.ach.size(),total]
 
@@ -104,6 +43,7 @@ func launcher_page()->void:
    return
   "rules":rules_page()
   "archive":archive_page()
+  "legacy":treasury()
   _:guide_page()
  page_foot()
 
@@ -188,16 +128,17 @@ func archive_page()->void:
  deeds()
 
 func deeds()->void:
+ var milestones:Array=game.catalog.legacy.achievements
  tx("战局成就",1096,114,15,TITLE,title)
- rtx("%d/%d"%[DEEDS.filter(func(d):return records.ach.has(d[0])).size(),DEEDS.size()],1527,114,12,INK,numbers)
+ rtx("%d/%d"%[milestones.filter(func(d):return records.ach.has(d.id)).size(),milestones.size()],1527,114,12,INK,numbers)
  draw_rect(Rect2(1096,134,431,1),TRIM_DIM)
- for i in DEEDS.size():
+ for i in milestones.size():
   var y:=135.+66.*i
-  var lit:bool=records.ach.has(DEEDS[i][0])
+  var lit:bool=records.ach.has(milestones[i].id)
   if lit:draw_polyline(PackedVector2Array([Vector2(1098,y+32),Vector2(1102.5,y+37),Vector2(1110,y+26)]),LIGHT,2.,true)
   else:draw_arc(Vector2(1104,y+32),5.5,0.,TAU,32,DIM,1.,true)
-  tx(DEEDS[i][1],1124,y+22,13,LIGHT if lit else DIM,title)
-  tx(DEEDS[i][2],1124,y+42,12,DIM)
+  tx(milestones[i].name,1124,y+22,13,LIGHT if lit else DIM,title)
+  tx(milestones[i].desc,1124,y+42,12,DIM)
   draw_rect(Rect2(1096,y+65,431,1),ROW_LINE)
 
 func gear_book()->void:
@@ -206,18 +147,23 @@ func gear_book()->void:
  game.hud.rules=game.catalog
  var all:=[]
  for i in d.legends.size():all.append(["leg:"+str(d.legends[i].key),d.legends[i].name,lines_of(game.hud.legend_text(i))])
- var y:=shelf_page("传奇",all,159)
+ var y:=shelf_page("legend","传奇",all,159)
  all=[]
  for k in d.sets.size():
   for i in d.sets[k].pieces.size():
    var help:=[d.sets[k].name]
    for j in 2:help.append("%d 件    %s"%[2+j,game.hud.set_text(k)[j]])
    all.append(["set:%s:%d"%[d.sets[k].key,i],d.sets[k].pieces[i].name,help])
- y=shelf_page("套装",all,y)
- shelf_page("特殊",[["blade",d.growth.name,["每 %d 次击杀攻击 +1，最多 +%d"%[d.growth.per,d.growth.cap]]]],y)
+ y=shelf_page("set","套装",all,y)
+ all=[["blade",d.growth.name,["每 %d 次击杀攻击 +1，最多 +%d"%[d.growth.per,d.growth.cap]]]]
+ for i in d.artifacts.size():all.append([d.artifacts[i].codexId,d.artifacts[i].name,game.hud.artifact_lines(i)])
+ shelf_page("special","特殊",all,y)
 
-func shelf_page(s:String,all:Array,y:float)->float:
+func shelf_page(key:String,s:String,all:Array,y:float)->float:
  tx(s,389,y,13,TITLE,title)
+ var paid:bool=records.paid.has(key)
+ var hint:="已领取 %d 碎片" if paid else "集齐本页可得 %d 碎片"
+ rtx(hint%game.catalog.legacy.codex.reward,1059,y,11,LIGHT if paid else DIM)
  tx("%d/%d"%[all.filter(func(a):return records.codex.has(a[0])).size(),all.size()],389+width_of(s,13,title)+9,y,11,DIM,numbers)
  for i in all.size():
   var box:=Rect2(389+112.6*(i%6),y+16+43.4*floori(i/6.),107,38)

@@ -10,6 +10,7 @@ pub(super) struct Cache {
     radar_at: u32,
     vision_at: u32,
     kit_at: u32,
+    ledger: Option<Arc<crate::legacy::Ledger>>,
     roster: Vec<u32>,
     cargo: Arc<str>,
     academy: Arc<str>,
@@ -23,6 +24,7 @@ pub struct Frame {
     pub(super) review: Option<serde_json::Value>,
     pub academy: Arc<str>,
     pub cargo: Arc<str>,
+    pub(crate) ledger: Option<Arc<crate::legacy::Ledger>>,
     pub(super) events: Vec<crate::events::Message>,
     reset: bool,
     bins: usize,
@@ -60,7 +62,14 @@ impl Frame {
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
         g.timings.add(crate::timing::PACKET, begin);
         let begin = Instant::now();
+        let watching = self.review.is_some();
         g.summary_into(r, &mut cache.roster, &mut self.summary, self.review.take());
+        if watching || g.lab.is_some() {
+            cache.ledger = None;
+        } else if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision || g.s.end != 0 {
+            cache.ledger = crate::legacy::Ledger::read(&g.s, r).map(Arc::new);
+        }
+        self.ledger.clone_from(&cache.ledger);
         if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision {
             cache.kit_at = g.s.seats[g.s.acting].kit.revision;
             cache.cargo = g.s.cargo(r).into();

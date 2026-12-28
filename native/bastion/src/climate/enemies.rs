@@ -8,7 +8,12 @@ impl Sim {
         let count = if n < e.from {
             0
         } else {
-            math::round((e.base + e.per_wave * n) as f32 * self.s.difficulty * factor) as u32
+            math::round(
+                (e.base + e.per_wave * n) as f32
+                    * self.s.difficulty
+                    * factor
+                    * r.legacy.trials.elites.at(self.s.journey.tier),
+            ) as u32
         };
         let spit = if n < s.from { 0 } else { (math::round(base as f32 * s.share) as u32).min(s.max) };
         [count, spit, u32::from(!r.final_wave(n) && n.is_multiple_of(e.champ_every))]

@@ -32,11 +32,27 @@ pub struct Boons {
     pub sky: f32,
     pub arcane: f32,
     pub march_share: f32,
+    pub stele: f32,
+    pub offset: f32,
+    pub whole: Prize,
+    pub march: Prize,
+}
+#[derive(Deserialize)]
+pub struct Prize {
+    pub gold: i32,
+    pub loot: usize,
+    pub rolls: usize,
 }
 impl Boons {
     pub fn valid(&self) -> bool {
-        [self.canyon, self.court, self.sky, self.arcane, self.march_share].iter().all(|x| (0. ..=1.).contains(x))
+        [self.canyon, self.court, self.sky, self.arcane, self.march_share, self.stele]
+            .iter()
+            .all(|x| (0. ..=1.).contains(x))
             && (0. ..=1000.).contains(&self.grove)
+            && (0. ..=50.).contains(&self.offset)
+            && [&self.whole, &self.march]
+                .iter()
+                .all(|p| p.loot < 7 && (0..=1000000).contains(&p.gold) && (1..=32).contains(&p.rolls))
     }
     pub fn reward(&self, d: &Domain) -> Option<f32> {
         let value = match d.id.as_str() {

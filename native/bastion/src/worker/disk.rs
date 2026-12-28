@@ -28,7 +28,7 @@ pub(super) fn save(s: &Session, path: &Path, header: &str) -> Result<String, &'s
     local(header)?;
     write(path, Some(header), &s.snapshot())
 }
-pub(super) fn write(path: &Path, header: Option<&str>, data: &str) -> Result<String, &'static str> {
+pub(crate) fn write(path: &Path, header: Option<&str>, data: &str) -> Result<String, &'static str> {
     let mut name = path.as_os_str().to_owned();
     name.push(".tmp");
     let name = Path::new(&name);

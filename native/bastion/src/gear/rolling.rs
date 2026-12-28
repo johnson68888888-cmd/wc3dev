@@ -6,14 +6,14 @@ impl Stores {
         self.tiers.iter().position(|t| lv >= t.lv).unwrap() as u8 + 1
     }
     pub fn affix_scale(&self, k: usize, lv: u8) -> f32 {
-        self.affixes[k].base * (self.roll.lv_base + self.roll.lv_step * lv as f32)
+        self.affixes[k].base * (self.roll.lv_base as f32 + self.roll.lv_step as f32 * lv as f32)
     }
     pub fn value(&self, k: usize, lv: u8, t: u8, u: f32, skill: bool) -> f32 {
         let a = &self.tiers[(t - 1) as usize];
         let (base, step) = if skill {
             (self.skill[k].v / self.skill_roll.t3_mid, self.skill[k].step)
         } else {
-            (self.affix_scale(k, lv), self.affixes[k].step)
+            (self.affix_scale(k, lv), self.affixes[k].step as f32)
         };
         math::sign(base) * step * math::round(base.abs() * (a.lo + (a.hi - a.lo) * u) / step).max(1.)
     }

@@ -18,7 +18,7 @@ func piece_mark(g:Dictionary)->String:
 func can_bench(g,mode:String)->bool:
  if g==null:return false
  if mode=="reroll":return g.aff.size()>1
- return int(g.q) in [2,3] and g.set==null and g.ink==null and g.grow==null
+ return int(g.q) in [2,3] and g.set==null and g.ink==null and g.grow==null and g.get("art")==null
 
 func set_bench(i:int)->void:
  bench=i

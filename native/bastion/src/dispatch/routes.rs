@@ -69,14 +69,19 @@ impl Sim {
         let (hp, attack) = s.wave_growth(r);
         let growth = n.saturating_sub(1) as f32;
         let plan = r.plans.get(&n);
-        let share = |k, rule| plan.map_or_else(|| mix(rule, n), |row| if row.unit == k { 1. } else { 0. });
+        let share = |k, rule| {
+            plan.map_or_else(
+                || if k == UnitKind::RUNNER { s.journey.runner_share(r, n) } else { mix(rule, n) },
+                |row| if row.unit == k { 1. } else { 0. },
+            )
+        };
         let mut kinds = Vec::new();
         for (k, total) in [(KING, u32::from(king)), (CHAMPION, champ), (ELITE, guard), (SPITTER, acid)] {
             if total > 0 {
                 kinds.push([k.index(), total as usize])
             }
         }
-        json!({"wave":n,"title":s.title(r,n),"last":r.final_wave(n),"size":size,"hp":(1.+hp*growth)*r.preset.zombie_hp,
+        json!({"wave":n,"title":s.title(r,n),"last":r.final_wave(n),"size":size,"hp":(1.+hp*growth)*r.preset.zombie_hp*s.journey.enemy_hp(r,UnitKind::WALKER),
             "attack":1.+attack*growth,"fast":share(UnitKind::RUNNER,&r.wave.runners),"fat":share(UnitKind::FATTY,&r.wave.fats),
             "kinds":kinds,"king":king,"omens":s.omens(r,n),"roads":s.roads(r,i,n,side),"fixed":side.is_some(),
             "twin":s.twin_front(r,i,n),"warn":s.waves[i].next.saturating_sub(s.step)<=r.wave.warn_before*HZ})

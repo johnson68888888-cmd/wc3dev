@@ -136,6 +136,7 @@ impl Sim {
                     p: q,
                     range: v.r,
                     power: d[EMBER].dps * v.tick,
+                    burn: 0.,
                     stun: 0.,
                 });
             }

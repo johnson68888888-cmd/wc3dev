@@ -8,6 +8,9 @@ pub(crate) use timeline::{History, Stamped};
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub(crate) enum Order {
+    Legacy {
+        start: Box<crate::legacy::Start>,
+    },
     Infest {
         cmd: crate::waves::colony::Action,
     },
@@ -253,6 +256,7 @@ impl Sim {
         }
         use Order::*;
         match o {
+            Legacy { start } => return self.inherit(r, *start),
             Deputy { settings } => return self.configure_deputy(r, settings),
             HeroPilot { on, choose } => return self.hero_pilot(on, choose),
             Blueprint { draft } => return self.blueprint(r, draft),

@@ -112,27 +112,16 @@ impl Sim {
     fn realms(&self, r: &Rules) -> Vec<Value> {
         let Some(t) = self.s.trip else { return vec![] };
         let layer = &r.maps[t.key].layer;
-        let claims = &self.s.seats[self.s.acting].frontier.claims;
+        let won = self.s.seats[self.s.acting].frontier.won;
         layer
             .domains
             .iter()
             .map(|d| {
                 let known = self.s.shade(P(d.x, d.z)) > 0
                     || d.sites.iter().any(|&i| layer.sites.get(i).is_some_and(|a| self.s.known(a)));
-                let packs = d.camps.iter().filter(|&&i| self.s.camps.get(i).is_some_and(|c| c.left > 0)).count();
-                let free = |i: usize| {
-                    layer.sites.get(i).is_some_and(|a| a.kind != crate::frontier::defs::Kind::Seat && !claims[i].own)
-                };
-                let sites = d.sites.iter().filter(|&&i| free(i)).count();
+                let (packs, sites) = self.s.domain_left(layer, d);
                 let camp = |u: &Body| u.alive() && self.s.controls(u.seat) && u.pos.dist2(P(d.x, d.z)) < d.r * d.r;
-                json!([
-                    known,
-                    packs + sites == 0,
-                    self.s.units.iter().any(camp),
-                    packs,
-                    sites,
-                    r.frontier.boons.reward(d)
-                ])
+                json!([known, won.owns(d), self.s.units.iter().any(camp), packs, sites, r.frontier.boons.reward(d)])
             })
             .collect()
     }

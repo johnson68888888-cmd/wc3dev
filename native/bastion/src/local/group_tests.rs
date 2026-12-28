@@ -240,6 +240,7 @@ fn a_landmark_reports_unbroken_packs_unclaimed_sites_and_the_correct_share() {
         for &i in &d.sites {
             g.s.seats[g.s.acting].frontier.claims[i].own = true
         }
+        g.domain_step(&r);
         assert_eq!(rows(&g)[0][1], true);
     }
 }

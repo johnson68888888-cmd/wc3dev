@@ -395,6 +395,9 @@ func launch_bar()->void:
  var facts:=[["地图",front_name(),place],["难度",game.levels[game.level].name,"两次尸王" if hell() and with_horde else ""],
   ["尸潮","%d 波"%law("waves"),"约 %d 分钟"%minutes()] if with_horde else ["尸潮","没有",""],["规则","定制 %d 项"%changed if changed else "标准",""]]
  if active_format()>0:facts.append(["胜利条件",["","守住至少一座城","摧毁所有对手","击败其他城主"][active_format()],FORMATS[active_format()]])
+ if not account.is_empty() and (account.choice.trial>0 or account.choice.pure or account.choice.carry!=null):
+  var pick_text:String="纯净开局" if account.choice.pure else ("携带传家宝" if account.choice.carry!=null else "传承天赋")
+  facts.append(["传承",pick_text,"试炼 %d"%account.choice.trial if account.choice.trial>0 else ""])
  var record:=best_words()
  if record!="":facts.append(["最佳",record,""])
  var x:=388.3

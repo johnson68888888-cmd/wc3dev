@@ -202,8 +202,10 @@ func scorecard()->void:
  var w:=800. if not rows.is_empty() else 566.7
  var lords:=0. if rows.is_empty() else 48.+30.*rows.size()
  var high:=505.+lords
- var x:=800.-w*.5
+ var payout:bool=not account.is_empty() and (account.result!=null or ledger_failure)
+ var x:=800.-(w+(454. if payout else 0.))*.5
  var y:=450.-high*.5
+ if payout:legacy_result(x+w+16.,y,high)
  frame(Rect2(x,y,w,high))
  x+=33.3
  w-=66.7

@@ -11,6 +11,7 @@ unsafe impl ExtensionLibrary for Bastion {}
 pub struct BastionSim {
     content: Option<Catalog>,
     diagnosis: String,
+    archive: bastion_core::Archive,
     core: Option<Session>,
     live: Option<Stream>,
     uploads: upload::Uploads,
@@ -44,6 +45,13 @@ impl BastionSim {
 }
 #[godot_api]
 impl BastionSim {
+    #[func]
+    fn legacy(&mut self, request: GString) -> GString {
+        self.archive
+            .interact(self.content.as_ref(), self.core.as_ref(), self.live.as_ref(), &request.to_string())
+            .as_str()
+            .into()
+    }
     #[func]
     fn catalog(&mut self, folder: GString, mods: GString) -> GString {
         let root = std::path::PathBuf::from(folder.to_string());

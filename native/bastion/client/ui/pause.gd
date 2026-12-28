@@ -169,7 +169,7 @@ func menu_act(id:String)->bool:
    if id=="open_saves":game.scan_slots()
    open_page(id.trim_prefix("open_"))
    return true
-  "page_rules","page_archive","page_guide","page_reels":
+  "page_rules","page_legacy","page_archive","page_guide","page_reels":
    if game.mode!="menu":return false
    open_page("")
    game.choosing=false

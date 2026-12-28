@@ -33,10 +33,13 @@ impl State {
         self.weather(r).sight
             * if !self.night(r) {
                 1.
-            } else if self.seats[self.acting].tech.active(BEACON) {
-                r.studies.fx.beacon.sight
             } else {
-                r.climate.night.sight
+                let sight = if self.seats[self.acting].tech.active(BEACON) {
+                    r.studies.fx.beacon.sight
+                } else {
+                    r.climate.night.sight
+                };
+                sight * r.legacy.trials.dark.at(self.journey.tier)
             }
     }
     pub fn rage(&self, r: &Rules) -> f32 {

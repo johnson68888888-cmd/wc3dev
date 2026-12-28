@@ -15,11 +15,18 @@ impl Gear {
             a.k = k;
         }
     }
-    fn valid(&self, d: &Stores) -> bool {
+    pub(super) fn valid(&self, d: &Stores, max: u8) -> bool {
         let ok = |a: &Affix| a.k < d.affixes.len() && (1..=5).contains(&a.t) && a.v > 0. && a.v < 100000.;
         self.base < d.bases.len()
             && self.q <= ORANGE
-            && (1..=d.loot.lv_max).contains(&self.lv)
+            && (1..=max).contains(&self.lv)
+            && self.heir.as_ref().is_none_or(|h| {
+                self.art.is_none()
+                    && (self.lv..=max).contains(&h.level)
+                    && !h.values.is_empty()
+                    && h.values.len() <= self.aff.len()
+                    && h.values.iter().all(|v| *v > 0. && *v < 100000.)
+            })
             && !self.aff.is_empty()
             && self.aff.len() <= 8
             && self.aff.iter().all(ok)
@@ -27,6 +34,16 @@ impl Gear {
             && self.skill.is_none_or(|a| a.k < 20 && a.v.abs() <= 100. && (1..=5).contains(&a.t))
             && self.holes.len() == self.sockets(d)
             && self.holes.iter().flatten().all(|v| (3..12).contains(v))
+            && self.art.is_none_or(|i| {
+                d.artifacts.get(i).is_some_and(|a| {
+                    self.base == a.base
+                        && self.q == a.q
+                        && self.leg.is_none()
+                        && self.grow.is_none()
+                        && self.set.is_none()
+                        && self.skill.is_none()
+                })
+            })
             && self.leg.is_none_or(|k| k < d.legends.len() && self.q == ORANGE)
             && self.set.is_none_or(|(k, i)| k < d.sets.len() && i < 3 && self.q == PURPLE)
     }
@@ -42,7 +59,7 @@ impl Kit {
         }
         self.touch()
     }
-    pub fn valid_bag(&self, d: &Stores) -> bool {
+    pub fn valid_bag(&self, d: &Stores, max: u8) -> bool {
         let mut ids = std::collections::HashSet::new();
         let mut id = |i: u32| i > 0 && i <= self.serial && ids.insert(i);
         let leg = |i: usize| i < d.legends.len();
@@ -59,16 +76,16 @@ impl Kit {
                 .slots
                 .iter()
                 .enumerate()
-                .all(|(i, x)| x.as_ref().is_none_or(|g| g.valid(d) && (i >= WORN || i == g.slot(d))))
+                .all(|(i, x)| x.as_ref().is_none_or(|g| g.valid(d, max) && (i >= WORN || i == g.slot(d))))
             && self.drops.len() <= d.loot.drop_cap
-            && self.drops.iter().all(|x| id(x.id) && x.p.inside() && x.gear.valid(d))
+            && self.drops.iter().all(|x| id(x.id) && x.p.inside() && x.gear.valid(d, max))
             && self.offers.iter().all(|x| {
                 id(x.id)
                     && x.p.inside()
                     && x.seed.valid()
                     && x.keys.iter().all(|k| leg(*k))
                     && x.wish.is_none_or(leg)
-                    && (1..=d.loot.lv_max).contains(&x.lv)
+                    && (1..=max).contains(&x.lv)
             })
     }
 }

@@ -878,8 +878,7 @@ func menus()->void:
  P.apply_all()
  for n in 7:if FileAccess.file_exists(game.slot_path(n)):game.drop_slot(n)
  game.scan_slots()
- ui.records={"codex":[],"ach":[]}
- ui.records_read=true
+ check(ui.adopt_records({}),"empty private archive")
  await press("open_settings")
  for t in ["gfx","ui","sound","control","keys","game","help","rules"]:
   await press("page:"+t)
@@ -937,7 +936,7 @@ func menus()->void:
  await press("rule:waves:0")
  await pic("rules-own",over("rule:lootRate:2"))
  var d:Dictionary=game.catalog.stores
- ui.records={"codex":["leg:"+d.legends[0].key,"leg:"+d.legends[7].key,"set:%s:1"%d.sets[1].key,"blade"],"ach":["first","slayer"]}
+ check(ui.adopt_records({"codex":["leg:"+d.legends[0].key,"leg:"+d.legends[7].key,"set:%s:1"%d.sets[1].key,"blade"],"ach":["firstWin","slayer"]}),"filled private archive")
  await press("page_archive")
  await pic("archive")
  await press("book:siege")

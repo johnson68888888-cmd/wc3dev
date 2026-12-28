@@ -239,6 +239,8 @@ pub struct State {
     pub mode: crate::seats::Mode,
     pub seats: crate::seats::Seats,
     pub winner: Option<u8>,
+    #[serde(default, skip_serializing_if = "crate::legacy::Journey::empty")]
+    pub journey: crate::legacy::Journey,
     pub camps: Vec<crate::frontier::Garrison>,
     #[serde(skip)]
     pub teams: crate::seats::Teams,
@@ -306,7 +308,7 @@ impl State {
         } else {
             d.hp * (1. + growth * self.wave_growth(r).0)
         };
-        let hp = if d.scales_with_waves { hp * r.preset.zombie_hp } else { hp };
+        let hp = if d.scales_with_waves { hp * r.preset.zombie_hp * self.journey.enemy_hp(r, k) } else { hp };
         let id = self.next();
         let mut look = crate::random::Dice::appearance(self.land.seed, id);
         let b = Body {
@@ -318,6 +320,7 @@ impl State {
             max: hp,
             growth,
             asleep: sleep,
+            hide: self.seats[seat].frontier.won.ward(r),
             seat,
             yaw: if autonomous { pos.aim(P(0., 0.)) } else { 0. },
             scale: d.scale[0] + look.unit() * (d.scale[1] - d.scale[0]),

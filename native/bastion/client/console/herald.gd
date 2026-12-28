@@ -137,9 +137,6 @@ func tell_realms(was:Dictionary)->void:
   if now[2] and not entered.has(i):
    entered[i]=true
    scout("进入%s的外围，当地野怪守着这里"%name_text if d.march else "进入%s，%s在领地最深处"%REALMS[d.id],"warn",Vector2(d.x,d.z))
-  if now[1] and not was.realms[i][1]:
-   proclaim("整片领地已拿下",name_text,[],"",true)
-   scout("拿下整片%s！"%name_text,"good",Vector2(d.x,d.z))
 
 # How strongly the title shows now. It clears itself after its time.
 func herald_force()->float:

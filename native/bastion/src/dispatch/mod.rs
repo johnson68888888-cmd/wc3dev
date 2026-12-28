@@ -55,6 +55,8 @@ pub enum Notice {
     Streak { seat: SeatId, tier: usize, kills: u32 },
     Growth { seat: SeatId, base: usize },
     Weapon { seat: SeatId, hero: usize },
+    Artifact { seat: SeatId, hero: usize, slot: usize },
+    Domain { seat: SeatId, row: usize, gold: i32 },
     Night { row: usize, wave: u32, dawn: bool, count: u32 },
 }
 #[derive(Clone, Copy, Default, Deserialize, Serialize)]
@@ -108,7 +110,11 @@ impl Notice {
     pub(crate) fn visible(self, viewer: SeatId) -> bool {
         match self {
             Self::Night { .. } => true,
-            Self::Growth { seat, .. } | Self::Streak { seat, .. } | Self::Weapon { seat, .. } => viewer == seat,
+            Self::Artifact { seat, .. }
+            | Self::Domain { seat, .. }
+            | Self::Growth { seat, .. }
+            | Self::Streak { seat, .. }
+            | Self::Weapon { seat, .. } => viewer == seat,
         }
     }
 }

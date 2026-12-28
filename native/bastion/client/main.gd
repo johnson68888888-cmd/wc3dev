@@ -54,6 +54,8 @@ func _ready()->void:
   if args.has("shops"):script_path="res://qa/buildings.gd"
   if args.has("cinema"):script_path="res://qa/cinema.gd"
   if args.has("brief"):script_path="res://qa/brief.gd"
+  if args.has("rewards"):script_path="res://qa/rewards.gd"
+  if args.has("vault"):script_path="res://qa/vault.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
   if args.has("lab"):script_path="res://lab/qa.gd"
@@ -206,6 +208,11 @@ func open_game(id:String)->void:
   if not threaded:sim.begin(3,levels[level].v,heavy)
   world.zoom=115. if heavy else Prefs.of("camDefault")
   world.focus=Vector2(.5,0. if heavy else 1.85)
+ if id!="review":
+  var orders:String=hud.begin_legacy()
+  if id in ["found","arena"] and orders!="" and not await launch_selection(orders):
+   menu()
+   return
  enter()
 
 # The model laboratory replaces the menu and the battle panels. It starts with `-- lab`.

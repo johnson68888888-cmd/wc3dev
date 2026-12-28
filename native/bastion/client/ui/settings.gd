@@ -490,8 +490,8 @@ func backup(write:bool)->void:
 func write_backup(path:String)->void:
  var file:=FileAccess.open(path,FileAccess.WRITE)
  var data:=Prefs.pack()
- data.records=game.hud.records
- if file:file.store_string(JSON.stringify(data," "))
+ data.records=game.hud.export_records()
+ if file:file.store_string(JSON.stringify(data," ",true,true))
  say("备份已导出" if file else "备份无法写入")
 
 func read_backup(path:String)->void:
@@ -499,10 +499,10 @@ func read_backup(path:String)->void:
  if not data is Dictionary or not data.get("prefs") is Dictionary:
   say("这不是有效的备份文件")
   return
+ if data.has("records") and not game.hud.adopt_records(data.records):return
  Prefs.read(data)
  Prefs.store()
  Prefs.apply_all()
- game.hud.adopt_records(data.get("records"))
  say("已导入")
 
 # Answers whether the press was meant for a setting.

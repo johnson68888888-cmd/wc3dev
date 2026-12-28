@@ -224,7 +224,23 @@ func hire_card()->int:
   if not list.is_empty():troops=list[allegiance]
  else:troops=rules.buildings[site.k].train
  for i in mini(12,troops.size()):command_icon(i,int(troops[i]),false,key_of("train%d"%i) if i<4 else "")
- return ceili(mini(12,troops.size())/4.)*4
+ var n:=mini(12,troops.size())
+ if n<12 and site.k==Ids.site("altar") and state.leader!=null:
+  craft_cell(n)
+  n+=1
+ return ceili(n/4.)*4
+
+func craft_cell(i:int)->void:
+ var k:=Ids.hero_index(state.leader.k)
+ var a:Dictionary=rules.stores.artifacts[k]
+ var live:bool=state.leader.craft==null
+ var lines:=artifact_lines(k)
+ lines.push_front("英雄达到 %d 级，距已建成的祭坛不超过 %s 米"%[a.heroLv,measure(rules.stores.altarReach)])
+ var h:={"t":"合成神器 · "+a.name,"cost":[a.gold,0],"lines":lines,"foot":"消耗 %d 枚升品石，现有 %d 枚"%[a.essence,state.items.mats[2]]}
+ if not live:h.need=[state.leader.craft]
+ var box:=open_cell(i,"craft",[h],live)
+ artifact_icon(k,box.grow(-1.),live)
+ seal(box,"",live)
 
 # One good for the other at the keep and the warehouse.
 func trade_card()->int:

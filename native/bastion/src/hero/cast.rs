@@ -65,6 +65,7 @@ impl Sim {
         let t = self.s.step;
         let spell = &r.champion.spells[key];
         let n = self.s.width();
+        let share = self.s.cooldown_share(r);
         let owner = &mut self.s.seats[self.s.acting];
         let h = &mut owner.leader;
         if h.busy() || h.storm > t || self.s.units[i].stun > t {
@@ -100,7 +101,7 @@ impl Sim {
             self.s.units[i].yaw = origin.aim(target);
         }
         h.mana -= spell.mana;
-        h.cooldown[slot] = t + ticks(owner.kit.mods.cooldown(r, key, stats.cd * owner.sheet.cd));
+        h.cooldown[slot] = t + ticks(owner.kit.mods.cooldown(r, key, stats.cd * owner.sheet.cd) * share);
         let release = t + ticks(spell.release).max(1);
         let end = if key == STORM { release + ticks(stats.dur) } else { (t + ticks(spell.dur)).max(release) };
         h.cast = Some(Cast { skill: key, start: t, release, end, lv, target, fired: false });

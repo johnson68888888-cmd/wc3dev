@@ -1,5 +1,6 @@
 //! One owner of the world. No engine values cross these queues. Main thread API is send/try_recv only.
 mod disk;
+pub(crate) use disk::write as persist;
 mod frame;
 mod runner;
 #[cfg(test)]

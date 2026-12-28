@@ -92,7 +92,7 @@ impl Kit {
         for _ in 0..s.gems {
             self.random_jewel(d)
         }
-        let lv = (wave.max(1) + u32::from(s.bonus)).clamp(d.loot.lv_min as u32, d.loot.lv_max as u32) as u8;
+        let lv = self.item_level(r, key, wave);
         let extra = if rate > 1. && chance > 1. {
             math::floor(chance - 1.) as usize + usize::from(self.loot.unit() < chance - math::floor(chance))
         } else {
