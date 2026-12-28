@@ -138,6 +138,11 @@ impl Sim {
         self.near.matching(p, range.max(taunt), foes, |i| {
             let u = &self.s.units[i];
             if u.seat.in_set(foes) && u.alive() && u.id != self.near.cloaked[u.seat.index()] {
+                // Rival packs share the field leading to cities. A troop screened by its
+                // nest cannot be reached along that field. Keep marching to the next opening.
+                if self.s.mode.waves.len() > 1 && !self.s.teams.guided(u.seat) && !self.field.straight(seat, p, u.pos) {
+                    return true;
+                }
                 let d = p.dist2(u.pos);
                 let lure = if u.k == UnitKind::GUARD {
                     if self.s.seats[u.seat].tech.active(SHIELD) { r.studies.fx.shield.taunt } else { base }

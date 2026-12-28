@@ -1,17 +1,21 @@
 //! Reserve a cross of roads through each allied town. A one-cell apron around new sites
 //! and the two open ends of a wall keep pre-existing paths connected.
 use super::*;
+mod forward;
 use crate::{
     research::{TOWER, WOOD},
     space::footprint,
 };
 pub(super) fn advise(v: &View, p: &mut Proposals) {
     let n = v.count(TOWER);
+    if let Some(cmd) = forward::siege_line(v) {
+        p.offer(v.r.siege.front.priority, cmd);
+    }
     let artillery = v.count(Building::BALLISTA) + v.count(Building::CATAPULT);
     if let Some(b) = v
         .sites
         .iter()
-        .filter(|b| b.ready() && !b.repair && b.hp < b.max_hp(v.r, &v.owner.tech) * 0.88)
+        .filter(|b| b.ready() && b.repair.is_none() && b.hp < b.max_hp(v.r, &v.owner.tech) * 0.88)
         .min_by_key(|b| (b.k != CC, !b.defensive(v.r), b.id))
     {
         p.offer(if b.k == CC { 160 } else { 72 }, Order::Repair { site: b.id });

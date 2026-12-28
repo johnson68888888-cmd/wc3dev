@@ -85,7 +85,7 @@ impl Sim {
         list
     }
     pub(crate) fn dossier(&self, r: &Rules, u: &Body) -> Value {
-        json!({"id":u.id,"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"rest":self.rest(r,u),
+        json!({"id":u.id,"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"rest":self.rest_in_dossier(r,u),
             "base":Stats::from(self.s.actor_spec(r,u.k)),"score":u.score,"rank":self.s.medals(r,u),"states":self.plights(r,u)})
     }
     fn parties(&self, r: &Rules, m: &Muster) -> Vec<Value> {

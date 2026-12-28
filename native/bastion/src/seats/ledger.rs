@@ -73,7 +73,7 @@ impl State {
                 run.loses(false, self.phase().number)
             }
         }
-        json!({"run":run,"multiple":combined,"watch":self.watching(),"war":self.opposing_sites(),
+        json!({"run":run,"multiple":combined,"watch":self.watching(),"war":self.opposing_cities(),
             "wave":!self.mode.waves.is_empty(),"columns":self.approaches(),"canSkip":self.ready_to_skip(r),"cities":self.alive_cities().count(),
             "flags":colors,"allies":contacts,"scores":scores})
     }

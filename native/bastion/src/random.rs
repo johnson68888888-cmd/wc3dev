@@ -17,6 +17,9 @@ impl Dice {
     pub fn appearance(seed: u32, id: u32) -> Self {
         Self::new(seed, *b"look", id)
     }
+    pub fn horde(seed: u32, id: SeatId) -> Self {
+        Self::new(seed, *b"hive", id.0.into())
+    }
     pub fn strategy(seed: u32, id: SeatId) -> Self {
         Self::new(seed, *b"plan", id.0.into())
     }

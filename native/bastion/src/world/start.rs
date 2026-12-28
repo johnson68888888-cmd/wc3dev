@@ -89,6 +89,7 @@ impl Sim {
             self.place_groups(r);
         }
         self.post_guards(r);
+        self.found_colonies(r);
         self.vision(r);
         self.near.rebuild(&self.s.units);
         self.changed = false;

@@ -53,6 +53,7 @@ impl History {
 }
 #[derive(PartialEq)]
 enum Source {
+    Director,
     Human,
     Ai(crate::seats::Domain),
     Auto,
@@ -62,9 +63,12 @@ enum Source {
 impl Sim {
     fn dispatch(&mut self, r: &Rules, cmd: Stamped, source: Source) -> ResultText {
         let seat = cmd.seat;
-        let ai = matches!(source, Source::Ai(_) | Source::Auto);
+        let ai = matches!(source, Source::Ai(_) | Source::Auto | Source::Director);
         let authorized = self.s.mode.valid_id(seat)
+            && (matches!(cmd.input, Order::Infest { .. }) == (source == Source::Director))
             && match source {
+                Source::Director => self.s.mode.slot(seat).controller == Controller::Director
+                    && self.s.seats[seat].colony.is_some(),
                 Source::Auto => self.s.teams.guided(seat) && matches!(cmd.input, Order::Cast { .. }),
                 Source::Ai(module) => {
                     self.s.teams.guided(seat)
@@ -100,6 +104,10 @@ impl Sim {
             self.history.orders.push(cmd)
         }
         Ok(())
+    }
+    pub(crate) fn direct_horde(&mut self, r: &Rules, seat: SeatId, cmd: crate::waves::colony::Action) -> ResultText {
+        let input = Order::Infest { cmd };
+        self.dispatch(r, Stamped { step: self.s.step, seat, sequence: 0, input }, Source::Director)
     }
     pub(crate) fn auto_order(&mut self, r: &Rules, input: Order) -> ResultText {
         self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 1, input }, Source::Auto)

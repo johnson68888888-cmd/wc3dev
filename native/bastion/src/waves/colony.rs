@@ -1,0 +1,244 @@
+//! Directors use their own colony, sightings, payroll and queue. The scheduled waves remain independent.
+mod defs;
+mod layout;
+mod legion;
+mod orders;
+mod reports;
+mod soil;
+#[cfg(test)]
+mod tests;
+mod troops;
+mod validate;
+use crate::data::profile::Horde;
+use crate::research::Answer;
+use crate::{game::Sim, math, model::*, random::Dice, seats::Controller};
+use Building as B;
+pub use defs::{Industry, Level};
+use serde::{Deserialize, Serialize};
+type Goods = [i32; 3];
+
+pub fn nest(k: Building) -> bool {
+    matches!(k, B::NEST | B::HIVE)
+}
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Colony {
+    pub full: bool,
+    pub goods: Goods,
+    remainder: Goods,
+    dice: Dice,
+    next: u32,
+    training: u32,
+    pub built: u32,
+    pub sent: u32,
+    pub raids: u32,
+    pub spent: i32,
+    pub fallen: bool,
+    pub objective: Option<P>,
+    pub announced: u32,
+    pub planned: Option<usize>,
+    pub fire: [f32; 4],
+    pub worth: [f32; 4],
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    casts: std::collections::BTreeMap<u32, legion::Casting>,
+    reports: Vec<reports::Report>,
+    army: [f32; 4],
+    pub hatch: Vec<Hatch>,
+    rot: Vec<Claim>,
+    gathering: Vec<(u32, u32)>,
+    pub king_out: bool,
+    lane: Option<(u32, P, u32)>,
+    consumed: i32,
+}
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Hatch {
+    door: u32,
+    at: u32,
+    kind: UnitKind,
+    batch: u32,
+}
+#[derive(Clone, Serialize, Deserialize)]
+struct Claim {
+    owner: u32,
+    p: P,
+    size: f32,
+    grown: f32,
+    since: u32,
+    lost: u32,
+}
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(tag = "act", rename_all = "snake_case")]
+pub enum Action {
+    Plan,
+    Train { home: u32 },
+    Grow { site: Building, p: P, home: u32 },
+    Raid { final_push: bool },
+    Guard { home: u32 },
+}
+
+impl Rules {
+    pub(crate) fn horde_tier(&self, difficulty: f32) -> usize {
+        self.levels.iter().rposition(|l| difficulty >= l.v).unwrap_or(0)
+    }
+}
+impl Colony {
+    fn new(r: &Rules, seed: u32, id: SeatId) -> Self {
+        let full = matches!(r.preset.horde, Horde::Full | Horde::Auto);
+        Self {
+            full,
+            goods: if full { r.colony.start } else { [0; 3] },
+            remainder: [0; 3],
+            next: HZ * r.colony.open,
+            training: 0,
+            built: 0,
+            sent: 0,
+            raids: 0,
+            spent: 0,
+            dice: Dice::horde(seed, id),
+            fallen: false,
+            announced: 0,
+            planned: None,
+            fire: [0.; 4],
+            worth: [0.; 4],
+            casts: Default::default(),
+            reports: Vec::new(),
+            army: [0.; 4],
+            objective: None,
+            hatch: Vec::new(),
+            rot: Vec::new(),
+            gathering: Vec::new(),
+            king_out: false,
+            lane: None,
+            consumed: 0,
+        }
+    }
+    fn can_pay(&self, goods: Goods) -> bool {
+        self.goods.iter().zip(goods).all(|(&v, c)| v >= c)
+    }
+    fn pay(&mut self, goods: Goods) {
+        for (v, c) in self.goods.iter_mut().zip(goods) {
+            *v -= c
+        }
+        self.spent += goods[0];
+    }
+    fn reserve(&self, r: &Rules) -> i32 {
+        r.colony.troops.keep + if self.lane.is_some() { r.colony.plot(B::NEST).unwrap().goods[0] } else { 0 }
+    }
+    fn collect(&mut self, r: &Rules, s: &State, id: SeatId) {
+        let d = &r.colony;
+        let mut gains = [0; 3];
+        let mut cap = d.cap;
+        for b in s.sites.iter().filter(|b| b.seat == id && b.ready()) {
+            match b.k {
+                B::NEST | B::HIVE => gains[0] += d.flesh,
+                B::FLESH => gains[0] += d.produce[0],
+                B::BONE => gains[1] += d.produce[1],
+                B::SOUL => gains[2] += d.produce[2],
+                B::DEPOT => {
+                    for (limit, m) in cap.iter_mut().zip(d.store) {
+                        *limit += m
+                    }
+                }
+                _ => {}
+            }
+        }
+        let rate = d.rate[r.horde_tier(s.difficulty)];
+        for (i, income) in gains.into_iter().enumerate() {
+            let amount = income * rate + self.remainder[i];
+            self.remainder[i] = amount % 100;
+            self.goods[i] = (self.goods[i] + amount / 100).min(cap[i]);
+        }
+        self.consumed = 0;
+    }
+}
+impl Sim {
+    // This path is only used for a real expedition, never the art stage or the mass fixture.
+    pub(crate) fn found_colonies(&mut self, r: &Rules) {
+        if r.preset.horde == Horde::Off || r.preset.horde == Horde::Auto && self.s.difficulty <= 0. {
+            return;
+        }
+        for i in 0..self.s.mode.waves.len() {
+            let id = self.s.mode.waves[i].seat;
+            if self.s.mode.slot(id).controller != Controller::Director {
+                continue;
+            }
+            let mut c = Colony::new(r, self.s.land.seed, id);
+            if c.full {
+                self.found_nests(r, id, &mut c);
+                c.full = !c.rot.is_empty();
+            }
+            self.s.seats[id].colony = Some(Box::new(c));
+        }
+    }
+    pub(crate) fn colony_step(&mut self, r: &Rules) {
+        if self.s.step.is_multiple_of(HZ) {
+            for a in &mut self.s.seats.0 {
+                a.rended.retain(|_, (until, _)| *until > self.s.step);
+            }
+        }
+        for i in 0..self.s.mode.waves.len() {
+            let id = self.s.mode.waves[i].seat;
+            let Some(mut c) = self.s.seats[id].colony.take() else { continue };
+            let step = self.s.step;
+            let w = &self.s.waves[i];
+            let warning =
+                !r.final_wave(w.number) && w.next <= step + r.wave.warn_before * HZ && c.announced <= w.number;
+            let done = r.final_wave(w.number);
+            let think = step >= c.next;
+            if think {
+                if !c.casts.is_empty() {
+                    c.casts.retain(|&id, _| self.s.units.iter().any(|u| u.id == id && u.alive()));
+                }
+                c.next = step + ticks(r.colony.think[r.horde_tier(self.s.difficulty)]);
+            }
+            if think || warning {
+                self.as_seat(id, |g| g.observe_horde(r, i, &mut c));
+            }
+            if c.full && !c.fallen {
+                self.grow_sites(r, id, &mut c);
+                self.collect_pit(r, id, &mut c);
+                if step.is_multiple_of(HZ * r.income) {
+                    c.collect(r, &self.s, id);
+                }
+            }
+            if c.full && step.is_multiple_of(HZ * r.colony.rot.tick) {
+                self.rot_step(r, id, &mut c);
+            }
+            if !c.hatch.is_empty() || !c.gathering.is_empty() {
+                self.hatch(r, id, &mut c)
+            }
+            let build = c.full && !c.fallen && !done;
+            let surge = build && think && self.s.night(r) && c.goods[0] >= c.reserve(r) + r.colony.troops.surge;
+            self.s.seats[id].colony = Some(c);
+            if warning {
+                let _ = self.direct_horde(r, id, Action::Plan);
+                if build {
+                    let final_push = r.final_wave(self.s.waves[i].number + 1);
+                    let _ = self.direct_horde(r, id, Action::Raid { final_push });
+                }
+            } else if surge {
+                let _ = self.direct_horde(r, id, Action::Raid { final_push: false });
+            }
+            if build {
+                self.nest_guards(r, id);
+            }
+            if think && build {
+                self.as_seat(id, |g| g.develop(r, i));
+            }
+        }
+    }
+    pub fn horde_action(&mut self, r: &Rules, cmd: Action) -> Answer {
+        let id = self.s.acting;
+        let i = self.s.mode.waves.iter().position(|src| src.seat == id).ok_or("无效的尸潮席位")?;
+        let mut c = self.s.seats[id].colony.take().ok_or("该席位没有统帅")?;
+        let result = match cmd {
+            Action::Plan => self.plan_side(r, i, &mut c),
+            _ if !c.full || c.fallen || r.final_wave(self.s.waves[i].number) => Err("尸巢不再扩张"),
+            Action::Train { home } => self.reinforce(r, &mut c, home),
+            Action::Grow { site, p, home } => self.raise_site(r, &mut c, site, p, home),
+            Action::Raid { final_push } => self.buy_party(r, &mut c, None, final_push),
+            Action::Guard { home } => self.buy_party(r, &mut c, Some(home), false),
+        };
+        self.s.seats[id].colony = Some(c);
+        result
+    }
+}

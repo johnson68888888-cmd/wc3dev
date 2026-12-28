@@ -84,6 +84,7 @@ func run(host,path:String)->void:
  var orders:Array=JSON.parse_string(FileAccess.get_file_as_string("res://qa/defense.json"))
  check(orders.size()==72,"campaign fixture")
  await frames()
+ game.hud.Prefs.rules={"preset":"core:standard","options":{"horde":"off"}}
  action("new")
  await frames()
  action("found")

@@ -8,6 +8,7 @@ pub(crate) use timeline::{History, Stamped};
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub(crate) enum Order {
+    Infest { cmd: crate::waves::colony::Action },
     Delegate {
         module: crate::seats::Domain,
         enabled: bool,
@@ -210,6 +211,9 @@ impl Sim {
         if self.s.end != 0 {
             return Err("战役已经结束");
         }
+        if let Order::Infest { cmd } = o {
+            return self.horde_action(r, cmd);
+        }
         if self.s.seats[self.s.acting].eliminated || !self.s.teams.guided(self.s.acting) {
             return Err("此席位无法指挥");
         }
@@ -245,7 +249,7 @@ impl Sim {
             Toggle { slot } => return self.toggle(r, slot),
             Cast { slot, p } => return self.cast(r, slot, p),
             Skip => self.expedite(r)?,
-            Pause { .. } | Speed { .. } => unreachable!(),
+            Pause { .. } | Speed { .. } | Infest { .. } => unreachable!(),
         }
         Ok(())
     }

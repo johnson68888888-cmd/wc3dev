@@ -69,6 +69,8 @@ impl View {
             && let Some(slot) = g.s.ancient_pose(r, u.id)
         {
             slot
+        } else if u.workshop_troop() && let Some(slot)=g.s.legion_pose(r,u) {
+            slot
         } else if let Some(pose) = g.s.deed_pose(r, u) {
             pose
         } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
@@ -224,7 +226,7 @@ impl Sim {
                 json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
    "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
-   "queue":b.queue,"train":train,"repair":b.repair,"aim":self.aimed(b),"open":self.ajar(b),"cool":b.cool.saturating_sub(s.step),"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
+   "queue":b.queue,"train":train,"repair":b.repair.is_some(),"aim":self.aimed(b),"open":self.ajar(b),"cool":b.cool.saturating_sub(s.step),"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
             })
             .collect();
         roster.clear();

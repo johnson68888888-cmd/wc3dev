@@ -111,6 +111,9 @@ impl Sim {
             && a.record.fallen.is_none_or(|t| t <= s.step && a.eliminated)
             && a.record.ruins <= s.next_id
             && a.ai.valid(s)
+            && a.colony.as_ref().is_none_or(|c| c.valid(s, r))
+            && a.rended.iter().all(|(&id,&(until,amount))|id>0 && id<=s.next_id && until < 100_000_000
+                && (0.0..=r.colony.legion.max_sunder).contains(&amount))
             && a.ping.is_none_or(|ping| ping.step <= s.step && s.inside(ping.p))
             && a.tech.valid(r, s)
             && a.eyes.valid(s, r)
@@ -141,6 +144,7 @@ impl Sim {
                 id(u.id)
                     && u.k.index() < r.units.len()
                     && u.max > 0.
+                    && u.totem.is_none_or(|p| p == r.colony.totem.2 && s.seats[u.seat].colony.is_some())
                     && s.inside(u.pos)
                     && s.inside(u.prev)
                     && u.hit <= s.step
@@ -158,6 +162,8 @@ impl Sim {
                     && b.k.index() < r.buildings.len()
                     && (!b.deep || b.k == crate::research::FROST && b.winter == 0)
                     && (b.winter == 0 || b.k == crate::research::FROST && b.winter > s.step)
+                    && b.repair.is_none_or(|left| left > 0. && left <= b.max_hp(r, &s.seats[b.seat].tech))
+                    && (r.colony.plot(b.k).is_none() || s.seats[b.seat].colony.as_ref().is_some_and(|c| c.full))
                     && b.queue.len() <= r.build.queue
                     && b.hit <= s.step
                     && b.trained < 100_000_000

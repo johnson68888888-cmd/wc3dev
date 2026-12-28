@@ -220,7 +220,7 @@ pub trait Placement {
     fn wood_at(&self, p: P, r: &Rules) -> bool;
     fn wet(&self, p: P) -> bool;
     fn test_site(&self, r: &Rules, k: Building, p: P, vertical: bool) -> Answer {
-        if k == CC || k.index() >= r.buildings.len() {
+        if k == CC || k.index() >= r.buildings.len() || r.colony.plot(k).is_some() {
             return Err("无法建造");
         }
         let d = &r.buildings[k];

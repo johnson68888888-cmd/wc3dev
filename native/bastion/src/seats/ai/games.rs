@@ -35,23 +35,21 @@ pub(super) fn groups(r: &Rules, levels: &[u8]) -> Mode {
 #[test]
 fn full_solo_and_skirmish() {
     let (r, _) = setup();
-    for levels in [&[3][..], &[5, 1][..], &[3, 3, 3][..]] {
+    let three = &[3, 3, 3][..];
+    for (levels, seed) in [(&[3][..], 0), (&[5, 1][..], 312), (three, 4711), (three, 7), (three, 312)] {
         let m = groups(&r, levels);
         let mut g = Sim { data: "out/data".into(), ..Default::default() };
         println!("start {levels:?}");
         if levels.len() == 1 {
             g.enter_map(&r, m, 0, 1., true, 0).unwrap()
         } else {
-            // Two equal survivors can still hold each other off for the full 90 minutes. With three equal lords that
-            // happened in two of six seeds (7 and 312), with or without resting. Open issue: the late siege of the AI.
-            let seed = if levels.len() == 3 { 4711 } else { 312 };
             g.begin_mode(&r, m, seed, 1., false)
         }
         while g.s.step < 108000 && g.s.end == 0 {
             g.step(&r);
             g.s.events.rows.clear();
         }
-        println!("result {levels:?} step={} wave={} winner={:?}", g.s.step, g.s.phase().number, g.s.winner);
+        println!("result {levels:?} seed={seed} step={} wave={} winner={:?}", g.s.step, g.s.phase().number, g.s.winner);
         if levels.len() == 1 {
             assert_eq!(g.s.phase().number, 9);
             let a = &g.s.seats[g.s.acting];
@@ -61,7 +59,10 @@ fn full_solo_and_skirmish() {
         if levels.len() == 2 {
             assert_eq!(g.s.winner, Some(1))
         }
-        assert_ne!(g.s.end, 0);
+        assert_ne!(g.s.end, 0, "unfinished match at seed {seed}");
+        if levels.len() == 3 {
+            assert!(matches!(g.s.winner, Some(1..=3)));
+        }
     }
 }
 

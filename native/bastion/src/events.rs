@@ -187,6 +187,7 @@ impl State {
 impl Body {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) -> f32 {
         let amount = if crate::war::lord(self.k) { amount } else { amount * (1. - self.hide) };
+        let amount = amount * (1. - self.totem.unwrap_or_default());
         let amount = if self.condition.cover > t {
             self.condition.held += amount * crate::deeds::arcane::HOLDS;
             amount * (1. - crate::deeds::arcane::HOLDS)

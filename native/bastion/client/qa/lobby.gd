@@ -115,7 +115,10 @@ func launch(preset:int)->void:
  for b in game.s.sites:
   if b.own and b.k==Ids.site("cc"):own=Vector2(b.x,b.z)==ui.home
  check(own,"player town position")
- if preset==3:check(game.s.sites.size()==3,"all three bases visible without mist")
+ if preset==3:
+  check(game.s.sites.filter(func(b):return b.k==Ids.site("cc")).size()==3,"three human cities without mist")
+  check(game.s.sites.filter(func(b):return b.k==Ids.site("hive")).size()==2,"two rival hives")
+  check(game.s.sites.filter(func(b):return b.k==Ids.site("nest")).size()==4,"four guarded nests")
  if preset==1:await coalition()
  if preset==3:
   var list:Array=game.s.company.columns

@@ -93,6 +93,29 @@ impl Force<'_> {
         let m = v.plan;
         // An advanced keep repairs faster than a trickle of recruits can damage it.
         // Stage the next force at home until it can arrive together, with artillery.
+        if v.mobilize() {
+            let war = &v.r.siege.muster;
+            // After prolonged fighting the roster may never fill. Once mobile artillery has
+            // an escort, let it take the field. A reserve column can relieve it later.
+            if v.t >= war.breakout * HZ && v.t >= m.rally + HZ * war.prepare {
+                if v.t >= m.rally + HZ * war.max_wait {
+                    return war.sortie;
+                }
+                let ready = war.threshold[v.doctrine()];
+                if self.pool.len() >= ready
+                    && self.pool.iter().filter(|u| u.k == UnitKind::MORTAR).count() >= war.mortars
+                {
+                    return ready;
+                }
+            }
+            let support = v.count(Building::HOUSE) * war.levy + war.army_min;
+            let required = if v.t >= m.rally + HZ * war.regroup && self.pool.len() > war.sortie {
+                war.sortie
+            } else {
+                war.force[v.doctrine()].min(support)
+            };
+            return if v.pop.1 - v.pop.0 < 3 { required.min(self.pool.len().max(war.army_min)) } else { required };
+        }
         let required = if v.large_muster() {
             [110, 120, 158][v.doctrine()]
         } else if v.prolonged() {

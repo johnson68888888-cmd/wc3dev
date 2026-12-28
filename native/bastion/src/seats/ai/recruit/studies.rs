@@ -74,6 +74,13 @@ fn priority(v: &View, key: usize, housing: usize, siege: bool, max_weapon: u32) 
     }
 }
 
+fn affordable(v: &View, key: usize) -> bool {
+    let income_ticks = v.r.siege.muster.reserve_ticks;
+    v.owner.tech.price(v.r, key).is_some_and(|(gold, wood, _)| {
+        gold <= v.owner.gold + v.income[0] * income_ticks && wood <= v.owner.wood + v.income[1] * income_ticks
+    })
+}
+
 pub(super) fn study(v: &View, p: &mut Proposals, enemy: &Opposition) -> bool {
     let tech = &v.owner.tech;
     let limit = v.r.studies.max;
@@ -100,6 +107,11 @@ pub(super) fn study(v: &View, p: &mut Proposals, enemy: &Opposition) -> bool {
             && (v.men.len() < 24 || v.pvp() && (key == FORT || tech.levels[key] >= max_weapon)))
             || tech.jobs.iter().any(|j| j.topic == key)
         {
+            continue;
+        }
+        // Reserve for an expensive refinement only when it is within a few income
+        // payments. In particular, don't stop training for minutes on a bare plain.
+        if v.pvp() && key <= FORT && tech.levels[key] >= limit && !affordable(v, key) {
             continue;
         }
         let data = &v.r.studies.subjects[key];

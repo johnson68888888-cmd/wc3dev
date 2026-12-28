@@ -173,6 +173,9 @@ impl Sim {
     fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
         let d = &r.units[u.k];
+        if u.windup > 0 && u.workshop_troop() && self.legion_advance(r, u) {
+            return None;
+        }
         if !u.target_site && u.victim != 0 && self.near.cloaked.contains(&u.victim) {
             u.windup = 0;
             u.due = t;
@@ -188,7 +191,8 @@ impl Sim {
         if t < u.cool {
             return None;
         }
-        if t >= u.due {
+        let seek = t >= u.due;
+        if seek {
             u.due = t + 5 + u.id % 5;
             u.victim = self.hunt_target(r, u.seat, u.pos);
             if d.skill == crate::rules::Skill::Acid {
@@ -210,7 +214,13 @@ impl Sim {
         let soldier = target.is_some_and(|p| {
             u.pos.dist2(p) <= math::square(d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim)))
         });
-        let site = if !soldier && d.skill != crate::rules::Skill::Acid && self.field.dist[u.pos.cell()] <= 4 {
+        // A rival hive can block the chase far away from all cities. Test its footprint on
+        // target refresh only. The shared distance field deliberately leads to human cities.
+        let rival = seek
+            && self.s.mode.waves.len() > 1
+            && self.s.mode.waves.iter().any(|w| self.s.teams.hostile(u.seat, w.seat));
+        let site = if !soldier && d.skill != crate::rules::Skill::Acid && (self.field.dist[u.pos.cell()] <= 4 || rival)
+        {
             self.field.site_near(u.seat, u.pos, d.body + r.zombie.reach_building)
         } else {
             0
@@ -223,6 +233,9 @@ impl Sim {
             }
             u.yaw = u.pos.aim(target.unwrap_or(P::default()));
             u.swing = t;
+            if u.workshop_troop() && self.legion_start(r, u, target.unwrap_or(u.pos)) {
+                return None;
+            }
             u.windup = ticks(d.rate * r.zombie.hit_at).max(1);
             u.cool = t + ticks(d.rate);
             return None;

@@ -15,6 +15,7 @@ node "$lab/web-build.mjs"
 node "$lab/exclusive.mjs" node "$lab/web.mjs" surface
 node native/bastion/tools/atlas.mjs
 node native/bastion/tools/art.mjs
+node experiments/godot-siege/colony.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/works.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
 cargo test --release --locked --manifest-path native/bastion/Cargo.toml
@@ -63,6 +64,19 @@ Use + and - for speed. Unbound 1, 2, 3 and 5 still change speed. WASD pans with 
 Append `orders` to test camera, numbered groups, command queues, path replay and four full-army turns.
 The turn trace advances one simulation step per rendered frame. Keep this separate from real-time FPS tests.
 
+## Horde commanders
+
+The horde option applies to each wave director on expedition maps. Fixed waves skip colony play. Commander
+mode chooses the route without a building economy. Full mode also founds a hive and satellite nests, pays for
+works and troops from each director's own stores, guards the nests and sends night raids between waves.
+Auto selects the full faction at positive difficulty. None of these modes adds a wave director to a pure skirmish.
+Each director remembers sightings from its own scouts. The ordinary wave timetable and seat teams still apply.
+The Stitched and Hound use the contact times and radii defined on their workshop rows in the colony rules.
+
+The additional colony pack uses the existing legion rigs and building materials. Rebuild it after the other
+building packs. The packaged `qa <folder> colony` check takes the rules page, hive, economy and factory through
+a real opening with the deputy in charge. It uses normal map selection and does not add an exhibit to the menu.
+
 ## Local commanders
 
 Pick a map and a preset. Solo still accepts any legal founding tile. With two or more cities, click a ruler
@@ -96,6 +110,11 @@ node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$P
 The siege row in the rules table sets relief intervals, battery size and the mix of the counterattacking column.
 After repeated failed assaults, the escort stays in combat while the battery closes on the last sighting.
 An attack by id requires a fresh sighting. Reserve troops until the final arrivals from both wave sources.
+After the wave threat passes, a commander may extend its territory towards a known enemy, using legal house
+and catapult sites. It trades spare goods for missing resources, estimates whether a refinement is affordable
+in the next five payments and recruits a larger relief column if the campaign runs long. Recruitment and
+building orders share the trade budget. Repair now buys only the missing health quoted when work starts,
+including the cost of invested upgrades. Damage suffered after that order needs another payment.
 
 For independent games without rendering, build the league binary and stage the same data. The runner uses
 at most three processes. It records each setup, input tape, results and a trace every 20 game seconds.
@@ -196,6 +215,16 @@ Setting only the two rest rates to zero reproduced both complete tapes from befo
 Two fresh replay processes agreed on the active rates through steps 23520 and 59623.
 Live matches store hashes every 100 steps and on the deciding step. Recording also covers the last open input boundary.
 Use the verifier twice from native/bastion, passing a recording exported by the simulation and the matching assets.
+
+For the two league tapes at seed 20261227, the isolation run disabled colonies and restored only the old
+repair and commander decisions. It reproduced all 236 cooperative and 597 skirmish boundaries from the
+integration build. Enabling repairs alone first changed the controller phase at steps 3121 and 13201.
+Enabling colonies changes the cooperative opening before its first step. In the skirmish the shorter
+refinement reservation first changes the controller phase at 10034, after an identical input phase.
+The fixed-wave expedition test still checks all sixteen earlier campaign and plains samples. Setting
+feedPop and feedHouse to zero in the same build reproduces the pre-reward campaign hashes in both
+profiles. Only step 1080 changes with payments. In the cooperative tape they first change the march
+phase at step 287. The skirmish has no director and every hash is unchanged by payments.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay

@@ -49,6 +49,7 @@ func _ready()->void:
   if args.has("perf"):script_path="res://profile.gd"
   if args.has("thread"):script_path="res://thread_qa.gd"
   if args.has("campaign"):script_path="res://qa/campaign.gd"
+  if args.has("colony"):script_path="res://qa/colony.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
   if args.has("lab"):script_path="res://lab/qa.gd"

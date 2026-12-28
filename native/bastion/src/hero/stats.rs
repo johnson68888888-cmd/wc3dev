@@ -197,7 +197,7 @@ impl Sim {
         }
     }
     /// Health per second from resting at a friendly fire, or faster at a well or command centre. Heroes never rest.
-    pub fn rest(&self, r: &Rules, u: &Body) -> f32 {
+    fn shelter(&self, r: &Rules, u: &Body) -> f32 {
         let rest = &r.soldier.rest;
         if u.hero() || !self.s.teams.guided(u.seat) {
             return 0.;
@@ -217,11 +217,33 @@ impl Sim {
                 });
             }
         }
+        u.max * share
+    }
+    pub fn rest(&self, r: &Rules, u: &Body) -> f32 {
+        let rate = self.shelter(r, u);
         let foes = self.s.teams.foes(u.seat);
-        if share == 0. || self.near.nearest(&self.s.units, u.pos, rest.calm, 0., foes).is_some() {
+        if rate > 0. && self.near.nearest(&self.s.units, u.pos, r.soldier.rest.calm, 0., foes).is_some() {
             return 0.;
         }
-        u.max * share
+        rate
+    }
+    // Casualties and garrison entries compact the units after the spatial index was used.
+    // A dossier is built at this later boundary for just the selected representatives.
+    pub(crate) fn rest_in_dossier(&self, r: &Rules, u: &Body) -> f32 {
+        let rate = self.shelter(r, u);
+        let range = math::square(r.soldier.rest.calm);
+        let foes = self.s.teams.foes(u.seat);
+        if rate > 0.
+            && self.s.units.iter().any(|v| {
+                v.seat.in_set(foes)
+                    && v.alive()
+                    && v.id != self.near.cloaked[v.seat.index()]
+                    && v.pos.dist2(u.pos) <= range
+            })
+        {
+            return 0.;
+        }
+        rate
     }
     pub fn stats(&self, r: &Rules, u: &Body) -> Stats {
         let owner = &self.s.seats[u.seat];
@@ -237,6 +259,11 @@ impl Sim {
         owner.tech.soldier(r, u, &mut d);
         if !u.hero() && u.k != GHOUL {
             owner.tech.legion.arm(r, &mut d)
+        }
+        if let Some(&(until, loss)) = owner.rended.get(&u.id)
+            && until > t
+        {
+            d.armor = (d.armor - loss).max(0.);
         }
         if u.condition.sunder > t {
             d.armor = (d.armor - r.wild.stag[2].sunder).max(0.)

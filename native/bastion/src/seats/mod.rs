@@ -38,6 +38,10 @@ pub struct Seat {
     pub eyes: crate::world::vision::Eyes,
     pub frontier: crate::frontier::Territory,
     pub ai: Mind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colony: Option<Box<crate::waves::colony::Colony>>,
+    #[serde(default,skip_serializing_if="std::collections::BTreeMap::is_empty")]
+    pub rended:std::collections::BTreeMap<u32,(u32,f32)>,
     pub grants: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ping: Option<Ping>,

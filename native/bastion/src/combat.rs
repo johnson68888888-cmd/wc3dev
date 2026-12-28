@@ -237,6 +237,7 @@ impl Sim {
                 let take = self.s.fort_factor(r, self.s.sites[j].seat);
                 let b = &mut self.s.sites[j];
                 let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
+                let house = b.k == Building::HOUSE && b.hp > 0.;
                 b.damage(
                     self.s.step,
                     factor
@@ -244,6 +245,10 @@ impl Sim {
                         * r.damage(spec.bdmg * rage * logs, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.),
                     &mut self.s.events,
                 );
+                if house && b.hp <= 0. {
+                    let owner = b.seat;
+                    self.s.feed(r, u.seat, owner, r.colony.troops.feed_house);
+                }
             }
         } else if let Some(&i) = self.near.index_of(&u.victim) {
             let target = self.s.units[i];
@@ -274,6 +279,9 @@ impl Sim {
             );
             self.s.units[i].hit = self.s.step;
             self.rammed(r, u, None, target.pos);
+            if !self.s.units[i].alive() && !target.hero() {
+                self.s.feed(r, u.seat, target.seat, r.units[target.k].pop * r.colony.troops.feed_pop);
+            }
         }
         self.s.emit(Event::Melee);
     }

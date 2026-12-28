@@ -80,7 +80,8 @@ impl Proposals {
         let mut recruited = 0;
         let mut free = v.pop.1 - v.pop.0;
         for ask in self.list {
-            let site = matches!(ask.action, Request::Plot(_) | Request::Ready(Order::Rampart { .. }));
+            let site =
+                matches!(ask.action, Request::Plot(_) | Request::Ready(Order::Build { .. } | Order::Rampart { .. }));
             if site && (placed || search >= 3) {
                 continue;
             }
@@ -148,7 +149,7 @@ impl Request {
             d.needs.iter().all(|&b| v.ready(b).is_some()).then_some((n * d.gold, n * d.wood))
         };
         match self {
-            Self::Plot(k) => building(*k, 1),
+            Self::Plot(k) | Self::Ready(Order::Build { k, .. }) => building(*k, 1),
             Self::Ready(Order::Rampart { k, p, q, .. }) => {
                 building(*k, 1 + math::round(math::sqrt(p.dist2(*q))) as i32)
             }
@@ -156,6 +157,10 @@ impl Request {
             Self::Ready(Order::Study { key, .. }) => v.owner.tech.price(r, *key).map(|(g, w, _)| (g, w)),
             Self::Ready(Order::Repair { site }) => v.g.repair_quote(r, *site).ok(),
             Self::Ready(Order::Buy { k }) => Some((r.stores.items[*k].gold, 0)),
+            Self::Ready(Order::Barter { wood }) => {
+                let (_, payment) = Sim::barter_quote(r, v.income[if *wood { 2 } else { 3 }]);
+                Some(if *wood { (payment, 0) } else { (0, payment) })
+            }
             _ => Some((0, 0)),
         }
     }

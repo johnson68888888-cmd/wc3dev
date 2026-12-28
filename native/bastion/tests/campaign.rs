@@ -40,7 +40,9 @@ fn finish(s: &mut Session, orders: &[(u32, Value)]) -> u32 {
 #[test]
 fn ring_fortress_resolves_after_nine_full_waves() {
     let data = Path::new("out/data");
-    let c = Catalog::load(data, Path::new("target/empty-mod-list")).unwrap();
+    // The tape identifies its barracks by id. Use the original wave-only scenario.
+    let fixed = serde_json::from_str(r#"{"horde":"off"}"#).unwrap();
+    let c = Catalog::configure(data, Path::new("target/empty-mod-list"), "core:standard", fixed).unwrap();
     let mut s = Session::from_bake(&c, data).unwrap();
     s.explore(0, [-64.5, -70.5], 1., true, 0).unwrap();
     s.advance(0);
@@ -54,4 +56,35 @@ fn ring_fortress_resolves_after_nine_full_waves() {
     assert_eq!(proof.end, 1);
     assert_eq!(proof.checks, at.div_ceil(100) as usize);
     proof.compare(include_str!("ring.csv")).unwrap();
+}
+
+/// Exercise the full director against a real human seat delegated through normal commands.
+/// Keep a checkpoint in mid-production, then verify every subsequent boundary from both origins.
+#[test]
+fn delegated_defense_replays_a_full_colony_match_and_its_saved_suffix() {
+    let data = Path::new("out/data");
+    let catalog = Catalog::load(data, Path::new("target/empty-mod-list")).unwrap();
+    let mut game = Session::from_bake(&catalog, data).unwrap();
+    game.explore(0, [-64.5,-70.5],1.,true,0).unwrap();
+    game.advance(0);
+    for domain in ["economy","city","recruit","hero","army"] {
+        let cmd = serde_json::json!({"op":"delegate","module":domain,"enabled":true});
+        game.command(&cmd.to_string()).unwrap();
+    }
+    assert_eq!(game.advance(5321),5321);
+    let checkpoint=game.snapshot();
+    for _ in 0..6 {
+        if game.advance(10000)<10000 {break}
+    }
+    let replay=game.recording().unwrap();
+    let full=game.audit(&replay,None).unwrap();
+    let resumed=game.audit_save(&replay,&checkpoint,None).unwrap();
+    for report in [&full,&resumed]{
+        assert!(report.mismatch.is_none(),"{:?}",report.mismatch);
+        assert_eq!(report.orders,5);
+        assert_eq!(report.checks,report.step.div_ceil(100) as usize);
+        assert_eq!(report.wave,9);
+        assert_eq!(report.end,1);
+    }
+    resumed.compare(&full.csv).unwrap();
 }

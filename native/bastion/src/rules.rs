@@ -156,6 +156,7 @@ pub struct Build {
     pub refund: f32,
     pub cancel_refund: f32,
     pub repair_cost: f32,
+    pub repair_min: f32,
     pub repair_min_t: f32,
     pub repair_hit_speed: f32,
     pub repair_hit_t: f32,
@@ -251,6 +252,8 @@ pub struct SleepSize {
 #[derive(Deserialize)]
 pub struct Rules {
     pub siege: crate::seats::Siege,
+    pub levels: [crate::waves::colony::Level; 5],
+    pub colony: crate::waves::colony::Industry,
     pub mode: crate::seats::Mode,
     #[serde(skip)]
     pub keys: Arc<Keys>,

@@ -3,6 +3,12 @@ use super::*;
 use crate::model::ticks;
 impl Tables {
     pub(super) fn references(&self, r: &Rules) -> Result<(), String> {
+        if !r.colony.valid(r) {
+            return Err(format!("{} 尸潮势力参数无效", self.get("rules", "core:colony")?.file));
+        }
+        if !(0.0..=1.).contains(&r.build.repair_min) || !(0.0..=1.).contains(&r.build.repair_cost) {
+            return Err(format!("{} 修理比例无效", self.get("rules", "core:build")?.file));
+        }
         if !r.siege.valid() {
             return Err(format!("{} 攻城决策参数越界", self.get("rules", "core:siege")?.file));
         }

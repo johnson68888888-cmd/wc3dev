@@ -1,4 +1,5 @@
 //! Staged waves with independent arrival and attack clocks.
+pub(crate) mod colony;
 mod columns;
 use crate::math;
 use crate::rules::Mix;
@@ -95,7 +96,9 @@ impl Sim {
         (math::round(base * self.s.difficulty * self.s.factor(r, i)) as u32).min(MAX_BODIES as u32)
     }
     fn begin_wave(&mut self, r: &Rules, i: usize) {
-        let direction = self.s.mode.waves[i].approach.direction.side().unwrap_or_else(|| self.wave_side(r));
+        let src=self.s.mode.waves[i];
+        let planned=self.s.seats[src.seat].colony.as_mut().and_then(|c| c.planned.take());
+        let direction = src.approach.direction.side().or(planned).unwrap_or_else(|| self.wave_side(r));
         let factor = self.s.factor(r, i);
         let w = &mut self.s.waves[i];
         w.direction = direction;
@@ -149,7 +152,7 @@ impl Sim {
             }
         }
         if self.s.waves[i].king_at == t {
-            self.arrive(r, i, Some(KING));
+            if !self.den_king(r,i){ self.arrive(r, i, Some(KING)); }
             self.s.waves[i].king_at = 0;
         }
     }
@@ -161,7 +164,9 @@ impl Sim {
         let side = (self.s.waves[i].direction
             + if self.s.mode.waves[i].approach.direction.side().is_none()
                 && n >= r.wave.two_sides_from
-                && self.s.streams.spawn.unit() > 0.5
+                && self.s.streams.spawn.unit() > if self.s.seats[self.s.mode.waves[i].seat].colony.is_some(){
+                    r.colony.main_share
+                }else{0.5}
             {
                 2
             } else {
@@ -201,6 +206,7 @@ impl Sim {
             }
             self.release_crew(r, i, None);
             let b = self.s.sites.remove(i);
+            self.nest_lost(r,&b);
             let wave = self.s.phase().number;
             let record = &mut self.s.seats[b.seat].record;
             record.ruins += 1;
@@ -287,13 +293,17 @@ impl Sim {
             }
             return;
         }
+        if self.s.mode.victory == crate::seats::Victory::SurviveWaves && self.s.razed(r) {
+            self.s.survive();
+            return;
+        }
         if self.s.mode.victory == crate::seats::Victory::SurviveWaves
             && self
                 .s
                 .waves
                 .iter()
                 .all(|w| r.final_wave(w.number) && w.remaining == 0 && w.extra.is_empty() && w.king_at == 0)
-            && !live
+            && !live && self.s.seats.0.iter().all(|s|s.colony.as_ref().is_none_or(|c|c.hatch.is_empty()))
         {
             self.s.survive()
         }

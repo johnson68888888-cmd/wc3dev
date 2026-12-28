@@ -289,3 +289,161 @@ fn deputy_hero_trains_learns_equips_shops_and_retires_when_wounded() {
     assert!(u.goal.is_some_and(|p| p.dist2(g.s.mode.slot(id).spawn) < 100.));
     assert_eq!(g.history.orders.len(), 1);
 }
+
+fn siege_town(r: &Rules, g: &mut Sim) -> (SeatId, P) {
+    let m = games::groups(r, &[3, 3]);
+    let target = m.seats[1].spawn;
+    g.begin_mode(r, m, 12, 1., false);
+    let me = g.s.acting;
+    let home = g.s.base(me).unwrap().p;
+    for i in 0..r.siege.front.force {
+        g.s.spawn(r, me, UnitKind::RANGER, home.offset(-6., i as f32 - 8.), false);
+    }
+    let id = g.s.next();
+    g.s.sites.push(Site {
+        id,
+        k: Building::BARRACKS,
+        p: home.offset(6.5, 6.5),
+        seat: me,
+        hp: 800.,
+        ..Default::default()
+    });
+    let id = g.s.next();
+    g.s.sites.push(Site {
+        id,
+        k: Building::TOWER,
+        p: home.offset(-7., 7.),
+        seat: me,
+        hp: r.buildings[Building::TOWER].hp,
+        ..Default::default()
+    });
+    g.s.step = (r.siege.front.after * HZ).next_multiple_of(r.region.vision.step);
+    g.s.seats[me].gold = 1500;
+    g.s.seats[me].wood = 500;
+    // Mask the opposite half of the arena. A clear lot in our own half must still pass player placement.
+    let n = g.s.width() / r.region.vision.cell;
+    let eyes = &mut g.s.seats[me].eyes;
+    eyes.n = n;
+    eyes.mask = (0..n * n).map(|i| if i % n < n / 2 { 255 } else { 0 }).collect();
+    (me, target)
+}
+#[test]
+fn siege_posts_require_intel_visible_land_and_a_paid_build_order() {
+    let (r, mut g) = setup();
+    let (me, target) = siege_town(&r, &mut g);
+    let mut plan = Plan::default();
+    let pace = Pace::for_level(3);
+    let plan_build = |g: &Sim, plan: &mut Plan| {
+        let v = View::gather(g, &r, &pace, plan).unwrap();
+        let mut list = Proposals::default();
+        list.domain = Domain::City;
+        city::advise(&v, &mut list);
+        list.allocate(&v).into_iter().find(|a| matches!(a.cmd, Order::Build { k: Building::CATAPULT, .. }))
+    };
+    assert!(!g.s.visible(target));
+    assert!(plan_build(&g, &mut plan).is_none());
+    let other = g.s.mode.seats[1].id;
+    plan.intel.push(Intel { id: g.s.base(other).unwrap().id, p: target, base: true, armed: true, seen: HZ });
+    let bid = plan_build(&g, &mut plan).unwrap();
+    let Order::Build { k, p, vertical } = bid.cmd else { panic!() };
+    assert!(g.s.visible(p) && p.dist2(target) < g.s.base(me).unwrap().p.dist2(target));
+    assert!(g.placement(&r, k, p, vertical).is_ok());
+    let gold = g.s.seats[me].gold;
+    g.ai_order(&r, bid.cmd, bid.domain).unwrap();
+    assert_eq!(g.s.seats[me].gold, gold - r.buildings[k].gold);
+    assert!(plan_build(&g, &mut plan).is_none());
+}
+#[test]
+fn a_barter_reserves_its_payment_and_never_spends_undelivered_wood() {
+    let (r, mut g) = setup();
+    let (me, _) = siege_town(&r, &mut g);
+    let mut plan = Plan::default();
+    let home = g.s.base(me).unwrap().p;
+    for i in 0..r.siege.shortage.min_houses {
+        let id = g.s.next();
+        g.s.sites.push(Site {
+            id,
+            k: Building::HOUSE,
+            p: home.offset(4. * i as f32, -10.),
+            seat: me,
+            hp: 350.,
+            ..Default::default()
+        });
+    }
+    g.s.seats[me].wood = 0;
+    let pace = Pace::for_level(3);
+    let v = View::gather(&g, &r, &pace, &mut plan).unwrap();
+    let (gain, cost) = Sim::barter_quote(&r, v.income[2]);
+    let mut proposals = Proposals::default();
+    economy::advise(&v, &mut proposals);
+    let mut bids = proposals.allocate(&v);
+    assert_eq!(bids.len(), 1);
+    let bid = bids.remove(0);
+    assert!(matches!(bid.cmd, Order::Barter { wood: true }));
+    let before = v.owner.gold;
+    g.ai_order(&r, bid.cmd, bid.domain).unwrap();
+    assert_eq!((g.s.seats[me].gold, g.s.seats[me].wood), (before - cost, gain));
+    g.s.seats[me].gold = cost;
+    let mut asks = Proposals::default();
+    asks.offer(120, Order::Barter { wood: true });
+    asks.offer(
+        80,
+        Order::Train { k: UnitKind::RANGER, site: g.s.sites.iter().find(|b| b.k == Building::BARRACKS).unwrap().id },
+    );
+    let v = View::gather(&g, &r, &pace, &mut plan).unwrap();
+    assert_eq!(asks.allocate(&v).len(), 1);
+}
+
+#[test]
+fn far_off_refinements_do_not_stop_recruitment_in_a_wood_shortage() {
+    use crate::research::{ARMOR, FORT, Knowledge, WEAPON};
+    let (r, mut g) = setup();
+    let (me, _) = siege_town(&r, &mut g);
+    let home = g.s.base(me).unwrap().p;
+    for i in 0..12 {
+        let id = g.s.next();
+        g.s.sites.push(Site {
+            id,
+            seat: me,
+            k: Building::HOUSE,
+            p: home.offset(4. * i as f32 - 20., -12.),
+            hp: 350.,
+            ..Default::default()
+        });
+        g.s.spawn(&r, me, UnitKind::RANGER, home.offset(6., i as f32 - 6.), false);
+    }
+    for i in 0..3 {
+        let id = g.s.next();
+        g.s.sites.push(Site {
+            id,
+            seat: me,
+            k: Building::BARRACKS,
+            p: home.offset(5.5 + i as f32 * 5., 13.5),
+            hp: 800.,
+            ..Default::default()
+        });
+    }
+    let mut plan = Plan::default();
+    plan.missions[Task::Regroup as usize] = 9;
+    g.s.seats[me].gold = 3000;
+    g.s.seats[me].wood = 600;
+    let tech = &mut g.s.seats[me].tech;
+    tech.levels[WEAPON] = 12;
+    tech.levels[ARMOR] = 3;
+    tech.levels[FORT] = 3;
+    tech.levels[Knowledge::project(Building::HOUSE).unwrap()] = 1;
+    let (_, wood, _) = tech.price(&r, WEAPON).unwrap();
+    let orders = |g: &Sim, plan: &mut Plan| {
+        let pace = Pace::for_level(3);
+        let v = View::gather(g, &r, &pace, plan).unwrap();
+        let mut p = Proposals::default();
+        recruit::advise(&v, &mut p);
+        p.allocate(&v)
+    };
+    assert!(wood > g.s.seats[me].wood + g.revenue(&r)[1] * r.siege.muster.reserve_ticks);
+    let bids = orders(&g, &mut plan);
+    assert!(bids.iter().any(|b| matches!(b.cmd, Order::Train { .. })));
+    g.s.seats[me].wood = wood;
+    let bids = orders(&g, &mut plan);
+    assert!(bids.iter().any(|b| matches!(b.cmd, Order::Study { key: WEAPON, .. })));
+}

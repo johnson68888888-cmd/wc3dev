@@ -172,6 +172,9 @@ impl<'a> View<'a> {
     pub fn offensives(&self) -> u32 {
         self.plan.missions[Task::Regroup as usize]
     }
+    pub fn mobilize(&self) -> bool {
+        self.t >= HZ * self.r.siege.muster.after && self.pace.level >= 3 && self.pvp() && !self.wave()
+    }
     pub fn prolonged(&self) -> bool {
         self.pvp() && self.pace.level >= 3 && self.offensives() >= [5, 8, 3][self.doctrine()]
     }
@@ -197,7 +200,7 @@ impl<'a> View<'a> {
         starts[(i + delta) % len]
     }
     pub fn pvp(&self) -> bool {
-        self.g.s.opposing_sites()
+        self.g.s.opposing_cities()
     }
     pub fn front(&self) -> P {
         let p = self.danger.or_else(|| self.objective().map(|k| k.p)).unwrap_or_else(|| {

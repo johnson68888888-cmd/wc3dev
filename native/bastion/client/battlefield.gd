@@ -47,6 +47,7 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  sim=session
  folder=dir
  meshes=read_json("geometry")
+ meshes.merge(read_json("colony").troops)
  rules=catalog
  prepare_army(self)
  world_h=FileAccess.get_file_as_bytes(folder+"terrain.bin").to_float32_array()

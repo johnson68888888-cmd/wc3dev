@@ -59,6 +59,8 @@ impl P {
 pub struct Body {
     #[serde(default)]
     pub condition: crate::wild::Condition,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub totem: Option<f32>,
     #[serde(default)]
     pub portal: u16,
     #[serde(default)]
@@ -166,7 +168,7 @@ pub struct Site {
     pub rally: Option<P>,
     pub cool: u32,
     pub hit: u32,
-    pub repair: bool,
+    pub repair: Option<f32>,
     pub trees: Vec<usize>,
     pub produced: i32,
 }

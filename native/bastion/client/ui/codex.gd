@@ -5,6 +5,7 @@ const RULE_ROWS={
  "firstWave":["开局备战","第一波尸潮到来前的准备时间",[90.,120.,180.,240.,300.],["1.5 分","2 分","3 分","4 分","5 分"]],
  "incomeMul":["产出倍率","民居税收、指挥中心与伐木场的每轮产出倍率",[.75,1.,1.5,2.,3.],["0.75×","1×","1.5×","2×","3×"]],
  "zombieHp":["僵尸血量","全体僵尸与尸王的生命值倍率（叠加在难度之上）",[.5,.75,1.,1.5,2.],["0.5×","0.75×","1×","1.5×","2×"]],
+ "horde":["尸潮统帅","自动随难度启用。固定波次不建巢，只调兵会选择进攻方向。完整势力会建巢、增援和夜袭。",["auto","off","commander","full"],["自动","固定波次","只调兵","完整势力"]],
  "lootRate":["装备掉率","野怪营地、精英与尸潮掉落装备的概率与额外件数倍率",[1.,1.5,2.,3.],["1×","1.5×","2×","3×"]]}
 const RULE_WORDS={"core:standard":"魔兽快节奏 · 9 波 · 2 分备战 · 无限木材","core:builder":"5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局",
  "core:arcade":"全图建造 · 8 兵 · 2× 经验/掉率 · 无限木材","core:hardcore":"12 波高压 · 2 兵开局 · 有限林地 · 标准火势"}
@@ -138,6 +139,7 @@ func rules_page()->void:
  rule_group("时长与波次",389,199,["waves","firstWave"])
  rule_group("资源与森林",389,199+122,["incomeMul"])
  rule_group("战斗与掉落",977,199,["zombieHp","lootRate"])
+ rule_group("尸潮势力",977,321,["horde"])
  # The other values come with the preset, so the page says what they are.
  var b:=base_rules(Prefs.rules.preset)
  section(389,437,1138,"预设自带","来自「%s」，改换上方预设会一起更换"%b.name)
@@ -150,6 +152,9 @@ func rules_page()->void:
   tx(facts[i][0],x,y,12,DIM)
   tx(facts[i][1],x+72,y,13)
 
+func rule_matches(a,b)->bool:
+ return a==b if a is String else is_equal_approx(a,b)
+
 func rule_group(s:String,x:float,y:float,ids:Array)->void:
  tx(s,x,y,15,TITLE,title)
  draw_rect(Rect2(x,y+19,550,1),TRIM_DIM)
@@ -160,10 +165,10 @@ func rule_group(s:String,x:float,y:float,ids:Array)->void:
   var plain=base_rules("core:standard")[k]
   var now=rule_value(k)
   var help:=lines_of(spec[1])
-  for j in spec[2].size():if is_equal_approx(spec[2][j],plain):help.append("默认："+spec[3][j])
-  row_name("rule",spec[0],x+10,mid,help,not is_equal_approx(now,plain))
+  for j in spec[2].size():if rule_matches(spec[2][j],plain):help.append("默认："+spec[3][j])
+  row_name("rule",spec[0],x+10,mid,help,not rule_matches(now,plain))
   var w:float=(453.-6.7*(spec[2].size()-1))/spec[2].size()
-  for j in spec[2].size():option("rule:%s:%d"%[k,j],spec[3][j],Rect2(x+97+j*(w+6.7),mid-14.5,w,29),is_equal_approx(now,spec[2][j]))
+  for j in spec[2].size():option("rule:%s:%d"%[k,j],spec[3][j],Rect2(x+97+j*(w+6.7),mid-14.5,w,29),rule_matches(now,spec[2][j]))
 
 # ---- Archive.
 func archive_page()->void:
@@ -331,10 +336,10 @@ func menu_act(id:String)->bool:
  elif id.begins_with("preset:"):set_rules(id.substr(7),{})
  elif id.begins_with("rule:"):
   var part:=id.split(":")
-  var v:float=RULE_ROWS[part[1]][2][int(part[2])]
+  var v:Variant=RULE_ROWS[part[1]][2][int(part[2])]
   var next:Dictionary=Prefs.rules.options.duplicate()
   next.erase(part[1])
-  if not is_equal_approx(base_rules(Prefs.rules.preset)[part[1]],v):next[part[1]]=v
+  if not rule_matches(base_rules(Prefs.rules.preset)[part[1]],v):next[part[1]]=v
   set_rules(Prefs.rules.preset,next)
  else:return super.menu_act(id)
  return true

@@ -12,7 +12,30 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         // A surplus of wood cannot buy a full relief force on its own. Reinvest it in income.
         limit = limit.max(v.r.siege.income_houses);
     }
-    let expand = v.prolonged() && n < limit;
+    // A forest may be out of reach or exhausted. Replace the mill's missing income by
+    // selling surplus gold. Spend only wood delivered by a *previous* decision.
+    let rule = &v.r.siege.shortage;
+    let dry = v.pvp() && !v.wave() && v.pace.level >= 3 && wood <= rule.dry_yield;
+    let mobilize = v.mobilize();
+    let war = &v.r.siege.muster;
+    let (_, payment) = Sim::barter_quote(v.r, g_limit);
+    if (dry || mobilize)
+        && n >= rule.min_houses
+        && stock.gold > payment * rule.surplus
+        && stock.wood < (w_limit as f32 * rule.reserve) as i32
+        && wood * v.r.storage.barter.rate < gold
+    {
+        p.offer(rule.trade_priority, Order::Barter { wood: true })
+    } else if mobilize
+        && n >= rule.min_houses
+        && stock.wood > (w_limit as f32 * war.wood_reserve) as i32
+        && stock.gold < war.gold
+    {
+        p.offer(rule.trade_priority, Order::Barter { wood: false })
+    }
+    let grow = dry && stock.wood >= rule.wood && v.men.len() >= rule.min_force;
+    let invest = mobilize && n < war.homes[v.doctrine()] && v.men.len() >= war.min_army;
+    let expand = invest || v.prolonged() && n < limit || grow && n < rule.limits[v.doctrine()];
     let building = |k| v.sites.iter().any(|b| b.k == k && !b.ready());
     let mills = v.count(MILL);
     let timber = stock.wood + wood * 5 - v.plan.demand[1] * 2;
@@ -37,7 +60,11 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     if !building(Building::HOUSE)
         && (expand || room < 5 || n < 14 && gold < 68 && stock.gold < 1500 || v.pvp() && n < 18 && room < 14)
     {
-        let score = if expand && v.men.len() >= 20 && timber > 100 {
+        let score = if invest && stock.wood >= war.cost {
+            war.priority
+        } else if grow && expand && stock.gold > rule.gold {
+            rule.house_priority
+        } else if expand && v.men.len() >= 20 && timber > 100 {
             88
         } else if n == 0 || room <= 2 {
             111

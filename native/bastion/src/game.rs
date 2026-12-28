@@ -170,6 +170,7 @@ impl Sim {
         self.s.step += 1;
         self.inspect_phase("inputs");
         self.think(r);
+        self.colony_step(r);
         self.timings.mark(crate::timing::AI);
         self.inspect_phase("controllers");
         self.each_commander(r, Self::research_step);
