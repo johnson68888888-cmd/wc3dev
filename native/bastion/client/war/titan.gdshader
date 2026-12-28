@@ -15,7 +15,16 @@ uniform float flare=.3;
 uniform float clock=0.;
 uniform float pose=0.;
 uniform float backtime=0.;
+// How far it is burnt from a wound outwards 0..1, how much of it is ash 0..1, how much fire is in its sword.
+uniform float burnt=0.;
+uniform vec3 wound=vec3(0.);
+uniform float gone=0.;
+uniform float burn=1.;
+#include "res://deeds/swell.gdshaderinc"
+#include "res://deeds/gold.gdshaderinc"
+#include "res://deeds/steel.gdshaderinc"
 varying vec3 rest;
+varying vec3 bent;
 float speck(vec3 p){
  vec3 i=floor(p),f=fract(p);
  f=f*f*(3.-2.*f);
@@ -44,6 +53,7 @@ void vertex(){
  vec4 next=nf==f?here:frame(VERTEX_ID,nf);
  rest=VERTEX;
  VERTEX=mix(here.xyz,next.xyz,t);
+ bent=VERTEX;
  NORMAL=normalize(mix(unfold(here.w),unfold(next.w),t));
 }
 vec3 iron(float k){
@@ -61,6 +71,19 @@ vec3 bone(vec3 c){
 vec3 night(vec3 own,vec3 c,float graze){
  float stone=smoothstep(.03,.24,c.b-c.g)*smoothstep(.05,.3,(c.b+c.r)*.5);
  return mix(vec3(.5,.1,1.15),vec3(1.5,1.2,2.4),min(1.,flare*.35))*stone*(.35+flare)+vec3(.2,.16,.42)*graze+own*.12;
+}
+// Awake he is burnished bronze that shows its own form where no light falls. A crystal burns in his chest, and his eyes.
+vec3 dawn(vec3 own,vec3 c,float graze){
+ float glow=.35+flare,violet=(c.b-c.g)*3.;
+ float stone=smoothstep(.03,.24,c.b-c.g)*smoothstep(.05,.3,(c.b+c.r)*.5);
+ float heart=ebb(1.25,.75,length((rest-vec3(1.45,10.25,0.))/vec3(.5,1.035,.34)));
+ float climb=surge(vec3(rest.z*2.2,rest.y*1.5-clock*.9,rest.x*2.2))*.5+.5;
+ vec3 eye=rest-vec3(1.36,12.52,sign(rest.z)*.235);
+ float out_=eye.z*sign(rest.z);
+ float eyes=ebb(1.15,.55,length(vec2(out_/.2,(eye.y-out_*.5)/.075)))*ebb(.5,.3,abs(eye.x));
+ float dye=smoothstep(0.,.35,violet);
+ return mix(vec3(1.25,.34,.03),vec3(2.6,1.7,.7),min(glow*.35,1.))*stone*.05*glow+vec3(.34,.15,.05)*graze+own*vec3(.2,.15,.135)
+  +(soul_fire((1.-pow(graze,.333))*.55+climb*.6-.1)*heart*(dye*.85+.15)+vec3(2.6,1.9,3.2)*eyes*(dye*.8+.2))*(glow*.4+.45);
 }
 vec3 silk(vec3 own,float graze){
  float red=smoothstep(.05,.3,own.r-own.g);
@@ -93,6 +116,11 @@ vec3 god(vec3 own,vec3 c,float graze){
   +mix(vec3(.16,.24,.36),vec3(.4,.1,.03),half_bone)*graze+own*.03;
 }
 void fragment(){
+ float left=1.;
+ if(gone>0.){
+  left=swell(bent*.42)*.36+swell(bent*1.5)*.14+.5-(gone*1.12-.06);
+  if(left<=0.)discard;
+ }
  vec3 own=texture(paint,UV).rgb;
  vec3 skin=texture(orm,UV).rgb;
  // The mesh carries no tangents. The painted relief follows the screen derivatives of the posed surface.
@@ -116,7 +144,23 @@ void fragment(){
  else if(kind==1)light=night(own,broad,graze);
  else if(kind==2)light=silk(own,graze);
  else if(kind==3)light=hide(own,flesh);
+ else if(kind==5)light=dawn(own,broad,graze);
+ else if(kind==7){
+  vec3 plain;
+  light=steel_light(own,rest,pow(graze,.333),clock,plain)*burn+own*.12;
+  own=mix(own,plain,min(burn,1.));
+ }
  else light=god(own,broad,graze);
+ if(burnt>0.){
+  // Fire eats outwards from the wound.
+  float front=burnt*1.35-distance(bent,wound)/15.+swell(bent*.55)*.1+swell(bent*1.7)*.04;
+  float black=smoothstep(0.,.1,front);
+  float breath=swell(bent*.5-vec3(0.,clock*.9,0.))*.5+.5;
+  light=light*(1.-black)+vec3(2.6,.85,.12)*smoothstep(0.,.05,front)*ebb(.2,.06,front)+vec3(.9,.17,.015)*black*breath*breath*.07;
+  own=mix(own,vec3(.012,.01,.01),black);
+ }
+ // The fire that eats it runs ahead of the hole.
+ light+=vec3(1.9,.6,.08)*ebb(.05,0.,left)*smoothstep(0.,.04,gone);
  ALBEDO=mix(own,own*vec3(1.25,.62,.62),flesh*.7)*tint;
  ROUGHNESS=mix(max(.3,skin.g),.16,flesh*.85);
  METALLIC=skin.b*.4;

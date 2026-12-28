@@ -34,7 +34,8 @@ func siege_bar()->void:
   var d:Dictionary=rules.war.forms[i]
   var a:Dictionary={}
   for boss in state.war.actors:
-   if boss.form==i:a=boss
+   if Ids.lord_of(boss.form)==i:a=boss
+  if not a.is_empty():d=rules.war.forms[a.form]
   var y:=top+48+i*44
   var box:=Rect2(16,y,174,42)
   var alive:bool=not a.is_empty() and a.hp>0
@@ -42,7 +43,7 @@ func siege_bar()->void:
   if hot or follow==i:
    across(box,Color(.91,.66,.353,.18),Color(.91,.66,.353,.02))
    if follow==i:draw_rect(Rect2(16,y,2,42),WARM)
-  portrait(false,Ids.lords[i],Rect2(22,y+4,33,33),alive)
+  portrait(false,Ids.lord_kind(i if a.is_empty() else a.form),Rect2(22,y+4,33,33),alive)
   var name_text:String=d.name.get_slice("·",d.name.count("·"))
   tx(name_text,62,y+11,13,LIGHT if hot else (INK if alive else FAINT),title)
   if not alive:
@@ -50,7 +51,8 @@ func siege_bar()->void:
    continue
   var c:Dictionary=d.clips[a.clip]
   var move:Dictionary=d.clips[3]
-  var casting_now:bool=a.clip>=3
+  # Going below or waking up has no name of its own.
+  var casting_now:bool=a.clip>=3 and c.has("name")
   var ratio:float=a.hp/a.max
   gauge(Rect2(62,y+21,122,8),ratio,[GEMS[i],GEMS[i].darkened(.55)])
   if casting_now:bar(Rect2(63,y+32,120,4),(state.step-a.start)*.05/c.seconds,WARM)
@@ -199,7 +201,7 @@ func cast_titles()->void:
   var c:Dictionary=f.clips[a.clip]
   var pt:Vector2=map_view.pixel(Vector2(a.p[0],a.p[1]),f.tall+.46)
   if not on_field(pt) or pt.x<80 or pt.x>wide-80.:continue
-  var color:Color=GEMS[a.form]
+  var color:Color=GEMS[Ids.lord_of(a.form)]
   var box:=Rect2(pt.x-69,pt.y-21,138,32)
   if a.clip==3:
    draw_rect(box,Color("#080706cd"))
@@ -208,11 +210,11 @@ func cast_titles()->void:
 func follow_lord(back:=0.)->void:
  if follow<0:return
  for a in game.s.war.actors:
-  if a.form!=follow:continue
+  if Ids.lord_of(a.form)!=follow:continue
   var p:=Vector2(a.p[0],a.p[1]).lerp(Vector2(a.prev[0],a.prev[1]),back)
   var yaw:=lerp_angle(a.yaw,a.turn,back)
   var look:float=[4.5,2.,2.5,3.4,5.][follow]
-  var dest:=p+Vector2(sin(yaw),cos(yaw))*look-Vector2(0.,rules.war.forms[follow].tall*.19).rotated(-game.world.bearing)
+  var dest:=p+Vector2(sin(yaw),cos(yaw))*look-Vector2(0.,rules.war.forms[a.form].tall*.19).rotated(-game.world.bearing)
   game.world.focus=dest
   game.world.camera_update()
   return

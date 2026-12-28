@@ -162,6 +162,7 @@ func calamity()->void:
   flat_.subdivide_width=19
   flat_.subdivide_depth=19
   layer(flat_,m)
+ preload("res://deeds/night.gd").build(self)
 
 # Her cards and their chains, edges, cuts, the seal in the air and its hoops.
 func master()->void:

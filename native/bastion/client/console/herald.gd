@@ -62,6 +62,7 @@ func snapshot()->Dictionary:
   if b.own:forts[b.id]=[b.k,b.hp,b.max,Vector2(b.x,b.z),b.repair]
  return {"step":state.step,"wave":state.wave,"next":state.next,"night":state.night,"forts":forts,"posts":state.outposts,
   "realms":state.console.realms,"king":state.console.king,"coming":state.console.coming,"deaths":state.deaths,
+  "waking":state.war.actors.filter(func(a):return rules.war.forms[a.form].clips[a.clip].key in WAKES).map(func(a):return a.id),
   "level":state.leader.level if state.leader!=null else 0,"alive":state.leader!=null and state.leader.id!=0}
 
 func watch_events()->void:
@@ -79,11 +80,21 @@ func watch_events()->void:
  tell_waves(was)
  tell_forts(was)
  tell_realms(was)
+ tell_lords(was)
  var h=state.leader
  if h!=null and was.level>0:
   var who:String=rules.units[h.k].name
   if h.level>was.level:say("%s升到了 %d 级"%[who,h.level],"good",Vector2(h.x,h.z))
   if was.alive and h.id==0:say("%s阵亡了，可在英雄祭坛复活"%who,"bad")
+
+# The clips in which one of the five begins to become its second form.
+const WAKES=["Shroud","Redden"]
+func tell_lords(was:Dictionary)->void:
+ for a in state.war.actors:
+  if a.id not in seen.waking or a.id in was.waking:continue
+  var first:String=rules.units[Ids.lords[a.form]].name
+  var second:String=rules.units[Ids.lord_kind(5 if a.form==1 else 6)].name
+  say("%s觉醒为%s！"%[first,second],"bad",Vector2(a.p[0],a.p[1]))
 
 func tell_waves(was:Dictionary)->void:
  if not state.company.wave:return
