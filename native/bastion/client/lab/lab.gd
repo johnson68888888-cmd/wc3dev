@@ -16,6 +16,25 @@ func _process(dt:float)->void:
    game.world.camera_update()
  if not bare or marks:queue_redraw()
 
+# Whatever the graphics card meets for the first time costs a moment. The calamities pay for it behind the title.
+func prime()->void:
+ var w=game.world
+ if w.curses:return
+ busy=true
+ w.curses=load("res://war/effects.gd").new()
+ w.add_child(w.curses)
+ w.curses.prepare(w)
+ var f:Dictionary=catalog.war.forms[0]
+ w.curses.rigs[f.id]=w.curses.make(f)
+ w.show()
+ w.camera_update()
+ for node in w.curses.rigs[f.id]:
+  node.position=Vector3(w.focus.x,w.elevation(w.focus),w.focus.y)
+  node.show()
+ for i in 3:await RenderingServer.frame_post_draw
+ for node in w.curses.rigs[f.id]:node.hide()
+ busy=false
+
 func _exit_tree()->void:
  warmer.finish()
 
@@ -26,6 +45,11 @@ func _draw()->void:
  begin()
  buttons.clear()
  tip=[]
+ if game.mode=="loading" and (not game.world or not game.world.current):
+  draw_rect(get_viewport_rect(),Color("#0b0909"))
+  tx("测试地图",wide*.5,tall*.47,30,TITLE,title,true)
+  tx("正在准备模型与特效",wide*.5,tall*.47+38.,14,DIM,body,true)
+  return
  if skills and skills.visible and not skills.warmed:
   draw_rect(get_viewport_rect(),Color("#0b0909"))
   tx("技能仓库",wide*.5,tall*.49,28,TITLE,title,true)

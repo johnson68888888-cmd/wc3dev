@@ -105,8 +105,7 @@ func choose(p:int,g:=0,i:=0)->void:
  worn=false
  stance=""
  scroll_to()
- if game.world and game.world.get("curses"):
-  warmer.setup(game.world,soon(p))
+ if game.world:warmer.setup(game.world,soon(p))
  if skills and skills.visible and seen().has("effect") and not busy:
   skills.select(seen().effect,night)
   skills.look()

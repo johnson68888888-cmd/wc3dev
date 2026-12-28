@@ -209,6 +209,7 @@ func open_lab()->void:
  world.prepare(folder,sim,catalog)
  adopt({"preset":"core:standard","options":{}})
  var showcase:=OS.get_cmdline_user_args().has("skills")
+ if not showcase:await lab.prime()
  lab.night=showcase
  lab.choose(lab.book.size()-1 if showcase else 0)
 

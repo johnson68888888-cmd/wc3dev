@@ -18,7 +18,7 @@ func setup(host,list:Array)->void:
   for i in catalog.war.forms.size():
    if catalog.war.forms[i].id==u.uid.get_slice(":",1):lord=i
   if lord>=0:
-   if not world.curses.rigs.has(catalog.war.forms[lord].id):queue.append(["lord",lord])
+   if not world.curses or not world.curses.rigs.has(catalog.war.forms[lord].id):queue.append(["lord",lord])
   else:
    for id in world.roster[k][0]:
     if not world.squads.has(id):queue.append(["part",k,id])
@@ -54,6 +54,11 @@ func step()->void:
    var path:String=world.folder+key
    var id:=WorkerThreadPool.add_task(func():box[0]=preload("res://geometry.gd").unpack(path))
    jobs[key]={"id":id,"box":box}
+  return
+ if entry[0]=="lord" and not world.curses:
+  world.curses=load("res://war/effects.gd").new()
+  world.add_child(world.curses)
+  world.curses.prepare(world)
   return
  queue.pop_front()
  if entry[0]=="lord":
