@@ -3,8 +3,12 @@
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, fine, geom, getModel, texture } from '../../../experiments/godot-siege/baker.mjs';
-import { shape } from '../../../games/bastion3d/src/sky/relic-shape.ts';
+import { shape, upright } from '../../../games/bastion3d/src/sky/relic-shape.ts';
 
+const CRUST = [
+  [0, 1, 0],
+  [0, 0, -1],
+];
 /** Triangles of each, and how it is turned or cut (games/bastion3d/src/sky/relics.ts). */
 const PIECES = {
   judgeFeather: [1200],
@@ -22,10 +26,25 @@ const PIECES = {
       ],
     },
   ],
+  // Modelled aslant: its long way becomes the way up.
+  verdictBlade: [5000, { slant: true }],
+  starClaw: [
+    5000,
+    {
+      faces: [
+        [0, -0.4, -0.92],
+        [0, 0.92, -0.4],
+      ],
+    },
+  ],
+  // A block of the crust with its paving in front, planed down to a plate, and the same whole with its paving on top.
+  crustSlab: [1400, { faces: CRUST, thin: 0.32 }],
+  crustBlock: [1400, { faces: CRUST, thin: 0.58, file: 'crustSlab' }],
 };
 export async function relics() {
   for (const [key, [triangles, cut = {}]] of Object.entries(PIECES)) {
-    const { parts } = await getModel(`sky/props/${key}`);
+    const file = cut.file ?? key;
+    const { parts } = await getModel(`sky/props/${file}`);
     const from = parts[0].geometry;
     const geo = new T.BufferGeometry();
     // Whole metres first: the file stores them packed.
@@ -40,11 +59,15 @@ export async function relics() {
     geo.setIndex(from.index);
     geo.applyMatrix4(parts[0].matrixWorld);
     geo.center();
+    if (cut.slant) upright(geo);
     shape(geo, cut.faces, cut.keep);
+    if (cut.thin) geo.scale(1, 1, cut.thin);
     const piece = new T.Mesh(geo);
     emit(key, piece, fine(piece, triangles), 0);
-    texture(`sky/props/${key}/BaseColor-0.webp`, key, 512);
-    texture(`sky/props/${key}/Normal-2.webp`, `${key}-normal`, 512);
+    if (file !== key) continue;
+    const wide = key === 'verdictBlade' ? 1024 : 512;
+    texture(`sky/props/${key}/BaseColor-0.webp`, key, wide);
+    texture(`sky/props/${key}/Normal-2.webp`, `${key}-normal`, wide);
   }
 }
 if (process.argv[1].endsWith('relics.mjs')) {

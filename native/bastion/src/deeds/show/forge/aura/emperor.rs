@@ -5,7 +5,7 @@ const WHITE: Hue = [1.5, 1.75, 2.1];
 const RIM: Hue = [1.1, 1.5, 2.2];
 
 /// Light and dust drawn to `p` from `r` metres round it.
-fn gather(s: &mut Storm, p: P3, r: f32, u: f32, n: i32, size: f32) {
+pub fn gather(s: &mut Storm, p: P3, r: f32, u: f32, n: i32, size: f32) {
     if u <= 0. {
         return;
     }
@@ -82,7 +82,7 @@ pub fn aura(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         heart(s, b)
     }
     if b.m.role != Role::Emperor {
-        return;
+        return ascended::moves(s, b, felt);
     }
     let t = b.t;
     match b.st.act {
@@ -97,8 +97,8 @@ pub fn aura(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
                 gather(s, b.on("heart"), 8., way(t, 0.3, 3.), 26, 1.1)
             }
             if t > 2.2 {
-                for k in 0..2 {
-                    trail(s, b, k, b.on(TIPS[k]), 1.4, if t < 3.7 { 1. } else { 0. }, 0.16)
+                for (k, name) in TIPS[..2].iter().enumerate() {
+                    trail(s, b, k, b.on(name), 1.4, if t < 3.7 { 1. } else { 0. }, 0.16)
                 }
             }
         }
@@ -117,8 +117,8 @@ fn hammer(s: &mut Storm, b: &Wearer, hand: usize) {
 fn clap(s: &mut Storm, b: &Wearer) {
     let t = b.t;
     let u = way(t, 0.2, 1.05);
-    for k in 0..2 {
-        let p = b.on(TIPS[k]);
+    for (k, name) in TIPS[..2].iter().enumerate() {
+        let p = b.on(name);
         if t < 1.1 {
             s.glow(p, 1. + 2.4 * u, BLUE, 0.9 * u)
         }

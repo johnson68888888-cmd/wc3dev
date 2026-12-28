@@ -330,9 +330,28 @@ impl BastionSim {
     #[func]
     fn embers(&self, kind: i32) -> PackedFloat32Array {
         let s = &self.storm;
-        let list = [&s.beams, &s.jets, &s.rings, &s.dusts, &s.smokes, &s.sparks, &s.ribbons];
+        let list = [
+            &s.beams,
+            &s.jets,
+            &s.rings,
+            &s.dusts,
+            &s.smokes,
+            &s.sparks,
+            &s.ribbons,
+            &s.walls[0],
+            &s.walls[1],
+            &s.gobs,
+        ];
         let kind = kind as usize;
         list.get(kind).copied().unwrap_or_else(|| &s.relics[kind - list.len()]).as_flattened().into()
+    }
+    /// Night, chasm, glass, pit: eight numbers each. Then the little sun.
+    #[func]
+    fn heavens(&self) -> PackedFloat32Array {
+        let s = &self.storm;
+        let q = s.sun;
+        let sun = [q.p[0], q.p[1], q.p[2], q.r, q.heat, q.gone, q.yaw, q.turn, q.whirl];
+        s.sheets.as_flattened().iter().chain(&sun).copied().collect::<Vec<_>>().into()
     }
     #[func]
     fn blaze_jolt(&self) -> Vector3 {

@@ -1,5 +1,6 @@
 //! What clings to a machine while it moves: footfalls, light gathering before a skill, blades in the hand, wakes of
 //! wings, a furnace that breathes. Points on the bodies come from the same pose the picture shows.
+mod ascended;
 mod emperor;
 mod engines;
 use super::super::super::sky::{Clip, Feat, Machine, Role, Stance};
@@ -21,6 +22,8 @@ struct Fall {
 pub struct Memory {
     raised: BTreeMap<(u32, usize), bool>,
     falls: Vec<Fall>,
+    /// Where each held his sun when he began to bring it down.
+    held: BTreeMap<u32, P3>,
     trails: BTreeMap<(u32, usize), Vec<[f32; 4]>>,
 }
 /// One machine at the moment that is drawn.
@@ -131,6 +134,7 @@ pub fn draw(s: &mut Storm, stage: &Stage, r: &Forge, lag: f32) -> [f32; 3] {
     let there = |id: u32| stage.stances.iter().any(|b| b.id == id);
     s.memory.raised.retain(|k, _| there(k.0));
     s.memory.trails.retain(|k, _| there(k.0));
+    s.memory.held.retain(|k, _| there(*k));
     let rigs = std::mem::take(&mut s.rigs);
     for st in &stage.stances {
         if let Some(b) = Wearer::new(st, r, &rigs, lag) {

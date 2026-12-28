@@ -3,8 +3,11 @@
 mod aura;
 mod blows;
 mod casts;
+mod cut;
 mod drake;
 mod emperor;
+mod fallen;
+mod gravity;
 mod judge;
 mod titan;
 use super::super::sky::{Forge, Note, Omen, Stage};
@@ -140,8 +143,16 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, r: &Forge, lag: f32, dt: f3
             Geyser => emperor::geyser(s, n, a),
             Furrow => emperor::furrow(s, n, a),
             Unveil => emperor::unveil(s, n, a),
-            // The second form is not transcribed yet.
-            Maul | Launch | Crater | Cleft | Weightless | Slam | Supernova | Aftershock | Sunk | Night => {}
+            Maul => cut::maul(s, n, a),
+            Cleft => cut::cleft(s, n, a, &r.verdict),
+            Launch => fallen::launch(s, n, a),
+            Crater => fallen::crater(s, n, a),
+            Night => fallen::night(s, n, a, &r.end),
+            Sunk => fallen::sunk(s, n, a),
+            Supernova => fallen::supernova(s, n, a, &r.end),
+            Aftershock => fallen::aftershock(s, n, a),
+            Weightless => gravity::weightless(s, n, a, r.invert.down - r.invert.lift, r.invert.turns),
+            Slam => gravity::slam(s, n, a),
         }
     }
     for q in &stage.shots {

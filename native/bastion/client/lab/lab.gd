@@ -119,9 +119,14 @@ func look()->void:
  var duel:=play in ["attack","cast"]
  var gap:=reach() if duel else 0.
  var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7 if duel else 0.)+(2. if seen().has("unit") else 4.5),4.,95.)
+ var ahead:=gap*.45-h*.12
+ # The greatest fill far more ground than they stand on.
+ if duel and h>7.:
+  far=maxf(far,minf(h*4.2,60.))
+  ahead=maxf(ahead,8.)
  var w=game.world
  var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else Vector2.ZERO
- w.stand(Vector2(0.,gap*.45-h*.12)+up,far,1.05 if duel else .5,-.2)
+ w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
  w.zoom=far
  w.camera_update()
 

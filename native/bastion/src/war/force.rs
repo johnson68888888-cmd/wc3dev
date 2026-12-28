@@ -25,7 +25,7 @@ impl Lift {
         Self { start: t, high: 0., duration: ticks(lasts), hung }
     }
     /// Up slowly, straining, and down at once.
-    fn aloft(self, t: f32, lasts: f32) -> f32 {
+    pub fn aloft(self, t: f32, lasts: f32) -> f32 {
         let dice = |k| crate::deeds::show::dice(self.hung as i32, k);
         let u = ((t - 0.25 * dice(1)) / 1.35).clamp(0., 1.);
         let top = 3.4 + 4.2 * dice(2);

@@ -127,7 +127,7 @@ pub fn crown(s: &mut Storm, n: &Mark, a: f32, stands: f32) {
         let f = k as f32;
         for i in 0..many {
             let j = n.seed + i * 3 + k * 61;
-            let turn = (i as f32 + 0.7 * dice(j, 1)) / many as f32 * 6.283;
+            let turn = (i as f32 + 0.7 * dice(j, 1)) / many as f32 * TAU;
             let p = n.round(s, turn, (2.6 + f * 2.4) * (0.9 + 0.22 * dice(j, 2)), 0.);
             let long = (4.4 - 1.05 * f) * (0.65 + 0.5 * dice(j, 3));
             let born = 0.02 + f * 0.05 + 0.03 * dice(j, 4);

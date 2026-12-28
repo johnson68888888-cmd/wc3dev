@@ -24,7 +24,7 @@ fn cracks(s: &mut Storm, n: &Mark, a: f32, many: i32, r: f32) {
     let reach = r * (a / 0.26).min(1.);
     for i in 0..many {
         let f = i as f32;
-        let turn = f / many as f32 * 6.283 + dice(n.seed, 6) + 0.25 * (reach * 1.4 + f * 2.).sin();
+        let turn = f / many as f32 * TAU + dice(n.seed, 6) + 0.25 * (reach * 1.4 + f * 2.).sin();
         s.scorch(n.p[0] + turn.cos() * reach, n.p[2] + turn.sin() * reach, 0.62, 0., 1., 1., 1.)
     }
 }
@@ -32,7 +32,7 @@ fn cracks(s: &mut Storm, n: &Mark, a: f32, many: i32, r: f32) {
 fn pall(s: &mut Storm, n: &Mark, seed: i32, a: f32, r: f32, many: i32) {
     for i in 0..many {
         let j = seed + i;
-        let turn = i as f32 / many as f32 * 6.283 + dice(j, 3) * 0.4;
+        let turn = i as f32 / many as f32 * TAU + dice(j, 3) * 0.4;
         let far = r * (0.35 + 0.75 * out3(a * 3.4)) * (0.75 + 0.35 * dice(j, 4));
         let p = n.round(s, turn, far, 0.7 + a * (0.7 + dice(j, 5)));
         s.puff(p, 2. + a * 2.6, j, 0.06 + a * 0.5, if i % 4 > 0 { DUST } else { GREY })
@@ -102,7 +102,7 @@ pub fn shatter(s: &mut Storm, n: &Mark, a: f32) {
         let r = 3.4 + f * 3.1;
         for i in 0..many {
             let j = n.seed + i * 5 + k * 97;
-            let turn = (i as f32 + 0.6 * dice(j, 1)) / many as f32 * 6.283;
+            let turn = (i as f32 + 0.6 * dice(j, 1)) / many as f32 * TAU;
             let p = n.round(s, turn, r * (0.92 + 0.18 * dice(j, 2)), 0.);
             // None under himself.
             if (p[0] - n.path[0]).hypot(p[2] - n.path[1]) < 3.6 {

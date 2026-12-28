@@ -8,6 +8,9 @@ uniform vec3 burns;
 uniform vec2 between;
 uniform vec3 light;
 uniform float rim;
+// Another tone for its painting.
+uniform vec3 tone=vec3(1.);
+uniform vec3 lift=vec3(0.);
 // A tooth of stone in the ice spire's shape, molten at the root.
 uniform bool fang;
 varying float high;
@@ -19,7 +22,7 @@ void vertex(){
 void fragment(){
  vec3 ink=texture(paint,UV).rgb;
  float hot=fang?1.-smoothstep(-.42,.02,high):smoothstep(between.x,between.y,dot(ink,burns));
- ALBEDO=fang?vec3(.5,.43,.36)*(ink.g*ink.g*.75+.06):ink;
+ ALBEDO=fang?vec3(.5,.43,.36)*(ink.g*ink.g*.75+.06):ink*tone+lift;
  ROUGHNESS=.55;
  METALLIC=.25;
  if(!fang){

@@ -13,45 +13,6 @@ func land()->void:
  world.sim.ink_land(world.world_h,world.height_side)
  if ready_:relief([soil,layers[CURTAINS].material_override])
 
-# A ball whose lumps are in the mesh, one metre across.
-func ball()->ArrayMesh:
- var s:=SphereMesh.new()
- s.radius=.5
- s.height=1.
- s.radial_segments=14
- s.rings=8
- var data:=s.get_mesh_arrays()
- var at:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
- for i in at.size():
-  var p:=at[i]
-  at[i]=p*(1.+.034*(sin(6.*p.x+4.*p.y)+sin(7.*p.z-5.*p.y+1.)))
- data[Mesh.ARRAY_VERTEX]=at
- var out:=ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out
-
-# A wall unrolled: UV.x runs round it in radians and UV.y up it.
-func wall(around:int,up:int)->ArrayMesh:
- var at:=PackedVector3Array()
- var uv:=PackedVector2Array()
- var ix:=PackedInt32Array()
- for j in up+1:
-  for i in around+1:
-   var u:=Vector2(TAU*i/around-PI,float(j)/up)
-   uv.append(u)
-   at.append(Vector3(u.x,u.y,0.))
-   if i<around and j<up:
-    var k:=j*(around+1)+i
-    ix.append_array([k,k+1,k+around+2,k+around+2,k+around+1,k])
- var data:=[]
- data.resize(Mesh.ARRAY_MAX)
- data[Mesh.ARRAY_VERTEX]=at
- data[Mesh.ARRAY_TEX_UV]=uv
- data[Mesh.ARRAY_INDEX]=ix
- var out:=ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out
-
 # A bell, not an egg: below its waist it falls outwards to the ground.
 func bell()->ArrayMesh:
  var s:=SphereMesh.new()
@@ -73,7 +34,7 @@ func bell()->ArrayMesh:
 
 func build()->void:
  ready_=true
- layer(ball(),ink(GOB,2))
+ layer(ball(.034),ink(GOB,2))
  layer(wall(192,14),ink(SHEET,3))
  for kind in 3:
   var m:=ink(CARD,4+kind)

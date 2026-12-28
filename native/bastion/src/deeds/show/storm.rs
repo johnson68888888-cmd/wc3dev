@@ -1,6 +1,7 @@
 //! The strokes the forge is drawn with: shafts, jets, pressure rings, lightning, dust, soot, sparks, broken ground and
 //! the solid pieces of its great moves. Every list is rows of 16 floats that the client uploads as they are.
 use super::{dice, field::Field, ink::place, sat};
+pub use std::f32::consts::TAU;
 pub type Hue = [f32; 3];
 pub type P3 = [f32; 3];
 pub const BLUE: Hue = [0.18, 0.62, 2.];
@@ -9,6 +10,7 @@ pub const AMBER: Hue = [2., 1.05, 0.25];
 pub const MOLTEN: Hue = [2.1, 0.62, 0.1];
 pub const GOLD: Hue = [2., 1.25, 0.32];
 pub const VIOLET: Hue = [1.05, 0.22, 2.];
+pub const SOLAR: Hue = [2.2, 1.35, 0.55];
 pub const STARLIGHT: Hue = [1.25, 1.45, 1.9];
 pub const GREY: Hue = [0.26, 0.25, 0.24];
 pub const DUST: Hue = [0.2, 0.17, 0.13];
@@ -32,9 +34,39 @@ pub enum Relic {
     Spire,
     Blade,
     Ring,
+    Sword,
+    Slab,
+    Block,
+    Claw,
 }
-pub const RELICS: usize = 10;
-const ROOM: [usize; RELICS] = [220, 260, 70, 110, 24, 90, 80, 130, 18, 6];
+pub const RELICS: usize = 14;
+const ROOM: [usize; RELICS] = [220, 260, 70, 110, 24, 90, 80, 130, 18, 6, 2, 170, 40, 12];
+
+/// Ground that is no longer ground: the night over it, a chasm, glass, a pit.
+#[derive(Clone, Copy)]
+pub enum Sheet {
+    Night,
+    Chasm,
+    Glass,
+    Pit,
+}
+/// The little sun: place, radius, heat, how much of it is gone, the way it rolls, how far it has, and its whirl.
+#[derive(Clone, Copy, Default)]
+pub struct Sun {
+    pub p: P3,
+    pub r: f32,
+    pub heat: f32,
+    pub gone: f32,
+    pub yaw: f32,
+    pub turn: f32,
+    pub whirl: f32,
+}
+/// What molten ground is made of: a star's gold, or the blue under the crust.
+#[derive(Clone, Copy)]
+pub enum Melt {
+    Star,
+    Night,
+}
 
 #[derive(Default)]
 pub struct Storm {
@@ -49,6 +81,12 @@ pub struct Storm {
     /// Quads: two points, half their widths as vectors, colour and strength.
     pub ribbons: Vec<[f32; 16]>,
     pub relics: [Vec<[f32; 16]>; RELICS],
+    /// Walls of molten ground, raw rows as the water's: gold, then blue.
+    pub walls: [Vec<[f32; 16]>; 2],
+    pub gobs: Vec<[f32; 16]>,
+    /// x, z and two dials, then three more and whether it is there.
+    pub sheets: [[f32; 8]; 4],
+    pub sun: Sun,
     /// Current, soot and melt on the ground.
     pub field: Field,
     pub heights: std::sync::Arc<super::ink::Land>,
@@ -115,8 +153,71 @@ impl Storm {
         ] {
             l.clear()
         }
-        self.relics.iter_mut().for_each(Vec::clear);
+        self.relics.iter_mut().chain(&mut self.walls).for_each(Vec::clear);
+        self.gobs.clear();
+        self.sheets = Default::default();
+        self.sun = Sun::default();
         self.last = None
+    }
+    pub fn lay(&mut self, kind: Sheet, x: f32, z: f32, a: f32, b: f32, [c, d, e]: P3) {
+        self.sheets[kind as usize] = [x, z, a, b, c, d, e, 1.]
+    }
+    /// A torn wall of melt. `run` delays its far end.
+    pub fn wall(&mut self, of: Melt, c: super::Curtain, run: f32) {
+        let list = &mut self.walls[of as usize];
+        if c.age > 0. && c.age < c.rise + c.hang + c.fall + run && list.len() < 24 {
+            list.push([
+                c.x, c.z, c.yaw, c.rx, c.rz, c.high, c.out, c.age, c.rise, c.hang, c.fall, c.seed, run, 0., 0., 0.,
+            ])
+        }
+    }
+    /// Gobs of melt off a jet: they rise with it, hang, and rain back.
+    #[allow(clippy::too_many_arguments)]
+    pub fn gobs(&mut self, x: f32, z: f32, a: f32, n: i32, high: f32, k: i32) {
+        if a <= 0. {
+            return;
+        }
+        // Up fast, a breath at the top, and down.
+        let up = a.min(0.36);
+        let hold = (a - up).min(0.2);
+        let t = up * 1.25 + hold * 0.12 + (a - up - hold) * 1.2;
+        for i in 0..n {
+            let j = i + k * 23;
+            let (d, c) = (i as f32 * 2.4 + k as f32).sin_cos();
+            let lift = (2. * PULL * high).sqrt() * (0.5 + 0.55 * dice(j, 121));
+            if t > 2. * lift / PULL || self.gobs.len() >= 160 {
+                continue;
+            }
+            let out = (0.6 + 2.6 * dice(j, 122)) * (0.5 + high * 0.1);
+            let (wx, wz) = (x + c * out * t, z + d * out * t);
+            let y = self.floor(wx, wz) + lift * t - 0.5 * PULL * t * t;
+            let v = [c * out, lift - PULL * t, d * out];
+            let speed = dot(v, v).sqrt();
+            let size = (0.13 + 0.42 * dice(j, 123).powi(3)) * (1. - 0.3 * t);
+            if size < 0.02 {
+                continue;
+            }
+            let long = 1. + (speed * 0.11).min(1.6);
+            let heat = [1. - t * 0.8, 0., 0., 0.];
+            self.gobs.push(super::ink::rod([wx, y, wz], unit(v), size / long.sqrt(), size * long, heat))
+        }
+    }
+    /// A plate of the world's crust at (x, z), its broad side towards `turn`: it stands, topples outwards, goes under.
+    #[allow(clippy::too_many_arguments)]
+    pub fn crust(&mut self, x: f32, z: f32, turn: f32, a: f32, size: f32, seed: i32, stands: f32) {
+        if a <= 0. || a > stands + 1.9 {
+            return;
+        }
+        let up = out3(a * 15.);
+        let hop = 0.35 * size * (std::f32::consts::PI * way(a, 0., 0.32)).sin();
+        let fall = way(a, stands, stands + 0.34).powi(2);
+        let tip = 0.12 + 0.3 * dice(seed, 1) + (1.25 - 0.2 * dice(seed, 2)) * fall;
+        let ((d, c), (sn, cs)) = (turn.sin_cos(), tip.sin_cos());
+        let top = [c * sn, cs, d * sn];
+        let under = size * (0.55 * (1. - up) + 0.6 * way(a, stands + 0.7, stands + 1.9).powi(2));
+        let p = [x, self.floor(x, z) + hop * (1. - fall) - under, z];
+        let heat = 0.9 * (-a * 1.2).exp();
+        self.pose(Relic::Slab, add(p, mul(top, size * 0.17)), [c * cs, -sn, d * cs], top, size, heat)
     }
     pub fn floor(&self, x: f32, z: f32) -> f32 {
         self.heights.floor(x, z)
@@ -237,7 +338,7 @@ impl Storm {
             }
             let from = add(a, mul(d, u));
             let long = far * (0.12 + 0.2 * dice(k + i, 212));
-            let (z, x) = (dice(k + i, 213) * 6.283).sin_cos();
+            let (z, x) = (dice(k + i, 213) * TAU).sin_cos();
             let to = add(from, [x * long, -long * dice(k + i, 214), z * long]);
             self.stroke(from, to, k + 9 + i, 0.05 * power, rough * 0.6, alpha * 0.6, ink, 1.)
         }
@@ -249,7 +350,7 @@ impl Storm {
             if dice(k + i, 221) > 0.62 {
                 continue;
             }
-            let (a, b) = (dice(k + i, 222) * 6.283, dice(k + i, 223) * 3. - 1.5);
+            let (a, b) = (dice(k + i, 222) * TAU, dice(k + i, 223) * 3. - 1.5);
             let c = a + 0.5 + dice(k + i, 224) * 1.1;
             let e = b + (dice(k + i, 225) - 0.5) * 1.6;
             let on = |u: f32, v: f32| add(p, mul([u.cos() * v.cos(), v.sin(), u.sin() * v.cos()], r));
@@ -303,8 +404,13 @@ impl Storm {
     }
     /// A solid piece looking along `fwd` with its top towards `up`.
     pub fn pose(&mut self, kind: Relic, p: P3, fwd: P3, up: P3, size: f32, heat: f32) {
+        self.mirror(kind, p, fwd, up, size, heat, 1.)
+    }
+    /// The same for the left hand when `hand` is -1.
+    #[allow(clippy::too_many_arguments)]
+    pub fn mirror(&mut self, kind: Relic, p: P3, fwd: P3, up: P3, size: f32, heat: f32, hand: f32) {
         if size >= 0.02 {
-            let x = cross(up, fwd);
+            let x = mul(cross(up, fwd), hand);
             self.piece(kind, place(p, mul(x, size), mul(up, size), mul(fwd, size), [heat, 0., 0., 0.]))
         }
     }
