@@ -22,6 +22,7 @@ const plain = (v) =>
     ? Object.fromEntries(Object.entries(v).map(([k, w]) => [snake(k), plain(w)]))
     : v;
 const tide = await web('tide');
+const units = fs.readFileSync('native/bastion/data/core/units.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
 const { COURT_SCALE } = await web('court-wild');
 const noise = await web('tide-sound');
 const sounds = noise.COURT_SOUNDS.map((s) => `court:${s}`);
@@ -53,6 +54,7 @@ const fighters = Object.entries(tide.COURT).map(([id, c]) => {
   if (id === 'C2') skills.push(deed('left', c.blow, 'AttackL'));
   return {
     unit: `core:visitor-${id}`,
+    hire: units.find((u) => u.copy === id)?.key ?? null,
     keep: c.keep ?? 0,
     stride: (tide.courtClip(id, 'Walk').stride ?? 1) * (COURT_SCALE[id] ?? 1),
     blow: deed('blow', c.blow),

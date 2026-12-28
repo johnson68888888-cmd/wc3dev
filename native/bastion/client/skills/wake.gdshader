@@ -6,6 +6,7 @@ render_mode blend_mix,depth_draw_never,cull_disabled,unshaded,shadows_disabled,f
 varying vec4 fx;
 varying vec3 dye;
 varying float live;
+varying float wetness;
 varying float group;
 varying float far_field;
 varying vec3 local;
@@ -45,6 +46,7 @@ void vertex(){
  local=vec3(then,w,g);
  fx=INSTANCE_CUSTOM;
  dye=COLOR.rgb;
+ wetness=COLOR.a;
  group=g;
  far_field=smoothstep(18.,49.,length(MODELVIEW_MATRIX[3].xyz));
  live=active_at(then)*smoothstep(.009,.178,u)*(1.-smoothstep(.51,1.,u));
@@ -139,5 +141,5 @@ void fragment(){
   col=brush(t,y,s,g,x,d,w,vec3(n,m,stream),fx.y,amount);
  }
  ALBEDO=col*dye;
- ALPHA=amount;
+ ALPHA=amount*wetness;
 }

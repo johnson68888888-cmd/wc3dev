@@ -80,6 +80,8 @@ pub struct Deed {
 #[derive(Clone, Deserialize)]
 pub struct Fighter {
     pub unit: UnitKind,
+    /// The same fighter in the player's pay.
+    pub hire: Option<UnitKind>,
     /// Ranged ones give ground to anybody nearer than this.
     pub keep: f32,
     pub blow: Deed,
@@ -116,7 +118,7 @@ pub struct Tide {
 }
 impl Tide {
     pub fn fighter(&self, k: UnitKind) -> Option<&Fighter> {
-        self.fighters.iter().find(|f| f.unit == k)
+        self.fighters.iter().find(|f| f.unit == k || f.hire == Some(k))
     }
     /// The beat of a move of the court, for whoever plays it.
     pub fn beat(&self, key: Move, i: usize) -> f32 {

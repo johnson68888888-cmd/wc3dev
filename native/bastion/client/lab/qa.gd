@@ -89,11 +89,12 @@ func run(host,path:String)->void:
       await wait(a[1])
       await shot(id+"-"+a[0].replace("do:",""))
       continue
-     if not a[0].begins_with("move"):continue
-     var from:float=await opening()
+     var dying:bool=args.has("deaths")
+     if not a[0].begins_with("do:die" if dying else "move"):continue
+     var from:float=world_time() if dying else await opening()
      for b in beats:
       while game.world.current.step*.05-from<b:await get_tree().process_frame
-      await shot("%s-%s-%03d"%[id,a[0],int(b*100)])
+      await shot("%s-%s-%03d"%[id,a[0].replace("do:",""),int(b*100)])
  print("MEASURE lab exhibits=",n," seconds=",(Time.get_ticks_msec()-began)*.001)
  print("LAB failures=",failures)
  game.shutdown(1 if failures else 0)

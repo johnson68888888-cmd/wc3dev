@@ -109,3 +109,36 @@ fn the_veil_takes_wounds_for_its_bearer() {
     u.damage(1, guard, &mut events);
     assert_eq!((u.hp, u.condition.guard), (hp - 100., 0.));
 }
+/// Whoever is bought at the lodge or the altar fights with the same moves as the guard it was copied from.
+#[test]
+fn the_hired_fight_with_their_own_moves() {
+    let (r, _) = setup();
+    let tide = r.tide.fighters.iter().filter_map(|f| f.hire);
+    let sky = r.sky.machines.iter().filter_map(|m| m.hire);
+    let court = r.arcane.kin.iter().filter_map(|m| m.hire);
+    let hired: Vec<UnitKind> = tide.chain(sky).chain(court).collect();
+    assert_eq!(hired.len(), 6 + 9 + 12);
+    for k in hired {
+        let (_, mut g) = setup();
+        let p = g.s.units[0].pos.offset(0., 60.);
+        g.s.spawn(&r, g.s.acting, k, p, false);
+        let me = g.s.units.last().unwrap().id;
+        let foe = g.s.raider();
+        g.s.spawn(&r, foe, UnitKind::named("core:fatty"), p.offset(0., 3.), false);
+        let u = g.s.units.last_mut().unwrap();
+        (u.hp, u.max, u.stun) = (1e6, 1e6, u32::MAX);
+        let mark = u.id;
+        let mut acted = false;
+        for _ in 0..HZ * 12 {
+            g.step(&r);
+            let u = g.s.units.iter().find(|u| u.id == me).unwrap();
+            acted |= g.s.deed_pose(&r, u).is_some();
+            assert_eq!(u.k, k, "a hired fighter keeps its kind")
+        }
+        let left = g.s.units.iter().find(|u| u.id == mark).unwrap().hp;
+        // A sister with nobody to mend only throws her light.
+        let healer = r.arcane.mage(k).is_some_and(|m| m.id == arcane::Id::Dawn);
+        assert!(acted || healer, "{k:?} never makes a move");
+        assert!(left < 1e6 - 50., "{k:?} strikes nobody: {left}")
+    }
+}

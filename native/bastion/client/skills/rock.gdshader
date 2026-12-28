@@ -45,13 +45,14 @@ void vertex(){
   VERTEX=root;
  }
 }
+uniform vec3 soil=vec3(.041,.037,.043);
 void fragment(){
  vec3 rock=fx.z<.5?texture(paint0,UV).rgb:(fx.z<1.5?texture(paint1,UV).rgb:texture(paint2,UV).rgb);
  float gray=dot(rock,vec3(.37,.52,.11));
  float grit=field(pos*6.1);
  float rim=pow(unit(1.-abs(dot(NORMAL,VIEW))),2.71);
  float seam=smoothstep(.7,.86,grit+cloud(pos.xz*27.)*.16);
- vec3 land=vec3(.041,.037,.043)*(.34+.89*gray)*(.42+grit);
+ vec3 land=soil*(.34+.89*gray)*(.42+grit);
  ALBEDO=land;
  ROUGHNESS=.86;
  SPECULAR=.21;

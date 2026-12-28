@@ -34,7 +34,7 @@ void vertex(){
  POSITION=PROJECTION_MATRIX*pos;
  vec3 col=fx.x>.5?(e<.279?vec3(.627,.012,.006):vec3(.983,.863,.712)):mix(vec3(.198,.361,.941),vec3(.079,1.037,1.79),e);
  float k=windowed(u,.19)*active_at(then)*(.43+.28*sin(id+t*11.2)+.63*b);
- gloss=col*k*COLOR.rgb;
+ gloss=col*k*COLOR.rgb*COLOR.a;
 }
 void fragment(){
  vec2 uv=UV*2.-1.;

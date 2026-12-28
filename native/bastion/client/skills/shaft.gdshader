@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode blend_add,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
+uniform bool warm=false;
 varying vec4 fx;
 varying vec3 dye;
 varying vec3 local;
@@ -38,6 +39,7 @@ void fragment(){
   col=mix(vec3(.193,.012,.29),vec3(.86,.079,1.43),hot);
   strength*=.11+.48*smoothstep(.29,.72,n+.26*(m-.47));
  }
+ if(warm)col=fx.x>.5?mix(vec3(.31,.052,.004),vec3(1.41,.397,.031),hot):mix(vec3(1.62,.519,.061),vec3(4.34,2.83,1.12),hot);
  ALBEDO=col*dye*fx.w*strength;
  ALPHA=1.-smoothstep(.73,1.,UV.y);
 }

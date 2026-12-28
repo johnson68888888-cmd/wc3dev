@@ -343,7 +343,7 @@ impl Sim {
         for u in self.s.units.iter_mut().filter(|u| u.alive()) {
             let Some(m) = r.sky.machine(u.k) else { continue };
             if !self.s.war_of_forge.engines.iter().any(|e| e.id == u.id) {
-                u.condition.second = m.role == Role::Emperor;
+                u.condition.second = m.unit == u.k && m.role == Role::Emperor;
                 self.s.war_of_forge.engines.push(Engine::new(u.id))
             }
         }
@@ -391,7 +391,8 @@ impl Sim {
         let sealed = e.act.is_some_and(Feat::sealed);
         self.s.units[i].condition.guard = if sealed { 1e9 } else { 0. };
         if !sealed {
-            if m.role == Role::Emperor && u.hp < u.max * r.sky.turns && self.lab.is_none() {
+            // One in the player's pay keeps the shape he was hired in.
+            if m.role == Role::Emperor && m.unit == u.k && u.hp < u.max * r.sky.turns && self.lab.is_none() {
                 e.begin(Feat::Ascend)
             } else if u.stun > now || u.rise > now {
                 // A great move of the emperor is never broken off.

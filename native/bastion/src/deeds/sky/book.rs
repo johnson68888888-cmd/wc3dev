@@ -83,6 +83,8 @@ pub enum Role {
 #[derive(Clone, Deserialize)]
 pub struct Machine {
     pub unit: UnitKind,
+    /// The same machine in the player's pay.
+    pub hire: Option<UnitKind>,
     pub role: Role,
     pub body: f32,
     pub high: f32,
@@ -136,7 +138,7 @@ pub struct Forge {
 }
 impl Forge {
     pub fn machine(&self, k: UnitKind) -> Option<&Machine> {
-        self.machines.iter().find(|m| m.unit == k)
+        self.machines.iter().find(|m| m.unit == k || m.hire == Some(k))
     }
     pub fn form(&self, role: Role) -> Option<&Machine> {
         self.machines.iter().find(|m| m.role == role)

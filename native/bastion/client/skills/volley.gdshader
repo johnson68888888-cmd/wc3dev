@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
 uniform float duration;
+uniform bool warm=false;
 uniform sampler2D terrain:filter_linear,repeat_disable;
 varying float intensity;
 varying float trail;
@@ -185,6 +186,7 @@ void fragment(){
   col+=vec3(.561,1.18,2.76)*pow(guard,4.)*(.33+.66*n);
   col+=vec3(.21,.48,1.21)*smoothstep(.927,.95,x)*pow(unit(1.-w),3.);
  }
+ if(warm)col=col.zyx;
  ALBEDO=col*dye*intensity;
  ALPHA=1.;
 }

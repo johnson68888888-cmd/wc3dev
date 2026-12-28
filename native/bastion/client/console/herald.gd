@@ -95,6 +95,7 @@ func tell_lords(was:Dictionary)->void:
   var first:String=rules.units[Ids.lords[a.form]].name
   var second:String=rules.units[Ids.lord_kind(5 if a.form==1 else 6)].name
   say("%s觉醒为%s！"%[first,second],"bad",Vector2(a.p[0],a.p[1]))
+  if game.world!=null and not game.world.muted:game.world.scape.cue("cue-wake",Vector3(game.world.focus.x,game.world.elevation(game.world.focus),game.world.focus.y),"room")
 
 func tell_waves(was:Dictionary)->void:
  if not state.company.wave:return
