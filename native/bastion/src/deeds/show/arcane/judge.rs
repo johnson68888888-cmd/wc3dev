@@ -9,18 +9,25 @@ pub fn fist(s: &mut Storm, n: &Mark, a: f32) {
     }
     jar(s, n.p, a, 0.035);
     s.glow(n.p, 2.6, ARCANE, 1.3 * flash(a, 0.2));
-    let u = way(a, 0., 0.3);
     let land = s.heights.clone();
     let (sn, cs) = n.yaw.sin_cos();
-    for k in 0..12 {
-        let (up, side) = (k as f32 / 12. * TAU).sin_cos();
+    // The air before his fist is torn into threads that twist about the blow and outrun one another.
+    for k in 0..20 {
+        let [d1, d2, d3] = [341, 342, 343].map(|j| dice(k + n.seed, j));
+        let late = 0.09 * d3;
+        let (tail, head) = (n.size * way(a, 0.05 + late, 0.42 + late), n.size * (0.35 + 0.75 * d2) * way(a, 0., 0.24));
+        if head <= tail + 0.05 {
+            continue;
+        }
         let at = |v: f32| {
-            let f = n.size * u * (0.4 + 0.6 * v);
-            let w = 0.35 + f * 0.42;
+            let f = tail + (head - tail) * v;
+            let (up, side) = ((k as f32 + d1) / 20. * TAU + f * (0.5 + 0.5 * d3)).sin_cos();
+            let w = 0.16 + f * (0.14 + 0.3 * d1) + 0.05 * (f * 7. + d2 * 20.).sin();
             let (x, z) = (n.p[0] + sn * f - cs * side * w, n.p[2] + cs * f + sn * side * w);
             [x, (n.p[1] + up * w).max(land.floor(x, z) + 0.1), z]
         };
-        streamer(s, at, 5, 0.17, if k % 2 > 0 { ARCANE } else { WHITE }, 1. - way(a, 0.15, 0.45), false)
+        let ink = if k % 4 == 0 { WHITE } else { ARCANE };
+        wisp(s, at, 12, 0.02 + 0.028 * d2, 0.7, ink, 0.9 * (1. - way(a, 0.14, 0.38)))
     }
     let p = n.ahead(s, 1.5, 0., 0.);
     dust_wave(s, p, 2.6, 7, a, n.seed, 0.7)

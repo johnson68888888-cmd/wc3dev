@@ -77,13 +77,32 @@ pub fn knuckle(s: &mut Storm, n: &Mark, a: f32) {
         starburst(s, n.p, 8, 6., 0.3, ARCANE, a, n.seed, 0.35, 6.)
     }
 }
-/// Light runs along the way from her scroll into the wounded.
+/// Light runs along the way from her scroll into the wounded: threads that wind about each other, never one band.
+/// `wide`: how far they swing apart.
 fn grace(s: &mut Storm, n: &Mark, a: f32, wide: f32) {
     let (from, to) = (n.at(0), n.p);
     let u = eased(a, 0., 0.3);
     let fade = 1. - way(a, 0.45, 0.8);
     let at = |k: f32| add(part(from, to, k), [0., (std::f32::consts::PI * k).sin() * 1.3, 0.]);
-    streamer(s, |k| at(u * k), 14, wide, DAWN, fade, true);
+    let way_ = unit(less(to, from));
+    let across = [way_[2], 0., -way_[0]];
+    for k in 0..6 {
+        let [d1, d2] = [606, 607].map(|j| dice(k + n.seed, j));
+        // Each is a stretch of its own that follows the one before it.
+        let tail = (way(a, 0.12, 0.75) * (0.8 + 0.4 * d1)).min(1.);
+        let head = (u * (0.86 + 0.2 * d2)).min(1.);
+        if head <= tail + 0.02 {
+            continue;
+        }
+        let thread = |v: f32| {
+            let q = tail + (head - tail) * v;
+            let turn = q * (5. + 3. * d1) + k as f32 * 1.05 - a * 5.;
+            let swing = wide * (0.5 + 0.9 * d2) * (std::f32::consts::PI * q).sin();
+            let p = add(at(q), mul(across, turn.cos() * swing));
+            [p[0], p[1] + turn.sin() * swing, p[2]]
+        };
+        wisp(s, thread, 22, 0.016 + 0.02 * d1, 0.75, if k % 3 == 0 { WHITE } else { DAWN }, 0.9 * fade)
+    }
     for k in 0..6 {
         s.glint(at((a * 1.6 + k as f32 / 6.).fract()), 0.45, DAWN, u * fade)
     }
@@ -107,6 +126,18 @@ pub fn hymn(s: &mut Storm, n: &Mark, a: f32) {
     }
     grace(s, n, a, 0.2);
     let y = s.floor(n.p[0], n.p[2]);
-    let on = 0.4 * (std::f32::consts::PI * (a / 1.2).min(1.)).sin();
-    streamer(s, |u| [n.p[0], y + 5.5 * (1. - u), n.p[2]], 5, 0.8, DAWN, on, false)
+    // A few threads come down on the healed one and wind about him.
+    for k in 0..7 {
+        let [d1, d2, d3] = [608, 609, 610].map(|j| dice(k + n.seed, j));
+        let t = way(a, 0.3 * d1, 0.75 + 0.45 * d2);
+        let (top, foot) = (4.6 * (1. - way(t, 0.45, 1.)), 4.6 * (1. - way(t, 0., 0.6)));
+        if top <= foot + 0.05 {
+            continue;
+        }
+        let at = |v: f32| {
+            let h = top + (foot - top) * v;
+            round([n.p[0], y, n.p[2]], d3 * TAU + h * 1.1, 0.22 + 0.32 * d2 + 0.05 * h, h)
+        };
+        wisp(s, at, 16, 0.014 + 0.016 * d1, 0.8, if k % 3 == 0 { WHITE } else { DAWN }, 0.8)
+    }
 }

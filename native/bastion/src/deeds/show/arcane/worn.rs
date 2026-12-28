@@ -257,11 +257,18 @@ fn forge(s: &mut Storm, w: &Worn, past: &mut Past) {
         for (side, name) in [(-1., "clavL"), (1., "clavR")] {
             let (from, to) = (add(w.on(name), [0., 0.1, 0.]), add(seat.at, [0., 0.5, 0.]));
             let bow = 0.35 * (w.now * 1.8 + side).sin();
-            let cord = |u: f32| {
-                let h = (PI * u).sin();
-                add(part(from, to, u), [0., h * 0.35, h * bow * 0.3])
-            };
-            streamer(s, cord, 9, 0.05, ARCANE, 0.85 * w.on, true)
+            // Three hairs of light that wind about each other and slip along the cord.
+            for k in 0..3 {
+                let cord = |u: f32| {
+                    let h = (PI * u).sin();
+                    let turn = u * 9. - w.now * 4. + k as f32 * 2.1;
+                    let (y, z) = (turn.sin() * 0.09 * h, turn.cos() * 0.09 * h);
+                    add(part(from, to, u), [0., h * 0.35 + y, h * bow * 0.3 + z])
+                };
+                let ink = if k > 0 { ARCANE } else { WHITE };
+                let crest = 0.5 + 0.3 * (w.now * 2.3 + k as f32 * 2.).sin();
+                wisp(s, cord, 18, 0.018, crest, ink, 0.85 * w.on)
+            }
         }
     }
     motes(w, past, &shoulder, 14, 1.6, 59, |p, u, d| {

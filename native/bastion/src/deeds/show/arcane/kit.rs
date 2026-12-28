@@ -103,6 +103,23 @@ pub fn streamer(s: &mut Storm, at: impl Fn(f32) -> P3, n: i32, wide: f32, ink: H
         was = p
     }
 }
+/// A thread of light through what `at` gives for 0..1, drawn out to nothing at both ends and fullest at `crest`.
+pub fn wisp(s: &mut Storm, at: impl Fn(f32) -> P3, n: i32, wide: f32, crest: f32, ink: Hue, alpha: f32) {
+    if alpha < 0.02 {
+        return;
+    }
+    let mut was = at(0.);
+    for k in 0..=n {
+        let u = k as f32 / n as f32;
+        let p = at(u);
+        let d = if k > 0 { less(p, was) } else { less(at(1. / n as f32), was) };
+        let side = cross(d, less(s.eye, p));
+        let long = dot(side, side).sqrt().max(1e-6);
+        let share = (u / crest).min((1. - u) / (1. - crest)).clamp(0., 1.);
+        s.point(k == 0, p, mul(side, wide * share.sqrt() * share / long), ink, alpha * (0.35 + 0.65 * share));
+        was = p
+    }
+}
 /// Dust driven outwards along the ground.
 pub fn dust_wave(s: &mut Storm, p: P3, r: f32, n: i32, a: f32, seed: i32, lasts: f32) {
     if a <= 0. || a >= lasts {
