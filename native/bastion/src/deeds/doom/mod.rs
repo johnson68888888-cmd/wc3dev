@@ -3,19 +3,25 @@
 //! each beat does to its victims stands in one file per calamity. They are told in the metres each was choreographed in:
 //! a `Lens` is how many metres of the world one of them is.
 mod book;
+mod crimson;
+pub mod eclipse;
 mod engine;
+pub mod god;
 mod matriarch;
 mod ossuary;
 mod prey;
 #[cfg(test)]
 mod tests;
+mod widow;
 use super::*;
 use crate::war::{self, Lord, defs::Form};
 pub use book::*;
+pub use crimson::{lance, puppets, rip, swarm, waltz};
 pub use engine::{pass_at, plates, spikes, spots};
 pub use matriarch::{burrow, siphon, spit, sweep};
 pub use ossuary::{cage, clap, decree, knell, rake, toll};
 pub use prey::*;
+pub use widow::{Coffin, pact, shower, summon, swap, talons};
 
 /// Seconds a sign is remembered.
 const LIFE: f32 = 9.;
@@ -137,6 +143,8 @@ pub struct Mind {
     waits: BTreeMap<usize, u32>,
     /// Meals, lit facets, nails: whatever it counts.
     pub count: u32,
+    /// Life it has lost, whatever it has won back since.
+    pub lost: f32,
     /// Until when it rages.
     pub until: u32,
     /// Where the running move began or went in, in the world.
@@ -150,13 +158,33 @@ pub struct Mind {
     /// What is left over of such a step.
     spare: f32,
 }
+/// What a calamity's blows leave on each body: how many, and when the last fell.
+pub type Tally = BTreeMap<u32, (u32, u32)>;
+fn count(book: &mut Tally, id: u32, now: u32, full: u32, lasts: f32) {
+    let own = book.entry(id).or_default();
+    let had = if own.1 + ticks(lasts) > now { own.0 } else { 0 };
+    *own = ((had + 1).min(full), now)
+}
+/// Takes a full count off `id`; false when it was not full.
+fn spend(book: &mut Tally, id: u32, now: u32, full: u32, lasts: f32) -> bool {
+    let broken = book.get(&id).is_some_and(|&(n, at)| n >= full && now <= at + ticks(lasts));
+    if broken {
+        book.remove(&id);
+    }
+    broken
+}
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Doom {
     pub minds: Vec<Mind>,
     pub omens: Vec<Omen>,
     due: Vec<Due>,
     /// Strokes of the bone emperor on each body, and when the last fell.
-    pub tolls: BTreeMap<u32, (u32, u32)>,
+    pub tolls: Tally,
+    /// Marks of the widow's pact, and her coffins.
+    pub pacts: Tally,
+    pub coffins: Vec<Coffin>,
+    /// Whom each blow that runs along a strip has met: when it began, its number, their numbers.
+    runs: Vec<(u32, u32, Vec<u32>)>,
     serial: u32,
 }
 impl Doom {
@@ -249,15 +277,42 @@ impl Turn<'_> {
         }
     }
 }
+/// How a form becomes another: the share of its life it has lost by then, what it becomes, and the clips in which the
+/// one goes and the other comes.
+pub struct Waking {
+    pub lost: f32,
+    pub into: usize,
+    pub goes: Stunt,
+    pub comes: Stunt,
+}
+pub fn waking(form: usize) -> Option<Waking> {
+    match form {
+        war::SUNDER => Some(Waking { lost: 0.45, into: war::GOD, goes: Stunt::Shroud, comes: Stunt::Arise }),
+        war::VIGIL => Some(Waking { lost: 0.5, into: war::ANCESTOR, goes: Stunt::Redden, comes: Stunt::Unfurl }),
+        _ => None,
+    }
+}
 /// The lens of a form's clip: the slighter forms reach further with all but their great moves.
 fn reach_of(r: &Rules, form: usize, clip: usize) -> f32 {
     let slight = matches!(form, war::SUNDER | war::VIGIL | war::GOD | war::ANCESTOR);
-    if slight && clip != war::ULT { r.doom.wide } else { 1. }
+    let wakes =
+        matches!(r.war.forms[form].clips[clip].key, Stunt::Shroud | Stunt::Arise | Stunt::Redden | Stunt::Unfurl);
+    if slight && clip != war::ULT && !wakes { r.doom.wide } else { 1. }
+}
+/// Whether a form is nowhere to be seen at second `t` of a move.
+pub fn absent(act: Stunt, t: f32) -> bool {
+    match act {
+        Stunt::Under => true,
+        Stunt::Swap => t > swap::GONE[0] && t < swap::GONE[1],
+        Stunt::Swarm => t > swarm::FROM && t < swarm::TO - 0.02,
+        _ => false,
+    }
 }
 impl State {
-    /// The matriarch below the ground: nobody sees her and nobody can strike her.
+    /// The matriarch below the ground, or the widow while she is nothing but bats: nobody can strike her.
     pub fn buried(&self, r: &Rules, a: &Lord) -> bool {
-        a.clip >= war::ULT && r.war.forms[a.form].clips[a.clip].key == Stunt::Under
+        let t = self.seconds(a.start);
+        a.clip >= war::ULT && absent(r.war.forms[a.form].clips[a.clip].key, t)
     }
     /// 0..1: how much of its rage one of them still has.
     pub fn raging(&self, id: u32) -> f32 {
@@ -328,6 +383,39 @@ impl Sim {
         }
         d.minds.retain(|m| m.id != id)
     }
+    /// Whether run `run` meets `id` for the first time.
+    pub fn meets(&mut self, run: u32, id: u32) -> bool {
+        let now = self.s.step;
+        let runs = &mut self.s.doom.runs;
+        let i = runs.iter().position(|q| q.1 == run).unwrap_or_else(|| {
+            runs.push((now, run, vec![]));
+            runs.len() - 1
+        });
+        let fresh = !runs[i].2.contains(&id);
+        if fresh {
+            runs[i].2.push(id)
+        }
+        fresh
+    }
+    /// Counts what one that can wake has lost since the step before. True once that is enough.
+    pub fn tires(&mut self, a: &Lord, hp: f32) -> bool {
+        let Some(w) = waking(a.form).filter(|_| self.lab.is_none()) else { return false };
+        let lost = (a.hp - hp).max(0.);
+        if lost > 0. {
+            let mut m = self.mind(a.id);
+            m.lost += lost;
+            self.s.doom.minds.push(m)
+        }
+        self.s.doom.minds.iter().any(|m| m.id == a.id && m.lost > a.max * w.lost)
+    }
+    /// It begins to become its second form.
+    pub fn waken(&mut self, r: &Rules, a: &mut Lord) {
+        if let Some(w) = waking(a.form)
+            && let Some(clip) = r.war.forms[a.form].clips.iter().position(|c| c.key == w.goes)
+        {
+            self.begin_doom(r, a, clip)
+        }
+    }
     fn mind(&mut self, id: u32) -> Mind {
         let all = &mut self.s.doom.minds;
         match all.iter().position(|m| m.id == id) {
@@ -345,6 +433,8 @@ impl Sim {
         let now = self.s.step;
         self.gait(r);
         self.s.doom.tolls.retain(|_, t| now <= t.1 + ticks(toll::LASTS));
+        self.s.doom.pacts.retain(|_, t| now <= t.1 + ticks(pact::LASTS));
+        self.coffins();
         if self.s.doom.omens.is_empty() && self.s.doom.due.is_empty() {
             return;
         }
@@ -355,6 +445,7 @@ impl Sim {
             self.befall(r, &d)
         }
         self.s.doom.omens.retain(|o| (now - o.at) as f32 * DT < LIFE);
+        self.s.doom.runs.retain(|q| now - q.0 < ticks(LIFE * 0.5));
         let mut heard = vec![];
         for o in &self.s.doom.omens {
             let Some(rows) = r.doom.heard.get(&o.kind) else { continue };
@@ -397,9 +488,6 @@ impl Sim {
     }
     /// The best of its moves that is ready, if it has one for whom it hunts. In the laboratory the one asked for.
     pub fn doom_choice(&mut self, r: &Rules, a: &Lord, u: &Body, n: usize) -> Option<usize> {
-        if !chooses(a.form) {
-            return None;
-        }
         let f = &r.war.forms[a.form];
         let mut m = self.mind(a.id);
         let mut best = None;
@@ -444,6 +532,11 @@ impl Sim {
         m.gate = a.last;
         matriarch::started(self, c.key, &mut m);
         engine::started(c.key, &mut m);
+        if c.key == Stunt::Redden {
+            let (h, _) = self.hand(r, a, clip, 1);
+            let at = [a.last.0 / h.k, 0., a.last.1 / h.k];
+            self.portend(Sign::Bud, h, at, a.yaw, 1., &[]).bound = true
+        }
         m.skip = 0;
         m.spare = 0.;
         self.s.doom.minds.push(m)
@@ -493,7 +586,16 @@ impl Sim {
                 matriarch::rise(q);
                 Stunt::Breach
             }
-            _ => return false,
+            act => {
+                let Some(w) = waking(q.a.form).filter(|w| w.goes == act) else { return false };
+                q.a.form = w.into;
+                q.a.next = self.s.step;
+                q.u.k = UnitKind::LORDS[w.into];
+                q.f = &q.r.war.forms[w.into];
+                // The waits are told by the place of a clip, and it has other clips now.
+                q.m.waits.clear();
+                w.comes
+            }
         };
         let clip = q.f.clips.iter().position(|c| c.key == next).expect("the clip it goes over into");
         q.a.clip = clip;
@@ -506,22 +608,28 @@ impl Sim {
             Fate::Splash | Fate::Simmer => matriarch::befall(self, r, d),
             Fate::Nail => engine::befall(self, r, d),
             Fate::Crack | Fate::Heap | Fate::Shuts | Fate::Bursts | Fate::Tolls => ossuary::befall(self, r, d),
+            Fate::Lands | Fate::Cut | Fate::Stands | Fate::Rains | Fate::Shadow => god::befall(self, r, d),
+            Fate::Bite | Fate::Pours | Fate::Breaks => widow::befall(self, r, d),
+            Fate::Erupts | Fate::Pierces | Fate::Forest => crimson::befall(self, r, d),
+            _ => eclipse::befall(self, r, d),
         }
     }
 }
-/// Whether all moves of a form are picked here.
-pub fn chooses(form: usize) -> bool {
-    matches!(form, war::JAWS | war::SLAB | war::CANNON)
-}
 /// Whether it goes on turning after its mark until its first blow.
 fn follows(act: Stunt) -> bool {
-    !matches!(act, Stunt::Sweep | Stunt::Breach | Stunt::Under | Stunt::Dive | Stunt::Spikes | Stunt::Ram)
+    use Stunt::*;
+    !matches!(act, Sweep | Breach | Under | Dive | Spikes | Ram | Starfall | Shroud | Arise)
+        && !matches!(act, Shower | Swap | Redden | Lance | Swarm | Puppets | Banquet | Unfurl)
 }
 fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
     match q.form {
         war::JAWS => matriarch::choose(g, r, q),
         war::SLAB => ossuary::choose(g, r, q),
         war::CANNON => engine::choose(g, r, q),
+        war::SUNDER => eclipse::choose(g, r, q),
+        war::GOD => god::choose(g, r, q),
+        war::VIGIL => widow::choose(g, r, q),
+        war::ANCESTOR => crimson::choose(g, r, q),
         _ => None,
     }
 }
@@ -530,6 +638,10 @@ fn land(g: &mut Sim, q: &mut Turn, k: usize) {
         war::JAWS => matriarch::land(g, q, k),
         war::SLAB => ossuary::land(g, q, k),
         war::CANNON => engine::land(g, q, k),
+        war::SUNDER => eclipse::land(g, q, k),
+        war::GOD => god::land(g, q, k),
+        war::VIGIL => widow::land(g, q, k),
+        war::ANCESTOR => crimson::land(g, q, k),
         _ => {}
     }
 }
@@ -538,6 +650,10 @@ fn during(g: &mut Sim, q: &mut Turn) {
         war::JAWS => matriarch::during(g, q),
         war::SLAB => ossuary::during(g, q),
         war::CANNON => engine::during(g, q),
+        war::SUNDER => eclipse::during(g, q),
+        war::GOD => god::during(g, q),
+        war::VIGIL => widow::during(g, q),
+        war::ANCESTOR => crimson::during(g, q),
         _ => {}
     }
 }

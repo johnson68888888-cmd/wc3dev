@@ -88,7 +88,8 @@ impl<'a> Sense<'a> {
             d: (math::sqrt(u.pos.dist2(q)) - body).max(0.) / h.k,
             off: wrap(u.pos.aim(q) - a.yaw).abs(),
             life: u.hp / u.max,
-            great: g.s.step >= a.next,
+            // By its longer reach it plans only the lesser ones.
+            great: g.s.step >= a.next && h.k == r.war.forms[a.form].scale,
             clips: &r.war.forms[a.form].clips,
         }
     }

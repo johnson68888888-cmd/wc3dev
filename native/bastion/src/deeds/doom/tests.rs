@@ -1,5 +1,8 @@
 use super::*;
-use crate::{tests::setup, worker::Launch};
+use crate::{
+    tests::{run, setup},
+    worker::Launch,
+};
 use std::collections::BTreeSet;
 
 /// Plays one move in the laboratory and tells which signs it left and how often it struck.
@@ -76,4 +79,133 @@ fn a_full_grip_draws_both_waves_together() {
     assert_eq!(engine::rate(Stunt::Overload, true, &hits, 1.), engine::grip::QUICK);
     assert_eq!(engine::rate(Stunt::Overload, true, &hits, 1.5), 1.);
     assert_eq!(engine::rate(Stunt::Overload, false, &hits, 1.), 1.);
+}
+#[test]
+fn every_move_of_the_fallen_emperor_and_the_eclipsed_god_shows_and_strikes() {
+    for (kind, act, signs, strikes) in [
+        (UnitKind::SUNDER, Stunt::Rift, vec![Sign::Rift], true),
+        (UnitKind::SUNDER, Stunt::Quills, vec![Sign::Quills], true),
+        (UnitKind::SUNDER, Stunt::Starfall, vec![Sign::Leap, Sign::Crater], true),
+        (UnitKind::SUNDER, Stunt::Shroud, vec![Sign::Shroud, Sign::Arise], false),
+        (UnitKind::GOD, Stunt::Reap, vec![Sign::Reap], true),
+        (UnitKind::GOD, Stunt::Pyre, vec![Sign::Pyre], true),
+        (UnitKind::GOD, Stunt::Blades, vec![Sign::Blades, Sign::Burst], true),
+        (UnitKind::GOD, Stunt::Flash, vec![Sign::Flash, Sign::Burst], true),
+        (UnitKind::GOD, Stunt::Seven, vec![Sign::Seven, Sign::Sever], true),
+        (UnitKind::GOD, Stunt::Arise, vec![Sign::Arise], false),
+    ] {
+        let (seen, struck) = plays(kind, act, 9.);
+        println!("{act:?}: {seen:?}, {struck} strikes");
+        for s in signs {
+            assert!(seen.contains(&s), "{act:?} without {s:?}: {seen:?}")
+        }
+        assert!(!strikes || struck > 0, "{act:?} struck nobody")
+    }
+}
+/// The fallen emperor alone with his targets, outside the laboratory's rules.
+fn emperor() -> (Rules, Sim) {
+    let (r, mut g) = setup();
+    let show = format!(r#"{{"mode":"lab","unit":{},"play":"attack"}}"#, UnitKind::SUNDER.index());
+    let Launch::Lab(show) = serde_json::from_str(&show).unwrap() else { panic!() };
+    g.exhibit(&r, show).unwrap();
+    g.lab = None;
+    (r, g)
+}
+fn wound(g: &mut Sim, share: f32) {
+    let id = g.s.war.actors[0].id;
+    let t = g.s.step;
+    let u = g.s.units.iter_mut().find(|u| u.id == id).unwrap();
+    u.hit = t;
+    u.hp -= u.max * share
+}
+#[test]
+fn the_fallen_emperor_wakes_once_as_the_eclipsed_god() {
+    let (r, mut g) = emperor();
+    run(&mut g, &r, 5);
+    wound(&mut g, 0.5);
+    let id = g.s.war.actors[0].id;
+    let clip = |g: &Sim| {
+        let a = &g.s.war.actors[0];
+        (a.form, r.war.forms[a.form].clips[a.clip].key)
+    };
+    let mut acts = vec![];
+    for step in 0..600 {
+        g.step(&r);
+        let now = clip(&g);
+        if acts.last() != Some(&now) {
+            acts.push(now)
+        }
+        if step % 40 == 0 {
+            let save = g.save();
+            assert!(g.restore(&r, &save), "saved while {now:?}");
+        }
+    }
+    println!("{acts:?}");
+    let at = acts.iter().position(|a| *a == (war::SUNDER, Stunt::Shroud)).expect("he goes");
+    assert_eq!(acts[at + 1], (war::GOD, Stunt::Arise));
+    assert!(acts[at + 2..].iter().all(|a| a.0 == war::GOD && a.1 != Stunt::Arise));
+    let a = &g.s.war.actors[0];
+    let u = g.s.units.iter().find(|u| u.id == id).unwrap();
+    assert_eq!((a.id, a.form, u.k), (id, war::GOD, UnitKind::GOD));
+    assert!(u.alive() && u.hp < u.max * 0.56 + 1.);
+}
+#[test]
+fn a_light_wound_wakes_nobody() {
+    let (r, mut g) = emperor();
+    wound(&mut g, 0.4);
+    run(&mut g, &r, 200);
+    assert_eq!(g.s.war.actors[0].form, war::SUNDER);
+}
+#[test]
+fn a_leap_ends_on_open_ground() {
+    let (r, mut g) = emperor();
+    let mut a = g.s.war.actors[0];
+    let clip = r.war.forms[a.form].clips.iter().position(|c| c.key == Stunt::Starfall).unwrap();
+    g.begin_doom(&r, &mut a, clip);
+    g.s.war.actors[0] = a;
+    for _ in 0..60 {
+        g.step(&r);
+        assert!(g.field.free(g.s.war.actors[0].last))
+    }
+}
+#[test]
+fn every_move_of_the_widow_shows_and_strikes() {
+    use crate::war::{ANCESTOR, VIGIL};
+    for (form, act, signs, strikes) in [
+        (VIGIL, Stunt::Talons, vec![Sign::Claw, Sign::Clench], true),
+        (VIGIL, Stunt::Shower, vec![Sign::Shower], true),
+        (VIGIL, Stunt::Summon, vec![Sign::Coffin], false),
+        (VIGIL, Stunt::Swap, vec![Sign::Bats], true),
+        (VIGIL, Stunt::Redden, vec![Sign::Bud, Sign::Unfurl], false),
+        (ANCESTOR, Stunt::Rip, vec![Sign::Claw, Sign::Cross], true),
+        (ANCESTOR, Stunt::Lance, vec![Sign::Lance], true),
+        (ANCESTOR, Stunt::Swarm, vec![Sign::River, Sign::Alight], true),
+        (ANCESTOR, Stunt::Puppets, vec![Sign::Strings, Sign::Crush], true),
+        (ANCESTOR, Stunt::Banquet, vec![Sign::Waltz, Sign::Encore], true),
+    ] {
+        let (seen, struck) = plays(UnitKind::LORDS[form], act, 9.);
+        println!("{act:?}: {seen:?}, {struck} strikes");
+        for s in signs {
+            assert!(seen.contains(&s), "{act:?} without {s:?}: {seen:?}")
+        }
+        assert!(!strikes || struck > 0, "{act:?} struck nobody")
+    }
+}
+#[test]
+fn the_dance_begins_where_she_stood_and_passes_through() {
+    let f = waltz::Floor { x: 3., z: 20., fx: 3., fz: 0. };
+    let (x, z, yaw) = f.dance(waltz::DANCES);
+    assert!((x - 3.).abs() < 0.01 && z.abs() < 0.01 && yaw.abs() < 0.01);
+    let (x, z, _) = f.dance(waltz::ENDS);
+    assert!((x - 3.).abs() < 0.01 && (z - 50.).abs() < 0.01)
+}
+#[test]
+fn a_full_pact_is_called_in_once() {
+    let mut book = Tally::new();
+    for t in 0..pact::FULL {
+        assert!(!spend(&mut book, 7, t, pact::FULL, pact::LASTS));
+        count(&mut book, 7, t, pact::FULL, pact::LASTS)
+    }
+    assert!(spend(&mut book, 7, 4, pact::FULL, pact::LASTS));
+    assert!(!spend(&mut book, 7, 5, pact::FULL, pact::LASTS))
 }

@@ -28,7 +28,7 @@ impl Lift {
     pub fn aloft(self, t: f32, lasts: f32) -> f32 {
         let dice = |k| crate::deeds::show::dice(self.hung as i32, k);
         let u = ((t - 0.25 * dice(1)) / 1.35).clamp(0., 1.);
-        let top = 3.4 + 4.2 * dice(2);
+        let top = if self.high > 0. { self.high * (0.8 + 0.4 * dice(2)) } else { 3.4 + 4.2 * dice(2) };
         let high = top * u * u * (3. - 2. * u) + 0.3 * u * math::sin(t * 2.6 + self.hung as f32);
         let last = 0.9 * ((t - lasts + 0.35) / 0.25).clamp(0., 1.);
         (high + last) * (1. - math::square(((t - lasts + 0.1) / 0.09).clamp(0., 1.)))

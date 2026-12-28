@@ -281,6 +281,13 @@ impl Sim {
             }
             return;
         };
+        // One that has woken as another form is shown so until it rests. Then the round begins again.
+        let woken = self.s.war.actors.iter().any(|a| a.id == lab.subject && a.clip == war::IDLE);
+        if woken && show.unit.is_some_and(|k| UnitKind::at(k) != self.s.units[i].k) {
+            self.lab = Some(lab);
+            let _ = self.exhibit(r, show);
+            return self.rehearse(r);
+        }
         let hero = self.s.units[i].hero();
         let lord = self.s.war.actors.iter().position(|a| a.id == lab.subject && a.clip != war::DEATH);
         let due = age >= REST && (age - REST).is_multiple_of(if lord.is_some() { 20 } else { ticks(3.4) });

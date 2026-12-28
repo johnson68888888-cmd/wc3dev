@@ -41,7 +41,7 @@ pub fn slot(form: usize) -> usize {
 }
 /// Whether this clip of this form is a move told in deeds/doom.
 pub fn told(form: usize, clip: usize) -> bool {
-    clip > BASIC || form > CANNON && clip >= ULT || clip == BASIC && crate::deeds::doom::chooses(form)
+    clip > BASIC || form > CANNON && clip >= ULT || clip == BASIC && form != SUNDER
 }
 pub fn step(t: f32) -> u32 {
     math::ceil(t * HZ as f32 - 0.0001).max(0.) as u32

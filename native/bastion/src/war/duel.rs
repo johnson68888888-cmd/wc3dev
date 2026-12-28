@@ -85,6 +85,7 @@ impl Sim {
         if t.saturating_sub(u.hit) > step(r.war.hard.calm) {
             u.heal(u.max * r.war.hard.mends * DT)
         }
+        let spent = self.tires(a, u.hp);
         a.hp = u.hp;
         let elapsed = t - a.start;
         let clip = &f.clips[a.clip];
@@ -116,7 +117,9 @@ impl Sim {
                 a.clip = IDLE;
                 a.start = t;
             }
-            if t >= a.ready {
+            if spent {
+                self.waken(r, a)
+            } else if t >= a.ready {
                 self.decide(r, a, &mut u, n);
             }
         }

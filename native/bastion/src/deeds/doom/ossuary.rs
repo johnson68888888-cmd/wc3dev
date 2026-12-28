@@ -50,19 +50,7 @@ pub mod knell {
 }
 fn tolled(g: &mut Sim, id: u32) {
     let now = g.s.step;
-    let own = g.s.doom.tolls.entry(id).or_default();
-    let had = if own.1 + ticks(toll::LASTS) > now { own.0 } else { 0 };
-    *own = ((had + 1).min(toll::FULL), now)
-}
-/// Takes a full count off `id`; false when it was not full.
-fn spend(g: &mut Sim, id: u32) -> bool {
-    let now = g.s.step;
-    let full = |&(n, at): &(u32, u32)| n >= toll::FULL && now <= at + ticks(toll::LASTS);
-    let broken = g.s.doom.tolls.get(&id).is_some_and(full);
-    if broken {
-        g.s.doom.tolls.remove(&id);
-    }
-    broken
+    count(&mut g.s.doom.tolls, id, now, toll::FULL, toll::LASTS)
 }
 pub fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
     if q.off > 0.5 {
@@ -103,10 +91,11 @@ pub fn land(g: &mut Sim, q: &mut Turn, k: usize) {
 fn strike(g: &mut Sim, q: &mut Turn, k: usize) {
     let [x, _, z] = q.tip(k);
     g.portend(Sign::Prick, q.h, [x, 0., z], q.a.yaw, 1. + k as f32 * 0.4, &[]);
+    let now = g.s.step;
     for p in g.prey(q.r, q.h, x, z, decree::R) {
         let mut share = decree::SHARES[k];
         if k > 0 {
-            if spend(g, p.id) {
+            if spend(&mut g.s.doom.tolls, p.id, now, toll::FULL, toll::LASTS) {
                 share += if p.kind == Breed::Wall { 1. } else { 0.5 };
                 g.portend(Sign::Toll, q.h, [p.x, 0., p.z], q.a.yaw, 1., &[]);
             } else {
