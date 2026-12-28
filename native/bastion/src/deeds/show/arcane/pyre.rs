@@ -85,9 +85,10 @@ fn wing(s: &mut Storm, n: &Mark, side: f32, off: f32, on: f32, a: f32) {
         let f = ((k as f32 + 0.5) / 9. - 0.5) * long;
         let root = n.ahead(s, f * 0.75, off * side, 0.3);
         let tip = n.ahead(s, f * 1.15, off * side * 1.25, 5.6 - f.abs() * 0.35);
-        let sway = (a * 9. + k as f32).sin() * 0.25;
-        let to = |u: f32| add(part(root, tip, 1. - u), [sway * (1. - u), 0., 0.]);
-        streamer(s, to, 6, 0.75, [1.8, 0.5, 0.06], on * 0.75, false)
+        let d = less(tip, root);
+        let far = dot(d, d).sqrt() * (0.85 + 0.15 * (a * 9. + k as f32).sin());
+        s.flame(root, far * on, 1.5, (n.seed + k * 3) as f32 + side * 60., 1., Some(unit(d)));
+        s.flame(root, far * on * 0.62, 1.9, (n.seed + k * 3) as f32 + side * 60. + 1., 1., Some(unit(d)))
     }
 }
 pub fn wings(s: &mut Storm, n: &Mark, a: f32) {
@@ -124,7 +125,7 @@ pub fn fold(s: &mut Storm, n: &Mark, a: f32) {
         starburst(s, up, 8, 13., 0.4, FIRE, a - wait, n.seed + k, 1., 9.)
     }
     s.glow(add(n.p, [0., 2., 0.]), 10., FIRE, 1.2 * flash(a, 0.35));
-    s.ring(n.p, n.size * 1.2, FIRE, n.seed, a / 0.5);
+    dust_wave(s, n.p, n.size * 1.2, 14, a, n.seed, 0.8);
     if a < 0.05 {
         s.scorch(n.p[0], n.p[2], 3., 0., 0.7, 1., 1.)
     }
@@ -136,7 +137,7 @@ pub fn emberburst(s: &mut Storm, n: &Mark, a: f32) {
     let up = add(n.p, [0., 0.8, 0.]);
     s.flame(n.p, 3.4 * (PI * (a / 0.6).min(1.).sqrt()).sin(), 2.4, n.seed as f32, 1., None);
     s.glow(up, 4., FIRE, 1.1 * flash(a, 0.25));
-    s.ring(n.p, n.size, FIRE, n.seed, a / 0.35);
+    dust_wave(s, n.p, n.size, 8, a, n.seed, 0.6);
     starburst(s, up, 20, 10., 0.4, FIRE, a, n.seed, 0.8, 9.)
 }
 pub fn tundra(s: &mut Storm, n: &Mark, a: f32) {

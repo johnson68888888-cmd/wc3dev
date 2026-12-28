@@ -14,7 +14,7 @@ pub fn firering(s: &mut Storm, n: &Mark, a: f32) {
         let h = 1.9 * (std::f32::consts::PI * (a / 0.7).min(1.).powf(0.6)).sin();
         s.flame(p, h, 1.2, (n.seed + k) as f32, 0.95, None)
     }
-    s.ring(n.p, n.size, FIRE, n.seed, a / 0.5);
+    dust_wave(s, n.p, n.size, 16, a, n.seed, 0.8);
     if a < 0.05 {
         s.scorch(n.p[0], n.p[2], 1.5, 0., 0.3, 1., 1.)
     }

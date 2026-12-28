@@ -5,10 +5,7 @@ const EYE=[Vector3(.9,.773,.235),Vector3(-.55,.75,1.15),.13,2]
 
 static func build(forge)->void:
  var world=forge.world
- var fire:ShaderMaterial=forge.ink(preload("res://deeds/sunwall.gdshader"),2)
- fire.set_shader_parameter("calm",0.)
- forge.drapes.append(fire)
- forge.layer(forge.wall(288,14),fire)
+ forge.blaze(forge.CORONA,2)
  forge.layer(forge.ball(.17),forge.ink(preload("res://deeds/sundrop.gdshader"),2))
  var glass:=ShaderMaterial.new()
  glass.shader=preload("res://deeds/obsidian.gdshader")

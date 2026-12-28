@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
+#include "res://fire/tongue.gdshaderinc"
 // 0 a beam, 1 a jet, 2 a front.
 uniform int kind;
 uniform float clock;
@@ -43,15 +44,24 @@ void fragment(){
   ALBEDO=(tint.rgb*(sheath*(n*.5+.9)*1.5+coil*.7)+vec3(1.5,1.7,1.9)*core)*life;
   ALPHA=core*life*.55;
  }else if(kind==1){
-  float n=surge(vec3(x*1.5+seed,y*2.6-clock*9.,seed));
-  float half_=pow(max(1.-y,0.),.75)*smoothstep(-.05,.16,y)*.62+.02;
-  float body=1.-abs(x+n*y*.5)/half_-n*y*.6;
-  float cover=smoothstep(0.,.34,body)*ebb(1.,.86,y)*(1.-u);
-  float heart=smoothstep(.35,.95,body)*ebb(.75,.05,y);
-  // Pressure beads down the middle of the stream.
-  float beads=(sin(y*34.)*.5+.5)*heart*.5;
-  ALBEDO=(mix(tint.rgb*.75,tint.rgb*1.7,smoothstep(.1,.7,body))+vec3(1.5,1.35,1.2)*(heart+beads)*.8)*cover;
-  ALPHA=cover*.35;
+  // Three tongues in one stream, each tearing off by itself.
+  float left=0.,heat=0.;
+  for(int i=0;i<3;i++){
+   float f=float(i),r=dice(vec2(seed*1.3+f,f+2.7));
+   float sway=swell(vec3(y*1.8-clock*3.4,seed+f*5.,1.))*.45*y;
+   float w=(x-(f-1.)*.3*(1.-.6*y)-sway)/mix(.62,.42,y);
+   float s=y/mix(.62,1.,r);
+   if(abs(w)>=1.||s>=1.)continue;
+   vec3 t=tongue(vec4(w*1.3+seed*3.7+f*5.1,y*2.4-clock*(4.6+r),s,w),.45,1.);
+   float cover=t.y*(1.-t.z);
+   heat=mix(heat,t.x,cover);
+   left+=(1.-left)*cover;
+  }
+  // It thins out at the root too, never a cut line.
+  float cover=left*smoothstep(-.02,.1,y)*(1.-u);
+  vec3 c=mix(tint.rgb*.3,tint.rgb*1.15,smoothstep(.05,.6,heat));
+  ALBEDO=mix(c,tint.rgb*1.7+.12,smoothstep(.8,1.4,heat))*cover;
+  ALPHA=cover*.6;
  }else{
   vec2 p=UV*2.-1.;
   float r=length(p);

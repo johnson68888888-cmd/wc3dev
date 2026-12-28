@@ -23,7 +23,13 @@ const Hearth=preload("res://fire/hearth.gd")
 const SPELLS=[9,7,2,2,5,5,3]
 const WARES=["W02","W05","W10","W11"]
 const HEAVEN=preload("res://deeds/heaven.gdshader")
-const MELT=preload("res://deeds/melt.gdshader")
+const BLAZE=preload("res://deeds/blaze.gdshader")
+# Fire where it goes out, in the body and at the root: gold, blue, of the grave, of the corona, of the eclipse.
+const GOLD=[Vector3(.16,.02,.003),Vector3(1.05,.2,.012),Vector3(2.2,1.,.16)]
+const BLUE=[Vector3(.01,.02,.1),Vector3(.05,.28,1.25),Vector3(.75,1.35,2.4)]
+const GRAVE=[Vector3(.004,.03,.02),Vector3(.03,.62,.3),Vector3(.75,1.9,1.)]
+const CORONA=[Vector3(.2,.03,.004),Vector3(1.2,.3,.025),Vector3(2.3,1.3,.34)]
+const ECLIPSE=[Vector3(.05,.004,.004),Vector3(.8,.07,.008),Vector3(1.9,.62,.08)]
 # Night, chasm, glass, pit: metres across, and which lies over which.
 const FLOORS=[[40,2],[46,2],[46,2],[46,2]]
 var floors:Array[MeshInstance3D]=[]
@@ -58,13 +64,11 @@ func build()->void:
  for row in [[FORCE,0,7],[FORCE,1,6],[FORCE,2,3],[CARD,0,4],[CARD,3,4],[CARD,4,6]]:
   var m:=ink(row[0],row[2])
   m.set_shader_parameter("kind",row[1])
+  if row[0]==FORCE:m.set_shader_parameter("fibre",Hearth.weave())
   layer(QuadMesh.new(),m)
  layer(QuadMesh.new(),ink(preload("res://deeds/ribbon.gdshader"),5))
  for blue in [false,true]:
-  var m:=ink(MELT,2)
-  m.set_shader_parameter("blue",blue)
-  m.set_shader_parameter("calm",0.)
-  layer(wall(288,14),m)
+  blaze(BLUE if blue else GOLD,2)
  layer(ball(.17),ink(preload("res://deeds/slag.gdshader"),2))
  for i in FLOORS.size():
   var f:=MeshInstance3D.new()
@@ -118,6 +122,17 @@ func build()->void:
  sheet(preload("res://deeds/scorch.gdshader"))
  relief(grounded())
 
+# A layer of fires thrown up along rings and lines, in one of the colours above.
+func blaze(tone:Array,order:int)->ShaderMaterial:
+ const COUNT:=240
+ var m:=ink(BLAZE,order)
+ m.set_shader_parameter("fibre",Hearth.weave())
+ m.set_shader_parameter("many",float(COUNT))
+ for i in 3:m.set_shader_parameter(["low","mid","hot"][i],tone[i])
+ drapes.append(m)
+ layer(Hearth.strips(COUNT,6),m)
+ return m
+
 func court()->void:
  for i in SPELLS.size():
   # Flames and beds of fire are sheaves of tongues, never cards.
@@ -166,10 +181,8 @@ func calamity()->void:
    m.set_shader_parameter("calm",.15)
    if i==0:drapes.append(m)
    layer(wall(288,14) if i==0 else ball(.145),m,i==1)
-  var fire:=ink(preload("res://deeds/pyre.gdshader") if i==0 else preload("res://deeds/cinder.gdshader"),0)
-  fire.set_shader_parameter("calm",0.)
-  if i==0:drapes.append(fire)
-  layer(wall(288,14) if i==0 else ball(.17),fire)
+  if i==0:blaze(GRAVE,2)
+  else:layer(ball(.17),ink(preload("res://deeds/cinder.gdshader"),0))
  for i in 5:
   var m:=ink(preload("res://deeds/patch.gdshader"),2 if i==4 else 1)
   m.set_shader_parameter("kind",i)
@@ -286,13 +299,12 @@ func master()->void:
  folio.shader=preload("res://deeds/folio.gdshader")
  folio.set_shader_parameter("paint",world.picture("FOLIO"))
  layer(page(),folio,true)
- for cold in [false,true]:
-  var w:=ink(preload("res://deeds/umbra.gdshader"),2)
-  w.set_shader_parameter("cold",cold)
-  w.set_shader_parameter("calm",.85)
-  w.set_shader_parameter("curl",.62)
-  layer(wall(288,14),w)
-  if not cold:great.fire=w
+ great.fire=blaze(ECLIPSE,2)
+ great.fire.set_shader_parameter("curl",.62)
+ var frost:=ink(preload("res://deeds/umbra.gdshader"),2)
+ frost.set_shader_parameter("calm",.85)
+ frost.set_shader_parameter("curl",.62)
+ layer(wall(288,14),frost)
  layer(ball(.17),ink(preload("res://deeds/clot.gdshader"),2))
 
 # A page unrolled: UV.x runs from its hinge outwards.
