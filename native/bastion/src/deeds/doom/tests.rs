@@ -37,3 +37,43 @@ fn every_move_of_the_matriarch_shows_and_strikes() {
         assert!(!strikes || struck > 0, "{act:?} struck nobody")
     }
 }
+#[test]
+fn every_move_of_the_bone_emperor_shows_and_strikes() {
+    for (act, signs) in [
+        (Stunt::Decree, vec![Sign::Prick]),
+        (Stunt::Rake, vec![Sign::Rake]),
+        (Stunt::Cage, vec![Sign::Cage]),
+        (Stunt::Knell, vec![Sign::Knell]),
+    ] {
+        let (seen, struck) = plays(UnitKind::LORDS[war::SLAB], act, 9.);
+        for s in signs {
+            assert!(seen.contains(&s), "{act:?} without {s:?}: {seen:?}")
+        }
+        assert!(struck > 0, "{act:?} struck nobody")
+    }
+}
+#[test]
+fn every_move_of_the_runaway_god_shows_and_strikes() {
+    for (act, signs) in [
+        (Stunt::Fury, vec![Sign::Jab, Sign::Upheave, Sign::Hammer]),
+        (Stunt::Spikes, vec![Sign::Spikes, Sign::Noose]),
+        (Stunt::Ram, vec![Sign::Dash, Sign::Dig]),
+        (Stunt::Overload, vec![Sign::Blowoff, Sign::Homing]),
+    ] {
+        let (seen, struck) = plays(UnitKind::LORDS[war::CANNON], act, 9.);
+        for s in signs {
+            assert!(seen.contains(&s), "{act:?} without {s:?}: {seen:?}")
+        }
+        assert!(struck > 0, "{act:?} struck nobody")
+    }
+}
+#[test]
+fn a_full_grip_draws_both_waves_together() {
+    let mut m = Mind { count: engine::grip::FULL, ..Mind::default() };
+    engine::started(Stunt::Overload, &mut m);
+    assert!(m.both && m.count == 0);
+    let hits = [0.6, 1.3];
+    assert_eq!(engine::rate(Stunt::Overload, true, &hits, 1.), engine::grip::QUICK);
+    assert_eq!(engine::rate(Stunt::Overload, true, &hits, 1.5), 1.);
+    assert_eq!(engine::rate(Stunt::Overload, false, &hits, 1.), 1.);
+}

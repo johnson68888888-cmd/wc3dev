@@ -23,6 +23,10 @@ impl Sim {
         if let Some(p) = self.victim(a.seat, a.mark) {
             a.target = p
         }
+        Self::lean(f, a, share)
+    }
+    /// Turns it towards its target as it is, at `share` of its usual speed.
+    pub fn lean(f: &Form, a: &mut Lord, share: f32) {
         let delta = turn(a.yaw, a.last.aim(a.target));
         let limit = f.turn * share * DT;
         a.yaw += delta.clamp(-limit, limit)

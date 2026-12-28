@@ -1,10 +1,10 @@
 // Ground the calamities have changed for a while: a hole with loose earth round it, a pool of bile whose blisters rise
-// and burst. Raw row: x and z, width, seed, age 0..1.
+// and burst, grooves scraped by five claws. Raw row: x and z, width, turn (grooves), seed, age 0..1.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
-// 0 hole, 1 pool.
+// 0 hole, 1 pool, 2 grooves.
 uniform int kind;
 uniform float clock;
 varying flat float seed;
@@ -14,7 +14,8 @@ void vertex(){
  seed=MODEL_MATRIX[0][2];
  age=INSTANCE_CUSTOM.w;
  at=VERTEX.xz*2.;
- float c=cos(seed),s=sin(seed);
+ float turn=kind==2?MODEL_MATRIX[0][1]:seed;
+ float c=cos(turn),s=sin(turn);
  vec2 q=vec2(MODEL_MATRIX[0][0],MODEL_MATRIX[2][0])+(vec2(c,s)*VERTEX.x+vec2(s,-c)*VERTEX.z)*MODEL_MATRIX[3][0];
  vec3 p=vec3(q.x,elevation(q)+.05,q.y);
  p+=normalize(CAMERA_POSITION_WORLD-p)*.06;
@@ -44,8 +45,23 @@ vec4 pool(vec2 p){
  float scorch=smoothstep(-.16,0.,d)*ebb(1.,.85,age)*.75;
  return vec4(ink*dim(.45)*cover,max(cover*.94,scorch));
 }
+// Each as deep as it likes, drawn from the far end (+y) to the near one.
+vec4 groove(vec2 p){
+ float wob=swell(vec3(p.y*1.6,p.x*.8,seed))*.05+swell(vec3(p*7.,seed))*.02;
+ float lane=(p.x+wob)/.24;
+ float own=clamp(round(lane),-2.,2.);
+ float depth=fract(sin(own*12.98+seed)*43758.5)*.55+.45;
+ float side=abs(lane-own);
+ float drawn=smoothstep(-.06,.02,p.y-(1.-smoothstep(0.,.055,age)*1.86));
+ float ends=ebb(.97,.86,p.y+own*.03)*smoothstep(-.98,-.6,p.y);
+ float cut=(1.-smoothstep(depth*.12,depth*.3,side))*drawn*ends;
+ float lip=ebb(.5,.26,side)*drawn*ends*.75;
+ vec3 earth=mix(vec3(.07,.046,.029),vec3(.23,.165,.105),swell(vec3(p*16.,seed))*.5+.5);
+ float cover=max(lip,cut)*ebb(1.,.6,age);
+ return vec4(mix(earth,vec3(.012,.008,.006),cut*.95)*dim(.25)*cover,cover);
+}
 void fragment(){
- vec4 c=kind==0?hole(at):pool(at);
+ vec4 c=kind==0?hole(at):kind==1?pool(at):groove(at);
  if(c.a<.004)discard;
  ALBEDO=c.rgb;
  ALPHA=c.a;

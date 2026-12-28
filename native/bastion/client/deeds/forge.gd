@@ -142,7 +142,7 @@ func court()->void:
   place(d)
   domes.append(d)
 
-# Liquids of the calamities, walls then drops: bile, blood. Then holes and pools.
+# Liquids of the calamities, walls then drops: bile, blood, grave fire. Then holes, pools and grooves, and bones.
 const LIQUIDS=[[Vector3(.035,.036,.004),Vector3(.23,.2,.028)],[Vector3(.014,.001,.001),Vector3(.1,.006,.006)]]
 func calamity()->void:
  for i in 2:
@@ -153,7 +153,11 @@ func calamity()->void:
    m.set_shader_parameter("calm",.15)
    if i==0:drapes.append(m)
    layer(wall(288,14) if i==0 else ball(.145),m,i==1)
- for i in 2:
+  var fire:=ink(preload("res://deeds/pyre.gdshader") if i==0 else preload("res://deeds/cinder.gdshader"),0)
+  fire.set_shader_parameter("calm",0.)
+  if i==0:drapes.append(fire)
+  layer(wall(288,14) if i==0 else ball(.17),fire)
+ for i in 3:
   var m:=ink(preload("res://deeds/patch.gdshader"),1)
   m.set_shader_parameter("kind",i)
   drapes.append(m)
@@ -162,6 +166,34 @@ func calamity()->void:
   flat_.subdivide_width=19
   flat_.subdivide_depth=19
   layer(flat_,m)
+ var bone:=ink(preload("res://deeds/bone.gdshader"),0)
+ bone.set_shader_parameter("paint",world.picture("K24"))
+ bone.set_shader_parameter("orm",world.picture("K24-orm"))
+ for i in 4:layer(world.mesh_for("bone"+str(i)),bone,true)
+ for key in ["ramSpike","shedPlate"]:
+  var iron:=ink(preload("res://deeds/forged.gdshader"),0)
+  iron.set_shader_parameter("paint",world.picture(key))
+  layer(world.mesh_for(key),iron,true)
+ layer(cord(),ink(preload("res://deeds/sinew.gdshader"),0),true)
+
+# A cord one metre long, thick where it holds on.
+func cord()->ArrayMesh:
+ var at:=PackedVector3Array()
+ var up:=PackedVector3Array()
+ var uv:=PackedVector2Array()
+ var ix:=PackedInt32Array()
+ for j in 15:
+  var y:=j/14.-.5
+  var r:=.25+.45*pow(absf(y)*2.,4.)
+  for i in 10:
+   var a:=TAU*i/9.
+   at.append(Vector3(sin(a)*r,y,cos(a)*r))
+   up.append(Vector3(sin(a),0.,cos(a)))
+   uv.append(Vector2(i/9.,j/14.))
+   if i<9 and j<14:
+    var k:=j*10+i
+    ix.append_array([k,k+10,k+1,k+1,k+10,k+11])
+ return made(at,up,uv,ix)
 
 # Her cards and their chains, edges, cuts, the seal in the air and its hoops.
 func master()->void:

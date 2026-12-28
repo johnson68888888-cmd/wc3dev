@@ -44,6 +44,10 @@ impl Prey {
 pub fn worth(list: &[Prey]) -> f32 {
     list.iter().map(Prey::worth).sum()
 }
+/// The same for those who break walls as gladly.
+pub fn weigh(list: &[Prey]) -> f32 {
+    list.iter().map(|p| if p.kind == Breed::Wall { 0.6 } else { p.worth() }).sum()
+}
 pub fn wrap(a: f32) -> f32 {
     math::atan2(math::sin(a), math::cos(a))
 }

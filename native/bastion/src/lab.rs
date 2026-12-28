@@ -148,7 +148,13 @@ impl Sim {
             let d = &r.units[k];
             if war::lord(k) {
                 let form = &r.war.forms[UnitKind::LORDS.iter().position(|l| *l == k).unwrap()];
-                return if show.play == Play::Cast {
+                // What strikes round itself needs them close by.
+                let slot = show.slot;
+                let round = slot > 1
+                    && form.clips.get(slot + crate::war::BASIC - 1).is_some_and(|c| {
+                        matches!(c.key, crate::deeds::doom::Stunt::Overload | crate::deeds::doom::Stunt::Swap)
+                    });
+                return if show.play == Play::Cast && !round {
                     (9.5 * form.scale).max(form.reach + 4.)
                 } else {
                     form.reach * 0.8
@@ -323,7 +329,9 @@ impl Sim {
             a.look = t + 40;
             let still = a.clip < war::ULT;
             a.mark = lab.dummies.first().map_or(0, |d| d.0);
-            a.target = mark.unwrap_or(HOME.offset(0., if lab.ahead { 60. } else { -60. }));
+            if still {
+                a.target = mark.unwrap_or(HOME.offset(0., if lab.ahead { 60. } else { -60. }))
+            }
             match show.play {
                 Play::Walk => a.ready = 0,
                 Play::Cast if show.slot == 1 && still && due => self.unleash(r, &mut a, war::ULT, 1),

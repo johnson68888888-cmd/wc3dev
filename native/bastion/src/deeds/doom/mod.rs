@@ -3,14 +3,18 @@
 //! each beat does to its victims stands in one file per calamity. They are told in the metres each was choreographed in:
 //! a `Lens` is how many metres of the world one of them is.
 mod book;
+mod engine;
 mod matriarch;
+mod ossuary;
 mod prey;
 #[cfg(test)]
 mod tests;
 use super::*;
 use crate::war::{self, Lord, defs::Form};
 pub use book::*;
+pub use engine::{pass_at, plates, spikes, spots};
 pub use matriarch::{burrow, siphon, spit, sweep};
+pub use ossuary::{cage, clap, decree, knell, rake, toll};
 pub use prey::*;
 
 /// Seconds a sign is remembered.
@@ -139,12 +143,20 @@ pub struct Mind {
     pub gate: P,
     /// Places or victims the running move has settled on.
     pub picks: Vec<f32>,
+    /// The running move of the runaway god has both its waves at once.
+    pub both: bool,
+    /// Steps the clip has run ahead of the clock since the last one.
+    skip: u32,
+    /// What is left over of such a step.
+    spare: f32,
 }
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Doom {
     pub minds: Vec<Mind>,
     pub omens: Vec<Omen>,
     due: Vec<Due>,
+    /// Strokes of the bone emperor on each body, and when the last fell.
+    pub tolls: BTreeMap<u32, (u32, u32)>,
     serial: u32,
 }
 impl Doom {
@@ -171,8 +183,18 @@ pub struct Stance {
     pub raging: f32,
     pub picks: Vec<f32>,
 }
+/// A body that carries the bone emperor's strokes.
+#[derive(Clone)]
+pub struct Tolled {
+    pub p: P,
+    pub r: f32,
+    pub n: u32,
+    pub age: f32,
+    pub wall: bool,
+}
 #[derive(Clone, Default)]
 pub struct Stage {
+    pub tolled: Vec<Tolled>,
     pub omens: Vec<Omen>,
     pub stances: Vec<Stance>,
 }
@@ -247,6 +269,17 @@ impl State {
         out.omens.clear();
         out.omens.extend(self.doom.omens.iter().filter(|o| lit(P(o.p[0] * o.k, o.p[2] * o.k))).cloned());
         out.stances.clear();
+        out.tolled.clear();
+        for (id, &(n, at)) in &self.doom.tolls {
+            let age = self.seconds(at);
+            if let Some(u) = self.units.iter().find(|u| u.id == *id && u.alive() && lit(u.pos)) {
+                out.tolled.push(Tolled { p: u.pos, r: r.units[u.k].body, n, age, wall: false })
+            } else if let Some(b) = self.sites.iter().find(|b| b.id == *id && b.hp > 0. && lit(b.p)) {
+                let d = &r.buildings[b.k];
+                let wide = math::sqrt((d.width * d.depth) as f32) * 0.5;
+                out.tolled.push(Tolled { p: b.p, r: wide, n, age, wall: true })
+            }
+        }
         for a in self.war.actors.iter().filter(|a| lit(a.last)) {
             let m = self.doom.minds.iter().find(|m| m.id == a.id);
             let f = &r.war.forms[a.form];
@@ -309,10 +342,12 @@ impl Sim {
     }
     /// What falls due in the world, and what is heard of it. Runs once a step before the calamities themselves.
     pub fn run_doom(&mut self, r: &Rules) {
+        let now = self.s.step;
+        self.gait(r);
+        self.s.doom.tolls.retain(|_, t| now <= t.1 + ticks(toll::LASTS));
         if self.s.doom.omens.is_empty() && self.s.doom.due.is_empty() {
             return;
         }
-        let now = self.s.step;
         let all = std::mem::take(&mut self.s.doom.due);
         let (ripe, rest): (Vec<_>, Vec<_>) = all.into_iter().partition(|d| d.at <= now);
         self.s.doom.due = rest;
@@ -334,13 +369,39 @@ impl Sim {
             self.s.emit(e)
         }
     }
+    /// The heavy ones leave a mark with every half stride.
+    fn gait(&mut self, r: &Rules) {
+        let mut steps = vec![];
+        for a in self.s.war.actors.iter().filter(|a| a.clip == war::WALK) {
+            let half = r.war.forms[a.form].clips[war::WALK].seconds * 0.5;
+            let t = self.s.seconds(a.start);
+            let n = (t / half) as u32;
+            if n == ((t - DT).max(0.) / half) as u32 {
+                continue;
+            }
+            let (kind, p, size) = match (a.form, n % 2) {
+                (war::SLAB, 0) => (Sign::Tread, [4.3, 0., 4.3], 0.6),
+                (war::SLAB, _) => (Sign::Tread, [4.3, 0., -4.3], 0.6),
+                (war::CANNON, 0) => (Sign::Stamp, [2.1, 0., 2.7], 1.),
+                (war::CANNON, _) => (Sign::Drag, [2.1, 0., -3.], 1.),
+                _ => continue,
+            };
+            let (h, _) = self.hand(r, a, war::WALK, 1);
+            let (s, c) = math::sin_cos(a.yaw);
+            let at = [a.last.0 / h.k + s * p[0] - c * p[2], 0., a.last.1 / h.k + c * p[0] + s * p[2]];
+            steps.push((kind, h, at, a.yaw, size))
+        }
+        for (kind, h, at, yaw, size) in steps {
+            self.portend(kind, h, at, yaw, size, &[]);
+        }
+    }
     /// The best of its moves that is ready, if it has one for whom it hunts. In the laboratory the one asked for.
     pub fn doom_choice(&mut self, r: &Rules, a: &Lord, u: &Body, n: usize) -> Option<usize> {
         if !chooses(a.form) {
             return None;
         }
         let f = &r.war.forms[a.form];
-        let m = self.mind(a.id);
+        let mut m = self.mind(a.id);
         let mut best = None;
         for wide in [false, true] {
             // The great move by its own size first, then the lesser ones by their longer reach.
@@ -354,6 +415,9 @@ impl Sim {
                 continue;
             }
             break;
+        }
+        if a.form == war::CANNON && best == Some(war::ULT) {
+            m.count = 0
         }
         self.s.doom.minds.push(m);
         best
@@ -379,6 +443,9 @@ impl Sim {
         m.picks.clear();
         m.gate = a.last;
         matriarch::started(self, c.key, &mut m);
+        engine::started(c.key, &mut m);
+        m.skip = 0;
+        m.spare = 0.;
         self.s.doom.minds.push(m)
     }
     /// One step of the move `a` is in. True once it has gone over into another clip.
@@ -386,9 +453,9 @@ impl Sim {
         let f = &r.war.forms[a.form];
         let c = &f.clips[a.clip];
         let t = self.s.seconds(a.start);
-        let was = t - DT;
         let (h, reach) = self.hand(r, a, a.clip, n);
         let mut m = self.mind(a.id);
+        let was = t - DT * (1 + m.skip) as f32;
         let mut turn = Turn { r, f, a, u, m: &mut m, act: c.key, h, reach, was, t };
         let hit = c.hits.first().copied().unwrap_or(0.);
         if follows(c.key) && t < hit - 0.12 {
@@ -409,6 +476,12 @@ impl Sim {
                 self.s.emit(crate::events::Event::Beat { p: u.pos, form: a.form, clip: a.clip, index })
             }
         }
+        // The clip runs ahead by whole steps; what is left over waits for the next one.
+        m.spare += engine::rate(c.key, m.both, &c.hits, t) - 1.;
+        m.skip = if turned { 0 } else { m.spare as u32 };
+        m.spare -= m.skip as f32;
+        a.start -= m.skip;
+        a.ready -= m.skip;
         self.s.doom.minds.push(m);
         turned
     }
@@ -431,32 +504,40 @@ impl Sim {
     fn befall(&mut self, r: &Rules, d: &Due) {
         match d.deed {
             Fate::Splash | Fate::Simmer => matriarch::befall(self, r, d),
+            Fate::Nail => engine::befall(self, r, d),
+            Fate::Crack | Fate::Heap | Fate::Shuts | Fate::Bursts | Fate::Tolls => ossuary::befall(self, r, d),
         }
     }
 }
 /// Whether all moves of a form are picked here.
 pub fn chooses(form: usize) -> bool {
-    form == war::JAWS
+    matches!(form, war::JAWS | war::SLAB | war::CANNON)
 }
 /// Whether it goes on turning after its mark until its first blow.
 fn follows(act: Stunt) -> bool {
-    !matches!(act, Stunt::Sweep | Stunt::Breach | Stunt::Under | Stunt::Dive)
+    !matches!(act, Stunt::Sweep | Stunt::Breach | Stunt::Under | Stunt::Dive | Stunt::Spikes | Stunt::Ram)
 }
 fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
     match q.form {
         war::JAWS => matriarch::choose(g, r, q),
+        war::SLAB => ossuary::choose(g, r, q),
+        war::CANNON => engine::choose(g, r, q),
         _ => None,
     }
 }
 fn land(g: &mut Sim, q: &mut Turn, k: usize) {
     match q.a.form {
         war::JAWS => matriarch::land(g, q, k),
+        war::SLAB => ossuary::land(g, q, k),
+        war::CANNON => engine::land(g, q, k),
         _ => {}
     }
 }
 fn during(g: &mut Sim, q: &mut Turn) {
     match q.a.form {
         war::JAWS => matriarch::during(g, q),
+        war::SLAB => ossuary::during(g, q),
+        war::CANNON => engine::during(g, q),
         _ => {}
     }
 }

@@ -1,8 +1,8 @@
 // Bakes only the bodies of the calamities and what they hold, after tools/calamity.mjs. Run from the repository root:
-// node native/bastion/tools/doom.mjs [M33 K24 ...]
+// node native/bastion/tools/doom.mjs [M33 K24 props ...]
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { destination, geom } from '../../../experiments/godot-siege/baker.mjs';
-import { lord } from './colossi.mjs';
+import { lord, props } from './colossi.mjs';
 
 const dst = 'native/bastion/out/data/';
 const only = process.argv.slice(2);
@@ -13,4 +13,5 @@ for (const u of rows.filter((u) => u.lord && (!only.length || only.includes(u.ar
   await lord({ id: u.art, clips: u.lord.clips }, dst);
   console.log(u.art, geom[u.art].poses ?? '');
 }
+if (!only.length || only.includes('props')) await props(dst);
 write(`${dst}geometry.json`, JSON.stringify(geom));

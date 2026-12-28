@@ -299,7 +299,7 @@ impl Storm {
     pub fn crust_cold(&mut self, x: f32, z: f32, turn: f32, a: f32, size: f32, seed: i32, stands: f32) {
         self.shard(x, z, turn, [a, size, stands, 0.], seed)
     }
-    fn shard(&mut self, x: f32, z: f32, turn: f32, [a, size, stands, hot]: [f32; 4], seed: i32) {
+    pub fn shard(&mut self, x: f32, z: f32, turn: f32, [a, size, stands, hot]: [f32; 4], seed: i32) {
         if a <= 0. || a > stands + 1.9 {
             return;
         }

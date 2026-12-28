@@ -60,6 +60,14 @@ pub enum Fate {
     /// A glob comes down, and its pool goes on eating.
     Splash,
     Simmer,
+    /// The crack runs on, the heap goes up, the fist shuts and bursts, a toll passes.
+    Crack,
+    Heap,
+    Shuts,
+    Bursts,
+    Tolls,
+    /// A spike of the runaway god lands.
+    Nail,
 }
 #[derive(Clone, Deserialize)]
 pub struct Book {

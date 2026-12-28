@@ -17,6 +17,8 @@ function clips(m, seq) {
 }
 /** Bones the shows need to know the place of. */
 const SOCKETS = {
+  R01: ['Head', 'Chest', 'WRh', 'HandL', 'ForeL', 'WLb', 'WLc'],
+  K24: ['Head', 'FR03', 'FR13', 'FR23', 'FR33', 'FR43', 'FL03', 'FL13', 'FL23', 'FL33', 'FL43'],
   M33: ['Mouth', 'Neck', 'Chest', 'Waist', 'Rise2', 'Rise1', 'Belly', 'Tail1', 'Tail3', 'Tail5'],
 };
 const mounts = { N01: ['W03', 'Blade'], N02: ['W03', 'Blade'], V12: ['W14', 'Held'] };
@@ -77,11 +79,14 @@ export async function colossi(actors, dst) {
   for (const row of actors) await lord(row, dst);
   const hand = (await getModel('calamity/K24')).parts[0];
   for (let i = 0; i < 4; i++) emit(`bone${i}`, finger(hand, i), null, 0);
-  for (const key of ['thornSpire', 'ramSpike', 'boneSlug']) {
+  await props(dst);
+  texture('ground/graveSod/BaseColor-0.webp', 'graveSod', 512);
+  await hammer(dst);
+}
+export async function props(dst) {
+  for (const key of ['thornSpire', 'ramSpike', 'boneSlug', 'shedPlate', 'bloodBat', 'bloodLance', 'rosePetal']) {
     const rig = await getModel(`calamity/props/${key}`);
     emit(key, rig.parts[0], null, 0);
     texture(`calamity/props/${key}/BaseColor-0.webp`, key, 512);
   }
-  texture('ground/graveSod/BaseColor-0.webp', 'graveSod', 512);
-  await hammer(dst);
 }
