@@ -28,6 +28,8 @@ const lands = new Map();
 for (const map of rows('maps'))
   for (const s of map.layer?.sites ?? []) if (!lands.has(s.skin)) lands.set(s.skin, [map.key, s]);
 const unit = (name) => units.find((u) => u.name === name)?.key;
+const { kin } = rows('rules').find((r) => r.key === 'core:legion').value;
+const trained = new Set(kin.flatMap((k) => [k.unit, ...k.also]));
 const site = (name) => sites.find((b) => b.name === name)?.key;
 
 const [
@@ -119,11 +121,9 @@ const deed = (name, note, slot) => ({
 /** The horde camp's fighters. Slot -1 is the ordinary blow. */
 function raid(name) {
   const host = legion.HOST.find((h) => h.name === name || h.title === name);
-  if (!host)
-    return name === '唤尸骨巫'
-      ? [deed('唤起亡者', '每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。', 0)]
-      : [];
-  const known = (i) => (unit(host.name)?.startsWith('core:horde-') ? i - 1 : undefined);
+  const raise = '每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。';
+  if (!host) return name === '唤尸骨巫' ? [deed('唤起亡者', raise, 0)] : [];
+  const known = (i) => (trained.has(unit(host.name)) ? i - 1 : undefined);
   return host.moves.map((m, i) => deed(m.skill?.name ?? m.key, m.skill?.text, known(i)));
 }
 const heroes = ['守夜人', '铸铁守卫', '烈刃剑圣', '霜誓骑士'];

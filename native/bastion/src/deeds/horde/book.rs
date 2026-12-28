@@ -12,6 +12,8 @@ pub struct Contact {
     pub x: f32,
     pub fix: bool,
     pub r: f32,
+    /// Nobody nearer than this is struck.
+    pub inner: f32,
     pub amount: f32,
     /// Contacts that share a number strike nobody twice.
     pub once: u32,
@@ -31,6 +33,8 @@ pub struct Contact {
     pub sunder: f32,
     /// Damage of every tick of a pool, and of each ghost fire that follows.
     pub pool: f32,
+    /// The pool burns.
+    pub fire: bool,
     pub wisps: f32,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
@@ -55,6 +59,14 @@ pub enum Look {
     Wail,
     Sever,
     Dirge,
+    Sunstrike,
+    Sunfall,
+    Firewave,
+    Pyre,
+    Pierce,
+    Flurry,
+    Snarl,
+    Descend,
 }
 #[derive(Clone, Deserialize)]
 pub struct Technique {
@@ -113,6 +125,9 @@ impl Technique {
 #[derive(Clone, Deserialize)]
 pub struct Kin {
     pub unit: UnitKind,
+    /// Others with the same body and moves: the younger mothers of the camps.
+    #[serde(default)]
+    pub also: Vec<UnitKind>,
     pub id: String,
     pub height: f32,
     pub range: f32,
@@ -186,6 +201,6 @@ pub struct Legion {
 }
 impl Legion {
     pub fn kin(&self, k: UnitKind) -> Option<&Kin> {
-        self.kin.iter().find(|m| m.unit == k)
+        self.kin.iter().find(|m| m.unit == k || m.also.contains(&k))
     }
 }

@@ -1,6 +1,12 @@
 //! What the three elites give off by themselves in every action: hot rivets, blood, breath, soul fire. Every source is a
 //! point of the body. The horde's elite-aura and oak-aura of the web game.
-use super::{super::storm::Figure, body::facing, kit::*};
+use super::{
+    super::storm::Figure,
+    body::facing,
+    brood::{AMBER, SILK},
+    kit::*,
+    prelate::{DEEP, FIRE, GOLD},
+};
 use crate::deeds::show::storm::{P3, TAU, add, mul};
 const EMBER: Hue = [1., 0.31, 0.045];
 const SOUL: Hue = [0.56, 0.17, 1.];
@@ -25,7 +31,9 @@ struct Aura<'a> {
     fury: f32,
 }
 pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
-    if !matches!(id, "E02" | "E04" | "E06") || !fig.has("Eye0") && !fig.has("Rivet0") {
+    if !matches!(id, "E02" | "E04" | "E06" | "C01" | "C02")
+        || !["Eye0", "Rivet0", "Dome"].iter().any(|name| fig.has(name))
+    {
         return;
     }
     let alive = if m.clip == 4 { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
@@ -43,6 +51,8 @@ pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
     match id {
         "E02" => a.guard(k),
         "E04" => a.hunter(k),
+        "C01" => a.prelate(k),
+        "C02" => a.brood(k),
         _ => a.siren(k),
     }
 }
@@ -178,6 +188,70 @@ impl Aura<'_> {
             self.drip(k, q, n * 4. + 9., 0.95 + 0.2 * n, h * 0.0068, [0.24, 0.055, 0.05]);
             k.spark(p, h * 0.06, 0.55 * fury * alive, [1., 0.05, 0.035], 1.)
         }
+    }
+    /// The seam down his chest breathes, embers rise from the train and the ruby never quite goes out.
+    fn prelate(&self, k: &mut Kit) {
+        let (h, alive, fury, wound) = (self.h, self.alive, self.fury, self.m.wound);
+        for i in 0..3 {
+            let (p, n) = (self.on("Seam", i), i as f32);
+            let glow = (0.3 + 0.7 * fury + 0.5 * wound) * alive * self.flick(n, 7.);
+            k.spark(p, h * 0.045, glow, FIRE, 1.7);
+            let c = ink(FIRE, 0.4 + 0.6 * fury + 0.5 * wound);
+            self.lick(k, p, 1, h * 0.05 * (1. + fury), h * 0.03, 0.9, n * 5. + 3., c, self.wind);
+            let hem = add(self.on("Hem", i), mul(self.side, 0.02));
+            let c = ink(DEEP, 0.55 + 0.5 * fury);
+            self.lick(k, hem, 2, h * 0.075 * (1. + 0.6 * fury), h * 0.05, 1., n * 7. + 60., c, self.wind);
+            for (q, u, s, _) in self.rise(k, hem, 2, h * 0.2, h * 0.0045, 1.7, n * 13. + 5.) {
+                k.spark(q, s, 1.6 * alive * (1. - u), FIRE, 1.4)
+            }
+        }
+        for i in 0..2 {
+            let n = i as f32;
+            self.flame(k, self.on("Eye", i), h * 0.008, 0.9 + fury, FIRE, [1., 0.72, 0.4], n);
+            let c = ink(DEEP, 0.4 + 0.7 * fury);
+            self.lick(k, self.on("Arm", i), 1, h * 0.06 * (0.6 + fury), h * 0.03, 0.8, n * 9. + 11., c, self.wind)
+        }
+        let gem = self.fig.on("Gem").unwrap_or(self.fig.p);
+        let c = ink(FIRE, 0.55 + 0.6 * fury);
+        self.lick(k, gem, 3, h * 0.12 * (0.8 + fury), h * 0.07, 0.85, 40., c, self.wind);
+        for (q, u, s, _) in self.rise(k, gem, 3, h * 0.26, h * 0.005, 1.4, 21.) {
+            k.spark(q, s, 1.8 * alive * (1. - u), GOLD, 1.5)
+        }
+    }
+    /// Two strokes to a beat, `n` beats a second.
+    fn beat(&self, n: f32) -> f32 {
+        let u = (self.m.t * (self.m.duration * n).round().max(1.)).fract();
+        (-((u - 0.12) / 0.07).powi(2)).exp() + 0.62 * (-((u - 0.34) / 0.09).powi(2)).exp()
+    }
+    /// Venom gathers on the points and falls, the sigils pulse like a second heart, threads trail from the rags.
+    fn brood(&self, k: &mut Kit) {
+        let (h, alive, fury) = (self.h, self.alive, self.fury);
+        let pulse = self.beat(0.8);
+        let turns = (self.m.duration * 0.5).round().max(1.);
+        for i in 0..2 {
+            let n = i as f32;
+            k.spark(self.on("Sigil", i), h * 0.05, (0.22 + 0.5 * pulse + 0.6 * fury) * alive, AMBER, 1.6);
+            let tip = self.on("Tip", i);
+            self.drip(k, tip, n * 5. + 1., 1.3 + 0.3 * n, h * 0.011, [0.46, 0.22, 0.02]);
+            k.spark(tip, h * 0.028, (0.35 + 1.1 * fury) * alive * self.flick(n, 7.), AMBER, 1.);
+            if fury > 0.05 {
+                self.trail(k, tip, h * 0.008, AMBER, 0.9 * fury, n * 3.)
+            }
+            for (q, u, s, e) in self.rise(k, self.on("Wrist", i), 2, h * 0.1, h * 0.03, 1.9, n * 11. + 3.) {
+                k.vapour(q, s * (0.7 + 1.5 * u) * alive, e + n * 4., 0.3 + 0.7 * u, [0.13, 0.085, 0.035])
+            }
+            let from = self.on("Rag", i);
+            for j in [0., 1.] {
+                let path = |f: f32| {
+                    let w = TAU * (self.m.t * turns + f * 0.5) + j * 2. + n;
+                    let q = add(from, mul(self.wind, h * 0.16 * f));
+                    add(q, [w.sin() * 0.07 * f, -h * 0.09 * f + w.cos() * 0.05 * f, w.cos() * 0.07 * f])
+                };
+                k.curve(&path, 0., 1., 6, 0.016, ink(SILK, 0.5 * alive), 0., 0.7)
+            }
+        }
+        let dome = self.fig.on("Dome").unwrap_or(self.fig.p);
+        k.spark(dome, h * 0.085, (0.16 + 0.4 * fury) * alive * self.flick(7., 3.), AMBER, 1.)
     }
     /// The voice is held in the gem. It leaks from the eyes, the collar and the hem of the cloak.
     fn siren(&self, k: &mut Kit) {

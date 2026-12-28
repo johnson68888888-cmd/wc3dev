@@ -2,9 +2,11 @@
 mod aura;
 mod blows;
 mod body;
+mod brood;
 mod crowd;
 mod elites;
 mod kit;
+mod prelate;
 mod troops;
 use super::storm::{Figure, P3, TAU, add, unit};
 use crate::{
@@ -47,7 +49,8 @@ pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
         match a.kind {
             Left::Wisp => wisp(k, a.p, left),
             Left::Pool if a.last && age >= 0. => pool(k, a, age, 1. - ease(-left / 0.45)),
-            Left::Pool => {}
+            Left::Fire if a.last && age >= 0. => prelate::embers(k, a, age, 1. - ease(-left / 0.45)),
+            Left::Pool | Left::Fire => {}
         }
     }
     for s in &stage.scars {
@@ -124,6 +127,14 @@ fn perform(b: &Body, k: &mut Kit, l: &Legion) {
         Look::Wail => elites::wail(b, k),
         Look::Sever => elites::sever(b, k, &l.blades),
         Look::Dirge => elites::dirge(b, k),
+        Look::Sunstrike => prelate::sunstrike(b, k),
+        Look::Sunfall => prelate::sunfall(b, k),
+        Look::Firewave => prelate::firewave(b, k),
+        Look::Pyre => prelate::pyre(b, k),
+        Look::Pierce => brood::pierce(b, k),
+        Look::Flurry => brood::flurry(b, k),
+        Look::Snarl => brood::snarl(b, k),
+        Look::Descend => brood::descend(b, k),
     }
 }
 /// Dust where each foot came down. It stays there while the body goes on.

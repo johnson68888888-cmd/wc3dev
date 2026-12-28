@@ -10,6 +10,10 @@ const ASSETS = 'games/bastion3d/src/assets/legion/';
 const BAKE = 'native/bastion/data/bake/';
 const CORE = 'native/bastion/data/core/';
 const TROOPS = ['U01', 'U02', 'U03', 'U04', 'U05', 'U06', 'S02', 'S04', 'S06', 'E02', 'E04', 'E06'];
+/** The two elders, and the units that are one of them. */
+const ELDERS = { C01: ['champion'], C02: ['visitor-chief2', 'visitor-chief0', 'visitor-chief1'] };
+const HUE = { C01: [1, 0.3, 0.04], C02: [1, 0.5, 0.1] };
+const FOLK = [...TROOPS, ...Object.keys(ELDERS)];
 const server = await createServer({
   root: 'games/bastion3d',
   configFile: 'games/bastion3d/vite.config.ts',
@@ -58,7 +62,7 @@ function noises(id, move, index) {
   }
   return out;
 }
-const plain = ({ time, kind, ...e }) => ({ time, kind, ...e, fix: !!e.fix, single: !!e.single });
+const plain = ({ time, kind, ...e }) => ({ time, kind, ...e, fix: !!e.fix, single: !!e.single, fire: !!e.fire });
 const deed = (id, m, i) => ({
   name: m.skill.name,
   look: m.fx ?? 'blow',
@@ -78,20 +82,28 @@ const linear = (hex) =>
     const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
     return round(c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   });
-/** Metres of the model at the scale its file is in. */
-function shape(id) {
+function model(id) {
   const bytes = fs.readFileSync(`${ASSETS + id}.glb`);
-  const doc = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
-  return doc.scenes[0].extras.rigHeight;
+  return JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
 }
-const kin = TROOPS.map((id) => {
+/** Metres of the model at the scale its file is in. */
+const shape = (id) => model(id).scenes[0].extras.rigHeight;
+/** Seconds of the idle, walk, swing, cast and death. */
+function clips(id) {
+  const { animations, accessors } = model(id);
+  return ['Idle', 'Walk', 'Attack', 'Cast', 'Death'].map((name) => {
+    const { samplers } = animations.find((a) => a.name === name);
+    return round(Math.max(...samplers.map((s) => accessors[s.input].max[0])));
+  });
+}
+const kin = FOLK.map((id) => {
   const h = legion.HOST.find((o) => o.id === id);
+  const [unit, ...also] = (ELDERS[id] ?? [`horde-${id}`]).map((key) => `core:${key}`);
   return {
-    unit: `core:horde-${id}`,
-    id,
+    ...{ unit, also, id },
     ...{ height: h.height, range: h.range, sight: h.sight },
-    ...{ hue: linear(ranks[id].color), ranged: ranks[id].range > 0, double: ranks[id].double },
-    clips: ranks[id].durations,
+    ...{ hue: HUE[id] ?? linear(ranks[id].color), ranged: ranks[id]?.range > 0, double: !!ranks[id]?.double },
+    clips: ranks[id]?.durations ?? clips(id),
     feet: sockets[id].feet,
     moves: h.moves.map((m, i) => deed(id, m, i)),
   };
@@ -134,9 +146,22 @@ function unit(id, i) {
     ...{ skill: 'core:none', tone: 'moss', warm: false },
   };
 }
+/** An elder keeps his row of numbers and gets the body with separate weapon that his moves are made for. */
+function elder(u) {
+  const id = Object.keys(ELDERS).find((k) => ELDERS[k].includes(u.key.slice(5)));
+  if (!id) return u;
+  const h = legion.HOST.find((o) => o.id === id);
+  const rig = shape(id);
+  const scale = round(h.height / rig);
+  const gear = legion.HOST_WEAPONS[id] ? [`horde-${id}-weapon0`] : [];
+  return {
+    ...{ ...u, art: `horde-${id}`, yaw: -Math.PI / 2, stride: h.stride, gear },
+    ...{ scale: [scale, scale], height: round(rig), tall: h.height },
+  };
+}
 const own = (key) => key.startsWith('core:horde-') || Object.hasOwn(CROWD, key.slice(5));
 const rest = lines('units.jsonl')
-  .map((l) => JSON.parse(l))
+  .map((l) => elder(JSON.parse(l)))
   .filter((u) => !own(u.key));
 const special = await crowdUnits(web, rest);
 save(
@@ -145,7 +170,7 @@ save(
 );
 /** By unit, clip and name: metres ahead, up and to the left, at even steps of the clip. */
 const paths = Object.fromEntries(
-  TROOPS.map((id) => [
+  FOLK.map((id) => [
     id,
     ['2', '3'].map((k) =>
       Object.fromEntries(

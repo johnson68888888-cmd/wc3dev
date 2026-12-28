@@ -156,6 +156,13 @@ fn fire_cancels_rot_and_a_totem_protects_only_its_own_troops() {
 fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     use crate::traces::Scene;
     let (mut r, _) = setup();
+    // Isolate the settlement rules from the move set added for the three camp mothers.
+    r.legion.kin.retain(|kin| kin.also.is_empty());
+    assert_eq!(
+        Scene::Campaign.trace(&r),
+        [0x6a590a0f46ecd5fb, 0xbb715ffa2327bd92, 0x776ca06b4a557b9c, 0x85e1a36b047c64ec]
+    );
+    let colony_mode = r.preset.horde;
     r.preset.horde = Horde::Off;
     for (scene, want) in [
         (Scene::Campaign, [0x1f716d5566e74ca7, 0xf3c57c71a030b154, 0xfdb6dba125fc6b65, 0xb531813f4b3f4d4a]),
@@ -169,6 +176,12 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.climate.fire.spread = 0.05;
     r.build.heat_rate = 0.1;
     r.climate.ember.odds = 0.15;
+    r.preset.horde = colony_mode;
+    assert_eq!(
+        Scene::Campaign.trace(&r),
+        [0x169b1b440c3c3aaf, 0x253eeb47f094f4ce, 0xb8f048678306b8e8, 0xf25f257b62836578]
+    );
+    r.preset.horde = Horde::Off;
     assert_eq!(
         Scene::Campaign.trace(&r),
         [0xa9178908c48ceeb, 0x82ff76f73b04ab30, 0x4fed2ac1c89893d1, 0xb1d3fd9eeee24e4e]
@@ -451,4 +464,22 @@ fn rival_hunters_cannot_fixate_on_a_guard_behind_a_nest() {
     let hive = g.s.sites.iter().find(|s| s.k == B::HIVE && s.seat == b).unwrap();
     g.field.cells[p.offset(2., 0.).cell()] = hive.id;
     assert_eq!(g.hunt_target(&r, a, p), 0);
+}
+
+#[test]
+fn camp_mothers_alone_reproduce_the_visual_branch_campaign() {
+    use crate::traces::Scene;
+    let (mut r, _) = setup();
+    r.preset.horde = Horde::Off;
+    let current = Scene::Campaign.trace(&r);
+    println!("New settlement-free values {current:x?}");
+    assert_eq!(current, [0x1f716d5566e74ca7, 0xf15ac73c17010bf3, 0x7d80caee56983c5a, 0xaee29ba3f52605bb]);
+    r.preset.wood_per_tree = 60;
+    r.climate.fire.spread = 0.05;
+    r.build.heat_rate = 0.1;
+    r.climate.ember.odds = 0.15;
+    assert_eq!(
+        Scene::Campaign.trace(&r),
+        [0xa9178908c48ceeb, 0x72fd728fa07c5b27, 0x2886f7fb4e1e989e, 0x8c662019c0bc4e4f]
+    );
 }

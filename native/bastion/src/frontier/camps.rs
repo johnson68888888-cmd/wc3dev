@@ -131,6 +131,10 @@ impl Sim {
             let q = self.s.units[j].pos;
             let reach = d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim));
             if u.pos.dist2(q) <= reach * reach {
+                if r.legion.kin(u.k).is_some() {
+                    // It has moves of its own (deeds/horde).
+                    return None;
+                }
                 u.yaw = u.pos.aim(q);
                 u.swing = t;
                 u.windup = ticks(d.rate * r.zombie.hit_at).max(1);

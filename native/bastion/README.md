@@ -226,6 +226,13 @@ feedPop and feedHouse to zero in the same build reproduces the pre-reward campai
 profiles. Only step 1080 changes with payments. In the cooperative tape they first change the march
 phase at step 287. The skirmish has no director and every hash is unchanged by payments.
 
+The camp mothers and prelate now have individual moves. Removing just those moves from the merged
+rules reproduces both earlier league tapes and the original 72-order defense in full. The fixed-wave
+and settlement tests separately check the campaign with and without these moves. With them, a
+sawmill survives at step 9200, so the defense places its frost tower one tile farther south. The
+last catapult waits for income until step 10400. The resulting 72 accepted orders win at step
+25357 and replay in another process with identical hashes.
+
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay
 $verify = './target/release/bastion-replay.exe'
