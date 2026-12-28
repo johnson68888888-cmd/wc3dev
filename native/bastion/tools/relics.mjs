@@ -4,6 +4,7 @@ import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, fine, geom, getModel, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { shape, upright } from '../../../games/bastion3d/src/sky/relic-shape.ts';
+import { skin } from './skins.mjs';
 
 const CRUST = [
   [0, 1, 0],
@@ -41,7 +42,16 @@ const PIECES = {
   crustSlab: [1400, { faces: CRUST, thin: 0.32 }],
   crustBlock: [1400, { faces: CRUST, thin: 0.58, file: 'crustSlab' }],
 };
-export async function relics() {
+/** What floats beside the arcane court, its size as modelled, with triangles of each. */
+const WARES = { W02: 6000, W05: 5000, W10: 4000, W11: 5000 };
+async function plain(file, key, triangles, dst) {
+  const { parts } = await getModel(file);
+  emit(key, parts[0], fine(parts[0], triangles), 0);
+  if (dst) skin(file, key, dst);
+}
+export async function relics(dst) {
+  await plain('relics/iceShard', 'iceShard', 1200);
+  for (const [id, triangles] of Object.entries(WARES)) await plain(`arcane/${id}`, id, triangles, dst);
   for (const [key, [triangles, cut = {}]] of Object.entries(PIECES)) {
     const file = cut.file ?? key;
     const { parts } = await getModel(`sky/props/${file}`);
@@ -74,6 +84,6 @@ if (process.argv[1].endsWith('relics.mjs')) {
   const dst = 'native/bastion/out/data/';
   destination(dst);
   Object.assign(geom, JSON.parse(read(`${dst}geometry.json`)));
-  await relics();
+  await relics(dst);
   write(`${dst}geometry.json`, JSON.stringify(geom));
 }

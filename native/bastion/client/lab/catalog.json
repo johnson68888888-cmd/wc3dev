@@ -2185,22 +2185,22 @@
        {
         "name": "烬羽弹",
         "note": "羽形火弹，连续命中叠「余烬」，五层引爆",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "烬羽火墙",
         "note": "横扫出一道持续灼烧的火墙",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "焚风",
         "note": "火浪向前推开，掀退敌人",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "焚天折翼",
         "note": "两道火墙像双翼向中间合拢，交线炸起火柱",
-        "missing": true
+        "slot": 2
        }
       ]
      },
@@ -2211,22 +2211,22 @@
        {
         "name": "冰锥",
         "note": "冰锥命中挂霜印",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "冻土",
         "note": "冰面沿前排蔓延，冻住并挂印",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "冰棱",
         "note": "冰枪从带印的敌人脚下刺出",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "白昼冰葬",
         "note": "冰壁层层合拢封住敌群，再从里向外崩碎",
-        "missing": true
+        "slot": 2
        }
       ]
      },
@@ -2237,22 +2237,22 @@
        {
         "name": "沉步重拳",
         "note": "踏步直拳，拳风震退身前敌人",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "星律截断",
         "note": "石板展开成截面，拦下飞弹并蓄能",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "裁决推进",
         "note": "石板在前，一路把敌人推出去",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "天穹裁庭",
         "note": "五面折光墙升空列阵，把蓄能沿盾面齐射",
-        "missing": true
+        "slot": 2
        }
       ]
      },
@@ -2263,22 +2263,22 @@
        {
         "name": "引雷指",
         "note": "指尖落雷；命中强敌叠「引雷印」",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "锁霆",
         "note": "雷笼锁住最强的敌人，并叠满雷印",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "穿云判决",
         "note": "两道雷光交叉贯穿，僵直普通敌人",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "万钧归一",
         "note": "收拢所有雷印，合成一记粗重落雷",
-        "missing": true
+        "slot": 2
        }
       ]
      },
@@ -2289,22 +2289,22 @@
        {
         "name": "黑白丝线",
         "note": "双手射出丝线；每施展三次技能，下一次由幻影再补一轮",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "双生镜影",
         "note": "面具放出两名分身，持续 12 秒，各有 40% 伤害",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "异界征召",
         "note": "召来两名精英的投影，协战 15 秒",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "万象归阵",
         "note": "黑白裂隙把附近友军召回身边，恢复 25% 生命并获得护盾",
-        "missing": true
+        "slot": 2
        }
       ]
      }
@@ -2320,12 +2320,12 @@
        {
         "name": "火弹",
         "note": "火弹引燃，留下短时灼烧",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "震地火环",
         "note": "法杖顿地，火环荡开；踩中霜印触发蒸汽冲击",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -2336,12 +2336,12 @@
        {
         "name": "雷链",
         "note": "短链在三名敌人间跳跃，霜印优先",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "引雷",
         "note": "举杖引雷入杖，再劈向目标",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -2352,12 +2352,12 @@
        {
         "name": "冰矢",
         "note": "冰矢减速并挂霜印",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "霜扇",
         "note": "扇形寒流，全部挂霜印",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -2368,12 +2368,12 @@
        {
         "name": "点杀",
         "note": "拉满弓弦，箭从弦上离开",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "跪射贯星",
         "note": "单膝跪地长蓄力，一箭贯穿整排",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -2384,12 +2384,12 @@
        {
         "name": "冲拳",
         "note": "弓步冲拳",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "沉肩扛线",
         "note": "双臂撑开护罩，替身边友军挡下伤害",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -2400,12 +2400,12 @@
        {
         "name": "晨祷",
         "note": "光带流进伤势最重的友军；无人受伤就待机",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "圣歌",
         "note": "翻开经卷，同时治疗多名友军",
-        "missing": true
+        "slot": 0
        }
       ]
      }

@@ -179,7 +179,7 @@ pub fn drake(s: &mut Storm, b: &Wearer) {
 /// 0..1 how hard the titan's furnace is blown right now.
 fn draught(s: &Storm, b: &Wearer) -> f32 {
     if b.walking() {
-        let at = b.pose.0 as f32 + b.pose.2;
+        let at = b.fig.pose.0 as f32 + b.fig.pose.2;
         return (-((at / 19. * 4.) % 1.) * 4.).exp();
     }
     match b.clip().and_then(|c| c.hits.last().copied()) {

@@ -319,7 +319,7 @@ impl BastionSim {
     fn blaze(&mut self, back: f32, dt: f32, focus: Vector2, eye: Vector3) -> bool {
         let Some(l) = &self.live else { return false };
         let scene = l.frame.scene();
-        if scene.stage.quiet() && !self.storm.field.alive {
+        if scene.stage.quiet() && scene.court.quiet() && !self.storm.field.alive {
             return false;
         }
         self.storm.begin(eye.to_array(), focus.x, focus.y, dt);
@@ -342,8 +342,13 @@ impl BastionSim {
             &s.walls[1],
             &s.gobs,
         ];
-        let kind = kind as usize;
-        list.get(kind).copied().unwrap_or_else(|| &s.relics[kind - list.len()]).as_flattened().into()
+        let all = list.into_iter().chain(&s.relics).chain(s.loom.lists());
+        all.into_iter().nth(kind as usize).unwrap().as_flattened().into()
+    }
+    /// Walls of light: 40 numbers each (deeds/show/arcane/walls.rs).
+    #[func]
+    fn wards(&self) -> PackedFloat32Array {
+        self.storm.court.walls.as_flattened().into()
     }
     /// Night, chasm, glass, pit: eight numbers each. Then the little sun.
     #[func]

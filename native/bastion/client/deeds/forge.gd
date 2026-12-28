@@ -1,4 +1,4 @@
-# The light, smoke and wreckage of the sky forge. The simulation library places every stroke.
+# The light, smoke and wreckage of the sky forge and of the arcane court. The simulation library places every stroke.
 extends "res://deeds/canvas.gd"
 const CARD=preload("res://deeds/card.gdshader")
 const FORCE=preload("res://deeds/force.gdshader")
@@ -16,12 +16,17 @@ const RELICS=[
  ["crustSlab",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.2,2.6),0.],
  ["crustBlock",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.8,1.8,3.8),0.],
 ]
+const SPELL=preload("res://deeds/spell.gdshader")
+# Which card lies over which: glints, rifts, frost, cracks, flames, beds of fire, columns of heat.
+const SPELLS=[9,7,2,2,5,5,3]
+const WARES=["W02","W05","W10","W11"]
 const HEAVEN=preload("res://deeds/heaven.gdshader")
 const MELT=preload("res://deeds/melt.gdshader")
 # Night, chasm, glass, pit: metres across, and which lies over which.
 const FLOORS=[[40,2],[46,2],[46,2],[46,2]]
 var floors:Array[MeshInstance3D]=[]
 var star:=MeshInstance3D.new()
+var domes:Array[MeshInstance3D]=[]
 
 func land()->void:
  if ready_:relief(grounded())
@@ -95,8 +100,71 @@ func build()->void:
  var claw:=ink(preload("res://deeds/ghost.gdshader"),6)
  claw.set_shader_parameter("paint",world.picture("starClaw"))
  layer(world.mesh_for("starClaw"),claw)
+ court()
  sheet(preload("res://deeds/scorch.gdshader"))
  relief(grounded())
+
+func court()->void:
+ for i in SPELLS.size():
+  var m:=ink(SPELL,SPELLS[i])
+  m.set_shader_parameter("kind",i)
+  layer(QuadMesh.new(),m)
+ var ice:=ShaderMaterial.new()
+ ice.shader=preload("res://deeds/ice.gdshader")
+ for key in ["iceShard","iceSpire","starCrystal"]:layer(world.mesh_for(key),ice,true)
+ var page:=ShaderMaterial.new()
+ page.shader=preload("res://deeds/leaf.gdshader")
+ layer(leaf(),page,true)
+ for key in WARES:
+  var m:=ShaderMaterial.new()
+  m.shader=preload("res://deeds/ware.gdshader")
+  for slot in [["paint",""],["surface_map","-orm"],["bumps","-n"]]:m.set_shader_parameter(slot[0],world.picture(key+slot[1]))
+  layer(world.mesh_for(key),m,true)
+ var half:=SphereMesh.new()
+ half.radius=1.
+ half.height=1.
+ half.is_hemisphere=true
+ half.radial_segments=72
+ half.rings=30
+ for i in 6:
+  var d:=MeshInstance3D.new()
+  d.mesh=half
+  d.material_override=ink(preload("res://deeds/ward.gdshader"),8)
+  place(d)
+  domes.append(d)
+
+# Paper that bends a little across its width.
+func leaf()->ArrayMesh:
+ var s:=PlaneMesh.new()
+ s.orientation=PlaneMesh.FACE_Z
+ s.size=Vector2(.72,1.)
+ s.subdivide_width=5
+ var data:=s.get_mesh_arrays()
+ var at:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+ var up:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+ for i in at.size():
+  at[i].z=cos(at[i].x*4.)*.09
+  up[i]=Vector3(sin(at[i].x*4.)*.36,0.,1.).normalized()
+ data[Mesh.ARRAY_VERTEX]=at
+ data[Mesh.ARRAY_NORMAL]=up
+ var out:=ArrayMesh.new()
+ out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+ return out
+
+func shields(row:PackedFloat32Array)->void:
+ for i in domes.size():
+  var d:=domes[i]
+  var j:=i*40
+  d.visible=j<row.size() and row[j+6]>0.
+  if not d.visible:continue
+  d.position=Vector3(row[j],row[j+1],row[j+2])
+  d.scale=Vector3.ONE*row[j+3]
+  var m:ShaderMaterial=d.material_override
+  m.set_shader_parameter("life",Vector3(row[j+4],row[j+5],row[j+6]))
+  m.set_shader_parameter("hue",Vector3(.75,.5,1.9))
+  var dents:=PackedVector4Array()
+  for k in 8:dents.append(Vector4(row[j+8+k*4],row[j+9+k*4],row[j+10+k*4],row[j+11+k*4]))
+  m.set_shader_parameter("dents",dents)
 
 func place(node:MeshInstance3D)->void:
  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -125,7 +193,7 @@ func present(back:float,dt:float)->void:
  if not world.sim.blaze(back,dt,world.focus,eye):
   if shown:
    for node in layers:node.hide()
-   for node in floors:node.hide()
+   for node in floors+domes:node.hide()
    star.hide()
    ground.hide()
    shown=false
@@ -135,6 +203,7 @@ func present(back:float,dt:float)->void:
  tick(back)
  for i in layers.size():world.upload(layers[i],world.sim.embers(i))
  skies(world.sim.heavens())
+ shields(world.sim.wards())
  remember(world.sim.scorch_map())
  var hit:Vector3=world.sim.blaze_jolt()
  if hit.z>.012:world.jolt(Vector2(hit.x,hit.y),minf(.75,hit.z)*1.4)

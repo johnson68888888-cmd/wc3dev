@@ -31,9 +31,7 @@ pub struct Wearer<'a> {
     st: &'a Stance,
     m: &'a Machine,
     rules: &'a Forge,
-    rig: Option<&'a Rig>,
-    /// Between which two poses it stands, and how far.
-    pose: (usize, usize, f32),
+    fig: Figure<'a>,
     p: P3,
     /// Seconds into its move.
     t: f32,
@@ -47,38 +45,22 @@ const PALM: usize = 8;
 impl<'a> Wearer<'a> {
     fn new(st: &'a Stance, r: &'a Forge, rigs: &'a BTreeMap<u16, Rig>, lag: f32) -> Option<Self> {
         let back = lag / DT;
-        let row = &st.row;
-        // The same walk between two steps as the shader of the bodies takes.
-        let pace = (row[15] / 512.).floor() / 16.;
-        let first = (row[12] / 20.).floor() * 20.;
-        let mut key = row[12] - pace * back;
-        if key < first && row[12] < 80. {
-            key = if first == 0. || first == 60. { key + 19. } else { first }
-        }
-        let low = key.max(0.).floor();
+        let fig = Figure::new(&st.row, rigs.get(&(st.k.index() as u16)), back);
         Some(Self {
             st,
             m: r.machine(st.k)?,
             rules: r,
-            rig: rigs.get(&(st.k.index() as u16)),
-            pose: (low as usize, key.max(0.).ceil() as usize, key.max(0.) - low),
-            p: [row[3] + back * row[13], row[7], row[11] + back * row[14]],
+            p: fig.p,
+            fig,
             t: if st.fell < 0. { (st.t - lag).max(0.) } else { (st.fell - lag).max(0.) },
         })
     }
     fn has(&self, name: &str) -> bool {
-        self.rig.is_some_and(|r| r.names.iter().any(|n| n == name))
+        self.fig.has(name)
     }
     /// Where a point of its body is.
     fn on(&self, name: &str) -> P3 {
-        let spot = self.rig.and_then(|r| {
-            let i = r.names.iter().position(|n| n == name)?;
-            let n = r.names.len();
-            Some(part(*r.rows.get(self.pose.0 * n + i)?, *r.rows.get(self.pose.1 * n + i)?, self.pose.2))
-        });
-        let [x, y, z] = spot.unwrap_or([0., self.m.high * 0.5, 0.]);
-        let w = &self.st.row;
-        [self.p[0] + w[0] * x + w[2] * z, self.p[1] + w[5] * y, self.p[2] + w[8] * x + w[10] * z]
+        self.fig.on(name).unwrap_or([self.p[0], self.p[1] + self.st.row[5] * self.m.high * 0.5, self.p[2]])
     }
     fn clip(&self) -> Option<&'a Clip> {
         self.st.act.map(|a| self.m.clip(a))

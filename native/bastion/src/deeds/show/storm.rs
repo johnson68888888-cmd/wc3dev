@@ -94,12 +94,87 @@ pub struct Storm {
     /// Where the light clings to each body, pose by pose, by unit kind.
     pub rigs: std::collections::BTreeMap<u16, Rig>,
     pub memory: super::forge::Memory,
+    pub loom: super::loom::Loom,
+    pub court: super::arcane::Memory,
+    /// Seconds since the last picture, and the hardest blow since then: x, z, power.
+    pub dt: f32,
+    pub jolt: [f32; 3],
 }
 /// Named points of one body: `rows` holds all of them for the first pose, then for the second.
 #[derive(Default)]
 pub struct Rig {
     pub names: Vec<String>,
     pub rows: Vec<P3>,
+}
+/// A body at the moment that is drawn: where it stands, and between which two of its baked poses.
+pub struct Figure<'a> {
+    rig: Option<&'a Rig>,
+    pub pose: (usize, usize, f32),
+    row: &'a [f32; 16],
+    pub p: P3,
+}
+impl<'a> Figure<'a> {
+    /// The same walk between two steps as the shader of the bodies takes, `back` steps before `row` was written.
+    pub fn new(row: &'a [f32; 16], rig: Option<&'a Rig>, back: f32) -> Self {
+        let pace = (row[15] / 512.).floor() / 16.;
+        let first = (row[12] / 20.).floor() * 20.;
+        let mut key = row[12] - pace * back;
+        if key < first && row[12] < 80. {
+            key = if first == 0. || first == 60. { key + 19. } else { first }
+        }
+        let low = key.max(0.).floor();
+        Self {
+            rig,
+            pose: (low as usize, key.max(0.).ceil() as usize, key.max(0.) - low),
+            row,
+            p: [row[3] + back * row[13], row[7], row[11] + back * row[14]],
+        }
+    }
+    pub fn has(&self, name: &str) -> bool {
+        self.rig.is_some_and(|r| r.names.iter().any(|n| n == name))
+    }
+    fn point(&self, i: usize) -> Option<P3> {
+        let r = self.rig?;
+        let n = r.names.len();
+        let [x, y, z] = part(*r.rows.get(self.pose.0 * n + i)?, *r.rows.get(self.pose.1 * n + i)?, self.pose.2);
+        let w = self.row;
+        Some([self.p[0] + w[0] * x + w[2] * z, self.p[1] + w[5] * y, self.p[2] + w[8] * x + w[10] * z])
+    }
+    /// Where a named point of the body is.
+    pub fn on(&self, name: &str) -> Option<P3> {
+        self.point(self.rig?.names.iter().position(|n| n == name)?)
+    }
+    /// All points of one set: `hem0`, `hem1` and so on.
+    pub fn set(&self, name: &str) -> Vec<P3> {
+        let Some(r) = self.rig else { return vec![] };
+        let own =
+            |n: &String| n.strip_prefix(name).is_some_and(|k| !k.is_empty() && k.bytes().all(|b| b.is_ascii_digit()));
+        (0..r.names.len()).filter(|&i| own(&r.names[i])).filter_map(|i| self.point(i)).collect()
+    }
+}
+/// Three axes of `size`, rolled, then pitched, then turned.
+pub fn spun(size: P3, yaw: f32, pitch: f32, roll: f32) -> [P3; 3] {
+    let ((sy, cy), (sx, cx), (sz, cz)) = (yaw.sin_cos(), pitch.sin_cos(), roll.sin_cos());
+    let turn = |v: P3| {
+        let a = [v[0] * cz - v[1] * sz, v[0] * sz + v[1] * cz, v[2]];
+        let b = [a[0], a[1] * cx - a[2] * sx, a[1] * sx + a[2] * cx];
+        [b[0] * cy + b[2] * sy, b[1], -b[0] * sy + b[2] * cy]
+    };
+    [[size[0], 0., 0.], [0., size[1], 0.], [0., 0., size[2]]].map(turn)
+}
+/// A piece with its middle at `p`, its length along `dir`, turned `spin` about it.
+pub fn aligned(p: P3, dir: P3, spin: f32, long: f32, wide: f32, own: [f32; 4]) -> [f32; 16] {
+    let y = unit(dir);
+    // The shortest turn that brings up to `y`.
+    let k = 1. + y[1];
+    let (x, z) = if k < 1e-4 {
+        ([1., 0., 0.], [0., 0., -1.])
+    } else {
+        ([1. - y[0] * y[0] / k, -y[0], -y[0] * y[2] / k], [-y[0] * y[2] / k, -y[2], 1. - y[2] * y[2] / k])
+    };
+    let (s, c) = spin.sin_cos();
+    let (a, b) = (add(mul(x, c), mul(z, -s)), add(mul(x, s), mul(z, c)));
+    place(p, mul(a, wide), mul(y, long), mul(b, wide), own)
 }
 pub fn add(a: P3, b: P3) -> P3 {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
@@ -133,7 +208,7 @@ pub fn out3(k: f32) -> f32 {
 pub fn way(t: f32, a: f32, b: f32) -> f32 {
     sat((t - a) / (b - a))
 }
-fn card(p: P3, wide: f32, dir: P3, long: f32, seed: f32, tint: Hue, u: f32) -> [f32; 16] {
+pub fn card(p: P3, wide: f32, dir: P3, long: f32, seed: f32, tint: Hue, u: f32) -> [f32; 16] {
     [p[0], p[1], p[2], wide, dir[0], dir[1], dir[2], long, seed, 0., 0., 0., tint[0], tint[1], tint[2], u]
 }
 impl Storm {
@@ -155,6 +230,9 @@ impl Storm {
         }
         self.relics.iter_mut().chain(&mut self.walls).for_each(Vec::clear);
         self.gobs.clear();
+        self.loom.clear();
+        self.dt = dt;
+        self.jolt = [0.; 3];
         self.sheets = Default::default();
         self.sun = Sun::default();
         self.last = None
@@ -374,14 +452,7 @@ impl Storm {
         if size[0] <= 0.01 {
             return;
         }
-        let ((sy, cy), (sx, cx), (sz, cz)) = (yaw.sin_cos(), pitch.sin_cos(), roll.sin_cos());
-        // Rz, then Rx, then Ry.
-        let turn = |v: P3| {
-            let a = [v[0] * cz - v[1] * sz, v[0] * sz + v[1] * cz, v[2]];
-            let b = [a[0], a[1] * cx - a[2] * sx, a[1] * sx + a[2] * cx];
-            [b[0] * cy + b[2] * sy, b[1], -b[0] * sy + b[2] * cy]
-        };
-        let [x, y, z] = [[size[0], 0., 0.], [0., size[1], 0.], [0., 0., size[2]]].map(turn);
+        let [x, y, z] = spun(size, yaw, pitch, roll);
         self.piece(kind, place(p, x, y, z, [heat, 0., 0., 0.]))
     }
     /// A solid piece with its middle at `p`, its length along `dir`, turned `spin` about it.
@@ -390,17 +461,7 @@ impl Storm {
         if long < 0.02 || wide < 0.02 {
             return;
         }
-        let y = unit(dir);
-        // The shortest turn that brings up to `y`.
-        let k = 1. + y[1];
-        let (x, z) = if k < 1e-4 {
-            ([1., 0., 0.], [0., 0., -1.])
-        } else {
-            ([1. - y[0] * y[0] / k, -y[0], -y[0] * y[2] / k], [-y[0] * y[2] / k, -y[2], 1. - y[2] * y[2] / k])
-        };
-        let (s, c) = spin.sin_cos();
-        let (a, b) = (add(mul(x, c), mul(z, -s)), add(mul(x, s), mul(z, c)));
-        self.piece(kind, place(p, mul(a, wide), mul(y, long), mul(b, wide), [heat, 0., 0., 0.]))
+        self.piece(kind, aligned(p, dir, spin, long, wide, [heat, 0., 0., 0.]))
     }
     /// A solid piece looking along `fwd` with its top towards `up`.
     pub fn pose(&mut self, kind: Relic, p: P3, fwd: P3, up: P3, size: f32, heat: f32) {

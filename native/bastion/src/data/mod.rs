@@ -93,7 +93,9 @@ impl Catalog {
     ) -> [f32; 3] {
         let lag = back * crate::model::DT;
         s.time = scene.step as f32 * crate::model::DT - lag;
-        crate::deeds::show::forge::draw(s, &scene.stage, scene.step, &self.rules.sky, lag, dt)
+        let felt = crate::deeds::show::forge::draw(s, &scene.stage, scene.step, &self.rules.sky, lag, dt);
+        crate::deeds::show::arcane::draw(s, &scene.court, scene.step, &self.rules.arcane, lag);
+        if s.jolt[2] > felt[2] { s.jolt } else { felt }
     }
     /// The same rules with one more battlefield, listed last.
     pub fn settle(mut self, land: Arc<Land>) -> Result<Self, String> {

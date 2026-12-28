@@ -21,10 +21,12 @@ func run(host,path:String)->void:
  var args:=OS.get_cmdline_user_args()
  var pages:=[]
  var who:=[]
+ var sets:=[]
  # Seconds of a move at which it is looked at.
  var beats:=[]
  for a in args:
   if a.begins_with("who="):who=Array(a.trim_prefix("who=").split(","))
+  if a.begins_with("set="):sets=Array(a.trim_prefix("set=").split(","))
   if a.begins_with("at="):beats=Array(a.trim_prefix("at=").split(",")).map(func(v):return float(v))
   if a.begins_with("page="):pages=Array(a.trim_prefix("page=").split(","))
  while game.lab==null or game.mode!="battle":await get_tree().process_frame
@@ -34,6 +36,7 @@ func run(host,path:String)->void:
  for p in lab.book.size():
   if not pages.is_empty() and lab.book[p].id not in pages:continue
   for g in lab.book[p].groups.size():
+   if not sets.is_empty() and str(g) not in sets:continue
    for i in lab.book[p].groups[g].items.size():
     var d:Dictionary=lab.book[p].groups[g].items[i]
     if d.has("missing") or not who.is_empty() and str(i) not in who:continue

@@ -79,7 +79,7 @@ for (const key of ['basalt', 'schist', 'iceSpire']) {
   emit(key, rock.parts[0], null, 0);
   texture(`ground/${key}/BaseColor-0.webp`, key, 256);
 }
-await relics();
+await relics(dst);
 for (const prop of ['arch', 'crown', 'creeper', 'spire']) {
   const key = `stag-thorn-${prop}`;
   const m = await getModel(`thornwood/props/${key}`);

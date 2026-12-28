@@ -1,4 +1,5 @@
 // Sample along with the vertex stream so cuts, scrubbing and half speed use the identical pose.
+import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
 
 const vents = [
@@ -56,8 +57,56 @@ const SKY = {
     ...pair('hand', 'Hand', 0.3, -0.4, 0),
   },
 };
+/** Points the court's elements cling to, in the metres of the body at rest. */
+const SPOTS = JSON.parse(read('games/bastion3d/src/data/arcane-spots.json', 'utf8'));
+/** On the weapon in its hand: which, how far up its haft, and how far the way it strikes. */
+const HAFT = {
+  F1: { staff: ['W01', 1.55, 0] },
+  E01S: { staff: ['W03', 1.2, 0] },
+  E02R: { staff: ['W04', 1.2, 0] },
+  U01: { staff: ['W06', 0.75, 0] },
+  U02: { staff: ['W07', 0.75, 0] },
+  U03: { staff: ['W08', 0.75, 0] },
+  U04: { limb0: ['W09', 0.72, -0.02], limb1: ['W09', -0.72, -0.02], nock: ['W09', 0, 0.75] },
+};
+const JOINTS = {
+  handR: 'HandR',
+  handL: 'HandL',
+  draw: 'Index2L',
+  armL: 'ArmL',
+  armR: 'ArmR',
+  fingerL: 'Mid2L',
+  fingerR: 'Mid2R',
+  clavL: 'ClavL',
+  clavR: 'ClavR',
+};
+/** Every named point of one of the court: its joints, its weapon, and the places on its clothes. */
+function court(id, root) {
+  const own = {};
+  for (const [name, bone] of Object.entries(JOINTS)) if (root.getObjectByName(bone)) own[name] = [bone, 0, 0, 0];
+  const props = [];
+  root.traverse((o) => props.push(...(o.userData.props ?? [])));
+  for (const [name, [gear, up, out]] of Object.entries(HAFT[id] ?? {})) {
+    const p = props.find((q) => q.id === gear);
+    const along = new T.Vector3(...p.along).normalize();
+    const front = new T.Vector3(...p.strike);
+    front.addScaledVector(along, -front.dot(along)).normalize();
+    const at = new T.Vector3(...p.at).addScaledVector(along, up).addScaledVector(front, out);
+    own[name] = [p.bone, ...at.toArray()];
+  }
+  for (const [set, points] of Object.entries(SPOTS[id] ?? {}))
+    for (const [k, [bone, ...p]] of points.entries()) {
+      const at = root.getObjectByName(bone).worldToLocal(root.localToWorld(new T.Vector3(...p)));
+      own[`${set}${k}`] = [bone, ...at.toArray()];
+    }
+  return own;
+}
+const pointsOf = (u, root) => {
+  const [house, id] = u.url.split('/');
+  return house === 'arcane' ? court(id, root) : SKY[id];
+};
 /** The names of those points, in the order they are baked. */
-export const socketNames = (u) => Object.keys(SKY[u.url.replace('sky/', '')] ?? {});
+export const socketNames = (u, model) => Object.keys(pointsOf(u, model.scene) ?? {});
 function bind(root, name, point) {
   const node = root.getObjectByName(name);
   if (!node) throw Error(`Missing ${name}`);
@@ -80,6 +129,6 @@ export function sockets(u, model) {
     handles.push(bind(root, 'HeartCore', new T.Vector3()));
     return handles;
   }
-  const own = SKY[u.url.replace('sky/', '')];
+  const own = pointsOf(u, root);
   return own ? Object.values(own).map(([name, ...p]) => bind(root, name, new T.Vector3(...p))) : null;
 }

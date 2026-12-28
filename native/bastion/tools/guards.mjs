@@ -127,7 +127,7 @@ async function rig(u, stag, dst, fighter) {
   }
   m.anchors = sockets(u, m);
   bake(u.key, m.parts[0], m);
-  const names = socketNames(u);
+  const names = m.anchors ? socketNames(u, m) : [];
   if (names.length) geom[u.key].sockets = names;
   m.anchors = null;
   skin(u.url, u.key, dst);

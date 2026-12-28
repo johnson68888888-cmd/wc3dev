@@ -113,6 +113,13 @@ pub struct Stage {
     /// Who carries frost, and who the arbiter's seals: place, height, how wide, how many.
     pub frost: Vec<(P, f32, f32)>,
     pub seals: Vec<(P, f32, f32, u32)>,
+    /// Who carries embers: place, height, how many.
+    pub embers: Vec<(P, f32, u32)>,
+}
+impl Stage {
+    pub fn quiet(&self) -> bool {
+        self.stances.is_empty() && self.notes.is_empty() && self.shots.is_empty() && self.strips.is_empty()
+    }
 }
 impl Mage {
     fn new(id: u32, kin: &Kin) -> Self {
@@ -182,6 +189,7 @@ impl State {
         out.bodies.clear();
         out.frost.clear();
         out.seals.clear();
+        out.embers.clear();
         out.stances.clear();
         if w.fresh() {
             return;
@@ -208,6 +216,12 @@ impl State {
                 && *until > self.step
             {
                 out.seals.push((u.pos, d.height, d.body, *n))
+            }
+            if let Some((n, until)) = w.embers.get(&u.id)
+                && u.alive()
+                && *until > self.step
+            {
+                out.embers.push((u.pos, d.height, *n))
             }
             if r.arcane.mage(u.k).is_none() {
                 continue;
