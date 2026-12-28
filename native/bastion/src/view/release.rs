@@ -8,6 +8,12 @@ const CLOSE: f32 = 2.2;
 /// For the shader of the shots.
 const HOLY: f32 = -2.;
 const EMBER: f32 = -3.;
+/// Heavy loads: the great bolt of the ballista, a hewn stone, a burning one, an iron shell and a splinter of ice.
+const SPEAR: f32 = -4.;
+const STONE: f32 = -5.;
+const PYRE: f32 = -6.;
+const SHELL: f32 = -7.;
+const ICE: f32 = -8.;
 fn point(k: UnitKind) -> Option<[f32; 3]> {
     Some(match k {
         UnitKind::RANGER => [-0.16, 1.513, 0.63],
@@ -31,6 +37,12 @@ pub fn look(m: &Missile) -> f32 {
         Projectile::Arrow => 0.,
         Projectile::Unit(UnitKind::PRIEST) => HOLY,
         Projectile::Unit(k) if UnitKind::BASE.get(k.index()) == Some(&"core:hire-ivory-priestess") => EMBER,
+        Projectile::Tower if m.splash > 4. => STONE,
+        Projectile::Tower if m.splash > 0. => SPEAR,
+        Projectile::Incendiary | Projectile::Flame | Projectile::Unit(UnitKind::FIREBEARER) => PYRE,
+        Projectile::Mortar | Projectile::Unit(UnitKind::MORTAR) => SHELL,
+        Projectile::Unit(k) if UnitKind::BASE.get(k.index()) == Some(&"core:hire-dwarf-mortar") => SHELL,
+        Projectile::Frost | Projectile::DeepFrost => ICE,
         k => k.visual() as f32,
     }
 }

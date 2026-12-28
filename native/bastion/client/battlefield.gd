@@ -340,6 +340,7 @@ func animate(back:float)->void:
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
  for node in fx:node.material_override.set_shader_parameter("backtime",back)
+ fx[0].material_override.set_shader_parameter("sun",field.sun.global_basis.z)
  watch.shine(back)
 
 func load_land(meta)->void:

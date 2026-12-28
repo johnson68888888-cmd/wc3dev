@@ -2,14 +2,19 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 #include "res://hero/grain.gdshaderinc"
+#include "res://loads.gdshaderinc"
 uniform float backtime = 0.;
 varying flat vec4 data;
 varying flat float seed;
 // Metres of the drawn length, and metres flown since the weapon.
 varying flat float reach;
 varying flat float flown;
+// Which heavy load it is, -1 for none, and its place on the quad in metres.
+varying flat int cargo;
+varying vec2 metre;
 void vertex() {
  data = INSTANCE_CUSTOM;
+ cargo = data.y >= 0. && data.w < -3.5 ? int(-data.w - 3.5) : -1;
  // Column one is the way back to the last step. A burst stays where it is.
  vec3 centre = MODEL_MATRIX[3].xyz;
  if (data.y >= 0.) centre += MODEL_MATRIX[0].xyz * backtime;
@@ -40,7 +45,18 @@ void vertex() {
   flown = max(0., data.z - length(MODEL_MATRIX[0].xyz) * backtime);
   // A shot loosed this very step is still on the string, not sticking out behind the archer.
   if (dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz) < .0001) wide = 0.;
-  p = centre + ray * (q.x - .34) * tail + cross_ray * q.y * wide;
+  if (cargo >= 0) {
+   // Square to the eye, so that a round body stays round from every side.
+   vec3 eye = normalize(CAMERA_POSITION_WORLD - centre);
+   ahead = normalize(ray - eye * dot(ray, eye) + vec3(.0001));
+   aside = cross(eye, ahead);
+   near_ = eye;
+   // From afar it is drawn a little larger, or it would be lost.
+   float grow = max(1., far * .017);
+   metre = vec2((q.x - .3) * 3.6, q.y * 1.1);
+   if (dot(past, past) < .0001) grow = 0.;
+   p = centre + (ahead * metre.x + aside * metre.y) * grow;
+  } else p = centre + ray * (q.x - .34) * tail + cross_ray * q.y * wide;
  }
  POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.);
 }
@@ -59,6 +75,10 @@ void fragment() {
   float opacity = clamp(fire + smoke * (1. - fire), 0., 1.) * (1. - smoothstep(.82, 1., r));
   ALBEDO = mix(vec3(.045,.037,.032) * (.6 + coarse), heat(body * .5 + (fine - .5) * 1.1 + .2 - t * .45) * .72, fire);
   ALPHA = opacity * (1. - smoothstep(.7, 1., t));
+ } else if (cargo >= 0) {
+  vec4 c = load(metre, flown, data.x * 7., cargo, max(fwidth(metre.y), .004));
+  ALBEDO = c.rgb;
+  ALPHA = c.a * (metre.x < -.3 ? smoothstep(0., .3, flown + .3 + metre.x) : 1.);
  } else {
   float along = UV.x;
   float across = abs(q.y);

@@ -1,5 +1,6 @@
 # A tour through the laboratory. "all" shows every model that has been brought over, "acts" the moves of the page's names.
 extends Node
+const GUNS=["core:tower","core:frost","core:ballista","core:catapult","core:spike"]
 const SPIRES=["core:arcane-well","core:frost-obelisk","core:storm-obelisk","core:ember-obelisk","core:arcane-lance","core:arcane-barrier","core:doom-obelisk"]
 const FORGE=["mech-cannon","storm-gun","sabot-gun","rocket-rack","thunder-spire","chain-spire","rail-lance","rain-battery","siege-launcher","dragon-wrath","steam-plant","storm-reactor","repair-station","overloader","shock-pylon","aegis-spire"]
 var game
@@ -89,8 +90,14 @@ func run(host,path:String)->void:
      for b in beats if beats.size() else [2.]:
       while world_time()-start<b:await get_tree().process_frame
       await shot("%s-move1-%03d"%[id,int(b*100)])
-    # A tower of the court goes on casting by itself.
-    if args.has("acts") and d.has("site") and "core:"+str(d.site).trim_prefix("core:") in SPIRES+FORGE.map(func(k):return "core:"+k):
+    # A tower fires by itself. The shot is counted from the moment the first missile is in the air.
+    var gun:String="core:"+str(d.get("site","")).trim_prefix("core:")
+    if args.has("acts") and gun in GUNS:
+     for flying in [false,true]:
+      for tries in 900:
+       if game.world.fx[0].visible==flying:break
+       await get_tree().process_frame
+    if args.has("acts") and (gun in GUNS or gun in SPIRES+FORGE.map(func(k):return "core:"+k)):
      var stood:float=world_time()
      for b in beats:
       while world_time()-stood<b:await get_tree().process_frame
