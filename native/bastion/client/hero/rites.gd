@@ -4,8 +4,8 @@ extends "res://skills/pool.gd"
 const Impact=preload("res://skills/impact.gd")
 const Debris=preload("res://skills/debris.gd")
 const Bolt=preload("res://skills/leader.gd")
-const Stroke=preload("res://skills/return_stroke.gd")
 const Wake=preload("res://skills/wake.gd")
+const Cold=preload("res://hero/frost/frost.gd")
 const UP=Vector3.UP
 const SUN=Impact.SUN
 const ICE=Impact.ICE
@@ -23,6 +23,7 @@ const TURN=.21
 const FLIGHT=.16
 const RUSH=.2
 const INK=1.15
+var cold:=Cold.new()
 
 func prepare(host)->void:
  sea=false
@@ -41,6 +42,7 @@ func prepare(host)->void:
    var mat:ShaderMaterial=batches[name_of].material_override
    mat.set_shader_parameter("warm",true)
    mat.set_shader_parameter("duration",Book.ROWS.rain.volley)
+ cold.setup(self)
 
 ## Draws the effect if it is one of the heroes'. `at` is where its hero stands now.
 func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
@@ -48,6 +50,7 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  salt=posmod(int(e.id)*37,65521)
  tint=Color.WHITE
  distant=world.cam.position.distance_to(q)>39.
+ if cold.draw(self,e,p,q,t,life,at):return true
  match e.key:
   "focus":focus(int(r),p,q,t,life)
   "pierce":pierce(p,q,r,t)
@@ -67,18 +70,8 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
    Impact.radial(self,at,r*.8,r*.34,t,SUN,.42,salt)
    Impact.spray(self,at,r*.95,r*.4,t,SUN,.6,salt)
   "stormEnd":release(q,r,t)
-  "frostnova":frost(q,r,t)
-  "frostwyrm":
-   frost(q,r,t)
-   tint=FROST
-   Stroke.finale(self,q,r*.92,t-.12,salt,Vector3.RIGHT,Vector3.BACK)
-  "breath":breath(q,r,t)
-  "ghoulBurst":pop(q,r,t,ICE)
-  "frostTip","frostmourne","claw":nick(q,r,t,ICE)
-  "summon":grave(q,r,t)
-  "raiseghoul","dismiss","soul":chill(q,r,t)
   "level","rise":ascend(q,r,t)
-  "ironFront","bloodFront","snowFront":front(e.key,p,q,r,t)
+  "ironFront","bloodFront":front(e.key,p,q,r,t)
   "forgeHit":Impact.radial(self,q+UP*.8,.8,.8,t,ICE if r==3 else SUN,.3,salt)
   "chain":chain(p,q,t,life)
   _:return false
@@ -225,14 +218,6 @@ func pop(q:Vector3,r:float,t:float,kind:int)->void:
  Impact.surge(self,q,r*1.05,r*.42,t,kind,.42,salt)
  if kind==SUN and t<1.18:emit("eruption",q,Basis.from_scale(Vector3.ONE*r*.62),Color(1.,t,salt%511,1.))
 
-## Where a blow with frost on it lands: too frequent for smoke and stones.
-func nick(q:Vector3,r:float,t:float,kind:int)->void:
- var chest:=q+UP*.7
- Impact.radial(self,chest,r*.5,r*.5,t,kind,.34,salt)
- Impact.spray(self,q,r*.7,r*.5,t,kind,.5,salt)
- Impact.smoke(self,q,r*.6,r*.3,t,kind,.62,salt)
- Impact.glow(self,chest,r*.8,r*.7,kind,.9*exp(-t*12.),.7)
-
 ## One turn of a thin blade round `q`. `plane` 0..3 picks its tilt.
 func ring(q:Vector3,r:float,a:float,hue:Color,plane:int,long:=.34,high:=.6)->void:
  var k:=fade(a,long,long+.3)
@@ -321,35 +306,6 @@ func release(q:Vector3,r:float,t:float)->void:
  quake(q,r*1.05,t,.7)
  Impact.radial(self,q,r*1.2,r*.9,t,SUN,.6,salt)
 
-func frost(q:Vector3,r:float,t:float)->void:
- Impact.contact(self,q,r*.72,t,ICE,1.5,salt,1.05,.6)
- Impact.surge(self,q,r*1.12,r*.36,t,ICE,.5,salt)
- Impact.surge(self,q,r*.8,r*.5,t-.06,ICE,.46,salt+7)
- Impact.radial(self,q,r*.9,r*.95,t,ICE,.55,salt+3)
- tint=FROST
- var k:=1.3*fade(t,.05,.55)
- for i in 7:
-  var v:=randoms[(salt+i*11)%randoms.size()]
-  Bolt.strike(self,q+UP*.1,on_ground(q+Vector3(v.x,0.,v.y)*r*(.6+.4*v.z)),r*.006,t,k,salt+i,1.2,true)
- tint=Color.WHITE
-
-func breath(q:Vector3,r:float,t:float)->void:
- var a:=t-.16
- Impact.contact(self,q,r*.8,a,ICE,1.9,salt,.9,.45)
- Impact.surge(self,q,r,r*.36,a,ICE,.5,salt)
- for i in 3:Impact.smoke(self,q,r*(.8+.2*i),r*.4,a-.16*i,ICE,1.5,salt+i*7)
-
-func grave(q:Vector3,r:float,t:float)->void:
- Impact.contact(self,q,r*1.7,t-.08,ARC,1.7,salt,.85,.9)
- Impact.ridge(self,q,r*1.5,t-.05,ICE,1.9,salt,.9)
- Impact.smoke(self,q,r*2.,r*1.4,t,ICE,1.4,salt+3)
-
-func chill(q:Vector3,r:float,t:float)->void:
- Impact.smoke(self,q,r*1.1,r*.6,t,ICE,1.2,salt)
- Impact.spray(self,q,r*.9,r*1.1,t,ICE,1.1,salt)
- Impact.surge(self,q,r,r*.2,t,ARC,.5,salt)
- lamp(q,Impact.LIGHT[ICE],r*2.4,2.4*exp(-3.*t))
-
 func ascend(q:Vector3,r:float,t:float)->void:
  Impact.radial(self,q,r*.5,r*2.,t,SUN,.62,salt)
  for i in 2:Impact.spray(self,q,r*(.6+.4*i),r*(2.3-.7*i),t-.09*i,SUN,1.3,salt+i*7)
@@ -358,7 +314,7 @@ func ascend(q:Vector3,r:float,t:float)->void:
 
 ## The blow of a weapon at its last rank runs outwards at the pace the rules give it.
 func front(key:String,p:Vector3,q:Vector3,start:float,t:float)->void:
- var a:Dictionary=world.rules.stores.awakening[{"ironFront":1,"bloodFront":2,"snowFront":3}[key]]
+ var a:Dictionary=world.rules.stores.awakening[{"ironFront":1,"bloodFront":2}[key]]
  var r:float=a.r
  var reach:=minf(start+t*a.speed,r)
  var way:=Vector3(q.x-p.x,0.,q.z-p.z).normalized()
@@ -378,14 +334,6 @@ func front(key:String,p:Vector3,q:Vector3,start:float,t:float)->void:
    Impact.surge(self,p,r,r*.3,t,SUN,.42,salt)
    Impact.spray(self,p,r,r*.6,t,SUN,.7,salt)
    stones(p,r*.9,t,SUN,30,.8,.9)
-  _:
-   for i in 4:
-    var u:=(i+.7)/4.
-    var lag:float=t-u*r/a.speed
-    var at:=on_ground(p+way*u*r)
-    nick(at,1.4+.5*i,lag,ICE)
-    stones(at,1.2,lag,ICE,10,.7,.8)
-   Impact.surge(self,p,r*.8,r*.2,t,ICE,.42,salt)
 
 func chain(p:Vector3,q:Vector3,t:float,life:float)->void:
  var k:=fade(t,life*.3,life)*1.9

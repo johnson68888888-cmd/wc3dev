@@ -737,6 +737,7 @@ func run(host,path:String)->void:
  if wants("fray"):await fray()
  if wants("five"):await calamities()
  if picks.has("moves"):await moves()
+ if picks.has("knight"):await preload("res://qa/knight.gd").new().run(self)
  if picks.has("pace"):await pace()
  if picks.has("sound"):await sounds()
  if picks.has("country"):await country()
