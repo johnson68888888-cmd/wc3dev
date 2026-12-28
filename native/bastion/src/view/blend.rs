@@ -33,11 +33,21 @@ impl Last {
         Self { seen: step, pose: -1., from: 0., since: 0, long: 0, yaw, old: yaw, walks: false, doubt: 0 }
     }
 }
+/// The bodies come in nearly the same order in every step, so the row of the next one lies just behind the last one's.
+/// The ordered map is asked only when that fails.
 #[derive(Default)]
 pub struct Blend {
-    all: BTreeMap<u32, Last>,
+    rows: Vec<(u32, Last)>,
+    places: BTreeMap<u32, usize>,
+    /// The row used last.
+    at: usize,
+    step: u32,
     everybody: bool,
 }
+/// How many rows of the dead are skipped before the map is asked.
+const SKIP: usize = 4;
+/// A row nobody has touched for longer is begun anew.
+const STALE: u32 = 3;
 /// Past the four common clips a hero's skills have twenty frames each. Others go on in clips of their own length.
 fn clip(pose: f32, hero: bool) -> u32 {
     let n = (pose / 20.) as u32;
@@ -47,16 +57,36 @@ impl Blend {
     pub fn begin(&mut self, bodies: usize, step: u32) {
         self.everybody = bodies <= CROWD;
         // Another match, or one that was wound back.
-        if self.all.values().next().is_some_and(|l| l.seen > step) {
-            self.all.clear()
+        if self.step > step {
+            self.rows.clear();
+            self.places.clear()
         }
-        if self.all.len() > 2 * bodies + 64 {
-            self.all.retain(|_, l| l.seen + 4 >= step)
+        if self.rows.len() > bodies + bodies / 4 + 64 {
+            self.rows.retain(|(_, l)| l.seen + STALE >= step);
+            self.places = self.rows.iter().enumerate().map(|(i, (id, _))| (*id, i)).collect()
+        }
+        (self.at, self.step) = (0, step)
+    }
+    #[inline]
+    fn row(&mut self, id: u32, new: Last) -> &mut Last {
+        if self.rows.get(self.at).is_none_or(|l| l.0 != id) {
+            self.seek(id, new)
+        }
+        &mut self.rows[self.at].1
+    }
+    fn seek(&mut self, id: u32, new: Last) {
+        let next = self.rows.iter().skip(self.at + 1).take(SKIP).position(|l| l.0 == id);
+        self.at = match next {
+            Some(n) => self.at + 1 + n,
+            None => *self.places.entry(id).or_insert_with(|| {
+                self.rows.push((id, new));
+                self.rows.len() - 1
+            }),
         }
     }
     fn last(&mut self, id: u32, yaw: f32, step: u32) -> &mut Last {
-        let l = self.all.entry(id).or_insert(Last::new(step, yaw));
-        if l.seen + 3 < step {
+        let l = self.row(id, Last::new(step, yaw));
+        if l.seen + STALE < step {
             *l = Last::new(step, yaw)
         }
         l
@@ -86,8 +116,9 @@ impl Blend {
     }
     pub fn note(&mut self, id: u32, hero: bool, pose: f32, step: u32, lands: bool) -> f32 {
         let mark = if lands { LANDS } else { 0 };
-        let l = self.all.entry(id).or_insert(Last::new(step, 0.));
-        if l.pose < 0. || !hero && !self.everybody {
+        let everybody = self.everybody;
+        let l = self.row(id, Last::new(step, 0.));
+        if l.pose < 0. || !hero && !everybody {
             (l.pose, l.seen, l.long) = (pose, step, 0);
             return mark as f32 * UNIT;
         }
@@ -153,4 +184,25 @@ fn a_change_of_clip_fades_once_and_a_steady_one_never() {
     // The widest frame of a skill keeps its place in the number.
     b.note(2, true, 139.875, 5, false);
     assert_eq!(read(b.note(2, true, 5., 6, false)), (1119, 3));
+}
+#[test]
+fn every_body_keeps_its_row_when_others_fall_arrive_or_change_places() {
+    let mut b = Blend::default();
+    let mut ids: Vec<u32> = (1..400).collect();
+    let mut poses = BTreeMap::new();
+    for step in 5..60 {
+        b.begin(ids.len(), step);
+        for &id in &ids {
+            assert_eq!(b.last(id, 0., step).pose, *poses.get(&id).unwrap_or(&-1.), "body {id} in step {step}");
+            b.note(id, false, (id * step % 60) as f32, step, false);
+            poses.insert(id, (id * step % 60) as f32);
+        }
+        assert!(b.rows.len() <= ids.len() + ids.len() / 4 + 66);
+        ids.retain(|id| id % 57 != step % 57);
+        ids.extend([1000 + 2 * step, 1001 + 2 * step]);
+        ids.swap(3, step as usize);
+    }
+    // A match that was wound back begins anew.
+    b.begin(ids.len(), 7);
+    assert!(b.rows.is_empty() && b.places.is_empty());
 }

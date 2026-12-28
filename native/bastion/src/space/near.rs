@@ -25,6 +25,8 @@ pub struct Nearby {
     pub sleeping: bool,
     cells: Vec<Cell>,
     order: Vec<u32>,
+    /// The cell each unit was sorted into, wherever it went since.
+    homes: Vec<u32>,
     locations: Vec<u32>,
     contacts: Vec<Contacts>,
     bounds: Vec<target::Bounds>,
@@ -36,6 +38,8 @@ fn bucket(x: f32) -> usize {
 fn cell(p: P) -> usize {
     bucket(p.0) + BIN * bucket(p.1)
 }
+/// The home of the dead.
+const NOWHERE: u32 = u32::MAX;
 impl Default for Nearby {
     fn default() -> Self {
         Self {
@@ -43,6 +47,7 @@ impl Default for Nearby {
             sleeping: false,
             cells: vec![Cell::default(); BIN * BIN],
             order: vec![],
+            homes: vec![],
             locations: vec![],
             contacts: vec![],
             bounds: vec![],
@@ -59,13 +64,17 @@ impl Nearby {
         self.cells.fill(Cell::default());
         self.sleeping = false;
         self.ids.clear();
+        self.homes.clear();
+        self.homes.resize(units.len(), NOWHERE);
         for (i, u) in units.iter().enumerate() {
             if !u.alive() {
                 continue;
             }
             self.ids.insert(u.id, i);
             self.sleeping |= u.asleep;
-            let c = &mut self.cells[cell(u.pos)];
+            let home = cell(u.pos);
+            self.homes[i] = home as u32;
+            let c = &mut self.cells[home];
             c.end += 1;
             c.mask |= u.seat.bit();
         }
@@ -76,11 +85,8 @@ impl Nearby {
             c.first = end;
         }
         self.order.resize(end as usize, 0);
-        for (i, u) in units.iter().enumerate() {
-            if !u.alive() {
-                continue;
-            }
-            let c = &mut self.cells[cell(u.pos)];
+        for (i, &home) in self.homes.iter().enumerate().filter(|(_, home)| **home != NOWHERE) {
+            let c = &mut self.cells[home as usize];
             c.first -= 1;
             self.order[c.first as usize] = i as u32;
         }

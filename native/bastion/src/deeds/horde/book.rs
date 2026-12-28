@@ -1,5 +1,8 @@
 //! The fighters of the horde camp as data. tools/horde.mjs writes the row from the web game's own tables.
-use crate::kinds::UnitKind;
+use crate::kinds::{
+    UnitKind,
+    roster::{Plays, Roster},
+};
 use serde::Deserialize;
 
 /// One contact of a move: when, where, how hard, and what it leaves on whoever it hits.
@@ -277,6 +280,11 @@ pub struct Kin {
     /// The plain blow, then its skills.
     pub moves: Vec<Technique>,
 }
+impl Plays for Kin {
+    fn kinds(&self) -> impl Iterator<Item = UnitKind> {
+        std::iter::once(self.unit).chain(self.also.iter().copied())
+    }
+}
 impl Kin {
     /// One of the great ones, under whose feet the ground gives.
     pub fn great(&self) -> bool {
@@ -340,12 +348,12 @@ pub struct Legion {
     pub ail: Ail,
     pub passive: Passive,
     pub blades: Blades,
-    pub kin: Vec<Kin>,
+    pub kin: Roster<Kin>,
     pub crowd: super::Crowd,
     pub sounds: Vec<String>,
 }
 impl Legion {
     pub fn kin(&self, k: UnitKind) -> Option<&Kin> {
-        self.kin.iter().find(|m| m.unit == k || m.also.contains(&k))
+        self.kin.of(k)
     }
 }

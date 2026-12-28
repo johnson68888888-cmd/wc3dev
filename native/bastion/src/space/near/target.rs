@@ -10,9 +10,8 @@ pub(super) struct Bounds {
     threats: u64,
 }
 impl Bounds {
-    fn from(p: P) -> Self {
-        Self { min: p, max: p, widest: 0., threats: 0 }
-    }
+    const EMPTY: Self =
+        Self { min: P(f32::INFINITY, f32::INFINITY), max: P(-f32::INFINITY, -f32::INFINITY), widest: 0., threats: 0 };
     fn add(&mut self, u: &Body, body: f32, t: u32) {
         self.widest = self.widest.max(body);
         self.min.0 = self.min.0.min(u.pos.0);
@@ -37,25 +36,21 @@ fn tag(id: u32) -> u64 {
 impl Nearby {
     pub fn mark_bounds(&mut self, r: &Rules, units: &[Body], t: u32) {
         self.bounds.clear();
-        self.locations.resize(units.len(), 0);
-        for c in &mut self.cells {
-            if c.first == c.end {
-                continue;
-            }
+        for c in self.cells.iter_mut().filter(|c| c.first != c.end) {
             c.quad = self.bounds.len() as u32;
-            let indexes = &self.order[c.first as usize..c.end as usize];
-            let mut area = Bounds::from(units[indexes[0] as usize].pos);
-            for &i in indexes {
-                self.locations[i as usize] = c.quad;
-                let u = &units[i as usize];
-                area.add(u, r.units[u.k].body, t)
-            }
-            self.bounds.push(area);
+            self.bounds.push(Bounds::EMPTY)
+        }
+        for (u, &home) in units.iter().zip(&self.homes).filter(|(_, home)| **home != NOWHERE) {
+            self.bounds[self.cells[home as usize].quad as usize].add(u, r.units[u.k].body, t)
         }
     }
     pub fn update_mark(&mut self, i: usize, u: &Body, t: u32) {
-        if !self.bounds.is_empty() && u.victim != 0 && (u.windup != 0 || u.cool > t) {
-            self.bounds[self.locations[i] as usize].threats |= tag(u.victim)
+        if !self.bounds.is_empty()
+            && u.victim != 0
+            && (u.windup != 0 || u.cool > t)
+            && let Some(&home) = self.homes.get(i).filter(|home| **home != NOWHERE)
+        {
+            self.bounds[self.cells[home as usize].quad as usize].threats |= tag(u.victim)
         }
     }
     pub fn clear_bounds(&mut self) {

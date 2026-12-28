@@ -178,7 +178,7 @@ impl Raider {
 impl State {
     fn in_move(&self, r: &Rules, u: &Body) -> Option<(&Raider, usize)> {
         r.legion.kin(u.k)?;
-        let m = self.band.raiders.iter().find(|m| m.id == u.id)?;
+        let m = &self.band.raiders[place(&self.band.raiders, u.id, |m| m.id)?];
         Some((m, m.act?))
     }
     pub(super) fn raid_pose(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
@@ -213,7 +213,7 @@ impl State {
         out.scars.extend(self.band.rabble.scars.iter().filter(|s| lit(s.p)));
         out.stances.clear();
         for u in self.units.iter().filter(|u| r.legion.kin(u.k).is_some() && lit(u.pos)) {
-            let m = self.band.raiders.iter().find(|m| m.id == u.id);
+            let m = place(&self.band.raiders, u.id, |m| m.id).map(|i| &self.band.raiders[i]);
             let gone = math::sqrt(u.prev.dist2(u.pos));
             out.stances.push(Stance {
                 id: u.id,
@@ -262,7 +262,7 @@ impl State {
 impl Sim {
     pub(super) fn assemble_band(&mut self, r: &Rules) {
         for u in self.s.units.iter().filter(|u| u.alive() && r.legion.kin(u.k).is_some()) {
-            if !self.s.band.raiders.iter().any(|m| m.id == u.id) {
+            if place(&self.s.band.raiders, u.id, |m| m.id).is_none() {
                 self.s.band.raiders.push(Raider::new(u.id))
             }
         }
