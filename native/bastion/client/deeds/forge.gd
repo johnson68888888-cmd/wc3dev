@@ -17,6 +17,8 @@ const RELICS=[
  ["crustBlock",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.8,1.8,3.8),0.],
 ]
 const SPELL=preload("res://deeds/spell.gdshader")
+const FLAMES=preload("res://fire/cluster.gdshader")
+const Hearth=preload("res://fire/hearth.gd")
 # Which card lies over which: glints, rifts, frost, cracks, flames, beds of fire, columns of heat.
 const SPELLS=[9,7,2,2,5,5,3]
 const WARES=["W02","W05","W10","W11"]
@@ -118,7 +120,12 @@ func build()->void:
 
 func court()->void:
  for i in SPELLS.size():
-  var m:=ink(SPELL,SPELLS[i])
+  # Flames and beds of fire are sheaves of tongues, never cards.
+  var burns:bool=i in [4,5]
+  var m:=ink(FLAMES if burns else SPELL,SPELLS[i])
+  if burns:
+   layer(Hearth.sheaf(m,i==5),m)
+   continue
   m.set_shader_parameter("kind",i)
   layer(QuadMesh.new(),m)
  var ice:=ShaderMaterial.new()

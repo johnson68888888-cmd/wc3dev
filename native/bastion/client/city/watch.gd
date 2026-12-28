@@ -165,7 +165,7 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
    if o.size()>0 and o[3]==last_step:deep+=1
   var p:Vector3=m[4]
   var seed:=fposmod(cell.x*3.71+cell.y*7.93,97.)
-  Hearth.put(still,Hearth.GROUND,p,.74,.5+.16*deep,m[1],m[2],m[0],seed)
+  Hearth.put(still,Hearth.GROUND,p,.74,.44+.11*deep,m[1],m[2],m[0],seed)
   Hearth.put(soil,Hearth.GROUND,p,.58,1.,m[1],m[2],m[0],seed)
   warmth(heats,p+Vector3.UP*.8,.62*m[1])
  for key in known.keys():

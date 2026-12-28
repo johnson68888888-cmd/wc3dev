@@ -81,6 +81,25 @@ func dead(s:Dictionary)->void:
   u.prev=u.pos.duplicate()
   s.units.append(u)
 
+# Pots and shells in flight, where they burst, what they set alight, and how it goes out.
+func shots(s:Dictionary)->void:
+ var foe:Dictionary=s.units.filter(func(u):return u.seat!=look.game.s.seat).front()
+ var own:Dictionary=s.units.filter(func(u):return u.seat==look.game.s.seat).front()
+ s.units=[]
+ for i in 18:
+  var ours:bool=i<6
+  var u:Dictionary=(own if ours else foe).duplicate(true)
+  s.next_id+=1
+  u.id=s.next_id
+  var key:String=("mortar" if i%2 else "firebearer") if ours else "walker-a"
+  u.k="core:"+key if own.k is String else w.rules.units.find_custom(func(d):return d.key==key)
+  if not ours:u.camp=0
+  u.hp=500.
+  u.max=500.
+  u.pos=[home.x-3.+i*1.3,home.y+24.] if ours else [home.x-3.+i%6*1.4,home.y+32.+floorf(i/6.)*1.2]
+  u.prev=u.pos.duplicate()
+  s.units.append(u)
+
 func tour(host)->void:
  look=host
  look.action("new")
@@ -95,21 +114,28 @@ func tour(host)->void:
  await look.step(8)
  home=Vector2(look.game.s.home[0],look.game.s.home[1])
  var data:Dictionary=JSON.parse_string(look.game.sim.snapshot())
- for part in ["day","night","crowd"]:
+ for part in ["day","night","crowd","shots"]:
   if look.picks.size()>1 and not look.picks.has(part):continue
   var fixture:=data.duplicate(true)
   var s:Dictionary=fixture.state
   s.wilderness=[]
   for c in s.camps:c.left=0
   s.waves[0].next=int(s.step)+(260 if part=="night" else 80000)
-  dead(s)
-  field(s,int(part=="crowd"))
-  var wood:=grove(s)
+  if part=="shots":shots(s)
+  else:
+   dead(s)
+   field(s,int(part=="crowd"))
+  var wood:=grove(s) if part!="shots" else home
   if not look.renewed(fixture):
    look.check(false,"fire "+part)
    return
   if look.game.hud.visible:look.key(KEY_F10)
   await look.step(150 if part=="night" else 6)
+  if part=="shots":
+   for i in 14:
+    await look.step(4 if i<9 else 24)
+    await look.view("fire-shots-%02d"%i,home+Vector2(0.,30.),15.)
+   continue
   if part=="crowd":
    await look.view("fire-crowd",home+Vector2(0.,30.),46.)
    for z in [26.,46.,90.]:await look.clocked("crowd",home+Vector2(0.,30.),z)

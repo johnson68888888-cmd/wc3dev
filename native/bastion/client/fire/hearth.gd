@@ -15,16 +15,7 @@ var inks:Array[ShaderMaterial]=[]
 
 func prepare(view)->void:
  world=view
- if fibre==null:
-  var noise:=FastNoiseLite.new()
-  noise.seed=9127
-  noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-  noise.frequency=.045
-  noise.fractal_octaves=4
-  noise.fractal_gain=.55
-  var img:=noise.get_seamless_image(256,256)
-  img.generate_mipmaps()
-  fibre=ImageTexture.create_from_image(img)
+ weave()
  var cloth:=PlaneMesh.new()
  cloth.size=Vector2.ONE
  cloth.subdivide_width=6
@@ -35,6 +26,27 @@ func prepare(view)->void:
  far.material_override.set_shader_parameter("broad",1.5)
  far.material_override.set_shader_parameter("count",8.)
  rise=layer(world.visual.parts(10),preload("res://fire/rising.gdshader"),3)
+
+# The grain all fire is cut from.
+static func weave()->ImageTexture:
+ if fibre==null:
+  var noise:=FastNoiseLite.new()
+  noise.seed=9127
+  noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+  noise.frequency=.045
+  noise.fractal_octaves=4
+  noise.fractal_gain=.55
+  var img:=noise.get_seamless_image(256,256)
+  img.generate_mipmaps()
+  fibre=ImageTexture.create_from_image(img)
+ return fibre
+
+# A layer of a painter of moves whose rows are flames: its material, and the sheaf of tongues each row becomes.
+static func sheaf(ink:ShaderMaterial,low:bool)->ArrayMesh:
+ var count:=11 if low else 9
+ ink.set_shader_parameter("fibre",weave())
+ ink.set_shader_parameter("low",low)
+ return strips(count,6)
 
 func layer(mesh:Mesh,shader:Shader,order:int)->MultiMeshInstance3D:
  var m:=ShaderMaterial.new()
@@ -49,7 +61,7 @@ func layer(mesh:Mesh,shader:Shader,order:int)->MultiMeshInstance3D:
  return node
 
 # UV.x runs up a tongue, UV.y across it. VERTEX.z is its number.
-func strips(count:int,up:int)->ArrayMesh:
+static func strips(count:int,up:int)->ArrayMesh:
  var at:=PackedVector3Array()
  var uv:=PackedVector2Array()
  var ix:=PackedInt32Array()
