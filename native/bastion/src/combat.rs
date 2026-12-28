@@ -181,11 +181,13 @@ impl Sim {
             {
                 continue;
             }
-            if r.units[u.k].skill == crate::rules::Skill::Heal
+            if !u.heal_off
+                && r.units[u.k].skill == crate::rules::Skill::Heal
                 && !self.s.band.hushed(u.id, t)
-                && (self.s.step + u.id).is_multiple_of(ticks(r.ministry.interval))
+                && u.heal_ready.is_none_or(|at| t >= at)
+                && (t + i as u32).is_multiple_of(r.ministry.think_ticks)
             {
-                self.heal(r, u.pos)
+                self.heal(r, i)
             }
             self.s.units[i].aim = self.poise(r, &u, u.id, u.pos, stats.range);
             if u.goal.is_some() || u.cool > self.s.step {
@@ -212,22 +214,29 @@ impl Sim {
         }
         self.s.acting = before;
     }
-    fn heal(&mut self, r: &Rules, p: P) {
+    // One patient per cast. World order breaks ties even when the cell is visited in reverse.
+    fn heal(&mut self, r: &Rules, priest: usize) {
         let m = &r.ministry;
-        self.near.visit(p, m.radius, |i| {
-            let u = &mut self.s.units[i];
-            if u.alive()
-                && self.s.teams.friendly(self.s.acting, u.seat)
-                && u.hp < u.max
-                && p.dist2(u.pos) < m.radius * m.radius
-            {
-                let amount = if u.hero() { m.hero_factor * m.amount } else { m.amount };
-                u.heal(amount);
-                let p = u.pos;
-                self.s.emit(Event::Mended(p));
+        let source = self.s.units[priest];
+        let mut best = (1f32, usize::MAX);
+        self.near.visit(source.pos, m.radius, |i| {
+            let u = &self.s.units[i];
+            if u.seat == source.seat && u.alive() && u.hp < u.max && source.pos.dist2(u.pos) <= m.radius * m.radius {
+                let key = (u.hp / u.max, i);
+                if key < best {
+                    best = key
+                }
             }
             true
         });
+        if best.1 == usize::MAX {
+            return;
+        }
+        let patient = &mut self.s.units[best.1];
+        patient.heal(if patient.hero() { m.hero_factor * m.amount } else { m.amount });
+        let at = patient.pos;
+        self.s.units[priest].heal_ready = Some(self.s.step + ticks(m.interval));
+        self.s.emit(Event::Mended(at));
     }
     pub fn blow(&mut self, r: &Rules, u: &mut Body) {
         let spec = &r.units[u.k];
@@ -244,13 +253,20 @@ impl Sim {
                 let take = self.s.fort_factor(r, self.s.sites[j].seat);
                 let b = &mut self.s.sites[j];
                 let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
+                let house = b.k == Building::HOUSE && b.hp > 0.;
                 b.damage(
                     self.s.step,
                     factor
                         * take
-                        * r.damage(spec.bdmg * rage * logs, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.),
+                        * u.strains.siege(r)
+                        * r.damage(spec.bdmg * rage * logs, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.)
+                            .power,
                     &mut self.s.events,
                 );
+                if house && b.hp <= 0. {
+                    let owner = b.seat;
+                    self.s.feed(r, u.seat, owner, r.colony.troops.feed_house);
+                }
             }
         } else if let Some(&i) = self.near.index_of(&u.victim) {
             let target = self.s.units[i];
@@ -274,13 +290,18 @@ impl Sim {
                 * factor
                 * (1. + u.growth * self.s.wave_growth(r).1);
             self.s.units[i].credit = Some(u.seat);
-            self.s.units[i].damage(
+            self.s.units[i].wound(
+                r,
                 self.s.step,
                 r.damage(power, spec.attack, d, stats.armor - d.armor),
+                false,
                 &mut self.s.events,
             );
             self.s.units[i].hit = self.s.step;
             self.rammed(r, u, None, target.pos);
+            if !self.s.units[i].alive() && !target.hero() {
+                self.s.feed(r, u.seat, target.seat, r.units[target.k].pop * r.colony.troops.feed_pop);
+            }
         }
         self.s.emit(Event::Melee);
     }

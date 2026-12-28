@@ -1,7 +1,8 @@
 //! A seat owns one independent economy, technology tree, vision mask, hero, inventory and controller memory.
 mod ai;
-pub use ai::{Domain, Orders, Ping};
+pub use ai::{Domain, Orders, Ping, Siege};
 mod columns;
+pub(crate) mod deputy;
 mod drill;
 pub(crate) mod lobby;
 pub use columns::{Course, Source};
@@ -23,6 +24,8 @@ pub struct Mind {
     #[serde(default, skip_serializing_if = "Orders::off")]
     pub deputy: Orders,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub control: Option<Box<deputy::Control>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan: Option<Box<ai::Plan>>,
 }
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -30,6 +33,8 @@ pub struct Seat {
     pub gold: i32,
     pub wood: i32,
     pub kills: u32,
+    #[serde(default, skip_serializing_if = "crate::dispatch::Streak::empty")]
+    pub streak: crate::dispatch::Streak,
     pub deaths: u32,
     pub leader: crate::hero::Champion,
     pub hero: Option<UnitKind>,
@@ -38,6 +43,10 @@ pub struct Seat {
     pub eyes: crate::world::vision::Eyes,
     pub frontier: crate::frontier::Territory,
     pub ai: Mind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colony: Option<Box<crate::waves::colony::Colony>>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub rended: std::collections::BTreeMap<u32, (u32, f32)>,
     pub grants: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ping: Option<Ping>,

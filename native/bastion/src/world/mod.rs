@@ -87,6 +87,9 @@ impl Board {
         let h = &self.corner;
         (h[i] + (h[i + 1] - h[i]) * a) * (1. - b) + (h[i + m] + (h[i + m + 1] - h[i + m]) * a) * b
     }
+    pub(crate) fn domain_cell(&self, p: P) -> bool {
+        self.zones[p.local(self.n)] != 0
+    }
     pub fn buildable(&self, i: usize, h: f32) -> bool {
         let p = P::center(i);
         if !p.in_grid(self.n) || self.tile(p)[2] & RESERVED != 0 {
@@ -119,7 +122,13 @@ impl State {
         p.in_grid(self.width())
     }
     pub fn weather(&self, r: &Rules) -> Weather {
-        r.region.weather[self.trip.map_or(0, |v| v.sky)]
+        let mut weather = r.region.weather[self.trip.map_or(0, |v| v.sky)];
+        if self.land.vigil.is_some_and(|n| n.blizzard) {
+            let [speed, vision] = r.dispatch.blizzard;
+            weather.z_spd *= speed;
+            weather.sight *= vision;
+        }
+        weather
     }
     pub fn centre(&self) -> P {
         self.base(self.acting).map_or_else(|| self.mode.slot(self.acting).spawn, |b| b.p)

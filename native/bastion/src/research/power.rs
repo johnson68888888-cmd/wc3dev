@@ -31,6 +31,7 @@ impl Sim {
         stats.rate *= tech.boost.rate;
         stats.range += tech.boost.range + gar.range * n;
         tech.legion.arm(r, &mut stats);
+        stats.damage *= self.s.seats[b.seat].frontier.won.towers(r);
         let Some(j) = self.acquire(r, b.id, b.p, stats.range, d) else { return };
         let kind = if winter {
             DEEP_FROST
@@ -64,7 +65,10 @@ impl Sim {
                 true
             });
         }
-        self.fire(r, d, j, volley);
+        let shots = if b.k == Building::SPIKE { self.s.strains(b.seat).shots(r) } else { 1 };
+        for _ in 0..shots {
+            self.fire(r, d, j, volley);
+        }
         if let Some(other) = second {
             self.fire(r, d, crate::targeting::Target::Unit(other), volley)
         }
@@ -101,13 +105,20 @@ impl Knowledge {
         if m.kind == Projectile::Snipe && self.active(PIERCE) {
             bonus = (bonus - r.studies.fx.pierce.armor).max(-d.armor)
         }
-        u.wound(r, tick, r.damage(m.damage, m.attack, d, bonus), false, out);
+        u.wound(
+            r,
+            tick,
+            r.damage(m.damage, m.attack, d, bonus)
+                .burning(matches!(m.kind, Projectile::Flame | Projectile::Incendiary)),
+            false,
+            out,
+        );
         out.sharpen(m.critical);
         match m.kind {
             Projectile::Bolt if self.active(BARB) => u.barb = tick + ticks(r.studies.fx.barb.time),
             Projectile::Flame | Projectile::Mortar | Projectile::Incendiary => u.burn = ticks(r.burn.dur),
-            FROST_BOLT => u.frost = tick + ticks(r.studies.shots.frost_time),
-            DEEP_FROST => u.winter = tick + ticks(r.studies.shots.frost_time),
+            FROST_BOLT => u.frost = tick + u.strains.slow(r, r.studies.shots.frost_time),
+            DEEP_FROST => u.winter = tick + u.strains.slow(r, r.studies.shots.frost_time),
             _ => {}
         }
         if !u.alive() {
@@ -141,6 +152,11 @@ impl Sim {
         self.near.matching(p, range.max(taunt), foes, |i| {
             let u = &self.s.units[i];
             if u.seat.in_set(foes) && u.alive() && u.id != self.near.cloaked[u.seat.index()] {
+                // Rival packs share the field leading to cities. A troop screened by its
+                // nest cannot be reached along that field. Keep marching to the next opening.
+                if self.s.mode.waves.len() > 1 && !self.s.teams.guided(u.seat) && !self.field.straight(seat, p, u.pos) {
+                    return true;
+                }
                 let d = p.dist2(u.pos);
                 let lure = if u.k == UnitKind::GUARD {
                     if self.s.seats[u.seat].tech.active(SHIELD) { r.studies.fx.shield.taunt } else { base }

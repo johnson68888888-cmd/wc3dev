@@ -216,7 +216,7 @@ func order(p:Vector2,hostile:bool)->void:
  if orders.size()>4:orders.pop_front()
 
 # The building in hand from the press to the pointer. Asked again only when the place or the purse has changed.
-func hold(k:int,from:Vector2,to:Vector2,vertical:bool)->void:
+func hold(k:int,from:Vector2,to:Vector2,vertical:bool,draft:=false)->void:
  if k<0:
   if held.is_empty():return
   held=[]
@@ -224,8 +224,8 @@ func hold(k:int,from:Vector2,to:Vector2,vertical:bool)->void:
   cells.hide()
   dirty=true
   return
- held=[k,from,to,vertical]
- plan=world.sim.judge(k,from,to,vertical)
+ held=[k,from,to,vertical,draft]
+ plan=world.sim.judge(k,from,to,vertical,draft)
  dirty=true
  var d:Dictionary=world.rules.buildings[k]
  var art:Array=world.plan(k)

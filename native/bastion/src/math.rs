@@ -4,9 +4,9 @@ pub use libm::{
     asinf as asin, atan2f as atan2, ceilf as ceil, cosf as cos, expf as exp, floorf as floor, hypotf as hypot, powf,
     roundf as round, sincosf as sin_cos, sinf as sin, sqrtf as sqrt, tanf as tan,
 };
-/// The same in double precision, for drawing up the land.
+/// Double precision for land generation and quantized rewards.
 pub mod double {
-    pub use libm::{ceil, cos, floor, pow, sin, sqrt};
+    pub use libm::{ceil, cos, floor, pow, round, sin, sqrt};
     pub fn square(x: f64) -> f64 {
         x * x
     }

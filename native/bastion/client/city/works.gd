@@ -183,6 +183,13 @@ func update(list:Array)->void:
  stamped=world.current.step*.05
  far=world.zoom>world.PLAIN
  var live:={}
+ var motion:={}
+ for a in world.current.get("chapter",{}).get("rising",[]):
+  motion[a[0]]=a[1]
+  if a[2] and sites.has(a[0]):
+   live[a[0]]=true
+   var old:Dictionary=sites[a[0]]
+   old.node.position.y=old.b.y-a[1]
  var stamp:=list.size()
  var hushed:bool=sites.is_empty()
  for b in list:
@@ -204,6 +211,7 @@ func update(list:Array)->void:
   elif b.hp<rec.b.hp and rec.done:spirit.struck(b,rec.b.hp-b.hp,rec.top)
   rec.b=b
   place(rec,b)
+  if motion.has(b.id):rec.node.position.y-=motion[b.id]
  for id in sites.keys():
   if live.has(id):continue
   spirit.gone(sites[id])

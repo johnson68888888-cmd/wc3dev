@@ -131,7 +131,8 @@ fn configuration_rejections_are_atomic_and_recommended_presets_load() {
         l.towns.swap(0, 1);
         l.open(&mut g, &r).unwrap();
         assert_eq!(g.s.acting, SeatId(1));
-        assert_eq!(g.s.opposing_sites(), contest);
+        assert_eq!(g.s.opposing_cities(), contest);
+        assert_eq!(g.s.opposing_sites(), contest || waves);
         assert_eq!(!g.s.mode.waves.is_empty(), waves);
         for _ in 0..101 {
             g.step(&r);

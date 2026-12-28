@@ -1,6 +1,7 @@
 use super::*;
+use crate::replay::viewer::Viewer;
 use std::time::Instant;
-fn open(s: &mut Session, start: Launch) -> Result<String, &'static str> {
+fn open(s: &mut Session, start: Launch, view: &mut Option<Viewer>) -> Result<String, String> {
     let (g, r) = (&mut s.game, &s.rules);
     match start {
         Launch::Battle { seed, level, mass } => g.start(r, seed, level, mass),
@@ -16,10 +17,11 @@ fn open(s: &mut Session, start: Launch) -> Result<String, &'static str> {
         Launch::Siege { style, tier } => {
             g.open_siege(r, style, tier)?;
         }
-        Launch::Load { path } => return disk::open(s, &path),
+        Launch::Load { path } => return disk::open(s, &path).map_err(str::to_owned),
+        Launch::Replay { path } => *view = Some(Viewer::read(s, &path)?),
         Launch::Resume => {
             if g.s.sites.is_empty() {
-                return Err("未开始游戏");
+                return Err("未开始游戏".into());
             }
         }
     }
@@ -27,6 +29,7 @@ fn open(s: &mut Session, start: Launch) -> Result<String, &'static str> {
 }
 #[derive(Default)]
 struct Delta {
+    viewer: Option<Viewer>,
     generation: u64,
     reset: bool,
     changed: bool,
@@ -41,10 +44,28 @@ impl Delta {
         let result = match task {
             Task::Open(start) => {
                 *self = Self { generation: id, ..Self::default() };
-                let result = open(s, start);
-                self.reset = result.is_ok();
-                self.changed = self.reset;
-                result
+                let value = match open(s, start, &mut self.viewer) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        self.replies.push(Reply { id, error, value: String::new() });
+                        return;
+                    }
+                };
+                self.reset = true;
+                self.changed = true;
+                Ok(value)
+            }
+            Task::Watch(command) => {
+                let result =
+                    self.viewer.as_mut().ok_or("未载入回放").and_then(|v| v.control(&mut s.game, &s.rules, command));
+                self.changed = true;
+                self.reset |= matches!(result, Ok(true));
+                result.map(|_| String::new())
+            }
+            Task::Command(Ok(Action::World(_) | Action::Group(_))) | Task::Record(_) | Task::Save(..)
+                if self.viewer.is_some() =>
+            {
+                Err("回放只读")
             }
             Task::Save(path, local) => disk::save(s, &path, &local),
             Task::Record(path) => s.recording().and_then(|text| disk::write(&path, None, &text)),
@@ -70,7 +91,12 @@ impl Delta {
         frame.credits = self.credits;
         frame.replies.append(&mut self.replies);
         if self.changed {
-            frame.fill(s, cache, self.reset, self.recheck);
+            if let Some(v) = &self.viewer {
+                frame.review = Some(v.panel(&s.game));
+                v.project(s, |s| frame.fill(s, cache, self.reset, self.recheck));
+            } else {
+                frame.fill(s, cache, self.reset, self.recheck);
+            }
         } else {
             frame.summary.clear();
             frame.update_map = false;
@@ -91,42 +117,62 @@ pub(super) fn run(mut s: Session, rx: Receiver<Input>, out: &Sender<Output>) {
     let mut pool = [Box::<Frame>::default(), Box::default()].into_iter().collect::<Vec<_>>();
     let mut delta = Delta::default();
     // The renderer owns the third packet. If all three are in transit, retain dirty state, never block a sender.
-    while let Ok(request) = rx.recv() {
+    loop {
+        let request = if delta.viewer.as_ref().is_some_and(Viewer::seeking) {
+            match rx.try_recv() {
+                Ok(req) => Some(req),
+                Err(TryRecvError::Empty) => None,
+                Err(TryRecvError::Disconnected) => break,
+            }
+        } else {
+            let Ok(request) = rx.recv() else { break };
+            Some(request)
+        };
         let begin = Instant::now();
-        match request {
-            Input::Shutdown => return,
-            Input::Recycle(mut f) => {
-                f.summary.clear();
-                pool.push(f)
-            }
-            Input::Order(id, task) => delta.execute(&mut s, id, task),
-            Input::Advance(n) => {
-                let before = s.game.s.step;
-                for _ in 0..n {
-                    s.game.step(&s.rules)
+        if let Some(request) = request {
+            match request {
+                Input::Shutdown => return,
+                Input::Recycle(mut f) => {
+                    f.summary.clear();
+                    pool.push(f)
                 }
-                delta.steps += s.game.s.step - before;
-                delta.credits += n;
-                delta.changed = true;
-                delta.cost += begin.elapsed().as_micros() as u64
-            }
-            Input::Adopt(rules) => s.rules = rules,
-            Input::Style(style) => {
-                s.view.style = style;
-                // Show it at once, also while the battle is paused.
-                delta.changed |= !s.game.s.sites.is_empty();
-                delta.recheck = true
-            }
-            Input::Profile(on) => {
-                s.profile(on);
-                if !on && out.send(Output::Costs(s.costs())).is_err() {
-                    return;
+                Input::Order(id, task) => delta.execute(&mut s, id, task),
+                Input::Advance(n) => {
+                    let before = s.game.s.step;
+                    if let Some(v) = &mut delta.viewer {
+                        v.advance(&mut s.game, &s.rules, n)
+                    } else {
+                        for _ in 0..n {
+                            s.game.step(&s.rules)
+                        }
+                    }
+                    delta.steps += s.game.s.step - before;
+                    delta.credits += n;
+                    delta.changed = true;
+                    delta.cost += begin.elapsed().as_micros() as u64
                 }
+                Input::Adopt(rules) => s.rules = rules,
+                Input::Style(style) => {
+                    s.view.style = style;
+                    // Show it at once, also while the battle is paused.
+                    delta.changed |= !s.game.s.sites.is_empty();
+                    delta.recheck = true
+                }
+                Input::Profile(on) => {
+                    s.profile(on);
+                    if !on && out.send(Output::Costs(s.costs())).is_err() {
+                        return;
+                    }
+                }
+                #[cfg(test)]
+                Input::Processed(tx) => tx.send(()).unwrap(),
+                #[cfg(test)]
+                Input::Fault => panic!("simulated failure"),
             }
-            #[cfg(test)]
-            Input::Processed(tx) => tx.send(()).unwrap(),
-            #[cfg(test)]
-            Input::Fault => panic!("simulated failure"),
+        } else if let Some(viewer) = &mut delta.viewer {
+            viewer.seek_slice(&mut s.game, &s.rules);
+            delta.reset |= !viewer.seeking();
+            delta.changed = true;
         }
         if (delta.changed || !delta.replies.is_empty())
             && let Some(mut packet) = pool.pop()

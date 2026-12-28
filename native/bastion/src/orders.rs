@@ -8,6 +8,36 @@ pub(crate) use timeline::{History, Stamped};
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub(crate) enum Order {
+    Legacy {
+        start: Box<crate::legacy::Start>,
+    },
+    Infest {
+        cmd: crate::waves::colony::Action,
+    },
+    Deputy {
+        #[serde(flatten)]
+        settings: crate::seats::deputy::Update,
+    },
+    HeroPilot {
+        on: Option<bool>,
+        choose: Option<bool>,
+    },
+    Blueprint {
+        draft: crate::seats::deputy::Draft,
+    },
+    Control {
+        #[serde(default)]
+        units: Vec<u32>,
+        #[serde(default)]
+        sites: Vec<u32>,
+        #[serde(default)]
+        all: bool,
+        ai: bool,
+    },
+    PriestHeal {
+        units: Vec<u32>,
+        on: bool,
+    },
     Delegate {
         module: crate::seats::Domain,
         enabled: bool,
@@ -75,6 +105,8 @@ pub(crate) enum Order {
     },
     Repair {
         site: u32,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        all: bool,
     },
     /// Machine buildings off the grid or back on it.
     Power {
@@ -114,6 +146,8 @@ pub(crate) enum Order {
     Rally {
         site: u32,
         p: P,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        unit: Option<u32>,
     },
     Study {
         #[serde(with = "crate::kinds::fixed::subjects")]
@@ -168,7 +202,15 @@ impl Sim {
     }
     fn train(&mut self, r: &Rules, k: UnitKind, site: u32) -> ResultText {
         let i = self.site_index(site).ok_or("请先选择建筑")?;
-        let b = &self.s.sites[i];
+        self.recruit_check(r, k, &self.s.sites[i], self.population(r))?;
+        let (gold, wood) = self.training_cost(r, k);
+        self.s.seats[self.s.acting].gold -= gold;
+        self.s.seats[self.s.acting].wood -= wood;
+        self.s.sites[i].queue.push(k);
+        self.s.emit(Event::Commerce);
+        Ok(())
+    }
+    pub(crate) fn recruit_check(&self, r: &Rules, k: UnitKind, b: &Site, population: (i32, i32)) -> ResultText {
         if !b.ready() || !r.buildings[b.k].train.contains(&k) {
             return Err("此处无法招募");
         }
@@ -188,7 +230,7 @@ impl Sim {
         {
             return Err("只能召唤一名英雄");
         }
-        let (used, cap) = self.population(r);
+        let (used, cap) = population;
         if used + d.pop > cap {
             return Err("人口不足，请建造民居");
         }
@@ -196,10 +238,6 @@ impl Sim {
         if self.s.seats[self.s.acting].gold < gold || self.s.seats[self.s.acting].wood < wood {
             return Err("复活资源不足");
         }
-        self.s.seats[self.s.acting].gold -= gold;
-        self.s.seats[self.s.acting].wood -= wood;
-        self.s.sites[i].queue.push(k);
-        self.s.emit(Event::Commerce);
         Ok(())
     }
     fn execute(&mut self, r: &Rules, o: Order) -> ResultText {
@@ -218,12 +256,21 @@ impl Sim {
         if self.s.end != 0 {
             return Err("战役已经结束");
         }
+        if let Order::Infest { cmd } = o {
+            return self.horde_action(r, cmd);
+        }
         if self.s.seats[self.s.acting].eliminated || !self.s.teams.guided(self.s.acting) {
             return Err("此席位无法指挥");
         }
         use Order::*;
         match o {
-            Delegate { module, enabled } => return self.delegate(module, enabled),
+            Legacy { start } => return self.inherit(r, *start),
+            Deputy { settings } => return self.configure_deputy(r, settings),
+            HeroPilot { on, choose } => return self.hero_pilot(on, choose),
+            Blueprint { draft } => return self.blueprint(r, draft),
+            Control { units, sites, all, ai } => return self.control_targets(units, sites, all, ai),
+            PriestHeal { units, on } => return self.priest_heal(r, units, on),
+            Delegate { module, enabled } => return self.delegate(r, module, enabled),
             Signal { p, help } => return self.signal(p, help),
             SendResources { to, gold, wood } => return self.transfer(r, to, gold, wood),
             Barter { wood } => return self.barter(r, wood),
@@ -242,14 +289,14 @@ impl Sim {
             Unload { site, slot } => return self.unload(r, site, slot),
             Cancel { site, slot } => return self.cancel(r, site, slot),
             Remove { site } => return self.remove(r, site),
-            Repair { site } => return self.repair(r, site),
+            Repair { site, .. } => return self.repair(r, site),
             Power { sites, on } => {
                 for site in sites {
                     self.switch(site, on)?
                 }
             }
             Overload { site } => return self.overdrive(r, site),
-            Rally { p, site } => return self.rally(r, site, p),
+            Rally { p, site, unit } => return self.rally(r, site, p, unit),
             Move { p, kind, queued, units } => return self.order_point(r, p, kind, queued, units),
             Attack { id, queued, units } => return self.concentrate(r, id, queued, units),
             Hold { units } => return self.stand_down(units, true),
@@ -259,7 +306,7 @@ impl Sim {
             Toggle { slot } => return self.toggle(r, slot),
             Cast { slot, p } => return self.cast(r, slot, p),
             Skip => self.expedite(r)?,
-            Pause { .. } | Speed { .. } => unreachable!(),
+            Pause { .. } | Speed { .. } | Infest { .. } => unreachable!(),
         }
         Ok(())
     }

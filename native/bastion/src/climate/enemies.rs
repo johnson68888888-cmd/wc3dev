@@ -2,32 +2,40 @@
 use super::*;
 use crate::math;
 impl Sim {
-    pub fn night_queue(&mut self, r: &Rules, i: usize, factor: f32) {
+    pub(crate) fn reinforcements(&self, r: &Rules, n: u32, base: u32, factor: f32) -> [u32; 3] {
         let e = &r.climate.elites;
         let s = &r.climate.spit;
-        let w = &mut self.s.waves[i];
-        let n = w.number;
-        let span = &r.wave.spread;
-        let spread = if r.final_wave(n) { span.last } else { span.base + span.per_wave * n as f32 };
         let count = if n < e.from {
             0
         } else {
-            math::round((e.base + e.per_wave * n) as f32 * self.s.difficulty * factor) as u32
+            math::round(
+                (e.base + e.per_wave * self.s.elite_wave(r, n)) as f32
+                    * self.s.difficulty
+                    * factor
+                    * r.legacy.trials.elites.at(self.s.journey.tier),
+            ) as u32
         };
-        let spit = if n < s.from { 0 } else { (math::round(w.count as f32 * s.share) as u32).min(s.max) };
+        let spit = if n < s.from { 0 } else { (math::round(base as f32 * s.share) as u32).min(s.max) };
+        [count, spit, u32::from(!self.s.last_wave(r, n) && !self.s.royal_wave(r, n) && n.is_multiple_of(e.champ_every))]
+    }
+    pub fn night_queue(&mut self, r: &Rules, i: usize, factor: f32) {
+        let n = self.s.waves[i].number;
+        let [count, spit, champ] = self.reinforcements(r, n, self.s.waves[i].count, factor);
+        let spread = self.s.wave_span(r, n);
+        let w = &mut self.s.waves[i];
         for (n, k) in [(count, ELITE), (spit, SPITTER)] {
             for i in 0..n {
                 w.extra.push((w.start + ticks((i as f32 + 0.5) / n as f32 * spread), k));
             }
         }
-        if !r.final_wave(n) && n.is_multiple_of(e.champ_every) {
+        if champ != 0 {
             w.extra.push((w.start + ticks(spread * 0.3), CHAMPION));
         }
         w.extra.sort_unstable_by_key(|(time, k)| (std::cmp::Reverse(*time), *k));
     }
     pub fn night_arrivals(&mut self, r: &Rules, i: usize) {
         while let Some(&(t, k)) = self.s.waves[i].extra.last() {
-            if self.s.step < t {
+            if self.s.step < t || self.s.units.len() >= MAX_BODIES {
                 break;
             }
             self.s.waves[i].extra.pop();
@@ -83,9 +91,11 @@ impl Sim {
             } else {
                 1.
             };
-            self.s.units[i].damage(
+            self.s.units[i].wound(
+                r,
                 self.s.step,
                 r.damage(m.damage * factor, m.attack, d, stats.armor - d.armor),
+                false,
                 &mut self.s.events,
             );
             self.s.units[i].credit = Some(m.seat);

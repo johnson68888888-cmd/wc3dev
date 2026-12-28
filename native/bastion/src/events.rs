@@ -93,6 +93,7 @@ pub enum Event {
     Garrison,
     Wave(u32),
     Warning,
+    Dispatch(crate::dispatch::Notice),
     Melee,
     Shot(Projectile),
     /// A round that crosses the field at once: muzzle and mark.
@@ -187,6 +188,7 @@ impl State {
 impl Body {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) -> f32 {
         let amount = if crate::war::lord(self.k) { amount } else { amount * (1. - self.hide) };
+        let amount = amount * (1. - self.totem.unwrap_or_default());
         if self.condition.screen > t {
             self.condition.screened += amount;
             return 0.;
@@ -217,6 +219,7 @@ impl Body {
 }
 impl Site {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) {
+        let amount = self.shell.as_mut().map_or(amount, |shell| shell.ration(t, amount));
         if self.screen > t {
             self.screened += amount;
             return;

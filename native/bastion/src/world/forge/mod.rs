@@ -15,7 +15,7 @@ mod woods;
 use super::{BROAD, Board, FOUND, RESERVED};
 use crate::math::double;
 use crate::model::P;
-use noise::Draw;
+pub(crate) use noise::Draw;
 use serde::{Deserialize, Serialize};
 const FREE: u8 = 0;
 const TREE: u8 = 1;

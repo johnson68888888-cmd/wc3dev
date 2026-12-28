@@ -9,10 +9,12 @@ pub use ground::source;
 mod gearstats;
 mod pack;
 pub use pack::Action;
+mod artifact;
 mod cache;
 mod display;
 mod fitting;
 mod forge;
+mod heir;
 mod promote;
 mod routine;
 mod worth;
@@ -28,6 +30,8 @@ const SHOP: Building = Building::SHOP;
 #[serde(default)]
 pub struct Kit {
     pub sample: bool,
+    #[serde(skip)]
+    pub(crate) trial_level: u8,
     pub slots: [Option<Gear>; 12],
     pub level: [usize; 6],
     pub mats: Cost,
@@ -62,7 +66,7 @@ impl Kit {
         self.revision = self.revision.wrapping_add(1)
     }
     pub fn valid(&self, r: &Rules) -> bool {
-        self.valid_bag(&r.stores)
+        self.valid_bag(&r.stores, r.legacy.trials.lv_cap)
             && self
                 .belt
                 .iter()
@@ -75,27 +79,34 @@ impl Kit {
 }
 impl State {
     pub fn trading(&self, r: &Rules) -> bool {
+        self.at_counter(r, SHOP, r.stores.radius)
+    }
+    fn at_counter(&self, r: &Rules, kind: Building, reach: f32) -> bool {
         if self.seats[self.acting].leader.id == 0 {
             return false;
         }
         let p = self.seats[self.acting].leader.p;
         self.sites.iter().any(|b| {
-            if b.seat != self.acting || b.k != SHOP || !b.ready() {
+            if b.seat != self.acting || b.k != kind || !b.ready() {
                 return false;
             }
             let (w, d) = r.buildings[b.k].dims(b.vertical);
             let dx = ((b.p.0 - p.0).abs() - w as f32 * 0.5).max(0.);
             let dz = ((b.p.1 - p.1).abs() - d as f32 * 0.5).max(0.);
-            dx * dx + dz * dz <= math::square(r.stores.radius)
+            dx * dx + dz * dz <= math::square(reach)
         })
     }
 }
 const BLUE: usize = 2;
 const PURPLE: usize = 3;
-const ORANGE: usize = 4;
+pub(crate) const ORANGE: usize = 4;
 const WORN: usize = 6;
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Gear {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub art: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heir: Option<heir::Origin>,
     pub base: usize,
     pub q: usize,
     pub lv: u8,
@@ -141,7 +152,12 @@ impl Gear {
         usize::from(self.q == ORANGE) + usize::from(self.q >= PURPLE && big)
     }
     fn spared(&self) -> bool {
-        self.keep || self.set.is_some() || self.grow.is_some() || self.leg.is_some() || self.ink.is_some()
+        self.keep
+            || self.art.is_some()
+            || self.set.is_some()
+            || self.grow.is_some()
+            || self.leg.is_some()
+            || self.ink.is_some()
     }
     fn value(&self, d: &Stores) -> i32 {
         math::round(d.quality[self.q].sell * (d.loot.sell_lv_base + d.loot.sell_lv_step * self.lv as f32)) as i32

@@ -32,6 +32,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         return;
     }
     if !urgent {
+        force.concentrate(p);
         force.scout(p)
     }
     if v.t >= m.army_due && !urgent && !(force.support(p) || force.advance(p)) {
@@ -85,7 +86,9 @@ impl Force<'_> {
         let base = v.sites.iter().any(|b| b.k == CC && b.hit > 0 && b.hit + HZ * 6 > v.t);
         // A lone scout should not draw the whole army back across the map.
         let urgent = !v.pvp() || base || danger >= 8 || danger * 3 >= v.men.len() || v.men.len() < 12;
-        let local = urgent && !self.committed() && (m.task != Task::Advance || base || danger >= 12 || v.wave());
+        let engaged = matches!(m.task, Task::Advance | Task::Regroup) && self.on_march();
+        let local =
+            !engaged && urgent && !self.committed() && (m.task != Task::Advance || base || danger >= 12 || v.wave());
         if m.task != Task::Guard || m.point.dist2(q) > 100. || v.t >= m.army_due {
             let mut guards = v
                 .men
@@ -110,8 +113,16 @@ impl Force<'_> {
         }
         local
     }
+    // Don't order the same formation to turn around for a skirmish just as its guns arrive.
+    fn on_march(&self) -> bool {
+        let v = self.v;
+        v.charge().is_some_and(|a| self.pool.len() >= a.minimum && v.t.saturating_sub(v.plan.rally) < HZ * a.delay)
+    }
     fn routing(&self) -> bool {
         let v = self.v;
+        if self.on_march() {
+            return false;
+        }
         if self.pool.len() < 4 {
             return true;
         }
@@ -245,7 +256,7 @@ impl Force<'_> {
         }
         let Some((q, task)) = dest else { return };
         let travel = math::sqrt(best) / 2.5 + 12.;
-        if v.g.s.waves.iter().any(|w| !v.r.final_wave(w.number) && w.next <= v.t + ticks(2. * travel)) {
+        if v.g.s.waves.iter().any(|w| !v.g.s.last_wave(v.r, w.number) && w.next <= v.t + ticks(2. * travel)) {
             return;
         }
         let count = if task == Task::Camp { raiders } else { patrol };

@@ -34,7 +34,7 @@ func setup(host,folder:String)->void:
  ember_core.fill_from=Vector2(.5,1.15)
  ember_core.fill_to=Vector2(.5,.52)
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
-  "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity","retinue","spires","mech",
+  "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity","retinue","spires","mech","colony","ward",
   "siege","masonry","keeps","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
   "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures","horde"]:
   var img:=Image.load_from_file(root+key+".webp")
@@ -134,9 +134,10 @@ func logo(x:float,y:float,n:int)->void:
 # a tool once it is in `tools`, so a screen kept in another file joins with one line.
 const NAV=[["new","战役出征","地图与难度","site:cc"],["siege","灾厄演练","一万僵尸 · 四千守军 · 五大灾厄","unit:K24"],
  ["choose","英雄演练","满级英雄单独试招","unit:blademaster"],["page_rules","世界规则","波次、资源与战斗","site:saw"],
- ["page_archive","档案图鉴","图鉴与成就","kills"],["page_guide","战备指南","玩法与按键","unit:ranger"]]
+ ["page_legacy","传承宝库","传承装备、天赋与试炼","site:altar"],["page_archive","档案图鉴","图鉴与成就","kills"],["page_guide","战备指南","玩法与按键","unit:ranger"],
+ ["page_reels","战役回放","从战场记录重温对局","crest"]]
 const TOOLS=[["open_saves","存档管理","查看快速存档与 6 个手动存档位，可读取或删除"],["open_settings","设置","画面、声音、镜头与按键"],["full","全屏",""],["quit","退出游戏",""]]
-var pages:=["new","siege","choose","page_rules","page_archive","page_guide"]
+var pages:=["new","siege","choose","page_rules","page_legacy","page_archive","page_guide","page_reels"]
 var tools:=["open_saves","open_settings","full","quit"]
 
 # The pages on show, in the order of their number keys.

@@ -1,9 +1,6 @@
 # What the player is told: the message log, the marks of what just happened, the night's title and the roving camera.
 # Everything is read off two neighbouring states, so it needs nothing from the rules.
 extends "res://tactics/company.gd"
-const REALMS={"canyon":["熔岩峡谷","焚山之主"],"grove":["荆棘古林","荆冠鹿王"],"court":["沉没王庭","深渊女帝"],
- "sky":["苍穹神庭","苍翼龙皇"],"arcane":["万象奥庭","万法之主"]}
-const SIDES=["北","东","南","西"]
 const HERALD_MS=5600
 const RENAMED={"locate":"focus"}
 # The key shown in tips and on the card.
@@ -48,20 +45,13 @@ func alarm(p:Vector2,words:String)->void:
  if alarms.size()>6:alarms.pop_front()
  scout(words,"bad",p)
 
-func realm_rows()->Array:
- if state.trip==null:return []
- var key=state.trip.key
- if key is float:return game.catalog.maps[int(key)].layer.get("domains",[])
- for m in game.catalog.maps:
-  if m.id==str(key).trim_prefix("core:"):return m.layer.get("domains",[])
- return []
 
 func snapshot()->Dictionary:
  var forts:={}
  for b in state.sites:
   if b.own:forts[b.id]=[b.k,b.hp,b.max,Vector2(b.x,b.z),b.repair]
  return {"step":state.step,"wave":state.wave,"next":state.next,"night":state.night,"forts":forts,"posts":state.outposts,
-  "realms":state.console.realms,"king":state.console.king,"coming":state.console.coming,"deaths":state.deaths,
+  "realms":state.console.realms,"king":state.console.king,"fronts":state.console.fronts,"deaths":state.deaths,
   "waking":state.war.actors.filter(func(a):return rules.war.forms[a.form].clips[a.clip].key in WAKES).map(func(a):return a.id),
   "level":state.leader.level if state.leader!=null else 0,"alive":state.leader!=null and state.leader.id!=0}
 
@@ -94,32 +84,34 @@ func tell_lords(was:Dictionary)->void:
   if a.id not in seen.waking or a.id in was.waking:continue
   var first:String=rules.units[Ids.lords[a.form]].name
   var second:String=rules.units[Ids.lord_kind(5 if a.form==1 else 6)].name
-  say("%s觉醒为%s！"%[first,second],"bad",Vector2(a.p[0],a.p[1]))
+  if state.war.mode!=0:say("%s觉醒为%s！"%[first,second],"bad",Vector2(a.p[0],a.p[1]))
   if game.world!=null and not game.world.muted:game.world.scape.cue("cue-wake",Vector3(game.world.focus.x,game.world.elevation(game.world.focus),game.world.focus.y),"room")
 
 func tell_waves(was:Dictionary)->void:
- if not state.company.wave:return
- var last:bool=state.wave>=rules.waves
- var next_last:bool=state.wave+1>=rules.waves
- if state.wave>was.wave:
-  var total:int=was.coming if was.coming!=null else 0
-  if last:say("最终尸潮！四面八方 %d 只僵尸，尸王亲临！"%total,"bad")
-  else:say("第 %d 波从%s面来袭（%d 只）"%[state.wave,SIDES[current_bearing()],total],"warn")
- var warn:float=rules.wave.warnBefore*20.
- if not last and was.next>warn and state.next<=warn and state.wave==was.wave:
-  say("最终尸潮将在 %d 秒后到来……"%rules.wave.warnBefore if next_last else "第 %d 波尸潮将在 %d 秒后到来"%[state.wave+1,rules.wave.warnBefore],"warn")
- if state.night and not was.night and not last:
-  var k:int=state.wave+1
-  var elites:Dictionary=rules.climate.elites
-  var kinds:=[]
-  if next_last:kinds.append(rules.units[Ids.unit("plague-king")].name)
-  elif k%int(elites.champEvery)==0:kinds.append(rules.units[Ids.unit("champion")].name)
-  if k>=elites.from:kinds.append(rules.units[Ids.unit("elite")].name)
-  if k>=rules.climate.spit.from and kinds.size()<3:kinds.append(rules.units[Ids.unit("spitter")].name)
-  proclaim("夜幕降临","最终尸潮将至" if next_last else "第 %d 波尸潮将至"%k,kinds,"混在尸群中" if not kinds.is_empty() else "")
-  say("最后的长夜降临了……" if next_last else "夜幕降临：尸群更快更凶，视野缩小"+("，精英混在尸潮里" if k>=elites.from else ""),"warn")
- if was.night and not state.night and not last:say("天亮了，尸潮退去：趁白天去清剿野怪营地","good")
- if was.king==null and state.console.king!=null:say("尸王出现了！","warn",Vector2(state.console.king.p[0],state.console.king.p[1]))
+ var brief=state.console.fronts
+ if brief==null or was.fronts==null or state.trial or state.heavy:return
+ for i in mini(brief.rows.size(),was.fronts.rows.size()):
+  var row:Dictionary=brief.rows[i]
+  var before:Dictionary=was.fronts.rows[i]
+  if row.wave>before.wave:
+   var heading:="最终尸潮" if row.last else "第 %d 波"%row.wave
+   say("%s · %s从%s面来袭，%d 只"%[heading,row.title,march_sides(row.roads),row.size],"bad" if row.last else "warn")
+  elif row.next!=null and row.next.warn and before.next!=null and not before.next.warn:
+   say("第 %d 波 · %s将在 %d 秒后来袭，%s"%[row.next.wave,row.next.title,ceili(row.left*.05),road_note(row.next)],"warn")
+ if brief.dusk!=null and brief.dusk!=was.fronts.dusk:
+  var warning=null
+  for front in was.fronts.rows:
+   if front.next!=null and front.next.wave==brief.dusk:
+    warning=front.next
+    break
+  if warning!=null:
+   var kinds:=[]
+   for k in warning.kinds:kinds.append(rules.units[k[0]].name)
+   var tag:="最终尸潮" if warning.last else "第 %d 波"%warning.wave
+   proclaim("夜幕降临 · "+tag,warning.title,kinds,"混在尸群中" if not kinds.is_empty() else "")
+   say("最后的长夜降临了……" if warning.last else "夜幕降临，尸群更快更凶，视野缩小","warn")
+ if was.night and not state.night:say("天亮了，趁白天清剿野怪营地","good")
+ if was.king==null and state.console.king!=null and state.console.king.k!=rules.unsealed.hell.father:say("尸王出现了！","warn",Vector2(state.console.king.p[0],state.console.king.p[1]))
 
 func tell_forts(was:Dictionary)->void:
  for id in was.forts:
@@ -146,9 +138,6 @@ func tell_realms(was:Dictionary)->void:
   if now[2] and not entered.has(i):
    entered[i]=true
    scout("进入%s的外围，当地野怪守着这里"%name_text if d.march else "进入%s，%s在领地最深处"%REALMS[d.id],"warn",Vector2(d.x,d.z))
-  if now[1] and not was.realms[i][1]:
-   proclaim("整片领地已拿下",name_text,[],"",true)
-   scout("拿下整片%s！"%name_text,"good",Vector2(d.x,d.z))
 
 # How strongly the title shows now. It clears itself after its time.
 func herald_force()->float:
@@ -315,10 +304,8 @@ func company_action(id:String)->bool:
    if game.s.orders.inspect!=null:game.controls.tracking(game.s.orders.inspect.pos)
    elif not site.is_empty():game.controls.tracking([site.x,site.z])
    elif game.s.count>0:game.controls.tracking(game.s.orders.center)
-  "mend_all":mend_all()
-  "repair":
-   if not site.is_empty():return super(id)
-   mend_all()
+  "mend_all":game.order({"op":"mend_all"})
+  "repair":game.order({"op":"repair"})
   _:
    if id.begins_with("aide"):set_deputy(int(id.right(1)))
    elif id.begins_with("recall"):
@@ -331,27 +318,3 @@ func company_action(id:String)->bool:
 
 func has_site(key:String)->bool:
  return state.sites.any(func(b):return b.own and b.k==Ids.site(key))
-
-func mend_all()->void:
- var bill:Array=game.s.console.bill
- if bill[0]==0:
-  say("当前所有建筑完好无损" if bill[3]==0 else "受损建筑都在修理中")
-  return
- var done:=0
- var gold:float=game.s.gold
- var wood:float=game.s.wood
- for b in game.s.sites:
-  if not b.own or b.progress<1. or b.hp>=b.max or b.repair:continue
-  var cost:=mend_cost(b)
-  if cost[0]>gold or cost[1]>wood:continue
-  gold-=cost[0]
-  wood-=cost[1]
-  done+=1
-  game.order({"op":"repair","site":int(b.id)})
- if done==0:say("修理资源不足","warn")
- else:say("开始修理 %d 处建筑"%done,"good")
-
-func mend_cost(b:Dictionary)->Array:
- var d:Dictionary=rules.studies.capital if b.k==Ids.site("cc") else rules.buildings[b.k]
- var part:float=(1.-b.hp/b.max)*rules.build.repairCost
- return [ceili(d.gold*part),ceili(d.wood*part)]

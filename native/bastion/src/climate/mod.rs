@@ -13,6 +13,8 @@ pub struct Land {
     pub flame: BTreeMap<usize, Flame>,
     pub sterile: BTreeMap<usize, u32>,
     pub seed: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vigil: Option<crate::dispatch::Vigil>,
 }
 #[derive(Clone, Copy, Serialize, Deserialize)]
 pub struct Flame {
@@ -23,7 +25,7 @@ pub struct Flame {
 impl State {
     pub fn night(&self, r: &Rules) -> bool {
         self.waves.iter().any(|w| {
-            r.final_wave(w.number)
+            self.last_wave(r, w.number)
                 || (w.number > 0 && self.step < w.start + ticks(r.climate.night.len))
                 || r.preset.day_cycle.is_none() && w.next.saturating_sub(self.step) <= ticks(r.climate.night.dusk)
         })
@@ -32,10 +34,13 @@ impl State {
         self.weather(r).sight
             * if !self.night(r) {
                 1.
-            } else if self.seats[self.acting].tech.active(BEACON) {
-                r.studies.fx.beacon.sight
             } else {
-                r.climate.night.sight
+                let sight = if self.seats[self.acting].tech.active(BEACON) {
+                    r.studies.fx.beacon.sight
+                } else {
+                    r.climate.night.sight
+                };
+                sight * r.legacy.trials.dark.at(self.journey.tier)
             }
     }
     pub fn rage(&self, r: &Rules) -> f32 {

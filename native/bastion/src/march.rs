@@ -5,6 +5,7 @@ use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
         self.near.prepare(r, &self.s.units);
+        let assault = self.s.assault(r);
         let mut closing = 0;
         let mut thin = 0;
         for i in 0..self.s.waves.len() {
@@ -31,9 +32,12 @@ impl Sim {
             if u.burn > 0 {
                 u.burn -= 1;
                 if u.burn.is_multiple_of(ticks(r.burn.tick)) {
-                    u.damage(
+                    u.wound(
+                        r,
                         self.s.step,
-                        r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], u.armor_extra(r, t)),
+                        r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], u.armor_extra(r, t))
+                            .burning(true),
+                        false,
                         &mut self.s.events,
                     );
                     if !u.alive() || crate::war::lord(u.k) {
@@ -71,20 +75,21 @@ impl Sim {
                 self.s.units[i] = u;
                 continue;
             }
+            let column = assault.column(&u);
             let mut target = if self.s.teams.guided(u.seat) {
                 self.guard(r, &mut u)
-            } else if u.camp > 0 {
+            } else if column.is_none() {
                 self.patrol(r, &mut u)
             } else {
                 self.hunt(r, &mut u)
             };
             // The final boss must reach combat before the ordinary end-of-wave passage opens.
             // A distant boss pinned by the crowd can take the same clear route on its own.
-            let delayed = u.k == KING && self.s.late_boss(r, &u);
+            let delayed = (u.k == KING || u.k == r.unsealed.hell.father) && self.s.late_boss(r, &u);
             let mut delta = if u.hold {
                 P::default()
-            } else if (delayed || u.seat.in_set(closing))
-                && u.camp == 0
+            } else if let Some(seat) = column
+                && (delayed || seat.in_set(closing))
                 && u.victim == 0
                 && let Some(q) = target
             {
@@ -92,7 +97,7 @@ impl Sim {
                 if !self.field.free(P(q.0, u.pos.1)) && !self.field.free(P(u.pos.0, q.1)) {
                     target = self.field.next_open(u.pos).or(target)
                 }
-                if delayed || u.seat.in_set(thin) {
+                if delayed || seat.in_set(thin) {
                     P::default()
                 } else {
                     self.near.passing_sleepers(&u, &self.s.units, r)
@@ -112,6 +117,11 @@ impl Sim {
                             * pace
                             * self.chilled_speed(r, &u)
                             * if cold && u.burn == 0 { r.region.cold } else { 1. }
+                    };
+                    let speed = if self.s.land.vigil.is_some_and(|w| w.tide) {
+                        speed * self.s.tidal_speed(r, &u)
+                    } else {
+                        speed
                     };
                     let speed = (speed * DT * if u.condition.drain > 0. { r.wild.thirst.spd } else { 1. }).min(len);
                     delta = delta.offset(dx * speed / len, dz * speed / len);
@@ -180,6 +190,9 @@ impl Sim {
     fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
         let d = &r.units[u.k];
+        if u.windup > 0 && u.workshop_troop() && self.legion_advance(r, u) {
+            return None;
+        }
         if !u.target_site && u.victim != 0 && self.near.cloaked.contains(&u.victim) {
             u.windup = 0;
             u.due = t;
@@ -195,7 +208,8 @@ impl Sim {
         if t < u.cool {
             return None;
         }
-        if t >= u.due {
+        let seek = t >= u.due;
+        if seek {
             u.due = t + 5 + u.id % 5;
             u.victim = self.hunt_target(r, u.seat, u.pos);
             if d.skill == crate::rules::Skill::Acid {
@@ -219,7 +233,13 @@ impl Sim {
             arm = self.claws(r, d, foe)
         }
         let soldier = target.is_some_and(|p| u.pos.dist2(p) <= arm * arm);
-        let site = if !soldier && d.skill != crate::rules::Skill::Acid && self.field.dist[u.pos.cell()] <= 4 {
+        // A rival hive can block the chase far away from all cities. Test its footprint on
+        // target refresh only. The shared distance field deliberately leads to human cities.
+        let rival = seek
+            && self.s.mode.waves.len() > 1
+            && self.s.mode.waves.iter().any(|w| self.s.teams.hostile(u.seat, w.seat));
+        let site = if !soldier && d.skill != crate::rules::Skill::Acid && (self.field.dist[u.pos.cell()] <= 4 || rival)
+        {
             self.field.site_near(u.seat, u.pos, d.body + r.zombie.reach_building)
         } else {
             0
@@ -232,6 +252,9 @@ impl Sim {
             }
             u.yaw = u.pos.aim(target.unwrap_or(P::default()));
             u.swing = t;
+            if u.workshop_troop() && self.legion_start(r, u, target.unwrap_or(u.pos)) {
+                return None;
+            }
             u.windup = ticks(d.rate * r.zombie.hit_at).max(1);
             u.cool = t + ticks(d.rate);
             return None;
@@ -241,6 +264,12 @@ impl Sim {
             if self.field.free(u.pos.offset(math::sin(yaw) * 0.5, math::cos(yaw) * 0.5)) {
                 return Some(q);
             }
+        }
+        if u.victim == 0
+            && self.s.seal.freed != 0
+            && let Some(order) = self.escort_order(r, u)
+        {
+            return order;
         }
         Some(self.field.walk(u.seat, u.pos, None))
     }

@@ -88,11 +88,13 @@ impl Sim {
             s.seats[id].sheet = s.hero_sheet(r);
         }
         s.acting = s.mode.viewer();
+        s.seats[s.acting].kit.trial_level = s.journey.tier;
         let Some(board) = self.saved_board(r, &s) else { return false };
         let forest = board.as_ref().map_or(&self.forest, |b| &b.trees);
         if !self.valid(r, &s, forest) || !s.restore_champions(r) {
             return false;
         }
+        s.restore_strains();
         self.install(board);
         self.s = s;
         self.near.rebuild(&self.s.units);
@@ -111,12 +113,19 @@ impl Sim {
             && a.record.fallen.is_none_or(|t| t <= s.step && a.eliminated)
             && a.record.ruins <= s.next_id
             && a.ai.valid(s)
+            && a.ai.control.as_ref().is_none_or(|d| d.valid(s, r))
+            && a.colony.as_ref().is_none_or(|c| c.valid(s, r))
+            && a.rended.iter().all(|(&id, &(until, amount))| {
+                id > 0 && id <= s.next_id && until < 100_000_000 && (0.0..=r.colony.legion.max_sunder).contains(&amount)
+            })
             && a.ping.is_none_or(|ping| ping.step <= s.step && s.inside(ping.p))
             && a.tech.valid(r, s)
             && a.eyes.valid(s, r)
             && a.leader.valid(r, a.hero, s.step)
             && a.kit.valid(r)
-            && (a.hero.is_some() || a.kit.slots[..6].iter().all(Option::is_none))
+            && a.kit.valid_artifacts(a.hero)
+            && (a.hero.is_some()
+                || a.kit.slots[..6].iter().flatten().all(|g| s.acting == s.mode.viewer() && g.heir.is_some()))
             && (a.leader.id == 0
                 || s.units.iter().any(|u| u.seat == id && u.id == a.leader.id && Some(u.k) == a.hero && u.alive()))
     }
@@ -127,20 +136,28 @@ impl Sim {
             && (!s.matchup.active() || s.trial && s.seats[s.acting].hero.is_some())
             && s.step < 100_000_000
             && s.streams.valid()
+            && s.journey.valid(r)
             && s.tactics.valid(r, s)
             && s.difficulty > 0.
             && s.difficulty <= crate::waves::HELL
             && s.war_valid(r)
+            && s.valid_chapter(r)
             && s.environment_valid()
             && s.valid_perches(r)
             && s.valid_waves(r)
+            && s.valid_vigil(r)
+            && s.seats.0.iter().all(|a| a.streak.valid(r, s.step, a.kills))
             && s.trees.len() == forest.len()
             && s.trees.iter().zip(forest).all(|(t, p)| t.p == *p && t.stock <= r.preset.stock())
             && s.units.len() <= MAX_BODIES
             && s.units.iter().all(|u| {
                 id(u.id)
                     && u.k.index() < r.units.len()
+                    && ((!u.heal_off && u.heal_ready.is_none())
+                        || (r.units[u.k].skill == crate::rules::Skill::Heal
+                            && u.heal_ready.is_none_or(|t| t <= s.step + ticks(r.ministry.interval))))
                     && u.max > 0.
+                    && u.totem.is_none_or(|p| p == r.colony.totem.2 && s.seats[u.seat].colony.is_some())
                     && s.inside(u.pos)
                     && s.inside(u.prev)
                     && u.hit <= s.step
@@ -158,12 +175,15 @@ impl Sim {
                     && b.k.index() < r.buildings.len()
                     && (!b.deep || b.k == crate::research::FROST && b.winter == 0)
                     && (b.winter == 0 || b.k == crate::research::FROST && b.winter > s.step)
+                    && b.repair.is_none_or(|left| left > 0. && left <= b.max_hp(r, &s.seats[b.seat].tech))
+                    && (r.colony.plot(b.k).is_none() || s.seats[b.seat].colony.as_ref().is_some_and(|c| c.full))
                     && b.queue.len() <= r.build.queue
                     && b.hit <= s.step
                     && b.trained < 100_000_000
                     && b.produced >= 0
                     && b.produced < 100_000_000
                     && b.rally.is_none_or(|p| s.inside(p))
+                    && b.rally_unit.is_none_or(|id| b.rally.is_some() && id > 0 && id <= s.next_id)
                     && b.queue.iter().all(|k| r.buildings[b.k].train.contains(k))
                     && b.trees.iter().all(|i| *i < s.trees.len())
             })

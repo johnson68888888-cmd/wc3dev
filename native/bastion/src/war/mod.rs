@@ -109,7 +109,8 @@ impl State {
             return false;
         }
         if w.serial >= u32::MAX - 10000
-            || w.fallen > 5
+            || (w.mode != 0 && w.fallen > 5)
+            || w.fallen > self.next_id as usize
             || self.units.iter().any(|u| {
                 u.alive()
                     && lord(u.k)

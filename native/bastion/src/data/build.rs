@@ -1,6 +1,6 @@
 use super::*;
 use serde_json::json;
-const REQUIRED: &str = "climateMap stores war climate studies wild tide sky arcane doom legion champion levels flight soldier burn distance income build zombie sleep storage ministry armor_k soft matrix frontier";
+const REQUIRED: &str = "climateMap stores war climate studies wild tide sky arcane doom legion champion levels flight soldier burn distance income build zombie sleep storage ministry armor_k soft matrix frontier siege colony deputy dispatch legacy unsealed";
 use crate::kinds::fixed::LANDS;
 
 pub(super) fn parse<T: serde::de::DeserializeOwned>(v: &Value, row: &Row) -> Result<T, String> {
@@ -153,6 +153,16 @@ impl Tables {
         }
         for (i, d) in r.studies.subjects.iter().enumerate() {
             root["studies"]["subjects"][i]["place"] = json!(d.place)
+        }
+        root["legacy"]["grades"] = json!((0..=100).map(|n| r.legacy.score.grade(n)).collect::<Vec<_>>());
+        for (i, level) in r.levels.iter().enumerate() {
+            root["levels"][i]["hell"] = json!(level.v >= crate::waves::HELL);
+        }
+        root["unsealed"]["hell"]["father"] = json!(r.unsealed.hell.father.index());
+        root["unsealed"]["hell"]["emperor"] = json!(r.unsealed.hell.emperor.index());
+        for (i, lair) in r.unsealed.seal.sites.iter().enumerate() {
+            root["unsealed"]["seal"]["sites"][i]["site"] = json!(lair.site.index());
+            root["unsealed"]["seal"]["sites"][i]["unit"] = json!(UnitKind::LORDS[i].index());
         }
         root["war"].as_object_mut().unwrap().remove("lineup");
         root["sources"] = json!(r.keys.sources);

@@ -20,7 +20,7 @@ const MAP_TIPS={"size":"地图边长（米）；超大、巨型地图提供更�
  "columns":"一股按地形选择来袭方向；两股从南北两路错开十五秒来袭，兵力各占一半"}
 const LEVEL_TIPS=["尸潮数量与休眠僵尸为标准 0.6 倍，适合轻松发育与熟悉机制","经典平衡尸潮规模（1×），推荐常规战役体验",
  "尸潮规模提升至 1.5 倍，需要及时升级城防与驻军协同","尸潮规模高达 2.2 倍，考验极限运营、防线布局与英雄清野",
- "尸潮规模 2.5 倍，共 12 波。第 2 波起，每波增加基础生命的 42%。尸王在第 9 波和第 12 波各来一次。"]
+ "尸潮规模 2.5 倍，共 12 波。第 2 波起，每波增加基础生命的 42%。第 9 波尸王、第 12 波哀恸天父，随后进入五灾齐世。"]
 const PRESET_TIPS=["魔兽快节奏 · 9 波 · 2 分备战 · 无限木材","5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局",
  "全图建造 · 8 兵 · 2× 营地/经验/掉率 · 无限木材","12 波高压 · 2 兵开局 · 有限林地 · 标准火势"]
 # What a drawn map is about, then what is worth holding on it.
@@ -137,7 +137,7 @@ func columns_row(y:float)->void:
   pick("rivals","互相敌对",Rect2(SEG+w+5.3,y+40.8,w,32),rival_columns,["互相敌对","两股尸潮相遇时也会互相攻击"])
 
 func level_list()->void:
- head(RIGHT,241.7,"战役难度","","第 9、12 波尸王" if hell() and with_horde else "共 %d 波"%law("waves") if with_horde else "没有尸潮")
+ head(RIGHT,241.7,"战役难度","","无尽 · 摧毁主巢" if with_horde and law("endless") else "第 9 波尸王 · 12 波天父" if hell() and with_horde else "共 %d 波"%law("waves") if with_horde else "没有尸潮")
  for i in game.levels.size():
   var box:=Rect2(RIGHT,259.5+44.2*i,241.7,36)
   var on:bool=game.level==i

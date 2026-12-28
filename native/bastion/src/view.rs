@@ -63,7 +63,10 @@ impl View {
         let (pose, pace) = if !u.alive() {
             let own = r.legion.kin(u.k).map(|k| k.clips[4]);
             let over = own.unwrap_or_else(|| r.doom.servitor(u.k).map_or(1.1, |(_, s)| s.fall));
-            let t = u.age as f32 * DT / over;
+            let mut t = u.age as f32 * DT / over;
+            if g.s.seal.kneels != 0 && g.s.seal.kneels == u.id {
+                t = ((tick - g.s.seal.knelt) as f32 * DT / over).min(r.unsealed.rewind.kneel);
+            }
             (40. + t.min(1.) * 19., if t < 1. { 19. * DT / over } else { 0. })
         } else if u.hero()
             && let Some(slot) = g.hero_pose(r, u.seat)
@@ -71,6 +74,10 @@ impl View {
             slot
         } else if d.wild.active()
             && let Some(slot) = g.s.ancient_pose(r, u.id)
+        {
+            slot
+        } else if u.workshop_troop()
+            && let Some(slot) = g.s.legion_pose(r, u)
         {
             slot
         } else if let Some(pose) = g.s.deed_pose(r, u) {
@@ -225,10 +232,10 @@ impl Sim {
     }
     pub fn summary(&self, r: &Rules) -> String {
         let mut text = String::new();
-        self.summary_into(r, &mut vec![], &mut text);
+        self.summary_into(r, &mut vec![], &mut text, None);
         text
     }
-    pub(crate) fn summary_into(&self, r: &Rules, roster: &mut Vec<u32>, text: &mut String) {
+    pub(crate) fn summary_into(&self, r: &Rules, roster: &mut Vec<u32>, text: &mut String, replay: Option<Value>) {
         let s = &self.s;
         let sites: Vec<_> = s
             .sites
@@ -237,12 +244,16 @@ impl Sim {
             .map(|b| {
                 let d=b.spec(r,&s.seats[b.seat].tech);
                 let progress = 1. - b.left as f32 / b.time(d,r) as f32;
+                let fire=self.fire_left(r,b);
+                let tenths=|steps:u32|steps.saturating_mul(10).div_ceil(HZ) as f32*0.1;
+                let following=(b.seat==s.acting).then(||b.follower(&s.units,&self.near)).flatten();
                 let crew: Vec<_> = b.crew.iter().map(|u| json!([u.k, u.hp, u.max, u.score])).collect();
                 let train = b.queue.first().map_or(0., |k| b.trained as f32 / r.preset.build_ticks(r.units[*k].seconds) as f32);
-                json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
+                json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"marked":self.ui.wards.contains(&b.id),"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
-   "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
-   "queue":b.queue,"train":train,"repair":b.repair,"aim":self.aimed(b),"open":self.ajar(b),"front":r.arcane.tower(b.k).map(|_|s.spire_front(b.seat,b.p)),"spire":s.spire_note(r,b.id),"mech":s.plant_note(r,b.id),"cool":b.cool.saturating_sub(s.step),"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
+   "burning":fire>0,"burnLeft":tenths(fire),"buildLeft":tenths(b.left),"upgradeLeft":tenths(b.winter.saturating_sub(s.step)),
+   "heat":(b.heat/r.build.ignite_heat).clamp(0.,1.),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
+   "queue":b.queue,"train":train,"repair":b.repair.is_some(),"aim":self.aimed(b),"open":self.ajar(b),"front":s.lair_front(b).or_else(||r.arcane.tower(b.k).map(|_|s.spire_front(b.seat,b.p))),"spire":s.spire_note(r,b.id),"mech":s.plant_note(r,b.id),"cool":b.cool.saturating_sub(s.step),"rally":if b.seat==s.acting {following.map(|u|u.pos).or(b.rally)}else{None},"follow":following.map(|u|u.id),"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
             })
             .collect();
         roster.clear();
@@ -256,6 +267,7 @@ impl Sim {
         let mut groups = crate::tactics::Roster::default();
         let mut foes = 0;
         let mut totals = [0; crate::seats::CAPACITY];
+        let mut aide = crate::seats::deputy::Marked::default();
         let multi = s.combined();
         for (index, u) in s.units.iter().enumerate() {
             if !u.alive() {
@@ -274,6 +286,7 @@ impl Sim {
             if marked {
                 roster[u.k.index()] += 1;
                 muster.include(u, index);
+                aide.include(s, r, u);
                 hp += u.hp;
                 max += u.max;
                 // A mixed company shows the card of the kind the player turned to.
@@ -288,13 +301,16 @@ impl Sim {
         let viewer = &s.seats[s.acting];
         let home = s.centre();
         let site = self.site_index(self.ui.site).map_or(0, |i| self.s.sites[i].id);
-        let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.phase().start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.phase().number,"next":s.phase().next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
+        let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"aide":aide.show(self,r),"home":home,"step":s.step,"war":s.watch(r),"chapter":self.chapter_board(r),"night":s.night(r),"sight":s.sight(r),"dawn":(s.phase().start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.phase().number,"waveLimit":s.wave_limit(r),"endless":s.endless(r),"next":s.phase().next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
    "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.phase().direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
         let extra = json!({"grid":s.grid(r,s.acting),"company":s.company(r,totals),"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"dens":s.dens(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
    "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon,"console":self.console(r,&muster),"lab":self.lab_note(r)});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
+        }
+        if let Some(info) = replay {
+            panel["replay"] = info;
         }
         let mut utf8 = std::mem::take(text).into_bytes();
         utf8.clear();

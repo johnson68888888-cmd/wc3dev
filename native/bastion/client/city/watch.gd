@@ -45,10 +45,10 @@ func update(state:Dictionary)->void:
  var wave_age:float=night.len*20.-state.dawn
  var dusk_left:float=night.dusk*20.-state.next
  if state.night:
-  var onset:float=dusk_left if dusk_left>=0 and state.wave<rules.waves else wave_age+night.dusk*20.
+  var onset:float=dusk_left if dusk_left>=0 and (state.endless or state.wave<state.waveLimit) else wave_age+night.dusk*20.
   level=clampf(onset/95.,0.,1.)
  else:level=0.
- if state.wave>0 and state.wave<rules.waves and state.dawn<100 and dusk_left<0:
+ if state.wave>0 and (state.endless or state.wave<state.waveLimit) and state.dawn<100 and dusk_left<0:
   level=clampf(state.dawn/100.,0.,1.)
  until=-dusk_left
  dark=state.night

@@ -7,7 +7,7 @@ fn turn(yaw: f32, desired: f32) -> f32 {
     if d > std::f32::consts::PI { d - TAU } else { d }
 }
 impl Sim {
-    fn victim(&self, seat: SeatId, id: u32) -> Option<P> {
+    pub(crate) fn victim(&self, seat: SeatId, id: u32) -> Option<P> {
         if let Some(&i) = self.near.index_of(&id) {
             let u = &self.s.units[i];
             return (self.s.teams.hostile(seat, u.seat) && u.alive() && u.id != self.near.cloaked[u.seat.index()])
@@ -104,6 +104,9 @@ impl Sim {
         }
     }
     pub fn decide(&mut self, r: &Rules, a: &mut Lord, u: &mut Body, n: usize) {
+        if self.s.seal.freed > 0 {
+            return self.hunt_city(r, a, u, n);
+        }
         let f = &r.war.forms[a.form];
         let t = self.s.step;
         if t >= a.look || self.victim(a.seat, a.mark).is_none() {

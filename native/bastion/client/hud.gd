@@ -1,5 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://console/build.gd"
+extends "res://console/cinema.gd"
 var snap:=Vector2.ZERO
 var denied:=""
 var drag:=false
@@ -27,9 +27,16 @@ func _draw()->void:
   map_view=game.world
   rules=map_view.rules
   site=game.selected()
+  if game.viewing():
+   cinema()
+   feedback()
+   draw_us=Time.get_ticks_usec()-started
+   return
   watch_events()
+  read_reports()
   rove()
   if clear_view and not game.dialog and not academy:return
+  plan_marks()
   if placing<0 and not drag:outpost_marks()
   drops()
   cast_titles()
@@ -40,6 +47,7 @@ func _draw()->void:
    hero_tag()
    supplies()
   top()
+  report_labels()
   console_bar()
   seat(0,0)
   field_calls()
@@ -111,13 +119,16 @@ func console_bar()->void:
  orb()
  deck()
  command_card()
+ personal_orders()
 
 func selection()->void:
+ var halls=state.console.workshops
  if state.count<2:
   active_kind=-1
-  roll_row=0
+  if halls==null or halls.total<2:roll_row=0
  if state.orders.inspect!=null:enemy_card(state.orders.inspect)
  elif state.count>1 and not state.console.parties.is_empty():group_card()
+ elif halls!=null and halls.total>1 and not site.is_empty():ward_card(halls)
  elif not site.is_empty():
   site_card(site)
   if int(site.k) in Ids.halls:hire_rows()

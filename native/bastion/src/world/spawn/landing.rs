@@ -9,11 +9,6 @@ pub(super) struct Landing {
     outer: Option<(P, u16)>,
 }
 impl Landing {
-    fn reset(&mut self) {
-        self.band.iter_mut().chain(&mut self.sector).for_each(Vec::clear);
-        self.reserve.clear();
-        self.outer = None;
-    }
     pub(super) fn row(&self, k: usize) -> &[P] {
         [&self.band[k], &self.sector[k], &self.reserve]
             .into_iter()
@@ -49,32 +44,32 @@ impl Landing {
     }
 }
 impl Sim {
-    pub(super) fn prepare_landings(&mut self, r: &Rules) {
-        let f = &mut self.field;
-        if !f.lanes.stale {
-            return;
-        }
-        f.lanes.stale = false;
-        let towns = &mut f.lanes.cities;
-        towns.resize_with(self.s.mode.seats.len(), Default::default);
-        towns.iter_mut().for_each(Landing::reset);
-        let mut add = |p: P, i: usize| {
-            let dist = f.dist[i];
-            if dist == u16::MAX || f.cells[i] != 0 {
-                return;
+    /// The briefing and the wave generator consult the same strips. Reading them costs no random draws.
+    pub(crate) fn city_lane(&self, r: &Rules, city: SeatId, k: usize) -> &[P] {
+        let f = &self.field;
+        let cities = f.lanes.cities.get_or_init(|| {
+            let mut towns = Vec::new();
+            towns.resize_with(self.s.mode.seats.len(), Landing::default);
+            let mut add = |p: P, i: usize| {
+                let dist = f.dist[i];
+                if dist == u16::MAX || f.cells[i] != 0 {
+                    return;
+                }
+                let id = f.destinations[i];
+                towns[id.index()].admit(r, p, self.s.mode.slot(id).spawn, dist)
+            };
+            if self.s.trip.is_none() {
+                for i in (0..ARENA * ARENA).step_by(3) {
+                    let p = P::from_tile(i, ARENA);
+                    add(p, p.cell())
+                }
+            } else {
+                for &(p, i) in &f.lanes.clear {
+                    add(p, i)
+                }
             }
-            let id = f.destinations[i];
-            towns[id.index()].admit(r, p, self.s.mode.slot(id).spawn, dist)
-        };
-        if self.s.trip.is_none() {
-            for i in (0..ARENA * ARENA).step_by(3) {
-                let p = P::from_tile(i, ARENA);
-                add(p, p.cell())
-            }
-        } else {
-            for &(p, i) in &f.lanes.clear {
-                add(p, i)
-            }
-        }
+            towns
+        });
+        cities[city.index()].row(k)
     }
 }

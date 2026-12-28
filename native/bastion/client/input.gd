@@ -6,7 +6,7 @@ func step_back()->bool:
   ui.clear_view=false
   game.world.markers(false)
  elif ui.academy or ui.drag:cancel()
- elif ui.placing>=0:cancel()
+ elif ui.placing>=0 or ui.drafting:cancel()
  elif not ui.intent.is_empty() or ui.casting>=0 or ui.marking:
   ui.intent=""
   ui.casting=-1
@@ -128,7 +128,7 @@ func key(e:InputEventKey)->void:
  if not home.is_empty():
   var troops:Array=game.world.rules.buildings[home[0].k].train
   if nth<troops.size():
-   each(home,{"op":"train","k":int(troops[nth])})
+   game.order({"op":"train","k":int(troops[nth])})
    return
  if id.begins_with("skill"):
   if not ui.picked_hero():return
@@ -176,6 +176,12 @@ func build(p:Vector2,keep:bool)->void:
   aim()
   ui.say(plan.reason)
   game.world.play("deny")
+  return
+ if ui.drafting:
+  var first:Vector2=ui.start_wall
+  game.order({"op":"blueprint","draft":{"action":"add","k":k,"p":[first.x,first.y],
+   "q":[ui.snap.x,ui.snap.y],"vertical":ui.vertical}},aim)
+  aim()
   return
  if list.size()>4:
   var a:Vector2=ui.start_wall
@@ -261,7 +267,11 @@ func process(e:InputEvent)->void:
   if e.button_index==MOUSE_BUTTON_LEFT and (id=="map" or (id=="" and ui.on_field(p))):
    ui.send_point(over_map(p) if id=="map" else w.ground(p),false)
    return
- if battle and ui.secondary(id,e):return
+ if battle and ui.drafting and id=="" and ui.on_field(p) and e.button_index==MOUSE_BUTTON_RIGHT:
+  var erase:Vector2=w.ground(p)
+  game.order({"op":"blueprint","draft":{"action":"remove","p":[erase.x,erase.y]}},aim)
+  return
+ if battle and (ui.ward_click(id,e) or ui.secondary(id,e)):return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.academy):
   cancel()
   return
@@ -292,4 +302,5 @@ func process(e:InputEvent)->void:
     aim()
     ui.laying=true
     ui.start_wall=ui.snap
+   elif ui.drafting:ui.say("在右下方选择要规划的建筑")
    else:press_select(p)

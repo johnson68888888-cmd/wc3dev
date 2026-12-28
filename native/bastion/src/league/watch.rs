@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 #[derive(Default)]
 pub(super) struct Stats {
+    pub(super) volleys: super::volley::Volley,
     castle: u32,
     health: f32,
     activity: u32,
@@ -56,6 +57,7 @@ impl Watch {
     pub fn observe(&mut self, g: &mut Sim, r: &Rules) {
         let s = &g.s;
         let t = s.step;
+        super::volley::observe(g, r, &mut self.seats);
         for msg in &s.events.rows {
             if let Event::Hit { target, amount, .. } = msg.event
                 && let Some(a) = self.seats.iter_mut().find(|a| a.castle == target)
@@ -120,7 +122,7 @@ impl Watch {
                 "base":([MILL,Building::HOUSE,Building::BARRACKS,TOWER].map(|k|s.sites.iter().filter(|b|b.seat==id&&b.k==k).count())),
                 "upgrades":&a.tech.levels[..3],"mind":work.map(|p|(p.issued,p.scout_due,p.army_due,p.patrol)),
                 "men":units.len(),"outside":out,"stocks":[a.gold,a.wood],"kills":a.kills,"deaths":a.deaths,
-                "castlesHit":row.damage,"last":work.map(|p|p.last),"activity":row.activity,
+                "volleys":row.volleys, "castlesHit":row.damage,"last":work.map(|p|p.last),"activity":row.activity,
                 "scout":work.map(|p|p.scout),"tasks":work.map(|p|p.missions),"work":work.map(|p|p.work),
                 "point":work.map(|p|p.point),"front":far.map(|u|(u.pos,u.goal)),"stuck":row.stuck,"blocked":row.blocked})
         }).collect::<Vec<_>>();
@@ -135,7 +137,7 @@ impl Watch {
             .collect::<Vec<_>>();
         let mut survivors = Vec::new();
         let mut active = 0;
-        if !s.mode.waves.is_empty() && s.waves.iter().all(|w| r.final_wave(w.number) && w.remaining == 0) {
+        if !s.mode.waves.is_empty() && s.waves.iter().all(|w| s.last_wave(r, w.number) && w.remaining == 0) {
             for u in s.units.iter().filter(|u| !u.seat.in_set(s.teams.bases) && u.alive() && !u.asleep && u.camp == 0) {
                 active += 1;
                 if survivors.len() < 16 || u.k == KING {

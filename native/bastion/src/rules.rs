@@ -158,7 +158,9 @@ pub struct Build {
     pub queue: usize,
     pub refund: f32,
     pub cancel_refund: f32,
+    pub wall_run: usize,
     pub repair_cost: f32,
+    pub repair_min: f32,
     pub repair_min_t: f32,
     pub repair_hit_speed: f32,
     pub repair_hit_t: f32,
@@ -184,6 +186,7 @@ pub struct Horde {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Heal {
+    pub think_ticks: u32,
     pub amount: f32,
     pub radius: f32,
     pub interval: f32,
@@ -253,6 +256,12 @@ pub struct SleepSize {
 }
 #[derive(Deserialize)]
 pub struct Rules {
+    pub siege: crate::seats::Siege,
+    pub deputy: crate::seats::deputy::Policy,
+    pub dispatch: crate::dispatch::Settings,
+    pub legacy: crate::legacy::Ruleset,
+    pub levels: [crate::waves::colony::Level; 5],
+    pub colony: crate::waves::colony::Industry,
     pub mode: crate::seats::Mode,
     #[serde(skip)]
     pub keys: Arc<Keys>,
@@ -271,6 +280,7 @@ pub struct Rules {
     pub region: crate::world::defs::Clime,
     pub stores: crate::gear::defs::Stores,
     pub war: crate::war::defs::Council,
+    pub unsealed: crate::unsealed::defs::Chapter,
     pub climate: crate::climate::defs::Climate,
     pub studies: crate::research::defs::Academies,
     pub designs: Table<Building, Vec<Spec>>,
@@ -313,9 +323,16 @@ impl Rules {
         }
         Ok(())
     }
-    pub fn damage(&self, power: f32, attack: DamageKind, victim: &Spec, extra: f32) -> f32 {
+    pub fn damage(
+        &self,
+        power: f32,
+        attack: DamageKind,
+        victim: &Spec,
+        extra: f32,
+    ) -> crate::waves::colony::mutations::Hit {
         let a = victim.armor + extra;
         let effective = a.min(self.soft.at) + (a - self.soft.at).max(0.) * self.soft.rate;
-        power * self.matrix[attack.index()][victim.shield.index()] / (1. + effective * self.armor_k)
+        let power = power * self.matrix[attack.index()][victim.shield.index()] / (1. + effective * self.armor_k);
+        crate::waves::colony::mutations::Hit::new(power, attack)
     }
 }

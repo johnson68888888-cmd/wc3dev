@@ -10,7 +10,8 @@ pub(super) struct Strike {
     pub stun: f32,
     pub chill: f32,
     pub shatter: f32,
-    pub ignite: bool,
+    pub burn: f32,
+    pub lightning: bool,
     pub skip: u32,
     pub summon: bool,
 }
@@ -49,14 +50,15 @@ impl Strike {
         let shatter = if u.stun > t || u.chill > t { self.shatter } else { 0. };
         u.asleep = false;
         if self.stun > 0. && u.k != KING && !crate::war::lord(u.k) {
-            u.stun = u.stun.max(t + ticks(self.stun));
+            let duration = if self.chill > 0. { u.strains.slow(r, self.stun) } else { ticks(self.stun) };
+            u.stun = u.stun.max(t + duration);
             u.windup = 0;
         }
         if self.chill > 0. {
-            u.chill = u.chill.max(t + ticks(self.chill));
+            u.chill = u.chill.max(t + u.strains.slow(r, self.chill));
         }
-        if self.ignite {
-            u.burn = ticks(r.burn.dur)
+        if self.burn > 0. {
+            u.burn = u.burn.max(ticks(self.burn))
         }
         if self.power <= 0. {
             return 0.;
@@ -65,7 +67,7 @@ impl Strike {
         u.cause = crate::seats::Cause::Skill;
         u.hit = t;
         let amt = r.damage(self.power * (1. + shatter), self.attack, &r.units[u.k], u.armor_extra(r, t));
-        let dealt = u.wound(r, t, amt, !self.summon, out);
+        let dealt = u.wound(r, t, amt.burning(self.burn > 0.), !self.summon, out);
         u.hurt += dealt;
         if !u.alive() {
             u.slain = !self.summon
@@ -88,7 +90,7 @@ impl Sim {
             {
                 let bonus = u.winter_hit(r, self.s.step, frozen, s.summon);
                 Strike { power: s.power * bonus, ..s }.hit(r, self.s.step, self.s.acting, u, &mut self.s.events);
-                if s.ignite && !u.alive() && self.s.seats[self.s.acting].tech.active(crate::research::OIL) {
+                if s.burn > 0. && !u.alive() && self.s.seats[self.s.acting].tech.active(crate::research::OIL) {
                     u.ash = true;
                 }
                 kills += u32::from(!u.alive());
@@ -130,6 +132,8 @@ impl Sim {
             });
         }
         let mut far = -1.;
+        let mut first = None;
+        let mut earliest = f32::MAX;
         let mut last = p;
         self.near.visit(mid, len * 0.5 + width + 3., |i| {
             let u = &mut self.s.units[i];
@@ -141,6 +145,13 @@ impl Sim {
             let z = u.pos.1 - p.1;
             let dot = x * dx + z * dz;
             if dot >= -body && dot <= len + body && (x * dz - z * dx).abs() <= width * 0.5 + body {
+                if s.lightning {
+                    if dot < earliest {
+                        first = Some(i);
+                        earliest = dot;
+                    }
+                    return true;
+                }
                 s.hit(r, self.s.step, self.s.acting, u, &mut self.s.events);
                 hits += 1;
                 kills += u32::from(!u.alive());
@@ -151,6 +162,13 @@ impl Sim {
             }
             true
         });
+        if let Some(i) = first {
+            let art = self.s.seats[self.s.acting].kit.mods.art;
+            let power = s.power * art.dmg;
+            last = self.s.units[i].pos;
+            hits = self.arcs(r, i, art.jumps, art.r, power);
+            Strike::magic(r, power).hit(r, self.s.step, self.s.acting, &mut self.s.units[i], &mut self.s.events);
+        }
         (hits, kills, last)
     }
 }

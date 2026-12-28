@@ -54,7 +54,7 @@ impl Field {
         }
         None
     }
-    fn straight(&self, seat: SeatId, p: P, q: P) -> bool {
+    pub(crate) fn straight(&self, seat: SeatId, p: P, q: P) -> bool {
         let span = math::ceil(math::sqrt(p.dist2(q)) * 2.).max(1.);
         let delta = P((q.0 - p.0) / span, (q.1 - p.1) / span);
         for i in 1..=span as usize {

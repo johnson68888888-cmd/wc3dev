@@ -45,8 +45,16 @@ impl Site {
     }
 }
 impl State {
-    pub fn opposing_sites(&self) -> bool {
+    pub fn opposing_cities(&self) -> bool {
         self.teams.foes(self.acting) & self.teams.bases != 0
+    }
+    pub fn opposing_sites(&self) -> bool {
+        self.opposing_cities()
+            || self
+                .mode
+                .waves
+                .iter()
+                .any(|src| self.enemy(src.seat) && self.seats[src.seat].colony.as_ref().is_some_and(|c| c.full))
     }
     pub fn sees_site(&self, r: &Rules, b: &Site) -> bool {
         self.teams.shares_sight(self.acting, b.seat)
@@ -58,11 +66,17 @@ impl State {
         if !self.enemy(owner) || self.sites[j].hp <= 0. || power <= 0. {
             return;
         }
-        let factor = self.fort_factor(r, owner);
+        let factor = self.fort_factor(r, owner) * self.strains(self.acting).siege(r);
         let b = &mut self.sites[j];
         let armor = (1. - r.studies.garrison.armor * b.crew.len() as f32).max(0.);
         let spec = b.spec(r, &self.seats[owner].tech);
-        b.damage(self.step, armor * r.damage(power * factor, attack, spec, 0.), &mut self.events);
+        b.damage(self.step, armor * r.damage(power * factor, attack, spec, 0.).power, &mut self.events);
+        if let Some(shell) = &mut b.shell {
+            shell.attacker = Some(self.acting);
+        }
+        if b.hp <= 0. && b.k == Building::HOUSE {
+            self.feed(r, self.acting, owner, r.colony.troops.feed_house);
+        }
     }
     pub fn damage_sites(&mut self, r: &Rules, attack: DamageKind, power: f32, inside: impl Fn(&Site) -> bool) {
         if !self.opposing_sites() || power <= 0. {

@@ -98,17 +98,20 @@ func about()->bool:
  var hands=world.get_parent().controls
  return not hands.under.is_empty() and not ui.drag and not ui.clear_view and Time.get_ticks_msec()>hands.hush
 
+const MATERIALS={"wood":"木","stone":"石","flesh":"血肉","metal":"金属"}
 func about_site(b:Dictionary)->void:
  var d:Dictionary=ui.plan_for(b.k,b.tier)
  var lines:=[]
- if b.progress<1.:lines.append("建造中 %d%%"%floori(b.progress*100.))
- if b.winter>0:lines.append("凛冬升级中（剩余 %.1f 秒）"%(b.winter*.05))
+ if b.progress<1.:lines.append("建造中 %d%%（剩余 %.1f 秒）"%[floori(b.progress*100.),b.buildLeft])
+ if b.winter>0:lines.append("凛冬升级中（剩余 %.1f 秒）"%b.upgradeLeft)
  if d.uid=="core:gate":lines.append("我方可过，敌人当墙")
  lines.append("生命 %d / %d"%[ceili(b.hp),b.max])
+ if d.has("material"):lines.append("材质 "+MATERIALS[d.material])
  if d.flammable<=0.:lines.append("不可燃")
  else:
-  lines.append("火情 燃烧中" if b.burning else "火情 未起火")
+  lines.append("火情 燃烧中（预计剩余 %.1f 秒）"%b.burnLeft if b.burning else "火情 受热 %d%%"%roundi(b.heat*100.))
   lines.append("易燃度 %d%%"%roundi(d.flammable*100.))
+ if b.follow!=null:lines.append("集结点跟随单位")
  var name_text:String=d.name if b.own else ("敌方 · " if b.hostile else "盟军 · ")+d.name
  panel(name_text,lines.map(func(s):return [s,TYPE]))
 

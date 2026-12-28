@@ -7,10 +7,13 @@ mod climate;
 mod combat;
 mod data;
 mod digest;
+mod dispatch;
+mod legacy;
 pub use data::{
     Catalog,
     profile::{Options, Preset},
 };
+pub use legacy::Archive;
 pub mod deeds;
 mod effects;
 mod events;
@@ -35,6 +38,7 @@ mod persistence;
 mod probe;
 mod random;
 mod replay;
+pub use replay::replay_info;
 mod research;
 mod rules;
 mod seats;
@@ -48,6 +52,7 @@ mod tests;
 mod timing;
 #[cfg(test)]
 mod traces;
+mod unsealed;
 mod verify;
 mod view;
 mod war;

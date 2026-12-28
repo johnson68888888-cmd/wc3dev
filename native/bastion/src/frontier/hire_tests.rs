@@ -34,12 +34,13 @@ fn conquer(g: &mut Sim, r: &Rules) {
         g.s.units[0].pos = at;
         g.near.rebuild(&g.s.units);
         for _ in 0..ticks(r.frontier.take_t) + r.frontier.every {
-            g.s.step += 1;
+            g.begin_tick();
             g.site_step(r)
         }
     }
     g.s.units[0].pos = center;
     g.near.rebuild(&g.s.units);
+    assert!(g.s.seats[g.s.acting].streak.empty());
     assert!(g.s.seats[g.s.acting].frontier.lodge)
 }
 fn construct(g: &mut Sim, r: &Rules, k: Building) -> usize {
@@ -65,7 +66,7 @@ fn construct(g: &mut Sim, r: &Rules, k: Building) -> usize {
 }
 fn finish(g: &mut Sim, r: &Rules, k: UnitKind, i: usize) {
     g.s.sites[i].trained = ticks(r.units[k].seconds) - 1;
-    g.s.step += 1;
+    g.begin_tick();
     g.production(r);
     let u = g.s.units.last().unwrap();
     assert!(u.seat == g.s.acting && u.k == k && !u.hero(), "{}", r.units[k].role);

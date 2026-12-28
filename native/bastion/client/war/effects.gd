@@ -55,7 +55,7 @@ func actor(a:Dictionary,step:float,back:float)->void:
  if a.hurt>0:glow=maxf(0.,1.-(step-a.hurt)*.25)
  # Below the ground there is nothing to see, nor of one who is too fast.
  if clip.key=="Under" or clip.key=="Swap" and t>.36 and t<.8 or clip.key=="Swarm" and t>.32 and t<1.36 or clip.key=="Flash" and t>.56 and t<1.3 or clip.key=="Seven" and t>.55 and t<1.48:return
- var great:float=f.scale*(GROWN if f.id=="N02" else 1.)
+ var great:float=f.scale*(GROWN if f.id=="N02" else 1.)*a.get("growth",1.)
  for node in rigs[f.id]:
   node.visible=true
   node.position=p

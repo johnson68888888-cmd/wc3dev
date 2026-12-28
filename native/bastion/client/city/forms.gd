@@ -14,6 +14,7 @@ var glass:=ShaderMaterial.new()
 func prepare(world)->void:
  host=world
  table=world.read_json("works")
+ table.merge(world.read_json("director").works)
  table.merge(world.read_json("spires"))
  table.merge(world.read_json("mechs"))
  glass.shader=OUTLINE
@@ -118,8 +119,9 @@ func skin(row:Dictionary,source:String,rising:bool)->ShaderMaterial:
  var ink:=ShaderMaterial.new()
  ink.shader=RISING if rising else SURFACE
  ink.set_shader_parameter("paint",host.picture(row.paint) if source.is_empty() else host.mod_image(host,source))
- ink.set_shader_parameter("relief",map(row.paint+"Normal-2"))
- ink.set_shader_parameter("orm",map(row.paint+"MetallicRoughness-1"))
+ var packed:bool=row.get("compressed",false)
+ ink.set_shader_parameter("relief",host.picture(row.paint+"-n") if packed else map(row.paint+"Normal-2"))
+ ink.set_shader_parameter("orm",host.picture(row.paint+"-orm") if packed else map(row.paint+"MetallicRoughness-1"))
  ink.set_shader_parameter("design",int(t.finish))
  ink.set_shader_parameter("rank",t.rank)
  ink.set_shader_parameter("port",t.port)

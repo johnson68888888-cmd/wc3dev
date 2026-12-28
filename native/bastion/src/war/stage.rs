@@ -3,14 +3,15 @@ use super::*;
 use crate::math;
 use serde_json::{Value, json};
 impl State {
-    pub fn watch(&self) -> Value {
+    pub fn watch(&self, r: &Rules) -> Value {
         let w = &self.war;
         let actors: Vec<_> = w
             .actors
             .iter()
+            .filter(|a| self.seal.freed==0 || self.visible(a.last))
             .map(|a| {
                 json!({
-                 "form":a.form,"id":a.id,"hp":a.hp,"max":a.max,"p":a.last,"prev":a.prev,"yaw":a.yaw,"turn":a.old_yaw,
+                 "form":a.form,"id":a.id,"growth":self.emergence(r,a),"hp":a.hp,"max":a.max,"p":a.last,"prev":a.prev,"yaw":a.yaw,"turn":a.old_yaw,
                  "clip":a.clip,"start":a.start,"rage":self.raging(a.id),"count":self.tally(a.id),"hurt":a.hurt,"cd":a.next.saturating_sub(self.step)
                 })
             })
@@ -18,6 +19,7 @@ impl State {
         let rites: Vec<_> = w
             .rites
             .iter()
+            .filter(|a| self.seal.freed == 0 || self.visible(a.origin) || self.visible(a.target))
             .map(|a| {
                 json!({
                  "form":a.form,"id":a.id,"start":a.start,"clip":a.clip,"origin":a.origin,"target":a.target,"yaw":a.yaw

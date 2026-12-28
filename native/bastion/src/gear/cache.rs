@@ -3,6 +3,7 @@ use super::*;
 use crate::hero::{self, defs::Rank};
 #[derive(Clone, Copy)]
 pub struct Modifiers {
+    pub art: defs::Miracle,
     pub add: [f32; 15],
     pub powers: [f32; 20],
     pub gems: [f32; 20],
@@ -15,6 +16,7 @@ pub struct Modifiers {
 impl Default for Modifiers {
     fn default() -> Self {
         Self {
+            art: defs::Miracle::default(),
             add: [0.; 15],
             powers: [0.; 20],
             gems: [0.; 20],
@@ -35,6 +37,9 @@ impl Modifiers {
     }
     fn wear(&mut self, r: &Rules, kit: &Kit, g: &Gear, kind: usize) {
         let d = &r.stores;
+        if g.art == Some(kind) {
+            self.art = d.artifacts[kind].effect;
+        }
         if let Some(k) = g.leg {
             self.mask |= 1 << k;
             for &(a, v) in &d.legends[k].bonus {
@@ -108,6 +113,22 @@ impl Modifiers {
                 v.max += a.max(0.) as usize;
                 v.burst *= b
             }
+            _ => (),
+        }
+        match key {
+            DAWN => v.stun += self.art.stun,
+            STOMP => v.r += self.art.stomp_r,
+            UNBOWED => v.dur += self.art.unbowed_dur,
+            STORM => {
+                v.r += self.art.storm_r;
+                v.dur += self.art.storm_dur
+            }
+            NOVA => {
+                v.r += self.art.nova_r;
+                v.stun += self.art.freeze_add
+            }
+            RAISE => v.count += self.art.extra_ghoul,
+            WYRM => v.dur += self.art.wyrm_dur,
             _ => (),
         }
         v

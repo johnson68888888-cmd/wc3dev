@@ -6,10 +6,10 @@ use crate::{model::*, space::*};
 pub struct Sim {
     pub keys: std::sync::Arc<crate::kinds::Keys>,
     pub timings: crate::timing::Timing,
-    pub probe: Option<crate::audit::Probe>,
+    pub(crate) probe: Option<crate::audit::Probe>,
     pub s: State,
     pub ui: std::sync::Arc<crate::local::Selection>,
-    pub history: crate::orders::History,
+    pub(crate) history: crate::orders::History,
     pub field: Field,
     pub near: Nearby,
     pub changed: bool,
@@ -17,6 +17,7 @@ pub struct Sim {
     pub forest: Vec<P>,
     pub data: std::path::PathBuf,
     pub mask_prev: Vec<u8>,
+    pub(crate) slow_start: Vec<(usize, u32)>,
     pub board: Option<std::sync::Arc<crate::world::Board>>,
     pub lab: Option<crate::lab::Lab>,
 }
@@ -159,6 +160,13 @@ impl Sim {
             }
         }
     }
+    /// A clock tick also expires short-lived counters before this step can issue orders.
+    pub(crate) fn begin_tick(&mut self) {
+        self.s.step += 1;
+        for a in &mut self.s.seats.0 {
+            a.streak.expire(self.s.step);
+        }
+    }
     pub fn step(&mut self, r: &Rules) {
         if self.lab.is_some() && !self.history.clock.paused {
             self.rehearse(r)
@@ -169,9 +177,10 @@ impl Sim {
         // In a fight everybody follows the rules of a match, not those of a show.
         let fight = self.lab.take_if(|l| l.natural(r));
         self.timings.begin(self.s.step + 1);
-        self.s.step += 1;
+        self.begin_tick();
         self.inspect_phase("inputs");
         self.think(r);
+        self.colony_step(r);
         self.timings.mark(crate::timing::AI);
         self.inspect_phase("controllers");
         self.each_commander(r, Self::research_step);
@@ -187,6 +196,9 @@ impl Sim {
         self.finish_phase(1);
         if !self.s.mode.waves.is_empty() {
             self.wave_clock(r);
+            if self.s.seal.freed > 0 {
+                self.chapter_step(r);
+            }
         }
         self.finish_phase(2);
         self.near.rebuild(&self.s.units);
@@ -205,7 +217,7 @@ impl Sim {
         self.advance_orders(r);
         self.finish_phase(8);
         self.wild_step(r);
-        self.deeds(r);
+        self.sovereign_moves(r);
         self.finish_phase(9);
         self.weapons(r);
         self.finish_phase(10);
@@ -221,6 +233,7 @@ impl Sim {
         self.each_commander(r, Self::gear_routine);
         self.finish_phase(15);
         self.admit_crew(r);
+        self.return_idle(r);
         self.finish_phase(16);
         self.vision(r);
         self.finish_phase(17);

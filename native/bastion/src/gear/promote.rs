@@ -38,7 +38,7 @@ impl Kit {
     ) -> ResultText {
         let d = &r.stores;
         let g = self.at(slot)?;
-        if !matches!(g.q, BLUE | PURPLE) || g.grow.is_some() || g.set.is_some() || g.ink.is_some() {
+        if !matches!(g.q, BLUE | PURPLE) || g.art.is_some() || g.grow.is_some() || g.set.is_some() || g.ink.is_some() {
             return Err("只可升品普通蓝装或紫装");
         }
         let ok = match (g.q, leg, sacrifice) {

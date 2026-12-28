@@ -25,7 +25,7 @@ impl Default for Clock {
         Self { paused: false, speed: 1 }
     }
 }
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub(crate) struct History {
     pub clock: Clock,
     pub checks: Vec<crate::audit::Checkpoint>,
@@ -53,6 +53,7 @@ impl History {
 }
 #[derive(PartialEq)]
 enum Source {
+    Director,
     Human,
     Ai(crate::seats::Domain),
     Auto,
@@ -62,9 +63,13 @@ enum Source {
 impl Sim {
     fn dispatch(&mut self, r: &Rules, cmd: Stamped, source: Source) -> ResultText {
         let seat = cmd.seat;
-        let ai = matches!(source, Source::Ai(_) | Source::Auto);
+        let ai = matches!(source, Source::Ai(_) | Source::Auto | Source::Director);
         let authorized = self.s.mode.valid_id(seat)
+            && (matches!(cmd.input, Order::Infest { .. }) == (source == Source::Director))
             && match source {
+                Source::Director => {
+                    self.s.mode.slot(seat).controller == Controller::Director && self.s.seats[seat].colony.is_some()
+                }
                 Source::Auto => self.s.teams.guided(seat) && matches!(cmd.input, Order::Cast { .. }),
                 Source::Ai(module) => {
                     self.s.teams.guided(seat)
@@ -91,27 +96,51 @@ impl Sim {
         let unload = !ai && matches!(cmd.input, Order::Unload { .. } | Order::Remove { .. });
         let before = self.s.units.len();
         let record = (!ai).then(|| cmd.clone());
-        self.as_seat(seat, |g| g.execute(r, cmd.input))?;
+        self.as_seat(seat, |g| {
+            if matches!(source, Source::Ai(_)) && !g.deputy_accepts(&cmd.input) {
+                return Err("已由玩家接管");
+            }
+            // Mirror cash-flow tracking in local input, including refunds inside a single tick.
+            if source == Source::Replay {
+                g.settle()
+            }
+            let old_site = record.as_ref().and_then(|c| match c.input {
+                Order::Move { p, kind: Intent::Move, queued: false, .. } => g.entrance(r, p),
+                _ => c.input.destination(g),
+            });
+            g.execute(r, cmd.input)?;
+            if source == Source::Replay {
+                g.settle()
+            }
+            if let Some(o) = &record {
+                g.take_order(&o.input, before, old_site);
+            }
+            Ok(())
+        })?;
         if let Some(cmd) = record {
             if unload {
-                self.history.released.retain(|&(t, _)| t + 30 * HZ > cmd.step);
+                self.history.released.retain(|&(t, _)| t + r.deputy.ally_grace * HZ > cmd.step);
                 self.history.released.extend(self.s.units.iter().skip(before).map(|u| (cmd.step, u.id)));
             }
             self.history.orders.push(cmd)
         }
         Ok(())
     }
-    pub fn auto_order(&mut self, r: &Rules, input: Order) -> ResultText {
+    pub(crate) fn direct_horde(&mut self, r: &Rules, seat: SeatId, cmd: crate::waves::colony::Action) -> ResultText {
+        let input = Order::Infest { cmd };
+        self.dispatch(r, Stamped { step: self.s.step, seat, sequence: 0, input }, Source::Director)
+    }
+    pub(crate) fn auto_order(&mut self, r: &Rules, input: Order) -> ResultText {
         self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 1, input }, Source::Auto)
     }
-    pub fn ai_order(&mut self, r: &Rules, input: Order, module: crate::seats::Domain) -> ResultText {
+    pub(crate) fn ai_order(&mut self, r: &Rules, input: Order, module: crate::seats::Domain) -> ResultText {
         self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 0, input }, Source::Ai(module))
     }
-    pub fn submit(&mut self, r: &Rules, seat: SeatId, input: Order) -> ResultText {
+    pub(crate) fn submit(&mut self, r: &Rules, seat: SeatId, input: Order) -> ResultText {
         let sequence = self.history.orders.last().map_or(1, |c| c.sequence.saturating_add(1));
         self.dispatch(r, Stamped { step: self.s.step + 1, seat, sequence, input }, Source::Human)
     }
-    pub fn playback(&mut self, r: &Rules, batch: &mut [Stamped]) -> ResultText {
+    pub(crate) fn playback(&mut self, r: &Rules, batch: &mut [Stamped]) -> ResultText {
         batch.sort_by_key(Stamped::key);
         for cmd in batch {
             self.dispatch(r, cmd.clone(), Source::Replay)?;

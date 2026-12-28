@@ -145,7 +145,7 @@ static func heave(b,p:Vector3,r:float,turn:float,t:float,n:int,size:float,pace:f
   var open:=swing(own,hold*(.8+.4*v.z),sink)
   if open<.004:continue
   var rest:Vector3=b.on_ground(p+Vector3(row[0].x,0.,row[0].y))
-  var hop:=.55*own*(1.-own/.22)*row[2].y if own<.22 else 0.
+  var hop:float=.55*own*(1.-own/.22)*row[2].y if own<.22 else 0.
   lift(b,rest,row[1],row[2],minf(.24,.1+.15*row[2].y),row[4]*open,hop-.012,b.salt+i*7,heat*exp(-2.6*own))
  b.tint=Color.WHITE
 

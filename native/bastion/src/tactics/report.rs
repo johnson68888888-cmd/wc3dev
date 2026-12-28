@@ -30,6 +30,9 @@ impl Roster {
        "fire":u.burn,"camp":u.camp,"armor":d.armor+u.growth*r.wave.armor_per_wave,
        "damage":d.damage*u.power.max(1.)*(1.+u.growth*s.wave_growth(r).1),"range":d.range.max(d.body+r.zombie.reach_soldier),
        "cool":u.cool.saturating_sub(s.step),"speed":d.speed});
+                if let Some(c) = &s.seats[u.seat].colony {
+                    self.inspect["mutations"] = json!(c.research.done.iter().map(|&k| k as usize).collect::<Vec<_>>());
+                }
             }
             return;
         }
@@ -81,6 +84,11 @@ impl Roster {
             self.inspect = json!({"building":true,"id":b.id,"seat":b.seat,"k":b.k,"hp":b.hp,"max":b.max_hp(r,tech),"pos":b.p,
                 "hostile":s.enemy(b.seat),"ally":s.friendly(b.seat),"armor":d.armor,"damage":d.damage,"range":d.range,
                 "ready":b.ready(),"crew":b.crew.len()});
+            if let Some(c) = &s.seats[b.seat].colony
+                && let Some(j) = c.research.jobs.iter().find(|j| j.pool == b.id)
+            {
+                self.inspect["study"] = json!({"row":j.kind as usize,"left":j.end.saturating_sub(s.step)});
+            }
         }
         let mut target = 0;
         let mut line = vec![];

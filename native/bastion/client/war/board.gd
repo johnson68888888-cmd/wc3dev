@@ -1,15 +1,11 @@
 # Siege status and close-up controls. No extra simulation or page-specific timers.
-extends "res://city/forts.gd"
+extends "res://war/chapter.gd"
 const GEMS=[Color("#74e2b8"),Color("#aaa7ff"),Color("#ed8292"),Color("#f6ac5f"),Color("#eb8348")]
 var follow:=-1
 # Where the hero's dock ends, so the next panel starts below it.
 var dock_low:=0.
 var clear_view:=false
 var move_notes:={}
-
-func clock_text(ticks:float)->String:
- var secs:=floori(ticks/20.)
- return "%d:%02d"%[floori(secs/60.),secs%60]
 
 func banner()->String:
  if state.war.mode==1:return "五灾同击"
@@ -22,7 +18,9 @@ func banner()->String:
  return "万军演练" if state.heavy else "孤城守卫战"
 
 func siege_bar()->void:
- if state.war.mode==0:return
+ if state.war.mode==0:
+  chapter_list(0. if state.company.watch else dock_low)
+  return
  left_side()
  var top:=maxf(50.,dock_low+4.)
  var panel:=Rect2(10,top,186,274)
@@ -92,28 +90,19 @@ func ancient_title(a:Dictionary)->void:
  tx(ability,pt.x,pt.y-13,18,color,title,true)
  bar(Rect2(pt.x-57,pt.y+3,114,9),a.hp,color)
 
-const BEARINGS=["北","东","南","西"]
 func split_progress()->void:
  plaque(292.,72.)
  var list:Array=state.company.columns
  for i in list.size():
   var c:Dictionary=list[i]
   var y:=20+i*28
-  var last:bool=c.number>=rules.waves
-  var due:bool=c.active or last
+  var row:Dictionary=state.console.fronts.rows[i]
+  var last:bool=row.last
+  var due:bool=row.active or last
   tx(BEARINGS[int(c.side)]+"路",672,y,15,GOLD,title)
   tx("最终波" if last else "第 %d 波"%int(c.number+(0 if due else 1)),790,y,16,TITLE,title,true)
   rtx("迎战" if due else clock_text(c.next+19),928,y,17,EMBER if due or c.next<=400 else INK,title if due else numbers)
- note("block",Rect2(654,0,292,72),["两路尸潮","各有 %d 波，倒计时独立。"%rules.waves])
-
-func current_bearing()->int:
- var side:=int(state.direction)
- var time:=0
- for column in state.company.columns:
-  if column.start>time:
-   side=int(column.side)
-   time=int(column.start)
- return side
+  note("block",Rect2(654,y-14,292,28),[march_note(i,[])])
 
 func plaque(w:float,h:float)->void:
  strip(800.-w*.5,w,h)
@@ -127,24 +116,6 @@ func sky_mark(c:Vector2)->void:
 func sun_mark(c:Vector2,col:Color)->void:
  draw_circle(c,2.8,col,true,-1.,true)
  for j in 8:draw_line(c+Vector2.from_angle(j*PI*.25)*4.2,c+Vector2.from_angle(j*PI*.25)*6.,col,1.2,true)
-
-# What the next wave brings, from the same tables the simulation reads.
-func wave_note()->Dictionary:
- var w:Dictionary=rules.wave
- var k:int=state.wave+1
- var last:bool=k>=rules.waves
- var h:Dictionary={"t":"第 %d 波 · 共 %d 波"%[mini(k,rules.waves),rules.waves],"sub":"夜晚" if state.night else "白天","lines":[],"rows":[]}
- if k>rules.waves:
-  h.lines.append("最终波已来袭")
-  return h
- if state.console.coming!=null:h.rows.append(["僵尸","%d 只"%state.console.coming])
- h.rows.append(["生命","×%.2f"%(1.+(k-1)*w.hpPerWave)])
- h.rows.append(["攻击","×%.2f"%(1.+(k-1)*w.dmgPerWave)])
- for row in [["快跑者",w.runners],["胖子",w.fats]]:
-  h.rows.append([row[0],"%d%%"%roundi(100.*(0. if k<row[1].from else row[1].base+(k-row[1].from)*row[1].perWave))])
- h.lines.append("四面围攻，尸王随后登场" if last else ("两个方向来袭" if k>=w.twoSidesFrom else "单个方向来袭"))
- h.lines.append_array(day_note().slice(1))
- return h
 
 func day_note()->Array:
  var cycle:Dictionary=rules.climate.night
@@ -168,7 +139,7 @@ func wave_info()->void:
   var words:="%d 座城池存续"%state.company.cities
   if drill:words="守军 %d      敌军 %d"%[state.allies,state.foes]
   if drill and state.company.wave:
-   var last_one:bool=state.wave>=rules.waves
+   var last_one:bool=state.console.fronts.rows[0].last
    words+="      "+("最终波" if last_one else "第 %d 波  %s"%[state.wave+1,clock_text(state.next+19)])
   tx(words,800,43,13,DIM,body,true)
   note("block",Rect2(650,0,300,58),[banner(),"击退全部来敌" if drill else "摧毁所有敌对城主的指挥中心"])
@@ -176,8 +147,9 @@ func wave_info()->void:
  if state.company.columns.size()>1:
   split_progress()
   return
- var last:bool=state.wave>=rules.waves
- var close:bool=state.next<=rules.wave.warnBefore*20. and not last
+ var battle:Dictionary=state.console.fronts.rows[0]
+ var last:bool=battle.last
+ var close:bool=not last and battle.next.warn
  var c:=Vector2(800,55)
  for i in 4:draw_circle(c,69.+i*3.,Color(0,0,0,.1),true,-1.,true)
  draw_circle(c,68.,Color.BLACK,true,-1.,true)
@@ -186,11 +158,12 @@ func wave_info()->void:
  if close:draw_circle(c,64.,Color(EMBER,.07+.06*sin(state.step*.05*TAU)),true,-1.,true)
  draw_arc(c,66.,0.,TAU,128,Color(EMBER if close else GOLD,.8),1.4,true)
  draw_arc(c,60.,0.,TAU,128,Color(GOLD,.16),1.,true)
- tx("最终波" if last else "第 %d 波"%[state.wave+1],800,35,12,TITLE,title,true)
- tx("尸王" if last else clock_text(state.next+19),800,58,24 if last else 27,EMBER if last or close else INK,title if last else numbers,true)
+ var mark:=chapter_clock(battle)
+ tx(mark[0],800,35,12,TITLE,title,true)
+ tx(mark[1],800,58,24 if last else 27,EMBER if last or close else INK,title if last else numbers,true)
  sky_mark(Vector2(786,82))
  tx("夜晚" if state.night else "白天",795,82,11,BLUE if state.night else DIM)
- note("block",Rect2(735,0,130,120),[wave_note()])
+ note("block",Rect2(735,0,130,120),[march_note(0,day_note().slice(1))])
 
 func cast_titles()->void:
  if not state.matchup:

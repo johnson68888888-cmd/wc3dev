@@ -4,12 +4,15 @@ use crate::math;
 impl Sim {
     fn chain(&mut self, r: &Rules, j: usize, key: usize) {
         let leg = &r.stores.legends[key];
+        self.arcs(r, j, leg.jumps, leg.r, leg.dmg);
+    }
+    pub(super) fn arcs(&mut self, r: &Rules, j: usize, jumps: usize, radius: f32, power: f32) -> u32 {
         let mut visited = vec![j];
         let mut p = self.s.units[j].pos;
-        for _ in 0..leg.jumps {
+        for _ in 0..jumps {
             let mut target = None;
-            let mut dist = leg.r * leg.r;
-            self.near.visit(p, leg.r, |k| {
+            let mut dist = radius * radius;
+            self.near.visit(p, radius, |k| {
                 let u = &self.s.units[k];
                 if self.s.teams.hostile(self.s.acting, u.seat)
                     && u.alive()
@@ -23,11 +26,12 @@ impl Sim {
             });
             let Some(n) = target else { break };
             let q = self.s.units[n].pos;
-            Strike::magic(r, leg.dmg).hit(r, self.s.step, self.s.acting, &mut self.s.units[n], &mut self.s.events);
+            Strike::magic(r, power).hit(r, self.s.step, self.s.acting, &mut self.s.units[n], &mut self.s.events);
             self.s.action(Act::Chain, p, q, 1., 0.28);
             visited.push(n);
             p = q;
         }
+        visited.len() as u32
     }
     pub(super) fn wind_blade(&mut self, r: &Rules, j: usize) {
         let s = &r.stores.sets[2];
@@ -81,7 +85,7 @@ impl Sim {
             power += d[RIME].dmg;
             chill = d[RIME].slow;
             let u = &mut self.s.units[j];
-            u.chill = u.chill.max(self.s.step + ticks(chill))
+            u.chill = u.chill.max(self.s.step + u.strains.slow(r, chill))
         }
         let mut radius = r.champion.spells[CLEAVE].ranks[0].r;
         if let Some(v) = self.s.skill(r, CLEAVE) {

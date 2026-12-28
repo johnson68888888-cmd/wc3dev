@@ -1,5 +1,6 @@
 //! One owner of the world. No engine values cross these queues. Main thread API is send/try_recv only.
 mod disk;
+pub(crate) use disk::write as persist;
 mod frame;
 mod runner;
 #[cfg(test)]
@@ -28,11 +29,13 @@ pub enum Launch {
     Lab(crate::lab::Exhibit),
     Siege { style: u8, tier: usize },
     Load { path: PathBuf },
+    Replay { path: PathBuf },
     Resume,
 }
 enum Task {
     Open(Launch),
     Command(Result<Action, &'static str>),
+    Watch(crate::replay::viewer::Control),
     Save(PathBuf, String),
     Record(PathBuf),
     #[cfg(test)]
@@ -143,6 +146,12 @@ impl Stream {
         self.replies.clear();
         id
     }
+    pub fn watch(&mut self, text: &str) -> u64 {
+        let Ok(command) = serde_json::from_str(text) else {
+            return 0;
+        };
+        self.order(Task::Watch(command))
+    }
     pub fn command(&mut self, text: String) -> u64 {
         let scene = &self.frame.view.survey;
         let request = local::prepare(&self.rules, &self.ui, &scene.actors, &scene.pads, &text);
@@ -180,7 +189,9 @@ impl Stream {
         self.send(Input::Style(style));
     }
     pub fn preview(&self, k: usize) -> Vec<u8> {
-        let Some(board) = crate::world::Board::load(&self.data, &self.rules, k) else { return vec![] };
+        let Some(board) = crate::world::Board::load(&self.data, &self.rules, k) else {
+            return vec![];
+        };
         board.thumbnail(self.rules.maps[k].map.biome == "snow")
     }
     pub fn chart(&self, k: usize, size: usize) -> Vec<u8> {
@@ -188,6 +199,11 @@ impl Stream {
     }
     pub fn check_site(&self, k: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
         self.frame.check(&self.rules, k, P(x, z), vertical)
+    }
+    pub fn plan(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> Verdict {
+        let survey = &self.frame.view.survey;
+        let first = crate::seats::deputy::Plot { k: crate::kinds::Building::at(k), p: P(p[0], p[1]), vertical };
+        survey.sketch.line(survey, &self.rules, first, P(q[0], q[1]), &self.fog)
     }
     pub fn judge(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> Verdict {
         self.frame.view.survey.judge(&self.rules, crate::kinds::Building::at(k), P(p[0], p[1]), P(q[0], q[1]), vertical)

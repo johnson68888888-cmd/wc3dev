@@ -5,8 +5,7 @@ use crate::math;
 #[derive(Default)]
 pub struct Lanes {
     pub clear: Vec<(P, usize)>,
-    cities: Vec<landing::Landing>,
-    stale: bool,
+    cities: std::sync::OnceLock<Vec<landing::Landing>>,
     bands: [Vec<P>; 4],
     edge: [Vec<P>; 4],
     reserve: Vec<P>,
@@ -30,7 +29,7 @@ impl Lanes {
         }
         self.reserve.clear();
         self.distant.clear();
-        self.stale = true;
+        self.cities.take();
         if s.combined() || s.waves.is_empty() {
             return;
         }
@@ -86,10 +85,10 @@ impl Sim {
     }
     pub fn wave_point(&mut self, r: &Rules, k: usize, goal: Option<SeatId>) -> P {
         if let Some(town) = goal {
-            self.prepare_landings(r);
-            let row = self.field.lanes.cities[town.index()].row(k);
-            if !row.is_empty() {
-                let p = row[(self.s.streams.spawn.unit() * row.len() as f32) as usize];
+            let count = self.city_lane(r, town, k).len();
+            if count > 0 {
+                let pick = (self.s.streams.spawn.unit() * count as f32) as usize;
+                let p = self.city_lane(r, town, k)[pick];
                 let mut d = || (self.s.streams.spawn.unit() - 0.5) * r.region.jitter.min(0.99);
                 return p.offset(d(), d());
             }

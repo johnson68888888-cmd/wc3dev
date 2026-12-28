@@ -1,18 +1,18 @@
 # The launcher's own pages: world rules, the archive with its achievements, and the field guide.
-extends "res://ui/pause.gd"
+extends "res://ui/vault.gd"
 const Build=preload("res://console/build.gd")
 const RULE_ROWS={
+ "endless":["无尽试炼","摧毁主巢即获胜。第 13 波起，双王阵亡后主巢可以复活他们。拆掉禁忌祭坛可暂停复活。",[false,true],["关闭 · 守 12 波","开启 · 拆主巢"]],
  "waves":["总波次数","设置本局总尸潮波数，最后一波触发全图总攻与尸王降临",[5.,7.,9.,12.,15.],["5 波","7 波","9 波","12 波","15 波"]],
  "firstWave":["开局备战","第一波尸潮到来前的准备时间",[90.,120.,180.,240.,300.],["1.5 分","2 分","3 分","4 分","5 分"]],
  "incomeMul":["产出倍率","民居税收、指挥中心与伐木场的每轮产出倍率",[.75,1.,1.5,2.,3.],["0.75×","1×","1.5×","2×","3×"]],
  "zombieHp":["僵尸血量","全体僵尸与尸王的生命值倍率（叠加在难度之上）",[.5,.75,1.,1.5,2.],["0.5×","0.75×","1×","1.5×","2×"]],
+ "horde":["尸潮统帅","自动随难度启用。固定波次不建巢，只调兵会选择进攻方向。完整势力会建巢、增援和夜袭。",["auto","off","commander","full"],["自动","固定波次","只调兵","完整势力"]],
  "lootRate":["装备掉率","野怪营地、精英与尸潮掉落装备的概率与额外件数倍率",[1.,1.5,2.,3.],["1×","1.5×","2×","3×"]]}
 const RULE_WORDS={"core:standard":"魔兽快节奏 · 9 波 · 2 分备战 · 无限木材","core:builder":"5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局",
  "core:arcade":"全图建造 · 8 兵 · 2× 经验/掉率 · 无限木材","core:hardcore":"12 波高压 · 2 兵开局 · 有限林地 · 标准火势"}
 const FIRES={"off":"关闭","low":"减缓","normal":"标准"}
-const DEEDS=[["first","黎明","赢得一局"],["nightmare","噩梦终结者","在噩梦难度赢得一局"],["slayer","千尸斩","一局击杀 1000 只僵尸"],
- ["intact","固若金汤","赢得一局且不损失任何建筑"],["legend","传奇初现","一局中获得一件传奇装备"]]
-const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","城墙、炮塔和奥术塔"],["machines","机械","机械图鉴","苍穹机械神庭的防御塔"],["power","电力","电力图鉴","给机械供电的设施"],["dead","尸潮","尸潮图鉴","混在尸潮里的特殊敌人和首领"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
+const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","城墙、炮塔和奥术塔"],["machines","机械","机械图鉴","苍穹机械神庭的防御塔"],["power","电力","电力图鉴","给机械供电的设施"],["dead","尸潮","尸潮图鉴","混在尸潮里的特殊敌人和首领"],["mutations","变异","变异图鉴","查看尸潮变异图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
 const TALE=["很久以前，哀恸天父有五个孩子，后来成了五场灾厄。苍翼龙皇把他们一一镇压，从此坐镇神庭，他自己就是那道锁。天父从此只剩哀恸，他掌管时间，却救不回他们。",
  "杀死龙皇，锁就断了。不去碰龙皇，天父也会在临死时用尽最后的力气，把时间拨回封印落下之前。"]
 # What the two that wake turn into, by the place of their form.
@@ -24,70 +24,11 @@ const TALES=["破城：直取城墙和塔群最密的一侧。别把部队挤在
  "偷家：钻地绕过正面，打矿场、伐木场和薄弱入口。后方留一支守军。","凿阵：直冲重甲前排和机械防线。看见直线预警就让开。"]
 var page_open:=""
 var book:="gear"
-var records:={"codex":[],"ach":[]}
-var records_read:=false
-
-# ---- What the player has carried and achieved, over all campaigns.
-func records_path()->String:
- return game.slot.get_base_dir().path_join("qa-records.json") if game.qa else "user://records.json"
-
-func read_records()->void:
- if records_read:return
- records_read=true
- if FileAccess.file_exists(records_path()):take_records(JSON.parse_string(FileAccess.get_file_as_string(records_path())))
-
-func take_records(x)->bool:
- if not x is Dictionary:return false
- for k in ["codex","ach"]:
-  if x.get(k) is Array:records[k]=x[k].filter(func(v):return v is String)
- return true
-
-func adopt_records(x)->void:
- records_read=true
- if take_records(x):store_records()
-
-func store_records()->void:
- var out:=FileAccess.open(records_path(),FileAccess.WRITE)
- if out:out.store_string(JSON.stringify(records))
-
-func campaign(latest:Dictionary)->bool:
- return not latest.trial and not latest.heavy and latest.war.mode==0
-
-func gear_id(g:Dictionary)->String:
- if g.leg!=null:return "leg:"+str(game.catalog.stores.legends[g.leg].key)
- if g.set!=null:return "set:%s:%d"%[game.catalog.stores.sets[g.set[0]].key,g.set[1]]
- return "blade" if g.grow!=null else ""
-
-func reach(id:String)->void:
- if records.ach.has(id):return
- records.ach.append(id)
- store_records()
- for row in DEEDS:if row[0]==id:say("成就达成：%s"%row[1])
-
-func collect(latest:Dictionary)->void:
- if not campaign(latest):return
- read_records()
- var before:int=records.codex.size()
- for g in latest.items.slots:
-  if g==null:continue
-  var id:=gear_id(g)
-  if id!="" and not records.codex.has(id):records.codex.append(id)
-  if g.q>=4:reach("legend")
- if records.codex.size()!=before:store_records()
-
-func honour(s:Dictionary)->void:
- if not campaign(s):return
- read_records()
- if s.kills>=1000:reach("slayer")
- if s.status!=1:return
- if s.company.scores[s.seat].ruins==0:reach("intact")
- if s.difficulty>=game.levels[3].v-.001:reach("nightmare")
- reach("first")
-
 func nav_badge(id:String)->String:
- if id!="page_archive" or game.catalog.is_empty():return ""
+ if game.catalog.is_empty() or id not in ["page_archive","page_legacy"]:return ""
  read_records()
- var total:int=game.catalog.stores.legends.size()+1+DEEDS.size()
+ if id=="page_legacy":return str(int(records.get("shards",0)))
+ var total:int=game.catalog.stores.legends.size()+game.catalog.stores.artifacts.size()+1+game.catalog.legacy.achievements.size()
  for row in game.catalog.stores.sets:total+=row.pieces.size()
  return "%d/%d"%[records.codex.size()+records.ach.size(),total]
 
@@ -103,8 +44,12 @@ func launcher_page()->void:
  column("page_"+page_open)
  frame(Rect2(359,34,1198,832))
  match page_open:
+  "reels":
+   reels_page()
+   return
   "rules":rules_page()
   "archive":archive_page()
+  "legacy":treasury()
   _:guide_page()
  page_foot()
 
@@ -112,6 +57,9 @@ func launcher_page()->void:
 func base_rules(key:String)->Dictionary:
  for row in game.catalog.presets:if row.key==key:return row
  return game.catalog.presets[0]
+
+func hell()->bool:
+ return game.levels[game.level].hell
 
 func rule_value(k:String):
  return Prefs.rules.options.get(k,base_rules(Prefs.rules.preset)[k])
@@ -140,9 +88,14 @@ func rules_page()->void:
   for j in words.size():tx(words[j],box.position.x+12,158-9*words.size()+17*j,11,DIM)
  var n:=custom_rules()
  plain_button("rules_reset","恢复默认 (%d)"%n if n else "已为默认",Rect2(1421,104,106,68),["恢复默认规则","重置 %d 项自定义规则"%n if n else "当前所有规则均为默认值"],n>0)
- rule_group("时长与波次",389,199,["waves","firstWave"])
+ rule_group("时长与波次",389,199,["endless" if hell() else "waves","firstWave"])
  rule_group("资源与森林",389,199+122,["incomeMul"])
  rule_group("战斗与掉落",977,199,["zombieHp","lootRate"])
+ if rule_value("endless"):
+  rule_group("尸潮势力",977,321,[])
+  tx("完整势力",987,367,13,LIGHT)
+  tx("摧毁主巢获胜，禁忌祭坛可复活双王",1074,367,13,DIM)
+ else:rule_group("尸潮势力",977,321,["horde"])
  # The other values come with the preset, so the page says what they are.
  var b:=base_rules(Prefs.rules.preset)
  section(389,437,1138,"预设自带","来自「%s」，改换上方预设会一起更换"%b.name)
@@ -155,6 +108,9 @@ func rules_page()->void:
   tx(facts[i][0],x,y,12,DIM)
   tx(facts[i][1],x+72,y,13)
 
+func rule_matches(a,b)->bool:
+ return a==b if a is String or a is bool else is_equal_approx(a,b)
+
 func rule_group(s:String,x:float,y:float,ids:Array)->void:
  tx(s,x,y,15,TITLE,title)
  draw_rect(Rect2(x,y+19,550,1),TRIM_DIM)
@@ -165,10 +121,10 @@ func rule_group(s:String,x:float,y:float,ids:Array)->void:
   var plain=base_rules("core:standard")[k]
   var now=rule_value(k)
   var help:=lines_of(spec[1])
-  for j in spec[2].size():if is_equal_approx(spec[2][j],plain):help.append("默认："+spec[3][j])
-  row_name("rule",spec[0],x+10,mid,help,not is_equal_approx(now,plain))
+  for j in spec[2].size():if rule_matches(spec[2][j],plain):help.append("默认："+spec[3][j])
+  row_name("rule",spec[0],x+10,mid,help,not rule_matches(now,plain))
   var w:float=(453.-6.7*(spec[2].size()-1))/spec[2].size()
-  for j in spec[2].size():option("rule:%s:%d"%[k,j],spec[3][j],Rect2(x+97+j*(w+6.7),mid-14.5,w,29),is_equal_approx(now,spec[2][j]))
+  for j in spec[2].size():option("rule:%s:%d"%[k,j],spec[3][j],Rect2(x+97+j*(w+6.7),mid-14.5,w,29),rule_matches(now,spec[2][j]))
 
 # ---- Archive.
 func archive_page()->void:
@@ -183,21 +139,23 @@ func archive_page()->void:
   "machines":works_book("机械防线",Build.GROUPS["机械"])
   "power":works_book("电网",Build.GROUPS["电力"])
   "dead":dead_book()
+  "mutations":mutation_book()
   "lords":lords_book()
   _:gear_book()
  deeds()
 
 func deeds()->void:
+ var milestones:Array=game.catalog.legacy.achievements
  tx("战局成就",1096,114,15,TITLE,title)
- rtx("%d/%d"%[DEEDS.filter(func(d):return records.ach.has(d[0])).size(),DEEDS.size()],1527,114,12,INK,numbers)
+ rtx("%d/%d"%[milestones.filter(func(d):return records.ach.has(d.id)).size(),milestones.size()],1527,114,12,INK,numbers)
  draw_rect(Rect2(1096,134,431,1),TRIM_DIM)
- for i in DEEDS.size():
+ for i in milestones.size():
   var y:=135.+66.*i
-  var lit:bool=records.ach.has(DEEDS[i][0])
+  var lit:bool=records.ach.has(milestones[i].id)
   if lit:draw_polyline(PackedVector2Array([Vector2(1098,y+32),Vector2(1102.5,y+37),Vector2(1110,y+26)]),LIGHT,2.,true)
   else:draw_arc(Vector2(1104,y+32),5.5,0.,TAU,32,DIM,1.,true)
-  tx(DEEDS[i][1],1124,y+22,13,LIGHT if lit else DIM,title)
-  tx(DEEDS[i][2],1124,y+42,12,DIM)
+  tx(milestones[i].name,1124,y+22,13,LIGHT if lit else DIM,title)
+  tx(milestones[i].desc,1124,y+42,12,DIM)
   draw_rect(Rect2(1096,y+65,431,1),ROW_LINE)
 
 func gear_book()->void:
@@ -206,18 +164,23 @@ func gear_book()->void:
  game.hud.rules=game.catalog
  var all:=[]
  for i in d.legends.size():all.append(["leg:"+str(d.legends[i].key),d.legends[i].name,lines_of(game.hud.legend_text(i))])
- var y:=shelf_page("传奇",all,159)
+ var y:=shelf_page("legend","传奇",all,159)
  all=[]
  for k in d.sets.size():
   for i in d.sets[k].pieces.size():
    var help:=[d.sets[k].name]
    for j in 2:help.append("%d 件    %s"%[2+j,game.hud.set_text(k)[j]])
    all.append(["set:%s:%d"%[d.sets[k].key,i],d.sets[k].pieces[i].name,help])
- y=shelf_page("套装",all,y)
- shelf_page("特殊",[["blade",d.growth.name,["每 %d 次击杀攻击 +1，最多 +%d"%[d.growth.per,d.growth.cap]]]],y)
+ y=shelf_page("set","套装",all,y)
+ all=[["blade",d.growth.name,["每 %d 次击杀攻击 +1，最多 +%d"%[d.growth.per,d.growth.cap]]]]
+ for i in d.artifacts.size():all.append([d.artifacts[i].codexId,d.artifacts[i].name,game.hud.artifact_lines(i)])
+ shelf_page("special","特殊",all,y)
 
-func shelf_page(s:String,all:Array,y:float)->float:
+func shelf_page(key:String,s:String,all:Array,y:float)->float:
  tx(s,389,y,13,TITLE,title)
+ var paid:bool=records.paid.has(key)
+ var hint:="已领取 %d 碎片" if paid else "集齐本页可得 %d 碎片"
+ rtx(hint%game.catalog.legacy.codex.reward,1059,y,11,LIGHT if paid else DIM)
  tx("%d/%d"%[all.filter(func(a):return records.codex.has(a[0])).size(),all.size()],389+width_of(s,13,title)+9,y,11,DIM,numbers)
  for i in all.size():
   var box:=Rect2(389+112.6*(i%6),y+16+43.4*floori(i/6.),107,38)
@@ -243,7 +206,11 @@ func cards(s:String,list:Array,y:float)->float:
    var box:=Rect2(389+338.4*j,y,331.6,h)
    draw_rect(box,WELL)
    rim(box,Color(GOLD,.25))
-   portrait(c[0],c[1],Rect2(box.position+Vector2(9,8.5),Vector2(45,45)))
+   var image:=Rect2(box.position+Vector2(9,8.5),Vector2(45,45))
+   if c[0] is String:
+    icon(c[0],image)
+    rim(image,TRIM_DIM)
+   else:portrait(c[0],c[1],image)
    tx(c[2],box.position.x+66,y+17,13,TITLE,title)
    if c[5]!="":rtx(c[5],box.end.x-10,y+17,10,FAINT)
    for k in c[4].size():tx(c[4][k],box.position.x+66,y+37+16*k,11)
@@ -278,7 +245,15 @@ func dead_book()->void:
   foe.call("witch","困难难度起，第 %d 波起"%crowd.witch.from,"自己不动手，每 %d 秒复活身边至多 %d 具尸体。优先点掉它。"%[roundi(crowd.witch.every),crowd.witch.count]),
   foe.call("elite","第 %d 波起"%elite.from,"夜里混在尸潮中，数量随波次和难度增加。跑得快，别让它绕到后排。"),
   foe.call("champion","每 %d 波一头"%elite.champEvery,"血厚攻高，一路砸墙。集中火力，用石墙拖住它。"),
-  foe.call("plague-king","最终波","最后一波带队总攻，击退它就能守住孤城。")],159)
+  foe.call("plague-king","末波总攻","地狱难度下，第 %d 波由尸王带队，第 %d 波由哀恸天父带队。"%[c.unsealed.hell.kingWave,c.unsealed.hell.waves])],159)
+
+func mutation_book()->void:
+ var chart:Dictionary=game.catalog.colony.mutations
+ tx("只在完整尸潮势力出现。噩梦最多 %d 项，地狱最多 %d 项。"%[chart.limit[0],chart.limit[1]],389,160,12,DIM)
+ var list:=[]
+ for d in chart.rows:
+  list.append([d.icon,0,d.name,d.tip,[],"%d 腐肉 · %d 秒"%[d.essence,d.time]])
+ cards("尸潮用腐肉研究变异",list,194)
 
 func lords_book()->void:
  var y:=157.
@@ -354,10 +329,10 @@ func menu_act(id:String)->bool:
  elif id.begins_with("preset:"):set_rules(id.substr(7),{})
  elif id.begins_with("rule:"):
   var part:=id.split(":")
-  var v:float=RULE_ROWS[part[1]][2][int(part[2])]
+  var v:Variant=RULE_ROWS[part[1]][2][int(part[2])]
   var next:Dictionary=Prefs.rules.options.duplicate()
   next.erase(part[1])
-  if not is_equal_approx(base_rules(Prefs.rules.preset)[part[1]],v):next[part[1]]=v
+  if not rule_matches(base_rules(Prefs.rules.preset)[part[1]],v):next[part[1]]=v
   set_rules(Prefs.rules.preset,next)
  else:return super.menu_act(id)
  return true

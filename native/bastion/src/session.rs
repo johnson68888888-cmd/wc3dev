@@ -49,6 +49,12 @@ impl Session {
     pub fn check_site(&self, key: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
         self.game.placement(&self.rules, Building::at(key), P(x, z), vertical)
     }
+    pub fn plan(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> crate::probe::Verdict {
+        let mut sketch = crate::seats::deputy::Sketch::default();
+        sketch.update(&self.game.s);
+        let first = crate::seats::deputy::Plot { k: Building::at(k), p: P(p[0], p[1]), vertical };
+        sketch.line(&self.game, &self.rules, first, P(q[0], q[1]), self.fog())
+    }
     pub fn judge(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> crate::probe::Verdict {
         self.game.judge(&self.rules, Building::at(k), P(p[0], p[1]), P(q[0], q[1]), vertical)
     }

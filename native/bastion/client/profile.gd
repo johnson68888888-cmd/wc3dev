@@ -30,8 +30,11 @@ func run(host,path:String)->void:
  var start:String=game.sim.snapshot()
  for i in range(0,132,3):await advance(3)
  check(game.sim.restore(start),"restore warmup seed")
- check(await game.launch_world({"mode":"resume"}),"worker owns restored world")
- if not game.threaded:
+ # As in the lobby, keep tick() from consuming the launch receipt before launch_world().
+ game.mode="loading"
+ var resumed:bool=await game.launch_world({"mode":"resume"})
+ check(resumed,"worker owns restored world")
+ if not resumed or not game.threaded:
   game.shutdown(1)
   return
  game.enter()

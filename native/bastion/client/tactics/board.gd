@@ -10,7 +10,21 @@ func fort_card(b:Dictionary)->void:
  big_portrait(true,b.k)
  heading(d.name,"敌方建筑" if b.hostile else "友方建筑",EMBER if b.hostile else BLUE)
  hp_line(682,b.hp,b.max,FOE if b.hostile else MANA)
- if b.hostile:tx("选中部队后右键集火",495,722,13,DIM)
+ if b.has("study"):
+  var study:Dictionary=rules.colony.mutations.rows[b.study.row]
+  tx("研究%s"%study.name,495,721,13,WARM,title)
+  rtx("%d 秒"%ceili(b.study.left*.05),742,721,13,DIM)
+  bar(Rect2(495,739,247,6),1.-b.study.left*.05/study.time,WARM)
+ elif b.hostile:
+  var rite:Dictionary={}
+  for trial in state.get("chapter",{}).get("rites",[]):
+   if trial.site==b.id:rite=trial
+  if rite.is_empty():tx("选中部队后右键集火",495,722,13,DIM)
+  else:
+   var boss:="哀恸天父" if rite.kind==1 else "尸王"
+   tx(("复活暂停 · " if rite.paused else "复活 · ")+boss,495,721,13,WARM,title)
+   rtx("%d 秒"%rite.left,742,721,13,DIM)
+   bar(Rect2(495,739,247,6),1.-rite.left/float(rite.total),WARM)
  chip("inspect_center","定位",Rect2(375,816,72,26))
  columns()
  var row:=0

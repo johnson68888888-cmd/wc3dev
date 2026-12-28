@@ -64,8 +64,12 @@ impl P {
 
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
 pub struct Body {
+    #[serde(skip)]
+    pub(crate) strains: crate::waves::colony::mutations::Traits,
     #[serde(default)]
     pub condition: crate::wild::Condition,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub totem: Option<f32>,
     #[serde(default)]
     pub portal: u16,
     #[serde(default)]
@@ -119,6 +123,10 @@ pub struct Body {
     pub slain: bool,
     #[serde(default)]
     pub post: u32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heal_off: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heal_ready: Option<u32>,
     #[serde(default)]
     pub score: u32,
     #[serde(default)]
@@ -154,6 +162,8 @@ impl Body {
 #[derive(Default, Serialize, Deserialize, Clone)]
 pub struct Site {
     pub seat: SeatId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shell: Option<crate::unsealed::Shell>,
     #[serde(default)]
     pub heat: f32,
     #[serde(default)]
@@ -174,9 +184,11 @@ pub struct Site {
     pub queue: Vec<UnitKind>,
     pub trained: u32,
     pub rally: Option<P>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rally_unit: Option<u32>,
     pub cool: u32,
     pub hit: u32,
-    pub repair: bool,
+    pub repair: Option<f32>,
     pub trees: Vec<usize>,
     pub produced: i32,
     /// Until when a wall of light covers it, and what that has held back since it was last asked.
@@ -227,6 +239,8 @@ pub struct Wave {
     pub count: u32,
     pub start: u32,
     pub king_at: u32,
+    #[serde(default, skip_serializing_if = "crate::unsealed::Throne::empty")]
+    pub throne: crate::unsealed::Throne,
     pub direction: usize,
 }
 #[derive(Serialize, Deserialize, Clone)]
@@ -239,6 +253,8 @@ pub struct State {
     pub mode: crate::seats::Mode,
     pub seats: crate::seats::Seats,
     pub winner: Option<u8>,
+    #[serde(default, skip_serializing_if = "crate::legacy::Journey::empty")]
+    pub journey: crate::legacy::Journey,
     pub camps: Vec<crate::frontier::Garrison>,
     #[serde(skip)]
     pub teams: crate::seats::Teams,
@@ -262,6 +278,8 @@ pub struct State {
     pub trip: Option<crate::world::defs::Expedition>,
     #[serde(default)]
     pub war: crate::war::War,
+    #[serde(default, skip_serializing_if = "crate::unsealed::Seal::empty")]
+    pub seal: crate::unsealed::Seal,
     #[serde(default)]
     pub land: crate::climate::Land,
     pub step: u32,
@@ -293,11 +311,17 @@ impl State {
             + self.sites.iter().filter(|b| b.seat == self.acting).map(|b| b.crew.len()).sum::<usize>()
     }
     pub fn spawn(&mut self, r: &Rules, seat: SeatId, k: UnitKind, pos: P, sleep: bool) {
+        let n = self.mode.waves.iter().position(|c| c.seat == seat).unwrap_or(0);
+        self.spawn_at(r, seat, k, pos, sleep, self.waves.get(n).map_or(0, |w| w.number));
+    }
+    pub(crate) fn spawn_wave(&mut self, r: &Rules, seat: SeatId, k: UnitKind, pos: P, n: u32) {
+        self.spawn_at(r, seat, k, pos, false, n);
+    }
+    fn spawn_at(&mut self, r: &Rules, seat: SeatId, k: UnitKind, pos: P, sleep: bool, n: u32) {
         let d = &r.units[k];
         let autonomous = !self.teams.guided(seat);
         let growth = if d.scales_with_waves && k != KING && !crate::war::lord(k) {
-            let index = self.mode.waves.iter().position(|c| c.seat == seat).unwrap_or(0);
-            self.waves.get(index).map_or(0, |w| w.number.saturating_sub(1)) as f32
+            self.growth_wave(r, n).saturating_sub(1) as f32
         } else {
             0.
         };
@@ -306,10 +330,11 @@ impl State {
         } else {
             d.hp * (1. + growth * self.wave_growth(r).0)
         };
-        let hp = if d.scales_with_waves { hp * r.preset.zombie_hp } else { hp };
+        let hp = if d.scales_with_waves { hp * r.preset.zombie_hp * self.journey.enemy_hp(r, k) } else { hp };
         let id = self.next();
         let mut look = crate::random::Dice::appearance(self.land.seed, id);
         let b = Body {
+            strains: self.strains(seat),
             id,
             k,
             pos,
@@ -318,6 +343,7 @@ impl State {
             max: hp,
             growth,
             asleep: sleep,
+            hide: self.seats[seat].frontier.won.ward(r),
             seat,
             yaw: if autonomous { pos.aim(P(0., 0.)) } else { 0. },
             scale: d.scale[0] + look.unit() * (d.scale[1] - d.scale[0]),

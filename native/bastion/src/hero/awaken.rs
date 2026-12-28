@@ -31,7 +31,7 @@ impl Wave {
     }
 }
 impl Sim {
-    fn awake(&self, r: &Rules) -> bool {
+    pub(crate) fn awake(&self, r: &Rules) -> bool {
         self.s.seats[self.s.acting].kit.slots[0].as_ref().is_some_and(|g| {
             g.q >= 3 && self.s.seats[self.s.acting].kit.level[0].min(r.stores.upgrade.caps[g.q]) >= r.stores.upgrade.max
         })

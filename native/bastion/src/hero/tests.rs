@@ -224,3 +224,20 @@ fn soldiers_rest_beside_shelter_until_a_foe_comes_close() {
     g.near.rebuild(&g.s.units);
     assert_eq!(g.rest(&r, &near), 0.);
 }
+
+#[test]
+fn a_selected_unit_reports_rest_after_casualties_and_garrison_entries() {
+    let (r, mut g) = setup();
+    g.start(&r, 77, 1., false);
+    g.s.units.clear();
+    let home = g.s.sites.iter().find(|b| b.k == CC).unwrap().p;
+    g.s.spawn(&r, g.s.acting, UnitKind::RANGER, home.offset(2., 0.), false);
+    let guard = g.s.units[0];
+    enemy(&r, &mut g, UnitKind::FATTY, guard.pos.offset(1., 0.));
+    g.near.rebuild(&g.s.units);
+    assert_eq!(g.dossier(&r, &guard)["rest"], 0.);
+    g.s.units.pop();
+    assert_eq!(g.dossier(&r, &guard)["rest"], serde_json::json!(guard.max * r.soldier.rest.core));
+    enemy(&r, &mut g, UnitKind::FATTY, guard.pos.offset(1., 0.));
+    assert_eq!(g.dossier(&r, &guard)["rest"], 0.);
+}

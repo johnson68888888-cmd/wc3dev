@@ -48,16 +48,21 @@ impl Sim {
             self.push_wall(r, self.s.units[i].pos);
         }
     }
+    pub(super) fn mend_buildings(&mut self, r: &Rules, p: P, radius: f32, amount: f32) {
+        for b in &mut self.s.sites {
+            if self.s.teams.friendly(self.s.acting, b.seat) && b.ready() && b.p.dist2(p) <= radius * radius {
+                b.hp = (b.hp + amount).min(b.max_hp(r, &self.s.seats[b.seat].tech))
+            }
+        }
+    }
     fn auras(&mut self, r: &Rules) {
         let p = self.s.seats[self.s.acting].leader.p;
         let t = self.s.step;
         let e = &r.champion.perks;
         if let Some(v) = self.s.skill(r, MEND) {
             let radius = v.r + self.s.seats[self.s.acting].sheet.aura;
-            for b in self.s.sites.iter_mut().filter(|_| r.champion.spells[MEND].affects_buildings) {
-                if self.s.teams.friendly(self.s.acting, b.seat) && b.ready() && b.p.dist2(p) <= radius * radius {
-                    b.hp = (b.hp + v.hps * DT).min(b.max_hp(r, &self.s.seats[b.seat].tech));
-                }
+            if r.champion.spells[MEND].affects_buildings {
+                self.mend_buildings(r, p, radius, v.hps * DT)
             }
             if self.s.seats[self.s.acting].sheet.has(Perk::MendBoost) {
                 self.mend(p, radius, e.mend_boost * DT)

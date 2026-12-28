@@ -92,5 +92,18 @@ impl Stores {
             }
         }
         self.kinds.iter().all(|k| k.special.len() >= 3)
+            && self.artifact_source < self.source.len()
+            && (0.0..=100.).contains(&self.altar_reach)
+            && self.artifacts.iter().all(|a| {
+                !a.name.is_empty()
+                    && !a.codex_id.is_empty()
+                    && a.q == PURPLE
+                    && (1..=10).contains(&a.hero_lv)
+                    && a.gold >= 0
+                    && a.essence > 0
+                    && self.bases.get(a.base).is_some_and(|b| b.slot < WORN)
+                    && a.effect.jumps <= 64
+                    && a.effect.extra_ghoul <= 64
+            })
     }
 }

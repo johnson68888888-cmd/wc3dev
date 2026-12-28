@@ -3,6 +3,55 @@ use super::*;
 use crate::model::ticks;
 impl Tables {
     pub(super) fn references(&self, r: &Rules) -> Result<(), String> {
+        if !r.unsealed.valid(r) {
+            return Err(format!("{} 终章、波次或灾巢定义无效", self.get("rules", "core:unsealed")?.file));
+        }
+        if !r.legacy.valid(r) {
+            return Err(format!("{} 传承或试炼参数无效", self.get("rules", "core:legacy")?.file));
+        }
+        if !r.dispatch.valid() {
+            return Err(format!("{} 连杀、波次标题或夜间事件参数越界", self.get("rules", "core:dispatch")?.file));
+        }
+        if !r.frontier.boons.valid() {
+            return Err(format!("{} 领地祝福数值无效", self.get("rules", "core:frontier")?.file));
+        }
+        for map in &r.maps {
+            let l = &map.layer;
+            if !l.valid_nights(r) {
+                return Err(format!("{} 夜间事件或潮区无效", map.id));
+            }
+            if l.domains.iter().any(|d| {
+                r.frontier.boons.reward(d).is_none()
+                    || d.sites.iter().any(|&i| i >= l.sites.len())
+                    || d.camps.iter().any(|&i| i >= l.camps.len())
+            }) {
+                return Err(format!("{} 领地或地标引用无效", map.id));
+            }
+        }
+        if !r.colony.valid(r) {
+            return Err(format!("{} 尸潮势力参数无效", self.get("rules", "core:colony")?.file));
+        }
+        if !(1..=crate::model::SIDE.pow(2)).contains(&r.build.wall_run)
+            || !(0.1..=10000.).contains(&r.build.ignite_heat)
+        {
+            return Err(format!("{} 城墙连段或点燃热度越界", self.get("rules", "core:build")?.file));
+        }
+        if !(0.0..=1.).contains(&r.build.repair_min) || !(0.0..=1.).contains(&r.build.repair_cost) {
+            return Err(format!("{} 修理比例无效", self.get("rules", "core:build")?.file));
+        }
+        if !(1..=60 * crate::model::HZ).contains(&r.ministry.think_ticks)
+            || !(0.1..=120.).contains(&r.ministry.radius)
+            || !(0.0..=10000.).contains(&r.ministry.amount)
+            || !(0.0..=10.).contains(&r.ministry.hero_factor)
+        {
+            return Err(format!("{} 治疗参数越界", self.get("rules", "core:ministry")?.file));
+        }
+        if !r.deputy.valid() {
+            return Err(format!("{} 副官选项或目标越界", self.get("rules", "core:deputy")?.file));
+        }
+        if !r.siege.valid() {
+            return Err(format!("{} 攻城决策参数越界", self.get("rules", "core:siege")?.file));
+        }
         for (key, period) in [("core:ministry", r.ministry.interval), ("core:burn", r.burn.tick)] {
             if ticks(period) == 0 {
                 return Err(format!("{} 间隔不足一个模拟步", self.get("rules", key)?.file));

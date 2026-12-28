@@ -74,6 +74,13 @@ fn priority(v: &View, key: usize, housing: usize, siege: bool, max_weapon: u32) 
     }
 }
 
+fn affordable(v: &View, key: usize) -> bool {
+    let income_ticks = v.r.siege.muster.reserve_ticks;
+    v.owner.tech.price(v.r, key).is_some_and(|(gold, wood, _)| {
+        gold <= v.owner.gold + v.income[0] * income_ticks && wood <= v.owner.wood + v.income[1] * income_ticks
+    })
+}
+
 pub(super) fn study(v: &View, p: &mut Proposals, enemy: &Opposition) -> bool {
     let tech = &v.owner.tech;
     let limit = v.r.studies.max;
@@ -102,12 +109,18 @@ pub(super) fn study(v: &View, p: &mut Proposals, enemy: &Opposition) -> bool {
         {
             continue;
         }
+        // Reserve for an expensive refinement only when it is within a few income
+        // payments. In particular, don't stop training for minutes on a bare plain.
+        if v.pvp() && key <= FORT && tech.levels[key] >= limit && !affordable(v, key) {
+            continue;
+        }
         let data = &v.r.studies.subjects[key];
         if data.keep && tech.level(CC) == 0 || tech.price(v.r, key).is_none() {
             continue;
         }
-        let Some(b) = v.sites.iter().find(|b| b.ready() && b.k == data.place && !tech.busy(b.id) && b.queue.is_empty())
-        else {
+        let Some(b) = v.sites.iter().find(|b| {
+            b.ready() && b.k == data.place && !v.owner.ai.held(b.id) && !tech.busy(b.id) && b.queue.is_empty()
+        }) else {
             continue;
         };
         let pick = tech.choice(v.r, key).then_some(match key {

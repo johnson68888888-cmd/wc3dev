@@ -1,5 +1,7 @@
 //! Release-mode checks run against the same table consumed by Godot.
 use crate::{game::Sim, model::*, view::View};
+#[path = "local/group_tests.rs"]
+mod building_orders;
 #[path = "war/tests.rs"]
 mod catastrophe;
 #[path = "hero/tests.rs"]
@@ -20,6 +22,8 @@ mod maneuvers;
 mod projects;
 #[path = "frontier/hire_tests.rs"]
 mod recruitment;
+#[path = "city/repairs.rs"]
+mod repairs;
 #[path = "hero/traits.rs"]
 mod traits;
 #[path = "gear/smith.rs"]

@@ -20,8 +20,10 @@ impl State {
         self.waves.len() == self.mode.waves.len()
             && self.waves.iter().all(|w| {
                 w.extra.len() < 10000
-                    && w.extra.iter().all(|&(t, k)| t > self.step && matches!(k, SPITTER | ELITE | CHAMPION))
-                    && (w.number <= r.waves || r.preset.endless)
+                    && w.extra
+                        .iter()
+                        .all(|&(t, k)| t >= w.start && t < 100_000_000 && matches!(k, SPITTER | ELITE | CHAMPION))
+                    && (w.number <= self.wave_limit(r) || self.endless(r))
                     && w.direction < 4
                     && w.remaining <= w.count
                     && w.count <= MAX_BODIES as u32
@@ -44,7 +46,7 @@ impl State {
             })
             .collect()
     }
-    pub(super) fn factor(&self, r: &Rules, i: usize) -> f32 {
+    pub(crate) fn factor(&self, r: &Rules, i: usize) -> f32 {
         let count = if self.mode.victory == crate::seats::Victory::SurviveWaves {
             self.alive_cities().count().max(1)
         } else {
@@ -67,7 +69,8 @@ impl State {
         Some(choice)
     }
     pub fn ready_to_skip(&self, r: &Rules) -> bool {
-        !self.waves.is_empty() && self.waves.iter().all(|w| w.can_skip(r) && w.number == self.phase().number)
+        !self.waves.is_empty()
+            && self.waves.iter().all(|w| !self.last_wave(r, w.number) && w.arrived() && w.number == self.phase().number)
     }
 }
 impl Sim {

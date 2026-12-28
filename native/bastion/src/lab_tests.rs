@@ -33,7 +33,7 @@ fn every_exhibit_stages_every_move() {
 #[test]
 fn every_kind_fights_its_match() {
     let (r, _) = setup();
-    let hero = crate::kinds::UnitKind::HEROES[0].index();
+    let hero = crate::kinds::UnitKind::SCOUT.index();
     let names = &r.keys.units;
     let fights = |k: usize| {
         let mut idle = vec![];
@@ -68,7 +68,7 @@ fn every_kind_fights_its_match() {
 #[test]
 fn a_fight_ends_and_begins_again() {
     let (r, _) = setup();
-    let hero = crate::kinds::UnitKind::HEROES[0].index();
+    let hero = crate::kinds::UnitKind::SCOUT.index();
     let text = format!(r#"{{"mode":"lab","unit":{hero},"foes":10,"friends":1,"play":"duel","skills":true}}"#);
     let g = staged(&text, 20 * 60);
     let wins = g.lab_note(&r)["wins"].clone();

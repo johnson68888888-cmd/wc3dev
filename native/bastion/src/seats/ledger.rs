@@ -70,10 +70,19 @@ impl State {
         let mut run = (self.end != 0).then(|| self.seats[self.acting].record.run.clone());
         if let Some(run) = &mut run {
             for _ in self.sites.iter().filter(|b| b.seat == self.acting && b.hp <= 0.) {
-                run.loses(false, self.phase().number)
+                run.loses(false, self.phase().number.min(r.legacy.score.last))
             }
         }
-        json!({"run":run,"multiple":combined,"watch":self.watching(),"war":self.opposing_sites(),
+        let score = run.as_ref().map(|v| {
+            r.legacy.score.tally(
+                self.phase().number,
+                self.wave_limit(r),
+                self.end == 1,
+                &v.leaks,
+                self.seats[self.acting].deaths,
+            )
+        });
+        json!({"run":run,"score":score,"multiple":combined,"watch":self.watching(),"war":self.opposing_cities(),
             "wave":!self.mode.waves.is_empty(),"columns":self.approaches(),"canSkip":self.ready_to_skip(r),"cities":self.alive_cities().count(),
             "flags":colors,"allies":contacts,"scores":scores})
     }

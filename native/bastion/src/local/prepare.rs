@@ -5,6 +5,7 @@ use serde_json::Value;
 pub(crate) enum Action {
     Local(Arc<Selection>),
     World(Order),
+    Group(Group),
 }
 
 fn parse<T: serde::de::DeserializeOwned>(r: &Rules, value: &Value) -> Result<T, &'static str> {
@@ -21,8 +22,15 @@ pub(crate) fn prepare(
     let mut value: Value = serde_json::from_str(text).map_err(|_| "无效指令")?;
     let op = value["op"].as_str().ok_or("无效指令")?;
     let mut fill = false;
+    let group = value.get("site").is_none()
+        && (matches!(op, "train" | "rally" | "repair" | "remove" | "upgrade" | "undo" | "mend_all")
+            || op == "move"
+                && value.get("units").is_none()
+                && ui.site != 0
+                && value["kind"].as_str().unwrap_or("move") == "move");
     match op {
-        "clear" | "cycle" | "home" | "hero" | "all" | "pick" | "select" | "idle" | "filter" | "drag" | "squad" => {
+        "clear" | "cycle" | "home" | "hero" | "all" | "pick" | "select" | "idle" | "ward" | "filter" | "drag"
+        | "squad" => {
             let mut next = ui.as_ref().clone();
             next.apply(r, actors, sites, parse(r, &value)?)?;
             return Ok(Action::Local(Arc::new(next)));
@@ -37,7 +45,13 @@ pub(crate) fn prepare(
             value["units"] = Value::Array(Vec::new());
             fill = true;
         }
-        "upgrade" | "train" | "cancel" | "repair" | "remove" | "unload" if value.get("site").is_none() => {
+        "undo" | "mend_all" => {
+            let repair = op == "mend_all";
+            value["op"] = if repair { "repair" } else { "cancel" }.into();
+            value["site"] = 0.into();
+            value["all"] = repair.into();
+        }
+        "upgrade" | "train" | "rally" | "cancel" | "repair" | "remove" | "unload" if value.get("site").is_none() => {
             value["site"] = ui.site.into()
         }
         _ => {}
@@ -65,21 +79,27 @@ pub(crate) fn prepare(
         }
         _ => {}
     }
+    if group {
+        return Group::capture(cmd, ui, sites).map(Action::Group);
+    }
     Ok(Action::World(cmd))
 }
 impl Sim {
-    pub fn accept(&mut self, r: &Rules, a: Action) -> Answer {
+    pub(crate) fn accept(&mut self, r: &Rules, a: Action) -> Answer {
         match a {
             Action::Local(next) => self.ui = next,
-            Action::World(cmd) => {
-                let removed = if let Order::Remove { site } = cmd { site } else { 0 };
-                self.settle();
-                self.submit(r, self.s.acting, cmd)?;
-                self.settle();
-                if self.ui.wards.contains(&removed) {
-                    Arc::make_mut(&mut self.ui).drop_ward(removed)
-                }
-            }
+            Action::World(cmd) => return self.place_order(r, cmd),
+            Action::Group(group) => return group.apply(self, r),
+        }
+        Ok(())
+    }
+    pub(super) fn place_order(&mut self, r: &Rules, cmd: Order) -> Answer {
+        let removed = if let Order::Remove { site } = cmd { site } else { 0 };
+        self.settle();
+        self.submit(r, self.s.acting, cmd)?;
+        self.settle();
+        if self.ui.wards.contains(&removed) {
+            Arc::make_mut(&mut self.ui).drop_ward(removed)
         }
         Ok(())
     }

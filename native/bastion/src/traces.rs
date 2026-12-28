@@ -99,22 +99,21 @@ impl Scene {
         })
     }
 }
-// Since 122f5fe6, active attackers outrank closer passive targets. This changes the hero,
-// mass and five-lord fights in both profiles. The two campaigns, commands, sample steps
-// and the entire 243-checkpoint Ring Fortress recording (tests/ring.csv) are unchanged.
-// The plains keep their play too, but the sunken and the arcane court that guard them have performers in the state.
 // Since the calamities have all their moves, the end of the five-lord fight differs.
-// The campaign's map has three camp mothers. They fight with moves of their own now, so its last three samples differ.
-// The state of whoever fights so now also counts hits, stacks and hanging; with those fields left out they are the same.
-// What dresses the domains stands on solid ground, as on the web, so the campaign walks round it from its first wave.
-// A blow reaches to the target's body and not to its middle, so every fight at close quarters stands wider apart.
-// All samples but the untouched campaign's and the first ones differ from it.
+// Counting the leaders' hits, stacks and hang time changes six campaign samples.
+// Three camp mothers gained independent moves. The previous campaign samples still hold without them.
+// Campaign and Plains start with a director's settlements. The previous two profiles, including
+// all 16 campaign samples, still replay with fixed waves without the new moves (waves/colony/tests.rs).
+// Streaks change seven samples per profile. Three contain only the live counter, four include bonus damage.
+// Only the Campaign step 1080 sample in each profile includes a first killing-blow payment.
+// What dresses the domains is solid ground, and a blow reaches to the target's body and not to its middle,
+// so every fight at close quarters stands wider apart than in the profiles before.
 const GOLDEN: [[u64; 4]; 5] = [
-    [0x1f716d5566e74ca7, 0xa878fc9748ec1743, 0x37dcf0c1704dd0d8, 0x9aadb6f6418f8a9c],
-    [0xf5fd311da4018263, 0x63668d3971beb11c, 0x790e2fd58b5830a6, 0x9ffeaacd587e2771],
-    [0xd98a66cfbd145423, 0x6ba2f0b516bbe8e9, 0x9de95ee5de193f25, 0x32cb0052d91e4cf5],
+    [0x6a590a0f46ecd5fb, 0x8c7da5c338edaac7, 0xd402282ab8220b75, 0x8e7e3aa43d1a1210],
+    [0xf5fd311da4018263, 0x7bd630e9bf3fcde3, 0xca0abb0b95398bd9, 0xd61a744da2f6a793],
+    [0xd98a66cfbd145423, 0x7e366a8e85b04a3a, 0xb3c8de92b1f7ebe5, 0xa2fc1d496d03c172],
     [0xd6640c2b79e7184e, 0xc6d788d8016a7e31, 0x597ddd8bc58d77bd, 0xf4370a6543ce339d],
-    [0x13afdcec024de395, 0xde02db8b34870bbf, 0xe815cd7f1a612b12, 0xca645ff69941dc5d],
+    [0xa7735d7b08034a65, 0x783a3c06265ad350, 0x8c4b1458e0426701, 0x5b628872e2f2ad85],
 ];
 
 #[test]
@@ -150,11 +149,11 @@ fn only_rule_values_affect_trace() {
     assert_ne!(q, digest::full(&g.s))
 }
 const OLD_PROFILE: [[u64; 4]; 5] = [
-    [0xa9178908c48ceeb, 0xb053b373c28dcb37, 0xa64771a34f7fb624, 0x23131e1f1bbccc38],
-    [0x4f5be38687757047, 0xf15dbf759fd54448, 0x82733f840af8f352, 0xb9476c9f24ca1125],
-    [0x109dae387a7df657, 0x8000ed7d3869e448, 0x50b1d456530debb, 0x906daa66d2b00342],
+    [0x169b1b440c3c3aaf, 0x19f8274c52a2899b, 0xe857ef726aad0ce9, 0x1bff10a7779e3c8c],
+    [0x4f5be38687757047, 0x6bb4b96ed1d0f3c7, 0xa2b00f79094e76ed, 0x89837a1f7de84377],
+    [0x109dae387a7df657, 0xc93ee2e0a814e4c3, 0x5ab9c91561803653, 0x9bb0c234f7c715e4],
     [0xc648f15c428e1948, 0x3c7f660c26f07203, 0x8a962b27f5c968d7, 0x2e9d753ab61e28f7],
-    [0xfe1bba2413232769, 0x442e75825743a70b, 0x9cb475ac277ce22e, 0xac4d0245493a3471],
+    [0x3976b33c47fdf915, 0xddeb4a9247b94d78, 0xc3d3a5971ab6d5b1, 0x60867f86a430fe35],
 ];
 
 #[test]

@@ -1,7 +1,15 @@
 //! Cap individual wounds, never an army's aggregate damage. Duel and regeneration timers survive a save.
 use super::*;
 impl Body {
-    pub fn wound(&mut self, r: &Rules, t: u32, amount: f32, champion: bool, out: &mut Events) -> f32 {
+    pub fn wound(
+        &mut self,
+        r: &Rules,
+        t: u32,
+        hit: impl Into<crate::waves::colony::mutations::Hit>,
+        champion: bool,
+        out: &mut Events,
+    ) -> f32 {
+        let amount = hit.into().against(r, self);
         let mut dealt = amount;
         if lord(self.k) {
             let hard = &r.war.hard;
@@ -39,13 +47,40 @@ impl Sim {
                 continue;
             };
             if lost {
+                if self.s.seal.freed > 0 {
+                    a.next = t + a.next.saturating_sub(t) / 2;
+                }
                 a.wrath = t + step(r.war.bond.wrath)
             }
+            let form = a.form;
             self.lord_step(r, a, j, active);
+            if self.s.seal.freed != 0 && a.form != form {
+                self.s.emit(Event::Dispatch(crate::dispatch::Notice::Woken { row: slot(form), form: a.form }));
+            }
         }
         actors.retain(|a| a.clip != DEATH || t - a.start < step(r.war.forms[a.form].clips[DEATH].seconds));
         self.s.war.actors = actors;
         self.run_rites(r);
+    }
+    // A marching soldier or a hero's follow-through can land the killing blow
+    // after calamities(). Close its cast before the end-of-step snapshot.
+    pub(crate) fn close_late_kills(&mut self, r: &Rules) {
+        let mut actors = std::mem::take(&mut self.s.war.actors);
+        let t = self.s.step;
+        let mut lost = false;
+        for a in &mut actors {
+            if a.clip != DEATH && self.s.seal.lairs[slot(a.form)].who != a.id {
+                lost = true;
+                self.end_lord(r, a);
+            }
+        }
+        if lost {
+            for a in actors.iter_mut().filter(|a| a.clip != DEATH) {
+                a.next = t + a.next.saturating_sub(t) / 2;
+                a.wrath = t + step(r.war.bond.wrath);
+            }
+        }
+        self.s.war.actors = actors;
     }
     fn end_lord(&mut self, r: &Rules, a: &mut Lord) {
         let t = self.s.step;
@@ -74,7 +109,7 @@ impl Sim {
             u.burn -= 1;
             if u.burn.is_multiple_of(ticks(r.burn.tick)) {
                 let dmg = r.damage(r.burn.dps * r.burn.tick, r.burn.attack, &r.units[u.k], 0.);
-                u.wound(r, t, dmg, false, &mut self.s.events);
+                u.wound(r, t, dmg.burning(true), false, &mut self.s.events);
                 if !u.alive() {
                     self.s.units[i] = u;
                     self.end_lord(r, a);
@@ -122,6 +157,9 @@ impl Sim {
             } else if t >= a.ready {
                 self.decide(r, a, &mut u, n);
             }
+        }
+        if self.s.seal.freed > 0 {
+            self.land_lord(r, a, &mut u);
         }
         a.last = u.pos;
         u.yaw = a.yaw;

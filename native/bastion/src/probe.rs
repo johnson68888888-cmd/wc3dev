@@ -20,6 +20,7 @@ pub struct Capsule {
     pub tall: f32,
     pub radius: f32,
     pub ally: bool,
+    pub own: bool,
     pub visible: bool,
     pub prev: P,
     /// Life left, 0 to 1, and the whole of it.
@@ -48,6 +49,7 @@ impl Sim {
             hostile: self.s.enemy(u.seat),
             pos: u.pos,
             ally: self.s.controls(u.seat),
+            own: u.seat == self.s.acting,
             visible,
             base,
             tall: self.unit_height(r, u),
@@ -80,7 +82,7 @@ impl Sim {
             return;
         }
         let own = self.manual();
-        for u in actors.iter_mut().filter(|u| u.ally) {
+        for u in actors.iter_mut().filter(|u| u.own) {
             u.auto = if is_hero(u.k) { hero } else { army } && !own.contains(&u.id)
         }
     }
@@ -220,17 +222,20 @@ pub trait Placement {
     fn wood_at(&self, p: P, r: &Rules) -> bool;
     fn wet(&self, p: P) -> bool;
     fn test_site(&self, r: &Rules, k: Building, p: P, vertical: bool) -> Answer {
-        if k == CC || k.index() >= r.buildings.len() {
+        if k == CC || k.index() >= r.buildings.len() || r.colony.plot(k).is_some() || r.unsealed.seal.is_lair(k) {
             return Err("无法建造");
         }
-        let d = &r.buildings[k];
         self.permit(r, k)?;
+        self.ground_test(r, k, p, vertical, false)
+    }
+    fn ground_test(&self, r: &Rules, k: Building, p: P, vertical: bool, plan: bool) -> Answer {
+        let d = &r.buildings[k];
         let size = d.dims(vertical);
         let (w, h) = (size.0 as f32 * 0.5, size.1 as f32 * 0.5);
         if !p.in_grid(self.board().map_or(ARENA, |b| b.n)) || math::fract(p.0 - w) != 0. || math::fract(p.1 - h) != 0. {
             return Err("请选择地块");
         }
-        if !self.owns(p, r) {
+        if !plan && !self.owns(p, r) {
             return Err("不在领地内");
         }
         if footprint(p, size).any(|i| self.blocked(i)) {
@@ -334,6 +339,7 @@ impl Lots {
 }
 #[derive(Default)]
 pub struct Survey {
+    pub(crate) sketch: crate::seats::deputy::Sketch,
     pub actors: Vec<Capsule>,
     pub pads: Vec<crate::local::Pad>,
     pub lots: Arc<Lots>,
@@ -351,6 +357,7 @@ impl Survey {
         crate::deeds::arcane::faced(self.keep, p)
     }
     pub fn update(&mut self, g: &Sim, r: &Rules, lots: &Arc<Lots>, terrain: &Arc<[f32]>) {
+        self.sketch.update(&g.s);
         self.board.clone_from(&g.board);
         self.pads.clear();
         self.pads.extend(crate::local::pads(g, r));

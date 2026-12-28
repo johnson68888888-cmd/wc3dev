@@ -6,16 +6,34 @@ use crate::{
     hero::{DAWN, FLARE, NOVA, PIERCE, STOMP},
 };
 pub(super) fn advise(v: &View, p: &mut Proposals) {
-    if v.count(Building::HERO_ALTAR) == 0 {
+    let h = &v.owner.leader;
+    if v.goals().is_none() && v.count(Building::HERO_ALTAR) == 0 {
         p.plot(102, Building::HERO_ALTAR);
         return;
     }
-    let h = &v.owner.leader;
     if h.id == 0 {
+        if v.goals().is_some() && !v.full() && v.owner.hero.is_none() {
+            return;
+        }
+        if v.count(Building::HERO_ALTAR) == 0 {
+            if v.full() {
+                p.plot(102, Building::HERO_ALTAR);
+            }
+            return;
+        }
+        if v.owner.hero.is_none() && v.owner.ai.control.as_ref().is_some_and(|d| !d.choose) {
+            return;
+        }
         if let Some(b) = v.ready(Building::HERO_ALTAR)
             && b.queue.is_empty()
         {
-            let choice = if v.pvp() && v.pace.level <= 2 { UnitKind::IRON_GUARD } else { HERO };
+            let choice = if let Some(style) = v.goals() {
+                style.summon
+            } else if v.pvp() && v.pace.level <= 2 {
+                UnitKind::IRON_GUARD
+            } else {
+                HERO
+            };
             p.offer(128, Order::Train { k: v.owner.hero.unwrap_or(choice), site: b.id })
         }
         return;
@@ -26,7 +44,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     if h.busy() {
         return;
     }
-    if u.hp < u.max * 0.35 {
+    if v.owner.ai.control.as_ref().map_or(u.hp < u.max * 0.35, |d| d.retreat) {
         if v.t >= v.plan.hero_due && u.pos.dist2(v.home) > 36. {
             p.with(
                 145,
@@ -39,7 +57,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     if h.storm <= v.t {
         cast(v, p, u)
     }
-    if v.plan.hero_due > v.t || u.hp < u.max * 0.55 {
+    if v.plan.hero_due > v.t || v.goals().is_none() && u.hp < u.max * 0.55 {
         return;
     }
     if let Some(point) = destination(v, u)
@@ -53,7 +71,13 @@ fn learn(v: &View, p: &mut Proposals, u: &Body) {
     let h = &v.owner.leader;
     let k = u.k.hero_slot();
     if h.points() > 0 {
-        let order = if u.k == HERO { [1, 0, 2, 3] } else { [0, 1, 3, 2] };
+        let order = if v.goals().is_some() {
+            v.r.deputy.hero.plans[k].skills
+        } else if u.k == HERO {
+            [1, 0, 2, 3]
+        } else {
+            [0, 1, 3, 2]
+        };
         for slot in order {
             if v.r.champion.spells[k * 5 + slot].learn_at.get(h.skills[slot] as usize).is_some_and(|&lv| lv <= h.level)
             {
@@ -64,7 +88,11 @@ fn learn(v: &View, p: &mut Proposals, u: &Body) {
     }
     for (tier, d) in v.r.champion.kinds[k].talents.iter().enumerate() {
         if h.picks[tier].is_none() && d.at <= h.level {
-            let pick = usize::from(v.pvp() ^ tier.is_multiple_of(2));
+            let pick = if v.goals().is_some() {
+                v.r.deputy.hero.plans[k].talents[tier] as usize
+            } else {
+                usize::from(v.pvp() ^ tier.is_multiple_of(2))
+            };
             p.offer(116, Order::Gift { tier, pick });
             break;
         }
@@ -73,13 +101,14 @@ fn learn(v: &View, p: &mut Proposals, u: &Body) {
 fn supplies(v: &View, p: &mut Proposals, u: &Body) {
     let kit = &v.owner.kit;
     let d = &v.r.stores;
-    if v.count(Building::SHOP) == 0 && v.men.len() >= 7 {
+    if (v.goals().is_none() || v.full()) && v.count(Building::SHOP) == 0 && v.men.len() >= 7 {
         p.plot(60, Building::SHOP)
     }
     let bottle = kit.belt.iter().position(|s| s.is_some_and(|b| d.items[b.item].heal > 0.));
     if let Some(slot) = bottle {
         let item = &d.items[kit.belt[slot].unwrap().item];
-        if u.hp < u.max * 0.6 && kit.ready[item.group] <= v.t {
+        let drink = if v.goals().is_some() { v.r.deputy.hero.drink } else { 0.6 };
+        if u.hp < u.max * drink && kit.ready[item.group] <= v.t {
             p.offer(155, Order::Use { slot })
         }
     } else if v.g.s.trading(v.r)
@@ -105,6 +134,21 @@ fn supplies(v: &View, p: &mut Proposals, u: &Body) {
     }
 }
 fn destination(v: &View, u: &Body) -> Option<P> {
+    if v.goals().is_some() {
+        let p = &v.r.deputy.hero;
+        if let Some(q) = v.danger
+            && q.dist2(v.home) <= math::square(p.threat_r)
+        {
+            return Some(q);
+        }
+        let s = &v.g.s;
+        let w = s.phase();
+        if v.wave() && (s.night(v.r) || w.remaining > 0 || w.next <= v.t + HZ * p.late) {
+            let axis = v.front();
+            let post = v.home.offset(axis.0 * p.post, axis.1 * p.post);
+            return (u.pos.dist2(post) > math::square(p.arrived)).then_some(post);
+        }
+    }
     if let Some(q) = v.danger {
         return Some(q);
     }
@@ -121,7 +165,15 @@ fn destination(v: &View, u: &Body) -> Option<P> {
             .kit
             .drops
             .iter()
-            .filter(|x| v.g.s.visible(x.p) && !x.lock && x.p.dist2(v.home) < 25. * 25.)
+            .filter(|x| {
+                v.g.s.visible(x.p)
+                    && !x.lock
+                    && if v.goals().is_some() {
+                        x.p.dist2(u.pos) <= math::square(v.r.deputy.hero.loot_r)
+                    } else {
+                        x.p.dist2(v.home) < 25. * 25.
+                    }
+            })
             .min_by(|a, b| a.p.dist2(u.pos).total_cmp(&b.p.dist2(u.pos)))
     {
         return Some(x.p);

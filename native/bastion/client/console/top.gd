@@ -1,5 +1,5 @@
 # The two strips at the top and the wave's dial between them.
-extends "res://console/herald.gd"
+extends "res://console/reports.gd"
 const SPEEDS=[.5,1.,2.,3.,5.]
 const SKY=["晴","雨","雪","雾"]
 const WINDS=["微风","和风","强风","烈风"]
@@ -105,7 +105,9 @@ func weather(x:float)->void:
  var c:=Vector2(x+13,18.5)
  sky_glyph(sky,c)
  tx(SKY[sky],x+22,18.5,12,INK)
- var row:Dictionary=rules.climateMap.weather[sky]
+ var row:Dictionary=rules.climateMap.weather[sky].duplicate()
+ row.zSpd=w.speed
+ row.sight=w.sight
  var tips:=[]
  for a in [["zSpd","僵尸移速 ×%s"],["sSpd","士兵移速 ×%s"],["sight","我方索敌范围 ×%s"],["zSee","僵尸发现士兵范围 ×%s"],["fireSpread","火势蔓延概率 ×%s"],["fireBurn","树木燃烧时间 ×%s"],["fireHeat","建筑受热 ×%s"]]:
   if row[a[0]]!=1.:tips.append(a[1]%measure(row[a[0]]))

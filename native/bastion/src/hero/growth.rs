@@ -28,6 +28,9 @@ impl Sim {
         for u in &self.s.units {
             if self.s.teams.hostile(self.s.acting, u.seat) && !u.alive() && u.age == 0 {
                 n += u32::from(u.slain && u.credit == Some(self.s.acting));
+                if self.s.seal.freed > 0 && crate::war::lord(u.k) {
+                    continue;
+                }
                 if u.pos.dist2(h.p) > math::square(r.champion.xp_range) {
                     continue;
                 }

@@ -120,6 +120,9 @@ impl State {
         let gain = a.gain.map(|v| v * seat.leader.level.saturating_sub(1) as f32);
         let mut d = Stats::from(&r.units[k]);
         d.grow(r, a.primary, gain);
+        let (hp, dmg) = self.veteran(r);
+        d.hp *= 1. + hp;
+        d.damage *= 1. + dmg;
         d
     }
     /// The sheet the hero would have with these gear totals.
@@ -135,6 +138,13 @@ impl State {
         }
         let attrs = std::array::from_fn(|j| a.base[j] + gain[j]);
         let mut d = Stats::from(&r.units[k]);
+        if self.journey.tree[2] > 0 || self.journey.tree[3] > 0 {
+            let (hp, dmg) = self.veteran(r);
+            let mut base = d;
+            base.grow(r, a.primary, a.gain.map(|v| v * h.level.saturating_sub(1) as f32));
+            d.hp += base.hp * hp;
+            d.damage += base.damage * dmg;
+        }
         d.damage += bonus[2];
         d.hp += bonus[3];
         d.armor += bonus[4];
@@ -198,7 +208,7 @@ impl Sim {
         }
     }
     /// Health per second from resting at a friendly fire, or faster at a well or command centre. Heroes never rest.
-    pub fn rest(&self, r: &Rules, u: &Body) -> f32 {
+    fn shelter_regen(&self, r: &Rules, u: &Body) -> f32 {
         let rest = &r.soldier.rest;
         if u.hero() || !self.s.teams.guided(u.seat) {
             return 0.;
@@ -218,11 +228,33 @@ impl Sim {
                 });
             }
         }
+        u.max * share
+    }
+    pub fn rest(&self, r: &Rules, u: &Body) -> f32 {
+        let rate = self.shelter_regen(r, u);
         let foes = self.s.teams.foes(u.seat);
-        if share == 0. || self.near.nearest(r, &self.s.units, u.pos, Reach::to(rest.calm), foes).is_some() {
+        if rate > 0. && self.near.nearest(r, &self.s.units, u.pos, Reach::to(r.soldier.rest.calm), foes).is_some() {
             return 0.;
         }
-        u.max * share
+        rate
+    }
+    // Casualties and garrison entries compact the units after the spatial index was used.
+    // A dossier is built at this later boundary for just the selected representatives.
+    pub(crate) fn rest_in_dossier(&self, r: &Rules, u: &Body) -> f32 {
+        let rate = self.shelter_regen(r, u);
+        let range = math::square(r.soldier.rest.calm);
+        let foes = self.s.teams.foes(u.seat);
+        if rate > 0.
+            && self.s.units.iter().any(|v| {
+                v.seat.in_set(foes)
+                    && v.alive()
+                    && v.id != self.near.cloaked[v.seat.index()]
+                    && v.pos.dist2(u.pos) <= range
+            })
+        {
+            return 0.;
+        }
+        rate
     }
     pub fn stats(&self, r: &Rules, u: &Body) -> Stats {
         let owner = &self.s.seats[u.seat];
@@ -236,8 +268,16 @@ impl Sim {
         let h = &owner.leader;
         let t = self.s.step;
         owner.tech.soldier(r, u, &mut d);
+        d.damage *= owner.streak.power(r, t);
+        d.damage *= owner.frontier.won.attack(r);
+        d.regen += owner.frontier.won.recovery(r);
         if !u.hero() && u.k != GHOUL {
             owner.tech.legion.arm(r, &mut d)
+        }
+        if let Some(&(until, loss)) = owner.rended.get(&u.id)
+            && until > t
+        {
+            d.armor = (d.armor - loss).max(0.);
         }
         if u.condition.sunder > t {
             d.armor = (d.armor - r.wild.stag[2].sunder).max(0.)

@@ -42,6 +42,7 @@ pub(crate) struct Stage {
     voices: Vec<Voice>,
     sounds: Vec<(Sample, u32)>,
     wave: Option<u32>,
+    news: Vec<crate::dispatch::Notice>,
     wounds: Vec<Wound>,
     strikes: Vec<Strike>,
     wire: Vec<u8>,
@@ -52,6 +53,7 @@ struct Delivery<'a> {
     voices: &'a [Voice],
     sounds: &'a [(Sample, u32)],
     wave: Option<u32>,
+    news: &'a [crate::dispatch::Notice],
     wounds: &'a [Wound],
     strikes: &'a [Strike],
 }
@@ -81,6 +83,7 @@ impl Stage {
         self.voices.clear();
         self.sounds.clear();
         self.wave = None;
+        self.news.clear();
         self.wounds.clear();
         self.strikes.clear();
     }
@@ -183,6 +186,11 @@ impl Stage {
             Trained | Commerce | Research | Garrison => self.play(Coin),
             Reinforced => self.play(Build),
             Advancement | Warning => self.play(Bell),
+            Dispatch(row) => {
+                if row.visible(lens.seat) {
+                    self.news.push(row)
+                }
+            }
             Wave(n) => {
                 if n != 0 {
                     self.wave = Some(n)
@@ -280,6 +288,7 @@ impl Stage {
             && self.voices.is_empty()
             && self.wounds.is_empty()
             && self.strikes.is_empty()
+            && self.news.is_empty()
             && self.wave.is_none()
         {
             return "";
@@ -297,6 +306,7 @@ impl Stage {
                 wounds: &self.wounds,
                 strikes: &self.strikes,
                 wave: self.wave.take(),
+                news: &self.news,
             },
         )
         .unwrap();
@@ -304,12 +314,13 @@ impl Stage {
         self.sounds.clear();
         self.wounds.clear();
         self.strikes.clear();
+        self.news.clear();
         std::str::from_utf8(&self.wire).unwrap()
     }
 }
 #[cfg(test)]
 impl crate::game::Sim {
-    pub fn marks(&self, r: &Rules) -> Vec<Mark> {
+    pub(crate) fn marks(&self, r: &Rules) -> Vec<Mark> {
         let mut stage = Stage::default();
         stage.receive(r, &self.s.events.rows, self.s.step, Lens::from(self), &mut vec![]);
         stage.visible

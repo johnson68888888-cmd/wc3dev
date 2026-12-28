@@ -11,6 +11,7 @@ unsafe impl ExtensionLibrary for Bastion {}
 pub struct BastionSim {
     content: Option<Catalog>,
     diagnosis: String,
+    archive: bastion_core::Archive,
     core: Option<Session>,
     live: Option<Stream>,
     uploads: upload::Uploads,
@@ -44,6 +45,13 @@ impl BastionSim {
 }
 #[godot_api]
 impl BastionSim {
+    #[func]
+    fn legacy(&mut self, request: GString) -> GString {
+        self.archive
+            .interact(self.content.as_ref(), self.core.as_ref(), self.live.as_ref(), &request.to_string())
+            .as_str()
+            .into()
+    }
     #[func]
     fn catalog(&mut self, folder: GString, mods: GString) -> GString {
         let root = std::path::PathBuf::from(folder.to_string());
@@ -190,6 +198,14 @@ impl BastionSim {
         self.agent().save(path.to_string().into(), local.to_string()) as i64
     }
     #[func]
+    fn replay_info(&self, path: GString) -> GString {
+        bastion_core::replay_info(std::path::Path::new(&path.to_string())).as_str().into()
+    }
+    #[func]
+    fn watch_replay(&mut self, command: GString) -> i64 {
+        self.agent().watch(&command.to_string()) as i64
+    }
+    #[func]
     fn write_replay(&mut self, path: GString) -> i64 {
         self.agent().record(path.to_string().into()) as i64
     }
@@ -268,9 +284,11 @@ impl BastionSim {
     }
     /// The plan under the pointer: `plots` as `[x, z, allowed, turned]` rows, and why the first refused one is.
     #[func]
-    fn judge(&self, k: i32, p: Vector2, q: Vector2, vertical: bool) -> VarDictionary {
+    fn judge(&self, k: i32, p: Vector2, q: Vector2, vertical: bool, plan: bool) -> VarDictionary {
         let (k, p, q) = (k as usize, p.to_array(), q.to_array());
         let out = match &self.live {
+            Some(l) if plan => l.plan(k, p, q, vertical),
+            None if plan => self.core().plan(k, p, q, vertical),
             Some(l) => l.judge(k, p, q, vertical),
             None => self.core().judge(k, p, q, vertical),
         };

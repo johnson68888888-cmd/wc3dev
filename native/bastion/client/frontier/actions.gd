@@ -5,7 +5,8 @@ var mini_drag:=false
 var pan:=false
 var orbiting:=false
 
-func cancel()->void:
+func cancel(keep_draft:=false)->void:
+ if not keep_draft:ui.drafting=false
  ui.intent=""
  ui.placing=-1
  ui.academy=false
@@ -35,7 +36,7 @@ func aim()->void:
    var v:Vector2=ui.snap-ui.start_wall
    if v.length_squared()>.5:ui.vertical=absf(v.y)>absf(v.x)
    ui.snap=ui.start_wall
-  w.signs.hold(ui.placing,ui.start_wall if ui.laying else ui.snap,ui.snap,ui.vertical)
+  w.signs.hold(ui.placing,ui.start_wall if ui.laying else ui.snap,ui.snap,ui.vertical,ui.drafting)
   ui.denied=w.signs.plan.reason
  ui.queue_redraw()
 
@@ -136,7 +137,7 @@ func action(id:String)->void:
      # The same key puts it back.
      var k:=int(id.substr(5))
      var again:bool=ui.placing==k
-     cancel()
+     cancel(true)
      if again:return
      game.order({"op":"clear"})
      ui.placing=k

@@ -72,10 +72,10 @@ func console()->void:
  await pic("hud-deputy")
  action("aide2")
  await frames(6)
- check(ui.deputy_level(game.s.deputy)==2,"L2 sets the duties")
+ check(game.s.aide.level==2,"L2 sets the duties")
  action("aide0")
  await frames(6)
- check(ui.deputy_level(game.s.deputy)==0,"off clears the duties")
+ check(game.s.aide.level==0,"off clears the duties")
  game.controls.cancel()
  tap(KEY_1)
  await frames(5)
@@ -140,9 +140,24 @@ func console()->void:
  action("messages")
  await pic("hud-log")
  action("messages")
+ # A full lot may cost another income tick after recruiting. Wait before calling the wave.
+ game.controls.action("home")
+ game.set_pause(false)
+ await wait_for(func():return over("barter1").x>0,"the keep can afford a lot",12.)
+ game.set_pause(true)
+ await frames(6)
  action("skip")
  game.order({"op":"select","lo":[pt.x+40,pt.y+40],"hi":[pt.x+40,pt.y+40],"add":false})
- await play(14.)
+ # Stop at first contact. Advancing by a wall-clock delay can run past the defeat screen.
+ game.set_speed(4)
+ game.set_pause(false)
+ var contact:=func():
+  var d:=home.distance_to(ui.threat())
+  return game.s.status!=0 or game.s.wave>0 and d>0. and d<=24.
+ await wait_for(contact,"first wave in sight",42.)
+ game.set_pause(true)
+ await frames(6)
+ check(game.s.status==0 and game.s.foes>0,"inspect during the first wave")
  action("seek_foe")
  await frames(6)
  await pic("hud-wave")
@@ -863,8 +878,7 @@ func menus()->void:
  P.apply_all()
  for n in 7:if FileAccess.file_exists(game.slot_path(n)):game.drop_slot(n)
  game.scan_slots()
- ui.records={"codex":[],"ach":[]}
- ui.records_read=true
+ check(ui.adopt_records({}),"empty private archive")
  await press("open_settings")
  for t in ["gfx","ui","sound","control","keys","game","help","rules"]:
   await press("page:"+t)
@@ -913,11 +927,16 @@ func menus()->void:
  await press("sheet_back")
  await press("page_rules")
  await pic("rules")
+ await press("rule:horde:3")
+ check(JSON.parse_string(P.wire(P.rules.options)).horde=="full","colony option sent")
+ await pic("rules-horde",over("rule:horde:3"))
+ await press("rule:horde:0")
+ check(not P.rules.options.has("horde"),"default horde restored")
  await press("preset:core:hardcore")
  await press("rule:waves:0")
  await pic("rules-own",over("rule:lootRate:2"))
  var d:Dictionary=game.catalog.stores
- ui.records={"codex":["leg:"+d.legends[0].key,"leg:"+d.legends[7].key,"set:%s:1"%d.sets[1].key,"blade"],"ach":["first","slayer"]}
+ check(ui.adopt_records({"codex":["leg:"+d.legends[0].key,"leg:"+d.legends[7].key,"set:%s:1"%d.sets[1].key,"blade"],"ach":["firstWin","slayer"]}),"filled private archive")
  await press("page_archive")
  await pic("archive")
  await press("book:siege")

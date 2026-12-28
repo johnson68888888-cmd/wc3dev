@@ -110,7 +110,7 @@ impl Sim {
         }
         if k == GHOUL {
             // What it is worth comes from the knight who raised it.
-            let knight = UnitKind::HEROES[3];
+            let knight = UnitKind::FROST_KNIGHT;
             self.s.seats[seat].hero = Some(knight);
             self.as_seat(seat, |g| g.groom(r, knight))
         }

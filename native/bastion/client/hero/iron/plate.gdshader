@@ -10,11 +10,13 @@ varying vec3 dye;
 varying float heat;
 varying float low;
 varying float side_at;
+varying float behind;
 void vertex(){
  dye=COLOR.rgb;
  heat=INSTANCE_CUSTOM.x;
  low=VERTEX.y+.5;
  side_at=VERTEX.x;
+ behind=-NORMAL.z;
 }
 void fragment(){
  vec3 own=texture(paint,UV).rgb;
@@ -34,7 +36,8 @@ void fragment(){
  ALBEDO=mix(mix(vec3(grey),own,.74)*.8,vec3(.07,.05,.035),soil*.8);
  ROUGHNESS=mix(clamp(made.g*1.05,.3,1.),.95,soil);
  METALLIC=made.b*.86*(1.-soil);
- if(!FRONT_FACING){
+ bool back=behind>.35&&abs(side_at)<.36-.3*max(0.,.38-low);
+ if(back){
   // Behind the steel: planks on edge, two iron straps, a leather grip where the arm goes.
   float plank=side_at*7.;
   float gap=smoothstep(.42,.49,abs(fract(plank)-.5));
@@ -50,5 +53,5 @@ void fragment(){
   NORMAL=n;
  }
  float rim=pow(1.-abs(dot(n,normalize(VIEW))),2.8);
- EMISSION=(FRONT_FACING?1.:.0)*dye*(dot(texture(runes,UV).rgb,vec3(.34))*1.6+rim*.22)*heat;
+ EMISSION=(back?0.:1.)*dye*(dot(texture(runes,UV).rgb,vec3(.34))*1.6+rim*.22)*heat;
 }

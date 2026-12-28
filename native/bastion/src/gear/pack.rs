@@ -5,6 +5,7 @@ use crate::math;
 #[serde(tag = "act", rename_all = "snake_case")]
 pub enum Action {
     Practice,
+    Craft,
     Pickup {
         id: u32,
     },
@@ -82,7 +83,7 @@ impl Kit {
     pub fn at(&self, i: usize) -> Result<&Gear, &'static str> {
         self.slots.get(i).and_then(|x| x.as_ref()).ok_or("该栏位没有装备")
     }
-    fn spare(&self) -> Option<usize> {
+    pub(super) fn spare(&self) -> Option<usize> {
         (WORN..self.slots.len()).find(|i| self.slots[*i].is_none())
     }
     pub(super) fn can_take(&self, d: &Stores, g: &Gear) -> bool {
@@ -210,6 +211,9 @@ impl Sim {
     pub fn gear(&mut self, r: &Rules, cmd: Action) -> ResultText {
         use Action::*;
         let d = &r.stores;
+        if let Craft = cmd {
+            return self.craft_artifact(r);
+        }
         if let Smelt | Boost { .. } = cmd {
             return self.legion(r, cmd);
         }
@@ -224,6 +228,8 @@ impl Sim {
         let p = self.s.seats[self.s.acting].leader.p;
         let kit = &mut self.s.seats[self.s.acting].kit;
         let t = self.s.step;
+        let before = kit.level[0];
+        let hammer = matches!(cmd, Hammer { .. });
         match cmd {
             Practice if self.s.trial && !kit.sample => kit.practice(r, k, p, t),
             Pickup { id } => return self.pickup(r, id),
@@ -268,6 +274,9 @@ impl Sim {
                 self.s.seats[self.s.acting].kit.reclaim(d, t)?
             }
             _ => kit.forge(r, k, cmd)?,
+        }
+        if hammer {
+            self.weapon_notice(r, before)
         }
         self.s.seats[self.s.acting].kit.touch();
         self.reset_gear(r);

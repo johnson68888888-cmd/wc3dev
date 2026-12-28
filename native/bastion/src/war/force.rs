@@ -72,7 +72,9 @@ impl Sim {
         let tick = s.step;
         let d = s.actor_spec(r, u.k);
         let base = blow.share * form.damage * rite.might;
-        let mut wound = r.damage(base * if u.hero() { 1. } else { form.weight.man }, c.siege, d, stats.armor - d.armor);
+        let mut wound = r
+            .damage(base * if u.hero() { 1. } else { form.weight.man }, c.siege, d, stats.armor - d.armor)
+            .against(r, &u);
         if u.hero() {
             wound = wound.max(d.hp * (form.weight.hero * base / c.wounds.of).min(c.wounds.most));
         }
@@ -117,7 +119,7 @@ impl Sim {
         let d = b.spec(r, &self.s.seats[b.seat].tech);
         let base = f.damage * rite.might * blow.share * f.weight.house;
         let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
-        let wound = r.damage(base * factor * take, r.war.siege, d, 0.);
+        let wound = r.damage(base * factor * take, r.war.siege, d, 0.).power;
         self.s.war.wounds[slot(rite.form)] += wound.min(b.hp);
         self.s.war.strikes[slot(rite.form)] += 1;
         b.damage(self.s.step, wound, &mut self.s.events);

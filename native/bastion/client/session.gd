@@ -35,6 +35,12 @@ var window:=0.
 var last_status:=-1
 var alert_until:=0
 var slot:="user://campaign.v9"
+var review_file:=""
+var review_info:={}
+
+func viewing()->bool:
+ return mode=="battle" and s.has("replay")
+
 var qa:=false
 var cpu_usec:=0
 var steps:=0
@@ -105,6 +111,7 @@ func adopt(rules:Dictionary)->bool:
 
 # Writes one slot, then runs `then` once the file is safe.
 func save_game(n:=0,then:=Callable())->bool:
+ if viewing():return false
  if s.status!=0 or writing:return false
  var target:=slot_path(n)
  if threaded:

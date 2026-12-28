@@ -1,6 +1,7 @@
 //! Reproducible games on the actual baked maps. Only accepted player commands go into the tape.
 #[cfg(test)]
 mod tests;
+mod volley;
 mod watch;
 use crate::{
     Catalog,
@@ -109,7 +110,17 @@ impl Fixture<'_> {
                "blocked":stats.blocked,"rebuilds":stats.rebuild,"towers":stats.towers,"peak":stats.troops,"arrived":stats.besieging,"firing":stats.attacking})
             })
             .collect::<Vec<_>>();
-        json!({"group":self.group,"seed":self.seed,"rotation":self.rotation,"map":self.key,
+        let colonies = s
+            .mode
+            .waves
+            .iter()
+            .filter_map(|src| {
+                let c = s.seats[src.seat].colony.as_ref()?;
+                Some(json!({"seat":src.seat,"built":c.built,"raids":c.raids,"launched":c.sent,"spent":c.spent,
+                "goods":c.goods,"fallen":c.fallen,"full":c.full,"waiting":c.hatch.len()}))
+            })
+            .collect::<Vec<_>>();
+        json!({"colonies":colonies,"group":self.group,"seed":self.seed,"rotation":self.rotation,"map":self.key,
              "step":s.step,"wave":s.phase().number,"winner":s.winner,"end":s.end,
              "hash":format!("{:016x}",crate::digest::full(s)),"cities":cities,
              "elapsedSeconds":seconds,"aiMaxUs":watch.ai.1 as f64/1000.,"aiMaxStep":watch.ai.0,

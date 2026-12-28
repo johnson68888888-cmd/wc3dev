@@ -1,4 +1,5 @@
 //! Site construction, repairs, recruitment, logging and shared resource accounting.
+mod damage;
 use crate::math;
 use crate::{game::Sim, model::*};
 impl Sim {
@@ -99,24 +100,29 @@ impl Sim {
             }
         }
     }
+    /// Amount received and amount paid, rounded to complete lots. Proposals use the same quote.
+    pub(crate) fn barter_quote(r: &Rules, capacity: i32) -> (i32, i32) {
+        let rule = &r.storage.barter;
+        let gain = (capacity as f32 * rule.lot) as i32 / rule.rate;
+        (gain, gain * rule.rate)
+    }
     /// Trades one lot of gold for wood, or of wood for gold.
     pub fn barter(&mut self, r: &Rules, wood: bool) -> Result<(), &'static str> {
         let cap = self.revenue(r);
-        let rule = &r.storage.barter;
-        let gain = (cap[if wood { 2 } else { 3 }] as f32 * rule.lot) as i32 / rule.rate;
+        let (gain, cost) = Self::barter_quote(r, cap[if wood { 2 } else { 3 }]);
         let seat = &mut self.s.seats[self.s.acting];
         if !self.s.sites.iter().any(|b| b.seat == self.s.acting && b.ready() && (b.k == CC || b.k == WAREHOUSE)) {
             return Err("需要指挥中心或物资仓库");
         }
         let (from, to, room) =
             if wood { (&mut seat.gold, &mut seat.wood, cap[3]) } else { (&mut seat.wood, &mut seat.gold, cap[2]) };
-        if *from < gain * rule.rate {
+        if *from < cost {
             return Err("资源不足");
         }
         if *to + gain > room {
             return Err("仓储已满");
         }
-        *from -= gain * rule.rate;
+        *from -= cost;
         *to += gain;
         Ok(())
     }
@@ -159,15 +165,32 @@ impl Sim {
     }
     pub fn repair_quote(&self, r: &Rules, site: u32) -> Result<(i32, i32), &'static str> {
         let i = self.site_index(site).ok_or("未选中建筑")?;
-        let b = &self.s.sites[i];
-        let d = &r.buildings[b.k];
-        let hp = b.max_hp(r, &self.s.seats[self.s.acting].tech);
-        if !b.ready() || b.hp >= hp || b.repair {
+        self.repair_price(r, &self.s.sites[i])
+    }
+    pub(crate) fn repair_price(&self, r: &Rules, b: &Site) -> Result<(i32, i32), &'static str> {
+        let tech = &self.s.seats[b.seat].tech;
+        let hp = b.max_hp(r, tech);
+        let missing = 1. - b.hp / hp;
+        if !b.ready() || b.hp >= hp || missing < r.build.repair_min || b.repair.is_some() {
             return Err("当前无需修理");
         }
-        let cost = (1. - b.hp / hp) * r.build.repair_cost;
-        let (gold, wood) = if b.k == CC { (r.studies.capital.gold, r.studies.capital.wood) } else { (d.gold, d.wood) };
-        Ok((math::ceil(gold as f32 * cost) as i32, math::ceil(wood as f32 * cost) as i32))
+        let (gold, wood, share) = if b.k == Building::GATE {
+            let wall = &r.buildings[Building::STONE];
+            (wall.gold, wall.wood, (hp - b.hp) / wall.hp)
+        } else {
+            let base = &r.buildings[b.k];
+            let mut cost =
+                if b.k == CC { (r.studies.capital.gold, r.studies.capital.wood) } else { (base.gold, base.wood) };
+            let level = if b.deep && b.k == Building::FROST { 1 } else { tech.level(b.k) };
+            for step in r.designs[b.k].iter().take(level) {
+                cost.0 += step.gold;
+                cost.1 += step.wood;
+            }
+            (cost.0, cost.1, missing)
+        };
+        let price = |n: i32| math::ceil(n as f32 * r.build.repair_cost * share) as i32;
+        let (g, w) = (price(gold), price(wood));
+        Ok((g, if g == 0 && w == 0 { 1 } else { w }))
     }
     pub fn repair(&mut self, r: &Rules, site: u32) -> Result<(), &'static str> {
         let (g, w) = self.repair_quote(r, site)?;
@@ -178,7 +201,7 @@ impl Sim {
         }
         self.s.seats[self.s.acting].gold -= g;
         self.s.seats[self.s.acting].wood -= w;
-        b.repair = true;
+        b.repair = Some(b.max_hp(r, &self.s.seats[b.seat].tech) - b.hp);
         Ok(())
     }
     pub fn production(&mut self, r: &Rules) {
@@ -208,14 +231,16 @@ impl Sim {
                 }
                 continue;
             }
-            if b.repair {
+            if let Some(left) = b.repair {
                 let slow = if b.hit > 0 && self.s.step - b.hit < ticks(r.build.repair_hit_t) {
                     r.build.repair_hit_speed
                 } else {
                     1.
                 };
-                b.hp = (b.hp + slow * hp / ticks(d.seconds.max(r.build.repair_min_t)) as f32).min(hp);
-                b.repair = b.hp < hp;
+                // A repair order pays only for the damage already sustained. New hits need another order.
+                let amount = left.min(slow * hp / ticks(d.seconds.max(r.build.repair_min_t)) as f32);
+                b.hp = (b.hp + amount).min(hp);
+                b.repair = (b.hp < hp - 0.001 && left - amount > 0.001).then_some(left - amount);
             }
             let Some(&k) = b.queue.first() else { continue };
             b.trained += 1;
@@ -226,7 +251,7 @@ impl Sim {
             else {
                 continue;
             };
-            let goal = b.rally.or_else(|| {
+            let goal = b.follower(&self.s.units, &self.near).map(|u| u.pos).or(b.rally).or_else(|| {
                 let spread = (b.produced % 5 - 2) as f32 * r.build.rally_spread / 4.;
                 let ahead = r.build.rally_ahead;
                 if combined {

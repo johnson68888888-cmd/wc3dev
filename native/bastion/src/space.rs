@@ -129,7 +129,9 @@ impl Field {
             for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
                 self.cells[c] = b.id;
                 self.forts.push((c, b.seat));
-                if s.mode.waves.is_empty() || s.mode.waves.iter().any(|c| s.teams.hostile(c.seat, b.seat)) {
+                if s.mode.waves.is_empty()
+                    || s.teams.guided(b.seat) && s.mode.waves.iter().any(|c| s.teams.hostile(c.seat, b.seat))
+                {
                     if divide {
                         self.destinations[c] = b.seat
                     }

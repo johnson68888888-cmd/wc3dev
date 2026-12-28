@@ -67,13 +67,21 @@ impl Sim {
             self.near.cloaked[self.s.acting.index()] = 0;
             let boost =
                 if self.s.seats[self.s.acting].sheet.has(Perk::WindNova) { perk.wind_nova } else { Effect::default() };
+            let art = self.s.seats[self.s.acting].kit.mods.art;
+            let radius = (v.r + boost.r).max(art.nova_r);
             self.area(
                 r,
                 p,
-                v.r + boost.r,
-                Strike { stun: boost.stun, skip, ..Strike::new(r, WINDWALK, damage * v.splash) },
+                radius,
+                Strike {
+                    stun: boost.stun,
+                    skip,
+                    burn: art.burn,
+                    summon: true,
+                    ..Strike::new(r, WINDWALK, damage * v.splash)
+                },
             );
-            self.s.action(Act::WindNova, p, p, v.r + boost.r, 0.55);
+            self.s.action(Act::WindNova, p, p, radius, 0.55);
         }
     }
     fn blade(&mut self, r: &Rules, i: usize, j: usize) {
@@ -107,7 +115,7 @@ impl Sim {
         let p = u.pos;
         if u.alive() {
             let v = r.champion.spells[RAISE].ranks[0];
-            u.chill = u.chill.max(self.s.step + ticks(v.claw))
+            u.chill = u.chill.max(self.s.step + u.strains.slow(r, v.claw))
         } else {
             self.souls(r, 1)
         }

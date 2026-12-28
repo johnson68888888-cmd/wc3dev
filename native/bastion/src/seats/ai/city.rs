@@ -1,26 +1,43 @@
 //! Reserve a cross of roads through each allied town. A one-cell apron around new sites
 //! and the two open ends of a wall keep pre-existing paths connected.
 use super::*;
+mod forward;
 use crate::{
     research::{TOWER, WOOD},
     space::footprint,
 };
+#[cfg(test)]
+pub(super) use forward::extension;
 pub(super) fn advise(v: &View, p: &mut Proposals) {
     let n = v.count(TOWER);
+    let goals = v.goals();
+    let repair = if let Some(d) = &v.owner.ai.control {
+        if matches!(d.phase, 1 | 2) { 1. } else { v.r.deputy.repair_below }
+    } else {
+        0.88
+    };
     let artillery = v.count(Building::BALLISTA) + v.count(Building::CATAPULT);
     if let Some(b) = v
         .sites
         .iter()
-        .filter(|b| b.ready() && !b.repair && b.hp < b.max_hp(v.r, &v.owner.tech) * 0.88)
+        .filter(|b| {
+            b.ready() && b.repair.is_none() && !v.owner.ai.held(b.id) && b.hp < b.max_hp(v.r, &v.owner.tech) * repair
+        })
         .min_by_key(|b| (b.k != CC, !b.defensive(v.r), b.id))
     {
-        p.offer(if b.k == CC { 160 } else { 72 }, Order::Repair { site: b.id });
+        p.offer(if b.k == CC { 160 } else { 72 }, Order::Repair { site: b.id, all: false });
     }
-    if n < if v.wave() { 9 } else { 4 } {
+    if v.draft(p) || v.owner.ai.control.as_ref().is_some_and(|d| d.graded && d.level < 3) {
+        return;
+    }
+    if let Some(cmd) = forward::siege_line(v) {
+        p.offer(v.r.siege.front.priority, cmd);
+    }
+    if n < goals.map_or(if v.wave() { 9 } else { 4 }, |d| d.towers) {
         p.plot(
-            if v.danger.is_some() && n < 3 {
+            if v.danger.is_some() && n < goals.map_or(3, |d| d.opening_towers) {
                 126
-            } else if n == 0 {
+            } else if n < goals.map_or(1, |d| d.keep_towers) {
                 96
             } else if v.wave() && n < 4 {
                 84
@@ -46,7 +63,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
             p.plot(58, Building::WELL)
         }
         if n >= 2
-            && v.count(WOOD) < if v.wave() { 32 } else { 12 }
+            && v.count(WOOD) < goals.map_or(if v.wave() { 32 } else { 12 }, |d| d.walls)
             && v.owner.wood >= 45
             && let Some(cmd) = wall(v)
         {
@@ -74,7 +91,7 @@ fn road(v: &View, q: P, w: i32, h: i32) -> bool {
     })
 }
 fn vacant(v: &View, p: P, size: (i32, i32)) -> bool {
-    if !v.g.s.inside(p) || !v.g.s.visible(p) || road(v, p, size.0, size.1) {
+    if !v.g.s.inside(p) || !v.g.s.visible(p) || road(v, p, size.0, size.1) || v.owner.ai.reserved(v.r, p, size) {
         return false;
     }
     let pad = (size.0 + 2, size.1 + 2);
@@ -182,7 +199,12 @@ pub(super) fn lot(v: &View, k: Building) -> Option<P> {
         }
     }
     sites.sort_by(|a, b| a.0.total_cmp(&b.0));
-    sites.iter().take(3).find(|(_, p)| v.g.placement(v.r, k, *p, false).is_ok()).map(|p| p.1)
+    sites
+        .iter()
+        .take(3)
+        .find(|(_, p)| v.g.placement(v.r, k, *p, false).is_ok())
+        .map(|p| p.1)
+        .or_else(|| forward::extension(v, k))
 }
 fn wall(v: &View) -> Option<Order> {
     let f = v.front();

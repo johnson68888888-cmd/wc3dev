@@ -3,6 +3,9 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Stores {
+    pub artifacts: [Artifact; 4],
+    pub artifact_source: usize,
+    pub altar_reach: f32,
     pub source: [Source; 7],
     pub loot: Loot,
     pub auto: AutoRules,
@@ -80,7 +83,7 @@ pub struct AwakeWave {
 pub struct Trait {
     pub key: String,
     pub base: f32,
-    pub step: f32,
+    pub step: f64,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -99,8 +102,8 @@ pub struct Grade {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Scale {
-    pub lv_base: f32,
-    pub lv_step: f32,
+    pub lv_base: f64,
+    pub lv_step: f64,
     pub primary: f32,
     pub other: f32,
 }
@@ -141,6 +144,7 @@ pub struct Relic {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Set {
+    pub key: String,
     pub pieces: [Relic; 3],
     pub crit: f32,
     pub homing: f32,
@@ -275,4 +279,36 @@ pub struct Legend {
     pub delay: f32,
     pub pct: f32,
     pub min_lv: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Artifact {
+    pub name: String,
+    pub codex_id: String,
+    pub base: usize,
+    pub q: usize,
+    pub hero_lv: u8,
+    pub gold: i32,
+    pub essence: u32,
+    pub effect: Miracle,
+}
+
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct Miracle {
+    pub jumps: usize,
+    pub r: f32,
+    pub dmg: f32,
+    pub stun: f32,
+    pub stomp_r: f32,
+    pub burn: f32,
+    pub unbowed_dur: f32,
+    pub mend: f32,
+    pub storm_dur: f32,
+    pub storm_r: f32,
+    pub nova_r: f32,
+    pub freeze_add: f32,
+    pub wyrm_dur: f32,
+    pub extra_ghoul: usize,
 }

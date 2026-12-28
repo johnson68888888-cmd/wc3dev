@@ -29,7 +29,21 @@ fn passage_opens_only_when_the_final_wave_and_boss_are_finished() {
     }
     assert_eq!(s.last_approach(&r, 0), Some((seat, false)));
     r.preset.endless = true;
+    // The endless option only applies on Hell.
+    assert_eq!(s.last_approach(&r, 0), Some((seat, false)));
+    s.difficulty = crate::waves::HELL;
     assert_eq!(s.last_approach(&r, 0), None);
+    s.waves[0].number = r.unsealed.hell.waves;
+    assert_eq!(s.last_approach(&r, 0), None);
+    r.preset.endless = false;
+    assert_eq!(s.last_approach(&r, 0), Some((seat, false)));
+    s.enthrone(&r, 0, true, p);
+    assert_eq!(s.last_approach(&r, 0), None);
+    let father = *s.units.last().unwrap();
+    s.step = HZ * r.unsealed.hell.delay + ticks(s.width() as f32 / r.units[father.k].speed);
+    assert!(s.late_boss(&r, &father));
+    s.step -= 1;
+    assert!(!s.late_boss(&r, &father));
 }
 #[test]
 fn a_sleeper_stays_asleep_while_the_last_attacker_keeps_walking() {

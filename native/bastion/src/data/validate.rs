@@ -155,7 +155,12 @@ pub fn spec(row: &Row, unit: bool, assets: &Assets) -> Result<(), String> {
             row,
             "menu help model level zone income train multi garrison light flammable note width depth saw perches perchScale upgrades",
         )?;
-        bounded(row, "width depth", 1., 24.)?;
+        if row.data.get("material").is_some_and(|v| !matches!(v.as_str(), Some("wood" | "stone" | "flesh" | "metal"))) {
+            return Err(format!("{} 未知建筑材质", row.file));
+        }
+        // The furnace extends two cells beyond the largest ordinary footprint.
+        bounded(row, "width", 1., 24.)?;
+        bounded(row, "depth", 1., if row.data["key"] == "core:calamityFurnace" { 26. } else { 24. })?;
         bounded(row, "multi", 0., 16.)?;
         if !row.data["income"]
             .as_array()

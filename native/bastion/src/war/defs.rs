@@ -77,6 +77,7 @@ pub struct Clip {
 pub struct Hard {
     pub life: Vec<f32>,
     pub might: Vec<f32>,
+    pub guards: [usize; 5],
     pub wound: f32,
     pub slowed: f32,
     pub calm: f32,
@@ -103,6 +104,9 @@ pub struct Wounds {
 #[derive(Deserialize)]
 pub struct Spoils {
     pub xp: u32,
+    pub gold: i32,
+    pub nest: i32,
+    pub rolls: usize,
 }
 #[derive(Deserialize)]
 pub struct Slab {

@@ -15,6 +15,7 @@ node "$lab/web-build.mjs"
 node "$lab/exclusive.mjs" node "$lab/web.mjs" surface
 node native/bastion/tools/atlas.mjs
 node native/bastion/tools/art.mjs
+node experiments/godot-siege/colony.mjs
 node native/bastion/tools/colony.mjs
 node native/bastion/tools/spires.mjs
 node native/bastion/tools/props.mjs
@@ -32,7 +33,8 @@ Animation textures hold one half-float texel per vertex and pose, with the norma
 art.mjs after changing that format. The loot chest is repainted from its original by tools/chest.mjs.
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
 unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/colony.mjs [B01 …]
-bakes the camp's buildings and their working parts (client/colony, src/deeds/show/home). tools/barracks.mjs [U01 …]
+writes the camp model table to colony.json. The director's sites and army use the separate director.json.
+The matching mesh prefixes prevent the two bakes from replacing one another. tools/barracks.mjs [U01 …]
 bakes only its bodies. tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
 coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
 desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras
@@ -55,7 +57,7 @@ Each source has a version and a hash of its rows and images. Use a unique namesp
 uses extends to inherit a mesh and override fields. A skill must name a registered effect. A texture references a local
 assets/name.png by source:name. The example adds an archer to the barracks and changes ranger health. The deliberately
 broken source is skipped. Append modcheck to the QA command on a copy of the client with the example installed.
-Godot uses user://campaign.v8 and leaves earlier saves intact.
+Godot uses user://campaign.v9 and leaves earlier saves intact.
 The camera, selection and squads are local to each client.
 Session::recording writes the starting setup and accepted human orders. Session::replay checks the catalog before play.
 The simulation consumes seat commands at the next 20 Hz input boundary, including while the clock is paused.
@@ -69,6 +71,114 @@ Use + and - for speed. Unbound 1, 2, 3 and 5 still change speed. WASD pans with 
 Append `orders` to test camera, numbered groups, command queues, path replay and four full-army turns.
 The turn trace advances one simulation step per rendered frame. Keep this separate from real-time FPS tests.
 
+## Horde commanders
+
+The horde option applies to each wave director on expedition maps. Fixed waves skip colony play. Commander
+mode chooses the route without a building economy. Full mode also founds a hive and satellite nests, pays for
+works and troops from each director's own stores, guards the nests and sends night raids between waves.
+Auto selects the full faction at positive difficulty. None of these modes adds a wave director to a pure skirmish.
+Each director remembers sightings from its own scouts. The ordinary wave timetable and seat teams still apply.
+The Stitched and Hound use the contact times and radii defined on their workshop rows in the colony rules.
+
+The additional colony pack uses the existing legion rigs and building materials. Rebuild it after the other
+building packs. The packaged `qa <folder> colony` check takes the rules page, hive, economy and factory through
+a real opening with the deputy in charge. It uses normal map selection and does not add an exhibit to the menu.
+
+## Local commanders
+
+Pick a map and a preset. Solo still accepts any legal founding tile. With two or more cities, click a ruler
+and a marked site to assign or exchange starting locations. The small forest supports three, the medium lake
+supports five and the other maps support eight. The game remembers the last accepted lineup in user://council.json.
+A live lineup has one human. Teams share sight. Their treasuries, research, inventories and population are separate.
+
+- Solo and cooperative defense need one surviving allied capital after the last wave. The recommended lineup uses
+  one player and two allied AI cities. Extra attackers scale with surviving cities via the cooperation table.
+- In a skirmish, the last team with a capital wins. The mixed preset adds hostile waves during the contest.
+- Two columns approach from opposite directions, each at half scale with a 15 second offset. They can be rivals.
+  The directors and the wild guard are extra owners, outside the eight-city limit.
+- Click an ally to center the camera. Send gold or wood, Shift for larger gifts. Grant and revoke local defense
+  authority, signal a map point or call for help. A lost city can still observe and share the team's victory.
+- The deputy starts off. The first grade repairs, rebuilds the original footprint and covers a training shortage.
+  The second also works through a blueprint. Drag to queue a line, right-click to remove a plot, and confirm
+  a suggested defence before work begins. Only a successful building order pays for a plot. The third grade
+  develops the city, studies and recruits. Full delegation also leads the army and restores the previous
+  hero setting on exit. It excludes achievements and records only when used for more than half of a match.
+- Choose a style, a resource floor, hero gold and an idle delay. Select a soldier or building and press J to
+  take over or return it. Shift+J delegates the whole city. An idle soldier or building defaults to 15 seconds,
+  a hero to 30. Active orders suspend the timer. The five individual duties remain available in the panel.
+  Both types of priest have a separate automatic healing switch on the selection bar.
+- Run the packaged client with `-- qa <folder> deputy` to check the controls, drag preview, erasing, acceptance
+  and transitions between individual, hero and full delegation. This opens a standard campaign map.
+- Shift-click to add buildings. Tab changes the active kind. Train, rally and local upgrades apply to that kind.
+  Right-click a friendly soldier to keep the flags on it. New recruits use its current position. If it falls
+  they use the original point. Backspace refunds one order per active queue before it permits demolition.
+  Demolition and repair cover the whole selection. Repairs include connected walls and gates, pay the worst
+  damage first and skip work the city cannot afford. A city-wide repair returns control as soon as work ends.
+- Hover for construction and upgrade time, material, heat and remaining fire time. The estimate includes nearby
+  wells and fuel from the burning structure. A new fire, hit or repair can change it. The packaged check
+  `-- qa <folder> shops` exercises these controls and tips. Add `thread` for input through the worker.
+- Right-click a visible enemy building to focus it. Attack-move engages buildings and units on the way.
+  Ranged fire resolves on contact. Area damage to buildings respects teams and each skill's effect flag.
+
+Run the shipped lobby and commander checks on a real GPU. Use an empty output directory for each long match.
+The optional observer scenario leaves the player's four defenders without a deputy and watches the other cities.
+The client exports accepted input, screenshots and a mid-game save. Two independent verifier processes replay
+from the beginning. A third resumes the actual save and checks every remaining boundary against the first.
+
+```powershell
+cargo build --manifest-path native/bastion/Cargo.toml --release --locked --bin bastion-replay
+node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$PWD/shots/duel" quick lineup
+./native/bastion/tools/check-company.ps1 -Game $game -Destination shots/company -Modes coop,brawl,observe
+```
+
+The siege row in the rules table sets relief intervals, battery size and the mix of the counterattacking column.
+After repeated failed assaults, the escort stays in combat while the battery closes on the last sighting.
+An attack by id requires a fresh sighting. Reserve troops until the final arrivals from both wave sources.
+After the wave threat passes, a commander may extend its territory towards a known enemy, using legal house
+and catapult sites. It trades spare goods for missing resources, estimates whether a refinement is affordable
+in the next five payments and recruits a larger relief column if the campaign runs long. Recruitment and
+building orders share the trade budget. Repair now buys only the missing health quoted when work starts,
+including the cost of invested upgrades. Damage suffered after that order needs another payment.
+
+For independent games without rendering, build the league binary and stage the same data. The runner uses
+at most three processes. It records each setup, input tape, results and a trace every 20 game seconds.
+The first argument is the result directory. The rest are sample size, group list, map index and seed offset.
+The default groups also include a tower control with just economy, construction and the starting defenders.
+The `normal_defense_with_only_the_starting_guards_and_player_built_towers` test exercises the second control.
+It omits recruitment from the nine-wave defense tape and measures the same twelve seeds without a deputy.
+`mixed` adds a wave during a skirmish. `split` and `rivals` use two allied or mutually hostile directors.
+`coalition8` runs a full game with eight allied cities. It uses regular starting forces, separate from the stress drill.
+Solo wave difficulty is distinct from commander skill. The three solo groups hold commander skill at level 3.
+Opposing cities have equal rules, including income and sight. Positions rotate with each seed. The limit is
+108,000 steps, or 90 game minutes. Each ai.csv keeps every step in nanoseconds and marks decision and building
+steps. Each trace also separates mortar and sniper launches at keeps, defenses, other buildings and troops.
+Only the observer records the enemy line, outside the simulation and its timings.
+Any AI step over 2 ms, timeout, blocked exit, scheduling fault,
+sustained inactivity, stalled march or repeated rebuilding fails the batch. See src/league/watch.rs for limits.
+
+```powershell
+cargo build --manifest-path native/bastion/Cargo.toml --release --locked --features league --bin bastion-league
+node native/bastion/tools/league.mjs shots/league 12
+node native/bastion/tools/league.mjs shots/extra 12 'mixed,split' 0 12
+node native/bastion/tools/league.mjs shots/positions 72 brawl 0 12
+node native/bastion/tools/league.mjs shots/many 12 'rivals,coalition8' 0 12
+```
+
+## Attack routes and battle reports
+
+Hover the wave dial or a row in the split countdown for the wave roster and scheduled events.
+The small map traces sample paths from the same entry strips that supply arrivals. Pale gold
+marks possible approaches, bright gold marks an announced route, and red marks a live march.
+New obstacles invalidate the strips. A preview never rolls a die or reads a director's private orders.
+
+Each map lists its nights and tide zones. The dispatch table contains wave titles, storm multipliers,
+spawn limits and streak thresholds. A split attack shares one map event per night. The simulation
+stores the active event and each town's live streak. Transient messages and awakenings go through
+the same filtered outbox as attacks. The `brief` QA argument exercises the campaign HUD and the
+drill in a private session. Add `thread` for a live worker march.
+
+## Maps and drills
+
 The map picker offers all six original presets and three free layouts.
 The original generator is only needed for a terrain rebake.
 These nine fixed seeds cover every size from 144 m to 512 m. Choose an eligible founding spot or the recommendation.
@@ -80,25 +190,54 @@ test on the 512 m plain, with vision restrictions off and a real first wave. Bot
 Append `campaign` for the full Ring Fortress acceptance run on normal difficulty with fog and the original wave clock.
 Use `--quit-after 250000` or omit the frame limit. The player script in `client/qa/defense.json` uses 72 regular inputs.
 The worker writes the actual accepted orders, speed changes and hashes to `campaign.json` in the QA directory.
-After the last arrivals and the king's defeat, sleepers no longer pin the advancing column. The final few can
+The final scheduled wave calls every sleeping group of that director into combat. The first such wave
+also calls ordinary zombie camps. Those guards keep their bounty and count toward victory. Animals, hall
+parties and domain bosses stay at their posts. A finite Hell breach also calls the assault. Endless Hell
+has no final assault. The first witches lead even delayed columns and keep their place across a breach.
+After the last arrivals and the king's defeat, stationary guards no longer pin the column. The final few can
 travel single file, and a blocked diagonal uses an open cardinal step. No living attacker is discounted for victory.
-Thirty-three landmark exteriors use the shared footprints, titles and capture rules. Hover for the local benefit.
-Right-click a landmark with troops selected to reach it. Hold it against the horde. Guards defend their homes.
+Thirty-three landmark exteriors use the shared footprints, titles and capture rules. Hover for the local benefit,
+the domain bonus and the camps and landmarks still needed. A march grants half the full bonus.
+Right-click a landmark with troops selected to reach it. Hold it against the horde.
 Campaign maps include ordinary camps, wild animals and the three courts. Basic attacks use the shared stats.
 Paired gates require ownership of both arches. An owned arcane portal leads home.
+A domain pays once when the last guard falls and every required landmark is held. Losing a landmark
+later does not take away the blessing. The arcane stele itself only reduces cooldowns while held.
 Append `posts` for the 33 exteriors, fog, campaign capture, title changes, recovery and guard captures.
 Occupy one of five recruiting posts to build a mercenary camp. Losing a post preserves paid orders.
 Slay a world lord to build the pact altar. Each pact is unique, including all queued summons.
 Append `hires` to place both buildings, use the two queues and inspect all 37 contracts in a separate drill.
-Court abilities, regional events, the opposing faction and campaign disasters are still in progress.
-The six recruits, four heroes, nine waves, king and 192 m arena share one simulation.
+A full horde can pay for eight different strains at spawning pools. The limit is four at Nightmare
+and below and five in Hell. Inspect a visible pool for the clock or an enemy for its active traits.
+The director uses sightings to choose the next counter. Its jobs, payments and scout reports survive a save.
+
+On Hell the king arrives on wave nine, the father on wave twelve. A raid that destroys the hive
+brings the remaining columns forward. Full spawn queues keep their original wave and road.
+The fallen father kneels for six seconds. At three seconds he breaks the seal or restores lost lairs.
+The wild dragon emperor can open the seal earlier. Once the final chapter begins, destroy the lairs
+or kill their offspring, then finish the wave. A victory here can award 永夜破晓.
+In endless Hell, destroy the hive to win. From wave thirteen the colony can pay to revive the two
+sovereigns after both have fallen. Losing the altar pauses the active rite. The hive shows its progress
+only during a sighting. The score counts losses after wave fifteen in the last bucket.
+
+Run `node experiments/godot-siege/colony.mjs` after pulling this change to refresh the director pack,
+including the five nests, altar and portrait sheets. Append `chapter` to the standalone QA arguments for
+real menu input and private checkpoints at research, both sovereign arrivals, the rewind and both endings.
+
+The vault page spends shards on talents and picks a single heirloom and a trial. A pure start keeps the trial.
+Only the accepted step-zero order enters the recording. Saves and playback ignore later changes to
+user://records.json. On the results screen select an equipped item or a backpack item, then an old one
+to replace if the vault is full. The vault keeps a copy with the original affix values for nightly growth.
+Craft each hero's artifact at a completed altar. Only an equipped artifact changes abilities.
+Append `rewards` for four altar recipes and a domain. Append `vault` for settlement, replacement and backup,
+or `vault thread` for a live start, save, restore and replay against an empty profile.
 The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.
 
 The siege menu adds five targetable bosses to an imported formation with 10,000 zombies and 4,000 soldiers.
 Synchronized mode uses the experiment's fortified HP and starts the five ultimates together.
 Free mode uses ordinary troops and the bosses pick their own attacks. Both modes start paused and allow casualties.
-Each boss has its main attack and ultimate. The rest of their moves and the campaign encounter remain open.
+The campaign spawns the same fighters at their own lairs. Drills do not affect the campaign ledger.
 Click the left column for a close-up. F4 restores the wide shot. F10 hides the HUD, bars and selection rings.
 Use QA arguments `five` for the five contacts and save check, `siegebench` for timed play and
 `siegebench battle` for free combat. Each CSV includes live unit counts. The first six seconds include the release.
@@ -131,14 +270,99 @@ Use packed draw buffers per update. Never clone world state per frame. Set GPU_B
 Report frame intervals, CPU per step including packet generation and viewport CPU/GPU separately. They can overlap.
 QA runs from step zero in a private save slot, then profiles 16 seconds at 1x with selection, health bars and audio.
 
+## Watching a recording
+
+Choose 战役回放 to open files saved from the pause screen (Documents/Bastion3D, .b3r) or after the battle
+(user://replays, .replay). The file picker also accepts a league .json recording. The same data packs and versions
+must be available in the same order. New recordings of generated maps include their terrain settings.
+Space pauses or continues, keys 1 to 5 set the speed, and the arrow keys move ten seconds.
+Drag the timeline to seek, choose a town to use its fog or select 全图 to lift the fog. Esc returns to the list.
+The viewing clock and the choice of town never enter the command stream. Seeking uses sparse in-memory snapshots.
+Replay checks each recorded hash and the last open input boundary. The first mismatch stops playback.
+Playback has no save, campaign rewards or achievement writes. The speed and seek settings are in data/view.json.
+
+For the packaged check, copy a three-city league recording with fog to an empty QA folder as battle.b3r.
+Run the quiet launcher with `qa <folder> cinema thread`. This checks the actual buttons, fog changes, transport,
+end of tape, rewind, a corrupted copy and the transition back to a playable session.
+
 ## Comparing simulation changes
 
 Run the five named traces with `cargo test --release --locked --manifest-path native/bastion/Cargo.toml traces`.
 They sample four 20 Hz boundaries per match. The hashes omit keys of record fields, UI selection, logs and cue state.
 Version 8 splits wave, combat, map, wild, loot and forge draws and pins the pure-Rust libm implementation.
 The version 7 references in cd6a4de4 cover the former single random stream. Keep the same sample steps and commands.
+The rest bonus near friendly buildings changes the league checkpoints after the visual branch joins.
+Setting only the two rest rates to zero reproduced both complete tapes from before that merge.
+Two fresh replay processes agreed on the active rates through steps 23520 and 59623.
 Live matches store hashes every 100 steps and on the deciding step. Recording also covers the last open input boundary.
 Use the verifier twice from native/bastion, passing a recording exported by the simulation and the matching assets.
+
+For the two league tapes at seed 20261227, the isolation run disabled colonies and restored only the old
+repair and commander decisions. It reproduced all 236 cooperative and 597 skirmish boundaries from the
+integration build. Enabling repairs alone first changed the controller phase at steps 3121 and 13201.
+Enabling colonies changes the cooperative opening before its first step. In the skirmish the shorter
+refinement reservation first changes the controller phase at 10034, after an identical input phase.
+The fixed-wave expedition test still checks all sixteen earlier campaign and plains samples. Setting
+feedPop and feedHouse to zero in the same build reproduces the pre-reward campaign hashes in both
+profiles. Only step 1080 changes with payments. In the cooperative tape they first change the march
+phase at step 287. The skirmish has no director and every hash is unchanged by payments.
+
+The camp mothers and prelate now have individual moves. Removing just those moves from the merged
+rules reproduces both earlier league tapes and the original 72-order defense in full. The fixed-wave
+and settlement tests separately check the campaign with and without these moves. With them, a
+sawmill survives at step 9200, so the defense places its frost tower one tile farther south. The
+last catapult waits for income until step 10400. The resulting 72 accepted orders win at step
+25357 and replay in another process with identical hashes.
+A priest heals the most injured unit on its seat by health fraction, with half effect on a hero.
+A failed search consumes no cooldown. Restoring the old group heal and 2100-second threshold in
+the deputy build reproduces both incoming tapes at every checkpoint. With the same threshold and
+single-target healing, weapons first changed at steps 3109 and 5552, after matching wild updates.
+Moving mobilization to 1850 seconds then changed controllers at step 37011 after matching inputs.
+The later siege response is for rival armies after repeated assaults. On long supply lines they
+stop nearer the enemy and engage on the way. Where the two towns' engagement zones do not overlap,
+they relieve the column first, then commit the reinforcements. On short roads the original
+column gets the first attack. They only focus a keep while it is visible. Two
+independent processes replayed the resulting 24006-step coalition and 44700-step skirmish.
+Long marches on large maps use the expedition escort and a counterattack
+window after a successful defense. The other siege decisions still require scouted ground for construction
+and direct sight of a keep for focus fire.
+
+The four new horde leaders add count and stacks to Raider, and hang to Mark. Omitting only
+these fields while hashing the merged game reproduced all 40 campaign checkpoints and every
+row of the previous coalition, skirmish and nine-wave defense tapes. With the fields included,
+six campaign checkpoints changed. Fresh processes verified the new tapes. The three games
+still finished at steps 24006, 44700 and 25357 with the same winners.
+
+Disabling just night events and streaks in the briefing build restored all three previous tapes.
+Streaks alone changed seven of twenty samples in each rules profile. Omitting their counter and
+deadline from the hash restored two hero samples and one plains sample per profile. Suppressing
+the damage bonus too restored the third hero sample and all three changed stress samples.
+The two fixed-wave plains tails differed only by the counter and deadline. Independent replay
+processes agreed through 25886, 44700 and 25399 steps with the same winners and the same 72 orders
+in the defense.
+
+The vault records the king's death for shard awards. Omitting only this flag restored all three previous
+recordings and both sets of campaign checkpoints. Two independent processes verified the new coalition
+and defense tapes. Their first changed checks are at steps 21900 and 22900. All three outcomes and
+end steps are unchanged, as is every skirmish check.
+
+The solid domain props changed the last two samples in each of four fixed-wave campaign tests.
+All 40 main checks stayed the same. Allowing passage through just those props recovered all previous
+checks and the three full recordings. With collisions, independent reruns first differ from the old
+coalition, skirmish and defense at steps 4700, 5300 and 2600. Their winners are unchanged at steps
+26918, 65007 and 24763 respectively.
+
+Pool research changes the coalition's first checkpoint at step 1800 and victory to step 24049.
+Remembering which buildings the scouts saw for the five calamities also changes the digest at 400,
+without changing that finish. With only this memory disabled, the entire research recording matched.
+Disabling both additions in an isolated test build recovered all prior checks and all three recordings.
+Two fresh processes verified the new result. The skirmish, defense and all main traces are unchanged.
+
+Wave replacements and bone witches first change the coalition and fixed defense at step 9100.
+Isolating those rules recovers every prior checkpoint. Waking the map for the final assault first
+changes both at step 20000. The 72 orders still win the defense at 24859, against 27464 with the
+sleepers left behind. The coalition wins at 24649. The skirmish still ends at 65007. All three
+recordings agree in separate processes. The 40 main and legacy trace values did not change.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay
@@ -147,7 +371,8 @@ $verify = './target/release/bastion-replay.exe'
 & $verify out/data match.json second.csv --compare first.csv
 ```
 
-Pass `--mods <dir>` for another pack list. A mismatch stops replay without replacing the running match.
+Pass `--save <slot>` to verify from a matching live checkpoint. Pass `--mods <dir>` for another pack list.
+A mismatch stops replay without replacing the running match.
 To pinpoint a divergence in steps 101 through 200, run both copies with `--window 101 200` and compare those CSVs.
 This offline mode emits a hash after every system in the interval. The live profiler charges periodic hashes to digest.
 Use `./native/bastion/tools/profile.ps1 -Game $game -Destination shots/profile/before` on the packaged build.
@@ -155,3 +380,10 @@ After warming shaders, each of three passes restores the initial live state and 
 Frame times span consecutive frame completions. Main time includes dispatch, new data, HUD decoding and uploads.
 Compare frames that receive data with all other frames. Simulation includes packing, summary and minimap generation.
 Report the nearest-rank 95th percentile within each run. Do not pool frames from different runs or drop slow frames.
+The eight-commander drill distributes the same 4,000 selected soldiers among eight level-five commanders,
+facing 10,000 attackers. The main-thread and frame-gap limits are 1 ms and 1.5 ms. Allow 6 ms per step for
+mass combat and 10 ms for the synchronized casts and eight cities. Measure the AI peak separately within each step.
+Keep the full solo, cooperative and skirmish checkpoints in tests/ fixed across structural changes.
+The final wave must arrive in full. A king out of combat for a full map crossing can take the single-file
+route before its escorts. After its defeat, delayed groups can use the same approach, still checking terrain.
+No surviving attacker is removed to trigger a victory.

@@ -10,6 +10,7 @@ pub(super) struct Cache {
     radar_at: u32,
     vision_at: u32,
     kit_at: u32,
+    ledger: Option<Arc<crate::legacy::Ledger>>,
     roster: Vec<u32>,
     cargo: Arc<str>,
     academy: Arc<str>,
@@ -20,12 +21,15 @@ pub struct Frame {
     pub(super) ui: Arc<crate::local::Selection>,
     pub tick: u32,
     pub summary: String,
+    pub(super) review: Option<serde_json::Value>,
     pub academy: Arc<str>,
     pub cargo: Arc<str>,
+    pub(crate) ledger: Option<Arc<crate::legacy::Ledger>>,
     pub(super) events: Vec<crate::events::Message>,
     reset: bool,
     bins: usize,
     foes: u32,
+    seat: crate::model::SeatId,
     pub(super) update_map: bool,
     pub(super) update_fog: bool,
     pub(super) radar: Vec<u8>,
@@ -50,6 +54,7 @@ impl Frame {
         self.reset = reset;
         self.bins = g.s.seats[g.s.acting].eyes.n;
         self.foes = g.s.foes();
+        self.seat = g.s.acting;
         self.ui.clone_from(&g.ui);
         self.view.style = s.view.style;
         self.view.pack(g, r);
@@ -57,7 +62,14 @@ impl Frame {
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
         g.timings.add(crate::timing::PACKET, begin);
         let begin = Instant::now();
-        g.summary_into(r, &mut cache.roster, &mut self.summary);
+        let watching = self.review.is_some();
+        g.summary_into(r, &mut cache.roster, &mut self.summary, self.review.take());
+        if watching || g.lab.is_some() {
+            cache.ledger = None;
+        } else if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision || g.s.end != 0 {
+            cache.ledger = crate::legacy::Ledger::read(&g.s, r).map(Arc::new);
+        }
+        self.ledger.clone_from(&cache.ledger);
         if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision {
             cache.kit_at = g.s.seats[g.s.acting].kit.revision;
             cache.cargo = g.s.cargo(r).into();
@@ -87,8 +99,14 @@ impl Frame {
             stage.reset()
         }
         let p = &self.view.survey;
-        let lens =
-            crate::effects::Lens { board: p.board(), heights: &p.heights, fog, bins: self.bins, foes: self.foes };
+        let lens = crate::effects::Lens {
+            board: p.board(),
+            heights: &p.heights,
+            fog,
+            bins: self.bins,
+            foes: self.foes,
+            seat: self.seat,
+        };
         stage.receive(r, &self.events, self.tick, lens, &mut self.view.tracers);
         self.events.clear();
     }

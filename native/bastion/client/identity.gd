@@ -18,7 +18,7 @@ static func load_rows(r:Dictionary)->void:
  for i in r.buildings.size():
   var d:Dictionary=r.buildings[i]
   places[d.uid]=i
-  if d.uid!="core:cc":plans.append(i)
+  if d.uid!="core:cc" and d.get("menu",0)>=0:plans.append(i)
  plans.sort_custom(func(a,b):
   var u:Dictionary=r.buildings[a]
   var v:Dictionary=r.buildings[b]

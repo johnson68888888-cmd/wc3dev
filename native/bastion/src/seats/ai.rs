@@ -2,8 +2,11 @@
 use super::*;
 use crate::{game::Sim, math, orders::Order, tactics::Intent};
 mod army;
+mod assistance;
 mod budget;
 mod city;
+mod doctrine;
+pub use doctrine::Siege;
 mod economy;
 mod hero;
 mod recruit;
@@ -133,6 +136,9 @@ impl Pace {
 impl Sim {
     pub fn think(&mut self, r: &Rules) {
         for id in self.s.live_seats() {
+            if self.s.seats[id].ai.control.is_some() && self.s.seats[id].ai.level() == 4 {
+                self.s.seats[id].ai.control().full_steps += 1;
+            }
             let a = &self.s.seats[id];
             if a.ai.next > self.s.step || (!id.in_set(self.s.teams.ai) && a.ai.deputy.off()) {
                 continue;
@@ -144,7 +150,9 @@ impl Sim {
         let id = self.s.acting;
         let cfg = self.s.mode.slot(id);
         let slots = if cfg.controller == Controller::Ai { Orders([true; 5]) } else { self.s.seats[id].ai.deputy };
-        let pace = Pace::for_level(if cfg.controller == Controller::Human { 3 } else { cfg.ai_level });
+        let human = cfg.controller == Controller::Human;
+        let mut pace = Pace::for_level(if human { 3 } else { cfg.ai_level });
+        let (city_turn, hero_turn) = if human { self.schedule_duties(r, &mut pace) } else { (true, true) };
         let mut plan = self.s.seats[id].ai.plan.take().unwrap_or_default();
         self.s.seats[id].ai.next = self.s.step + pace.interval;
         plan.turns += 1;
@@ -152,7 +160,7 @@ impl Sim {
         if let Some(view) = View::gather(self, r, &pace, &mut plan) {
             let mut proposals = Proposals::default();
             for (domain, propose) in MODULES {
-                if slots.enabled(domain) {
+                if slots.enabled(domain) && (if domain == Domain::Hero { hero_turn } else { city_turn }) {
                     proposals.domain = domain;
                     propose(&view, &mut proposals)
                 }
