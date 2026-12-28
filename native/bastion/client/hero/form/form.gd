@@ -35,7 +35,7 @@ func prepare(host,fibre:Texture2D)->void:
  rock.rings=5
  var plume:Mesh=preload("res://hero/watcher/kit.gd").plumage()
  add(Hearth.strips(16,7),preload("res://hero/form/flame.gdshader"),3,Hearth.weave())
- add(plume,preload("res://hero/watcher/pinion.gdshader"),4,fibre)
+ add(plume,preload("res://hero/watcher/pinion.gdshader"),4,fibre).set_shader_parameter("worn_wings",true)
  add(rock,preload("res://hero/form/shard.gdshader"),0,fibre)
  for key in ["frost-knight","frost-sword","blade-sword"]:
   var baked:ShaderMaterial=world.material_for(key,false,Vector3.ONE)
@@ -170,8 +170,11 @@ func shards(b:Dictionary,now:float,k:float,kind:int,n:int,far:float)->void:
 func watcher(b:Dictionary,now:float,k:float)->void:
  var turn:=Basis(UP,b.yaw).slerp(b.chest.basis.orthonormalized(),.45)
  var fight:=bool(b.key>=20. and b.key<40.)
- var beat:=-.075+.035*sin(now*2.)+(.03 if fight else 0.)
- put(WING,Transform3D(turn.scaled_local(Vector3.ONE*b.size*.6*(.35+.65*k)),b.chest.origin+turn*Vector3(0.,.06,-.17)*b.size),beat,.06+.5*(1.-k),7.,k*.62)
+ # He carries them low and wide; running or shooting lays them back.
+ var pace:=clampf(Vector2(b.way.x,b.way.z).length()/(3.*b.size),0.,1.)
+ var swept:=maxf(.75*pace,.3 if fight else 0.)
+ var beat:=sin(now*lerpf(1.7,5.,pace))*lerpf(.55,.8,pace)
+ put(WING,Transform3D(turn.scaled_local(Vector3.ONE*b.size*.62*(.35+.65*k)),b.chest.origin+turn*Vector3(0.,.08,-.15)*b.size),beat,.06+.5*(1.-k),swept,k*.8)
  put(PLUME,Transform3D(turn.scaled_local(Vector3.ONE*b.size),b.chest.origin),k,3.,0.,0.)
  for i in 2:
   var limb:Vector3=b.ends[i]-b.arm.origin
