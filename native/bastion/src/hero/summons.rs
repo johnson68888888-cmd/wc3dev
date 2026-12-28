@@ -1,6 +1,7 @@
 //! Summoned fighters share the army grid. The dragon has a flight path and no ground collision.
 use super::*;
 use crate::math;
+use crate::space::reach::{Reach, gap};
 use std::f32::consts::TAU;
 const WYRM_SPEED: f32 = 8.5;
 const WYRM_TURN: f32 = 5.;
@@ -88,7 +89,7 @@ impl Sim {
             return;
         }
         let anchor = self.s.seats[self.s.acting].leader.p;
-        let prey = self.near.nearest(&self.s.units, anchor, v.leash, 0., self.s.teams.foes(self.s.acting));
+        let prey = self.near.nearest(r, &self.s.units, anchor, Reach::to(v.leash), self.s.teams.foes(self.s.acting));
         let q = prey.map_or_else(
             || anchor.along(std::f32::consts::FRAC_PI_2 - t as f32 * DT * 0.65, 4.2),
             |j| self.s.units[j].pos,
@@ -117,20 +118,21 @@ impl Sim {
             let k = &r.champion.perks.wyrm_storm;
             if self.s.seats[self.s.acting].sheet.has(Perk::WyrmStorm)
                 && k.targets > 1
-                && let Some(next) = self.second_target(q, v.range, j)
+                && let Some(next) = self.second_target(r, q, v.range, j)
             {
                 self.breathe(r, w.pos, self.s.units[next].pos, v);
             }
         }
         self.s.seats[self.s.acting].leader.dragon = w;
     }
-    pub(super) fn second_target(&self, p: P, range: f32, skip: usize) -> Option<usize> {
-        let mut best = range * range;
+    pub(super) fn second_target(&self, r: &Rules, p: P, range: f32, skip: usize) -> Option<usize> {
+        let mut best = range;
         let mut target = None;
-        self.near.visit(p, range, |j| {
+        self.near.visit(p, range + r.widest, |j| {
             let u = &self.s.units[j];
-            if skip != j && self.s.teams.hostile(self.s.acting, u.seat) && u.alive() && u.pos.dist2(p) <= best {
-                best = u.pos.dist2(p);
+            let d = gap(u.pos.dist2(p), r.units[u.k].body);
+            if skip != j && self.s.teams.hostile(self.s.acting, u.seat) && u.alive() && d <= best {
+                best = d;
                 target = Some(j);
             }
             true

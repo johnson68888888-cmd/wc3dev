@@ -6,13 +6,15 @@ use super::*;
 pub(super) struct Bounds {
     min: P,
     max: P,
+    widest: f32,
     threats: u64,
 }
 impl Bounds {
     fn from(p: P) -> Self {
-        Self { min: p, max: p, threats: 0 }
+        Self { min: p, max: p, widest: 0., threats: 0 }
     }
-    fn add(&mut self, u: &Body, t: u32) {
+    fn add(&mut self, u: &Body, body: f32, t: u32) {
+        self.widest = self.widest.max(body);
         self.min.0 = self.min.0.min(u.pos.0);
         self.min.1 = self.min.1.min(u.pos.1);
         self.max.0 = self.max.0.max(u.pos.0);
@@ -33,7 +35,7 @@ fn tag(id: u32) -> u64 {
 }
 
 impl Nearby {
-    pub fn mark_bounds(&mut self, units: &[Body], t: u32) {
+    pub fn mark_bounds(&mut self, r: &Rules, units: &[Body], t: u32) {
         self.bounds.clear();
         self.locations.resize(units.len(), 0);
         for c in &mut self.cells {
@@ -45,7 +47,8 @@ impl Nearby {
             let mut area = Bounds::from(units[indexes[0] as usize].pos);
             for &i in indexes {
                 self.locations[i as usize] = c.quad;
-                area.add(&units[i as usize], t)
+                let u = &units[i as usize];
+                area.add(u, r.units[u.k].body, t)
             }
             self.bounds.push(area);
         }
@@ -60,27 +63,27 @@ impl Nearby {
     }
     pub fn nearest_for(
         &self,
+        r: &Rules,
         units: &[Body],
         p: P,
-        range: f32,
-        min: f32,
+        reach: Reach,
         mask: u16,
         defend: (u32, u32),
     ) -> Option<usize> {
-        let mut best = range * range;
+        let range = reach.range;
+        let mut best = range;
         let mut out = None;
         let mut retaliating = false;
-        let wanted = if best <= 0.01 { u16::MAX } else { mask };
         let tag = if defend.0 != 0 { tag(defend.0) } else { 0 };
-        self.region(p, range, |c| {
-            if c.mask & wanted == 0 {
+        self.region(p, range + reach.widest(r), |c| {
+            if c.mask & mask == 0 {
                 return true;
             }
-            if !self.bounds.is_empty() && range * range > 0.01 {
+            if !self.bounds.is_empty() {
                 let area = &self.bounds[c.quad as usize];
                 let can_retaliate = tag & area.threats != 0;
-                let limit = if can_retaliate && !retaliating { range * range } else { best };
-                if (retaliating && !can_retaliate) || area.dist2(p) > limit {
+                let limit = if can_retaliate && !retaliating { range } else { best };
+                if (retaliating && !can_retaliate) || reach::beyond(area.dist2(p), limit, area.widest) {
                     return true;
                 }
             }
@@ -88,22 +91,21 @@ impl Nearby {
                 let j = index as usize;
                 let u = &units[j];
                 if u.seat.in_set(mask) && u.alive() && u.id != self.cloaked[u.seat.index()] {
-                    let d = p.dist2(u.pos);
                     let threat = defend.0 != 0 && u.victim == defend.0 && (u.windup != 0 || u.cool > defend.1);
-                    if d >= min * min
-                        && if threat != retaliating {
-                            threat && d <= range * range
-                        } else {
-                            d <= best && (out.is_none() || best > 0.01)
-                        }
-                    {
+                    if retaliating && !threat {
+                        continue;
+                    }
+                    let limit = if threat != retaliating { range } else { best };
+                    let (dist2, body) = (p.dist2(u.pos), reach.body(r, u.k));
+                    if reach::beyond(dist2, limit, body) {
+                        continue;
+                    }
+                    let d = reach::gap(dist2, body);
+                    if d <= limit && (reach.min <= 0. || d >= reach.min) {
                         retaliating = threat;
                         best = d;
                         out = Some(j)
                     }
-                }
-                if best <= 0.01 && (defend.0 == 0 || retaliating) {
-                    return false;
                 }
             }
             true
@@ -133,14 +135,15 @@ fn bounds_follow_changed_attackers_and_knockback_without_changing_tie_order() {
     let v = &mut s.units[target];
     v.cool = 120;
     let first = v.pos;
-    near.mark_bounds(&s.units, 20);
+    near.mark_bounds(&r, &s.units, 20);
     s.units[target].victim = id;
     near.update_mark(target, &s.units[target], 20);
     let p = first.offset(7., 0.);
-    assert_eq!(near.nearest_for(&s.units, p, 22., 0., mask, (id, 20)), Some(target));
+    assert_eq!(near.nearest_for(&r, &s.units, p, Reach::to(22.), mask, (id, 20)), Some(target));
     for u in s.units.iter().take(4000).step_by(7) {
         for (range, min) in [(0., 0.), (3., 0.), (12., 0.), (22., 6.)] {
-            let query = |n: &Nearby| n.nearest_for(&s.units, u.pos, range, min, mask, (u.id, 20));
+            let reach = Reach { min, ..Reach::to(range) };
+            let query = |n: &Nearby| n.nearest_for(&r, &s.units, u.pos, reach, mask, (u.id, 20));
             let optimized = query(near);
             let bounds = std::mem::take(&mut near.bounds);
             assert_eq!(optimized, query(near));

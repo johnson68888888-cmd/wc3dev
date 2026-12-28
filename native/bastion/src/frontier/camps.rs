@@ -1,6 +1,7 @@
 //! A camp wakes and pursues locally. It never falls through to the siege flow toward the player's keep.
 use super::*;
 use crate::math;
+use crate::space::reach::Reach;
 use std::f32::consts::{FRAC_PI_2, TAU};
 impl Sim {
     fn nearby_ground(&self, p: P, taken: &[usize]) -> Option<P> {
@@ -119,8 +120,8 @@ impl Sim {
         }
         if t >= u.due {
             u.due = t + 4 + u.id % 4;
-            let r = d.range.max(c.leash);
-            let target = self.near.nearest(&self.s.units, u.pos, r, 0., self.s.teams.foes(u.seat));
+            let far = d.range.max(c.leash);
+            let target = self.near.nearest(r, &self.s.units, u.pos, Reach::bare(far), self.s.teams.foes(u.seat));
             u.victim = target.map_or(0, |i| self.s.units[i].id)
         }
         if gap < math::square(c.leash)
@@ -129,7 +130,7 @@ impl Sim {
             && !self.near.cloaked.contains(&u.victim)
         {
             let q = self.s.units[j].pos;
-            let reach = d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim));
+            let reach = self.claws(r, d, &self.s.units[j]);
             if u.pos.dist2(q) <= reach * reach {
                 if r.legion.kin(u.k).is_some() {
                     // It has moves of its own (deeds/horde).

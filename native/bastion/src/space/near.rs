@@ -3,6 +3,7 @@
 mod target;
 use crate::math;
 use crate::model::*;
+use crate::space::reach::{self, Reach};
 use glam::Vec4;
 const BIN: usize = SIDE / 4;
 #[derive(Clone, Copy, Default)]
@@ -114,8 +115,8 @@ impl Nearby {
             true
         })
     }
-    pub fn nearest(&self, units: &[Body], p: P, range: f32, min: f32, mask: u16) -> Option<usize> {
-        self.nearest_for(units, p, range, min, mask, (0, 0))
+    pub fn nearest(&self, r: &Rules, units: &[Body], p: P, reach: Reach, mask: u16) -> Option<usize> {
+        self.nearest_for(r, units, p, reach, mask, (0, 0))
     }
     // Gather just before steering, after abilities/knockback. The main unit array is never reordered.
     pub fn prepare(&mut self, r: &Rules, units: &[Body]) {

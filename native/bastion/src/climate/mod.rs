@@ -1,5 +1,6 @@
 //! Night and sight are derived from the wave clocks. A skipped wave is an immediate nightfall.
 use crate::math;
+use crate::space::reach::{Reach, gap};
 pub mod defs;
 mod enemies;
 mod fire;
@@ -52,33 +53,35 @@ impl State {
     }
 }
 impl Sim {
-    pub fn aim_at(&self, r: &Rules, p: P, range: f32, min: f32, defend: u32) -> Option<usize> {
+    pub fn aim_at(&self, r: &Rules, p: P, reach: Reach, defend: u32) -> Option<usize> {
         let goal = self.near.nearest_for(
+            r,
             &self.s.units,
             p,
-            range,
-            min,
+            reach,
             self.s.teams.foes(self.s.acting),
             (defend, self.s.step),
         )?;
-        let radius = range * self.s.sight(r);
+        let radius = reach.range * self.s.sight(r);
+        let clear = |u: &Body, dist2: f32| gap(dist2, reach.body(r, u.k)) <= radius || self.s.lit(r, u.pos);
         let pos = self.s.units[goal].pos;
         if (!self.s.opposing_sites() || self.s.visible(pos))
-            && (p.dist2(pos) <= radius * radius || self.s.lit(r, pos))
+            && clear(&self.s.units[goal], p.dist2(pos))
             && self.clear_shot(r, p, pos)
         {
             return Some(goal);
         }
-        let mut best = range * range;
+        let mut best = reach.range;
         let mut found = None;
-        self.near.visit(p, range, |j| {
+        self.near.visit(p, reach.range + reach.widest(r), |j| {
             let u = &self.s.units[j];
-            let d = p.dist2(u.pos);
+            let dist2 = p.dist2(u.pos);
+            let d = gap(dist2, reach.body(r, u.k));
             if self.s.teams.hostile(self.s.acting, u.seat)
                 && u.alive()
                 && d <= best
-                && d >= min * min
-                && (d <= radius * radius || self.s.lit(r, u.pos))
+                && (reach.min <= 0. || d >= reach.min)
+                && clear(u, dist2)
                 && (!self.s.opposing_sites() || self.s.visible(u.pos))
                 && u.id != self.near.cloaked[u.seat.index()]
                 && self.clear_shot(r, p, u.pos)

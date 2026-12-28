@@ -1,6 +1,7 @@
 //! Execute a single command per owner and step. Cursor changes never alter the destination of a running command.
 use super::*;
 use crate::math;
+use crate::space::reach::gap;
 use crate::targeting::Target;
 impl Sim {
     pub fn advance_orders(&mut self, r: &Rules) {
@@ -9,7 +10,7 @@ impl Sim {
         }
         let mut plans = std::mem::take(&mut self.s.tactics.plans);
         if plans.len() >= 128 {
-            self.near.mark_bounds(&self.s.units, self.s.step);
+            self.near.mark_bounds(r, &self.s.units, self.s.step);
         }
         plans.retain(|id, plan| {
             let Some(&i) = self.near.index_of(id) else { return false };
@@ -64,13 +65,8 @@ impl Sim {
         let d = &r.units[u.k];
         let mut q = target.contact(&self.s, r, u.pos);
         let mut delta = u.pos.dist2(q);
-        let mut reach = range;
-        if let Target::Unit(i) = target
-            && d.hand_to_hand()
-        {
-            reach += (r.units[self.s.units[i].k].body - 0.35).max(0.);
-        }
-        let mut ready = delta <= math::square(reach) && self.clear_shot(r, u.pos, q);
+        let body = self.girth(r, d, target);
+        let mut ready = gap(delta, body) <= range && self.clear_shot(r, u.pos, q);
         if !ready && self.s.opposing_sites() && (matches!(target, Target::Site(_)) || p.stuck > 3) {
             let next = self.field.walk(u.seat, u.pos, Some(target.pos(&self.s)));
             let block = self.field.cells[next.cell()];
@@ -81,16 +77,16 @@ impl Sim {
                 target = wall;
                 q = wall.contact(&self.s, r, u.pos);
                 delta = u.pos.dist2(q);
-                ready = delta <= range * range && self.clear_shot(r, u.pos, q);
+                ready = gap(delta, self.girth(r, d, target)) <= range && self.clear_shot(r, u.pos, q);
             }
         }
         u.victim = target.id(&self.s);
         u.target_site = matches!(target, Target::Site(_));
-        if delta < math::square(d.min) {
+        if d.min > 0. && gap(delta, body) < d.min {
             if p.current.kind != Intent::Focus && !u.target_site {
                 return None;
             }
-            let away = q.along(q.aim(u.pos), d.min + r.soldier.post_tol);
+            let away = q.along(q.aim(u.pos), d.min + body + r.soldier.post_tol);
             if !self.s.inside(away) || !self.field.pass(away, u.seat) {
                 return Some(p.next(u));
             }

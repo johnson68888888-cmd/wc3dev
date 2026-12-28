@@ -35,7 +35,7 @@ impl Sim {
         if self.s.seats[self.s.acting].kit.mods.sets[2] < 3 {
             return;
         }
-        if let Some(k) = self.second_target(p, s.r, j) {
+        if let Some(k) = self.second_target(r, p, s.r, j) {
             let q = self.s.units[k].pos;
             let damage = self.s.seats[self.s.acting].sheet.stats.damage * s.hit;
             Strike {

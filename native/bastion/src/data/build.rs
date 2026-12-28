@@ -211,6 +211,7 @@ impl Tables {
             r.maps.last_mut().unwrap().made = Some(land.clone())
         }
         r.configure_profile();
+        r.measure_bodies();
         root["climate"]["night"]["len"] = json!(r.climate.night.len);
         r.verify().map_err(|e| format!("{} {e}", self.get("rules", "core:stores").unwrap().file))?;
         self.references(&r)?;

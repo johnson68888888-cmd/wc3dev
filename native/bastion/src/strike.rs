@@ -1,7 +1,7 @@
 //! The clock of an ordinary blow as the picture shows it. The rule lands a soldier's blow on the first step of its
 //! period and a raider's after its windup. The clip runs over the period that was really set, so its contact frame
 //! falls on the step of the hit whatever haste, frost or a slow weapon make of the pace. Nothing here is a rule value.
-use crate::{game::Sim, math, model::*, targeting::Target};
+use crate::{game::Sim, math, model::*, space::reach::Reach, targeting::Target};
 /// Share of the turn towards the next target that is left after a step.
 const TURN: f32 = 0.5;
 /// Slower than this share of its walk a body is only being pushed.
@@ -65,8 +65,7 @@ impl Sim {
         Aim { mark: q.id(&self.s), yaw: a.yaw + math::atan2(math::sin(turn), math::cos(turn)) * TURN, ..a }
     }
     fn reaches(&self, r: &Rules, p: P, q: Target, range: f32, d: &Spec) -> bool {
-        let gap = q.contact(&self.s, r, p).dist2(p);
-        gap <= range * range && gap >= d.min * d.min
+        Reach::of(d, range).holds(q.contact(&self.s, r, p).dist2(p), self.girth(r, d, q))
     }
     /// The body goes somewhere of its own accord. The crowd's push alone does not make it walk.
     fn strides(&self, r: &Rules, u: &Body) -> bool {

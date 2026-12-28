@@ -1,6 +1,7 @@
 //! Choose by the actual strike mask. Allied stags count bodies, wild ones weigh a hero as a squad.
 use super::*;
 use crate::math;
+use crate::space::reach::Reach;
 use std::f32::consts::FRAC_PI_2;
 impl Sim {
     pub(super) fn choose_spell(&mut self, r: &Rules, a: &mut Ancient, b: Body) {
@@ -10,7 +11,9 @@ impl Sim {
             return;
         }
         let reach = if a.kind == FIRE { w.forge.reach } else { w.stag[0].far + 1. };
-        let Some(j) = self.near.nearest(&self.s.units, b.pos, reach, 0., self.s.teams.foes(b.seat)) else { return };
+        // Whoever fights for a player reaches to the body, a wild one to the middle.
+        let reach = if self.s.teams.guided(b.seat) { Reach::of(&r.units[b.k], reach) } else { Reach::bare(reach) };
+        let Some(j) = self.near.nearest(r, &self.s.units, b.pos, reach, self.s.teams.foes(b.seat)) else { return };
         let p = self.s.units[j].pos;
         let yaw = b.pos.aim(p);
         let (slot, yaw, run) = if a.kind == FIRE {

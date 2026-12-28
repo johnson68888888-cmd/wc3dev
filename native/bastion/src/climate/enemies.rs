@@ -42,7 +42,7 @@ impl Sim {
                 return;
             }
             let dist = math::sqrt(u.pos.dist2(victim.pos));
-            if dist > d.range + 0.8 {
+            if dist > self.claws(r, d, &victim) + 0.8 {
                 return;
             }
             let tick = self.s.step;

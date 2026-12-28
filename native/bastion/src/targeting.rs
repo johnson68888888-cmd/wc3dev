@@ -1,5 +1,10 @@
 //! Global ids survive casualties. Use a row index only within the current phase.
-use crate::{game::Sim, math, model::*, space::footprint};
+use crate::{
+    game::Sim,
+    model::*,
+    space::footprint,
+    space::reach::{Reach, gap, shoulder},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Target {
@@ -94,12 +99,12 @@ impl Sim {
         if can_siege {
             if let Some(shooter) = self.s.tactics.attacker(id, self.s.step)
                 && let Some(mark) = self.marked_target(r, shooter)
-                && self.in_arc(r, p, mark.contact(&self.s, r, p), range, d.min)
+                && self.in_arc(r, p, mark.contact(&self.s, r, p), Reach::of(d, range), self.girth(r, d, mark))
             {
                 return Some(mark);
             }
             if siege {
-                fort = self.fort_in_range(r, p, range, d.min, siege);
+                fort = self.fort_in_range(r, p, range, d, siege);
                 if let Some(Target::Site(i)) = fort
                     && self.s.sites[i].defensive(r)
                 {
@@ -107,22 +112,22 @@ impl Sim {
                 }
             }
         }
-        if let Some(i) = self.aim_at(r, p, range, d.min, id) {
+        if let Some(i) = self.aim_at(r, p, Reach::of(d, range), id) {
             return Some(Target::Unit(i));
         }
         if can_siege && !siege {
-            return self.fort_in_range(r, p, range, d.min, siege);
+            return self.fort_in_range(r, p, range, d, siege);
         }
         fort
     }
-    fn in_arc(&self, r: &Rules, p: P, q: P, range: f32, min: f32) -> bool {
+    fn in_arc(&self, r: &Rules, p: P, q: P, reach: Reach, body: f32) -> bool {
         let d = p.dist2(q);
-        d <= range * range
-            && d >= min * min
-            && (d <= math::square(range * self.s.sight(r)) || self.s.lit(r, q))
+        reach.holds(d, body)
+            && (gap(d, body) <= reach.range * self.s.sight(r) || self.s.lit(r, q))
             && self.clear_shot(r, p, q)
     }
-    fn fort_in_range(&self, r: &Rules, p: P, range: f32, min: f32, siege: bool) -> Option<Target> {
+    fn fort_in_range(&self, r: &Rules, p: P, range: f32, d: &Spec, siege: bool) -> Option<Target> {
+        let (reach, arm) = (Reach::of(d, range), shoulder(d));
         let mut out = None;
         let mut best = (u8::MAX, f32::INFINITY);
         for (i, b) in self.s.sites.iter().enumerate() {
@@ -131,12 +136,12 @@ impl Sim {
             }
             let q = b.edge(r, p);
             let distance = q.dist2(p);
-            if distance > range * range || distance < min * min {
+            if !reach.holds(distance, arm) {
                 continue;
             }
             let tier = if b.wall() && !siege { 2 } else { u8::from(!b.defensive(r)) };
             let rank = (tier, distance);
-            if rank < best && self.s.sees_site(r, b) && self.in_arc(r, p, q, range, min) {
+            if rank < best && self.s.sees_site(r, b) && self.in_arc(r, p, q, reach, arm) {
                 best = rank;
                 out = Some(Target::Site(i));
             }

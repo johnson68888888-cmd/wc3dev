@@ -98,7 +98,7 @@ impl Sim {
             if t >= self.s.seats[self.s.acting].leader.pulse {
                 if self.s.seats[self.s.acting].leader.pulse + ticks(v.dur) == self.s.seats[self.s.acting].leader.storm
                     && self.s.seats[self.s.acting].kit.mods.sets[2] >= 3
-                    && let Some(j) = self.second_target(p, v.r, usize::MAX)
+                    && let Some(j) = self.second_target(r, p, v.r, usize::MAX)
                 {
                     self.wind_blade(r, j)
                 }

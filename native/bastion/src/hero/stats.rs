@@ -2,6 +2,7 @@
 use super::*;
 use crate::kinds::Building;
 use crate::math;
+use crate::space::reach::Reach;
 use serde::Serialize;
 
 #[derive(Default, Clone, Copy, Serialize)]
@@ -218,7 +219,7 @@ impl Sim {
             }
         }
         let foes = self.s.teams.foes(u.seat);
-        if share == 0. || self.near.nearest(&self.s.units, u.pos, rest.calm, 0., foes).is_some() {
+        if share == 0. || self.near.nearest(r, &self.s.units, u.pos, Reach::to(rest.calm), foes).is_some() {
             return 0.;
         }
         u.max * share
