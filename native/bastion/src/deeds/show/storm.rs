@@ -97,6 +97,8 @@ pub struct Storm {
     pub loom: super::loom::Loom,
     pub grand: super::grand::Grand,
     pub court: super::arcane::Memory,
+    /// The arcane court's houses in view.
+    pub houses: Vec<super::arcane::halls::House>,
     /// Seconds since the last picture, and the hardest blow since then: x, z, power.
     pub dt: f32,
     pub jolt: [f32; 3],

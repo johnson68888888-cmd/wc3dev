@@ -314,12 +314,17 @@ impl BastionSim {
         self.ink.field.pack();
         true
     }
+    /// The arcane court's houses in view: kind, place, way, size and how hard each works.
+    #[func]
+    fn houses(&mut self, rows: PackedFloat32Array) {
+        self.storm.houses = bastion_core::deeds::show::arcane::halls::House::read(rows.as_slice())
+    }
     /// The same for the machines of the sky forge, as `eye` sees them.
     #[func]
     fn blaze(&mut self, back: f32, dt: f32, focus: Vector2, eye: Vector3) -> bool {
         let Some(l) = &self.live else { return false };
         let scene = l.frame.scene();
-        if scene.stage.quiet() && scene.court.quiet() && !self.storm.field.alive {
+        if scene.stage.quiet() && scene.court.quiet() && self.storm.houses.is_empty() && !self.storm.field.alive {
             return false;
         }
         self.storm.begin(eye.to_array(), focus.x, focus.y, dt);

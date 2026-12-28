@@ -5,6 +5,7 @@ mod cards;
 mod codex;
 mod debris;
 mod dusk;
+pub mod halls;
 mod hits;
 mod judge;
 mod kit;

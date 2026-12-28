@@ -95,6 +95,9 @@ impl Catalog {
         s.time = scene.step as f32 * crate::model::DT - lag;
         let felt = crate::deeds::show::forge::draw(s, &scene.stage, scene.step, &self.rules.sky, lag, dt);
         crate::deeds::show::arcane::draw(s, &scene.court, scene.step, &self.rules.arcane, lag);
+        let houses = std::mem::take(&mut s.houses);
+        crate::deeds::show::arcane::halls::draw(s, &houses);
+        s.houses = houses;
         if s.jolt[2] > felt[2] { s.jolt } else { felt }
     }
     /// The same rules with one more battlefield, listed last.

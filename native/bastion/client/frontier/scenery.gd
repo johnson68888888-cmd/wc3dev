@@ -15,6 +15,10 @@ const VORTEX=preload("res://frontier/vortex.gdshader")
 const CASCADE=preload("res://frontier/cascade.gd")
 const BASIN=preload("res://frontier/basin.gdshader")
 var tides:Array[ShaderMaterial]=[]
+# The houses of the arcane court, in the order the simulation library knows them.
+const COURT=["arcane-palace","arcane-college","arcane-altar","arcane-mine","arcane-library","arcane-portal"]
+# Which figure, which part of it, which house, how hard it works.
+var houses:=[]
 
 func prepare(host,meta:Dictionary)->void:
  stock(host,host.rules.maps[meta.key].layer.sites)
@@ -99,6 +103,7 @@ func assemble(node:Node3D,d:Dictionary)->void:
   model.material_override=surface
   group.add_child(model)
  if CASCADE.FALLS.has(d.key):tides.append_array(CASCADE.pour(group,d.key,d.get("scale",1.)))
+ if d.key in COURT:houses.append([figures.size()-1,group,COURT.find(d.key),0.])
  if d.key in ["ancient-gate","arcane-portal"]:vortex(group,d.key=="arcane-portal")
  if d.key=="mine":
   var cart:=MeshInstance3D.new()
@@ -149,6 +154,7 @@ func animate(t:float)->void:
  var back:=cam.basis.z
  for g in gates:g[0].set_shader_parameter("clock",t)
  for m in tides:m.set_shader_parameter("clock",t)
+ if houses.size():court(t)
  for pair in masts:
   var title:MeshInstance3D=pair[0]
   if not title.visible:continue
@@ -167,6 +173,20 @@ func animate(t:float)->void:
  var delta:=-.67*smoothstep(0.,1.,minf(f/.36,(.94-f)/.38))
  for a in wheels:
   a[0].position=a[1]+a[2]*(delta if a[3]<view.current.outposts.size() and view.current.outposts[a[3]][0]==1 else 0.)
+
+# The palace hangs in the air and works by itself, any other house for whoever holds it.
+func court(t:float)->void:
+ var out:=PackedFloat32Array()
+ for h in houses:
+  var node:Node3D=figures[h[0]]
+  var group:Node3D=h[1]
+  if h[2]==0:group.position.y=(3.4+.45*sin(t*.5))*group.scale.x
+  var p:=group.global_position
+  if not node.visible or Vector2(p.x-view.focus.x,p.z-view.focus.y).length_squared()>8100.:continue
+  var held:bool=h[0]<view.current.outposts.size() and view.current.outposts[h[0]][0]==1
+  h[3]=lerpf(h[3],1. if h[2]==0 else (.45 if held else 0.),.025)
+  out.append_array([h[2],p.x,p.y,p.z,node.rotation.y+group.rotation.y,group.scale.x,h[3]])
+ view.sim.houses(out)
 
 func pick(p:Vector2)->int:
  var cam:Camera3D=view.cam
@@ -189,3 +209,6 @@ func pick(p:Vector2)->int:
    best=score
    result=i
  return result
+
+func _exit_tree()->void:
+ if houses.size() and is_instance_valid(view.sim):view.sim.houses(PackedFloat32Array())
