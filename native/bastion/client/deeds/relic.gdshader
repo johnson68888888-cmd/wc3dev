@@ -18,7 +18,12 @@ void fragment(){
  ALBEDO=ink;
  ROUGHNESS=.55;
  METALLIC=.25;
- vec3 px=dFdx(VERTEX),py=dFdy(VERTEX),n=normalize(NORMAL),b=texture(bump,UV).xyz*2.-1.;
+ // Some triangles of these meshes are wound the wrong way round: trust the side that is seen.
+ vec3 px=dFdx(VERTEX),py=dFdy(VERTEX),n=normalize(NORMAL),face=normalize(cross(py,px));
+ face*=sign(dot(face,VIEW));
+ if(dot(n,face)<0.)n=-n;
+ vec3 b=texture(bump,UV).xyz*2.-1.;
+ b.xy*=.45;
  vec2 ux=dFdx(UV),uy=dFdy(UV);
  float area=sign(ux.x*uy.y-ux.y*uy.x);
  vec3 side=(px*uy.y-py*ux.y)*area;
@@ -26,5 +31,7 @@ void fragment(){
  vec3 across=cross(n,side)*area*sign(dot(cross(px,py),n));
  NORMAL=normalize(side*b.x+across*b.y+n*sqrt(max(0.,1.-dot(b.xy,b.xy))));
  float edge=pow(1.-abs(dot(normalize(NORMAL),VIEW)),2.5)*rim;
- EMISSION=light*(hot*.7+edge)*heat;
+ // Light lives in the thick of it and in its veins; its faces stay readable.
+ float vein=smoothstep(.35,.95,dot(ink,vec3(.33)));
+ EMISSION=light*(hot*(.16+.75*vein*vein)+edge)*heat;
 }

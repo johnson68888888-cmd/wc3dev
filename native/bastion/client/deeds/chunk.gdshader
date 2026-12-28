@@ -10,33 +10,17 @@ varying vec3 own;
 varying flat vec3 size;
 varying flat vec4 fx;
 varying flat mat3 turn;
-vec4 plane(float k,float seed){
- float a=6.28318*chance(k+.5,seed+.3),u=chance(k+7.,seed+2.)*2.-1.;
- if(tooth){
-  a=6.28318*(k+.75*chance(k,seed))/8.;
-  // Two cuts of eight take the shoulder off.
-  u=k<6.?.1+.24*chance(k+1.,seed):.5+.25*chance(k,seed);
-  float r=sqrt(1.-u*u);
-  return vec4(cos(a)*r,u,sin(a)*r,(k<6.?.3:.52)+.13*chance(k+3.,seed));
- }
- // Even directions, nudged: no two cuts alike and none left out.
- float even=(k+.5)/11.*2.-1.;
- u=clamp(even+.24*u,-.98,.98);
- a=k*2.4+1.5*chance(k+.5,seed);
- float r=sqrt(1.-u*u);
- return vec4(cos(a)*r,u,sin(a)*r,.52+.42*chance(k+3.,seed+5.));
-}
 void vertex(){
  fx=INSTANCE_CUSTOM;
  vec3 d=normalize(VERTEX);
- float r=tooth?9.:1.05;
- if(tooth)r=min(r,d.y<-.01?.62/-d.y:9.);
- for(float k=0.;k<(tooth?8.:11.);k++){
-  vec4 q=plane(k,fx.w);
+ float r=1.05;
+ if(tooth)r=tooth_at(d,fx.w);
+ else for(float k=0.;k<11.;k++){
+  vec4 q=facet(k,fx.w);
   float c=dot(d,q.xyz);
   if(c>.04)r=min(r,q.w/c);
  }
- own=d*min(r,1.6);
+ own=d*r;
  VERTEX=own*scale;
  size=vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
  turn=mat3(MODEL_MATRIX[0].xyz/size.x,MODEL_MATRIX[1].xyz/size.y,MODEL_MATRIX[2].xyz/size.z);
@@ -45,8 +29,13 @@ void fragment(){
  vec3 d=normalize(own);
  float a=9.,b=9.;
  vec3 n=d;
- for(float k=0.;k<(tooth?8.:11.);k++){
-  vec4 q=plane(k,fx.w);
+ if(tooth){
+  vec4 f=tooth_face(d,fx.w);
+  n=f.xyz;
+  a=0.;
+  b=f.w;
+ }else for(float k=0.;k<11.;k++){
+  vec4 q=facet(k,fx.w);
   float c=dot(d,q.xyz);
   float r=c>.04?q.w/c:9.;
   if(r<a){b=a;a=r;n=q.xyz;}else b=min(b,r);
@@ -71,9 +60,11 @@ void fragment(){
  ALBEDO=c;
  ROUGHNESS=.93;
  SPECULAR=.14;
- float k=fx.x*(tooth?1.-smoothstep(-.35,.35,own.y+.6*(coarse_-.5)):1.);
+ float k=fx.x*(tooth?1.-smoothstep(-.5,.1,own.y+.5*(coarse_-.5)):1.);
  if(k>.02){
-  float seam=1.-smoothstep(.0,.03,abs(coarse_-.5+.12*(fine_-.5)));
+  // Few cracks and long ones, red but for where they are widest.
+  float deep_=grain(p*(tooth?.13:.24),n);
+  float seam=(1.-smoothstep(.0,.035,abs(deep_-.5+.07*(coarse_-.5))))*smoothstep(.36,.6,coarse_)*.62;
   float under=smoothstep(.2,1.,-lay.y);
   float heat=max(seam*smoothstep(.05,.6,k)*min(k,1.),under*min(k,1.)*.45*fine_);
   EMISSION=blaze(heat)*smoothstep(.02,.25,heat)*1.4;

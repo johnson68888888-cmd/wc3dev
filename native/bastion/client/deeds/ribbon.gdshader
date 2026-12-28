@@ -20,6 +20,12 @@ void fragment(){
   float cloth=ebb(1.,.92,abs(side))*min(-tint.w*1.6,1.);
   ALBEDO=(tint.rgb+vec3(.11,.0014,.0035)*smoothstep(.8,1.,abs(side)))*cloth;
   ALPHA=cloth;
+ }else if(tint.w>=4.){
+  // Lightning: a hair of white in a sheath of its colour, and air that glows about it.
+  float d=abs(side),on=min(tint.w-4.,1.);
+  float hair=ebb(.2,.05,d),air=exp(d*-4.2)*ebb(1.,.6,d);
+  ALBEDO=(tint.rgb*air*1.25+vec3(1.7,1.9,2.2)*hair)*on;
+  ALPHA=hair*on;
  }else{
  float d=abs(side);
  float cover=d<.25?mix(1.,.79,d*4.):.79*(1.-(d-.25)/.75);

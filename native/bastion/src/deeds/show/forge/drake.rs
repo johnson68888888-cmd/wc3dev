@@ -21,7 +21,16 @@ fn shoot(s: &mut Storm, x: f32, z: f32, turn: f32, a: f32, long: f32, seed: i32,
         let mid = long * (0.88 * up - 0.5);
         let p = [x + dir[0] * mid * 0.6 + shake, g + mid, z + dir[2] * mid * 0.6];
         let heat = 0.35 + 1.5 * (-a * 5.).exp() + 1.7 * near * near;
-        return s.put(Relic::Crystal, p, dir, seed as f32 * 2.1, long, long * 0.85, heat);
+        // A young one grows out of its foot, leaning away.
+        if long > 1.2 {
+            let (c, d) = ((seed as f32 * 2.4).cos(), (seed as f32 * 2.4).sin());
+            let size = long * (0.36 + 0.2 * dice(seed, 6));
+            let q = [x + c * long * 0.2, g + size * (0.8 * up - 0.45), z + d * long * 0.2];
+            s.from(x, z, seed + 401);
+            s.put(Relic::Crystal, q, [c * 0.7, 1., d * 0.7], 0., size, size, heat)
+        }
+        s.from(x, z, seed);
+        return s.put(Relic::Crystal, p, dir, 0., long, long * 0.95, heat);
     }
     let b = a - until;
     if b > 0.7 {
@@ -36,6 +45,7 @@ fn shoot(s: &mut Storm, x: f32, z: f32, turn: f32, a: f32, long: f32, seed: i32,
         if y > g {
             let spin = b * 14. + j as f32;
             let p = [x + t.cos() * r, y, z + t.sin() * r];
+            s.from(x, z, j);
             s.put(Relic::Crystal, p, [spin.sin(), spin.cos(), 0.3], j as f32, size, size, 1.5)
         }
     }
@@ -108,7 +118,8 @@ pub fn gnash(s: &mut Storm, n: &Mark, a: f32) {
             let y = up * (0.55 + 1.7 * (1. - shut));
             let p = add(n.p, [cs * off + sn * bow, y, -sn * off + cs * bow]);
             let size = (1.5 - 0.16 * f.abs()) * fade(a, 0.45).powf(0.4);
-            s.put(Relic::Crystal, p, [0., -up, 0.], i as f32, size, size * 0.6, 1.6)
+            s.from(n.p[0], n.p[2], n.seed + i);
+            s.put(Relic::Crystal, p, [0., -up, 0.], i as f32, size, size * 0.8, 1.6)
         }
     }
     s.glow(n.p, 3., VIOLET, 1.4 * fade(a, 0.14));

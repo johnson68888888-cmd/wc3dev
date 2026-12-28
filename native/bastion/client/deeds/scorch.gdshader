@@ -30,7 +30,9 @@ void fragment(){
  float arc=ebb(.055,.004,vein)*smoothstep(-.2,.5,swell(vec3(p*.5,beat)));
  float seam=ebb(.09,.01,border(p*.85+jag));
  // The melt shows in the seams and in what is freshly struck. Between them the crust is dark already.
- vec3 hot=blaze((seam*.7+rough*.3)*melt+melt*melt*.28)*smoothstep(.03,.4,melt)*max(seam,smoothstep(.45,1.,melt+rough*.3)*.8+.12);
+ float crack=ebb(.05,.0,border(p*2.3+jag*2.5))*smoothstep(-.1,.4,rough);
+ float skin=smoothstep(.75,1.35,melt+rough*.45+grit*.2);
+ vec3 hot=blaze((seam*.75+crack*.3+skin*.32)*melt)*smoothstep(.03,.4,melt)*max(max(seam,crack*.6),skin*.5+.04);
  vec3 current=vec3(.12,.5,1.5)*(arc*1.5+ebb(.3,0.,vein)*.22+.05)*volt;
  float cover=smoothstep(.05,.6,soot+rough*.35+grit*.12)*.78;
  ALBEDO=vec3(.03,.029,.031)*(grit*.4+1.)*dim(.35)*cover+hot+current;

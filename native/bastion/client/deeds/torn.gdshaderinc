@@ -12,11 +12,7 @@ uniform float reach=0.;
 uniform bool tundra=false;
 uniform bool rainy=false;
 const vec2 REALMS[5]={vec2(2.,9.),vec2(3.,9.),vec2(4.,9.),vec2(5.,10.),vec2(6.,10.)};
-float chance(float a,float b){
- vec3 v=fract(vec3(a,b,a)*vec3(.1031,.11369,.13787));
- v+=dot(v,v.yzx+19.19);
- return fract((v.x+v.y)*v.z);
-}
+#include "res://deeds/cut.gdshaderinc"
 vec4 land_at(vec2 p){
  vec4 w=texture(weights,p/wide+.5);
  w.b=texture(weights,(p-square)/wide+.5).b;

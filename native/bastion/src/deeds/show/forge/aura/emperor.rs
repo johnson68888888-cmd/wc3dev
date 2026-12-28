@@ -17,7 +17,7 @@ pub fn gather(s: &mut Storm, p: P3, r: f32, u: f32, n: i32, size: f32) {
         let y = (p[1] + (dice(i, 3) - 0.45) * far * 1.1).max(g);
         s.glow([p[0] + c * far, y, p[2] + d * far], (0.3 + 0.35 * v) * size, BLUE, 1.6 * v * u)
     }
-    s.glow(p, (1.6 + 4. * u * u) * size, BLUE, 0.35 + 1.1 * u * u);
+    s.glow(p, (1.3 + 2.1 * u * u) * size, BLUE, 0.35 + 0.9 * u * u);
     s.crawl(p, (0.6 + 0.8 * u) * size, 5, (3. + 7. * u).round() as i32, 0.3 + 0.7 * u, VOLT)
 }
 /// A held shaft: its glow, its white core, and the light it throws at both ends.

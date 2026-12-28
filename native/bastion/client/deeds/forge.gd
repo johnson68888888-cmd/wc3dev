@@ -6,11 +6,10 @@ const Torn=preload("res://deeds/torn.gd")
 # Picture, what of it burns, between which values, in what light, and how much gathers at the outline.
 const RELICS=[
  ["judgeFeather",Vector3(1,0,-1),Vector2(.08,.4),Vector3(2.6,1.5,.35),.5],
- ["starCrystal",Vector3(0,-1,1),Vector2(.02,.3),Vector3(1.5,.35,2.6),.5],
- ["starCore",Vector3(0,-1,1),Vector2(.05,.3),Vector3(2,.4,2.9),.35],
- ["tornBoulder",Vector3(1,0,-1),Vector2(.14,.42),Vector3(3,.95,.12),0.],
+ ["quartz"],
+ ["star"],
  ["fang"],
- ["voltSpire",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.5,1.5,3.2),.2],
+ ["fulgur"],
  ["wingBlade",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.4,3),.08],
  ["cannonRing",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.5,3.2),.03],
  ["verdictBlade",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.8,1.4,2.6),.05],
@@ -49,7 +48,6 @@ func land()->void:
 func grounded()->Array:
  var list:=[soil,layers[7].material_override,layers[8].material_override]
  for f in floors:list.append(f.material_override)
- for i in range(45,48):list.append(layers[i].material_override)
  for node in [great.carving,great.shade,great.castle]:list.append(node.material_override)
  for m in drapes:list.append(m)
  return list
@@ -97,6 +95,12 @@ func build()->void:
  layer(Torn.ball(18,10),Torn.chunk(world,false,.5),true)
  layer(Torn.tile(),Torn.slab(world,false,.24,.2,Vector2(1.,.8)),true)
  for row in RELICS:
+  if row[0] in ["fulgur","quartz","star"]:
+   var glass:=ShaderMaterial.new()
+   glass.shader=preload("res://deeds/fulgur.gdshader") if row[0]=="fulgur" else preload("res://deeds/quartz.gdshader")
+   if row[0]=="star":glass.set_shader_parameter("star",true)
+   layer(Torn.ball(24,14),glass,true)
+   continue
   if BROKEN.has(row[0]):
    var cut:Array=BROKEN[row[0]]
    if cut.is_empty():layer(Torn.ball(24,14),Torn.chunk(world,true,.8),true)
@@ -298,12 +302,14 @@ func master()->void:
  var folio:=ShaderMaterial.new()
  folio.shader=preload("res://deeds/folio.gdshader")
  folio.set_shader_parameter("paint",world.picture("FOLIO"))
+ drapes.append(folio)
  layer(page(),folio,true)
  great.fire=blaze(ECLIPSE,2)
  great.fire.set_shader_parameter("curl",.62)
  var frost:=ink(preload("res://deeds/umbra.gdshader"),2)
  frost.set_shader_parameter("calm",.85)
  frost.set_shader_parameter("curl",.62)
+ drapes.append(frost)
  layer(wall(288,14),frost)
  layer(ball(.17),ink(preload("res://deeds/clot.gdshader"),2))
 

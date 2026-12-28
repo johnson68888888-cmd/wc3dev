@@ -29,7 +29,6 @@ pub enum Relic {
     Feather,
     Crystal,
     Core,
-    Hill,
     Fang,
     Spire,
     Blade,
@@ -39,8 +38,8 @@ pub enum Relic {
     Block,
     Claw,
 }
-pub const RELICS: usize = 14;
-const ROOM: [usize; RELICS] = [520, 260, 70, 110, 24, 90, 80, 130, 18, 6, 2, 220, 110, 12];
+pub const RELICS: usize = 13;
+const ROOM: [usize; RELICS] = [520, 260, 70, 200, 24, 80, 130, 18, 6, 2, 220, 110, 12];
 
 /// Ground that is no longer ground: the night over it, a chasm, glass, a pit.
 #[derive(Clone, Copy)]
@@ -438,21 +437,39 @@ impl Storm {
         if far < 0.05 || alpha < 0.02 {
             return;
         }
-        let n = ((far / 0.75).ceil() as i32).clamp(4, 22);
-        // Across the stroke and across the view.
-        let s = unit(cross(d, less(self.eye, a)));
-        for i in 0..=n {
-            let j = i + k.wrapping_mul(57);
-            let u = reach.min(i as f32 / n as f32);
-            let slack = (5. * u * (1. - u)).min(1.) * rough;
-            let (o, p) = ((dice(j, 201) - 0.5) * 2. * slack, (dice(j, 202) - 0.5) * 1.4 * slack);
-            let tip = if u >= reach && reach < 1. { 0.2 } else { 1. };
-            let w = wide * (0.65 + 0.7 * dice(j, 203)) * tip;
-            let q = add(add(a, mul(d, u)), mul(s, o));
-            self.point(i == 0, [q[0], q[1] + p, q[2]], mul(s, w), ink, alpha);
-            if u >= reach {
-                break;
+        let n = ((far / (0.1 + 0.035 * far)).ceil() as i32).clamp(6, 34);
+        // A thread, however strong: near the eye it would be a bar.
+        let to = less(self.eye, a);
+        let wide = wide.min(0.0045 * dot(to, to).sqrt());
+        let s = unit(cross(d, to));
+        let up = unit(cross(s, d));
+        // Kinks within kinks: each finer run of them half as wide.
+        let bend = |u: f32, c: i32| {
+            let (mut sum, mut many, mut high) = (0., 2.6, 1.);
+            for o in 0..4 {
+                let x = u * many + 0.37 * o as f32;
+                let i = x as i32;
+                let at = |i: i32| dice(k.wrapping_mul(57) + i * 7 + o, c) - 0.5;
+                sum += (at(i) + (at(i + 1) - at(i)) * x.fract()) * high;
+                (many, high) = (many * 2.3, high * 0.52)
             }
+            sum
+        };
+        let at = |i: i32| {
+            let u = reach.min(i as f32 / n as f32);
+            let slack = (6. * u * (1. - u)).min(1.) * rough * 1.7;
+            add(add(a, mul(d, u)), add(mul(s, bend(u, 201) * slack), mul(up, bend(u, 202) * slack * 0.7)))
+        };
+        let end = ((reach * n as f32).ceil() as i32).min(n);
+        let (mut old, mut q) = (at(0), at(0));
+        for i in 0..=end {
+            let next = at((i + 1).min(end));
+            let v = i as f32 / end.max(1) as f32;
+            let w = wide * (0.55 + 0.45 * dice(i + k, 203)) * (1.15 - 0.9 * v * v) * (v * 9. + 0.35).min(1.);
+            // Square to its own way here, so that a kink does not pinch it. Above 4 the ribbon knows it for a bolt.
+            let across = unit(cross(less(next, old), less(self.eye, q)));
+            self.point(i == 0, q, mul(across, w * 2.6), ink, 4. + alpha);
+            (old, q) = (q, next)
         }
     }
     /// A bolt of `power` (1: a tower's) that jumps to a new shape many times a second. Limbs fork off a strong one.
@@ -506,7 +523,7 @@ impl Storm {
         self.torn = Some([x * self.lens, z * self.lens, seed.rem_euclid(997) as f32])
     }
     fn piece(&mut self, kind: Relic, mut row: [f32; 16]) {
-        if matches!(kind, Relic::Rock | Relic::Crust | Relic::Slab | Relic::Block | Relic::Fang) {
+        if !matches!(kind, Relic::Feather | Relic::Blade | Relic::Ring | Relic::Sword | Relic::Claw) {
             let [x, z, seed] = self.torn.take().unwrap_or([row[3] * self.lens, row[11] * self.lens, 0.]);
             row[13..].copy_from_slice(&[x, z, seed])
         }
