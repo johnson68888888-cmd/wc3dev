@@ -84,7 +84,7 @@ void vertex(){
  float thick;
  if(kind==0){c=molten(1.5-1.05*u)*(.7+.5*sin(fx.z*(7.+9.*k.x)+k.y*40.));thick=.15;}
  else if(kind==2){c=mix(vec3(.03,.026,.025),vec3(.11,.1,.095),k.y)*mix(1.,.35,dusk);thick=.9;}
- else if(kind==4){c=mix(vec3(.17,.012,.012),vec3(.09,.035,.012),k.z)*(.55+.9*k.y)*mix(1.,.4,dusk);thick=1.;}
+ else if(kind==4){c=(red?mix(vec3(.17,.012,.012),vec3(.09,.035,.012),k.z):mix(vec3(.035,.062,.03),vec3(.1,.066,.028),k.z))*(.55+.9*k.y)*mix(1.,.4,dusk);thick=1.;}
  else if(red||kind==3){c=gory(kind==3?.6+.65*u:.5+.35*k.y)*mix(1.,.6,dusk);thick=.95;}
  else{float cool=lies>.5?1.-1.1*u:kind==5?1.3-.5*k.y-.7*u:1.25-.5*k.y;c=molten(cool)+vec3(.012);thick=.9;}
  tone=vec4(c*there*min(fx.y,1.),thick*there*min(fx.y,1.));

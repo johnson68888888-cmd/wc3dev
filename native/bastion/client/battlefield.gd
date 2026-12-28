@@ -283,6 +283,7 @@ func troops()->void:
   var buf:PackedFloat32Array=sim.batch(k)
   if buf.is_empty():continue
   if rules.units[k].wild!="core:none":visual.actor_marks(k,buf)
+  if visual.brutes.knows(self,k):visual.brutes.note(self,k,buf)
   if lod==0:
    split(k)
    continue

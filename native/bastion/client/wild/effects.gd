@@ -4,8 +4,10 @@ const SAP=preload("res://wild/sap.gdshader")
 const Kit=preload("res://wild/kit.gd")
 const Caldera=preload("res://wild/caldera.gd")
 const Stag=preload("res://wild/stag.gd")
+const Brutes=preload("res://wild/brutes.gd")
 const NAMES=["rift","bolides","volcano","tide","bloom","rush"]
 var wild:Dictionary
+var brutes:=Brutes.new()
 # The heroes' pool of parts. It is made by whoever stands on this script.
 var pool
 
@@ -22,9 +24,10 @@ func near(p:Vector3,margin:float)->bool:
  return world.focus.distance_squared_to(Vector2(p.x,p.z))<=pow(world.zoom*1.23+margin,2.)
 
 func wild_aura(state:Dictionary,back:float)->void:
- if state.ancients.is_empty() and Kit.past.is_empty():return
+ if state.ancients.is_empty() and Kit.past.is_empty() and brutes.idle():return
  prepare_wild()
  var now:float=(state.step-back)*.05
+ brutes.draw(pool,self,now,back)
  var here:={}
  for a in state.ancients:
   var id:int=a.id
@@ -40,6 +43,7 @@ func wild_aura(state:Dictionary,back:float)->void:
  for id in Kit.past.keys():
   if here.has(id):continue
   var m:Dictionary=Kit.past[id]
+  if id<0 and now-m.now<1.5:continue
   if now<m.now or now-m.now>6.:
    Kit.past.erase(id)
    continue
