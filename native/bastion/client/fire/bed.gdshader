@@ -28,6 +28,9 @@ void fragment(){
  float draught=cloud(p*.9+vec2(clock*.55,-clock*.37));
  float coal=smoothstep(.7,1.,seam*.42+grit*.36+(big+mid)*.24)*smoothstep(.3,.68,draught)*inside*heat.x;
  float under=smoothstep(.42,.8,draught+(big-.5)*.4)*inside*inside*heat.x;
+ float dying=1.-smoothstep(.05,.6,heat.x);
+ coal*=mix(1.,smoothstep(.55,.8,cloud(p*2.3+5.)),dying);
+ under*=1.-dying;
  vec3 light=glow(coal*.72)*coal*.62+vec3(.7,.105,.008)*under*.42;
  float cover=burnt*(.8+.2*fine);
  ALBEDO=vec3(.021,.017,.015)*(.5+fine)*mix(1.,.35,dusk)*cover+light;

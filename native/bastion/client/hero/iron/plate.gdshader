@@ -9,10 +9,12 @@ uniform sampler2D runes:source_color,filter_linear_mipmap_anisotropic;
 varying vec3 dye;
 varying float heat;
 varying float low;
+varying float side_at;
 void vertex(){
  dye=COLOR.rgb;
  heat=INSTANCE_CUSTOM.x;
  low=VERTEX.y+.5;
+ side_at=VERTEX.x;
 }
 void fragment(){
  vec3 own=texture(paint,UV).rgb;
@@ -32,6 +34,21 @@ void fragment(){
  ALBEDO=mix(mix(vec3(grey),own,.74)*.8,vec3(.07,.05,.035),soil*.8);
  ROUGHNESS=mix(clamp(made.g*1.05,.3,1.),.95,soil);
  METALLIC=made.b*.86*(1.-soil);
+ if(!FRONT_FACING){
+  // Behind the steel: planks on edge, two iron straps, a leather grip where the arm goes.
+  float plank=side_at*7.;
+  float gap=smoothstep(.42,.49,abs(fract(plank)-.5));
+  float grain=texture(paint,vec2(floor(plank)*.37+side_at*.6,low*.13)).g;
+  float ring=sin(low*46.+floor(plank)*9.+grain*8.)*.5+.5;
+  vec3 wood=mix(vec3(.085,.05,.027),vec3(.155,.095,.052),ring*.5+grain*.5)*(1.-.8*gap);
+  float strap=max(step(abs(low-.33),.035),step(abs(low-.7),.035));
+  float grip=step(abs(side_at),.045)*step(abs(low-.52),.13);
+  ALBEDO=mix(mix(mix(wood,vec3(.12,.115,.11)*(.6+.6*grain),strap),vec3(.05,.028,.016),grip),vec3(.07,.05,.035),soil*.7);
+  ROUGHNESS=mix(.94,.68,strap);
+  SPECULAR=.2;
+  METALLIC=strap*.5;
+  NORMAL=n;
+ }
  float rim=pow(1.-abs(dot(n,normalize(VIEW))),2.8);
- EMISSION=dye*(dot(texture(runes,UV).rgb,vec3(.34))*1.6+rim*.22)*heat;
+ EMISSION=(FRONT_FACING?1.:.0)*dye*(dot(texture(runes,UV).rgb,vec3(.34))*1.6+rim*.22)*heat;
 }

@@ -2,6 +2,7 @@
 extends RefCounted
 const Impact=preload("res://skills/impact.gd")
 const Blade=preload("res://hero/blade/blade.gd")
+const Ground=preload("res://hero/iron/ground.gd")
 const UP=Vector3.UP
 const SUN=Impact.SUN
 const IRON=Color(.62,.5,.4)
@@ -9,9 +10,6 @@ const STEEL=Color(.3,.62,1.3)
 const FORGE=Color(1.5,.52,.12)
 ## Where the leading foot of his blow comes down, in the metres of the model.
 const FOOT=Vector3(-.4,0.,.25)
-## Rings of slabs: share of the radius, how many, metres long at the radius of the stomp.
-const STOMP=[[.32,6,1.2],[.62,10,1.65],[.9,14,2.1]]
-const RIFT=[[.36,5,1.05],[.8,9,1.4]]
 ## Bearing of the first shield, and how much each comes after the one before.
 const FIRST=.33
 const GAP=.03
@@ -19,23 +17,14 @@ const GAP=.03
 var carried:=0.
 
 static func setup(b)->void:
- var stone:=ShaderMaterial.new()
- stone.shader=preload("res://deeds/relic.gdshader")
- stone.set_shader_parameter("paint",b.world.picture("crustSlab"))
- stone.set_shader_parameter("bump",b.world.picture("crustSlab-normal"))
- stone.set_shader_parameter("tone",Vector3(3.6,2.95,2.3))
- stone.set_shader_parameter("lift",Vector3(.026,.02,.014))
- stone.set_shader_parameter("burns",Vector3(-1.,0.,1.))
- stone.set_shader_parameter("between",Vector2(.1,.4))
- stone.set_shader_parameter("light",Vector3(1.5,.42,.07))
- stone.set_shader_parameter("rim",0.)
- b.add_layer("slab",b.world.mesh_for("crustSlab"),stone,220,true)
  var metal:=ShaderMaterial.new()
  metal.shader=preload("res://hero/iron/plate.gdshader")
  for pair in [["paint","iron-shield"],["bump","iron-shield-n"],["surface","iron-shield-orm"],["runes","iron-shield-lit"]]:
   metal.set_shader_parameter(pair[0],b.world.picture(pair[1]))
  b.add_layer("aegis",b.world.mesh_for("plate"),metal,28,true)
- b.layer("crack",preload("res://skills/faults.gd").new().build(),preload("res://hero/iron/crack.gdshader"),40,-5)
+ var faults:=preload("res://skills/faults.gd").new()
+ b.layer("crack",faults.build(),preload("res://hero/iron/crack.gdshader"),40,-5)
+ Ground.setup(b,faults)
 
 static func draw(b,e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  var r:float=e.radius
@@ -66,40 +55,9 @@ static func crack(b,p:Vector3,r:float,t:float,life:float,speed:float,heat:float,
  b.tint=Color.WHITE
  b.emit("crack",p,Basis(UP,seed*.69).scaled_local(Vector3(r,1.,r)),Color(t,life,speed,heat))
 
-## Slabs of ground stand up one ring after another, lean away from the blow and sink back.
-static func slabs(b,p:Vector3,r:float,t:float,rings:Array,size:float,spread:float,sink:float,heat:float)->void:
- if t<=0. or t>=sink+.62:return
- b.tint=Color.WHITE
- for k in rings.size():
-  var share:float=rings[k][0]
-  var n:int=rings[k][1]
-  if b.distant:n=ceili(n*.7)
-  for i in n:
-   var v:=dice(b,i+k*20)
-   var w:=dice(b,i*3+k*31+5)
-   var own:=t-share*spread-.03*v.w
-   if own<=0.:continue
-   var u:=minf(own/.09,1.)
-   var up:=1.2*(1.-(1.-u)*(1.-u)) if u<1. else 1.+.2*exp(-(own-.09)*16.)
-   up*=1.-smoothstep(sink,sink+.6,t+.2*(1.-share))
-   if up<.02:continue
-   var turn:=TAU*(i+.7*v.z)/n+k
-   var long:float=rings[k][2]*size*(.6+.65*w.z*w.z)
-   var foot:Vector3=b.on_ground(p+Vector3(sin(turn),0.,cos(turn))*r*share*(.9+.2*w.w))
-   var axes:=Basis(UP,turn+(v.w-.5)*.5)*Basis(Vector3.RIGHT,(.5+.42*v.z)*minf(up,1.05))*Basis(Vector3.BACK,(w.w-.5)*.6)
-   var core:=foot+UP*(-.5*long+up*long*.66)
-   b.emit("slab",core,axes.scaled_local(Vector3(long*(.8+.4*w.w),long,long*(.9+.5*v.w))),Color(heat*maxf(0.,1.-t*1.3),0.,0.,0.))
-
 static func raise(b,key:int,at:Vector3,t:float,life:float)->void:
  if key!=5:return
  var u:=clampf(t/life,0.,1.)
- # Loose stones creep up under him while the hammer comes round.
- var r:float=b.ranked(key)
- for i in 18:
-  var v:=dice(b,i*3)
-  var foot:Vector3=b.on_ground(at+Vector3(v.x,0.,v.y)*r*(.12+.6*sqrt(v.w)))
-  var size:=(.1+.16*v.z)*minf(1.,u*4.)
-  b.emit("slab",foot+UP*(u*u*.55*v.z),Basis(Vector3(v.y,.4,v.x).normalized(),u*4.+i).scaled_local(Vector3(size,size,size*1.6)),Color(0.,0.,0.,0.))
  hammer(b,at,t,u)
 
 ## The light on his hammer as it comes round. `t` from the first frame of the blow.
@@ -117,10 +75,10 @@ static func stomp(b,q:Vector3,r:float,t:float,k:float)->void:
  var heat:=1. if first else .7
  crack(b,at,r*.97,t,2.5 if first else 1.6,34.,heat,b.salt)
  crack(b,at,r*.42,t,2.5 if first else 1.6,30.,heat,b.salt+5)
- slabs(b,at,r,t,STOMP if first else [STOMP[1],STOMP[2]],r/6.*(1. if first else .62),.16,1.05 if first else .5,.9*heat)
+ Ground.heave(b,at,r*.97,b.salt*.69,t,64 if first else 30,.95 if first else .6,34.,.95 if first else .45,.75,.6*heat)
  Blade.dust(b,at,r*.5,t,.8,b.salt,.7,r*.42*k,.2)
  Blade.dust(b,at,r*1.02,t-.05,1.7,b.salt+13,1.,r*.16*k,.55)
- b.stones(at,r*.62,t,SUN,64 if first else 30,1.25*k,1.05)
+ Ground.crumbs(b,at,r*.62,t,60 if first else 26,1.1*k,1.5)
  if first:Impact.heave(b,at,r*.8,t,b.salt+9)
  Impact.spray(b,at,r*.8,r*.5*k,t,SUN,.8,b.salt)
  if t<.12:Impact.glow(b,at+UP*.25,2.6*k,1.1*k,SUN,.6*(1.-t/.12))
@@ -131,9 +89,9 @@ static func rift(b,p:Vector3,t:float)->void:
  var a:Dictionary=b.world.rules.stores.awakening[1]
  var r:float=a.r
  crack(b,p,r*.98,t,1.05,a.speed,1.1,b.salt)
- slabs(b,p,r,t,RIFT,.72,r/a.speed,.36,1.2)
+ Ground.heave(b,p,r*.98,b.salt*.69,t,22,.5,a.speed,.3,.4,.8)
  Blade.dust(b,p,r,t,.85,b.salt,.85,.8,.2)
- b.stones(p,r*.7,t,SUN,20,.9,.85)
+ Ground.crumbs(b,p,r*.7,t,20,.8,.7)
  Impact.spray(b,p,r*.8,r*.5,t,SUN,.6,b.salt)
  b.lamp(p,Color("#ff7a30"),r*1.4,4.2*exp(-6.*t))
 
@@ -149,7 +107,7 @@ static func cleave(b,p:Vector3,q:Vector3,r:float,t:float)->void:
   Blade.gust(b,p+UP*1.15,near+r*lerpf(.05,.55,out),yaw+.45-.9*out,1.05,.34,t,(1.-u)*(1.-u)*1.1,Color(.42,.3,.22),.42,b.salt,.03,.1)
  Blade.dust(b,b.on_ground(q+way*r*.35),r*.7,t,.6,b.salt,.8,.55,.1)
  crack(b,b.on_ground(q),r*.6,t,.8,16.,.5,b.salt)
- b.stones(q+way*.3,r*.55,t,SUN,12,.8,.8)
+ Ground.crumbs(b,q+way*.3,r*.55,t,12,.75,.6)
  Impact.spray(b,q+UP*.7,r*.55,r*.35,t,SUN,.38,b.salt)
 
 ## His shield falls from above as a ring of steel, one after another. It stands while he stands, lifts and goes with him.
@@ -188,7 +146,7 @@ func wall(b,e:Dictionary,p:Vector3,t:float,life:float,mine:bool)->void:
   var spot:Vector3=b.on_ground(p+way*plate.out)
   if up<.01:crack(b,spot,(1.35 if great else 1.05),land,2.4,20.,.55 if great else .3,b.salt+i*5)
   if land<.8:
-   b.stones(spot,1.15 if great else .85,land,SUN,9 if great else 6,.75,.8)
+   Ground.crumbs(b,spot,1.15 if great else .85,land,9 if great else 6,.7,.6)
    Impact.spray(b,spot+UP*.15,.95,.55,land,SUN if great else Impact.ICE,.4,b.salt+i*3)
    Blade.dust(b,spot,1.9 if great else 1.5,land,.75,b.salt+i*3,.6,.6,.2)
  var struck:=t-fall
@@ -196,6 +154,6 @@ func wall(b,e:Dictionary,p:Vector3,t:float,life:float,mine:bool)->void:
   # The challenge rolls out over everyone it calls.
   Blade.dust(b,p,e.radius,struck,.8,b.salt,.75 if great else .55,.45,plate.out/e.radius)
   b.lamp(p,Color("#ff9a50") if great else Color("#6aa8ff"),plate.out*2.2,(4.2 if great else 2.4)*exp(-7.*struck))
- if great:slabs(b,p,plate.out,t-fall,[[1.24,9,.95]],1.,.02,1.3,.5)
+ if great:Ground.heave(b,p,plate.out*1.45,b.salt*.69,t-fall,26,.6,30.,1.1,.7,.3)
  if gone>0.:Blade.dust(b,p,plate.out*1.6,t-life+rule.burst,.4,b.salt,.8)
  b.tint=Color.WHITE
