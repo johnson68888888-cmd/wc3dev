@@ -1,6 +1,8 @@
 //! Send contiguous instance transforms and bounded contact lists. The HUD reads a small summary at its own rate.
+mod blend;
 mod console;
 mod flags;
+mod release;
 use crate::math;
 use crate::{game::Sim, model::*};
 use serde_json::{Value, json};
@@ -27,7 +29,9 @@ pub struct View {
     pub roll: Vec<f32>,
     pub survey: crate::probe::Survey,
     pub scene: crate::deeds::Scene,
+    blend: blend::Blend,
 }
+pub use blend::lands;
 impl View {
     fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
         let tick = g.s.step;
@@ -48,14 +52,13 @@ impl View {
             }
             return;
         }
-        let row = &mut self.batches[u.k.index()];
-        let (s, c) =
-            math::sin_cos(if u.k == crate::war::HAMMER { u.yaw - std::f32::consts::FRAC_PI_2 } else { u.yaw + d.yaw });
         let mut sc = u.scale * if d.factor > 0. { d.factor } else { 1. };
         if u.hero() {
             sc *= g.avatar_scale(r, u.seat);
         }
-        let elapsed = (tick - u.swing) as f32 * DT;
+        let mut yaw = u.yaw;
+        let mut lands = false;
+        let mut blows = false;
         // The frame of this step, and the frames since the last one: the client draws the moments between.
         let (pose, pace) = if !u.alive() {
             let own = r.legion.kin(u.k).map(|k| k.clips[4]);
@@ -72,13 +75,20 @@ impl View {
             slot
         } else if let Some(pose) = g.s.deed_pose(r, u) {
             pose
-        } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
-            (20. + 19. * elapsed / d.rate.min(1.65), 19. * DT / d.rate.min(1.65))
+        } else if let Some(blow) = g.strike_pose(r, u) {
+            (yaw, lands, blows) = (blow.yaw, blow.lands, true);
+            (blow.at, blow.pace)
         } else if u.prev.dist2(pos) > 0.00001 {
             (19. * u.phase, 19. * math::sqrt(pos.dist2(u.prev)) / d.stride)
         } else {
             (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
         };
+        let (s, c) =
+            math::sin_cos(if u.k == crate::war::HAMMER { yaw - std::f32::consts::FRAC_PI_2 } else { yaw + d.yaw });
+        // Whoever has moves of his own begins them at the head of the clip.
+        lands |= !blows && (20. ..22.).contains(&pose);
+        let note = self.blend.note(u.id, u.hero(), pose, tick, lands);
+        let row = &mut self.batches[u.k.index()];
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
         let (lift, before) = g.s.raid_lift(r, u).or_else(|| g.s.servant_lift(r, u)).unwrap_or_default();
         // It sinks into the ground once it lies there.
@@ -94,7 +104,7 @@ impl View {
             // How far it climbed since the last step. The shader of the bodies takes it back out.
             before - lift,
             sc,
-            0.,
+            note,
             y,
             -s * sc,
             0.,
@@ -106,17 +116,20 @@ impl View {
             hit + 2. * status as f32
                 + 512. * (math::round(pace.abs() * 16.).min(63.) + if pace < 0. { 64. } else { 0. }),
         ]);
+        // The shows of the houses draw with matrices of their own and know no fades.
+        let mut plain: [f32; 16] = row[row.len() - 16..].try_into().unwrap();
+        plain[6] = 0.;
         if let Some(b) = self.scene.stage.stances.iter_mut().find(|b| b.id == u.id) {
-            b.row.copy_from_slice(&row[row.len() - 16..])
+            b.row = plain
         }
         if let Some(b) = self.scene.court.stances.iter_mut().find(|b| b.id == u.id) {
-            b.row.copy_from_slice(&row[row.len() - 16..]);
+            b.row = plain;
             if b.apart() {
                 row.truncate(row.len() - 16)
             }
         }
         if let Some(b) = self.scene.camp.stances.iter_mut().find(|b| b.id == u.id) {
-            b.row.copy_from_slice(&row[row.len() - 16..])
+            b.row = plain
         }
         if !u.alive() {
             return;
@@ -133,6 +146,7 @@ impl View {
         for row in &mut self.batches {
             row.clear()
         }
+        self.blend.begin(g.s.units.len(), g.s.step);
         self.fire_marks(g, r);
         g.s.scene(r, &mut self.scene);
         self.dots.clear();
@@ -157,18 +171,19 @@ impl View {
         for m in g.s.shots.iter().rev().take(512) {
             let span = (m.due - m.fired) as f32;
             let f = (tick - m.fired) as f32 / span;
-            let x = m.src.0 + (m.dst.0 - m.src.0) * f;
-            let z = m.src.1 + (m.dst.1 - m.src.1) * f;
+            let (src, high) = release::from(r, m);
+            let x = src.0 + (m.dst.0 - src.0) * f;
+            let z = src.1 + (m.dst.1 - src.1) * f;
             let before = f - (1. / span).min(f);
             if !g.s.visible(P(x, z)) {
                 continue;
             }
             let lift = m.arc;
-            let rise = |f: f32| (r.flight.hit_y - m.high) * f + 4. * f * (1. - f) * lift;
-            let h = g.height(P(x, z)) + m.high + rise(f);
+            let rise = |f: f32| (r.flight.hit_y - high) * f + 4. * f * (1. - f) * lift;
+            let h = g.height(P(x, z)) + high + rise(f);
             // The shader only needs the place, so the first column carries the way back to the last step.
             self.tracers.extend_from_slice(&[
-                (m.dst.0 - m.src.0) * (before - f),
+                (m.dst.0 - src.0) * (before - f),
                 0.,
                 0.,
                 x,
@@ -176,11 +191,11 @@ impl View {
                 1.,
                 0.,
                 h,
-                (m.dst.1 - m.src.1) * (before - f),
+                (m.dst.1 - src.1) * (before - f),
                 0.,
                 1.,
                 z,
-                m.src.aim(m.dst),
+                src.aim(m.dst),
                 m.splash,
                 0.,
                 if m.kind == Projectile::Arrow { 0. } else { m.kind.visual() as f32 },

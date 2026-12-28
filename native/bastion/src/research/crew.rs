@@ -160,22 +160,24 @@ impl Sim {
         let cfg = &r.studies.garrison;
         for j in 0..self.s.sites[i].crew.len() {
             let b = &self.s.sites[i];
-            if b.crew[j].cool > self.s.step {
-                continue;
-            }
             let (u, y) = b.sentry(r, &self.s.seats[self.s.acting].tech, j);
             let mut stats = self.stats(r, &u);
-            let d = &r.units[u.k];
             stats.range += cfg.shot_range;
+            if u.cool > self.s.step {
+                self.s.sites[i].crew[j].aim = self.poise(r, &u, b.id, b.p, stats.range);
+                continue;
+            }
+            let d = &r.units[u.k];
             let Some(k) = self.acquire(r, b.id, b.p, stats.range, d) else {
                 self.s.sites[i].crew[j].cool = self.s.step + 3;
                 continue;
             };
-            let aim = k.contact(&self.s, r, u.pos);
+            let (id, yaw) = (k.id(&self.s), u.pos.aim(k.contact(&self.s, r, u.pos)));
             let sentry = &mut self.s.sites[i].crew[j];
-            sentry.yaw = u.pos.aim(aim);
+            sentry.yaw = yaw;
             sentry.swing = self.s.step;
             sentry.cool = self.s.step + ticks(stats.rate);
+            sentry.aim = crate::strike::Aim::at(id, sentry.cool, yaw);
             let mut launch = crate::combat::Launch::soldier(u, stats, d);
             launch.perch = y;
             self.fire(r, d, k, launch);

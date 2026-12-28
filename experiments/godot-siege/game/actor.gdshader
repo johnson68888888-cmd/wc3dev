@@ -30,6 +30,8 @@ varying float hit;
 varying float little;
 varying float status;
 varying vec3 local;
+// How much of the frame a body leaves is still there at the end of a step, and what that step takes away, in sixths.
+const vec2 FADE[6]=vec2[](vec2(0.),vec2(3.,3.),vec2(0.,3.),vec2(4.,2.),vec2(2.,2.),vec2(0.,2.));
 float speck(vec3 p){
  vec3 i=floor(p),f=fract(p);
  f=f*f*(3.-2.*f);
@@ -69,6 +71,22 @@ void vertex(){
  vec4 next=nf==f?here:frame(VERTEX_ID,nf);
  VERTEX=mix(here.xyz,next.xyz,t);
  NORMAL=normalize(mix(unfold(here.w),unfold(next.w),t));
+ if(!single){
+  // The number beside the matrix (src/view/blend.rs): an old frame in eighths, sixteen notes below it.
+  float shear=MODEL_MATRIX[2][1];
+  int note=int(round(shear*1e7));
+  int fade=note&7;
+  if(fade>0&&fade<6){
+   float left=(FADE[fade].x+FADE[fade].y*backtime)/6.;
+   float was=float(note>>4)*.125;
+   int w=int(was);
+   vec4 old=frame(VERTEX_ID,w);
+   vec3 at=old.xyz;
+   if(fract(was)>.01)at=mix(at,frame(VERTEX_ID,w+1).xyz,fract(was));
+   NORMAL=normalize(mix(NORMAL,unfold(old.w),left));
+   VERTEX=mix(VERTEX,at,left);
+  }
+ }
  local=VERTEX;
  if(!single){
   vec3 delta=vec3(INSTANCE_CUSTOM.y,0.,INSTANCE_CUSTOM.z);
@@ -76,6 +94,7 @@ void vertex(){
   // A body that leaps or digs carries its climb of the last step beside its scale.
   float climb=MODEL_MATRIX[0][1];
   if(climb!=0.)VERTEX.y+=climb*(backtime-VERTEX.x)/MODEL_MATRIX[1][1];
+  VERTEX.y-=MODEL_MATRIX[2][1]*VERTEX.z/MODEL_MATRIX[1][1];
  }
  // A list cut to the camera carries each soldier's own number. A full list keeps its order.
  float slot=floor(encoded/16.);

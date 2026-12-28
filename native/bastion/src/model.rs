@@ -134,6 +134,9 @@ pub struct Body {
     pub cause: crate::seats::Cause,
     #[serde(skip)]
     pub hurt: f32,
+    /// Only for the picture: whom the next blow is wound up for.
+    #[serde(skip)]
+    pub aim: crate::strike::Aim,
 }
 impl Body {
     pub fn heal(&mut self, n: f32) {
