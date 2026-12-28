@@ -16,6 +16,7 @@ pub struct BastionSim {
     uploads: upload::Uploads,
     scratch: Vec<f32>,
     desk: land::Desk,
+    ink: bastion_core::deeds::show::Ink,
 }
 fn message(result: Result<(), &'static str>) -> GString {
     result.err().unwrap_or_default().into()
@@ -283,6 +284,58 @@ impl BastionSim {
             None => self.core().grove(p.to_array()),
         };
         Vector2i::new(n as i32, wood)
+    }
+    /// The ground the water of the neutral houses runs over.
+    #[func]
+    fn ink_land(&mut self, heights: PackedFloat32Array, side: i32) {
+        self.ink.land(heights.as_slice(), side as usize)
+    }
+    /// Places every stroke of the water at work `back` steps before the last one. False when there is nothing to draw.
+    #[func]
+    fn paint(&mut self, back: f32, dt: f32, focus: Vector2) -> bool {
+        let Some(l) = &self.live else { return false };
+        let scene = l.frame.scene();
+        if scene.quiet() && !self.ink.field.alive {
+            return false;
+        }
+        self.ink.begin(focus.x, focus.y, dt);
+        self.content.as_ref().unwrap().draw(scene, back, &mut self.ink);
+        self.ink.field.pack();
+        true
+    }
+    #[func]
+    fn strokes(&self, kind: i32) -> PackedFloat32Array {
+        let i = &self.ink;
+        let list = [&i.gobs, &i.curtains, &i.mists, &i.drops, &i.halos, &i.threads, &i.stones, &i.spears];
+        list[kind as usize].as_flattened().into()
+    }
+    #[func]
+    fn stroke_zones(&self) -> PackedFloat32Array {
+        self.ink.zones.as_flattened().into()
+    }
+    #[func]
+    fn stroke_domes(&self) -> PackedFloat32Array {
+        self.ink.domes.as_flattened().into()
+    }
+    #[func]
+    fn stroke_dents(&self) -> PackedFloat32Array {
+        self.ink.dents.as_flattened().into()
+    }
+    #[func]
+    fn stroke_rift(&self) -> PackedFloat32Array {
+        self.ink.rift.as_slice().into()
+    }
+    #[func]
+    fn stroke_whale(&self) -> PackedFloat32Array {
+        self.ink.whale.as_slice().into()
+    }
+    #[func]
+    fn stroke_jolt(&self) -> Vector3 {
+        Vector3::from_array(self.ink.jolt)
+    }
+    #[func]
+    fn wet_map(&self) -> PackedByteArray {
+        self.ink.field.bytes.as_slice().into()
     }
     #[func]
     fn realm(&self) -> PackedByteArray {

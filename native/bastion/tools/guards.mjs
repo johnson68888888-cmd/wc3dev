@@ -82,32 +82,54 @@ function mountWeapon(model, child, p) {
   }
   grip.add(child.scene);
   socket.add(grip);
+  return grip;
 }
 function bake(key, part, m) {
   const skills = m.special ?? [];
   const cycle = ['Walk', 'Attack', 'Death', 'Idle', ...skills];
+  const lengths = cycle.map((c) => m.deeds?.find((d) => d.base >= 80 && d.clip === c)?.frames ?? 20);
+  const poses = lengths.reduce((a, b) => a + b);
   const death = m.animations.some((a) => a.name === 'Death');
   const anchors = [];
   const extra = new T.Group();
   extra.add(m.scene);
-  emit(key, part, fine(part, 4500), cycle.length * 20, (cb) =>
-    sample(m, cycle, 20, (i) => {
-      if (!death) {
-        const a = i >= 40 && i < 60 ? Math.min(1, (i - 40) / 13) : 0;
-        extra.rotation.x = -Math.PI * 0.49 * a * a;
-        extra.updateMatrixWorld(true);
-      }
-      if (m.anchors) anchors.push(m.anchors.map((f) => f()));
-      cb(i);
-    }),
+  emit(key, part, fine(part, m.budget ?? 4500), poses, (cb) =>
+    sample(
+      m,
+      cycle,
+      lengths,
+      (i) => {
+        if (!death) {
+          const a = i >= 40 && i < 60 ? Math.min(1, (i - 40) / 13) : 0;
+          extra.rotation.x = -Math.PI * 0.49 * a * a;
+          extra.updateMatrixWorld(true);
+        }
+        if (m.anchors) anchors.push(m.anchors.map((f) => f()));
+        cb(i);
+      },
+      m.pose,
+    ),
   );
   if (anchors.length) geom[key].anchors = anchors;
+  if (m.deeds) geom[key].loose = true;
   extra.remove(m.scene);
   m.scene.updateMatrixWorld(true);
-  if (geom[key].rows * cycle.length * 20 > 16384) throw Error(`Oversize actor atlas ${key}`);
+  if (geom[key].rows * poses > 16384) throw Error(`Oversize actor atlas ${key}`);
 }
-async function rig(u, stag, dst) {
+/** A fighter with moves of its own: their clips, and triangles by its rank. */
+function learn(m, u, { blow, skills }) {
+  m.deeds = [blow, ...skills];
+  m.special = skills.map((d) => d.clip);
+  m.budget = u.hp > 4000 ? 22000 : u.hp > 600 ? 12000 : 8000;
+}
+/** A thrown weapon is out of the hand from the first beat to the second. */
+const thrown = (deeds, grip) => (clip, t) => {
+  const d = deeds.find((o) => o.clip === clip && o.hits.length === 2);
+  grip.scale.setScalar(d && t >= d.hits[0] && t < d.hits[1] ? 0.0001 : 1);
+};
+async function rig(u, stag, dst, fighter) {
   const m = await getModel(u.url);
+  if (fighter) learn(m, u, fighter);
   if (u.id === 'caldera') {
     m.special = ['Fissure', 'Barrage', 'Eruption'];
   }
@@ -124,7 +146,8 @@ async function rig(u, stag, dst) {
   for (const [i, p] of gear.entries()) {
     const id = `${u.url.split('/')[0]}/${p.id}`;
     const held = await getModel(id);
-    mountWeapon(m, held, p);
+    const grip = mountWeapon(m, held, p);
+    if (fighter?.keep) m.pose = thrown(m.deeds, grip);
     const key = `${u.key}-weapon${i}`;
     bake(key, held.parts[0], m);
     paint(id, key, dst);
@@ -142,9 +165,25 @@ async function rig(u, stag, dst) {
   }
   if (JSON.stringify(u.gear) !== JSON.stringify(u.expected)) throw Error(`Invalid attachments for ${u.key}`);
 }
-export async function visitors(troops, media, stag, dst) {
+export async function visitors(troops, media, stag, dst, tide) {
   for (const { key, url } of media) {
     const u = troops.get(key);
-    await rig({ ...u, key, url, gear: [], expected: u.gear }, stag, dst);
+    await rig(
+      { ...u, key, url, gear: [], expected: u.gear },
+      stag,
+      dst,
+      tide.fighters.find((f) => f.unit === u.key),
+    );
   }
+}
+/** The empress's leviathan and the spear the hunters throw. */
+export async function sea(tide) {
+  const whale = await getModel('tide/V2');
+  const poses = Math.ceil(tide.whale.seconds * 10) + 1;
+  emit('tide-whale', whale.parts[0], fine(whale.parts[0], 20000), poses, (cb) => sample(whale, ['Hunt'], poses, cb));
+  geom['tide-whale'].seconds = tide.whale.seconds;
+  texture('tide/V2/baseColor.jpeg', 'tide-whale', 2048);
+  const spear = await getModel('tide/W4');
+  emit('tide-spear', spear.parts[0], fine(spear.parts[0], 3000), 0);
+  texture('tide/W4/baseColor.jpeg', 'tide-spear', 512);
 }

@@ -20,7 +20,12 @@ func run(host,path:String)->void:
  folder=path
  var args:=OS.get_cmdline_user_args()
  var pages:=[]
+ var who:=[]
+ # Seconds of a move at which it is looked at.
+ var beats:=[]
  for a in args:
+  if a.begins_with("who="):who=Array(a.trim_prefix("who=").split(","))
+  if a.begins_with("at="):beats=Array(a.trim_prefix("at=").split(",")).map(func(v):return float(v))
   if a.begins_with("page="):pages=Array(a.trim_prefix("page=").split(","))
  while game.lab==null or game.mode!="battle":await get_tree().process_frame
  var lab=game.lab
@@ -31,7 +36,7 @@ func run(host,path:String)->void:
   for g in lab.book[p].groups.size():
    for i in lab.book[p].groups[g].items.size():
     var d:Dictionary=lab.book[p].groups[g].items[i]
-    if d.has("missing"):continue
+    if d.has("missing") or not who.is_empty() and str(i) not in who:continue
     if args.has("brief") and (g>0 or i>1):continue
     lab.choose(p,g,i)
     await settled()
@@ -47,8 +52,15 @@ func run(host,path:String)->void:
      lab.act(a[0])
      await settled()
      lab.look()
-     await wait(a[1])
-     await shot(id+"-"+a[0].replace("do:",""))
+     if beats.is_empty():
+      await wait(a[1])
+      await shot(id+"-"+a[0].replace("do:",""))
+      continue
+     if not a[0].begins_with("move"):continue
+     var from:float=game.world.current.step*.05
+     for b in beats:
+      while game.world.current.step*.05-from<b:await get_tree().process_frame
+      await shot("%s-%s-%03d"%[id,a[0],int(b*100)])
  print("MEASURE lab exhibits=",n," seconds=",(Time.get_ticks_msec()-began)*.001)
  print("LAB failures=",failures)
  game.shutdown(1 if failures else 0)

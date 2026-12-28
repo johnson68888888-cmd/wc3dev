@@ -1615,27 +1615,27 @@
        {
         "name": "穿潮",
         "note": "水矛自中央戟尖射出，命中爆水",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "逆潮涡牢",
         "note": "三次牵引，第四次合拢",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "断海双壁",
         "note": "两侧浪墙夹击，前后两端安全",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "深海御幕",
         "note": "水幕吸收伤害，破裂后落回地面",
-        "missing": true
+        "slot": 2
        },
        {
         "name": "万渊葬潮",
         "note": "巨鲲吞冲，再以尾鳍拍落",
-        "missing": true
+        "slot": 3
        }
       ]
      },
@@ -1646,12 +1646,12 @@
        {
         "name": "沉锤斜砸",
         "note": "主目标重伤，旁边的敌人受余力",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "沉舰重压",
         "note": "锤心重击，扇形水压掀起敌人",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -1662,12 +1662,12 @@
        {
         "name": "珠潮",
         "note": "水珠命中才结算",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "回生潮",
         "note": "先治最重的伤员，再跳向其他伤员",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -1678,12 +1678,12 @@
        {
         "name": "飞矛",
         "note": "长矛离手，命中第一个敌人",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "裂浪贯穿",
         "note": "沿直线逐个穿透",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -1694,12 +1694,12 @@
        {
         "name": "左右巨钳",
         "note": "两钳交替，内齿闭合时命中",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "断甲钳杀",
         "note": "双钳短冲，合拢时破甲",
-        "missing": true
+        "slot": 0
        }
       ]
      },
@@ -1710,12 +1710,12 @@
        {
         "name": "触须电弧",
         "note": "水电弧跳向近旁的敌人",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "连锁水雷",
         "note": "五枚水雷，首爆后依距离传导",
-        "missing": true
+        "slot": 0
        }
       ]
      }

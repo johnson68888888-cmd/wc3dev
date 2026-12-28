@@ -80,6 +80,9 @@ impl Catalog {
     pub fn lay_out(donors: &[Value], spec: &forge::Spec) -> Result<Land, String> {
         forge::forge(spec, donors)
     }
+    pub fn draw(&self, scene: &crate::deeds::Scene, back: f32, ink: &mut crate::deeds::show::Ink) {
+        scene.draw(&self.rules, back, ink)
+    }
     /// The same rules with one more battlefield, listed last.
     pub fn settle(mut self, land: Arc<Land>) -> Result<Self, String> {
         self.tables.land = Some(land);

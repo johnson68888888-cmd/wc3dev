@@ -141,7 +141,8 @@ function moves(name) {
   const fighter = Object.entries(court.COURT_STATS).find(([, c]) => c.name === name)?.[0];
   if (fighter) {
     const c = tide.COURT[fighter];
-    return [c.blow, ...Object.values(c.skills)].map((m) => deed(m.name, m.note));
+    // Slot -1 is the ordinary blow.
+    return [c.blow, ...Object.values(c.skills)].map((m, i) => deed(m.name, m.note, i - 1));
   }
   const machine = Object.entries(machines.UNIT).find(([, u]) => u.name === name);
   if (machine) {

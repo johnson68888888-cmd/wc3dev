@@ -109,7 +109,9 @@ function remap(list) {
     }
   return { ix, ids: [...map.keys()] };
 }
-function sample(m, clips, n, cb) {
+/** `n` poses of every clip, or as many as each entry of a list says. `dress` may change the model before a pose. */
+function sample(m, clips, n, cb, dress) {
+  let first = 0;
   const mixer = new T.AnimationMixer(m.scene);
   for (const [key, start] of clips.entries()) {
     const clip = m.animations.find((c) => c.name === start) || m.animations.find((c) => c.name === 'Idle');
@@ -117,12 +119,15 @@ function sample(m, clips, n, cb) {
     action.setLoop(T.LoopOnce, 1);
     action.clampWhenFinished = true;
     action.reset().play();
-    for (let i = 0; i < n; i++) {
-      action.time = ((clip.duration * i) / (n - 1)) * 0.999999;
+    const poses = n[key] ?? n;
+    for (let i = 0; i < poses; i++) {
+      action.time = ((clip.duration * i) / (poses - 1)) * 0.999999;
       mixer.update(0);
+      dress?.(start, action.time);
       m.scene.updateMatrixWorld(true);
-      cb(i + n * key);
+      cb(first + i);
     }
+    first += poses;
     action.stop();
   }
 }

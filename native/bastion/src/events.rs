@@ -121,6 +121,11 @@ pub enum Event {
         clip: usize,
         index: usize,
     },
+    /// One of the sounds of a neutral house.
+    Water {
+        p: P,
+        index: usize,
+    },
     Contact {
         p: P,
         aspect: Aspect,
@@ -164,6 +169,9 @@ impl State {
 }
 impl Body {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) -> f32 {
+        let held = self.condition.guard.min(amount);
+        self.condition.guard -= held;
+        let amount = amount - held;
         let taken = self.hp.min(amount);
         self.hp -= amount;
         let body = Struck {

@@ -113,6 +113,9 @@ impl Frame {
     pub fn felled(&self) -> &[i32] {
         &self.view.survey.lots.felled
     }
+    pub fn scene(&self) -> &crate::deeds::Scene {
+        &self.view.scene
+    }
     pub fn heights(&self) -> &[f32] {
         let p = &self.view.survey;
         p.board().map_or(&p.heights, |b| &b.corner)

@@ -6,6 +6,8 @@ uniform sampler2D poses : filter_nearest, repeat_disable;
 uniform int rows;
 uniform int width;
 uniform bool single=false;
+// Clips past the common four have lengths of their own.
+uniform bool loose=false;
 uniform vec3 tint=vec3(1.);
 uniform sampler2D glow_mask : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D surface_map : filter_linear_mipmap_anisotropic;
@@ -44,7 +46,7 @@ void vertex(){
  if(!single){
   float first=floor(key/20.)*20.;
   float past=key-pace*.0625*backtime;
-  key=past>=first?past:(first==0.||first==60.?past+19.:first);
+  key=past>=first||loose&&key>=80.?past:(first==0.||first==60.?past+19.:first);
  }
  int f = int(key);
  float t=fract(key);

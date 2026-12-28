@@ -11,6 +11,7 @@ pub use data::{
     Catalog,
     profile::{Options, Preset},
 };
+pub mod deeds;
 mod effects;
 mod events;
 mod forts;

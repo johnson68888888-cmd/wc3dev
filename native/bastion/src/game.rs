@@ -203,6 +203,7 @@ impl Sim {
         self.advance_orders(r);
         self.finish_phase(8);
         self.wild_step(r);
+        self.deeds(r);
         self.finish_phase(9);
         self.weapons(r);
         self.finish_phase(10);

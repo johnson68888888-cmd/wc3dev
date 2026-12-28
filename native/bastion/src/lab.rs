@@ -39,8 +39,16 @@ pub struct Lab {
     show: Exhibit,
     subject: u32,
     dummies: Vec<(u32, P)>,
+    /// Hurt friends of a healer.
+    patients: Vec<u32>,
     from: u32,
     ahead: bool,
+}
+impl Lab {
+    /// Ordinary blows are part of what was asked for.
+    pub fn blows(&self) -> bool {
+        self.show.play == Play::Attack
+    }
 }
 impl Sim {
     pub fn exhibit(&mut self, r: &Rules, show: Exhibit) -> Result<(), &'static str> {
@@ -123,7 +131,7 @@ impl Sim {
                 subject = id;
             }
         }
-        self.lab = Some(Lab { show, subject, dummies: vec![], from: self.s.step, ahead: true });
+        self.lab = Some(Lab { show, subject, dummies: vec![], patients: vec![], from: self.s.step, ahead: true });
         self.muster(r);
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
@@ -141,6 +149,9 @@ impl Sim {
                 } else {
                     form.reach * 0.8
                 };
+            }
+            if let Some(f) = r.tide.fighter(k).filter(|f| show.play != Play::Cast && f.blow.range < 4.) {
+                return f.blow.range * 0.85;
             }
             if d.wild.active() {
                 return if show.play == Play::Cast { 9. } else { d.body + 1.3 };
@@ -161,8 +172,9 @@ impl Sim {
     fn muster(&mut self, r: &Rules) {
         let Some(mut lab) = self.lab.take() else { return };
         let old: Vec<u32> = lab.dummies.iter().map(|d| d.0).collect();
-        self.s.units.retain(|u| !old.contains(&u.id));
+        self.s.units.retain(|u| !old.contains(&u.id) && !lab.patients.contains(&u.id));
         lab.dummies.clear();
+        lab.patients.clear();
         let show = lab.show;
         let armed = show.site.is_some_and(|k| r.buildings[Building::at(k)].damage > 0.) && show.play != Play::Build;
         if matches!(show.play, Play::Attack | Play::Cast) || armed {
@@ -178,6 +190,14 @@ impl Sim {
                 let u = self.s.units.last_mut().unwrap();
                 u.yaw = std::f32::consts::PI;
                 lab.dummies.push((u.id, p));
+            }
+        }
+        let heals = |f: &crate::deeds::Fighter| f.skills.iter().any(|d| d.key == crate::deeds::Move::Mend);
+        let healer = show.unit.and_then(|k| r.tide.fighter(UnitKind::at(k))).is_some_and(heals);
+        if healer && show.play == Play::Cast {
+            for (x, z) in [(-3., 4.), (2., 6.), (5., 2.), (-6., 1.), (0., 9.)] {
+                self.s.spawn(r, self.s.acting, UnitKind::WALKERS[0], HOME.offset(x, z), false);
+                lab.patients.push(self.s.units.last().unwrap().id)
             }
         }
         lab.from = self.s.step;
@@ -205,6 +225,12 @@ impl Sim {
                     u.pos = *p;
                     u.prev = *p;
                 }
+            }
+        }
+        for u in self.s.units.iter_mut().filter(|u| lab.patients.contains(&u.id)) {
+            u.stun = u.stun.max(t + 3);
+            if age.is_multiple_of(ticks(3.4)) {
+                u.hp = u.max * 0.3
             }
         }
         let gone = !lab.dummies.is_empty() && !standing;
@@ -283,6 +309,14 @@ impl Sim {
                 _ => {}
             }
             self.s.war.actors[j] = a;
+        }
+        let slot = (show.play == Play::Cast).then_some(show.slot);
+        self.assemble(r);
+        for m in &mut self.s.house.performers {
+            let deeds = self.s.units.iter().find(|u| u.id == m.id).and_then(|u| r.tide.fighter(u.k));
+            if let Some(f) = deeds {
+                m.rehearse(f, slot)
+            }
         }
         for a in &mut self.s.wilderness {
             a.rehearse(t, (show.play == Play::Cast).then_some(show.slot))

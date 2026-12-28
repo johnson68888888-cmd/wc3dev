@@ -21,6 +21,9 @@ pub struct Condition {
     pub sunder: u32,
     pub casting: u32,
     pub drain: f32,
+    /// Wounds a veil still takes in its place.
+    #[serde(default, skip_serializing_if = "none")]
+    pub guard: f32,
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
@@ -148,6 +151,9 @@ impl Ancient {
         }
         self.rest = s.step + ticks(if self.kind == FIRE { d.forge.recover } else { d.choose.recover })
     }
+}
+fn none(v: &f32) -> bool {
+    *v == 0.
 }
 impl Sim {
     pub fn wild_step(&mut self, r: &Rules) {

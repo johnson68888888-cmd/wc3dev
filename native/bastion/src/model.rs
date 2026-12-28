@@ -226,6 +226,8 @@ pub struct State {
     pub acting: SeatId,
     #[serde(default)]
     pub wilderness: Vec<crate::wild::Ancient>,
+    #[serde(default, skip_serializing_if = "crate::deeds::House::fresh")]
+    pub house: crate::deeds::House,
     #[serde(default)]
     pub tactics: crate::tactics::Tactics,
     #[serde(default)]

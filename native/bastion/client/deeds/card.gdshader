@@ -1,0 +1,51 @@
+// Vapour, drops and light on cards. Raw row: place and width, direction and length (none: flat to the screen), seed.
+shader_type spatial;
+render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+#include "res://deeds/swell.gdshaderinc"
+// 0 vapour, 1 a drop, 2 light.
+uniform int kind;
+uniform float clock;
+uniform sampler2D behind:hint_depth_texture,filter_nearest,repeat_disable;
+varying flat vec4 tint;
+varying flat float seed;
+void vertex(){
+ vec3 p=vec3(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0]);
+ vec3 way=vec3(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1]);
+ float wide=MODEL_MATRIX[3][0],tall=MODEL_MATRIX[3][1];
+ seed=MODEL_MATRIX[0][2];
+ tint=INSTANCE_CUSTOM;
+ vec3 right=INV_VIEW_MATRIX[0].xyz,up=INV_VIEW_MATRIX[1].xyz;
+ if(dot(way,way)>.5){
+  up=way;
+  right=normalize(cross(way,CAMERA_POSITION_WORLD-p));
+ }
+ VERTEX=(VIEW_MATRIX*vec4(p+right*VERTEX.x*wide+up*VERTEX.y*tall,1.)).xyz;
+}
+void fragment(){
+ vec2 uv=vec2(UV.x,1.-UV.y);
+ vec2 p=uv*2.-1.;
+ float u=tint.w;
+ if(kind==0){
+  float n=surge(vec3(p*1.15+seed,u*1.1+clock*.16+seed));
+  float lump=surge(vec3(p*2.6-seed,u+n*.9));
+  float r=length(p);
+  float body=smoothstep(.06,.9,1.-r+n*.72+lump*.3-u*.42);
+  // Vapour thins out where it meets a body or the ground instead of being cut there.
+  vec4 q=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(behind,SCREEN_UV).r,1.);
+  float gap=smoothstep(0.,.9,VERTEX.z-q.z/q.w);
+  float a=gap*body*smoothstep(0.,.14,u)*ebb(1.,.4,u)*ebb(1.,.75,r)*.46;
+  ALBEDO=tint.rgb*max(lump+p.y*.3+.72,.22)*dim(.34)*a;
+  ALPHA=a;
+ }else if(kind==1){
+  float half_=smoothstep(0.,.74,uv.y)*sqrt(ebb(1.,.8,uv.y))*.78;
+  float beads=sin(seed+uv.y*9.)*.16*ebb(.7,.2,uv.y);
+  float body=half_+beads*half_-abs(p.x);
+  float a=smoothstep(0.,.2,body)*u;
+  float spot=length(vec2(p.x+.22,(uv.y-.78)*2.4));
+  ALBEDO=(tint.rgb*mix(1.1,.66,smoothstep(0.,.6,body))+vec3(.1,.1,.09)*ebb(.2,.05,spot))*dim(.34)*a;
+  ALPHA=a;
+ }else{
+  ALBEDO=tint.rgb*pow(max(1.-length(p),0.),2.4);
+  ALPHA=0.;
+ }
+}

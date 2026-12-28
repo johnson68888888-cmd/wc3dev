@@ -118,9 +118,10 @@ func look()->void:
  var h:=stature()
  var duel:=play in ["attack","cast"]
  var gap:=reach() if duel else 0.
- var far:=clampf(maxf(h*2.3,gap*1.35 if duel else 0.)+(2. if seen().has("unit") else 4.5),4.,95.)
+ var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7 if duel else 0.)+(2. if seen().has("unit") else 4.5),4.,95.)
  var w=game.world
- w.stand(Vector2(0.,gap*.45-h*.12),far,1.05 if duel else .5,-.2)
+ var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else Vector2.ZERO
+ w.stand(Vector2(0.,gap*.45-h*.12)+up,far,1.05 if duel else .5,-.2)
  w.zoom=far
  w.camera_update()
 
@@ -228,15 +229,19 @@ func console(x:float,room:float)->void:
   for i in d.moves.size():
    var m:Dictionary=d.moves[i]
    var idle:bool=is_passive(m)
-   acts.append(["move%d"%i if not m.has("missing") and not idle else "none",m.name+("（被动）" if idle else ""),play=="cast" and m.get("slot",-1)==slot,m.has("missing"),[m.name,m.get("note","")+("（还没有移植）" if m.has("missing") else "")]])
+   acts.append(["move%d"%i if not m.has("missing") and not idle else "none",m.name+("（被动）" if idle else ""),shows(m),m.has("missing"),[m.name,m.get("note","")+("（还没有移植）" if m.has("missing") else "")]])
  row(acts,x,line_y-(25. if chips_wide(acts)>room else 0.),room)
  for m in d.get("moves",[]):
-  if play=="cast" and m.get("slot",-1)==slot and m.has("note"):tx(fit(m.note,room-8.,13),x+2,line_y-(41. if chips_wide(acts)>room else 16.),13,DIM)
+  if shows(m) and m.has("note"):tx(fit(m.note,room-8.,13),x+2,line_y-(41. if chips_wide(acts)>room else 16.),13,DIM)
 
 func chips_wide(list:Array)->float:
  var w:=0.
  for c in list:w+=width_of(c[1],12)+24.
  return w
+
+func shows(m:Dictionary)->bool:
+ if m.has("missing"):return false
+ return play=="attack" if m.slot<0 else play=="cast" and m.slot==slot
 
 func is_passive(m:Dictionary)->bool:
  if m.has("missing") or not unit().has("role"):return false
@@ -252,8 +257,9 @@ func act(id:String)->void:
   worn=false
   stage()
  elif id.begins_with("move"):
-  play="cast"
   slot=int(seen().moves[int(id.trim_prefix("move"))].slot)
+  play="attack" if slot<0 else "cast"
+  slot=maxi(slot,0)
   stage()
  elif id.begins_with("level"):
   level=int(id.trim_prefix("level"))

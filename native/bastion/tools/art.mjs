@@ -14,7 +14,7 @@ import {
   texture,
 } from '../../../experiments/godot-siege/baker.mjs';
 import { colossi } from './colossi.mjs';
-import { visitors } from './guards.mjs';
+import { sea, visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
 
 const src = 'games/bastion3d/src/assets/';
@@ -109,7 +109,8 @@ emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
 texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
 if (jaw.length !== rules.champion.jaw.length) throw Error('Missing dragon frames');
 await colossi([...troops.values()].filter((u) => u.lord).map((u) => ({ id: u.art, clips: u.lord.clips })));
-await visitors(troops, roster.media, rules.wild.stag, dst);
+await visitors(troops, roster.media, rules.wild.stag, dst, rules.tide);
+await sea(rules.tide);
 const pine = await getModel('models/fir');
 for (const [i, part] of pine.parts.entries()) {
   const bounds = new T.Box3().setFromObject(part);

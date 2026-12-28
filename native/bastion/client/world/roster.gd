@@ -60,6 +60,7 @@ func ensure_part(host,k:int,batch_id:String)->void:
  var d:Dictionary=rules.units[k]
  var color:=Vector3(.84,.9,1.) if d.tone=="steel" else Vector3(1.,1.05,.91)
  var ink:=material_for(part,false,color)
+ if meshes[part].get("loose",false):ink.set_shader_parameter("loose",true)
  if meshes[part].get("palette",false):
   if not vertex_paint:
    vertex_paint=Shader.new()

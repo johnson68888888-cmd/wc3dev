@@ -26,6 +26,7 @@ pub struct View {
     /// The selected fighters in display order, `console::ROLL` floats each.
     pub roll: Vec<f32>,
     pub survey: crate::probe::Survey,
+    pub scene: crate::deeds::Scene,
 }
 impl View {
     fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
@@ -66,6 +67,8 @@ impl View {
             && let Some(slot) = g.s.ancient_pose(r, u.id)
         {
             slot
+        } else if let Some(pose) = g.s.deed_pose(r, u) {
+            pose
         } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
             (20. + 19. * elapsed / d.rate.min(1.65), 19. * DT / d.rate.min(1.65))
         } else if u.prev.dist2(pos) > 0.00001 {
@@ -111,6 +114,7 @@ impl View {
             row.clear()
         }
         self.fire_marks(g, r);
+        g.s.scene(r, &mut self.scene);
         self.dots.clear();
         self.survey.actors.clear();
         self.tracers.clear();

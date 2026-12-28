@@ -51,7 +51,7 @@ impl Wilderness {
     }
 }
 impl Sim {
-    fn protected(&self, u: &Body) -> bool {
+    pub(crate) fn protected(&self, u: &Body) -> bool {
         u.k == KING
             || crate::war::lord(u.k)
             || u.camp > 0 && self.s.camps.get(u.camp as usize - 1).is_some_and(|g| g.chief == u.id)

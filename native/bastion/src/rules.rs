@@ -254,6 +254,7 @@ pub struct Rules {
     #[serde(skip)]
     pub keys: Arc<Keys>,
     pub wild: crate::wild::defs::Wilderness,
+    pub tide: crate::deeds::Tide,
     pub maps: Vec<crate::world::defs::Entry>,
     pub frontier: crate::frontier::defs::Frontier,
     #[serde(rename = "climateMap")]
