@@ -1,35 +1,47 @@
 //! What the calamities do to the world, drawn anew every frame from the age of each sign. Transcribed from the web
 //! game's shows of the same names (games/bastion3d/src/calamity/*-show.ts). Each is told in the metres it was
 //! choreographed in and brought to the world's size afterwards.
+mod blood;
+mod crimson;
+mod eclipse;
 mod engine;
+mod god;
 mod kit;
 mod matriarch;
+mod night;
 mod ossuary;
+mod widow;
 use super::super::doom::{Omen, Sign, Stage, Stance, burrow, siphon, spit, sweep};
 use super::ink::rod;
 use super::storm::*;
 use super::*;
 use crate::model::UnitKind;
 use kit::*;
+use std::f32::consts::PI;
 
 /// The liquids: torn walls and the drops off them.
 #[derive(Clone, Copy)]
 pub enum Wet {
     Bile,
     Gore,
+    /// Her blood, brighter and wetter than what is torn out of the living.
+    Vein,
     Pyre,
 }
-pub const WETS: usize = 3;
-const WALLS: [usize; WETS] = [12, 8, 28];
-const DROPS: [usize; WETS] = [330, 150, 700];
+pub const WETS: usize = 4;
+const WALLS: [usize; WETS] = [12, 8, 18, 28];
+const DROPS: [usize; WETS] = [330, 150, 620, 700];
 /// Ground that is something else for a while: a hole, a pool. Raw rows of place, size, seed and age.
 #[derive(Clone, Copy)]
 pub enum Patch {
     Hole,
     Pool,
     Groove,
+    /// Spilt blood, and the dusk over the floor of her dance.
+    Spill,
+    Gloom,
 }
-pub const PATCHES: usize = 3;
+pub const PATCHES: usize = 5;
 /// Steel and sinew of the runaway god.
 #[derive(Clone, Copy)]
 pub enum Iron {
@@ -47,6 +59,8 @@ pub struct Works {
     /// The four joints of the bone emperor's finger.
     pub bones: [Vec<[f32; 16]>; 4],
     pub irons: [Vec<[f32; 16]>; IRONS],
+    pub night: night::Night,
+    pub blood: blood::Blood,
 }
 impl Works {
     pub fn clear(&mut self) {
@@ -56,10 +70,19 @@ impl Works {
             .chain(&mut self.patches)
             .chain(&mut self.bones)
             .chain(&mut self.irons)
+            .chain(&mut self.night.lists)
+            .chain(&mut self.blood.lists)
             .for_each(Vec::clear)
     }
     pub fn lists(&self) -> impl Iterator<Item = &Vec<[f32; 16]>> {
-        self.walls.iter().chain(&self.drops).chain(&self.patches).chain(&self.bones).chain(&self.irons)
+        self.walls
+            .iter()
+            .chain(&self.drops)
+            .chain(&self.patches)
+            .chain(&self.bones)
+            .chain(&self.irons)
+            .chain(&self.night.lists)
+            .chain(&self.blood.lists)
     }
 }
 /// Which numbers of a row are metres.
@@ -102,6 +125,8 @@ fn lists(s: &mut Storm) -> impl Iterator<Item = (Row, &mut Vec<[f32; 16]>)> {
         )
         .chain(s.walls.iter_mut().chain(&mut w.walls).map(|l| (Row::Wall, l)))
         .chain([(Row::Ribbon, &mut s.ribbons)])
+        .chain(w.night.rows())
+        .chain(w.blood.rows())
 }
 /// Draws `f` through a lens of `k`: what it adds in its own metres comes out in the world's.
 fn through(s: &mut Storm, k: f32, f: impl FnOnce(&mut Storm)) {
@@ -161,12 +186,28 @@ fn shake(kind: Sign) -> f32 {
         Fall => 0.075,
         Rage => 0.03,
         Draught | Ridge => 0.012,
+        Cleft | Rift | Flash => 0.05,
+        Leap => 0.07,
+        Crater => 0.13,
+        Reap => 0.05,
+        Pyre => 0.09,
+        Burst => 0.17,
+        Arise => 0.2,
+        Claw => 0.035,
+        Clench => 0.05,
+        Coffin | Splinters => 0.05,
+        Cross => 0.075,
+        Alight => 0.09,
+        Crush => 0.05,
+        Unfurl => 0.16,
+        Encore => 0.15,
         _ => 0.,
     }
 }
 /// Draws the stage as it was `lag` seconds before its step.
 pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
     use Sign::*;
+    let rigs = std::mem::take(&mut s.rigs);
     for o in &stage.omens {
         let a = (step as f32 - o.at as f32) * DT - lag;
         if a < 0. {
@@ -206,12 +247,47 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
                 Rake => ossuary::raked(s, n, a),
                 Cage => ossuary::caged(s, n, a),
                 Knell => ossuary::knelled(s, n, a),
+                Cleft => eclipse::cleft(s, n, a),
+                Sliver => eclipse::sliver(s, n, a),
+                Rift => eclipse::rift(s, n, a),
+                Quills => eclipse::quills(s, n, a),
+                Leap => eclipse::leap(s, n, a),
+                Crater => eclipse::crater(s, n, a),
+                Shroud => eclipse::shroud(s, n, a),
+                Arise => eclipse::arise(s, n, a),
+                Reap => god::reap(s, n, a),
+                Pyre => god::pyre(s, n, a),
+                Flash => god::flash(s, n, a),
+                Burst => god::burst(s, n, a),
+                Blades => god::blades(s, n, a),
+                Seven => god::seven(s, n, a, &rigs),
+                Sever => god::sever(s, n, a),
+                Claw => widow::claw(s, n, a),
+                Clench => widow::clench(s, n, a),
+                Bloom => widow::bloom(s, n, a),
+                Shower => widow::showers(s, n, a),
+                Coffin => widow::coffin(s, n, a),
+                Splinters => widow::splinters(s, n, a),
+                Bats => widow::bats(s, n, a),
+                Bud => widow::bud(s, n, a),
+                Unfurl => widow::unfurl(s, n, a),
+                Cross => crimson::crossed(s, n, a),
+                Lance => crimson::lanced(s, n, a),
+                River => crimson::river(s, n, a),
+                Alight => crimson::alight(s, n, a),
+                Strings => crimson::strings(s, n, a),
+                Crush => crimson::crush(s, n, a),
+                Waltz => crimson::floor(s, n, a),
+                Encore => crimson::encore(s, n, a),
                 _ => {}
             }
         })
     }
     ossuary::marks(s, stage, lag);
-    let rigs = std::mem::take(&mut s.rigs);
+    for c in &stage.coffins {
+        let k = c.k;
+        through(s, k, |s| widow::stands(s, c.p.0 / k, c.p.1 / k, c.yaw, (step as f32 - c.at as f32) * DT - lag))
+    }
     for b in &stage.stances {
         if let Some(rig) = rigs.get(&(UnitKind::LORDS[b.form].index() as u16)) {
             let body = &Body::new(b, rig, lag);
@@ -219,6 +295,11 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
                 crate::war::JAWS => matriarch::breathe(s, body),
                 crate::war::SLAB => ossuary::breathe(s, body),
                 crate::war::CANNON => engine::breathe(s, body),
+                crate::war::SUNDER | crate::war::GOD => {
+                    night::breathe(s, body, rigs.get(&(UnitKind::SUNDER.index() as u16)))
+                }
+                crate::war::VIGIL => widow::breathe(s, body),
+                crate::war::ANCESTOR => crimson::breathe(s, body),
                 _ => {}
             })
         }
@@ -229,6 +310,7 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
 pub struct Body<'a> {
     pub of: &'a Stance,
     rig: &'a Rig,
+    pose: f32,
     pub t: f32,
     pub p: P3,
     pub yaw: f32,
@@ -240,7 +322,14 @@ impl<'a> Body<'a> {
         let t = (of.t - lag).max(0.);
         let of_way = |a: f32, b: f32| (a + (b - a) * back) / of.k;
         let p = [of_way(of.p.0, of.prev.0), 0., of_way(of.p.1, of.prev.1)];
-        Self { of, rig, t, p, yaw: of.yaw + turn * back }
+        let mut own = Self { of, rig, pose: 0., t, p, yaw: of.yaw + turn * back };
+        own.pose = own.pose_at(t);
+        own
+    }
+    fn pose_at(&self, t: f32) -> f32 {
+        let c = &self.of.clip;
+        let u = if self.of.loops { (t / c[0]).rem_euclid(1.) } else { sat(t / c[0]) };
+        c[1] + u * (c[2] - 1.)
     }
     /// Where a named bone is, its height above the ground under the body.
     pub fn on(&self, name: &str) -> Option<P3> {
@@ -248,9 +337,7 @@ impl<'a> Body<'a> {
     }
     /// The same at second `t` of its clip, had it stood where it stands now.
     pub fn at(&self, name: &str, t: f32) -> Option<P3> {
-        let c = &self.of.clip;
-        let u = if self.of.loops { (t / c[0]).rem_euclid(1.) } else { sat(t / c[0]) };
-        let pose = c[1] + u * (c[2] - 1.);
+        let pose = self.pose_at(t);
         let n = self.rig.names.len();
         let i = self.rig.names.iter().position(|n| n == name)?;
         let low = pose.floor() as usize;

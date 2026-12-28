@@ -43,7 +43,7 @@ impl Storm {
         }
     }
     /// Fire torn up from the ring `w`, `b` seconds after.
-    pub fn corona(&mut self, w: super::super::Curtain, b: f32, seed: i32) {
+    pub fn blaze(&mut self, w: super::super::Curtain, b: f32, seed: i32) {
         if b <= 0. || b > 1.1 {
             return;
         }

@@ -210,6 +210,17 @@ pub struct Stance {
     pub count: u32,
     pub raging: f32,
     pub picks: Vec<f32>,
+    /// Where it is going for and where its move began.
+    pub aim: P,
+    pub gate: P,
+    pub held: Vec<Held>,
+}
+/// Somebody one of them has a hold of, `up` metres of the world off the ground.
+#[derive(Clone, Copy)]
+pub struct Held {
+    pub p: P,
+    pub up: f32,
+    pub big: bool,
 }
 /// A body that carries the bone emperor's strokes.
 #[derive(Clone)]
@@ -225,10 +236,11 @@ pub struct Stage {
     pub tolled: Vec<Tolled>,
     pub omens: Vec<Omen>,
     pub stances: Vec<Stance>,
+    pub coffins: Vec<Coffin>,
 }
 impl Stage {
     pub fn quiet(&self) -> bool {
-        self.omens.is_empty() && self.stances.is_empty()
+        self.omens.is_empty() && self.stances.is_empty() && self.coffins.is_empty()
     }
 }
 /// One of them during one step of a move: `was` and `t` are seconds of the clip.
@@ -319,11 +331,32 @@ impl State {
         let m = self.doom.minds.iter().find(|m| m.id == id);
         m.map_or(0., |m| (m.until.saturating_sub(self.step) as f32 * DT).min(1.))
     }
+    /// Whatever one of them counts: meals, lit facets, nails.
+    pub fn tally(&self, id: u32) -> u32 {
+        self.doom.minds.iter().find(|m| m.id == id).map_or(0, |m| m.count)
+    }
+    /// Those on her threads, or whom time has let go of in her dance.
+    fn holds(&self, r: &Rules, act: Stunt, picks: &[f32]) -> Vec<Held> {
+        if !matches!(act, Stunt::Puppets | Stunt::Banquet) {
+            return vec![];
+        }
+        let of = |id: &f32| {
+            let id = *id as u32;
+            if let Some(u) = self.units.iter().find(|u| u.id == id && u.alive()) {
+                return Some(Held { p: u.pos, up: u.lift.y(self.step), big: r.units[u.k].body > 1.2 });
+            }
+            let b = self.sites.iter().find(|b| b.id == id && b.hp > 0.)?;
+            Some(Held { p: b.p, up: 0., big: true })
+        };
+        picks.iter().filter_map(of).take(120).collect()
+    }
     pub(super) fn dooms(&self, r: &Rules, out: &mut Stage) {
         let lit = |p: P| self.visible(p);
         out.omens.clear();
         out.omens.extend(self.doom.omens.iter().filter(|o| lit(P(o.p[0] * o.k, o.p[2] * o.k))).cloned());
         out.stances.clear();
+        out.coffins.clear();
+        out.coffins.extend(self.doom.coffins.iter().filter(|c| lit(c.p)));
         out.tolled.clear();
         for (id, &(n, at)) in &self.doom.tolls {
             let age = self.seconds(at);
@@ -354,6 +387,9 @@ impl State {
                 count: m.map_or(0, |m| m.count),
                 raging: m.map_or(0., |m| m.until.saturating_sub(self.step) as f32 * DT),
                 picks: m.map_or(vec![], |m| m.picks.clone()),
+                aim: a.target,
+                gate: m.map_or(a.last, |m| m.gate),
+                held: m.map_or(vec![], |m| self.holds(r, c.key, &m.picks)),
             })
         }
     }
@@ -413,7 +449,8 @@ impl Sim {
         if let Some(w) = waking(a.form)
             && let Some(clip) = r.war.forms[a.form].clips.iter().position(|c| c.key == w.goes)
         {
-            self.begin_doom(r, a, clip)
+            self.begin_doom(r, a, clip);
+            self.s.emit(crate::events::Event::Warning)
         }
     }
     fn mind(&mut self, id: u32) -> Mind {

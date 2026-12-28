@@ -30,6 +30,8 @@ const ALIAS = {
   V12: 'pale-widow',
   M33: 'abyss-mother',
   R01: 'runaway-god',
+  N02: 'eclipsed-god',
+  V13: 'blood-ancestor',
   'visitor-chief0': 'C02',
   'visitor-chief1': 'C02',
   'visitor-chief2': 'C02',

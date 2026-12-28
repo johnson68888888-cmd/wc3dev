@@ -133,7 +133,7 @@ pub fn land(g: &mut Sim, q: &mut Turn, k: usize) {
 }
 /// One of two slashes. With a full stone the second is wider and heavier.
 fn slash(g: &mut Sim, q: &mut Turn, k: usize) {
-    let armed = k == 1 && q.m.count >= facets::FULL;
+    let armed = k == 1 && (q.m.count >= facets::FULL || g.lab.is_some());
     if armed {
         q.m.count = 0
     }

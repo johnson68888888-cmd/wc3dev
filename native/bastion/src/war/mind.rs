@@ -100,7 +100,7 @@ impl Sim {
             self.begin_doom(r, a, clip)
         } else {
             self.s.begin_rite(r, a, clip, n);
-            self.arm(r, a, clip, n)
+            self.charge(r, a, clip, n)
         }
     }
     pub fn decide(&mut self, r: &Rules, a: &mut Lord, u: &mut Body, n: usize) {

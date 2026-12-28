@@ -75,8 +75,9 @@ pub enum Fate {
     Erupts,
     Pierces,
     Forest,
-    /// The great cut lights a facet; the fin of glass of a full stone. A pair of wings throws, or all three call their blades home.
+    /// The great cut lights a facet; the shards of a slash, and the fin of glass of a full stone. A pair of wings throws, or all three call their blades home.
     Facet,
+    Shards,
     Sliver,
     Quills,
     /// Stretches of what runs along a strip.

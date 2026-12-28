@@ -169,7 +169,7 @@ pub fn upheave(s: &mut Storm, o: &Mark, a: f32) {
             s.sear(x, z, 1.5, 0.95, 0.9, 0.8)
         }
         let w = Curtain { x, z, rx: 0.7, rz: 1.9, yaw: o.yaw, high: 3. + 2.1 * f, out: 0.7, ..Curtain::default() };
-        s.corona(w, b, o.seed + i * 13)
+        s.blaze(w, b, o.seed + i * 13)
     }
     let (x, z) = from(o, 8.2, 2.5);
     s.sparkle([x, s.floor(x, z) + 5., z], a, Shower { hot: 0.5, ..shower(34, 20.) }, o.seed)
@@ -186,8 +186,8 @@ pub fn hammer(s: &mut Storm, o: &Mark, a: f32) {
     s.plates(x, z, 5.4 * k, a - 0.06, 15, 2.5 * k, o.seed + 90);
     let ring =
         |r: f32, high: f32, out: f32| Curtain { x, z, rx: r * k, rz: r * k, high: high * k, out, ..Curtain::default() };
-    s.corona(ring(1.9, 7.5, 1.8), a, o.seed);
-    s.corona(ring(4.6, 3., 3.), a - 0.07, o.seed + 5);
+    s.blaze(ring(1.9, 7.5, 1.8), a, o.seed);
+    s.blaze(ring(4.6, 3., 3.), a - 0.07, o.seed + 5);
     if a <= 0.4 {
         // The melt runs out along cracks from under the fists.
         for i in 0..7 {
@@ -372,7 +372,7 @@ pub fn noose(s: &mut Storm, o: &Mark, a: f32) {
         s.sear(cx, cz, 3.6, 1., 0.9, 0.9)
     }
     let w = Curtain { x: cx, z: cz, rx: 1.7, rz: 1.7, high: 7.5, out: 1.2, ..Curtain::default() };
-    s.corona(w, a - 0.03, o.seed);
+    s.blaze(w, a - 0.03, o.seed);
     s.hurl(cx, cz, 1.2, a, 18, 17., 1.9, o.seed);
     s.sparkle([cx, cy + 1.5, cz], a, Shower { up: 1.1, ..shower(30, 18.) }, o.seed);
     if a > 0.5 {

@@ -55,7 +55,7 @@ impl Storm {
         let way = unit(to);
         self.joint(k, p, way, unit([way[1], -way[0], 0.3]), long)
     }
-    fn splinters(&mut self, o: &Mark, up: f32, a: f32, n: i32, speed: f32, long: f32) {
+    fn joints(&mut self, o: &Mark, up: f32, a: f32, n: i32, speed: f32, long: f32) {
         if a <= 0. || a > 1.5 {
             return;
         }
@@ -152,7 +152,7 @@ pub fn prick(s: &mut Storm, o: &Mark, a: f32) {
     }
 }
 pub fn tolled(s: &mut Storm, o: &Mark, a: f32) {
-    s.splinters(o, 1.4, a, 16, 9., 0.95);
+    s.joints(o, 1.4, a, 16, 9., 0.95);
     if a > 1.2 {
         return;
     }
@@ -250,7 +250,7 @@ pub fn caged(s: &mut Storm, o: &Mark, now: f32) {
     }
     clench(s, o, a - cage::SHUTS);
     cage_fire(s, o, a);
-    s.splinters(o, 4., a - cage::LASTS, 22, 17., 1.7)
+    s.joints(o, 4., a - cage::LASTS, 22, 17., 1.7)
 }
 /// Finger `i` of the fist, `a` seconds into the move, which was broken off `broke` seconds ago if it was.
 fn claw(s: &mut Storm, o: &Mark, i: i32, root: f32, a: f32, broke: Option<f32>) {
@@ -282,7 +282,7 @@ fn clench(s: &mut Storm, o: &Mark, b: f32) {
         return;
     }
     let [x, y, z] = o.p;
-    s.splinters(o, 3., b, 12, 10., 1.2);
+    s.joints(o, 3., b, 12, 10., 1.2);
     s.dust_wall(x, z, 4., 5., b, 20, 0.9, o.seed);
     s.plates(x, z, 2.6, b, 12, 1.7, o.seed + 60);
     for i in 0..6 {
@@ -346,7 +346,7 @@ pub fn knelled(s: &mut Storm, o: &Mark, a: f32) {
             s.crust_cold(x, z, (-fx * side).atan2(fz * side), b, 1.4 + dice(j, 1), j, 0.7)
         }
     }
-    s.splinters(&o.at([at[0], o.p[1], at[1]]), 5., a, 14, 13., 1.1);
+    s.joints(&o.at([at[0], o.p[1], at[1]]), 5., a, 14, 13., 1.1);
     s.hurl(at[0], at[1], 1., a, 12, 11., 1.2, o.seed)
 }
 /// Out from between his palms the toll goes over the field: fire on its crest, the ground lifted under it.
