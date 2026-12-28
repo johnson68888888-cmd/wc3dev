@@ -64,6 +64,7 @@ pub fn leaf(s: &mut Storm, n: &Mark, a: f32) {
         let out = side * (turn.cos() * far - page::WIDE / 2.);
         let p = n.ahead(s, (d2 - 0.5) * page::LONG, out, (turn.sin() * far - 9. * t * t).max(0.05));
         let w = 0.18 + 0.4 * d1 * d2;
+        s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
         s.rubble(Relic::Rock, p, [w, w * 0.7, w], d1 * 9. + a * 4., a * 5., k as f32, 0.)
     }
     // The crease it turns about.

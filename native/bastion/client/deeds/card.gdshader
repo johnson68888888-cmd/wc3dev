@@ -59,7 +59,9 @@ void fragment(){
   ALPHA=a;
  }else if(kind==4){
   float d=length(p);
-  ALBEDO=tint.rgb*(pow(max(1.-d,0.),2.2+broad)*mix(1.,.62,broad)+ebb(.42,0.,d)*mix(1.,.16,broad));
+  // Small ones are a hot point in a breath of colour, not a ball.
+  float point=pow(max(1.-d,0.),5.)*.9+ebb(.17,.02,d)*1.7;
+  ALBEDO=tint.rgb*mix(point,pow(max(1.-d,0.),3.2)*.62+ebb(.42,0.,d)*.16,broad);
   ALPHA=0.;
  }else if(kind==5){
   float flow=uv.y*2.1-clock*1.7;

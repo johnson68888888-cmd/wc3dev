@@ -67,8 +67,12 @@ void fragment(){
   float r=length(p);
   float n=swell(vec3(p/max(r,.0001)*2.6,seed+u));
   float gap=r-.86+n*.07;
-  float front=ebb(.07,0.,abs(gap))+smoothstep(-.5,0.,gap)*ebb(.02,0.,gap)*.28*(n*.6+.7);
-  ALBEDO=tint.rgb*front*pow(1.-u,1.6);
+  // Air driven outwards: torn into gusts with streaks behind them, never a closed hoop.
+  vec2 way=p/max(r,.0001);
+  float gust=smoothstep(-.12,.5,swell(vec3(way*1.9,seed*1.7))+.45*swell(vec3(way*5.3,seed+u*2.)));
+  float streak=pow(max(.5+.75*swell(vec3(way*21.,r*2.6-u*3.+seed)),0.),2.5);
+  float front=ebb(.045,0.,abs(gap))*.55*(.35+streak)+smoothstep(-.6,0.,gap)*ebb(.02,0.,gap)*streak*.6;
+  ALBEDO=tint.rgb*front*gust*pow(1.-u,1.6);
   ALPHA=0.;
  }
 }

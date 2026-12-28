@@ -212,6 +212,7 @@ pub fn well(s: &mut Storm, n: &Mark, a: f32) {
         let u = (a * 2.2 + dice(k + n.seed, 471)).fract();
         let turn = dice(k + n.seed, 472) * TAU + u * 2.;
         let p = round(n.p, turn, n.size * (1. - u), 0.2 + u);
+        s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
         s.rubble(Relic::Rock, p, [0.24, 0.2, 0.3], turn, a * 9., 0., 0.4)
     }
 }

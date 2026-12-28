@@ -14,6 +14,7 @@ pub fn rubble(s: &mut Storm, p: P3, seed: i32, n: i32, fast: f32, size: f32, a: 
         let w = size * (0.4 + 0.9 * d4) * (1. - eased(a, 1.5, 2.));
         let q = kit::round(p, d1 * TAU, v * t, 0.);
         let at = [q[0], s.floor(q[0], q[2]) + 0.05 + up * t - 10. * t * t, q[2]];
+        s.from(p[0], p[2], k + seed);
         s.rubble(Relic::Rock, at, [w, w * 0.7, w * 0.9], d1 * TAU, t * 7., k as f32, heat * (1. - a * 0.6))
     }
 }

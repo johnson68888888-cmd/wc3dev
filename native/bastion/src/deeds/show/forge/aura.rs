@@ -198,6 +198,7 @@ fn steps(s: &mut Storm) {
             let h = 2.4 * a * (1. + dice(f.seed + k, 2)) - 7. * a * a;
             if h > 0. {
                 let p = [f.x + c * r * 1.2, y + h, f.z + d * r * 1.2];
+                s.from(f.x, f.z, f.seed + k);
                 s.rubble(Relic::Rock, p, [0.12, 0.1, 0.13], k as f32, a * 9., a * 6., 0.)
             }
         }

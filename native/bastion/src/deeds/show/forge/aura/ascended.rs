@@ -77,13 +77,14 @@ fn dive(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         let u = way(t, 0.9, w.strike);
         let y = s.floor(x, z);
         s.glow([x, y + 0.4, z], 3. + 6. * u, SOLAR, 0.5 * u * u);
-        s.lay(Sheet::Glass, x, z, 1.5 + 7. * u, 0.25 + 0.5 * u * u, [0.85 * way(t, 0.9, 1.3), 0., 0.]);
+        s.lay(Sheet::Glass, x, z, 1.5 + 7. * u, 0.25 + 0.5 * u * u, [0.85 * way(t, 0.9, 1.3), 1., 0.]);
         for i in 0..26 {
             let f = i as f32;
             let far = 10. * dice(i, 1).sqrt();
             let (gx, gz) = (x + (f * 2.4).cos() * far, z + (f * 2.4).sin() * far);
             let hop = u * (0.5 + 1.6 * dice(i, 2)) * (s.time * (9. + 5. * dice(i, 3)) + f).sin().abs();
             let big = 0.14 + 0.22 * dice(i, 4);
+            s.from(gx, gz, i);
             s.rubble(Relic::Rock, [gx, s.floor(gx, gz) + hop, gz], [big; 3], f, hop * 2., f, 0.)
         }
         felt.shake([x, y, z], 0.02 * u * u)
@@ -259,6 +260,7 @@ fn grind(s: &mut Storm, b: &Wearer, x: f32, z: f32, u: f32) {
             s.glow(p, 0.5 + 0.8 * dice(i, 6), SOLAR, 2. * (1. - v))
         } else {
             let big = 0.3 + 0.8 * dice(i, 7).powi(2);
+            s.from(x, z, i);
             s.rubble(Relic::Rock, p, [big, big * 0.7, big], i as f32 + a * 9., a * 7., i as f32, 1. - v)
         }
     }

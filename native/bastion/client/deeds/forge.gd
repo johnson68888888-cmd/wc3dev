@@ -2,20 +2,23 @@
 extends "res://deeds/canvas.gd"
 const CARD=preload("res://deeds/card.gdshader")
 const FORCE=preload("res://deeds/force.gdshader")
+const Torn=preload("res://deeds/torn.gd")
 # Picture, what of it burns, between which values, in what light, and how much gathers at the outline.
 const RELICS=[
  ["judgeFeather",Vector3(1,0,-1),Vector2(.08,.4),Vector3(2.6,1.5,.35),.5],
  ["starCrystal",Vector3(0,-1,1),Vector2(.02,.3),Vector3(1.5,.35,2.6),.5],
  ["starCore",Vector3(0,-1,1),Vector2(.05,.3),Vector3(2,.4,2.9),.35],
  ["tornBoulder",Vector3(1,0,-1),Vector2(.14,.42),Vector3(3,.95,.12),0.],
- ["iceSpire",Vector3.ZERO,Vector2.ZERO,Vector3(2.6,.7,.08),0.],
+ ["fang"],
  ["voltSpire",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.5,1.5,3.2),.2],
  ["wingBlade",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.4,3),.08],
  ["cannonRing",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.5,3.2),.03],
  ["verdictBlade",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.8,1.4,2.6),.05],
- ["crustSlab",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.2,2.6),0.],
- ["crustBlock",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.8,1.8,3.8),0.],
+ ["slab"],
+ ["block"],
 ]
+# Ground torn up: how thick for its width and how far it narrows downwards. A fang is one splinter of rock.
+const BROKEN={"fang":[],"slab":[.3,.14],"block":[.6,.42]}
 const SPELL=preload("res://deeds/spell.gdshader")
 const FLAMES=preload("res://fire/cluster.gdshader")
 const Hearth=preload("res://fire/hearth.gd")
@@ -79,6 +82,7 @@ func build()->void:
   f.mesh=plane
   f.material_override=ink(HEAVEN,FLOORS[i][1])
   f.material_override.set_shader_parameter("kind",i)
+  f.material_override.set_shader_parameter("cliff",world.tex("cliff"))
   place(f)
   floors.append(f)
  var globe:=SphereMesh.new()
@@ -90,22 +94,18 @@ func build()->void:
  star.mesh=globe
  star.material_override=ink(preload("res://deeds/star.gdshader"),7)
  place(star)
- for key in ["schist","basalt"]:
-  var m:=ShaderMaterial.new()
-  m.shader=preload("res://deeds/rubble.gdshader")
-  m.set_shader_parameter("paint",world.picture(key))
-  m.set_shader_parameter("slab",key=="basalt")
-  layer(world.mesh_for(key),m,true)
+ layer(Torn.ball(18,10),Torn.chunk(world,false,.5),true)
+ layer(Torn.tile(),Torn.slab(world,false,.24,.2,Vector2(1.,.8)),true)
  for row in RELICS:
+  if BROKEN.has(row[0]):
+   var cut:Array=BROKEN[row[0]]
+   if cut.is_empty():layer(Torn.ball(24,14),Torn.chunk(world,true,.8),true)
+   else:layer(Torn.tile(),Torn.slab(world,true,cut[0],cut[1],Vector2.ONE),true)
+   continue
   var m:=ShaderMaterial.new()
   m.shader=preload("res://deeds/relic.gdshader")
-  var file:String="crustSlab" if row[0]=="crustBlock" else row[0]
-  m.set_shader_parameter("paint",world.picture(file))
-  if row[0]=="crustSlab":m.set_shader_parameter("tone",Vector3(2.5,2.15,1.8))
-  if row[0]=="crustBlock":m.set_shader_parameter("tone",Vector3(2.1,1.85,1.6))
-  if file=="crustSlab":m.set_shader_parameter("lift",Vector3(.02,.016,.012))
-  m.set_shader_parameter("fang",row[0]=="iceSpire")
-  if row[0]!="iceSpire":m.set_shader_parameter("bump",world.picture(file+"-normal"))
+  m.set_shader_parameter("paint",world.picture(row[0]))
+  m.set_shader_parameter("bump",world.picture(row[0]+"-normal"))
   m.set_shader_parameter("burns",row[1])
   m.set_shader_parameter("between",row[2])
   m.set_shader_parameter("light",row[3])
@@ -486,6 +486,7 @@ func present(back:float,dt:float)->void:
    shown=false
   return
  if not ready_:build()
+ Torn.borrow(world)
  shown=true
  great.show()
  tick(back)

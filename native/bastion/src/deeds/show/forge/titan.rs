@@ -14,6 +14,7 @@ fn tooth(s: &mut Storm, x: f32, z: f32, turn: f32, a: f32, high: f32, seed: i32)
     let dir = [turn.cos() * lean, 1., turn.sin() * lean];
     let y = s.floor(x, z) + high * (0.82 * up - 0.5) - sink;
     let wide = high * (0.72 + 0.22 * dice(seed, 2));
+    s.from(x, z, seed);
     s.put(Relic::Fang, [x, y, z], dir, seed as f32 * 1.7, high, wide, 1.7 * (-a * 1.3).exp())
 }
 /// Cracks that run out from the middle and hold melt.
