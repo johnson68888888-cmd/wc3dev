@@ -126,7 +126,8 @@ func launch(preset:int)->void:
   await shot("columns")
   await target()
  action("speed4")
- action("pause")
+ # A right-click order has already started a paused battle.
+ if game.paused:action("pause")
  await wait_for(func():return game.s.step>=100,"active match")
  action("pause")
  await wait_for(settled,"quiescent")

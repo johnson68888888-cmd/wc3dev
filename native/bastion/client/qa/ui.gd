@@ -380,7 +380,7 @@ func run(host,path:String)->void:
    await get_tree().create_timer(3.6).timeout
    game.set_pause(true)
    if key=="barracks":
-    game.controls.action("tab1")
+    game.order({"op":"pick","id":int(game.s.sites.filter(func(b):return b.k==k).back().id)})
     await frames(4)
     action("train"+str(Ids.unit("ranger-unit")))
     await frames(10)

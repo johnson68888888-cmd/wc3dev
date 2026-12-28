@@ -272,7 +272,7 @@ func ordered(data:Dictionary)->void:
  match data.op:
   "select","drag","squad","idle":
    if not data.get("store",false):asked="select"
-  "move":say("attack" if data.kind=="assault" else "order")
+  "move":say("attack" if data.get("kind")=="assault" else "order")
   "attack":say("attack")
   "stop","hold":say("hold")
 

@@ -82,6 +82,8 @@ func run(host,path:String)->void:
  if game.s.sites.size()==2:
   sim.advance(242)
   game.refresh(true)
+  # The page shows the building once it is clicked, as after any placement.
+  click(w.pixel(Vector2(6.,1.),1.))
   await frames()
   action("train"+str(Ids.unit("ranger-unit")))
   await frames()
@@ -152,6 +154,9 @@ func run(host,path:String)->void:
 func heroes()->void:
  game.menu()
  await frames()
+ # The newest save is offered beside the launch button.
+ action("new")
+ await frames(4)
  action("load")
  await frames(8)
  check(game.mode=="battle" and game.s.step==247 and game.s.sites.size()==2,"continue from menu")

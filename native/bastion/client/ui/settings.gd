@@ -5,7 +5,7 @@ const Keys=preload("res://ui/prefs.gd").KEYS
 const SHEET=Vector2(983,667)
 const TABS=[["gfx","画面"],["ui","界面"],["sound","声音"],["control","操控"],["keys","按键"],["game","游戏"],["help","操作说明"],["rules","机制说明"]]
 # Which settings each page owns, for the reset button.
-const PAGES={"gfx":["gfx","palette","weather","shake"],"ui":["uiScale","hpBars","lootMin"],
+const PAGES={"gfx":["gfx","palette","weather","shake"],"ui":["uiScale","hpBars","lootMin","dmgText","critText"],
  "sound":["volMaster","volFx","volAmbient","volMusic"],"control":["camSpeed","camMax","camDefault","mouseSens","lockMouse"],
  "keys":[],"game":["pauseOnBlur","salvage"]}
 const PACE=["0.5×","0.75×","1×","1.5×","2×"]
@@ -81,12 +81,6 @@ func note(id:String,box:Rect2,help:=[])->void:
  var real:=Rect2((box.position+at)*fitted,box.size*fitted)
  buttons.append([real,id])
  if box.has_point(pointer):tip=[real,help] if not help.is_empty() else []
-
-# The action behind the nth cell of the command card, whatever page it shows.
-func cell_action(i:int)->String:
- var f:=bar_fit()
- var corner:=Vector2((span.x/f-1600.)*.5,span.y/f-900.).round()
- return hit((cell(i).get_center()+corner)*f)
 
 # ---- Parts of a sheet.
 func ink_plate(box:Rect2)->void:
@@ -256,6 +250,8 @@ func ui_page()->void:
  group("战场显示")
  pick_row("hpBars","血条","",["受伤才显示","总是显示","只显示英雄"])
  pick_row("lootMin","掉落显示","低于所选品质的掉落完全隐藏：光柱、宝石和名字都不显示，也点不到；按住 Alt 临时全部显示",["全部","绿+","蓝+","紫+","橙"])
+ pref_row("dmgText","普通伤害数字","战场显示白字伤害与闪避飘字")
+ pref_row("critText","暴击伤害数字","高亮放大显示红色暴击数字")
 
 func sound_page()->void:
  group("音量")

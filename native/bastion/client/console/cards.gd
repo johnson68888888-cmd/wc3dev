@@ -113,6 +113,7 @@ func troop_card(u:Dictionary)->void:
  var a:Dictionary=u.stat
  var b:Dictionary=u.base
  big_portrait(false,k)
+ live_portrait(k,Rect2(341,650,140,140))
  medals(Rect2(341,650,140,140),int(u.rank))
  note("locate",Rect2(341,650,140,140),[{"t":d.name,"foot":"点击定位"}])
  heading(d.name,rank_title(u))
@@ -411,6 +412,7 @@ func enemy_card(u:Dictionary)->void:
  var side:="灾厄" if leader else ("营地守军" if u.camp else "尸潮")
  if state.company.multiple and state.company.flags[u.seat].city:side="敌方部队" if u.hostile else "友方部队"
  big_portrait(false,u.k)
+ live_portrait(u.k,Rect2(341,650,140,140))
  note("inspect_center",Rect2(341,650,140,140),[{"t":d.name,"foot":"点击定位"}])
  heading(d.name.get_slice("·",d.name.count("·")),side,EMBER if u.hostile else BLUE)
  hp_row(u.hp,u.max,0.,{},FOE if u.hostile else MANA)

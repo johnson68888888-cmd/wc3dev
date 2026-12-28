@@ -1,9 +1,12 @@
 # Flat things over the battlefield that change with every picture: numbers over struck bodies, the selection box, the note
 # beside a building in hand and the follow badge. On a layer of their own, so the panels keep their picture.
 extends Control
+const Prefs=preload("res://ui/prefs.gd")
 const Ids=preload("res://identity.gd")
 const MOST=48
 const RISE=1.4
+# Camera distance up to which numbers keep their full size.
+const NEAR=50.
 # Ordinary, critical, dodged, upgraded.
 const LIFE=[.8,1.2,.8,2.]
 const POP=[0.,.25,0.,.35]
@@ -43,6 +46,7 @@ func label(key:int,kind:int,p:Vector3,value:float,share:float,words:String,ink:C
 
 func strike(wounds:Array)->void:
  for w in wounds:
+  if not Prefs.of("critText" if w[5] and w[6]>=0 else "dmgText"):continue
   var at:=Vector2(w[1],w[2])
   if w[6]<0:
    label(0,2,Vector3(at.x,world.elevation(at)+1.9,at.y),0.,0.,"闪避",ui.DIM)
@@ -117,7 +121,7 @@ func number(l:Dictionary)->void:
  if world.cam.is_position_behind(p):return
  var fade:float=1.-pow(l.age/l.life,2.)
  var k:int=l.slot%5
- var at:Vector2=world.cam.unproject_position(p)+Vector2((k+1 if k%2==1 else -k)*.5*18.3,-floorf(l.slot/5.)*13.3)
+ var at:Vector2=world.cam.unproject_position(p)+Vector2((k+1 if k%2==1 else -k)*.5*18.3,-floorf(l.slot/5.)*13.3)*clampf(NEAR/world.zoom,.5,1.)
  if at.x<-40. or at.x>size.x+40. or at.y<-20. or at.y>size.y:return
  var tall:=10.8
  var s:String=l.words
@@ -131,6 +135,8 @@ func number(l:Dictionary)->void:
  elif l.kind==3:tall=18.3
  var pop:float=POP[l.kind]
  var big:=lerpf(1.8,1.,1.-pow(1.-l.age/pop,2.)) if l.age<pop else 1.
+ # Seen from high up the numbers shrink with the bodies, or a big battle vanishes behind them.
+ if l.kind<3:big*=clampf(NEAR/world.zoom,.5,1.)
  var wide:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall)).x
  draw_set_transform(at,0.,Vector2.ONE*big)
  var foot:=Vector2(-wide*.5,0.)
