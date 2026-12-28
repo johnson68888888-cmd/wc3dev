@@ -84,6 +84,12 @@ impl Lab {
         self.spent
     }
 }
+/// Whether the move is a blow of the tail.
+fn lashes(r: &Rules, show: &Exhibit) -> bool {
+    let form = show.unit.and_then(|k| UnitKind::LORDS.iter().position(|l| l.index() == k)).map(|i| &r.war.forms[i]);
+    let clip = form.and_then(|f| f.clips.get((show.slot + war::BASIC).checked_sub(1)?));
+    show.slot > 1 && clip.is_some_and(|c| c.key == crate::deeds::doom::Stunt::Sweep)
+}
 impl Sim {
     /// One body alone shows what it can. A duel goes by the rules of the game.
     pub fn staged(&self) -> bool {
@@ -243,6 +249,11 @@ impl Sim {
                     && form.clips.get(slot + crate::war::BASIC - 1).is_some_and(|c| {
                         matches!(c.key, crate::deeds::doom::Stunt::Overload | crate::deeds::doom::Stunt::Swap)
                     });
+                // Her jaws are short.
+                let jaws = slot == 0 && form.clips.iter().any(|c| c.key == crate::deeds::doom::Stunt::Bite);
+                if show.play == Play::Cast && (jaws || lashes(r, &show)) {
+                    return 6. * form.scale;
+                }
                 return if show.play == Play::Cast && !round {
                     (9.5 * form.scale).max(form.reach + 4.)
                 } else {
@@ -271,7 +282,13 @@ impl Sim {
                 return f.blow.range * 0.85;
             }
             if d.wild.active() {
-                return if show.play == Play::Cast { 9. } else { d.body + 1.3 };
+                // The stag's thorns bloom round himself.
+                let round = d.wild == crate::wild::Aspect::Stag && show.slot == 1;
+                return match show.play {
+                    Play::Cast if round => 5.,
+                    Play::Cast => 9.,
+                    _ => d.body + 1.3,
+                };
             }
             return if is_hero(k) && show.play == Play::Cast {
                 4.5
@@ -349,7 +366,11 @@ impl Sim {
                 let x = math::floor(side) * if j % 2 == 0 { 1. } else { -1. } * 1.25;
                 let p = HOME.offset(x + row as f32 * 0.3, off + row as f32 * 1.35);
                 let wide = chosen.map_or(1., |k| (size(k) * 1.9).max(1.));
-                let p = HOME.offset((p.0 - HOME.0) * wide, off + row as f32 * 1.35 * wide);
+                let mut p = HOME.offset((p.0 - HOME.0) * wide, off + row as f32 * 1.35 * wide);
+                // A tail finds only those behind it.
+                if row > 0 && show.play == Play::Cast && lashes(r, &show) {
+                    p = HOME.offset(p.0 - HOME.0, -off - (row - 1) as f32 * 1.35)
+                }
                 let k = chosen.unwrap_or(if j == 5 { UnitKind::FATTY } else { UnitKind::WALKERS[j % 2] });
                 self.s.spawn(r, self.s.raider(), k, p, false);
                 let u = self.s.units.last_mut().unwrap();

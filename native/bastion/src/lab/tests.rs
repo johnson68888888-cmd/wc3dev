@@ -70,3 +70,56 @@ fn the_fallen_stay_down() {
     assert!(!g.s.units.iter().any(|u| u.alive()));
     assert_eq!(g.lab.as_ref().unwrap().subject, id);
 }
+/// Whether anybody who stands there as a target is hurt, struck down or gone within `seconds`.
+fn harms(r: &Rules, g: &mut Sim, k: usize, slot: i64, seconds: f32) -> bool {
+    let play = if slot < 0 { Play::Attack } else { Play::Cast };
+    let show = Exhibit { unit: Some(k), play, slot: slot.max(0) as usize, once: true, ..Exhibit::default() };
+    g.exhibit(r, show).unwrap();
+    let marks: Vec<u32> = g.lab.as_ref().unwrap().dummies.iter().map(|d| d.0).collect();
+    (0..ticks(seconds)).any(|_| {
+        g.step(r);
+        let whole = |id: &u32| g.s.units.iter().any(|u| u.id == *id && u.alive() && u.hp >= u.max);
+        !marks.iter().all(whole)
+    })
+}
+/// Moves that hurt nobody by themselves: awakenings, shields, songs, chores, calls and gathering strength.
+const GENTLE: [&str; 24] = [
+    "武器觉醒",
+    "盾墙",
+    "不屈",
+    "疾风步",
+    "瘟疫咆哮",
+    "唤起近卫",
+    "猎嚎",
+    "施工",
+    "装卸",
+    "负重移动",
+    "张望",
+    "潜行",
+    "号令",
+    "回防",
+    "饥渊",
+    "觉醒",
+    "深海御幕",
+    "回生潮",
+    "沉肩扛线",
+    "晨祷",
+    "星律截断",
+    "万象归阵",
+    "秘法修女",
+    "圣歌",
+];
+#[test]
+fn every_blow_reaches_its_targets() {
+    let (r, mut g) = setup();
+    let mut idle = vec![];
+    for (name, k, slot) in listed(&r) {
+        if GENTLE.iter().any(|m| name.ends_with(&format!("\"{m}\""))) {
+            continue;
+        }
+        if !harms(&r, &mut g, k, slot, 11.) {
+            idle.push(name)
+        }
+    }
+    assert!(idle.is_empty(), "{}", idle.join("\n"));
+}

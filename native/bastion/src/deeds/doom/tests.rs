@@ -27,7 +27,7 @@ fn plays(k: UnitKind, act: Stunt, seconds: f32) -> (BTreeSet<Sign>, u32) {
 #[test]
 fn every_move_of_the_matriarch_shows_and_strikes() {
     for (act, signs, strikes) in [
-        (Stunt::Sweep, vec![Sign::Lash], false),
+        (Stunt::Sweep, vec![Sign::Lash], true),
         (Stunt::Spit, vec![Sign::Glob, Sign::Pool], true),
         (Stunt::Siphon, vec![Sign::Draught, Sign::Chomp], true),
         (Stunt::Dive, vec![Sign::Plunge, Sign::Ridge, Sign::Breach, Sign::Fall], true),
