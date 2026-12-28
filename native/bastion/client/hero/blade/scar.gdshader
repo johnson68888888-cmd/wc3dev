@@ -15,7 +15,7 @@ void vertex(){
  VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.04-MODEL_MATRIX[3].y;
 }
 void fragment(){
- float u=UV.x,w=abs(UV.y*2.-1.);
+ float u=clamp(UV.x,0.,1.),w=abs(UV.y*2.-1.);
  float x=u*fx.w;
  float n=surf(vec2(x*2.1+fx.z,UV.y*1.4));
  float m=cloud(vec2(x*9.,UV.y*6.+fx.z));

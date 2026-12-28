@@ -47,7 +47,7 @@ void vertex(){
  k=fx.w;
 }
 void fragment(){
- float u=UV.x,v=UV.y;
+ float u=clamp(UV.x,0.,1.),v=clamp(UV.y,0.,1.);
  vec2 p=vec2(way.x*2.546,way.y*15.);
  float n=cloud(p*vec2(1.,.55));
  float m=cloud(p*vec2(3.,2.6)+n*1.7);

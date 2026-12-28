@@ -7,7 +7,7 @@ const UP=Vector3.UP
 const SUN=Impact.SUN
 const DUSTY=6
 const EMBER=Color(1.5,.4,.11)
-const CRIMSON=Color(1.35,.13,.07)
+const CRIMSON=Color(1.2,.07,.03)
 const GILT=Color(1.6,.62,.15)
 const WIND=Color(.5,.66,.72)
 const EARTH=Color(.34,.255,.17)
@@ -238,7 +238,7 @@ static func vanish(b,at:Vector3,p:Vector3,r:float,t:float)->void:
  var out:=1.-pow(1.-u,3.)
  for i in 3:
   var v:Vector4=b.randoms[(b.salt+i*13)%b.randoms.size()]
-  gust(b,p+UP*(.45+.35*i),lerpf(.8,r,out)*(.86+.14*v.z),yaw+TAU*i/3.+1.7*out,.86,r*(.2+.12*out),t,(1.-u)*1.15,WIND,.7,b.salt+i*5,-.1-.08*i)
+  gust(b,p+UP*(.45+.35*i),lerpf(.8,r,out)*(.86+.14*v.z),yaw+TAU*i/3.+1.7*out,.86,r*(.14+.1*out),t,(1.-u)*1.15,WIND,.7,b.salt+i*5,-.1-.08*i)
  # A thin spiral climbs him and closes over his head.
  for i in 6:
   var a:=t-.035*i
@@ -258,11 +258,11 @@ static func ambush(b,q:Vector3,r:float,t:float)->void:
  var u:=clampf(t/.46,0.,1.)
  var out:=1.-pow(1.-u,3.)
  if u<1.:
-  gust(b,q-way*r*.5+UP*1.05,r*(.62+.3*out),yaw+.3-.5*out,1.2,r*.27,t,(1.-u)*1.45,GILT,1.,b.salt,.05,.4)
-  gust(b,q-way*r*.5+UP*.85,r*(.56+.34*out),yaw-.2+.4*out,1.,r*.2,t,(1.-u)*1.1,CRIMSON,1.,b.salt+8,0.,-.3)
+  gust(b,q-way*r*.5+UP*1.05,r*(.62+.3*out),yaw+.3-.5*out,1.2,r*.2,t,(1.-u)*1.45,GILT,1.,b.salt,.05,.4)
+  gust(b,q-way*r*.5+UP*.85,r*(.56+.34*out),yaw-.2+.4*out,1.,r*.15,t,(1.-u)*1.1,CRIMSON,1.,b.salt+8,0.,-.3)
   for i in 4:
    var v:Vector4=b.randoms[(b.salt+i*11)%b.randoms.size()]
-   gust(b,q+UP*(.4+.4*v.w),r*lerpf(.3,1.,out)*(.88+.12*v.z),yaw+TAU*i/4.+1.5*out,.6,r*(.2+.12*out),t,(1.-u),WIND,.65,b.salt+i*7,-.14)
+   gust(b,q+UP*(.4+.4*v.w),r*lerpf(.3,1.,out)*(.88+.12*v.z),yaw+TAU*i/4.+1.5*out,.6,r*(.13+.09*out),t,(1.-u)*.8,WIND,.65,b.salt+i*7,-.14)
  var side:=way.cross(UP)
  scar(b,b.on_ground(q-way*.8-side*.9),b.on_ground(q+way*1.1+side*.9),.24,t,1.1,1.,b.salt)
  dust(b,q,r,t,.7,b.salt)
@@ -285,7 +285,7 @@ static func thrown(b,p:Vector3,q:Vector3,r:float,t:float,life:float)->void:
  for i in 3:
   var f:=fly-.13*i
   if f<0.:continue
-  gust(b,p.lerp(q,f)-way*r*.8+UP*(1.-.1*i),r*(.95-.1*i),yaw,.95-.12*i,r*.42,t,k*[1.25,.7,.4][i],WIND if i else GILT,.9,b.salt+i*5,0.,.7 if b.salt%2 else -.7)
+  gust(b,p.lerp(q,f)-way*r*.8+UP*(1.-.1*i),r*(.95-.1*i),yaw,.95-.12*i,r*.3,t,k*[1.25,.7,.4][i],WIND if i else GILT,.9,b.salt+i*5,0.,.7 if b.salt%2 else -.7)
  Impact.spray(b,q+UP*.8,r*.7,r*.45,t-life*.45,SUN,.34,b.salt)
 
 ## A cut so hard that it goes on through the struck one.
@@ -296,7 +296,7 @@ static func wave(b,at:Vector3,q:Vector3,r:float,t:float)->void:
  var u:=clampf(t/.38,0.,1.)
  var out:=1.-pow(1.-u,2.4)
  if u<1.:
-  gust(b,q-way*r*.75+UP*.95,r*lerpf(.7,1.7,out),yaw,.6,r*.34,t,(1.-u)*1.4,CRIMSON,1.,b.salt,0.,.16 if b.salt%2 else -.16)
+  gust(b,q-way*r*.75+UP*.95,r*lerpf(.7,1.7,out),yaw,.6,r*.25,t,(1.-u)*1.4,CRIMSON,1.,b.salt,0.,.16 if b.salt%2 else -.16)
   gust(b,q-way*r*.75+UP*.8,r*lerpf(.6,1.45,out),yaw,.5,r*.22,t,(1.-u)*.9,GILT,1.,b.salt+4,0.,.1)
  Impact.spray(b,q+UP*.7,r*.6,r*.35,t,SUN,.42,b.salt)
  for i in 3:gust(b,q-way*r*.75+UP*.1,r*lerpf(.7,1.6,out),yaw+(i-1)*.4,.24,r*.26,t,.7*fade(t,.15,.55),EARTH,0.,b.salt+i,-.1)
@@ -311,8 +311,8 @@ static func front(b,p:Vector3,q:Vector3,start:float,t:float)->void:
  var yaw:=atan2(way.x,way.z)
  var k:=smoothstep(-.01,.03,t)*fade(t,land*.6,land+.26)
  var grow:=minf(1.,.4+t*6.)
- gust(b,p+UP*.85,reach,yaw,half*1.08,1.35*grow,t,k*1.5,CRIMSON,1.,b.salt,0.,.06)
- gust(b,p+UP*.62,reach*.84,yaw,half*.86,.9*grow,t,k*.85,EMBER,.9,b.salt+5,0.,-.05)
+ gust(b,p+UP*.85,reach,yaw,half*1.08,.95*grow,t,k*1.5,CRIMSON,1.,b.salt,0.,.06)
+ gust(b,p+UP*.62,reach*.84,yaw,half*.86,.6*grow,t,k*.85,EMBER,.9,b.salt+5,0.,-.05)
  for i in 5:
   var turn:=yaw+(i-2)*half*.4
   var rim:Vector3=b.on_ground(p+Basis(UP,turn)*Vector3(0.,0.,a.r*.95))

@@ -40,8 +40,8 @@ func run(host,path:String)->void:
   game.order({"op":"cast","slot":int(slot),"p":goal})
   if not list("walk",[]).is_empty():
    game.sim.advance(8)
-   var troop:=PackedInt32Array([int(game.s.leader.id)])
-   check(game.order({"op":"order","ids":troop,"mode":"move","p":[game.s.leader.x-9.,game.s.leader.z+6.],"add":false}),"walk")
+   var troop:=[int(game.s.leader.id)]
+   check(game.order({"op":"move","units":troop,"p":[game.s.leader.x-9.,game.s.leader.z+6.]}),"walk")
   await series("cast"+str(slot),beats)
  for row in list("effects",[]):
   var part:Array=Array(str(row).split(":"))

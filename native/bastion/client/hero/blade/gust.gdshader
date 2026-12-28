@@ -26,7 +26,9 @@ void vertex(){
  clear=smoothstep(.0,.22,at.y-ground);
 }
 void fragment(){
- float s=UV.x*2.-1.,v=UV.y;
+ // At the pinched tips the slivers extrapolate far past the sheet, and exp() would run to infinity there.
+ vec2 uv=clamp(UV,0.,1.);
+ float s=uv.x*2.-1.,v=uv.y;
  float t=fx.y;
  vec2 p=vec2(s*fx.x*3.1-t*4.6+fx.z*1.7,v*7.);
  float n=cloud(p*vec2(1.,.62));
@@ -36,14 +38,14 @@ void fragment(){
  float age=1.-fx.w;
  // Threads run with the motion. Between them the air is open, more so towards the tail and with age.
  float comb=cloud(vec2(s*fx.x*1.1-t*3.+fx.z*3.1,v*19.+n*.12));
- float left=smoothstep(.0,.16,torn*.62+mix(torn,comb,unit(.25+heat*2.))*.5+.1-.62*v-.52*age-.3*smoothstep(.3,-1.,s));
+ float left=smoothstep(.0,.16,torn*.62+mix(torn,comb,unit(.25+heat*2.))*.5+.1-mix(.62,.95,heat)*v-.52*age-.3*smoothstep(.3,-1.,s));
  float ends=smoothstep(-1.,-.55,s)*(1.-smoothstep(.9,1.,s));
  float hair=exp(-v*mix(38.,15.,age))*unit(1.-1.15*age)*smoothstep(-.35,.6,s)*smoothstep(.3,.52,m+.12);
  float thread=pow(smoothstep(.46,.7,fine*.4+mix(m,comb,unit(.25+heat*2.))*.6),2.);
  float body=left*ends*(1.-smoothstep(.55,1.,v));
  float day=1.-.72*dusk*(1.-heat);
- vec3 lit=dye*body*(.14+.3*n*n+1.05*thread*(.35+.65*heat));
+ vec3 lit=dye*body*(mix(.14,.07,heat)+.3*n*n+mix(.4,.8,heat)*thread);
  vec3 edge=(dye*.5+vec3(1.25,1.16,1.06))*hair*left*ends*heat*1.2;
  ALBEDO=(lit*day+edge)*fx.w*clear;
- ALPHA=unit(body*mix(.66,.5,heat)*(.25+.75*n+.3*thread)*fx.w*clear);
+ ALPHA=unit(body*mix(.66,.42,heat)*(1.-.6*v*heat)*(.25+.75*n+.3*thread)*fx.w*clear);
 }

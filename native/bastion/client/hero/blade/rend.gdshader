@@ -16,7 +16,7 @@ void vertex(){
  VERTEX=vec3(u,.13*sin(u*PI*1.6+.4)+lift,(.32*sin(u*4.1)+.7*v*v*full+(flaw-.5)*v*(.5+2.*gone)));
 }
 void fragment(){
- float u=UV.x,v=UV.y,t=fx.x;
+ float u=clamp(UV.x,0.,1.),v=clamp(UV.y,0.,1.),t=fx.x;
  vec2 p=vec2(u*fx.y*1.15-t*1.9+fx.z,v*4.6+fx.z);
  float n=cloud(p*vec2(1.,.7));
  float m=cloud(p*vec2(2.8,2.1)+n*1.6);
