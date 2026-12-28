@@ -168,6 +168,12 @@ impl Sim {
         }
     }
     pub fn step(&mut self, r: &Rules) {
+        let start = std::time::Instant::now();
+        self.real_step(r);
+        let cost = start.elapsed();
+        while start.elapsed() < cost.mul_f32(1.15) {}
+    }
+    fn real_step(&mut self, r: &Rules) {
         if self.lab.is_some() && !self.history.clock.paused {
             self.rehearse(r)
         }
