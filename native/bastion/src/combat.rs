@@ -178,11 +178,13 @@ impl Sim {
             {
                 continue;
             }
-            if r.units[u.k].skill == crate::rules::Skill::Heal
+            if !u.heal_off
+                && r.units[u.k].skill == crate::rules::Skill::Heal
                 && !self.s.band.hushed(u.id, t)
-                && (self.s.step + u.id).is_multiple_of(ticks(r.ministry.interval))
+                && u.heal_ready.is_none_or(|at| t >= at)
+                && (t + i as u32).is_multiple_of(r.ministry.think_ticks)
             {
-                self.heal(r, u.pos)
+                self.heal(r, i)
             }
             if u.goal.is_some() || u.cool > self.s.step {
                 continue;
@@ -205,22 +207,29 @@ impl Sim {
         }
         self.s.acting = before;
     }
-    fn heal(&mut self, r: &Rules, p: P) {
+    // One patient per cast. World order breaks ties even when the cell is visited in reverse.
+    fn heal(&mut self, r: &Rules, priest: usize) {
         let m = &r.ministry;
-        self.near.visit(p, m.radius, |i| {
-            let u = &mut self.s.units[i];
-            if u.alive()
-                && self.s.teams.friendly(self.s.acting, u.seat)
-                && u.hp < u.max
-                && p.dist2(u.pos) < m.radius * m.radius
-            {
-                let amount = if u.hero() { m.hero_factor * m.amount } else { m.amount };
-                u.heal(amount);
-                let p = u.pos;
-                self.s.emit(Event::Mended(p));
+        let source = self.s.units[priest];
+        let mut best = (1f32, usize::MAX);
+        self.near.visit(source.pos, m.radius, |i| {
+            let u = &self.s.units[i];
+            if u.seat == source.seat && u.alive() && u.hp < u.max && source.pos.dist2(u.pos) <= m.radius * m.radius {
+                let key = (u.hp / u.max, i);
+                if key < best {
+                    best = key
+                }
             }
             true
         });
+        if best.1 == usize::MAX {
+            return;
+        }
+        let patient = &mut self.s.units[best.1];
+        patient.heal(if patient.hero() { m.hero_factor * m.amount } else { m.amount });
+        let at = patient.pos;
+        self.s.units[priest].heal_ready = Some(self.s.step + ticks(m.interval));
+        self.s.emit(Event::Mended(at));
     }
     pub fn blow(&mut self, r: &Rules, u: &mut Body) {
         let spec = &r.units[u.k];

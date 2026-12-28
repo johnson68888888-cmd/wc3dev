@@ -151,6 +151,12 @@ func strategic(id:String)->bool:
   cancel()
   ui.deputy_open=show
   return true
+ if id.begins_with("pref_") or id.begins_with("hand_") or id.begins_with("plan_"):
+  aide_action(id)
+  return true
+ if id=="duty3":
+  game.order({"op":"hero_pilot","on":not game.s.aide.pilot})
+  return true
  if id.begins_with("duty"):
   var i:=int(id.right(1))
   game.order({"op":"delegate","module":ui.DUTIES[i],"enabled":not game.s.deputy[i]})
@@ -195,12 +201,45 @@ func undo_key()->void:
  else:each(list,{"op":"cancel"})
 
 func deputy_key(all:bool)->void:
- if all:
-  for i in ui.DUTIES.size():
-   if not game.s.deputy[i]:game.order({"op":"delegate","module":ui.DUTIES[i],"enabled":true})
-  return
- var n:=men()
- strategic("duty%d"%ui.DUTIES.find("city" if n==0 else ("hero" if n==1 and ui.picked_hero() else "army")))
+ if not ui.deputy_live():return
+ var a:Dictionary=game.s.aide
+ var n:int=a.units.size()+a.sites.size()
+ if all:ui.set_deputy(4)
+ elif n:aide_action("hand_give" if a.manual==n else "hand_take")
+ else:strategic("deputy")
+
+func aide_action(id:String)->void:
+ var a:Dictionary=game.s.aide
+ var policy:Dictionary=game.catalog.deputy
+ match id:
+  "hand_all":game.order({"op":"control","all":true,"ai":true})
+  "hand_take","hand_give":
+   game.order({"op":"control","units":a.units.map(func(x):return int(x)),
+    "sites":a.sites.map(func(x):return int(x)),"ai":id=="hand_give"})
+  "hand_choose":game.order({"op":"hero_pilot","choose":not a.choose})
+  "hand_heal":game.order({"op":"priest_heal","units":a.medics.map(func(x):return int(x)),"on":not a.healing})
+  "plan_edit":
+   cancel()
+   game.order({"op":"clear"})
+   ui.drafting=true
+   ui.tab=0
+  "plan_end":cancel()
+  "plan_suggest","plan_adopt":
+   var op:="recommend" if id=="plan_suggest" else "accept"
+   game.order({"op":"blueprint","draft":{"action":op}},aim)
+  _:
+   var parts:=id.split("_")
+   var i:=int(parts[2])
+   var command:={"op":"deputy"}
+   match parts[1]:
+    "style":command.style=policy.styles[i].id
+    "keep":command.keep=i
+    "reserve":command.reserve=int(policy.privateGold[i])
+    "delay":
+     var v=policy.delays[i]
+     command.delay=v if v is String else int(v)
+    _:return
+   game.order(command)
 
 # The marker shows at once. The simulation may still be busy with the last step.
 func go_to(p:Vector2,queued:=false,kind:="move")->void:

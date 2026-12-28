@@ -56,3 +56,56 @@ pub(super) fn siege_line(v: &View) -> Option<Order> {
     let (_, p) = options.into_iter().take(rule.candidates).find(|&(_, p)| v.g.placement(v.r, k, p, false).is_ok())?;
     Some(Order::Build { k, p, vertical: false })
 }
+
+// The old inner blocks run out of contiguous space for barracks on a broken plateau.
+// Walk from *completed* claimed plots, biasing fresh quarters towards the front and
+// housing away from it. Visibility, the road apron and construction cost still apply.
+pub(in super::super) fn extension(v: &View, k: Building) -> Option<P> {
+    let war = &v.r.siege.muster;
+    if !(matches!(k, Building::BARRACKS | Building::HOUSE)
+        && v.goals().is_none()
+        && v.mobilize()
+        && v.t >= war.expand_after * HZ
+        && v.danger.is_none()
+        && !v.zones.is_empty()
+        && v.count(Building::BARRACKS) >= war.depots)
+    {
+        return None;
+    }
+    let def = &v.r.buildings[k];
+    let front = v.objective().filter(|b| b.base)?.p;
+    let rule = &v.r.siege.front;
+    let size = def.dims(false);
+    let snap = |x: f32, n: i32| if n % 2 == 0 { math::round(x) } else { math::floor(x) + 0.5 };
+    let mut picks = Vec::new();
+    let from = if k == Building::BARRACKS { front } else { v.home };
+    let mut sector = v
+        .zones
+        .iter()
+        .filter(|(p, zone)| *zone > math::square(rule.min_zone) && p.dist2(v.home) <= math::square(war.outskirts))
+        .collect::<Vec<_>>();
+    sector.sort_by(|a, b| a.0.dist2(from).total_cmp(&b.0.dist2(from)));
+    for &(anchor, range) in sector.into_iter().take(rule.posts) {
+        let heading = if k == Building::BARRACKS { anchor.aim(front) } else { front.aim(anchor) };
+        for i in 0..rule.samples {
+            let a = heading + ((i + v.plan.turns) % rule.samples) as f32 * rule.sweep - rule.span;
+            let at = anchor.along(a, math::sqrt(range).min(rule.advance) - rule.margin);
+            let at = P(snap(at.0, size.0), snap(at.1, size.1));
+            if at.dist2(front) < math::square(rule.approach)
+                || at.dist2(v.home) > math::square(war.outskirts)
+                || !vacant(v, at, size)
+            {
+                continue;
+            }
+            picks.push((at.dist2(from), at));
+            if picks.len() >= rule.candidates {
+                break;
+            }
+        }
+        if picks.len() >= rule.candidates {
+            break;
+        }
+    }
+    picks.sort_by(|a, b| a.0.total_cmp(&b.0));
+    picks.into_iter().find(|(_, p)| v.g.placement(v.r, k, *p, false).is_ok()).map(|(_, p)| p)
+}

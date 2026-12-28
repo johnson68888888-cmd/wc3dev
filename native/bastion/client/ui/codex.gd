@@ -68,12 +68,12 @@ func collect(latest:Dictionary)->void:
   if g==null:continue
   var id:=gear_id(g)
   if id!="" and not records.codex.has(id):records.codex.append(id)
-  if g.q>=4:reach("legend")
  if records.codex.size()!=before:store_records()
 
 func honour(s:Dictionary)->void:
- if not campaign(s):return
+ if not campaign(s) or s.aide.delegated:return
  read_records()
+ if s.aide.legends>0:reach("legend")
  if s.kills>=1000:reach("slayer")
  if s.status!=1:return
  if s.company.scores[s.seat].ruins==0:reach("intact")

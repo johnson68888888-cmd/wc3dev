@@ -52,6 +52,7 @@ impl Sim {
         Ok(id)
     }
     fn placed(&mut self, r: &Rules, from: Option<usize>) {
+        if let Some(start)=from {self.retire_plans(r,start);}
         if self.changed || !from.is_some_and(|i| self.field.extend_towns(&self.s, r, i)) {
             self.field.rebuild(&self.s, r);
         }

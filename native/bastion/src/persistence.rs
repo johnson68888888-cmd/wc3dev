@@ -111,9 +111,11 @@ impl Sim {
             && a.record.fallen.is_none_or(|t| t <= s.step && a.eliminated)
             && a.record.ruins <= s.next_id
             && a.ai.valid(s)
+            && a.ai.control.as_ref().is_none_or(|d| d.valid(s, r))
             && a.colony.as_ref().is_none_or(|c| c.valid(s, r))
-            && a.rended.iter().all(|(&id,&(until,amount))|id>0 && id<=s.next_id && until < 100_000_000
-                && (0.0..=r.colony.legion.max_sunder).contains(&amount))
+            && a.rended.iter().all(|(&id, &(until, amount))| {
+                id > 0 && id <= s.next_id && until < 100_000_000 && (0.0..=r.colony.legion.max_sunder).contains(&amount)
+            })
             && a.ping.is_none_or(|ping| ping.step <= s.step && s.inside(ping.p))
             && a.tech.valid(r, s)
             && a.eyes.valid(s, r)
@@ -143,6 +145,9 @@ impl Sim {
             && s.units.iter().all(|u| {
                 id(u.id)
                     && u.k.index() < r.units.len()
+                    && ((!u.heal_off && u.heal_ready.is_none())
+                        || (r.units[u.k].skill == crate::rules::Skill::Heal
+                            && u.heal_ready.is_none_or(|t| t <= s.step + ticks(r.ministry.interval))))
                     && u.max > 0.
                     && u.totem.is_none_or(|p| p == r.colony.totem.2 && s.seats[u.seat].colony.is_some())
                     && s.inside(u.pos)

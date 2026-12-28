@@ -67,8 +67,9 @@ impl Sim {
         let authorized = self.s.mode.valid_id(seat)
             && (matches!(cmd.input, Order::Infest { .. }) == (source == Source::Director))
             && match source {
-                Source::Director => self.s.mode.slot(seat).controller == Controller::Director
-                    && self.s.seats[seat].colony.is_some(),
+                Source::Director => {
+                    self.s.mode.slot(seat).controller == Controller::Director && self.s.seats[seat].colony.is_some()
+                }
                 Source::Auto => self.s.teams.guided(seat) && matches!(cmd.input, Order::Cast { .. }),
                 Source::Ai(module) => {
                     self.s.teams.guided(seat)
@@ -95,10 +96,30 @@ impl Sim {
         let unload = !ai && matches!(cmd.input, Order::Unload { .. } | Order::Remove { .. });
         let before = self.s.units.len();
         let record = (!ai).then(|| cmd.clone());
-        self.as_seat(seat, |g| g.execute(r, cmd.input))?;
+        self.as_seat(seat, |g| {
+            if matches!(source, Source::Ai(_)) && !g.deputy_accepts(&cmd.input) {
+                return Err("已由玩家接管");
+            }
+            // Mirror cash-flow tracking in local input, including refunds inside a single tick.
+            if source == Source::Replay {
+                g.settle()
+            }
+            let old_site = record.as_ref().and_then(|c| match c.input {
+                Order::Move { p, kind: Intent::Move, queued: false, .. } => g.entrance(r, p),
+                _ => c.input.destination(g),
+            });
+            g.execute(r, cmd.input)?;
+            if source == Source::Replay {
+                g.settle()
+            }
+            if let Some(o) = &record {
+                g.take_order(&o.input, before, old_site);
+            }
+            Ok(())
+        })?;
         if let Some(cmd) = record {
             if unload {
-                self.history.released.retain(|&(t, _)| t + 30 * HZ > cmd.step);
+                self.history.released.retain(|&(t, _)| t + r.deputy.ally_grace * HZ > cmd.step);
                 self.history.released.extend(self.s.units.iter().skip(before).map(|u| (cmd.step, u.id)));
             }
             self.history.orders.push(cmd)

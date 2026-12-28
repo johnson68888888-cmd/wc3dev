@@ -220,6 +220,7 @@ impl Sim {
         self.each_commander(r, Self::gear_routine);
         self.finish_phase(15);
         self.admit_crew(r);
+        self.return_idle(r);
         self.finish_phase(16);
         self.vision(r);
         self.finish_phase(17);

@@ -25,7 +25,9 @@ impl Force<'_> {
         } else {
             2
         };
-        let forward = repulsed && target.p.dist2(v.home) > 74. * 74.;
+        let flank = v.mobilize() && v.goals().is_none() && v.t >= v.r.siege.muster.flank_after * HZ;
+        let forward =
+            repulsed && target.p.dist2(v.home) > if flank { math::square(v.r.siege.reach) } else { 74. * 74. };
         let units = self
             .pool
             .iter()
@@ -90,7 +92,32 @@ impl Force<'_> {
     }
     fn muster(&self, repulsed: bool) -> usize {
         let v = self.v;
+        if let Some(goals) = v.goals()
+            && v.full()
+        {
+            let share = goals.population as f32 * v.r.deputy.push;
+            return math::ceil(share * v.men.len() as f32 / v.pop.0.max(1) as f32) as usize;
+        }
         let m = v.plan;
+        if let Some(c) = v.charge()
+            && m.task == Task::Guard
+            && v.danger.is_none()
+            && v.t.saturating_sub(m.issued) < c.window * HZ
+        {
+            return c.guards;
+        }
+        // A repelled attack is a chance to cross the plain before reinforcements arrive.
+        if let Some(e) = v.campaign() {
+            let at = v.doctrine();
+            let count = self.pool.len();
+            let min = e.launch[at];
+            if m.task == Task::Guard && v.danger.is_none() && v.t < m.issued + e.counter * HZ && count >= e.escort[at] {
+                return e.escort[at];
+            }
+            if !v.mobilize() {
+                return if v.pop.1 - v.pop.0 < 3 { min.min(count.max(e.escort[at])) } else { min };
+            }
+        }
         // An advanced keep repairs faster than a trickle of recruits can damage it.
         // Stage the next force at home until it can arrive together, with artillery.
         if v.mobilize() {
@@ -101,7 +128,7 @@ impl Force<'_> {
                 if v.t >= m.rally + HZ * war.max_wait {
                     return war.sortie;
                 }
-                let ready = war.threshold[v.doctrine()];
+                let ready = if v.relief() { war.relief_force[v.doctrine()] } else { war.threshold[v.doctrine()] };
                 if self.pool.len() >= ready
                     && self.pool.iter().filter(|u| u.k == UnitKind::MORTAR).count() >= war.mortars
                 {
@@ -156,8 +183,11 @@ impl Force<'_> {
         // positions, never an undiscovered entrance or a hidden enemy.
         let attempts = v.offensives();
         let flank = if attempts < 2 { 0. } else { [0., 0.70, -0.70, 1.15, -1.15][attempts as usize % 5] };
-        let gather =
-            if forward { target.along(target.aim(v.home) + flank, 39.) } else { v.home.along(v.home.aim(target), 9.) };
+        let gather = if forward {
+            target.along(target.aim(v.home) + flank, v.charge().map_or(39., |a| a.staging))
+        } else {
+            v.home.along(v.home.aim(target), 9.)
+        };
         let gather = if v.g.s.inside(gather) { gather } else { v.home.along(v.home.aim(target), 9.) };
 
         let gather = if v.g.s.visible(gather) {
@@ -165,8 +195,71 @@ impl Force<'_> {
         } else {
             gather
         };
-        let approach = if forward { Intent::Assault } else { Intent::Move };
+        let fast = v.mobilize() && v.goals().is_none() && v.t >= v.r.siege.muster.flank_after * HZ;
+        // Approach around the edge of the town when it is safe. Ordinary assault
+        // would stop the column at the first house on the supply route.
+        let screened = fast
+            && v.foes.iter().all(|u| u.asleep || u.camp != 0 || u.pos.dist2(gather) > math::square(v.r.siege.near));
+        let approach =
+            if forward && (!screened || v.charge().is_some_and(|a| a.route)) { Intent::Assault } else { Intent::Move };
         p.with(108, movement(units, gather, approach), Success::Mission(Task::Regroup, gather, HZ * 3));
+    }
+    // A screen can get stuck shooting houses outside sight of the keep. Split off
+    // an escort to scout the last leg while the main body suppresses the garrison.
+    fn storm(&self, p: &mut Proposals, target: &Intel, reserve: usize) {
+        let v = self.v;
+        let rule = &v.r.siege;
+        let column = || self.pool.iter().skip(reserve).filter(|u| u.pos.dist2(target.p) <= math::square(rule.reach));
+        if let Some(a) = v.charge() {
+            // Alternate ranks to keep a screen around the battery. When the keep drops
+            // out of sight, advance along the nearest scout's bearing to acquire it again.
+            let stride = a.ranks[v.doctrine()];
+            let units = column()
+                .enumerate()
+                .filter(|(i, u)| u.k == UnitKind::MORTAR || i % stride == 0)
+                .map(|(_, u)| u.id)
+                .collect::<Vec<_>>();
+            if units.is_empty() {
+                return;
+            }
+            if target.seen == v.t {
+                p.offer(117, Order::Attack { units, id: target.id, queued: false });
+            } else if let Some(lead) = column().min_by(|u, w| u.pos.dist2(target.p).total_cmp(&w.pos.dist2(target.p))) {
+                let q = target.p.along(target.p.aim(lead.pos), rule.approach * v.r.units[UnitKind::SNIPER].range);
+                if v.g.s.inside(q) {
+                    p.offer(117, movement(units, q, Intent::Move))
+                }
+            }
+            return;
+        }
+        let mut battery = column().filter(|u| u.k == UnitKind::MORTAR).map(|u| u.id).collect::<Vec<_>>();
+        if target.seen == v.t {
+            battery
+                .extend(column().filter(|u| u.k == UnitKind::SNIPER).step_by(rule.muster.rifle_stride).map(|u| u.id));
+            if !battery.is_empty() {
+                p.offer(115, Order::Attack { units: battery, id: target.id, queued: false })
+            }
+        } else {
+            battery.extend(
+                column()
+                    .filter(|u| matches!(u.k, UnitKind::GUARD | UnitKind::RANGER))
+                    .take(rule.vanguard)
+                    .map(|u| u.id),
+            );
+            let mut line = v.home;
+            if v.t >= rule.muster.flank_after * HZ {
+                // Scout from the current approach, without marching back through
+                // the town to line up with the original road.
+                if let Some(lead) = column().min_by(|a, b| a.pos.dist2(target.p).total_cmp(&b.pos.dist2(target.p))) {
+                    line = lead.pos;
+                }
+                battery.extend(column().filter(|u| u.k == UnitKind::SNIPER).take(rule.muster.escort).map(|u| u.id));
+            }
+            let aim = target.p.along(target.p.aim(line), rule.approach * v.r.units[UnitKind::MORTAR].range);
+            if !battery.is_empty() && v.g.s.inside(aim) {
+                p.offer(115, movement(battery, aim, Intent::Move))
+            }
+        }
     }
     fn breach(
         &self,
@@ -192,7 +285,23 @@ impl Force<'_> {
         // A remembered keep is a waypoint only. Focus fire still requires direct sight.
         let push = attempts >= v.r.siege.push && close >= v.r.siege.vanguard;
         let duel = attempts >= 3 && target.seen == v.t && close >= v.r.siege.screen && defenders >= 5;
-        if target.base && v.pace.level >= 3 && (push || duel) {
+        let war = &v.r.siege.muster;
+        let column = target.base
+            && v.mobilize()
+            && v.goals().is_none()
+            && v.t >= war.breach_after * HZ
+            && close >= war.breach_force;
+        if column && target.seen == v.t && v.charge().is_some_and(|a| close >= a.volley) {
+            p.with(
+                127,
+                Order::Attack { units, id: target.id, queued: false },
+                Success::Mission(Task::Advance, target.p, HZ * 3),
+            );
+            return;
+        }
+        if column {
+            self.storm(p, target, reserve);
+        } else if target.base && v.pace.level >= 3 && (push || duel) {
             let reach = if push { v.r.siege.reach } else { 28. };
             let mut guns = self
                 .pool

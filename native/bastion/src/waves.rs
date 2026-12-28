@@ -207,6 +207,7 @@ impl Sim {
             self.release_crew(r, i, None);
             let b = self.s.sites.remove(i);
             self.nest_lost(r,&b);
+            self.remember_ruin(r,&b);
             let wave = self.s.phase().number;
             let record = &mut self.s.seats[b.seat].record;
             record.ruins += 1;

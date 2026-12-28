@@ -70,7 +70,7 @@ impl Proposals {
     }
     pub fn allocate(mut self, v: &View) -> Vec<Bid> {
         self.list.sort_by_key(|a| std::cmp::Reverse(a.score));
-        let mut cash = (v.owner.gold, v.owner.wood);
+        let mut wallets = super::assistance::Purses::new(v);
         let mut out = vec![];
         let mut placed = false;
         let mut search = 0;
@@ -86,6 +86,11 @@ impl Proposals {
                 continue;
             }
             let Some((gold, wood)) = ask.action.cost(v) else { continue };
+            let cmd = if let Request::Ready(o) = &ask.action { Some(o) } else { None };
+            if cmd.is_some_and(|o| !v.g.deputy_accepts(o)) {
+                continue;
+            }
+            let cash = wallets.payer(v, ask.domain, cmd, (gold, wood));
             let can_pay = gold <= cash.0 && wood <= cash.1;
             if !can_pay {
                 if ask.score >= 65 {

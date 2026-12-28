@@ -91,8 +91,17 @@ A live lineup has one human. Teams share sight. Their treasuries, research, inve
   The directors and the wild guard are extra owners, outside the eight-city limit.
 - Click an ally to center the camera. Send gold or wood, Shift for larger gifts. Grant and revoke local defense
   authority, signal a map point or call for help. A lost city can still observe and share the team's victory.
-- The deputy starts off. Toggle economy, construction, recruitment and research, hero or army independently.
-  Your manual unit commands take precedence for 30 game seconds, including a release from garrison.
+- The deputy starts off. The first grade repairs, rebuilds the original footprint and covers a training shortage.
+  The second also works through a blueprint. Drag to queue a line, right-click to remove a plot, and confirm
+  a suggested defence before work begins. Only a successful building order pays for a plot. The third grade
+  develops the city, studies and recruits. Full delegation also leads the army and restores the previous
+  hero setting on exit. It excludes achievements and records only when used for more than half of a match.
+- Choose a style, a resource floor, hero gold and an idle delay. Select a soldier or building and press J to
+  take over or return it. Shift+J delegates the whole city. An idle soldier or building defaults to 15 seconds,
+  a hero to 30. Active orders suspend the timer. The five individual duties remain available in the panel.
+  Both types of priest have a separate automatic healing switch on the selection bar.
+- Run the packaged client with `-- qa <folder> deputy` to check the controls, drag preview, erasing, acceptance
+  and transitions between individual, hero and full delegation. This opens a standard campaign map.
 - Right-click a visible enemy building to focus it. Attack-move engages buildings and units on the way.
   Ranged fire resolves on contact. Area damage to buildings respects teams and each skill's effect flag.
 
@@ -232,6 +241,19 @@ and settlement tests separately check the campaign with and without these moves.
 sawmill survives at step 9200, so the defense places its frost tower one tile farther south. The
 last catapult waits for income until step 10400. The resulting 72 accepted orders win at step
 25357 and replay in another process with identical hashes.
+A priest heals the most injured unit on its seat by health fraction, with half effect on a hero.
+A failed search consumes no cooldown. Restoring the old group heal and 2100-second threshold in
+the deputy build reproduces both incoming tapes at every checkpoint. With the same threshold and
+single-target healing, weapons first changed at steps 3109 and 5552, after matching wild updates.
+Moving mobilization to 1850 seconds then changed controllers at step 37011 after matching inputs.
+The later siege response is for rival armies after repeated assaults. On long supply lines they
+stop nearer the enemy and engage on the way. Where the two towns' engagement zones do not overlap,
+they relieve the column first, then commit the reinforcements. On short roads the original
+column gets the first attack. They only focus a keep while it is visible. Two
+independent processes replayed the resulting 24006-step coalition and 44700-step skirmish.
+The coalition tape did not change. Long marches on large maps use the expedition escort and a counterattack
+window after a successful defense. The other siege decisions still require scouted ground for construction
+and direct sight of a keep for focus fire.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay

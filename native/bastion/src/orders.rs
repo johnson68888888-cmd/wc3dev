@@ -8,7 +8,33 @@ pub(crate) use timeline::{History, Stamped};
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub(crate) enum Order {
-    Infest { cmd: crate::waves::colony::Action },
+    Infest {
+        cmd: crate::waves::colony::Action,
+    },
+    Deputy {
+        #[serde(flatten)]
+        settings: crate::seats::deputy::Update,
+    },
+    HeroPilot {
+        on: Option<bool>,
+        choose: Option<bool>,
+    },
+    Blueprint {
+        draft: crate::seats::deputy::Draft,
+    },
+    Control {
+        #[serde(default)]
+        units: Vec<u32>,
+        #[serde(default)]
+        sites: Vec<u32>,
+        #[serde(default)]
+        all: bool,
+        ai: bool,
+    },
+    PriestHeal {
+        units: Vec<u32>,
+        on: bool,
+    },
     Delegate {
         module: crate::seats::Domain,
         enabled: bool,
@@ -219,7 +245,12 @@ impl Sim {
         }
         use Order::*;
         match o {
-            Delegate { module, enabled } => return self.delegate(module, enabled),
+            Deputy { settings } => return self.configure_deputy(r, settings),
+            HeroPilot { on, choose } => return self.hero_pilot(on, choose),
+            Blueprint { draft } => return self.blueprint(r, draft),
+            Control { units, sites, all, ai } => return self.control_targets(units, sites, all, ai),
+            PriestHeal { units, on } => return self.priest_heal(r, units, on),
+            Delegate { module, enabled } => return self.delegate(r, module, enabled),
             Signal { p, help } => return self.signal(p, help),
             SendResources { to, gold, wood } => return self.transfer(r, to, gold, wood),
             Barter { wood } => return self.barter(r, wood),

@@ -30,6 +30,7 @@ func _draw()->void:
   watch_events()
   rove()
   if clear_view and not game.dialog and not academy:return
+  plan_marks()
   if placing<0 and not drag:outpost_marks()
   drops()
   cast_titles()
@@ -111,6 +112,7 @@ func console_bar()->void:
  orb()
  deck()
  command_card()
+ personal_orders()
 
 func selection()->void:
  if state.count<2:

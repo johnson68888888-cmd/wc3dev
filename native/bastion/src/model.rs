@@ -114,6 +114,10 @@ pub struct Body {
     pub slain: bool,
     #[serde(default)]
     pub post: u32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heal_off: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heal_ready: Option<u32>,
     #[serde(default)]
     pub score: u32,
     #[serde(default)]

@@ -240,6 +240,7 @@ impl Sim {
         let mut groups = crate::tactics::Roster::default();
         let mut foes = 0;
         let mut totals = [0; crate::seats::CAPACITY];
+        let mut aide=crate::seats::deputy::Marked::default();
         let multi = s.combined();
         for (index, u) in s.units.iter().enumerate() {
             if !u.alive() {
@@ -258,6 +259,7 @@ impl Sim {
             if marked {
                 roster[u.k.index()] += 1;
                 muster.include(u, index);
+                aide.include(s,r,u);
                 hp += u.hp;
                 max += u.max;
                 // A mixed company shows the card of the kind the player turned to.
@@ -272,7 +274,7 @@ impl Sim {
         let viewer = &s.seats[s.acting];
         let home = s.centre();
         let site = self.site_index(self.ui.site).map_or(0, |i| self.s.sites[i].id);
-        let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.phase().start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.phase().number,"next":s.phase().next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
+        let mut panel = json!({"seat":s.acting,"deputy":viewer.ai.deputy,"aide":aide.show(self,r),"home":home,"step":s.step,"war":s.watch(),"night":s.night(r),"sight":s.sight(r),"dawn":(s.phase().start+ticks(r.climate.night.len)).saturating_sub(s.step),"wave":s.phase().number,"next":s.phase().next.saturating_sub(s.step),"gold":viewer.gold,"wood":viewer.wood,
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
    "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.phase().direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
         let extra = json!({"company":s.company(r,totals),"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,

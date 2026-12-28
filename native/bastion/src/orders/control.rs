@@ -1,12 +1,28 @@
 //! Each source submits an order for its seat. Only accepted human input enters the recording.
 use super::*;
 impl Sim {
-    pub(super) fn delegate(&mut self, module: crate::seats::Domain, enabled: bool) -> ResultText {
+    pub(super) fn delegate(&mut self, r: &Rules, module: crate::seats::Domain, enabled: bool) -> ResultText {
         let id = self.s.acting;
         let mind = &mut self.s.seats[id].ai;
+        use crate::seats::Domain;
+        if module == Domain::Hero && !enabled && mind.level() == 4 {
+            return Err("全托管期间由副官指挥英雄");
+        }
+        let adopt = module == Domain::Army && enabled && mind.level() == 0;
+        let old = mind.deputy.enabled(Domain::Hero);
+        if module != Domain::Hero {
+            mind.control().graded = false
+        }
         mind.deputy.set(module, enabled);
-        if enabled && mind.next <= self.s.step {
-            mind.next = crate::seats::Orders::next_turn(id, self.s.step);
+        if mind.level() == 4 {
+            mind.control().previous.get_or_insert(old);
+        }
+        if mind.level() > 0 {
+            mind.control().level = mind.level() as u8
+        }
+        mind.synchronize(id, self.s.step);
+        if adopt {
+            self.protect_recent(r);
         }
         Ok(())
     }
@@ -76,8 +92,12 @@ impl Sim {
         }
         Ok(result)
     }
-    pub(super) fn stand_down(&mut self, ids: Vec<u32>, hold: bool) -> ResultText {
-        for i in self.unit_indices(ids)? {
+    pub(crate) fn stand_down(&mut self, ids: Vec<u32>, hold: bool) -> ResultText {
+        self.interrupt_orders(self.unit_indices(ids)?, hold);
+        Ok(())
+    }
+    pub(crate) fn interrupt_orders(&mut self, targets: Vec<usize>, hold: bool) {
+        for i in targets {
             let u = &mut self.s.units[i];
             if u.hero() {
                 self.s.seats[u.seat].kit.pending = 0
@@ -85,6 +105,5 @@ impl Sim {
             self.s.tactics.cancel(u.id);
             u.stand(hold)
         }
-        Ok(())
     }
 }

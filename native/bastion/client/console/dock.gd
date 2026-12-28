@@ -47,7 +47,7 @@ func hero_tag()->void:
  bar(Rect2(67,79,82,5),life,HP[0] if life>.6 else (WARM if life>.3 else EMBER))
  bar(Rect2(67,89,82,4),h.mp/maxf(h.stat.mana,1.) if alive else 0.,MANA[0])
  if not deputy_live():return
- var whole:=deputy_level(state.deputy)==4
+ var whole:=int(state.aide.level)==4
  var pilot:={"t":"英雄托管","lines":["自动复活、加点、配装、刷野与回防"]}
  if whole:pilot.need=["副官 L4 已全权托管全军与英雄"]
- icon_btn("duty3","control:pilot",Rect2(159,69,19,19),state.deputy[3],[pilot],not whole)
+ icon_btn("duty3","control:pilot",Rect2(159,69,19,19),state.aide.pilot,[pilot],not whole)

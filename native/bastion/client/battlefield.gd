@@ -133,8 +133,25 @@ func elevation(p:Vector2)->float:
 func ground(p:Vector2)->Vector2:
  var ray:=cam.project_ray_normal(p)
  var origin:=cam.project_ray_origin(p)
- var pos:=origin-ray*(origin.y/ray.y)
- for _i in 2:pos=origin+ray*((elevation(Vector2(pos.x,pos.z))-origin.y)/ray.y)
+ # Start on the camera's own plateau. A ray cast only at sea level can land behind a cliff.
+ var y:=elevation(focus)
+ var pos:=origin+ray*((y-origin.y)/ray.y)
+ for _i in 3:
+  var h:=elevation(Vector2(pos.x,pos.z))
+  if absf(h-y)<.005:return Vector2(pos.x,pos.z)
+  var next:=origin+ray*((h-origin.y)/ray.y)
+  var offset:=elevation(Vector2(next.x,next.z))-h
+  # At a slope the two samples can alternate across the surface.
+  if (h-y)*offset<0.:
+   var high:=pos if pos.y>next.y else next
+   var low:=pos if pos.y<next.y else next
+   for j in 9:
+    pos=(low+high)*.5
+    if elevation(Vector2(pos.x,pos.z))>pos.y:low=pos
+    else:high=pos
+   break
+  pos=next
+  y=h
  return Vector2(pos.x,pos.z)
 
 func pixel(p:Vector2,h:=0.)->Vector2:

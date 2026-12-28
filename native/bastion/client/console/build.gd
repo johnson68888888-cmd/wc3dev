@@ -93,7 +93,7 @@ func build_tabs()->void:
 func turn_tab(i:int)->void:
  build_tab=GROUPS.keys()[posmod(i,GROUPS.size())]
  keep_tastes()
- if placing>=0:game.controls.cancel()
+ if placing>=0:game.controls.cancel(true)
  tab=0
 
 func toggle_favorite(k:int)->void:
@@ -158,6 +158,7 @@ func has_ready(k:int)->bool:
 
 # What stands in the way, apart from money.
 func barrier(d:Dictionary,k:int,build:bool,revive:bool)->String:
+ if drafting and build:return ""
  for need in d.needs:
   if not has_ready(need):return "需要"+rules.buildings[need].name
  if build:

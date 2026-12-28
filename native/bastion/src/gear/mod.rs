@@ -92,7 +92,7 @@ impl State {
 }
 const BLUE: usize = 2;
 const PURPLE: usize = 3;
-const ORANGE: usize = 4;
+pub(crate) const ORANGE: usize = 4;
 const WORN: usize = 6;
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Gear {

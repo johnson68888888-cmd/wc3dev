@@ -9,6 +9,14 @@ impl Tables {
         if !(0.0..=1.).contains(&r.build.repair_min) || !(0.0..=1.).contains(&r.build.repair_cost) {
             return Err(format!("{} 修理比例无效", self.get("rules", "core:build")?.file));
         }
+        if !(1..=60*crate::model::HZ).contains(&r.ministry.think_ticks)
+            || !(0.1..=120.).contains(&r.ministry.radius) || !(0.0..=10000.).contains(&r.ministry.amount)
+            || !(0.0..=10.).contains(&r.ministry.hero_factor) {
+            return Err(format!("{} 治疗参数越界", self.get("rules", "core:ministry")?.file));
+        }
+        if !r.deputy.valid() {
+            return Err(format!("{} 副官选项或目标越界", self.get("rules", "core:deputy")?.file));
+        }
         if !r.siege.valid() {
             return Err(format!("{} 攻城决策参数越界", self.get("rules", "core:siege")?.file));
         }

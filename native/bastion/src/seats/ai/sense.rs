@@ -1,6 +1,5 @@
 //! Seat-local observations. Only visible contacts enter memory. A visible empty plot retires a lead.
 use super::*;
-use std::collections::BTreeSet;
 pub(super) struct View<'a> {
     pub g: &'a Sim,
     pub r: &'a Rules,
@@ -20,33 +19,6 @@ pub(super) struct View<'a> {
     pub hurt: bool,
     pub income: [i32; 4],
     pub pop: (i32, i32),
-}
-impl Sim {
-    pub fn manual(&self) -> BTreeSet<u32> {
-        let mut locks = BTreeSet::new();
-        locks.extend(self.history.released.iter().filter(|(t, _)| *t + 30 * HZ > self.s.step).map(|x| x.1));
-        for o in self.history.orders.iter().rev().take_while(|o| o.step + 30 * HZ > self.s.step) {
-            match &o.input {
-                Order::Move { units, .. }
-                | Order::Attack { units, .. }
-                | Order::Hold { units }
-                | Order::Stop { units } => locks.extend(units),
-                Order::Gear { .. }
-                | Order::Buy { .. }
-                | Order::Sell { .. }
-                | Order::Rearrange { .. }
-                | Order::Use { .. }
-                | Order::Cast { .. }
-                | Order::Gift { .. }
-                | Order::Learn { .. }
-                | Order::Toggle { .. } => {
-                    locks.insert(self.s.seats[o.seat].leader.id);
-                }
-                _ => {}
-            }
-        }
-        locks
-    }
 }
 impl Plan {
     fn observe(&mut self, s: &State, r: &Rules, a: &Seat, income: [i32; 4]) {
@@ -96,6 +68,7 @@ impl<'a> View<'a> {
                 lent |= owner.bit();
             }
         }
+        let recent = (lent != 0).then(|| g.recently_ordered(r));
         let mut foes = Vec::new();
         let mut champion = None;
         let mut nearest = math::square(32.);
@@ -109,7 +82,13 @@ impl<'a> View<'a> {
                     continue;
                 }
                 if u.hero() { champion = Some(u) } else { men.push(u) }
-            } else if u.seat.in_set(lent) && !u.hero() && !locks.contains(&u.id) && u.post == 0 && u.k != GHOUL {
+            } else if u.seat.in_set(lent)
+                && !u.hero()
+                && recent.as_ref().is_none_or(|ids| !ids.contains(&u.id))
+                && !locks.contains(&u.id)
+                && u.post == 0
+                && u.k != GHOUL
+            {
                 escorts.push(u)
             } else if s.enemy(u.seat) && s.visible(u.pos) && !(u.hero() && !s.seats[u.seat].leader.visible(s.step)) {
                 if !u.asleep && u.camp == 0 && home.dist2(u.pos) < nearest {
@@ -150,7 +129,7 @@ impl<'a> View<'a> {
         self.sites.iter().filter(|b| b.k == k).count()
     }
     pub fn ready(&self, k: Building) -> Option<&Site> {
-        self.sites.iter().copied().find(|b| b.k == k && b.ready())
+        self.sites.iter().copied().find(|b| b.k == k && b.ready() && !self.owner.ai.held(b.id))
     }
     pub fn number(&self, k: UnitKind) -> usize {
         self.men.iter().filter(|u| u.k == k).count()
@@ -175,6 +154,42 @@ impl<'a> View<'a> {
     pub fn mobilize(&self) -> bool {
         self.t >= HZ * self.r.siege.muster.after && self.pace.level >= 3 && self.pvp() && !self.wave()
     }
+    // Long supply lines make waiting for a third failed push very expensive.
+    // Choose an escort before leaving home, using only public map dimensions.
+    pub fn campaign(&self) -> Option<&super::doctrine::Expedition> {
+        let e = &self.r.siege.muster.expedition;
+        (self.g.s.width() >= e.span
+            && self.t >= e.after * HZ
+            && self.pace.level >= 3
+            && self.pvp()
+            && self.goals().is_none()
+            && !self.wave())
+        .then_some(e)
+    }
+    pub fn charge(&self) -> Option<&super::doctrine::Breakthrough> {
+        // Only rival cities commit to an extended siege. A deputy follows the player's policy.
+        let m = &self.r.siege.muster;
+        if self.goals().is_some() || !self.mobilize() || self.offensives() < self.r.siege.push {
+            return None;
+        }
+        if let Some(e) = self.campaign() {
+            return (self.t >= e.attack.after * HZ).then_some(&e.attack);
+        }
+        if self.t < m.attack.after * HZ {
+            return None;
+        }
+        // Measure from a remembered enemy base, never an undiscovered spawn.
+        let reach = self.r.siege.reach;
+        let far = self.t >= m.relay_after * HZ
+            && self.plan.intel.iter().any(|b| b.base && b.p.dist2(self.home) > math::square(reach + reach));
+        Some(if m.rotate(self.t / HZ, far) { &m.rotation } else { &m.attack })
+    }
+    pub fn relief(&self) -> bool {
+        self.goals().is_none()
+            && self.t >= self.r.siege.muster.relief_after * HZ
+            && self.offensives() >= self.r.siege.push
+            && self.mobilize()
+    }
     pub fn prolonged(&self) -> bool {
         self.pvp() && self.pace.level >= 3 && self.offensives() >= [5, 8, 3][self.doctrine()]
     }
@@ -184,7 +199,7 @@ impl<'a> View<'a> {
     // Each leader chooses a stable opening, independently of order of execution and of combat rolls.
     pub fn doctrine(&self) -> usize {
         let s = &self.g.s;
-        if self.offensives() >= 4 {
+        if self.offensives() >= 4 || self.campaign().is_some() {
             crate::random::Dice::siege(s.land.seed, s.acting)
         } else {
             crate::random::Dice::strategy(s.land.seed, s.acting).index(3)

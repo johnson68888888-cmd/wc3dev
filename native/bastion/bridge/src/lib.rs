@@ -267,9 +267,11 @@ impl BastionSim {
     }
     /// The plan under the pointer: `plots` as `[x, z, allowed, turned]` rows, and why the first refused one is.
     #[func]
-    fn judge(&self, k: i32, p: Vector2, q: Vector2, vertical: bool) -> VarDictionary {
+    fn judge(&self, k: i32, p: Vector2, q: Vector2, vertical: bool, plan:bool) -> VarDictionary {
         let (k, p, q) = (k as usize, p.to_array(), q.to_array());
         let out = match &self.live {
+            Some(l) if plan => l.plan(k,p,q,vertical),
+            None if plan => self.core().plan(k,p,q,vertical),
             Some(l) => l.judge(k, p, q, vertical),
             None => self.core().judge(k, p, q, vertical),
         };

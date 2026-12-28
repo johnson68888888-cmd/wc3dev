@@ -182,6 +182,7 @@ pub struct Horde {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Heal {
+    pub think_ticks: u32,
     pub amount: f32,
     pub radius: f32,
     pub interval: f32,
@@ -252,6 +253,7 @@ pub struct SleepSize {
 #[derive(Deserialize)]
 pub struct Rules {
     pub siege: crate::seats::Siege,
+    pub deputy: crate::seats::deputy::Policy,
     pub levels: [crate::waves::colony::Level; 5],
     pub colony: crate::waves::colony::Industry,
     pub mode: crate::seats::Mode,

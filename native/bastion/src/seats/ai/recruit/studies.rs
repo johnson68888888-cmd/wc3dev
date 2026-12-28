@@ -118,8 +118,9 @@ pub(super) fn study(v: &View, p: &mut Proposals, enemy: &Opposition) -> bool {
         if data.keep && tech.level(CC) == 0 || tech.price(v.r, key).is_none() {
             continue;
         }
-        let Some(b) = v.sites.iter().find(|b| b.ready() && b.k == data.place && !tech.busy(b.id) && b.queue.is_empty())
-        else {
+        let Some(b) = v.sites.iter().find(|b| {
+            b.ready() && b.k == data.place && !v.owner.ai.held(b.id) && !tech.busy(b.id) && b.queue.is_empty()
+        }) else {
             continue;
         };
         let pick = tech.choice(v.r, key).then_some(match key {

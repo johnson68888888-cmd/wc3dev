@@ -1,6 +1,15 @@
 //! Project several income payments, accounting for paid work. Unfinished capacity is counted once.
 use super::*;
+mod upkeep;
 pub(super) fn advise(v: &View, p: &mut Proposals) {
+    if let Some(d) = &v.owner.ai.control
+        && d.graded
+    {
+        upkeep::advise(v, p);
+        if d.level < 3 || d.reviewing {
+            return;
+        }
+    }
     let [gold, wood, g_limit, w_limit] = v.income;
     let stock = v.owner;
     let n = v.count(Building::HOUSE);
@@ -23,7 +32,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         && n >= rule.min_houses
         && stock.gold > payment * rule.surplus
         && stock.wood < (w_limit as f32 * rule.reserve) as i32
-        && wood * v.r.storage.barter.rate < gold
+        && (wood * v.r.storage.barter.rate < gold || v.relief())
     {
         p.offer(rule.trade_priority, Order::Barter { wood: true })
     } else if mobilize
