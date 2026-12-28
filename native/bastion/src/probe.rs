@@ -69,11 +69,7 @@ impl Sim {
             return d.body * 1.3;
         }
         let size = u.scale * if d.factor > 0. { d.factor } else { 1. };
-        if self.s.friendly(u.seat) {
-            (0.5 * size).max(d.body * 1.3)
-        } else {
-            (d.body * 1.7 * size).max(0.42)
-        }
+        if self.s.friendly(u.seat) { (0.5 * size).max(d.body * 1.3) } else { (d.body * 1.7 * size).max(0.42) }
     }
     /// Fighters the deputy commands wear a broken ring until the player gives them an order.
     pub fn mark_deputies(&self, actors: &mut [Capsule]) {
@@ -149,7 +145,11 @@ pub fn plots(r: &Rules, k: Building, p: P, q: P, vertical: bool) -> Vec<Plot> {
     let (mut ix, mut iz) = (0, 0);
     while (ix < ax || iz < az) && line.len() < LINE {
         let across = iz >= az || ix < ax && (2 * ix + 1) * az < (2 * iz + 1) * ax;
-        if across { ix += 1 } else { iz += 1 }
+        if across {
+            ix += 1
+        } else {
+            iz += 1
+        }
         line.push((p.offset((ix * dx.signum()) as f32, (iz * dz.signum()) as f32), !across));
     }
     line[0].1 = line[1].1;

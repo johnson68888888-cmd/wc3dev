@@ -43,6 +43,7 @@ pub(crate) struct Stage {
     sounds: Vec<(Sample, u32)>,
     wave: Option<u32>,
     wounds: Vec<Wound>,
+    strikes: Vec<Strike>,
     wire: Vec<u8>,
 }
 #[derive(Serialize)]
@@ -52,12 +53,19 @@ struct Delivery<'a> {
     sounds: &'a [(Sample, u32)],
     wave: Option<u32>,
     wounds: &'a [Wound],
+    strikes: &'a [Strike],
 }
 /// One number over a struck enemy: `[target, x, z, sum, share of its life, critical, kind]`. A kind below zero is a miss.
 #[derive(Serialize, Clone, Copy)]
 struct Wound(u32, f32, f32, f32, f32, bool, i32);
 /// The picture never shows more labels than this at once, so a siege step sends only its hardest blows.
 const WOUNDS: usize = 48;
+/// What the field shows of a blow, for friend and foe alike: `[kind, x, z, a, b, c]`.
+/// 0 a struck body (force 0 to 2, unit), 1 a sniper's round (its mark), 2 a healed body, 3 a blast.
+#[derive(Serialize, Clone, Copy)]
+struct Strike(u8, f32, f32, f32, f32, f32);
+const STRIKES: usize = 160;
+const HARD: f32 = 30.;
 impl Stage {
     pub fn reset(&mut self) {
         self.serial = 0;
@@ -74,6 +82,20 @@ impl Stage {
         self.sounds.clear();
         self.wave = None;
         self.wounds.clear();
+        self.strikes.clear();
+    }
+    fn strike(&mut self, lens: &Lens, row: Strike) {
+        if self.strikes.len() < STRIKES && lens.lit(P(row.1, row.2)) {
+            self.strikes.push(row)
+        }
+    }
+    fn bleed(&mut self, amount: f32, b: crate::events::Struck, lens: &Lens) {
+        let force = if b.fatal { 2. } else { f32::from(amount >= HARD || b.critical) };
+        if let Some(s) = self.strikes.iter_mut().rev().take(24).find(|s| s.0 == 0 && s.1 == b.p.0 && s.2 == b.p.1) {
+            s.3 = s.3.max(force);
+            return;
+        }
+        self.strike(lens, Strike(0, b.p.0, b.p.1, force, b.k.index() as f32, 0.));
     }
     /// Blows of one step on one target add up, as they do in the label that shows them.
     fn wounded(&mut self, target: u32, amount: f32, b: crate::events::Struck, lens: &Lens) {
@@ -81,7 +103,8 @@ impl Stage {
             return;
         }
         let share = amount / b.max.max(1.);
-        if let Some(w) = self.wounds.iter_mut().rev().take(24).find(|w| w.0 == target && w.5 == b.critical && w.6 >= 0) {
+        if let Some(w) = self.wounds.iter_mut().rev().take(24).find(|w| w.0 == target && w.5 == b.critical && w.6 >= 0)
+        {
             w.3 += amount;
             w.4 += share;
             return;
@@ -140,7 +163,8 @@ impl Stage {
                 debug_assert!(target > 0 && amount > 0.);
                 self.hits += 1;
                 if let Some(b) = body {
-                    self.wounded(target, amount, b, lens)
+                    self.wounded(target, amount, b, lens);
+                    self.bleed(amount, b, lens)
                 }
             }
             Evaded(p) => {
@@ -168,8 +192,11 @@ impl Stage {
             Melee => self.play(Slash),
             Shot(Projectile::Snipe) => self.play(Crack),
             Shot(_) => self.play(Twang),
+            Ray(p, q) => self.strike(lens, Strike(1, p.0, p.1, q.0, q.1, 0.)),
+            Mended(p) => self.strike(lens, Strike(2, p.0, p.1, 0., 0., 0.)),
             Explosion(p) => {
                 self.blasts.push((p, msg.step + 8, self.received));
+                self.strike(lens, Strike(3, p.0, p.1, 0., 0., 0.));
                 self.play(Boom)
             }
             Cast(c) => self.show_cast(msg.step, c, lens),
@@ -247,6 +274,7 @@ impl Stage {
             && self.sounds.is_empty()
             && self.voices.is_empty()
             && self.wounds.is_empty()
+            && self.strikes.is_empty()
             && self.wave.is_none()
         {
             return "";
@@ -257,12 +285,20 @@ impl Stage {
         self.wire.clear();
         serde_json::to_writer(
             &mut self.wire,
-            &Delivery { active: &self.visible, voices: &self.voices, sounds: &self.sounds, wounds: &self.wounds, wave: self.wave.take() },
+            &Delivery {
+                active: &self.visible,
+                voices: &self.voices,
+                sounds: &self.sounds,
+                wounds: &self.wounds,
+                strikes: &self.strikes,
+                wave: self.wave.take(),
+            },
         )
         .unwrap();
         self.voices.clear();
         self.sounds.clear();
         self.wounds.clear();
+        self.strikes.clear();
         std::str::from_utf8(&self.wire).unwrap()
     }
 }

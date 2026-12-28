@@ -392,6 +392,10 @@ impl BastionSim {
         upload::Uploads::heard((0..kinds).map(|k| self.rows(k)), focus, reach)
     }
     #[func]
+    fn treads(&self, kinds: i32, focus: Vector2, reach: f32, most: i32) -> PackedFloat32Array {
+        upload::Uploads::treads((0..kinds).map(|k| self.rows(k)), focus, reach, most.max(1) as usize)
+    }
+    #[func]
     fn threat(&self, focus: Vector2, reach: f32, homes: PackedVector2Array, radius: f32) -> Vector2 {
         upload::Uploads::threat(self.rows(-3), focus, reach, homes.as_slice(), radius)
     }

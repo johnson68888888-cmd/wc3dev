@@ -40,6 +40,29 @@ impl Uploads {
         }
         out.into()
     }
+    /// Feet that touch the ground in this step near the camera: `[kind, x, z, yaw, side]` rows, spread over the crowd.
+    pub fn treads<'a>(
+        batches: impl Iterator<Item = &'a [f32]>,
+        focus: Vector2,
+        reach: f32,
+        most: usize,
+    ) -> PackedFloat32Array {
+        let mut out = vec![];
+        for (k, source) in batches.enumerate() {
+            for row in source.as_chunks::<16>().0 {
+                let side = match row[12] {
+                    v if (0. ..1.5).contains(&v) => 1.,
+                    v if (9.5..11.).contains(&v) => -1.,
+                    _ => continue,
+                };
+                if (row[3] - focus.x).powi(2) + (row[11] - focus.y).powi(2) < reach * reach {
+                    out.push([k as f32, row[3], row[11], row[2].atan2(row[10]), side])
+                }
+            }
+        }
+        let every = out.len().div_ceil(most).max(1);
+        out.iter().step_by(every).flatten().copied().collect()
+    }
     /// The nearest fighter of each kind that starts a stride, a blow, a wound or a fall in this step: `[kind, act, x, y, z]` rows.
     pub fn heard<'a>(batches: impl Iterator<Item = &'a [f32]>, focus: Vector2, reach: f32) -> PackedFloat32Array {
         let mut out = vec![];

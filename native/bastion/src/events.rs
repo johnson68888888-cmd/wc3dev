@@ -69,11 +69,16 @@ pub struct Struck {
     pub p: P,
     pub max: f32,
     pub critical: bool,
+    pub fatal: bool,
 }
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Event {
-    Hit { target: u32, amount: f32, body: Option<Struck> },
+    Hit {
+        target: u32,
+        amount: f32,
+        body: Option<Struck>,
+    },
     Evaded(P),
     Death(u32),
     Entered(u32),
@@ -90,15 +95,38 @@ pub enum Event {
     Warning,
     Melee,
     Shot(Projectile),
+    /// A round that crosses the field at once: muzzle and mark.
+    Ray(P, P),
+    Mended(P),
     Explosion(P),
     LordDown,
     Cast(Cast),
     Resumed(Cast),
-    Interrupted { actor: u32, start: u32 },
-    Extended { seat: SeatId, extra: u32 },
-    Rite { actor: u32, form: usize, clip: usize },
-    Beat { p: P, form: usize, clip: usize, index: usize },
-    Contact { p: P, aspect: Aspect, slot: usize, index: usize },
+    Interrupted {
+        actor: u32,
+        start: u32,
+    },
+    Extended {
+        seat: SeatId,
+        extra: u32,
+    },
+    Rite {
+        actor: u32,
+        form: usize,
+        clip: usize,
+    },
+    Beat {
+        p: P,
+        form: usize,
+        clip: usize,
+        index: usize,
+    },
+    Contact {
+        p: P,
+        aspect: Aspect,
+        slot: usize,
+        index: usize,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -138,7 +166,14 @@ impl Body {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) -> f32 {
         let taken = self.hp.min(amount);
         self.hp -= amount;
-        let body = Struck { seat: self.seat, k: self.k, p: self.pos, max: self.max, critical: false };
+        let body = Struck {
+            seat: self.seat,
+            k: self.k,
+            p: self.pos,
+            max: self.max,
+            critical: false,
+            fatal: taken > 0. && self.hp <= 0.,
+        };
         out.hit(t, self.id, taken, Some(body));
         taken
     }

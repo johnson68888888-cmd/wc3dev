@@ -274,6 +274,7 @@ func refresh(force:=false,packet:=false)->void:
    latest.effects=delivery.active
    if delivery.wave!=null:alert_until=int(latest.step)+115
    world.floats.strike(delivery.wounds)
+   world.impacts.strike(delivery.strikes)
    for sample in delivery.sounds:
     world.play(sample[0])
     if sample[0]=="crash":world.jolt(world.focus,.35)

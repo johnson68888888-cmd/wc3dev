@@ -1,9 +1,6 @@
 //! Three reusable render packets. Large terrain and occupancy data change independently of transforms.
 use super::*;
-use crate::{
-    probe::Lots,
-    view::View,
-};
+use crate::{probe::Lots, view::View};
 use glam::Vec3;
 use std::time::Instant;
 #[derive(Default)]
@@ -90,7 +87,8 @@ impl Frame {
             stage.reset()
         }
         let p = &self.view.survey;
-        let lens = crate::effects::Lens { board: p.board(), heights: &p.heights, fog, bins: self.bins, foes: self.foes };
+        let lens =
+            crate::effects::Lens { board: p.board(), heights: &p.heights, fog, bins: self.bins, foes: self.foes };
         stage.receive(r, &self.events, self.tick, lens, &mut self.view.tracers);
         self.events.clear();
     }

@@ -281,10 +281,7 @@ impl Selection {
         self.begin(add);
         for u in actors.iter().filter(|u| u.ally) {
             let include = kind.is_some_and(|k| k.0 == u.id)
-                || w.as_ref().is_some_and(|w| {
-                    kind.is_none_or(|k| u.k == k.1)
-                        && w.contains(u.chest())
-                });
+                || w.as_ref().is_some_and(|w| kind.is_none_or(|k| u.k == k.1) && w.contains(u.chest()));
             if include {
                 self.toggle_pick(u.id, add && w.is_none())
             }

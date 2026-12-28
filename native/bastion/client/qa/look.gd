@@ -54,6 +54,57 @@ func mass()->void:
  await view("mass-near",Vector2(55.,-8.),19.)
  await leave()
 
+# The camera waits at the line before the first blow, so every wound, shot and footstep of the fight is on the picture.
+func fray()->void:
+ action("siege")
+ await frames()
+ action("mass")
+ if not await enter("fray"):return
+ for tour in [["fray-far",Vector2(-45.,-2.),48.,280],["fray-line",Vector2(-45.,-2.),17.,24],["fray-close",Vector2(-45.,-2.),9.,24]]:
+  w.focus=tour[1]
+  w.zoom=tour[2]
+  game.hud.follow=-1
+  game.controls.aim()
+  await step(tour[3])
+  for i in 2:
+   await step(3)
+   await shot("%s%d"%[tour[0],i])
+ for i in 5:
+  await step(150)
+  if i>1:await view("fray-after%d"%i,Vector2(-47.,-2.),15.)
+ print("MEASURE marks drops=",w.impacts.next[0]," pools=",w.impacts.next[1]," rays=",w.impacts.next[2]," prints=",w.impacts.next[3])
+ await leave()
+
+# Every one-shot effect of heroes and items side by side on open ground, early and at its height.
+const CASTS=[
+ ["flare",3.2,2.2],["pierce",.9,.52],["pierceBoom",2.6,.58],["dawn",5.,1.6],["windwalk",3.,.7],["meteor",3.,.85],
+ ["stomp",4.,.9],["cleave",3.,.33],["thorns",3.,.5],["echo",3.,.8],["dash",1.2,.5],["slash",2.8,.5],
+ ["bladeWave",2.6,.6],["stormEnd",3.,1.],["frostnova",4.,1.2],["frostwyrm",4.4,1.4],["frostTip",2.,.48],["frostmourne",2.4,.68],
+ ["raiseghoul",1.6,.9],["summon",.74,.8],["ghoulBurst",2.4,.82],["soul",1.65,1.],["burst",2.2,.53],["windNova",2.6,.55],
+ ["level",1.75,1.5],["rise",1.8,1.15],["promotion",1.15,.92],["drink",1.44,.64],["haste",1.6,.82],["recall",2.25,.9],
+ ["taken",3.,2.],["overrun",3.,2.],["treasure",20.,1.9],["rockfall",3.,1.65],["acid",.86,1.3],["chain",1.,.28],
+ ["mirror",1.2,.31],["bloodFront",2.,.8],["snowFront",2.,.8],["ironFront",2.,.8],["rime",2.5,1.],["fault",2.5,1.]]
+func casts()->void:
+ action("siege")
+ await frames()
+ action("mass")
+ if not await enter("casts"):return
+ await step(2)
+ for page in ceili(CASTS.size()/12.):
+  for phase in [.22,.6]:
+   var rows:=[]
+   for i in 12:
+    var n:int=page*12+i
+    if n>=CASTS.size():break
+    var c:Array=CASTS[n]
+    var p:=Vector2(-15.+i%4*10.,-9.+floorf(i/4.)*9.)
+    var life:int=ceili(c[2]*20.)
+    rows.append({"id":n+1,"key":c[0],"p":[p.x-1.5,p.y],"q":[p.x+1.5,p.y],"radius":c[1],"start":int(game.s.step)-int(life*phase),"life":life,"seat":0})
+   game.s.effects=rows
+   w.current.effects=rows
+   await view("casts-%d-%s"%[page,"early" if phase<.5 else "late"],Vector2(0.,1.),33.)
+ await leave()
+
 func calamities()->void:
  action("siege")
  await frames()
@@ -240,6 +291,78 @@ func land(map:int,id:String,sky:=0)->void:
   await view("night-mid",home,52.)
  await leave()
 
+# A town under attack: engines and guns at work, a gate with friends in it, buildings close to ruin, and the same by night.
+func onslaught()->void:
+ action("new")
+ await frames()
+ action("plot0")
+ await frames()
+ if game.hud.fog_enabled:action("fog_1")
+ await frames()
+ action("found")
+ if not await enter("onslaught"):return
+ await step(8)
+ var home:=Vector2(game.s.home[0],game.s.home[1])
+ var data:Dictionary=JSON.parse_string(game.sim.snapshot())
+ for night in 2:
+  var fixture:=data.duplicate(true)
+  var s:Dictionary=fixture.state
+  s.units=s.units.filter(func(u):return u.seat==game.s.seat)
+  s.waves[0].next=60 if night else 80000
+  for c in s.camps:c.left=0
+  s.wilderness=[]
+  for tree in s.trees:
+   if Vector2(tree.p[0],tree.p[1]).distance_to(home)<40.:tree.stock=0
+  var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()
+  var x:=-12.
+  for key in ["gate","tower","catapult","ballista","frost","ballista","house","barracks","saw"]:
+   var d:Dictionary=w.rules.buildings[w.Ids.site(key)]
+   var b:=stock.duplicate(true)
+   b.k=w.Ids.site(key) if not stock.k is String else d.uid
+   s.next_id+=1
+   b.id=s.next_id
+   b.p=[floorf(home.x+x)+fmod(d.width,2.)*.5+floorf(d.width*.5),floorf(home.y+9.)+fmod(d.depth,2.)*.5]
+   b.hp=d.hp*(.2 if key in ["house","barracks","saw"] else 1.)
+   b.crew=[]
+   s.sites.append(b)
+   x+=d.width+(1. if key!="gate" else 2.)
+  var own:Dictionary=s.units.filter(func(u):return u.seat==game.s.seat).front()
+  # One of the player's own walks up to the gate.
+  own.pos=[home.x-10.4,home.y+7.6]
+  own.prev=own.pos
+  own.goal=null
+  for i in 60:
+   var u:=own.duplicate(true)
+   s.next_id+=1
+   u.id=s.next_id
+   var kind:="fatty" if i%9==0 else ("walker-a" if i%2 else "runner")
+   u.k="core:"+kind if own.k is String else w.Ids.unit(kind)
+   u.hp=320. if i%9==0 else 40.
+   u.max=u.hp
+   u.seat=1
+   u.pos=[home.x-14.+i%20*1.5,home.y+26.+floorf(i/20.)*1.6]
+   u.prev=u.pos
+   u.goal=null
+   s.units.append(u)
+  var exp:=RegEx.new()
+  exp.compile("\\.0(?=[,}\\]])")
+  if not game.sim.restore(exp.sub(JSON.stringify(fixture,"",false,true),"",true)):
+   check(false,"onslaught fixture %d"%night)
+   continue
+  game.enter()
+  game.paused=true
+  if not game.hud.visible==false:key(KEY_F10)
+  await step(1)
+  await get_tree().create_timer(1.2).timeout
+  for i in 5:
+   w.focus=home+Vector2(0.,13.)
+   w.zoom=26.
+   game.controls.aim()
+   await step(16)
+   if i==1:await view("onslaught%d-gate"%night,home+Vector2(-10.5,9.),9.)
+   await view("onslaught%d-%d"%[night,i],home+Vector2(0.,13.),26. if i%2==0 else 15.)
+ await leave()
+
 # Plays for real and reads the buses, so a silent track or a missing recording shows up without anybody listening.
 func listen(id:String,seconds:float)->Dictionary:
  var top:={"Units":-200.,"Nature":-200.,"Music":-200.}
@@ -303,6 +426,9 @@ func run(host,path:String)->void:
   if a.begins_with("only="):picks=a.trim_prefix("only=").split(",")
  await frames(4)
  if wants("mass"):await mass()
+ if wants("onslaught"):await onslaught()
+ if wants("casts"):await casts()
+ if wants("fray"):await fray()
  if wants("five"):await calamities()
  if picks.has("moves"):await moves()
  if picks.has("pace"):await pace()

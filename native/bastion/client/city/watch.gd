@@ -49,8 +49,8 @@ func update(state:Dictionary)->void:
    var d:Dictionary=rules.buildings[b.k]
    if b.progress<1. or not d.light:continue
    var lamp:OmniLight3D=lamps[n]
-   lamp.position=Vector3(b.x,b.y+d.height+.25,b.z)
-   lamp.omni_range=d.height*1.6+5.
+   lamp.position=Vector3(b.x,b.y+d.height+1.9,b.z)
+   lamp.omni_range=d.height*1.6+6.6
    lamp.light_energy=(3.62+sin(state.step*.47+b.x)*.18)*level
    lamp.show()
    n+=1

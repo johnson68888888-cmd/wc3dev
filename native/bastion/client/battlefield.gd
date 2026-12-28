@@ -9,6 +9,7 @@ var loot:=preload("res://gear/trophies.gd").new()
 var curses
 var halls:=preload("res://frontier/workshop.gd").new()
 var works:=preload("res://city/works.gd").new()
+var impacts:=preload("res://world/impacts.gd").new()
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
@@ -65,6 +66,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  visual.prepare(self)
  add_child(works)
  works.prepare(self)
+ add_child(impacts)
+ impacts.prepare(self)
  add_child(watch)
  watch.prepare(self)
  add_child(loot)
@@ -285,6 +288,7 @@ func animate(back:float)->void:
  field.flow(self,maxf(0.,current.step-back)*.05)
  halls.animate(maxf(0.,current.step-back)*.05)
  works.animate(maxf(0.,current.step-back)*.05,get_process_delta_time())
+ impacts.animate(maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
  loot.animate(current.step-back)
  visual.present(current,back)
@@ -296,6 +300,7 @@ func animate(back:float)->void:
 
 func load_land(meta)->void:
  works.clear()
+ impacts.clear()
  var tag:int=-1 if meta==null else int(meta.key)*8+int(meta.sky)*2+int(meta.fog)
  if tag==active_land:
   reset_trees()

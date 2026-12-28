@@ -149,7 +149,9 @@ impl Request {
         };
         match self {
             Self::Plot(k) => building(*k, 1),
-            Self::Ready(Order::Rampart { k, p, q, .. }) => building(*k, 1 + math::round(math::sqrt(p.dist2(*q))) as i32),
+            Self::Ready(Order::Rampart { k, p, q, .. }) => {
+                building(*k, 1 + math::round(math::sqrt(p.dist2(*q))) as i32)
+            }
             Self::Ready(Order::Train { k, .. }) => Some(v.g.training_cost(r, *k)),
             Self::Ready(Order::Study { key, .. }) => v.owner.tech.price(r, *key).map(|(g, w, _)| (g, w)),
             Self::Ready(Order::Repair { site }) => v.g.repair_quote(r, *site).ok(),

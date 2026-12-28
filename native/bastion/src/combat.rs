@@ -145,6 +145,9 @@ impl Sim {
             self.s.shots.push(m);
             self.alert(r, src, d.noise);
             self.s.emit(Event::Shot(kind));
+            if kind == Projectile::Snipe {
+                self.s.emit(Event::Ray(src, dst))
+            }
         }
     }
     pub fn weapons(&mut self, r: &Rules) {
@@ -212,6 +215,8 @@ impl Sim {
             {
                 let amount = if u.hero() { m.hero_factor * m.amount } else { m.amount };
                 u.heal(amount);
+                let p = u.pos;
+                self.s.emit(Event::Mended(p));
             }
             true
         });
@@ -245,7 +250,7 @@ impl Sim {
             if !self.s.teams.hostile(u.seat, target.seat)
                 || !target.alive()
                 || u.pos.dist2(target.pos) > math::square(reach + 0.8)
-                {
+            {
                 return;
             }
             if self.s.streams.combat.unit() < stats.evade {

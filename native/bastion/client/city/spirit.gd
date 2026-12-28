@@ -168,6 +168,10 @@ func spark(p:Vector3,speed:float,light:=Vector3(3.1,1.4,.34))->void:
  var v:=speed*(.35+random.randf()*.65)
  embers.append([p,Vector3(cos(a)*v,(.5+random.randf())*speed*.7,sin(a)*v),.045+random.randf()*.05,0.,.3+random.randf()*.45,light])
 
+# The tongue of a barrel: a hot star for two pictures of the eye.
+func flash(p:Vector3)->void:
+ if embers.size()<260:embers.append([p,Vector3.UP*.3,.55,0.,.11,Vector3(2.2,1.2,.45)])
+
 func around(b:Dictionary,share:=1.)->Vector3:
  var d:Dictionary=world.rules.buildings[b.k]
  var turned:bool=b.vertical
