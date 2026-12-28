@@ -3,6 +3,8 @@
 //! each beat does to its victims stands in one file per calamity. They are told in the metres each was choreographed in:
 //! a `Lens` is how many metres of the world one of them is.
 mod book;
+pub mod eclipse;
+pub mod god;
 mod matriarch;
 mod prey;
 #[cfg(test)]
@@ -133,6 +135,8 @@ pub struct Mind {
     waits: BTreeMap<usize, u32>,
     /// Meals, lit facets, nails: whatever it counts.
     pub count: u32,
+    /// Life it has lost, whatever it has won back since.
+    pub lost: f32,
     /// Until when it rages.
     pub until: u32,
     /// Where the running move began or went in, in the world.
@@ -145,6 +149,8 @@ pub struct Doom {
     pub minds: Vec<Mind>,
     pub omens: Vec<Omen>,
     due: Vec<Due>,
+    /// Whom each blow that runs along a strip has met: when it began, its number, their numbers.
+    runs: Vec<(u32, u32, Vec<u32>)>,
     serial: u32,
 }
 impl Doom {
@@ -227,10 +233,26 @@ impl Turn<'_> {
         }
     }
 }
+/// How a form becomes another: the share of its life it has lost by then, what it becomes, and the clips in which the
+/// one goes and the other comes.
+pub struct Waking {
+    pub lost: f32,
+    pub into: usize,
+    pub goes: Stunt,
+    pub comes: Stunt,
+}
+pub fn waking(form: usize) -> Option<Waking> {
+    match form {
+        war::SUNDER => Some(Waking { lost: 0.45, into: war::GOD, goes: Stunt::Shroud, comes: Stunt::Arise }),
+        _ => None,
+    }
+}
 /// The lens of a form's clip: the slighter forms reach further with all but their great moves.
 fn reach_of(r: &Rules, form: usize, clip: usize) -> f32 {
     let slight = matches!(form, war::SUNDER | war::VIGIL | war::GOD | war::ANCESTOR);
-    if slight && clip != war::ULT { r.doom.wide } else { 1. }
+    let wakes =
+        matches!(r.war.forms[form].clips[clip].key, Stunt::Shroud | Stunt::Arise | Stunt::Redden | Stunt::Unfurl);
+    if slight && clip != war::ULT && !wakes { r.doom.wide } else { 1. }
 }
 impl State {
     /// The matriarch below the ground: nobody sees her and nobody can strike her.
@@ -295,6 +317,39 @@ impl Sim {
         }
         d.minds.retain(|m| m.id != id)
     }
+    /// Whether run `run` meets `id` for the first time.
+    pub fn meets(&mut self, run: u32, id: u32) -> bool {
+        let now = self.s.step;
+        let runs = &mut self.s.doom.runs;
+        let i = runs.iter().position(|q| q.1 == run).unwrap_or_else(|| {
+            runs.push((now, run, vec![]));
+            runs.len() - 1
+        });
+        let fresh = !runs[i].2.contains(&id);
+        if fresh {
+            runs[i].2.push(id)
+        }
+        fresh
+    }
+    /// Counts what one that can wake has lost since the step before. True once that is enough.
+    pub fn tires(&mut self, a: &Lord, hp: f32) -> bool {
+        let Some(w) = waking(a.form).filter(|_| self.lab.is_none()) else { return false };
+        let lost = (a.hp - hp).max(0.);
+        if lost > 0. {
+            let mut m = self.mind(a.id);
+            m.lost += lost;
+            self.s.doom.minds.push(m)
+        }
+        self.s.doom.minds.iter().any(|m| m.id == a.id && m.lost > a.max * w.lost)
+    }
+    /// It begins to become its second form.
+    pub fn waken(&mut self, r: &Rules, a: &mut Lord) {
+        if let Some(w) = waking(a.form)
+            && let Some(clip) = r.war.forms[a.form].clips.iter().position(|c| c.key == w.goes)
+        {
+            self.begin_doom(r, a, clip)
+        }
+    }
     fn mind(&mut self, id: u32) -> Mind {
         let all = &mut self.s.doom.minds;
         match all.iter().position(|m| m.id == id) {
@@ -320,6 +375,7 @@ impl Sim {
             self.befall(r, &d)
         }
         self.s.doom.omens.retain(|o| (now - o.at) as f32 * DT < LIFE);
+        self.s.doom.runs.retain(|q| now - q.0 < ticks(LIFE * 0.5));
         let mut heard = vec![];
         for o in &self.s.doom.omens {
             let Some(rows) = r.doom.heard.get(&o.kind) else { continue };
@@ -420,7 +476,16 @@ impl Sim {
                 matriarch::rise(q);
                 Stunt::Breach
             }
-            _ => return false,
+            act => {
+                let Some(w) = waking(q.a.form).filter(|w| w.goes == act) else { return false };
+                q.a.form = w.into;
+                q.a.next = self.s.step;
+                q.u.k = UnitKind::LORDS[w.into];
+                q.f = &q.r.war.forms[w.into];
+                // The waits are told by the place of a clip, and it has other clips now.
+                q.m.waits.clear();
+                w.comes
+            }
         };
         let clip = q.f.clips.iter().position(|c| c.key == next).expect("the clip it goes over into");
         q.a.clip = clip;
@@ -431,32 +496,43 @@ impl Sim {
     fn befall(&mut self, r: &Rules, d: &Due) {
         match d.deed {
             Fate::Splash | Fate::Simmer => matriarch::befall(self, r, d),
+            Fate::Lands | Fate::Cut | Fate::Stands | Fate::Rains | Fate::Shadow => god::befall(self, r, d),
+            _ => eclipse::befall(self, r, d),
         }
     }
 }
 /// Whether all moves of a form are picked here.
 pub fn chooses(form: usize) -> bool {
-    form == war::JAWS
+    matches!(form, war::JAWS | war::SUNDER | war::GOD)
 }
 /// Whether it goes on turning after its mark until its first blow.
 fn follows(act: Stunt) -> bool {
-    !matches!(act, Stunt::Sweep | Stunt::Breach | Stunt::Under | Stunt::Dive)
+    !matches!(
+        act,
+        Stunt::Sweep | Stunt::Breach | Stunt::Under | Stunt::Dive | Stunt::Starfall | Stunt::Shroud | Stunt::Arise
+    )
 }
 fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
     match q.form {
         war::JAWS => matriarch::choose(g, r, q),
+        war::SUNDER => eclipse::choose(g, r, q),
+        war::GOD => god::choose(g, r, q),
         _ => None,
     }
 }
 fn land(g: &mut Sim, q: &mut Turn, k: usize) {
     match q.a.form {
         war::JAWS => matriarch::land(g, q, k),
+        war::SUNDER => eclipse::land(g, q, k),
+        war::GOD => god::land(g, q, k),
         _ => {}
     }
 }
 fn during(g: &mut Sim, q: &mut Turn) {
     match q.a.form {
         war::JAWS => matriarch::during(g, q),
+        war::SUNDER => eclipse::during(g, q),
+        war::GOD => god::during(g, q),
         _ => {}
     }
 }

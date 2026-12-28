@@ -18,11 +18,15 @@ impl Sim {
     pub fn pivot(&self, f: &Form, a: &mut Lord) {
         self.pivot_by(f, a, 1.)
     }
-    /// The same at a share of its speed.
-    pub fn pivot_by(&self, f: &Form, a: &mut Lord, share: f32) {
+    /// Where its mark is now.
+    pub fn sight(&self, a: &mut Lord) {
         if let Some(p) = self.victim(a.seat, a.mark) {
             a.target = p
         }
+    }
+    /// The same at a share of its speed.
+    pub fn pivot_by(&self, f: &Form, a: &mut Lord, share: f32) {
+        self.sight(a);
         let delta = turn(a.yaw, a.last.aim(a.target));
         let limit = f.turn * share * DT;
         a.yaw += delta.clamp(-limit, limit)
@@ -101,7 +105,12 @@ impl Sim {
     }
     /// Begins a clip where it is told: here as a rite, or in deeds/doom.
     pub fn unleash(&mut self, r: &Rules, a: &mut Lord, clip: usize, n: usize) {
-        if told(a.form, clip) { self.begin_doom(r, a, clip) } else { self.s.begin_rite(r, a, clip, n) }
+        if told(a.form, clip) {
+            self.begin_doom(r, a, clip)
+        } else {
+            self.s.begin_rite(r, a, clip, n);
+            self.arm(r, a, clip, n)
+        }
     }
     pub fn decide(&mut self, r: &Rules, a: &mut Lord, u: &mut Body, n: usize) {
         let f = &r.war.forms[a.form];

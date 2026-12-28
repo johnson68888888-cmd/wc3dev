@@ -60,6 +60,21 @@ pub enum Fate {
     /// A glob comes down, and its pool goes on eating.
     Splash,
     Simmer,
+    /// The great cut lights a facet; the fin of glass of a full stone. A pair of wings throws, or all three call their blades home.
+    Facet,
+    Sliver,
+    Quills,
+    /// Stretches of what runs along a strip.
+    Rift,
+    Crumble,
+    Crescent,
+    Embers,
+    /// A leap of fire lands; a cut of one unseen; a sword goes into the ground, and falls for good; a shadow cuts.
+    Lands,
+    Cut,
+    Stands,
+    Rains,
+    Shadow,
 }
 #[derive(Clone, Deserialize)]
 pub struct Book {
