@@ -2,6 +2,7 @@
 //! runs the performer. tide.rs says what each beat does, show/ how it looks.
 mod book;
 pub mod show;
+pub mod sky;
 #[cfg(test)]
 mod tests;
 mod tide;
@@ -128,7 +129,7 @@ struct Foe {
     p: P,
     r: f32,
 }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Deserialize, Serialize)]
 struct Who {
     id: u32,
     k: UnitKind,
@@ -206,6 +207,9 @@ impl State {
     }
     /// The frame of a move and how many frames it moved since the step before.
     pub fn deed_pose(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
+        if r.sky.machine(u.k).is_some() {
+            return self.engine_pose(r, u);
+        }
         let m = self.house.performers.iter().find(|m| m.id == u.id)?;
         let d = r.tide.fighter(u.k)?.deed(m.act?);
         let at = |t: f32| d.base + (d.frames - 1.) * (t / d.seconds).clamp(0., 1.);
@@ -306,6 +310,7 @@ impl Sim {
     }
     /// Whoever has moves of its own gets a performer.
     pub fn assemble(&mut self, r: &Rules) {
+        self.assemble_forge(r);
         for u in self.s.units.iter().filter(|u| u.alive() && r.tide.fighter(u.k).is_some()) {
             if !self.s.house.performers.iter().any(|m| m.id == u.id) {
                 self.s.house.performers.push(Performer::new(u.id))
@@ -316,6 +321,7 @@ impl Sim {
         if self.s.step.is_multiple_of(10) {
             self.assemble(r)
         }
+        self.forge(r);
         if self.s.house.idle() {
             return;
         }

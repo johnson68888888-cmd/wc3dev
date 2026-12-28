@@ -221,6 +221,7 @@ impl Stage {
                 let clip = &r.war.forms[form].clips[clip].sounds[index].1;
                 self.contact(format!("calamity:{clip}"), p, lens)
             }
+            Forge { p, index } => self.contact(r.sky.sounds[index].clone(), p, lens),
             Water { p, index } => self.contact(r.tide.sounds[index].clone(), p, lens),
             Contact { p, aspect, slot, index } => {
                 self.contact(r.wild.spell(aspect, slot).sound[index].1.clone(), p, lens)

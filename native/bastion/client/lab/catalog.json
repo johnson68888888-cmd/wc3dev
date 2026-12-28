@@ -2055,7 +2055,7 @@
      },
      {
       "name": "苍翼龙皇·天穹裁决",
-      "missing": true,
+      "unit": "core:visitor-J3",
       "moves": [
        {
         "name": "裂空龙爪",

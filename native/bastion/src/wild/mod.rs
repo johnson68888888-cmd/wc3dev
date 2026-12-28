@@ -24,6 +24,9 @@ pub struct Condition {
     /// Wounds a veil still takes in its place.
     #[serde(default, skip_serializing_if = "none")]
     pub guard: f32,
+    /// Another body follows this one: no blow is great enough to end it before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub second: bool,
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]

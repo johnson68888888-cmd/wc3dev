@@ -228,6 +228,8 @@ pub struct State {
     pub wilderness: Vec<crate::wild::Ancient>,
     #[serde(default, skip_serializing_if = "crate::deeds::House::fresh")]
     pub house: crate::deeds::House,
+    #[serde(default, skip_serializing_if = "crate::deeds::sky::War::fresh")]
+    pub war_of_forge: crate::deeds::sky::War,
     #[serde(default)]
     pub tactics: crate::tactics::Tactics,
     #[serde(default)]

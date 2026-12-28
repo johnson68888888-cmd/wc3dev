@@ -126,6 +126,10 @@ pub enum Event {
         p: P,
         index: usize,
     },
+    Forge {
+        p: P,
+        index: usize,
+    },
     Contact {
         p: P,
         aspect: Aspect,
@@ -172,6 +176,7 @@ impl Body {
         let held = self.condition.guard.min(amount);
         self.condition.guard -= held;
         let amount = amount - held;
+        let amount = if self.condition.second { amount.min(self.hp - 1.) } else { amount };
         let taken = self.hp.min(amount);
         self.hp -= amount;
         let body = Struck {

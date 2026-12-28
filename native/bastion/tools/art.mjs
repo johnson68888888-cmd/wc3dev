@@ -109,7 +109,7 @@ emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
 texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
 if (jaw.length !== rules.champion.jaw.length) throw Error('Missing dragon frames');
 await colossi([...troops.values()].filter((u) => u.lord).map((u) => ({ id: u.art, clips: u.lord.clips })));
-await visitors(troops, roster.media, rules.wild.stag, dst, rules.tide);
+await visitors(troops, roster.media, rules.wild.stag, dst, rules);
 await sea(rules.tide);
 const pine = await getModel('models/fir');
 for (const [i, part] of pine.parts.entries()) {

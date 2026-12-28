@@ -49,6 +49,10 @@ impl Lab {
     pub fn blows(&self) -> bool {
         self.show.play == Play::Attack
     }
+    /// The great move that was asked for.
+    pub fn slot(&self) -> Option<usize> {
+        (self.show.play == Play::Cast).then_some(self.show.slot)
+    }
 }
 impl Sim {
     pub fn exhibit(&mut self, r: &Rules, show: Exhibit) -> Result<(), &'static str> {
@@ -150,6 +154,9 @@ impl Sim {
                     form.reach * 0.8
                 };
             }
+            if let Some(m) = r.sky.machine(k).filter(|m| show.play != Play::Cast && m.reach < 5.) {
+                return m.body + m.reach * 0.7;
+            }
             if let Some(f) = r.tide.fighter(k).filter(|f| show.play != Play::Cast && f.blow.range < 4.) {
                 return f.blow.range * 0.85;
             }
@@ -193,7 +200,11 @@ impl Sim {
             }
         }
         let heals = |f: &crate::deeds::Fighter| f.skills.iter().any(|d| d.key == crate::deeds::Move::Mend);
-        let healer = show.unit.and_then(|k| r.tide.fighter(UnitKind::at(k))).is_some_and(heals);
+        let healer = show.unit.and_then(|k| r.tide.fighter(UnitKind::at(k))).is_some_and(heals)
+            || show
+                .unit
+                .and_then(|k| r.sky.machine(UnitKind::at(k)))
+                .is_some_and(|m| m.role == crate::deeds::sky::Role::Healer);
         if healer && show.play == Play::Cast {
             for (x, z) in [(-3., 4.), (2., 6.), (5., 2.), (-6., 1.), (0., 9.)] {
                 self.s.spawn(r, self.s.acting, UnitKind::WALKERS[0], HOME.offset(x, z), false);

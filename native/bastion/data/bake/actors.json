@@ -20,6 +20,7 @@
     { "key": "visitor-T1", "url": "tide/T1" },
     { "key": "visitor-JA", "url": "tide/JA" },
     { "key": "visitor-J2", "url": "sky/J2" },
+    { "key": "visitor-J3", "url": "sky/J3" },
     { "key": "visitor-U01", "url": "sky/U01" },
     { "key": "visitor-U03", "url": "sky/U03" },
     { "key": "visitor-U06", "url": "sky/U06" },
