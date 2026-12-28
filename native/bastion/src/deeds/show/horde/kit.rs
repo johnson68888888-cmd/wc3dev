@@ -51,8 +51,9 @@ pub enum Stone {
     Gob,
     Link,
     Frost,
+    Bone,
 }
-const STONES: [usize; 6] = [300, 52, 40, 48, 400, 62];
+const STONES: [usize; 7] = [300, 190, 40, 48, 400, 62, 120];
 /// Cells of the picture the stamps are cut from.
 pub const SMOKE: f32 = 8.;
 pub const RING: f32 = 11.;
@@ -100,7 +101,9 @@ pub struct Kit {
     pub sparks: Pool,
     pub sheets: Pool,
     pub stamps: Pool,
-    pub stones: [Pool; 6],
+    pub stones: [Pool; 7],
+    /// Another light than ember in the seams of the rock that is put now. Black is none.
+    pub seam: Hue,
     pub visions: [Pool; VISIONS],
     /// Where the ground shakes hardest, and how hard.
     pub shake: P3,
@@ -128,6 +131,7 @@ impl Default for Kit {
             sheets: Pool::new(3600),
             stamps: Pool::new(320),
             stones: STONES.map(Pool::new),
+            seam: [0.; 3],
             visions: super::vision::pools(),
             shake: [0.; 3],
             lamps: vec![],
@@ -331,7 +335,8 @@ impl Kit {
     pub fn put(&mut self, of: Stone, p: P3, size: P3, yaw: f32, pitch: f32, roll: f32, own: f32) {
         if size[0] > 0.01 {
             let [x, y, z] = spun(size, yaw, pitch, roll);
-            self.stones[of as usize].push(super::super::ink::place(p, x, y, z, [own, 0., 0., 0.]))
+            let [r, g, b] = self.seam;
+            self.stones[of as usize].push(super::super::ink::place(p, x, y, z, [own, r, g, b]))
         }
     }
     /// Piece `i` of the burst `k` thrown from `o`: it falls, rolls a little and sinks.

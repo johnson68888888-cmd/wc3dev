@@ -116,8 +116,12 @@ impl Sim {
             let d = math::hypot(dx, dz);
             e.near > 0. && d - hide < e.near && dx * math::sin(u.yaw) + dz * math::cos(u.yaw) >= 0.75 * d
         };
-        let mut hit = self.foes_near(r, u.seat, p, e.r.max(e.near));
+        let mut hit = self.foes_near(r, u.seat, p, if e.lane { e.r + m.reach } else { e.r.max(e.near) });
+        let mark = hit.first().map(|q| q.id);
         hit.retain(|q| {
+            if e.lane {
+                return u.pos.to_segment(p, q.p) <= e.r + (q.r - PLAIN).max(0.) && !self.near.cloaked.contains(&q.id);
+            }
             let hide = (q.r - PLAIN).max(0.);
             let far = math::sqrt(q.p.dist2(p)) - hide;
             let within = far <= e.r && (e.inner == 0. || far > e.inner);
@@ -128,6 +132,7 @@ impl Sim {
         }
         let (share, rage) = self.might(r, by);
         let creed = r.legion.kin(u.k).and_then(|k| k.creed.as_ref());
+        let mut drunk = 0.;
         for q in hit {
             if e.once > 0 && !m.struck.insert((e.once, q.id)) {
                 continue;
@@ -148,7 +153,16 @@ impl Sim {
                 1.
             };
             let extra = creed.map_or(0., |c| self.instil(r, c, m, by, q, e));
-            self.harm_as(r, by, q.i, (e.amount * low + extra) * share * rage * guard, r.units[u.k].attack)
+            let part = if e.others > 0. && Some(q.id) != mark { e.others } else { 1. };
+            let harm = (e.amount * low * part + extra) * share * rage * guard;
+            if harm > 0. {
+                self.harm_as(r, by, q.i, harm, r.units[u.k].attack);
+                drunk += v.hp - self.s.units[q.i].hp.max(0.)
+            }
+        }
+        if e.drain > 0. {
+            let me = &mut self.s.units[i];
+            me.hp = (me.hp + (drunk * e.drain).clamp(0., e.most)).min(me.max)
         }
         if e.amount > 0. {
             self.batter(r, m, by, p, e, e.amount * share * rage * r.legion.siege, ahead, armed)
@@ -282,7 +296,8 @@ impl Sim {
         }
         after.retain(|a| now < a.at + ticks(a.kind.lingers()));
         self.s.band.after = after;
-        self.s.band.cries.retain(|c| now - c.at < HZ)
+        self.s.band.cries.retain(|c| now - c.at < HZ);
+        self.s.band.verses.retain(|v| now - v.at < 3 * HZ)
     }
     pub(super) fn tend_marks(&mut self, r: &Rules) {
         let now = self.s.step;

@@ -4,6 +4,7 @@ import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
 import { CROWD } from './crowd.mjs';
+import * as father from './father.mjs';
 import { LORDS, postures } from './lords.mjs';
 import { skin } from './skins.mjs';
 
@@ -39,11 +40,11 @@ function* lordly(m, kin, own) {
     action.stop();
   }
 }
-function bake(key, part, m, bones = {}, lord) {
+function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS]) {
   const anchors = [];
-  const poses = (lord ? [80, ...lord.kin.frames] : LENGTHS).reduce((a, b) => a + b);
+  const poses = (lord ? [80, ...lord.kin.frames] : lengths).reduce((a, b) => a + b);
   const play = (cb) => {
-    if (!lord) return sample(m, CYCLE, LENGTHS, cb);
+    if (!lord) return sample(m, clips, lengths, cb);
     for (const i of lordly(m, lord.kin, lord.own)) cb(i);
   };
   const names = Object.keys(bones);
@@ -68,8 +69,16 @@ function bake(key, part, m, bones = {}, lord) {
 }
 /** Weapons the model does not name itself (HOST_WEAPONS of the web's data/legion.ts). */
 const WEAPON = { C01: 'W04', F02: 'W03' };
+async function mourner(dst) {
+  const m = await getModel('models/horde-hero');
+  const key = `horde-${father.ID}`;
+  bake(key, m.parts[0], m, father.points(m.scene), null, [father.CLIPS, [20, 20, 20, 20, ...father.FRAMES]]);
+  skin('models/horde-hero', key, dst);
+  father.shapes(emit);
+}
 async function fighter(kin, dst, tracks) {
   const { id } = kin;
+  if (id === father.ID) return mourner(dst);
   const m = await getModel(`legion/${id}`);
   const swing = m.animations.find((c) => c.name === 'Attack').clone();
   swing.name = 'Swing';

@@ -50,6 +50,13 @@ impl P {
     pub fn along(self, yaw: f32, d: f32) -> Self {
         self.offset(math::sin(yaw) * d, math::cos(yaw) * d)
     }
+    /// How far `q` lies from the straight way to `p`.
+    pub fn to_segment(self, p: P, q: P) -> f32 {
+        let (dx, dz) = (p.0 - self.0, p.1 - self.1);
+        let t = ((q.0 - self.0) * dx + (q.1 - self.1) * dz) / (dx * dx + dz * dz).max(0.001);
+        let t = t.clamp(0., 1.);
+        math::sqrt(q.dist2(self.offset(dx * t, dz * t)))
+    }
     pub fn aim(self, p: P) -> f32 {
         math::atan2(p.0 - self.0, p.1 - self.1)
     }

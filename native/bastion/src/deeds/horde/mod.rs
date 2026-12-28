@@ -5,6 +5,8 @@ mod book;
 mod crowd;
 #[cfg(test)]
 mod crowd_tests;
+#[cfg(test)]
+mod father_tests;
 mod lords;
 #[cfg(test)]
 mod lords_tests;
@@ -49,11 +51,22 @@ pub struct Cried {
     pub p: P,
     pub at: u32,
 }
+/// A lament of the father that came down: which, where, how he stood to it, and when.
+#[derive(Clone, Copy, Deserialize, Serialize)]
+pub struct Verse {
+    pub n: usize,
+    pub p: P,
+    pub yaw: f32,
+    pub reach: f32,
+    pub at: u32,
+}
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Band {
     pub raiders: Vec<Raider>,
     pub after: Vec<After>,
     pub cries: Vec<Cried>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub verses: Vec<Verse>,
     marks: BTreeMap<u32, Mark>,
     #[serde(default)]
     pub rabble: Rabble,
@@ -63,6 +76,7 @@ impl Band {
         self.raiders.is_empty()
             && self.after.is_empty()
             && self.cries.is_empty()
+            && self.verses.is_empty()
             && self.marks.is_empty()
             && self.rabble.fresh()
     }
@@ -119,11 +133,16 @@ pub struct Stage {
     pub stances: Vec<Stance>,
     pub after: Vec<After>,
     pub cries: Vec<Cried>,
+    pub verses: Vec<Verse>,
     pub scars: Vec<Scar>,
 }
 impl Stage {
     pub fn quiet(&self) -> bool {
-        self.stances.is_empty() && self.after.is_empty() && self.cries.is_empty() && self.scars.is_empty()
+        self.stances.is_empty()
+            && self.after.is_empty()
+            && self.cries.is_empty()
+            && self.verses.is_empty()
+            && self.scars.is_empty()
     }
 }
 impl Raider {
@@ -170,6 +189,8 @@ impl State {
         out.after.extend(self.band.after.iter().filter(|a| lit(a.p)));
         out.cries.clear();
         out.cries.extend(self.band.cries.iter().filter(|c| lit(c.p)));
+        out.verses.clear();
+        out.verses.extend(self.band.verses.iter().filter(|v| lit(v.p)));
         out.scars.clear();
         out.scars.extend(self.band.rabble.scars.iter().filter(|s| lit(s.p)));
         out.stances.clear();
@@ -317,6 +338,11 @@ impl Sim {
     /// The last skill that is ready and whose distance fits, or else the plain blow.
     fn choose(&self, kin: &Kin, m: &Raider, d: f32, wide: f32, alive: bool) -> Option<usize> {
         let off = (d - wide - 0.05).max(0.);
+        if !kin.order.is_empty() && self.lab.is_none() {
+            // A building only ever gets the plain one.
+            let n = if alive { kin.order[m.count as usize % kin.order.len()] } else { 0 };
+            return (off <= kin.range).then_some(n);
+        }
         (0..kin.moves.len()).rev().find(|&n| {
             let q = &kin.moves[n];
             let ready = m.ready.get(n).is_none_or(|t| *t <= self.s.step);
@@ -336,6 +362,7 @@ impl Sim {
         m.struck.clear();
         m.ready.resize(kin.moves.len(), 0);
         m.ready[n] = now + ticks(d.cd);
+        m.count += u32::from(!kin.order.is_empty());
         let u = &mut self.s.units[i];
         let far = math::sqrt(u.pos.dist2(p));
         if far > 0.01 {
@@ -349,6 +376,15 @@ impl Sim {
         let at = u.pos;
         for &(_, index, _) in d.sound.iter().filter(|s| s.0 <= 0.) {
             self.s.emit(Event::Horde { p: at, index })
+        }
+    }
+    /// Its mark may walk on while it sings: the verse goes with whoever stands nearest to where it was.
+    fn follow(&mut self, r: &Rules, m: &mut Raider, i: usize) {
+        let u = self.s.units[i];
+        let near = self.foes_near(r, u.seat, u.pos.along(u.yaw, m.reach), 1.2);
+        if let Some(q) = near.iter().find(|q| !self.near.cloaked.contains(&q.id)) {
+            self.s.units[i].yaw = u.pos.aim(q.p);
+            m.reach = math::sqrt(q.p.dist2(u.pos))
         }
     }
     /// One step of the move it is in the middle of. Its bearing was fixed when it set out.
@@ -368,6 +404,9 @@ impl Sim {
                 self.near.moved(i, q)
             }
         }
+        if d.follows && d.events.last().is_some_and(|e| m.t < e.time + DT) {
+            self.follow(r, m, i)
+        }
         let u = self.s.units[i];
         for &(at, index, lands) in &d.sound {
             if m.was < at && m.t >= at {
@@ -377,6 +416,10 @@ impl Sim {
         }
         for e in &d.events {
             if m.was < e.time && m.t >= e.time {
+                if d.follows && e.amount > 0. {
+                    let p = u.pos.along(u.yaw, m.reach);
+                    self.s.band.verses.push(Verse { n, p, yaw: u.yaw, reach: m.reach, at: now })
+                }
                 self.come_down(r, m, i, e, n == 0)
             }
         }

@@ -3,6 +3,7 @@
 // Run from the repository root: node native/bastion/tools/lab.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
+import { FATHER, LAMENTS } from '../../../games/bastion3d/src/data/father.ts';
 
 const root = 'games/bastion3d';
 const core = 'native/bastion/data/core/';
@@ -15,12 +16,10 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
-const rows = (file) =>
-  fs
-    .readFileSync(`${core}${file}.jsonl`, 'utf8')
-    .trim()
-    .split('\n')
-    .map((l) => JSON.parse(l));
+const rows = (file) => {
+  const text = fs.readFileSync(`${core}${file}.jsonl`, 'utf8').trim();
+  return text.split('\n').map((l) => JSON.parse(l));
+};
 
 const units = rows('units');
 const sites = rows('buildings');
@@ -120,7 +119,8 @@ const deed = (name, note, slot) => ({
 
 /** The horde camp's fighters. Slot -1 is the ordinary blow. */
 function raid(name) {
-  const host = legion.HOST.find((h) => h.name === name || h.title === name);
+  const mourns = name === FATHER.name && { name, moves: LAMENTS.map((skill) => ({ skill })) };
+  const host = mourns || legion.HOST.find((h) => h.name === name || h.title === name);
   const raise = '每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。';
   if (!host) return name === '唤尸骨巫' ? [deed('唤起亡者', raise, 0)] : [];
   const known = (i) => (trained.has(unit(host.name)) ? i - 1 : undefined);

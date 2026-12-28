@@ -29,6 +29,13 @@ pub struct Contact {
     pub arc: f32,
     /// Only whoever stands nearest its middle.
     pub single: bool,
+    /// Share of the harm for all but the one it is aimed at. 0 is the whole for everybody.
+    pub others: f32,
+    /// It fills the lane from the body to its mark, `r` metres to either side.
+    pub lane: bool,
+    /// Share of the harm that heals the body, and the most of it.
+    pub drain: f32,
+    pub most: f32,
     /// Times as much against somebody nearly dead.
     pub low: f32,
     /// Drags its victim to this many metres before the body.
@@ -102,6 +109,10 @@ pub enum Look {
     Shackle,
     Boils,
     Jail,
+    Weep,
+    Ribs,
+    Harvest,
+    Knell,
 }
 type P3 = [f32; 3];
 #[derive(Clone, Deserialize)]
@@ -125,6 +136,9 @@ pub struct Technique {
     pub troops: bool,
     /// At the farthest one in reach.
     pub pick: bool,
+    /// It stays on its mark until the last contact.
+    #[serde(default)]
+    pub follows: bool,
     /// It crosses to its mark between these seconds.
     pub rush: Option<(f32, f32)>,
     /// Second and metres off the ground, second and share of the clip.
@@ -182,8 +196,8 @@ pub enum Creed {
     /// Harm every second for each dose.
     Venom { most: u32, time: f32, amount: f32 },
 }
-fn common() -> [u32; 3] {
-    [32, 32, 0]
+fn common() -> Vec<u32> {
+    vec![32, 32, 0]
 }
 #[derive(Clone, Deserialize)]
 pub struct Kin {
@@ -203,7 +217,10 @@ pub struct Kin {
     pub clips: [f32; 5],
     /// Poses of the swing, the cast and the great move. They follow the 80 of the common clips.
     #[serde(default = "common")]
-    pub frames: [u32; 3],
+    pub frames: Vec<u32>,
+    /// The order it makes its moves in, over and over. Empty: the best one that is ready.
+    #[serde(default)]
+    pub order: Vec<usize>,
     #[serde(default)]
     pub creed: Option<Creed>,
     /// Share of the stride, metres ahead and to the left where each foot comes down.

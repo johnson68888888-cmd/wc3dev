@@ -5,6 +5,7 @@ mod body;
 mod brood;
 mod crowd;
 mod elites;
+mod father;
 mod jailer;
 mod kit;
 mod lords;
@@ -82,6 +83,11 @@ pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
                 jailer::dose(k, p, age.max(0.), tone("F08").hue)
             }
             _ => {}
+        }
+    }
+    for v in &stage.verses {
+        if let Some(kin) = l.kin.iter().find(|k| k.id == "father") {
+            father::verse(k, v, &kin.moves[v.n], ((step - v.at) as f32 * DT - lag).max(0.))
         }
     }
     for s in &stage.scars {
@@ -183,6 +189,7 @@ fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey]) {
         Look::Lance => wyrm::breath(b, k, false),
         Look::Hoarfrost => wyrm::breath(b, k, true),
         Look::Abyss => wyrm::abyss(b, k, prey),
+        Look::Weep | Look::Ribs | Look::Harvest | Look::Knell => father::cast(b, k),
     }
 }
 /// A leader falls like a wall: the ground gives under him and soil flies.

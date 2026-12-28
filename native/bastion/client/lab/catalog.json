@@ -355,7 +355,25 @@
      },
      {
       "name": "哀恸天父",
-      "missing": true
+      "unit": "core:horde-father",
+      "moves": [
+       {
+        "name": "泣血",
+        "slot": -1
+       },
+       {
+        "name": "棘骨长廊",
+        "slot": 0
+       },
+       {
+        "name": "引魂归心",
+        "slot": 1
+       },
+       {
+        "name": "永夜葬钟",
+        "slot": 2
+       }
+      ]
      }
     ]
    },

@@ -22,9 +22,14 @@ pub enum Vision {
     Rupture,
     Ghost,
     Lens,
+    /// The father's clock: its open face, its bronze rim, its weights and flying chips, and the field where it stops.
+    Dial,
+    Hours,
+    Gem,
+    Still,
 }
-pub const VISIONS: usize = 12;
-const ROOM: [usize; VISIONS] = [3, 3, 3, 3, 8800, 3, 3, 3, 3, 3, 23, 1];
+pub const VISIONS: usize = 16;
+const ROOM: [usize; VISIONS] = [3, 3, 3, 3, 8800, 3, 3, 3, 3, 3, 23, 1, 6, 3, 130, 1];
 /// Height of the baked wraith, and its pose at the start of her cast and how many follow.
 const WRAITH: f32 = 0.9767;
 const CAST: (f32, f32) = (112., 31.);

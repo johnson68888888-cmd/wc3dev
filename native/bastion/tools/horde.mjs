@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { CROWD, crowdRule, crowdUnits } from './crowd.mjs';
+import * as father from './father.mjs';
 import { CREED, curve, FRAMES, LOOKS, LORDS, opened } from './lords.mjs';
 
 const ASSETS = 'games/bastion3d/src/assets/legion/';
@@ -113,9 +114,9 @@ function model(id) {
 /** Metres of the model at the scale its file is in. */
 const shape = (id) => model(id).scenes[0].extras.rigHeight;
 /** Seconds of the idle, walk, swing, cast and death. */
-function clips(id) {
+function clips(id, names = ['Idle', 'Walk', 'Attack', 'Cast', 'Death']) {
   const { animations, accessors } = model(id);
-  return ['Idle', 'Walk', 'Attack', 'Cast', 'Death'].map((name) => {
+  return names.map((name) => {
     const { samplers } = animations.find((a) => a.name === name);
     return round(Math.max(...samplers.map((s) => accessors[s.input].max[0])));
   });
@@ -133,6 +134,9 @@ const kin = FOLK.map((id) => {
     moves: h.moves.map((m, i) => deed(h, m, i)),
   };
 });
+const SORROW = foes.SPECIAL_STATS.father;
+/** The first four of his clips in the web's order of a fighter's, then what stands for the cast. */
+kin.push(father.kin(SORROW, clips('../models/horde-hero', ['Idle', 'Walk', 'Attack', 'Ribs', 'Die']), heard));
 const passive = skills.ELITE_PASSIVE;
 const { sunder, bind, pool } = (await web('host-blows')).HOST_AILMENT;
 const buildings = lines('buildings.jsonl').map((l) => JSON.parse(l).key);
@@ -191,7 +195,7 @@ const rest = lines('units.jsonl')
 const special = await crowdUnits(web, rest);
 save(
   'units.jsonl',
-  [...rest, ...TROOPS.map(unit), ...special].map((u) => JSON.stringify(u)),
+  [...rest, ...TROOPS.map(unit), ...special, father.unit(pattern, SORROW)].map((u) => JSON.stringify(u)),
 );
 /** By unit, clip and name: metres ahead, up and to the left, at even steps of the clip. */
 const paths = Object.fromEntries(
@@ -207,6 +211,7 @@ const paths = Object.fromEntries(
     ),
   ]),
 );
+paths[father.ID] = [{}, {}];
 fs.writeFileSync(`${BAKE}horde-paths.json`, `${JSON.stringify(paths)}\n`);
 const inputs = TROOPS.flatMap((id) => ['-i', `${ASSETS + id}.jpg`]);
 const cells = TROOPS.map((_, i) => `[${i}:v]scale=256:256:flags=lanczos,format=yuv420p[a${i}]`).join(';');
