@@ -4,7 +4,7 @@ const REMEMBERS:=38.
 var world
 var layers:Array[MultiMeshInstance3D]=[]
 var clocks:Array[ShaderMaterial]=[]
-var ground:=MeshInstance3D.new()
+var ground:MeshInstance3D
 var soil:=ShaderMaterial.new()
 var marks:ImageTexture
 var ready_:=false
@@ -41,6 +41,7 @@ func sheet(shader:Shader)->void:
  plane.size=Vector2(REMEMBERS,REMEMBERS)
  plane.subdivide_width=75
  plane.subdivide_depth=75
+ ground=MeshInstance3D.new()
  ground.mesh=plane
  ground.material_override=soil
  ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -26,8 +26,9 @@ const MELT=preload("res://deeds/melt.gdshader")
 const FLOORS=[[40,2],[46,2],[46,2],[46,2]]
 var floors:Array[MeshInstance3D]=[]
 var drapes:Array[ShaderMaterial]=[]
-var star:=MeshInstance3D.new()
-var great:=preload("res://deeds/court.gd").new()
+var star:MeshInstance3D
+const Court=preload("res://deeds/court.gd")
+var great:Court
 var domes:Array[MeshInstance3D]=[]
 
 func land()->void:
@@ -78,6 +79,7 @@ func build()->void:
  globe.height=2.
  globe.radial_segments=48
  globe.rings=32
+ star=MeshInstance3D.new()
  star.mesh=globe
  star.material_override=ink(preload("res://deeds/star.gdshader"),7)
  place(star)
@@ -105,6 +107,7 @@ func build()->void:
  var claw:=ink(preload("res://deeds/ghost.gdshader"),6)
  claw.set_shader_parameter("paint",world.picture("starClaw"))
  layer(world.mesh_for("starClaw"),claw)
+ great=Court.new()
  court()
  calamity()
  add_child(great)
