@@ -342,13 +342,19 @@ impl BastionSim {
             &s.walls[1],
             &s.gobs,
         ];
-        let all = list.into_iter().chain(&s.relics).chain(s.loom.lists());
+        let all = list.into_iter().chain(&s.relics).chain(s.loom.lists()).chain(&s.grand.lists);
         all.into_iter().nth(kind as usize).unwrap().as_flattened().into()
     }
     /// Walls of light: 40 numbers each (deeds/show/arcane/walls.rs).
     #[func]
     fn wards(&self) -> PackedFloat32Array {
         self.storm.court.walls.as_flattened().into()
+    }
+    /// The star carved in the ground (8 numbers), then two lions (12 each).
+    #[func]
+    fn grandeur(&self) -> PackedFloat32Array {
+        let g = &self.storm.grand;
+        g.carving.iter().chain(g.lions.as_flattened()).copied().collect::<Vec<_>>().into()
     }
     /// Night, chasm, glass, pit: eight numbers each. Then the little sun.
     #[func]

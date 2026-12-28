@@ -1,14 +1,21 @@
 //! What the arcane court's magic looks like, drawn anew every frame from the age of each sign. Transcribed from the web
 //! game's shows of the same names (games/bastion3d/src/arcane/*-show.ts), number for number.
+mod cards;
+mod debris;
 mod hits;
 mod judge;
 mod kit;
+mod lion;
 mod pyre;
 mod rank;
+mod snare;
 mod walls;
 mod weaver;
 mod worn;
-use super::super::arcane::{Clip, Court, Dart, Flown, Id, Kin, Note, Sign, Stage, Stance, Verse, WINGS, panes};
+use super::super::arcane::{
+    Clip, Court, Dart, Flown, Id, Kin, Note, Sign, Stage, Stance, Verse, WINGS, deal, five, panes, seal, trap,
+};
+use super::grand::*;
 use super::loom::*;
 use super::storm::Hue;
 use super::storm::*;
@@ -25,6 +32,7 @@ pub const WHITE: Hue = [1.25, 1.3, 1.5];
 pub const DAWN: Hue = [1.5, 1.25, 0.75];
 pub const INK: Hue = [0.22, 0.6, 1.9];
 pub const VIOLET_BOLT: Hue = [0.62, 0.5, 2.1];
+pub const GLOOM: Hue = [0.36, 0.17, 0.95];
 const RIME_DUST: Hue = [0.45, 0.55, 0.65];
 
 /// A sign with its heights brought down to the world's.
@@ -66,7 +74,10 @@ impl<'a> Mark<'a> {
     }
     /// Seconds since the caster of a great move fell, below 0 while it lives.
     fn cut(&self) -> f32 {
-        let who = self.path[0] as u32;
+        self.cut_of(0)
+    }
+    fn cut_of(&self, at: usize) -> f32 {
+        let who = self.path[at] as u32;
         self.stage
             .stances
             .iter()
@@ -137,6 +148,25 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, r: &Court, lag: f32) {
             Steam => weaver::steam(s, n, a),
             Six => weaver::six(s, n, a),
             Replay => weaver::replay(s, n, a),
+            Dealt => cards::dealt(s, n, a),
+            CardBlade => cards::blade(s, n, a),
+            CardFlame => cards::flame(s, n, a),
+            CardBolt => cards::bolt(s, n, a),
+            Laid => snare::laid(s, n, a),
+            TrapGone => snare::gone(s, n, a),
+            Sprung => snare::sprung(s, n, a),
+            TrapBlow => snare::burst(s, n, a),
+            Traded => snare::traded(s, n, a),
+            Tossed => lion::tossed(s, n, a),
+            Seal => lion::seal(s, n, a),
+            Unseal => lion::unseal(s, n, a),
+            Pounce => lion::pounce(s, n, a),
+            Pounced => lion::pounced(s, n, a),
+            Ripped => lion::ripped(s, n, a),
+            Fivefold => lion::fivefold(s, n, a),
+            Landed => lion::landed(s, n, a),
+            Roar => lion::roar(s, n, a),
+            Swept => lion::swept(s, n, a),
             _ => {}
         }
     }

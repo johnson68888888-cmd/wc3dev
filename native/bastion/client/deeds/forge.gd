@@ -26,6 +26,7 @@ const MELT=preload("res://deeds/melt.gdshader")
 const FLOORS=[[40,2],[46,2],[46,2],[46,2]]
 var floors:Array[MeshInstance3D]=[]
 var star:=MeshInstance3D.new()
+var great:=preload("res://deeds/court.gd").new()
 var domes:Array[MeshInstance3D]=[]
 
 func land()->void:
@@ -34,6 +35,7 @@ func land()->void:
 func grounded()->Array:
  var list:=[soil,layers[7].material_override,layers[8].material_override]
  for f in floors:list.append(f.material_override)
+ list.append(great.carving.material_override)
  return list
 
 func build()->void:
@@ -101,6 +103,8 @@ func build()->void:
  claw.set_shader_parameter("paint",world.picture("starClaw"))
  layer(world.mesh_for("starClaw"),claw)
  court()
+ add_child(great)
+ great.build(world,self)
  sheet(preload("res://deeds/scorch.gdshader"))
  relief(grounded())
 
@@ -120,6 +124,7 @@ func court()->void:
   m.shader=preload("res://deeds/ware.gdshader")
   for slot in [["paint",""],["surface_map","-orm"],["bumps","-n"]]:m.set_shader_parameter(slot[0],world.picture(key+slot[1]))
   layer(world.mesh_for(key),m,true)
+ master()
  var half:=SphereMesh.new()
  half.radius=1.
  half.height=1.
@@ -132,6 +137,118 @@ func court()->void:
   d.material_override=ink(preload("res://deeds/ward.gdshader"),8)
   place(d)
   domes.append(d)
+
+# Her cards and their chains, edges, cuts, the seal in the air and its hoops.
+func master()->void:
+ var m:=ShaderMaterial.new()
+ m.shader=preload("res://deeds/deck.gdshader")
+ m.set_shader_parameter("paint",world.picture("DECK"))
+ layer(board(),m,true)
+ var iron:=ShaderMaterial.new()
+ iron.shader=preload("res://deeds/chain.gdshader")
+ layer(link(),iron,true)
+ var omens:=[crescent(),QuadMesh.new(),QuadMesh.new(),band()]
+ omens[1].size=Vector2(2,2)
+ omens[2].size=Vector2(2.16,2.16)
+ for i in 4:
+  var o:=ink(preload("res://deeds/omen.gdshader"),[8,8,7,7][i])
+  o.set_shader_parameter("kind",i)
+  layer(omens[i],o)
+
+# Triangles from points and texture coordinates, with a normal for every point.
+func made(at:PackedVector3Array,up:PackedVector3Array,uv:PackedVector2Array,ix:PackedInt32Array)->ArrayMesh:
+ var data:=[]
+ data.resize(Mesh.ARRAY_MAX)
+ data[Mesh.ARRAY_VERTEX]=at
+ data[Mesh.ARRAY_NORMAL]=up
+ data[Mesh.ARRAY_TEX_UV]=uv
+ data[Mesh.ARRAY_INDEX]=ix
+ var out:=ArrayMesh.new()
+ out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+ return out
+
+# A card one metre tall with round corners.
+func board()->ArrayMesh:
+ var rim:=PackedVector2Array()
+ for c in [Vector2(.275,-.465),Vector2(.275,.465),Vector2(-.275,.465),Vector2(-.275,-.465)]:
+  for k in 5:
+   var turn:float=(rim.size()/5-1)*PI*.5+k*PI*.125
+   rim.append(c+Vector2(cos(turn),sin(turn))*.035)
+ var at:=PackedVector3Array()
+ var up:=PackedVector3Array()
+ var uv:=PackedVector2Array()
+ var ix:=PackedInt32Array()
+ var n:=rim.size()
+ for side in [1.,-1.]:
+  var first:=at.size()
+  for p in rim:
+   at.append(Vector3(p.x,p.y,side*.009))
+   up.append(Vector3(0.,0.,side))
+   uv.append(p)
+  for k in range(1,n-1):
+   if side>0.:ix.append_array([first,first+k+1,first+k])
+   else:ix.append_array([first,first+k,first+k+1])
+ for k in n:
+  var first:=at.size()
+  var a:=rim[k]
+  var b:=rim[(k+1)%n]
+  var way:=Vector3(b.y-a.y,a.x-b.x,0.).normalized()
+  for p in [a,b]:
+   for z in [.009,-.009]:
+    at.append(Vector3(p.x,p.y,z))
+    up.append(way)
+    uv.append(p)
+  ix.append_array([first,first+2,first+1,first+1,first+2,first+3])
+ return made(at,up,uv,ix)
+
+func link()->ArrayMesh:
+ var t:=TorusMesh.new()
+ t.inner_radius=.215
+ t.outer_radius=.385
+ t.rings=16
+ t.ring_segments=7
+ var data:=t.get_mesh_arrays()
+ var at:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+ var up:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+ for i in at.size():
+  at[i]=Vector3(at[i].x,-at[i].z*1.7,at[i].y)
+  up[i]=Vector3(up[i].x,-up[i].z/1.7,up[i].y).normalized()
+ return made(at,up,data[Mesh.ARRAY_TEX_UV],data[Mesh.ARRAY_INDEX])
+
+# One metre from middle to tip, bowed forwards and flat. UV.y runs from its edge back into its tail.
+func crescent()->ArrayMesh:
+ var at:=PackedVector3Array()
+ var up:=PackedVector3Array()
+ var uv:=PackedVector2Array()
+ var ix:=PackedInt32Array()
+ for j in 9:
+  for i in 45:
+   var u:=i/22.-1.
+   var v:=j/8.
+   var deep:=.62*pow(maxf(0.,1.-u*u),.7)
+   var out:=1.07-v*deep*.55
+   at.append(Vector3(sin(u*1.2)*out,.1*v*(1.-u*u),cos(u*1.2)*out-.75-v*deep*.5))
+   up.append(Vector3.UP)
+   uv.append(Vector2(u,v))
+   if i<44 and j<8:
+    var k:=j*45+i
+    ix.append_array([k,k+1,k+46,k+46,k+45,k])
+ return made(at,up,uv,ix)
+
+# One metre in radius. UV.x runs round it.
+func band()->ArrayMesh:
+ var at:=PackedVector3Array()
+ var up:=PackedVector3Array()
+ var uv:=PackedVector2Array()
+ var ix:=PackedInt32Array()
+ for i in 97:
+  var turn:=TAU*i/96.
+  for v in 2:
+   at.append(Vector3(sin(turn),(v-.5)*.13,cos(turn)))
+   up.append(Vector3(sin(turn),0.,cos(turn)))
+   uv.append(Vector2(i/96.,v))
+  if i<96:ix.append_array([i*2,i*2+1,i*2+3,i*2+3,i*2+2,i*2])
+ return made(at,up,uv,ix)
 
 # Paper that bends a little across its width.
 func leaf()->ArrayMesh:
@@ -195,15 +312,18 @@ func present(back:float,dt:float)->void:
    for node in layers:node.hide()
    for node in floors+domes:node.hide()
    star.hide()
+   great.hide()
    ground.hide()
    shown=false
   return
  if not ready_:build()
  shown=true
+ great.show()
  tick(back)
  for i in layers.size():world.upload(layers[i],world.sim.embers(i))
  skies(world.sim.heavens())
  shields(world.sim.wards())
+ great.present(world.sim.grandeur())
  remember(world.sim.scorch_map())
  var hit:Vector3=world.sim.blaze_jolt()
  if hit.z>.012:world.jolt(Vector2(hit.x,hit.y),minf(.75,hit.z)*1.4)

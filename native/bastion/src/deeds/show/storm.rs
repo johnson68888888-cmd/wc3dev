@@ -95,6 +95,7 @@ pub struct Storm {
     pub rigs: std::collections::BTreeMap<u16, Rig>,
     pub memory: super::forge::Memory,
     pub loom: super::loom::Loom,
+    pub grand: super::grand::Grand,
     pub court: super::arcane::Memory,
     /// Seconds since the last picture, and the hardest blow since then: x, z, power.
     pub dt: f32,
@@ -230,6 +231,7 @@ impl Storm {
         }
         self.relics.iter_mut().chain(&mut self.walls).for_each(Vec::clear);
         self.gobs.clear();
+        self.grand.clear();
         self.loom.clear();
         self.dt = dt;
         self.jolt = [0.; 3];

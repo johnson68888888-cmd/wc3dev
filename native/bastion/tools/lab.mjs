@@ -152,7 +152,9 @@ function moves(name) {
   }
   const mage = Object.entries(mages.KIN).find(([, k]) => k.name === name)?.[0];
   if (mage)
-    return mages.MAGE_MOVES[mage].map((m, i) => deed(m.name, m.note, mages.LORDS.includes(mage) ? undefined : i - 1));
+    return mages.MAGE_MOVES[mage].map((m, i) =>
+      deed(m.name, m.note, mage === 'S03A' || mage === 'S07' ? undefined : i - 1),
+    );
   const host = legion.HOST.find((h) => h.name === name || h.title === name);
   if (host) return host.moves.map((m) => deed(m.skill?.name ?? m.key, m.skill?.text));
   return [];

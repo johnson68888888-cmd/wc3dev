@@ -13,6 +13,7 @@ import {
   texture,
 } from '../../../experiments/godot-siege/baker.mjs';
 import { colossi } from './colossi.mjs';
+import { grand } from './grand.mjs';
 import { sea, visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
 import { relics } from './relics.mjs';
@@ -80,6 +81,7 @@ for (const key of ['basalt', 'schist', 'iceSpire']) {
   texture(`ground/${key}/BaseColor-0.webp`, key, 256);
 }
 await relics(dst);
+await grand(dst);
 for (const prop of ['arch', 'crown', 'creeper', 'spire']) {
   const key = `stag-thorn-${prop}`;
   const m = await getModel(`thornwood/props/${key}`);

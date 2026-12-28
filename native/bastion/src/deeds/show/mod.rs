@@ -3,6 +3,7 @@
 pub mod arcane;
 mod field;
 pub mod forge;
+pub mod grand;
 mod ink;
 pub mod loom;
 mod queen;

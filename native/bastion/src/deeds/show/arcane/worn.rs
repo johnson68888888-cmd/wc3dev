@@ -475,6 +475,9 @@ fn one(s: &mut Storm, w: &mut Worn, past: &mut Past, dt: f32) {
     if w.down() {
         return;
     }
+    if w.kin.id == Id::Witch {
+        cards::held(s, w.st, w.on("handL"), w.t)
+    }
     pilot(s, w);
     charge(s, w);
     if w.kin.id == Id::Archer {

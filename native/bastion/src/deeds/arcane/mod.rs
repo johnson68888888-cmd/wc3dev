@@ -108,6 +108,8 @@ pub struct Stage {
     pub shots: Vec<Flown>,
     pub strips: Vec<Strip>,
     pub wards: Vec<Ward>,
+    /// Cards that lie face down and wait.
+    pub traps: Vec<P>,
     /// Bodies a sign hangs on: x, height above the ground, z.
     pub bodies: BTreeMap<u32, [f32; 3]>,
     /// Who carries frost, and who the arbiter's seals: place, height, how wide, how many.
@@ -184,6 +186,8 @@ impl State {
         out.shots.extend(w.shots.iter().filter(|s| lit(P(s.p[0], s.p[2]))).cloned());
         out.strips.clear();
         out.strips.extend(w.strips.iter().filter(|s| lit(s.p)).cloned());
+        out.traps.clear();
+        out.traps.extend(w.due.iter().filter(|d| d.deed == Fate::TrapWait).map(|d| d.p));
         out.wards.clear();
         out.wards.extend(w.wards.iter().filter(|s| lit(s.p)));
         out.bodies.clear();
