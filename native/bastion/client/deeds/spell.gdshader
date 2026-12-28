@@ -43,14 +43,19 @@ vec4 gate(vec2 uv,vec3 eye){
  float n=swell(vec3(dir*1.9,clock*.9+seed));
  float fine=swell(vec3(dir*6.5,clock*1.7+seed));
  vec2 q=p/vec2(max(open*open*(3.-open*2.),.02),max(smoothstep(0.,.45,open),.02));
- float d=length(q)+n*.09+fine*.035;
+ // Not an oval but a tear: it narrows to a slit at both ends, and its lips are ragged.
+ float hair=swell(vec3(dir*17.,clock*.6+seed));
+ q.x*=1.+1.5*q.y*q.y;
+ float d=length(q)+n*.17+fine*.09+hair*.035;
  float inside=ebb(.93,.88,d);
  float turn=atan(p.y,p.x);
  float swirl=surge(vec3(q*(d*1.6+1.),sin(turn+clock*.6)*.6));
  vec3 dark=heaven(uv*vec2(3.,5.)+eye.xy*3.2,eye.xy*.4)*.75;
  vec3 pale=mix(vec3(.2,.23,.34),vec3(.74,.7,.62),smoothstep(-.45,.6,swirl))*(.9-.4*dusk)+vec3(.34,.33,.3)*ebb(.6,0.,d);
- float rim=ebb(.09,0.,abs(d-.92));
- float halo=exp(max(d-.92,0.)*-7.)*ebb(1.5,1.05,d);
+ // Its light is a thread that breaks off and wanders round, with a breath of colour outside.
+ float lit=smoothstep(-.25,.7,swell(vec3(dir*3.1,clock*1.3-seed))+fine*.5);
+ float rim=ebb(.045,0.,abs(d-.92))*(.2+1.1*lit)+ebb(.02,0.,abs(d-1.03-n*.12))*lit*.5;
+ float halo=exp(max(d-.92,0.)*-11.)*ebb(1.3,1.,d)*(.12+.4*lit);
  vec3 hot=mix(vec3(.75,.5,1.7),vec3(1.15,1.,.7),pale_);
  vec3 light=mix(dark,pale,pale_)*inside+hot*(rim*1.5+halo*(1.-inside)*.5);
  // The card's own edge never shows.

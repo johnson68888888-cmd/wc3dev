@@ -9,8 +9,9 @@ vec4 cut_air(float s,float v,float u,float seed,vec3 tint,float ends,vec2 screen
  float m=cloud(vec2(s*8.3-u*2.7,v*4.6+n*2.3+seed*3.1));
  float f=cloud(vec2(s*13.+seed,v*21.+m*3.4+n*2.));
  float fold=v+(n-.5)*.46+(m-.5)*.2;
- float left=smoothstep(0.,.11,v*.92+(m-.5)*1.05+(f-.5)*.42-.17-u*1.05)*ends;
- float lip=smoothstep(.84,.94,v+(m-.5)*.09)*(1.-smoothstep(.965,1.,v));
+ float left=smoothstep(0.,.11,v*.92+(m-.5)*1.15+(f-.5)*.62-.21-u*1.05)*ends;
+ // The edge itself is a hair, never a band, and it wanders and breaks off.
+ float lip=smoothstep(.915,.965,v+(m-.5)*.06+(f-.5)*.03)*(1.-smoothstep(.97,1.,v));
  float broken=smoothstep(.34,.66,f*.7+m*.35);
  float line=streak(fold-.8,.085)+streak(fold-.55,.05)*.62+streak(fold-.31,.04)*.36;
  line*=.16+1.15*broken;
@@ -21,8 +22,8 @@ vec4 cut_air(float s,float v,float u,float seed,vec3 tint,float ends,vec2 screen
  vec3 seen=texture(back,screen+vec2(n-.5,m-.5)*.045).rgb;
  vec3 body=mix(seen*mix(vec3(1.),hue,.6),hue*.035,.36+.5*groove)+hue*(.02+.08*m*broken);
  vec3 pale=mix(tint,vec3(most),.42);
- float cover=left*mix(.42,.86,smoothstep(.1,.8,v));
- vec3 light=(tint*(line*1.25+hair)+pale*(lip*(.75+.65*broken)+streak(fold-.8,.03)*broken*.7))*left*(1.-u*.6);
+ float cover=left*mix(.32,.74,smoothstep(.1,.8,v));
+ vec3 light=(tint*(line*1.25+hair)+pale*(lip*(.2+1.2*broken)+streak(fold-.8,.03)*broken*.7))*left*(1.-u*.6);
  return vec4(body*cover+light,cover);
 }
 // A gathering of light: hot folds over dark ones, drawn round its middle, its rim torn away. Never a smooth ball.

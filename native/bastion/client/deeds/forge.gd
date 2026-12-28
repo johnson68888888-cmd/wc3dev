@@ -184,7 +184,7 @@ func court()->void:
 # Liquids of the calamities, walls then drops: bile, blood, her blood, grave fire. Then holes, pools, grooves, spills and
 # dusk, and bones.
 const LIQUIDS=[[Vector3(.035,.036,.004),Vector3(.23,.2,.028)],[Vector3(.014,.001,.001),Vector3(.1,.006,.006)],
- [Vector3(.05,.001,.003),Vector3(.44,.008,.018)]]
+ [Vector3(.03,.0008,.002),Vector3(.24,.006,.012)]]
 func calamity()->void:
  for i in 2:
   for c in LIQUIDS:

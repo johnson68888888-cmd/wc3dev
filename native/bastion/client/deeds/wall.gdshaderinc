@@ -3,6 +3,8 @@
 varying vec4 at;
 varying vec4 body;
 varying vec3 spot;
+// Which way it faces, smooth from corner to corner.
+varying vec3 side;
 uniform float calm=1.;
 // 0..1 rolls it over outwards like a breaker, which is never a true circle: it runs ahead here and lags there.
 uniform float curl=0.;
@@ -34,6 +36,7 @@ void vertex(){
  vec2 flat_=foot+round_*(out_+belly+wobble*v*min(high,1.4));
  float c=cos(a.z),s=sin(a.z);
  vec2 q=a.xy+vec2(flat_.x*c+flat_.y*s,flat_.y*c-flat_.x*s)*glass;
+ side=normalize(vec3(round_.x*c+round_.y*s,.35-v*.5,round_.y*c-round_.x*s));
  spot=vec3(q.x,elevation(q)+(v*(1.-pow(v,4.)*curl)*(high+.25)+wobble*high*.12-.25)*glass,q.y);
  at=vec4(foot,v,lift);
  body=vec4(age,drop,seed,high);
