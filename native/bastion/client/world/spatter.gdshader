@@ -42,9 +42,9 @@ void vertex() {
   off.y = max(off.y, floor_at);
   at += off;
   way = down ? vec3(0.) : v - vec3(0., pull * age, 0.);
-  size = (spark ? .022 : .014 + .03 * r.y * r.y) * (1. + force * .2);
+  size = (spark ? .017 : .008 + .02 * r.y * r.y * r.y) * (1. + force * .2);
   float fade = 1. - smoothstep(.7, 1., t);
-  ink = spark ? vec4(COLOR.rgb * mix(vec3(6.), vec3(1.6, .35, .1), smoothstep(0., .6, t)) * (1. - t), 0.) : vec4(COLOR.rgb, .92 * fade);
+  ink = spark ? vec4(COLOR.rgb * mix(vec3(6.), vec3(1.6, .35, .1), smoothstep(0., .6, t)) * (1. - t), 0.) : vec4(COLOR.rgb * .5, .94 * fade);
   if (mist) {
    size = (.2 + .2 * r.y) * (.5 + t);
    way = vec3(0.);
@@ -61,12 +61,17 @@ void vertex() {
   up = seen / pace;
   right = cross(up, INV_VIEW_MATRIX[2].xyz);
  }
- at += right * VERTEX.x * size * 2. + up * VERTEX.y * size * 2. * (1. + min(pace * .22, 2.2));
+ // A spark is a splinter of heat along its way, a drop only stretches a little.
+ bool hot = kind > 2.5;
+ if (hot) soft = 2.;
+ at += right * VERTEX.x * size * (hot ? .8 : 1.5) + up * VERTEX.y * size * 2. * (1. + min(pace * (hot ? .9 : .32), hot ? 5. : 2.6));
  POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.);
 }
 void fragment() {
  float r = length(UV - .5) * 2.;
- float body = soft > .5 ? pow(max(0., 1. - r), 1.6) : 1. - smoothstep(.55, 1., r);
+ // Bright in a hair along the middle, drawn out at the tail.
+ float hair = max(0., 1. - abs(UV.x - .5) * 2.) * smoothstep(0., .25, UV.y) * smoothstep(1., .35, UV.y);
+ float body = soft > 1.5 ? hair * hair : soft > .5 ? pow(max(0., 1. - r), 1.6) : 1. - smoothstep(.55, 1., r);
  ALBEDO = ink.rgb * body * (ink.a > 0. ? ink.a : 1.);
  ALPHA = ink.a * body;
 }

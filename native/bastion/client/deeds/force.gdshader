@@ -37,6 +37,12 @@ void fragment(){
    at/=mouth;
    x/=mouth;
   }
+  // A slim one is drawn out to a point at both ends, never cut off flat.
+  else{
+   float ends=mix(.12,1.,smoothstep(0.,.1,y)*ebb(1.,.72,y));
+   at/=ends;
+   x/=ends;
+  }
   float core=ebb(.2,.04,abs(at)/thin);
   float sheath=exp(abs(at)/thin*-3.1);
   float coil=ebb(.16,.02,abs(at-sin(run*.55)*.42*thin))+ebb(.13,.02,abs(at+sin(run*.43+1.7)*.5*thin));

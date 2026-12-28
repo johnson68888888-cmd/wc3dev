@@ -125,8 +125,8 @@ function settle(m, stand, t) {
     high.push(part.getVertexPosition(i, p).applyMatrix4(part.matrixWorld).y);
   high.sort((x, y) => x - y);
   if (!t) stand.tall = high.at(-1) - high[0];
-  // One toe or the rim of a shield does not hold up a body: the lowest fiftieth may press into the ground a little.
-  const low = Math.max(high[0], high[Math.floor(high.length / 50)] - 0.03 * stand.tall);
+  // One toe or the rim of a shield does not hold up a body: the lowest twelfth may press into the ground a little.
+  const low = Math.max(high[0], high[Math.floor(high.length / 12)] - 0.03 * stand.tall);
   position.y -= low * ease;
   m.scene.updateMatrixWorld(true);
 }
@@ -192,6 +192,14 @@ function storeHalf(atlas, off, v) {
 function storeNormal(atlas, off, v) {
   if (atlas) atlas[off] = foldNormal(v);
 }
+// Capes modelled in one stiff piece, and how high above the ground they may stay up when their wearer lies there.
+const CAPES = { 'visitor-arc-E02R': 0.8, 'visitor-arc-U02': 0.45 };
+/** While it dies the cloth above that height sags. */
+function sag(key, frame, v) {
+  const high = CAPES[key];
+  if (!high || frame < 48 || frame > 59 || v.y < high) return;
+  v.y = high + (v.y - high) * (1 - 0.78 * Math.min(1, (frame - 47) / 9));
+}
 function emit(key, part, idx, poses, generate) {
   const { ix, ids } = remap(indices(part, idx));
   const n = ids.length;
@@ -227,6 +235,7 @@ function emit(key, part, idx, poses, generate) {
       else mtx.copy(worldMat);
       a.fromBufferAttribute(position, j).applyMatrix4(mtx);
       if (!Number.isFinite(a.y)) throw Error(`${key} invalid vertex`);
+      sag(key, frame, a);
       if (!frame) a.toArray(pos, i * 3);
       storeHalf(atlas, off, a);
       rest(frame, a);

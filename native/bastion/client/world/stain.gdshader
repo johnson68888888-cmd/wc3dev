@@ -1,4 +1,5 @@
-// Blood and soot on the ground. Every pool follows the terrain, spreads in a quarter second and dries over a minute.
+// Blood and soot on the ground. Every pool follows the terrain, and dries over a minute. Soot is there at
+// once; blood wells up when the body has come down and creeps outwards for some seconds.
 // INSTANCE_CUSTOM: birth, seed and the kind (0 blood, 1 soot, 2 a footprint). COLOR: tint and strength.
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, specular_schlick_ggx;
@@ -31,12 +32,16 @@ void fragment() {
  float lobes = grain(vec2(a * 1.6 + state.y * 7., state.y)) * .34 + turbulence(rel * 1.9 + state.y * 5.) * .5;
  float body = 1. - d - .62 + lobes;
  float drops = smoothstep(.72, .8, grain(rel * 5.5 + state.y * 9.)) * (1. - smoothstep(.62, 1., d));
- float open = smoothstep(0., .25, age);
- float cover = max(smoothstep(.0, state.z > .5 ? .5 : .1, body * open + (open - 1.) * .3), drops * open * (1. - state.z));
+ bool blood = state.z < .5;
+ float open = blood ? sqrt(clamp((age - .55) / 3.2, 0., 1.)) : smoothstep(0., .25, age);
+ float splash = blood ? smoothstep(.12, .4, age) : open;
+ float cover = max(smoothstep(.0, state.z > .5 ? .5 : .1, body * open + (open - 1.) * .3), drops * splash * (1. - state.z));
  float dry = smoothstep(2., 26., age);
- ALBEDO = dye.rgb * (.7 + .5 * grain(rel * 7. + state.y)) * mix(1., .72, dry);
+ // Deep in the middle, thin over the stones at its rim, where it dries first.
+ float deep = blood ? smoothstep(.02, .5, body * open + (open - 1.) * .3) : 1.;
+ ALBEDO = dye.rgb * (.7 + .5 * grain(rel * 7. + state.y)) * mix(1., .72, dry) * mix(1.25, .62, deep);
  ROUGHNESS = state.z > .5 ? 1. : mix(.52, .9, dry);
  SPECULAR = state.z > .5 ? 0. : .16;
- ALPHA = cover * dye.a * (1. - smoothstep(55., 85., age)) * step(0., age);
+ ALPHA = cover * dye.a * mix(.72, 1.1, deep) * (1. - smoothstep(55., 85., age)) * step(0., age);
  }
 }

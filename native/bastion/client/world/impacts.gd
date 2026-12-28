@@ -11,9 +11,9 @@ const ROT=Color(.05,.03,.012)
 const GORE=Color(.17,.012,.01)
 const CHIP=Color(.9,.62,.3)
 const PRINTS=400
-const HORDE=["walker-a","walker-b","runner","fatty","plague-king","ghoul","spitter","elite","champion"]
-# Bodies of stone, wood and metal do not bleed.
-const HARD=["U0","arc-E","arc-F","stone-warden","tomb-oak","caldera","crown-stag","colossus","iron-stag-beetle"]
+const HORDE=["walker-a","walker-b","runner","fatty","plague-king","ghoul","spitter","elite","champion","bloat","ram","breaker","S02","S04"]
+# Bodies of stone, wood and metal do not bleed. By the model, so that a hired one is what the wild one is.
+const HARD=["visitor-U0","visitor-J2","visitor-J3","arc-U05","arc-E03R","stone-warden","tomb-oak","caldera","crown-stag","colossus","iron-stag-beetle","coffin"]
 var world
 var drops:MultiMesh
 var pools:MultiMesh
@@ -73,10 +73,11 @@ func prepare(host)->void:
 func sort_bodies()->void:
  flesh.clear()
  for d in world.rules.units:
-  var key:String=d.key.trim_prefix("core:")
+  var key:String=d.get("model",d.key).trim_prefix("core:")
+  var own:String=d.uid.trim_prefix("core:")
   var kind:=1
-  if d.uid.trim_prefix("core:") in HORDE:kind=0
-  elif d.hp>50000.:kind=3
+  if own in HORDE or own.begins_with("horde-"):kind=0
+  elif d.hp>25000.:kind=3
   else:
    for part in HARD:
     if key.contains(part):kind=2
@@ -132,7 +133,7 @@ func body(q:Vector2,ground:float,force:float,k:int)->void:
  if force>0. or randf()<.55:spatter(at,0,tint,force,high)
  if force<1.5:return
  var great:bool=d.body>.6
- pool(resting(q,k),(2.6 if d.hp<2000. else 5.) if great else .95+randf()*.55,tint*.8 if kind==0 else tint*.42,.6 if kind==0 else .78)
+ pool(resting(q,k),(2.6 if d.hp<2000. else 4.) if great else .95+randf()*.55,tint*.8 if kind==0 else tint*.42,.6 if kind==0 else .78)
  for i in 10 if great else 2:world.works.spirit.puff(Vector3(q.x,ground+.15,q.y),1.5 if great else .7,.8 if great else .45)
  if great:
   spatter(at,0,tint,2.,high)

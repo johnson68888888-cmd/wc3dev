@@ -66,12 +66,18 @@ void fragment(){
   a=ebb(.02,-.05,shape)*(1.-u);
   c=tint.rgb*(p.y*.2+.85-ebb(.05,0.,abs(p.x))*.25)*dim(.32)*a;
  }else if(kind==3){
-  float body=ebb(1.,.86,r)*(1.-u);
-  float lit=p.y*.3-p.x*.15+.45;
-  float through=smoothstep(.35,.95,r)*ebb(.7,-.9,p.y)*.5;
-  float shine=ebb(.2,.05,length(p-vec2(-.32,.4)))*.3;
-  a=body*.94;
-  c=(tint.rgb*(lit+through)+shine)*dim(.45)*body;
+  // Flung slime: a heavy uneven head, a neck that thins and tears into beads. Dirty and dull, lit only through its rim.
+  float bend=swell(vec3(uv.y*2.6,seed*7.,1.))*.34*(1.-uv.y);
+  float neck=mix(.07,.72,smoothstep(.3,.8,uv.y))*sqrt(ebb(1.,.8,uv.y));
+  float half_=neck*(1.+swell(vec3(uv.y*8.,seed*3.,2.))*.7)*step(-.32,swell(vec3(uv.y*9.,seed*5.,3.))+uv.y*.8);
+  float x=(p.x+bend)/max(half_,.001);
+  float body=ebb(1.,.6,abs(x))*(1.-u);
+  float grit=swell(vec3(p*5.,seed*9.))*.5+.5;
+  float glow=smoothstep(.3,.95,abs(x));
+  float shine=ebb(.35,.05,length(vec2(x+.35,(uv.y-.74)*6.)))*.16;
+  vec3 mire=mix(tint.rgb*vec3(.62,.52,.6),vec3(dot(tint.rgb,vec3(.3,.5,.2)))*vec3(.42,.36,.24),.25+.4*grit);
+  a=body*mix(.95,.7,glow);
+  c=(mire*(.35+.45*grit)+tint.rgb*glow*.3+shine)*dim(.45)*body;
  }else if(kind==4){
   float width=uv.y*.85+.15;
   float body=ebb(1.,.15,abs(p.x)/width)*smoothstep(0.,.55,uv.y-u*.5)*ebb(1.,.92,uv.y)*(1.-u);

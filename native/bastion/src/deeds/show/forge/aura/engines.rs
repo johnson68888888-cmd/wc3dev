@@ -129,10 +129,28 @@ pub fn judge(s: &mut Storm, b: &Wearer) {
     }
     let on = way(t, from, from + 0.1) * way(to - t, 0., 0.12);
     let [hilt, guard, point] = hand.map(|n| b.on(n));
-    let tip = part(guard, point, on);
-    s.beam(hilt, tip, 0.5, GOLD, 5., 0.12 + 0.6 * (1. - on));
-    s.beam(hilt, tip, 0.2, STARLIGHT, 8., 0.1 + 0.8 * (1. - on));
-    s.glow(hilt, 1.2, GOLD, 0.8 * on)
+    sword(s, hilt, part(guard, point, on), on);
+    s.glow(hilt, 0.7, GOLD, 0.6 * on)
+}
+/// A drawn sword of light: a clear body with two hard edges that meet in a point, and a ridge between them.
+fn sword(s: &mut Storm, hilt: P3, tip: P3, on: f32) {
+    const FINE: i32 = 14;
+    let along = less(tip, hilt);
+    let across = unit(cross(along, less(s.eye, part(hilt, tip, 0.5))));
+    // Narrow at the guard, broadest a third of the way up, then straight to the point.
+    let half = |u: f32| -> f32 { 0.115 * (0.6 + 0.4 * (u / 0.3).min(1.)) * ((1. - u) / 0.7).min(1.).powf(0.8) };
+    for (side, wide, ink, power) in
+        [(0., 1., GOLD, 0.3), (-0.95, 0.05, STARLIGHT, 0.8), (0.95, 0.05, STARLIGHT, 0.8), (0., 0.05, GOLD, 0.7)]
+    {
+        for i in 0..=FINE {
+            let u = i as f32 / FINE as f32;
+            let w = half(u);
+            let beat = 0.62 + 0.38 * (s.time * 23. - u * 11. + side * 2.).sin() * (u * 5.3 + side).cos();
+            let p = add(part(hilt, tip, u), mul(across, side * w));
+            let thick = if side == 0. && wide == 1. { w } else { (wide * 0.17_f32).min(w) };
+            s.point(i == 0, p, mul(across, thick), ink, power * on * beat)
+        }
+    }
 }
 /// Light gathered in the drake's jaws, lumps circling as he hangs, then the fall of a star.
 pub fn drake(s: &mut Storm, b: &Wearer) {
