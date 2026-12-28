@@ -100,6 +100,20 @@ func shots(s:Dictionary)->void:
   u.prev=u.pos.duplicate()
   s.units.append(u)
 
+func game_aim()->void:
+ w.focus=Vector2(-45.,-2.)
+ look.game.hud.follow=-1
+ look.game.controls.aim()
+
+# What the script side costs: a step in which the fires changed, and one in which they did not.
+func script_time(id:String)->void:
+ for fresh in [true,false]:
+  var t:=Time.get_ticks_usec()
+  for i in 50:
+   if fresh:w.watch.last_marks=PackedFloat32Array()
+   w.watch.tend(look.game.s)
+  print("MEASURE ",id," script ms=",(Time.get_ticks_usec()-t)/50e3," changed=",fresh," fires=",w.sim.batch(-4).size()>>4)
+
 func tour(host)->void:
  look=host
  look.action("new")
@@ -114,6 +128,21 @@ func tour(host)->void:
  await look.step(8)
  home=Vector2(look.game.s.home[0],look.game.s.home[1])
  var data:Dictionary=JSON.parse_string(look.game.sim.snapshot())
+ if look.picks.has("mass"):
+  await look.leave()
+  look.action("siege")
+  await look.frames()
+  look.action("mass")
+  if not await look.enter("mass"):return
+  w=look.w
+  await look.step(101)
+  for z in [20.,45.,90.]:
+   w.zoom=z
+   game_aim()
+   await look.frames(3)
+   script_time("mass %d"%z)
+  await look.leave()
+  return
  for part in ["day","night","crowd","shots"]:
   if look.picks.size()>1 and not look.picks.has(part):continue
   var fixture:=data.duplicate(true)
@@ -130,14 +159,15 @@ func tour(host)->void:
    look.check(false,"fire "+part)
    return
   if look.game.hud.visible:look.key(KEY_F10)
-  await look.step(150 if part=="night" else 6)
+  await look.step(150 if part=="night" else 7)
   if part=="shots":
    for i in 14:
-    await look.step(4 if i<9 else 24)
+    await look.step(2 if i<10 else 8)
     await look.view("fire-shots-%02d"%i,home+Vector2(0.,30.),15.)
    continue
   if part=="crowd":
    await look.view("fire-crowd",home+Vector2(0.,30.),46.)
+   script_time("crowd")
    for z in [26.,46.,90.]:await look.clocked("crowd",home+Vector2(0.,30.),z)
    # The same field with its fires put out.
    s.land.flame={}

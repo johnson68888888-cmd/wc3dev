@@ -731,6 +731,11 @@ func run(host,path:String)->void:
  for a in OS.get_cmdline_user_args():
   if a.begins_with("only="):picks=a.trim_prefix("only=").split(",")
  await frames(4)
+ if picks.has("fire"):
+  await preload("res://qa/fire.gd").new().tour(self)
+  print("LOOK failures=",failed)
+  game.shutdown(0 if not failed else 1)
+  return
  if wants("mass"):await mass()
  if wants("onslaught"):await onslaught()
  if wants("casts"):await casts()
@@ -747,7 +752,6 @@ func run(host,path:String)->void:
  if picks.has("ninth"):await ninth()
  if picks.has("breach"):await breach()
  if picks.has("hired"):await hired()
- if picks.has("fire"):await preload("res://qa/fire.gd").new().tour(self)
  if picks.has("forge"):await court("mech-","forge","机械")
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)

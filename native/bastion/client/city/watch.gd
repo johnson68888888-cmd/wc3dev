@@ -17,6 +17,7 @@ var known:={}
 var still:=PackedFloat32Array()
 var soil:=PackedFloat32Array()
 var warm:=[]
+var cooling:=false
 var lamps:=[]
 var amount:=-1.
 var hour:=-1.
@@ -97,18 +98,29 @@ func shine(back:float)->void:
 
 func tend(state:Dictionary)->void:
  var step:int=state.step
- if step<last_step:known.clear()
+ # Another match, or one loaded from a save, starts without the ashes of this one.
+ if step<last_step or step>last_step+200:
+  known.clear()
+  last_marks=PackedFloat32Array()
+  last_sites=0
  last_step=step
  var marks:PackedFloat32Array=world.sim.batch(-4)
  var sites:=hash([state.sites.map(func(b):return b.burning and b.progress>=1.),world.works.spirit.state])
  # Ground that has gone cold is taken away once in a while.
- if marks!=last_marks or sites!=last_sites or not known.is_empty() and step%20==0:
+ if marks!=last_marks or sites!=last_sites or cooling and step%20==0:
   last_marks=marks
   last_sites=sites
   gather(state,marks,step*.05)
  var rows:=still.duplicate()
  bodies(rows)
  hearth.show_rows(rows,soil)
+
+const SIDES=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
+# The rows of a cell are kept until its strength or one of its neighbours changes.
+func stir(cell:Vector2i)->void:
+ for side in SIDES:
+  var o:Array=known.get(cell+side,[])
+  if o.size()>5:o[5]=null
 
 # Since when a fire has this strength, and what it was before.
 func remember(key,strength:float,now:float)->Array:
@@ -142,9 +154,14 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
   var strength:=marks[j+15]
   if absf(tall-GROUND_MARK)<.001:
    var cell:=Vector2i(floori(p.x),floori(p.z))
-   var m:=remember(cell,strength,now)
-   m.resize(5)
-   m[4]=p
+   var m:Array=known.get(cell,[])
+   if m.is_empty() or m[1]!=strength:
+    if m.is_empty() or m[1]==0.:stir(cell)
+    m=remember(cell,strength,now)
+    m.resize(7)
+    m[4]=p
+    m[5]=null
+   m[3]=last_step
    open.append([cell,m])
   elif tall==TREE_MARK:
    var m:=remember(Vector2(p.x,p.z),strength,now)
@@ -159,15 +176,26 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
  for row in open:
   var cell:Vector2i=row[0]
   var m:Array=row[1]
+  var p:Vector3=m[4]
+  warmth(heats,p+Vector3.UP*.8,.62*m[1])
+  if m[5]!=null:
+   still.append_array(m[5])
+   soil.append_array(m[6])
+   continue
   var deep:=0
-  for side in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+  for side in SIDES:
    var o:Array=known.get(cell+side,[])
    if o.size()>0 and o[3]==last_step:deep+=1
-  var p:Vector3=m[4]
   var seed:=fposmod(cell.x*3.71+cell.y*7.93,97.)
-  Hearth.put(still,Hearth.GROUND,p,.74,.44+.11*deep,m[1],m[2],m[0],seed)
-  Hearth.put(soil,Hearth.GROUND,p,.58,1.,m[1],m[2],m[0],seed)
-  warmth(heats,p+Vector3.UP*.8,.62*m[1])
+  var fire:=PackedFloat32Array()
+  var bed:=PackedFloat32Array()
+  Hearth.put(fire,Hearth.GROUND,p,.74,.44+.11*deep,m[1],m[2],m[0],seed)
+  Hearth.put(bed,Hearth.GROUND,p,.58,1.,m[1],m[2],m[0],seed)
+  m[5]=fire
+  m[6]=bed
+  still.append_array(fire)
+  soil.append_array(bed)
+ cooling=false
  for key in known.keys():
   var m:Array=known[key]
   if m[3]==last_step:continue
@@ -175,9 +203,11 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
    m[2]=m[1]
    m[1]=0.
    m[0]=now
+   if key is Vector2i:stir(key)
   if now-m[0]>ASHES or not key is Vector2i:
    known.erase(key)
    continue
+  cooling=true
   var p:Vector3=m[4]
   Hearth.put(soil,Hearth.GROUND,p,.58,1.,0.,m[2],m[0],0.)
  still.append_array(world.works.spirit.fires)
@@ -215,7 +245,8 @@ func bodies(rows:PackedFloat32Array)->void:
  if world.detail()>1:return
  var room:=260
  for k in world.sim.active_batches():
-  var buf:PackedFloat32Array=world.sim.batch(k)
+  # Only those near the camera, cut out by the simulation library: a whole army takes too long to look through.
+  var buf:PackedFloat32Array=world.sim.nearby(k,world.focus,world.reach(),world.cam.position,Vector2(0.,1e5))
   var d:Dictionary=world.rules.units[k]
   for i in range(15,buf.size(),16):
    # The low sixteen of this number are twice the state and the flash of a blow. 3 is on fire.
