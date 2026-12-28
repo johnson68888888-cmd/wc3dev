@@ -11,6 +11,8 @@ mod source;
 #[cfg(test)]
 mod tests;
 mod validate;
+use crate::kinds::fixed::LANDS;
+use crate::world::forge::{self, Land};
 use crate::{
     kinds::{ArmorKind, Building, DamageKind, Keys, Source, UnitKind},
     model::{Rules, Spec},
@@ -26,9 +28,11 @@ pub struct Catalog {
     pub presets: BTreeMap<String, profile::Preset>,
     pub notices: Vec<String>,
     assets: Assets,
+    tables: Tables,
 }
 #[derive(Clone, Default)]
 struct Tables {
+    land: Option<Arc<Land>>,
     rows: Rows,
     sources: Vec<Source>,
     assets: Assets,
@@ -63,7 +67,51 @@ impl Catalog {
             result = data.resolve(Some(profile))?;
         }
         result.notices = notes;
+        result.tables = data;
         Ok(result)
+    }
+    /// The authored battlefields, which lend a new one their landmarks.
+    pub fn donors(&self) -> Vec<Value> {
+        LANDS.iter().filter_map(|k| self.tables.get("maps", k).ok()).map(|row| row.data.clone()).collect()
+    }
+    pub fn land(&self) -> Option<Arc<Land>> {
+        self.tables.land.clone()
+    }
+    pub fn lay_out(donors: &[Value], spec: &forge::Spec) -> Result<Land, String> {
+        forge::forge(spec, donors)
+    }
+    pub fn draw(&self, scene: &crate::deeds::Scene, back: f32, ink: &mut crate::deeds::show::Ink) {
+        scene.draw(&self.rules, back, ink)
+    }
+    /// The same for the forge. Returns the hardest blow since the last picture: x, z, power.
+    pub fn blaze(
+        &self,
+        scene: &crate::deeds::Scene,
+        back: f32,
+        dt: f32,
+        s: &mut crate::deeds::show::storm::Storm,
+    ) -> [f32; 3] {
+        let lag = back * crate::model::DT;
+        s.time = scene.step as f32 * crate::model::DT - lag;
+        let felt = crate::deeds::show::forge::draw(s, &scene.stage, scene.step, &self.rules.sky, lag, dt);
+        crate::deeds::show::arcane::draw(s, &scene.court, scene.step, &self.rules.arcane, lag);
+        let houses = std::mem::take(&mut s.houses);
+        crate::deeds::show::arcane::halls::draw(s, &houses);
+        s.houses = houses;
+        crate::deeds::show::doom::draw(s, &scene.doom, scene.step, lag);
+        if s.jolt[2] > felt[2] { s.jolt } else { felt }
+    }
+    /// The same for the horde camp.
+    pub fn raid(&self, scene: &crate::deeds::Scene, back: f32, k: &mut crate::deeds::show::horde::Kit) {
+        crate::deeds::show::horde::draw(k, &scene.camp, scene.step, &self.rules.legion, back)
+    }
+    /// The same rules with one more battlefield, listed last.
+    pub fn settle(mut self, land: Arc<Land>) -> Result<Self, String> {
+        self.tables.land = Some(land);
+        let mut next = self.tables.resolve(self.rules.keys.profile.clone())?;
+        next.notices = self.notices;
+        next.tables = self.tables;
+        Ok(next)
     }
 }
 fn extend(base: &mut Value, patch: &Value) {

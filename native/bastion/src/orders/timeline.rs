@@ -101,17 +101,17 @@ impl Sim {
         }
         Ok(())
     }
-    pub fn auto_order(&mut self, r: &Rules, input: Order) -> ResultText {
+    pub(crate) fn auto_order(&mut self, r: &Rules, input: Order) -> ResultText {
         self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 1, input }, Source::Auto)
     }
-    pub fn ai_order(&mut self, r: &Rules, input: Order, module: crate::seats::Domain) -> ResultText {
+    pub(crate) fn ai_order(&mut self, r: &Rules, input: Order, module: crate::seats::Domain) -> ResultText {
         self.dispatch(r, Stamped { step: self.s.step, seat: self.s.acting, sequence: 0, input }, Source::Ai(module))
     }
-    pub fn submit(&mut self, r: &Rules, seat: SeatId, input: Order) -> ResultText {
+    pub(crate) fn submit(&mut self, r: &Rules, seat: SeatId, input: Order) -> ResultText {
         let sequence = self.history.orders.last().map_or(1, |c| c.sequence.saturating_add(1));
         self.dispatch(r, Stamped { step: self.s.step + 1, seat, sequence, input }, Source::Human)
     }
-    pub fn playback(&mut self, r: &Rules, batch: &mut [Stamped]) -> ResultText {
+    pub(crate) fn playback(&mut self, r: &Rules, batch: &mut [Stamped]) -> ResultText {
         batch.sort_by_key(Stamped::key);
         for cmd in batch {
             self.dispatch(r, cmd.clone(), Source::Replay)?;

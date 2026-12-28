@@ -13,8 +13,19 @@ void fragment(){
  if(arcane){
   float cap=length(vec2(p.x,min(0.,p.y+.51)*2.1));
   float rib=1.-smoothstep(.01,.11,abs(cap-.87));
-  float swirl=turbulence(vec2(p.x*3.7,p.y*2.+clock*.8));
-  col=mix(vec3(.035,.014,.105),vec3(.35,.085,1.7),swirl)+rib*vec3(.56,.45,1.18);
+  // Three depths of the same whirl turn at their own pace, so the arch opens onto a tunnel.
+  vec2 q=vec2(p.x*.62,p.y-.06);
+  float d=length(q);
+  col=vec3(.012,.006,.045);
+  for(int i=0;i<3;i++){
+   float k=float(i);
+   float turn=atan(q.y,q.x)+log(d+.045)*(1.9+k*.5)+clock*(.95-.24*k);
+   vec2 ring=vec2(cos(turn),sin(turn))*(2.1+k*1.3);
+   float mist=turbulence(ring+vec2(k*7.3,d*2.6+clock*(.5+.2*k)));
+   float thread=pow(smoothstep(.42,.86,mist),1.7);
+   col+=mix(vec3(.11,.045,.62),vec3(.5,.33,1.35),k*.5)*thread*(.95-.22*k)*smoothstep(.02,.4,d);
+  }
+  col+=vec3(.42,.5,1.5)*exp(-d*13.)*.8+rib*vec3(.4,.32,1.);
   alpha=(1.-smoothstep(.87,1.,cap))*(1.-smoothstep(.95,1.,p.y))*.94;
  }else{
   float f=a-3.65*r;

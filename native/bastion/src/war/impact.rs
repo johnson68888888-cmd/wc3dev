@@ -110,10 +110,7 @@ impl Rite {
         let [z, _, x] = c.forms[self.form].clips[BASIC].at[i];
         match self.form {
             SLAB => a.ring(x, z, c.decree.r).then_some(Blow::damage(c.decree.shares[i])),
-            SUNDER | VIGIL => {
-                let d = if self.form == SUNDER { &c.cleave } else { &c.talons };
-                a.fan(d.reach, d.fan).then_some(Blow::damage(d.share))
-            }
+            VIGIL => a.fan(c.talons.reach, c.talons.fan).then_some(Blow::damage(c.talons.share)),
             JAWS => a
                 .fan(c.bite.reach, c.bite.fan)
                 .then_some(Blow { crack: c.bite.sunder_time, ..Blow::damage(c.bite.share) }),

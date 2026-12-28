@@ -13,17 +13,24 @@ impl Gear {
         Affix { k: a.k, v: if skill { v } else { v.max(a.v) }, t: a.t - 1 }
     }
     pub fn values(&self, d: &Stores, kit: &Kit) -> impl Iterator<Item = Affix> + '_ {
-        let level = self.effective(d, kit);
+        self.values_at(d, self.effective(d, kit))
+    }
+    /// The affixes as they would count at this upgrade level.
+    pub fn values_at(&self, d: &Stores, level: usize) -> impl Iterator<Item = Affix> + '_ {
         let mut list = [Affix::default(); 8];
         for (i, &a) in self.aff.iter().enumerate() {
-            let mut x = self.tier(d, level, a, false);
-            x.v *= 1. + level as f32 * d.upgrade.step;
+            let mut x = self.raised(d, a, level);
             if i == 0 && level >= d.upgrade.tiers[1] {
                 x.v *= 1. + d.upgrade.main
             }
             list[i] = x
         }
         list.into_iter().take(self.aff.len())
+    }
+    pub fn raised(&self, d: &Stores, a: Affix, level: usize) -> Affix {
+        let mut x = self.tier(d, level, a, false);
+        x.v *= 1. + level as f32 * d.upgrade.step;
+        x
     }
     pub fn skill_bonus(&self, d: &Stores, kit: &Kit) -> Option<Affix> {
         let level = self.effective(d, kit);

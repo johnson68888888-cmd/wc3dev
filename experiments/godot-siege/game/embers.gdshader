@@ -20,7 +20,7 @@ void vertex(){
  a+=rise?t*1.2:0.;
  vec3 base=vec3(cos(a)*d,rise?(t*radius*.97):(.1+4.*t*(1.-t)*radius*rand1(id+17.)*.87),sin(a)*d);
  vec3 center=(MODELVIEW_MATRIX*vec4(base,1.)).xyz;
- float size=.015+.045*rand1(id+111.);
+ float size=.012+.04*pow(rand1(id+111.),2.);
  vec2 dir=normalize(vec2(cos(a),rise?1.:(.68-2.*t)*2.2)+vec2(.01));
  vec2 uv=VERTEX.xy;
  vec2 v=vec2(dir.y,-dir.x)*uv.x*size*1.8+dir*uv.y*size*(3.+rand1(id+2.)*8.);
@@ -30,6 +30,7 @@ void vertex(){
 }
 void fragment(){
  vec2 p=UV*2.-1.;
- ALBEDO=(hue*4.5+vec3(.9,.6,.28)*heat)*energy;
+ // Most sparks are cooling. Only a few stay white-hot.
+ ALBEDO=(hue*mix(1.1,3.8,heat*heat)+vec3(1.1,.75,.35)*pow(heat,9.))*energy;
  ALPHA=fade*max(0.,1.-dot(p,p));
 }

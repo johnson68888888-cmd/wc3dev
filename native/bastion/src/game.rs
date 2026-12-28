@@ -6,10 +6,10 @@ use crate::{model::*, space::*};
 pub struct Sim {
     pub keys: std::sync::Arc<crate::kinds::Keys>,
     pub timings: crate::timing::Timing,
-    pub probe: Option<crate::audit::Probe>,
+    pub(crate) probe: Option<crate::audit::Probe>,
     pub s: State,
     pub ui: std::sync::Arc<crate::local::Selection>,
-    pub history: crate::orders::History,
+    pub(crate) history: crate::orders::History,
     pub field: Field,
     pub near: Nearby,
     pub changed: bool,
@@ -18,6 +18,7 @@ pub struct Sim {
     pub data: std::path::PathBuf,
     pub mask_prev: Vec<u8>,
     pub board: Option<std::sync::Arc<crate::world::Board>>,
+    pub lab: Option<crate::lab::Lab>,
 }
 
 impl Sim {
@@ -25,6 +26,7 @@ impl Sim {
         self.begin_mode(r, r.mode.clone(), seed, difficulty, heavy);
     }
     pub fn begin_mode(&mut self, r: &Rules, mode: crate::seats::Mode, seed: u32, difficulty: f32, heavy: bool) {
+        self.lab = None;
         self.install(None);
         self.seed(r, mode, seed, difficulty, heavy);
         self.s.trees = self.forest.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();
@@ -69,7 +71,6 @@ impl Sim {
         self.history = Default::default();
         self.probe = None;
         self.ui = Default::default();
-        self.focus(self.s.base(self.s.acting).map_or(0, |b| b.id));
     }
     pub fn trial(&mut self, r: &Rules, k: UnitKind) {
         self.start(r, 11, 1., false);
@@ -159,6 +160,9 @@ impl Sim {
         }
     }
     pub fn step(&mut self, r: &Rules) {
+        if self.lab.is_some() && !self.history.clock.paused {
+            self.rehearse(r)
+        }
         if self.history.clock.paused || self.s.end != 0 {
             return;
         }
@@ -199,6 +203,7 @@ impl Sim {
         self.advance_orders(r);
         self.finish_phase(8);
         self.wild_step(r);
+        self.deeds(r);
         self.finish_phase(9);
         self.weapons(r);
         self.finish_phase(10);
@@ -211,11 +216,13 @@ impl Sim {
         self.losses(r);
         self.finish_phase(14);
         self.each_commander(r, Self::step_pickup);
+        self.each_commander(r, Self::gear_routine);
         self.finish_phase(15);
         self.admit_crew(r);
         self.finish_phase(16);
         self.vision(r);
         self.finish_phase(17);
+        self.tally(r);
         self.checkpoint();
     }
 }

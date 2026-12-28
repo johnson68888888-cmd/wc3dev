@@ -15,22 +15,40 @@ node "$lab/web-build.mjs"
 node "$lab/exclusive.mjs" node "$lab/web.mjs" surface
 node native/bastion/tools/atlas.mjs
 node native/bastion/tools/art.mjs
+node "$lab/exclusive.mjs" node native/bastion/tools/works.mjs
+node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
 cargo test --release --locked --manifest-path native/bastion/Cargo.toml
 ./native/bastion/tools/portable.ps1
 $game = 'shots/godot-native/尸潮孤城-Godot.exe'
-node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$PWD/shots/duel"
+node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/duel"
 ```
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
-Use atlas.mjs only to rebake the shared terrain. Run art.mjs for changes to meshes, animations or sounds.
-The native client reads its own data/core/*.jsonl on launch. Packaging only stages those tables and the baked assets.
-Rebuild the portable client after a code change.
-Keep the executable and BastionGodot together. For the data-only test pack, copy examples/mods beside BastionGodot.
-The manifest order in mods/active.json applies after core. Each source has a version and a hash of its rows and images.
-Use a unique namespace for new content. A unit or building uses extends to inherit a mesh and override fields.
-A skill must name a registered effect. A texture references a local assets/name.png by source:name.
-The example adds an archer to the barracks and changes ranger health. The deliberately broken source is skipped.
-Append modcheck to the QA command on a copy of the client with the example installed.
+Close-up meshes are reduced from the full model and never across a texture seam (`fine` in baker.mjs).
+Animation textures hold one half-float texel per vertex and pose, with the normal folded into the fourth channel. Run
+art.mjs after changing that format. The loot chest is repainted from its original by tools/chest.mjs.
+Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
+unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/barracks.mjs [U01 …]
+bakes only its bodies. tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
+coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
+desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras
+(`only=mass,five,moves,pace,country,loot,ring,lake,snow`).
+The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move of the web lab in a real battle.
+`engine.exe --path out -- lab` opens it, and so does a copy of the launcher named 测试地图. It is not in the menu.
+tools/lab.mjs rebuilds its catalogue from the web data. Whatever is not ported stays listed as `missing`.
+`qa <dir> lab [acts] [page=human,tide]` photographs it. Append `ui` for a tour of every menu and panel
+(`only=menu,city,hero,siege`), and `wide` for a 4096 by 2160 window. The interface is drawn in `client/ui` (palette,
+frames, icons, seats) and follows the web client. glyphs.mjs exports its line icons. Buildings come finished from the
+web game through works.mjs: levels, added sections, moving parts and baked shade. `client/city/works.gd` draws them,
+`spirit.gd` their light, smoke, dust and sparks. `look only=town` lays out all of them. Use atlas.mjs only to rebake the
+shared terrain and ground.mjs for its materials, paths and meadows. Run art.mjs for changes to meshes, animations or
+sounds. The native client reads its own data/core/*.jsonl on launch. Packaging only stages those tables and the baked
+assets. Rebuild the portable client after a code change. Keep the executable and BastionGodot together. For the
+data-only test pack, copy examples/mods beside BastionGodot. The manifest order in mods/active.json applies after core.
+Each source has a version and a hash of its rows and images. Use a unique namespace for new content. A unit or building
+uses extends to inherit a mesh and override fields. A skill must name a registered effect. A texture references a local
+assets/name.png by source:name. The example adds an archer to the barracks and changes ranger health. The deliberately
+broken source is skipped. Append modcheck to the QA command on a copy of the client with the example installed.
 Godot uses user://campaign.v9 and leaves earlier saves intact.
 The camera, selection and squads are local to each client.
 Session::recording writes the starting setup and accepted human orders. Session::replay checks the catalog before play.
@@ -173,6 +191,9 @@ Run the five named traces with `cargo test --release --locked --manifest-path na
 They sample four 20 Hz boundaries per match. The hashes omit keys of record fields, UI selection, logs and cue state.
 Version 8 splits wave, combat, map, wild, loot and forge draws and pins the pure-Rust libm implementation.
 The version 7 references in cd6a4de4 cover the former single random stream. Keep the same sample steps and commands.
+The rest bonus near friendly buildings changes the league checkpoints after the visual branch joins.
+Setting only the two rest rates to zero reproduced both complete tapes from before that merge.
+Two fresh replay processes agreed on the active rates through steps 23520 and 59623.
 Live matches store hashes every 100 steps and on the deciding step. Recording also covers the last open input boundary.
 Use the verifier twice from native/bastion, passing a recording exported by the simulation and the matching assets.
 

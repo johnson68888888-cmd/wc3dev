@@ -7,6 +7,9 @@ const PATH=preload("res://hero/path.gdshader")
 const LIGHT_ICE=Color("#5db8ff")
 const LIGHT_SUN=Color("#ffcd71")
 const LIGHT_FIRE=Color("#fe8232")
+const CLOD=Vector3(.2,.145,.1)
+const CINDER=Vector3(.105,.082,.07)
+const RUST=Vector3(.17,.06,.05)
 var world
 var defs:Dictionary
 var lists:={}
@@ -42,7 +45,7 @@ func group(key:String,mesh:Mesh,shader:Shader,capacity:int,family:=-1)->void:
  if family>=0:
   mat.set_shader_parameter("family",family)
   mat.set_shader_parameter("paint",world.picture("iron-shield" if family==2 else key))
-  if family==2:mat.set_shader_parameter("shine",world.tex("iron-shieldEmissive-0"))
+  if family==2:mat.set_shader_parameter("shine",world.picture("iron-shield-lit"))
  elif shader!=PATH:
   mat.set_shader_parameter("terrain",height_field)
  var layer:MultiMeshInstance3D=world.batch(mesh,mat,family>=0)
@@ -66,6 +69,7 @@ func prepare(host)->void:
  group("path",sheet,PATH,84)
  group("cloud",parts(36),VEIL,80)
  group("wisps",parts(13),VEIL,120)
+ group("soot",QuadMesh.new(),preload("res://dust.gdshader"),420)
  for prop in ["schist","basalt","iceSpire","plate"]:
   group(prop,world.mesh_for(prop),SOLID,14 if prop=="plate" else 256,2 if prop=="plate" else (1 if prop=="iceSpire" else 0))
  for j in 7:
@@ -119,6 +123,20 @@ func stamp(p:Vector3,r:float,kind:int,t:float,life:float,strength:=1.)->void:
 
 func veil(p:Vector3,r:float,h:float,kind:int,t:float,life:float,id:float,many:=false)->void:
  if t<life:emit("cloud" if many else "wisps",p,Basis.from_scale(Vector3(r,h,r)),Color(kind,t,life,id))
+
+# Lit earth smoke thrown outwards from a circle. `reach` is how far it rolls past the edge.
+func skirt(p:Vector3,r:float,reach:float,t:float,tone:Vector3,count:int,salt:int)->void:
+ if t<=0. or t>1.9:return
+ var run:=1.-exp(-t*4.6)
+ var cover:=.66*smoothstep(1.9,.2,t)*smoothstep(0.,.05,t)
+ for i in count:
+  var v:=randoms[(salt+i*7)%randoms.size()]
+  var a:=TAU*(i+v.z*.8)/count
+  var far:=r+reach*run*(.5+.7*v.w)
+  var at:=p+Vector3(cos(a)*far,0.,sin(a)*far)
+  at.y=floor_at(at)+.35+v.z*v.z*2.4*run+t*.5
+  var size:=(1.1+t*1.7+v.w*.8)*clampf(r*.4,.6,1.25)
+  emit("soot",at,Basis.from_scale(Vector3(size,size,1.)),Color(tone.x*(.8+.4*v.z),tone.y*(.8+.4*v.z),tone.z*(.8+.4*v.z),cover))
 
 func arc(p:Vector3,r:float,kind:int,age:float,life:float,angle:float)->void:
  if age<life:emit("path",p,Basis.from_scale(Vector3(r,1.,r)),Color(kind,age,life,angle))

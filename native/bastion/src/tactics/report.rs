@@ -5,11 +5,20 @@ use serde_json::{Value, json};
 pub struct Roster {
     counts: [u32; 9],
     picked: [u32; 9],
+    life: [[f32; 2]; 9],
+    kinds: [std::collections::BTreeMap<crate::kinds::UnitKind, u32>; 9],
     x: f32,
     z: f32,
     first: u32,
     inspect: Value,
+    /// Queued ways of the chosen, each from where its fighter stands: `[x, z, x, z…]`.
+    trails: Vec<Vec<f32>>,
+    legs: usize,
+    /// A company shares its targets, so the last one looked up is usually the next one too.
+    seen: (u32, P),
 }
+/// The picture shows this many stretches of queued way at most.
+const LEGS: usize = 512;
 impl Roster {
     pub fn include(&mut self, g: &Sim, r: &Rules, u: &Body, marked: bool) {
         let s = &g.s;
@@ -19,7 +28,7 @@ impl Roster {
                 self.inspect = json!({"id":u.id,"seat":u.seat,"hostile":s.enemy(u.seat),"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
        "height":g.unit_height(r,u),"asleep":u.asleep,"stun":u.stun.saturating_sub(s.step),
        "fire":u.burn,"camp":u.camp,"armor":d.armor+u.growth*r.wave.armor_per_wave,
-       "damage":d.damage*u.power.max(1.)*(1.+u.growth*r.wave.dmg_per_wave),"range":d.range.max(d.body+r.zombie.reach_soldier),
+       "damage":d.damage*u.power.max(1.)*(1.+u.growth*s.wave_growth(r).1),"range":d.range.max(d.body+r.zombie.reach_soldier),
        "cool":u.cool.saturating_sub(s.step),"speed":d.speed});
             }
             return;
@@ -30,12 +39,34 @@ impl Roster {
             if self.first == 0 {
                 self.first = u.id
             }
+            if self.legs < LEGS
+                && let Some(p) = s.tactics.plans.get(&u.id)
+                && !p.queue.is_empty()
+            {
+                let mut way = vec![u.pos.0, u.pos.1];
+                for item in std::iter::once(&p.current).chain(&p.queue) {
+                    let mut q = item.anchor;
+                    if item.kind == Intent::Focus {
+                        if self.seen.0 != item.mark {
+                            let body = s.units.iter().find(|u| u.id == item.mark && u.alive() && s.visible(u.pos));
+                            self.seen = (item.mark, body.map_or(q, |u| u.pos))
+                        }
+                        q = self.seen.1
+                    }
+                    way.extend([q.0, q.1]);
+                    self.legs += 1;
+                }
+                self.trails.push(way)
+            }
         }
         let mut mask = g.ui.squads.get(&u.id).copied().unwrap_or(0) & 511;
         while mask != 0 {
             let index = mask.trailing_zeros() as usize;
             self.counts[index] += 1;
             self.picked[index] += marked as u32;
+            self.life[index][0] += u.hp;
+            self.life[index][1] += u.max;
+            *self.kinds[index].entry(u.k).or_default() += 1;
             mask &= mask - 1;
         }
     }
@@ -70,7 +101,18 @@ impl Roster {
                 line.push(json!([Intent::Patrol, p.back.anchor.0, p.back.anchor.1]))
             }
         }
+        let life = self.life.map(|[now, most]| now / most.max(1.));
+        let kinds = self.kinds.map(|m| m.into_iter().collect::<Vec<_>>());
         let d = n.max(1) as f32;
-        json!({"groups":self.counts,"target":target,"marked":self.picked,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line})
+        for b in s.sites.iter().filter(|b| b.seat == s.acting && b.hp > 0.) {
+            let mut mask = g.ui.squads.get(&b.id).copied().unwrap_or(0) & 511;
+            while mask != 0 {
+                let index = mask.trailing_zeros() as usize;
+                self.counts[index] += 1;
+                self.picked[index] += g.ui.wards.contains(&b.id) as u32;
+                mask &= mask - 1;
+            }
+        }
+        json!({"wards":g.ui.wards,"lead":g.ui.lead,"groups":self.counts,"target":target,"marked":self.picked,"life":life,"kinds":kinds,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line,"trails":self.trails})
     }
 }

@@ -1,6 +1,6 @@
 //! One transient outbox. No event id, audio channel, drawing lifetime or UI state is saved in the world.
 use crate::{
-    model::{Body, P, Projectile, SeatId, Site, State, ticks},
+    model::{Body, P, Projectile, SeatId, Site, State, UnitKind, ticks},
     wild::Aspect,
 };
 
@@ -61,9 +61,25 @@ pub struct Cast {
     pub life: u32,
 }
 
+/// What the picture needs to write a wound over a fighter that may be gone when the message arrives.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Struck {
+    pub seat: SeatId,
+    pub k: UnitKind,
+    pub p: P,
+    pub max: f32,
+    pub critical: bool,
+    pub fatal: bool,
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Event {
-    Hit { target: u32, amount: f32 },
+    Hit {
+        target: u32,
+        amount: f32,
+        body: Option<Struck>,
+    },
+    Evaded(P),
     Death(u32),
     Entered(u32),
     Removed(u32),
@@ -79,15 +95,60 @@ pub enum Event {
     Warning,
     Melee,
     Shot(Projectile),
+    /// A round that crosses the field at once: muzzle and mark.
+    Ray(P, P),
+    Mended(P),
     Explosion(P),
     LordDown,
     Cast(Cast),
     Resumed(Cast),
-    Interrupted { actor: u32, start: u32 },
-    Extended { seat: SeatId, extra: u32 },
-    Rite { actor: u32, form: usize, clip: usize },
-    Beat { p: P, form: usize, clip: usize, index: usize },
-    Contact { p: P, aspect: Aspect, slot: usize, index: usize },
+    Interrupted {
+        actor: u32,
+        start: u32,
+    },
+    Extended {
+        seat: SeatId,
+        extra: u32,
+    },
+    Rite {
+        actor: u32,
+        form: usize,
+        clip: usize,
+    },
+    Beat {
+        p: P,
+        form: usize,
+        clip: usize,
+        index: usize,
+    },
+    /// One of the sounds of a neutral house.
+    Water {
+        p: P,
+        index: usize,
+    },
+    Horde {
+        p: P,
+        index: usize,
+    },
+    Forge {
+        p: P,
+        index: usize,
+    },
+    Arcane {
+        p: P,
+        index: usize,
+    },
+    /// One of the sounds of a calamity's work in the world.
+    Doom {
+        p: P,
+        index: usize,
+    },
+    Contact {
+        p: P,
+        aspect: Aspect,
+        slot: usize,
+        index: usize,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -103,9 +164,15 @@ impl Events {
     pub fn push(&mut self, step: u32, event: Event) {
         self.rows.push(Message { step, event })
     }
-    pub fn hit(&mut self, step: u32, target: u32, amount: f32) {
+    pub fn hit(&mut self, step: u32, target: u32, amount: f32, body: Option<Struck>) {
         if amount > 0. {
-            self.push(step, Event::Hit { target, amount })
+            self.push(step, Event::Hit { target, amount, body })
+        }
+    }
+    /// A blow rolls its luck before it lands. Tell the wound just written about it.
+    pub fn sharpen(&mut self, critical: bool) {
+        if critical && let Some(Message { event: Event::Hit { body: Some(b), .. }, .. }) = self.rows.last_mut() {
+            b.critical = true
         }
     }
 }
@@ -119,16 +186,35 @@ impl State {
 }
 impl Body {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) -> f32 {
+        let amount = if crate::war::lord(self.k) { amount } else { amount * (1. - self.hide) };
+        let amount = if self.condition.cover > t {
+            self.condition.held += amount * crate::deeds::arcane::HOLDS;
+            amount * (1. - crate::deeds::arcane::HOLDS)
+        } else {
+            amount
+        };
+        let held = self.condition.guard.min(amount);
+        self.condition.guard -= held;
+        let amount = amount - held;
+        let amount = if self.condition.second { amount.min(self.hp - 1.) } else { amount };
         let taken = self.hp.min(amount);
         self.hp -= amount;
-        out.hit(t, self.id, taken);
+        let body = Struck {
+            seat: self.seat,
+            k: self.k,
+            p: self.pos,
+            max: self.max,
+            critical: false,
+            fatal: taken > 0. && self.hp <= 0.,
+        };
+        out.hit(t, self.id, taken, Some(body));
         taken
     }
 }
 impl Site {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) {
         self.hit = t;
-        out.hit(t, self.id, self.hp.min(amount));
+        out.hit(t, self.id, self.hp.min(amount), None);
         self.hp -= amount;
     }
 }

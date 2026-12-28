@@ -1,30 +1,39 @@
-// Both mesh levels and the distant needle cards use the same trunk pivot and wind phase.
+// The painted fir as the web version grades it: its own bark and needles, muted, with a tint that drifts by grove.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_back;
 #include "res://world/ground.gdshaderinc"
 uniform sampler2D pine : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform float seconds;
+uniform vec3 haze : source_color;
 varying vec2 base;
-varying float bare;
+// One look at the fog per tree. An unseen one folds away, so the pixels never have to ask.
+varying float vis;
+varying vec3 dye;
 varying float height;
 varying float face;
 void vertex(){
  base=MODEL_MATRIX[3].xz;
- bare=INSTANCE_CUSTOM.r;
- height=smoothstep(.9,5.73,VERTEX.y);
+ vis=shade(base);
+ height=clamp(VERTEX.y/5.73,0.,1.);
  face=NORMAL.y;
- float w=sin(seconds*1.91+base.x*.51+base.y*.72)+.4*sin(seconds*3.1+base.x);
- VERTEX.xz+=vec2(.036,.016)*w*height;
+ float warm=.5+.25*sin(base.x*.19-base.y*.29)+.25*cos(base.x*.31+base.y*.09);
+ float lot=fract(dot(floor(base*4.),vec2(.7548,.5698)));
+ float v=.82+.38*lot;
+ dye=v*vec3(.72+warm*.73,1.,1.21-warm*.58);
+ float w=sin(seconds*1.1+base.x*.21+base.y*.17)+.4*sin(seconds*2.3+base.x);
+ VERTEX.xz+=vec2(.05,.022)*w*smoothstep(.15,1.,height);
+ VERTEX*=step(.02,vis);
 }
 void fragment(){
- float vis=shade(base);
- if(vis<.02)discard;
  vec3 c=texture(pine,UV).rgb;
- float brightness=dot(c,vec3(.24,.63,.13));
- c=mix(vec3(brightness),c,.71)*mix(.51,.87,height);
- c=mix(c,c.rrr*vec3(1.36,1.04,.61),.83*bare);
- if(tundra)c=mix(c,vec3(.38,.49,.59),smoothstep(.27,.94,face)*(.36+.54*height));
- ALBEDO=c*vis;
- ROUGHNESS=.94;
- SPECULAR=.16;
+ c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.7)*.55*dye;
+ // The crown shades its own foot.
+ c*=mix(.5,1.1,smoothstep(0.,.75,height));
+ if(tundra)c=mix(c,vec3(.36,.43,.53),smoothstep(.45,.95,face)*.55);
+ // The forest beyond the border recedes with the land.
+ float remote=smoothstep(0.,72.,max(abs(base.x),abs(base.y))-span*.5);
+ ALBEDO=c*vis*(1.-remote);
+ EMISSION=haze*remote;
+ ROUGHNESS=.85;
+ SPECULAR=.3*vis*(1.-remote);
 }

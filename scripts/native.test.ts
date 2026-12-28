@@ -86,7 +86,9 @@ test('Godot never decodes troop types as one digit or selects a hero by slot num
 });
 
 test('rule math and random streams are portable and independent of the host', () => {
-  const rules = core.filter((p) => !testFile.test(p) && !p.endsWith('math.rs') && !p.startsWith('src/bin/'));
+  // What is only drawn never comes back into the rules: the shows may use the host's math.
+  const drawn = /^src\/(?:bin|deeds\/show)\//;
+  const rules = core.filter((p) => !testFile.test(p) && !p.endsWith('math.rs') && !drawn.test(p));
   const systemMath = new RegExp(
     /(?:\.|f32::|f64::)/.source +
       '(?:sin|cos|tan|atan|asin|acos|atan2|sin_cos|hypot|powf|powi|sqrt|cbrt|exp|log|log2|ln|mul_add|' +
@@ -130,6 +132,8 @@ test('authoritative inputs enter the same timeline and execute in the command ta
       let body = code.get(p) ?? '';
       // Building upgrades delegate to the same research check.
       if (p === 'src/forts.rs') body = body.replace('self.research(r, key, None, Some(b.id))', '');
+      // The laboratory is never recorded or replayed: it gives its exhibit the word directly.
+      if (p === 'src/lab.rs') body = body.replace('self.cast(r, show.slot, mark)', '');
       return bypass.test(body) ? [p] : [];
     });
   expect(errors).toEqual([]);

@@ -41,7 +41,7 @@ fn preset(key: &str) -> (Rules, Sim) {
     g.start(&r, 3, 1., false);
     (r, g)
 }
-fn run(g: &mut Sim, r: &Rules, n: u32) {
+pub fn run(g: &mut Sim, r: &Rules, n: u32) {
     for _ in 0..n {
         g.step(r)
     }

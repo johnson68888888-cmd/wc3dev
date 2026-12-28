@@ -12,7 +12,7 @@ void vertex(){
 }
 void fragment(){
  vec3 diffuse=texture(paint,UV).rgb;
- float rim=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),2.5);
+ float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.5);
  ALBEDO=diffuse;
  ROUGHNESS=.82;
  METALLIC=.14;

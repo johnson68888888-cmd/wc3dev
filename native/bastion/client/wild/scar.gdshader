@@ -28,7 +28,7 @@ void fragment(){
  float twist=(n-.5)*.36+(f-.5)*.054;
  float a=atan(uv.y,uv.x+.000001);
  float root=lane?uv.x*2.2+twist*4.+sin(uv.y*11.+n)*.2:sin(a*5.+twist*6.+r*.82)*1.4;
- float veins=pow(1.-smoothstep(.01,.27,abs(root)),.62);
+ float veins=pow(max(0.,1.-smoothstep(.01,.27,abs(root))),.62);
  float cross_cut=abs(sin((lane?uv.y:r)*34.+twist*9.+a)*.72+twist);
  veins+=smoothstep(.01,.34,n)*(1.-smoothstep(.01,.1,cross_cut))*.61;
  float edge=1.-smoothstep(.75,1.05,d+twist);
@@ -43,9 +43,9 @@ void fragment(){
  float pulse=(heatup*.26+.09+wave*.45)*(1.-at)+at;
  float glow=threads*(pulse+warn)+wave*(.08+.3*n);
  vec3 c=thorns?mix(vec3(.053,.003,.009),vec3(.71,.015,.024),glow):heat(glow*.83);
- vec3 old=thorns?vec3(.061,.005,.007):vec3(.037,.016,.009);
+ vec3 old=thorns?vec3(.061,.005,.007):vec3(.022,.013,.01);
  c+=wave*(.13+veins*.54)*(thorns?vec3(1.15,.11,.063):vec3(2.12,.83,.16));
  c=mix(old,c,mix(1.,active,at))*.87;
  ALBEDO=c;
- ALPHA=clamp(expose*(edge*(.16+.81*at+.58*warn)+rim*(.7-.28*at)+veins*.36)*(1.-smoothstep(linger*.63,linger,t)),0.,.94);
+ ALPHA=clamp(expose*(edge*(.12+(thorns?.3:.54)*at+.4*warn)+rim*(.7-.28*at)+veins*(.36+.4*at))*(1.-smoothstep(linger*.63,linger,t)),0.,.94);
 }

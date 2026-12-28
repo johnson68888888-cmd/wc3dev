@@ -1,32 +1,108 @@
 // Time is supplied by the running simulation. Only rig-local poses and weapon sockets are baked here.
-import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
 import { finger } from '../../../experiments/godot-siege/attachment.mjs';
-import { emit, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { emit, fine, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { SERVANTS, servant } from './retinue.mjs';
+import { skin } from './skins.mjs';
 
-const folder = 'games/bastion3d/src/assets/calamity/';
+/** The rows say which poses a clip has (tools/calamity.mjs). Some replay the poses of another one. */
 function clips(m, seq) {
-  let poses = 0;
-  for (const c of seq) {
-    if (!m.animations.some((a) => a.name === c.key)) throw Error(`Missing clip: ${c.key}`);
-    c.start = poses;
-    c.frames = Math.ceil(c.seconds * (c.hits.length ? 20 : 10)) + 1;
-    poses += c.frames;
-  }
+  const own = seq.filter((c) => m.animations.some((a) => a.name === c.key));
+  const poses = Math.max(...own.map((c) => c.start + c.frames));
+  const told = own.reduce((n, c) => n + c.frames, 0);
+  if (told !== poses) throw Error(`Poses missing: ${told} of ${poses}`);
   function bake(cb) {
-    for (const c of seq) sample(m, [c.key], c.frames, (index) => cb(index + c.start));
+    for (const c of own) sample(m, [c.key], c.frames, (index) => cb(index + c.start));
   }
   return { poses, bake };
 }
-const mounts = { N01: ['W03', 'Blade'], V12: ['W14', 'Held'] };
-async function lord(data) {
+/** Bones the shows need to know the place of. `Name.x` and `Name.y` are the directions of its axes. */
+const SOCKETS = {
+  R01: ['Head', 'Chest', 'WRh', 'HandL', 'ForeL', 'WLb', 'WLc'],
+  K24: ['Head', 'FR03', 'FR13', 'FR23', 'FR33', 'FR43', 'FL03', 'FL13', 'FL23', 'FL33', 'FL43'],
+  N01: ['Chest', 'Chest.x', 'Chest.y', 'Blade', 'Blade.x', 'Blade.y'],
+  N02: ['Chest', 'Chest.x', 'Chest.y', 'Head', 'Head.x', 'Head.y', 'Blade', 'Blade.x', 'Blade.y'],
+  V12: ['HandL', 'NailL', 'NailL.x', 'NailL.y', 'HandR', 'NailR', 'NailR.x', 'NailR.y', 'Chest'],
+  V13: [
+    'HandL',
+    'NailL',
+    'NailL.x',
+    'NailL.y',
+    'HandR',
+    'NailR',
+    'NailR.x',
+    'NailR.y',
+    'Held',
+    'Held.x',
+    'Held.y',
+    'Chest',
+  ],
+  M33: ['Mouth', 'Neck', 'Chest', 'Waist', 'Rise2', 'Rise1', 'Belly', 'Tail1', 'Tail3', 'Tail5'],
+};
+/** Awake the fallen emperor's sword is so many times as thick and as long. */
+const BRANDED = [1.18, 1.32, 1.18];
+const at = new T.Vector3();
+const from = new T.Vector3();
+function place(m, name) {
+  const [bone, axis] = name.split('.');
+  const o = m.scene.getObjectByName(bone);
+  if (!axis) return o.getWorldPosition(at).toArray();
+  o.getWorldPosition(from);
+  return o
+    .localToWorld(at.set(+(axis === 'x'), +(axis === 'y'), 0))
+    .sub(from)
+    .normalize()
+    .toArray();
+}
+/** The eclipsed god's six shadows strike in clips he has none of himself: five poses round each blow. */
+const SHADES = [
+  ['Reap', 0.6],
+  ['Stab', 0.5],
+  ['Upcut', 0.52],
+  ['Pyre', 0.9],
+  ['Whirl', 0.56],
+  ['Reap', 1.14],
+];
+const [POSES, EARLY, GAP] = [5, 0.08, 0.046];
+function shades(m, cb) {
+  const mixer = new T.AnimationMixer(m.scene);
+  for (const [k, [key, hit]] of SHADES.entries()) {
+    const action = mixer.clipAction(m.animations.find((c) => c.name === key));
+    action.reset().play();
+    for (let i = 0; i < POSES; i++) {
+      action.time = hit - EARLY + GAP * i;
+      mixer.update(0);
+      m.scene.updateMatrixWorld(true);
+      cb(k * POSES + i);
+    }
+    action.stop();
+  }
+}
+const mounts = { N01: ['W03', 'Blade'], N02: ['W03', 'Blade'], V12: ['W14', 'Held'] };
+export async function lord(data, dst) {
   const { id } = data;
   const m = await getModel(`calamity/${id}`);
   const { poses, bake } = clips(m, data.clips);
   data.gear = [];
-  emit(id, m.parts[0], read(`${folder + id}.lod`), poses, bake);
-  if (geom[id].rows * poses * 2 > 16384) throw Error(`Animation atlas too tall ${id}`);
-  texture(`calamity/${id}/baseColor.jpeg`, id, 1536);
+  const names = SOCKETS[id] ?? [];
+  const anchors = Array.from({ length: poses });
+  const seen = () => names.map((name) => place(m, name));
+  const watched = (cb) =>
+    bake((frame) => {
+      anchors[frame] = seen();
+      cb(frame);
+    });
+  emit(id, m.parts[0], fine(m.parts[0], 40000), poses, watched);
+  if (id === 'N02')
+    emit('N02-shade', m.parts[0], fine(m.parts[0], 9000), SHADES.length * POSES, (cb) =>
+      shades(m, (frame) => {
+        anchors[poses + frame] = seen();
+        cb(frame);
+      }),
+    );
+  if (names.length) Object.assign(geom[id], { sockets: names, anchors });
+  if (geom[id].rows * poses > 16384) throw Error(`Animation atlas too tall ${id}`);
+  skin(`calamity/${id}`, id, dst);
   if (!mounts[id]) return;
   const [prop, bone] = mounts[id];
   const socket = m.scene.getObjectByName(bone);
@@ -35,17 +111,21 @@ async function lord(data) {
   const q = new T.Quaternion();
   const scale = new T.Vector3();
   const world = new T.Matrix4();
-  emit(prop, held, read(`${folder + prop}.lod`), poses, (cb) =>
+  // Two forms hold the same sword, each through its own moves.
+  const key = id === 'N02' ? `${prop}-${id}` : prop;
+  emit(key, held, fine(held, 12000), poses, (cb) =>
     bake((frame) => {
       socket.matrixWorld.decompose(p, q, scale);
-      world.compose(p, q, scale.setScalar(1)).multiply(held.matrixWorld);
+      world.compose(p, q, id === 'N02' ? scale.fromArray(BRANDED) : scale.setScalar(1)).multiply(held.matrixWorld);
       cb(frame, world);
     }),
   );
-  texture(`calamity/${prop}/baseColor.jpeg`, prop, 768);
-  data.gear.push(prop);
+  skin(`calamity/${prop}`, key, dst);
+  // The many that he calls hang in nobody's hand.
+  if (id === 'N02') emit('W03-still', held, fine(held, 7000), 0);
+  data.gear.push(key);
 }
-async function hammer() {
+async function hammer(dst) {
   const key = 'hammer-guard';
   const rig = await getModel(`canyon/${key}`);
   const animate = (cb) => sample(rig, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb);
@@ -57,18 +137,28 @@ async function hammer() {
     emit(key + ext, rig.parts[0], body ? forms.get(`${key}-${body}`) : null, 80, animate);
     emit(`hammer${ext}`, rig.parts[1], hand ? forms.get(`${key}-${hand}`) : null, 80, animate);
   }
-  texture('units/hammer-guard/color-1.jpeg', key, 768);
-  texture('units/hammer-guard/color-6.png', 'hammer', 512);
+  skin(`canyon/${key}`, key, dst);
+  skin(`canyon/${key}`, 'hammer', dst, 1);
 }
-export async function colossi(actors) {
-  for (const row of actors) await lord(row);
+export async function colossi(actors, dst) {
+  for (const row of actors) await lord(row, dst);
+  for (const id of SERVANTS) await servant(id, dst);
   const hand = (await getModel('calamity/K24')).parts[0];
   for (let i = 0; i < 4; i++) emit(`bone${i}`, finger(hand, i), null, 0);
-  for (const key of ['thornSpire', 'ramSpike', 'boneSlug']) {
+  await props(dst);
+  texture('ground/graveSod/BaseColor-0.webp', 'graveSod', 512);
+  await hammer(dst);
+}
+export async function props(dst) {
+  for (const key of ['thornSpire', 'ramSpike', 'boneSlug', 'shedPlate', 'bloodBat', 'bloodLance', 'rosePetal']) {
     const rig = await getModel(`calamity/props/${key}`);
     emit(key, rig.parts[0], null, 0);
     texture(`calamity/props/${key}/BaseColor-0.webp`, key, 512);
   }
-  texture('ground/graveSod/BaseColor-0.webp', 'graveSod', 512);
-  await hammer();
+  // The sword of the waltz, and a coffin with its lid.
+  for (const key of ['W15', 'R23', 'C23']) {
+    const { parts } = await getModel(`calamity/${key}`);
+    emit(key, parts[0], fine(parts[0], key === 'R23' ? 14000 : 7000), 0);
+    skin(`calamity/${key}`, key, dst);
+  }
 }

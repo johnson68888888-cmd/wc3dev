@@ -28,6 +28,8 @@ impl Sim {
         let frozen = self.s.frozen_host();
         shot.power *= self.s.units[j].winter_hit(r, t, frozen, false);
         let dealt = shot.hit(r, t, self.s.acting, &mut self.s.units[j], &mut self.s.events);
+        self.s.events.sharpen(m.critical && dealt > 0.);
+        self.s.units[j].cause = crate::seats::Cause::Hero;
         let Some(&i) = self.near.index_of(&self.s.seats[self.s.acting].leader.id) else { return };
         let mut steal =
             if self.s.seats[self.s.acting].sheet.has(Perk::CleaveLeech) { perk.cleave_leech.steal } else { 0. };

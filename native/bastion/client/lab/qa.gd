@@ -1,0 +1,82 @@
+# A tour through the laboratory. "all" shows every model that has been brought over, "acts" the moves of the page's names.
+extends Node
+var game
+var folder:String
+var failures:=0
+
+func wait(seconds:float)->void:
+ await get_tree().create_timer(seconds).timeout
+
+func shot(id:String)->void:
+ await RenderingServer.frame_post_draw
+ get_viewport().get_texture().get_image().save_jpg(folder.path_join(id+".jpg"),.9)
+
+func settled()->void:
+ await get_tree().process_frame
+ while game.lab.busy or game.mode!="battle":await get_tree().process_frame
+
+# The second at which a calamity begins its move, or the present one for everybody else.
+func opening()->float:
+ var world=game.world
+ for i in 600:
+  var lords:Array=world.current.war.actors
+  if lords.is_empty():break
+  if lords[0].clip>=3:return lords[0].start*.05
+  await get_tree().process_frame
+ return world.current.step*.05
+
+func run(host,path:String)->void:
+ game=host
+ folder=path
+ var args:=OS.get_cmdline_user_args()
+ var pages:=[]
+ var who:=[]
+ var sets:=[]
+ # Seconds of a move at which it is looked at.
+ var beats:=[]
+ # Which of its moves, by their place in the row.
+ var only:=[]
+ for a in args:
+  if a.begins_with("who="):who=Array(a.trim_prefix("who=").split(","))
+  if a.begins_with("set="):sets=Array(a.trim_prefix("set=").split(","))
+  if a.begins_with("at="):beats=Array(a.trim_prefix("at=").split(",")).map(func(v):return float(v))
+  if a.begins_with("moves="):only=Array(a.trim_prefix("moves=").split(","))
+  if a.begins_with("page="):pages=Array(a.trim_prefix("page=").split(","))
+ while game.lab==null or game.mode!="battle":await get_tree().process_frame
+ var lab=game.lab
+ var began:=Time.get_ticks_msec()
+ var n:=0
+ for p in lab.book.size():
+  if not pages.is_empty() and lab.book[p].id not in pages:continue
+  for g in lab.book[p].groups.size():
+   if not sets.is_empty() and str(g) not in sets:continue
+   for i in lab.book[p].groups[g].items.size():
+    var d:Dictionary=lab.book[p].groups[g].items[i]
+    if d.has("missing") or not who.is_empty() and str(i) not in who:continue
+    if args.has("brief") and (g>0 or i>1):continue
+    lab.choose(p,g,i)
+    await settled()
+    n+=1
+    var id:String="%s-%d-%d"%[lab.book[p].id,g,i]
+    await wait(.5)
+    await shot(id)
+    if not args.has("acts") or not d.has("unit"):continue
+    var plays:=[["do:walk",1.6],["do:attack",2.2],["do:die",2.6]]
+    for m in d.get("moves",[]).size():
+     if (only.is_empty() or str(m) in only) and not d.moves[m].has("missing") and not lab.is_passive(d.moves[m]):plays.append(["move%d"%m,2.3])
+    for a in plays:
+     lab.act(a[0])
+     await settled()
+     lab.look()
+     if beats.is_empty():
+      await wait(a[1])
+      await shot(id+"-"+a[0].replace("do:",""))
+      continue
+     if not a[0].begins_with("move"):continue
+     var from:float=await opening()
+     for b in beats:
+      while game.world.current.step*.05-from<b:await get_tree().process_frame
+      await shot("%s-%s-%03d"%[id,a[0],int(b*100)])
+ print("MEASURE lab exhibits=",n," seconds=",(Time.get_ticks_msec()-began)*.001)
+ print("LAB failures=",failures)
+ game.shutdown(1 if failures else 0)

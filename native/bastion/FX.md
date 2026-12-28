@@ -116,3 +116,10 @@ A displaced hero leaves previous ground marks behind. All short sounds use the o
 - **Energy** — The crown drives a closing thorn wave, a radial bloom and a low charge that ends in a head toss.
 - **Ground** — Roots break from the soil in the advancing damage band. The rush ploughs two tracks behind the hooves.
 - **Remains** — Thorns shrivel into splinters. Stagger, flung bodies and broken armor mark the victims of each strike.
+
+## Horde camp
+
+- **Material** — Churned soil, bile, blood, torn feathers, basalt and hot iron links. Stamps come from the web sheet.
+- **Energy** — Fists, claws and blades drag light along their baked paths. Shots leave the muzzle or the raised hand.
+- **Ground** — Fists crack it, the worm swells it, chains plough it. Pools spread and spit until their last tick.
+- **Remains** — Clods sink, splats dry from the rim. Bloaters and stone breakers burst where they fall.

@@ -154,7 +154,7 @@ impl Sim {
 impl Recording {
     fn open(&mut self, g: &mut Sim, r: &Rules) -> Answer {
         self.mode.validate()?;
-        if self.until >= 100_000_000 || !(0.1..=2.2).contains(&self.difficulty) {
+        if self.until >= 100_000_000 || !(0.1..=crate::waves::HELL).contains(&self.difficulty) {
             return Err("回放参数无效");
         }
         let waves = !self.mode.waves.is_empty();

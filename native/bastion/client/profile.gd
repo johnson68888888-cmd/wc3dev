@@ -1,6 +1,6 @@
 # Identical opening state and 16-second clock on either side of the worker migration.
 extends "res://war/qa.gd"
-const HEAD="us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,enemies,casts,main_us,refresh_us,frame_id,hud_us,panel_us"
+const HEAD="us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,enemies,casts,main_us,refresh_us,frame_id,hud_us,panel_us,shown"
 
 func run(host,path:String)->void:
  game=host
@@ -10,10 +10,11 @@ func run(host,path:String)->void:
  var mass:=args.has("mass") or council
  var mode:="native" if mass else ("natural" if args.has("battle") else "five")
  if council:mode="eight"
+ # The launcher shows these entries on one of its pages only.
  if not mass:
-  action("siege")
+  game.controls.action("siege")
   await frames()
- action("mass" if mass else ("five" if mode=="five" else "invasion"))
+ game.controls.action("mass" if mass else ("five" if mode=="five" else "invasion"))
  for i in 160:
   await frames(1)
   if game.mode=="battle":break
@@ -44,7 +45,7 @@ func run(host,path:String)->void:
  var window:=DisplayServer.window_get_size()
  var vsync:=DisplayServer.window_get_vsync_mode()
  print("GPU test pixels=",pixels," window=",window," cap=",Engine.max_fps," vsync=",vsync," UI=",vp.get_visible_rect().size)
- check(pixels==Vector2i(1920,1080) and window==pixels and not Engine.max_fps and vsync==DisplayServer.VSYNC_DISABLED,"uncapped 1080p")
+ check(pixels.y>=2150 and window.y>=2150 and not Engine.max_fps and (vsync==DisplayServer.VSYNC_DISABLED or OS.get_cmdline_user_args().has("paced")),"uncapped 4K")
  var rid:=vp.get_viewport_rid()
  RenderingServer.viewport_set_measure_render_time(rid,true)
  var rows:=[HEAD]
@@ -61,9 +62,9 @@ func run(host,path:String)->void:
   var cpu:=RenderingServer.viewport_get_measured_render_time_cpu(rid)
   var gpu:=RenderingServer.viewport_get_measured_render_time_gpu(rid)
   if game.steps:serial+=1
-  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d"%[
+  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f"%[
    now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,friendly_force(),
-   game.s.foes,game.s.war.rites.size(),game.main_us,game.refresh_us,serial,game.hud.draw_us,game.hud.panel_us])
+   game.s.foes,game.s.war.rites.size(),game.main_us,game.refresh_us,serial,game.hud.draw_us,game.hud.panel_us,game.shown])
   game.hud.draw_us=0
   game.hud.panel_us=0
   last=now

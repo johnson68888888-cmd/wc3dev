@@ -26,7 +26,7 @@ func wild_aura(state:Dictionary,back:float)->void:
  var t:float=(state.step-back)*.05
  for a in state.ancients:
   var p:=ground(a.p)
-  if world.focus.distance_squared_to(Vector2(p.x,p.z))>pow(world.zoom*1.5+21.,2.):continue
+  if world.focus.distance_squared_to(Vector2(p.x,p.z))>pow(world.zoom*1.23+21.,2.):continue
   var sockets:=body_points(a,back)
   if a.kind=="core:caldera":
    vent_wake(a,sockets,t)
@@ -79,6 +79,7 @@ func rift(p:Vector3,b:Basis,duration:float,t:float,id:int)->void:
    veil(a,1.18,1.17+weight,0,age,1.58,id+j)
    veil(a,.86,2.4,1,age,2.23,id+j)
    rubble(a,1.93,age,10,id+j,1.51)
+   if j%4==0:skirt(a,1.1,1.6,age,CINDER,8,id+j)
    if j%6==0:lamp(a,LIGHT_FIRE,5.,2.45*exp(-2.63*age))
 
 func shower(p:Vector3,b:Basis,duration:float,t:float,id:int)->void:
@@ -108,6 +109,7 @@ func shower(p:Vector3,b:Basis,duration:float,t:float,id:int)->void:
    veil(a,radius,4.3,1,gap,2.3,id+i,true)
    veil(a,radius*1.5,4.52,2,gap,1.29,id+i,true)
    rubble(a,radius*1.24,gap,46,id+i*28,2.6)
+   skirt(a,radius*.6,radius*.9,gap,CINDER,20,id+i*5)
    lamp(a,LIGHT_FIRE,radius*2.5,6.37*exp(-3.34*gap))
 
 func erupt(p:Vector3,duration:float,t:float,id:int)->void:
@@ -120,7 +122,9 @@ func erupt(p:Vector3,duration:float,t:float,id:int)->void:
   return
  veil(p,3.52,6.2,0,t,1.13,id,true)
  veil(p,radius*.46,7.8,1,t,2.8,id,true)
- rubble(p,radius,t,90,id,3.)
+ rubble(p,radius,t,110,id,3.)
+ skirt(p,1.6,2.4,t,CINDER,18,id)
+ skirt(p,radius*.72,radius*.32,t-wave*.7,CINDER,40,id+3)
  for i in 32:
   var v:=randoms[(i+id)%randoms.size()]
   var edge:float=.61+.38*v.z
@@ -167,6 +171,7 @@ func tide(p:Vector3,b:Basis,d:Dictionary,t:float,id:int)->void:
    sap("arch" if bite else "spire",at+b.x*1.44*side,bend,Vector3(1.89,h,1.84),age,d.hold,id+i)
   pulse(at,1.54,h,age,id+i)
   if i%4==0:lamp(at,BLOOD,5.,3.2*exp(-3.*age))
+  if i%3==0:skirt(at,.9,1.3,age,CLOD,8,id+i)
  var end:Vector3=p+b.z*d.far
  sap("crown",end,b,Vector3(d.crown,d.crown,d.crown*.54),t-d.wave,d.hold,id)
 
@@ -178,6 +183,9 @@ func bloom(p:Vector3,d:Dictionary,t:float,id:int)->void:
   emit("beads",p,Basis.from_scale(Vector3(r,3.4,r)),Color(0,t+d.warn,0,id))
   return
  lamp(p,BLOOD,10.,6.2*exp(-2.48*t))
+ skirt(p,1.2,2.2,t,RUST,16,id)
+ skirt(p,r*.7,r*.35,t-d.wave*.7,CLOD,34,id+5)
+ rubble(p,r,t,60,id)
  for i in int(d.clumps):
   var v:=randoms[(id+i)%randoms.size()]
   var radius:float=lerpf(d.inner,r,sqrt(v.z))
@@ -211,7 +219,8 @@ func charge_path(p:Vector3,b:Basis,d:Dictionary,run:float,t:float,id:int)->void:
   var foot:=p+b.z*run*f
   foot.y=floor_at(foot)
   pulse(foot,1.52,1.37,age,id+i)
-  rubble(foot,1.16,age,5,id+i)
+  rubble(foot,1.16,age,9,id+i)
+  if i%2==0:skirt(foot,.8,1.9,age,CLOD,9,id+i)
   veil(foot,.92,1.33,1,age,1.,id+i)
 
 func rubble(p:Vector3,r:float,t:float,n:int,seed:int,heat:=0.)->void:

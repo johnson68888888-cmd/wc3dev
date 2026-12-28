@@ -102,12 +102,14 @@ impl Scene {
 // Since 122f5fe6, active attackers outrank closer passive targets. This changes the hero,
 // mass and five-lord fights in both profiles. The two campaigns, commands, sample steps
 // and the entire 243-checkpoint Ring Fortress recording (tests/ring.csv) are unchanged.
+// The plains keep their play too, but the sunken and the arcane court that guard them have performers in the state.
+// Since the calamities have all their moves, the end of the five-lord fight differs.
 const GOLDEN: [[u64; 4]; 5] = [
     [0x1f716d5566e74ca7, 0xf3c57c71a030b154, 0xfdb6dba125fc6b65, 0xb531813f4b3f4d4a],
     [0xf5fd311da4018263, 0xfa3431dccdc4603c, 0x3953dbb3bd848634, 0x8c1560ac4bd46cb7],
     [0xd98a66cfbd145423, 0x2685e52886e93d95, 0xff1e8b0e4ce5d32b, 0x5daf24651a7b077e],
-    [0xd6640c2b79e7184e, 0x947a6dc650d4362c, 0xd142e8c6c000e1e3, 0xf4ed824f216dd038],
-    [0x13afdcec024de395, 0xb9ef530eaa1658e7, 0xa3ee996578d23653, 0x19ef11463c811cc5],
+    [0xd6640c2b79e7184e, 0x947a6dc650d4362c, 0xd142e8c6c000e1e3, 0x2cbf93ff5f3d8a93],
+    [0x13afdcec024de395, 0xde02db8b34870bbf, 0xe815cd7f1a612b12, 0x776b886a1d17572d],
 ];
 
 #[test]
@@ -146,8 +148,8 @@ const OLD_PROFILE: [[u64; 4]; 5] = [
     [0xa9178908c48ceeb, 0x82ff76f73b04ab30, 0x4fed2ac1c89893d1, 0xb1d3fd9eeee24e4e],
     [0x4f5be38687757047, 0xbe6db219d99a83e8, 0x4678334375588560, 0xe10a54d93e0544db],
     [0x109dae387a7df657, 0x7476814c98e062fc, 0xb50802d6bdd74ad6, 0xeed9661d46314549],
-    [0xc648f15c428e1948, 0xe914142ecb1172b6, 0xa13e108123e4f4cd, 0xb5c66aa980fcf6ba],
-    [0xfe1bba2413232769, 0xf0a167c46b30d173, 0xfcfac135f9b860f, 0xd4ddbf2ff2b61859],
+    [0xc648f15c428e1948, 0xe914142ecb1172b6, 0xa13e108123e4f4cd, 0x4bf4c141562b515d],
+    [0xfe1bba2413232769, 0x442e75825743a70b, 0x9cb475ac277ce22e, 0x7d9cf1200c48c981],
 ];
 
 #[test]

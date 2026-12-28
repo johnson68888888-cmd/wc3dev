@@ -20,6 +20,11 @@ func click(p:Vector2,button:=MOUSE_BUTTON_LEFT)->void:
  game._input(e)
 
 func action(id:String)->void:
+ # A player reaches the building list with B whatever is selected.
+ if id.begins_with("build") and not game.hud.buttons.any(func(b):return b[1]==id):
+  game.controls.action("tab0")
+  game.controls.action(id)
+  return
  for pair in game.hud.buttons:
   if pair[1]==id:
    click(pair[0].get_center())
@@ -77,6 +82,8 @@ func run(host,path:String)->void:
  if game.s.sites.size()==2:
   sim.advance(242)
   game.refresh(true)
+  # The page shows the building once it is clicked, as after any placement.
+  click(w.pixel(Vector2(6.,1.),1.))
   await frames()
   action("train"+str(Ids.unit("ranger-unit")))
   await frames()
@@ -105,12 +112,12 @@ func run(host,path:String)->void:
   check(game.s.sites.size()==4,"house and tower")
   await shot("native-city")
   game.controls.action("all")
-  click(w.pixel(Vector2(-2.,6.6)),MOUSE_BUTTON_RIGHT)
+  click(w.pixel(Vector2(-2.,6.2)),MOUSE_BUTTON_RIGHT)
   sim.advance(65)
   game.refresh(true)
   var guards:PackedFloat32Array=sim.batch(Ids.unit("guardsman"))
   var lead:=Vector2(guards[3],guards[11])
-  check(game.s.count==6 and lead.distance_to(Vector2(-2.,6.6))<.3,"move order")
+  check(game.s.count==6 and lead.distance_to(Vector2(-2.,6.2))<.3,"move order")
   var ranger:=Vector2(game.s.unit.x,game.s.unit.z)
   check(ranger.distance_to(lead)>1. and ranger.distance_to(lead)<3.6 and game.s.orders.line.is_empty(),"rear rank")
   game.order({"op":"skip"})
@@ -125,6 +132,8 @@ func run(host,path:String)->void:
  await heroes()
  game.menu()
  await frames()
+ action("siege")
+ await frames()
  action("mass")
  await frames(10)
  game.paused=true
@@ -132,7 +141,8 @@ func run(host,path:String)->void:
  game.controls.action("all")
  await frames(12)
  await shot("native-army")
- action("roster"+str(Ids.unit("ranger-unit")))
+ print("MEASURE console us=",game.hud.draw_us)
+ game.controls.action("roster"+str(Ids.unit("ranger-unit")))
  check(game.s.count==1000,"roster")
  game.controls.action("all")
  game.paused=false
@@ -144,6 +154,9 @@ func run(host,path:String)->void:
 func heroes()->void:
  game.menu()
  await frames()
+ # The newest save is offered beside the launch button.
+ action("new")
+ await frames(4)
  action("load")
  await frames(8)
  check(game.mode=="battle" and game.s.step==247 and game.s.sites.size()==2,"continue from menu")
@@ -172,7 +185,7 @@ func heroes()->void:
   check(game.s.hero==float(i) and game.s.count==1,"hero "+str(i))
   if game.s.unit!=null:
    var hero=game.s.unit
-   game.order({"op":"move","p":[hero.x+2.,hero.z+2.5]})
+   game.order({"op":"move","p":[hero.x+2.,hero.z+2.5],"kind":"move"})
    sim.advance(32)
    game.refresh(true)
    game.controls.action("hero")
@@ -182,9 +195,9 @@ func heroes()->void:
   action("learn0")
   await frames()
   check(game.s.leader.learned[0]==1 and game.s.leader.points==0,"learn, hero "+str(i))
-  click(Vector2(850,795),MOUSE_BUTTON_RIGHT)
+  click(game.hud.cell(8).get_center(),MOUSE_BUTTON_RIGHT)
   check(game.s.leader.auto[0],"autocast enabled")
-  click(Vector2(850,795),MOUSE_BUTTON_RIGHT)
+  click(game.hud.cell(8).get_center(),MOUSE_BUTTON_RIGHT)
   check(not game.s.leader.auto[0],"autocast disabled")
   action("skill0")
   if i in [Ids.unit("ranger"),Ids.unit("frost-knight")]:click(w.pixel(Vector2(game.s.leader.x+3.,game.s.leader.z)))
@@ -192,7 +205,7 @@ func heroes()->void:
   sim.advance(7)
   game.refresh(true)
   await shot("native-cast"+str(i))
-  action("talents")
+  game.controls.action("talents")
   await shot("native-gifts"+str(i))
 
 func trials()->void:
@@ -212,12 +225,17 @@ func trials()->void:
   var sim=game.sim
   await frames(5)
   check(game.s.leader.level==10 and game.paused and game.s.foes>70,"start trial %d"%i)
-  action("talents")
+  game.controls.action("talents")
   await frames()
-  action("gift00")
+  # The first press marks a talent, the second takes it.
+  action("pick0")
+  await frames()
+  check(game.s.leader.gifts[0]==null,"one press only marks a talent")
+  action("pick0")
+  await frames()
   check(game.s.leader.gifts[0]==0,"talent")
   await shot("talents-"+str(i))
-  action("talents")
+  game.controls.action("talents")
   await frames()
   var start:String=sim.snapshot()
   for slot in [0,1,4]:
@@ -225,7 +243,7 @@ func trials()->void:
    game.enter()
    await frames()
    var event:=InputEventKey.new()
-   event.keycode=game.hud.KEYS[slot]
+   event.keycode=game.Prefs.key("skill%d"%slot)
    event.pressed=true
    game._input(event)
    if game.hud.casting>=0:

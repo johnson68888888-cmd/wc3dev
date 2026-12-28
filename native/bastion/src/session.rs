@@ -1,5 +1,5 @@
 //! Typed, engine-free entry points shared by the interactive client, replay checks and native benchmarks.
-use crate::{game::Sim, model::*, view::View, world::ARENA};
+use crate::{game::Sim, model::*, probe::Placement, view::View, world::ARENA};
 use glam::Vec3;
 use std::{path::PathBuf, time::Instant};
 
@@ -34,6 +34,13 @@ impl Session {
         self.game.encounter(&self.rules, UnitKind::at(k), crate::wild::Aspect::from_menu(kind));
         self.reset_stage()
     }
+    /// Swaps the rule set. The caller opens a new battle or a save made with the same rules next.
+    pub fn adopt(&mut self, content: &crate::Catalog) {
+        self.rules = content.rules.clone()
+    }
+    pub fn style(&mut self, style: crate::view::Style) {
+        self.view.style = style
+    }
     pub fn command(&mut self, text: &str) -> Result<(), &'static str> {
         self.game.command(&self.rules, text)?;
         self.sync();
@@ -41,6 +48,28 @@ impl Session {
     }
     pub fn check_site(&self, key: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
         self.game.placement(&self.rules, Building::at(key), P(x, z), vertical)
+    }
+    pub fn judge(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> crate::probe::Verdict {
+        self.game.judge(&self.rules, Building::at(k), P(p[0], p[1]), P(q[0], q[1]), vertical)
+    }
+    pub fn grove(&self, p: [f32; 2]) -> (usize, i32) {
+        self.game.grove(P(p[0], p[1]), &self.rules)
+    }
+    pub fn realm(&self) -> Vec<u8> {
+        self.game.realm(&self.rules)
+    }
+    pub fn rings(&self, hover: u32, out: &mut Vec<f32>) {
+        let pads = crate::local::pads(&self.game, &self.rules).collect::<Vec<_>>();
+        crate::overlay::rings(&self.rules, &self.view.survey.actors, &pads, &self.game.ui, hover, out)
+    }
+    pub fn bars(&self, mode: i32, out: &mut Vec<f32>) {
+        crate::overlay::bars(&self.view.survey.actors, mode, out)
+    }
+    pub fn whereabouts(&self, id: u32) -> Option<[f32; 2]> {
+        self.view.survey.actors.iter().find(|u| u.id == id && u.visible).map(|u| [u.pos.0, u.pos.1])
+    }
+    pub fn chosen(&self) -> Vec<i32> {
+        self.game.ui.report(&self.view.survey.actors)
     }
     pub fn profile(&mut self, on: bool) {
         self.game.timings.record(on)
@@ -84,13 +113,16 @@ impl Session {
     pub fn minimap(&mut self) -> Vec<u8> {
         let start = Instant::now();
         let mut pixels = Vec::new();
-        self.game.draw_map(&self.rules, &self.view.dots, &mut pixels);
+        self.game.draw_map(&self.rules, &self.view.dots, &self.view.style, &mut pixels);
         self.game.timings.add(crate::timing::RADAR, start);
         pixels
     }
     pub fn preview(&self, k: usize) -> Vec<u8> {
         let Some(board) = self.game.board_for(&self.rules, k) else { return vec![] };
         board.thumbnail(self.rules.maps[board.key].map.biome == "snow")
+    }
+    pub fn chart(&self, k: usize, size: usize) -> Vec<u8> {
+        self.game.board_for(&self.rules, k).map_or_else(Vec::new, |b| b.painted(&self.rules, size))
     }
     pub fn council(&mut self, text: &str) -> Result<(), &'static str> {
         let Ok(crate::worker::Launch::Map(lobby)) = serde_json::from_str(text) else {
@@ -161,10 +193,10 @@ impl View {
     pub fn batch(&self, index: i32) -> &[f32] {
         match index {
             -1 => &self.tracers,
-            -2 => &self.spots,
             -3 => &self.dots,
             -4 => &self.fires,
             -5 => &self.flags,
+            -6 => &self.roll,
             _ => self.batches.get(index as usize).map_or(&[], Vec::as_slice),
         }
     }

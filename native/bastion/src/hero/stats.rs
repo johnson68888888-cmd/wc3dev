@@ -1,5 +1,6 @@
 //! Derived values are refreshed on summon, growth, equipment and talent changes.
 use super::*;
+use crate::kinds::Building;
 use crate::math;
 use serde::Serialize;
 
@@ -34,6 +35,16 @@ impl Stats {
             mana: d.mana,
             recovery: d.mana_regen,
         }
+    }
+    fn grow(&mut self, r: &Rules, primary: usize, gain: [f32; 3]) {
+        let pts = &r.champion.per_point;
+        self.hp += gain[0] * pts.hp;
+        self.damage += gain[primary] * pts.dmg;
+        self.regen += gain[0] * pts.regen;
+        self.armor += gain[1] * pts.armor;
+        self.rate /= 1. + gain[1] * pts.aspd;
+        self.mana += gain[2] * pts.mana;
+        self.recovery += gain[2] * pts.mana_regen;
     }
 }
 #[derive(Default, Clone, Copy)]
@@ -98,12 +109,24 @@ impl Sheet {
 }
 impl State {
     pub fn hero_sheet(&self, r: &Rules) -> Sheet {
+        self.sheet_with(r, &self.seats[self.acting].kit.mods)
+    }
+    /// The hero at its level with no gear, talents or skills.
+    pub fn plain_stats(&self, r: &Rules) -> Stats {
+        let seat = &self.seats[self.acting];
+        let Some(k) = seat.hero else { return Stats::default() };
+        let a = &r.champion.kinds[k.hero_slot()];
+        let gain = a.gain.map(|v| v * seat.leader.level.saturating_sub(1) as f32);
+        let mut d = Stats::from(&r.units[k]);
+        d.grow(r, a.primary, gain);
+        d
+    }
+    /// The sheet the hero would have with these gear totals.
+    pub fn sheet_with(&self, r: &Rules, mods: &crate::gear::Modifiers) -> Sheet {
         let Some(k) = self.seats[self.acting].hero else { return Sheet::default() };
         let h = &self.seats[self.acting].leader;
         let a = &r.champion.kinds[k.hero_slot()];
-        let pts = &r.champion.per_point;
         let mut gain = a.gain.map(|v| v * h.level.saturating_sub(1) as f32);
-        let mods = &self.seats[self.acting].kit.mods;
         let bonus = &mods.add;
         gain[a.primary] += bonus[11];
         for i in 0..3 {
@@ -120,13 +143,7 @@ impl State {
         d.evade += bonus[8];
         d.range += bonus[9];
         d.speed += bonus[10];
-        d.hp += gain[0] * pts.hp;
-        d.damage += gain[a.primary] * pts.dmg;
-        d.regen += gain[0] * pts.regen;
-        d.armor += gain[1] * pts.armor;
-        d.rate /= 1. + gain[1] * pts.aspd;
-        d.mana += gain[2] * pts.mana;
-        d.recovery += gain[2] * pts.mana_regen;
+        d.grow(r, a.primary, gain);
         let mut out = Sheet { stats: d, attrs, cd: 1., amp: [1.; 5], ..Sheet::default() };
         let offset = (k.hero_slot()) * 5;
         for (i, choice) in h.picks.iter().enumerate() {
@@ -135,7 +152,7 @@ impl State {
             }
         }
         for key in [INSTINCT, CRITICAL] {
-            if let Some(v) = self.skill(r, key) {
+            if let Some(v) = self.ability_with(self.acting, r, key, mods) {
                 out.stats.crit += v.chance;
                 out.stats.mul += v.mul
             }
@@ -169,6 +186,8 @@ impl Sim {
             u.max = max;
         }
         self.s.seats[self.s.acting].sheet = sheet;
+        // Every item's gain is measured against the hero as it is now.
+        self.s.seats[self.s.acting].kit.touch();
     }
     pub fn avatar_scale(&self, r: &Rules, seat: SeatId) -> f32 {
         if self.s.seats[seat].leader.ward > self.s.step && self.s.seats[seat].sheet.has(Perk::Avatar) {
@@ -176,6 +195,33 @@ impl Sim {
         } else {
             1.
         }
+    }
+    /// Health per second from resting at a friendly fire, or faster at a well or command centre. Heroes never rest.
+    pub fn rest(&self, r: &Rules, u: &Body) -> f32 {
+        let rest = &r.soldier.rest;
+        if u.hero() || !self.s.teams.guided(u.seat) {
+            return 0.;
+        }
+        let mut share = 0f32;
+        for b in &self.s.sites {
+            if b.ready() && self.s.teams.friendly(u.seat, b.seat) && b.p.dist2(u.pos) <= rest.r * rest.r {
+                // A building damaged enough to burn gives light too.
+                let tech = &self.s.seats[b.seat].tech;
+                let lit = b.spec(r, tech).light || b.hp < tech.max_hp(r, b.k) * r.build.ignite;
+                share = share.max(if b.k == CC || b.k == Building::WELL {
+                    rest.core
+                } else if lit {
+                    rest.share
+                } else {
+                    0.
+                });
+            }
+        }
+        let foes = self.s.teams.foes(u.seat);
+        if share == 0. || self.near.nearest(&self.s.units, u.pos, rest.calm, 0., foes).is_some() {
+            return 0.;
+        }
+        u.max * share
     }
     pub fn stats(&self, r: &Rules, u: &Body) -> Stats {
         let owner = &self.s.seats[u.seat];
@@ -189,9 +235,17 @@ impl Sim {
         let h = &owner.leader;
         let t = self.s.step;
         owner.tech.soldier(r, u, &mut d);
+        if !u.hero() && u.k != GHOUL {
+            owner.tech.legion.arm(r, &mut d)
+        }
         if u.condition.sunder > t {
             d.armor = (d.armor - r.wild.stag[2].sunder).max(0.)
         }
+        let broken = self.s.band.broken(u.id, t);
+        if broken > 0. {
+            d.armor = (d.armor - broken).max(0.)
+        }
+        d.speed *= self.driven(r, u);
         if u.weak > t {
             d.armor = (d.armor - r.war.bite.sunder).max(0.)
         }

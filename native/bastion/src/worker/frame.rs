@@ -1,9 +1,6 @@
 //! Three reusable render packets. Large terrain and occupancy data change independently of transforms.
 use super::*;
-use crate::{
-    probe::{Lots, Placement},
-    view::View,
-};
+use crate::{probe::Lots, view::View};
 use glam::Vec3;
 use std::time::Instant;
 #[derive(Default)]
@@ -28,6 +25,7 @@ pub struct Frame {
     pub(super) events: Vec<crate::events::Message>,
     reset: bool,
     bins: usize,
+    foes: u32,
     pub(super) update_map: bool,
     pub(super) update_fog: bool,
     pub(super) radar: Vec<u8>,
@@ -51,7 +49,9 @@ impl Frame {
         g.retire_targets();
         self.reset = reset;
         self.bins = g.s.seats[g.s.acting].eyes.n;
+        self.foes = g.s.foes();
         self.ui.clone_from(&g.ui);
+        self.view.style = s.view.style;
         self.view.pack(g, r);
         Lots::update(&mut cache.lots, g, reset);
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
@@ -71,7 +71,7 @@ impl Frame {
         g.timings.add(crate::timing::SUMMARY, begin);
         let begin = Instant::now();
         if self.update_map {
-            g.draw_map(r, &self.view.dots, &mut self.radar);
+            g.draw_map(r, &self.view.dots, &self.view.style, &mut self.radar);
             cache.radar_at = self.tick;
         }
         self.update_fog = reset || cache.vision_at != g.s.seats[g.s.acting].eyes.revision;
@@ -87,7 +87,8 @@ impl Frame {
             stage.reset()
         }
         let p = &self.view.survey;
-        let lens = crate::effects::Lens { board: p.board(), heights: &p.heights, fog, bins: self.bins };
+        let lens =
+            crate::effects::Lens { board: p.board(), heights: &p.heights, fog, bins: self.bins, foes: self.foes };
         stage.receive(r, &self.events, self.tick, lens, &mut self.view.tracers);
         self.events.clear();
     }
@@ -100,6 +101,9 @@ impl Frame {
             foes,
         )
     }
+    pub fn whereabouts(&self, id: u32) -> Option<[f32; 2]> {
+        self.view.survey.actors.iter().find(|u| u.id == id && u.visible).map(|u| [u.pos.0, u.pos.1])
+    }
     pub fn batch(&self, index: i32) -> &[f32] {
         self.view.batch(index)
     }
@@ -108,6 +112,9 @@ impl Frame {
     }
     pub fn felled(&self) -> &[i32] {
         &self.view.survey.lots.felled
+    }
+    pub fn scene(&self) -> &crate::deeds::Scene {
+        &self.view.scene
     }
     pub fn heights(&self) -> &[f32] {
         let p = &self.view.survey;

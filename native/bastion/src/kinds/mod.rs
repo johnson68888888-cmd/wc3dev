@@ -147,12 +147,18 @@ kind!(UnitKind,
 "core:hire-mountain-titan",
 "core:hire-star-drake",
 "core:hire-sky-emperor",
+"core:N02",
+"core:V13",
 "core:hire-pyre-magister",
 "core:hire-frost-saint",
 "core:hire-star-archon",
 "core:hire-thunder-arbiter",
 "core:hire-time-weaver",
-"core:hire-arcane-lord"
+"core:hire-arcane-lord",
+"core:blood-guard",
+"core:blood-warlock",
+"core:blood-headsman",
+"core:blood-coffin"
 ],
 {
 RANGER:"core:ranger-unit",
@@ -179,6 +185,9 @@ SUNDER:"core:N01",
 WHITE_NIGHT:"core:V12",
 JAWS:"core:M33",
 COLOSSUS:"core:R01",
+GOD:"core:N02",
+ANCESTOR:"core:V13",
+COFFIN:"core:blood-coffin",
 HAMMER:"core:hammer-guard"
 });
 kind!(Building,
@@ -277,7 +286,9 @@ impl UnitKind {
         Self(slot(Self::BASE, s))
     }
     pub const HEROES: [Self; 4] = [Self::SCOUT, Self::IRON_GUARD, Self::BLADEMASTER, Self::FROST_KNIGHT];
-    pub const LORDS: [Self; 5] = [Self::OSSUARY, Self::SUNDER, Self::WHITE_NIGHT, Self::JAWS, Self::COLOSSUS];
+    /// The five calamities, then the two forms that the second and the third of them wake into.
+    pub const LORDS: [Self; 7] =
+        [Self::OSSUARY, Self::SUNDER, Self::WHITE_NIGHT, Self::JAWS, Self::COLOSSUS, Self::GOD, Self::ANCESTOR];
     pub const SOLDIERS: [Self; 6] =
         [Self::RANGER, Self::GUARD, Self::SNIPER, Self::FIREBEARER, Self::MORTAR, Self::PRIEST];
     pub const WALKERS: [Self; 2] = [Self::WALKER, Self::WALKER_B];

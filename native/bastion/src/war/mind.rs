@@ -16,11 +16,23 @@ impl Sim {
         self.s.sites.iter().find(|b| b.id == id && b.hp > 0. && self.s.teams.hostile(seat, b.seat)).map(|b| b.p)
     }
     pub fn pivot(&self, f: &Form, a: &mut Lord) {
+        self.pivot_by(f, a, 1.)
+    }
+    /// Where its mark is now.
+    pub fn sight(&self, a: &mut Lord) {
         if let Some(p) = self.victim(a.seat, a.mark) {
             a.target = p
         }
+    }
+    /// The same at a share of its speed.
+    pub fn pivot_by(&self, f: &Form, a: &mut Lord, share: f32) {
+        self.sight(a);
+        Self::lean(f, a, share)
+    }
+    /// Turns it towards its target as it is, at `share` of its usual speed.
+    pub fn lean(f: &Form, a: &mut Lord, share: f32) {
         let delta = turn(a.yaw, a.last.aim(a.target));
-        let limit = f.turn * DT;
+        let limit = f.turn * share * DT;
         a.yaw += delta.clamp(-limit, limit)
     }
     fn pick(&self, r: &Rules, seat: SeatId, f: &Form, p: P) -> (u32, P) {
@@ -82,17 +94,13 @@ impl Sim {
         }
         mark
     }
-    fn can_unleash(&self, r: &Rules, a: &Lord, dist: f32) -> bool {
-        if self.s.step < a.next {
-            return false;
-        }
-        let c = &r.war;
-        match a.form {
-            SLAB => dist > 8. && dist < c.slab.far,
-            SUNDER => dist < c.fault.to,
-            VIGIL => dist < 24.,
-            JAWS => dist < c.jaws.far,
-            _ => dist > 6. && dist < c.beats.to * 0.7,
+    /// Begins a clip where it is told: here as a rite, or in deeds/doom.
+    pub fn unleash(&mut self, r: &Rules, a: &mut Lord, clip: usize, n: usize) {
+        if told(a.form, clip) {
+            self.begin_doom(r, a, clip)
+        } else {
+            self.s.begin_rite(r, a, clip, n);
+            self.charge(r, a, clip, n)
         }
     }
     pub fn decide(&mut self, r: &Rules, a: &mut Lord, u: &mut Body, n: usize) {
@@ -105,9 +113,12 @@ impl Sim {
         self.pivot(f, a);
         let angle = turn(a.yaw, u.pos.aim(a.target)).abs();
         let d = math::sqrt(u.pos.dist2(a.target));
-        let ultimate = self.can_unleash(r, a, d / f.scale);
-        if angle < 0.46 && (ultimate || d <= f.reach + 0.6) {
-            self.s.begin_rite(r, a, if ultimate { ULT } else { BASIC }, n);
+        if let Some(clip) = self.doom_choice(r, a, u, n) {
+            self.unleash(r, a, clip, n);
+            return;
+        }
+        if angle < 0.46 && d <= f.reach + 0.6 {
+            self.unleash(r, a, BASIC, n);
             return;
         }
         if angle > 1.14 {
@@ -128,7 +139,7 @@ impl Sim {
             if self.field.free(alt) {
                 u.pos = alt
             } else if angle < 0.55 {
-                self.s.begin_rite(r, a, BASIC, n)
+                self.unleash(r, a, BASIC, n)
             }
         }
     }

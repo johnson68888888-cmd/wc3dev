@@ -4,6 +4,11 @@ use crate::math;
 use crate::rules::Mix;
 use crate::{game::Sim, model::*};
 pub(crate) use columns::clocks;
+/// The two highest difficulties, as their share of the horde.
+pub const NIGHTMARE: f32 = 2.2;
+pub const HELL: f32 = 2.5;
+/// Hell meets its first king on this wave.
+const HELL_KING: u32 = 9;
 fn mix(d: &Mix, n: u32) -> f32 {
     if n < d.from { 0. } else { d.base + (n - d.from) as f32 * d.per_wave }
 }
@@ -13,6 +18,17 @@ impl Wave {
     }
 }
 impl State {
+    /// Health and damage that every wave adds, by difficulty.
+    pub fn wave_growth(&self, r: &Rules) -> (f32, f32) {
+        let w = &r.wave;
+        if self.difficulty >= HELL {
+            (w.hell_hp_per_wave, w.hell_dmg_per_wave)
+        } else if self.difficulty >= NIGHTMARE {
+            (w.night_hp_per_wave, w.night_dmg_per_wave)
+        } else {
+            (w.hp_per_wave, w.dmg_per_wave)
+        }
+    }
     pub(crate) fn late_boss(&self, r: &Rules, u: &Body) -> bool {
         if self.teams.guided(u.seat) || u.camp != 0 || u.victim != 0 {
             return false;
@@ -67,6 +83,17 @@ impl State {
     }
 }
 impl Sim {
+    pub fn wave_size(&self, r: &Rules, i: usize, number: u32) -> u32 {
+        let size = &r.wave.size;
+        let base = if let Some(plan) = r.plans.get(&number) {
+            plan.count as f32
+        } else if r.final_wave(number) {
+            size.last
+        } else {
+            size.base + size.per_wave * number as f32
+        };
+        (math::round(base * self.s.difficulty * self.s.factor(r, i)) as u32).min(MAX_BODIES as u32)
+    }
     fn begin_wave(&mut self, r: &Rules, i: usize) {
         let direction = self.s.mode.waves[i].approach.direction.side().unwrap_or_else(|| self.wave_side(r));
         let factor = self.s.factor(r, i);
@@ -75,19 +102,15 @@ impl Sim {
         w.targets.clear();
         w.number += 1;
         w.start = self.s.step;
-        let last = r.final_wave(w.number);
-        let size = &r.wave.size;
-        let base = if let Some(plan) = r.plans.get(&w.number) {
-            plan.count as f32
-        } else if last {
-            size.last
-        } else {
-            size.base + size.per_wave * w.number as f32
-        };
-        w.count = (math::round(base * self.s.difficulty * factor) as u32).min(MAX_BODIES as u32);
+        let number = w.number;
+        let last = r.final_wave(number);
+        let count = self.wave_size(r, i, number);
+        let w = &mut self.s.waves[i];
+        w.count = count;
         w.remaining = w.count;
         w.next = w.start + r.gap * HZ;
-        if last {
+        // Hell sends its king early and once more with the last wave.
+        if last || self.s.difficulty >= HELL && w.number == HELL_KING {
             w.king_at = w.start + r.wave.boss_delay * HZ
         }
         self.night_queue(r, i, factor);
@@ -178,7 +201,10 @@ impl Sim {
             }
             self.release_crew(r, i, None);
             let b = self.s.sites.remove(i);
-            self.s.seats[b.seat].record.ruins += 1;
+            let wave = self.s.phase().number;
+            let record = &mut self.s.seats[b.seat].record;
+            record.ruins += 1;
+            record.run.loses(matches!(b.k, Building::WOOD | Building::STONE | Building::GATE), wave);
             self.s.seats[b.seat].tech.jobs.retain(|j| j.site != b.id);
             self.changed = true;
             self.s.emit(Event::Removed(b.id));
@@ -212,6 +238,12 @@ impl Sim {
         let width = self.s.width();
         let loot_wave = self.s.phase().number;
         self.s.units.retain_mut(|u| {
+            if u.hurt > 0. {
+                if let Some(id) = u.credit {
+                    self.s.seats[id].record.run.dealt += u.hurt
+                }
+                u.hurt = 0.
+            }
             if u.alive() {
                 if u.seat.in_set(foes) && !u.asleep && u.camp == 0 {
                     live = true
@@ -225,6 +257,7 @@ impl Sim {
                 {
                     let owner = &mut self.s.seats[id];
                     owner.kills += 1;
+                    owner.record.run.kills[u.cause as usize] += 1;
                     if self.s.teams.guided(id) && !self.s.teams.guided(u.seat) {
                         let source = if u.camp == 0 { crate::gear::source(u.k) } else { r.units[u.k].spoils.max(2) };
                         owner.kit.loot_roll(

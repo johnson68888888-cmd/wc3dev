@@ -121,20 +121,29 @@ impl Modifiers {
         if key % 5 == 4 { raw * (1. - self.gems[key]).max(0.) } else { raw }
     }
 }
+impl Kit {
+    /// The totals of a set of worn pieces. Previews pass their own set.
+    pub(super) fn total(&self, r: &Rules, kind: usize, worn: &[Option<&Gear>]) -> Modifiers {
+        let mut m = Modifiers::default();
+        for g in worn.iter().flatten() {
+            m.wear(r, self, g, kind)
+        }
+        if m.sets[0] >= 2 {
+            m.add(6, r.stores.sets[0].crit)
+        }
+        if m.sets[2] >= 2 {
+            m.interval /= 1. + r.stores.sets[2].haste
+        }
+        m
+    }
+    pub(crate) fn worn(&self) -> [Option<&Gear>; WORN] {
+        std::array::from_fn(|i| self.slots[i].as_ref())
+    }
+}
 impl State {
     pub fn refresh_gear(&mut self, r: &Rules) {
-        let mut m = Modifiers::default();
-        if let Some(k) = self.seats[self.acting].hero {
-            for g in self.seats[self.acting].kit.slots[..WORN].iter().flatten() {
-                m.wear(r, &self.seats[self.acting].kit, g, k.hero_slot())
-            }
-            if m.sets[0] >= 2 {
-                m.add(6, r.stores.sets[0].crit)
-            }
-            if m.sets[2] >= 2 {
-                m.interval /= 1. + r.stores.sets[2].haste
-            }
-        }
-        self.seats[self.acting].kit.mods = m;
+        let seat = &mut self.seats[self.acting];
+        let kind = seat.hero;
+        seat.kit.mods = kind.map_or_else(Modifiers::default, |k| seat.kit.total(r, k.hero_slot(), &seat.kit.worn()));
     }
 }

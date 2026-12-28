@@ -29,6 +29,7 @@ func prepare(world)->void:
  for i in 22:
   var s:=AudioStreamPlayer3D.new()
   s.unit_size=20.
+  s.bus="Effects"
   s.max_distance=180.
   s.attenuation_filter_cutoff_hz=18500
   s.panning_strength=1.7
@@ -36,6 +37,7 @@ func prepare(world)->void:
   add_child(s)
   heads.append(s)
  rotor.unit_size=19.
+ rotor.bus="Effects"
  rotor.volume_db=-11.
  rotor.max_distance=135.
  rotor.stream=clip("cast-cyclone",0)
@@ -74,7 +76,11 @@ func stop()->void:
  pending.clear()
 
 func play_clip(key:String,p:Vector3,level:float,n:int)->void:
- if host.muted or not atlas.has(key):return
+ if host.muted:return
+ if not atlas.has(key):
+  # Voices and footsteps are kept with the soundscape.
+  host.scape.cue(key,p,"blow",.38)
+  return
  var now:=Time.get_ticks_msec()
  if cooldown.get(key,0)>now:return
  cooldown[key]=now+65
@@ -108,11 +114,13 @@ func sync(state:Dictionary,paused:bool,rate:float)->void:
   rotor.stop()
   loop_id=-1
  rotor.stream_paused=paused
+ host.scape.follow(state,paused,tempo)
 
 func trigger(e:Dictionary)->void:
  if host.muted:return
  var key:String=e.key
  var id:String=key if atlas.has(key) else MAP.get(key,"cast-"+key)
+ host.scape.invoke(key)
  if key=="focus":id=host.rules.champion.spells[int(e.radius)].draw
  var q:=Vector2(e.p[0],e.p[1])
  var level:float=-14. if key in ["slash","claw","summon"] else -7.

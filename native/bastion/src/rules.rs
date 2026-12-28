@@ -86,6 +86,13 @@ pub struct Cost {
 pub struct Store {
     pub gold: [i32; 2],
     pub wood: [i32; 2],
+    pub barter: Barter,
+}
+/// `rate` of one good buys one of the other, a lot of `lot` of the store at a time.
+#[derive(Deserialize)]
+pub struct Barter {
+    pub rate: i32,
+    pub lot: f32,
 }
 #[derive(Deserialize)]
 pub struct Soft {
@@ -129,6 +136,10 @@ pub struct Waves {
     pub boss_delay: u32,
     pub hp_per_wave: f32,
     pub dmg_per_wave: f32,
+    pub night_hp_per_wave: f32,
+    pub night_dmg_per_wave: f32,
+    pub hell_hp_per_wave: f32,
+    pub hell_dmg_per_wave: f32,
     pub armor_per_wave: f32,
 }
 #[derive(Deserialize)]
@@ -189,9 +200,18 @@ pub struct Flight {
     pub arc_per_m: f32,
     pub arc_max: f32,
 }
+/// Share of full health regained each second within `r` metres of shelter while no foe stands inside `calm`.
+#[derive(Deserialize)]
+pub struct Rest {
+    pub r: f32,
+    pub calm: f32,
+    pub share: f32,
+    pub core: f32,
+}
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Soldier {
+    pub rest: Rest,
     pub formation: f32,
     pub arrive: f32,
     pub post_tol: f32,
@@ -235,6 +255,11 @@ pub struct Rules {
     #[serde(skip)]
     pub keys: Arc<Keys>,
     pub wild: crate::wild::defs::Wilderness,
+    pub tide: crate::deeds::Tide,
+    pub sky: crate::deeds::sky::Forge,
+    pub arcane: crate::deeds::arcane::Court,
+    pub doom: crate::deeds::doom::Book,
+    pub legion: crate::deeds::horde::Legion,
     pub maps: Vec<crate::world::defs::Entry>,
     pub frontier: crate::frontier::defs::Frontier,
     #[serde(rename = "climateMap")]

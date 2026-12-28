@@ -5,24 +5,39 @@ var exported:=false
 var waves:=0
 var started:=0
 var sent:=0
+var due_at:=0
+var retry:=0
+var latest:=0
 
 func accepted_order()->void:
  accepted+=1
+ latest=maxi(latest,int(game.s.step)-int(due_at))
 
 func recorded()->void:
  exported=true
 
+# One order at a time, in the recorded sequence. Like a player, ask again when the wood has not come in yet,
+# because the step an order lands on depends on the machine. Ten seconds of battle late is a failure.
 func issue(orders:Array)->void:
- while sent<orders.size() and game.s.step>=orders[sent][0]:
-  var cmd:Dictionary=orders[sent][1]
-  for key in ["site","pick"]:
-   if cmd.get(key)!=null:cmd[key]=int(cmd[key])
-  if cmd.has("units"):
-   for i in cmd.units.size():cmd.units[i]=int(cmd.units[i])
-  if not game.order(cmd,accepted_order):
-   check(false,"could not submit order "+str(sent))
+ if not game.pending_orders.is_empty():return
+ if accepted<sent:
+  if game.s.step>due_at+200:
+   check(false,"rejected order "+str(sent)+" at "+str(game.s.step)+" "+JSON.stringify(orders[accepted])+" "+game.hud.toast)
    return
-  sent+=1
+  if game.s.step<retry:return
+  sent=accepted
+ if sent>=orders.size() or game.s.step<orders[sent][0]:return
+ due_at=int(orders[sent][0])
+ retry=int(game.s.step)+4
+ var cmd:Dictionary=orders[sent][1]
+ for key in ["site","pick"]:
+  if cmd.get(key)!=null:cmd[key]=int(cmd[key])
+ if cmd.has("units"):
+  for i in cmd.units.size():cmd.units[i]=int(cmd.units[i])
+ if not game.order(cmd,accepted_order):
+  check(false,"could not submit order "+str(sent))
+  return
+ sent+=1
 
 func report()->void:
  var s:Dictionary=game.s
@@ -32,11 +47,13 @@ func report()->void:
 func play(orders:Array)->void:
  check(game.paused and game.s.step==0 and game.s.trip.seed==2026,"opening")
  check(game.s.difficulty==1. and game.s.trip.fog and game.s.trip.sky==0,"normal difficulty and fog")
- issue(orders)
- await wait_for(settled,"initial placement")
- if accepted!=sent:
-  check(false,"opening commands rejected")
-  return
+ while accepted<orders.size() and orders[accepted][0]==0 and not failed:
+  var before:=accepted
+  issue(orders)
+  await wait_for(settled,"initial placement")
+  if accepted==before:
+   check(false,"opening commands rejected")
+   return
  game.controls.action("speed4")
  game.controls.action("pause")
  started=Time.get_ticks_msec()
@@ -44,9 +61,6 @@ func play(orders:Array)->void:
   await frames(1)
   if not arrived() or Time.get_ticks_msec()-started>500000:break
   issue(orders)
-  if game.pending_orders.is_empty() and accepted!=sent:
-   check(false,"rejected order near "+str(sent)+"  "+str(game.hud.expire))
-   return
   if game.s.wave>waves:
    check(game.s.wave==waves+1,"wave order "+str(waves+1))
    waves=int(game.s.wave)
@@ -56,6 +70,7 @@ func play(orders:Array)->void:
   check(false,"battle thread")
   return
  report()
+ print("CAMPAIGN latest order, steps behind the recording: ",latest)
  check(accepted==orders.size(),"accepted all recorded inputs")
  check(waves==9 and game.s.status==1 and game.s.foes==0,"all waves, king and stragglers defeated")
  var ticket:int=game.sim.write_replay(out+"campaign.json")

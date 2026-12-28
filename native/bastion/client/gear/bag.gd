@@ -1,125 +1,250 @@
-# The right panel always preserves the slot coordinates. A second panel opens for detailed forging.
+# The hero's slot column: forge bar, six worn pieces, the backpack and the belt, with everything they show.
 extends "res://gear/smith.gd"
+const FORGES={"salvage":"分解","gearUp":"强化","reroll":"铭刻","promote":"升品","socket":"镶嵌"}
+const DRAG_HINT="拖到地面丢弃 · 拖到商店出售"
+const UP_TINT=[Color("#4fdc5a"),Color("#4f8cff"),Color("#b54dff"),Color("#ff9d26")]
+var salvage_q:=2
+var ready_seen:=0
+# Levels last drawn, so a new one flashes over its slot.
+var last_levels:=[]
+var level_flash:={}
 
-func shelf(i:int,box:Rect2)->void:
- var g=state.items.slots[i]
- var hot:=box.has_point(pointer)
- var line_color:Color=LIGHT if hot or i==smith or i==carry_from else LINE
- var hint:=[rules.stores.titles[i] if i<6 else "背包","右键打开锻造，Shift 加左键交换位置"]
- var mid:=box.get_center()
- draw_rect(box,WELL.lightened(.056) if hot else WELL)
- if g!=null:
-  glyph(g,box.grow(-4))
-  hint=full_help(g)
-  hint.append("左键卸下    右键锻造" if i<6 else "左键穿戴    右键锻造")
-  if g.keep:
-   draw_rect(Rect2(box.position,Vector2(23,23)),CRIMSON)
-   tx("锁",box.position.x+11,box.position.y+11,14,INK,body,true)
-  if g.level>0:
-   draw_rect(Rect2(box.end-Vector2(33,20),Vector2(33,20)),Color("#130d05ea"))
-   tx("+%d"%g.level,box.end.x-17,box.end.y-12,15,GOLD,numbers,true)
-  if g.ink!=null:jewel(box.end.x-7,box.position.y+7,6.,BLUE)
-  if not g.holes.is_empty():
-   for j in g.holes.size():
-    var gem=g.holes[j]
-    var color:Color=LINE if gem==null else [EMBER,JADE,BLUE][floori(gem/3.)-1]
-    jewel(box.position.x+11+12*j,box.end.y-12,5.,color)
- else:
-  tx(rules.stores.titles[i] if i<6 else "—",mid.x,mid.y,16,DIM,body,true)
- draw_rect(box,line_color,false,2. if i==smith or i==carry_from else 1.)
- if i<6:
-  var rank:int=state.items.levels[i]
-  tx(rules.stores.titles[i]+(" +%d"%rank if rank>0 else ""),mid.x,box.position.y-14,14,GOLD if rank else DIM,body,true)
- note("wear"+str(i),box,hint)
+func slot_box(i:int)->Rect2:
+ if i<6:return Rect2(1082+(i%3)*56.7,691.7+floori(i/3.)*56.7,50,50)
+ if i<12:return Rect2(1082+(i-6)*28.3,823.5,25,25)
+ return Rect2(1082+(i-12)*35.,852.5,30,30)
 
-func inventory_page()->void:
- tx("已穿戴",878,226,18,TITLE,title)
- tx("背包",878,308,18,TITLE,title)
- for j in 6:
-  var x:=973+j*94
-  shelf(j,Rect2(x,194,67,67))
-  shelf(j+6,Rect2(x,275,67,67))
- var prompt:="左键穿脱    右键锻造    Shift 加左键移动" if carry_from<0 else "点击目标栏位完成交换，右键取消"
- tx(prompt,876,362,14,DIM)
- btn("bagSort","整理",Rect2(1441,350,73,26))
- supplies_page()
+# The slot under a window point, or -1. Only while the column is drawn.
+func slot_at(p:Vector2)->int:
+ for row in slot_boxes:
+  if row[1].has_point(p):return row[0]
+ return -1
 
-func legend_page()->void:
+func forge_tip(k:String)->Dictionary:
  var d:Dictionary=rules.stores
- var list:Array=state.items.offers
- tx("传奇祈愿",878,198,20,TITLE,title)
- tx("许愿会提高专属传奇的掉落权重。再次点击取消。",1001,199,15,DIM)
- var group:Array=d.kinds[Ids.hero_index(state.leader.k)].special
- for i in 4:
-  var key:int=group[i]
-  var box:=Rect2(880+i*165,224,150,80)
-  var active:bool=state.items.wish==key
-  draw_rect(box,Color("#362715") if active else WELL)
-  draw_rect(box,GOLD if active or box.has_point(pointer) else LINE,false,1.)
-  legendary(key,Rect2(box.position+Vector2(9,13),Vector2(52,52)))
-  tx(d.legends[key].name,box.position.x+68,251,14,INK)
-  tx("已许愿" if active else "许愿",box.position.x+68,277,14,GOLD if active else DIM)
-  note("wish"+str(key),box,[d.legends[key].name,story(key)])
- line(877,332,660)
- tx("传奇选择    × %d"%list.size(),879,364,19,TITLE,title)
- if list.is_empty():
-  tx("部分强敌掉落传奇时，可在此三选一。",1206,471,20,DIM,title,true)
-  return
- var offer:Dictionary=list.front()
- tx("选择后掉在原处，英雄可前往拾取",1083,362,15,DIM)
- for j in 3:
-  var key:int=offer.keys[j]
-  var x:=879+j*222
-  var box:=Rect2(x,397,207,224)
+ var s:="点装备，选择孔和库存宝石，取下免费"
+ match k:
+  "salvage":
+   var list:=[]
+   for q in 5:list.append(d.quality[q].grade+" "+cost_text(d.salvage[q]))
+   s="蓝装另有 %s 得铭刻石，紫装另有 %s 得升品石。分解所得：%s"%[pct(d.bonus[2][1]),pct(d.bonus[3][1]),"，".join(list)]
+  "gearUp":s="所有词条每级 +%s，最高 +%d（100%% 成功）"%[pct(d.upgrade.step),d.upgrade.max]
+  "promote":s="蓝升紫花 %d 颗升品石，紫升橙花 %d 颗，选择传奇或刻印"%[d.promote[2],d.promote[3]]
+  "reroll":s="花 %s 选择一条副词条，三选一或保留"%cost_text(d.reroll)
+ return {"title":FORGES[k],"lines":[s,"选好后逐件点击装备，右键或 Esc 退出","材料："+mats_text() if state.leader.id else "英雄尚未复活"]}
+
+func words_btn(id:String,s:String,right_x:float,y:float,col:Color,make:Callable,live:=true,font:Font=body,n:=10)->float:
+ var w:=width_of(s,n,font)
+ var box:=Rect2(right_x-w-2.,y-8.,w+4.,16.)
+ var hot:=box.has_point(pointer) and live
+ note(id if live else "block",box)
+ if make.is_valid():rich(id if live else "block",box,make)
+ tx(s,right_x-w,y,n,Color(Color("#e9d3a4") if hot else col,1. if live else .42),font)
+ return right_x-w
+
+func better_count()->int:
+ return state.items.slots.slice(6,12).filter(func(g):return g!=null and g.gain>0).size()
+
+func melt_list(q:int)->Array:
+ var out:=[]
+ for i in range(6,12):
+  var g=state.items.slots[i]
+  if g!=null and g.q<=q and not g.keep and g.set==null and g.grow==null and g.leg==null and g.ink==null:out.append(i)
+ return out
+
+func bag_heads()->void:
+ var d:Dictionary=rules.stores
+ var on_bar:=FORGES.has(forge)
+ var name_text:String=FORGES[forge]+"中" if on_bar else "装备"
+ tx(name_text,1082,656,11,LIGHT if on_bar else TITLE,title)
+ if on_bar:rich("block",Rect2(1082,648,34,16),func():return {"title":FORGES[forge]+"模式","lines":["逐件点击装备执行；右键或 Esc 退出"]})
+ var gear_box:=Rect2(1086+width_of(name_text,11,title),648,18,16)
+ note("forge:autoGear",gear_box)
+ plate(gear_box,gear_box.has_point(pointer),forge=="autoGear")
+ shape("auto-gear",Rect2(gear_box.get_center()-Vector2(6.3,6.3),Vector2(12.6,12.6)))
+ rich("forge:autoGear",gear_box,func():return {"title":"自动设置","lines":["拾取、分解、强化"]})
+ var n:=better_count()
+ var x:=words_btn("bagSort","整理",1258.8,656,BONE_DIM,Callable())
+ x=words_btn("wearBetter","换上更好的",x-4.2,656,WARM if n else BONE_DIM,func():return {"title":"换上更好的",
+  "lines":["换上背包中 %d 件战力更高的装备，旧装放入背包"%n if n else "背包里没有比身上战力更高的装备"]},n>0)
+ words_btn("drawer:materials","材料",x-4.2,656,BONE_DIM,func():return {"title":"锻造材料","lines":["查看精铁、铭刻石、升品石与宝石库存（Esc 关闭）"]})
+ var i:=0
+ for k in FORGES:
+  var box:=Rect2(1082+i*35.5,669.5,34.7,16.5)
+  var id:String="forge:"+k
+  note(id,box)
   var hot:=box.has_point(pointer)
-  draw_rect(box,WELL.lightened(.05) if hot else WELL)
-  draw_rect(box,LIGHT if hot else LINE,false,1.)
-  legendary(key,Rect2(x+68,411,71,71))
-  tx(d.legends[key].name,x+103,506,20,QUALITY[4],title,true)
-  var words:=split_words(story(key),176.)
-  for n in words.size():tx(words[n],x+103,537+n*19,14,INK,body,true)
-  btn("claim"+str(key),"选择   Lv. %d"%offer.lv,Rect2(x+19,575,169,33),hot)
-  note("claim"+str(key),box)
+  plate(box,hot,forge==k,state.leader.id!=0)
+  tx(FORGES[k],box.get_center().x,box.get_center().y,9,LIGHT if forge==k else (INK if hot else BONE_DIM),body,true)
+  rich(id,box,forge_tip.bind(k))
+  i+=1
+ var dawn:bool=state.wave>0 and not state.night and ready_seen!=int(state.wave)
+ if dawn:
+  for g in 3:draw_rect(Rect2(1080,803,28,16).grow(g*1.5),Color(WARM,.08))
+ var w:=words_btn("drawer:ready","整备",1082+width_of("整备",11,title),811,LIGHT if dawn else TITLE,func():return {"title":"整备",
+  "lines":["分解多余低品质装、一键强化建议与按提升排序（Esc 关闭）"]},true,title,11)
+ var wish_text:="★ 心愿" if state.items.wish!=null else "设心愿"
+ words_btn("drawer:wish",wish_text,w+width_of("整备",11,title)+18.+width_of(wish_text,10),811,WARM,func():return {"title":"本命心愿（已设）" if state.items.wish!=null else "设心愿",
+  "lines":["选择心仪传奇装备，橙装掉落权重 ×3 且首领奖励必入选（Esc 关闭）"]})
+ var list:=melt_list(salvage_q)
+ x=words_btn("clearBag","一键分解",1258.8,811,BONE_DIM,func():return {"title":"一键分解","lines":["按左侧品质档位分解背包所有%s及以下装备，共 %d 件"%[d.quality[salvage_q].name,list.size()],
+  "保护锁定、铭刻中和成长装备；若只分解无提升蓝装请用「整备 → 分解多余」","背包中没有符合条件的装备" if list.is_empty() else "材料："+mats_text()]},not list.is_empty())
+ words_btn("salvageQ","≤"+d.quality[salvage_q].short,x-18.,811,BONE_DIM if salvage_q==0 else QUALITY[salvage_q],func():return {"title":"分解品质","lines":[
+  "一键分解只分解%s及以下的装备"%d.quality[salvage_q].name,"左键提高一档，右键降低一档（白、绿、蓝、紫）","传奇、套装、锁定和成长装备始终不会被分解"]})
 
-func salvage_page()->void:
- var d:Dictionary=rules.stores
- tx("地面装备",878,200,20,TITLE,title)
- tx("只显示并批量拾取该品质及以上的装备",1002,200,15,DIM)
- for j in 5:
-  btn("minimum"+str(j),d.quality[j].name,Rect2(879+134*j,230,118,42),minimum==j)
- var count:=0
- for g in state.items.ground:
-  if g.q<=d.loot.reclaimQ and g.until<=state.step and not g.keep:count+=1
- btn("sweep","拾取附近   I",Rect2(879,290,174,36))
- btn("reclaim","白昼回收   %d / %d"%[count,d.loot.reclaimMin],Rect2(1070,290,190,36),false,
-  ["回收","白天达到数量后，可分解所有未受保护的低品质遗落装备"],false,not state.night and count>=d.loot.reclaimMin)
- btn("clearBag","分解背包蓝装及以下" if pending!="clearBag" else "确认分解",Rect2(1282,290,249,36),pending=="clearBag")
- line(877,354,660)
- tx("拾取时自动分解",877,386,19,TITLE,title)
- for i in 4:
-  btn("autoMelt"+str(i),"关闭" if i==0 else d.quality[i-1].short+"及以下",Rect2(879+i*166,423,153,41),
-   state.items.auto==null if not i else state.items.auto==i-1)
- tx("锁定、套装、传奇、成长装备和待重铸装备都将保留。",879,493,15,DIM)
- line(877,525,660)
- tx("锻造材料",879,558,18,TITLE,title)
- for j in 3:
-  tx("%s   %d"%[d.mats[j],state.items.mats[j]],882+213*j,606,18,GOLD)
+func slot_hint(i:int)->String:
+ if i>=12:return "点击使用 · 拖到商店出售"
+ if forge!="" and forge!="autoGear":return "点击强化 · 按住连续强化 · Shift+点击一直强化" if forge=="gearUp" else "点击执行 · 右键或 Esc 退出"
+ return "%s · %s · Shift+点击 出售 · %s"%["点击卸下" if i<6 else "点击穿上",DRAG_HINT,"已锁定，中键解锁" if state.items.slots[i].keep else "中键锁定"]
 
+func slot_tip(i:int)->Dictionary:
+ if grab>=0 and lifted:return {}
+ if i>=12:
+  var h=state.belt[i-12]
+  if h==null:return {"title":"消耗品空位","lines":["在商店买的药水和卷轴放在这里，点击或按键使用"]}
+  return item_tip(h.item,"出售 %d 金"%floori(rules.stores.items[h.item].gold*rules.stores.sell),slot_hint(i))
+ var g=state.items.slots[i]
+ if g!=null:return gear_tip(g,slot_hint(i),i<6,forge=="gearUp")
+ if i>=6:return {"title":"背包空位","lines":["捡到的装备先放在这里，点击穿上"]}
+ var part:String=rules.stores.titles[i]
+ var up:int=state.items.levels[i]
+ var lines:=["穿上%s装备"%part]
+ if up>0:lines.append("部位强化 +%d：穿在这里的装备按 +%d 计，不超过装备品质的上限"%[up,up])
+ return {"title":part+"栏","lines":lines}
+
+func outlined(s:String,x:float,y:float,n:int,col:Color,font:Font=numbers)->void:
+ draw_string_outline(font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,3,Color.BLACK)
+ draw_string(font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,col)
+
+func level_mark(i:int,box:Rect2,g)->void:
+ var up:int=state.items.levels[i]
+ if last_levels.size()<=i:last_levels.append(up)
+ elif up!=last_levels[i]:
+  if up>last_levels[i]:level_flash[i]=Time.get_ticks_msec()
+  last_levels[i]=up
+ if up<=0:return
+ var active:int=up if g==null else int(g.level)
+ var t:=0
+ for q in rules.stores.upgrade.tiers:t+=1 if up>=q else 0
+ var tint:Color=UP_TINT[clampi(t-1,0,3)]
+ if t>1:rim(box.grow(1.),tint)
+ if t>2:
+  for q in 4:rim(box.grow(-3.-q),Color(tint,.34-.08*q))
+ var age:=2.
+ if level_flash.has(i):age=(Time.get_ticks_msec()-level_flash[i])/320.
+ if age<1.:draw_circle(box.position+Vector2(14,box.size.y-10),24.,Color(tint,.55*(1.-age)))
+ outlined("+%d"%active,box.position.x+2,box.end.y-2.5,10 if t<4 else 11,tint)
+ if active<up:outlined("/%d"%up,box.position.x+4+width_of("+%d"%active,10,numbers),box.end.y-2.5,8,Color("#beb9b0"))
+
+func better_arrow(c:Vector2)->void:
+ draw_rect(Rect2(c-Vector2(5,6),Vector2(10.5,12.5)),Color("#142314e8"))
+ var tint:=Color("#a3ff76")
+ draw_line(c+Vector2(0,4.5),c+Vector2(0,-3.5),tint,1.8,true)
+ draw_polyline(PackedVector2Array([c+Vector2(-3.2,-.6),c+Vector2(0,-4),c+Vector2(3.2,-.6)]),tint,1.8,true)
+
+func kit_slot(i:int)->void:
+ var box:=slot_box(i)
+ slot_boxes.append([i,Rect2(box.position+at,box.size)])
+ var h=state.belt[i-12] if i>=12 else null
+ var g=state.items.slots[i] if i<12 else null
+ var hot:=box.has_point(pointer)
+ draw_rect(box,WELL)
+ rim(box.grow(1.),Color.BLACK)
+ if g!=null:glyph(g,box.grow(-1.),2. if i<6 else 1.)
+ elif h!=null:item_icon(h.item,box.grow(-1.),state.leader.id!=0)
+ elif i<6:tx(rules.stores.titles[i],box.get_center().x,box.get_center().y,9,FAINT,body,true)
+ if g!=null and i<6:
+  var lv:=str(int(g.lv))
+  outlined(lv,box.end.x-2-width_of(lv,8,numbers),box.end.y-2.,8,INK)
+ var marked:bool=held==i or FORGES.has(forge) and (g!=null or h!=null)
+ var base_a:=.25 if i>=6 and i<12 else .42
+ if g==null or hot or marked:rim(box,LIGHT if marked else Color(GOLD,.85 if hot else base_a))
+ if i<6:level_mark(i,box,g)
+ if g!=null:
+  if i>=6 and g.gain>0:better_arrow(Vector2(box.end.x-6.,box.position.y+6.5))
+  if g.keep:
+   var c:=Vector2(box.end.x-6,box.position.y+(8 if i<6 else 7))
+   draw_arc(c-Vector2(0,2),2.2,PI,TAU,8,INK,1.3,true)
+   draw_rect(Rect2(c.x-3.3,c.y-2,6.6,5),INK)
+ if h!=null:
+  var d:Dictionary=rules.stores.items[h.item]
+  var left:=maxf(0.,state.item_cd[d.group]-state.step)
+  if left>0.:sweep(box,left/(d.cd*20.),"%d"%ceili(left*.05))
+  var n:=str(int(h.count))
+  outlined(n,box.end.x-2-width_of(n,9,numbers),box.end.y-2.,9,INK)
+ if i>=12:cap(str(i-5),box.position.x+1.5,box.position.y+1.5,8)
+ if grab==i and lifted:draw_rect(box,Color(0,0,0,.6))
+ rich("slot"+str(i),box,slot_tip.bind(i))
+
+func kit_column()->void:
+ bag_heads()
+ for i in 15:kit_slot(i)
+
+# Everything that opens above the column, the boss's offer, the reclaim and the piece in hand.
 func bag_panel()->void:
- if state.leader==null or not inventory:return
- var box:=Rect2(849,91,717,579)
- frame(box)
- note("block",box)
- tx("英雄行囊",880,127,25,TITLE,title)
- for i in 3:btn("bagPage"+str(i),["装备","传奇","回收"][i],Rect2(1020+i*77,110,70,34),bag_page==i)
- if state.trial and not state.items.practice:
-  btn("sample","领取演练装备",Rect2(1275,110,150,34),true,["演练物资","首次领取后，按 I 拾取。仅在本次英雄演练有效。"])
- elif bag_page==0:btn("smith","锻造",Rect2(1310,110,116,34),smith>=0)
- btn("inventory","关闭   V",Rect2(1451,111,87,32))
- line(877,161,660)
- match bag_page:
-  1:legend_page()
-  2:salvage_page()
-  _:
-   inventory_page()
-   if smith>=0 and state.items.slots[smith]!=null:smith_panel(state.items.slots[smith])
+ var seen:=not slot_boxes.is_empty()
+ if not seen and (forge!="" or drawer!="" or held>=0 or grab>=0):leave_bag()
+ if state.leader!=null:
+  if seen:
+   bottom()
+   if forge!="":workshop()
+   elif drawer=="ready":ready_row()
+   elif drawer=="materials":material_shelf()
+   elif drawer=="wish":wish_panel()
+  seat(0,0)
+  if not state.company.watch:
+   boss_choice()
+   reclaim_button()
+   seat(0,0)
+   if seen and lifted and grab>=0:
+    tip=[]
+    drag_ghost()
+
+# A new battle forgets what the last one showed.
+func fresh_gear()->void:
+ leave_bag()
+ menu_open=""
+ seen_loot=-1
+ study_topic=-1
+ folded=0
+ ready_seen=0
+ last_levels=[]
+ auto_mem={}
+ banner_card={}
+
+func leave_bag()->void:
+ forge=""
+ drawer=""
+ bench=-1
+ held=-1
+ grab=-1
+ lifted=false
+
+# Where a carried piece would go: a slot, the shop, the ground, or nowhere.
+func drop_target(p:Vector2)->Array:
+ var i:=slot_at(p)
+ if i>=0:return ["none"] if i==grab else ["move",i]
+ var deck_box:=Rect2(DECK.position+Vector2((wide-1600.)*.5,tall-900.).round(),DECK.size)
+ if deck_box.has_point(p):return ["sell"]
+ var id:=hit(p)
+ if id!="" and not id.begins_with("loot") or not on_field(p):return ["none"]
+ var q:Vector2=map_view.ground(p)
+ for b in state.sites:
+  if b.own and b.k==Ids.site("shop") and b.progress>=1.:
+   var half:Vector2=game.hud.dims(game.hud.plan_for(b.k,b.tier),b.vertical)*.5+Vector2.ONE*.4
+   if absf(q.x-b.x)<=half.x and absf(q.y-b.z)<=half.y:return ["sell"]
+ return ["none"] if grab>=12 else ["drop"]
+
+func drag_ghost()->void:
+ var box:=Rect2(pointer-Vector2(14,14),Vector2(28,28))
+ draw_rect(box,Color(WELL,.92))
+ if grab>=12:
+  if state.belt[grab-12]!=null:item_icon(state.belt[grab-12].item,box)
+ elif state.items.slots[grab]!=null:glyph(state.items.slots[grab],box,1.)
+ var act:String=drop_target(pointer)[0]
+ if act not in ["sell","drop"]:return
+ var tint:=WARM
+ var tag:=Rect2(pointer.x-15,box.end.y+4,30,15)
+ draw_rect(tag,Color(.039,.035,.027,.92))
+ rim(tag,tint)
+ tx("出售" if act=="sell" else "丢弃",pointer.x,tag.get_center().y,9,tint,body,true)

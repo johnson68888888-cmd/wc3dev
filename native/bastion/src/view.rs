@@ -1,17 +1,32 @@
 //! Send contiguous instance transforms and bounded contact lists. The HUD reads a small summary at its own rate.
+mod console;
 mod flags;
 use crate::math;
 use crate::{game::Sim, model::*};
 use serde_json::{Value, json};
+/// How the player wants units marked. Presentation only, never part of a save.
+#[derive(Clone, Copy, serde::Deserialize)]
+pub struct Style {
+    pub friend: [u8; 3],
+    pub foe: [u8; 3],
+}
+impl Default for Style {
+    fn default() -> Self {
+        Self { friend: [123, 230, 255], foe: [255, 71, 45] }
+    }
+}
 #[derive(Default)]
 pub struct View {
+    pub style: Style,
     pub batches: Vec<Vec<f32>>,
     pub tracers: Vec<f32>,
-    pub spots: Vec<f32>,
     pub flags: Vec<f32>,
     pub dots: Vec<f32>,
     pub fires: Vec<f32>,
+    /// The selected fighters in display order, `console::ROLL` floats each.
+    pub roll: Vec<f32>,
     pub survey: crate::probe::Survey,
+    pub scene: crate::deeds::Scene,
 }
 impl View {
     fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
@@ -26,7 +41,8 @@ impl View {
             return;
         }
         let d = &r.units[u.k];
-        if crate::war::lord(u.k) {
+        // A coffin is drawn with its lid by the shows (deeds/show/doom/widow.rs).
+        if crate::war::lord(u.k) || u.k == UnitKind::COFFIN {
             if u.alive() {
                 self.dots.extend_from_slice(&[pos.0, pos.1, u.seat.0 as f32])
             }
@@ -40,8 +56,11 @@ impl View {
             sc *= g.avatar_scale(r, u.seat);
         }
         let elapsed = (tick - u.swing) as f32 * DT;
-        let pose = if !u.alive() {
-            40. + (u.age as f32 * DT / 1.1).min(1.) * 19.
+        // The frame of this step, and the frames since the last one: the client draws the moments between.
+        let (pose, pace) = if !u.alive() {
+            let over = r.doom.servitor(u.k).map_or(1.1, |(_, s)| s.fall);
+            let t = u.age as f32 * DT / over;
+            (40. + t.min(1.) * 19., if t < 1. { 19. * DT / over } else { 0. })
         } else if u.hero()
             && let Some(slot) = g.hero_pose(r, u.seat)
         {
@@ -50,15 +69,18 @@ impl View {
             && let Some(slot) = g.s.ancient_pose(r, u.id)
         {
             slot
+        } else if let Some(pose) = g.s.deed_pose(r, u) {
+            pose
         } else if u.swing > 0 && elapsed < d.rate.min(1.65) {
-            20. + 19. * elapsed / d.rate.min(1.65)
+            (20. + 19. * elapsed / d.rate.min(1.65), 19. * DT / d.rate.min(1.65))
         } else if u.prev.dist2(pos) > 0.00001 {
-            19. * u.phase
+            (19. * u.phase, 19. * math::sqrt(pos.dist2(u.prev)) / d.stride)
         } else {
-            60. + 19. * math::fract(tick as f32 / 58. + u.phase)
+            (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
         };
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
-        let y = base + perch - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
+        let (lift, before) = g.s.raid_lift(r, u).or_else(|| g.s.servant_lift(r, u)).unwrap_or_default();
+        let y = base + perch + lift - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
         let status = u.status(&g.s) as u8;
         row.extend_from_slice(&[
@@ -66,7 +88,8 @@ impl View {
             0.,
             s * sc,
             pos.0,
-            0.,
+            // How far it climbed since the last step. The shader of the bodies takes it back out.
+            before - lift,
             sc,
             0.,
             y,
@@ -77,40 +100,26 @@ impl View {
             pose,
             u.prev.0 - pos.0,
             u.prev.1 - pos.1,
-            hit + 2. * status as f32,
+            hit + 2. * status as f32
+                + 512. * (math::round(pace.abs() * 16.).min(63.) + if pace < 0. { 64. } else { 0. }),
         ]);
+        if let Some(b) = self.scene.stage.stances.iter_mut().find(|b| b.id == u.id) {
+            b.row.copy_from_slice(&row[row.len() - 16..])
+        }
+        if let Some(b) = self.scene.court.stances.iter_mut().find(|b| b.id == u.id) {
+            b.row.copy_from_slice(&row[row.len() - 16..]);
+            if b.apart() {
+                row.truncate(row.len() - 16)
+            }
+        }
+        if let Some(b) = self.scene.camp.stances.iter_mut().find(|b| b.id == u.id) {
+            b.row.copy_from_slice(&row[row.len() - 16..])
+        }
         if !u.alive() {
             return;
         }
         if g.s.combined() && u.seat.in_set(g.s.teams.bases) {
             self.ribbon(&g.s, u, y, d.height * sc);
-        }
-        let marked = perch == 0. && g.marked(u);
-        if marked || g.ui.inspect == u.id || u.hero() || u.k == KING || u.hit > 0 && tick - u.hit < 40 {
-            self.spots.extend_from_slice(&[
-                1.,
-                0.,
-                0.,
-                pos.0,
-                0.,
-                1.,
-                0.,
-                y,
-                0.,
-                0.,
-                1.,
-                pos.1,
-                u.hp / u.max,
-                if marked { (d.body * 1.55).max(1.) } else { 0. },
-                if g.s.acting == u.seat {
-                    1.
-                } else if g.s.friendly(u.seat) {
-                    2.
-                } else {
-                    -1.
-                },
-                d.height * sc,
-            ]);
         }
         if !u.asleep {
             self.dots.extend_from_slice(&[pos.0, pos.1, u.seat.0 as f32]);
@@ -122,10 +131,10 @@ impl View {
             row.clear()
         }
         self.fire_marks(g, r);
+        g.s.scene(r, &mut self.scene);
         self.dots.clear();
         self.survey.actors.clear();
         self.tracers.clear();
-        self.spots.clear();
         self.flags.clear();
         if g.s.combined() {
             self.standards(g, r)
@@ -134,31 +143,37 @@ impl View {
         for u in &g.s.units {
             self.actor(g, r, u, 0.)
         }
+        g.mark_deputies(&mut self.survey.actors);
         for b in &g.s.sites {
             for j in 0..b.crew.len() {
                 let (u, y) = b.sentry(r, &g.s.seats[b.seat].tech, j);
                 self.actor(g, r, &u, y);
             }
         }
+        self.roll_call(g, r);
         for m in g.s.shots.iter().rev().take(512) {
-            let f = (tick - m.fired) as f32 / (m.due - m.fired) as f32;
+            let span = (m.due - m.fired) as f32;
+            let f = (tick - m.fired) as f32 / span;
             let x = m.src.0 + (m.dst.0 - m.src.0) * f;
             let z = m.src.1 + (m.dst.1 - m.src.1) * f;
+            let before = f - (1. / span).min(f);
             if !g.s.visible(P(x, z)) {
                 continue;
             }
             let lift = m.arc;
-            let h = g.height(P(x, z)) + m.high + (r.flight.hit_y - m.high) * f + 4. * f * (1. - f) * lift;
+            let rise = |f: f32| (r.flight.hit_y - m.high) * f + 4. * f * (1. - f) * lift;
+            let h = g.height(P(x, z)) + m.high + rise(f);
+            // The shader only needs the place, so the first column carries the way back to the last step.
             self.tracers.extend_from_slice(&[
-                1.,
+                (m.dst.0 - m.src.0) * (before - f),
                 0.,
                 0.,
                 x,
-                0.,
+                rise(before) - rise(f),
                 1.,
                 0.,
                 h,
-                0.,
+                (m.dst.1 - m.src.1) * (before - f),
                 0.,
                 1.,
                 z,
@@ -171,6 +186,25 @@ impl View {
     }
 }
 impl Sim {
+    /// The way an engine last shot and the step it did. Engines turn towards it.
+    fn aimed(&self, b: &Site) -> Option<(f32, f32, u32)> {
+        if !matches!(b.k, Building::BALLISTA | Building::CATAPULT | Building::DOCK) {
+            return None;
+        }
+        let shot = self.s.shots.iter().filter(|m| m.src == b.p).max_by_key(|m| m.fired)?;
+        Some((shot.dst.0 - b.p.0, shot.dst.1 - b.p.1, shot.fired))
+    }
+    /// A gate raises its bars for its own people.
+    fn ajar(&self, b: &Site) -> bool {
+        let mut near = false;
+        if b.k == Building::GATE && b.ready() {
+            self.near.visit(b.p, 3., |k| {
+                near = self.s.units.get(k).is_some_and(|u| u.alive() && self.s.teams.friendly(b.seat, u.seat));
+                !near
+            });
+        }
+        near
+    }
     pub fn summary(&self, r: &Rules) -> String {
         let mut text = String::new();
         self.summary_into(r, &mut vec![], &mut text);
@@ -190,7 +224,7 @@ impl Sim {
                 json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
    "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
-   "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len()})
+   "queue":b.queue,"train":train,"repair":b.repair,"aim":self.aimed(b),"open":self.ajar(b),"cool":b.cool.saturating_sub(s.step),"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
             })
             .collect();
         roster.clear();
@@ -199,11 +233,13 @@ impl Sim {
         let mut max = 0.;
         let mut n = 0;
         let mut first = Value::Null;
+        let mut led = false;
+        let mut muster = console::Muster::default();
         let mut groups = crate::tactics::Roster::default();
         let mut foes = 0;
         let mut totals = [0; crate::seats::CAPACITY];
         let multi = s.combined();
-        for u in &s.units {
+        for (index, u) in s.units.iter().enumerate() {
             if !u.alive() {
                 continue;
             }
@@ -219,10 +255,14 @@ impl Sim {
             }
             if marked {
                 roster[u.k.index()] += 1;
+                muster.include(u, index);
                 hp += u.hp;
                 max += u.max;
-                if n == 0 {
-                    first = json!({"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"score":u.score})
+                // A mixed company shows the card of the kind the player turned to.
+                let lead = !led && self.ui.lead == Some(u.k);
+                if n == 0 || lead {
+                    led |= lead;
+                    first = self.dossier(r, u)
                 }
                 n += 1;
             }
@@ -234,7 +274,7 @@ impl Sim {
    "sites":sites,"roster":roster,"health":[hp,max],"unit":first,"count":n,"selected":site,"clock":self.history.clock,"kills":viewer.kills,"deaths":viewer.deaths,
    "vision":viewer.eyes.revision,"trip":s.trip,"direction":s.phase().direction,"difficulty":s.difficulty,"foes":foes,"allies":s.soldier_count(),"pop":self.population(r),"income":self.revenue(r)});
         let extra = json!({"company":s.company(r,totals),"orders":groups.show(self,r,n),"contracts":s.recruitment(r,site),"outposts":s.outposts(r),"cargo":viewer.kit.revision,"picking":viewer.kit.pending,"shop":s.trading(r),"belt":viewer.kit.belt,"item_cd":viewer.kit.ready,"haste":viewer.kit.haste,"double":viewer.kit.double,
-   "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon});
+   "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon,"console":self.console(r,&muster)});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
         }

@@ -21,6 +21,23 @@ pub struct Condition {
     pub sunder: u32,
     pub casting: u32,
     pub drain: f32,
+    /// Wounds a veil still takes in its place.
+    #[serde(default, skip_serializing_if = "none")]
+    pub guard: f32,
+    /// Another body follows this one: no blow is great enough to end it before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub second: bool,
+    /// Behind a wall of light until this step, and what the wall held back since it was last asked.
+    #[serde(default, skip_serializing_if = "never")]
+    pub cover: u32,
+    #[serde(default, skip_serializing_if = "none")]
+    pub held: f32,
+    /// Only an image of this fighter.
+    #[serde(default, skip_serializing_if = "never")]
+    pub echo: u32,
+}
+fn never(v: &u32) -> bool {
+    *v == 0
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
@@ -88,13 +105,18 @@ impl State {
         }
         true
     }
-    pub fn ancient_pose(&self, r: &Rules, id: u32) -> Option<f32> {
+    /// The frame of a cast and how many frames it moved since the step before.
+    pub fn ancient_pose(&self, r: &Rules, id: u32) -> Option<(f32, f32)> {
         let a = self.wilderness.iter().find(|a| a.id == id)?;
         let c = a.cast.as_ref()?;
         let d = r.wild.spell(a.kind, c.slot);
         let age = (self.step - c.start) as usize;
-        let u = if d.poses.is_empty() { age as f32 * DT / d.duration } else { d.poses[age.min(d.poses.len() - 1)] };
-        Some(80. + 20. * c.slot as f32 + 19. * u.clamp(0., 1.))
+        let at = |age: usize| {
+            let u = if d.poses.is_empty() { age as f32 * DT / d.duration } else { d.poses[age.min(d.poses.len() - 1)] };
+            19. * u.clamp(0., 1.)
+        };
+        let now = at(age);
+        Some((80. + 20. * c.slot as f32 + now, now - at(age.saturating_sub(1))))
     }
     pub fn ancient_info(&self, r: &Rules) -> Vec<serde_json::Value> {
         self.wilderness.iter().filter_map(|a|{
@@ -124,6 +146,17 @@ impl Ancient {
     pub fn new(id: u32, kind: Aspect) -> Self {
         Self { id, kind, ..Self::default() }
     }
+    /// In the laboratory only the asked spell comes, as often as it can.
+    pub fn rehearse(&mut self, t: u32, slot: Option<usize>) {
+        self.ready = [u32::MAX; 3];
+        match slot {
+            Some(k) if k < 3 => {
+                self.ready[k] = 0;
+                self.round = k
+            }
+            _ => self.rest = t + 9,
+        }
+    }
     fn end(&mut self, s: &mut State, d: &Wilderness) {
         if let Some(c) = self.cast.take()
             && (s.step - c.start) as f32 * DT < d.spell(self.kind, c.slot).contact
@@ -132,6 +165,9 @@ impl Ancient {
         }
         self.rest = s.step + ticks(if self.kind == FIRE { d.forge.recover } else { d.choose.recover })
     }
+}
+fn none(v: &f32) -> bool {
+    *v == 0.
 }
 impl Sim {
     pub fn wild_step(&mut self, r: &Rules) {

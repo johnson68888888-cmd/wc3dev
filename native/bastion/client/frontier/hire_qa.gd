@@ -46,18 +46,15 @@ func place(k:int)->bool:
   return false
  var w=game.world
  await centre(p-Vector2(0,1.45),17.)
- if game.hud.tab!=0:
-  action("tab0")
-  await frames()
- if game.hud.build_page!=floori(Ids.plans.find(k)/10.):
-  action("catalog")
-  await frames()
  action("build"+str(k))
  await frames()
  var n:int=game.s.sites.size()
  click(w.pixel(p))
  await play(int(w.rules.buildings[k].seconds*20)+2)
  var valid:bool=game.s.sites.size()==n+1 and game.selected().get("k",-1)==k
+ # Without the worker the fixture selects what it laid out; the page follows a real selection only.
+ game.selection_tab()
+ await frames()
  check(valid,"place %d at %s"%[k,p])
  if not valid:print("site reason ",game.hud.toast," snap=",game.hud.snap)
  return valid
@@ -103,15 +100,13 @@ func parade()->void:
  check(game.s.count==37,"all contracts")
  await centre(center+Vector2(0,2.3),53.)
  for k in lineup:
-  for part in w.roster[k][0]:
+  for part in w.roster[k][w.detail()]:
    check(w.squads.has(part) and w.squads[part].visible,"deployed "+part)
  await shot("hire-roster")
- for i in 3:
-  action("next_roster")
-  await frames()
- check(game.hud.roster_page==3,"stable roster pages")
+ check(game.hud.scroll(Vector2(600,game.hud.tall-100.),9) and game.hud.roll_row>0,"the wheel turns the group's rows")
+ await frames()
  await shot("hire-roster-last")
- action("roster"+str(Ids.unit("hire-arcane-lord")))
+ game.controls.action("roster"+str(Ids.unit("hire-arcane-lord")))
  await frames()
  check(game.s.count==1 and game.s.unit.k==Ids.unit("hire-arcane-lord"),"filter by contract")
  for z in [62.,118.]:await centre(center,z)
@@ -129,7 +124,7 @@ func exercise()->void:
  var w=game.world
  var b:Dictionary=game.selected()
  check(game.s.contracts.list.size()==16,"pact titles")
- var beam=w.halls.alive[w.sites[b.id]].beam
+ var beam=w.halls.alive[w.works.sites[b.id].node].beam
  var y:float=beam.position.y
  await play(38)
  check(beam.visible and absf(beam.position.y-y)>.02,"rising temple")
@@ -143,10 +138,10 @@ func exercise()->void:
  check(float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"unique queue")
  check(game.save_game(),"save pact")
  await shot("hire-thread")
- action("cancel")
+ action("recede0")
  await frames()
  check(not float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"released contract")
- hotkey(KEY_F9)
+ hotkey(KEY_L)
  await frames()
  await play(20*int(w.rules.units[Ids.unit("hire-colossus")].seconds)+5)
  check(not game.sim.batch(Ids.unit("hire-colossus")).is_empty() and float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"summon after load")

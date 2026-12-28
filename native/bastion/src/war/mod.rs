@@ -9,7 +9,7 @@ mod rites;
 mod stage;
 use crate::{game::Sim, model::*};
 use defs::{Council, Form};
-pub use force::Lift;
+pub use force::{Blow, Lift};
 use serde::{Deserialize, Serialize};
 
 pub const HAMMER: UnitKind = UnitKind::HAMMER;
@@ -18,6 +18,9 @@ pub const SUNDER: usize = 1;
 pub const VIGIL: usize = 2;
 pub const JAWS: usize = 3;
 pub const CANNON: usize = 4;
+/// The forms the second and the third wake into.
+pub const GOD: usize = 5;
+pub const ANCESTOR: usize = 6;
 pub const IDLE: usize = 0;
 pub const WALK: usize = 1;
 pub const DEATH: usize = 2;
@@ -27,6 +30,18 @@ const SYNC: u8 = 1;
 const BATTLE: u8 = 2;
 pub fn lord(k: UnitKind) -> bool {
     UnitKind::LORDS.contains(&k)
+}
+/// Whose tally a form adds to.
+pub fn slot(form: usize) -> usize {
+    match form {
+        GOD => SUNDER,
+        ANCESTOR => VIGIL,
+        _ => form,
+    }
+}
+/// Whether this clip of this form is a move told in deeds/doom.
+pub fn told(form: usize, clip: usize) -> bool {
+    clip >= BASIC || form > CANNON && clip >= ULT
 }
 pub fn step(t: f32) -> u32 {
     math::ceil(t * HZ as f32 - 0.0001).max(0.) as u32
@@ -108,7 +123,7 @@ impl State {
         }
         w.actors.iter().enumerate().all(|(i, a)| {
             self.mode.valid_id(a.seat)
-                && a.form < 5
+                && a.form < UnitKind::LORDS.len()
                 && a.clip < r.war.forms[a.form].clips.len()
                 && a.start <= self.step
                 && a.last.inside()
@@ -116,7 +131,7 @@ impl State {
                 && a.max > 0.
                 && a.hurt <= self.step
                 && a.hp <= a.max
-                && w.actors[..i].iter().all(|b| b.form != a.form && b.id != a.id)
+                && w.actors[..i].iter().all(|b| slot(b.form) != slot(a.form) && b.id != a.id)
                 && (a.clip == DEATH
                     || self
                         .units

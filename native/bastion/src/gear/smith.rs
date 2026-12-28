@@ -145,3 +145,70 @@ fn ordered_pickup_is_cancelled_by_movement() {
     assert_eq!(g.s.seats[g.s.acting].kit.pending, 0);
     assert_eq!(g.s.seats[g.s.acting].kit.drops.len(), 5);
 }
+#[test]
+fn routine_takes_near_drops_and_stops_at_the_reserve() {
+    use crate::gear::Routine;
+    let (r, mut g) = prepared(0);
+    let seat = g.s.acting;
+    let d = &r.stores;
+    let on = Routine { radius: d.auto.radii[2], cap: d.auto.caps[2], reserve: d.auto.reserves[1], priority: 0 };
+    refuse(&mut g, &r, Auto { q: None, routine: Some(Routine { cap: 99, ..on }) });
+    g.gear(&r, Auto { q: None, routine: Some(on) }).unwrap();
+    g.s.seats[seat].kit.mats[0] = d.auto.reserves[1] + d.upgrade.cost[0][0];
+    let p = g.s.seats[seat].leader.p;
+    for x in &mut g.s.seats[seat].kit.drops {
+        x.p = p
+    }
+    let saved = g.save();
+    run(&mut g, &r, 90);
+    let kit = &g.s.seats[seat].kit;
+    assert!(kit.drops.is_empty());
+    assert_eq!(kit.level.iter().sum::<usize>(), 1);
+    assert_eq!(kit.mats[0], d.auto.reserves[1]);
+    let end = g.save();
+    assert!(g.restore(&r, &saved));
+    run(&mut g, &r, 90);
+    assert_eq!(g.save(), end);
+}
+#[test]
+fn power_follows_the_worn_piece_and_sorts_the_bag() {
+    let (r, mut g) = prepared(1);
+    g.gear(&r, Sweep { min: 0 }).unwrap();
+    let seat = g.s.acting;
+    let power = |g: &Sim| {
+        let k = &g.s.seats[seat].kit;
+        g.s.worth(&r, &g.s.seats[seat].sheet, &k.mods, &k.worn())
+    };
+    let slot = (0..6).find(|i| g.s.seats[seat].kit.slots[*i].is_some()).unwrap();
+    let worth = g.s.appraise(&r, g.s.seats[seat].kit.at(slot).unwrap(), true).0;
+    let before = power(&g);
+    g.gear(&r, Equip { slot }).unwrap();
+    assert!((before - power(&g) - worth as f32).abs() < 1.);
+    g.gear(&r, Sort { gain: true }).unwrap();
+    let kit = &g.s.seats[seat].kit;
+    let gain: Vec<_> = kit.slots[6..].iter().flatten().map(|x| g.s.appraise(&r, x, false).1).collect();
+    assert!(gain.is_sorted_by(|a, b| a >= b));
+}
+#[test]
+fn army_forge_melts_iron_into_ranks() {
+    let (r, mut g) = prepared(1);
+    let seat = g.s.acting;
+    refuse(&mut g, &r, Boost { track: 0 });
+    if !g.s.sites.iter().any(|b| b.seat == seat && b.k == Building::BARRACKS) {
+        refuse(&mut g, &r, Smelt);
+        let id = g.s.next();
+        let d = &r.buildings[Building::BARRACKS];
+        g.s.sites.push(Site { seat, id, k: Building::BARRACKS, p: P(9.5, 20.5), hp: d.hp, ..Site::default() });
+    }
+    g.s.seats[seat].kit.mats[0] = 100;
+    let due: u32 = r.stores.legion.costs.iter().sum::<u32>() * 2;
+    for _ in 0..due {
+        g.gear(&r, Smelt).unwrap()
+    }
+    refuse(&mut g, &r, Smelt);
+    for track in [0, 0, 0, 1, 1, 1] {
+        g.gear(&r, Boost { track }).unwrap()
+    }
+    assert_eq!(g.s.seats[seat].tech.legion.points, 0);
+    refuse(&mut g, &r, Boost { track: 1 });
+}

@@ -21,8 +21,8 @@ for ($i=1; $i -le $Rounds; $i++) {
                 if ([DateTime]::UtcNow -gt $deadline) { throw "GPU in use. Retry after $lockFile has been released." }
                 Start-Sleep -Milliseconds 500
             }
-            node experiments/godot-siege/exclusive.mjs $gamePath --log-file $log `
-                --resolution 1920x1080 --disable-vsync --quit-after 18000 -- qa $folder perf $mode *> $output
+            node native/bastion/tools/quiet.mjs $gamePath --log-file $log `
+                --disable-vsync --quit-after 18000 -- qa $folder perf $mode *> $output
             $collision = $LASTEXITCODE -and (Select-String -LiteralPath $output -Pattern 'EEXIST: .*gpu-bench\.lock')
         } while ($collision -and [DateTime]::UtcNow -lt $deadline)
         if ($LASTEXITCODE -or !(Test-Path $log) -or !(Select-String -LiteralPath $log -Pattern 'PROFILE failures=0') -or

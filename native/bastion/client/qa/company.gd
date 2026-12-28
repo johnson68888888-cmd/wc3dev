@@ -39,7 +39,7 @@ func orders()->void:
  check(team.multiple and team.cities==3 and team.wave==coop and team.war!=coop,"mode and teams")
  check(team.allies.size()==(3 if coop else 1),"known allies")
  check(game.s.deputy.count(true)==0,"manual control by default")
- check(get_viewport().get_texture().get_image().get_size()==Vector2i(1920,1080),"1080p")
+ check(get_viewport().get_texture().get_image().get_size()==Vector2i(3840,2160),"drawn at 4K")
  await shot("opening")
  game.controls.action("all")
  await wait_for(settled,"select starting defenders")
@@ -114,7 +114,7 @@ func city_fight(s:Dictionary)->Variant:
 func skirmish(s:Dictionary)->bool:
  if (s.wave<3 if coop else s.kills<8) or s.status or s.step<scan_due:return false
  scan_due=int(s.step)+6
- var markers:PackedFloat32Array=game.sim.batch(-2)
+ var markers:PackedFloat32Array=game.sim.bars(0)
  var positions:Array[Vector2]=[]
  for i in range(0,markers.size(),16):
   if markers[i+14]<0. and markers[i+12]<1.:

@@ -11,6 +11,7 @@ pub use data::{
     Catalog,
     profile::{Options, Preset},
 };
+pub mod deeds;
 mod effects;
 mod events;
 mod forts;
@@ -19,6 +20,9 @@ mod game;
 mod gear;
 mod hero;
 mod kinds;
+mod lab;
+#[cfg(test)]
+mod lab_tests;
 #[cfg(any(test, feature = "league"))]
 pub mod league;
 mod local;
@@ -26,6 +30,7 @@ mod march;
 mod math;
 mod model;
 mod orders;
+mod overlay;
 mod persistence;
 mod probe;
 mod random;
@@ -49,4 +54,6 @@ mod waves;
 mod wild;
 pub mod worker;
 mod world;
+pub use probe::Verdict;
 pub use session::Session;
+pub use world::forge::{Land, Spec, soil::Soil};

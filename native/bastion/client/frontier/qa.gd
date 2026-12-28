@@ -7,7 +7,7 @@ func enter(index:int,fog:bool)->bool:
  await frames()
  action("plot"+str(index))
  await frames()
- if game.hud.fog_enabled!=fog:action("uncover")
+ if game.hud.fog_enabled!=fog:action("fog_0" if fog else "fog_1")
  await frames()
  action("found")
  for j in 100:
@@ -46,7 +46,7 @@ func campaign()->void:
  game.hud.pointer=roof
  game.hud.queue_redraw()
  await frames()
- check(not game.hud.tip.is_empty() and game.hud.tip[1].size()>0 and game.hud.tip[1][0].begins_with(d.name),"claim tooltip")
+ check(not game.hud.tip.is_empty() and game.hud.tip[1].size()>0 and str(game.hud.tip[1][0]).contains(d.name),"claim tooltip")
  var img:=get_viewport().get_texture().get_image()
  check(img.save_jpg(out+"post-tip.jpg",.965)==OK,"claim feedback")
  await shot("post-taking")
@@ -56,7 +56,7 @@ func campaign()->void:
  var gold=game.s.gold
  var income=game.s.income[0]
  await shot("post-gold")
- hotkey(KEY_F9)
+ hotkey(KEY_L)
  await frames(5)
  await play(72)
  check(game.s.gold==gold and game.s.income[0]==income and game.s.outposts[0][0]==1,"replay claim")

@@ -8,6 +8,7 @@ use crate::{
     Session,
     local::{self, Action, Selection},
     model::{P, Rules},
+    probe::{Placement, Verdict},
 };
 pub use frame::Frame;
 use std::{
@@ -24,6 +25,7 @@ pub enum Launch {
     Battle { seed: u32, level: f32, mass: bool },
     Map(crate::seats::Lobby),
     Trial { hero: usize, opponent: u8 },
+    Lab(crate::lab::Exhibit),
     Siege { style: u8, tier: usize },
     Load { path: PathBuf },
     Resume,
@@ -40,6 +42,8 @@ enum Input {
     Advance(u32),
     Order(u64, Task),
     Profile(bool),
+    Adopt(Arc<Rules>),
+    Style(crate::view::Style),
     Recycle(Box<Frame>),
     Shutdown,
     #[cfg(test)]
@@ -167,12 +171,43 @@ impl Stream {
         self.costs.clear();
         self.send(Input::Profile(on));
     }
+    /// Both sides of the queue change rules before the next launch.
+    pub fn adopt(&mut self, content: &crate::Catalog) {
+        self.rules = content.rules.clone();
+        self.send(Input::Adopt(content.rules.clone()));
+    }
+    pub fn style(&mut self, style: crate::view::Style) {
+        self.send(Input::Style(style));
+    }
     pub fn preview(&self, k: usize) -> Vec<u8> {
         let Some(board) = crate::world::Board::load(&self.data, &self.rules, k) else { return vec![] };
         board.thumbnail(self.rules.maps[k].map.biome == "snow")
     }
+    pub fn chart(&self, k: usize, size: usize) -> Vec<u8> {
+        crate::world::Board::load(&self.data, &self.rules, k).map_or_else(Vec::new, |b| b.painted(&self.rules, size))
+    }
     pub fn check_site(&self, k: usize, x: f32, z: f32, vertical: bool) -> Result<(), &'static str> {
         self.frame.check(&self.rules, k, P(x, z), vertical)
+    }
+    pub fn judge(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> Verdict {
+        self.frame.view.survey.judge(&self.rules, crate::kinds::Building::at(k), P(p[0], p[1]), P(q[0], q[1]), vertical)
+    }
+    pub fn grove(&self, p: [f32; 2]) -> (usize, i32) {
+        self.frame.view.survey.grove(P(p[0], p[1]), &self.rules)
+    }
+    pub fn realm(&self) -> Vec<u8> {
+        self.frame.view.survey.realm(&self.rules)
+    }
+    /// These three read the newest local selection, which may be ahead of the frame.
+    pub fn rings(&self, hover: u32, out: &mut Vec<f32>) {
+        let scene = &self.frame.view.survey;
+        crate::overlay::rings(&self.rules, &scene.actors, &scene.pads, &self.ui, hover, out)
+    }
+    pub fn bars(&self, mode: i32, out: &mut Vec<f32>) {
+        crate::overlay::bars(&self.frame.view.survey.actors, mode, out)
+    }
+    pub fn chosen(&self) -> Vec<i32> {
+        self.ui.report(&self.frame.view.survey.actors)
     }
     pub fn events(&mut self) -> &str {
         self.stage.take()

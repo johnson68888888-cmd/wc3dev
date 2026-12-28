@@ -2,16 +2,25 @@
 extends "res://world/roster.gd"
 const Ids=preload("res://identity.gd")
 const Field=preload("res://world/surface.gd")
+const Prefs=preload("res://ui/prefs.gd")
 const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
 var loot:=preload("res://gear/trophies.gd").new()
 var curses
 var halls:=preload("res://frontier/workshop.gd").new()
+var works:=preload("res://city/works.gd").new()
+var impacts:=preload("res://world/impacts.gd").new()
+var water:=preload("res://deeds/water.gd").new()
+var forge:=preload("res://deeds/forge.gd").new()
+var horde:=preload("res://deeds/horde.gd").new()
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
 var voices:=CombatAudio.new()
+var scape:=preload("res://world/soundscape.gd").new()
 const Marks=preload("res://marks.gdshader")
+var signs:=preload("res://world/signs.gd").new()
+var floats:=preload("res://world/floats.gd").new()
 var sim
 var field
 var span:=192
@@ -24,13 +33,10 @@ var pitch:=.85
 var bearing:=0.
 var tilt:=0.
 var world_h:PackedFloat32Array
-var sites:={}
-var blueprints:={}
-var ghost:=MeshInstance3D.new()
-var ghost_ink:=StandardMaterial3D.new()
 var fx:=[]
 var banners:MultiMeshInstance3D
 var previous_detail:=-1
+var gathered:=Vector3(INF,INF,0.)
 var minimap:=ImageTexture.new()
 var sound:={}
 var last_sound:={}
@@ -50,24 +56,42 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
    trunks.append(t[0])
    trunks.append(t[2])
  sim.configure(trunks,world_h,ProjectSettings.globalize_path(folder))
- cam.fov=48
+ cam.fov=40
  cam.far=530
  cam.near=.45
  add_child(cam)
  cam.make_current()
  add_child(voices)
  voices.prepare(self)
+ add_child(scape)
+ scape.prepare(self)
  add_child(visual)
  visual.prepare(self)
+ add_child(works)
+ works.prepare(self)
+ add_child(impacts)
+ impacts.prepare(self)
+ add_child(water)
+ water.prepare(self)
+ add_child(forge)
+ forge.prepare(self)
+ add_child(horde)
+ horde.prepare(self)
+ water.land()
  add_child(watch)
  watch.prepare(self)
  add_child(loot)
  loot.prepare(self)
- for i in 3:
-  var ink:=ShaderMaterial.new()
-  ink.shader=Marks
-  ink.set_shader_parameter("layer",i)
-  fx.append(batch(QuadMesh.new(),ink,false))
+ var tracer:=ShaderMaterial.new()
+ tracer.shader=Marks
+ fx.append(batch(QuadMesh.new(),tracer,false))
+ add_child(signs)
+ signs.prepare(self)
+ var glass:=CanvasLayer.new()
+ glass.layer=0
+ add_child(glass)
+ glass.add_child(floats)
+ floats.prepare(self)
  var cloth:=PlaneMesh.new()
  cloth.size=Vector2.ONE
  cloth.subdivide_width=11
@@ -75,16 +99,11 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  var dye:=ShaderMaterial.new()
  dye.shader=preload("res://world/pennant.gdshader")
  banners=batch(cloth,dye,false)
- ghost_ink.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
- ghost_ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
- ghost.material_override=ghost_ink
- ghost.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- ghost.hide()
- add_child(ghost)
  for key in ["twang","slash","boom","hammer","build","crash","horn","coin","deny","splat","crack","bell"]:
   var player:=AudioStreamPlayer.new()
   player.stream=AudioStreamWAV.load_from_file(folder+key+".wav")
   player.volume_db=-8.
+  player.bus="Effects"
   add_child(player)
   sound[key]=player
   last_sound[key]=0
@@ -92,11 +111,11 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
 func camera_update()->void:
  var edge:=Vector2.ONE*(span*.5-4.)
  focus=focus.clamp(-edge,edge)
- pitch=clampf(lerpf(.82,1.04,clampf((zoom-27.)/100.,0.,1.))+tilt,.53,1.36)
- var centre:=Vector3(focus.x,elevation(focus),focus.y)
+ pitch=clampf(lerpf(.72,1.08,smoothstep(14.,115.,zoom))+tilt,.45,1.4)
+ var centre:=Vector3(focus.x,elevation(focus)+.5,focus.y)
  cam.position=centre+Vector3(sin(bearing)*cos(pitch),sin(pitch),cos(bearing)*cos(pitch))*zoom
  cam.look_at(centre,Vector3.UP)
- field.sun.directional_shadow_max_distance=clampf(zoom*2.1,52.,270.)
+ field.sun.directional_shadow_max_distance=clampf(zoom*1.72,52.,270.)
 
 func elevation(p:Vector2)->float:
  var x:=clampf(p.x+height_side*.5,0.,height_side)
@@ -141,17 +160,85 @@ func upload(node:MultiMeshInstance3D,buf:PackedFloat32Array)->void:
  if m.instance_count!=n:m.instance_count=n
  m.buffer=buf
 
+# Bodies nearer to the eye than this are drawn in full. Past it the crowd mesh looks the same.
+const FINE:=37.
+# Halls farther away than this use their plain mesh.
+const PLAIN:=73.
 func detail()->int:
- return 2 if zoom>92 else (1 if zoom>55 else 0)
+ return 2 if zoom>112. else (1 if zoom>51. else 0)
+
+# Close up, only the soldiers around the view are drawn. The margin covers their shadows and a short pan.
+func reach()->float:
+ return zoom*(.61+.53/sin(pitch))+12.
+
+func stale()->bool:
+ if detail()!=previous_detail:return true
+ return previous_detail==0 and (Vector2(gathered.x,gathered.y).distance_to(focus)>4. or absf(reach()-gathered.z)>3.)
 
 var hide_marks:=false
+# Where the wheel wants the camera, and the spot under the pointer that stays put. Below zero: at rest.
+var reach_for:=-1.
+var pinned:=Vector2.ZERO
+var pointer:=Vector2.ZERO
+# Where the camera turns to, eased like the zoom.
+var turn_for:=0.
+var turning:=false
+
+func wheel(p:Vector2,factor:float)->void:
+ reach_for=clampf((zoom if reach_for<0. else reach_for)*factor,Prefs.CAM_LOW,maxf(zoom,Prefs.of("camMax")))
+ pointer=p
+ pinned=ground(p)
+
+func turn(by:float)->void:
+ if not turning:turn_for=bearing
+ turning=true
+ turn_for+=by
+
+func glide(dt:float)->bool:
+ if turning:
+  bearing=lerpf(bearing,turn_for,1.-exp(-dt*10.))
+  if absf(bearing-turn_for)<.0005:
+   bearing=wrapf(turn_for,-PI,PI)
+   turning=false
+ if reach_for<0.:return turning
+ zoom=lerpf(zoom,reach_for,1.-exp(-dt*10.))
+ if absf(zoom-reach_for)<zoom*.002:
+  zoom=reach_for
+  reach_for=-1.
+ camera_update()
+ focus+=pinned-ground(pointer)
+ return true
+
+# A jump to a stored place. Nothing keeps easing afterwards.
+func stand(p:Vector2,far:float,turned:float,leaned:=0.)->void:
+ focus=p
+ zoom=clampf(far,Prefs.CAM_LOW,Prefs.CAM_HIGH)
+ bearing=wrapf(turned,-PI,PI)
+ tilt=clampf(leaned,-.29,.32)
+ reach_for=-1.
+ turning=false
+# Heavy blows and falling buildings move the camera a little, less the farther away they are.
+var quake:=0.
+var shaken:=0
+func jolt(p:Vector2,power:float)->void:
+ if Prefs.of("shake"):quake=maxf(quake,power*clampf(1.4-p.distance_to(focus)/zoom,0.,1.))
+
+func felt(v:Dictionary)->void:
+ if v.key.begins_with("calamity:") or v.key in ["rockfall","fault","meteor","pierceBoom"]:jolt(Vector2(v.p[0],v.p[1]),1.)
+
+func sway()->void:
+ var now:=Time.get_ticks_msec()
+ quake*=exp(-.005*mini(now-shaken,200))
+ shaken=now
+ if quake<.02:quake=0.
+ var t:=now*.02
+ cam.h_offset=quake*.6*sin(t*1.7+sin(t))
+ cam.v_offset=quake*.6*sin(t*2.3+1.)
 
 func markers(hidden:bool)->void:
  hide_marks=hidden
  if field.monuments:field.monuments.paint(current)
- var spots:PackedFloat32Array=PackedFloat32Array() if hidden else sim.batch(-2)
- upload(fx[0],spots)
- upload(fx[1],spots)
+ signs.update()
 
 func troops()->void:
  if not current.war.actors.is_empty() and not curses:
@@ -163,31 +250,70 @@ func troops()->void:
  loot.update(current)
  var lod:=detail()
  previous_detail=lod
+ gathered=Vector3(focus.x,focus.y,reach())
  for node in squads.values():node.visible=false
  for k in sim.active_batches():
   var buf:PackedFloat32Array=sim.batch(k)
   if buf.is_empty():continue
   if rules.units[k].wild!="core:none":visual.actor_marks(k,buf)
+  if lod==0:
+   split(k)
+   continue
   for part in roster[k][lod]:
    if not squads.has(part):ensure_part(self,k,part)
    upload(squads[part],buf)
  markers(hide_marks)
- upload(fx[2],sim.batch(-1))
+ upload(fx[0],sim.batch(-1))
  if current.company.multiple:upload(banners,sim.batch(-5))
  else:banners.hide()
 
+# Each soldier gets the mesh its own distance calls for, so nothing changes shape across the whole screen at once.
+func split(k:int)->void:
+ var eye:=cam.position
+ var full:Array=roster[k][0]
+ var crowd:Array=roster[k][1]
+ var everyone:PackedFloat32Array
+ var close:PackedFloat32Array
+ var rest:PackedFloat32Array
+ if full!=crowd:
+  close=sim.nearby(k,focus,gathered.z,eye,Vector2(0.,FINE))
+  rest=sim.nearby(k,focus,gathered.z,eye,Vector2(FINE,1e5))
+ for i in full.size():
+  if full[i]==crowd[i]:
+   if everyone.is_empty():everyone=sim.nearby(k,focus,gathered.z,eye,Vector2(0.,1e5))
+   present_part(k,full[i],everyone)
+  else:
+   present_part(k,full[i],close)
+   present_part(k,crowd[i],rest)
+
+func present_part(k:int,part:String,buf:PackedFloat32Array)->void:
+ if buf.is_empty():return
+ if not squads.has(part):ensure_part(self,k,part)
+ upload(squads[part],buf)
+
 func animate(back:float)->void:
+ signs.animate(back,get_process_delta_time())
+ if quake>0. or cam.h_offset!=0.:sway()
  if curses:curses.present(current,back)
  field.flow(self,maxf(0.,current.step-back)*.05)
  halls.animate(maxf(0.,current.step-back)*.05)
+ works.animate(maxf(0.,current.step-back)*.05,get_process_delta_time())
+ impacts.animate(maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
  loot.animate(current.step-back)
  visual.present(current,back)
+ water.present(back,get_process_delta_time())
+ forge.present(back,get_process_delta_time())
+ horde.present(back,get_process_delta_time())
  if banners.visible:banners.material_override.set_shader_parameter("rewind",Vector2(back,(current.step-back)*.05))
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
+ for node in fx:node.material_override.set_shader_parameter("backtime",back)
+ watch.shine(back)
 
 func load_land(meta)->void:
+ works.clear()
+ impacts.clear()
  var tag:int=-1 if meta==null else int(meta.key)*8+int(meta.sky)*2+int(meta.fog)
  if tag==active_land:
   reset_trees()
@@ -201,13 +327,19 @@ func load_land(meta)->void:
  span=192 if meta==null else int(meta.n)
  height_side=320 if meta==null else span
  world_h=sim.heights()
+ water.land()
+ forge.land()
+ horde.land()
  visual.height_field.set_image(Image.create_from_data(height_side+1,height_side+1,false,Image.FORMAT_RF,world_h.to_byte_array()))
+ signs.ground_changed()
+ floats.clear()
  cut.clear()
  loot.last=-1
  watch.amount=-1.
  field=Field.new()
  add_child(field)
  field.setup(self,meta)
+ Prefs.land()
 
 func daylight(latest:Dictionary)->void:
  field.reveal(self,latest.vision)
@@ -233,68 +365,19 @@ func tiny_map()->void:
  if minimap.get_width()!=span:minimap.set_image(img)
  else:minimap.update(img)
 
-func plan(k:int,tier:=0)->Array:
+# Both detail levels and the finish of a building as it is laid out.
+func plan(k:int)->Array:
  var d:Dictionary=rules.buildings[k]
- var key:String=d.key
- if tier>0 and k in [Ids.site("house"),Ids.site("catapult")]:key+="2"
- var cached:String=d.uid+"|"+key
- if blueprints.has(cached):return blueprints[cached]
- var mat:=StandardMaterial3D.new()
- mat.albedo_texture=mod_image(self,d.texture) if d.has("texture") else picture(key)
- mat.roughness_texture=tex(key+"MetallicRoughness-1")
- mat.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
- mat.metallic_texture=mat.roughness_texture
- mat.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE
- mat.metallic=.75
- mat.normal_enabled=true
- mat.normal_texture=tex(key+"Normal-2")
- var ratio:float=d.height/meshes[key].max[1] if d.key==key else 1.
- var pair:=[mesh_for(key),mesh_for(key+"-far"),mat,ratio]
- blueprints[cached]=pair
- return pair
-
-func buildings(list:Array)->void:
- var live:={}
- for b in list:
-  var v:=plan(b.k,b.tier)
-  if not sites.has(b.id):
-   var node:=MeshInstance3D.new()
-   add_child(node)
-   sites[b.id]=node
-  live[b.id]=true
-  var place:MeshInstance3D=sites[b.id]
-  place.mesh=v[int(zoom>60.)]
-  if int(b.k) in Ids.halls:halls.attach(place,v[2],b)
-  else:
-   halls.release(place)
-   place.material_override=v[2]
-  place.position=Vector3(b.x,b.y,b.z)
-  var height:=1.
-  if b.tier and b.k==Ids.site("tower"):height=rules.designs[b.k][b.tier-1].height/rules.buildings[b.k].height
-  place.rotation.y=PI*.5 if b.vertical else 0.
-  place.scale=Vector3(1.,height*(.19+.81*b.progress),1.)*v[3]
- for id in sites.keys():
-  if not live.has(id):
-   halls.release(sites[id])
-   sites[id].queue_free()
-   sites.erase(id)
-
-func preview(k:int,p:Vector2,valid:bool,vertical:=false)->void:
- ghost.visible=k>=0
- if k<0:return
- var v:=plan(k)
- ghost.mesh=v[0]
- ghost.rotation.y=PI*.5 if vertical else 0.
- ghost.scale=Vector3.ONE*v[3]
- ghost.position=Vector3(p.x,elevation(p)+.06,p.y)
- ghost_ink.albedo_color=Color("#5af6b79f") if valid else Color("#fc533a99")
+ var part:Dictionary=works.forms.form("ballistaFull" if d.model=="ballista" else d.model,works.source_of(k))[0]
+ return [part.near,part.far,part.skin,1.]
 
 func silence()->void:
  voices.stop()
+ scape.stop()
  for player in sound.values():player.stop()
 
 func play(key:String)->void:
- if muted:return
+ if muted or scape.covers(key):return
  var now:=Time.get_ticks_msec()
  if now-last_sound[key]>130 and not sound[key].playing:
   last_sound[key]=now

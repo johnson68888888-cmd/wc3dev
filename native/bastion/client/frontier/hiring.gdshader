@@ -54,6 +54,7 @@ void vertex(){
 }
 void fragment(){
  vec3 c=texture(paint,UV).rgb;
+ c*=clamp(UV2.x*.78+.48,.48,1.13);
  vec3 layers=texture(orm,UV).rgb;
  ALBEDO=c;
  METALLIC=layers.b*.75;

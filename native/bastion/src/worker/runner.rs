@@ -11,6 +11,7 @@ fn open(s: &mut Session, start: Launch) -> Result<String, &'static str> {
                 g.encounter(r, crate::kinds::UnitKind::at(hero), crate::wild::Aspect::from_menu(opponent))
             }
         }
+        Launch::Lab(show) => g.exhibit(r, show)?,
         Launch::Map(lobby) => lobby.open(g, r)?,
         Launch::Siege { style, tier } => {
             g.open_siege(r, style, tier)?;
@@ -108,6 +109,13 @@ pub(super) fn run(mut s: Session, rx: Receiver<Input>, out: &Sender<Output>) {
                 delta.credits += n;
                 delta.changed = true;
                 delta.cost += begin.elapsed().as_micros() as u64
+            }
+            Input::Adopt(rules) => s.rules = rules,
+            Input::Style(style) => {
+                s.view.style = style;
+                // Show it at once, also while the battle is paused.
+                delta.changed |= !s.game.s.sites.is_empty();
+                delta.recheck = true
             }
             Input::Profile(on) => {
                 s.profile(on);

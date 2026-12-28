@@ -122,6 +122,11 @@ pub struct Body {
     pub winter: u32,
     #[serde(default)]
     pub ash: bool,
+    /// Who struck last and what the hero dealt in this step, for the end screen.
+    #[serde(skip)]
+    pub cause: crate::seats::Cause,
+    #[serde(skip)]
+    pub hurt: f32,
 }
 impl Body {
     pub fn heal(&mut self, n: f32) {
@@ -221,6 +226,16 @@ pub struct State {
     pub acting: SeatId,
     #[serde(default)]
     pub wilderness: Vec<crate::wild::Ancient>,
+    #[serde(default, skip_serializing_if = "crate::deeds::House::fresh")]
+    pub house: crate::deeds::House,
+    #[serde(default, skip_serializing_if = "crate::deeds::sky::War::fresh")]
+    pub war_of_forge: crate::deeds::sky::War,
+    #[serde(default, skip_serializing_if = "crate::deeds::arcane::Realm::fresh")]
+    pub realm: crate::deeds::arcane::Realm,
+    #[serde(default, skip_serializing_if = "crate::deeds::doom::Doom::fresh")]
+    pub doom: crate::deeds::doom::Doom,
+    #[serde(default, skip_serializing_if = "crate::deeds::horde::Band::fresh")]
+    pub band: crate::deeds::horde::Band,
     #[serde(default)]
     pub tactics: crate::tactics::Tactics,
     #[serde(default)]
@@ -269,7 +284,7 @@ impl State {
         let hp = if d.veteran(k) {
             math::round(d.hp * self.seats[seat].tech.boost.hp)
         } else {
-            d.hp * (1. + growth * r.wave.hp_per_wave)
+            d.hp * (1. + growth * self.wave_growth(r).0)
         };
         let hp = if d.scales_with_waves { hp * r.preset.zombie_hp } else { hp };
         let id = self.next();

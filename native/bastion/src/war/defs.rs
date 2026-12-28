@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Council {
-    pub forms: [Form; 5],
+    pub forms: [Form; 7],
     pub lineup: Vec<UnitKind>,
     pub drill: [Start; 5],
     pub hard: Hard,
@@ -62,7 +62,11 @@ pub struct Taste {
 }
 #[derive(Deserialize)]
 pub struct Clip {
+    pub key: crate::deeds::doom::Stunt,
     pub seconds: f32,
+    /// Where its poses begin in the baked body, and how many there are.
+    pub start: u32,
+    pub frames: u32,
     #[serde(default)]
     pub wait: f32,
     pub hits: Vec<f32>,

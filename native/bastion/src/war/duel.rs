@@ -20,6 +20,7 @@ impl Body {
 }
 impl Sim {
     pub fn calamities(&mut self, r: &Rules) {
+        self.run_doom(r);
         if self.s.war.actors.is_empty() && self.s.war.rites.is_empty() {
             return;
         }
@@ -50,6 +51,7 @@ impl Sim {
         let t = self.s.step;
         let c = &r.war.forms[a.form].clips;
         self.s.war.rites.retain(|e| e.form != a.form || t - e.start >= step(c[e.clip].hits[0]));
+        self.call_off(a.id);
         a.clip = DEATH;
         a.hp = 0.;
         a.start = t;
@@ -65,7 +67,9 @@ impl Sim {
         a.prev = u.pos;
         a.old_yaw = a.yaw;
         a.hurt = u.hit;
-        u.hide = r.war.bond.hide * n.saturating_sub(1) as f32;
+        // Below the ground nothing reaches it.
+        let below = self.s.buried(r, a);
+        u.hide = if below { 1. } else { r.war.bond.hide * n.saturating_sub(1) as f32 };
         if u.burn > 0 {
             u.burn -= 1;
             if u.burn.is_multiple_of(ticks(r.burn.tick)) {
@@ -81,9 +85,19 @@ impl Sim {
         if t.saturating_sub(u.hit) > step(r.war.hard.calm) {
             u.heal(u.max * r.war.hard.mends * DT)
         }
+        let spent = self.tires(a, u.hp);
         a.hp = u.hp;
         let elapsed = t - a.start;
         let clip = &f.clips[a.clip];
+        if told(a.form, a.clip) {
+            let over = self.play_doom(r, a, &mut u, n);
+            if over || elapsed < step(clip.seconds) {
+                a.last = u.pos;
+                u.yaw = a.yaw;
+                self.s.units[i] = u;
+                return;
+            }
+        }
         if a.clip >= ULT && elapsed < step(clip.seconds) {
             if elapsed < step(clip.hits[0]) && a.form != SUNDER {
                 self.pivot(f, a);
@@ -103,7 +117,9 @@ impl Sim {
                 a.clip = IDLE;
                 a.start = t;
             }
-            if t >= a.ready {
+            if spent {
+                self.waken(r, a)
+            } else if t >= a.ready {
                 self.decide(r, a, &mut u, n);
             }
         }

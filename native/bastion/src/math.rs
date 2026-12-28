@@ -4,6 +4,16 @@ pub use libm::{
     asinf as asin, atan2f as atan2, ceilf as ceil, cosf as cos, expf as exp, floorf as floor, hypotf as hypot, powf,
     roundf as round, sincosf as sin_cos, sinf as sin, sqrtf as sqrt, tanf as tan,
 };
+/// The same in double precision, for drawing up the land.
+pub mod double {
+    pub use libm::{ceil, cos, floor, pow, sin, sqrt};
+    pub fn square(x: f64) -> f64 {
+        x * x
+    }
+    pub fn fract(x: f64) -> f64 {
+        x - libm::trunc(x)
+    }
+}
 #[inline]
 pub fn sign(x: f32) -> f32 {
     if x.is_nan() { x } else { libm::copysignf(1., x) }

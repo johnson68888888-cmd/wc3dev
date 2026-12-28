@@ -12,6 +12,17 @@ func picture(key:String)->Texture2D:
  if not surfaces.has(key):surfaces[key]=super.picture(key)
  return surfaces[key]
 
+# Decode many pictures at once on the worker pool. The textures themselves are made here, on the main thread.
+func prefetch(keys:Array)->void:
+ var wanted:=keys.filter(func(k):return not surfaces.has(k))
+ var images:=[]
+ images.resize(wanted.size())
+ if wanted.is_empty():return
+ var job:=WorkerThreadPool.add_group_task(func(i:int):
+  images[i]=unpack(folder+wanted[i]),wanted.size(),-1,true)
+ WorkerThreadPool.wait_for_group_task_completion(job)
+ for i in wanted.size():surfaces[wanted[i]]=ImageTexture.create_from_image(images[i])
+
 func tex(key:String)->Texture2D:
  var img:=Image.load_from_file(folder+key+".webp")
  img.generate_mipmaps()
@@ -45,8 +56,11 @@ func ensure_part(host,k:int,batch_id:String)->void:
  if squads.has(batch_id):return
  var part:=batch_id.get_slice("|",1)
  var d:Dictionary=rules.units[k]
- var color:=Vector3(1.34,1.48,1.65) if d.tone=="steel" else Vector3(1.,1.05,.91)
+ var whole:=part.trim_suffix("-mass").trim_suffix("-horizon")
+ var own:bool=meshes[whole].get("skin",{}).has("relief")
+ var color:=Vector3.ONE if own else Vector3(.84,.9,1.) if d.tone=="steel" else Vector3(1.,1.05,.91)
  var ink:=material_for(part,false,color)
+ if meshes[part].get("loose",false):ink.set_shader_parameter("loose",true)
  if meshes[part].get("palette",false):
   if not vertex_paint:
    vertex_paint=Shader.new()
@@ -54,10 +68,7 @@ func ensure_part(host,k:int,batch_id:String)->void:
    src=src.replace("void vertex(){","void vertex(){\n dye=textureLod(paint,UV,0.).rgb;")
    vertex_paint.code=src.replace("texture(paint,UV).rgb","dye")
   ink.shader=vertex_paint
- if meshes[part].has("glow"):
-  ink.set_shader_parameter("glow_mask",tex(part+"Emissive-0"))
-  ink.set_shader_parameter("surface_map",tex(part+"MetallicRoughness-3"))
-  ink.set_shader_parameter("glow_power",meshes[part].glow)
+ dress(ink,whole)
  if d.has("texture"):ink.set_shader_parameter("paint",mod_image(host,d.texture))
  if not pieces.has(part):pieces[part]=mesh_for(part)
  squads[batch_id]=host.batch(pieces[part],ink,true)

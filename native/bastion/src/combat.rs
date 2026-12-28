@@ -47,10 +47,11 @@ impl Sim {
             self.s.emit(Event::Explosion(m.dst));
         } else if let Some(&i) = self.near.index_of(&m.id)
             && self.s.enemy(self.s.units[i].seat)
-            && (m.kind == Projectile::Snipe && self.s.seats[self.s.acting].tech.active(crate::research::PIERCE)
-                || self.s.streams.combat.unit() >= r.units[self.s.units[i].k].evade)
         {
-            if m.kind.hero() {
+            let sure = m.kind == Projectile::Snipe && self.s.seats[self.s.acting].tech.active(crate::research::PIERCE);
+            if !sure && self.s.streams.combat.unit() < r.units[self.s.units[i].k].evade {
+                self.s.emit(Event::Evaded(self.s.units[i].pos));
+            } else if m.kind.hero() {
                 self.hero_hit(r, i, m)
             } else {
                 credit = u32::from(self.s.seats[self.s.acting].tech.munition(
@@ -144,6 +145,9 @@ impl Sim {
             self.s.shots.push(m);
             self.alert(r, src, d.noise);
             self.s.emit(Event::Shot(kind));
+            if kind == Projectile::Snipe {
+                self.s.emit(Event::Ray(src, dst))
+            }
         }
     }
     pub fn weapons(&mut self, r: &Rules) {
@@ -165,7 +169,8 @@ impl Sim {
             }
             let stats = self.stats(r, &u);
             if u.hp < u.max {
-                self.s.units[i].heal(stats.regen * DT)
+                let rest = self.rest(r, &u);
+                self.s.units[i].heal((stats.regen + rest) * DT)
             }
             if u.condition.casting > t
                 || u.hero()
@@ -174,6 +179,7 @@ impl Sim {
                 continue;
             }
             if r.units[u.k].skill == crate::rules::Skill::Heal
+                && !self.s.band.hushed(u.id, t)
                 && (self.s.step + u.id).is_multiple_of(ticks(r.ministry.interval))
             {
                 self.heal(r, u.pos)
@@ -210,6 +216,8 @@ impl Sim {
             {
                 let amount = if u.hero() { m.hero_factor * m.amount } else { m.amount };
                 u.heal(amount);
+                let p = u.pos;
+                self.s.emit(Event::Mended(p));
             }
             true
         });
@@ -224,6 +232,8 @@ impl Sim {
         if u.target_site {
             if let Some(j) = self.s.sites.iter().position(|b| b.id == u.victim && self.s.teams.hostile(u.seat, b.seat))
             {
+                let edge = self.s.sites[j].edge(r, u.pos);
+                let logs = self.rammed(r, u, Some(j), edge);
                 let take = self.s.fort_factor(r, self.s.sites[j].seat);
                 let b = &mut self.s.sites[j];
                 let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
@@ -231,7 +241,7 @@ impl Sim {
                     self.s.step,
                     factor
                         * take
-                        * r.damage(spec.bdmg * rage, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.),
+                        * r.damage(spec.bdmg * rage * logs, spec.attack, self.s.seats[b.seat].tech.design(r, b.k), 0.),
                     &mut self.s.events,
                 );
             }
@@ -243,8 +253,11 @@ impl Sim {
             if !self.s.teams.hostile(u.seat, target.seat)
                 || !target.alive()
                 || u.pos.dist2(target.pos) > math::square(reach + 0.8)
-                || self.s.streams.combat.unit() < stats.evade
             {
+                return;
+            }
+            if self.s.streams.combat.unit() < stats.evade {
+                self.s.emit(Event::Evaded(target.pos));
                 return;
             }
             let factor = if target.hero() { self.as_seat(target.seat, |g| g.hero_defend(r, u)) } else { 1. };
@@ -252,7 +265,7 @@ impl Sim {
                 * self.s.guard_factor(r, &target)
                 * if u.camp > 0 { u.power } else { rage }
                 * factor
-                * (1. + u.growth * r.wave.dmg_per_wave);
+                * (1. + u.growth * self.s.wave_growth(r).1);
             self.s.units[i].credit = Some(u.seat);
             self.s.units[i].damage(
                 self.s.step,
@@ -260,6 +273,7 @@ impl Sim {
                 &mut self.s.events,
             );
             self.s.units[i].hit = self.s.step;
+            self.rammed(r, u, None, target.pos);
         }
         self.s.emit(Event::Melee);
     }

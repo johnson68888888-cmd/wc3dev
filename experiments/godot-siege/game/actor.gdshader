@@ -1,4 +1,4 @@
-// Two rows per vertex pose, one position and one normal. MultiMesh data carries the clip and interpolation delta.
+// One texel per vertex pose: the position, and the normal folded into the bits of the fourth half float. MultiMesh data carries the clip and interpolation delta.
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
@@ -6,53 +6,131 @@ uniform sampler2D poses : filter_nearest, repeat_disable;
 uniform int rows;
 uniform int width;
 uniform bool single=false;
+// Clips past the common four have lengths of their own.
+uniform bool loose=false;
 uniform vec3 tint=vec3(1.);
 uniform sampler2D glow_mask : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D surface_map : filter_linear_mipmap_anisotropic;
 uniform float glow_power=0.0;
+uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic;
+// The model brings its own finish: roughness scale, what metal takes from it, the least there is, metal scale.
+uniform bool finished=false;
+uniform bool relief=false;
+uniform vec4 finish=vec4(1.,0.,.05,1.);
+// Stones, veins and melt found by colour in the painting (native/bastion/tools/skins.mjs).
+uniform vec4 shine_by=vec4(0.);
+uniform vec4 shine_edge=vec4(1.,2.,1.,2.);
+uniform vec3 shine_gate=vec3(0.);
+uniform vec4 shine_hue=vec4(0.);
+uniform vec2 shine_light=vec2(0.);
+global uniform float dusk;
 uniform float pose=0.0;
 uniform float backtime=0.0;
 varying float hit;
 varying float little;
 varying float status;
-vec3 frame(int i,int slot,int row){
- return texelFetch(poses,ivec2(i%width, i/width + (2*slot+row)*rows),0).rgb;
+varying vec3 local;
+float speck(vec3 p){
+ vec3 i=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ vec4 n=i.x+i.y*57.+i.z*113.+vec4(0.,57.,113.,170.);
+ vec4 a=mix(fract(sin(n)*43758.5),fract(sin(n+1.)*43758.5),f.x);
+ return mix(mix(a.x,a.y,f.y),mix(a.z,a.w,f.y),f.z);
+}
+vec4 frame(int i,int slot){
+ return texelFetch(poses,ivec2(i%width, i/width + slot*rows),0);
+}
+vec3 unfold(float w){
+ uint bits=packHalf2x16(vec2(w,0.))&65535u;
+ uint code=(bits&32767u)-1024u+(bits>>15u)*30720u;
+ vec2 e=vec2(float(code/247u),float(code%247u))/123.-1.;
+ vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));
+ float t=max(-n.z,0.);
+ n.xy-=t*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);
+ return normalize(n);
 }
 void vertex(){
+ float encoded=single?0.:INSTANCE_CUSTOM.w;
+ // Frames the clip moved in the last step, in sixteenths. Limbs glide between two steps just as the body does.
+ float pace=floor(encoded/512.);
+ encoded-=pace*512.;
+ // From 64 on the clip ran backwards.
+ if(pace>=64.)pace=64.-pace;
  float key = single ? pose : INSTANCE_CUSTOM.x;
+ if(!single){
+  float first=floor(key/20.)*20.;
+  float past=key-pace*.0625*backtime;
+  key=past>=first||loose&&key>=80.?past:(first==0.||first==60.?past+19.:first);
+ }
  int f = int(key);
  float t=fract(key);
  int nf=t>0.001?f+1:f;
- VERTEX=mix(frame(VERTEX_ID,f,0),frame(VERTEX_ID,nf,0),t);
- NORMAL=normalize(mix(frame(VERTEX_ID,f,1),frame(VERTEX_ID,nf,1),t));
+ vec4 here=frame(VERTEX_ID,f);
+ vec4 next=nf==f?here:frame(VERTEX_ID,nf);
+ VERTEX=mix(here.xyz,next.xyz,t);
+ NORMAL=normalize(mix(unfold(here.w),unfold(next.w),t));
+ local=VERTEX;
  if(!single){
   vec3 delta=vec3(INSTANCE_CUSTOM.y,0.,INSTANCE_CUSTOM.z);
   VERTEX+=transpose(mat3(MODEL_MATRIX))*delta*backtime/max(.001,dot(MODEL_MATRIX[0].xyz,MODEL_MATRIX[0].xyz));
+  // A body that leaps or digs carries its climb of the last step beside its scale.
+  float climb=MODEL_MATRIX[0][1];
+  if(climb!=0.)VERTEX.y+=climb*(backtime-VERTEX.x)/MODEL_MATRIX[1][1];
  }
- float encoded=single?0.:INSTANCE_CUSTOM.w;
+ // A list cut to the camera carries each soldier's own number. A full list keeps its order.
+ float slot=floor(encoded/16.);
+ encoded-=slot*16.;
+ if(slot<.5)slot=float(1+INSTANCE_ID%16);
  status=floor(encoded*.5);
  hit=encoded-2.*status;
- little=single?1.:mix(.78,1.15,fract(float(INSTANCE_ID)*.618));
+ little=single?1.:mix(.78,1.15,fract(slot*.618));
+}
+// The mesh carries no tangents. The painted relief follows the screen derivatives of the posed surface.
+vec3 embossed(vec3 n,vec3 at,vec2 uv,vec3 bump){
+ vec3 px=dFdx(at),py=dFdy(at);
+ vec2 ux=dFdx(uv),uy=dFdy(uv);
+ float area=ux.x*uy.y-ux.y*uy.x;
+ vec3 side=(px*uy.y-py*ux.y)*sign(area);
+ side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
+ vec3 across=cross(n,side)*sign(area)*sign(dot(cross(px,py),n));
+ bump=bump*2.-1.;
+ bump.z=sqrt(max(0.,1.-dot(bump.xy,bump.xy)));
+ return normalize(side*bump.x+across*bump.y+n*bump.z);
 }
 void fragment(){
- vec3 p=texture(paint,UV).rgb*tint*little;
+ vec3 own=texture(paint,UV).rgb;
+ float stone=0.;
+ if(shine_light.x>0.){
+  vec3 gate=own*shine_gate;
+  stone=smoothstep(shine_edge.x,shine_edge.y,dot(own,shine_by.xyz)+max(own.g,own.b)*shine_by.w)
+   *smoothstep(shine_edge.z,shine_edge.w,max(gate.r,max(gate.g,gate.b)));
+ }
+ vec3 p=(shine_hue.w==1.?mix(own,shine_hue.rgb*own.b*.5,stone):own)*tint*(relief?1.:little);
  ALBEDO=p;
  ROUGHNESS=.69;
  METALLIC=.13;
- EMISSION=p*(single?.12:.06)+vec3(.26,.09,.03)*hit;
- if(glow_power>0.){
+ EMISSION=p*(single?.12:0.)+vec3(.13,.028,.014)*hit;
+ if(finished){
   vec3 surface=texture(surface_map,UV).rgb;
-  ROUGHNESS=max(.22,surface.g);
-  METALLIC=surface.b;
-  EMISSION+=texture(glow_mask,UV).rgb*glow_power;
+  ROUGHNESS=clamp(surface.g*finish.x*(1.-finish.y*smoothstep(.12,.9,surface.b)),finish.z,1.);
+  METALLIC=surface.b*finish.w;
+  if(relief)NORMAL=embossed(normalize(NORMAL),VERTEX,UV,texture(bumps,UV).xyz);
+  vec3 light=shine_hue.w==2.?shine_hue.rgb:(shine_hue.w==1.?shine_hue.rgb*own.b:own);
+  EMISSION+=light*stone*(shine_light.x+shine_light.y*dusk);
  }
+ if(glow_power>0.)EMISSION+=texture(glow_mask,UV).rgb*glow_power;
  if(status>.5){
-  float rim=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),2.);
+  float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.);
   if(status<2.5){
    ALBEDO=mix(p,p*.62+vec3(.04,.19,.31),status*.38);
    EMISSION+=vec3(.03,.24,.44)*(.16+rim)*status;
   }else if(status<3.5){
-   EMISSION+=vec3(.65,.115,.008)*(.15+rim);
+   // Charred cloth keeps its texture. Embers crawl through the seams from the ground up.
+   float n=speck(local*vec3(5.3,6.1,5.3))*.6+speck(local*vec3(15.,17.,15.))*.4;
+   float seam=smoothstep(.53,.74,n);
+   float low=1.-smoothstep(.2,1.9,local.y);
+   ALBEDO=p*mix(.78,.26,smoothstep(.36,.62,n));
+   EMISSION=p*.03+vec3(1.7,.36,.04)*seam*(.2+.7*low)+vec3(.5,.09,.01)*rim*.35;
   }else{
    ALBEDO*=vec3(.47,.79,1.21);
    EMISSION+=vec3(.045,.38,.74)*rim;

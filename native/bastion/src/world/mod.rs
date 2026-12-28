@@ -2,17 +2,21 @@
 use crate::math;
 use crate::{game::Sim, model::*};
 pub mod defs;
+pub mod forge;
 mod picture;
 pub mod spawn;
 mod start;
 pub mod vision;
 use defs::*;
+/// The key of a battlefield laid out from the player's own seed and options.
+pub const CUSTOM: &str = "core:custom";
 pub const ARENA: usize = 192;
 pub const LAKE: u8 = 3;
 pub const CLIFF: u8 = 4;
 pub const BROAD: u8 = 1;
 pub const RESERVED: u8 = 2;
 pub const FOUND: u8 = 4;
+#[derive(Clone)]
 pub struct Board {
     pub key: usize,
     pub n: usize,
@@ -20,10 +24,15 @@ pub struct Board {
     pub corner: Vec<f32>,
     pub trees: Vec<P>,
     pub art: Vec<f32>,
+    /// Per cell: 0, or the row in `layer.domains` + 1, with `RIM` on the border.
+    zones: Vec<u8>,
 }
 impl Board {
     pub fn load(data: &std::path::Path, r: &Rules, key: usize) -> Option<Self> {
         let d = r.maps.get(key)?;
+        if let Some(land) = &d.made {
+            return Some(land.board.clone());
+        }
         if !d.id.chars().all(|c| c.is_ascii_lowercase() || c == '_')
             || !matches!(d.n, 144 | 192 | 256 | 320 | 384 | 512)
         {
@@ -49,7 +58,7 @@ impl Board {
         if trees.iter().any(|p| !p.in_grid(n)) {
             return None;
         }
-        let out = Board { key, n, tiles, corner, trees, art };
+        let out = Board { key, n, tiles, corner, trees, art, zones: picture::zones(&d.layer.domains, n) };
         (out.found(d.home) && d.starts.iter().all(|&p| out.found(p))).then_some(out)
     }
     pub fn tile(&self, p: P) -> [u8; 4] {
