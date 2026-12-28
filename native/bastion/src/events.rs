@@ -187,6 +187,10 @@ impl State {
 impl Body {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) -> f32 {
         let amount = if crate::war::lord(self.k) { amount } else { amount * (1. - self.hide) };
+        if self.condition.screen > t {
+            self.condition.screened += amount;
+            return 0.;
+        }
         let amount = if self.condition.cover > t {
             self.condition.held += amount * crate::deeds::arcane::HOLDS;
             amount * (1. - crate::deeds::arcane::HOLDS)
@@ -213,6 +217,10 @@ impl Body {
 }
 impl Site {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) {
+        if self.screen > t {
+            self.screened += amount;
+            return;
+        }
         let amount = if self.cover > t {
             self.held += amount * crate::deeds::arcane::HOLDS;
             amount * (1. - crate::deeds::arcane::HOLDS)

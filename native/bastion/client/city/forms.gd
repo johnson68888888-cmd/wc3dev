@@ -15,6 +15,7 @@ func prepare(world)->void:
  host=world
  table=world.read_json("works")
  table.merge(world.read_json("spires"))
+ table.merge(world.read_json("mechs"))
  glass.shader=OUTLINE
 
 func shape(row:Dictionary)->Array:
@@ -53,14 +54,17 @@ func stone(row:Dictionary,rising:bool)->ShaderMaterial:
  ink.set_shader_parameter("paint",host.picture(row.paint))
  ink.set_shader_parameter("relief",host.picture(row.paint+"-n"))
  ink.set_shader_parameter("orm",host.picture(row.paint+"-orm"))
- ink.set_shader_parameter("warm",row.spire.warm)
- ink.set_shader_parameter("hinge",row.spire.hinge)
+ if row.has("mech"):ink.set_shader_parameter("sky",true)
+ else:
+  ink.set_shader_parameter("warm",row.spire.warm)
+  ink.set_shader_parameter("hinge",row.spire.hinge)
  skins[id]=ink
  return ink
 
 # A tower with its loose part as one mesh, for the ghost that is carried to its place.
 var ghosts:={}
 func whole(key:String)->Array:
+ if not ghosts.has(key) and key.begins_with("mech-"):ghosts[key]=assembled(key)
  if not ghosts.has(key):
   var row:Dictionary=table[key][0]
   var st:=SurfaceTool.new()
@@ -78,11 +82,36 @@ func whole(key:String)->Array:
   ghosts[key]=mesh
  return [ghosts[key],ghosts[key],null,1.]
 
+# How the wings of the dragon's cannon lie before it wakes.
+const FOLDED={"mech-T10":{"wingR":Vector3(-.171,-.95,0.),"wingL":Vector3(.171,.95,0.),"finR":Vector3(.25,-.9975,0.),"finL":Vector3(-.25,.9975,0.)}}
+# Every part of a machine where it hangs from the one before it.
+func hung(key:String)->Array:
+ var out:=[]
+ for row in table[key]:
+  var m:Dictionary=row.mech
+  var turn:Vector3=FOLDED.get(key,{}).get(m.name,Vector3.ZERO)
+  out.append({"up":int(m.up),"at":Vector3(m.at[0],m.at[1],m.at[2]),"turn":turn})
+ return out
+
+func assembled(key:String)->Mesh:
+ var st:=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var places:=[]
+ var joints:=hung(key)
+ for i in joints.size():
+  var j:Dictionary=joints[i]
+  var own:=Transform3D(Basis.from_euler(j.turn,EULER_ORDER_XYZ),j.at)
+  places.append(own if j.up<0 else places[j.up]*own)
+  st.append_from(shape(table[key][i])[1],0,places[i])
+ var mesh:=st.commit()
+ mesh.surface_set_material(0,skin(table[key][0],"",false))
+ return mesh
+
 func seat(row:Dictionary)->Vector3:
  return Vector3(row.spire.seat[0],row.spire.seat[1],row.spire.seat[2])
 
 func skin(row:Dictionary,source:String,rising:bool)->ShaderMaterial:
- if row.has("spire"):return stone(row,rising)
+ if row.has("spire") or row.has("mech"):return stone(row,rising)
  var t:Dictionary=row.traits
  var id:="%s|%s|%d|%d|%d|%s"%[row.paint,source,t.finish,t.rank,t.active,rising]
  if skins.has(id):return skins[id]

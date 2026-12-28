@@ -380,7 +380,7 @@ func tiny_map()->void:
 # Both detail levels and the finish of a building as it is laid out.
 func plan(k:int)->Array:
  var d:Dictionary=rules.buildings[k]
- if d.model.begins_with("spire-"):return works.forms.whole(d.model)
+ if d.model.begins_with("spire-") or d.model.begins_with("mech-"):return works.forms.whole(d.model)
  var part:Dictionary=works.forms.form("ballistaFull" if d.model=="ballista" else d.model,works.source_of(k))[0]
  return [part.near,part.far,part.skin,1.]
 

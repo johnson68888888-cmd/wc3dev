@@ -2,6 +2,9 @@
 extends "res://ui/parts.gd"
 const Scenery=preload("res://frontier/scenery.gd")
 const House=preload("res://colony/house.gd")
+const Still=preload("res://lab/still.gd")
+# The town of the endless plains beside whose woods the glade is looked for.
+const HOME=Vector2(76.5,-65.5)
 # Where the towers of the camp aim, one shot after another, as a share of their reach and an angle.
 const TARGETS=[[.55,.5],[.62,-.45],[.5,.1]]
 const LEFT=176.
@@ -47,6 +50,8 @@ func site_plan()->Dictionary:
 # What the core is asked to stage.
 func request()->Dictionary:
  var d:=seen()
+ if d.has("glade"):return {"mode":"map","key":5,"p":[HOME.x,HOME.y],"level":1.,"fog":false,"sky":0,"waves":true,
+  "split":false,"rivals":false,"towns":[{"human":true,"team":1,"color":[60,120,220],"level":1,"start":0}]}
  var out:={"mode":"lab","play":play if d.has("unit") or play=="build" else "idle","slot":slot,
   "level":level,"live":live,"night":night,"life":.22 if worn else 1.}
  for k in catalog.units.size() if d.has("unit") else 0:
@@ -109,6 +114,12 @@ func monument()->void:
  if stand:
   stand.queue_free()
   stand=null
+ if seen().has("still"):
+  stand=Still.new()
+  game.world.add_child(stand)
+  stand.raise(game.world,seen().still)
+  toil()
+  return
  if seen().has("colony"):
   stand=House.new()
   game.world.add_child(stand)
@@ -133,6 +144,7 @@ func monument()->void:
 # What a building of the camp can be told to do.
 func chores()->Array:
  var id:String=seen().get("colony","")
+ if seen().get("still","")=="yak":return [["idle","站立"],["work","行走"]]
  if id=="D02":return [["idle","关门"],["work","开门"]]
  if id in ["D03","D04","D05"]:return [["idle","待命"],["work","攻击"]]
  return [["idle","待机"],["work","生产"]] if id.length()==3 and id[1].is_valid_int() and id[0]!="D" else []
@@ -155,6 +167,7 @@ func stature()->float:
  var d:=seen()
  if d.has("unit"):return unit().height*float(unit().scale[0])
  if d.has("site"):return site_plan().height
+ if d.has("still"):return 3.8 if d.still=="yak" else 1.7
  return maxf(bounds().size.y,bounds().size.x*.62) if stand else 4.5
 
 func bounds()->AABB:
@@ -166,19 +179,23 @@ func bounds()->AABB:
 
 # Blows are seen from the side, with the fighter and its targets in the picture.
 func look()->void:
+ if seen().has("glade"):
+  game.world.stand(game.world.field.extras.glade(HOME),15.,.56,.1)
+  game.world.camera_update()
+  return
  if seen().has("effect"):
   skills.look()
   return
  var h:=stature()
  # The towers of the court work by themselves.
- var spire:bool=seen().has("site") and site_plan().model.begins_with("spire-")
+ var spire:bool=seen().has("site") and (site_plan().model.begins_with("spire-") or site_plan().model.begins_with("mech-"))
  var duel:bool=play in ["attack","cast"] or spire
  var gap:=reach() if duel else 0.
  if seen().has("colony") and stand.row.has("shot") and play=="work":gap=stand.row.shot.range*.55
  var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7)+(2. if seen().has("unit") or stand and seen().has("colony") and not stand.good.is_empty() else 4.5),2.6,95.)
  var ahead:=gap*.45-h*.12
  # A dome is seen from outside.
- if spire and site_plan().uid=="core:arcane-barrier":far=48.
+ if spire and site_plan().uid in ["core:arcane-barrier","core:aegis-spire"]:far=48.
  # The greatest fill far more ground than they stand on.
  if duel and h>7.:
   far=maxf(far,minf(h*4.2,60.))

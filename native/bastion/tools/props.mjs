@@ -5,6 +5,8 @@ import * as T from 'three';
 import { fine, geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
 import { ARCANE } from '../../../games/bastion3d/src/data/arcane-lab.ts';
 import { CANYON_MODELS } from '../../../games/bastion3d/src/data/canyon-lab.ts';
+import { DOMAIN_DRESS, DRESS_LOOK, DRESS_ROOM, DRESSING } from '../../../games/bastion3d/src/data/domain-dress.ts';
+import { DOMAIN } from '../../../games/bastion3d/src/data/domains.ts';
 import { LAB_ROWS } from '../../../games/bastion3d/src/data/model-lab.ts';
 import { THORNWOOD_MODELS } from '../../../games/bastion3d/src/data/thornwood-lab.ts';
 import { ARMS } from '../../../games/bastion3d/src/data/tide-lab.ts';
@@ -16,6 +18,7 @@ const DST = 'native/bastion/out/data/';
 const NONE = 0;
 /** What shines in a painting (client/lab/prop.gdshader): cold stones, embers, or the red inlay of the camps. */
 const [COLD, WARM, INLAY] = [1, 2, 3];
+const LAMPS = { ember: 4, pale: 5, violet: 6 };
 const point = new T.Vector3();
 const folder = (key, all) => Object.keys(all).find((f) => all[f].includes(key));
 const FOLDERS = {
@@ -111,6 +114,26 @@ await show(
   CAMPS.flatMap((c, i) => camp(c, (i - 1) * 7)),
 );
 
+/** What dresses each domain, side by side, and how it is lit in a match (client/frontier/dressing.gd). */
+for (const [id, plan] of Object.entries(DOMAIN_DRESS)) {
+  let x = 0;
+  const row = [...new Set(plan.map(([what]) => what))].map((what) => {
+    const { foot, glow, feet } = DRESSING[what];
+    const wide = foot + (feet ? 2.7 : 1);
+    x += wide;
+    const it = { url: `dress/${what}`, glow: LAMPS[glow] ?? NONE, x };
+    x += wide;
+    return it;
+  });
+  await show(
+    `dress-${id}`,
+    `${DOMAIN[id].name}的装饰`,
+    row.map((it) => ({ ...it, x: it.x - x / 2 })),
+  );
+}
+const lit = Object.fromEntries(Object.entries(DRESSING).flatMap(([k, d]) => (d.glow ? [[k, d.glow]] : [])));
+const dress = { ...DRESS_LOOK, sink: DRESS_ROOM.sink, lit };
+
 /** The rows of small things, each on its own and then all of them. */
 const small = (row, x0 = 0, z = 0) =>
   row.items.map((key, i) => ({
@@ -127,4 +150,4 @@ await show(
   '道具总览',
   LAB_ROWS.flatMap((row, i) => small(row, 0, (i - 2) * 2.4)),
 );
-write(`${DST}props.json`, JSON.stringify({ meshes, props }));
+write(`${DST}props.json`, JSON.stringify({ meshes, props, dress }));

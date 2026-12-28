@@ -10,11 +10,13 @@ mod fallen;
 mod gravity;
 mod judge;
 mod titan;
+mod yard;
 use super::super::sky::{Forge, Note, Omen, Stage};
 use super::storm::Hue;
 use super::storm::*;
 use super::*;
 pub use aura::Memory;
+pub use yard::Memory as Yarn;
 
 /// An omen with its heights brought down to the world's.
 #[derive(Clone)]
@@ -31,6 +33,7 @@ impl Mark {
         // Where triples of a path are points, they stand on their own ground.
         let points = match n.kind {
             Omen::Fork | Omen::Chain | Omen::Mend | Omen::Verdict => 0,
+            Omen::Tracer | Omen::Rail | Omen::Lance | Omen::Doom | Omen::Shock => 0,
             Omen::Starfire => 1,
             _ => path.len(),
         };
@@ -97,6 +100,16 @@ fn life(kind: Omen) -> (f32, f32) {
         Sunk => (0.9, 0.12),
         Supernova => (6., 0.065),
         Aftershock => (1.8, 0.05),
+        Tracer => (1.1, 0.),
+        Boom => (3.2, 0.05),
+        Pock => (1.2, 0.03),
+        Rail => (1.2, 0.12),
+        Lance => (1.4, 0.16),
+        Lift => (2.2, 0.08),
+        Doom => (4., 0.4),
+        Shock => (0.4, 0.),
+        Dent => (1., 0.),
+        Burst => (1.4, 0.03),
     }
 }
 /// Draws the stage as it was `lag` seconds before its step. Returns the hardest blow that fell since `dt` before.
@@ -153,11 +166,23 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, r: &Forge, lag: f32, dt: f3
             Aftershock => fallen::aftershock(s, n, a),
             Weightless => gravity::weightless(s, n, a, r.invert.down - r.invert.lift, r.invert.turns),
             Slam => gravity::slam(s, n, a),
+            Tracer => yard::powder::tracer(s, n, a),
+            Boom => yard::powder::boom(s, n, a),
+            Pock => yard::powder::pock(s, n, a),
+            Lift => yard::powder::lift(s, n, a),
+            Rail => yard::volt::rail(s, n, a),
+            Lance => yard::volt::lance(s, n, a),
+            Doom => yard::volt::doom(s, n, a, r.yard.doom.lasts),
+            Shock => yard::volt::shock(s, n, a),
+            Burst => yard::shield::burst(s, n, a),
+            // The shield itself rings.
+            Dent => {}
         }
     }
     for q in &stage.shots {
-        blows::round(s, q, lag)
+        yard::shots::fly(s, q, &r.yard.siege, lag)
     }
+    yard::draw(s, stage, r, step, lag);
     let felt = aura::draw(s, stage, r, lag);
     if felt[2] > jolt[2] {
         jolt = felt

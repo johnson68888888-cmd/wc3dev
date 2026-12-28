@@ -1,5 +1,6 @@
 // Bake the existing procedural layouts. No renderer, game ticks or JavaScript run in the shipped client.
 import { foundBaseCheck } from '../../../games/bastion3d/src/buildings/tech.ts';
+import { DRESSED } from '../../../games/bastion3d/src/scenario/domain-dress.ts';
 import { gSite } from '../../../games/bastion3d/src/scenario/layer-gen.ts';
 import { G } from '../../../games/bastion3d/src/sim/game-state.ts';
 import { gDomain } from '../../../games/bastion3d/src/world/domain-ground.ts';
@@ -25,12 +26,15 @@ function trunks() {
   for (const [i, t] of trees.entries()) data.set([t.x, t.z, t.s, t.rot, +t.dead], i * 5);
   return new Uint8Array(data.buffer);
 }
+/** What dresses the domains, its feet already in the cells: what, where, its yaw and its size. */
+const round = (v) => +v.toFixed(4);
+const dress = () => DRESSED.map((d) => [d.what, d.x, d.z, round(d.turn), d.size]);
 // This optional terrain pass generates only cell, height and tree buffers.
 export function atlas(layouts, write) {
   G.founded = false;
   for (const { id, map, n, trunks: count } of layouts) {
     genMap(map);
     if (n !== N || trees.length !== count) throw Error(`Map geometry changed: ${id}`);
-    write(id, [cells(), new Uint8Array(gCorner.buffer), trunks()]);
+    write(id, [cells(), new Uint8Array(gCorner.buffer), trunks()], dress());
   }
 }

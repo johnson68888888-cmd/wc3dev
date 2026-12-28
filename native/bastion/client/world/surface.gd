@@ -50,6 +50,11 @@ func setup(actors,meta)->void:
  monuments=preload("res://frontier/scenery.gd").new()
  add_child(monuments)
  monuments.prepare(actors,atlas)
+ var dressed:Array=actors.rules.maps[atlas.key].layer.get("dress",[])
+ if dressed.size():
+  var things:=preload("res://frontier/dressing.gd").new()
+  add_child(things)
+  things.prepare(actors,self,dressed)
  sky=atlas.sky
  env.background_color=HAZE[int(atlas.cold)]
  if sky==3:

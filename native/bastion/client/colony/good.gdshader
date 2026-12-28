@@ -5,7 +5,8 @@ global uniform float dusk;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm : filter_linear_mipmap_anisotropic;
 uniform sampler2D bumps : filter_linear_mipmap_anisotropic, hint_normal;
-// 0 nothing shines, 1 cold stones, 2 embers, 3 the red inlay and the ruby of the horde's altars.
+// 0 nothing shines, 1 cold stones, 2 embers, 3 the red inlay and the ruby of the horde's altars; on what dresses a
+// domain 4 embers in its cracks, 5 a pale lamp, 6 violet stones.
 uniform int glow = 0;
 instance uniform float lit = 1.;
 varying vec3 spot;
@@ -19,6 +20,11 @@ vec3 shine(vec3 ink) {
   float flow = sin(spot.y * 6. - TIME * 2.25 + spot.x * 2.) * .5 + .5;
   float facet = smoothstep(.75, 1., sin(spot.x * 22. + spot.y * 9. - TIME * 2.1));
   return vec3(.85, .065, .009) * red * (flow * .49 + .16) + vec3(1.7, .028, .16) * pink * (facet * .82 + .62) * .5;
+ }
+ if (glow >= 4) {
+  vec3 rich = glow == 4 ? vec3(1., 0., -1.) : glow == 5 ? vec3(-1., 0., 1.) : vec3(0., -1., 1.);
+  vec3 tone = glow == 4 ? vec3(3.6, .8, .12) : glow == 5 ? vec3(.75, 1.5, 2.1) : vec3(.95, .42, 2.2);
+  return tone * smoothstep(.05, .25, dot(ink, rich)) * (dot(ink, vec3(.4, .3, .3)) + .15) * (1. + .2 * sin(TIME * .9));
  }
  return vec3(0.);
 }

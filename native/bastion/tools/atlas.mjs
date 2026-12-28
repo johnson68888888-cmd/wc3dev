@@ -37,9 +37,12 @@ function soil(grid) {
   }
   return a;
 }
-const layouts = readFileSync('native/bastion/data/core/maps.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
-atlas(layouts, (id, buffers) => {
+const TABLE = 'native/bastion/data/core/maps.jsonl';
+const layouts = readFileSync(TABLE, 'utf8').trim().split('\n').map(JSON.parse);
+atlas(layouts, (id, buffers, dress) => {
+  layouts.find((m) => m.id === id).layer.dress = dress;
   write(`${dir + id}.soil`, soil(buffers[0]));
   write(`${dir + id}.land`, Buffer.concat(buffers));
-  console.log(id);
+  console.log(id, dress.length);
 });
+write(TABLE, `${layouts.map((m) => JSON.stringify(m)).join('\n')}\n`);

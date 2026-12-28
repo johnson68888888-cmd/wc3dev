@@ -160,6 +160,9 @@ func plight_row(good:Array,bad:Array)->void:
   var p:Array=good[i] if i<good.size() else bad[i-good.size()]
   var box:=Rect2(x,852,23,23)
   if p[0] is Array:tile(p[0][0],p[0][1],p[0][2],p[0][3],box)
+  elif p[0] is String:
+   draw_rect(box,WELL)
+   mark(p[0],box.grow(-2.),INK)
   else:skill_art(int(p[0])/5,int(p[0])%5,box,true)
   rim(box.grow(1.),[Color("#b0473a"),Color.WHITE,Color("#5f9c4a"),GOLD][int(p[4])+1],2.)
   var help:={"t":p[1],"lines":[p[2]]}
@@ -296,6 +299,7 @@ func fort_kind(k:int,d:Dictionary)->String:
  if key in ["wall","swall","gate"]:return "城墙"
  if key=="lordAltar":return "奇迹建筑"
  if d.model.begins_with("spire-"):return "奥术塔"
+ if d.model.begins_with("mech-"):return "机械塔" if d.range>0 else "电力设施"
  if d.damage>0:return "防御建筑"
  if not d.train.is_empty() or k in Ids.halls or k==Ids.site("altar"):return "军事建筑"
  return "经济建筑" if d.income[0]>0 or d.income[1]>0 or d.pop>0 or key in ["saw","warehouse"] else "辅助建筑"
@@ -318,6 +322,7 @@ func site_card(b:Dictionary)->void:
  var bad:=[]
  if b.repair:good.append(PLIGHTS.mending.slice(0,3)+[0,1])
  if b.burning:bad.append(PLIGHTS.fire.slice(0,3)+[0,-1])
+ if b.mech!=null and ready:current(b.mech,good,bad)
  plight_row(good,bad)
  if b.busy:tx("研究中",495,832,12,WARM,title)
  if b.winter:tx("凛冬升级  %d 秒"%ceili(b.winter/20.),495,832,12,BLUE,title)
@@ -352,6 +357,7 @@ func site_card(b:Dictionary)->void:
  if d.pop:facts.append(["人口","+%d"%d.pop,"",true,{"t":"人口","lines":["提高人口上限"]}])
  if d.has("sight"):facts.append(["视野",measure(d.sight),"",true,{"t":"视野","lines":["能看清的距离，米"]}])
  if b.spire!=null:tower_facts(facts,core_key(base),b.spire)
+ if b.mech!=null:machine_facts(facts,b.mech)
  if k not in Ids.halls:ledger(facts,719. if row==1 else 686.)
  if b.seats>0:garrison(b)
 
@@ -365,6 +371,17 @@ func tower_facts(facts:Array,key:String,told:Array)->void:
  else:facts.push_front(["魔力源泉","已连接" if told[0]>0 else "未连接","",told[0]>0,help])
  if key=="arcane-barrier":facts.push_front(["护盾",str(roundi(told[1])),"",true,{"t":"护盾","lines":["吸收满后碎裂，20 秒后重生"]}])
  if key=="doom-obelisk":facts.push_front(["蓄能","%d%%"%floori(told[1]*100.),"",true,{"t":"蓄能","lines":["蓄满后召下群星"]}])
+
+# Current it gives or takes, and what a shield still bears.
+func machine_facts(facts:Array,m:Dictionary)->void:
+ if m.ward:
+  facts.push_front(["护盾","0" if m.gone>0. else str(ceili(m.left)),"",m.gone<=0.,{"t":"护盾","lines":["最多吸收 %d"%int(m.bears),"打破后 %d 秒重启"%int(rules.sky.yard.ward.down)]}])
+ facts.push_front(["发电" if m.power>0 else "耗电",str(absi(int(m.power))),"",true,{"t":"电力","lines":["全图共用一套电力，不用接线"]}])
+
+func current(m:Dictionary,good:Array,bad:Array)->void:
+ if m.off:bad.append(["status:switchedOff","已停用","停用命令让出了电力",0,0])
+ elif not m.run:bad.append(["status:unpowered","缺电","多建发电设施，或停用别的机械设施",0,-1])
+ elif m.over:good.append(["status:overdrive","超载","附近的超载装置让它更快",roundi(m.rush*20.),1])
 
 func queue_row(b:Dictionary)->void:
  var wait:=0.

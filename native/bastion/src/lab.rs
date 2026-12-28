@@ -135,8 +135,8 @@ impl Sim {
                 subject = id;
             }
         }
-        if show.play != Play::Build && show.site.is_some_and(|k| self.spring(r, k)) {
-            self.company(r)
+        if let Some(k) = show.site.filter(|_| show.play != Play::Build) {
+            self.company(r, k)
         }
         self.lab = Some(Lab { show, subject, dummies: vec![], patients: vec![], from: self.s.step, ahead: true });
         self.muster(r);
@@ -196,6 +196,9 @@ impl Sim {
             };
         }
         show.site.map_or(8., |k| {
+            if self.mech(r, k) == Some(crate::deeds::sky::Mech::P05) {
+                return 3.6;
+            }
             let d = &r.buildings[Building::at(k)];
             (d.range * 0.7).clamp(8., 16.)
         })
@@ -203,11 +206,25 @@ impl Sim {
     fn spring(&self, r: &Rules, k: usize) -> bool {
         r.arcane.tower(Building::at(k)).is_some_and(|t| t.id == crate::deeds::arcane::Tower::Spring)
     }
-    /// A spring shows what it does with a tower of frost and one of lightning on its ground.
-    fn company(&mut self, r: &Rules) {
-        use crate::deeds::arcane::Tower;
-        for (id, p) in [(Tower::Rime, P(-9., 0.)), (Tower::Storm, P(9.5, 0.5))] {
-            let k = r.arcane.plan(id).site;
+    fn mech(&self, r: &Rules, k: usize) -> Option<crate::deeds::sky::Mech> {
+        r.sky.yard.work(Building::at(k)).map(|w| w.id)
+    }
+    /// What it does shows only on others: a spring joins a tower of frost and one of lightning, a pylon needs a second,
+    /// an overloader towers to drive, a shield something to cover.
+    fn company(&mut self, r: &Rules, show: usize) {
+        use crate::deeds::{arcane::Tower, sky::Mech};
+        let forge = |id, x, z| (r.sky.yard.plan(id).site, P(x, z));
+        let all = match self.mech(r, show) {
+            Some(Mech::P05) => vec![forge(Mech::P05, 9., 0.5)],
+            Some(Mech::P04) => vec![forge(Mech::T01, -8.5, 0.5), forge(Mech::T05, 8.5, 0.5)],
+            Some(Mech::P06) => vec![forge(Mech::T01, -5.5, 2.5), forge(Mech::T02, 5.5, 2.5)],
+            Some(_) => vec![],
+            None if self.spring(r, show) => {
+                [(Tower::Rime, P(-9., 0.)), (Tower::Storm, P(9.5, 0.5))].map(|(t, p)| (r.arcane.plan(t).site, p)).into()
+            }
+            None => vec![],
+        };
+        for (k, p) in all {
             let (seat, id, hp) = (self.s.acting, self.s.next(), r.buildings[k].hp);
             self.s.sites.push(Site { seat, id, k, p, hp, ..Site::default() })
         }
@@ -219,7 +236,10 @@ impl Sim {
         lab.dummies.clear();
         lab.patients.clear();
         let show = lab.show;
-        let armed = show.site.is_some_and(|k| r.buildings[Building::at(k)].damage > 0. || self.spring(r, k))
+        use crate::deeds::sky::Mech;
+        let mech = show.site.filter(|_| show.play != Play::Build).and_then(|k| self.mech(r, k));
+        let needs = matches!(mech, Some(Mech::P04 | Mech::P05 | Mech::P06));
+        let armed = show.site.is_some_and(|k| r.buildings[Building::at(k)].damage > 0. || self.spring(r, k) || needs)
             && show.play != Play::Build;
         let kin = show.unit.and_then(|k| r.legion.kin(UnitKind::at(k)));
         let calm = show.play == Play::Cast && kin.and_then(|k| k.moves.get(show.slot + 1)).is_some_and(|d| d.chore);
@@ -259,6 +279,13 @@ impl Sim {
                 lab.patients.push(self.s.units.last().unwrap().id)
             }
         }
+        if mech == Some(Mech::P03) {
+            for (role, x) in [(crate::deeds::sky::Role::Guard, -3.), (crate::deeds::sky::Role::Scorpion, 3.)] {
+                let k = r.sky.form(role).map_or(UnitKind::WALKER, |m| m.unit);
+                self.s.spawn(r, self.s.acting, k, HOME.offset(x, 7.), false);
+                lab.patients.push(self.s.units.last().unwrap().id)
+            }
+        }
         lab.from = self.s.step;
         self.lab = Some(lab);
     }
@@ -294,7 +321,8 @@ impl Sim {
         }
         let gone = !lab.dummies.is_empty() && !standing;
         if show.site.is_some() && age % 9 == 4 {
-            self.try_dome(r, lab.subject)
+            self.try_dome(r, lab.subject);
+            self.try_shield(r, lab.subject)
         }
         let found = self.s.units.iter().position(|u| u.id == lab.subject && u.alive());
         let Some(i) = found else {

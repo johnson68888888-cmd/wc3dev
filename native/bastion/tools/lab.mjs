@@ -111,6 +111,8 @@ const SKIN = {
   营火: 'campfire',
   沉船: 'wreck',
 };
+/** Shown by client/lab/still.gd or in a battle's own woods. */
+const STILL = { 驮货牦牛: { still: 'yak' }, 掉落物: { still: 'loot' }, 林间草地: { glade: true } };
 const text = (s) => (typeof s === 'string' ? s : undefined);
 const deed = (name, note, slot) => ({
   name,
@@ -193,6 +195,7 @@ function exhibit(name) {
   else if (b) Object.assign(out, { site: b }, level && { level });
   else if (land) out.land = [land[0], land[1].skin];
   else if (CAMP[name]) out.colony = CAMP[name];
+  else if (STILL[name]) Object.assign(out, STILL[name]);
   else out.missing = true;
   if (list.length) out.moves = list;
   return out;
@@ -257,15 +260,23 @@ const LIST = {
   ],
   sky: zoned(sky.ZONES, sky.SKY),
   arcane: zoned(arcane.ARCANE_ZONES, arcane.ARCANE),
-  wild: wild
-    .shelvesOf('wild')
-    .slice(1)
-    .map((s) =>
-      group(
-        s.name,
-        s.items.map((i) => i.name),
+  wild: [
+    ...wild
+      .shelvesOf('wild')
+      .slice(1)
+      .map((s) =>
+        group(
+          s.name,
+          s.items.map((i) => i.name),
+        ),
       ),
+    group(
+      '领地装饰',
+      Object.entries(props)
+        .filter(([id]) => id.startsWith('dress-'))
+        .map(([, p]) => p.name),
     ),
+  ],
 };
 const book = Object.entries(pages.LAB_SIDES).flatMap(([side, ids]) =>
   ids.map((id) => ({ id, side, name: pages.LAB_PAGES[id], groups: LIST[id] })),

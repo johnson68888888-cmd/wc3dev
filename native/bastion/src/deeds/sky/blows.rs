@@ -81,6 +81,11 @@ pub enum Late {
         yaw: f32,
         dmg: f32,
     },
+    /// Ploughed ground goes off.
+    Ember {
+        p: P,
+        dmg: f32,
+    },
 }
 impl Sim {
     /// The middle of a living body: x, height above its ground, z.
@@ -250,6 +255,10 @@ impl Sim {
                 if u.alive() {
                     self.blast(r, by, u.pos.along(u.yaw, r.sky.end.arm), 6.5, dmg, force(0., 0.6).rim(0.8))
                 }
+            }
+            Late::Ember { p, dmg } => {
+                self.blast(r, by, p, 3., dmg, force(2., 0.));
+                self.omen(r, Omen::Nova, p, 0., 0., 2.6, &[])
             }
             Late::Aftershock { p, yaw, dmg } => {
                 let wide = r.sky.end.r + 5.;

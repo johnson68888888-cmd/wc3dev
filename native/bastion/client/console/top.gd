@@ -43,9 +43,27 @@ func stock_rows()->Array:
    "lines":["人口已满，建造民居提高上限" if tight else "训练中的士兵已经计入"],"foot":"点击循环定位民居 / 兵营"}])
  rows.append(["seek_foe","zombie",str(int(state.foes)),"",INK,{"t":"存活僵尸" if state.company.wave or drill else "发现的敌军","lines":["场上正在活动的敌人"],"foot":"点击定位离基地最近的威胁"}])
  rows.append(["block","kills",str(int(state.kills)),"",INK,{"t":"击杀","lines":["你的军队击杀的敌人总数"],"rows":[["阵亡士兵",int(state.deaths)]]}])
+ var g:Dictionary=state.grid
+ if g.made>0 or g.asked>0:rows.append(["block","status:overdrive","%d/%d"%[g.asked,g.made],"",EMBER if g.cut>0 else INK,grid_note(g)])
  var hurt:int=state.console.bill[3]
  if hurt>0:rows.append(["seek_hurt","repair",str(hurt),"",WARM,{"t":"受损建筑","lines":["点击循环定位"]}])
  return rows
+
+# Who gives current and who takes it, and in which order they go dark.
+func grid_note(g:Dictionary)->Dictionary:
+ var rows:=[]
+ var kinds:={}
+ var ours:=0
+ for b in state.sites:
+  if b.own and b.mech!=null and b.progress>=1.:kinds.get_or_add(int(b.k),[]).append(b.mech)
+ for k in kinds:
+  var all:Array=kinds[k]
+  var on:=all.filter(func(m):return not m.off)
+  if all[0].power>0:ours+=int(all[0].power)*all.size()
+  var dark:=on.filter(func(m):return not m.run).size()
+  rows.append(["%s ×%d%s"%[rules.buildings[k].name,all.size(),"（缺电 %d）"%dark if dark else ""],plus_minus(all[0].power*on.size())])
+ if g.made>ours:rows.push_front(["苍穹能源圣殿",plus_minus(g.made-ours)])
+ return {"t":"电力","sub":"发电 %d · 耗电 %d"%[g.made,g.asked],"tone":EMBER if g.cut>0 else DIM,"rows":rows,"lines":["停机顺序：超载装置、维修站、电网、机械塔、护盾塔"] if g.cut>0 else []}
 
 func stock_strip()->void:
  left_side()
@@ -66,6 +84,7 @@ func stock_strip()->void:
   if r[1]=="zombie":
    var art:=portrait_art(false,Ids.unit("walker-a"))
    tile(art[0],int(art[1]),int(art[2]),int(art[3]),Rect2(x,8,21,21))
+  elif r[1].begins_with("status:"):mark(r[1],Rect2(x+1,8,20,20),r[4])
   elif r[1]=="repair":mark("repair",Rect2(x+1,8,20,20),WARM)
   else:icon(r[1],Rect2(x-1,7,24,24))
   tx(r[2],x+28,18.5,17,LIGHT if hot else r[4],numbers)

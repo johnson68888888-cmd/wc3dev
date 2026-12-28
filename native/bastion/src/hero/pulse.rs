@@ -179,6 +179,9 @@ impl Sim {
         if u.winter > self.s.step {
             v = v.min(r.studies.shots.winter_speed)
         }
+        if u.condition.shocked > self.s.step {
+            v = v.min(r.sky.yard.shock.pace)
+        }
         if u.barb > self.s.step {
             v = v.min(r.studies.fx.barb.pace)
         }

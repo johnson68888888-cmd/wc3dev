@@ -87,7 +87,8 @@ func action(id:String)->void:
     var show:bool=not ui.academy
     cancel()
     ui.academy=show
-   "upgrade","unload":game.order({"op":id})
+   "upgrade","unload":
+    if id!="upgrade" or not ui.flip():game.order({"op":id})
    "abandon":
     game.order({"op":"abandon","key":ui.topic})
     ui.queried=-1

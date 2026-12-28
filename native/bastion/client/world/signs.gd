@@ -13,6 +13,7 @@ var rings:MultiMeshInstance3D
 var reach:MultiMeshInstance3D
 var bars:MultiMeshInstance3D
 var works:MultiMeshInstance3D
+var bolts:MultiMeshInstance3D
 var marks:MultiMeshInstance3D
 var ways:MultiMeshInstance3D
 var flags:MultiMeshInstance3D
@@ -102,6 +103,7 @@ func prepare(host)->void:
  var bar:=ink(preload("res://world/bar.gdshader"),6)
  bars=layer(QuadMesh.new(),bar)
  works=layer(QuadMesh.new(),bar)
+ bolts=layer(QuadMesh.new(),ink(preload("res://world/bolt.gdshader"),9))
  var disc:=PlaneMesh.new()
  disc.size=Vector2.ONE
  disc.subdivide_width=5
@@ -142,7 +144,7 @@ static func row(to:PackedFloat32Array,p:Vector3,custom:Array)->void:
 func lay()->void:
  dirty=false
  if world.hide_marks:
-  for node in [rings,reach,bars,works,ways,flags]:node.hide()
+  for node in [rings,reach,bars,works,bolts,ways,flags]:node.hide()
   return
  world.upload(rings,world.sim.rings(hover))
  towns(world.sim.chosen())
@@ -164,8 +166,10 @@ func towns(chosen:PackedInt32Array)->void:
  var spans:=PackedFloat32Array()
  var lines:=PackedFloat32Array()
  var poles:=PackedFloat32Array()
+ var dark:=PackedFloat32Array()
  for b in state.sites:
   var d:Dictionary=world.rules.buildings[b.k] if not b.tier else world.rules.designs[b.k][b.tier-1]
+  if b.mech!=null and b.own and not b.mech.run and b.progress>=1.:row(dark,Vector3(b.x,b.y+d.height+1.3,b.z),[float(b.mech.off),0.,0.,0.])
   var marked:bool=int(b.id)==chosen[2] or chosen.find(int(b.id),3)>=0
   var up:bool=b.progress>=1.
   var hurt:bool=b.hp<b.max and (b.fresh or not up or b.repair)
@@ -194,6 +198,7 @@ func towns(chosen:PackedInt32Array)->void:
   var p:=Vector2(plan.plots[0],plan.plots[1])
   if far>0.:row(spans,Vector3(p.x,0.,p.y),[far,far,5.,0.])
  world.upload(works,life)
+ world.upload(bolts,dark)
  world.upload(reach,spans)
  world.upload(ways,lines)
  world.upload(flags,poles)
@@ -233,7 +238,7 @@ func hold(k:int,from:Vector2,to:Vector2,vertical:bool)->void:
   var s:float=art[3]
   var y:float=world.elevation(p)+.02
   if art[2]==null:
-   var a:float=world.sim.facing(p)
+   var a:float=-PI*.5 if d.model.begins_with("mech-") else world.sim.facing(p)
    body.append_array([cos(a),0.,sin(a),p.x,0.,1.,0.,y,-sin(a),0.,cos(a),p.y])
   elif turned:body.append_array([0.,0.,s,p.x,0.,s,0.,y,-s,0.,0.,p.y])
   else:body.append_array([s,0.,0.,p.x,0.,s,0.,y,0.,0.,s,p.y])

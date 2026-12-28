@@ -1670,7 +1670,7 @@
      },
      {
       "name": "驮货牦牛",
-      "missing": true
+      "still": "yak"
      }
     ]
    },
@@ -1968,27 +1968,27 @@
     "items": [
      {
       "name": "蒸汽发电厂",
-      "missing": true
+      "site": "core:steam-plant"
      },
      {
       "name": "雷霆反应炉",
-      "missing": true
+      "site": "core:storm-reactor"
      },
      {
       "name": "电磁维修站",
-      "missing": true
+      "site": "core:repair-station"
      },
      {
       "name": "超载装置",
-      "missing": true
+      "site": "core:overloader"
      },
      {
       "name": "电网发生器",
-      "missing": true
+      "site": "core:shock-pylon"
      },
      {
       "name": "苍穹护盾塔",
-      "missing": true
+      "site": "core:aegis-spire"
      }
     ]
    },
@@ -1997,43 +1997,43 @@
     "items": [
      {
       "name": "机械炮塔",
-      "missing": true
+      "site": "core:mech-cannon"
      },
      {
       "name": "六管风暴机炮",
-      "missing": true
+      "site": "core:storm-gun"
      },
      {
       "name": "重型穿甲炮",
-      "missing": true
+      "site": "core:sabot-gun"
      },
      {
       "name": "雷电塔",
-      "missing": true
+      "site": "core:thunder-spire"
      },
      {
       "name": "连锁闪电塔",
-      "missing": true
+      "site": "core:chain-spire"
      },
      {
       "name": "聚能电磁炮",
-      "missing": true
+      "site": "core:rail-lance"
      },
      {
       "name": "火箭塔",
-      "missing": true
+      "site": "core:rocket-rack"
      },
      {
       "name": "暴雨火箭阵列",
-      "missing": true
+      "site": "core:rain-battery"
      },
      {
       "name": "破城重型导弹",
-      "missing": true
+      "site": "core:siege-launcher"
      },
      {
       "name": "龙皇天罚塔",
-      "missing": true
+      "site": "core:dragon-wrath"
      }
     ]
    },
@@ -2800,7 +2800,7 @@
      },
      {
       "name": "掉落物",
-      "missing": true
+      "still": "loot"
      },
      {
       "name": "草木",
@@ -2824,7 +2824,32 @@
      },
      {
       "name": "林间草地",
-      "missing": true
+      "glade": true
+     }
+    ]
+   },
+   {
+    "name": "领地装饰",
+    "items": [
+     {
+      "name": "熔岩峡谷的装饰",
+      "colony": "dress-canyon"
+     },
+     {
+      "name": "荆棘古林的装饰",
+      "colony": "dress-grove"
+     },
+     {
+      "name": "沉没王庭的装饰",
+      "colony": "dress-court"
+     },
+     {
+      "name": "苍穹神庭的装饰",
+      "colony": "dress-sky"
+     },
+     {
+      "name": "万象奥庭的装饰",
+      "colony": "dress-arcane"
      }
     ]
    }

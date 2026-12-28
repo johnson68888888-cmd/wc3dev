@@ -66,6 +66,7 @@ for (const name of [
   'retinue',
   'keeps',
   'spires',
+  'mech',
 ]) {
   copy(`games/bastion3d/src/assets/icons/2x/${name}.webp`, `${out}data/${name}.webp`);
 }

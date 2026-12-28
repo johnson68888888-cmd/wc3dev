@@ -76,6 +76,14 @@ pub(crate) enum Order {
     Repair {
         site: u32,
     },
+    /// Machine buildings off the grid or back on it.
+    Power {
+        sites: Vec<u32>,
+        on: bool,
+    },
+    Overload {
+        site: u32,
+    },
     Hold {
         units: Vec<u32>,
     },
@@ -235,6 +243,12 @@ impl Sim {
             Cancel { site, slot } => return self.cancel(r, site, slot),
             Remove { site } => return self.remove(r, site),
             Repair { site } => return self.repair(r, site),
+            Power { sites, on } => {
+                for site in sites {
+                    self.switch(site, on)?
+                }
+            }
+            Overload { site } => return self.overdrive(r, site),
             Rally { p, site } => return self.rally(r, site, p),
             Move { p, kind, queued, units } => return self.order_point(r, p, kind, queued, units),
             Attack { id, queued, units } => return self.concentrate(r, id, queued, units),
