@@ -1,8 +1,5 @@
 {
   "media": [
-    { "key": "visitor-chief0", "url": "legion/C02" },
-    { "key": "visitor-chief1", "url": "legion/C02" },
-    { "key": "visitor-chief2", "url": "legion/C02" },
     { "key": "visitor-wolf", "url": "canyon/wolf" },
     { "key": "visitor-bear", "url": "canyon/bear" },
     { "key": "visitor-ogre", "url": "canyon/ogre" },
@@ -68,7 +65,6 @@
     "plague-king",
     "ghoul",
     "spitter",
-    "elite",
-    "champion"
+    "elite"
   ]
 }
