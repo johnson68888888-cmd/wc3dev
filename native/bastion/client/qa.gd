@@ -266,7 +266,7 @@ func trials()->void:
     await frames(1)
    await shot("spell-"+key)
    if key=="frostwyrm":
-    check(w.visual.dragon.visible and w.visual.jaw.length()>0. and w.visual.live.path>=1,"jaw to impact")
+    check(w.visual.dragon.visible and w.visual.jaw.length()>0. and w.visual.rites.live.gust>=1,"jaw to impact")
     sim.advance(18)
     game.refresh(true)
     await shot("spell-fly")
