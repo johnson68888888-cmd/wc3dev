@@ -1,0 +1,357 @@
+//! The strokes the forge is drawn with: shafts, jets, pressure rings, lightning, dust, soot, sparks, broken ground and
+//! the solid pieces of its great moves. Every list is rows of 16 floats that the client uploads as they are.
+use super::{dice, field::Field, ink::place, sat};
+pub type Hue = [f32; 3];
+pub type P3 = [f32; 3];
+pub const BLUE: Hue = [0.18, 0.62, 2.];
+pub const CINDER: Hue = [1.8, 0.6, 0.12];
+pub const AMBER: Hue = [2., 1.05, 0.25];
+pub const MOLTEN: Hue = [2.1, 0.62, 0.1];
+pub const GOLD: Hue = [2., 1.25, 0.32];
+pub const VIOLET: Hue = [1.05, 0.22, 2.];
+pub const STARLIGHT: Hue = [1.25, 1.45, 1.9];
+pub const GREY: Hue = [0.26, 0.25, 0.24];
+pub const DUST: Hue = [0.2, 0.17, 0.13];
+pub const VOLT: Hue = [0.16, 0.55, 1.9];
+pub const PALE: Hue = [0.7, 1.1, 2.];
+/// Pull on everything thrown: heavier than life, so that the pieces have weight at battle zoom.
+const PULL: f32 = 17.;
+/// Shapes of a bolt a second.
+const BEAT: f32 = 19.;
+
+/// The solid pieces, one draw each.
+#[derive(Clone, Copy)]
+pub enum Relic {
+    Rock,
+    Crust,
+    Feather,
+    Crystal,
+    Core,
+    Hill,
+    Fang,
+    Spire,
+    Blade,
+    Ring,
+}
+pub const RELICS: usize = 10;
+const ROOM: [usize; RELICS] = [220, 260, 70, 110, 24, 90, 80, 130, 18, 6];
+
+#[derive(Default)]
+pub struct Storm {
+    pub time: f32,
+    pub eye: P3,
+    pub beams: Vec<[f32; 16]>,
+    pub jets: Vec<[f32; 16]>,
+    pub rings: Vec<[f32; 16]>,
+    pub dusts: Vec<[f32; 16]>,
+    pub smokes: Vec<[f32; 16]>,
+    pub sparks: Vec<[f32; 16]>,
+    /// Quads: two points, half their widths as vectors, colour and strength.
+    pub ribbons: Vec<[f32; 16]>,
+    pub relics: [Vec<[f32; 16]>; RELICS],
+    /// Current, soot and melt on the ground.
+    pub field: Field,
+    pub heights: std::sync::Arc<super::ink::Land>,
+    last: Option<(P3, P3)>,
+}
+pub fn add(a: P3, b: P3) -> P3 {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+pub fn mul(a: P3, k: f32) -> P3 {
+    a.map(|v| v * k)
+}
+pub fn less(a: P3, b: P3) -> P3 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+pub fn dot(a: P3, b: P3) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+pub fn cross(a: P3, b: P3) -> P3 {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+pub fn unit(a: P3) -> P3 {
+    mul(a, 1. / dot(a, a).sqrt().max(1e-6))
+}
+/// The point `u` 0..1 of the way from `a` to `b`.
+pub fn part(a: P3, b: P3, u: f32) -> P3 {
+    add(a, mul(less(b, a), sat(u)))
+}
+pub fn fade(a: f32, life: f32) -> f32 {
+    (1. - a / life).max(0.)
+}
+pub fn out3(k: f32) -> f32 {
+    1. - (-k).exp()
+}
+/// 0..1 while `t` goes from `a` to `b`.
+pub fn way(t: f32, a: f32, b: f32) -> f32 {
+    sat((t - a) / (b - a))
+}
+fn card(p: P3, wide: f32, dir: P3, long: f32, seed: f32, tint: Hue, u: f32) -> [f32; 16] {
+    [p[0], p[1], p[2], wide, dir[0], dir[1], dir[2], long, seed, 0., 0., 0., tint[0], tint[1], tint[2], u]
+}
+impl Storm {
+    pub fn begin(&mut self, eye: P3, x: f32, z: f32, dt: f32) {
+        self.eye = eye;
+        self.field.fade = super::field::FIRE;
+        self.field.centre(x, z);
+        self.field.dry(dt);
+        for l in [
+            &mut self.beams,
+            &mut self.jets,
+            &mut self.rings,
+            &mut self.dusts,
+            &mut self.smokes,
+            &mut self.sparks,
+            &mut self.ribbons,
+        ] {
+            l.clear()
+        }
+        self.relics.iter_mut().for_each(Vec::clear);
+        self.last = None
+    }
+    pub fn floor(&self, x: f32, z: f32) -> f32 {
+        self.heights.floor(x, z)
+    }
+    /// A shaft `w` metres across with its glow, `u` 0..1 its age.
+    pub fn beam(&mut self, a: P3, b: P3, w: f32, tint: Hue, seed: f32, u: f32) {
+        let d = less(b, a);
+        let long = dot(d, d).sqrt();
+        if (0. ..1.).contains(&u) && long >= 0.05 && self.beams.len() < 64 {
+            self.beams.push(card(a, w, mul(d, 1. / long), long, seed, tint, u))
+        }
+    }
+    /// Fire streaming from `p` along `d`, `long` metres and `w` wide.
+    #[allow(clippy::too_many_arguments)]
+    pub fn jet(&mut self, p: P3, d: P3, long: f32, w: f32, tint: Hue, seed: i32, u: f32) {
+        if (0. ..1.).contains(&u) && long >= 0.05 && self.jets.len() < 220 {
+            // The web keeps the length of `d` in the card.
+            let k = dot(d, d).sqrt();
+            self.jets.push(card(p, w, unit(d), long * k, seed as f32, tint, u))
+        }
+    }
+    /// A pressure front `r` metres out on the ground.
+    pub fn ring(&mut self, p: P3, r: f32, tint: Hue, seed: i32, u: f32) {
+        if (0. ..1.).contains(&u) && self.rings.len() < 40 {
+            self.rings.push(card([p[0], p[1] + 0.07, p[2]], r * 2.3, [0.; 3], r * 2.3, seed as f32, tint, u))
+        }
+    }
+    pub fn glow(&mut self, p: P3, size: f32, tint: Hue, power: f32) {
+        if power <= 0.01 {
+            return;
+        }
+        // Towards the eye and smaller by as much, so that the ground does not cut a line through a great one.
+        let to = less(self.eye, p);
+        let off = size * (0.42 + 0.9 * sat((size - 3.) / 4.));
+        let u = (off / dot(to, to).sqrt()).min(0.62);
+        self.light(add(p, mul(to, u)), size * (1. - u), size * (1. - u), mul(tint, power))
+    }
+    fn light(&mut self, p: P3, w: f32, h: f32, tint: Hue) {
+        if self.sparks.len() < 420 {
+            self.sparks.push(card(p, w, [0.; 3], h, 0., tint, 1.))
+        }
+    }
+    /// A spark: `hot` 0..1 runs from deep red to gold, `long` stretches it upright.
+    pub fn spark(&mut self, p: P3, size: f32, power: f32, hot: f32, long: f32) {
+        if power > 0.01 {
+            let ink = [power * 1.5, power * (0.16 + 0.62 * hot), power * (0.012 + 0.2 * hot * hot)];
+            self.light(p, size, size * long, ink)
+        }
+    }
+    pub fn dust(&mut self, p: P3, size: f32, seed: i32, u: f32) {
+        self.puff(p, size, seed, u, DUST)
+    }
+    pub fn puff(&mut self, p: P3, size: f32, seed: i32, u: f32, tint: Hue) {
+        if u > 0. && u < 1. && self.dusts.len() < 260 {
+            self.dusts.push(card(p, size, [0.; 3], size, seed as f32, tint, u))
+        }
+    }
+    pub fn smoke(&mut self, p: P3, size: f32, seed: i32, u: f32) {
+        if u > 0. && u < 1. && self.smokes.len() < 120 {
+            self.smokes.push(card(p, size, [0.; 3], size, seed as f32, [1.; 3], u))
+        }
+    }
+    /// One point of a ribbon and half its width as a vector. The first begins a new one.
+    pub fn point(&mut self, first: bool, p: P3, d: P3, ink: Hue, alpha: f32) {
+        if !first
+            && let Some((a, w)) = self.last
+            && self.ribbons.len() < 4800
+        {
+            self.ribbons.push([
+                a[0], a[1], a[2], p[0], p[1], p[2], w[0], w[1], w[2], d[0], d[1], d[2], ink[0], ink[1], ink[2], alpha,
+            ])
+        }
+        self.last = Some((p, d))
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn stroke(&mut self, a: P3, b: P3, k: i32, wide: f32, rough: f32, alpha: f32, ink: Hue, reach: f32) {
+        let d = less(b, a);
+        let far = dot(d, d).sqrt();
+        if far < 0.05 || alpha < 0.02 {
+            return;
+        }
+        let n = ((far / 0.75).ceil() as i32).clamp(4, 22);
+        // Across the stroke and across the view.
+        let s = unit(cross(d, less(self.eye, a)));
+        for i in 0..=n {
+            let j = i + k.wrapping_mul(57);
+            let u = reach.min(i as f32 / n as f32);
+            let slack = (5. * u * (1. - u)).min(1.) * rough;
+            let (o, p) = ((dice(j, 201) - 0.5) * 2. * slack, (dice(j, 202) - 0.5) * 1.4 * slack);
+            let tip = if u >= reach && reach < 1. { 0.2 } else { 1. };
+            let w = wide * (0.65 + 0.7 * dice(j, 203)) * tip;
+            let q = add(add(a, mul(d, u)), mul(s, o));
+            self.point(i == 0, [q[0], q[1] + p, q[2]], mul(s, w), ink, alpha);
+            if u >= reach {
+                break;
+            }
+        }
+    }
+    /// A bolt of `power` (1: a tower's) that jumps to a new shape many times a second. Limbs fork off a strong one.
+    #[allow(clippy::too_many_arguments)]
+    pub fn arc(&mut self, a: P3, b: P3, seed: i32, power: f32, alpha: f32, ink: Hue, reach: f32) {
+        if alpha <= 0.02 {
+            return;
+        }
+        let k = (self.time * BEAT) as i32 * 31 + seed;
+        let d = less(b, a);
+        let far = dot(d, d).sqrt();
+        let rough = (far * 0.09).min(1.5) * (0.7 + 0.3 * power);
+        self.stroke(a, b, k, 0.17 * power, rough, alpha, ink, reach);
+        self.stroke(a, b, k + 5, 0.06 * power, rough * 1.5, alpha * 0.75, ink, reach);
+        if power < 0.7 {
+            return;
+        }
+        for i in 0..(3. + power * 2.).ceil() as i32 {
+            let u = 0.15 + 0.75 * dice(k + i, 211);
+            if u > reach {
+                continue;
+            }
+            let from = add(a, mul(d, u));
+            let long = far * (0.12 + 0.2 * dice(k + i, 212));
+            let (z, x) = (dice(k + i, 213) * 6.283).sin_cos();
+            let to = add(from, [x * long, -long * dice(k + i, 214), z * long]);
+            self.stroke(from, to, k + 9 + i, 0.05 * power, rough * 0.6, alpha * 0.6, ink, 1.)
+        }
+    }
+    /// Short arcs crawling over a body `r` metres round `p`.
+    pub fn crawl(&mut self, p: P3, r: f32, seed: i32, n: i32, alpha: f32, ink: Hue) {
+        let k = (self.time * 13.) as i32 * 17 + seed;
+        for i in 0..n {
+            if dice(k + i, 221) > 0.62 {
+                continue;
+            }
+            let (a, b) = (dice(k + i, 222) * 6.283, dice(k + i, 223) * 3. - 1.5);
+            let c = a + 0.5 + dice(k + i, 224) * 1.1;
+            let e = b + (dice(k + i, 225) - 0.5) * 1.6;
+            let on = |u: f32, v: f32| add(p, mul([u.cos() * v.cos(), v.sin(), u.sin() * v.cos()], r));
+            self.stroke(on(a, b), on(c, e), k + i * 3, 0.045 + r * 0.012, r * 0.28, alpha, ink, 1.)
+        }
+    }
+    /// What it leaves on the ground between two radii: current, melt, and soot.
+    #[allow(clippy::too_many_arguments)]
+    pub fn scorch(&mut self, x: f32, z: f32, r: f32, volt: f32, melt: f32, gain: f32, soot: f32) {
+        self.field.mark(x, z, [0., r], [volt, soot, melt], gain)
+    }
+    fn piece(&mut self, kind: Relic, row: [f32; 16]) {
+        let list = &mut self.relics[kind as usize];
+        if list.len() < ROOM[kind as usize] {
+            list.push(row)
+        }
+    }
+    /// A loose rock or a slab of the floor: size along its own axes, turned, pitched and rolled.
+    #[allow(clippy::too_many_arguments)]
+    pub fn rubble(&mut self, kind: Relic, p: P3, size: P3, yaw: f32, pitch: f32, roll: f32, heat: f32) {
+        if size[0] <= 0.01 {
+            return;
+        }
+        let ((sy, cy), (sx, cx), (sz, cz)) = (yaw.sin_cos(), pitch.sin_cos(), roll.sin_cos());
+        // Rz, then Rx, then Ry.
+        let turn = |v: P3| {
+            let a = [v[0] * cz - v[1] * sz, v[0] * sz + v[1] * cz, v[2]];
+            let b = [a[0], a[1] * cx - a[2] * sx, a[1] * sx + a[2] * cx];
+            [b[0] * cy + b[2] * sy, b[1], -b[0] * sy + b[2] * cy]
+        };
+        let [x, y, z] = [[size[0], 0., 0.], [0., size[1], 0.], [0., 0., size[2]]].map(turn);
+        self.piece(kind, place(p, x, y, z, [heat, 0., 0., 0.]))
+    }
+    /// A solid piece with its middle at `p`, its length along `dir`, turned `spin` about it.
+    #[allow(clippy::too_many_arguments)]
+    pub fn put(&mut self, kind: Relic, p: P3, dir: P3, spin: f32, long: f32, wide: f32, heat: f32) {
+        if long < 0.02 || wide < 0.02 {
+            return;
+        }
+        let y = unit(dir);
+        // The shortest turn that brings up to `y`.
+        let k = 1. + y[1];
+        let (x, z) = if k < 1e-4 {
+            ([1., 0., 0.], [0., 0., -1.])
+        } else {
+            ([1. - y[0] * y[0] / k, -y[0], -y[0] * y[2] / k], [-y[0] * y[2] / k, -y[2], 1. - y[2] * y[2] / k])
+        };
+        let (s, c) = spin.sin_cos();
+        let (a, b) = (add(mul(x, c), mul(z, -s)), add(mul(x, s), mul(z, c)));
+        self.piece(kind, place(p, mul(a, wide), mul(y, long), mul(b, wide), [heat, 0., 0., 0.]))
+    }
+    /// A solid piece looking along `fwd` with its top towards `up`.
+    pub fn pose(&mut self, kind: Relic, p: P3, fwd: P3, up: P3, size: f32, heat: f32) {
+        if size >= 0.02 {
+            let x = cross(up, fwd);
+            self.piece(kind, place(p, mul(x, size), mul(up, size), mul(fwd, size), [heat, 0., 0., 0.]))
+        }
+    }
+    /// Loose rock thrown from (x, z), up to `out` m/s. It lands, rolls out and sinks.
+    #[allow(clippy::too_many_arguments)]
+    pub fn throw_rock(&mut self, x: f32, z: f32, a: f32, n: i32, size: f32, out: f32, k: i32, heat: f32) {
+        if a <= 0. || a > 1.7 {
+            return;
+        }
+        for i in 0..n {
+            let j = i + k * 31;
+            let turn = i as f32 * 2.4 + k as f32;
+            let speed = out * (0.35 + 0.65 * dice(j, 11));
+            let lift = 4.6 + 5.4 * dice(j, 12);
+            let air = 2. * lift / PULL;
+            let t = a.min(air);
+            let far = speed * (t + (a - air).clamp(0., 0.3) * 0.5);
+            let (c, d) = (turn.cos(), turn.sin());
+            let (wx, wz) = (x + c * far, z + d * far);
+            let gone = super::glide((a - 1.15) / 0.5);
+            let s = size * (0.3 + 0.7 * dice(j, 13).powi(2)) * (1. - gone);
+            let spin = t * (5. + 6. * dice(i, 14));
+            let y = self.floor(wx, wz) + lift * t - 0.5 * PULL * t * t;
+            self.rubble(Relic::Rock, [wx, y, wz], [s; 3], turn, spin, spin * 0.7, heat * (1. - a * 0.8))
+        }
+    }
+    /// Sparks from the same place, faster and lighter than the rock.
+    pub fn throw_sparks(&mut self, x: f32, z: f32, a: f32, n: i32, out: f32, k: i32) {
+        if a <= 0. || a > 1.1 {
+            return;
+        }
+        for i in 0..n {
+            let j = i + k * 17;
+            let turn = i as f32 * 2.4 + k as f32;
+            let life = 0.45 + 0.6 * dice(j, 21);
+            if a > life {
+                continue;
+            }
+            let r = out * (0.3 + 0.7 * dice(j, 22)) * a * (1. - 0.35 * a);
+            let h = (5. + 8. * dice(j, 23)) * a - 0.5 * PULL * a * a;
+            let (wx, wz) = (x + turn.cos() * r, z + turn.sin() * r);
+            self.spark([wx, self.floor(wx, wz) + h.max(0.05), wz], 0.1, 4. * (1. - a / life), 0.75 - a * 0.5, 1.6)
+        }
+    }
+    /// A plate of ground heaved up on edge at (x, z), leaning away along `turn`. It drops back and sinks.
+    #[allow(clippy::too_many_arguments)]
+    pub fn plate(&mut self, x: f32, z: f32, turn: f32, a: f32, big: f32, seed: i32, heat: f32) {
+        if a <= 0. || a > 2.2 {
+            return;
+        }
+        let up = (a / 0.07).min(1.);
+        let sink = (a - 1.2).max(0.) * 1.4;
+        let tip = 0.25 + 0.95 * (-a * 2.1).exp() + 0.25 * dice(seed, 9);
+        let hop = (0.16 * ((a / 0.34).min(1.) * std::f32::consts::PI).sin()).max(0.) * big;
+        let y = self.floor(x, z) + 0.02 * up + hop - sink;
+        let size = [big * up, 1.1, big * 1.25];
+        self.rubble(Relic::Crust, [x, y, z], size, -turn, 0., tip, heat * (-a * 1.6).exp())
+    }
+}

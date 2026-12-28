@@ -147,8 +147,8 @@ function moves(name) {
   const machine = Object.entries(machines.UNIT).find(([, u]) => u.name === name);
   if (machine) {
     const [id, u] = machine;
-    const grand = (dragon.MOVES[id] ?? []).map((m) => deed(m.name, m.note));
-    return [deed(u.blow), ...(grand.length ? grand : [deed(u.skill, u.note)])];
+    const grand = (dragon.MOVES[id] ?? []).map((m, i) => deed(m.name, m.note, i));
+    return [deed(u.blow, undefined, -1), ...(grand.length ? grand : [deed(u.skill, u.note, 0)])];
   }
   const mage = Object.entries(mages.KIN).find(([, k]) => k.name === name)?.[0];
   if (mage) return (mages.MAGE_MOVES[mage] ?? []).map((m) => deed(m.name, m.note));

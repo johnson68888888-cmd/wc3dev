@@ -17,6 +17,8 @@ pub struct BastionSim {
     scratch: Vec<f32>,
     desk: land::Desk,
     ink: bastion_core::deeds::show::Ink,
+    storm: bastion_core::deeds::show::storm::Storm,
+    blow: [f32; 3],
 }
 fn message(result: Result<(), &'static str>) -> GString {
     result.err().unwrap_or_default().into()
@@ -288,7 +290,9 @@ impl BastionSim {
     /// The ground the water of the neutral houses runs over.
     #[func]
     fn ink_land(&mut self, heights: PackedFloat32Array, side: i32) {
-        self.ink.land(heights.as_slice(), side as usize)
+        let land = bastion_core::deeds::show::Land { heights: heights.to_vec(), side: side as usize };
+        self.ink.land = std::sync::Arc::new(land);
+        self.storm.heights = self.ink.land.clone()
     }
     /// Places every stroke of the water at work `back` steps before the last one. False when there is nothing to draw.
     #[func]
@@ -302,6 +306,34 @@ impl BastionSim {
         self.content.as_ref().unwrap().draw(scene, back, &mut self.ink);
         self.ink.field.pack();
         true
+    }
+    /// The same for the machines of the sky forge, as `eye` sees them.
+    #[func]
+    fn blaze(&mut self, back: f32, dt: f32, focus: Vector2, eye: Vector3) -> bool {
+        let Some(l) = &self.live else { return false };
+        let scene = l.frame.scene();
+        if scene.stage.quiet() && !self.storm.field.alive {
+            return false;
+        }
+        self.storm.begin(eye.to_array(), focus.x, focus.y, dt);
+        self.blow = self.content.as_ref().unwrap().blaze(scene, back, dt, &mut self.storm);
+        self.storm.field.pack();
+        true
+    }
+    #[func]
+    fn embers(&self, kind: i32) -> PackedFloat32Array {
+        let s = &self.storm;
+        let list = [&s.beams, &s.jets, &s.rings, &s.dusts, &s.smokes, &s.sparks, &s.ribbons];
+        let kind = kind as usize;
+        list.get(kind).copied().unwrap_or_else(|| &s.relics[kind - list.len()]).as_flattened().into()
+    }
+    #[func]
+    fn blaze_jolt(&self) -> Vector3 {
+        Vector3::from_array(self.blow)
+    }
+    #[func]
+    fn scorch_map(&self) -> PackedByteArray {
+        self.storm.field.bytes.as_slice().into()
     }
     #[func]
     fn strokes(&self, kind: i32) -> PackedFloat32Array {

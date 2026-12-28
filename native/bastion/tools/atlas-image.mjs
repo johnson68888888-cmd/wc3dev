@@ -7,7 +7,7 @@ const req = createRequire(import.meta.url);
 const lib = 'three/examples/jsm/libs/basis/basis_transcoder';
 // The transcoder is a plain script inside an ES module package, so neither import nor require can load it.
 const load = new Function('require', '__dirname', `${read(req.resolve(`${lib}.js`), 'utf8')}\nreturn BASIS;`);
-const basis = await load(req, '.')({ wasmBinary: read(req.resolve(`${lib}.wasm`)) });
+export const basis = await load(req, '.')({ wasmBinary: read(req.resolve(`${lib}.wasm`)) });
 basis.initializeBasis();
 const RGBA32 = 13;
 

@@ -154,6 +154,16 @@ pub struct Stage {
     pub stances: Vec<Stance>,
     pub notes: Vec<Note>,
     pub shots: Vec<Shot>,
+    /// Bodies an omen hangs over: x, height above the ground, z.
+    pub bodies: BTreeMap<u32, [f32; 3]>,
+}
+impl Stage {
+    pub fn quiet(&self) -> bool {
+        self.stances.is_empty() && self.notes.is_empty() && self.shots.is_empty()
+    }
+    pub fn place(&self, id: u32) -> Option<[f32; 3]> {
+        self.bodies.get(&id).copied()
+    }
 }
 impl Engine {
     fn new(id: u32) -> Self {
@@ -230,6 +240,17 @@ impl State {
         out.notes.extend(w.notes.iter().filter(|n| lit(n.p)).cloned());
         out.shots.clear();
         out.shots.extend(w.shots.iter().filter(|s| lit(P(s.p[0], s.p[2]))).cloned());
+        out.bodies.clear();
+        for n in &out.notes {
+            let id = match n.kind {
+                Omen::Seal => n.path[1],
+                Omen::Verdict => n.path[8],
+                _ => 0.,
+            } as u32;
+            if let Some(u) = self.units.iter().find(|u| u.id == id && u.alive()) {
+                out.bodies.insert(id, [u.pos.0, r.units[u.k].height * 0.5, u.pos.1]);
+            }
+        }
         out.stances.clear();
         for u in self.units.iter().filter(|u| r.sky.machine(u.k).is_some() && lit(u.pos)) {
             let e = w.engines.iter().find(|e| e.id == u.id);

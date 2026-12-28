@@ -12,6 +12,18 @@ uniform vec3 tint=vec3(1.);
 uniform sampler2D glow_mask : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D surface_map : filter_linear_mipmap_anisotropic;
 uniform float glow_power=0.0;
+uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic;
+// The model brings its own finish: roughness scale, what metal takes from it, the least there is, metal scale.
+uniform bool finished=false;
+uniform bool relief=false;
+uniform vec4 finish=vec4(1.,0.,.05,1.);
+// Stones, veins and melt found by colour in the painting (native/bastion/tools/skins.mjs).
+uniform vec4 shine_by=vec4(0.);
+uniform vec4 shine_edge=vec4(1.,2.,1.,2.);
+uniform vec3 shine_gate=vec3(0.);
+uniform vec4 shine_hue=vec4(0.);
+uniform vec2 shine_light=vec2(0.);
+global uniform float dusk;
 uniform float pose=0.0;
 uniform float backtime=0.0;
 varying float hit;
@@ -68,23 +80,40 @@ void vertex(){
  hit=encoded-2.*status;
  little=single?1.:mix(.78,1.15,fract(slot*.618));
 }
+// The mesh carries no tangents. The painted relief follows the screen derivatives of the posed surface.
+vec3 embossed(vec3 n,vec3 at,vec2 uv,vec3 bump){
+ vec3 px=dFdx(at),py=dFdy(at);
+ vec2 ux=dFdx(uv),uy=dFdy(uv);
+ float area=ux.x*uy.y-ux.y*uy.x;
+ vec3 side=(px*uy.y-py*ux.y)*sign(area);
+ side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
+ vec3 across=cross(n,side)*sign(area)*sign(dot(cross(px,py),n));
+ bump=bump*2.-1.;
+ bump.z=sqrt(max(0.,1.-dot(bump.xy,bump.xy)));
+ return normalize(side*bump.x+across*bump.y+n*bump.z);
+}
 void fragment(){
- vec3 p=texture(paint,UV).rgb*tint*little;
- if(!single){
-  // Pale plate keeps its shape in a dense line: the brightest paint is held down and the legs fall into shade.
-  float peak=max(p.r,max(p.g,p.b));
-  p*=mix(1.,.4,smoothstep(.2,.8,peak))*mix(.5,1.06,smoothstep(.05,1.45,local.y));
+ vec3 own=texture(paint,UV).rgb;
+ float stone=0.;
+ if(shine_light.x>0.){
+  vec3 gate=own*shine_gate;
+  stone=smoothstep(shine_edge.x,shine_edge.y,dot(own,shine_by.xyz)+max(own.g,own.b)*shine_by.w)
+   *smoothstep(shine_edge.z,shine_edge.w,max(gate.r,max(gate.g,gate.b)));
  }
+ vec3 p=(shine_hue.w==1.?mix(own,shine_hue.rgb*own.b*.5,stone):own)*tint*(relief?1.:little);
  ALBEDO=p;
  ROUGHNESS=.69;
  METALLIC=.13;
- EMISSION=p*(single?.12:.06)+vec3(.13,.028,.014)*hit;
- if(glow_power>0.){
+ EMISSION=p*(single?.12:0.)+vec3(.13,.028,.014)*hit;
+ if(finished){
   vec3 surface=texture(surface_map,UV).rgb;
-  ROUGHNESS=max(.22,surface.g);
-  METALLIC=surface.b;
-  EMISSION+=texture(glow_mask,UV).rgb*glow_power;
+  ROUGHNESS=clamp(surface.g*finish.x*(1.-finish.y*smoothstep(.12,.9,surface.b)),finish.z,1.);
+  METALLIC=surface.b*finish.w;
+  if(relief)NORMAL=embossed(normalize(NORMAL),VERTEX,UV,texture(bumps,UV).xyz);
+  vec3 light=shine_hue.w==2.?shine_hue.rgb:(shine_hue.w==1.?shine_hue.rgb*own.b:own);
+  EMISSION+=light*stone*(shine_light.x+shine_light.y*dusk);
  }
+ if(glow_power>0.)EMISSION+=texture(glow_mask,UV).rgb*glow_power;
  if(status>.5){
   float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.);
   if(status<2.5){

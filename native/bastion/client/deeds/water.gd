@@ -1,48 +1,17 @@
 # The water of the sunken court. The simulation library places every stroke. This only uploads the lists and draws them.
-extends Node3D
+extends "res://deeds/canvas.gd"
 const SHEET=preload("res://deeds/sheet.gdshader")
 const GOB=preload("res://deeds/gob.gdshader")
 const CARD=preload("res://deeds/card.gdshader")
 const DOME=preload("res://deeds/dome.gdshader")
 const HALF=3.75
 enum {GOBS,CURTAINS,MISTS,DROPS,HALOS,THREADS,STONES,SPEARS}
-var world
-var layers:Array[MultiMeshInstance3D]=[]
-var clocks:Array[ShaderMaterial]=[]
-var ground:=MeshInstance3D.new()
-var soil:=ShaderMaterial.new()
-var marks:ImageTexture
 var domes:=[]
 var whale:MeshInstance3D
-var ready_:=false
-var shown:=false
-
-func prepare(host)->void:
- world=host
 
 func land()->void:
  world.sim.ink_land(world.world_h,world.height_side)
- if ready_:relief()
-
-func relief()->void:
- var img:=Image.create_from_data(world.height_side+1,world.height_side+1,false,Image.FORMAT_RF,world.world_h.to_byte_array())
- var map:=ImageTexture.create_from_image(img)
- for m in [soil,layers[CURTAINS].material_override]:
-  m.set_shader_parameter("height_map",map)
-  m.set_shader_parameter("span",float(world.height_side))
-
-func ink(shader:Shader,order:int)->ShaderMaterial:
- var m:=ShaderMaterial.new()
- m.shader=shader
- m.render_priority=order
- clocks.append(m)
- return m
-
-func layer(mesh:Mesh,m:Material,shadow:=false)->void:
- var node:MultiMeshInstance3D=world.batch(mesh,m,shadow)
- node.multimesh.custom_aabb=AABB(Vector3(-600,-60,-600),Vector3(1200,200,1200))
- node.hide()
- layers.append(node)
+ if ready_:relief([soil,layers[CURTAINS].material_override])
 
 # A ball whose lumps are in the mesh, one metre across.
 func ball()->ArrayMesh:
@@ -119,18 +88,7 @@ func build()->void:
  shaft.shader=preload("res://deeds/shaft.gdshader")
  shaft.set_shader_parameter("paint",world.picture("tide-spear"))
  layer(world.mesh_for("tide-spear"),shaft,true)
- soil.shader=preload("res://deeds/ground.gdshader")
- soil.render_priority=1
- clocks.append(soil)
- var sheet:=PlaneMesh.new()
- sheet.size=Vector2(38,38)
- sheet.subdivide_width=75
- sheet.subdivide_depth=75
- ground.mesh=sheet
- ground.material_override=soil
- ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- ground.custom_aabb=layers[0].multimesh.custom_aabb
- add_child(ground)
+ sheet(preload("res://deeds/ground.gdshader"))
  var shell:=bell()
  for i in 2:
   var node:=MeshInstance3D.new()
@@ -144,7 +102,7 @@ func build()->void:
  whale.material_override=world.material_for("tide-whale",true,Vector3.ONE)
  whale.custom_aabb=AABB(Vector3(-20,-20,-20),Vector3(40,40,40))
  add_child(whale)
- relief()
+ relief([soil,layers[CURTAINS].material_override])
 
 func present(back:float,dt:float)->void:
  var busy:bool=world.sim.paint(back,dt,world.focus)
@@ -158,8 +116,7 @@ func present(back:float,dt:float)->void:
   return
  if not ready_:build()
  shown=true
- var now:float=maxf(0.,world.current.step-back)*.05
- for m in clocks:m.set_shader_parameter("clock",now)
+ tick(back)
  for i in layers.size():world.upload(layers[i],world.sim.strokes(i))
  floor_marks()
  veils(world.sim.stroke_domes(),world.sim.stroke_dents())
@@ -168,13 +125,7 @@ func present(back:float,dt:float)->void:
  if hit.z>.06:world.jolt(Vector2(hit.x,hit.y),minf(.75,hit.z)*1.4)
 
 func floor_marks()->void:
- ground.show()
- var img:=Image.create_from_data(128,128,false,Image.FORMAT_RGBA8,world.sim.wet_map())
- if marks:marks.update(img)
- else:
-  marks=ImageTexture.create_from_image(img)
-  soil.set_shader_parameter("field",marks)
- soil.set_shader_parameter("corner",world.focus.round())
+ remember(world.sim.wet_map())
  var rows:PackedFloat32Array=world.sim.stroke_zones()
  var box:=PackedVector4Array()
  var way:=PackedVector4Array()

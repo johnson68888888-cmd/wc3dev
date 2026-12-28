@@ -2,7 +2,8 @@
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
-// 0 vapour, 1 a drop, 2 light.
+#include "res://deeds/embers.gdshaderinc"
+// 0 vapour, 1 a drop, 2 light, 3 soot that still burns inside, 4 a spark.
 uniform int kind;
 uniform float clock;
 uniform sampler2D behind:hint_depth_texture,filter_nearest,repeat_disable;
@@ -44,6 +45,19 @@ void fragment(){
   float spot=length(vec2(p.x+.22,(uv.y-.78)*2.4));
   ALBEDO=(tint.rgb*mix(1.1,.66,smoothstep(0.,.6,body))+vec3(.1,.1,.09)*ebb(.2,.05,spot))*dim(.34)*a;
   ALPHA=a;
+ }else if(kind==3){
+  float n=surge(vec3(p*1.25+seed,u*1.5+clock*.12+seed));
+  float lump=surge(vec3(p*2.7-seed,u+n*.8));
+  float body=smoothstep(.05,.75,1.-length(p)+n*.7+lump*.22-u*.34);
+  vec3 ash=vec3(.092,.078,.07)*max(p.y*.3+lump*.9+.62,.2)*dim(.34);
+  vec3 glow=blaze(lump*.5+.36)*ebb(.36,0.,u)*(.6-p.y*.4)*.4;
+  float a=body*smoothstep(0.,.07,u)*ebb(1.,.42,u)*.62;
+  ALBEDO=(ash+glow)*a;
+  ALPHA=a;
+ }else if(kind==4){
+  float d=length(p);
+  ALBEDO=tint.rgb*(pow(max(1.-d,0.),2.2)+ebb(.42,0.,d));
+  ALPHA=0.;
  }else{
   ALBEDO=tint.rgb*pow(max(1.-length(p),0.),2.4);
   ALPHA=0.;

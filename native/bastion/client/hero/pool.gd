@@ -45,7 +45,7 @@ func group(key:String,mesh:Mesh,shader:Shader,capacity:int,family:=-1)->void:
  if family>=0:
   mat.set_shader_parameter("family",family)
   mat.set_shader_parameter("paint",world.picture("iron-shield" if family==2 else key))
-  if family==2:mat.set_shader_parameter("shine",world.tex("iron-shieldEmissive-0"))
+  if family==2:mat.set_shader_parameter("shine",world.picture("iron-shield-lit"))
  elif shader!=PATH:
   mat.set_shader_parameter("terrain",height_field)
  var layer:MultiMeshInstance3D=world.batch(mesh,mat,family>=0)

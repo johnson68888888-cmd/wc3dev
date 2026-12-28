@@ -33,6 +33,7 @@ const ALIAS = {
   'visitor-chief0': 'C02',
   'visitor-chief1': 'C02',
   'visitor-chief2': 'C02',
+  'visitor-J3': 'sky-ascended',
 };
 function voice(u) {
   const key = u.key.slice(5);

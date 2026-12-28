@@ -56,15 +56,31 @@ pub struct Ink {
     pub jolt: [f32; 3],
     pub seen: u32,
     pub field: Field,
-    heights: Vec<f32>,
-    side: usize,
+    pub land: std::sync::Arc<Land>,
+}
+/// The corners of a square map of `side` cells round the origin.
+#[derive(Default)]
+pub struct Land {
+    pub heights: Vec<f32>,
+    pub side: usize,
+}
+impl Land {
+    pub fn floor(&self, x: f32, z: f32) -> f32 {
+        if self.side == 0 {
+            return 0.;
+        }
+        let half = self.side as f32 * 0.5;
+        let top = self.side as f32 - 0.001;
+        let (u, v) = ((x + half).clamp(0., top), (z + half).clamp(0., top));
+        let (i, j) = (u as usize, v as usize);
+        let (a, b) = (u.fract(), v.fract());
+        let at = |i: usize, j: usize| self.heights[j * (self.side + 1) + i];
+        let near = at(i, j) * (1. - a) + at(i + 1, j) * a;
+        let far = at(i, j + 1) * (1. - a) + at(i + 1, j + 1) * a;
+        near * (1. - b) + far * b
+    }
 }
 impl Ink {
-    /// `heights` are the corners of a square map of `side` cells round the origin.
-    pub fn land(&mut self, heights: &[f32], side: usize) {
-        self.heights = heights.to_vec();
-        self.side = side
-    }
     pub fn begin(&mut self, x: f32, z: f32, dt: f32) {
         self.dt = dt;
         self.field.centre(x, z);
@@ -89,18 +105,7 @@ impl Ink {
         self.whale = [0., 0., 0., 0., 0., -1.];
     }
     pub fn floor(&self, x: f32, z: f32) -> f32 {
-        if self.side == 0 {
-            return 0.;
-        }
-        let half = self.side as f32 * 0.5;
-        let top = self.side as f32 - 0.001;
-        let (u, v) = ((x + half).clamp(0., top), (z + half).clamp(0., top));
-        let (i, j) = (u as usize, v as usize);
-        let (a, b) = (u.fract(), v.fract());
-        let at = |i: usize, j: usize| self.heights[j * (self.side + 1) + i];
-        let near = at(i, j) * (1. - a) + at(i + 1, j) * a;
-        let far = at(i, j + 1) * (1. - a) + at(i + 1, j + 1) * a;
-        near * (1. - b) + far * b
+        self.land.floor(x, z)
     }
     pub fn wet(&mut self, x: f32, z: f32, r0: f32, r1: f32, foam: f32, film: f32) {
         self.soak(x, z, [r0, r1], foam, film, 0.08)

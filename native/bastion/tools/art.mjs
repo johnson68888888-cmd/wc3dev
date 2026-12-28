@@ -5,7 +5,6 @@ import * as T from 'three';
 import {
   destination,
   emit,
-  fine,
   forms,
   geom,
   getModel,
@@ -16,6 +15,8 @@ import {
 import { colossi } from './colossi.mjs';
 import { sea, visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
+import { relics } from './relics.mjs';
+import { skin } from './skins.mjs';
 
 const src = 'games/bastion3d/src/assets/';
 const dst = 'native/bastion/out/data/';
@@ -32,12 +33,6 @@ function bake(key, part, ix, m) {
   const clips = ['Walk', 'Attack', 'Die', 'Idle', ...(m.casts ?? [])];
   emit(key, part, ix, clips.length * 20, (cb) => sample(m, clips, 20, cb));
 }
-function finish(key, kind, strength) {
-  geom[key].glow = strength;
-  for (const suffix of ['Emissive-0', 'MetallicRoughness-3']) {
-    copy(`art/${kind}/${key}/${suffix}.webp`, `${dst}${key}${suffix}.webp`);
-  }
-}
 async function equip(m, spec, prop) {
   const item = await getModel(`models/${prop}`);
   const up = new T.Vector3(...spec.up).normalize();
@@ -51,8 +46,8 @@ async function equip(m, spec, prop) {
   grip.add(item.scene);
   m.scene.getObjectByName(spec.bone).add(grip);
   bake(prop, item.parts[0], null, m);
-  finish(prop, 'props', spec.glow);
-  texture(`props/${prop}/BaseColor-2.webp`, prop, 512);
+  skin(`models/${prop}`, prop, dst);
+  geom[prop].glow = spec.glow;
 }
 for (const key of roster.basic) {
   const u = troops.get(key);
@@ -70,25 +65,21 @@ for (const key of roster.basic) {
     }
   }
   for (const [k, prop] of u.gear.entries()) await equip(m, rigs.get(key).props[k], prop);
-  bake(key, m.parts[0], hero ? null : fine(m.parts[0], 3600), m);
+  bake(key, m.parts[0], null, m);
 
-  if (hero || u.glow) finish(key, 'units', hero ? rigs.get(key).bodyGlow : u.glow);
+  skin(`models/${key}`, key, dst);
+  if (hero || u.glow) geom[key].glow = hero ? rigs.get(key).bodyGlow : u.glow;
   for (const level of ['mass', 'horizon']) {
     const ix = forms.get(`${key}-${level}`);
     if (ix) bake(`${key}-${level}`, m.parts[0], ix, m);
   }
-  const channel = hero || u.glow ? 2 : 0;
-  texture(
-    `units/${key}/${key === 'walker-a' ? 'BaseColor-1.webp' : `BaseColor-${channel}.webp`}`,
-    key,
-    hero ? 1024 : 768,
-  );
 }
 for (const key of ['basalt', 'schist', 'iceSpire']) {
   const rock = await getModel(`ground/${key}`);
   emit(key, rock.parts[0], null, 0);
   texture(`ground/${key}/BaseColor-0.webp`, key, 256);
 }
+await relics();
 for (const prop of ['arch', 'crown', 'creeper', 'spire']) {
   const key = `stag-thorn-${prop}`;
   const m = await getModel(`thornwood/props/${key}`);
@@ -108,7 +99,10 @@ emit('frost-wyrm', wyrm.parts[0], null, 60, (cb) =>
 );
 texture('units/frost-wyrm/BaseColor-0.webp', 'frost-wyrm', 1024);
 if (jaw.length !== rules.champion.jaw.length) throw Error('Missing dragon frames');
-await colossi([...troops.values()].filter((u) => u.lord).map((u) => ({ id: u.art, clips: u.lord.clips })));
+await colossi(
+  [...troops.values()].filter((u) => u.lord).map((u) => ({ id: u.art, clips: u.lord.clips })),
+  dst,
+);
 await visitors(troops, roster.media, rules.wild.stag, dst, rules);
 await sea(rules.tide);
 const pine = await getModel('models/fir');

@@ -1,10 +1,12 @@
 //! How let-loose water looks, placed anew every frame from the age of its cast. Nothing here strikes anybody and nothing
 //! knows the engine: the client uploads the lists of `Ink` as they are.
 mod field;
+pub mod forge;
 mod ink;
 mod queen;
 mod shots;
 mod spill;
+pub mod storm;
 mod whale;
 use super::*;
 pub use ink::*;

@@ -113,6 +113,7 @@ pub struct Scene {
     pub wet: Vec<(P, P, u32, bool)>,
     /// Tide marks: whose they are, where it is and was, its width and height, and how many.
     pub marks: Vec<(P, P, f32, f32, u32)>,
+    pub stage: sky::Stage,
 }
 #[derive(Clone)]
 pub struct Dome {
@@ -218,6 +219,7 @@ impl State {
     }
     pub fn scene(&self, r: &Rules, out: &mut Scene) {
         out.step = self.step;
+        self.stage(r, &mut out.stage);
         let lit = |p: P| self.visible(p);
         out.casts.clear();
         out.casts.extend(self.house.casts.iter().filter(|c| lit(c.p)).cloned());

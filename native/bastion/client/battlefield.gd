@@ -11,6 +11,7 @@ var halls:=preload("res://frontier/workshop.gd").new()
 var works:=preload("res://city/works.gd").new()
 var impacts:=preload("res://world/impacts.gd").new()
 var water:=preload("res://deeds/water.gd").new()
+var forge:=preload("res://deeds/forge.gd").new()
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
@@ -71,6 +72,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  impacts.prepare(self)
  add_child(water)
  water.prepare(self)
+ add_child(forge)
+ forge.prepare(self)
  water.land()
  add_child(watch)
  watch.prepare(self)
@@ -297,6 +300,7 @@ func animate(back:float)->void:
  loot.animate(current.step-back)
  visual.present(current,back)
  water.present(back,get_process_delta_time())
+ forge.present(back,get_process_delta_time())
  if banners.visible:banners.material_override.set_shader_parameter("rewind",Vector2(back,(current.step-back)*.05))
  for node in squads.values():
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
@@ -320,6 +324,7 @@ func load_land(meta)->void:
  height_side=320 if meta==null else span
  world_h=sim.heights()
  water.land()
+ forge.land()
  visual.height_field.set_image(Image.create_from_data(height_side+1,height_side+1,false,Image.FORMAT_RF,world_h.to_byte_array()))
  signs.ground_changed()
  floats.clear()

@@ -2,17 +2,20 @@
 pub const EDGE: i32 = 128;
 pub const CELL: f32 = 0.32;
 /// Seconds foam, damp and running water take to fall to a third.
-const DRY: [f32; 3] = [0.8, 6.5, 2.];
+pub const WATER: [f32; 3] = [0.8, 6.5, 2.];
+/// The same for current, soot and melt.
+pub const FIRE: [f32; 3] = [0.5, 5., 0.75];
 pub struct Field {
     cells: Vec<[f32; 3]>,
     pub bytes: Vec<u8>,
     at: (i32, i32),
     pub alive: bool,
+    pub fade: [f32; 3],
 }
 impl Default for Field {
     fn default() -> Self {
         let n = (EDGE * EDGE) as usize;
-        Self { cells: vec![[0.; 3]; n], bytes: vec![0; n * 4], at: (0, 0), alive: false }
+        Self { cells: vec![[0.; 3]; n], bytes: vec![0; n * 4], at: (0, 0), alive: false, fade: WATER }
     }
 }
 fn slot(x: i32, z: i32) -> usize {
@@ -41,7 +44,7 @@ impl Field {
         if !self.alive {
             return;
         }
-        let k = DRY.map(|d| (-dt / d).exp());
+        let k = self.fade.map(|d| (-dt / d).exp());
         let mut top = 0f32;
         for c in &mut self.cells {
             for i in 0..3 {
@@ -58,6 +61,10 @@ impl Field {
     }
     #[allow(clippy::too_many_arguments)]
     pub fn ring(&mut self, x: f32, z: f32, r0: f32, r1: f32, foam: f32, film: f32, gain: f32) {
+        self.mark(x, z, [r0, r1], [foam, (foam * 1.25).min(1.), film], gain)
+    }
+    /// Raises the three of every cell between the two radii `gain` of the way.
+    pub fn mark(&mut self, x: f32, z: f32, [r0, r1]: [f32; 2], to: [f32; 3], gain: f32) {
         self.alive = true;
         let half = EDGE / 2 - 2;
         let span = |c: f32, mid: i32| {
@@ -65,7 +72,6 @@ impl Field {
             let b = ((c + r1) / CELL).ceil() as i32;
             a.max(mid - half)..=b.min(mid + half)
         };
-        let damp = (foam * 1.25).min(1.);
         for iz in span(z, self.at.1) {
             for ix in span(x, self.at.0) {
                 let (dx, dz) = ((ix as f32 + 0.5) * CELL - x, (iz as f32 + 0.5) * CELL - z);
@@ -74,7 +80,7 @@ impl Field {
                     continue;
                 }
                 let c = &mut self.cells[slot(ix, iz)];
-                for (v, to) in c.iter_mut().zip([foam, damp, film]) {
+                for (v, to) in c.iter_mut().zip(to) {
                     if to > *v {
                         *v += (to - *v) * gain
                     }

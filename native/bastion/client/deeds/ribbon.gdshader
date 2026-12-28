@@ -1,0 +1,22 @@
+// One stretch of a stroke of light with a pale core. Raw row: its two points, and half its width at each as a vector.
+shader_type spatial;
+render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+varying flat vec4 tint;
+varying float side;
+void vertex(){
+ vec3 a=vec3(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0]);
+ vec3 b=vec3(MODEL_MATRIX[3][0],MODEL_MATRIX[0][1],MODEL_MATRIX[1][1]);
+ vec3 wa=vec3(MODEL_MATRIX[2][1],MODEL_MATRIX[3][1],MODEL_MATRIX[0][2]);
+ vec3 wb=vec3(MODEL_MATRIX[1][2],MODEL_MATRIX[2][2],MODEL_MATRIX[3][2]);
+ side=VERTEX.x*2.;
+ tint=INSTANCE_CUSTOM;
+ vec3 p=VERTEX.y>0.?b+wb*side:a+wa*side;
+ VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
+}
+void fragment(){
+ float d=abs(side);
+ float cover=d<.25?mix(1.,.79,d*4.):.79*(1.-(d-.25)/.75);
+ float a=min(cover*tint.w,1.);
+ ALBEDO=(tint.rgb+vec3(1.55,1.15,.85)*max(1.-d*4.,0.))*a;
+ ALPHA=a;
+}

@@ -1,28 +1,13 @@
 // Bake a shared pose stream for each actor and its separate weapon meshes. Clip boundaries match the native army.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync as read, readdirSync } from 'node:fs';
+import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
 import { emit, fine, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
-import { packedImage, REWRAPPED } from './atlas-image.mjs';
+import { skin } from './skins.mjs';
 import { sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
 
 const dir = 'games/bastion3d/src/assets/';
-function paint(id, key, dst) {
-  const [folder, name] = id.split('/');
-  if (REWRAPPED.has(name)) {
-    packedImage(`${dir + id}.glb`, '', `${dst + key}.png`, 768);
-    return;
-  }
-  let file = `${id}/baseColor.jpeg`;
-  if (folder === 'legion') file = `${id}/color.jpeg`;
-  if (['thornwood', 'canyon'].includes(folder)) {
-    const path = `units/${name}/`;
-    file = path + readdirSync(`art/${path}`).find((f) => /color.*-1\./i.test(f));
-  }
-  if (!existsSync(`art/${file}`)) file = file.replace('.jpeg', '.png');
-  texture(file, key, 768);
-}
 // The ogre's separate ironbound club uses vertex colour. Preserve its wood and iron bands in the texture shader.
 function palette(g, key, dst, url, index) {
   let c = g.attributes.color;
@@ -116,11 +101,13 @@ function bake(key, part, m) {
   m.scene.updateMatrixWorld(true);
   if (geom[key].rows * poses > 16384) throw Error(`Oversize actor atlas ${key}`);
 }
+/** Triangles up close, by its rank. The painted relief carries the rest. */
+const detail = (u) => (u.hp > 4000 ? 44000 : u.hp > 600 ? 26000 : 18000);
 /** A fighter with moves of its own: their clips, and triangles by its rank. */
 function learn(m, u, { blow, skills }) {
   m.deeds = [blow, ...skills];
   m.special = skills.map((d) => d.clip);
-  m.budget = u.hp > 4000 ? 22000 : u.hp > 600 ? 12000 : 8000;
+  m.budget = detail(u);
 }
 /** A thrown weapon is out of the hand from the first beat to the second. */
 const thrown = (deeds, grip) => (clip, t) => {
@@ -129,6 +116,7 @@ const thrown = (deeds, grip) => (clip, t) => {
 };
 async function rig(u, stag, dst, fighter) {
   const m = await getModel(u.url);
+  m.budget = detail(u);
   if (fighter) learn(m, u, fighter);
   if (u.id === 'caldera') {
     m.special = ['Fissure', 'Barrage', 'Eruption'];
@@ -140,7 +128,7 @@ async function rig(u, stag, dst, fighter) {
   m.anchors = sockets(u, m);
   bake(u.key, m.parts[0], m);
   m.anchors = null;
-  paint(u.url, u.key, dst);
+  skin(u.url, u.key, dst);
   const gear = [];
   m.scene.traverse((node) => gear.push(...(node.userData.props ?? [])));
   for (const [i, p] of gear.entries()) {
@@ -150,17 +138,15 @@ async function rig(u, stag, dst, fighter) {
     if (fighter?.keep) m.pose = thrown(m.deeds, grip);
     const key = `${u.key}-weapon${i}`;
     bake(key, held.parts[0], m);
-    paint(id, key, dst);
+    skin(id, key, dst);
     u.gear.push(key);
   }
   for (const [i, part] of m.parts.slice(1).entries()) {
     const name = `${u.key}-held${i}`;
-    if (u.contract) {
-      const file = u.url.startsWith('thornwood') ? 'color-5.jpeg' : 'color-4.png';
-      texture(`units/${u.role}/${file}`, name, 512);
-    } else palette(part.geometry, name, dst, u.url, i + 1);
+    if (!u.contract) palette(part.geometry, name, dst, u.url, i + 1);
     bake(name, part, m);
-    geom[name].palette = !u.contract;
+    if (u.contract) skin(u.url, name, dst, i + 1);
+    else geom[name].palette = true;
     u.gear.push(name);
   }
   if (JSON.stringify(u.gear) !== JSON.stringify(u.expected)) throw Error(`Invalid attachments for ${u.key}`);
