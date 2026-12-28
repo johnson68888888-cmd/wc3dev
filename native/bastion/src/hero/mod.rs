@@ -47,6 +47,8 @@ pub const RAISE: usize = 16;
 pub const BLADE: usize = 17;
 pub const DEATH: usize = 18;
 pub const WYRM: usize = 19;
+/// Seconds the body still turns after the blade storm.
+const UNWIND: f32 = 0.3;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Default)]
 pub struct Cast {
@@ -186,6 +188,19 @@ impl State {
         }
         Some(mods.rank(key, r.champion.spells[key].ranks[n - 1]))
     }
+    /// Steps at which the blade storm was begun, breaks loose and ends. Presentation only.
+    pub fn turning(&self, r: &Rules, owner: SeatId) -> Option<[u32; 3]> {
+        let h = &self.seats[owner].leader;
+        let windup = ticks(r.champion.spells[STORM].release).max(1);
+        if let Some(c) = h.cast.filter(|c| c.skill == STORM && !c.fired) {
+            return Some([c.start, c.release, c.release + ticks(self.ability(owner, r, STORM)?.dur)]);
+        }
+        if h.storm == 0 {
+            return None;
+        }
+        let loose = h.storm.checked_sub(h.relics.storm + ticks(self.ability(owner, r, STORM)?.dur))?;
+        Some([loose.saturating_sub(windup), loose, h.storm])
+    }
     pub fn champion_info(&self, r: &Rules, sheet: &Sheet) -> Value {
         let Some(k) = self.seats[self.acting].hero else { return Value::Null };
         let h = &self.seats[self.acting].leader;
@@ -204,7 +219,7 @@ impl State {
    "x":h.p.0,"z":h.p.1,"prev":unit.map_or(h.p,|u|u.prev),"yaw":unit.map_or(0.,|u|u.yaw),"points":h.points(),"learned":h.skills,"cd":left,"auto":h.toggles,
    "radius":radius,"skill_bonus":&self.seats[self.acting].kit.mods.powers[base..base+5],"socket_bonus":&self.seats[self.acting].kit.mods.gems[base..base+5],
    "full":total,"gifts":h.picks,"stat":sheet.stats,"plain":self.plain_stats(r),"power":self.worth(r,sheet,&self.seats[self.acting].kit.mods,&self.seats[self.acting].kit.worn()),"attrs":sheet.attrs,"soul":h.souls,"cast":key,
-   "target":point,"locked":h.busy(),"phase":[h.ward,h.wall,h.wind,h.storm],"amp":sheet.amp})
+   "target":point,"locked":h.busy(),"phase":[h.ward,h.wall,h.wind,h.storm],"turn":self.turning(r,self.acting),"amp":sheet.amp})
     }
 }
 impl Sim {
@@ -233,9 +248,13 @@ impl Sim {
     }
     /// The frame of a cast and how many frames it moves in a step.
     pub fn hero_pose(&self, r: &Rules, owner: SeatId) -> Option<(f32, f32)> {
-        let c = self.s.seats[owner].leader.cast?;
-        let a = r.champion.spells[c.skill].animation.as_ref()?;
-        let age = (self.s.step - c.start) as f32 * DT;
+        // The turning blade outlasts its cast when kills prolong the storm, and runs out a moment after it.
+        let (skill, start) = match self.s.seats[owner].leader.cast {
+            Some(c) => (c.skill, c.start),
+            None => (STORM, self.s.turning(r, owner).filter(|t| self.s.step < t[2] + ticks(UNWIND))?[0]),
+        };
+        let a = r.champion.spells[skill].animation.as_ref()?;
+        let age = self.s.step.saturating_sub(start) as f32 * DT;
         let mut t = (a.start + age * a.speed) / a.length.max(DT);
         if a.repeat {
             t = math::fract(t)

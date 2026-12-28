@@ -6,6 +6,8 @@ const Debris=preload("res://skills/debris.gd")
 const Bolt=preload("res://skills/leader.gd")
 const Stroke=preload("res://skills/return_stroke.gd")
 const Wake=preload("res://skills/wake.gd")
+const Blade=preload("res://hero/blade/blade.gd")
+const Spin=preload("res://hero/blade/spin.gd")
 const UP=Vector3.UP
 const SUN=Impact.SUN
 const ICE=Impact.ICE
@@ -23,6 +25,7 @@ const TURN=.21
 const FLIGHT=.16
 const RUSH=.2
 const INK=1.15
+var spin:=Spin.new()
 
 func prepare(host)->void:
  sea=false
@@ -41,6 +44,30 @@ func prepare(host)->void:
    var mat:ShaderMaterial=batches[name_of].material_override
    mat.set_shader_parameter("warm",true)
    mat.set_shader_parameter("duration",Book.ROWS.rain.volley)
+ Blade.setup(self)
+
+## Whether the player's own hero turns with the storm at `at`.
+func whirls(at:Vector3)->bool:
+ return spin.place.distance_squared_to(Vector2(at.x,at.z))<.3
+
+## Where the hero of another seat who began to turn at `at` has got to.
+func spinner(at:Vector3)->Vector3:
+ var best:=INF
+ var found:=at
+ for v in spin.others:
+  var d:=v.distance_squared_to(Vector2(at.x,at.z))
+  if d<best:
+   best=d
+   found=Vector3(v.x,at.y,v.y)
+ return found
+
+## The afterimages share the poses that the hero's own body has already loaded.
+func outline()->void:
+ var mat:ShaderMaterial=batches.shade.material_override
+ if mat.get_shader_parameter("poses"):return
+ for id in world.squads:
+  if str(id).ends_with("|blademaster"):
+   for key in ["poses","rows","width"]:mat.set_shader_parameter(key,world.squads[id].material_override.get_shader_parameter(key))
 
 ## Draws the effect if it is one of the heroes'. `at` is where its hero stands now.
 func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
@@ -48,6 +75,7 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  salt=posmod(int(e.id)*37,65521)
  tint=Color.WHITE
  distant=world.cam.position.distance_to(q)>39.
+ if Blade.draw(self,e,p,q,t,life,at):return true
  match e.key:
   "focus":focus(int(r),p,q,t,life)
   "pierce":pierce(p,q,r,t)

@@ -51,6 +51,7 @@ func _ready()->void:
   if args.has("campaign"):script_path="res://qa/campaign.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
+  if args.has("duel"):script_path="res://qa/duel.gd"
   if args.has("lab"):script_path="res://lab/qa.gd"
   if args.has("lab") and args.has("skills"):
    script_path="res://lab/skill_measure.gd" if args.has("bench") else "res://lab/skills_qa.gd"
