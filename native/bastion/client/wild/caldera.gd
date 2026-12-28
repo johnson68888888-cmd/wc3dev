@@ -24,11 +24,9 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
  var m:=Kit.walk(b,id,p,way,b.world.rules.wild.heat.radius,2.1,now)
  var still:=smoothstep(0.,1.6,now-m.since)
  ground(b,m,k,now)
- Kit.soft(b,p,2.6,(.62+.14*sin(now*1.3))*k,.55+.45*still,now,id)
- Kit.seam(b,p,4.3,4.6*still,(.72+.16*sin(now*2.1))*k,still*k,now,id)
  for i in 2:
   var foot:Vector3=p+axes*Vector3(SOLES[i].x,0.,SOLES[i].y)
-  Kit.soft(b,b.on_ground(foot),1.1,.95*k,still,now,id+7*i+3)
+  Kit.soft(b,b.on_ground(foot),1.25,1.15*k,still,now,id+7*i+3,false,1.,0.,.62*k)
  if points.size()<5:return
  for i in 2:
   var at:=points[3+i]
@@ -44,20 +42,24 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
  host.lamp(points[2]+axes.z.normalized()*1.4,GLOW,6.5,(2.1+.3*sin(now*5.1)+.2*sin(now*12.7)+1.6*power)*k)
  host.lamp(p,GLOW,7.,(1.7+.25*sin(now*3.7+1.))*k)
 
+## One sheet of burning rock over all of it, read from the map. Low fires stand where the heat comes out.
 ## Spots of soil within his heat: they crack and smoulder, the outer ones burn. What he left goes on cooling.
 static func ground(b,m:Dictionary,k:float,now:float)->void:
  var spots:Dictionary=m.spots
+ Kit.put(b,"scorch",b.on_ground(m.p),Vector3(18.,1.,18.),Color(k,fposmod(now,600.),0.,0.))
  for key in spots:
   var row:Array=spots[key]
   var v:=Kit.dice(b,key.x*13+key.y*41)
   var there:=Kit.alive(row,now)
   var hot:=there*(1.-smoothstep(0.,1.4,now-row[2]))
   var inner:float=1.-row[3]
-  Kit.soft(b,row[0],1.15+.7*v.w,(.1+.34*v.z*v.z*v.z+.62*inner)*hot*k,there*(.5+.5*v.z)*(.72+.5*inner),now,key.x*7+key.y)
-  if v.w>.66 and row[3]>.45:Kit.vent(b,row[0],.42,.42+.45*v.z,hot*k*(.75+.25*sin(now*1.7+v.x*9.)),now,key.x*5+key.y*3)
+  # He breathes: the heat goes out from under him in slow waves.
+  var wave:=.8+.2*sin(now*1.9-row[3]*4.2)
+  Kit.mark(key,0,(.42+.42*inner+.2*v.z)*wave*hot*k,there)
+  if v.w>.58 and row[3]>.34:Kit.vent(b,row[0],.3+.3*v.z,.5+1.05*v.z*v.z,hot*k*(.8+.2*sin(now*1.7+v.x*9.)),now,key.x*5+key.y*3)
  for f in m.feet:
   var age:float=now-f[1]
-  Kit.soft(b,f[0],1.05,1.2*exp(-age*.75),smoothstep(0.,.15,age)*(1.-smoothstep(3.6,6.,age)),now,int(f[1]*20.))
+  Kit.soft(b,f[0],1.05,1.2*exp(-age*.75),smoothstep(0.,.15,age)*(1.-smoothstep(3.6,6.,age)),now,int(f[1]*20.),false,1.,0.,.7*exp(-age))
 
 static func leave(b,m:Dictionary,now:float)->void:ground(b,m,1.,now)
 
@@ -138,8 +140,7 @@ static func shower(b,host,p:Vector3,axis:Basis,duration:float,t:float,id:int,now
   if gap<0.:
    var u:=clampf(1.+gap/(duration*d.warning),0.,1.)
    # The soil under each of them reddens and cracks from the middle, and gives off sparks.
-   Kit.seam(b,at,r*1.02,r*1.1*smoothstep(0.,.75,u),.35+.6*u*u,smoothstep(0.,.15,u),now,seed)
-   Kit.soft(b,at,r*.8,.9*u*u,smoothstep(.3,1.,u)*.8,now,seed)
+   Kit.soft(b,at,r*1.02,.3+.4*u*u,smoothstep(0.,.7,u),now,seed,false,.55*smoothstep(.2,.8,u),smoothstep(.05,.3,u)*(.6+.4*u))
    Kit.drift(b,Kit.EMBER,at+UP*.1,r*.8,1.7,u,now,seed)
    var far:=-gap*PACE
    if far<30.:
@@ -154,8 +155,7 @@ static func shower(b,host,p:Vector3,axis:Basis,duration:float,t:float,id:int,now
   Rain.crash(b,at,r,gap+Rain.LAND)
   Ground.heave(b,at,r,seed*.69,gap,18,.85,30.,.9,.6,1.)
   for j in 2:Kit.drift(b,Kit.BURST,at,r*.8,1.7+.7*j,1.,gap-.02*j,seed+j)
-  Kit.seam(b,at,r*1.02,r*1.2,1.05*exp(-gap*.9),1.-smoothstep(1.4,2.4,gap),now,seed)
-  Kit.soft(b,at,r*.62,1.35*exp(-gap*.65),smoothstep(0.,.12,gap)*(1.-smoothstep(1.6,2.7,gap)),now,seed)
+  Kit.soft(b,at,r*1.1,1.35*exp(-gap*.6),1.-smoothstep(1.7,2.7,gap),now,seed,false,1.,0.,.95*exp(-gap*.7))
   for j in 3:
    var v:=Kit.dice(b,seed+j*19)
    var spot:Vector3=b.on_ground(at+Vector3(v.x,0.,v.y)*r*(.25+.4*v.z))
@@ -176,11 +176,8 @@ static func erupt(b,host,p:Vector3,heart:Vector3,duration:float,t:float,id:int,n
   var throb:=.5+.5*sin(u*u*26.)
   var front:=r*1.04*smoothstep(0.,.42,u)
   var heat:=.32+.3*u+.35*u*throb
-  Kit.seam(b,p,r,front,heat,smoothstep(0.,.1,u),now,id)
-  for i in 6:
-   var at:=vent_at(b,p,i,r)
-   Kit.seam(b,at,r*.36,front-VENTS[i][1]*r*.75,heat,smoothstep(.1,.3,u),now,id+i*5+1)
-   Kit.soft(b,at,1.5,heat,smoothstep(.35,1.,u)*.8,now,id+i)
+  Kit.soft(b,p,r,heat+.25,front/r,now,id,true,.8*smoothstep(0.,.5,u),smoothstep(.25,.5,u)*(.55+.45*throb))
+  for i in 6:Kit.soft(b,vent_at(b,p,i,r),1.7,heat+.4,smoothstep(.35,1.,u)*.8,now,id+i,false,1.,0.,u*.9)
   # Loose stone lifts off and is dragged in.
   for i in 22 if b.distant else 52:
    var v:=Kit.dice(b,id+i*3)
@@ -200,15 +197,13 @@ static func erupt(b,host,p:Vector3,heart:Vector3,duration:float,t:float,id:int,n
   return
  var cool:=exp(-t*.8)
  var gone:=1.-smoothstep(2.1,3.,t)
- Kit.soft(b,p,r,1.25*cool,clampf(t/wave,0.,1.)*gone,now,id,true)
- Kit.seam(b,p,r,r*1.04,1.05*cool,gone,now,id)
+ Kit.soft(b,p,r,1.35*cool,gone,now,id,true,1.,.7*cool,.5*cool)
  Ground.heave(b,p,r*.97,id*.69,t,50 if b.distant else 110,1.02,pace,1.15,.8,1.3)
  Hero.blast(b,p,4.4,1.15,t,.6,id,Color(.07,.055,.045,.5),1.)
  for i in VENTS.size():
   var row:Array=VENTS[i]
   var at:=vent_at(b,p,i,r)
   var own:float=t-row[1]*wave
-  Kit.seam(b,at,r*.36,r*.4,1.*cool,gone,now,id+i*5+1)
   if own<=0.:continue
   var v:=Kit.dice(b,id+i*23)
   # A jet stands, hangs for a moment and drops back into its hole, where it goes on burning low.
@@ -220,7 +215,7 @@ static func erupt(b,host,p:Vector3,heart:Vector3,duration:float,t:float,id:int,n
   Kit.vent(b,at,.75,row[2]*.5,jet,now,id+i)
   Hero.blast(b,at,2.1+.12*row[2],1.05,own,.55,id+i*17,Color(.075,.058,.046,.5),1.)
   Kit.lumps(b,at,row[2]*.62,row[2]*.6,own,6,.4,id+i*41,1.3)
-  Kit.soft(b,at,1.9,1.5*exp(-own*.6),smoothstep(0.,.15,own)*gone,now,id+i)
+  Kit.soft(b,at,2.1,1.5*exp(-own*.6),smoothstep(0.,.15,own)*gone,now,id+i,false,1.,0.,1.1*exp(-own*.5))
   Impact.spray(b,at,3.4,row[2]*.7,own,Impact.SUN,1.3,id+i)
   if i<4:host.lamp(at,GLOW,9.,5.5*exp(-2.6*own)+1.2*low)
  host.lamp(p,GLOW,r*1.2,6.*exp(-3.*t))

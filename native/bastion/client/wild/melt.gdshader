@@ -1,45 +1,32 @@
-// Ground that has gone soft: rafts of black crust drift on the melt and tear open over it. A circle or a lane with
-// round ends, by its two sides. fx: heat, how far it has spread 0..1, seed, clock.
+// The same burning rock inside one circle, or a lane with round ends, for a cast. fx: heat, how far it has spread 0..1,
+// seed, clock. dye: how much of the ground turns to stone, the fine burnt line at its rim, how much of it melts.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled;
+render_mode blend_mix,cull_disabled,depth_draw_never,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
-#include "res://wild/ramp.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
-global uniform float dusk;
-varying vec2 at;
-varying vec2 pos;
-varying flat vec4 fx;
-varying flat vec2 size;
-void vertex(){
- fx=INSTANCE_CUSTOM;
- size=vec2(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[2].xyz));
- VERTEX.xz*=1.1;
- pos=VERTEX.xz*size;
- at=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
- VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.036+.01*fract(fx.z*.37)-MODEL_MATRIX[3].y;
-}
+#include "res://wild/basalt.gdshaderinc"
+#include "res://wild/soil.gdshaderinc"
 void fragment(){
  float r=min(size.x,size.y);
- float d=length(max(abs(pos)-(size-vec2(r)),0.))/r;
- vec2 p=at*.62+fx.z*.13;
- vec2 bend=vec2(surf(p*1.3+fx.w*.035),surf(p*1.3+9.-fx.w*.028))-.5;
- float a=surf(p+bend*1.7);
- float b=surf(at*2.4+bend*2.6);
- float g=cloud(at*29.);
- float rim=d+.75*(surf(at*.9+fx.z)-.5)+.25*(b-.5);
- float cover=1.-smoothstep(fx.y*.92-.26,fx.y*.92,rim);
- if(cover<.004)discard;
- float inner=1.-smoothstep(0.,.75,rim/max(fx.y,.05));
- float torn=(.02+.2*smoothstep(.38,.68,cloud(p*1.9+3.)))*(.35+.9*inner)*smoothstep(0.,.7,fx.x);
- float raft=abs(a-.5)+(b-.5)*.09;
- float gap=1.-smoothstep(torn*.35,torn+.012,raft);
- float vein=(1.-smoothstep(0.,.02,abs(b-.5)))*smoothstep(.45,.62,a)*.55;
- float breathe=.62+.75*cloud(at*.8+vec2(fx.w*.6,-fx.w*.4));
- float k=fx.x*(gap*(.45+.75*inner)+vein*inner*.8)*breathe;
- float warm=exp(-max(raft-torn,0.)*22.)*fx.x*inner;
- vec3 crust=mix(vec3(.012,.010,.009),vec3(.07,.058,.05),smoothstep(.5,.78,b)*(.35+.8*g))*mix(1.,.35,dusk);
- crust+=vec3(.42,.035,.003)*warm*warm*(.3+.7*g);
- float black=cover*mix(.25,.95,smoothstep(.25,.75,cover*(.5+b*.9)));
- ALBEDO=(crust*(1.-gap)+molten(k)*max(gap,vein))*black;
- ALPHA=black;
+ float far=length(max(abs(pos)-(size-vec2(r)),0.));
+ float d=far/r;
+ float loose=(surf(at*.8+fx.z)-.5)*.42;
+ float front=fx.y;
+ float here=1.-smoothstep(front-.3,front-.04,d+loose*min(1.,2.6/r));
+ // Heat runs ahead in the cracks, the stone follows.
+ float crest=exp(-pow((d-front*.94)*r*.9,2.))*step(front,.99);
+ float line=dye.g*exp(-pow((far-r*.95+loose*.5)*11.,2.));
+ here*=1.-smoothstep(.9,.99,d);
+ if(here+line<.01)discard;
+ Rock o=basalt(at,fx.x*(1.-.25*d)*here+crest*.5,here*dye.r,dye.b*here*(1.2-d),fx.w);
+ float seam=max(max(o.glow.r,o.glow.g),0.);
+ float live=.35+.9*smoothstep(.35,.7,cloud(at*1.4+fx.w*.3));
+ vec3 glow=o.glow*here+blaze(line*.7*live)*line*live;
+ float cover=max(max(o.cover*step(.01,dye.r),smoothstep(.05,.5,seam)*here),line*live);
+ if(cover<.01)discard;
+ NORMAL=normalize((VIEW_MATRIX*vec4(normalize(vec3(o.slope.x,1.,o.slope.y)),0.)).xyz);
+ ALBEDO=o.skin;
+ ROUGHNESS=o.shine;
+ SPECULAR=.4;
+ EMISSION=glow/max(cover,.3);
+ ALPHA=cover*.97;
 }

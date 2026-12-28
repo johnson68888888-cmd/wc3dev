@@ -11,16 +11,26 @@ const BLOOD=1.
 ## Metres between the spots of the soil that answer to them, and seconds a spot takes to rise and to die away.
 const CELL=1.35
 const WAKES=.7
-const DIES=2.4
+const DIES=5.2
+## Edge of the map of the soil, in spots.
+const EDGE=64
 # What each of them has done to the ground: id -> spots, footprints, where he was, since when he stands there.
 static var past:={}
+static var marks:=PackedByteArray()
+static var map:ImageTexture
 
 static func setup(b)->void:
  past.clear()
+ marks.resize(EDGE*EDGE*4)
+ map=ImageTexture.create_from_image(Image.create_empty(EDGE,EDGE,false,Image.FORMAT_RGBA8))
+ b.layer("scorch",b.sheet(56,56),preload("res://wild/scorch.gdshader"),6,-8)
+ b.layer("thirst",b.sheet(56,56),preload("res://wild/thirst.gdshader"),6,-8)
+ for key in ["scorch","thirst"]:b.batches[key].material_override.set_shader_parameter("marks",map)
  b.layer("seam",b.batches.fissure.multimesh.mesh,preload("res://wild/seam.gdshader"),24,-5)
  b.layer("melt",b.sheet(16,16),preload("res://wild/melt.gdshader"),150,-7)
  b.layer("field",b.sheet(48,48),preload("res://wild/melt.gdshader"),6,-7)
  b.layer("mire",b.sheet(16,16),preload("res://wild/mire.gdshader"),150,-7)
+ b.layer("swamp",b.sheet(48,48),preload("res://wild/mire.gdshader"),6,-7)
  b.layer("rent",b.sheet(12,72),preload("res://wild/rent.gdshader"),6,-4)
  b.layer("vent",Hearth.strips(14,6),preload("res://wild/vent.gdshader"),90,2)
  b.batches.vent.material_override.set_shader_parameter("fibre",Hearth.weave())
@@ -34,14 +44,23 @@ static func put(b,key:String,p:Vector3,size:Vector3,data:Color,dye:=Color.WHITE,
  b.emit(key,p,Basis(UP,yaw).scaled_local(size),data)
  b.tint=Color.WHITE
 
+## The map is written anew for every picture, so it is right after a rewind as well.
+static func wipe()->void:marks.fill(0)
+static func write()->void:map.update(Image.create_from_data(EDGE,EDGE,false,Image.FORMAT_RGBA8,marks))
+## `first`: 0 for heat and char, 2 for blood and broken earth.
+static func mark(key:Vector2i,first:int,a:float,c:float)->void:
+ var i:=(posmod(key.y,EDGE)*EDGE+posmod(key.x,EDGE))*4+first
+ marks[i]=maxi(marks[i],int(clampf(a,0.,1.)*255.))
+ marks[i+1]=maxi(marks[i+1],int(clampf(c,0.,1.)*255.))
+
 static func seam(b,p:Vector3,r:float,front:float,heat:float,cover:float,now:float,seed:int,blood:=MELT)->void:
  if cover>.01 and front>.05:put(b,"seam",p,Vector3(r,1.,r),Color(front,heat,cover,seed%97),Color(blood,fposmod(now,600.),0.,1.),seed*.69)
 
-static func soft(b,p:Vector3,r:float,heat:float,spread:float,now:float,seed:int,wide:=false)->void:
- if spread>.05:put(b,"field" if wide else "melt",p,Vector3(r,1.,r),Color(heat,spread,seed%97,fposmod(now,600.)))
+static func soft(b,p:Vector3,r:float,heat:float,spread:float,now:float,seed:int,wide:=false,stone:=1.,line:=0.,pool:=0.)->void:
+ if spread>.05:put(b,"field" if wide else "melt",p,Vector3(r,1.,r),Color(heat,spread*1.3,seed%97,fposmod(now,600.)),Color(stone,line,pool,1.))
 
-static func soak(b,p:Vector3,r:float,full:float,spread:float,now:float,seed:int)->void:
- if spread>.05:put(b,"mire",p,Vector3(r,1.,r),Color(full,spread,seed%97,fposmod(now,600.)))
+static func soak(b,p:Vector3,r:float,full:float,spread:float,now:float,seed:int,beat:=.5,wide:=false)->void:
+ if spread>.05:put(b,"swamp" if wide else "mire",p,Vector3(r,1.,r),Color(full,spread*1.4,seed%97,fposmod(now,600.)),Color(beat,0.,0.,1.))
 
 static func vent(b,p:Vector3,wide:float,high:float,k:float,now:float,seed:int,way:=Vector3.ZERO)->void:
  if k>.03:put(b,"vent",p,Vector3(wide,high,wide),Color(k,fposmod(now,600.),seed%97,0.),Color(way.x,way.z,0.,1.))

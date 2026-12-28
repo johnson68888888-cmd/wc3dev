@@ -27,6 +27,7 @@ func wild_aura(state:Dictionary,back:float)->void:
  if state.ancients.is_empty() and Kit.past.is_empty() and brutes.idle():return
  prepare_wild()
  var now:float=(state.step-back)*.05
+ Kit.wipe()
  brutes.draw(pool,self,now,back)
  var here:={}
  for a in state.ancients:
@@ -51,6 +52,7 @@ func wild_aura(state:Dictionary,back:float)->void:
   aim(m.p,id)
   if m.get("fire",false):Caldera.leave(pool,m,now)
   else:Stag.leave(pool,self,m,now)
+ Kit.write()
 
 func aim(p:Vector3,seed:int)->void:
  pool.salt=posmod(seed*37,65521)

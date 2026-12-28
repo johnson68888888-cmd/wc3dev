@@ -8,7 +8,7 @@ const Blade=preload("res://hero/blade/blade.gd")
 const UP=Vector3.UP
 const RED=Color("#ff2a30")
 const ROT=Color(.1,.035,.036,.42)
-const BREATH=Color(.2,.18,.18,.2)
+const BREATH=Color(.16,.12,.12,.07)
 const EARTH=Color(.12,.085,.06,.42)
 ## Beats of the heart in a second, and where in each it strikes.
 const PULSE=.87
@@ -39,7 +39,6 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
  var m:=Kit.walk(b,id,p,way,b.world.rules.wild.thirst.radius,1.7,now)
  thicket(b,host,m,k,now)
  var throb:=beat(now)
- Kit.seam(b,p,3.6,4.*smoothstep(0.,2.,now-m.since),(.5+.6*throb)*k,smoothstep(0.,1.2,now-m.since)*k,now,id,Kit.BLOOD)
  if points.size()<5:return
  var heart:=points[4]
  for i in 2:Kit.drift(b,Kit.DRAWN,heart,5.4,0.,k,now,id+i*13,way,Kit.BLOOD)
@@ -64,6 +63,7 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
 static func thicket(b,host,m:Dictionary,k:float,now:float)->void:
  var throb:=beat(now)
  var spots:Dictionary=m.spots
+ Kit.put(b,"thirst",b.on_ground(m.p),Vector3(18.,1.,18.),Color(k,fposmod(now,600.),.35+throb,0.))
  for key in spots:
   var row:Array=spots[key]
   var v:=Kit.dice(b,key.x*13+key.y*41)
@@ -71,14 +71,16 @@ static func thicket(b,host,m:Dictionary,k:float,now:float)->void:
   var there:=Kit.alive(row,now)
   var gone:float=smoothstep(.1,1.9,now-row[2])
   var salt:int=posmod(key.x*7+key.y,97)
-  if v.z>.24:Kit.soak(b,row[0],.75+.75*v.w,(.35+.5*throb)*(1.-gone)*k,there,now,salt)
+  Kit.mark(key,2,(.38+.5*v.z*v.z+.12*throb)*(1.-gone)*(1.-.45*row[3])*k,there)
   if row[3]>.8 or row[3]<.14:continue
   # Each shoot starts a little later than its spot, and they stand lower further out.
   var up:=drive(now-row[1]-.25-.7*v.w,.8)
-  var high:float=(.75+1.15*w.z*w.z)*(1.2-.75*row[3])*(.6+.4*k)
+  var high:float=(.8+1.3*w.z*w.z)*(1.2-.5*row[3])*(.6+.4*k)
   var yaw:=TAU*w.w*3.+v.w
   var lean:=.35+.5*v.w+.05*sin(now*1.1+v.z*9.)
   thorn(b,host,"creeper" if w.z<.45 else "spire",row[0],yaw,lean if w.z>=.45 else 0.,Vector3(high*.85+.3,high,high*.85+.3),up,gone,.2+.25*throb,salt,now)
+  # Now and then a whole bramble has come up and arches over the others.
+  if v.w>.8 and row[3]>.42:thorn(b,host,"arch",row[0],yaw+1.3,.1+.2*v.z,Vector3(1.5,1.5+.9*w.w,1.5),up,gone,.3+.3*throb,salt+9,now)
   if w.z>.3 and not b.distant:thorn(b,host,"spire",row[0]+Vector3(sin(yaw),0.,cos(yaw))*.28,yaw+2.2,lean+.2,Vector3(high*.7,high*.62,high*.7),up,gone,.2+.25*throb,salt+3,now)
 
 static func leave(b,host,m:Dictionary,now:float)->void:thicket(b,host,m,1.,now)
@@ -145,14 +147,7 @@ static func bloom(b,host,p:Vector3,d:Dictionary,t:float,id:int,now:float)->void:
  var gone:=1.-smoothstep(over-.6,over,t)
  var throb:=.5+.5*sin(u0*u0*24.)
  var heat:=.6+.4*u0+.35*throb*u0 if t<0. else 1.35*exp(-t*.9)+.3
- Kit.seam(b,p,r,r*1.04*smoothstep(0.,.5,u0),heat,smoothstep(0.,.1,u0)*gone,now,id,Kit.BLOOD)
- Kit.seam(b,p,r*.62,r*.7*smoothstep(.1,.6,u0),heat,smoothstep(.1,.2,u0)*gone,now,id+5,Kit.BLOOD)
- for i in 26:
-  var v:=Kit.dice(b,id+i*11)
-  var share:=.12+.82*sqrt((i+.5)/26.)
-  var turn:=i*2.4+.5*v.w
-  var at:Vector3=b.on_ground(p+Vector3(sin(turn),0.,cos(turn))*share*r)
-  Kit.soak(b,at,.95+.7*v.w,.3+.6*u0,smoothstep(share*.45,share*.45+.35,u0)*gone,now,id+i)
+ Kit.soak(b,p,r,.35+.65*u0,smoothstep(0.,.55,u0)*gone,now,id,heat*1.5,true)
  if t<0.:
   var heart:=p+UP*3.
   Kit.drift(b,Kit.DRAWN,heart,r*.95,0.,u0*2.,now*1.6,id+1,Vector3.ZERO,Kit.BLOOD)
