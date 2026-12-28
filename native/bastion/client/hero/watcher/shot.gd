@@ -43,7 +43,7 @@ static func bolt(b,from:Vector3,way:Vector3,span:float,t:float,flight:float,long
   Kit.put(b,"arrow",from+way*(flown-long*.75),Kit.along(way,long*.75,long),Color(1.1,t,posmod(seed,97),1.-smoothstep(flight,flight+.03,t)),Kit.GOLD)
  if after<.62 and flown>.2:
   var half:=flown*.5
-  Kit.put(b,"wake",from+way*half,Kit.along(way,wide,half),Color(0.,after,posmod(seed,97),speed),Color(1.5,1.12,.6,1.))
+  Kit.put(b,"gleam",from+way*half,Kit.along(way,wide,half),Color(0.,after,posmod(seed,97),speed),Color(1.5,1.12,.6,1.))
 
 static func pierce(b,p:Vector3,q:Vector3,r:float,t:float)->void:
  var way:=aim(p,q)
@@ -110,7 +110,7 @@ static func shatter(b,q:Vector3,r:float,t:float)->void:
    Kit.put(b,"arrow",at-way*long*.7,Kit.along(way,long*.75,long),Color(1.1,t,posmod(seed+i,97),1.-smoothstep(.12+.2*v.z,.3+.25*v.z,stuck)),Kit.GOLD)
   if stuck<.16:
    var half:=minf(1.3,core.distance_to(at))*.5
-   if half>.1:Kit.put(b,"wake",at-way*half,Kit.along(way,.17,half),Color(0.,maxf(0.,stuck),posmod(seed+i,97),half*2./.09),Color(1.4,1.05,.6,.7))
+   if half>.1:Kit.put(b,"gleam",at-way*half,Kit.along(way,.17,half),Color(0.,maxf(0.,stuck),posmod(seed+i,97),half*2./.09),Color(1.4,1.05,.6,.7))
   if stuck>0. and i%2==0:
    Kit.blast(b,end,.3+.35*w.z,0.,stuck,.5+.3*v.z,seed+i*7,Color(SOIL.x,SOIL.y,SOIL.z,.28),.7)
  Impact.spray(b,q+UP*.4,r*.7,r*.7,t,Impact.SUN,.6,seed)

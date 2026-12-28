@@ -4,6 +4,7 @@ var leader:=Vector3.ZERO
 var live_hero:=false
 var dormant:=true
 const Rites=preload("res://hero/rites.gd")
+const Hurts=preload("res://hero/hurts.gd")
 var rites:=Rites.new()
 var quiver:=preload("res://hero/watcher/quiver.gd").new()
 # Whether an effect began at the side of the player's own hero, and so goes with that hero.
@@ -66,9 +67,6 @@ func present(state:Dictionary,back:float)->void:
     stream(point.lerp(src,minf(1.,.13/maxf(.01,k))),point,.14,0,t,life)
     lamp(point,LIGHT_ICE,2.,.72)
    "rockfall":
-    stamp(p,r,2,t,life)
-    veil(p,r*.96,2.,1,t,life,id,true)
-    rubble(p,r,t,32,id)
     for j in 14:
      var v:=randoms[(id+j)%randoms.size()]
      var f:=minf(t/(.28+.22*v.w),1.)
@@ -76,12 +74,9 @@ func present(state:Dictionary,back:float)->void:
      var size:=(.52+v.w*.61)*smoothstep(0.,.55,life-t)
      stone.y=floor_at(stone)+8.*(1.-f*f)+size*.23
      emit("basalt",stone,Basis(Vector3.RIGHT,v.x*TAU+f*4.).scaled(Vector3.ONE*size),Color(0.,0.,0.,0.))
-   "fault":
-    stamp(p,r,2,t,life)
-    rubble(p,r,t,21,id,.25)
-   "rime":
-    stamp(p,r,0,t,life)
-    veil(p,r,1.2,4,t,life,id)
+    Hurts.broken(rites,p,r,t-.3,.8)
+   "fault":Hurts.broken(rites,p,r,t,1.)
+   "rime":Hurts.rime(rites,p,r,t)
    "recall","passage":
     for j in 2:
      var m:=p if not j else q
@@ -91,19 +86,10 @@ func present(state:Dictionary,back:float)->void:
     var flame:bool=e.key=="haste"
     veil(q,r*(.65+t if flame else 1.-.84*t),1.95 if flame else 1.03,6 if flame else 8,t,life,id,true)
     lamp(q,Color("#ff4e27") if flame else Color("#c74158"),2.,1.7*exp(-3.*t))
-   "acid":
-    stamp(q,r,6,t,life)
-    veil(q,r,.8,9,t,.47,id)
-    lamp(q,Color("#aedd40"),r*1.75,1.22*exp(-8.*t))
+   "acid":Hurts.acid(rites,q,r,t)
    "promotion":
     for i in 3:veil(q,r*.46,1.35+i*.38,6,t,life,id+i)
-   "lordStrike":
-    var color:=LIGHT_FIRE if int(r) in [2,3,4] else LIGHT_ICE
-    var size:=1.45 if r<3 else 2.
-    rubble(q,size,t,15,id,.3)
-    lamp(q,color,size*1.42,2.1*exp(-5.*t))
-    veil(q,size,1.8,2 if r>1 else 4,t,life,id)
-    stamp(q,size,2 if r>1 else 0,t,life)
+   "lordStrike":Hurts.struck(rites,q,1.45 if r<3 else 2.,t,int(r) in [2,3,4])
    "bulwark","unbowed":rites.iron.wall(rites,e,leader if mine[id] else p,t,life,mine[id])
  finish()
  rites.finish()

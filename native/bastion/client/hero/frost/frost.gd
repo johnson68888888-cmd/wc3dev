@@ -17,10 +17,10 @@ func setup(b)->void:
  var wall:=preload("res://hero/frost/rune.gdshader")
  b.layer("rune-wall",b.bands(1,72,1),wall,26,3)
  b.batches["rune-wall"].material_override.set_shader_parameter("upright",true)
- b.layer("pit",b.sheet(14,14),preload("res://hero/frost/pit.gdshader"),16,-6)
+ b.layer("grave",b.sheet(14,14),preload("res://hero/frost/pit.gdshader"),16,-6)
  b.layer("souls",b.bands(15,12),preload("res://hero/frost/souls.gdshader"),40,5)
  b.layer("cut",b.bands(1,48,6),preload("res://hero/frost/cut.gdshader"),24,4)
- b.layer("gust",b.bands(60,26,3),preload("res://hero/frost/gust.gdshader"),6,3)
+ b.layer("gale",b.bands(60,26,3),preload("res://hero/frost/gust.gdshader"),6,3)
 
 ## Draws the effect if it is one of the knight's.
 func draw(b,e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
@@ -107,7 +107,7 @@ func raise(b,p:Vector3,r:float,t:float,seed:int)->void:
 ## The sod splits, slabs heave up round the hole and the dead one climbs out of the cold light in it.
 func grave(b,p:Vector3,r:float,t:float,seed:int)->void:
  var open:=smoothstep(.0,.2,t)*(1.-smoothstep(1.25,1.9,t))
- if open>.01:b.emit("pit",p,Basis(UP,seed).scaled_local(Vector3(1.55,1.,1.55)),Color(t,open,seed%43,1.-smoothstep(.9,1.7,t)))
+ if open>.01:b.emit("grave",p,Basis(UP,seed).scaled_local(Vector3(1.55,1.,1.55)),Color(t,open,seed%43,1.-smoothstep(.9,1.7,t)))
  Impact.ridge(b,p,1.12,t,Impact.ICE,2.1,seed,.62)
  b.stones(p,1.3,t,Impact.ICE,20,.9,.9)
  wall(b,p,r*1.45,.5,t,.8,seed,.7,.5)
@@ -120,7 +120,7 @@ func breath(b,p:Vector3,q:Vector3,r:float,t:float,seed:int)->void:
  if b.world.visual.dragon.visible and mouth!=Vector3.ZERO and t<.8:
   var way:=q+UP*.3-mouth
   var axis:=Basis(Quaternion(Vector3.BACK,way.normalized()))
-  b.emit("gust",mouth,axis.scaled_local(Vector3(r*.42,r*.42,way.length())),Color(t,.8,seed%61,1.))
+  b.emit("gale",mouth,axis.scaled_local(Vector3(r*.42,r*.42,way.length())),Color(t,.8,seed%61,1.))
  Ice.nova(b,q,r,t-.13,.55,seed,0.,.85)
 
 ## The rune blade freezes whom it hits.

@@ -26,7 +26,7 @@ static func setup(b)->void:
  part.call("pyre",box,64,0)
  part.call("blast",box,96,1)
  part.call("tail",box,72,2)
- part.call("wake",box,32,3)
+ part.call("gleam",box,32,3)
  part.call("arrow",broadhead(),32,4)
  part.call("motes",b.parts(130),40,5,b.parts(70))
  part.call("daybreak",b.sheet(72,72),8,-4)

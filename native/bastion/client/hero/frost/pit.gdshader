@@ -35,8 +35,8 @@ void fragment(){
  vec2 q=p+slope*depth*1.1;
  float mist=surf(q*4.+vec2(fx.z,-fx.x*1.3));
  // Roots and stones catch the last of the day under the edge, below it is black until the cold light.
- vec3 wall=vec3(.05,.036,.026)*(.2+1.3*grit)*exp(-depth*5.);
- vec3 glow=cold(.15+depth*.75)*smoothstep(.12,1.,depth)*(.05+.62*smoothstep(.4,.72,mist))*fx.w;
+ vec3 wall=vec3(.17,.12,.085)*(.25+1.3*grit)*exp(-depth*2.7);
+ vec3 glow=cold(.2+depth*.7)*smoothstep(.1,1.,depth)*(.3+1.5*smoothstep(.34,.7,mist))*fx.w;
  float crumb=smoothstep(-.17-.1*grit,-.02,hole);
  vec3 rim=vec3(.085,.06,.042)*(.4+1.2*grit);
  ALBEDO=mix(rim+cold(.3)*fx.w*.16*smoothstep(-.1,0.,hole),wall+glow,smoothstep(-.012,.012,hole));

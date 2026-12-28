@@ -31,4 +31,4 @@ func draw(b,back:float)->void:
   Kit.put(b,"arrow",at-way*LONG*.55,Kit.along(way,LONG*.5,LONG),Color(1.1,back,i*7,.6),Kit.GOLD)
   # One step's way, so the thread never reaches back behind the bow.
   var half:=past.length()*.5
-  Kit.put(b,"wake",at-way*half,Kit.along(way,.3,half),Color(0.,0.,i*7,SPEED),Color(1.2,.85,.4,.4))
+  Kit.put(b,"gleam",at-way*half,Kit.along(way,.3,half),Color(0.,0.,i*7,SPEED),Color(1.2,.85,.4,.4))

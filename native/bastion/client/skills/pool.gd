@@ -88,6 +88,7 @@ func layer(key:String,mesh:Mesh,shader:Shader,n:int,order:=0,low:Mesh=null)->voi
   add_layer(reduced[key],low,mat,n,false)
 
 func add_layer(key:String,mesh:Mesh,mat:Material,n:int,shadow:bool)->void:
+ if lists.has(key):push_error("two layers are called "+key)
  var node:MultiMeshInstance3D=world.batch(mesh,mat,shadow)
  node.reparent(self,false)
  node.layers=1|(1<<16)

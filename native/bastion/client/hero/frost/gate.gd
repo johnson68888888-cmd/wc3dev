@@ -22,7 +22,7 @@ var cut:ShaderMaterial
 static func setup(b)->void:
  b.layer("gate",b.sheet(2,2),preload("res://hero/frost/gate.gdshader"),4,2)
  b.layer("gate-runes",b.bands(1,120,1),preload("res://hero/frost/rune.gdshader"),10,4)
- b.layer("shaft",b.bands(9,20,3),preload("res://hero/frost/shaft.gdshader"),4,3)
+ b.layer("lance",b.bands(9,20,3),preload("res://hero/frost/shaft.gdshader"),4,3)
 
 ## Where the gate of a cast hangs. It is settled once, so that it stays put while the camera moves.
 func door(b,foot:Vector3,start:float)->Dictionary:
@@ -77,7 +77,7 @@ func strike(b,d:Dictionary,t:float,seed:int)->void:
  if t<1.3:
   var way:=foot-at
   var axis:=Basis(Quaternion(Vector3.DOWN,way.normalized()))
-  b.emit("shaft",at,axis.scaled_local(Vector3(1.1,way.length(),1.1)),Color(t,1.3,seed%71,1.))
+  b.emit("lance",at,axis.scaled_local(Vector3(1.1,way.length(),1.1)),Color(t,1.3,seed%71,1.))
  var old:Color=b.tint
  b.tint=Color(.3,1.15,.95)
  for i in BOLTS:

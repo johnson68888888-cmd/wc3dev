@@ -63,7 +63,7 @@ impl Sim {
         if m.act.is_none() {
             let open = |n: usize| m.rage.allows(kin, n);
             // He enters roaring, and his guard rises wherever he stands.
-            let call = if was == 0 { Some(ROAR) } else { Some(MUSTER).filter(|_| m.rage.due && open(MUSTER)) };
+            let call = if was == 0 { Some(ROAR) } else { (m.rage.due && open(MUSTER)).then_some(MUSTER) };
             if let Some(n) = call {
                 m.rage.due &= n != MUSTER;
                 self.set_out(kin, m, i, n, u.pos.along(u.yaw, 1.), 0.);

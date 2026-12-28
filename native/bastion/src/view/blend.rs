@@ -80,7 +80,7 @@ impl Blend {
         let l = self.last(id, yaw, step);
         if step > l.seen {
             l.old = l.yaw;
-            l.yaw += ((yaw - l.yaw + PI).rem_euclid(TAU) - PI) * share
+            l.yaw += (crate::math::rem_euclid(yaw - l.yaw + PI, TAU) - PI) * share
         }
         (l.yaw, l.yaw - l.old)
     }
