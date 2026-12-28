@@ -33,9 +33,9 @@ static func ray(b,foot:Vector3,wide:float,high:float,k:float,t:float,down:float,
 static func dawn(b,q:Vector3,r:float,t:float)->void:
  var seed:int=b.salt
  var out:=1.-exp(-t*9.)
- wings(b,q,t,.42+.58*smoothstep(0.,.24,t),(.75+.35*exp(-t*5.))*Kit.window(t,.95,1.75),1.4+.5*out+.35*t)
+ wings(b,q,t,.42+.58*smoothstep(0.,.24,t),(.42+.6*exp(-t*3.6))*Kit.window(t,.7,1.6),1.4+.5*out+.35*t)
  # The middle shaft first, then one after another towards the rim.
- ray(b,q,.75+.35*out,15.,1.5*Kit.window(t,.5,1.5),t,1.,seed)
+ ray(b,q,.75+.35*out,15.,1.1*Kit.window(t,.35,1.4),t,1.,seed)
  Kit.sunlit(b,q,3.4,1.2*Kit.window(t,.35,1.7),t,1.,seed)
  var n:=8 if b.distant else 17
  for i in n:
@@ -48,7 +48,7 @@ static func dawn(b,q:Vector3,r:float,t:float)->void:
   var foot:Vector3=b.on_ground(q+Vector3(sin(turn),0.,cos(turn))*r*far)
   var wide:=.35+.85*v.z*v.z
   var k:=smoothstep(0.,.07,a)*Kit.window(a,.35+.4*v.w,1.15+.5*v.w)
-  ray(b,foot,wide,13.+3.*v.w,k*(.95-.3*v.z),t,smoothstep(0.,.1,a),seed+i*7)
+  ray(b,foot,wide,13.+3.*v.w,k*(.62-.2*v.z),t,smoothstep(0.,.1,a),seed+i*7)
   Kit.sunlit(b,foot,wide*1.75,2.*k,t,1.,seed+i*3)
  # Everything within reach of the blow grows warm as the front passes over it.
  Kit.sunlit(b,q,r*1.02,.55*Kit.window(t,.25,1.6),t,maxf(.1,1.-pow(1.-minf(1.,t/RIM),3.)),seed+1)

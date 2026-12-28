@@ -21,7 +21,7 @@ void vertex(){
  vec2 dir=vec2(sin(angle),cos(angle));
  vec2 at=MODEL_MATRIX[3].xz+dir*r;
  float ground=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r;
- float crest=(.55+.055*radius)*exp(-back*2.7)*smoothstep(0.,.16,back)*(.55+.9*vl(vec2(angle*5.,fx.z+back)));
+ float crest=(.3+.03*radius)*exp(-back*2.7)*smoothstep(0.,.16,back)*(.55+.9*vl(vec2(angle*5.,fx.z+back)));
  vec3 p=vec3(at.x,ground+.06+crest,at.y);
  metres=lead;
  VERTEX=(inverse(MODEL_MATRIX)*vec4(p,1.)).xyz;
@@ -34,10 +34,10 @@ void fragment(){
  // Fibres run outwards. Their width stays the same however wide the ring has grown.
  float hair=surf(vec2(angle*metres*1.15,back*1.7-fx.x*5.));
  float fine=cloud(vec2(angle*metres*4.1,back*2.4-fx.x*8.));
- float lip=smoothstep(.0,.05,back)*exp(-back*11.)*smoothstep(.36,.7,hair*.75+fine*.25);
+ float lip=smoothstep(.0,.05,back)*exp(-back*8.)*smoothstep(.36,.7,hair*.75+fine*.25);
  float torn=smoothstep(.44,.74,hair*.7+fine*.3)*exp(-back*2.6)*smoothstep(.02,.1,back);
  float fade=1.-smoothstep(fx.y*.7,fx.y*1.75,fx.x);
  float k=gaps*fade*fx.w*(1.-smoothstep(.8,1.,back));
- ALBEDO=(vec3(1.9,1.3,.62)*lip+dye*torn*.8)*k;
+ ALBEDO=(vec3(1.05,.7,.32)*lip+dye*torn*.8)*k;
  ALPHA=unit((torn*.22+lip*.3)*k);
 }

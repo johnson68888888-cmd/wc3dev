@@ -8,7 +8,7 @@ const SUN=Impact.SUN
 ## Seconds after the release at which the star strikes, its speed, and the stones a second for a circle of 4 m.
 const LAND=.16
 const FAST=42.
-const RATE=13.
+const RATE=10.
 const SPEED=29.
 const FROM=16.
 ## The wind all of them come down on.
@@ -59,14 +59,14 @@ static func rain(b,q:Vector3,r:float,t:float,life:float)->void:
   var turn:=TAU*(i+.7*v.w)/n
   var at:Vector3=b.on_ground(q+Vector3(sin(turn),0.,cos(turn))*r*(.45+.38*v.z))
   var k:=smoothstep(born,born+.5,t)*(1.-smoothstep(life-.5+.5*v.w,life+.5+.9*v.w,t))
-  k*=.62+.3*sin(t*(1.1+v.w)+i*2.1)
-  Kit.pyre(b,at,r*(.2+.12*v.w),1.05+.55*v.z,k,t,i*7+b.salt)
+  k*=.5+.25*sin(t*(1.1+v.w)+i*2.1)
+  Kit.pyre(b,at,r*(.2+.12*v.w),.85+.45*v.z,k,t,i*7+b.salt)
  var flicker:=3.1+.5*sin(t*17.)+.4*sin(t*29.+1.)
  b.lamp(q,Impact.LIGHT[SUN],r*2.1,flicker*smoothstep(LAND,LAND+.4,t)*(1.-smoothstep(life-.3,life+1.,t)))
 
 static func strike(b,q:Vector3,r:float,a:float,life:float)->void:
  var seed:int=b.salt
- Kit.blast(b,q,r*.74,1.12,a,1.15,seed)
+ Kit.blast(b,q,r*.74,1.12,a,.95,seed,Color(.08,.06,.046,.7))
  Kit.blast(b,q+Vector3(.5,0.,.35)*r*.5,r*.42,1.,a-.05,.9,seed+31)
  Kit.blast(b,q-Vector3(.5,0.,.1)*r*.5,r*.4,1.,a-.08,.85,seed+57)
  for i in 0 if b.distant else 7:
@@ -77,7 +77,7 @@ static func strike(b,q:Vector3,r:float,a:float,life:float)->void:
  Impact.spray(b,q,r*1.05,r*1.25,a,SUN,1.25,seed)
  Impact.spray(b,q,r*.7,r*1.7,a-.04,SUN,1.1,seed+5)
  Impact.ridge(b,q,r*.42,a,SUN,1.75,seed+9,.78)
- Impact.scatter(b,q,r*.8,a,SUN,1.6,seed,1.15,.85)
+ Impact.scatter(b,q,r*.72,a,SUN,1.6,seed,.95,.75)
  Kit.put(b,"char",q,Basis.from_scale(Vector3.ONE*r*.56),Color(1.25*exp(-a*.75),a+.05,posmod(seed+3,97),a/(life+1.4)),Color(0.,0.,0.))
  b.lamp(q,Impact.LIGHT[SUN],r*3.,13.*exp(-5.*a))
  # What is left of the star lies in its crater and goes dark.
@@ -112,16 +112,16 @@ static func stones(b,q:Vector3,r:float,t:float,life:float)->void:
    var at:=foot-way*far
    var enter:=minf(1.,(FROM-far)/2.5)
    rock(b,at,way,rho*enter,t*(9.+4.*w.w),1.,1.,seed)
-   tail(b,at,way,rho*(.6+.4*enter),SPEED,0.,(3.4+4.*big)*enter,.55,1.,seed)
+   tail(b,at,way,rho*(.6+.4*enter),SPEED,0.,(3.4+4.*big)*enter,.35,1.,seed)
    continue
-  if a<.42:tail(b,foot,way,rho,SPEED,a,3.4+4.*big,.5,.5,seed)
+  if a<.42:tail(b,foot,way,rho,SPEED,a,3.4+4.*big,.3,.4,seed)
   impact(b,foot,rho,big,a,seed)
 
 static func impact(b,p:Vector3,rho:float,big:float,a:float,seed:int)->void:
  var r:=rho*(3.3+.8*big)
- Kit.blast(b,p,r,1.,a,.5+.5*big,seed)
+ Kit.blast(b,p,r,1.,a,.42+.4*big,seed,Color(.075,.055,.042,.7))
  Impact.spray(b,p,r*1.5,r*1.7,a,SUN,.75,seed)
- if a<.9:Impact.Debris.toss(b,p,r*1.1,a,SUN,1.1,seed,Impact.Debris.SCATTER,8 if b.distant else 17,1.1,1.15)
+ if a<.9:Impact.Debris.toss(b,p,r*1.1,a,SUN,1.1,seed,Impact.Debris.SCATTER,6 if b.distant else 11,.9,1.)
  Kit.put(b,"char",p,Basis.from_scale(Vector3.ONE*r*.95),Color(1.1*exp(-a*1.5),a+.05,posmod(seed,97),a/2.25),Color(0.,0.,0.))
  if big>.12 and a>.05:
   Kit.pyre(b,p,r*(.62+.3*big),.6+1.1*big,smoothstep(.05,.3,a)*(1.-smoothstep(.7+.5*big,1.5+.6*big,a)),a,seed)
