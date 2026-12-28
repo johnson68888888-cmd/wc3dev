@@ -5,6 +5,9 @@ use crate::kinds::Projectile;
 use crate::{math, model::*};
 /// A target nearer than this draws the point back into the body, so that no shot begins behind it.
 const CLOSE: f32 = 2.2;
+/// For the shader of the shots.
+const HOLY: f32 = -2.;
+const EMBER: f32 = -3.;
 fn point(k: UnitKind) -> Option<[f32; 3]> {
     Some(match k {
         UnitKind::RANGER => [-0.16, 1.513, 0.63],
@@ -15,12 +18,21 @@ fn point(k: UnitKind) -> Option<[f32; 3]> {
         UnitKind::SCOUT => [-0.07, 1.426, 0.864],
         _ => match *UnitKind::BASE.get(k.index())? {
             "core:hire-net-hunter" => [-0.077, 0.777, 0.582],
-            "core:hire-ivory-priestess" => [0.044, 0.711, 0.421],
+            "core:hire-ivory-priestess" => [0.23, 1.23, 0.32],
             "core:hire-dwarf-gunner" => [-0.0272, 0.7909, 0.7557],
             "core:hire-dwarf-mortar" => [0.0175, 0.8977, 0.6319],
             _ => return None,
         },
     })
+}
+/// What flies: an arrow is 0, and whoever fights with prayers sends no wood and iron but a light of their own.
+pub fn look(m: &Missile) -> f32 {
+    match m.kind {
+        Projectile::Arrow => 0.,
+        Projectile::Unit(UnitKind::PRIEST) => HOLY,
+        Projectile::Unit(k) if UnitKind::BASE.get(k.index()) == Some(&"core:hire-ivory-priestess") => EMBER,
+        k => k.visual() as f32,
+    }
 }
 /// Place and height above the shooter's ground at which the shot is first seen.
 pub fn from(r: &Rules, m: &Missile) -> (P, f32) {

@@ -5,6 +5,9 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 uniform float backtime = 0.;
 varying flat vec4 data;
 varying flat float seed;
+// Metres of the drawn length, and metres flown since the weapon.
+varying flat float reach;
+varying flat float flown;
 void vertex() {
  data = INSTANCE_CUSTOM;
  // Column one is the way back to the last step. A burst stays where it is.
@@ -29,6 +32,12 @@ void vertex() {
   // Keep a shaft at least a pixel and a half wide from the strategic view.
   wide = max(wide, far * .0013);
   float tail = data.w == 16. ? 1.5 : (shell ? 2.7 : 1.5);
+  if (data.w < -1.) {
+   wide = max(.44, far * .0026);
+   tail = 2.3;
+  }
+  reach = tail;
+  flown = max(0., data.z - length(MODEL_MATRIX[0].xyz) * backtime);
   // A shot loosed this very step is still on the string, not sticking out behind the archer.
   if (dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz) < .0001) wide = 0.;
   p = centre + ray * (q.x - .34) * tail + cross_ray * q.y * wide;
@@ -53,7 +62,9 @@ void fragment() {
  } else {
   float along = UV.x;
   float across = abs(q.y);
-  if (data.y == 0. && data.w != 16.) {
+  // Behind the weapon there is nothing yet of what trails after a shot.
+  float born = smoothstep(0., .12, flown + .1 - (.84 - along) * reach);
+  if (data.y == 0. && data.w != 16. && data.w > -1.) {
    // Vanes, a thin wooden shaft and a forged point that tapers, behind it a short breath of displaced air.
    float point = step(.885, along);
    float vane = smoothstep(.48, .56, along) * step(along, .64);
@@ -69,7 +80,22 @@ void fragment() {
    if (frost) shaft = mix(vec3(.06,.28,.5), vec3(.75,1.7,2.3), point);
    float air = smoothstep(.0, .5, along) * (1. - smoothstep(.45, .5, along)) * .3;
    ALBEDO = along < .47 ? (frost ? vec3(.2,.65,1.) : vec3(.62,.6,.55)) : shaft;
-   ALPHA = body * (along < .47 ? air : 1.);
+   ALPHA = body * (along < .47 ? air * born : 1.);
+  } else if (data.w < -1.) {
+   // A prayer: a narrow kernel of light that sheds threads. They drift apart, thin out and break.
+   vec3 tone = data.w < -2.5 ? vec3(1.5, .62, .16) : vec3(1.25, 1.02, .62);
+   float back = clamp((.86 - along) / .86, 0., 1.);
+   float drift = (grain(vec2(along * 5. - seed * 2., seed)) - .5) * back * 1.1;
+   float y = q.y - drift;
+   float kernel = 1. - smoothstep(.0, 1., length(vec2((along - .84) * (along > .84 ? 9. : 3.6), y * 3.2)));
+   float threads = 0.;
+   for (float i = -1.; i < 2.; i++) {
+    float off = i * back * .55 + (grain(vec2(along * 8. - seed * 3., i * 7. + seed)) - .5) * .5 * back;
+    threads += (1. - smoothstep(.02, .16, abs(y - off))) * smoothstep(.3, .62, grain(vec2(along * 13. - seed * 5., i * 3.1)));
+   }
+   float veil = pow(1. - back, 1.25);
+   ALBEDO = tone * (threads * .9 * veil + kernel * 1.3) + vec3(1.7, 1.6, 1.4) * pow(kernel, 3.);
+   ALPHA = clamp(threads * veil * .8 + kernel, 0., 1.) * born;
   } else {
    // A dark, solid load inside its own fire. The torn tail is fixed in the air the shell has crossed.
    float head = length(vec2((along - .8) * 6.4, q.y * 1.25));
@@ -89,7 +115,7 @@ void fragment() {
    vec3 load = acid ? vec3(.2,.36,.04) : (frost ? vec3(.35,.8,1.1) : vec3(1.4,.5,.12));
    load += (acid ? vec3(.2,.4,.02) : (frost ? vec3(.2,.6,.9) : vec3(1.1,.28,.04))) * smoothstep(.55, .8, f) * .7;
    ALBEDO = mix(c, load, core);
-   ALPHA = clamp(max(flame * (.35 + .65 * along), core), 0., 1.);
+   ALPHA = clamp(max(flame * (.35 + .65 * along) * born, core), 0., 1.);
   }
  }
 }

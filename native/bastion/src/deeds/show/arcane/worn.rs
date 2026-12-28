@@ -85,6 +85,10 @@ impl Worn<'_> {
     pub fn clip(&self) -> Option<&Clip> {
         self.st.act.map(|a| self.kin.clip(a))
     }
+    /// A body slides out of its last pose into a new move. Until it has, nothing burns where the new move holds it.
+    fn held(&self) -> f32 {
+        if self.st.act.is_some() { eased(self.t, 0.06, 0.24) } else { 1. }
+    }
     fn down(&self) -> bool {
         self.st.fell >= 0.
     }
@@ -341,7 +345,7 @@ fn threaded(s: &mut Storm, w: &Worn, past: &mut Past) {
 fn charge(s: &mut Storm, w: &Worn) {
     let Some(c) = w.clip() else { return };
     let Some(&next) = c.hits.iter().find(|h| **h > w.t) else { return };
-    let u = eased(w.t, (next - 0.6).max(0.), next);
+    let u = eased(w.t, (next - 0.6).max(0.), next) * w.held();
     if u <= 0.02 || w.st.act.is_some_and(Verse::turning) {
         return;
     }
@@ -369,10 +373,11 @@ fn pilot(s: &mut Storm, w: &Worn) {
         return;
     }
     let p = w.on("staff");
+    let k = w.held();
     if f.tint == FIRE {
-        s.flame(add(p, [0., -0.05, 0.]), 0.5 * f.size, 0.34 * f.size, (w.st.id + 3) as f32, 0.85, None)
+        s.flame(add(p, [0., -0.05, 0.]), 0.5 * f.size * k, 0.34 * f.size, (w.st.id + 3) as f32, 0.85, None)
     } else {
-        s.glint(p, f.size * (0.5 + 0.08 * (w.now * 3. + w.st.id as f32).sin()), f.tint, 0.35)
+        s.glint(p, k * f.size * (0.5 + 0.08 * (w.now * 3. + w.st.id as f32).sin()), f.tint, 0.35)
     }
 }
 /// The string of the bow, and the arrow on it until it goes.

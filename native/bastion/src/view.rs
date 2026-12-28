@@ -107,8 +107,7 @@ impl View {
             (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
         };
         let (yaw, turned) = self.blend.turn(u.id, yaw, nimble, tick);
-        let (s, c) =
-            math::sin_cos(if u.k == crate::war::HAMMER { yaw - std::f32::consts::FRAC_PI_2 } else { yaw + d.yaw });
+        let (s, c) = math::sin_cos(yaw + d.yaw);
         // Whoever has moves of his own begins them at the head of the clip.
         lands |= !blows && (20. ..22.).contains(&pose);
         let note = self.blend.note(u.id, u.hero(), pose, tick, lands);
@@ -232,8 +231,9 @@ impl View {
                 z,
                 src.aim(m.dst),
                 m.splash,
-                0.,
-                if m.kind == Projectile::Arrow { 0. } else { m.kind.visual() as f32 },
+                // Metres from the weapon: no tail reaches back behind it.
+                f * math::sqrt(src.dist2(m.dst)),
+                release::look(m),
             ]);
         }
     }

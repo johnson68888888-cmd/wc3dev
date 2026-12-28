@@ -61,17 +61,23 @@ func run(host,path:String)->void:
   lab.stage(true)
   await settled()
   lab.look()
+  var k:=int(Ids.troops[str(lab.seen().unit)])
   if close>1.:
    game.world.zoom/=close
+   # Close by, the one who strikes is what matters, not the one struck.
+   var row:=body(k)
+   lab.steered=true
+   game.world.focus=Vector2(row[3],row[11])
    game.world.camera_update()
-  var k:=int(Ids.troops[str(lab.seen().unit)])
   var strip:=Image.create(SIDE*at.size(),SIDE,false,Image.FORMAT_RGB8)
   await strike(k)
   var begun:=await strike(k)
   var next:=await strike(k)
   var period:=maxi(next-begun,1)
+  var hit:=-1
   for j in at.size():
-   var hit:=await strike(k)
+   # Rising moments after the blow all belong to one swing: the clock stands still while a picture is taken.
+   if j==0 or at[j]<0. or at[j]<=at[j-1] or at[j-1]<0.:hit=await strike(k)
    if hit<0:
     failures+=1
     print("FAIL no blow of ",spot)
@@ -79,9 +85,12 @@ func run(host,path:String)->void:
    var goal:float=hit+at[j]*20.+(period if at[j]<0. else 0)
    while game.world.current.step-game.world.rewind<goal:await get_tree().process_frame
    var shown:float=game.world.current.step-game.world.rewind-goal
+   game.paused=true
    strip.blit_rect(await frame_of(1.),Rect2i(0,0,SIDE,SIDE),Vector2i(SIDE*j,0))
+   game.paused=false
    print("MEASURE ",spot," ",at[j]," late=",snappedf(shown*.05,.001)," pose=",snappedf(body(k)[12],.01)," period=",period*.05)
   strips.append(strip)
+  strip.save_jpg(folder.path_join(spot+".jpg"),.88)
  if not strips.is_empty():
   var sheet:=Image.create(strips[0].get_width(),SIDE*strips.size(),false,Image.FORMAT_RGB8)
   for i in strips.size():sheet.blit_rect(strips[i],Rect2i(Vector2i.ZERO,strips[i].get_size()),Vector2i(0,SIDE*i))
