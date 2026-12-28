@@ -2,7 +2,9 @@
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 float ebb(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+#include "res://deeds/cutair.gdshaderinc"
 varying flat vec4 tint;
+varying float along;
 varying float side;
 void vertex(){
  vec3 a=vec3(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0]);
@@ -11,12 +13,19 @@ void vertex(){
  vec3 wb=vec3(MODEL_MATRIX[1][2],MODEL_MATRIX[2][2],MODEL_MATRIX[3][2]);
  side=VERTEX.x*2.;
  tint=INSTANCE_CUSTOM;
+ along=mix(tint.y,tint.z,VERTEX.y+.5);
  vec3 p=VERTEX.y>0.?b+wb*side:a+wa*side;
  VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
 }
 void fragment(){
  // Silk hides what is behind it: its cover is written with a minus.
- if(tint.w<0.){
+ if(tint.w>=8.){
+  // A cut of gold, or from 10 on of wind: how bright, and where along it this stretch begins and ends.
+  bool wind=tint.w>=10.;
+  vec4 q=cut_air(along*(wind?3.1:1.7),side*.5+.5,(wind?11.:9.)-tint.w,tint.x*7.,(wind?vec3(.5,1.05,1.9):vec3(1.9,1.08,.3))*tint.x,smoothstep(0.,.3,along)*(1.-smoothstep(.9,1.,along)),SCREEN_UV);
+  ALBEDO=q.rgb;
+  ALPHA=q.a;
+ }else if(tint.w<0.){
   float cloth=ebb(1.,.92,abs(side))*min(-tint.w*1.6,1.);
   ALBEDO=(tint.rgb+vec3(.11,.0014,.0035)*smoothstep(.8,1.,abs(side)))*cloth;
   ALPHA=cloth;

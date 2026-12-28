@@ -126,7 +126,7 @@ fn whirl(s: &mut Ink, w: &Tide, c: &Cast, t: f32, deep: f32) {
             })
             .collect();
         let wide = (0.11 + 0.1 * dice(k, 12) + deep * 0.08) * sat(t * 1.6);
-        s.stream(&arm, |v| wide * (v.min(1. - v) * 6.).min(1.).max(0.1), 0., k as f32, 0.16, 1.)
+        s.stream(&arm, |v| wide * (v.min(1. - v) * 6.).clamp(0.1, 1.), 0., k as f32, 0.16, 1.)
     }
     for i in 0..60 {
         let life = (dice(i + c.serial as i32, 7) + t * (0.45 + deep * 0.9)) % 1.;

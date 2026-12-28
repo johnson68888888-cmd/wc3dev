@@ -262,7 +262,17 @@ fn fly(b: &Body, k: &mut Kit, way: &Flight, dt: f32, r: f32) {
                 let f = (i * 0.618 + b.t * 7.).fract();
                 let p = add(way.at(sat(dt - f * 0.383), i % 3.), [0., f * 0.256, 0.]);
                 k.vapour(p, 0.42 + 0.47 * f, i, f, [0.077, 0.329, 0.24]);
-                k.spark(p, 0.11, u, c, 1.)
+            }
+            // What the soul leaves behind are three strands that wind round its way, not a string of beads.
+            for j in 0..3 {
+                let j = j as f32;
+                let strand = |f: f32| {
+                    let p = way.at(sat(dt - (1. - f) * 0.4), j);
+                    let a = f * 5. - b.t * 26. + j * 2.1;
+                    let r = 0.04 + 0.13 * (1. - f);
+                    add(add(p, mul(b.side, a.sin() * r)), [0., a.cos() * r, 0.])
+                };
+                k.curve(&strand, 0., 1., k.many(26, 10), 0.055, ink(c, 0.95 * u), 0., 0.95)
             }
         }
     }
@@ -362,8 +372,20 @@ fn land(b: &Body, k: &mut Kit, way: &Flight, age: f32, r: f32, hand: P3) {
                 let a = i * 2.4 + b.t * 14.;
                 let p = add(mix(at, hand, f), mul(b.side, (1. - f) * 0.623 * a.sin()));
                 let p = [p[0], p[1] + 0.56 * (f * PI).sin() + 0.33 * a.cos(), p[2]];
-                k.spark(p, 0.127, left * 1.61, c, 1.45);
                 k.vapour(p, 0.66 * left, i, 0.36 + 0.54 * f, [0.131, 0.421, 0.357])
+            }
+            // It goes in long torn threads that wind about each other, each a little behind the last.
+            for j in 0..k.many(5, 3) {
+                let j = j as f32;
+                let head = sat(age * 1.9 - j * 0.09);
+                let tail = sat(head - 0.45);
+                let thread = |f: f32| {
+                    let a = f * 6. + j * 1.26 + b.t * 9.;
+                    let w = 0.4 * (f * PI).sin() * (0.5 + 0.5 * noise(j + 3.));
+                    let p = add(mix(at, hand, f), mul(b.side, w * a.sin()));
+                    [p[0], p[1] + 0.56 * (f * PI).sin() + w * a.cos(), p[2]]
+                };
+                k.curve(&thread, tail, head, k.many(26, 10), 0.05, ink(c, 0.9 * left), 0., 0.95)
             }
         }
         Shot::Thread | Shot::Wail => {

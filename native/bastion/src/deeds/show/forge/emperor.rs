@@ -1,7 +1,6 @@
 //! The first form: lightning frozen in glass, the blades and the wind of his wings, geysers, the trench of the cannon.
 use super::*;
 const WIND: Hue = [0.2, 0.62, 1.7];
-const WHITE: Hue = [1.2, 1.6, 2.2];
 
 /// A spire of glass out of the ground, leaning along `turn`. At `ends` it breaks and is gone.
 #[allow(clippy::too_many_arguments)]
@@ -90,17 +89,18 @@ pub fn scythes(s: &mut Storm, n: &Mark, a: f32) {
     }
 }
 fn crescent(s: &mut Storm, n: &Mark, r: f32, on: f32) {
-    for (k, up, w, ink) in
-        [(0., 0.9, 0.55, WHITE), (0.9, 2.3, 0.9, WIND), (1.9, 3.9, 0.7, WIND), (3.1, 1.6, 0.35, WHITE)]
-    {
+    // Three clear folds of cut air, one behind the other.
+    for (k, up, w, bright) in [(0., 1.2, 1.25, 1.1), (1.7, 2.7, 1.5, 0.85), (3.2, 1.5, 0.9, 0.7)] {
         for i in 0..=34 {
-            let v = i as f32 / 34. * 2. - 1.;
+            let u = i as f32 / 34.;
+            let v = u * 2. - 1.;
             let (c, d) = (n.yaw + v * 1.02).sin_cos();
             let thick = w * (1. - v * v).max(0.).powf(0.6);
             let far = r - k - 1.4 * v * v;
             let (x, z) = (n.p[0] + c * far, n.p[2] + d * far);
             let y = s.floor(x, z) + up * (1. - 0.35 * v * v);
-            s.point(i == 0, [x, y, z], [c * thick * 0.45, thick, d * thick * 0.45], ink, on * 0.85)
+            let wide = [c * thick * 0.8, -thick * 0.55, d * thick * 0.8];
+            s.point(i == 0, [x, y, z], wide, [bright, u - 1. / 34., u], 10. + on.clamp(0., 0.99))
         }
     }
 }

@@ -95,7 +95,16 @@ fn feed(s: &mut Storm, n: &Mark, a: f32, heart: P3, tense: f32) {
             let w = (PI * u).sin() * bow;
             add(part(foot, heart, u), [cs * w, -w * 0.5, -sn * w])
         };
-        streamer(s, line, 18, 0.16 + 0.12 * tense, SUN, on * (0.55 + 0.45 * tense), true);
+        // Three hairs of light wind round each other all the way up.
+        for j in 0..3 {
+            let own = j as f32 * TAU / 3. + f;
+            let hair = |u: f32| {
+                let r = 0.34 * (PI * u).sin();
+                let t = own + u * 11. - a * 4.;
+                add(line(u), [cs * t.cos() * r, t.sin() * r, -sn * t.cos() * r])
+            };
+            streamer(s, hair, 26, 0.05 + 0.04 * tense, SUN, on * (0.5 + 0.4 * tense), true)
+        }
         for i in 0..4 {
             let u = (a * (0.7 + 0.5 * tense) + i as f32 / 4. + f * 0.13).fract();
             s.glint(line(u), 0.9 * (1. - u * 0.5), SUN, on * 1.3 * (PI * u).sin())

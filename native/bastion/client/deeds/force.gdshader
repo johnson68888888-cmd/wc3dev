@@ -44,20 +44,23 @@ void fragment(){
   if(slim>0.){
    // A great one is a torrent: strands that run along it, twist about a white cord and tear off at its sides.
    float along=y*slim;
-   vec3 q=vec3(along*1.5-clock*17.,x*3.4+sin(along*1.7-clock*9.)*.5,seed);
-   float strand=surge(q*vec3(.55,1.,1.));
-   float hair=surge(q*vec3(1.1,2.6,1.)+4.);
-   float body=1.-abs(x)*1.25+strand*.75;
-   float rope=abs(at-sin(along*1.25-clock*11.)*.13-strand*.22);
-   float cord=ebb(.16,.02,rope)*(.65+.7*hair);
-   float mass=smoothstep(.1,.95,body);
-   float vein=pow(max(.5+hair*1.1,0.),3.);
-   vec3 flow=tint.rgb*(.12+.55*mass+1.15*vein*mass)*mass+vec3(.55,.75,1.1)*vein*smoothstep(.55,1.2,body)*.8;
-   ALBEDO=(flow+vec3(1.5,1.75,2.)*cord)*life;
-   ALPHA=clamp(mass*.55+cord*.4,0.,1.)*life;
+   float twist=sin(along*1.25-clock*11.)*.13;
+   float n1=cloud(vec2(along*1.1-clock*13.,x*2.2+seed+twist*2.));
+   float n2=cloud(vec2(along*2.3-clock*21.,x*6.3+n1*2.4+seed));
+   float n3=cloud(vec2(along*3.1-clock*27.,x*17.+n2*3.));
+   // Dark lanes between the strands, holes in its sides. White only where strands cross in the middle.
+   float body=smoothstep(0.,.32,1.-abs(x)*1.18+(n2-.5)*1.3+(n1-.5)*.6);
+   float strand_=pow(max(1.-abs(n2*.6+n3*.4-.5)*12.,0.),2.2);
+   float cord=pow(max(1.-abs(at+twist+(n1-.5)*.9)*7.5,0.),2.)*(.12+1.2*n3);
+   vec3 hue=tint.rgb/max(max(tint.r,tint.g),max(tint.b,.001));
+   vec3 flow=hue*hue*(.05+.6*pow(n1*.5+n2*.5,2.))+mix(hue,vec3(1.),.35)*strand_*1.15+vec3(1.5,1.75,2.)*cord;
+   ALBEDO=flow*body*life*min(max(tint.r,max(tint.g,tint.b)),1.5);
+   ALPHA=clamp(body*(.62-.3*n2)+cord*.3,0.,1.)*life;
   }else{
-   ALBEDO=(tint.rgb*(sheath*(n*.5+.9)*1.5+coil*.7)+vec3(1.5,1.7,1.9)*core)*life;
-   ALPHA=core*life*.55;
+   float g=cloud(vec2(run*.42,x*2.6+seed)),h=cloud(vec2(run*.7,x*8.+g*2.5+seed));
+   float hair=pow(max(1.-abs(h-.5)*8.,0.),2.);
+   ALBEDO=(tint.rgb*(sheath*(.25+1.5*hair+.5*g)*1.2+coil*(.3+.9*h))+vec3(1.5,1.7,1.9)*core*(.45+.9*g))*life;
+   ALPHA=(core*.55+sheath*.2)*life;
   }
  }else if(kind==1){
   // Three tongues in one stream, each tearing off by itself.

@@ -66,14 +66,14 @@ void fragment(){
  float held=smoothstep(worn-.12,worn+.12,n*.7+.3*cloud(uv*vec2(5.,23.)+mark.x));
  float mask=vane*held*(1.-.55*smoothstep(.55,1.,v)*(1.-smoothstep(.5,1.5,mark.y)));
  if(mask<.1)discard;
- float barbs=.9+.1*sin(slant*210.);
+ float barbs=.72+.28*sin(slant*210.);
  float quill=exp(-square(uv.x*17.))*(1.-v);
  // The lower neighbour lies in the shade of the feather above.
  float shade=mix(.42,1.,smoothstep(-1.,.35,uv.x/max(body,.01)))*(.68+.32*v);
  // Light, not plumage: thin inside, burning along the vanes' edges, the shafts and the tips.
  float rim=smoothstep(.5,.98,fit);
- vec3 light=mix(vec3(.62,.2,.03),vec3(1.05,.55,.16),shade)*barbs*(.35+.5*v)+vec3(1.9,1.15,.42)*(rim*.75+quill*.8)+vec3(1.5,.8,.24)*smoothstep(.55,1.,v)*.7;
+ vec3 light=mix(vec3(.62,.2,.03),vec3(1.05,.55,.16),shade)*barbs*(.12+.4*v*v)*(.45+1.1*n)+vec3(1.9,1.15,.42)*(rim*rim*.95+quill)+vec3(1.5,.8,.24)*smoothstep(.55,1.,v)*.7;
  float k=mask*fx.w;
  ALBEDO=light*COLOR.rgb*k*.85;
- ALPHA=k*.3;
+ ALPHA=k*.62;
 }

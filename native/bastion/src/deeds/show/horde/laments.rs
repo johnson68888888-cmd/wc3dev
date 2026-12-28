@@ -45,6 +45,7 @@ impl Kit {
         }
     }
     /// A crown of blood thrown up `r` metres round, `high` and `out`.
+    #[allow(clippy::too_many_arguments)]
     fn crown(&mut self, p: P3, r: f32, high: f32, out: f32, age: f32, [rise, hang, fall]: P3, seed: i32) {
         if age > 0. && age < rise + hang + fall {
             let mut row = [0.; 16];
@@ -54,6 +55,7 @@ impl Kit {
         }
     }
     /// A rib rooted at `p` that bends over towards `inward`, leaning that way by `shut` radians.
+    #[allow(clippy::too_many_arguments)]
     fn rib(&mut self, p: P3, inward: f32, tall: f32, thick: f32, shut: f32, gore: f32, seed: i32) {
         if tall > 0.05 {
             let [x, y, z] = spun([thick, tall, tall], inward, shut, 0.);

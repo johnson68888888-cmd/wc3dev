@@ -24,6 +24,7 @@ func ink(shader:Shader,order:int)->ShaderMaterial:
  var m:=ShaderMaterial.new()
  m.shader=shader
  m.render_priority=order
+ m.set_shader_parameter("fibre",preload("res://fire/hearth.gd").weave())
  clocks.append(m)
  return m
 

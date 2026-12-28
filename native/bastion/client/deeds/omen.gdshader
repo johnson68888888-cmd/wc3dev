@@ -4,24 +4,19 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/star.gdshaderinc"
+#include "res://deeds/cutair.gdshaderinc"
 // 0 crescent, 1 slit, 2 sigil, 3 hoop.
 uniform int kind;
 uniform float clock;
 varying flat vec4 own;
 void vertex(){own=INSTANCE_CUSTOM;}
-vec4 crescent(vec2 uv){
+vec4 crescent(vec2 uv,vec2 screen){
  float u=clamp(uv.x,-1.,1.),v=clamp(uv.y,0.,1.),thin=1.-u*u;
- float flow=surge(vec3(u*4.+own.z,v*1.6-own.w*2.5,own.z))*.5+.5;
- float torn=smoothstep(v*1.25-.2,v*1.25+.12,flow+thin*.25);
- float body=torn*smoothstep(0.,.08,thin)*ebb(1.,.75,v);
- float edge=exp(v*-26.)*smoothstep(0.,.3,thin),near=exp(v*-6.);
  bool ink=own.x<.5;
- vec3 light;
- if(ink){
-  float spark=smoothstep(.62,.86,swell(vec3(u*26.,v*12.,own.z)));
-  light=mix(vec3(.02,.05,.2),vec3(.12,.42,1.25),near)*body+vec3(1.2,1.7,2.2)*edge+vec3(1.2,1.5,2.1)*spark*body;
- }else light=mix(vec3(.2,.16,.55),vec3(.85,.8,1.5),near)*body+vec3(1.7,1.7,2.1)*edge;
- return vec4(light,max(body*(ink?.86:.4),edge*.5))*own.y;
+ vec4 q=cut_air(u*.9-own.w*.25,1.-v,.12+.25*(1.-thin),own.z,ink?vec3(.22,.62,1.65):vec3(1.05,.95,1.75),smoothstep(0.,.16,thin),screen);
+ // Stars stand in the ink.
+ float spark=ink?smoothstep(.66,.84,swell(vec3(u*30.,v*13.,own.z))):0.;
+ return vec4(q.rgb+vec3(1.3,1.6,2.2)*spark*q.a,q.a)*own.y;
 }
 vec4 slit(vec2 uv){
  float u=uv.x*2.-1.,v=uv.y*2.-1.,thin=max(1.-u*u,0.);
@@ -55,7 +50,7 @@ vec4 hoop(vec2 uv){
  return vec4(light*own.x,min(own.x,1.)*(1.-own.w)*.4)*within(u,own.y,.01);
 }
 void fragment(){
- vec4 c=kind==0?crescent(UV):kind==1?slit(UV):kind==2?sigil(vec2(UV.x,1.-UV.y)):hoop(UV);
+ vec4 c=kind==0?crescent(UV,SCREEN_UV):kind==1?slit(UV):kind==2?sigil(vec2(UV.x,1.-UV.y)):hoop(UV);
  ALBEDO=c.rgb;
  ALPHA=clamp(c.a,0.,1.);
 }

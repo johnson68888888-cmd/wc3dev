@@ -680,6 +680,19 @@ func breach()->void:
   await view("breach%02d"%j,Vector2(home[0]-5.,home[1]+15.),20.)
  await leave()
 
+# Where the most of the horde stands together now.
+func thickest()->Vector2:
+ var cells:={}
+ for u in JSON.parse_string(game.sim.snapshot()).state.units:
+  if u.seat==game.s.seat:continue
+  var c:=Vector2i(roundi(u.pos[0]/12.),roundi(u.pos[1]/12.))
+  cells[c]=cells.get(c,0)+1
+ var best:=Vector2i.ZERO
+ for c in cells:
+  if cells[c]>cells.get(best,0):best=c
+ print("MEASURE thickest ",cells.get(best,0)," of ",cells.values().reduce(func(a,b):return a+b,0))
+ return Vector2(best)*12.
+
 # A real ninth wave on nightmare, as it walks in: who comes, how it looks and what it costs.
 func ninth()->void:
  action("new")
@@ -699,12 +712,12 @@ func ninth()->void:
  s.units=s.units.filter(func(u):return u.seat==game.s.seat)
  s.wilderness=[]
  for c in s.camps:c.left=0
+ for b in s.sites:b.hp=1e7
  if not renewed(fixture):
   check(false,"ninth")
   return
  await step(420)
  var told:={}
- var middle:=Vector2.ZERO
  var n:=0
  var horde:Array=JSON.parse_string(game.sim.snapshot()).state.units
  for u in horde:
@@ -712,7 +725,6 @@ func ninth()->void:
   u.k=key
   told[key]=told.get(key,0)+1
   if key in ["breaker","ram","bloat","witch"]:
-   middle+=Vector2(u.pos[0],u.pos[1])
    n+=1
  print("MEASURE ninth ",told)
  check(n>0,"specials in the ninth")
@@ -721,8 +733,18 @@ func ninth()->void:
   if key in ["breaker","witch","bloat","ram"] and told.has(key):
    told.erase(key)
    await view("ninth-"+key,Vector2(u.pos[0],u.pos[1]),13.)
- await clocked("ninth",middle/maxf(n,1),40.)
- await shot("ninth-wide")
+ # Now it runs by itself: what counts is the rate while it fights.
+ var held:bool=game.live_qa
+ game.live_qa=true
+ game.set_pause(false)
+ for z in [40.,24.]:
+  var from:=int(game.s.step)
+  await clocked("ninth",thickest(),z)
+  check(int(game.s.step)>from,"the ninth moves while it is timed")
+  check(int(game.s.status)==0,"the ninth is still being fought")
+  await shot("ninth-wide" if z>30. else "ninth-near")
+ game.set_pause(true)
+ game.live_qa=held
  await leave()
 
 func run(host,path:String)->void:

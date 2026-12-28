@@ -160,7 +160,7 @@ void fragment(){
  if(hit>0.){
   // A blow runs along the edges of the body. It never paints the whole of it.
   float bend=1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
-  EMISSION+=vec3(.95,.2,.07)*hit*(bend*bend*bend*.8+.012);
+  EMISSION+=vec3(.8,.15,.05)*hit*(bend*bend*bend*bend*.55+.004);
  }
  if(finished){
   vec3 surface=texture(surface_map,UV).rgb;

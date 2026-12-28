@@ -163,7 +163,7 @@ func show_bar(d:Dictionary)->Array:
  for a in chores():acts.append(["chore:"+a[0],a[1],play==a[0]])
  for i in d.get("moves",[]).size():
   var m:Dictionary=d.moves[i]
-  if m.slot is float and m.slot<0 and d.has("unit"):continue
+  if float(m.get("slot",0))<0. and d.has("unit"):continue
   var idle:bool=is_passive(m)
   var gone:=m.has("missing")
   acts.append(["move%d"%i if not gone and not idle else "none",m.name+("（被动）" if idle else ""),shows(m),gone,[m.name,m.get("note","")+("（还没有移植）" if gone else "")]])

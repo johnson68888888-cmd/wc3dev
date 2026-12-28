@@ -51,7 +51,6 @@ func build()->void:
   m.set_shader_parameter("kind",i)
   layer(QuadMesh.new(),m)
  var torn_:=ink(preload("res://deeds/horde_sheet.gdshader"),6)
- torn_.set_shader_parameter("fibre",preload("res://fire/hearth.gd").weave())
  layer(QuadMesh.new(),torn_)
  stamps=ink(preload("res://deeds/horde_stamp.gdshader"),5)
  stamps.set_shader_parameter("shapes",world.tex("stamps"))

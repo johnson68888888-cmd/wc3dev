@@ -97,7 +97,7 @@ fn spin(b: &Body, k: &mut Kit, palms: [P3; 2], gain: f32) {
         let turn = if n % 2 == 1 { 1. } else { -1. };
         let sag = b.h * (0.05 + 0.13 * noise(i)) * (0.4 + 0.6 * (b.s * 5. + i).sin()) * turn;
         let path = |f: f32| add(mix(palms[0], palms[1], f), [0., (PI * f).sin() * sag, 0.]);
-        k.curve(&path, 0., 1., 9, 0.032, ink(SILK, 0.9 * gain), 0., 0.05)
+        k.curve(&path, 0., 1., 9, 0.02, ink(SILK, 0.8 * gain), 0., 0.05)
     }
 }
 /// The threads from both palms to `body`, their far end knit into a net. `out`, `pull`, `loose`: 0..1.
@@ -115,7 +115,7 @@ fn net(b: &Body, k: &mut Kit, palms: [P3; 2], body: P3, out: f32, pull: f32, loo
         add(p, mul(b.side, (f * 9. + i - b.s * 30.).sin() * 0.07 * bend * (1. - pull * 0.7)))
     };
     for i in 0..count {
-        let wide = if i % 3 > 0 { 0.03 } else { 0.06 };
+        let wide = if i % 3 > 0 { 0.018 } else { 0.036 };
         k.curve(&|f| thread(i, f), 0., 1., k.many(16, 8), wide, ink(SILK, 0.95 * (1. - loose)), 0., 0.1)
     }
     for j in 0..k.many(6, 2) {
@@ -161,10 +161,12 @@ fn caught(b: &Body, k: &mut Kit, body: P3, age: f32, gain: f32) {
         let j = j as f32;
         let path = |f: f32| {
             let w = f * 7.5 + j * 1.7;
-            let r = 0.75 - 0.33 * tight + 0.06 * (w * 3. + j).sin();
-            add(body, [w.sin() * r, 0.3 + j * 0.24 + 0.13 * (w + j).sin(), w.cos() * r])
+            // Each thread goes its own slanting way round, no two turns alike: a cocoon and not a spring.
+            let slant = 0.34 * (w * (0.8 + 0.13 * j) + j * 2.3).sin() + 0.2 * (w * 0.37 + j).cos();
+            let r = 0.78 - 0.36 * tight + 0.09 * (w * 1.7 + j * 4.).sin();
+            add(body, [w.sin() * r, 0.45 + j * 0.2 + slant, w.cos() * r])
         };
-        k.curve(&path, 0., 1., k.many(18, 9), 0.045, ink(SILK, 0.8 * gain), 0., 0.1)
+        k.curve(&path, 0., 1., k.many(34, 12), 0.024, ink(SILK, 0.72 * gain), 0., 0.1)
     }
     let chest = add(body, [0., 1., 0.]);
     b.shine(k, chest, 1.6 * gain, 1.);
@@ -187,11 +189,11 @@ fn web(k: &mut Kit, p: P3, age: f32, r: f32, left: f32) {
     for i in 0..n {
         let rim = r * (0.85 + 0.3 * noise(i as f32));
         let (a, b) = (spoke(i), spoke(i + 1));
-        k.curve(&|f| at(a, rim * open * f), 0., 1., 4, 0.05, c, 0., 0.15);
+        k.curve(&|f| at(a, rim * open * f), 0., 1., 4, 0.03, c, 0., 0.15);
         for j in 1..=(rings as f32 * (open / 0.9).min(1.)) as i32 {
             let rho = r * j as f32 * 0.9 / rings as f32;
             let path = |f: f32| at(a + (b - a) * f, rho * (1. - 0.13 * (PI * f).sin()));
-            k.curve(&path, 0., 1., 3, 0.036, c, 0., 0.)
+            k.curve(&path, 0., 1., 3, 0.019, c, 0., 0.)
         }
     }
 }

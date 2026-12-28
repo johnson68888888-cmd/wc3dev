@@ -23,6 +23,7 @@ fn creep(s: &mut Storm, b: &Wearer, k: i32, long: f32, often: f32, power: f32, e
     s.arc(from, to, turn, power, on * 0.85, ink, (u * 5.).min(1.))
 }
 /// Motes that leave `from` and drift down or up `rise` metres a second.
+#[allow(clippy::too_many_arguments)]
 fn motes(s: &mut Storm, b: &Wearer, from: &[P3], n: i32, life: f32, rise: f32, size: f32, inks: [Hue; 2]) {
     for k in 0..n {
         let c = s.time / life + dice(k + b.st.id as i32, 811);
