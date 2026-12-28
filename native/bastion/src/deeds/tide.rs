@@ -19,7 +19,7 @@ fn front(g: &Sim, r: &Rules, u: &Body, reach: f32, cone: f32) -> Vec<Foe> {
     let mut list = g.foes_near(r, u.seat, u.pos, reach);
     list.retain(|q| {
         let a = u.pos.aim(q.p) - u.yaw;
-        math::sin(a).atan2(math::cos(a)).abs() <= cone
+        math::atan2(math::sin(a), math::cos(a)).abs() <= cone
     });
     list
 }
@@ -392,7 +392,7 @@ fn slam(g: &mut Sim, r: &Rules, by: Who, c: &mut Cast, t: f32) {
     let front = w.ahead + age * w.speed;
     for q in g.foes_near(r, c.seat, c.p, front.min(w.ahead + w.length)) {
         let (a, b) = local(c, q.p);
-        if a > 1. && b.atan2(a).abs() <= w.fan && c.struck.insert(q.id) {
+        if a > 1. && math::atan2(b, a).abs() <= w.fan && c.struck.insert(q.id) {
             hurt(g, r, by, q, w.wave, false);
             g.stagger(r, q.i, w.stun);
             g.heave(r, q.i, c.p.aim(q.p), w.push)

@@ -261,7 +261,7 @@ pub struct Wreck {
 }
 pub fn wreck() -> [Wreck; 9] {
     WRECK.map(|(degrees, art, at, dmg)| {
-        let (s, c) = crate::math::sin_cos(degrees.to_radians());
+        let (s, c) = crate::math::sin_cos(crate::math::radians(degrees));
         let far = sun::R * if s.abs() > 0.5 { 0.81 } else { 0.69 };
         Wreck { ahead: c * far, right: s * far, art, at, dmg }
     })

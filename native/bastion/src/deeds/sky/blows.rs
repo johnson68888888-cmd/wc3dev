@@ -137,7 +137,7 @@ impl Sim {
     ) -> Vec<u32> {
         let ahead = |q: P| {
             let a = p.aim(q) - yaw;
-            math::sin(a).atan2(math::cos(a)).abs() < half
+            math::atan2(math::sin(a), math::cos(a)).abs() < half
         };
         let mut all = self.in_disc(r, by, p, reach);
         all.retain(|q| ahead(q.p) && self.fresh(f.group, q.id));

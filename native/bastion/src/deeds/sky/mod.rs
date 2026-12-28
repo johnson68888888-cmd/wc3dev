@@ -443,7 +443,7 @@ impl Sim {
             return;
         }
         let a = u.pos.aim(p) - u.yaw;
-        let off = math::sin(a).atan2(math::cos(a));
+        let off = math::atan2(math::sin(a), math::cos(a));
         u.yaw += off.signum() * off.abs().min(TURN * quick * DT * (0.3 + off.abs() * 2.).min(1.))
     }
     /// One step of the move it is in the middle of.
@@ -556,7 +556,7 @@ impl Sim {
             if u >= 1. {
                 let at = P(s.to[0], s.to[2]);
                 self.blast(r, s.by, at, s.splash, s.dmg, force(1.4, 0.));
-                self.omen(r, Omen::Nova, at, 0., s.v[0].atan2(s.v[2]), s.splash, &[])
+                self.omen(r, Omen::Nova, at, 0., math::atan2(s.v[0], s.v[2]), s.splash, &[])
             }
             u < 1.
         });

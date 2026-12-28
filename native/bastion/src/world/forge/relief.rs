@@ -1,5 +1,6 @@
 //! Plateaus on the grid: a gentle warp of their outlines, cleaned of thin ridges and slits, then cliffs.
 use super::{noise::Noise, shapes::Mesa, *};
+use crate::math::double;
 const WARP: f64 = 2.1;
 /// Every cell with a set one within `r` cells, square. Beyond the border nothing is set.
 fn grow(mask: &mut Vec<bool>, n: usize, r: usize) {
@@ -38,7 +39,7 @@ impl Ground<'_> {
         let citadel = self.spec.relief == Relief::Citadel;
         let clear =
             self.spec.spawn != Spawn::Pick && (!citadel || self.spec.spawn != Spawn::Center && away > half * 0.25);
-        let yard = if citadel { 16. } else { (half * 0.34 + 0.5).floor().clamp(18., 28.) };
+        let yard = if citadel { 16. } else { double::floor(half * 0.34 + 0.5).clamp(18., 28.) };
         (0..self.block.len())
             .map(|c| {
                 let (x, z) = self.at(c);
@@ -48,8 +49,8 @@ impl Ground<'_> {
     }
     fn paint(&mut self, m: &Mesa, low: &[bool], warp: &[f64], pad: f64) {
         let span = |c: f64, r: f64| {
-            let from = (self.half + c - r - pad).floor().max(0.) as usize;
-            from..((self.half + c + r + pad).ceil() as usize).min(self.n)
+            let from = double::floor(self.half + c - r - pad).max(0.) as usize;
+            from..(double::ceil(self.half + c + r + pad) as usize).min(self.n)
         };
         for z in span(m.cz, m.rz) {
             for x in span(m.cx, m.rx) {

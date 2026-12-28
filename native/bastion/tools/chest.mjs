@@ -2,8 +2,8 @@
 // texture islands, which shatter at close range. Usage: node native/bastion/tools/chest.mjs <original lootChest.glb>
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs';
-import { MeshoptSimplifier } from 'meshoptimizer';
 import * as T from 'three';
+import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { getModel, parse } from '../../../experiments/godot-siege/baker.mjs';
 
 const [source] = process.argv.slice(2);

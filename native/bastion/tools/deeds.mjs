@@ -1,5 +1,6 @@
-// The moves of the neutral houses as one rules row each: numbers, clip times and where the weapon's head is at each beat,
-// taken from the web game. Run from the repository root after changing them there: node native/bastion/tools/deeds.mjs
+// The moves of the neutral houses as one rules row each: numbers, clip times and where the weapon's head is at each
+// beat, taken from the web game. Run from the repository root after changing them there: node
+// native/bastion/tools/deeds.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
 

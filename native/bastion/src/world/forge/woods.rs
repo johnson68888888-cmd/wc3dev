@@ -1,6 +1,7 @@
 //! Noise woods, lone trees, the solid border and the groves near the camp. Closed clearings get a trail.
 use super::{noise::Noise, noise::smooth, *};
 use crate::data::profile::Density;
+use crate::math::double;
 use std::collections::VecDeque;
 const SMALLEST: f64 = 0.62;
 const RANGE: f64 = 0.48;
@@ -54,8 +55,8 @@ impl Ground<'_> {
         }
         for k in 0..groves {
             let a = k as f64 * TAU / groves as f64 + 0.6;
-            let x = f64::from(self.camp.0) + libm::cos(a) * 25.;
-            let z = f64::from(self.camp.1) + libm::sin(a) * 25.;
+            let x = f64::from(self.camp.0) + double::cos(a) * 25.;
+            let z = f64::from(self.camp.1) + double::sin(a) * 25.;
             self.grove(&mut r, keep, (x, z), wider)
         }
         self.crowns()
@@ -80,7 +81,7 @@ impl Ground<'_> {
     fn crowns(&mut self) {
         let n = self.n;
         for t in self.trees.iter_mut().filter(|t| !t.dead) {
-            let shade = libm::sin(t.x * 0.26 + t.z * 0.17) + libm::cos(t.z * 0.36 - t.x * 0.11);
+            let shade = double::sin(t.x * 0.26 + t.z * 0.17) + double::cos(t.z * 0.36 - t.x * 0.11);
             let edge = [t.cell.wrapping_sub(1), t.cell + 1, t.cell.wrapping_sub(n), t.cell + n]
                 .iter()
                 .any(|&o| self.block.get(o) == Some(&FREE));

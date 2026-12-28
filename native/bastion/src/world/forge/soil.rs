@@ -4,6 +4,7 @@ use super::{
     noise::{Noise, across, smooth},
     *,
 };
+use crate::math::double;
 use std::collections::BTreeMap;
 /// Texels along one side of the paths.
 const TEXELS: usize = 1024;
@@ -71,9 +72,9 @@ impl Paint {
         let mut road = 0.;
         for k in 0..4 {
             let a = self.turn + f64::from(k) * TAU / 4.;
-            let (dx, dz) = (libm::cos(a), libm::sin(a));
+            let (dx, dz) = (double::cos(a), double::sin(a));
             let along = q.0 * dx + q.1 * dz;
-            let off = q.1 * dx - q.0 * dz + libm::sin(along * 0.055 + f64::from(k) * 2.) * 3.;
+            let off = q.1 * dx - q.0 * dz + double::sin(along * 0.055 + f64::from(k) * 2.) * 3.;
             if along < 0. || off.abs() > 4. {
                 continue;
             }
@@ -87,7 +88,7 @@ impl Paint {
         let q = (p.0 - self.camp.0, p.1 - self.camp.1);
         let grass = smooth(-0.12, 0.28, self.grain(p, 0.03, 1.) + self.grain(p, 0.11, 4.) * 0.25);
         let mud = smooth(0.28, 0.5, self.grain((p.0 + 275., p.1 + 275.), 0.04, 2.) + self.grain(p, 0.2, 6.) * 0.15);
-        let d = libm::sqrt(q.0 * q.0 + q.1 * q.1);
+        let d = double::sqrt(q.0 * q.0 + q.1 * q.1);
         let road = self.road(p, q);
         let (outside, dirt) = if d < 30. {
             (smooth(5., 7., d + self.grain(p, 0.25, 7.) * 1.5), smooth(9., 20., d + self.grain(p, 0.2, 3.) * 4.))
@@ -150,8 +151,8 @@ impl Land {
             if grass < least || cobble > 0.2 {
                 continue;
             }
-            let wave = x * 0.64 + z * 0.25 + 1.5 * libm::sin(z * 0.43);
-            let cover = 0.5 + 0.31 * libm::sin(wave) + 0.19 * libm::cos(z * 1.24 - x * 0.52);
+            let wave = x * 0.64 + z * 0.25 + 1.5 * double::sin(z * 0.43);
+            let cover = 0.5 + 0.31 * double::sin(wave) + 0.19 * double::cos(z * 1.24 - x * 0.52);
             let s = 0.86 + r.roll() * 0.4 * grass;
             let a = r.roll() * TAU;
             let part = |k: f64| (a * k) % 1.;
@@ -166,10 +167,10 @@ impl Land {
                 f64::from(part(2.8) < 0.13)
             };
             let y = f64::from(b.sample(P(x as f32, z as f32)));
-            let (cos, sin) = (libm::cos(a) * s, libm::sin(a) * s);
+            let (cos, sin) = (double::cos(a) * s, double::sin(a) * s);
             let tint = [v * (1.19 - 0.38 * cover), v, v * (0.85 + 0.24 * cover), kind];
             let row = [cos, 0., sin, x, 0., s * tall, 0., y, -sin, 0., cos, z];
-            let block = ((x / 32.).floor() as i32, (z / 32.).floor() as i32);
+            let block = (double::floor(x / 32.) as i32, double::floor(z / 32.) as i32);
             out.entry(block).or_default().extend(row.into_iter().chain(tint).map(|v| v as f32));
             left -= 1
         }
@@ -183,14 +184,14 @@ pub fn roads(n: usize, seed: u32, camp: (f64, f64)) -> Vec<bool> {
     let half = n as f64 * 0.5;
     for k in 0..4 {
         let a = turn(seed) + f64::from(k) * TAU / 4.;
-        let (dx, dz) = (libm::cos(a), libm::sin(a));
+        let (dx, dz) = (double::cos(a), double::sin(a));
         for step in 8..(n as f64 * 2.83) as usize {
             let along = step as f64 * 0.5;
-            let bend = libm::sin(along * 0.055 + f64::from(k) * 2.) * 3.;
+            let bend = double::sin(along * 0.055 + f64::from(k) * 2.) * 3.;
             for side in -2..=2 {
                 let off = bend + f64::from(side) * 0.5;
-                let x = (half + camp.0 + dx * along + dz * off).floor();
-                let z = (half + camp.1 + dz * along - dx * off).floor();
+                let x = double::floor(half + camp.0 + dx * along + dz * off);
+                let z = double::floor(half + camp.1 + dz * along - dx * off);
                 if x >= 0. && z >= 0. && x < n as f64 && z < n as f64 {
                     out[z as usize * n + x as usize] = true
                 }

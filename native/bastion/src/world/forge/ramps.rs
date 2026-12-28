@@ -1,5 +1,6 @@
 //! Ramps on straight cliffs that face open valleys. Every plateau gets one, large ones a second or fourth.
 use super::*;
+use crate::math::double;
 /// Cells up and down from the cliff, and the half width of the broad ramp.
 const LEN: i32 = 2;
 const BROADEST: i32 = 2;
@@ -53,7 +54,7 @@ impl Ground<'_> {
         let (dx, dz) = (f64::from(DIRS[d].0), f64::from(DIRS[d].1));
         let goal = if self.spec.spawn == Spawn::Pick { (0, 0) } else { self.camp };
         let (vx, vz) = (f64::from(goal.0) - mid[plateau].0, f64::from(goal.1) - mid[plateau].1);
-        let far = libm::sqrt(vx * vx + vz * vz);
+        let far = double::sqrt(vx * vx + vz * vz);
         let inward = if far > 12. { (dx * vx + dz * vz) / far * 32. } else { 16. };
         let (bx, bz) = self.at(bottom);
         let rim = self.half - bx.abs().max(bz.abs()) < 16. && dx * bx + dz * bz > 0.;
@@ -93,7 +94,7 @@ impl Ground<'_> {
         self.fits(x.c, x.d, x.half)
             && cuts.done.iter().all(|o| {
                 let (ox, oz) = self.at(o.c);
-                libm::sqrt((ox - px).powi(2) + (oz - pz).powi(2)) >= gap
+                double::sqrt(double::square(ox - px) + double::square(oz - pz)) >= gap
             })
     }
     fn wanted(&self, level: u8, area: f64) -> usize {
@@ -137,7 +138,7 @@ impl Ground<'_> {
                 continue;
             }
             let (pad, most, share) = if other_face { (0., 34., 0.52) } else { (4., 38., 0.6) };
-            let gap = (libm::sqrt(area) * share).min(most).max(cuts.gap + pad);
+            let gap = (double::sqrt(area) * share).min(most).max(cuts.gap + pad);
             if self.room(cuts, x, gap) {
                 self.cut(*x, cuts)
             }

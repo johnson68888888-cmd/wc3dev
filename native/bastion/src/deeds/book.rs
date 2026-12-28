@@ -42,7 +42,7 @@ impl Whale {
     pub fn at(&self, w: f32) -> [f32; 3] {
         let f = (w * 20.).clamp(0., (self.path.len() - 1) as f32);
         let (a, b) = (self.path[f as usize], self.path[(f as usize + 1).min(self.path.len() - 1)]);
-        std::array::from_fn(|i| a[i] + (b[i] - a[i]) * f.fract())
+        std::array::from_fn(|i| a[i] + (b[i] - a[i]) * crate::math::fract(f))
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, Debug)]

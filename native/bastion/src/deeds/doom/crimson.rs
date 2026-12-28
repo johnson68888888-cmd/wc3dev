@@ -134,7 +134,7 @@ pub mod waltz {
     }
 }
 impl Turn<'_> {
-    fn floor(&self) -> waltz::Floor {
+    fn hall(&self) -> waltz::Floor {
         let (x, z) = self.aim();
         waltz::Floor { x, z, fx: self.m.gate.0 / self.h.k, fz: self.m.gate.1 / self.h.k }
     }
@@ -217,7 +217,7 @@ pub fn land(g: &mut Sim, q: &mut Turn, k: usize) {
         Stunt::Puppets if k == 0 => string(g, q),
         Stunt::Puppets => crush(g, q),
         Stunt::Banquet if k == 0 => {
-            let f = q.floor();
+            let f = q.hall();
             g.portend(Sign::Waltz, q.h, [f.x, 0., f.z], yaw, waltz::R, &[f.fx, f.fz]).bound = true
         }
         Stunt::Banquet => encore(g, q),
@@ -294,7 +294,7 @@ fn crush(g: &mut Sim, q: &mut Turn) {
 }
 /// Time runs on, and all the white lines open at once.
 fn encore(g: &mut Sim, q: &mut Turn) {
-    let f = q.floor();
+    let f = q.hall();
     let list = g.held(q.r, q);
     q.m.picks.clear();
     let mut path = vec![f.fx, f.fz];
@@ -420,7 +420,7 @@ fn still(g: &mut Sim, q: &mut Turn) {
         }
     }
     if q.t >= DANCES && q.was < ENDS {
-        let (x, z, yaw) = q.floor().dance(q.t);
+        let (x, z, yaw) = q.hall().dance(q.t);
         q.go_to(x, z);
         q.a.yaw = yaw;
         if q.t >= ENDS && !g.field.free(q.u.pos) {

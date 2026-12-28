@@ -13,6 +13,7 @@ mod water;
 mod wide;
 mod woods;
 use super::{BROAD, Board, FOUND, RESERVED};
+use crate::math::double;
 use crate::model::P;
 use noise::Draw;
 use serde::{Deserialize, Serialize};
@@ -59,7 +60,7 @@ pub enum Biome {
 /// JSON written by the client may spell a whole number as 192.0.
 fn whole<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
     let v = f64::deserialize(d)?;
-    if v.fract() == 0. && (0. ..=2147483647.).contains(&v) {
+    if double::fract(v) == 0. && (0. ..=2147483647.).contains(&v) {
         Ok(v as u32)
     } else {
         Err(serde::de::Error::custom("不是有效的整数"))
@@ -116,7 +117,7 @@ pub struct Land {
 
 impl Ground<'_> {
     fn cell(&self, x: f64, z: f64) -> Option<usize> {
-        let (i, j) = ((x + self.half).floor(), (z + self.half).floor());
+        let (i, j) = (double::floor(x + self.half), double::floor(z + self.half));
         let n = self.n as f64;
         (i >= 0. && j >= 0. && i < n && j < n).then(|| j as usize * self.n + i as usize)
     }
@@ -139,7 +140,7 @@ impl Ground<'_> {
     }
     /// Metres from the camp's centre.
     fn away(&self, x: f64, z: f64) -> f64 {
-        libm::sqrt((x - f64::from(self.camp.0)).powi(2) + (z - f64::from(self.camp.1)).powi(2))
+        double::sqrt(double::square(x - f64::from(self.camp.0)) + double::square(z - f64::from(self.camp.1)))
     }
     /// 4-connected patches of cells with equal keys at or above 0, numbered in scan order.
     fn patches(&self, key: impl Fn(usize) -> i32) -> (Vec<i32>, Vec<usize>) {
@@ -185,13 +186,13 @@ impl Ground<'_> {
         for _ in 0..36 {
             let a = r.roll() * TAU;
             let share = if edge { 0.52 + 0.24 * r.roll() } else { 0.18 + (0.56 - 0.18) * r.roll() };
-            let (mut dx, mut dz) = (libm::cos(a), libm::sin(a));
+            let (mut dx, mut dz) = (double::cos(a), double::sin(a));
             if edge {
                 let m = dx.abs().max(dz.abs());
                 dx /= m;
                 dz /= m
             }
-            let round = |v: f64| (v * reach * share + 0.5).floor();
+            let round = |v: f64| double::floor(v * reach * share + 0.5);
             let (x, z) = (round(dx), round(dz));
             if self.inland(x, z) < 24. {
                 continue;
@@ -223,7 +224,7 @@ impl Ground<'_> {
                 && let Some(c) = (0..self.block.len()).filter(yard).min_by(|a, b| far(a).total_cmp(&far(b)))
             {
                 let (x, z) = self.at(c);
-                self.camp = (x.floor() as i32, z.floor() as i32)
+                self.camp = (double::floor(x) as i32, double::floor(z) as i32)
             }
             return;
         }
@@ -241,7 +242,7 @@ impl Ground<'_> {
             (0..id.len()).filter(|&c| id[c] == best && self.open_low(c)).min_by(|&a, &b| far(a).total_cmp(&far(b)))
         {
             let (x, z) = self.at(c);
-            self.camp = (x.floor() as i32, z.floor() as i32)
+            self.camp = (double::floor(x) as i32, double::floor(z) as i32)
         }
     }
     /// The lowest cell touching each corner. Water counts at its surface unless all four cells are wet.

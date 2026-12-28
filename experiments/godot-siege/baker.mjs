@@ -2,9 +2,9 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync as read, writeFileSync as write } from 'node:fs';
-import { MeshoptSimplifier } from 'meshoptimizer';
 import * as T from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const src = 'games/bastion3d/src/assets/';
@@ -150,7 +150,7 @@ function deform(part, j, mtx, worldMat) {
 // denormal, infinite or NaN, which a driver may rewrite). actor.gdshader unpacks it.
 const STEPS = 247;
 const SPAN = 30 * 1024;
-export function foldNormal(v) {
+function foldNormal(v) {
   const sum = Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) || 1;
   let x = v.x / sum;
   let y = v.y / sum;

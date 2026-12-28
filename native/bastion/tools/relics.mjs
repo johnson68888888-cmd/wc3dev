@@ -1,5 +1,5 @@
-// The solid pieces of the sky forge's great moves: turned the way they are used, one metre long, with paint and normals.
-// Runs with the whole bake, or alone from the repository root: node native/bastion/tools/relics.mjs
+// The solid pieces of the sky forge's great moves: turned the way they are used, one metre long, with paint and
+// normals. Runs with the whole bake, or alone from the repository root: node native/bastion/tools/relics.mjs
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, fine, geom, getModel, texture } from '../../../experiments/godot-siege/baker.mjs';

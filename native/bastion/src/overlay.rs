@@ -40,7 +40,7 @@ pub fn rings(r: &Rules, actors: &[Capsule], pads: &[Pad], ui: &Selection, hover:
         let (w, d) = b.dims(r);
         let half = |v: i32| (v as f32 * 0.95 + 0.4) * 0.5;
         let kind = if b.own { Ring::Own } else { b.side() };
-        row(out, b.at(), b.at(), b.floor(), [half(w), half(d), kind as u8 as f32, 0.]);
+        row(out, b.at(), b.at(), b.footing(), [half(w), half(d), kind as u8 as f32, 0.]);
     }
 }
 /// Whose bars show: the hurt, everyone, or only the heroes.

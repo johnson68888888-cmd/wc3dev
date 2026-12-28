@@ -1,6 +1,7 @@
 //! The painted deployment chart: paper ground with lit terraces, then rocks and pines stamped over it, as on the web's
 //! launcher (front-art.ts). Works on any battlefield, authored or new.
 use super::*;
+use crate::math::double;
 type Ink = [f64; 3];
 struct Sheet {
     n: usize,
@@ -12,7 +13,7 @@ fn hash(x: i32, y: i32) -> f64 {
     f64::from(b ^ (b >> 16)) / 4294967296.
 }
 fn grain(x: f64, y: f64) -> f64 {
-    let (u, v) = (x.floor(), y.floor());
+    let (u, v) = (double::floor(x), double::floor(y));
     let (i, j) = (u as i32, v as i32);
     let mix = |a: f64, b: f64, t: f64| a + (b - a) * t;
     let top = mix(hash(i, j), hash(i + 1, j), x - u);
@@ -31,7 +32,7 @@ impl Sheet {
     fn dot(&mut self, x: f64, y: f64, r: f64, ink: Ink, alpha: f64) {
         for j in (y - r - 1.) as i32..=(y + r + 1.) as i32 {
             for i in (x - r - 1.) as i32..=(x + r + 1.) as i32 {
-                let d = libm::sqrt((f64::from(i) + 0.5 - x).powi(2) + (f64::from(j) + 0.5 - y).powi(2));
+                let d = double::sqrt(double::square(f64::from(i) + 0.5 - x) + double::square(f64::from(j) + 0.5 - y));
                 self.blend(i, j, ink, (r + 0.5 - d).clamp(0., 1.) * alpha)
             }
         }
@@ -103,7 +104,7 @@ impl Board {
                     + grain(u * 0.32, v * 0.32) * 0.36
                     + fine * 0.29
                     + r.roll() * 0.11
-                    - 0.3 * ((u - 50.).powi(2) + (v - 50.).powi(2)) / 5000.;
+                    - 0.3 * (double::square(u - 50.) + double::square(v - 50.)) / 5000.;
                 if h > 0 {
                     light += 0.08 * f64::from(h) + fine * 0.32
                 }
@@ -130,7 +131,7 @@ impl Board {
         let mut out = Vec::with_capacity(size * size * 4);
         for (i, ink) in sheet.ink.iter().enumerate() {
             let (x, y) = ((i % size) as f64 / share - 50., (i / size) as f64 / share - 50.);
-            let dim = 0.03 + (0.59 - 0.03) * ((libm::sqrt(x * x + y * y) - 24.) / 44.).clamp(0., 1.);
+            let dim = 0.03 + (0.59 - 0.03) * ((double::sqrt(x * x + y * y) - 24.) / 44.).clamp(0., 1.);
             out.extend(ink.map(|v| (v * (1. - dim) + 5. * dim) as u8));
             out.push(255)
         }
@@ -146,7 +147,7 @@ impl Board {
         }
         .map(code);
         let mut r = Draw::new(seed);
-        let zoom = libm::pow(n / 256., 0.56).clamp(0.74, 2.2);
+        let zoom = double::pow(n / 256., 0.56).clamp(0.74, 2.2);
         let stride = ((n / (126. * zoom)) as usize).max(1);
         for z in (0..self.n).step_by(stride) {
             for x in (0..self.n).step_by(stride) {

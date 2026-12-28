@@ -98,7 +98,7 @@ impl Pad {
     pub fn at(&self) -> P {
         self.p
     }
-    pub fn floor(&self) -> f32 {
+    pub fn footing(&self) -> f32 {
         self.y
     }
     pub fn hostile(&self) -> bool {

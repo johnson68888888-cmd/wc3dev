@@ -17,7 +17,7 @@ if (!process.argv.includes('--reuse'))
         name: 'works-reader',
         enforce: 'pre',
         transform(src, id) {
-          if (id.endsWith('/buildings/building-finish.ts')) return src.replace('`Tripo ${key}`', '`Tripo ${model}`');
+          if (id.endsWith('/buildings/building-finish.ts')) return src.replace(/(`Tripo \$\{)key(\}`)/, '$1model$2');
           if (id.endsWith('/buildings/building-glb.ts')) return `${src}\nObject.assign(window,{works:studyModels});`;
           if (id.endsWith('/buildings/building-lod.ts')) return `${src}\nObject.assign(window,{worksFar:levels});`;
         },
@@ -26,8 +26,10 @@ if (!process.argv.includes('--reuse'))
     build: { outDir: path.resolve(web) },
   });
 
-const CORE =
-  /^(cc|house|saw|dock|tower|frost|ballista|catapult|warehouse|altar|barracks|well|brazier|shop|mercenaryCamp|lordAltar|gate|wall|swall|blade|skiff|portcullis|gun)/;
+const CORE = new RegExp(
+  '^(cc|house|saw|dock|tower|frost|ballista|catapult|warehouse|altar|barracks|well|brazier|shop|' +
+    'mercenaryCamp|lordAltar|gate|wall|swall|blade|skiff|portcullis|gun)',
+);
 const SETS = ['BaseColor', 'Normal', 'MetallicRoughness'];
 // The numbers the texture files carry in the two source folders.
 const LAYERS = [

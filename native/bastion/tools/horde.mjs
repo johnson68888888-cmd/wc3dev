@@ -1,6 +1,6 @@
-// The fighters of the horde camp as unit rows and one rules row: numbers, moves, clip times and sounds taken from the web
-// game, the paths of their fists and blades, and one picture of all their portraits. Run from the repository root after
-// changing them there: node native/bastion/tools/horde.mjs
+// The fighters of the horde camp as unit rows and one rules row: numbers, moves, clip times and sounds taken from the
+// web game, the paths of their fists and blades, and one picture of all their portraits. Run from the repository root
+// after changing them there: node native/bastion/tools/horde.mjs
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createServer } from 'vite';
@@ -160,7 +160,9 @@ const paths = Object.fromEntries(
 fs.writeFileSync(`${BAKE}horde-paths.json`, `${JSON.stringify(paths)}\n`);
 const inputs = TROOPS.flatMap((id) => ['-i', `${ASSETS + id}.jpg`]);
 const cells = TROOPS.map((_, i) => `[${i}:v]scale=256:256:flags=lanczos,format=yuv420p[a${i}]`).join(';');
-const grid = `${TROOPS.map((_, i) => `[a${i}]`).join('')}xstack=inputs=${TROOPS.length}:layout=${TROOPS.map((_, i) => `${(i % 4) * 256}_${((i / 4) | 0) * 256}`).join('|')}`;
+const tiles = TROOPS.map((_, i) => `[a${i}]`).join('');
+const layout = TROOPS.map((_, i) => `${(i % 4) * 256}_${((i / 4) | 0) * 256}`).join('|');
+const grid = `${tiles}xstack=inputs=${TROOPS.length}:layout=${layout}`;
 execFileSync(
   'ffmpeg',
   ['-loglevel', 'error', '-y', ...inputs, '-filter_complex', `${cells};${grid}`, '-frames:v', '1', `${BAKE}horde.webp`],

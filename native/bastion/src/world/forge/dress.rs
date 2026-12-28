@@ -1,6 +1,7 @@
 //! Landmarks and wildlife. The realms of an authored battlefield of the same size settle on the new land as wholes,
 //! and its common landmarks are strewn over the rest.
 use super::*;
+use crate::math::double;
 use serde_json::{Value, json};
 /// Ground a pack needs, and how far a member may move from its place in the realm.
 const DEN: i32 = 5;
@@ -49,7 +50,7 @@ impl Ground<'_> {
     }
     fn gap(&self, p: &Picker, (x, z): (f64, f64), pad: f64, home: f64) -> f64 {
         p.taken.iter().fold(self.away(x, z) - home - pad, |gap, &(tx, tz, r)| {
-            gap.min(libm::sqrt((tx - x).powi(2) + (tz - z).powi(2)) - pad - r)
+            gap.min(double::sqrt(double::square(tx - x) + double::square(tz - z)) - pad - r)
         })
     }
     fn nearest(&self, p: &mut Picker, (x, z): (f64, f64), pad: i32, site: &Value) -> Option<usize> {
@@ -76,7 +77,7 @@ impl Ground<'_> {
                 continue;
             }
             if let Some((ox, oz)) = other.map(|o| self.at(o))
-                && libm::sqrt((ox - x).powi(2) + (oz - z).powi(2)) < self.half * 0.9
+                && double::sqrt(double::square(ox - x) + double::square(oz - z)) < self.half * 0.9
             {
                 continue;
             }
@@ -106,8 +107,8 @@ impl Ground<'_> {
             let gap = self.gap(p, (x, z), r, 26.).min(24.);
             let mut open = 0.;
             for k in 0..48 {
-                let (a, d) = (f64::from(k) * 2.4, r * libm::sqrt(f64::from(k) / 48.));
-                if let Some(c) = self.cell(x + libm::cos(a) * d, z + libm::sin(a) * d)
+                let (a, d) = (f64::from(k) * 2.4, r * double::sqrt(f64::from(k) / 48.));
+                if let Some(c) = self.cell(x + double::cos(a) * d, z + double::sin(a) * d)
                     && p.land[c] == base
                     && self.soft(c)
                 {
@@ -189,9 +190,9 @@ impl Ground<'_> {
                 den[i] = self.strew(&mut p, 8, c, 32., None)
             }
         }
-        self.build(sites, &house, camps, &den)
+        self.furnish(sites, &house, camps, &den)
     }
-    fn build(
+    fn furnish(
         &mut self,
         sites: &[Value],
         house: &[Option<usize>],
@@ -255,7 +256,7 @@ impl Ground<'_> {
             .map(|c| self.at(c))
             .collect();
         let camp = (f64::from(self.camp.0) + 0.5, f64::from(self.camp.1) + 0.5);
-        let far = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).powi(2) + (a.1 - b.1).powi(2);
+        let far = |a: (f64, f64), b: (f64, f64)| double::square(a.0 - b.0) + double::square(a.1 - b.1);
         let near = |q: &(f64, f64)| far(*q, camp);
         let home = *room.iter().min_by(|a, b| near(a).total_cmp(&near(b))).ok_or("这张图没有能建城的平地，换个种子")?;
         // Cities stand as far apart as the land allows, off the border where it can.

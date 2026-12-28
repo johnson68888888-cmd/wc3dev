@@ -1,4 +1,5 @@
 //! The web game's random numbers and simplex noise, digit for digit.
+use crate::math::double;
 pub struct Draw(u32);
 impl Draw {
     pub fn new(seed: u32) -> Self {
@@ -43,7 +44,7 @@ impl Noise {
     fn simplex(&self, x: f64, y: f64, z: f64) -> f64 {
         const G: f64 = 1. / 6.;
         let s = (x + y + z) * (1. / 3.);
-        let (i, j, k) = ((x + s).floor(), (y + s).floor(), (z + s).floor());
+        let (i, j, k) = (double::floor(x + s), double::floor(y + s), double::floor(z + s));
         let t = (i + j + k) * G;
         let (x0, y0, z0) = (x - (i - t), y - (j - t), z - (k - t));
         let (a, b) = match (x0 >= y0, y0 >= z0, x0 >= z0) {

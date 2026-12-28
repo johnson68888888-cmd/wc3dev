@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/package-lock.json", "!**/*.md"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/package-lock.json",
+      "!**/*.md",
+      "!native/bastion/client/{glyphs,faces}.json",
+      "!native/bastion/client/lab/catalog.json",
+      "!native/bastion/data/bake/horde-paths.json"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

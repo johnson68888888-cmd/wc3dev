@@ -1,5 +1,6 @@
 //! Chamfered plateaus of the three highland plans, fitted to the map's size, its sea and the camp.
 use super::*;
+use crate::math::double;
 pub struct Mesa {
     pub cx: f64,
     pub cz: f64,
@@ -71,7 +72,7 @@ impl Plan<'_, '_> {
     }
     fn add(&mut self, (cx, cz): (f64, f64), (rx, rz): (f64, f64), level: u8, cut: f64) -> Option<usize> {
         let (cx, cz) = self.fit(cx, cz, rx, rz)?;
-        let chamfer = (rx.min(rz) * cut + 0.5).floor().max(3.);
+        let chamfer = double::floor(rx.min(rz) * cut + 0.5).max(3.);
         self.out.push(Mesa { cx, cz, rx, rz, chamfer, level });
         Some(self.out.len() - 1)
     }

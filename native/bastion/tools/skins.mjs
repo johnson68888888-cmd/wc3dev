@@ -12,9 +12,9 @@ const SLOTS = {
   '-lit': (m) => m.emissiveTexture,
 };
 /**
- * What of the painting shines. `by`: weights of red, green, blue and of the brighter of green and blue; it shines between
- * the two `edge`s of that sum, where the brightest of `gate` · colour passes the second pair. `light`: by day, and what
- * night adds. `hue`: another light than the painted one, `wash`: one flat light.
+ * What of the painting shines. `by`: weights of red, green, blue and of the brighter of green and blue; it shines
+ * between the two `edge`s of that sum, where the brightest of `gate` · colour passes the second pair. `light`: by day,
+ * and what night adds. `hue`: another light than the painted one, `wash`: one flat light.
  */
 const NONE = [-2, -1];
 const sky = (hue) => ({ by: [-1.1, 0, 1, 0], edge: [0.16, 0.42, ...NONE], gate: [0, 0, 0], light: [0.75, 1.1], hue });
