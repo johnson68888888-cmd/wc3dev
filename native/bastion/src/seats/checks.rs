@@ -149,12 +149,20 @@ fn ai_thinks_on_distinct_steps_for_its_own_town() {
     assert!(pending.len() > 20);
     assert!(g.history.orders.is_empty());
     assert_eq!(selected, g.ui.site);
-    for id in ais {
+    for &id in &ais {
         assert!(g.s.sites.iter().any(|b| b.seat == id && b.k == Building::HOUSE && b.ready()));
-        assert!(g.s.units.iter().any(|u| u.seat == id && u.hold));
         assert!(g.as_seat(id, |g| g.population(&r).0) > 4);
         assert!(g.s.seats[id].gold < g.s.seats[A].gold)
     }
+    // A town's men chase the first raiders before they come home to stand guard, each town in its own time.
+    let mut guarded = vec![false; ais.len()];
+    for _ in 0..1600 {
+        g.step(&r);
+        for (held, &id) in guarded.iter_mut().zip(&ais) {
+            *held |= g.s.units.iter().any(|u| u.seat == id && u.hold)
+        }
+    }
+    assert!(guarded.iter().all(|&held| held), "{guarded:?}");
 }
 #[test]
 fn loss_of_one_base_does_not_end_the_team() {

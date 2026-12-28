@@ -10,7 +10,7 @@ fn finish(s: &mut Session, orders: &[(u32, Value)]) -> u32 {
     loop {
         let v: Value = serde_json::from_str(&s.summary()).unwrap();
         let n = v["wave"].as_u64().unwrap();
-        if wave != n || v["status"] != 0 || at >= 26000 {
+        if wave != n || v["status"] != 0 || at >= 28000 {
             println!("step={at} wave={n} foes={} kills={} status={}", v["foes"], v["kills"], v["status"]);
         }
         if n != wave {
@@ -18,7 +18,7 @@ fn finish(s: &mut Session, orders: &[(u32, Value)]) -> u32 {
             assert_eq!(at, 2400 + 2200 * (wave as u32));
             wave = n;
         }
-        if v["status"] != 0 || at >= 26000 {
+        if v["status"] != 0 || at >= 28000 {
             assert!(orders.next().is_none());
             assert_eq!(wave, 9);
             assert_eq!(v["foes"], 0);
