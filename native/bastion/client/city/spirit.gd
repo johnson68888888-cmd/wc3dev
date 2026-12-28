@@ -1,7 +1,9 @@
 # What the city gives off: light and motes of its lamps, gems and springs, chimney smoke, bowls of fire, and the dust,
-# sparks and splinters of building, repair and blows. Three draws for the whole field, plus one for the flames.
+# sparks and splinters of building, repair and blows. Three draws for the whole field. Its fires are drawn by fire/hearth.gd.
 extends Node3D
 const Ids=preload("res://identity.gd")
+const Hearth=preload("res://fire/hearth.gd")
+const Surface=preload("res://fire/surface.gd")
 const MOTES=preload("res://city/motes.gdshader")
 const CAPACITY=4096
 const SMOKE=Vector3(.135,.14,.16)
@@ -44,9 +46,9 @@ var world
 var works
 var motes:MultiMeshInstance3D
 var sparks:MultiMeshInstance3D
-var flames:MultiMeshInstance3D
+# Rows for the painter of fires: bowls, and houses close to falling.
+var fires:=PackedFloat32Array()
 var dust:MultiMeshInstance3D
-var fire:=ShaderMaterial.new()
 var haze:=ShaderMaterial.new()
 var puffs:=[]
 var embers:=[]
@@ -78,9 +80,6 @@ func prepare(view,town)->void:
  works=town
  motes=swarm(CAPACITY)
  sparks=swarm(260)
- fire.shader=preload("res://city/flame.gdshader")
- fire.set_shader_parameter("mounted",1.)
- flames=world.batch(QuadMesh.new(),fire,false)
  haze.shader=preload("res://dust.gdshader")
  dust=world.batch(QuadMesh.new(),haze,false)
  dust.multimesh.instance_count=240
@@ -116,7 +115,7 @@ func gather()->void:
  motes.multimesh.buffer=data
  motes.multimesh.visible_instance_count=n
  motes.visible=n>0
- world.upload(flames,burning)
+ fires=burning
  for rec in works.sites.values():
   if rec.has("top_part") and rec.done:follow(rec)
 
@@ -150,11 +149,15 @@ func bowls(rows:PackedFloat32Array,rec:Dictionary)->void:
    tongue(rows,spot(rec,m[0]*Vector3(side,1.,1.)),m[1])
  if rec.b.hp<rec.b.max*.3 and not rec.k in Ids.walls:
   var w:float=world.rules.buildings[rec.k].width
-  var a:=float(int(rec.b.id)%17)
-  tongue(rows,rec.node.position+Vector3(sin(a)*w*.18,rec.top*.45,cos(a)*w*.18),.5+.13*w)
+  var spots:=Surface.points(world.works.forms,rec.pieces[0].part)
+  for i in mini(spots.size(),2+int(w)):
+   var q:Array=spots[(i*2+int(rec.b.id))%spots.size()]
+   var size:=(.3+.07*w)*(.8+.45*fposmod(i*.618+rec.b.x,1.))
+   var way:Vector3=rec.node.basis*q[1]
+   Hearth.put(rows,Hearth.WALL,spot(rec,q[0]),size*.6,size*1.9,1.,1.,-9.,fposmod(rec.b.x*3.7+rec.b.z+i*5.3,97.),way.normalized())
 
 func tongue(rows:PackedFloat32Array,p:Vector3,size:float)->void:
- rows.append_array([1.,0.,0.,p.x,0.,1.,0.,p.y,0.,0.,1.,p.z,size*1.88,size*1.44,fposmod(p.x*3.7+p.z*1.9,13.),1.])
+ Hearth.put(rows,Hearth.BOWL,p-Vector3.UP*.03,size*.5,size*1.75,1.,1.,-9.,fposmod(p.x*3.7+p.z*1.9,97.))
 
 func puff(p:Vector3,speed:float,size:float,tone:=EARTH,rise:=.3,heavy:=0.)->void:
  if puffs.size()>=240:return
@@ -222,7 +225,6 @@ func labour(dt:float)->void:
    for i in 3:spark(around(b,.8)+Vector3.UP*rec.top*(.3+.5*random.randf()),2.5)
 
 func animate(t:float,dt:float)->void:
- fire.set_shader_parameter("clock",t)
  haze.set_shader_parameter("clock",t)
  var step:=0. if world.current.get("paused",false) else minf(dt,.05)
  labour(step)

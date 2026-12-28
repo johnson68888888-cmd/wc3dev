@@ -127,10 +127,12 @@ void fragment(){
   }else if(status<3.5){
    // Charred cloth keeps its texture. Embers crawl through the seams from the ground up.
    float n=speck(local*vec3(5.3,6.1,5.3))*.6+speck(local*vec3(15.,17.,15.))*.4;
-   float seam=smoothstep(.53,.74,n);
-   float low=1.-smoothstep(.2,1.9,local.y);
-   ALBEDO=p*mix(.78,.26,smoothstep(.36,.62,n));
-   EMISSION=p*.03+vec3(1.7,.36,.04)*seam*(.2+.7*low)+vec3(.5,.09,.01)*rim*.35;
+   float grit=speck(local*vec3(43.,47.,43.));
+   // Thin glowing edges where the char is eaten, never whole patches of light.
+   float edge=1.-smoothstep(.0,.045,abs(n-.55)+(grit-.5)*.05);
+   float seam=edge*smoothstep(.3,.75,grit);
+   ALBEDO=p*mix(.72,.2,smoothstep(.4,.6,n));
+   EMISSION=p*.02+vec3(1.55,.3,.03)*seam*.75+vec3(.5,.09,.01)*rim*.3;
   }else{
    ALBEDO*=vec3(.47,.79,1.21);
    EMISSION+=vec3(.045,.38,.74)*rim;

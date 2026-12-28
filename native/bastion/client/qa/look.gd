@@ -747,6 +747,7 @@ func run(host,path:String)->void:
  if picks.has("ninth"):await ninth()
  if picks.has("breach"):await breach()
  if picks.has("hired"):await hired()
+ if picks.has("fire"):await preload("res://qa/fire.gd").new().tour(self)
  if picks.has("forge"):await court("mech-","forge","机械")
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)

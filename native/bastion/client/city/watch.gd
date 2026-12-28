@@ -1,9 +1,22 @@
-# Fire and lighting use battle time. There is a single instanced draw for every burning cell and fire bowl.
+# Fire and lighting use battle time. Every burning cell, tree, house, bowl and body goes to one painter (fire/hearth.gd).
 extends Node3D
-const FLAME=preload("res://city/flame.gdshader")
+const Hearth=preload("res://fire/hearth.gd")
+const Surface=preload("res://fire/surface.gd")
+# How the simulation marks a burning tree and open ground (climate/mod.rs): height and spread.
+const TREE_MARK=4.5
+const GROUND_MARK=.92
+# Seconds the ground stays black after its fire.
+const ASHES=8.
 var world
-var ink:=ShaderMaterial.new()
-var marks:MultiMeshInstance3D
+var hearth:=Hearth.new()
+var last_marks:=PackedFloat32Array()
+var last_sites:=0
+var last_step:=0
+# Burning cells and houses: when their strength changed, from what to what.
+var known:={}
+var still:=PackedFloat32Array()
+var soil:=PackedFloat32Array()
+var warm:=[]
 var lamps:=[]
 var amount:=-1.
 var hour:=-1.
@@ -15,8 +28,8 @@ var level:=0.
 
 func prepare(view)->void:
  world=view
- ink.shader=FLAME
- marks=world.batch(QuadMesh.new(),ink,false)
+ add_child(hearth)
+ hearth.prepare(view)
  for i in 14:
   var lamp:=OmniLight3D.new()
   lamp.light_color=Color("#ff9d53")
@@ -40,8 +53,7 @@ func update(state:Dictionary)->void:
  dark=state.night
  if dark or until<=0.:span=0.
  else:span=maxf(span,until)
- var data:PackedFloat32Array=world.sim.batch(-4)
- world.upload(marks,data)
+ tend(state)
  var n:=0
  if level>0.:
   for b in state.sites:
@@ -54,14 +66,13 @@ func update(state:Dictionary)->void:
    lamp.light_energy=(3.62+sin(state.step*.47+b.x)*.18)*level
    lamp.show()
    n+=1
- for j in range(0,data.size(),16):
+ for heat in warm:
   if n>=lamps.size():break
-  if data[j+7]>1. and data[j+13]<1.:continue
-  if data[j+13]>1. and data[j+12]<1. and j%96>0:continue
+  # A wide fire is one broad light over its middle, not one for each cell.
   var lamp:OmniLight3D=lamps[n]
-  lamp.position=Vector3(data[j+3],data[j+7]+1.2,data[j+11])
-  lamp.omni_range=4.8+data[j+12]
-  lamp.light_energy=(1.35+sin(state.step*.51+n)*.16)*data[j+15]
+  lamp.position=heat[0]
+  lamp.omni_range=heat[1]
+  lamp.light_energy=heat[2]*lerpf(.45,1.,level)*(1.+sin(state.step*.51+n)*.09+sin(state.step*1.37+n*2.)*.06)
   lamp.show()
   n+=1
  for j in range(n,lamps.size()):lamps[j].hide()
@@ -69,7 +80,7 @@ func update(state:Dictionary)->void:
 func animate(t:float)->void:
  var blow:=Vector2.from_angle(.9+.45*sin(t*.03))
  RenderingServer.global_shader_parameter_set("gale",Vector3(blow.x,blow.y,.68+.26*sin(t*.048)+.19*sin(t*.135)))
- if marks.visible:ink.set_shader_parameter("clock",t*.05)
+ hearth.animate(t*.05,world.rewind)
 
 # The sun crosses the sky between dawn and dusk, a little every frame. A drill without waves keeps a clear forenoon.
 func shine(back:float)->void:
@@ -83,3 +94,135 @@ func shine(back:float)->void:
  RenderingServer.global_shader_parameter_set("dusk",level)
  world.field.light(day,level,turned)
  world.field.env.glow_intensity=lerpf(.5,.62,level)
+
+func tend(state:Dictionary)->void:
+ var step:int=state.step
+ if step<last_step:known.clear()
+ last_step=step
+ var marks:PackedFloat32Array=world.sim.batch(-4)
+ var sites:=hash([state.sites.map(func(b):return b.burning and b.progress>=1.),world.works.spirit.state])
+ # Ground that has gone cold is taken away once in a while.
+ if marks!=last_marks or sites!=last_sites or not known.is_empty() and step%20==0:
+  last_marks=marks
+  last_sites=sites
+  gather(state,marks,step*.05)
+ var rows:=still.duplicate()
+ bodies(rows)
+ hearth.show_rows(rows,soil)
+
+# Since when a fire has this strength, and what it was before.
+func remember(key,strength:float,now:float)->Array:
+ var m:Array=known.get(key,[])
+ if m.is_empty():
+  m=[now,strength,0.,last_step]
+  known[key]=m
+ elif m[1]!=strength:
+  m[2]=m[1]
+  m[1]=strength
+  m[0]=now
+ m[3]=last_step
+ return m
+
+func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
+ still=PackedFloat32Array()
+ soil=PackedFloat32Array()
+ var heats:={}
+ var housed:={}
+ for b in state.sites:
+  if not b.burning or b.progress<1.:continue
+  var rec:Dictionary=world.works.sites.get(b.id,{})
+  if rec.is_empty() or not rec.done:continue
+  housed[Vector2(b.x,b.z)]=true
+  house(b,rec,now,heats)
+ var open:=[]
+ for j in range(0,marks.size(),16):
+  var p:=Vector3(marks[j+3],marks[j+7],marks[j+11])
+  var tall:=marks[j+12]
+  var wide:=marks[j+13]
+  var strength:=marks[j+15]
+  if absf(tall-GROUND_MARK)<.001:
+   var cell:=Vector2i(floori(p.x),floori(p.z))
+   var m:=remember(cell,strength,now)
+   m.resize(5)
+   m[4]=p
+   open.append([cell,m])
+  elif tall==TREE_MARK:
+   var m:=remember(Vector2(p.x,p.z),strength,now)
+   var seed:=fposmod(p.x*3.7+p.z*1.9,97.)
+   Hearth.put(still,Hearth.TREE,p-Vector3.UP*.25,1.25,4.1+.6*sin(seed),m[1],m[2],m[0],seed)
+   Hearth.put(soil,Hearth.TREE,p,.62,1.,m[1],m[2],m[0],seed)
+   warmth(heats,p+Vector3.UP*1.6,1.6*strength)
+  elif not (housed.has(Vector2(p.x,p.z)) and wide>.95):
+   Hearth.put(still,Hearth.BOWL,p-Vector3.UP*.06,wide*.33,tall*.92,strength,strength,-9.,fposmod(p.x*3.7+p.z*1.9,97.))
+   warmth(heats,p+Vector3.UP*.7,1.8*strength)
+ # Fire stands higher where it is surrounded by fire, and lies low along its rim.
+ for row in open:
+  var cell:Vector2i=row[0]
+  var m:Array=row[1]
+  var deep:=0
+  for side in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+   var o:Array=known.get(cell+side,[])
+   if o.size()>0 and o[3]==last_step:deep+=1
+  var p:Vector3=m[4]
+  var seed:=fposmod(cell.x*3.71+cell.y*7.93,97.)
+  Hearth.put(still,Hearth.GROUND,p,.74,.5+.16*deep,m[1],m[2],m[0],seed)
+  Hearth.put(soil,Hearth.GROUND,p,.58,1.,m[1],m[2],m[0],seed)
+  warmth(heats,p+Vector3.UP*.8,.62*m[1])
+ for key in known.keys():
+  var m:Array=known[key]
+  if m[3]==last_step:continue
+  if m[1]>0.:
+   m[2]=m[1]
+   m[1]=0.
+   m[0]=now
+  if now-m[0]>ASHES or not key is Vector2i:
+   known.erase(key)
+   continue
+  var p:Vector3=m[4]
+  Hearth.put(soil,Hearth.GROUND,p,.58,1.,0.,m[2],m[0],0.)
+ still.append_array(world.works.spirit.fires)
+ # One light for each patch of ground five metres across, the nearest first.
+ warm.clear()
+ for h in heats.values():
+  var at:Vector3=h[0]/h[1]
+  warm.append([at,5.5+minf(h[1],6.)*.55,1.5*sqrt(minf(h[1],7.)),Vector2(at.x,at.z).distance_squared_to(world.focus)])
+ warm.sort_custom(func(a,b):return a[3]<b[3])
+
+func warmth(heats:Dictionary,p:Vector3,power:float)->void:
+ if power<=0.:return
+ var spot:=Vector2i(floori(p.x*.2),floori(p.z*.2))
+ var h:Array=heats.get(spot,[])
+ if h.is_empty():heats[spot]=[p*power,power]
+ else:
+  h[0]+=p*power
+  h[1]+=power
+
+# Fire on its roof and along its walls, more places the larger it is.
+func house(b:Dictionary,rec:Dictionary,now:float,heats:Dictionary)->void:
+ var m:=remember("house%d"%int(b.id),1.,now)
+ var d:Dictionary=world.rules.buildings[b.k]
+ var spots:=Surface.points(world.works.forms,rec.pieces[0].part)
+ var n:=mini(spots.size(),clampi(2+int(d.width*d.depth*1.7),3,14))
+ for i in n:
+  var q:Array=spots[i]
+  var size:=clampf(.42+.16*d.width,.5,.95)*(.75+.5*fposmod(i*.618,1.))
+  var way:Vector3=rec.node.basis*q[1]
+  Hearth.put(still,Hearth.WALL,world.works.spirit.spot(rec,q[0]),size*.62,size*1.75,m[1],m[2],m[0]+i*.13,fposmod(b.x*3.7+b.z+i*5.3,97.),way.normalized())
+ warmth(heats,rec.node.position+Vector3.UP*(rec.top*.8+.6),2.6)
+
+# Whoever is on fire carries it along. Seen from high up a burning body is only its embers.
+func bodies(rows:PackedFloat32Array)->void:
+ if world.detail()>1:return
+ var room:=260
+ for k in world.sim.active_batches():
+  var buf:PackedFloat32Array=world.sim.batch(k)
+  var d:Dictionary=world.rules.units[k]
+  for i in range(15,buf.size(),16):
+   # The low sixteen of this number are twice the state and the flash of a blow. 3 is on fire.
+   if (int(buf[i])&15)>>1!=3:continue
+   var j:=i-15
+   var size:float=buf[j+5]
+   var tall:float=d.height*size
+   Hearth.put(rows,Hearth.BODY,Vector3(buf[j+3],buf[j+7],buf[j+11]),tall*.1,tall,1.,1.,-9.,fposmod((i>>4)*7.31+k*3.1,97.),Vector3.UP,Vector2(buf[i-2],buf[i-1]))
+   room-=1
+   if room==0:return
