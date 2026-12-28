@@ -2,7 +2,7 @@
 
 Windows x64 migration branch. The rules and simulation compile in the standalone `bastion_core` crate.
 Only the offline converters use Node. Only `bridge/` depends on Godot.
-Run `cargo test -p bastion_core --release --locked` in native/bastion.
+The replay and campaign tests read `out/data`. Run the portable build after changing rules and before testing.
 Use PowerShell 7, Node 24, Rust stable MSVC, the Windows SDK, FFmpeg and Godot 4.7.2. Run from the repository root.
 The initial terrain bake needs the repository's Chromium with hardware WebGPU. Retain its output for incremental builds.
 
@@ -16,10 +16,12 @@ node "$lab/exclusive.mjs" node "$lab/web.mjs" surface
 node native/bastion/tools/atlas.mjs
 node native/bastion/tools/art.mjs
 node native/bastion/tools/colony.mjs
+node native/bastion/tools/spires.mjs
+node native/bastion/tools/props.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/works.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
-cargo test --release --locked --manifest-path native/bastion/Cargo.toml
 ./native/bastion/tools/portable.ps1
+cargo test --release --locked --manifest-path native/bastion/Cargo.toml
 $game = 'shots/godot-native/尸潮孤城-Godot.exe'
 node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/duel"
 ```

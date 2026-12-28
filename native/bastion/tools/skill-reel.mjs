@@ -120,6 +120,8 @@ const args = [
   filter,
   '-c:v',
   'libx264',
+  // The comparison player seeks both cuts by frame. Limit the rewind to a tenth of a second.
+  ...(mode === 'cut' ? ['-g', String(Math.max(1, Math.round(fps / 10)))] : []),
   '-threads',
   '10',
   '-crf',
