@@ -71,6 +71,7 @@ func loading_page()->void:
 
 # Eyebrow, title and the line under it.
 func heading_words()->Array:
+ if loading_as=="review":return ["载入回放",game.review_info.name,fit(game.review_file.get_file(),760.,16)]
  if loading_as=="load":return ["载入存档","尸潮孤城","重返孤城防线"]
  if loading_as.begins_with("drill"):
   var k:=int(loading_as.trim_prefix("drill"))

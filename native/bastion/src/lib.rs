@@ -36,6 +36,7 @@ mod persistence;
 mod probe;
 mod random;
 mod replay;
+pub use replay::replay_info;
 mod research;
 mod rules;
 mod seats;

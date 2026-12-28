@@ -20,6 +20,7 @@ pub struct Frame {
     pub(super) ui: Arc<crate::local::Selection>,
     pub tick: u32,
     pub summary: String,
+    pub(super) review: Option<serde_json::Value>,
     pub academy: Arc<str>,
     pub cargo: Arc<str>,
     pub(super) events: Vec<crate::events::Message>,
@@ -59,7 +60,7 @@ impl Frame {
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
         g.timings.add(crate::timing::PACKET, begin);
         let begin = Instant::now();
-        g.summary_into(r, &mut cache.roster, &mut self.summary);
+        g.summary_into(r, &mut cache.roster, &mut self.summary, self.review.take());
         if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision {
             cache.kit_at = g.s.seats[g.s.acting].kit.revision;
             cache.cargo = g.s.cargo(r).into();

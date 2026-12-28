@@ -1,5 +1,5 @@
 # Campaign HUD. All commands are dispatched through the controller, including hotkeys.
-extends "res://console/build.gd"
+extends "res://console/cinema.gd"
 var snap:=Vector2.ZERO
 var denied:=""
 var drag:=false
@@ -27,6 +27,11 @@ func _draw()->void:
   map_view=game.world
   rules=map_view.rules
   site=game.selected()
+  if game.viewing():
+   cinema()
+   feedback()
+   draw_us=Time.get_ticks_usec()-started
+   return
   watch_events()
   read_reports()
   rove()

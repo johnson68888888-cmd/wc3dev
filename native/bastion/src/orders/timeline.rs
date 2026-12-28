@@ -25,7 +25,7 @@ impl Default for Clock {
         Self { paused: false, speed: 1 }
     }
 }
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub(crate) struct History {
     pub clock: Clock,
     pub checks: Vec<crate::audit::Checkpoint>,

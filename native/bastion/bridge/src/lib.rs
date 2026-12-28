@@ -190,6 +190,14 @@ impl BastionSim {
         self.agent().save(path.to_string().into(), local.to_string()) as i64
     }
     #[func]
+    fn replay_info(&self, path: GString) -> GString {
+        bastion_core::replay_info(std::path::Path::new(&path.to_string())).as_str().into()
+    }
+    #[func]
+    fn watch_replay(&mut self, command: GString) -> i64 {
+        self.agent().watch(&command.to_string()) as i64
+    }
+    #[func]
     fn write_replay(&mut self, path: GString) -> i64 {
         self.agent().record(path.to_string().into()) as i64
     }

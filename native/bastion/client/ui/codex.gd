@@ -1,5 +1,5 @@
 # The launcher's own pages: world rules, the archive with its achievements, and the field guide.
-extends "res://ui/pause.gd"
+extends "res://ui/recordings.gd"
 const RULE_ROWS={
  "waves":["总波次数","设置本局总尸潮波数，最后一波触发全图总攻与尸王降临",[5.,7.,9.,12.,15.],["5 波","7 波","9 波","12 波","15 波"]],
  "firstWave":["开局备战","第一波尸潮到来前的准备时间",[90.,120.,180.,240.,300.],["1.5 分","2 分","3 分","4 分","5 分"]],
@@ -99,6 +99,9 @@ func launcher_page()->void:
  column("page_"+page_open)
  frame(Rect2(359,34,1198,832))
  match page_open:
+  "reels":
+   reels_page()
+   return
   "rules":rules_page()
   "archive":archive_page()
   _:guide_page()

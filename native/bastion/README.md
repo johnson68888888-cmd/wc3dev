@@ -240,6 +240,21 @@ Use packed draw buffers per update. Never clone world state per frame. Set GPU_B
 Report frame intervals, CPU per step including packet generation and viewport CPU/GPU separately. They can overlap.
 QA runs from step zero in a private save slot, then profiles 16 seconds at 1x with selection, health bars and audio.
 
+## Watching a recording
+
+Choose 战役回放 to open files saved from the pause screen (Documents/Bastion3D, .b3r) or after the battle
+(user://replays, .replay). The file picker also accepts a league .json recording. The same data packs and versions
+must be available in the same order. New recordings of generated maps include their terrain settings.
+Space pauses or continues, keys 1 to 5 set the speed, and the arrow keys move ten seconds.
+Drag the timeline to seek, choose a town to use its fog or select 全图 to lift the fog. Esc returns to the list.
+The viewing clock and the choice of town never enter the command stream. Seeking uses sparse in-memory snapshots.
+Replay checks each recorded hash and the last open input boundary. The first mismatch stops playback.
+Playback has no save, campaign rewards or achievement writes. The speed and seek settings are in data/view.json.
+
+For the packaged check, copy a three-city league recording with fog to an empty QA folder as battle.b3r.
+Run the quiet launcher with `qa <folder> cinema thread`. This checks the actual buttons, fog changes, transport,
+end of tape, rewind, a corrupted copy and the transition back to a playable session.
+
 ## Comparing simulation changes
 
 Run the five named traces with `cargo test --release --locked --manifest-path native/bastion/Cargo.toml traces`.

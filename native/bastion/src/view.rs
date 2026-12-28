@@ -212,10 +212,10 @@ impl Sim {
     }
     pub fn summary(&self, r: &Rules) -> String {
         let mut text = String::new();
-        self.summary_into(r, &mut vec![], &mut text);
+        self.summary_into(r, &mut vec![], &mut text, None);
         text
     }
-    pub(crate) fn summary_into(&self, r: &Rules, roster: &mut Vec<u32>, text: &mut String) {
+    pub(crate) fn summary_into(&self, r: &Rules, roster: &mut Vec<u32>, text: &mut String, replay: Option<Value>) {
         let s = &self.s;
         let sites: Vec<_> = s
             .sites
@@ -288,6 +288,9 @@ impl Sim {
    "tech":viewer.tech,"bonus":viewer.tech.boost,"status":s.end,"heavy":s.heavy,"matchup":s.matchup as u8,"trial":s.trial,"hero":viewer.hero,"xp":viewer.leader.xp,"leader":s.champion_info(r,&viewer.sheet),"ancients":s.ancient_info(r),"dragon":viewer.leader.dragon,"console":self.console(r,&muster)});
         if let Value::Object(m) = extra {
             panel.as_object_mut().unwrap().extend(m)
+        }
+        if let Some(info) = replay {
+            panel["replay"] = info;
         }
         let mut utf8 = std::mem::take(text).into_bytes();
         utf8.clear();

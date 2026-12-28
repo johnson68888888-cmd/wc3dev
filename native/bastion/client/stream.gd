@@ -6,6 +6,7 @@ var shown:=0.
 
 func mission(id:String)->Dictionary:
  var level_value:float=levels[level].v
+ if id=="review":return {"mode":"replay","path":review_file}
  if id=="load":return {"mode":"load","path":ProjectSettings.globalize_path(slot_path(reading))}
  if id=="found":
   return hud.founding(level_value)
@@ -16,6 +17,7 @@ func mission(id:String)->Dictionary:
  return {"mode":"battle","seed":3,"level":level_value,"mass":id=="mass"}
 
 func write_record(path:String)->void:
+ if viewing():return
  var id:int=sim.write_replay(path) if threaded else 0
  if id:pending_orders[id]={"op":"recorded","path":path}
  else:hud.say("回放无法保存")
@@ -56,6 +58,7 @@ func launch_world(start:Dictionary)->bool:
  return false
 
 func order(data:Dictionary,success:Callable=Callable())->bool:
+ if viewing():return false
  var host=self
  var line:=JSON.stringify(data)
  world.scape.ordered(data)
@@ -70,12 +73,25 @@ func order(data:Dictionary,success:Callable=Callable())->bool:
  if reason.is_empty():host.refresh(true)
  return acknowledge({"op":data.op,"success":success},reason)
 
+# Playback controls go to the worker's viewer, outside the recorded input stream.
+func review(command:Dictionary)->void:
+ if not viewing():return
+ var ticket:int=sim.watch_replay(JSON.stringify(command))
+ if ticket:pending_orders[ticket]={"op":"viewer"}
+ else:hud.say("无法控制回放","warn")
+
 func set_pause(value:bool)->void:
+ if viewing():
+  review({"action":"pause","paused":value})
+  return
  if order({"op":"pause","paused":value}):
   paused=value
   stamp=Time.get_ticks_usec()
 
 func set_speed(index:int)->void:
+ if viewing():
+  review({"action":"speed","index":index})
+  return
  var host=self
  if order({"op":"speed","index":index}):
   speed=index
@@ -94,7 +110,7 @@ func acknowledge(task:Dictionary,reason:String)->bool:
  if task.op=="recorded":
   hud.say("回放已保存到 "+task.path)
   return true
- if task.op in ["pause","speed"]:return true
+ if task.op in ["pause","speed","viewer"]:return true
  if task.op in ["select","home","hero","all","filter","ward","pick","drag","squad","idle","clear"]:
   host.selection_tab()
  if task.success.is_valid():task.success.call()
@@ -105,8 +121,11 @@ var owed:=0
 var beat:=0.
 var drift:=0.
 # A step is asked for this much ahead of its time, so it is always ready when the picture reaches it.
+func rate()->float:
+ return s.replay.speeds[speed] if viewing() else Hud.SPEEDS[speed]
+
 func lead()->float:
- return minf(1.,.35*Hud.SPEEDS[speed])
+ return minf(1.,.35*rate())
 
 # The time between two pictures jitters by a millisecond or so. Even it out and work the remainder off slowly.
 func pace(dt:float)->float:
@@ -150,12 +169,12 @@ func tick(dt:float)->void:
  var host=self
  var main_start:=Time.get_ticks_usec()
  refresh_us=0
- var elapsed:float=dt*Hud.SPEEDS[speed]*20.
+ var elapsed:float=dt*rate()*20.
  if threaded:
   # A finished step waits until the last one has been shown to its end.
-  if owed==0 or dialog or paused or debt+elapsed+owed>=1.:ingest()
+  if owed==0 or dialog or paused or viewing() or debt+elapsed+owed>=1.:ingest()
   if mode!="battle":return
-  if dialog or paused:
+  if dialog or paused or (viewing() and s.replay.goal!=null):
    main_us=Time.get_ticks_usec()-main_start
    if not dialog:world.animate(0.)
    return
@@ -180,7 +199,7 @@ func tick(dt:float)->void:
    host.refresh()
    refresh_us=Time.get_ticks_usec()-packet_start
  if due>=100:
-  if speed==4 and done*100<due*95:
+  if not viewing() and speed==4 and done*100<due*95:
    set_speed(3)
    hud.say("战斗进度低于 95%，已降至 3 倍速")
   due=0

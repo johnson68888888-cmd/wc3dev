@@ -1,0 +1,10 @@
+{
+  "replay": {
+    "speeds": [0.5, 1, 2, 4, 8],
+    "keyEvery": 1200,
+    "seekMs": 20,
+    "seekSeconds": 10,
+    "cacheMiB": 96,
+    "maxKeys": 32
+  }
+}

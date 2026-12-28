@@ -1,8 +1,11 @@
 //! The recording stores the initial match and accepted human orders. All non-human controllers run again.
+mod catalog;
 mod resume;
+pub(crate) mod viewer;
 use crate::audit::{Checkpoint, Probe, Report};
 use crate::research::Answer;
 use crate::{Session, game::Sim, model::*, orders::Stamped, persistence, seats::Mode};
+pub use catalog::replay_info;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
 
@@ -36,6 +39,8 @@ struct Recording {
     seed: u32,
     difficulty: f32,
     opening: Opening,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    land: Option<crate::Spec>,
     until: u32,
     orders: Vec<Stamped>,
     checks: Vec<Checkpoint>,
@@ -48,6 +53,9 @@ impl Sim {
         self.five(r, &units, style, tier).then_some(()).ok_or("无法读取围城阵型")
     }
     pub fn recording(&self) -> Result<String, &'static str> {
+        self.export(None)
+    }
+    fn export(&self, land: Option<crate::Spec>) -> Result<String, &'static str> {
         let s = &self.s;
         let opening = if s.war.mode > 0 {
             Opening::Siege { style: s.war.mode, tier: s.war.tier }
@@ -66,6 +74,7 @@ impl Sim {
             seed: s.land.seed,
             difficulty: s.difficulty,
             opening,
+            land,
             until: s.step,
             orders: self.history.orders.clone(),
             checks: self.history.checks.clone(),
@@ -98,16 +107,7 @@ impl Sim {
         saved: Option<&str>,
         mut after: impl FnMut(&Sim),
     ) -> Result<(Self, Option<String>), String> {
-        persistence::check_header(r, text).map_err(|e| e.replace("存档", "回放"))?;
-        let mut record: Recording = r.keys.using(|| serde_json::from_str(text)).map_err(|_| "回放格式或引用无效")?;
-        let mut g = Sim {
-            terrain: self.terrain.clone(),
-            forest: self.forest.clone(),
-            data: self.data.clone(),
-            ..Sim::default()
-        };
-        record.orders.sort_by_key(Stamped::key);
-        record.open(&mut g, r)?;
+        let (mut record, mut g) = Recording::prepare(self, r, text)?;
         if let Some(saved) = saved {
             record.resume(&mut g, r, saved)?;
         }
@@ -152,6 +152,19 @@ impl Sim {
     }
 }
 impl Recording {
+    fn prepare(source: &Sim, r: &Rules, text: &str) -> Result<(Self, Sim), String> {
+        persistence::check_header(r, text).map_err(|e| e.replace("存档", "回放"))?;
+        let mut record: Recording = r.keys.using(|| serde_json::from_str(text)).map_err(|_| "回放格式或引用无效")?;
+        let mut g = Sim {
+            terrain: source.terrain.clone(),
+            forest: source.forest.clone(),
+            data: source.data.clone(),
+            ..Sim::default()
+        };
+        record.orders.sort_by_key(Stamped::key);
+        record.open(&mut g, r)?;
+        Ok((record, g))
+    }
     fn open(&mut self, g: &mut Sim, r: &Rules) -> Answer {
         self.mode.validate()?;
         if self.until >= 100_000_000 || !(0.1..=crate::waves::HELL).contains(&self.difficulty) {
@@ -163,7 +176,13 @@ impl Recording {
                 g.begin_mode(r, self.mode.clone(), self.seed, self.difficulty, mass)
             }
             Opening::Expedition { map, fog, sky } => {
-                let trip = r.maps.get(map).ok_or("回放地图无效")?.trip(map, fog, sky);
+                let field = r.maps.get(map).ok_or("回放地图无效")?;
+                if let Some(spec) = &self.land
+                    && !field.made.as_ref().is_some_and(|v| v.spec == *spec)
+                {
+                    return Err("回放地图参数不符");
+                }
+                let trip = field.trip(map, fog, sky);
                 g.begin_trip(r, self.mode.clone(), trip, self.difficulty, self.seed)?
             }
             Opening::Trial { hero, opponent } if is_hero(hero) && waves && self.mode == r.mode => {
@@ -192,7 +211,8 @@ impl Session {
         Ok(Report::from_game(&g, mismatch))
     }
     pub fn recording(&self) -> Result<String, &'static str> {
-        self.game.recording()
+        let land = self.game.s.trip.and_then(|t| self.rules.maps[t.key].made.as_ref()).map(|v| v.spec.clone());
+        self.game.export(land)
     }
     pub fn replay(&mut self, text: &str) -> Result<(), String> {
         self.game.replay(&self.rules, text, |_| {})?;

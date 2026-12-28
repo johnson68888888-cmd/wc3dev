@@ -52,6 +52,7 @@ func _ready()->void:
   if args.has("colony"):script_path="res://qa/colony.gd"
   if args.has("deputy"):script_path="res://qa/deputy.gd"
   if args.has("shops"):script_path="res://qa/buildings.gd"
+  if args.has("cinema"):script_path="res://qa/cinema.gd"
   if args.has("brief"):script_path="res://qa/brief.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
@@ -93,6 +94,9 @@ func load_catalog()->bool:
  return true
 
 func close()->void:
+ if viewing():
+  menu()
+  return
  if lab:
   shutdown(0)
   return
@@ -125,6 +129,7 @@ func open_game(id:String)->void:
  var rules:={"preset":"core:standard","options":{}}
  var head=slots[reading] if id=="load" else null
  if again:rules=adopted
+ elif id=="review":rules=review_info.rules
  elif id=="found":rules=hud.world_rules()
  elif id=="arena":rules=Prefs.rules
  elif head!=null and head.get("rules") is Dictionary:rules=head.rules
@@ -143,7 +148,7 @@ func open_game(id:String)->void:
  if not adopt(rules):
   menu()
   return
- if not qa or live_qa or threaded:
+ if not qa or live_qa or threaded or id=="review":
   if not await launch_world(start):
    if sim:adopt(before)
    if from_dialog and world:
@@ -162,6 +167,10 @@ func open_game(id:String)->void:
    menu()
    hud.say("存档无法读取")
    return
+ elif id=="review":
+  var first:Dictionary=JSON.parse_string(sim.summary())
+  world.zoom=149. if first.war.mode>0 else Prefs.of("camDefault")
+  world.focus=Vector2(first.home[0],first.home[1])+Vector2(0.,1.4)
  elif id=="found":
   var problem:String="" if threaded else sim.council(JSON.stringify(start))
   if problem!="":
@@ -242,6 +251,12 @@ func enter()->void:
  s={}
  world.voices.stop()
  refresh(true)
+ if viewing():
+  hud.scrubbing=false
+  Engine.max_fps=0
+  stamp=Time.get_ticks_usec()
+  hud.queue_redraw()
+  return
  speed=int(s.clock.speed)
  paused=s.clock.paused
  # Synchronous fixtures withhold clock permits, then manually advance exact step counts.
@@ -269,6 +284,8 @@ func siege_camera(index:int)->void:
 
 func menu()->void:
  if writing:return
+ var watched:=viewing()
+ if watched:review({"action":"stop"})
  controls.cancel()
  mode="menu"
  dialog=false
@@ -280,7 +297,8 @@ func menu()->void:
  hud.sheet=""
  Prefs.scale()
  Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
- if not qa:controls.action("new")
+ if watched:controls.action("page_reels")
+ elif not qa:controls.action("new")
  hud.queue_redraw()
 
 func selected()->Dictionary:
@@ -292,12 +310,37 @@ func selected()->Dictionary:
 func refresh(force:=false,packet:=false)->void:
  if force or packet or last_status<0 or steps>0:
   var latest:Dictionary=JSON.parse_string(sim.summary())
+  var watching:=latest.has("replay")
+  var shifted:=false
+  if watching:
+   var playback:Dictionary=latest.replay
+   shifted=s.is_empty() or int(playback.revision)!=int(s.replay.revision)
+   if shifted or speed!=int(playback.index) or paused!=playback.paused:
+    paused=playback.paused
+    speed=int(playback.index)
+    debt=0.
+    owed=0
+    reset_window()
+   if shifted:
+    hud.reset_reports()
+    # Crossing an input boundary backwards also undoes felled trees, construction and previous shots.
+    if not s.is_empty():
+     world.load_land(latest.trip)
+     world.works.layout=0
+     world.signs.ground_changed()
+     world.watch.amount=-1.
+    world.floats.clear()
+    world.silence()
+    world.signs.dirty=true
+    if not s.is_empty() and playback.eye!=null and playback.eye!=s.replay.eye:
+     world.focus=Vector2(latest.home[0],latest.home[1])+Vector2(0.,1.4)
+     world.camera_update()
   var batch:String=sim.events()
   latest.effects=[]
   if not batch.is_empty():
    var delivery:Dictionary=JSON.parse_string(batch)
    latest.effects=delivery.active
-   hud.dispatches.append_array(delivery.news)
+   if not watching:hud.dispatches.append_array(delivery.news)
    if delivery.wave!=null:alert_until=int(latest.step)+115
    world.floats.strike(delivery.wounds)
    world.impacts.strike(delivery.strikes)
@@ -306,21 +349,21 @@ func refresh(force:=false,packet:=false)->void:
     if sample[0]=="crash":world.jolt(world.focus,.35)
    for voice in delivery.voices:world.felt(voice)
    world.voices.pending.append_array(delivery.voices)
-  if force or last_status<0 or (fresh_map if threaded else latest.step>=last_status+4):
+  if force or shifted or last_status<0 or (fresh_map if threaded else latest.step>=last_status+4):
    world.tiny_map()
    world.update_trees()
    last_status=int(latest.step)
   world.daylight(latest)
-  if s.is_empty() or latest.cargo!=s.cargo:
+  if s.is_empty() or shifted or latest.cargo!=s.cargo:
    latest.items=JSON.parse_string(sim.cargo())
-   hud.collect(latest)
+   if not watching:hud.collect(latest)
   else:latest.items=s.items
-  if latest.company.watch and (s.is_empty() or not s.company.watch):
+  if not watching and latest.company.watch and (s.is_empty() or not s.company.watch):
    controls.cancel()
    hud.company_open=true
   s=latest
   world.current=latest
-  if s.status!=0:
+  if not watching and s.status!=0:
    if not dialog or hud.sheet!="":hud.sheet=""
    dialog=true
    hud.honour(s)
@@ -357,7 +400,7 @@ func _process(delta:float)->void:
  Prefs.watch(delta)
  var held:bool=Prefs.of("lockMouse") and not dialog and not qa and get_window().has_focus()
  if (Input.mouse_mode==Input.MOUSE_MODE_CONFINED)!=held:Input.mouse_mode=Input.MOUSE_MODE_CONFINED if held else Input.MOUSE_MODE_VISIBLE
- world.voices.sync(s,paused or dialog,Hud.SPEEDS[speed])
+ world.voices.sync(s,paused or dialog or (viewing() and s.replay.goal!=null),rate())
  var now:=Time.get_ticks_usec()
  var dt:float=pace((now-stamp)/1000000.)
  stamp=now
@@ -368,7 +411,7 @@ func _process(delta:float)->void:
  elif not dialog:
   if not paused:tick(dt)
   else:world.animate(0.)
- if mode=="battle" and not lab:controls.watch()
+ if mode=="battle" and not lab and not viewing():controls.watch()
 
 # Held keys and the edges of the window move the camera. Whoever does so by hand ends a follow.
 const EDGE=6.7
@@ -409,4 +452,5 @@ func _notification(what:int)->void:
 func _input(event:InputEvent)->void:
  if lab:
   if mode=="battle":lab.handle(event)
+ elif viewing():hud.review_input(event)
  elif mode!="loading" and is_node_ready():controls.process(event)

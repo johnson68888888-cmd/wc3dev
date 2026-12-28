@@ -28,11 +28,13 @@ pub enum Launch {
     Lab(crate::lab::Exhibit),
     Siege { style: u8, tier: usize },
     Load { path: PathBuf },
+    Replay { path: PathBuf },
     Resume,
 }
 enum Task {
     Open(Launch),
     Command(Result<Action, &'static str>),
+    Watch(crate::replay::viewer::Control),
     Save(PathBuf, String),
     Record(PathBuf),
     #[cfg(test)]
@@ -143,6 +145,12 @@ impl Stream {
         self.replies.clear();
         id
     }
+    pub fn watch(&mut self, text: &str) -> u64 {
+        let Ok(command) = serde_json::from_str(text) else {
+            return 0;
+        };
+        self.order(Task::Watch(command))
+    }
     pub fn command(&mut self, text: String) -> u64 {
         let scene = &self.frame.view.survey;
         let request = local::prepare(&self.rules, &self.ui, &scene.actors, &scene.pads, &text);
@@ -180,7 +188,9 @@ impl Stream {
         self.send(Input::Style(style));
     }
     pub fn preview(&self, k: usize) -> Vec<u8> {
-        let Some(board) = crate::world::Board::load(&self.data, &self.rules, k) else { return vec![] };
+        let Some(board) = crate::world::Board::load(&self.data, &self.rules, k) else {
+            return vec![];
+        };
         board.thumbnail(self.rules.maps[k].map.biome == "snow")
     }
     pub fn chart(&self, k: usize, size: usize) -> Vec<u8> {

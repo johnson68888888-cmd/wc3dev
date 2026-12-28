@@ -1,5 +1,5 @@
 //! Offline replay uses exactly the same command parser, stock rows, pack order, terrain and standing trees.
-use crate::{Catalog, Options, Preset, Session};
+use crate::{Catalog, Session};
 use serde::{Deserialize, de::IgnoredAny};
 use std::{fs, path::Path};
 
@@ -21,27 +21,6 @@ impl Session {
             return Err("地形坐标越界".into());
         }
         Ok(Self::new(content, &trunks, &terrain, data.into()))
-    }
-}
-#[derive(Deserialize)]
-struct Header {
-    preset: Preset,
-}
-impl Catalog {
-    pub fn for_recording(data: &Path, mods: &Path, text: &str) -> Result<Self, String> {
-        let Header { preset: p } = serde_json::from_str(text).map_err(|e| format!("回放预设无效 {e}"))?;
-        let options = Options {
-            waves: Some(p.waves),
-            first_wave: Some(p.first_wave),
-            income_mul: Some(p.income_mul),
-            zombie_hp: Some(p.zombie_hp),
-            loot_rate: Some(p.loot_rate),
-            horde: Some(p.horde),
-            allies: Some(p.allies),
-        };
-        let content = Self::configure(data, mods, &p.key, options)?;
-        crate::persistence::check_header(&content.rules, text).map_err(|e| e.replace("存档", "回放"))?;
-        Ok(content)
     }
 }
 #[cfg(test)]
