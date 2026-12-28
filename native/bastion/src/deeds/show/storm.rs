@@ -99,6 +99,9 @@ pub struct Storm {
     pub works: super::doom::Works,
     /// Metres of the world to one of whatever is being drawn.
     pub lens: f32,
+    /// Loose rock and slabs are pieces of the ground they came out of (show/sod.rs), and where the next one lay.
+    pub loam: bool,
+    pub lay: Option<[f32; 2]>,
     pub court: super::arcane::Memory,
     pub yard: super::forge::Yarn,
     /// The arcane court's houses in view.
@@ -258,6 +261,8 @@ impl Storm {
         self.works.clear();
         self.yard.clear();
         self.lens = 1.;
+        self.loam = false;
+        self.lay = None;
         self.dt = dt;
         self.jolt = [0.; 3];
         self.sheets = Default::default();
@@ -476,6 +481,9 @@ impl Storm {
         self.field.mark(x, z, [0., r], [volt, soot, melt], gain)
     }
     fn piece(&mut self, kind: Relic, row: [f32; 16]) {
+        if self.loam && matches!(kind, Relic::Rock | Relic::Crust | Relic::Slab | Relic::Block) {
+            return super::doom::torn_ground(self, kind, &row);
+        }
         let list = &mut self.relics[kind as usize];
         if list.len() < ROOM[kind as usize] {
             list.push(row)

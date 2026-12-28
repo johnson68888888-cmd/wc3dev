@@ -4,6 +4,7 @@ use super::super::{
     dice,
     field::Field,
     ink::Land,
+    sod,
     storm::{P3, Rig, TAU, add, aligned, card, cross, dot, less, mul, spun, unit},
 };
 pub use super::super::{glide as ease, sat};
@@ -108,6 +109,11 @@ pub struct Kit {
     /// Where the ground shakes hardest, and how hard.
     pub shake: P3,
     pub lamps: Vec<Lamp>,
+    /// What stands about the lords and elites (show/dread.rs).
+    pub dreads: Vec<[f32; 16]>,
+    /// Pieces of the ground (show/sod.rs), and where the next lump lay.
+    pub sods: Vec<[f32; 16]>,
+    lay: Option<[f32; 2]>,
     pub field: Field,
     pub heights: Arc<Land>,
     /// Where light clings to each body, pose by pose, by unit kind.
@@ -135,6 +141,9 @@ impl Default for Kit {
             visions: super::vision::pools(),
             shake: [0.; 3],
             lamps: vec![],
+            dreads: vec![],
+            sods: vec![],
+            lay: None,
             field: Field::fading(SOIL),
             heights: Arc::default(),
             rigs: Default::default(),
@@ -190,7 +199,9 @@ impl Kit {
         }
         self.stones.iter_mut().chain(&mut self.visions).for_each(|l| l.rows.clear());
         self.shake = [0.; 3];
-        self.lamps.clear()
+        self.lamps.clear();
+        self.dreads.clear();
+        self.sods.clear()
     }
     /// Every list in the order the client keeps its layers.
     pub fn lists(&self) -> impl Iterator<Item = &Vec<[f32; 16]>> {
@@ -335,6 +346,16 @@ impl Kit {
     pub fn put(&mut self, of: Stone, p: P3, size: P3, yaw: f32, pitch: f32, roll: f32, own: f32) {
         if size[0] > 0.01 {
             let [x, y, z] = spun(size, yaw, pitch, roll);
+            if matches!(of, Stone::Clod) {
+                let own = sod::Piece {
+                    rest: self.lay.unwrap_or([p[0], p[2]]),
+                    yaw: 0.,
+                    seed: (yaw.abs() * 997.) as i32,
+                    heat: 0.,
+                    wet: own,
+                };
+                return sod::put(&mut self.sods, p, [mul(x, 0.6), mul(y, 0.8), mul(z, 0.6)], own, 1.);
+            }
             let [r, g, b] = self.seam;
             self.stones[of as usize].push(super::super::ink::place(p, x, y, z, [own, r, g, b]))
         }
@@ -358,7 +379,9 @@ impl Kit {
         let y = (g - s * 0.2).max(o[1] + lift * 4. * (t / flight) * (1. - t / flight) + (g - o[1]) * (t / flight));
         let turn = dice(i, k + 4) * 6. + t * 9.;
         let p = [x, y - (age - flight - 0.8).max(0.) * s * 0.4, z];
-        self.put(of, p, [s, s * 0.7, s * 0.85], turn, turn * 0.6, 0.3, wet)
+        self.lay = Some([o[0] + way.cos() * out * 0.12, o[2] + way.sin() * out * 0.12]);
+        self.put(of, p, [s, s * 0.7, s * 0.85], turn, turn * 0.6, 0.3, wet);
+        self.lay = None
     }
     pub fn debris(&mut self, p: P3, r: f32, age: f32, seed: i32, wet: f32, stones: bool) {
         if !(0. ..=1.68).contains(&age) {

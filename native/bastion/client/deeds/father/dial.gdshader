@@ -1,6 +1,5 @@
-// The open face of the father's clock. Its hands run backwards and meet at midnight when time stops. Raw row: place,
-// radius, bearing (past a turn: it faces the eye), how much of it is there, and the angle of the hands; below 0 it is
-// the one he wears, whose middle stays open.
+// The open face of the clock the father wears between his wings. Its hands run backwards. Raw row: place, radius, bearing,
+// how much of it is there, and the angle of the hands.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled;
 #include "res://deeds/swell.gdshaderinc"
@@ -11,8 +10,7 @@ void vertex(){
  float r=MODEL_MATRIX[3][0],yaw=MODEL_MATRIX[0][1];
  own=vec2(MODEL_MATRIX[1][1],MODEL_MATRIX[2][1]);
  at=VERTEX.xy*2.;
- if(yaw>7.)VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz+vec3(at*r,0.);
- else VERTEX=(VIEW_MATRIX*vec4(p+(vec3(cos(yaw),0.,-sin(yaw))*at.x+vec3(0.,1.,0.)*at.y)*r,1.)).xyz;
+ VERTEX=(VIEW_MATRIX*vec4(p+(vec3(cos(yaw),0.,-sin(yaw))*at.x+vec3(0.,1.,0.)*at.y)*r,1.)).xyz;
 }
 float line(float d,float w){return exp(-abs(d)/w);}
 float hand(vec2 p,float angle,float len){

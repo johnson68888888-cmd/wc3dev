@@ -39,12 +39,14 @@ const Court=preload("res://deeds/court.gd")
 var great:Court
 var domes:Array[MeshInstance3D]=[]
 var bells:Array[MeshInstance3D]=[]
+var sod
+var dread:=preload("res://deeds/dread/dread.gd").new()
 
 func land()->void:
  if ready_:relief(grounded())
 
 func grounded()->Array:
- var list:=[soil,layers[7].material_override,layers[8].material_override]
+ var list:=dread.inks+[soil,layers[7].material_override,layers[8].material_override]
  for f in floors:list.append(f.material_override)
  for i in range(45,48):list.append(layers[i].material_override)
  for node in [great.carving,great.shade,great.castle]:list.append(node.material_override)
@@ -120,6 +122,9 @@ func build()->void:
  add_child(great)
  great.build(world,self)
  sheet(preload("res://deeds/scorch.gdshader"))
+ add_child(dread)
+ dread.prepare(self)
+ sod=preload("res://deeds/sod.gd").new(self)
  relief(grounded())
 
 # A layer of fires thrown up along rings and lines, in one of the colours above.
@@ -482,6 +487,8 @@ func present(back:float,dt:float)->void:
    for node in floors+domes+bells:node.hide()
    star.hide()
    great.hide()
+   dread.rest()
+   sod.present(PackedFloat32Array())
    ground.hide()
    shown=false
   return
@@ -493,6 +500,8 @@ func present(back:float,dt:float)->void:
  skies(world.sim.heavens())
  shields(world.sim.wards())
  bubbles(world.sim.bubbles())
+ sod.present(world.sim.sods(true))
+ dread.present(world.sim.dreads(true),maxf(0.,world.current.step-back)*.05)
  great.present(world.sim.grandeur())
  remember(world.sim.scorch_map())
  var hit:Vector3=world.sim.blaze_jolt()

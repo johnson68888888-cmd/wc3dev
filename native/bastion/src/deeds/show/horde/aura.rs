@@ -7,7 +7,13 @@ use super::{
     kit::*,
     prelate::{DEEP, FIRE, GOLD},
 };
-use crate::deeds::show::storm::{P3, TAU, add, mul};
+use crate::{
+    deeds::show::{
+        dread::{self, Dread},
+        storm::{P3, TAU, add, mul},
+    },
+    model::DT,
+};
 const EMBER: Hue = [1., 0.31, 0.045];
 const SOUL: Hue = [0.56, 0.17, 1.];
 const GORE: Hue = [0.3, 0.01, 0.014];
@@ -16,8 +22,10 @@ const GORE: Hue = [0.3, 0.01, 0.014];
 pub struct Mood {
     pub t: f32,
     pub duration: f32,
-    /// Clip as the web counts them: idle, walk, swing, cast, death.
+    /// Clip as the web counts them: idle, walk, swing, cast; from 4 on the great moves of those who have more, or his
+    /// death when `dead`.
     pub clip: usize,
+    pub dead: bool,
     pub wound: f32,
     pub stage: u32,
 }
@@ -31,9 +39,32 @@ pub struct Aura<'a> {
     pub alive: f32,
     pub fury: f32,
 }
+/// Of what each is, how far and how high it goes to his height, and how strong it is while he stands.
+const STANDS: [(&str, Dread, [f32; 2], f32); 10] = [
+    ("F02", Dread::Ember, [0.62, 0.36], 1.),
+    ("F04", Dread::Blood, [0.72, 0.3], 1.),
+    ("F06", Dread::Soul, [0.78, 0.4], 1.),
+    ("F08", Dread::Plague, [0.66, 0.28], 1.),
+    ("father", Dread::Grief, [0.62, 0.36], 1.),
+    ("E02", Dread::Ember, [0.5, 0.26], 0.7),
+    ("E04", Dread::Blood, [0.55, 0.22], 0.7),
+    ("E06", Dread::Soul, [0.52, 0.32], 0.75),
+    ("C01", Dread::Ember, [0.52, 0.3], 0.8),
+    ("C02", Dread::Amber, [0.54, 0.24], 0.75),
+];
+fn stand(k: &mut Kit, id: &str, fig: &Figure, h: f32, m: &Mood) {
+    if let Some(&(_, of, [reach, high], power)) = STANDS.iter().find(|s| s.0 == id) {
+        let alive = if m.dead { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
+        let lit = 1. + if m.clip > 1 && !m.dead { 0.35 * bell(m.t, 0.05, 0.3, 0.6, 0.95) } else { 0. };
+        let row = fig.frame();
+        let p = [fig.p[0], k.floor(fig.p[0], fig.p[2]), fig.p[2]];
+        dread::stand(&mut k.dreads, of, p, [reach * h, high * h], power * alive * lit, [row[13] / DT, row[14] / DT])
+    }
+}
 pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
+    stand(k, id, fig, h, m);
     if id == "father" {
-        let alive = if m.clip == 4 { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
+        let alive = if m.dead { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
         return super::father::regalia(k, fig, h, m, alive);
     }
     if id == "king" {
@@ -44,7 +75,7 @@ pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
     {
         return;
     }
-    let alive = if m.clip == 4 { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
+    let alive = if m.dead { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
     if alive <= 0.01 {
         return;
     }

@@ -7,6 +7,7 @@ const CARDS=[4,5,5,5,6,6,6]
 # Thrown soil, glowing rock, bark, bile. Then chain links, ice and bones.
 const STONES=["wild-scree","schist","horde-bark","horde-clot","","iceShard","horde-fang"]
 # What only the four leaders need, in the order of the library's list: shader, which face of it, and what lies over what.
+const Father=preload("res://deeds/father/shapes.gd")
 const SKY=preload("res://deeds/lords_sky.gdshader")
 const FLOOR=preload("res://deeds/lords_floor.gdshader")
 const SHELL=preload("res://deeds/lords_shell.gdshader")
@@ -14,20 +15,27 @@ const GHOST=preload("res://deeds/lords_ghost.gdshader")
 const VISIONS=[
  [preload("res://deeds/lords_veil.gdshader"),0,-90],[SKY,0,1],[FLOOR,0,1],[SHELL,0,4],
  [preload("res://deeds/horde_sheet.gdshader"),0,7],[FLOOR,1,1],[FLOOR,2,1],[SKY,1,3],[SKY,2,8],[SKY,3,9],[GHOST,0,7],
- [preload("res://deeds/lords_lens.gdshader"),0,-95],[preload("res://deeds/father_dial.gdshader"),0,5],
- [preload("res://deeds/father_brass.gdshader"),0,0],[preload("res://deeds/father_brass.gdshader"),0,0],
- [preload("res://deeds/father_still.gdshader"),0,-94]]
+ [preload("res://deeds/lords_lens.gdshader"),0,-95],[preload("res://deeds/father/dial.gdshader"),0,5],
+ [preload("res://deeds/father/brass.gdshader"),0,0],[preload("res://deeds/father/brass.gdshader"),0,0],
+ [preload("res://deeds/father/still.gdshader"),0,-94],
+ [preload("res://deeds/ichor.gdshader"),0,0],[preload("res://deeds/gore.gdshader"),0,0],
+ [preload("res://deeds/father/rib.gdshader"),0,0],[preload("res://deeds/father/bell.gdshader"),0,0]]
 # What of them has a shape of its own.
 const SHAPES={13:"horde-hours",14:"horde-gem"}
+# Which of them stand on the ground's own height, and the first of the two that are blood.
+const GROUNDED=[16,19]
+const BLOOD=16
 # Bodies that are drawn a second time in fire or as a soul. Their poses are read when first needed.
 const TWICE={3:"horde-F02-weapon0",10:"horde-E06"}
 var first_vision:=0
 var floors:=[]
 var stamps:ShaderMaterial
 var lamps:Array[OmniLight3D]=[]
+var sod
+var dread:=preload("res://deeds/dread/dread.gd").new()
 
 func land()->void:
- if ready_:relief([soil,stamps]+floors)
+ if ready_:relief([soil,stamps]+floors+dread.inks)
 
 func build()->void:
  for k in world.rules.units.size():
@@ -66,6 +74,9 @@ func build()->void:
   add_child(lamp)
   lamps.append(lamp)
  sheet(preload("res://deeds/horde_soil.gdshader"))
+ add_child(dread)
+ dread.prepare(self)
+ sod=preload("res://deeds/sod.gd").new(self)
  ready_=true
  land()
 
@@ -75,12 +86,19 @@ func envision()->void:
  land_.size=Vector2.ONE
  land_.subdivide_width=27
  land_.subdivide_depth=27
+ var bodies:={16:wall(192,12),17:ball(.145),18:Father.rib(),19:Father.bell()}
+ for i in SHAPES:bodies[i]=world.mesh_for(SHAPES[i])
  for i in VISIONS.size():
   var row:Array=VISIONS[i]
   var m:=ink(row[0],row[2])
   if row[0]==SKY or row[0]==FLOOR:m.set_shader_parameter("kind",row[1])
   if row[0]==FLOOR:floors.append(m)
-  layer(land_ if row[0]==FLOOR else world.mesh_for(SHAPES[i]) if SHAPES.has(i) else QuadMesh.new(),m,SHAPES.has(i))
+  if i in GROUNDED:floors.append(m)
+  if i==BLOOD or i==BLOOD+1:
+   m.set_shader_parameter("deep",Vector3(.022,.001,.0015))
+   m.set_shader_parameter("pale",Vector3(.19,.004,.007))
+   m.set_shader_parameter("calm",.1)
+  layer(land_ if row[0]==FLOOR else bodies.get(i,QuadMesh.new()),m,bodies.has(i) and i!=BLOOD)
 
 # The mesh and the poses of a body that may stand on the field already.
 func lend(i:int)->void:
@@ -141,6 +159,8 @@ func present(back:float,dt:float)->void:
   if shown:
    for node in layers+lamps:node.hide()
    ground.hide()
+   dread.rest()
+   sod.present(PackedFloat32Array())
    shown=false
   return
  if not ready_:build()
@@ -153,4 +173,6 @@ func present(back:float,dt:float)->void:
  var hit:Vector3=world.sim.raid_jolt()
  if hit.z>.012:world.jolt(Vector2(hit.x,hit.y),minf(.75,hit.z)*1.4)
  shine(world.sim.raid_lamps())
+ sod.present(world.sim.sods(false))
+ dread.present(world.sim.dreads(false),maxf(0.,world.current.step-back)*.05)
  remember(world.sim.raid_soil())
