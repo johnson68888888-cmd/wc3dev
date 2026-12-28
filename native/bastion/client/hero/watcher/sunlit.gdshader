@@ -1,4 +1,5 @@
-// Ground with the sun on it: what is already there grows brighter and warmer, so grass stays grass and stone stays stone.
+// Ground with the sun on it: what is there grows brighter by the same share in every colour, and a little cream is laid
+// over it. Grass keeps its green, stone its grey.
 // fx: strength, age, seed, how far the light has spread.
 shader_type spatial;
 render_mode unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
@@ -17,12 +18,13 @@ void vertex(){
  VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.05-MODEL_MATRIX[3].y;
 }
 void fragment(){
- float n=surf(at*.9+vec2(fx.y*.12,0.));
- float d=length(pos)+.3*(n-.5);
- float cover=1.-smoothstep(fx.w*.45,fx.w,d);
- vec3 under=min(texture(view,SCREEN_UV).rgb,vec3(1.2));
- // Half of what comes back is the colour of the sun itself, or grass would turn acid green.
+ float n=surf(at*.7+vec2(fx.y*.12,0.)+fx.z);
+ float d=length(pos)+.36*(n-.5);
+ float cover=1.-smoothstep(fx.w*.1,fx.w,d);
+ vec3 under=min(texture(view,SCREEN_UV).rgb,vec3(1.));
  float gray=dot(under,vec3(.4,.45,.15));
- ALBEDO=mix(under,vec3(gray),.62)*1.45*dye*cover*cover*fx.x*(.5+1.*n);
+ float green=smoothstep(.0,.06,under.g-under.r);
+ vec3 warm=mix(dye,vec3(dot(dye,vec3(.33)))*vec3(1.,1.,1.05),green);
+ ALBEDO=(under*.85+gray*.35)*warm*cover*cover*fx.x*(.6+.8*n);
  ALPHA=1.;
 }

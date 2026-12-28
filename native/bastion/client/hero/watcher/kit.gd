@@ -28,22 +28,20 @@ static func setup(b)->void:
  part.call("tail",box,72,2)
  part.call("wake",box,32,3)
  part.call("arrow",broadhead(),32,4)
- part.call("motes",b.parts(130),24,5,b.parts(70))
+ part.call("motes",b.parts(130),40,5,b.parts(70))
  part.call("sunray",b.bands(1,24),48,3)
- part.call("pinion",b.bands(60,14,6),4,4)
+ part.call("pinion",plumage(),4,4)
  part.call("gust",b.bands(1,288,16),16,2,b.bands(1,96,8))
- for i in 2:
-  var id:String=["basalt","schist"][i]
+ for i in 4:
   var mat:=ShaderMaterial.new()
   mat.shader=preload("res://hero/watcher/stone.gdshader")
-  mat.set_shader_parameter("paint",b.world.picture(id))
   mat.set_shader_parameter("eddies",block)
-  b.add_layer("hot%d"%i,b.world.mesh_for(id),mat,64,true)
+  b.add_layer(["rock0","rock1","shard0","shard1"][i],boulder(i,3 if i<2 else 2),mat,48 if i<2 else 220,true)
  var iron:=ShaderMaterial.new()
  iron.shader=preload("res://hero/watcher/barbs.gdshader")
  iron.set_shader_parameter("fibre",b.fibre)
  iron.set_shader_parameter("terrain",b.height_field)
- b.add_layer("barbs",spikes(),iron,6,true)
+ b.add_layer("barbs",briars(),iron,6,true)
 
 static func draw(b,e:Dictionary,p:Vector3,q:Vector3,r:float,t:float,life:float)->bool:
  match e.key:
@@ -157,20 +155,97 @@ static func broadhead()->ArrayMesh:
    face.call(a,f,e,.75)
  return s.commit()
 
-# Thirty-four four-sided thorns, each with its own number.
-static func spikes()->ArrayMesh:
+# A piece broken off a cliff: a ball cut by random planes, so it has flats and sharp edges, then chipped. Radius 1.
+static func boulder(seed:int,fine:int)->ArrayMesh:
+ var dice_of:=RandomNumberGenerator.new()
+ dice_of.seed=4177+seed*31
+ var planes:Array[Plane]=[]
+ for i in 15:
+  var d:=Vector3(dice_of.randfn(),dice_of.randfn(),dice_of.randfn()).normalized()
+  planes.append(Plane(d,dice_of.randf_range(.5,.9)))
+ var chip:=FastNoiseLite.new()
+ chip.seed=seed
+ chip.frequency=1.4
+ var g:=(1.+sqrt(5.))*.5
+ var tops:=[Vector3(-1,g,0),Vector3(1,g,0),Vector3(-1,-g,0),Vector3(1,-g,0),Vector3(0,-1,g),Vector3(0,1,g),Vector3(0,-1,-g),Vector3(0,1,-g),Vector3(g,0,-1),Vector3(g,0,1),Vector3(-g,0,-1),Vector3(-g,0,1)]
+ var faces:=[]
+ for f in [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]:
+  faces.append([tops[f[0]].normalized(),tops[f[1]].normalized(),tops[f[2]].normalized()])
+ for i in fine:
+  var next:=[]
+  for f in faces:
+   var a:Vector3=(f[0]+f[1]).normalized()
+   var c:Vector3=(f[1]+f[2]).normalized()
+   var d:Vector3=(f[2]+f[0]).normalized()
+   next.append_array([[f[0],a,d],[a,f[1],c],[d,c,f[2]],[a,c,d]])
+  faces=next
+ var shape:=func(d:Vector3)->Vector3:
+  var r:=1.
+  for p in planes:
+   var k:=d.dot(p.normal)
+   if k>.05:r=minf(r,p.d/k)
+  return d*(r+.16*chip.get_noise_3dv(d*1.3)+.05*chip.get_noise_3dv(d*4.))
  var s:=SurfaceTool.new()
  s.begin(Mesh.PRIMITIVE_TRIANGLES)
- for n in 34:
-  for i in 4:
-   var a:=Vector3(cos(i*PI*.5),sin(i*PI*.5),0.)
-   var c:=Vector3(cos((i+1)*PI*.5),sin((i+1)*PI*.5),0.)
-   var belly:=Vector3(0.,.5,.35)
-   for tri in [[a,c,c*1.25+belly],[a,c*1.25+belly,a*1.25+belly],[a*1.25+belly,c*1.25+belly,Vector3(0.,0.,1.)]]:
-    var norm:Vector3=(tri[1]-tri[0]).cross(tri[2]-tri[0]).normalized()
-    for v in tri:
-     s.set_normal(norm)
-     s.set_uv(Vector2(i*.25,v.z))
-     s.set_uv2(Vector2(n,0.))
-     s.add_vertex(v)
+ for f in faces:
+  var a:Vector3=shape.call(f[0])
+  var c:Vector3=shape.call(f[1])
+  var d:Vector3=shape.call(f[2])
+  var n:=(c-a).cross(d-a).normalized()
+  # Godot takes the clockwise side for the front.
+  for v in [a,d,c]:
+   s.set_normal(n)
+   s.add_vertex(v)
+ return s.commit()
+
+# The feathers of both wings, the uppermost first: three rows of coverts, then secondaries and primaries in one row.
+static func plumage()->ArrayMesh:
+ var s:=SurfaceTool.new()
+ s.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for side in [-1.,1.]:
+  var id:=0
+  for row in [3,2,1,0]:
+   var n:int=[24,20,20,18][row]
+   for i in n:
+    # A feather lies over its outer neighbour.
+    var u:=(i+.5)/n if row else i/(n-1.)
+    var place:=Vector3(side,id,-id)
+    id+=1
+    var along:=12 if row==0 else 5
+    for j in along:
+     for k in 4:
+      for corner in [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]:
+       s.set_uv(Vector2((k+corner[0])/4.,(j+corner[1])/float(along)))
+       s.set_uv2(Vector2(u,row))
+       s.add_vertex(place)
+ return s.commit()
+
+# Nine crooked stems with thorns all round. The shader lays them along their ways.
+static func briars()->ArrayMesh:
+ var s:=SurfaceTool.new()
+ s.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var put_in:=func(v:Vector3,n:Vector3,place:Vector2,id:int)->void:
+  s.set_normal(n)
+  s.set_uv(place)
+  s.set_uv2(Vector2(id,0.))
+  s.add_vertex(v)
+ for id in 9:
+  for j in 30:
+   for k in 5:
+    for corner in [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]:
+     var a:float=(k+corner[0])*TAU/5.
+     var n:=Vector3(cos(a),sin(a),0.)
+     put_in.call(n*.05,n,Vector2((j+corner[1])/30.,0.),id)
+  for j in 26:
+   var a:=j*2.4+id
+   var n:=Vector3(cos(a),sin(a),0.)
+   var side:=Vector3(-n.y,n.x,0.)*.032
+   var at:=(j+1.5)/28.
+   var tip:=n*(.23+.1*sin(j*5.1+id))+Vector3(0.,0.,.1)
+   var foot:=[n*.02+side-Vector3(0.,0.,.03),n*.02-side-Vector3(0.,0.,.03),n*.02+Vector3(0.,0.,.06)]
+   for k in 3:
+    var norm:Vector3=((foot[k]+foot[(k+1)%3])*.5-n*.02).normalized()
+    put_in.call(foot[k],norm,Vector2(at,.1),id)
+    put_in.call(foot[(k+1)%3],norm,Vector2(at,.1),id)
+    put_in.call(tip,norm,Vector2(at,1.),id)
  return s.commit()

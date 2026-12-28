@@ -5,11 +5,13 @@ const Impact=preload("res://skills/impact.gd")
 const UP=Vector3.UP
 ## Metres from the hero at which the shields stand.
 const RING=1.5
+## Seconds from the lash until the briars are back in the ground.
+const LASH=.8
 
 static func thorns(b,q:Vector3,r:float,t:float)->void:
  var seed:int=b.salt
- if t<.55:Kit.put(b,"barbs",q,Basis.from_scale(Vector3.ONE*r),Color(t,.5,seed%97,RING))
- Kit.skirt(b,q,RING,r*.95,t,.65,13,.75,Color(.15,.11,.075,.2),seed)
+ if t<LASH+.08:Kit.put(b,"barbs",q,Basis.from_scale(Vector3.ONE*r),Color(t,LASH,seed%97,RING))
+ Kit.skirt(b,q,RING*.7,r*.8,t,.6,7,.6,Color(.15,.11,.075,.2),seed)
  Impact.spray(b,q+UP*.3,r*.8,r*.22,t,Impact.SUN,.45,seed)
 
 ## Legend: a slain enemy bursts. Blood, bone and rags, no fire.
