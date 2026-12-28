@@ -17,6 +17,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
+const hired = fs.readFileSync(`${DIR}units.jsonl`, 'utf8').trim().split('\n').map(JSON.parse);
 const [units, boss, noise] = [await web('sky-units'), await web('sky-boss'), await web('sky-sound')];
 const [grid, war] = [await web('sky-grid'), await web('sky-war')];
 const sounds = noise.SKY_SOUNDS.map((s) => `sky:${s}`);
@@ -70,6 +71,7 @@ const machines = Object.entries(ROLES).map(([id, role]) => {
   const { body, high, reach, rest, wait, cast } = u;
   return {
     unit: `core:visitor-${id}`,
+    hire: hired.find((u) => u.copy === id)?.key ?? null,
     role,
     ...{ body, high, reach, rest, wait, cast },
     hands: HANDS.includes(id),

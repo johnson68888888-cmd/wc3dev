@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { finger } from '../../../experiments/godot-siege/attachment.mjs';
 import { emit, fine, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { mend } from './mend.mjs';
 import { SERVANTS, servant } from './retinue.mjs';
 import { skin } from './skins.mjs';
 
@@ -82,6 +83,8 @@ const mounts = { N01: ['W03', 'Blade'], N02: ['W03', 'Blade'], V12: ['W14', 'Hel
 export async function lord(data, dst) {
   const { id } = data;
   const m = await getModel(`calamity/${id}`);
+  const healed = mend(m.parts[0]);
+  if (healed) console.log(id, 'mended', healed);
   const { poses, bake } = clips(m, data.clips);
   data.gear = [];
   const names = SOCKETS[id] ?? [];
@@ -107,6 +110,7 @@ export async function lord(data, dst) {
   const [prop, bone] = mounts[id];
   const socket = m.scene.getObjectByName(bone);
   const held = (await getModel(`calamity/${prop}`)).parts[0];
+  mend(held);
   const p = new T.Vector3();
   const q = new T.Quaternion();
   const scale = new T.Vector3();

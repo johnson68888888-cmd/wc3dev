@@ -11,7 +11,11 @@ const RULE_WORDS={"core:standard":"魔兽快节奏 · 9 波 · 2 分备战 · �
  "core:arcade":"全图建造 · 8 兵 · 2× 经验/掉率 · 无限木材","core:hardcore":"12 波高压 · 2 兵开局 · 有限林地 · 标准火势"}
 const FIRES={"off":"关闭","low":"减缓","normal":"标准"}
 const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","查看攻城与城防图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
-const TALE="很久以前，哀恸天父有五个孩子，后来成了五场灾厄。苍翼龙皇把他们一一镇压，从此坐镇神庭，他自己就是那道锁。天父从此只剩哀恸，他掌管时间，却救不回他们。"
+const TALE=["很久以前，哀恸天父有五个孩子，后来成了五场灾厄。苍翼龙皇把他们一一镇压，从此坐镇神庭，他自己就是那道锁。天父从此只剩哀恸，他掌管时间，却救不回他们。",
+ "杀死龙皇，锁就断了。不去碰龙皇，天父也会在临死时用尽最后的力气，把时间拨回封印落下之前。"]
+# What the two that wake turn into, by the place of their form.
+const WOKEN={5:"他换上燃烧的巨剑：万剑葬把剑群砸进人堆，瞬狱和七影断空连着穿过敌群。看见剑群升空就散开。",
+ 6:"她展开血翼：夜翼狂潮一路吸血，永夜圆舞会停住圈里的时间。时间停住前走出圈子就安全，这一招打不断。"}
 const TALES=["破城：直取城墙和塔群最密的一侧。别把部队挤在墙根，躲开掌印落点。",
  "切后排：专挑远程、法师和炮塔阵地。受伤过半会觉醒为蚀星之神，分散站位能少受损失。",
  "耗人海：扑向兵力最厚的一路并吸血。受伤过半会觉醒为血翼真祖，集中火力压住她的回血。",
@@ -220,14 +224,21 @@ func siege_book()->void:
 
 func lords_book()->void:
  var y:=157.
- for words in game.hud.split_words(TALE,720.):
-  tx(words,389,y,12,DIM)
-  y+=20
+ for part in TALE:
+  for words in game.hud.split_words(part,720.):
+   tx(words,389,y,12,DIM)
+   y+=20
  var list:=[]
  for i in Ids.lords.size():
   var form:Dictionary=game.catalog.war.forms[i]
   list.append([false,Ids.lords[i],game.catalog.units[Ids.lords[i]].name,TALES[i],[],form.clips[3].name])
- cards("五大灾厄",list,y+12)
+ y=cards("五大灾厄",list,y+12)
+ var woken:=[]
+ for i in WOKEN:
+  var form:Dictionary=game.catalog.war.forms[i]
+  var k:int=Ids.lord_kind(i)
+  woken.append([false,k,game.catalog.units[k].name,WOKEN[i],[],form.clips[3].name])
+ cards("觉醒之后",woken,y)
 
 # ---- Guide.
 func guide_page()->void:

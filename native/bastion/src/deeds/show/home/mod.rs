@@ -18,7 +18,6 @@ use std::{f32::consts::PI, sync::Arc};
 /// One house in view, or a part of it that gives light of its own.
 #[derive(Clone, Default)]
 pub struct Home {
-    kind: usize,
     p: P3,
     yaw: f32,
     size: f32,
@@ -98,7 +97,7 @@ impl Air {
             let far = to.map(|v| v * v).iter().sum::<f32>().sqrt();
             let Some((_, line)) = lines().nth(r[0] as usize).filter(|_| far <= FAR) else { continue };
             let shot = Shot { age: r[9], fly: r[10], from: [r[11], r[12], r[13]], hit: [r[14], r[15], r[16]] };
-            let home = Home { kind: r[0] as usize, p, yaw: r[4], size: r[5], t: r[6], a: r[7], now: r[8], shot };
+            let home = Home { p, yaw: r[4], size: r[5], t: r[6], a: r[7], now: r[8], shot };
             line(&mut Spot { air: self, low: far > COARSE, h: home })
         }
         let rank = |l: &[f32; 8]| {
@@ -128,6 +127,7 @@ impl Air {
         let way = unit(add([0., 1., 0.], mul(self.up, lean)));
         self.push(of, card(p, w, way, h, seed, tint, u))
     }
+    #[allow(clippy::too_many_arguments)]
     fn face(&mut self, of: Of, p: P3, w: f32, h: f32, seed: f32, u: f32, tint: Hue) {
         self.push(of, card(p, w, [0.; 3], h, seed, tint, u))
     }

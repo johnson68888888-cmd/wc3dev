@@ -103,6 +103,11 @@ func casts()->void:
    game.s.effects=rows
    w.current.effects=rows
    await view("casts-%d-%s"%[page,"early" if phase<.5 else "late"],Vector2(0.,1.),33.)
+   if picks.has("cost") and page<2 and phase<.5:await clocked("twelve casts",Vector2(0.,1.),33.)
+ if picks.has("cost"):
+  game.s.effects=[]
+  w.current.effects=[]
+  await clocked("no casts",Vector2(0.,1.),33.)
  await leave()
 
 func calamities()->void:
@@ -489,6 +494,13 @@ func court(kind:="spire-",tag:="court",page:="奥术",plot:="plot5")->void:
    continue
   await step(30)
   await view(tag+"%d"%tour,Vector2(home[0],home[1])-Vector2(0.,4.),46.)
+  if tour and tag=="court" and picks.has("dome"):
+   # One more blow and it bursts.
+   await step(40)
+   fixture=JSON.parse_string(game.sim.snapshot())
+   check(fixture.state.realm.wards.size()>0,"dome up")
+   for u in fixture.state.realm.wards:u.held=1e6
+   if not renewed(fixture):check(false,"dome")
   if tour:
    # Spells are drawn from the running game only.
    check(game.sim.start_stream(),"stream")
@@ -496,8 +508,24 @@ func court(kind:="spire-",tag:="court",page:="奥术",plot:="plot5")->void:
    game.live_qa=true
    game.set_pause(false)
    for j in 8:
-    await get_tree().create_timer(.9).timeout
+    await get_tree().create_timer(.12 if picks.has("dome") else .9).timeout
     await view(tag+"-fight%d"%j,Vector2(home[0],home[1])-Vector2(0.,8.),44.)
+   if picks.has("dome"):
+    # Every house of this kind in the hand, over a free place and over a taken one.
+    game.set_pause(true)
+    for k in w.rules.buildings.size():
+     if not w.rules.buildings[k].model.begins_with(kind):continue
+     game.hud.placing=k
+     for at:Vector2 in [Vector2(-14.,-24.),Vector2(0.,0.)]:
+      var p:=Vector2(home[0],home[1])+at
+      await view("away",p,18.)
+      var e:=InputEventMouseMotion.new()
+      e.position=w.pixel(p)
+      e.global_position=e.position
+      Input.parse_input_event(e)
+      await frames(20)
+      await view("ghost%d-%d"%[k,int(at.y!=0.)],p,18.)
+    game.hud.placing=-1
    for t in seen:await view("den%d-cold"%int(t),seen[t],12.)
    game.hud.build_tab=page
    game.controls.action("tab0")
@@ -522,6 +550,136 @@ func realms()->void:
   await view("realm-"+str(d.id),Vector2(d.x,d.z),52.)
  await leave()
 
+# Everybody the lodge and the altar sell, each with a crowd of its own to fight, by house.
+func hired()->void:
+ action("new")
+ await frames()
+ action("plot0")
+ await frames()
+ if game.hud.fog_enabled:action("fog_1")
+ await frames()
+ action("found")
+ if not await enter("hired"):return
+ await step(8)
+ var home:Array=game.s.home
+ var data:Dictionary=JSON.parse_string(game.sim.snapshot())
+ var own=data.state.units.filter(func(u):return u.seat==game.s.seat).front()
+ var foe=data.state.units.filter(func(u):return u.seat!=game.s.seat).front()
+ var houses:={"tide":[],"sky":[],"court":[],"land":[]}
+ var known:={"tide":["tide-priest","ray-hunter","scarlet-veil","reef-pincer","drowned-guard","abyss-empress"],
+  "sky":["steel-guard","sky-falcon","storm-wolf","sky-mender","rift-scorpion","sky-arbiter","mountain-titan","star-drake","sky-emperor"],
+  "land":["hammer-guard","dwarf-gunner","dwarf-mortar","woodland-pikeman","net-hunter","ivory-priestess","colossus","caldera","tomb-oak","crown-stag"]}
+ for d in w.rules.units:
+  if not d.key.begins_with("hire-"):continue
+  var name_of:String=d.key.trim_prefix("hire-")
+  var home_of:="court"
+  for id in known:if name_of in known[id]:home_of=id
+  houses[home_of].append(d)
+ for house in houses:
+  if picks.size()>1 and not picks.has(house):continue
+  var fixture:=data.duplicate(true)
+  var s:Dictionary=fixture.state
+  s.units=[]
+  for c in s.camps:c.left=0
+  s.wilderness=[]
+  s.waves[0].next=80000
+  for tree in s.trees:tree.stock=0
+  var i:=0
+  for d in houses[house]:
+   var spot:=Vector2(home[0]-20.+i%5*10.,home[1]+17.+floorf(i/5.)*14.)
+   for j in 9:
+    var u:Dictionary=(own if j==0 else foe).duplicate(true)
+    s.next_id+=1
+    u.id=s.next_id
+    var key:String="core:"+str(d.key) if j==0 else "core:walker-a"
+    u.k=key if own.k is String else w.rules.units.find(d) if j==0 else w.rules.units.find_custom(func(q):return q.key=="walker-a")
+    if j:u.camp=0
+    u.hp=d.hp if j==0 else 900.
+    u.max=u.hp
+    u.pos=[spot.x,spot.y] if j==0 else [spot.x-1.5+(j-1)%4,spot.y+4.+floorf((j-1)/4.)]
+    u.prev=u.pos.duplicate()
+    s.units.append(u)
+   i+=1
+  if not renewed(fixture):
+   check(false,"hired "+house)
+   continue
+  # Spells are drawn from the running game only, and that takes one house at a time.
+  if picks.has(house):
+   check(game.sim.start_stream(),"stream")
+   game.threaded=true
+   game.live_qa=true
+   game.set_pause(false)
+   key(KEY_F10)
+  for j in 9 if picks.has(house) else 5:
+   if picks.has(house):await get_tree().create_timer(.75).timeout
+   else:await step(23)
+   await view("hired-%s%d"%[house,j],Vector2(home[0],home[1]+19.+floorf((i-1)/5.)*7.),38. if i<6 else 46.)
+ await leave()
+
+# The dead who break walls, and the giants, let loose on a row of plain houses.
+func breach()->void:
+ action("new")
+ await frames()
+ action("plot0")
+ await frames()
+ if game.hud.fog_enabled:action("fog_1")
+ await frames()
+ action("found")
+ if not await enter("breach"):return
+ await step(8)
+ var seen:={}
+ for d in game.s.dens:
+  if seen.has(d[2]):continue
+  seen[d[2]]=true
+  await view("den%d"%int(d[2]),Vector2(d[0],d[1]),12.)
+ var fixture:Dictionary=JSON.parse_string(game.sim.snapshot())
+ var s:Dictionary=fixture.state
+ var home:Array=game.s.home
+ var foe:Dictionary=s.units.filter(func(u):return u.seat!=game.s.seat).front()
+ var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()
+ s.units=s.units.filter(func(u):return u.seat==game.s.seat)
+ s.wilderness=[]
+ for c in s.camps:c.left=0
+ for tree in s.trees:
+  if Vector2(tree.p[0]-home[0],tree.p[1]-home[1]).length()<45.:tree.stock=0
+ var key_of:=func(list:Array,key:String,like):return "core:"+key if like is String else list.find_custom(func(d):return d.key==key)
+ var house:int=w.rules.buildings.find_custom(func(d):return d.uid=="core:house")
+ for i in 6:
+  var x:float=home[0]-15.+i*6.
+  var b:=stock.duplicate(true)
+  b.k="core:house" if stock.k is String else house
+  s.next_id+=1
+  b.id=s.next_id
+  b.p=[floorf(x)+fmod(w.rules.buildings[house].width,2.)*.5,floorf(home[1]+12.)+fmod(w.rules.buildings[house].depth,2.)*.5]
+  b.hp=w.rules.buildings[house].hp
+  b.left=0
+  b.duration=0
+  b.crew=[]
+  s.sites.append(b)
+  for j in 1 if i>3 else 3:
+   var u:=foe.duplicate(true)
+   s.next_id+=1
+   u.id=s.next_id
+   u.k=key_of.call(w.rules.units,["ram","breaker","bloat","witch","champion","visitor-chief1"][i],foe.k)
+   u.camp=0
+   u.hp=900.
+   u.max=900.
+   u.pos=[x-1.5+j*1.5,home[1]+18.]
+   u.prev=u.pos.duplicate()
+   s.units.append(u)
+ if not renewed(fixture):
+  check(false,"breach")
+  return
+ check(game.sim.start_stream(),"stream")
+ game.threaded=true
+ game.live_qa=true
+ game.set_pause(false)
+ key(KEY_F10)
+ for j in 12:
+  await get_tree().create_timer(.55).timeout
+  await view("breach%02d"%j,Vector2(home[0]-5.,home[1]+15.),20.)
+ await leave()
+
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -541,6 +699,8 @@ func run(host,path:String)->void:
  if picks.has("town"):await town()
  if picks.has("court"):await court()
  if picks.has("realms"):await realms()
+ if picks.has("breach"):await breach()
+ if picks.has("hired"):await hired()
  if picks.has("forge"):await court("mech-","forge","机械")
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)

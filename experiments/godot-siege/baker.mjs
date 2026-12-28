@@ -76,7 +76,8 @@ function fine(part, triangles) {
     3,
     flat(uv, 2),
     2,
-    [1, 1],
+    // Any lighter, and small triangles on cloth take their colour from another island of the picture.
+    [30, 30],
     null,
     triangles * 3,
     0.05,

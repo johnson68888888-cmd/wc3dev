@@ -8,6 +8,8 @@ var overflow:=false
 var fibre:Texture2D
 var reduced:={}
 var batches:={}
+# False leaves out the trident's sea.
+var sea:=true
 
 func prepare(host)->void:
  world=host
@@ -34,7 +36,7 @@ func prepare(host)->void:
  preload("res://skills/rain.gd").setup(self)
  preload("res://skills/leader.gd").setup(self)
  preload("res://skills/storm.gd").setup(self)
- preload("res://skills/tide.gd").setup(self)
+ if sea:preload("res://skills/tide.gd").setup(self)
  preload("res://skills/current.gd").setup(self)
  preload("res://skills/wake.gd").setup(self)
  preload("res://skills/pillar.gd").setup(self)

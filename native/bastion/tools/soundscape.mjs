@@ -5,6 +5,7 @@ import { SFX_ATLAS } from '../../../games/bastion3d/src/assets/sfx/sfx-atlas.ts'
 import { SFX_BODIES } from '../../../games/bastion3d/src/assets/sfx/sfx-bodies.ts';
 import { SFX_COMBAT } from '../../../games/bastion3d/src/assets/sfx/sfx-combat.ts';
 import { SFX_LANDSCAPE } from '../../../games/bastion3d/src/assets/sfx/sfx-landscape.ts';
+import { SFX_SIGNALS } from '../../../games/bastion3d/src/assets/sfx/sfx-signals.ts';
 import { SFX_VOICES_EN } from '../../../games/bastion3d/src/assets/sfx/sfx-voices-en.ts';
 import { INVOCATION, MIX } from '../../../games/bastion3d/src/data/battle-sound.ts';
 import { MOOD } from '../../../games/bastion3d/src/data/music.ts';
@@ -62,6 +63,18 @@ take('voices', SFX_VOICES_EN, 1, () => true);
 take('beds', SFX_LANDSCAPE, 2, () => true);
 take('score', SFX_ATLAS, 2, (k) => /^(music|step):/.test(k));
 for (const key of used) if (!clips[key]) throw Error(`No recording ${key}`);
+// The one signal the panel has not got: a calamity takes its second form.
+const [from, long] = SFX_SIGNALS['cue-wake'][0];
+clips['cue-wake'] = { file: 'wake', channels: 1, cuts: [[0, long]] };
+execFileSync(
+  'ffmpeg',
+  [
+    ...['-loglevel', 'error', '-y', '-ss', String(from), '-t', String(long)],
+    ...['-i', 'games/bastion3d/src/assets/sfx/sfx-signals.mp3', '-ac', '1', '-ar', String(RATE), '-f', 's16le'],
+    `${dst}wake.pcm`,
+  ],
+  { windowsHide: true },
+);
 for (const [file, source] of Object.entries({
   bodies: 'bodies',
   voices: 'voices-en',

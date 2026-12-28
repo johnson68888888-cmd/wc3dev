@@ -1,6 +1,7 @@
 // Bakes the three who serve the pale widow and what they fight with. tools/doom.mjs and the whole bake run it.
 import * as T from 'three';
 import { emit, fine, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
+import { mend } from './mend.mjs';
 import { skin } from './skins.mjs';
 
 export const SERVANTS = ['R21', 'R22', 'R25'];
@@ -15,6 +16,7 @@ const FORGED = [0.42, 0.3];
 
 export async function servant(id, dst) {
   const m = await getModel(`calamity/${id}`);
+  mend(m.parts[0]);
   const blow = m.animations.find((c) => c.name === 'Strike').clone();
   blow.name = 'Blow';
   m.animations.push(blow);
@@ -25,6 +27,7 @@ export async function servant(id, dst) {
   const arm = ARMS[id];
   if (!arm) return;
   const held = (await getModel(`calamity/${arm}`)).parts[0];
+  mend(held);
   const socket = m.scene.getObjectByName('Held');
   const [p, q, size, world] = [new T.Vector3(), new T.Quaternion(), new T.Vector3(), new T.Matrix4()];
   const { duration } = m.animations.find((c) => c.name === 'Emerge');

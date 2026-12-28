@@ -76,8 +76,12 @@ impl Mark {
     }
     fn tail(&self) -> u32 {
         match self.key {
-            "flare" | "meteor" | "stomp" | "frostnova" | "frostwyrm" | "breath" | "dawn" => ticks(1.85),
-            "ghoulBurst" | "summon" | "echo" | "slash" | "dash" | "windNova" => ticks(0.65),
+            "flare" | "meteor" | "stomp" | "frostnova" | "frostwyrm" | "breath" | "dawn" | "echo" | "stormEnd" => {
+                ticks(1.85)
+            }
+            "ghoulBurst" | "summon" | "pierce" | "pierceBoom" | "dash" | "thorns" | "burst" => ticks(1.2),
+            "slash" | "windNova" | "bladestorm" | "cleave" | "bladeWave" | "mirror" | "windwalk" | "frostTip"
+            | "claw" => ticks(0.65),
             _ => 0,
         }
     }

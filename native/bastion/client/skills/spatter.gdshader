@@ -5,6 +5,7 @@ render_mode blend_mix,unshaded,cull_disabled,depth_draw_never,shadows_disabled,f
 #include "res://skills/run.gdshaderinc"
 varying vec3 dye;
 varying vec2 params;
+varying float wetness;
 void vertex(){
  vec4 fx=INSTANCE_CUSTOM;
  float id=VERTEX.z+fx.z*.19;
@@ -26,6 +27,7 @@ void vertex(){
  at.xy+=size*(dir*VERTEX.x*(1.+1.87*c)+vec2(-dir.y,dir.x)*VERTEX.y);
  POSITION=PROJECTION_MATRIX*at;
  float gold=step(.819,d);
+ wetness=COLOR.a;
  dye=COLOR.rgb*mix(vec3(.00033,.00021,.00014),vec3(1.19,1.014,.758),gold);
  if(e<.156)dye=COLOR.rgb*vec3(.642,.017,.009);
  params=vec2(id,active_at(then)*windowed(u,.21)*smoothstep(.0,.079,p.y));
@@ -36,5 +38,5 @@ void fragment(){
  float fringe=cloud(p*4.77-params.x);
  float rim=length(p)+.91*(grit-.5)+.41*(fringe-.5);
  ALBEDO=dye*(.32+.93*fringe);
- ALPHA=params.y*(1.-smoothstep(.38,.76,rim));
+ ALPHA=wetness*params.y*(1.-smoothstep(.38,.76,rim));
 }
