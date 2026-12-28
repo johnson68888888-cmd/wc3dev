@@ -3,8 +3,8 @@
 extends Node3D
 const Hearth=preload("res://fire/hearth.gd")
 ## Metres round the hero, and how high its fires stand.
-const REACH=[1.75,1.7,1.7,1.95]
-const HIGH=[2.1,.62,1.15,.95]
+const REACH=[1.9,1.85,1.9,2.05]
+const HIGH=[1.55,.62,.85,.95]
 const LIGHT=[Color("#ffd58a"),Color("#ff8a35"),Color("#ff5a2a"),Color("#ff2f2f")]
 const GLOW=[.75,.95,.8,.85]
 ## The row of a hero's five skills that is an aura.
@@ -29,7 +29,7 @@ func prepare(host,fibre:Texture2D,terrain:Texture2D)->void:
  plane.size=Vector2(2.,2.)
  plane.subdivide_width=20
  plane.subdivide_depth=20
- var rows:=[[plane,preload("res://hero/aura/floor.gdshader"),-5],[Hearth.strips(30,6),preload("res://hero/aura/tongues.gdshader"),2],[specks(64),preload("res://hero/aura/motes.gdshader"),3],[specks(7),preload("res://hero/aura/motes.gdshader"),3]]
+ var rows:=[[plane,preload("res://hero/aura/floor.gdshader"),-5],[Hearth.strips(64,6),preload("res://hero/aura/tongues.gdshader"),2],[specks(64),preload("res://hero/aura/motes.gdshader"),3],[specks(7),preload("res://hero/aura/motes.gdshader"),3]]
  for i in 4:
   var m:=ShaderMaterial.new()
   m.shader=rows[i][1]

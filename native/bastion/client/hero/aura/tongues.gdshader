@@ -23,8 +23,8 @@ void vertex(){
  float c=dice(vec2(id+mod(lap,97.)*.61,1.3)),d=dice(vec2(id+mod(lap,97.)*.37,4.9)),e=dice(vec2(id*2.3+mod(lap,97.)*.83,9.7));
  float angle=TAU*c+(kind==2?u*life*3.4:kind==3?u*life*.7:0.);
  vec3 out_=vec3(sin(angle),0.,cos(angle));
- float far=reach*mix(.32,1.,sqrt(d));
- float tall=high*mix(.35,1.,e*e)*(1.-.55*d);
+ float far=reach*(kind==0?mix(.84,.97,d):e>.3?mix(.8,.9,d):mix(.3,.75,d));
+ float tall=high*mix(.35,1.,e*e)*(e>.3||kind==0?1.:.5);
  vec3 p=foot+out_*far-vec3(fx.z,0.,fx.w)*u*life;
  p.y=textureLod(terrain,p.xz/float(textureSize(terrain,0).x)+.5,0.).r-.03;
  vec3 lean=vec3(0.,1.,0.)+(kind==2?cross(vec3(0.,1.,0.),out_)*.95:kind==3?-out_*.28:vec3(0.));
@@ -45,7 +45,7 @@ void fragment(){
  if(kind==0){
   // Not fire: a blade of morning light, soft at every side.
   float k=pow(max(1.-abs(flow.w),0.),1.6)*smoothstep(0.,.18,flow.z)*pow(max(1.-flow.z,0.),1.3)*(.6+.8*cloud(flow.xy));
-  ALBEDO=vec3(1.5,1.05,.5)*k*state.y*.5;
+  ALBEDO=vec3(1.5,1.05,.5)*k*state.y*.3;
   ALPHA=0.;
  }else{
   vec3 t=tongue(flow,state.x,state.y);

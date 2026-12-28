@@ -86,7 +86,7 @@ void fragment(){
   float meet=smoothstep(0.,.22,b-t);
   vec3 p=o+way*t;
   float near_=1./(1.+2.6*dot(p.xz,p.xz)/(size.x*.55));
-  light+=v.rgb*clear_*step_*meet*(.55+1.15*near_);
+  light+=v.rgb*clear_*step_*meet*(.45+.55*fx.z)*(.55+1.15*near_);
   clear_*=exp(-v.a*step_*meet*1.6);
  }
  ALBEDO=light*fx.y;
