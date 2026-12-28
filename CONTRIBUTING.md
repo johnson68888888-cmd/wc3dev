@@ -34,6 +34,8 @@ npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + Vitest，�
 | 工作流 | 何时跑 | 内容 | 耗时 |
 |---|---|---|---|
 | `.github/workflows/ci.yml` | 每个 PR、main 推送 | `npm run check` + `npm run build`；`npm run bench` 另开一台机器同时跑 | ≈ 5 分钟，**合并门槛** |
+| `.github/workflows/native.yml` | 碰到 Godot 版规则、网页版源码或公共包的 PR 和 main 推送 | `native/bastion` 的 Rust 规则测试、排版、Godot 接口能否编译 | ≈ 7 分钟 |
+| `.github/workflows/native-speed.yml` | 碰到 Godot 版规则的 PR 和 main 推送、每周、手动 | 同一台机器上和旧版本打同样三场仗，单步慢 10% 以上就红 | ≈ 8 分钟 |
 | `.github/workflows/e2e.yml` | 合并到 main 后、每天、手动 | Playwright 浏览器测试，按 spec 分 7 组并行 | ≈ 10 分钟 |
 
 - **PR 上看不到 e2e 结果**。e2e 在 main 上失败会自动开一个 `e2e-failure` issue，下次通过自动关闭。

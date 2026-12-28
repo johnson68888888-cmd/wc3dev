@@ -15,6 +15,7 @@ import { EV } from '../../games/bastion3d/src/sim/events.ts';
 import { G } from '../../games/bastion3d/src/sim/game-state.ts';
 import { simStep } from '../../games/bastion3d/src/sim/sim.ts';
 import { SOL } from '../../games/bastion3d/src/units/units.ts';
+import { trees } from '../../games/bastion3d/src/world/grid.ts';
 import { groundY } from '../../games/bastion3d/src/world/heights.ts';
 import { Z, ZS, zCount, zIndex, zRemove } from '../../games/bastion3d/src/zombies/zombies.ts';
 
@@ -114,6 +115,12 @@ export function heights() {
   for (let j = 0; j < 321; j++)
     for (let i = 0; i < 321; i++) a[j * 321 + i] = groundY(G.campX + i - 160, G.campZ + j - 160);
   return a;
+}
+/** Same rows and window as `duelTrees` in web-build.mjs. */
+export function forest() {
+  return trees
+    .filter((t) => Math.abs(t.x) < 150 && Math.abs(t.z) < 100)
+    .map((t) => [t.x, groundY(t.x, t.z), t.z, t.s, t.rot, t.dead]);
 }
 
 export { airOf } from '../../games/bastion3d/src/calamity/prey.ts';

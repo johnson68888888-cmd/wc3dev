@@ -1,0 +1,61 @@
+name: native-speed
+# the Godot game's battles against an older commit, both built and played on one machine (native/bastion/tools/speed.mjs).
+# main is compared with the last main commit that passed here: skipped runs hide nothing, and a slowdown stays red until
+# it is fixed or accepted (run this by hand on main with `accept`). Once a week it looks a week back, for slow creep.
+on:
+  pull_request:
+    {
+      paths:
+        &paths [
+          native/bastion/src/**,
+          native/bastion/data/**,
+          native/bastion/examples/speed.rs,
+          native/bastion/Cargo.*,
+          native/bastion/tools/speed.mjs,
+          .github/workflows/native-speed.yml,
+        ],
+    }
+  push: { branches: [main], paths: *paths }
+  schedule: [{ cron: "0 18 * * 0" }]
+  workflow_dispatch:
+    inputs:
+      base: { description: "Commit to compare with (default: the last one that passed on main)" }
+      accept: { description: "Pass even if slower: the new speed becomes the reference", type: boolean }
+concurrency:
+  group: native-speed-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-node@v5
+        with: { node-version: "*", check-latest: true, cache: npm }
+      - run: npm ci
+      - name: pick the commit to compare with
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ inputs.base }}
+        run: |
+          # the weekly run looks further back, so its pass says nothing about the last step
+          passed() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-speed.yml/runs?branch=main&status=success&per_page=30$1" \
+              --jq '[.workflow_runs[] | select(.event != "schedule")][0].head_sha // empty'
+          }
+          # a PR is checked out merged into its target: the first parent is the target itself
+          case $EVENT in
+            pull_request) BASE=$(git rev-parse HEAD^1) ;;
+            schedule) BASE=$(passed "&created=%3C$(date -d '7 days ago' +%F)") ;;
+          esac
+          BASE=${BASE:-$(passed)}
+          BASE=${BASE:-$(git rev-parse HEAD^1)}
+          git fetch --depth=1 origin "$BASE"
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+      - run: node native/bastion/tools/speed.mjs "$BASE"
+        env:
+          SPEED_ACCEPT: ${{ inputs.accept }}
