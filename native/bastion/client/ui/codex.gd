@@ -250,7 +250,7 @@ func cards(s:String,list:Array,y:float)->float:
 func siege_book()->void:
  var c:Dictionary=game.catalog
  var walls_of:=[]
- for key in ["swall","gate","tower","frost","ballista","catapult"]:
+ for key in ["swall","gate","tower","frost","ballista","catapult","arcane-well","frost-obelisk","storm-obelisk","ember-obelisk","arcane-lance","arcane-barrier","doom-obelisk"]:
   var k:=Ids.site(key)
   var d:Dictionary=c.buildings[k]
   var words:String=d.note if d.note!="" else d.help

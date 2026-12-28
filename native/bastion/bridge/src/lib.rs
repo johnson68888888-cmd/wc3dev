@@ -19,6 +19,7 @@ pub struct BastionSim {
     ink: bastion_core::deeds::show::Ink,
     storm: bastion_core::deeds::show::storm::Storm,
     brawl: bastion_core::deeds::show::horde::Kit,
+    homes: bastion_core::deeds::show::home::Air,
     blow: [f32; 3],
 }
 fn message(result: Result<(), &'static str>) -> GString {
@@ -296,7 +297,8 @@ impl BastionSim {
         let land = bastion_core::deeds::show::Land { heights: heights.to_vec(), side: side as usize };
         self.ink.land = std::sync::Arc::new(land);
         self.storm.heights = self.ink.land.clone();
-        self.brawl.heights = self.ink.land.clone()
+        self.brawl.heights = self.ink.land.clone();
+        self.homes.heights = self.ink.land.clone()
     }
     /// Where light clings to a body of the forge: the names of its points, then all of them for every pose.
     #[func]
@@ -356,6 +358,24 @@ impl BastionSim {
     fn raid_soil(&self) -> PackedByteArray {
         self.brawl.field.bytes.as_slice().into()
     }
+    /// The number of a house whose air the library knows, or -1.
+    #[func]
+    fn home(name: GString) -> i32 {
+        bastion_core::deeds::show::home::number(&name.to_string())
+    }
+    /// What lives about the houses in `rows` (deeds/show/home/mod.rs).
+    #[func]
+    fn homes(&mut self, rows: PackedFloat32Array, eye: Vector3, focus: Vector3) {
+        self.homes.draw(rows.as_slice(), eye.to_array(), focus.to_array())
+    }
+    #[func]
+    fn home_rows(&self, kind: i32) -> PackedFloat32Array {
+        self.homes.list(kind as usize).into()
+    }
+    #[func]
+    fn home_lamps(&self) -> PackedFloat32Array {
+        self.homes.lamps().into()
+    }
     /// The arcane court's houses in view: kind, place, way, size and how hard each works.
     #[func]
     fn houses(&mut self, rows: PackedFloat32Array) {
@@ -396,6 +416,19 @@ impl BastionSim {
         ];
         let all = list.into_iter().chain(&s.relics).chain(s.loom.lists()).chain(&s.grand.lists).chain(s.works.lists());
         all.into_iter().nth(kind as usize).unwrap().as_flattened().into()
+    }
+    /// The arcane court's towers in view, four numbers each (deeds/show/arcane/spires.rs).
+    #[func]
+    fn spires(&self) -> PackedFloat32Array {
+        self.storm.court.dials.as_flattened().into()
+    }
+    /// Way a tower of the court would face there.
+    #[func]
+    fn facing(&self, p: Vector2) -> f32 {
+        match &self.live {
+            Some(l) => l.facing(p.to_array()),
+            None => self.core().facing(p.to_array()),
+        }
     }
     /// Walls of light: 40 numbers each (deeds/show/arcane/walls.rs).
     #[func]

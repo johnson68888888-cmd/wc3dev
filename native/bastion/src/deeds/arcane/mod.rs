@@ -5,12 +5,16 @@ mod book;
 mod lord;
 mod realm;
 #[cfg(test)]
+mod spire_tests;
+mod spires;
+#[cfg(test)]
 mod tests;
 mod weaver;
 use super::sky::{Force, force};
 use super::*;
 pub use book::*;
 pub use realm::*;
+pub use spires::*;
 
 /// Seconds a sign is remembered.
 const LIFE: f32 = 8.;
@@ -63,6 +67,8 @@ pub struct Realm {
     due: Vec<Due>,
     pub strips: Vec<Strip>,
     pub wards: Vec<Ward>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spires: Vec<Spire>,
     /// When each foe's frost thaws. Layers of embers and of the arbiter's seals, and until when.
     frost: BTreeMap<u32, u32>,
     embers: BTreeMap<u32, (u32, u32)>,
@@ -73,10 +79,14 @@ pub struct Realm {
 }
 impl Realm {
     pub fn fresh(&self) -> bool {
-        self.serial == 0 && self.mages.is_empty()
+        self.serial == 0 && self.mages.is_empty() && self.spires.is_empty()
     }
     fn idle(&self) -> bool {
-        self.mages.is_empty() && self.notes.is_empty() && self.shots.is_empty() && self.due.is_empty()
+        self.mages.is_empty()
+            && self.notes.is_empty()
+            && self.shots.is_empty()
+            && self.due.is_empty()
+            && self.spires.is_empty()
     }
 }
 /// What the picture needs of one of them at one step.
@@ -119,6 +129,7 @@ pub struct Stage {
     pub shots: Vec<Flown>,
     pub strips: Vec<Strip>,
     pub wards: Vec<Ward>,
+    pub spires: Vec<Spire>,
     /// Cards that lie face down and wait.
     pub traps: Vec<P>,
     /// Bodies a sign hangs on: x, height above the ground, z.
@@ -131,7 +142,11 @@ pub struct Stage {
 }
 impl Stage {
     pub fn quiet(&self) -> bool {
-        self.stances.is_empty() && self.notes.is_empty() && self.shots.is_empty() && self.strips.is_empty()
+        self.stances.is_empty()
+            && self.notes.is_empty()
+            && self.shots.is_empty()
+            && self.strips.is_empty()
+            && self.spires.is_empty()
     }
 }
 impl Mage {
@@ -201,6 +216,8 @@ impl State {
         out.traps.extend(w.due.iter().filter(|d| d.deed == Fate::TrapWait).map(|d| d.p));
         out.wards.clear();
         out.wards.extend(w.wards.iter().filter(|s| lit(s.p)));
+        out.spires.clear();
+        out.spires.extend(w.spires.iter().filter(|s| lit(s.p)).cloned());
         out.bodies.clear();
         out.frost.clear();
         out.seals.clear();
@@ -276,6 +293,7 @@ impl Sim {
         }
     }
     pub(super) fn step_court(&mut self, r: &Rules) {
+        self.raise_spires(r);
         if self.s.realm.idle() {
             return;
         }
@@ -294,6 +312,7 @@ impl Sim {
         crew.append(&mut self.s.realm.mages);
         self.s.realm.mages = crew;
         self.fade_ghosts(r);
+        self.step_spires(r);
         self.fly_arcane(r);
         self.run_due(r);
         self.burn(r);

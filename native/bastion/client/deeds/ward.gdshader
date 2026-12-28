@@ -7,6 +7,8 @@ uniform float clock;
 // Yaw, half width in radians, how far it stands.
 uniform vec3 life;
 uniform vec3 hue;
+// 1 at once, .32 for one that stands over a town for minutes.
+uniform float calmness=1.;
 uniform vec4 dents[8];
 varying vec3 own;
 void vertex(){own=VERTEX;}
@@ -32,7 +34,7 @@ void fragment(){
  float rim=life.y<3.2?exp(abs(turn-reach)*-22.)*.9:0.;
  float shimmer=swell(p*4.+vec3(0.,clock*.5,0.))*.5+.5;
  float calm=pow(graze,3.)*.32+line*.05*shimmer+exp(p.y*-26.)*.7*.55+rim;
- float power=(calm+struck*(line*1.5+.3))*side*smoothstep(0.,.02,p.y);
+ float power=(calm*calmness+struck*(line*1.5+.3))*side*smoothstep(0.,.02,p.y);
  ALBEDO=hue*power+vec3(.9)*struck*line*side*.7;
  ALPHA=min(power*.12,.4);
 }

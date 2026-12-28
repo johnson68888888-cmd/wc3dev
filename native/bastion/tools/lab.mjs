@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { createServer } from 'vite';
 import { FATHER, LAMENTS } from '../../../games/bastion3d/src/data/father.ts';
+import { COLONY } from '../../../games/bastion3d/src/data/horde-sites.ts';
 
 const root = 'games/bastion3d';
 const core = 'native/bastion/data/core/';
@@ -84,6 +85,7 @@ const SKIN = {
   守林人营地: 'warden-lodge',
   林间商站: 'forest-depot',
   鹿角祭石: 'antler-stone',
+  沉没王庭: 'court-palace',
   潮汐神殿: 'court-temple',
   海神圣泉: 'court-spring',
   深渊宝库: 'court-vault',
@@ -174,6 +176,11 @@ function moves(name) {
     ];
   return raid(name);
 }
+/** The buildings of the horde camp and whatever stands by itself (props.mjs), by name. */
+const CAMP = { 主巢: 'hive', 尸巢: 'nest', 嚎叫图腾: 'totem', 尸坑: 'pit', 骨刺塔: 'spike', 孵化池: 'pool' };
+for (const [id, c] of Object.entries(COLONY)) CAMP[c.name] = id;
+const { props } = JSON.parse(fs.readFileSync('native/bastion/out/data/props.json', 'utf8'));
+for (const [id, p] of Object.entries(props)) CAMP[p.name] = id;
 const TIER = { 要塞: ['指挥中心', 1], 堡垒: ['指挥中心', 2] };
 function exhibit(name) {
   const [base, level] = TIER[name] ?? [ALIAS[name] ?? name, undefined];
@@ -185,6 +192,7 @@ function exhibit(name) {
   if (k) out.unit = k;
   else if (b) Object.assign(out, { site: b }, level && { level });
   else if (land) out.land = [land[0], land[1].skin];
+  else if (CAMP[name]) out.colony = CAMP[name];
   else out.missing = true;
   if (list.length) out.moves = list;
   return out;
@@ -205,6 +213,12 @@ const zoned = (zones, items) =>
         .map((i) => i.name),
     ),
   );
+/** The fighters of a country, then what stands in it. */
+function country(models) {
+  const all = Object.values(models);
+  const names = (acts) => all.filter((m) => !m.actor === !acts).map((m) => m.name);
+  return [group('单位', names(true)), group('建筑与场景', names(false))];
+}
 const LIST = {
   human: parade.CAMPS_ON_PARADE.human.zones.map((z) =>
     group(
@@ -225,34 +239,8 @@ const LIST = {
     ),
     { name: '遗后的侍从', items: retinue() },
   ],
-  canyon: [
-    group(
-      '单位',
-      Object.values(canyon.CANYON_MODELS)
-        .filter((m) => m.actor)
-        .map((m) => m.name),
-    ),
-    group(
-      '建筑与场景',
-      Object.values(canyon.CANYON_MODELS)
-        .filter((m) => !m.actor)
-        .map((m) => m.name),
-    ),
-  ],
-  thornwood: [
-    group(
-      '单位',
-      Object.values(wood.THORNWOOD_MODELS)
-        .filter((m) => m.actor)
-        .map((m) => m.name),
-    ),
-    group(
-      '建筑与场景',
-      Object.values(wood.THORNWOOD_MODELS)
-        .filter((m) => !m.actor)
-        .map((m) => m.name),
-    ),
-  ],
+  canyon: country(canyon.CANYON_MODELS),
+  thornwood: country(wood.THORNWOOD_MODELS),
   tide: [
     group(
       '单位',

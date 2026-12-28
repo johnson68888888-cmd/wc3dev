@@ -13,7 +13,8 @@ impl Sim {
         }
         self.watch(r, i);
         let b = &self.s.sites[i];
-        if b.cool > self.s.step {
+        // The towers of the arcane court keep their own time (deeds/arcane/spires.rs).
+        if b.cool > self.s.step || r.arcane.tower(b.k).is_some() {
             return;
         }
         let tech = &self.s.seats[self.s.acting].tech;

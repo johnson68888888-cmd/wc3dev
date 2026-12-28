@@ -8,11 +8,13 @@ var visual:=Visual.new()
 var loot:=preload("res://gear/trophies.gd").new()
 var curses
 var halls:=preload("res://frontier/workshop.gd").new()
+var dens:=preload("res://frontier/dens.gd").new()
 var works:=preload("res://city/works.gd").new()
 var impacts:=preload("res://world/impacts.gd").new()
 var water:=preload("res://deeds/water.gd").new()
 var forge:=preload("res://deeds/forge.gd").new()
 var horde:=preload("res://deeds/horde.gd").new()
+var homes:=preload("res://colony/air.gd").new()
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
@@ -47,7 +49,7 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  sim=session
  folder=dir
  meshes=read_json("geometry")
- meshes.merge(read_json("colony").troops)
+ meshes.merge(read_json("director").troops)
  rules=catalog
  prepare_army(self)
  world_h=FileAccess.get_file_as_bytes(folder+"terrain.bin").to_float32_array()
@@ -70,6 +72,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  visual.prepare(self)
  add_child(works)
  works.prepare(self)
+ add_child(dens)
+ dens.prepare(self)
  add_child(impacts)
  impacts.prepare(self)
  add_child(water)
@@ -78,6 +82,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  forge.prepare(self)
  add_child(horde)
  horde.prepare(self)
+ add_child(homes)
+ homes.prepare(self)
  water.land()
  add_child(watch)
  watch.prepare(self)
@@ -236,6 +242,8 @@ func stand(p:Vector2,far:float,turned:float,leaned:=0.)->void:
  reach_for=-1.
  turning=false
 # Heavy blows and falling buildings move the camera a little, less the farther away they are.
+# Steps between the newest state and the moment shown.
+var rewind:=0.
 var quake:=0.
 var shaken:=0
 func jolt(p:Vector2,power:float)->void:
@@ -310,11 +318,13 @@ func present_part(k:int,part:String,buf:PackedFloat32Array)->void:
  upload(squads[part],buf)
 
 func animate(back:float)->void:
+ rewind=back
  signs.animate(back,get_process_delta_time())
  if quake>0. or cam.h_offset!=0.:sway()
  if curses:curses.present(current,back)
  field.flow(self,maxf(0.,current.step-back)*.05)
  halls.animate(maxf(0.,current.step-back)*.05)
+ dens.animate(maxf(0.,current.step-back)*.05)
  works.animate(maxf(0.,current.step-back)*.05,get_process_delta_time())
  impacts.animate(maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
@@ -331,6 +341,7 @@ func animate(back:float)->void:
 
 func load_land(meta)->void:
  works.clear()
+ dens.clear()
  impacts.clear()
  var tag:int=-1 if meta==null else int(meta.key)*8+int(meta.sky)*2+int(meta.fog)
  if tag==active_land:
@@ -348,6 +359,7 @@ func load_land(meta)->void:
  water.land()
  forge.land()
  horde.land()
+ homes.land()
  visual.height_field.set_image(Image.create_from_data(height_side+1,height_side+1,false,Image.FORMAT_RF,world_h.to_byte_array()))
  signs.ground_changed()
  floats.clear()
@@ -386,6 +398,7 @@ func tiny_map()->void:
 # Both detail levels and the finish of a building as it is laid out.
 func plan(k:int)->Array:
  var d:Dictionary=rules.buildings[k]
+ if d.model.begins_with("spire-"):return works.forms.whole(d.model)
  var part:Dictionary=works.forms.form("ballistaFull" if d.model=="ballista" else d.model,works.source_of(k))[0]
  return [part.near,part.far,part.skin,1.]
 

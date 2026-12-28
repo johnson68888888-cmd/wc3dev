@@ -215,6 +215,12 @@ impl Body {
 }
 impl Site {
     pub fn damage(&mut self, t: u32, amount: f32, out: &mut Events) {
+        let amount = if self.cover > t {
+            self.held += amount * crate::deeds::arcane::HOLDS;
+            amount * (1. - crate::deeds::arcane::HOLDS)
+        } else {
+            amount
+        };
         self.hit = t;
         out.hit(t, self.id, self.hp.min(amount), None);
         self.hp -= amount;

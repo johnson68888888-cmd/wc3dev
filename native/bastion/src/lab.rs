@@ -135,6 +135,9 @@ impl Sim {
                 subject = id;
             }
         }
+        if show.play != Play::Build && show.site.is_some_and(|k| self.spring(r, k)) {
+            self.company(r)
+        }
         self.lab = Some(Lab { show, subject, dummies: vec![], patients: vec![], from: self.s.step, ahead: true });
         self.muster(r);
         self.near.rebuild(&self.s.units);
@@ -197,6 +200,18 @@ impl Sim {
             (d.range * 0.7).clamp(8., 16.)
         })
     }
+    fn spring(&self, r: &Rules, k: usize) -> bool {
+        r.arcane.tower(Building::at(k)).is_some_and(|t| t.id == crate::deeds::arcane::Tower::Spring)
+    }
+    /// A spring shows what it does with a tower of frost and one of lightning on its ground.
+    fn company(&mut self, r: &Rules) {
+        use crate::deeds::arcane::Tower;
+        for (id, p) in [(Tower::Rime, P(-9., 0.)), (Tower::Storm, P(9.5, 0.5))] {
+            let k = r.arcane.plan(id).site;
+            let (seat, id, hp) = (self.s.acting, self.s.next(), r.buildings[k].hp);
+            self.s.sites.push(Site { seat, id, k, p, hp, ..Site::default() })
+        }
+    }
     fn muster(&mut self, r: &Rules) {
         let Some(mut lab) = self.lab.take() else { return };
         let old: Vec<u32> = lab.dummies.iter().map(|d| d.0).collect();
@@ -204,7 +219,8 @@ impl Sim {
         lab.dummies.clear();
         lab.patients.clear();
         let show = lab.show;
-        let armed = show.site.is_some_and(|k| r.buildings[Building::at(k)].damage > 0.) && show.play != Play::Build;
+        let armed = show.site.is_some_and(|k| r.buildings[Building::at(k)].damage > 0. || self.spring(r, k))
+            && show.play != Play::Build;
         let kin = show.unit.and_then(|k| r.legion.kin(UnitKind::at(k)));
         let calm = show.play == Play::Cast && kin.and_then(|k| k.moves.get(show.slot + 1)).is_some_and(|d| d.chore);
         if matches!(show.play, Play::Attack | Play::Cast) && !calm || armed {
@@ -277,6 +293,9 @@ impl Sim {
             }
         }
         let gone = !lab.dummies.is_empty() && !standing;
+        if show.site.is_some() && age % 9 == 4 {
+            self.try_dome(r, lab.subject)
+        }
         let found = self.s.units.iter().position(|u| u.id == lab.subject && u.alive());
         let Some(i) = found else {
             let built = show.site.is_some() && self.s.sites.iter().any(|b| b.id == lab.subject);

@@ -27,6 +27,11 @@ func run(host,path:String)->void:
  await frames()
  check(get_viewport().size==Vector2i(3840,2160) and game.Prefs.now.gfx=="ultra","4K ultra")
  var w=game.world
+ var pack:Dictionary=w.read_json("director")
+ check(not pack.works.is_empty() and not pack.troops.is_empty(),"director sites and troops")
+ check(pack.works.R01[0].mesh=="director-R01","independent mesh for the raid pit")
+ var buildings:Dictionary=w.read_json("colony")
+ check(buildings.has("B01") and buildings.has("R01") and not buildings.has("troops"),"separate camp models")
  var dens:Array=game.s.sites.filter(func(b):return b.k==Ids.site("hive"))
  check(dens.size()==1,"one visible hive")
  check(game.s.sites.filter(func(b):return b.k==Ids.site("nest")).size()==2,"two nests")

@@ -349,8 +349,13 @@ pub struct Survey {
     zones: Vec<(P, f32)>,
     saw: (f32, usize, f32, i32),
     funds: (i32, i32),
+    keep: P,
 }
 impl Survey {
+    /// Way a tower of the arcane court would face at `p`.
+    pub fn facing(&self, p: P) -> f32 {
+        crate::deeds::arcane::faced(self.keep, p)
+    }
     pub fn update(&mut self, g: &Sim, r: &Rules, lots: &Arc<Lots>, terrain: &Arc<[f32]>) {
         self.sketch.update(&g.s);
         self.board.clone_from(&g.board);
@@ -362,6 +367,7 @@ impl Survey {
         self.permits.extend((0..r.buildings.len()).map(|k| g.permit(r, Building::at(k))));
         self.zones = g.zones(r);
         self.saw = g.s.seats[g.s.acting].tech.design(r, MILL).saw;
+        self.keep = g.s.keep_of(g.s.acting);
         self.funds = (g.s.seats[g.s.acting].gold, g.s.seats[g.s.acting].wood)
     }
 }

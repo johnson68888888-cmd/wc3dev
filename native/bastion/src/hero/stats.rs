@@ -197,7 +197,7 @@ impl Sim {
         }
     }
     /// Health per second from resting at a friendly fire, or faster at a well or command centre. Heroes never rest.
-    fn shelter(&self, r: &Rules, u: &Body) -> f32 {
+    fn shelter_regen(&self, r: &Rules, u: &Body) -> f32 {
         let rest = &r.soldier.rest;
         if u.hero() || !self.s.teams.guided(u.seat) {
             return 0.;
@@ -220,7 +220,7 @@ impl Sim {
         u.max * share
     }
     pub fn rest(&self, r: &Rules, u: &Body) -> f32 {
-        let rate = self.shelter(r, u);
+        let rate = self.shelter_regen(r, u);
         let foes = self.s.teams.foes(u.seat);
         if rate > 0. && self.near.nearest(&self.s.units, u.pos, r.soldier.rest.calm, 0., foes).is_some() {
             return 0.;
@@ -230,7 +230,7 @@ impl Sim {
     // Casualties and garrison entries compact the units after the spatial index was used.
     // A dossier is built at this later boundary for just the selected representatives.
     pub(crate) fn rest_in_dossier(&self, r: &Rules, u: &Body) -> f32 {
-        let rate = self.shelter(r, u);
+        let rate = self.shelter_regen(r, u);
         let range = math::square(r.soldier.rest.calm);
         let foes = self.s.teams.foes(u.seat);
         if rate > 0.

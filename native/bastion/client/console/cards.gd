@@ -297,6 +297,7 @@ func fort_kind(k:int,d:Dictionary)->String:
  var key:String=d.uid.trim_prefix("core:")
  if key in ["wall","swall","gate"]:return "城墙"
  if key=="lordAltar":return "奇迹建筑"
+ if d.model.begins_with("spire-"):return "奥术塔"
  if d.damage>0:return "防御建筑"
  if not d.train.is_empty() or k in Ids.halls or k==Ids.site("altar"):return "军事建筑"
  return "经济建筑" if d.income[0]>0 or d.income[1]>0 or d.pop>0 or key in ["saw","warehouse"] else "辅助建筑"
@@ -354,8 +355,20 @@ func site_card(b:Dictionary)->void:
   facts.append(["林木",str(int(b.trees)),"",true,{"t":"林木","lines":["采伐范围内还能砍的树，半径 %s 米"%measure(d.saw[0])]}])
  if d.pop:facts.append(["人口","+%d"%d.pop,"",true,{"t":"人口","lines":["提高人口上限"]}])
  if d.has("sight"):facts.append(["视野",measure(d.sight),"",true,{"t":"视野","lines":["能看清的距离，米"]}])
+ if b.spire!=null:tower_facts(facts,core_key(base),b.spire)
  if k not in Ids.halls:ledger(facts,719. if row==1 else 686.)
  if b.seats>0:garrison(b)
+
+func core_key(d:Dictionary)->String:
+ return d.uid.trim_prefix("core:")
+
+# What a tower of the arcane court holds: who hands it spells, what a dome still bears, how full the high tower is.
+func tower_facts(facts:Array,key:String,told:Array)->void:
+ var help:={"t":"奥术接力","lines":["魔力源泉 24 米内的奥术塔互相接力"]}
+ if key=="arcane-well":facts.push_front(["接力","%d 座"%int(told[0]),"",true,help])
+ else:facts.push_front(["魔力源泉","已连接" if told[0]>0 else "未连接","",told[0]>0,help])
+ if key=="arcane-barrier":facts.push_front(["护盾",str(roundi(told[1])),"",true,{"t":"护盾","lines":["吸收满后碎裂，20 秒后重生"]}])
+ if key=="doom-obelisk":facts.push_front(["蓄能","%d%%"%floori(told[1]*100.),"",true,{"t":"蓄能","lines":["蓄满后召下群星"]}])
 
 func queue_row(b:Dictionary)->void:
  var wait:=0.

@@ -17,6 +17,8 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
             let up = sat((now - from) / 0.25).min(sat((until - now) / 0.3));
             let mut row = [0.; 8 + DENTS * 4];
             row[..7].copy_from_slice(&[w.p.0, y, w.p.1, w.r, w.yaw, w.half, up]);
+            // A tower's barrier stands over a town for minutes: faint, until something strikes it.
+            row[7] = if w.half > 3. { 1. } else { 0. };
             row[8..].as_chunks_mut::<4>().0.fill([0., 1., 0., 9.]);
             let mut k = 0;
             for n in stage.notes.iter().filter(|n| n.kind == Sign::Dent) {

@@ -16,6 +16,9 @@ node "$lab/exclusive.mjs" node "$lab/web.mjs" surface
 node native/bastion/tools/atlas.mjs
 node native/bastion/tools/art.mjs
 node experiments/godot-siege/colony.mjs
+node native/bastion/tools/colony.mjs
+node native/bastion/tools/spires.mjs
+node native/bastion/tools/props.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/works.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
 cargo test --release --locked --manifest-path native/bastion/Cargo.toml
@@ -29,7 +32,9 @@ Close-up meshes are reduced from the full model and never across a texture seam 
 Animation textures hold one half-float texel per vertex and pose, with the normal folded into the fourth channel. Run
 art.mjs after changing that format. The loot chest is repainted from its original by tools/chest.mjs.
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
-unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/barracks.mjs [U01 …]
+unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/colony.mjs [B01 …]
+writes the camp model table to colony.json. The director's sites and army use the separate director.json.
+The matching mesh prefixes prevent the two bakes from replacing one another. tools/barracks.mjs [U01 …]
 bakes only its bodies. tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
 coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
 desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras

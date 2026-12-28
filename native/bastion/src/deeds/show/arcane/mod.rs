@@ -15,7 +15,10 @@ mod night;
 mod pyre;
 mod rank;
 mod regalia;
+mod siege;
 mod snare;
+pub mod spires;
+mod starfall;
 mod turning;
 mod walls;
 mod weaver;
@@ -62,7 +65,7 @@ impl<'a> Mark<'a> {
             Link | Finger | Converge | Rifts | Dealt | CardBolt | Laid | Tossed | Traded | PeakBolts | Replay => {
                 (0, path.len(), 3)
             }
-            Ray | Hymn | Seal | Pounce | CardShot => (0, 3, 3),
+            Ray | Hymn | Seal | Pounce | CardShot | Breath | StormEye | Comet | Omen => (0, 3, 3),
             Fivefold => (1, 4, 3),
             Sprung => (0, path.len(), 4),
             _ => (0, 0, 3),
@@ -101,6 +104,7 @@ pub fn ahead(s: &Storm, p: P3, yaw: f32, f: f32, r: f32, up: f32) -> P3 {
 pub fn draw(s: &mut Storm, stage: &Stage, step: u32, r: &Court, lag: f32) {
     use Sign::*;
     worn::draw(s, stage, r, step, lag);
+    spires::draw(s, stage, r, lag);
     for note in &stage.notes {
         let a = (step as f32 - note.at as f32) * DT - lag;
         if a < 0. {
@@ -199,6 +203,23 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, r: &Court, lag: f32) {
             Dusk => dusk::dusk(s, n, a),
             Sunfall => dusk::sunfall(s, n, a),
             CardShot => dusk::cardshot(s, n, a),
+            CastT02 => spires::leaves(s, n, a, FIRE),
+            CastT03 => spires::leaves(s, n, a, THUNDER),
+            CastT04 => spires::leaves(s, n, a, FROST),
+            CastT05 | CastT07 => spires::leaves(s, n, a, ARCANE),
+            DomeUp => spires::leaves(s, n, a, WHITE),
+            Scar => spires::scar(s, n, a),
+            Breath => siege::breath(s, n, a),
+            StormEye => siege::stormeye(s, n, a),
+            SkyBolt => siege::skybolt(s, n, a),
+            Comet => siege::comet(s, n, a),
+            Glacier => siege::glacier(s, n, a),
+            Backlash => siege::backlash(s, n, a),
+            Swelling => starfall::swelling(s, n, a),
+            Upheaval => starfall::upheaval(s, n, a),
+            Omen => starfall::omen(s, n, a),
+            Doom => starfall::doom(s, n, a),
+            Cataclysm => starfall::cataclysm(s, n, a),
             _ => {}
         }
     }

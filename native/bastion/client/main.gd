@@ -325,6 +325,7 @@ func refresh(force:=false,packet:=false)->void:
    dialog=true
    hud.honour(s)
   world.works.update(s.sites)
+  world.dens.update(s.dens)
   if hud.placing>=0:controls.aim()
   hud.follow_lord()
   world.troops()

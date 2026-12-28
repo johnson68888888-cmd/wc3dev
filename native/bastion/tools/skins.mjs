@@ -58,7 +58,7 @@ const SHINE = {
   'canyon/magma-colossus': molten([1, -1.6, 0, 0], [0.045, 0.22, 0.16, 0.74], [1.55, 0.24, 0.022]),
 };
 /** Embers instead of violet stones (games/bastion3d/src/arcane/mage-view.ts, piece.ts). */
-const EMBERS = ['E02R', 'W03', 'W06'];
+const EMBERS = ['E02R', 'T02', 'W03', 'W06'];
 function shine(url, part) {
   const [folder, name] = url.split('/');
   const own = SHINE[part ? `${url}#${part}` : url];

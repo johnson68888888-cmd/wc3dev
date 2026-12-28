@@ -367,7 +367,8 @@ func shields(row:PackedFloat32Array)->void:
   d.scale=Vector3.ONE*row[j+3]
   var m:ShaderMaterial=d.material_override
   m.set_shader_parameter("life",Vector3(row[j+4],row[j+5],row[j+6]))
-  m.set_shader_parameter("hue",Vector3(.75,.5,1.9))
+  m.set_shader_parameter("hue",Vector3(.35,1.25,.95) if row[j+7]>0. else Vector3(.75,.5,1.9))
+  m.set_shader_parameter("calmness",.32 if row[j+7]>0. else 1.)
   var dents:=PackedVector4Array()
   for k in 8:dents.append(Vector4(row[j+8+k*4],row[j+9+k*4],row[j+10+k*4],row[j+11+k*4]))
   m.set_shader_parameter("dents",dents)

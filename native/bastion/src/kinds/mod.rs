@@ -227,7 +227,14 @@ kind!(Building,
 "core:R03",
 "core:R04",
 "core:S01",
-"core:S03"
+"core:S03",
+"core:arcane-well",
+"core:frost-obelisk",
+"core:storm-obelisk",
+"core:ember-obelisk",
+"core:arcane-lance",
+"core:arcane-barrier",
+"core:doom-obelisk"
 ],
 {
 CC:"core:cc",

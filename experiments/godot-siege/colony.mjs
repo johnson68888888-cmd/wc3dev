@@ -71,7 +71,7 @@ async function site(key) {
   const shade = Float32Array.from({ length: n }, (_, i) => (host ? 1 : color.getX(i)));
   const near = winding(g.index.array);
   const far = winding(fine(part, 3200));
-  const mesh = `colony-${key}`;
+  const mesh = `director-${key}`;
   const parts = [attribute(position), attribute(normal), attribute(tangent), attribute(uv), shade, near, far];
   if (!near.length || !far.length || parts.some((a) => !a.every(Number.isFinite))) throw Error(`Invalid mesh ${key}`);
   writeFileSync(`${dst + mesh}.bin`, Buffer.concat(parts.map((a) => Buffer.from(a.buffer))));
@@ -101,4 +101,4 @@ for (const key of ['S02', 'S04']) {
   }
   if (!skin(`legion/${key}`, key, dst)) throw Error(`Missing paint ${key}`);
 }
-writeFileSync(`${dst}colony.json`, JSON.stringify({ works, troops: geom }));
+writeFileSync(`${dst}director.json`, JSON.stringify({ works, troops: geom }));

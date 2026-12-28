@@ -232,7 +232,10 @@ func hold(k:int,from:Vector2,to:Vector2,vertical:bool,draft:=false)->void:
   var turned:bool=list[i+3]>0. and d.width!=d.depth
   var s:float=art[3]
   var y:float=world.elevation(p)+.02
-  if turned:body.append_array([0.,0.,s,p.x,0.,s,0.,y,-s,0.,0.,p.y])
+  if art[2]==null:
+   var a:float=world.sim.facing(p)
+   body.append_array([cos(a),0.,sin(a),p.x,0.,1.,0.,y,-sin(a),0.,cos(a),p.y])
+  elif turned:body.append_array([0.,0.,s,p.x,0.,s,0.,y,-s,0.,0.,p.y])
   else:body.append_array([s,0.,0.,p.x,0.,s,0.,y,0.,0.,s,p.y])
   body.append_array([list[i+2],0.,0.,0.])
   var size:=Vector2(d.depth,d.width) if turned else Vector2(d.width,d.depth)

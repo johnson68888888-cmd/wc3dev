@@ -184,6 +184,11 @@ pub struct Site {
     pub repair: Option<f32>,
     pub trees: Vec<usize>,
     pub produced: i32,
+    /// Until when a wall of light covers it, and what that has held back since it was last asked.
+    #[serde(default, skip_serializing_if = "crate::digest::none")]
+    pub cover: u32,
+    #[serde(default, skip_serializing_if = "crate::digest::nought")]
+    pub held: f32,
 }
 impl Site {
     pub fn ready(&self) -> bool {

@@ -416,7 +416,7 @@ impl Sim {
                 }
             }
             Fate::Nick => self.blast(r, by, p, size, dmg, force(0., 0.)),
-            Fate::Embers | Fate::Replay | Fate::Echo => {}
+            _ => self.tower_blow(r, d),
         }
     }
     /// A card laid face down waits for a step, stands up, and drags whoever is near to it on its chains.
