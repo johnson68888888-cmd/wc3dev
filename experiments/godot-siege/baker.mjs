@@ -150,7 +150,7 @@ function deform(part, j, mtx, worldMat) {
 // denormal, infinite or NaN, which a driver may rewrite). actor.gdshader unpacks it.
 const STEPS = 247;
 const SPAN = 30 * 1024;
-function foldNormal(v) {
+export function foldNormal(v) {
   const sum = Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) || 1;
   let x = v.x / sum;
   let y = v.y / sum;

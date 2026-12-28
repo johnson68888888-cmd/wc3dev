@@ -1,5 +1,4 @@
-//! Open the bundled engine and project regardless of the working directory. A copy of this program named after the model
-//! laboratory (测试地图) opens that instead of the menu.
+//! Open the bundled game, laboratory or skill shelf according to the launcher's filename.
 #![windows_subsystem = "windows"]
 use std::{
     env, io,
@@ -8,13 +7,20 @@ use std::{
 fn main() -> io::Result<ExitCode> {
     let exe = env::current_exe()?;
     let dir = exe.parent().unwrap().join("BastionGodot");
-    let lab = exe.file_stem().is_some_and(|n| n.to_string_lossy().contains("测试地图"));
+    let name = exe.file_stem().unwrap_or_default().to_string_lossy();
+    let extra: &[&str] = if name.contains("技能仓库") {
+        &["--", "lab", "skills"]
+    } else if name.contains("测试地图") {
+        &["--", "lab"]
+    } else {
+        &[]
+    };
     let status = Command::new(dir.join("engine.exe"))
         .current_dir(&dir)
         .arg("--path")
         .arg(&dir)
         .args(env::args_os().skip(1))
-        .args(if lab { &["--", "lab"][..] } else { &[] })
+        .args(extra)
         .status()?;
     Ok(if status.success() { ExitCode::SUCCESS } else { ExitCode::FAILURE })
 }

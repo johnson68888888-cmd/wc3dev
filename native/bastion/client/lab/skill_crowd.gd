@@ -1,0 +1,111 @@
+# Test unassigned casts in a native mass-attack snapshot, separately from the moving stage and the cost of simulation.
+extends "res://lab/qa.gd"
+const Book=preload("res://skills/book.gd")
+const Bank=preload("res://skills/library.gd")
+const PEAK=[.54,2.21,1.05,1.14,1.04,1.52,1.52]
+const KEYS=["pillar","tide","rain","storm","current","dash","ink"]
+const TIMES=185
+var bank
+var sink:FileAccess
+var view:RID
+var where:=Vector2(-45.,-2.)
+var units:=0
+
+func prepare_mass(host,path:String,frozen:bool)->bool:
+ game=host
+ folder=path
+ await settled()
+ game.lab.bare=true
+ game.lab.queue_redraw()
+ game.lab.skills.select("",false)
+ game.mode="loading"
+ if not await game.launch_world(game.mission("mass")):return false
+ game.enter()
+ game.world.muted=true
+ game.paused=true
+ game.world.silence()
+ if frozen and not await stage():return false
+ bank=Bank.new()
+ game.world.add_child(bank)
+ bank.prepare(game.world)
+ view=get_viewport().get_viewport_rid()
+ RenderingServer.viewport_set_measure_render_time(view,true)
+ return true
+
+func run(host,path:String)->void:
+ if not await prepare_mass(host,path,true):
+  push_error("Cannot start the mass practice battle")
+  host.shutdown(1)
+  return
+ sink=FileAccess.open(folder.path_join("crowd.csv"),FileAccess.WRITE)
+ sink.store_line("zoom,casts,pass,frame,interval_us,prepare_us,gpu_us,draws,triangles")
+ for zoom in [29.,64.]:
+  game.world.stand(where,zoom,.19,-.074)
+  game.world.camera_update()
+  game.refresh(true)
+  game.world.animate(0.)
+  for i in 13:
+   submit(7,i*.05)
+   await RenderingServer.frame_post_draw
+  for count in [0,1,7]:
+   submit(count,.22)
+   await get_tree().process_frame
+   await shot("z%d-%d"%[zoom,count])
+  for turn in 2:
+   for count in ([0,1,7] if turn==0 else [7,1,0]):
+    await measure(zoom,count,turn)
+ bank.begin()
+ bank.finish()
+ sink.close()
+ if bank.overflow or units<1000:
+  failures+=1
+  push_error("Check the mass scene and the effect cap")
+ print("CROWD units=",units," step=",game.s.step," saturated=",bank.overflow," failures=",failures)
+ game.shutdown(1 if failures else 0)
+
+func stage()->bool:
+ game.mode="loading"
+ # Freeze identical fighters, ground, shadows and impacts for every A/B pair.
+ var goal:=280
+ var wait_until:=Time.get_ticks_msec()+30000
+ while game.s.step<goal:
+  var reply:int=game.sim.receive()
+  if reply<0 or Time.get_ticks_msec()>wait_until:return false
+  if reply&2:game.sim.receipts()
+  if reply&1:game.refresh(false,true)
+  var left:int=goal-game.s.step-game.sim.outstanding()
+  if left>0:game.sim.schedule(mini(5,left))
+  await get_tree().process_frame
+ game.mode="battle"
+ game.refresh(true)
+ for k in game.sim.active_batches():units+=int(game.sim.batch(k).size()/16)
+ print("MASS units=",units," foes=",game.s.foes," step=",game.s.step)
+ return true
+
+func submit(count:int,t:float)->void:
+ bank.begin()
+ for i in count:
+  var id:=3 if count==1 else i
+  var key:String=KEYS[id]
+  var row:Dictionary=Book.ROWS[key]
+  var x:=0. if count==1 else -9.+6.*(i%4)
+  var z:=0. if count==1 else (-4.21 if i<4 else 3.94)
+  var p:=Vector3(where.x+x,0.,where.y+z)
+  var dest:Vector3=p+Vector3.RIGHT*row.range
+  bank.cast(key,p,dest,row.radius,PEAK[id]+t,937+id*37)
+ bank.finish()
+
+func measure(zoom:float,count:int,turn:int)->void:
+ var clock:=Time.get_ticks_usec()
+ for i in TIMES:
+  var start:=Time.get_ticks_usec()
+  submit(count,(i%61)/60.)
+  var cpu:=Time.get_ticks_usec()-start
+  await RenderingServer.frame_post_draw
+  var now:=Time.get_ticks_usec()
+  var gpu:=RenderingServer.viewport_get_measured_render_time_gpu(view)
+  var calls:=Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+  var triangles:=Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+  sink.store_line("%d,%d,%d,%d,%d,%d,%d,%d,%d"%[zoom,count,turn,i,now-clock,cpu,gpu*1000,calls,triangles])
+  clock=now
+ sink.flush()

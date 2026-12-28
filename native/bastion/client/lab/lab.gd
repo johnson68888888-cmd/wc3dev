@@ -1,144 +1,8 @@
-# The model laboratory: every leaf, model and move of the web lab in the same order. An exhibit is a real battle with one
-# fighter or building in it, so its motion, blows and effects are the ones of a match. What is still to be brought over
-# stays in the list, marked, and the counts at the top come from that list.
-extends "res://ui/parts.gd"
-const Scenery=preload("res://frontier/scenery.gd")
-const LEFT=176.
-const DOING=[["idle","待机"],["walk","移动"],["attack","普攻"],["hurt","受击"],["die","死亡"]]
-const MISSING=Color("#c9764f")
-var book:Array
-var catalog:Dictionary
-var leaf:=0
-var shelf:=0
-var item:=0
-var play:="idle"
-var slot:=0
-var level:=0
-var worn:=false
-var live:=false
-var night:=false
-var bare:=false
-var busy:=false
-var again:=false
-var stand
-var grab:=Vector2(-1,-1)
-var moved:=false
-
-func setup(host)->void:
- game=host
- root=host.folder
- catalog=host.catalog
- prepare_kit()
- book=JSON.parse_string(FileAccess.get_file_as_string("res://lab/catalog.json"))
-
-func seen()->Dictionary:
- return book[leaf].groups[shelf].items[item]
-
-func unit()->Dictionary:
- var d:=seen()
- return catalog.units.filter(func(u):return u.uid==d.unit)[0] if d.has("unit") else {}
-
-func site_plan()->Dictionary:
- return catalog.buildings.filter(func(b):return b.uid==seen().site)[0] if seen().has("site") else {}
-
-# What the core is asked to stage.
-func request()->Dictionary:
- var d:=seen()
- var out:={"mode":"lab","play":play if d.has("unit") or play=="build" else "idle","slot":slot,"level":level,"live":live,"night":night,"life":.22 if worn else 1.}
- for k in catalog.units.size() if d.has("unit") else 0:
-  if catalog.units[k].uid==d.unit:out.unit=k
- for k in catalog.buildings.size() if d.has("site") else 0:
-  if catalog.buildings[k].uid==d.site:out.site=k
- return out
-
-func choose(p:int,g:=0,i:=0)->void:
- leaf=p
- shelf=clampi(g,0,book[p].groups.size()-1)
- item=clampi(i,0,book[p].groups[shelf].items.size()-1)
- play="idle"
- slot=0
- level=int(seen().get("level",0))
- worn=false
- stage(true)
-
-# Quick clicks do not pile up: only the last wish is staged.
-func stage(frame_it:=false)->void:
- queue_redraw()
- if busy:
-  again=true
-  return
- busy=true
- # The battle clock would take the answer meant for this start.
- game.mode="loading"
- var ok:bool=await game.launch_world(request())
- busy=false
- if not ok:return
- if again:
-  again=false
-  stage(frame_it)
-  return
- game.enter()
- monument()
- if frame_it or play in ["attack","cast"]:look()
- queue_redraw()
-
-func monument()->void:
- if stand:
-  stand.queue_free()
-  stand=null
- if not seen().has("land"):return
- for map in catalog.maps:
-  if "core:"+str(map.id).trim_prefix("core:")!=seen().land[0]:continue
-  for row in map.layer.sites:
-   if row.skin!=seen().land[1]:continue
-   var d:Dictionary=row.duplicate()
-   d.x=0.
-   d.z=0.
-   stand=Scenery.new()
-   game.world.add_child(stand)
-   stand.stock(game.world,[d])
-   stand.figures[0].show()
-   stand.masts[0][0].show()
-   return
-
-func stature()->float:
- var d:=seen()
- if d.has("unit"):return unit().height*float(unit().scale[0])
- if d.has("site"):return site_plan().height
- return maxf(bounds().size.y,bounds().size.x*.62) if stand else 4.5
-
-func bounds()->AABB:
- var box:=AABB()
- for m:MeshInstance3D in stand.figures[0].find_children("*","MeshInstance3D",true,false):
-  if m.mesh:box=box.merge(stand.figures[0].global_transform.affine_inverse()*m.global_transform*m.get_aabb())
- return box
-
-# Blows are seen from the side, with the fighter and its targets in the picture.
-func look()->void:
- var h:=stature()
- var duel:=play in ["attack","cast"]
- var gap:=reach() if duel else 0.
- var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7 if duel else 0.)+(2. if seen().has("unit") else 4.5),4.,95.)
- var ahead:=gap*.45-h*.12
- # The greatest fill far more ground than they stand on.
- if duel and h>7.:
-  far=maxf(far,minf(h*4.2,60.))
-  ahead=maxf(ahead,8.)
- var w=game.world
- var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else Vector2.ZERO
- w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
- w.zoom=far
- w.camera_update()
-
-# How far away the targets stand.
-func reach()->float:
- var most:=0.
- for k in game.sim.active_batches():
-  var rows:PackedFloat32Array=game.sim.batch(k)
-  for i in range(0,rows.size(),16):most=maxf(most,Vector2(rows[i+3],rows[i+11]).length())
- return minf(most,40.)
+# Draw the shared laboratory and route its controls to the selected exhibit.
+extends "res://lab/exhibits.gd"
 
 func _process(_dt:float)->void:
+ if skills and skills.visible and not busy:skills.player.update(skills,self)
  if stand:stand.animate(game.world.current.get("step",0)*.05 if game.world.current else 0.)
  if not bare:queue_redraw()
 
@@ -171,6 +35,11 @@ func _draw()->void:
  begin()
  buttons.clear()
  tip=[]
+ if skills and skills.visible and not skills.warmed:
+  draw_rect(get_viewport_rect(),Color("#0b0909"))
+  tx("技能仓库",wide*.5,tall*.49,28,TITLE,title,true)
+  tx("准备光影与粒子",wide*.5,tall*.49+39.,14,DIM,body,true)
+  return
  if bare:return
  frame(Rect2(8,8,LEFT,tall_page()))
  var y:=30.
@@ -193,7 +62,11 @@ func _draw()->void:
   rtx("%d/%d"%[t[0]+t[2],t[1]+t[3]],LEFT-7,y+7.5,11,UP if t[0]+t[2]==t[1]+t[3] else MISSING,numbers)
   y+=28.
  y+=8.
- for words in ["数字：已移植 / 全部","橙色：还没有移植","拖动旋转，右键平移，滚轮缩放","←→ 换展品　空格 暂停","R 重播　H 隐藏界面"]:
+ var hints:=["数字：已移植 / 全部","橙色：还没有移植","拖动旋转，右键平移，滚轮缩放","←→ 换展品　空格 暂停","R 重播　H 隐藏界面"]
+ if seen().has("effect"):
+  hints[0]="拖动进度条定位，竖线标记触发"
+  hints[1]="逗号 / 句号　前一帧 / 后一帧"
+ for words in hints:
   tx(words,20,y,11,MISSING if words.begins_with("橙") else DIM)
   y+=17.
  var x:=LEFT+22.
@@ -215,6 +88,9 @@ func console(x:float,room:float)->void:
  var foot:=get_viewport_rect().size.y-34.
  var tools:=[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","重播",false],["night","夜晚",night],
   ["live","靶子会还手",live],["look","镜头归位",false],["bare","隐藏界面 H",false]]
+ if d.has("effect") and skills and skills.visible:
+  skills.player.controls(self,x,foot,room,tools)
+  return
  row(tools,x,foot,room)
  if d.has("missing"):
   tx(d.name+"：模型还没有移植到 Godot",x+2,foot-18.,14,MISSING)
@@ -269,6 +145,9 @@ func act(id:String)->void:
  elif id.begins_with("level"):
   level=int(id.trim_prefix("level"))
   stage()
+ if skills and skills.visible and skills.player.action(self,id):
+  queue_redraw()
+  return
  match id:
   "pause":game.set_pause(not game.paused)
   "slow":game.set_speed(1 if game.speed==0 else 0)
@@ -290,6 +169,9 @@ func act(id:String)->void:
 
 func step_item(by:int)->void:
  var i:=item+by
+ if seen().has("effect"):
+  choose(leaf,shelf,posmod(i,book[leaf].groups[shelf].items.size()))
+  return
  if i<0:
   if shelf>0:choose(leaf,shelf-1,999)
  elif i>=book[leaf].groups[shelf].items.size():
@@ -298,10 +180,14 @@ func step_item(by:int)->void:
 
 func handle(e:InputEvent)->void:
  var w=game.world
- var scale_by:=get_viewport_rect().size.y/float(get_window().size.y)
+ var casting:bool=skills!=null and skills.visible
  if e is InputEventMouseMotion:
   pointer=e.position*1.
+  if casting and skills.player.dragging and e.button_mask&MOUSE_BUTTON_MASK_LEFT:
+   skills.player.drag(self,e.position.x)
+   return
   if grab.x>=0.:
+   if skills and skills.adjust(e.relative,e.button_mask):return
    if e.button_mask&MOUSE_BUTTON_MASK_LEFT:
     w.bearing=wrapf(w.bearing-e.relative.x*.006,-PI,PI)
     w.tilt=clampf(w.tilt+e.relative.y*.004,-.62,.5)
@@ -311,20 +197,33 @@ func handle(e:InputEvent)->void:
  elif e is InputEventMouseButton:
   pointer=e.position
   if e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
-   if not e.pressed:grab=Vector2(-1,-1)
+   if not e.pressed:
+    grab=Vector2(-1,-1)
+    if casting:skills.player.dragging=false
    else:
     var id:=hit(e.position)
-    if id=="":grab=e.position
+    if id=="time" and casting:skills.player.drag(self,e.position.x)
+    elif id=="":grab=e.position
     elif e.button_index==MOUSE_BUTTON_LEFT:act(id)
   elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-   w.zoom=clampf(w.zoom*(.9 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.11),3.,150.)
+   var factor:=.9 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.11
+   if skills and skills.adjust(Vector2.ZERO,0,factor):return
+   w.zoom=clampf(w.zoom*factor,3.,150.)
    w.camera_update()
  elif e is InputEventKey and e.pressed and not e.echo:
+  if casting:
+   match e.keycode:
+    KEY_PERIOD:act("next")
+    KEY_COMMA:act("prev")
+    KEY_A:act("auto")
+    KEY_M:act("mute")
+    KEY_F:act("quiet")
   match e.keycode:
    KEY_LEFT:step_item(-1)
    KEY_RIGHT:step_item(1)
    KEY_SPACE:act("pause")
-   KEY_R:stage()
+   KEY_R:act("replay")
    KEY_H:act("bare")
+   KEY_C:act("studio")
    KEY_F11:game.get_window().mode=Window.MODE_WINDOWED if game.get_window().mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
    KEY_ESCAPE:game.close()
