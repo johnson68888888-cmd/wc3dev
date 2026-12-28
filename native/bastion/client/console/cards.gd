@@ -251,8 +251,10 @@ func group_card()->void:
 
 # The wheel turns the page of a large group. Input asks here before it zooms.
 func scroll(p:Vector2,dir:int)->bool:
- if game.s.count<2 or p.y<span.y-265.*bar_fit():return false
- var data_rows:=ceili(game.s.count/float(PER))
+ var halls=game.s.console.workshops
+ var total:=int(halls.total if halls!=null else game.s.count)
+ if total<2 or p.y<span.y-265.*bar_fit():return false
+ var data_rows:=ceili(total/float(PER))
  roll_row=clampi(roll_row+dir,0,maxi(0,data_rows-3))
  queue_redraw()
  return true
@@ -318,7 +320,9 @@ func site_card(b:Dictionary)->void:
  if b.repair:good.append(PLIGHTS.mending.slice(0,3)+[0,1])
  if b.burning:bad.append(PLIGHTS.fire.slice(0,3)+[0,-1])
  plight_row(good,bad)
- if b.busy:tx("研究中",495,832,12,WARM,title)
+ if b.follow!=null and not b.busy:
+  tx("集结点跟随单位",495,832,12,BLUE,title)
+ elif b.busy:tx("研究中",495,832,12,WARM,title)
  if b.winter:tx("凛冬升级  %d 秒"%ceili(b.winter/20.),495,832,12,BLUE,title)
  rule(817,646,0,236)
  if b.seats>0:rule(1068,646,0,236)

@@ -221,12 +221,16 @@ impl Sim {
             .map(|b| {
                 let d=b.spec(r,&s.seats[b.seat].tech);
                 let progress = 1. - b.left as f32 / b.time(d,r) as f32;
+                let fire=self.fire_left(r,b);
+                let tenths=|steps:u32|steps.saturating_mul(10).div_ceil(HZ) as f32*0.1;
+                let following=(b.seat==s.acting).then(||b.follower(&s.units,&self.near)).flatten();
                 let crew: Vec<_> = b.crew.iter().map(|u| json!([u.k, u.hp, u.max, u.score])).collect();
                 let train = b.queue.first().map_or(0., |k| b.trained as f32 / r.preset.build_ticks(r.units[*k].seconds) as f32);
-                json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
+                json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"marked":self.ui.wards.contains(&b.id),"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
-   "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
-   "queue":b.queue,"train":train,"repair":b.repair.is_some(),"aim":self.aimed(b),"open":self.ajar(b),"cool":b.cool.saturating_sub(s.step),"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
+   "burning":fire>0,"burnLeft":tenths(fire),"buildLeft":tenths(b.left),"upgradeLeft":tenths(b.winter.saturating_sub(s.step)),
+   "heat":(b.heat/r.build.ignite_heat).clamp(0.,1.),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
+   "queue":b.queue,"train":train,"repair":b.repair.is_some(),"aim":self.aimed(b),"open":self.ajar(b),"cool":b.cool.saturating_sub(s.step),"rally":if b.seat==s.acting {following.map(|u|u.pos).or(b.rally)}else{None},"follow":following.map(|u|u.id),"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
             })
             .collect();
         roster.clear();

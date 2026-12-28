@@ -124,7 +124,7 @@ impl Sim {
         let ratio =
             self.s.seats[self.s.acting].tech.max_hp(r, STONE) / self.s.seats[self.s.acting].tech.max_hp(r, WOOD);
         while n < stack.len()
-            && n < 400
+            && n < r.build.wall_run
             && self.s.seats[self.s.acting].gold >= c.gold
             && self.s.seats[self.s.acting].wood >= c.wood
         {

@@ -20,6 +20,8 @@ mod maneuvers;
 mod projects;
 #[path = "frontier/hire_tests.rs"]
 mod recruitment;
+#[path = "local/group_tests.rs"]
+mod building_orders;
 #[path = "city/repairs.rs"]
 mod repairs;
 #[path = "hero/traits.rs"]

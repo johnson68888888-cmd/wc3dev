@@ -1,8 +1,6 @@
 # What the player is told: the message log, the marks of what just happened, the night's title and the roving camera.
 # Everything is read off two neighbouring states, so it needs nothing from the rules.
 extends "res://tactics/company.gd"
-const REALMS={"canyon":["熔岩峡谷","焚山之主"],"grove":["荆棘古林","荆冠鹿王"],"court":["沉没王庭","深渊女帝"],
- "sky":["苍穹神庭","苍翼龙皇"],"arcane":["万象奥庭","万法之主"]}
 const SIDES=["北","东","南","西"]
 const HERALD_MS=5600
 const RENAMED={"locate":"focus"}
@@ -48,13 +46,6 @@ func alarm(p:Vector2,words:String)->void:
  if alarms.size()>6:alarms.pop_front()
  scout(words,"bad",p)
 
-func realm_rows()->Array:
- if state.trip==null:return []
- var key=state.trip.key
- if key is float:return game.catalog.maps[int(key)].layer.get("domains",[])
- for m in game.catalog.maps:
-  if m.id==str(key).trim_prefix("core:"):return m.layer.get("domains",[])
- return []
 
 func snapshot()->Dictionary:
  var forts:={}
@@ -314,10 +305,8 @@ func company_action(id:String)->bool:
    if game.s.orders.inspect!=null:game.controls.tracking(game.s.orders.inspect.pos)
    elif not site.is_empty():game.controls.tracking([site.x,site.z])
    elif game.s.count>0:game.controls.tracking(game.s.orders.center)
-  "mend_all":mend_all()
-  "repair":
-   if not site.is_empty():return super(id)
-   mend_all()
+  "mend_all":game.order({"op":"mend_all"})
+  "repair":game.order({"op":"repair"})
   _:
    if id.begins_with("aide"):set_deputy(int(id.right(1)))
    elif id.begins_with("recall"):
@@ -330,27 +319,3 @@ func company_action(id:String)->bool:
 
 func has_site(key:String)->bool:
  return state.sites.any(func(b):return b.own and b.k==Ids.site(key))
-
-func mend_all()->void:
- var bill:Array=game.s.console.bill
- if bill[0]==0:
-  say("当前所有建筑完好无损" if bill[3]==0 else "受损建筑都在修理中")
-  return
- var done:=0
- var gold:float=game.s.gold
- var wood:float=game.s.wood
- for b in game.s.sites:
-  if not b.own or b.progress<1. or b.hp>=b.max or b.repair:continue
-  var cost:=mend_cost(b)
-  if cost[0]>gold or cost[1]>wood:continue
-  gold-=cost[0]
-  wood-=cost[1]
-  done+=1
-  game.order({"op":"repair","site":int(b.id)})
- if done==0:say("修理资源不足","warn")
- else:say("开始修理 %d 处建筑"%done,"good")
-
-func mend_cost(b:Dictionary)->Array:
- var d:Dictionary=rules.studies.capital if b.k==Ids.site("cc") else rules.buildings[b.k]
- var part:float=(1.-b.hp/b.max)*rules.build.repairCost
- return [ceili(d.gold*part),ceili(d.wood*part)]

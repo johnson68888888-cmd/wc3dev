@@ -155,6 +155,7 @@ pub struct Build {
     pub queue: usize,
     pub refund: f32,
     pub cancel_refund: f32,
+    pub wall_run: usize,
     pub repair_cost: f32,
     pub repair_min: f32,
     pub repair_min_t: f32,

@@ -13,7 +13,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
             })
             .min_by_key(|b| (b.k != CC, !b.defensive(v.r), b.id))
         {
-            p.offer(120, Order::Repair { site: b.id })
+            p.offer(120, Order::Repair { site: b.id, all: false })
         }
     }
     if d.phase >= 2 {

@@ -4,6 +4,14 @@ use crate::math;
 use crate::space::footprint;
 use std::f32::consts::TAU;
 
+fn through(k: Building, tech: &Knowledge, c: &Climate) -> f32 {
+    match k {
+        Building::HOUSE if tech.level(Building::HOUSE) == 0 => c.through.house.dps,
+        WOOD => c.through.wall.dps,
+        _ => 0.,
+    }
+}
+
 fn ring(p: P, r: f32) -> impl Iterator<Item = usize> {
     let n = math::ceil(r) as i32;
     (-n..=n).flat_map(move |dz| {
@@ -123,6 +131,50 @@ impl Sim {
             }
         }
     }
+    /// Steps until the last burning cell goes out, assuming no further hits, repairs or spread.
+    /// An ignited building refreshes every cell until it stops taking fire damage.
+    pub(crate) fn fire_left(&self, r: &Rules, b: &Site) -> u32 {
+        let s = &self.s;
+        if s.land.flame.is_empty() {
+            return 0;
+        }
+        let c = &r.climate;
+        let tech = &s.seats[b.seat].tech;
+        let d = tech.design(r, b.k);
+        let cells = || footprint(b.p, d.dims(b.vertical));
+        if !cells().any(|i| s.land.flame.contains_key(&i)) {
+            return 0;
+        }
+        let dt = c.fire.tick;
+        let tick = ticks(dt).max(1);
+        let fuel = (c.fire.ground / dt) as u32;
+        let mut life = 0;
+        let mut refresh = 0;
+        for i in cells() {
+            let p = P::center(i);
+            let wells = s
+                .sites
+                .iter()
+                .filter(|w| w.k == WELL && w.ready() && w.p.dist2(p) <= math::square(c.well.r) && s.sees_site(r, w))
+                .count() as u32;
+            let loss = 1 + wells * u32::from(c.well.cut);
+            if let Some(f) = s.land.flame.get(&i) {
+                life = life.max(u32::from(f.fuel).div_ceil(loss))
+            }
+            refresh = refresh.max(fuel.div_ceil(loss))
+        }
+        if life > 1 && refresh > 1 && b.ready() && d.flammable > 0. {
+            let base = tech.max_hp(r, b.k) * r.build.ignite;
+            let early = math::ceil((b.hp - base).max(0.) / (dt * r.build.burn_dps * d.flammable)) as u32;
+            let tail = through(b.k, tech, c);
+            let late = if tail > 0. { math::ceil(b.hp.min(base) / (dt * tail)) as u32 } else { 0 };
+            let burning = early.saturating_add(late);
+            if burning > 0 {
+                life = life.max(burning.saturating_add(refresh))
+            }
+        }
+        life.saturating_mul(tick).saturating_sub(s.step % tick)
+    }
     fn heat_sites(&mut self, r: &Rules, wells: &[P]) {
         let c = &r.climate;
         let wx = self.s.weather(r);
@@ -134,11 +186,7 @@ impl Sim {
                 continue;
             }
             let base = self.s.seats[b.seat].tech.max_hp(r, b.k) * r.build.ignite;
-            let through = match b.k {
-                Building::HOUSE if self.s.seats[b.seat].tech.level(Building::HOUSE) == 0 => c.through.house.dps,
-                WOOD => c.through.wall.dps,
-                _ => 0.,
-            };
+            let through = through(b.k, &self.s.seats[b.seat].tech, c);
             if b.hp <= base && through == 0. {
                 b.heat = 0.;
                 continue;

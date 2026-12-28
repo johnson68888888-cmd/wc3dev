@@ -175,6 +175,7 @@ impl Sim {
                     && b.produced >= 0
                     && b.produced < 100_000_000
                     && b.rally.is_none_or(|p| s.inside(p))
+                    && b.rally_unit.is_none_or(|id| b.rally.is_some() && id>0 && id<=s.next_id)
                     && b.queue.iter().all(|k| r.buildings[b.k].train.contains(k))
                     && b.trees.iter().all(|i| *i < s.trees.len())
             })

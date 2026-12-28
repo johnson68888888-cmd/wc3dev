@@ -115,11 +115,13 @@ func console_bar()->void:
  personal_orders()
 
 func selection()->void:
+ var halls=state.console.workshops
  if state.count<2:
   active_kind=-1
-  roll_row=0
+  if halls==null or halls.total<2:roll_row=0
  if state.orders.inspect!=null:enemy_card(state.orders.inspect)
  elif state.count>1 and not state.console.parties.is_empty():group_card()
+ elif halls!=null and halls.total>1 and not site.is_empty():ward_card(halls)
  elif not site.is_empty():
   site_card(site)
   if int(site.k) in Ids.halls:hire_rows()

@@ -5,6 +5,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 pub struct Frontier {
     pub every: u32,
+    pub boons: Boons,
     pub r: f32,
     pub beacon_fire: FireMount,
     pub campfire: FireMount,
@@ -21,6 +22,33 @@ pub struct Frontier {
     pub camps: Camps,
     pub chiefs: [crate::kinds::UnitKind; 3],
     pub layer: LayerRule,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Boons {
+    pub canyon: f32,
+    pub grove: f32,
+    pub court: f32,
+    pub sky: f32,
+    pub arcane: f32,
+    pub march_share: f32,
+}
+impl Boons {
+    pub fn valid(&self) -> bool {
+        [self.canyon, self.court, self.sky, self.arcane, self.march_share].iter().all(|x| (0. ..=1.).contains(x))
+            && (0. ..=1000.).contains(&self.grove)
+    }
+    pub fn reward(&self, d: &Domain) -> Option<f32> {
+        let value = match d.id.as_str() {
+            "canyon" => self.canyon,
+            "grove" => self.grove,
+            "court" => self.court,
+            "sky" => self.sky,
+            "arcane" => self.arcane,
+            _ => return None,
+        };
+        Some(if d.march { value * self.march_share } else { value })
+    }
 }
 #[derive(Deserialize)]
 pub struct FireMount {
@@ -87,6 +115,7 @@ pub struct Domain {
     pub z: f32,
     pub r: f32,
     pub whole: bool,
+    pub march: bool,
     pub held: Vec<Round>,
     pub sites: Vec<usize>,
     pub camps: Vec<usize>,

@@ -25,7 +25,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         })
         .min_by_key(|b| (b.k != CC, !b.defensive(v.r), b.id))
     {
-        p.offer(if b.k == CC { 160 } else { 72 }, Order::Repair { site: b.id });
+        p.offer(if b.k == CC { 160 } else { 72 }, Order::Repair { site: b.id, all: false });
     }
     if v.draft(p) || v.owner.ai.control.as_ref().is_some_and(|d| d.graded && d.level < 3) {
         return;

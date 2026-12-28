@@ -102,6 +102,14 @@ A live lineup has one human. Teams share sight. Their treasuries, research, inve
   Both types of priest have a separate automatic healing switch on the selection bar.
 - Run the packaged client with `-- qa <folder> deputy` to check the controls, drag preview, erasing, acceptance
   and transitions between individual, hero and full delegation. This opens a standard campaign map.
+- Shift-click to add buildings. Tab changes the active kind. Train, rally and local upgrades apply to that kind.
+  Right-click a friendly soldier to keep the flags on it. New recruits use its current position. If it falls
+  they use the original point. Backspace refunds one order per active queue before it permits demolition.
+  Demolition and repair cover the whole selection. Repairs include connected walls and gates, pay the worst
+  damage first and skip work the city cannot afford. A city-wide repair returns control as soon as work ends.
+- Hover for construction and upgrade time, material, heat and remaining fire time. The estimate includes nearby
+  wells and fuel from the burning structure. A new fire, hit or repair can change it. The packaged check
+  `-- qa <folder> shops` exercises these controls and tips. Add `thread` for input through the worker.
 - Right-click a visible enemy building to focus it. Attack-move engages buildings and units on the way.
   Ranged fire resolves on contact. Area damage to buildings respects teams and each skill's effect flag.
 
@@ -164,7 +172,8 @@ Use `--quit-after 250000` or omit the frame limit. The player script in `client/
 The worker writes the actual accepted orders, speed changes and hashes to `campaign.json` in the QA directory.
 After the last arrivals and the king's defeat, sleepers no longer pin the advancing column. The final few can
 travel single file, and a blocked diagonal uses an open cardinal step. No living attacker is discounted for victory.
-Thirty-three landmark exteriors use the shared footprints, titles and capture rules. Hover for the local benefit.
+Thirty-three landmark exteriors use the shared footprints, titles and capture rules. Hover for the local benefit,
+the domain bonus and the camps and landmarks still needed. A march grants half the full bonus.
 Right-click a landmark with troops selected to reach it. Hold it against the horde. Guards defend their homes.
 Campaign maps include ordinary camps, wild animals and the three courts. Basic attacks use the shared stats.
 Paired gates require ownership of both arches. An owned arcane portal leads home.

@@ -128,7 +128,7 @@ func key(e:InputEventKey)->void:
  if not home.is_empty():
   var troops:Array=game.world.rules.buildings[home[0].k].train
   if nth<troops.size():
-   each(home,{"op":"train","k":int(troops[nth])})
+   game.order({"op":"train","k":int(troops[nth])})
    return
  if id.begins_with("skill"):
   if not ui.picked_hero():return
@@ -271,7 +271,7 @@ func process(e:InputEvent)->void:
   var erase:Vector2=w.ground(p)
   game.order({"op":"blueprint","draft":{"action":"remove","p":[erase.x,erase.y]}},aim)
   return
- if battle and ui.secondary(id,e):return
+ if battle and (ui.ward_click(id,e) or ui.secondary(id,e)):return
  if battle and e.button_index==MOUSE_BUTTON_RIGHT and (not ui.intent.is_empty() or ui.placing>=0 or ui.drag or ui.casting>=0 or ui.academy):
   cancel()
   return

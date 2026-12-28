@@ -51,6 +51,7 @@ func _ready()->void:
   if args.has("campaign"):script_path="res://qa/campaign.gd"
   if args.has("colony"):script_path="res://qa/colony.gd"
   if args.has("deputy"):script_path="res://qa/deputy.gd"
+  if args.has("shops"):script_path="res://qa/buildings.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
   if args.has("lab"):script_path="res://lab/qa.gd"

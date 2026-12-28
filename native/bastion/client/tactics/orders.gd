@@ -137,14 +137,6 @@ func alike()->Array:
 func trains(b:Dictionary)->bool:
  return b.progress>=1. and not game.world.rules.buildings[b.k].train.is_empty()
 
-# One order for each. A refusal is only heard when all of them refuse.
-func each(list:Array,cmd:Dictionary)->void:
- var tally:={"left":list.size(),"ok":false}
- for b in list:
-  var one:=cmd.duplicate()
-  one.site=int(b.id)
-  game.order_each(one,tally)
-
 func strategic(id:String)->bool:
  if id=="deputy":
   var show:bool=not ui.deputy_open
@@ -181,24 +173,13 @@ func strategic(id:String)->bool:
  if id=="inspect_center":
   if game.s.orders.inspect!=null:tracking(game.s.orders.inspect.pos)
   return true
- var c:=chosen()
- if c.size()>4 and (id in ["repair","upgrade","remove"] or id.begins_with("train")):
-  cancel()
-  var cmd:={"op":id}
-  if id.begins_with("train"):cmd={"op":"train","k":int(id.substr(5))}
-  var list:=alike()
-  if id in ["repair","remove"]:list=game.s.sites.filter(func(b):return c.find(int(b.id),3)>=0)
-  each(list,cmd)
-  return true
  return false
 
-# Backspace takes back the last fighter in each queue before it pulls anything down.
+# The worker checks all queues before permitting demolition.
 func undo_key()->void:
- var c:=chosen()
- var list:Array=game.s.sites.filter(func(b):return c.find(int(b.id),3)>=0 and not b.queue.is_empty())
- if list.is_empty():
-  if c[1]!=0:action("remove")
- else:each(list,{"op":"cancel"})
+ if chosen()[1]!=0:
+  cancel()
+  game.order({"op":"undo"})
 
 func deputy_key(all:bool)->void:
  if not ui.deputy_live():return
@@ -242,12 +223,14 @@ func aide_action(id:String)->void:
    game.order(command)
 
 # The marker shows at once. The simulation may still be busy with the last step.
-func go_to(p:Vector2,queued:=false,kind:="move")->void:
+func go_to(p:Vector2,queued:=false,kind:="move",friend:=0)->void:
  var c:=chosen()
  if c[0]==0:
   var list:=alike().filter(trains)
   if list.is_empty():return
-  each(list,{"op":"rally","p":[p.x,p.y]})
+  var cmd:={"op":"rally","p":[p.x,p.y]}
+  if friend>0:cmd.unit=friend
+  if not game.order(cmd):return
  elif not game.order({"op":"move","p":[p.x,p.y],"kind":kind,"queued":queued}):return
  game.world.signs.order(p,kind=="assault")
  resume()
@@ -281,8 +264,8 @@ func issue_at(p:Vector2,queued:bool)->void:
    resume()
    return
  var b:={}
+ var friend:=actor_at(p) if kind=="" and many==0 else 0
  if kind in ["","assault"]:
-  var friend:=actor_at(p) if kind=="" and many==0 else 0
   if friend>0:
    var at:Vector2=game.sim.whereabouts(friend)
    if at.is_finite():target=at
@@ -296,7 +279,7 @@ func issue_at(p:Vector2,queued:bool)->void:
  if i>=0 and many>0 and b.is_empty():
   var d:Dictionary=w.field.monuments.rows[i]
   target=Vector2(d.x,d.z)
- go_to(target,queued,"move" if kind.is_empty() else kind)
+ go_to(target,queued,"move" if kind.is_empty() else kind,friend)
 
 # Everybody on the player's side sees where to look.
 func call_out(p:Vector2)->void:

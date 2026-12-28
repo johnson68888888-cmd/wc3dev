@@ -13,13 +13,35 @@ pub(super) struct Placement {
     pub mark: u32,
     pub queued: bool,
 }
+impl Site {
+    // The marker and every new recruit sample the same target. Keep the point set by
+    // the click even when a tracked fighter has died or entered a tower.
+    pub(crate) fn follower<'a>(&self, units: &'a [Body], near: &crate::space::Nearby) -> Option<&'a Body> {
+        if let Some(id) = self.rally_unit {
+            let body = near
+                .index_of(&id)
+                .and_then(|&i| units.get(i))
+                .filter(|u| u.id == id)
+                .or_else(|| units.iter().find(|u| u.id == id));
+            return body.filter(|u| u.seat == self.seat && u.alive());
+        }
+        None
+    }
+}
 impl Sim {
-    pub fn rally(&mut self, r: &Rules, site: u32, p: P) -> Answer {
+    pub fn rally(&mut self, r: &Rules, site: u32, p: P, unit: Option<u32>) -> Answer {
         let i = self.site_index(site).ok_or("请先选择建筑")?;
         if !self.s.inside(p) || r.buildings[self.s.sites[i].k].train.is_empty() {
             return Err("请选择可以集结的位置");
         }
-        self.s.sites[i].rally = Some(self.approach(r, p).ok_or("无法到达")?);
+        if let Some(id) = unit
+            && !self.s.units.iter().any(|u| u.id == id && u.alive() && u.seat == self.s.acting)
+        {
+            return Err("请选择存活的己方单位");
+        }
+        let at = if unit.is_some() { p } else { self.approach(r, p).ok_or("无法到达")? };
+        self.s.sites[i].rally = Some(at);
+        self.s.sites[i].rally_unit = unit;
         Ok(())
     }
     pub fn order_point(&mut self, r: &Rules, p: P, kind: Intent, queued: bool, ids: Vec<u32>) -> Answer {

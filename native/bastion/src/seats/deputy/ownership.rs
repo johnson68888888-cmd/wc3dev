@@ -15,6 +15,8 @@ pub(super) struct Held {
     kind: Kind,
     pub(super) since: Option<u32>,
     grace: Option<u32>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    repair_only: bool,
 }
 impl Held {
     pub(super) fn scope(&self, orders: Orders) -> bool {
@@ -33,7 +35,12 @@ impl Held {
             || u.post != 0
             || s.tactics.active(u.id)
             || (u.hero() && s.seats[u.seat].kit.pending != 0);
-        Self { kind: if u.hero() { Kind::Hero } else { Kind::Troop }, since: (!busy).then_some(s.step), grace: None }
+        Self {
+            kind: if u.hero() { Kind::Hero } else { Kind::Troop },
+            since: (!busy).then_some(s.step),
+            grace: None,
+            repair_only: false,
+        }
     }
     fn site(s: &State, b: &Site) -> Self {
         let busy = !b.ready() || b.repair.is_some() || !b.queue.is_empty() || s.seats[b.seat].tech.busy(b.id);
@@ -41,6 +48,7 @@ impl Held {
             kind: if b.k == Building::HERO_ALTAR { Kind::Altar } else { Kind::Building },
             since: (!busy).then_some(s.step),
             grace: None,
+            repair_only: false,
         }
     }
     fn delay(&self, r: &Rules, delay: Delay) -> Option<u32> {
@@ -187,6 +195,9 @@ impl Sim {
         d.held.retain(|&key, h| {
             let site = matches!(h.kind, Kind::Building | Kind::Altar);
             let Some(now) = self.find_held(key, site) else { return false };
+            if h.repair_only {
+                return self.site_index(key).is_some_and(|i| self.s.sites[i].repair.is_some());
+            }
             if now.since.is_none() {
                 h.since = None
             } else if h.since.is_none() {
@@ -222,6 +233,16 @@ impl Sim {
         if a.ai.deputy.off() {
             return;
         }
+        if let Order::Repair { site, all: true } = *o {
+            if !a.ai.held(site)
+                && let Some(mut h) = self.find_held(site, true)
+                && h.scope(a.ai.deputy)
+            {
+                h.repair_only = true;
+                self.s.seats[self.s.acting].ai.control().held.insert(site, h);
+            }
+            return;
+        }
         if o.for_hero() && a.leader.id != 0 {
             self.borrow_target(a.leader.id, false, None)
         }
@@ -250,7 +271,7 @@ impl Order {
     pub(crate) fn destination(&self, g: &Sim) -> Option<u32> {
         match *self {
             Self::Train { site, .. }
-            | Self::Repair { site }
+            | Self::Repair { site, .. }
             | Self::Upgrade { site }
             | Self::Cancel { site, .. }
             | Self::Remove { site }

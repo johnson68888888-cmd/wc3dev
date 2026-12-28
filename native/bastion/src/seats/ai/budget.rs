@@ -160,7 +160,7 @@ impl Request {
             }
             Self::Ready(Order::Train { k, .. }) => Some(v.g.training_cost(r, *k)),
             Self::Ready(Order::Study { key, .. }) => v.owner.tech.price(r, *key).map(|(g, w, _)| (g, w)),
-            Self::Ready(Order::Repair { site }) => v.g.repair_quote(r, *site).ok(),
+            Self::Ready(Order::Repair { site, .. }) => v.g.repair_quote(r, *site).ok(),
             Self::Ready(Order::Buy { k }) => Some((r.stores.items[*k].gold, 0)),
             Self::Ready(Order::Barter { wood }) => {
                 let (_, payment) = Sim::barter_quote(r, v.income[if *wood { 2 } else { 3 }]);

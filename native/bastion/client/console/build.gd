@@ -1,5 +1,5 @@
 # The 4 × 4 card at the right: the building page with its tabs, a building's commands, the troops' orders.
-extends "res://console/cards.gd"
+extends "res://console/wards.gd"
 # Core keys only. A building from a mod joins the group of its kind.
 const GROUPS={"经济":["house","saw","well","dock","warehouse"],"军事":["barracks","altar","mercenaryCamp"],
  "防御":["wall","swall","tower","ballista","catapult","frost","gate"],"辅助":["shop","brazier"],"奇迹":["lordAltar"],"常用":[]}
@@ -64,7 +64,7 @@ func command_card()->void:
   site_ops(site,4)
  else:
   var n:=0
-  if site.progress>=1.:n=trade_card() if int(site.k) in [Ids.site("cc"),Ids.site("warehouse")] else hire_card()
+  if site.progress>=1. or state.console.workshops!=null and state.console.workshops.ready>0:n=trade_card() if int(site.k) in [Ids.site("cc"),Ids.site("warehouse")] else hire_card()
   site_ops(site,n)
 
 # ---- What can be built.
@@ -157,7 +157,7 @@ func has_ready(k:int)->bool:
  return state.sites.any(func(b):return b.own and b.k==k and b.progress>=1.)
 
 # What stands in the way, apart from money.
-func barrier(d:Dictionary,k:int,build:bool,revive:bool)->String:
+func barrier(d:Dictionary,k:int,build:bool)->String:
  if drafting and build:return ""
  for need in d.needs:
   if not has_ready(need):return "需要"+rules.buildings[need].name
@@ -167,20 +167,16 @@ func barrier(d:Dictionary,k:int,build:bool,revive:bool)->String:
    if not state.contracts.altar:return "先击败一名世界首领"
    if state.sites.any(func(b):return b.own and b.k==k):return "首领祭坛限建一座"
   return ""
- if site.busy:return "正在研究科技"
- if d.get("contract",false) and float(k) in state.contracts.capped:return "已达招募上限"
- if k in Ids.heroes:
-  if state.hero!=null and (not revive or state.leader.id>0):return "本局只能召唤一名英雄"
-  if state.sites.any(func(b):return b.own and b.k==Ids.site("altar") and not b.queue.is_empty()):return "正在召唤英雄"
- if site.queue.size()>=rules.build.queue:return "训练队列已满"
- return "人口不足" if state.pop[0]+d.pop>state.pop[1] else ""
+ var hall=state.console.workshops
+ if hall==null or hall.kind!=site.k:return "请选择招募建筑"
+ return hall.training.get(str(k),"")
 
 func command_icon(i:int,k:int,build:bool,key:="")->void:
  var d:Dictionary=rules.buildings[k] if build else rules.units[k]
  var id:=("build" if build else "train")+str(k)
  var revive:bool=not build and k in Ids.heroes and state.hero==k
  var cost:Dictionary=rules.champion.revive if revive else d
- var need:=barrier(d,k,build,revive)
+ var need:=barrier(d,k,build)
  var poor:bool=cost.gold>state.gold or cost.wood>state.wood
  # A building short of money can still be aimed, as on the web. Its price turns red.
  var live:=need=="" and (build or not poor)
@@ -190,6 +186,8 @@ func command_icon(i:int,k:int,build:bool,key:="")->void:
   var h:={"t":("复活" if revive else "")+d.name,"key":key,"cost":[cost.gold,cost.wood,d.seconds,0 if build else d.pop],"lines":plan_lines(k) if build else fighter_lines(k)}
   if need!="":h.need=[need]
   elif poor:h.need=["资源不足"]
+  if not build and state.console.workshops!=null and state.console.workshops.ready>1:
+   h.foot="已选 %d 座同类建筑，每座各招募一名，按可用资源和队列依次执行"%state.console.workshops.ready
   if build:h.foot="右键移出常用" if favorites.has(plan_key(k)) else "右键加入常用"
   help=[h]
  var box:=open_cell(i,id,help,live,on)
@@ -236,22 +234,27 @@ func trade_card()->int:
 func wall_upgrade(b:Dictionary)->Dictionary:
  if b.k==Ids.site("wall"):return {"t":"升级","cost":rules.studies.wall,"lines":["木栅栏改建为石墙，相连的整段逐段升级（价格按段计）"]}
  if b.k==Ids.site("swall"):return {"t":"改城门","cost":rules.studies.gate,"lines":["连续三段完好石墙改建为城门，选中间一段"]}
- if b.k==Ids.site("frost") and not b.tier and not b.winter:
+ if b.k==Ids.site("frost") and state.console.workshops!=null and state.console.workshops.frost:
   return {"t":"凛冬","cost":rules.designs[b.k][0],"lines":["永久升级本塔，命中减速 40%%，耗时 %d 秒"%rules.studies.winter],"need":"" if has_ready(Ids.site("altar")) else "需要英雄祭坛"}
  return {}
 
 func site_ops(b:Dictionary,from:=0)->void:
  var i:=from
- if b.progress<1.:
+ var halls=state.console.workshops
+ if b.progress<1. and (halls==null or halls.ready==0) and state.console.selectedBill[0]==0:
   order_cell(i,"remove","demolish",key_of("remove"),[{"t":"取消","key":key_of("remove"),"lines":["取消施工，返还 %d%% 造价"%roundi(rules.build.cancelRefund*100.)]}])
   return
- if b.hp<b.max:
-  var cost:=mend_cost(b)
-  var poor:bool=cost[0]>state.gold or cost[1]>state.wood
-  if b.repair:
-   order_cell(i,"repair","repair","",[{"t":"修理中","lines":["正在恢复生命"]}],false,true)
-   sweep(cell(i).grow(-1.),1.-b.hp/b.max)
-  else:order_cell(i,"repair","repair",key_of("repair"),[{"t":"修理","key":key_of("repair"),"cost":cost,"lines":["修复到满血"],"need":["资源不足"] if poor else []}],not poor)
+ var bill:Array=state.console.selectedBill
+ if bill[0]>0:
+  var need:=[]
+  if bill[4]==0:need=["修理资源不足"]
+  elif bill[1]>state.gold or bill[2]>state.wood:need=["只修理付得起的部分"]
+  order_cell(i,"repair","repair",key_of("repair"),[{"t":"修理","key":key_of("repair"),"cost":[bill[1],bill[2]],
+   "lines":["共 %d 处，含相连城墙。优先修理损伤最重的建筑。"%bill[0]],"need":need}],bill[4]>0)
+  i+=1
+ elif b.repair:
+  order_cell(i,"repair","repair","",[{"t":"修理中","lines":["正在恢复生命"]}],false,true)
+  sweep(cell(i).grow(-1.),1.-b.hp/b.max)
   i+=1
  var up:=wall_upgrade(b)
  if not up.is_empty():
@@ -264,7 +267,7 @@ func site_ops(b:Dictionary,from:=0)->void:
  if not b.crew.is_empty():
   order_cell(i,"unload","unload","",[{"t":"全部撤出","lines":["驻军离开这座建筑"]}])
   i+=1
- if b.k!=Ids.site("cc"):order_cell(i,"remove","demolish",key_of("remove"),[{"t":"拆除","key":key_of("remove"),"lines":["拆除建筑，返还 %d%% 造价"%roundi(rules.build.refund*100.)]}])
+ if halls!=null and halls.canRemove:order_cell(i,"remove","demolish",key_of("remove"),[{"t":"拆除","key":key_of("remove"),"lines":["拆除建筑，返还 %d%% 造价"%roundi(rules.build.refund*100.)]}])
 
 # ---- Orders.
 func order_button(i:int)->void:
@@ -338,6 +341,6 @@ func build_at(i:int)->int:
  return int(list[i]) if i<list.size() else -1
 
 func ask_build(k:int)->void:
- var need:=barrier(rules.buildings[k],k,true,false)
+ var need:=barrier(rules.buildings[k],k,true)
  if need=="":game.controls.action("build%d"%k)
  else:say(need,"warn")

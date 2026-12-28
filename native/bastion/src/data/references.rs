@@ -3,8 +3,21 @@ use super::*;
 use crate::model::ticks;
 impl Tables {
     pub(super) fn references(&self, r: &Rules) -> Result<(), String> {
+        if !r.frontier.boons.valid() {
+            return Err(format!("{} 领地祝福数值无效",self.get("rules","core:frontier")?.file));
+        }
+        for map in &r.maps {
+            let l=&map.layer;
+            if l.domains.iter().any(|d|r.frontier.boons.reward(d).is_none() || d.sites.iter().any(|&i|i>=l.sites.len())
+                || d.camps.iter().any(|&i|i>=l.camps.len())){
+                return Err(format!("{} 领地或地标引用无效",map.id));
+            }
+        }
         if !r.colony.valid(r) {
             return Err(format!("{} 尸潮势力参数无效", self.get("rules", "core:colony")?.file));
+        }
+        if !(1..=crate::model::SIDE.pow(2)).contains(&r.build.wall_run) || !(0.1..=10000.).contains(&r.build.ignite_heat) {
+            return Err(format!("{} 城墙连段或点燃热度越界", self.get("rules", "core:build")?.file));
         }
         if !(0.0..=1.).contains(&r.build.repair_min) || !(0.0..=1.).contains(&r.build.repair_cost) {
             return Err(format!("{} 修理比例无效", self.get("rules", "core:build")?.file));

@@ -170,6 +170,8 @@ pub struct Site {
     pub queue: Vec<UnitKind>,
     pub trained: u32,
     pub rally: Option<P>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rally_unit: Option<u32>,
     pub cool: u32,
     pub hit: u32,
     pub repair: Option<f32>,

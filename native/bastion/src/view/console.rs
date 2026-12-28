@@ -124,7 +124,14 @@ impl Sim {
                 };
                 let sites = d.sites.iter().filter(|&&i| free(i)).count();
                 let camp = |u: &Body| u.alive() && self.s.controls(u.seat) && u.pos.dist2(P(d.x, d.z)) < d.r * d.r;
-                json!([known, packs + sites == 0, self.s.units.iter().any(camp)])
+                json!([
+                    known,
+                    packs + sites == 0,
+                    self.s.units.iter().any(camp),
+                    packs,
+                    sites,
+                    r.frontier.boons.reward(d)
+                ])
             })
             .collect()
     }
@@ -145,22 +152,68 @@ impl Sim {
             self.s.units.iter().find(|u| u.k == KING && u.alive() && self.s.enemy(u.seat) && self.s.player_visible(u));
         king.map_or(Value::Null, |u| json!({"id":u.id,"k":u.k,"hp":u.hp,"max":u.max,"p":u.pos}))
     }
-    fn damage_bill(&self, r: &Rules) -> [i32; 4] {
-        let mut bill = [0; 4];
-        for b in self.s.sites.iter().filter(|b| b.seat == self.s.acting && b.ready()) {
-            bill[3] += i32::from(b.hp < b.max_hp(r, &self.s.seats[b.seat].tech));
-            if let Ok((g, w)) = self.repair_quote(r, b.id) {
-                bill = [bill[0] + 1, bill[1] + g, bill[2] + w, bill[3]]
+    fn damage_bill(&self, r: &Rules, selected: bool) -> [i32; 5] {
+        if selected && self.ui.wards.is_empty() {
+            return [0; 5];
+        }
+        let city = &self.s.seats[self.s.acting];
+        let mut bill = [0; 5];
+        let jobs = self.repairs(r, selected.then_some(&self.ui.wards));
+        for b in jobs {
+            if let Ok((gold, wood)) = self.repair_price(r, b) {
+                bill[0] += 1;
+                bill[1] += gold;
+                bill[2] += wood;
+                bill[4] += i32::from(city.gold >= gold && city.wood >= wood);
             }
         }
+        bill[3] = self
+            .s
+            .sites
+            .iter()
+            .filter(|b| {
+                b.seat == self.s.acting
+                    && b.ready()
+                    && (!selected || self.ui.wards.contains(&b.id))
+                    && b.hp < b.max_hp(r, &city.tech)
+            })
+            .count() as i32;
         bill
+    }
+    fn workshops(&self, r: &Rules) -> Value {
+        let Some(main) = self.s.sites.iter().find(|b| b.id == self.ui.site && b.seat == self.s.acting) else {
+            return Value::Null;
+        };
+        let selected =
+            || self.s.sites.iter().filter(|b| b.seat == self.s.acting && b.hp > 0. && self.ui.wards.contains(&b.id));
+        let same = selected().filter(|b| b.k == main.k && b.ready()).collect::<Vec<_>>();
+        let mut reasons = serde_json::Map::new();
+        let trains = &r.buildings[main.k].train;
+        if !trains.is_empty() && !same.is_empty() {
+            let pop = self.population(r);
+            for &k in trains {
+                let mut first = None;
+                if !same.iter().any(|b| match self.recruit_check(r, k, b, pop) {
+                    Ok(()) => true,
+                    Err(e) => {
+                        first.get_or_insert(e);
+                        false
+                    }
+                }) {
+                    reasons.insert(k.index().to_string(), json!(first));
+                }
+            }
+        }
+        let frost = same.iter().any(|b| b.k == Building::FROST && !b.deep && b.winter <= self.s.step);
+        json!({"kind":main.k,"total":selected().count(),"ready":same.len(),"frost":frost,"canRemove":selected().any(|b|b.k!=CC),
+            "training":reasons,"follow":same.iter().filter(|b|b.follower(&self.s.units,&self.near).is_some()).count()})
     }
     pub(super) fn console(&self, r: &Rules, m: &Muster) -> Value {
         let s = &self.s;
         let next = (!s.waves.is_empty() && !r.final_wave(s.phase().number))
             .then(|| self.wave_size(r, 0, s.phase().number + 1));
         json!({"parties":self.parties(r,m),"wind":self.weather(r),"realms":self.realms(r),"packs":self.packs(r),
-            "bill":self.damage_bill(r),"coming":next,"king":self.king()})
+            "workshops":self.workshops(r),"bill":self.damage_bill(r,false),"selectedBill":self.damage_bill(r,true),"coming":next,"king":self.king()})
     }
 }
 #[cfg(test)]

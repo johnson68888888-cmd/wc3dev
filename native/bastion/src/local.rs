@@ -1,7 +1,9 @@
 //! Local-only input. A mouse press reads one immutable frame and never the simulation world.
 //! The worker receives the same read-only selection for building the HUD and the local save section.
+mod buildings;
 mod prepare;
 use crate::{game::Sim, model::*, probe::Capsule, research::Answer, tactics::Window};
+use buildings::Group;
 use glam::Vec3;
 pub(crate) use prepare::{Action, prepare};
 use serde::{Deserialize, Serialize};
@@ -34,6 +36,10 @@ enum Gesture {
     },
     Filter {
         k: UnitKind,
+    },
+    Ward {
+        id: u32,
+        mode: buildings::Pick,
     },
     Clear,
     /// The next kind of a mixed selection opens its card.
@@ -142,6 +148,7 @@ impl Selection {
         use Gesture::*;
         match g {
             Select { lo, hi, add } => self.select(r, actors, sites, lo, hi, add),
+            Ward { id, mode } => self.ward(sites, id, mode)?,
             Filter { k } => {
                 if k.index() >= r.units.len() {
                     return Err("无效兵种");

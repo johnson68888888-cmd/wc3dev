@@ -1,4 +1,5 @@
 //! Site construction, repairs, recruitment, logging and shared resource accounting.
+mod damage;
 use crate::math;
 use crate::{game::Sim, model::*};
 impl Sim {
@@ -164,7 +165,9 @@ impl Sim {
     }
     pub fn repair_quote(&self, r: &Rules, site: u32) -> Result<(i32, i32), &'static str> {
         let i = self.site_index(site).ok_or("未选中建筑")?;
-        let b = &self.s.sites[i];
+        self.repair_price(r, &self.s.sites[i])
+    }
+    pub(crate) fn repair_price(&self, r: &Rules, b: &Site) -> Result<(i32, i32), &'static str> {
         let tech = &self.s.seats[b.seat].tech;
         let hp = b.max_hp(r, tech);
         let missing = 1. - b.hp / hp;
@@ -176,11 +179,8 @@ impl Sim {
             (wall.gold, wall.wood, (hp - b.hp) / wall.hp)
         } else {
             let base = &r.buildings[b.k];
-            let mut cost = if b.k == CC {
-                (r.studies.capital.gold, r.studies.capital.wood)
-            } else {
-                (base.gold, base.wood)
-            };
+            let mut cost =
+                if b.k == CC { (r.studies.capital.gold, r.studies.capital.wood) } else { (base.gold, base.wood) };
             let level = if b.deep && b.k == Building::FROST { 1 } else { tech.level(b.k) };
             for step in r.designs[b.k].iter().take(level) {
                 cost.0 += step.gold;
@@ -251,7 +251,7 @@ impl Sim {
             else {
                 continue;
             };
-            let goal = b.rally.or_else(|| {
+            let goal = b.follower(&self.s.units, &self.near).map(|u| u.pos).or(b.rally).or_else(|| {
                 let spread = (b.produced % 5 - 2) as f32 * r.build.rally_spread / 4.;
                 let ahead = r.build.rally_ahead;
                 if combined {
