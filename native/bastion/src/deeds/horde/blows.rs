@@ -171,9 +171,9 @@ impl Sim {
             let me = &mut self.s.units[i];
             me.hp = (me.hp + (drunk * e.drain).clamp(0., e.most)).min(me.max)
         }
-        let wall = e.wall.unwrap_or(e.amount * r.legion.siege);
+        let wall = e.wall.map_or(e.amount * share * rage * r.legion.siege, |wall| wall * share * rage);
         if wall > 0. {
-            self.batter(r, m, by, p, e, wall * share * rage, ahead, armed)
+            self.batter(r, m, by, p, e, wall, ahead, armed)
         }
     }
     #[allow(clippy::too_many_arguments)]
