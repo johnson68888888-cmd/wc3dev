@@ -223,6 +223,9 @@ impl State {
         if r.legion.kin(u.k).is_some() {
             return self.raid_pose(r, u);
         }
+        if r.doom.servitor(u.k).is_some() {
+            return self.servant_pose(r, u);
+        }
         let m = self.house.performers.iter().find(|m| m.id == u.id)?;
         let d = r.tide.fighter(u.k)?.deed(m.act?);
         let at = |t: f32| d.base + (d.frames - 1.) * (t / d.seconds).clamp(0., 1.);
@@ -475,7 +478,7 @@ impl Sim {
             if !water {
                 let u = &mut self.s.units[i];
                 let turn = u.pos.aim(m.aim) - u.yaw;
-                u.yaw += math::sin(turn).atan2(math::cos(turn)) * (DT * 7.).min(1.)
+                u.yaw += math::atan2(math::sin(turn), math::cos(turn)) * (DT * 7.).min(1.)
             }
         }
         self.s.units[i].prev = self.s.units[i].pos;

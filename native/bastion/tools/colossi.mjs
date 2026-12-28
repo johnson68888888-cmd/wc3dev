@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { finger } from '../../../experiments/godot-siege/attachment.mjs';
 import { emit, fine, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { SERVANTS, servant } from './retinue.mjs';
 import { skin } from './skins.mjs';
 
 /** The rows say which poses a clip has (tools/calamity.mjs). Some replay the poses of another one. */
@@ -141,6 +142,7 @@ async function hammer(dst) {
 }
 export async function colossi(actors, dst) {
   for (const row of actors) await lord(row, dst);
+  for (const id of SERVANTS) await servant(id, dst);
   const hand = (await getModel('calamity/K24')).parts[0];
   for (let i = 0; i < 4; i++) emit(`bone${i}`, finger(hand, i), null, 0);
   await props(dst);

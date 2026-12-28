@@ -91,6 +91,12 @@ pub enum Fate {
     Stands,
     Rains,
     Shadow,
+    /// The warlock's bolt and star, the guard's crescent, what the executioner hooks and how it ends.
+    Bolt,
+    Star,
+    Moon,
+    Hooks,
+    Hooked,
 }
 #[derive(Clone, Deserialize)]
 pub struct Book {
@@ -98,4 +104,6 @@ pub struct Book {
     pub sounds: Vec<String>,
     /// How many times further than their size the slighter forms reach.
     pub wide: f32,
+    /// Those who serve the widow, in the order of their coffins.
+    pub servants: Vec<super::retinue::Servitor>,
 }

@@ -41,7 +41,8 @@ impl View {
             return;
         }
         let d = &r.units[u.k];
-        if crate::war::lord(u.k) {
+        // A coffin is drawn with its lid by the shows (deeds/show/doom/widow.rs).
+        if crate::war::lord(u.k) || u.k == UnitKind::COFFIN {
             if u.alive() {
                 self.dots.extend_from_slice(&[pos.0, pos.1, u.seat.0 as f32])
             }
@@ -57,8 +58,9 @@ impl View {
         let elapsed = (tick - u.swing) as f32 * DT;
         // The frame of this step, and the frames since the last one: the client draws the moments between.
         let (pose, pace) = if !u.alive() {
-            let t = u.age as f32 * DT / 1.1;
-            (40. + t.min(1.) * 19., if t < 1. { 19. * DT / 1.1 } else { 0. })
+            let over = r.doom.servitor(u.k).map_or(1.1, |(_, s)| s.fall);
+            let t = u.age as f32 * DT / over;
+            (40. + t.min(1.) * 19., if t < 1. { 19. * DT / over } else { 0. })
         } else if u.hero()
             && let Some(slot) = g.hero_pose(r, u.seat)
         {
@@ -77,7 +79,7 @@ impl View {
             (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
         };
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
-        let (lift, before) = g.s.raid_lift(r, u).unwrap_or_default();
+        let (lift, before) = g.s.raid_lift(r, u).or_else(|| g.s.servant_lift(r, u)).unwrap_or_default();
         let y = base + perch + lift - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
         let status = u.status(&g.s) as u8;
@@ -98,7 +100,8 @@ impl View {
             pose,
             u.prev.0 - pos.0,
             u.prev.1 - pos.1,
-            hit + 2. * status as f32 + 512. * ((pace.abs() * 16.).round().min(63.) + if pace < 0. { 64. } else { 0. }),
+            hit + 2. * status as f32
+                + 512. * (math::round(pace.abs() * 16.).min(63.) + if pace < 0. { 64. } else { 0. }),
         ]);
         if let Some(b) = self.scene.stage.stances.iter_mut().find(|b| b.id == u.id) {
             b.row.copy_from_slice(&row[row.len() - 16..])

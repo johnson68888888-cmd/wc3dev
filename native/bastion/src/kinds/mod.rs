@@ -154,7 +154,11 @@ kind!(UnitKind,
 "core:hire-star-archon",
 "core:hire-thunder-arbiter",
 "core:hire-time-weaver",
-"core:hire-arcane-lord"
+"core:hire-arcane-lord",
+"core:blood-guard",
+"core:blood-warlock",
+"core:blood-headsman",
+"core:blood-coffin"
 ],
 {
 RANGER:"core:ranger-unit",
@@ -183,6 +187,7 @@ JAWS:"core:M33",
 COLOSSUS:"core:R01",
 GOD:"core:N02",
 ANCESTOR:"core:V13",
+COFFIN:"core:blood-coffin",
 HAMMER:"core:hammer-guard"
 });
 kind!(Building,

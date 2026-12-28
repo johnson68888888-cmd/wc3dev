@@ -10,6 +10,7 @@ mod kit;
 mod matriarch;
 mod night;
 mod ossuary;
+mod retinue;
 mod widow;
 use super::super::doom::{Omen, Sign, Stage, Stance, burrow, siphon, spit, sweep};
 use super::ink::rod;
@@ -201,9 +202,14 @@ fn shake(kind: Sign) -> f32 {
         Crush => 0.05,
         Unfurl => 0.16,
         Encore => 0.15,
+        Mow => 0.014,
+        Moon => 0.012,
+        Harvest => 0.04,
         _ => 0.,
     }
 }
+/// Metres of the world in one of the widow's, in which her servants are told.
+const OWN: f32 = 0.32;
 /// Draws the stage as it was `lag` seconds before its step.
 pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
     use Sign::*;
@@ -268,6 +274,12 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
                 Shower => widow::showers(s, n, a),
                 Coffin => widow::coffin(s, n, a),
                 Splinters => widow::splinters(s, n, a),
+                Lunge => retinue::lunge(s, n, a),
+                Bolt => retinue::bolt(s, n, a),
+                Mow => retinue::mow(s, n, a),
+                Moon => retinue::moon(s, n, a),
+                Starfall => retinue::starfall(s, n, a),
+                Harvest => retinue::harvested(s, n, a),
                 Bats => widow::bats(s, n, a),
                 Bud => widow::bud(s, n, a),
                 Unfurl => widow::unfurl(s, n, a),
@@ -287,6 +299,9 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
     for c in &stage.coffins {
         let k = c.k;
         through(s, k, |s| widow::stands(s, c.p.0 / k, c.p.1 / k, c.yaw, (step as f32 - c.at as f32) * DT - lag))
+    }
+    for m in &stage.servants {
+        through(s, OWN, |s| retinue::attend(s, m, OWN, lag))
     }
     for b in &stage.stances {
         if let Some(rig) = rigs.get(&(UnitKind::LORDS[b.form].index() as u16)) {

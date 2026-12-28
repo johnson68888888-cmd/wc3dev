@@ -174,6 +174,10 @@ impl Sim {
                 let far = w.range.unwrap_or(m.range);
                 return if far < 4.6 { far * 0.8 } else { (far * 0.72).max(w.near + 0.8) };
             }
+            if let Some((_, s)) = r.doom.servitor(k) {
+                let k = r.war.forms[war::VIGIL].scale;
+                return k * if show.play == Play::Cast { s.from * 0.7 } else { s.reach * 0.7 };
+            }
             if let Some(f) = r.tide.fighter(k).filter(|f| show.play != Play::Cast && f.blow.range < 4.) {
                 return f.blow.range * 0.85;
             }
@@ -230,7 +234,7 @@ impl Sim {
                 self.s.spawn(
                     r,
                     self.s.acting,
-                    UnitKind::WALKERS[0],
+                    UnitKind::WALKER,
                     HOME.offset(x * if far { 2.4 } else { 1. }, z * if far { 2.4 } else { 1. }),
                     false,
                 );
@@ -293,6 +297,10 @@ impl Sim {
             self.lab = Some(lab);
             let _ = self.exhibit(r, show);
             return self.rehearse(r);
+        }
+        if r.doom.servitor(self.s.units[i].k).is_some() {
+            // Its first step comes before anybody attends to it (deeds/doom/retinue.rs).
+            self.s.units[i].cool = t + 3
         }
         let hero = self.s.units[i].hero();
         let lord = self.s.war.actors.iter().position(|a| a.id == lab.subject && a.clip != war::DEATH);
@@ -371,8 +379,10 @@ impl Sim {
         for a in &mut self.s.wilderness {
             a.rehearse(t, (show.play == Play::Cast).then_some(show.slot))
         }
-        let gone = gone || show.play == Play::Cast && self.s.band.rested(lab.subject, t);
-        if gone && r.legion.kin(self.s.units[i].k).is_some() {
+        let rested = self.s.band.rested(lab.subject, t) || self.s.doom.rested(lab.subject);
+        let gone = gone || show.play == Play::Cast && rested;
+        let k = self.s.units[i].k;
+        if gone && (r.legion.kin(k).is_some() || r.doom.servitor(k).is_some()) {
             let u = &mut self.s.units[i];
             (u.pos, u.prev, u.yaw) = (HOME, HOME, 0.)
         }

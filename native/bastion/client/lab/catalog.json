@@ -1364,6 +1364,53 @@
       ]
      }
     ]
+   },
+   {
+    "name": "遗后的侍从",
+    "items": [
+     {
+      "name": "血剑近卫",
+      "unit": "core:blood-guard",
+      "moves": [
+       {
+        "name": "突刺",
+        "slot": -1
+       },
+       {
+        "name": "血月三斩",
+        "slot": 0
+       }
+      ]
+     },
+     {
+      "name": "血术士",
+      "unit": "core:blood-warlock",
+      "moves": [
+       {
+        "name": "血矢",
+        "slot": -1
+       },
+       {
+        "name": "血星坠",
+        "slot": 0
+       }
+      ]
+     },
+     {
+      "name": "血镰行刑官",
+      "unit": "core:blood-headsman",
+      "moves": [
+       {
+        "name": "横刈",
+        "slot": -1
+       },
+       {
+        "name": "血镰收割",
+        "slot": 0
+       }
+      ]
+     }
+    ]
    }
   ]
  },

@@ -10,6 +10,7 @@ pub mod god;
 mod matriarch;
 mod ossuary;
 mod prey;
+pub mod retinue;
 #[cfg(test)]
 mod tests;
 mod widow;
@@ -183,6 +184,7 @@ pub struct Doom {
     /// Marks of the widow's pact, and her coffins.
     pub pacts: Tally,
     pub coffins: Vec<Coffin>,
+    pub servants: Vec<retinue::Servant>,
     /// Whom each blow that runs along a strip has met: when it began, its number, their numbers.
     runs: Vec<(u32, u32, Vec<u32>)>,
     serial: u32,
@@ -237,10 +239,11 @@ pub struct Stage {
     pub omens: Vec<Omen>,
     pub stances: Vec<Stance>,
     pub coffins: Vec<Coffin>,
+    pub servants: Vec<retinue::Attendant>,
 }
 impl Stage {
     pub fn quiet(&self) -> bool {
-        self.omens.is_empty() && self.stances.is_empty() && self.coffins.is_empty()
+        self.omens.is_empty() && self.stances.is_empty() && self.coffins.is_empty() && self.servants.is_empty()
     }
 }
 /// One of them during one step of a move: `was` and `t` are seconds of the clip.
@@ -357,6 +360,7 @@ impl State {
         out.stances.clear();
         out.coffins.clear();
         out.coffins.extend(self.doom.coffins.iter().filter(|c| lit(c.p)));
+        self.attendants(r, &mut out.servants);
         out.tolled.clear();
         for (id, &(n, at)) in &self.doom.tolls {
             let age = self.seconds(at);
@@ -471,7 +475,8 @@ impl Sim {
         self.gait(r);
         self.s.doom.tolls.retain(|_, t| now <= t.1 + ticks(toll::LASTS));
         self.s.doom.pacts.retain(|_, t| now <= t.1 + ticks(pact::LASTS));
-        self.coffins();
+        self.attend(r);
+        self.coffins(r);
         if self.s.doom.omens.is_empty() && self.s.doom.due.is_empty() {
             return;
         }
@@ -647,6 +652,7 @@ impl Sim {
             Fate::Crack | Fate::Heap | Fate::Shuts | Fate::Bursts | Fate::Tolls => ossuary::befall(self, r, d),
             Fate::Lands | Fate::Cut | Fate::Stands | Fate::Rains | Fate::Shadow => god::befall(self, r, d),
             Fate::Bite | Fate::Pours | Fate::Breaks => widow::befall(self, r, d),
+            Fate::Bolt | Fate::Star | Fate::Moon | Fate::Hooks | Fate::Hooked => retinue::befall(self, r, d),
             Fate::Erupts | Fate::Pierces | Fate::Forest => crimson::befall(self, r, d),
             _ => eclipse::befall(self, r, d),
         }

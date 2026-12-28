@@ -41,10 +41,15 @@ pub mod swap {
     pub const GONE: [f32; 2] = [0.36, 0.8];
     pub const THERE: f32 = 0.6;
 }
-/// One of the three that stand before her.
+/// One of the three that stand before her. It can be struck; broken before its lid falls it lets nobody out.
 #[derive(Clone, Copy, Deserialize, Serialize)]
 pub struct Coffin {
+    pub id: u32,
     pub by: u32,
+    /// Who lies in it, and whether he has stepped out.
+    pub who: usize,
+    pub open: bool,
+    pub h: Hand,
     pub p: P,
     pub yaw: f32,
     /// How many metres of the world one of its own is.
@@ -85,23 +90,37 @@ impl Sim {
         Sim::lean(q.f, q.a, 1.)
     }
     /// Her coffins sink into the ground, or are broken before that.
-    pub(super) fn coffins(&mut self) {
+    pub(super) fn coffins(&mut self, r: &Rules) {
         let now = self.s.step;
-        let mut gone = vec![];
-        let actors = &self.s.war.actors;
-        self.s.doom.coffins.retain(|c| {
-            let hers = |a: &Lord| a.id == c.by && a.clip != war::DEATH && a.form == war::VIGIL;
-            let lady = actors.iter().find(|a| hers(a));
-            let stays = lady.is_some() && now < c.at + ticks(summon::LASTS);
-            if !stays {
-                gone.push(*c)
+        let mut all = std::mem::take(&mut self.s.doom.coffins);
+        all.retain_mut(|c| {
+            let body = self.place_of(c.id);
+            let calm = |a: &Lord| a.clip != war::DEATH && r.war.forms[a.form].clips[a.clip].key != Stunt::Redden;
+            let hers = |a: &Lord| a.id == c.by && a.form == war::VIGIL && calm(a);
+            let whole = body.is_some_and(|i| self.s.units[i].alive());
+            if !whole || now >= c.at + ticks(summon::LASTS) || !self.s.war.actors.iter().any(hers) {
+                if let Some(i) = body {
+                    let u = &mut self.s.units[i];
+                    u.hp = u.hp.min(0.);
+                    u.ash = true
+                }
+                self.portend(Sign::Splinters, c.h, [c.p.0 / c.k, 0., c.p.1 / c.k], c.yaw, 1., &[]);
+                return false;
             }
-            stays
+            // It stands where it came up, whatever pushes it, and nothing reaches it before that.
+            let u = &mut self.s.units[body.unwrap()];
+            (u.pos, u.prev) = (c.p, c.p);
+            (u.windup, u.swing) = (0, 0);
+            u.condition.casting = now + 1;
+            u.hide = if now < c.at + ticks(summon::STAND) { 1. } else { 0. };
+            if !c.open && now >= c.at + ticks(summon::LIDS) {
+                c.open = true;
+                self.step_out(r, c)
+            }
+            true
         });
-        for c in gone {
-            let h = Hand { id: c.by, seat: self.s.acting, form: war::VIGIL, might: 1., k: c.k };
-            self.portend(Sign::Splinters, h, [c.p.0 / c.k, 0., c.p.1 / c.k], c.yaw, 1., &[]);
-        }
+        all.append(&mut self.s.doom.coffins);
+        self.s.doom.coffins = all
     }
 }
 /// Numbers of the living among them as they are kept for later in the move.
@@ -185,6 +204,7 @@ fn rain(g: &mut Sim, q: &mut Turn) {
 /// All three break out before her at once. The outer ones stand a little back, so that they are seen as one row by her.
 fn raise(g: &mut Sim, q: &mut Turn) {
     let now = g.s.step;
+    g.dismiss(q.a.id);
     // They stand in her own metres, whatever she reaches.
     let h = Hand { k: q.f.scale, ..q.h };
     let (x, z) = (q.u.pos.0 / h.k, q.u.pos.1 / h.k);
@@ -194,7 +214,15 @@ fn raise(g: &mut Sim, q: &mut Turn) {
         let ahead = summon::AHEAD - if i == 1 { 0. } else { 1.6 };
         let (x, z) = (x + s * ahead - c * right, z + c * ahead + s * right);
         g.portend(Sign::Coffin, h, [x, 0., z], q.a.yaw, 1., &[i as f32]);
-        g.s.doom.coffins.push(Coffin { by: h.id, p: P(x * h.k, z * h.k), yaw: q.a.yaw, k: h.k, at: now });
+        let p = P(x * h.k, z * h.k);
+        if g.s.units.len() < MAX_BODIES && p.inside() {
+            g.s.spawn(q.r, h.seat, UnitKind::COFFIN, p, false);
+            let u = g.s.units.last_mut().unwrap();
+            (u.yaw, u.hide) = (q.a.yaw, 1.);
+            let id = u.id;
+            let own = Coffin { id, by: h.id, who: i as usize, open: false, h, p, yaw: q.a.yaw, k: h.k, at: now };
+            g.s.doom.coffins.push(own)
+        }
         for p in g.prey(q.r, h, x, z, 6.) {
             let (dx, dz, _) = p.from(q.x(), q.z());
             g.maul(q.r, h, &p, Some((dx, dz)), Blow { shove: 2.6, ..Blow::default() });
@@ -203,7 +231,7 @@ fn raise(g: &mut Sim, q: &mut Turn) {
 }
 /// Behind her coffin, or away from who presses her.
 fn refuge(g: &Sim, q: &mut Turn) -> (f32, f32) {
-    let own = g.s.doom.coffins.iter().find(|c| c.by == q.a.id);
+    let own = g.s.doom.coffins.iter().find(|c| c.by == q.a.id).copied();
     let (x, z) = if let Some(c) = own {
         let (s, co) = math::sin_cos(c.yaw);
         (c.p.0 / q.h.k - s * 4., c.p.1 / q.h.k - co * 4.)

@@ -1,5 +1,5 @@
-// The catalogue of the model laboratory, read from the web game's own lab data: every page, exhibit and move there. Whatever
-// this game has not got yet stays in the list with `missing`, so the laboratory is also the list of open work.
+// The catalogue of the model laboratory, read from the web game's own lab data: every page, exhibit and move there.
+// Whatever this game has not got yet stays in the list with `missing`, so the laboratory is also the list of open work.
 // Run from the repository root: node native/bastion/tools/lab.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
@@ -190,6 +190,12 @@ function exhibit(name) {
   if (list.length) out.moves = list;
   return out;
 }
+/** Who steps out of the widow's coffins. The web shows them only beside her, and their moves have no names there. */
+function retinue() {
+  const own = { 血剑近卫: ['突刺', '血月三斩'], 血术士: ['血矢', '血星坠'], 血镰行刑官: ['横刈', '血镰收割'] };
+  const moves = (list) => list.map((n, i) => deed(n, undefined, i - 1));
+  return Object.entries(own).map(([name, list]) => ({ name, unit: unit(name), moves: moves(list) }));
+}
 const group = (name, names) => ({ name, items: [...new Set(names)].map(exhibit) });
 const zoned = (zones, items) =>
   Object.entries(zones).map(([id, z]) =>
@@ -218,6 +224,7 @@ const LIST = {
       '灾厄',
       Object.values(natures.NATURES).map((n) => n.name),
     ),
+    { name: '遗后的侍从', items: retinue() },
   ],
   canyon: [
     group(
@@ -277,11 +284,12 @@ const book = Object.entries(pages.LAB_SIDES).flatMap(([side, ids]) =>
   ids.map((id) => ({ id, side, name: pages.LAB_PAGES[id], groups: LIST[id] })),
 );
 fs.writeFileSync('native/bastion/client/lab/catalog.json', `${JSON.stringify(book, null, 1)}\n`);
+const there = (list) => list.filter((i) => !i.missing).length;
 for (const p of book) {
   const all = p.groups.flatMap((g) => g.items);
   const acts = all.flatMap((i) => i.moves ?? []);
   console.log(
-    `${p.name}: 模型 ${all.filter((i) => !i.missing).length}/${all.length}, 招式 ${acts.filter((m) => !m.missing).length}/${acts.length}`,
+    `${p.name}: 模型 ${there(all)}/${all.length}, 招式 ${there(acts)}/${acts.length}`,
     `缺模型: ${all
       .filter((i) => i.missing)
       .map((i) => i.name)

@@ -15,6 +15,9 @@ const lords = {
   R01: 'runaway-god',
   N02: 'fallen-emperor',
   V13: 'pale-widow',
+  R21: 'blood-guard',
+  R22: 'blood-warlock',
+  R25: 'blood-headsman',
 };
 const names = {
   'ranger-unit': 'ranger',
