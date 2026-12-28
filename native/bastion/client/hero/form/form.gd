@@ -92,7 +92,7 @@ func present(state:Dictionary,back:float)->Array:
   if j>1:put(ARC,Transform3D(Basis(UP,body.yaw).scaled_local(Vector3(1.15,1.75,1.15)*body.size),foot),j,k,j*3.3,0.)
   if j==1 or j==2:put(HEAT,Transform3D(Basis.from_scale(Vector3(1.7,3.3,1.)),foot),k*[0.,1.,.7,0.][j],0.,0.,0.)
   match j:
-   0:watcher(body,now,k)
+   0:watcher(body,now,k,k*(1.-dawning(state,back,foot)))
    1:iron(body,now,k)
    2:blade(body,now,k)
    3:knight(body,now,k)
@@ -167,14 +167,25 @@ func shards(b:Dictionary,now:float,k:float,kind:int,n:int,far:float)->void:
   var size:=(.13+.2*v*v)*k
   put(SHARD,Transform3D(Basis(Vector3(u-.5,.7,v-.5).normalized(),now*(.25+.3*u)+i).scaled_local(Vector3(size,size*(.7+.5*u),size)),o),i*1.7,.8*k,kind,0.)
 
-func watcher(b:Dictionary,now:float,k:float)->void:
+## How far the great wings of 破晓 stand open over the hero at `foot` (watcher/dawn.gd): his own give way to them.
+func dawning(state:Dictionary,back:float,foot:Vector3)->float:
+ var most:=0.
+ for e in state.effects:
+  if e.key!="dawn" and not (e.key=="focus" and int(e.radius)==4):continue
+  var spot:Array=e.q if e.key=="dawn" else e.p
+  if Vector2(foot.x-spot[0],foot.z-spot[1]).length_squared()>2.:continue
+  var t:float=(state.step-e.start-back)*.05-(0. if e.key=="dawn" else e.life*.05)
+  most=maxf(most,smoothstep(-.32,-.2,t)*(1.-smoothstep(.36,.62,t)))
+ return most
+
+func watcher(b:Dictionary,now:float,k:float,wing:float)->void:
  var turn:=Basis(UP,b.yaw).slerp(b.chest.basis.orthonormalized(),.45)
  var fight:=bool(b.key>=20. and b.key<40.)
  # He carries them low and wide; running or shooting lays them back.
  var pace:=clampf(Vector2(b.way.x,b.way.z).length()/(3.*b.size),0.,1.)
  var swept:=maxf(.75*pace,.3 if fight else 0.)
  var beat:=sin(now*lerpf(1.7,5.,pace))*lerpf(.55,.8,pace)
- put(WING,Transform3D(turn.scaled_local(Vector3.ONE*b.size*.62*(.35+.65*k)),b.chest.origin+turn*Vector3(0.,.08,-.15)*b.size),beat,.06+.5*(1.-k),swept,k*.8)
+ if wing>.01:put(WING,Transform3D(turn.scaled_local(Vector3.ONE*b.size*.62*(.35+.65*wing)),b.chest.origin+turn*Vector3(0.,.08,-.15)*b.size),beat,.06+.5*(1.-wing),swept,wing*.8)
  put(PLUME,Transform3D(turn.scaled_local(Vector3.ONE*b.size),b.chest.origin),k,3.,0.,0.)
  for i in 2:
   var limb:Vector3=b.ends[i]-b.arm.origin
