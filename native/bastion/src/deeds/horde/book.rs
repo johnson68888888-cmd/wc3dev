@@ -113,6 +113,7 @@ pub enum Look {
     Ribs,
     Harvest,
     Knell,
+    Chore,
 }
 type P3 = [f32; 3];
 #[derive(Clone, Deserialize)]
@@ -139,6 +140,19 @@ pub struct Technique {
     /// It stays on its mark until the last contact.
     #[serde(default)]
     pub follows: bool,
+    /// Something it does with nobody near: of itself once it has stood `first` seconds and then `every` so many, or
+    /// only when it is told to.
+    #[serde(default)]
+    pub chore: bool,
+    #[serde(default)]
+    pub first: f32,
+    #[serde(default)]
+    pub every: f32,
+    /// Seconds of one round of its clip, when the move is several of them, and metres it walks each second.
+    #[serde(default)]
+    pub cycle: f32,
+    #[serde(default)]
+    pub pace: f32,
     /// It crosses to its mark between these seconds.
     pub rush: Option<(f32, f32)>,
     /// Second and metres off the ground, second and share of the clip.
@@ -151,6 +165,10 @@ pub struct Technique {
 impl Technique {
     /// Share of the clip shown `t` seconds in: eased between holds, straight through a blow.
     pub fn phase(&self, t: f32) -> f32 {
+        if self.cycle > 0. {
+            let u = crate::math::fract(t / self.cycle + 0.001);
+            return if u < 0.002 && t > 0.01 { 1. } else { u };
+        }
         if let Some(last) = self.curve.len().checked_sub(1).filter(|n| *n > 0) {
             let at = (t / self.seconds).clamp(0., 1.) * last as f32;
             let i = (at as usize).min(last - 1);

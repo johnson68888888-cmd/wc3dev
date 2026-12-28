@@ -700,19 +700,71 @@
     "items": [
      {
       "name": "缝尸工匠",
-      "missing": true
+      "unit": "core:horde-H01",
+      "moves": [
+       {
+        "name": "攻击",
+        "slot": -1
+       },
+       {
+        "name": "施工",
+        "slot": 0
+       }
+      ]
      },
      {
       "name": "食腐搬运兽",
-      "missing": true
+      "unit": "core:horde-H02",
+      "moves": [
+       {
+        "name": "攻击",
+        "slot": -1
+       },
+       {
+        "name": "装卸",
+        "slot": 0
+       },
+       {
+        "name": "负重移动",
+        "slot": 1
+       }
+      ]
      },
      {
       "name": "腐眼侦察者",
-      "missing": true
+      "unit": "core:horde-H03",
+      "moves": [
+       {
+        "name": "攻击",
+        "slot": -1
+       },
+       {
+        "name": "张望",
+        "slot": 0
+       },
+       {
+        "name": "潜行",
+        "slot": 1
+       }
+      ]
      },
      {
       "name": "亡骸督军",
-      "missing": true
+      "unit": "core:horde-H04",
+      "moves": [
+       {
+        "name": "攻击",
+        "slot": -1
+       },
+       {
+        "name": "号令",
+        "slot": 0
+       },
+       {
+        "name": "回防",
+        "slot": 1
+       }
+      ]
      }
     ]
    },

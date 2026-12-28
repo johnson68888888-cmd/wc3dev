@@ -5,6 +5,7 @@ import * as T from 'three';
 import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
 import { CROWD } from './crowd.mjs';
 import * as father from './father.mjs';
+import * as helpers from './helpers.mjs';
 import { LORDS, postures } from './lords.mjs';
 import { skin } from './skins.mjs';
 
@@ -79,6 +80,7 @@ async function mourner(dst) {
 async function fighter(kin, dst, tracks) {
   const { id } = kin;
   if (id === father.ID) return mourner(dst);
+  if (helpers.HELPERS.includes(id)) return helpers.bake(kin, dst);
   const m = await getModel(`legion/${id}`);
   const swing = m.animations.find((c) => c.name === 'Attack').clone();
   swing.name = 'Swing';
@@ -129,9 +131,10 @@ async function piece(file, key, thick, dst) {
   emit(key, m.parts[0], null, 0);
   skin(`spoils/${file}`, key, dst);
 }
-export async function horde(kin, dst) {
+export async function horde(kin, dst, whole = true) {
   const tracks = JSON.parse(read('games/bastion3d/src/data/legion-tracks.json', 'utf8'));
   for (const k of kin) await fighter(k, dst, tracks);
+  if (!whole) return;
   await crowd(dst);
   await piece('venom-clot', 'horde-clot', 3.6, dst);
   await piece('oak-bark-splinter', 'horde-bark', 1, dst);
@@ -143,6 +146,6 @@ if (process.argv[1].endsWith('barracks.mjs')) {
   const asked = process.argv.slice(2);
   destination(dst);
   Object.assign(geom, JSON.parse(read(`${dst}geometry.json`)));
-  await horde(asked.length ? kin.filter((k) => asked.includes(k.id)) : kin, dst);
+  await horde(asked.length ? kin.filter((k) => asked.includes(k.id)) : kin, dst, !asked.length);
   write(`${dst}geometry.json`, JSON.stringify(geom));
 }

@@ -190,6 +190,19 @@ fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey]) {
         Look::Hoarfrost => wyrm::breath(b, k, true),
         Look::Abyss => wyrm::abyss(b, k, prey),
         Look::Weep | Look::Ribs | Look::Harvest | Look::Knell => father::cast(b, k),
+        Look::Chore => thud(b, k),
+    }
+}
+/// Dust under a helper's blow.
+fn thud(b: &Body, k: &mut Kit) {
+    for e in &b.act.events {
+        let age = b.s - e.time;
+        let p = b.floor(b.local(b.h * 0.6, 0., 0.));
+        for i in 0..if (0. ..0.8).contains(&age) { 5 } else { 0 } {
+            let n = i as f32;
+            let q = k.around(p, n * 2.4, b.h * 0.13 * (0.4 + age), 0.1 + 0.3 * age);
+            k.dust(q, b.h * (0.12 + 0.24 * age), n + 9., age / 0.8, EARTH)
+        }
     }
 }
 /// A leader falls like a wall: the ground gives under him and soil flies.

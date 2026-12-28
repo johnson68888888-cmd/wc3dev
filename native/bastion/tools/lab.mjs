@@ -1,6 +1,5 @@
 // The catalogue of the model laboratory, read from the web game's own lab data: every page, exhibit and move there.
-// Whatever this game has not got yet stays in the list with `missing`, so the laboratory is also the list of open work.
-// Run from the repository root: node native/bastion/tools/lab.mjs
+// What this game has not got yet stays in it with `missing`. From the root: node native/bastion/tools/lab.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
 import { FATHER, LAMENTS } from '../../../games/bastion3d/src/data/father.ts';
@@ -120,6 +119,8 @@ const deed = (name, note, slot) => ({
 /** The horde camp's fighters. Slot -1 is the ordinary blow. */
 function raid(name) {
   const mourns = name === FATHER.name && { name, moves: LAMENTS.map((skill) => ({ skill })) };
+  const toils = kin.find((k) => k.unit === unit(name) && k.moves.some((m) => m.chore));
+  if (toils) return toils.moves.map((m, i) => deed(m.name, undefined, i - 1));
   const host = mourns || legion.HOST.find((h) => h.name === name || h.title === name);
   const raise = '每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。';
   if (!host) return name === '唤尸骨巫' ? [deed('唤起亡者', raise, 0)] : [];
@@ -146,9 +147,7 @@ function moves(name) {
   if (hero >= 0)
     return Object.values(skills.SKILL)
       .slice(hero * 5, hero * 5 + 5)
-      .map((s, i) => ({
-        ...deed(s.name, undefined, i),
-      }));
+      .map((s, i) => deed(s.name, undefined, i));
   const nature = Object.values(natures.NATURES).find((n) => n.name === name);
   if (nature) return calamity(name, nature);
   if (name === caldera.MOUNTAIN_LORD.name)

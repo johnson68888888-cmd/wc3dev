@@ -58,7 +58,8 @@ impl View {
         let elapsed = (tick - u.swing) as f32 * DT;
         // The frame of this step, and the frames since the last one: the client draws the moments between.
         let (pose, pace) = if !u.alive() {
-            let over = r.doom.servitor(u.k).map_or(1.1, |(_, s)| s.fall);
+            let own = r.legion.kin(u.k).map(|k| k.clips[4]);
+            let over = own.unwrap_or_else(|| r.doom.servitor(u.k).map_or(1.1, |(_, s)| s.fall));
             let t = u.age as f32 * DT / over;
             (40. + t.min(1.) * 19., if t < 1. { 19. * DT / over } else { 0. })
         } else if u.hero()
@@ -80,7 +81,9 @@ impl View {
         };
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
         let (lift, before) = g.s.raid_lift(r, u).or_else(|| g.s.servant_lift(r, u)).unwrap_or_default();
-        let y = base + perch + lift - rise - ((u.age as f32 * DT - 2.0).max(0.) * 0.8);
+        // It sinks into the ground once it lies there.
+        let lies = r.legion.kin(u.k).map_or(2., |k| (k.clips[4] + 0.2).max(2.));
+        let y = base + perch + lift - rise - ((u.age as f32 * DT - lies).max(0.) * 0.8);
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
         let status = u.status(&g.s) as u8;
         row.extend_from_slice(&[

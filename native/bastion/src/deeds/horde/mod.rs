@@ -7,6 +7,8 @@ mod crowd;
 mod crowd_tests;
 #[cfg(test)]
 mod father_tests;
+#[cfg(test)]
+mod helper_tests;
 mod lords;
 #[cfg(test)]
 mod lords_tests;
@@ -172,7 +174,11 @@ impl State {
         let kin = r.legion.kin(u.k)?;
         let d = &kin.moves[n];
         // What still seeps out of the ground when the move is over does not hold the body.
-        (m.t <= d.seconds).then(|| (kin.pose(d, m.t), kin.pose(d, m.t) - kin.pose(d, m.was)))
+        (m.t <= d.seconds).then(|| {
+            let (now, was) = (kin.pose(d, m.t), kin.pose(d, m.was));
+            // A new round of the clip begins with the pose the last one ended in.
+            (now, if d.cycle > 0. && now < was { now - kin.pose(d, 0.) } else { now - was })
+        })
     }
     /// Metres off the ground, and a step ago.
     pub fn raid_lift(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
@@ -292,6 +298,9 @@ impl Sim {
         if self.s.teams.guided(u.seat) {
             self.s.units[i].cool = now + 3
         }
+        if kin.moves.iter().any(|d| d.chore) && self.toil(r, kin, m, i) {
+            return;
+        }
         if let Some(n) = m.act {
             // A daze breaks a plain blow, never a skill.
             if n == 0 && (u.stun > now || u.rise > now) {
@@ -307,6 +316,43 @@ impl Sim {
         if let Some((n, p, wide)) = self.opening(r, kin, m, &u) {
             self.set_out(kin, m, i, n, p, wide)
         }
+    }
+    /// What a helper does with nobody near. True while it is at it.
+    fn toil(&mut self, r: &Rules, kin: &Kin, m: &mut Raider, i: usize) -> bool {
+        let (now, u) = (self.s.step, self.s.units[i]);
+        let at = m.act.filter(|n| kin.moves[*n].chore);
+        let asked = self.lab.as_ref().and_then(|l| l.slot()).map(|n| n + 1);
+        if self.lab.is_none() && (u.goal.is_some() || u.victim != 0 || u.stun > now || u.rise > now) {
+            if at.is_some() {
+                m.act = None;
+                self.s.units[i].condition.casting = 0
+            }
+            m.ready.clear();
+            return false;
+        }
+        if let Some(n) = at {
+            self.swing_on(r, kin, m, i, n);
+            return true;
+        }
+        if m.act.is_some() {
+            return false;
+        }
+        let Some(n) = kin.moves.iter().enumerate().position(|(n, d)| match self.lab {
+            Some(_) => d.chore && asked == Some(n),
+            None => d.every > 0.,
+        }) else {
+            return false;
+        };
+        if m.ready.is_empty() {
+            m.ready = vec![now; kin.moves.len()];
+            m.ready[n] = now + ticks(kin.moves[n].first)
+        }
+        if m.ready[n] > now {
+            return false;
+        }
+        self.set_out(kin, m, i, n, u.pos.along(u.yaw, 1.), 0.);
+        m.ready[n] = now + ticks(kin.moves[n].every);
+        true
     }
     /// The move it makes now, where, and how far its victim's hide lies beyond that of an ordinary body.
     fn opening(&self, r: &Rules, kin: &Kin, m: &Raider, u: &Body) -> Option<(usize, P, f32)> {
@@ -345,6 +391,9 @@ impl Sim {
         }
         (0..kin.moves.len()).rev().find(|&n| {
             let q = &kin.moves[n];
+            if q.chore {
+                return false;
+            }
             let ready = m.ready.get(n).is_none_or(|t| *t <= self.s.step);
             let asked = self
                 .lab
@@ -400,6 +449,14 @@ impl Sim {
             let share = (m.t.min(to) - m.was.max(from)) / (to - from);
             let (q, seat) = (u.pos.offset(m.leap.0 * share, m.leap.1 * share), u.seat);
             if share > 0. && self.field.pass(q, seat) {
+                self.s.units[i].pos = q;
+                self.near.moved(i, q)
+            }
+        }
+        if d.pace > 0. {
+            let u = self.s.units[i];
+            let q = u.pos.along(u.yaw, d.pace * DT);
+            if self.field.pass(q, u.seat) {
                 self.s.units[i].pos = q;
                 self.near.moved(i, q)
             }
