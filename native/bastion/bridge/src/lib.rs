@@ -294,6 +294,13 @@ impl BastionSim {
         self.ink.land = std::sync::Arc::new(land);
         self.storm.heights = self.ink.land.clone()
     }
+    /// Where light clings to a body of the forge: the names of its points, then all of them for every pose.
+    #[func]
+    fn rig(&mut self, unit: i32, names: PackedStringArray, rows: PackedVector3Array) {
+        let names = names.as_slice().iter().map(|n| n.to_string()).collect();
+        let rows = rows.as_slice().iter().map(|p| p.to_array()).collect();
+        self.storm.rigs.insert(unit as u16, bastion_core::deeds::show::storm::Rig { names, rows });
+    }
     /// Places every stroke of the water at work `back` steps before the last one. False when there is nothing to draw.
     #[func]
     fn paint(&mut self, back: f32, dt: f32, focus: Vector2) -> bool {

@@ -3,6 +3,8 @@ shader_type spatial;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
+// A slab of the floor: worn stone on top, darker where it broke.
+uniform bool slab=false;
 varying vec3 own;
 varying flat float heat;
 void vertex(){
@@ -14,6 +16,12 @@ void fragment(){
  NORMAL=normalize(cross(dFdy(VERTEX),dFdx(VERTEX)));
  if(dot(NORMAL,VIEW)<0.)NORMAL=-NORMAL;
  ALBEDO=texture(paint,UV).rgb*.9;
+ if(slab){
+  float grain=surge(own*vec3(5.,16.,5.));
+  float fine=swell(own*vec3(23.,31.,23.));
+  float top=smoothstep(.02,.055,own.y);
+  ALBEDO=mix(vec3(.082,.068,.054),vec3(.215,.192,.163),top)*(1.+grain*.45+fine*.16);
+ }
  ROUGHNESS=.94;
  if(heat>.02){
   vec3 p=own*2.1;

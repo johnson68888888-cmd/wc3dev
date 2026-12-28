@@ -146,6 +146,10 @@ pub struct Stance {
     pub full: bool,
     pub focus: P,
     pub walks: bool,
+    /// The same row the picture of the body is drawn from, pose and motion included.
+    pub row: [f32; 16],
+    /// Where the blow under way is meant to land.
+    pub aim: P,
     /// Seconds since it fell, below 0 while it lives.
     pub fell: f32,
 }
@@ -265,6 +269,8 @@ impl State {
                 charge: e.map_or(0, |e| e.charge),
                 full: e.is_some_and(|e| e.full),
                 focus: e.map_or(u.pos, |e| e.focus),
+                row: [0.; 16],
+                aim: e.map_or(u.pos, |e| e.aim),
                 walks: u.prev.dist2(u.pos) > 0.0001,
                 fell: if u.alive() { -1. } else { u.age as f32 * DT },
             })

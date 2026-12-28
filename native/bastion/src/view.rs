@@ -98,6 +98,9 @@ impl View {
             u.prev.1 - pos.1,
             hit + 2. * status as f32 + 512. * (pace.abs() * 16.).round().min(63.),
         ]);
+        if let Some(b) = self.scene.stage.stances.iter_mut().find(|b| b.id == u.id) {
+            b.row.copy_from_slice(&row[row.len() - 16..])
+        }
         if !u.alive() {
             return;
         }

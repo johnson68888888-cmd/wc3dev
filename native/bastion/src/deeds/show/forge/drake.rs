@@ -1,7 +1,7 @@
 //! The star drake's fire: violet, and where it touches the ground crystal grows.
 use super::*;
-const ROSE: Hue = [1.9, 0.3, 1.25];
-const DEEP: Hue = [0.4, 0.08, 1.25];
+pub const ROSE: Hue = [1.9, 0.3, 1.25];
+pub const DEEP: Hue = [0.4, 0.08, 1.25];
 const PULL: f32 = 15.;
 
 /// A crystal that shoots out of the ground along `turn` and stands until `until`; then only splinters.

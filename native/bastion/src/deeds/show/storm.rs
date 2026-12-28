@@ -53,6 +53,15 @@ pub struct Storm {
     pub field: Field,
     pub heights: std::sync::Arc<super::ink::Land>,
     last: Option<(P3, P3)>,
+    /// Where the light clings to each body, pose by pose, by unit kind.
+    pub rigs: std::collections::BTreeMap<u16, Rig>,
+    pub memory: super::forge::Memory,
+}
+/// Named points of one body: `rows` holds all of them for the first pose, then for the second.
+#[derive(Default)]
+pub struct Rig {
+    pub names: Vec<String>,
+    pub rows: Vec<P3>,
 }
 pub fn add(a: P3, b: P3) -> P3 {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]

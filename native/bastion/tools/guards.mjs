@@ -4,7 +4,7 @@ import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
 import { emit, fine, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { skin } from './skins.mjs';
-import { sockets } from './sockets.mjs';
+import { socketNames, sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
 
 const dir = 'games/bastion3d/src/assets/';
@@ -127,6 +127,8 @@ async function rig(u, stag, dst, fighter) {
   }
   m.anchors = sockets(u, m);
   bake(u.key, m.parts[0], m);
+  const names = socketNames(u);
+  if (names.length) geom[u.key].sockets = names;
   m.anchors = null;
   skin(u.url, u.key, dst);
   const gear = [];

@@ -9,12 +9,15 @@ uniform float clock;
 uniform sampler2D behind:hint_depth_texture,filter_nearest,repeat_disable;
 varying flat vec4 tint;
 varying flat float seed;
+varying flat float broad;
 void vertex(){
  vec3 p=vec3(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0]);
  vec3 way=vec3(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1]);
  float wide=MODEL_MATRIX[3][0],tall=MODEL_MATRIX[3][1];
  seed=MODEL_MATRIX[0][2];
  tint=INSTANCE_CUSTOM;
+ // A spark has a hot core. A wide halo is only air that is lit: it never hides the body it hangs on.
+ broad=smoothstep(.7,2.6,wide);
  vec3 right=INV_VIEW_MATRIX[0].xyz,up=INV_VIEW_MATRIX[1].xyz;
  if(dot(way,way)>.5){
   up=way;
@@ -56,7 +59,7 @@ void fragment(){
   ALPHA=a;
  }else if(kind==4){
   float d=length(p);
-  ALBEDO=tint.rgb*(pow(max(1.-d,0.),2.2)+ebb(.42,0.,d));
+  ALBEDO=tint.rgb*(pow(max(1.-d,0.),2.2+broad)*mix(1.,.62,broad)+ebb(.42,0.,d)*mix(1.,.16,broad));
   ALPHA=0.;
  }else{
   ALBEDO=tint.rgb*pow(max(1.-length(p),0.),2.4);

@@ -1,15 +1,17 @@
 //! What the machines leave behind, drawn anew every frame from the age of each omen. Transcribed from the web game's
 //! shows of the same names (games/bastion3d/src/sky/*-show.ts), number for number.
+mod aura;
 mod blows;
 mod casts;
 mod drake;
 mod emperor;
 mod judge;
 mod titan;
-use super::super::sky::{Note, Omen, Stage};
+use super::super::sky::{Forge, Note, Omen, Stage};
 use super::storm::Hue;
 use super::storm::*;
 use super::*;
+pub use aura::Memory;
 
 /// An omen with its heights brought down to the world's.
 #[derive(Clone)]
@@ -95,7 +97,7 @@ fn life(kind: Omen) -> (f32, f32) {
     }
 }
 /// Draws the stage as it was `lag` seconds before its step. Returns the hardest blow that fell since `dt` before.
-pub fn draw(s: &mut Storm, stage: &Stage, step: u32, crown: f32, lag: f32, dt: f32) -> [f32; 3] {
+pub fn draw(s: &mut Storm, stage: &Stage, step: u32, r: &Forge, lag: f32, dt: f32) -> [f32; 3] {
     use Omen::*;
     let mut jolt = [0f32; 3];
     for note in &stage.notes {
@@ -128,7 +130,7 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, crown: f32, lag: f32, dt: f
             Parting => judge::parting(s, n, a),
             Starfire => drake::starfire(s, n, a),
             Gnash => drake::gnash(s, n, a),
-            Crown => drake::crown(s, n, a, crown),
+            Crown => drake::crown(s, n, a, r.crown),
             Crush => titan::crush(s, n, a),
             Dig => titan::dig(s, n, a),
             Shatter => titan::shatter(s, n, a),
@@ -144,6 +146,10 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, crown: f32, lag: f32, dt: f
     }
     for q in &stage.shots {
         blows::round(s, q, lag)
+    }
+    let felt = aura::draw(s, stage, r, lag);
+    if felt[2] > jolt[2] {
+        jolt = felt
     }
     jolt
 }

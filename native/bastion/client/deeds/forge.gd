@@ -18,6 +18,14 @@ func land()->void:
  if ready_:relief([soil])
 
 func build()->void:
+ for k in world.rules.units.size():
+  var unit:Dictionary=world.rules.units[k]
+  var info:Dictionary=world.meshes.get(unit.get("model",unit.key),{})
+  if not info.has("sockets"):continue
+  var rows:=PackedVector3Array()
+  for pose in info.anchors:
+   for p in pose:rows.append(Vector3(p[0],p[1],p[2]))
+  world.sim.rig(k,PackedStringArray(info.sockets),rows)
  ready_=true
  for row in [[FORCE,0,7],[FORCE,1,6],[FORCE,2,3],[CARD,0,4],[CARD,3,4],[CARD,4,6]]:
   var m:=ink(row[0],row[2])
@@ -28,6 +36,7 @@ func build()->void:
   var m:=ShaderMaterial.new()
   m.shader=preload("res://deeds/rubble.gdshader")
   m.set_shader_parameter("paint",world.picture(key))
+  m.set_shader_parameter("slab",key=="basalt")
   layer(world.mesh_for(key),m,true)
  for row in RELICS:
   var m:=ShaderMaterial.new()
@@ -57,4 +66,4 @@ func present(back:float,dt:float)->void:
  for i in layers.size():world.upload(layers[i],world.sim.embers(i))
  remember(world.sim.scorch_map())
  var hit:Vector3=world.sim.blaze_jolt()
- if hit.z>.06:world.jolt(Vector2(hit.x,hit.y),minf(.75,hit.z)*1.4)
+ if hit.z>.012:world.jolt(Vector2(hit.x,hit.y),minf(.75,hit.z)*1.4)
