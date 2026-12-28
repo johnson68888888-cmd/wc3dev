@@ -13,6 +13,8 @@ const lords = {
   N01: 'fallen-emperor',
   V12: 'pale-widow',
   R01: 'runaway-god',
+  N02: 'fallen-emperor',
+  V13: 'pale-widow',
 };
 const names = {
   'ranger-unit': 'ranger',

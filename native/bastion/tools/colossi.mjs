@@ -15,10 +15,51 @@ function clips(m, seq) {
   }
   return { poses, bake };
 }
-/** Bones the shows need to know the place of. */
+/** Bones the shows need to know the place of. `Name.x` and `Name.y` are the directions of its axes. */
 const SOCKETS = {
+  N01: ['Chest', 'Chest.x', 'Chest.y', 'Blade', 'Blade.x', 'Blade.y'],
+  N02: ['Chest', 'Chest.x', 'Chest.y', 'Head', 'Head.x', 'Head.y', 'Blade', 'Blade.x', 'Blade.y'],
   M33: ['Mouth', 'Neck', 'Chest', 'Waist', 'Rise2', 'Rise1', 'Belly', 'Tail1', 'Tail3', 'Tail5'],
 };
+/** Awake the fallen emperor's sword is so many times as thick and as long. */
+const BRANDED = [1.18, 1.32, 1.18];
+const at = new T.Vector3();
+const from = new T.Vector3();
+function place(m, name) {
+  const [bone, axis] = name.split('.');
+  const o = m.scene.getObjectByName(bone);
+  if (!axis) return o.getWorldPosition(at).toArray();
+  o.getWorldPosition(from);
+  return o
+    .localToWorld(at.set(+(axis === 'x'), +(axis === 'y'), 0))
+    .sub(from)
+    .normalize()
+    .toArray();
+}
+/** The eclipsed god's six shadows strike in clips he has none of himself: five poses round each blow. */
+const SHADES = [
+  ['Reap', 0.6],
+  ['Stab', 0.5],
+  ['Upcut', 0.52],
+  ['Pyre', 0.9],
+  ['Whirl', 0.56],
+  ['Reap', 1.14],
+];
+const [POSES, EARLY, GAP] = [5, 0.08, 0.046];
+function shades(m, cb) {
+  const mixer = new T.AnimationMixer(m.scene);
+  for (const [k, [key, hit]] of SHADES.entries()) {
+    const action = mixer.clipAction(m.animations.find((c) => c.name === key));
+    action.reset().play();
+    for (let i = 0; i < POSES; i++) {
+      action.time = hit - EARLY + GAP * i;
+      mixer.update(0);
+      m.scene.updateMatrixWorld(true);
+      cb(k * POSES + i);
+    }
+    action.stop();
+  }
+}
 const mounts = { N01: ['W03', 'Blade'], N02: ['W03', 'Blade'], V12: ['W14', 'Held'] };
 export async function lord(data, dst) {
   const { id } = data;
@@ -26,15 +67,21 @@ export async function lord(data, dst) {
   const { poses, bake } = clips(m, data.clips);
   data.gear = [];
   const names = SOCKETS[id] ?? [];
-  const bones = names.map((name) => m.scene.getObjectByName(name));
   const anchors = Array.from({ length: poses });
-  const at = new T.Vector3();
+  const seen = () => names.map((name) => place(m, name));
   const watched = (cb) =>
     bake((frame) => {
-      anchors[frame] = bones.map((b) => b.getWorldPosition(at).toArray());
+      anchors[frame] = seen();
       cb(frame);
     });
   emit(id, m.parts[0], fine(m.parts[0], 40000), poses, watched);
+  if (id === 'N02')
+    emit('N02-shade', m.parts[0], fine(m.parts[0], 9000), SHADES.length * POSES, (cb) =>
+      shades(m, (frame) => {
+        anchors[poses + frame] = seen();
+        cb(frame);
+      }),
+    );
   if (names.length) Object.assign(geom[id], { sockets: names, anchors });
   if (geom[id].rows * poses > 16384) throw Error(`Animation atlas too tall ${id}`);
   skin(`calamity/${id}`, id, dst);
@@ -51,11 +98,13 @@ export async function lord(data, dst) {
   emit(key, held, fine(held, 12000), poses, (cb) =>
     bake((frame) => {
       socket.matrixWorld.decompose(p, q, scale);
-      world.compose(p, q, scale.setScalar(1)).multiply(held.matrixWorld);
+      world.compose(p, q, id === 'N02' ? scale.fromArray(BRANDED) : scale.setScalar(1)).multiply(held.matrixWorld);
       cb(frame, world);
     }),
   );
   skin(`calamity/${prop}`, key, dst);
+  // The many that he calls hang in nobody's hand.
+  if (id === 'N02') emit('W03-still', held, fine(held, 7000), 0);
   data.gear.push(key);
 }
 async function hammer(dst) {

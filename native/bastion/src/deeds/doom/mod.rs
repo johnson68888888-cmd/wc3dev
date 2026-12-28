@@ -264,6 +264,10 @@ impl State {
         let m = self.doom.minds.iter().find(|m| m.id == id);
         m.map_or(0., |m| (m.until.saturating_sub(self.step) as f32 * DT).min(1.))
     }
+    /// Whatever one of them counts: meals, lit facets, nails.
+    pub fn tally(&self, id: u32) -> u32 {
+        self.doom.minds.iter().find(|m| m.id == id).map_or(0, |m| m.count)
+    }
     pub(super) fn dooms(&self, r: &Rules, out: &mut Stage) {
         let lit = |p: P| self.visible(p);
         out.omens.clear();
@@ -347,7 +351,8 @@ impl Sim {
         if let Some(w) = waking(a.form)
             && let Some(clip) = r.war.forms[a.form].clips.iter().position(|c| c.key == w.goes)
         {
-            self.begin_doom(r, a, clip)
+            self.begin_doom(r, a, clip);
+            self.s.emit(crate::events::Event::Warning)
         }
     }
     fn mind(&mut self, id: u32) -> Mind {

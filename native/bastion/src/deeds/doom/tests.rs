@@ -43,6 +43,7 @@ fn every_move_of_the_matriarch_shows_and_strikes() {
 #[test]
 fn every_move_of_the_fallen_emperor_and_the_eclipsed_god_shows_and_strikes() {
     for (kind, act, signs, strikes) in [
+        (UnitKind::SUNDER, Stunt::Cleave, vec![Sign::Cleft, Sign::Sliver], true),
         (UnitKind::SUNDER, Stunt::Rift, vec![Sign::Rift], true),
         (UnitKind::SUNDER, Stunt::Quills, vec![Sign::Quills], true),
         (UnitKind::SUNDER, Stunt::Starfall, vec![Sign::Leap, Sign::Crater], true),

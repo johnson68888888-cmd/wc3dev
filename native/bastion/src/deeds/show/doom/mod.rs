@@ -1,8 +1,11 @@
 //! What the calamities do to the world, drawn anew every frame from the age of each sign. Transcribed from the web
 //! game's shows of the same names (games/bastion3d/src/calamity/*-show.ts). Each is told in the metres it was
 //! choreographed in and brought to the world's size afterwards.
+mod eclipse;
+mod god;
 mod kit;
 mod matriarch;
+mod night;
 use super::super::doom::{Omen, Sign, Stage, Stance, burrow, siphon, spit, sweep};
 use super::ink::rod;
 use super::storm::*;
@@ -31,13 +34,19 @@ pub struct Works {
     pub walls: [Vec<[f32; 16]>; WETS],
     pub drops: [Vec<[f32; 16]>; WETS],
     pub patches: [Vec<[f32; 16]>; PATCHES],
+    pub night: night::Night,
 }
 impl Works {
     pub fn clear(&mut self) {
-        self.walls.iter_mut().chain(&mut self.drops).chain(&mut self.patches).for_each(Vec::clear)
+        self.walls
+            .iter_mut()
+            .chain(&mut self.drops)
+            .chain(&mut self.patches)
+            .chain(&mut self.night.lists)
+            .for_each(Vec::clear)
     }
     pub fn lists(&self) -> impl Iterator<Item = &Vec<[f32; 16]>> {
-        self.walls.iter().chain(&self.drops).chain(&self.patches)
+        self.walls.iter().chain(&self.drops).chain(&self.patches).chain(&self.night.lists)
     }
 }
 /// Which numbers of a row are metres.
@@ -72,6 +81,7 @@ fn lists(s: &mut Storm) -> impl Iterator<Item = (Row, &mut Vec<[f32; 16]>)> {
         .chain(s.relics.iter_mut().chain([&mut s.gobs]).chain(&mut w.drops).map(|l| (Row::Solid, l)))
         .chain(s.walls.iter_mut().chain(&mut w.walls).map(|l| (Row::Wall, l)))
         .chain([(Row::Ribbon, &mut s.ribbons)])
+        .chain(w.night.rows())
 }
 /// Draws `f` through a lens of `k`: what it adds in its own metres comes out in the world's.
 fn through(s: &mut Storm, k: f32, f: impl FnOnce(&mut Storm)) {
@@ -120,12 +130,20 @@ fn shake(kind: Sign) -> f32 {
         Fall => 0.075,
         Rage => 0.03,
         Draught | Ridge => 0.012,
+        Cleft | Rift | Flash => 0.05,
+        Leap => 0.07,
+        Crater => 0.13,
+        Reap => 0.05,
+        Pyre => 0.09,
+        Burst => 0.17,
+        Arise => 0.2,
         _ => 0.,
     }
 }
 /// Draws the stage as it was `lag` seconds before its step.
 pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
     use Sign::*;
+    let rigs = std::mem::take(&mut s.rigs);
     for o in &stage.omens {
         let a = (step as f32 - o.at as f32) * DT - lag;
         if a < 0. {
@@ -148,18 +166,34 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
                 Breach => matriarch::breach(s, n, a),
                 Fall => matriarch::fall(s, n, a),
                 Rage => matriarch::rage(s, n, a),
+                Cleft => eclipse::cleft(s, n, a),
+                Sliver => eclipse::sliver(s, n, a),
+                Rift => eclipse::rift(s, n, a),
+                Quills => eclipse::quills(s, n, a),
+                Leap => eclipse::leap(s, n, a),
+                Crater => eclipse::crater(s, n, a),
+                Shroud => eclipse::shroud(s, n, a),
+                Arise => eclipse::arise(s, n, a),
+                Reap => god::reap(s, n, a),
+                Pyre => god::pyre(s, n, a),
+                Flash => god::flash(s, n, a),
+                Burst => god::burst(s, n, a),
+                Blades => god::blades(s, n, a),
+                Seven => god::seven(s, n, a, &rigs),
+                Sever => god::sever(s, n, a),
                 _ => {}
             }
         })
     }
-    let rigs = std::mem::take(&mut s.rigs);
     for b in &stage.stances {
         if let Some(rig) = rigs.get(&(UnitKind::LORDS[b.form].index() as u16)) {
             let body = &Body::new(b, rig, lag);
-            through(s, b.k, |s| {
-                if b.form == crate::war::JAWS {
-                    matriarch::breathe(s, body)
+            through(s, b.k, |s| match b.form {
+                crate::war::JAWS => matriarch::breathe(s, body),
+                crate::war::SUNDER | crate::war::GOD => {
+                    night::breathe(s, body, rigs.get(&(UnitKind::SUNDER.index() as u16)))
                 }
+                _ => {}
             })
         }
     }

@@ -7,6 +7,8 @@ import { createServer } from 'vite';
 const DIR = 'native/bastion/data/core/';
 /** Poses per second of a baked move. The shader draws the moments between two poses. */
 const RATE = 12;
+/** Swords swing round faster than that. */
+const QUICK = { N01: 20, N02: 20 };
 const server = await createServer({
   root: 'games/bastion3d',
   configFile: 'games/bastion3d/vite.config.ts',
@@ -54,7 +56,7 @@ function clip(id, key, start) {
     ...(move && { name: move.name, note: move.note, wait: move.wait }),
     sounds: (noise.chargesFor(id, key) ?? []).map(([t, s]) => [t, s]),
     start,
-    frames: Math.ceil(seconds * (hits.length ? RATE : 10)) + 1,
+    frames: Math.ceil(seconds * (hits.length ? (QUICK[id] ?? RATE) : 10)) + 1,
   };
 }
 /** Extra clips after `list`, whose poses end the atlas so far. */
@@ -92,7 +94,7 @@ for (const id of Object.keys(MOVES)) {
   if (FIRST[id]) {
     const [great, blow, before] = FIRST[id];
     const from = rows.find((u) => u.key === `core:${before}`);
-    row = structuredClone({ ...from, key: `core:${id}`, art: id, role: id, name: n.name, icon: from.icon });
+    row = structuredClone({ ...from, key: `core:${id}`, art: id, role: id, name: n.name, icon: [...from.icon.slice(0, 3), from.icon[3] + 1] });
     delete row.drill;
     delete row.simultaneous;
     const { scale } = n;

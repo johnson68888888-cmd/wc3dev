@@ -1,5 +1,5 @@
-//! The fallen emperor: the rift behind his point, the blades of his wings, his leap, and how he wakes as the eclipsed
-//! god. His slash and his great cut are rites of `war`; the blade a full stone adds to the slash is here.
+//! The fallen emperor: his slash, the rift behind his point, the blades of his wings, his leap, and how he wakes as the
+//! eclipsed god. His great cut is a rite of `war`.
 use super::*;
 use crate::war::Blow;
 
@@ -12,6 +12,8 @@ pub mod facets {
 pub const SLASH: f32 = 15.5;
 /// Seconds after the slash at which its blade is through.
 const SLIVER: f32 = 0.12;
+/// Seconds after it at which the fangs it left in the air burst.
+pub const BREAKS: f32 = 0.38;
 pub mod rift {
     pub const FROM: f32 = 5.;
     pub const TO: f32 = 19.5;
@@ -80,20 +82,11 @@ impl Sim {
             lit(m, 1)
         }
     }
-    /// What his two rites do beyond their own blows: the great cut lights a facet, and the slash of a full stone sends
-    /// one tall fin of glass ahead of it.
-    pub fn arm(&mut self, r: &Rules, a: &Lord, clip: usize, n: usize) {
-        if a.form != war::SUNDER {
-            return;
-        }
-        let hit = r.war.forms[a.form].clips[clip].hits[0];
-        let (h, _) = self.hand(r, a, clip, n);
-        if clip == war::ULT {
-            return self.owe(h, hit, Fate::Facet, &[], true);
-        }
-        if let Some(m) = self.s.doom.minds.iter_mut().find(|m| m.id == a.id && m.count >= facets::FULL) {
-            m.count = 0;
-            self.owe(h, hit, Fate::Sliver, &[], true)
+    /// His great cut is a rite of `war`. It lights a facet as well.
+    pub fn charge(&mut self, r: &Rules, a: &Lord, clip: usize, n: usize) {
+        if a.form == war::SUNDER && clip == war::ULT {
+            let (h, _) = self.hand(r, a, clip, n);
+            self.owe(h, r.war.forms[a.form].clips[clip].hits[0], Fate::Facet, &[], true)
         }
     }
 }
@@ -152,6 +145,7 @@ pub fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
 pub fn land(g: &mut Sim, q: &mut Turn, k: usize) {
     let (x, z, yaw) = (q.x(), q.z(), q.a.yaw);
     match q.act {
+        Stunt::Cleave => cleave(g, q),
         Stunt::Rift => {
             g.portend(Sign::Rift, q.h, [x, 0., z], yaw, 1., &[]).bound = true;
             let s = Strip { from: rift::FROM, to: rift::TO, half: rift::HALF, over: rift::OVER };
@@ -180,6 +174,24 @@ pub fn land(g: &mut Sim, q: &mut Turn, k: usize) {
             }
         }
         _ => {}
+    }
+}
+/// The slash, and `BREAKS` seconds later the air it cut. A full stone sends one tall fin of glass ahead of it.
+fn cleave(g: &mut Sim, q: &mut Turn) {
+    let (x, z, yaw) = (q.x(), q.z(), q.a.yaw);
+    let c = &q.r.war.cleave;
+    g.portend(Sign::Cleft, q.h, [x, 0., z], yaw, c.reach, &[]).bound = true;
+    let (s, co) = math::sin_cos(yaw);
+    for p in g.fanned(q.r, q.h, x, z, yaw, c.reach, c.fan) {
+        g.maul(q.r, q.h, &p, Some((co, -s)), Blow { shove: 1.4, ..Blow::damage(c.share) });
+    }
+    g.owe(q.h, BREAKS, Fate::Shards, &[x, z, yaw], true);
+    // In the laboratory his stone is always full.
+    if q.m.count >= facets::FULL || g.lab.is_some() {
+        q.m.count = 0;
+        let far = c.reach + facets::LONGER;
+        g.portend(Sign::Sliver, q.h, [x, 0., z], yaw, far, &[]);
+        g.owe(q.h, SLIVER, Fate::Sliver, &[x, z, yaw, far], true)
     }
 }
 /// The leap, and the two halves of his waking.
@@ -227,16 +239,14 @@ pub fn befall(g: &mut Sim, r: &Rules, d: &Due) {
                 g.facet(d.h.id)
             }
         }
-        Fate::Sliver => {
-            let Some(a) = g.s.war.actors.iter().find(|a| a.id == d.h.id).copied() else { return };
-            let far = SLASH + facets::LONGER;
-            let (x, z) = (a.last.0 / d.h.k, a.last.1 / d.h.k);
-            if d.a.is_empty() {
-                g.portend(Sign::Sliver, d.h, [x, 0., z], a.yaw, far, &[]);
-                g.owe(d.h, SLIVER, Fate::Sliver, &[x, z, a.yaw], true);
-                return;
+        Fate::Shards => {
+            let c = &r.war.cleave;
+            for p in g.fanned(r, d.h, d.a[0], d.a[1], d.a[2], c.reach, c.fan) {
+                g.maul(r, d.h, &p, None, Blow::damage(0.3));
             }
-            for p in g.ahead(r, d.h, [d.a[0], d.a[1], d.a[2]], 2., far, facets::HALF) {
+        }
+        Fate::Sliver => {
+            for p in g.ahead(r, d.h, [d.a[0], d.a[1], d.a[2]], 2., d.a[3], facets::HALF) {
                 g.maul(r, d.h, &p, None, Blow::damage(0.55));
             }
         }
