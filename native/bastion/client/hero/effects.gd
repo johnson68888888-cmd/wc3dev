@@ -5,6 +5,7 @@ var live_hero:=false
 var dormant:=true
 const Rites=preload("res://hero/rites.gd")
 var rites:=Rites.new()
+var quiver:=preload("res://hero/watcher/quiver.gd").new()
 # Whether an effect began at the side of the player's own hero, and so goes with that hero.
 var mine:={}
 
@@ -51,10 +52,11 @@ func wall(e:Dictionary,p:Vector3,t:float,life:float)->void:
   rites.slam(p,plate.out,age,e.key=="unbowed",int(e.id))
 
 func present(state:Dictionary,back:float)->void:
- if state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
+ var shooting:=quiver.look(world,state)
+ if not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
  begin()
  rites.begin()
- dormant=state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
+ dormant=not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
  if dormant:
   mine.clear()
   finish()
@@ -63,6 +65,7 @@ func present(state:Dictionary,back:float)->void:
  live_hero=state.leader!=null and state.leader.id>0
  if live_hero:
   leader=ground([state.leader.x,state.leader.z]).lerp(ground(state.leader.prev),back)
+ if shooting:quiver.draw(rites,back)
  dragon_view(state,back)
  wild_aura(state,back)
  for e in state.effects:

@@ -12,7 +12,27 @@ static func value(key:String,other:String)->String:
   if a.begins_with(key+"="):return a.trim_prefix(key+"=")
  return other
 
+# The watcher on trial against a real crowd: a photo of each of the first shots that is in the air.
+static func shots(tour)->void:
+ tour.action("choose")
+ await tour.frames()
+ tour.action("drill"+str(tour.Ids.heroes[0]))
+ if not await tour.enter("shots"):return
+ var n:=0
+ for i in 160:
+  await tour.step(1)
+  if not tour.w.visual.quiver.shots.any(func(s):return s[1].length()>.5):continue
+  await tour.view("shot-z9-%04d"%n,Vector2(tour.game.s.leader.x,tour.game.s.leader.z),9. if n<2 else 17.)
+  n+=1
+  await tour.step(5)
+  if n>3:break
+ tour.check(n>0,"her arrows are lit")
+ await tour.leave()
+
 static func run(tour)->void:
+ if value("key","")=="shot":
+  await shots(tour)
+  return
  tour.action("siege")
  await tour.frames()
  tour.action("mass")

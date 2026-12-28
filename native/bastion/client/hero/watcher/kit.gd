@@ -6,7 +6,6 @@ const Dawn=preload("res://hero/watcher/dawn.gd")
 const Marks=preload("res://hero/watcher/marks.gd")
 const UP=Vector3.UP
 const GOLD=Color(2.3,1.5,.62)
-const DUST=Color(.31,.235,.16,.5)
 
 static func setup(b)->void:
  var noise:=FastNoiseLite.new()

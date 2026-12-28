@@ -27,6 +27,8 @@ void vertex() {
   // Keep a shaft at least a pixel and a half wide from the strategic view.
   wide = max(wide, far * .0013);
   float tail = data.w == 16. ? 1.5 : (shell ? 2.7 : 1.5);
+  // A shot loosed this very step is still on the string, not sticking out behind the archer.
+  if (dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz) < .0001) wide = 0.;
   p = centre + ray * (q.x - .34) * tail + cross_ray * q.y * wide;
  }
  POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.);
