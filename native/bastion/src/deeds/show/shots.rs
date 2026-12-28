@@ -11,22 +11,49 @@ pub fn lance(s: &mut Ink, c: &Cast, t: f32, lag: f32) {
     }
     let [x, y, z] = flying(s, c, lag);
     let [ux, uy, uz] = c.v.map(|v| v / 34.);
-    let long = (t * 34.).min(3.4);
-    // A hard head, a body that thins, and three threads winding round it.
-    for i in 0..9 {
-        let u = i as f32 / 8.;
-        let back = u * long;
-        s.gob([x - ux * back, y - uy * back, z - uz * back], c.v, 0.85 * (1. - u * 0.78), 0.95 - u * 0.5)
+    let long = (t * 34.).min(6.5);
+    // One hard jet with a blunt head. Two thinner ones wind round it and tear off behind.
+    let at = |back: f32, turn: f32, r: f32| {
+        let (up, side) = turn.sin_cos();
+        [x - ux * back - uz * side * r, y - uy * back + up * r, z - uz * back + ux * side * r]
+    };
+    let core: Vec<_> = (0..=9)
+        .map(|i| {
+            let back = i as f32 / 9. * long;
+            at(back - 0.5, back * 1.1 + t * 9., 0.02 * back)
+        })
+        .collect();
+    let seed = c.serial as f32;
+    s.stream(&core, |u| 0.3 * (u * 14. + 0.12).min(1.).sqrt() * (1. - u * 0.82), t * 34., seed, 0.02, 1.);
+    for k in 0..2 {
+        let k = k as f32;
+        let coil: Vec<_> = (0..=14)
+            .map(|i| {
+                let back = i as f32 / 14. * long * 0.95;
+                at(back - 0.2, back * 2.1 + t * 30. + k * std::f32::consts::PI, 0.2 + back * 0.085)
+            })
+            .collect();
+        s.stream(&coil, |u| 0.1 * (1. - u * 0.75), t * 34., seed + 7. + k, 0.3, 0.95)
     }
-    for i in 0..12 {
-        let back = i as f32 / 12. * long * 1.2;
-        let (up, side) = (i as f32 * 1.35 + t * 42.).sin_cos();
-        let r = 0.18 + back * 0.09;
-        let p = [x - ux * back - uz * side * r, y - uy * back + up * r, z - uz * back + ux * side * r];
-        s.drop(p, c.v, 0.16, 0.9)
+    for i in 0..16 {
+        let u = dice(i + c.serial as i32, 21);
+        let back = 0.6 + u * long;
+        let p = at(back, i as f32 * 2.4 + t * 20., 0.25 + back * 0.13);
+        s.drop(p, c.v, 0.07 + 0.09 * dice(i, 22), 0.9 - u * 0.5)
     }
-    s.halo(x, y, z, 2.8, 0.5, LUME);
-    s.mist(x - ux * long, y, z - uz * long, 1.3, c.serial as f32, 0.35);
+    for i in 0..3 {
+        let back = 1.6 + i as f32 * 1.7;
+        if back < long {
+            s.mist(
+                x - ux * back,
+                y - uy * back,
+                z - uz * back,
+                1. + i as f32 * 0.5,
+                seed + i as f32 * 3.,
+                0.3 + i as f32 * 0.16,
+            )
+        }
+    }
     s.wet(x, z, 0., 0.6, 0.25, 0.15)
 }
 pub fn pearl(s: &mut Ink, c: &Cast, t: f32, lag: f32) {
@@ -34,18 +61,29 @@ pub fn pearl(s: &mut Ink, c: &Cast, t: f32, lag: f32) {
         return;
     }
     let [x, y, z] = flying(s, c, lag);
-    s.gob([x, y, z], [c.v[0] * 0.2, 0., c.v[2] * 0.2], 0.42, 0.9);
-    for i in 0..2 {
-        let (b, a) = (t * 11. + i as f32 * std::f32::consts::PI).sin_cos();
-        s.gob([x + a * 0.36, y + b * 0.3, z + b * 0.2], [0., 1., 0.], 0.13, 0.6)
+    // A heavy clot that drags a tail and throws off smaller ones.
+    s.gob([x, y, z], [c.v[0] * 0.2, 0., c.v[2] * 0.2], 0.46, 0.95);
+    let long = (t * 15.).min(1.9);
+    let tail: Vec<_> = (0..=7)
+        .map(|i| {
+            let back = i as f32 / 7. * long;
+            let (b, a) = (back * 3.4 + t * 13.).sin_cos();
+            let r = 0.07 * back;
+            [x - c.v[0] / 15. * back + b * r, y - c.v[1] / 15. * back + a * r, z - c.v[2] / 15. * back + b * r]
+        })
+        .collect();
+    s.stream(&tail, |u| 0.16 * (1. - u * 0.85), t * 15., c.serial as f32, 0.05, 1.);
+    for i in 0..5 {
+        let u = (dice(i, 23) + t * 3.) % 1.;
+        let back = u * long;
+        let (b, a) = (i as f32 * 2.4).sin_cos();
+        let p = [
+            x - c.v[0] / 15. * back + a * 0.2 * u,
+            y + b * 0.25 * u - u * u * 0.4,
+            z - c.v[2] / 15. * back + b * 0.2 * u,
+        ];
+        s.gob(p, [c.v[0] * 0.5, -2. * u, c.v[2] * 0.5], 0.13 * (1. - u), 0.6)
     }
-    for i in 1..6 {
-        let i = i as f32;
-        let back = i * 0.02;
-        let p = [x - c.v[0] * back, y + (t * 14. + i).sin() * 0.08, z - c.v[2] * back];
-        s.drop(p, [c.v[0], 0., c.v[2]], 0.16 - i * 0.02, 1. - i * 0.16)
-    }
-    s.halo(x, y, z, 1.5, 0.42, SPUME)
 }
 /// A spear and the wake it drags.
 pub fn wake(s: &mut Ink, w: &Tide, c: &Cast, t: f32, lag: f32) {
@@ -118,7 +156,7 @@ fn leap(s: &mut Ink, from: [f32; 3], to: [f32; 3], k: f32, seed: i32) {
             p[2] + (dice(n, 6) - 0.5) * 2. * far,
         ];
         s.thread(&jagged(p, end, 0.18, q + j as i32 * 9), 0.07 * k, STRAY, k, 0.);
-        s.halo(p[0], p[1], p[2], 1.5, k * 0.5, RED)
+        s.halo(p[0], p[1], p[2], 1.2, k * 0.25, RED)
     }
 }
 /// Lightning in salt water: each leap flashes, hangs for a moment as a wet thread and lights what it struck.
@@ -132,7 +170,7 @@ pub fn bolt(s: &mut Ink, c: &Cast, t: f32) {
         let up = |s: &Ink, p: [f32; 4]| [p[0], p[1] + s.floor(p[0], p[2]), p[2]];
         let (from, to) = (up(s, w[0]), up(s, w[1]));
         leap(s, from, to, k, c.serial as i32 * 31 + i as i32 * 4 + 4);
-        s.halo(to[0], to[1], to[2], 2.6, k * 1.3, ARC);
+        s.halo(to[0], to[1], to[2], 2., k * 0.5, ARC);
         s.scatter(to[0], to[1], to[2], since, 9, 4., 3., 0.13, c.serial as i32 + i as i32)
     }
 }
@@ -146,22 +184,40 @@ pub fn mending(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
         }
         let gone = sat(age / 0.75);
         let lift = 0.8 + ((b[0] - a[0]).powi(2) + (b[2] - a[2]).powi(2)).sqrt() * 0.12;
-        let n = 30;
-        let mut core = vec![];
-        for j in (gone * n as f32) as i32..=n {
-            let u = j as f32 / n as f32;
-            let (x, z) = (a[0] + (b[0] - a[0]) * u, a[2] + (b[2] - a[2]) * u);
-            let arch = (u * std::f32::consts::PI).sin();
-            let y = s.floor(x, z) + a[1] + (b[1] - a[1]) * u + arch * lift;
-            let o = (j as f32 * 0.9 + t * 9.).sin() * 0.11;
-            let p = [x + o, y + o, z - o];
-            core.push(p);
-            s.gob(p, [(b[0] - a[0]) * 3., 0., (b[2] - a[2]) * 3.], 0.2 * (0.55 + 0.45 * arch), 0.72);
-            if j % 4 == 0 {
-                s.halo(x, y, z, 1.1, 0.24 * (1. - gone), BALM)
+        // Three strands plaited into one rope. What has arrived is drawn in after its head.
+        let seed = c.serial as f32 + b[3];
+        let far = ((b[0] - a[0]).powi(2) + (b[2] - a[2]).powi(2)).sqrt();
+        for k in 0..3 {
+            let turn = k as f32 * 2.094;
+            let strand: Vec<_> = (0..=14)
+                .map(|j| {
+                    let u = gone + (1. - gone) * j as f32 / 14.;
+                    let (x, z) = (a[0] + (b[0] - a[0]) * u, a[2] + (b[2] - a[2]) * u);
+                    let arch = (u * std::f32::consts::PI).sin();
+                    let y = s.floor(x, z) + a[1] + (b[1] - a[1]) * u + arch * lift;
+                    let (o, q) = (u * far * 1.9 + turn - t * 9.).sin_cos();
+                    let r = 0.05 + 0.12 * arch;
+                    [x - (b[2] - a[2]) / far.max(0.1) * o * r, y + q * r, z + (b[0] - a[0]) / far.max(0.1) * o * r]
+                })
+                .collect();
+            let wide = [0.12, 0.085, 0.06][k];
+            s.stream(
+                &strand,
+                |u| wide * (0.35 + 0.65 * (u * std::f32::consts::PI).sin().max(0.).sqrt()),
+                0.,
+                seed + k as f32 * 9.,
+                0.08,
+                1.,
+            );
+            if k == 0 {
+                // What heals is a faint green light carried inside it.
+                s.thread(&strand, 0.05, BALM, 0.45 * (1. - gone), 1.);
+                for (j, p) in strand.iter().enumerate().step_by(3) {
+                    let u = (t * 1.6 + j as f32 * 0.23).fract();
+                    s.gob([p[0], p[1] - u * u * 1.1, p[2]], [0., -3. * u, 0.], 0.09 * (1. - u), 0.7)
+                }
             }
         }
-        s.thread(&core, 0.1, BALM, 0.8 * (1. - gone), 1.)
     }
     if c.end >= 0. {
         return;
@@ -193,14 +249,27 @@ pub fn mine(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     let left = sat((c.size - t) / (c.size - m.fly));
     let throb = ((1. - left).powf(1.6) * 26.).sin().max(0.).powi(3);
     let press = if fly < 1. { 1. } else { 0.62 + 0.38 * left };
-    s.gob([x, h, z], [0., 0.4, 0.], (0.72 + throb * 0.12) * press, 0.98);
+    s.clot([x, h, z], [0., 0.4, 0.], (0.86 + throb * 0.14) * press, 0.98);
     for i in 0..7 {
         let turn = i as f32 * 0.9 + t * (1.4 + (1. - left) * 7.);
         let r = (0.42 + left * 0.5) * press;
         let p = [x + turn.cos() * r, h + (turn * 1.7).sin() * 0.25, z + turn.sin() * r];
-        s.gob(p, [0., 1., 0.], 0.11, 0.55)
+        s.clot(p, [0., 1., 0.], 0.12, 0.7)
     }
-    s.halo(x, h + 0.25, z, 1.3 + throb * 0.5, 0.35 + throb * 0.9, RED);
+    s.halo(x, h, z, 1.1 + throb * 0.5, 0.1 + throb * 0.35, RED);
+    // The charge she laid in it crawls about inside and tightens before it bursts.
+    for k in 0..3 {
+        let a = t * (1.7 + k as f32 * 0.6) + k as f32 * 2.1;
+        let r = 0.34 * press;
+        let arc: Vec<_> = (0..=8)
+            .map(|j| {
+                let q = a + j as f32 * 0.42;
+                let tilt = k as f32 * 1.05 + 0.35 * (q * 3. + t * 7.).sin();
+                [x + q.cos() * r, h + q.sin() * tilt.sin() * r, z + q.sin() * tilt.cos() * r]
+            })
+            .collect();
+        s.thread(&arc, 0.022, STRAY, 0.35 + throb * 0.6, 0.3)
+    }
     if fly >= 1. {
         s.zone(Shape::Disc, cx, cz, 0., m.r, 0., 1. - left, 0.55, 1.)
     }

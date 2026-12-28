@@ -5,7 +5,7 @@ const GOB=preload("res://deeds/gob.gdshader")
 const CARD=preload("res://deeds/card.gdshader")
 const DOME=preload("res://deeds/dome.gdshader")
 const HALF=3.75
-enum {GOBS,CURTAINS,MISTS,DROPS,HALOS,THREADS,STONES,SPEARS}
+enum {GOBS,CURTAINS,MISTS,DROPS,HALOS,THREADS,STONES,SPEARS,STREAMS}
 var domes:=[]
 var whale:MeshInstance3D
 
@@ -35,7 +35,11 @@ func bell()->ArrayMesh:
 func build()->void:
  ready_=true
  layer(ball(.034),ink(GOB,2))
- layer(wall(192,14),ink(SHEET,3))
+ var sea:=ink(SHEET,3)
+ # A wall of it is deep: it keeps more of the light than a splash does.
+ sea.set_shader_parameter("pass_",Vector3(.17,.36,.4))
+ sea.set_shader_parameter("keep",Vector3(.012,.05,.06))
+ layer(wall(192,14),sea)
  for kind in 3:
   var m:=ink(CARD,4+kind)
   m.set_shader_parameter("kind",kind)
@@ -49,6 +53,7 @@ func build()->void:
  shaft.shader=preload("res://deeds/shaft.gdshader")
  shaft.set_shader_parameter("paint",world.picture("tide-spear"))
  layer(world.mesh_for("tide-spear"),shaft,true)
+ layer(wall(12,5),ink(preload("res://deeds/stream.gdshader"),2))
  sheet(preload("res://deeds/ground.gdshader"))
  var shell:=bell()
  for i in 2:
