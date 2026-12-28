@@ -129,6 +129,7 @@ pub struct Forge {
     pub cannon: Cannon,
     pub starfall: Starfall,
     pub machines: Vec<Machine>,
+    pub yard: super::Yard,
     pub sounds: Vec<String>,
     /// What is heard when something happens: by its size, from the greatest down.
     pub heard: std::collections::BTreeMap<super::Omen, Vec<(f32, Option<usize>)>>,

@@ -89,6 +89,9 @@ func raise(b:Dictionary,key:String)->Dictionary:
  var engine:bool=key.begins_with("catapult")
  var parts:=forms.form(key+"Bed" if engine else key,source_of(b.k))
  piece(rec,parts[0],root,null,0.)
+ if key.begins_with("mech-"):
+  joint(rec,parts)
+  return rec
  for i in range(1,parts.size()):piece(rec,parts[i],MeshInstance3D.new(),root,0.)
  if engine:
   var m:Array=SLING[int(key=="catapult2")]
@@ -104,6 +107,20 @@ func raise(b:Dictionary,key:String)->Dictionary:
    rec.seat=forms.seat(forms.table[loose][0])
    rec.loose=mover(rec,loose,rec.seat)
  return rec
+
+# A machine stands with its nose along +x in its own axes, sunk a little, every part on the one that carries it.
+func joint(rec:Dictionary,parts:Array)->void:
+ rec.lost=.04
+ rec.joints=[rec.node]
+ var hung:Array=forms.hung(rec.key)
+ for i in range(1,parts.size()):
+  var node:=MeshInstance3D.new()
+  node.rotation_order=EULER_ORDER_XYZ
+  node.position=hung[i].at
+  node.rotation=hung[i].turn
+  piece(rec,parts[i],node,rec.joints[hung[i].up],parts[i].row.pivot[1])
+  rec.joints.append(node)
+ rec.hung=hung
 
 func fittings(rec:Dictionary,b:Dictionary)->void:
  match rec.key.rstrip("123"):
@@ -211,7 +228,7 @@ func place(rec:Dictionary,b:Dictionary)->void:
   rec.wear=wear
   for p in rec.pieces:p.node.set_instance_shader_parameter("worn",wear)
  rec.node.position=Vector3(b.x,b.y-rec.lost,b.z)
- if not rec.k in Ids.walls:rec.node.rotation.y=b.front if b.front!=null else (PI*.5 if b.vertical else 0.)
+ if not rec.k in Ids.walls:rec.node.rotation.y=-PI*.5 if rec.has("joints") else (b.front if b.front!=null else (PI*.5 if b.vertical else 0.))
  if rec.done and rec.k in Ids.halls:world.halls.attach(rec.node,forms.form(rec.key,source_of(rec.k))[0].skin,b)
 
 func settle(rec:Dictionary,b:Dictionary)->void:
@@ -277,6 +294,7 @@ func animate(t:float,dt:float)->void:
  if (world.zoom>world.PLAIN)!=far:level(not far)
  var dials:PackedFloat32Array=world.sim.spires()
  for j in range(0,dials.size(),4):glow(sites.get(dials[j],{}),dials[j+1],dials[j+2],dials[j+3],t)
+ work(world.sim.dials())
  for rec in sites.values():
   if not rec.done:rise(rec,dt)
   elif rec.has("goal"):aim(rec,t,gone)
@@ -303,6 +321,22 @@ func glow(rec:Dictionary,power:float,turn:float,bow:float,t:float)->void:
   rec.loose.rotation.y=turn
   for p in rec.pieces:p.node.set_instance_shader_parameter("bow",bow)
  else:rec.loose.position=rec.seat+Vector3.UP*.063*sin(t*1.3)
+
+# Number, parts, light and hidden parts of every machine at work, then turn and shift of each part (deeds/show/forge/yard.rs).
+func work(row:PackedFloat32Array)->void:
+ var j:=0
+ while j<row.size():
+  var rec:Dictionary=sites.get(row[j],{})
+  var n:=int(row[j+1])
+  if rec.has("joints") and rec.done and rec.joints.size()==n:
+   for p in rec.pieces:p.node.set_instance_shader_parameter("power",row[j+2])
+   for i in range(1,n):
+    var at:=j+4+i*6
+    var node:Node3D=rec.joints[i]
+    node.rotation=Vector3(row[at],row[at+1],row[at+2])
+    node.position=rec.hung[i].at+Vector3(row[at+3],row[at+4],row[at+5])
+    node.visible=not int(row[j+3])&(1<<i)
+  j+=4+n*6
 
 func sway(rec:Dictionary,_t:float)->void:
  var at:Array=rec.berth

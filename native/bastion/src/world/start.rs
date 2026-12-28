@@ -145,7 +145,7 @@ impl Board {
                     continue;
                 }
                 let i = point.local(self.n);
-                if seen[i] != usize::MAX || matches!(self.tiles[i][0], LAKE | CLIFF) {
+                if seen[i] != usize::MAX || barred(self.tiles[i][0]) {
                     continue;
                 }
                 seen[i] = c;

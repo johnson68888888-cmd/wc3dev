@@ -165,7 +165,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     let colony_mode = r.preset.horde;
     r.preset.horde = Horde::Off;
     for (scene, want) in [
-        (Scene::Campaign, [0x1f716d5566e74ca7, 0xf3c57c71a030b154, 0xfdb6dba125fc6b65, 0xb531813f4b3f4d4a]),
+        (Scene::Campaign, [0x1f716d5566e74ca7, 0xf3c57c71a030b154, 0x110e996b26753277, 0x29f03052c5aea755]),
         (Scene::Plains, [0x13afdcec024de395, 0xde02db8b34870bbf, 0xe815cd7f1a612b12, 0xdd92e10bc619d88]),
     ] {
         let got = scene.trace(&r);
@@ -184,7 +184,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.preset.horde = Horde::Off;
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0xa9178908c48ceeb, 0x82ff76f73b04ab30, 0x4fed2ac1c89893d1, 0xb1d3fd9eeee24e4e]
+        [0xa9178908c48ceeb, 0x82ff76f73b04ab30, 0x3f05cdcda0f15e7b, 0xfa952e358b75d201]
     );
     assert_eq!(
         Scene::Plains.trace(&r),
@@ -473,13 +473,13 @@ fn camp_mothers_alone_reproduce_the_visual_branch_campaign() {
     r.preset.horde = Horde::Off;
     let current = Scene::Campaign.trace(&r);
     println!("New settlement-free values {current:x?}");
-    assert_eq!(current, [0x1f716d5566e74ca7, 0xa878fc9748ec1743, 0x15793f36427ff70a, 0xc7129bfea6f7f35b]);
+    assert_eq!(current, [0x1f716d5566e74ca7, 0xa878fc9748ec1743, 0x37dcf0c1704dd0d8, 0x9aadb6f6418f8a9c]);
     r.preset.wood_per_tree = 60;
     r.climate.fire.spread = 0.05;
     r.build.heat_rate = 0.1;
     r.climate.ember.odds = 0.15;
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0xa9178908c48ceeb, 0xb053b373c28dcb37, 0x2cce0ec62b4b060e, 0x2f9e5633c6def46f]
+        [0xa9178908c48ceeb, 0xb053b373c28dcb37, 0xa64771a34f7fb624, 0x23131e1f1bbccc38]
     );
 }

@@ -16,7 +16,7 @@ impl Lanes {
         self.clear.clear();
         let Some(b) = b else { return };
         for (i, t) in b.tiles.iter().enumerate() {
-            if t[2] & BROAD == 0 || t[3] > 0 || matches!(t[0], LAKE | CLIFF) {
+            if t[2] & BROAD == 0 || t[3] > 0 || barred(t[0]) {
                 continue;
             }
             let p = P::from_tile(i, b.n);

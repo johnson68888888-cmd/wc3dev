@@ -31,8 +31,9 @@ fn every_deployed_map_accepts_its_recommendation_and_all_directions() {
             g.s.units.len(),
             (0..4).map(|k| g.field.lanes.row(k).len()).collect::<Vec<_>>()
         );
+        assert!(entry.layer.domains.is_empty() || board.tiles.iter().any(|a| a[0] == STATUE));
         for (j, a) in board.tiles.iter().enumerate() {
-            if matches!(a[0], CLIFF | LAKE) {
+            if barred(a[0]) {
                 let p = P::from_tile(j, entry.n);
                 assert!(!g.field.free(p) && !g.field.pass(p, g.s.acting));
             }

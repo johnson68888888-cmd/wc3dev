@@ -216,7 +216,7 @@ func town()->void:
   var list:=[]
   for k in w.rules.buildings.size():
    var d:Dictionary=w.rules.buildings[k]
-   if k==w.Ids.site("cc") or d.model.begins_with("spire-"):continue
+   if k==w.Ids.site("cc") or d.model.begins_with("spire-") or d.model.begins_with("mech-"):continue
    if x+d.width>16.:
     x=-15.
     z+=6.5
@@ -429,19 +429,19 @@ func renewed(fixture:Dictionary)->bool:
 
 # The horde's camps in the wild, guarded and cleared. Then the towers of the arcane court by the keep, half built and at
 # work, with their page of the menu.
-func court()->void:
+func court(kind:="spire-",tag:="court",page:="奥术",plot:="plot5")->void:
  action("new")
  await frames()
- action("plot5")
+ action(plot)
  await frames()
  if game.hud.fog_enabled:action("fog_1")
  await frames()
  action("found")
- if not await enter("court"):return
+ if not await enter(tag):return
  await step(8)
  var seen:={}
  for d in game.s.dens:
-  if seen.has(d[2]):continue
+  if seen.has(d[2]) or tag!="court":continue
   seen[d[2]]=Vector2(d[0],d[1])
   await view("den%d"%int(d[2]),seen[d[2]],12.)
  var data:Dictionary=JSON.parse_string(game.sim.snapshot())
@@ -458,13 +458,14 @@ func court()->void:
   var i:=0
   for k in w.rules.buildings.size():
    var d:Dictionary=w.rules.buildings[k]
-   if not d.model.begins_with("spire-"):continue
+   if not d.model.begins_with(kind):continue
    var b:=stock.duplicate(true)
    b.k=k if not stock.k is String else d.uid
    s.next_id+=1
    b.id=s.next_id
-   var turn:=TAU*i/7.
-   b.p=[floorf(home[0]+sin(turn)*15.)+fmod(d.width,2.)*.5,floorf(home[1]+cos(turn)*15.)+fmod(d.depth,2.)*.5]
+   var turn:=TAU*i/(7. if tag=="court" else 8.)+(PI/8. if i>7 else 0.)
+   var far:=15. if i<8 else 25.
+   b.p=[floorf(home[0]+sin(turn)*far)+fmod(d.width,2.)*.5,floorf(home[1]+cos(turn)*far)+fmod(d.depth,2.)*.5]
    b.hp=d.hp
    b.left=0 if tour else int(d.seconds*10.)
    b.duration=0 if tour else int(d.seconds*20.)
@@ -484,10 +485,10 @@ func court()->void:
     u.prev=u.pos.duplicate()
     s.units.append(u)
   if not renewed(fixture):
-   check(false,"court %d"%tour)
+   check(false,tag+" %d"%tour)
    continue
   await step(30)
-  await view("court%d"%tour,Vector2(home[0],home[1])-Vector2(0.,4.),46.)
+  await view(tag+"%d"%tour,Vector2(home[0],home[1])-Vector2(0.,4.),46.)
   if tour:
    # Spells are drawn from the running game only.
    check(game.sim.start_stream(),"stream")
@@ -496,15 +497,29 @@ func court()->void:
    game.set_pause(false)
    for j in 8:
     await get_tree().create_timer(.9).timeout
-    await view("fight%d"%j,Vector2(home[0],home[1])-Vector2(0.,8.),44.)
+    await view(tag+"-fight%d"%j,Vector2(home[0],home[1])-Vector2(0.,8.),44.)
    for t in seen:await view("den%d-cold"%int(t),seen[t],12.)
-   game.hud.build_tab="奥术"
+   game.hud.build_tab=page
    game.controls.action("tab0")
-   await view("court-page",Vector2(home[0],home[1]),30.)
-   var well:Array=game.s.sites.filter(func(b):return w.rules.buildings[b.k].model=="spire-T07")
+   await view(tag+"-page",Vector2(home[0],home[1]),30.)
+   var well:Array=game.s.sites.filter(func(b):return w.rules.buildings[b.k].model in ["spire-T07","mech-P04"])
    game.order({"op":"pick","id":int(well[0].id)})
    await get_tree().create_timer(.5).timeout
-   await view("court-card",Vector2(well[0].x,well[0].z),24.)
+   await view(tag+"-card",Vector2(well[0].x,well[0].z),24.)
+ await leave()
+
+# The five domains of the endless plains as they are dressed.
+func realms()->void:
+ action("new")
+ await frames()
+ action("plot5")
+ await frames()
+ if game.hud.fog_enabled:action("fog_1")
+ await frames()
+ action("found")
+ if not await enter("realms"):return
+ for d in w.rules.maps[5].layer.domains:
+  await view("realm-"+str(d.id),Vector2(d.x,d.z),52.)
  await leave()
 
 func run(host,path:String)->void:
@@ -525,6 +540,8 @@ func run(host,path:String)->void:
  if picks.has("loot"):await loot()
  if picks.has("town"):await town()
  if picks.has("court"):await court()
+ if picks.has("realms"):await realms()
+ if picks.has("forge"):await court("mech-","forge","机械")
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)
  if wants("snow"):await land(3,"snow",2)

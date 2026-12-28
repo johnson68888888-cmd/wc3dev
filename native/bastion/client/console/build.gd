@@ -3,6 +3,8 @@ extends "res://console/wards.gd"
 # Core keys only. A building from a mod joins the group of its kind.
 const GROUPS={"经济":["house","saw","well","dock","warehouse"],"军事":["barracks","altar","mercenaryCamp"],
  "防御":["wall","swall","tower","ballista","catapult","frost","gate"],"辅助":["shop","brazier"],"奇迹":["lordAltar"],
+ "机械":["mech-cannon","storm-gun","sabot-gun","rocket-rack","thunder-spire","chain-spire","rail-lance","rain-battery","siege-launcher","dragon-wrath"],
+ "电力":["steam-plant","storm-reactor","repair-station","overloader","shock-pylon","aegis-spire"],
  "奥术":["arcane-well","frost-obelisk","storm-obelisk","ember-obelisk","arcane-lance","arcane-barrier","doom-obelisk"],"常用":[]}
 const FAVORITES=["house","saw","wall","swall","tower","ballista","barracks","altar","shop","brazier","frost","gate"]
 const BUILD_LIMIT=15
@@ -45,7 +47,7 @@ func build_list()->Array:
    if rules.buildings[k].uid.begins_with("core:"):continue
    if FAMILY[fort_kind(k,rules.buildings[k])]==build_tab:out.append(k)
  return out.slice(0,BUILD_LIMIT)
-const FAMILY={"城墙":"防御","防御建筑":"防御","军事建筑":"军事","经济建筑":"经济","奇迹建筑":"奇迹","奥术塔":"奥术","辅助建筑":"辅助"}
+const FAMILY={"城墙":"防御","防御建筑":"防御","军事建筑":"军事","经济建筑":"经济","奇迹建筑":"奇迹","奥术塔":"奥术","机械塔":"机械","电力设施":"电力","辅助建筑":"辅助"}
 
 func nothing_picked()->bool:
  return state.count==0 and site.is_empty() and state.orders.inspect==null
@@ -81,9 +83,9 @@ func build_card()->void:
  build_tabs()
 var tastes_read:=false
 
-# The towers of the court have a page only where its college stands.
+# The towers of the court have a page only where its college stands, the machines where the works do.
 func tabs()->Array:
- return GROUPS.keys().filter(func(t):return t!="奥术" or state.contracts.court)
+ return GROUPS.keys().filter(func(t):return state.contracts.court if t=="奥术" else (state.contracts.forge if t in ["机械","电力"] else true))
 
 func build_tabs()->void:
  var x:=1547.
@@ -173,6 +175,12 @@ func barrier(d:Dictionary,k:int,build:bool)->String:
   if k==Ids.site("lordAltar"):
    if not state.contracts.altar:return "先击败一名世界首领"
    if state.sites.any(func(b):return b.own and b.k==k):return "首领祭坛限建一座"
+  if d.model.begins_with("mech-"):
+   var tier:String=rules.sky.yard.works.filter(func(m):return m.site==d.uid)[0].tier
+   if tier=="dragon" and not state.contracts.emperor:return "先击败野外的苍翼龙皇"
+   if not state.contracts.works:return "先占领龙脊机械工坊"
+   if tier=="high" and not state.contracts.shrine:return "先占领苍穹能源圣殿"
+   if d.get("cap",0)>0 and state.sites.filter(func(b):return b.own and b.k==k).size()>=int(d.cap):return "最多同时拥有 %d 座（含在建）"%int(d.cap)
   if rules.buildings[k].model.begins_with("spire-"):
    if d.cap==1 and not state.contracts.master:return "先击败万法之主"
    if not state.contracts.college:return "先占领大魔法学院"
@@ -283,6 +291,7 @@ func site_ops(b:Dictionary,from:=0)->void:
   order_cell(i,"repair","repair","",[{"t":"修理中","lines":["正在恢复生命"]}],false,true)
   sweep(cell(i).grow(-1.),1.-b.hp/b.max)
   i+=1
+ if b.mech!=null and b.mech.power<0:i=switches(b.mech,i)
  var up:=wall_upgrade(b)
  if not up.is_empty():
   var c:Dictionary=up.cost
@@ -296,6 +305,27 @@ func site_ops(b:Dictionary,from:=0)->void:
   i+=1
  if halls!=null and halls.canRemove:order_cell(i,"remove","demolish",key_of("remove"),[{"t":"拆除","key":key_of("remove"),"lines":["拆除建筑，返还 %d%% 造价"%roundi(rules.build.refund*100.)]}])
 
+# The rush of an overloader, and the switch of whatever draws current.
+func switches(m:Dictionary,i:int)->int:
+ if m.driver:
+  var o:Dictionary=rules.sky.yard.overload
+  order_cell(i,"overload","status:overdrive","",[{"t":"超载","lines":["%s 米内的机械塔攻速提高 %d%%，持续 %s 秒"%[measure(o.r),roundi((o.rush-1.)*100.),measure(o.lasts)]],"need":[] if m.run else ["缺电"]}],m.run and m.cool<=0.,m.rush>0.)
+  if m.cool>0.:sweep(cell(i).grow(-1.),m.cool/o.wait)
+  i+=1
+ order_cell(i,"current","status:switchedOff",key_of("upgrade"),[{"t":"启用" if m.off else "停用","key":key_of("upgrade"),"lines":["重新接入电力" if m.off else "停下来，把电让给别的机械设施"]}],true,m.off)
+ return i+1
+
+# The picked machines of one kind go on when any of them is off.
+func flip()->bool:
+ if site.is_empty() or site.get("mech")==null or site.mech.power>=0 or site.progress<1.:return false
+ var own:=picked_sites()
+ game.order({"op":"power","sites":own.map(func(b):return int(b.id)),"on":own.any(func(b):return b.mech.off)})
+ return true
+
+func picked_sites()->Array:
+ var ids:PackedInt32Array=game.sim.chosen()
+ return state.sites.filter(func(b):return b.own and b.k==site.k and b.mech!=null and (b.id==site.id or ids.find(int(b.id),2)>=0))
+
 # ---- Orders.
 func order_button(i:int)->void:
  var r:Array=ORDER_ROWS[i]
@@ -308,6 +338,10 @@ func company_action(id:String)->bool:
   game.controls.cancel()
   game.selection_tab()
  elif id.begins_with("shut"):pass
+ elif id=="current":flip()
+ elif id=="overload":
+  for b in picked_sites():
+   if b.mech.run and b.mech.cool<=0.:game.order({"op":"overload","site":int(b.id)})
  elif id.begins_with("recede"):game.order({"op":"cancel","site":int(game.s.selected),"slot":int(id.substr(6))})
  elif id.begins_with("kind"):
   var k:=int(id.substr(4))

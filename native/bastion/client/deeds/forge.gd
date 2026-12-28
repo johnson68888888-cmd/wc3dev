@@ -30,6 +30,7 @@ var star:MeshInstance3D
 const Court=preload("res://deeds/court.gd")
 var great:Court
 var domes:Array[MeshInstance3D]=[]
+var bells:Array[MeshInstance3D]=[]
 
 func land()->void:
  if ready_:relief(grounded())
@@ -182,6 +183,62 @@ func calamity()->void:
  layer(cord(),ink(preload("res://deeds/sinew.gdshader"),0),true)
  preload("res://deeds/night.gd").build(self)
  preload("res://deeds/blood.gd").build(self)
+ fleet()
+
+# Rockets, the great missile and brass, as they fly from the machine towers.
+func fleet()->void:
+ for key in ["T07","T09"]:
+  var m:=ShaderMaterial.new()
+  m.shader=preload("res://deeds/ware.gdshader")
+  world.prefetch(["mech-"+key,"mech-"+key+"-n","mech-"+key+"-orm"])
+  for slot in [["paint",""],["surface_map","-orm"],["bumps","-n"]]:m.set_shader_parameter(slot[0],world.picture("mech-"+key+slot[1]))
+  layer(world.works.forms.shape(world.works.forms.table["flown-"+key][0])[0],m,true)
+ var brass:=StandardMaterial3D.new()
+ brass.albedo_color=Color(.72,.47,.2)
+ brass.metallic=.9
+ brass.roughness=.34
+ layer(cartridge(),brass,true)
+ var half:=SphereMesh.new()
+ half.radius=1.
+ half.height=1.
+ half.is_hemisphere=true
+ half.radial_segments=72
+ half.rings=36
+ for i in 4:
+  var d:=MeshInstance3D.new()
+  d.mesh=half
+  d.material_override=ink(preload("res://deeds/shell.gdshader"),7)
+  place(d)
+  bells.append(d)
+
+# A fluted round, its nose along +x and at the middle.
+const ROUND=[[0.,-.49],[.054,-.49],[.073,-.46],[.073,-.39],[.06,-.38],[.06,-.35],[.072,-.34],[.072,-.155],[.058,-.09],[.038,-.042],[0.,0.]]
+func cartridge()->ArrayMesh:
+ var st:=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ st.set_smooth_group(-1)
+ for i in ROUND.size()-1:
+  for j in 12:
+   var ring:=[]
+   for a in [j,j+1]:
+    for k in [i,i+1]:ring.append(Vector3(ROUND[k][1],cos(TAU*a/12.)*ROUND[k][0],sin(TAU*a/12.)*ROUND[k][0]))
+   for k in [0,2,1,1,2,3]:st.add_vertex(ring[k])
+ st.generate_normals()
+ return st.commit()
+
+func bubbles(row:PackedFloat32Array)->void:
+ for i in bells.size():
+  var d:=bells[i]
+  var j:=i*48
+  d.visible=j<row.size()
+  if not d.visible:continue
+  d.position=Vector3(row[j],row[j+1],row[j+2])
+  d.scale=Vector3.ONE*row[j+3]
+  var m:ShaderMaterial=d.material_override
+  m.set_shader_parameter("life",Vector4(row[j+4],row[j+5],row[j+6],row[j+3]))
+  var dents:=PackedVector4Array()
+  for k in 10:dents.append(Vector4(row[j+8+k*4],row[j+9+k*4],row[j+10+k*4],row[j+11+k*4]))
+  m.set_shader_parameter("dents",dents)
 
 # A cord one metre long, thick where it holds on.
 func cord()->ArrayMesh:
@@ -403,7 +460,7 @@ func present(back:float,dt:float)->void:
  if not world.sim.blaze(back,dt,world.focus,eye):
   if shown:
    for node in layers:node.hide()
-   for node in floors+domes:node.hide()
+   for node in floors+domes+bells:node.hide()
    star.hide()
    great.hide()
    ground.hide()
@@ -416,6 +473,7 @@ func present(back:float,dt:float)->void:
  for i in layers.size():world.upload(layers[i],world.sim.embers(i))
  skies(world.sim.heavens())
  shields(world.sim.wards())
+ bubbles(world.sim.bubbles())
  great.present(world.sim.grandeur())
  remember(world.sim.scorch_map())
  var hit:Vector3=world.sim.blaze_jolt()

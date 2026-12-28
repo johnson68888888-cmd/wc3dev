@@ -5,6 +5,7 @@ import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { emit, getModel, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { packedImage, REWRAPPED } from './atlas-image.mjs';
+import { HERD } from './yak.mjs';
 
 const shapes = JSON.parse(read('games/bastion3d/src/assets/fonts/landmarks.txt'));
 function glyph(char, l) {
@@ -96,5 +97,6 @@ export async function outposts(maps, style, parts, dst) {
       done.add(site.label);
     }
   }
-  for (const part of parts) await building(part, dst);
+  // The yak beside the depot breathes: tools/yak.mjs.
+  for (const part of parts) if (part.key !== HERD) await building(part, dst);
 }

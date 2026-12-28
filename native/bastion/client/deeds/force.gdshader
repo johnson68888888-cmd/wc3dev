@@ -8,12 +8,15 @@ uniform int kind;
 uniform float clock;
 varying flat vec4 tint;
 varying flat float seed;
+// How many times its width a broad level beam is long, 0 for all others.
+varying flat float slim;
 void vertex(){
  vec3 p=vec3(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0]);
  vec3 way=vec3(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1]);
  float wide=MODEL_MATRIX[3][0],tall=MODEL_MATRIX[3][1];
  seed=MODEL_MATRIX[0][2];
  tint=INSTANCE_CUSTOM;
+ slim=kind==0&&wide>2.&&abs(way.y)<.6?tall/wide:0.;
  vec3 at;
  if(kind==2)at=p+vec3(VERTEX.x,0.,VERTEX.y)*wide;
  else at=p+normalize(cross(way,CAMERA_POSITION_WORLD-p))*VERTEX.x*wide+way*(VERTEX.y+.5)*tall;
@@ -26,6 +29,13 @@ void fragment(){
   float n=swell(vec3(run*.5,x*1.6,seed));
   float at=x+swell(vec3(run*.22,seed+7.,clock*3.))*.12*(u+.3);
   float thin=max(1.-u*u,.02);
+  // A broad one opens out of its mouth in a curve.
+  if(slim>0.){
+   float open=clamp(y*slim/.8,0.,1.);
+   float mouth=mix(.16,1.,sqrt(open*(2.-open)));
+   at/=mouth;
+   x/=mouth;
+  }
   float core=ebb(.2,.04,abs(at)/thin);
   float sheath=exp(abs(at)/thin*-3.1);
   float coil=ebb(.16,.02,abs(at-sin(run*.55)*.42*thin))+ebb(.13,.02,abs(at+sin(run*.43+1.7)*.5*thin));

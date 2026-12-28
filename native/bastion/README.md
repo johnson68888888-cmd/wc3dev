@@ -2,7 +2,7 @@
 
 Windows x64 migration branch. The rules and simulation compile in the standalone `bastion_core` crate.
 Only the offline converters use Node. Only `bridge/` depends on Godot.
-Run `cargo test -p bastion_core --release --locked` in native/bastion.
+The replay and campaign tests read `out/data`. Run the portable build after changing rules and before testing.
 Use PowerShell 7, Node 24, Rust stable MSVC, the Windows SDK, FFmpeg and Godot 4.7.2. Run from the repository root.
 The initial terrain bake needs the repository's Chromium with hardware WebGPU. Retain its output for incremental builds.
 
@@ -21,8 +21,8 @@ node native/bastion/tools/spires.mjs
 node native/bastion/tools/props.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/works.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
-cargo test --release --locked --manifest-path native/bastion/Cargo.toml
 ./native/bastion/tools/portable.ps1
+cargo test --release --locked --manifest-path native/bastion/Cargo.toml
 $game = 'shots/godot-native/尸潮孤城-Godot.exe'
 node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/duel"
 ```
@@ -327,6 +327,12 @@ The vault records the king's death for shard awards. Omitting only this flag res
 recordings and both sets of campaign checkpoints. Two independent processes verified the new coalition
 and defense tapes. Their first changed checks are at steps 21900 and 22900. All three outcomes and
 end steps are unchanged, as is every skirmish check.
+
+The solid domain props changed the last two samples in each of four fixed-wave campaign tests.
+All 40 main checks stayed the same. Allowing passage through just those props recovered all previous
+checks and the three full recordings. With collisions, independent reruns first differ from the old
+coalition, skirmish and defense at steps 4700, 5300 and 2600. Their winners are unchanged at steps
+26918, 65007 and 24763 respectively.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay

@@ -286,7 +286,22 @@ impl Sim {
             let seed = (w.serial * 13 % 991) as i32;
             let (to, v) = ([e.aim.0, 0.8, e.aim.1], [math::sin(yaw), 0., math::cos(yaw)]);
             let (mark, dmg) = (e.mark, dmg * 0.9);
-            return w.shots.push(Shot { by, from, to, p: from, v, t: 0., life, mark, dmg, splash: 2.4, seed });
+            return w.shots.push(Shot {
+                by,
+                from,
+                to,
+                p: from,
+                was: from,
+                v,
+                t: 0.,
+                life,
+                mark,
+                dmg,
+                splash: 2.4,
+                seed,
+                kind: Flight::Sting,
+                struck: vec![],
+            });
         }
         let q = u.pos.along(yaw, 3.4);
         self.omen(r, Omen::Muzzle, p, y, yaw, 2.2, &[-0.3]);

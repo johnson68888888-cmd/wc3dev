@@ -19,6 +19,7 @@ import { sea, visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
 import { relics } from './relics.mjs';
 import { skin } from './skins.mjs';
+import { herd } from './yak.mjs';
 
 const src = 'games/bastion3d/src/assets/';
 const dst = 'native/bastion/out/data/';
@@ -30,6 +31,7 @@ const rules = Object.fromEntries(rows('rules').map((row) => [row.key.slice(5), r
 const troops = new Map(rows('units').map((row) => [row.art, row]));
 const roster = baker('actors');
 await outposts(rows('maps'), rules.frontier.label, baker('outposts'), dst);
+await herd(dst);
 const rigs = new Map(baker('rigs').map((r) => [r.name, r]));
 function bake(key, part, ix, m) {
   const clips = ['Walk', 'Attack', 'Die', 'Idle', ...(m.casts ?? [])];

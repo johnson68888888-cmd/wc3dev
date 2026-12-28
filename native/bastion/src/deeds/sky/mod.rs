@@ -3,11 +3,21 @@
 mod acts;
 mod blows;
 mod book;
+mod flight;
+mod guns;
 #[cfg(test)]
 mod tests;
+mod yard;
+mod yard_book;
+#[cfg(test)]
+mod yard_tests;
 use super::*;
 pub use blows::{Force, Late, force};
 pub use book::*;
+pub use flight::Flight;
+pub use guns::Gun;
+pub use yard::{Grid, Plant};
+pub use yard_book::*;
 
 /// Seconds an omen is remembered.
 const LIFE: f32 = 7.5;
@@ -55,6 +65,16 @@ pub enum Omen {
     Sunk,
     Night,
     Unveil,
+    Tracer,
+    Boom,
+    Pock,
+    Rail,
+    Lance,
+    Lift,
+    Doom,
+    Shock,
+    Dent,
+    Burst,
 }
 /// Something that happened. Heights are above the ground under their own point; `path` is what its kind needs.
 #[derive(Clone, Deserialize, Serialize)]
@@ -68,13 +88,16 @@ pub struct Note {
     pub seed: i32,
     pub path: Vec<f32>,
 }
-/// The scorpion's round in flight.
+/// Something thrown, in flight.
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Shot {
     by: Who,
     pub from: [f32; 3],
     pub to: [f32; 3],
     pub p: [f32; 3],
+    /// Where it was a step ago: only for the picture.
+    #[serde(skip)]
+    pub was: [f32; 3],
     pub v: [f32; 3],
     pub t: f32,
     pub life: f32,
@@ -82,6 +105,11 @@ pub struct Shot {
     dmg: f32,
     splash: f32,
     pub seed: i32,
+    #[serde(default, skip_serializing_if = "Flight::scorpion")]
+    pub kind: Flight,
+    /// Whom a piercing round has been through.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    struck: Vec<u32>,
 }
 #[derive(Clone, Copy, Deserialize, Serialize)]
 struct Due {
@@ -123,13 +151,17 @@ pub struct War {
     struck: BTreeMap<u32, BTreeSet<u32>>,
     kept: BTreeMap<u32, u32>,
     serial: u32,
+    /// The machine buildings, in their line for current.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plants: Vec<Plant>,
 }
 impl War {
     pub fn fresh(&self) -> bool {
-        self.serial == 0 && self.engines.is_empty()
+        self.serial == 0 && self.engines.is_empty() && self.plants.is_empty()
     }
     fn idle(&self) -> bool {
-        self.engines.is_empty() && self.notes.is_empty() && self.shots.is_empty() && self.due.is_empty()
+        let still = self.notes.is_empty() && self.shots.is_empty() && self.due.is_empty();
+        still && self.engines.is_empty() && self.plants.is_empty()
     }
 }
 /// What the picture needs of one machine at one step.
@@ -158,12 +190,15 @@ pub struct Stage {
     pub stances: Vec<Stance>,
     pub notes: Vec<Note>,
     pub shots: Vec<Shot>,
+    /// Machine buildings in sight, and the lines of current between their pylons.
+    pub plants: Vec<Plant>,
+    pub fences: Vec<(P, P)>,
     /// Bodies an omen hangs over: x, height above the ground, z.
     pub bodies: BTreeMap<u32, [f32; 3]>,
 }
 impl Stage {
     pub fn quiet(&self) -> bool {
-        self.stances.is_empty() && self.notes.is_empty() && self.shots.is_empty()
+        self.stances.is_empty() && self.notes.is_empty() && self.shots.is_empty() && self.plants.is_empty()
     }
     pub fn place(&self, id: u32) -> Option<[f32; 3]> {
         self.bodies.get(&id).copied()
@@ -244,6 +279,10 @@ impl State {
         out.notes.extend(w.notes.iter().filter(|n| lit(n.p)).cloned());
         out.shots.clear();
         out.shots.extend(w.shots.iter().filter(|s| lit(P(s.p[0], s.p[2]))).cloned());
+        out.plants.clear();
+        out.plants.extend(w.plants.iter().filter(|w| lit(w.p)).cloned());
+        out.fences = if w.plants.is_empty() { vec![] } else { self.fences(r) };
+        out.fences.retain(|l| lit(l.0) || lit(l.1));
         out.bodies.clear();
         for n in &out.notes {
             let id = match n.kind {
@@ -310,6 +349,7 @@ impl Sim {
         }
     }
     pub(super) fn forge(&mut self, r: &Rules) {
+        self.step_yard(r);
         if self.s.war_of_forge.idle() {
             return;
         }
@@ -533,34 +573,5 @@ impl Sim {
             e.mark = q.id;
             e.aim = q.p
         }
-    }
-    fn fly(&mut self, r: &Rules) {
-        let mut shots = std::mem::take(&mut self.s.war_of_forge.shots);
-        shots.retain_mut(|s| {
-            s.t += DT;
-            if let Some(q) = self.body_of(r, s.mark) {
-                // The last stretch is flown blind.
-                let u = (s.t / s.life).min(1.);
-                let k = 0.35 * (1. - u * u * (3. - 2. * u));
-                s.to = [s.to[0] + (q[0] - s.to[0]) * k, q[1], s.to[2] + (q[2] - s.to[2]) * k]
-            }
-            let u = (s.t / s.life).min(1.);
-            let mut p: [f32; 3] = std::array::from_fn(|n| s.from[n] + (s.to[n] - s.from[n]) * u);
-            p[1] += 3.6 * u * (1. - u);
-            let d: [f32; 3] = std::array::from_fn(|n| p[n] - s.p[n]);
-            let far = math::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-            if far > 1e-4 {
-                s.v = d.map(|v| v / far)
-            }
-            s.p = p;
-            if u >= 1. {
-                let at = P(s.to[0], s.to[2]);
-                self.blast(r, s.by, at, s.splash, s.dmg, force(1.4, 0.));
-                self.omen(r, Omen::Nova, at, 0., math::atan2(s.v[0], s.v[2]), s.splash, &[])
-            }
-            u < 1.
-        });
-        shots.append(&mut self.s.war_of_forge.shots);
-        self.s.war_of_forge.shots = shots
     }
 }

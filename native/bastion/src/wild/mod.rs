@@ -35,6 +35,14 @@ pub struct Condition {
     /// Only an image of this fighter.
     #[serde(default, skip_serializing_if = "never")]
     pub echo: u32,
+    /// Under a shield of the sky forge until this step, and what the shield took since it was last asked.
+    #[serde(default, skip_serializing_if = "never")]
+    pub screen: u32,
+    #[serde(default, skip_serializing_if = "none")]
+    pub screened: f32,
+    /// Slowed by current until this step.
+    #[serde(default, skip_serializing_if = "never")]
+    pub shocked: u32,
 }
 fn never(v: &u32) -> bool {
     *v == 0

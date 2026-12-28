@@ -3,6 +3,7 @@
 // node native/bastion/tools/sky.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
+import { withYard, yard } from './sky-yard.mjs';
 
 const DIR = 'native/bastion/data/core/';
 /** Poses per second of a baked move. The shader draws the moments between two poses. */
@@ -17,6 +18,7 @@ const server = await createServer({
 });
 const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
 const [units, boss, noise] = [await web('sky-units'), await web('sky-boss'), await web('sky-sound')];
+const [grid, war] = [await web('sky-grid'), await web('sky-war')];
 const sounds = noise.SKY_SOUNDS.map((s) => `sky:${s}`);
 const index = (s) => sounds.indexOf(`sky:${s}`);
 const ROLES = {
@@ -77,10 +79,18 @@ const machines = Object.entries(ROLES).map(([id, role]) => {
 });
 const snake = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number'));
 const heard = Object.fromEntries(
-  Object.entries(noise.SKY_NOTES)
-    .filter(([kind]) => !['tracer', 'boom', 'rail', 'lance', 'lift', 'doom', 'shock', 'burst'].includes(kind))
-    .map(([kind, rows]) => [kind, rows.map(([over, s]) => [Math.max(over, -1e9), s ? index(s) : null])]),
+  Object.entries(noise.SKY_NOTES).map(([kind, rows]) => [
+    kind,
+    rows.map(([over, s]) => [Math.max(over, -1e9), s ? index(s) : null]),
+  ]),
 );
+const mends = fs
+  .readFileSync(`${DIR}units.jsonl`, 'utf8')
+  .trim()
+  .split('\n')
+  .map((l) => JSON.parse(l))
+  .filter((u) => (u.copy ?? u.key.replace('core:visitor-', '')) in units.UNIT)
+  .map((u) => u.key);
 const value = {
   mend: units.MEND,
   crown: units.CROWN,
@@ -91,7 +101,7 @@ const value = {
   end: snake(boss.END),
   cannon: snake(boss.CANNON),
   starfall: snake(boss.STARFALL),
-  ...{ machines, sounds, heard },
+  ...{ machines, sounds, heard, yard: yard(grid, war, noise, index, mends) },
 };
 const lines = (file) =>
   fs
@@ -103,6 +113,7 @@ save('rules.jsonl', [
   ...lines('rules.jsonl').filter((l) => !l.startsWith('{"key":"core:sky"')),
   JSON.stringify({ key: 'core:sky', value }),
 ]);
+save('buildings.jsonl', withYard(lines('buildings.jsonl'), grid));
 // His second body is a unit of its own that nobody can place: he becomes it.
 const rows = lines('units.jsonl').filter((l) => !l.startsWith('{"key":"core:visitor-J3"'));
 const first = JSON.parse(rows.find((l) => l.startsWith('{"key":"core:visitor-J2"')));

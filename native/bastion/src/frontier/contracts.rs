@@ -24,13 +24,12 @@ impl State {
             .any(|(d, c)| d.id.as_deref() == Some(req) && c.chief != 0 && c.left == 0)
     }
     fn held(&self, r: &Rules, req: &str) -> bool {
+        self.landmark(r, self.acting, req)
+    }
+    /// Whether a side holds the landmark that looks like `req`.
+    pub(crate) fn landmark(&self, r: &Rules, seat: SeatId, req: &str) -> bool {
         let Some(t) = self.trip else { return false };
-        r.maps[t.key]
-            .layer
-            .sites
-            .iter()
-            .zip(&self.seats[self.acting].frontier.claims)
-            .any(|(d, c)| d.skin == req && c.own)
+        r.maps[t.key].layer.sites.iter().zip(&self.seats[seat].frontier.claims).any(|(d, c)| d.skin == req && c.own)
     }
     fn pact_available(&self, r: &Rules) -> bool {
         self.trip.is_some() && r.buildings[ALTAR].train.iter().any(|&k| self.felled(r, &r.units[k].origin))
@@ -42,7 +41,10 @@ impl State {
             ALTAR if self.sites.iter().any(|b| b.seat == self.acting && b.hp > 0. && b.k == ALTAR) => {
                 Err("只能建造一座首领祭坛")
             }
-            _ => r.arcane.tower(k).map_or(Ok(()), |t| self.court_building(r, t)),
+            _ => match r.sky.yard.work(k) {
+                Some(w) => self.forge_building(r, w),
+                None => r.arcane.tower(k).map_or(Ok(()), |t| self.court_building(r, t)),
+            },
         }
     }
     /// The court's towers need its college, the greatest of them the fall of its master too.
@@ -53,9 +55,26 @@ impl State {
         if !self.held(r, &t.holds) {
             return Err("先占领大魔法学院");
         }
-        let cap = r.buildings[t.site].cap;
-        let own = self.sites.iter().filter(|b| b.seat == self.acting && b.hp > 0. && b.k == t.site).count();
+        self.room_for(r, t.site)
+    }
+    fn room_for(&self, r: &Rules, k: Building) -> Answer {
+        let cap = r.buildings[k].cap;
+        let own = self.sites.iter().filter(|b| b.seat == self.acting && b.hp > 0. && b.k == k).count();
         if cap > 0 && own >= cap { Err("这种塔已达上限") } else { Ok(()) }
+    }
+    /// Machines need the works, the great ones the shrine too, and the greatest the emperor's fall.
+    fn forge_building(&self, r: &Rules, w: &crate::deeds::sky::Work) -> Answer {
+        use crate::deeds::sky::Tier;
+        if w.tier == Tier::Dragon && !self.felled(r, "sky-emperor") {
+            return Err("先击败野外的苍翼龙皇");
+        }
+        if !self.held(r, "sky-works") {
+            return Err("先占领龙脊机械工坊");
+        }
+        if w.tier == Tier::High && !self.held(r, "sky-shrine") {
+            return Err("先占领苍穹能源圣殿");
+        }
+        self.room_for(r, w.site)
     }
     fn contract_open(&self, r: &Rules, d: &Spec) -> bool {
         if d.unique { self.felled(r, &d.origin) } else { self.held(r, &d.origin) }
@@ -101,6 +120,8 @@ impl State {
             }
         }
         json!({"camp":self.seats[self.acting].frontier.lodge,"altar":self.pact_available(r),
-            "college":self.held(r, "arcane-college"),"master":self.felled(r, "arcane-lord"),"court":self.trip.is_some_and(|t| r.maps[t.key].layer.sites.iter().any(|s| s.skin == "arcane-college")),"list":active,"capped":capped})
+            "college":self.held(r, "arcane-college"),"master":self.felled(r, "arcane-lord"),"court":self.trip.is_some_and(|t| r.maps[t.key].layer.sites.iter().any(|s| s.skin == "arcane-college")),"list":active,"capped":capped,
+            "works":self.held(r, "sky-works"),"shrine":self.held(r, "sky-shrine"),"emperor":self.felled(r, "sky-emperor"),
+            "forge":self.trip.is_some_and(|t| r.maps[t.key].layer.sites.iter().any(|s| s.skin == "sky-works"))})
     }
 }

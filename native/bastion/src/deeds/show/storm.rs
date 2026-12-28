@@ -100,6 +100,7 @@ pub struct Storm {
     /// Metres of the world to one of whatever is being drawn.
     pub lens: f32,
     pub court: super::arcane::Memory,
+    pub yard: super::forge::Yarn,
     /// The arcane court's houses in view.
     pub houses: Vec<super::arcane::halls::House>,
     /// Seconds since the last picture, and the hardest blow since then: x, z, power.
@@ -255,6 +256,7 @@ impl Storm {
         self.grand.clear();
         self.loom.clear();
         self.works.clear();
+        self.yard.clear();
         self.lens = 1.;
         self.dt = dt;
         self.jolt = [0.; 3];

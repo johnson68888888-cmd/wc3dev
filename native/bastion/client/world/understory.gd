@@ -84,6 +84,32 @@ func update(view,t:float)->void:
    m.set_instance_transform(j,Transform3D(local,Vector3(s.x,y-bury,s.y)))
    m.set_instance_custom_data(j,Color(s.w/TAU,0.,0.,1.))
 
+# The nearest clearing to a place that is ringed by forest floor.
+func glade(from:Vector2)->Vector2:
+ var span:=plots.get_width()
+ var half:=span/2
+ var best:=from
+ var least:=1e9
+ for z in range(-half+20,half-20,2):
+  for x in range(-half+20,half-20,2):
+   var way:=from.distance_squared_to(Vector2(x,z))
+   if way<1600. or way>=least:continue
+   var open:=true
+   for a in 12:
+    var turn:=Vector2.from_angle(a*TAU/12.)
+    var i:=cell(Vector2(x,z)+turn*4.,half)
+    var j:=cell(Vector2(x,z)+turn*9.,half)
+    if shapes[i]!=0 or near[i+1]>15 or near[i]>12 or near[j+2]<15:
+     open=false
+     break
+   if not open:continue
+   least=way
+   best=Vector2(x,z)
+ return best
+
+func cell(p:Vector2,half:int)->int:
+ return 4*(floori(p.x)+half+(floori(p.y)+half)*half*2)
+
 func plant(spots:Array,idx:int,x:int,z:int)->void:
  rng.seed=seed_value+idx
  var wet:=near[idx*4]>12

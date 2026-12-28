@@ -34,8 +34,8 @@ func prepare(host)->void:
   add_child(node)
   parts.append(node)
 
-func update(state:Dictionary)->void:
- var least:int=0 if Input.is_key_pressed(KEY_ALT) else int(world.Prefs.of("lootMin"))
+func update(state:Dictionary,all:=false)->void:
+ var least:int=0 if all or Input.is_key_pressed(KEY_ALT) else int(world.Prefs.of("lootMin"))
  if last==state.cargo and least==floor_grade:return
  last=state.cargo
  floor_grade=least

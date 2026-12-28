@@ -430,13 +430,28 @@ impl BastionSim {
             &s.walls[1],
             &s.gobs,
         ];
-        let all = list.into_iter().chain(&s.relics).chain(s.loom.lists()).chain(&s.grand.lists).chain(s.works.lists());
+        let all = list
+            .into_iter()
+            .chain(&s.relics)
+            .chain(s.loom.lists())
+            .chain(&s.grand.lists)
+            .chain(s.works.lists())
+            .chain(&s.yard.fleet);
         all.into_iter().nth(kind as usize).unwrap().as_flattened().into()
     }
     /// The arcane court's towers in view, four numbers each (deeds/show/arcane/spires.rs).
     #[func]
     fn spires(&self) -> PackedFloat32Array {
         self.storm.court.dials.as_flattened().into()
+    }
+    /// Every machine building in view, part by part, and the bells of its shields (deeds/show/forge/yard.rs).
+    #[func]
+    fn dials(&self) -> PackedFloat32Array {
+        self.storm.yard.dials.as_slice().into()
+    }
+    #[func]
+    fn bubbles(&self) -> PackedFloat32Array {
+        self.storm.yard.shields.as_flattened().into()
     }
     /// Way a tower of the court would face there.
     #[func]

@@ -189,6 +189,11 @@ pub struct Site {
     pub cover: u32,
     #[serde(default, skip_serializing_if = "crate::digest::nought")]
     pub held: f32,
+    /// The same for a shield of the sky forge, which takes all of a blow.
+    #[serde(default, skip_serializing_if = "crate::digest::none")]
+    pub screen: u32,
+    #[serde(default, skip_serializing_if = "crate::digest::nought")]
+    pub screened: f32,
 }
 impl Site {
     pub fn ready(&self) -> bool {

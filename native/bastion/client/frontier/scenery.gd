@@ -10,6 +10,9 @@ var shapes:={}
 var figures:=[]
 var masts:=[]
 var wheels:=[]
+const Yak=preload("res://frontier/yak.gd")
+# Which figure, and the beast beside it.
+var herd:=[]
 var gates:=[]
 const VORTEX=preload("res://frontier/vortex.gdshader")
 const CASCADE=preload("res://frontier/cascade.gd")
@@ -36,7 +39,7 @@ func stock(host,sites:Array)->void:
  var skins:={}
  for row in rows:
   for part in row.parts:
-   if part.key!="brazier":
+   if part.key not in ["brazier",Yak.KEY]:
     for kind in ["","-n","-orm"]:skins[part.key+kind]=true
  view.prefetch(skins.keys())
  for row in rows:build(row)
@@ -74,6 +77,12 @@ func build(d:Dictionary)->void:
    fire.mesh=plan[0]
    fire.material_override=plan[2]
    node.add_child(fire)
+  elif part.key==Yak.KEY:
+   var yak:=Yak.new()
+   node.add_child(yak)
+   yak.position=Vector3(part.dx,0.,part.dz)
+   yak.raise(view)
+   herd.append([figures.size()-1,yak])
   else:assemble(node,part)
  if d.skin in ["beacon","campfire"]:
   var mount:Dictionary=view.rules.frontier.campfire if d.skin=="campfire" else view.rules.frontier.beaconFire
@@ -155,6 +164,8 @@ func animate(t:float)->void:
  for g in gates:g[0].set_shader_parameter("clock",t)
  for m in tides:m.set_shader_parameter("clock",t)
  if houses.size():court(t)
+ for a in herd:
+  if figures[a[0]].visible:a[1].at(t)
  breathe(t)
  for pair in masts:
   var title:MeshInstance3D=pair[0]
