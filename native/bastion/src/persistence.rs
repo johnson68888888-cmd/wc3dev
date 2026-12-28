@@ -139,6 +139,8 @@ impl Sim {
             && s.environment_valid()
             && s.valid_perches(r)
             && s.valid_waves(r)
+            && s.valid_vigil(r)
+            && s.seats.0.iter().all(|a| a.streak.valid(r, s.step, a.kills))
             && s.trees.len() == forest.len()
             && s.trees.iter().zip(forest).all(|(t, p)| t.p == *p && t.stock <= r.preset.stock())
             && s.units.len() <= MAX_BODIES

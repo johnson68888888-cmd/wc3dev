@@ -12,6 +12,8 @@ pub struct Land {
     pub flame: BTreeMap<usize, Flame>,
     pub sterile: BTreeMap<usize, u32>,
     pub seed: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vigil: Option<crate::dispatch::Vigil>,
 }
 #[derive(Clone, Copy, Serialize, Deserialize)]
 pub struct Flame {

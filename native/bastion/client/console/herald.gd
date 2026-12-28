@@ -1,7 +1,6 @@
 # What the player is told: the message log, the marks of what just happened, the night's title and the roving camera.
 # Everything is read off two neighbouring states, so it needs nothing from the rules.
 extends "res://tactics/company.gd"
-const SIDES=["北","东","南","西"]
 const HERALD_MS=5600
 const RENAMED={"locate":"focus"}
 # The key shown in tips and on the card.
@@ -52,7 +51,7 @@ func snapshot()->Dictionary:
  for b in state.sites:
   if b.own:forts[b.id]=[b.k,b.hp,b.max,Vector2(b.x,b.z),b.repair]
  return {"step":state.step,"wave":state.wave,"next":state.next,"night":state.night,"forts":forts,"posts":state.outposts,
-  "realms":state.console.realms,"king":state.console.king,"coming":state.console.coming,"deaths":state.deaths,
+  "realms":state.console.realms,"king":state.console.king,"fronts":state.console.fronts,"deaths":state.deaths,
   "waking":state.war.actors.filter(func(a):return rules.war.forms[a.form].clips[a.clip].key in WAKES).map(func(a):return a.id),
   "level":state.leader.level if state.leader!=null else 0,"alive":state.leader!=null and state.leader.id!=0}
 
@@ -88,27 +87,29 @@ func tell_lords(was:Dictionary)->void:
   say("%s觉醒为%s！"%[first,second],"bad",Vector2(a.p[0],a.p[1]))
 
 func tell_waves(was:Dictionary)->void:
- if not state.company.wave:return
- var last:bool=state.wave>=rules.waves
- var next_last:bool=state.wave+1>=rules.waves
- if state.wave>was.wave:
-  var total:int=was.coming if was.coming!=null else 0
-  if last:say("最终尸潮！四面八方 %d 只僵尸，尸王亲临！"%total,"bad")
-  else:say("第 %d 波从%s面来袭（%d 只）"%[state.wave,SIDES[current_bearing()],total],"warn")
- var warn:float=rules.wave.warnBefore*20.
- if not last and was.next>warn and state.next<=warn and state.wave==was.wave:
-  say("最终尸潮将在 %d 秒后到来……"%rules.wave.warnBefore if next_last else "第 %d 波尸潮将在 %d 秒后到来"%[state.wave+1,rules.wave.warnBefore],"warn")
- if state.night and not was.night and not last:
-  var k:int=state.wave+1
-  var elites:Dictionary=rules.climate.elites
-  var kinds:=[]
-  if next_last:kinds.append(rules.units[Ids.unit("plague-king")].name)
-  elif k%int(elites.champEvery)==0:kinds.append(rules.units[Ids.unit("champion")].name)
-  if k>=elites.from:kinds.append(rules.units[Ids.unit("elite")].name)
-  if k>=rules.climate.spit.from and kinds.size()<3:kinds.append(rules.units[Ids.unit("spitter")].name)
-  proclaim("夜幕降临","最终尸潮将至" if next_last else "第 %d 波尸潮将至"%k,kinds,"混在尸群中" if not kinds.is_empty() else "")
-  say("最后的长夜降临了……" if next_last else "夜幕降临：尸群更快更凶，视野缩小"+("，精英混在尸潮里" if k>=elites.from else ""),"warn")
- if was.night and not state.night and not last:say("天亮了，尸潮退去：趁白天去清剿野怪营地","good")
+ var brief=state.console.fronts
+ if brief==null or was.fronts==null or state.trial or state.heavy:return
+ for i in mini(brief.rows.size(),was.fronts.rows.size()):
+  var row:Dictionary=brief.rows[i]
+  var before:Dictionary=was.fronts.rows[i]
+  if row.wave>before.wave:
+   var heading:="最终尸潮" if row.last else "第 %d 波"%row.wave
+   say("%s · %s从%s面来袭，%d 只"%[heading,row.title,march_sides(row.roads),row.size],"bad" if row.last else "warn")
+  elif row.next!=null and row.next.warn and before.next!=null and not before.next.warn:
+   say("第 %d 波 · %s将在 %d 秒后来袭，%s"%[row.next.wave,row.next.title,ceili(row.left*.05),road_note(row.next)],"warn")
+ if brief.dusk!=null and brief.dusk!=was.fronts.dusk:
+  var warning=null
+  for front in was.fronts.rows:
+   if front.next!=null and front.next.wave==brief.dusk:
+    warning=front.next
+    break
+  if warning!=null:
+   var kinds:=[]
+   for k in warning.kinds:kinds.append(rules.units[k[0]].name)
+   var tag:="最终尸潮" if warning.last else "第 %d 波"%warning.wave
+   proclaim("夜幕降临 · "+tag,warning.title,kinds,"混在尸群中" if not kinds.is_empty() else "")
+   say("最后的长夜降临了……" if warning.last else "夜幕降临，尸群更快更凶，视野缩小","warn")
+ if was.night and not state.night:say("天亮了，趁白天清剿野怪营地","good")
  if was.king==null and state.console.king!=null:say("尸王出现了！","warn",Vector2(state.console.king.p[0],state.console.king.p[1]))
 
 func tell_forts(was:Dictionary)->void:

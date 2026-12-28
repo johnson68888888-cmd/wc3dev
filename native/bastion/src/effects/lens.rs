@@ -8,6 +8,7 @@ pub(crate) struct Lens<'a> {
     pub bins: usize,
     /// Seats the viewer fights, one bit each.
     pub foes: u32,
+    pub seat: crate::model::SeatId,
 }
 impl Lens<'_> {
     pub fn lit(&self, p: P) -> bool {
@@ -20,6 +21,13 @@ impl Lens<'_> {
 impl<'a> From<&'a crate::game::Sim> for Lens<'a> {
     fn from(g: &'a crate::game::Sim) -> Self {
         let eyes = &g.s.seats[g.s.acting].eyes;
-        Self { board: g.board.as_deref(), heights: &g.terrain, fog: &eyes.mask, bins: eyes.n, foes: g.s.foes() }
+        Self {
+            board: g.board.as_deref(),
+            heights: &g.terrain,
+            fog: &eyes.mask,
+            bins: eyes.n,
+            foes: g.s.foes(),
+            seat: g.s.acting,
+        }
     }
 }

@@ -202,6 +202,12 @@ impl Sim {
             {
                 let before = *v / d.per;
                 *v = (*v + n).min(d.per * d.cap);
+                if *v == d.per * d.cap {
+                    self.s.events.push(
+                        t,
+                        Event::Dispatch(crate::dispatch::Notice::Growth { seat: self.s.acting, base: g.base }),
+                    );
+                }
                 dirty |= before != *v / d.per;
                 grew = true;
             }

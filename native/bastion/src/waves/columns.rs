@@ -44,7 +44,7 @@ impl State {
             })
             .collect()
     }
-    pub(super) fn factor(&self, r: &Rules, i: usize) -> f32 {
+    pub(crate) fn factor(&self, r: &Rules, i: usize) -> f32 {
         let count = if self.mode.victory == crate::seats::Victory::SurviveWaves {
             self.alive_cities().count().max(1)
         } else {

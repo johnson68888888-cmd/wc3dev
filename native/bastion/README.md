@@ -157,6 +157,19 @@ node native/bastion/tools/league.mjs shots/positions 72 brawl 0 12
 node native/bastion/tools/league.mjs shots/many 12 'rivals,coalition8' 0 12
 ```
 
+## Attack routes and battle reports
+
+Hover the wave dial or a row in the split countdown for the wave roster and scheduled events.
+The small map traces sample paths from the same entry strips that supply arrivals. Pale gold
+marks possible approaches, bright gold marks an announced route, and red marks a live march.
+New obstacles invalidate the strips. A preview never rolls a die or reads a director's private orders.
+
+Each map lists its nights and tide zones. The dispatch table contains wave titles, storm multipliers,
+spawn limits and streak thresholds. A split attack shares one map event per night. The simulation
+stores the active event and each town's live streak. Transient messages and awakenings go through
+the same filtered outbox as attacks. The `brief` QA argument exercises the campaign HUD and the
+drill in a private session. Add `thread` for a live worker march.
+
 ## Maps and drills
 
 The map picker offers all six original presets and three free layouts.
@@ -269,6 +282,14 @@ these fields while hashing the merged game reproduced all 40 campaign checkpoint
 row of the previous coalition, skirmish and nine-wave defense tapes. With the fields included,
 six campaign checkpoints changed. Fresh processes verified the new tapes. The three games
 still finished at steps 24006, 44700 and 25357 with the same winners.
+
+Disabling just night events and streaks in the briefing build restored all three previous tapes.
+Streaks alone changed seven of twenty samples in each rules profile. Omitting their counter and
+deadline from the hash restored two hero samples and one plains sample per profile. Suppressing
+the damage bonus too restored the third hero sample and all three changed stress samples.
+The two fixed-wave plains tails differed only by the counter and deadline. Independent replay
+processes agreed through 25886, 44700 and 25399 steps with the same winners and the same 72 orders
+in the defense.
 
 ```powershell
 cargo build -p bastion_core --release --locked --bin bastion-replay

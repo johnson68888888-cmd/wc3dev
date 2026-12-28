@@ -106,7 +106,8 @@ impl Sim {
         let band = |v: f32| [0.2, 0.45, 0.7].iter().filter(|&&b| v >= b).count();
         let rise = (1..=60).find(|&i| band(at(i)) > band(now));
         let peak = (1..=60).find(|&i| at(i) > at(i - 1) && at(i) >= at(i + 1));
-        json!({"yaw":yaw,"force":now,"rise":rise.map(|i|[i as usize,band(at(i))]),"peak":peak.map(|i|(i,at(i)-now))})
+        let current=self.s.weather(r);
+        json!({"speed":current.z_spd,"sight":current.sight,"yaw":yaw,"force":now,"rise":rise.map(|i|[i as usize,band(at(i))]),"peak":peak.map(|i|(i,at(i)-now))})
     }
     fn realms(&self, r: &Rules) -> Vec<Value> {
         let Some(t) = self.s.trip else { return vec![] };
@@ -213,7 +214,7 @@ impl Sim {
         let next = (!s.waves.is_empty() && !r.final_wave(s.phase().number))
             .then(|| self.wave_size(r, 0, s.phase().number + 1));
         json!({"parties":self.parties(r,m),"wind":self.weather(r),"realms":self.realms(r),"packs":self.packs(r),
-            "workshops":self.workshops(r),"bill":self.damage_bill(r,false),"selectedBill":self.damage_bill(r,true),"coming":next,"king":self.king()})
+            "fronts":self.fronts(r),"streak":s.seats[s.acting].streak.summary(r,s.step),"workshops":self.workshops(r),"bill":self.damage_bill(r,false),"selectedBill":self.damage_bill(r,true),"coming":next,"king":self.king()})
     }
 }
 #[cfg(test)]

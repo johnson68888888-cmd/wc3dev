@@ -3,11 +3,17 @@ use super::*;
 use crate::model::ticks;
 impl Tables {
     pub(super) fn references(&self, r: &Rules) -> Result<(), String> {
+        if !r.dispatch.valid() {
+            return Err(format!("{} 连杀、波次标题或夜间事件参数越界", self.get("rules", "core:dispatch")?.file));
+        }
         if !r.frontier.boons.valid() {
             return Err(format!("{} 领地祝福数值无效",self.get("rules","core:frontier")?.file));
         }
         for map in &r.maps {
-            let l=&map.layer;
+            let l = &map.layer;
+            if !l.valid_nights(r) {
+                return Err(format!("{} 夜间事件或潮区无效", map.id));
+            }
             if l.domains.iter().any(|d|r.frontier.boons.reward(d).is_none() || d.sites.iter().any(|&i|i>=l.sites.len())
                 || d.camps.iter().any(|&i|i>=l.camps.len())){
                 return Err(format!("{} 领地或地标引用无效",map.id));

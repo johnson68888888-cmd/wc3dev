@@ -166,7 +166,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.preset.horde = Horde::Off;
     for (scene, want) in [
         (Scene::Campaign, [0x1f716d5566e74ca7, 0xf3c57c71a030b154, 0xfdb6dba125fc6b65, 0xb531813f4b3f4d4a]),
-        (Scene::Plains, [0x13afdcec024de395, 0xde02db8b34870bbf, 0xe815cd7f1a612b12, 0x776b886a1d17572d]),
+        (Scene::Plains, [0x13afdcec024de395, 0xde02db8b34870bbf, 0xe815cd7f1a612b12, 0xdd92e10bc619d88]),
     ] {
         let got = scene.trace(&r);
         println!("Fixed {scene:?} {got:x?}");
@@ -188,7 +188,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     );
     assert_eq!(
         Scene::Plains.trace(&r),
-        [0xfe1bba2413232769, 0x442e75825743a70b, 0x9cb475ac277ce22e, 0x7d9cf1200c48c981]
+        [0xfe1bba2413232769, 0x442e75825743a70b, 0x9cb475ac277ce22e, 0xaf5d10d1a722b16c]
     );
 }
 

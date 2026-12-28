@@ -7,6 +7,7 @@ mod climate;
 mod combat;
 mod data;
 mod digest;
+mod dispatch;
 pub use data::{
     Catalog,
     profile::{Options, Preset},

@@ -159,6 +159,13 @@ impl Sim {
             }
         }
     }
+    /// A clock tick also expires short-lived counters before this step can issue orders.
+    pub(crate) fn begin_tick(&mut self) {
+        self.s.step += 1;
+        for a in &mut self.s.seats.0 {
+            a.streak.expire(self.s.step);
+        }
+    }
     pub fn step(&mut self, r: &Rules) {
         if self.lab.is_some() && !self.history.clock.paused {
             self.rehearse(r)
@@ -167,7 +174,7 @@ impl Sim {
             return;
         }
         self.timings.begin(self.s.step + 1);
-        self.s.step += 1;
+        self.begin_tick();
         self.inspect_phase("inputs");
         self.think(r);
         self.colony_step(r);

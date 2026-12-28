@@ -106,6 +106,10 @@ pub struct Layer {
     pub camps: Vec<Camp>,
     #[serde(default)]
     pub domains: Vec<Domain>,
+    #[serde(default)]
+    pub nights: Vec<crate::dispatch::Omen>,
+    #[serde(default)]
+    pub zones: Vec<crate::dispatch::Zone>,
 }
 /// The ground of one neutral power, planned by the map generator: circles, landmarks and camps.
 #[derive(Deserialize)]

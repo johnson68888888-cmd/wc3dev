@@ -52,6 +52,7 @@ func _ready()->void:
   if args.has("colony"):script_path="res://qa/colony.gd"
   if args.has("deputy"):script_path="res://qa/deputy.gd"
   if args.has("shops"):script_path="res://qa/buildings.gd"
+  if args.has("brief"):script_path="res://qa/brief.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
   if args.has("lab"):script_path="res://lab/qa.gd"
@@ -217,6 +218,7 @@ func enter()->void:
  world.camera_update()
  hud.company_open=true
  hud.tab=0
+ hud.reset_reports()
  hud.fresh_gear()
  hud.minimum=int(Prefs.of("lootMin"))
  hud.sheet=""
@@ -295,6 +297,7 @@ func refresh(force:=false,packet:=false)->void:
   if not batch.is_empty():
    var delivery:Dictionary=JSON.parse_string(batch)
    latest.effects=delivery.active
+   hud.dispatches.append_array(delivery.news)
    if delivery.wave!=null:alert_until=int(latest.step)+115
    world.floats.strike(delivery.wounds)
    world.impacts.strike(delivery.strikes)

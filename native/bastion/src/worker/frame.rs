@@ -26,6 +26,7 @@ pub struct Frame {
     reset: bool,
     bins: usize,
     foes: u32,
+    seat: crate::model::SeatId,
     pub(super) update_map: bool,
     pub(super) update_fog: bool,
     pub(super) radar: Vec<u8>,
@@ -50,6 +51,7 @@ impl Frame {
         self.reset = reset;
         self.bins = g.s.seats[g.s.acting].eyes.n;
         self.foes = g.s.foes();
+        self.seat = g.s.acting;
         self.ui.clone_from(&g.ui);
         self.view.style = s.view.style;
         self.view.pack(g, r);
@@ -87,8 +89,14 @@ impl Frame {
             stage.reset()
         }
         let p = &self.view.survey;
-        let lens =
-            crate::effects::Lens { board: p.board(), heights: &p.heights, fog, bins: self.bins, foes: self.foes };
+        let lens = crate::effects::Lens {
+            board: p.board(),
+            heights: &p.heights,
+            fog,
+            bins: self.bins,
+            foes: self.foes,
+            seat: self.seat,
+        };
         stage.receive(r, &self.events, self.tick, lens, &mut self.view.tracers);
         self.events.clear();
     }

@@ -167,3 +167,33 @@ fn append_only_fields_match_full_distances_and_ties_after_every_lot() {
     }
     assert_eq!(ties, 18);
 }
+
+#[test]
+fn a_split_briefing_traces_both_bearings_to_our_city_and_shares_one_canyon_event() {
+    let (r, mut g) = setup();
+    let mut l = lobby(&r, 1, 3, false, true);
+    l.split = true;
+    l.open(&mut g, &r).unwrap();
+    g.s.step = ticks(r.climate.night.len) + 1;
+    for w in &mut g.s.waves {
+        w.number = 4;
+        w.next = g.s.step + ticks(r.climate.night.dusk)
+    }
+    let before = g.save();
+    let report = g.fronts(&r);
+    assert_eq!(before, g.save());
+    for row in report["rows"].as_array().unwrap() {
+        assert_eq!(row["next"]["fixed"], true)
+    }
+    let paths = report["paths"].as_array().unwrap();
+    assert_eq!(paths.len(), 2);
+    for a in paths {
+        let p: P = serde_json::from_value(a["path"][0].clone()).unwrap();
+        assert_eq!(g.field.destinations[p.cell()], g.s.acting);
+        assert_eq!(a["status"], 2);
+    }
+    let n = g.s.units.len();
+    g.night_events(&r);
+    assert_eq!(g.s.units.len(), n + 1);
+    assert_eq!(g.s.units.last().unwrap().k, CHAMPION);
+}

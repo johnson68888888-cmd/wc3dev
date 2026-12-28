@@ -257,6 +257,7 @@ impl Sim {
         let h = &owner.leader;
         let t = self.s.step;
         owner.tech.soldier(r, u, &mut d);
+        d.damage *= owner.streak.power(r, t);
         if !u.hero() && u.k != GHOUL {
             owner.tech.legion.arm(r, &mut d)
         }

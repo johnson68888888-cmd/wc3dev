@@ -113,7 +113,13 @@ impl State {
         p.in_grid(self.width())
     }
     pub fn weather(&self, r: &Rules) -> Weather {
-        r.region.weather[self.trip.map_or(0, |v| v.sky)]
+        let mut weather = r.region.weather[self.trip.map_or(0, |v| v.sky)];
+        if self.land.vigil.is_some_and(|n| n.blizzard) {
+            let [speed, vision] = r.dispatch.blizzard;
+            weather.z_spd *= speed;
+            weather.sight *= vision;
+        }
+        weather
     }
     pub fn centre(&self) -> P {
         self.base(self.acting).map_or_else(|| self.mode.slot(self.acting).spawn, |b| b.p)

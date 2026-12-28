@@ -33,6 +33,8 @@ pub struct Seat {
     pub gold: i32,
     pub wood: i32,
     pub kills: u32,
+    #[serde(default, skip_serializing_if = "crate::dispatch::Streak::empty")]
+    pub streak: crate::dispatch::Streak,
     pub deaths: u32,
     pub leader: crate::hero::Champion,
     pub hero: Option<UnitKind>,

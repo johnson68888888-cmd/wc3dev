@@ -112,6 +112,11 @@ impl Sim {
                             * self.chilled_speed(r, &u)
                             * if cold && u.burn == 0 { r.region.cold } else { 1. }
                     };
+                    let speed = if self.s.land.vigil.is_some_and(|w| w.tide) {
+                        speed * self.s.tidal_speed(r, &u)
+                    } else {
+                        speed
+                    };
                     let speed = (speed * DT * if u.condition.drain > 0. { r.wild.thirst.spd } else { 1. }).min(len);
                     delta = delta.offset(dx * speed / len, dz * speed / len);
                     u.yaw = math::atan2(dx, dz);

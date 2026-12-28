@@ -93,6 +93,7 @@ pub enum Event {
     Garrison,
     Wave(u32),
     Warning,
+    Dispatch(crate::dispatch::Notice),
     Melee,
     Shot(Projectile),
     /// A round that crosses the field at once: muzzle and mark.

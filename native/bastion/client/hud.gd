@@ -28,6 +28,7 @@ func _draw()->void:
   rules=map_view.rules
   site=game.selected()
   watch_events()
+  read_reports()
   rove()
   if clear_view and not game.dialog and not academy:return
   plan_marks()
@@ -41,6 +42,7 @@ func _draw()->void:
    hero_tag()
    supplies()
   top()
+  report_labels()
   console_bar()
   seat(0,0)
   field_calls()

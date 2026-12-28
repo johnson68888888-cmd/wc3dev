@@ -14,6 +14,7 @@ func radar()->void:
  draw_texture_rect(map_view.minimap,radar_box,false)
  rim(radar_box.grow(1.),Color(GOLD,.6))
  note("map",radar_box)
+ approach_arrows()
  for c in state.console.packs:camp_ring(radar_at(c[0],c[1]),CAMP_INK[mini(int(c[2]),2)],4. if c[3] else 3.4,c[3])
  var rows:Array=map_view.field.monuments.rows if map_view.field.monuments else []
  for i in mini(rows.size(),state.outposts.size()):
@@ -38,6 +39,29 @@ func radar()->void:
   var p:=radar_at(a[0].x,a[0].y)
   draw_arc(p,7.5*(.3+fmod(age,1.)),0.,TAU,28,EMBER,1.4,true)
  view_frame()
+
+func approach_arrows()->void:
+ var brief=state.console.fronts
+ if brief==null or state.trial or state.heavy:return
+ for line in brief.paths:
+  var live:bool=line.status==3
+  var ink:=EMBER if live else (WARM if line.status==2 else Color(TITLE,.68))
+  var points:=PackedVector2Array()
+  for p in line.path:points.append(radar_at(p[0],p[1]))
+  if points.size()<2:continue
+  draw_polyline(points,Color(Color.BLACK,.62),4.3 if live else 3.,true)
+  draw_polyline(points,ink,2.2 if live else 1.25,true)
+  var start:=points[0]
+  var end:=points[mini(points.size()-1,5)]
+  if start.distance_to(end)<4.:end=points[-1]
+  if start.distance_to(end)<4.:continue
+  var v:Vector2=(end-start).normalized()
+  var normal:Vector2=v.orthogonal()
+  var tip:=start+v*6.
+  var left:=start-v*3.+normal*4.
+  var right:=start-v*3.-normal*4.
+  draw_polyline(PackedVector2Array([tip,left,right,tip]),Color(Color.BLACK,.76),2.5,true)
+  draw_colored_polygon(PackedVector2Array([tip,left,right]),ink)
 
 func camp_ring(p:Vector2,ink:Color,r:float,guardian:bool)->void:
  if guardian:

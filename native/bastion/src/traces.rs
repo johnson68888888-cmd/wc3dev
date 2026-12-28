@@ -104,13 +104,14 @@ impl Scene {
 // Three camp mothers gained independent moves. The previous campaign samples still hold without them.
 // Campaign and Plains start with a director's settlements. The previous two profiles, including
 // all 16 campaign samples, still replay with fixed waves without the new moves (waves/colony/tests.rs).
+// Streaks change seven samples per profile. Three contain only the live counter, four include bonus damage.
 // Only the Campaign step 1080 sample in each profile includes a first killing-blow payment.
 const GOLDEN: [[u64; 4]; 5] = [
     [0x6a590a0f46ecd5fb, 0x8c7da5c338edaac7, 0xd402282ab8220b75, 0x91827d114a3d20bb],
-    [0xf5fd311da4018263, 0xfa3431dccdc4603c, 0x3953dbb3bd848634, 0x8c1560ac4bd46cb7],
-    [0xd98a66cfbd145423, 0x2685e52886e93d95, 0xff1e8b0e4ce5d32b, 0x5daf24651a7b077e],
+    [0xf5fd311da4018263, 0x69dde74e9b3f7288, 0x34621a222f67fc43, 0xf2a11fb599fd7439],
+    [0xd98a66cfbd145423, 0x9207afab5523861c, 0xd0aba01054f909b2, 0x2d14b10e666ff18],
     [0xd6640c2b79e7184e, 0x947a6dc650d4362c, 0xd142e8c6c000e1e3, 0x2cbf93ff5f3d8a93],
-    [0xa7735d7b08034a65, 0x783a3c06265ad350, 0x8c4b1458e0426701, 0x2463eac475cb3e0b],
+    [0xa7735d7b08034a65, 0x783a3c06265ad350, 0x8c4b1458e0426701, 0x43fd813a82170fe0],
 ];
 
 #[test]
@@ -147,10 +148,10 @@ fn only_rule_values_affect_trace() {
 }
 const OLD_PROFILE: [[u64; 4]; 5] = [
     [0x169b1b440c3c3aaf, 0x19f8274c52a2899b, 0xe857ef726aad0ce9, 0x3ceff8dbbdb24f6f],
-    [0x4f5be38687757047, 0xbe6db219d99a83e8, 0x4678334375588560, 0xe10a54d93e0544db],
-    [0x109dae387a7df657, 0x7476814c98e062fc, 0xb50802d6bdd74ad6, 0xeed9661d46314549],
+    [0x4f5be38687757047, 0xa905e0104c4cb294, 0x5340b859b7635027, 0xdbf053dd5566c4d],
+    [0x109dae387a7df657, 0xf50e39dd45f16fb9, 0x936b357f71659647, 0x6bd143d2e24cd423],
     [0xc648f15c428e1948, 0xe914142ecb1172b6, 0xa13e108123e4f4cd, 0x4bf4c141562b515d],
-    [0x3976b33c47fdf915, 0xddeb4a9247b94d78, 0xc3d3a5971ab6d5b1, 0xbdbe108c199924d3],
+    [0x3976b33c47fdf915, 0xddeb4a9247b94d78, 0xc3d3a5971ab6d5b1, 0xe703a1ffe3d1bfc8],
 ];
 
 #[test]

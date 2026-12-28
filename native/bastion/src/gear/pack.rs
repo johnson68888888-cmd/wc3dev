@@ -224,6 +224,8 @@ impl Sim {
         let p = self.s.seats[self.s.acting].leader.p;
         let kit = &mut self.s.seats[self.s.acting].kit;
         let t = self.s.step;
+        let before = kit.level[0];
+        let hammer = matches!(cmd, Hammer { .. });
         match cmd {
             Practice if self.s.trial && !kit.sample => kit.practice(r, k, p, t),
             Pickup { id } => return self.pickup(r, id),
@@ -268,6 +270,9 @@ impl Sim {
                 self.s.seats[self.s.acting].kit.reclaim(d, t)?
             }
             _ => kit.forge(r, k, cmd)?,
+        }
+        if hammer {
+            self.weapon_notice(r, before)
         }
         self.s.seats[self.s.acting].kit.touch();
         self.reset_gear(r);

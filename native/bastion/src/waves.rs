@@ -10,7 +10,7 @@ pub const NIGHTMARE: f32 = 2.2;
 pub const HELL: f32 = 2.5;
 /// Hell meets its first king on this wave.
 const HELL_KING: u32 = 9;
-fn mix(d: &Mix, n: u32) -> f32 {
+pub(crate) fn mix(d: &Mix, n: u32) -> f32 {
     if n < d.from { 0. } else { d.base + (n - d.from) as f32 * d.per_wave }
 }
 impl Wave {
@@ -19,6 +19,12 @@ impl Wave {
     }
 }
 impl State {
+    pub(crate) fn royal_wave(&self, r: &Rules, n: u32) -> bool {
+        r.final_wave(n) || self.difficulty >= HELL && n == HELL_KING
+    }
+    pub(crate) fn twin_front(&self, r: &Rules, i: usize, n: u32) -> bool {
+        self.mode.waves[i].approach.direction.side().is_none() && n >= r.wave.two_sides_from
+    }
     /// Health and damage that every wave adds, by difficulty.
     pub fn wave_growth(&self, r: &Rules) -> (f32, f32) {
         let w = &r.wave;
@@ -106,14 +112,14 @@ impl Sim {
         w.number += 1;
         w.start = self.s.step;
         let number = w.number;
-        let last = r.final_wave(number);
+        let royal = self.s.royal_wave(r, number);
         let count = self.wave_size(r, i, number);
         let w = &mut self.s.waves[i];
         w.count = count;
         w.remaining = w.count;
         w.next = w.start + r.gap * HZ;
         // Hell sends its king early and once more with the last wave.
-        if last || self.s.difficulty >= HELL && w.number == HELL_KING {
+        if royal {
             w.king_at = w.start + r.wave.boss_delay * HZ
         }
         self.night_queue(r, i, factor);
@@ -123,6 +129,7 @@ impl Sim {
         for i in 0..self.s.waves.len() {
             self.column_clock(r, i)
         }
+        self.night_events(r)
     }
     fn column_clock(&mut self, r: &Rules, i: usize) {
         let t = self.s.step;
@@ -162,11 +169,9 @@ impl Sim {
         }
         let n = self.s.waves[i].number;
         let side = (self.s.waves[i].direction
-            + if self.s.mode.waves[i].approach.direction.side().is_none()
-                && n >= r.wave.two_sides_from
-                && self.s.streams.spawn.unit() > if self.s.seats[self.s.mode.waves[i].seat].colony.is_some(){
-                    r.colony.main_share
-                }else{0.5}
+            + if self.s.twin_front(r, i, n)
+                && self.s.streams.spawn.unit()
+                    > if self.s.seats[self.s.mode.waves[i].seat].colony.is_some() { r.colony.main_share } else { 0.5 }
             {
                 2
             } else {
@@ -266,6 +271,7 @@ impl Sim {
                     owner.kills += 1;
                     owner.record.run.kills[u.cause as usize] += 1;
                     if self.s.teams.guided(id) && !self.s.teams.guided(u.seat) {
+                        owner.streak.kill(r, id, self.s.step, &mut self.s.events);
                         let source = if u.camp == 0 { crate::gear::source(u.k) } else { r.units[u.k].spoils.max(2) };
                         owner.kit.loot_roll(
                             r,

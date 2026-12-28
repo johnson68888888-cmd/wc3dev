@@ -2,25 +2,29 @@
 use super::*;
 use crate::math;
 impl Sim {
-    pub fn night_queue(&mut self, r: &Rules, i: usize, factor: f32) {
+    pub(crate) fn reinforcements(&self, r: &Rules, n: u32, base: u32, factor: f32) -> [u32; 3] {
         let e = &r.climate.elites;
         let s = &r.climate.spit;
-        let w = &mut self.s.waves[i];
-        let n = w.number;
-        let span = &r.wave.spread;
-        let spread = if r.final_wave(n) { span.last } else { span.base + span.per_wave * n as f32 };
         let count = if n < e.from {
             0
         } else {
             math::round((e.base + e.per_wave * n) as f32 * self.s.difficulty * factor) as u32
         };
-        let spit = if n < s.from { 0 } else { (math::round(w.count as f32 * s.share) as u32).min(s.max) };
+        let spit = if n < s.from { 0 } else { (math::round(base as f32 * s.share) as u32).min(s.max) };
+        [count, spit, u32::from(!r.final_wave(n) && n.is_multiple_of(e.champ_every))]
+    }
+    pub fn night_queue(&mut self, r: &Rules, i: usize, factor: f32) {
+        let n = self.s.waves[i].number;
+        let [count, spit, champ] = self.reinforcements(r, n, self.s.waves[i].count, factor);
+        let w = &mut self.s.waves[i];
+        let span = &r.wave.spread;
+        let spread = if r.final_wave(n) { span.last } else { span.base + span.per_wave * n as f32 };
         for (n, k) in [(count, ELITE), (spit, SPITTER)] {
             for i in 0..n {
                 w.extra.push((w.start + ticks((i as f32 + 0.5) / n as f32 * spread), k));
             }
         }
-        if !r.final_wave(n) && n.is_multiple_of(e.champ_every) {
+        if champ != 0 {
             w.extra.push((w.start + ticks(spread * 0.3), CHAMPION));
         }
         w.extra.sort_unstable_by_key(|(time, k)| (std::cmp::Reverse(*time), *k));

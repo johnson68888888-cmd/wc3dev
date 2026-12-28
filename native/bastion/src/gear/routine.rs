@@ -75,6 +75,7 @@ impl Sim {
             return;
         }
         let kit = &mut seat.kit;
+        let before = kit.level[0];
         let mut dirty = false;
         if kit.routine.radius > 0.
             && kit.pending == 0
@@ -84,11 +85,13 @@ impl Sim {
         }
         if kit.routine.cap > 0
             && let Some(slot) = kit.next_upgrade(d)
+            && kit.pay(&d.upgrade.cost[kit.level[slot]]).is_ok()
         {
-            dirty |= kit.pay(&d.upgrade.cost[kit.level[slot]]).is_ok();
+            dirty = true;
             kit.level[slot] += 1
         }
         if dirty {
+            self.weapon_notice(r, before);
             self.reset_gear(r);
             self.s.emit(Event::Commerce)
         }
