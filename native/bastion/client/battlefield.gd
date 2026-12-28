@@ -312,6 +312,12 @@ func split(k:int)->void:
    present_part(k,full[i],everyone)
   else:
    present_part(k,full[i],close)
+   # A close body throws the shadow of its crowd mesh: nobody can tell, and a full one is drawn once instead of five times.
+   var shade:String=crowd[i]+"|shade"
+   present_part(k,shade,close)
+   if not close.is_empty():
+    squads[full[i]].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    squads[shade].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
    present_part(k,crowd[i],rest)
 
 func present_part(k:int,part:String,buf:PackedFloat32Array)->void:

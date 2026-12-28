@@ -268,12 +268,6 @@ func knight(b:Dictionary,now:float,k:float)->void:
  var head:=t*sample(tracks[3].head,key)
  crown(head,k)
  chains(b,turn,head.origin,now,k)
- # Mist streams down both his sides and off his shoulders.
- for i in 7:
-  var a:=i*2.37
-  var side:=1. if i%2==0 else -1.
-  var from:=t*Vector3(side*(.3+.1*sin(a*2.2)),1.3-.08*(i%3),-.07+.1*cos(a))
-  fire(from,turn.x*.3,(-UP*(1.5+.4*sin(a))-turn.z*.5+turn.x*side*.25*sin(now*1.3+a))*b.size,b,3,k*.2,61+i*5,.1)
  var edge:Vector3=b.ends[0]-b.ends[1]
  for i in 3:fire(b.ends[1]+edge*(.42+.2*i),edge*.3,edge*.36+UP*.03*b.size,b,3,k,41+i*6,.12)
  shards(b,now,k,3,8,1.5)
@@ -285,9 +279,9 @@ func crown(head:Transform3D,k:float)->void:
   var h:float=[.27,.15,.216,.147][absi(j)]
   var up:=Vector3(sin(a)*.26,1.,cos(a)*.18).normalized()
   var side:=up.cross(Vector3.BACK).normalized()
-  var own:=Transform3D(Basis(side*.026,up*h,side.cross(up)*.02),Vector3(sin(a)*.115,.15+h*.45,.0+cos(a)*.115))
+  var own:=Transform3D(Basis(side*.026,up*h,side.cross(up)*.02),Vector3(sin(a)*.112,.1+h*.45,-.055+cos(a)*.1))
   put(SPIKE,head*own,0.,k,j+4.,.12)
- for s in [-1.,1.]:put(BEAD,head*Transform3D(Basis(Vector3.BACK,s*.22).scaled_local(Vector3(.055,.014,.02)),Vector3(s*.038,.082,.165)),0.,k,s,1.4)
+ for s in [-1.,1.]:put(BEAD,head*Transform3D(Basis(Vector3.BACK,s*.22).scaled_local(Vector3(.055,.014,.02)),Vector3(s*.038,.06,.092)),0.,k,s,1.4)
 
 ## Four chains run from under the knight's pauldrons, sag far out to both sides and end in the guardian's breast. A seal of
 ## ice hangs in the middle of each.
