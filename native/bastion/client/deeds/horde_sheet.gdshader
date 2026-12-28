@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
+#include "res://deeds/cutair.gdshaderinc"
 uniform float clock;
 varying vec2 at;
 varying flat vec3 tint;
@@ -23,6 +24,10 @@ void vertex(){
  float x=VERTEX.x+.5,y=VERTEX.y+.5;
  at=vec2((float(own&63)+y)/float((own>>6)&127),x);
  VERTEX=(VIEW_MATRIX*vec4(mix(mix(a,b,x),mix(c,d,x),y),1.)).xyz;
+}
+// The colours of burning by heat: a dark red edge, orange, a yellow heart. Never white, never pink.
+vec3 burning(float k){
+ return mix(mix(vec3(.2,.02,.002),vec3(1.25,.27,.014),smoothstep(.02,.5,k)),vec3(2.4,1.15,.24),smoothstep(.75,1.35,k));
 }
 // A wet thread with light running along it, and from 5 on the twelve bands of the net round a victim.
 vec4 silk(float f,float v){
@@ -58,14 +63,18 @@ void fragment(){
  float n=surge(q),m=swell(q*2.1);
  vec3 c;
  float a;
- if(kind==0){
-  // Streaks run along the swing, the tail tears apart, the outer edge is hottest.
-  float left=1.-s;
-  float torn=smoothstep(0.,.55,left*1.3-.3+n*.62-u*1.1);
-  float face=pow(smoothstep(0.,.9,v),1.4)*ebb(1.,.95,v)*torn*left;
-  float lip=smoothstep(.8,.945,v)*ebb(1.,.965,v)*smoothstep(.02,.42,left+n*.25-u);
-  c=tint*(face*.95+lip*1.35)+mix(tint,vec3(1.),.55)*lip*pow(left,3.)*(1.-u)*1.1;
-  a=face*.34;
+ // Fire alone has the colours of fire. Blood, venom, frost and soul breath keep their own.
+ float of_red=tint.g/max(tint.r,.01);
+ float flaming=ebb(.6,.25,tint.b/max(tint.r,.01))*smoothstep(.07,.14,of_red)*ebb(.9,.7,of_red);
+ float strong=clamp(tint.r,.35,1.25);
+ if(kind==1&&flaming>.5){
+  vec3 t=tongue(vec4((v*2.-1.)*1.2+seed*5.1,s*2.1-clock*3.6-seed,s,v*2.-1.),u,strong*smoothstep(0.,.12,u)*ebb(1.,.6,u));
+  c=burning(t.x)*t.y*(1.-.7*t.z);
+  a=min(t.y*.62,1.);
+ }else if(kind==0){
+  vec4 q=cut_air(s,v,u,seed,tint,smoothstep(0.,.5,1.-s-u*.35)*smoothstep(0.,.06,s),SCREEN_UV);
+  c=q.rgb;
+  a=q.a;
  }else if(kind==1){
   // Narrow at the foot, licking up, eaten away from the tip.
   // It splits into strands on its way up, so that no two sheets end in the same point.
@@ -79,10 +88,9 @@ void fragment(){
  }else if(kind==2){
   // A sharp leading edge with a ragged veil dragged behind it, open at both ends.
   float ends=smoothstep(0.,.3,s)*ebb(1.,.7,s)*(1.-u);
-  float rim=smoothstep(.7,.92,v+n*.13)*ebb(1.,.95,v);
-  float veil=v*v*smoothstep(-.12,.5,n+m*.3)*ebb(1.,.93,v);
-  c=tint*(rim*1.25+veil*.62)*ends;
-  a=(rim*.22+veil*.3)*ends;
+  vec4 q=cut_air(s*1.6,v,u*.6,seed,tint,ends,SCREEN_UV);
+  c=q.rgb*.8;
+  a=q.a*.6;
  }else{
   // A hot heart inside a boiling, darkening sheath.
   // Only what is coloured like fire tears into strands: venom, frost and soul breath keep their body.
@@ -94,6 +102,22 @@ void fragment(){
   vec3 skin=mix(tint,tint*tint*.62,fiery*.72*(1.-.6*heart));
   c=skin*sheath*sheath*.95+mix(tint,vec3(1.),mix(.38,.12,fiery))*heart*sheath*mix(1.05,.8,fiery);
   a=sheath*.62;
+  if(flaming>.5)c=burning(jet*.95-.1)*sheath*strong;
+  else{
+   // Frost, venom and soul breath: a torn, clear stream that races outwards, dark in its folds, with threads of light
+   // drawn along it and a narrow heart that breaks up on its way.
+   float g=cloud(vec2(v*3.1+seed*4.,s*2.6-clock*4.2));
+   float h=cloud(vec2(v*8.7+g*2.6,s*5.1-clock*6.8+seed));
+   float k=cloud(vec2(v*23.+h*3.,s*7.3-clock*8.6));
+   float there=smoothstep(0.,.34,(1.-x)*1.35-.2+(h-.5)*1.25+(g-.5)*.7-s*.34-u*1.4)*smoothstep(0.,.05,s)*ebb(1.,.8,s);
+   float thread=pow(max(1.-abs(h*.55+k*.45-.5)*13.,0.),2.6);
+   float mid=pow(max(1.-abs(v*2.-1.+(g-.5)*1.1)*(1.6+s*2.6),0.),2.)*(.35+.9*k);
+   float most=max(max(tint.r,tint.g),max(tint.b,.001));
+   vec3 hue=tint/most;
+   float power=min(most,1.7);
+   c=(hue*hue*(.05+.34*smoothstep(.45,.75,g*.5+h*.5))+mix(hue,vec3(1.),.3)*(thread*.75+mid*.8))*there*power;
+   a=there*.42;
+  }
  }
  ALBEDO=c;
  ALPHA=a;

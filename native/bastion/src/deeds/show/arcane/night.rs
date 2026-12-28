@@ -34,15 +34,50 @@ fn passes(n: &Mark, f: f32) -> [f32; 2] {
     let u = f / n.size;
     [u * disc::TURN, disc::HOME - u * (disc::HOME - disc::TURN)]
 }
+/// A tusk of ice `high` metres out of the ground at `p`, leaning along `way`. At second `falls` it goes to splinters.
+fn tusk(s: &mut Storm, p: P3, way_: [f32; 2], high: f32, a: f32, falls: f32, seed: i32) {
+    if a <= 0. {
+        return;
+    }
+    let [d1, d2] = [1371, 1372].map(|j| dice(seed, j));
+    let b = a - falls;
+    if b < 0. {
+        // Out at a blow, a little too far, and back.
+        let up = 1. - (-a * 22.).exp() * (a * 24.).cos();
+        let lean = 0.25 + 0.5 * d1;
+        let dir = [way_[0] * lean + 0.3 * (d2 - 0.5), 1., way_[1] * lean + 0.3 * (d1 - 0.5)];
+        let foot = [p[0], p[1] - 0.12 * high, p[2]];
+        let heat = 0.35 + 1.4 * flash(a, 0.3) + 1.1 * eased(a, falls - 0.12, falls);
+        s.from(0., 0., seed);
+        return s.ice(Ice::Spire, foot, dir, d1 * 9., high * 1.15 * up, high * (0.95 + 0.4 * d2), heat, 0.);
+    }
+    iceburst(s, add(p, [0., high * 0.4, 0.]), 3, 3.5 + high, high * 0.3, b, seed, 0.9);
+    if seed % 3 == 0 {
+        s.puff(add(p, [0., high * 0.4, 0.]), high * (0.7 + b), seed, 0.1 + b, RIME_DUST)
+    }
+}
 /// What the disc parts as it flies out, in frost or in fire; as it comes home the fire claps shut behind it.
 fn tides(s: &mut Storm, n: &Mark, a: f32, frost: bool) {
     use disc::*;
     let mid = n.ahead(s, FAR / 2. + 0.5, 0., 0.);
     let half = FAR / 2.;
-    let hang = if frost { 0.42 } else { 0.16 };
     let apart = 0.4 + HALF * (1. - (-3.4 * a).exp());
-    let kind = if frost { Piece::Frost } else { Piece::Fire };
-    s.breaker(kind, wave(mid, n.yaw, [apart, half], [3.4, 2.2], a, [0.1, hang, 0.4], n.seed), TURN);
+    if frost {
+        // Two hedges of ice, the outer the higher, struck down one after the other by the fire that comes home.
+        for i in 0..72 {
+            let j = n.seed + i;
+            let (row, side) = ((i / 2) % 2, if i % 2 > 0 { 1. } else { -1. });
+            let f = ((i / 4) as f32 + dice(j, 1361)) / 18.;
+            let r = side * (HALF * if row > 0 { 1.12 } else { 0.72 } + 0.5 * (dice(j, 1362) - 0.5));
+            let b = a - f * TURN - 0.05 - 0.09 * row as f32;
+            let falls = HOME - f * (HOME - TURN) - f * TURN - 0.05;
+            let p = n.ahead(s, 0.6 + f * (FAR - 0.6), r, 0.);
+            let turn = n.yaw + side * PI / 2.;
+            tusk(s, p, [-turn.sin(), turn.cos()], (1.3 + 1.1 * row as f32) * (0.7 + 0.6 * dice(j, 1363)), b, falls, j)
+        }
+    } else {
+        s.breaker(Piece::Fire, wave(mid, n.yaw, [apart, half], [3.4, 2.2], a, [0.1, 0.16, 0.4], n.seed), TURN)
+    }
     let b = a - TURN;
     let shut = way(b, 0.05, 0.75).powf(0.8);
     let near = 0.35 + (REAP - 0.6) * (1. - shut);
@@ -212,6 +247,7 @@ pub fn well(s: &mut Storm, n: &Mark, a: f32) {
         let u = (a * 2.2 + dice(k + n.seed, 471)).fract();
         let turn = dice(k + n.seed, 472) * TAU + u * 2.;
         let p = round(n.p, turn, n.size * (1. - u), 0.2 + u);
+        s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
         s.rubble(Relic::Rock, p, [0.24, 0.2, 0.3], turn, a * 9., 0., 0.4)
     }
 }
@@ -227,7 +263,27 @@ pub fn collapse(s: &mut Storm, n: &Mark, a: f32) {
     let cold = 5.6 + 4.2 * ran(a - 0.24);
     s.breaker(Piece::Fire, wave(n.p, 0., [1.2 + 4.4 * ran(a); 2], [6.4, 2.8], a, life, n.seed), 0.);
     s.breaker(Piece::Fire, wave(n.p, 0., [far; 2], [4.4, 3.], a - 0.14, life, n.seed + 3), 0.);
-    s.breaker(Piece::Frost, wave(n.p, 0., [cold; 2], [3., 2.6], a - 0.24, [0.15, 0.85, 0.5], n.seed + 6), 0.);
+    // The cold runs before it. Where it has passed the ground stands up in ice, rank behind rank, each higher.
+    for (k, [r, high]) in [[6f32, 1.2f32], [7.1, 1.8], [8.3, 2.7], [9.5, 3.7]].into_iter().enumerate() {
+        let many = (r * 5.2 / high.sqrt()) as i32;
+        let comes = 0.24 - (1. - (r - 5.6) / 4.2f32).ln() / 3.4;
+        for i in 0..many {
+            let j = n.seed + 600 + k as i32 * 97 + i;
+            let turn = (i as f32 + 0.8 * dice(j, 1361)) / many as f32 * TAU;
+            let p = round(n.p, turn, r + 0.9 * (dice(j, 1362) - 0.5), 0.);
+            let falls = 1.05 + 0.3 * dice(j, 1364) - 0.1 * k as f32;
+            let size = high * (0.6 + 0.65 * dice(j, 1363));
+            let foot = [p[0], s.floor(p[0], p[2]), p[2]];
+            let out = less(p, n.p);
+            tusk(s, foot, [out[0] / r, out[2] / r], size, a - comes, falls, j)
+        }
+    }
+    let b = a - 0.24;
+    for k in 0..if (0. ..1.2).contains(&b) { 26 } else { 0 } {
+        // Its breath hangs along the front.
+        let p = round(n.p, k as f32 / 26. * TAU, cold + 0.8 * dice(k, 1365), 0.5 + 0.5 * b);
+        s.puff(p, 1.6 + 1.6 * b, n.seed + k, 0.08 + b * 0.75, RIME_DUST)
+    }
     let (x, z) = (n.p[0], n.p[2]);
     sparks(s, |u| [x + (u * TAU).cos() * far, z + (u * TAU).sin() * far], 40, a - 0.1, n.seed);
     s.drops(x, z, a, 44, 8., n.seed);

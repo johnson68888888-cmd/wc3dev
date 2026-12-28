@@ -8,32 +8,30 @@ uniform vec3 burns;
 uniform vec2 between;
 uniform vec3 light;
 uniform float rim;
-// Another tone for its painting.
-uniform vec3 tone=vec3(1.);
-uniform vec3 lift=vec3(0.);
-// A tooth of stone in the ice spire's shape, molten at the root.
-uniform bool fang;
-varying float high;
 varying flat float heat;
 void vertex(){
- high=VERTEX.y;
  heat=INSTANCE_CUSTOM.x;
 }
 void fragment(){
  vec3 ink=texture(paint,UV).rgb;
- float hot=fang?1.-smoothstep(-.42,.02,high):smoothstep(between.x,between.y,dot(ink,burns));
- ALBEDO=fang?vec3(.5,.43,.36)*(ink.g*ink.g*.75+.06):ink*tone+lift;
+ float hot=smoothstep(between.x,between.y,dot(ink,burns));
+ ALBEDO=ink;
  ROUGHNESS=.55;
  METALLIC=.25;
- if(!fang){
-  vec3 px=dFdx(VERTEX),py=dFdy(VERTEX),n=normalize(NORMAL),b=texture(bump,UV).xyz*2.-1.;
-  vec2 ux=dFdx(UV),uy=dFdy(UV);
-  float area=sign(ux.x*uy.y-ux.y*uy.x);
-  vec3 side=(px*uy.y-py*ux.y)*area;
-  side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
-  vec3 across=cross(n,side)*area*sign(dot(cross(px,py),n));
-  NORMAL=normalize(side*b.x+across*b.y+n*sqrt(max(0.,1.-dot(b.xy,b.xy))));
- }
+ // Some triangles of these meshes are wound the wrong way round: trust the side that is seen.
+ vec3 px=dFdx(VERTEX),py=dFdy(VERTEX),n=normalize(NORMAL),face=normalize(cross(py,px));
+ face*=sign(dot(face,VIEW));
+ if(dot(n,face)<0.)n=-n;
+ vec3 b=texture(bump,UV).xyz*2.-1.;
+ b.xy*=.45;
+ vec2 ux=dFdx(UV),uy=dFdy(UV);
+ float area=sign(ux.x*uy.y-ux.y*uy.x);
+ vec3 side=(px*uy.y-py*ux.y)*area;
+ side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
+ vec3 across=cross(n,side)*area*sign(dot(cross(px,py),n));
+ NORMAL=normalize(side*b.x+across*b.y+n*sqrt(max(0.,1.-dot(b.xy,b.xy))));
  float edge=pow(1.-abs(dot(normalize(NORMAL),VIEW)),2.5)*rim;
- EMISSION=light*(hot*.7+edge)*heat;
+ // Light lives in the thick of it and in its veins; its faces stay readable.
+ float vein=smoothstep(.35,.95,dot(ink,vec3(.33)));
+ EMISSION=light*(hot*(.16+.75*vein*vein)+edge)*heat;
 }

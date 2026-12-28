@@ -33,6 +33,7 @@ fn lifted(s: &mut Storm, n: &Mark, a: f32) {
             let q = round(n.p, turn, n.size * (0.35 + 0.75 * d2), 0.);
             let w = 0.16 + 0.34 * d2 * d1;
             let p = [q[0], s.floor(q[0], q[2]) + up, q[2]];
+            s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
             s.rubble(Relic::Rock, p, [w, w * 0.7, w * 0.9], turn + a, a * d2, k as f32, 0.05)
         }
     }
@@ -115,6 +116,7 @@ pub fn unseal(s: &mut Storm, n: &Mark, a: f32) {
         let q = round(n.p, turn, n.size * 0.4 + (4. + 7. * d2) * t, 0.);
         let w = (0.7 + 0.8 * d2) * (1. - eased(a, 1.5, 2.));
         let p = [q[0], s.floor(q[0], q[2]) + (up * t - 10. * t * t).max(0.1), q[2]];
+        s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
         s.rubble(Relic::Rock, p, [w, w * 0.4, w], turn, t * 6., k as f32, 0.1)
     }
     rubble(s, n.p, n.seed, 34, 12., 0.5, a, 0.1);

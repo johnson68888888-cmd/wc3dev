@@ -43,6 +43,9 @@ pub fn gather(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
     }
     felt.shake(b.p, 0.012 * u)
 }
+fn swing(x: f32) -> f32 {
+    0.6 * x.sin() + 0.4 * (x * 2.3).sin()
+}
 /// Air torn off the falcon's wings: two threads in level flight, a cone round it in the pass.
 pub fn wake(s: &mut Storm, b: &Wearer) {
     let t = b.t;
@@ -59,17 +62,27 @@ pub fn wake(s: &mut Storm, b: &Wearer) {
     let (dx, dz) = b.way();
     for name in &TIPS[..2] {
         let p = b.on(name);
-        s.beam(p, add(p, [-dx * back, rise, -dz * back]), wide, BLUE, 3., u)
+        // Vapour drawn off the tip: pointed at both ends, and it trembles.
+        for (ink, k) in [(BLUE, 1.), ([1.2, 1.5, 2.], 0.35)] {
+            for i in 0..=16 {
+                let v = i as f32 / 16.;
+                let shiver = 0.07 * back * v * swing(s.time * 9. - v * 5. + p[0]);
+                let q = add(p, [-dx * back * v + dz * shiver, rise * v, -dz * back * v - dx * shiver]);
+                let across = unit(cross([-dx, rise / back, -dz], less(s.eye, q)));
+                let w = wide * 0.32 * k * (1. - v).powf(1.3) * (v * 12. + 0.15).min(1.);
+                s.point(i == 0, q, mul(across, w), ink, (1. - v) * (1. - u))
+            }
+        }
     }
     if !pass {
         return;
     }
     let p = b.on("head");
     s.glow(p, 3.6, BLUE, 1.2);
-    for i in 0..10 {
-        let (up, c) = (i as f32 / 10. * TAU + s.time * 9.).sin_cos();
+    for i in 0..7 {
+        let (up, c) = (i as f32 / 7. * TAU + s.time * 9.).sin_cos();
         let (c, up) = (c * 0.42, up * 0.42);
-        s.jet(p, [-dx + dz * c, up, -dz - dx * c], 5.4, 1.5, if i % 3 > 0 { BLUE } else { GREY }, i, 0.3)
+        s.jet(p, [-dx + dz * c, up, -dz - dx * c], 4.4, 1.05, if i % 3 > 0 { BLUE } else { GREY }, i, 0.42)
     }
 }
 /// Six feathers ride behind the arbiter always; before the verdict the wheel fills to fourteen and turns faster. His
@@ -151,6 +164,7 @@ pub fn drake(s: &mut Storm, b: &Wearer) {
             let r = 4.6 - 1.9 * born;
             let size = (0.7 + 0.9 * dice(i, 3)) * born;
             let q = add(p, [turn.cos() * r, 0.8 * (turn * 2.).sin(), turn.sin() * r]);
+            s.from(0., 0., i);
             s.put(Relic::Core, q, [0.3, 1., 0.], turn * 2., size, size, 0.4 + born)
         }
     }
@@ -167,6 +181,7 @@ pub fn drake(s: &mut Storm, b: &Wearer) {
         let behind = 1.5 + 4.5 * dice(i, 2);
         let q = add(p, [-dx * behind + dz * c * r, behind * 0.8 + d * r, -dz * behind - dx * c * r]);
         let size = (0.7 + 0.9 * dice(i, 3)) * (u * 5.).min(1.);
+        s.from(0., 0., i);
         s.put(Relic::Core, q, [d, 1., c], i as f32 * 0.898 + s.time * 5., size, size, 1.7);
         s.jet(q, [-dx * 0.75, 0.7, -dz * 0.75], 4.2, 1.2, if i % 2 > 0 { VIOLET } else { ROSE }, i, 0.25)
     }
@@ -281,7 +296,12 @@ fn hill(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
     let quiver = 0.05 * (s.time * 55.).sin() * (0.4 + near);
     let dir = [0.12 * over, 1., 0.06];
     let heat = 0.35 + 1.5 * near * near;
-    s.put(Relic::Hill, add(p, [quiver, 0., 0.]), dir, b.st.yaw + 0.4 * out, SIZE, SIZE, heat);
+    // A piece of the very ground he dug into, turf and all.
+    s.from(b.p[0] + b.way().0 * 3., b.p[2] + b.way().1 * 3., b.st.id as i32 * 7 + 3);
+    let turn = b.st.yaw + 0.4 * out;
+    let up = [dx * 0.35 + dir[0], 1., dz * 0.35 + dir[2]];
+    let side = unit(cross(up, [turn.cos(), 0., turn.sin()]));
+    s.pose(Relic::Block, add(p, [quiver, 0., 0.]), unit(up), side, SIZE * 1.05, heat * 0.4);
     s.glow(add(p, [0., -SIZE * 0.35, 0.]), 3.4, MOLTEN, 0.9 * near);
     for i in 0..12 {
         // Soil and stones pour off it all the way.

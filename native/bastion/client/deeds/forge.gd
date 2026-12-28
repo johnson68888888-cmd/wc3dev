@@ -2,20 +2,22 @@
 extends "res://deeds/canvas.gd"
 const CARD=preload("res://deeds/card.gdshader")
 const FORCE=preload("res://deeds/force.gdshader")
+const Torn=preload("res://deeds/torn.gd")
 # Picture, what of it burns, between which values, in what light, and how much gathers at the outline.
 const RELICS=[
  ["judgeFeather",Vector3(1,0,-1),Vector2(.08,.4),Vector3(2.6,1.5,.35),.5],
- ["starCrystal",Vector3(0,-1,1),Vector2(.02,.3),Vector3(1.5,.35,2.6),.5],
- ["starCore",Vector3(0,-1,1),Vector2(.05,.3),Vector3(2,.4,2.9),.35],
- ["tornBoulder",Vector3(1,0,-1),Vector2(.14,.42),Vector3(3,.95,.12),0.],
- ["iceSpire",Vector3.ZERO,Vector2.ZERO,Vector3(2.6,.7,.08),0.],
- ["voltSpire",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.5,1.5,3.2),.2],
+ ["quartz"],
+ ["star"],
+ ["fang"],
+ ["fulgur"],
  ["wingBlade",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.4,3),.08],
  ["cannonRing",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.5,3.2),.03],
  ["verdictBlade",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.8,1.4,2.6),.05],
- ["crustSlab",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.6,1.2,2.6),0.],
- ["crustBlock",Vector3(-1,0,1),Vector2(.1,.4),Vector3(.8,1.8,3.8),0.],
+ ["slab"],
+ ["block"],
 ]
+# Ground torn up: how thick for its width and how far it narrows downwards. A fang is one splinter of rock.
+const BROKEN={"fang":[],"slab":[.3,.14],"block":[.6,.42]}
 const SPELL=preload("res://deeds/spell.gdshader")
 const FLAMES=preload("res://fire/cluster.gdshader")
 const Hearth=preload("res://fire/hearth.gd")
@@ -39,14 +41,15 @@ const Court=preload("res://deeds/court.gd")
 var great:Court
 var domes:Array[MeshInstance3D]=[]
 var bells:Array[MeshInstance3D]=[]
+var sod
+var dread:=preload("res://deeds/dread/dread.gd").new()
 
 func land()->void:
  if ready_:relief(grounded())
 
 func grounded()->Array:
- var list:=[soil,layers[7].material_override,layers[8].material_override]
+ var list:=dread.inks+[soil,layers[7].material_override,layers[8].material_override]
  for f in floors:list.append(f.material_override)
- for i in range(45,48):list.append(layers[i].material_override)
  for node in [great.carving,great.shade,great.castle]:list.append(node.material_override)
  for m in drapes:list.append(m)
  return list
@@ -79,6 +82,7 @@ func build()->void:
   f.mesh=plane
   f.material_override=ink(HEAVEN,FLOORS[i][1])
   f.material_override.set_shader_parameter("kind",i)
+  f.material_override.set_shader_parameter("cliff",world.tex("cliff"))
   place(f)
   floors.append(f)
  var globe:=SphereMesh.new()
@@ -90,22 +94,25 @@ func build()->void:
  star.mesh=globe
  star.material_override=ink(preload("res://deeds/star.gdshader"),7)
  place(star)
- for key in ["schist","basalt"]:
-  var m:=ShaderMaterial.new()
-  m.shader=preload("res://deeds/rubble.gdshader")
-  m.set_shader_parameter("paint",world.picture(key))
-  m.set_shader_parameter("slab",key=="basalt")
-  layer(world.mesh_for(key),m,true)
+ layer(Torn.ball(18,10),Torn.chunk(world,false,.5),true)
+ layer(Torn.tile(),Torn.slab(world,false,.24,.2,Vector2(1.,.8)),true)
  for row in RELICS:
+  if row[0] in ["fulgur","quartz","star"]:
+   var glass:=ShaderMaterial.new()
+   glass.shader={"fulgur":preload("res://deeds/fulgur.gdshader"),"quartz":preload("res://deeds/ice.gdshader"),"star":preload("res://deeds/starstone.gdshader")}[row[0]]
+   if row[0]=="quartz":
+    for key in ["grows","amethyst"]:glass.set_shader_parameter(key,true)
+   layer(Torn.ball(24,14),glass,true)
+   continue
+  if BROKEN.has(row[0]):
+   var cut:Array=BROKEN[row[0]]
+   if cut.is_empty():layer(Torn.ball(24,14),Torn.chunk(world,true,.8),true)
+   else:layer(Torn.tile(),Torn.slab(world,true,cut[0],cut[1],Vector2.ONE),true)
+   continue
   var m:=ShaderMaterial.new()
   m.shader=preload("res://deeds/relic.gdshader")
-  var file:String="crustSlab" if row[0]=="crustBlock" else row[0]
-  m.set_shader_parameter("paint",world.picture(file))
-  if row[0]=="crustSlab":m.set_shader_parameter("tone",Vector3(2.5,2.15,1.8))
-  if row[0]=="crustBlock":m.set_shader_parameter("tone",Vector3(2.1,1.85,1.6))
-  if file=="crustSlab":m.set_shader_parameter("lift",Vector3(.02,.016,.012))
-  m.set_shader_parameter("fang",row[0]=="iceSpire")
-  if row[0]!="iceSpire":m.set_shader_parameter("bump",world.picture(file+"-normal"))
+  m.set_shader_parameter("paint",world.picture(row[0]))
+  m.set_shader_parameter("bump",world.picture(row[0]+"-normal"))
   m.set_shader_parameter("burns",row[1])
   m.set_shader_parameter("between",row[2])
   m.set_shader_parameter("light",row[3])
@@ -120,6 +127,9 @@ func build()->void:
  add_child(great)
  great.build(world,self)
  sheet(preload("res://deeds/scorch.gdshader"))
+ add_child(dread)
+ dread.prepare(self)
+ sod=preload("res://deeds/sod.gd").new(self)
  relief(grounded())
 
 # A layer of fires thrown up along rings and lines, in one of the colours above.
@@ -143,9 +153,12 @@ func court()->void:
    continue
   m.set_shader_parameter("kind",i)
   layer(QuadMesh.new(),m)
- var ice:=ShaderMaterial.new()
- ice.shader=preload("res://deeds/ice.gdshader")
- for key in ["iceShard","iceSpire","starCrystal"]:layer(world.mesh_for(key),ice,true)
+ # Splinters, spires, and crags that grow with six sides.
+ for i in 3:
+  var ice:=ShaderMaterial.new()
+  ice.shader=preload("res://deeds/ice.gdshader")
+  ice.set_shader_parameter("grows",i==2)
+  layer(Torn.ball(14,8) if i==0 else Torn.ball(24,14),ice,true)
  var page:=ShaderMaterial.new()
  page.shader=preload("res://deeds/leaf.gdshader")
  layer(leaf(),page,true)
@@ -298,13 +311,10 @@ func master()->void:
  var folio:=ShaderMaterial.new()
  folio.shader=preload("res://deeds/folio.gdshader")
  folio.set_shader_parameter("paint",world.picture("FOLIO"))
+ drapes.append(folio)
  layer(page(),folio,true)
  great.fire=blaze(ECLIPSE,2)
  great.fire.set_shader_parameter("curl",.62)
- var frost:=ink(preload("res://deeds/umbra.gdshader"),2)
- frost.set_shader_parameter("calm",.85)
- frost.set_shader_parameter("curl",.62)
- layer(wall(288,14),frost)
  layer(ball(.17),ink(preload("res://deeds/clot.gdshader"),2))
 
 # A page unrolled: UV.x runs from its hinge outwards.
@@ -482,10 +492,13 @@ func present(back:float,dt:float)->void:
    for node in floors+domes+bells:node.hide()
    star.hide()
    great.hide()
+   dread.rest()
+   sod.present(PackedFloat32Array())
    ground.hide()
    shown=false
   return
  if not ready_:build()
+ Torn.borrow(world)
  shown=true
  great.show()
  tick(back)
@@ -493,6 +506,8 @@ func present(back:float,dt:float)->void:
  skies(world.sim.heavens())
  shields(world.sim.wards())
  bubbles(world.sim.bubbles())
+ sod.present(world.sim.sods(true))
+ dread.present(world.sim.dreads(true),maxf(0.,world.current.step-back)*.05)
  great.present(world.sim.grandeur())
  remember(world.sim.scorch_map())
  var hit:Vector3=world.sim.blaze_jolt()

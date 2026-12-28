@@ -160,6 +160,7 @@ impl Storm {
             let (s, c) = (b * (2. + 5. * dice(j, 4)) + i as f32).sin_cos();
             let long = size * (0.4 + 0.8 * dice(j, 5).powi(2));
             let way = [s * turn.cos(), c, s * turn.sin()];
+            self.from(x, z, j);
             self.put(Relic::Block, [x + dx, y, z + dz], way, i as f32, long, long * 0.8, 0.)
         }
     }

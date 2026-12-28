@@ -2,6 +2,7 @@
 //! knows the engine: the client uploads the lists of `Ink` as they are.
 pub mod arcane;
 pub mod doom;
+pub mod dread;
 mod field;
 pub mod forge;
 pub mod grand;
@@ -10,12 +11,15 @@ pub mod horde;
 mod ink;
 pub mod loom;
 mod queen;
+mod rest;
 mod shots;
+pub mod sod;
 mod spill;
 pub mod storm;
 mod whale;
 use super::*;
 pub use ink::*;
+pub use rest::Damp;
 
 /// How long the wet ground of each is still to be seen after it ended, seconds.
 pub fn linger(kind: Kind) -> f32 {
@@ -73,7 +77,7 @@ impl Scene {
         }
         spill::splashes(s, self, lag);
         spill::marks(s, self, back);
-        spill::trails(s, self, back);
+        rest::rest(s, self, back);
         spill::veils(s, self, back);
     }
 }

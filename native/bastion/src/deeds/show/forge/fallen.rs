@@ -13,8 +13,22 @@ pub fn round(n: &Mark, seed: i32, i: i32, many: i32, r: f32) -> (f32, f32, f32) 
 pub fn launch(s: &mut Storm, n: &Mark, a: f32) {
     s.ring(n.p, 2. + n.size * 1.3 * out3(a * 7.), STARLIGHT, n.seed, a / 0.4);
     if a < 0.5 {
-        let top = add(n.p, [0., 60. * way(a, 0., 0.12), 0.]);
-        s.beam(n.p, top, 3. * fade(a, 0.5), STARLIGHT, n.seed as f32, a / 0.5)
+        // The air he tore on his way up closes behind him in threads.
+        for i in 0..5 {
+            let j = n.seed + i;
+            let f = [(dice(j, 71) - 0.5) * 2.6, 0., (dice(j, 72) - 0.5) * 2.6];
+            let top = add(add(n.p, mul(f, 0.4)), [0., (30. + 30. * dice(j, 73)) * way(a, 0., 0.12), 0.]);
+            let ink = if i % 2 == 0 { STARLIGHT } else { BLUE };
+            s.beam(add(n.p, f), top, (0.5 + 0.6 * dice(j, 74)) * fade(a, 0.5), ink, j as f32, a / 0.5)
+        }
+    }
+    for i in 0..12 {
+        // Dust drawn up after him.
+        let j = n.seed + 60 + i;
+        let up = 9. * dice(j, 75) * out3(a * 5.);
+        let (d, c) = (i as f32 * 2.4 + up * 0.5).sin_cos();
+        let r = 0.5 + 0.9 * dice(j, 76) + a;
+        s.dust(add(n.p, [c * r, 0.4 + up, d * r]), 1.2 + a * 1.6 + up * 0.12, j, 0.15 + a * 0.6)
     }
     for i in 0..7 {
         let (x, z, turn) = round(n, n.seed, i, 7, 2.6);
@@ -97,6 +111,30 @@ pub fn night(s: &mut Storm, n: &Mark, a: f32, e: &End) {
     if stop > 0. && stop < 0.5 {
         s.ring(n.p, e.r * out3(stop * 9.), STARLIGHT, n.seed + 1, stop / 0.5)
     }
+    // The rim breaks loose plate by plate: whole pieces of the land come up out of it and hang over the night.
+    for i in 0..18 {
+        let j = n.seed + 300 + i;
+        let share = 0.3 + 0.68 * dice(j, 2).sqrt();
+        let b = a - 0.1 - 0.55 * share;
+        if b <= 0. {
+            continue;
+        }
+        let turn = i as f32 * 2.4 + 0.5 * dice(j, 1);
+        let (x, z) = (n.p[0] + turn.cos() * e.r * share, n.p[2] + turn.sin() * e.r * share);
+        // Up with a jerk, slower and slower, still when time is; pulled down by the sun at last.
+        let up = (0.7 + 3.6 * dice(j, 3)) * out3(b * 1.1) + 0.12 * (s.time * 0.8 + i as f32).sin();
+        let gone = way(t, e.land, e.land + 0.5);
+        let size = (1.2 + 2.2 * dice(j, 4).powi(2)) * (1. - gone);
+        let lean = 0.1 + 0.55 * dice(j, 5) * out3(b * 0.7);
+        let tilt = unit([lean * (turn * 3.).cos(), 1., lean * (turn * 3.).sin()]);
+        let side = unit(cross(cross(tilt, [turn.cos(), 0.1, turn.sin()]), tilt));
+        let p = [x, s.floor(x, z) + up - 0.3 * size, z];
+        s.from(x, z, j);
+        s.pose(Relic::Block, p, tilt, side, size, 0.);
+        if b < 0.9 {
+            s.dust([x, p[1] - 0.4, z], size * (0.7 + b), j, 0.15 + 0.8 * b)
+        }
+    }
     // Stones climb until time stops, and hang there until it goes on.
     let climb = super::super::glide((t.min(e.still) - e.night - 0.15) / (e.still - e.night - 0.15));
     for i in 0..if climb > 0. { 64 } else { 0 } {
@@ -106,6 +144,7 @@ pub fn night(s: &mut Storm, n: &Mark, a: f32, e: &End) {
         let (x, z) = (n.p[0] + (f * 2.4).cos() * r, n.p[2] + (f * 2.4).sin() * r);
         let big = 0.14 + 0.4 * dice(j, 4).powi(2);
         let p = [x, s.floor(x, z) + 0.2 + climb * (1. + 6.5 * dice(j, 3)), z];
+        s.from(x, z, j);
         s.rubble(Relic::Rock, p, [big, big * 0.8, big * 1.1], climb * 5. + f, climb * 3. + f, climb * 2. + f, 0.1)
     }
 }
@@ -142,6 +181,7 @@ fn splash(s: &mut Storm, n: &Mark, a: f32) {
         let p = [x, s.floor(x, z) + h, z];
         let (sn, cs) = (a * (3. + 5. * dice(j, 54)) + i as f32).sin_cos();
         let size = 1.4 + 2.8 * dice(j, 55).powi(2);
+        s.from(cx + c * 3., cz + d * 3., j);
         s.pose(Relic::Slab, p, [-c * sn, cs, -d * sn], [c * cs, sn, d * cs], size, 1.4 * fade(a, 1.));
         if i % 2 == 1 && a < 1. {
             s.dust(p, 1.6 + 2. * a, j, 0.25 + 0.6 * a)

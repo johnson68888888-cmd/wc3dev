@@ -1,6 +1,6 @@
 //! What the arcane court is woven of besides the storm's strokes: glints, rifts, frost and cracks on the ground, tongues
 //! of fire, ice, leaves of the codex and the court's floating gear. Rows of 16 floats, uploaded as they are.
-use super::{glide, ink::place, storm::*};
+use super::{dice, glide, ink::place, storm::*};
 
 #[derive(Clone, Copy)]
 pub enum Ice {
@@ -17,7 +17,7 @@ pub enum Ware {
 }
 pub const ICES: usize = 3;
 pub const WARES: usize = 4;
-const ICE_ROOM: [usize; ICES] = [900, 190, 64];
+const ICE_ROOM: [usize; ICES] = [900, 420, 190];
 
 /// Every kind of card, in the order of the client's layers.
 #[derive(Clone, Copy)]
@@ -110,13 +110,26 @@ impl Storm {
     /// Ice `long` metres along `way`, turned `spin` about it. A shard has its middle at `p`, the others their foot.
     #[allow(clippy::too_many_arguments)]
     pub fn ice(&mut self, kind: Ice, p: P3, way: P3, spin: f32, long: f32, wide: f32, heat: f32, gem: f32) {
+        // One that spins has been told its shape by `from`; all others have it from the way they are turned.
+        let seed = self.torn.take().map_or((spin * 71.3).abs() % 97., |t| t[2]);
         let list = &mut self.loom.ices[kind as usize];
         if long < 0.04 || wide < 0.02 || list.len() >= ICE_ROOM[kind as usize] {
             return;
         }
         let foot = if matches!(kind, Ice::Shard) { 0. } else { long * 0.5 };
         let mid = add(p, mul(unit(way), foot));
-        list.push(aligned(mid, way, spin, long, wide, [heat, gem, 0., 0.]))
+        list.push(aligned(mid, way, spin, long, wide, [heat, gem, 0., seed]));
+        // A crag is a family: young ones lean out from its foot.
+        if matches!(kind, Ice::Crag) {
+            for k in 0..3 {
+                let own = seed + 17. * (k + 1) as f32;
+                let (z, x) = (spin + k as f32 * 2.1 + dice(own as i32, 1) * 0.8).sin_cos();
+                let size = long * (0.34 + 0.26 * dice(own as i32, 2));
+                let lean = add(unit(way), mul([x, 0., z], 0.45 + 0.3 * dice(own as i32, 3)));
+                let at = add(add(p, mul([x, 0., z], wide * 0.13)), mul(unit(lean), size * 0.42));
+                list.push(aligned(at, lean, own, size, wide * 0.55, [heat, gem, 0., own]))
+            }
+        }
     }
     pub fn page(&mut self, p: P3, [yaw, pitch, roll]: P3, size: P3, heat: f32) {
         if size[1] >= 0.01 && self.loom.pages.len() < 520 {

@@ -4,17 +4,20 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
+#include "res://deeds/cutair.gdshaderinc"
 // 0 dust, 1 vapour, 2 splinters, 3 drops, 4 strokes, 5 joints of a trail, 6 sparks.
 uniform int kind;
 uniform float clock;
 varying flat vec4 tint;
 varying flat float seed;
+varying flat float broad;
 void vertex(){
  vec3 p=vec3(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0]);
  vec3 way=vec3(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1]);
  float wide=MODEL_MATRIX[3][0],tall=MODEL_MATRIX[3][1];
  seed=MODEL_MATRIX[0][2];
  tint=INSTANCE_CUSTOM;
+ broad=wide;
  vec3 right=INV_VIEW_MATRIX[0].xyz,up=INV_VIEW_MATRIX[1].xyz;
  if(dot(way,way)>.5){
   up=way;
@@ -46,12 +49,16 @@ void fragment(){
   a=body*ebb(1.,.78,r)*smoothstep(0.,.06,u)*ebb(1.,.35,u)*.55;
   c=tint.rgb*max(p.y*.35+lump*.25+.8,.3)*dim(.32)*a;
  }else if(kind==1){
-  float n=surge(vec3(p*1.1+seed,u*1.3-clock*.2));
-  float curl=swell(vec3(p*2.1+n*1.4,seed+u));
-  float wisp=ebb(.75,.05,abs(curl))*.75+.25;
-  float body=smoothstep(.1,.95,1.-r+n*.55)*wisp;
-  a=body*ebb(1.,.78,r)*smoothstep(0.,.12,u)*ebb(1.,.1,u)*.26;
-  c=tint.rgb*dim(.55)*a;
+  // Vapour has a lit and a shaded side in every billow, and holes: an even cloud of colour is paint.
+  float n=cloud(p*1.9+vec2(seed*3.7,u*1.6-clock*.25));
+  float curl=cloud(p*4.6+n*2.4+vec2(-u*1.2,seed*5.1));
+  float fine=cloud(p*11.+curl*2.7);
+  float lit=cloud(p*1.9+vec2(seed*3.7+.32,u*1.6-clock*.25-.4));
+  float body=smoothstep(.08,.75,1.-r+(n-.5)*1.25+(curl-.5)*.8)*smoothstep(.3,.6,curl*.6+fine*.25+n*.2);
+  a=body*ebb(1.,.72,r)*smoothstep(0.,.12,u)*ebb(1.,.1,u)*.4;
+  float relief=clamp(.5+(n-lit)*2.6+p.y*.2,0.,1.);
+  float edge=pow(max(1.-abs(curl-.5)*9.,0.),2.);
+  c=tint.rgb*mix(vec3(.16),vec3(1.),relief)*(.55+.55*fine)*dim(.55)*a+tint.rgb*edge*relief*a*.55;
  }else if(kind==2){
   float blade=abs(p.x)+p.y*p.y*.62-.42;
   float sliver=max(abs(p.x)-.16+swell(vec3(p*5.,seed))*.07,abs(p.y)-.95);
@@ -75,8 +82,23 @@ void fragment(){
   float body=ebb(1.,.1,abs(p.x)/max(left,.05))*left*left;
   a=body*.18;
   c=tint.rgb*body;
+  // Silk is a fibre and not a light: round, dull at its sides, with a gleam here and there.
+  float pale=smoothstep(.45,.62,tint.b/max(tint.r,.01))*step(tint.b,tint.r);
+  if(pale>0.){
+   float x=clamp(abs(p.x)/max(left,.05),0.,1.);
+   float there=ebb(1.,.72,x)*min(left*1.6,1.);
+   float gleam=pow(max(1.-abs(p.x/max(left,.05)+.3),0.),5.)*(.4+.6*sin(uv.y*9.+seed*40.+clock*2.)*.5+.3);
+   vec3 fibre_=tint.rgb*(.1+.24*sqrt(1.-x*x))*dim(.4)+tint.rgb*gleam*.35;
+   c=mix(c,fibre_*there,pale);
+   a=mix(a,there*.82*min(tint.r*1.5,1.),pale);
+  }
  }else{
-  c=tint.rgb*(pow(max(1.-r,0.),2.2)+ebb(.4,0.,r));
+  // A small one is a spark. A wide one burns: strands wind up out of a small heart, it is never a smooth ball.
+  float ball=pow(max(1.-r,0.),2.2)+ebb(.4,0.,r);
+  float wide_=smoothstep(.16,.42,broad);
+  vec4 great=wide_>0.?plasma(p,clock*1.3,fract(broad*7.3),tint.rgb):vec4(0.);
+  c=mix(tint.rgb*ball,great.rgb,wide_);
+  a=great.a*wide_*min(max(tint.r,max(tint.g,tint.b)),1.);
  }
  ALBEDO=c;
  ALPHA=a;

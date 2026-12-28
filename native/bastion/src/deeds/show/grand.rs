@@ -19,13 +19,12 @@ pub enum Piece {
     Hoop,
     /// A page as wide as the field: raw rows of `Folio`.
     Leaf,
-    /// Walls of eclipse fire and of frost, rows as the walls of melt have them, and drops of that fire.
+    /// Walls of eclipse fire, rows as the walls of melt have them, and drops of that fire.
     Fire,
-    Frost,
     Drop,
 }
-pub const PIECES: usize = 10;
-const ROOM: [usize; PIECES] = [64, 460, 24, 20, 3, 12, 24, 14, 6, 260];
+pub const PIECES: usize = 9;
+const ROOM: [usize; PIECES] = [64, 460, 24, 20, 3, 12, 24, 14, 260];
 pub mod art {
     pub const LOCK: f32 = 3.;
     pub const BEAST: f32 = 4.;

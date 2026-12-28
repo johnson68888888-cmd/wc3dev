@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/gold.gdshaderinc"
+#include "res://deeds/cutair.gdshaderinc"
 uniform float clock;
 varying vec3 cut;
 varying flat float sun;
@@ -21,23 +22,15 @@ void vertex(){
 }
 void fragment(){
  if(sun<.5){
-  float left=cut.y*cut.z;
-  float edge=smoothstep(.94,.975,cut.x)*ebb(1.,.985,cut.x);
-  float veil=smoothstep(.25,.95,cut.x)*left*.72;
-  float glow=smoothstep(.7,.96,cut.x)*left;
-  ALBEDO=mix(vec3(.012,.004,.03),vec3(.3,.12,.62),glow*.4)*veil+vec3(2.1,2.2,2.7)*edge*pow(max(cut.y,0.),.6)*cut.z;
-  ALPHA=veil;
+  // The way of the sword through the night: the piece laid at one moment keeps its folds.
+  vec4 q=cut_air((clock-(1.-cut.y)*.34)*1.6,cut.x,1.-cut.y,2.7,vec3(.95,.72,2.),smoothstep(0.,.3,cut.y)*cut.z,SCREEN_UV);
+  ALBEDO=q.rgb;
+  ALPHA=q.a;
  }else{
   float age=1.-cut.y;
-  // The moment the blade was there: a thread stays where it was laid, and only drifts.
   float laid=clock-age*.34;
-  float x=cut.x+swell(vec3(cut.x*2.5,laid*9.,clock*1.4))*.12*(age+.3);
-  float broad=surge(vec3(x*5.,laid*9.,3.));
-  float fine=swell(vec3(x*17.,laid*13.,8.));
-  float left=broad*.6+fine*.3+x*1.25-.72-age*.62;
-  float there=smoothstep(0.,.09,left)*ebb(1.02,.985,x)*smoothstep(0.,.25,cut.y)*cut.z;
-  float heat=smoothstep(0.,.55,left)-age*.45+smoothstep(.9,.98,cut.x)*cut.y*.5;
-  ALBEDO=pale_fire(heat)*there;
-  ALPHA=there*.55;
+  vec4 q=cut_air(laid*1.6,cut.x,age*.8,3.3,pale_fire(.75-age*.4)*1.2,smoothstep(0.,.25,cut.y)*cut.z,SCREEN_UV);
+  ALBEDO=q.rgb;
+  ALPHA=q.a;
  }
 }

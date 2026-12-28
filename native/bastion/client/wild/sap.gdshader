@@ -18,9 +18,9 @@ void fragment(){
  float wet=smoothstep(.19,.77,n*.66+drips*.46+.27*fx.x-.21*local.y);
  float dry=fx.y*1.53+local.y*.29-.33*n;
  if(dry>.9)discard;
- vec3 living=mix(skin*1.06,vec3(.126,.005,.011),wet*.89);
+ vec3 living=mix(skin*.8,vec3(.07,.002,.005),wet*.8);
  ALBEDO=mix(living,vec3(.156,.114,.109)*(.7+.6*n),smoothstep(.14,.76,dry));
  float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),3.);
- EMISSION=vec3( .38,.011,.013)*(rim*.59+wet*.21)*fx.x*(1.-fx.y);
+ EMISSION=vec3(.16,.004,.005)*(rim*.5+wet*.2)*fx.x*(1.-fx.y);
  ROUGHNESS=mix(.78,.18,wet*(1.-fx.y));
 }

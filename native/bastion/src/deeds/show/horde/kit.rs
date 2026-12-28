@@ -4,6 +4,7 @@ use super::super::{
     dice,
     field::Field,
     ink::Land,
+    sod,
     storm::{P3, Rig, TAU, add, aligned, card, cross, dot, less, mul, spun, unit},
 };
 pub use super::super::{glide as ease, sat};
@@ -108,6 +109,11 @@ pub struct Kit {
     /// Where the ground shakes hardest, and how hard.
     pub shake: P3,
     pub lamps: Vec<Lamp>,
+    /// What stands about the lords and elites (show/dread.rs).
+    pub dreads: Vec<[f32; 16]>,
+    /// Pieces of the ground (show/sod.rs), and where the next lump lay.
+    pub sods: Vec<[f32; 16]>,
+    lay: Option<[f32; 2]>,
     pub field: Field,
     pub heights: Arc<Land>,
     /// Where light clings to each body, pose by pose, by unit kind.
@@ -135,6 +141,9 @@ impl Default for Kit {
             visions: super::vision::pools(),
             shake: [0.; 3],
             lamps: vec![],
+            dreads: vec![],
+            sods: vec![],
+            lay: None,
             field: Field::fading(SOIL),
             heights: Arc::default(),
             rigs: Default::default(),
@@ -190,7 +199,9 @@ impl Kit {
         }
         self.stones.iter_mut().chain(&mut self.visions).for_each(|l| l.rows.clear());
         self.shake = [0.; 3];
-        self.lamps.clear()
+        self.lamps.clear();
+        self.dreads.clear();
+        self.sods.clear()
     }
     /// Every list in the order the client keeps its layers.
     pub fn lists(&self) -> impl Iterator<Item = &Vec<[f32; 16]>> {
@@ -335,6 +346,16 @@ impl Kit {
     pub fn put(&mut self, of: Stone, p: P3, size: P3, yaw: f32, pitch: f32, roll: f32, own: f32) {
         if size[0] > 0.01 {
             let [x, y, z] = spun(size, yaw, pitch, roll);
+            if matches!(of, Stone::Clod) {
+                let own = sod::Piece {
+                    rest: self.lay.unwrap_or([p[0], p[2]]),
+                    yaw: 0.,
+                    seed: (yaw.abs() * 997.) as i32,
+                    heat: 0.,
+                    wet: own,
+                };
+                return sod::put(&mut self.sods, p, [mul(x, 0.6), mul(y, 0.8), mul(z, 0.6)], own, 1.);
+            }
             let [r, g, b] = self.seam;
             self.stones[of as usize].push(super::super::ink::place(p, x, y, z, [own, r, g, b]))
         }
@@ -358,7 +379,9 @@ impl Kit {
         let y = (g - s * 0.2).max(o[1] + lift * 4. * (t / flight) * (1. - t / flight) + (g - o[1]) * (t / flight));
         let turn = dice(i, k + 4) * 6. + t * 9.;
         let p = [x, y - (age - flight - 0.8).max(0.) * s * 0.4, z];
-        self.put(of, p, [s, s * 0.7, s * 0.85], turn, turn * 0.6, 0.3, wet)
+        self.lay = Some([o[0] + way.cos() * out * 0.12, o[2] + way.sin() * out * 0.12]);
+        self.put(of, p, [s, s * 0.7, s * 0.85], turn, turn * 0.6, 0.3, wet);
+        self.lay = None
     }
     pub fn debris(&mut self, p: P3, r: f32, age: f32, seed: i32, wet: f32, stones: bool) {
         if !(0. ..=1.68).contains(&age) {
@@ -476,7 +499,34 @@ impl Kit {
             [q[0], q[1] + long * (f + 0.18 * u), q[2]]
         };
         let n = self.many(6, 3);
-        self.plume(Sheet::Tongue, seed % 17., u, c, n, &path, &|f| wide * (0.55 + 0.6 * f) * (1. - 0.35 * f * f))
+        // A bundle of slim ones, each with its own height and its own foot. One broad sheet is a picture of fire.
+        for i in 0..self.many(4, 2) {
+            let [a, b, d] = [3., 7., 11.].map(|j| noise(seed * 1.7 + i as f32 * 5.3 + j));
+            let foot = add(mul(side, wide * 0.8 * (a - 0.5)), [0.3 * wide * (d - 0.5), 0., 0.5 * wide * (d - 0.5)]);
+            let tall = if i == 0 { 1. } else { 0.4 + 0.5 * b };
+            let own = |f: f32| add(p, add(foot, mul(less(path(f), p), tall)));
+            let slim = wide.min(long * 0.6) * (0.4 + 0.25 * d) * tall.sqrt();
+            let late = (u * (1. + 0.35 * b)).min(1.);
+            self.plume(Sheet::Tongue, (seed + i as f32 * 3.1) % 17., late, c, n, &own, &|f| slim * (1. - 0.3 * f * f))
+        }
+    }
+    /// A split in the ground from `a` to `b`, bent and bent again, as thin as a finger, on whatever height lies there.
+    pub fn seam(&mut self, a: P3, b: P3, wide: [f32; 2], c: Hue, seed: f32) {
+        let side = beside(less(b, a));
+        let long = far(a, b);
+        let n = self.many(7, 3);
+        let at = |i: i32| {
+            let f = i as f32 / n as f32;
+            // The ends stay where the next piece takes up.
+            let loose = (f * (1. - f) * 4.).sqrt() * long;
+            let off = 0.2 * (noise(seed + (f * 2.6).floor()) - 0.5) + 0.13 * (noise(seed * 3. + i as f32) - 0.5);
+            add(mix(a, b, f), mul(side, off * loose))
+        };
+        for i in 0..n {
+            let f = i as f32 / n as f32;
+            let w = (wide[0] + (wide[1] - wide[0]) * f) * (0.55 + 0.9 * noise(seed * 5. + i as f32));
+            self.ribbon(at(i), at(i + 1), w, c, 0.02, 0.02)
+        }
     }
     /// Cracks run out from `p`, glow and go dark from their far ends.
     pub fn fault(&mut self, p: P3, age: f32, r: f32, c: Hue, seed: f32) {
@@ -497,9 +547,8 @@ impl Kit {
                 let low = cool * cool;
                 let hot = [c[0], c[1] * (1. - 0.13 * i) * (0.12 + 0.88 * low), c[2] * (1. - 0.18 * i) * low];
                 if cool > 0.01 && (self.solo || n % 2 == 0) {
-                    let wide = r * 0.046 * (1. - i / 6.3) * (0.7 + 0.6 * noise(k * 5. + i));
-                    let end = if n == 5 { 0.82 } else { 0.02 };
-                    self.ribbon(prev, q, wide, ink(hot, 1.75 * cool * (1. - 0.1 * i)), 0.02, end)
+                    let wide = |i: f32| r * 0.021 * (1. - i / 5.2);
+                    self.seam(prev, q, [wide(i - 1.), wide(i)], ink(hot, 2.1 * cool * (1. - 0.1 * i)), k * 5. + i)
                 }
                 if n > 1 && n < 5 && (n + j) % 2 == 1 {
                     let b = (age - go * (i / 5.) - 0.02) / (0.46 + 0.24 * noise(k + i * 3.));
@@ -542,7 +591,7 @@ impl Kit {
             let g = noise(f * 5. + seed);
             let wide = 0.17 * size * (1. - 0.7 * f / n as f32) * (0.6 + 0.8 * g);
             let hot = ink([1., 0.13 * cool + 0.02, 0.012], 1.5 * cool);
-            self.ribbon(p, at(k + 1), wide, hot, 0.02, 0.02);
+            self.seam(p, at(k + 1), [wide * 0.5; 2], hot, f * 7. + seed);
             let u = since / (0.3 + 0.3 * g);
             let tall = size * (2. - 0.9 * f / n as f32);
             for j in 0..if g > 0.3 && u < 1. { 2 } else { 0 } {

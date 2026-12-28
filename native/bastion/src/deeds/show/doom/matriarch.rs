@@ -143,6 +143,7 @@ pub fn draught(s: &mut Storm, o: &Mark, a: f32) {
         } else {
             let size = (0.35 + 0.9 * dice(j, 6).powi(2)) * (1. - 0.5 * w);
             let (q, c) = (u * 11. + i as f32).sin_cos();
+            s.from(o.p[0], o.p[2], j);
             s.put(Relic::Block, p, [q, c, 0.], i as f32, size, size * 0.8, 0.)
         }
     }
@@ -201,6 +202,7 @@ pub fn ridge(s: &mut Storm, o: &Mark, a: f32) {
         let y = s.floor(x, z);
         let size = 0.18 + 0.2 * dice(i, 5);
         let hop = near * 1.1 * (TAU * 0.5 * u).sin();
+        s.from(x, z, i);
         s.rubble(Relic::Rock, [x, y + hop, z], [size; 3], f, u * 4., u * 2., 0.);
         s.clod([x, y + 0.3 + u * 0.6, z], 0.8 + u, i, 0.25 + u * 0.6, CLOD)
     }

@@ -26,7 +26,9 @@ fn isles(s: &mut Storm, n: &Mark, a: f32, lasts: f32, spin: f32) -> Vec<P3> {
             let rock = 0.34 * way(a, 0.1, 0.9) * (1. - way(a, lasts, lasts + 0.08));
             let up =
                 [rock * ((a * 1.3 + f).sin() + lean * f.sin()), 1., rock * ((a * 1.1 + f * 2.).cos() + lean * f.cos())];
-            lump(s, p, up, turn + dice(j, 4) * 6., 0., size, 0.5 + 0.9 * way(a, 0.8, lasts));
+            let bed = turn + spin * (1.25 - 0.2 * k as f32);
+            s.from(n.p[0] + bed.cos() * n.size * share, n.p[2] + bed.sin() * n.size * share, j);
+            lump(s, p, up, turn + dice(j, 4) * 6., 0., size, 0.4 * way(a, 0.8, lasts));
             out.push(p)
         }
     }
@@ -67,6 +69,7 @@ pub fn weightless(s: &mut Storm, n: &Mark, a: f32, lasts: f32, turns: f32) {
         let big = (0.2 + 0.55 * dice(j, 14).powi(2)) * on * arch;
         if i % 3 > 0 {
             let size = [big, big * 0.8, big];
+            s.from(n.p[0] + i as f32 * 0.1, n.p[2], j);
             s.rubble(Relic::Rock, p, size, j as f32 + a * 2., a * dice(j, 8) * 3., a, 0.1)
         } else {
             s.glow(p, 0.5, STARLIGHT, 1.5 * on * (std::f32::consts::PI * v).sin())
@@ -105,6 +108,7 @@ pub fn slam(s: &mut Storm, n: &Mark, a: f32) {
         let hop = 1.5 * dice(j, 4) * (std::f32::consts::PI * way(a, 0., 0.36)).sin();
         let up = hop - size * 0.2 - size * 0.75 * way(a, 1.3, 2.7).powi(2);
         let p = [px, s.floor(px, pz) + up, pz];
+        s.from(px, pz, j);
         lump(s, p, [(turn * 3.).cos() * tip, 1., (turn * 3.).sin() * tip], turn, 0.2, size, 1.3 * (-a * 1.6).exp())
     }
     let r = n.size * (0.75 + 0.35 * out3(a * 4.));

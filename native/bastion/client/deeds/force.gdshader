@@ -17,7 +17,7 @@ void vertex(){
  float wide=MODEL_MATRIX[3][0],tall=MODEL_MATRIX[3][1];
  seed=MODEL_MATRIX[0][2];
  tint=INSTANCE_CUSTOM;
- slim=kind==0&&wide>2.&&abs(way.y)<.6?tall/wide:0.;
+ slim=kind==0&&wide>1.3&&abs(way.y)<.8&&tall>wide?tall/wide:0.;
  vec3 at;
  if(kind==2)at=p+vec3(VERTEX.x,0.,VERTEX.y)*wide;
  else at=p+normalize(cross(way,CAMERA_POSITION_WORLD-p))*VERTEX.x*wide+way*(VERTEX.y+.5)*tall;
@@ -41,8 +41,27 @@ void fragment(){
   float sheath=exp(abs(at)/thin*-3.1);
   float coil=ebb(.16,.02,abs(at-sin(run*.55)*.42*thin))+ebb(.13,.02,abs(at+sin(run*.43+1.7)*.5*thin));
   float life=pow(1.-u,1.3)*smoothstep(0.,.012,y)*ebb(1.,.97,y)*ebb(1.,.8,abs(x));
-  ALBEDO=(tint.rgb*(sheath*(n*.5+.9)*1.5+coil*.7)+vec3(1.5,1.7,1.9)*core)*life;
-  ALPHA=core*life*.55;
+  if(slim>0.){
+   // A great one is a torrent: strands that run along it, twist about a white cord and tear off at its sides.
+   float along=y*slim;
+   float twist=sin(along*1.25-clock*11.)*.13;
+   float n1=cloud(vec2(along*1.1-clock*13.,x*2.2+seed+twist*2.));
+   float n2=cloud(vec2(along*2.3-clock*21.,x*6.3+n1*2.4+seed));
+   float n3=cloud(vec2(along*3.1-clock*27.,x*17.+n2*3.));
+   // Dark lanes between the strands, holes in its sides. White only where strands cross in the middle.
+   float body=smoothstep(0.,.32,1.-abs(x)*1.18+(n2-.5)*1.3+(n1-.5)*.6);
+   float strand_=pow(max(1.-abs(n2*.6+n3*.4-.5)*12.,0.),2.2);
+   float cord=pow(max(1.-abs(at+twist+(n1-.5)*.9)*7.5,0.),2.)*(.12+1.2*n3);
+   vec3 hue=tint.rgb/max(max(tint.r,tint.g),max(tint.b,.001));
+   vec3 flow=hue*hue*(.05+.6*pow(n1*.5+n2*.5,2.))+mix(hue,vec3(1.),.35)*strand_*1.15+vec3(1.5,1.75,2.)*cord;
+   ALBEDO=flow*body*life*min(max(tint.r,max(tint.g,tint.b)),1.5);
+   ALPHA=clamp(body*(.62-.3*n2)+cord*.3,0.,1.)*life;
+  }else{
+   float g=cloud(vec2(run*.42,x*2.6+seed)),h=cloud(vec2(run*.7,x*8.+g*2.5+seed));
+   float hair=pow(max(1.-abs(h-.5)*8.,0.),2.);
+   ALBEDO=(tint.rgb*(sheath*(.25+1.5*hair+.5*g)*1.2+coil*(.3+.9*h))+vec3(1.5,1.7,1.9)*core*(.45+.9*g))*life;
+   ALPHA=(core*.55+sheath*.2)*life;
+  }
  }else if(kind==1){
   // Three tongues in one stream, each tearing off by itself.
   float left=0.,heat=0.;
@@ -67,8 +86,12 @@ void fragment(){
   float r=length(p);
   float n=swell(vec3(p/max(r,.0001)*2.6,seed+u));
   float gap=r-.86+n*.07;
-  float front=ebb(.07,0.,abs(gap))+smoothstep(-.5,0.,gap)*ebb(.02,0.,gap)*.28*(n*.6+.7);
-  ALBEDO=tint.rgb*front*pow(1.-u,1.6);
+  // Air driven outwards: torn into gusts with streaks behind them, never a closed hoop.
+  vec2 way=p/max(r,.0001);
+  float gust=smoothstep(-.12,.5,swell(vec3(way*1.9,seed*1.7))+.45*swell(vec3(way*5.3,seed+u*2.)));
+  float streak=pow(max(.5+.75*swell(vec3(way*13.,r*5.-u*3.+seed)+swell(vec3(p*7.,seed))*.6),0.),2.5);
+  float front=ebb(.045,0.,abs(gap))*.55*(.35+streak)+pow(smoothstep(-.3,0.,gap),2.)*ebb(.02,0.,gap)*streak*.5;
+  ALBEDO=tint.rgb*front*gust*pow(1.-u,1.6);
   ALPHA=0.;
  }
 }

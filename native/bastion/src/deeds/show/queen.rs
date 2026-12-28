@@ -106,8 +106,29 @@ pub fn backflow(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     s.halo(x, y + 1.4, z, 6., 0.7 * (-(t - 0.32).abs() * 12.).exp(), LUME)
 }
 fn whirl(s: &mut Ink, w: &Tide, c: &Cast, t: f32, deep: f32) {
-    // Arms of the whirl are drawn in and rise as they near the middle.
-    for i in 0..84 {
+    // Seven arms lie on the ground, are wound in and stand up as they near the middle.
+    for i in 0..7 {
+        let run = t * (0.3 + deep * 0.35) + i as f32 / 7.;
+        let (u, k) = (run.fract(), i + run.floor() as i32 * 7);
+        let from = i as f32 * 0.898 + dice(k, 11) * 0.7;
+        let head = u * 1.5;
+        let (lo, hi) = ((head - 0.5).max(0.), head.min(1.));
+        if hi - lo < 0.04 {
+            continue;
+        }
+        let arm: Vec<_> = (0..=14)
+            .map(|j| {
+                let v = lo + (hi - lo) * j as f32 / 14.;
+                let r = w.eddy.r * (1. - v).powf(0.85) * 0.94 + 0.3;
+                let (b, a) = (from + v * 4.2 + t * 1.5).sin_cos();
+                let (x, z) = (c.p.0 + a * r, c.p.1 + b * r);
+                [x, s.floor(x, z) + 0.05 + v.powi(4) * (0.7 + deep * 3.2), z]
+            })
+            .collect();
+        let wide = (0.11 + 0.1 * dice(k, 12) + deep * 0.08) * sat(t * 1.6);
+        s.stream(&arm, |v| wide * (v.min(1. - v) * 6.).clamp(0.1, 1.), 0., k as f32, 0.16, 1.)
+    }
+    for i in 0..60 {
         let life = (dice(i + c.serial as i32, 7) + t * (0.45 + deep * 0.9)) % 1.;
         let r = w.eddy.r * (1. - life).powf(0.8);
         let turn = (i % 4) as f32 * 1.571 + life * 4.6 + t * 1.8 + dice(i, 8) * 0.5;

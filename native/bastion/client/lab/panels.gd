@@ -157,10 +157,13 @@ func show_bar(d:Dictionary)->Array:
   acts.append(["worn","残血",worn])
   var k:int=request().site
   for i in catalog.designs[k].size()+1 if not catalog.designs[k].is_empty() else 0:acts.append(["level%d"%i,"%d 级"%(i+1),level==i])
+ if d.has("unit") and int(index_of.get(d.unit,-1)) in game.world.Ids.heroes:
+  acts.append(["level0","平常形态",level==0])
+  acts.append(["level1","觉醒形态",level==1])
  for a in chores():acts.append(["chore:"+a[0],a[1],play==a[0]])
  for i in d.get("moves",[]).size():
   var m:Dictionary=d.moves[i]
-  if m.slot is float and m.slot<0 and d.has("unit"):continue
+  if float(m.get("slot",0))<0. and d.has("unit"):continue
   var idle:bool=is_passive(m)
   var gone:=m.has("missing")
   acts.append(["move%d"%i if not gone and not idle else "none",m.name+("（被动）" if idle else ""),shows(m),gone,[m.name,m.get("note","")+("（还没有移植）" if gone else "")]])

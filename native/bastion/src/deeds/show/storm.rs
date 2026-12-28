@@ -29,7 +29,6 @@ pub enum Relic {
     Feather,
     Crystal,
     Core,
-    Hill,
     Fang,
     Spire,
     Blade,
@@ -39,8 +38,8 @@ pub enum Relic {
     Block,
     Claw,
 }
-pub const RELICS: usize = 14;
-const ROOM: [usize; RELICS] = [260, 260, 70, 110, 24, 90, 80, 130, 18, 6, 2, 220, 110, 12];
+pub const RELICS: usize = 13;
+const ROOM: [usize; RELICS] = [520, 260, 70, 200, 24, 80, 130, 18, 6, 2, 220, 110, 12];
 
 /// Ground that is no longer ground: the night over it, a chasm, glass, a pit.
 #[derive(Clone, Copy)]
@@ -97,8 +96,13 @@ pub struct Storm {
     pub loom: super::loom::Loom,
     pub grand: super::grand::Grand,
     pub works: super::doom::Works,
+    /// Where the next piece of ground was torn from, and which break it is.
+    pub(super) torn: Option<P3>,
     /// Metres of the world to one of whatever is being drawn.
     pub lens: f32,
+    /// Loose rock and slabs are pieces of the ground they came out of (show/sod.rs), and where the next one lay.
+    pub loam: bool,
+    pub lay: Option<[f32; 2]>,
     pub court: super::arcane::Memory,
     pub yard: super::forge::Yarn,
     /// The arcane court's houses in view.
@@ -258,6 +262,8 @@ impl Storm {
         self.works.clear();
         self.yard.clear();
         self.lens = 1.;
+        self.loam = false;
+        self.lay = None;
         self.dt = dt;
         self.jolt = [0.; 3];
         self.sheets = Default::default();
@@ -310,7 +316,7 @@ impl Storm {
     /// A plate of the world's crust at (x, z), its broad side towards `turn`: it stands, topples outwards, goes under.
     #[allow(clippy::too_many_arguments)]
     pub fn crust(&mut self, x: f32, z: f32, turn: f32, a: f32, size: f32, seed: i32, stands: f32) {
-        self.shard(x, z, turn, [a, size, stands, 0.9], seed)
+        self.shard(x, z, turn, [a, size, stands, 0.35], seed)
     }
     /// The same with no fire under it.
     #[allow(clippy::too_many_arguments)]
@@ -330,7 +336,31 @@ impl Storm {
         let under = size * (0.55 * (1. - up) + 0.6 * way(a, stands + 0.7, stands + 1.9).powi(2));
         let p = [x, self.floor(x, z) + hop * (1. - fall) - under, z];
         let heat = hot * (-a * 1.2).exp();
-        self.pose(Relic::Slab, add(p, mul(top, size * 0.17)), [c * cs, -sn, d * cs], top, size, heat)
+        self.from(x, z, seed);
+        self.pose(Relic::Slab, add(p, mul(top, size * 0.17)), [c * cs, -sn, d * cs], top, size, heat);
+        self.shed(x, z, a, size, seed)
+    }
+    /// What runs off a slab as it stands up: crumbs of the same ground and the dry dust of it.
+    fn shed(&mut self, x: f32, z: f32, a: f32, size: f32, seed: i32) {
+        if a > 1. || size < 1.2 {
+            return;
+        }
+        for i in 0..3 {
+            let j = seed + i * 53;
+            let (d, c) = (dice(j, 61) * TAU).sin_cos();
+            let far = size * 0.3 * dice(j, 62) + (0.8 + 1.8 * dice(j, 63)) * a;
+            let (px, pz) = (x + c * far, z + d * far);
+            let up = size * (0.45 + 0.4 * dice(j, 64)) + (3. + 3. * dice(j, 65)) * a - 0.5 * PULL * a * a;
+            let big = size * (0.07 + 0.11 * dice(j, 66).powi(2)) * (1. - way(a, 0.8, 1.));
+            let p = [px, self.floor(px, pz) + up.max(big * 0.2), pz];
+            let turn = a.min(0.7) * (4. + 6. * dice(j, 67));
+            self.from(x + c, z + d, j);
+            self.rubble(Relic::Rock, p, [big; 3], turn + d, turn, c, 0.)
+        }
+        if a < 0.8 && seed % 2 == 0 {
+            let p = [x, self.floor(x, z) + size * (0.55 - 0.5 * a), z];
+            self.puff(p, size * (0.5 + 0.7 * a), seed, 0.2 + a, DUST)
+        }
     }
     pub fn floor(&self, x: f32, z: f32) -> f32 {
         self.heights.floor(x * self.lens, z * self.lens) / self.lens
@@ -412,21 +442,39 @@ impl Storm {
         if far < 0.05 || alpha < 0.02 {
             return;
         }
-        let n = ((far / 0.75).ceil() as i32).clamp(4, 22);
-        // Across the stroke and across the view.
-        let s = unit(cross(d, less(self.eye, a)));
-        for i in 0..=n {
-            let j = i + k.wrapping_mul(57);
-            let u = reach.min(i as f32 / n as f32);
-            let slack = (5. * u * (1. - u)).min(1.) * rough;
-            let (o, p) = ((dice(j, 201) - 0.5) * 2. * slack, (dice(j, 202) - 0.5) * 1.4 * slack);
-            let tip = if u >= reach && reach < 1. { 0.2 } else { 1. };
-            let w = wide * (0.65 + 0.7 * dice(j, 203)) * tip;
-            let q = add(add(a, mul(d, u)), mul(s, o));
-            self.point(i == 0, [q[0], q[1] + p, q[2]], mul(s, w), ink, alpha);
-            if u >= reach {
-                break;
+        let n = ((far / (0.1 + 0.035 * far)).ceil() as i32).clamp(6, 34);
+        // A thread, however strong: near the eye it would be a bar.
+        let to = less(self.eye, a);
+        let wide = wide.min(0.0045 * dot(to, to).sqrt());
+        let s = unit(cross(d, to));
+        let up = unit(cross(s, d));
+        // Kinks within kinks: each finer run of them half as wide.
+        let bend = |u: f32, c: i32| {
+            let (mut sum, mut many, mut high) = (0., 2.6, 1.);
+            for o in 0..4 {
+                let x = u * many + 0.37 * o as f32;
+                let i = x as i32;
+                let at = |i: i32| dice(k.wrapping_mul(57) + i * 7 + o, c) - 0.5;
+                sum += (at(i) + (at(i + 1) - at(i)) * x.fract()) * high;
+                (many, high) = (many * 2.3, high * 0.52)
             }
+            sum
+        };
+        let at = |i: i32| {
+            let u = reach.min(i as f32 / n as f32);
+            let slack = (6. * u * (1. - u)).min(1.) * rough * 1.7;
+            add(add(a, mul(d, u)), add(mul(s, bend(u, 201) * slack), mul(up, bend(u, 202) * slack * 0.7)))
+        };
+        let end = ((reach * n as f32).ceil() as i32).min(n);
+        let (mut old, mut q) = (at(0), at(0));
+        for i in 0..=end {
+            let next = at((i + 1).min(end));
+            let v = i as f32 / end.max(1) as f32;
+            let w = wide * (0.55 + 0.45 * dice(i + k, 203)) * (1.15 - 0.9 * v * v) * (v * 9. + 0.35).min(1.);
+            // Square to its own way here, so that a kink does not pinch it. Above 4 the ribbon knows it for a bolt.
+            let across = unit(cross(less(next, old), less(self.eye, q)));
+            self.point(i == 0, q, mul(across, w * 2.6), ink, 4. + alpha);
+            (old, q) = (q, next)
         }
     }
     /// A bolt of `power` (1: a tower's) that jumps to a new shape many times a second. Limbs fork off a strong one.
@@ -475,7 +523,19 @@ impl Storm {
     pub fn scorch(&mut self, x: f32, z: f32, r: f32, volt: f32, melt: f32, gain: f32, soot: f32) {
         self.field.mark(x, z, [0., r], [volt, soot, melt], gain)
     }
-    fn piece(&mut self, kind: Relic, row: [f32; 16]) {
+    /// The next solid piece came out of the ground at (x, z). It keeps that paint and its own shape wherever it flies.
+    pub fn from(&mut self, x: f32, z: f32, seed: i32) {
+        self.torn = Some([x * self.lens, z * self.lens, seed.rem_euclid(997) as f32])
+    }
+    fn piece(&mut self, kind: Relic, mut row: [f32; 16]) {
+        if self.loam && matches!(kind, Relic::Rock | Relic::Crust | Relic::Slab | Relic::Block) {
+            self.torn = None;
+            return super::doom::torn_ground(self, kind, &row);
+        }
+        if !matches!(kind, Relic::Feather | Relic::Blade | Relic::Ring | Relic::Sword | Relic::Claw) {
+            let [x, z, seed] = self.torn.take().unwrap_or([row[3] * self.lens, row[11] * self.lens, 0.]);
+            row[13..].copy_from_slice(&[x, z, seed])
+        }
         let list = &mut self.relics[kind as usize];
         if list.len() < ROOM[kind as usize] {
             list.push(row)
@@ -485,7 +545,7 @@ impl Storm {
     #[allow(clippy::too_many_arguments)]
     pub fn rubble(&mut self, kind: Relic, p: P3, size: P3, yaw: f32, pitch: f32, roll: f32, heat: f32) {
         if size[0] <= 0.01 {
-            return;
+            return self.torn = None;
         }
         let [x, y, z] = spun(size, yaw, pitch, roll);
         self.piece(kind, place(p, x, y, z, [heat, 0., 0., 0.]))
@@ -494,7 +554,7 @@ impl Storm {
     #[allow(clippy::too_many_arguments)]
     pub fn put(&mut self, kind: Relic, p: P3, dir: P3, spin: f32, long: f32, wide: f32, heat: f32) {
         if long < 0.02 || wide < 0.02 {
-            return;
+            return self.torn = None;
         }
         self.piece(kind, aligned(p, dir, spin, long, wide, [heat, 0., 0., 0.]))
     }
@@ -505,7 +565,9 @@ impl Storm {
     /// The same for the left hand when `hand` is -1.
     #[allow(clippy::too_many_arguments)]
     pub fn mirror(&mut self, kind: Relic, p: P3, fwd: P3, up: P3, size: f32, heat: f32, hand: f32) {
-        if size >= 0.02 {
+        if size < 0.02 {
+            self.torn = None
+        } else {
             let x = mul(cross(up, fwd), hand);
             self.piece(kind, place(p, mul(x, size), mul(up, size), mul(fwd, size), [heat, 0., 0., 0.]))
         }
@@ -530,6 +592,7 @@ impl Storm {
             let s = size * (0.3 + 0.7 * dice(j, 13).powi(2)) * (1. - gone);
             let spin = t * (5. + 6. * dice(i, 14));
             let y = self.floor(wx, wz) + lift * t - 0.5 * PULL * t * t;
+            self.from(x + c * 0.5, z + d * 0.5, j);
             self.rubble(Relic::Rock, [wx, y, wz], [s; 3], turn, spin, spin * 0.7, heat * (1. - a * 0.8))
         }
     }
@@ -563,6 +626,7 @@ impl Storm {
         let hop = (0.16 * ((a / 0.34).min(1.) * std::f32::consts::PI).sin()).max(0.) * big;
         let y = self.floor(x, z) + 0.02 * up + hop - sink;
         let size = [big * up, 1.1, big * 1.25];
+        self.from(x, z, seed);
         self.rubble(Relic::Crust, [x, y, z], size, -turn, 0., tip, heat * (-a * 1.6).exp())
     }
 }

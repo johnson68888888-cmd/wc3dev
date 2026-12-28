@@ -130,7 +130,7 @@ impl Sim {
             subject = u.id;
             if is_hero(k) {
                 self.hero_spawned(r, k);
-                self.groom(r, k);
+                self.groom(r, k, show.level > 0 || show.play == Play::Cast && show.slot > 4);
                 self.s.events.rows.clear();
             }
             if war::lord(k) {
@@ -192,14 +192,21 @@ impl Sim {
         self.changed = false;
         Ok(())
     }
-    /// A hero of the last level with every skill learned.
-    fn groom(&mut self, r: &Rules, k: UnitKind) {
+    /// A hero of the last level with every skill learned, his weapon awake on the second level of the exhibit.
+    fn groom(&mut self, r: &Rules, k: UnitKind, top: bool) {
         let h = &mut self.s.seats[self.s.acting].leader;
         h.level = 10;
         h.xp = *r.champion.xp_to.last().unwrap();
         h.toggles = [false; 5];
         for j in 0..5 {
             h.skills[j] = r.champion.spells[k.hero_slot() * 5 + j].learn_at.len().max(1) as _
+        }
+        let kit = &mut self.s.seats[self.s.acting].kit;
+        kit.slots[0] = None;
+        if top {
+            let base = r.stores.kinds[k.hero_slot()].weapon.unwrap_or(0);
+            kit.slots[0] = Some(kit.workshop.roll_item(r, k.hero_slot(), base, 3, r.stores.loot.lv_max));
+            kit.level[0] = r.stores.upgrade.max;
         }
         self.recalculate(r, true);
     }

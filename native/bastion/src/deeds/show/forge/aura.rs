@@ -3,6 +3,7 @@
 mod ascended;
 mod emperor;
 mod engines;
+mod idle;
 use super::super::super::sky::{Clip, Feat, Machine, Role, Stance};
 use super::*;
 use std::collections::BTreeMap;
@@ -87,6 +88,39 @@ impl Felt {
         }
     }
 }
+/// One blade of light along `way`, newest first: pointed at both ends, a white edge before and blue behind it.
+fn blade(s: &mut Storm, way: &[[f32; 4]], now: f32, wide: f32, power: f32, life: f32) {
+    let n = way.len();
+    // Seen at too few places it would be a bar.
+    if n < 4 {
+        return;
+    }
+    // A curve through the places it was seen at, however few they are.
+    const FINE: usize = 5;
+    let at = |i: usize| {
+        let (k, t) = (i / FINE, (i % FINE) as f32 / FINE as f32);
+        let q = |o: usize| way[(k + o).saturating_sub(1).min(n - 1)];
+        let (a, b, c, d) = (q(0), q(1), q(2), q(3));
+        std::array::from_fn::<f32, 4, _>(|j| {
+            b[j] + 0.5
+                * t
+                * (c[j] - a[j]
+                    + t * (2. * a[j] - 5. * b[j] + 4. * c[j] - d[j] + t * (3. * (b[j] - c[j]) + d[j] - a[j])))
+        })
+    };
+    let last = (n - 1) * FINE;
+    for (ink, k, slip) in [(BLUE, 1., 0.), ([1.3, 1.6, 2.1], 0.3, 0.25)] {
+        for i in 0..=last {
+            let (q, a, b) = (at(i), at(i.saturating_sub(1)), at((i + 1).min(last)));
+            let p = [q[0], q[1], q[2]];
+            let across = unit(cross([a[0] - b[0], a[1] - b[1], a[2] - b[2]], less(s.eye, p)));
+            let u = (1. - (now - q[3]) / life).clamp(0., 1.);
+            // Full a little behind the point, drawn out to nothing.
+            let w = wide * 0.24 * k * u.powf(1.4) * ((1. - u) * 7. + 0.12).min(1.);
+            s.point(i == 0, add(p, mul(across, slip * w)), mul(across, w), ink, power * 0.85 * u)
+        }
+    }
+}
 /// Light left in the air by a moving point: `life` seconds of its path.
 #[allow(clippy::too_many_arguments)]
 fn trail(s: &mut Storm, b: &Wearer, key: usize, p: P3, wide: f32, power: f32, life: f32) {
@@ -97,14 +131,9 @@ fn trail(s: &mut Storm, b: &Wearer, key: usize, p: P3, wide: f32, power: f32, li
     }
     at.retain(|q| now - q[3] <= life);
     if power > 0. {
-        let mut to = p;
-        for (i, q) in at.iter().enumerate().rev() {
-            let old = (now - q[3]) / life;
-            let from = [q[0], q[1], q[2]];
-            let u = 0.1 + 0.85 * old * (2. - power.min(1.));
-            s.beam(from, to, wide * (1.15 - old), BLUE, i as f32, u);
-            to = from
-        }
+        let mut way: Vec<[f32; 4]> = at.iter().rev().copied().collect();
+        way.insert(0, [p[0], p[1], p[2], now]);
+        blade(s, &way, now, wide, power.min(1.), life)
     }
     if at.last().is_none_or(|l| now > l[3]) {
         at.push([p[0], p[1], p[2], now])
@@ -136,6 +165,7 @@ fn one(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
     if b.st.fell >= 0. {
         return wreck(s, b);
     }
+    idle::draw(s, b);
     match b.m.role {
         Role::Emperor | Role::Ascended => emperor::aura(s, b, felt),
         Role::Arbiter => engines::judge(s, b),
@@ -198,6 +228,7 @@ fn steps(s: &mut Storm) {
             let h = 2.4 * a * (1. + dice(f.seed + k, 2)) - 7. * a * a;
             if h > 0. {
                 let p = [f.x + c * r * 1.2, y + h, f.z + d * r * 1.2];
+                s.from(f.x, f.z, f.seed + k);
                 s.rubble(Relic::Rock, p, [0.12, 0.1, 0.13], k as f32, a * 9., a * 6., 0.)
             }
         }

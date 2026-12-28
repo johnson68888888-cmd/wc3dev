@@ -258,6 +258,7 @@ pub fn banks(s: &mut Storm, n: &Mark, b: f32, k: i32, p: P3, dx: f32, dz: f32) {
         let slip = (dice(j, 13) - 0.5) * 1.6;
         let tip = -w * (0.5 + 0.6 * (-b * 1.5).exp() + 0.25 * dice(j, 10));
         let q = [p[0] + dz * off + dx * slip, p[1] + 0.3 * up - sink, p[2] - dx * off + dz * slip];
+        s.from(q[0], q[2], j);
         s.rubble(Relic::Crust, q, [big * 0.8, 0.7, big * up], n.yaw + slip * 0.5, 0., tip, (-b * 0.9).exp())
     }
 }

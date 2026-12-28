@@ -91,7 +91,7 @@ impl Sim {
         let d = &r.units[k];
         if d.scales_with_waves { d.range.max(d.body + r.zombie.reach_soldier) } else { d.range }
     }
-    fn muster_one(&mut self, r: &Rules, seat: SeatId, k: UnitKind, p: P, yaw: f32, skills: bool) -> u32 {
+    fn muster_one(&mut self, r: &Rules, seat: SeatId, k: UnitKind, p: P, yaw: f32, [skills, top]: [bool; 2]) -> u32 {
         self.s.spawn(r, seat, k, p, false);
         let u = self.s.units.last_mut().unwrap();
         u.yaw = yaw;
@@ -104,7 +104,7 @@ impl Sim {
         if is_hero(k) && self.s.seats[seat].leader.id == 0 {
             self.as_seat(seat, |g| {
                 g.hero_spawned(r, k);
-                g.groom(r, k);
+                g.groom(r, k, top);
                 g.s.seats[seat].leader.toggles = [skills; 5]
             });
         }
@@ -112,7 +112,7 @@ impl Sim {
             // What it is worth comes from the knight who raised it.
             let knight = UnitKind::FROST_KNIGHT;
             self.s.seats[seat].hero = Some(knight);
-            self.as_seat(seat, |g| g.groom(r, knight))
+            self.as_seat(seat, |g| g.groom(r, knight, false))
         }
         id
     }
@@ -146,14 +146,14 @@ impl Sim {
         let ours = (0..own)
             .map(|j| {
                 let (x, z) = place(j, own, a);
-                self.muster_one(r, here, k, HOME.offset(x, -z), 0., show.skills)
+                self.muster_one(r, here, k, HOME.offset(x, -z), 0., [show.skills, show.level > 0])
             })
             .collect();
         let theirs = (0..many)
             .map(|j| {
                 let (x, z) = place(j, many, b);
                 let p = HOME.offset(x, gap + z);
-                (self.muster_one(r, there, foe, p, std::f32::consts::PI, show.skills), p)
+                (self.muster_one(r, there, foe, p, std::f32::consts::PI, [show.skills, false]), p)
             })
             .collect();
         self.s.events.rows.clear();

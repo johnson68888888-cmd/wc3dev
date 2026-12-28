@@ -1,8 +1,6 @@
 //! The arbiter's law: feathers of gold and ivory with an edge. No stone, no current, no fire.
 use super::*;
 const LEAF: f32 = 1.75;
-const EDGE: Hue = [2.1, 1.75, 1.05];
-const SIDE: Hue = [1.5, 0.75, 0.12];
 
 /// A thin line drawn with a ruler.
 fn ruled(s: &mut Storm, a: P3, b: P3, w: f32, seed: i32, u: f32) {
@@ -39,14 +37,14 @@ pub fn verdict(s: &mut Storm, n: &Mark, a: f32, stage: &Stage) {
     s.put(Relic::Feather, p, [lean * 0.5, -1., -lean * 0.5], k, LEAF, LEAF, heat);
     // The line it will fall along.
     if out >= 1. && drop < 1. {
-        s.beam(p, [foot[0], g, foot[2]], 0.16, GOLD, n.seed as f32, 0.75 - 0.6 * (a / falls))
+        s.beam(p, [foot[0], g, foot[2]], 0.045, mul(GOLD, 0.35), n.seed as f32, 0.9 - 0.5 * (a / falls))
     }
     let b = a - falls - 0.07;
     if b <= 0. {
         return;
     }
     if b < 0.22 {
-        ruled(s, [foot[0], g, foot[2]], add(high, [0., 2., 0.]), 0.6 * fade(b, 0.22), n.seed, b / 0.22)
+        ruled(s, [foot[0], g, foot[2]], add(high, [0., 2., 0.]), 0.34 * fade(b, 0.22), n.seed, b / 0.22)
     }
     s.glow([foot[0], g + 0.3, foot[2]], 1.8, GOLD, 1.3 * fade(b, 0.15));
     s.ring([x, g, z], 0.2 + 0.4 * out3(b * 12.), GOLD, n.seed, b / 0.2)
@@ -59,15 +57,17 @@ pub fn slash(s: &mut Storm, n: &Mark, a: f32) {
     let side = n.path[0];
     let head = (a / 0.06).min(1.);
     let tail = ((a - 0.04) / 0.24).max(0.);
-    for (ink, wide, off) in [(SIDE, 0.7, 0.35), (EDGE, 0.16, 0.)] {
-        for i in 0..=28 {
-            let v = i as f32 / 28.;
-            let u = tail + (head - tail) * v;
-            let (c, d) = (n.yaw + side * (1.45 - 2.9 * u)).sin_cos();
-            let thick = wide * (std::f32::consts::PI * v).sin().max(0.).sqrt();
-            let r = n.size - off * thick;
-            s.point(i == 0, add(n.p, [c * r, 2.6 - 2. * u, d * r]), [c * thick, 0.05, d * thick], ink, fade(a, 0.3))
-        }
+    // One clear crescent of cut air: the painter gives it its folds, its bright lip and the holes in its back.
+    let left = fade(a, 0.3).clamp(0., 0.99);
+    for i in 0..=28 {
+        let v = i as f32 / 28.;
+        let u = tail + (head - tail) * v;
+        let (c, d) = (n.yaw + side * (1.45 - 2.9 * u)).sin_cos();
+        // While it is short it is narrow: a stub of full width would be a bar.
+        let deep = 0.72 * ((head - tail) * 1.8).clamp(0., 1.) * (std::f32::consts::PI * v).sin().max(0.).sqrt();
+        let r = n.size - deep;
+        let ink = [1. + 0.3 * dice(n.seed, 5), v - 1. / 28., v];
+        s.point(i == 0, add(n.p, [c * r, 2.6 - 2. * u, d * r]), [c * deep, 0.12 * deep, d * deep], ink, 8. + left)
     }
     // Slivers struck off the edge.
     for i in 0..6 {

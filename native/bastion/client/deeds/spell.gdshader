@@ -7,6 +7,7 @@ render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vert
 #include "res://deeds/embers.gdshaderinc"
 uniform float clock;
 #include "res://deeds/heaven.gdshaderinc"
+#include "res://deeds/cutair.gdshaderinc"
 // 0 glint, 1 gate, 2 rime, 3 crack, 4 flame, 5 hearth, 6 plume.
 uniform int kind;
 varying flat vec4 tint;
@@ -56,18 +57,27 @@ vec4 gate(vec2 uv,vec3 eye){
  vec2 off=abs(uv*2.-1.);
  return vec4(light,min(inside*.97+rim*.4,1.))*smoothstep(0.,.08,open)*ebb(1.,.9,max(off.x,off.y));
 }
-vec4 rime(vec2 p){
+vec4 rime(vec2 p,vec2 screen){
  vec2 w=spot.xz;
  float d=length(p),grown=tint.x,thaw=tint.w;
  float claw=swell(vec3(p/max(d,.0001)*3.4,seed))*.2+swell(vec3(w*1.7,3.))*.1;
  float gap=d+claw-grown*.82;
  float cover=ebb(.02,-.1,gap);
- float seam=ebb(.07,0.,border(w*1.25))+ebb(.05,0.,border(w*vec2(4.2,1.6)+seed))*.4;
+ // Clear ice over the ground: it bends what lies under it, is dark where it is deep, and frost has bloomed on it in
+ // patches. The breaks in it are hairs, and their light side lies beside a shadow.
+ float n=cloud(w*.9+seed),m=cloud(w*3.1+n*2.),k=cloud(w*9.7+m*2.4);
+ vec2 bent=w+(vec2(n,m)-.5)*.5;
+ float seam=ebb(.022,0.,border(bent*.72)),under=ebb(.05,.01,border(bent*.72+vec2(.05,.035)));
+ float small=ebb(.018,0.,border(bent*2.3+seed))*smoothstep(.45,.7,n);
+ float bloom=smoothstep(.47,.72,m*.6+k*.4)*smoothstep(.36,.66,n);
  float left=smoothstep(thaw-.12,thaw+.12,swell(vec3(w*.9,9.))*.3+.62-d*.35);
  float on=cover*left;
- vec3 ice=mix(vec3(.17,.32,.46),vec3(.62,.8,.98),min(seam,1.))*(1.-.6*dusk);
+ vec3 seen=texture(back,screen+(vec2(m,k)-.5)*.02).rgb;
+ vec3 ice=seen*vec3(.34,.62,.82)+vec3(.006,.03,.055)+vec3(.4,.55,.68)*bloom*(.35+.65*k)*(1.-.6*dusk);
+ ice+=(vec3(.75,1.05,1.35)*(seam*.8+small*.35)+vec3(.5,.75,1.)*pow(max(1.-abs(m-.6)*16.,0.),3.)*.35)*(1.-.4*dusk);
+ ice*=1.-.55*under*(1.-seam);
  float edge=ebb(.12,0.,abs(gap+.06))*ebb(1.,.85,grown);
- return vec4(ice*on*.42+vec3(.5,.95,1.6)*edge*.6,on*.62);
+ return vec4(ice*on*.92+vec3(.5,.95,1.6)*edge*(.15+.7*k),on*.92);
 }
 vec4 crack(float x,float y){
  float hold=y*(1.-y)*4.,k=tint.w;
@@ -119,7 +129,7 @@ void fragment(){
  vec4 c;
  if(kind==0)c=glint(uv*2.-1.);
  else if(kind==1)c=gate(uv,normalize(spot-CAMERA_POSITION_WORLD));
- else if(kind==2)c=rime(uv*2.-1.);
+ else if(kind==2)c=rime(uv*2.-1.,SCREEN_UV);
  else if(kind==3)c=crack(x,uv.y);
  else if(kind==4)c=flame(x,uv.y);
  else if(kind==5)c=hearth(x,uv.y);

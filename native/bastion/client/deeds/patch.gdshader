@@ -68,14 +68,23 @@ vec4 spill(vec2 p){
  float body=smoothstep(0.,.05,left);
  float ripple=swell(vec3(spot*1.4,clock*.4));
  float rim=ebb(.16,.02,left);
- vec3 ink=mix(vec3(.075,.002,.004),vec3(.24,.006,.01),clamp(rim*.7+ripple*.2,0.,1.));
- return vec4((ink+smoothstep(.55,.8,ripple)*(.19-.16*dusk))*body,body*.94);
+ // Thick in the middle and nearly black, thin and red where it runs out; clots in it, and a wet gleam that wanders.
+ float clots=surge(vec3(spot*2.3,seed))*.5+.5;
+ vec3 ink=mix(vec3(.016,.0004,.0008),vec3(.12,.0025,.004),clamp(rim*.75+clots*.35-.12,0.,1.));
+ float wet=smoothstep(.3,.62,swell(vec3(spot*vec2(1.3,3.4),clock*.25)))*smoothstep(.4,.75,clots);
+ return vec4((ink+vec3(.15,.05,.052)*wet*(1.-.8*dusk))*body,body*(.96-.3*rim));
 }
 vec4 gloom(vec2 p){
  float r=length(p)+swell(vec3(p*3.,clock*.5))*.025;
- float line=ebb(.022,0.,abs(r-.93))*.45;
- float a=(ebb(.98,.9,r)*.62+line*.3)*age;
- return vec4(vec3(.03,.001,.003)*a+vec3(.55,.02,.03)*line*age,a);
+ // The floor of the waltz is a sheet of blood: it breathes in slow rings, and its rim is a lip of it, broken and wet.
+ float n=surge(vec3(p*4.,clock*.12))*.5+.5;
+ float turn=atan(p.y,p.x);
+ float rough=r+(n-.5)*.09;
+ float line=(ebb(.012,0.,abs(rough-.93))*.7+ebb(.06,0.,abs(rough-.92))*.14)*(smoothstep(-.3,.4,swell(vec3(sin(turn)*2.4,cos(turn)*2.4,clock*.35)))*.85+.15);
+ float wave=sin((r+n*.06)*34.-clock*1.6)*.5+.5;
+ float gleam=pow(wave,14.)*smoothstep(.35,.8,n)*ebb(.95,.2,r);
+ float a=(ebb(.97,.86,rough)*(.42+.4*n)+line*.3)*age;
+ return vec4(mix(vec3(.012,.0004,.001),vec3(.07,.0015,.003),n)*a+(vec3(.6,.02,.03)*line+vec3(.24,.02,.028)*gleam)*age,a);
 }
 void fragment(){
  vec4 c=kind==0?hole(at):kind==1?pool(at):kind==2?groove(at):kind==3?spill(at):gloom(at);

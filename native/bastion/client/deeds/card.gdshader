@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
+#include "res://deeds/cutair.gdshaderinc"
 // 0 vapour, 1 a drop, 2 light, 3 soot that still burns inside, 4 a spark, 5 a torn strand of soul, 6 dust that stands.
 uniform int kind;
 uniform float clock;
@@ -59,8 +60,12 @@ void fragment(){
   ALPHA=a;
  }else if(kind==4){
   float d=length(p);
-  ALBEDO=tint.rgb*(pow(max(1.-d,0.),2.2+broad)*mix(1.,.62,broad)+ebb(.42,0.,d)*mix(1.,.16,broad));
-  ALPHA=0.;
+  // Small ones are a hot point in a breath of colour, not a ball.
+  float point=pow(max(1.-d,0.),5.)*.9+ebb(.17,.02,d)*1.7;
+  // A great light is plasma: hot folds over dark ones, never a smooth ball.
+  vec4 great=broad>0.?plasma(p,clock*1.3,fract(dot(tint.rgb,vec3(1.7,2.9,.6))),tint.rgb):vec4(0.);
+  ALBEDO=mix(tint.rgb*point,great.rgb,broad);
+  ALPHA=great.a*broad*min(max(tint.r,max(tint.g,tint.b)),1.);
  }else if(kind==5){
   float flow=uv.y*2.1-clock*1.7;
   float bend=surge(vec3(seed,flow*.9,seed+clock*.25));
@@ -81,7 +86,9 @@ void fragment(){
   ALBEDO=tint.rgb*max(lump*.85-p.x*.22+uv.y*.28+.72,.25)*dim(.34)*a;
   ALPHA=a;
  }else{
-  ALBEDO=tint.rgb*pow(max(1.-length(p),0.),2.4);
+  // Light fades into the ground and the bodies it reaches instead of being cut there.
+  vec4 q=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(behind,SCREEN_UV).r,1.);
+  ALBEDO=tint.rgb*pow(max(1.-length(p),0.),2.4)*smoothstep(0.,.9,VERTEX.z-q.z/q.w);
   ALPHA=0.;
  }
 }

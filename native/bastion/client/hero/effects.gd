@@ -18,8 +18,10 @@ func prepare(host)->void:
  rites.cold.gate.fit(dragon)
  add_child(aura)
  aura.prepare(host,rites.fibre,rites.height_field)
+ aura.form.spin=rites.spin
 
 func present(state:Dictionary,back:float)->void:
+ rites.spin.turn(world,back)
  aura.present(state,back)
  var shooting:=quiver.look(world,state)
  if not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return

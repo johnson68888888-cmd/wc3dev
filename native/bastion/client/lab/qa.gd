@@ -41,7 +41,10 @@ func run(host,path:String)->void:
  var beats:=[]
  # Which of its moves, by their place in the row.
  var only:=[]
+ # Bearings and tilts in degrees from which it is looked at besides: bearing=0:-20,90:0.
+ var rounds:=[]
  for a in args:
+  if a.begins_with("bearing="):rounds=Array(a.trim_prefix("bearing=").split(",")).map(func(v):return v.split(":"))
   if a.begins_with("who="):who=Array(a.trim_prefix("who=").split(","))
   if a.begins_with("set="):sets=Array(a.trim_prefix("set=").split(","))
   if a.begins_with("at="):beats=Array(a.trim_prefix("at=").split(",")).map(func(v):return float(v))
@@ -61,10 +64,25 @@ func run(host,path:String)->void:
     if args.has("brief") and (g>0 or i>1):continue
     lab.choose(p,g,i)
     await settled()
+    if args.has("awake"):
+     lab.act("level1")
+     await settled()
     n+=1
     var id:String="%s-%d-%d"%[lab.book[p].id,g,i]
     await wait(.5)
     await shot(id)
+    var w=game.world
+    var held:=Vector2(w.bearing,w.tilt)
+    for r in rounds:
+     w.bearing=deg_to_rad(float(r[0]))
+     w.tilt=deg_to_rad(float(r[1])) if r.size()>1 else 0.
+     w.camera_update()
+     await wait(.3)
+     await shot("%s-round%s"%[id,r[0]])
+    if rounds.size():
+     w.bearing=held.x
+     w.tilt=held.y
+     w.camera_update()
     if args.has("acts") and lab.chores().size():
      lab.act("chore:work")
      var start:float=world_time()

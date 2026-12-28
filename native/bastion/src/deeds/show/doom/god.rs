@@ -403,6 +403,7 @@ fn swallows(s: &mut Storm, o: &Mark, a: f32) {
             0 => s.ember(p, [(x1 - x0) * v, 8. * u, (z1 - z0) * v], size * 0.5, 0.75),
             1 => {
                 let (q, c) = (b * 9. + i as f32).sin_cos();
+                s.from(x0, z0, i);
                 s.put(Relic::Block, p, [q, c, 0.4], i as f32, size * 1.6, size * 1.3, 0.)
             }
             _ => s.clod(p, 1.3 + size, i, 0.2 + 0.5 * u, [0.16, 0.13, 0.1]),

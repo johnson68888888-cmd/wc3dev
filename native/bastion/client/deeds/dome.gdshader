@@ -30,7 +30,7 @@ void fragment(){
  float lip=ebb(.16,.02,life.x-tall+run*.16);
  float foam=smoothstep(.5,.95,fall*.8+hit*.8+lip+rim*.3);
  float a=clamp(pow(rim,2.4)*.36+fall*.34+foam*.45+.03,0.,.9)*life.y;
- vec3 c=mix(vec3(.02,.16,.2),vec3(.039,.221,.247),rim)+vec3(.44,.53,.54)*foam*.8;
+ vec3 c=mix(vec3(.016,.085,.1),vec3(.05,.14,.155),rim)+vec3(.44,.53,.54)*foam*.8;
  ALBEDO=c*dim(.4)*a;
  ALPHA=a;
 }

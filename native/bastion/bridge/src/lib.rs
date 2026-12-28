@@ -360,6 +360,18 @@ impl BastionSim {
     fn raid_rows(&self, kind: i32) -> PackedFloat32Array {
         self.brawl.lists().nth(kind as usize).unwrap().as_flattened().into()
     }
+    /// What stands about the lords of the camp, then about the calamities (deeds/show/dread.rs).
+    #[func]
+    fn dreads(&self, doom: bool) -> PackedFloat32Array {
+        let list = if doom { &self.storm.works.dreads } else { &self.brawl.dreads };
+        list.as_flattened().into()
+    }
+    /// Pieces torn out of the ground: by the camp, then by the calamities (deeds/show/sod.rs).
+    #[func]
+    fn sods(&self, doom: bool) -> PackedFloat32Array {
+        let list = if doom { &self.storm.works.sods } else { &self.brawl.sods };
+        list.as_flattened().into()
+    }
     /// Place, colour, strength and reach of up to three lights.
     #[func]
     fn raid_lamps(&self) -> PackedFloat32Array {
@@ -491,7 +503,7 @@ impl BastionSim {
     #[func]
     fn strokes(&self, kind: i32) -> PackedFloat32Array {
         let i = &self.ink;
-        let list = [&i.gobs, &i.curtains, &i.mists, &i.drops, &i.halos, &i.threads, &i.stones, &i.spears];
+        let list = [&i.gobs, &i.curtains, &i.mists, &i.drops, &i.halos, &i.threads, &i.stones, &i.spears, &i.streams];
         list[kind as usize].as_flattened().into()
     }
     #[func]

@@ -17,7 +17,7 @@ void vertex(){
  int kind=int(fx.x+.5);
  vec3 foot=MODEL_MATRIX[3].xyz;
  float reach=length(MODEL_MATRIX[0].xyz),high=length(MODEL_MATRIX[1].xyz);
- float id=VERTEX.z+fx.x*131.;
+ float id=VERTEX.z+float(kind)*131.;
  float d=random2(vec2(id,1.9));
  float life=(kind==0?3.4:kind==1?1.3:kind==2?1.1:2.2)*mix(.7,1.4,d);
  float turn=clock/life+random2(vec2(id,8.3))*9.;
@@ -36,7 +36,7 @@ void vertex(){
  vec4 at=mix(tail,head,UV.y);
  at.xy+=vec2(-dir.y,dir.x)*(UV.x-.5)*2.*w+dir*(UV.y-.5)*2.*w;
  POSITION=PROJECTION_MATRIX*(fx.y<.02?vec4(0.,-900.,0.,1.):at);
- vec3 c3=kind==0?vec3(1.7,1.25,.62):kind==1?vec3(2.2,.75,.1):kind==2?vec3(2.1,.36,.05):vec3(1.25,.04,.05);
+ vec3 c3=kind==0?vec3(1.7,1.25,.62):kind==1?vec3(2.2,.75,.1):kind==2?vec3(2.1,.36,.05):mix(vec3(1.25,.04,.05),vec3(.15,.8,1.7),clamp((fx.x-3.)/.45,0.,1.));
  float shine=smoothstep(0.,.12,u)*(1.-smoothstep(.55,1.,u))*(.6+.4*sin(clock*(3.+9.*a)+b*40.));
  tone=c3*shine*fx.y;
 }

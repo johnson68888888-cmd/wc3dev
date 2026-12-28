@@ -2,7 +2,7 @@
 use super::{dice, field::Field};
 pub type Hue = [f32; 3];
 pub const SPUME: Hue = [0.42, 0.49, 0.5];
-pub const LUME: Hue = [0.05, 0.34, 0.38];
+pub const LUME: Hue = [0.022, 0.12, 0.135];
 pub const RED: Hue = [0.42, 0.045, 0.075];
 pub const ARC: Hue = [0.9, 0.12, 0.2];
 pub const BALM: Hue = [0.07, 0.4, 0.24];
@@ -44,6 +44,7 @@ pub struct Ink {
     pub threads: Vec<[f32; 16]>,
     pub stones: Vec<[f32; 16]>,
     pub spears: Vec<[f32; 16]>,
+    pub streams: Vec<[f32; 16]>,
     /// x, z, sin, cos, reach, half, shape, sucks, ready, shown
     pub zones: Vec<[f32; 10]>,
     pub domes: Vec<[f32; 8]>,
@@ -94,6 +95,7 @@ impl Ink {
             &mut self.threads,
             &mut self.stones,
             &mut self.spears,
+            &mut self.streams,
         ] {
             l.clear()
         }
@@ -142,6 +144,14 @@ impl Ink {
         let y = if speed > 0.01 { v.map(|c| c / speed) } else { [0., 1., 0.] };
         let long = 1. + (speed * 0.11).min(1.6);
         self.gobs.push(rod(p, y, size / long.sqrt(), size * long, [heat, 0., 0., 0.]))
+    }
+    /// As `gob`, with blood in it.
+    pub fn clot(&mut self, p: [f32; 3], v: [f32; 3], size: f32, heat: f32) {
+        let n = self.gobs.len();
+        self.gob(p, v, size, heat);
+        if let Some(row) = self.gobs.get_mut(n) {
+            row[13] = 1.
+        }
     }
     pub fn curtain(&mut self, c: Curtain) {
         if c.age > 0. && c.age < c.rise + c.hang + c.fall && self.curtains.len() < 96 {
@@ -209,6 +219,39 @@ impl Ink {
                 ink[2],
                 alpha.min(1.),
             ])
+        }
+    }
+    /// Running water along `path`: `wide` gives its half width at 0..1 of the way, `run` is what flowed by already (m),
+    /// `foam` is how white it is and `full` how much of it there is, both 0..1.
+    pub fn stream(&mut self, path: &[[f32; 3]], wide: impl Fn(f32) -> f32, run: f32, seed: f32, foam: f32, full: f32) {
+        if path.len() < 3 || full < 0.02 {
+            return;
+        }
+        let n = path.len() - 2;
+        let mid = |i: usize| -> [f32; 3] {
+            // Its first and last points are its ends, the others only bend it.
+            if i == 0 {
+                path[0]
+            } else if i == n {
+                path[n + 1]
+            } else {
+                std::array::from_fn(|k| (path[i][k] + path[i + 1][k]) * 0.5)
+            }
+        };
+        let mut run = run;
+        for i in 0..n {
+            if self.streams.len() >= 900 {
+                return;
+            }
+            let (a, c, b) = (mid(i), path[i + 1], mid(i + 1));
+            let long = (0..3).map(|k| (b[k] - a[k]).powi(2)).sum::<f32>().sqrt();
+            let w = |i: usize| wide(i as f32 / n as f32);
+            let ends = [a[0], a[1], a[2], w(i), c[0], c[1], c[2], w(i + 1), b[0], b[1], b[2], run];
+            let mut row = [0.; 16];
+            row[..12].copy_from_slice(&ends);
+            row[12..].copy_from_slice(&[long, seed % 61., foam, full.min(1.)]);
+            self.streams.push(row);
+            run += long
         }
     }
     pub fn stone(&mut self, p: [f32; 3], size: f32, turn: [f32; 3]) {

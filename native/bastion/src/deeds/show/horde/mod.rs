@@ -6,9 +6,11 @@ mod brood;
 mod crowd;
 mod elites;
 mod father;
+mod ground;
 mod jailer;
 mod king;
 mod kit;
+mod laments;
 mod lords;
 mod prelate;
 mod regalia;
@@ -105,10 +107,11 @@ pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
 }
 fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) {
     let root = fig.p;
-    let mut mood = Mood { t: 0., duration: kin.clips[0], clip: 0, wound: st.wound, stage: st.stage };
+    let mut mood = Mood { t: 0., duration: kin.clips[0], clip: 0, dead: false, wound: st.wound, stage: st.stage };
     if st.fell >= 0. {
         let age = (st.fell - back * DT).max(0.);
         (mood.t, mood.duration, mood.clip) = (sat(age / kin.clips[4]), kin.clips[4], 4);
+        mood.dead = true;
         let p = [root[0], k.floor(root[0], root[2]) + 0.03, root[2]];
         k.debris(p, kin.height * 0.34, age - 0.748 * kin.clips[4], 24, 0.1, false);
         fallen(k, kin, st, p, age - 0.773 * kin.clips[4])
