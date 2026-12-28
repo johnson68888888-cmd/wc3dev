@@ -77,6 +77,21 @@ function fold({ chain: [hip, knee], side, fore }, give, over) {
   // The legs that end up above sink towards the others.
   if (side > 0) turn(hip, Z, -0.3 * over);
 }
+/** A bulk that wide cannot roll: its legs give way outwards, one side first, and it drops on its belly. */
+const sprawl = (legs, heads) => (_, t) => {
+  for (const {
+    chain: [hip, knee],
+    side,
+    fore,
+  } of legs) {
+    const u = drop(t, side > 0 ? 0.05 : 0.18, side > 0 ? 0.55 : 0.66);
+    turn(hip, Z, side * 1.15 * u);
+    turn(hip, X, (fore ? -0.35 : 0.3) * u);
+    turn(knee, Z, -side * 0.25 * u);
+  }
+  for (const head of heads) turn(head, X, 0.3 * drop(t, 0.3, 0.72));
+  return [Z, -0.16 * Math.sin(Math.PI * Math.min(1, t / 0.66)) - 0.07 * drop(t, 0.2, 0.7)];
+};
 const beast = (legs, heads, roll) => (_, t) => {
   const give = soft(t / 0.34);
   const over = drop(t, 0.18, 0.66);
@@ -104,7 +119,29 @@ const shift = (bone, p) => {
   bone.updateMatrixWorld(true);
 };
 const within = (o) => o.parent && (o.parent.isBone || within(o.parent));
+/** One that hovers in a long dress sinks and tips over backwards, its arms following late. */
+const hover = (bones) => {
+  const arms = bones.filter((b) => /^[LR]\dArm$/.test(b.name));
+  return (_, t) => {
+    const over = drop(t, 0.22, 0.7);
+    for (const arm of arms) turn(arm, Z, (arm.name[0] === 'L' ? 1 : -1) * (0.3 * soft(t / 0.3) - 0.5 * over));
+    turn(
+      bones.find((b) => b.name === 'Head'),
+      X,
+      0.35 * soft(t / 0.3) - 0.5 * over,
+    );
+    return [X, -1.5 * over];
+  };
+};
+const BULKY = ['U02'];
 const INSECTS = ['web-spider', 'iron-stag-beetle'];
+/** How this one falls, by its limbs. */
+function manner(id, bones, at, heads) {
+  if (at('L_Thigh')) return biped;
+  const legs = limbs(bones, Math.max(...bones.map((b) => world(b).y)));
+  if (BULKY.includes(id)) return sprawl(legs, heads);
+  return legs.length ? beast(legs, heads, INSECTS.includes(id) ? 2.95 : 1.46) : hover(bones);
+}
 export function fall(m, id, name = 'Death') {
   // A model with a death of its own keeps it.
   if (m.animations.some((c) => c.name === name)) return;
@@ -128,10 +165,10 @@ export function fall(m, id, name = 'Death') {
   // Some skeletons come in pieces: pelvis and waist each on their own.
   const tops = bones.filter((b) => !within(b));
   const root = at('BoneRoot') ?? at('tripoRoot') ?? tops[0];
-  const tall = Math.max(...bones.map((b) => world(b).y));
-  const heads = bones.filter((b) => /Head_[01]$/.test(b.name));
+  let heads = bones.filter((b) => /Head_[01]$/.test(b.name));
+  if (!heads.length) heads = bones.filter((b) => b.name === 'Head');
   face(at, heads);
-  const pose = at('L_Thigh') ? biped : beast(limbs(bones, tall), heads, INSECTS.includes(id) ? 2.95 : 1.46);
+  const pose = manner(id, bones, at, heads);
   const floor = lowest(m.parts[0]);
   const times = [];
   const rows = bones.map(() => []);

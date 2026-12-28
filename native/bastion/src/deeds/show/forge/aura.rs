@@ -255,13 +255,27 @@ fn wreck(s: &mut Storm, b: &Wearer) {
         return;
     }
     let flick = if dice((s.time * 9.).floor() as i32, 1) > 0.55 { 1. - t / 3.2 } else { 0. };
-    s.crawl(add(b.p, [0., 0.9, 0.]), 1.2, 5, 7, flick, PALE);
+    // What current is left creeps over its own broken parts and slips into the ground beside them.
+    let parts: Vec<P3> =
+        ["core0", "core1", "heart", "hub"].iter().chain(&FEET).filter(|n| b.has(n)).map(|n| b.on(n)).collect();
+    if flick > 0. && !parts.is_empty() {
+        let own = (s.time * 9.).floor() as i32;
+        for k in 0..2 {
+            let p = parts[(dice(own + k, 803) * parts.len() as f32) as usize % parts.len()];
+            s.crawl(p, 0.26, 5 + k, 4, flick * 0.8, PALE);
+            let (x, z) = (p[0] + dice(own + k, 804) * 0.9 - 0.45, p[2] + dice(own + k, 805) * 0.9 - 0.45);
+            let ground = s.floor(x, z) + 0.04;
+            if p[1] - ground < 1.2 {
+                s.arc(p, [x, ground, z], own + k, 0.16, flick * 0.7, PALE, 1.)
+            }
+        }
+    }
     if t < 0.3 {
         s.glow(add(b.p, [0., 1.4, 0.]), 5., AMBER, 1.3 * (1. - t / 0.3))
     }
     for k in 0..5 {
         let u = (t * 0.45 + k as f32 / 5.) % 1.;
         let (d, c) = (k as f32 * 2.4).sin_cos();
-        s.smoke(add(b.p, [d * 0.8, 0.8 + u * 3.4, c * 0.8]), 1. + u * 1.8, k, 0.15 + u * 0.8)
+        s.fumes(add(b.p, [d * 0.5, 0.5 + u * 2.6, c * 0.5]), 0.7 + u * 1.4, k, 0.05 + u * 0.9)
     }
 }

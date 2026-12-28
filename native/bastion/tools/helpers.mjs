@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { emit, geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
 import { DUTY } from '../../../games/bastion3d/src/data/duty.ts';
+import { mend } from './mend.mjs';
 import { skin } from './skins.mjs';
 
 const STEP = 0.05;
@@ -148,6 +149,7 @@ function* stages(id, models, load, frames) {
 export async function bake(k, dst) {
   const { id, frames } = k;
   const body = await getModel(`legion/${id}`);
+  mend(body.parts[0]);
   const actor = body.scene.getObjectByName('actor');
   const props = actor?.userData.props ?? body.scene.userData.props;
   const gear = await Promise.all(DUTY[id].gear.map((g) => getModel(`legion/${g.id}`)));

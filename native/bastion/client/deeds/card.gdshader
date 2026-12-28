@@ -54,7 +54,7 @@ void fragment(){
   float lump=surge(vec3(p*2.7-seed,u+n*.8));
   float body=smoothstep(.05,.75,1.-length(p)+n*.7+lump*.22-u*.34);
   vec3 ash=vec3(.092,.078,.07)*max(p.y*.3+lump*.9+.62,.2)*dim(.34);
-  vec3 glow=blaze(lump*.5+.36)*ebb(.36,0.,u)*(.6-p.y*.4)*.4;
+  vec3 glow=blaze(lump*.5+.36)*ebb(.36,0.,u)*(.6-p.y*.4)*.4*tint.r;
   float a=body*smoothstep(0.,.07,u)*ebb(1.,.42,u)*.62;
   ALBEDO=(ash+glow)*a;
   ALPHA=a;

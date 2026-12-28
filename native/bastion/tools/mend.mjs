@@ -66,3 +66,8 @@ export function mend(part) {
   part.geometry = made;
   return added.length / 3;
 }
+/** The same for the body of a model, with a word about it in the log. */
+export function mended(id, m) {
+  const torn = mend(m.parts[0]);
+  if (torn) console.log(id, 'mended', torn);
+}

@@ -423,6 +423,12 @@ impl Storm {
             self.smokes.push(card(p, size, [0.; 3], size, seed as f32, [1.; 3], u))
         }
     }
+    /// Smoke with no fire under it.
+    pub fn fumes(&mut self, p: P3, size: f32, seed: i32, u: f32) {
+        if u > 0. && u < 1. && self.smokes.len() < 120 {
+            self.smokes.push(card(p, size, [0.; 3], size, seed as f32, [0.; 3], u))
+        }
+    }
     /// One point of a ribbon and half its width as a vector. The first begins a new one.
     pub fn point(&mut self, first: bool, p: P3, d: P3, ink: Hue, alpha: f32) {
         if !first

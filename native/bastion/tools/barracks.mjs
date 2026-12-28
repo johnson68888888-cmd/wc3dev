@@ -4,11 +4,13 @@ import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
 import { CROWD } from './crowd.mjs';
+import { fall } from './fall.mjs';
 import * as father from './father.mjs';
 import * as helpers from './helpers.mjs';
 import * as king from './king.mjs';
 import { kneel } from './kneel.mjs';
 import { LORDS, postures } from './lords.mjs';
+import { mended } from './mend.mjs';
 import { skin } from './skins.mjs';
 
 const at = new T.Vector3();
@@ -76,8 +78,11 @@ function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS
 }
 /** Weapons the model does not name itself (HOST_WEAPONS of the web's data/legion.ts). */
 const WEAPON = { C01: 'W04', F02: 'W03' };
+/** Their own death leaves them propped on a foot or on the hem of a dress. */
+const STIFF = ['U02', 'U05'];
 async function mourner(dst) {
   const m = await getModel('models/horde-hero');
+  mended(father.ID, m);
   kneel(m);
   const key = `horde-${father.ID}`;
   bake(key, m.parts[0], m, father.points(m.scene), null, [father.CLIPS, [20, 20, 20, 20, ...father.FRAMES]]);
@@ -89,6 +94,7 @@ async function fighter(kin, dst, tracks) {
   if (id === father.ID) return mourner(dst);
   if (id === king.ID) {
     const m = await getModel(`models/${king.ART}`);
+    mended(id, m);
     // His paint and its light are those of every other unit (art.mjs).
     const { skin: paint, glow } = geom[king.ART];
     bake(king.ART, m.parts[0], m, king.POINTS, { kin, clips: king.poses });
@@ -96,6 +102,11 @@ async function fighter(kin, dst, tracks) {
   }
   if (helpers.HELPERS.includes(id)) return helpers.bake(kin, dst);
   const m = await getModel(`legion/${id}`);
+  mended(id, m);
+  if (STIFF.includes(id)) {
+    m.animations.splice(0, Number.POSITIVE_INFINITY, ...m.animations.filter((c) => c.name !== 'Death'));
+    fall(m, id);
+  }
   const swing = m.animations.find((c) => c.name === 'Attack').clone();
   swing.name = 'Swing';
   m.animations.push(swing);
@@ -119,6 +130,7 @@ async function arm(id, key, m, mount, dst, lord) {
   const grip = new T.Group();
   grip.position.fromArray(mount.offset);
   grip.scale.setScalar(mount.scale);
+  mended(weapon, held);
   grip.add(held.scene);
   m.scene.getObjectByName(mount.grip).add(grip);
   bake(`${key}-weapon0`, held.parts[0], m, {}, lord);
@@ -128,6 +140,7 @@ async function arm(id, key, m, mount, dst, lord) {
 async function crowd(dst) {
   for (const key of Object.keys(CROWD)) {
     const m = await getModel(`models/${key}`);
+    mended(key, m);
     emit(key, m.parts[0], null, 80, (cb) => sample(m, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb));
     skin(`models/${key}`, key, dst);
   }

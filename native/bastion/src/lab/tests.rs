@@ -70,6 +70,24 @@ fn the_fallen_stay_down() {
     assert!(!g.s.units.iter().any(|u| u.alive()));
     assert_eq!(g.lab.as_ref().unwrap().subject, id);
 }
+/// Everybody on the list can be shown falling, a first form too.
+#[test]
+fn everybody_falls_when_asked() {
+    let (r, mut g) = setup();
+    let mut standing = vec![];
+    for (name, k, _) in listed(&r).into_iter().filter(|m| m.2 < 0) {
+        let show = Exhibit { unit: Some(k), play: Play::Die, once: true, ..Exhibit::default() };
+        g.exhibit(&r, show).unwrap();
+        let id = g.lab.as_ref().unwrap().subject;
+        for _ in 0..ticks(4.) {
+            g.step(&r)
+        }
+        if g.s.units.iter().any(|u| u.id == id && u.alive()) {
+            standing.push(name)
+        }
+    }
+    assert!(standing.is_empty(), "{}", standing.join("\n"));
+}
 /// Whether anybody who stands there as a target is hurt, struck down or gone within `seconds`.
 fn harms(r: &Rules, g: &mut Sim, k: usize, slot: i64, seconds: f32) -> bool {
     let play = if slot < 0 { Play::Attack } else { Play::Cast };

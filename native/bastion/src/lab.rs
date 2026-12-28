@@ -535,6 +535,8 @@ impl Sim {
             }
             Play::Die if age == REST => {
                 let blow = self.s.units[i].hp * 2.;
+                // Nothing wakes here, so a first form falls like any other body.
+                self.s.units[i].condition.second = false;
                 self.s.units[i].damage(t, blow, &mut self.s.events);
                 lab.from = t;
             }

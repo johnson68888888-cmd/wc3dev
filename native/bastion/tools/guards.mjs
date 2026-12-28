@@ -4,6 +4,7 @@ import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
 import { emit, fine, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { fall } from './fall.mjs';
+import { mend, mended } from './mend.mjs';
 import { skin } from './skins.mjs';
 import { socketNames, sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
@@ -107,6 +108,7 @@ const thrown = (deeds, grip) => (clip, t) => {
 };
 async function rig(u, stag, dst, fighter) {
   const m = await getModel(u.url);
+  mended(u.key, m);
   fall(m, u.url.split('/')[1]);
   m.budget = detail(u);
   if (fighter) learn(m, u, fighter);
@@ -128,6 +130,7 @@ async function rig(u, stag, dst, fighter) {
   for (const [i, p] of gear.entries()) {
     const id = `${u.url.split('/')[0]}/${p.id}`;
     const held = await getModel(id);
+    mend(held.parts[0]);
     const grip = mountWeapon(m, held, p);
     if (fighter?.keep) m.pose = thrown(m.deeds, grip);
     const key = `${u.key}-weapon${i}`;
