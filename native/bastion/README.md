@@ -28,6 +28,7 @@ Close-up meshes are reduced from the full model and never across a texture seam 
 Animation textures hold one half-float texel per vertex and pose, with the normal folded into the fourth channel. Run art.mjs after changing that format.
 The loot chest is repainted from its original by tools/chest.mjs.
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was unwrapped again.
+tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/barracks.mjs [U01 …] bakes only its bodies.
 Tests go through quiet.mjs: a 4K window beside the desktop that never covers the screen or takes the keyboard.
 Append `look` for fixed review cameras (`only=mass,five,moves,pace,country,loot,ring,lake,snow`).
 The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move of the web lab in a real battle. `engine.exe --path out -- lab` opens it, and so does a copy of the launcher named 测试地图. It is not in the menu.
