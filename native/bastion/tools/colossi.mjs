@@ -140,4 +140,10 @@ export async function props(dst) {
     emit(key, rig.parts[0], null, 0);
     texture(`calamity/props/${key}/BaseColor-0.webp`, key, 512);
   }
+  // The sword of the waltz, and a coffin with its lid.
+  for (const key of ['W15', 'R23', 'C23']) {
+    const { parts } = await getModel(`calamity/${key}`);
+    emit(key, parts[0], fine(parts[0], key === 'R23' ? 14000 : 7000), 0);
+    skin(`calamity/${key}`, key, dst);
+  }
 }

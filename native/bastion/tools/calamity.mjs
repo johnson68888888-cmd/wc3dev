@@ -94,7 +94,14 @@ for (const id of Object.keys(MOVES)) {
   if (FIRST[id]) {
     const [great, blow, before] = FIRST[id];
     const from = rows.find((u) => u.key === `core:${before}`);
-    row = structuredClone({ ...from, key: `core:${id}`, art: id, role: id, name: n.name, icon: [...from.icon.slice(0, 3), from.icon[3] + 1] });
+    row = structuredClone({
+      ...from,
+      key: `core:${id}`,
+      art: id,
+      role: id,
+      name: n.name,
+      icon: [...from.icon.slice(0, 3), from.icon[3] + 1],
+    });
     delete row.drill;
     delete row.simultaneous;
     const { scale } = n;

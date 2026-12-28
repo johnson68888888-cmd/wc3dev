@@ -4,12 +4,13 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
-// 0 hole, 1 pool, 2 grooves.
+// 0 hole, 1 pool, 2 grooves, 3 spilt blood, 4 dusk over a floor.
 uniform int kind;
 uniform float clock;
 varying flat float seed;
 varying flat float age;
 varying vec2 at;
+varying vec2 spot;
 void vertex(){
  seed=MODEL_MATRIX[0][2];
  age=INSTANCE_CUSTOM.w;
@@ -17,6 +18,7 @@ void vertex(){
  float turn=kind==2?MODEL_MATRIX[0][1]:seed;
  float c=cos(turn),s=sin(turn);
  vec2 q=vec2(MODEL_MATRIX[0][0],MODEL_MATRIX[2][0])+(vec2(c,s)*VERTEX.x+vec2(s,-c)*VERTEX.z)*MODEL_MATRIX[3][0];
+ spot=q;
  vec3 p=vec3(q.x,elevation(q)+.05,q.y);
  p+=normalize(CAMERA_POSITION_WORLD-p)*.06;
  VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
@@ -60,8 +62,23 @@ vec4 groove(vec2 p){
  float cover=max(lip,cut)*ebb(1.,.6,age);
  return vec4(mix(earth,vec3(.012,.008,.006),cut*.95)*dim(.25)*cover,cover);
 }
+vec4 spill(vec2 p){
+ float edge=surge(vec3(p*2.1,seed))*.34+swell(vec3(p*6.,seed))*.07;
+ float left=smoothstep(0.,.12,age)*.78-length(p)+edge-smoothstep(.6,1.,age)*.95;
+ float body=smoothstep(0.,.05,left);
+ float ripple=swell(vec3(spot*1.4,clock*.4));
+ float rim=ebb(.16,.02,left);
+ vec3 ink=mix(vec3(.075,.002,.004),vec3(.24,.006,.01),clamp(rim*.7+ripple*.2,0.,1.));
+ return vec4((ink+smoothstep(.55,.8,ripple)*(.19-.16*dusk))*body,body*.94);
+}
+vec4 gloom(vec2 p){
+ float r=length(p)+swell(vec3(p*3.,clock*.5))*.025;
+ float line=ebb(.05,0.,abs(r-.93))*.7;
+ float a=(ebb(.98,.9,r)*.62+line*.3)*age;
+ return vec4(vec3(.03,.001,.003)*a+vec3(.55,.02,.03)*line*age,a);
+}
 void fragment(){
- vec4 c=kind==0?hole(at):kind==1?pool(at):groove(at);
+ vec4 c=kind==0?hole(at):kind==1?pool(at):kind==2?groove(at):kind==3?spill(at):gloom(at);
  if(c.a<.004)discard;
  ALBEDO=c.rgb;
  ALPHA=c.a;

@@ -166,7 +166,7 @@ impl Storm {
     /// A patch lying at (x, z), `wide` metres across.
     pub fn patch(&mut self, kind: Patch, x: f32, z: f32, wide: f32, seed: i32, u: f32) {
         let list = &mut self.works.patches[kind as usize];
-        if u > 0. && u < 1. && list.len() < 12 {
+        if u > 0. && u < 1. && list.len() < if matches!(kind, Patch::Spill) { 48 } else { 12 } {
             list.push(card([x, 0., z], wide, [0.; 3], wide, seed as f32, [0.; 3], u))
         }
     }

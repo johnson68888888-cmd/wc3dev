@@ -142,8 +142,10 @@ func court()->void:
   place(d)
   domes.append(d)
 
-# Liquids of the calamities, walls then drops: bile, blood, grave fire. Then holes, pools and grooves, and bones.
-const LIQUIDS=[[Vector3(.035,.036,.004),Vector3(.23,.2,.028)],[Vector3(.014,.001,.001),Vector3(.1,.006,.006)]]
+# Liquids of the calamities, walls then drops: bile, blood, her blood, grave fire. Then holes, pools, grooves, spills and
+# dusk, and bones.
+const LIQUIDS=[[Vector3(.035,.036,.004),Vector3(.23,.2,.028)],[Vector3(.014,.001,.001),Vector3(.1,.006,.006)],
+ [Vector3(.05,.001,.003),Vector3(.44,.008,.018)]]
 func calamity()->void:
  for i in 2:
   for c in LIQUIDS:
@@ -157,8 +159,8 @@ func calamity()->void:
   fire.set_shader_parameter("calm",0.)
   if i==0:drapes.append(fire)
   layer(wall(288,14) if i==0 else ball(.17),fire)
- for i in 3:
-  var m:=ink(preload("res://deeds/patch.gdshader"),1)
+ for i in 5:
+  var m:=ink(preload("res://deeds/patch.gdshader"),2 if i==4 else 1)
   m.set_shader_parameter("kind",i)
   drapes.append(m)
   var flat_:=PlaneMesh.new()
@@ -175,6 +177,8 @@ func calamity()->void:
   iron.set_shader_parameter("paint",world.picture(key))
   layer(world.mesh_for(key),iron,true)
  layer(cord(),ink(preload("res://deeds/sinew.gdshader"),0),true)
+ preload("res://deeds/night.gd").build(self)
+ preload("res://deeds/blood.gd").build(self)
 
 # A cord one metre long, thick where it holds on.
 func cord()->ArrayMesh:

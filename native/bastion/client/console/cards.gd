@@ -408,7 +408,7 @@ func enemy_card(u:Dictionary)->void:
   fort_card(u)
   return
  var d:Dictionary=rules.units[u.k]
- var leader:bool=int(u.k) in Ids.lords
+ var leader:bool=int(u.k) in Ids.lords or int(u.k) in Ids.woken
  var side:="灾厄" if leader else ("营地守军" if u.camp else "尸潮")
  if state.company.multiple and state.company.flags[u.seat].city:side="敌方部队" if u.hostile else "友方部队"
  big_portrait(false,u.k)
@@ -419,7 +419,9 @@ func enemy_card(u:Dictionary)->void:
  var status:=""
  if leader:
   for a in state.war.actors:
-   if a.form==Ids.lords.find(int(u.k)) and a.clip>=3:status="正在施放  "+rules.war.forms[a.form].clips[a.clip].name
+   if Ids.lord_kind(a.form)!=int(u.k) or a.clip<3:continue
+   var move:Dictionary=rules.war.forms[a.form].clips[a.clip]
+   if move.has("name"):status="正在施放  "+move.name
  if status!="":tx(status,495,722,13,WARM,title)
  var bad:=[]
  if u.stun:bad.append(PLIGHTS.stun.slice(0,3)+[u.stun,-1])

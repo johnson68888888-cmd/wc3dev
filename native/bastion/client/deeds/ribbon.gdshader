@@ -1,6 +1,7 @@
 // One stretch of a stroke of light with a pale core. Raw row: its two points, and half its width at each as a vector.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+float ebb(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 varying flat vec4 tint;
 varying float side;
 void vertex(){
@@ -14,9 +15,16 @@ void vertex(){
  VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
 }
 void fragment(){
+ // Silk hides what is behind it: its cover is written with a minus.
+ if(tint.w<0.){
+  float cloth=ebb(1.,.92,abs(side))*min(-tint.w*1.6,1.);
+  ALBEDO=(tint.rgb+vec3(.11,.0014,.0035)*smoothstep(.8,1.,abs(side)))*cloth;
+  ALPHA=cloth;
+ }else{
  float d=abs(side);
  float cover=d<.25?mix(1.,.79,d*4.):.79*(1.-(d-.25)/.75);
  float a=min(cover*tint.w,1.);
  ALBEDO=(tint.rgb+vec3(1.55,1.15,.85)*max(1.-d*4.,0.))*a;
  ALPHA=a;
+ }
 }

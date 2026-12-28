@@ -126,6 +126,8 @@ function calamity(name, nature) {
   };
   const list = Object.values(nature.moves).map((m) => deed(m.name, m.note, known(m.name)));
   if (form && !list.some((m) => m.slot === 0)) delete Object.assign(list[0], { slot: 0 }).missing;
+  const wakes = form?.clips.findIndex((c) => ['Shroud', 'Redden'].includes(c.key)) ?? -1;
+  if (wakes >= 0) list.push(deed('觉醒', '生命跌到界线时，它化为第二形态', wakes - 3));
   return list;
 }
 /** The moves of an exhibit in the web game, each with the slot that plays it here. */
