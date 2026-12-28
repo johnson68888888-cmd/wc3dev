@@ -1,0 +1,2686 @@
+[
+ {
+  "id": "human",
+  "side": "人族",
+  "name": "人族阵营",
+  "groups": [
+   {
+    "name": "英雄",
+    "items": [
+     {
+      "name": "守夜人",
+      "unit": "core:ranger",
+      "moves": [
+       {
+        "name": "穿刺箭",
+        "slot": 0
+       },
+       {
+        "name": "火雨",
+        "slot": 1
+       },
+       {
+        "name": "守夜光环",
+        "slot": 2
+       },
+       {
+        "name": "猎手本能",
+        "slot": 3
+       },
+       {
+        "name": "破晓",
+        "slot": 4
+       }
+      ]
+     },
+     {
+      "name": "铸铁守卫",
+      "unit": "core:iron-guard",
+      "moves": [
+       {
+        "name": "震地",
+        "slot": 0
+       },
+       {
+        "name": "盾墙",
+        "slot": 1
+       },
+       {
+        "name": "修补光环",
+        "slot": 2
+       },
+       {
+        "name": "顺劈",
+        "slot": 3
+       },
+       {
+        "name": "不屈",
+        "slot": 4
+       }
+      ]
+     },
+     {
+      "name": "烈刃剑圣",
+      "unit": "core:blademaster",
+      "moves": [
+       {
+        "name": "疾风步",
+        "slot": 0
+       },
+       {
+        "name": "烈刃突袭",
+        "slot": 1
+       },
+       {
+        "name": "致命一击",
+        "slot": 2
+       },
+       {
+        "name": "狂热战意",
+        "slot": 3
+       },
+       {
+        "name": "剑刃风暴",
+        "slot": 4
+       }
+      ]
+     },
+     {
+      "name": "霜誓骑士",
+      "unit": "core:frost-knight",
+      "moves": [
+       {
+        "name": "霜冻新星",
+        "slot": 0
+       },
+       {
+        "name": "召唤食尸鬼",
+        "slot": 1
+       },
+       {
+        "name": "霜誓符剑",
+        "slot": 2
+       },
+       {
+        "name": "死亡光环",
+        "slot": 3
+       },
+       {
+        "name": "召唤冰霜巨龙",
+        "slot": 4
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "兵种",
+    "items": [
+     {
+      "name": "盾卫",
+      "unit": "core:guardsman"
+     },
+     {
+      "name": "游侠",
+      "unit": "core:ranger-unit"
+     },
+     {
+      "name": "战地牧师",
+      "unit": "core:priest"
+     },
+     {
+      "name": "狙击手",
+      "unit": "core:sniper"
+     },
+     {
+      "name": "燃烧迫击炮",
+      "unit": "core:mortar"
+     },
+     {
+      "name": "纵火兵",
+      "unit": "core:firebearer"
+     },
+     {
+      "name": "食尸鬼",
+      "unit": "core:ghoul"
+     }
+    ]
+   },
+   {
+    "name": "城防",
+    "items": [
+     {
+      "name": "木栅栏",
+      "site": "core:wall"
+     },
+     {
+      "name": "石墙",
+      "site": "core:swall"
+     },
+     {
+      "name": "城门",
+      "site": "core:gate"
+     },
+     {
+      "name": "火盆",
+      "site": "core:brazier"
+     },
+     {
+      "name": "箭塔",
+      "site": "core:tower"
+     },
+     {
+      "name": "寒霜塔",
+      "site": "core:frost"
+     },
+     {
+      "name": "弩炮",
+      "site": "core:ballista"
+     },
+     {
+      "name": "投石机",
+      "site": "core:catapult"
+     }
+    ]
+   },
+   {
+    "name": "生产",
+    "items": [
+     {
+      "name": "民居",
+      "site": "core:house"
+     },
+     {
+      "name": "水井",
+      "site": "core:well"
+     },
+     {
+      "name": "英雄祭坛",
+      "site": "core:altar"
+     },
+     {
+      "name": "伐木场",
+      "site": "core:saw"
+     },
+     {
+      "name": "兵营",
+      "site": "core:barracks"
+     },
+     {
+      "name": "物资仓库",
+      "site": "core:warehouse"
+     },
+     {
+      "name": "商店",
+      "site": "core:shop"
+     },
+     {
+      "name": "渔港码头",
+      "site": "core:dock"
+     }
+    ]
+   },
+   {
+    "name": "主城",
+    "items": [
+     {
+      "name": "指挥中心",
+      "site": "core:cc"
+     },
+     {
+      "name": "要塞",
+      "site": "core:cc",
+      "level": 1
+     },
+     {
+      "name": "堡垒",
+      "site": "core:cc",
+      "level": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "legion",
+  "side": "尸潮",
+  "name": "尸潮阵营",
+  "groups": [
+   {
+    "name": "首领",
+    "items": [
+     {
+      "name": "尸王",
+      "unit": "core:plague-king"
+     },
+     {
+      "name": "断日傀皇",
+      "missing": true,
+      "moves": [
+       {
+        "name": "王锤重击",
+        "missing": true
+       },
+       {
+        "name": "熔脊破阵",
+        "note": "锤击掀起 5 段熔脊。每个目标受 145 伤害一次，眩晕 0.8 秒。",
+        "missing": true
+       },
+       {
+        "name": "王冠坠火",
+        "note": "从锤冠抛出三块陨铁，轰击两翼与后排，每块造成 165 伤害。",
+        "missing": true
+       },
+       {
+        "name": "日蚀天崩",
+        "note": "黑日灌入王锤，落点 3 米内造成 300 伤害并眩晕 2 秒。外圈岩浪推进至 7.5 米，造成 195 伤害。两区均击飞，每个目标只中一次。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "血茧圣母",
+      "missing": true,
+      "moves": [
+       {
+        "name": "血丝刺",
+        "missing": true
+       },
+       {
+        "name": "猩红针雨",
+        "note": "交替射出三轮绯针，每轮每个目标最多受 52 伤害。连中三轮直接结茧。",
+        "missing": true
+       },
+       {
+        "name": "牵魂血索",
+        "note": "血索造成 112 伤害，把两翼目标拉近 3 米。圣母留在原地远攻。",
+        "missing": true
+       },
+       {
+        "name": "万丝葬狱",
+        "note": "封网造成 148 伤害并定身 2 秒。血茧吊起，收网和绞杀各造成 60 伤害，均叠血丝。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "三首噬魂龙",
+      "missing": true,
+      "moves": [
+       {
+        "name": "噬魂撕咬",
+        "missing": true
+       },
+       {
+        "name": "冥焰贯穿",
+        "note": "中首喷出一道魂焰，贯穿前方 14 米。每个目标受 154 伤害一次。",
+        "missing": true
+       },
+       {
+        "name": "双首霜潮",
+        "note": "左、右首交叉扫射，每道霜潮造成 94 伤害并冻结 1.25 秒。",
+        "missing": true
+       },
+       {
+        "name": "万魂归墟",
+        "note": "三首吐息各造成 110 伤害。魂涡抽离灵魂，牵引 5.3 米内敌人。魂核炸裂，对 3.24 米内敌人造成 320 伤害并向外击飞。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "断枷狱主",
+      "missing": true,
+      "moves": [
+       {
+        "name": "狱主重拳",
+        "missing": true
+       },
+       {
+        "name": "断枷崩拳",
+        "note": "崩拳造成 169 伤害，把前方目标击退 2.8 米，并附加腐毒。",
+        "missing": true
+       },
+       {
+        "name": "瘟囊迸裂",
+        "note": "背部抛出三团腐液。毒洼连跳 3 次，每跳造成 62 伤害并叠毒。",
+        "missing": true
+       },
+       {
+        "name": "炼狱处刑场",
+        "note": "锁链拖人，横扫接短砸。终拳造成 320 伤害，每层腐毒追加 65 伤害，留下毒池。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "哀恸天父",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "精英",
+    "items": [
+     {
+      "name": "铆骨刑卫",
+      "missing": true,
+      "moves": [
+       {
+        "name": "横劈",
+        "missing": true
+       },
+       {
+        "name": "断头斩",
+        "note": "举斧停顿后一斧劈下，造成 150 伤害，地面向前裂开 9 米，沿线受 90 伤害。生命低于 35% 的目标受双倍伤害。",
+        "missing": true
+       },
+       {
+        "name": "铆链拖行",
+        "note": "甩出烧红的铁链，钩住 9 米内的一名敌人拖到身前，造成 90 伤害并定身 0.8 秒。",
+        "missing": true
+       },
+       {
+        "name": "熔铆震地",
+        "note": "重斧砸地，铆钉四溅。4.6 米内的敌人受 110 伤害，被震退 3.5 米并眩晕 0.4 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "双首猎爵",
+      "missing": true,
+      "moves": [
+       {
+        "name": "扑咬",
+        "missing": true
+       },
+       {
+        "name": "双首绞杀",
+        "note": "两颗头先后咬下，每口 75 伤害，第二口撕开伤口，流血 4 秒，每秒 18 伤害。",
+        "missing": true
+       },
+       {
+        "name": "血影扑袭",
+        "note": "伏低后扑向 9 米内最远的敌人，落地造成 115 伤害、定身 0.6 秒，并流血 4 秒，每秒 18 伤害。",
+        "missing": true
+       },
+       {
+        "name": "猎嚎",
+        "note": "仰头长嚎，12 米内的猎爵、尸犬和奔袭者移动速度 +40%，持续 6 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "裂音女妖",
+      "missing": true,
+      "moves": [
+       {
+        "name": "音刃",
+        "missing": true
+       },
+       {
+        "name": "裂音哀嚎",
+        "note": "吸气停顿后连喷三道扇形声浪，射程 7.6 米，每道 50 伤害，推开 1.4 米并减速 40%，持续 2.5 秒。",
+        "missing": true
+       },
+       {
+        "name": "碎魂音刃",
+        "note": "连出三道音刃，贯穿前方 9.4 米内的所有敌人，每道 48 伤害。",
+        "missing": true
+       },
+       {
+        "name": "寂灭之歌",
+        "note": "音环从脚下扩散两次，6.5 米内每次 60 伤害，并使英雄和牧师沉默 3 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "腐化巨尸",
+      "unit": "core:champion",
+      "moves": [
+       {
+        "name": "日杖重击",
+        "missing": true
+       },
+       {
+        "name": "陨日",
+        "note": "举杖召来一轮熔日，停顿后砸向 10 米内的目标。2.8 米内受 105 伤害，被震退 2.5 米并眩晕 0.5 秒，落点燃烧 3 秒，每 0.5 秒 14 伤害。",
+        "missing": true
+       },
+       {
+        "name": "焚野火浪",
+        "note": "一杖砸地，火浪贴地向前翻滚 9 米，沿途每个目标受 85 伤害并被推开 1.5 米。",
+        "missing": true
+       },
+       {
+        "name": "炎狱环葬",
+        "note": "顿杖引爆地火，火柱分两圈向外升起。3.2 米内和 3.2 至 6.4 米各受 75 伤害，被推开 1.2 米。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "营地首领",
+      "unit": "core:visitor-chief0",
+      "moves": [
+       {
+        "name": "镰肢连刺",
+        "missing": true
+       },
+       {
+        "name": "六刃乱舞",
+        "note": "背上镰肢左右交替连刺六下，每下 28 伤害并破甲 1 点，最后一下撕开伤口，流血 4 秒，每秒 14 伤害。",
+        "missing": true
+       },
+       {
+        "name": "缚喉蛛丝",
+        "note": "双掌射出蛛丝，缠住 9 米内的目标和它身边 1.6 米的敌人，一把拖到身前，造成 45 伤害并定身 0.9 秒。",
+        "missing": true
+       },
+       {
+        "name": "坠网猎杀",
+        "note": "跃向 9 米内最远的敌人，双镰钉下并铺开蛛网。2.2 米内受 80 伤害，定身 0.4 秒，之后减速 40%，持续 2.5 秒。",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "兵种",
+    "items": [
+     {
+      "name": "负城巨尸",
+      "missing": true,
+      "moves": [
+       {
+        "name": "重拳",
+        "missing": true
+       },
+       {
+        "name": "负城震击",
+        "note": "双拳砸地，2.25 米内受 91 伤害并被震退 3 米。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "腐囊炮兽",
+      "missing": true,
+      "moves": [
+       {
+        "name": "抛射",
+        "missing": true
+       },
+       {
+        "name": "腐液轰击",
+        "note": "毒囊落地造成 91 伤害，留下 2.25 米毒池，3 秒内每半秒 14 伤害。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "骨面夜枭",
+      "missing": true,
+      "moves": [
+       {
+        "name": "掠击",
+        "missing": true
+       },
+       {
+        "name": "折翼俯冲",
+        "note": "拔高后俯冲 8 米内的一名敌人，2.25 米内受 91 伤害。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "裂地潜虫",
+      "missing": true,
+      "moves": [
+       {
+        "name": "夹击",
+        "missing": true
+       },
+       {
+        "name": "裂土合钳",
+        "note": "钻入地下，从 7 米内一名敌人脚下破土夹击，2.25 米内受 91 伤害并眩晕 0.8 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "绯纱殓母",
+      "missing": true,
+      "moves": [
+       {
+        "name": "飞针",
+        "missing": true
+       },
+       {
+        "name": "绯月缝魂",
+        "note": "红线把目标缝在原地，2.25 米内受 91 伤害并定身 1.2 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "引魂魇",
+      "missing": true,
+      "moves": [
+       {
+        "name": "魂火",
+        "missing": true
+       },
+       {
+        "name": "引魂召火",
+        "note": "魂火命中造成 91 伤害，随后三团鬼火依次坠下，每团 32 伤害。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "错臂缝尸",
+      "missing": true,
+      "moves": [
+       {
+        "name": "挥击",
+        "missing": true
+       },
+       {
+        "name": "错臂撕扯",
+        "note": "两次撕扯各 46 伤害，每次破甲 3 点，持续 5 秒，最多 6 点。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "拼骨尸犬",
+      "missing": true,
+      "moves": [
+       {
+        "name": "撕咬",
+        "missing": true
+       },
+       {
+        "name": "追猎扑咬",
+        "note": "扑倒目标，2.25 米内受 91 伤害并倒地 0.9 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "双生缝尸",
+      "missing": true,
+      "moves": [
+       {
+        "name": "重击",
+        "missing": true
+       },
+       {
+        "name": "左右连击",
+        "note": "左右两拳各 46 伤害，第二拳眩晕 0.8 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "行尸",
+      "unit": "core:walker-a"
+     },
+     {
+      "name": "疾尸",
+      "unit": "core:runner"
+     },
+     {
+      "name": "精英疾尸",
+      "unit": "core:elite"
+     },
+     {
+      "name": "胖尸",
+      "unit": "core:fatty"
+     }
+    ]
+   },
+   {
+    "name": "特殊兵",
+    "items": [
+     {
+      "name": "唤尸骨巫",
+      "missing": true
+     },
+     {
+      "name": "腐液喷吐者",
+      "unit": "core:spitter"
+     },
+     {
+      "name": "剧毒爆囊尸",
+      "missing": true
+     },
+     {
+      "name": "裂石爆尸",
+      "missing": true
+     },
+     {
+      "name": "撞城巨尸",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "后勤",
+    "items": [
+     {
+      "name": "缝尸工匠",
+      "missing": true
+     },
+     {
+      "name": "食腐搬运兽",
+      "missing": true
+     },
+     {
+      "name": "腐眼侦察者",
+      "missing": true
+     },
+     {
+      "name": "亡骸督军",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "城防",
+    "items": [
+     {
+      "name": "骸骨城墙",
+      "missing": true
+     },
+     {
+      "name": "血肉城门",
+      "missing": true
+     },
+     {
+      "name": "瘟疫喷射塔",
+      "missing": true
+     },
+     {
+      "name": "灵魂束缚塔",
+      "missing": true
+     },
+     {
+      "name": "巨骸投射塔",
+      "missing": true
+     },
+     {
+      "name": "骨刺塔",
+      "missing": true
+     },
+     {
+      "name": "嚎叫图腾",
+      "missing": true
+     },
+     {
+      "name": "尸坑",
+      "missing": true
+     },
+     {
+      "name": "孵化池",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "兵工",
+    "items": [
+     {
+      "name": "拼尸作坊",
+      "missing": true,
+      "moves": [
+       {
+        "name": "挥击",
+        "missing": true
+       },
+       {
+        "name": "错臂撕扯",
+        "note": "两次撕扯各 46 伤害，每次破甲 3 点，持续 5 秒，最多 6 点。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "兽骨缝棚",
+      "missing": true,
+      "moves": [
+       {
+        "name": "撕咬",
+        "missing": true
+       },
+       {
+        "name": "追猎扑咬",
+        "note": "扑倒目标，2.25 米内受 91 伤害并倒地 0.9 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "双生孵床",
+      "missing": true,
+      "moves": [
+       {
+        "name": "重击",
+        "missing": true
+       },
+       {
+        "name": "左右连击",
+        "note": "左右两拳各 46 伤害，第二拳眩晕 0.8 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "铸骨熔炉",
+      "missing": true,
+      "moves": [
+       {
+        "name": "重拳",
+        "missing": true
+       },
+       {
+        "name": "负城震击",
+        "note": "双拳砸地，2.25 米内受 91 伤害并被震退 3 米。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "瘟疫酿坊",
+      "missing": true,
+      "moves": [
+       {
+        "name": "抛射",
+        "missing": true
+       },
+       {
+        "name": "腐液轰击",
+        "note": "毒囊落地造成 91 伤害，留下 2.25 米毒池，3 秒内每半秒 14 伤害。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "丧钟楼",
+      "missing": true,
+      "moves": [
+       {
+        "name": "掠击",
+        "missing": true
+       },
+       {
+        "name": "折翼俯冲",
+        "note": "拔高后俯冲 8 米内的一名敌人，2.25 米内受 91 伤害。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "地喉井",
+      "missing": true,
+      "moves": [
+       {
+        "name": "夹击",
+        "missing": true
+       },
+       {
+        "name": "裂土合钳",
+        "note": "钻入地下，从 7 米内一名敌人脚下破土夹击，2.25 米内受 91 伤害并眩晕 0.8 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "缝尸工坊",
+      "missing": true,
+      "moves": [
+       {
+        "name": "飞针",
+        "missing": true
+       },
+       {
+        "name": "绯月缝魂",
+        "note": "红线把目标缝在原地，2.25 米内受 91 伤害并定身 1.2 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "引魂灯塔",
+      "missing": true,
+      "moves": [
+       {
+        "name": "魂火",
+        "missing": true
+       },
+       {
+        "name": "引魂召火",
+        "note": "魂火命中造成 91 伤害，随后三团鬼火依次坠下，每团 32 伤害。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "铆骨重铸场",
+      "missing": true,
+      "moves": [
+       {
+        "name": "横劈",
+        "missing": true
+       },
+       {
+        "name": "断头斩",
+        "note": "举斧停顿后一斧劈下，造成 150 伤害，地面向前裂开 9 米，沿线受 90 伤害。生命低于 35% 的目标受双倍伤害。",
+        "missing": true
+       },
+       {
+        "name": "铆链拖行",
+        "note": "甩出烧红的铁链，钩住 9 米内的一名敌人拖到身前，造成 90 伤害并定身 0.8 秒。",
+        "missing": true
+       },
+       {
+        "name": "熔铆震地",
+        "note": "重斧砸地，铆钉四溅。4.6 米内的敌人受 110 伤害，被震退 3.5 米并眩晕 0.4 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "猎骸囚笼",
+      "missing": true,
+      "moves": [
+       {
+        "name": "扑咬",
+        "missing": true
+       },
+       {
+        "name": "双首绞杀",
+        "note": "两颗头先后咬下，每口 75 伤害，第二口撕开伤口，流血 4 秒，每秒 18 伤害。",
+        "missing": true
+       },
+       {
+        "name": "血影扑袭",
+        "note": "伏低后扑向 9 米内最远的敌人，落地造成 115 伤害、定身 0.6 秒，并流血 4 秒，每秒 18 伤害。",
+        "missing": true
+       },
+       {
+        "name": "猎嚎",
+        "note": "仰头长嚎，12 米内的猎爵、尸犬和奔袭者移动速度 +40%，持续 6 秒。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "哀鸣风琴塔",
+      "missing": true,
+      "moves": [
+       {
+        "name": "音刃",
+        "missing": true
+       },
+       {
+        "name": "裂音哀嚎",
+        "note": "吸气停顿后连喷三道扇形声浪，射程 7.6 米，每道 50 伤害，推开 1.4 米并减速 40%，持续 2.5 秒。",
+        "missing": true
+       },
+       {
+        "name": "碎魂音刃",
+        "note": "连出三道音刃，贯穿前方 9.4 米内的所有敌人，每道 48 伤害。",
+        "missing": true
+       },
+       {
+        "name": "寂灭之歌",
+        "note": "音环从脚下扩散两次，6.5 米内每次 60 伤害，并使英雄和牧师沉默 3 秒。",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "资源与研究",
+    "items": [
+     {
+      "name": "腐肉培养场",
+      "missing": true
+     },
+     {
+      "name": "白骨采掘场",
+      "missing": true
+     },
+     {
+      "name": "灵魂收割塔",
+      "missing": true
+     },
+     {
+      "name": "血肉储藏窟",
+      "missing": true
+     },
+     {
+      "name": "尸骸回收场",
+      "missing": true
+     },
+     {
+      "name": "腐土之心",
+      "missing": true
+     },
+     {
+      "name": "黑血研究所",
+      "missing": true
+     },
+     {
+      "name": "骸骨锻造厂",
+      "missing": true
+     },
+     {
+      "name": "禁忌祭坛",
+      "missing": true
+     },
+     {
+      "name": "尸潮号令台",
+      "missing": true
+     },
+     {
+      "name": "深渊传送门",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "神殿与巢穴",
+    "items": [
+     {
+      "name": "万骸王庭",
+      "missing": true,
+      "moves": [
+       {
+        "name": "王锤重击",
+        "missing": true
+       },
+       {
+        "name": "熔脊破阵",
+        "note": "锤击掀起 5 段熔脊。每个目标受 145 伤害一次，眩晕 0.8 秒。",
+        "missing": true
+       },
+       {
+        "name": "王冠坠火",
+        "note": "从锤冠抛出三块陨铁，轰击两翼与后排，每块造成 165 伤害。",
+        "missing": true
+       },
+       {
+        "name": "日蚀天崩",
+        "note": "黑日灌入王锤，落点 3 米内造成 300 伤害并眩晕 2 秒。外圈岩浪推进至 7.5 米，造成 195 伤害。两区均击飞，每个目标只中一次。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "血茧圣殿",
+      "missing": true,
+      "moves": [
+       {
+        "name": "血丝刺",
+        "missing": true
+       },
+       {
+        "name": "猩红针雨",
+        "note": "交替射出三轮绯针，每轮每个目标最多受 52 伤害。连中三轮直接结茧。",
+        "missing": true
+       },
+       {
+        "name": "牵魂血索",
+        "note": "血索造成 112 伤害，把两翼目标拉近 3 米。圣母留在原地远攻。",
+        "missing": true
+       },
+       {
+        "name": "万丝葬狱",
+        "note": "封网造成 148 伤害并定身 2 秒。血茧吊起，收网和绞杀各造成 60 伤害，均叠血丝。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "主巢",
+      "missing": true
+     },
+     {
+      "name": "尸巢",
+      "missing": true
+     },
+     {
+      "name": "葬龙大墓",
+      "missing": true,
+      "moves": [
+       {
+        "name": "噬魂撕咬",
+        "missing": true
+       },
+       {
+        "name": "冥焰贯穿",
+        "note": "中首喷出一道魂焰，贯穿前方 14 米。每个目标受 154 伤害一次。",
+        "missing": true
+       },
+       {
+        "name": "双首霜潮",
+        "note": "左、右首交叉扫射，每道霜潮造成 94 伤害并冻结 1.25 秒。",
+        "missing": true
+       },
+       {
+        "name": "万魂归墟",
+        "note": "三首吐息各造成 110 伤害。魂涡抽离灵魂，牵引 5.3 米内敌人。魂核炸裂，对 3.24 米内敌人造成 320 伤害并向外击飞。",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "断枷地牢",
+      "missing": true,
+      "moves": [
+       {
+        "name": "狱主重拳",
+        "missing": true
+       },
+       {
+        "name": "断枷崩拳",
+        "note": "崩拳造成 169 伤害，把前方目标击退 2.8 米，并附加腐毒。",
+        "missing": true
+       },
+       {
+        "name": "瘟囊迸裂",
+        "note": "背部抛出三团腐液。毒洼连跳 3 次，每跳造成 62 伤害并叠毒。",
+        "missing": true
+       },
+       {
+        "name": "炼狱处刑场",
+        "note": "锁链拖人，横扫接短砸。终拳造成 320 伤害，每层腐毒追加 65 伤害，留下毒池。",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "calamity",
+  "side": "尸潮",
+  "name": "五大灾厄",
+  "groups": [
+   {
+    "name": "灾厄",
+    "items": [
+     {
+      "name": "裂冕渊母",
+      "unit": "core:M33",
+      "moves": [
+       {
+        "name": "裂颚扑咬",
+        "note": "仰颈蓄力，压上全身合颚；破甲，咬死回血并积攒饥饿",
+        "slot": 0
+       },
+       {
+        "name": "断脊扫尾",
+        "note": "长尾先拧到一侧，再横扫半圈，击退身侧和身后",
+        "missing": true
+       },
+       {
+        "name": "腐髓喷潮",
+        "note": "腹中胆汁涌到喉头，连吐三团，落地成腐池",
+        "missing": true
+       },
+       {
+        "name": "深喉虹吸",
+        "note": "伏地张颚，六次吸气把人拖到嘴边，最后一口咬合",
+        "missing": true
+       },
+       {
+        "name": "穿城潜袭",
+        "note": "整条身子钻入地下，从目标脚下破土，再砸平前方",
+        "missing": true
+       },
+       {
+        "name": "五瓣葬狱",
+        "note": "头扎进地里，大地裂成五瓣巨颚，合拢吞下整片战场",
+        "slot": 1
+       },
+       {
+        "name": "饥渊",
+        "note": "饥饿积满三层后狂暴 8 秒：扑咬更快更重，伤害回血",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "垂骨帝君",
+      "unit": "core:K24",
+      "moves": [
+       {
+        "name": "指刑",
+        "note": "食指、中指先后凿下，第二指劈开地面，骨矛沿裂缝一路窜出；同一目标挨满三记后，下一次普攻敲碎骨头",
+        "slot": 0
+       },
+       {
+        "name": "剔墙",
+        "note": "掌背贴地插到墙根下，五爪连人带土剔到跟前，再把这堆东西点着炸开；对建筑更狠",
+        "missing": true
+       },
+       {
+        "name": "掌中牢",
+        "note": "一只手插进地里，五根巨指从目标四周破土，合拢握紧，骨火憋满后把拳头整个炸开",
+        "missing": true
+       },
+       {
+        "name": "丧钟回掌",
+        "note": "双臂拉开到极限，猛然合掌，钟波带着骨火两次扫过地面；贴在背后是安全的",
+        "missing": true
+       },
+       {
+        "name": "十指拔城",
+        "note": "双手插地，十根巨指扣住整块大地，拔起、翻面，再砸回坑里的骨火，四周炸出一圈骨矛",
+        "slot": 1
+       }
+      ]
+     },
+     {
+      "name": "天穹断层·堕落神皇",
+      "unit": "core:N01",
+      "moves": [
+       {
+        "name": "斩翼",
+        "note": "六翼反向一刹，巨剑横斩，地里顶出一片黑曜石断牙，随即炸碎。胸口晶石点满三面后，下一剑多飞出一道薄刃",
+        "slot": 0
+       },
+       {
+        "name": "夜隙",
+        "note": "剑尖划开地面，沿线顶起两排黑曜石断岩，随后炸碎",
+        "missing": true
+       },
+       {
+        "name": "逆羽",
+        "note": "六翼从上到下依次甩出翼刃钉在地上，中间留有空隙；收招时翼刃飞回背后，再割一次",
+        "missing": true
+       },
+       {
+        "name": "坠星步",
+        "note": "收翼冲天，原地炸起一圈断岩，剑尖朝下砸穿地面，落点长出黑曜石王冠",
+        "missing": true
+       },
+       {
+        "name": "天穹断层",
+        "note": "一剑劈开大地，两侧升起黑曜石断崖，翼尖勾住崖壁向外扳倒，砸碎在两侧；第二击时中线是唯一的生路",
+        "slot": 1
+       }
+      ]
+     },
+     {
+      "name": "天穹断层·蚀星之神",
+      "missing": true,
+      "moves": [
+       {
+        "name": "熔锋连斩",
+        "note": "左右连斩两剑，每一剑甩出一道火焰弯月，贴地飞出，烧过的地面随后再爆一次。胸口晶石点满三面后，第二道弯月更宽更重",
+        "missing": true
+       },
+       {
+        "name": "地火奔流",
+        "note": "巨剑插进地里，三条火弧破土而出，一起一落向前奔去，每次落地都炸开一圈",
+        "missing": true
+       },
+       {
+        "name": "万剑葬",
+        "note": "十柄燃烧的巨剑从天而降，围住目标；他一握拳，剑群拔地而起，在头顶盘旋收紧，再一把接一把砸下，越来越快；最后一把由他本人握着落下，引爆全场",
+        "missing": true
+       },
+       {
+        "name": "瞬狱",
+        "note": "他的身影消失，敌群里连续划过八道剑光；他在敌群背后跪地收剑，所有剑痕同时炸开",
+        "missing": true
+       },
+       {
+        "name": "七影断空",
+        "note": "他突然消失，六道黑焰影子从不同方向高速斩穿敌群，越来越快；他在敌前现身，残焰倒卷回剑上，一记横斩切开空间，裂口撑开吸入敌人，再猛然合拢炸开",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "白夜终宴·白夜遗后",
+      "unit": "core:V12",
+      "moves": [
+       {
+        "name": "绯爪",
+        "note": "空着的那只手长出血晶长爪，横撕一爪、反撕一爪，再握紧拳头：留在地上和伤口里的血晶同时炸开。带满三层血契的目标会被引爆，她借此回血",
+        "slot": 0
+       },
+       {
+        "name": "绯雨",
+        "note": "魔伞上翻，血雨斜落三阵，落点长出血晶荆棘再碎开",
+        "missing": true
+       },
+       {
+        "name": "血宴召唤",
+        "note": "她抬手，三口石棺在面前同时破土，棺盖同时落下，血剑近卫、血术士和血镰行刑官一起走出来，各有绝技；毁掉石棺会中断还没走出来的那一个",
+        "missing": true
+       },
+       {
+        "name": "换影",
+        "note": "整个人散成血影，咬过身边的敌人，在石棺旁重新聚拢",
+        "missing": true
+       },
+       {
+        "name": "白夜终宴",
+        "note": "一滴血反向升空，凝成倒悬的血晶教堂。她打一个响指，尖塔先刺穿地面，殿身随后崩碎；响指之前走出影子就安全",
+        "slot": 1
+       }
+      ]
+     },
+     {
+      "name": "白夜终宴·血翼真祖",
+      "missing": true,
+      "moves": [
+       {
+        "name": "绯爪裂空",
+        "note": "振翅突进，左爪、右爪，再双爪交叉撕开；十道血痕贴地飞出去，裂沟随后炸起血棘，满层血契一并引爆",
+        "missing": true
+       },
+       {
+        "name": "血枪穿心",
+        "note": "掌心凝出一杆塔楼般长的血晶巨枪，全身后仰掷出，贯穿一整条线；枪落之处长出一片血棘林",
+        "missing": true
+       },
+       {
+        "name": "夜翼狂潮",
+        "note": "她裹紧双翼散成数百只血色夜翼，像一条河卷过整片敌群并吸血，在尽头重新聚成人形，震开四周",
+        "missing": true
+       },
+       {
+        "name": "提线饮宴",
+        "note": "十指各牵血线，把敌人像木偶一样提到半空，一边饮血一边拢成一团；双手一握，整团爆开",
+        "missing": true
+       },
+       {
+        "name": "永夜圆舞",
+        "note": "掌心凝出血剑，剑尖一点，圈里的时间停住。她一步掠过人群，旋身站定，血剑散成花瓣；她缓缓抬手，打一个响指，数道白线接连斩过所有人，随后一起裂开。时间停住前走出圈子就安全，这一招不会被打断",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "失控神躯",
+      "unit": "core:R01",
+      "moves": [
+       {
+        "name": "双主之怒",
+        "note": "机械拳笔直轰出，拳风把人震飞；骨爪从下往上掀翻地皮；最后双拳合握砸地",
+        "slot": 0
+       },
+       {
+        "name": "断罪钢钉",
+        "note": "三根钢钉呈三角钉住敌群，钉子之间绷起红色血筋，一把拽紧，整块三角地连人带土勒碎",
+        "missing": true
+       },
+       {
+        "name": "暴走冲撞",
+        "note": "白翼喷气直线撞穿敌群，刹不住，骨爪抓地急转，再折返撞两次，一次比一次歪",
+        "missing": true
+       },
+       {
+        "name": "装甲过载",
+        "note": "甲片连同滚烫蒸汽一起炸飞，烧红后停半拍，从四面八方飞回身上再割一遍",
+        "missing": true
+       },
+       {
+        "name": "三声心跳",
+        "note": "双翼撑地，钢手捂住心口又被骨爪扯开，心跳三声，胸口轰出骨壳重弹，沿直道犁开大地，再从远到近炸回来；往两侧跑就安全",
+        "slot": 1
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "canyon",
+  "side": "中立",
+  "name": "铁血峡谷",
+  "groups": [
+   {
+    "name": "单位",
+    "items": [
+     {
+      "name": "焚山之主",
+      "unit": "core:visitor-caldera",
+      "moves": [
+       {
+        "name": "裂地熔脊",
+        "slot": 0
+       },
+       {
+        "name": "陨火连珠",
+        "slot": 1
+       },
+       {
+        "name": "火山喷发",
+        "slot": 2
+       }
+      ]
+     },
+     {
+      "name": "野狼",
+      "unit": "core:visitor-wolf"
+     },
+     {
+      "name": "巨熊",
+      "unit": "core:visitor-bear"
+     },
+     {
+      "name": "熔岩巨像",
+      "unit": "core:hire-colossus"
+     },
+     {
+      "name": "岩石怪",
+      "unit": "core:visitor-stone-warden"
+     },
+     {
+      "name": "铁锤卫士",
+      "unit": "core:hammer-guard"
+     },
+     {
+      "name": "食人魔",
+      "unit": "core:visitor-ogre"
+     },
+     {
+      "name": "矮人火枪手",
+      "unit": "core:hire-dwarf-gunner"
+     },
+     {
+      "name": "矮人迫击炮手",
+      "unit": "core:hire-dwarf-mortar"
+     }
+    ]
+   },
+   {
+    "name": "建筑与场景",
+    "items": [
+     {
+      "name": "矮人雇佣兵营",
+      "land": [
+       "core:ring_fortress",
+       "mercenary-hall"
+      ]
+     },
+     {
+      "name": "废弃铁矿",
+      "land": [
+       "core:ring_fortress",
+       "iron-mine"
+      ]
+     },
+     {
+      "name": "宝石矿",
+      "land": [
+       "core:ring_fortress",
+       "gem-mine"
+      ]
+     },
+     {
+      "name": "废弃堡垒",
+      "land": [
+       "core:ring_fortress",
+       "lost-fort"
+      ]
+     },
+     {
+      "name": "传送门",
+      "land": [
+       "core:ring_fortress",
+       "gate"
+      ]
+     },
+     {
+      "name": "矿车",
+      "missing": true
+     },
+     {
+      "name": "轨道",
+      "missing": true
+     },
+     {
+      "name": "矿石堆",
+      "missing": true
+     },
+     {
+      "name": "断桥",
+      "missing": true
+     },
+     {
+      "name": "悬崖",
+      "missing": true
+     },
+     {
+      "name": "废弃马车",
+      "missing": true
+     },
+     {
+      "name": "营地装饰",
+      "missing": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "thornwood",
+  "side": "中立",
+  "name": "荆棘古林",
+  "groups": [
+   {
+    "name": "单位",
+    "items": [
+     {
+      "name": "荆冠鹿王",
+      "unit": "core:visitor-crown-stag",
+      "moves": [
+       {
+        "name": "荆棘血潮",
+        "slot": 0
+       },
+       {
+        "name": "万棘绽放",
+        "slot": 1
+       },
+       {
+        "name": "血角冲撞",
+        "slot": 2
+       }
+      ]
+     },
+     {
+      "name": "古树卫士",
+      "unit": "core:visitor-tomb-oak"
+     },
+     {
+      "name": "獠牙野猪",
+      "unit": "core:visitor-tusk-boar"
+     },
+     {
+      "name": "织网巨蛛",
+      "unit": "core:visitor-web-spider"
+     },
+     {
+      "name": "铁甲锹甲",
+      "unit": "core:visitor-iron-stag-beetle"
+     },
+     {
+      "name": "林地枪卫",
+      "unit": "core:hire-woodland-pikeman"
+     },
+     {
+      "name": "捕网猎手",
+      "unit": "core:hire-net-hunter"
+     },
+     {
+      "name": "护林祭司",
+      "unit": "core:hire-ivory-priestess"
+     },
+     {
+      "name": "驮货牦牛",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "建筑与场景",
+    "items": [
+     {
+      "name": "树脂工坊",
+      "land": [
+       "core:ring_fortress",
+       "resin-works"
+      ]
+     },
+     {
+      "name": "守林人营地",
+      "land": [
+       "core:ring_fortress",
+       "warden-lodge"
+      ]
+     },
+     {
+      "name": "林间商站",
+      "land": [
+       "core:ring_fortress",
+       "forest-depot"
+      ]
+     },
+     {
+      "name": "树脂陶罐",
+      "missing": true
+     },
+     {
+      "name": "鹿角祭石",
+      "missing": true
+     },
+     {
+      "name": "巨蛛卵囊",
+      "missing": true
+     },
+     {
+      "name": "野猪拱土窝",
+      "missing": true
+     },
+     {
+      "name": "锹甲蜕壳",
+      "missing": true
+     },
+     {
+      "name": "架阵长枪",
+      "missing": true
+     },
+     {
+      "name": "猎网弩",
+      "missing": true
+     },
+     {
+      "name": "琥珀木杖",
+      "missing": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "tide",
+  "side": "中立",
+  "name": "沉没王庭",
+  "groups": [
+   {
+    "name": "单位",
+    "items": [
+     {
+      "name": "深渊女帝",
+      "unit": "core:visitor-QE",
+      "moves": [
+       {
+        "name": "穿潮",
+        "note": "水矛自中央戟尖射出，命中爆水",
+        "missing": true
+       },
+       {
+        "name": "逆潮涡牢",
+        "note": "三次牵引，第四次合拢",
+        "missing": true
+       },
+       {
+        "name": "断海双壁",
+        "note": "两侧浪墙夹击，前后两端安全",
+        "missing": true
+       },
+       {
+        "name": "深海御幕",
+        "note": "水幕吸收伤害，破裂后落回地面",
+        "missing": true
+       },
+       {
+        "name": "万渊葬潮",
+        "note": "巨鲲吞冲，再以尾鳍拍落",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "沉舰铁卫",
+      "unit": "core:visitor-T1",
+      "moves": [
+       {
+        "name": "沉锤斜砸",
+        "note": "主目标重伤，旁边的敌人受余力",
+        "missing": true
+       },
+       {
+        "name": "沉舰重压",
+        "note": "锤心重击，扇形水压掀起敌人",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "缄潮祭司",
+      "unit": "core:visitor-PB",
+      "moves": [
+       {
+        "name": "珠潮",
+        "note": "水珠命中才结算",
+        "missing": true
+       },
+       {
+        "name": "回生潮",
+        "note": "先治最重的伤员，再跳向其他伤员",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "鳐翼伏猎者",
+      "unit": "core:visitor-HB",
+      "moves": [
+       {
+        "name": "飞矛",
+        "note": "长矛离手，命中第一个敌人",
+        "missing": true
+       },
+       {
+        "name": "裂浪贯穿",
+        "note": "沿直线逐个穿透",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "黑礁王钳",
+      "unit": "core:visitor-C2",
+      "moves": [
+       {
+        "name": "左右巨钳",
+        "note": "两钳交替，内齿闭合时命中",
+        "missing": true
+       },
+       {
+        "name": "断甲钳杀",
+        "note": "双钳短冲，合拢时破甲",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "绯幕幽母",
+      "unit": "core:visitor-JA",
+      "moves": [
+       {
+        "name": "触须电弧",
+        "note": "水电弧跳向近旁的敌人",
+        "missing": true
+       },
+       {
+        "name": "连锁水雷",
+        "note": "五枚水雷，首爆后依距离传导",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "建筑",
+    "items": [
+     {
+      "name": "远古海神石碑",
+      "land": [
+       "core:harbor_bastion",
+       "court-stele"
+      ]
+     },
+     {
+      "name": "潮汐神殿",
+      "land": [
+       "core:harbor_bastion",
+       "court-temple"
+      ]
+     },
+     {
+      "name": "沉没王庭",
+      "missing": true
+     },
+     {
+      "name": "海神圣泉",
+      "land": [
+       "core:harbor_bastion",
+       "court-spring"
+      ]
+     },
+     {
+      "name": "深渊宝库",
+      "land": [
+       "core:harbor_bastion",
+       "court-vault"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "法器",
+    "items": [
+     {
+      "name": "绯潮神罚",
+      "missing": true
+     },
+     {
+      "name": "沉舰破城锤",
+      "missing": true
+     },
+     {
+      "name": "月螺法杖",
+      "missing": true
+     },
+     {
+      "name": "破浪长矛",
+      "missing": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sky",
+  "side": "中立",
+  "name": "苍穹机械神庭",
+  "groups": [
+   {
+    "name": "中立建筑",
+    "items": [
+     {
+      "name": "龙脊机械工坊",
+      "land": [
+       "core:endless_plains",
+       "sky-works"
+      ]
+     },
+     {
+      "name": "苍穹能源圣殿",
+      "land": [
+       "core:endless_plains",
+       "sky-shrine"
+      ]
+     },
+     {
+      "name": "龙皇神庭",
+      "land": [
+       "core:endless_plains",
+       "sky-palace"
+      ]
+     },
+     {
+      "name": "三联机兵巢",
+      "land": [
+       "core:endless_plains",
+       "sky-hive"
+      ]
+     },
+     {
+      "name": "星核宝库",
+      "land": [
+       "core:endless_plains",
+       "sky-vault"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "电力设施",
+    "items": [
+     {
+      "name": "蒸汽发电厂",
+      "missing": true
+     },
+     {
+      "name": "雷霆反应炉",
+      "missing": true
+     },
+     {
+      "name": "电磁维修站",
+      "missing": true
+     },
+     {
+      "name": "超载装置",
+      "missing": true
+     },
+     {
+      "name": "电网发生器",
+      "missing": true
+     },
+     {
+      "name": "苍穹护盾塔",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "防御塔",
+    "items": [
+     {
+      "name": "机械炮塔",
+      "missing": true
+     },
+     {
+      "name": "六管风暴机炮",
+      "missing": true
+     },
+     {
+      "name": "重型穿甲炮",
+      "missing": true
+     },
+     {
+      "name": "雷电塔",
+      "missing": true
+     },
+     {
+      "name": "连锁闪电塔",
+      "missing": true
+     },
+     {
+      "name": "聚能电磁炮",
+      "missing": true
+     },
+     {
+      "name": "火箭塔",
+      "missing": true
+     },
+     {
+      "name": "暴雨火箭阵列",
+      "missing": true
+     },
+     {
+      "name": "破城重型导弹",
+      "missing": true
+     },
+     {
+      "name": "龙皇天罚塔",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "机械兵种",
+    "items": [
+     {
+      "name": "苍钢近卫",
+      "unit": "core:visitor-U01",
+      "moves": [
+       {
+        "name": "贯山直拳",
+        "missing": true
+       },
+       {
+        "name": "裂地双锤",
+        "note": "蓄力跃起，双拳砸开三圈地壳，击晕并掀飞",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "裂空猎鹰",
+      "unit": "core:visitor-U02",
+      "moves": [
+       {
+        "name": "俯冲裂爪",
+        "missing": true
+       },
+       {
+        "name": "音爆穿云",
+        "note": "翻滚升空，收翼低空掠过，音爆迟一拍在身后炸开",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "雷牙战狼",
+      "unit": "core:visitor-U03",
+      "moves": [
+       {
+        "name": "扑咬撕裂",
+        "missing": true
+       },
+       {
+        "name": "雷狱三连",
+        "note": "三次闪扑各留一道雷印，仰天一啸，落雷同时劈下",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "浮游修复者",
+      "unit": "core:visitor-U04",
+      "moves": [
+       {
+        "name": "焊束修复",
+        "missing": true
+       },
+       {
+        "name": "涅槃穹顶",
+        "note": "触手收拢再绽放：周围友军全部修复，敌人被电磁脉冲定住",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "裂地巨蝎",
+      "unit": "core:visitor-U05",
+      "moves": [
+       {
+        "name": "双钳夹击 / 尾炮",
+        "missing": true
+       },
+       {
+        "name": "星核裂谷",
+        "note": "四肢锚地，尾炮一发犁开裂谷，熔蓝喷柱沿裂口依次喷发",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "苍翼裁决者",
+      "unit": "core:visitor-U06",
+      "moves": [
+       {
+        "name": "光刃裁断",
+        "missing": true
+       },
+       {
+        "name": "百刃审判",
+        "note": "十四枚金刃羽在背后排成刃轮，逐一钉死敌人，再一线突进斩断，飞羽全数归鞘",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "山岳泰坦",
+      "unit": "core:visitor-U07",
+      "moves": [
+       {
+        "name": "山岳重锤",
+        "missing": true
+       },
+       {
+        "name": "拔山镇狱",
+        "note": "双拳插进地里，拔起一整块山岩举过头顶，抡进敌群里砸碎，岩牙一圈高过一圈",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "星陨亚龙",
+      "unit": "core:visitor-U08",
+      "moves": [
+       {
+        "name": "龙颚撕咬 / 星火吐息",
+        "missing": true
+       },
+       {
+        "name": "星陨天坠",
+        "note": "振翅升空，紫焰烧过的地面长出晶簇，随后领着陨星砸落，晶冠破土再整片炸碎",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "苍翼龙皇",
+    "items": [
+     {
+      "name": "苍翼龙皇",
+      "unit": "core:visitor-J2",
+      "moves": [
+       {
+        "name": "苍雷重拳",
+        "missing": true
+       },
+       {
+        "name": "龙翼轰击",
+        "note": "双翼后张到极限，向前猛合，月牙风墙把整片敌群推飞",
+        "missing": true
+       },
+       {
+        "name": "天穹龙息",
+        "note": "仰首吸气，龙息从左扫到右，烧过的地面随后逐处炸开",
+        "missing": true
+       },
+       {
+        "name": "苍穹歼灭炮",
+        "note": "双爪锚地，双翼合成炮轨，三道聚能环逐级锁定，胸口龙核贯穿全场",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "苍翼龙皇·天穹裁决",
+      "missing": true,
+      "moves": [
+       {
+        "name": "裂空龙爪",
+        "missing": true
+       },
+       {
+        "name": "坠星",
+        "note": "振翅冲出天外，自己化作一颗星砸下来，地壳一圈圈掀翻，只剩一座发光的琉璃坑",
+        "missing": true
+       },
+       {
+        "name": "天穹审判",
+        "note": "四翼的光汇成一柄巨剑，一剑劈到底，两边的大地整片掀起，裂缝从近到远连环喷发，随后合拢",
+        "missing": true
+       },
+       {
+        "name": "引力倒转",
+        "note": "把整块地面连根拔起，浮岛和敌群绕着深坑旋转，再一把按回坑里",
+        "missing": true
+       },
+       {
+        "name": "天穹终焉",
+        "note": "摘尽满天星辰，单手托起一轮越来越大的太阳，一掌按到地上，碾着敌群滚过去，最后猛按一记，大地炸飞",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "arcane",
+  "side": "中立",
+  "name": "万象奥庭",
+  "groups": [
+   {
+    "name": "万法之主",
+    "items": [
+     {
+      "name": "星帽魔女",
+      "unit": "core:visitor-arc-F1",
+      "moves": [
+       {
+        "name": "翻牌",
+        "note": "甩出一张牌，在敌人面前翻成一人高：剑、炎、雷三张轮着来",
+        "missing": true
+       },
+       {
+        "name": "盖放·伏卡",
+        "note": "三张大牌扣在地上，踩中就立起，锁链拖人再炸开；被近身时与牌换位",
+        "missing": true
+       },
+       {
+        "name": "召唤·星兽",
+        "note": "法杖把牌钉进地里，星轮法阵裂开，星狮跃出扑进人群",
+        "missing": true
+       },
+       {
+        "name": "五卡归一",
+        "note": "五张牌合成一张巨牌，星兽真身从牌里走出：落地、咆哮、横扫",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "奥术星神",
+      "missing": true,
+      "moves": [
+       {
+        "name": "落笔",
+        "note": "指尖一划，星墨化成十米长的刀锋",
+        "missing": true
+       },
+       {
+        "name": "翻页·凛冬",
+        "note": "整片地面像书页一样翻过来拍下，背面是冰原，留下霜印",
+        "missing": true
+       },
+       {
+        "name": "翻页·雷原",
+        "note": "书页拍下，山峰从纸上弹起，雷在峰与敌人之间连跳三轮",
+        "missing": true
+       },
+       {
+        "name": "终章",
+        "note": "巨书在敌人脚下摊开，冰雪城堡立起来；她合上书，连城带人一起夹碎",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "蚀日女皇",
+      "missing": true,
+      "moves": [
+       {
+        "name": "日冕裁线",
+        "note": "日轮沿金线裁过去再飞回来；被动「三相同台」：两个虚影轮流融进这一击，回程时日蚀火浪从两侧合拢",
+        "missing": true
+       },
+       {
+        "name": "蚀光牵引",
+        "note": "六张巨卡甩出锁链，和小黑日一起把敌人拽到一处；六张巨页合拢盖下再炸开，漫出一道霜浪",
+        "missing": true
+       },
+       {
+        "name": "瞬影·千断",
+        "note": "踏进影子，十三道黑线穿过人群；她背身现形，一个响指，斩线与落雷同时爆发",
+        "missing": true
+       },
+       {
+        "name": "万象终焉·黑日坠世",
+        "note": "她按着黑日一起落下，三道日蚀火浪向外翻卷，留下的卡牌再对射一轮；站在两条光隙里就安全",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "精英",
+    "items": [
+     {
+      "name": "炽焰大魔导师",
+      "unit": "core:visitor-arc-E01S",
+      "moves": [
+       {
+        "name": "烬羽弹",
+        "note": "羽形火弹，连续命中叠「余烬」，五层引爆",
+        "missing": true
+       },
+       {
+        "name": "烬羽火墙",
+        "note": "横扫出一道持续灼烧的火墙",
+        "missing": true
+       },
+       {
+        "name": "焚风",
+        "note": "火浪向前推开，掀退敌人",
+        "missing": true
+       },
+       {
+        "name": "焚天折翼",
+        "note": "两道火墙像双翼向中间合拢，交线炸起火柱",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "极寒圣女",
+      "unit": "core:visitor-arc-E02R",
+      "moves": [
+       {
+        "name": "冰锥",
+        "note": "冰锥命中挂霜印",
+        "missing": true
+       },
+       {
+        "name": "冻土",
+        "note": "冰面沿前排蔓延，冻住并挂印",
+        "missing": true
+       },
+       {
+        "name": "冰棱",
+        "note": "冰枪从带印的敌人脚下刺出",
+        "missing": true
+       },
+       {
+        "name": "白昼冰葬",
+        "note": "冰壁层层合拢封住敌群，再从里向外崩碎",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "奥术执政官",
+      "unit": "core:visitor-arc-E03R",
+      "moves": [
+       {
+        "name": "沉步重拳",
+        "note": "踏步直拳，拳风震退身前敌人",
+        "missing": true
+       },
+       {
+        "name": "星律截断",
+        "note": "石板展开成截面，拦下飞弹并蓄能",
+        "missing": true
+       },
+       {
+        "name": "裁决推进",
+        "note": "石板在前，一路把敌人推出去",
+        "missing": true
+       },
+       {
+        "name": "天穹裁庭",
+        "note": "五面折光墙升空列阵，把蓄能沿盾面齐射",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "雷霆裁决者",
+      "unit": "core:visitor-arc-E04R",
+      "moves": [
+       {
+        "name": "引雷指",
+        "note": "指尖落雷；命中强敌叠「引雷印」",
+        "missing": true
+       },
+       {
+        "name": "锁霆",
+        "note": "雷笼锁住最强的敌人，并叠满雷印",
+        "missing": true
+       },
+       {
+        "name": "穿云判决",
+        "note": "两道雷光交叉贯穿，僵直普通敌人",
+        "missing": true
+       },
+       {
+        "name": "万钧归一",
+        "note": "收拢所有雷印，合成一记粗重落雷",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "时隙织命师",
+      "unit": "core:visitor-arc-E05R",
+      "moves": [
+       {
+        "name": "黑白丝线",
+        "note": "双手射出丝线；每施展三次技能，下一次由幻影再补一轮",
+        "missing": true
+       },
+       {
+        "name": "双生镜影",
+        "note": "面具放出两名分身，持续 12 秒，各有 40% 伤害",
+        "missing": true
+       },
+       {
+        "name": "异界征召",
+        "note": "召来两名精英的投影，协战 15 秒",
+        "missing": true
+       },
+       {
+        "name": "万象归阵",
+        "note": "黑白裂隙把附近友军召回身边，恢复 25% 生命并获得护盾",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "基础兵",
+    "items": [
+     {
+      "name": "火焰术士",
+      "unit": "core:visitor-arc-U01",
+      "moves": [
+       {
+        "name": "火弹",
+        "note": "火弹引燃，留下短时灼烧",
+        "missing": true
+       },
+       {
+        "name": "震地火环",
+        "note": "法杖顿地，火环荡开；踩中霜印触发蒸汽冲击",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "雷霆术士",
+      "unit": "core:visitor-arc-U02",
+      "moves": [
+       {
+        "name": "雷链",
+        "note": "短链在三名敌人间跳跃，霜印优先",
+        "missing": true
+       },
+       {
+        "name": "引雷",
+        "note": "举杖引雷入杖，再劈向目标",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "寒霜法师",
+      "unit": "core:visitor-arc-U03",
+      "moves": [
+       {
+        "name": "冰矢",
+        "note": "冰矢减速并挂霜印",
+        "missing": true
+       },
+       {
+        "name": "霜扇",
+        "note": "扇形寒流，全部挂霜印",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "奥术射手",
+      "unit": "core:visitor-arc-U04",
+      "moves": [
+       {
+        "name": "点杀",
+        "note": "拉满弓弦，箭从弦上离开",
+        "missing": true
+       },
+       {
+        "name": "跪射贯星",
+        "note": "单膝跪地长蓄力，一箭贯穿整排",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "魔铠守卫",
+      "unit": "core:visitor-arc-U05",
+      "moves": [
+       {
+        "name": "冲拳",
+        "note": "弓步冲拳",
+        "missing": true
+       },
+       {
+        "name": "沉肩扛线",
+        "note": "双臂撑开护罩，替身边友军挡下伤害",
+        "missing": true
+       }
+      ]
+     },
+     {
+      "name": "秘法修女",
+      "unit": "core:visitor-arc-U06",
+      "moves": [
+       {
+        "name": "晨祷",
+        "note": "光带流进伤势最重的友军；无人受伤就待机",
+        "missing": true
+       },
+       {
+        "name": "圣歌",
+        "note": "翻开经卷，同时治疗多名友军",
+        "missing": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "地标",
+    "items": [
+     {
+      "name": "万象天空城",
+      "land": [
+       "core:endless_plains",
+       "arcane-palace"
+      ]
+     },
+     {
+      "name": "大魔法学院",
+      "land": [
+       "core:endless_plains",
+       "arcane-college"
+      ]
+     },
+     {
+      "name": "元素祭坛",
+      "land": [
+       "core:endless_plains",
+       "arcane-altar"
+      ]
+     },
+     {
+      "name": "魔力水晶矿",
+      "land": [
+       "core:endless_plains",
+       "arcane-mine"
+      ]
+     },
+     {
+      "name": "禁咒图书馆",
+      "land": [
+       "core:endless_plains",
+       "arcane-library"
+      ]
+     },
+     {
+      "name": "奥术传送阵",
+      "land": [
+       "core:endless_plains",
+       "arcane-portal"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "城防",
+    "items": [
+     {
+      "name": "魔力源泉",
+      "missing": true
+     },
+     {
+      "name": "烈焰焚烧塔",
+      "missing": true
+     },
+     {
+      "name": "连锁雷霆塔",
+      "missing": true
+     },
+     {
+      "name": "极寒尖塔",
+      "missing": true
+     },
+     {
+      "name": "奥术歼灭塔",
+      "missing": true
+     },
+     {
+      "name": "魔法屏障塔",
+      "missing": true
+     },
+     {
+      "name": "禁咒高塔",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "法器",
+    "items": [
+     {
+      "name": "偷星权杖",
+      "missing": true
+     },
+     {
+      "name": "万象法典",
+      "missing": true
+     },
+     {
+      "name": "烬羽神杖",
+      "missing": true
+     },
+     {
+      "name": "霜花圣杖",
+      "missing": true
+     },
+     {
+      "name": "星律石板",
+      "missing": true
+     },
+     {
+      "name": "赤炭法杖",
+      "missing": true
+     },
+     {
+      "name": "引雷杖",
+      "missing": true
+     },
+     {
+      "name": "凝霜杖",
+      "missing": true
+     },
+     {
+      "name": "星弦长弓",
+      "missing": true
+     },
+     {
+      "name": "晨祷经卷",
+      "missing": true
+     },
+     {
+      "name": "蚀日日轮",
+      "missing": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wild",
+  "side": "其他",
+  "name": "野外与道具",
+  "groups": [
+   {
+    "name": "中立建筑",
+    "items": [
+     {
+      "name": "雇佣兵营",
+      "site": "core:mercenaryCamp"
+     },
+     {
+      "name": "首领祭坛",
+      "site": "core:lordAltar"
+     },
+     {
+      "name": "金矿",
+      "land": [
+       "core:ring_fortress",
+       "mine"
+      ]
+     },
+     {
+      "name": "伐木营地",
+      "land": [
+       "core:iron_canyon",
+       "lumber"
+      ]
+     },
+     {
+      "name": "哨塔废墟",
+      "land": [
+       "core:ring_fortress",
+       "tower"
+      ]
+     },
+     {
+      "name": "烽火台",
+      "land": [
+       "core:ring_fortress",
+       "beacon"
+      ]
+     },
+     {
+      "name": "圣泉",
+      "land": [
+       "core:ring_fortress",
+       "shrine"
+      ]
+     },
+     {
+      "name": "落石机关",
+      "land": [
+       "core:iron_canyon",
+       "trap"
+      ]
+     },
+     {
+      "name": "宝藏",
+      "land": [
+       "core:harbor_bastion",
+       "cache"
+      ]
+     },
+     {
+      "name": "营火",
+      "land": [
+       "core:ring_fortress",
+       "campfire"
+      ]
+     },
+     {
+      "name": "沉船",
+      "land": [
+       "core:harbor_bastion",
+       "wreck"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "野怪营地",
+    "items": [
+     {
+      "name": "野怪营地",
+      "missing": true
+     },
+     {
+      "name": "火堆",
+      "missing": true
+     },
+     {
+      "name": "羊头图腾",
+      "missing": true
+     },
+     {
+      "name": "血祭坛",
+      "missing": true
+     }
+    ]
+   },
+   {
+    "name": "道具与草木",
+    "items": [
+     {
+      "name": "道具总览",
+      "missing": true
+     },
+     {
+      "name": "掉落物",
+      "missing": true
+     },
+     {
+      "name": "草木",
+      "missing": true
+     },
+     {
+      "name": "石块",
+      "missing": true
+     },
+     {
+      "name": "投射物",
+      "missing": true
+     },
+     {
+      "name": "觉醒饰件",
+      "missing": true
+     },
+     {
+      "name": "寒冰与坟土",
+      "missing": true
+     },
+     {
+      "name": "林间草地",
+      "missing": true
+     }
+    ]
+   }
+  ]
+ }
+]

@@ -17,8 +17,11 @@ const BASIN=preload("res://frontier/basin.gdshader")
 var tides:Array[ShaderMaterial]=[]
 
 func prepare(host,meta:Dictionary)->void:
+ stock(host,host.rules.maps[meta.key].layer.sites)
+
+func stock(host,sites:Array)->void:
  view=host
- rows=view.rules.maps[meta.key].layer.sites
+ rows=sites
  letter=view.rules.frontier.label
  for color in [letter.silver,letter.gold]:
   var ink:=ShaderMaterial.new()
@@ -163,7 +166,7 @@ func animate(t:float)->void:
  var f:=fmod(t,float(view.rules.income))/float(view.rules.income)
  var delta:=-.67*smoothstep(0.,1.,minf(f/.36,(.94-f)/.38))
  for a in wheels:
-  a[0].position=a[1]+a[2]*(delta if view.current.outposts[a[3]][0]==1 else 0.)
+  a[0].position=a[1]+a[2]*(delta if a[3]<view.current.outposts.size() and view.current.outposts[a[3]][0]==1 else 0.)
 
 func pick(p:Vector2)->int:
  var cam:Camera3D=view.cam

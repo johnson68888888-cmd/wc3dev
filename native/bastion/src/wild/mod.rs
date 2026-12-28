@@ -129,6 +129,17 @@ impl Ancient {
     pub fn new(id: u32, kind: Aspect) -> Self {
         Self { id, kind, ..Self::default() }
     }
+    /// In the laboratory only the asked spell comes, as often as it can.
+    pub fn rehearse(&mut self, t: u32, slot: Option<usize>) {
+        self.ready = [u32::MAX; 3];
+        match slot {
+            Some(k) if k < 3 => {
+                self.ready[k] = 0;
+                self.round = k
+            }
+            _ => self.rest = t + 9,
+        }
+    }
     fn end(&mut self, s: &mut State, d: &Wilderness) {
         if let Some(c) = self.cast.take()
             && (s.step - c.start) as f32 * DT < d.spell(self.kind, c.slot).contact

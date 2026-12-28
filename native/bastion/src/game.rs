@@ -18,6 +18,7 @@ pub struct Sim {
     pub data: std::path::PathBuf,
     pub mask_prev: Vec<u8>,
     pub board: Option<std::sync::Arc<crate::world::Board>>,
+    pub lab: Option<crate::lab::Lab>,
 }
 
 impl Sim {
@@ -25,6 +26,7 @@ impl Sim {
         self.begin_mode(r, r.mode.clone(), seed, difficulty, heavy);
     }
     pub fn begin_mode(&mut self, r: &Rules, mode: crate::seats::Mode, seed: u32, difficulty: f32, heavy: bool) {
+        self.lab = None;
         self.install(None);
         self.seed(r, mode, seed, difficulty, heavy);
         self.s.trees = self.forest.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();
@@ -158,6 +160,9 @@ impl Sim {
         }
     }
     pub fn step(&mut self, r: &Rules) {
+        if self.lab.is_some() && !self.history.clock.paused {
+            self.rehearse(r)
+        }
         if self.history.clock.paused || self.s.end != 0 {
             return;
         }

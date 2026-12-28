@@ -1,0 +1,272 @@
+// The catalogue of the model laboratory, read from the web game's own lab data: every page, exhibit and move there. Whatever
+// this game has not got yet stays in the list with `missing`, so the laboratory is also the list of open work.
+// Run from the repository root: node native/bastion/tools/lab.mjs
+import fs from 'node:fs';
+import { createServer } from 'vite';
+
+const root = 'games/bastion3d';
+const core = 'native/bastion/data/core/';
+const server = await createServer({
+  root,
+  configFile: `${root}/vite.config.ts`,
+  server: { middlewareMode: true, hmr: false, watch: null },
+  appType: 'custom',
+  logLevel: 'error',
+  optimizeDeps: { noDiscovery: true },
+});
+const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
+const rows = (file) =>
+  fs
+    .readFileSync(`${core}${file}.jsonl`, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l));
+
+const units = rows('units');
+const sites = rows('buildings');
+const lands = new Map();
+for (const map of rows('maps'))
+  for (const s of map.layer?.sites ?? []) if (!lands.has(s.skin)) lands.set(s.skin, [map.key, s]);
+const unit = (name) => units.find((u) => u.name === name)?.key;
+const site = (name) => sites.find((b) => b.name === name)?.key;
+
+const [
+  pages,
+  parade,
+  legion,
+  natures,
+  sky,
+  machines,
+  dragon,
+  arcane,
+  mages,
+  halls,
+  court,
+  tide,
+  wood,
+  canyon,
+  caldera,
+  stag,
+  skills,
+  wild,
+] = await Promise.all(
+  [
+    'lab-pages',
+    'parade',
+    'legion',
+    'calamity-natures',
+    'sky-lab',
+    'sky-units',
+    'sky-boss',
+    'arcane-lab',
+    'arcane',
+    'tide-lab',
+    'court-wild',
+    'tide',
+    'thornwood-lab',
+    'canyon-lab',
+    'caldera',
+    'thornwood-skills',
+    'skills',
+    'model-lab',
+  ].map(web),
+);
+/** Names the two games write differently. */
+const ALIAS = { 星帽魔女: '万法之主' };
+/** Neutral buildings by the look they have on this game's maps. */
+const SKIN = {
+  矮人雇佣兵营: 'mercenary-hall',
+  废弃铁矿: 'iron-mine',
+  宝石矿: 'gem-mine',
+  废弃堡垒: 'lost-fort',
+  传送门: 'gate',
+  树脂工坊: 'resin-works',
+  守林人营地: 'warden-lodge',
+  林间商站: 'forest-depot',
+  鹿角祭石: 'antler-stone',
+  潮汐神殿: 'court-temple',
+  海神圣泉: 'court-spring',
+  深渊宝库: 'court-vault',
+  远古海神石碑: 'court-stele',
+  龙脊机械工坊: 'sky-works',
+  苍穹能源圣殿: 'sky-shrine',
+  龙皇神庭: 'sky-palace',
+  三联机兵巢: 'sky-hive',
+  星核宝库: 'sky-vault',
+  万象天空城: 'arcane-palace',
+  大魔法学院: 'arcane-college',
+  元素祭坛: 'arcane-altar',
+  魔力水晶矿: 'arcane-mine',
+  禁咒图书馆: 'arcane-library',
+  奥术传送阵: 'arcane-portal',
+  金矿: 'mine',
+  伐木营地: 'lumber',
+  哨塔废墟: 'tower',
+  烽火台: 'beacon',
+  圣泉: 'shrine',
+  落石机关: 'trap',
+  宝藏: 'cache',
+  营火: 'campfire',
+  沉船: 'wreck',
+};
+const text = (s) => (typeof s === 'string' ? s : undefined);
+const deed = (name, note, slot) => ({
+  name,
+  ...(text(note) && { note }),
+  ...(slot === undefined ? { missing: true } : { slot }),
+});
+
+const heroes = ['守夜人', '铸铁守卫', '烈刃剑圣', '霜誓骑士'];
+/** The moves of an exhibit in the web game, each with the slot that plays it here. */
+function moves(name) {
+  const hero = heroes.indexOf(name);
+  if (hero >= 0)
+    return Object.values(skills.SKILL)
+      .slice(hero * 5, hero * 5 + 5)
+      .map((s, i) => ({
+        ...deed(s.name, undefined, i),
+      }));
+  const nature = Object.values(natures.NATURES).find((n) => n.name === name);
+  if (nature) {
+    const form = units.find((u) => u.lord && u.name === name)?.lord;
+    const known = (n) => ({ [form?.clips[4]?.name]: 0, [form?.clips[3]?.name]: 1 })[n];
+    const list = Object.values(nature.moves).map((m) => deed(m.name, m.note, known(m.name)));
+    if (form && !list.some((m) => m.slot === 0)) delete Object.assign(list[0], { slot: 0 }).missing;
+    return list;
+  }
+  if (name === caldera.MOUNTAIN_LORD.name)
+    return ['裂地熔脊', '陨火连珠', '火山喷发'].map((n, i) => deed(n, undefined, i));
+  if (name === '荆冠鹿王')
+    return [stag.THORN_TIDE, stag.THORN_BLOOM, stag.HORN_RUSH].map((m, i) => deed(m.name, undefined, i));
+  const fighter = Object.entries(court.COURT_STATS).find(([, c]) => c.name === name)?.[0];
+  if (fighter) {
+    const c = tide.COURT[fighter];
+    return [c.blow, ...Object.values(c.skills)].map((m) => deed(m.name, m.note));
+  }
+  const machine = Object.entries(machines.UNIT).find(([, u]) => u.name === name);
+  if (machine) {
+    const [id, u] = machine;
+    const grand = (dragon.MOVES[id] ?? []).map((m) => deed(m.name, m.note));
+    return [deed(u.blow), ...(grand.length ? grand : [deed(u.skill, u.note)])];
+  }
+  const mage = Object.entries(mages.KIN).find(([, k]) => k.name === name)?.[0];
+  if (mage) return (mages.MAGE_MOVES[mage] ?? []).map((m) => deed(m.name, m.note));
+  const host = legion.HOST.find((h) => h.name === name || h.title === name);
+  if (host) return host.moves.map((m) => deed(m.skill?.name ?? m.key, m.skill?.text));
+  return [];
+}
+const TIER = { 要塞: ['指挥中心', 1], 堡垒: ['指挥中心', 2] };
+function exhibit(name) {
+  const [base, level] = TIER[name] ?? [ALIAS[name] ?? name, undefined];
+  const k = unit(base);
+  const b = site(base);
+  const land = lands.get(SKIN[name]);
+  const list = moves(name);
+  const out = { name };
+  if (k) out.unit = k;
+  else if (b) Object.assign(out, { site: b }, level && { level });
+  else if (land) out.land = [land[0], land[1].skin];
+  else out.missing = true;
+  if (list.length) out.moves = list;
+  return out;
+}
+const group = (name, names) => ({ name, items: [...new Set(names)].map(exhibit) });
+const zoned = (zones, items) =>
+  Object.entries(zones).map(([id, z]) =>
+    group(
+      z.name ?? z,
+      Object.values(items)
+        .filter((i) => i.zone === id)
+        .map((i) => i.name),
+    ),
+  );
+const LIST = {
+  human: parade.CAMPS_ON_PARADE.human.zones.map((z) =>
+    group(
+      z.name,
+      z.posts.map((p) => p.name),
+    ),
+  ),
+  legion: parade.CAMPS_ON_PARADE.legion.zones.map((z) =>
+    group(
+      z.name,
+      z.posts.map((p) => p.name),
+    ),
+  ),
+  calamity: [
+    group(
+      '灾厄',
+      Object.values(natures.NATURES).map((n) => n.name),
+    ),
+  ],
+  canyon: [
+    group(
+      '单位',
+      Object.values(canyon.CANYON_MODELS)
+        .filter((m) => m.actor)
+        .map((m) => m.name),
+    ),
+    group(
+      '建筑与场景',
+      Object.values(canyon.CANYON_MODELS)
+        .filter((m) => !m.actor)
+        .map((m) => m.name),
+    ),
+  ],
+  thornwood: [
+    group(
+      '单位',
+      Object.values(wood.THORNWOOD_MODELS)
+        .filter((m) => m.actor)
+        .map((m) => m.name),
+    ),
+    group(
+      '建筑与场景',
+      Object.values(wood.THORNWOOD_MODELS)
+        .filter((m) => !m.actor)
+        .map((m) => m.name),
+    ),
+  ],
+  tide: [
+    group(
+      '单位',
+      Object.values(court.COURT_STATS).map((c) => c.name),
+    ),
+    group(
+      '建筑',
+      Object.values(halls.HALLS).map((h) => h.name),
+    ),
+    group(
+      '法器',
+      Object.values(halls.ARMS).map((h) => h.name),
+    ),
+  ],
+  sky: zoned(sky.ZONES, sky.SKY),
+  arcane: zoned(arcane.ARCANE_ZONES, arcane.ARCANE),
+  wild: wild
+    .shelvesOf('wild')
+    .slice(1)
+    .map((s) =>
+      group(
+        s.name,
+        s.items.map((i) => i.name),
+      ),
+    ),
+};
+const book = Object.entries(pages.LAB_SIDES).flatMap(([side, ids]) =>
+  ids.map((id) => ({ id, side, name: pages.LAB_PAGES[id], groups: LIST[id] })),
+);
+fs.writeFileSync('native/bastion/client/lab/catalog.json', `${JSON.stringify(book, null, 1)}\n`);
+for (const p of book) {
+  const all = p.groups.flatMap((g) => g.items);
+  const acts = all.flatMap((i) => i.moves ?? []);
+  console.log(
+    `${p.name}: 模型 ${all.filter((i) => !i.missing).length}/${all.length}, 招式 ${acts.filter((m) => !m.missing).length}/${acts.length}`,
+    `缺模型: ${all
+      .filter((i) => i.missing)
+      .map((i) => i.name)
+      .join('、')}`,
+  );
+}
+await server.close();
+process.exit(0);

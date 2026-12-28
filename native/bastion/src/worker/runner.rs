@@ -11,6 +11,7 @@ fn open(s: &mut Session, start: Launch) -> Result<String, &'static str> {
                 g.encounter(r, crate::kinds::UnitKind::at(hero), crate::wild::Aspect::from_menu(opponent))
             }
         }
+        Launch::Lab(show) => g.exhibit(r, show)?,
         Launch::Map(lobby) => lobby.open(g, r)?,
         Launch::Siege { style, tier } => {
             g.open_siege(r, style, tier)?;

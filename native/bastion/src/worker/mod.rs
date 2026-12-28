@@ -25,6 +25,7 @@ pub enum Launch {
     Battle { seed: u32, level: f32, mass: bool },
     Map(crate::seats::Lobby),
     Trial { hero: usize, opponent: u8 },
+    Lab(crate::lab::Exhibit),
     Siege { style: u8, tier: usize },
     Load { path: PathBuf },
     Resume,

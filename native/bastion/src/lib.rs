@@ -19,6 +19,9 @@ mod game;
 mod gear;
 mod hero;
 mod kinds;
+mod lab;
+#[cfg(test)]
+mod lab_tests;
 #[cfg(any(test, feature = "league"))]
 pub mod league;
 mod local;

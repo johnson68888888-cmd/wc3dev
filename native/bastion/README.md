@@ -30,6 +30,8 @@ The loot chest is repainted from its original by tools/chest.mjs.
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was unwrapped again.
 Tests go through quiet.mjs: a 4K window beside the desktop that never covers the screen or takes the keyboard.
 Append `look` for fixed review cameras (`only=mass,five,moves,pace,country,loot,ring,lake,snow`).
+The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move of the web lab in a real battle. `engine.exe --path out -- lab` opens it, and so does a copy of the launcher named 测试地图. It is not in the menu.
+tools/lab.mjs rebuilds its catalogue from the web data. Whatever is not ported stays listed as `missing`. `qa <dir> lab [acts] [page=human,tide]` photographs it.
 Append `ui` for a tour of every menu and panel (`only=menu,city,hero,siege`), and `wide` for a 4096 by 2160 window.
 The interface is drawn in `client/ui` (palette, frames, icons, seats) and follows the web client. glyphs.mjs exports its line icons.
 Buildings come finished from the web game through works.mjs: levels, added sections, moving parts and baked shade.

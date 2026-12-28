@@ -1,0 +1,54 @@
+# A tour through the laboratory. "all" shows every model that has been brought over, "acts" the moves of the page's names.
+extends Node
+var game
+var folder:String
+var failures:=0
+
+func wait(seconds:float)->void:
+ await get_tree().create_timer(seconds).timeout
+
+func shot(id:String)->void:
+ await RenderingServer.frame_post_draw
+ get_viewport().get_texture().get_image().save_jpg(folder.path_join(id+".jpg"),.9)
+
+func settled()->void:
+ await get_tree().process_frame
+ while game.lab.busy or game.mode!="battle":await get_tree().process_frame
+
+func run(host,path:String)->void:
+ game=host
+ folder=path
+ var args:=OS.get_cmdline_user_args()
+ var pages:=[]
+ for a in args:
+  if a.begins_with("page="):pages=Array(a.trim_prefix("page=").split(","))
+ while game.lab==null or game.mode!="battle":await get_tree().process_frame
+ var lab=game.lab
+ var began:=Time.get_ticks_msec()
+ var n:=0
+ for p in lab.book.size():
+  if not pages.is_empty() and lab.book[p].id not in pages:continue
+  for g in lab.book[p].groups.size():
+   for i in lab.book[p].groups[g].items.size():
+    var d:Dictionary=lab.book[p].groups[g].items[i]
+    if d.has("missing"):continue
+    if args.has("brief") and (g>0 or i>1):continue
+    lab.choose(p,g,i)
+    await settled()
+    n+=1
+    var id:String="%s-%d-%d"%[lab.book[p].id,g,i]
+    await wait(.5)
+    await shot(id)
+    if not args.has("acts") or not d.has("unit"):continue
+    var plays:=[["do:walk",1.6],["do:attack",2.2],["do:die",2.6]]
+    for m in d.get("moves",[]).size():
+     if not d.moves[m].has("missing") and not lab.is_passive(d.moves[m]):plays.append(["move%d"%m,2.3])
+    for a in plays:
+     lab.act(a[0])
+     await settled()
+     lab.look()
+     await wait(a[1])
+     await shot(id+"-"+a[0].replace("do:",""))
+ print("MEASURE lab exhibits=",n," seconds=",(Time.get_ticks_msec()-began)*.001)
+ print("LAB failures=",failures)
+ game.shutdown(1 if failures else 0)

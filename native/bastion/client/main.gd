@@ -4,7 +4,7 @@ const Prefs=preload("res://ui/prefs.gd")
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
- live_qa=args.has("thread") or args.has("campaign") or args.has("lineup") or args.has("company") or args.has("ui")
+ live_qa=args.has("thread") or args.has("campaign") or args.has("lineup") or args.has("company") or args.has("ui") or args.has("lab")
  if qa:slot=args[1].path_join("qa-save.v9")
 
  Prefs.open(self,args[1].path_join("qa-prefs.json") if qa else "user://prefs.json")
@@ -25,7 +25,8 @@ func _ready()->void:
  Prefs.apply_all()
  controls.game=self
  controls.ui=hud
- if not qa:controls.action("new")
+ if args.has("lab"):open_lab()
+ elif not qa:controls.action("new")
  get_tree().auto_accept_quit=false
  get_window().close_requested.connect(close)
  get_window().min_size=Vector2i(960,540)
@@ -50,6 +51,7 @@ func _ready()->void:
   if args.has("campaign"):script_path="res://qa/campaign.gd"
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
+  if args.has("lab"):script_path="res://lab/qa.gd"
   # Whoever sits at the desk keeps typing in their own window.
   # A test never covers the screen or takes the keyboard. It is drawn beside the desktop at full size.
   var pane:=get_window()
@@ -87,6 +89,9 @@ func load_catalog()->bool:
  return true
 
 func close()->void:
+ if lab:
+  shutdown(0)
+  return
  if mode=="battle" and not dialog and not qa:
   controls.action("menu")
   return
@@ -186,6 +191,21 @@ func open_game(id:String)->void:
   world.focus=Vector2(.5,0. if heavy else 1.85)
  enter()
 
+# The model laboratory replaces the menu and the battle panels. It starts with `-- lab`.
+var lab
+func open_lab()->void:
+ lab=preload("res://lab/lab.gd").new()
+ hud.get_parent().add_child(lab)
+ lab.setup(self)
+ hud.hide()
+ mode="loading"
+ await get_tree().process_frame
+ world=World.new()
+ add_child(world)
+ world.prepare(folder,sim,catalog)
+ adopt({"preset":"core:standard","options":{}})
+ lab.choose(0)
+
 func enter()->void:
  mode="battle"
  dialog=false
@@ -221,7 +241,7 @@ func enter()->void:
  paused=s.clock.paused
  # Synchronous fixtures withhold clock permits, then manually advance exact step counts.
  if qa and not live_qa:paused=true
- elif not paused and (qa or (s.step==0 and (s.trial or s.war.mode>0))):set_pause(true)
+ elif not lab and not paused and (qa or (s.step==0 and (s.trial or s.war.mode>0))):set_pause(true)
  selection_tab()
  Prefs.apply("salvage")
  Engine.max_fps=0
@@ -335,13 +355,13 @@ func _process(delta:float)->void:
  var dt:float=pace((now-stamp)/1000000.)
  stamp=now
  if not dialog:
-  steer(delta)
+  if not lab:steer(delta)
   if world.glide(delta):controls.aim()
  if threaded:tick(dt)
  elif not dialog:
   if not paused:tick(dt)
   else:world.animate(0.)
- if mode=="battle":controls.watch()
+ if mode=="battle" and not lab:controls.watch()
 
 # Held keys and the edges of the window move the camera. Whoever does so by hand ends a follow.
 const EDGE=6.7
@@ -380,4 +400,6 @@ func _notification(what:int)->void:
    blurred=false
 
 func _input(event:InputEvent)->void:
- if mode!="loading" and is_node_ready():controls.process(event)
+ if lab:
+  if mode=="battle":lab.handle(event)
+ elif mode!="loading" and is_node_ready():controls.process(event)
