@@ -101,6 +101,20 @@ fn dive(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         s.jet(add(p, [wx * 5., 1., wz * 5.]), [wx, 1., wz], 15. + 9. * dice(i, 4), 3.4, ink, i, 0.2)
     }
 }
+/// A hair of light behind something that flies: `at` tells where it was, 0 now to 1 at the end of the hair.
+fn wake(s: &mut Storm, at: impl Fn(f32) -> P3, wide: f32, ink: Hue, power: f32) {
+    if power < 0.03 {
+        return;
+    }
+    for i in 0..=10 {
+        let d = i as f32 / 10.;
+        let p = at(d);
+        let run = less(at(d + 0.05), p);
+        let side = cross(run, less(s.eye, p));
+        let k = wide * (1. - d) / dot(side, side).sqrt().max(1e-4);
+        s.point(i == 0, p, mul(side, k), ink, power * (1. - d).powi(2))
+    }
+}
 fn verdict(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
     let t = b.t;
     let w = &b.rules.verdict;
@@ -110,11 +124,19 @@ fn verdict(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         let fed = way(t, 0.35, 1.5);
         for (k, name) in TIPS.iter().enumerate() {
             let p = b.on(name);
-            s.glow(p, 2.4, STARLIGHT, 0.8 * (1. - fed) + 0.2);
-            for i in 0..7 {
-                let v = (s.time * 1.5 + i as f32 / 7. + k as f32 * 0.13) % 1.;
-                let q = add(part(p, h, v), [0., 2.4 * (std::f32::consts::PI * v).sin(), 0.]);
-                s.glow(q, 0.5 + 0.7 * v, STARLIGHT, 1.7 * fed)
+            s.crawl(p, 1.1, k as i32 * 31, 2, 0.8 * (1. - fed), STARLIGHT);
+            for i in 0..9 {
+                let j = i + k as i32 * 9;
+                let v = (s.time * 0.95 + i as f32 / 9. + k as f32 * 0.13) % 1.;
+                // Slow off the wing, fast into the hilt.
+                let u = v * v * (1.6 - 0.6 * v);
+                let bow = [dice(j, 51) - 0.5, 0.9 + dice(j, 52), dice(j, 53) - 0.5];
+                let at = |u: f32| add(part(p, h, u), mul(bow, 2.6 * (std::f32::consts::PI * u.clamp(0., 1.)).sin()));
+                let here = fed * (v * 8.).min(1.);
+                let size = 1.05 * here * (1. - 0.55 * u);
+                let next = at(u + 0.02);
+                s.put(Relic::Feather, at(u), less(next, at(u - 0.02)), v * 9. + j as f32, size, size, 1.2 + 1.6 * u);
+                wake(s, |d| at((u - 0.2 * d).max(0.)), 0.07, STARLIGHT, 0.9 * here)
             }
         }
     }
@@ -135,7 +157,8 @@ fn verdict(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
     let spin = b.st.yaw + std::f32::consts::FRAC_PI_2;
     s.put(Relic::Sword, tip(long * 0.42), mul(dir, -1.), spin, long, 0.6 * long * (1. - broken), heat);
     if t < 1.5 {
-        s.glow(tip(long), 4., STARLIGHT, 1.3)
+        s.crawl(tip(long), 1.8, 7, 3, 1., STARLIGHT);
+        s.arc(h, tip(long), 5, 1.6, 0.9, STARLIGHT, 1.)
     }
     for (i, d) in [0.96, 0.86, 0.76, 0.66, 0.56].into_iter().enumerate() {
         trail(s, b, PALM + 2 + i, tip(long * d), 3.4 * d, if t > 1.99 && t < 2.2 { 1. } else { 0. }, 0.13)
@@ -174,10 +197,14 @@ fn drawn_in(s: &mut Storm, p: P3, u: f32) {
         let (d, c) = (i as f32 * 2.4 + v * 1.7).sin_cos();
         let (up, flat) = (1.5 * dice(i, 2) - 0.35).sin_cos();
         let at = |r: f32| add(p, [c * flat * r, up * r * 0.8, d * flat * r]);
-        s.glow(at(far), 0.55 + 0.5 * v, STARLIGHT, 1.9 * v * u);
-        if i % 3 == 0 {
-            s.beam(at(far + 1. + 5. * v), at(far), 0.4, STARLIGHT, i as f32, 1. - 0.75 * v * u)
-        }
+        s.glint(at(far), 0.7 + 0.8 * dice(i, 3), STARLIGHT, 1.3 * v * u);
+        // It falls in along a curve and draws a hair of light behind it.
+        let way = |d: f32| {
+            let r = far + (1.5 + 6. * v) * d;
+            let (d, c) = (i as f32 * 2.4 + v * 1.7 - 0.05 * (r - far)).sin_cos();
+            add(p, [c * flat * r, up * r * 0.8, d * flat * r])
+        };
+        wake(s, way, 0.05 + 0.06 * dice(i, 4), STARLIGHT, v * u)
     }
 }
 fn finish(s: &mut Storm, b: &Wearer, felt: &mut Felt) {

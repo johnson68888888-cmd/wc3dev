@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
+#include "res://fire/tongue.gdshaderinc"
 uniform float clock;
 varying vec2 at;
 varying flat vec3 tint;
@@ -23,6 +24,10 @@ void vertex(){
  float x=VERTEX.x+.5,y=VERTEX.y+.5;
  at=vec2((float(own&63)+y)/float((own>>6)&127),x);
  VERTEX=(VIEW_MATRIX*vec4(mix(mix(a,b,x),mix(c,d,x),y),1.)).xyz;
+}
+// The colours of burning by heat: a dark red edge, orange, a yellow heart. Never white, never pink.
+vec3 burning(float k){
+ return mix(mix(vec3(.2,.02,.002),vec3(1.25,.27,.014),smoothstep(.02,.5,k)),vec3(2.4,1.15,.24),smoothstep(.75,1.35,k));
 }
 // A wet thread with light running along it, and from 5 on the twelve bands of the net round a victim.
 vec4 silk(float f,float v){
@@ -58,7 +63,15 @@ void fragment(){
  float n=surge(q),m=swell(q*2.1);
  vec3 c;
  float a;
- if(kind==0){
+ // Fire alone has the colours of fire. Blood, venom, frost and soul breath keep their own.
+ float of_red=tint.g/max(tint.r,.01);
+ float flaming=ebb(.6,.25,tint.b/max(tint.r,.01))*smoothstep(.07,.14,of_red)*ebb(.9,.7,of_red);
+ float strong=clamp(tint.r,.35,1.25);
+ if(kind==1&&flaming>.5){
+  vec3 t=tongue(vec4((v*2.-1.)*1.2+seed*5.1,s*2.1-clock*3.6-seed,s,v*2.-1.),u,strong*smoothstep(0.,.12,u)*ebb(1.,.6,u));
+  c=burning(t.x)*t.y*(1.-.7*t.z);
+  a=min(t.y*.62,1.);
+ }else if(kind==0){
   // Streaks run along the swing, the tail tears apart, the outer edge is hottest.
   float left=1.-s;
   float torn=smoothstep(0.,.55,left*1.3-.3+n*.62-u*1.1);
@@ -93,6 +106,7 @@ void fragment(){
   float heart=smoothstep(.95,1.6,jet);
   vec3 skin=mix(tint,tint*tint*.62,fiery*.72*(1.-.6*heart));
   c=skin*sheath*sheath*.95+mix(tint,vec3(1.),mix(.38,.12,fiery))*heart*sheath*mix(1.05,.8,fiery);
+  if(flaming>.5)c=burning(jet*.95-.1)*sheath*strong;
   a=sheath*.62;
  }
  ALBEDO=c;

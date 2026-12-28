@@ -74,7 +74,7 @@ func draw(b,host,now:float,back:float)->void:
    var face:=facing(buf,i,d)
    var ahead:=Vector3(sin(face),0.,cos(face))
    var way:=Vector3(buf[i+13],0.,buf[i+14])*-20.
-   var seed:=k*131+i
+   var seed:int=k*131+i
    host.aim(p,seed)
    match int(kinds[k][0]):
     MOLTEN:molten(b,host,p,ahead,way,buf[i+5]*d.height,there,seed,now)

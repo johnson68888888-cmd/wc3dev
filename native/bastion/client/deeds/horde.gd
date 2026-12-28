@@ -50,7 +50,9 @@ func build()->void:
   var m:=ink(CARD,CARDS[i])
   m.set_shader_parameter("kind",i)
   layer(QuadMesh.new(),m)
- layer(QuadMesh.new(),ink(preload("res://deeds/horde_sheet.gdshader"),6))
+ var torn_:=ink(preload("res://deeds/horde_sheet.gdshader"),6)
+ torn_.set_shader_parameter("fibre",preload("res://fire/hearth.gd").weave())
+ layer(QuadMesh.new(),torn_)
  stamps=ink(preload("res://deeds/horde_stamp.gdshader"),5)
  stamps.set_shader_parameter("shapes",world.tex("stamps"))
  var cloth:=PlaneMesh.new()
@@ -93,6 +95,7 @@ func envision()->void:
   var m:=ink(row[0],row[2])
   if row[0]==SKY or row[0]==FLOOR:m.set_shader_parameter("kind",row[1])
   if row[0]==FLOOR:floors.append(m)
+  if i==4:m.set_shader_parameter("fibre",preload("res://fire/hearth.gd").weave())
   if i in GROUNDED:floors.append(m)
   if i==BLOOD or i==BLOOD+1:
    m.set_shader_parameter("deep",Vector3(.022,.001,.0015))

@@ -156,7 +156,12 @@ void fragment(){
  ALBEDO=p;
  ROUGHNESS=.69;
  METALLIC=.13;
- EMISSION=p*(single?.12:0.)+vec3(.13,.028,.014)*hit;
+ EMISSION=p*(single?.12:0.);
+ if(hit>0.){
+  // A blow runs along the edges of the body. It never paints the whole of it.
+  float bend=1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
+  EMISSION+=vec3(.95,.2,.07)*hit*(bend*bend*bend*.8+.012);
+ }
  if(finished){
   vec3 surface=texture(surface_map,UV).rgb;
   ROUGHNESS=clamp(surface.g*finish.x*(1.-finish.y*smoothstep(.12,.9,surface.b)),finish.z,1.);
