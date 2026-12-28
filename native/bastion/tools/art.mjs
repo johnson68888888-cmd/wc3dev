@@ -150,20 +150,6 @@ for (const atlas of ['combat', 'calamity', 'casts'])
     ],
     { windowsHide: true },
   );
-for (const key of [...rows('buildings').map((site) => site.art), 'house2', 'catapult2']) {
-  const m = await getModel(`buildings/${key}`);
-  emit(key, m.parts[0], null, 0);
-  const level = read(`${src}buildings/${key}.lod`);
-  emit(
-    `${key}-far`,
-    m.parts[0],
-    Buffer.concat([level.subarray(0, 4), level.subarray(12, 12 + level.readUInt32LE(4))]),
-    0,
-  );
-  texture(`buildings/${key}/BaseColor-0.webp`, key, 2048);
-  for (const suffix of ['Normal-2', 'MetallicRoughness-1'])
-    copy(`art/buildings/${key}/${suffix}.webp`, `${dst + key + suffix}.webp`);
-}
 write(`${dst}geometry.json`, JSON.stringify(geom));
 for (const name of [
   'portraits-units',

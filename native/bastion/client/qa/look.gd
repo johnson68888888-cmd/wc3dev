@@ -135,6 +135,85 @@ func loot()->void:
  await view("loot",Vector2(p[0],p[1]),9.)
  await leave()
 
+# Every building of the city on open ground: finished, half built, and at its highest level.
+func town()->void:
+ action("new")
+ await frames()
+ action("plot0")
+ await frames()
+ if game.hud.fog_enabled:action("fog_1")
+ await frames()
+ action("found")
+ if not await enter("town"):return
+ await step(8)
+ var home:Array=game.s.home
+ var data:Dictionary=JSON.parse_string(game.sim.snapshot())
+ for tour in 3:
+  var fixture:=data.duplicate(true)
+  var s:Dictionary=fixture.state
+  s.units=s.units.filter(func(u):return u.seat==game.s.seat)
+  s.waves[0].next=80000
+  for c in s.camps:c.left=0
+  s.wilderness=[]
+  for tree in s.trees:
+   if Vector2(tree.p[0]-home[0],tree.p[1]-home[1]).length()<40.:tree.stock=0
+  var owner:Dictionary=s.seats[int(game.s.seat)]
+  if tour==2:for i in 7:owner.tech.levels[12+i]=[2,1,2,2,2,1,1][i]
+  var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()
+  var x:=-15.
+  var z:=-24.
+  var list:=[]
+  for k in w.rules.buildings.size():
+   if k==w.Ids.site("cc"):continue
+   var d:Dictionary=w.rules.buildings[k]
+   if x+d.width>16.:
+    x=-15.
+    z+=6.5
+   var b:=stock.duplicate(true)
+   b.k=k if not stock.k is String else d.uid
+   s.next_id+=1
+   b.id=s.next_id
+   b.p=[floorf(home[0]+x)+fmod(d.width,2.)*.5+floorf(d.width*.5),floorf(home[1]+z)+fmod(d.depth,2.)*.5]
+   b.hp=d.hp*(.45 if tour==1 else 1.)
+   b.left=int(d.seconds*20*.5) if tour==1 else 0
+   b.duration=int(d.seconds*20) if tour==1 else 0
+   b.crew=[]
+   list.append(b)
+   x+=d.width+1.5
+  if tour==0:
+   var line:=[]
+   for i in 9:line.append(Vector2(-4+i,6))
+   for i in 4:line.append_array([Vector2(-4,7+i),Vector2(0,7+i)])
+   for i in line.size():
+    var b:=stock.duplicate(true)
+    b.k=w.Ids.site("swall" if i<9 else "wall") if not stock.k is String else ("core:swall" if i<9 else "core:wall")
+    s.next_id+=1
+    b.id=s.next_id
+    b.p=[floorf(home[0])+line[i].x+.5,floorf(home[1])+line[i].y+.5]
+    b.hp=(900. if i<9 else 250.)*[1.,.6,.3][i%3]
+    b.crew=[]
+    list.append(b)
+  s.sites.append_array(list)
+  var exp:=RegEx.new()
+  exp.compile("\\.0(?=[,}\\]])")
+  if not game.sim.restore(exp.sub(JSON.stringify(fixture,"",false,true),"",true)):
+   check(false,"fixture %d"%tour)
+   continue
+  game.enter()
+  game.paused=true
+  if not game.hud.visible==false:key(KEY_F10)
+  await step(1)
+  await get_tree().create_timer(1.2).timeout
+  var c:=Vector2(home[0],home[1])
+  await view("town%d-wide"%tour,c+Vector2(0,-14.),40.)
+  await view("town%d-keep"%tour,c+Vector2(0,1.),17.)
+  if tour==0:await view("town-curtain",c+Vector2(0,8.),12.)
+  for b in game.s.sites if not picks.has("brief") else []:
+   if int(b.id)<int(list[0].id):continue
+   var d:Dictionary=w.rules.buildings[b.k]
+   await view("town%d-%s"%[tour,d.model],Vector2(b.x,b.z-.3),7.+d.width)
+ await leave()
+
 func land(map:int,id:String,sky:=0)->void:
  action("new")
  await frames()
@@ -230,6 +309,7 @@ func run(host,path:String)->void:
  if picks.has("sound"):await sounds()
  if picks.has("country"):await country()
  if picks.has("loot"):await loot()
+ if picks.has("town"):await town()
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)
  if wants("snow"):await land(3,"snow",2)

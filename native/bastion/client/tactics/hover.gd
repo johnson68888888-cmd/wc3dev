@@ -51,7 +51,7 @@ func site_at(p:Vector2)->Dictionary:
  for b in game.s.sites:
   var d:Dictionary=ui.plan_for(b.k,b.tier)
   var foot:Vector2=ui.dims(d,b.vertical)
-  var box:=AABB(Vector3(b.x-foot.x*.5,b.y-.1,b.z-foot.y*.5),Vector3(foot.x,.1+d.height*(.19+.81*b.progress),foot.y))
+  var box:=AABB(Vector3(b.x-foot.x*.5,b.y-.1,b.z-foot.y*.5),Vector3(foot.x,.1+d.height,foot.y))
   var point=box.intersects_ray(eye,ray)
   if point!=null and eye.distance_squared_to(point)<best:
    best=eye.distance_squared_to(point)

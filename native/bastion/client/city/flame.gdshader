@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode blend_premul_alpha, unshaded, skip_vertex_transform, cull_disabled, depth_draw_never, shadows_disabled;
 #include "res://hero/grain.gdshaderinc"
 uniform float clock;
+uniform float mounted=0.;
 varying vec4 fire;
 varying flat float lot;
 void vertex() {
@@ -15,9 +16,9 @@ void vertex() {
  if(other>.5)q.x=-q.x;
  vec3 right=INV_VIEW_MATRIX[0].xyz;
  // Only loose ground fire is scattered. Fixtures such as bowls and roofs stay on their anchor.
- float loose=step(fire.x,1.05);
+ float loose=step(fire.x,1.05)*(1.-mounted);
  p.xz+=(vec2(lot,other)-.5)*.86*loose;
- p+=right*(q.x*fire.y*mix(.72,1.12,other)+q.y*q.y*(.23*sin(clock*.9+fire.z)+.26*(lot-.5)));
+ p+=right*(q.x*fire.y*mix(.72,1.12,other)+q.y*q.y*mix(1.,.3*fire.x,mounted)*(.23*sin(clock*.9+fire.z)+.26*(lot-.5)));
  p.y+=q.y*fire.x*1.84*grow-.055;
  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(p,1.);
 }

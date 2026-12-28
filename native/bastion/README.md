@@ -15,6 +15,7 @@ node "$lab/web-build.mjs"
 node "$lab/exclusive.mjs" node "$lab/web.mjs" surface
 node native/bastion/tools/atlas.mjs
 node native/bastion/tools/art.mjs
+node "$lab/exclusive.mjs" node native/bastion/tools/works.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
 cargo test --release --locked --manifest-path native/bastion/Cargo.toml
 ./native/bastion/tools/portable.ps1
@@ -31,6 +32,8 @@ Tests go through quiet.mjs: a 4K window beside the desktop that never covers the
 Append `look` for fixed review cameras (`only=mass,five,moves,pace,country,loot,ring,lake,snow`).
 Append `ui` for a tour of every menu and panel (`only=menu,city,hero,siege`), and `wide` for a 4096 by 2160 window.
 The interface is drawn in `client/ui` (palette, frames, icons, seats) and follows the web client. glyphs.mjs exports its line icons.
+Buildings come finished from the web game through works.mjs: levels, added sections, moving parts and baked shade.
+`client/city/works.gd` draws them, `spirit.gd` their light, smoke, dust and sparks. `look only=town` lays out all of them.
 Use atlas.mjs only to rebake the shared terrain and ground.mjs for its materials, paths and meadows. Run art.mjs for changes to meshes, animations or sounds.
 The native client reads its own data/core/*.jsonl on launch. Packaging only stages those tables and the baked assets.
 Rebuild the portable client after a code change.

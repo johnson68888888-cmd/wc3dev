@@ -124,7 +124,7 @@ func exercise()->void:
  var w=game.world
  var b:Dictionary=game.selected()
  check(game.s.contracts.list.size()==16,"pact titles")
- var beam=w.halls.alive[w.sites[b.id]].beam
+ var beam=w.halls.alive[w.works.sites[b.id].node].beam
  var y:float=beam.position.y
  await play(38)
  check(beam.visible and absf(beam.position.y-y)>.02,"rising temple")

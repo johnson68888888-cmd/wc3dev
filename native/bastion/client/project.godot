@@ -17,6 +17,15 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=0
+[shader_globals]
+dusk={
+"type": "float",
+"value": 0.0
+}
+gale={
+"type": "vec3",
+"value": Vector3(0.8, 0.6, 0.7)
+}
 [rendering]
 renderer/rendering_method="forward_plus"
 textures/default_filters/anisotropic_filtering_level=4

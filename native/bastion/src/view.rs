@@ -165,6 +165,25 @@ impl View {
     }
 }
 impl Sim {
+    /// The way an engine last shot and the step it did. Engines turn towards it.
+    fn aimed(&self, b: &Site) -> Option<(f32, f32, u32)> {
+        if !matches!(b.k, Building::BALLISTA | Building::CATAPULT | Building::DOCK) {
+            return None;
+        }
+        let shot = self.s.shots.iter().filter(|m| m.src == b.p).max_by_key(|m| m.fired)?;
+        Some((shot.dst.0 - b.p.0, shot.dst.1 - b.p.1, shot.fired))
+    }
+    /// A gate raises its bars for its own people.
+    fn ajar(&self, b: &Site) -> bool {
+        let mut near = false;
+        if b.k == Building::GATE && b.ready() {
+            self.near.visit(b.p, 3., |k| {
+                near = self.s.units.get(k).is_some_and(|u| u.alive() && self.s.teams.friendly(b.seat, u.seat));
+                !near
+            });
+        }
+        near
+    }
     pub fn summary(&self, r: &Rules) -> String {
         let mut text = String::new();
         self.summary_into(r, &mut vec![], &mut text);
@@ -184,7 +203,7 @@ impl Sim {
                 json!({"id":b.id,"seat":b.seat,"own":b.seat==s.acting,"ally":s.friendly(b.seat),"hostile":s.enemy(b.seat),"k":b.k,"x":b.p.0,"z":b.p.1,"y":self.height(b.p),"hp":b.hp,"progress":progress,
    "tier":s.seats[b.seat].tech.level(b.k)+usize::from(b.deep),"max":b.max_hp(r,&s.seats[b.seat].tech),"seats":s.seats[b.seat].tech.seats(r,b.k),"crew":crew,
    "burning":s.land.flame.contains_key(&b.p.cell()),"winter":b.winter.saturating_sub(s.step),"vertical":b.vertical,"busy":s.seats[b.seat].tech.busy(b.id),
-   "queue":b.queue,"train":train,"repair":b.repair,"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
+   "queue":b.queue,"train":train,"repair":b.repair,"aim":self.aimed(b),"open":self.ajar(b),"cool":b.cool.saturating_sub(s.step),"rally":b.rally,"trees":b.trees.len(),"fresh":b.hit>0&&s.step-b.hit<5*HZ})
             })
             .collect();
         roster.clear();

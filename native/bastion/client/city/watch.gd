@@ -67,6 +67,8 @@ func update(state:Dictionary)->void:
  for j in range(n,lamps.size()):lamps[j].hide()
 
 func animate(t:float)->void:
+ var blow:=Vector2.from_angle(.9+.45*sin(t*.03))
+ RenderingServer.global_shader_parameter_set("gale",Vector3(blow.x,blow.y,.68+.26*sin(t*.048)+.19*sin(t*.135)))
  if marks.visible:ink.set_shader_parameter("clock",t*.05)
 
 # The sun crosses the sky between dawn and dusk, a little every frame. A drill without waves keeps a clear forenoon.
@@ -78,5 +80,6 @@ func shine(back:float)->void:
  hour=day
  amount=level
  if turned:dome_hour=day
+ RenderingServer.global_shader_parameter_set("dusk",level)
  world.field.light(day,level,turned)
  world.field.env.glow_intensity=lerpf(.5,.62,level)

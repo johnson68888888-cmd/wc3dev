@@ -171,7 +171,7 @@ func towns(chosen:PackedInt32Array)->void:
   var hurt:bool=b.hp<b.max and (b.fresh or not up or b.repair)
   if marked or hurt:
    var w:float=minf(3.,.8+d.width*.45)
-   var top:float=d.height*(.19+.81*b.progress)+(.6 if up else .5)
+   var top:float=d.height+.6
    var at:=Vector3(b.x,b.y,b.z)
    row(life,at,[clampf(b.hp/b.max,0.,1.),w,0.,top])
    var work:float=-1. if up else b.progress

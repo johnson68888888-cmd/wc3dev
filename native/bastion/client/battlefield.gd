@@ -8,6 +8,7 @@ var visual:=Visual.new()
 var loot:=preload("res://gear/trophies.gd").new()
 var curses
 var halls:=preload("res://frontier/workshop.gd").new()
+var works:=preload("res://city/works.gd").new()
 var watch:=preload("res://city/watch.gd").new()
 var current:Dictionary
 const CombatAudio=preload("res://hero/audio.gd")
@@ -28,12 +29,9 @@ var pitch:=.85
 var bearing:=0.
 var tilt:=0.
 var world_h:PackedFloat32Array
-var sites:={}
-var blueprints:={}
 var fx:=[]
 var banners:MultiMeshInstance3D
 var previous_detail:=-1
-var far_halls:=false
 var gathered:=Vector3(INF,INF,0.)
 var minimap:=ImageTexture.new()
 var sound:={}
@@ -65,6 +63,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  scape.prepare(self)
  add_child(visual)
  visual.prepare(self)
+ add_child(works)
+ works.prepare(self)
  add_child(watch)
  watch.prepare(self)
  add_child(loot)
@@ -284,6 +284,7 @@ func animate(back:float)->void:
  if curses:curses.present(current,back)
  field.flow(self,maxf(0.,current.step-back)*.05)
  halls.animate(maxf(0.,current.step-back)*.05)
+ works.animate(maxf(0.,current.step-back)*.05,get_process_delta_time())
  watch.animate(current.step-back)
  loot.animate(current.step-back)
  visual.present(current,back)
@@ -294,6 +295,7 @@ func animate(back:float)->void:
  watch.shine(back)
 
 func load_land(meta)->void:
+ works.clear()
  var tag:int=-1 if meta==null else int(meta.key)*8+int(meta.sky)*2+int(meta.fog)
  if tag==active_land:
   reset_trees()
@@ -342,52 +344,11 @@ func tiny_map()->void:
  if minimap.get_width()!=span:minimap.set_image(img)
  else:minimap.update(img)
 
-func plan(k:int,tier:=0)->Array:
+# Both detail levels and the finish of a building as it is laid out.
+func plan(k:int)->Array:
  var d:Dictionary=rules.buildings[k]
- var key:String=d.key
- if tier>0 and k in [Ids.site("house"),Ids.site("catapult")]:key+="2"
- var cached:String=d.uid+"|"+key
- if blueprints.has(cached):return blueprints[cached]
- var mat:=StandardMaterial3D.new()
- mat.albedo_texture=mod_image(self,d.texture) if d.has("texture") else picture(key)
- mat.roughness_texture=tex(key+"MetallicRoughness-1")
- mat.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
- mat.metallic_texture=mat.roughness_texture
- mat.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE
- mat.metallic=.75
- mat.normal_enabled=true
- mat.normal_texture=tex(key+"Normal-2")
- var ratio:float=d.height/meshes[key].max[1] if d.key==key else 1.
- var pair:=[mesh_for(key),mesh_for(key+"-far"),mat,ratio]
- blueprints[cached]=pair
- return pair
-
-func buildings(list:Array)->void:
- far_halls=zoom>PLAIN
- var live:={}
- for b in list:
-  var v:=plan(b.k,b.tier)
-  if not sites.has(b.id):
-   var node:=MeshInstance3D.new()
-   add_child(node)
-   sites[b.id]=node
-  live[b.id]=true
-  var place:MeshInstance3D=sites[b.id]
-  place.mesh=v[int(zoom>PLAIN)]
-  if int(b.k) in Ids.halls:halls.attach(place,v[2],b)
-  else:
-   halls.release(place)
-   place.material_override=v[2]
-  place.position=Vector3(b.x,b.y,b.z)
-  var height:=1.
-  if b.tier and b.k==Ids.site("tower"):height=rules.designs[b.k][b.tier-1].height/rules.buildings[b.k].height
-  place.rotation.y=PI*.5 if b.vertical else 0.
-  place.scale=Vector3(1.,height*(.19+.81*b.progress),1.)*v[3]
- for id in sites.keys():
-  if not live.has(id):
-   halls.release(sites[id])
-   sites[id].queue_free()
-   sites.erase(id)
+ var part:Dictionary=works.forms.form("ballistaFull" if d.model=="ballista" else d.model,works.source_of(k))[0]
+ return [part.near,part.far,part.skin,1.]
 
 func silence()->void:
  voices.stop()

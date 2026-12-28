@@ -26,16 +26,16 @@ func thread(place:MeshInstance3D)->MeshInstance3D:
  place.add_child(beam)
  return beam
 
-func attach(place:MeshInstance3D,base:StandardMaterial3D,b:Dictionary)->void:
+func attach(place:MeshInstance3D,base:ShaderMaterial,b:Dictionary)->void:
  var shrine:bool=b.k==Ids.site("lordAltar")
  if alive.has(place) and alive[place].shrine!=shrine:release(place)
  if not alive.has(place):
   var ink:=ShaderMaterial.new()
   ink.shader=HALL
   ink.set_shader_parameter("shrine",shrine)
-  ink.set_shader_parameter("paint",base.albedo_texture)
-  ink.set_shader_parameter("relief",base.normal_texture)
-  ink.set_shader_parameter("orm",base.roughness_texture)
+  ink.set_shader_parameter("paint",base.get_shader_parameter("paint"))
+  ink.set_shader_parameter("relief",base.get_shader_parameter("relief"))
+  ink.set_shader_parameter("orm",base.get_shader_parameter("orm"))
   place.material_override=ink
   alive[place]={"shrine":shrine,"ink":ink,"beam":thread(place) if shrine else null}
  var h:Dictionary=alive[place]

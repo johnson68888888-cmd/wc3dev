@@ -297,7 +297,7 @@ func refresh(force:=false,packet:=false)->void:
    if not dialog or hud.sheet!="":hud.sheet=""
    dialog=true
    hud.honour(s)
-  world.buildings(s.sites)
+  world.works.update(s.sites)
   if hud.placing>=0:controls.aim()
   hud.follow_lord()
   world.troops()
