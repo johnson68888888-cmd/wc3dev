@@ -13,7 +13,7 @@ const PALE: Hue = [0.2, 0.17, 0.2];
 const UP: P3 = [0., 1., 0.];
 
 /// The path of the axe head, red as forge scale: it is there for the blow and gone with it.
-fn sweep(b: &Body, k: &mut Kit, from: f32, to: f32, at: f32, wide: f32) {
+pub fn sweep(b: &Body, k: &mut Kit, from: f32, to: f32, at: f32, wide: f32) {
     let u = (b.s - at) / 0.2;
     if !(-0.6..1.).contains(&u) {
         return;

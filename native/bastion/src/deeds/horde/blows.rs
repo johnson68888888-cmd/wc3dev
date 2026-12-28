@@ -4,6 +4,7 @@ use super::*;
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Debug)]
 pub enum Left {
     Pool,
+    Fire,
     Wisp,
 }
 /// A blast still to come. The last tick of a pool stands for the whole of it in the picture.
@@ -65,7 +66,7 @@ impl Sim {
         let mut hit = self.foes_near(r, u.seat, p, e.r);
         hit.retain(|q| {
             let far = math::sqrt(q.p.dist2(p)) - (q.r - PLAIN).max(0.);
-            far <= e.r && ahead(q.p) && !self.near.cloaked.contains(&q.id)
+            far <= e.r && (e.inner == 0. || far > e.inner) && ahead(q.p) && !self.near.cloaked.contains(&q.id)
         });
         if e.single {
             hit.truncate(1)
@@ -101,7 +102,9 @@ impl Sim {
         for j in 0..self.s.sites.len() {
             let b = &self.s.sites[j];
             let q = b.edge(r, p);
-            if b.hp <= 0. || !self.s.teams.hostile(by.seat, b.seat) || q.dist2(p) > e.r * e.r || !ahead(q) {
+            let near = q.dist2(p);
+            let within = near <= e.r * e.r && (e.inner == 0. || near > e.inner * e.inner);
+            if b.hp <= 0. || !self.s.teams.hostile(by.seat, b.seat) || !within || !ahead(q) {
                 continue;
             }
             if e.once > 0 && !m.struck.insert((e.once, b.id)) {
@@ -147,7 +150,8 @@ impl Sim {
     }
     fn leave(&mut self, r: &Rules, by: Who, e: &Contact, p: P, yaw: f32) {
         let from = self.s.step;
-        let new = After { kind: Left::Pool, p, r: 0., amount: 0., from, at: from, by, spent: false, last: false };
+        let kind = if e.fire { Left::Fire } else { Left::Pool };
+        let new = After { kind, p, r: 0., amount: 0., from, at: from, by, spent: false, last: false };
         if e.pool > 0. {
             let w = &r.legion.ail.pool;
             for k in 1..=w.ticks {

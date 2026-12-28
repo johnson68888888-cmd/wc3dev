@@ -35,6 +35,8 @@ function bake(key, part, m, bones = {}) {
   geom[key].loose = true;
   if (names.length) Object.assign(geom[key], { sockets: names, anchors });
 }
+/** Weapons the model does not name itself (HOST_WEAPONS of the web's data/legion.ts). */
+const WEAPON = { C01: 'W04', F02: 'W03' };
 async function fighter(id, dst) {
   const m = await getModel(`legion/${id}`);
   const swing = m.animations.find((c) => c.name === 'Attack').clone();
@@ -45,14 +47,15 @@ async function fighter(id, dst) {
   skin(`legion/${id}`, key, dst);
   const mount = m.scene.userData.equipment;
   if (!mount) return;
-  const held = await getModel(`legion/${mount.id}`);
+  const weapon = mount.id ?? WEAPON[id];
+  const held = await getModel(`legion/${weapon}`);
   const grip = new T.Group();
   grip.position.fromArray(mount.offset);
   grip.scale.setScalar(mount.scale);
   grip.add(held.scene);
   m.scene.getObjectByName(mount.grip).add(grip);
   bake(`${key}-weapon0`, held.parts[0], m);
-  skin(`legion/${mount.id}`, `${key}-weapon0`, dst);
+  skin(`legion/${weapon}`, `${key}-weapon0`, dst);
 }
 /** Those of the crowd carry their burden in the mesh and play the common four clips. */
 async function crowd(dst) {
