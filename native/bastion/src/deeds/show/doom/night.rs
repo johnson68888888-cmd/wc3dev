@@ -25,7 +25,7 @@ enum Thing {
     Eye,
 }
 const THINGS: usize = 15;
-const ROOM: [usize; THINGS] = [34, 420, 900, 190, 64, 24, 16, 12, 14, 80, 6, 1, 1, 2, 4];
+const ROOM: [usize; THINGS] = [34, 420, 900, 190, 64, 24, 16, 12, 14, 160, 6, 1, 1, 2, 4];
 #[derive(Default)]
 pub struct Night {
     pub lists: [Vec<[f32; 16]>; THINGS],
@@ -393,7 +393,7 @@ impl Body<'_> {
         let (s, c) = self.yaw.sin_cos();
         let g = self.grown();
         let turn = |[f, y, r]: P3| [s * f - c * r, y, c * f + s * r];
-        let y = super::super::storm::unit(curve(i + 2)?);
+        let y = swing(row(0., i + 2)?, row(1., i + 2)?, u);
         let x = curve(i + 1)?;
         let x = super::super::storm::unit(less(x, mul(y, dot(x, y))));
         Some(Frame { p: add(self.p, turn(mul(curve(i)?, g))), axes: [turn(x), turn(y), turn(cross(x, y))] })
@@ -405,6 +405,16 @@ impl Body<'_> {
     fn long(&self) -> f32 {
         self.grown() * if self.of.form == crate::war::GOD { BRANDED[1] } else { 1. }
     }
+}
+/// Between two directions along the arc: a fast blade turns more than a quarter circle from one pose to the next.
+fn swing(a: P3, b: P3, u: f32) -> P3 {
+    let (a, b) = (super::super::storm::unit(a), super::super::storm::unit(b));
+    let angle = dot(a, b).clamp(-1., 1.).acos();
+    let whole = angle.sin();
+    if whole < 1e-3 {
+        return if u < 0.5 { a } else { b };
+    }
+    add(mul(a, ((1. - u) * angle).sin() / whole), mul(b, (u * angle).sin() / whole))
 }
 /// Too fast to be seen: between which seconds of a clip.
 fn unseen(act: Stunt, t: f32) -> bool {
@@ -422,7 +432,7 @@ fn cuts(act: Stunt, t: f32) -> bool {
 fn wake(s: &mut Storm, b: &Body) {
     let sun = b.of.form == crate::war::GOD;
     let lasts = if sun { 0.34 } else { 0.2 };
-    const STEPS: i32 = 40;
+    const STEPS: i32 = 80;
     let floor = s.floor(b.p[0], b.p[2]);
     let gap = lasts / STEPS as f32;
     let speed = mul(less([b.of.p.0, 0., b.of.p.1], [b.of.prev.0, 0., b.of.prev.1]), 1. / (DT * b.of.k));

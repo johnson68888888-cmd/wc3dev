@@ -85,9 +85,9 @@ vec3 dawn(vec3 own,vec3 c,float graze){
  vec3 eye=rest-vec3(1.36,12.52,sign(rest.z)*.235);
  float out_=eye.z*sign(rest.z);
  float eyes=ebb(1.15,.55,length(vec2(out_/.2,(eye.y-out_*.5)/.075)))*ebb(.5,.3,abs(eye.x));
- float dye=smoothstep(0.,.35,violet);
+ float lilac=smoothstep(0.,.35,violet);
  return mix(vec3(1.25,.34,.03),vec3(2.6,1.7,.7),min(glow*.35,1.))*stone*.05*glow+vec3(.34,.15,.05)*graze+own*vec3(.2,.15,.135)
-  +(soul_fire((1.-pow(graze,.333))*.55+climb*.6-.1)*heart*(dye*.85+.15)+vec3(2.6,1.9,3.2)*eyes*(dye*.8+.2))*(glow*.4+.45);
+  +(soul_fire((1.-pow(graze,.333))*.55+climb*.6-.1)*heart*(lilac*.85+.15)+vec3(2.6,1.9,3.2)*eyes*(lilac*.8+.2))*(glow*.4+.45);
 }
 // The widow: white silk that drinks blood from the hem upwards. Awake it breathes in her wings, and her eyes are slits.
 vec3 silk(inout vec3 own,float graze){
