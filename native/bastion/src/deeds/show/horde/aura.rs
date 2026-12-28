@@ -20,19 +20,19 @@ pub struct Mood {
     pub clip: usize,
     pub wound: f32,
 }
-struct Aura<'a> {
-    fig: &'a Figure<'a>,
-    m: &'a Mood,
-    h: f32,
-    forward: P3,
-    side: P3,
-    wind: P3,
-    alive: f32,
-    fury: f32,
+pub struct Aura<'a> {
+    pub fig: &'a Figure<'a>,
+    pub m: &'a Mood,
+    pub h: f32,
+    pub forward: P3,
+    pub side: P3,
+    pub wind: P3,
+    pub alive: f32,
+    pub fury: f32,
 }
 pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
-    if !matches!(id, "E02" | "E04" | "E06" | "C01" | "C02")
-        || !["Eye0", "Rivet0", "Dome"].iter().any(|name| fig.has(name))
+    if !matches!(id, "E02" | "E04" | "E06" | "C01" | "C02" | "F02" | "F04" | "F06" | "F08")
+        || !["Eye0", "Rivet0", "Dome", "Sun0", "Core", "Boil0"].iter().any(|name| fig.has(name))
     {
         return;
     }
@@ -41,7 +41,13 @@ pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
         return;
     }
     let (forward, side) = facing(yaw);
-    let hit = if id == "E06" { 0.383 } else { 0.46 };
+    let hit = match (id, m.clip) {
+        ("E06", _) => 0.383,
+        ("F04", 3) => 0.465,
+        ("F04", _) => 0.38,
+        ("F06", 3) => 0.4,
+        _ => 0.46,
+    };
     let fury = match m.clip {
         2 | 3 => bell(m.t, 0.05, hit - 0.1, hit + 0.02, hit + 0.34) * if m.clip == 3 { 1. } else { 0.62 },
         _ => 0.,
@@ -53,23 +59,27 @@ pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
         "E04" => a.hunter(k),
         "C01" => a.prelate(k),
         "C02" => a.brood(k),
+        "F02" => a.crown(k),
+        "F04" => a.weaver(k),
+        "F06" => a.dragon(k),
+        "F08" => a.jailer(k),
         _ => a.siren(k),
     }
 }
 impl Aura<'_> {
-    fn on(&self, name: &str, i: i32) -> P3 {
+    pub fn on(&self, name: &str, i: i32) -> P3 {
         self.fig.on(&format!("{name}{i}")).unwrap_or(self.fig.p)
     }
     /// A loop that runs a whole number of times in the clip, so that nothing pops where it closes.
-    fn phase(&self, life: f32, seed: f32) -> f32 {
+    pub fn phase(&self, life: f32, seed: f32) -> f32 {
         (self.m.t * (self.m.duration / life).round().max(1.) + noise(seed * 7.31 + 3.)).fract()
     }
-    fn flick(&self, seed: f32, n: f32) -> f32 {
+    pub fn flick(&self, seed: f32, n: f32) -> f32 {
         let (t, d) = (self.m.t * TAU, self.m.duration * n);
         0.72 + 0.28 * (t * (d / TAU).round() + seed * 2.4).sin() * (t * (d / 3.7).round() + seed).cos()
     }
     #[allow(clippy::too_many_arguments)]
-    fn flame(&self, k: &mut Kit, p: P3, r: f32, gain: f32, c: Hue, hot: Hue, seed: f32) {
+    pub fn flame(&self, k: &mut Kit, p: P3, r: f32, gain: f32, c: Hue, hot: Hue, seed: f32) {
         let g = gain * self.alive * self.flick(seed, 7.);
         k.spark(p, r * 1.9, 0.2 * g, c, 1.);
         k.spark(p, r * 0.62, 0.85 * g, c, 1.);
@@ -77,7 +87,16 @@ impl Aura<'_> {
     }
     /// Embers or wisps that leave a point and lean with the wind of the march: place, age, size and number of each.
     #[allow(clippy::too_many_arguments)]
-    fn rise(&self, k: &Kit, p: P3, n: i32, reach: f32, size: f32, life: f32, seed: f32) -> Vec<(P3, f32, f32, f32)> {
+    pub fn rise(
+        &self,
+        k: &Kit,
+        p: P3,
+        n: i32,
+        reach: f32,
+        size: f32,
+        life: f32,
+        seed: f32,
+    ) -> Vec<(P3, f32, f32, f32)> {
         let count = if k.solo { n } else { (n as f32 * 0.4).ceil() as i32 };
         let one = |i: i32| {
             let i = i as f32;
@@ -91,7 +110,7 @@ impl Aura<'_> {
         (0..count).map(one).collect()
     }
     /// A bead swells on the lip, then drops and rings the ground.
-    fn drip(&self, k: &mut Kit, p: P3, seed: f32, life: f32, size: f32, c: Hue) {
+    pub fn drip(&self, k: &mut Kit, p: P3, seed: f32, life: f32, size: f32, c: Hue) {
         const HANG: f32 = 0.44;
         let u = self.phase(life, seed);
         if u < HANG {
@@ -114,7 +133,7 @@ impl Aura<'_> {
         }
     }
     #[allow(clippy::too_many_arguments)]
-    fn lick(&self, k: &mut Kit, p: P3, n: i32, long: f32, wide: f32, life: f32, seed: f32, c: Hue, lean: P3) {
+    pub fn lick(&self, k: &mut Kit, p: P3, n: i32, long: f32, wide: f32, life: f32, seed: f32, c: Hue, lean: P3) {
         let count = if k.solo { n } else { (n as f32 * 0.4).ceil() as i32 };
         for i in 0..count {
             let i = i as f32;
@@ -125,7 +144,7 @@ impl Aura<'_> {
         }
     }
     /// Fire drawn back from an eye along the skull.
-    fn trail(&self, k: &mut Kit, p: P3, r: f32, c: Hue, gain: f32, seed: f32) {
+    pub fn trail(&self, k: &mut Kit, p: P3, r: f32, c: Hue, gain: f32, seed: f32) {
         let back = mul(self.forward, -1.);
         self.lick(k, p, 2, r * 7.5, r * 3.6, 0.7, seed * 3. + 40., ink(c, 0.85 * gain), mul(back, 1.5));
         let turns = self.m.t * (self.m.duration * 1.7).round();
@@ -219,7 +238,7 @@ impl Aura<'_> {
         }
     }
     /// Two strokes to a beat, `n` beats a second.
-    fn beat(&self, n: f32) -> f32 {
+    pub fn beat(&self, n: f32) -> f32 {
         let u = (self.m.t * (self.m.duration * n).round().max(1.)).fract();
         (-((u - 0.12) / 0.07).powi(2)).exp() + 0.62 * (-((u - 0.34) / 0.09).powi(2)).exp()
     }

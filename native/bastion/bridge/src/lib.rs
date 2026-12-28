@@ -345,6 +345,11 @@ impl BastionSim {
     fn raid_lamps(&self) -> PackedFloat32Array {
         self.brawl.lamps.as_flattened().into()
     }
+    /// Where the ground shakes hardest under their blows, and how hard.
+    #[func]
+    fn raid_jolt(&self) -> Vector3 {
+        Vector3::from_array(self.brawl.shake)
+    }
     #[func]
     fn raid_soil(&self) -> PackedByteArray {
         self.brawl.field.bytes.as_slice().into()

@@ -25,6 +25,17 @@ const VIOLET = vein([0, -1.45, 1, 0], 0.2);
 const RED = vein([1, 0, 0, -1.6], 0.2);
 const AMBER = { ...vein([1, 0, -3, 0], 0.52), edge: [0.52, 0.73, 0.075, 0.31], gate: [0, 1, 0] };
 const molten = (by, edge, wash) => ({ by, edge, gate: [1, 0, 0], light: [1, 0], wash });
+const BLOOD = { ...molten([1, -1, 0, 0], [0.15, 0.38, 0.29, 0.7], [1, 0.015, 0.008]), light: [1.04, 0] };
+const SOUL = {
+  ...molten([0, -1, 1, 0], [0.04, 0.16, 0.12, 0.44], [0.56, 0.075, 1]),
+  gate: [0, 0, 1],
+  light: [1.04, 0],
+};
+const ACID = {
+  ...molten([0, 1, -1, 0], [0.075, 0.35, 0.16, 0.49], [0.65, 1, 0.07]),
+  gate: [0, 1, 0],
+  light: [1.04, 0],
+};
 const SHINE = {
   'sky/U06': sky([1.5, 0.95, 0.25]),
   'sky/U07': sky([1.7, 0.5, 0.08]),
@@ -36,13 +47,14 @@ const SHINE = {
   'thornwood/crown-stag': RED,
   'thornwood/ivory-priestess#1': AMBER,
   'canyon/caldera': molten([1, -1.5, 0, 0], [0.1, 0.42, 0.28, 0.72], [1.85, 0.255, 0.015]),
-  'legion/U04': { ...molten([1, -1, 0, 0], [0.15, 0.38, 0.29, 0.7], [1, 0.015, 0.008]), light: [1.04, 0] },
+  'legion/U04': BLOOD,
+  'legion/F02': { ...molten([1, 0, -1, 0], [0.14, 0.39, 0.39, 0.88], [1, 0.28, 0.04]), light: [1.65, 0] },
+  'legion/W03': BLOOD,
+  'legion/F04': BLOOD,
+  'legion/F06': SOUL,
+  'legion/F08': ACID,
   'legion/U06': { ...molten([-1, 1, 0, 0], [0.12, 0.42, ...NONE], [0.05, 0.86, 1]), light: [1.04, 0] },
-  'legion/E06': {
-    ...molten([0, -1, 1, 0], [0.04, 0.16, 0.12, 0.44], [0.56, 0.075, 1]),
-    gate: [0, 0, 1],
-    light: [1.04, 0],
-  },
+  'legion/E06': SOUL,
   'canyon/magma-colossus': molten([1, -1.6, 0, 0], [0.045, 0.22, 0.16, 0.74], [1.55, 0.24, 0.022]),
 };
 /** Embers instead of violet stones (games/bastion3d/src/arcane/mage-view.ts, piece.ts). */

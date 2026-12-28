@@ -4,21 +4,52 @@ import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
 import { CROWD } from './crowd.mjs';
+import { LORDS, postures } from './lords.mjs';
 import { skin } from './skins.mjs';
 
 const at = new T.Vector3();
 /** The swing and the cast once more after the common four, close enough that a held and sudden blow keeps its shape. */
 const CYCLE = ['Walk', 'Attack', 'Death', 'Idle', 'Swing', 'Cast'];
 const LENGTHS = [20, 20, 20, 20, 32, 32];
-const POSES = LENGTHS.reduce((a, b) => a + b);
 const spots = JSON.parse(read('games/bastion3d/src/legion/sockets.json', 'utf8'));
 
-function bake(key, part, m, bones = {}) {
+/** The poses of a leader: the common clips, his own great move at even moments of its seconds, and his bent joints. */
+function* lordly(m, kin, own) {
+  const mixer = new T.AnimationMixer(m.scene);
+  const [swing, cast, finale] = kin.frames;
+  const names = [...CYCLE, ...(finale ? ['Finale'] : [])];
+  let frame = 0;
+  for (const [k, n] of [20, 20, 20, 20, swing, cast, finale].slice(0, names.length).entries()) {
+    const name = names[k];
+    const clip = m.animations.find((c) => c.name === name) ?? m.animations.find((c) => c.name === 'Cast');
+    const action = mixer.clipAction(clip).setLoop(T.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.reset().play();
+    const great = name === 'Finale' && clip.name === 'Cast';
+    const long = great ? own.great.duration : clip.duration;
+    for (let i = 0; i < n; i++) {
+      const t = (long * i) / (n - 1);
+      action.time = Math.min(great ? own.held(t) : t, clip.duration * 0.999999);
+      mixer.update(0);
+      own.dress(name, t);
+      m.scene.updateMatrixWorld(true);
+      yield frame++;
+      own.undo();
+    }
+    action.stop();
+  }
+}
+function bake(key, part, m, bones = {}, lord) {
   const anchors = [];
+  const poses = (lord ? [80, ...lord.kin.frames] : LENGTHS).reduce((a, b) => a + b);
+  const play = (cb) => {
+    if (!lord) return sample(m, CYCLE, LENGTHS, cb);
+    for (const i of lordly(m, lord.kin, lord.own)) cb(i);
+  };
   const names = Object.keys(bones);
   const nodes = names.map((n) => m.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName(bones[n][0])));
-  emit(key, part, Uint32Array.from(part.geometry.index.array), POSES, (cb) =>
-    sample(m, CYCLE, LENGTHS, (i) => {
+  emit(key, part, Uint32Array.from(part.geometry.index.array), poses, (cb) =>
+    play((i) => {
       if (names.length)
         anchors.push(
           names.map((n, k) =>
@@ -31,22 +62,33 @@ function bake(key, part, m, bones = {}) {
       cb(i);
     }),
   );
-  if (geom[key].rows * POSES > 16384) throw Error(`Oversize actor atlas ${key}`);
+  if (geom[key].rows * poses > 16384) throw Error(`Oversize actor atlas ${key}`);
   geom[key].loose = true;
   if (names.length) Object.assign(geom[key], { sockets: names, anchors });
 }
 /** Weapons the model does not name itself (HOST_WEAPONS of the web's data/legion.ts). */
 const WEAPON = { C01: 'W04', F02: 'W03' };
-async function fighter(id, dst) {
+async function fighter(kin, dst, tracks) {
+  const { id } = kin;
   const m = await getModel(`legion/${id}`);
   const swing = m.animations.find((c) => c.name === 'Attack').clone();
   swing.name = 'Swing';
   m.animations.push(swing);
   const key = `horde-${id}`;
-  bake(key, m.parts[0], m, spots[id].body);
+  const lord = LORDS.includes(id) && {
+    kin,
+    own: await postures(id, m, tracks.find((u) => u.id === id).moves),
+  };
+  // The hands and the weapon too: his great move has no list of paths.
+  const tips = lord ? ['Focus', 'FocusL', 'FocusR', 'Edge', 'MaceGrip'].filter((n) => m.scene.getObjectByName(n)) : [];
+  bake(key, m.parts[0], m, { ...spots[id].body, ...Object.fromEntries(tips.map((n) => [n, [n, 0, 0, 0]])) }, lord);
   skin(`legion/${id}`, key, dst);
-  const mount = m.scene.userData.equipment;
-  if (!mount) return;
+  const plain = { grip: 'MaceGrip', offset: [0, 0.118, 0], scale: 0.54 };
+  const mount = m.scene.userData.equipment ?? (id === 'F02' && plain);
+  if (mount) await arm(id, key, m, mount, dst, lord);
+  if (lord) await lord.own.close();
+}
+async function arm(id, key, m, mount, dst, lord) {
   const weapon = mount.id ?? WEAPON[id];
   const held = await getModel(`legion/${weapon}`);
   const grip = new T.Group();
@@ -54,7 +96,7 @@ async function fighter(id, dst) {
   grip.scale.setScalar(mount.scale);
   grip.add(held.scene);
   m.scene.getObjectByName(mount.grip).add(grip);
-  bake(`${key}-weapon0`, held.parts[0], m);
+  bake(`${key}-weapon0`, held.parts[0], m, {}, lord);
   skin(`legion/${weapon}`, `${key}-weapon0`, dst);
 }
 /** Those of the crowd carry their burden in the mesh and play the common four clips. */
@@ -79,7 +121,8 @@ async function piece(file, key, thick, dst) {
   skin(`spoils/${file}`, key, dst);
 }
 export async function horde(kin, dst) {
-  for (const { id } of kin) await fighter(id, dst);
+  const tracks = JSON.parse(read('games/bastion3d/src/data/legion-tracks.json', 'utf8'));
+  for (const k of kin) await fighter(k, dst, tracks);
   await crowd(dst);
   await piece('venom-clot', 'horde-clot', 3.6, dst);
   await piece('oak-bark-splinter', 'horde-bark', 1, dst);

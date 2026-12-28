@@ -3,26 +3,23 @@
 // after changing them there: node native/bastion/tools/horde.mjs
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import { createServer } from 'vite';
 import { CROWD, crowdRule, crowdUnits } from './crowd.mjs';
+import { CREED, curve, FRAMES, LOOKS, LORDS, opened } from './lords.mjs';
 
 const ASSETS = 'games/bastion3d/src/assets/legion/';
 const BAKE = 'native/bastion/data/bake/';
 const CORE = 'native/bastion/data/core/';
-const TROOPS = ['U01', 'U02', 'U03', 'U04', 'U05', 'U06', 'S02', 'S04', 'S06', 'E02', 'E04', 'E06'];
+const TROOPS = ['U01', 'U02', 'U03', 'U04', 'U05', 'U06', 'S02', 'S04', 'S06', 'E02', 'E04', 'E06', ...LORDS];
 /** The two elders, and the units that are one of them. */
 const ELDERS = { C01: ['champion'], C02: ['visitor-chief2', 'visitor-chief0', 'visitor-chief1'] };
-const HUE = { C01: [1, 0.3, 0.04], C02: [1, 0.5, 0.1] };
+const HUE = {
+  ...{ C01: [1, 0.3, 0.04], C02: [1, 0.5, 0.1] },
+  ...{ F02: [1, 0.334, 0.038], F04: [1, 0.035, 0.083], F06: [0.51, 0.184, 1], F08: [0.53, 1, 0.047] },
+};
 const FOLK = [...TROOPS, ...Object.keys(ELDERS)];
-const server = await createServer({
-  root: 'games/bastion3d',
-  configFile: 'games/bastion3d/vite.config.ts',
-  server: { middlewareMode: true, hmr: false, watch: null },
-  appType: 'custom',
-  logLevel: 'error',
-  optimizeDeps: { noDiscovery: true },
-});
+const server = await opened();
 const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
+const { castPhase } = await server.ssrLoadModule('/src/legion/timing.mjs');
 const [legion, foes, noise, skills] = [
   await web('legion'),
   await web('foe-stats'),
@@ -46,6 +43,11 @@ function heard(clip) {
 }
 /** Wind-up, release and impact of a move (games/bastion3d/src/legion/sound.ts). */
 function noises(id, move, index) {
+  if (LORDS.includes(id) && move.key === 'R')
+    return noise.FINISHERS[id].map(([clip, db, prelude, strike]) => {
+      const gain = db ? `@${(10 ** (db / 20)).toFixed(2)}` : '';
+      return [move.events[strike]?.time ?? prelude, heard(clip + gain), strike !== undefined];
+    });
   const [wind, release, impact] = noise.GESTURES[id][index];
   const out = wind ? [[0, heard(wind), false]] : [];
   let next = -1;
@@ -63,10 +65,31 @@ function noises(id, move, index) {
   return out;
 }
 const plain = ({ time, kind, ...e }) => ({ time, kind, ...e, fix: !!e.fix, single: !!e.single, fire: !!e.fire });
-const deed = (id, m, i) => ({
+/** A leader strikes where its body says and not where it aimed; only the weaver's threads end at their mark. */
+const lordly = (h) => (e) => {
+  const arm = h.id !== 'F04' && ['strike', 'fist'].includes(e.kind);
+  return { ...plain(e), fix: true, ...(h.id === 'F04' && { along: e.x / h.range }), ...(arm && { near: h.range }) };
+};
+/** It turns so that the head of its weapon meets the mark. */
+const veer = ({ events: [e] }) => (['strike', 'fist'].includes(e.kind) ? round(Math.atan2(e.z, e.x)) : 0);
+const boss = (h, m, i) =>
+  LORDS.includes(h.id) && {
+    look: LOOKS[h.id][i],
+    clip: i === 3 && h.id !== 'F02' ? 2 : m.index - 2,
+    curve: curve(h.id, m, castPhase),
+    veer: veer(m),
+    events: m.events.map(lordly(h)),
+    ...(h.id === 'F06' && i === 2 && sweep(m)),
+  };
+/** Two jaws of frost cross over the farthest one in reach. In the web game they pass 3 m behind whoever stands near. */
+function sweep(m) {
+  const far = Math.max(...m.events.map((e) => e.x));
+  return { range: 9.3, pick: true, events: m.events.map((e) => ({ ...plain(e), fix: true, along: round(e.x / far) })) };
+}
+const deed = (h, m, i) => ({
   name: m.skill.name,
   look: m.fx ?? 'blow',
-  cast: m.index === 3,
+  clip: m.index === 3 ? 1 : 0,
   seconds: m.duration,
   cd: m.skill.cd ?? 0,
   ...(m.range && { range: m.range }),
@@ -75,7 +98,8 @@ const deed = (id, m, i) => ({
   ...(m.rush && { rush: m.rush }),
   ...{ lift: m.lift ?? [], beat: m.beat ?? [] },
   events: m.events.map(plain),
-  sound: noises(id, m, i),
+  sound: noises(h.id, m, i),
+  ...boss(h, m, i),
 });
 const linear = (hex) =>
   [1, 3, 5].map((i) => {
@@ -101,11 +125,12 @@ const kin = FOLK.map((id) => {
   const [unit, ...also] = (ELDERS[id] ?? [`horde-${id}`]).map((key) => `core:${key}`);
   return {
     ...{ unit, also, id },
-    ...{ height: h.height, range: h.range, sight: h.sight },
+    ...{ height: h.height, range: h.range, sight: id === 'F06' ? 9.3 : h.sight },
     ...{ hue: HUE[id] ?? linear(ranks[id].color), ranged: ranks[id]?.range > 0, double: !!ranks[id]?.double },
     clips: ranks[id]?.durations ?? clips(id),
+    ...(FRAMES[id] && { frames: FRAMES[id], creed: CREED[id] }),
     feet: sockets[id].feet,
-    moves: h.moves.map((m, i) => deed(id, m, i)),
+    moves: h.moves.map((m, i) => deed(h, m, i)),
   };
 });
 const passive = skills.ELITE_PASSIVE;
@@ -142,7 +167,7 @@ function unit(id, i) {
     ...{ shield: `core:${s.armorType}`, attack: `core:${s.atkType}` },
     ...{ scale: [round(h.height / rig), round(h.height / rig)], height: round(rig), tall: h.height },
     gear: legion.HOST_WEAPONS[id] ? [`${own}-weapon0`] : [],
-    icon: ['horde', 4, 3, i],
+    icon: ['horde', 4, 4, i],
     ...{ skill: 'core:none', tone: 'moss', warm: false },
   };
 }

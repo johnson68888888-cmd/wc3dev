@@ -255,101 +255,101 @@
      },
      {
       "name": "断日傀皇",
-      "missing": true,
+      "unit": "core:horde-F02",
       "moves": [
        {
         "name": "王锤重击",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "熔脊破阵",
         "note": "锤击掀起 5 段熔脊。每个目标受 145 伤害一次，眩晕 0.8 秒。",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "王冠坠火",
         "note": "从锤冠抛出三块陨铁，轰击两翼与后排，每块造成 165 伤害。",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "日蚀天崩",
         "note": "黑日灌入王锤，落点 3 米内造成 300 伤害并眩晕 2 秒。外圈岩浪推进至 7.5 米，造成 195 伤害。两区均击飞，每个目标只中一次。",
-        "missing": true
+        "slot": 2
        }
       ]
      },
      {
       "name": "血茧圣母",
-      "missing": true,
+      "unit": "core:horde-F04",
       "moves": [
        {
         "name": "血丝刺",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "猩红针雨",
         "note": "交替射出三轮绯针，每轮每个目标最多受 52 伤害。连中三轮直接结茧。",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "牵魂血索",
         "note": "血索造成 112 伤害，把两翼目标拉近 3 米。圣母留在原地远攻。",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "万丝葬狱",
         "note": "封网造成 148 伤害并定身 2 秒。血茧吊起，收网和绞杀各造成 60 伤害，均叠血丝。",
-        "missing": true
+        "slot": 2
        }
       ]
      },
      {
       "name": "三首噬魂龙",
-      "missing": true,
+      "unit": "core:horde-F06",
       "moves": [
        {
         "name": "噬魂撕咬",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "冥焰贯穿",
         "note": "中首喷出一道魂焰，贯穿前方 14 米。每个目标受 154 伤害一次。",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "双首霜潮",
         "note": "左、右首交叉扫射，每道霜潮造成 94 伤害并冻结 1.25 秒。",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "万魂归墟",
         "note": "三首吐息各造成 110 伤害。魂涡抽离灵魂，牵引 5.3 米内敌人。魂核炸裂，对 3.24 米内敌人造成 320 伤害并向外击飞。",
-        "missing": true
+        "slot": 2
        }
       ]
      },
      {
       "name": "断枷狱主",
-      "missing": true,
+      "unit": "core:horde-F08",
       "moves": [
        {
         "name": "狱主重拳",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "断枷崩拳",
         "note": "崩拳造成 169 伤害，把前方目标击退 2.8 米，并附加腐毒。",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "瘟囊迸裂",
         "note": "背部抛出三团腐液。毒洼连跳 3 次，每跳造成 62 伤害并叠毒。",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "炼狱处刑场",
         "note": "锁链拖人，横扫接短砸。终拳造成 320 伤害，每层腐毒追加 65 伤害，留下毒池。",
-        "missing": true
+        "slot": 2
        }
       ]
      },
@@ -1012,22 +1012,22 @@
       "moves": [
        {
         "name": "王锤重击",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "熔脊破阵",
         "note": "锤击掀起 5 段熔脊。每个目标受 145 伤害一次，眩晕 0.8 秒。",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "王冠坠火",
         "note": "从锤冠抛出三块陨铁，轰击两翼与后排，每块造成 165 伤害。",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "日蚀天崩",
         "note": "黑日灌入王锤，落点 3 米内造成 300 伤害并眩晕 2 秒。外圈岩浪推进至 7.5 米，造成 195 伤害。两区均击飞，每个目标只中一次。",
-        "missing": true
+        "slot": 2
        }
       ]
      },
@@ -1037,22 +1037,22 @@
       "moves": [
        {
         "name": "血丝刺",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "猩红针雨",
         "note": "交替射出三轮绯针，每轮每个目标最多受 52 伤害。连中三轮直接结茧。",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "牵魂血索",
         "note": "血索造成 112 伤害，把两翼目标拉近 3 米。圣母留在原地远攻。",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "万丝葬狱",
         "note": "封网造成 148 伤害并定身 2 秒。血茧吊起，收网和绞杀各造成 60 伤害，均叠血丝。",
-        "missing": true
+        "slot": 2
        }
       ]
      },
@@ -1070,22 +1070,22 @@
       "moves": [
        {
         "name": "噬魂撕咬",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "冥焰贯穿",
         "note": "中首喷出一道魂焰，贯穿前方 14 米。每个目标受 154 伤害一次。",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "双首霜潮",
         "note": "左、右首交叉扫射，每道霜潮造成 94 伤害并冻结 1.25 秒。",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "万魂归墟",
         "note": "三首吐息各造成 110 伤害。魂涡抽离灵魂，牵引 5.3 米内敌人。魂核炸裂，对 3.24 米内敌人造成 320 伤害并向外击飞。",
-        "missing": true
+        "slot": 2
        }
       ]
      },
@@ -1095,22 +1095,22 @@
       "moves": [
        {
         "name": "狱主重拳",
-        "missing": true
+        "slot": -1
        },
        {
         "name": "断枷崩拳",
         "note": "崩拳造成 169 伤害，把前方目标击退 2.8 米，并附加腐毒。",
-        "missing": true
+        "slot": 0
        },
        {
         "name": "瘟囊迸裂",
         "note": "背部抛出三团腐液。毒洼连跳 3 次，每跳造成 62 伤害并叠毒。",
-        "missing": true
+        "slot": 1
        },
        {
         "name": "炼狱处刑场",
         "note": "锁链拖人，横扫接短砸。终拳造成 320 伤害，每层腐毒追加 65 伤害，留下毒池。",
-        "missing": true
+        "slot": 2
        }
       ]
      }

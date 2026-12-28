@@ -5,12 +5,18 @@ mod body;
 mod brood;
 mod crowd;
 mod elites;
+mod jailer;
 mod kit;
+mod lords;
 mod prelate;
+mod regalia;
 mod troops;
+mod vision;
+mod weaver;
+mod wyrm;
 use super::storm::{Figure, P3, TAU, add, unit};
 use crate::{
-    deeds::horde::{After, Kin, Left, Legion, Look, Stage, Stance},
+    deeds::horde::{After, Kin, Left, Legion, Look, Prey, Stage, Stance},
     model::{DT, P},
 };
 use aura::Mood;
@@ -36,11 +42,23 @@ pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
     let lag = back * DT;
     k.time = step as f32 * DT - lag;
     k.solo = stage.stances.len() + stage.scars.len() < 5;
+    k.alone = stage.stances.len() == 1;
     let rigs = std::mem::take(&mut k.rigs);
     for st in &stage.stances {
         let Some(kin) = l.kin(st.k) else { continue };
         let fig = Figure::new(&st.row, rigs.get(&(st.k.index() as u16)), back);
         one(k, l, kin, st, fig, back)
+    }
+    for a in stage.after.iter().filter(|a| a.kind == Left::Soul) {
+        // Each head drinks from the wound, as long as the dragon stands.
+        let age = (step - a.from) as f32 * DT - lag;
+        let jaws = stage
+            .stances
+            .iter()
+            .find(|st| st.id == a.owner())
+            .map_or(vec![], |st| Figure::new(&st.row, rigs.get(&(st.k.index() as u16)), back).set("Maw"));
+        let (p, t) = ([a.p.0, k.floor(a.p.0, a.p.1) + 0.054, a.p.1], tone("F06"));
+        wyrm::soul(k, p, age, a.r, &jaws, t.hue, t.lamp)
     }
     k.rigs = rigs;
     for a in &stage.after {
@@ -50,7 +68,20 @@ pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
             Left::Wisp => wisp(k, a.p, left),
             Left::Pool if a.last && age >= 0. => pool(k, a, age, 1. - ease(-left / 0.45)),
             Left::Fire if a.last && age >= 0. => prelate::embers(k, a, age, 1. - ease(-left / 0.45)),
-            Left::Pool | Left::Fire => {}
+            Left::Crown => {
+                let t = tone("F02");
+                lords::blast(k, [a.p.0, k.floor(a.p.0, a.p.1) + 0.054, a.p.1], -left, a.r, t.hue, t.lamp)
+            }
+            Left::Cocoon => {
+                let t = tone("F04");
+                let p = [a.p.0, k.floor(a.p.0, a.p.1) + 0.054, a.p.1];
+                weaver::cocoon(k, p, age, t.hue, t.lamp)
+            }
+            Left::Venom => {
+                let p = [a.p.0, k.floor(a.p.0, a.p.1) + 0.054, a.p.1];
+                jailer::dose(k, p, age.max(0.), tone("F08").hue)
+            }
+            _ => {}
         }
     }
     for s in &stage.scars {
@@ -69,18 +100,23 @@ fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) 
         let age = (st.fell - back * DT).max(0.);
         (mood.t, mood.duration, mood.clip) = (sat(age / kin.clips[4]), kin.clips[4], 4);
         let p = [root[0], k.floor(root[0], root[2]) + 0.03, root[2]];
-        k.debris(p, kin.height * 0.34, age - 0.748 * kin.clips[4], 24, 0.1, false)
+        k.debris(p, kin.height * 0.34, age - 0.748 * kin.clips[4], 24, 0.1, false);
+        fallen(k, kin, st, p, age - 0.773 * kin.clips[4])
     } else if let Some(n) = st.act {
         let act = &kin.moves[n];
         let s = (st.t - back * DT).max(0.);
-        let clip = if act.cast { 3 } else { 2 };
+        let clip = 2 + act.clip;
+        if s > act.seconds {
+            // What it left in the ground outlasts its body's part in the move.
+            mood.t = (k.time / kin.clips[0] + st.id as f32 * 0.37).fract()
+        }
         let (forward, side) = facing(st.yaw);
         let Some(tips) = paths().get(&kin.id) else { return };
         // A rush is crossed at an even pace, so its place between two steps follows from the body's own.
         let b = Body {
             kin,
             act,
-            tips: &tips[usize::from(act.cast)],
+            tips: &tips[act.clip.min(1)],
             land: k.heights.clone(),
             tone: tone(&kin.id),
             root,
@@ -89,13 +125,15 @@ fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) 
             h: kin.height,
             s,
             t: act.phase(s),
-            duration: kin.clips[clip],
+            duration: kin.clips[clip.min(3)],
             reach: st.reach,
             leap: st.leap,
             fig,
         };
-        (mood.t, mood.duration, mood.clip) = (b.t, b.duration, clip);
-        perform(&b, k, l);
+        if s <= act.seconds {
+            (mood.t, mood.duration, mood.clip) = (b.t, b.duration, clip)
+        }
+        perform(&b, k, l, &st.prey);
         return aura::draw(k, &kin.id, &b.fig, kin.height, st.yaw, &mood);
     } else if st.walks {
         let t = (st.stride.0 - st.stride.1 * back).rem_euclid(1.);
@@ -106,7 +144,7 @@ fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) 
     }
     aura::draw(k, &kin.id, &fig, kin.height, st.yaw, &mood)
 }
-fn perform(b: &Body, k: &mut Kit, l: &Legion) {
+fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey]) {
     match b.act.look {
         Look::Blow => blows::draw(b, k),
         Look::Shake => troops::shake(b, k),
@@ -135,7 +173,31 @@ fn perform(b: &Body, k: &mut Kit, l: &Legion) {
         Look::Flurry => brood::flurry(b, k),
         Look::Snarl => brood::snarl(b, k),
         Look::Descend => brood::descend(b, k),
+        Look::Ridges => lords::ridges(b, k),
+        Look::Crownfall | Look::Boils => lords::volley(b, k),
+        Look::Eclipse => lords::eclipse(b, k),
+        Look::Shackle => jailer::shackle(b, k),
+        Look::Jail => jailer::jail(b, k, prey),
+        Look::Needles | Look::Tethers => weaver::threads(b, k, prey),
+        Look::Prison => weaver::prison(b, k, prey),
+        Look::Lance => wyrm::breath(b, k, false),
+        Look::Hoarfrost => wyrm::breath(b, k, true),
+        Look::Abyss => wyrm::abyss(b, k, prey),
     }
+}
+/// A leader falls like a wall: the ground gives under him and soil flies.
+fn fallen(k: &mut Kit, kin: &Kin, st: &Stance, p: P3, age: f32) {
+    if kin.creed.is_none() || !(0. ..1.68).contains(&age) {
+        return;
+    }
+    let ahead = if matches!(kin.id.as_str(), "F02" | "F08") { kin.height * 0.343 } else { 0. };
+    let (way, _) = facing(st.yaw);
+    let q = add(p, [way[0] * ahead, 0., way[2] * ahead]);
+    let q = [q[0], k.floor(q[0], q[2]) + 0.05, q[2]];
+    k.debris(q, kin.height * 0.36, age, 61, 0.12, true);
+    k.billow(q, age, kin.height * 0.42, EARTH);
+    k.strike(q[0], q[2], kin.height * 0.27, 0.5, 1. - ease((age - 0.8) / 0.8));
+    k.jolt([q[0], q[2], 0.35 * (-age * 8.).exp()])
 }
 /// Dust where each foot came down. It stays there while the body goes on.
 fn steps(k: &mut Kit, kin: &Kin, st: &Stance, root: P3, t: f32) {
@@ -153,12 +215,27 @@ fn steps(k: &mut Kit, kin: &Kin, st: &Stance, root: P3, t: f32) {
             continue;
         }
         let ahead = x - since * long - 0.114 * u * h;
+        if kin.creed.is_some() && kin.id != "F04" {
+            let p = add(root, [forward[0] * ahead + side[0] * z, 0., forward[2] * ahead + side[2] * z]);
+            footfall(k, [p[0], k.floor(p[0], p[2]) + 0.04, p[2]], h, u, at)
+        }
         for i in 0..if h > 3.4 { 5 } else { 2 } {
             let off = z + (noise(7. + i as f32) - 0.5) * h * (0.14 + 0.14 * u);
             let p = add(root, [forward[0] * ahead + side[0] * off, 0., forward[2] * ahead + side[2] * off]);
             let q = [p[0], k.floor(p[0], p[2]) + 0.04 + 0.053 * u * h, p[2]];
             k.dust(q, h * (0.058 + 0.132 * u), i as f32 + 16., u, EARTH)
         }
+    }
+}
+/// The ground jumps under a leader's foot: dust all round it and stones.
+fn footfall(k: &mut Kit, p: P3, h: f32, u: f32, seed: f32) {
+    for i in 0..k.many(8, 3) {
+        let n = i as f32;
+        let q = k.around(p, n * 2.399 + seed, h * (0.05 + 0.1 * u), 0.05 + 0.04 * h * u);
+        k.dust(q, h * (0.075 + 0.19 * u), n + 40., u, EARTH)
+    }
+    for i in 0..k.many(9, 0) {
+        k.toss(Stone::Clod, p, i, 31, u * 0.41, h * 0.17, h * 0.07, h * 0.02 * (1. - u * u), 0.1)
     }
 }
 /// A shallow slick that spreads, breathes and spits. It is flat on the ground, so men stand in it.

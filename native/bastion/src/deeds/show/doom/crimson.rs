@@ -403,7 +403,7 @@ fn dances(s: &mut Storm, b: &Body) {
     gathers(s, &f, b.p, hand, t);
     sword(s, b, hand, t);
     snaps(s, hand, t - waltz::SNAP);
-    if t >= waltz::STOPS && t < waltz::RUNS {
+    if (waltz::STOPS..waltz::RUNS).contains(&t) {
         cuts(s, b, &f)
     }
 }
