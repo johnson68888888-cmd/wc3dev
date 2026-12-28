@@ -113,7 +113,7 @@ func spell(index:int,slot:int,ally:bool)->void:
   if j==10 and not ally:await shot("wild-"+key+"-contact")
   if j==14 and not ally:await shot("wild-"+key+"-after")
   if j==18:
-   check(w.visual.live.scar>0,"ground warning "+key)
+   check(w.visual.pool.live.rent+w.visual.pool.live.seam>0,"ground warning "+key)
    await shot("wild-"+key+("-night" if ally else ""))
  game.hud.clear_view=false
  check(game.s.night==ally,"sky "+key)
