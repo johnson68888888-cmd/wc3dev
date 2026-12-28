@@ -51,7 +51,7 @@ func wild_aura(state:Dictionary,back:float)->void:
   if not near(m.p,21.):continue
   aim(m.p,id)
   if m.get("fire",false):Caldera.leave(pool,m,now)
-  else:Stag.leave(pool,self,m,now)
+  else:Stag.leave(pool,m,now)
  Kit.write()
 
 func aim(p:Vector3,seed:int)->void:

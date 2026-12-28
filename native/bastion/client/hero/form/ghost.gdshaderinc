@@ -32,7 +32,7 @@ void vertex(){
   VERTEX.xz+=low*.09*vec2(sin(own.y*5.+clock*1.7),cos(own.y*4.2+clock*1.4));
  }
 }
-float eaten(vec3 p){return fx.z<.5?1.05-smoothstep(-.1,.95,p.y)*1.08:1.-fx.y;}
+float eaten(vec3 p){return fx.w>8.?-1.:fx.z<.5?1.05-smoothstep(.34,1.12,p.y+.35*max(0.,abs(p.x)-.3))*1.08:1.-fx.y;}
 bool worn(out float n){
  n=cloud(own.xy*3.3+vec2(own.z*2.1,-clock*.32))*.65+cloud(own.zy*7.1+vec2(clock*.2,-clock*.6))*.35;
  return n<eaten(own);

@@ -37,12 +37,11 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
  var k:=1. if a.active else .5
  var casting:=1. if a.slot>=0 else 0.
  var m:=Kit.walk(b,id,p,way,b.world.rules.wild.thirst.radius,1.7,now)
- thicket(b,host,m,k,now)
+ thicket(b,m,k,now)
  var throb:=beat(now)
  if points.size()<5:return
  var heart:=points[4]
- for i in 2:Kit.drift(b,Kit.DRAWN,heart,5.4,0.,k,now,id+i*13,way,Kit.BLOOD)
- Kit.drift(b,Kit.LEAF,p,3.6,6.8,k,now,id+3,way,Kit.BLOOD)
+ Kit.drift(b,Kit.DRAWN,heart,5.4,0.,.9*k,now,id,way,Kit.BLOOD)
  for i in 4:Kit.drift(b,Kit.DRIP,points[i],.22,.1,(.6+.4*casting)*k,now+i*.7,id+5*i,way,Kit.BLOOD)
  Kit.drift(b,Kit.DRIP,heart-UP*.5,.7,.6,k,now,id+37,way,Kit.BLOOD)
  var ahead:=axes.x.normalized()
@@ -55,35 +54,23 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
    for i in 5:
     var t:=u*1.95-.13*i
     if t>0.:Hero.blast(b,nose+ahead*(.15+1.25*sqrt(t))-UP*(.35*t+.05*i)+axes.z.normalized()*(.16*(i%3-1)*(1.+t)),.22+.62*sqrt(t),0.,t,1.9,id+i*7+floori(now*.31)*5,BREATH)
-  Kit.fume(b,p+UP*2.9-ahead*1.1,1.35,-1.5,4.,3,now,id+9,ROT,way)
+  Kit.fume(b,p+UP*2.9-ahead*1.1,1.1,-1.5,4.,2,now,id+9,Color(ROT,.2),way)
  host.lamp(heart-ahead*.1-UP*1.2,RED,5.,(.5+.9*throb+1.2*casting)*k)
  host.lamp((points[0]+points[1])*.5-UP*.6,RED,3.4,(.22+.25*throb+.35*casting)*k)
 
-## Dead soil, blood in its hollows, and shoots that creep out of it nearest to his hooves.
-static func thicket(b,host,m:Dictionary,k:float,now:float)->void:
+## Blood lies round his hooves and dries behind him. Nothing grows out of it until he strikes.
+static func thicket(b,m:Dictionary,k:float,now:float)->void:
  var throb:=beat(now)
  var spots:Dictionary=m.spots
  Kit.put(b,"thirst",b.on_ground(m.p),Vector3(18.,1.,18.),Color(k,fposmod(now,600.),.35+throb,0.))
  for key in spots:
   var row:Array=spots[key]
   var v:=Kit.dice(b,key.x*13+key.y*41)
-  var w:=Kit.dice(b,key.x*7+key.y*3+90)
   var there:=Kit.alive(row,now)
   var gone:float=smoothstep(.1,1.9,now-row[2])
-  var salt:int=posmod(key.x*7+key.y,97)
-  Kit.mark(key,2,(.38+.5*v.z*v.z+.12*throb)*(1.-gone)*(1.-.45*row[3])*k,there)
-  if row[3]>.8 or row[3]<.14:continue
-  # Each shoot starts a little later than its spot, and they stand lower further out.
-  var up:=drive(now-row[1]-.25-.7*v.w,.8)
-  var high:float=(.8+1.3*w.z*w.z)*(1.2-.5*row[3])*(.6+.4*k)
-  var yaw:=TAU*w.w*3.+v.w
-  var lean:=.35+.5*v.w+.05*sin(now*1.1+v.z*9.)
-  thorn(b,host,"creeper" if w.z<.45 else "spire",row[0],yaw,lean if w.z>=.45 else 0.,Vector3(high*.85+.3,high,high*.85+.3),up,gone,.2+.25*throb,salt,now)
-  # Now and then a whole bramble has come up and arches over the others.
-  if v.w>.8 and row[3]>.42:thorn(b,host,"arch",row[0],yaw+1.3,.1+.2*v.z,Vector3(1.5,1.5+.9*w.w,1.5),up,gone,.3+.3*throb,salt+9,now)
-  if w.z>.3 and not b.distant:thorn(b,host,"spire",row[0]+Vector3(sin(yaw),0.,cos(yaw))*.28,yaw+2.2,lean+.2,Vector3(high*.7,high*.62,high*.7),up,gone,.2+.25*throb,salt+3,now)
+  Kit.mark(key,2,(.45+.4*v.z+.1*throb)*(1.-gone)*(1.-.4*row[3]),there*(1.-.35*row[3]*row[3]))
 
-static func leave(b,host,m:Dictionary,now:float)->void:thicket(b,host,m,1.,now)
+static func leave(b,m:Dictionary,now:float)->void:thicket(b,m,1.,now)
 
 ## Dark drops thrown up out of a wound in the soil.
 static func gush(b,p:Vector3,r:float,h:float,t:float,seed:int)->void:

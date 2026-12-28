@@ -155,6 +155,9 @@ impl Ancient {
         Self { id, kind, ..Self::default() }
     }
     /// In the laboratory only the asked spell comes, as often as it can.
+    pub fn at_it(&self) -> bool {
+        self.cast.is_some()
+    }
     pub fn rehearse(&mut self, t: u32, slot: Option<usize>) {
         self.ready = [u32::MAX; 3];
         match slot {

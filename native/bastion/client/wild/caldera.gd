@@ -30,7 +30,9 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
  if points.size()<5:return
  for i in 2:
   var at:=points[3+i]
-  Kit.vent(b,at,.5,2.1+.9*power,k,now,id+i,way)
+  # One tall fire with a body in each furnace, and tongues that lick round it.
+  Hero.pyre(b,at-UP*.35,.55,2.1+1.1*power+.2*sin(now*2.3+i*2.),(.5+.2*power)*k,now,id+i*13)
+  Kit.vent(b,at,.55,1.5+.8*power,k,now,id+i,way)
   Kit.drift(b,Kit.EMBER,at,.7,3.4+power,k,now,id+11*i,way)
   if not b.distant:Kit.fume(b,at+UP*1.3,1.05,2.8,3.2,3,now,id+i*31,SOOT,way)
  for i in 2:
@@ -56,7 +58,8 @@ static func ground(b,m:Dictionary,k:float,now:float)->void:
   # He breathes: the heat goes out from under him in slow waves.
   var wave:=.8+.2*sin(now*1.9-row[3]*4.2)
   Kit.mark(key,0,(.42+.42*inner+.2*v.z)*wave*hot*k,there)
-  if v.w>.58 and row[3]>.34:Kit.vent(b,row[0],.3+.3*v.z,.5+1.05*v.z*v.z,hot*k*(.8+.2*sin(now*1.7+v.x*9.)),now,key.x*5+key.y*3)
+  # A few low, broad fires where the outer cracks end.
+  if v.w>.8 and row[3]>.5:Hero.pyre(b,row[0]-UP*.1,.5+.4*v.z,.4+.35*v.z*v.z,hot*k*.55,now+v.x*9.,posmod(key.x*5+key.y*3,97))
  for f in m.feet:
   var age:float=now-f[1]
   Kit.soft(b,f[0],1.05,1.2*exp(-age*.75),smoothstep(0.,.15,age)*(1.-smoothstep(3.6,6.,age)),now,int(f[1]*20.),false,1.,0.,.7*exp(-age))

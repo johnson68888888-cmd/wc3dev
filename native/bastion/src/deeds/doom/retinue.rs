@@ -186,6 +186,9 @@ impl State {
 }
 impl Doom {
     /// Whether the next round of this one begins with the coming step, in the laboratory.
+    pub fn at_it(&self, id: u32) -> bool {
+        self.servants.iter().any(|s| s.id == id && matches!(s.act, Task::Strike | Task::Feat))
+    }
     pub fn rested(&self, id: u32) -> bool {
         self.servants.iter().any(|s| s.id == id && s.act == Task::Rest && s.skill > 0. && s.skill <= DT)
     }

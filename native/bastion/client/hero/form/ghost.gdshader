@@ -22,14 +22,15 @@ void fragment(){
  vec3 w=normalize(m+vec3(n2-.5,n1-.5,0.)*.55);
  vec3 seen=textureLod(back,clamp(SCREEN_UV+w.xy*vec2(.028,-.05)*(.4+face),vec2(.002),vec2(.998)),1.2).rgb;
  float cold=glint(w,v,vec3(-.5,.75,.45),38.)+.5*glint(w,v,vec3(.75,.35,.4),16.);
+ vec3 calm=normalize(m+vec3(n1-.5,n2-.5,0.)*.16);
  if(fx.z<.5){
   // Old ice: what stands behind it is seen through it, bent and blue, dark in its depth. Light only on its edges, on
   // hard glints and in hairlines that ran through it when it froze.
-  float vein=pow(max(1.-abs(n1*.65+n2*.35-.5)*26.,0.),2.);
+  float vein=pow(max(1.-abs(n1*.75+n2*.25-.5)*30.,0.),2.);
   float frost=smoothstep(.5,.72,n3)*smoothstep(.42,.62,n2);
-  vec3 deep=seen*vec3(.2,.52,.82)*(.5+.5*face)+vec3(.002,.012,.034);
-  c=deep+vec3(.05,.13,.2)*grain_*.6+vec3(.1,.26,.42)*frost*.5;
-  c+=vec3(.2,.85,1.7)*rim*(.5+.7*n2)+vec3(.9,1.5,2.)*cold+vec3(.3,1.1,2.1)*vein*.55;
+  vec3 deep=seen*vec3(.12,.36,.62)*(.5+.5*face)+vec3(.006,.05,.13)+vec3(.02,.13,.27)*smoothstep(-.3,1.,calm.y);
+  c=deep+vec3(.05,.13,.2)*grain_*.6+vec3(.08,.22,.4)*frost*.3;
+  c+=vec3(.14,.72,1.6)*pow(1.-abs(dot(calm,v)),1.7)*(.6+.5*n1)+vec3(.7,1.3,1.9)*glint(calm,v,vec3(-.5,.75,.45),20.)*.5+vec3(.2,.9,1.9)*vein*.22;
   c+=vec3(.5,1.6,2.7)*(1.-line)*.3;
   a=.9;
  }else{

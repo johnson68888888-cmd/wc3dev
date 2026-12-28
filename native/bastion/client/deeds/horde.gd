@@ -19,7 +19,8 @@ const VISIONS=[
  [preload("res://deeds/father/brass.gdshader"),0,0],[preload("res://deeds/father/brass.gdshader"),0,0],
  [preload("res://deeds/father/still.gdshader"),0,-94],
  [preload("res://deeds/ichor.gdshader"),0,0],[preload("res://deeds/gore.gdshader"),0,0],
- [preload("res://deeds/father/rib.gdshader"),0,0],[preload("res://deeds/father/bell.gdshader"),0,0]]
+ [preload("res://deeds/father/rib.gdshader"),0,0],[preload("res://deeds/father/bell.gdshader"),0,0],
+ [preload("res://deeds/doomeye.gdshader"),0,8]]
 # What of them has a shape of its own.
 const SHAPES={13:"horde-hours",14:"horde-gem"}
 # Which of them stand on the ground's own height, and the first of the two that are blood.

@@ -32,9 +32,11 @@ pub enum Vision {
     Clot,
     Rib,
     Bell,
+    /// The eye over a dying king.
+    Doom,
 }
-pub const VISIONS: usize = 20;
-const ROOM: [usize; VISIONS] = [3, 3, 3, 3, 8800, 3, 3, 3, 3, 3, 23, 1, 6, 3, 130, 1, 14, 640, 80, 2];
+pub const VISIONS: usize = 21;
+const ROOM: [usize; VISIONS] = [3, 3, 3, 3, 8800, 3, 3, 3, 3, 3, 23, 1, 6, 3, 130, 1, 14, 640, 80, 2, 3];
 /// Height of the baked wraith, and its pose at the start of her cast and how many follow.
 const WRAITH: f32 = 0.9767;
 const CAST: (f32, f32) = (112., 31.);
@@ -56,6 +58,12 @@ impl Kit {
     pub fn veil(&mut self, of: Veil, from: P3, to: P3, r: f32, clock: f32, power: f32) {
         if power > 0.0001 {
             self.vision(Vision::Veil, [from[0], from[2], to[0], to[2], r, clock, power, of as i32 as f32])
+        }
+    }
+    /// The eye of doom, `r` wide and `open` of the way open.
+    pub fn doom(&mut self, p: P3, r: f32, open: f32) {
+        if r > 0.05 {
+            self.vision(Vision::Doom, [p[0], p[1], p[2], r, open, 0., 0., 0.])
         }
     }
     /// A soul in the shape of a wraith, `high` metres tall and drawn out `long` times, at share `t` of her cry.

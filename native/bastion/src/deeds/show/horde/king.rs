@@ -5,7 +5,7 @@ use crate::deeds::{
     horde::{Verse, Wound},
     show::{
         dice,
-        storm::{P3, TAU, add, less, mul, unit},
+        storm::{P3, TAU, add, cross, less, mul, unit},
     },
 };
 use std::f32::consts::PI;
@@ -15,8 +15,17 @@ const ROT: Hue = [0.34, 1., 0.05];
 const PALE: Hue = [0.72, 1., 0.42];
 const LAMP: Hue = [0.32, 0.9, 0.06];
 /// Light in the seams of the rock he breaks.
-const SEAM: Hue = [0.42, 2.3, 0.1];
-const FUME: Hue = [0.27, 0.36, 0.075];
+const SEAM: Hue = [0.2, 0.95, 0.05];
+/// Death has another light than rot: the violet of the eye that drinks the field.
+const DOOM: Hue = [0.42, 0.15, 1.5];
+const DOOM_PALE: Hue = [0.72, 0.5, 1.6];
+const DOOM_LAMP: Hue = [0.45, 0.2, 1.];
+const DOOM_SEAM: Hue = [0.3, 0.09, 1.2];
+const DOOM_VEIN: Hue = [0.2, 0.09, 1.15];
+const ASH: Hue = [0.15, 0.145, 0.16];
+/// How high the eye hangs when he bursts, and how wide it is.
+const EYE: (f32, f32) = (6.5, 3.35);
+const FUME: Hue = [0.135, 0.17, 0.05];
 /// Cracks cool through their red share, so theirs is small.
 const VEIN: Hue = [0.12, 1., 0.04];
 /// Hardest blow that heaves the soil without drawing blood out of it.
@@ -44,14 +53,20 @@ fn sunk(age: f32) -> f32 {
 /// A slab of bedrock that leans away from the blow, `up` of the way out of the ground.
 #[allow(clippy::too_many_arguments)]
 fn slab(k: &mut Kit, p: P3, turn: f32, wide: f32, high: f32, up: f32, lean: f32, heat: f32, seed: i32) {
+    plate(k, p, turn, [wide, high], up, lean, mul(SEAM, heat), seed)
+}
+#[allow(clippy::too_many_arguments)]
+fn plate(k: &mut Kit, p: P3, turn: f32, [wide, high]: [f32; 2], up: f32, lean: f32, seam: Hue, seed: i32) {
     if up <= 0.01 {
         return;
     }
-    let y = k.floor(p[0], p[2]) - high * 0.42 + high * 0.72 * up;
-    let size = [wide * (0.7 + 0.6 * dice(seed, 91)), high * 0.62, wide * (0.55 + 0.5 * dice(seed, 92))];
+    let y = k.floor(p[0], p[2]) - high * 0.6 + high * 0.86 * up;
+    let size = [wide * (1. + 0.7 * dice(seed, 91)), high * 0.9, wide * (0.6 + 0.4 * dice(seed, 92))];
     let roll = (dice(seed, 93) - 0.5) * 0.7;
-    k.seam = mul(SEAM, heat);
-    k.put(Stone::Basalt, [p[0], y, p[2]], size, turn, lean * up, roll, 0.);
+    // Cold rock still tells the shader that it is lit from within, or it would change its shade as it cools.
+    k.seam = seam.map(|v| v.max(0.006));
+    let glow = seam.into_iter().fold(0., f32::max).min(1.);
+    k.put(Stone::Basalt, [p[0], y, p[2]], size, turn, lean * up, roll, glow);
     k.seam = [0.; 3]
 }
 /// Bile bursts upright out of a crack: a torn sheet, thrown drops and the reek that stays over it.
@@ -104,7 +119,7 @@ fn slam(k: &mut Kit, p: P3, r: f32, age: f32, seed: i32) {
     k.strike(p[0], p[2], r * 0.95, DRY, 1. - down);
     k.jolt([p[0], p[2], 0.75 * (-age * 7.).exp()]);
     k.light(add(p, [0., 1.1, 0.]), LAMP, 46. * (-age * 3.2).exp() + 3. * (1. - down), r * 2.6);
-    k.spill(p, r * 0.62, seed as f32, age, 1. - down, BILE, 9);
+    k.spill(p, r * 0.62, seed as f32, age, 1. - down, mul(BILE, 0.5), 9);
     k.fault(p, age * 0.62, r * 1.02, VEIN, seed as f32);
     // Broken plates, small ones everywhere, great ones at the rim, high on some sides and open on others.
     for i in 0..k.many(46, 20) {
@@ -176,7 +191,7 @@ fn nova(k: &mut Kit, p: P3, r: f32, age: f32, seed: i32) {
     const RUN: f32 = 0.42;
     let down = sunk(age);
     k.jolt([p[0], p[2], 1. * (-age * 4.5).exp()]);
-    k.light(add(p, [0., 2.4, 0.]), LAMP, 120. * (-age * 3.).exp() + 5. * (1. - down), r * 1.7);
+    k.light(add(p, [0., 2.4, 0.]), DOOM_LAMP, 120. * (-age * 3.).exp() + 5. * (1. - down), r * 1.7);
     for i in 0..9 {
         let q = k.around(p, i as f32 * 2.399, r * 0.34 * (i as f32).sqrt(), 0.);
         let own = age - i as f32 * 0.045;
@@ -185,14 +200,14 @@ fn nova(k: &mut Kit, p: P3, r: f32, age: f32, seed: i32) {
         }
     }
     // One great break runs from under him to the rim; lesser ones branch off where it bends.
-    k.fault(p, age * 0.5, r * 0.98, VEIN, seed as f32);
-    k.fault(p, age * 0.62, r * 0.6, VEIN, seed as f32 + 1.1);
+    k.fault(p, age * 0.5, r * 0.98, DOOM_VEIN, seed as f32);
+    k.fault(p, age * 0.62, r * 0.6, DOOM_VEIN, seed as f32 + 1.1);
     for i in 0..3 {
         let id = i + seed * 5;
         let own = age - 0.16 - 0.05 * i as f32;
         if own > 0. {
             let q = k.around(p, i as f32 * 2.1 + dice(id, 66), r * (0.45 + 0.2 * dice(id, 67)), 0.);
-            k.fault(q, own * 0.6, r * (0.2 + 0.16 * dice(id, 68)), VEIN, id as f32)
+            k.fault(q, own * 0.6, r * (0.2 + 0.16 * dice(id, 68)), DOOM_VEIN, id as f32)
         }
     }
     for i in 0..k.many(120, 56) {
@@ -208,12 +223,10 @@ fn nova(k: &mut Kit, p: P3, r: f32, age: f32, seed: i32) {
         let q = k.around(p, turn, far, 0.);
         let up = heave(own / 0.18) * (1. - down);
         let heat = 1.2 * (-own * 1.5).exp();
-        slab(k, q, turn, 0.3 + 1.25 * size, 0.45 + 2.3 * size, up, 0.35 + 0.6 * dice(id, 65), heat, id);
-        if i % 9 == 4 {
-            gush(k, q, own, 1.6 + 2.8 * surge, id)
-        }
+        let shape = [0.3 + 1.25 * size, 0.45 + 2.3 * size];
+        plate(k, q, turn, shape, up, 0.35 + 0.6 * dice(id, 65), mul(DOOM_SEAM, heat), id);
         if i % 6 == 1 {
-            soul(k, q, own - 0.05, 3.4 + 3.6 * surge, id)
+            wrung(k, q, own - 0.05, 3.4 + 4.6 * surge, id, [DOOM, DOOM_PALE])
         }
         if i % 11 == 3 {
             k.debris(q, 1.3, own, id % 97, 0., true)
@@ -223,13 +236,76 @@ fn nova(k: &mut Kit, p: P3, r: f32, age: f32, seed: i32) {
     for i in 0..if age < RUN + 0.3 { k.many(46, 22) } else { 0 } {
         let n = i as f32;
         let q = k.around(p, n * 2.399, front * (0.9 + 0.12 * noise(n)), 0.3 + 0.7 * noise(n + 3.));
-        k.dust(q, 1.6 + 1.4 * noise(n + 8.), n, sat(age / (RUN + 0.3)), SOIL)
+        k.dust(q, 1.6 + 1.4 * noise(n + 8.), n, sat(age / (RUN + 0.3)), ASH)
     }
-    k.billow(p, age, r * 1.08, SOIL);
-    reek(k, p, r, age - 0.3, 20, seed)
+    k.billow(p, age, r * 1.08, ASH);
+    verdict(k, p, r, age, seed)
+}
+/// The eye sinks into him while bolts leap from it all over the broken field.
+fn verdict(k: &mut Kit, p: P3, r: f32, age: f32, seed: i32) {
+    let t = age / 1.64;
+    let left = 1. - (1.32 * t).powi(3);
+    if left <= 0. {
+        return;
+    }
+    let eye = add(p, [0., EYE.0 - (t * 1.35).min(1.).powi(4) * 5.4, 0.]);
+    k.doom(eye, EYE.1 * left, 1.);
+    let beat = (age * 16.).floor() as i32;
+    for i in 0..k.many(6, 3) {
+        let n = beat + i * 13 + seed;
+        let turn = i as f32 * TAU / 6. + 0.7 * dice(n, 71) + i as f32;
+        let q = k.around(p, turn, r * (0.35 + 0.58 * dice(n, 72)), 0.05);
+        let glow = (0.6 + 0.4 * dice(n, 74)) * left;
+        fork(k, eye, q, n, 0.15, glow);
+        k.halo(add(q, [0., 0.3, 0.]), 0.8, DOOM, 0.9 * glow);
+        for j in 0..k.many(4, 1) {
+            let a = turn + j as f32 * 1.7 + dice(n, 75) * 2.;
+            let run = k.around(q, a, 0.9 + 1.7 * dice(n + j, 76), 0.06);
+            fork(k, q, run, n * 5 + j, 0.05, glow * 0.8)
+        }
+    }
+}
+/// A bolt from `a` to `b` that is another one the next moment: a thin white heart in a violet breath, with limbs.
+fn fork(k: &mut Kit, a: P3, b: P3, seed: i32, wide: f32, power: f32) {
+    let long = far(a, b);
+    let way = unit(less(b, a));
+    let (x, y) = (beside(way), cross(way, beside(way)));
+    let bend = |f: f32| {
+        let mut p = mix(a, b, f);
+        for (step, share) in [(3., 0.1), (7., 0.055), (17., 0.026), (41., 0.011)] {
+            let at = f * step;
+            let (n, u) = (at.floor() as i32 + step as i32 * 31, at.fract());
+            let side = |c: i32| (dice(seed + n, c) * (1. - u) + dice(seed + n + 1, c) * u - 0.5) * 2.;
+            let gain = long * share * (f * PI).sin().max(0.).sqrt();
+            p = add(p, add(mul(x, side(81) * gain), mul(y, side(82) * gain)))
+        }
+        p
+    };
+    let n = k.many(26, 12);
+    k.curve(&bend, 0., 1., n, wide * 3.6, ink(DOOM, 0.28 * power), 0., 0.35);
+    k.curve(&bend, 0., 1., n, wide, ink(DOOM, 1.5 * power), 0., 0.3);
+    k.curve(&bend, 0., 1., n, wide * 0.36, ink([1.5, 1.3, 2.1], power), 0., 0.3);
+    if wide < 0.1 {
+        return;
+    }
+    for i in 0..k.many(3, 1) {
+        let root = bend(0.25 + 0.5 * dice(seed + i, 83));
+        let out = add(mul(x, dice(seed + i, 84) - 0.5), add(mul(y, dice(seed + i, 85) - 0.5), mul(way, 0.7)));
+        fork(
+            k,
+            root,
+            add(root, mul(unit(out), long * (0.16 + 0.2 * dice(seed + i, 86)))),
+            seed + i * 7 + 3,
+            0.055,
+            power * 0.6,
+        )
+    }
 }
 /// One strand of life wrung out of the ground.
 fn soul(k: &mut Kit, p: P3, age: f32, high: f32, seed: i32) {
+    wrung(k, p, age, high, seed, [ROT, PALE])
+}
+fn wrung(k: &mut Kit, p: P3, age: f32, high: f32, seed: i32, [deep, pale]: [Hue; 2]) {
     let u = age / (0.75 + 0.5 * dice(seed, 41));
     if !(0. ..1.).contains(&u) {
         return;
@@ -242,10 +318,10 @@ fn soul(k: &mut Kit, p: P3, age: f32, high: f32, seed: i32) {
         let w = 0.35 * (y / high) + 0.05;
         add(p, [a.sin() * w, y, a.cos() * w])
     };
-    let c = ink(PALE, 1.2 * (1. - u) * sat(u * 8.));
-    k.plume(Sheet::Breath, seed as f32, 0.2 + 0.6 * u, ink(ROT, 0.8 * (1. - u)), 9, &path, &|f| 0.42 * (1. - 0.6 * f));
+    let c = ink(pale, 1.2 * (1. - u) * sat(u * 8.));
+    k.plume(Sheet::Breath, seed as f32, 0.2 + 0.6 * u, ink(deep, 0.8 * (1. - u)), 9, &path, &|f| 0.42 * (1. - 0.6 * f));
     k.curve(&path, 0., 1., 10, 0.07, c, 0., 0.95);
-    k.spark(path(0.), 0.2, 1.4 * (1. - u), PALE, 1.4)
+    k.spark(path(0.), 0.2, 1.4 * (1. - u), pale, 1.4)
 }
 /// Four graves burst round him, and his guard climbs out.
 fn graves(k: &mut Kit, p: P3, yaw: f32, r: f32, age: f32, seed: i32) {
@@ -429,21 +505,21 @@ pub fn rush(b: &Body, k: &mut Kit) {
     }
     swept(b, k, e.time)
 }
-/// He draws the life of the field into his chest until it bursts.
+/// He draws the life of the field into his eye until it bursts.
 pub fn gather(b: &Body, k: &mut Kit) {
     let Some(e) = b.act.events.first() else { return };
     let u = b.s / e.time;
-    let chest = b.anchor("Chest");
+    let p = b.floor(b.root);
+    let eye = add(p, [0., 4.9 + 1.6 * u, 0.]);
     if u >= 1. {
         return;
     }
-    drink(k, &[chest], b.root, u, e.r * 0.7);
-    k.halo(chest, 0.6 + 1.1 * u, ROT, 0.4 + 1.6 * u * u);
-    k.light(chest, LAMP, 30. * u * u, 8.);
+    k.doom(eye, EYE.1 * u.max(0.).sqrt(), sat(u * 1.6));
+    k.light(eye, DOOM_LAMP, 40. * u * u, 12.);
+    k.fault(p, 0.3 * u, e.r * 0.95, mul(DOOM_VEIN, u), 3.);
     k.jolt([b.root[0], b.root[2], 0.2 * u * u]);
-    let p = b.floor(b.root);
     for i in 0..k.many(40, 18) {
-        // Loose stone lifts out of the ground and leans towards him.
+        // Loose stone lifts out of the ground and leans towards it.
         let a = i as f32 * 2.4 + u * 0.5;
         let far = e.r * (0.18 + 0.78 * dice(i, 86).sqrt());
         let lift = ease(u * 1.5 - 0.6 * dice(i, 87));
@@ -452,22 +528,25 @@ pub fn gather(b: &Body, k: &mut Kit) {
         }
         let q = k.around(p, a, far * (1. - 0.08 * lift), lift * (0.5 + 2.1 * dice(i, 88)));
         let s = (0.16 + 0.5 * rare(i, 89)) * sat(lift * 4.);
-        k.seam = mul(SEAM, 0.7 * lift);
-        k.put(Stone::Basalt, q, [s, s * 1.2, s * 0.9], a, u * 3. + i as f32, u * 2., 0.);
+        k.seam = mul(DOOM_SEAM, 0.5 * lift);
+        k.put(Stone::Basalt, q, [s, s * 1.2, s * 0.9], a, u * 3. + i as f32, u * 2., 0.5 * lift);
         k.seam = [0.; 3];
+        if i % 7 == 0 && u > 0.35 {
+            fork(k, eye, q, (u * 26.).floor() as i32 + i, 0.05, u * u)
+        }
         if i % 4 == 0 {
             let foot = k.around(p, a, far, 0.05);
             let path = |f: f32| {
                 let w = sat(u * 1.5 - 0.5 * dice(i, 90)) * (1. - f * 0.6);
                 let bend = (w * PI).sin();
-                add(mix(foot, chest, w * w), [0., 1.3 * bend, 0.])
+                add(mix(foot, eye, w * w), [0., 1.3 * bend, 0.])
             };
-            k.curve(&path, 0., 1., 12, 0.1, ink(PALE, 0.9 * u), 0., 0.95)
+            k.curve(&path, 0., 1., 12, 0.1, ink(DOOM_PALE, 0.9 * u), 0., 0.95)
         }
     }
 }
-/// What rots on him by itself: the emerald fire in his crown, the heart of bile in his belly, slime that drips from his
-/// hands, the breath of the dead, flies, and ground that sours round his feet. All of it grows with his rage.
+/// What rots on him by itself: the heart of bile in his belly and the light in his throat, slime that drips from his
+/// hands, a little breath of the dead, a few flies, and ground that sours round his feet. All of it grows with his rage.
 pub fn idle(k: &mut Kit, fig: &Figure, h: f32, m: &Mood, stage: u32) {
     let alive = if m.clip == 4 { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
     if alive <= 0.01 || !fig.has("Belly") {
@@ -479,18 +558,19 @@ pub fn idle(k: &mut Kit, fig: &Figure, h: f32, m: &Mood, stage: u32) {
     let (belly, crown, head) = (on("Belly"), on("Crown"), on("Head"));
     let beat = 0.72 + 0.28 * (t * 2.6 * rage).sin().max(0.).powi(2);
     k.light(add(belly, [0., 0.2, 0.]), LAMP, 5.5 * beat * rage * alive, 5.5);
-    k.halo(belly, h * 0.13, ROT, 0.32 * beat * rage * alive);
-    for i in 0..k.many(9, 4) {
+    k.halo(belly, h * 0.1, ROT, 0.3 * beat * rage * alive);
+    k.halo(head, h * 0.035, ROT, 0.3 * beat * alive);
+    for i in 0..k.many(3, 2) {
         let n = i as f32;
         let u = (t * (0.9 + 0.3 * noise(n)) + noise(n + 4.)).fract();
         let q = add(crown, [(n * 2.4).sin() * h * 0.045, -h * 0.015, (n * 2.4).cos() * h * 0.045]);
         k.tongue(
             q,
-            h * (0.06 + 0.05 * noise(n + 7.)) * rage,
-            h * 0.034,
+            h * (0.035 + 0.03 * noise(n + 7.)) * rage,
+            h * 0.02,
             u,
             n + (t * 0.9).floor(),
-            ink(ROT, 0.8 * alive),
+            ink(ROT, 0.45 * alive),
             [0.; 3],
         )
     }
@@ -499,16 +579,16 @@ pub fn idle(k: &mut Kit, fig: &Figure, h: f32, m: &Mood, stage: u32) {
         let run = t / life + 0.37 * j as f32;
         drip(k, on(name), run.fract(), life, h * 0.013 * alive, j as f32 + run.floor())
     }
-    for i in 0..k.many(12, 5) {
+    for i in 0..k.many(4, 2) {
         // Breath and the steam of the carcass.
         let n = i as f32;
         let u = (t * (0.32 + 0.16 * noise(n)) + noise(n + 2.)).fract();
         let p = if i % 3 == 0 { head } else { mix(on("Hip"), on("Chest"), noise(n + 5.)) };
         let a = n * 2.4 + t * 0.3;
         let q = add(p, [a.sin() * h * (0.09 + 0.1 * u), h * 0.24 * u, a.cos() * h * (0.09 + 0.1 * u)]);
-        gas(k, q, h * (0.09 + 0.16 * u) * alive, n, 0.2 + 0.8 * u, 0.8)
+        gas(k, q, h * (0.05 + 0.1 * u) * alive, n, 0.35 + 0.65 * u, 0.6)
     }
-    for i in 0..k.many(22, 8) {
+    for i in 0..k.many(9, 4) {
         let n = i as f32;
         let w = t * (2.1 + 1.9 * noise(n)) + n * 2.4;
         let r = h * (0.16 + 0.17 * noise(n + 3.) + 0.05 * (w * 1.7).sin());
@@ -517,15 +597,15 @@ pub fn idle(k: &mut Kit, fig: &Figure, h: f32, m: &Mood, stage: u32) {
         k.drop(q, h * 0.0052 * alive, 0.1, [0.012, 0.014, 0.008])
     }
     let foot = [fig.p[0], k.floor(fig.p[0], fig.p[2]) + 0.05, fig.p[2]];
-    for i in 0..k.many(26, 12) {
+    for i in 0..k.many(7, 4) {
         // Low reek creeps out from under him, thicker on one side than on the other.
         let n = i as f32;
         let u = (t * (0.2 + 0.1 * noise(n)) + noise(n + 8.)).fract();
         let a = n * 2.399 + 0.5 * u;
         let q = k.around(foot, a, h * (0.1 + 0.42 * u * (0.7 + 0.6 * noise(n + 1.))), 0.22 + 0.25 * u);
-        gas(k, q, h * (0.09 + 0.13 * u) * alive, n + 30., 0.15 + 0.85 * u, 1.)
+        gas(k, q, h * (0.06 + 0.08 * u) * alive, n + 30., 0.35 + 0.65 * u, 0.6)
     }
-    for i in 0..k.many(8, 4) {
+    for i in 0..k.many(3, 2) {
         // Blisters of bile swell in the soil and break.
         let n = i as f32;
         let run = t * (0.42 + 0.2 * noise(n)) * rage + noise(n + 3.);
@@ -536,7 +616,7 @@ pub fn idle(k: &mut Kit, fig: &Figure, h: f32, m: &Mood, stage: u32) {
         } else {
             gush(k, q, (u - 0.6) * 1.1, h * 0.13 * alive, own as i32 % 89)
         }
-        k.spark(q, h * 0.05, 0.7 * alive * ease(u / 0.6) * ease((1. - u) / 0.3), ROT, 1.)
+        k.spark(q, h * 0.03, 0.3 * alive * ease(u / 0.6) * ease((1. - u) / 0.3), ROT, 1.)
     }
 }
 fn drip(k: &mut Kit, p: P3, u: f32, life: f32, size: f32, seed: f32) {

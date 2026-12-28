@@ -37,7 +37,7 @@ impl Sim {
     }
     /// The healer's own idea beside the fight: a friend in reach is mended.
     pub(super) fn tend(&mut self, r: &Rules, m: &Machine, e: &mut Engine, i: usize) -> bool {
-        if m.role != Role::Healer || e.rest > 0. {
+        if m.role != Role::Healer || e.rest > 0. || self.lab.as_ref().is_some_and(|l| l.spent()) {
             return false;
         }
         let u = self.s.units[i];

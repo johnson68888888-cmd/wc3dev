@@ -11,7 +11,15 @@ const HUE=[Vector3(1.5,.86,.3),Vector3(2.,.46,.05),Vector3(1.8,.05,.05),Vector3(
 const KEYS=[["ranger","ranger-bow"],["iron-guard","iron-hammer","iron-shield"],["blademaster","blade-sword"],["frost-knight","frost-sword"]]
 ## The swords behind the blademaster: how far they fan out, how far off they hang, how long they are.
 const FAN=[[.34,.3,1.05],[.78,.36,.95],[1.24,.42,.82]]
-enum {FLAME,WING,SHARD,VEIL,GHOST,VEIL_ARM,GHOST_ARM,VEIL_BLOOD,GHOST_BLOOD,ARC,PLUME,HEAT}
+enum {FLAME,WING,SHARD,VEIL,GHOST,VEIL_ARM,GHOST_ARM,VEIL_BLOOD,GHOST_BLOOD,ARC,PLUME,HEAT,LINK,SPIKE,BEAD}
+## The knight's armour goes violet, his sword stays ice.
+const VIOLET=Vector3(.4,.17,1.5)
+const DYE=Color(.74,.56,1.42,.72)
+## The guardian: how much greater than the knight, how far behind him.
+const GREAT=2.05
+const BEHIND=-1.02
+## Links in one of his chains.
+const LINKS=30
 var world
 var tracks:=[]
 var layers:=[]
@@ -46,6 +54,21 @@ func prepare(host,fibre:Texture2D)->void:
  add(Hearth.strips(7,33),preload("res://hero/form/arc.gdshader"),4,fibre)
  add(leaves(22),preload("res://hero/form/plume.gdshader"),4,fibre)
  add(QuadMesh.new(),preload("res://hero/form/heat.gdshader"),-2,fibre)
+ var ring:=TorusMesh.new()
+ ring.inner_radius=.62
+ ring.outer_radius=1.
+ ring.rings=14
+ ring.ring_segments=7
+ var spike:=CylinderMesh.new()
+ spike.top_radius=0.
+ spike.bottom_radius=1.
+ spike.height=1.
+ spike.radial_segments=5
+ spike.rings=1
+ var bead:=SphereMesh.new()
+ bead.radial_segments=4
+ bead.rings=1
+ for mesh:Mesh in [ring,spike,bead]:add(mesh,preload("res://hero/form/frost.gdshader"),4,fibre)
 
 static func leaves(n:int)->ArrayMesh:
  return preload("res://hero/pool.gd").new().parts(n)
@@ -115,8 +138,12 @@ func find(k:int,p:Vector2)->PackedFloat32Array:
 func glow(j:int,marks:Array)->void:
  if bodies[j].is_empty():
   for id in world.squads:
-   if str(id).get_slice("|",1).trim_suffix("-mass").trim_suffix("-horizon") in KEYS[j]:bodies[j].append(world.squads[id].material_override)
-  for m in bodies[j]:m.set_shader_parameter("risen_hue",HUE[j])
+   if str(id).get_slice("|",1).trim_suffix("-mass").trim_suffix("-horizon") in KEYS[j]:
+    var m:ShaderMaterial=world.squads[id].material_override
+    var armour:=str(id).contains("frost-knight")
+    bodies[j].append(m)
+    m.set_shader_parameter("risen_hue",VIOLET if armour else HUE[j])
+    m.set_shader_parameter("risen_dye",DYE if armour else Color(0.,0.,0.,0.))
  var four:=PackedVector4Array()
  for i in 4:four.append(marks[i] if i<marks.size() else Vector4.ZERO)
  for m in bodies[j]:
@@ -231,11 +258,74 @@ func blade(b:Dictionary,now:float,k:float)->void:
 func knight(b:Dictionary,now:float,k:float)->void:
  var acts:=bool(b.key>=20. and b.key<40. or b.key>=80.)
  var key:float=b.key if acts else 60.+fposmod(now*6.1-1.2,19.)
+ var rest:=0. if acts else 1.
  var turn:=Basis(UP,b.yaw)
- var bob:=.1+.07*sin(now*1.5)
- var t:=Transform3D(turn.scaled_local(Vector3.ONE*b.size*1.5*(.7+.3*k)),b.place.origin+turn*Vector3(.06*sin(now*.9),0.,-.78)*b.size+UP*(bob-.12)*b.size)
- for l in [VEIL,GHOST,VEIL_ARM,GHOST_ARM]:put(l,t,key,k,0.,3.)
+ var bob:=.085+rest*(.1*sin(now*1.85)+.024*sin(now*3.7-.41))
+ var foot:Vector3=b.place.origin+turn*Vector3(.056*sin(now*1.04)*rest,0.,BEHIND+.079*sin(now*1.85-1.34)*rest)*b.size+UP*bob*b.size
+ var t:=Transform3D(turn.scaled_local(Vector3.ONE*b.size*GREAT*(.7+.3*k)),foot)
+ # His sword is whole, his body thins out below the waist.
+ for l in [VEIL,GHOST,VEIL_ARM,GHOST_ARM]:put(l,t,key,k,0.,9. if l>GHOST else 3.)
+ var head:=t*sample(tracks[3].head,key)
+ crown(head,k)
+ chains(b,turn,head.origin,now,k)
+ # Mist streams down both his sides and off his shoulders.
+ for i in 7:
+  var a:=i*2.37
+  var side:=1. if i%2==0 else -1.
+  var from:=t*Vector3(side*(.3+.1*sin(a*2.2)),1.3-.08*(i%3),-.07+.1*cos(a))
+  fire(from,turn.x*.3,(-UP*(1.5+.4*sin(a))-turn.z*.5+turn.x*side*.25*sin(now*1.3+a))*b.size,b,3,k*.2,61+i*5,.1)
  var edge:Vector3=b.ends[0]-b.ends[1]
  for i in 3:fire(b.ends[1]+edge*(.42+.2*i),edge*.3,edge*.36+UP*.03*b.size,b,3,k,41+i*6,.12)
- for side in [-1.,1.]:fire(b.chest*Vector3(side*.22,.05,-.08),b.chest.basis.x*.16,(UP*.6-turn.z*.3)*.5*b.size,b,3,k*.8,int(side)+50,.14)
- shards(b,now,k,3,10,1.5)
+ shards(b,now,k,3,8,1.5)
+
+## Seven spikes of ice on the guardian's helmet and the two slits he looks through.
+func crown(head:Transform3D,k:float)->void:
+ for j in range(-3,4):
+  var a:=j*.398
+  var h:float=[.27,.15,.216,.147][absi(j)]
+  var up:=Vector3(sin(a)*.26,1.,cos(a)*.18).normalized()
+  var side:=up.cross(Vector3.BACK).normalized()
+  var own:=Transform3D(Basis(side*.026,up*h,side.cross(up)*.02),Vector3(sin(a)*.115,.15+h*.45,.0+cos(a)*.115))
+  put(SPIKE,head*own,0.,k,j+4.,.12)
+ for s in [-1.,1.]:put(BEAD,head*Transform3D(Basis(Vector3.BACK,s*.22).scaled_local(Vector3(.055,.014,.02)),Vector3(s*.038,.082,.165)),0.,k,s,1.4)
+
+## Four chains run from under the knight's pauldrons, sag far out to both sides and end in the guardian's breast. A seal of
+## ice hangs in the middle of each.
+func chains(b:Dictionary,turn:Basis,head:Vector3,now:float,k:float)->void:
+ var root:Vector3=b.place.origin
+ var neck:Vector3=turn.inverse()*(b.head.origin-root)/b.size-Vector3(0.,.12,0.)
+ var hub:Vector3=turn.inverse()*(head-root)/b.size
+ for i in 4:
+  var side:=-1. if i%2 else 1.
+  var upper:=i<2
+  var clock:=now*1.36+i*.81
+  var from:=neck+Vector3(side*(.175 if upper else .145),-.065 if upper else -.41,-.125 if upper else -.15)
+  var to:=Vector3(hub.x*.69+side*(.45 if upper else .19),hub.y-(.44 if upper else 1.52),hub.z*.82-.16)
+  var path:=PackedVector3Array()
+  var way:=PackedFloat32Array([0.])
+  for j in 49:
+   var u:=j/48.
+   var sag:=sin(u*PI)
+   var p:=from.lerp(to,u)+Vector3(side*((1.02 if upper else .9)+.041*sin(clock-u*3.4)),(-.39 if upper else -.735)+.068*sin(clock-u*4.),(-.29 if upper else -.55)+.05*cos(clock+.6))*sag
+   if j:way.append(way[-1]+p.distance_to(path[-1]))
+   path.append(p)
+  var last:=from
+  var at_:=1
+  for n in range(1,LINKS+1):
+   var d:=way[-1]*n/LINKS
+   while at_<48 and way[at_]<d:at_+=1
+   var p:=path[at_-1].lerp(path[at_],(d-way[at_-1])/maxf(1e-4,way[at_]-way[at_-1]))
+   var fade:=k*(1.-smoothstep(.68,1.,float(n)/LINKS))
+   var along:=p-last
+   var long:=along.length()
+   along/=maxf(long,1e-4)
+   var flat:=along.cross(UP).normalized().rotated(along,.75 if n%2 else -.82)
+   var thick:=.042*(1. if upper else .88)
+   # The ring lies in the plane of the chain and is drawn out along it.
+   var basis_:=Basis(along*long*.72,along.cross(flat)*thick*1.1,flat*thick)
+   if fade>.02:put(LINK,Transform3D(turn.scaled_local(Vector3.ONE*b.size),root)*Transform3D(basis_,(p+last)*.5),0. if upper else 1.,fade,n+i*31.,.1)
+   if n==LINKS/2:
+    var spin:=Basis(UP,now*.6+i*1.7)
+    var hang:=p-Vector3(0.,.13,0.)
+    for s in [-1.,1.]:put(SPIKE,Transform3D(turn.scaled_local(Vector3.ONE*b.size),root)*Transform3D(spin.scaled_local(Vector3(.045,.11*s,.045)) if s>0. else (spin*Basis(Vector3.RIGHT,PI)).scaled_local(Vector3(.045,.17,.045)),hang+Vector3(0.,.055*s-(.03 if s<0. else 0.),0.)),0. if upper else 1.,k,i+77.,.3)
+   last=p

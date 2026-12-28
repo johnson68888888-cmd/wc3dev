@@ -31,7 +31,9 @@ void fragment(){
   ALBEDO=mix(base*.42*vec3(1.15,.8,.52),vec3(.075,.004,.006),coat*.85);
   ROUGHNESS=mix(ebb(.4,-.4,run)*.25+.62,.2,coat);
  }else if(kind==1){
-  ALBEDO=base*.37;
+  // Bedrock lit from within is paler and greyer than burnt rock.
+  float grey=smoothstep(.005,.012,dot(seam_hue,vec3(1.)));
+  ALBEDO=mix(base*.37,mix(base,vec3(dot(base,vec3(.3,.6,.1))),.45)*.72+.012,grey);
   if(wet>.02){
    vec3 p=own*2.1;
    float rough=surge(p*2.1);

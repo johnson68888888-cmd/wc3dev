@@ -3,6 +3,8 @@
 use crate::{game::Sim, kinds::*, math, model::*, war};
 use serde::Deserialize;
 mod duel;
+#[cfg(test)]
+mod tests;
 
 const HOME: P = P(0., 0.);
 /// The ends of the walk ahead of and behind the middle.
@@ -48,6 +50,8 @@ pub struct Exhibit {
     pub sturdy: bool,
     /// Heroes cast whatever is ready.
     pub skills: bool,
+    /// It is shown a single time and then stands. Without it the move comes again and again.
+    pub once: bool,
 }
 pub struct Lab {
     show: Exhibit,
@@ -56,6 +60,8 @@ pub struct Lab {
     /// Hurt friends of a healer.
     patients: Vec<u32>,
     from: u32,
+    /// The one move that was asked for has begun.
+    spent: bool,
     ahead: bool,
     score: duel::Tally,
     /// How far the subject's nearest foe was in the last step.
@@ -67,11 +73,15 @@ impl Lab {
     }
     /// Ordinary blows are part of what was asked for.
     pub fn blows(&self) -> bool {
-        matches!(self.show.play, Play::Attack | Play::Duel)
+        matches!(self.show.play, Play::Attack | Play::Duel) && !self.spent
     }
     /// The great move that was asked for.
     pub fn slot(&self) -> Option<usize> {
-        (self.show.play == Play::Cast).then_some(self.show.slot)
+        (self.show.play == Play::Cast && !self.spent).then_some(self.show.slot)
+    }
+    /// It has shown what it was asked for.
+    pub fn spent(&self) -> bool {
+        self.spent
     }
 }
 impl Sim {
@@ -114,6 +124,7 @@ impl Sim {
                 dummies,
                 patients: vec![],
                 from: self.s.step,
+                spent: false,
                 ahead: true,
                 score,
                 measured: 0.,
@@ -176,12 +187,18 @@ impl Sim {
         if let Some(k) = show.site.filter(|_| show.play != Play::Build) {
             self.company(r, k)
         }
+        if show.unit == Some(GHOUL.index()) {
+            // What it is worth comes from the knight who raised it.
+            self.s.seats[self.s.acting].hero = Some(UnitKind::FROST_KNIGHT);
+            self.groom(r, UnitKind::FROST_KNIGHT, false)
+        }
         self.lab = Some(Lab {
             show,
             subject,
             dummies: vec![],
             patients: vec![],
             from: self.s.step,
+            spent: false,
             ahead: true,
             score: duel::Tally::default(),
             measured: 0.,
@@ -367,6 +384,19 @@ impl Sim {
         lab.from = self.s.step;
         self.lab = Some(lab);
     }
+    /// Whether the exhibit is in the middle of a blow or a cast, whoever leads it.
+    fn at_it(&self, id: u32) -> bool {
+        let s = &self.s;
+        let struck = |u: &Body| u.windup > 0 || u.swing > 0 && u.swing + 2 >= s.step;
+        s.units.iter().any(|u| u.id == id && struck(u))
+            || s.war.actors.iter().any(|a| a.id == id && a.clip >= war::ULT)
+            || s.house.performers.iter().any(|m| m.id == id && m.act.is_some())
+            || s.realm.mages.iter().any(|m| m.id == id && m.act.is_some())
+            || s.war_of_forge.engines.iter().any(|e| e.id == id && e.act.is_some())
+            || s.band.raiders.iter().any(|m| m.id == id && m.act.is_some())
+            || s.doom.at_it(id)
+            || s.wilderness.iter().any(|a| a.id == id && a.at_it())
+    }
     /// Before every step: hold the targets in place, turn the walker round and give the word for the next cast.
     pub fn rehearse(&mut self, r: &Rules) {
         let Some(mut lab) = self.lab.take() else { return };
@@ -380,11 +410,12 @@ impl Sim {
         if lab.duel() {
             let done = self.spar(r, &mut lab);
             self.lab = Some(lab);
-            if done {
+            if done && !show.once {
                 let _ = self.exhibit(r, show);
             }
             return;
         }
+        lab.spent |= show.once && self.at_it(lab.subject);
         let me = self.s.acting;
         let mut standing = false;
         for (id, p) in &lab.dummies {
@@ -405,7 +436,7 @@ impl Sim {
                 u.hp = u.max * 0.3
             }
         }
-        let gone = !lab.dummies.is_empty() && !standing;
+        let gone = !lab.dummies.is_empty() && !standing && !lab.spent;
         if show.site.is_some() && age % 9 == 4 {
             self.try_dome(r, lab.subject);
             self.try_shield(r, lab.subject)
@@ -419,6 +450,10 @@ impl Sim {
                 age > ticks(if show.unit.is_some_and(|k| war::lord(UnitKind::at(k))) { 9. } else { 5. })
             };
             self.lab = Some(lab);
+            // Shown once, the fallen stays where it fell.
+            if show.once {
+                return;
+            }
             if done {
                 let _ = self.exhibit(r, show);
             } else if gone {
@@ -428,7 +463,7 @@ impl Sim {
         };
         // One that has woken as another form is shown so until it rests. Then the round begins again.
         let woken = self.s.war.actors.iter().any(|a| a.id == lab.subject && a.clip == war::IDLE);
-        if woken && show.unit.is_some_and(|k| UnitKind::at(k) != self.s.units[i].k) {
+        if woken && !show.once && show.unit.is_some_and(|k| UnitKind::at(k) != self.s.units[i].k) {
             self.lab = Some(lab);
             let _ = self.exhibit(r, show);
             return self.rehearse(r);
@@ -439,7 +474,8 @@ impl Sim {
         }
         let hero = self.s.units[i].hero();
         let lord = self.s.war.actors.iter().position(|a| a.id == lab.subject && a.clip != war::DEATH);
-        let due = age >= REST && (age - REST).is_multiple_of(if lord.is_some() { 20 } else { ticks(3.4) });
+        let every = if lord.is_some() || show.once { 20 } else { ticks(3.4) };
+        let due = !lab.spent && age >= REST && (age - REST).is_multiple_of(every);
         let mark = lab.dummies.first().map(|d| d.1);
         if show.play != Play::Die {
             let u = &mut self.s.units[i];
@@ -459,9 +495,10 @@ impl Sim {
                     self.s.units[i].tolerance = 0.4;
                 }
             }
-            Play::Hurt if age.is_multiple_of(24) && age > 0 => {
+            Play::Hurt if age.is_multiple_of(24) && age > 0 && !lab.spent => {
                 let blow = self.s.units[i].max * 0.1;
                 self.s.units[i].damage(t, blow, &mut self.s.events);
+                lab.spent = show.once
             }
             Play::Die if age == REST => {
                 let blow = self.s.units[i].hp * 2.;
@@ -473,15 +510,21 @@ impl Sim {
                 owner.cooldown = [0; 5];
                 owner.mana = owner.mana.max(9999.);
                 if show.slot > 4 {
-                    self.vow()
+                    self.vow();
+                    lab.spent = show.once
                 } else {
-                    let _ = self.cast(r, show.slot, mark);
+                    lab.spent = self.cast(r, show.slot, mark).is_ok() && show.once
                 }
             }
             _ => {}
         }
-        if hero && !matches!(show.play, Play::Attack) {
-            self.s.units[i].cool = t + 5
+        let u = &mut self.s.units[i];
+        if hero && show.play != Play::Attack || lab.spent && u.windup == 0 {
+            u.cool = t + 5;
+            u.victim = 0
+        } else if show.play == Play::Attack && r.units[u.k].scales_with_waves {
+            // The dead have no reach of their own. They claw at whomever they hunt.
+            u.victim = lab.dummies.first().map_or(0, |d| d.0)
         }
         if let Some(j) = lord {
             let mut a = self.s.war.actors[j];
@@ -507,7 +550,7 @@ impl Sim {
             }
             self.s.war.actors[j] = a;
         }
-        let slot = (show.play == Play::Cast).then_some(show.slot);
+        let slot = lab.slot();
         self.assemble(r);
         for m in &mut self.s.house.performers {
             let deeds = self.s.units.iter().find(|u| u.id == m.id).and_then(|u| r.tide.fighter(u.k));
@@ -516,10 +559,10 @@ impl Sim {
             }
         }
         for a in &mut self.s.wilderness {
-            a.rehearse(t, (show.play == Play::Cast).then_some(show.slot))
+            a.rehearse(t, slot)
         }
         let rested = self.s.band.rested(lab.subject, t) || self.s.doom.rested(lab.subject);
-        let gone = gone || show.play == Play::Cast && rested;
+        let gone = gone || show.play == Play::Cast && rested && !show.once;
         let k = self.s.units[i].k;
         if gone && (r.legion.kin(k).is_some() || r.doom.servitor(k).is_some()) {
             let u = &mut self.s.units[i];
@@ -528,7 +571,13 @@ impl Sim {
         // A charge or a leap ends elsewhere. The next round begins in the middle again.
         let calm = !hero || !self.s.seats[me].leader.busy() && self.s.seats[me].leader.storm <= t;
         let p = self.s.units[i].pos;
-        if show.play == Play::Cast && calm && age > REST && (age + 8) % ticks(3.4) == REST && p.dist2(HOME) > 1. {
+        if show.play == Play::Cast
+            && !show.once
+            && calm
+            && age > REST
+            && (age + 8) % ticks(3.4) == REST
+            && p.dist2(HOME) > 1.
+        {
             let casting = self.s.units[i].condition.casting > t;
             let busy = self.s.war.actors.iter().any(|a| a.clip >= war::ULT);
             if !casting && !busy {

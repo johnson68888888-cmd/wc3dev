@@ -128,7 +128,7 @@ func act(id:String)->void:
   stage()
  elif id.begins_with("level"):
   level=int(id.trim_prefix("level"))
-  stage()
+  stage(true)
  if skills and skills.visible and skills.player.action(self,id):
   queue_redraw()
   return
@@ -136,6 +136,9 @@ func act(id:String)->void:
   "pause":game.set_pause(not game.paused)
   "slow":game.set_speed(1 if game.speed==0 else 0)
   "replay":stage()
+  "looped":
+   looped=not looped
+   stage()
   "marks":marks=not marks
   "foes":
    choosing=not choosing
@@ -231,6 +234,7 @@ func handle(e:InputEvent)->void:
    KEY_SPACE:act("pause")
    KEY_R:act("replay")
    KEY_H:act("bare")
+   KEY_L:act("looped")
    KEY_C:act("studio")
    KEY_F11:game.get_window().mode=Window.MODE_WINDOWED if game.get_window().mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
    KEY_ESCAPE:

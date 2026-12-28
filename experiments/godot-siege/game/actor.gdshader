@@ -33,6 +33,8 @@ uniform vec4 whirl=vec4(0.);
 uniform bool rises=false;
 uniform vec4 risen[4];
 uniform vec3 risen_hue=vec3(0.);
+// The colour his armour takes on while he is awake, and how much of it.
+uniform vec4 risen_dye=vec4(0.);
 varying flat vec2 awake;
 varying vec3 still;
 varying float hit;
@@ -183,6 +185,7 @@ void fragment(){
   float own_light=dot(EMISSION,vec3(.4,.4,.4));
   EMISSION=mix(EMISSION,risen_hue*own_light*1.25,awake.x*.85)+risen_hue*(seam*tide*.95+edge*.3)*awake.x;
   ALBEDO*=1.-.12*awake.x;
+  ALBEDO=mix(ALBEDO,(.35*ALBEDO+.65*dot(ALBEDO,vec3(.34,.42,.24)))*risen_dye.rgb,risen_dye.a*awake.x);
  }
  if(status>.5){
   float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.);

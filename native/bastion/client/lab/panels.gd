@@ -142,7 +142,7 @@ func console(x:float,room:float)->void:
 
 # Time and picture, from the right edge.
 func clock_bar(right:float,y:float)->void:
- var list:=[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","重来 R",false],["night","夜晚",night],["marks","射程圈 V",marks],["look","镜头归位",false]]
+ var list:=[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","再放一次 R",false],["looped","循环 L",looped,false,["循环","关着：点一次只放一次。开着：一直重复。"]],["night","夜晚",night],["marks","射程圈 V",marks],["look","镜头归位",false]]
  var w:=0.
  for c in list:w+=width_of(c[1],13)+22.
  row(list,right-w+4.,y,w+20.,26.,13)
@@ -150,7 +150,10 @@ func clock_bar(right:float,y:float)->void:
 func show_bar(d:Dictionary)->Array:
  var acts:=[]
  if d.has("unit"):
-  for a in DOING:acts.append(["do:"+a[0],a[1],play==a[0]])
+  for a in DOING:
+   # The bone witch strikes nobody herself.
+   if a[0]=="attack" and d.unit=="core:witch":continue
+   acts.append(["do:"+a[0],a[1],play==a[0]])
  elif d.has("site"):
   acts.append(["do:idle","完好",play=="idle" and not worn])
   acts.append(["do:build","施工",play=="build"])

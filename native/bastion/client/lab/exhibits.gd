@@ -36,6 +36,8 @@ var friends:=1
 var foes:=1
 var gap:=9.
 var sturdy:=false
+# A move is shown once. With this it comes again and again.
+var looped:=false
 var skills_on:=true
 # Where the targets of a shown move stand, and which kind they are.
 var stance:=""
@@ -72,7 +74,7 @@ func request()->Dictionary:
  if d.has("glade"):return {"mode":"map","key":5,"p":[HOME.x,HOME.y],"level":1.,"fog":false,"sky":0,"waves":true,
   "split":false,"rivals":false,"towns":[{"human":true,"team":1,"color":[60,120,220],"level":1,"start":0}]}
  var out:={"mode":"lab","play":play if d.has("unit") or play=="build" else "idle","slot":slot,
-  "level":level,"live":live,"night":night,"life":.22 if worn else 1.}
+  "level":level,"once":not looped,"live":live,"night":night,"life":.22 if worn else 1.}
  if d.has("unit") and index_of.has(d.unit):out.unit=index_of[d.unit]
  if d.has("site") and site_of.has(d.site):out.site=site_of[d.site]
  if dueling():
@@ -215,7 +217,9 @@ func stature()->float:
  var d:=seen()
  if d.has("unit"):
   var grown:float=unit().get("factor",0.)
-  return unit().height*float(unit().scale[0])*(grown if grown>0. else 1.)
+  # The guardian of an awakened knight stands over him.
+  var spirit:=2.1 if level>0 and str(d.unit).ends_with("frost-knight") else 1.
+  return unit().height*float(unit().scale[0])*(grown if grown>0. else 1.)*spirit
  if d.has("site"):return site_plan().height
  if d.has("still"):return 3.8 if d.still=="yak" else 1.7
  return maxf(bounds().size.y,bounds().size.x*.62) if stand else 4.5
@@ -242,7 +246,7 @@ func look()->void:
  var duel:bool=play in ["attack","cast"] or spire or dueling()
  var gap:=reach() if duel else 0.
  if seen().has("colony") and stand.row.has("shot") and play=="work":gap=stand.row.shot.range*.55
- var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7)+(2. if seen().has("unit") or stand and seen().has("colony") and not stand.good.is_empty() else 4.5),2.6,95.)
+ var far:=clampf(maxf(h*(2.9 if duel else 2.5),gap*1.7)+(2. if seen().has("unit") or stand and seen().has("colony") and not stand.good.is_empty() else 4.5),2.6,95.)
  var ahead:=gap*.45-h*.12
  # A dome is seen from outside.
  if spire and site_plan().uid in ["core:arcane-barrier","core:aegis-spire"]:far=48.
@@ -251,7 +255,7 @@ func look()->void:
   far=maxf(far,minf(h*4.2,60.))
   ahead=maxf(ahead,8.)
  var w=game.world
- var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else Vector2.ZERO
+ var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else -Vector2(sin(.5),cos(.5))*maxf(0.,h-2.5)*.62
  # What hangs in the air is looked at where it hangs.
  if stand and seen().has("colony") and stand.good.has("hover"):up=-Vector2(sin(.5),cos(.5))*(h*.5+.7)
  w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
