@@ -731,6 +731,7 @@ func run(host,path:String)->void:
  for a in OS.get_cmdline_user_args():
   if a.begins_with("only="):picks=a.trim_prefix("only=").split(",")
  await frames(4)
+ if picks.has("strip"):await preload("res://qa/strip.gd").run(self)
  if wants("mass"):await mass()
  if wants("onslaught"):await onslaught()
  if wants("casts"):await casts()
