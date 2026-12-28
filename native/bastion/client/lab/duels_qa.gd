@@ -8,7 +8,7 @@ func run(game,path:String)->void:
  for a in OS.get_cmdline_user_args():
   if a.begins_with("pairs="):pairs=Array(a.trim_prefix("pairs=").split(","))
   if a.begins_with("at="):beats=Array(a.trim_prefix("at=").split(",")).map(func(v):return float(v))
- while game.lab==null or game.mode!="battle":await get_tree().process_frame
+ while game.lab==null or game.lab.priming or game.mode!="battle":await get_tree().process_frame
  var lab=game.lab
  for n in pairs.size():
   var row:PackedStringArray=pairs[n].split(":")

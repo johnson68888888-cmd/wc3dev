@@ -22,7 +22,7 @@ func click(id:String,name_of:String)->void:
 
 func run(host,_path:String)->void:
  game=host
- while game.lab==null or game.mode!="battle":await get_tree().process_frame
+ while game.lab==null or game.lab.priming or game.mode!="battle":await get_tree().process_frame
  var lab=game.lab
  await get_tree().create_timer(7.).timeout
  for pass_no in 2:

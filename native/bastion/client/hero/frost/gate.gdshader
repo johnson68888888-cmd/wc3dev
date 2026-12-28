@@ -41,7 +41,7 @@ void fragment(){
    float wall=smoothstep(.12+.1*z,.46,rad)*(1.-smoothstep(1.02,1.3,rad));
    float body=wall*smoothstep(.2,.78,arm*.62+(n-.5)*1.2+(fine-.5)*.42+.13);
    // Light comes up the throat and catches the inner side of every arm.
-   float lit=exp(-rad*4.6)*(.18+.62*z)+pow(arm,4.)*.08*fine+.3*pow(ridges(swirl*6.+vec2(z*7.,t*.5)),14.)*exp(-rad*1.3);
+   float lit=exp(-rad*4.6)*(.1+.26*z)+pow(arm,4.)*.08*fine+.3*pow(ridges(swirl*6.+vec2(z*7.,t*.5)),14.)*exp(-rad*1.3);
    lit+=flash*smoothstep(.45,.75,n)*exp(-abs(rad-.62)*4.)*.6;
    vec3 mass=vec3(.013,.021,.036)*(.3+2.*fine*fine+arm)+cold(lit*.95)*lit*(.5+.8*fine);
    float a_in=body*.62;
@@ -55,7 +55,7 @@ void fragment(){
   float veil=surf(vec2(cos(a),sin(a))*rad*5.+t);
   float burn=smoothstep(1.,.05,rad+(veil-.5)*.7);
   float core=smoothstep(.34,.1,rad+(veil-.5)*.5-.12*pow(strands,3.));
-  light+=left*(cold(.2+burn*.7)*burn*(.04+1.9*pow(strands,6.))+cold(1.25)*core*(.03+1.3*pow(strands,5.)));
+  light+=left*(cold(.2+burn*.7)*burn*(.02+1.5*pow(strands,7.))+cold(.8)*core*(.01+.55*pow(strands,6.)));
   light+=left*vec3(.004,.014,.036);
   left*=.05;
  }
