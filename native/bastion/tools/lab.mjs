@@ -85,6 +85,7 @@ const SKIN = {
   守林人营地: 'warden-lodge',
   林间商站: 'forest-depot',
   鹿角祭石: 'antler-stone',
+  沉没王庭: 'court-palace',
   潮汐神殿: 'court-temple',
   海神圣泉: 'court-spring',
   深渊宝库: 'court-vault',
@@ -175,9 +176,11 @@ function moves(name) {
     ];
   return raid(name);
 }
-/** The buildings of the horde camp by name. The camp itself stands in no battle yet. */
+/** The buildings of the horde camp and whatever stands by itself (props.mjs), by name. */
 const CAMP = { 主巢: 'hive', 尸巢: 'nest', 嚎叫图腾: 'totem', 尸坑: 'pit', 骨刺塔: 'spike', 孵化池: 'pool' };
 for (const [id, c] of Object.entries(COLONY)) CAMP[c.name] = id;
+const { props } = JSON.parse(fs.readFileSync('native/bastion/out/data/props.json', 'utf8'));
+for (const [id, p] of Object.entries(props)) CAMP[p.name] = id;
 const TIER = { 要塞: ['指挥中心', 1], 堡垒: ['指挥中心', 2] };
 function exhibit(name) {
   const [base, level] = TIER[name] ?? [ALIAS[name] ?? name, undefined];

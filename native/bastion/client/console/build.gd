@@ -2,7 +2,8 @@
 extends "res://console/cards.gd"
 # Core keys only. A building from a mod joins the group of its kind.
 const GROUPS={"经济":["house","saw","well","dock","warehouse"],"军事":["barracks","altar","mercenaryCamp"],
- "防御":["wall","swall","tower","ballista","catapult","frost","gate"],"辅助":["shop","brazier"],"奇迹":["lordAltar"],"常用":[]}
+ "防御":["wall","swall","tower","ballista","catapult","frost","gate"],"辅助":["shop","brazier"],"奇迹":["lordAltar"],
+ "奥术":["arcane-well","frost-obelisk","storm-obelisk","ember-obelisk","arcane-lance","arcane-barrier","doom-obelisk"],"常用":[]}
 const FAVORITES=["house","saw","wall","swall","tower","ballista","barracks","altar","shop","brazier","frost","gate"]
 const BUILD_LIMIT=15
 const DIGITS=["1","2","3","4","5","6","7","8","9","0","[","]","\\",";","'"]
@@ -35,6 +36,7 @@ func plan_id(key:String)->int:
 
 func build_list()->Array:
  if favorites.is_empty() and not tastes_read:load_tastes()
+ if not build_tab in tabs():build_tab="常用"
  var out:=[]
  for key in favorites if build_tab=="常用" else GROUPS[build_tab]:
   if plan_id(key)>=0:out.append(plan_id(key))
@@ -43,7 +45,7 @@ func build_list()->Array:
    if rules.buildings[k].uid.begins_with("core:"):continue
    if FAMILY[fort_kind(k,rules.buildings[k])]==build_tab:out.append(k)
  return out.slice(0,BUILD_LIMIT)
-const FAMILY={"城墙":"防御","防御建筑":"防御","军事建筑":"军事","经济建筑":"经济","奇迹建筑":"奇迹","辅助建筑":"辅助"}
+const FAMILY={"城墙":"防御","防御建筑":"防御","军事建筑":"军事","经济建筑":"经济","奇迹建筑":"奇迹","奥术塔":"奥术","辅助建筑":"辅助"}
 
 func nothing_picked()->bool:
  return state.count==0 and site.is_empty() and state.orders.inspect==null
@@ -79,19 +81,24 @@ func build_card()->void:
  build_tabs()
 var tastes_read:=false
 
+# The towers of the court have a page only where its college stands.
+func tabs()->Array:
+ return GROUPS.keys().filter(func(t):return t!="奥术" or state.contracts.court)
+
 func build_tabs()->void:
  var x:=1547.
  var w:=minf(73.,wide-at.x-x-5.)
- var names:=GROUPS.keys()
+ var names:=tabs()
+ var gap:=minf(43.3,260./names.size())
  for i in names.size():
-  var box:=Rect2(x,639.+43.3*i,w,38.)
+  var box:=Rect2(x,639.+gap*i,w,gap-5.3)
   var on:bool=names[i]==build_tab
   note("sort%d"%i,box,[{"t":names[i]+"建筑","key":"Tab","lines":["点击切换分类，或按 Tab / Shift+Tab 循环切页（会记住上次分类）"]}])
   plate(box,box.has_point(pointer),on)
   tx(names[i],box.get_center().x,box.get_center().y,14,LIGHT if on else (INK if box.has_point(pointer) else DIM),title,true)
 
 func turn_tab(i:int)->void:
- build_tab=GROUPS.keys()[posmod(i,GROUPS.size())]
+ build_tab=tabs()[posmod(i,tabs().size())]
  keep_tastes()
  if placing>=0:game.controls.cancel()
  tab=0
@@ -165,6 +172,10 @@ func barrier(d:Dictionary,k:int,build:bool,revive:bool)->String:
   if k==Ids.site("lordAltar"):
    if not state.contracts.altar:return "先击败一名世界首领"
    if state.sites.any(func(b):return b.own and b.k==k):return "首领祭坛限建一座"
+  if rules.buildings[k].model.begins_with("spire-"):
+   if d.cap==1 and not state.contracts.master:return "先击败万法之主"
+   if not state.contracts.college:return "先占领大魔法学院"
+   if d.get("cap",0)>0 and state.sites.filter(func(b):return b.own and b.k==k).size()>=int(d.cap):return "最多建 %d 座"%int(d.cap)
   return ""
  if site.busy:return "正在研究科技"
  if d.get("contract",false) and float(k) in state.contracts.capped:return "已达招募上限"
@@ -319,7 +330,7 @@ func console_key(e:InputEventKey)->bool:
   KEY_ENTER,KEY_KP_ENTER:act.call("messages")
   KEY_TAB:
    # The open building page comes before the kinds of a mixed company.
-   if build_shown() or placing>=0:turn_tab(GROUPS.keys().find(build_tab)+(-1 if e.shift_pressed else 1))
+   if build_shown() or placing>=0:turn_tab(tabs().find(build_tab)+(-1 if e.shift_pressed else 1))
    elif game.s.count>1:
     var list:Array=game.s.console.parties
     var i:=0

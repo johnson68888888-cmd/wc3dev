@@ -2,6 +2,8 @@
 extends RefCounted
 const SURFACE=preload("res://city/surface.gdshader")
 const RISING=preload("res://city/rising.gdshader")
+const SPIRE=preload("res://city/spire.gdshader")
+const SPIRE_RISING=preload("res://city/spire_rising.gdshader")
 const OUTLINE=preload("res://city/outline.gdshader")
 var host
 var table:Dictionary
@@ -12,6 +14,7 @@ var glass:=ShaderMaterial.new()
 func prepare(world)->void:
  host=world
  table=world.read_json("works")
+ table.merge(world.read_json("spires"))
  glass.shader=OUTLINE
 
 func shape(row:Dictionary)->Array:
@@ -40,7 +43,46 @@ func shape(row:Dictionary)->Array:
  shapes[row.mesh]=pair
  return pair
 
+# The towers of the arcane court keep their web surfaces.
+func stone(row:Dictionary,rising:bool)->ShaderMaterial:
+ var id:="%s|%s"%[row.paint,rising]
+ if skins.has(id):return skins[id]
+ var ink:=ShaderMaterial.new()
+ ink.shader=SPIRE_RISING if rising else SPIRE
+ host.prefetch([row.paint,row.paint+"-n",row.paint+"-orm"])
+ ink.set_shader_parameter("paint",host.picture(row.paint))
+ ink.set_shader_parameter("relief",host.picture(row.paint+"-n"))
+ ink.set_shader_parameter("orm",host.picture(row.paint+"-orm"))
+ ink.set_shader_parameter("warm",row.spire.warm)
+ ink.set_shader_parameter("hinge",row.spire.hinge)
+ skins[id]=ink
+ return ink
+
+# A tower with its loose part as one mesh, for the ghost that is carried to its place.
+var ghosts:={}
+func whole(key:String)->Array:
+ if not ghosts.has(key):
+  var row:Dictionary=table[key][0]
+  var st:=SurfaceTool.new()
+  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+  st.append_from(shape(row)[1],0,Transform3D.IDENTITY)
+  var mesh:=st.commit()
+  mesh.surface_set_material(0,skin(row,"",false))
+  if row.spire.has("loose"):
+   var part:Dictionary=table[row.spire.loose][0]
+   st=SurfaceTool.new()
+   st.begin(Mesh.PRIMITIVE_TRIANGLES)
+   st.append_from(shape(part)[1],0,Transform3D(Basis(),seat(part)))
+   st.commit(mesh)
+   mesh.surface_set_material(1,skin(part,"",false))
+  ghosts[key]=mesh
+ return [ghosts[key],ghosts[key],null,1.]
+
+func seat(row:Dictionary)->Vector3:
+ return Vector3(row.spire.seat[0],row.spire.seat[1],row.spire.seat[2])
+
 func skin(row:Dictionary,source:String,rising:bool)->ShaderMaterial:
+ if row.has("spire"):return stone(row,rising)
  var t:Dictionary=row.traits
  var id:="%s|%s|%d|%d|%d|%s"%[row.paint,source,t.finish,t.rank,t.active,rising]
  if skins.has(id):return skins[id]

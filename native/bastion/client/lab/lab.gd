@@ -82,7 +82,7 @@ func stage(frame_it:=false)->void:
   return
  game.enter()
  monument()
- if frame_it or play in ["attack","cast"]:look()
+ if frame_it or play in ["attack","cast"] or seen().has("site"):look()
  queue_redraw()
 
 func monument()->void:
@@ -115,7 +115,7 @@ func chores()->Array:
  var id:String=seen().get("colony","")
  if id=="D02":return [["idle","关门"],["work","开门"]]
  if id in ["D03","D04","D05"]:return [["idle","待命"],["work","攻击"]]
- return [["idle","待机"],["work","生产"]] if id.length()==3 and id!="pit" and id[0]!="D" else []
+ return [["idle","待机"],["work","生产"]] if id.length()==3 and id[1].is_valid_int() and id[0]!="D" else []
 
 func toil()->void:
  stand.busy=play=="work"
@@ -147,17 +147,23 @@ func bounds()->AABB:
 # Blows are seen from the side, with the fighter and its targets in the picture.
 func look()->void:
  var h:=stature()
- var duel:=play in ["attack","cast"]
+ # The towers of the court work by themselves.
+ var spire:bool=seen().has("site") and site_plan().model.begins_with("spire-")
+ var duel:bool=play in ["attack","cast"] or spire
  var gap:=reach() if duel else 0.
  if seen().has("colony") and stand.row.has("shot") and play=="work":gap=stand.row.shot.range*.55
- var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7)+(2. if seen().has("unit") else 4.5),4.,95.)
+ var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7)+(2. if seen().has("unit") or stand and seen().has("colony") and not stand.good.is_empty() else 4.5),2.6,95.)
  var ahead:=gap*.45-h*.12
+ # A dome is seen from outside.
+ if spire and site_plan().uid=="core:arcane-barrier":far=48.
  # The greatest fill far more ground than they stand on.
  if duel and h>7.:
   far=maxf(far,minf(h*4.2,60.))
   ahead=maxf(ahead,8.)
  var w=game.world
  var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else Vector2.ZERO
+ # What hangs in the air is looked at where it hangs.
+ if stand and seen().has("colony") and stand.good.has("hover"):up=-Vector2(sin(.5),cos(.5))*(h*.5+.7)
  w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
  w.zoom=far
  w.camera_update()

@@ -8,6 +8,7 @@ var visual:=Visual.new()
 var loot:=preload("res://gear/trophies.gd").new()
 var curses
 var halls:=preload("res://frontier/workshop.gd").new()
+var dens:=preload("res://frontier/dens.gd").new()
 var works:=preload("res://city/works.gd").new()
 var impacts:=preload("res://world/impacts.gd").new()
 var water:=preload("res://deeds/water.gd").new()
@@ -70,6 +71,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  visual.prepare(self)
  add_child(works)
  works.prepare(self)
+ add_child(dens)
+ dens.prepare(self)
  add_child(impacts)
  impacts.prepare(self)
  add_child(water)
@@ -303,6 +306,7 @@ func animate(back:float)->void:
  if curses:curses.present(current,back)
  field.flow(self,maxf(0.,current.step-back)*.05)
  halls.animate(maxf(0.,current.step-back)*.05)
+ dens.animate(maxf(0.,current.step-back)*.05)
  works.animate(maxf(0.,current.step-back)*.05,get_process_delta_time())
  impacts.animate(maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
@@ -319,6 +323,7 @@ func animate(back:float)->void:
 
 func load_land(meta)->void:
  works.clear()
+ dens.clear()
  impacts.clear()
  var tag:int=-1 if meta==null else int(meta.key)*8+int(meta.sky)*2+int(meta.fog)
  if tag==active_land:
@@ -375,6 +380,7 @@ func tiny_map()->void:
 # Both detail levels and the finish of a building as it is laid out.
 func plan(k:int)->Array:
  var d:Dictionary=rules.buildings[k]
+ if d.model.begins_with("spire-"):return works.forms.whole(d.model)
  var part:Dictionary=works.forms.form("ballistaFull" if d.model=="ballista" else d.model,works.source_of(k))[0]
  return [part.near,part.far,part.skin,1.]
 

@@ -1,5 +1,6 @@
 # A tour through the laboratory. "all" shows every model that has been brought over, "acts" the moves of the page's names.
 extends Node
+const SPIRES=["core:arcane-well","core:frost-obelisk","core:storm-obelisk","core:ember-obelisk","core:arcane-lance","core:arcane-barrier","core:doom-obelisk"]
 var game
 var folder:String
 var failures:=0
@@ -69,6 +70,12 @@ func run(host,path:String)->void:
      for b in beats if beats.size() else [2.]:
       while world_time()-start<b:await get_tree().process_frame
       await shot("%s-move1-%03d"%[id,int(b*100)])
+    # A tower of the court goes on casting by itself.
+    if args.has("acts") and d.has("site") and "core:"+str(d.site).trim_prefix("core:") in SPIRES:
+     var stood:float=world_time()
+     for b in beats:
+      while world_time()-stood<b:await get_tree().process_frame
+      await shot("%s-move0-%03d"%[id,int(b*100)])
     if not args.has("acts") or not d.has("unit"):continue
     var plays:=[["do:walk",1.6],["do:attack",2.2],["do:die",2.6]]
     for m in d.get("moves",[]).size():

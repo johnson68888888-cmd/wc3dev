@@ -14,6 +14,9 @@ const LAUNCH:=1.833
 # Seconds a shot and what it leaves behind are seen.
 const LASTS={"D03":2.6,"D04":2.2,"D05":2.4}
 static var table:Dictionary
+# Things that stand by themselves (tools/props.mjs): what they are made of, and how they hang and turn on show.
+static var goods:Dictionary
+var good:={}
 static var shapes:={}
 var view
 var id:String
@@ -40,12 +43,48 @@ func raise(host,key:String,p:Vector2)->void:
  id=key
  position=Vector3(p.x,view.elevation(p),p.y)
  if table.is_empty():table=view.read_json("colony")
- if table.has(id):plan()
+ if goods.is_empty():goods=view.read_json("props")
+ if goods.props.has(id):stock()
+ elif table.has(id):plan()
  else:
   for part in view.works.forms.form(id):
    add_level(self,part.near,part.skin,0.,FAR)
    add_level(self,part.far,part.skin,FAR,0.)
   labour=1.
+
+func stock()->void:
+ good=goods.props[id]
+ for d in good.parts:
+  var node:=Node3D.new()
+  node.position=Vector3(d.x,d.y,d.z)
+  node.rotation.y=d.yaw
+  add_child(node)
+  for piece in goods.meshes[d.mesh]:
+   var pair:=shape(piece)
+   add_level(node,pair[0],cloth(piece),0.,FAR*.35)
+   add_level(node,pair[1],cloth(piece),FAR*.35,0.)
+ labour=1.
+
+# A cleared camp goes dark and cold.
+var alight:=true
+func burns(on:bool)->void:
+ if on==alight:return
+ alight=on
+ for b in bodies:b.set_instance_shader_parameter("lit",1. if on else 0.)
+
+static var cloths:={}
+func cloth(piece:Dictionary)->ShaderMaterial:
+ var key:String=piece.paint
+ if not cloths.has(key):
+  var m:=ShaderMaterial.new()
+  m.shader=preload("res://colony/good.gdshader")
+  view.prefetch([key,key+"-orm"]+([key+"-n"] if piece.relief else []))
+  m.set_shader_parameter("paint",view.picture(key))
+  m.set_shader_parameter("orm",view.picture(key+"-orm"))
+  if piece.relief:m.set_shader_parameter("bumps",view.picture(key+"-n"))
+  m.set_shader_parameter("glow",int(piece.glow))
+  cloths[key]=m
+ return cloths[key]
 
 func add_level(node:Node3D,mesh:Mesh,m:Material,near:float,far:float)->void:
  var body:=MeshInstance3D.new()
@@ -209,6 +248,12 @@ static func ramp(a:float,b:float,v:float)->float:
 func animate(now:float)->void:
  var dt:=clampf(now-before,0.,.1) if before>=0. else 0.
  before=now
+ if not good.is_empty():
+  if alight:view.homes.put(id,position,0.,good.get("size",1.),now,1.,now)
+  if good.has("hover"):
+   position.y=view.elevation(Vector2(position.x,position.z))+good.hover+.08*sin(now*1.4)
+   rotation.y=now*good.turn
+  return
  if not table.has(id):
   view.homes.put(id,position,0.,1.,now,1.,now)
   return

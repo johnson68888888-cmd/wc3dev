@@ -215,8 +215,8 @@ func town()->void:
   var z:=-24.
   var list:=[]
   for k in w.rules.buildings.size():
-   if k==w.Ids.site("cc"):continue
    var d:Dictionary=w.rules.buildings[k]
+   if k==w.Ids.site("cc") or d.model.begins_with("spire-"):continue
    if x+d.width>16.:
     x=-15.
     z+=6.5
@@ -419,6 +419,94 @@ func sounds()->void:
    check(w.scape.mouth.playing,"order reply")
   await leave()
 
+func renewed(fixture:Dictionary)->bool:
+ var exp:=RegEx.new()
+ exp.compile("\\.0(?=[,}\\]])")
+ if not game.sim.restore(exp.sub(JSON.stringify(fixture,"",false,true),"",true)):return false
+ game.enter()
+ game.paused=true
+ return true
+
+# The horde's camps in the wild, guarded and cleared. Then the towers of the arcane court by the keep, half built and at
+# work, with their page of the menu.
+func court()->void:
+ action("new")
+ await frames()
+ action("plot5")
+ await frames()
+ if game.hud.fog_enabled:action("fog_1")
+ await frames()
+ action("found")
+ if not await enter("court"):return
+ await step(8)
+ var seen:={}
+ for d in game.s.dens:
+  if seen.has(d[2]):continue
+  seen[d[2]]=Vector2(d[0],d[1])
+  await view("den%d"%int(d[2]),seen[d[2]],12.)
+ var data:Dictionary=JSON.parse_string(game.sim.snapshot())
+ var home:Array=game.s.home
+ for tour in 2:
+  var fixture:=data.duplicate(true)
+  var s:Dictionary=fixture.state
+  s.units=s.units.filter(func(u):return u.seat==game.s.seat)
+  for c in s.camps:c.left=0
+  s.wilderness=[]
+  for tree in s.trees:
+   if Vector2(tree.p[0]-home[0],tree.p[1]-home[1]).length()<40.:tree.stock=0
+  var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()
+  var i:=0
+  for k in w.rules.buildings.size():
+   var d:Dictionary=w.rules.buildings[k]
+   if not d.model.begins_with("spire-"):continue
+   var b:=stock.duplicate(true)
+   b.k=k if not stock.k is String else d.uid
+   s.next_id+=1
+   b.id=s.next_id
+   var turn:=TAU*i/7.
+   b.p=[floorf(home[0]+sin(turn)*15.)+fmod(d.width,2.)*.5,floorf(home[1]+cos(turn)*15.)+fmod(d.depth,2.)*.5]
+   b.hp=d.hp
+   b.left=0 if tour else int(d.seconds*10.)
+   b.duration=0 if tour else int(d.seconds*20.)
+   b.crew=[]
+   s.sites.append(b)
+   i+=1
+  if tour:
+   var foe=data.state.units.filter(func(u):return u.seat!=game.s.seat).front()
+   for j in 60:
+    var u:Dictionary=foe.duplicate(true)
+    s.next_id+=1
+    u.id=s.next_id
+    u.k=w.rules.units.find_custom(func(d):return d.key=="walker-a") if not foe.k is String else "core:walker-a"
+    u.camp=0
+    u.hp=400.
+    u.pos=[home[0]-9.+j%20,home[1]-27.-floorf(j/20.)*1.5]
+    u.prev=u.pos.duplicate()
+    s.units.append(u)
+  if not renewed(fixture):
+   check(false,"court %d"%tour)
+   continue
+  await step(30)
+  await view("court%d"%tour,Vector2(home[0],home[1])-Vector2(0.,4.),46.)
+  if tour:
+   # Spells are drawn from the running game only.
+   check(game.sim.start_stream(),"stream")
+   game.threaded=true
+   game.live_qa=true
+   game.set_pause(false)
+   for j in 8:
+    await get_tree().create_timer(.9).timeout
+    await view("fight%d"%j,Vector2(home[0],home[1])-Vector2(0.,8.),44.)
+   for t in seen:await view("den%d-cold"%int(t),seen[t],12.)
+   game.hud.build_tab="奥术"
+   game.controls.action("tab0")
+   await view("court-page",Vector2(home[0],home[1]),30.)
+   var well:Array=game.s.sites.filter(func(b):return w.rules.buildings[b.k].model=="spire-T07")
+   game.order({"op":"pick","id":int(well[0].id)})
+   await get_tree().create_timer(.5).timeout
+   await view("court-card",Vector2(well[0].x,well[0].z),24.)
+ await leave()
+
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -436,6 +524,7 @@ func run(host,path:String)->void:
  if picks.has("country"):await country()
  if picks.has("loot"):await loot()
  if picks.has("town"):await town()
+ if picks.has("court"):await court()
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)
  if wants("snow"):await land(3,"snow",2)

@@ -192,6 +192,9 @@ impl Stream {
     pub fn judge(&self, k: usize, p: [f32; 2], q: [f32; 2], vertical: bool) -> Verdict {
         self.frame.view.survey.judge(&self.rules, crate::kinds::Building::at(k), P(p[0], p[1]), P(q[0], q[1]), vertical)
     }
+    pub fn facing(&self, p: [f32; 2]) -> f32 {
+        self.frame.view.survey.facing(P(p[0], p[1]))
+    }
     pub fn grove(&self, p: [f32; 2]) -> (usize, i32) {
         self.frame.view.survey.grove(P(p[0], p[1]), &self.rules)
     }

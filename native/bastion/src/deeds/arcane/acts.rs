@@ -35,7 +35,7 @@ impl Sim {
         out
     }
     /// A bolt to `id` and on to `more` others near it, frost first and nobody twice.
-    fn chain_on(&mut self, r: &Rules, h: Hand, from: [f32; 3], id: u32, more: usize, reach: f32) {
+    pub(super) fn chain_on(&mut self, r: &Rules, h: Hand, from: [f32; 3], id: u32, more: usize, reach: f32) {
         let mut seen = BTreeSet::new();
         let (mut at, mut next) = (from, id);
         for k in 0..=more {

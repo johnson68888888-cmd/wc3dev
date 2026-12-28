@@ -20,6 +20,8 @@ pub struct Past {
 pub struct Memory {
     past: BTreeMap<u32, Past>,
     pub walls: Vec<walls::Wall>,
+    /// The court's towers: site, light of their stones, how far a turret has turned and bowed.
+    pub dials: Vec<[f32; 4]>,
     pub shapes: bodies::Shapes,
 }
 #[derive(Clone, Copy)]

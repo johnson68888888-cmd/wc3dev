@@ -8,6 +8,13 @@ const OFFSET: u64 = 0xcbf29ce484222325;
 pub(crate) fn visual<T: Serialize, S: Serializer>(v: &T, out: S) -> Result<S::Ok, S::Error> {
     if out.is_human_readable() { v.serialize(out) } else { out.serialize_unit() }
 }
+/// Fields that say nothing at their first value are left out, so matches without them keep their digest.
+pub(crate) fn none(v: &u32) -> bool {
+    *v == 0
+}
+pub(crate) fn nought(v: &f32) -> bool {
+    *v == 0.
+}
 pub(crate) fn full(s: &State) -> u64 {
     let mut h = Digest(OFFSET);
     s.serialize(&mut h).unwrap();

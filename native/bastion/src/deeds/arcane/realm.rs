@@ -100,6 +100,24 @@ pub enum Sign {
     Guard,
     Ray,
     Hymn,
+    CastT02,
+    CastT03,
+    CastT04,
+    CastT05,
+    CastT07,
+    DomeUp,
+    Backlash,
+    Breath,
+    StormEye,
+    SkyBolt,
+    Comet,
+    Glacier,
+    Scar,
+    Swelling,
+    Upheaval,
+    Omen,
+    Doom,
+    Cataclysm,
 }
 /// Heights are above the ground under their own point, those in `path` too.
 #[derive(Clone, Deserialize, Serialize)]
@@ -193,6 +211,13 @@ pub enum Fate {
     Embers,
     Replay,
     Echo,
+    Scorch,
+    SkyBolt,
+    Glacier,
+    Rupture,
+    Upheaval,
+    Doom,
+    Cataclysm,
 }
 /// A blow still to come. It is void once its caster has fallen.
 #[derive(Clone, Deserialize, Serialize)]
@@ -233,14 +258,14 @@ impl Strip {
 #[derive(Clone, Copy, Deserialize, Serialize)]
 pub struct Ward {
     pub who: u32,
-    seat: SeatId,
+    pub(super) seat: SeatId,
     pub p: P,
     pub yaw: f32,
     pub r: f32,
     pub half: f32,
     pub from: u32,
     pub until: u32,
-    left: i32,
+    pub(super) left: i32,
     pub held: f32,
 }
 impl Ward {
@@ -343,6 +368,7 @@ impl Sim {
     }
     /// One cast lights one of the master's lights, however many it struck. The sixth repeats the last pairing.
     fn kindle(&mut self, r: &Rules, kind: Pair, h: Hand) {
+        self.feed_springs(h);
         for (id, body) in self.lords(r, h.by.seat) {
             let Some(m) = self.s.realm.mages.iter_mut().find(|m| m.id == id) else { continue };
             if m.lit == h.cast {
@@ -534,7 +560,13 @@ impl Sim {
                     w.held += std::mem::take(&mut u.condition.held)
                 }
                 true
-            })
+            });
+            for b in &mut self.s.sites {
+                if self.s.teams.friendly(w.seat, b.seat) && b.p.dist2(w.p) <= w.r * w.r {
+                    b.cover = now + 1;
+                    w.held += std::mem::take(&mut b.held)
+                }
+            }
         }
         self.s.realm.wards = wards
     }

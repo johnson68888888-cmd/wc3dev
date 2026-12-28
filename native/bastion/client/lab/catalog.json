@@ -1584,31 +1584,31 @@
      },
      {
       "name": "矿车",
-      "missing": true
+      "colony": "cart"
      },
      {
       "name": "轨道",
-      "missing": true
+      "colony": "rails"
      },
      {
       "name": "矿石堆",
-      "missing": true
+      "colony": "ore"
      },
      {
       "name": "断桥",
-      "missing": true
+      "colony": "bridge"
      },
      {
       "name": "悬崖",
-      "missing": true
+      "colony": "cliff"
      },
      {
       "name": "废弃马车",
-      "missing": true
+      "colony": "wagon"
      },
      {
       "name": "营地装饰",
-      "missing": true
+      "colony": "supplies"
      }
     ]
    }
@@ -1700,35 +1700,35 @@
      },
      {
       "name": "树脂陶罐",
-      "missing": true
+      "colony": "resin-jar"
      },
      {
       "name": "鹿角祭石",
-      "missing": true
+      "colony": "antler-stone"
      },
      {
       "name": "巨蛛卵囊",
-      "missing": true
+      "colony": "spider-brood"
      },
      {
       "name": "野猪拱土窝",
-      "missing": true
+      "colony": "boar-wallow"
      },
      {
       "name": "锹甲蜕壳",
-      "missing": true
+      "colony": "beetle-husk"
      },
      {
       "name": "架阵长枪",
-      "missing": true
+      "colony": "braced-pike"
      },
      {
       "name": "猎网弩",
-      "missing": true
+      "colony": "net-crossbow"
      },
      {
       "name": "琥珀木杖",
-      "missing": true
+      "colony": "amber-staff"
      }
     ]
    }
@@ -1874,7 +1874,10 @@
      },
      {
       "name": "沉没王庭",
-      "missing": true
+      "land": [
+       "core:harbor_bastion",
+       "court-palace"
+      ]
      },
      {
       "name": "海神圣泉",
@@ -1897,19 +1900,19 @@
     "items": [
      {
       "name": "绯潮神罚",
-      "missing": true
+      "colony": "tide-E7"
      },
      {
       "name": "沉舰破城锤",
-      "missing": true
+      "colony": "tide-W1"
      },
      {
       "name": "月螺法杖",
-      "missing": true
+      "colony": "tide-W3"
      },
      {
       "name": "破浪长矛",
-      "missing": true
+      "colony": "tide-W4"
      }
     ]
    }
@@ -2607,31 +2610,31 @@
     "items": [
      {
       "name": "魔力源泉",
-      "missing": true
+      "site": "core:arcane-well"
      },
      {
       "name": "烈焰焚烧塔",
-      "missing": true
+      "site": "core:ember-obelisk"
      },
      {
       "name": "连锁雷霆塔",
-      "missing": true
+      "site": "core:storm-obelisk"
      },
      {
       "name": "极寒尖塔",
-      "missing": true
+      "site": "core:frost-obelisk"
      },
      {
       "name": "奥术歼灭塔",
-      "missing": true
+      "site": "core:arcane-lance"
      },
      {
       "name": "魔法屏障塔",
-      "missing": true
+      "site": "core:arcane-barrier"
      },
      {
       "name": "禁咒高塔",
-      "missing": true
+      "site": "core:doom-obelisk"
      }
     ]
    },
@@ -2640,47 +2643,47 @@
     "items": [
      {
       "name": "偷星权杖",
-      "missing": true
+      "colony": "arc-W01"
      },
      {
       "name": "万象法典",
-      "missing": true
+      "colony": "arc-W02"
      },
      {
       "name": "烬羽神杖",
-      "missing": true
+      "colony": "arc-W03"
      },
      {
       "name": "霜花圣杖",
-      "missing": true
+      "colony": "arc-W04"
      },
      {
       "name": "星律石板",
-      "missing": true
+      "colony": "arc-W05"
      },
      {
       "name": "赤炭法杖",
-      "missing": true
+      "colony": "arc-W06"
      },
      {
       "name": "引雷杖",
-      "missing": true
+      "colony": "arc-W07"
      },
      {
       "name": "凝霜杖",
-      "missing": true
+      "colony": "arc-W08"
      },
      {
       "name": "星弦长弓",
-      "missing": true
+      "colony": "arc-W09"
      },
      {
       "name": "晨祷经卷",
-      "missing": true
+      "colony": "arc-W10"
      },
      {
       "name": "蚀日日轮",
-      "missing": true
+      "colony": "arc-W11"
      }
     ]
    }
@@ -2772,19 +2775,19 @@
     "items": [
      {
       "name": "野怪营地",
-      "missing": true
+      "colony": "camps"
      },
      {
       "name": "火堆",
-      "missing": true
+      "colony": "campfire"
      },
      {
       "name": "羊头图腾",
-      "missing": true
+      "colony": "campTotem"
      },
      {
       "name": "血祭坛",
-      "missing": true
+      "colony": "campAltar"
      }
     ]
    },
@@ -2793,7 +2796,7 @@
     "items": [
      {
       "name": "道具总览",
-      "missing": true
+      "colony": "everything"
      },
      {
       "name": "掉落物",
@@ -2801,23 +2804,23 @@
      },
      {
       "name": "草木",
-      "missing": true
+      "colony": "plants"
      },
      {
       "name": "石块",
-      "missing": true
+      "colony": "stones"
      },
      {
       "name": "投射物",
-      "missing": true
+      "colony": "missiles"
      },
      {
       "name": "觉醒饰件",
-      "missing": true
+      "colony": "awakened"
      },
      {
       "name": "寒冰与坟土",
-      "missing": true
+      "colony": "graves"
      },
      {
       "name": "林间草地",

@@ -97,6 +97,12 @@ func raise(b:Dictionary,key:String)->Dictionary:
   if key=="catapult2":rec.load=mover(rec,key+"Load",Vector3(0.,m[0],m[1]))
  elif key.begins_with("ballista"):rec.top_part=mover(rec,"ballistaTop",Vector3(0.,.48 if key=="ballista2" else 0.,0.))
  elif key=="dock3":rec.gun=mover(rec,"gun",GUN)
+ elif parts[0].row.has("spire"):
+  rec.spire=true
+  if parts[0].row.spire.has("loose"):
+   var loose:String=parts[0].row.spire.loose
+   rec.seat=forms.seat(forms.table[loose][0])
+   rec.loose=mover(rec,loose,rec.seat)
  return rec
 
 func fittings(rec:Dictionary,b:Dictionary)->void:
@@ -205,7 +211,7 @@ func place(rec:Dictionary,b:Dictionary)->void:
   rec.wear=wear
   for p in rec.pieces:p.node.set_instance_shader_parameter("worn",wear)
  rec.node.position=Vector3(b.x,b.y-rec.lost,b.z)
- if not rec.k in Ids.walls:rec.node.rotation.y=PI*.5 if b.vertical else 0.
+ if not rec.k in Ids.walls:rec.node.rotation.y=b.front if b.front!=null else (PI*.5 if b.vertical else 0.)
  if rec.done and rec.k in Ids.halls:world.halls.attach(rec.node,forms.form(rec.key,source_of(rec.k))[0].skin,b)
 
 func settle(rec:Dictionary,b:Dictionary)->void:
@@ -269,6 +275,8 @@ func animate(t:float,dt:float)->void:
  var gone:=clampf(t-clock,0.,.2)
  clock=t
  if (world.zoom>world.PLAIN)!=far:level(not far)
+ var dials:PackedFloat32Array=world.sim.spires()
+ for j in range(0,dials.size(),4):glow(sites.get(dials[j],{}),dials[j+1],dials[j+2],dials[j+3],t)
  for rec in sites.values():
   if not rec.done:rise(rec,dt)
   elif rec.has("goal"):aim(rec,t,gone)
@@ -284,6 +292,17 @@ func animate(t:float,dt:float)->void:
    rec.bars.scale.y=1.59-1.53*rec.lift
   elif rec.has("boat"):sway(rec,t)
  spirit.animate(t,dt)
+
+# The stones of a tower burn as its spell gathers. The lance turns to its foe and tips its barrel, the spring's crystal
+# floats.
+func glow(rec:Dictionary,power:float,turn:float,bow:float,t:float)->void:
+ if rec.is_empty() or not rec.has("spire"):return
+ for p in rec.pieces:p.node.set_instance_shader_parameter("power",power)
+ if not rec.has("loose"):return
+ if rec.key=="spire-T05":
+  rec.loose.rotation.y=turn
+  for p in rec.pieces:p.node.set_instance_shader_parameter("bow",bow)
+ else:rec.loose.position=rec.seat+Vector3.UP*.063*sin(t*1.3)
 
 func sway(rec:Dictionary,_t:float)->void:
  var at:Array=rec.berth

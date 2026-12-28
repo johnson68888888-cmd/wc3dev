@@ -1,6 +1,6 @@
 //! The arcane court as data: tools/arcane.mjs writes each fighter's clips from the web game's own tables. The master's
 //! moves in numbers stand here beside the beats they hang on: metres, seconds, and damage in her ordinary blows.
-use crate::kinds::UnitKind;
+use crate::kinds::{Building, UnitKind};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -103,10 +103,17 @@ pub struct Court {
     pub kin: Vec<Kin>,
     pub sounds: Vec<String>,
     pub heard: BTreeMap<super::Sign, usize>,
+    pub towers: Vec<super::Plan>,
 }
 impl Court {
     pub fn mage(&self, k: UnitKind) -> Option<&Kin> {
         self.kin.iter().find(|m| m.unit == k || m.hire == Some(k))
+    }
+    pub fn tower(&self, k: Building) -> Option<&super::Plan> {
+        self.towers.iter().find(|t| t.site == k)
+    }
+    pub fn plan(&self, id: super::Tower) -> &super::Plan {
+        self.towers.iter().find(|t| t.id == id).expect("the court has all its towers")
     }
     pub fn of(&self, id: Id) -> &Kin {
         self.kin.iter().find(|m| m.id == id).expect("the court is whole")

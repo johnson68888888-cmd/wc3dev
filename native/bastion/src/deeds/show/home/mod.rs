@@ -3,6 +3,7 @@
 //! never simulated: the client says where it stands and how hard it works.
 mod camp;
 mod forts;
+mod goods;
 mod trades;
 mod wild;
 mod works;
@@ -38,7 +39,8 @@ struct Shot {
 const ROW: usize = 17;
 type Line = fn(&mut Spot);
 /// Every house by name. The client asks once for its number.
-const LINES: [&[(&str, Line)]; 5] = [&works::LINES, &trades::LINES, &wild::LINES, &camp::LINES, &forts::LINES];
+const LINES: [&[(&str, Line)]; 6] =
+    [&works::LINES, &trades::LINES, &wild::LINES, &camp::LINES, &forts::LINES, &goods::LINES];
 pub fn number(name: &str) -> i32 {
     lines().position(|l| l.0 == name).map_or(-1, |i| i as i32)
 }

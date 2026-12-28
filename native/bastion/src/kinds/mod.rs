@@ -211,7 +211,14 @@ kind!(Building,
 "core:shop",
 "core:gate",
 "core:mercenaryCamp",
-"core:lordAltar"
+"core:lordAltar",
+"core:arcane-well",
+"core:frost-obelisk",
+"core:storm-obelisk",
+"core:ember-obelisk",
+"core:arcane-lance",
+"core:arcane-barrier",
+"core:doom-obelisk"
 ],
 {
 CC:"core:cc",

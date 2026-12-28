@@ -415,6 +415,19 @@ impl BastionSim {
         let all = list.into_iter().chain(&s.relics).chain(s.loom.lists()).chain(&s.grand.lists).chain(s.works.lists());
         all.into_iter().nth(kind as usize).unwrap().as_flattened().into()
     }
+    /// The arcane court's towers in view, four numbers each (deeds/show/arcane/spires.rs).
+    #[func]
+    fn spires(&self) -> PackedFloat32Array {
+        self.storm.court.dials.as_flattened().into()
+    }
+    /// Way a tower of the court would face there.
+    #[func]
+    fn facing(&self, p: Vector2) -> f32 {
+        match &self.live {
+            Some(l) => l.facing(p.to_array()),
+            None => self.core().facing(p.to_array()),
+        }
+    }
     /// Walls of light: 40 numbers each (deeds/show/arcane/walls.rs).
     #[func]
     fn wards(&self) -> PackedFloat32Array {

@@ -95,6 +95,17 @@ impl State {
             })
             .collect()
     }
+    /// The horde's own camps in the wild: place, strength, and -1 unseen, 0 cleared, 1 guarded.
+    pub fn dens(&self, r: &Rules) -> Vec<(f32, f32, usize, i32)> {
+        let Some(t) = self.trip else { return vec![] };
+        let rows = self.camps.iter().zip(&r.maps[t.key].layer.camps);
+        rows.filter(|(_, c)| c.wild.is_none() && c.hall.is_none())
+            .map(|(g, c)| {
+                let state = if self.shade(g.home) > 0 { i32::from(g.left > 0) } else { -1 };
+                (g.home.0, g.home.1, c.tier, state)
+            })
+            .collect()
+    }
     pub fn barriers(&self, r: &Rules, mut block: impl FnMut(usize)) {
         let Some(t) = self.trip else { return };
         for (i, d) in r.maps[t.key].layer.sites.iter().enumerate() {

@@ -76,10 +76,19 @@ const kin = Object.entries(IDS).map(([key, id]) => {
 });
 const heard = {};
 for (const kind of [...known].sort()) {
-  const web = kind.startsWith('hit') ? `hit-${kind.slice(3)}` : kind;
+  const web = kind.replace(/^hit/, 'hit-').replace(/^castt/, 'cast-T');
   const note = noise.arcaneNote(web, 0);
   if (note) heard[kind] = index(note);
 }
+const [{ SPIRE }, { SPIRE_TABLE }] = [await web('arcane-lab'), await web('arcane-spires')];
+const TOWERS = { T01: 'Spring', T02: 'Ember', T03: 'Storm', T04: 'Rime', T05: 'Lance', T06: 'Barrier', T07: 'Doom' };
+const towers = Object.entries(SPIRE_TABLE).map(([key, { spire }]) => {
+  const { range, size, every, windup, top, ahead } = SPIRE[spire.id];
+  return {
+    ...{ site: `core:${key}`, id: TOWERS[spire.id], ground: range, size, every, windup, top, ahead },
+    ...{ holds: 'arcane-college', master: spire.master ? 'arcane-lord' : null },
+  };
+});
 const lines = (file) =>
   fs
     .readFileSync(DIR + file, 'utf8')
@@ -88,8 +97,51 @@ const lines = (file) =>
 const save = (file, rows) => fs.writeFileSync(DIR + file, `${rows.join('\n')}\n`);
 save('rules.jsonl', [
   ...lines('rules.jsonl').filter((l) => !l.startsWith('{"key":"core:arcane"')),
-  JSON.stringify({ key: 'core:arcane', value: { kin, sounds, heard } }),
+  JSON.stringify({ key: 'core:arcane', value: { kin, sounds, heard, towers } }),
 ]);
+const pattern = JSON.parse(lines('buildings.jsonl').find((l) => l.includes('"key":"core:lordAltar"')));
+const HELP = {
+  T01: '让周围的奥术塔互相接力',
+  T02: '喷出火河横扫敌群',
+  T03: '闪电连跳，再引天雷',
+  T04: '冰陨砸进敌群，减速并留下霜印',
+  T05: '光束犁开地面，整条沟一起炸开',
+  T06: '护住周围的友军和建筑，限两座',
+  T07: '群星坠落，限建一座',
+};
+const spires = Object.entries(SPIRE_TABLE).map(([key, s], i) => {
+  const { name, hp, armor, gold, wood, note, sight, spire } = s;
+  const model = `spire-${spire.id}`;
+  return JSON.stringify({
+    ...{
+      ...pattern,
+      name,
+      hp,
+      armor,
+      damage: s.dmg || 0,
+      attack: 'core:magic',
+      rate: s.rate ?? 1,
+      range: s.range ?? 0,
+    },
+    ...{
+      splash: s.splash ?? 0,
+      gold,
+      wood,
+      seconds: s.bt,
+      key: `core:${key}`,
+      model,
+      art: model,
+      zone: s.terr,
+      train: [],
+    },
+    ...{ sight, light: false, flammable: 0, note, width: s.w, depth: s.w, height: s.h, menu: 19 + i },
+    ...{ help: HELP[spire.id], icon: ['spires', 4, 2, i], cap: spire.cap ?? 0 },
+  });
+});
+const kept = lines('buildings.jsonl').filter(
+  (l) => !Object.keys(SPIRE_TABLE).some((k) => l.includes(`"key":"core:${k}"`)),
+);
+save('buildings.jsonl', [...kept, ...spires]);
 // Her later bodies are units nobody can place: she becomes them.
 const forms = ['S03A', 'S07'];
 const rows = lines('units.jsonl').filter((l) => !forms.some((f) => l.startsWith(`{"key":"core:visitor-arc-${f}"`)));
