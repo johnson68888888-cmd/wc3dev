@@ -2,6 +2,7 @@
 use super::*;
 use crate::combat::Launch;
 use crate::math;
+use crate::space::reach::{Reach, gap};
 pub const TOWER_SHOT: Projectile = Projectile::Tower;
 pub const FROST_BOLT: Projectile = Projectile::Frost;
 pub const DEEP_FROST: Projectile = Projectile::DeepFrost;
@@ -43,16 +44,17 @@ impl Sim {
         let volley = Launch { p: b.p, id: if self.s.opposing_sites() { b.id } else { 0 }, kind, stats, perch: 0. };
         let mut second = None;
         if d.multi > 1 {
-            let mut best = stats.range * stats.range;
-            self.near.visit(b.p, stats.range, |k| {
+            let mut best = stats.range;
+            let reach = Reach::of(d, stats.range);
+            self.near.visit(b.p, stats.range + reach.widest(r), |k| {
                 let u = &self.s.units[k];
-                let dist = u.pos.dist2(b.p);
+                let dist = gap(u.pos.dist2(b.p), reach.body(r, u.k));
                 if crate::targeting::Target::Unit(k) != j
                     && u.alive()
                     && self.s.teams.hostile(self.s.acting, u.seat)
                     && dist <= best
-                    && dist >= d.min * d.min
-                    && (dist <= math::square(stats.range * self.s.sight(r)) || self.s.lit(r, u.pos))
+                    && (d.min <= 0. || dist >= d.min)
+                    && (dist <= stats.range * self.s.sight(r) || self.s.lit(r, u.pos))
                     && (!self.s.opposing_sites() || self.s.visible(u.pos))
                     && self.clear_shot(r, b.p, u.pos)
                 {

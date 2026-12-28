@@ -13,6 +13,9 @@ pub struct Spec {
     pub veteran: bool,
     pub wild: crate::wild::Aspect,
     pub contract: bool,
+    /// Swings with a windup, so it steps in to the torso of a wide target (space/reach.rs).
+    #[serde(skip)]
+    pub trim: bool,
     pub unique: bool,
     pub melee: bool,
     pub origin: String,
@@ -253,6 +256,9 @@ pub struct Rules {
     pub mode: crate::seats::Mode,
     #[serde(skip)]
     pub keys: Arc<Keys>,
+    /// The widest body of all units.
+    #[serde(skip)]
+    pub widest: f32,
     pub wild: crate::wild::defs::Wilderness,
     pub tide: crate::deeds::Tide,
     pub sky: crate::deeds::sky::Forge,

@@ -1,5 +1,6 @@
 //! Melee windups and delayed area impacts use stable ids even when casualties remove packed rows.
 use crate::math;
+use crate::space::reach::gap;
 use crate::strike::Aim;
 use crate::targeting::Target;
 use crate::{game::Sim, hero::Stats, model::*};
@@ -37,9 +38,10 @@ impl Sim {
         }
         if m.splash > 0. {
             let tick = self.s.step;
-            self.near.visit(m.dst, m.splash, |i| {
+            self.near.visit(m.dst, m.splash + r.widest, |i| {
                 let u = &mut self.s.units[i];
-                if self.s.teams.hostile(self.s.acting, u.seat) && u.pos.dist2(m.dst) <= m.splash * m.splash {
+                if self.s.teams.hostile(self.s.acting, u.seat) && gap(u.pos.dist2(m.dst), r.units[u.k].body) <= m.splash
+                {
                     credit += u32::from(self.s.seats[self.s.acting].tech.munition(r, u, tick, m, &mut self.s.events));
                 }
                 true
@@ -254,7 +256,7 @@ impl Sim {
             let target = self.s.units[i];
             let d = self.s.actor_spec(r, target.k);
             let stats = self.stats(r, &target);
-            let reach = spec.range.max(spec.body + r.zombie.reach_soldier + self.rim(r, target.id));
+            let reach = self.claws(r, spec, &target);
             if !self.s.teams.hostile(u.seat, target.seat)
                 || !target.alive()
                 || u.pos.dist2(target.pos) > math::square(reach + 0.8)

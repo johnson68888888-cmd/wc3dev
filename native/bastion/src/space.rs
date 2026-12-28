@@ -268,5 +268,6 @@ mod bottleneck_tests;
 mod breach;
 mod construction;
 mod near;
+pub mod reach;
 mod routes;
 pub use near::Nearby;

@@ -1,6 +1,7 @@
 //! The seven towers of the court. On a spring's ground they hand each other their spells: a frost mark one leaves is
 //! what the next one's bolt or flame sets off, and what the high tower counts.
 use super::*;
+use crate::space::reach::Reach;
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Debug)]
 pub enum Tower {
@@ -286,9 +287,12 @@ impl Sim {
         let held = |g: &Self| {
             let &i = g.near.index_of(&s.mark)?;
             let u = &g.s.units[i];
-            (u.alive() && g.s.enemy(u.seat) && u.pos.dist2(s.p) <= math::square(range + 1.)).then_some(u.id)
+            (u.alive() && g.s.enemy(u.seat) && u.pos.dist2(s.p) <= math::square(range + 1. + r.units[u.k].body))
+                .then_some(u.id)
         };
-        s.mark = held(self).or_else(|| self.aim_at(r, s.p, range, 3., 0).map(|i| self.s.units[i].id)).unwrap_or(0);
+        s.mark = held(self)
+            .or_else(|| self.aim_at(r, s.p, Reach { min: 3., ..Reach::to(range) }, 0).map(|i| self.s.units[i].id))
+            .unwrap_or(0);
         self.track(r, d, s, true);
         s.mark != 0
     }

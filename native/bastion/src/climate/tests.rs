@@ -34,9 +34,9 @@ fn lit_target_taken_beyond_reduced_sight() {
     g.s.step = g.s.waves[0].next - 1;
     g.s.spawn(&r, g.s.raider(), UnitKind::WALKER, P(54., 1.), false);
     g.near.rebuild(&g.s.units);
-    assert!(g.aim_at(&r, p, 12., 0., 0).is_none());
+    assert!(g.aim_at(&r, p, crate::space::reach::Reach::to(12.), 0).is_none());
     g.s.sites.push(Site { k: BRAZIER, id: 100, hp: 100., p, ..Site::default() });
-    assert_eq!(g.aim_at(&r, p, 12., 0., 0), Some(0));
+    assert_eq!(g.aim_at(&r, p, crate::space::reach::Reach::to(12.), 0), Some(0));
 }
 #[test]
 fn extra_wave_clocks_and_bounties() {

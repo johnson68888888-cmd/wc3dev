@@ -104,7 +104,7 @@ impl Sim {
             return;
         }
         let s = &r.stores.sets[0];
-        if hunter && let Some(i) = self.second_target(m.dst, s.homing_r, j) {
+        if hunter && let Some(i) = self.second_target(r, m.dst, s.homing_r, j) {
             self.side_arrow(r, i, m, s.homing)
         }
         let a = &r.stores.awakening[0];

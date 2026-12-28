@@ -1,5 +1,6 @@
 //! Local steering over a shared flow field. Do not run path searches per individual.
 use crate::math;
+use crate::space::reach::Reach;
 use crate::{game::Sim, model::*};
 impl Sim {
     pub fn march(&mut self, r: &Rules) {
@@ -57,10 +58,10 @@ impl Sim {
                         || self
                             .near
                             .nearest(
+                                r,
                                 &self.s.units,
                                 u.pos,
-                                r.zombie.wake_soldier * weather.z_see,
-                                0.,
+                                Reach::bare(r.zombie.wake_soldier * weather.z_see),
                                 self.s.teams.foes(u.seat),
                             )
                             .is_some())
@@ -160,11 +161,17 @@ impl Sim {
         if d.hand_to_hand()
             && !u.hold
             && self.s.step >= u.swing + ticks(stats.rate)
-            && let Some(i) =
-                self.near.nearest(&self.s.units, u.pos, r.soldier.melee_acquire, 0., self.s.teams.foes(u.seat))
+            && let Some(i) = self.near.nearest(
+                r,
+                &self.s.units,
+                u.pos,
+                Reach::of(d, r.soldier.melee_acquire),
+                self.s.teams.foes(u.seat),
+            )
         {
-            let p = self.s.units[i].pos;
-            if p.dist2(u.pos) > stats.range * stats.range {
+            let foe = self.s.units[i];
+            let (p, reach) = (foe.pos, Reach::of(d, stats.range));
+            if !reach.holds(p.dist2(u.pos), reach.body(r, foe.k)) {
                 return Some(p);
             }
         }
@@ -194,7 +201,8 @@ impl Sim {
             if d.skill == crate::rules::Skill::Acid {
                 u.due = t + ticks(r.climate.spit.think);
                 if u.victim == 0
-                    && let Some(j) = self.near.nearest(&self.s.units, u.pos, d.range, 0., self.s.teams.foes(u.seat))
+                    && let Some(j) =
+                        self.near.nearest(r, &self.s.units, u.pos, Reach::bare(d.range), self.s.teams.foes(u.seat))
                 {
                     u.victim = self.s.units[j].id;
                 }
@@ -202,14 +210,15 @@ impl Sim {
             u.target_site = false;
         }
         let mut target = None;
+        let mut arm = 0.;
         if !u.target_site
             && let Some(&i) = self.near.index_of(&u.victim)
         {
-            target = Some(self.s.units[i].pos)
+            let foe = &self.s.units[i];
+            target = Some(foe.pos);
+            arm = self.claws(r, d, foe)
         }
-        let soldier = target.is_some_and(|p| {
-            u.pos.dist2(p) <= math::square(d.range.max(d.body + r.zombie.reach_soldier + self.rim(r, u.victim)))
-        });
+        let soldier = target.is_some_and(|p| u.pos.dist2(p) <= arm * arm);
         let site = if !soldier && d.skill != crate::rules::Skill::Acid && self.field.dist[u.pos.cell()] <= 4 {
             self.field.site_near(u.seat, u.pos, d.body + r.zombie.reach_building)
         } else {
