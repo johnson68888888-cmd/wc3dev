@@ -6,7 +6,14 @@ uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
 uniform int kind;
 varying vec3 own;
 varying flat float wet;
+varying flat vec3 seam_hue;
 void vertex(){
+ seam_hue=INSTANCE_CUSTOM.yzw;
+ if(kind==6){
+  // A fang of old bone; blood reaches up to `wet`, the second number is its grain.
+  float n=INSTANCE_CUSTOM.y;
+  VERTEX+=vec3(surge(VERTEX*vec3(7.3,2.6,7.3)+n),0.,surge(VERTEX*3.2+n))*.07;
+ }
  own=VERTEX;
  wet=INSTANCE_CUSTOM.x;
 }
@@ -32,7 +39,8 @@ void fragment(){
    float crack=ebb(.07,0.,seam)*smoothstep(-.1,.3,rough+wet*.3-.2)*smoothstep(.05,.6,wet);
    float down=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y;
    float k=max(crack*min(wet,1.)*.85,ebb(.35,-.7,down)*min(wet,1.)*.3);
-   EMISSION=vec3(3.9,1.02,.053)*k*smoothstep(.02,.25,k)*1.5;
+   vec3 hue=dot(seam_hue,vec3(1.))>.01?seam_hue:vec3(3.9,1.02,.053);
+   EMISSION=hue*k*smoothstep(.02,.25,k)*1.5;
   }
  }else if(kind==2)ALBEDO=base;
  else if(kind==3){
@@ -41,6 +49,14 @@ void fragment(){
   ALBEDO=vec3(.58,.91,.044)*(base.r*1.72+base.b*.71);
   ROUGHNESS=mix(.75,.1,wet);
   EMISSION=vec3(.432,.64,.041)*.234*edge*edge*wet*dim(.35);
+ }else if(kind==6){
+  vec3 p=own*vec3(1.4,3.2,1.4)+seam_hue.x;
+  float grain=surge(p*vec3(5.2,.8,5.2)),pit=surge(p*2.3);
+  vec3 old=mix(vec3(.2,.145,.088),vec3(.56,.48,.35),smoothstep(-.35,.5,pit+own.y*.5));
+  vec3 dry=old*(grain*.16+.92)*(smoothstep(-.75,-.1,pit)*.45+.55);
+  float run=ebb(.1,-.16,own.y-wet*.62+grain*.1+pit*.26);
+  ALBEDO=mix(dry,vec3(.1,.006,.006),run*.92);
+  ROUGHNESS=mix(.72,.24,run);
  }else if(kind==5){
   // Ice is dark in its body and lights up along its edges.
   float rim=1.-abs(dot(NORMAL,VIEW));

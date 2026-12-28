@@ -41,7 +41,7 @@ for (const u of units) {
   const url = lords[model]
     ? `calamity/${model}`
     : model.startsWith('horde-')
-      ? `legion/${model.slice(6)}`
+      ? model.replace('horde-', 'legion/').replace('legion/father', 'models/horde-hero')
       : (urls.get(model) ?? (u.role === 'hammer-guard' ? `canyon/${u.role}` : `models/${model}`));
   const { scene, animations } = await getModel(url);
   const mixer = new T.AnimationMixer(scene);

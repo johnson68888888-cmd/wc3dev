@@ -205,7 +205,9 @@ impl Sim {
         lab.patients.clear();
         let show = lab.show;
         let armed = show.site.is_some_and(|k| r.buildings[Building::at(k)].damage > 0.) && show.play != Play::Build;
-        if matches!(show.play, Play::Attack | Play::Cast) || armed {
+        let kin = show.unit.and_then(|k| r.legion.kin(UnitKind::at(k)));
+        let calm = show.play == Play::Cast && kin.and_then(|k| k.moves.get(show.slot + 1)).is_some_and(|d| d.chore);
+        if matches!(show.play, Play::Attack | Play::Cast) && !calm || armed {
             let off = self.stand_off(r, &show);
             let n = if show.play == Play::Cast || armed { 14 } else { 3 };
             for j in 0..n {

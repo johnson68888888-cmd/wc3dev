@@ -4,8 +4,8 @@ const CARD=preload("res://deeds/horde_card.gdshader")
 const STONE=preload("res://deeds/horde_stone.gdshader")
 # Which card lies over which: dust, vapour, splinters, drops, strokes, trails, sparks.
 const CARDS=[4,5,5,5,6,6,6]
-# Thrown soil, glowing rock, bark, bile. Then chain links, then ice.
-const STONES=["wild-scree","schist","horde-bark","horde-clot","","iceShard"]
+# Thrown soil, glowing rock, bark, bile. Then chain links, ice and bones.
+const STONES=["wild-scree","schist","horde-bark","horde-clot","","iceShard","horde-fang"]
 # What only the four leaders need, in the order of the library's list: shader, which face of it, and what lies over what.
 const SKY=preload("res://deeds/lords_sky.gdshader")
 const FLOOR=preload("res://deeds/lords_floor.gdshader")
@@ -14,7 +14,11 @@ const GHOST=preload("res://deeds/lords_ghost.gdshader")
 const VISIONS=[
  [preload("res://deeds/lords_veil.gdshader"),0,-90],[SKY,0,1],[FLOOR,0,1],[SHELL,0,4],
  [preload("res://deeds/horde_sheet.gdshader"),0,7],[FLOOR,1,1],[FLOOR,2,1],[SKY,1,3],[SKY,2,8],[SKY,3,9],[GHOST,0,7],
- [preload("res://deeds/lords_lens.gdshader"),0,-95]]
+ [preload("res://deeds/lords_lens.gdshader"),0,-95],[preload("res://deeds/father_dial.gdshader"),0,5],
+ [preload("res://deeds/father_brass.gdshader"),0,0],[preload("res://deeds/father_brass.gdshader"),0,0],
+ [preload("res://deeds/father_still.gdshader"),0,-94]]
+# What of them has a shape of its own.
+const SHAPES={13:"horde-hours",14:"horde-gem"}
 # Bodies that are drawn a second time in fire or as a soul. Their poses are read when first needed.
 const TWICE={3:"horde-F02-weapon0",10:"horde-E06"}
 var first_vision:=0
@@ -76,7 +80,7 @@ func envision()->void:
   var m:=ink(row[0],row[2])
   if row[0]==SKY or row[0]==FLOOR:m.set_shader_parameter("kind",row[1])
   if row[0]==FLOOR:floors.append(m)
-  layer(land_ if row[0]==FLOOR else QuadMesh.new(),m)
+  layer(land_ if row[0]==FLOOR else world.mesh_for(SHAPES[i]) if SHAPES.has(i) else QuadMesh.new(),m,SHAPES.has(i))
 
 # The mesh and the poses of a body that may stand on the field already.
 func lend(i:int)->void:

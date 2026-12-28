@@ -68,7 +68,11 @@ fn everyone_makes_every_move_and_hits() {
                 assert!(u.pos.0.is_finite() && u.windup == 0 && u.swing == 0)
             }
             assert!(seen > 1, "{} makes {asked} only {seen} times", k.id);
-            assert!(hurt || k.moves[asked].look == Look::Howl, "{} {asked} strikes nobody", k.id)
+            assert!(
+                hurt || k.moves[asked].look == Look::Howl || k.moves[asked].chore,
+                "{} {asked} strikes nobody",
+                k.id
+            )
         }
     }
 }

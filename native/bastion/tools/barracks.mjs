@@ -4,6 +4,8 @@ import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
 import { CROWD } from './crowd.mjs';
+import * as father from './father.mjs';
+import * as helpers from './helpers.mjs';
 import { LORDS, postures } from './lords.mjs';
 import { skin } from './skins.mjs';
 
@@ -39,11 +41,11 @@ function* lordly(m, kin, own) {
     action.stop();
   }
 }
-function bake(key, part, m, bones = {}, lord) {
+function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS]) {
   const anchors = [];
-  const poses = (lord ? [80, ...lord.kin.frames] : LENGTHS).reduce((a, b) => a + b);
+  const poses = (lord ? [80, ...lord.kin.frames] : lengths).reduce((a, b) => a + b);
   const play = (cb) => {
-    if (!lord) return sample(m, CYCLE, LENGTHS, cb);
+    if (!lord) return sample(m, clips, lengths, cb);
     for (const i of lordly(m, lord.kin, lord.own)) cb(i);
   };
   const names = Object.keys(bones);
@@ -68,8 +70,17 @@ function bake(key, part, m, bones = {}, lord) {
 }
 /** Weapons the model does not name itself (HOST_WEAPONS of the web's data/legion.ts). */
 const WEAPON = { C01: 'W04', F02: 'W03' };
+async function mourner(dst) {
+  const m = await getModel('models/horde-hero');
+  const key = `horde-${father.ID}`;
+  bake(key, m.parts[0], m, father.points(m.scene), null, [father.CLIPS, [20, 20, 20, 20, ...father.FRAMES]]);
+  skin('models/horde-hero', key, dst);
+  father.shapes(emit);
+}
 async function fighter(kin, dst, tracks) {
   const { id } = kin;
+  if (id === father.ID) return mourner(dst);
+  if (helpers.HELPERS.includes(id)) return helpers.bake(kin, dst);
   const m = await getModel(`legion/${id}`);
   const swing = m.animations.find((c) => c.name === 'Attack').clone();
   swing.name = 'Swing';
@@ -120,9 +131,10 @@ async function piece(file, key, thick, dst) {
   emit(key, m.parts[0], null, 0);
   skin(`spoils/${file}`, key, dst);
 }
-export async function horde(kin, dst) {
+export async function horde(kin, dst, whole = true) {
   const tracks = JSON.parse(read('games/bastion3d/src/data/legion-tracks.json', 'utf8'));
   for (const k of kin) await fighter(k, dst, tracks);
+  if (!whole) return;
   await crowd(dst);
   await piece('venom-clot', 'horde-clot', 3.6, dst);
   await piece('oak-bark-splinter', 'horde-bark', 1, dst);
@@ -134,6 +146,6 @@ if (process.argv[1].endsWith('barracks.mjs')) {
   const asked = process.argv.slice(2);
   destination(dst);
   Object.assign(geom, JSON.parse(read(`${dst}geometry.json`)));
-  await horde(asked.length ? kin.filter((k) => asked.includes(k.id)) : kin, dst);
+  await horde(asked.length ? kin.filter((k) => asked.includes(k.id)) : kin, dst, !asked.length);
   write(`${dst}geometry.json`, JSON.stringify(geom));
 }

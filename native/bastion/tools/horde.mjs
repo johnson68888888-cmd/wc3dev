@@ -4,6 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { CROWD, crowdRule, crowdUnits } from './crowd.mjs';
+import * as father from './father.mjs';
+import * as helpers from './helpers.mjs';
 import { CREED, curve, FRAMES, LOOKS, LORDS, opened } from './lords.mjs';
 
 const ASSETS = 'games/bastion3d/src/assets/legion/';
@@ -113,9 +115,9 @@ function model(id) {
 /** Metres of the model at the scale its file is in. */
 const shape = (id) => model(id).scenes[0].extras.rigHeight;
 /** Seconds of the idle, walk, swing, cast and death. */
-function clips(id) {
+function clips(id, names = ['Idle', 'Walk', 'Attack', 'Cast', 'Death']) {
   const { animations, accessors } = model(id);
-  return ['Idle', 'Walk', 'Attack', 'Cast', 'Death'].map((name) => {
+  return names.map((name) => {
     const { samplers } = animations.find((a) => a.name === name);
     return round(Math.max(...samplers.map((s) => accessors[s.input].max[0])));
   });
@@ -133,6 +135,20 @@ const kin = FOLK.map((id) => {
     moves: h.moves.map((m, i) => deed(h, m, i)),
   };
 });
+const SORROW = foes.SPECIAL_STATS.father;
+/** The first four of his clips in the web's order of a fighter's, then what stands for the cast. */
+kin.push(father.kin(SORROW, clips('../models/horde-hero', ['Idle', 'Walk', 'Attack', 'Ribs', 'Die']), heard));
+const [{ HELPERS }, girth, voices] = [await web('horde-industry'), await web('girth'), await web('unit-sound')];
+const room = (id) => ({ body: girth.BODY[girth.sizeOfJob(id)], reach: girth.REACH[girth.sizeOfJob(id)] });
+/** Each grows from one of the crowd, whose numbers it keeps. */
+const LIKE = ['core:walker-a', 'core:runner', 'core:fatty'];
+const root = lines('units.jsonl').map((l) => JSON.parse(l));
+const grown = (id) => root.find((u) => u.key === LIKE[HELPERS[id].type]);
+const long = (id, name) => clips(id, [name])[0];
+for (const id of helpers.HELPERS)
+  kin.push(
+    helpers.kin(id, grown(id), room(id), long, heard, [voices.UNIT_SOUNDS[id].attack, voices.UNIT_SOUNDS[id].impact]),
+  );
 const passive = skills.ELITE_PASSIVE;
 const { sunder, bind, pool } = (await web('host-blows')).HOST_AILMENT;
 const buildings = lines('buildings.jsonl').map((l) => JSON.parse(l).key);
@@ -171,6 +187,7 @@ function unit(id, i) {
     ...{ skill: 'core:none', tone: 'moss', warm: false },
   };
 }
+const helper = (id) => helpers.unit(id, grown(id), room(id), HELPERS[id].name);
 /** An elder keeps his row of numbers and gets the body with separate weapon that his moves are made for. */
 function elder(u) {
   const id = Object.keys(ELDERS).find((k) => ELDERS[k].includes(u.key.slice(5)));
@@ -191,7 +208,9 @@ const rest = lines('units.jsonl')
 const special = await crowdUnits(web, rest);
 save(
   'units.jsonl',
-  [...rest, ...TROOPS.map(unit), ...special].map((u) => JSON.stringify(u)),
+  [...rest, ...TROOPS.map(unit), ...special, father.unit(pattern, SORROW), ...helpers.HELPERS.map(helper)].map((u) =>
+    JSON.stringify(u),
+  ),
 );
 /** By unit, clip and name: metres ahead, up and to the left, at even steps of the clip. */
 const paths = Object.fromEntries(
@@ -207,6 +226,7 @@ const paths = Object.fromEntries(
     ),
   ]),
 );
+for (const id of [father.ID, ...helpers.HELPERS]) paths[id] = [{}, {}];
 fs.writeFileSync(`${BAKE}horde-paths.json`, `${JSON.stringify(paths)}\n`);
 const inputs = TROOPS.flatMap((id) => ['-i', `${ASSETS + id}.jpg`]);
 const cells = TROOPS.map((_, i) => `[${i}:v]scale=256:256:flags=lanczos,format=yuv420p[a${i}]`).join(';');

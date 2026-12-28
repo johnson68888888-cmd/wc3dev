@@ -5,6 +5,10 @@ mod book;
 mod crowd;
 #[cfg(test)]
 mod crowd_tests;
+#[cfg(test)]
+mod father_tests;
+#[cfg(test)]
+mod helper_tests;
 mod lords;
 #[cfg(test)]
 mod lords_tests;
@@ -49,11 +53,22 @@ pub struct Cried {
     pub p: P,
     pub at: u32,
 }
+/// A lament of the father that came down: which, where, how he stood to it, and when.
+#[derive(Clone, Copy, Deserialize, Serialize)]
+pub struct Verse {
+    pub n: usize,
+    pub p: P,
+    pub yaw: f32,
+    pub reach: f32,
+    pub at: u32,
+}
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Band {
     pub raiders: Vec<Raider>,
     pub after: Vec<After>,
     pub cries: Vec<Cried>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub verses: Vec<Verse>,
     marks: BTreeMap<u32, Mark>,
     #[serde(default)]
     pub rabble: Rabble,
@@ -63,6 +78,7 @@ impl Band {
         self.raiders.is_empty()
             && self.after.is_empty()
             && self.cries.is_empty()
+            && self.verses.is_empty()
             && self.marks.is_empty()
             && self.rabble.fresh()
     }
@@ -119,11 +135,16 @@ pub struct Stage {
     pub stances: Vec<Stance>,
     pub after: Vec<After>,
     pub cries: Vec<Cried>,
+    pub verses: Vec<Verse>,
     pub scars: Vec<Scar>,
 }
 impl Stage {
     pub fn quiet(&self) -> bool {
-        self.stances.is_empty() && self.after.is_empty() && self.cries.is_empty() && self.scars.is_empty()
+        self.stances.is_empty()
+            && self.after.is_empty()
+            && self.cries.is_empty()
+            && self.verses.is_empty()
+            && self.scars.is_empty()
     }
 }
 impl Raider {
@@ -153,7 +174,11 @@ impl State {
         let kin = r.legion.kin(u.k)?;
         let d = &kin.moves[n];
         // What still seeps out of the ground when the move is over does not hold the body.
-        (m.t <= d.seconds).then(|| (kin.pose(d, m.t), kin.pose(d, m.t) - kin.pose(d, m.was)))
+        (m.t <= d.seconds).then(|| {
+            let (now, was) = (kin.pose(d, m.t), kin.pose(d, m.was));
+            // A new round of the clip begins with the pose the last one ended in.
+            (now, if d.cycle > 0. && now < was { now - kin.pose(d, 0.) } else { now - was })
+        })
     }
     /// Metres off the ground, and a step ago.
     pub fn raid_lift(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
@@ -170,6 +195,8 @@ impl State {
         out.after.extend(self.band.after.iter().filter(|a| lit(a.p)));
         out.cries.clear();
         out.cries.extend(self.band.cries.iter().filter(|c| lit(c.p)));
+        out.verses.clear();
+        out.verses.extend(self.band.verses.iter().filter(|v| lit(v.p)));
         out.scars.clear();
         out.scars.extend(self.band.rabble.scars.iter().filter(|s| lit(s.p)));
         out.stances.clear();
@@ -271,6 +298,9 @@ impl Sim {
         if self.s.teams.guided(u.seat) {
             self.s.units[i].cool = now + 3
         }
+        if kin.moves.iter().any(|d| d.chore) && self.toil(r, kin, m, i) {
+            return;
+        }
         if let Some(n) = m.act {
             // A daze breaks a plain blow, never a skill.
             if n == 0 && (u.stun > now || u.rise > now) {
@@ -286,6 +316,43 @@ impl Sim {
         if let Some((n, p, wide)) = self.opening(r, kin, m, &u) {
             self.set_out(kin, m, i, n, p, wide)
         }
+    }
+    /// What a helper does with nobody near. True while it is at it.
+    fn toil(&mut self, r: &Rules, kin: &Kin, m: &mut Raider, i: usize) -> bool {
+        let (now, u) = (self.s.step, self.s.units[i]);
+        let at = m.act.filter(|n| kin.moves[*n].chore);
+        let asked = self.lab.as_ref().and_then(|l| l.slot()).map(|n| n + 1);
+        if self.lab.is_none() && (u.goal.is_some() || u.victim != 0 || u.stun > now || u.rise > now) {
+            if at.is_some() {
+                m.act = None;
+                self.s.units[i].condition.casting = 0
+            }
+            m.ready.clear();
+            return false;
+        }
+        if let Some(n) = at {
+            self.swing_on(r, kin, m, i, n);
+            return true;
+        }
+        if m.act.is_some() {
+            return false;
+        }
+        let Some(n) = kin.moves.iter().enumerate().position(|(n, d)| match self.lab {
+            Some(_) => d.chore && asked == Some(n),
+            None => d.every > 0.,
+        }) else {
+            return false;
+        };
+        if m.ready.is_empty() {
+            m.ready = vec![now; kin.moves.len()];
+            m.ready[n] = now + ticks(kin.moves[n].first)
+        }
+        if m.ready[n] > now {
+            return false;
+        }
+        self.set_out(kin, m, i, n, u.pos.along(u.yaw, 1.), 0.);
+        m.ready[n] = now + ticks(kin.moves[n].every);
+        true
     }
     /// The move it makes now, where, and how far its victim's hide lies beyond that of an ordinary body.
     fn opening(&self, r: &Rules, kin: &Kin, m: &Raider, u: &Body) -> Option<(usize, P, f32)> {
@@ -317,8 +384,16 @@ impl Sim {
     /// The last skill that is ready and whose distance fits, or else the plain blow.
     fn choose(&self, kin: &Kin, m: &Raider, d: f32, wide: f32, alive: bool) -> Option<usize> {
         let off = (d - wide - 0.05).max(0.);
+        if !kin.order.is_empty() && self.lab.is_none() {
+            // A building only ever gets the plain one.
+            let n = if alive { kin.order[m.count as usize % kin.order.len()] } else { 0 };
+            return (off <= kin.range).then_some(n);
+        }
         (0..kin.moves.len()).rev().find(|&n| {
             let q = &kin.moves[n];
+            if q.chore {
+                return false;
+            }
             let ready = m.ready.get(n).is_none_or(|t| *t <= self.s.step);
             let asked = self
                 .lab
@@ -336,6 +411,7 @@ impl Sim {
         m.struck.clear();
         m.ready.resize(kin.moves.len(), 0);
         m.ready[n] = now + ticks(d.cd);
+        m.count += u32::from(!kin.order.is_empty());
         let u = &mut self.s.units[i];
         let far = math::sqrt(u.pos.dist2(p));
         if far > 0.01 {
@@ -349,6 +425,15 @@ impl Sim {
         let at = u.pos;
         for &(_, index, _) in d.sound.iter().filter(|s| s.0 <= 0.) {
             self.s.emit(Event::Horde { p: at, index })
+        }
+    }
+    /// Its mark may walk on while it sings: the verse goes with whoever stands nearest to where it was.
+    fn follow(&mut self, r: &Rules, m: &mut Raider, i: usize) {
+        let u = self.s.units[i];
+        let near = self.foes_near(r, u.seat, u.pos.along(u.yaw, m.reach), 1.2);
+        if let Some(q) = near.iter().find(|q| !self.near.cloaked.contains(&q.id)) {
+            self.s.units[i].yaw = u.pos.aim(q.p);
+            m.reach = math::sqrt(q.p.dist2(u.pos))
         }
     }
     /// One step of the move it is in the middle of. Its bearing was fixed when it set out.
@@ -368,6 +453,17 @@ impl Sim {
                 self.near.moved(i, q)
             }
         }
+        if d.pace > 0. {
+            let u = self.s.units[i];
+            let q = u.pos.along(u.yaw, d.pace * DT);
+            if self.field.pass(q, u.seat) {
+                self.s.units[i].pos = q;
+                self.near.moved(i, q)
+            }
+        }
+        if d.follows && d.events.last().is_some_and(|e| m.t < e.time + DT) {
+            self.follow(r, m, i)
+        }
         let u = self.s.units[i];
         for &(at, index, lands) in &d.sound {
             if m.was < at && m.t >= at {
@@ -377,6 +473,10 @@ impl Sim {
         }
         for e in &d.events {
             if m.was < e.time && m.t >= e.time {
+                if d.follows && e.amount > 0. {
+                    let p = u.pos.along(u.yaw, m.reach);
+                    self.s.band.verses.push(Verse { n, p, yaw: u.yaw, reach: m.reach, at: now })
+                }
                 self.come_down(r, m, i, e, n == 0)
             }
         }
