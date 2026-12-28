@@ -6,6 +6,7 @@ const Prefs=preload("res://ui/prefs.gd")
 const Visual=preload("res://hero/effects.gd")
 var visual:=Visual.new()
 var loot:=preload("res://gear/trophies.gd").new()
+const Curses=preload("res://war/effects.gd")
 var curses
 var halls:=preload("res://frontier/workshop.gd").new()
 var dens:=preload("res://frontier/dens.gd").new()
@@ -268,7 +269,7 @@ func markers(hidden:bool)->void:
 
 func troops()->void:
  if not current.war.actors.is_empty() and not curses:
-  curses=load("res://war/effects.gd").new()
+  curses=Curses.new()
   add_child(curses)
   curses.prepare(self)
  if curses:curses.last_tick=-1.

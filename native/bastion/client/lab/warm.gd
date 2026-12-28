@@ -56,7 +56,7 @@ func step()->void:
    jobs[key]={"id":id,"box":box}
   return
  if entry[0]=="lord" and not world.curses:
-  world.curses=load("res://war/effects.gd").new()
+  world.curses=world.Curses.new()
   world.add_child(world.curses)
   world.curses.prepare(world)
   return
