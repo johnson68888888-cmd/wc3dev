@@ -14,6 +14,7 @@ const STONE: f32 = -5.;
 const PYRE: f32 = -6.;
 const SHELL: f32 = -7.;
 const ICE: f32 = -8.;
+const BONE: f32 = -9.;
 fn point(k: UnitKind) -> Option<[f32; 3]> {
     Some(match k {
         UnitKind::RANGER => [-0.16, 1.513, 0.63],
@@ -32,13 +33,15 @@ fn point(k: UnitKind) -> Option<[f32; 3]> {
     })
 }
 /// What flies: an arrow is 0, and whoever fights with prayers sends no wood and iron but a light of their own.
-pub fn look(m: &Missile) -> f32 {
+pub fn look(r: &Rules, m: &Missile) -> f32 {
     match m.kind {
         Projectile::Arrow => 0.,
         Projectile::Unit(UnitKind::PRIEST) => HOLY,
         Projectile::Unit(k) if UnitKind::BASE.get(k.index()) == Some(&"core:hire-ivory-priestess") => EMBER,
         Projectile::Tower if m.splash > 4. => STONE,
         Projectile::Tower if m.splash > 0. => SPEAR,
+        // The tower of spikes throws one of its own.
+        Projectile::Tower if m.high == r.buildings[Building::SPIKE].high => BONE,
         Projectile::Incendiary | Projectile::Flame | Projectile::Unit(UnitKind::FIREBEARER) => PYRE,
         Projectile::Mortar | Projectile::Unit(UnitKind::MORTAR) => SHELL,
         Projectile::Unit(k) if UnitKind::BASE.get(k.index()) == Some(&"core:hire-dwarf-mortar") => SHELL,

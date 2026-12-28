@@ -98,6 +98,9 @@ func raise(b:Dictionary,key:String)->Dictionary:
   rec.frame=mover(rec,key+"Frame",Vector3.ZERO)
   rec.arm=mover(rec,key+"Arm",Vector3(0.,m[0],m[1]))
   if key=="catapult2":rec.load=mover(rec,key+"Load",Vector3(0.,m[0],m[1]))
+  else:
+   rec.bare=mover(rec,forms.emptied(key+"Arm"),Vector3(0.,m[0],m[1]))
+   rec.bare.visible=false
  elif key.begins_with("ballista"):rec.top_part=mover(rec,"ballistaTop",Vector3(0.,.48 if key=="ballista2" else 0.,0.))
  elif key=="dock3":rec.gun=mover(rec,"gun",GUN)
  elif parts[0].row.has("spire"):
@@ -369,6 +372,10 @@ func aim(rec:Dictionary,t:float,gone:float)->void:
   var axes:=Basis(Vector3.UP,turn)
   var pose:=Transform3D(axes*Basis(Vector3.RIGHT,swing),axes*Vector3(0.,m[0],m[1]))
   rec.arm.transform=pose
+  if rec.has("bare"):
+   rec.bare.transform=pose
+   rec.bare.visible=since>=0. and since<1.21
+   rec.arm.visible=not rec.bare.visible
   if rec.has("load"):
    rec.load.transform=pose
    rec.load.visible=since>1.21

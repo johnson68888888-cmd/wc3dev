@@ -62,6 +62,43 @@ func stone(row:Dictionary,rising:bool)->ShaderMaterial:
  skins[id]=ink
  return ink
 
+# The stone in the cup of the first catapult is one piece with the arm: its middle and radius in the arm's own axes, and
+# the inside of the cup.
+const BALL=Vector3(.176,.383,-1.441)
+const BALL_WIDE:=.316
+const CUP=Vector3(.17,.46,-1.39)
+const CUP_WIDE:=.44
+# The same arm after the shot: where the stone lay the surface sinks to the bottom of the cup.
+func emptied(key:String)->String:
+ var id:=key+"Bare"
+ if table.has(id):return id
+ var row:Dictionary=table[key][0].duplicate()
+ var full:Array=shape(row)
+ var fields:Array=full[0].surface_get_arrays(0)
+ var at:PackedVector3Array=fields[Mesh.ARRAY_VERTEX]
+ var up:PackedVector3Array=fields[Mesh.ARRAY_NORMAL]
+ var shade:PackedVector2Array=fields[Mesh.ARRAY_TEX_UV2]
+ for i in at.size():
+  var out:=at[i]-BALL
+  if absf(out.length()-BALL_WIDE)>.07 or up[i].dot(out.normalized())<.5:continue
+  var side:=Vector2(at[i].x-CUP.x,at[i].z-CUP.z).length()
+  at[i].y=CUP.y-sqrt(maxf(0.,CUP_WIDE*CUP_WIDE-side*side))
+  up[i]=(CUP-at[i]).normalized()
+  shade[i].x*=.4
+ fields[Mesh.ARRAY_VERTEX]=at
+ fields[Mesh.ARRAY_NORMAL]=up
+ fields[Mesh.ARRAY_TEX_UV2]=shade
+ var pair:=[]
+ for mesh in full:
+  fields[Mesh.ARRAY_INDEX]=mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+  var bare:=ArrayMesh.new()
+  bare.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,fields)
+  pair.append(bare)
+ row.mesh=str(row.mesh)+"-bare"
+ shapes[row.mesh]=pair
+ table[id]=[row]
+ return id
+
 # A tower with its loose part as one mesh, for the ghost that is carried to its place.
 var ghosts:={}
 func whole(key:String)->Array:

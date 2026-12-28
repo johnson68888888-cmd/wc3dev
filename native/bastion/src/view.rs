@@ -233,7 +233,7 @@ impl View {
                 m.splash,
                 // Metres from the weapon: no tail reaches back behind it.
                 f * math::sqrt(src.dist2(m.dst)),
-                release::look(m),
+                release::look(r, m),
             ]);
         }
     }

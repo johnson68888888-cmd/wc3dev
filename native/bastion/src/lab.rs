@@ -251,7 +251,7 @@ impl Sim {
                     });
                 // Her jaws are short.
                 let jaws = slot == 0 && form.clips.iter().any(|c| c.key == crate::deeds::doom::Stunt::Bite);
-                if show.play == Play::Cast && (jaws || lashes(r, &show)) {
+                if show.play == Play::Cast && (jaws || lashes(r, show)) {
                     return 6. * form.scale;
                 }
                 return if show.play == Play::Cast && !round {

@@ -1,6 +1,6 @@
 // The heavy loads of the engines as solid bodies in the sun: a bolt, hewn stone, stone on fire, an iron shell, ice.
 // `m` is metres along the way and across it from the middle of the load, `gone` metres flown, `kind` 0 bolt 1 stone
-// 2 burning stone 3 shell 4 ice.
+// 2 burning stone 3 shell 4 ice 5 a spike of bone.
 uniform vec3 sun = vec3(-.5, .7, .3);
 varying flat vec3 ahead;
 varying flat vec3 aside;
@@ -43,6 +43,19 @@ vec4 load(vec2 m, float gone, float seed, int kind, float px) {
   float air = threads(m + vec2(.9, 0.), gone, seed, .1, 1.7) * .22 * step(x, -.6);
   hue = mix(vec3(.6,.6,.58), hue, a);
   return vec4(hue, max(a, air));
+ }
+ if (kind == 5) {
+  // A long splinter of bone, a little bent, split at its root and stained there.
+  float x = (m.x + .5) / 1.25;
+  float y = m.y - .06 * x * (1. - x);
+  float half_ = .085 * (1. - x) * smoothstep(-.02, .06, x + .05 * grain(vec2(y * 60., seed)));
+  a = (1. - smoothstep(half_ - px, half_ + px, abs(y))) * step(0., x) * step(x, 1.);
+  float v = clamp(y / max(half_, .008), -1., 1.);
+  n = normalize(aside * v + near_ * sqrt(max(.05, 1. - v * v)));
+  float grainy = grain(vec2(x * 7. + seed, y * 95.));
+  hue = mix(vec3(.17,.045,.03), vec3(.52,.46,.36), smoothstep(.02, .34, x + grainy * .12)) * (.62 + .5 * grainy) * day(n);
+  float air = threads(m + vec2(.4, 0.), gone, seed, .09, 1.4) * .2;
+  return vec4(mix(vec3(.55,.5,.45), hue, a), max(a, air));
  }
  float r = kind == 1 ? .36 : (kind == 2 ? .27 : (kind == 3 ? .17 : .2));
  if (kind == 4) {
