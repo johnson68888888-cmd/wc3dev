@@ -35,7 +35,8 @@ func land()->void:
 func grounded()->Array:
  var list:=[soil,layers[7].material_override,layers[8].material_override]
  for f in floors:list.append(f.material_override)
- list.append(great.carving.material_override)
+ for i in range(45,48):list.append(layers[i].material_override)
+ for node in [great.carving,great.shade,great.castle]:list.append(node.material_override)
  return list
 
 func build()->void:
@@ -154,6 +155,34 @@ func master()->void:
   var o:=ink(preload("res://deeds/omen.gdshader"),[8,8,7,7][i])
   o.set_shader_parameter("kind",i)
   layer(omens[i],o)
+ var folio:=ShaderMaterial.new()
+ folio.shader=preload("res://deeds/folio.gdshader")
+ folio.set_shader_parameter("paint",world.picture("FOLIO"))
+ layer(page(),folio,true)
+ for cold in [false,true]:
+  var w:=ink(preload("res://deeds/umbra.gdshader"),2)
+  w.set_shader_parameter("cold",cold)
+  w.set_shader_parameter("calm",.85)
+  w.set_shader_parameter("curl",.62)
+  layer(wall(288,14),w)
+  if not cold:great.fire=w
+ layer(ball(.17),ink(preload("res://deeds/clot.gdshader"),2))
+
+# A page unrolled: UV.x runs from its hinge outwards.
+func page()->ArrayMesh:
+ var at:=PackedVector3Array()
+ var up:=PackedVector3Array()
+ var uv:=PackedVector2Array()
+ var ix:=PackedInt32Array()
+ for j in 23:
+  for i in 31:
+   uv.append(Vector2(i/30.,j/22.))
+   at.append(Vector3(i/30.,j/22.,0.))
+   up.append(Vector3.UP)
+   if i<30 and j<22:
+    var k:=j*31+i
+    ix.append_array([k,k+1,k+32,k+32,k+31,k])
+ return made(at,up,uv,ix)
 
 # Triangles from points and texture coordinates, with a normal for every point.
 func made(at:PackedVector3Array,up:PackedVector3Array,uv:PackedVector2Array,ix:PackedInt32Array)->ArrayMesh:

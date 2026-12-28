@@ -17,9 +17,15 @@ pub enum Piece {
     Sigil,
     /// Light, how much of it is closed, seed, 1 for a ripple of air.
     Hoop,
+    /// A page as wide as the field: raw rows of `Folio`.
+    Leaf,
+    /// Walls of eclipse fire and of frost, rows as the walls of melt have them, and drops of that fire.
+    Fire,
+    Frost,
+    Drop,
 }
-pub const PIECES: usize = 6;
-const ROOM: [usize; PIECES] = [64, 460, 24, 20, 3, 12];
+pub const PIECES: usize = 10;
+const ROOM: [usize; PIECES] = [64, 460, 24, 20, 3, 12, 24, 14, 6, 260];
 pub mod art {
     pub const LOCK: f32 = 3.;
     pub const BEAST: f32 = 4.;
@@ -30,6 +36,25 @@ pub const SILVER: f32 = 1.;
 pub const LION: u16 = 60000;
 const LION_FRAMES: [f32; 2] = [53., 49.];
 
+/// A page `wide` from its hinge at (x, z) outwards and `long` along `yaw`. `side`: 1 to her right, -1 to her left.
+#[derive(Clone, Copy)]
+pub struct Folio {
+    pub x: f32,
+    pub z: f32,
+    pub yaw: f32,
+    pub side: f32,
+    /// 0 flat on its ground, PI flat on the other side of the hinge; how far the outer edge lags behind.
+    pub turn: f32,
+    pub bend: f32,
+    pub wide: f32,
+    pub long: f32,
+    /// Winter, thunder, a spread of the open book, its binding.
+    pub sheet: f32,
+    pub heat: f32,
+    pub gone: f32,
+    /// Metres off its own plane.
+    pub lift: f32,
+}
 #[derive(Clone, Copy)]
 pub enum Roars {
     Pounce,
@@ -42,12 +67,26 @@ pub struct Grand {
     pub carving: [f32; 8],
     /// The called one and the great one: place, yaw, pose, size, how much is starlight, the plane it steps out of.
     pub lions: [[f32; 12]; 2],
+    /// The castle: place, yaw, size, how much of it has folded up, how far the pages have shut on it, light.
+    pub keep: [f32; 8],
+    /// The black sun: place, radius, seconds, heat, how much of its corona is gone, how far it is drawn out.
+    pub sun: [f32; 8],
+    /// Its shadow: middle, radius, darkness; the way she looks, how bright the lanes are, how tense, seconds.
+    pub shade: [f32; 8],
+    pub bodies: [super::arcane::bodies::Body; super::arcane::bodies::SLOTS],
 }
 impl Grand {
     pub fn clear(&mut self) {
         self.lists.iter_mut().for_each(Vec::clear);
         self.carving = [0.; 8];
-        self.lions = [[0.; 12]; 2]
+        self.lions = [[0.; 12]; 2];
+        (self.keep, self.sun, self.shade) = ([0.; 8], [0.; 8], [0.; 8]);
+        self.bodies = [[0.; 20]; super::arcane::bodies::SLOTS]
+    }
+    /// All its dials in one row, as the client reads them.
+    pub fn dials(&self) -> Vec<f32> {
+        let one = self.carving.iter().chain(self.lions.as_flattened()).chain(&self.keep).chain(&self.sun);
+        one.chain(&self.shade).chain(self.bodies.as_flattened()).copied().collect()
     }
 }
 impl Storm {
@@ -72,6 +111,47 @@ impl Storm {
     pub fn link(&mut self, p: P3, way: P3, spin: f32, size: f32, heat: f32) {
         if size >= 0.01 {
             self.great(Piece::Chain, aligned(p, way, spin, size, size, [heat, 0., 0., 0.]))
+        }
+    }
+    pub fn folio(&mut self, l: Folio) {
+        if l.gone < 1. {
+            let bend = if l.bend.abs() < 0.02 { 0.02 } else { l.bend };
+            let row = [l.x, l.z, l.yaw, l.side, l.turn, bend, l.wide, l.long, l.sheet, l.heat, l.gone, l.lift];
+            let mut out = [0.; 16];
+            out[..12].copy_from_slice(&row);
+            self.great(Piece::Leaf, out)
+        }
+    }
+    /// A wall of heavy fire or frost that rolls over. `run`: seconds its far end lags behind.
+    pub fn breaker(&mut self, kind: Piece, c: super::Curtain, run: f32) {
+        if c.age > 0. && c.age < c.rise + c.hang + c.fall + run {
+            self.great(
+                kind,
+                [c.x, c.z, c.yaw, c.rx, c.rz, c.high, c.out, c.age, c.rise, c.hang, c.fall, c.seed, run, 0., 0., 0.],
+            )
+        }
+    }
+    /// Gobs of that fire thrown up at (x, z).
+    pub fn drops(&mut self, x: f32, z: f32, a: f32, n: i32, high: f32, k: i32) {
+        let melt = std::mem::take(&mut self.gobs);
+        self.gobs(x, z, a, n, high, k);
+        for row in std::mem::replace(&mut self.gobs, melt) {
+            self.great(Piece::Drop, row)
+        }
+    }
+    pub fn keep(&mut self, p: P3, yaw: f32, size: f32, [up, fold, light]: P3) {
+        if up > 0. {
+            self.grand.keep = [p[0], self.floor(p[0], p[2]) + 0.12, p[2], yaw, size, up, fold, light]
+        }
+    }
+    pub fn black_sun(&mut self, p: P3, r: f32, t: f32, heat: f32, gone: f32, tall: f32) {
+        if r >= 0.03 {
+            self.grand.sun = [p[0], p[1], p[2], r, t, heat, gone, tall]
+        }
+    }
+    pub fn shade(&mut self, p: P3, r: f32, dark: f32, [yaw, lane, tense, t]: [f32; 4]) {
+        if dark > 0.01 {
+            self.grand.shade = [p[0], p[2], r, dark, yaw, lane, tense, t]
         }
     }
     pub fn carve(&mut self, p: P3, yaw: f32, r: f32, [cut, light, open, left]: [f32; 4]) {
@@ -100,6 +180,10 @@ impl Storm {
         let (s, c) = (yaw - TAU / 4.).sin_cos();
         [x + c * q[0] + s * q[2], y + q[1], z - s * q[0] + c * q[2]]
     }
+}
+/// How a crescent at `p` flying along `yaw` lies: its upper side to whoever looks at it.
+pub fn leaning(s: &Storm, yaw: f32, p: P3, tilt: f32) -> f32 {
+    if yaw.cos() * (s.eye[0] - p[0]) - yaw.sin() * (s.eye[2] - p[2]) > 0. { -tilt } else { tilt }
 }
 /// Yaw of a flat thing at (x, z): along `yaw` or against it, and well over towards whoever looks at it.
 pub fn facing(s: &Storm, yaw: f32, x: f32, z: f32) -> f32 {

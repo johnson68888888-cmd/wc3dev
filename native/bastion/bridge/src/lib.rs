@@ -350,11 +350,11 @@ impl BastionSim {
     fn wards(&self) -> PackedFloat32Array {
         self.storm.court.walls.as_flattened().into()
     }
-    /// The star carved in the ground (8 numbers), then two lions (12 each).
+    /// The star carved in the ground (8 numbers), two lions (12 each), the castle, the black sun and its shadow (8
+    /// each), four bodies drawn one by one (20 each).
     #[func]
     fn grandeur(&self) -> PackedFloat32Array {
-        let g = &self.storm.grand;
-        g.carving.iter().chain(g.lions.as_flattened()).copied().collect::<Vec<_>>().into()
+        self.storm.grand.dials().into()
     }
     /// Night, chasm, glass, pit: eight numbers each. Then the little sun.
     #[func]

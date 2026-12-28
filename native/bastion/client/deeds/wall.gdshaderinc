@@ -4,6 +4,8 @@ varying vec4 at;
 varying vec4 body;
 varying vec3 spot;
 uniform float calm=1.;
+// 0..1 rolls it over outwards like a breaker, which is never a true circle: it runs ahead here and lags there.
+uniform float curl=0.;
 void vertex(){
  vec4 a=vec4(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0],MODEL_MATRIX[3][0]);
  vec4 b=vec4(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1],MODEL_MATRIX[3][1]);
@@ -12,6 +14,7 @@ void vertex(){
  vec2 round_=vec2(sin(UV.x),cos(UV.x));
  float age=b.w-INSTANCE_CUSTOM.x*(round_.y*.5+.5);
  vec2 foot=round_*vec2(a.w,b.x);
+ if(curl>0.)foot*=1.+curl*(swell(vec3(round_*1.7,seed))*.16+swell(vec3(round_*5.,seed))*.05);
  // Thrown up fast, held, then pulled down harder and harder.
  float drop=max(age-l.x-l.y,0.)/l.z;
  float up=1.-clamp(age/l.x,0.,1.);
@@ -27,7 +30,7 @@ void vertex(){
  vec2 flat_=foot+round_*(out_+belly+wobble*v*min(high,1.4));
  float c=cos(a.z),s=sin(a.z);
  vec2 q=a.xy+vec2(flat_.x*c+flat_.y*s,flat_.y*c-flat_.x*s);
- spot=vec3(q.x,elevation(q)+v*(high+.25)+wobble*high*.12-.25,q.y);
+ spot=vec3(q.x,elevation(q)+v*(1.-pow(v,4.)*curl)*(high+.25)+wobble*high*.12-.25,q.y);
  at=vec4(foot,v,lift);
  body=vec4(age,drop,seed,high);
  VERTEX=(VIEW_MATRIX*vec4(spot,1.)).xyz;

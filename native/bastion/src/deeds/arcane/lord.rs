@@ -50,6 +50,12 @@ impl Sim {
         self.wear(m, next, i);
         m.begin(Verse::Arise)
     }
+    pub(super) fn practise_turn(&mut self, r: &Rules, m: &mut Mage, i: usize) {
+        if r.arcane.mage(self.s.units[i].k).unwrap().id == Id::Empress {
+            return self.wear(m, r.arcane.of(Id::Witch), i);
+        }
+        self.turn_form(r, m, i)
+    }
     fn wear(&mut self, m: &mut Mage, kin: &Kin, i: usize) {
         let u = &mut self.s.units[i];
         u.k = kin.unit;

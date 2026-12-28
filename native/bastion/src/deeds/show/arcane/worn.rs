@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::f32::consts::PI;
 
 #[derive(Default)]
-struct Past {
+pub struct Past {
     roots: Vec<[f32; 4]>,
     tails: BTreeMap<i32, Vec<[f32; 4]>>,
     /// Time, place, seed of the marks it left.
@@ -20,19 +20,20 @@ struct Past {
 pub struct Memory {
     past: BTreeMap<u32, Past>,
     pub walls: Vec<walls::Wall>,
+    pub shapes: bodies::Shapes,
 }
 #[derive(Clone, Copy)]
-struct Seat {
-    at: P3,
-    yaw: f32,
-    pitch: f32,
-    roll: f32,
-    size: f32,
-    heat: f32,
+pub struct Seat {
+    pub at: P3,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub roll: f32,
+    pub size: f32,
+    pub heat: f32,
     /// How hard it holds to its place: 1 at once.
-    tight: f32,
+    pub tight: f32,
     /// The slab's way round: 0 at his back, 1 before him.
-    way: f32,
+    pub way: f32,
 }
 struct Focus {
     /// The point the power gathers at.
@@ -63,33 +64,33 @@ fn focus(id: Id) -> Focus {
 const DEEP: Hue = [0.42, 0.16, 1.25];
 const MIST: Hue = [0.2, 0.27, 0.34];
 
-struct Worn<'a> {
-    st: &'a Stance,
-    kin: &'a Kin,
-    fig: Figure<'a>,
-    p: P3,
-    now: f32,
+pub struct Worn<'a> {
+    pub st: &'a Stance,
+    pub kin: &'a Kin,
+    pub fig: Figure<'a>,
+    pub p: P3,
+    pub now: f32,
     /// Seconds into its move, or since it fell.
-    t: f32,
+    pub t: f32,
     /// How much of its element there is, and how it flares: 1 at rest, about 2 as a spell gathers.
-    on: f32,
-    surge: f32,
+    pub on: f32,
+    pub surge: f32,
 }
 impl Worn<'_> {
-    fn on(&self, name: &str) -> P3 {
+    pub fn on(&self, name: &str) -> P3 {
         self.fig.on(name).unwrap_or(add(self.p, [0., self.kin.high, 0.]))
     }
-    fn clip(&self) -> Option<&Clip> {
+    pub fn clip(&self) -> Option<&Clip> {
         self.st.act.map(|a| self.kin.clip(a))
     }
     fn down(&self) -> bool {
         self.st.fell >= 0.
     }
-    fn who(&self) -> i32 {
+    pub fn who(&self) -> i32 {
         self.st.id as i32
     }
     /// `f` metres ahead of it, `up` above its feet and `r` to its right.
-    fn spot(&self, f: f32, up: f32, r: f32) -> P3 {
+    pub fn spot(&self, f: f32, up: f32, r: f32) -> P3 {
         let (sn, cs) = self.st.yaw.sin_cos();
         add(self.p, [sn * f - cs * r, up, cs * f + sn * r])
     }
@@ -122,7 +123,7 @@ fn remember(list: &mut Vec<[f32; 4]>, p: P3, now: f32) {
     }
 }
 /// How far from here it stood `age` seconds ago.
-fn lag_of(w: &Worn, past: &Past, age: f32) -> P3 {
+pub fn lag_of(w: &Worn, past: &Past, age: f32) -> P3 {
     if past.roots.is_empty() { [0.; 3] } else { less(sample(&past.roots, w.now - age), w.p) }
 }
 /// The way loose fire leans on it: up and back, more so the faster it goes.
@@ -132,7 +133,7 @@ fn lean(w: &Worn, past: &Past, up: f32, back: f32) -> P3 {
     unit([l[0] * 1.6 - sn * back, up, l[2] * 1.6 - cs * back])
 }
 /// `n` motes that leave `from` one after another and live `life` seconds in the air behind it.
-fn motes(w: &Worn, past: &Past, from: &[P3], n: i32, life: f32, seed: i32, mut draw: impl FnMut(P3, f32, f32)) {
+pub fn motes(w: &Worn, past: &Past, from: &[P3], n: i32, life: f32, seed: i32, mut draw: impl FnMut(P3, f32, f32)) {
     if from.is_empty() {
         return;
     }
@@ -164,20 +165,51 @@ fn steps(w: &Worn, past: &mut Past, gap: f32, lasts: f32) -> Vec<(P3, i32, f32)>
     }
     own.iter().map(|(q, seed)| ([q[0], q[1], q[2]], *seed, w.now - q[3])).collect()
 }
+/// Tongues of fire `h` tall off `from`, leaning `back` as it goes.
+pub fn tongues(s: &mut Storm, w: &Worn, past: &Past, from: &[P3], h: f32, back: f32) {
+    let to = Some(lean(w, past, 1., back));
+    for (k, p) in from.iter().enumerate() {
+        let k = k as i32;
+        let tall = h * (0.65 + 0.7 * dice(k, 651)) * w.flicker(k) * w.on * w.surge;
+        s.flame(*p, tall, tall * 0.55, k as f32 * 3.7 + w.st.id as f32, 0.9, to)
+    }
+}
+/// Embers that rise off it and are left behind.
+pub fn cinders(s: &mut Storm, w: &Worn, past: &Past, from: &[P3], n: i32, rise: f32) {
+    motes(w, past, from, n, 1.5, 31, |p, u, d| {
+        s.spark(add(p, [0., u * rise * (0.6 + d), 0.]), 0.07 + 0.05 * d, 2.8 * (1. - u) * w.on, 0.62, 1.6)
+    })
+}
 fn blaze(s: &mut Storm, w: &Worn, past: &mut Past) {
     let (wing, hem) = (w.fig.set("wing"), w.fig.set("hem"));
-    for (from, h, back) in [(&wing, 0.8, 0.7), (&hem, 0.62, 0.5)] {
-        let to = Some(lean(w, past, 1., back));
-        for (k, p) in from.iter().enumerate() {
-            let k = k as i32;
-            let tall = h * (0.65 + 0.7 * dice(k, 651)) * w.flicker(k) * w.on * w.surge;
-            s.flame(*p, tall, tall * 0.55, k as f32 * 3.7 + w.st.id as f32, 0.9, to)
-        }
-    }
+    tongues(s, w, past, &wing, 0.8, 0.7);
+    tongues(s, w, past, &hem, 0.62, 0.5);
     let all: Vec<P3> = wing.into_iter().chain(hem).collect();
-    motes(w, past, &all, 16, 1.5, 31, |p, u, d| {
-        s.spark(add(p, [0., u * 1.5 * (0.6 + d), 0.]), 0.07 + 0.05 * d, 2.8 * (1. - u) * w.on, 0.62, 1.6)
-    })
+    cinders(s, w, past, &all, 16, 1.5)
+}
+/// A ribbon tied to `p` that streams even from one who stands still: `long` seconds of it, swaying, carried off by
+/// `blow` metres a second. `look`: joints, width, tint, alpha.
+#[allow(clippy::too_many_arguments)]
+pub fn tail(
+    s: &mut Storm,
+    w: &Worn,
+    past: &mut Past,
+    key: i32,
+    p: P3,
+    [long, sway]: [f32; 2],
+    blow: P3,
+    (n, wide, tint, alpha): (i32, f32, Hue, f32),
+) {
+    let list = past.tails.entry(key).or_default();
+    remember(list, p, w.now);
+    let born = list[0][3];
+    let line = |u: f32| {
+        let age = (1. - u) * long;
+        let q = sample(list, born.max(w.now - age));
+        let wave = (w.now * 3.1 - age * 5.5 + key as f32).sin() * sway * age;
+        add(q, [blow[0] * age + blow[2] * wave, blow[1] * age + wave * 0.6, blow[2] * age - blow[0] * wave])
+    };
+    streamer(s, line, n, wide, tint, alpha, false)
 }
 /// Splinters of ice turn about her crown, cold falls off her hem, and the ground she stands on freezes.
 fn rime(s: &mut Storm, w: &Worn, past: &mut Past) {
@@ -288,17 +320,8 @@ fn threaded(s: &mut Storm, w: &Worn, past: &mut Past) {
     for (k, p) in ties.into_iter().enumerate() {
         let k = k as i32;
         let (long, sway) = (1.25 + 0.4 * dice(k, 691), 0.16 + 0.16 * dice(k, 692));
-        let list = past.tails.entry(k).or_default();
-        remember(list, p, w.now);
-        let born = list[0][3];
-        let line = |u: f32| {
-            let age = (1. - u) * long;
-            let q = sample(list, born.max(w.now - age));
-            let wave = (w.now * 3.1 - age * 5.5 + k as f32).sin() * sway * age;
-            add(q, [wind[0] * age + wind[2] * wave, wind[1] * age + wave * 0.6, wind[2] * age - wind[0] * wave])
-        };
         let (wide, ink) = if k % 2 == 0 { (0.035, [0.8, 0.76, 0.66]) } else { (0.075, [0.4, 0.16, 1.2]) };
-        streamer(s, line, 24, wide, ink, 0.8 * w.on, false)
+        tail(s, w, past, k, p, [long, sway], wind, (24, wide, ink, 0.8 * w.on))
     }
     let off = lag_of(w, past, 0.18);
     for (k, side) in [-1., 1.].into_iter().enumerate() {
@@ -414,6 +437,8 @@ fn gear(s: &mut Storm, w: &Worn, past: &mut Past, dt: f32) {
     let (kind, want) = match w.kin.id {
         Id::Archon => (Ware::Slab, slab(w, was.map_or(0., |s| s.way), dt)),
         Id::Dawn => (Ware::Scroll, scroll(w)),
+        Id::Goddess => (Ware::Codex, regalia::codex(w)),
+        Id::Empress => (Ware::Disc, regalia::sundisc(s, w)),
         _ => return,
     };
     // It keeps up at the same pace whatever the frame rate.
@@ -469,6 +494,9 @@ fn one(s: &mut Storm, w: &mut Worn, past: &mut Past, dt: f32) {
             Id::Archon => forge(s, w, past),
             Id::Thunder => thunderer(s, w, past),
             Id::Weaver => threaded(s, w, past),
+            Id::Witch => regalia::comet(s, w, past),
+            Id::Goddess => regalia::galaxy(s, w, past),
+            Id::Empress => regalia::corona(s, w, past),
             _ => {}
         }
     }
@@ -478,6 +506,9 @@ fn one(s: &mut Storm, w: &mut Worn, past: &mut Past, dt: f32) {
     if w.kin.id == Id::Witch {
         cards::held(s, w.st, w.on("handL"), w.t)
     }
+    if w.kin.lord() {
+        regalia::lights(s, w)
+    }
     pilot(s, w);
     charge(s, w);
     if w.kin.id == Id::Archer {
@@ -486,6 +517,7 @@ fn one(s: &mut Storm, w: &mut Worn, past: &mut Past, dt: f32) {
 }
 pub fn draw(s: &mut Storm, stage: &Stage, r: &Court, _step: u32, lag: f32) {
     let mut all = std::mem::take(&mut s.court.past);
+    s.court.shapes.retain(|id, _| stage.stances.iter().any(|b| b.id == *id));
     all.retain(|id, _| stage.stances.iter().any(|b| b.id == *id));
     let rigs = std::mem::take(&mut s.rigs);
     let dt = s.dt;
@@ -494,8 +526,19 @@ pub fn draw(s: &mut Storm, stage: &Stage, r: &Court, _step: u32, lag: f32) {
         let Some(kin) = r.mage(st.k).filter(|_| st.row[5] != 0.) else { continue };
         let fig = Figure::new(&st.row, rigs.get(&(st.k.index() as u16)), lag / DT);
         let t = if st.fell < 0. { (st.t - lag).max(0.) } else { (st.fell - lag).max(0.) };
-        let on = if st.fell < 0. { 1. } else { 1. - way(t, 0.2, 1.1) };
         let p = fig.p;
+        bodies::change(s, st, kin, r, p, t);
+        bodies::shapes(s, st, r, p, t);
+        let on = match st.act {
+            _ if st.fell >= 0. => 1. - way(t, 0.2, 1.1),
+            _ if bodies::unseen(st, t) => 0.,
+            Some(Verse::Arise) => eased(t, 0., 0.6),
+            Some(Verse::Change) => {
+                let c = kin.clip(Verse::Change).seconds;
+                1. - eased(t, c - 0.7, c)
+            }
+            _ => 1.,
+        };
         let mut w = Worn { st, kin, fig, p, now: s.time, t, on, surge: 1. };
         one(s, &mut w, all.entry(st.id).or_default(), dt)
     }

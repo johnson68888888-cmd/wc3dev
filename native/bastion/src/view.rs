@@ -102,7 +102,10 @@ impl View {
             b.row.copy_from_slice(&row[row.len() - 16..])
         }
         if let Some(b) = self.scene.court.stances.iter_mut().find(|b| b.id == u.id) {
-            b.row.copy_from_slice(&row[row.len() - 16..])
+            b.row.copy_from_slice(&row[row.len() - 16..]);
+            if b.apart() {
+                row.truncate(row.len() - 16)
+            }
         }
         if !u.alive() {
             return;

@@ -101,6 +101,17 @@ pub struct Stance {
     /// Seconds since it fell, below 0 while it lives.
     pub fell: f32,
 }
+impl Stance {
+    /// Whether she is not drawn with her kind: nobody sees her, or two shapes of her share one place.
+    pub fn apart(&self) -> bool {
+        match self.act {
+            _ if self.fell >= 0. => false,
+            Some(Verse::Flash) => (moment::GONE..moment::BACK).contains(&self.t),
+            Some(act) => act.turning(),
+            None => false,
+        }
+    }
+}
 #[derive(Clone, Default)]
 pub struct Stage {
     pub stances: Vec<Stance>,
@@ -346,6 +357,13 @@ impl Sim {
             return self.recite(r, kin, m, i);
         }
         if u.goal.is_some() {
+            return;
+        }
+        if self.lab.as_ref().is_some_and(|l| kin.lord() && l.slot() == Some(kin.moves.len() - 1)) {
+            // The exhibit shows her changes one after another, and begins anew.
+            if m.rest <= 0. {
+                self.practise_turn(r, m, i)
+            }
             return;
         }
         if kin.id == Id::Witch {

@@ -72,7 +72,7 @@ const [
   ].map(web),
 );
 /** Names the two games write differently. */
-const ALIAS = { 星帽魔女: '万法之主' };
+const ALIAS = { 星帽魔女: '万法之主', 奥术星神: '万法之主·奥术星神', 蚀日女皇: '万法之主·蚀日女皇' };
 /** Neutral buildings by the look they have on this game's maps. */
 const SKIN = {
   矮人雇佣兵营: 'mercenary-hall',
@@ -152,9 +152,10 @@ function moves(name) {
   }
   const mage = Object.entries(mages.KIN).find(([, k]) => k.name === name)?.[0];
   if (mage)
-    return mages.MAGE_MOVES[mage].map((m, i) =>
-      deed(m.name, m.note, mage === 'S03A' || mage === 'S07' ? undefined : i - 1),
-    );
+    return [
+      ...mages.MAGE_MOVES[mage].map((m, i) => deed(m.name, m.note, i - 1)),
+      ...(['F1', 'S03A'].includes(mage) ? [deed('化身', '生命跌到界线时，她在光里化为下一个自己', 3)] : []),
+    ];
   const host = legion.HOST.find((h) => h.name === name || h.title === name);
   if (host) return host.moves.map((m) => deed(m.skill?.name ?? m.key, m.skill?.text));
   return [];

@@ -1,14 +1,21 @@
 //! What the arcane court's magic looks like, drawn anew every frame from the age of each sign. Transcribed from the web
 //! game's shows of the same names (games/bastion3d/src/arcane/*-show.ts), number for number.
+pub mod bodies;
 mod cards;
+mod codex;
 mod debris;
+mod dusk;
 mod hits;
 mod judge;
 mod kit;
 mod lion;
+mod moment;
+mod night;
 mod pyre;
 mod rank;
+mod regalia;
 mod snare;
+mod turning;
 mod walls;
 mod weaver;
 mod worn;
@@ -167,6 +174,30 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, r: &Court, lag: f32) {
             Landed => lion::landed(s, n, a),
             Roar => lion::roar(s, n, a),
             Swept => lion::swept(s, n, a),
+            Stroke => codex::stroke(s, n, a),
+            Leaf => codex::leaf(s, n, a),
+            Slapped => codex::slapped(s, n, a),
+            PeakBolts => codex::peakbolts(s, n, a),
+            Codex => codex::codex(s, n, a),
+            Opened => codex::opened(s, n, a),
+            Risen => codex::risen(s, n, a),
+            Shut => codex::shut(s, n, a),
+            Turn => turning::turned(s, n, a, r),
+            Bloom => turning::bloom(s, n, a),
+            Gather => turning::gather(s, n, a),
+            Crowned => turning::crowned(s, n, a),
+            SunCards => night::suncards(s, n, a),
+            SunIce => night::sunice(s, n, a),
+            Well => night::well(s, n, a),
+            Collapse => night::collapse(s, n, a),
+            StepOut => moment::stepout(s, n, a),
+            StepIn => moment::stepin(s, n, a),
+            Thousand => moment::thousand(s, n, a),
+            Sundered => moment::sundered(s, n, a),
+            Trinity => moment::trinity(s, n, a),
+            Dusk => dusk::dusk(s, n, a),
+            Sunfall => dusk::sunfall(s, n, a),
+            CardShot => dusk::cardshot(s, n, a),
             _ => {}
         }
     }
