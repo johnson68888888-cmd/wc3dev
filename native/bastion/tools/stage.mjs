@@ -43,7 +43,6 @@ for (const f of [
   'cache.gd',
   'rites.gd',
   'jaw.gd',
-  'flame.gdshader',
   'embers.gdshader',
   'relic.gdshader',
   'dust.gdshader',

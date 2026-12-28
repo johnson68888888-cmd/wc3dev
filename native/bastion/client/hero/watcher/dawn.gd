@@ -23,12 +23,6 @@ static func gather(b,p:Vector3,t:float,life:float)->void:
  wings(b,p,t-life)
  Kit.motes(b,0,p+UP*1.5,1.9,1.7,t+.02,life+.05,b.salt,Color(1.9,1.5,1.,1.))
  Kit.sunlit(b,p,2.2,.5*u,t,1.,b.salt)
- wind(b,p,b.ranked(4),t-life)
-
-static func wind(b,q:Vector3,r:float,t:float)->void:
- var a:=t+SET_OUT
- if a<=0. or a>RIM*2.3:return
- Kit.put(b,"gust",q,Basis.from_scale(Vector3.ONE*r),Color(a,RIM,11.,1.),Color(1.,.88,.68))
 
 static func ray(b,foot:Vector3,wide:float,high:float,k:float,t:float,down:float,seed:int)->void:
  if k<.01:return
@@ -43,7 +37,6 @@ static func beam(b,foot:Vector3,wide:float,high:float,k:float,t:float,down:float
 static func dawn(b,q:Vector3,r:float,t:float)->void:
  var seed:int=b.salt
  wings(b,q,t)
- wind(b,q,r,t)
  # The clouds open over the hero first, then in a few places round about, never two alike.
  beam(b,q,1.5,10.,.95*smoothstep(-.02,.14,t)*Kit.window(t,.55,1.5),t,smoothstep(0.,.16,t),seed)
  var n:=3 if b.distant else 5

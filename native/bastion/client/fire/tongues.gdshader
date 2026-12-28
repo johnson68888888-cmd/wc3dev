@@ -30,12 +30,16 @@ void vertex(){
  float far=sqrt(d);
  vec3 foot=at+vec3(back.x,0.,back.y)*backtime;
  float tall=high*(.45+1.05*e*e);
+ // On open ground a third of them are broad veils that join the slim ones into one fire. None of these leaves its root.
+ float veil=kind<.5?step(b,.42):0.;
+ if(kind<.5)tall=high*(.5+1.1*e*e);
+ float loose=kind<.5?.1:.62;
  vec3 lean=vec3(0.);
  if(kind<.5){
   foot+=dir*reach*far;
   foot.y=land(foot.xz)+.05;
   // The heart of the fire wanders, and with it the high tongues.
-  tall*=.42+1.25*smoothstep(.3,.72,slow(foot.xz*.75+vec2(clock*.22,-clock*.17)));
+  tall*=mix(1.,.8,veil)*(.5+1.35*smoothstep(.3,.72,slow(foot.xz*.75+vec2(clock*.22,-clock*.17))));
  }else if(kind<1.5){
   foot+=dir*reach*far;
   tall*=1.25-.75*far;
@@ -67,7 +71,7 @@ void vertex(){
  vec3 over=lean+vec3(wind.x,0.,wind.y)*tall;
  float ripple=clock*(5.2+2.*a)+b*TAU;
  vec3 sway=vec3(cos(around*3.),0.,sin(around*3.));
- #define SPINE(q) (foot+vec3(0.,(leave*.62+q)*tall,0.)+over*(q*q+leave*.5)+sway*tall*.15*q*sin(4.6*q-ripple))
+ #define SPINE(q) (foot+vec3(0.,(leave*loose+q)*tall,0.)+over*(q*q+leave*loose*.8)+sway*tall*.15*q*sin(4.6*q-ripple))
  vec3 p=SPINE(s);
  // One frame for the whole tongue: following the bend would kink it where it leans at the eye.
  vec3 along=normalize(vec3(0.,tall,0.)+over);
@@ -75,7 +79,7 @@ void vertex(){
  vec3 facing=normalize(cross(along,eye)+vec3(1e-4,0.,0.));
  float twist=(c-.5)*1.25+s*(d-.5)*1.5;
  vec3 deep=cross(along,facing);
- float wide=min(tall*(.15+.13*f),.25)*broad;
+ float wide=min(tall*(.15+.13*f),.25)*broad*mix(1.,2.6,veil);
  // Nothing thinner than a pixel and a half from the strategic view.
  float fine=2.*distance(p,CAMERA_POSITION_WORLD)/(PROJECTION_MATRIX[1][1]*VIEWPORT_SIZE.y);
  wide=max(wide,abs(fine)*1.5);
@@ -84,7 +88,7 @@ void vertex(){
  float live=power*share;
  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(live>.01?p:vec3(0.,-900.,0.),1.);
  flow=vec4(w*wide*8.+seed*3.7+id*5.1,s*tall*1.75-clock*(2.9+a),s,w);
- state=vec3(u,grow*(1.-smoothstep(.78,1.,u))*smoothstep(0.,.35,live),e);
+ state=vec3(u*mix(1.,.8,veil),grow*(1.-smoothstep(mix(.78,.5,veil),1.,u))*smoothstep(0.,.35,live)*mix(1.,.5,veil),e);
 }
 void fragment(){
  vec4 c=lick(flow,state.x,state.y);

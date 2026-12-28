@@ -31,7 +31,6 @@ static func setup(b)->void:
  part.call("motes",b.parts(130),40,5,b.parts(70))
  part.call("sunray",b.bands(1,24),48,3)
  part.call("pinion",plumage(),4,4)
- part.call("gust",b.bands(1,288,16),16,2,b.bands(1,96,8))
  for i in 4:
   var mat:=ShaderMaterial.new()
   mat.shader=preload("res://hero/watcher/stone.gdshader")
