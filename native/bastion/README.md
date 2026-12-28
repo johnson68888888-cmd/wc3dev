@@ -15,6 +15,7 @@ node "$lab/web-build.mjs"
 node "$lab/exclusive.mjs" node "$lab/web.mjs" surface
 node native/bastion/tools/atlas.mjs
 node native/bastion/tools/art.mjs
+node native/bastion/tools/colony.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/works.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
 cargo test --release --locked --manifest-path native/bastion/Cargo.toml
@@ -36,6 +37,8 @@ desktop that never covers the screen or takes the keyboard. Append `look` for fi
 (`only=mass,five,moves,pace,country,loot,ring,lake,snow`).
 The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move of the web lab in a real battle.
 `engine.exe --path out -- lab` opens it, and so does a copy of the launcher named 测试地图. It is not in the menu.
+Open the [six visual skills](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.
+Use `qa <dir> lab skills` to check contacts and playback, `bench` for frame times or `swarm` for crowd cost.
 tools/lab.mjs rebuilds its catalogue from the web data. Whatever is not ported stays listed as `missing`.
 `qa <dir> lab [acts] [page=human,tide]` photographs it. Append `ui` for a tour of every menu and panel
 (`only=menu,city,hero,siege`), and `wide` for a 4096 by 2160 window. The interface is drawn in `client/ui` (palette,

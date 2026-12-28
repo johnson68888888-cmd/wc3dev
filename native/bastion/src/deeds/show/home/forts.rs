@@ -51,7 +51,7 @@ impl Spot<'_> {
             if q > 1. {
                 continue;
             }
-            let (sn, cs) = (dice(i, 4) * std::f32::consts::TAU).sin_cos();
+            let (sn, cs) = (dice(i, 4) * TAU).sin_cos();
             let r = speed * (0.21 + 0.79 * dice(i, 7));
             let v = [cs * r, (dice(i, 9) - 0.22) * speed, sn * r];
             let at = add(p, [v[0] * t, v[1] * t - fall * t * t, v[2] * t]);
@@ -287,7 +287,7 @@ fn trail(s: &mut Spot, l: &Shot, p: f32) {
 /// Broken bone and stone leave the crater, roll and sink.
 fn scatter(s: &mut Spot, c: P3, t: f32) {
     for i in 0..s.few(30, 15) {
-        let angle = std::f32::consts::TAU * dice(i, 11);
+        let angle = TAU * dice(i, 11);
         let rad = (0.57 + dice(i, 13) * 2.15) * 1.35;
         let (h, g) = (0.37, 10.2);
         let vy = 1.3 + 4.9 * dice(i, 12);

@@ -1,12 +1,37 @@
 // Put a complete runtime project next to the offline asset pack. Directories are isolated from the web game.
-import { copyFileSync as copy, cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync as copy, cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 
 const root = 'native/bastion/';
 const out = `${root}out/`;
 const lab = 'experiments/godot-siege/game/';
 mkdirSync(`${out}.godot`, { recursive: true });
 cpSync(`${root}client`, out, { recursive: true });
+const modified = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+const inputs = [
+  `${root}tools/skill-motion.mjs`,
+  `${root}tools/skill-cloth.mjs`,
+  `${root}tools/skill-settle.mjs`,
+  'games/bastion3d/src/assets/models/blade-sword.glb',
+  `${root}client/skills/casts.json`,
+  `${root}data/bake/rigs.json`,
+  'experiments/godot-siege/baker.mjs',
+  'games/bastion3d/src/assets/models/blademaster.glb',
+];
+mkdirSync(`${out}data`, { recursive: true });
+const poses = ['moves.vat', 'moves.json', 'rise.vat', 'lower.vat'];
+if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inputs.map(modified))))
+  await import('./skill-motion.mjs');
 cpSync(`${root}data/core`, `${out}data/core`, { recursive: true });
+const sheet = `${root}client/skills/casts.json`;
+const sounds = [
+  `${root}tools/skill-sound.mjs`,
+  sheet,
+  `${root}data/core/rules.jsonl`,
+  ...['combat.pcm', 'calamity.pcm', 'casts.pcm', 'bodies.pcm', 'soundscape.json'].map((key) => `${out}data/${key}`),
+];
+const fresh = Math.max(...sounds.map(modified));
+if (Object.keys(JSON.parse(readFileSync(sheet)).casts).some((key) => modified(`${out}data/skill-${key}.wav`) < fresh))
+  await import('./skill-sound.mjs');
 copy(`${root}data/bake/formation.bin`, `${out}data/formation.bin`);
 for (const f of [
   'actor.gdshader',

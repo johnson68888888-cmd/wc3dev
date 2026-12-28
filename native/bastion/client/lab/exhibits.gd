@@ -1,0 +1,200 @@
+# The shared model lab runs real fights and lists the exhibits still due to be ported.
+extends "res://ui/parts.gd"
+const Scenery=preload("res://frontier/scenery.gd")
+const House=preload("res://colony/house.gd")
+# Where the towers of the camp aim, one shot after another, as a share of their reach and an angle.
+const TARGETS=[[.55,.5],[.62,-.45],[.5,.1]]
+const LEFT=176.
+const DOING=[["idle","待机"],["walk","移动"],["attack","普攻"],["hurt","受击"],["die","死亡"]]
+const MISSING=Color("#c9764f")
+var book:Array
+var catalog:Dictionary
+var leaf:=0
+var shelf:=0
+var item:=0
+var play:="idle"
+var slot:=0
+var level:=0
+var worn:=false
+var live:=false
+var night:=false
+var bare:=false
+var busy:=false
+var again:=false
+var stand
+var skills
+var grab:=Vector2(-1,-1)
+var moved:=false
+
+func setup(host)->void:
+ game=host
+ root=host.folder
+ catalog=host.catalog
+ prepare_kit()
+ book=JSON.parse_string(FileAccess.get_file_as_string("res://lab/catalog.json"))
+ book.append(preload("res://skills/book.gd").page())
+
+func seen()->Dictionary:
+ return book[leaf].groups[shelf].items[item]
+
+func unit()->Dictionary:
+ var d:=seen()
+ return catalog.units.filter(func(u):return u.uid==d.unit)[0] if d.has("unit") else {}
+
+func site_plan()->Dictionary:
+ return catalog.buildings.filter(func(b):return b.uid==seen().site)[0] if seen().has("site") else {}
+
+# What the core is asked to stage.
+func request()->Dictionary:
+ var d:=seen()
+ var out:={"mode":"lab","play":play if d.has("unit") or play=="build" else "idle","slot":slot,
+  "level":level,"live":live,"night":night,"life":.22 if worn else 1.}
+ for k in catalog.units.size() if d.has("unit") else 0:
+  if catalog.units[k].uid==d.unit:out.unit=k
+ for k in catalog.buildings.size() if d.has("site") else 0:
+  if catalog.buildings[k].uid==d.site:out.site=k
+ return out
+
+func choose(p:int,g:=0,i:=0)->void:
+ leaf=p
+ shelf=clampi(g,0,book[p].groups.size()-1)
+ item=clampi(i,0,book[p].groups[shelf].items.size()-1)
+ play="idle"
+ slot=0
+ level=int(seen().get("level",0))
+ worn=false
+ if skills and skills.visible and seen().has("effect") and not busy:
+  skills.select(seen().effect,night)
+  skills.look()
+  queue_redraw()
+  return
+ stage(true)
+
+# Quick clicks do not pile up: only the last wish is staged.
+func stage(frame_it:=false)->void:
+ queue_redraw()
+ if busy:
+  again=true
+  return
+ busy=true
+ if skills:skills.player.stop()
+ # The battle clock would take the answer meant for this start.
+ game.mode="loading"
+ var ok:bool=await game.launch_world(request())
+ busy=false
+ if not ok:return
+ if again:
+  again=false
+  stage(frame_it)
+  return
+ game.enter()
+ monument()
+ if skills and skills.visible and not skills.warmed:
+  busy=true
+  game.mode="loading"
+  queue_redraw()
+  await skills.prime()
+  game.mode="battle"
+  busy=false
+  game.reset_window()
+ if frame_it or play in ["attack","cast"] or seen().has("site"):look()
+ queue_redraw()
+
+func monument()->void:
+ if seen().has("effect") and not skills:
+  skills=preload("res://lab/skills.gd").new()
+  game.world.add_child(skills)
+  skills.setup(game.world)
+ if skills:skills.select(seen().get("effect",""),night)
+ if stand:
+  stand.queue_free()
+  stand=null
+ if seen().has("colony"):
+  stand=House.new()
+  game.world.add_child(stand)
+  stand.raise(game.world,seen().colony,Vector2.ZERO)
+  toil()
+  return
+ if not seen().has("land"):return
+ for map in catalog.maps:
+  if "core:"+str(map.id).trim_prefix("core:")!=seen().land[0]:continue
+  for row in map.layer.sites:
+   if row.skin!=seen().land[1]:continue
+   var d:Dictionary=row.duplicate()
+   d.x=0.
+   d.z=0.
+   stand=Scenery.new()
+   game.world.add_child(stand)
+   stand.stock(game.world,[d])
+   stand.figures[0].show()
+   stand.masts[0][0].show()
+   return
+
+# What a building of the camp can be told to do.
+func chores()->Array:
+ var id:String=seen().get("colony","")
+ if id=="D02":return [["idle","关门"],["work","开门"]]
+ if id in ["D03","D04","D05"]:return [["idle","待命"],["work","攻击"]]
+ return [["idle","待机"],["work","生产"]] if id.length()==3 and id[1].is_valid_int() and id[0]!="D" else []
+
+func toil()->void:
+ stand.busy=play=="work"
+ stand.open=play=="work"
+ stand.target=null
+
+func train()->void:
+ if not stand.row.has("shot"):return
+ if play!="work":
+  stand.target=null
+  return
+ var goal:Array=TARGETS[stand.fired%TARGETS.size()]
+ var p:=Vector2(sin(goal[1]),cos(goal[1]))*float(goal[0])*float(stand.row.shot.range)
+ stand.target=Vector3(p.x,game.world.elevation(p),p.y)
+
+func stature()->float:
+ var d:=seen()
+ if d.has("unit"):return unit().height*float(unit().scale[0])
+ if d.has("site"):return site_plan().height
+ return maxf(bounds().size.y,bounds().size.x*.62) if stand else 4.5
+
+func bounds()->AABB:
+ var box:=AABB()
+ var from:Node3D=stand if seen().has("colony") else stand.figures[0]
+ for m:MeshInstance3D in from.find_children("*","MeshInstance3D",true,false):
+  if m.mesh and m.visible:box=box.merge(Transform3D(Basis(),-from.global_position)*m.global_transform*m.get_aabb())
+ return box
+
+# Blows are seen from the side, with the fighter and its targets in the picture.
+func look()->void:
+ if seen().has("effect"):
+  skills.look()
+  return
+ var h:=stature()
+ # The towers of the court work by themselves.
+ var spire:bool=seen().has("site") and site_plan().model.begins_with("spire-")
+ var duel:bool=play in ["attack","cast"] or spire
+ var gap:=reach() if duel else 0.
+ if seen().has("colony") and stand.row.has("shot") and play=="work":gap=stand.row.shot.range*.55
+ var far:=clampf(maxf(h*(2.9 if duel else 2.3),gap*1.7)+(2. if seen().has("unit") or stand and seen().has("colony") and not stand.good.is_empty() else 4.5),2.6,95.)
+ var ahead:=gap*.45-h*.12
+ # A dome is seen from outside.
+ if spire and site_plan().uid=="core:arcane-barrier":far=48.
+ # The greatest fill far more ground than they stand on.
+ if duel and h>7.:
+  far=maxf(far,minf(h*4.2,60.))
+  ahead=maxf(ahead,8.)
+ var w=game.world
+ var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else Vector2.ZERO
+ # What hangs in the air is looked at where it hangs.
+ if stand and seen().has("colony") and stand.good.has("hover"):up=-Vector2(sin(.5),cos(.5))*(h*.5+.7)
+ w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
+ w.zoom=far
+ w.camera_update()
+
+# How far away the targets stand.
+func reach()->float:
+ var most:=0.
+ for k in game.sim.active_batches():
+  var rows:PackedFloat32Array=game.sim.batch(k)
+  for i in range(0,rows.size(),16):most=maxf(most,Vector2(rows[i+3],rows[i+11]).length())
+ return minf(most,40.)

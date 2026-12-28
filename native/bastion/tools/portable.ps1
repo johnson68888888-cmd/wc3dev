@@ -23,6 +23,7 @@ try {
     & $rc.FullName /nologo /fo native/bastion/target/game.res native/bastion/target/game.rc
     rustc --edition 2024 -O "$PSScriptRoot/launch.rs" -C "link-arg=$root/native/bastion/target/game.res" -o "$base/尸潮孤城-Godot.exe"
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-测试地图.exe" -Force
+    Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-技能仓库.exe" -Force
 } finally {
     Pop-Location
 }
