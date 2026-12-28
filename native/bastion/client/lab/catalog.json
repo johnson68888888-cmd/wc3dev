@@ -30,6 +30,11 @@
        {
         "name": "破晓",
         "slot": 4
+       },
+       {
+        "name": "武器觉醒",
+        "note": "武器强化到顶级时，大地的光汇入武器，再随一击迸发",
+        "slot": 5
        }
       ]
      },
@@ -56,6 +61,11 @@
        {
         "name": "不屈",
         "slot": 4
+       },
+       {
+        "name": "武器觉醒",
+        "note": "武器强化到顶级时，大地的光汇入武器，再随一击迸发",
+        "slot": 5
        }
       ]
      },
@@ -82,6 +92,11 @@
        {
         "name": "剑刃风暴",
         "slot": 4
+       },
+       {
+        "name": "武器觉醒",
+        "note": "武器强化到顶级时，大地的光汇入武器，再随一击迸发",
+        "slot": 5
        }
       ]
      },
@@ -108,6 +123,11 @@
        {
         "name": "召唤冰霜巨龙",
         "slot": 4
+       },
+       {
+        "name": "武器觉醒",
+        "note": "武器强化到顶级时，大地的光汇入武器，再随一击迸发",
+        "slot": 5
        }
       ]
      }
@@ -251,7 +271,29 @@
     "items": [
      {
       "name": "尸王",
-      "unit": "core:plague-king"
+      "unit": "core:plague-king",
+      "moves": [
+       {
+        "name": "砸地",
+        "slot": -1
+       },
+       {
+        "name": "瘟疫咆哮",
+        "slot": 0
+       },
+       {
+        "name": "蛮冲",
+        "slot": 1
+       },
+       {
+        "name": "唤起近卫",
+        "slot": 2
+       },
+       {
+        "name": "死亡新星",
+        "slot": 3
+       }
+      ]
      },
      {
       "name": "断日傀皇",
@@ -602,31 +644,31 @@
      },
      {
       "name": "错臂缝尸",
-      "unit": "core:horde-S02",
+      "unit": "core:S02",
       "moves": [
        {
         "name": "挥击",
-        "slot": -1
+        "missing": true
        },
        {
         "name": "错臂撕扯",
         "note": "两次撕扯各 46 伤害，每次破甲 3 点，持续 5 秒，最多 6 点。",
-        "slot": 0
+        "missing": true
        }
       ]
      },
      {
       "name": "拼骨尸犬",
-      "unit": "core:horde-S04",
+      "unit": "core:S04",
       "moves": [
        {
         "name": "撕咬",
-        "slot": -1
+        "missing": true
        },
        {
         "name": "追猎扑咬",
         "note": "扑倒目标，2.25 米内受 91 伤害并倒地 0.9 秒。",
-        "slot": 0
+        "missing": true
        }
       ]
      },
@@ -793,19 +835,19 @@
      },
      {
       "name": "骨刺塔",
-      "colony": "spike"
+      "site": "core:spike"
      },
      {
       "name": "嚎叫图腾",
-      "colony": "totem"
+      "site": "core:totem"
      },
      {
       "name": "尸坑",
-      "colony": "pit"
+      "site": "core:pit"
      },
      {
       "name": "孵化池",
-      "colony": "pool"
+      "site": "core:pool"
      }
     ]
    },
@@ -814,31 +856,31 @@
     "items": [
      {
       "name": "拼尸作坊",
-      "colony": "S01",
+      "site": "core:S01",
       "moves": [
        {
         "name": "挥击",
-        "slot": -1
+        "missing": true
        },
        {
         "name": "错臂撕扯",
         "note": "两次撕扯各 46 伤害，每次破甲 3 点，持续 5 秒，最多 6 点。",
-        "slot": 0
+        "missing": true
        }
       ]
      },
      {
       "name": "兽骨缝棚",
-      "colony": "S03",
+      "site": "core:S03",
       "moves": [
        {
         "name": "撕咬",
-        "slot": -1
+        "missing": true
        },
        {
         "name": "追猎扑咬",
         "note": "扑倒目标，2.25 米内受 91 伤害并倒地 0.9 秒。",
-        "slot": 0
+        "missing": true
        }
       ]
      },
@@ -1029,19 +1071,19 @@
     "items": [
      {
       "name": "腐肉培养场",
-      "colony": "R01"
+      "site": "core:R01"
      },
      {
       "name": "白骨采掘场",
-      "colony": "R02"
+      "site": "core:R02"
      },
      {
       "name": "灵魂收割塔",
-      "colony": "R03"
+      "site": "core:R03"
      },
      {
       "name": "血肉储藏窟",
-      "colony": "R04"
+      "site": "core:R04"
      },
      {
       "name": "尸骸回收场",
@@ -1061,7 +1103,7 @@
      },
      {
       "name": "禁忌祭坛",
-      "colony": "T03"
+      "site": "core:T03"
      },
      {
       "name": "尸潮号令台",
@@ -1128,11 +1170,11 @@
      },
      {
       "name": "主巢",
-      "colony": "hive"
+      "site": "core:hive"
      },
      {
       "name": "尸巢",
-      "colony": "nest"
+      "site": "core:nest"
      },
      {
       "name": "葬龙大墓",

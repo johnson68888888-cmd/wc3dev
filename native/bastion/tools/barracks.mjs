@@ -6,6 +6,7 @@ import { destination, emit, geom, getModel, sample } from '../../../experiments/
 import { CROWD } from './crowd.mjs';
 import * as father from './father.mjs';
 import * as helpers from './helpers.mjs';
+import * as king from './king.mjs';
 import { LORDS, postures } from './lords.mjs';
 import { skin } from './skins.mjs';
 
@@ -45,6 +46,10 @@ function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS
   const anchors = [];
   const poses = (lord ? [80, ...lord.kin.frames] : lengths).reduce((a, b) => a + b);
   const play = (cb) => {
+    if (lord?.clips) {
+      for (const i of lord.clips(m)) cb(i);
+      return;
+    }
     if (!lord) return sample(m, clips, lengths, cb);
     for (const i of lordly(m, lord.kin, lord.own)) cb(i);
   };
@@ -80,6 +85,13 @@ async function mourner(dst) {
 async function fighter(kin, dst, tracks) {
   const { id } = kin;
   if (id === father.ID) return mourner(dst);
+  if (id === king.ID) {
+    const m = await getModel(`models/${king.ART}`);
+    // His paint and its light are those of every other unit (art.mjs).
+    const { skin: paint, glow } = geom[king.ART];
+    bake(king.ART, m.parts[0], m, king.POINTS, { kin, clips: king.poses });
+    return Object.assign(geom[king.ART], { skin: paint, glow });
+  }
   if (helpers.HELPERS.includes(id)) return helpers.bake(kin, dst);
   const m = await getModel(`legion/${id}`);
   const swing = m.animations.find((c) => c.name === 'Attack').clone();

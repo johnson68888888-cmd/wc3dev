@@ -57,6 +57,10 @@ impl View {
             sc *= g.avatar_scale(r, u.seat);
         }
         let mut yaw = u.yaw;
+        let gone = math::sqrt(u.prev.dist2(pos));
+        let strides = self.blend.strides(u.id, yaw, gone, tick);
+        // A move of his own fixes his bearing at once.
+        let mut nimble = 1.;
         let mut lands = false;
         let mut blows = false;
         // The frame of this step, and the frames since the last one: the client draws the moments between.
@@ -83,13 +87,16 @@ impl View {
         } else if let Some(pose) = g.s.deed_pose(r, u) {
             pose
         } else if let Some(blow) = g.strike_pose(r, u) {
-            (yaw, lands, blows) = (blow.yaw, blow.lands, true);
+            (yaw, lands, blows, nimble) = (blow.yaw, blow.lands, true, 0.7);
             (blow.at, blow.pace)
-        } else if u.prev.dist2(pos) > 0.00001 {
-            (19. * u.phase, 19. * math::sqrt(pos.dist2(u.prev)) / d.stride)
+        } else if strides {
+            nimble = 0.45;
+            (19. * u.phase, 19. * gone / d.stride)
         } else {
+            nimble = 0.45;
             (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
         };
+        let (yaw, turned) = self.blend.turn(u.id, yaw, nimble, tick);
         let (s, c) =
             math::sin_cos(if u.k == crate::war::HAMMER { yaw - std::f32::consts::FRAC_PI_2 } else { yaw + d.yaw });
         // Whoever has moves of his own begins them at the head of the clip.
@@ -105,7 +112,8 @@ impl View {
         let status = u.status(&g.s) as u8;
         row.extend_from_slice(&[
             c * sc,
-            0.,
+            // Its turn since the last step, too small to bend it. The shader takes this back too.
+            turned * 1e-3,
             s * sc,
             pos.0,
             // How far it climbed since the last step. The shader of the bodies takes it back out.
@@ -125,7 +133,7 @@ impl View {
         ]);
         // The shows of the houses draw with matrices of their own and know no fades.
         let mut plain: [f32; 16] = row[row.len() - 16..].try_into().unwrap();
-        plain[6] = 0.;
+        (plain[1], plain[6]) = (0., 0.);
         if let Some(b) = self.scene.stage.stances.iter_mut().find(|b| b.id == u.id) {
             b.row = plain
         }

@@ -27,6 +27,7 @@ impl Act {
             Self::Mirror => "mirror",
             Self::Cleave => "cleave",
             Self::Level => "level",
+            Self::Vow(_) => "vow",
             Self::Rise => "rise",
             Self::Meteor => "meteor",
             Self::Pierce => "pierce",

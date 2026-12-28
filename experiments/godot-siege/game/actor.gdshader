@@ -34,7 +34,7 @@ varying float little;
 varying float status;
 varying vec3 local;
 // How much of the frame a body leaves is still there at the end of a step, and what that step takes away, in sixths.
-const vec2 FADE[6]=vec2[](vec2(0.),vec2(3.,3.),vec2(0.,3.),vec2(4.,2.),vec2(2.,2.),vec2(0.,2.));
+const vec2 FADE[7]=vec2[](vec2(0.),vec2(3.,3.),vec2(0.,3.),vec2(4.5,1.5),vec2(3.,1.5),vec2(1.5,1.5),vec2(0.,1.5));
 float speck(vec3 p){
  vec3 i=floor(p),f=fract(p);
  f=f*f*(3.-2.*f);
@@ -79,7 +79,7 @@ void vertex(){
   float shear=MODEL_MATRIX[2][1];
   int note=int(round(shear*1e7));
   int fade=note&7;
-  if(fade>0&&fade<6){
+  if(fade>0&&fade<7){
    float left=(FADE[fade].x+FADE[fade].y*backtime)/6.;
    float was=float(note>>4)*.125;
    int w=int(was);
@@ -99,6 +99,13 @@ void vertex(){
  }
  local=VERTEX;
  if(!single){
+  // It turns between two steps as well (src/view/blend.rs): the whole of the last turn, in thousandths.
+  float turned=-MODEL_MATRIX[1][0]*1e3*backtime;
+  if(turned!=0.){
+   mat2 back=mat2(vec2(cos(turned),-sin(turned)),vec2(sin(turned),cos(turned)));
+   VERTEX.xz=back*VERTEX.xz;
+   NORMAL.xz=back*NORMAL.xz;
+  }
   vec3 delta=vec3(INSTANCE_CUSTOM.y,0.,INSTANCE_CUSTOM.z);
   VERTEX+=transpose(mat3(MODEL_MATRIX))*delta*backtime/max(.001,dot(MODEL_MATRIX[0].xyz,MODEL_MATRIX[0].xyz));
   // A body that leaps or digs carries its climb of the last step beside its scale.

@@ -213,7 +213,9 @@ func train()->void:
 
 func stature()->float:
  var d:=seen()
- if d.has("unit"):return unit().height*float(unit().scale[0])
+ if d.has("unit"):
+  var grown:float=unit().get("factor",0.)
+  return unit().height*float(unit().scale[0])*(grown if grown>0. else 1.)
  if d.has("site"):return site_plan().height
  if d.has("still"):return 3.8 if d.still=="yak" else 1.7
  return maxf(bounds().size.y,bounds().size.x*.62) if stand else 4.5

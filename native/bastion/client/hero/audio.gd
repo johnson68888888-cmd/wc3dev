@@ -126,6 +126,7 @@ func trigger(e:Dictionary)->void:
  var id:String=key if atlas.has(key.get_slice("@",0)) or "@" in key else MAP.get(key,"cast-"+key)
  host.scape.invoke(key)
  if key=="focus":id=host.rules.champion.spells[int(e.radius)].draw
+ if key=="vow":id="cast-awake-"+["sun","forge","moon","rift"][int(e.radius)]
  var q:=Vector2(e.p[0],e.p[1])
  var level:float=-14. if key in ["slash","claw","summon"] else -7.
  play_clip(id,Vector3(q.x,1.+host.elevation(q),q.y),level,e.id)

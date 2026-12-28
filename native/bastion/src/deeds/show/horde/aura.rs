@@ -19,6 +19,7 @@ pub struct Mood {
     /// Clip as the web counts them: idle, walk, swing, cast, death.
     pub clip: usize,
     pub wound: f32,
+    pub stage: u32,
 }
 pub struct Aura<'a> {
     pub fig: &'a Figure<'a>,
@@ -34,6 +35,9 @@ pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
     if id == "father" {
         let alive = if m.clip == 4 { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
         return super::father::regalia(k, fig, h, m, alive);
+    }
+    if id == "king" {
+        return super::king::idle(k, fig, h, m, m.stage);
     }
     if !matches!(id, "E02" | "E04" | "E06" | "C01" | "C02" | "F02" | "F04" | "F06" | "F08")
         || !["Eye0", "Rivet0", "Dome", "Sun0", "Core", "Boil0"].iter().any(|name| fig.has(name))

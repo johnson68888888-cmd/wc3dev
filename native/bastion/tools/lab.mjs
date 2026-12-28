@@ -123,7 +123,7 @@ const deed = (name, note, slot) => ({
 /** The horde camp's fighters. Slot -1 is the ordinary blow. */
 function raid(name) {
   const mourns = name === FATHER.name && { name, moves: LAMENTS.map((skill) => ({ skill })) };
-  const toils = kin.find((k) => k.unit === unit(name) && k.moves.some((m) => m.chore));
+  const toils = kin.find((k) => k.unit === unit(name) && (k.reign || k.moves.some((m) => m.chore)));
   if (toils) return toils.moves.map((m, i) => deed(m.name, undefined, i - 1));
   const host = mourns || legion.HOST.find((h) => h.name === name || h.title === name);
   const raise = '每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。';
@@ -151,7 +151,8 @@ function moves(name) {
   if (hero >= 0)
     return Object.values(skills.SKILL)
       .slice(hero * 5, hero * 5 + 5)
-      .map((s, i) => deed(s.name, undefined, i));
+      .map((s, i) => deed(s.name, undefined, i))
+      .concat(deed('武器觉醒', '武器强化到顶级时，大地的光汇入武器，再随一击迸发', 5));
   const nature = Object.values(natures.NATURES).find((n) => n.name === name);
   if (nature) return calamity(name, nature);
   if (name === caldera.MOUNTAIN_LORD.name)

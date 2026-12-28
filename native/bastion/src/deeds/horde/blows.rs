@@ -86,7 +86,8 @@ impl Sim {
         if self.s.teams.guided(by.seat) {
             return (1., 1.);
         }
-        let share = (self.s.difficulty * 0.42).min(1.);
+        // The king's blows are written as they fall.
+        let share = if by.k == UnitKind::KING { 1. } else { (self.s.difficulty * 0.42).min(1.) };
         let Some(u) = self.near.index_of(&by.id).map(|&i| self.s.units[i]) else { return (share, 1.) };
         let rage = if u.camp > 0 { u.power } else { self.s.rage(r) };
         (share, rage * (1. + u.growth * self.s.wave_growth(r).1))
@@ -105,6 +106,12 @@ impl Sim {
         self.leave(r, by, e, p, u.yaw);
         if e.kind == "howl" {
             return self.rouse(r, &u, e.r);
+        }
+        if let Some(reign) = r.legion.kin(u.k).and_then(|k| k.reign.as_ref()) {
+            self.wound_ground(&u, e, p);
+            if self.decree(r, reign, &u, e) {
+                return;
+            }
         }
         let ahead = |q: P| {
             let (dx, dz) = (q.0 - u.pos.0, q.1 - u.pos.1);
@@ -164,8 +171,9 @@ impl Sim {
             let me = &mut self.s.units[i];
             me.hp = (me.hp + (drunk * e.drain).clamp(0., e.most)).min(me.max)
         }
-        if e.amount > 0. {
-            self.batter(r, m, by, p, e, e.amount * share * rage * r.legion.siege, ahead, armed)
+        let wall = e.wall.unwrap_or(e.amount * r.legion.siege);
+        if wall > 0. {
+            self.batter(r, m, by, p, e, wall * share * rage, ahead, armed)
         }
     }
     #[allow(clippy::too_many_arguments)]

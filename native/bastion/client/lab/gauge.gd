@@ -61,7 +61,7 @@ func measure()->void:
 
 func spell_marks(a:Vector2)->void:
  var h:int=Ids.hero_index(request().unit)
- if h<0:return
+ if h<0 or slot>4:return
  var sp:Dictionary=catalog.champion.spells[h*5+slot]
  var ranks:Array=sp.get("ranks",[])
  if ranks.is_empty():return

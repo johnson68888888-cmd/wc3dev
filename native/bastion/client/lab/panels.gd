@@ -189,7 +189,7 @@ func shows(m:Dictionary)->bool:
 func is_passive(m:Dictionary)->bool:
  if m.has("missing") or not unit().has("role"):return false
  var h:int=Ids.hero_index(request().unit)
- return h>=0 and catalog.champion.spells[h*5+int(m.slot)].passive
+ return h>=0 and int(m.slot)<5 and catalog.champion.spells[h*5+int(m.slot)].passive
 
 # Everybody who can stand on the other side.
 func chooser()->void:

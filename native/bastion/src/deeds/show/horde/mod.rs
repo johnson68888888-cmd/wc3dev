@@ -7,6 +7,7 @@ mod crowd;
 mod elites;
 mod father;
 mod jailer;
+mod king;
 mod kit;
 mod lords;
 mod prelate;
@@ -86,8 +87,11 @@ pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
         }
     }
     for v in &stage.verses {
-        if let Some(kin) = l.kin.iter().find(|k| k.id == "father") {
-            father::verse(k, v, &kin.moves[v.n], ((step - v.at) as f32 * DT - lag).max(0.))
+        let age = ((step - v.at) as f32 * DT - lag).max(0.);
+        if v.king {
+            king::scar(k, v, age)
+        } else if let Some(kin) = l.kin.iter().find(|k| k.id == "father") {
+            father::verse(k, v, &kin.moves[v.n], age)
         }
     }
     for s in &stage.scars {
@@ -101,7 +105,7 @@ pub fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, back: f32) {
 }
 fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) {
     let root = fig.p;
-    let mut mood = Mood { t: 0., duration: kin.clips[0], clip: 0, wound: st.wound };
+    let mut mood = Mood { t: 0., duration: kin.clips[0], clip: 0, wound: st.wound, stage: st.stage };
     if st.fell >= 0. {
         let age = (st.fell - back * DT).max(0.);
         (mood.t, mood.duration, mood.clip) = (sat(age / kin.clips[4]), kin.clips[4], 4);
@@ -190,6 +194,11 @@ fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey]) {
         Look::Hoarfrost => wyrm::breath(b, k, true),
         Look::Abyss => wyrm::abyss(b, k, prey),
         Look::Weep | Look::Ribs | Look::Harvest | Look::Knell => father::cast(b, k),
+        Look::Heave => king::windup(b, k),
+        Look::Bellow => king::bellow(b, k, false),
+        Look::Muster => king::bellow(b, k, true),
+        Look::Rush => king::rush(b, k),
+        Look::Nova => king::gather(b, k),
         Look::Chore => thud(b, k),
     }
 }
@@ -207,7 +216,7 @@ fn thud(b: &Body, k: &mut Kit) {
 }
 /// A leader falls like a wall: the ground gives under him and soil flies.
 fn fallen(k: &mut Kit, kin: &Kin, st: &Stance, p: P3, age: f32) {
-    if kin.creed.is_none() || !(0. ..1.68).contains(&age) {
+    if !kin.great() || !(0. ..1.68).contains(&age) {
         return;
     }
     let ahead = if matches!(kin.id.as_str(), "F02" | "F08") { kin.height * 0.343 } else { 0. };
@@ -235,7 +244,7 @@ fn steps(k: &mut Kit, kin: &Kin, st: &Stance, root: P3, t: f32) {
             continue;
         }
         let ahead = x - since * long - 0.114 * u * h;
-        if kin.creed.is_some() && kin.id != "F04" {
+        if kin.great() && kin.id != "F04" {
             let p = add(root, [forward[0] * ahead + side[0] * z, 0., forward[2] * ahead + side[2] * z]);
             footfall(k, [p[0], k.floor(p[0], p[2]) + 0.04, p[2]], h, u, at)
         }

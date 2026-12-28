@@ -69,7 +69,7 @@ fn everyone_makes_every_move_and_hits() {
             }
             assert!(seen > 1, "{} makes {asked} only {seen} times", k.id);
             assert!(
-                hurt || k.moves[asked].look == Look::Howl || k.moves[asked].chore,
+                hurt || matches!(k.moves[asked].look, Look::Howl | Look::Bellow | Look::Muster) || k.moves[asked].chore,
                 "{} {asked} strikes nobody",
                 k.id
             )

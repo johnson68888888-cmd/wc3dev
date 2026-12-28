@@ -465,7 +465,11 @@ impl Sim {
                 let owner = &mut self.s.seats[me].leader;
                 owner.cooldown = [0; 5];
                 owner.mana = owner.mana.max(9999.);
-                let _ = self.cast(r, show.slot, mark);
+                if show.slot > 4 {
+                    self.vow()
+                } else {
+                    let _ = self.cast(r, show.slot, mark);
+                }
             }
             _ => {}
         }

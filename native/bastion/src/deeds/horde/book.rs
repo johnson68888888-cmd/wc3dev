@@ -21,6 +21,10 @@ pub struct Contact {
     /// Nobody nearer than this is struck.
     pub inner: f32,
     pub amount: f32,
+    /// What it does to a building, where that is not a share of `amount`.
+    pub wall: Option<f32>,
+    /// Only once the king's rage has come this far.
+    pub stage: u32,
     /// Contacts that share a number strike nobody twice.
     pub once: u32,
     pub push: f32,
@@ -113,6 +117,11 @@ pub enum Look {
     Ribs,
     Harvest,
     Knell,
+    Heave,
+    Bellow,
+    Rush,
+    Muster,
+    Nova,
     Chore,
 }
 type P3 = [f32; 3];
@@ -155,6 +164,12 @@ pub struct Technique {
     pub pace: f32,
     /// It crosses to its mark between these seconds.
     pub rush: Option<(f32, f32)>,
+    /// The most metres it crosses. 0 is all the way.
+    #[serde(default)]
+    pub dash: f32,
+    /// Only once the king's rage has come this far.
+    #[serde(default)]
+    pub stage: u32,
     /// Second and metres off the ground, second and share of the clip.
     pub lift: Vec<(f32, f32)>,
     pub beat: Vec<(f32, f32)>,
@@ -217,6 +232,20 @@ pub enum Creed {
 fn common() -> Vec<u32> {
     vec![32, 32, 0]
 }
+/// How the corpse king changes as his life runs out.
+#[derive(Clone, Deserialize)]
+pub struct Reign {
+    /// Shares of his life at which his second and his third stage begin.
+    pub rage: [f32; 2],
+    /// Times his pace in the last stage, and seconds by which his plain blow comes sooner there.
+    pub pace: f32,
+    pub haste: f32,
+    /// Elites he calls up, and how far from him they rise.
+    pub guards: u32,
+    pub ring: f32,
+    /// Seconds from the last stage to the first nova.
+    pub wait: f32,
+}
 #[derive(Clone, Deserialize)]
 pub struct Kin {
     pub unit: UnitKind,
@@ -241,12 +270,18 @@ pub struct Kin {
     pub order: Vec<usize>,
     #[serde(default)]
     pub creed: Option<Creed>,
+    #[serde(default)]
+    pub reign: Option<Reign>,
     /// Share of the stride, metres ahead and to the left where each foot comes down.
     pub feet: Vec<(f32, f32, f32)>,
     /// The plain blow, then its skills.
     pub moves: Vec<Technique>,
 }
 impl Kin {
+    /// One of the great ones, under whose feet the ground gives.
+    pub fn great(&self) -> bool {
+        self.creed.is_some() || self.reign.is_some()
+    }
     /// The pose of its body `t` seconds into move `d`.
     pub fn pose(&self, d: &Technique, t: f32) -> f32 {
         let first = 80 + self.frames[..d.clip].iter().sum::<u32>();

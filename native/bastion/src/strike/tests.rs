@@ -100,7 +100,7 @@ fn whoever_walks_away_walks() {
 #[test]
 fn raiders_land_their_blow_on_the_contact_frame() {
     let (r, _) = setup();
-    for k in [UnitKind::WALKER, UnitKind::RUNNER, UnitKind::FATTY, KING, ELITE, SPITTER] {
+    for k in [UnitKind::WALKER, UnitKind::RUNNER, UnitKind::FATTY, ELITE, SPITTER] {
         let (_, mut g) = setup();
         g.s.units.clear();
         let (seat, own) = (g.s.raider(), g.s.acting);

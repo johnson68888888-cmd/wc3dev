@@ -84,6 +84,13 @@ fn capped_weapons_announce_only_the_accepted_upgrade_and_only_once() {
     g.gear(&r, Hammer { slot: 0 }).unwrap();
     assert!(g.gear(&r, Hammer { slot: 0 }).is_err());
     assert_eq!(news(&g), vec![Notice::Weapon { seat: id, hero: 1 }]);
+    // He raises the hammer for it, unless he walks on.
+    let pose = g.hero_pose(&r, id).unwrap().0;
+    g.s.step += 10;
+    assert!(g.hero_pose(&r, id).unwrap().0 > pose);
+    let hero = g.s.seats[id].leader.id;
+    g.s.units.iter_mut().find(|u| u.id == hero).unwrap().pos.0 += 0.2;
+    assert!(g.hero_pose(&r, id).is_none());
 }
 #[test]
 fn an_expedited_night_survives_reload_and_dawn_clears_the_blizzard() {

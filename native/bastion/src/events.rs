@@ -10,7 +10,11 @@ pub enum Act {
     Focus(usize),
     Awakening(usize),
     LordStrike(usize),
-    Wild { actor: u32, aspect: Aspect, slot: usize },
+    Wild {
+        actor: u32,
+        aspect: Aspect,
+        slot: usize,
+    },
     Acid,
     Treasure,
     SiteBolt,
@@ -27,6 +31,8 @@ pub enum Act {
     Mirror,
     Cleave,
     Level,
+    /// A weapon awakens in the hands of the hero of this slot.
+    Vow(usize),
     Rise,
     Meteor,
     Pierce,

@@ -9,6 +9,7 @@ const Watcher=preload("res://hero/watcher/kit.gd")
 const Blade=preload("res://hero/blade/blade.gd")
 const Spin=preload("res://hero/blade/spin.gd")
 const Iron=preload("res://hero/iron/iron.gd")
+const Vow=preload("res://hero/vow/vow.gd")
 const UP=Vector3.UP
 const SUN=Impact.SUN
 const ICE=Impact.ICE
@@ -27,6 +28,7 @@ func prepare(host)->void:
  Watcher.setup(self)
  Blade.setup(self)
  Iron.setup(self)
+ Vow.setup(self)
 
 ## Whether the player's own hero turns with the storm at `at`.
 func whirls(at:Vector3)->bool:
@@ -57,6 +59,9 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  salt=posmod(int(e.id)*37,65521)
  tint=Color.WHITE
  distant=world.cam.position.distance_to(q)>39.
+ if e.key=="vow":
+  Vow.draw(self,int(r),at,t)
+  return true
  if cold.draw(self,e,p,q,t,life,at) or Watcher.draw(self,e,p,q,r,t,life):return true
  if Blade.draw(self,e,p,q,t,life,at) or Iron.draw(self,e,p,q,t,life,at):return true
  match e.key:

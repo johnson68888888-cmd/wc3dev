@@ -9,6 +9,9 @@ mod crowd_tests;
 mod father_tests;
 #[cfg(test)]
 mod helper_tests;
+mod king;
+#[cfg(test)]
+mod king_tests;
 mod lords;
 #[cfg(test)]
 mod lords_tests;
@@ -19,6 +22,7 @@ use crate::events::Event;
 pub use blows::{After, Left, Mark};
 pub use book::*;
 pub use crowd::{Crowd, Rabble, Scar, Trace};
+pub use king::Wound;
 
 /// An attacker is not carried nearer than its reach less this.
 const SLACK: f32 = 0.15;
@@ -46,6 +50,8 @@ pub struct Raider {
     count: u32,
     #[serde(default)]
     stacks: BTreeMap<u32, lords::Stack>,
+    #[serde(default, skip_serializing_if = "king::Rage::calm")]
+    pub rage: king::Rage,
 }
 /// The last cry of a siren: where, and when.
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -53,7 +59,7 @@ pub struct Cried {
     pub p: P,
     pub at: u32,
 }
-/// A lament of the father that came down: which, where, how he stood to it, and when.
+/// A lament of the father or a blow of the king that came down: which, where, how he stood to it, and when.
 #[derive(Clone, Copy, Deserialize, Serialize)]
 pub struct Verse {
     pub n: usize,
@@ -61,6 +67,9 @@ pub struct Verse {
     pub yaw: f32,
     pub reach: f32,
     pub at: u32,
+    /// The king's: `n` is one of `king::Scar`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub king: bool,
 }
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Band {
@@ -123,6 +132,8 @@ pub struct Stance {
     pub stride: (f32, f32),
     /// Share of its life that is gone.
     pub wound: f32,
+    /// How far the king's rage has come, 1..3.
+    pub stage: u32,
     /// Seconds since it fell, below 0 while it lives.
     pub fell: f32,
     /// Whom the great moves of a leader reach for.
@@ -160,6 +171,7 @@ impl Raider {
             struck: BTreeSet::new(),
             count: 0,
             stacks: BTreeMap::new(),
+            rage: king::Rage::default(),
         }
     }
 }
@@ -216,6 +228,7 @@ impl State {
                 walks: gone > 0.003,
                 stride: (u.phase, gone / r.units[u.k].stride),
                 wound: 1. - (u.hp / u.max).clamp(0., 1.),
+                stage: m.map_or(1, |m| m.rage.stage),
                 fell: if u.alive() { -1. } else { u.age as f32 * DT },
                 prey: m.filter(|m| m.act.is_some()).map_or(vec![], |_| self.prey(r, u)),
                 row: [0.; 16],
@@ -301,6 +314,11 @@ impl Sim {
         if kin.moves.iter().any(|d| d.chore) && self.toil(r, kin, m, i) {
             return;
         }
+        if let Some(reign) = &kin.reign
+            && self.rule(kin, reign, m, i)
+        {
+            return;
+        }
         if let Some(n) = m.act {
             // A daze breaks a plain blow, never a skill.
             if n == 0 && (u.stun > now || u.rise > now) {
@@ -366,11 +384,18 @@ impl Sim {
             return self.choose(kin, m, far(p), 0., false).map(|n| (n, p, 0.));
         };
         let wide = |q: &Foe| (q.r - PLAIN).max(0.);
+        // The king tears down the wall he stands at while his next victim is out of reach.
+        let wall = || {
+            let id = kin.reign.as_ref().map_or(0, |_| self.field.site_near(u.seat, u.pos, kin.range));
+            let p = self.s.sites.iter().find(|b| b.id == id && id != 0)?.edge(r, u.pos);
+            self.choose(kin, m, far(p), 0., false).map(|n| (n, p, 0.))
+        };
         let n = self.choose(kin, m, far(foe.p), wide(&foe), true).or_else(|| {
             // The one it hunts is still out of reach. Whoever stands in the way is struck.
             let q = near.first().filter(|q| q.id != foe.id)?;
             self.choose(kin, m, far(q.p), wide(q), true)
-        })?;
+        });
+        let Some(n) = n else { return wall() };
         let d = &kin.moves[n];
         let reach = d.range.unwrap_or(kin.range);
         let fits = |q: &&Foe| far(q.p) - wide(q) - 0.05 <= reach;
@@ -391,7 +416,7 @@ impl Sim {
         }
         (0..kin.moves.len()).rev().find(|&n| {
             let q = &kin.moves[n];
-            if q.chore {
+            if q.chore || self.lab.is_none() && !m.rage.allows(kin, n) {
                 return false;
             }
             let ready = m.ready.get(n).is_none_or(|t| *t <= self.s.step);
@@ -418,6 +443,7 @@ impl Sim {
             u.yaw = u.pos.aim(p) + d.veer
         }
         let go = if d.rush.is_some() { (far - (kin.range - SLACK + wide)).max(0.) } else { 0. };
+        let go = if d.dash > 0. { go.min(d.dash) } else { go };
         m.reach = far - go;
         m.leap = P(0., 0.).along(u.yaw, go);
         u.condition.casting = now + 2;
@@ -475,7 +501,10 @@ impl Sim {
             if m.was < e.time && m.t >= e.time {
                 if d.follows && e.amount > 0. {
                     let p = u.pos.along(u.yaw, m.reach);
-                    self.s.band.verses.push(Verse { n, p, yaw: u.yaw, reach: m.reach, at: now })
+                    self.s.band.verses.push(Verse { n, p, yaw: u.yaw, reach: m.reach, at: now, king: false })
+                }
+                if e.stage > m.rage.stage && self.lab.is_none() {
+                    continue;
                 }
                 self.come_down(r, m, i, e, n == 0)
             }
@@ -491,6 +520,9 @@ impl Sim {
     /// What a howl, the scent of blood and torn sinews make of its pace.
     pub fn driven(&self, r: &Rules, u: &Body) -> f32 {
         let band = &self.s.band;
+        if u.k == UnitKind::KING {
+            return self.s.fury(r, u);
+        }
         if band.marks.is_empty() {
             return 1.;
         }

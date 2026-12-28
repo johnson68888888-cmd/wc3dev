@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { CROWD, crowdRule, crowdUnits } from './crowd.mjs';
 import * as father from './father.mjs';
 import * as helpers from './helpers.mjs';
+import * as king from './king.mjs';
 import { CREED, curve, FRAMES, LOOKS, LORDS, opened } from './lords.mjs';
 
 const ASSETS = 'games/bastion3d/src/assets/legion/';
@@ -138,6 +139,14 @@ const kin = FOLK.map((id) => {
 const SORROW = foes.SPECIAL_STATS.father;
 /** The first four of his clips in the web's order of a fighter's, then what stands for the cast. */
 kin.push(father.kin(SORROW, clips('../models/horde-hero', ['Idle', 'Walk', 'Attack', 'Ribs', 'Die']), heard));
+const reign = await web('zombies');
+kin.push(
+  king.kin(
+    { ...reign, stats: reign.ZT[reign.ZTYPE.boss] },
+    clips('../models/plague-king', ['Idle', 'Walk', 'Attack', 'Roar', 'Die']),
+    heard,
+  ),
+);
 const [{ HELPERS }, girth, voices] = [await web('horde-industry'), await web('girth'), await web('unit-sound')];
 const room = (id) => ({ body: girth.BODY[girth.sizeOfJob(id)], reach: girth.REACH[girth.sizeOfJob(id)] });
 /** Each grows from one of the crowd, whose numbers it keeps. */
@@ -226,7 +235,7 @@ const paths = Object.fromEntries(
     ),
   ]),
 );
-for (const id of [father.ID, ...helpers.HELPERS]) paths[id] = [{}, {}];
+for (const id of [father.ID, king.ID, ...helpers.HELPERS]) paths[id] = [{}, {}];
 fs.writeFileSync(`${BAKE}horde-paths.json`, `${JSON.stringify(paths)}\n`);
 const inputs = TROOPS.flatMap((id) => ['-i', `${ASSETS + id}.jpg`]);
 const cells = TROOPS.map((_, i) => `[${i}:v]scale=256:256:flags=lanczos,format=yuv420p[a${i}]`).join(';');

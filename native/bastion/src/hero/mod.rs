@@ -5,6 +5,7 @@ mod awaken;
 mod cast;
 mod discharge;
 mod relic;
+mod vow;
 use relic::*;
 pub mod defs;
 mod growth;
@@ -113,6 +114,9 @@ pub struct Champion {
     pub pulse: u32,
     pub thorns: u32,
     pub decay: u32,
+    /// The step in which his weapon awoke. He raises it for as long as the rite lasts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vow: Option<u32>,
 }
 impl Champion {
     pub fn points(&self) -> u8 {
@@ -254,6 +258,11 @@ impl Sim {
     }
     /// The frame of a cast and how many frames it moves in a step.
     pub fn hero_pose(&self, r: &Rules, owner: SeatId) -> Option<(f32, f32)> {
+        if self.s.seats[owner].leader.cast.is_none()
+            && let Some(pose) = self.vow_pose(r, owner)
+        {
+            return Some(pose);
+        }
         // The turning blade outlasts its cast when kills prolong the storm, and runs out a moment after it.
         let (skill, start) = match self.s.seats[owner].leader.cast {
             Some(c) => (c.skill, c.start),

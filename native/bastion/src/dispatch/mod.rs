@@ -142,7 +142,8 @@ impl crate::game::Sim {
             && self.awake(r)
             && let Some(k) = owner.hero
         {
-            self.s.emit(Event::Dispatch(Notice::Weapon { seat, hero: k.hero_slot() }))
+            self.s.emit(Event::Dispatch(Notice::Weapon { seat, hero: k.hero_slot() }));
+            self.vow()
         }
     }
 }

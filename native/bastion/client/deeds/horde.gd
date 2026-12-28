@@ -33,7 +33,7 @@ func build()->void:
  for k in world.rules.units.size():
   var unit:Dictionary=world.rules.units[k]
   var info:Dictionary=world.meshes.get(unit.get("model",unit.key),{})
-  if not unit.key.begins_with("horde-") or not info.has("sockets"):continue
+  if not (unit.key.begins_with("horde-") or unit.key=="plague-king") or not info.has("sockets"):continue
   var rows:=PackedVector3Array()
   for pose in info.anchors:
    for p in pose:rows.append(Vector3(p[0],p[1],p[2]))
