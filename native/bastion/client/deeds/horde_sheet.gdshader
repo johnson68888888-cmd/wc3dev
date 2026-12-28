@@ -68,11 +68,13 @@ void fragment(){
   a=face*.34;
  }else if(kind==1){
   // Narrow at the foot, licking up, eaten away from the tip.
-  float heat=(1.-x)*1.25*(1.-s*.7)+n*.62+m*.17-s*.55;
-  float body=smoothstep(.24,.72,heat)*smoothstep(0.,.1,s)*ebb(1.,.8,x)*ebb(1.,.82,s);
+  // It splits into strands on its way up, so that no two sheets end in the same point.
+  float fork=swell(vec3(v*6.5+seed*2.3+n*.8,s*3.4-u*6.,seed))+.5*swell(vec3(v*15.,s*7.-u*11.,seed*1.9));
+  float heat=(1.-x)*1.12*(1.-s*.4)+n*.7+m*.2+fork*(.55+1.5*s)-s*.42;
+  float body=smoothstep(.3,.7,heat)*smoothstep(0.,.1,s)*ebb(1.,.8,x)*ebb(1.,.82,s);
   float core=smoothstep(.7,1.15,heat);
   float life=smoothstep(0.,.16,u)*ebb(1.,.45,u);
-  c=(tint*body*.95+mix(tint,vec3(1.),.42)*core*body*.95)*life;
+  c=(mix(tint,tint*tint*.8,s*.75)*body*.95+mix(tint,vec3(1.),.24)*core*body*(1.-s*.6)*.9)*life;
   a=body*life*.42;
  }else if(kind==2){
   // A sharp leading edge with a ragged veil dragged behind it, open at both ends.
@@ -83,10 +85,14 @@ void fragment(){
   a=(rim*.22+veil*.3)*ends;
  }else{
   // A hot heart inside a boiling, darkening sheath.
-  float jet=(1.-x)*1.5+n*.72+m*.22-s*.22-u*1.5;
+  // Only what is coloured like fire tears into strands: venom, frost and soul breath keep their body.
+  float fiery=ebb(.6,.25,tint.b/max(tint.r,.01))*ebb(1.05,.8,tint.g/max(tint.r,.01));
+  float strand=swell(vec3(v*6.+seed*2.3+n,s*4.-clock*4.6,seed))+.5*swell(vec3(v*14.,s*8.-clock*7.5,seed*1.9));
+  float jet=(1.-x)*1.5+n*.72+m*.22-s*.22-u*1.5+fiery*(strand*(.7+.9*s)-.2-.25*s);
   float sheath=smoothstep(.3,.75,jet)*ebb(1.,.82,x)*ebb(1.,.86,s+n*.1)*smoothstep(0.,.04,s);
   float heart=smoothstep(.95,1.6,jet);
-  c=tint*sheath*sheath*.95+mix(tint,vec3(1.),.38)*heart*sheath*1.05;
+  vec3 skin=mix(tint,tint*tint*.62,fiery*.72*(1.-.6*heart));
+  c=skin*sheath*sheath*.95+mix(tint,vec3(1.),mix(.38,.12,fiery))*heart*sheath*mix(1.05,.8,fiery);
   a=sheath*.62;
  }
  ALBEDO=c;

@@ -38,16 +38,15 @@ void fragment() {
  float r = length(q);
  if (data.y < 0.) {
   float t = clamp(1. - data.z, 0., 1.);
-  float a = atan(q.y, q.x + .00001);
-  float coarse = turbulence(q * 1.7 + vec2(seed, -t * 1.4));
-  float fine = grain(q * 6.3 + vec2(seed * 1.7, -t * 3.));
-  // Uneven tongues instead of a disc: the silhouette is torn by the same noise that feeds the heat.
-  float reach = .5 + .34 * grain(vec2(a * 1.9 + seed, seed)) + .3 * (coarse - .5);
-  float body = 1. - r / max(.2, reach) + (fine - .5) * .55;
-  float fire = smoothstep(.02, .42, body - t * .95);
+  // Gas that rolls outwards: the grain is dragged along by its own eddies, never by the angle, which would draw a star.
+  vec2 eddy = vec2(turbulence(q * 1.9 + seed), turbulence(q.yx * 1.9 - seed + t)) - .5;
+  float coarse = turbulence(q * (2.6 - t) + eddy * 2.4 + vec2(seed, -t * 1.4));
+  float fine = turbulence(q * 6.1 + eddy * 4. + vec2(seed * 1.7, -t * 3.));
+  float body = .93 - r * 1.25 + (coarse - .5) * 1.9 + (fine - .5) * .9;
+  float fire = smoothstep(.02, .42, body - t * 1.05);
   float smoke = smoothstep(-.12, .4, body - t * .25) * (1. - t) * .55;
   float opacity = clamp(fire + smoke * (1. - fire), 0., 1.) * (1. - smoothstep(.82, 1., r));
-  ALBEDO = mix(vec3(.045,.037,.032) * (.6 + coarse), heat(body * .8 + .28 - t * .5) * .8, fire);
+  ALBEDO = mix(vec3(.045,.037,.032) * (.6 + coarse), heat(body * .5 + (fine - .5) * 1.1 + .2 - t * .45) * .72, fire);
   ALPHA = opacity * (1. - smoothstep(.7, 1., t));
  } else {
   float along = UV.x;
@@ -66,15 +65,15 @@ void fragment() {
    // A dark, solid load inside its own fire. The torn tail is fixed in the air the shell has crossed.
    float head = length(vec2((along - .8) * 6.4, q.y * 1.25));
    float n = turbulence(vec2(along * 4.2 - seed * .8, q.y * 1.5 + seed));
-   float f = grain(vec2(along * 13. - seed * 3., q.y * 3.7));
+   float f = grain(vec2(along * 9. - seed * 3., q.y * 6.5 + n * 2.));
    // The nose is round and hot. Behind it the sheet narrows and tears.
    float nose = along > .8 ? sqrt(max(0., 1. - pow((along - .8) / .17, 2.))) : 1.;
    float taper = (along * .78 + .08) * nose;
-   float body = 1. - across / max(.05, taper) + (n - .5) * 1.15 + (f - .5) * .4;
+   float body = 1. - across / max(.05, taper) + (n - .5) * 1.7 + (f - .5) * mix(1.5, .5, along) - (1. - along) * .25;
    float flame = smoothstep(.06, .5, body) * smoothstep(0., .3, along) * step(along, .97);
    bool acid = data.w == 16.;
    bool frost = data.w == 17. || data.w == 18.;
-   vec3 c = heat(.2 + body * .5 + along * .3) * .85;
+   vec3 c = heat(.02 + body * .42 + along * .36 + (f - .5) * .5) * .85;
    if (acid) c = mix(vec3(.06,.12,.01), vec3(.62,1.2,.1), clamp(body, 0., 1.));
    if (frost) c = mix(vec3(.04,.16,.3), vec3(.5,1.35,2.1), clamp(body, 0., 1.));
    float core = (1. - smoothstep(.12, .42, head)) * .75;

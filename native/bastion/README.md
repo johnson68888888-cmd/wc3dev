@@ -36,7 +36,7 @@ bakes the camp's buildings and their working parts (client/colony, src/deeds/sho
 bakes only its bodies. tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
 coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
 desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras
-(`only=mass,five,moves,pace,country,loot,ring,lake,snow`).
+(`only=mass,five,moves,pace,country,loot,ring,lake,snow`, or `only=fire,day|night|crowd|shots|mass` for all that burns).
 The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move of the web lab in a real battle.
 `engine.exe --path out -- lab` opens it, and so does a copy of the launcher named 测试地图. It is not in the menu.
 Open the [six visual skills](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.

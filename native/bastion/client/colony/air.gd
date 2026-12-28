@@ -2,10 +2,11 @@
 # puts a row in every frame, and the simulation library turns the rows into cards and pieces.
 extends "res://deeds/canvas.gd"
 const CARD=preload("res://deeds/card.gdshader")
-const SPELL=preload("res://deeds/spell.gdshader")
+const FLAMES=preload("res://fire/cluster.gdshader")
+const Hearth=preload("res://fire/hearth.gd")
 # Vapour, soot, tongues, a hearth, sparks, light, torn soul, standing dust: shader, which face of it, and what lies
 # over what.
-const CARDS=[[CARD,0,5],[CARD,3,5],[SPELL,4,6],[SPELL,5,6],[CARD,4,7],[CARD,2,6],[CARD,5,6],[CARD,6,5]]
+const CARDS=[[CARD,0,5],[CARD,3,5],[FLAMES,4,6],[FLAMES,5,6],[CARD,4,7],[CARD,2,6],[CARD,5,6],[CARD,6,5]]
 var rows:=PackedFloat32Array()
 var lamps:Array[OmniLight3D]=[]
 var numbers:={}
@@ -28,6 +29,9 @@ func land()->void:
 func build()->void:
  for row in CARDS:
   var m:=ink(row[0],row[2])
+  if row[0]==FLAMES:
+   layer(Hearth.sheaf(m,row[1]==5),m)
+   continue
   m.set_shader_parameter("kind",row[1])
   layer(QuadMesh.new(),m)
  layer(ball(.05),ink(preload("res://colony/drop.gdshader"),0))

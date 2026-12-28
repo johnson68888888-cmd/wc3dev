@@ -732,6 +732,11 @@ func run(host,path:String)->void:
   if a.begins_with("only="):picks=a.trim_prefix("only=").split(",")
  await frames(4)
  if picks.has("strip"):await preload("res://qa/strip.gd").run(self)
+ if picks.has("fire"):
+  await preload("res://qa/fire.gd").new().tour(self)
+  print("LOOK failures=",failed)
+  game.shutdown(0 if not failed else 1)
+  return
  if wants("mass"):await mass()
  if wants("onslaught"):await onslaught()
  if wants("casts"):await casts()
