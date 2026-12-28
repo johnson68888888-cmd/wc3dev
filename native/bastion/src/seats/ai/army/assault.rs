@@ -6,7 +6,7 @@ impl Force<'_> {
         let m = v.plan;
         let Some(target) = v.objective() else { return false };
         let n = self.pool.len();
-        let close = self.pool.iter().filter(|u| u.pos.dist2(target.p) < 34. * 34.).count();
+        let close = self.pool.iter().filter(|u| u.pos.dist2(target.p) < math::square(v.r.siege.near)).count();
         let defenders = v.foes.iter().filter(|u| !u.asleep && u.camp == 0 && u.pos.dist2(target.p) < 25. * 25.).count();
         let pressing = m.task == Task::Advance
             && m.point.dist2(target.p) < 30. * 30.
@@ -48,6 +48,46 @@ impl Force<'_> {
         self.breach(p, target, reserve, units, close, defenders);
         true
     }
+    // A breach can open and close during the normal march interval. When a visible
+    // keep is already in reach, don't leave the entire battery firing at houses until
+    // the escort receives its next movement order.
+    pub(super) fn concentrate(&self, p: &mut Proposals) {
+        let v = self.v;
+        if v.t >= v.plan.army_due
+            || !v.pvp()
+            || v.pace.level < 3
+            || v.offensives() < v.r.siege.push
+            || !matches!(v.plan.task, Task::Advance | Task::Regroup)
+        {
+            return;
+        }
+        let Some(fort) = v.plan.intel.iter().find(|b| b.base && b.seen == v.t && b.p.dist2(v.plan.point) < 55. * 55.)
+        else {
+            return;
+        };
+        let Some(site) = v.g.s.sites.iter().find(|b| b.id == fort.id) else { return };
+        let mut shots = Vec::new();
+        let mut screen = 0;
+        let mut cannons = 0;
+        for u in &self.pool {
+            if u.pos.dist2(fort.p) > math::square(v.r.siege.near) {
+                continue;
+            }
+            screen += 1;
+            let piece = u.k == UnitKind::MORTAR;
+            if !piece && u.k != UnitKind::SNIPER {
+                continue;
+            }
+            let range = v.g.stats(v.r, u).range;
+            if u.pos.dist2(site.edge(v.r, u.pos)) <= math::square(range) {
+                shots.push(u.id);
+                cannons += usize::from(piece);
+            }
+        }
+        if screen >= v.r.siege.screen && (cannons >= v.r.siege.battery || shots.len() >= v.r.siege.rifles) {
+            p.offer(130, Order::Attack { units: shots, id: fort.id, queued: false });
+        }
+    }
     fn muster(&self, repulsed: bool) -> usize {
         let v = self.v;
         let m = v.plan;
@@ -70,7 +110,21 @@ impl Force<'_> {
                 _ => 33,
             }
         };
-        let full = (v.pop.1 - v.pop.0 < 3 || v.t > HZ * 750 && v.t > m.rally + HZ * 420) && v.t >= HZ * 420;
+        let room = v.pop.1 - v.pop.0;
+        let impatient = v.t > HZ * 750 && v.t > m.rally + HZ * 420;
+        if v.prolonged() && room >= 3 {
+            // A sortie every seven minutes can send new squads straight into a
+            // waiting garrison. Counter after repelling a raid with the light
+            // reserve, but keep a newly raised siege train together.
+            let age = v.t.saturating_sub(m.rally);
+            let (delay, floor) = v.r.siege.regroup[v.doctrine()];
+            let regrouped = age >= delay * HZ && self.pool.len() >= floor;
+            let counter = age > v.r.siege.counter * HZ && v.hurt && v.danger.is_none() && self.pool.len() >= floor;
+            if regrouped || counter {
+                return floor;
+            }
+        }
+        let full = (room < 3 || impatient && !v.prolonged()) && v.t >= HZ * 420;
         if full { required.min(self.pool.len().max(12)) } else { required }
     }
     fn gather(&self, p: &mut Proposals, target: P, units: Vec<u32>, forward: bool) {
@@ -106,23 +160,47 @@ impl Force<'_> {
         // guns breach the keep. A focus order suppresses return fire, even out of range.
         // A deep column must keep firing at reinforcements while the battery
         // moves into range. A small detachment can focus together before repairs land.
-        let siege =
-            attempts >= 5 && v.pace.level >= 3 && close >= 14 && self.pool.len() >= 68 && defenders < self.pool.len();
-        if attempts >= 3
-            && target.base
-            && target.seen == v.t
-            && (siege || close >= 12 && defenders >= 5)
+        let siege = attempts >= v.r.siege.push
             && v.pace.level >= 3
-        {
-            let guns = self
+            && close >= 14
+            && self.pool.len() >= 68
+            && defenders < self.pool.len();
+        // After repeated assaults, cover the mortars while they reach firing range.
+        // A remembered keep is a waypoint only. Focus fire still requires direct sight.
+        let push = attempts >= v.r.siege.push && close >= v.r.siege.vanguard;
+        let duel = attempts >= 3 && target.seen == v.t && close >= v.r.siege.screen && defenders >= 5;
+        if target.base && v.pace.level >= 3 && (push || duel) {
+            let reach = if push { v.r.siege.reach } else { 28. };
+            let mut guns = self
                 .pool
                 .iter()
                 .skip(reserve)
-                .filter(|u| u.k == UnitKind::MORTAR && u.pos.dist2(target.p) < 28. * 28.)
+                .filter(|u| u.k == UnitKind::MORTAR && u.pos.dist2(target.p) < math::square(reach))
                 .map(|u| u.id)
                 .collect::<Vec<_>>();
-            if guns.len() >= 3 {
-                p.offer(109, Order::Attack { units: guns, id: target.id, queued: false });
+            if guns.len() >= v.r.siege.battery {
+                if target.seen == v.t {
+                    // Repairs continue under fire. If the artillery led an unsuccessful push,
+                    // add a volley from the front rank while the other rank covers its flank.
+                    if attempts >= v.r.siege.salvo {
+                        let distance = math::square(v.r.units[UnitKind::SNIPER].range + v.r.siege.range_margin);
+                        guns.extend(
+                            self.pool
+                                .iter()
+                                .skip(reserve)
+                                .filter(|u| u.k == UnitKind::SNIPER && u.pos.dist2(target.p) <= distance)
+                                .step_by(2)
+                                .map(|u| u.id),
+                        );
+                    }
+                    p.offer(109, Order::Attack { units: guns, id: target.id, queued: false });
+                } else {
+                    let line =
+                        target.p.along(target.p.aim(v.home), v.r.units[UnitKind::MORTAR].range * v.r.siege.approach);
+                    if v.g.s.inside(line) {
+                        p.offer(109, movement(guns, line, Intent::Move));
+                    }
+                }
             }
         }
         let clear = if siege {

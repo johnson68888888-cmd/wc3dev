@@ -1,6 +1,6 @@
 use super::*;
 use serde_json::json;
-const REQUIRED: &str = "climateMap stores war climate studies wild champion levels flight soldier burn distance income build zombie sleep storage ministry armor_k soft matrix frontier";
+const REQUIRED: &str = "climateMap stores war climate studies wild champion levels flight soldier burn distance income build zombie sleep storage ministry armor_k soft matrix frontier siege";
 use crate::kinds::fixed::LANDS;
 
 pub(super) fn parse<T: serde::de::DeserializeOwned>(v: &Value, row: &Row) -> Result<T, String> {

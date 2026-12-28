@@ -3,6 +3,9 @@ use super::*;
 use crate::model::ticks;
 impl Tables {
     pub(super) fn references(&self, r: &Rules) -> Result<(), String> {
+        if !r.siege.valid() {
+            return Err(format!("{} 攻城决策参数越界", self.get("rules", "core:siege")?.file));
+        }
         for (key, period) in [("core:ministry", r.ministry.interval), ("core:burn", r.burn.tick)] {
             if ticks(period) == 0 {
                 return Err(format!("{} 间隔不足一个模拟步", self.get("rules", key)?.file));

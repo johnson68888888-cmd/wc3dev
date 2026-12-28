@@ -4,6 +4,8 @@ use crate::{game::Sim, math, orders::Order, tactics::Intent};
 mod army;
 mod budget;
 mod city;
+mod doctrine;
+pub use doctrine::Siege;
 mod economy;
 mod hero;
 mod recruit;

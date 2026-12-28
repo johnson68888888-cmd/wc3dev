@@ -187,6 +187,14 @@ fn a_contested_breach_gives_the_guns_and_the_escort_distinct_targets() {
     }
     g.s.step = 5000;
     let mut plan = Plan { task: Task::Advance, point: at, rally: 4900, issued: 4900, ..Default::default() };
+    let decide = |g: &Sim, plan: &mut Plan| {
+        let pace = Pace::for_level(3);
+        let view = View::gather(g, &r, &pace, plan).unwrap();
+        let mut proposals = Proposals::default();
+        proposals.domain = Domain::Army;
+        army::advise(&view, &mut proposals);
+        proposals.allocate(&view)
+    };
     // At first contact there are seven guards plus the original garrison. Even
     // with only two left after repeated breaches the escort must keep firing.
     for attempt in [3, 5] {
@@ -207,15 +215,38 @@ fn a_contested_breach_gives_the_guns_and_the_escort_distinct_targets() {
             });
         }
         plan.missions[Task::Regroup as usize] = attempt;
-        let pace = Pace::for_level(3);
-        let view = View::gather(&g, &r, &pace, &mut plan).unwrap();
-        let mut proposals = Proposals::default();
-        proposals.domain = Domain::Army;
-        army::advise(&view, &mut proposals);
-        let orders = proposals.allocate(&view);
+        let orders = decide(&g, &mut plan);
         assert!(orders.iter().any(|b| matches!(&b.cmd,Order::Attack {id,units,..} if *id==fortress && units==&guns)));
         assert!(orders.iter().any(|b| matches!(&b.cmd,Order::Move {units,kind:Intent::Assault,..} if units.len()>=10 && !units.iter().any(|u| guns.contains(u)))));
     }
+    // The next assault adds part of the marksmen to the volley. Keep the
+    // rest of the escort fighting enemy troops even if repairs continue.
+    plan.missions[Task::Regroup as usize] += 1;
+    let orders = decide(&g, &mut plan);
+    let salvo = orders
+        .iter()
+        .find_map(|b| match &b.cmd {
+            Order::Attack { units, id, .. } if *id == fortress => Some(units),
+            _ => None,
+        })
+        .unwrap();
+    assert!(guns.iter().all(|id| salvo.contains(id)) && salvo.len() > guns.len());
+    assert!(orders.iter().any(|b| matches!(&b.cmd,Order::Move {units, kind:Intent::Assault,..}
+        if units.len() > salvo.len() && units.iter().all(|id| !salvo.contains(id)))));
+    // A short opening before the next march order is enough for a battery already in reach.
+    plan.army_due = g.s.step + HZ;
+    let orders = decide(&g, &mut plan);
+    assert!(orders.iter().any(|b| matches!(&b.cmd, Order::Attack { id, units, .. }
+        if *id == fortress && units.iter().any(|u| guns.contains(u)))));
+    // Lose sight of the keep. A battery can approach its last known position
+    // under escort, but the target id must no longer appear in any attack order.
+    g.s.step += HZ;
+    g.s.seats[us].eyes.n = 8;
+    g.s.seats[us].eyes.mask = vec![92; 64];
+    let orders = decide(&g, &mut plan);
+    assert!(orders.iter().all(|b| !matches!(&b.cmd, Order::Attack { .. })));
+    assert!(orders.iter().any(|b| matches!(&b.cmd,Order::Move {units,kind:Intent::Move,p,..}
+        if units==&guns && p.dist2(at)<math::square(r.units[UnitKind::MORTAR].range))));
 }
 
 #[test]

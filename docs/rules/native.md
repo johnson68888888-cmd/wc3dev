@@ -12,11 +12,15 @@ Develop in `native/bastion`. Use `games/bastion3d` for comparison and severe fix
   Validate in the simulation. Report worker failure and replace a match only after its launch succeeds.
 - Use a seat for every owner. Keep its resources, technology, population, sight, hero, inventory and AI independent.
   Configure controller, race, team, color, AI level, spawn, subsidies and free waves in mode data.
-  Allow eight combat seats plus wave and guard sources. Teams define hostility, alliances and shared sight.
+  Allow eight combat seats plus up to two wave directors and a wild guard. Teams define hostility and shared sight.
   Controller and race are independent. A lost command center eliminates its owner. A team loses with its last base.
 - Resolve objectives and bases per mode. Stagger AI work by seat. Route human, automatic, AI and replay orders through
   `orders/timeline`. Validate authority. Use unit IDs and order by step, sequence and seat. Log accepted human orders
   for the next input boundary, including pause and speed. Recompute AI orders during playback.
+- Keep one commander for AI and the opt-in deputy. Its five modules propose orders to one budget. Vary skill by
+  decisions, never by stat bonuses. Use visible intel and public map sites. Honor manual orders for 30 game seconds.
+- Give each wave source its own clock, strength, front and team. Split targets among living hostile cities.
+  Check every start for buildable land, forest and a route to each other start. Save the assembled seats in the replay.
 
 ## Rules and data
 
@@ -32,7 +36,8 @@ Develop in `native/bastion`. Use `games/bastion3d` for comparison and severe fix
 - Use `math` for simulation math and independent spawn, combat, loot, wild and map draws. Keep cosmetic draws separate.
   Never derive rule decisions from wall time, frame rate, scheduling, machine settings or hash table traversal.
 - Hash rule values every 100 steps and at resolution. Keep the five reference traces fixed during refactors.
-  Change reference hashes only in a separate behavior commit with the reason. Verify recordings in two fresh processes.
+  Document the rule change before revising affected checkpoints in a separate commit.
+  Replay in two fresh processes. Resume a mid-game save and compare every remaining boundary.
 
 ## Verification
 
@@ -40,4 +45,5 @@ Run `npm run check`, the release Rust tests, Clippy and packaged QA. Profile sys
 At 5×, below 95 completed steps per 100 due falls back to 3×. Exclude pause and count effective game time.
 Compare three uncapped 1080p runs per scene, full armies and effects. Report P95 main work, frame interval difference
 and simulation including AI and packing. Keep GPU timing separate. Check save, load, pause, speed and ten map swaps.
-Budget 1 ms main, 1.5 ms interval difference and 6/10 ms per step for mass/simultaneous calamities. Finish nine waves.
+Budget 1 ms main, 1.5 ms interval difference, 6 ms per mass step and 10 ms with simultaneous calamities or eight
+cities. Limit peak AI work to 2 ms. Run the headless league with a 90-minute game limit. Finish nine waves.

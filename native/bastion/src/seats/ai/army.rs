@@ -32,6 +32,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         return;
     }
     if !urgent {
+        force.concentrate(p);
         force.scout(p)
     }
     if v.t >= m.army_due && !urgent && !(force.support(p) || force.advance(p)) {

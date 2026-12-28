@@ -157,7 +157,17 @@ impl<'a> View<'a> {
             + self.sites.iter().flat_map(|b| b.queue.iter()).filter(|&&q| q == k).count()
     }
     pub fn wave(&self) -> bool {
+        // Reserve a garrison while waves are expected and during the last approach.
+        // In a skirmish the clock running out frees the field army for the other front.
         !self.g.s.mode.waves.is_empty()
+            && (!self.pvp()
+                || self.g.s.waves.iter().any(|w| {
+                    !self.r.final_wave(w.number)
+                        || w.remaining > 0
+                        || w.king_at != 0
+                        || !w.extra.is_empty()
+                        || self.t < w.start + (self.r.wave.boss_delay + self.r.siege.wave_grace) * HZ
+                }))
     }
     pub fn offensives(&self) -> u32 {
         self.plan.missions[Task::Regroup as usize]
@@ -234,7 +244,8 @@ impl<'a> View<'a> {
             };
             let keep = if self.plan.task == Task::Advance && self.plan.point.dist2(k.p) < 25. * 25. { 0.4 } else { 1. };
             let front = if opening.is_some_and(|q| q.dist2(k.p) < 27. * 27.) { 0.02 } else { 1. };
-            (self.home.dist2(k.p) * level + defenders * 45.) * keep * front
+            let route = (self.home.dist2(k.p) * level + defenders * 45.) * keep * front;
+            if k.base && self.pace.level >= 3 && attempts >= 4 { route * self.r.siege.prefer_keep } else { route }
         };
         self.plan.intel.iter().min_by(|a, b| cost(a).total_cmp(&cost(b)))
     }

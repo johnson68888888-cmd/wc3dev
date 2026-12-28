@@ -1,6 +1,6 @@
 //! A seat owns one independent economy, technology tree, vision mask, hero, inventory and controller memory.
 mod ai;
-pub use ai::{Domain, Orders, Ping};
+pub use ai::{Domain, Orders, Ping, Siege};
 mod columns;
 mod drill;
 pub(crate) mod lobby;

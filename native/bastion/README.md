@@ -31,7 +31,7 @@ Use a unique namespace for new content. A unit or building uses extends to inher
 A skill must name a registered effect. A texture references a local assets/name.png by source:name.
 The example adds an archer to the barracks and changes ranger health. The deliberately broken source is skipped.
 Append modcheck to the QA command on a copy of the client with the example installed.
-Godot uses user://campaign.v8 and leaves earlier saves intact.
+Godot uses user://campaign.v9 and leaves earlier saves intact.
 The camera, selection and squads are local to each client.
 Session::recording writes the starting setup and accepted human orders. Session::replay checks the catalog before play.
 The simulation consumes seat commands at the next 20 Hz input boundary, including while the clock is paused.
@@ -44,6 +44,66 @@ Shift queues up to eight orders. Ctrl+1 through 9 binds groups. Tap twice to cen
 Use + and - for speed. Unbound 1, 2, 3 and 5 still change speed. WASD pans with no troops selected.
 Append `orders` to test camera, numbered groups, command queues, path replay and four full-army turns.
 The turn trace advances one simulation step per rendered frame. Keep this separate from real-time FPS tests.
+
+## Local commanders
+
+Pick a map and a preset. Solo still accepts any legal founding tile. With two or more cities, click a ruler
+and a marked site to assign or exchange starting locations. The small forest supports three, the medium lake
+supports five and the other maps support eight. The game remembers the last accepted lineup in user://council.json.
+A live lineup has one human. Teams share sight. Their treasuries, research, inventories and population are separate.
+
+- Solo and cooperative defense need one surviving allied capital after the last wave. The recommended lineup uses
+  one player and two allied AI cities. Extra attackers scale with surviving cities via the cooperation table.
+- In a skirmish, the last team with a capital wins. The mixed preset adds hostile waves during the contest.
+- Two columns approach from opposite directions, each at half scale with a 15 second offset. They can be rivals.
+  The directors and the wild guard are extra owners, outside the eight-city limit.
+- Click an ally to center the camera. Send gold or wood, Shift for larger gifts. Grant and revoke local defense
+  authority, signal a map point or call for help. A lost city can still observe and share the team's victory.
+- The deputy starts off. Toggle economy, construction, recruitment and research, hero or army independently.
+  Your manual unit commands take precedence for 30 game seconds, including a release from garrison.
+- Right-click a visible enemy building to focus it. Attack-move engages buildings and units on the way.
+  Ranged fire resolves on contact. Area damage to buildings respects teams and each skill's effect flag.
+
+Run the shipped lobby and commander checks on a real GPU. Use an empty output directory for each long match.
+The optional observer scenario leaves the player's four defenders without a deputy and watches the other cities.
+The client exports accepted input, screenshots and a mid-game save. Two independent verifier processes replay
+from the beginning. A third resumes the actual save and checks every remaining boundary against the first.
+
+```powershell
+cargo build --manifest-path native/bastion/Cargo.toml --release --locked --bin bastion-replay
+node "$lab/exclusive.mjs" $game --resolution 1920x1080 --disable-vsync -- qa "$PWD/shots/duel" quick lineup
+./native/bastion/tools/check-company.ps1 -Game $game -Destination shots/company -Modes coop,brawl,observe
+```
+
+The siege row in the rules table sets relief intervals, battery size and the mix of the counterattacking column.
+After repeated failed assaults, the escort stays in combat while the battery closes on the last sighting.
+An attack by id requires a fresh sighting. Reserve troops until the final arrivals from both wave sources.
+
+For independent games without rendering, build the league binary and stage the same data. The runner uses
+at most three processes. It records each setup, input tape, results and a trace every 20 game seconds.
+The first argument is the result directory. The rest are sample size, group list, map index and seed offset.
+The default groups also include a tower control with just economy, construction and the starting defenders.
+The `normal_defense_with_only_the_starting_guards_and_player_built_towers` test exercises the second control.
+It omits recruitment from the nine-wave defense tape and measures the same twelve seeds without a deputy.
+`mixed` adds a wave during a skirmish. `split` and `rivals` use two allied or mutually hostile directors.
+`coalition8` runs a full game with eight allied cities. It uses regular starting forces, separate from the stress drill.
+Solo wave difficulty is distinct from commander skill. The three solo groups hold commander skill at level 3.
+Opposing cities have equal rules, including income and sight. Positions rotate with each seed. The limit is
+108,000 steps, or 90 game minutes. Each ai.csv keeps every step in nanoseconds and marks decision and building
+steps. Each trace also separates mortar and sniper launches at keeps, defenses, other buildings and troops.
+Only the observer records the enemy line, outside the simulation and its timings.
+Any AI step over 2 ms, timeout, blocked exit, scheduling fault,
+sustained inactivity, stalled march or repeated rebuilding fails the batch. See src/league/watch.rs for limits.
+
+```powershell
+cargo build --manifest-path native/bastion/Cargo.toml --release --locked --features league --bin bastion-league
+node native/bastion/tools/league.mjs shots/league 12
+node native/bastion/tools/league.mjs shots/extra 12 'mixed,split' 0 12
+node native/bastion/tools/league.mjs shots/positions 72 brawl 0 12
+node native/bastion/tools/league.mjs shots/many 12 'rivals,coalition8' 0 12
+```
+
+## Maps and drills
 
 The map picker offers all six original presets and three free layouts.
 The original generator is only needed for a terrain rebake.
@@ -66,7 +126,7 @@ Append `posts` for the 33 exteriors, fog, campaign capture, title changes, recov
 Occupy one of five recruiting posts to build a mercenary camp. Losing a post preserves paid orders.
 Slay a world lord to build the pact altar. Each pact is unique, including all queued summons.
 Append `hires` to place both buildings, use the two queues and inspect all 37 contracts in a separate drill.
-Court abilities, regional events, the opposing faction and campaign disasters are still in progress.
+Court abilities, regional events, additional playable races and campaign disasters are still in progress.
 The six recruits, four heroes, nine waves, king and 192 m arena share one simulation.
 The mass drill starts with 10,000 attackers and 4,000 allies.
 It is live combat with casualties. Do not compare it to the earlier synchronized five-cast or other army workloads.
@@ -123,7 +183,8 @@ $verify = './target/release/bastion-replay.exe'
 & $verify out/data match.json second.csv --compare first.csv
 ```
 
-Pass `--mods <dir>` for another pack list. A mismatch stops replay without replacing the running match.
+Pass `--save <slot>` to verify from a matching live checkpoint. Pass `--mods <dir>` for another pack list.
+A mismatch stops replay without replacing the running match.
 To pinpoint a divergence in steps 101 through 200, run both copies with `--window 101 200` and compare those CSVs.
 This offline mode emits a hash after every system in the interval. The live profiler charges periodic hashes to digest.
 Use `./native/bastion/tools/profile.ps1 -Game $game -Destination shots/profile/before` on the packaged build.
@@ -131,3 +192,10 @@ After warming shaders, each of three passes restores the initial live state and 
 Frame times span consecutive frame completions. Main time includes dispatch, new data, HUD decoding and uploads.
 Compare frames that receive data with all other frames. Simulation includes packing, summary and minimap generation.
 Report the nearest-rank 95th percentile within each run. Do not pool frames from different runs or drop slow frames.
+The eight-commander drill distributes the same 4,000 selected soldiers among eight level-five commanders,
+facing 10,000 attackers. The main-thread and frame-gap limits are 1 ms and 1.5 ms. Allow 6 ms per step for
+mass combat and 10 ms for the synchronized casts and eight cities. Measure the AI peak separately within each step.
+Keep the full solo, cooperative and skirmish checkpoints in tests/ fixed across structural changes.
+The final wave must arrive in full. A king out of combat for a full map crossing can take the single-file
+route before its escorts. After its defeat, delayed groups can use the same approach, still checking terrain.
+No surviving attacker is removed to trigger a victory.

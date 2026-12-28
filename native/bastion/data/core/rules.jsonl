@@ -9,6 +9,7 @@
 {"key":"core:flight","value":{"hitY":1,"arcPerM":0.08,"arcMax":2.5}}
 {"key":"core:soldier","value":{"meleeAcquire":7,"postTol":1,"arrive":0.15,"formation":1.3,"queueCap":8,"stuckT":1.5,"stuckFrac":0.15,"chase":{"direct":24}}}
 {"key":"core:burn","value":{"dps":12,"dur":4,"tick":0.5,"attack":"core:magic"}}
+{"key":"core:siege","value":{"regroup":[[230,48],[325,60],[520,80]],"counter":90,"incomeHouses":42,"relief":7,"artillery":[[8,66],[3,40],[5,50]],"guardMix":[5,55],"preferKeep":0.04,"waveGrace":100,"push":5,"salvo":6,"battery":3,"rifles":9,"screen":12,"vanguard":10,"near":34,"reach":39,"approach":0.8,"rangeMargin":4}}
 {"key":"core:distance","value":4.2}
 {"key":"core:income","value":5}
 {"key":"core:build","value":{"siteHp":0.1,"ignite":0.3,"heatRate":0.1,"igniteHeat":1,"cool":0.2,"burnDps":12,"queue":6,"refund":0.5,"cancelRefund":1,"repairCost":0.5,"repairMinT":5,"repairHitT":1.5,"repairHitSpeed":0.5,"zombieClear":0.3,"houseZombies":4,"manorZombies":2,"doorOut":0.8,"rallyAhead":2.5,"rallySpread":3}}

@@ -61,3 +61,32 @@ fn full_solo_and_skirmish() {
         assert_ne!(g.s.end, 0);
     }
 }
+
+#[test]
+fn a_mixed_commander_keeps_a_reserve_until_both_fronts_have_arrived() {
+    let (r, mut g) = setup();
+    let mut lobby = crate::seats::lobby_tests::lobby(&r, 0, 3, true, true);
+    lobby.split = true;
+    lobby.rivals = true;
+    lobby.open(&mut g, &r).unwrap();
+    let paced = Pace::for_level(3);
+    let reserve = |g: &Sim| {
+        let mut plan = Plan::default();
+        View::gather(g, &r, &paced, &mut plan).unwrap().wave()
+    };
+    g.s.step = 24000;
+    assert!(reserve(&g));
+    assert_eq!(g.s.waves.len(), 2);
+    for w in &mut g.s.waves {
+        w.number = r.waves;
+        w.start = g.s.step - 200 * HZ;
+        w.remaining = 0;
+    }
+    g.s.waves[1].king_at = g.s.step + HZ;
+    assert!(reserve(&g));
+    g.s.waves[1].king_at = 0;
+    g.s.waves[1].start = g.s.step;
+    assert!(reserve(&g));
+    g.s.step += 200 * HZ;
+    assert!(!reserve(&g));
+}

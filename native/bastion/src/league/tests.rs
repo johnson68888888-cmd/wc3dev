@@ -91,3 +91,120 @@ fn normal_defense_with_only_the_starting_guards_and_player_built_towers() {
     }
     assert!(unfinished.is_empty(), "tower timeouts {unfinished:?}");
 }
+
+#[test]
+fn volley_observer_counts_launches_once_without_changing_the_match() {
+    let (r, mut g) = setup();
+    let f = Fixture { group: "brawl", seed: 20261227, rotation: 0, key: 0 };
+    g.begin_mode(&r, f.layout(&r).unwrap().assemble(&r).unwrap(), f.seed, 1., false);
+    let us = g.s.acting;
+    let foe = crate::seats::members(g.s.teams.foes(us) & g.s.teams.bases).next().unwrap();
+    let fort = g.s.base(foe).unwrap();
+    let (dst, id) = (fort.p, fort.id);
+    let src = dst.offset(-r.units[UnitKind::MORTAR].range, 0.);
+    g.s.spawn(&r, us, UnitKind::MORTAR, src, false);
+    g.near.rebuild(&g.s.units);
+    let shooter = g.s.units.last().unwrap().id;
+    let mut w = Watch::new(&g);
+    let shell = Missile {
+        seat: us,
+        src,
+        dst,
+        shooter,
+        high: 0.,
+        arc: 0.,
+        due: HZ + 2,
+        fired: HZ,
+        damage: 1.,
+        attack: DamageKind::SIEGE,
+        id,
+        splash: 0.,
+        kind: Projectile::Mortar,
+        critical: false,
+    };
+    g.s.shots.extend([shell, Missile { kind: Projectile::Snipe, id: shooter, ..shell }]);
+    for step in [HZ, HZ + 1] {
+        g.s.step = step;
+        let before = crate::digest::full(&g.s);
+        w.observe(&mut g, &r);
+        assert_eq!(before, crate::digest::full(&g.s));
+    }
+    let snapshot = w.trace(&g, &r);
+    let shots = &snapshot["towns"][us.index()]["volleys"];
+    assert_eq!(shots["mortar"]["keep"], 1);
+    assert_eq!(shots["mortar"]["firing_line"], 1);
+    assert_eq!(shots["sniper"]["troops"], 1);
+    assert_eq!(shots["peak_battery"], 1);
+}
+
+#[test]
+fn a_full_coalition_and_a_full_skirmish_match_their_recorded_boundaries() {
+    let (r, _) = setup();
+    for (group, expected) in
+        [("coop", include_str!("../../tests/coalition.csv")), ("brawl", include_str!("../../tests/skirmish.csv"))]
+    {
+        let f = Fixture { group, seed: 20261227, rotation: 0, key: 0 };
+        let lobby = f.layout(&r).unwrap();
+        let mut g = Sim { data: "out/data".into(), ..Default::default() };
+        let mode = lobby.assemble(&r).unwrap();
+        let trip = r.maps[f.key].trip(f.key, lobby.fog, lobby.sky);
+        g.begin_trip(&r, mode, trip, lobby.level, f.seed).unwrap();
+        while g.s.step < LIMIT && g.s.end == 0 {
+            g.step(&r);
+            g.s.events.rows.clear();
+        }
+        let actual = crate::Report::from_game(&g, None);
+        assert!(actual.winner.is_some() && actual.end != 0, "{group} timed out");
+        assert_eq!(actual.orders, 0);
+        assert_eq!(actual.checks, actual.step.div_ceil(100) as usize);
+        actual.compare(expected).unwrap_or_else(|why| panic!("{group} {why}"));
+    }
+}
+
+// Change just the controller and decision level. Check both the offered prices
+// and the command processor, including a rejected attempt with an empty purse.
+#[test]
+fn commanders_get_the_same_start_and_pay_the_same_bills() {
+    let (r, _) = setup();
+    let mut reference = None;
+    for level in 0..=5 {
+        let f = Fixture { group: if level == 0 { "towers" } else { "normal" }, seed: 20261227, rotation: 0, key: 0 };
+        let mut lobby = f.layout(&r).unwrap();
+        lobby.towns[0].level = level.max(1);
+        let mut g = Sim { data: "out/data".into(), ..Default::default() };
+        g.begin_trip(&r, lobby.assemble(&r).unwrap(), r.maps[0].trip(0, true, 0), lobby.level, f.seed).unwrap();
+        let id = g.s.acting;
+        let seat = &g.s.seats[id];
+        let u = g.s.units.iter().find(|u| u.seat == id).unwrap();
+        let data = json!([
+            seat.gold,
+            seat.wood,
+            g.s.base(id).unwrap().hp,
+            g.stats(&r, u),
+            g.revenue(&r),
+            g.population(&r),
+            g.training_cost(&r, u.k),
+            seat.eyes.mask
+        ]);
+        if let Some(old) = reference.as_ref() {
+            assert_eq!(old, &data, "level {level}")
+        } else {
+            reference = Some(data)
+        }
+        let k = Building::BARRACKS;
+        let p = P(-59., -70.);
+        let apply = |g: &mut Sim| {
+            let cmd = Order::Build { k, p, vertical: false };
+            if level == 0 { g.submit(&r, id, cmd) } else { g.ai_order(&r, cmd, Domain::Recruit) }
+        };
+        let price = &r.buildings[k];
+        let balance = (seat.gold - price.gold, seat.wood - price.wood);
+        g.placement(&r, k, p, false).unwrap();
+        g.s.seats[id].gold = 0;
+        assert!(apply(&mut g).is_err());
+        g.s.seats[id].gold = balance.0 + price.gold;
+        apply(&mut g).unwrap();
+        assert_eq!((g.s.seats[id].gold, g.s.seats[id].wood), balance);
+        assert_eq!(g.history.orders.len(), usize::from(level == 0));
+    }
+}

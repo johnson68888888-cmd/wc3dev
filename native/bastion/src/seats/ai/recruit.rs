@@ -115,8 +115,12 @@ fn mix(v: &View, enemy: &Opposition) -> UnitKind {
         // Long sight and high first-volley damage support a breach. Keep a screen of
         // guards, and enough mortars to break fortifications without outrunning them.
         let mix = v.doctrine();
-        let (siege, marksmen) = if v.offensives() >= 4 {
-            [(8, 66), (3, 40), (5, 50)][mix]
+        // A siege train without its escort gets picked off between volleys.
+        // In a drawn-out campaign replace losses on the rifle line first.
+        let (siege, marksmen) = if mix == 1 && v.prolonged() {
+            v.r.siege.guard_mix
+        } else if v.offensives() >= 4 {
+            v.r.siege.artillery[mix]
         } else {
             (if mix == 1 { 4 } else { 6 }, [55, 43, 50][mix])
         };

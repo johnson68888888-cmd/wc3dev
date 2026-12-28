@@ -1,6 +1,7 @@
 //! Reproducible games on the actual baked maps. Only accepted player commands go into the tape.
 #[cfg(test)]
 mod tests;
+mod volley;
 mod watch;
 use crate::{
     Catalog,

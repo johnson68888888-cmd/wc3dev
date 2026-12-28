@@ -6,8 +6,13 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     let n = v.count(Building::HOUSE);
     // Heavier batteries and reserve columns need more population in a
     // prolonged siege. The smaller marksman force keeps its faster cadence.
-    let capacity = if v.offensives() >= 7 && stock.wood > 300 { [28, 30, 44] } else { [28, 23, 31] };
-    let expand = v.prolonged() && n < capacity[v.doctrine()];
+    let capacity = if v.offensives() >= v.r.siege.relief && stock.wood > 300 { [28, 30, 44] } else { [28, 23, 31] };
+    let mut limit = capacity[v.doctrine()];
+    if v.offensives() >= v.r.siege.relief && stock.wood > w_limit / 2 && stock.gold < gold * 3 {
+        // A surplus of wood cannot buy a full relief force on its own. Reinvest it in income.
+        limit = limit.max(v.r.siege.income_houses);
+    }
+    let expand = v.prolonged() && n < limit;
     let building = |k| v.sites.iter().any(|b| b.k == k && !b.ready());
     let mills = v.count(MILL);
     let timber = stock.wood + wood * 5 - v.plan.demand[1] * 2;
