@@ -134,6 +134,11 @@ pub enum Event {
         p: P,
         index: usize,
     },
+    /// One of the sounds of a calamity's work in the world.
+    Doom {
+        p: P,
+        index: usize,
+    },
     Contact {
         p: P,
         aspect: Aspect,

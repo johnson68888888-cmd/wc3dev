@@ -68,9 +68,12 @@ impl Tables {
             d["scale"] = u["scale"][0].clone();
             d["tall"] = json!(u["height"].as_f64().unwrap() * d["scale"].as_f64().unwrap());
             let _: crate::war::defs::Form = build::parse(&d, row)?;
-            let _: crate::war::defs::Start = build::parse(&u["drill"], row)?;
             forms.push(d);
-            drills.push(u["drill"].clone());
+            // A form that another one wakes into takes no place of its own in the line.
+            if u["drill"].is_object() {
+                let _: crate::war::defs::Start = build::parse(&u["drill"], row)?;
+                drills.push(u["drill"].clone())
+            }
         }
         let war = self.get("rules", "core:war")?;
         if !root["war"].is_object() {

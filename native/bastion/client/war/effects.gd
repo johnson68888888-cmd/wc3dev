@@ -30,7 +30,7 @@ func make(form:Dictionary)->Array:
   node.material_override=world.material_for(name_key,true,Vector3.ONE)
   var ink:ShaderMaterial=node.material_override
   ink.shader=TITAN
-  ink.set_shader_parameter("kind",["K24","N01","V12","M33","R01"].find(form.id))
+  ink.set_shader_parameter("kind",["K24","N01","V12","M33","R01","N02","V13"].find(form.id))
   ink.set_shader_parameter("bumps",world.picture(name_key+"-n"))
   ink.set_shader_parameter("orm",world.picture(name_key+"-orm"))
   node.custom_aabb=AABB(Vector3(-24,-20,-24),Vector3(48,60,48))
@@ -53,6 +53,8 @@ func actor(a:Dictionary,step:float,back:float)->void:
  var turn:=lerp_angle(a.yaw,a.turn,back)-PI*.5
  var glow:=0.
  if a.hurt>0:glow=maxf(0.,1.-(step-a.hurt)*.25)
+ # Below the ground there is nothing to see.
+ if clip.key=="Under":return
  for node in rigs[f.id]:
   node.visible=true
   node.position=p
@@ -61,7 +63,7 @@ func actor(a:Dictionary,step:float,back:float)->void:
   node.material_override.set_shader_parameter("pose",frame)
   node.material_override.set_shader_parameter("hurt",glow)
   node.material_override.set_shader_parameter("clock",step*.05)
-  node.material_override.set_shader_parameter("flare",charge(a,clip,t))
+  node.material_override.set_shader_parameter("flare",charge(a,clip,t)+a.rage)
 
 # The light in a body rises towards its blow, breaks out with it and dies down again.
 func charge(a:Dictionary,clip:Dictionary,t:float)->float:

@@ -2,6 +2,7 @@
 //! runs the performer. tide.rs says what each beat does, show/ how it looks.
 pub mod arcane;
 mod book;
+pub mod doom;
 pub mod show;
 pub mod sky;
 #[cfg(test)]
@@ -116,6 +117,7 @@ pub struct Scene {
     pub marks: Vec<(P, P, f32, f32, u32)>,
     pub stage: sky::Stage,
     pub court: arcane::Stage,
+    pub doom: doom::Stage,
 }
 #[derive(Clone)]
 pub struct Dome {
@@ -226,6 +228,7 @@ impl State {
         out.step = self.step;
         self.stage(r, &mut out.stage);
         self.court(r, &mut out.court);
+        self.dooms(r, &mut out.doom);
         let lit = |p: P| self.visible(p);
         out.casts.clear();
         out.casts.extend(self.house.casts.iter().filter(|c| lit(c.p)).cloned());

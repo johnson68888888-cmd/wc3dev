@@ -40,7 +40,7 @@ pub enum Relic {
     Claw,
 }
 pub const RELICS: usize = 14;
-const ROOM: [usize; RELICS] = [220, 260, 70, 110, 24, 90, 80, 130, 18, 6, 2, 170, 40, 12];
+const ROOM: [usize; RELICS] = [260, 260, 70, 110, 24, 90, 80, 130, 18, 6, 2, 220, 110, 12];
 
 /// Ground that is no longer ground: the night over it, a chasm, glass, a pit.
 #[derive(Clone, Copy)]
@@ -96,6 +96,9 @@ pub struct Storm {
     pub memory: super::forge::Memory,
     pub loom: super::loom::Loom,
     pub grand: super::grand::Grand,
+    pub works: super::doom::Works,
+    /// Metres of the world to one of whatever is being drawn.
+    pub lens: f32,
     pub court: super::arcane::Memory,
     /// The arcane court's houses in view.
     pub houses: Vec<super::arcane::halls::House>,
@@ -235,6 +238,8 @@ impl Storm {
         self.gobs.clear();
         self.grand.clear();
         self.loom.clear();
+        self.works.clear();
+        self.lens = 1.;
         self.dt = dt;
         self.jolt = [0.; 3];
         self.sheets = Default::default();
@@ -287,6 +292,14 @@ impl Storm {
     /// A plate of the world's crust at (x, z), its broad side towards `turn`: it stands, topples outwards, goes under.
     #[allow(clippy::too_many_arguments)]
     pub fn crust(&mut self, x: f32, z: f32, turn: f32, a: f32, size: f32, seed: i32, stands: f32) {
+        self.shard(x, z, turn, [a, size, stands, 0.9], seed)
+    }
+    /// The same with no fire under it.
+    #[allow(clippy::too_many_arguments)]
+    pub fn crust_cold(&mut self, x: f32, z: f32, turn: f32, a: f32, size: f32, seed: i32, stands: f32) {
+        self.shard(x, z, turn, [a, size, stands, 0.], seed)
+    }
+    fn shard(&mut self, x: f32, z: f32, turn: f32, [a, size, stands, hot]: [f32; 4], seed: i32) {
         if a <= 0. || a > stands + 1.9 {
             return;
         }
@@ -298,11 +311,11 @@ impl Storm {
         let top = [c * sn, cs, d * sn];
         let under = size * (0.55 * (1. - up) + 0.6 * way(a, stands + 0.7, stands + 1.9).powi(2));
         let p = [x, self.floor(x, z) + hop * (1. - fall) - under, z];
-        let heat = 0.9 * (-a * 1.2).exp();
+        let heat = hot * (-a * 1.2).exp();
         self.pose(Relic::Slab, add(p, mul(top, size * 0.17)), [c * cs, -sn, d * cs], top, size, heat)
     }
     pub fn floor(&self, x: f32, z: f32) -> f32 {
-        self.heights.floor(x, z)
+        self.heights.floor(x * self.lens, z * self.lens) / self.lens
     }
     /// A shaft `w` metres across with its glow, `u` 0..1 its age.
     pub fn beam(&mut self, a: P3, b: P3, w: f32, tint: Hue, seed: f32, u: f32) {
@@ -353,7 +366,7 @@ impl Storm {
         self.puff(p, size, seed, u, DUST)
     }
     pub fn puff(&mut self, p: P3, size: f32, seed: i32, u: f32, tint: Hue) {
-        if u > 0. && u < 1. && self.dusts.len() < 260 {
+        if u > 0. && u < 1. && self.dusts.len() < 480 {
             self.dusts.push(card(p, size, [0.; 3], size, seed as f32, tint, u))
         }
     }

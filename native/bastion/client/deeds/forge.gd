@@ -25,6 +25,7 @@ const MELT=preload("res://deeds/melt.gdshader")
 # Night, chasm, glass, pit: metres across, and which lies over which.
 const FLOORS=[[40,2],[46,2],[46,2],[46,2]]
 var floors:Array[MeshInstance3D]=[]
+var drapes:Array[ShaderMaterial]=[]
 var star:=MeshInstance3D.new()
 var great:=preload("res://deeds/court.gd").new()
 var domes:Array[MeshInstance3D]=[]
@@ -37,6 +38,7 @@ func grounded()->Array:
  for f in floors:list.append(f.material_override)
  for i in range(45,48):list.append(layers[i].material_override)
  for node in [great.carving,great.shade,great.castle]:list.append(node.material_override)
+ for m in drapes:list.append(m)
  return list
 
 func build()->void:
@@ -104,6 +106,7 @@ func build()->void:
  claw.set_shader_parameter("paint",world.picture("starClaw"))
  layer(world.mesh_for("starClaw"),claw)
  court()
+ calamity()
  add_child(great)
  great.build(world,self)
  sheet(preload("res://deeds/scorch.gdshader"))
@@ -138,6 +141,27 @@ func court()->void:
   d.material_override=ink(preload("res://deeds/ward.gdshader"),8)
   place(d)
   domes.append(d)
+
+# Liquids of the calamities, walls then drops: bile, blood. Then holes and pools.
+const LIQUIDS=[[Vector3(.035,.036,.004),Vector3(.23,.2,.028)],[Vector3(.014,.001,.001),Vector3(.1,.006,.006)]]
+func calamity()->void:
+ for i in 2:
+  for c in LIQUIDS:
+   var m:=ink(preload("res://deeds/ichor.gdshader") if i==0 else preload("res://deeds/gore.gdshader"),0)
+   m.set_shader_parameter("deep",c[0])
+   m.set_shader_parameter("pale",c[1])
+   m.set_shader_parameter("calm",.15)
+   if i==0:drapes.append(m)
+   layer(wall(288,14) if i==0 else ball(.145),m,i==1)
+ for i in 2:
+  var m:=ink(preload("res://deeds/patch.gdshader"),1)
+  m.set_shader_parameter("kind",i)
+  drapes.append(m)
+  var flat_:=PlaneMesh.new()
+  flat_.size=Vector2.ONE
+  flat_.subdivide_width=19
+  flat_.subdivide_depth=19
+  layer(flat_,m)
 
 # Her cards and their chains, edges, cuts, the seal in the air and its hoops.
 func master()->void:

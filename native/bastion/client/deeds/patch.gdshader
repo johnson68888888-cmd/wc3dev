@@ -1,0 +1,52 @@
+// Ground the calamities have changed for a while: a hole with loose earth round it, a pool of bile whose blisters rise
+// and burst. Raw row: x and z, width, seed, age 0..1.
+shader_type spatial;
+render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+#include "res://deeds/swell.gdshaderinc"
+#include "res://world/drape.gdshaderinc"
+// 0 hole, 1 pool.
+uniform int kind;
+uniform float clock;
+varying flat float seed;
+varying flat float age;
+varying vec2 at;
+void vertex(){
+ seed=MODEL_MATRIX[0][2];
+ age=INSTANCE_CUSTOM.w;
+ at=VERTEX.xz*2.;
+ float c=cos(seed),s=sin(seed);
+ vec2 q=vec2(MODEL_MATRIX[0][0],MODEL_MATRIX[2][0])+(vec2(c,s)*VERTEX.x+vec2(s,-c)*VERTEX.z)*MODEL_MATRIX[3][0];
+ vec3 p=vec3(q.x,elevation(q)+.05,q.y);
+ p+=normalize(CAMERA_POSITION_WORLD-p)*.06;
+ VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
+}
+vec4 hole(vec2 p){
+ float n=swell(vec3(p*2.2,seed))*.12+swell(vec3(p*6.,seed))*.05;
+ float r=length(p)+n;
+ float wide=smoothstep(0.,.06,age)*ebb(1.,.75,age);
+ float pit=ebb(.5,.36,r/max(wide,.01));
+ float spoil=ebb(.95,.5,r)*smoothstep(0.,.05,age)*ebb(1.,.6,age);
+ vec3 earth=mix(vec3(.07,.045,.028),vec3(.19,.135,.085),clamp(n*3.+.5,0.,1.));
+ float cover=max(spoil*.85,pit);
+ return vec4(mix(earth,vec3(.008,.005,.004),pit)*dim(.25)*cover,cover);
+}
+vec4 pool(vec2 p){
+ float n=swell(vec3(p*1.9,seed))*.16+swell(vec3(p*5.,seed))*.06;
+ float d=.86*(smoothstep(0.,.05,age)*.5+.5)-(length(p)+n);
+ float cover=smoothstep(0.,.05,d-smoothstep(.72,1.,age)*.5);
+ float flow=surge(vec3(p*2.4+vec2(0.,clock*.18),seed+clock*.22));
+ vec2 cell=p*5.5;
+ float own=fract(sin(dot(floor(cell),vec2(12.98,78.2))+seed)*43758.5);
+ float life=fract(clock*(own*.7+.6)+own*9.);
+ float blister=length(fract(cell)-.5)-life*.34;
+ float ring=ebb(.09,0.,abs(blister))*ebb(1.,.7,life)*smoothstep(.35,.6,own);
+ vec3 ink=mix(vec3(.012,.014,.002),vec3(.085,.078,.01),flow*.5+.5)+vec3(.2,.18,.04)*ring*.7+vec3(.09,.085,.014)*ebb(.14,0.,d)*.6;
+ float scorch=smoothstep(-.16,0.,d)*ebb(1.,.85,age)*.75;
+ return vec4(ink*dim(.45)*cover,max(cover*.94,scorch));
+}
+void fragment(){
+ vec4 c=kind==0?hole(at):pool(at);
+ if(c.a<.004)discard;
+ ALBEDO=c.rgb;
+ ALPHA=c.a;
+}

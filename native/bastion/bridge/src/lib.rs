@@ -324,7 +324,12 @@ impl BastionSim {
     fn blaze(&mut self, back: f32, dt: f32, focus: Vector2, eye: Vector3) -> bool {
         let Some(l) = &self.live else { return false };
         let scene = l.frame.scene();
-        if scene.stage.quiet() && scene.court.quiet() && self.storm.houses.is_empty() && !self.storm.field.alive {
+        if scene.stage.quiet()
+            && scene.court.quiet()
+            && scene.doom.quiet()
+            && self.storm.houses.is_empty()
+            && !self.storm.field.alive
+        {
             return false;
         }
         self.storm.begin(eye.to_array(), focus.x, focus.y, dt);
@@ -347,7 +352,7 @@ impl BastionSim {
             &s.walls[1],
             &s.gobs,
         ];
-        let all = list.into_iter().chain(&s.relics).chain(s.loom.lists()).chain(&s.grand.lists);
+        let all = list.into_iter().chain(&s.relics).chain(s.loom.lists()).chain(&s.grand.lists).chain(s.works.lists());
         all.into_iter().nth(kind as usize).unwrap().as_flattened().into()
     }
     /// Walls of light: 40 numbers each (deeds/show/arcane/walls.rs).

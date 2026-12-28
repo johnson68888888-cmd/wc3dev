@@ -4,27 +4,39 @@ import { finger } from '../../../experiments/godot-siege/attachment.mjs';
 import { emit, fine, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { skin } from './skins.mjs';
 
+/** The rows say which poses a clip has (tools/calamity.mjs). Some replay the poses of another one. */
 function clips(m, seq) {
-  let poses = 0;
-  for (const c of seq) {
-    if (!m.animations.some((a) => a.name === c.key)) throw Error(`Missing clip: ${c.key}`);
-    c.start = poses;
-    c.frames = Math.ceil(c.seconds * (c.hits.length ? 20 : 10)) + 1;
-    poses += c.frames;
-  }
+  const own = seq.filter((c) => m.animations.some((a) => a.name === c.key));
+  const poses = Math.max(...own.map((c) => c.start + c.frames));
+  const told = own.reduce((n, c) => n + c.frames, 0);
+  if (told !== poses) throw Error(`Poses missing: ${told} of ${poses}`);
   function bake(cb) {
-    for (const c of seq) sample(m, [c.key], c.frames, (index) => cb(index + c.start));
+    for (const c of own) sample(m, [c.key], c.frames, (index) => cb(index + c.start));
   }
   return { poses, bake };
 }
-const mounts = { N01: ['W03', 'Blade'], V12: ['W14', 'Held'] };
-async function lord(data, dst) {
+/** Bones the shows need to know the place of. */
+const SOCKETS = {
+  M33: ['Mouth', 'Neck', 'Chest', 'Waist', 'Rise2', 'Rise1', 'Belly', 'Tail1', 'Tail3', 'Tail5'],
+};
+const mounts = { N01: ['W03', 'Blade'], N02: ['W03', 'Blade'], V12: ['W14', 'Held'] };
+export async function lord(data, dst) {
   const { id } = data;
   const m = await getModel(`calamity/${id}`);
   const { poses, bake } = clips(m, data.clips);
   data.gear = [];
-  emit(id, m.parts[0], fine(m.parts[0], 40000), poses, bake);
-  if (geom[id].rows * poses * 2 > 16384) throw Error(`Animation atlas too tall ${id}`);
+  const names = SOCKETS[id] ?? [];
+  const bones = names.map((name) => m.scene.getObjectByName(name));
+  const anchors = Array.from({ length: poses });
+  const at = new T.Vector3();
+  const watched = (cb) =>
+    bake((frame) => {
+      anchors[frame] = bones.map((b) => b.getWorldPosition(at).toArray());
+      cb(frame);
+    });
+  emit(id, m.parts[0], fine(m.parts[0], 40000), poses, watched);
+  if (names.length) Object.assign(geom[id], { sockets: names, anchors });
+  if (geom[id].rows * poses > 16384) throw Error(`Animation atlas too tall ${id}`);
   skin(`calamity/${id}`, id, dst);
   if (!mounts[id]) return;
   const [prop, bone] = mounts[id];
@@ -34,15 +46,17 @@ async function lord(data, dst) {
   const q = new T.Quaternion();
   const scale = new T.Vector3();
   const world = new T.Matrix4();
-  emit(prop, held, fine(held, 12000), poses, (cb) =>
+  // Two forms hold the same sword, each through its own moves.
+  const key = id === 'N02' ? `${prop}-${id}` : prop;
+  emit(key, held, fine(held, 12000), poses, (cb) =>
     bake((frame) => {
       socket.matrixWorld.decompose(p, q, scale);
       world.compose(p, q, scale.setScalar(1)).multiply(held.matrixWorld);
       cb(frame, world);
     }),
   );
-  skin(`calamity/${prop}`, prop, dst);
-  data.gear.push(prop);
+  skin(`calamity/${prop}`, key, dst);
+  data.gear.push(key);
 }
 async function hammer(dst) {
   const key = 'hammer-guard';

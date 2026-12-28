@@ -326,10 +326,14 @@ impl Sim {
             a.target = mark.unwrap_or(HOME.offset(0., if lab.ahead { 60. } else { -60. }));
             match show.play {
                 Play::Walk => a.ready = 0,
-                Play::Cast if show.slot == 1 && still && due => self.s.begin_rite(r, &mut a, war::ULT, 1),
-                Play::Cast | Play::Attack if show.slot == 0 && still && due => {
-                    self.s.begin_rite(r, &mut a, war::BASIC, 1)
+                Play::Cast if show.slot == 1 && still && due => self.unleash(r, &mut a, war::ULT, 1),
+                Play::Cast if show.slot > 1 && still && due => {
+                    let clip = war::BASIC + show.slot - 1;
+                    if clip < r.war.forms[a.form].clips.len() {
+                        self.begin_doom(r, &mut a, clip)
+                    }
                 }
+                Play::Cast | Play::Attack if show.slot == 0 && still && due => self.unleash(r, &mut a, war::BASIC, 1),
                 _ if still => a.ready = t + 9,
                 _ => {}
             }

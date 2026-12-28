@@ -11,7 +11,7 @@ impl State {
             .map(|a| {
                 json!({
                  "form":a.form,"id":a.id,"hp":a.hp,"max":a.max,"p":a.last,"prev":a.prev,"yaw":a.yaw,"turn":a.old_yaw,
-                 "clip":a.clip,"start":a.start,"hurt":a.hurt,"cd":a.next.saturating_sub(self.step)
+                 "clip":a.clip,"start":a.start,"rage":self.raging(a.id),"hurt":a.hurt,"cd":a.next.saturating_sub(self.step)
                 })
             })
             .collect();

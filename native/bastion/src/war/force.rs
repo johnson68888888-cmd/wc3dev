@@ -85,13 +85,13 @@ impl Sim {
         }
         Lift::toss(&mut u, tick, blow.lift, form.scale);
         if wound > 0. {
-            s.war.strikes[rite.form] += 1;
-            s.war.wounds[rite.form] += wound.min(u.hp);
+            s.war.strikes[slot(rite.form)] += 1;
+            s.war.wounds[slot(rite.form)] += wound.min(u.hp);
             u.damage(tick, wound, &mut s.events);
             u.hit = tick;
             u.credit = Some(rite.seat);
             if !u.alive() {
-                s.war.losses[rite.form] += 1;
+                s.war.losses[slot(rite.form)] += 1;
                 u.ash = blow.swallow && !u.hero()
             }
         }
@@ -118,8 +118,8 @@ impl Sim {
         let base = f.damage * rite.might * blow.share * f.weight.house;
         let factor = 1. - r.studies.garrison.armor * b.crew.len() as f32;
         let wound = r.damage(base * factor * take, r.war.siege, d, 0.);
-        self.s.war.wounds[rite.form] += wound.min(b.hp);
-        self.s.war.strikes[rite.form] += 1;
+        self.s.war.wounds[slot(rite.form)] += wound.min(b.hp);
+        self.s.war.strikes[slot(rite.form)] += 1;
         b.damage(self.s.step, wound, &mut self.s.events);
     }
 }

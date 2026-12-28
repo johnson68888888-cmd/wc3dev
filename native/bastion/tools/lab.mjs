@@ -117,6 +117,17 @@ const deed = (name, note, slot) => ({
 });
 
 const heroes = ['守夜人', '铸铁守卫', '烈刃剑圣', '霜誓骑士'];
+function calamity(name, nature) {
+  const form = units.find((u) => u.lord && u.name === name)?.lord;
+  // Slot 0 is the ordinary blow, 1 the great move, and the others follow in the order of the clips.
+  const known = (n) => {
+    const i = form?.clips.findIndex((c) => c.name === n) ?? -1;
+    return i < 3 ? undefined : i > 4 ? i - 3 : 4 - i;
+  };
+  const list = Object.values(nature.moves).map((m) => deed(m.name, m.note, known(m.name)));
+  if (form && !list.some((m) => m.slot === 0)) delete Object.assign(list[0], { slot: 0 }).missing;
+  return list;
+}
 /** The moves of an exhibit in the web game, each with the slot that plays it here. */
 function moves(name) {
   const hero = heroes.indexOf(name);
@@ -127,13 +138,7 @@ function moves(name) {
         ...deed(s.name, undefined, i),
       }));
   const nature = Object.values(natures.NATURES).find((n) => n.name === name);
-  if (nature) {
-    const form = units.find((u) => u.lord && u.name === name)?.lord;
-    const known = (n) => ({ [form?.clips[4]?.name]: 0, [form?.clips[3]?.name]: 1 })[n];
-    const list = Object.values(nature.moves).map((m) => deed(m.name, m.note, known(m.name)));
-    if (form && !list.some((m) => m.slot === 0)) delete Object.assign(list[0], { slot: 0 }).missing;
-    return list;
-  }
+  if (nature) return calamity(name, nature);
   if (name === caldera.MOUNTAIN_LORD.name)
     return ['裂地熔脊', '陨火连珠', '火山喷发'].map((n, i) => deed(n, undefined, i));
   if (name === '荆冠鹿王')

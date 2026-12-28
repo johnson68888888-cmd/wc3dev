@@ -98,6 +98,7 @@ impl Catalog {
         let houses = std::mem::take(&mut s.houses);
         crate::deeds::show::arcane::halls::draw(s, &houses);
         s.houses = houses;
+        crate::deeds::show::doom::draw(s, &scene.doom, scene.step, lag);
         if s.jolt[2] > felt[2] { s.jolt } else { felt }
     }
     /// The same rules with one more battlefield, listed last.

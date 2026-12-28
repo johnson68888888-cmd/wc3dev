@@ -1,0 +1,462 @@
+//! The moves of the five calamities beyond their great one, and all moves of the two forms they wake into. `war` keeps
+//! the clock and the walk; this file says how a move begins, runs and ends, and what goes on in the world after it. What
+//! each beat does to its victims stands in one file per calamity. They are told in the metres each was choreographed in:
+//! a `Lens` is how many metres of the world one of them is.
+mod book;
+mod matriarch;
+mod prey;
+#[cfg(test)]
+mod tests;
+use super::*;
+use crate::war::{self, Lord, defs::Form};
+pub use book::*;
+pub use matriarch::{burrow, siphon, spit, sweep};
+pub use prey::*;
+
+/// Seconds a sign is remembered.
+const LIFE: f32 = 9.;
+
+/// Something that happened, drawn from its age. The names are the web game's.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Sign {
+    Chomp,
+    Lash,
+    Glob,
+    Pool,
+    Draught,
+    Plunge,
+    Ridge,
+    Breach,
+    Fall,
+    Rage,
+    Prick,
+    Toll,
+    Rake,
+    Cage,
+    Knell,
+    Grip,
+    Tread,
+    Cleft,
+    Sliver,
+    Rift,
+    Quills,
+    Leap,
+    Crater,
+    Shroud,
+    Arise,
+    Reap,
+    Flash,
+    Burst,
+    Pyre,
+    Blades,
+    Seven,
+    Sever,
+    Bloom,
+    Claw,
+    Clench,
+    Shower,
+    Coffin,
+    Splinters,
+    Lunge,
+    Bolt,
+    Mow,
+    Moon,
+    Starfall,
+    Harvest,
+    Bats,
+    Bud,
+    Unfurl,
+    Cross,
+    Lance,
+    River,
+    Alight,
+    Strings,
+    Crush,
+    Waltz,
+    Encore,
+    Stamp,
+    Drag,
+    Jab,
+    Upheave,
+    Hammer,
+    Spikes,
+    Noose,
+    Dash,
+    Dig,
+    Blowoff,
+    Homing,
+    Rearmed,
+    Uproar,
+}
+/// In metres of its lens. Heights are above the ground under their own point.
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Omen {
+    pub kind: Sign,
+    pub by: u32,
+    pub k: f32,
+    pub p: [f32; 3],
+    pub yaw: f32,
+    pub size: f32,
+    pub seed: i32,
+    pub at: u32,
+    pub path: Vec<f32>,
+    /// The step at which its maker was broken off or fell, 0 while it was not.
+    pub cut: u32,
+    /// It ends with its maker.
+    pub bound: bool,
+}
+/// Whose blow it is and through which lens. It outlives the form that struck it.
+#[derive(Clone, Copy, Deserialize, Serialize)]
+pub struct Hand {
+    pub id: u32,
+    pub seat: SeatId,
+    #[serde(with = "crate::kinds::fixed::forms")]
+    pub form: usize,
+    pub might: f32,
+    pub k: f32,
+}
+/// A blow still to come. One that is `bound` is void once its maker has fallen.
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Due {
+    at: u32,
+    pub deed: Fate,
+    pub h: Hand,
+    pub a: Vec<f32>,
+    bound: bool,
+}
+/// What a calamity keeps in mind between and during its moves.
+#[derive(Clone, Default, Deserialize, Serialize)]
+pub struct Mind {
+    pub id: u32,
+    /// When each clip may be used again.
+    waits: BTreeMap<usize, u32>,
+    /// Meals, lit facets, nails: whatever it counts.
+    pub count: u32,
+    /// Until when it rages.
+    pub until: u32,
+    /// Where the running move began or went in, in the world.
+    pub gate: P,
+    /// Places or victims the running move has settled on.
+    pub picks: Vec<f32>,
+}
+#[derive(Clone, Default, Deserialize, Serialize)]
+pub struct Doom {
+    pub minds: Vec<Mind>,
+    pub omens: Vec<Omen>,
+    due: Vec<Due>,
+    serial: u32,
+}
+impl Doom {
+    pub fn fresh(&self) -> bool {
+        self.serial == 0 && self.minds.is_empty()
+    }
+}
+/// What the picture needs of one of them at one step.
+#[derive(Clone)]
+pub struct Stance {
+    pub id: u32,
+    pub form: usize,
+    pub act: Stunt,
+    /// Seconds of its clip, its first pose and how many there are; whether it goes round.
+    pub clip: [f32; 3],
+    pub loops: bool,
+    pub t: f32,
+    pub p: P,
+    pub prev: P,
+    pub yaw: f32,
+    pub turn: f32,
+    pub k: f32,
+    pub count: u32,
+    pub raging: f32,
+    pub picks: Vec<f32>,
+}
+#[derive(Clone, Default)]
+pub struct Stage {
+    pub omens: Vec<Omen>,
+    pub stances: Vec<Stance>,
+}
+impl Stage {
+    pub fn quiet(&self) -> bool {
+        self.omens.is_empty() && self.stances.is_empty()
+    }
+}
+/// One of them during one step of a move: `was` and `t` are seconds of the clip.
+pub struct Turn<'a> {
+    pub r: &'a Rules,
+    pub f: &'a Form,
+    pub a: &'a mut Lord,
+    pub u: &'a mut Body,
+    pub m: &'a mut Mind,
+    pub act: Stunt,
+    pub h: Hand,
+    /// How much further than its size the running move goes.
+    pub reach: f32,
+    pub was: f32,
+    pub t: f32,
+}
+impl Turn<'_> {
+    pub fn passed(&self, at: f32) -> bool {
+        self.was < at && self.t >= at
+    }
+    /// Its place in its own metres.
+    pub fn x(&self) -> f32 {
+        self.u.pos.0 / self.h.k
+    }
+    pub fn z(&self) -> f32 {
+        self.u.pos.1 / self.h.k
+    }
+    /// The mark in its own metres.
+    pub fn aim(&self) -> (f32, f32) {
+        (self.a.target.0 / self.h.k, self.a.target.1 / self.h.k)
+    }
+    /// Own point of the art's (ahead, up, right) metres.
+    pub fn spot(&self, p: [f32; 3]) -> [f32; 3] {
+        let (s, c) = math::sin_cos(self.a.yaw);
+        let [f, y, r] = p.map(|v| v / self.reach);
+        [self.x() + s * f - c * r, y, self.z() + c * f + s * r]
+    }
+    /// Where the claw or blade is at beat `k` of the running clip.
+    pub fn tip(&self, k: usize) -> [f32; 3] {
+        self.spot(self.f.clips[self.a.clip].at[k])
+    }
+    pub fn go_to(&mut self, x: f32, z: f32) {
+        let p = P(x * self.h.k, z * self.h.k);
+        if p.inside() {
+            self.u.pos = p
+        }
+    }
+}
+/// The lens of a form's clip: the slighter forms reach further with all but their great moves.
+fn reach_of(r: &Rules, form: usize, clip: usize) -> f32 {
+    let slight = matches!(form, war::SUNDER | war::VIGIL | war::GOD | war::ANCESTOR);
+    if slight && clip != war::ULT { r.doom.wide } else { 1. }
+}
+impl State {
+    /// The matriarch below the ground: nobody sees her and nobody can strike her.
+    pub fn buried(&self, r: &Rules, a: &Lord) -> bool {
+        a.clip >= war::ULT && r.war.forms[a.form].clips[a.clip].key == Stunt::Under
+    }
+    /// 0..1: how much of its rage one of them still has.
+    pub fn raging(&self, id: u32) -> f32 {
+        let m = self.doom.minds.iter().find(|m| m.id == id);
+        m.map_or(0., |m| (m.until.saturating_sub(self.step) as f32 * DT).min(1.))
+    }
+    pub(super) fn dooms(&self, r: &Rules, out: &mut Stage) {
+        let lit = |p: P| self.visible(p);
+        out.omens.clear();
+        out.omens.extend(self.doom.omens.iter().filter(|o| lit(P(o.p[0] * o.k, o.p[2] * o.k))).cloned());
+        out.stances.clear();
+        for a in self.war.actors.iter().filter(|a| lit(a.last)) {
+            let m = self.doom.minds.iter().find(|m| m.id == a.id);
+            let f = &r.war.forms[a.form];
+            let c = &f.clips[a.clip];
+            out.stances.push(Stance {
+                id: a.id,
+                form: a.form,
+                act: c.key,
+                clip: [c.seconds, c.start as f32, c.frames as f32],
+                loops: a.clip < war::DEATH,
+                t: self.seconds(a.start),
+                p: a.last,
+                prev: a.prev,
+                yaw: a.yaw,
+                turn: a.old_yaw,
+                k: f.scale,
+                count: m.map_or(0, |m| m.count),
+                raging: m.map_or(0., |m| m.until.saturating_sub(self.step) as f32 * DT),
+                picks: m.map_or(vec![], |m| m.picks.clone()),
+            })
+        }
+    }
+}
+impl Sim {
+    pub fn portend(&mut self, kind: Sign, h: Hand, p: [f32; 3], yaw: f32, size: f32, path: &[f32]) -> &mut Omen {
+        let at = self.s.step;
+        let d = &mut self.s.doom;
+        d.serial += 1;
+        let seed = (d.serial * 7 % 997) as i32;
+        let path = path.to_vec();
+        d.omens.push(Omen { kind, by: h.id, k: h.k, p, yaw, size, seed, at, path, cut: 0, bound: false });
+        d.omens.last_mut().unwrap()
+    }
+    /// `deed` in `wait` seconds, whatever becomes of its maker unless it is `bound`.
+    pub fn owe(&mut self, h: Hand, wait: f32, deed: Fate, a: &[f32], bound: bool) {
+        let at = self.s.step + ticks(wait);
+        self.s.doom.due.push(Due { at, deed, h, a: a.to_vec(), bound })
+    }
+    /// One of them has fallen or left: what hangs on it ends.
+    pub fn call_off(&mut self, id: u32) {
+        let now = self.s.step;
+        let d = &mut self.s.doom;
+        d.due.retain(|q| !(q.bound && q.h.id == id));
+        for o in d.omens.iter_mut().filter(|o| o.bound && o.by == id && o.cut == 0) {
+            o.cut = now
+        }
+        d.minds.retain(|m| m.id != id)
+    }
+    fn mind(&mut self, id: u32) -> Mind {
+        let all = &mut self.s.doom.minds;
+        match all.iter().position(|m| m.id == id) {
+            Some(i) => all.swap_remove(i),
+            None => Mind { id, ..Mind::default() },
+        }
+    }
+    fn hand(&self, r: &Rules, a: &Lord, clip: usize, n: usize) -> (Hand, f32) {
+        let reach = reach_of(r, a.form, clip);
+        let might = r.war.hard.might[self.s.war.tier] * (1. + r.war.bond.might * n.saturating_sub(1) as f32);
+        (Hand { id: a.id, seat: a.seat, form: a.form, might, k: r.war.forms[a.form].scale * reach }, reach)
+    }
+    /// What falls due in the world, and what is heard of it. Runs once a step before the calamities themselves.
+    pub fn run_doom(&mut self, r: &Rules) {
+        if self.s.doom.omens.is_empty() && self.s.doom.due.is_empty() {
+            return;
+        }
+        let now = self.s.step;
+        let all = std::mem::take(&mut self.s.doom.due);
+        let (ripe, rest): (Vec<_>, Vec<_>) = all.into_iter().partition(|d| d.at <= now);
+        self.s.doom.due = rest;
+        for d in ripe {
+            self.befall(r, &d)
+        }
+        self.s.doom.omens.retain(|o| (now - o.at) as f32 * DT < LIFE);
+        let mut heard = vec![];
+        for o in &self.s.doom.omens {
+            let Some(rows) = r.doom.heard.get(&o.kind) else { continue };
+            for &(at, index) in rows {
+                // A cut one makes no more noise.
+                if o.cut == 0 && o.at + ticks(at).max(1) == now {
+                    heard.push(crate::events::Event::Doom { p: P(o.p[0] * o.k, o.p[2] * o.k), index })
+                }
+            }
+        }
+        for e in heard {
+            self.s.emit(e)
+        }
+    }
+    /// The best of its moves that is ready, if it has one for whom it hunts. In the laboratory the one asked for.
+    pub fn doom_choice(&mut self, r: &Rules, a: &Lord, u: &Body, n: usize) -> Option<usize> {
+        if !chooses(a.form) {
+            return None;
+        }
+        let f = &r.war.forms[a.form];
+        let m = self.mind(a.id);
+        let mut best = None;
+        for wide in [false, true] {
+            // The great move by its own size first, then the lesser ones by their longer reach.
+            let clip = if wide { war::BASIC } else { war::ULT };
+            let (h, reach) = self.hand(r, a, clip, n);
+            let sense = Sense::new(self, r, a, u, &m, h);
+            let act = choose(self, r, &sense);
+            best = act.and_then(|act| f.clips.iter().position(|c| c.key == act));
+            if reach == 1. && !wide && reach_of(r, a.form, war::BASIC) > 1. && best != Some(war::ULT) {
+                best = None;
+                continue;
+            }
+            break;
+        }
+        self.s.doom.minds.push(m);
+        best
+    }
+    pub fn doom_ready(&self, m: &Mind, clip: usize) -> bool {
+        m.waits.get(&clip).is_none_or(|t| *t <= self.s.step)
+    }
+    /// Begins clip number `clip`. The first five forms' great moves run as rites instead.
+    pub fn begin_doom(&mut self, r: &Rules, a: &mut Lord, clip: usize) {
+        let now = self.s.step;
+        let f = &r.war.forms[a.form];
+        let c = &f.clips[clip];
+        self.s.emit(crate::events::Event::Rite { actor: a.id, form: a.form, clip });
+        a.clip = clip;
+        a.start = now;
+        let rest = if a.wrath > now { f.rest / (1. + r.war.bond.haste) } else { f.rest };
+        a.ready = now + war::step(c.seconds + rest);
+        if clip == war::ULT {
+            a.next = now + war::step(c.wait)
+        }
+        let mut m = self.mind(a.id);
+        m.waits.insert(clip, now + ticks(c.wait));
+        m.picks.clear();
+        m.gate = a.last;
+        matriarch::started(self, c.key, &mut m);
+        self.s.doom.minds.push(m)
+    }
+    /// One step of the move `a` is in. True once it has gone over into another clip.
+    pub fn play_doom(&mut self, r: &Rules, a: &mut Lord, u: &mut Body, n: usize) -> bool {
+        let f = &r.war.forms[a.form];
+        let c = &f.clips[a.clip];
+        let t = self.s.seconds(a.start);
+        let was = t - DT;
+        let (h, reach) = self.hand(r, a, a.clip, n);
+        let mut m = self.mind(a.id);
+        let mut turn = Turn { r, f, a, u, m: &mut m, act: c.key, h, reach, was, t };
+        let hit = c.hits.first().copied().unwrap_or(0.);
+        if follows(c.key) && t < hit - 0.12 {
+            self.pivot_by(f, turn.a, 0.8)
+        }
+        during(self, &mut turn);
+        for (k, &at) in c.hits.iter().enumerate() {
+            if turn.passed(at) {
+                land(self, &mut turn, k)
+            }
+        }
+        let mut turned = false;
+        if t >= c.seconds {
+            turned = self.over(&mut turn)
+        }
+        for (index, (at, _)) in c.sounds.iter().enumerate() {
+            if was < *at && t >= *at {
+                self.s.emit(crate::events::Event::Beat { p: u.pos, form: a.form, clip: a.clip, index })
+            }
+        }
+        self.s.doom.minds.push(m);
+        turned
+    }
+    /// What a clip that has run out goes over into.
+    fn over(&mut self, q: &mut Turn) -> bool {
+        let next = match q.act {
+            Stunt::Dive => Stunt::Under,
+            Stunt::Under => {
+                matriarch::rise(q);
+                Stunt::Breach
+            }
+            _ => return false,
+        };
+        let clip = q.f.clips.iter().position(|c| c.key == next).expect("the clip it goes over into");
+        q.a.clip = clip;
+        q.a.start = self.s.step;
+        q.a.ready = self.s.step + war::step(q.f.clips[clip].seconds + q.f.rest);
+        true
+    }
+    fn befall(&mut self, r: &Rules, d: &Due) {
+        match d.deed {
+            Fate::Splash | Fate::Simmer => matriarch::befall(self, r, d),
+        }
+    }
+}
+/// Whether all moves of a form are picked here.
+pub fn chooses(form: usize) -> bool {
+    form == war::JAWS
+}
+/// Whether it goes on turning after its mark until its first blow.
+fn follows(act: Stunt) -> bool {
+    !matches!(act, Stunt::Sweep | Stunt::Breach | Stunt::Under | Stunt::Dive)
+}
+fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
+    match q.form {
+        war::JAWS => matriarch::choose(g, r, q),
+        _ => None,
+    }
+}
+fn land(g: &mut Sim, q: &mut Turn, k: usize) {
+    match q.a.form {
+        war::JAWS => matriarch::land(g, q, k),
+        _ => {}
+    }
+}
+fn during(g: &mut Sim, q: &mut Turn) {
+    match q.a.form {
+        war::JAWS => matriarch::during(g, q),
+        _ => {}
+    }
+}
