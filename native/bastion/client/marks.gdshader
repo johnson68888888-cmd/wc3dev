@@ -19,11 +19,13 @@ void vertex() {
   float size = 1.5 + 1.9 * sqrt(t);
   p = centre + mat3(INV_VIEW_MATRIX) * vec3(q * size, 0.) + vec3(0., .32 + .5 * t, 0.);
  } else {
-  vec3 ray = vec3(sin(data.x), 0., cos(data.x));
+  // Along its way, so a shot from a wall points down and a lobbed one tips over.
+  vec3 past = MODEL_MATRIX[0].xyz;
+  vec3 ray = dot(past, past) > .0001 ? -normalize(past) : vec3(sin(data.x), 0., cos(data.x));
   vec3 cross_ray = normalize(cross(ray, INV_VIEW_MATRIX[2].xyz));
   bool shell = data.y > 0.;
   float far = distance(centre, CAMERA_POSITION_WORLD);
-  float wide = data.w == 16. ? .5 : (shell ? .72 : .1);
+  float wide = data.w == 16. ? .5 : (shell ? .72 : .13);
   // Keep a shaft at least a pixel and a half wide from the strategic view.
   wide = max(wide, far * .0013);
   float tail = data.w == 16. ? 1.5 : (shell ? 2.7 : 1.5);
@@ -52,10 +54,17 @@ void fragment() {
   float along = UV.x;
   float across = abs(q.y);
   if (data.y == 0. && data.w != 16.) {
-   // Wooden shaft, a steel glint at the point and a short breath of displaced air.
-   float body = smoothstep(1., .35, across);
-   float point = smoothstep(.86, .93, along);
-   vec3 shaft = mix(vec3(.2,.15,.1), vec3(1.05,1.0,.9), point);
+   // Vanes, a thin wooden shaft and a forged point that tapers, behind it a short breath of displaced air.
+   float point = step(.885, along);
+   float vane = smoothstep(.48, .56, along) * step(along, .64);
+   float half_ = mix(.2, mix(.86, .03, (along - .885) / .115), point);
+   half_ = max(half_, vane * .95);
+   float soft = max(fwidth(q.y), .02);
+   float body = along < .47 ? smoothstep(.7, .1, across) : 1. - smoothstep(half_ - soft, half_ + soft, across);
+   // One flank of the steel looks to the sky.
+   vec3 steel = q.y > 0. ? vec3(.5,.52,.55) : vec3(.15,.155,.17);
+   vec3 shaft = mix(vec3(.15,.095,.05) * (1.25 - across), steel, point);
+   shaft = mix(shaft, vec3(.36,.33,.29) * (.6 + .4 * sin(along * 260. + across * 9.)), vane * step(.2, across));
    bool frost = data.w == 17. || data.w == 18.;
    if (frost) shaft = mix(vec3(.06,.28,.5), vec3(.75,1.7,2.3), point);
    float air = smoothstep(.0, .5, along) * (1. - smoothstep(.45, .5, along)) * .3;

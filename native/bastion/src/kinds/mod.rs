@@ -339,10 +339,11 @@ impl UnitKind {
     pub(crate) const fn at(i: usize) -> Self {
         Self(i)
     }
-    #[cfg(test)]
     pub const fn named(s: &str) -> Self {
         Self(slot(Self::BASE, s))
     }
+    /// The dwarf whose shot is a bullet, as the sniper's is.
+    pub const GUNNER: Self = Self::named("core:hire-dwarf-gunner");
     pub const HEROES: [Self; 4] = [Self::SCOUT, Self::IRON_GUARD, Self::BLADEMASTER, Self::FROST_KNIGHT];
     /// The five calamities, then the two forms that the second and the third of them wake into.
     pub const LORDS: [Self; 7] =

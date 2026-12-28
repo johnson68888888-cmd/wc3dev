@@ -135,7 +135,7 @@ fn raiders_land_their_blow_on_the_contact_frame() {
 #[test]
 fn a_shot_leaves_the_hand_and_still_meets_its_target() {
     let (r, _) = setup();
-    for k in [UnitKind::RANGER, UnitKind::SNIPER, UnitKind::MORTAR, UnitKind::PRIEST, UnitKind::SCOUT] {
+    for k in [UnitKind::RANGER, UnitKind::MORTAR, UnitKind::PRIEST, UnitKind::SCOUT] {
         let g = struck(&r, k, false);
         let u = me(&g, k);
         let mut view = crate::view::View::default();
@@ -146,5 +146,16 @@ fn a_shot_leaves_the_hand_and_still_meets_its_target() {
         let ahead = x * math::sin(u.yaw) + z * math::cos(u.yaw);
         assert!(ahead > 0.6 && ahead < 1.6, "{k:?} {ahead}");
         assert!(row[3] != m.src.0 || row[11] != m.src.1);
+    }
+    // A bullet has no arrow. Its ray starts at the muzzle too.
+    for k in [UnitKind::SNIPER, UnitKind::GUNNER] {
+        let g = struck(&r, k, false);
+        let mut view = crate::view::View::default();
+        view.pack(&g, &r);
+        assert!(view.tracers.is_empty());
+        let m = g.s.shots.iter().find(|m| m.fired == g.s.step).unwrap();
+        let (p, high) = crate::view::release::muzzle(&r, k, m.src, m.dst, 0.).unwrap();
+        let ahead = math::sqrt(p.dist2(m.src));
+        assert!(ahead > 0.6 && ahead < 1.8 && high > 0.6 && high < 1.9, "{k:?} {ahead} {high}");
     }
 }

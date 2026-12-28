@@ -32,11 +32,14 @@ pub fn from(r: &Rules, m: &Missile) -> (P, f32) {
         Projectile::Snipe => UnitKind::SNIPER,
         _ => return (m.src, m.high),
     };
-    let Some([x, y, z]) = point(k) else { return (m.src, m.high) };
+    muzzle(r, k, m.src, m.dst, m.high - r.units[k].high).unwrap_or((m.src, m.high))
+}
+/// The end of the weapon of a shooter who stands at `src`, `perch` metres up, and aims at `dst`.
+pub fn muzzle(r: &Rules, k: UnitKind, src: P, dst: P, perch: f32) -> Option<(P, f32)> {
+    let [x, y, z] = point(k)?;
     let d = &r.units[k];
-    let perch = m.high - d.high;
     let size = d.scale[0] * if perch > 0.01 { 0.9 } else { 1. };
-    let near = size * (math::sqrt(m.src.dist2(m.dst)) / CLOSE).min(1.);
-    let (s, c) = math::sin_cos(m.src.aim(m.dst));
-    (m.src.offset(near * (c * x + s * z), near * (c * z - s * x)), perch + size * y)
+    let near = size * (math::sqrt(src.dist2(dst)) / CLOSE).min(1.);
+    let (s, c) = math::sin_cos(src.aim(dst));
+    Some((src.offset(near * (c * x + s * z), near * (c * z - s * x)), perch + size * y))
 }

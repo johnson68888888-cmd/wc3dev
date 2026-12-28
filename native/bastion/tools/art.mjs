@@ -17,6 +17,7 @@ import { colossi } from './colossi.mjs';
 import { grand } from './grand.mjs';
 import { sea, visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
+import { widen } from './legs.mjs';
 import { relics } from './relics.mjs';
 import { skin } from './skins.mjs';
 import { herd } from './yak.mjs';
@@ -53,9 +54,12 @@ async function equip(m, spec, prop) {
   skin(`models/${prop}`, prop, dst);
   geom[prop].glow = spec.glow;
 }
+/** How much further the thighs of these soldiers swing than in their models. Then run gait.mjs write. */
+const SWING = { 'ranger-unit': 1.5, guardsman: 1.5, sniper: 1.5, firebearer: 1.45, mortar: 1.25, priest: 1.3 };
 for (const key of roster.basic) {
   const u = troops.get(key);
   const m = await getModel(`models/${key}`);
+  if (SWING[key]) widen(m, { swing: SWING[key], apart: 0.13 });
   const hero = u.hero;
   if (hero) {
     const spells = hero.skills

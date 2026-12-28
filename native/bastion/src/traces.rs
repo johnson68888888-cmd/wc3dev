@@ -109,11 +109,11 @@ impl Scene {
 // What dresses the domains is solid ground, and a blow reaches to the target's body and not to its middle,
 // so every fight at close quarters stands wider apart than in the profiles before.
 const GOLDEN: [[u64; 4]; 5] = [
-    [0x6a590a0f46ecd5fb, 0x8c7da5c338edaac7, 0xd402282ab8220b75, 0x8e7e3aa43d1a1210],
+    [0x6a590a0f46ecd5fb, 0x8c7da5c338edaac7, 0xd402282ab8220b75, 0x39941cd50b4179db],
     [0xf5fd311da4018263, 0x7bd630e9bf3fcde3, 0xca0abb0b95398bd9, 0xd61a744da2f6a793],
-    [0xd98a66cfbd145423, 0x7e366a8e85b04a3a, 0xb3c8de92b1f7ebe5, 0xa2fc1d496d03c172],
-    [0xd6640c2b79e7184e, 0xc6d788d8016a7e31, 0x597ddd8bc58d77bd, 0xf4370a6543ce339d],
-    [0xa7735d7b08034a65, 0x783a3c06265ad350, 0x8c4b1458e0426701, 0x5b628872e2f2ad85],
+    [0xd98a66cfbd145423, 0xfaeccdb70c411ce7, 0x3554be8dc025c074, 0x37098efb1a28b7a],
+    [0xd6640c2b79e7184e, 0x3c90e262168c2bfb, 0x76876a99786dc270, 0x8cb927172020dbca],
+    [0xa7735d7b08034a65, 0x783a3c06265ad350, 0x8c4b1458e0426701, 0x43f620035aa5a097],
 ];
 
 #[test]
@@ -149,11 +149,11 @@ fn only_rule_values_affect_trace() {
     assert_ne!(q, digest::full(&g.s))
 }
 const OLD_PROFILE: [[u64; 4]; 5] = [
-    [0x169b1b440c3c3aaf, 0x19f8274c52a2899b, 0xe857ef726aad0ce9, 0x1bff10a7779e3c8c],
+    [0x169b1b440c3c3aaf, 0x19f8274c52a2899b, 0xe857ef726aad0ce9, 0x977173346f56e70f],
     [0x4f5be38687757047, 0x6bb4b96ed1d0f3c7, 0xa2b00f79094e76ed, 0x89837a1f7de84377],
-    [0x109dae387a7df657, 0xc93ee2e0a814e4c3, 0x5ab9c91561803653, 0x9bb0c234f7c715e4],
-    [0xc648f15c428e1948, 0x3c7f660c26f07203, 0x8a962b27f5c968d7, 0x2e9d753ab61e28f7],
-    [0x3976b33c47fdf915, 0xddeb4a9247b94d78, 0xc3d3a5971ab6d5b1, 0x60867f86a430fe35],
+    [0x109dae387a7df657, 0x78acb9f21b1f4410, 0x435fb07d61003aeb, 0xc52e86224946eecd],
+    [0xc648f15c428e1948, 0x7a177c833b1792f5, 0xd7bc6e7badcbe962, 0x6ec7f733ae32cfcc],
+    [0x3976b33c47fdf915, 0xddeb4a9247b94d78, 0xc3d3a5971ab6d5b1, 0xe08cf6cfe840185f],
 ];
 
 #[test]

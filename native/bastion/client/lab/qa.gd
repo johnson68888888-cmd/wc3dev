@@ -107,9 +107,10 @@ func run(host,path:String)->void:
       await wait(a[1])
       await shot(id+"-"+a[0].replace("do:",""))
       continue
-     var dying:bool=args.has("deaths")
-     if not a[0].begins_with("do:die" if dying else "move"):continue
-     var from:float=world_time() if dying else await opening()
+     # deaths, walks and swings look at those instead of at its moves.
+     var theme:String="do:die" if args.has("deaths") else "do:walk" if args.has("walks") else "do:attack" if args.has("swings") else "move"
+     if not a[0].begins_with(theme):continue
+     var from:float=await opening() if theme=="move" else world_time()
      for b in beats:
       while game.world.current.step*.05-from<b:await get_tree().process_frame
       await shot("%s-%s-%03d"%[id,a[0].replace("do:",""),int(b*100)])

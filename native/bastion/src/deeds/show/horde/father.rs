@@ -54,6 +54,14 @@ pub fn verse(k: &mut Kit, v: &Verse, act: &Technique, age: f32) {
         }
     }
 }
+/// His clock as he goes down: the hands race back, its light flickers. `u` runs to the moment it bursts.
+pub fn halt(k: &mut Kit, fig: &Figure, h: f32, u: f32) {
+    let m = Mood { t: 0., age: 0., duration: 1., clip: 0, dead: true, wound: 0., stage: 1 };
+    let time = k.time;
+    k.time = time + 22. * u * u;
+    regalia(k, fig, h, &m, 1. - 0.45 * u * (0.5 + 0.5 * (u * 40.).sin()));
+    k.time = time
+}
 /// The clock he carries between his wings, its weights, and sand that runs upwards.
 pub fn regalia(k: &mut Kit, fig: &Figure, h: f32, m: &Mood, alive: f32) {
     let (Some(right), Some(left)) = (fig.on("WingR"), fig.on("WingL")) else { return };

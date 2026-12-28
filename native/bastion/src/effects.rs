@@ -5,6 +5,7 @@ mod marks;
 mod resume;
 use crate::{
     events::{Cast, Message},
+    kinds::UnitKind,
     model::*,
 };
 pub(crate) use lens::Lens;
@@ -42,6 +43,8 @@ pub(crate) struct Stage {
     voices: Vec<Voice>,
     sounds: Vec<(Sample, u32)>,
     wave: Option<u32>,
+    /// Whose round the next ray is.
+    gun: UnitKind,
     news: Vec<crate::dispatch::Notice>,
     wounds: Vec<Wound>,
     strikes: Vec<Strike>,
@@ -198,9 +201,20 @@ impl Stage {
                 self.play(Horn)
             }
             Melee => self.play(Slash),
-            Shot(Projectile::Snipe) => self.play(Crack),
+            Shot(Projectile::Snipe) => {
+                self.gun = UnitKind::SNIPER;
+                self.play(Crack)
+            }
+            Shot(Projectile::Unit(k)) if k == UnitKind::GUNNER => {
+                self.gun = k;
+                self.play(Crack)
+            }
             Shot(_) => self.play(Twang),
-            Ray(p, q) => self.strike(lens, Strike(1, p.0, p.1, q.0, q.1, 0.)),
+            Ray(p, q) => {
+                // The guns of the wall stand higher; their smoke is told from the ground they stand on.
+                let (p, high) = crate::view::release::muzzle(r, self.gun, p, q, 0.).unwrap_or((p, 1.35));
+                self.strike(lens, Strike(1, p.0, p.1, q.0, q.1, high))
+            }
             Mended(p) => self.strike(lens, Strike(2, p.0, p.1, 0., 0., 0.)),
             Explosion(p) => {
                 self.blasts.push((p, msg.step + 8, self.received));

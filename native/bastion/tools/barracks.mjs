@@ -7,6 +7,7 @@ import { CROWD } from './crowd.mjs';
 import * as father from './father.mjs';
 import * as helpers from './helpers.mjs';
 import * as king from './king.mjs';
+import { kneel } from './kneel.mjs';
 import { LORDS, postures } from './lords.mjs';
 import { skin } from './skins.mjs';
 
@@ -77,6 +78,7 @@ function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS
 const WEAPON = { C01: 'W04', F02: 'W03' };
 async function mourner(dst) {
   const m = await getModel('models/horde-hero');
+  kneel(m);
   const key = `horde-${father.ID}`;
   bake(key, m.parts[0], m, father.points(m.scene), null, [father.CLIPS, [20, 20, 20, 20, ...father.FRAMES]]);
   skin('models/horde-hero', key, dst);

@@ -21,6 +21,8 @@ const GORE: Hue = [0.3, 0.01, 0.014];
 /// Where the body is in its clip.
 pub struct Mood {
     pub t: f32,
+    /// Seconds since he fell.
+    pub age: f32,
     pub duration: f32,
     /// Clip as the web counts them: idle, walk, swing, cast; from 4 on the great moves of those who have more, or his
     /// death when `dead`.
@@ -64,8 +66,10 @@ fn stand(k: &mut Kit, id: &str, fig: &Figure, h: f32, m: &Mood) {
 pub fn draw(k: &mut Kit, id: &str, fig: &Figure, h: f32, yaw: f32, m: &Mood) {
     stand(k, id, fig, h, m);
     if id == "father" {
-        let alive = if m.dead { 1. - ease((m.t - 0.12) / 0.5) } else { 1. };
-        return super::father::regalia(k, fig, h, m, alive);
+        if m.dead {
+            return super::passing::draw(k, fig, h, yaw, m.age);
+        }
+        return super::father::regalia(k, fig, h, m, 1.);
     }
     if id == "king" {
         return super::king::idle(k, fig, h, m, m.stage);

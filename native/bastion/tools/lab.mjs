@@ -1,8 +1,7 @@
 // The catalogue of the model laboratory, read from the web game's own lab data: every page, exhibit and move there.
-// What this game has not got yet stays in it with `missing`. From the root: node native/bastion/tools/lab.mjs
+// What is not ported yet stays in it with `missing`. From the root: node native/bastion/tools/lab.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
-import { FATHER } from '../../../games/bastion3d/src/data/father.ts';
 import { COLONY } from '../../../games/bastion3d/src/data/horde-sites.ts';
 
 const root = 'games/bastion3d';
@@ -16,10 +15,8 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
-const rows = (file) => {
-  const text = fs.readFileSync(`${core}${file}.jsonl`, 'utf8').trim();
-  return text.split('\n').map((l) => JSON.parse(l));
-};
+const read = (file) => fs.readFileSync(`${core}${file}.jsonl`, 'utf8').trim();
+const rows = (file) => read(file).split('\n').map(JSON.parse);
 
 const units = rows('units');
 const sites = rows('buildings');

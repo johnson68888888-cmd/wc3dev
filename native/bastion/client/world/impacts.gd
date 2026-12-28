@@ -113,7 +113,7 @@ func strike(rows:Array)->void:
   var ground:float=world.elevation(q)
   match int(s[0]):
    0:body(q,ground,s[3],int(s[4]))
-   1:round_of(q,ground,Vector2(s[3],s[4]))
+   1:round_of(q,ground+s[5],Vector2(s[3],s[4]))
    2:spatter(Vector3(q.x,ground+.9,q.y),2,Color(.5,1.5,.45),1.,.9)
    3:blast(q,ground)
 
@@ -138,13 +138,12 @@ func body(q:Vector2,ground:float,force:float,k:int)->void:
   spatter(at,0,tint,2.,high)
   spatter(at+Vector3.UP*.4,0,tint,2.,high+.4)
 
-func round_of(q:Vector2,ground:float,to:Vector2)->void:
- var from:=Vector3(q.x,ground+1.35,q.y)
+func round_of(q:Vector2,high:float,to:Vector2)->void:
+ var muzzle:=Vector3(q.x,high,q.y)
  var end:=Vector3(to.x,world.elevation(to)+1.,to.y)
- var way:=end-from
+ var way:=end-muzzle
  if way.length_squared()<1.:return
- var muzzle:=from+way.normalized()*.8
- write(2,rays,Transform3D(Basis(way-way.normalized()*.8,Vector3.UP,Vector3.BACK),muzzle),Color.WHITE,Color(clock,0.,0.,0.))
+ write(2,rays,Transform3D(Basis(way,Vector3.UP,Vector3.BACK),muzzle),Color.WHITE,Color(clock,0.,0.,0.))
  spatter(muzzle,3,Color(1.,.62,.25),0.,1.35)
  world.works.spirit.flash(muzzle)
 

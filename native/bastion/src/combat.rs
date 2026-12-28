@@ -148,7 +148,7 @@ impl Sim {
             self.s.shots.push(m);
             self.alert(r, src, d.noise);
             self.s.emit(Event::Shot(kind));
-            if kind == Projectile::Snipe {
+            if kind == Projectile::Snipe || kind == Projectile::Unit(UnitKind::GUNNER) {
                 self.s.emit(Event::Ray(src, dst))
             }
         }

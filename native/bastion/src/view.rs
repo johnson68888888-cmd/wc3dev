@@ -2,7 +2,8 @@
 mod blend;
 mod console;
 mod flags;
-mod release;
+pub(crate) mod release;
+use crate::deeds::show::horde::passing;
 use crate::math;
 use crate::{game::Sim, model::*};
 use serde_json::{Value, json};
@@ -17,6 +18,8 @@ impl Default for Style {
         Self { friend: [123, 230, 255], foe: [255, 71, 45] }
     }
 }
+/// For the shader: this body goes to ash, as far as its `hit` says.
+const ASH: u8 = 7;
 #[derive(Default)]
 pub struct View {
     pub style: Style,
@@ -63,14 +66,20 @@ impl View {
         let mut nimble = 1.;
         let mut lands = false;
         let mut blows = false;
+        // The father kneels and crumbles; everybody else falls.
+        let mourned = r.legion.kin(u.k).filter(|k| !u.alive() && k.id == "father");
+        let mut ash = 0.;
         // The frame of this step, and the frames since the last one: the client draws the moments between.
-        let (pose, pace) = if !u.alive() {
+        let (pose, pace) = if mourned.is_some() {
+            let kneels = g.s.seal.kneels != 0 && g.s.seal.kneels == u.id;
+            let age = if kneels { tick - g.s.seal.knelt } else { u.age } as f32 * DT;
+            let pose = |a: f32| 40. + 19. * passing::kneeling(a, !kneels).0;
+            ash = passing::kneeling(age, !kneels).1;
+            (pose(age), pose(age + DT) - pose(age))
+        } else if !u.alive() {
             let own = r.legion.kin(u.k).map(|k| k.clips[4]);
             let over = own.unwrap_or_else(|| r.doom.servitor(u.k).map_or(1.1, |(_, s)| s.fall));
-            let mut t = u.age as f32 * DT / over;
-            if g.s.seal.kneels != 0 && g.s.seal.kneels == u.id {
-                t = ((tick - g.s.seal.knelt) as f32 * DT / over).min(r.unsealed.rewind.kneel);
-            }
+            let t = u.age as f32 * DT / over;
             (40. + t.min(1.) * 19., if t < 1. { 19. * DT / over } else { 0. })
         } else if u.hero()
             && let Some(slot) = g.hero_pose(r, u.seat)
@@ -107,9 +116,10 @@ impl View {
         let (lift, before) = g.s.raid_lift(r, u).or_else(|| g.s.servant_lift(r, u)).unwrap_or_default();
         // It sinks into the ground once it lies there.
         let lies = r.legion.kin(u.k).map_or(2., |k| (k.clips[4] + 0.2).max(2.));
-        let y = base + perch + lift - rise - ((u.age as f32 * DT - lies).max(0.) * 0.8);
+        let sinks = if mourned.is_some() { 0. } else { (u.age as f32 * DT - lies).max(0.) * 0.8 };
+        let y = base + perch + lift - rise - sinks;
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
-        let status = u.status(&g.s) as u8;
+        let (hit, status) = if ash > 0. { (ash.min(0.99), ASH) } else { (hit, u.status(&g.s) as u8) };
         row.extend_from_slice(&[
             c * sc,
             // Its turn since the last step, too small to bend it. The shader takes this back too.
@@ -190,7 +200,9 @@ impl View {
             let x = src.0 + (m.dst.0 - src.0) * f;
             let z = src.1 + (m.dst.1 - src.1) * f;
             let before = f - (1. / span).min(f);
-            if !g.s.visible(P(x, z)) {
+            // A bullet is drawn by its ray.
+            let bullet = m.kind == Projectile::Snipe || m.kind == Projectile::Unit(UnitKind::GUNNER);
+            if bullet || !g.s.visible(P(x, z)) {
                 continue;
             }
             let lift = m.arc;

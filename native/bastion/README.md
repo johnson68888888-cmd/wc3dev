@@ -35,7 +35,9 @@ Wolf, bear, boar and yak read their textures from the packed models (tools/atlas
 unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/colony.mjs [B01 …]
 writes the camp model table to colony.json. The director's sites and army use the separate director.json.
 The matching mesh prefixes prevent the two bakes from replacing one another. tools/barracks.mjs [U01 …]
-bakes only its bodies. tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
+bakes only its bodies. tools/gait.mjs measures how far the feet of every baked body reach and, with `write`, puts
+that stride into the unit rows: run it from native/bastion after any bake or tool that rewrites them.
+tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
 coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
 desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras
 (`only=mass,five,moves,pace,country,loot,ring,lake,snow`, or `only=fire,day|night|crowd|shots|mass` for all that burns).

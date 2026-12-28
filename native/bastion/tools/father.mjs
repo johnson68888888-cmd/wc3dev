@@ -55,7 +55,14 @@ function rewind(damage, heard) {
     curve: Array.from({ length: n + 1 }, (_, i) => round(pose(i / HZ))),
     events: [
       { ...field, time: RETURN.wind, kind: 'wind' },
-      { ...field, time: RETURN.hit, kind: 'rewind', amount: round(damage * RETURN.power), stop: RETURN.stop, most: RETURN.mend },
+      {
+        ...field,
+        time: RETURN.hit,
+        kind: 'rewind',
+        amount: round(damage * RETURN.power),
+        stop: RETURN.stop,
+        most: RETURN.mend,
+      },
     ],
     sound: [
       [RETURN.wind, heard('cast-knell-rise'), true],
@@ -73,10 +80,10 @@ export function kin(stats, clips, heard) {
     order: [...VERSES.map((v) => v.skill.key), CANTICLE.bolt, LAMENTS.length],
     moves: [
       ...LAMENTS.map((m) => ({
-      ...{ name: m.name, look: LOOKS[m.key], clip: m.key, seconds: m.seconds, cd: 0 },
-      ...{ troops: m.key > 0, pick: false, follows: true, lift: [], beat: [], curve: curve(m) },
-      events: events(m, stats.dmg).map((e) => ({ fix: false, fire: false, single: false, ...e })),
-      sound: SOUNDS[m.key](round(m.seconds * FATHER.contact)).map(([t, clip, there]) => [t, heard(clip), there]),
+        ...{ name: m.name, look: LOOKS[m.key], clip: m.key, seconds: m.seconds, cd: 0 },
+        ...{ troops: m.key > 0, pick: false, follows: true, lift: [], beat: [], curve: curve(m) },
+        events: events(m, stats.dmg).map((e) => ({ fix: false, fire: false, single: false, ...e })),
+        sound: SOUNDS[m.key](round(m.seconds * FATHER.contact)).map(([t, clip, there]) => [t, heard(clip), there]),
       })),
       rewind(stats.dmg, heard),
     ],

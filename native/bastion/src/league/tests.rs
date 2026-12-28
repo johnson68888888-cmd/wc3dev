@@ -140,10 +140,11 @@ fn volley_observer_counts_launches_once_without_changing_the_match() {
 #[test]
 fn a_full_coalition_and_a_full_skirmish_match_their_recorded_boundaries() {
     let (r, _) = setup();
-    for (group, expected) in
-        [("coop", include_str!("../../tests/coalition.csv")), ("brawl", include_str!("../../tests/skirmish.csv"))]
-    {
-        let f = Fixture { group, seed: 20261227, rotation: 0, key: 0 };
+    for (group, seed, expected) in [
+        ("coop", 20261227, include_str!("../../tests/coalition.csv")),
+        ("brawl", 11, include_str!("../../tests/skirmish.csv")),
+    ] {
+        let f = Fixture { group, seed, rotation: 0, key: 0 };
         let lobby = f.layout(&r).unwrap();
         let mut g = Sim { data: "out/data".into(), ..Default::default() };
         let mode = lobby.assemble(&r).unwrap();

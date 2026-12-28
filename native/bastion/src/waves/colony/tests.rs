@@ -161,13 +161,13 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.legion.kin.retain(|kin| kin.also.is_empty());
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0x6a590a0f46ecd5fb, 0xbb715ffa2327bd92, 0x776ca06b4a557b9c, 0xe2da87a6908f8d31]
+        [0x6a590a0f46ecd5fb, 0xbb715ffa2327bd92, 0x776ca06b4a557b9c, 0x6587dfd937398386]
     );
     let colony_mode = r.preset.horde;
     r.preset.horde = Horde::Off;
     for (scene, want) in [
         (Scene::Campaign, [0x1f716d5566e74ca7, 0xf3c57c71a030b154, 0x110e996b26753277, 0x29f03052c5aea755]),
-        (Scene::Plains, [0x13afdcec024de395, 0xde02db8b34870bbf, 0xe815cd7f1a612b12, 0x1aabcacc15282da5]),
+        (Scene::Plains, [0x13afdcec024de395, 0xde02db8b34870bbf, 0xe815cd7f1a612b12, 0x38fee0ae3ab5b40]),
     ] {
         let got = scene.trace(&r);
         println!("Fixed {scene:?} {got:x?}");
@@ -180,7 +180,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.preset.horde = colony_mode;
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0x169b1b440c3c3aaf, 0x253eeb47f094f4ce, 0xb8f048678306b8e8, 0xba5c5f653b16e675]
+        [0x169b1b440c3c3aaf, 0x253eeb47f094f4ce, 0xb8f048678306b8e8, 0xd5103e4a8197eb22]
     );
     r.preset.horde = Horde::Off;
     assert_eq!(
@@ -189,7 +189,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     );
     assert_eq!(
         Scene::Plains.trace(&r),
-        [0xfe1bba2413232769, 0x442e75825743a70b, 0x9cb475ac277ce22e, 0x86ded3ad6957f539]
+        [0xfe1bba2413232769, 0x442e75825743a70b, 0x9cb475ac277ce22e, 0x1c58e00b9ba30764]
     );
 }
 

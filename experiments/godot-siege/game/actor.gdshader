@@ -147,6 +147,16 @@ vec3 embossed(vec3 n,vec3 at,vec2 uv,vec3 bump){
  return normalize(side*bump.x+across*bump.y+n*bump.z);
 }
 void fragment(){
+ // Seven: it goes to ash from the crown down, as far as `hit` says.
+ bool ash=status>6.5;
+ float coal=0.;
+ if(ash){
+  float n=speck(local*vec3(6.,8.,6.))*.5+speck(local*vec3(21.,25.,21.))*.3+speck(local*vec3(57.,61.,57.))*.2;
+  float over=mix(2.,-.42,hit)-local.y+(n-.5)*.7;
+  if(over<0.)discard;
+  coal=1.-smoothstep(0.,.1,over);
+  coal+=.3*(1.-smoothstep(.05,.5,over));
+ }
  vec3 own=texture(paint,UV).rgb;
  float stone=0.;
  if(shine_light.x>0.){
@@ -159,7 +169,10 @@ void fragment(){
  ROUGHNESS=.69;
  METALLIC=.13;
  EMISSION=p*(single?.12:0.);
- if(hit>0.){
+ if(ash){
+  ALBEDO=mix(p,vec3(.03,.027,.026),min(1.,coal*1.4));
+  EMISSION+=vec3(1.5,.24,.03)*coal*coal*smoothstep(.5,.75,speck(local*vec3(71.,63.,71.)));
+ }else if(hit>0.){
   // A blow runs along the edges of the body. It never paints the whole of it.
   float bend=1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
   EMISSION+=vec3(.8,.15,.05)*hit*(bend*bend*bend*bend*.55+.004);
@@ -187,7 +200,7 @@ void fragment(){
   ALBEDO*=1.-.12*awake.x;
   ALBEDO=mix(ALBEDO,(.35*ALBEDO+.65*dot(ALBEDO,vec3(.34,.42,.24)))*risen_dye.rgb,risen_dye.a*awake.x);
  }
- if(status>.5){
+ if(status>.5&&!ash){
   float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.);
   if(status<2.5){
    ALBEDO=mix(p,p*.62+vec3(.04,.19,.31),status*.38);

@@ -24,7 +24,7 @@ func lands(k:int)->bool:
 
 func strike(k:int)->int:
  var last:int=game.world.current.step
- for i in 900:
+ for i in 2400:
   await get_tree().process_frame
   var now:int=game.world.current.step
   if now!=last and lands(k):return now
@@ -43,7 +43,7 @@ func frame_of(zoom:float)->Image:
 func run(host,path:String)->void:
  game=host
  folder=path
- while game.lab==null or game.mode!="battle":await get_tree().process_frame
+ while game.lab==null or game.lab.priming or game.mode!="battle":await get_tree().process_frame
  var lab=game.lab
  var at:=Array(value("at","-0.4,-0.2,-0.05,0.05,0.2,0.4")).map(func(v):return float(v))
  if value("at","").is_empty():at=[-.4,-.2,-.05,.05,.2,.4]
@@ -57,6 +57,8 @@ func run(host,path:String)->void:
   lab.choose(p,int(way[1]),int(way[2]))
   await settled()
   lab.act("do:attack")
+  lab.looped=true
+  lab.stage(true)
   await settled()
   lab.look()
   if close>1.:
