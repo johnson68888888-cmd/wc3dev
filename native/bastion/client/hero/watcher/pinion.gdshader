@@ -1,57 +1,77 @@
-// Wings of light, sixty flight feathers in one draw, and the loose ones that float down afterwards.
-// The shoulder lifts first and the outermost feathers lag behind. fx: age, opening, seed, strength.
+// Two wings of light. The feathers overlap as they do on a bird: coverts lie over secondaries, those over primaries,
+// and each hides what is under it, so the light never piles up where they cross.
+// UV: across, along the feather. UV2: place along the arm, row. VERTEX.x: side, y: number, z: depth in the stack.
+// fx: age from the release, erosion, seed, strength.
 shader_type spatial;
-render_mode unshaded,blend_premul_alpha,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode unshaded,blend_premul_alpha,cull_disabled,depth_draw_always,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
 varying vec2 uv;
-varying flat float power;
-varying flat float shade;
-varying flat vec3 dye;
-mat3 turn_z(float a){float s=sin(a),c=cos(a);return mat3(vec3(c,s,0.),vec3(-s,c,0.),vec3(0.,0.,1.));}
-mat3 turn_y(float a){float s=sin(a),c=cos(a);return mat3(vec3(c,0.,-s),vec3(0.,1.,0.),vec3(s,0.,c));}
-mat3 turn_x(float a){float s=sin(a),c=cos(a);return mat3(vec3(1.,0.,0.),vec3(0.,c,s),vec3(0.,-s,c));}
+varying flat vec4 fx;
+varying flat vec3 mark;
+vec2 ray(float a){return vec2(cos(a),sin(a));}
+// 0 with the wings lifted, 1 at the bottom of the stroke. The hand comes after the arm.
+float stroke(float t,float late){return smoothstep(0.,1.,unit((t+.13-late*.07)/.3));}
 void vertex(){
- vec4 fx=INSTANCE_CUSTOM;
- int j=int(VERTEX.z+.5);
- float x=UV.y*2.-1.;
- float v=UV.x;
+ fx=INSTANCE_CUSTOM;
+ float side=VERTEX.x;
+ float id=VERTEX.y;
+ float u=UV2.x;
+ float row=UV2.y;
+ float a=random2(vec2(id,3.7));
  float t=fx.x;
+ float open=smoothstep(-.32,-.12,t);
+ float w1=stroke(t,0.);
+ float w2=stroke(t,.6);
+ float w3=stroke(t,1.3);
+ float arm=mix(1.12,.12,w1);
+ float fore=mix(1.42,.3,w2)+.5*(1.-open);
+ float hand=mix(1.05,-.18,w3)-1.1*(1.-open);
+ vec2 elbow=ray(arm)*.5;
+ vec2 wrist=elbow+ray(fore)*.68;
+ vec2 root=u<.26?ray(arm)*.5*u/.26:(u<.62?mix(elbow,wrist,(u-.26)/.36):wrist+ray(hand)*.62*(u-.62)/.38);
+ float bone=mix(mix(arm,fore,smoothstep(.1,.42,u)),hand,smoothstep(.5,.8,u));
+ // Inner feathers hang across the arm, the outermost runs on in its line.
+ float dir=bone-mix(1.75,.1,pow(u,1.5))*mix(.45,1.,open)+(a-.5)*.05;
+ float long=mix(.82,1.62,smoothstep(.3,.86,u))*(1.-.2*smoothstep(.88,1.,u));
+ float wide=mix(.125,.105,u);
+ if(row>.5){long*=row<1.5?.47:(row<2.5?.27:.15);wide*=row<1.5?.86:(row<2.5?.74:.62);}
+ long*=.94+.12*a;
+ float v=UV.y;
+ float x=UV.x*2.-1.;
+ // Air pushes the tips back while the wing comes down.
+ float press=(w3-stroke(t-.05,1.3))*(.55+.6*u)+.1;
+ vec2 d=ray(dir);
+ vec2 e=vec2(-d.y,d.x);
+ vec2 p=root+d*long*v+e*(long*v*v*press+x*wide);
+ float swing=sin(w2*PI)*.55+.16;
+ vec3 at=vec3(p.x+.1,p.y,VERTEX.z*.0011-.05*u);
+ at.z+=p.x*mix(-.3,swing,.6)-.1*x*x*wide-.12*v*v*long*(row<.5?1.:.3);
+ at.x*=side;
+ VERTEX=at;
  uv=vec2(x,v);
- dye=COLOR.rgb;
- float side=j<30?-1.:1.;
- int i=j%30;
- bool outer=i<16;
- float u=outer?float(i)/15.:float(i-16)/13.;
- float open=unit(fx.y*1.25-.25*u);
- open=1.-pow(1.-open,3.);
- float beat=cos(2.4*t);
- float d=side*(outer?.5+u*2.9:.1+u*2.4)*mix(.18,1.,open);
- float h=.27+u*u*1.5+.27*sin(u*3.6)+beat*u*.35*open;
- float tall=(outer?2.2:1.25)*(1.+.76*u)*(.4+.6*open);
- float wide=outer?.4:.33;
- float tilt=side*mix(2.9,2.63-1.96*u+.2*sin(u*3.3+t*3.)-.22*beat,open);
- // Camber across the vane and a bend along the shaft keep it from being a flat card.
- vec3 p=vec3(x*wide,v*tall,-.13*x*x*wide-.3*v*v*wide*2.);
- p=turn_z(-tilt)*turn_x(.24*u)*turn_y(.4*cos(3.*u+1.3*t)*side)*p;
- p+=vec3(d,h,(outer?-.43:.13)-u*.66);
- VERTEX=p;
- power=fx.w*smoothstep(0.,.25,fx.y-.12*u);
- shade=outer?.8+.35*u:1.;
+ mark=vec3(id,row,u);
 }
 void fragment(){
- float x=abs(uv.x);
  float v=uv.y;
- float vane=pow(max(sin(v*PI),0.),.55)*(1.-.32*v);
- float n=cloud(vec2(uv.x*2.3+shade*31.,v*7.));
- // Barbs part here and there along the edge.
- float split=smoothstep(.62,.72,cloud(vec2((v-x*.23)*46.,shade*57.)))*smoothstep(.35,.9,x);
- float fit=x/max(vane,.001);
- float mask=(1.-smoothstep(.9,1.,fit))*(1.-split*.85)*smoothstep(.01,.07,v)*(1.-smoothstep(.96,1.,v));
- float barbs=.5+.5*sin((v-x*.23)*170.);
- float shaft=exp(-square(x*26.));
- float edge=exp(-square((fit-.9)*11.));
- float glow=.1+.13*barbs+.42*edge+.2*v*v+.3*n*n;
- vec3 light=mix(dye*vec3(1.1,1.05,.95),dye*vec3(1.05,.72,.34),v*.85+.3*x)*glow+vec3(2.2,1.7,.95)*shaft*(1.-.6*v);
- ALBEDO=light*mask*power*shade;
- ALPHA=mask*power*.2;
+ float slant=v-abs(uv.x)*.17;
+ // One vane is narrow and cuts the air, the other is broad. Barbs part here and there down to the shaft.
+ float torn=smoothstep(.6,.72,cloud(vec2(slant*44.,mark.x*7.3)))*smoothstep(.15,.6,v);
+ float body=smoothstep(-.02,.13,v)*sqrt(max(0.,1.-pow(v,5.)));
+ float edge=body*(uv.x>0.?.5:1.)*(1.-.4*torn)+.05*(cloud(vec2(slant*120.,mark.x))-.5);
+ float fit=abs(uv.x)/max(edge,.001);
+ float vane=1.-smoothstep(.72,1.,fit);
+ float n=cloud(vec2(uv.x*1.7+mark.x*5.1,v*9.*(1.3-mark.y*.2)));
+ // Tips go first and turn to motes, the coverts last.
+ float worn=fx.y*1.7-.65*(1.-v)-.12*mark.y;
+ float held=smoothstep(worn-.12,worn+.12,n*.7+.3*cloud(uv*vec2(5.,23.)+mark.x));
+ float mask=vane*held*(1.-.55*smoothstep(.55,1.,v)*(1.-smoothstep(.5,1.5,mark.y)));
+ if(mask<.1)discard;
+ float barbs=.9+.1*sin(slant*210.);
+ float quill=exp(-square(uv.x*17.))*(1.-v);
+ // The lower neighbour lies in the shade of the feather above.
+ float shade=mix(.42,1.,smoothstep(-1.,.35,uv.x/max(body,.01)))*(.68+.32*v);
+ vec3 light=mix(vec3(.92,.84,.7),vec3(.95,.74,.47),smoothstep(.2,1.,v))*shade*barbs+vec3(.4,.35,.26)*quill;
+ float k=mask*fx.w;
+ ALBEDO=light*COLOR.rgb*k*.5;
+ ALPHA=k*.34;
 }
