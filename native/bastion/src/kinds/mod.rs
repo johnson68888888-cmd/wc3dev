@@ -3,6 +3,7 @@
 mod codec;
 pub mod fixed;
 mod impact;
+pub mod roster;
 mod status;
 pub use codec::{Keys, Source};
 mod table;

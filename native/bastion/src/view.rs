@@ -3,7 +3,7 @@ mod blend;
 mod console;
 mod flags;
 pub(crate) mod release;
-use crate::deeds::show::horde::passing;
+use crate::deeds::{place, show::horde::passing};
 use crate::math;
 use crate::{game::Sim, model::*};
 use serde_json::{Value, json};
@@ -40,9 +40,10 @@ impl View {
         let tick = g.s.step;
         let pos = u.pos;
         let visible = g.s.player_visible(u);
-        let base = g.height(pos) + g.support(r, u);
+        let ground = g.height(pos);
+        let base = ground + g.support(r, u);
         if u.alive() && perch == 0. {
-            self.survey.actors.push(g.capsule(r, u, base, visible))
+            self.survey.actors.push(g.capsule(r, u, ground, visible))
         }
         if !visible {
             return;
@@ -144,17 +145,24 @@ impl View {
         // The shows of the houses draw with matrices of their own and know no fades.
         let mut plain: [f32; 16] = row[row.len() - 16..].try_into().unwrap();
         (plain[1], plain[6]) = (0., 0.);
-        if let Some(b) = self.scene.stage.stances.iter_mut().find(|b| b.id == u.id) {
-            b.row = plain
+        if r.sky.machine(u.k).is_some()
+            && let Some(i) = place(&self.scene.stage.stances, u.id, |b| b.id)
+        {
+            self.scene.stage.stances[i].row = plain
         }
-        if let Some(b) = self.scene.court.stances.iter_mut().find(|b| b.id == u.id) {
+        if r.arcane.mage(u.k).is_some()
+            && let Some(i) = place(&self.scene.court.stances, u.id, |b| b.id)
+        {
+            let b = &mut self.scene.court.stances[i];
             b.row = plain;
             if b.apart() {
                 row.truncate(row.len() - 16)
             }
         }
-        if let Some(b) = self.scene.camp.stances.iter_mut().find(|b| b.id == u.id) {
-            b.row = plain
+        if r.legion.kin(u.k).is_some()
+            && let Some(i) = place(&self.scene.camp.stances, u.id, |b| b.id)
+        {
+            self.scene.camp.stances[i].row = plain
         }
         if !u.alive() {
             return;

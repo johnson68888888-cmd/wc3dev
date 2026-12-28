@@ -36,7 +36,8 @@ pub struct Capsule {
     pub lift: f32,
 }
 impl Sim {
-    pub fn capsule(&self, r: &Rules, u: &Body, base: f32, visible: bool) -> Capsule {
+    pub fn capsule(&self, r: &Rules, u: &Body, ground: f32, visible: bool) -> Capsule {
+        let base = ground + self.support(r, u);
         Capsule {
             id: u.id,
             k: u.k,
@@ -61,7 +62,7 @@ impl Sim {
             auto: false,
             friend: self.s.friendly(u.seat),
             ring: self.ring(r, u),
-            lift: base - self.height(u.pos),
+            lift: base - ground,
         }
     }
     /// A ring sits close round the feet, whatever size the fighter has grown to.

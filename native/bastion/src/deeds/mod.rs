@@ -129,6 +129,11 @@ pub struct Dome {
     pub age: f32,
     pub dents: Vec<(f32, f32)>,
 }
+/// The row of `id` in a list with one row for each body. Such lists follow the order of arrival, which the ids rise
+/// with, so halving finds nearly every row. The few out of order are looked for one by one.
+pub fn place<T>(rows: &[T], id: u32, key: impl Fn(&T) -> u32) -> Option<usize> {
+    rows.binary_search_by_key(&id, &key).ok().or_else(|| rows.iter().position(|row| key(row) == id))
+}
 #[derive(Clone, Copy)]
 struct Foe {
     i: usize,
@@ -245,7 +250,8 @@ impl State {
         out.splashes.extend(self.house.splashes.iter().filter(|c| lit(c.p)));
         out.marks.clear();
         out.wet.clear();
-        for u in self.units.iter().filter(|u| u.alive() && lit(u.pos)) {
+        let marked = if self.house.marks.is_empty() { &[][..] } else { &self.units[..] };
+        for u in marked.iter().filter(|u| u.alive() && lit(u.pos)) {
             if let Some(m) = self.house.marks.get(&u.id) {
                 out.marks.push((u.pos, u.prev, r.units[u.k].body, r.units[u.k].height * 0.5, m.0))
             }

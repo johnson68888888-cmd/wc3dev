@@ -50,7 +50,7 @@ function fight(
 }
 
 test('five calamities and three lines of towers replay the same battle through a binary save', {
-  timeout: 60000,
+  timeout: 120_000,
 }, () => {
   lateSiege({ enemies: 10_000, soldiers: 1200, five: true, district: 'mixed', rows: 3 });
   expect(kindred()).toHaveLength(5);

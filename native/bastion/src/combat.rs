@@ -4,6 +4,8 @@ use crate::space::reach::gap;
 use crate::strike::Aim;
 use crate::targeting::Target;
 use crate::{game::Sim, hero::Stats, model::*};
+/// With fewer bodies the bounds of the cells cost more than they save.
+const CROWD: usize = 1000;
 #[derive(Clone, Copy)]
 pub struct Launch {
     pub p: P,
@@ -155,6 +157,10 @@ impl Sim {
     }
     pub fn weapons(&mut self, r: &Rules) {
         self.s.tactics.expire(self.s.step);
+        // Nobody changes his place before the march, so the bounds hold for every shot of this phase.
+        if self.s.units.len() >= CROWD {
+            self.near.mark_bounds(r, &self.s.units, self.s.step);
+        }
         let before = self.s.acting;
         for i in 0..self.s.sites.len() {
             self.s.acting = self.s.sites[i].seat;
@@ -211,7 +217,9 @@ impl Sim {
             } else {
                 self.s.units[i].cool = self.s.step + 3
             }
+            self.near.update_mark(i, &self.s.units[i], self.s.step);
         }
+        self.near.clear_bounds();
         self.s.acting = before;
     }
     // One patient per cast. World order breaks ties even when the cell is visited in reverse.

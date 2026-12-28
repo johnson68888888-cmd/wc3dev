@@ -112,6 +112,11 @@ pub struct Attendant {
     pub prev: P,
     pub fell: f32,
 }
+impl crate::kinds::roster::Plays for Servitor {
+    fn kinds(&self) -> impl Iterator<Item = UnitKind> {
+        std::iter::once(self.unit)
+    }
+}
 impl Servitor {
     fn act(&self, of: Task) -> Option<&Act> {
         match of {
@@ -126,7 +131,7 @@ impl Servitor {
 }
 impl Book {
     pub fn servitor(&self, k: UnitKind) -> Option<(usize, &Servitor)> {
-        self.servants.iter().enumerate().find(|(_, s)| s.unit == k)
+        self.servants.place(k).map(|i| (i, &self.servants[i]))
     }
 }
 impl Servant {

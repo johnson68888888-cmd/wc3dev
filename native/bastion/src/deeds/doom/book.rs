@@ -105,5 +105,5 @@ pub struct Book {
     /// How many times further than their size the slighter forms reach.
     pub wide: f32,
     /// Those who serve the widow, in the order of their coffins.
-    pub servants: Vec<super::retinue::Servitor>,
+    pub servants: crate::kinds::roster::Roster<super::retinue::Servitor>,
 }
