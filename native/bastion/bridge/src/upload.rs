@@ -63,14 +63,14 @@ impl Uploads {
         let every = out.len().div_ceil(most).max(1);
         out.iter().step_by(every).flatten().copied().collect()
     }
-    /// The nearest fighter of each kind that starts a stride, a blow, a wound or a fall in this step: `[kind, act, x, y, z]` rows.
+    /// The nearest fighter of each kind that starts a stride, lands a blow, is wounded or falls in this step: `[kind, act, x, y, z]` rows.
     pub fn heard<'a>(batches: impl Iterator<Item = &'a [f32]>, focus: Vector2, reach: f32) -> PackedFloat32Array {
         let mut out = vec![];
         for (k, source) in batches.enumerate() {
             let mut best = [(reach * reach, None); 4];
             for row in source.as_chunks::<16>().0 {
                 let act = match row[12] {
-                    v if (20. ..22.).contains(&v) => 1,
+                    _ if bastion_core::lands(row[6]) => 1,
                     v if (40. ..41.5).contains(&v) => 3,
                     _ if row[15] % 2. > 0.7 => 2,
                     v if (0. ..1.5).contains(&v) || (9.5..11.).contains(&v) => 0,

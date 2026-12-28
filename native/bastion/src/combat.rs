@@ -1,5 +1,6 @@
 //! Melee windups and delayed area impacts use stable ids even when casualties remove packed rows.
 use crate::math;
+use crate::strike::Aim;
 use crate::targeting::Target;
 use crate::{game::Sim, hero::Stats, model::*};
 #[derive(Clone, Copy)]
@@ -184,6 +185,7 @@ impl Sim {
             {
                 self.heal(r, u.pos)
             }
+            self.s.units[i].aim = self.poise(r, &u, u.id, u.pos, stats.range);
             if u.goal.is_some() || u.cool > self.s.step {
                 continue;
             }
@@ -194,9 +196,12 @@ impl Sim {
                 self.acquire(r, u.id, u.pos, stats.range, d)
             };
             if let Some(j) = target {
-                self.s.units[i].yaw = u.pos.aim(j.contact(&self.s, r, u.pos));
-                self.s.units[i].swing = self.s.step;
-                self.s.units[i].cool = self.s.step + ticks(stats.rate);
+                let (id, yaw) = (j.id(&self.s), u.pos.aim(j.contact(&self.s, r, u.pos)));
+                let me = &mut self.s.units[i];
+                me.yaw = yaw;
+                me.swing = self.s.step;
+                me.cool = self.s.step + ticks(stats.rate);
+                me.aim = Aim::at(id, me.cool, yaw);
                 self.fire(r, d, j, Launch::soldier(u, stats, d));
                 self.aura_heal(r, i);
             } else {
