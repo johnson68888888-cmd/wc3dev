@@ -32,7 +32,7 @@ func run(host,path:String)->void:
   lab.bare=true
   lab.queue_redraw()
  else:await check_clock(lab,panel)
- for i in Book.ROWS.size():
+ for i in (0 if args.has("auras") else Book.ROWS.size()):
   if i:
    lab.choose(page,0,i)
    await settled()
@@ -43,6 +43,7 @@ func run(host,path:String)->void:
    check_book(panel,key,row)
    await check_views(panel,key,row)
  if output:output.close()
+ if not movie:await preload("res://lab/aura_checks.gd").run(self,lab,panel)
  lab.choose(0)
  await settled()
  verify(not panel.visible and not panel.player.playing and not panel.stage.visible,"active after exit")
@@ -87,7 +88,7 @@ func capture(view,key:String,row:Dictionary)->void:
 
 func inspect(lab,view)->void:
  var args:=OS.get_cmdline_user_args()
- var names:=Book.ROWS.keys()
+ var names:=(Book.AURAS if args.has("auras") else Book.ROWS).keys()
  var times:=[]
  for a in args:
   if a.begins_with("only="):names=Array(a.substr(5).split(","))
@@ -96,12 +97,15 @@ func inspect(lab,view)->void:
  lab.queue_redraw()
  for key in names:
   if view.key!=key:
-   lab.choose(lab.book.size()-1,0,Book.ROWS.keys().find(key))
+   var aura:bool=key in Book.AURAS
+   var tab:=Book.opening(lab.book[-1].groups,["auras"]) if aura else 0
+   lab.choose(lab.book.size()-1,tab,(Book.AURAS if aura else Book.ROWS).keys().find(key))
    await settled()
   if args.has("day") and lab.night:
    lab.act("night")
    await settled()
   if args.has("quiet"):view.lens.reduced=true
+  if args.has("still") and not view.player.still:lab.act("stay")
   if args.has("back"):view.lens.orbit.x=PI
   if args.has("tint"):view.hue=Color(.26,1.58,.89)
   if args.has("solo"):view.bank.hide()

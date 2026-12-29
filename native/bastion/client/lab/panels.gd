@@ -98,7 +98,8 @@ func list_items(area:Rect2)->void:
   var x:=b.position.x+10.
   if d.has("effect"):
    tx("%02d"%(i+1),x,b.get_center().y,12,GOLD if i==item else FAINT)
-   rtx("%.2f 秒"%d.duration,b.end.x-9.,b.get_center().y,12,INK if i==item else FAINT)
+   var length:="常驻" if skills and skills.player.still else "%.2f 秒"%d.duration
+   rtx(length,b.end.x-9.,b.get_center().y,12,INK if i==item else FAINT)
    x+=27.
   var k:int=index_of.get(d.get("unit",d.get("badge","")),-1)
   var s:int=site_of.get(d.get("site",""),-1)

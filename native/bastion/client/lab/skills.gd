@@ -70,7 +70,8 @@ func extend_clip(id:String,extra:String)->Image:
  var spec:Dictionary=world.meshes[id]
  var bytes:=FileAccess.get_file_as_bytes(world.folder+id+".vat")
  bytes.append_array(FileAccess.get_file_as_bytes(world.folder+extra+".vat"))
- var rows:=int((spec.poses+moves.settle.frames)*spec.rows)
+ preload("res://lab/aura_preview.gd").transition(bytes,spec)
+ var rows:=int((spec.poses+moves.settle.frames+2)*spec.rows)
  return Image.create_from_data(int(spec.width),rows,false,Image.FORMAT_RGBAH,bytes)
 
 # Pay the first material and vertex-format cost behind the loading screen, in both render passes.
@@ -122,13 +123,13 @@ func select(id:String,night:bool)->void:
  var custom:=key in ["tide","dash","ink"] or key in roles.Motion.SET or key in Score.KEYS
  var atlas:=special if custom else clips
  for parts in actor:parts[0].material_override.set_shader_parameter("poses",atlas)
- row=Book.ROWS[key]
+ row=Book.preview(key)
  origin=bank.on_ground(Vector3.LEFT*row.range*.5)
  goal=bank.on_ground(Vector3.RIGHT*row.range*.5)
  roles.select_cast(self)
  fixed=-1.
  last_time=-1.
- draw_at(0.)
+ draw_at(player.seconds)
 
 func look()->void:
  lens.reset()
@@ -211,10 +212,10 @@ func socket(t:float,tip:=false)->Vector3:
 func draw_at(seconds:float)->void:
  last_time=seconds
  var t:float=seconds-row.hit
- if studio:lens.track(key,origin,goal,t,stage)
+ if studio:lens.track(key,origin,goal,t,stage,player.still)
  last_view=world.cam.transform
  bank.begin()
- if key in Score.KEYS or key in roles.Motion.SET:
+ if key in Score.KEYS or key in roles.Motion.SET or key in Book.AURAS:
   if key in Score.KEYS:roles.ensemble.draw_at(self,t,seconds)
   else:roles.draw_at(self,t,seconds)
   bank.finish()

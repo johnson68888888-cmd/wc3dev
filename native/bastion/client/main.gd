@@ -174,7 +174,8 @@ func open_lab()->void:
  lab.night=showcase
  if showcase:
   lab.priming=false
-  lab.choose(lab.book.size()-1)
+  var tab:=preload("res://skills/book.gd").opening(lab.book[-1].groups,OS.get_cmdline_user_args())
+  lab.choose(lab.book.size()-1,tab)
  else:lab.prime()
 
 func _process(delta:float)->void:

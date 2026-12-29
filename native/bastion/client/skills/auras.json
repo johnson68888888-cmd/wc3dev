@@ -1,0 +1,75 @@
+{
+  "preview": {
+    "hit": 0.78,
+    "after": [1.5, 4.74, 6.98],
+    "life": 9.45,
+    "range": 8.2,
+    "zoom": 20.8
+  },
+  "fields": {
+    "sunward": {
+      "name": "圣盾辉光",
+      "note": "琥珀光盾在身侧交错巡行，金色光束从盾纹间落下",
+      "radius": 1.94,
+      "light": "#ffba50",
+      "tone": "#524339",
+      "period": 2.3
+    },
+    "verdure": {
+      "name": "春华复苏",
+      "note": "嫩叶沿足迹舒展，花心泛起微光，花粉乘着暖流升起",
+      "radius": 2.07,
+      "light": "#70ff9f",
+      "tone": "#163e37",
+      "period": 2.15
+    },
+    "hoarfrost": {
+      "name": "霜晶寒域",
+      "note": "霜花在脚下分叉，冰晶成簇刺出，身后的白霜逐渐消融",
+      "radius": 2.16,
+      "light": "#76e1ff",
+      "tone": "#385474",
+      "period": 2.5
+    },
+    "cinder": {
+      "name": "熔火烙印",
+      "note": "焦土裂开，火苗沿岩缝翻卷，余烬在身后冷却",
+      "radius": 1.92,
+      "light": "#ff6524",
+      "tone": "#572a28",
+      "period": 1.68
+    },
+    "dynamo": {
+      "name": "雷霆共鸣",
+      "note": "三枚雷核轮流放电，分岔的电弧扫过地面",
+      "radius": 1.96,
+      "light": "#7577ff",
+      "tone": "#292e59",
+      "period": 1.32
+    },
+    "tailwind": {
+      "name": "逐风飞羽",
+      "note": "低空涡流卷起银羽，细长的风痕沿羽尖散开",
+      "radius": 2.12,
+      "light": "#84f3dd",
+      "tone": "#1a4550",
+      "period": 1.94
+    },
+    "sanguine": {
+      "name": "鲜血虹吸",
+      "note": "血珠从暗红水洼中升起，随心跳汇成回流的血线",
+      "radius": 2.14,
+      "light": "#ff233c",
+      "tone": "#491928",
+      "period": 1.17
+    },
+    "haunting": {
+      "name": "幽魂夜巡",
+      "note": "游魂从暗影里探身，绕行时拖出紫雾，逐渐消散",
+      "radius": 2.08,
+      "light": "#b780ff",
+      "tone": "#392457",
+      "period": 2.58
+    }
+  }
+}

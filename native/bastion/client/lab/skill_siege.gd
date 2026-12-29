@@ -9,15 +9,16 @@ func run(host,path:String)->void:
  if not await prepare_mass(host,path,false):
   host.shutdown(1)
   return
+ levels=Fields.ROTATE if auras else LEVELS
  game.world.stand(where,32.,.19,-.074)
  game.world.zoom=32.
  game.world.camera_update()
  for a in OS.get_cmdline_user_args():
-  if a.begins_with("turn="):turn=posmod(int(a.substr(5)),LEVELS.size())
+  if a.begins_with("turn="):turn=posmod(int(a.substr(5)),levels.size())
  print("MOVING ",turn," step ",game.s.step," army ",game.s.allies," foes ",game.s.foes," zoom ",game.world.zoom)
  if game.s.step!=0 or game.s.allies!=4000 or game.s.foes!=10000:failures+=1
  for j in 32:
-  submit(keys.size(),j/32.)
+  submit(levels[-1],j/32.)
   await RenderingServer.frame_post_draw
  sink=FileAccess.open(folder.path_join("live.csv"),FileAccess.WRITE)
  sink.store_line("step,foes,casts,transition,interval_us,prepare_us,main_us,gpu_us,draws,triangles")
@@ -33,11 +34,11 @@ func live()->void:
  var clock:=start
  while game.s.step<320 and clock-start<36000000:
   var step:=int(game.s.step)
-  var count:int=LEVELS[(floori(step/8.)+turn)%LEVELS.size()]
+  var count:int=levels[(floori(step/8.)+turn)%levels.size()]
   var transition:=1 if count!=last_count else 0
   last_count=count
   var before:=Time.get_ticks_usec()
-  submit(count,fposmod(game.shown*.05,1.))
+  submit(count,game.shown*.05 if auras else fposmod(game.shown*.05,1.))
   var prepare_us:=Time.get_ticks_usec()-before
   await RenderingServer.frame_post_draw
   var now:=Time.get_ticks_usec()
@@ -60,7 +61,7 @@ func flush()->void:
  var out:=FileAccess.open(folder.path_join("steps.csv"),FileAccess.WRITE)
  out.store_string(costs)
  out.close()
- submit(keys.size(),.2)
+ submit(levels[-1],.2)
  await get_tree().process_frame
  await shot("load")
  if costs.is_empty() or game.s.step<320 or bank.overflow:failures+=1

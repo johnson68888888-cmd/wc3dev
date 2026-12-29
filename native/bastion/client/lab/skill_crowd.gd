@@ -8,6 +8,9 @@ const PEAK={"pillar":.54,"tide":2.21,"rain":1.05,"storm":1.14,"current":1.04,"da
  "quake":1.075,"gravity":1.74,"aegis":1.34,"bloom":1.88,"sunshot":1.16,"chains":.91,
  "tempest":1.74,"glacier":2.29,"firestorm":1.93,"gate":2.33,"briar":1.91,"rift":1.241,"seraph":1.71,"bloodmoon":1.41}
 const LEVEL=[0,1,6,7,8,13,21]
+const Fields=preload("res://lab/aura_crowd.gd")
+var auras:Fields
+var levels:=LEVEL
 var keys:=PEAK.keys()
 const TIMES=185
 var bank
@@ -33,6 +36,10 @@ func prepare_mass(host,path:String,frozen:bool)->bool:
  bank=Bank.new()
  game.world.add_child(bank)
  bank.prepare(game.world)
+ if OS.get_cmdline_user_args().has("auras"):
+  auras=Fields.new()
+  auras.setup(bank,where)
+  levels=Fields.LOADS
  print("CROWD pixels=",get_viewport().size," cap=",Engine.max_fps," vsync=",DisplayServer.window_get_vsync_mode())
  view=get_viewport().get_viewport_rid()
  RenderingServer.viewport_set_measure_render_time(view,true)
@@ -51,15 +58,15 @@ func run(host,path:String)->void:
   game.refresh(true)
   game.world.animate(0.)
   for i in 13:
-   submit(keys.size(),i*.05)
+   submit(levels[-1],i*.05)
    await RenderingServer.frame_post_draw
-  for count in LEVEL:
+  for count in levels:
    submit(count,.22)
    await get_tree().process_frame
    await shot("z%d-%d"%[zoom,count])
   for turn in 2:
-   for i in LEVEL.size():
-    await measure(zoom,LEVEL[i if turn==0 else -1-i],turn)
+   for i in levels.size():
+    await measure(zoom,levels[i if turn==0 else -1-i],turn)
  bank.begin()
  bank.finish()
  sink.close()
@@ -89,6 +96,9 @@ func stage()->bool:
  return true
 
 func submit(count:int,t:float)->void:
+ if auras:
+  auras.submit(bank,count,t)
+  return
  bank.begin()
  for i in count:
   var id:=3 if count==1 else (7+i if count==6 else i)

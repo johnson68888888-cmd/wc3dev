@@ -7,6 +7,7 @@ const Impact=preload("res://skills/impact.gd")
 const UP=Vector3.UP
 const SIDES=[Vector2(-.41,.48),Vector2(.72,.14),Vector2(.16,-.72)]
 var ensemble:=preload("res://lab/skill_ensemble.gd").new()
+var auras:=preload("res://lab/aura_preview.gd").new()
 var archer:Array[MeshInstance3D]=[]
 var allies:Array[MeshInstance3D]=[]
 var palm:=PackedVector3Array()
@@ -43,6 +44,9 @@ func select_cast(view)->void:
  for target in view.targets:target.scale=Vector3.ONE
  for mesh in archer:mesh.visible=line
  for mesh in allies:mesh.visible=view.key in ["aegis","bloom","seraph"]
+ if view.key in Book.AURAS:
+  auras.select_cast(view)
+  return
  if view.key in ensemble.Score.KEYS:
   ensemble.select_cast(view)
   return
@@ -80,11 +84,15 @@ func prime(b)->void:
  var strikes:=PackedVector3Array([p+UP,p+UP*1.2,p+UP*1.1])
  b.cast("aegis",p,q,.42,1.53,74,Color.WHITE,-1.,Vector3.INF,Vector3.INF,strikes)
  ensemble.prime(b,p,q)
+ auras.prime(b)
  for mesh in archer:mesh.show()
  for mesh in allies:mesh.show()
 
 func draw_at(view,t:float,seconds:float)->void:
  var key:String=view.key
+ if key in Book.AURAS:
+  auras.draw_at(view,seconds)
+  return
  var b=view.bank
  var row:Dictionary=view.row
  var grip:Vector3

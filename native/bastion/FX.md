@@ -22,6 +22,22 @@
 The lab uses one cast clock for the grip, release, witness reactions, sound and image. The gameplay caller
 owns target selection and combat outcomes. No spell is granted by previewing it.
 
+## Sustained auras
+
+| Aura | Material | Source | Ground | Remains |
+|---|---|---|---|---|
+| Sunward | Amber glass and gold | Sunlight condenses into moving shields | Broken rays catch in the grain | Glints fade |
+| Verdure | Sap, petals and pollen | New roots draw moisture | Leaves and flowers open along the path | Flowers fold |
+| Hoarfrost | Ice and snow | A cold draught freezes dew | Branching frost pushes up crystal fans | Ice thaws in place |
+| Cinder | Coals, flame and soot | Heat escapes through the crust | Tongues grow on hot seams | Embers cool to ash |
+| Dynamo | Charged air | Three moving poles exchange branching arcs | Electric tracks split under them | Sparks fall |
+| Tailwind | Air, down and dust | Rising eddies pick up pinions | Gusts scour loose dust | Pale feathers tumble |
+| Sanguine | Blood | A heartbeat draws up dark rivulets | Pools gather into streams | A wet stain dries |
+| Haunting | Violet vapour | Lost souls circle their keeper | Low shadows break into threads | Ghost light disperses |
+
+Light and airborne fields follow the bearer. The soil, plants, ice and fire sample the bearer's recent path
+at fixed game times. A retired source keeps its last marks until the final sample cools.
+
 ## Watcher
 
 - **Material** — A narrow hot shaft, scattered embers, carbon and shafts of dawn light.

@@ -2,6 +2,7 @@
 extends AudioStreamPlayer
 const Book=preload("res://skills/book.gd")
 var tracks:={}
+var beds:={}
 var seconds:=0.
 var clock:=-1.
 var all:=false
@@ -10,28 +11,35 @@ var dragging:=false
 var bar:=Rect2()
 var preview_only:=false
 var quiet:=false
+var still:=false
 
 func prepare(world)->void:
  bus="Effects"
  volume_db=-4.
  preview_only=OS.get_cmdline_user_args().has("qa") and not OS.get_cmdline_user_args().has("listen")
- for key in Book.ROWS:
-  var path:String=world.folder+"skill-"+key+".wav"
-  tracks[key]=AudioStreamWAV.load_from_file(path)
+ for key in Book.ROWS.keys()+Book.AURAS.keys():
+  var path:String=world.folder+"skill-"+key
+  tracks[key]=AudioStreamWAV.load_from_file(path+".wav")
+  if key in Book.AURAS:
+   var loop:=AudioStreamWAV.load_from_file(path+"-idle.wav")
+   loop.loop_end=roundi(loop.get_length()*loop.mix_rate)
+   loop.loop_mode=AudioStreamWAV.LOOP_FORWARD
+   beds[key]=loop
 
 func reset(id:String)->void:
  stop()
- seconds=0.
+ if id not in Book.AURAS:still=false
+ if not still:seconds=0.
  clock=-1.
  dragging=false
  if id.is_empty():
   stream=null
   all=false
- else:stream=tracks[id]
+ else:stream=beds[id] if still else tracks[id]
 
 func jump_to(t:float,view)->void:
  stop()
- seconds=clampf(t,0.,view.row.life)
+ seconds=maxf(t,.0) if still else clampf(t,0.,view.row.life)
  view.fixed=-1.
  view.draw_at(seconds)
 
@@ -47,14 +55,14 @@ func update(view,lab)->void:
   return
  seconds+=advance
  var end:float=view.row.life
- if seconds>=end+.21 and not game.paused:
+ if not still and seconds>=end+.21 and not game.paused:
   if all:
    lab.step_item(1)
    return
   seconds=fposmod(seconds,end+.21)
   stop()
  view.animate(seconds)
- if preview_only or mute or view.world.muted or seconds>=end:
+ if preview_only or mute or view.world.muted or (not still and seconds>=end):
   if playing:stop()
   return
  if game.paused:
@@ -63,8 +71,9 @@ func update(view,lab)->void:
  if stream_paused:stream_paused=false
  var rate:float=game.Hud.SPEEDS[game.speed]
  if pitch_scale!=rate:pitch_scale=rate
- if not playing:play(seconds)
- elif absf(get_playback_position()-seconds)>.092:seek(seconds)
+ var at:=fposmod(seconds-view.row.hit,stream.get_length()) if still else seconds
+ if not playing:play(at)
+ elif absf(get_playback_position()-at)>.092:seek(at)
 
 func drag(lab,x:float)->void:
  if not lab.game.paused:lab.act("pause")
@@ -83,7 +92,19 @@ func action(lab,id:String)->bool:
   "replay":
    jump_to(0.,view)
    if lab.game.paused:lab.act("pause")
-  "auto":all=not all
+  "auto":
+   if still:
+    still=false
+    stream=tracks[view.key]
+    jump_to(.0,view)
+   all=not all
+  "stay":
+   if view.key not in Book.AURAS:return false
+   still=not still
+   stream=beds[view.key] if still else tracks[view.key]
+   all=false
+   dragging=false
+   jump_to(view.row.hit+1. if still else .0,view)
   "mute":
    mute=not mute
    if mute:stop()
@@ -105,15 +126,21 @@ func controls(lab,x:float,y:float,room:float,tools:Array)->void:
  tools.insert(6,["studio","演示镜头 C",view.studio])
  tools.insert(8,["mute","静音 M",mute])
  tools.insert(9,["quiet","减闪 F",quiet])
+ if view.key in Book.AURAS:
+  tools.insert(4,["stay","原地常驻 G",still,false,["原地常驻","固定站位和镜头，持续显示光环。关闭后重播行进演示。"]])
  var top:=y-(25. if lab.chips_wide(tools)>room else 0.)
  lab.row(tools,x,top,room)
  var w:=minf(room,maxf(676.,lab.chips_wide(tools)-4.))
- var panel:=Rect2(x,top-63.,w,55.)
+ var panel:=Rect2(x,top-42. if still else top-63.,w,34. if still else 55.)
  lab.frame(panel)
  var label:="%s　　%s"%[row.name,row.note]
- lab.tx(lab.fit(label,w-229.,14),x+13.,top-46.,14,lab.TITLE)
- var readout:="%.2f / %.2f 秒"%[minf(seconds,row.life),row.life]
- lab.rtx(readout,x+w-12.,top-46.,13,lab.INK)
+ var middle:=panel.position.y+17.
+ lab.tx(lab.fit(label,w-229.,14),x+13.,middle,14,lab.TITLE)
+ var readout:="常驻　%.2f 秒"%seconds if still else "%.2f / %.2f 秒"%[minf(seconds,row.life),row.life]
+ lab.rtx(readout,x+w-12.,middle,13,lab.INK)
+ if still:
+  bar=Rect2()
+  return
  bar=Rect2(x+14.,top-35.,w-28.,20.)
  lab.note("time",bar)
  draw_progress(lab,row)

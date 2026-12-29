@@ -50,6 +50,9 @@ For a new character, check the [skill library](../../native/bastion/client/skill
 the same optional sockets. Use `skills/sequence.gd` for the contact times and paths of multi-target casts.
 Keep damage, healing, displacement and target selection in the simulation. Run `qa <dir> lab skills` to check
 the sockets, contacts, rewind, hero registration and cleanup.
+For a [persistent aura](../../native/bastion/client/skills/auras/README.md), keep a source per bearer and
+submit its position and elapsed game time with `rites.aura`. Preserve the last marks as the effect cools.
+Use `qa <dir> lab skills auras` for the hold control, moving trail, rewinds and retirement.
 
 - Left list: page, group, unit. Bottom bar: one move at a time (1-9), or a fight (D) with any foe, 1v1 up to 10v40,
   starting gap, endless life and hero casts. V shows reach, R replays, Space pauses, H hides the panels.

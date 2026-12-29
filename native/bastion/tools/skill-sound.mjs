@@ -1,5 +1,6 @@
 // Mix a short stereo take per rehearsal using the same sample cuts and hit times as the game.
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
+import { bed, field } from './aura-sound.mjs';
 import { cues as forms } from './skill-cues.mjs';
 import { foley } from './skill-foley.mjs';
 
@@ -146,9 +147,9 @@ function sprint({ hit: h }, play, ink) {
 }
 const cues = { pillar, tide, rain, storm, current, dash: sprint, ink: sprint, ...forms, ...foley };
 
-function render(key, row) {
+function render(key, row, cue = cues[key], loop = false) {
   const mix = new Float64Array(frames(row.life) * 2);
-  cues[key](row, (...args) => add(mix, ...args), key === 'ink');
+  cue(row, (...args) => add(mix, ...args), key === 'ink');
   const bytes = Buffer.alloc(mix.length * 2 + 44);
   bytes.write('RIFF');
   bytes.writeUInt32LE(bytes.length - 8, 4);
@@ -163,10 +164,15 @@ function render(key, row) {
   bytes.write('data', 36);
   bytes.writeUInt32LE(bytes.length - 44, 40);
   for (let i = 0; i < mix.length; i++) {
-    const fade = clamp((mix.length - i) / (hz * 0.46)) * clamp(i / 611);
+    const fade = loop ? 1 : clamp((mix.length - i) / (hz * 0.46)) * clamp(i / 611);
     const s = 0.86 * Math.tanh(1.58 * mix[i]) * fade;
     bytes.writeInt16LE(Math.round(s * 32767), 44 + 2 * i);
   }
   write(`${folder}skill-${key}.wav`, bytes);
 }
 for (const [key, row] of Object.entries(casts)) render(key, row);
+const fields = JSON.parse(read('native/bastion/client/skills/auras.json'));
+for (const [key, row] of Object.entries(fields.fields)) {
+  render(key, { ...fields.preview, ...row }, field.bind(null, key));
+  render(key + '-idle', { period: row.period, life: row.period * 4 }, bed.bind(null, key), true);
+}
