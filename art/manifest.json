@@ -74,6 +74,18 @@
       "texture_quality": "standard",
       "pbr": true,
       "delight": true
+    },
+    "raven-text": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "face_limit": 2000000,
+      "quad": false,
+      "texture": true,
+      "texture_quality": "standard",
+      "pbr": true,
+      "delight": true,
+      "source": "text"
     }
   },
   "assets": [
@@ -8459,6 +8471,34 @@
       "attachment": false,
       "referenceFile": "upscaled_57cf8ea5-3d4d-4f67-8db0-bc993de8827d.webp",
       "pivot": "ground"
+    },
+    {
+      "name": "raven-wing",
+      "reference": null,
+      "task": "01a2bf56-d84e-7aee-ad96-bbf0f968f1ce",
+      "model": "01a2bf5a-e82b-78ec-91d2-accdda95025b",
+      "export": "01a2bf5b-5141-7f26-91d8-3d840dfafcd7",
+      "raw": {
+        "file": "model.glb",
+        "bytes": 20836740,
+        "triangles": 1928558,
+        "path": "tripo/01a2bf56-d84e-7aee-ad96-bbf0f968f1ce/model.glb",
+        "sha256": "452802a48e7aae05d8a3891213413f12cbf4722ff8da78b11e75202dca87d3ea"
+      },
+      "seconds": 265.8,
+      "game": null,
+      "settings": "raven-text",
+      "dir": "art/hero/raven-wing",
+      "maps": ["baseColor.png", "metallicRoughness.png", "normal.png"],
+      "clips": [],
+      "joints": [],
+      "format": [],
+      "triangles": 89954,
+      "bytes": 15861788,
+      "gameBytes": 0,
+      "lodBytes": 0,
+      "attachment": false,
+      "usedBy": "native/bastion: the awakened watcher (hero/form), 破晓 (hero/watcher/dawn.gd)"
     }
   ],
   "thornwoodLab": {

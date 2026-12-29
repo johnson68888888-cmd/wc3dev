@@ -123,8 +123,9 @@ func present(state:Dictionary,back:float)->void:
    for one_up in risen:
     if one_up[0]==j and p.distance_squared_to(one_up[1])<.3:up=one_up[2]
    var r:float=REACH[j]*(.75+.25*k_now)*(1.+.22*up)
+   # The shafts of the watcher thin out before his dark wings.
    var wide:=r*1.18
-   clouds.append_array([wide,0.,0.,p.x,0.,TALL[j]*(.55+.45*k_now)*(1.+.3*up),0.,y,0.,0.,wide,p.y,j,.3+.6*k_now+.3*up,up,0.])
+   clouds.append_array([wide,0.,0.,p.x,0.,TALL[j]*(.55+.45*k_now)*(1.+.3*up),0.,y,0.,0.,wide,p.y,j,.3+.6*k_now+(.3 if j else -.45)*up,up,0.])
    rows.append_array([r,0.,0.,p.x,0.,HIGH[j]*(.6+.4*k_now),0.,y,0.,0.,r,p.y,j+(.45*up if j==3 else 0.),k_now,way.x,way.y])
    if own and here.size()>0 and kept.size()==1 and int(state.matchup)==0:bless(blessed,j,p,maxf(h.radius[SKILL[j]],0.),k_now)
    if lit<lamps.size():

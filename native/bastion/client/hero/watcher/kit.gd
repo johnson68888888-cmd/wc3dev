@@ -31,12 +31,17 @@ static func setup(b)->void:
  part.call("motes",b.parts(130),40,5,b.parts(70))
  part.call("daybreak",b.sheet(72,72),8,-4)
  part.call("morning",preload("res://fire/hearth.gd").strips(260,5),12,4)
- part.call("pinion",plumage(),4,4)
  for i in 4:
   var mat:=ShaderMaterial.new()
   mat.shader=preload("res://hero/watcher/stone.gdshader")
   mat.set_shader_parameter("eddies",block)
   b.add_layer(["rock0","rock1","shard0","shard1"][i],boulder(i,3 if i<2 else 2),mat,48 if i<2 else 220,true)
+ var raven:=ShaderMaterial.new()
+ raven.shader=preload("res://hero/form/wing.gdshader")
+ raven.set_shader_parameter("fibre",b.fibre)
+ raven.set_shader_parameter("paint",b.world.picture("ravenWing"))
+ raven.set_shader_parameter("bump",b.world.picture("ravenWing-normal"))
+ b.add_layer("raven",b.world.mesh_for("ravenWing"),raven,4,true)
  var iron:=ShaderMaterial.new()
  iron.shader=preload("res://hero/watcher/barbs.gdshader")
  iron.set_shader_parameter("fibre",b.fibre)
@@ -196,28 +201,6 @@ static func boulder(seed:int,fine:int)->ArrayMesh:
   for v in [a,d,c]:
    s.set_normal(n)
    s.add_vertex(v)
- return s.commit()
-
-# The feathers of both wings, the uppermost first: three rows of coverts, then secondaries and primaries in one row.
-static func plumage()->ArrayMesh:
- var s:=SurfaceTool.new()
- s.begin(Mesh.PRIMITIVE_TRIANGLES)
- for side in [-1.,1.]:
-  var id:=0
-  for row in [3,2,1,0]:
-   var n:int=[24,20,20,18][row]
-   for i in n:
-    # A feather lies over its outer neighbour.
-    var u:=(i+.5)/n if row else i/(n-1.)
-    var place:=Vector3(side,id,-id)
-    id+=1
-    var along:=12 if row==0 else 5
-    for j in along:
-     for k in 4:
-      for corner in [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]:
-       s.set_uv(Vector2((k+corner[0])/4.,(j+corner[1])/float(along)))
-       s.set_uv2(Vector2(u,row))
-       s.add_vertex(place)
  return s.commit()
 
 # Nine crooked stems with thorns all round. The shader lays them along their ways.

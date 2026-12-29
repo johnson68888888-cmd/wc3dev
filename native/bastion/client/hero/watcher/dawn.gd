@@ -1,7 +1,8 @@
-# 破晓: wings of light open over the watcher and beat down once. Lances of light leave her on every side, and daybreak
+# 破晓: raven wings break open on the watcher and beat down once. Lances of light leave her on every side, and daybreak
 # runs out over the ground to the rim of the blow. Nothing burns and nothing cracks: the ground is lit, not hurt.
 extends RefCounted
 const Kit=preload("res://hero/watcher/kit.gd")
+const Form=preload("res://hero/form/form.gd")
 const UP=Vector3.UP
 ## The rule strikes the whole circle at the release, so the wind sets out before it and is at the rim right after.
 const SET_OUT=.12
@@ -9,11 +10,14 @@ const RIM=.24
 const LIT=Color("#ffdf9e")
 const DUST=Color(.2,.165,.125,.2)
 
+## The raven wings break out of him for the length of the blow. Awakened, he uses the ones he wears.
 static func wings(b,p:Vector3,t:float)->void:
- var k:=smoothstep(-.32,-.16,t)*Kit.window(t,.3,.46)
- if k<.01:return
- var turn:=Basis(UP,b.world.bearing).scaled_local(Vector3.ONE*1.05)
- Kit.put(b,"pinion",p+UP*(1.35+.12*smoothstep(-.1,.2,t)),turn,Color(t,smoothstep(.08,.44,t),b.salt%97,k))
+ var cast:=Form.fling(t)
+ if cast.x<.01 or Form.winged(p):return
+ var row:=Form.row_at(b.world,b.world.Ids.heroes[0],Vector2(p.x,p.z))
+ var turn:=Basis(UP,atan2(row[2],row[0]) if row.size() else b.world.bearing)
+ for side in [-1.,1.]:
+  Kit.put(b,"raven",p+turn*Vector3(side*.07,1.33,-.13),turn*Basis.from_scale(Vector3(side,1.,1.)*Form.SPAN),Color(cast.y,1.-cast.x,-cast.x,side*.7))
 
 static func gather(b,p:Vector3,t:float,life:float)->void:
  var u:=clampf(t/life,0.,1.)

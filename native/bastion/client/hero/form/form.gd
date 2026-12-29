@@ -1,4 +1,4 @@
-# 觉醒形态: what a hero wears for as long as his weapon is awake. Wings of light on the watcher, furnace fire on the iron
+# 觉醒形态: what a hero wears for as long as his weapon is awake. Raven wings on the watcher, furnace fire on the iron
 # guard, a fan of blood swords behind the blademaster, the guardian spirit over the frost knight. All of it hangs on the
 # baked poses (mantle.json, tools/mantle.mjs), so it moves with the body.
 extends Node3D
@@ -18,6 +18,8 @@ const DYE=Color(.74,.56,1.42,.72)
 ## The guardian: how much greater than the knight, how far behind him.
 const GREAT=2.05
 const BEHIND=-1.02
+## From the tip of a raven wing to its wrist, in metres.
+const SPAN=1.55
 ## Links in one of his chains.
 const LINKS=30
 var world
@@ -29,6 +31,8 @@ var rows:=[]
 var shown:=false
 var known:=-1
 var spin
+## Where awakened watchers stand.
+static var ravens:=PackedVector2Array()
 
 func prepare(host,fibre:Texture2D)->void:
  world=host
@@ -41,9 +45,11 @@ func prepare(host,fibre:Texture2D)->void:
  rock.height=2.
  rock.radial_segments=9
  rock.rings=5
- var plume:Mesh=preload("res://hero/watcher/kit.gd").plumage()
  add(Hearth.strips(16,7),preload("res://hero/form/flame.gdshader"),3,Hearth.weave())
- add(plume,preload("res://hero/watcher/pinion.gdshader"),4,fibre).set_shader_parameter("worn_wings",true)
+ var raven:=add(world.mesh_for("ravenWing"),preload("res://hero/form/wing.gdshader"),0,fibre)
+ raven.set_shader_parameter("paint",world.picture("ravenWing"))
+ raven.set_shader_parameter("bump",world.picture("ravenWing-normal"))
+ layers[-1].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
  add(rock,preload("res://hero/form/shard.gdshader"),0,fibre)
  for key in ["frost-knight","frost-sword","blade-sword"]:
   var baked:ShaderMaterial=world.material_for(key,false,Vector3.ONE)
@@ -52,7 +58,7 @@ func prepare(host,fibre:Texture2D)->void:
    var m:=add(mesh,preload("res://hero/form/ghost.gdshader") if i else preload("res://hero/form/depth.gdshader"),i+1,fibre)
    for name_of in ["poses","paint","rows","width"]:m.set_shader_parameter(name_of,baked.get_shader_parameter(name_of))
  add(Hearth.strips(7,33),preload("res://hero/form/arc.gdshader"),4,fibre)
- add(leaves(22),preload("res://hero/form/plume.gdshader"),4,fibre)
+ add(leaves(9),preload("res://hero/form/plume.gdshader"),4,fibre)
  add(QuadMesh.new(),preload("res://hero/form/heat.gdshader"),-2,fibre)
  var ring:=TorusMesh.new()
  ring.inner_radius=.62
@@ -100,6 +106,7 @@ func present(state:Dictionary,back:float)->Array:
  var now:float=(state.step-back)*.05
  rows=layers.map(func(_l):return PackedFloat32Array())
  var marks:=[[],[],[],[]]
+ ravens.clear()
  for one in list:
   var j:int=one[0]
   var k:=1.
@@ -115,7 +122,9 @@ func present(state:Dictionary,back:float)->Array:
   if j>1:put(ARC,Transform3D(Basis(UP,body.yaw).scaled_local(Vector3(1.15,1.75,1.15)*body.size),foot),j,k,j*3.3,0.)
   if j==1 or j==2:put(HEAT,Transform3D(Basis.from_scale(Vector3(1.7,3.3,1.)),foot),k*[0.,1.,.7,0.][j],0.,0.,0.)
   match j:
-   0:watcher(body,now,k,k*(1.-dawning(state,back,foot)))
+   0:
+    ravens.append(Vector2(foot.x,foot.z))
+    watcher(body,now,k,dawning(state,back,foot))
    1:iron(body,now,k)
    2:blade(body,now,k)
    3:knight(body,now,k)
@@ -127,9 +136,12 @@ func present(state:Dictionary,back:float)->Array:
  for i in layers.size():world.upload(layers[i],rows[i])
  return out
 
-func find(k:int,p:Vector2)->PackedFloat32Array:
- if not world.sim.active_batches().has(k):return PackedFloat32Array()
- var all:PackedFloat32Array=world.sim.batch(k)
+func find(k:int,p:Vector2)->PackedFloat32Array:return row_at(world,k,p)
+
+## The row of the body of kind k that stands at p.
+static func row_at(host,k:int,p:Vector2)->PackedFloat32Array:
+ if not host.sim.active_batches().has(k):return PackedFloat32Array()
+ var all:PackedFloat32Array=host.sim.batch(k)
  for i in range(0,all.size(),16):
   if p.distance_squared_to(Vector2(all[i+3],all[i+11]))<.05:return all.slice(i,i+16)
  return PackedFloat32Array()
@@ -194,25 +206,39 @@ func shards(b:Dictionary,now:float,k:float,kind:int,n:int,far:float)->void:
   var size:=(.13+.2*v*v)*k
   put(SHARD,Transform3D(Basis(Vector3(u-.5,.7,v-.5).normalized(),now*(.25+.3*u)+i).scaled_local(Vector3(size,size*(.7+.5*u),size)),o),i*1.7,.8*k,kind,0.)
 
-## How far the great wings of 破晓 stand open over the hero at `foot` (watcher/dawn.gd): his own give way to them.
-func dawning(state:Dictionary,back:float,foot:Vector3)->float:
- var most:=0.
+## Wings flung open for 破晓 and beaten down at the release `t`=0: how far they are open, where the stroke stands.
+static func fling(t:float)->Vector2:
+ var open:=smoothstep(-.34,-.12,t)*(1.-smoothstep(.42,.95,t))
+ return Vector2(open,lerpf(2.6,-2.4,smoothstep(-.08,.17,t))*open)
+
+## Whether an awakened watcher stands at p. He has wings of his own to cast with.
+static func winged(p:Vector3)->bool:
+ for q in ravens:
+  if q.distance_squared_to(Vector2(p.x,p.z))<2.:return true
+ return false
+
+## What the wings of the hero at `foot` do for 破晓 right now.
+func dawning(state:Dictionary,back:float,foot:Vector3)->Vector2:
+ var most:=Vector2.ZERO
  for e in state.effects:
   if e.key!="dawn" and not (e.key=="focus" and int(e.radius)==4):continue
   var spot:Array=e.q if e.key=="dawn" else e.p
   if Vector2(foot.x-spot[0],foot.z-spot[1]).length_squared()>2.:continue
   var t:float=(state.step-e.start-back)*.05-(0. if e.key=="dawn" else e.life*.05)
-  most=maxf(most,smoothstep(-.32,-.2,t)*(1.-smoothstep(.36,.62,t)))
+  if fling(t).x>most.x:most=fling(t)
  return most
 
-func watcher(b:Dictionary,now:float,k:float,wing:float)->void:
- var turn:=Basis(UP,b.yaw).slerp(b.chest.basis.orthonormalized(),.45)
+func watcher(b:Dictionary,now:float,k:float,cast:Vector2)->void:
+ var turn:=Basis(UP,b.yaw).slerp(b.chest.basis.orthonormalized(),.25)
  var fight:=bool(b.key>=20. and b.key<40.)
- # He carries them low and wide; running or shooting lays them back.
+ # Half folded behind his shoulders like a cloak; running or shooting lays them back.
  var pace:=clampf(Vector2(b.way.x,b.way.z).length()/(3.*b.size),0.,1.)
  var swept:=maxf(.75*pace,.3 if fight else 0.)
- var beat:=sin(now*lerpf(1.7,5.,pace))*lerpf(.55,.8,pace)
- if wing>.01:put(WING,Transform3D(turn.scaled_local(Vector3.ONE*b.size*.62*(.35+.65*wing)),b.chest.origin+turn*Vector3(0.,.08,-.15)*b.size),beat,.06+.5*(1.-wing),swept,wing*.8)
+ var beat:=lerpf(sin(now*lerpf(1.7,5.,pace))*lerpf(.55,.8,pace),0.,cast.x)+cast.y
+ swept=lerpf(swept,-1.,cast.x)
+ for side in [-1.,1.]:
+  var hold:=turn*Basis.from_scale(Vector3(side,1.,1.)*b.size*SPAN)
+  put(WING,Transform3D(hold,b.chest.origin+turn*Vector3(side*.07,.1,-.13)*b.size),beat,1.-k,swept,side*.7)
  put(PLUME,Transform3D(turn.scaled_local(Vector3.ONE*b.size),b.chest.origin),k,3.,0.,0.)
  for i in 2:
   var limb:Vector3=b.ends[i]-b.arm.origin

@@ -20,6 +20,7 @@ import { outposts } from './landmarks.mjs';
 import { widen } from './legs.mjs';
 import { relics } from './relics.mjs';
 import { skin } from './skins.mjs';
+import { wing } from './wing.mjs';
 import { herd } from './yak.mjs';
 
 const src = 'games/bastion3d/src/assets/';
@@ -88,6 +89,7 @@ for (const key of ['basalt', 'schist', 'iceSpire']) {
   texture(`ground/${key}/BaseColor-0.webp`, key, 256);
 }
 await relics(dst);
+await wing();
 await grand(dst);
 for (const prop of ['arch', 'crown', 'creeper', 'spire']) {
   const key = `stag-thorn-${prop}`;
