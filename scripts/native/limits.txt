@@ -45,7 +45,7 @@ wFti_G=159 wzLQn6=133 @src/dispatch/tests.rs purpose=1 @src/frontier/camps.rs fn
 fn.Sim.muster=79 fn.Sim.rehearse=205 fn.Sim.stand_off=68 wt0bYX=121 @src/lab/duel.rs fn.Sim.spar=89 wGNWtv=176
 wZxKZj=138 wrNVVG=166 @src/lab_tests.rs purpose=1 wJydyp=122 wSIeSe=136 @src/league/mod.rs w2tL9Z=158
 @src/league/watch.rs fn.Stats.movement=59 fn.Watch.observe=53 fn.Watch.trace=51 wQiJII=196 wgWqh8=121 wjjiP0=134
-@src/march.rs fn.Sim.hunt=86 fn.Sim.march=138 @src/persistence.rs fn.Sim.valid=67 @src/replay.rs
+@src/march.rs fn.Sim.hunt=80 fn.Sim.march=138 @src/persistence.rs fn.Sim.valid=67 @src/replay.rs
 fn.Sim.reconstruct_from=51 @src/replay/viewer.rs fn.Viewer.control=51 wB6z2K=125 wPRsxd=135 @src/replay/viewer/tests.rs
 purpose=1 @src/research/power.rs fn.Sim.battery=67 wMcUXv=121 @src/space/construction.rs fn.Field.extend_towns=51
 @src/space/near/target.rs fn.Nearby.nearest_for=51 @src/tactics/report.rs fn.Roster.include=53 wJj0nl=130 wN5v9H=221

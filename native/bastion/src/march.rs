@@ -187,6 +187,22 @@ impl Sim {
         }
         None
     }
+    /// Whom a raider goes for until it looks round again.
+    fn choose_prey(&self, r: &Rules, u: &mut Body) {
+        let (t, d) = (self.s.step, &r.units[u.k]);
+        u.due = t + 5 + u.id % 5;
+        u.victim = self.hunt_target(r, u.seat, u.pos);
+        if d.skill == crate::rules::Skill::Acid {
+            u.due = t + ticks(r.climate.spit.think);
+            if u.victim == 0
+                && let Some(j) =
+                    self.near.nearest(r, &self.s.units, u.pos, Reach::bare(d.range), self.s.teams.foes(u.seat))
+            {
+                u.victim = self.s.units[j].id;
+            }
+        }
+        u.target_site = false
+    }
     fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
         let d = &r.units[u.k];
@@ -212,18 +228,7 @@ impl Sim {
         }
         let seek = t >= u.due;
         if seek {
-            u.due = t + 5 + u.id % 5;
-            u.victim = self.hunt_target(r, u.seat, u.pos);
-            if d.skill == crate::rules::Skill::Acid {
-                u.due = t + ticks(r.climate.spit.think);
-                if u.victim == 0
-                    && let Some(j) =
-                        self.near.nearest(r, &self.s.units, u.pos, Reach::bare(d.range), self.s.teams.foes(u.seat))
-                {
-                    u.victim = self.s.units[j].id;
-                }
-            }
-            u.target_site = false;
+            self.choose_prey(r, u)
         }
         let mut target = None;
         let mut arm = 0.;
