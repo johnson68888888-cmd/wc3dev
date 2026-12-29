@@ -91,3 +91,4 @@ for (const key of ['cinzel', 'ma-shan-zheng', 'noto-serif-sc'])
   copy(`games/bastion3d/src/assets/fonts/OFL-${key}.txt`, `${out}data/OFL-${key}.txt`);
 writeFileSync(`${out}.godot/extension_list.cfg`, 'res://bastion.gdextension\n');
 writeFileSync(`${out}data/.gdignore`, '');
+if (process.argv.includes('--compact')) await import('./compact.mjs');

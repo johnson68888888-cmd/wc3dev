@@ -13,15 +13,33 @@ try {
     $binary = if ($engine.LinkType) { $engine.ResolveLinkTarget($true).FullName } else { $engine.FullName }
     New-Item -Path $project -ItemType Directory -Force | Out-Null
     cargo build --release --locked --manifest-path native/bastion/Cargo.toml
-    node native/bastion/tools/stage.mjs
+    node native/bastion/tools/stage.mjs --compact
     Get-ChildItem -LiteralPath $stage -Force | ForEach-Object {
+        if ($_.Name -in 'data', 'compact', 'engine.exe') { return }
         Copy-Item -LiteralPath $_.FullName -Destination $project -Recurse -Force
     }
-    [System.IO.File]::Copy($binary, (Join-Path $project 'engine.exe'), $true)
+    $data = Join-Path $project 'data'
+    New-Item -Path $data -ItemType Directory -Force | Out-Null
+    $report = Get-Content -Raw native/bastion/target/compact.json | ConvertFrom-Json
+    foreach ($name in $report.omitted) {
+        $old = Join-Path $data $name
+        if (Test-Path -LiteralPath $old -PathType Leaf) { Remove-Item -LiteralPath $old }
+    }
+    Get-ChildItem -LiteralPath "$stage/compact" -Force | ForEach-Object {
+        $previous = Join-Path $data $_.Name
+        if (!$_.PSIsContainer -and (Test-Path -LiteralPath $previous -PathType Leaf)) {
+            Remove-Item -LiteralPath $previous
+        }
+        Copy-Item -LiteralPath $_.FullName -Destination $data -Recurse -Force
+    }
+    $runtime = Join-Path $project 'engine.exe'
+    if (Test-Path -LiteralPath $runtime -PathType Leaf) { Remove-Item -LiteralPath $runtime }
+    [System.IO.File]::Copy($binary, $runtime)
     godot_console.exe --headless --path $project --script "$PSScriptRoot/license.gd" -- "$project/Godot-LICENSE.txt"
     '1 ICON "games/bastion3d/src-tauri/icons/icon.ico"' | Set-Content -Encoding ascii native/bastion/target/game.rc
     & $rc.FullName /nologo /fo native/bastion/target/game.res native/bastion/target/game.rc
-    rustc --edition 2024 -O "$PSScriptRoot/launch.rs" -C "link-arg=$root/native/bastion/target/game.res" -o "$base/尸潮孤城-Godot.exe"
+    $resource = "link-arg=$root/native/bastion/target/game.res"
+    rustc --edition 2024 -O "$PSScriptRoot/launch.rs" -C $resource -o "$base/尸潮孤城-Godot.exe"
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-测试地图.exe" -Force
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-技能仓库.exe" -Force
 } finally {
