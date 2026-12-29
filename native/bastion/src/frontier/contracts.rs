@@ -13,6 +13,12 @@ impl Spec {
         if self.contract { self.melee } else { self.range <= 3. }
     }
 }
+impl Rules {
+    /// Machines and spires take more ground than a clearing has. The trees on it are felled.
+    pub fn wide(&self, k: Building) -> bool {
+        self.sky.yard.work(k).is_some() || self.arcane.tower(k).is_some()
+    }
+}
 impl State {
     fn felled(&self, r: &Rules, req: &str) -> bool {
         let Some(t) = self.trip else { return false };

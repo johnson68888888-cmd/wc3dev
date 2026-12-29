@@ -219,6 +219,8 @@ pub trait Placement {
     fn owns(&self, p: P, r: &Rules) -> bool;
     fn board(&self) -> Option<&Board>;
     fn blocked(&self, i: usize) -> bool;
+    /// Whether nothing but a tree stands on a cell.
+    fn wooded(&self, i: usize) -> bool;
     fn live(&self) -> impl Iterator<Item = (P, bool)>;
     fn wood_at(&self, p: P, r: &Rules) -> bool;
     fn wet(&self, p: P) -> bool;
@@ -239,7 +241,7 @@ pub trait Placement {
         if !plan && !self.owns(p, r) {
             return Err("不在领地内");
         }
-        if footprint(p, size).any(|i| self.blocked(i)) {
+        if footprint(p, size).any(|i| self.blocked(i) && !(r.wide(k) && self.wooded(i))) {
             return Err("被占用");
         }
         if let Some(board) = self.board()
@@ -292,6 +294,9 @@ impl Placement for Sim {
     fn blocked(&self, i: usize) -> bool {
         self.field.cells[i] != 0
     }
+    fn wooded(&self, i: usize) -> bool {
+        self.field.trees[i].is_some()
+    }
     fn live(&self) -> impl Iterator<Item = (P, bool)> {
         self.s.units.iter().filter(|u| u.alive()).map(|u| (u.pos, self.s.controls(u.seat)))
     }
@@ -326,7 +331,8 @@ impl Lots {
     fn rebuild(&mut self, g: &Sim) {
         self.revision = g.field.revision;
         self.cells.clear();
-        self.cells.extend(g.field.cells.iter().map(|v| u8::from(*v != 0)));
+        self.cells
+            .extend(g.field.cells.iter().zip(&g.field.trees).map(|(v, t)| u8::from(*v != 0) + u8::from(t.is_some())));
         self.trees.clear();
         self.felled.clear();
         for (i, t) in g.s.trees.iter().enumerate() {
@@ -398,6 +404,9 @@ impl Placement for Survey {
     }
     fn blocked(&self, i: usize) -> bool {
         self.lots.cells.get(i) != Some(&0)
+    }
+    fn wooded(&self, i: usize) -> bool {
+        self.lots.cells.get(i) == Some(&2)
     }
     fn live(&self) -> impl Iterator<Item = (P, bool)> {
         self.actors.iter().map(|u| (u.pos, u.ally))

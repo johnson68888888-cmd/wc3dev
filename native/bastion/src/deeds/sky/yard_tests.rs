@@ -167,3 +167,30 @@ fn machines_wait_for_the_works_and_survive_a_save() {
     let back: War = serde_json::from_str(&text).unwrap();
     assert_eq!(serde_json::to_string(&back).unwrap(), text)
 }
+#[test]
+fn a_machine_fells_the_trees_on_its_ground_and_a_house_does_not() {
+    use crate::probe::Placement;
+    let (r, mut g) = setup();
+    let k = r.sky.yard.plan(T01).site;
+    let size = r.buildings[k].dims(false);
+    let home = g.s.keep_of(g.s.acting);
+    let snap = |v: f32, w: i32| math::floor(v) + (w % 2) as f32 * 0.5;
+    // The nearest free spot with a tree set on it.
+    let open = |g: &Sim, p: P| g.ground_test(&r, k, p, false, false).is_ok();
+    let spot = (4..16)
+        .flat_map(|x| (-9..10).map(move |z| (x, z)))
+        .map(|(x, z)| P(snap(home.0 + x as f32, size.0), snap(home.1 + z as f32, size.1)))
+        .find(|p| open(&g, *p))
+        .unwrap();
+    let cell = crate::space::footprint(spot, size).next().unwrap();
+    let tree = g.s.trees.len();
+    g.s.trees.push(Tree { p: P::center(cell), stock: 9 });
+    g.field.rebuild(&g.s, &r);
+    assert!(open(&g, spot), "a tree is in its way");
+    let small = r.buildings.iter().position(|d| !d.contract && d.dims(false) == (1, 1)).map(Building::at);
+    if let Some(small) = small {
+        assert!(g.ground_test(&r, small, P::center(cell), false, false).is_err(), "it stands on a tree")
+    }
+    let id = g.erect_free(&r, k, spot);
+    assert_eq!((g.s.trees[tree].stock, g.field.cells[cell]), (0, id));
+}

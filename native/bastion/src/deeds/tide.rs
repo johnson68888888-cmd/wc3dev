@@ -548,7 +548,7 @@ fn depths(g: &mut Sim, r: &Rules, by: Who, c: &mut Cast, t: f32) {
     }
 }
 impl State {
-    fn sound(&mut self, r: &Rules, clip: &str, p: P) {
+    pub(super) fn sound(&mut self, r: &Rules, clip: &str, p: P) {
         if let Some(index) = r.tide.sounds.iter().position(|s| s == clip) {
             self.emit(crate::events::Event::Water { p, index })
         }

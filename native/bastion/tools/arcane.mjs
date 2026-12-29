@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { createServer } from 'vite';
 import { ascended } from './ascended.mjs';
+import { withSounds } from './move-sound.mjs';
 
 /** Her later forms in the player's pay. */
 const HIRED = { S03A: 'core:hire-arcane-goddess', S07: 'core:hire-arcane-empress' };
@@ -41,8 +42,9 @@ const IDS = {
 const SIGNS = fs.readFileSync('native/bastion/src/deeds/arcane/realm.rs', 'utf8').match(/pub enum Sign \{([^}]*)\}/)[1];
 const known = new Set(SIGNS.match(/\w+/g).map((s) => s.toLowerCase()));
 const sounds = [];
-const index = ([clip]) => {
-  const key = clip.includes(':') ? clip : `cast:${clip}`;
+const index = (note) => {
+  const { vol, jitter } = noise.arcaneCue(note);
+  const key = `${note[0]}@${vol}@${jitter}`;
   if (!sounds.includes(key)) sounds.push(key);
   return sounds.indexOf(key);
 };
@@ -99,6 +101,11 @@ const lines = (file) =>
     .trim()
     .split('\n');
 const save = (file, rows) => fs.writeFileSync(DIR + file, `${rows.join('\n')}\n`);
+if (process.argv.includes('--sounds')) {
+  save('rules.jsonl', withSounds(lines('rules.jsonl'), 'core:arcane', { kin, sounds, heard }));
+  await server.close();
+  process.exit(0);
+}
 save('rules.jsonl', [
   ...lines('rules.jsonl').filter((l) => !l.startsWith('{"key":"core:arcane"')),
   JSON.stringify({ key: 'core:arcane', value: { kin, sounds, heard, towers } }),

@@ -387,8 +387,15 @@ func sounds()->void:
  await frames()
  action("mass")
  if not await enter("mass"):return
- for u in w.scape.book.units:
-  for act in w.scape.ACTS:check(w.scape.clip(u[act]).get_length()>.05,"recording "+u[act])
+ check(is_equal_approx(w.voices.clip("cast-rewind-rise",0).get_length(),1.55),"rewind lead-in")
+ check(is_equal_approx(w.voices.clip("cast-rewind",0).get_length(),1.2),"native rewind stroke")
+ check(w.voices.clip("sky:coil",0).get_length()>0.,"sky tower recording")
+ for k in w.scape.book.units.size():
+  var u=w.scape.book.units[k]
+  if not w.rules.units[k].uid.begins_with("core:"):continue
+  check(u!=null and u.uid==w.rules.units[k].uid,"sound row "+w.rules.units[k].uid)
+  if u==null:continue
+  for act in w.scape.ACTS+["impact"]:check(w.scape.clip(u[act]).get_length()>.05,"recording "+u[act])
  for id in w.scape.book.clips:check(w.scape.clip(id).get_length()>.02,"cut "+id)
  w.focus=Vector2.ZERO
  w.zoom=40.

@@ -3,11 +3,13 @@
 // after changing them there: node native/bastion/tools/horde.mjs
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { MIX } from '../../../games/bastion3d/src/data/battle-sound.ts';
 import { CROWD, crowdRule, crowdUnits } from './crowd.mjs';
 import * as father from './father.mjs';
 import * as helpers from './helpers.mjs';
 import * as king from './king.mjs';
 import { CREED, curve, FRAMES, LOOKS, LORDS, opened } from './lords.mjs';
+import { withSounds } from './move-sound.mjs';
 
 const ASSETS = 'games/bastion3d/src/assets/legion/';
 const BAKE = 'native/bastion/data/bake/';
@@ -45,24 +47,27 @@ function heard(clip) {
   return sounds.indexOf(clip);
 }
 /** Wind-up, release and impact of a move (games/bastion3d/src/legion/sound.ts). */
-function noises(id, move, index) {
+function noises({ id, boss }, move, index) {
+  const lead = boss ? MIX.heavy : MIX.blow;
+  const hit = boss && move.key !== 'A' ? MIX.crush : lead;
+  const note = (clip, cue, scale) => heard(`${clip}@${cue.vol * scale}@${cue.jitter}`);
   if (LORDS.includes(id) && move.key === 'R')
     return noise.FINISHERS[id].map(([clip, db, prelude, strike]) => {
-      const gain = db ? `@${(10 ** (db / 20)).toFixed(2)}` : '';
-      return [move.events[strike]?.time ?? prelude, heard(clip + gain), strike !== undefined];
+      const lands = strike !== undefined;
+      return [lands ? move.events[strike].time : prelude, note(clip, lands ? hit : lead, 10 ** (db / 20)), lands];
     });
   const [wind, release, impact] = noise.GESTURES[id][index];
-  const out = wind ? [[0, heard(wind), false]] : [];
+  const out = wind ? [[0, note(wind, lead, wind.startsWith('ready-') ? 0.76 : 0.38), false]] : [];
   let next = -1;
   let sent = -1;
   for (const e of [...move.events].sort((a, b) => a.time - b.time)) {
     if (e.time < next) continue;
     const at = Math.max(0, e.release ?? e.time - 0.065);
     if (at - sent > 0.16) {
-      out.push([round(at), heard(release), false]);
+      out.push([round(at), note(release, lead, next < 0 ? 0.81 : 0.46), false]);
       sent = at;
     }
-    out.push([e.time, heard(impact), true]);
+    out.push([e.time, note(impact, hit, next < 0 ? 0.93 : 0.61), true]);
     next = e.time + (id === 'E06' ? 0.23 : 0.17);
   }
   return out;
@@ -101,7 +106,7 @@ const deed = (h, m, i) => ({
   ...(m.rush && { rush: m.rush }),
   ...{ lift: m.lift ?? [], beat: m.beat ?? [] },
   events: m.events.map(plain),
-  sound: noises(h.id, m, i),
+  sound: noises(h, m, i),
   ...boss(h, m, i),
 });
 const linear = (hex) =>
@@ -162,6 +167,13 @@ const passive = skills.ELITE_PASSIVE;
 const { sunder, bind, pool } = (await web('host-blows')).HOST_AILMENT;
 const buildings = lines('buildings.jsonl').map((l) => JSON.parse(l).key);
 const crowd = await crowdRule(web, buildings, heard);
+// The last cry looks up the unscaled recording by name.
+heard('atk-shock');
+if (process.argv.includes('--sounds')) {
+  save('rules.jsonl', withSounds(lines('rules.jsonl'), 'core:legion', { kin, sounds, crowd }));
+  await server.close();
+  process.exit(0);
+}
 save('rules.jsonl', [
   ...lines('rules.jsonl').filter((l) => !l.startsWith('{"key":"core:legion"')),
   JSON.stringify({

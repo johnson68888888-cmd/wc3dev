@@ -61,7 +61,7 @@ fn a_spring_hands_frost_to_lightning_and_feeds_the_high_tower() {
     g.step(&r);
     assert_eq!(spire(&g, Tower::Spring).fed, 0);
     let (joined, full) = g.s.spire_note(&r, high).unwrap();
-    assert!(joined == 1 && full >= 0.5 && full < 0.6, "{joined} {full}")
+    assert!(joined == 1 && (0.5..0.6).contains(&full), "{joined} {full}")
 }
 #[test]
 fn a_barrier_covers_the_town_breaks_and_returns() {

@@ -334,6 +334,7 @@ func animate(back:float)->void:
  halls.animate(maxf(0.,current.step-back)*.05)
  dens.animate(maxf(0.,current.step-back)*.05)
  works.animate(maxf(0.,current.step-back)*.05,get_process_delta_time())
+ topple(get_process_delta_time())
  impacts.animate(maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
  loot.animate(current.step-back)
@@ -390,15 +391,39 @@ func reset_trees()->void:
   var record:Array=field.trunks[i]
   record[0].set_instance_transform(record[1],record[2])
  cut.clear()
+ falling.clear()
 
 func update_trees()->void:
  var list:PackedInt32Array=sim.felled()
  if list.size()==cut.size():return
+ # A handful gives way to a building or a saw before our eyes. More than that is a battle being loaded.
+ var seen:=list.size()-cut.size()<=30 and not current.is_empty()
  for i in list:
   if cut.has(i):continue
+  if seen:
+   falling[i]=0.
+   continue
   var record:Array=field.trunks[i]
   record[0].set_instance_transform(record[1],Transform3D(Basis.IDENTITY,Vector3(0,-55,0)))
  cut=list
+
+# It tips over away from the wind, faster and faster, lies for a moment and is gone.
+var falling:={}
+func topple(dt:float)->void:
+ for i in falling.keys():
+  var age:float=falling[i]+dt
+  falling[i]=age
+  var record:Array=field.trunks[i]
+  var stood:Transform3D=record[2]
+  if age>2.4:
+   falling.erase(i)
+   record[0].set_instance_transform(record[1],Transform3D(Basis.IDENTITY,Vector3(0,-55,0)))
+   continue
+  var way:=fposmod(i*2.4,TAU)
+  var tip:=minf(age/.9,1.)
+  var lean:=1.5*tip*tip-.05*exp(-maxf(age-.9,0.)*7.)*sin(maxf(age-.9,0.)*24.)
+  var turn:=Basis(Vector3(cos(way),0.,sin(way)),lean)
+  record[0].set_instance_transform(record[1],Transform3D(turn*stood.basis,stood.origin-Vector3(0,1.4*maxf(age-1.5,0.),0)))
 
 func tiny_map()->void:
  var img:=Image.create_from_data(span,span,false,Image.FORMAT_RGBA8,sim.minimap())

@@ -29,6 +29,13 @@ impl Sim {
     }
     fn erect(&mut self, r: &Rules, k: Building, p: P, vertical: bool) -> Result<u32, &'static str> {
         self.placement(r, k, p, vertical)?;
+        Ok(self.found(r, k, p, vertical))
+    }
+    #[cfg(test)]
+    pub(crate) fn erect_free(&mut self, r: &Rules, k: Building, p: P) -> u32 {
+        self.found(r, k, p, false)
+    }
+    fn found(&mut self, r: &Rules, k: Building, p: P, vertical: bool) -> u32 {
         let d = &r.buildings[k];
         self.s.seats[self.s.acting].gold -= d.gold;
         self.s.seats[self.s.acting].wood -= d.wood;
@@ -47,9 +54,20 @@ impl Sim {
         });
         self.field.revision += 1;
         for c in footprint(p, d.dims(vertical)) {
+            if let Some(tree) = self.field.trees[c].take() {
+                self.topple(tree)
+            }
             self.field.cells[c] = id
         }
-        Ok(id)
+        id
+    }
+    /// A tree gives way to what is built on its spot. No sawmill has it any more, and nobody gets its wood.
+    fn topple(&mut self, tree: usize) {
+        self.s.trees[tree].stock = 0;
+        for b in &mut self.s.sites {
+            b.trees.retain(|i| *i != tree)
+        }
+        self.changed = true
     }
     fn placed(&mut self, r: &Rules, from: Option<usize>) {
         if let Some(start) = from {
