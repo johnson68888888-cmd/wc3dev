@@ -34,39 +34,33 @@ const PALETTES={"off":{"friend":"#7be6ff","foe":"#ff472d","high":"#3bc970","ally
 
 const KEY_GROUPS=[["unit","单位与战斗"],["hero","英雄技能与物品"],["build","建筑与生产"],["sys","镜头与系统"]]
 # Every key a player may change: action, group, name, default. Skills take their names from the heroes.
-const KEYS=[["move","unit","移动",KEY_M],["assault","unit","攻击",KEY_A],["stop","unit","停止",KEY_S],["hold","unit","保持",
- KEY_H],
- ["patrol","unit","巡逻",KEY_P],["hero","unit","选中英雄",KEY_F1],["all","unit","全部士兵",KEY_F2],["idle","unit","闲置士兵",
-  KEY_PERIOD],
- ["deputy","unit","副官接管",KEY_J],["sweep","unit","英雄拾取周围装备",KEY_I],
- ["skill0","hero","",KEY_Q],["skill1","hero","",KEY_W],["skill2","hero","",KEY_E],["skill3","hero","",
-  KEY_D],["skill4","hero","",KEY_R],
- ["learn","hero","按住加技能点",KEY_O],["drink0","hero","消耗品 1",KEY_KP_7],["drink1","hero","消耗品 2",KEY_KP_8],["drink2",
-  "hero","消耗品 3",KEY_KP_9],
- ["inventory","hero","装备与背包",KEY_F9],
- ["tab0","build","建造菜单",KEY_B],["repair","build","修理",KEY_T],["upgrade","build","升级",KEY_U],["remove","build","拆除",
-  KEY_DELETE],
- ["train0","build","训练兵种 1",KEY_Z],["train1","build","训练兵种 2",KEY_X],["train2","build","训练兵种 3",KEY_G],["train3",
-  "build","训练兵种 4",KEY_Y],
- ["academy","build","城防与科技",KEY_F3],
- ["camUp","sys","镜头上移",KEY_UP],["camDown","sys","镜头下移",KEY_DOWN],["camLeft","sys","镜头左移",KEY_LEFT],["camRight","sys",
-  "镜头右移",KEY_RIGHT],
- ["turnLeft","sys","镜头左转",KEY_C],["turnRight","sys","镜头右转",KEY_V],["home","sys","回基地",KEY_SPACE],["focus","sys",
-  "镜头聚焦选中",KEY_F],
- ["skip","sys","提前来袭",KEY_N],["pause","sys","暂停",KEY_QUOTELEFT],["faster","sys","加快速度",KEY_EQUAL],["slower","sys",
-  "减慢速度",KEY_MINUS],
- ["save","sys","快速存档",KEY_K],["load","sys","快速读档",KEY_L],["north","sys","镜头复位",KEY_HOME],["bare","sys","隐藏界面",KEY_F10]]
+const KEYS=[
+ ["move","unit","移动",KEY_M],["assault","unit","攻击",KEY_A],["stop","unit","停止",KEY_S],
+ ["hold","unit","保持",KEY_H],["patrol","unit","巡逻",KEY_P],["hero","unit","选中英雄",KEY_F1],
+ ["all","unit","全部士兵",KEY_F2],["idle","unit","闲置士兵",KEY_PERIOD],["deputy","unit","副官接管",KEY_J],
+ ["sweep","unit","英雄拾取周围装备",KEY_I],["skill0","hero","",KEY_Q],["skill1","hero","",KEY_W],
+ ["skill2","hero","",KEY_E],["skill3","hero","",KEY_D],["skill4","hero","",KEY_R],
+ ["learn","hero","按住加技能点",KEY_O],["drink0","hero","消耗品 1",KEY_KP_7],["drink1","hero","消耗品 2",KEY_KP_8],
+ ["drink2","hero","消耗品 3",KEY_KP_9],["inventory","hero","装备与背包",KEY_F9],["tab0","build","建造菜单",KEY_B],
+ ["repair","build","修理",KEY_T],["upgrade","build","升级",KEY_U],["remove","build","拆除",KEY_DELETE],
+ ["train0","build","训练兵种 1",KEY_Z],["train1","build","训练兵种 2",KEY_X],["train2","build","训练兵种 3",KEY_G],
+ ["train3","build","训练兵种 4",KEY_Y],["academy","build","城防与科技",KEY_F3],["camUp","sys","镜头上移",KEY_UP],
+ ["camDown","sys","镜头下移",KEY_DOWN],["camLeft","sys","镜头左移",KEY_LEFT],
+ ["camRight","sys","镜头右移",KEY_RIGHT],["turnLeft","sys","镜头左转",KEY_C],["turnRight","sys","镜头右转",KEY_V],
+ ["home","sys","回基地",KEY_SPACE],["focus","sys","镜头聚焦选中",KEY_F],["skip","sys","提前来袭",KEY_N],
+ ["pause","sys","暂停",KEY_QUOTELEFT],["faster","sys","加快速度",KEY_EQUAL],["slower","sys","减慢速度",KEY_MINUS],
+ ["save","sys","快速存档",KEY_K],["load","sys","快速读档",KEY_L],["north","sys","镜头复位",KEY_HOME],
+ ["bare","sys","隐藏界面",KEY_F10]]
 const NAMES={KEY_UP:"↑",KEY_DOWN:"↓",KEY_LEFT:"←",KEY_RIGHT:"→",KEY_SPACE:"Space",KEY_QUOTELEFT:"~",KEY_EQUAL:"+",
- KEY_MINUS:"-",KEY_PERIOD:".",
- KEY_COMMA:",",KEY_SLASH:"/",KEY_SEMICOLON:";",KEY_APOSTROPHE:"'",KEY_BRACKETLEFT:"[",KEY_BRACKETRIGHT:"]", \
-  KEY_BACKSLASH:"\\",KEY_DELETE:"Del",
- KEY_KP_ADD:"Num+",KEY_KP_SUBTRACT:"Num-",KEY_KP_MULTIPLY:"Num*",KEY_KP_DIVIDE:"Num/",KEY_KP_PERIOD:"Num.", \
-  KEY_PAGEUP:"PgUp",KEY_PAGEDOWN:"PgDn"}
+ KEY_MINUS:"-",KEY_PERIOD:".",KEY_COMMA:",",KEY_SLASH:"/",KEY_SEMICOLON:";",KEY_APOSTROPHE:"'",KEY_BRACKETLEFT:"[",
+ KEY_BRACKETRIGHT:"]",KEY_BACKSLASH:"\\",KEY_DELETE:"Del",
+ KEY_KP_ADD:"Num+",KEY_KP_SUBTRACT:"Num-",KEY_KP_MULTIPLY:"Num*",KEY_KP_DIVIDE:"Num/",KEY_KP_PERIOD:"Num.",
+ KEY_PAGEUP:"PgUp",KEY_PAGEDOWN:"PgDn"}
 # Digits pick squads and buildings, F4 to F8 and F11 have fixed uses, the rest belong to the system.
 const FIXED=[KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_MENU,
  KEY_BACKSPACE,KEY_TAB,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_BACKSLASH,KEY_SEMICOLON,KEY_APOSTROPHE,
- KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_F4,KEY_F5,KEY_F6,KEY_F7,KEY_F8,KEY_F11,KEY_F12, \
-  KEY_PRINT]
+ KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_F4,KEY_F5,KEY_F6,KEY_F7,KEY_F8,KEY_F11,KEY_F12,
+ KEY_PRINT]
 
 static var now:Dictionary=DEFAULTS.duplicate()
 static var keys:Dictionary={}
@@ -89,8 +83,7 @@ static func open(game,path:String)->void:
   host.hud.say.call_deferred(TranslationServer.translate("设置")+" · "+TranslationServer.translate("存档格式无效"),"warn")
  Words.open(now.lang)
  host.get_window().title=TranslationServer.translate("尸潮孤城")+" · Godot"
- for id in ["Effects","Units","Nature","Music"]:
-  ensure_bus(id)
+ for id in ["Effects","Units","Nature","Music"]:ensure_bus(id)
  # What fighters shout and swing belongs to the same slider as every other effect.
  AudioServer.set_bus_send(AudioServer.get_bus_index("Units"),"Effects")
 
@@ -119,17 +112,17 @@ static func swaps_of(stored:Dictionary):
   if int(code)!=row[3]:swaps[row[0]]=int(code)
  return swaps
 
-static func read(data,whole:=true)->bool:
+static func read(data,strict:=true)->bool:
  if not data is Dictionary or not data.get("prefs") is Dictionary or not data.get("keys") is Dictionary:return false
  var next:=DEFAULTS.duplicate()
  for id in data.prefs:
   if DEFAULTS.has(id) and fits(id,data.prefs[id]):next[id]=data.prefs[id]
-  elif whole:return false
+  elif strict:return false
  next.camDefault=minf(next.camDefault,next.camMax)
  var swaps=swaps_of(data.keys)
  var r=data.get("rules")
  var lawful:bool=r is Dictionary and r.get("preset") is String and r.get("options") is Dictionary
- if whole and (swaps==null or not lawful):return false
+ if strict and (swaps==null or not lawful):return false
  now=next
  keys=swaps if swaps!=null else {}
  if lawful:rules=r

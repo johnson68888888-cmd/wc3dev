@@ -146,7 +146,7 @@ func review_input(e:InputEvent)->void:
     queue_redraw()
    elif id=="map":
     game.controls.mini_drag=true
-    game.world.focus=game.controls.over_map(pointer)
+    game.world.radar_to(game.controls.over_map(pointer))
     game.controls.aim()
    else:review_action(id)
   MOUSE_BUTTON_MIDDLE:

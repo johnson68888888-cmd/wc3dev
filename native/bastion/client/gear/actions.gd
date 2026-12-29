@@ -50,8 +50,7 @@ func drink(slot:int)->void:
  game.order({"op":"use","slot":slot},recalled if item.item==2 else Callable())
 
 func recalled()->void:
- game.world.focus=Vector2(game.s.leader.x,game.s.leader.z)
- game.controls.aim()
+ game.controls.tracking([game.s.leader.x,game.s.leader.z])
 
 func forge_click(i:int,gear:bool,shift:bool)->void:
  if not gear:return
