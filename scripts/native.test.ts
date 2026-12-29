@@ -1,20 +1,10 @@
 // Native boundaries that can be checked from a clean checkout without Godot or a terrain bake.
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { read, sources, testFile } from './native/source.ts';
 
-const root = 'native/bastion/';
-const read = (path: string): string => readFileSync(root + path, 'utf8').replaceAll('\r', '');
-const paths = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', root], {
-  encoding: 'utf8',
-})
-  .trim()
-  .split('\n')
-  .map((p) => p.slice(root.length))
-  .filter((p) => /\.(rs|gd)$/.test(p));
+const paths = sources().filter((p) => /\.(rs|gd)$/.test(p));
 const core = paths.filter((p) => p.startsWith('src/'));
 const code = new Map(paths.map((p) => [p, read(p)]));
-const testFile = /\/(?:\w*_?tests|tests|checks|games|traits|smith|traces)\.rs$/;
 function violations(files: string[], rule: RegExp): string[] {
   return files.flatMap((file) => {
     const s = code.get(file) ?? '';
@@ -38,7 +28,6 @@ test('the simulation and its transitive dependencies stay engine free', () => {
   const graph = dependencies();
   expect(graph.has('serde')).toBe(true);
   expect([...graph].filter((n) => /godot|gdext|bastion_native/i.test(n))).toEqual([]);
-  expect(violations(core, /\bgodot\s*::|\buse\s+godot\b/i)).toEqual([]);
   expect(read('Cargo.toml')).not.toMatch(/\bgodot\b/i);
   expect(read('bridge/Cargo.toml')).toMatch(/\bgodot\b/);
 });
@@ -97,13 +86,6 @@ test('rule math and random streams are portable and independent of the host', ()
   expect(violations(rules, systemMath)).toEqual([]);
   expect(violations(rules, /\b(?:SystemTime|thread_rng|rand::|libm::)|\.rng\b/)).toEqual([]);
   expect(read('Cargo.toml')).toMatch(/libm\s*=\s*\{[^\n]*default-features\s*=\s*false[^\n]*force-soft-floats/);
-  expect(
-    violations(
-      rules.filter((p) => p !== 'src/space/near.rs'),
-      /\bHashMap\b/,
-    ),
-  ).toEqual([]);
-  expect(violations(['src/space/near.rs'], /\.ids\b(?!\.(?:get|clear|insert)\()/)).toEqual([]);
 });
 
 test('authoritative inputs enter the same timeline and execute in the command table', () => {

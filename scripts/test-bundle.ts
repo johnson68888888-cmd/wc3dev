@@ -5,9 +5,10 @@ import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, write
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type Plugin, rolldown } from 'rolldown';
+import { cache } from './check-cache.ts';
 import { bundleName } from './test-name.ts';
 
-const STORE = path.resolve('node_modules/.cache/wc3dev/bundles');
+const STORE = path.resolve(cache, 'bundles');
 /** Bundles of older states of the source go once nobody can be running them. */
 const KEEP_MS = 6 * 3600e3;
 

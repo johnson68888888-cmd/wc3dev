@@ -56,6 +56,13 @@ Use it before and after every change to a model, move, skill or reach. Judge mot
 
 ## Verification
 
+From the repo root, `npm run check` scans Rust, GDScript, both shader formats and MJS. Start with a purpose comment.
+Keep files within 300 lines, Rust and GDScript functions within 50 and lines within 120 characters. No disabled code,
+new Rust lint allowances, engine types in core, clocks or hash traversal in simulation, or copies across files
+of nine consecutive code lines after removing comments and spacing. Imports and shader headers break a match.
+Run `node scripts/native/check.ts --update` after cuts or `--list` for locations. New, larger or stale entries fail.
+Linux `native.yml` also runs rustfmt, workspace Clippy on all targets with warnings denied, and release tests.
+
 Run `npm run check`, the release Rust tests, Clippy and packaged QA. Profile systems before changing layout.
 At 5×, below 95 completed steps per 100 due falls back to 3×. Exclude pause and count effective game time.
 Compare three uncapped 1080p runs per scene, full armies and effects. Report P95 main work, frame interval difference
@@ -65,5 +72,4 @@ cities. Limit peak AI work to 2 ms. Run the headless league with a 90-minute gam
 Never walk a list or ask a map once per body in a step or a packet. Ask `Roster::of` (kinds/roster.rs) for the row of
 a kind and `place` (deeds/mod.rs) for the row of an id.
 
-GitHub runs the Rust tests and compares battle speed with the last good commit (`native.yml`, `native-speed.yml`).
-It cannot see frame time or pictures.
+GitHub compares battle speed with the last good commit (`native-speed.yml`). It cannot see frame time or pictures.

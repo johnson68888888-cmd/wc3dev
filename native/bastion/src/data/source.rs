@@ -27,12 +27,9 @@ pub(super) fn id(s: &str) -> bool {
 }
 fn safe(root: &Path, p: &Path) -> Result<PathBuf, String> {
     let info = fs::symlink_metadata(p).map_err(|e| format!("{}:1 {e}", p.display()))?;
-    let mut link = info.file_type().is_symlink();
+    let link = info.file_type().is_symlink();
     #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        link |= info.file_attributes() & 0x400 != 0
-    }
+    let link = link || std::os::windows::fs::MetadataExt::file_attributes(&info) & 0x400 != 0;
     let path = p.canonicalize().map_err(|e| e.to_string())?;
     if link || !path.starts_with(root) {
         return Err(format!("{}:1 路径越界或包含链接", p.display()));
