@@ -224,3 +224,26 @@ fn every_move_begins_within_a_second() {
     }
     assert!(late.is_empty(), "{}", late.join("\n"));
 }
+/// A calamity that is asked to walk covers ground at its own pace and strikes at nobody.
+#[test]
+fn calamities_walk_when_asked() {
+    let (r, mut g) = setup();
+    let mut wrong = vec![];
+    for (form, k) in UnitKind::LORDS.into_iter().enumerate() {
+        let show = Exhibit { unit: Some(k.index()), play: Play::Walk, ..Exhibit::default() };
+        g.exhibit(&r, show).unwrap();
+        let id = g.lab.as_ref().unwrap().subject;
+        let (mut way, mut struck) = (0., false);
+        for _ in 0..ticks(5.) {
+            let before = g.s.war.actors.iter().find(|a| a.id == id).map(|a| a.last);
+            g.step(&r);
+            let a = g.s.war.actors.iter().find(|a| a.id == id).unwrap();
+            way += before.map_or(0., |p| crate::math::sqrt(p.dist2(a.last)));
+            struck |= a.clip >= war::ULT;
+        }
+        if struck || way < r.war.forms[form].speed * 2.5 {
+            wrong.push(format!("{form}: {way} m, struck {struck}"))
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

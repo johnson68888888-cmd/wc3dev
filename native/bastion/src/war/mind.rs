@@ -131,22 +131,38 @@ impl Sim {
             a.clip = IDLE;
             return;
         }
+        if !self.march_lord(r, a, u) && angle < 0.55 {
+            self.unleash(r, a, BASIC, n)
+        }
+    }
+    /// Walks towards its target whatever stands around it.
+    pub fn parade(&mut self, r: &Rules, a: &mut Lord, u: &mut Body) {
+        self.pivot(&r.war.forms[a.form], a);
+        if turn(a.yaw, u.pos.aim(a.target)).abs() > 1.14 {
+            a.clip = IDLE
+        } else {
+            self.march_lord(r, a, u);
+        }
+    }
+    /// One step of its walk. False when it is blocked.
+    fn march_lord(&mut self, r: &Rules, a: &mut Lord, u: &mut Body) -> bool {
         if a.clip != WALK {
             a.clip = WALK;
-            a.start = t;
+            a.start = self.s.step;
         }
+        let f = &r.war.forms[a.form];
         let speed = self.chilled_speed(r, u).max(r.war.hard.slowed) * f.speed;
         let p = u.pos.along(a.yaw, speed * DT);
         if self.field.free(p) {
             u.pos = p;
-        } else {
-            let route = self.field.walk(u.seat, u.pos, None);
-            let alt = u.pos.along(u.pos.aim(route), speed * DT);
-            if self.field.free(alt) {
-                u.pos = alt
-            } else if angle < 0.55 {
-                self.unleash(r, a, BASIC, n)
-            }
+            return true;
         }
+        let route = self.field.walk(u.seat, u.pos, None);
+        let alt = u.pos.along(u.pos.aim(route), speed * DT);
+        let free = self.field.free(alt);
+        if free {
+            u.pos = alt
+        }
+        free
     }
 }

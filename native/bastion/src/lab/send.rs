@@ -56,3 +56,9 @@ impl Sim {
         }
     }
 }
+impl Lab {
+    /// Whether this leader is only shown walking up and down.
+    pub fn leads(&self, id: u32) -> bool {
+        self.show.play == Play::Walk && self.subject == id
+    }
+}

@@ -62,6 +62,7 @@ impl Tables {
                 ("name", "name"),
                 ("reach", "range"),
                 ("speed", "speed"),
+                ("stride", "stride"),
                 ("hp", "hp"),
                 ("damage", "damage"),
                 ("body", "body"),

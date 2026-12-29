@@ -158,6 +158,8 @@ impl Sim {
             }
             if spent {
                 self.waken(r, a)
+            } else if self.lab.as_ref().is_some_and(|l| l.leads(a.id)) {
+                self.parade(r, a, u)
             } else if t >= a.ready {
                 self.decide(r, a, u, n);
             }

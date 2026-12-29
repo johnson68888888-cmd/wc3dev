@@ -3,6 +3,7 @@ extends "res://rites.gd"
 const TITAN=preload("res://war/titan.gdshader")
 var world
 var rigs:={}
+var gait:=preload("res://war/gait.gd").new()
 var hot:=false
 var shown:=false
 var last_tick:=-1.
@@ -50,25 +51,25 @@ func actor(a:Dictionary,step:float,back:float)->void:
  if not rigs.has(f.id):rigs[f.id]=make(f)
  var clip:Dictionary=f.clips[a.clip]
  var t:=maxf(0.,(step-a.start)*.05)
- var u:float=t/clip.seconds
- u=fposmod(u,1.) if a.clip<2 else clampf(u,0.,1.)
- var frame:float=clip.start+u*(clip.frames-1.)
  var p:=ground(a.p).lerp(ground(a.prev),back)
  var turn:=lerp_angle(a.yaw,a.turn,back)-PI*.5
  var glow:=0.
  if a.hurt>0:glow=maxf(0.,1.-(step-a.hurt)*.25)
  # Below the ground there is nothing to see, nor of one who is too fast.
  if clip.key=="Under" or clip.key=="Swap" and t>.36 and t<.8 or clip.key=="Swarm" and t>.32 and t<1.36 \
-  or clip.key=="Flash" and t>.56 and t<1.3 or clip.key=="Seven" and t>.55 and t<1.48:return
+  or clip.key=="Flash" and t>.56 and t<1.3 or clip.key=="Seven" and t>.55 and t<1.48:return gait.forget(a)
  # Bats and splinters of the night are all there is of these two at first.
- if clip.key=="Birth" and t<UNBORN.get(f.id,0.):return
+ if clip.key=="Birth" and t<UNBORN.get(f.id,0.):return gait.forget(a)
  var great:float=f.scale*(GROWN if f.id=="N02" else 1.)*a.get("growth",1.)
+ var pose:Vector3=gait.pose(a,f,p,step,great/f.scale)
  for node in rigs[f.id]:
   node.visible=true
   node.position=p
   node.rotation.y=turn
   node.scale=Vector3.ONE*great
-  node.material_override.set_shader_parameter("pose",frame)
+  node.material_override.set_shader_parameter("pose",pose.x)
+  node.material_override.set_shader_parameter("past",pose.y)
+  node.material_override.set_shader_parameter("lag",pose.z)
   node.material_override.set_shader_parameter("hurt",glow)
   node.material_override.set_shader_parameter("clock",step*.05)
   node.material_override.set_shader_parameter("flare",kindle(a,clip,t) if a.form in [1,5] else charge(a,clip,t)+a.rage)
@@ -157,6 +158,7 @@ func waking(a:Dictionary,f:Dictionary,clip:Dictionary,t:float,step:float,p:Vecto
   node.scale=Vector3.ONE*first.scale
   var ink:ShaderMaterial=node.material_override
   ink.set_shader_parameter("pose",float(knelt.start+knelt.frames-1))
+  ink.set_shader_parameter("lag",0.)
   ink.set_shader_parameter("hurt",0.)
   ink.set_shader_parameter("clock",step*.05)
   ink.set_shader_parameter("flare",.2)

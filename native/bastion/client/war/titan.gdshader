@@ -15,6 +15,9 @@ uniform float hurt=0.;
 uniform float flare=.3;
 uniform float clock=0.;
 uniform float pose=0.;
+// The pose it comes from, and how much of that is left.
+uniform float past=0.;
+uniform float lag=0.;
 uniform float backtime=0.;
 // How far it is burnt from a wound outwards 0..1, how much of it is ash 0..1, how much fire is in its sword.
 uniform float burnt=0.;
@@ -39,16 +42,28 @@ float speck(vec3 p){
  return mix(mix(a.x,a.y,f.y),mix(a.z,a.w,f.y),f.z);
 }
 float wave(vec3 p){return speck(p)*2.-1.;}
-void vertex(){
- int f=int(pose);
- float t=fract(pose);
+void posed(int id,float when,out vec3 p,out vec3 n){
+ int f=int(when);
+ float t=fract(when);
  int nf=t>.001?f+1:f;
- vec4 here=frame(VERTEX_ID,f);
- vec4 next=nf==f?here:frame(VERTEX_ID,nf);
+ vec4 here=frame(id,f);
+ vec4 next=nf==f?here:frame(id,nf);
+ p=mix(here.xyz,next.xyz,t);
+ n=mix(unfold(here.w),unfold(next.w),t);
+}
+void vertex(){
+ vec3 p,n;
+ posed(VERTEX_ID,pose,p,n);
+ if(lag>.001){
+  vec3 q,m;
+  posed(VERTEX_ID,past,q,m);
+  p=mix(p,q,lag);
+  n=mix(n,m,lag);
+ }
  rest=VERTEX;
- VERTEX=mix(here.xyz,next.xyz,t);
- bent=VERTEX;
- NORMAL=normalize(mix(unfold(here.w),unfold(next.w),t));
+ VERTEX=p;
+ bent=p;
+ NORMAL=normalize(n);
 }
 #include "res://deeds/iron.gdshaderinc"
 // The bone emperor: green fire in the cracks of old bone and in his red runes.

@@ -620,7 +620,6 @@ impl Sim {
                 a.target = mark.unwrap_or(HOME.offset(0., if lab.ahead { 60. } else { -60. }))
             }
             match show.play {
-                Play::Walk => a.ready = 0,
                 Play::Cast if show.slot == 1 && still && due => self.unleash(r, &mut a, war::ULT, 1),
                 Play::Cast if show.slot > 1 && still && due => {
                     let clip = war::BASIC + show.slot - 1;
