@@ -1,4 +1,5 @@
 # Reusable visual casts and [persistent auras](auras/README.md)
+Use [wing attachments](flight/README.md) for a persistent back socket and separate motion states.
 
 | Key | Cast | Extra inputs in world metres |
 |---|---|---|

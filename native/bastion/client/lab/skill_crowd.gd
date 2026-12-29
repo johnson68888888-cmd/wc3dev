@@ -48,6 +48,9 @@ func prepare_mass(host,path:String,frozen:bool)->bool:
  return true
 
 func run(host,path:String)->void:
+ await frozen_battle(host,path)
+
+func frozen_battle(host,path:String)->void:
  if not await prepare_mass(host,path,true):
   push_error("Cannot start the mass practice battle")
   host.shutdown(1)

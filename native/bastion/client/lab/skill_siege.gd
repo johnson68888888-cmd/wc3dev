@@ -1,6 +1,7 @@
 # Rotate the visible load every eight simulation steps. Three runs cover every load at each step of battle.
 extends "res://lab/skill_crowd.gd"
 const LEVELS=[0,21,30]
+var live_loads:=LEVELS
 var turn:=0
 var frames:=0
 var last_count:=-1
@@ -9,7 +10,7 @@ func run(host,path:String)->void:
  if not await prepare_mass(host,path,false):
   host.shutdown(1)
   return
- levels=Fields.ROTATE if auras else LEVELS
+ levels=Fields.ROTATE if auras else live_loads
  game.world.stand(where,32.,.19,-.074)
  game.world.zoom=32.
  game.world.camera_update()
@@ -21,7 +22,7 @@ func run(host,path:String)->void:
   submit(levels[-1],j/32.)
   await RenderingServer.frame_post_draw
  sink=FileAccess.open(folder.path_join("live.csv"),FileAccess.WRITE)
- sink.store_line("step,foes,casts,transition,interval_us,prepare_us,main_us,gpu_us,draws,triangles")
+ sink.store_line("step,foes,casts,transition,interval_us,prepare_us,main_us,gpu_us,draws,triangles,steps")
  await live()
  sink.close()
  await flush()
@@ -45,7 +46,8 @@ func live()->void:
   var gpu:=RenderingServer.viewport_get_measured_render_time_gpu(view)
   var calls:=Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
   var triangles:=Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
-  sink.store_line("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"%[step,game.s.foes,count,transition,now-clock,prepare_us,game.main_us,gpu*1000,calls,triangles])
+  sink.store_line("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"%[step,game.s.foes,count,transition,now-clock,
+   prepare_us,game.main_us,gpu*1000,calls,triangles,game.steps])
   clock=now
   frames+=1
  game.paused=true

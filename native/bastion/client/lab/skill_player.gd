@@ -17,7 +17,7 @@ func prepare(world)->void:
  bus="Effects"
  volume_db=-4.
  preview_only=OS.get_cmdline_user_args().has("qa") and not OS.get_cmdline_user_args().has("listen")
- for key in Book.ROWS.keys()+Book.AURAS.keys():
+ for key in Book.ROWS.keys()+Book.AURAS.keys()+Book.Flight.keys:
   var path:String=world.folder+"skill-"+key
   tracks[key]=AudioStreamWAV.load_from_file(path+".wav")
   if key in Book.AURAS:
@@ -61,7 +61,7 @@ func update(view,lab)->void:
    return
   seconds=fposmod(seconds,end+.21)
   stop()
- view.animate(seconds)
+ view.animate(minf(seconds,end) if view.flight.visible else seconds)
  if preview_only or mute or view.world.muted or (not still and seconds>=end):
   if playing:stop()
   return
@@ -71,7 +71,7 @@ func update(view,lab)->void:
  if stream_paused:stream_paused=false
  var rate:float=game.Hud.SPEEDS[game.speed]
  if pitch_scale!=rate:pitch_scale=rate
- var at:=fposmod(seconds-view.row.hit,stream.get_length()) if still else seconds
+ var at:float=fposmod(seconds-view.row.hit,stream.get_length()) if still else seconds+view.row.get("start",.0)
  if not playing:play(at)
  elif absf(get_playback_position()-at)>.092:seek(at)
 
@@ -84,6 +84,7 @@ func drag(lab,x:float)->void:
 
 func action(lab,id:String)->bool:
  var view=lab.skills
+ if view.flight.visible and view.flight.panel.respond(lab,id):return true
  match id:
   "studio":view.toggle()
   "tint":
@@ -132,10 +133,11 @@ func controls(lab,x:float,y:float,room:float,tools:Array)->void:
  lab.row(tools,x,top,room)
  var w:=minf(room,maxf(676.,lab.chips_wide(tools)-4.))
  var panel:=Rect2(x,top-42. if still else top-63.,w,34. if still else 55.)
+ if view.flight.visible:view.flight.panel.chapters(lab,x,panel.position.y,w,seconds)
  lab.frame(panel)
  var label:="%s　　%s"%[row.name,row.note]
  var middle:=panel.position.y+17.
- lab.tx(lab.fit(label,w-229.,14),x+13.,middle,14,lab.TITLE)
+ lab.tx(lab.fit(label,w-(156. if view.flight.visible else 229.),14),x+13.,middle,14,lab.TITLE)
  var readout:="常驻　%.2f 秒"%seconds if still else "%.2f / %.2f 秒"%[minf(seconds,row.life),row.life]
  lab.rtx(readout,x+w-12.,middle,13,lab.INK)
  if still:
@@ -153,8 +155,9 @@ func draw_progress(lab,row:Dictionary)->void:
  var fill:=from.lerp(to,u)
  lab.draw_line(from,to,Color(lab.DIM,.51),3.)
  lab.draw_line(from,fill,lab.GOLD,3.)
- for offset in [0.]+row.after:
-  var p:=from.lerp(to,(row.hit+offset)/row.life)
+ var wings:=row.has("markers")
+ for offset in (row.markers if wings else [0.]+row.after):
+  var p:=from.lerp(to,(offset if wings else row.hit+offset)/row.life)
   lab.draw_line(p-Vector2(0,5),p+Vector2(0,5),lab.TITLE,1.55)
  if bar.has_point(lab.pointer):
   var dx:float=lab.pointer.x

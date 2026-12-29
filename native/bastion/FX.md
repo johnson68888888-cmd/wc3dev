@@ -2,6 +2,8 @@
 
 ## Skill library
 
+[Wing attachments](client/skills/flight/README.md) use a sampled back socket and their own chapter clock.
+
 | Cast | Material | Source | Ground | Remains |
 |---|---|---|---|---|
 | Quake | Fractured slate and dry grit | Two fists drive a compression front | Plates tip up from the centre | Rubble falls into cooling seams |

@@ -2,16 +2,16 @@
 @client/lab/clicks.gd wC3DGD=132 wUdKgv=255 @client/lab/crawl.gd w5r2l1=149 wgHloD=123 @client/lab/duels_qa.gd
 wQeWVp=179 @client/lab/exhibits.gd wAOq1R=122 @client/lab/gauge.gd wUJb1v=246 @client/lab/lab.gd fn.act=78
 @client/lab/panels.gd w4eRyU=127 w7HTRp=125 w9ePHd=164 wAt9QF=131 wCPBMS=158 wSDqvt=123 wgnXCk=130 wrrktB=149
-@client/lab/qa.gd fn.run=99 wBZ9WG=122 wRGRjh=143 wXuh1X=243 wdHS9p=158 wg-11C=139 @client/lab/skill_siege.gd weJM6D=145
-@client/lab/steady.gd wRGXNs=146 @client/lab/warm.gd w7d6PU=134 wYJ3HH=135 @client/skills/debris.gd w7BWpF=124
-@client/wild/basalt.gdshaderinc wG6E8V=122 wLUqdX=134 @client/wild/brutes.gd wVVdZc=123 wcgERy=123 wgyGwq=122 wsIw1f=136
-@client/wild/caldera.gd fn.erupt=93 fn.rift=55 w5DgXo=181 wMQVpW=160 wNR1-8=139 wZQYrw=122 wbbNKE=135 wgXYMQ=124
-wr_nui=129 @client/wild/drift.gdshader wCOA-t=123 wJliCw=121 wMCCxf=122 wfKlVX=162 @client/wild/gorse.gdshaderinc
-wPnghd=122 @client/wild/kit.gd w3agbH=127 w9KS_s=123 wELeNo=162 wLk-fQ=137 wgdiZq=146 wlrApo=142 wqnJgH=127 wrsTRw=147
-wvwzEn=137 wxAbPI=121 @client/wild/qa.gd fn.spell=92 wAS0m0=150 @client/wild/ramp.gdshaderinc wilMSz=124
-@client/wild/rent.gdshader wLDpzm=204 wLb8D7=193 @client/wild/stag.gd w0TlvH=149 w6gBxy=155 w8Oali=146 w9jgfJ=122
-wEPm62=129 wEuRzx=123 wIhx-n=196 wKiqqT=138 wN3HUs=127 wjewVV=175 wksQqo=162 woAgZa=170 wrBq48=129 wtF8BC=169
-@client/wild/surge.gdshader wyEkHi=132 @client/wild/vent.gdshader wMHu9y=126 wm8Hp1=123 wwyLQO=121 @src/lab.rs file=679
-fn.Sim.exhibit=117 fn.Sim.muster=79 fn.Sim.rehearse=204 fn.Sim.stand_off=68 wt0bYX=121 @src/lab/duel.rs fn.Sim.spar=55
-wGNWtv=176 wZxKZj=138 wrNVVG=166 @src/wild/aspect.rs purpose=1 @src/wild/impact.rs purpose=1 @src/wild/mind.rs
-fn.Sim.stag_choice=53 @src/wild/mod.rs fn.Sim.wild_step=56 @src/wild/tests.rs purpose=1
+@client/lab/qa.gd fn.run=99 wBZ9WG=122 wRGRjh=143 wXuh1X=243 wdHS9p=158 wg-11C=139 @client/lab/steady.gd wRGXNs=146
+@client/lab/warm.gd w7d6PU=134 wYJ3HH=135 @client/skills/debris.gd w7BWpF=124 @client/wild/basalt.gdshaderinc wG6E8V=122
+wLUqdX=134 @client/wild/brutes.gd wVVdZc=123 wcgERy=123 wgyGwq=122 wsIw1f=136 @client/wild/caldera.gd fn.erupt=93
+fn.rift=55 w5DgXo=181 wMQVpW=160 wNR1-8=139 wZQYrw=122 wbbNKE=135 wgXYMQ=124 wr_nui=129 @client/wild/drift.gdshader
+wCOA-t=123 wJliCw=121 wMCCxf=122 wfKlVX=162 @client/wild/gorse.gdshaderinc wPnghd=122 @client/wild/kit.gd w3agbH=127
+w9KS_s=123 wELeNo=162 wLk-fQ=137 wgdiZq=146 wlrApo=142 wqnJgH=127 wrsTRw=147 wvwzEn=137 wxAbPI=121 @client/wild/qa.gd
+fn.spell=92 wAS0m0=150 @client/wild/ramp.gdshaderinc wilMSz=124 @client/wild/rent.gdshader wLDpzm=204 wLb8D7=193
+@client/wild/stag.gd w0TlvH=149 w6gBxy=155 w8Oali=146 w9jgfJ=122 wEPm62=129 wEuRzx=123 wIhx-n=196 wKiqqT=138 wN3HUs=127
+wjewVV=175 wksQqo=162 woAgZa=170 wrBq48=129 wtF8BC=169 @client/wild/surge.gdshader wyEkHi=132 @client/wild/vent.gdshader
+wMHu9y=126 wm8Hp1=123 wwyLQO=121 @src/lab.rs file=679 fn.Sim.exhibit=117 fn.Sim.muster=79 fn.Sim.rehearse=204
+fn.Sim.stand_off=68 wt0bYX=121 @src/lab/duel.rs fn.Sim.spar=55 wGNWtv=176 wZxKZj=138 wrNVVG=166 @src/wild/aspect.rs
+purpose=1 @src/wild/impact.rs purpose=1 @src/wild/mind.rs fn.Sim.stag_choice=53 @src/wild/mod.rs fn.Sim.wild_step=56
+@src/wild/tests.rs purpose=1

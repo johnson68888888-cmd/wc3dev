@@ -110,6 +110,8 @@ func list_items(area:Rect2)->void:
   tx(fit(d.name,b.end.x-x-34.,15),x,b.get_center().y,15,MISSING if d.has("missing") else (LIGHT if i==item else INK))
   var n:int=d.get("moves",[]).size()
   if n:rtx("%d 招"%n,b.end.x-8.,b.get_center().y,11,FAINT)
+ if skills and skills.visible and skills.flight.visible and book[leaf].id=="skills":
+  skills.flight.panel.settings(self,area.position.y+items.size()*high+12.)
  if most>0.:
   var track:=Rect2(area.end.x-7.,area.position.y,3.,seenable*high-4.)
   draw_rect(track,Color(GOLD,.15))

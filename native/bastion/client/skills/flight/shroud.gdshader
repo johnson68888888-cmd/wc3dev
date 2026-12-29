@@ -1,0 +1,96 @@
+// A shadow peels off the terrain. Each eyelid is cut into the ink and moves with the curving lobe.
+shader_type spatial;
+render_mode unshaded,cull_disabled,blend_mix,depth_draw_never,shadows_disabled;
+#include "res://skills/flight/motion.gdshaderinc"
+varying flat vec4 fx;
+varying vec3 dye;
+varying vec4 uvw;
+varying vec2 state;
+void vertex(){
+ fx=INSTANCE_CUSTOM;
+ float side=sideOf(VERTEX.z);
+ float layer=1.-floor(VERTEX.z*.5);
+ float t=fx.x;
+ float u=UV.x;
+ float v=UV.y;
+ float noise=sin(10.7*u-t*1.9+side*.21)+.4*cos(28.6*u+2.6*t+.67*layer);
+ float fold=smoothstep(-1.18,-.054,fx.w)*(1.-smoothstep(.164,.894,fx.w));
+ float arc=PI*u;
+ float bell=pow(unit(sin(arc)),.63);
+ float notch=.203*pow(unit(sin(27.71*u+.83*layer+.38*noise)),4.)+.073*sin(37.1*u);
+ float upper=.264*bell+.537*u+.061*noise+.047;
+ float low=-.369*bell+.546*pow(u,6.3)+notch*bell;
+ float lengthwise=1.06-.09*layer;
+ float lift=layer*.276*smoothstep(.01,.88,u);
+ float x=.018+u*lengthwise+.131*bell*(v-.5)+.091*pow(u,3.)*v;
+ float y=mix(low,upper,v)-lift;
+ float z=-.209*u-.091*layer*bell+.056*noise*bell;
+ z+=.134*bell*sin(4.74*v-3.49*u+.62*t)+.158*u*(v-.5);
+ y+=.089*bell*sin(9.39*u-.74*t)*v;
+ y=mix(y,max(y,-.313+.073*noise),1.-v);
+ vec3 p=sail(vec3(x,y,z),fx,.56,.19*layer);
+ float rise=smoothstep(.19,.76,fx.y-.124*u);
+ float spread=smoothstep(.0,.32,fx.y);
+ vec3 where=vec3(x*spread,.0,(1.03*y-.376*u)*spread);
+ float scale=length(MODEL_MATRIX[1].xyz);
+ vec2 floor_xz=(MODEL_MATRIX*vec4(where*vec3(side,1.,1.),1.)).xz;
+ where.y=(terrain_at(floor_xz)-MODEL_MATRIX[3].y+.038)/scale;
+ p=mix(where,p,rise);
+ float swell=pow(unit(sin(PI*v)),.69);
+ float rib=swell*(1.-.23*layer)*(.314+.024*noise+.013*sin(12.*v+3.27*t));
+ vec3 trap=vec3(rib*sin(arc),1.08*v-.429,.685-rib*1.23*cos(arc));
+ trap.y+=.033*noise+.12*pow(v,3.)*bell+.038*sin(5.87*v+t*4.81)*bell;
+ trap.x+=.057*v*v*sin(6.1*v+3.71*t)*bell;
+ p=mix(p,trap,fold);
+ p.x+=.481*bell*sin(PI*fold)*u;
+ p.z+=.401*sin(PI*fold)*u*u;
+ p*=vec3(side,1.,1.);
+ VERTEX=mix(p,clearance(p,MODEL_MATRIX),rise*(1.-fold));
+ uvw=vec4(u,v,layer,side);
+ state=vec2(rise,fold);
+ dye=COLOR.rgb*spread;
+}
+vec3 watch(vec2 p,float seed,float size,float t,float awake){
+ float phase=4.37*seed;
+ float open=smoothstep(.29,.92,awake-.033*seed);
+ open*=1.-.94*pow(max(.0,cos(2.71*t+phase)),84.);
+ p/=size;
+ p.y+=.096*sin(2.84*p.x+phase);
+ float lid=abs(p.y)-max(.0,1.-p.x*p.x)*.447*open;
+ float inside=(1.-smoothstep(-.04,.044,lid))*(1.-smoothstep(.895,1.08,abs(p.x)));
+ float gleam=exp(-abs(lid)*8.8)*exp(-pow(abs(p.x),4.));
+ float iris=exp(-dot(p,p)*3.8);
+ float pupil=smoothstep(.139,.203,abs(p.x-.104*sin(t*1.76+seed))+.31*abs(p.y));
+ vec3 ruby=vec3(1.34,.008,.027)*(.32+iris)+vec3(.438,.11,.009)*iris;
+ return (ruby*inside+vec3(1.49,.008,.023)*gleam*open)*pupil;
+}
+void fragment(){
+ float u=uvw.x;
+ float v=uvw.y;
+ float l=uvw.z;
+ float t=fx.x;
+ float close=state.y;
+ float awake=state.x;
+ vec2 drift=vec2(u*4.29-t*.72,v*3.93+.31*uvw.w);
+ float n=surf(drift+vec2(.28*t,1.27*l));
+ float clouding=surf(drift*3.61+vec2(1.13*n,.73*t));
+ float slash=.1*(n-.45)+.14*(clouding-.52);
+ float cover=smoothstep(.0,.146,min(v,1.-v)+slash);
+ float rim=exp(-abs(1.-v+slash)*31.)+.31*exp(-abs(v+slash)*28.);
+ vec3 ink=vec3(.004,.001,.011)+vec3(.048,.008,.069)*n*clouding;
+ float branch=pow(unit(1.-abs(2.*surf(drift*1.68+vec2(clouding,t*.27))-1.)),13.);
+ ink+=vec3(.142,.008,.031)*branch*(.21+.64*v);
+ ink+=vec3(.337,.008,.034)*rim;
+ vec2 face=vec2(u,v*.78);
+ float pulse=awake*(1.-smoothstep(.51,.87,close));
+ vec3 eyes=watch((face-vec2(.39,.435))*vec2(1.,1.28),1.,.109,t,pulse);
+ eyes+=watch(face-vec2(.65,.516),2.,.07,t,pulse);
+ eyes+=watch(face-vec2(.537,.242),3.,.054,t,pulse);
+ eyes+=watch(face-vec2(.79,.381),4.,.041,t,pulse);
+ eyes+=watch(face-vec2(.217,.389),5.,.049,t,pulse);
+ float seam=exp(-abs(1.-u)*58.)*close*close*step(l,.1);
+ vec3 burst=vec3(3.87,.036,.083)*seam*(.41+1.67*impact(fx.w));
+ ALBEDO=(ink+eyes*step(l,.1)+burst)*dye;
+ float tip=mix(1.-smoothstep(.904,1.02,u+slash),1.,close);
+ ALPHA=cover*unit(5.26*fx.y)*(.79+.21*awake)*smoothstep(.0,.057,u)*tip;
+}

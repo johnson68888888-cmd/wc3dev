@@ -1,5 +1,6 @@
 # Shared animation, travel, contact and release times in seconds. Echoes are offsets from primary contact.
 extends RefCounted
+const Flight=preload("res://skills/flight/score.gd")
 static var timing:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://skills/casts.json"))
 static var ROWS:Dictionary=timing.casts
 static var aura_data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://skills/auras.json"))
@@ -14,13 +15,14 @@ const SWING=Vector2(-.051,.031)
 const SWEEPS=[Vector2(.0,.0),Vector2(.28,.45),Vector2(.63,-.1),Vector2(1.,.38)]
 
 static func page()->Dictionary:
- var groups:=[shelf("战斗特效",ROWS,"casts"),shelf("持续光环",AURAS,"auras")]
+ var groups:=[shelf("战斗特效",ROWS,"casts"),shelf("持续光环",AURAS,"auras",aura_data.preview.life)]
+ groups.append(shelf("幻翼",Flight.rows,"wings",Flight.life))
  return {"name":"技能仓库","side":"演示","id":"skills","groups":groups}
 
-static func shelf(title:String,rows:Dictionary,id:String)->Dictionary:
+static func shelf(title:String,rows:Dictionary,id:String,duration:=.0)->Dictionary:
  var items:=[]
  for key in rows:
-  items.append({"name":rows[key].name,"effect":key,"duration":rows[key].get("life",aura_data.preview.life)})
+  items.append({"name":rows[key].name,"effect":key,"duration":rows[key].get("life",duration)})
  return {"name":title,"id":id,"items":items}
 
 static func opening(groups:Array,args:PackedStringArray)->int:

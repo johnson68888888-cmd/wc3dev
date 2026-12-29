@@ -2,6 +2,7 @@
 extends "res://skills/pool.gd"
 const Source=preload("res://skills/auras/source.gd")
 const Aura=preload("res://skills/auras/field.gd")
+const Flight=preload("res://skills/flight/wings.gd")
 const Quake=preload("res://skills/quake.gd")
 const Gravity=preload("res://skills/gravity.gd")
 const Aegis=preload("res://skills/aegis.gd")
@@ -60,6 +61,7 @@ func equip(key:String)->void:
    ACTS[key].setup(self)
   elif key in ENSEMBLE:ENSEMBLE[key].setup(self)
   else:FAMILIES[key].setup(self)
+ elif key in Flight.Score.rows:Flight.setup(self,key)
  elif key=="tide" and not sea:preload("res://skills/tide.gd").setup(self)
  elif key in Book.AURAS:Aura.setup(self,key)
  elif not Book.ROWS.has(key):return
@@ -81,6 +83,11 @@ func aura(owner:Source,position:Vector3,radius:float,seconds:float,color:=Color.
  salt=owner.seed
  tint=color
  Aura.draw(self,owner,p,radius,seconds,stop)
+
+# The socket is in world space, with +Z forward. Keep anchor fixed while a burst leaves marks on the terrain.
+func wing(key:String,back:Transform3D,seconds:float,span:=1.,mode:=0,id:=0,
+ anchor:=Transform3D(Basis.IDENTITY,Vector3.INF),color:=Color.WHITE)->void:
+ Flight.draw(self,key,back,seconds,span,mode,id,anchor,color)
 
 func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,event_id:int,
  color:=Color.WHITE,impact:=-1.,grip:=Vector3.INF,tip:=Vector3.INF,points:=PackedVector3Array(),

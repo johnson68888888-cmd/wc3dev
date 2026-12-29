@@ -17,6 +17,8 @@ Heroes can register a body and its equipment for reflections, supply a recorded 
 and target positions. The lab previews the same layers with actors, sound and a movable camera.
 The [eight persistent auras](../native/bastion/client/skills/auras/README.md) follow a bearer and leave
 cooling marks in the world. The lab can hold a bearer still or follow a running route.
+[Six wing effects](../native/bastion/client/skills/flight/README.md) share a back socket on four heroes.
+The lab can change the wearer and span at the same instant and replay each of six actions independently.
 
 - At 1080p, budget P95 main work at 1 ms and frame interval difference at 1.5 ms. Allow 6 ms per mass step,
   10 ms with simultaneous calamities or eight towns, and 2 ms peak AI work. Measure GPU time separately.

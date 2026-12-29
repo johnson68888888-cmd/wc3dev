@@ -7,6 +7,7 @@ var stage:=preload("res://lab/stage.gd").new()
 var player:=preload("res://lab/skill_player.gd").new()
 var roles:=preload("res://lab/skill_roles.gd").new()
 var lens:=preload("res://lab/skill_camera.gd").new()
+var flight:=preload("res://lab/wing_stage.gd").new()
 var warmed:=false
 var studio:=not OS.get_cmdline_user_args().has("battle")
 var dark:=true
@@ -48,6 +49,8 @@ func setup(host)->void:
  for i in 3:targets.append(piece("walker-a",targets[0] if i else null))
  var info:Dictionary=world.read_json("skill-moves")
  roles.setup(self,info)
+ add_child(flight)
+ flight.prepare(self)
  moves=info.table
  var base:=extend_clip("blademaster","skill-rise")
  clips=ImageTexture.create_from_image(base)
@@ -80,7 +83,7 @@ func prime()->void:
  var normal:=studio
  for use_film in [true,false]:
   stage.enable(use_film,key,dark)
-  if use_film:lens.track(key,origin,goal,0.,stage)
+  if use_film:lens.track("pillar",origin,goal,0.,stage)
   else:
    world.stand(Vector2.ZERO,17.,.27,-.12)
    world.camera_update()
@@ -92,8 +95,13 @@ func prime()->void:
    for mesh:MeshInstance3D in parts:mesh.show()
   for target:MeshInstance3D in targets:target.show()
   await RenderingServer.frame_post_draw
+  bank.begin()
+  flight.prime(self)
+  bank.finish()
+  await RenderingServer.frame_post_draw
+  flight.hide()
  stage.enable(normal,key,dark)
- roles.select_cast(self)
+ select(key,dark)
  look()
  draw_at(0.)
  await RenderingServer.frame_post_draw
@@ -117,10 +125,17 @@ func select(id:String,night:bool)->void:
  key=id
  dark=night
  visible=not id.is_empty()
+ flight.hide()
  player.reset(id)
  stage.enable(studio and visible,id,night)
- if not visible:return
+ if not visible:
+  bank.begin()
+  bank.finish()
+  return
  world.scape.stop()
+ if id in flight.Score.rows:
+  flight.select(self)
+  return
  var custom:=key in ["tide","dash","ink"] or key in roles.Motion.SET or key in Score.KEYS
  var atlas:=special if custom else clips
  for parts in actor:parts[0].material_override.set_shader_parameter("poses",atlas)
@@ -147,7 +162,10 @@ func look()->void:
     var middle:=key in ["firestorm","seraph","bloodmoon","rewind","banner","glaive","riposte"]
     centre=Vector2(.18 if middle else goal.x*.59,-2.4 if key in ["gate","tempest","bloodmoon"] else -1.2)
     if key=="phoenix":centre=Vector2(origin.x,-3.61)
- world.stand(centre,row.zoom,.23,-.27)
+ if flight.visible:flight.tracked=Vector2.INF
+ var bearing:=.23
+ if flight.visible and key in ["shroud","arsenal"]:bearing=-1.27 if key=="shroud" else .84
+ world.stand(centre,row.zoom,bearing,-.27)
  world.zoom=row.zoom
  world.camera_update()
  draw_at(maxf(0.,last_time))
@@ -213,6 +231,9 @@ func socket(t:float,tip:=false)->Vector3:
 
 func draw_at(seconds:float)->void:
  last_time=seconds
+ if flight.visible:
+  flight.draw(self,seconds)
+  return
  var t:float=seconds-row.hit
  if studio:lens.track(key,origin,goal,t,stage,player.still)
  last_view=world.cam.transform
@@ -230,7 +251,7 @@ func draw_at(seconds:float)->void:
  bank.cast(key,origin,goal,row.radius,seconds,73,hue,-1.,grip,tip)
  bank.finish()
  hero(t)
- for j in targets.size():defender(j,t,seconds)
+ for j in targets.size():roles.defender(self,j,t,seconds)
 
 func hero(t:float)->void:
  var running:=key in ["dash","ink"]
@@ -259,41 +280,3 @@ func hero(t:float)->void:
     if key=="tide":light=1.736
     mat.set_shader_parameter("tint",Vector3.ONE*(light+boost*4.72))
     mat.set_shader_parameter("glow_power",1.493+boost*19.8+(2.11 if dance else .0))
-
-func defender(j:int,t:float,seconds:float)->void:
- var node:MeshInstance3D=targets[j]
- node.visible=key=="current" or key=="tide" and j==0
- if not node.visible:return
- var a:=t if key=="tide" else t-Book.stops(j)
- var at:=goal
- var out:=Vector3.RIGHT
- if key=="current":
-  out=Book.face(j)
-  at=Book.sweep_point(origin,goal,j)+out*(row.radius*.962+.13*smoothstep(.0,.219,a))
-  if j==2:
-   var last:=t-Book.stops(3)
-   at+=Book.face(3)*.76*smoothstep(.0,.32,last)
-   out=out.slerp(Book.face(3),smoothstep(.0,.31,last))
- else:at+=out*.92*smoothstep(.0,.48,a)
- node.position=bank.on_ground(at)
- node.rotation=Vector3(0.,atan2(-out.x,-out.z),0.)
- var frame:=60.+fposmod(seconds*.46+.13*j,1.)*19.
- if key=="current":
-  var lean:=sin(smoothstep(.0,.369,t-Book.stops(j))*PI)
-  if j==2:lean+=1.31*sin(smoothstep(.0,.53,t-Book.stops(3))*PI)
-  node.rotation.x=-.21*lean
- elif a>=0.:
-  var fly:=clampf(a/.66,0.,1.)
-  var recoil:=smoothstep(0.,.19,a)
-  node.position.y+=3.82*fly*(1.-fly)+.103*sin(smoothstep(.67,.89,a)*PI)
-  frame=40.+19.*smoothstep(.0,.97,a)
-  node.rotation.x=-.64*recoil*(1.-smoothstep(.31,.675,a))
-  node.rotation.z=.276*sin(fly*PI)
- var flash:=smoothstep(-.014,.016,a)*(1.-smoothstep(.041,.153,a))
- if key=="current" and j==2:
-  var age:=t-Book.stops(3)
-  flash+=smoothstep(-.014,.016,age)*(1.-smoothstep(.041,.129,age))
- var light:=.451 if key=="current" else 1.
- if key=="tide":light-=.759*smoothstep(-.453,-.329,a)*(1.-smoothstep(-.286,-.073,a))
- node.material_override.set_shader_parameter("tint",Vector3.ONE*(light+flash*5.81))
- node.material_override.set_shader_parameter("pose",frame)

@@ -1,6 +1,7 @@
 // Mix a short stereo take per rehearsal using the same sample cuts and hit times as the game.
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { bed, field } from './aura-sound.mjs';
+import { mixWings } from './flight-foley.mjs';
 import { cues as forms } from './skill-cues.mjs';
 import { foley } from './skill-foley.mjs';
 import { effects } from './skill-sounds-extra.mjs';
@@ -180,3 +181,4 @@ for (const [key, row] of Object.entries(fields.fields)) {
   render(key, { ...fields.preview, ...row }, field.bind(null, key));
   render(key + '-idle', { period: row.period, life: row.period * 4 }, bed.bind(null, key), true);
 }
+mixWings(render);

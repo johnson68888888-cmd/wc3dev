@@ -46,10 +46,21 @@ if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inpu
 await import('./skill-assets.mjs');
 cpSync(`${root}data/core`, `${out}data/core`, { recursive: true });
 const sheet = `${root}client/skills/casts.json`;
+const wings = `${root}client/skills/flight/beats.json`;
+const surfaces = [
+  `${root}tools/flight-parts.mjs`,
+  'games/bastion3d/src/assets/models/frost-wyrm.glb',
+  ...['geometry.json', 'verdictBlade.meshbin', 'ravenWing.meshbin'].map((f) => `${out}data/${f}`),
+];
+const baked = ['parts.json', 'quills.json', 'verdictBlade.meshbin', 'ravenWing.meshbin', 'membrane.meshbin'];
+if (baked.some((file) => modified(`${out}data/flight-${file}`) < Math.max(...surfaces.map(modified))))
+  await import('./flight-parts.mjs');
 const auras = `${root}client/skills/auras.json`;
 const sounds = [
   auras,
   `${root}tools/aura-sound.mjs`,
+  wings,
+  `${root}tools/flight-foley.mjs`,
   `${root}tools/skill-sound.mjs`,
   `${root}tools/skill-cues.mjs`,
   `${root}tools/skill-foley.mjs`,
@@ -60,6 +71,7 @@ const sounds = [
 ];
 const fresh = Math.max(...sounds.map(modified));
 const keys = Object.keys(JSON.parse(readFileSync(sheet)).casts);
+keys.push(...Object.keys(JSON.parse(readFileSync(wings)).wings));
 for (const key of Object.keys(JSON.parse(readFileSync(auras)).fields)) keys.push(key, key + '-idle');
 if (keys.some((key) => modified(`${out}data/skill-${key}.wav`) < fresh)) await import('./skill-sound.mjs');
 copy(`${root}data/bake/formation.bin`, `${out}data/formation.bin`);
