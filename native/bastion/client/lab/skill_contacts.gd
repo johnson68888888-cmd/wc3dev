@@ -6,6 +6,8 @@ const Arts=preload("res://skills/arts.gd")
 const LAYERS=["faultlight","well","vault","sepals","sunhead","binding",
  "squall","dusting","funnel","lintel","mulch","mirror","remiges","redmoon",
  "copy//blademaster","wheel","foe_sword","soulthorn","vitriol","powder","staff","dial","pyre_cinders"]
+# The casts that heroes and lords borrow, see CASTS in hero/effects.gd, stand ready from the start.
+const LENT=["well","squall","dusting","funnel","lintel","mulch"]
 
 static func check(qa,view,key:String)->void:
  match key:
@@ -47,7 +49,7 @@ static func hero_call(qa,view)->void:
  var bank=view.world.visual.rites
  var initial:Dictionary=bank.lists.duplicate()
  var count:int=initial.size()
- for id in LAYERS:qa.verify(not bank.lists.has(id),"unused hero layer "+id)
+ for id in LAYERS:qa.verify(bank.lists.has(id)==(id in LENT),"hero layer loaded only if lent "+id)
  first_casts(qa,view,bank)
  bank.begin()
  var keys:=Book.ROWS.keys()
