@@ -178,7 +178,7 @@ func stage(frame_it:=false)->void:
  # The battle clock would take the answer meant for this start.
  game.mode="loading"
  if brawl():await warmer.whole()
- warmer.held=brawl() or dueling() or play!="idle"
+ warmer.held=seen().has("effect") or brawl() or dueling() or play!="idle"
  var ok:bool=await game.launch_world(request())
  busy=false
  if not ok:return

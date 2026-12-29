@@ -4,6 +4,7 @@ AI writes all code here; sessions should read little, edit precisely, verify fas
 rules gets changed. Godot in `native/bastion` is the production direction for Bastion.
 Keep `games/bastion3d` as a reference and limit web changes to severe fixes.
 Read [the native rules](docs/rules/native.md) before changing the Godot game.
+For character effects, check the [native skill library](native/bastion/client/skills/README.md) first.
 
 ## Rules by topic
 

@@ -9,6 +9,8 @@ cpSync(`${root}client`, out, { recursive: true });
 const modified = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 const inputs = [
   `${root}tools/skill-motion.mjs`,
+  `${root}tools/skill-forms.mjs`,
+  'games/bastion3d/src/assets/models/ranger.glb',
   `${root}tools/skill-cloth.mjs`,
   `${root}tools/skill-settle.mjs`,
   'games/bastion3d/src/assets/models/blade-sword.glb',
@@ -25,6 +27,7 @@ cpSync(`${root}data/core`, `${out}data/core`, { recursive: true });
 const sheet = `${root}client/skills/casts.json`;
 const sounds = [
   `${root}tools/skill-sound.mjs`,
+  `${root}tools/skill-cues.mjs`,
   sheet,
   `${root}data/core/rules.jsonl`,
   ...['combat.pcm', 'calamity.pcm', 'casts.pcm', 'bodies.pcm', 'soundscape.json'].map((key) => `${out}data/${key}`),

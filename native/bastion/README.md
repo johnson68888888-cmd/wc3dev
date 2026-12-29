@@ -46,7 +46,7 @@ desktop that never covers the screen or takes the keyboard. Append `look` for fi
 (`only=mass,five,moves,pace,country,loot,ring,lake,snow`, or `only=fire,day|night|crowd|shots|mass` for all that burns).
 The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move of the web lab in a real battle.
 `engine.exe --path out -- lab` opens it, and so does a copy of the launcher named 测试地图. It is not in the menu.
-Open the [six visual skills](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.
+Open the [thirteen visual casts](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.
 Use `qa <dir> lab skills` to check contacts and playback, `bench` for frame times or `swarm` for crowd cost.
 tools/lab.mjs rebuilds its catalogue from the web data. Whatever is not ported stays listed as `missing`.
 Its page 混战 sets whole armies against each other (`client/lab/melee.json`, `src/lab/melee.rs`).

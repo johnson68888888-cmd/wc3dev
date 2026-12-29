@@ -180,7 +180,7 @@ func enable(on:bool,id:String,dark:bool)->void:
  pool.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 
 func set_lighting()->void:
- var plain:=key in ["dash","ink","tide","current","rain"]
+ var plain:=key in ["dash","ink","tide","current","rain","gravity","bloom","sunshot"]
  cliffs.visible=not plain
  cliffs.scale.y=1.946 if key=="storm" else 1.537
  var blue:=key=="tide" or key=="current"
@@ -188,6 +188,9 @@ func set_lighting()->void:
  if key=="rain":fog=Color("#2a2e36")
  if key=="storm":fog=Color("#5d6381")
  if key in ["dash","ink"]:fog=Color("#232839" if key=="dash" else "#2a2833")
+ var contrast:={"gravity":"#251d41","bloom":"#173e35","sunshot":"#463337",
+  "aegis":"#343e55","chains":"#482736","quake":"#52423b"}
+ if contrast.has(key):fog=Color(contrast[key])
  film.fog_sky_affect=.0 if plain else .32
  film.fog_light_color=fog
  film.fog_light_energy=(.46 if plain else .28) if night else 1.28
@@ -198,12 +201,13 @@ func set_lighting()->void:
  if key=="tide" and night:film.fog_light_energy=.355
  if key in ["dash","ink"] and night:film.fog_light_energy=.329
  if key=="rain" and night:film.fog_light_energy=.297
+ if key in ["gravity","sunshot","bloom"] and night:film.fog_light_energy=.361
  film.fog_depth_begin=8. if plain else 15.
  film.fog_depth_end=45. if plain else 81.
  film.ambient_light_energy=.49 if night else 1.54
  key_light.light_energy=1.42 if night else 2.14
  rim.light_energy=2.35 if night else 2.56
- if key in ["dash","ink","tide","current"]:
+ if key in ["dash","ink","tide","current","sunshot","chains"]:
   key_light.light_energy*=1.46
   rim.light_energy*=1.52
  sky_ink.set_shader_parameter("plain",plain)
@@ -214,11 +218,12 @@ func set_lighting()->void:
 
 func set_floor()->void:
  var blue:=key in ["current","tide"]
- floor_ink.set_shader_parameter("slate",key in ["current","storm"])
+ floor_ink.set_shader_parameter("slate",key in ["current","storm","quake","chains","aegis"])
  floor_ink.set_shader_parameter("court",key=="current")
- floor_ink.set_shader_parameter("runner",key in ["dash","ink"])
+ floor_ink.set_shader_parameter("runner",key in ["dash","ink","sunshot"])
  floor_ink.set_shader_parameter("seabed",key=="tide")
  var levels:={"current":.16,"storm":.714,"pillar":.32,"rain":.21,"tide":.82}
+ levels.merge({"gravity":.54,"sunshot":.31,"aegis":.37,"chains":.49,"quake":.12,"bloom":.43})
  floor_ink.set_shader_parameter("wetness",levels.get(key,.26))
  floor_ink.set_shader_parameter("lightness",(1.23 if blue else (.52 if key=="pillar" else .91)) if night else 1.5)
  var lift:=.024

@@ -32,6 +32,7 @@ export function catalog(root) {
 // These meshes also feed shaders using the original vertex number or the lab's concatenated pose files.
 export function directReaders(root) {
   const keys = new Set(['blademaster', 'blade-sword', 'frost-knight', 'frost-sword', 'BEAST', 'N02-shade']);
+  keys.add('ranger-bow');
   for (const [path, name] of [
     ['deeds/court', 'FORMS'],
     ['deeds/horde', 'TWICE'],

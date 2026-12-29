@@ -1,5 +1,6 @@
 // Mix a short stereo take per rehearsal using the same sample cuts and hit times as the game.
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
+import { cues as forms } from './skill-cues.mjs';
 
 const folder = 'native/bastion/out/data/';
 const { casts, feet, release, jump, run } = JSON.parse(read('native/bastion/client/skills/casts.json'));
@@ -142,7 +143,7 @@ function sprint({ hit: h }, play, ink) {
     play(h + 1.3, 'cast-echo', -15, 1.71, -0.5, 0.18);
   }
 }
-const cues = { pillar, tide, rain, storm, current, dash: sprint, ink: sprint };
+const cues = { pillar, tide, rain, storm, current, dash: sprint, ink: sprint, ...forms };
 
 function render(key, row) {
   const mix = new Float64Array(frames(row.life) * 2);

@@ -188,9 +188,7 @@ func act(id:String)->void:
    shaking=not shaking
    game.world.calm=not shaking
   "look":look()
-  "bare":
-   bare=not bare
-   queue_redraw()
+  "bare":toggle_panels()
   "night":
    night=not night
    stage()
@@ -201,6 +199,11 @@ func act(id:String)->void:
    worn=not worn
    play="idle"
    stage()
+
+func toggle_panels()->void:
+ bare=not bare
+ if skills and skills.visible:skills.draw_at(skills.last_time)
+ queue_redraw()
 
 func step_item(by:int)->void:
  var i:=item+by

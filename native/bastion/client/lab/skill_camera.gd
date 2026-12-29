@@ -1,6 +1,7 @@
 # All camera tracks are functions of the cast clock. Dragging offsets the track even while paused.
 extends RefCounted
 const Book=preload("res://skills/book.gd")
+const Motion=preload("res://skills/motion.gd")
 const Prefs=preload("res://ui/prefs.gd")
 const UP=Vector3.UP
 var orbit:=Vector2.ZERO
@@ -13,6 +14,8 @@ var pitch:float
 var pulse:float
 var flash:float
 var reduced:=false
+var menu
+var inset:=Vector2.ZERO
 
 func reset()->void:
  orbit=Vector2.ZERO
@@ -37,6 +40,12 @@ func track(key:String,p:Vector3,q:Vector3,t:float,stage)->void:
   "tide":breaker(p,q,t)
   "rain":swords(q,t)
   "storm":thunder(p,q,t)
+  "quake":strike(p,q,t)
+  "gravity":gravity(p,q,t)
+  "aegis":shield(p,q,t)
+  "bloom":garden(p,q,t)
+  "sunshot":archery(p,q,t)
+  "chains":drag(p,q,t)
   "current":
    var a:=smoothstep(-.19,.56,t)
    var b:=smoothstep(.41,2.89,t)
@@ -50,7 +59,79 @@ func track(key:String,p:Vector3,q:Vector3,t:float,stage)->void:
    place(actor+Vector3(-.092-.791*a+.73*b,1.+.596*Book.leap(t),0.),
     4.12+.367*a+.72*b,5.4-a*3.9+b*4.,-7.+a*12.+b*11.)
    hit(t-Book.AIR-Book.DASH_JUMP,.069)
+ inset=Vector2.ZERO
+ if key in Motion.SET and menu and not menu.bare and menu.tall>0.:
+  var left:=clampf((menu.LEFT+16.)/maxf(1.,menu.wide),.0,.29)
+  inset=Vector2(-left*.5*menu.wide/menu.tall,-.057)
+  far*=1.+left*.74
  apply_lens(t,q,stage)
+
+func strike(p:Vector3,q:Vector3,t:float)->void:
+ var leap:=smoothstep(-.83,-.16,t)
+ var land:=smoothstep(-.13,.13,t)
+ var out:=smoothstep(-.025,.54,t)
+ var cool:=smoothstep(.57,2.91,t)
+ var centre:=Motion.leap(p,q,t)+UP*(1.04-.39*land)
+ centre=centre.lerp(q+UP*1.18,smoothstep(-.32,.11,t))+UP*.62*out
+ place(centre,5.47+3.21*leap+5.16*out+1.83*cool,10.-6.*leap+17.*out+12.*cool,24.-38.*leap-27.*out-16.*cool)
+ hit(t,1.)
+ hit(t-Book.ROWS.quake.after[0],.57)
+
+func gravity(p:Vector3,q:Vector3,t:float)->void:
+ var end:float=t-Book.ROWS.gravity.after[0]
+ var gather:=smoothstep(-.493,.37,t)
+ var close:=smoothstep(-.72,-.061,end)
+ var release:=smoothstep(-.046,.337,end)
+ var ebb:=smoothstep(.36,1.89,end)
+ var aim_at:=p.lerp(q,.45+.55*gather)+UP*(1.27+.66*gather-.96*ebb)
+ place(aim_at,11.+2.34*gather-5.64*close+8.19*release+1.08*ebb,
+  13.-7.*gather+6.*close+9.*release,13.+36.*smoothstep(-.61,2.54,t)+4.7*release)
+ hit(t,.28)
+ hit(end,.95)
+
+func shield(p:Vector3,q:Vector3,t:float)->void:
+ var enter:=smoothstep(-.55,.22,t)
+ var end:float=t-Book.ROWS.aegis.after[-1]
+ var breakage:=smoothstep(-.07,.39,end)
+ var spin:=smoothstep(-.63,2.95,t)
+ var at:=p.lerp(q,.09+.91*enter)+UP*(1.08+.54*enter)
+ place(at,5.91+4.76*enter+1.87*breakage,5.9+7.*spin,23.-47.*spin)
+ for beat in Book.ROWS.aegis.after:hit(t-beat,.29)
+ hit(end,.64)
+
+func garden(p:Vector3,q:Vector3,t:float)->void:
+ var raise:=smoothstep(-.64,.32,t)
+ var full:=smoothstep(.29,1.61,t)
+ var settle:=smoothstep(2.19,4.14,t)
+ var spot:=p.lerp(q,.37+.63*raise)+UP*(.56+.73*raise-.39*settle)
+ place(spot,7.71-1.87*raise+4.44*full+2.31*settle,17.-8.1*raise+21.*full+6.*settle,24.-20.*raise-29.*full-16.*settle)
+
+func archery(p:Vector3,q:Vector3,t:float)->void:
+ var row:Dictionary=Book.ROWS.sunshot
+ var u:=smoothstep(-row.hit,row.launch,t)
+ var travel:=smoothstep(row.launch-.14,row.after[-1]+.041,t)
+ var loose:=smoothstep(row.launch-.08,row.launch+.132,t)
+ var arrival:=smoothstep(.119,row.after[-1]+.23,t)
+ var recover:=smoothstep(.37,1.91,t)
+ var along:=.036+.018*u+.378*loose+.375*travel+.167*arrival
+ var at:=p.lerp(q,along)+UP*(1.046+.26*u+.35*recover)
+ place(at,4.55-1.21*u+8.94*loose-5.23*arrival+5.61*recover,
+  3.+9.*loose-7.*arrival+15.*recover,40.-43.*u-34.*travel-17.*recover)
+ hit(t-row.launch,.27)
+ hit(t-row.after[-1],.62)
+
+func drag(p:Vector3,q:Vector3,t:float)->void:
+ var row:Dictionary=Book.ROWS.chains
+ var reach:=smoothstep(row.launch-.143,.021,t)
+ var drag_back:=smoothstep(row.after[0]-.072,row.after[1]+.023,t)
+ var release:=smoothstep(row.after[1],row.after[1]+1.13,t)
+ var catch:=smoothstep(-.017,.31,t)-smoothstep(row.after[0]-.1,row.after[0]+.34,t)
+ var at:=p.lerp(q,.077+.49*reach-.46*drag_back+.332*catch)+UP*1.087
+ var distance:=5.36+5.8*reach-4.94*drag_back+2.21*release-5.81*catch
+ place(at,distance,8.31+6.*reach+7.*release-6.*catch,26.-52.*reach+48.*drag_back)
+ hit(t,.39)
+ hit(t-row.after[0],.31)
+ hit(t-row.after[1],.63)
 
 func solar(q:Vector3,t:float)->void:
  var end:float=t-Book.ROWS.pillar.after[0]
@@ -148,7 +229,8 @@ func apply_lens(t:float,q:Vector3,stage)->void:
  var span:=far*scale_by
  var shift:=Vector3(-pan.x,pan.y,0.).rotated(UP,b)*span
  var shake:=Vector3(sin(t*193.+.2),sin(t*147.+.8),0.)*pulse*.009*span
- var spot:=aim+shift+shake
+ var space:=Vector3(inset.x,cos(a)*inset.y,-sin(a)*inset.y).rotated(UP,b)
+ var spot:=aim+shift+shake+space*span*2.*tan(deg_to_rad(lens.fov)*.5)
  var eye:=spot+Vector3(sin(b)*cos(a),sin(a),cos(b)*cos(a))*span
  eye.y=maxf(.19,eye.y)
  lens.look_at_from_position(eye,spot,UP)

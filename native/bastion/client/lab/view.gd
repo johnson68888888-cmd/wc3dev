@@ -10,6 +10,7 @@ func monument()->void:
  if seen().has("effect") and not skills:
   skills=preload("res://lab/skills.gd").new()
   game.world.add_child(skills)
+  skills.lens.menu=self
   skills.setup(game.world)
  if skills:skills.select(seen().get("effect",""),night)
  if stand:

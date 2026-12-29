@@ -2,8 +2,9 @@
 // Coordinates below are metres, Y up, Z forward. The hand socket is shared with the equipped sword.
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { MathUtils, Quaternion, Vector3 } from 'three';
-import { destination, emit, geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
+import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
 import { coat } from './skill-cloth.mjs';
+import { forms } from './skill-forms.mjs';
 import { settle } from './skill-settle.mjs';
 
 const out = 'native/bastion/out/data/';
@@ -167,8 +168,11 @@ const moves = {
   tide: [trident, -casts.tide.hit, 0.96, 72],
   recover: [trident, 0.96, casts.tide.life - casts.tide.hit, 24],
   run: [sprint, -casts.dash.hit, casts.dash.life - casts.dash.hit, 125],
+  ...forms(casts, { stance, arm, leg, garment }),
 };
 const sockets = [];
+const palms = [];
+const snap = (p) => p.toArray().map((f) => +f.toFixed(5));
 const table = { settle: await settle(casts.current, spec, model, { bone, reach, rotation, setWorld }) };
 const count = Object.values(moves).reduce((a, r) => a + r[3], 0);
 emit('skill-moves', model.parts[0], null, count, (bake) => {
@@ -178,9 +182,17 @@ emit('skill-moves', model.parts[0], null, count, (bake) => {
       pose(lerp(start, end, i / (n - 1)));
       const grip = bone(spec.bone).localToWorld(v(...spec.pos));
       bake(sockets.length);
-      sockets.push(grip.toArray().map((f) => +f.toFixed(5)));
+      sockets.push(snap(grip));
+      palms.push(snap(bone('hand_l').localToWorld(v(-spec.pos[0], spec.pos[1], spec.pos[2]))));
     }
   }
 });
 garment.finish(`${out}skill-moves.vat`, geom['skill-moves']);
-write(`${out}skill-moves.json`, JSON.stringify({ ...geom['skill-moves'], sockets, table }));
+const archer = await getModel('models/ranger');
+const draw = [];
+sample(archer, ['Attack'], 20, () => {
+  const finger = archer.scene.getObjectByName('hand_r').localToWorld(v(0, 0.07, 0));
+  const handle = archer.scene.getObjectByName('hand_l').localToWorld(v(0.01, 0.08, 0.015));
+  draw.push([snap(finger), snap(handle)]);
+});
+write(`${out}skill-moves.json`, JSON.stringify({ ...geom['skill-moves'], sockets, palms, draw, table }));

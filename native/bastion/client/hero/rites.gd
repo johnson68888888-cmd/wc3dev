@@ -1,5 +1,5 @@
 # Draw hero casts from their ages and seeds using the shared skill library.
-extends "res://skills/pool.gd"
+extends "res://skills/library.gd"
 const Impact=preload("res://skills/impact.gd")
 const Debris=preload("res://skills/debris.gd")
 const Bolt=preload("res://skills/leader.gd")
@@ -69,7 +69,12 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  match e.key:
   "forgeHit":Impact.radial(self,q+UP*.8,.8,.8,t,ICE if r==3 else SUN,.3,salt)
   "chain":chain(p,q,t,life)
-  _:return false
+  _:
+   # Keep library names separate from the stag's bloom and tide.
+   if not e.key.begins_with("skill/"):return false
+   var key:String=e.key.trim_prefix("skill/")
+   if not Book.ROWS.has(key):return false
+   cast(key,p,q,r,t,int(e.id))
  return true
 
 func fade(t:float,a:float,b:float)->float:

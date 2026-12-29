@@ -1,6 +1,6 @@
 # Rotate the visible load every eight simulation steps. Three runs cover every load at each step of battle.
 extends "res://lab/skill_crowd.gd"
-const LEVELS=[0,1,7]
+const LEVELS=[0,7,13]
 var turn:=0
 var frames:=0
 var last_count:=-1
@@ -17,7 +17,7 @@ func run(host,path:String)->void:
  print("MOVING ",turn," step ",game.s.step," army ",game.s.allies," foes ",game.s.foes," zoom ",game.world.zoom)
  if game.s.step!=0 or game.s.allies!=4000 or game.s.foes!=10000:failures+=1
  for j in 32:
-  submit(7,j/32.)
+  submit(keys.size(),j/32.)
   await RenderingServer.frame_post_draw
  sink=FileAccess.open(folder.path_join("live.csv"),FileAccess.WRITE)
  sink.store_line("step,foes,casts,transition,interval_us,prepare_us,main_us,gpu_us,draws,triangles")
@@ -60,7 +60,7 @@ func flush()->void:
  var out:=FileAccess.open(folder.path_join("steps.csv"),FileAccess.WRITE)
  out.store_string(costs)
  out.close()
- submit(7,.2)
+ submit(keys.size(),.2)
  await get_tree().process_frame
  await shot("load")
  if costs.is_empty() or game.s.step<320 or bank.overflow:failures+=1

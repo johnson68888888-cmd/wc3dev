@@ -1,7 +1,6 @@
-# Run the same 1080p lab route on either build. Skip no slow frames, exclude capture and world setup.
+# Run the same native-resolution lab route on either build. Skip no slow frames, exclude capture and world setup.
 extends "res://lab/qa.gd"
 const Book=preload("res://skills/book.gd")
-const ROUTE=["pillar","tide","rain","storm","current","dash","ink"]
 const RATE=60.
 var sink:FileAccess
 var target:RID
@@ -26,7 +25,8 @@ func run(host,path:String)->void:
  if OS.get_cmdline_user_args().has("battle") and lab.skills.get("studio")==true:lab.act("studio")
  first=pipelines()
  last=first
- for i in ROUTE.size():
+ var route:=Book.ROWS.keys()
+ for i in route.size():
   if i:
    lab.choose(lab.book.size()-1,0,i)
    await settled()
@@ -34,7 +34,7 @@ func run(host,path:String)->void:
    game.world.stand(Vector2(.1,-3.8),25.,.23,-.27)
    game.world.zoom=25.
    game.world.camera_update()
-  await measure(lab.skills,ROUTE[i])
+  await measure(lab.skills,route[i])
  sink.close()
  print("MEASURED skills ",get_viewport().size," pipelines on draw ",last-first," start ",first)
  game.shutdown(0)

@@ -45,6 +45,10 @@ Develop in `native/bastion`. Use `games/bastion3d` for comparison and severe fix
 
 Use it before and after every change to a model, move, skill or reach. Judge motion in frame sequences beside the web.
 
+For a new character, check the [skill library](../../native/bastion/client/skills/README.md) first. Call
+`world.visual.rites.cast` between the renderer's existing frame boundaries. Keep damage, healing, displacement and
+target selection in the simulation. Run `qa <dir> lab skills` to check the sockets, contacts, rewind and cleanup.
+
 - Left list: page, group, unit. Bottom bar: one move at a time (1-9), or a fight (D) with any foe, 1v1 up to 10v40,
   starting gap, endless life and hero casts. V shows reach, R replays, Space pauses, H hides the panels.
 - The gold ring is the rule's reach, the line gives the gap and what is missing. The right panel compares rule reach

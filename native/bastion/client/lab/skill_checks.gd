@@ -1,7 +1,8 @@
 # Exercise real inputs and rendering in the shipped client. No simulated hit events or combat effects.
 extends "res://lab/qa.gd"
 const Book=preload("res://skills/book.gd")
-const PEAK={"pillar":3.16,"tide":2.81,"rain":3.13,"storm":2.81,"current":.93,"dash":1.57,"ink":1.57}
+const PEAK={"pillar":3.16,"tide":2.81,"rain":3.13,"storm":2.81,"current":.93,"dash":1.57,"ink":1.57,
+ "quake":1.52,"gravity":2.13,"aegis":2.12,"bloom":2.38,"sunshot":1.525,"chains":1.32}
 
 func verify(test:bool,detail:String)->void:
  if test:return
@@ -115,7 +116,7 @@ func check_auto(lab,view)->void:
  route(KEY_LEFT)
  verify(view.key=="pillar","previous")
  route(KEY_LEFT)
- verify(view.key=="ink","wrap from first")
+ verify(view.key==Book.ROWS.keys()[-1],"wrap from first")
  route(KEY_RIGHT)
  verify(view.key=="pillar","wrap from last")
  lab.act("night")
@@ -232,6 +233,7 @@ func check_feet(view)->void:
  print("FEET ",view.key," count=",Book.FEET.size()," boot to spray max=",peak)
 
 func check_book(view,key:String,row:Dictionary)->void:
+ preload("res://lab/skill_contacts.gd").check(self,view,key)
  if key in ["dash","ink"]:check_feet(view)
  if key=="tide":check_spear(view)
  verify(row.cut[0]>=0. and row.cut[0]+row.cut[1]<=ceili(row.life*60.),key+" cut timing")

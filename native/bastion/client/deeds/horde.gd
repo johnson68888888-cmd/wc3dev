@@ -1,5 +1,6 @@
 # The blows of the horde camp: dust, bile, blood, torn light and thrown stones. The simulation library places it all.
 extends "res://deeds/canvas.gd"
+const Link=preload("res://deeds/link.gd")
 const CARD=preload("res://deeds/horde_card.gdshader")
 const STONE=preload("res://deeds/horde_stone.gdshader")
 # Which card lies over which: dust, vapour, splinters, drops, strokes, trails, sparks.
@@ -69,7 +70,7 @@ func build()->void:
   m.shader=STONE
   m.set_shader_parameter("kind",i)
   if i<4:m.set_shader_parameter("paint",world.picture(STONES[i]))
-  layer(world.mesh_for(STONES[i]) if STONES[i] else link(),m,true)
+  layer(world.mesh_for(STONES[i]) if STONES[i] else Link.mesh(),m,true)
   await onward
  await envision()
  prepare_lamps(lamps,3,1.6)
@@ -114,35 +115,6 @@ func lend(i:int)->void:
  if not own:own=world.material_for(part,false,Vector3.ONE)
  for key in ["poses","rows","width"]:node.material_override.set_shader_parameter(key,own.get_shader_parameter(key))
  node.multimesh.mesh=world.mesh_for(part)
-
-# One link along Y, a metre long: a rounded loop of bent rod.
-func link()->ArrayMesh:
- var loop:=[]
- for p in [[.5,0.],[.43,.155],[.25,.196],[-.25,.196],[-.43,.155],[-.5,0.],[-.43,-.155],[-.25,-.196],[.25,-.196],
-  [.43,-.155]]:loop.append(Vector3(-p[1],p[0],0.))
- var at:=PackedVector3Array()
- var up:=PackedVector3Array()
- var ix:=PackedInt32Array()
- var n:=loop.size()
- for i in 21:
-  var f:=i*.5
-  var k:=int(f)
-  var spot:Vector3=loop[k%n].cubic_interpolate(loop[(k+1)%n],loop[(k+n-1)%n],loop[(k+2)%n],f-k)
-  var out:Vector3=Vector3(spot.x*2.,spot.y*.5,0.).normalized()
-  for j in 7:
-   var a:=TAU*j/6.
-   var way:=out*cos(a)+Vector3(0.,0.,sin(a))
-   at.append(spot+way*.067)
-   up.append(way)
-   if i<20 and j<6:
-    var q:=i*7+j
-    ix.append_array([q,q+1,q+8,q+8,q+7,q])
- var data:=[]
- data.resize(Mesh.ARRAY_MAX)
- data[Mesh.ARRAY_VERTEX]=at
- data[Mesh.ARRAY_NORMAL]=up
- data[Mesh.ARRAY_INDEX]=ix
- return preload("res://world/batches.gd").triangles(data)
 
 func present(back:float,dt:float)->void:
  if not world.sim.raid(back,dt,world.focus,world.cam.global_position):

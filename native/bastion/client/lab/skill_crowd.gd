@@ -2,8 +2,11 @@
 extends "res://lab/qa.gd"
 const Book=preload("res://skills/book.gd")
 const Bank=preload("res://skills/library.gd")
-const PEAK=[.54,2.21,1.05,1.14,1.04,1.52,1.52]
-const KEYS=["pillar","tide","rain","storm","current","dash","ink"]
+const Motion=preload("res://skills/motion.gd")
+const PEAK={"pillar":.54,"tide":2.21,"rain":1.05,"storm":1.14,"current":1.04,"dash":1.52,"ink":1.52,
+ "quake":1.075,"gravity":1.74,"aegis":1.34,"bloom":1.88,"sunshot":1.16,"chains":.91}
+const LEVEL=[0,1,6,7,13]
+var keys:=PEAK.keys()
 const TIMES=185
 var bank
 var sink:FileAccess
@@ -45,15 +48,15 @@ func run(host,path:String)->void:
   game.refresh(true)
   game.world.animate(0.)
   for i in 13:
-   submit(7,i*.05)
+   submit(keys.size(),i*.05)
    await RenderingServer.frame_post_draw
-  for count in [0,1,7]:
+  for count in LEVEL:
    submit(count,.22)
    await get_tree().process_frame
    await shot("z%d-%d"%[zoom,count])
   for turn in 2:
-   for count in ([0,1,7] if turn==0 else [7,1,0]):
-    await measure(zoom,count,turn)
+   for i in LEVEL.size():
+    await measure(zoom,LEVEL[i if turn==0 else -1-i],turn)
  bank.begin()
  bank.finish()
  sink.close()
@@ -85,14 +88,19 @@ func stage()->bool:
 func submit(count:int,t:float)->void:
  bank.begin()
  for i in count:
-  var id:=3 if count==1 else i
-  var key:String=KEYS[id]
+  var id:=3 if count==1 else (7+i if count==6 else i)
+  var key:String=keys[id]
+  var slot:=id%7
   var row:Dictionary=Book.ROWS[key]
-  var x:=0. if count==1 else -9.+6.*(i%4)
-  var z:=0. if count==1 else (-4.21 if i<4 else 3.94)
+  var x:=0. if count==1 else -9.+6.*(slot%4)
+  var z:=0. if count==1 else (-4.21 if slot<4 else 3.94)
+  if id>=7:x-=row.range*.52
   var p:=Vector3(where.x+x,0.,where.y+z)
   var dest:Vector3=p+Vector3.RIGHT*row.range
-  bank.cast(key,p,dest,row.radius,PEAK[id]+t,937+id*37)
+  var points:=PackedVector3Array()
+  if key in ["aegis","bloom"]:
+   for j in 3:points.append(dest+Motion.ward_direction(j)*row.radius)
+  bank.cast(key,p,dest,row.radius,PEAK[key]+t,937+id*37,Color.WHITE,-1.,Vector3.INF,Vector3.INF,points)
  bank.finish()
 
 func measure(zoom:float,count:int,turn:int)->void:

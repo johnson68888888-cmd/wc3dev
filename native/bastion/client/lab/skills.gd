@@ -4,6 +4,7 @@ const Book=preload("res://skills/book.gd")
 var bank:=preload("res://skills/library.gd").new()
 var stage:=preload("res://lab/stage.gd").new()
 var player:=preload("res://lab/skill_player.gd").new()
+var roles:=preload("res://lab/skill_roles.gd").new()
 var lens:=preload("res://lab/skill_camera.gd").new()
 var warmed:=false
 var studio:=not OS.get_cmdline_user_args().has("battle")
@@ -45,6 +46,7 @@ func setup(host)->void:
   actor.append(parts)
  for i in 3:targets.append(piece("walker-a",targets[0] if i else null))
  var info:Dictionary=world.read_json("skill-moves")
+ roles.setup(self,info)
  moves=info.table
  var base:=extend_clip("blademaster","skill-rise")
  clips=ImageTexture.create_from_image(base)
@@ -80,18 +82,15 @@ func prime()->void:
   else:
    world.stand(Vector2.ZERO,17.,.27,-.12)
    world.camera_update()
-  var p:=Vector3(0.,0.,0.)
-  var q:=p+Vector3.RIGHT*.42
   bank.begin()
-  for sample in [["pillar",.81],["pillar",2.89],["tide",.52],["tide",1.49],["rain",.91],["rain",2.68],["rain",4.49],
-   ["storm",.58],["current",.81],["dash",1.13],["ink",1.06]]:
-   bank.cast(sample[0],p,q,.24,sample[1],73)
+  roles.prime(bank)
   bank.finish()
   for parts in actor:
    for mesh:MeshInstance3D in parts:mesh.show()
   for target:MeshInstance3D in targets:target.show()
   await RenderingServer.frame_post_draw
  stage.enable(normal,key,dark)
+ roles.select_cast(self)
  look()
  draw_at(0.)
  await RenderingServer.frame_post_draw
@@ -128,11 +127,12 @@ func select(id:String,night:bool)->void:
  stage.enable(studio and visible,id,night)
  if not visible:return
  world.scape.stop()
- var atlas:=special if key in ["tide","dash","ink"] else clips
+ var atlas:=special if key in ["tide","dash","ink"] or key in roles.Motion.SET else clips
  for parts in actor:parts[0].material_override.set_shader_parameter("poses",atlas)
  row=Book.ROWS[key]
  origin=bank.on_ground(Vector3.LEFT*row.range*.5)
  goal=bank.on_ground(Vector3.RIGHT*row.range*.5)
+ roles.select_cast(self)
  fixed=-1.
  last_time=-1.
  draw_at(0.)
@@ -146,6 +146,7 @@ func look()->void:
   "rain":centre=Vector2(.76,-7.27)
   "storm":centre=Vector2(.53,-4.8)
   "current":centre=Vector2(.1,.35)
+  "gravity","quake","aegis","bloom":centre=Vector2(goal.x*.69,-1.87)
  world.stand(centre,row.zoom,.23,-.27)
  world.zoom=row.zoom
  world.camera_update()
@@ -216,6 +217,10 @@ func draw_at(seconds:float)->void:
  if studio:lens.track(key,origin,goal,t,stage)
  last_view=world.cam.transform
  bank.begin()
+ if key in roles.Motion.SET:
+  roles.draw_at(self,t,seconds)
+  bank.finish()
+  return
  var grip:=socket(minf(t,Book.RELEASE)) if key=="tide" else Vector3.INF
  var tip:=Vector3.INF
  if key=="storm":

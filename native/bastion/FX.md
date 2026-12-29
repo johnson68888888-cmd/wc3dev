@@ -1,5 +1,19 @@
 # Godot battlefield effects
 
+## Skill library
+
+| Cast | Material | Source | Ground | Remains |
+|---|---|---|---|---|
+| Quake | Fractured slate and dry grit | Two fists drive a compression front | Plates tip up from the centre | Rubble falls into cooling seams |
+| Gravity | Warped light and suspended stone | A collapsing, tilted accretion flow | Dust spirals towards the well | Fragments scatter and settle |
+| Aegis | Translucent amber and gold | A raised hand unfolds a vaulted shell | Pools of reflected light | Struck panes fall in shards |
+| Bloom | Vines, petals and pollen | A seed opens and sends sap to allies | Roots uncurl along the slope | Petals drift down as the shoots wilt |
+| Sunshot | A shaft of sunlight and compressed air | A drawn bow | The arrow tears a line in the soil | The wake cools behind the head |
+| Chains | Iron links and red embers | A cast from the wrist | The captive scores the soil | Slack links break into cinders |
+
+The lab uses one cast clock for the grip, release, witness reactions, sound and image. The gameplay caller
+owns target selection and combat outcomes. No spell is granted by previewing it.
+
 ## Watcher
 
 - **Material** — A narrow hot shaft, scattered embers, carbon and shafts of dawn light.
