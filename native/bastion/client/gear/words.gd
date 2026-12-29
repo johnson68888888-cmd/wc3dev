@@ -44,10 +44,14 @@ func artifact_icon(kind:int,box:Rect2,live:=true)->void:
 func artifact_lines(kind:int)->Array:
  var v:Dictionary=rules.stores.artifacts[kind].effect
  match kind:
-  0:return ["穿刺箭化为连锁闪电，击中线上首个敌人后，在 %s 米内再跳 %d 次"%[measure(v.r),v.jumps],"每次造成穿刺箭伤害的 %s，破晓眩晕延长 %s 秒"%[pct(v.dmg),measure(v.stun)]]
-  1:return ["震地范围增加 %s 米，点燃敌人 %s 秒"%[measure(v.stompR),measure(v.burn)],"不屈延长 %s 秒，施放时为 %s 米内己方建筑恢复 %d 生命"%[measure(v.unbowedDur),measure(rules.champion.spells[9].ranks[0].r),v.mend]]
-  2:return ["剑刃风暴延长 %s 秒，范围增加 %s 米"%[measure(v.stormDur),measure(v.stormR)],"疾风步破隐触发 %s 米烈焰新星，点燃敌人 %s 秒"%[measure(v.novaR),measure(v.burn)]]
-  _:return ["霜冻新星范围增加 %s 米，冰冻延长 %s 秒"%[measure(v.novaR),str(v.freezeAdd)],"冰霜巨龙延长 %s 秒，额外召唤 %d 只食尸鬼"%[measure(v.wyrmDur),v.extraGhoul]]
+  0:return ["穿刺箭化为连锁闪电，击中线上首个敌人后，在 %s 米内再跳 %d 次"%[measure(v.r),v.jumps],"每次造成穿刺箭伤害的 %s，破晓眩晕延长 %s 秒"%[pct(v.dmg),
+   measure(v.stun)]]
+  1:return ["震地范围增加 %s 米，点燃敌人 %s 秒"%[measure(v.stompR),measure(v.burn)],
+   "不屈延长 %s 秒，施放时为 %s 米内己方建筑恢复 %d 生命"%[measure(v.unbowedDur),measure(rules.champion.spells[9].ranks[0].r),v.mend]]
+  2:return ["剑刃风暴延长 %s 秒，范围增加 %s 米"%[measure(v.stormDur),measure(v.stormR)],
+   "疾风步破隐触发 %s 米烈焰新星，点燃敌人 %s 秒"%[measure(v.novaR),measure(v.burn)]]
+  _:return ["霜冻新星范围增加 %s 米，冰冻延长 %s 秒"%[measure(v.novaR),str(v.freezeAdd)],
+   "冰霜巨龙延长 %s 秒，额外召唤 %d 只食尸鬼"%[measure(v.wyrmDur),v.extraGhoul]]
 
 func glyph(g:Dictionary,box:Rect2,frame_width:=2.)->void:
  if g.get("art")!=null:artifact_icon(g.art,box)
@@ -68,7 +72,8 @@ func amount_text(k:int,v:float)->String:
  return signed(v*100.,1,"%") if share else signed(v,2)
 
 func affix_text(k:int,v:float)->String:
- var name_text:String="主属性（%s）"%ATTRS[int(rules.champion.kinds[Ids.hero_index(state.leader.k)].primary)][0] if k==11 else rules.stores.affixes[k].name
+ var name_text:String="主属性（%s）"%ATTRS[int(rules.champion.kinds[Ids.hero_index(state.leader.k)].primary)][
+  0] if k==11 else rules.stores.affixes[k].name
  return "%s %s%s"%[name_text,amount_text(k,v),"（%s 米）"%measure(rules.champion.spells[8].ranks[0].r) if k==0 else ""]
 
 func legend_text(k:int)->String:
@@ -99,7 +104,8 @@ func set_text(k:int)->Array:
  var s:Dictionary=rules.stores.sets[k]
  match k:
   0:return ["英雄暴击几率 +"+pct(s.crit),"英雄暴击时向目标 %s 米内另一个僵尸射出追踪箭，造成 %s 伤害"%[measure(s.homingR),pct(s.homing)]]
-  1:return ["建筑受到的伤害减少 "+pct(1.-s.bldTake),"英雄在城墙 %s 米内时，英雄 %s 米内的士兵护甲 +%s"%[measure(s.wallR),measure(s.armorR),measure(s.armor)]]
+  1:return ["建筑受到的伤害减少 "+pct(1.-s.bldTake),"英雄在城墙 %s 米内时，英雄 %s 米内的士兵护甲 +%s"%[measure(s.wallR),measure(s.armorR),
+   measure(s.armor)]]
   2:return ["英雄攻速 +"+pct(s.haste),"疾风步破隐或剑刃风暴首击，向目标 %s 米内另一敌人追加一次 %s 普攻伤害的风刃"%[measure(s.r),pct(s.hit)]]
  return ["召唤物受伤减少 "+pct(1.-s.take),"召唤物命中后 %s 秒内，该敌人受到骑士及其召唤物的伤害 +%s，刷新不叠加"%[measure(s.dur),pct(s.mul-1.)]]
 
@@ -133,18 +139,7 @@ func gear_tip(g:Dictionary,hint:="",worn:=true,raising:=false)->Dictionary:
  var blue:Color=QUALITY[2]
  var out:=[]
  var track:int=state.items.levels[g.slot]
- for i in g.aff.size():
-  var a:Dictionary=g.aff[i]
-  var k:int=a.k
-  var text:=affix_text(k,a.v)
-  var tail:=" · T%d"%a.t if a.t>0 else ""
-  var blow:bool=k==0 and a.t==1 and g.slot==0
-  if blow:text="近战溅射 普攻伤害的 %s（%s 米）"%[pct(d.wave.splash),measure(rules.champion.spells[8].ranks[0].r)]
-  elif raising and track<d.upgrade.max:text+=" → "+amount_text(k,g.next[i].v)
-  text+=tail
-  var full:bool=k==6 and state.leader.stat.crit>=rules.champion.cap.crit or k==8 and state.leader.stat.evade>=rules.champion.cap.evade
-  if full:out.append([text+"（英雄已到上限）",EMBER])
-  else:out.append([text,Color.WHITE if i==0 else blue])
+ affix_notes(g,d,out,blue,raising,track)
  if g.skill!=null:
   var s:Dictionary=g.skill
   var mine:bool=int(s.k)/5==Ids.hero_index(state.leader.k) and state.leader.learned[int(s.k)%5]>0
@@ -172,6 +167,30 @@ func gear_tip(g:Dictionary,hint:="",worn:=true,raising:=false)->Dictionary:
  for i in g.holes.size():
   var j=g.holes[i]
   out.append(["宝石孔 %d · %s"%[i+1,"空" if j==null else jewel_text(g,int(j))],SOCKET])
+ var foot:=upgrade_notes(g,d,track,raising,hint,out)
+ var tip_out:={"title":label(g),"color":tint,"power":g.worth,"lines":out,"foot":foot,
+  "sub":"%s%s · %s · 物品等级 %d"%["套装" if g.set!=null else d.quality[g.q].grade,d.bases[g.base].name,d.titles[g.slot],
+   g.lv]}
+ if g.q>=2 or g.set!=null:tip_out.edge=tint
+ if not worn:tip_out.vs=versus_worn(g)
+ return tip_out
+
+func affix_notes(g:Dictionary,d:Dictionary,out:Array,blue:Color,raising:bool,track:int)->void:
+ for i in g.aff.size():
+  var a:Dictionary=g.aff[i]
+  var k:int=a.k
+  var text:=affix_text(k,a.v)
+  var tail:=" · T%d"%a.t if a.t>0 else ""
+  var blow:bool=k==0 and a.t==1 and g.slot==0
+  if blow:text="近战溅射 普攻伤害的 %s（%s 米）"%[pct(d.wave.splash),measure(rules.champion.spells[8].ranks[0].r)]
+  elif raising and track<d.upgrade.max:text+=" → "+amount_text(k,g.next[i].v)
+  text+=tail
+  var full:bool=k==6 and state.leader.stat.crit>=rules.champion.cap.crit or k==8 \
+   and state.leader.stat.evade>=rules.champion.cap.evade
+  if full:out.append([text+"（英雄已到上限）",EMBER])
+  else:out.append([text,Color.WHITE if i==0 else blue])
+
+func upgrade_notes(g:Dictionary,d:Dictionary,track:int,raising:bool,hint:String,out:Array)->Array:
  var foot:=[]
  if raising:
   if track>=d.upgrade.max:foot.append("已经强化到最高级 +%d"%d.upgrade.max)
@@ -192,11 +211,7 @@ func gear_tip(g:Dictionary,hint:="",worn:=true,raising:=false)->Dictionary:
   if awake:out.append([s,Color.WHITE])
   else:foot.append(s)
  if hint!="":foot.append(hint)
- var tip_out:={"title":label(g),"color":tint,"power":g.worth,"lines":out,"foot":foot,
-  "sub":"%s%s · %s · 物品等级 %d"%["套装" if g.set!=null else d.quality[g.q].grade,d.bases[g.base].name,d.titles[g.slot],g.lv]}
- if g.q>=2 or g.set!=null:tip_out.edge=tint
- if not worn:tip_out.vs=versus_worn(g)
- return tip_out
+ return foot
 
 func totals(g:Dictionary)->Dictionary:
  var out:={}

@@ -1,4 +1,4 @@
-# Ground that breaks under a blow. Thin pieces lift along the cracks one after another, rock, settle and sink back flush.
+# Raise and settle pieces of ground along impact cracks.
 extends RefCounted
 const UP=Vector3.UP
 const G=9.8
@@ -31,7 +31,8 @@ static func setup(b,faults)->void:
  places.sort_custom(func(x,y):return x[0].length_squared()<y[0].length_squared())
 
 static func piece()->ArrayMesh:
- return turned([Vector2(.45,0.),Vector2(.8,0.),Vector2(.97,0.),Vector2(1.,.06),Vector2(.98,.35),Vector2(.94,.7),Vector2(.85,1.)],true)
+ return turned([Vector2(.45,0.),Vector2(.8,0.),Vector2(.97,0.),Vector2(1.,.06),Vector2(.98,.35),Vector2(.94,.7),
+  Vector2(.85,1.)],true)
 
 static func disc()->ArrayMesh:
  return turned([Vector2(.4,0.),Vector2(.75,0.),Vector2(1.,0.)],false)
@@ -73,10 +74,12 @@ static func borrow(b)->void:
  if painted_from==[field.get_instance_id(),keep]:return
  if drill:
   for node in field.get_children():
-   if node is MeshInstance3D and node.material_override is ShaderMaterial and node.material_override.shader==field.DRILL:land=node.material_override
+   if node is MeshInstance3D and node.material_override is ShaderMaterial \
+    and node.material_override.shader==field.DRILL:land=node.material_override
  if land==null:return
  painted_from=[field.get_instance_id(),keep]
- for key in ["fine_alb","fine_nrm","coarse_alb","coarse_nrm"]:paint.set_shader_parameter(key,land.get_shader_parameter(key))
+ for key in ["fine_alb","fine_nrm","coarse_alb","coarse_nrm"]:paint.set_shader_parameter(key,
+  land.get_shader_parameter(key))
  paint.set_shader_parameter("weights",land.get_shader_parameter("weights" if drill else "paths"))
  paint.set_shader_parameter("wide",256. if drill else float(land.get_shader_parameter("paths_width")))
  paint.set_shader_parameter("square",Vector2.ZERO if drill else keep-Vector2(land.get_shader_parameter("plaza")))
@@ -87,7 +90,8 @@ static func borrow(b)->void:
 static func dice(b,i:int)->Vector4:return b.randoms[posmod(b.salt+i*7,b.randoms.size())]
 
 ## One piece with its middle at `rest`, opened by `tip` radians round its edge on the side `away`.
-static func lift(b,rest:Vector3,away:Vector2,size:Vector2,thick:float,tip:float,hop:float,seed:int,heat:float,drag:=Vector3.ZERO)->void:
+static func lift(b,rest:Vector3,away:Vector2,size:Vector2,thick:float,tip:float,hop:float,seed:int,heat:float,
+ drag:=Vector3.ZERO)->void:
  var yaw:=atan2(away.x,away.y)
  var out:=Vector3(away.x,0.,away.y)
  var arm:=size.y*.6
@@ -102,8 +106,10 @@ static func lift(b,rest:Vector3,away:Vector2,size:Vector2,thick:float,tip:float,
  b.tint=Color.WHITE
  b.emit("pit",rest,Basis.from_scale(Vector3(size.x,1.,size.y)),Color(yaw,seed%53,open*.92,0.))
 
-## A slab torn right out: it spins up, hangs near the top, comes down on its underside again and sinks. `drift`: m/s outwards.
-static func fling(b,rest:Vector3,way:Vector3,size:Vector2,thick:float,climb:float,drift:float,own:float,seed:int,heat:float,sink:float)->void:
+## A slab torn right out: it spins up, hangs near the top, comes down on its underside again
+## and sinks. `drift`: m/s outwards.
+static func fling(b,rest:Vector3,way:Vector3,size:Vector2,thick:float,climb:float,drift:float,own:float,seed:int,
+ heat:float,sink:float)->void:
  if own<=0. or sink>=1.:return
  var v:=dice(b,seed*3+1)
  var flight:=2.*climb/FALL
@@ -156,7 +162,8 @@ static func layout(b,r:float,turn:float,n:int,size:float)->Array:
  return out
 
 ## Pieces along the cracks of a blow whose crack mesh was turned by `turn`. `pace`: metres a second the wave runs.
-static func heave(b,p:Vector3,r:float,turn:float,t:float,n:int,size:float,pace:float,hold:float,sink:float,heat:float)->void:
+static func heave(b,p:Vector3,r:float,turn:float,t:float,n:int,size:float,pace:float,hold:float,sink:float,
+ heat:float)->void:
  if t<=0.:return
  borrow(b)
  var list:=layout(b,r,turn,n,size)

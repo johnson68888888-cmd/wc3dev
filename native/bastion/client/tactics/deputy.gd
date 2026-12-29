@@ -43,13 +43,18 @@ func deputy_controls(right:=1277.)->void:
  strip(x,230)
  tx("副官",x+9,18,13,WARM,title)
  var level:=int(state.aide.level)
- segments(x+42,range(5).map(func(i):return ["aide%d"%i,LEVELS[i],30.,{"t":LEVEL_NAMES[i],"lines":[LEVEL_HINTS[i]]}]),level,title)
+ segments(x+42,range(5).map(func(i):return ["aide%d"%i,LEVELS[i],30.,{"t":LEVEL_NAMES[i],"lines":[LEVEL_HINTS[i]]}]), \
+  level,title)
  var more:=Rect2(x+199,7,23,24)
  note("deputy",more,[{"t":"副官设置","lines":["规划城防、设置风格与资源保留、管理接管的单位"]}])
  plate(more,more.has_point(pointer),deputy_open)
  var c:=more.get_center()
- draw_polyline(PackedVector2Array([c+Vector2(-4,-2),c+Vector2(0,2.5),c+Vector2(4,-2)]),LIGHT if deputy_open else INK,1.4,true)
+ draw_polyline(PackedVector2Array([c+Vector2(-4,-2),c+Vector2(0,2.5),c+Vector2(4,-2)]),LIGHT if deputy_open else INK,
+  1.4,true)
  if not deputy_open:return
+ deputy_panel(right,level)
+
+func deputy_panel(right:float,level:int)->void:
  var a:Dictionary=state.aide
  var policy:Dictionary=rules.deputy
  var l:=minf(right+170.,1590.)-421.

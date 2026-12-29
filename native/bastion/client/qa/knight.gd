@@ -1,7 +1,8 @@
-# The frost knight's casts step by step, in a real drill. take=wyrm|raise|nova|small, at= seconds after the key, zoom= metres.
+# Exercise frost knight casts in a drill. Use take=wyrm|raise|nova|small, at in seconds and zoom in metres.
 extends RefCounted
 const SLOTS={"nova":0,"raise":1,"wyrm":4}
-const SMALL=[["ghoulBurst",2.5,.82],["dismiss",.6,.7],["soul",1.65,1.],["frostTip",2.,.48],["frostmourne",2.2,.68],["claw",.5,.3],["snowFront",0.,.78],["breath",4.5,.85]]
+const SMALL=[["ghoulBurst",2.5,.82],["dismiss",.6,.7],["soul",1.65,1.],["frostTip",2.,.48],["frostmourne",2.2,.68],
+ ["claw",.5,.3],["snowFront",0.,.78],["breath",4.5,.85]]
 
 func option(key:String,plain:String)->PackedStringArray:
  for a in OS.get_cmdline_user_args():
@@ -24,7 +25,7 @@ func run(tour)->void:
   var lead:=Vector2(game.s.leader.x,game.s.leader.z)
   var aim:=lead+Vector2(4.6,3.)
   if SLOTS.has(take):
-   tour.key(game.Prefs.key("skill%d"%SLOTS[take]))
+   tour.hotkey(game.Prefs.key("skill%d"%SLOTS[take]))
    if game.hud.casting>=0:
     await tour.frames()
     tour.click(w.pixel(aim))
@@ -50,5 +51,6 @@ func small(p:Vector2,now:int,age:int)->Array:
  for i in SMALL.size():
   var c:Array=SMALL[i]
   var at:=p+Vector2(-9.+i%4*6.,-3.+floorf(i/4.)*6.)
-  rows.append({"id":i+900,"key":c[0],"p":[at.x-1.5 if c[0]=="snowFront" else at.x,at.y],"q":[at.x+1.6 if c[0]=="snowFront" else at.x,at.y],"radius":c[1],"start":now-age,"life":ceili(c[2]*20.),"seat":0})
+  rows.append({"id":i+900,"key":c[0],"p":[at.x-1.5 if c[0]=="snowFront" else at.x,at.y],
+   "q":[at.x+1.6 if c[0]=="snowFront" else at.x,at.y],"radius":c[1],"start":now-age,"life":ceili(c[2]*20.),"seat":0})
  return rows

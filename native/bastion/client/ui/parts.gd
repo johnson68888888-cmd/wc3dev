@@ -89,14 +89,10 @@ func table(rows:Array,top:=719.)->void:
   if rows[i].size()>2:note("block",Rect2(x,y-9,108,18),[rows[i][0],rows[i][2]])
 
 func chip(id:String,s:String,box:Rect2,on:=false,help:=[],enabled:=true)->void:
- note(id if enabled else "block",box,help)
- plate(box,enabled and box.has_point(pointer),on,enabled)
+ button_plate(id,box,on,help,enabled)
  tx(s,box.get_center().x,box.get_center().y,12,(LIGHT if on else INK) if enabled else DIM.darkened(.38),body,true)
 
 func strip(x:float,w:float,h:=38.)->void:
  var box:=Rect2(x,-6.,w,h+6.)
- shade(box,8.)
- grad(box,Color(.15,.132,.114,.96),Color(.045,.041,.037,.97))
- rim(box.grow(1.),Color.BLACK)
- rim(box,Color(GOLD,.62))
+ bordered_panel(box,8.,Color(.15,.132,.114,.96),Color(.045,.041,.037,.97),Color(GOLD,.62))
  rim(box.grow(-2.),Color(GOLD,.13))

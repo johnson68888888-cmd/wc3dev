@@ -53,8 +53,10 @@ var main_us:=0
 var refresh_us:=0
 
 func local_state()->Dictionary:
- return {"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt] ,"level":level,"rules":adopted,"opening":opening,
-  "meta":{"time":int(Time.get_unix_time_from_system()),"wave":int(s.wave),"map":place_name(),"grade":grade_name(),"hero":int(s.leader.level) if s.leader!=null else 0}}
+ return {"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt] ,"level":level,
+  "rules":adopted,"opening":opening,
+  "meta":{"time":int(Time.get_unix_time_from_system()),"wave":int(s.wave),"map":place_name(),"grade":grade_name(),
+   "hero":int(s.leader.level) if s.leader!=null else 0}}
 
 func place_name()->String:
  return "中央练习场" if s.trip==null else catalog.maps[int(s.trip.key)].name
@@ -108,7 +110,6 @@ func adopt(rules:Dictionary)->bool:
  adopted=rules.duplicate(true)
  return true
 
-
 # Writes one slot, then runs `then` once the file is safe.
 func save_game(n:=0,then:=Callable())->bool:
  if viewing():return false
@@ -130,7 +131,8 @@ func save_game(n:=0,then:=Callable())->bool:
  file.flush()
  var ok:=file.get_error()==OK
  file.close()
- if not ok or DirAccess.rename_absolute(ProjectSettings.globalize_path(target+".tmp"),ProjectSettings.globalize_path(target))!=OK:
+ if not ok or DirAccess.rename_absolute(ProjectSettings.globalize_path(target+".tmp"),
+  ProjectSettings.globalize_path(target))!=OK:
   hud.say("保存失败，原存档保留")
   return false
  stored(n,then)

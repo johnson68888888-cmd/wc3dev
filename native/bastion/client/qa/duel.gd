@@ -66,7 +66,8 @@ func passive(key:String,r:float,life:float,beats:Array)->void:
   var p:=Vector2(h.x,h.z)
   var q:=p+way*(2.2 if key!="bloodFront" else 4.)
   if key in ["bladeWave","windNova"]:p=q
-  game.s.effects=[{"id":77,"key":key,"p":[p.x,p.y],"q":[q.x,q.y],"radius":r,"start":int(game.s.step)-step,"life":ceili(life*20.),"seat":0}]
+  game.s.effects=[{"id":77,"key":key,"p":[p.x,p.y],"q":[q.x,q.y],"radius":r,"start":int(game.s.step)-step,
+   "life":ceili(life*20.),"seat":0}]
   w.current.effects=game.s.effects
   await view("%s-%03d"%[key,roundi(t*100.)],step-t*20.)
 

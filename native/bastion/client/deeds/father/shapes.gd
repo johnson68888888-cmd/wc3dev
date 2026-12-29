@@ -4,13 +4,15 @@ const PIECES:=46
 const ROUND:=56
 const RISE:=22
 # Height and radius of the bell from its lip to its crown, in heights of the bell.
-const OUTER=[[0.,.53],[.035,.515],[.09,.455],[.18,.4],[.32,.352],[.5,.325],[.66,.305],[.78,.268],[.86,.2],[.905,.1],[.915,.02]]
+const OUTER=[[0.,.53],[.035,.515],[.09,.455],[.18,.4],[.32,.352],[.5,.325],[.66,.305],[.78,.268],[.86,.2],[.905,.1],
+ [.915,.02]]
 
 static func hashed(a:float,b:float)->float:
  var x:=sin(a*127.1+b*311.7)*43758.5453
  return x-floorf(x)
 
-static func pack(at:PackedVector3Array,up:PackedVector3Array,uv:PackedVector2Array,ix:PackedInt32Array,own:=PackedFloat32Array(),tint:=PackedColorArray())->ArrayMesh:
+static func pack(at:PackedVector3Array,up:PackedVector3Array,uv:PackedVector2Array,ix:PackedInt32Array,
+ own:=PackedFloat32Array(),tint:=PackedColorArray())->ArrayMesh:
  var data:=[]
  data.resize(Mesh.ARRAY_MAX)
  data[Mesh.ARRAY_VERTEX]=at
@@ -64,11 +66,12 @@ static func radius(h:float)->float:
  return .02
 
 # Shards with a thickness that fit together. CUSTOM0 is the middle of a shard and its own number. COLOR
-# holds how far each of the three sides of a face is, where that side is a break. UV.y tells the outside 0, the broken edge .5 and the inside 1.
+# holds how far each of the three sides of a face is, where that side is a break. UV.y tells
+# the outside 0, the broken edge .5 and the inside 1.
+const WHOLE:=[Color.WHITE,Color.WHITE,Color.WHITE,Color.WHITE]
+
 static func bell()->ArrayMesh:
- var seeds:=[]
- for i in PIECES:
-  seeds.append(Vector2(fposmod(i*.61803+.05*hashed(i,1.),1.),pow((i+.5)/PIECES,1.15)))
+ var seeds:=bell_seeds()
  var spot:=func(i:int,j:int)->Vector2:
   var k:=i%ROUND
   var edge:=0. if j==0 or j==RISE else 1.
@@ -81,6 +84,43 @@ static func bell()->ArrayMesh:
    r=maxf(r-thick,.004)
    h=minf(h,.915-thick)
   return Vector3(sin(p.x*TAU)*r,h,cos(p.x*TAU)*r)
+ var of:=nearest_shard(seeds)
+ var faces:=[]
+ var rims:={}
+ bell_faces(spot,of,faces,rims)
+ var middle:=[]
+ for n in PIECES:middle.append([Vector3.ZERO,0])
+ for f in faces:
+  for v in f[1]:
+   middle[f[0]][0]+=place.call(spot.call(v.x,v.y),false)
+   middle[f[0]][1]+=1
+ var at:=PackedVector3Array()
+ var up:=PackedVector3Array()
+ var uv:=PackedVector2Array()
+ var ix:=PackedInt32Array()
+ var own:=PackedFloat32Array()
+ var tint:=PackedColorArray()
+ var put:=func(p:Array,n:Array,owner:int,broken:Array,part:float)->void:
+  var c:Vector3=middle[owner][0]/maxf(middle[owner][1],1.)
+  var base:=at.size()
+  for k in p.size():
+   at.append(p[k])
+   up.append(n[k])
+   uv.append(Vector2(0.,part))
+   tint.append(broken[k])
+   own.append_array([c.x,c.y,c.z,owner])
+  for k in range(2,p.size()):ix.append_array([base,base+k-1,base+k])
+ bell_shell(faces,rims,spot,place,put)
+ bell_fittings(middle,put)
+ return pack(at,up,uv,ix,own,tint)
+
+static func bell_seeds()->Array:
+ var seeds:=[]
+ for i in PIECES:
+  seeds.append(Vector2(fposmod(i*.61803+.05*hashed(i,1.),1.),pow((i+.5)/PIECES,1.15)))
+ return seeds
+
+static func nearest_shard(seeds:Array)->Callable:
  var of:=func(p:Vector2)->int:
   var best:=0
   var near:=9.
@@ -93,8 +133,9 @@ static func bell()->ArrayMesh:
     near=d
     best=n
   return best
- var faces:=[]
- var rims:={}
+ return of
+
+static func bell_faces(spot:Callable,of:Callable,faces:Array,rims:Dictionary)->void:
  for j in RISE:
   for i in ROUND:
    var c:=[Vector2i(i,j),Vector2i(i+1,j),Vector2i(i+1,j+1),Vector2i(i,j+1)]
@@ -108,29 +149,8 @@ static func bell()->ArrayMesh:
      var a:Vector2i=tri[e]
      var b:Vector2i=tri[(e+1)%3]
      rims[[a.x%ROUND,a.y,b.x%ROUND,b.y]]=owner
- var middle:=[]
- for n in PIECES:middle.append([Vector3.ZERO,0])
- for f in faces:
-  for v in f[1]:
-   middle[f[0]][0]+=place.call(spot.call(v.x,v.y),false)
-   middle[f[0]][1]+=1
- var at:=PackedVector3Array()
- var up:=PackedVector3Array()
- var uv:=PackedVector2Array()
- var ix:=PackedInt32Array()
- var own:=PackedFloat32Array()
- var tint:=PackedColorArray()
- const WHOLE:=[Color.WHITE,Color.WHITE,Color.WHITE,Color.WHITE]
- var put:=func(p:Array,n:Array,owner:int,broken:Array,part:float)->void:
-  var c:Vector3=middle[owner][0]/maxf(middle[owner][1],1.)
-  var base:=at.size()
-  for k in p.size():
-   at.append(p[k])
-   up.append(n[k])
-   uv.append(Vector2(0.,part))
-   tint.append(broken[k])
-   own.append_array([c.x,c.y,c.z,owner])
-  for k in range(2,p.size()):ix.append_array([base,base+k-1,base+k])
+
+static func bell_shell(faces:Array,rims:Dictionary,spot:Callable,place:Callable,put:Callable)->void:
  for f in faces:
   var outer:=[]
   var inner:=[]
@@ -161,8 +181,11 @@ static func bell()->ArrayMesh:
    var b:Vector2i=f[1][(e+1)%3]
    if rims.get([b.x%ROUND,b.y,a.x%ROUND,a.y],-1)==f[0]:continue
    var o:=(e+1)%3
-   var flat_:Vector3=((outer[o] as Vector3)-(outer[e] as Vector3)).cross((inner[e] as Vector3)-(outer[e] as Vector3)).normalized()
+   var flat_:Vector3=((outer[o] as Vector3)-(outer[e] as Vector3)).cross((inner[e] as Vector3)-(
+    outer[e] as Vector3)).normalized()
    put.call([outer[e],outer[o],inner[o],inner[e]],[flat_,flat_,flat_,flat_],f[0],WHOLE,.5)
+
+static func bell_fittings(middle:Array,put:Callable)->void:
  # The loop it hangs by, and its clapper.
  var lathe:=func(points:Array,owner:int)->void:
   for i in points.size()-1:
@@ -179,4 +202,3 @@ static func bell()->ArrayMesh:
  middle.append([Vector3(0.,.12,0.),1])
  lathe.call([[.9,.07],[.93,.075],[.95,.04],[1.,.05],[1.01,.01]],PIECES)
  lathe.call([[-.05,.01],[-.04,.05],[.03,.085],[.09,.06],[.12,.02],[.85,.014]],PIECES+1)
- return pack(at,up,uv,ix,own,tint)

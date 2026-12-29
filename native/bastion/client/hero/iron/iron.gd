@@ -19,7 +19,8 @@ var carried:=0.
 static func setup(b)->void:
  var metal:=ShaderMaterial.new()
  metal.shader=preload("res://hero/iron/plate.gdshader")
- for pair in [["paint","iron-shield"],["bump","iron-shield-n"],["surface","iron-shield-orm"],["runes","iron-shield-lit"]]:
+ for pair in [["paint","iron-shield"],["bump","iron-shield-n"],["surface","iron-shield-orm"],
+  ["runes","iron-shield-lit"]]:
   metal.set_shader_parameter(pair[0],b.world.picture(pair[1]))
  b.add_layer("aegis",b.world.mesh_for("plate"),metal,28,true)
  b.layer("phalanx",ring(110,10),preload("res://hero/iron/phalanx.gdshader"),6,3)
@@ -78,7 +79,8 @@ static func raise(b,key:int,at:Vector3,t:float,life:float)->void:
 static func hammer(b,at:Vector3,t:float,k:float)->void:
  var pace:=19.*1.9/1.33333
  b.tint=Color(IRON.r,IRON.g*.86,IRON.b*.7,0.)
- b.emit("iron-hammer",at,Basis(UP,facing(b)).scaled_local(Vector3.ONE*size_of(b)),Color(minf(82.85+t*pace,99.),pace,minf(t,.13),k*.55))
+ b.emit("iron-hammer",at,Basis(UP,facing(b)).scaled_local(Vector3.ONE*size_of(b)),Color(minf(82.85+t*pace,99.),pace,
+  minf(t,.13),k*.55))
 
 static func stomp(b,q:Vector3,r:float,t:float,k:float)->void:
  var first:=k==1.
@@ -118,13 +120,15 @@ static func cleave(b,p:Vector3,q:Vector3,r:float,t:float)->void:
  var u:=clampf(t/.4,0.,1.)
  var out:=1.-pow(1.-u,3.)
  if u<1.:
-  Blade.gust(b,p+UP*1.15,near+r*lerpf(.05,.55,out),yaw+.45-.9*out,1.05,.34,t,(1.-u)*(1.-u)*1.1,Color(.42,.3,.22),.42,b.salt,.03,.1)
+  Blade.gust(b,p+UP*1.15,near+r*lerpf(.05,.55,out),yaw+.45-.9*out,1.05,.34,t,(1.-u)*(1.-u)*1.1,Color(.42,.3,.22),.42,
+   b.salt,.03,.1)
  Blade.dust(b,b.on_ground(q+way*r*.35),r*.7,t,.6,b.salt,.8,.55,.1)
  crack(b,b.on_ground(q),r*.6,t,.8,16.,.5,b.salt)
  Ground.crumbs(b,q+way*.3,r*.55,t,12,.75,.6)
  Impact.spray(b,q+UP*.7,r*.55,r*.35,t,SUN,.38,b.salt)
 
-## His shield falls from above as a ring of steel, one after another. It stands while he stands, lifts and goes with him.
+## His shield falls from above as a ring of steel, one after another. It stands while he
+## stands, lifts and goes with him.
 func wall(b,e:Dictionary,p:Vector3,t:float,life:float,mine:bool)->void:
  if t>=life:return
  b.salt=posmod(int(e.id)*37,65521)
@@ -134,11 +138,7 @@ func wall(b,e:Dictionary,p:Vector3,t:float,life:float,mine:bool)->void:
  var great:bool=e.key=="unbowed"
  var fall:float=b.defs.shield.land
  var n:int=plate.n
- var h=b.world.current.leader
- var walks:bool=mine and h!=null and Vector2(h.x-h.prev[0],h.z-h.prev[1]).length()>.02 and t>fall+n*GAP
- var dt:=minf(b.get_process_delta_time(),.1)
- if mine:carried=minf(1.,carried+dt*9.) if walks else maxf(0.,carried-dt*13.)
- var up:float=carried if mine else 0.
+ var up:=shield_lift(b,mine,t,fall,n)
  var gone:=smoothstep(life-rule.burst,life,t)
  for i in n:
   var a:=t-i*GAP
@@ -151,10 +151,12 @@ func wall(b,e:Dictionary,p:Vector3,t:float,life:float,mine:bool)->void:
   var ring:=exp(-land*8.) if land>0. else 0.
   var shake:=.11*ring*sin(land*58.)
   var tall:float=plate.tall*(1.-gone*gone)
-  var axes:=Basis(UP,turn)*Basis(Vector3.RIGHT,-.13+.12*up+shake+1.1*gone)*Basis(Vector3.BACK,shake*.5+.05*(dice(b,i).w-.5))
+  var axes:=Basis(UP,turn)*Basis(Vector3.RIGHT,-.13+.12*up+shake+1.1*gone)*Basis(Vector3.BACK,
+   shake*.5+.05*(dice(b,i).w-.5))
   foot.y+=-.16*(1.-up)+rule.drop*(1.-down*down)+up*(rule.lift+.05*sin(a*11.+i*2.))+gone*(1.-gone)*1.6
   b.tint=FORGE if great else STEEL
-  b.emit("aegis",foot+axes*UP*.5*tall,axes.scaled_local(Vector3.ONE*tall),Color(.5+1.6*ring+(.3 if great else 0.),0.,0.,0.))
+  b.emit("aegis",foot+axes*UP*.5*tall,axes.scaled_local(Vector3.ONE*tall),Color(.5+1.6*ring+(.3 if great else 0.),0.,
+   0.,0.))
   b.tint=Color.WHITE
   if land<=0.:continue
   var spot:Vector3=b.on_ground(p+way*plate.out)
@@ -167,17 +169,32 @@ func wall(b,e:Dictionary,p:Vector3,t:float,life:float,mine:bool)->void:
  if struck>0.:
   # Shields of light close the gaps. Those of a wall that nothing breaks are gold.
   b.tint=Color(1.7,.82,.2) if great else Color(.34,.78,1.7)
-  b.emit("phalanx",p+UP*(.02+.3*up),Basis.from_scale(Vector3(plate.out*.98,plate.tall*(1.2 if great else 1.05),plate.out*.98)),Color(struck,1.-gone,n,b.salt%97))
+  b.emit("phalanx",p+UP*(.02+.3*up),Basis.from_scale(Vector3(plate.out*.98,plate.tall*(1.2 if great else 1.05),
+   plate.out*.98)),Color(struck,1.-gone,n,b.salt%97))
   b.tint=Color.WHITE
-  # The challenge goes out over the ground to everyone it calls.
-  if struck<1.2:
-   b.tint=Color(1.1,.75,.4) if great else Color(.35,.7,1.5)
-   b.emit("morning",p,Basis.from_scale(Vector3(e.radius,1.7 if great else 1.1,e.radius)),Color(struck,.32,b.salt%97,1.))
-   b.tint=Color.WHITE
+  challenge(b,p,e,struck,great)
+ challenge_wave(b,p,e,struck,great,plate)
+ if great:Ground.heave(b,p,plate.out*1.45,b.salt*.69,t-fall,26,.6,30.,1.1,.7,.3)
+ if gone>0.:Blade.dust(b,p,plate.out*1.6,t-life+rule.burst,.4,b.salt,.8)
+ b.tint=Color.WHITE
+
+func shield_lift(b,mine:bool,t:float,fall:float,n:int)->float:
+ var h=b.world.current.leader
+ var walks:bool=mine and h!=null and Vector2(h.x-h.prev[0],h.z-h.prev[1]).length()>.02 and t>fall+n*GAP
+ var dt:=minf(b.get_process_delta_time(),.1)
+ if mine:carried=minf(1.,carried+dt*9.) if walks else maxf(0.,carried-dt*13.)
+ var up:float=carried if mine else 0.
+ return up
+
+func challenge(b,p:Vector3,e:Dictionary,struck:float,great:bool)->void:
+ # The challenge goes out over the ground to everyone it calls.
+ if struck<1.2:
+  b.tint=Color(1.1,.75,.4) if great else Color(.35,.7,1.5)
+  b.emit("morning",p,Basis.from_scale(Vector3(e.radius,1.7 if great else 1.1,e.radius)),Color(struck,.32,b.salt%97,1.))
+  b.tint=Color.WHITE
+
+func challenge_wave(b,p:Vector3,e:Dictionary,struck:float,great:bool,plate:Dictionary)->void:
  if struck>0. and struck<.8:
   # The challenge rolls out over everyone it calls.
   Blade.dust(b,p,e.radius,struck,.8,b.salt,.75 if great else .55,.45,plate.out/e.radius)
   b.lamp(p,Color("#ff9a50") if great else Color("#6aa8ff"),plate.out*2.2,(4.2 if great else 2.4)*exp(-7.*struck))
- if great:Ground.heave(b,p,plate.out*1.45,b.salt*.69,t-fall,26,.6,30.,1.1,.7,.3)
- if gone>0.:Blade.dust(b,p,plate.out*1.6,t-life+rule.burst,.4,b.salt,.8)
- b.tint=Color.WHITE

@@ -1,3 +1,4 @@
+// Watcher effect instance attributes in the vertex stage.
 void vertex(){
  fx=INSTANCE_CUSTOM;
  dye=COLOR;

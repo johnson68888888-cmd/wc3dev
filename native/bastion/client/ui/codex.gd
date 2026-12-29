@@ -1,18 +1,8 @@
 # The launcher's own pages: world rules, the archive with its achievements, and the field guide.
-extends "res://ui/vault.gd"
-const Build=preload("res://console/build.gd")
-const RULE_ROWS={
- "endless":["无尽试炼","摧毁主巢即获胜。第 13 波起，双王阵亡后主巢可以复活他们。拆掉禁忌祭坛可暂停复活。",[false,true],["关闭 · 守 12 波","开启 · 拆主巢"]],
- "waves":["总波次数","设置本局总尸潮波数，最后一波触发全图总攻与尸王降临",[5.,7.,9.,12.,15.],["5 波","7 波","9 波","12 波","15 波"]],
- "firstWave":["开局备战","第一波尸潮到来前的准备时间",[90.,120.,180.,240.,300.],["1.5 分","2 分","3 分","4 分","5 分"]],
- "incomeMul":["产出倍率","民居税收、指挥中心与伐木场的每轮产出倍率",[.75,1.,1.5,2.,3.],["0.75×","1×","1.5×","2×","3×"]],
- "zombieHp":["僵尸血量","全体僵尸与尸王的生命值倍率（叠加在难度之上）",[.5,.75,1.,1.5,2.],["0.5×","0.75×","1×","1.5×","2×"]],
- "horde":["尸潮统帅","自动随难度启用。固定波次不建巢，只调兵会选择进攻方向。完整势力会建巢、增援和夜袭。",["auto","off","commander","full"],["自动","固定波次","只调兵","完整势力"]],
- "lootRate":["装备掉率","野怪营地、精英与尸潮掉落装备的概率与额外件数倍率",[1.,1.5,2.,3.],["1×","1.5×","2×","3×"]]}
-const RULE_WORDS={"core:standard":"魔兽快节奏 · 9 波 · 2 分备战 · 无限木材","core:builder":"5 分备战 · 2× 领土 · 禁火蔓延 · 6 兵开局",
- "core:arcade":"全图建造 · 8 兵 · 2× 经验/掉率 · 无限木材","core:hardcore":"12 波高压 · 2 兵开局 · 有限林地 · 标准火势"}
-const FIRES={"off":"关闭","low":"减缓","normal":"标准"}
-const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","城墙、炮塔和奥术塔"],["machines","机械","机械图鉴","苍穹机械神庭的防御塔"],["power","电力","电力图鉴","给机械供电的设施"],["dead","尸潮","尸潮图鉴","混在尸潮里的特殊敌人和首领"],["mutations","变异","变异图鉴","查看尸潮变异图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
+extends "res://ui/rules.gd"
+const BOOKS=[["gear","装备","装备图鉴","英雄带过的传奇、套装和特殊装备"],["siege","攻城","攻城图鉴","城墙、炮塔和奥术塔"],["machines","机械","机械图鉴",
+ "苍穹机械神庭的防御塔"],["power","电力","电力图鉴","给机械供电的设施"],["dead","尸潮","尸潮图鉴","混在尸潮里的特殊敌人和首领"],["mutations","变异","变异图鉴",
+ "查看尸潮变异图鉴"],["lords","灾厄","灾厄图鉴","查看五大灾厄的来历"]]
 const TALE=["很久以前，哀恸天父有五个孩子，后来成了五场灾厄。苍翼龙皇把他们一一镇压，从此坐镇神庭，他自己就是那道锁。天父从此只剩哀恸，他掌管时间，却救不回他们。",
  "杀死龙皇，锁就断了。不去碰龙皇，天父也会在临死时用尽最后的力气，把时间拨回封印落下之前。"]
 # What the two that wake turn into, by the place of their form.
@@ -28,7 +18,8 @@ func nav_badge(id:String)->String:
  if game.catalog.is_empty() or id not in ["page_archive","page_legacy"]:return ""
  read_records()
  if id=="page_legacy":return str(int(records.get("shards",0)))
- var total:int=game.catalog.stores.legends.size()+game.catalog.stores.artifacts.size()+1+game.catalog.legacy.achievements.size()
+ var total:int=game.catalog.stores.legends.size()+game.catalog.stores.artifacts.size(
+  )+1+game.catalog.legacy.achievements.size()
  for row in game.catalog.stores.sets:total+=row.pieces.size()
  return "%d/%d"%[records.codex.size()+records.ach.size(),total]
 
@@ -53,86 +44,14 @@ func launcher_page()->void:
   _:guide_page()
  page_foot()
 
-# ---- World rules.
-func base_rules(key:String)->Dictionary:
- for row in game.catalog.presets:if row.key==key:return row
- return game.catalog.presets[0]
-
-func hell()->bool:
- return game.levels[game.level].hell
-
-func rule_value(k:String):
- return Prefs.rules.options.get(k,base_rules(Prefs.rules.preset)[k])
-
-func custom_rules()->int:
- var plain:=base_rules("core:standard")
- var n:=0
- for k in plain:
-  if k not in ["key","name"] and Prefs.rules.options.get(k,base_rules(Prefs.rules.preset)[k])!=plain[k]:n+=1
- return n
-
-func rules_page()->void:
- sheet_title("世界规则","波次、资源与战斗")
- var list:Array=game.catalog.presets.filter(func(p):return RULE_WORDS.has(p.key))
- list.sort_custom(func(a,b):return RULE_WORDS.keys().find(a.key)<RULE_WORDS.keys().find(b.key))
- var untouched:bool=Prefs.rules.options.is_empty()
- for i in list.size():
-  var p:Dictionary=list[i]
-  var box:=Rect2(389+257.7*i,104,251,68)
-  var on:bool=untouched and p.key==Prefs.rules.preset
-  var hot:=box.has_point(pointer)
-  note("preset:"+p.key,box,[p.name]+lines_of(RULE_WORDS[p.key]))
-  plate(box,hot,on)
-  var words:Array=game.hud.split_words(RULE_WORDS[p.key],272.)
-  tx(p.name,box.position.x+12,137-9*words.size(),14,LIGHT if on or hot else Color("#c4b8a2"),title)
-  for j in words.size():tx(words[j],box.position.x+12,158-9*words.size()+17*j,11,DIM)
- var n:=custom_rules()
- plain_button("rules_reset","恢复默认 (%d)"%n if n else "已为默认",Rect2(1421,104,106,68),["恢复默认规则","重置 %d 项自定义规则"%n if n else "当前所有规则均为默认值"],n>0)
- rule_group("时长与波次",389,199,["endless" if hell() else "waves","firstWave"])
- rule_group("资源与森林",389,199+122,["incomeMul"])
- rule_group("战斗与掉落",977,199,["zombieHp","lootRate"])
- if rule_value("endless"):
-  rule_group("尸潮势力",977,321,[])
-  tx("完整势力",987,367,13,LIGHT)
-  tx("摧毁主巢获胜，禁忌祭坛可复活双王",1074,367,13,DIM)
- else:rule_group("尸潮势力",977,321,["horde"])
- # The other values come with the preset, so the page says what they are.
- var b:=base_rules(Prefs.rules.preset)
- section(389,437,1138,"预设自带","来自「%s」，改换上方预设会一起更换"%b.name)
- var facts:=[["波次间隔","%s 分"%measure(b.waveGap/60.)],["黑夜时长","%s×"%measure(b.nightLen)],["初始金币",str(int(b.startGold))],
-  ["初始木材",str(int(b.startWood))],["单树含木","无限" if b.woodPerTree==0 else str(int(b.woodPerTree))],["领土扩充","全图" if b.terrMul==0 else "%s×"%measure(b.terrMul)],
-  ["建造速度","%s×"%measure(b.buildSpeed)],["火势蔓延",FIRES.get(b.fireSpread,str(b.fireSpread))],["开局士兵","%d 兵"%int(b.startRangers)],["英雄经验","%s×"%measure(b.heroXpMul)]]
- for i in facts.size():
-  var x:=399.+228.*(i%5)
-  var y:=484.+34.*floori(i/5.)
-  tx(facts[i][0],x,y,12,DIM)
-  tx(facts[i][1],x+72,y,13)
-
-func rule_matches(a,b)->bool:
- return a==b if a is String or a is bool else is_equal_approx(a,b)
-
-func rule_group(s:String,x:float,y:float,ids:Array)->void:
- tx(s,x,y,15,TITLE,title)
- draw_rect(Rect2(x,y+19,550,1),TRIM_DIM)
- for i in ids.size():
-  var k:String=ids[i]
-  var spec:Array=RULE_ROWS[k]
-  var mid:=y+46+37.6*i
-  var plain=base_rules("core:standard")[k]
-  var now=rule_value(k)
-  var help:=lines_of(spec[1])
-  for j in spec[2].size():if rule_matches(spec[2][j],plain):help.append("默认："+spec[3][j])
-  row_name("rule",spec[0],x+10,mid,help,not rule_matches(now,plain))
-  var w:float=(453.-6.7*(spec[2].size()-1))/spec[2].size()
-  for j in spec[2].size():option("rule:%s:%d"%[k,j],spec[3][j],Rect2(x+97+j*(w+6.7),mid-14.5,w,29),rule_matches(now,spec[2][j]))
-
 # ---- Archive.
 func archive_page()->void:
  sheet_title("档案图鉴","图鉴与成就")
  for i in BOOKS.size():
   if BOOKS[i][0]!=book:continue
   tx(BOOKS[i][2],389,114,15,TITLE,title)
- for i in BOOKS.size():option("book:"+BOOKS[i][0],BOOKS[i][1],Rect2(1059-61-67.4*(BOOKS.size()-1-i),101,61,26),book==BOOKS[i][0],true,[BOOKS[i][3]])
+ for i in BOOKS.size():option("book:"+BOOKS[i][0],BOOKS[i][1],Rect2(1059-61-67.4*(BOOKS.size()-1-i),101,61,26),
+  book==BOOKS[i][0],true,[BOOKS[i][3]])
  draw_rect(Rect2(389,134,670,1),TRIM_DIM)
  match book:
   "siege":works_book("守城",["swall","gate","tower","frost","ballista","catapult"]+Build.GROUPS["奥术"])
@@ -163,7 +82,8 @@ func gear_book()->void:
  # Descriptions of the gear pages belong to the battle's panels, which read the rules through this.
  game.hud.rules=game.catalog
  var all:=[]
- for i in d.legends.size():all.append(["leg:"+str(d.legends[i].key),d.legends[i].name,lines_of(game.hud.legend_text(i))])
+ for i in d.legends.size():all.append(["leg:"+str(d.legends[i].key),d.legends[i].name,
+  lines_of(game.hud.legend_text(i))])
  var y:=shelf_page("legend","传奇",all,159)
  all=[]
  for k in d.sets.size():
@@ -181,7 +101,8 @@ func shelf_page(key:String,s:String,all:Array,y:float)->float:
  var paid:bool=records.paid.has(key)
  var hint:="已领取 %d 碎片" if paid else "集齐本页可得 %d 碎片"
  rtx(hint%game.catalog.legacy.codex.reward,1059,y,11,LIGHT if paid else DIM)
- tx("%d/%d"%[all.filter(func(a):return records.codex.has(a[0])).size(),all.size()],389+width_of(s,13,title)+9,y,11,DIM,numbers)
+ tx("%d/%d"%[all.filter(func(a):return records.codex.has(a[0])).size(),all.size()],389+width_of(s,13,title)+9,y,11, \
+  DIM,numbers)
  for i in all.size():
   var box:=Rect2(389+112.6*(i%6),y+16+43.4*floori(i/6.),107,38)
   var lit:bool=records.codex.has(all[i][0])
@@ -242,10 +163,12 @@ func dead_book()->void:
   foe.call("bloat","第 %d 波起"%crowd.bloat.from,"死时炸开，毒伤 %s 米内的士兵。用弓箭远远射死它。"%measure(crowd.bloat.r)),
   foe.call("ram","第 %d 波起"%crowd.ram.from,"扛着巨木，砸木质建筑的伤害是 %d 倍。外圈换成石墙。"%roundi(crowd.ram.times)),
   foe.call("breaker","普通难度起，第 %d 波起"%crowd.breaker.from,"撞上第一座建筑就自爆，伤害 %d。走得慢，在它靠近城墙前打倒它。"%roundi(crowd.breaker.site)),
-  foe.call("witch","困难难度起，第 %d 波起"%crowd.witch.from,"自己不动手，每 %d 秒复活身边至多 %d 具尸体。优先点掉它。"%[roundi(crowd.witch.every),crowd.witch.count]),
+  foe.call("witch","困难难度起，第 %d 波起"%crowd.witch.from,"自己不动手，每 %d 秒复活身边至多 %d 具尸体。优先点掉它。"%[roundi(crowd.witch.every),
+   crowd.witch.count]),
   foe.call("elite","第 %d 波起"%elite.from,"夜里混在尸潮中，数量随波次和难度增加。跑得快，别让它绕到后排。"),
   foe.call("champion","每 %d 波一头"%elite.champEvery,"血厚攻高，一路砸墙。集中火力，用石墙拖住它。"),
-  foe.call("plague-king","末波总攻","地狱难度下，第 %d 波由尸王带队，第 %d 波由哀恸天父带队。"%[c.unsealed.hell.kingWave,c.unsealed.hell.waves])],159)
+  foe.call("plague-king","末波总攻","地狱难度下，第 %d 波由尸王带队，第 %d 波由哀恸天父带队。"%[c.unsealed.hell.kingWave,
+   c.unsealed.hell.waves])],159)
 
 func mutation_book()->void:
  var chart:Dictionary=game.catalog.colony.mutations
@@ -280,7 +203,8 @@ func guide_page()->void:
  var tiles:=[
   [true,Ids.site("tower"),"领土扩充与原地重建","箭塔、兵营与火盆向外延伸建造领土，建筑倒塌后可以原地重建。","指挥中心提供基础领土，箭塔、兵营和火盆等都会向外扩充；建筑倒塌后立即腾空，可原地重建"],
   [true,Ids.site("house"),"建筑驻军与防线协同","选中士兵右键指挥中心或箭塔进驻，在建筑里射击并受到保护。","选中建筑可以逐个撤出，也可以一键撤出全员"],
-  [false,Ids.unit("ranger"),"英雄技能与 12 格背包",hero+" 选中英雄施放技能；上 6 格提供属性，下 6 格是背包，多出的装备可以锻造、出售或分解。","%s 打开装备与背包；左键穿脱，右键锻造，Shift 加左键移动"%key_text("inventory")],
+  [false,Ids.unit("ranger"),"英雄技能与 12 格背包",hero+" 选中英雄施放技能；上 6 格提供属性，下 6 格是背包，多出的装备可以锻造、出售或分解。",
+   "%s 打开装备与背包；左键穿脱，右键锻造，Shift 加左键移动"%key_text("inventory")],
   [false,Ids.unit("walker-a"),"昼夜尸潮与野怪清野","每波入夜来袭，最后一波尸王带队总攻。清剿野怪营地可以得到装备和经验。","夜里僵尸更快更强，我方视野缩小；击杀营地首领会掉落装备"]]
  for i in tiles.size():
   var x:=389.+588.*(i%2)
@@ -295,13 +219,15 @@ func guide_page()->void:
  var k:=key_text
  var skills:=[k.call("hero")]
  for i in 5:skills.append(k.call("skill%d"%i))
- key_card("镜头控制",389,319,[[[k.call("camUp")+k.call("camLeft")+k.call("camDown")+k.call("camRight"),"屏边"],"平移视角","方向键或鼠标贴近窗口边缘移动镜头"],
+ key_card("镜头控制",389,319,[[[k.call("camUp")+k.call("camLeft")+k.call("camDown")+k.call("camRight"),"屏边"],"平移视角",
+  "方向键或鼠标贴近窗口边缘移动镜头"],
   [["滚轮",k.call("turnLeft")+"/"+k.call("turnRight")],"缩放 · 旋转视角"],[[k.call("home"),k.call("focus")],"回基地 · 聚焦选中"]])
  key_card("快速建造",977,319,[[["1–0"],"未选中编队时直接选取建筑","打开建造菜单后，数字键对应当前页的格子"],
   [[k.call("tab0"),"拖动"],"建造栏 · 连续成排铺设"],[["repair","upgrade","remove"].map(k),"修理 / 升级 / 拆除"]])
  key_card("单位与英雄",389,471,[[skills,"选英雄 · 施放技能","Shift 加技能键开关自动施放"],
   [[k.call("all"),k.call("idle")],"全军 / 闲置"],[["1–9"],"选中编队","Ctrl 加数字建立编队，双击跳转"]])
- key_card("战局与存档",977,471,[[["pause","faster","slower"].map(k),"暂停 · 加速 / 减速"],[[k.call("skip"),k.call("bare")],"提前来袭 · 隐藏界面"],
+ key_card("战局与存档",977,471,[[["pause","faster","slower"].map(k),"暂停 · 加速 / 减速"],[[k.call("skip"),k.call("bare")],
+  "提前来袭 · 隐藏界面"],
   [["save","load"].map(k),"快速存档 / 读档"]])
  var link:="修改按键 →"
  var spot:=Rect2(1527-width_of(link,12)-6,620,width_of(link,12)+12,26)
@@ -336,7 +262,3 @@ func menu_act(id:String)->bool:
   set_rules(Prefs.rules.preset,next)
  else:return super.menu_act(id)
  return true
-
-func set_rules(key:String,options:Dictionary)->void:
- Prefs.rules={"preset":key,"options":options}
- Prefs.store()

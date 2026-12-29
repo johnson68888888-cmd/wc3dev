@@ -6,7 +6,8 @@ const STONE=preload("res://deeds/horde_stone.gdshader")
 const CARDS=[4,5,5,5,6,6,6]
 # Thrown soil, glowing rock, bark, bile. Then chain links, ice and bones.
 const STONES=["wild-scree","schist","horde-bark","horde-clot","","iceShard","horde-fang"]
-# What only the four leaders need, in the order of the library's list: shader, which face of it, and what lies over what.
+# What only the four leaders need, in the order of the library's list: shader, which face of
+# it, and what lies over what.
 const Father=preload("res://deeds/father/shapes.gd")
 const SKY=preload("res://deeds/lords_sky.gdshader")
 const FLOOR=preload("res://deeds/lords_floor.gdshader")
@@ -43,9 +44,7 @@ func build()->void:
   var unit:Dictionary=world.rules.units[k]
   var info:Dictionary=world.meshes.get(unit.get("model",unit.key),{})
   if not (unit.key.begins_with("horde-") or unit.key=="plague-king") or not info.has("sockets"):continue
-  var rows:=PackedVector3Array()
-  for pose in info.anchors:
-   for p in pose:rows.append(Vector3(p[0],p[1],p[2]))
+  var rows:=rig_anchors(info)
   world.sim.raid_rig(k,PackedStringArray(info.sockets),rows)
  for i in CARDS.size():
   var m:=ink(CARD,CARDS[i])
@@ -68,13 +67,7 @@ func build()->void:
   if i<4:m.set_shader_parameter("paint",world.picture(STONES[i]))
   layer(world.mesh_for(STONES[i]) if STONES[i] else link(),m,true)
  envision()
- for i in 3:
-  var lamp:=OmniLight3D.new()
-  lamp.omni_attenuation=1.6
-  lamp.shadow_enabled=false
-  lamp.hide()
-  add_child(lamp)
-  lamps.append(lamp)
+ prepare_lamps(lamps,3,1.6)
  sheet(preload("res://deeds/horde_soil.gdshader"))
  add_child(dread)
  dread.prepare(self)
@@ -119,7 +112,8 @@ func lend(i:int)->void:
 # One link along Y, a metre long: a rounded loop of bent rod.
 func link()->ArrayMesh:
  var loop:=[]
- for p in [[.5,0.],[.43,.155],[.25,.196],[-.25,.196],[-.43,.155],[-.5,0.],[-.43,-.155],[-.25,-.196],[.25,-.196],[.43,-.155]]:loop.append(Vector3(-p[1],p[0],0.))
+ for p in [[.5,0.],[.43,.155],[.25,.196],[-.25,.196],[-.43,.155],[-.5,0.],[-.43,-.155],[-.25,-.196],[.25,-.196],
+  [.43,-.155]]:loop.append(Vector3(-p[1],p[0],0.))
  var at:=PackedVector3Array()
  var up:=PackedVector3Array()
  var ix:=PackedInt32Array()
@@ -142,20 +136,7 @@ func link()->ArrayMesh:
  data[Mesh.ARRAY_VERTEX]=at
  data[Mesh.ARRAY_NORMAL]=up
  data[Mesh.ARRAY_INDEX]=ix
- var out_mesh:=ArrayMesh.new()
- out_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out_mesh
-
-func shine(row:PackedFloat32Array)->void:
- for i in lamps.size():
-  var l:=lamps[i]
-  var j:=i*8
-  l.visible=j<row.size()
-  if not l.visible:continue
-  l.position=Vector3(row[j],row[j+1],row[j+2])
-  l.light_color=Color(row[j+3],row[j+4],row[j+5]).linear_to_srgb()
-  l.light_energy=row[j+6]/PI
-  l.omni_range=row[j+7]
+ return preload("res://world/batches.gd").triangles(data)
 
 func present(back:float,dt:float)->void:
  if not world.sim.raid(back,dt,world.focus,world.cam.global_position):
@@ -175,7 +156,7 @@ func present(back:float,dt:float)->void:
   world.upload(layers[i],rows)
  var hit:Vector3=world.sim.raid_jolt()
  if hit.z>.012:world.jolt(Vector2(hit.x,hit.y),minf(.75,hit.z)*1.4)
- shine(world.sim.raid_lamps())
+ shine(lamps,world.sim.raid_lamps())
  sod.present(world.sim.sods(false))
  dread.present(world.sim.dreads(false),maxf(0.,world.current.step-back)*.05)
  remember(world.sim.raid_soil())

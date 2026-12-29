@@ -1,4 +1,4 @@
-# One effect at chosen seconds on open ground. The release of its cast is second 0, so the charge before it can be seen too.
+# Show an effect at offsets from release. Negative times include the windup.
 #   look only=strip key=flare r=4 life=5 at=-0.1,0.1,0.3 zoom=24 gap=8 slot=1
 extends RefCounted
 # The charge that goes before a cast: which slot of the hero it is and how long it lasts.
@@ -57,7 +57,8 @@ static func run(tour)->void:
      rows.append({"id":2,"key":"focus","p":from,"q":to,"radius":c[0],"start":now-(t+c[1])*20.,"life":c[1]*20.,"seat":0})
     if t>=0.:
      for k in keys[n].split("+"):
-      rows.append({"id":2+rows.size(),"key":k,"p":from,"q":to,"radius":float(radii[mini(n,radii.size()-1)]),"start":now-t*20.,
+      rows.append({"id":2+rows.size(),"key":k,"p":from,"q":to,"radius":float(radii[mini(n,radii.size()-1)]),
+       "start":now-t*20.,
        "life":float(lives[mini(n,lives.size()-1)])*20.,"seat":0})
     game.s.effects=rows
     world.current.effects=rows

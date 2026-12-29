@@ -49,7 +49,8 @@ func melt_list(q:int)->Array:
  var out:=[]
  for i in range(6,12):
   var g=state.items.slots[i]
-  if g!=null and g.q<=q and not g.keep and g.set==null and g.grow==null and g.leg==null and g.get("art")==null and g.ink==null:out.append(i)
+  if g!=null and g.q<=q and not g.keep and g.set==null and g.grow==null and g.leg==null and g.get(
+   "art")==null and g.ink==null:out.append(i)
  return out
 
 func bag_heads()->void:
@@ -57,7 +58,8 @@ func bag_heads()->void:
  var on_bar:=FORGES.has(forge)
  var name_text:String=FORGES[forge]+"中" if on_bar else "装备"
  tx(name_text,1082,656,11,LIGHT if on_bar else TITLE,title)
- if on_bar:rich("block",Rect2(1082,648,34,16),func():return {"title":FORGES[forge]+"模式","lines":["逐件点击装备执行；右键或 Esc 退出"]})
+ if on_bar:rich("block",Rect2(1082,648,34,16),func():return {"title":FORGES[forge]+"模式", \
+  "lines":["逐件点击装备执行；右键或 Esc 退出"]})
  var gear_box:=Rect2(1086+width_of(name_text,11,title),648,18,16)
  note("forge:autoGear",gear_box)
  plate(gear_box,gear_box.has_point(pointer),forge=="autoGear")
@@ -67,7 +69,8 @@ func bag_heads()->void:
  var x:=words_btn("bagSort","整理",1258.8,656,BONE_DIM,Callable())
  x=words_btn("wearBetter","换上更好的",x-4.2,656,WARM if n else BONE_DIM,func():return {"title":"换上更好的",
   "lines":["换上背包中 %d 件战力更高的装备，旧装放入背包"%n if n else "背包里没有比身上战力更高的装备"]},n>0)
- words_btn("drawer:materials","材料",x-4.2,656,BONE_DIM,func():return {"title":"锻造材料","lines":["查看精铁、铭刻石、升品石与宝石库存（Esc 关闭）"]})
+ words_btn("drawer:materials","材料",x-4.2,656,BONE_DIM,func():return {"title":"锻造材料", \
+  "lines":["查看精铁、铭刻石、升品石与宝石库存（Esc 关闭）"]})
  var i:=0
  for k in FORGES:
   var box:=Rect2(1082+i*35.5,669.5,34.7,16.5)
@@ -81,21 +84,26 @@ func bag_heads()->void:
  var dawn:bool=state.wave>0 and not state.night and ready_seen!=int(state.wave)
  if dawn:
   for g in 3:draw_rect(Rect2(1080,803,28,16).grow(g*1.5),Color(WARM,.08))
- var w:=words_btn("drawer:ready","整备",1082+width_of("整备",11,title),811,LIGHT if dawn else TITLE,func():return {"title":"整备",
+ var w:=words_btn("drawer:ready","整备",1082+width_of("整备",11,title),811,LIGHT if dawn else TITLE,
+  func():return {"title":"整备",
   "lines":["分解多余低品质装、一键强化建议与按提升排序（Esc 关闭）"]},true,title,11)
  var wish_text:="★ 心愿" if state.items.wish!=null else "设心愿"
- words_btn("drawer:wish",wish_text,w+width_of("整备",11,title)+18.+width_of(wish_text,10),811,WARM,func():return {"title":"本命心愿（已设）" if state.items.wish!=null else "设心愿",
+ words_btn("drawer:wish",wish_text,w+width_of("整备",11,title)+18.+width_of(wish_text,10),811,WARM,
+  func():return {"title":"本命心愿（已设）" if state.items.wish!=null else "设心愿",
   "lines":["选择心仪传奇装备，橙装掉落权重 ×3 且首领奖励必入选（Esc 关闭）"]})
  var list:=melt_list(salvage_q)
- x=words_btn("clearBag","一键分解",1258.8,811,BONE_DIM,func():return {"title":"一键分解","lines":["按左侧品质档位分解背包所有%s及以下装备，共 %d 件"%[d.quality[salvage_q].name,list.size()],
+ x=words_btn("clearBag","一键分解",1258.8,811,BONE_DIM,func():return {"title":"一键分解", \
+  "lines":["按左侧品质档位分解背包所有%s及以下装备，共 %d 件"%[d.quality[salvage_q].name,list.size()],
   "保护锁定、铭刻中和成长装备；若只分解无提升蓝装请用「整备 → 分解多余」","背包中没有符合条件的装备" if list.is_empty() else "材料："+mats_text()]},not list.is_empty())
- words_btn("salvageQ","≤"+d.quality[salvage_q].short,x-18.,811,BONE_DIM if salvage_q==0 else QUALITY[salvage_q],func():return {"title":"分解品质","lines":[
+ words_btn("salvageQ","≤"+d.quality[salvage_q].short,x-18.,811,BONE_DIM if salvage_q==0 else QUALITY[salvage_q],
+  func():return {"title":"分解品质","lines":[
   "一键分解只分解%s及以下的装备"%d.quality[salvage_q].name,"左键提高一档，右键降低一档（白、绿、蓝、紫）","一键分解保留神器、传奇、套装、锁定和成长装备"]})
 
 func slot_hint(i:int)->String:
  if i>=12:return "点击使用 · 拖到商店出售"
  if forge!="" and forge!="autoGear":return "点击强化 · 按住连续强化 · Shift+点击一直强化" if forge=="gearUp" else "点击执行 · 右键或 Esc 退出"
- return "%s · %s · Shift+点击 出售 · %s"%["点击卸下" if i<6 else "点击穿上",DRAG_HINT,"已锁定，中键解锁" if state.items.slots[i].keep else "中键锁定"]
+ return "%s · %s · Shift+点击 出售 · %s"%["点击卸下" if i<6 else "点击穿上",DRAG_HINT,"已锁定，中键解锁" if state.items.slots[i].keep
+  else "中键锁定"]
 
 func slot_tip(i:int)->Dictionary:
  if grab>=0 and lifted:return {}

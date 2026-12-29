@@ -1,7 +1,8 @@
 # The layer of pieces torn out of the ground (src/deeds/show/sod.rs). Its paint is that of the land it lies on.
 extends RefCounted
 const Ground=preload("res://hero/iron/ground.gd")
-const BORROWED=["fine_alb","fine_nrm","coarse_alb","coarse_nrm","weights","wide","square","span","realm","tundra","rainy"]
+const BORROWED=["fine_alb","fine_nrm","coarse_alb","coarse_nrm","weights","wide","square","span","realm","tundra",
+ "rainy"]
 var world
 var node:MultiMeshInstance3D
 var paint:=ShaderMaterial.new()

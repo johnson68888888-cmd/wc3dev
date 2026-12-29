@@ -148,7 +148,8 @@ func bench_event(id:String)->bool:
 
 func gear_event(id:String)->bool:
  if id.begins_with("loot"):submit("pickup",{"id":int(id.substr(4))})
- elif id.begins_with("slot"):slot_click(int(id.substr(4)),Input.is_key_pressed(KEY_SHIFT),Input.is_key_pressed(KEY_CTRL))
+ elif id.begins_with("slot"):slot_click(int(id.substr(4)),Input.is_key_pressed(KEY_SHIFT),
+  Input.is_key_pressed(KEY_CTRL))
  elif id=="sample":submit("practice")
  elif id=="craft":submit("craft")
  elif id=="sweep":submit("sweep",{"min":0})

@@ -26,9 +26,7 @@ func overlay()->void:
 func end_page()->void:
  seat(0,0)
  draw_rect(Rect2(0,0,wide,tall),Color("#050402b0"))
- buttons.clear()
- tip=[]
- note("block",Rect2(0,0,wide,tall))
+ block_sheet()
  page()
  if not game.s.trial and not game.s.heavy:
   game.hud.scorecard()
@@ -102,18 +100,23 @@ func saves_row(n:int,y:float,latest:bool,inside:bool)->void:
   var m:Dictionary=head.get("meta",{})
   var w:=int(m.get("wave",0))
   tx("第 %d 波"%w if w>0 else "备战中",184,mid,13,INK,title)
-  tx(fit("%s · %s · %s"%[m.get("map","未知地图"),m.get("grade","—"),"英雄 Lv%d"%m.hero if m.get("hero",0)>0 else "尚无英雄"],250.,12),264,mid,12,DIM)
+  tx(fit("%s · %s · %s"%[m.get("map","未知地图"),m.get("grade","—"),"英雄 Lv%d"%m.hero if m.get("hero",0)>0 else "尚无英雄"],
+   250.,12),264,mid,12,DIM)
   tx(date_of(int(m.get("time",0))),530,mid,12,FAINT)
  var side:=Vector2(63,31)
  if asking.get_slice(":",1)==str(n) and asking.contains(":"):
   var over:=asking.begins_with("save")
-  plain_button("do:"+asking,"确认覆盖" if over else "确认删除",Rect2(Vector2(788,mid-15.5),Vector2(86,31)),[],not game.writing,DANGER)
+  plain_button("do:"+asking,"确认覆盖" if over else "确认删除",Rect2(Vector2(788,mid-15.5),Vector2(86,31)),[],
+   not game.writing,DANGER)
   plain_button("dismiss_ask","取消",Rect2(Vector2(882,mid-15.5),side))
   return
  var none:=["该存档位为空"]
- if inside:plain_button("slot:save:%d"%n,"存档",Rect2(Vector2(739,mid-15.5),side),["存档","覆盖此槽位，会先确认" if head!=null else "把当前战局存入此槽位"],not game.writing)
- plain_button("slot:load:%d"%n,"读档",Rect2(Vector2(811,mid-15.5),side),["读档"]+(none if head==null else ["读取此存档并替换当前进度" if inside else "从此存档继续战役"]),head!=null and not game.writing)
- plain_button("slot:drop:%d"%n,"删除",Rect2(Vector2(882,mid-15.5),side),["删除存档"]+(none if head==null else ["删除此槽位中的存档"]),head!=null and not game.writing)
+ if inside:plain_button("slot:save:%d"%n,"存档",Rect2(Vector2(739,mid-15.5),side),
+  ["存档","覆盖此槽位，会先确认" if head!=null else "把当前战局存入此槽位"],not game.writing)
+ plain_button("slot:load:%d"%n,"读档",Rect2(Vector2(811,mid-15.5),side),["读档"]+(none if head==null else ["读取此存档并替换当前进度"
+  if inside else "从此存档继续战役"]),head!=null and not game.writing)
+ plain_button("slot:drop:%d"%n,"删除",Rect2(Vector2(882,mid-15.5),side),
+  ["删除存档"]+(none if head==null else ["删除此槽位中的存档"]),head!=null and not game.writing)
 
 func slot_act(act:String,n:int,sure:bool)->void:
  if game.writing:return
@@ -137,7 +140,8 @@ func keep_path(place:OS.SystemDir,extension:String)->String:
  var dir:String=game.slot.get_base_dir() if game.qa else OS.get_system_dir(place).path_join("Bastion3D")
  DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
  var d:=Time.get_datetime_dict_from_system()
- return ProjectSettings.globalize_path(dir).path_join("bastion3d-w%d-%04d%02d%02d-%02d%02d%02d.%s"%[game.s.wave,d.year,d.month,d.day,d.hour,d.minute,d.second,extension])
+ return ProjectSettings.globalize_path(dir).path_join("bastion3d-w%d-%04d%02d%02d-%02d%02d%02d.%s"%[game.s.wave,
+  d.year,d.month,d.day,d.hour,d.minute,d.second,extension])
 
 # The battlefield alone: the interface steps aside for one frame, and the file is written away from the picture.
 func take_shot()->void:

@@ -1,5 +1,6 @@
 # Two batches even at the drop cap. Only rebuild them when a transaction changes the ground list.
 extends Node3D
+const Batches=preload("res://world/batches.gd")
 const Chest=preload("res://gear/chest.gdshader")
 const Column=preload("res://gear/beam.gdshader")
 var world
@@ -21,9 +22,7 @@ func prepare(host)->void:
  ray.set_shader_parameter("alpha",d.beamAlpha)
  for i in 2:
   var node:=MultiMeshInstance3D.new()
-  var m:=MultiMesh.new()
-  m.transform_format=MultiMesh.TRANSFORM_3D
-  m.use_custom_data=true
+  var m:=Batches.instances()
   m.mesh=world.mesh_for("lootChest") if i==0 else QuadMesh.new()
   m.custom_aabb=AABB(Vector3(-99,-12,-99),Vector3(198,52,198))
   m.instance_count=d.max

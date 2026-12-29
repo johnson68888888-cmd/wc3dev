@@ -1,4 +1,4 @@
-# Fire and lighting use battle time. Every burning cell, tree, house, bowl and body goes to one painter (fire/hearth.gd).
+# Track active fires and fading ashes in battle time for fire/hearth.gd.
 extends Node3D
 const Hearth=preload("res://fire/hearth.gd")
 const Surface=preload("res://fire/surface.gd")
@@ -45,7 +45,8 @@ func update(state:Dictionary)->void:
  var wave_age:float=night.len*20.-state.dawn
  var dusk_left:float=night.dusk*20.-state.next
  if state.night:
-  var onset:float=dusk_left if dusk_left>=0 and (state.endless or state.wave<state.waveLimit) else wave_age+night.dusk*20.
+  var onset:float=dusk_left if dusk_left>=0 and (state.endless
+   or state.wave<state.waveLimit) else wave_age+night.dusk*20.
   level=clampf(onset/95.,0.,1.)
  else:level=0.
  if state.wave>0 and (state.endless or state.wave<state.waveLimit) and state.dawn<100 and dusk_left<0:
@@ -146,6 +147,18 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
   if rec.is_empty() or not rec.done:continue
   housed[Vector2(b.x,b.z)]=true
   house(b,rec,now,heats)
+ var open:=fire_marks(marks,now,heats,housed)
+ ground_fires(open,heats)
+ cool_ashes(now)
+ still.append_array(world.works.spirit.fires)
+ # One light for each patch of ground five metres across, the nearest first.
+ warm.clear()
+ for h in heats.values():
+  var at:Vector3=h[0]/h[1]
+  warm.append([at,5.5+minf(h[1],6.)*.55,1.5*sqrt(minf(h[1],7.)),Vector2(at.x,at.z).distance_squared_to(world.focus)])
+ warm.sort_custom(func(a,b):return a[3]<b[3])
+
+func fire_marks(marks:PackedFloat32Array,now:float,heats:Dictionary,housed:Dictionary)->Array:
  var open:=[]
  for j in range(0,marks.size(),16):
   var p:=Vector3(marks[j+3],marks[j+7],marks[j+11])
@@ -172,6 +185,9 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
   elif not (housed.has(Vector2(p.x,p.z)) and wide>.95):
    Hearth.put(still,Hearth.BOWL,p-Vector3.UP*.06,wide*.33,tall*.92,strength,strength,-9.,fposmod(p.x*3.7+p.z*1.9,97.))
    warmth(heats,p+Vector3.UP*.7,1.8*strength)
+ return open
+
+func ground_fires(open:Array,heats:Dictionary)->void:
  # Fire stands higher where it is surrounded by fire, and lies low along its rim.
  for row in open:
   var cell:Vector2i=row[0]
@@ -195,6 +211,8 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
   m[6]=bed
   still.append_array(fire)
   soil.append_array(bed)
+
+func cool_ashes(now:float)->void:
  cooling=false
  for key in known.keys():
   var m:Array=known[key]
@@ -210,13 +228,6 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
   cooling=true
   var p:Vector3=m[4]
   Hearth.put(soil,Hearth.GROUND,p,.58,1.,0.,m[2],m[0],0.)
- still.append_array(world.works.spirit.fires)
- # One light for each patch of ground five metres across, the nearest first.
- warm.clear()
- for h in heats.values():
-  var at:Vector3=h[0]/h[1]
-  warm.append([at,5.5+minf(h[1],6.)*.55,1.5*sqrt(minf(h[1],7.)),Vector2(at.x,at.z).distance_squared_to(world.focus)])
- warm.sort_custom(func(a,b):return a[3]<b[3])
 
 func warmth(heats:Dictionary,p:Vector3,power:float)->void:
  if power<=0.:return
@@ -237,7 +248,8 @@ func house(b:Dictionary,rec:Dictionary,now:float,heats:Dictionary)->void:
   var q:Array=spots[i]
   var size:=clampf(.42+.16*d.width,.5,.95)*(.75+.5*fposmod(i*.618,1.))
   var way:Vector3=rec.node.basis*q[1]
-  Hearth.put(still,Hearth.WALL,world.works.spirit.spot(rec,q[0]),size*.62,size*1.75,m[1],m[2],m[0]+i*.13,fposmod(b.x*3.7+b.z+i*5.3,97.),way.normalized())
+  Hearth.put(still,Hearth.WALL,world.works.spirit.spot(rec,q[0]),size*.62,size*1.75,m[1],m[2],m[0]+i*.13,
+   fposmod(b.x*3.7+b.z+i*5.3,97.),way.normalized())
  warmth(heats,rec.node.position+Vector3.UP*(rec.top*.8+.6),2.6)
 
 # Whoever is on fire carries it along. Seen from high up a burning body is only its embers.
@@ -254,6 +266,7 @@ func bodies(rows:PackedFloat32Array)->void:
    var j:=i-15
    var size:float=buf[j+5]
    var tall:float=d.height*size
-   Hearth.put(rows,Hearth.BODY,Vector3(buf[j+3],buf[j+7],buf[j+11]),tall*.1,tall,1.,1.,-9.,fposmod((i>>4)*7.31+k*3.1,97.),Vector3.UP,Vector2(buf[i-2],buf[i-1]))
+   Hearth.put(rows,Hearth.BODY,Vector3(buf[j+3],buf[j+7],buf[j+11]),tall*.1,tall,1.,1.,-9.,fposmod((i>>4)*7.31+k*3.1,
+    97.),Vector3.UP,Vector2(buf[i-2],buf[i-1]))
    room-=1
    if room==0:return

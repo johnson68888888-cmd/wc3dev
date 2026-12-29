@@ -1,6 +1,6 @@
-# What the city gives off: light and motes of its lamps, gems and springs, chimney smoke, bowls of fire, and the dust,
-# sparks and splinters of building, repair and blows. Three draws for the whole field. Its fires are drawn by fire/hearth.gd.
+# Batch city lights, smoke and debris in three draws. Fire uses fire/hearth.gd.
 extends Node3D
+const Batches=preload("res://world/batches.gd")
 const Ids=preload("res://identity.gd")
 const Hearth=preload("res://fire/hearth.gd")
 const Surface=preload("res://fire/surface.gd")
@@ -18,15 +18,22 @@ const FLAME=Vector3(2.1,.59,.045)
 enum {MOTE,HALO,SPRAY,FUME,TETHER=6}
 # Points measured on the models: place, light, halo, radius, rise, count and kind.
 const SOURCES={
- "lordAltar":[[Vector3(.04,1.13,-.8),Vector3(.16,1.55,2.2),1.25,.38,.62,12,TETHER],[Vector3(.04,1.77,-.8),Vector3(.34,1.42,2.1),.7,0.,0.,0,TETHER],[Vector3(.04,1.12,-.8),Vector3(.3,1.55,2.8),.44,.018,.76,36,TETHER]],
+ "lordAltar":[[Vector3(.04,1.13,-.8),Vector3(.16,1.55,2.2),1.25,.38,.62,12,TETHER],[Vector3(.04,1.77,-.8),
+  Vector3(.34,1.42,2.1),.7,0.,0.,0,TETHER],[Vector3(.04,1.12,-.8),Vector3(.3,1.55,2.8),.44,.018,.76,36,TETHER]],
  "altar":[[Vector3(0.,2.62,-.11),SUN,.82,.19,.34,8,MOTE],[Vector3(-.068,.471,.213),MAGIC,.94,.31,.96,12,MOTE],
-  [Vector3(-1.25,.61,-.22),GLASS,.245,0.,0.,0,MOTE],[Vector3(1.11,.61,-.16),GLASS,.245,0.,0.,0,MOTE],[Vector3(-.92,.54,.36),GLASS,.245,0.,0.,0,MOTE],
-  [Vector3(.72,.54,.39),GLASS,.245,0.,0.,0,MOTE],[Vector3(-.64,.74,-.24),GLASS,.245,0.,0.,0,MOTE],[Vector3(.46,.75,-.22),GLASS,.245,0.,0.,0,MOTE]],
+  [Vector3(-1.25,.61,-.22),GLASS,.245,0.,0.,0,MOTE],[Vector3(1.11,.61,-.16),GLASS,.245,0.,0.,0,MOTE],[Vector3(-.92,
+   .54,.36),GLASS,.245,0.,0.,0,MOTE],
+  [Vector3(.72,.54,.39),GLASS,.245,0.,0.,0,MOTE],[Vector3(-.64,.74,-.24),GLASS,.245,0.,0.,0,MOTE],[Vector3(.46,.75,
+   -.22),GLASS,.245,0.,0.,0,MOTE]],
  "well":[[Vector3(-.04,.88,-.155),Vector3(.72,1.,1.15),.31,.185,.105,24,SPRAY]],
- "ballista":[[Vector3(-.014,1.56,1.002),AZURE,.87,0.,0.,0,MOTE],[Vector3(-.59,.665,.949),AZURE,.36,0.,0.,0,MOTE],[Vector3(.56,.665,.96),AZURE,.36,0.,0.,0,MOTE]],
+ "ballista":[[Vector3(-.014,1.56,1.002),AZURE,.87,0.,0.,0,MOTE],[Vector3(-.59,.665,.949),AZURE,.36,0.,0.,0,MOTE],
+  [Vector3(.56,.665,.96),AZURE,.36,0.,0.,0,MOTE]],
  "tower":[[Vector3(0.,1.7,.665),LAMP,.35,0.,0.,0,MOTE],[Vector3(0.,2.45,.63),LAMP,.35,0.,0.,0,MOTE]],
- "frost":[[Vector3(.03,3.95,0.),ICE*.5,1.9,.46,.55,8,MOTE],[Vector3(0.,.94,-.77),ICE,.34,0.,0.,0,MOTE],[Vector3(0.,2.9,-.44),ICE,.3,0.,0.,0,MOTE],[Vector3(0.,.94,.77),ICE,.34,0.,0.,0,MOTE],[Vector3(0.,2.9,.44),ICE,.3,0.,0.,0,MOTE]],
- "warehouse":[[Vector3(-.64,.85,.86),Vector3(2.1,.99,.23),.38,0.,0.,0,MOTE],[Vector3(.38,.82,.91),Vector3(2.1,.99,.23),.38,0.,0.,0,MOTE]],
+ "frost":[[Vector3(.03,3.95,0.),ICE*.5,1.9,.46,.55,8,MOTE],[Vector3(0.,.94,-.77),ICE,.34,0.,0.,0,MOTE],
+  [Vector3(0.,2.9,-.44),ICE,.3,0.,0.,0,MOTE],[Vector3(0.,.94,.77),ICE,.34,0.,0.,0,MOTE],[Vector3(0.,2.9,.44),ICE,.3,
+  0.,0.,0,MOTE]],
+ "warehouse":[[Vector3(-.64,.85,.86),Vector3(2.1,.99,.23),.38,0.,0.,0,MOTE],[Vector3(.38,.82,.91),Vector3(2.1,.99,
+  .23),.38,0.,0.,0,MOTE]],
  "house":[[Vector3(.72,2.94,.39),SMOKE,0.,.1,1.5,18,FUME]],
  "saw":[[Vector3(.54,2.14,-.45),SMOKE,0.,.16,1.75,23,FUME]],
  "saw2":[[Vector3(.54,2.68,-.45),SMOKE,0.,.16,1.75,23,FUME]],
@@ -57,20 +64,13 @@ var state:=0
 var random:=RandomNumberGenerator.new()
 
 func swarm(limit:int)->MultiMeshInstance3D:
- var m:=MultiMesh.new()
- m.transform_format=MultiMesh.TRANSFORM_3D
- m.use_colors=true
- m.use_custom_data=true
+ var m:=Batches.instances(true)
  var ink:=ShaderMaterial.new()
  ink.shader=MOTES
  var quad:=QuadMesh.new()
  quad.material=ink
  m.mesh=quad
- m.instance_count=limit
- m.visible_instance_count=0
- m.custom_aabb=AABB(Vector3(-275,-15,-275),Vector3(550,72,550))
- var node:=MultiMeshInstance3D.new()
- node.multimesh=m
+ var node:=Batches.particles(m,limit)
  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(node)
  return node
@@ -133,7 +133,8 @@ func source(data:PackedFloat32Array,rec:Dictionary,f:Array,lift:float)->void:
  for i in range(1,f[5]+1):
   var seed:=fposmod(i*.618034,1.)
   var s:=size*(1.+seed)
-  data.append_array([s,0.,0.,at.x,0.,s,0.,at.y,0.,0.,s,at.z,f[1].x,f[1].y,f[1].z,seed,f[3]*sqrt(fposmod(i*.754878,1.)),f[4],i*2.113,kind])
+  data.append_array([s,0.,0.,at.x,0.,s,0.,at.y,0.,0.,s,at.z,f[1].x,f[1].y,f[1].z,seed,f[3]*sqrt(fposmod(i*.754878,
+   1.)),f[4],i*2.113,kind])
 
 # The great lens of a ballista turns with its bow.
 func follow(rec:Dictionary)->void:
@@ -154,7 +155,8 @@ func bowls(rows:PackedFloat32Array,rec:Dictionary)->void:
    var q:Array=spots[(i*2+int(rec.b.id))%spots.size()]
    var size:=(.3+.07*w)*(.8+.45*fposmod(i*.618+rec.b.x,1.))
    var way:Vector3=rec.node.basis*q[1]
-   Hearth.put(rows,Hearth.WALL,spot(rec,q[0]),size*.6,size*1.9,1.,1.,-9.,fposmod(rec.b.x*3.7+rec.b.z+i*5.3,97.),way.normalized())
+   Hearth.put(rows,Hearth.WALL,spot(rec,q[0]),size*.6,size*1.9,1.,1.,-9.,fposmod(rec.b.x*3.7+rec.b.z+i*5.3,97.),
+    way.normalized())
 
 func tongue(rows:PackedFloat32Array,p:Vector3,size:float)->void:
  Hearth.put(rows,Hearth.BOWL,p-Vector3.UP*.03,size*.5,size*1.75,1.,1.,-9.,fposmod(p.x*3.7+p.z*1.9,97.))
@@ -163,13 +165,15 @@ func puff(p:Vector3,speed:float,size:float,tone:=EARTH,rise:=.3,heavy:=0.)->void
  if puffs.size()>=240:return
  var a:=random.randf()*TAU
  var v:=speed*(.4+random.randf()*.8)
- puffs.append([p,Vector3(cos(a)*v,(rise+random.randf()*.5)*(1. if heavy==0. else speed),sin(a)*v),size*(.6+random.randf()*.7),0.,.7+random.randf()*.7,tone*(.8+random.randf()*.4),heavy])
+ puffs.append([p,Vector3(cos(a)*v,(rise+random.randf()*.5)*(1. if heavy==0. else speed),sin(a)*v),
+  size*(.6+random.randf()*.7),0.,.7+random.randf()*.7,tone*(.8+random.randf()*.4),heavy])
 
 func spark(p:Vector3,speed:float,light:=Vector3(3.1,1.4,.34))->void:
  if embers.size()>=260:return
  var a:=random.randf()*TAU
  var v:=speed*(.35+random.randf()*.65)
- embers.append([p,Vector3(cos(a)*v,(.5+random.randf())*speed*.7,sin(a)*v),.045+random.randf()*.05,0.,.3+random.randf()*.45,light])
+ embers.append([p,Vector3(cos(a)*v,(.5+random.randf())*speed*.7,sin(a)*v),.045+random.randf()*.05,0.,
+  .3+random.randf()*.45,light])
 
 # The tongue of a barrel: a hot star for two pictures of the eye.
 func flash(p:Vector3)->void:
@@ -209,8 +213,10 @@ func gone(rec:Dictionary)->void:
   for i in 3 if rec.k in Ids.walls else 9:puff(around(b),1.1,.7)
   return
  var big:bool=rec.pieces[0].part.top>1.5 and world.rules.buildings[b.k].width>=3
- for i in 40 if big else 10:puff(around(b)+Vector3.UP*rec.top*.4*random.randf(),3. if big else 1.8,1.6 if big else .8,EARTH,.7)
- for i in 22 if big else 6:puff(around(b,.7)+Vector3.UP*rec.top*.5*random.randf(),5. if big else 3.,.22 if big else .12,STONE,1.,9.)
+ for i in 40 if big else 10:puff(around(b)+Vector3.UP*rec.top*.4*random.randf(),3. if big else 1.8,1.6 if big else .8,
+  EARTH,.7)
+ for i in 22 if big else 6:puff(around(b,.7)+Vector3.UP*rec.top*.5*random.randf(),5. if big else 3.,
+  .22 if big else .12,STONE,1.,9.)
  for i in 14 if big else 8:spark(around(b,.8)+Vector3.UP*random.randf()*rec.top*.4,2.4)
 
 func labour(dt:float)->void:

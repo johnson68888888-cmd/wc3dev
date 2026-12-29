@@ -35,9 +35,7 @@ func parts(n:int)->ArrayMesh:
  data[Mesh.ARRAY_VERTEX]=verts
  data[Mesh.ARRAY_TEX_UV]=coords
  data[Mesh.ARRAY_INDEX]=ix
- var mesh:=ArrayMesh.new()
- mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return mesh
+ return preload("res://world/batches.gd").triangles(data)
 
 func group(key:String,mesh:Mesh,shader:Shader,capacity:int,family:=-1)->void:
  var mat:=ShaderMaterial.new()
@@ -135,7 +133,8 @@ func skirt(p:Vector3,r:float,reach:float,t:float,tone:Vector3,count:int,salt:int
   var at:=p+Vector3(cos(a)*far,0.,sin(a)*far)
   at.y=floor_at(at)+.35+v.z*v.z*2.4*run+t*.5
   var size:=(1.1+t*1.7+v.w*.8)*clampf(r*.4,.6,1.25)
-  emit("soot",at,Basis.from_scale(Vector3(size,size,1.)),Color(tone.x*(.8+.4*v.z),tone.y*(.8+.4*v.z),tone.z*(.8+.4*v.z),cover))
+  emit("soot",at,Basis.from_scale(Vector3(size,size,1.)),Color(tone.x*(.8+.4*v.z),tone.y*(.8+.4*v.z),
+   tone.z*(.8+.4*v.z),cover))
 
 func arc(p:Vector3,r:float,kind:int,age:float,life:float,angle:float)->void:
  if age<life:emit("path",p,Basis.from_scale(Vector3(r,1.,r)),Color(kind,age,life,angle))

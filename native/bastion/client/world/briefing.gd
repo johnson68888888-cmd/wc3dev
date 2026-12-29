@@ -5,7 +5,8 @@ const TIPS=[["unit:firebearer","火炬手 · 范围清群","火炬手投掷的�
  ["site:altar","白昼清野 · 英雄成长","每波夜幕退去后，派遣英雄与小队清剿野外营地，既能获取金币经验，也能爆出高品质装备。"],
  ["unit:guardsman","盾卫驻守 · 兵种协同","重甲卫士手持盾剑抵挡前排撕咬，配合后排游侠、狙击手与火盆视野，可在黑夜尸潮中稳如磐石。"],
  ["unit:plague-king","终局之战 · 尸王","最后一波由尸王带队，它身边的尸群也会全部压上。留好英雄技能和城内驻军再迎战。"]]
-const DRILLS={"arena":["中央练习场","单人演练 · 没有迷雾"],"mass":["万军演练","一万僵尸 · 四千守军"],"five":["五灾同击","五大灾厄同时发动大招"],"invasion":["五灾实战","五大灾厄自主交战"]}
+const DRILLS={"arena":["中央练习场","单人演练 · 没有迷雾"],"mass":["万军演练","一万僵尸 · 四千守军"],"five":["五灾同击","五大灾厄同时发动大招"],
+ "invasion":["五灾实战","五大灾厄自主交战"]}
 const CAUSES=["箭塔","攻城器械","士兵","英雄","技能","其他"]
 const QUALITIES=["普通","优秀","稀有","史诗","传说","神话"]
 
@@ -55,6 +56,9 @@ func loading_page()->void:
   ex+=19.5
  draw_rect(Rect2(ex+4,y,53,1),Color(GOLD,.5))
  if campaign or loading_as=="load":brief(campaign)
+ loading_progress()
+
+func loading_progress()->void:
  # Loading blocks the picture between its stages, so the bar names the stage that runs, never a guess.
  var part:=.12 if not game.world else .62 if game.threaded else .4
  var stage:="载入战场资源…" if not game.world else "布置地图与守军…"
@@ -79,13 +83,15 @@ func heading_words()->Array:
  if DRILLS.has(loading_as):return ["载入演练"]+DRILLS[loading_as]
  var d:Dictionary=sheet_maps[region]
  var i:=SIZES.find(int(d.n))
- return ["载入地图",land_title(),"%s %d×%d 米 · %s · 水域%s"%[SCALE_WORDS[i],d.n,d.n,RELIEF_WORDS[RELIEF_KEYS.find(d.map.relief)],WATER_WORDS[WATER_KEYS.find(d.map.water)]]]
+ return ["载入地图",land_title(),"%s %d×%d 米 · %s · 水域%s"%[SCALE_WORDS[i],d.n,d.n,
+  RELIEF_WORDS[RELIEF_KEYS.find(d.map.relief)],WATER_WORDS[WATER_KEYS.find(d.map.water)]]]
 
 # A land of the player's own is named after its shape.
 func land_title()->String:
  if front>=0:return sheet_maps[front].name
  var l:=own_land
- if l.biome=="snow":return {"citadel":"霜脊孤城","ridge":"凛冬长峡","highland":"冰冠断崖"}.get(l.relief,{"sea":"霜岸孤堡","lakes":"冻湖哨所"}.get(l.water,"凛冬霜原"))
+ if l.biome=="snow":return {"citadel":"霜脊孤城","ridge":"凛冬长峡","highland":"冰冠断崖"}.get(l.relief,{"sea":"霜岸孤堡",
+  "lakes":"冻湖哨所"}.get(l.water,"凛冬霜原"))
  var sea:bool=l.water=="sea"
  if l.relief=="citadel":return "高台孤城"
  if l.relief=="ridge":return "绝壁海峡" if sea else "铁血峡谷"
@@ -120,9 +126,12 @@ func brief(campaign:bool)->void:
  tx("北",dial.x,dial.y,12,INK,title,true)
  var changed:=changed_rules()
  var facts:=[["难度",game.levels[game.level].name+" ×"+measure(game.levels[game.level].v),true],
-  ["尸潮","无尽试炼 · 摧毁主巢" if with_horde and law("endless") else "%d 波 · 约 %d 分钟"%[law("waves"),minutes()] if with_horde else "没有",true],
-  ["首波",measure(snappedf(law("firstWave")/60.,.1))+" 分钟后" if with_horde else "—",false],["开局","%d 游侠 · %d 金"%[law("startRangers"),law("startGold")],false],
-  ["环境","%s · %s"%["雪原" if d.map.biome=="snow" else "温带",FORECAST[sky]],false],["规则","自定义 %d 项"%changed if changed else "标准",false]]
+  ["尸潮","无尽试炼 · 摧毁主巢" if with_horde and law("endless") else "%d 波 · 约 %d 分钟"%[law("waves"),minutes()] if with_horde
+   else "没有",true],
+  ["首波",measure(snappedf(law("firstWave")/60.,.1))+" 分钟后" if with_horde else "—",false],["开局",
+   "%d 游侠 · %d 金"%[law("startRangers"),law("startGold")],false],
+  ["环境","%s · %s"%["雪原" if d.map.biome=="snow" else "温带",FORECAST[sky]],false],["规则","自定义 %d 项"%changed if changed
+   else "标准",false]]
  for i in facts.size():
   var fx:=x+(i%2)*197.
   var y:=466.+58.*floori(i/2.)
@@ -177,10 +186,12 @@ func result_words()->String:
  var waves:=int(g.waveLimit)
  var tail:="用时 %s，击杀 %d 只僵尸。"%[clock,int(g.kills)]
  if g.heavy:return ("尸群已被全部歼灭。" if g.status==1 else "守军全部阵亡。")+tail
- if not g.company.wave:return ("你摧毁了所有对手的指挥中心。" if g.status==1 else "你的指挥中心被摧毁。")+"用时 %s，击杀 %d 名敌人。"%[clock,int(g.kills)]
+ if not g.company.wave:return ("你摧毁了所有对手的指挥中心。" if g.status==1 else "你的指挥中心被摧毁。")+"用时 %s，击杀 %d 名敌人。"%[clock,
+  int(g.kills)]
  if g.endless:
   var kills:Array=g.chapter.kills
-  return "无尽试炼 · %s · 第 %d 波 · %s · 击杀尸王 %d 次、天父 %d 次"%["主巢已毁" if g.status==1 else "孤城陷落",g.wave,clock,kills[0],kills[1]]
+  return "无尽试炼 · %s · 第 %d 波 · %s · 击杀尸王 %d 次、天父 %d 次"%["主巢已毁" if g.status==1 else "孤城陷落",g.wave,clock,kills[0],
+   kills[1]]
  if g.status==1 and g.get("chapter",{}).get("rewound",false):return "永夜破晓 · 五灾齐世已平息。"+tail
  if g.status==1:return "你击败了尸王，撑过了全部 %d 波尸潮。"%waves+tail
  return "指挥中心被摧毁。你撑到了第 %d / %d 波，"%[int(g.wave),waves]+tail
@@ -199,8 +210,10 @@ func scorecard()->void:
    if g.endless and i==game.catalog.legacy.score.last:tag+="起"
    leaks.append("%s %d"%[tag,int(run.leaks[i])])
  var facts:=[["击杀",joined(CAUSES,run.kills)],["英雄伤害","造成 %s · 承受 %s"%[compact(run.dealt),compact(run.taken)]],
-  ["金币","获得 %s · 花费 %s"%[compact(run.gold[0]),compact(run.gold[1])]],["木材","获得 %s · 花费 %s"%[compact(run.wood[0]),compact(run.wood[1])]],
-  ["建筑","建成 %d · 损失 %d"%[int(run.built),int(run.lost)]],["装备掉落",joined(QUALITIES,run.items)],["人口峰值",str(int(run.crowd))],
+  ["金币","获得 %s · 花费 %s"%[compact(run.gold[0]),compact(run.gold[1])]],["木材","获得 %s · 花费 %s"%[compact(run.wood[0]),
+   compact(run.wood[1])]],
+  ["建筑","建成 %d · 损失 %d"%[int(run.built),int(run.lost)]],["装备掉落",joined(QUALITIES,run.items)],["人口峰值",
+   str(int(run.crowd))],
   ["漏怪"," · ".join(leaks) if not leaks.is_empty() else "无"]]
  var w:=800. if not rows.is_empty() else 566.7
  var lords:=0. if rows.is_empty() else 48.+30.*rows.size()
@@ -212,6 +225,22 @@ func scorecard()->void:
  frame(Rect2(x,y,w,high))
  x+=33.3
  w-=66.7
+ score_heading(x,y,w,win)
+ y+=184
+ for row in facts:
+  tx(row[0],x+2,y+11,12,DIM)
+  tx(fit(row[1],w-96,13),x+94,y+11,13,INK)
+  draw_rect(Rect2(x,y+22,w,1),Color(GOLD,.13))
+  y+=23.
+ if not rows.is_empty():
+  lord_table(x,y+8,w,rows)
+  y+=lords
+ go("retry","再来一局",Rect2(x,y+16,w,52),true,26)
+ var half:=(w-8.)*.5
+ pick("exit","返回主菜单",Rect2(x,y+78,half,38),false,[],true,14)
+ pick("record","保存回放",Rect2(x+half+8,y+78,half,38),false,[],true,14)
+
+func score_heading(x:float,y:float,w:float,win:bool)->void:
  var ink:=LIGHT if win else DIM
  var hx:=x
  for c in "胜利" if win else "失败":
@@ -226,19 +255,6 @@ func scorecard()->void:
  if verdict[1]:
   capsule(Rect2(gx+70,y+148,58,20))
   tx("新纪录",gx+99,y+158,11,LIGHT,body,true)
- y+=184
- for row in facts:
-  tx(row[0],x+2,y+11,12,DIM)
-  tx(fit(row[1],w-96,13),x+94,y+11,13,INK)
-  draw_rect(Rect2(x,y+22,w,1),Color(GOLD,.13))
-  y+=23.
- if not rows.is_empty():
-  lord_table(x,y+8,w,rows)
-  y+=lords
- go("retry","再来一局",Rect2(x,y+16,w,52),true,26)
- var half:=(w-8.)*.5
- pick("exit","返回主菜单",Rect2(x,y+78,half,38),false,[],true,14)
- pick("record","保存回放",Rect2(x+half+8,y+78,half,38),false,[],true,14)
 
 func lord_table(x:float,y:float,w:float,rows:Array)->void:
  var names:=["城主","战况","击杀","阵亡","损失建筑","存活时间"]

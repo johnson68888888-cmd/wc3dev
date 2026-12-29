@@ -36,22 +36,7 @@ func _draw()->void:
   read_reports()
   rove()
   if clear_view and not game.dialog and not academy:return
-  plan_marks()
-  if placing<0 and not drag:outpost_marks()
-  drops()
-  cast_titles()
-  target_marks()
-  herald_shade()
-  if not state.company.watch:
-   left_side()
-   hero_tag()
-   supplies()
-  top()
-  report_labels()
-  console_bar()
-  seat(0,0)
-  field_calls()
-  allies_panel()
+  battle_overlays()
   var panel_start:=Time.get_ticks_usec()
   siege_bar()
   panel_us=Time.get_ticks_usec()-panel_start
@@ -64,6 +49,24 @@ func _draw()->void:
  feedback()
  draw_us=Time.get_ticks_usec()-started
  seat(0,0)
+
+func battle_overlays()->void:
+ plan_marks()
+ if placing<0 and not drag:outpost_marks()
+ drops()
+ cast_titles()
+ target_marks()
+ herald_shade()
+ if not state.company.watch:
+  left_side()
+  hero_tag()
+  supplies()
+ top()
+ report_labels()
+ console_bar()
+ seat(0,0)
+ field_calls()
+ allies_panel()
 
 func follow_on()->bool:
  return trailing
@@ -87,7 +90,8 @@ func console_shell()->void:
  draw_rect(Rect2(l,897,wide,1),Color(GOLD,.3))
  # Two metal wings rise to the crest.
  for s in [-1.,1.]:
-  draw_polygon(PackedVector2Array([Vector2(800+s*100,622),Vector2(800+s*30,600),Vector2(800,600),Vector2(800,622)]),PackedColorArray([Color("#241d16"),Color("#34291d"),Color("#34291d"),Color("#241d16")]))
+  draw_polygon(PackedVector2Array([Vector2(800+s*100,622),Vector2(800+s*30,600),Vector2(800,600),Vector2(800,622)]),
+   PackedColorArray([Color("#241d16"),Color("#34291d"),Color("#34291d"),Color("#241d16")]))
   draw_line(Vector2(800+s*100,622),Vector2(800+s*28,599),Color("#a5834b"),1.4,true)
   draw_line(Vector2(800+s*82,622),Vector2(800+s*28,606),Color(GOLD,.4),1.,true)
 
@@ -103,13 +107,15 @@ func orb()->void:
  var job:=0.
  for j in state.tech.jobs:job=maxf(job,(state.step-j.begin)/(j.end-j.begin))
  if job>0.:draw_arc(c,23.,-PI*.5,-PI*.5+TAU*job,96,WARM,2.6,true)
- note("academy",box,[{"t":"城防与科技","key":key_of("academy"),"lines":["查看研究、全城升级和进度"]+(["正在研究 %d 项"%state.tech.jobs.size()] if state.tech.jobs.size()>0 else [])}])
+ note("academy",box,[{"t":"城防与科技","key":key_of("academy"),
+  "lines":["查看研究、全城升级和进度"]+(["正在研究 %d 项"%state.tech.jobs.size()] if state.tech.jobs.size()>0 else [])}])
 
 func console_bar()->void:
  console_shell()
  radar()
  if state.company.watch:
-  if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north","正北",Rect2(58,594,38,23),false,[{"t":"镜头复位","key":key_of("north")}])
+  if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north","正北",Rect2(58,594,38,23),false,
+   [{"t":"镜头复位","key":key_of("north")}])
   observer_bar()
   return
  mini_ops()

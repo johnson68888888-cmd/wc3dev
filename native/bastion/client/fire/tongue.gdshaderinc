@@ -15,7 +15,8 @@ vec3 tongue(vec4 flow,float u,float power){
  float w=flow.w+(n-.5)*(.35+1.5*s);
  float half_=mix(.62,.86,smoothstep(0.,.26,s))*pow(max(1.-s,0.),.62);
  float body=half_-abs(w)+(fine-.5)*(.4+.75*s)-smoothstep(.35,1.,u)*(.16+.4*s);
- float cover=smoothstep(-.02,.5,body)*smoothstep(0.,mix(.2,.5,u),s+(n-.5)*.34)*smoothstep(0.,.08,s)*(1.-smoothstep(.5,.96,abs(flow.w)))*power;
+ float cover=smoothstep(-.02,.5,body)*smoothstep(0.,mix(.2,.5,u),s+(n-.5)*.34)*smoothstep(0.,.08,s)*(1.-smoothstep(.5,
+  .96,abs(flow.w)))*power;
  float k=body*.95+(1.-s)*.24+(n-.5)*.9+(fine-.5)*.3-u*.22;
  // Cold ends leave a little soot instead of light.
  float soot=smoothstep(.3,.95,s)*smoothstep(.3,.9,u);

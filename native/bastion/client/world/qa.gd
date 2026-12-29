@@ -1,5 +1,6 @@
 # Walk the native selection screen, found on all maps, then load from the opposite end of the size range.
 extends "res://city/qa.gd"
+
 func inspect_map(key:int)->bool:
  action("new")
  await frames()
@@ -8,19 +9,7 @@ func inspect_map(key:int)->bool:
  await frames()
  var d:Dictionary=ui.sheet_maps[key]
  check(ui.region==key and ui.valid_home(ui.home),"recommend "+str(key))
- if key==0:
-  var previous:Vector2=ui.home
-  click(ui.CHART.position+Vector2.ONE)
-  check(ui.home==previous,"no edge founding")
-  await shot("atlas")
- if key==2:
-  var pick:=Vector2(91.5,4.5)
-  click(ui.CHART.get_center()+pick*ui.CHART.size/d.n)
-  check(ui.home==pick,"coastal site")
-  action("weather1")
- if key==4:action("weather3")
- if ui.fog_enabled!=(key in [0,5,6]):action("fog_1" if ui.fog_enabled else "fog_0")
- await frames()
+ await map_options(key,ui,d)
  var stamp:=Time.get_ticks_msec()
  action("found")
  for j in 100:
@@ -31,22 +20,7 @@ func inspect_map(key:int)->bool:
   return false
  var w=game.world
  var s=game.s
- print("Map ",d.name," spawn_ms=",Time.get_ticks_msec()-stamp," width=",w.span," trees=",w.field.trunks.size())
- check(s.trip.key==key and w.span==d.n and w.field.trunks.size()==d.trunks,"map and trees "+str(key))
- var base=s.sites.filter(func(b):return b.own and b.k==Ids.site("cc")).front()
- check(ui.home==Vector2(base.x,base.z),"command centre")
- check(ui.fog_enabled==(game.sim.fog().size()>0),"vision flag")
- check(w.minimap.get_width()==d.n,"raster width")
- check(absf(w.elevation(ui.home)-base.y)<.01,"ground height")
- await play(6)
- if key in [0,2,3,5,7]:
-  await shot("map-"+str(key))
- if key==2:await dock()
- if key==1 or key==3:
-  w.focus+=Vector2(11.,-8.)
-  w.zoom=16.
-  game.controls.aim()
-  await shot("map-detail-"+str(key))
+ await map_opening(d,stamp,w,s,key,ui)
  w.zoom=81. if key!=5 else 138.
  game.controls.aim()
  await frames()
@@ -67,6 +41,39 @@ func inspect_map(key:int)->bool:
  game.menu()
  await frames()
  return true
+
+func map_options(key:int,ui,d:Dictionary)->void:
+ if key==0:
+  var previous:Vector2=ui.home
+  click(ui.CHART.position+Vector2.ONE)
+  check(ui.home==previous,"no edge founding")
+  await shot("atlas")
+ if key==2:
+  var pick:=Vector2(91.5,4.5)
+  click(ui.CHART.get_center()+pick*ui.CHART.size/d.n)
+  check(ui.home==pick,"coastal site")
+  action("weather1")
+ if key==4:action("weather3")
+ if ui.fog_enabled!=(key in [0,5,6]):action("fog_1" if ui.fog_enabled else "fog_0")
+ await frames()
+
+func map_opening(d:Dictionary,stamp:int,w,s,key:int,ui)->void:
+ print("Map ",d.name," spawn_ms=",Time.get_ticks_msec()-stamp," width=",w.span," trees=",w.field.trunks.size())
+ check(s.trip.key==key and w.span==d.n and w.field.trunks.size()==d.trunks,"map and trees "+str(key))
+ var base=s.sites.filter(func(b):return b.own and b.k==Ids.site("cc")).front()
+ check(ui.home==Vector2(base.x,base.z),"command centre")
+ check(ui.fog_enabled==(game.sim.fog().size()>0),"vision flag")
+ check(w.minimap.get_width()==d.n,"raster width")
+ check(absf(w.elevation(ui.home)-base.y)<.01,"ground height")
+ await play(6)
+ if key in [0,2,3,5,7]:
+  await shot("map-"+str(key))
+ if key==2:await dock()
+ if key==1 or key==3:
+  w.focus+=Vector2(11.,-8.)
+  w.zoom=16.
+  game.controls.aim()
+  await shot("map-detail-"+str(key))
 
 func dock()->void:
  var w=game.world
@@ -129,7 +136,8 @@ func voyage()->void:
   var now:=Time.get_ticks_usec()
   var cpu:=RenderingServer.viewport_get_measured_render_time_cpu(viewport)
   var gpu:=RenderingServer.viewport_get_measured_render_time_gpu(viewport)
-  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%.2f,%.2f,%.2f,%d"%[now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,view.focus.x,view.focus.y,view.zoom,aim])
+  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%.2f,%.2f,%.2f,%d"%[now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,
+   game.s.step,view.focus.x,view.focus.y,view.zoom,aim])
   last=now
  game.paused=true
  var file:=FileAccess.open(out+"tour-frames.csv",FileAccess.WRITE)

@@ -39,6 +39,13 @@ func run(host,path:String)->void:
  await button("plan_suggest")
  check(game.s.aide.reviewing and not game.s.aide.plans.is_empty(),"review before construction")
  await picture("deputy-review")
+ await blueprint_review()
+ await overrides()
+ await train_medic(start)
+ print("DEPUTY failures=",failed)
+ game.shutdown(0 if not failed else 1)
+
+func blueprint_review()->void:
  if not game.s.aide.plans.is_empty():
   var total:int=game.s.aide.plans.size()
   var end:Dictionary=game.s.aide.plans.back()
@@ -70,6 +77,8 @@ func run(host,path:String)->void:
   check(not game.s.aide.reviewing,"accept blueprint")
   await button("plan_end")
   await button("deputy")
+
+func overrides()->void:
  await button("aide4")
  await button("deputy")
  game.order({"op":"all"})
@@ -93,9 +102,6 @@ func run(host,path:String)->void:
  check(game.s.aide.pilot and game.s.aide.held.is_empty(),"pilot restored on leaving L4")
  await button("duty3")
  await button("deputy")
- await train_medic(start)
- print("DEPUTY failures=",failed)
- game.shutdown(0 if not failed else 1)
 
 func build_near(home:Vector2,key:String)->int:
  var k:int=Ids.site(key)

@@ -1,3 +1,4 @@
+# Wall placement and gate orientation.
 extends "res://city/research.gd"
 var vertical:=false
 var laying:=false

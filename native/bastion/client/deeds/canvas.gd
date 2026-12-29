@@ -14,7 +14,8 @@ func prepare(host)->void:
  world=host
 
 func relief(inks:Array)->void:
- var img:=Image.create_from_data(world.height_side+1,world.height_side+1,false,Image.FORMAT_RF,world.world_h.to_byte_array())
+ var img:=Image.create_from_data(world.height_side+1,world.height_side+1,false,Image.FORMAT_RF,
+  world.world_h.to_byte_array())
  var map:=ImageTexture.create_from_image(img)
  for m in inks:
   m.set_shader_parameter("height_map",map)
@@ -75,9 +76,7 @@ func ball(lumps:float)->ArrayMesh:
   var p:=at[i]
   at[i]=p*(1.+lumps*(sin(6.*p.x+4.*p.y)+sin(7.*p.z-5.*p.y+1.)))
  data[Mesh.ARRAY_VERTEX]=at
- var out:=ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out
+ return preload("res://world/batches.gd").triangles(data)
 
 # A wall unrolled: UV.x runs round it in radians and UV.y up it.
 func wall(around:int,up:int)->ArrayMesh:
@@ -97,6 +96,30 @@ func wall(around:int,up:int)->ArrayMesh:
  data[Mesh.ARRAY_VERTEX]=at
  data[Mesh.ARRAY_TEX_UV]=uv
  data[Mesh.ARRAY_INDEX]=ix
- var out:=ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out
+ return preload("res://world/batches.gd").triangles(data)
+
+func rig_anchors(info:Dictionary)->PackedVector3Array:
+ var rows:=PackedVector3Array()
+ for pose in info.anchors:
+  for p in pose:rows.append(Vector3(p[0],p[1],p[2]))
+ return rows
+
+func prepare_lamps(lamps:Array[OmniLight3D],count:int,attenuation:float)->void:
+ for i in count:
+  var lamp:=OmniLight3D.new()
+  lamp.omni_attenuation=attenuation
+  lamp.shadow_enabled=false
+  lamp.hide()
+  add_child(lamp)
+  lamps.append(lamp)
+
+func shine(lamps:Array[OmniLight3D],row:PackedFloat32Array)->void:
+ for i in lamps.size():
+  var l:=lamps[i]
+  var j:=i*8
+  l.visible=j<row.size()
+  if not l.visible:continue
+  l.position=Vector3(row[j],row[j+1],row[j+2])
+  l.light_color=Color(row[j+3],row[j+4],row[j+5]).linear_to_srgb()
+  l.light_energy=row[j+6]/PI
+  l.omni_range=row[j+7]

@@ -2,7 +2,8 @@
 extends RefCounted
 const AROUND:=40
 # Share of the outline, share of the thickness, bed. Two rows at one depth make a ledge.
-const BEDS:=[[.45,0.,0],[.82,0.,0],[1.,0.,0],[1.,.03,0],[1.,.2,1],[1.,.2,2],[1.,.45,2],[1.,.45,3],[1.,.74,3],[1.,.74,4],[.96,1.,5],[.66,1.,7],[.34,1.,7]]
+const BEDS:=[[.45,0.,0],[.82,0.,0],[1.,0.,0],[1.,.03,0],[1.,.2,1],[1.,.2,2],[1.,.45,2],[1.,.45,3],[1.,.74,3],
+ [1.,.74,4],[.96,1.,5],[.66,1.,7],[.34,1.,7]]
 static var inks:=[]
 static var worn:=[]
 
@@ -43,11 +44,13 @@ static func borrow(world)->void:
  if worn==now:return
  if drill:
   for node in field.get_children():
-   if node is MeshInstance3D and node.material_override is ShaderMaterial and node.material_override.shader==field.DRILL:land=node.material_override
+   if node is MeshInstance3D and node.material_override is ShaderMaterial \
+    and node.material_override.shader==field.DRILL:land=node.material_override
  if land==null:return
  worn=now
  for m:ShaderMaterial in inks:
-  for key in ["fine_alb","fine_nrm","coarse_alb","coarse_nrm"]:m.set_shader_parameter(key,land.get_shader_parameter(key))
+  for key in ["fine_alb","fine_nrm","coarse_alb","coarse_nrm"]:m.set_shader_parameter(key,
+   land.get_shader_parameter(key))
   m.set_shader_parameter("weights",land.get_shader_parameter("weights" if drill else "paths"))
   m.set_shader_parameter("wide",256. if drill else float(land.get_shader_parameter("paths_width")))
   m.set_shader_parameter("square",Vector2.ZERO if drill else keep-Vector2(land.get_shader_parameter("plaza")))

@@ -1,5 +1,4 @@
-# The gate in the sky. Runes write themselves round it while the knight casts, it tears open into a storm, lightning and
-# a shaft of cold fall to the ground, and the dragon comes out through its plane.
+# Animate the rune gate and the dragon crossing its plane.
 extends RefCounted
 const Ice=preload("res://hero/frost/ice.gd")
 const Bolt=preload("res://skills/leader.gd")
@@ -63,7 +62,8 @@ func draw(b,foot:Vector3,start:float,t:float,loose:float,seed:int)->void:
  var turn:=t*.085+.16*smoothstep(TORN-.06,TORN+.5,t)+.1*shut
  var kick:=1.+.09*exp(-pow((t-TORN-.05)*11.,2.))
  var size:=r*kick*(1.-.16*shut)
- b.emit("gate-runes",at+face*r*.07,plane.scaled_local(Vector3.ONE*size*1.05),Color(written,turn,k*(1.+.7*exp(-absf(t-TORN)*9.)),RUNES))
+ b.emit("gate-runes",at+face*r*.07,plane.scaled_local(Vector3.ONE*size*1.05),Color(written,turn,
+  k*(1.+.7*exp(-absf(t-TORN)*9.)),RUNES))
  var within:=smoothstep(.12,WRITTEN+.16,t)*1.02*(1.-smoothstep(CLOSING,CLOSED-.12,t))
  b.emit("gate-runes",at-face*r*.1,plane.scaled_local(Vector3.ONE*size*.75),Color(within,-turn*1.6,k*.62,INNER))
  var glow:=smoothstep(0.,.3,t)*k*(.6+.4*open)
@@ -125,7 +125,8 @@ func lead(view,dragon:Dictionary,age:float)->void:
  var at:Vector3=from.lerp(home,out)+d.face*2.2*sin(PI*out)
  var turned:=smoothstep(ARRIVES,ARRIVES+TURNS,age)
  body.position=at
- body.rotation=Vector3(.5*sin(PI*out)+.046*sin(age*6.5),lerp_angle(atan2(level.x,level.z),body.rotation.y,turned),body.rotation.z*turned+.38*sin(TAU*out))
+ body.rotation=Vector3(.5*sin(PI*out)+.046*sin(age*6.5),lerp_angle(atan2(level.x,level.z),body.rotation.y,turned),
+  body.rotation.z*turned+.38*sin(TAU*out))
  body.scale=Vector3.ONE*full*lerpf(clampf(d.r/8.5,.32,.8),1.,out)
  view.jaw=body.transform*mouth
  # The tail slips through last.
@@ -136,7 +137,10 @@ func lead(view,dragon:Dictionary,age:float)->void:
 # The dragon's own material with a plane it is cut off at, and frost burning along the cut.
 static func doorway(plain:ShaderMaterial)->ShaderMaterial:
  var shader:=Shader.new()
- shader.code=plain.shader.code.replace("void fragment(){","uniform vec4 plane=vec4(0.);\nvoid fragment(){\n float past=plane.xyz==vec3(0.)?9.:dot((INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,plane.xyz)-plane.w;\n if(past<0.)discard;").replace(" EMISSION=p*(single?.12:0.)"," EMISSION=vec3(.3,1.1,1.9)*exp(-past*3.4)+p*(single?.12:0.)")
+ shader.code=plain.shader.code.replace("void fragment(){",("uniform vec4 plane=vec4(0.);\nvoid fragment(){\n float" +
+  " past=plane.xyz==vec3(0.)?9.:dot((INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,plane.xyz" +
+  ")-plane.w;\n if(past<0.)discard;")).replace(" EMISSION=p*(single?.12:0.)", \
+   " EMISSION=vec3(.3,1.1,1.9)*exp(-past*3.4)+p*(single?.12:0.)")
  var mat:ShaderMaterial=plain.duplicate()
  mat.shader=shader
  return mat

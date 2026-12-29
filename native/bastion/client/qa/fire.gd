@@ -112,7 +112,8 @@ func script_time(id:String)->void:
   for i in 50:
    if fresh:w.watch.last_marks=PackedFloat32Array()
    w.watch.tend(look.game.s)
-  print("MEASURE ",id," script ms=",(Time.get_ticks_usec()-t)/50e3," changed=",fresh," fires=",w.sim.batch(-4).size()>>4)
+  print("MEASURE ",id," script ms=",(Time.get_ticks_usec()-t)/50e3," changed=",fresh," fires=",
+   w.sim.batch(-4).size()>>4)
 
 func tour(host)->void:
  look=host
@@ -129,19 +130,7 @@ func tour(host)->void:
  home=Vector2(look.game.s.home[0],look.game.s.home[1])
  var data:Dictionary=JSON.parse_string(look.game.sim.snapshot())
  if look.picks.has("mass"):
-  await look.leave()
-  look.action("siege")
-  await look.frames()
-  look.action("mass")
-  if not await look.enter("mass"):return
-  w=look.w
-  await look.step(101)
-  for z in [20.,45.,90.]:
-   w.zoom=z
-   game_aim()
-   await look.frames(3)
-   script_time("mass %d"%z)
-  await look.leave()
+  await mass_fire()
   return
  for part in ["day","night","crowd","shots"]:
   if look.picks.size()>1 and not look.picks.has(part):continue
@@ -158,7 +147,7 @@ func tour(host)->void:
   if not look.renewed(fixture):
    look.check(false,"fire "+part)
    return
-  if look.game.hud.visible:look.key(KEY_F10)
+  if look.game.hud.visible:look.hotkey(KEY_F10)
   await look.step(150 if part=="night" else 7)
   if part=="shots":
    for i in 14:
@@ -166,26 +155,47 @@ func tour(host)->void:
     await look.view("fire-shots-%02d"%i,home+Vector2(0.,30.),15.)
    continue
   if part=="crowd":
-   await look.view("fire-crowd",home+Vector2(0.,30.),46.)
-   script_time("crowd")
-   for z in [26.,46.,90.]:await look.clocked("crowd",home+Vector2(0.,30.),z)
-   # The same field with its fires put out.
-   s.land.flame={}
-   for u in s.units:u.burn=0
-   if look.renewed(fixture):
-    await look.step(6)
-    for z in [26.,46.,90.]:await look.clocked("cold",home+Vector2(0.,30.),z)
+   await crowd_fire(s,fixture)
    continue
   await look.view("fire-%s-field"%part,home+Vector2(-2.,14.),30.)
   if look.picks.has("brief"):continue
-  await look.view("fire-%s-wood"%part,wood,24.)
-  for i in 4 if part=="day" else 1:
-   await look.step(3)
-   await look.view("fire-%s-patch%d"%[part,i],home+Vector2(-13.,13.),12.)
-   await look.view("fire-%s-body%d"%[part,i],home+Vector2(-2.7,26.),9.)
-  await look.view("fire-%s-house"%part,home+Vector2(8.,12.),15.)
-  await look.view("fire-%s-bowls"%part,home+Vector2(7.,19.5),13.)
-  await look.view("fire-%s-tree"%part,wood,13.)
-  await look.view("fire-%s-brazier"%part,home+Vector2(-2.,9.),7.)
-  await look.view("fire-%s-wide"%part,home+Vector2(-2.,14.),70.)
+  await hearths(part,wood)
  await look.leave()
+
+func mass_fire()->void:
+ await look.leave()
+ look.action("siege")
+ await look.frames()
+ look.action("mass")
+ if not await look.enter("mass"):return
+ w=look.w
+ await look.step(101)
+ for z in [20.,45.,90.]:
+  w.zoom=z
+  game_aim()
+  await look.frames(3)
+  script_time("mass %d"%z)
+ await look.leave()
+
+func crowd_fire(s:Dictionary,fixture:Dictionary)->void:
+ await look.view("fire-crowd",home+Vector2(0.,30.),46.)
+ script_time("crowd")
+ for z in [26.,46.,90.]:await look.clocked("crowd",home+Vector2(0.,30.),z)
+ # The same field with its fires put out.
+ s.land.flame={}
+ for u in s.units:u.burn=0
+ if look.renewed(fixture):
+  await look.step(6)
+  for z in [26.,46.,90.]:await look.clocked("cold",home+Vector2(0.,30.),z)
+
+func hearths(part:String,wood:Vector2)->void:
+ await look.view("fire-%s-wood"%part,wood,24.)
+ for i in 4 if part=="day" else 1:
+  await look.step(3)
+  await look.view("fire-%s-patch%d"%[part,i],home+Vector2(-13.,13.),12.)
+  await look.view("fire-%s-body%d"%[part,i],home+Vector2(-2.7,26.),9.)
+ await look.view("fire-%s-house"%part,home+Vector2(8.,12.),15.)
+ await look.view("fire-%s-bowls"%part,home+Vector2(7.,19.5),13.)
+ await look.view("fire-%s-tree"%part,wood,13.)
+ await look.view("fire-%s-brazier"%part,home+Vector2(-2.,9.),7.)
+ await look.view("fire-%s-wide"%part,home+Vector2(-2.,14.),70.)

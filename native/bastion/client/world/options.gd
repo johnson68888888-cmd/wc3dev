@@ -66,7 +66,8 @@ func seed_row(y:float)->void:
   rim(box,LIGHT)
  var words:=draft if typing else str(own_land.seed)
  tx(words,box.position.x+10,y+16,15,INK,numbers)
- if typing and Time.get_ticks_msec()%1000<560:draw_rect(Rect2(box.position.x+12+width_of(words,15,numbers),y+8,1.4,16),LIGHT)
+ if typing and Time.get_ticks_msec()%1000<560:draw_rect(Rect2(box.position.x+12+width_of(words,15,numbers),y+8,1.4,
+  16),LIGHT)
  if typing:again()
  pick("roll",("随机"),Rect2(1104,y,47,32))
  pick("unroll","上一个",Rect2(1156.4,y,51,32),false,["上一个种子"]+(["还没有随机过"] if past.is_empty() else []),not past.is_empty())
@@ -137,14 +138,16 @@ func columns_row(y:float)->void:
   pick("rivals","互相敌对",Rect2(SEG+w+5.3,y+40.8,w,32),rival_columns,["互相敌对","两股尸潮相遇时也会互相攻击"])
 
 func level_list()->void:
- head(RIGHT,241.7,"战役难度","","无尽 · 摧毁主巢" if with_horde and law("endless") else "第 9 波尸王 · 12 波天父" if hell() and with_horde else "共 %d 波"%law("waves") if with_horde else "没有尸潮")
+ head(RIGHT,241.7,"战役难度","","无尽 · 摧毁主巢" if with_horde and law("endless") else "第 9 波尸王 · 12 波天父" if hell()
+  and with_horde else "共 %d 波"%law("waves") if with_horde else "没有尸潮")
  for i in game.levels.size():
   var box:=Rect2(RIGHT,259.5+44.2*i,241.7,36)
   var on:bool=game.level==i
   note("level"+str(i),box,explain(game.levels[i].name+"难度",LEVEL_TIPS[i],300.))
   var hot:=box.has_point(pointer)
   plate(box,hot,on)
-  tx(game.levels[i].name,box.position.x+13,box.get_center().y,14,LIGHT if on else INK if hot else Color("#c4b8a2"),title)
+  tx(game.levels[i].name,box.position.x+13,box.get_center().y,14,LIGHT if on else INK if hot else Color("#c4b8a2"),
+   title)
   rtx("尸潮 ×%s"%measure(game.levels[i].v),box.end.x-13,box.get_center().y,12,LIGHT if on else DIM)
 
 func preset_grid()->void:
@@ -159,9 +162,11 @@ func preset_grid()->void:
  rule(RIGHT,y+20,241.7)
  for i in 4:
   var row:=preset_row(PRESETS[i])
-  pick("preset"+str(i),row.name,Rect2(RIGHT+(i%2)*123.5,y+30+35.8*floori(i/2.),118.2,30.5),preset==PRESETS[i] and rule_options.is_empty(),explain(row.name,PRESET_TIPS[i],300.))
+  pick("preset"+str(i),row.name,Rect2(RIGHT+(i%2)*123.5,y+30+35.8*floori(i/2.),118.2,30.5),
+   preset==PRESETS[i] and rule_options.is_empty(),explain(row.name,PRESET_TIPS[i],300.))
  var team:=active_format()
- seg("ally",y+106,"盟友",explain("盟友","一名电脑城主在附近建城，与你共同防守",300.),["单独坚守","盟友协防"],0 if team==0 else 1 if team==1 else -1,RIGHT+42,RIGHT_END,RIGHT)
+ seg("ally",y+106,"盟友",explain("盟友","一名电脑城主在附近建城，与你共同防守",300.),["单独坚守","盟友协防"],0 if team==0 else 1 if team==1 else -1,
+  RIGHT+42,RIGHT_END,RIGHT)
 
 # The table of lords takes the place of both columns. The remaining choices stay under it.
 func lords_columns()->void:

@@ -28,9 +28,7 @@ func bell()->ArrayMesh:
   if p.y<0. and flat_.length()>.0001:flat_=flat_.normalized()*2.5*(1.+.0315*p.y*p.y)
   at[i]=Vector3(flat_.x,p.y,flat_.y)
  data[Mesh.ARRAY_VERTEX]=at
- var out:=ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out
+ return preload("res://world/batches.gd").triangles(data)
 
 func build()->void:
  ready_=true
@@ -141,5 +139,6 @@ func leviathan(w:PackedFloat32Array)->void:
  var info:Dictionary=world.meshes["tide-whale"]
  whale.transform=Transform3D(Basis(Vector3.UP,w[3]-PI*.5)*Basis(Vector3.BACK,w[4]),Vector3(w[0],w[1],w[2]))
  # Under the ground it throws no shadow on it.
- whale.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if w[1]>-3. else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ whale.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if w[
+  1]>-3. else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  whale.material_override.set_shader_parameter("pose",clampf(w[5]/info.seconds,0.,1.)*(info.poses-1.))

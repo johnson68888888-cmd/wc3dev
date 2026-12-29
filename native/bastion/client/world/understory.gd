@@ -1,5 +1,6 @@
 # Deterministic clustered groundcover near the camera. Snapped origin keeps the same plants while panning.
 extends Node3D
+const Batches=preload("res://world/batches.gd")
 const KINDS=["meadow","sedge","fern","pebble","scree","granite"]
 const BRUSH=preload("res://world/understory.gdshader")
 var crops:=[]
@@ -31,9 +32,7 @@ func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->
   mat.set_shader_parameter("stand",view.meshes[key].min[1])
   ink.append(mat)
   var node:=MultiMeshInstance3D.new()
-  var m:=MultiMesh.new()
-  m.transform_format=MultiMesh.TRANSFORM_3D
-  m.use_custom_data=true
+  var m:=Batches.instances()
   m.mesh=view.mesh_for(key)
   node.multimesh=m
   node.material_override=mat
@@ -52,7 +51,8 @@ func shelter(view)->void:
   for j in h:
    for i in w:
     sheltered[Vector2i(floori(b.x-w*.5)+i,floori(b.z-h*.5)+j)]=true
-    plots.set_pixelv((Vector2i(floori(b.x-w*.5)+i,floori(b.z-h*.5)+j)+Vector2i.ONE*edge).clamp(Vector2i.ZERO,Vector2i.ONE*(view.span-1)),Color.WHITE)
+    plots.set_pixelv((Vector2i(floori(b.x-w*.5)+i,floori(b.z-h*.5)+j)+Vector2i.ONE*edge).clamp(Vector2i.ZERO,
+     Vector2i.ONE*(view.span-1)),Color.WHITE)
  built.update(plots)
 
 func update(view,t:float)->void:
@@ -136,5 +136,6 @@ func plant(spots:Array,idx:int,x:int,z:int)->void:
   if rng.randf()>.37:return
   size*=.73
  for i in (rng.randi_range(1,4) if kind<3 else 1):
-  var point:=Vector4(x+rng.randf_range(.04,.96),z+rng.randf_range(.04,.96),size*rng.randf_range(.61,1.1),rng.randf()*TAU)
+  var point:=Vector4(x+rng.randf_range(.04,.96),z+rng.randf_range(.04,.96),size*rng.randf_range(.61,1.1),
+   rng.randf()*TAU)
   spots[kind].append(point)

@@ -22,7 +22,8 @@ func issue(orders:Array)->void:
  if not game.pending_orders.is_empty():return
  if accepted<sent:
   if game.s.step>due_at+200:
-   check(false,"rejected order "+str(sent)+" at "+str(game.s.step)+" "+JSON.stringify(orders[accepted])+" "+game.hud.toast)
+   check(false,"rejected order "+str(sent)+" at "+str(game.s.step)+" "+JSON.stringify(orders[accepted])+" "+
+    game.hud.toast)
    return
   if game.s.step<retry:return
   sent=accepted

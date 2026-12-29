@@ -1,4 +1,4 @@
-# The bearing of a hero who turns with the blade storm. The body, the sword's light and the wind all read this one clock.
+# Synchronize the swordsman's stance, sword and wind during the spin.
 extends RefCounted
 const SPEED=22.
 const UNWIND=.3
@@ -21,7 +21,8 @@ func turn(world,back:float)->void:
  var k:int=world.Ids.unit("blademaster")
  if ids.is_empty():
   for batch_id in world.squads:
-   if str(batch_id).get_slice("|",1).trim_suffix("-mass").trim_suffix("-horizon") in ["blademaster","blade-sword"]:ids.append(batch_id)
+   if str(batch_id).get_slice("|",1).trim_suffix("-mass").trim_suffix("-horizon") in ["blademaster",
+    "blade-sword"]:ids.append(batch_id)
   for id in ids:world.squads[id].material_override.set_shader_parameter("whirls",true)
  place=Vector2(INF,INF)
  var h=s.leader

@@ -80,7 +80,8 @@ func ancient_title(a:Dictionary)->void:
   var help:=[d.name+"    %d%%"%ceili(a.hp*100)]
   help.append("持续灼烧身边的敌人" if a.kind=="core:caldera" else "周围敌军减速，受到的治疗减半")
   for i in 3:
-   help.append(list[i].name+("    施放中" if i==a.slot else ("    %d 秒"%ceili((a.ready[i]-state.step)*.05) if a.ready[i]>state.step else "")))
+   help.append(list[i].name+("    施放中" if i==a.slot else ("    %d 秒"%ceili((a.ready[i]-state.step)*.05)
+    if a.ready[i]>state.step else "")))
   note("block",Rect2(650,1,291,61),help)
   return
  if ability=="":return

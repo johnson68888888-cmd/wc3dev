@@ -1,5 +1,4 @@
-# Flat things over the battlefield that change with every picture: numbers over struck bodies, the selection box, the note
-# beside a building in hand and the follow badge. On a layer of their own, so the panels keep their picture.
+# Draw damage, selection and placement hints on a separate layer to keep panels cached.
 extends Control
 const Prefs=preload("res://ui/prefs.gd")
 const Ids=preload("res://identity.gd")
@@ -42,7 +41,8 @@ func label(key:int,kind:int,p:Vector3,value:float,share:float,words:String,ink:C
  var slot:=0
  while slot<30 and used>>slot&1:slot+=1
  if numbers.size()>=MOST:numbers.pop_front()
- numbers.append({"key":key,"kind":kind,"p":p,"value":value,"share":share,"words":words,"ink":ink,"slot":slot,"age":0.,"life":LIFE[kind]})
+ numbers.append({"key":key,"kind":kind,"p":p,"value":value,"share":share,"words":words,"ink":ink,"slot":slot,"age":0.,
+  "life":LIFE[kind]})
 
 func strike(wounds:Array)->void:
  for w in wounds:
@@ -124,7 +124,8 @@ func number(l:Dictionary)->void:
  if world.cam.is_position_behind(p):return
  var fade:float=1.-pow(l.age/l.life,2.)
  var k:int=l.slot%5
- var at:Vector2=world.cam.unproject_position(p)+Vector2((k+1 if k%2==1 else -k)*.5*18.3,-floorf(l.slot/5.)*13.3)*clampf(NEAR/world.zoom,.5,1.)
+ var at:Vector2=world.cam.unproject_position(p)+Vector2((k+1 if k%2==1 else -k)*.5*18.3,
+  -floorf(l.slot/5.)*13.3)*clampf(NEAR/world.zoom,.5,1.)
  if at.x<-40. or at.x>size.x+40. or at.y<-20. or at.y>size.y:return
  var tall:=10.8
  var s:String=l.words
@@ -143,7 +144,8 @@ func number(l:Dictionary)->void:
  var wide:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall)).x
  draw_set_transform(at,0.,Vector2.ONE*big)
  var foot:=Vector2(-wide*.5,0.)
- draw_string_outline(font,foot+Vector2(0,.8),s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall),maxi(2,roundi(tall*.18)),Color(shadow,shadow.a*fade))
+ draw_string_outline(font,foot+Vector2(0,.8),s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall),maxi(2,roundi(tall*.18)),
+  Color(shadow,shadow.a*fade))
  draw_string(font,foot,s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall),Color(l.ink,fade))
  draw_set_transform(Vector2.ZERO)
 
@@ -180,7 +182,8 @@ func panel(title:String,lines:Array)->void:
  if at.y+high>size.y-277.*ui.bar_fit()-6.:at.y=ui.pointer.y-15.-high
  var box:=Rect2(at.round(),Vector2(w,high))
  for i in 4:draw_rect(box.grow(1.+i*2.5),Color(0,0,0,.13))
- draw_polygon(PackedVector2Array([box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]),
+ draw_polygon(PackedVector2Array([box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,
+  box.end.y)]),
   PackedColorArray([Color("#181411f7"),Color("#181411f7"),Color("#0a0908fa"),Color("#0a0908fa")]))
  draw_rect(box.grow(.5),Color.BLACK,false,1.)
  draw_rect(box.grow(-.5),Color(ui.GOLD,.6),false,1.)
@@ -190,7 +193,8 @@ func panel(title:String,lines:Array)->void:
  y+=14.
  draw_line(Vector2(x,y),Vector2(box.end.x-12.,y),Color(ui.GOLD,.4),1.)
  var m:=Vector2(box.get_center().x,y)
- draw_colored_polygon(PackedVector2Array([m+Vector2(-2.5,0),m+Vector2(0,-2.5),m+Vector2(2.5,0),m+Vector2(0,2.5)]),ui.GOLD)
+ draw_colored_polygon(PackedVector2Array([m+Vector2(-2.5,0),m+Vector2(0,-2.5),m+Vector2(2.5,0),m+Vector2(0,2.5)]),
+  ui.GOLD)
  y+=14.
  for l in lines:
   draw_string(ui.body,Vector2(x,y+4.),l[0],HORIZONTAL_ALIGNMENT_LEFT,-1,11,l[1])

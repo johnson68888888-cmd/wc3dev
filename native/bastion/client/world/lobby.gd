@@ -25,7 +25,8 @@ const SPAWN_KEYS=["pick","random","edge","center"]
 const SPAWN_WORDS=["开局自选","随机","边角","中央"]
 const PRESETS=["core:standard","core:builder","core:arcade","core:hardcore"]
 const CUSTOM=9
-const FIRST_LAND={"seed":2026,"n":256,"spawn":"pick","trees":"normal","water":"lakes","relief":"highland","biome":"temperate"}
+const FIRST_LAND={"seed":2026,"n":256,"spawn":"pick","trees":"normal","water":"lakes","relief":"highland",
+ "biome":"temperate"}
 var sheet_maps:Array
 # The picked campaign map, or -1 for a land of the player's own. Size and trees may differ from the drawn map.
 var front:=0
@@ -181,7 +182,8 @@ func wanted()->Dictionary:
  if front<0:return own_land
  var d:Dictionary=sheet_maps[front]
  if int(d.n)==front_size and d.map.trees==front_trees:return {}
- return {"seed":int(d.map.seed),"n":front_size,"spawn":"pick","trees":front_trees,"water":d.map.water,"relief":d.map.relief,"biome":d.map.biome}
+ return {"seed":int(d.map.seed),"n":front_size,"spawn":"pick","trees":front_trees,"water":d.map.water,
+  "relief":d.map.relief,"biome":d.map.biome}
 
 func wanted_text()->String:
  var w:=wanted()
@@ -211,7 +213,8 @@ func table_path()->String:
 func remember_table()->void:
  var file:=FileAccess.open(table_path(),FileAccess.WRITE)
  if file:
-  file.store_string(JSON.stringify({"map":region,"front":front,"size":front_size,"trees":front_trees,"land":own_land,"own_sky":own_sky,"sky":sky,"fog":fog_enabled,"level":game.level,
+  file.store_string(JSON.stringify({"map":region,"front":front,"size":front_size,"trees":front_trees,"land":own_land,
+   "own_sky":own_sky,"sky":sky,"fog":fog_enabled,"level":game.level,
    "x":home.x,"z":home.y,"waves":with_horde,"split":split_columns,"rivals":rival_columns,"towns":towns}))
   file.close()
 
@@ -226,11 +229,13 @@ func recall_choice(d:Dictionary)->bool:
  var l=d.get("land")
  if not l is Dictionary or not l.get("seed") is float or l.seed<0. or l.seed>2147483647.:return false
  if not int(l.get("n",0)) in SIZES or not l.get("spawn") in SPAWN_KEYS or not l.get("trees") in TREE_KEYS:return false
- if not l.get("water") in WATER_KEYS or not l.get("relief") in RELIEF_KEYS or not l.get("biome") in BIOME_KEYS:return false
+ if not l.get("water") in WATER_KEYS or not l.get("relief") in RELIEF_KEYS or not l.get(
+  "biome") in BIOME_KEYS:return false
  front=int(d.front)
  front_size=int(d.size)
  front_trees=d.trees
- own_land={"seed":int(l.seed),"n":int(l.n),"spawn":l.spawn,"trees":l.trees,"water":l.water,"relief":l.relief,"biome":l.biome}
+ own_land={"seed":int(l.seed),"n":int(l.n),"spawn":l.spawn,"trees":l.trees,"water":l.water,"relief":l.relief,
+  "biome":l.biome}
  own_sky=int(d.own_sky)
  sky=int(d.sky)
  fog_enabled=d.fog

@@ -1,77 +1,5 @@
 # The launcher keeps a read-only copy of the Rust panel. Profile writes and slot replacement happen in one operation.
-extends "res://ui/recordings.gd"
-var records:={"codex":[],"ach":[],"paid":[],"shards":0,"tree":[],"vault":[],"trial":0}
-var records_read:=false
-var records_owner:=0
-var account:={}
-var archive_note:=""
-var vault_drop:=-1
-var deposit:=-1
-var replacing:=-1
-var paid_out:=false
-var ledger_failure:=false
-
-func records_path()->String:
- return game.slot.get_base_dir().path_join("qa-records.json") if game.qa else "user://records.json"
-
-func archive_action(msg:Dictionary)->bool:
- if not game.sim:return false
- var answer=JSON.parse_string(game.sim.legacy(JSON.stringify(msg)))
- if not answer is Dictionary or answer.has("error"):
-  archive_note=answer.get("error","传承档案无法读取") if answer is Dictionary else "传承档案无法读取"
-  say(archive_note,"warn")
-  return false
- var last:=records
- account=answer
- records=account.profile
- archive_note=""
- if msg.action in ["collect","settle"]:
-  for a in game.catalog.legacy.achievements:
-   if records.ach.has(a.id) and not last.ach.has(a.id):say("成就解锁 · "+a.name,"good")
-  for page_key in records.paid:
-   if not last.get("paid",[]).has(page_key):
-    var name_text:String={"legend":"传奇","set":"套装","special":"特殊"}[page_key]
-    say("集齐%s图鉴 · 传承碎片 +%d"%[name_text,game.catalog.legacy.codex.reward],"good")
- return true
-
-func read_records()->void:
- if not game.sim:return
- var id:int=game.sim.get_instance_id()
- if records_read and records_owner==id:return
- records_read=true
- records_owner=id
- account={}
- archive_action({"action":"open","path":ProjectSettings.globalize_path(records_path())})
-
-func begin_legacy()->String:
- read_records()
- deposit=-1
- replacing=-1
- paid_out=false
- ledger_failure=false
- if account.is_empty() or not archive_action({"action":"begin"}):return ""
- return "" if account.command==null else account.command
-
-func export_records()->Dictionary:
- read_records()
- return records
-
-func adopt_records(x)->bool:
- read_records()
- if not x is Dictionary:return false
- var fix:=RegEx.new()
- fix.compile("\\.0(?=[,}\\]])")
- return archive_action({"action":"import","data":fix.sub(JSON.stringify(x,"",false,true),"",true)})
-
-func collect(_latest:Dictionary)->void:
- read_records()
- if not account.is_empty():archive_action({"action":"collect"})
-
-func honour(_latest:Dictionary)->void:
- if paid_out:return
- read_records()
- paid_out=true
- if not account.is_empty():ledger_failure=not archive_action({"action":"settle"})
+extends "res://ui/records.gd"
 
 func shard_help()->Array:
  var a:Dictionary=game.catalog.legacy
@@ -113,6 +41,13 @@ func treasury()->void:
  section(389,122,526,"传承仓库","%d / %d"%[bags.size(),def.vaultSlots])
  section(953,122,573,"传承天赋","碎片升级 · 永久生效")
  var pure:bool=account.choice.pure
+ vault_slots(def,bags,pure)
+ talent_tree(def)
+ pick("vault:pure","✓  纯净开局" if pure else "纯净开局",Rect2(953,509,132,32),pure,["只保留所选试炼","本局不带传家宝，也不应用天赋"])
+ tx("不带传承装备与天赋，保留所选试炼",1101,525,12,DIM)
+ trials_bar()
+
+func vault_slots(def:Dictionary,bags:Array,pure:bool)->void:
  for i in int(def.vaultSlots):
   var y:=157.+101.*i
   var box:=Rect2(389,y,526,91)
@@ -137,10 +72,13 @@ func treasury()->void:
    pick("vault:drop:%d"%i,"确认舍弃",Rect2(715,y+27,96,36),false,["移出仓库","舍弃后无法找回"])
    pick("vault:cancel","取消",Rect2(819,y+27,81,36))
   else:
-   pick("vault:pick:%d"%i,"取消携带" if chosen else "携带",Rect2(715,y+27,96,36),chosen,["新战役携带此装备","仓库保留原件，每局只能带一件"],not pure,14)
+   pick("vault:pick:%d"%i,"取消携带" if chosen else "携带",Rect2(715,y+27,96,36),chosen,["新战役携带此装备","仓库保留原件，每局只能带一件"],
+    not pure,14)
    plain_button("vault:ask:%d"%i,"舍弃",Rect2(819,y+27,81,36),["从仓库移除装备"],true,DIM)
  tx("存入后最高为 %d 级，每夜恢复 1 级，直至原等级。"%def.vaultLv,389,482,13,DIM)
  tx("每局可带一件传家宝，开局自动装备。神器不能存入。",389,504,13,DIM)
+
+func talent_tree(def:Dictionary)->void:
  var art:=["gold","wood","arm:hero","atk:normal","unit:ranger"]
  for i in def.tree.size():
   var d:Dictionary=def.tree[i]
@@ -167,9 +105,6 @@ func treasury()->void:
   if not ready:help.append("碎片不足" if due!=null else "已满级")
   pick("vault:buy:%d"%i,"升级   %d 碎片"%due if due!=null else "已满级",Rect2(1386,y-18,139,36),false,help,ready,13)
   draw_rect(Rect2(953,y+34,573,1),LINE)
- pick("vault:pure","✓  纯净开局" if pure else "纯净开局",Rect2(953,509,132,32),pure,["只保留所选试炼","本局不带传家宝，也不应用天赋"])
- tx("不带传承装备与天赋，保留所选试炼",1101,525,12,DIM)
- trials_bar()
 
 func trials_bar()->void:
  var d:Dictionary=game.catalog.legacy.trials
@@ -187,7 +122,8 @@ func trials_bar()->void:
   if not active:notes.append(unlock)
   option("vault:trial:%d"%i,label_text,Rect2(389+i*(width+gap),614,width,38),level==i,active,notes)
  var effects:Dictionary=account.bonus
- var gain:="僵尸生命 +%d%%    ·    传承碎片 +%d%%    ·    掉落物品等级 +%d（最高 %d 级）"%[roundi(effects.hp*100),roundi(effects.shards*100),level,d.lvCap]
+ var gain:="僵尸生命 +%d%%    ·    传承碎片 +%d%%    ·    掉落物品等级 +%d（最高 %d 级）"%[roundi(effects.hp*100),
+  roundi(effects.shards*100),level,d.lvCap]
  tx(gain if level>0 else unlock,389,678,14,INK)
  var tags:=["dark","runners","elites","rush","king"]
  for i in tags.size():
@@ -253,6 +189,9 @@ func legacy_result(x:float,y:float,h:float)->void:
  var word:="全权托管超过半局，本局不计成就" if earned.delegated else "每局可存入一件装备，神器无法传承。"
  tx(word,x,y+168,12,DIM)
  rule(x,y+190,388)
+ legacy_deposit(x,y,earned,d)
+
+func legacy_deposit(x:float,y:float,earned:Dictionary,d:Dictionary)->void:
  if earned.stored!=null:
   var g:Dictionary=records.vault[earned.stored]
   var pic:=Rect2(x+155.,y+242,78,78)

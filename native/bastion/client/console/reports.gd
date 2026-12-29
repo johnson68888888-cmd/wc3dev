@@ -6,10 +6,7 @@ var honour_at:=0
 
 func reset_reports()->void:
  seen.clear()
- chronicle.clear()
- alarms.clear()
- entered.clear()
- herald.clear()
+ clear_events()
  dispatches.clear()
  honours.clear()
  honour_at=0
@@ -108,7 +105,11 @@ func report_labels()->void:
   tx(name_text,x,94,13,INK,title,true)
   bar(Rect2(box.position.x+8,106,162,4),chain.left/chain.span,ink)
   note("block",box,[{"t":"连杀狂热","sub":"还剩 %.1f 秒"%(chain.left*.05),"lines":["继续击杀可延长连杀时间"],
-   "rows":rules.dispatch.streak.tiers.map(func(t):return ["%s · %d 杀"%[t.name,t.kills],"伤害 +%d%%"%roundi(t.dmgMul*100.)])}])
+   "rows":rules.dispatch.streak.tiers.map(func(t):return ["%s · %d 杀"%[t.name,t.kills], \
+    "伤害 +%d%%"%roundi(t.dmgMul*100.)])}])
+ honour_banner()
+
+func honour_banner()->void:
  seat(0,0)
  if honours.is_empty() or game.dialog:return
  var now:=Time.get_ticks_msec()
@@ -155,15 +156,7 @@ func chapter_news(event:Dictionary)->void:
  var den:String=rules.buildings[rules.unsealed.seal.sites[i].site].name
  match event.kind:
   "father":
-   match int(event.stage):
-    0:say("哀恸天父出战！","bad")
-    1:say("哀恸天父陷入狂怒","bad")
-    2:say("哀恸天父跪下了。时间正在倒流……","warn")
-    3:
-     var words:="天父逆转时间，被毁的巢穴重新立起" if chapter.get("restored",false) else "天父逆转时间，五大灾厄挣脱封印"
-     say(words,"bad")
-     proclaim("哀恸天父逆转时间","封印已破" if state.endless else "五灾齐世",names)
-    4:say("哀恸天父化为尘土","warn")
+   father_news(event,chapter,names)
   "unsealed":
    if not event.by_father:
     say("苍翼龙皇陨落，五大灾厄的封印已断","bad")
@@ -196,3 +189,14 @@ func chapter_news(event:Dictionary)->void:
   "march":
    say("%d 位灾厄分路合围，直扑孤城！"%names.size() if names.size()>1 else "灾厄离巢，直扑孤城！","bad")
    proclaim("灾厄合围","灾厄攻城",names)
+
+func father_news(event:Dictionary,chapter:Dictionary,names:Array)->void:
+ match int(event.stage):
+  0:say("哀恸天父出战！","bad")
+  1:say("哀恸天父陷入狂怒","bad")
+  2:say("哀恸天父跪下了。时间正在倒流……","warn")
+  3:
+   var words:="天父逆转时间，被毁的巢穴重新立起" if chapter.get("restored",false) else "天父逆转时间，五大灾厄挣脱封印"
+   say(words,"bad")
+   proclaim("哀恸天父逆转时间","封印已破" if state.endless else "五灾齐世",names)
+  4:say("哀恸天父化为尘土","warn")

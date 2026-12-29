@@ -1,3 +1,4 @@
+// Ground material parameters shared by terrain shaders.
 uniform float span = 192.;
 uniform bool rainy = false;
 uniform bool tundra = false;

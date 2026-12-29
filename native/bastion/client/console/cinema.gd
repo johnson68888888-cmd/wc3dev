@@ -10,6 +10,44 @@ func cinema()->void:
  place((wide-1600.)*.5,0.)
  var index:=-1
  var vessels:Array=tape.cities
+ index=replay_seats(tape,vessels,index)
+ ink_plate(Rect2(44,12,240,54))
+ round_sock(Vector2(75,39),18.)
+ roundel("crest",Vector2(75,39),15.,1.)
+ tx("战役回放",104,39,17,TITLE,title)
+ var stage:="第 %d 波"%state.wave if state.wave>0 else "开局"
+ if state.trial:stage="演练"
+ elif not tape.waves:stage="%d 城混战"%vessels.size()
+ elif tape.end:stage="终场"
+ rtx(stage,265,39,14,DIM)
+ btn("reel_exit","退出回放",Rect2(1410,17,142,43),false,["返回回放列表","Esc"])
+ place((wide-1600.)*.5,tall-900.)
+ radar()
+ replay_track(tape)
+ var jump:="%d 秒"%(tape.jump/20.)
+ pick("reel_back","后退 "+jump,Rect2(358,830,106,37),false,["后退 "+jump,"左方向键"],true,14)
+ btn("reel_play","重新播放" if tape.end else ("播放" if tape.paused else "暂停"),Rect2(474,829,120,39),false,["播放或暂停","空格"],
+  true,tape.error==null and tape.until>0)
+ pick("reel_forward","前进 "+jump,Rect2(604,830,106,37),false,["前进 "+jump,"右方向键"],true,14)
+ tx("倍速",771,848,15,TITLE,title)
+ for i in tape.speeds.size():
+  var word:=str(tape.speeds[i])+"×"
+  pick("rate:%d"%i,word,Rect2(826+73*i,830,66,37),i==int(tape.index),["以 "+word+" 播放","数字键 "+str(i+1)],
+   tape.error==null and tape.until>0,15)
+ rtx("已校验 %d 处"%tape.checked,1524,848,14,UP if tape.end else DIM)
+ if index>=0:
+  ink_plate(Rect2(332,699,417,48))
+  tx("城主 %d"%(index+1),350,723,15,TITLE,title)
+  for j in 3:
+   var x:=431.+100*j
+   icon(["gold","wood","kills"][j],Rect2(x,712,22,22))
+   tx("%d"%[state.gold,state.wood,state.kills][j],x+29,723,15,INK,numbers)
+ if tape.error!=null:
+  ink_plate(Rect2(332,629,1219,56))
+  tx(fit(tape.error,1164.,16),358,657,16,EMBER)
+ seat(0.,0.)
+
+func replay_seats(tape:Dictionary,vessels:Array,index:int)->int:
  var row_width:=173.+vessels.size()*100.
  var left:=(1600.-row_width)*.5
  ink_plate(Rect2(left,12,row_width,54))
@@ -25,18 +63,9 @@ func cinema()->void:
   plate(box,box.has_point(pointer),active)
   jewel(box.position.x+15,39,4.2,Color8(city.color[0],city.color[1],city.color[2]))
   tx(label,box.position.x+30,39,14,DIM if city.out else (LIGHT if active else INK))
- ink_plate(Rect2(44,12,240,54))
- round_sock(Vector2(75,39),18.)
- roundel("crest",Vector2(75,39),15.,1.)
- tx("战役回放",104,39,17,TITLE,title)
- var stage:="第 %d 波"%state.wave if state.wave>0 else "开局"
- if state.trial:stage="演练"
- elif not tape.waves:stage="%d 城混战"%vessels.size()
- elif tape.end:stage="终场"
- rtx(stage,265,39,14,DIM)
- btn("reel_exit","退出回放",Rect2(1410,17,142,43),false,["返回回放列表","Esc"])
- place((wide-1600.)*.5,tall-900.)
- radar()
+ return index
+
+func replay_track(tape:Dictionary)->void:
  ink_plate(Rect2(332,754,1219,131))
  var label:=fit(game.review_file.get_file(),530.,15,strong)
  tx(label,358,779,15,TITLE,strong)
@@ -62,26 +91,6 @@ func cinema()->void:
   var mark_x:=clampf(target,410.,1472.)
   ink_plate(Rect2(mark_x-46,763,92,31))
   tx(mark,mark_x,779,15,INK,numbers,true)
- var jump:="%d 秒"%(tape.jump/20.)
- pick("reel_back","后退 "+jump,Rect2(358,830,106,37),false,["后退 "+jump,"左方向键"],true,14)
- btn("reel_play","重新播放" if tape.end else ("播放" if tape.paused else "暂停"),Rect2(474,829,120,39),false,["播放或暂停","空格"],true,tape.error==null and tape.until>0)
- pick("reel_forward","前进 "+jump,Rect2(604,830,106,37),false,["前进 "+jump,"右方向键"],true,14)
- tx("倍速",771,848,15,TITLE,title)
- for i in tape.speeds.size():
-  var word:=str(tape.speeds[i])+"×"
-  pick("rate:%d"%i,word,Rect2(826+73*i,830,66,37),i==int(tape.index),["以 "+word+" 播放","数字键 "+str(i+1)],tape.error==null and tape.until>0,15)
- rtx("已校验 %d 处"%tape.checked,1524,848,14,UP if tape.end else DIM)
- if index>=0:
-  ink_plate(Rect2(332,699,417,48))
-  tx("城主 %d"%(index+1),350,723,15,TITLE,title)
-  for j in 3:
-   var x:=431.+100*j
-   icon(["gold","wood","kills"][j],Rect2(x,712,22,22))
-   tx("%d"%[state.gold,state.wood,state.kills][j],x+29,723,15,INK,numbers)
- if tape.error!=null:
-  ink_plate(Rect2(332,629,1219,56))
-  tx(fit(tape.error,1164.,16),358,657,16,EMBER)
- seat(0.,0.)
 
 func step_at(pos:Vector2)->int:
  return roundi(clampf((pos.x-timeline.position.x)/maxf(1.,timeline.size.x),0.,1.)*game.s.replay.until)
@@ -139,4 +148,5 @@ func review_input(e:InputEvent)->void:
    game.controls.pan=true
    game.controls.orbiting=e.ctrl_pressed
   MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
-   if id=="":game.world.wheel(pointer,pow(1.12,Prefs.of("camSpeed")*(-1. if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.)))
+   if id=="":game.world.wheel(pointer,pow(1.12,Prefs.of("camSpeed")*(-1. if e.button_index==MOUSE_BUTTON_WHEEL_UP
+    else 1.)))

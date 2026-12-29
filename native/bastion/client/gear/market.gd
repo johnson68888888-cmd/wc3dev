@@ -24,7 +24,8 @@ func buy_block(i:int)->String:
 
 func goods_tip(i:int)->Dictionary:
  var d:Dictionary=rules.stores.items[i]
- return {"title":d.name,"cost":[["gold",d.gold,state.gold>=d.gold]],"need":buy_block(i),"lines":[[item_effect(i),Color.WHITE]],
+ return {"title":d.name,"cost":[["gold",d.gold,state.gold>=d.gold]],"need":buy_block(i),
+  "lines":[[item_effect(i),Color.WHITE]],
   "foot":["用完即消失，每格最多 %d 个，冷却 %d 秒"%[d.stack,d.cd]]}
 
 func store_card()->void:
@@ -40,4 +41,5 @@ func price_tag(box:Rect2,gold:float,wood:float,enough:bool)->void:
  if gold>0 and wood>0:
   tx("%d"%gold,box.position.x+16,box.end.y-8,11,LIGHT if enough else EMBER,numbers,true)
   tx("%d"%wood,box.end.x-15,box.end.y-8,11,Color("#b7d98c") if enough else EMBER,numbers,true)
- else:tx("%d"%(gold if gold>0 else wood),box.get_center().x,box.end.y-8,11,(LIGHT if gold>0 else Color("#b7d98c")) if enough else EMBER,numbers,true)
+ else:tx("%d"%(gold if gold>0 else wood),box.get_center().x,box.end.y-8,11,(LIGHT if gold>0 else Color("#b7d98c"))
+  if enough else EMBER,numbers,true)

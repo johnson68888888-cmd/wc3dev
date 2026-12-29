@@ -1,5 +1,6 @@
-// How a torn wall of liquid stands. Raw row: x z yaw rx / rz high out age / rise hang fall seed, then the delay of its far
-// end, through which lens it is seen, 0 for none, and last how far off the ground its foot is. `calm` 0..1 evens out its lip.
+// Shape a torn wall of liquid.
+// Row fields are x z yaw rx / rz high out age / rise hang fall seed, far end delay, lens and foot height.
+// Lens zero disables refraction. The calm factor smooths the lip.
 varying vec4 at;
 varying vec4 body;
 varying vec3 spot;

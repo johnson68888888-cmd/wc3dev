@@ -1,6 +1,7 @@
 # Identical opening state and 16-second clock on either side of the worker migration.
 extends "res://war/qa.gd"
-const HEAD="us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,enemies,casts,main_us,refresh_us,frame_id,hud_us,panel_us,shown"
+const HEAD="us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,enemies,casts," + \
+ "main_us,refresh_us,frame_id,hud_us,panel_us,shown"
 
 func run(host,path:String)->void:
  game=host
@@ -43,12 +44,19 @@ func run(host,path:String)->void:
  if council:check(game.s.company.allies.size()==8,"all eight cities")
  check(game.s.count==4000 and not w.muted and not w.hide_marks,"selected, bars and audio")
  check(game.s.war.actors.size()==(0 if mass else 5) and game.speed==1,"roster and speed")
+ await profile_frames(mode,mass)
+ print("PROFILE failures=",failed)
+ game.shutdown(0 if not failed else 1)
+
+func profile_frames(mode:String,mass:bool)->void:
  var vp=get_viewport()
  var pixels:=vp.get_texture().get_image().get_size()
  var window:=DisplayServer.window_get_size()
  var vsync:=DisplayServer.window_get_vsync_mode()
- print("GPU test pixels=",pixels," window=",window," cap=",Engine.max_fps," vsync=",vsync," UI=",vp.get_visible_rect().size)
- check(pixels.y>=2150 and window.y>=2150 and not Engine.max_fps and (vsync==DisplayServer.VSYNC_DISABLED or OS.get_cmdline_user_args().has("paced")),"uncapped 4K")
+ print("GPU test pixels=",pixels," window=",window," cap=",Engine.max_fps," vsync=",vsync," UI=",
+  vp.get_visible_rect().size)
+ check(pixels.y>=2150 and window.y>=2150 and not Engine.max_fps and (vsync==DisplayServer.VSYNC_DISABLED
+  or OS.get_cmdline_user_args().has("paced")),"uncapped 4K")
  var rid:=vp.get_viewport_rid()
  RenderingServer.viewport_set_measure_render_time(rid,true)
  var rows:=[HEAD]
@@ -67,7 +75,8 @@ func run(host,path:String)->void:
   if game.steps:serial+=1
   rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f"%[
    now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,friendly_force(),
-   game.s.foes,game.s.war.rites.size(),game.main_us,game.refresh_us,serial,game.hud.draw_us,game.hud.panel_us,game.shown])
+   game.s.foes,game.s.war.rites.size(),game.main_us,game.refresh_us,serial,game.hud.draw_us,game.hud.panel_us, \
+    game.shown])
   game.hud.draw_us=0
   game.hud.panel_us=0
   last=now
@@ -81,11 +90,10 @@ func run(host,path:String)->void:
   if not costs.is_empty():break
  check(not costs.is_empty(),"worker profile drain")
  write_rows(mode+"-steps.csv",costs)
- print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," soldiers=",friendly_force()," enemies=",game.s.foes)
+ print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," soldiers=",friendly_force()," enemies=",
+  game.s.foes)
  check(game.s.step>=316 and (mass or game.s.war.wounds.all(func(v):return v>0)),"full-speed simulation")
  await shot(mode+"-end")
- print("PROFILE failures=",failed)
- game.shutdown(0 if not failed else 1)
 
 func friendly_force()->int:
  if not game.s.company.multiple:return int(game.s.allies)

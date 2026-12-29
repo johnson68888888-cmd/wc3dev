@@ -24,18 +24,21 @@ static func on_way(foot:Vector3,way:Vector3,d:float)->Array:
  var down:=below(way)
  return [foot-way*d+down*BEND*d*d,(way-down*2.*BEND*d).normalized()]
 
-static func tail(b,at:Vector3,way:Vector3,rho:float,speed:float,passed:float,long:float,soot:float,heat:float,seed:int)->void:
+static func tail(b,at:Vector3,way:Vector3,rho:float,speed:float,passed:float,long:float,soot:float,heat:float,
+ seed:int)->void:
  var cap:=rho*1.4
  var half:=(long+cap)*.5
  var sag:=BEND*long*long*.5
  var side:=way.cross(UP).normalized()
  var down:=below(way)
- Kit.put(b,"tail",at+way*(cap-half)+down*sag,Basis(side*rho*2.35,down*(rho*2.35+sag),way*half),Color(maxf(passed,0.),long,posmod(seed,97),speed),Color(rho,heat,cap,soot))
+ Kit.put(b,"tail",at+way*(cap-half)+down*sag,Basis(side*rho*2.35,down*(rho*2.35+sag),way*half),Color(maxf(passed,0.),
+  long,posmod(seed,97),speed),Color(rho,heat,cap,soot))
 
 static func rock(b,at:Vector3,way:Vector3,rho:float,spin:float,heat:float,front:float,seed:int,small:=false)->void:
  var axis:=Basis(Vector3(sin(seed*1.7),.4,cos(seed*2.3)).normalized(),spin+seed)
  var shape:=Vector3(1.,1.16+.2*sin(seed*3.1),.92)*rho*1.12
- Kit.put(b,("shard%d" if small else "rock%d")%posmod(seed,2),at,axis.scaled_local(shape),Color(heat,0.,posmod(seed,97),front),Color(way.x,way.y,way.z))
+ Kit.put(b,("shard%d" if small else "rock%d")%posmod(seed,2),at,axis.scaled_local(shape),Color(heat,0.,
+  posmod(seed,97),front),Color(way.x,way.y,way.z))
 
 ## Pieces of a stone that broke on the ground: they fly, skid, lie there glowing, go dark and sink in.
 static func shards(b,p:Vector3,rho:float,a:float,n:int,seed:int,stay:=1.5)->void:
@@ -99,11 +102,13 @@ static func strike(b,q:Vector3,r:float,a:float,life:float)->void:
   var v:=Kit.dice(b,i*41+7)
   var turn:=(i+.9*v.w)*TAU/7.+seed
   var out:=r*(.25+(.25+.4*v.z)*(1.-exp(-5.*a)))
-  Kit.blast(b,b.on_ground(q+Vector3(sin(turn),0.,cos(turn))*out),r*(.16+.14*v.w),0.,a-.03-.04*v.z,.7+.4*v.w,seed+i*9,EARTH,.62)
+  Kit.blast(b,b.on_ground(q+Vector3(sin(turn),0.,cos(turn))*out),r*(.16+.14*v.w),0.,a-.03-.04*v.z,.7+.4*v.w,seed+i*9,
+   EARTH,.62)
  Impact.spray(b,q,r*1.05,r*1.1,a,SUN,.9,seed)
  soil(b,q,r*.62,a,1.5,seed,27)
  shards(b,q,minf(.66,r*.2),a,13,seed,2.1)
- Kit.put(b,"char",q,Basis.from_scale(Vector3.ONE*r*.5),Color(1.25*exp(-a*.9),a+.05,posmod(seed+3,97),a/(life+1.4)),Color(0.,0.,0.))
+ Kit.put(b,"char",q,Basis.from_scale(Vector3.ONE*r*.5),Color(1.25*exp(-a*.9),a+.05,posmod(seed+3,97),a/(life+1.4)),
+  Color(0.,0.,0.))
  b.lamp(q,Impact.LIGHT[SUN],r*2.6,10.*exp(-9.*a))
 
 ## Clods of the ground itself, dark and cold.
@@ -153,7 +158,8 @@ static func impact(b,p:Vector3,rho:float,big:float,a:float,seed:int)->void:
  Impact.spray(b,p,r*1.3,r*1.3,a,SUN,.55,seed)
  soil(b,p,r*.9,a,1.1,seed,6 if b.distant else 12)
  shards(b,p,rho,a,3+roundi(5.*big+rho*4.),seed)
- Kit.put(b,"char",p,Basis.from_scale(Vector3.ONE*r*.85),Color(1.1*exp(-a*1.7),a+.05,posmod(seed,97),a/2.25),Color(0.,0.,0.))
+ Kit.put(b,"char",p,Basis.from_scale(Vector3.ONE*r*.85),Color(1.1*exp(-a*1.7),a+.05,posmod(seed,97),a/2.25),
+  Color(0.,0.,0.))
 
 ## The talent's star: the whole circle breaks open where the great stone struck.
 static func crash(b,q:Vector3,r:float,t:float)->void:

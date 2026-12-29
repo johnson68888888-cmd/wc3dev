@@ -54,9 +54,7 @@ static func heap(one:ArrayMesh)->ArrayMesh:
  data[Mesh.ARRAY_TEX_UV]=uv
  data[Mesh.ARRAY_TEX_UV2]=which
  data[Mesh.ARRAY_INDEX]=indices
- var mesh:=ArrayMesh.new()
- mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return mesh
+ return preload("res://world/batches.gd").triangles(data)
 
 static func rime(b,p:Vector3,r:float,t:float,life:float,seed:int,spread:=SPREAD)->void:
  if t>=0. and t<life:b.emit("rime",p,Basis.from_scale(Vector3(r,1.,r)),Color(t,life,seed%97,spread))
@@ -77,7 +75,8 @@ static func body(b,p:Vector3,turn:float,lean:float,size:float,tall:float,t:float
  var pop:=u*(1.24-.24*u) if u<1. else 1.+.04*exp(-(t-.13)*14.)
  var axis:=Basis(UP,turn)*Basis(Vector3.RIGHT,atan(lean))*Basis(UP,seed*2.4)
  var wide:=size*(.55+.45*pop)
- b.emit("spike" if spire else "crown",p-UP*.06*size,axis.scaled_local(Vector3(wide,size*tall*pop,wide)),Color(t,stand,seed%89,0.))
+ b.emit("spike" if spire else "crown",p-UP*.06*size,axis.scaled_local(Vector3(wide,size*tall*pop,wide)),Color(t,stand,
+  seed%89,0.))
 
 ## Ice breaks out from the middle to the rim, stands and bursts. `hollow` metres in the middle stay free for a body.
 static func nova(b,q:Vector3,r:float,t:float,power:float,seed:int,hollow:=0.,stand:=SHATTER)->void:
@@ -97,7 +96,8 @@ static func nova(b,q:Vector3,r:float,t:float,power:float,seed:int,hollow:=0.,sta
    var at:Vector3=b.on_ground(q+Vector3(sin(turn),0.,cos(turn))*far)
    var size:=.46+.42*share+.6*pow(w.z,3.) if k else 1.35
    var spire:bool=k==0 or i%3==0
-   body(b,at,turn,.22+.46*share if k else .05,size*grown,1.+.42*w.w,t-share*SPREAD-.03*v.w,stand-share*SPREAD+.12*w.z,seed+i*5+k*19,spire)
+   body(b,at,turn,.22+.46*share if k else .05,size*grown,1.+.42*w.w,t-share*SPREAD-.03*v.w,stand-share*SPREAD+.12*w.z,
+    seed+i*5+k*19,spire)
  # The first splinters fly with the blow itself.
  var burst:=4 if b.distant else 7
  for i in burst:

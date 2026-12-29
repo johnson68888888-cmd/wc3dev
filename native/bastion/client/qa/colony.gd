@@ -37,37 +37,41 @@ func run(host,path:String)->void:
  check(game.s.sites.filter(func(b):return b.k==Ids.site("nest")).size()==2,"two nests")
  check(not Ids.plans.has(Ids.site("nest")),"no horde in human palette")
  if not dens.is_empty():
-  var hive:Dictionary=dens[0]
-  var p:=Vector2(hive.x,hive.z)
-  game.hud.set_deputy(4)
-  await frames()
-  check(game.s.deputy.count(true)==5,"automated human city")
-  await centre(p+Vector2(0.,5.),38.)
-  await picture("colony-opening")
-  await centre(p+Vector2(0.,2.3),23.)
-  await picture("colony-hive")
-  await play(2300)
-  check(game.s.sites.any(func(b):return b.k==Ids.site("R01") and b.progress>=1.),"functioning flesh works")
-  check(game.s.wave==0 and game.s.step==2300,"before first scheduled wave")
-  await centre(p+Vector2(0.,6.5),45.)
-  await picture("colony-first-raid")
-  for rec in w.works.sites.values():
-   if rec.b.seat!=game.s.seat:
-    check(rec.key!="house" and not Ids.plans.has(rec.b.k),"own mesh "+rec.key)
-  for k in ["S02","S04"]:
-   check(w.meshes.has(k) and w.meshes[k].has("skin") and w.meshes.has(k+"-mass") and w.meshes.has(k+"-horizon"),"motion and paint "+k)
-  await play(3300)
-  check(game.s.wave>=1 and game.s.status==0 and game.s.step==5600,"fighting after first two waves")
-  await centre(p+Vector2(0.,7.),52.)
-  await picture("colony-expansion")
-  for building in game.s.sites:
-   if building.k==Ids.site("S01"):
-    await centre(Vector2(building.x,building.z+3.),23.)
-    await picture("colony-factory")
-    break
-  await ruin(p)
+  await hive_growth(dens,w)
  print("COLONY failures=",failed)
  game.shutdown(0 if not failed else 1)
+
+func hive_growth(dens:Array,w)->void:
+ var hive:Dictionary=dens[0]
+ var p:=Vector2(hive.x,hive.z)
+ game.hud.set_deputy(4)
+ await frames()
+ check(game.s.deputy.count(true)==5,"automated human city")
+ await centre(p+Vector2(0.,5.),38.)
+ await picture("colony-opening")
+ await centre(p+Vector2(0.,2.3),23.)
+ await picture("colony-hive")
+ await play(2300)
+ check(game.s.sites.any(func(b):return b.k==Ids.site("R01") and b.progress>=1.),"functioning flesh works")
+ check(game.s.wave==0 and game.s.step==2300,"before first scheduled wave")
+ await centre(p+Vector2(0.,6.5),45.)
+ await picture("colony-first-raid")
+ for rec in w.works.sites.values():
+  if rec.b.seat!=game.s.seat:
+   check(rec.key!="house" and not Ids.plans.has(rec.b.k),"own mesh "+rec.key)
+ for k in ["S02","S04"]:
+  check(w.meshes.has(k) and w.meshes[k].has("skin") and w.meshes.has(k+"-mass") and w.meshes.has(k+"-horizon"),
+   "motion and paint "+k)
+ await play(3300)
+ check(game.s.wave>=1 and game.s.status==0 and game.s.step==5600,"fighting after first two waves")
+ await centre(p+Vector2(0.,7.),52.)
+ await picture("colony-expansion")
+ for building in game.s.sites:
+  if building.k==Ids.site("S01"):
+   await centre(Vector2(building.x,building.z+3.),23.)
+   await picture("colony-factory")
+   break
+ await ruin(p)
 
 # The same camp by night, close to ruin, and coming down. Only the view is told so. The match itself stands still.
 func ruin(p:Vector2)->void:

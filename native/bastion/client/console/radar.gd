@@ -72,7 +72,8 @@ func approach_arrows()->void:
 func camp_ring(p:Vector2,ink:Color,r:float,guardian:bool)->void:
  if guardian:
   r*=1.5
-  draw_polyline(PackedVector2Array([p+Vector2(0,-r),p+Vector2(r,0),p+Vector2(0,r),p+Vector2(-r,0),p+Vector2(0,-r)]),ink,1.3,true)
+  draw_polyline(PackedVector2Array([p+Vector2(0,-r),p+Vector2(r,0),p+Vector2(0,r),p+Vector2(-r,0),p+Vector2(0,-r)]),
+   ink,1.3,true)
  draw_arc(p,r,0.,TAU,28,ink,1.3,true)
 
 # A place nobody has seen keeps its name to itself.
@@ -102,7 +103,8 @@ func view_frame()->void:
   var q:Vector2=map_view.ground(corner)
   pts.append(radar_at(q.x,q.y))
  var box:=radar_box.grow(-1.)
- var edge:=PackedVector2Array([box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)])
+ var edge:=PackedVector2Array([box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,
+  box.end.y)])
  for poly in Geometry2D.intersect_polygons(pts,edge):
   poly.append(poly[0])
   draw_polyline(poly,Color(0,0,0,.6),2.4,true)
@@ -129,7 +131,8 @@ func bill_poor()->bool:
 
 func mini_ops()->void:
  var x:=58.
- icon_btn("alert","control:alert",Rect2(x,594,23,23),false,[{"t":"警报 / 基地","key":key_of("home"),"lines":["镜头转到最近遭到攻击的地方，没有警报时回到基地"]}])
+ icon_btn("alert","control:alert",Rect2(x,594,23,23),false,[{"t":"警报 / 基地","key":key_of("home"),
+  "lines":["镜头转到最近遭到攻击的地方，没有警报时回到基地"]}])
  var some:bool=state.count>0 or not site.is_empty() or state.orders.inspect!=null
  icon_btn("locate","control:pilot",Rect2(x+27,594,23,23),false,[{"t":"定位选中目标","key":key_of("locate")}],some)
  line(x+55,598,0,15)
@@ -138,7 +141,8 @@ func mini_ops()->void:
  x=count_btn("all","allsol",x,n,INK,n>0,{"t":"全选士兵","key":key_of("all"),"lines":["选中全部在场部队"] if n>0 else ["暂无士兵"]})
  var bill:Array=state.console.bill
  x=count_btn("mend_all","repair",x+4.,int(bill[0]),EMBER if bill_poor() else INK,bill[0]>0,bill_note())
- if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north","正北",Rect2(x+4,594,38,23),false,[{"t":"镜头复位","key":key_of("north")}])
+ if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north","正北",Rect2(x+4,594,38,23),false,
+  [{"t":"镜头复位","key":key_of("north")}])
 
 func count_btn(id:String,key:String,x:float,n:int,ink:Color,live:bool,help:Dictionary)->float:
  var words:=str(n) if n>0 else ""
@@ -161,7 +165,8 @@ func squad_bar()->void:
   var rows:=[]
   if box.has_point(pointer):
    for k in state.orders.kinds[i]:rows.append([rules.units[k[0]].name,"×%d"%k[1]])
-  note("squad%d"%(i+1),box,[{"t":"编队 %d"%(i+1),"key":str(i+1),"sub":"平均生命 %d%%"%roundi(life*100.),"rows":rows,"foot":"单击选中 · 双击聚焦镜头"}])
+  note("squad%d"%(i+1),box,[{"t":"编队 %d"%(i+1),"key":str(i+1),"sub":"平均生命 %d%%"%roundi(life*100.),"rows":rows,
+   "foot":"单击选中 · 双击聚焦镜头"}])
   plate(box,box.has_point(pointer),live)
   tx(words,box.get_center().x,603,10,LIGHT if live else INK,numbers,true)
   draw_rect(Rect2(x+4,612,box.size.x-8,2.5),Color(0,0,0,.8))

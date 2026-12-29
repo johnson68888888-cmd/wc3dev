@@ -3,12 +3,6 @@ extends "res://qa.gd"
 var w
 var args:=OS.get_cmdline_user_args()
 
-func key(code:Key)->void:
- var e:=InputEventKey.new()
- e.pressed=true
- e.keycode=code
- game._input(e)
-
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -60,11 +54,11 @@ func visual_review()->void:
   await frames(4)
   check(game.hud.follow==j and w.curses.markers>0,"effects "+str(j))
   await shot("war-"+str(j))
-  key(KEY_F10)
+  hotkey(KEY_F10)
   await shot("war-clean-"+str(j))
   check(not w.signs.rings.visible and not w.signs.bars.visible,"clean field")
-  key(KEY_F10)
-  key(KEY_F4)
+  hotkey(KEY_F10)
+  hotkey(KEY_F4)
   await frames()
   if i==1:
    await shot("war-combined")
@@ -81,10 +75,13 @@ func visual_review()->void:
  check(w.voices.cache.keys().any(func(k):return k.begins_with("calamity:")),"spatial voice slices")
  check(game.sim.restore(initial),"reset")
  game.enter()
- key(KEY_F10)
+ hotkey(KEY_F10)
  await advance(49)
  await shot("war-clear")
- key(KEY_F10)
+ hotkey(KEY_F10)
+ await natural_battle()
+
+func natural_battle()->void:
  game.menu()
  await frames()
  action("siege")
@@ -104,7 +101,7 @@ func profile()->void:
  for i in range(0,132,3):await advance(3)
  check(game.sim.restore(start),"reset after shader warmup")
  game.enter()
- if args.has("clean"):key(KEY_F10)
+ if args.has("clean"):hotkey(KEY_F10)
  await frames(40)
  var rows:=["us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,enemies,casts"]
  var t0:=Time.get_ticks_usec()
@@ -116,13 +113,15 @@ func profile()->void:
   var now:=Time.get_ticks_usec()
   var cpu:=RenderingServer.viewport_get_measured_render_time_cpu(viewport)
   var gpu:=RenderingServer.viewport_get_measured_render_time_gpu(viewport)
-  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d"%[now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,game.s.allies,game.s.foes,game.s.war.rites.size()])
+  rows.append("%d,%d,%d,%d,%.4f,%.4f,%d,%d,%d,%d"%[now-t0,now-last,game.steps,game.cpu_usec,cpu,gpu,game.s.step,
+   game.s.allies,game.s.foes,game.s.war.rites.size()])
   last=now
  game.paused=true
  var file:=FileAccess.open(out+mode+"-frames.csv",FileAccess.WRITE)
  file.store_string("\n".join(rows)+"\n")
  file.close()
- print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," us=",last-t0," soldiers=",game.s.allies," enemies=",game.s.foes)
+ print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," us=",last-t0," soldiers=",game.s.allies,
+  " enemies=",game.s.foes)
  print("CONTACTS ",game.s.war.strikes," WOUNDS ",game.s.war.wounds)
  check(game.s.step>=120 and game.s.war.wounds.all(func(v):return v>0),"active simulation")
  await shot("war-"+mode+"-end")

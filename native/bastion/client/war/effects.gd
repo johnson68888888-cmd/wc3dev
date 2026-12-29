@@ -30,7 +30,8 @@ func make(form:Dictionary)->Array:
   node.material_override=world.material_for(name_key,true,Vector3.ONE)
   var ink:ShaderMaterial=node.material_override
   ink.shader=TITAN
-  ink.set_shader_parameter("kind",7 if name_key=="W03-N02" else ["K24","N01","V12","M33","R01","N02","V13"].find(form.id))
+  ink.set_shader_parameter("kind",7 if name_key=="W03-N02" else ["K24","N01","V12","M33","R01","N02",
+   "V13"].find(form.id))
   ink.set_shader_parameter("bumps",world.picture(name_key+"-n"))
   ink.set_shader_parameter("orm",world.picture(name_key+"-orm"))
   node.custom_aabb=AABB(Vector3(-24,-20,-24),Vector3(48,60,48))
@@ -54,7 +55,8 @@ func actor(a:Dictionary,step:float,back:float)->void:
  var glow:=0.
  if a.hurt>0:glow=maxf(0.,1.-(step-a.hurt)*.25)
  # Below the ground there is nothing to see, nor of one who is too fast.
- if clip.key=="Under" or clip.key=="Swap" and t>.36 and t<.8 or clip.key=="Swarm" and t>.32 and t<1.36 or clip.key=="Flash" and t>.56 and t<1.3 or clip.key=="Seven" and t>.55 and t<1.48:return
+ if clip.key=="Under" or clip.key=="Swap" and t>.36 and t<.8 or clip.key=="Swarm" and t>.32 and t<1.36 \
+  or clip.key=="Flash" and t>.56 and t<1.3 or clip.key=="Seven" and t>.55 and t<1.48:return
  # Bats and splinters of the night are all there is of these two at first.
  if clip.key=="Birth" and t<UNBORN.get(f.id,0.):return
  var great:float=f.scale*(GROWN if f.id=="N02" else 1.)*a.get("growth",1.)
@@ -93,7 +95,8 @@ func bleed(a:Dictionary,f:Dictionary,clip:Dictionary,t:float)->void:
   var ink:ShaderMaterial=node.material_override
   ink.set_shader_parameter("gone",lost)
   ink.set_shader_parameter("dye",clampf((t-.1)/1.25,0.,1.) if clip.key=="Redden" and node.name==f.id else 0.)
-  ink.set_shader_parameter("stir",0. if not awake else .2 if falls else .75+1.1*rise+(.9 if clip.key=="Puppets" and t>hit else 0.))
+  ink.set_shader_parameter("stir",0. if not awake else .2 if falls else .75+1.1*rise+(.9 if clip.key=="Puppets"
+   and t>hit else 0.))
   ink.set_shader_parameter("gaze",eyes if awake else 0.)
   # The bud has shut round the umbrella by then.
   if node.name!=f.id and clip.key=="Redden" and t>1.3:node.visible=false
@@ -103,7 +106,8 @@ const GROWN=1.32
 # Where the sword goes in, in his own metres.
 const CHEST=Vector3(0.67,10.47,0)
 # Seconds at which a blow lets the light in the fallen emperor go.
-const LOOSE={"Cleave":.74,"Rift":.92,"Quills":.94,"Starfall":1.4,"Sunder":1.98,"Reap":.6,"Flash":.5,"Pyre":.9,"Blades":.8,"Seven":2.}
+const LOOSE={"Cleave":.74,"Rift":.92,"Quills":.94,"Starfall":1.4,"Sunder":1.98,"Reap":.6,"Flash":.5,"Pyre":.9,
+ "Blades":.8,"Seven":2.}
 # The light in his stone: it rises with every blow he winds up, and stays with each lit facet.
 func kindle(a:Dictionary,clip:Dictionary,t:float)->float:
  var awake:bool=a.form==5

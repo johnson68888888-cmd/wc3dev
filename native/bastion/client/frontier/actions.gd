@@ -80,73 +80,82 @@ func action(id:String)->void:
   var win:Window=game.get_window()
   win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
  elif game.mode=="battle":
-  if ui.result_act(id) or ui.company_action(id) or game.controls.strategic(id) or goods(id):
-   ui.queue_redraw()
-   return
-  match id:
-   "academy":
-    var show:bool=not ui.academy
-    cancel()
-    ui.academy=show
-   "upgrade","unload":
-    if id!="upgrade" or not ui.flip():game.order({"op":id})
-   "abandon":
-    game.order({"op":"abandon","key":ui.topic})
-    ui.queried=-1
-   "save":game.save_game()
-   "exit":game.menu()
-   "retry":game.open_game("again")
-   "panout":game.siege_camera(-1)
-   "resume","menu":
-    cancel()
-    game.dialog=id=="menu"
-    ui.sheet=""
-    game.stamp=Time.get_ticks_usec()
-   "pause":
-    game.set_pause(not game.paused)
-   "audio":
-    ui.Prefs.put("sound",not ui.Prefs.of("sound"))
-   "home","hero","all","hold","stop","cancel","skip","repair","remove":
-    cancel()
-    ui.follow=-1
-    game.order({"op":id},accepted_action.bind(id))
-   _:
-    if id.begins_with("pact"):ui.allegiance=id.substr(4)
-    elif id.begins_with("boss"):game.siege_camera(int(id.right(1)))
-    elif id.begins_with("unload"):game.order({"op":"unload","slot":int(id.right(1))})
-    elif id.begins_with("topic"):ui.topic=int(id.substr(5))
-    elif id.begins_with("project"):
-     cancel()
-     ui.academy=true
-     ui.topic=int(id.substr(7))
-    elif id.begins_with("study"):
-     var cmd:={"op":"study","key":ui.topic}
-     if id.length()>5:cmd.pick=int(id.right(1))
-     game.order(cmd)
-     ui.queried=-1
-    elif id.begins_with("skill"):ability(int(id.right(1)))
-    elif id.begins_with("learn"):game.order({"op":"learn","slot":int(id.right(1))})
-    elif id.begins_with("gift"):game.order({"op":"gift","tier":int(id[4]),"pick":int(id[5])})
-    elif id.begins_with("tab"):
-     cancel()
-     ui.tab=int(id.right(1))
-    elif id.begins_with("speed"):
-     game.set_speed(int(id.right(1)))
-     ui.say("速度 ×%s"%String.num(ui.SPEEDS[int(id.right(1))]))
-    elif id.begins_with("build"):
-     # The same key puts it back.
-     var k:=int(id.substr(5))
-     var again:bool=ui.placing==k
-     cancel(true)
-     if again:return
-     game.order({"op":"clear"})
-     ui.placing=k
-     aim()
-    elif id.begins_with("roster"):
-     game.order({"op":"filter","k":int(id.substr(6))})
-    elif id.begins_with("train"):
-     game.order({"op":"train","k":int(id.substr(5))})
+  battle_action(id)
+  return
  ui.queue_redraw()
+
+func battle_action(id:String)->void:
+ if ui.result_act(id) or ui.company_action(id) or game.controls.strategic(id) or goods(id):
+  ui.queue_redraw()
+  return
+ match id:
+  "academy":
+   var show:bool=not ui.academy
+   cancel()
+   ui.academy=show
+  "upgrade","unload":
+   if id!="upgrade" or not ui.flip():game.order({"op":id})
+  "abandon":
+   game.order({"op":"abandon","key":ui.topic})
+   ui.queried=-1
+  "save":game.save_game()
+  "exit":game.menu()
+  "retry":game.open_game("again")
+  "panout":game.siege_camera(-1)
+  "resume","menu":
+   cancel()
+   game.dialog=id=="menu"
+   ui.sheet=""
+   game.stamp=Time.get_ticks_usec()
+  "pause":
+   game.set_pause(not game.paused)
+  "audio":
+   ui.Prefs.put("sound",not ui.Prefs.of("sound"))
+  "home","hero","all","hold","stop","cancel","skip","repair","remove":
+   cancel()
+   ui.follow=-1
+   game.order({"op":id},accepted_action.bind(id))
+  _:
+   if command_action(id):return
+ ui.queue_redraw()
+
+func command_action(id:String)->bool:
+ if id.begins_with("pact"):ui.allegiance=id.substr(4)
+ elif id.begins_with("boss"):game.siege_camera(int(id.right(1)))
+ elif id.begins_with("unload"):game.order({"op":"unload","slot":int(id.right(1))})
+ elif id.begins_with("topic"):ui.topic=int(id.substr(5))
+ elif id.begins_with("project"):
+  cancel()
+  ui.academy=true
+  ui.topic=int(id.substr(7))
+ elif id.begins_with("study"):
+  var cmd:={"op":"study","key":ui.topic}
+  if id.length()>5:cmd.pick=int(id.right(1))
+  game.order(cmd)
+  ui.queried=-1
+ elif id.begins_with("skill"):ability(int(id.right(1)))
+ elif id.begins_with("learn"):game.order({"op":"learn","slot":int(id.right(1))})
+ elif id.begins_with("gift"):game.order({"op":"gift","tier":int(id[4]),"pick":int(id[5])})
+ elif id.begins_with("tab"):
+  cancel()
+  ui.tab=int(id.right(1))
+ elif id.begins_with("speed"):
+  game.set_speed(int(id.right(1)))
+  ui.say("速度 ×%s"%String.num(ui.SPEEDS[int(id.right(1))]))
+ elif id.begins_with("build"):
+  # The same key puts it back.
+  var k:=int(id.substr(5))
+  var again:bool=ui.placing==k
+  cancel(true)
+  if again:return true
+  game.order({"op":"clear"})
+  ui.placing=k
+  aim()
+ elif id.begins_with("roster"):
+  game.order({"op":"filter","k":int(id.substr(6))})
+ elif id.begins_with("train"):
+  game.order({"op":"train","k":int(id.substr(5))})
+ return false
 
 func accepted_action(id:String)->void:
  if id=="home":

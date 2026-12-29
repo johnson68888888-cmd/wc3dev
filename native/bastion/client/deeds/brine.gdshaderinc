@@ -1,5 +1,4 @@
-// What all let-loose water is made of: clear where it is whole, so that it bends what stands behind it, and white where it
-// is torn. Wants swell.gdshaderinc before it and a lit shader round it.
+// Refract water and whiten broken edges. Include swell.gdshaderinc first.
 uniform sampler2D seen:hint_screen_texture,repeat_disable,filter_linear_mipmap;
 const vec3 FOAM=vec3(.56,.62,.62);
 // How much light the water lets through and the colour it keeps for itself.
@@ -12,5 +11,6 @@ vec3 through(vec2 uv,vec3 n,vec3 eye,float near,float thick,float foam){
  vec3 back=textureLod(seen,clamp(uv+bend,vec2(.002),vec2(.998)),foam*2.).rgb;
  // Little of the sky lies on its flat, much of it on its rim.
  float sky=pow(rim,3.)*.5+.02;
- return ((mix(vec3(dot(back,vec3(.3,.5,.2))),back,1.-thick*.55)*mix(vec3(1.),pass_,thick)+keep*thick*dim(.3))*(1.-sky)+vec3(.3,.37,.4)*sky*dim(.2))*(1.-foam);
+ return ((mix(vec3(dot(back,vec3(.3,.5,.2))),back,1.-thick*.55)*mix(vec3(1.),pass_,
+  thick)+keep*thick*dim(.3))*(1.-sky)+vec3(.3,.37,.4)*sky*dim(.2))*(1.-foam);
 }
