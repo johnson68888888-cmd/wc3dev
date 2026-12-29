@@ -70,7 +70,7 @@ const ROOM: [usize; LISTS] = [900, 160, 260, 60, 1700, 700, 420, 120, 700, 8, 16
 const FAR: f32 = 62.;
 const COARSE: f32 = 21.;
 /// Light in the air about a house is a veil, never a ball stuck to it.
-const VEIL: f32 = 0.5;
+const VEIL: f32 = 0.8;
 
 #[derive(Default)]
 pub struct Air {

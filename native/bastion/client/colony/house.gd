@@ -99,6 +99,10 @@ func shape(d:Dictionary)->Array:
  if not shapes.has(d.mesh):shapes[d.mesh]=view.works.forms.shape(d)
  return shapes[d.mesh]
 
+static func knows(host,key:String)->bool:
+ if table.is_empty():table=host.read_json("colony")
+ return table.has(key)
+
 func plan()->void:
  row=table[id]
  rotation.y=row.yaw
@@ -137,6 +141,26 @@ func plan()->void:
   add_child(bone)
  if id=="T05":pane()
  if id=="T04":wake()
+
+# How a stretch of wall stands once it has been fought over: hardly touched, cracked, or broken down.
+const STRETCH=[.2,.62,.95,.74,.12]
+# A wall is judged as a run of its segments, joined rib to rib.
+func stretch(hurt:bool)->void:
+ for i in STRETCH.size():
+  var loss:float=STRETCH[i] if hurt else 0.
+  var node:Node3D=parts.body if i==2 else null
+  if not node:
+   if not parts.has("run%d"%i):
+    parts["run%d"%i]=parts.body.duplicate()
+    add_child(parts["run%d"%i])
+   node=parts["run%d"%i]
+  node.position=Vector3((i-2)/scale.x,-(.23 if loss>.65 else .072 if loss>.35 else 0.)/scale.x,0.)
+  node.rotation.x=.1*sin(i*2.4)*loss
+  for b in node.get_children():b.set_instance_shader_parameter("worn",loss)
+
+func wear(loss:float)->void:
+ if id=="D01":return stretch(loss>0.)
+ for b in bodies:b.set_instance_shader_parameter("worn",loss)
 
 func gem()->void:
  var at:=PackedVector3Array()

@@ -17,6 +17,8 @@ uniform vec3 local_off = vec3(0.);
 instance uniform float labour = 1.;
 instance uniform float spent = 0.;
 instance uniform float now = 0.;
+// What it has lost, 0 whole to 1 fallen. A wall breaks off at the top.
+instance uniform float worn = 0.;
 varying vec3 spot;
 const vec3 HOT = vec3(1., .19, .017);
 const vec3 BLOOD = vec3(.92, .022, .012);
@@ -132,6 +134,13 @@ vec3 glowing(vec3 c, inout float rough) {
  return vec3(0.);
 }
 void fragment() {
+ float broken = 0.;
+ if (site == 12 && worn > .35) {
+  vec3 at = (MODEL_MATRIX * vec4(spot, 1.)).xyz;
+  float edge = mix(1.5, .62, smoothstep(.35, .9, worn)) + swell(at * 2.3) * .34 + surge(at * 9.) * .07;
+  if (spot.y > edge) discard;
+  broken = 1. - smoothstep(.0, .16, edge - spot.y);
+ }
  vec3 c = texture(paint, UV).rgb;
  vec3 mr = texture(orm, UV).rgb;
  vec3 bump = texture(relief, UV).rgb * 2. - 1.;
@@ -139,9 +148,12 @@ void fragment() {
  float rough = mr.g * (site == 0 ? 1. : .93);
  vec3 light = glowing(c, rough);
  vec3 tone = site == 0 ? vec3(1.) : site == 10 ? vec3(1.91, 1.44, 1.37) : vec3(1.32);
- ALBEDO = c * tone * UV2.x;
+ float grime = worn * (.62 + .38 * swell(spot * 3.1));
+ ALBEDO = c * tone * UV2.x * mix(vec3(1.), vec3(.42, .37, .33), clamp(grime, 0., 1.));
+ // Fresh marrow where it snapped, and the dark hollow behind it.
+ ALBEDO = mix(ALBEDO, FRONT_FACING ? vec3(.34, .25, .17) : vec3(.05, .025, .018), broken * (FRONT_FACING ? .6 : 1.));
  METALLIC = mr.b * (site == 0 ? 1. : .76);
  ROUGHNESS = clamp(rough, .05, 1.);
  NORMAL = normalize(TANGENT * bump.x + BINORMAL * bump.y + NORMAL * max(bump.z, .001));
- EMISSION = light;
+ EMISSION = light * (1. - worn * .6);
 }

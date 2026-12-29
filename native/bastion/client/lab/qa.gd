@@ -68,6 +68,9 @@ func run(host,path:String)->void:
     if args.has("awake"):
      lab.act("level1")
      await settled()
+    if args.has("worn"):
+     lab.act("worn")
+     await settled()
     n+=1
     var id:String="%s-%d-%d"%[lab.book[p].id,g,i]
     await wait(.5)

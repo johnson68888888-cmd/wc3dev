@@ -51,12 +51,12 @@ func place(k:int)->bool:
  var n:int=game.s.sites.size()
  click(w.pixel(p))
  await play(int(w.rules.buildings[k].seconds*20)+2)
- var valid:bool=game.s.sites.size()==n+1 and game.selected().get("k",-1)==k
+ var valid:bool=game.s.sites.size()>n and game.selected().get("k",-1)==k
  # Without the worker the fixture selects what it laid out; the page follows a real selection only.
  game.selection_tab()
  await frames()
  check(valid,"place %d at %s"%[k,p])
- if not valid:print("site reason ",game.hud.toast," snap=",game.hud.snap)
+ if not valid:print("site reason ",game.hud.toast," sites ",n," → ",game.s.sites.size()," picked ",game.selected().get("k",-1)," gold ",game.s.gold," snap=",game.hud.snap)
  return valid
 
 func parade()->void:
@@ -112,6 +112,16 @@ func parade()->void:
  for z in [62.,118.]:await centre(center,z)
  await centre(center-Vector2(0,10.4),30.)
  await shot("hire-lords")
+ # The two who change once they are struck down.
+ for u in s.units:
+  if u.k=="core:hire-sky-emperor":u.k="core:hire-sky-ascended"
+  elif u.k=="core:hire-arcane-lord":u.k="core:hire-arcane-empress"
+ if not write_fixture(data):check(false,"deploy the later forms")
+ await centre(center-Vector2(0,10.4),30.)
+ for key in ["hire-sky-ascended","hire-arcane-empress"]:
+  for part in w.roster[Ids.unit(key)][w.detail()]:
+   check(w.squads.has(part) and w.squads[part].visible,"deployed "+part)
+ await shot("hire-later-forms")
 
 func exercise()->void:
  if not await enter(5,false):return

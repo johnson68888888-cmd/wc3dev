@@ -1,5 +1,5 @@
-// The catalogue of the model laboratory, read from the web game's own lab data: every page, exhibit and move there.
-// What is not ported yet stays in it with `missing`. From the root: node native/bastion/tools/lab.mjs
+// The laboratory's catalogue, from the web game's own lab data (not ported yet: `missing`). From the root: node this
+// file
 import fs from 'node:fs';
 import { createServer } from 'vite';
 import { COLONY } from '../../../games/bastion3d/src/data/horde-sites.ts';
@@ -289,12 +289,9 @@ const there = (list) => list.filter((i) => !i.missing).length;
 for (const p of book) {
   const all = p.groups.flatMap((g) => g.items);
   const acts = all.flatMap((i) => i.moves ?? []);
+  const lost = all.filter((i) => i.missing).map((i) => i.name);
   console.log(
-    `${p.name}: 模型 ${there(all)}/${all.length}, 招式 ${there(acts)}/${acts.length}`,
-    `缺模型: ${all
-      .filter((i) => i.missing)
-      .map((i) => i.name)
-      .join('、')}`,
+    `${p.name}: 模型 ${there(all)}/${all.length}, 招式 ${there(acts)}/${acts.length} 缺模型: ${lost.join('、')}`,
   );
 }
 await server.close();

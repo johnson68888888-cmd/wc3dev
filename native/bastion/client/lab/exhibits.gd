@@ -209,6 +209,7 @@ func chores()->Array:
  return [["idle","待机"],["work","生产"]] if id.length()==3 and id[1].is_valid_int() and id[0]!="D" else []
 
 func toil()->void:
+ if seen().has("colony"):stand.wear(.78 if worn else 0.)
  stand.busy=play=="work"
  stand.open=play=="work"
  stand.target=null

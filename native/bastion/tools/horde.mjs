@@ -46,28 +46,35 @@ function heard(clip) {
   if (!sounds.includes(clip)) sounds.push(clip);
   return sounds.indexOf(clip);
 }
+const finisher = (id, move, note) =>
+  noise.FINISHERS[id].map(([clip, db, prelude, strike]) => {
+    const lands = strike !== undefined;
+    return [lands ? move.events[strike].time : prelude, note(clip, lands, 10 ** (db / 20)), lands];
+  });
 /** Wind-up, release and impact of a move (games/bastion3d/src/legion/sound.ts). */
 function noises({ id, boss }, move, index) {
   const lead = boss ? MIX.heavy : MIX.blow;
   const hit = boss && move.key !== 'A' ? MIX.crush : lead;
   const note = (clip, cue, scale) => heard(`${clip}@${cue.vol * scale}@${cue.jitter}`);
   if (LORDS.includes(id) && move.key === 'R')
-    return noise.FINISHERS[id].map(([clip, db, prelude, strike]) => {
-      const lands = strike !== undefined;
-      return [lands ? move.events[strike].time : prelude, note(clip, lands ? hit : lead, 10 ** (db / 20)), lands];
-    });
+    return finisher(id, move, (clip, lands, db) => note(clip, lands ? hit : lead, db));
   const [wind, release, impact] = noise.GESTURES[id][index];
   const out = wind ? [[0, note(wind, lead, wind.startsWith('ready-') ? 0.76 : 0.38), false]] : [];
+  return [...out, ...blows(id, move, { release, impact }, (clip, land, scale) => note(clip, land ? hit : lead, scale))];
+}
+/** Every blow is heard as it leaves and as it lands, the later ones softer. */
+function blows(id, move, { release, impact }, note) {
+  const out = [];
   let next = -1;
   let sent = -1;
   for (const e of [...move.events].sort((a, b) => a.time - b.time)) {
     if (e.time < next) continue;
     const at = Math.max(0, e.release ?? e.time - 0.065);
     if (at - sent > 0.16) {
-      out.push([round(at), note(release, lead, next < 0 ? 0.81 : 0.46), false]);
+      out.push([round(at), note(release, false, next < 0 ? 0.81 : 0.46), false]);
       sent = at;
     }
-    out.push([e.time, note(impact, hit, next < 0 ? 0.93 : 0.61), true]);
+    out.push([e.time, note(impact, true, next < 0 ? 0.93 : 0.61), true]);
     next = e.time + (id === 'E06' ? 0.23 : 0.17);
   }
   return out;

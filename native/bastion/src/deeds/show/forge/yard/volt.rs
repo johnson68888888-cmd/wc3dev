@@ -88,10 +88,30 @@ pub fn doom(s: &mut Storm, n: &Mark, a: f32, lasts: f32) {
                 s.jet(p, d, h, 1.6, if k % 4 > 1 { BLUE } else { CINDER }, n.seed + k, 0.)
             }
         }
+        if k % 5 == 2 {
+            pillar(s, p, b - lasts * 0.55 - 0.03 * k as f32, n.seed + k)
+        }
         if k % 2 == 1 {
             s.smoke(add(p, [0., 0.8 + b * 1.6, 0.]), 1.8 + b * 1.5, n.seed + k, 0.12 + b * 0.5)
         }
     }
+}
+/// The burnt ground lets go once the beam has passed: one torn column of fire, then only what is left of it.
+fn pillar(s: &mut Storm, p: P3, t: f32, seed: i32) {
+    let u = t / 1.25;
+    if !(0. ..1.).contains(&u) {
+        return;
+    }
+    let rise = (1. - (1. - (u / 0.22).min(1.)).powi(3)) * (1. - ((u - 0.45) / 0.55).max(0.).powi(2));
+    for j in 0..4 {
+        let turn = j as f32 * 1.57 + dice(seed, 21) * 6.;
+        let off = if j == 0 { 0. } else { 0.55 };
+        let q = [p[0] + turn.sin() * off, p[1] - 0.15, p[2] + turn.cos() * off];
+        let tall = [8.4, 5.6, 4.4, 3.2][j as usize] * (0.8 + 0.4 * dice(seed + j, 22)) * rise;
+        s.flame(q, tall, [2.3, 1.9, 1.7, 1.5][j as usize], (seed + j * 13) as f32, 1. - 0.45 * u, None)
+    }
+    s.glow(add(p, [0., 1.4 * rise, 0.]), 4.2, CINDER, 0.55 * rise * (1. - u));
+    s.smoke(add(p, [0., 2.5 + 5.5 * u, 0.]), 2.4 + 2.2 * u, seed + 5, 0.15 + 0.85 * u)
 }
 /// A pylon's spark into whoever came too near.
 pub fn shock(s: &mut Storm, n: &Mark, a: f32) {

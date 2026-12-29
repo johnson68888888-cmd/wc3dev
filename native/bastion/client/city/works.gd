@@ -2,6 +2,7 @@
 extends Node3D
 const Ids=preload("res://identity.gd")
 const Forms=preload("res://city/forms.gd")
+const House=preload("res://colony/house.gd")
 const Settlement=preload("res://world/settlement.gd")
 const PORT=.74
 const GUN=Vector3(.86,1.715,-.86)
@@ -57,6 +58,8 @@ func source_of(k:int)->String:
 
 func clear()->void:
  for id in sites.keys():drop(id)
+ for r in ruins:r.body.queue_free()
+ ruins.clear()
  berths.clear()
  cells.clear()
  spirit.clear()
@@ -64,9 +67,36 @@ func clear()->void:
 func drop(id)->void:
  var rec:Dictionary=sites[id]
  world.halls.release(rec.node)
+ if rec.has("den"):rec.den.queue_free()
  if rec.has("berth"):berths.erase(rec.berth)
  rec.node.queue_free()
  sites.erase(id)
+
+# What is destroyed comes down: it leans the way it was weakest and goes under in its own dust.
+var ruins:=[]
+func fall(id)->void:
+ var rec:Dictionary=sites[id]
+ world.halls.release(rec.node)
+ if rec.has("berth"):berths.erase(rec.berth)
+ var body:Node3D=rec.den if rec.has("den") else rec.node
+ if rec.has("den"):
+  rec.den.burns(false)
+  rec.node.queue_free()
+ ruins.append({"body":body,"stood":body.transform,"age":0.,"deep":rec.top+.3,"b":rec.b,"way":float(int(rec.b.id)*2.4)})
+ sites.erase(id)
+
+func crumble(dt:float)->void:
+ for r in ruins:
+  r.age+=dt
+  var long:float=clampf(r.deep*.32,.7,1.9)
+  var u:float=r.age/long
+  var axis:=Vector3(cos(r.way),0.,sin(r.way))
+  var shake:=Vector3(sin(r.age*61.),0.,cos(r.age*53.))*.035*(1.-minf(u,1.))
+  var stood:Transform3D=r.stood
+  r.body.transform=Transform3D(Basis(axis,.3*u*u)*stood.basis,stood.origin+shake-Vector3.UP*r.deep*u*u)
+  if randf()<dt*26.*(1.-u):spirit.puff(spirit.around(r.b),1.9,1.3,spirit.EARTH,.7)
+  if u>=1.:r.body.queue_free()
+ ruins=ruins.filter(func(r):return not r.body.is_queued_for_deletion())
 
 # A piece is one mesh in one place, with the height it starts at.
 func piece(rec:Dictionary,part:Dictionary,node:MeshInstance3D,parent:Node3D,lift:float)->void:
@@ -167,6 +197,26 @@ func berth(b:Dictionary)->Array:
     found=[p.x,p.y,PI*.5 if side else 0.]
  return found
 
+# A finished building of the horde works: it beats, glows and smokes as it does in the laboratory.
+func inhabit(rec:Dictionary)->void:
+ rec.den=House.new()
+ add_child(rec.den)
+ rec.den.raise(world,rec.key,Vector2(rec.b.x,rec.b.z))
+ rec.node.hide()
+
+func live(rec:Dictionary,t:float)->void:
+ var den=rec.den
+ var b:Dictionary=rec.b
+ den.position=rec.node.position
+ den.visible=Vector2(b.x,b.z).distance_squared_to(world.focus)<19600.
+ if not den.visible:return
+ den.busy=rec.key[0]=="R" or b.train>0. or not b.queue.is_empty()
+ var loss:=snappedf(1.-b.hp/b.max,.05)
+ if loss!=rec.get("loss",0.):
+  rec.loss=loss
+  den.wear(loss)
+ den.animate(t+b.id*.37)
+
 func shell(rec:Dictionary)->void:
  for p in rec.pieces:
   var veil:=MeshInstance3D.new()
@@ -222,7 +272,8 @@ func update(list:Array)->void:
   var gone:Dictionary=sites[id].b
   if world.scape.step>=0 and (gone.ally or gone.fresh):Settlement.work(world.scape,gone,"fall","heavy")
   spirit.gone(sites[id])
-  drop(id)
+  if gone.fresh and gone.hp<gone.max*.5 and sites[id].done:fall(id)
+  else:drop(id)
  if stamp!=layout:
   layout=stamp
   join(list)
@@ -251,6 +302,7 @@ func settle(rec:Dictionary,b:Dictionary)->void:
  rec.shown=1.
  finished(rec)
  fittings(rec,b)
+ if House.knows(world,rec.key):inhabit(rec)
  spirit.stale=true
 
 # Walls turn towards their neighbours. A corner or a crossing adds the second arm.
@@ -360,6 +412,7 @@ func animate(t:float,dt:float)->void:
  work(world.sim.dials())
  for rec in sites.values():
   if not rec.done:rise(rec,dt)
+  elif rec.has("den"):live(rec,t)
   elif rec.has("goal"):aim(rec,t,gone)
   if rec.has("blade") and rec.b.trees>0:
    rec.spin=fposmod(rec.spin+gone*4.65,TAU)
@@ -372,6 +425,7 @@ func animate(t:float,dt:float)->void:
    rec.lift=move_toward(rec.lift,1. if rec.b.open else 0.,gone*4.)
    rec.bars.scale.y=1.59-1.53*rec.lift
   elif rec.has("boat"):sway(rec,t)
+ crumble(0. if world.current.get("paused",false) else minf(dt,.05))
  spirit.animate(t,dt)
 
 # The stones of a tower burn as its spell gathers. The lance turns to its foe and tips its barrel, the spring's crystal

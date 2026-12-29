@@ -65,5 +65,29 @@ func run(host,path:String)->void:
     await centre(Vector2(building.x,building.z+3.),23.)
     await picture("colony-factory")
     break
+  await ruin(p)
  print("COLONY failures=",failed)
  game.shutdown(0 if not failed else 1)
+
+# The same camp by night, close to ruin, and coming down. Only the view is told so. The match itself stands still.
+func ruin(p:Vector2)->void:
+ var w=game.world
+ game.hud.herald.clear()
+ await centre(p+Vector2(0.,7.),34.)
+ await picture("colony-night")
+ var t:=Time.get_ticks_usec()
+ await frames(200)
+ print("MEASURE colony fps=",roundi(200e6/(Time.get_ticks_usec()-t)))
+ var near:Array=w.works.sites.values().filter(func(r):return r.has("den") and Vector2(r.b.x,r.b.z).distance_to(p)<16.)
+ check(near.size()>=3,"living works "+str(near.size()))
+ for rec in near:
+  rec.b.hp=rec.b.max*.2
+  rec.b.fresh=true
+ await frames(10)
+ await picture("colony-worn")
+ for rec in near:w.works.fall(rec.b.id)
+ for i in 3:
+  for j in 9:w.works.crumble(.05)
+  for rec in near:w.works.spirit.gone(rec)
+  await frames(6)
+  await picture("colony-fall%d"%i)
