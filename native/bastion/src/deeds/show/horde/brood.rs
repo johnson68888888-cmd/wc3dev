@@ -14,14 +14,14 @@ const LEFT: (&str, &str, f32) = ("Second", "Elbow1", 0.56);
 fn thrust(b: &Body, k: &mut Kit, (tag, joint, phase): (&str, &str, f32), at: f32, size: f32) {
     let h = b.h;
     let u = (b.s - at) / 0.17;
-    b.blow(k, tag, phase, at, h * 0.2 * size, false, Spray::Blood);
+    b.blow(k, tag, [phase, at], h * 0.2 * size, false, Spray::Blood);
     if !(-0.35..1.).contains(&u) {
         return;
     }
     let from = phase - 0.026;
     let open = sat(1. + u * 2.6);
     let n = k.many(18, 8);
-    k.strip(Sheet::Slash, at * 9., ease(u) * 0.95, ink(EDGE, 0.95), n, &|f| {
+    k.strip(Sheet::Slash, paint(at * 9., ease(u) * 0.95, ink(EDGE, 0.95)), n, &|f| {
         let when = from + (phase - from) * open * (1. - f);
         let (g, p) = (b.tip_at(joint, when), b.tip_at(tag, when));
         [mix(g, p, 0.35), mix(g, p, 1.05)]
@@ -39,7 +39,7 @@ fn thrust(b: &Body, k: &mut Kit, (tag, joint, phase): (&str, &str, f32), at: f32
             add(q, [0., h * 0.24 * f * f, 0.])
         };
         let c = ink(if i > 0. { AMBER } else { SILK }, 1.35 * (1. - u));
-        k.curve(&path, 0., 1., k.many(10, 5), h * 0.045 * (1. - 0.4 * i) * (1. - ease(u)), c, 0., 0.9)
+        k.trail(&path, k.many(10, 5), h * 0.045 * (1. - 0.4 * i) * (1. - ease(u)), c, 0.9)
     }
 }
 /// Amber venom beads on the blades while they are drawn back.
@@ -72,7 +72,7 @@ pub fn flurry(b: &Body, k: &mut Kit) {
         let n = i as f32;
         let p = add(b.tip_at(limb.0, limb.2), [0., 0.25 * noise(n), 0.]);
         let (size, lean) = (if i == 5 { 0.62 } else { 0.4 }, if i % 2 == 1 { -0.75 } else { 0.75 });
-        b.gash(k, p, b.s - e.time, b.h * size, lean, 0., n * 4.3)
+        b.gash(k, p, b.s - e.time, b.h * size, [lean, 0.], n * 4.3)
     }
     let age = b.s - all[0].time;
     if age < 0. {
@@ -85,7 +85,7 @@ pub fn flurry(b: &Body, k: &mut Kit) {
         let q = add(at, mul(b.side, (noise(i) - 0.5) * 2.4));
         k.puff(add(q, [0., 0.35 + 0.5 * sat(u), 0.]), 0.8 + 0.9 * sat(u), i, u, DUST)
     }
-    k.spill(at, 0.9, 3., age - 0.2, 1. - ease((b.s - b.act.seconds + 0.3) / 0.3), BILE, 5)
+    k.spill(at, 0.9, 3., [age - 0.2, 1. - ease((b.s - b.act.seconds + 0.3) / 0.3)], BILE, 5)
 }
 /// Silk drawn out between the hands before it flies.
 fn spin(b: &Body, k: &mut Kit, palms: [P3; 2], gain: f32) {
@@ -97,7 +97,7 @@ fn spin(b: &Body, k: &mut Kit, palms: [P3; 2], gain: f32) {
         let turn = if n % 2 == 1 { 1. } else { -1. };
         let sag = b.h * (0.05 + 0.13 * noise(i)) * (0.4 + 0.6 * (b.s * 5. + i).sin()) * turn;
         let path = |f: f32| add(mix(palms[0], palms[1], f), [0., (PI * f).sin() * sag, 0.]);
-        k.curve(&path, 0., 1., 9, 0.02, ink(SILK, 0.8 * gain), 0., 0.05)
+        k.trail(&path, 9, 0.02, ink(SILK, 0.8 * gain), 0.05)
     }
 }
 /// The threads from both palms to `body`, their far end knit into a net. `out`, `pull`, `loose`: 0..1.
@@ -116,7 +116,7 @@ fn net(b: &Body, k: &mut Kit, palms: [P3; 2], body: P3, out: f32, pull: f32, loo
     };
     for i in 0..count {
         let wide = if i % 3 > 0 { 0.018 } else { 0.036 };
-        k.curve(&|f| thread(i, f), 0., 1., k.many(16, 8), wide, ink(SILK, 0.95 * (1. - loose)), 0., 0.1)
+        k.trail(&|f| thread(i, f), k.many(16, 8), wide, ink(SILK, 0.95 * (1. - loose)), 0.1)
     }
     for j in 0..k.many(6, 2) {
         let along = 0.45 + 0.1 * j as f32;
@@ -125,7 +125,7 @@ fn net(b: &Body, k: &mut Kit, palms: [P3; 2], body: P3, out: f32, pull: f32, loo
             let n = at as i32;
             mix(thread(n, along), thread(n + 1, along), at.fract())
         };
-        k.curve(&rung, 0., 1., count * 2, 0.026, ink(SILK, 0.75 * (1. - loose)), 0., 0.)
+        k.trail(&rung, count * 2, 0.026, ink(SILK, 0.75 * (1. - loose)), 0.)
     }
 }
 pub fn snarl(b: &Body, k: &mut Kit) {
@@ -166,11 +166,11 @@ fn caught(b: &Body, k: &mut Kit, body: P3, age: f32, gain: f32) {
             let r = 0.78 - 0.36 * tight + 0.09 * (w * 1.7 + j * 4.).sin();
             add(body, [w.sin() * r, 0.45 + j * 0.2 + slant, w.cos() * r])
         };
-        k.curve(&path, 0., 1., k.many(34, 12), 0.024, ink(SILK, 0.72 * gain), 0., 0.1)
+        k.trail(&path, k.many(34, 12), 0.024, ink(SILK, 0.72 * gain), 0.1)
     }
     let chest = add(body, [0., 1., 0.]);
     b.shine(k, chest, 1.6 * gain, 1.);
-    k.spray(chest, age / 0.4, [0., 1., 0.], 1.6, AMBER, 9, Spray::Spark, 22)
+    k.spray(chest, age / 0.4, [0., 1., 0.], 1.6, AMBER, Spray::Spark.scatter(9, 22))
 }
 /// A web flung over the ground: spokes first, then the rounds.
 fn web(k: &mut Kit, p: P3, age: f32, r: f32, left: f32) {
@@ -189,11 +189,11 @@ fn web(k: &mut Kit, p: P3, age: f32, r: f32, left: f32) {
     for i in 0..n {
         let rim = r * (0.85 + 0.3 * noise(i as f32));
         let (a, b) = (spoke(i), spoke(i + 1));
-        k.curve(&|f| at(a, rim * open * f), 0., 1., 4, 0.03, c, 0., 0.15);
+        k.trail(&|f| at(a, rim * open * f), 4, 0.03, c, 0.15);
         for j in 1..=(rings as f32 * (open / 0.9).min(1.)) as i32 {
             let rho = r * j as f32 * 0.9 / rings as f32;
             let path = |f: f32| at(a + (b - a) * f, rho * (1. - 0.13 * (PI * f).sin()));
-            k.curve(&path, 0., 1., 3, 0.019, c, 0., 0.)
+            k.trail(&path, 3, 0.019, c, 0.)
         }
     }
 }
@@ -210,7 +210,7 @@ pub fn descend(b: &Body, k: &mut Kit) {
         let (start, left) = (add(off, [0., 0.1, 0.]), 1. - ease((s - to) / 0.2));
         for hand in [b.tip("RWrist"), b.tip("LWrist")] {
             let path = |f: f32| add(mix(start, hand, f), [0., -0.5 * (PI * f).sin() * (1. - gone * 0.6), 0.]);
-            k.curve(&path, 0., 1., 12, 0.04, ink(SILK, 0.9 * left), 0., 0.2)
+            k.trail(&path, 12, 0.04, ink(SILK, 0.9 * left), 0.2)
         }
     }
     thrust(b, k, RIGHT, time, 1.4);

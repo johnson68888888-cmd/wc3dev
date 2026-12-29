@@ -1,6 +1,5 @@
-//! What the arcane court is woven of besides the storm's strokes: glints, rifts, frost and cracks on the ground, tongues
-//! of fire, ice, leaves of the codex and the court's floating gear. Rows of 16 floats, uploaded as they are.
-use super::{dice, glide, ink::place, storm::*};
+//! Cards, frost, fire, pages and floating gear for the arcane court.
+use super::{dice, glide, storm::*};
 
 #[derive(Clone, Copy)]
 pub enum Ice {
@@ -133,7 +132,7 @@ impl Storm {
     }
     pub fn page(&mut self, p: P3, [yaw, pitch, roll]: P3, size: P3, heat: f32) {
         if size[1] >= 0.01 && self.loom.pages.len() < 520 {
-            self.loom.pages.push(turned(p, size, yaw, pitch, roll, [heat, 0., 0., 0.]))
+            self.loom.pages.push(spun_row(p, size, yaw, pitch, roll, [heat, 0., 0., 0.]))
         }
     }
     /// `ghost`: only half there.
@@ -141,13 +140,9 @@ impl Storm {
         let list = &mut self.loom.wares[kind as usize];
         if size >= 0.01 && list.len() < 14 {
             let ghost = if ghost { 1. } else { 0. };
-            list.push(turned(p, [size; 3], yaw, pitch, roll, [heat, ghost, 0., 0.]))
+            list.push(spun_row(p, [size; 3], yaw, pitch, roll, [heat, ghost, 0., 0.]))
         }
     }
-}
-fn turned(p: P3, size: P3, yaw: f32, pitch: f32, roll: f32, own: [f32; 4]) -> [f32; 16] {
-    let [x, y, z] = spun(size, yaw, pitch, roll);
-    place(p, x, y, z, own)
 }
 /// 0..1 between two seconds with a soft start and end.
 pub fn eased(t: f32, a: f32, b: f32) -> f32 {

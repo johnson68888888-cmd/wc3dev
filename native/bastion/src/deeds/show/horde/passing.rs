@@ -1,6 +1,4 @@
-//! The father's death. He sinks to his knees, the hands of his clock race back and it bursts, and from the crown down he
-//! crumbles into ash that the wind takes, until only his ruby lies there and goes out. His body kneels and sinks by
-//! `kneeling`, which the rows of the bodies use as well (view.rs); their shader eats him up to that height.
+//! The kneeling father loses his clock, his body and finally his ruby.
 use super::{father, ground::Wave, kit::*};
 use crate::deeds::show::{
     dice,
@@ -16,7 +14,7 @@ const LASTS: f32 = 1.8;
 const KNELT: f32 = 0.62;
 const ASH: Hue = [0.13, 0.115, 0.11];
 const EMBER: Hue = [1., 0.36, 0.08];
-const GOLD: Hue = [1., 0.53, 0.1];
+use super::father::GOLD;
 
 /// Share of his dying clip that is shown `a` seconds after his last breath, and how much of him has gone to ash.
 pub fn kneeling(a: f32, crumbles: bool) -> (f32, f32) {
@@ -50,10 +48,10 @@ pub fn draw(k: &mut Kit, fig: &Figure, h: f32, yaw: f32, a: f32) {
     let struck = a - DOWN;
     if struck > 0. {
         k.debris(root, h * 0.24, struck, 31, 0.05, true);
-        k.skirt(root, 0.3, h * 0.42, struck, 16, 1.3, ASH, 5);
+        k.skirt(root, [0.3, h * 0.42], struck, DustRing { count: 16, size: 1.3, tint: ASH, seed: 5 });
         k.jolt([root[0], root[2], 0.3 * (-struck * 7.).exp()]);
         let w = Wave { age: struck, pace: 9., hold: 1.6, heat: 0., wet: 0., tip: 0.5 };
-        k.heave(root, 0.5, h * 0.27, 14, 0.4, w, 8)
+        k.heave(root, [0.5, h * 0.27], 14, 0.4, w, 8)
     }
     crumble(k, root, h, a);
     ruby(k, fig, h, a)
@@ -100,23 +98,7 @@ fn crumble(k: &mut Kit, root: P3, h: f32, a: f32) {
         return;
     }
     let wind = [0.9, 0., 0.45];
-    for i in 0..k.many(46, 18) {
-        let id = i + 500;
-        let born = dice(id, 1);
-        let own = (u - born) * (LASTS + 0.35);
-        let life = 0.9 + 0.7 * dice(id, 2);
-        if born > 1. || !(0. ..life).contains(&own) {
-            continue;
-        }
-        let w = own / life;
-        let turn = dice(id, 3) * TAU;
-        let r = h * 0.16 * (0.5 + 0.6 * dice(id, 4)) * (1. + 0.7 * w);
-        let q = add(
-            k.around(root, turn, r, (0.2 + h * KNELT * (1. - born) + 0.6 * own - 1.1 * own * own).max(0.2)),
-            mul(wind, own * own * 0.9),
-        );
-        k.dust(q, 0.9 + 1.1 * dice(id, 6) + 1.3 * w, id as f32, 0.08 + 0.9 * w, ASH)
-    }
+    ash(k, root, h, u, wind);
     for i in 0..k.many(120, 40) {
         let id = i + 700;
         let born = dice(id, 1);
@@ -137,7 +119,7 @@ fn crumble(k: &mut Kit, root: P3, h: f32, a: f32) {
         if i % 5 == 0 {
             k.spark(q, size * 1.6, 1.3 * (1. - w), EMBER, 1.)
         } else {
-            k.lump(q, q, size, [turn * 3., own * 5., turn], id, if i % 4 == 0 { 0.5 * (1. - w) } else { 0. }, 0.)
+            k.lump(q, q, size, [turn * 3., own * 5., turn], id, [if i % 4 == 0 { 0.5 * (1. - w) } else { 0. }, 0.])
         }
     }
     // The souls he sang about leave him.
@@ -149,6 +131,25 @@ fn crumble(k: &mut Kit, root: P3, h: f32, a: f32) {
             let q = add(root, [turn.sin() * (0.5 + t), 0.3 * h + t * 0.5 * h, turn.cos() * (0.5 + t)]);
             k.wail(q, 1.5 * (std::f32::consts::PI * t).sin(), 1.1 + 0.6 * t, [turn, 0.1, 0.], 0.25 + 0.65 * t)
         }
+    }
+}
+fn ash(k: &mut Kit, root: P3, h: f32, u: f32, wind: P3) {
+    for i in 0..k.many(46, 18) {
+        let id = i + 500;
+        let born = dice(id, 1);
+        let own = (u - born) * (LASTS + 0.35);
+        let life = 0.9 + 0.7 * dice(id, 2);
+        if born > 1. || !(0. ..life).contains(&own) {
+            continue;
+        }
+        let w = own / life;
+        let turn = dice(id, 3) * TAU;
+        let r = h * 0.16 * (0.5 + 0.6 * dice(id, 4)) * (1. + 0.7 * w);
+        let q = add(
+            k.around(root, turn, r, (0.2 + h * KNELT * (1. - born) + 0.6 * own - 1.1 * own * own).max(0.2)),
+            mul(wind, own * own * 0.9),
+        );
+        k.dust(q, 0.9 + 1.1 * dice(id, 6) + 1.3 * w, id as f32, 0.08 + 0.9 * w, ASH)
     }
 }
 /// The stone on his breast falls last. It beats a few times more.

@@ -1,5 +1,4 @@
-//! The great things the court's master calls up: cards and their chains, edges that fly, seals and hoops in the air,
-//! pages as wide as the field, the carved star, the castle and the lion. Rows of 16 floats or dials for one piece.
+//! Draw lists and dials for the great pieces summoned by the arcane court.
 use super::storm::*;
 
 /// Every kind there may be many of, in the order of the client's layers. Four numbers of its own come with each.
@@ -89,11 +88,9 @@ impl Grand {
     }
 }
 impl Storm {
-    #[allow(clippy::too_many_arguments)]
     pub fn piece_of(&mut self, kind: Piece, p: P3, [yaw, pitch, roll]: P3, size: P3, own: [f32; 4]) {
         if size[0].abs().min(size[1].abs()) >= 0.01 {
-            let [x, y, z] = spun(size, yaw, pitch, roll);
-            self.great(kind, super::ink::place(p, x, y, z, own))
+            self.great(kind, spun_row(p, size, yaw, pitch, roll, own))
         }
     }
     fn great(&mut self, kind: Piece, row: [f32; 16]) {
@@ -123,20 +120,14 @@ impl Storm {
     }
     /// A wall of heavy fire or frost that rolls over. `run`: seconds its far end lags behind.
     pub fn breaker(&mut self, kind: Piece, c: super::Curtain, run: f32) {
-        if c.age > 0. && c.age < c.rise + c.hang + c.fall + run {
-            self.great(
-                kind,
-                [c.x, c.z, c.yaw, c.rx, c.rz, c.high, c.out, c.age, c.rise, c.hang, c.fall, c.seed, run, 0., 0., 0.],
-            )
+        if c.rolling(run) {
+            self.great(kind, c.row(run))
         }
     }
     /// Gobs of that fire thrown up at (x, z).
     pub fn drops(&mut self, x: f32, z: f32, a: f32, n: i32, high: f32, k: i32) {
-        let melt = std::mem::take(&mut self.gobs);
-        self.gobs(x, z, a, n, high, k);
-        for row in std::mem::replace(&mut self.gobs, melt) {
-            self.great(Piece::Drop, row)
-        }
+        let jet = Jet { at: [x, z], age: a, count: n, high, seed: k };
+        self.rain(jet, 0, |s, row| s.great(Piece::Drop, row))
     }
     pub fn keep(&mut self, p: P3, yaw: f32, size: f32, [up, fold, light]: P3) {
         if up > 0. {

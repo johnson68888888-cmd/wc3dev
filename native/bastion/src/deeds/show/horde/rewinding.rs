@@ -1,5 +1,4 @@
-//! The father's fifth lament: his clock lies open on the ground and runs backwards. Stones climb out of the soil and fly
-//! back to where they were torn from, every man sees himself standing where he stood, and at the stroke he is there.
+//! The father turns his clock back and lifts debris into the air.
 use super::{body::Body, father::SOUL, ground::Wave, kit::*, laments, lords::pulse};
 use crate::{
     deeds::show::{
@@ -10,7 +9,7 @@ use crate::{
 };
 use std::f32::consts::PI;
 
-const GOLD: Hue = [1., 0.5, 0.12];
+use super::crowd::GOLD;
 const PALE: Hue = [1., 0.74, 0.36];
 const AMBER: Hue = [0.9, 0.42, 0.09];
 const DUST: Hue = [0.18, 0.155, 0.125];
@@ -60,9 +59,9 @@ fn sand(k: &mut Kit, p: P3, r: f32, t: f32, show: f32) {
 /// The upheaval that is taken back: `left` seconds of it are still to run.
 fn undone(k: &mut Kit, p: P3, r: f32, left: f32, seed: i32) {
     let w = Wave { age: left, pace: 11., hold: 1.2, heat: 0., wet: 0., tip: 0.8 };
-    k.heave(p, 0.4, r * 0.8, 30, 0.5, w, seed);
-    k.hurl(p, r * 0.7, left, 46, 7.5, 0.36, seed, 0.);
-    k.skirt(p, 0.5, r * 1.05, left, 14, 1.2, DUST, seed)
+    k.heave(p, [0.4, r * 0.8], 30, 0.5, w, seed);
+    k.hurl(p, r * 0.7, left, Chunks { count: 46, power: 7.5, size: 0.36, seed, wet: 0. });
+    k.skirt(p, [0.5, r * 1.05], left, DustRing { count: 14, size: 1.2, tint: DUST, seed })
 }
 pub fn cast(b: &Body, k: &mut Kit, past: &[(P, P)]) {
     let [wind, .., hit] = b.act.events.as_slice() else { return };
@@ -104,7 +103,7 @@ pub fn cast(b: &Body, k: &mut Kit, past: &[(P, P)]) {
             let sway = 0.12 * (PI * f).sin();
             add(add(from, mul(way, f)), [a.sin() * sway, 1.05 + 0.35 * (PI * f).sin() + a.cos() * sway, a.cos() * sway])
         };
-        k.curve(&path, 0., 1., 16, 0.05, ink(GOLD, 0.7 * show), 0., 0.25);
+        k.trail(&path, 16, 0.05, ink(GOLD, 0.7 * show), 0.25);
         for j in 0..4 {
             let f = (j as f32 * 0.25 + b.s * (0.8 + 1.2 * u)).fract();
             k.spark(path(f), 0.13, 1.1 * show * (PI * f).sin(), PALE, 1.)
@@ -133,7 +132,7 @@ pub fn returned(k: &mut Kit, p: P3, yaw: f32, r: f32, a: f32, seed: i32) {
             was = q
         }
     }
-    k.skirt(p, 0.2, r * 1.25, 1.1 - a, 20, 1.5, DUST, seed + 1);
+    k.skirt(p, [0.2, r * 1.25], 1.1 - a, DustRing { count: 20, size: 1.5, tint: DUST, seed: seed + 1 });
     for i in 0..k.many(12, 5) {
         // The hours that were taken back drift off.
         let n = i as f32;
