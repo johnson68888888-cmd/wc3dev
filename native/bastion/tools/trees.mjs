@@ -5,7 +5,7 @@ import { build } from './trees-crown.mjs';
 import { save } from './trees-pixels.mjs';
 
 export const kinds = [{ name: 'oak', height: 5.7, diameter: 6, foliage: [-1, 1, 0, 6] }];
-export const limits = [1200, 700, 260];
+export const limits = [1900, 1250, 600];
 const dst = 'native/bastion/out/data/';
 
 export async function tree(kind) {

@@ -6,17 +6,33 @@ import { wood } from './trees-wood.mjs';
 
 const up = new T.Vector3(0, 1, 0);
 const heart = new T.Vector3(0, 2.2, 0);
-const corners = [
-  [-1, -1],
-  [1, -1],
-  [1, 1],
-  [-1, 1],
-];
+const side = 256;
+const margin = 5;
 const layers = [7, 5, 3];
 const tilt = [0, Math.PI / 2, 0, Math.PI / 4, -Math.PI / 4, 1, -1];
 const azimuth = [0, 0, Math.PI / 2, 0.75, 2.35, 0, 1.57];
 
-function spray(rows, at, size, turn, layer, tile) {
+// Two thirds of a leaf tile are empty and cost as much to draw as its leaves. Eight sides close round the leaves.
+function outline(atlas, tile) {
+  const start = 2 * side + Math.floor(tile / 4) * side;
+  const reach = new Array(8).fill(0);
+  const ways = reach.map((_, k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]);
+  for (let i = 0; i < side * side; i++) {
+    const x = i % side;
+    const y = Math.floor(i / side);
+    if (!atlas[((start + y) * 4 * side + (tile % 4) * side + x) * 4 + 3]) continue;
+    for (const [k, [c, s]] of ways.entries()) {
+      reach[k] = Math.max(reach[k], (x + 0.5 - side / 2) * c - (y + 0.5 - side / 2) * s + margin);
+    }
+  }
+  return ways.map(([c, s], k) => {
+    const [d, t] = ways[(k + 1) % 8];
+    const [a, b] = [reach[k], reach[(k + 1) % 8]].map((r) => Math.min(r / (0.49 * side), 1) * Math.SQRT2);
+    return [a * t - b * s, b * c - a * d];
+  });
+}
+
+function spray(rows, at, size, turn, layer, tile, corners) {
   const angle = azimuth[layer] + turn;
   const across = new T.Vector3(Math.cos(angle), 0, Math.sin(angle));
   const cant = at.y > 4.5 ? 0.18 : 0;
@@ -28,16 +44,17 @@ function spray(rows, at, size, turn, layer, tile) {
     rows.nor.push(0, 1, 0);
     rows.tex.push(((tile % 4) + 0.5 + 0.49 * x) / 4, (2.5 + Math.floor(tile / 4) - 0.49 * y) / 4);
   }
-  for (const j of [0, 1, 2, 2, 3, 0]) rows.ix.push(j + first);
+  for (let j = 2; j < corners.length; j++) rows.ix.push(first, first + j - 1, first + j);
 }
 
-function foliage(clumps, lod) {
+function foliage(clumps, lod, outlines) {
   const rows = { pos: [], nor: [], tex: [], ix: [] };
   for (const [i, [x, y, z, radius, height]] of clumps.entries()) {
     const at = new T.Vector3(x, y, z);
     const size = new T.Vector3(radius, height, radius);
     for (let j = 0; j < layers[lod]; j++) {
-      spray(rows, at, size, i * 2.4, j, (i * 3 + j) % 8);
+      const tile = (i * 3 + j) % 8;
+      spray(rows, at, size, i * 2.4, j, tile, outlines[tile]);
     }
   }
   const g = new T.BufferGeometry();
@@ -60,8 +77,9 @@ export function build(part, folder, kind, guide) {
   const atlas = Buffer.alloc(4 * 1024 ** 2);
   const { trunks, colour } = wood(part, folder, guide, atlas, kind);
   leaves(folder, guide, atlas, colour);
+  const outlines = Array.from({ length: 8 }, (_, tile) => outline(atlas, tile));
   const levels = trunks.map((trunk, i) => {
-    const geometry = mergeGeometries([trunk, foliage(guide.clumps, i)]);
+    const geometry = mergeGeometries([trunk, foliage(guide.clumps, i, outlines)]);
     const [x, , z] = guide.stem[0];
     geometry.translate(-x, 0, -z);
     const p = geometry.attributes.position;
