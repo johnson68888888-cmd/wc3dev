@@ -80,7 +80,7 @@ func replay_track(tape:Dictionary)->void:
  tx(status,910,779,14,EMBER if tape.error!=null else LIGHT)
  rtx(reel_clock(state.step)+"  /  "+reel_clock(tape.until),1525,779,17,INK,numbers)
  var rail:=Rect2(359,804,1164,7)
- timeline=Rect2((rail.position+at)*fitted,rail.size*fitted)
+ timeline=window_box(rail)
  var progress:=float(state.step)/maxf(1.,tape.until)
  var spot:float=rail.position.x+progress*rail.size.x
  well(rail.grow(1.))
@@ -123,11 +123,12 @@ func review_input(e:InputEvent)->void:
   return
  if not e is InputEventMouse:return
  pointer=e.position
+ pointer_event(e)
  var id:=hit(pointer)
  if e is InputEventMouseMotion:
   if scrubbing:at_step=step_at(pointer)
   else:game.controls.moved(e,id,true)
-  queue_redraw()
+  if scrubbing or id=="reel_seek":queue_redraw()
   return
  if not e is InputEventMouseButton:return
  if not e.pressed:

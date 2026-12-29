@@ -18,34 +18,6 @@ func ward_click(id:String,e:InputEventMouseButton)->bool:
  game.order({"op":"ward","mode":mode,"id":who})
  return true
 
-func ward_tabs(groups:Dictionary)->void:
- var x:=341.
- var tabs:=[]
- var start:=0
- var used:=0.
- for k in groups:
-  var list:Array=groups[k]
-  var title_text:String="%s %d"%[rules.buildings[k].name,list.size()]
-  var w:=width_of(title_text,10)+13.
-  tabs.append([list[0].id,title_text,w,k])
-  if tabs.any(func(t):return t[3]==site.k) and k!=site.k:continue
-  used+=w+8.
-  while used>600. and start<tabs.size()-1:
-   used-=tabs[start][2]+8.
-   start+=1
- if start>0:
-  var t:Array=tabs[start-1]
-  chip("ward_tab_%d"%t[0],"‹",Rect2(x,647,16,20),false,[{"t":t[1]}])
-  x+=20.
- for j in range(start,tabs.size()):
-  var t:Array=tabs[j]
-  var id:="ward_tab_%d"%t[0]
-  if x+t[2]>962.:
-   chip(id,"›",Rect2(x,647,16,20),false,[{"t":t[1]}])
-   break
-  chip(id,t[1],Rect2(x,647,t[2],20),site.k==t[3],[{"t":t[1],"foot":tr("点击切换子组 · Ctrl 点击只保留此类")}])
-  x+=t[2]+8.
-
 func ward_cell(b:Dictionary,box:Rect2)->void:
  var k:=int(b.k)
  var selected:bool=b.k==site.k
@@ -76,7 +48,7 @@ func ward_card(halls:Dictionary)->void:
   if not groups.has(b.k):groups[b.k]=[]
   groups[b.k].append(b)
  if not groups.has(site.k):return
- ward_tabs(groups)
+ subgroup_tabs(groups.keys(),site.k,groups)
  var lines:=ceili(list.size()/float(PER))
  roll_row=clampi(roll_row,0,maxi(0,lines-3))
  for i in mini(PER*3,list.size()-roll_row*PER):

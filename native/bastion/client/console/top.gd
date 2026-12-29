@@ -40,9 +40,9 @@ func income_note(kind:int)->Dictionary:
 func stock_rows()->Array:
  var drill:bool=state.heavy or state.matchup>0
  var rows:=[["seek_gold","gold",str(int(state.gold)),plus_minus(state.income[0]),EMBER if state.gold>=state.income[2]
-  else INK,income_note(0)],
+  else INK,null],
   ["seek_wood","wood",str(int(state.wood)),plus_minus(state.income[1]),EMBER if state.wood>=state.income[3] else INK,
-   income_note(1)]]
+   null]]
  if drill:rows.append(["all","pop",str(int(state.allies)),"",INK,{"t":tr("守军"),"lines":[tr("演练部队不受人口限制")],
   "foot":tr("点击全选士兵")}])
  else:
@@ -57,7 +57,7 @@ func stock_rows()->Array:
   "rows":[[tr("阵亡士兵"),int(state.deaths)]]}])
  var g:Dictionary=state.grid
  if g.made>0 or g.asked>0:rows.append(["block","status:overdrive","%d/%d"%[g.asked,g.made],"",
-  EMBER if g.cut>0 else INK,grid_note(g)])
+  EMBER if g.cut>0 else INK,null])
  var hurt:int=state.console.bill[3]
  if hurt>0:rows.append(["seek_hurt","repair",str(hurt),"",WARM,{"t":tr("受损建筑"),"lines":[tr("点击循环定位")]}])
  return rows
@@ -93,7 +93,9 @@ func stock_strip()->void:
   var end:=x+28.+width_of(r[2],17,numbers)
   var box:=Rect2(x-5,4,end-x+10.+(5.+width_of(r[3],10,numbers) if r[3]!="" else 0.),30)
   var hot:bool=box.has_point(pointer) and r[0]!="block"
-  note(r[0],box,[r[5]])
+  if r[5]==null and (game.qa or box.has_point(pointer)):
+   r[5]=grid_note(state.grid) if r[0]=="block" else income_note(int(r[0]=="seek_wood"))
+  note(r[0],box,[r[5]] if r[5]!=null else [])
   if hot:
    draw_rect(box,Color(GOLD,.14))
    rim(box,Color(GOLD,.45))
@@ -220,6 +222,7 @@ func top()->void:
   mid_low=104.
  elif state.company.wave and not state.company.watch:call_wave()
  bosses()
+ avoid_plate=window_box(Rect2(575,0,450,mid_low))
  if game.paused and not game.dialog:
   notice(tr("按 {0} 开始演练").format([key_of("pause")]) if fight and not state.step else tr("已暂停"),mid_low+12.,14,LIGHT)
   mid_low+=28.

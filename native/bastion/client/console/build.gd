@@ -32,7 +32,7 @@ func command_icon(i:int,k:int,build:bool,key:="")->void:
  var d:Dictionary=rules.buildings[k] if build else rules.units[k]
  var id:=("build" if build else "train")+str(k)
  var revive:bool=not build and k in Ids.heroes and state.hero==k
- var cost:Dictionary=rules.champion.revive if revive else d
+ var cost:Dictionary=training_price(k) if not build else d
  var need:=barrier(d,k,build)
  var poor:bool=cost.gold>state.gold or cost.wood>state.wood
  # A building short of money can still be aimed, as on the web. Its price turns red.
@@ -47,6 +47,7 @@ func command_icon(i:int,k:int,build:bool,key:="")->void:
   elif poor:h.need=[tr("资源不足")]
   if not build and state.console.workshops!=null and state.console.workshops.ready>1:
    h.foot=tr("已选 {0} 座同类建筑，每座各招募一名，按可用资源和队列依次执行").format([int(state.console.workshops.ready)])
+  if not build and batchable(k):h.lines.append(tr("Shift 点击：每座最多招募 {0} 名").format([BATCH]))
   if build:h.foot=tr("右键移出常用") if favorites.has(plan_key(k)) else tr("右键加入常用")
   help=[h]
  var box:=open_cell(i,id,help,live,on)
@@ -157,8 +158,11 @@ func site_ops(b:Dictionary,from:=0)->void:
 func switches(m:Dictionary,i:int)->int:
  if m.driver:
   var o:Dictionary=rules.sky.yard.overload
+  var reason:=[]
+  if not m.run:reason.append(tr("已停用") if m.off else tr("缺电"))
+  if m.cool>0.:reason.append(tr("冷却 {0} 秒").format(["%.1f"%m.cool]))
   order_cell(i,"overload","status:overdrive","",[{"t":tr("超载"),"lines":[tr("{0} 米内的机械塔攻速提高 {1}%，持续 {2} 秒").format([
-   measure(o.r),roundi((o.rush-1.)*100.),measure(o.lasts)])],"need":[] if m.run else [tr("缺电")]}],
+   measure(o.r),roundi((o.rush-1.)*100.),measure(o.lasts)])],"need":reason}],
    m.run and m.cool<=0.,m.rush>0.)
   if m.cool>0.:sweep(cell(i).grow(-1.),m.cool/o.wait)
   i+=1
@@ -195,7 +199,7 @@ func company_action(id:String)->bool:
  elif id=="overload":
   for b in picked_sites():
    if b.mech.run and b.mech.cool<=0.:game.order({"op":"overload","site":int(b.id)})
- elif id.begins_with("recede"):game.order({"op":"cancel","site":int(game.s.selected),"slot":int(id.substr(6))})
+ elif id.begins_with("recede"):game.order({"op":"cancel","site":int(site.id),"slot":int(id.substr(6))})
  elif id.begins_with("kind"):
   var k:=int(id.substr(4))
   if Input.is_key_pressed(KEY_CTRL):game.order({"op":"filter","k":k})
@@ -222,6 +226,11 @@ func company_action(id:String)->bool:
 func secondary(id:String,e:InputEventMouseButton)->bool:
  if e.button_index==MOUSE_BUTTON_WHEEL_UP or e.button_index==MOUSE_BUTTON_WHEEL_DOWN:
   return scroll(e.position,-1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
+ if e.button_index==MOUSE_BUTTON_LEFT and e.shift_pressed and id.begins_with("train"):
+  var k:=int(id.substr(5))
+  if batchable(k):
+   recruit_batch(k)
+   return true
  if e.button_index!=MOUSE_BUTTON_RIGHT:return false
  for head in ["build","shut"]:
   if id.begins_with(head):

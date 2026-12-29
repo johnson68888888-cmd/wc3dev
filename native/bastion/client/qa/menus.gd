@@ -1,6 +1,11 @@
 # Exercise the launcher and menu sheets.
 extends "res://qa/expedition.gd"
 
+func frames(n:=3)->void:
+ if not headless():await super(n)
+ else:
+  for i in n:await get_tree().process_frame
+
 func menus()->void:
  var ui=game.hud
  var P=game.Prefs
@@ -194,3 +199,100 @@ func scaling(ui,P)->void:
  P.put("lang",lang)
  P.put("palette","off")
  await button("sheet_back")
+
+# Reuse the vocabulary tour, including its captured tooltip specifications and font measurements.
+class Layout extends "res://words/pages.gd":
+ func begin_page(key:String)->void:
+  super(key)
+  avoid_plate=Rect2()
+  if game.mode=="battle" and not key.begins_with("tips/"):bottom()
+
+ func note(id:String,box:Rect2,help:=[])->void:
+  super(id,box,help)
+  if not help.is_empty():notes.back()[0]=buttons.back()[0]
+
+ func rich(id:String,box:Rect2,make:Callable)->void:
+  var was:=notes.size()
+  super(id,box,make)
+  if notes.size()>was:notes.back()[0]=buttons.back()[0]
+
+ var anchor:=Rect2()
+ func rich_tip(box:Rect2,d:Dictionary)->void:
+  anchor=window_box(box)
+  var shift:=at
+  var scale_before:=fitted
+  seat(0,0)
+  super(anchor,d)
+  zoomed(scale_before)
+  place(shift.x,shift.y)
+
+ func tooltip(box:Rect2,help:Array)->void:
+  anchor=box
+  super(box,help)
+
+ func bordered_panel(box:Rect2,reach:float,top:Color,low:Color,edge:Color)->void:
+  super(box,reach,top,low,edge)
+  if not screen.begins_with("tips/"):return
+  if window_box(box).intersects(anchor):errors[screen+" covers target"]=true
+  if not Rect2(Vector2.ZERO,span).encloses(window_box(box)):errors[screen+" off screen"]=true
+
+ func battle()->void:
+  game.mode="battle"
+  Prefs.scale()
+  super()
+
+ func tx(s:String,x:float,y:float,n:=16,col:=INK,font:Font=body,mid:=false)->void:
+  if not Words.english and s!="":
+   var w:=width_of(s,n,font)
+   var label:=Rect2(x-w*.5 if mid else x,y-n*.37,w,n*.74)
+   check_box(s,label,mid)
+   for prior in lines_on_page:
+    if prior[1]==layer_id and prior[2]!=s and label.intersection(prior[0]).size.x>1.5:
+     errors[screen+" overlap: "+prior[2]+" / "+s]=true
+   lines_on_page.append([label,layer_id,s])
+  super(s,x,y,n,col,font,mid)
+
+ func kit_column()->void:
+  slot_boxes.clear()
+  super()
+  preload("res://qa/rewards.gd").check_slots(self)
+
+ func more()->void:
+  super()
+  start("probe")
+  preload("res://qa/rewards.gd").check_card(self)
+
+func geometry()->void:
+ game.set_process(false)
+ var pane:=get_window()
+ for lang in game.Prefs.CHOICES.lang:
+  var ui:=Layout.new()
+  if not preload("res://qa/rewards.gd").language(game,lang,ui):
+   check(false,"load "+lang)
+   break
+  await layouts(ui,pane)
+ game.shutdown(int(failed>0))
+
+func layouts(ui:Layout,pane:Window)->void:
+ var errors:={}
+ var runs:=0
+ for size in [Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160),Vector2i(3440,1440)]:
+  pane.size=size
+  for zoom in game.Prefs.CHOICES.uiScale:
+   game.mode="menu"
+   game.Prefs.now.uiScale=zoom
+   game.Prefs.scale()
+   ui.records.codex.clear()
+   ui.dump.clear()
+   ui.errors.clear()
+   ui.page_open=""
+   ui.leave_bag()
+   ui.academy=false
+   ui.queue_redraw()
+   await frames(2)
+   print("LAYOUT ",game.Prefs.now.lang,size," x",zoom," ",ui.span," pages=",ui.dump.size()," errors=",ui.errors.size())
+   for issue in ui.errors:
+    if not errors.has(issue):print("GEOMETRY ",issue)
+    errors[issue]=true
+   if ui.dump.has("extra/hero/"+str(Ids.heroes.back())) and pane.size==size:runs+=1
+ check(runs==16 and errors.is_empty(),"layouts=%d boxes=%d errors=%d"%[runs,ui.checks,errors.size()])

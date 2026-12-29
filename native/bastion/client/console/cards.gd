@@ -11,33 +11,7 @@ func group_card()->void:
  var lead:=party()
  if lead.is_empty():return
  active_kind=int(lead.k)
- var x:=341.
- var kinds:Array=state.console.parties
- var labels:=kinds.map(func(p):return "%s %d"%[rules.units[p.k].name,p.n])
- var widths:=labels.map(func(s):return width_of(s,10)+13.)
- # A long row starts late enough to show the chosen kind.
- var from:=0
- var run:=0.
- for i in kinds.size():
-  run+=widths[i]+8.
-  while run>600. and from<i:
-   run-=widths[from]+8.
-   from+=1
-  if int(kinds[i].k)==active_kind:break
- if from>0:
-  chip("kind%d"%kinds[from-1].k,"‹",Rect2(x,647,16,20),false,[{"t":labels[from-1]}])
-  x+=20.
- for i in range(from,kinds.size()):
-  var p:Dictionary=kinds[i]
-  var words:String=labels[i]
-  var w:float=widths[i]
-  if x+w>964.:
-   chip("kind%d"%p.k,"›",Rect2(x,647,16,20),false,[{"t":words}])
-   break
-  chip("kind%d"%p.k,words,Rect2(x,647,w,20),int(p.k)==active_kind,
-   [{"t":words,"sub":tr("平均生命 {0}%").format([roundi(100.*p.hp/maxf(p.max,1.))]),
-   "foot":tr("点击：切换子组（保留全部） · Ctrl 点击：只保留此类")}])
-  x+=w+8.
+ subgroup_tabs(state.console.parties,active_kind)
  member_grid()
  rule(993,656,0,214)
  portrait(false,active_kind,Rect2(1082,684,103,103))
@@ -52,6 +26,47 @@ func group_card()->void:
   rtx(str(r[1]),left+118,y,12,INK,numbers)
   if r[2]!="":rtx(r[2],left+114-width_of(str(r[1]),12,numbers),y+1,9,UP if r[3] else EMBER,numbers)
   note("block",Rect2(left,y-9,122,20),[r[4]])
+
+var tab_labels:=PackedStringArray()
+var tab_widths:=PackedFloat32Array()
+
+func subgroup_tabs(kinds:Array,active:int,groups:Dictionary={})->void:
+ var forts:=not groups.is_empty()
+ if tab_labels.size()!=kinds.size():
+  tab_labels.resize(kinds.size())
+  tab_widths.resize(kinds.size())
+ var from:=0
+ var chosen:=0
+ for i in kinds.size():
+  var k:int=kinds[i] if forts else kinds[i].k
+  var d:Dictionary=rules.buildings[k] if forts else rules.units[k]
+  tab_labels[i]="%s %d"%[d.name,groups[k].size() if forts else kinds[i].n]
+  tab_widths[i]=minf(584.,width_of(tab_labels[i],12)+13.)
+  if k==active:chosen=i
+ # Leave space for both arrows even when the last visible chip is selected.
+ var used:=0.
+ for i in chosen+1:
+  used+=tab_widths[i]+8.
+  while used>592. and from<i:
+   used-=tab_widths[from]+8.
+   from+=1
+ var x:=341.
+ for i in range(maxi(0,from-1),kinds.size()):
+  var id:="ward_tab_%d"%groups[kinds[i]][0].id if forts else "kind%d"%kinds[i].k
+  var words:=tab_labels[i]
+  var w:=tab_widths[i]
+  if i<from or x+w>962.:
+   chip(id,"<" if i<from else ">",Rect2(x,645,26,25),false,[{"t":words}])
+   if i>=from:break
+   x+=30.
+   continue
+  var help:={"t":words,"foot":tr("点击切换子组 · Ctrl 点击只保留此类")}
+  if not forts:
+   var p:Dictionary=kinds[i]
+   help.sub=tr("平均生命 {0}%").format([roundi(100.*p.hp/maxf(p.max,1.))])
+   help.foot=tr("点击：切换子组（保留全部） · Ctrl 点击：只保留此类")
+  chip(id,words,Rect2(x,645,w,25),i==chosen,[help])
+  x+=w+8.
 
 func member_grid()->void:
  var data:=roster()
@@ -198,11 +213,34 @@ func current(m:Dictionary,good:Array,bad:Array)->void:
  elif not m.run:bad.append(["status:unpowered",tr("缺电"),tr("多建发电设施，或停用别的机械设施"),0,-1])
  elif m.over:good.append(["status:overdrive",tr("超载"),tr("附近的超载装置让它更快"),roundi(m.rush*20.),1])
 
+const BATCH=5
+
+func training_price(k:int)->Dictionary:
+ return rules.champion.revive if k in Ids.heroes and state.hero==k else rules.units[k]
+
+func batchable(k:int)->bool:
+ return k not in Ids.heroes and site.k!=Ids.site("lordAltar")
+
+# Repeat the existing group order. The worker still validates every order, including concurrent spending.
+func recruit_batch(k:int)->void:
+ var d:Dictionary=rules.units[k]
+ var count:=BATCH
+ if d.gold>0:count=mini(count,floori(state.gold/d.gold))
+ if d.wood>0:count=mini(count,floori(state.wood/d.wood))
+ if d.pop>0:count=mini(count,floori((state.pop[1]-state.pop[0])/d.pop))
+ var room:=0
+ for b in state.sites:
+  if b.k==site.k and b.marked and b.progress>=1. and not b.busy:
+   room=maxi(room,int(rules.build.queue)-b.queue.size())
+ for i in mini(room,count):
+  if not game.order({"op":"train","k":k}):break
+
 func queue_row(b:Dictionary)->void:
  var wait:=0.
  for i in b.queue.size():
   var k:int=b.queue[i]
   var d:Dictionary=rules.units[k]
+  var price:=training_price(k)
   var whole:float=d.seconds
   wait+=whole*(1.-b.train) if i==0 else whole
   var box:=Rect2(495+i*40,712,34,34)
@@ -211,7 +249,7 @@ func queue_row(b:Dictionary)->void:
   if box.has_point(pointer):rim(box,EMBER,1.6)
   note("recede%d"%i,box,[{"t":tr("取消{0}").format([d.name]),"rows":[[tr("排队"),tr("第 {0} 个").format([
    int((i+1))]) if i else tr("训练中")],[tr("出兵"),tr("{0} 秒后").format([ceili(wait)])]],
-   "lines":[tr("返还 {0} 金 {1} 木").format([int(d.gold),int(d.wood)])]}])
+   "lines":[tr("返还 {0} 金 {1} 木").format([int(price.gold),int(price.wood)])]}])
  gauge(Rect2(495,752,247,7),b.train,[WARM,WARM.darkened(.5)])
 
 func garrison(b:Dictionary)->void:

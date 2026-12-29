@@ -10,7 +10,10 @@ var MAP:=Rect2(62,639,249,249)
 func cell(i:int)->Rect2:
  return Rect2(1290.+(i%4)*63.4,639.+floori(i/4.)*63.4,58.,58.)
 
+var sale_area:=Rect2()
+
 func deck()->void:
+ sale_area=window_box(DECK)
  well(DECK)
  for i in 16:
   var box:=cell(i)
@@ -21,7 +24,7 @@ func deck()->void:
 func open_cell(i:int,id:String,help:Array,live:=true,on:=false)->Rect2:
  var box:=cell(i)
  note(id if live else "block",box,help)
- plate(box,live and box.has_point(pointer),on)
+ plate(box,live and box.has_point(pointer),on,live)
  return box
 
 func seal(box:Rect2,key:="",live:=true,on:=false)->void:
@@ -54,8 +57,19 @@ func heading(name_text:String,kind:="",color:=DIM)->void:
  tx(name_text,495,660,20,TITLE,title)
  if kind!="":tx(kind,505+width_of(name_text,20,title),662,12,color)
 
-func hp_line(y:float,now:float,most:float,pair:Array,regen:="")->void:
- gauge(Rect2(495,y,247,16),now/maxf(most,1.),pair,"%d / %d"%[ceili(now),most])
+const Meter=preload("res://ui/meter.gd")
+var health_fill:=Meter.new()
+var mana_fill:=Meter.new()
+var vital_id:=0
+
+func hp_line(y:float,now:float,most:float,pair:Array,regen:="",mana:=false)->void:
+ var amount:=floori(now) if mana else ceili(now)
+ var fill:=mana_fill if mana else health_fill
+ var t:=fill.sample(vital_id,game.s.step,now/maxf(most,1.),game.paused or game.dialog)
+ gauge(Rect2(495,y,247,16),t,pair)
+ var total:=str(int(most))
+ var pad:=maxf(0.,width_of(total,11,numbers)-width_of(str(amount),11,numbers))
+ tx("%d / %s"%[amount,total],501.+pad,y+8.,11,INK,numbers)
  if regen!="":rtx(regen,803,y+8.,12,pair[0],numbers)
 
 func columns()->void:

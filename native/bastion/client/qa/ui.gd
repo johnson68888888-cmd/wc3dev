@@ -4,6 +4,9 @@ extends "res://qa/menus.gd"
 func run(host,path:String)->void:
  game=host
  out=path+"/"
+ if "geometry" in OS.get_cmdline_user_args():
+  await geometry()
+  return
  var ui=game.hud
  var only:PackedStringArray=[]
  for a in OS.get_cmdline_user_args():
@@ -63,6 +66,7 @@ func city(ui)->void:
  if not await funded():return
  var home:=Vector2(game.s.home[0],game.s.home[1])
  await stand(home+Vector2(0,1.3),25.)
+ await sample_hud("idle")
  await pic("open",over("build"+str(Ids.site("barracks"))))
  action("all")
  await frames()
@@ -98,7 +102,8 @@ func city_works(ui,home:Vector2)->void:
   if not await complete_site(site):return
   if key=="barracks":
    game.order({"op":"pick","id":int(site.id)})
-   await button("train"+str(Ids.unit("ranger-unit")))
+   await frames(3)
+   await batch_train()
    await pic("barracks",over("train"+str(Ids.unit("guardsman"))))
   else:await pic("tower")
 
@@ -110,6 +115,7 @@ func siege()->void:
  action("all")
  await frames(4)
  await pic("army")
+ await sample_hud("siege")
  action("boss1")
  await frames(4)
  await pic("lord")
@@ -144,6 +150,7 @@ func hero_tour()->void:
  check(game.s.items.offers.is_empty(),"claim legend")
  await act("sweep")
  check(game.s.items.ground.is_empty(),"sweep")
+ await bag_checks(ui)
  await pic("gear",spot(0))
  await pic("gear-bag",spot(6))
  await pic("figures",Vector2(480,700)+Vector2((ui.wide-1600.)*.5,ui.tall-900.))
@@ -233,3 +240,60 @@ func hero_roster()->void:
   if not await entered():return
   await act("hero")
   await pic("hero-"+key)
+
+func batch_train()->void:
+ var k:=Ids.unit("ranger-unit")
+ var id:="train"+str(k)
+ if not await wait_for(func():return over(id).x>0,"rangers available"):return
+ var funds:=Vector2(game.s.gold,game.s.wood)
+ click(over(id),MOUSE_BUTTON_LEFT,true)
+ await wait_for(settled,"batch paid")
+ await frames()
+ var count:int=game.selected().queue.size()
+ check(count==5,"Shift recruits five, found %d"%count)
+ if count<1:return
+ var d:Dictionary=game.catalog.units[k]
+ await button("recede0")
+ var spent:=funds-Vector2(game.s.gold,game.s.wood)
+ check(spent==Vector2(d.gold,d.wood)*(count-1),"cancel refunds one, net spend "+str(spent))
+
+func bag_checks(ui)->void:
+ var i:=find_gear(func(_g):return true)
+ if i<0:return
+ click(spot(i),MOUSE_BUTTON_RIGHT)
+ check(ui.held==i,"right click picks up")
+ click(spot(i),MOUSE_BUTTON_RIGHT)
+ check(ui.held<0,"right click puts back")
+ click(spot(i),MOUSE_BUTTON_RIGHT)
+ var reserve:=find_gear(func(g):return g!=null and g in game.s.items.slots.slice(6,12))
+ if reserve>=6:check(ui.slot_tip(reserve).has("vs"),"bag compares equipped gear")
+ check(not ui.on_field(Vector2(60,ui.tall-278)),"console rim blocks ground clicks")
+ check(ui.hit(over("alert")+Vector2(13.5,0)*ui.bar_fit())!="","gap between minimap tools blocks field clicks")
+ mouse(spot(i),MOUSE_BUTTON_LEFT,true)
+ var spare:int=game.s.items.slots.find(null,6)
+ if spare>=6:
+  game.controls.move_item(i,spare)
+  await frames(6)
+  check(ui.grab<0,"changed item cancels press")
+  check(ui.held<0,"changed item cancels right click")
+  game.controls.move_item(spare,i)
+  await frames(6)
+ mouse(Vector2(-1,-1),MOUSE_BUTTON_LEFT,false)
+ check(ui.held<0,"release elsewhere cancels")
+ var item=game.s.items.slots[i]
+ await pull(spot(i),Vector2(-1,400))
+ await wait_for(settled,"outside release")
+ check(game.s.items.slots[i]==item,"outside release cancels drag")
+ game.Prefs.put("uiScale",1.5)
+ await frames(4)
+ var p:=over("slot"+str(i))
+ motion(p)
+ await frames(3)
+ check(ui.slot_at(p)==i and not ui.tip.is_empty() and ui.tip[0].has_point(p),"scaled bag tip and slot agree")
+ check(ui.drop_target(over("hold"))[0]=="sell","scaled sale area")
+ game.Prefs.put("uiScale",1.)
+ await frames(4)
+ ui.news.clear()
+ for s in ["first","second","third","first","fourth"]:ui.say(s)
+ check(ui.news.size()==3 and ui.news[1].words=="first" and ui.news[1].n==2,"recent duplicate stays visible")
+ ui.news.clear()

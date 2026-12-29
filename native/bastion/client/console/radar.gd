@@ -9,7 +9,7 @@ func radar_at(x:float,z:float)->Vector2:
 
 func radar()->void:
  well(Rect2(58,635,257,257))
- MAP=Rect2((radar_box.position+at)*fitted,radar_box.size*fitted)
+ MAP=window_box(radar_box)
  draw_rect(radar_box,Color("#070605"))
  draw_texture_rect(map_view.minimap,radar_box,false)
  rim(radar_box.grow(1.),Color(GOLD,.6))
@@ -135,7 +135,8 @@ func mini_ops()->void:
  icon_btn("alert","control:alert",Rect2(x,594,23,23),false,[{"t":tr("警报 / 基地"),"key":key_of("home"),
   "lines":[tr("镜头转到最近遭到攻击的地方，没有警报时回到基地")]}])
  var some:bool=state.count>0 or not site.is_empty() or state.orders.inspect!=null
- icon_btn("locate","control:pilot",Rect2(x+27,594,23,23),false,[{"t":tr("定位选中目标"),"key":key_of("locate")}],some)
+ icon_btn("locate","control:pilot",Rect2(x+27,594,23,23),false,[
+  {"t":tr("定位选中目标"),"key":key_of("locate"),"need":[] if some else [tr("请先选择单位或建筑")]}],some)
  line(x+55,598,0,15)
  x+=60.
  var n:=field_men()
@@ -143,6 +144,7 @@ func mini_ops()->void:
   if n>0 else [tr("暂无士兵")]})
  var bill:Array=state.console.bill
  x=count_btn("mend_all","repair",x+4.,int(bill[0]),EMBER if bill_poor() else INK,bill[0]>0,bill_note())
+ tools_box=window_box(Rect2(58,594,x-58.,23))
  if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north",tr("正北"),Rect2(x+4,594,38,23),false,
   [{"t":tr("镜头复位"),"key":key_of("north")}])
 
@@ -175,3 +177,4 @@ func squad_bar()->void:
   draw_rect(Rect2(x+4,612,box.size.x-8,2.5),Color(0,0,0,.8))
   draw_rect(Rect2(x+4,612,(box.size.x-8)*life,2.5),EMBER if life<.4 else HP[0])
   x=box.end.x+4.
+ if x>328.:groups_box=window_box(Rect2(328,592,x-332.,25))

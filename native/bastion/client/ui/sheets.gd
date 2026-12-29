@@ -35,62 +35,6 @@ func pan_keys()->String:
  var gap:=" " if Words.english else ""
  return gap.join(["camUp","camLeft","camDown","camRight"].map(key_text))
 
-# ---- Interface scale. A group that would be wider than the window shrinks as a whole, so nothing runs into anything.
-var fitted:=1.
-var span:=Vector2(1600,900)
-
-func begin()->void:
- mouse=pointer
- span=get_viewport_rect().size
- zoomed(1.)
- seat(0.,0.)
-
-func zoomed(f:float)->void:
- fitted=f
- wide=span.x/f
- tall=span.y/f
-
-# Zero is the plain window, where the battlefield's own marks are drawn.
-func seat(x:float,y:float)->void:
- if x==0. and y==0.:zoomed(1.)
- place(x,y)
-
-func place(x:float,y:float)->void:
- at=Vector2(x,y).round()
- pointer=mouse/fitted-at
- draw_set_transform(at*fitted,0.,Vector2.ONE*fitted)
-
-func bar_fit()->float:
- return minf(1.,span.x/1600.)
-
-func left_side()->void:
- zoomed(bar_fit())
- place(0.,0.)
-
-func right_side()->void:
- zoomed(bar_fit())
- place(wide-1600.,0.)
-
-func middle()->void:
- zoomed(bar_fit())
- place((wide-1600.)*.5,0.)
-
-func bottom()->void:
- zoomed(bar_fit())
- place((wide-1600.)*.5,tall-900.)
-
-func page()->void:
- zoomed(minf(bar_fit(),span.y/900.) if game.mode=="battle" else 1.)
- place((wide-1600.)*.5,(tall-900.)*.5)
-
-func on_field(p:Vector2)->bool:
- return p.y>40.*bar_fit() and p.y<span.y-277.*bar_fit()
-
-func note(id:String,box:Rect2,help:=[])->void:
- var real:=Rect2((box.position+at)*fitted,box.size*fitted)
- buttons.append([real,id])
- if box.has_point(pointer):tip=[real,help] if not help.is_empty() else []
-
 # ---- Parts of a sheet.
 func ink_plate(box:Rect2)->void:
  shade(box)

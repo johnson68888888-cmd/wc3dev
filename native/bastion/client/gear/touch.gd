@@ -37,6 +37,7 @@ func let_go()->void:
  press_token+=1
  hold_token+=1
  ui.grab=-1
+ ui.grab_item=null
  ui.lifted=false
 
 # Esc closes the topmost thing of the hero's column, one at a time.
@@ -59,9 +60,10 @@ func lift(token:int)->void:
  ui.queue_redraw()
 
 func press_slot(i:int,plain:bool)->void:
- var filled:bool=game.s.items.slots[i]!=null if i<12 else game.s.belt[i-12]!=null
+ var filled:bool=ui.slot_item(i)!=null
  press_token+=1
  ui.grab=i
+ ui.grab_item=ui.slot_item(i)
  ui.grab_from=ui.pointer
  ui.lifted=false
  hold_fired=false
@@ -71,6 +73,9 @@ func press_slot(i:int,plain:bool)->void:
 
 func release_slot(e:InputEventMouseButton)->void:
  var from:int=ui.grab
+ if not ui.unchanged(from,ui.grab_item):
+  let_go()
+  return
  var was:bool=ui.lifted
  var act:Array=ui.drop_target(e.position) if was else []
  let_go()
@@ -87,8 +92,7 @@ func gear_mouse(e:InputEventMouse,id:String)->bool:
   if ui.grab<0:return false
   var free:bool=ui.forge in ["","autoGear"] and not e.shift_pressed and not e.ctrl_pressed
   if not ui.lifted and free and e.position.distance_to(ui.grab_from)>=DRAG_REACH:
-   var i:int=ui.grab
-   if game.s.items.slots[i]!=null if i<12 else game.s.belt[i-12]!=null:lift(press_token)
+   if ui.grab_item!=null:lift(press_token)
   if not ui.lifted and ui.slot_at(e.position)!=ui.grab:hold_token+=1
   ui.queue_redraw()
   return ui.lifted
@@ -115,8 +119,8 @@ func gear_mouse(e:InputEventMouse,id:String)->bool:
    elif id=="salvageQ":ui.salvage_q=(ui.salvage_q+3)%4
    elif ui.forge!="":ui.set_forge("")
    elif slot>=0:
-    var filled:bool=game.s.items.slots[slot]!=null if slot<12 else game.s.belt[slot-12]!=null
-    ui.held=slot if filled and ui.held!=slot else -1
+    ui.held_item=ui.slot_item(slot)
+    ui.held=slot if ui.held_item!=null and ui.held!=slot else -1
    elif ui.held>=0:ui.held=-1
    elif id.begins_with("loot"):gear_event(id)
    else:return false

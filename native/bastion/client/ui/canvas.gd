@@ -56,6 +56,8 @@ var hover:=""
 var tip:=[]
 # Offset of the group being drawn, and the window's size in layout units.
 var at:=Vector2.ZERO
+var fitted:=1.
+
 var wide:=1600.
 var tall:=900.
 
@@ -88,32 +90,63 @@ func face(key:String)->FontFile:
  f.fallbacks=[body]
  return f
 
+func window_box(box:Rect2)->Rect2:
+ return Rect2((box.position+at)*fitted,box.size*fitted)
+
+# ---- Interface scale. A group that would be wider than the window shrinks as a whole, so nothing runs into anything.
+var surface_scale:=1.
+var span:=Vector2(1600,900)
+
 func begin()->void:
  mouse=pointer
- var box:=get_viewport_rect().size
- wide=box.x
- tall=box.y
+ span=get_viewport_rect().size
+ zoomed(1.)
  seat(0.,0.)
 
-# Everything drawn next moves by this much, its mouse targets too.
-func seat(x:float,y:float)->void:
- at=Vector2(x,y).round()
- pointer=mouse-at
- draw_set_transform(at)
+func zoomed(f:float)->void:
+ fitted=f
+ wide=span.x/f
+ tall=span.y/f
 
-func left_side()->void:seat(0.,0.)
-func right_side()->void:seat(wide-1600.,0.)
-func middle()->void:seat((wide-1600.)*.5,0.)
-func bottom()->void:seat((wide-1600.)*.5,tall-900.)
-func page()->void:seat((wide-1600.)*.5,(tall-900.)*.5)
+# Zero is the plain window, where the battlefield's own marks are drawn.
+func seat(x:float,y:float)->void:
+ if x==0. and y==0.:zoomed(surface_scale)
+ place(x,y)
+
+func place(x:float,y:float)->void:
+ at=Vector2(x,y).round()
+ pointer=mouse/fitted-at
+ draw_set_transform(at*fitted,0.,Vector2.ONE*fitted)
+
+func bar_fit()->float:
+ return minf(1.,span.x/1600.)
+
+func left_side()->void:
+ zoomed(bar_fit())
+ place(0.,0.)
+
+func right_side()->void:
+ zoomed(bar_fit())
+ place(wide-1600.,0.)
+
+func middle()->void:
+ zoomed(bar_fit())
+ place((wide-1600.)*.5,0.)
+
+func bottom()->void:
+ zoomed(bar_fit())
+ place((wide-1600.)*.5,tall-900.)
+
+func page()->void:
+ zoomed(minf(bar_fit(),span.y/900.) if game.mode=="battle" else 1.)
+ place((wide-1600.)*.5,(tall-900.)*.5)
+
+func on_field(p:Vector2)->bool:
+ return p.x>=0. and p.x<span.x and p.y>40.*bar_fit() and p.y<span.y-279.*bar_fit()
 
 # Clicks arrive in window units, after the last draw.
 func page_shift()->Vector2:
  return Vector2((wide-1600.)*.5,(tall-900.)*.5).round()
-
-# The battlefield between the top strips and the console.
-func on_field(p:Vector2)->bool:
- return p.y>40. and p.y<tall-277.
 
 func tx(s:String,x:float,y:float,n:=16,col:=INK,font:Font=body,mid:=false)->void:
  if Words.english:n=maxi(n,11)

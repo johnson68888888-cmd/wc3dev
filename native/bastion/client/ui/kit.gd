@@ -1,5 +1,5 @@
 # Draw buttons, sockets, icons and gauges for every screen.
-extends "res://ui/canvas.gd"
+extends "res://ui/pointer.gd"
 # An iron plate. The chosen one is sunk, warm and carries a bar. Hover only lifts the rim.
 func plate(box:Rect2,hot:=false,chosen:=false,enabled:=true)->void:
  if chosen:
@@ -40,15 +40,6 @@ func cap(s:String,x:float,y:float,n:=9)->void:
  draw_rect(Rect2(x,y,w,12.),Color(0,0,0,.8))
  rim(Rect2(x,y,w,12.),Color(GOLD,.42),.8)
  tx(s,x+w*.5,y+6.,n,INK,numbers,true)
-
-func note(id:String,box:Rect2,help:=[])->void:
- buttons.append([Rect2(box.position+at,box.size),id])
- if box.has_point(pointer):tip=[Rect2(box.position+at,box.size),help] if not help.is_empty() else []
-
-func hit(p:Vector2)->String:
- for i in range(buttons.size()-1,-1,-1):
-  if buttons[i][0].has_point(p):return buttons[i][1]
- return ""
 
 func btn(id:String,s:String,box:Rect2,active:=false,help:=[],major:=false,enabled:=true)->void:
  note(id if enabled else "block",box,help)
@@ -158,7 +149,7 @@ func sweep(box:Rect2,rest:float,words:="")->void:
   v/=maxf(absf(v.x),absf(v.y))
   pts.append(c+v*r)
  if pts.size()>2:draw_colored_polygon(pts,Color(0,0,0,.62))
- if words!="":tx(words,c.x,c.y,17,INK,numbers,true)
+ if words!="" and words!="1":tx(words,c.x,c.y,17,INK,numbers,true)
 
 func button_plate(id:String,box:Rect2,on:bool,help:Array,enabled:bool)->bool:
  note(id if enabled else "block",box,help)
