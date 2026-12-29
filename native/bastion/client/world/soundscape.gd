@@ -1,4 +1,4 @@
-# Mix terrain ambience, music and battle sounds from the current view.
+# Mix terrain ambience and battle sounds and judge the mood of the current view.
 extends "res://world/voices.gd"
 
 func follow(state:Dictionary,paused:bool,_rate:float)->void:
@@ -60,9 +60,6 @@ func survey(state:Dictionary)->void:
   "air-fire":mix.fire*(1.-exp(-fire)),"air-horde":mix.horde*minf(1.,threat.x/mix.swarm)}
  for key in want:aim(beds,key,want[key]*on,"Nature")
  mood=judge(state,threat.y,minf(1.,threat.x/mix.swarm))
- # Speech stays on top of the band.
- var band:float=(.17 if mouth.playing else .27)*on
- for key in ["calm","dark","tense","battle"]:aim(score,"music:"+key,band if key==mood else 0.,"Music")
 
 func judge(state:Dictionary,near:float,crowd:float)->String:
  if state.status!=0:return "none"
@@ -92,7 +89,7 @@ func aim(group:Dictionary,key:String,level:float,bus:String)->void:
 
 func fade()->void:
  var part:=get_process_delta_time()/FADE
- for s in beds.values()+score.values():
+ for s in beds.values():
   var goal:float=s.get_meta("level")
   if goal>0. and not s.playing:s.play()
   if s.volume_linear!=goal:s.volume_linear=move_toward(s.volume_linear,goal,part*.5)

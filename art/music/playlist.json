@@ -1,0 +1,10 @@
+{
+  "menu": ["menu"],
+  "calm": ["calm"],
+  "dark": [],
+  "tense": ["tense"],
+  "battle": ["battle"],
+  "calamity": ["calamity"],
+  "victory": ["victory"],
+  "defeat": ["defeat"]
+}

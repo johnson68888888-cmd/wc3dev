@@ -29,7 +29,6 @@ var selected:=0
 var speaker:=""
 var asked:=""
 var beds:={}
-var score:={}
 var mood:="none"
 var tense:=false
 var since:=0.
@@ -56,8 +55,9 @@ func prepare(world)->void:
  var by_id:={}
  for u in book.units:by_id[u.uid]=u
  book.units=host.rules.units.map(func(u):return by_id.get(u.uid))
- for id in ["Units","Nature","Music"]:
+ for id in ["Units","Nature"]:
   preload("res://ui/prefs.gd").ensure_bus(id)
+ preload("res://world/music.gd").install(world.get_parent())
  if AudioServer.get_bus_effect_count(0)==0:AudioServer.add_bus_effect(0,AudioEffectHardLimiter.new())
  for i in SLOTS:
   var s:=AudioStreamPlayer3D.new()
@@ -98,10 +98,11 @@ func stop()->void:
  mouth.stop()
  selection.stop()
  selected=0
- for s in beds.values()+score.values():
+ for s in beds.values():
   s.stop()
   s.volume_linear=0.
  mood="none"
+ sampled=-1000
  tense=false
  since=0.
  step=-1

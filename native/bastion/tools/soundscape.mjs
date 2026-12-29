@@ -1,4 +1,4 @@
-// Unit voices, footsteps, landscape beds and music: the web game's own recordings as plain PCM plus one table of cuts.
+// Bake unit voices, footsteps and landscape beds as PCM with a table of cuts.
 import { execFileSync } from 'node:child_process';
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { SFX_ATLAS } from '../../../games/bastion3d/src/assets/sfx/sfx-atlas.ts';
@@ -73,7 +73,30 @@ take('signals', SFX_SIGNALS, 1, (k) => ['cue-wake', 'cue-soul', 'cue-learn', 'cu
 take('bodies', SFX_BODIES, 1, (k) => used.has(k) || named(k));
 take('voices', SFX_VOICES_EN, 1, () => true);
 take('beds', SFX_LANDSCAPE, 2, () => true);
-take('score', SFX_ATLAS, 2, (k) => /^(music|step):/.test(k));
+take('score', SFX_ATLAS, 2, (k) => k.startsWith('step:'));
+// The shared atlas also holds the retired music. Keep only the footfalls and rebase their sample offsets.
+function footsteps(input, shape, channels) {
+  const bytes = channels * 2;
+  const pcm = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', input, ...shape, 'pipe:1'], {
+    windowsHide: true,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  const parts = [];
+  let offset = 0;
+  for (const clip of Object.values(clips)) {
+    if (clip.file !== 'score') continue;
+    clip.cuts = clip.cuts.map(([start, length]) => {
+      const first = Math.round(start * RATE);
+      const frames = Math.round(length * RATE);
+      if ((first + frames) * bytes > pcm.length) throw Error('Footstep exceeds atlas');
+      parts.push(pcm.subarray(first * bytes, (first + frames) * bytes));
+      const cut = [offset / RATE, frames / RATE];
+      offset += frames;
+      return cut;
+    });
+  }
+  return Buffer.concat(parts);
+}
 // The web combat bank has a different, five-second cast-rewind for a public announcement.
 for (const key of ['cast-rewind-rise', 'cast-rewind']) {
   const pcm = read(`native/bastion/data/bake/${key}.pcm`);
@@ -93,6 +116,10 @@ for (const [file, source] of Object.entries({
   const channels = Object.values(clips).find((c) => c.file === file).channels;
   const input = `games/bastion3d/src/assets/sfx/sfx-${source}.mp3`;
   const shape = ['-ac', String(channels), '-ar', String(RATE), '-f', 's16le'];
+  if (file === 'score') {
+    write(`${dst}score.pcm`, footsteps(input, shape, channels));
+    continue;
+  }
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', input, ...shape, `${dst}${file}.pcm`], {
     windowsHide: true,
   });

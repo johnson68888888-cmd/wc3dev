@@ -195,7 +195,7 @@ func load_catalog()->bool:
 
 # The first hero and siege layers otherwise decode these large PNGs together inside prepare().
 const FIRST_PAINT=["frost-wyrm","ravenWing","ravenWing-normal","iceSpire","schist","basalt","wild-pebble",
- "lootChest","graveSod","boneSlug","ramSpike","thornSpire","pine"]
+ "lootChest","graveSod","boneSlug","ramSpike","thornSpire","pine","oak"]
 const Paint=preload("res://frame_assets.gd")
 
 func prepare_pictures(view)->void:

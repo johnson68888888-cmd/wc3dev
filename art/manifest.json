@@ -1323,6 +1323,38 @@
       "attachment": false
     },
     {
+      "name": "oak",
+      "reference": "reference.jpeg",
+      "task": "01a2c11f-47e7-74b4-bd48-d9d5fa276763",
+      "raw": {
+        "file": "oak.glb",
+        "bytes": 43837580,
+        "triangles": 4759254,
+        "path": "tripo/01a2c11f-47e7-74b4-bd48-d9d5fa276763/oak.glb"
+      },
+      "seconds": 643.341,
+      "game": null,
+      "settings": "B8",
+      "dir": "art/terrain/oak",
+      "maps": ["baseColor.jpg", "metallicRoughness.jpg", "normal.png"],
+      "clips": [],
+      "joints": [],
+      "format": [],
+      "triangles": 180708,
+      "bytes": 18585332,
+      "gameBytes": 0,
+      "lodBytes": 0,
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/trees.mjs",
+        "meshes": ["oak0.meshbin", "oak1.meshbin", "oak2.meshbin"],
+        "triangles": [1146, 690, 258],
+        "bytes": [52696, 34040, 15928],
+        "texture": "oak.png",
+        "textureBytes": 1307550
+      }
+    },
+    {
       "name": "frost-knight",
       "reference": "reference.png",
       "task": "缺",
@@ -8685,6 +8717,58 @@
         "gameBytes": 785620,
         "size": 1024,
         "alpha": true
+      }
+    ]
+  },
+  "ground": [
+    {
+      "name": "dirt",
+      "settings": "GPT Image 2.5",
+      "size": 1024,
+      "date": "2026-12-29",
+      "task": null,
+      "reference": "reference.png",
+      "dir": "art/ground/dirt",
+      "bytes": 1456736,
+      "tool": "native/bastion/tools/soil.mjs",
+      "game": "soil-fine-alb.mips, soil-fine-nrm.mips (layer 0, native client)",
+      "prompt": "Bare trodden earth: calm smooth packed soil in warm brown with soft broad patches slightly lighter and darker, shallow gentle dents, a few short bold cracks, and sparse embedded pebbles of clearly different sizes and angular uneven shapes, loosely scattered in small groups with large empty areas between them. Low contrast, broad confident brush shapes, very low noise, no gravel carpet, no grain, no round dots, no straw, no plants, no footprints."
+    }
+  ],
+  "music": {
+    "source": "Sound",
+    "date": "2026-12-29",
+    "format": "Ogg Vorbis stereo 44100 Hz q5",
+    "playlist": "art/music/playlist.json",
+    "player": "native/bastion/client/world/music.gd",
+    "tracks": [
+      {
+        "path": "art/music/menu.ogg",
+        "bytes": 2543329
+      },
+      {
+        "path": "art/music/calm.ogg",
+        "bytes": 2855283
+      },
+      {
+        "path": "art/music/tense.ogg",
+        "bytes": 2714101
+      },
+      {
+        "path": "art/music/battle.ogg",
+        "bytes": 3155155
+      },
+      {
+        "path": "art/music/calamity.ogg",
+        "bytes": 2685162
+      },
+      {
+        "path": "art/music/victory.ogg",
+        "bytes": 429234
+      },
+      {
+        "path": "art/music/defeat.ogg",
+        "bytes": 302686
       }
     ]
   }

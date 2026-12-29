@@ -6,6 +6,11 @@ import { join } from 'node:path';
 
 export function catalog(root) {
   const json = (name) => JSON.parse(read(join(root, `${name}.json`)));
+  const music = json('music/playlist');
+  for (const key of Object.values(music).flat()) {
+    const file = join(root, 'music', `${key}.ogg`);
+    assert.equal(read(file).toString('ascii', 0, 4), 'OggS', file);
+  }
   const rows = (name) =>
     read(join(root, 'core', `${name}.jsonl`), 'utf8')
       .trim()

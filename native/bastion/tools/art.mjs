@@ -129,6 +129,7 @@ for (const [i, part] of pine.parts.entries()) {
   if (i === 1) emit('fir2', part, rough(part, 240), 0);
 }
 texture('terrain/fir/BaseColor-0.webp', 'pine', 1024);
+await (await import('./trees.mjs')).trees();
 for (const key of ['fern', 'sedge', 'meadow', 'pebble', 'granite', 'scree']) {
   const model = await getModel(`ground/${key}`);
   emit(`wild-${key}`, model.parts[0], null, 0);

@@ -31,6 +31,7 @@ node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/duel
 ```
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
+ground.mjs paints the bare earth from `art/ground/dirt` through soil.mjs. Run soil.mjs alone to refresh only that layer.
 Close-up meshes are reduced from the full model and never across a texture seam (`fine` in baker.mjs).
 Animation textures hold one half-float texel per vertex and pose, with the normal folded into the fourth channel. Run
 art.mjs after changing that format. The loot chest is repainted from its original by tools/chest.mjs.
@@ -75,6 +76,11 @@ assets/name.png by source:name. The example adds an archer to the barracks and c
 broken source is skipped. Append modcheck to the QA command on a copy of the client with the example installed.
 Godot uses user://campaign.v9 and leaves earlier saves intact.
 The camera, selection and squads are local to each client.
+
+List Vorbis basenames by mood in `art/music/playlist.json`. An empty list leaves the ambience alone.
+Run `node native/bastion/tools/soundscape.mjs` to rebuild the effects banks, then stage the project.
+Use `godot_console.exe --headless --path native/bastion/out --script res://qa/music.gd` to check playback.
+
 Session::recording writes the starting setup and accepted human orders. Session::replay checks the catalog before play.
 The simulation consumes seat commands at the next 20 Hz input boundary, including while the clock is paused.
 AI orders are regenerated on replay. The client consumes typed events in order even when it skips older transforms.
@@ -86,6 +92,10 @@ Shift queues up to eight orders. Ctrl+1 through 9 binds groups. Tap twice to cen
 Use + and - for speed. Unbound 1, 2, 3 and 5 still change speed. WASD pans with no troops selected.
 Append `orders` for camera, groups, queues, path replay and four turns at one simulation step per frame.
 See [UI checks and frame comparisons](tools/frames.md) for `ui` tours and the real-time 4K Ultra benchmark.
+
+Run `node native/bastion/tools/trees.mjs` for just the broadleaf trees, also baked by art.mjs. Each row in
+`kinds` selects a terrain folder with a source GLB, base colour, reference and crown.json tracing forks and leaf sprays.
+`forest` in surface.gd decides which groves they fill.
 
 ## Horde commanders
 
