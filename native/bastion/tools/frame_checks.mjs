@@ -199,6 +199,16 @@ test('only known leaks after all passes are shutdown warnings', () => {
   assert.ok(logProblems('').length > 0);
 });
 
+test('shader and texture errors after a first tour invalidate the result', () => {
+  const lines = [
+    'ERROR: Texture (binding: 1, index 0) is not a valid texture',
+    'ERROR: Parameter "us" is null.',
+    'SHADER ERROR: Unknown identifier',
+  ];
+  const end = 'FRAMES failures=0 samples=1 device=test';
+  assert.deepEqual(logProblems([end, ...lines].join('\n'), assert.fail, true), lines);
+});
+
 test('wait for a busy lock, preserve foreign owners and clean up on errors', async (t) => {
   const previous = process.env.GPU_BENCH_LOCK;
   const root = path.resolve('shots');

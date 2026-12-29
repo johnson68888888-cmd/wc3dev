@@ -193,7 +193,7 @@ export function logProblems(log, warn = console.warn, first = false) {
   let finished = false;
   for (const line of log.split(/\r?\n/)) {
     if (line.startsWith('FRAMES failures=0 samples=' + expected + ' ')) finished = true;
-    if (!/^(SCRIPT ERROR|FAIL |ERROR:)/.test(line)) continue;
+    if (!/^(SCRIPT ERROR|SHADER ERROR|FAIL |ERROR:)/.test(line)) continue;
     const shutdown = /^ERROR: \d+ (RID allocations .* were leaked|resources still in use) at exit/.test(line);
     if (finished && shutdown) warn('Godot shutdown', line);
     else problems.push(line);

@@ -13,6 +13,7 @@ var binding:Texture2D
 var strip:RID
 var strip_rows:=0
 var wearers:Array[ShaderMaterial]=[]
+var reflections:Array[MeshInstance3D]=[]
 var bands:Array[PackedByteArray]=[]
 var cursor:=0
 var line:=0
@@ -54,8 +55,12 @@ func apply(ink:ShaderMaterial)->void:
 func publish(live:bool)->void:
  if ready==live:return
  ready=live
- if sheet.sampler:sheet.sampler.texture_rd_rid=sheet.target if live else sheet.preview
+ if live and sheet.target.is_valid():RenderingServer.call_on_render_thread(sheet.bind_target)
  for ink in wearers:ink.set_shader_parameter("rows",rows if live else 0)
+ # Court slots can change costumes without changing visibility.
+ for node in reflections:
+  var ink:ShaderMaterial=node.material_override
+  if ink and ink.get_shader_parameter("poses")==binding:ink.set_shader_parameter("rows",rows if live else 0)
 
 func send(headless:bool)->void:
  busy=true
@@ -102,7 +107,10 @@ func drop_strip()->void:
 
 func retire()->void:
  publish(false)
- if strip.is_valid():RenderingServer.call_on_render_thread(drop_strip)
- sheet.discard()
+ if sheet.target.is_valid():RenderingServer.call_on_render_thread(release.bind(false))
  cursor=0
  line=0
+
+func release(shutdown:bool)->void:
+ drop_strip()
+ sheet.retire(shutdown)

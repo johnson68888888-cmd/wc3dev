@@ -62,6 +62,9 @@ function printFirst(data, rows, file) {
   console.log('3840x2160 Ultra first appearances on', data.device, 'frames over 20 ms', rows.length);
   const tour = data.runs[0];
   console.log('Prepare ms', tour.prepareUs / 1000, 'peak video MiB', tour.peakVideoBytes / 1048576);
+  const stages = Object.entries(tour.stages ?? {}).map(([k, us]) => [k, us / 1000]);
+  console.log('Loading stages in ms', Object.fromEntries(stages));
+  console.log('Longest stand-ins', tour.standins, 'evictions', tour.evicted);
   const play = rows.filter((r) => !/^(fixture|load):/.test(r.event));
   console.log('Over 20 ms outside loading and fixtures', play.length, 'max stream MiB', tour.peakStreamBytes / 1048576);
   for (const [name, group] of Object.entries(Object.groupBy(play, (r) => r.event.split(':')[0]))) {

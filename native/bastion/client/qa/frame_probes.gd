@@ -21,6 +21,24 @@ func colonies()->void:
  check(shown==catalog.size()+props.size(),"presented %d colony and prop models"%shown)
  trace.props=shown
 
+func batch_coverage()->void:
+ var shades:=0
+ for k in w.roster.size():
+  if k in Ids.lords or k in Ids.woken:continue
+  for level in w.roster[k]:
+   for id in level:
+    if not w.meshes[id.get_slice("|",1)].poses:continue
+    var node:MultiMeshInstance3D=w.prepared.get(id)
+    if not node or not node.multimesh.mesh or not node.material_override.get_shader_parameter("paint"):
+     check(false,"unprepared batch "+id)
+     continue
+    if (w.opening_army.has(k) or w.first_wave.has(k)) and not node.material_override.get_shader_parameter("rows"):
+     check(false,"opening animation "+id)
+    if id.ends_with("|shade"):
+     shades+=1
+     if node.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:check(false,id)
+ check(shades>0,"prepared %d shadow batches"%shades)
+
 func gear(buf:PackedFloat32Array)->void:
  var key:="R23"
  event="unit:"+key
@@ -126,6 +144,40 @@ func ready_group(group:Array)->void:
  if w.assets.request(group):
   await wait_for(func():return not w.assets.request(group),"full detail "+event)
  await frames(2)
+
+# Reuse the actual world across two starts. A warm compact pack may never need a natural eviction.
+func return_match()->void:
+ event="fixture:retire"
+ game.menu()
+ await frames(2)
+ var assets=w.assets
+ check(not w.is_processing(),"paused stream at menu")
+ for job in assets.cached:
+  if job.active!=0:check(false,"visible after menu "+job.key)
+ var index:int=assets.victim()
+ if index<0:
+  check(false,"cached animation to evict")
+  return
+ var old=assets.cached[index]
+ if not await wait_for(func():
+  assets.begin_frame()
+  return assets.evict(w),"evict inactive animation"):return
+ await frames(2)
+ check(not old.done and not old.motion.ready and not old.motion.sheet.target.is_valid(),"released "+old.key)
+ event="load:second"
+ game.controls.action("new")
+ await frames()
+ game.controls.action("plot0")
+ await frames()
+ game.controls.action("found")
+ if not await battle():return
+ check(game.world==w and game.s.step==0,"second match reuses view")
+ event="fixture:reload"
+ var group:Array=assets.groups[old.rigs[0]]
+ await ready_group(group)
+ check(old.done and old.motion.ready and not assets.failures,"reloaded "+old.key)
+ trace.evicted=assets.evicted
+ await frames(3)
 
 const PIPELINES=[
  RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS,

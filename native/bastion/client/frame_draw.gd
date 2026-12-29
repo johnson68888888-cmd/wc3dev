@@ -4,13 +4,14 @@ extends SubViewport
 const Batches=preload("res://world/batches.gd")
 const Structure=preload("res://colony/structure.gd")
 var seen:={}
-var count:=0
+const PER_DRAW=24
+var samples:Array[GeometryInstance3D]=[]
 
 func prime(view)->int:
  size=Vector2i(64,64)
  own_world_3d=true
  msaa_3d=view.get_viewport().msaa_3d
- render_target_update_mode=SubViewport.UPDATE_ONCE
+ render_target_update_mode=SubViewport.UPDATE_DISABLED
  view.add_child(self)
  var eye:=Camera3D.new()
  eye.position=Vector3(0.,2.,8.)
@@ -31,9 +32,24 @@ func prime(view)->int:
   sample.cast_shadow=item.cast_shadow
   submit(sample,ink)
  buildings(view)
- if DisplayServer.get_name()=="headless":queue_free()
- else:RenderingServer.frame_post_draw.connect(queue_free,CONNECT_ONE_SHOT)
- return count
+ var figure:=MeshInstance3D.new()
+ figure.mesh=view.forge.great.lions[0].mesh
+ var court=view.forge.great
+ submit(figure,court.posed(court.FIGURE,court.lions[0].material_override))
+ await draw_batches(view.get_parent().mode=="loading")
+ queue_free()
+ return samples.size()
+
+# Separate first draws so the driver does not need every new pipeline in the same frame.
+func draw_batches(loading:bool)->void:
+ var limit:=PER_DRAW if loading else samples.size()
+ var boundary:=get_tree().process_frame if DisplayServer.get_name()=="headless" else RenderingServer.frame_post_draw
+ for first in range(0,samples.size(),limit):
+  var end:=mini(first+limit,samples.size())
+  for i in range(first,end):samples[i].show()
+  render_target_update_mode=SubViewport.UPDATE_ONCE
+  await boundary
+  for i in range(first,end):samples[i].hide()
 
 # A different vertex layout, instance stream or shadow pass can need a separate pipeline.
 func needed(item:GeometryInstance3D,ink:Material)->bool:
@@ -56,8 +72,9 @@ func needed(item:GeometryInstance3D,ink:Material)->bool:
 func submit(sample:GeometryInstance3D,ink:Material)->void:
  sample.material_override=ink
  sample.custom_aabb=AABB(Vector3.ONE*-4.,Vector3.ONE*8.)
+ sample.hide()
  add_child(sample)
- count+=1
+ samples.append(sample)
 
 func buildings(view)->void:
  var forms=view.works.forms
@@ -71,14 +88,22 @@ func buildings(view)->void:
   var skins:=[forms.skin(row,"",false),forms.skin(row,"",true)]
   if not tower:
    skins.append(forms.broken(row,""))
-   skins.append(view.signs.overlay)
    for shader in [Structure.SURFACE,preload("res://colony/good.gdshader")]:
     var body:=MeshInstance3D.new()
     body.mesh=mesh
     var ink:=ShaderMaterial.new()
     ink.shader=shader
     submit(body,ink)
-  for skin in skins:submit(instanced(mesh,false,true),skin)
+  for skin in skins:
+   var body:=MeshInstance3D.new()
+   body.mesh=mesh
+   submit(body,skin)
+   submit(instanced(mesh,false,true),skin)
+  for ink in [view.signs.overlay,skins[0]]:
+   var ghost:=instanced(mesh,false,true)
+   ghost.cast_shadow=view.signs.ghosts.cast_shadow
+   if ink!=view.signs.overlay:ghost.material_overlay=view.signs.overlay
+   submit(ghost,ink)
   if kinds.size()==2:break
 
 func preview(item:GeometryInstance3D)->GeometryInstance3D:

@@ -3,12 +3,12 @@ extends RefCounted
 
 const Upload=preload("res://war/frame_upload.gd")
 const Sheet=preload("res://war/frame_texture.gd")
+const FrameMesh=preload("res://war/frame_mesh.gd")
+const Outline=preload("res://war/frame_outline.gd")
 const Geometry=preload("res://geometry.gd")
 const Structure=preload("res://colony/structure.gd")
 const Ids=preload("res://identity.gd")
-const Court=preload("res://deeds/court.gd")
-const Horde=preload("res://deeds/horde.gd")
-const READERS=preload("res://world/roster.gd").READERS
+const READERS=preload("res://ui/pictures.gd").READERS
 
 class Job:
  var key:String
@@ -34,7 +34,10 @@ class Job:
    image=Image.create_from_data(motion.width,motion.rows,false,Image.FORMAT_RGBAH,data)
    return
   if not FileAccess.file_exists(path+".bc7"):
-   image=Geometry.unpack(path)
+   var picture:=preload("res://ui/pictures.gd").Picture.new()
+   picture.source=path+".png"
+   picture.decode()
+   image=picture.image
    done=true
    return
   var f:=FileAccess.open(path+".bc7",FileAccess.READ)
@@ -60,9 +63,14 @@ var paints:={}
 var motions:={}
 var skins:={}
 var groups:Array[Array]=[]
+var guards:={}
 var sites:={}
 var structures:Array[Dictionary]=[]
+var geometry:Array[FrameMesh]=[]
 var previews:=-1
+var outlines:Array[Outline]=[]
+var distant:Array[FrameMesh]=[]
+var later:={}
 var headless:=false
 
 func paint(view,group:Array,key:String)->void:
@@ -97,12 +105,6 @@ func part(view,group:Array,key:String,boss:bool)->void:
  group.append(motions[key])
 
 func actors(view)->void:
- # Secondary effects copy shader parameters once. Keep their private pose readers resident.
- for key in Court.FORMS+Horde.TWICE.values():
-  if view.meshes.has(key):
-   view.load_pose(key)
-   view.picture(view.base_of(key))
-   view.mesh_for(key)
  for k in view.roster.size():
   var group:=[]
   groups.append(group)
@@ -134,6 +136,7 @@ func buildings(view)->void:
   var jobs_for_site:=[]
   for row in forms.table[key]:
    structures.append(row)
+   if key!="catapultArm" and key!="cc":later[row.mesh]=true
    jobs_for_site.append_array(layers(view,row.paint,forms.layers_of(row)))
   sites[key]=unique(jobs_for_site)
  for d in view.rules.buildings:
@@ -143,7 +146,9 @@ func buildings(view)->void:
  for id in Structure.table:
   var key:String="colony-"+id
   sites[id]=layers(view,key,[key,key+"-n",key+"-orm"])
-  structures.append_array(Structure.table[id].parts)
+  for row in Structure.table[id].parts:
+   structures.append(row)
+   later[row.mesh]=true
  var goods:Dictionary=Structure.goods
  for parts in goods.meshes.values():
   for piece in parts:
@@ -163,33 +168,75 @@ func begin(view)->void:
   for job:Job in groups[k]:
    if job.motion:job.rigs.append(k)
  buildings(view)
- previews=WorkerThreadPool.add_group_task(preview,jobs.size(),READERS)
+ var seen:={}
+ for row in structures:
+  if seen.has(row.mesh) or view.works.forms.shapes.has(row.mesh):continue
+  var data:=FrameMesh.new(view.folder,row.mesh,row,true)
+  data.defer_far=later.has(row.mesh)
+  seen[row.mesh]=data
+  geometry.append(data)
+ for b in view.rules.buildings:
+  if b.model.begins_with("spire-") or b.model.begins_with("mech-"):
+   outlines.append(Outline.new(b.model,view.works.forms,seen))
+ later.clear()
+ structures.clear()
+ for key in motions:
+  if not view.pieces.has(key):
+   geometry.append(FrameMesh.new(view.folder,key,view.meshes[key],false,view.tracks.has(key)))
+ previews=WorkerThreadPool.add_group_task(preview,jobs.size()+geometry.size(),READERS)
 
 func preview(i:int)->void:
- jobs[i].preview()
+ if i<jobs.size():jobs[i].preview()
+ else:geometry[i-jobs.size()].read()
 
 func install(view)->void:
+ while not WorkerThreadPool.is_group_task_completed(previews):await view.get_tree().process_frame
  WorkerThreadPool.wait_for_group_task_completion(previews)
- previews=-1
- view.worker_reads+=jobs.size()
+ if not outlines.is_empty():previews=WorkerThreadPool.add_group_task(assemble,outlines.size(),READERS)
+ else:previews=-1
+ view.worker_reads+=jobs.size()+geometry.size()
  for job in jobs:
   if job.motion:
-   job.motion.binding=job.motion.sheet.setup(job.image,headless)
+   job.motion.binding=job.motion.sheet.setup(job.image,true)
    for ink in job.motion.wearers:job.motion.apply(ink)
    view.texture_bytes+=job.image.get_data_size()
   elif view.surfaces.has(job.key):job.done=true
   elif job.done:view.store_image(job.key,job.image)
   else:
    job.sheet=Sheet.new()
-   view.surfaces[job.key]=job.sheet.setup(job.image,headless)
+   view.surfaces[job.key]=job.sheet.setup(job.image,false)
    view.texture_bytes+=job.image.get_data_size()
   job.image=null
   await view.breathe()
 
+func assemble(i:int)->void:
+ outlines[i].assemble()
+
+func shapes(view)->void:
+ if previews>=0:
+  while not WorkerThreadPool.is_group_task_completed(previews):await view.get_tree().process_frame
+  WorkerThreadPool.wait_for_group_task_completion(previews)
+  previews=-1
+ for data in geometry:
+  data.publish(view)
+  await view.breathe()
+ geometry.clear()
+ for outline in outlines:
+  outline.publish(view.works.forms)
+  await view.breathe()
+ outlines.clear()
+ view.works.forms.emptied("catapultArm")
+
 func prefer(group:Array,rank:int)->void:
  for job:Job in group:job.rank=mini(job.rank,rank)
 
+func guard(uid:String)->void:
+ var k:int=Ids.troops[uid]
+ guards[k]=true
+ prefer(groups[k],1)
+
 func prioritize(view,map:int,waves:bool)->void:
+ guards.clear()
  for job in jobs:job.rank=6
  var rules:Dictionary=view.rules
  if map>=0 and map<rules.maps.size():
@@ -197,10 +244,10 @@ func prioritize(view,map:int,waves:bool)->void:
    for k in rules.buildings[Ids.site("mercenaryCamp")].train:
     if rules.units[k].get("origin","")==site.get("skin",""):prefer(groups[k],2)
   for camp in rules.maps[map].layer.camps:
-   for uid in camp.members:prefer(groups[Ids.troops[uid]],1)
+   for uid in camp.members:guard(uid)
    if camp.members.is_empty():
-    prefer(groups[Ids.troops[rules.frontier.chiefs[camp.tier]]],1)
-    for uid in rules.frontier.camps.tiers[camp.tier].guards:prefer(groups[Ids.troops[uid]],1)
+    guard(rules.frontier.chiefs[camp.tier])
+    for uid in rules.frontier.camps.tiers[camp.tier].guards:guard(uid)
   for key in preload("res://frontier/dens.gd").KINDS:prefer(sites[key],1)
  if waves:
   for k in view.get_parent().hud.horde_kinds():prefer(groups[k],1)

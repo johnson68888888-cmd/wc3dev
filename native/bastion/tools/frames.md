@@ -24,7 +24,10 @@ Run `node native/bastion/tools/frames.mjs first` on the bench card with the matc
 Use `first --compact` to read the compact assets under `out/compact` in the same client.
 Use `first shots/godot-native/BastionGodot` to run an assembled project containing its own engine and QA scripts.
 Repeat on the new build with the same adapter, power profile and shader cache conditions.
-A fresh process exercises one campaign, including real orders for the wave and quick save.
+A fresh process exercises a campaign, including real orders for the wave and quick save.
+It returns to the menu, evicts an animation and checks its return in a second match.
+The first run records loading stages in microseconds and the longest wait for motion among each group of units.
+Opening troops and the first wave must animate immediately. Camp guards are presented one kind at a time.
 The paused view presents casts, bosses, units, building previews, props, audio and a burst of death marks.
 The tour leaves the seven-scene baseline alone. The process timeout is 75 seconds after acquiring the GPU lock.
 
@@ -36,7 +39,8 @@ Script time spans scene processing plus timed tour actions. Refresh includes sna
 refreshes, so it can be zero on paused frames. Canvas, mesh, surface, draw and specialization are per-frame deltas.
 File counts cover model and texture loaders, with worker reads charged on collection. They exclude audio, saves
 and OS activity. Upload MB counts texture payloads submitted by these loaders, excluding driver overhead.
-Stream bytes count the share scheduled for progressive detail, capped at 6 MiB per frame even in headless mode.
+Stream bytes include progressive textures, eviction previews and the source size of distant meshes.
+The cap is 6 MiB per frame even in headless mode.
 The tour waits for full detail after the first appearance. Check both the first frame and the following frames.
 Headless QA uses process boundaries for CPU diagnostics and cannot produce a GPU verdict.
 

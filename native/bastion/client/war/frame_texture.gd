@@ -1,28 +1,31 @@
-# Keep one sampler binding across detail changes. The device owns the large image only while it is resident.
+# Keep one sampler RID for every material that uses this image, including portraits and colony props.
 extends RefCounted
 
-var small:ImageTexture
-var sampler:Texture2DRD
+var sampler:ImageTexture
 var format:=RDTextureFormat.new()
 var view:=RDTextureView.new()
 var target:RID
-var preview:RID
+var preview:Image
 var busy:=false
 var failed:=false
+var bound:=false
 
-func setup(image:Image,headless:bool)->Texture2D:
- small=ImageTexture.create_from_image(image)
- if headless:return small
- sampler=Texture2DRD.new()
- RenderingServer.call_on_render_thread(bind_preview)
+func setup(image:Image,evictable:bool)->Texture2D:
+ sampler=ImageTexture.create_from_image(image)
+ if evictable:preview=image
  return sampler
 
-func bind_preview()->void:
- preview=RenderingServer.texture_get_rd_texture(small.get_rid())
- sampler.texture_rd_rid=preview
+# The server owns the shared view. No Texture2DRD borrows a RID from a shorter-lived ImageTexture.
+func bind_target()->void:
+ if bound:return
+ var shared:=RenderingServer.texture_rd_create(target)
+ if not shared.is_valid():
+  failed=true
+  return
+ RenderingServer.texture_replace(sampler.get_rid(),shared)
+ bound=true
 
-# Creating a texture with initial data goes through Godot's transfer worker and can wait on its fence.
-# An empty texture followed by texture_update instead uses the frame's bounded staging area.
+# Creating a texture with initial data can wait on a transfer fence. Updates use frame staging.
 func update(image:Image)->void:
  busy=true
  RenderingServer.call_on_render_thread(write.bind(image))
@@ -38,13 +41,15 @@ func write(image:Image)->void:
  format.usage_bits=RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT|RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
  target=rd.texture_create(format,view)
  failed=not target.is_valid() or rd.texture_update(target,0,image.get_data())!=OK
- if not failed:sampler.texture_rd_rid=target
+ if not failed:bind_target()
  busy=false
 
-func discard()->void:
- if target.is_valid():RenderingServer.call_on_render_thread(retire)
-
-func retire()->void:
- if sampler.texture_rd_rid==target:sampler.texture_rd_rid=preview
+# Replacing the backing releases both linear and sRGB views before their parent goes away.
+func retire(shutdown:bool)->void:
+ if not target.is_valid():return
+ if bound:
+  var next:=RenderingServer.texture_2d_placeholder_create() if shutdown else RenderingServer.texture_2d_create(preview)
+  RenderingServer.texture_replace(sampler.get_rid(),next)
+  bound=false
  RenderingServer.get_rendering_device().free_rid(target)
  target=RID()
