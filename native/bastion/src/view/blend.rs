@@ -1,10 +1,9 @@
 //! Blend clip transitions, stride and facing in the existing actor transform rows.
+use crate::model::{Body, P, Rules};
 use std::{
     collections::BTreeMap,
     f32::consts::{PI, TAU},
 };
-/// Up to this many bodies everybody is followed.
-const CROWD: usize = 4000;
 /// Steps without a stride after which a walker stands.
 const STILL: u32 = 4;
 /// Small enough to leave the matrix as good as untouched.
@@ -13,6 +12,8 @@ const UNIT: f32 = 1e-7;
 const LANDS: u32 = 8;
 #[derive(Clone, Copy)]
 struct Last {
+    pos: P,
+    origin: P,
     seen: u32,
     pose: f32,
     from: f32,
@@ -27,7 +28,19 @@ struct Last {
 }
 impl Last {
     fn new(step: u32, yaw: f32) -> Self {
-        Self { seen: step, pose: -1., from: 0., since: 0, long: 0, yaw, old: yaw, walks: false, doubt: 0 }
+        Self {
+            pos: P::default(),
+            origin: P::default(),
+            seen: step,
+            pose: -1.,
+            from: 0.,
+            since: 0,
+            long: 0,
+            yaw,
+            old: yaw,
+            walks: false,
+            doubt: 0,
+        }
     }
 }
 /// The bodies come in nearly the same order in every step, so the row of the next one lies just behind the last one's.
@@ -39,7 +52,6 @@ pub struct Blend {
     /// The row used last.
     at: usize,
     step: u32,
-    everybody: bool,
 }
 /// How many rows of the dead are skipped before the map is asked.
 const SKIP: usize = 4;
@@ -52,7 +64,6 @@ fn clip(pose: f32, hero: bool) -> u32 {
 }
 impl Blend {
     pub fn begin(&mut self, bodies: usize, step: u32) {
-        self.everybody = bodies <= CROWD;
         // Another match, or one that was wound back.
         if self.step > step {
             self.rows.clear();
@@ -88,6 +99,39 @@ impl Blend {
         }
         l
     }
+    /// Pressure and wounds can move a body before march sets its origin. Never draw a path through a portal.
+    pub fn origin(&mut self, u: &Body, step: u32, stride: f32) -> P {
+        let l = self.last(u.id, u.yaw, step);
+        if l.pose >= 0. && l.seen == step && l.pos == u.pos {
+            return l.origin;
+        }
+        let adjacent = l.pose >= 0. && l.seen + 1 == step;
+        // Crowd pressure is capped at nine centimetres per axis.
+        let near = adjacent && l.pos != u.prev && l.pos.dist2(u.pos) <= crate::math::square(stride + 0.13);
+        l.origin = if near {
+            l.pos
+        } else if !u.alive() || (u.condition.casting > step && l.pose >= 0. && l.pos == u.pos) {
+            u.pos
+        } else {
+            u.prev
+        };
+        l.pos = u.pos;
+        l.origin
+    }
+    /// A target fell during windup. Finish raising the weapon, stopping short of contact.
+    pub fn raised(&mut self, r: &Rules, u: &Body, step: u32) -> Option<(f32, f32)> {
+        if u.aim.mark != 0 || u.aim.until != u.cool || u.cool <= step || u.cool - step > STILL {
+            return None;
+        }
+        if u.goal.is_some() || u.stun > step || u.swing == 0 || u.swing >= step {
+            return None;
+        }
+        let l = self.last(u.id, u.yaw, step);
+        let contact = 20. + 19. * crate::strike::contact(r, u.k);
+        let pace = 19. / (u.cool - u.swing) as f32;
+        let frame = contact - (u.cool - step) as f32 * pace;
+        (frame >= 20. && (20. ..contact).contains(&l.pose)).then_some((frame, pace))
+    }
     /// Whether a body strides that came `moved` metres in this step.
     pub fn strides(&mut self, id: u32, yaw: f32, moved: f32, step: u32) -> bool {
         let l = self.last(id, yaw, step);
@@ -113,15 +157,14 @@ impl Blend {
     }
     pub fn note(&mut self, id: u32, hero: bool, pose: f32, step: u32, lands: bool) -> f32 {
         let mark = if lands { LANDS } else { 0 };
-        let everybody = self.everybody;
         let l = self.row(id, Last::new(step, 0.));
-        if l.pose < 0. || !hero && !everybody {
+        if l.pose < 0. {
             (l.pose, l.seen, l.long) = (pose, step, 0);
             return mark as f32 * UNIT;
         }
         let (was, now) = (clip(l.pose, hero), clip(pose, hero));
         // The end of a swing is not quite its beginning.
-        let again = was == 1 && now == 1 && pose < l.pose - 9.;
+        let again = was == 1 && now == 1 && pose < l.pose - 0.25;
         if step > l.seen && (was != now || again) {
             // Caught in the middle of a change it goes on from the pose that shows most.
             let halfway = l.long > 0 && (step - l.since) * 2 < l.long;

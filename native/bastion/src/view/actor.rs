@@ -18,12 +18,13 @@ struct Instance {
     note: f32,
     base: f32,
     perch: f32,
+    origin: P,
+    grade: f32,
 }
 impl View {
     pub(super) fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
         let pos = u.pos;
         let visible = g.s.player_visible(u);
-
         let pick = u.alive() && perch == 0.;
         if !visible && !pick {
             return;
@@ -48,15 +49,17 @@ impl View {
         if u.hero() {
             sc *= g.avatar_scale(r, u.seat);
         }
-        let pose = self.pose(g, r, u);
-        let Pose { yaw, nimble, mut lands, blows, pose: frame, .. } = pose;
         let tick = g.s.step;
+        let origin = self.blend.origin(u, tick, d.speed * DT);
+        let grade = if pos == origin { 0. } else { g.height(origin) - ground };
+        let pose = self.pose(g, r, u, origin);
+        let Pose { yaw, nimble, mut lands, blows, pose: frame, .. } = pose;
         let (yaw, turned) = self.blend.turn(u.id, yaw, nimble, tick);
         let (s, c) = math::sin_cos(yaw + d.yaw);
         // Whoever has moves of his own begins them at the head of the clip.
         lands |= !blows && (20. ..22.).contains(&frame);
         let note = self.blend.note(u.id, u.hero(), frame, tick, lands);
-        let data = Instance { sc, s, c, turned, note, base, perch };
+        let data = Instance { sc, s, c, turned, note, base, perch, origin, grade };
         let y = self.write_actor(g, r, u, data, pose);
         self.stance(r, u);
         if !u.alive() {
@@ -69,12 +72,13 @@ impl View {
             self.dots.extend_from_slice(&[pos.0, pos.1, u.seat.0 as f32]);
         }
     }
-    fn pose(&mut self, g: &Sim, r: &Rules, u: &Body) -> Pose {
+    fn pose(&mut self, g: &Sim, r: &Rules, u: &Body, origin: P) -> Pose {
         let tick = g.s.step;
-        let pos = u.pos;
         let d = &r.units[u.k];
         let mut yaw = u.yaw;
-        let gone = math::sqrt(u.prev.dist2(pos));
+        // A shove can move the body without advancing its feet. A held cast can keep an old march origin.
+        let held = origin == u.pos || u.condition.casting > tick;
+        let gone = if held { 0. } else { math::sqrt(u.prev.dist2(u.pos)) };
         let strides = self.blend.strides(u.id, yaw, gone, tick);
         // A move of his own fixes his bearing at once.
         let mut nimble = 1.;
@@ -106,6 +110,9 @@ impl View {
         } else if strides {
             nimble = 0.45;
             (19. * u.phase, 19. * gone / d.stride)
+        } else if let Some(raised) = self.blend.raised(r, u, tick) {
+            blows = true;
+            raised
         } else {
             nimble = 0.45;
             (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
@@ -128,7 +135,7 @@ impl View {
         }
     }
     fn write_actor(&mut self, g: &Sim, r: &Rules, u: &Body, data: Instance, pose: Pose) -> f32 {
-        let Instance { sc, s, c, turned, note, base, perch } = data;
+        let Instance { sc, s, c, turned, note, base, perch, origin, grade } = data;
         let Pose { pose, pace, ash, mourned, .. } = pose;
         let tick = g.s.step;
         let pos = u.pos;
@@ -141,6 +148,9 @@ impl View {
         let y = base + perch + lift - rise - sinks;
         let hit = if u.hit > 0 { (1. - (tick - u.hit) as f32 / 4.).max(0.) } else { 0. };
         let (hit, status) = if ash > 0. { (ash.min(0.99), ASH) } else { (hit, u.status(&g.s) as u8) };
+        // Only the army shader reads long forward steps. Mantles and horde rigs read the signed clock too.
+        let fast = pose < 20. && pace > 63. / 16. && !u.hero() && r.legion.kin(u.k).is_none();
+        let clock = math::round(pace.abs() * 16.).min(if fast { 19. * 16. } else { 63. });
         row.extend_from_slice(&[
             c * sc,
             // Its turn since the last step, too small to bend it. The shader takes this back too.
@@ -148,7 +158,7 @@ impl View {
             s * sc,
             pos.0,
             // How far it climbed since the last step. The shader of the bodies takes it back out.
-            before - lift,
+            before - lift + grade,
             sc,
             note,
             y,
@@ -157,10 +167,9 @@ impl View {
             c * sc,
             pos.1,
             pose,
-            u.prev.0 - pos.0,
-            u.prev.1 - pos.1,
-            hit + 2. * status as f32
-                + 512. * (math::round(pace.abs() * 16.).min(63.) + if pace < 0. { 64. } else { 0. }),
+            origin.0 - pos.0,
+            origin.1 - pos.1,
+            hit + 2. * status as f32 + 512. * (clock + if pace < 0. { 64. } else { 0. }),
         ]);
         y
     }

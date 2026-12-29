@@ -5,6 +5,8 @@ mod console;
 mod flags;
 pub(crate) mod release;
 mod summary;
+#[cfg(test)]
+mod tests;
 use crate::deeds::{place, show::horde::passing};
 use crate::math;
 use crate::{game::Sim, model::*};
@@ -34,7 +36,7 @@ pub struct View {
     pub roll: Vec<f32>,
     pub survey: crate::probe::Survey,
     pub scene: crate::deeds::Scene,
-    blend: blend::Blend,
+    pub(crate) blend: blend::Blend,
     floor: crate::war::Floor,
 }
 pub use blend::lands;
