@@ -10,6 +10,8 @@ export const CROWD = {
   breaker: { like: 'fatty', icon: ['portraits-units', 5, 5, 22] },
   witch: { like: 'walker-a', icon: ['siege2', 4, 1, 1] },
 };
+/** Half the width of the body as it walks. The web game gives the ram a soldier's 0.34, so that rams stood in each other. */
+const GIRTH = { ram: 0.635 };
 async function tall(key) {
   const box = new T.Box3().setFromObject((await getModel(`models/${key}`)).scene);
   return box.max.y - box.min.y;
@@ -24,7 +26,7 @@ export async function crowdUnits(web, rows) {
       return {
         ...base,
         ...{ key: `core:${key}`, art: key, role: key, name: s.name, icon, warm: false },
-        ...{ hp: s.hp, armor: s.armor, body: s.body, damage: s.dmg, bdmg: s.bdmg, speed: s.spd },
+        ...{ hp: s.hp, armor: s.armor, body: GIRTH[key] ?? s.body, damage: s.dmg, bdmg: s.bdmg, speed: s.spd },
         ...{ range: s.range, rate: s.rate, shield: `core:${s.armorType}`, attack: `core:${s.atkType}` },
         scale: base.scale.map((v) => +(v * (key === 'ram' ? RAM.sc : 1)).toFixed(4)),
         height: +(await tall(key)).toFixed(4),

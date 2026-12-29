@@ -183,3 +183,50 @@ fn the_crafted_join_the_waves_from_their_own_wave_on() {
     assert_eq!(count(1., 7).0[3], 0);
     assert_eq!(count(0.7, 8).0[2], 0)
 }
+/// Twelve rams set off on one spot. Returns the share of pairs that stand in each other's bodies, in thousandths, and
+/// how many of the rams hit a building within `seconds`.
+fn march_of_rams(body: f32, seconds: u32) -> (u32, usize) {
+    const WIDE: f32 = 1.27;
+    let (mut r, mut g) = setup();
+    let k = named(&r, "ram");
+    r.units[k].body = body;
+    g.s.units.clear();
+    g.s.waves[0].number = r.waves;
+    // More are still to come: the last few of a match pass through each other on purpose.
+    g.s.waves[0].king_at = u32::MAX;
+    let seat = g.s.raider();
+    for i in 0..12 {
+        let p = P(34.5 + (i % 4) as f32 * 0.7, 0.5 + (i / 4) as f32 * 0.7);
+        g.s.spawn(&r, seat, k, p, false)
+    }
+    let (mut met, mut inside, mut struck) = (0, 0, std::collections::BTreeSet::new());
+    for step in 0..seconds * HZ {
+        g.step(&r);
+        for u in &mut g.s.units {
+            u.hp = u.max;
+            if u.swing > 0 {
+                struck.insert(u.id);
+            }
+        }
+        if step < 8 * HZ {
+            continue;
+        }
+        let rams: Vec<P> = g.s.units.iter().filter(|u| u.k == k).map(|u| u.pos).collect();
+        for (i, a) in rams.iter().enumerate() {
+            for b in &rams[i + 1..] {
+                met += 1;
+                inside += (a.dist2(*b) < math::square(WIDE * 0.8)) as u32;
+            }
+        }
+    }
+    (inside * 1000 / met, struck.len())
+}
+#[test]
+fn rams_walk_beside_each_other_and_still_reach_the_walls() {
+    let (r, _) = setup();
+    let wide = r.units[named(&r, "ram")].body;
+    let (narrow, now) = (march_of_rams(0.34, 40), march_of_rams(wide, 40));
+    println!("overlap per mille and rams at work: before {narrow:?} now {now:?}");
+    assert!(now.0 < 40 && narrow.0 > 200, "{narrow:?} {now:?}");
+    assert!(now.1 >= 10, "{narrow:?} {now:?}");
+}
