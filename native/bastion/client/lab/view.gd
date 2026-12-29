@@ -172,3 +172,20 @@ func reach()->float:
   var rows:PackedFloat32Array=game.sim.batch(k)
   for i in range(0,rows.size(),16):most=maxf(most,Vector2(rows[i+3],rows[i+11]).length())
  return minf(most,40.)
+
+# Much is only made or compiled when it is first seen, and the picture stands still for it. So the opening of a big
+# fight runs once behind a curtain, without a sound, before it is shown from the start.
+const OPENING=60
+func rehearse()->void:
+ rehearsed[[item,night]]=true
+ busy=true
+ curtain=true
+ AudioServer.set_bus_mute(0,true)
+ look()
+ game.set_speed(3)
+ var from:=Time.get_ticks_msec()
+ while game.world.current.step<OPENING and Time.get_ticks_msec()-from<3000:
+  await RenderingServer.frame_post_draw
+ AudioServer.set_bus_mute(0,false)
+ curtain=false
+ busy=false

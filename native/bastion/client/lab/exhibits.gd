@@ -29,6 +29,9 @@ var arena:=false
 # How many times the men of a big fight, and whether its time runs three times as fast.
 var masses:=1.
 var fast:=false
+# The big fights whose opening was run through already, and whether one is being run through now.
+var rehearsed:={}
+var curtain:=false
 # The camera keeps the fight in the middle until the player moves it.
 var following:=true
 # Whoever turned or zoomed the picture keeps it so until another exhibit is chosen or the camera is called back.
@@ -112,6 +115,11 @@ func request()->Dictionary:
   if stance=="edge":out.gap=maxf(0.,edge-float(unit().body)-.05)
  return out
 
+# Whether a hero takes part in the fight.
+func led()->bool:
+ var kinds:Array=(army("ours")+army("theirs")).map(func(a):return a[0]) if brawl() else [index_of[seen().unit],rival()]
+ return kinds.any(func(k):return game.world.Ids.hero_index(k)>=0)
+
 func dueling()->bool:
  return arena and seen().has("unit") and not seen().has("missing")
 
@@ -152,6 +160,7 @@ func soon(p:int)->Array:
  return list.map(func(d):return index_of.get(d.get("unit",""),-1)).filter(func(k):return k>=0)
 
 func scroll_to()->void:pass
+func rehearse()->void:pass
 func look()->void:pass
 func monument()->void:pass
 
@@ -179,6 +188,10 @@ func stage(frame_it:=false)->void:
   return
  game.enter()
  game.world.calm=not shaking
+ if brawl() and not rehearsed.has([item,night]):
+  await rehearse()
+  stage(frame_it)
+  return
  if brawl() and fast:game.set_speed(3)
  monument()
  if skills and skills.visible and not skills.warmed:

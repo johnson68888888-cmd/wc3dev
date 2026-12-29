@@ -229,7 +229,7 @@ func setup_bar()->Array:
  if dueling() or brawl():
   for i in GAPS.size():out.append(["gap%d"%i,("起步距离 " if i==0 else "")+GAPS[i][1],is_equal_approx(gap,GAPS[i][0])])
   out.append(["sturdy","双方不掉血",sturdy,false,["双方不掉血","只量伤害、距离和节奏，谁也不会倒下。"]])
-  out.append(["skills_on","英雄放技能",skills_on])
+  if led():out.append(["skills_on","英雄放技能",skills_on])
   if brawl():out.append(["fast","三倍速",fast])
  elif seen().has("unit") and play in ["attack","cast"]:
   out=[["stand:","站位：默认",stance==""],["stand:near","贴身",stance=="near"],["stand:edge","射程边缘",stance=="edge"],
