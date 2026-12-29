@@ -7,31 +7,40 @@ static func build(forge)->void:
  var world=forge.world
  forge.blaze(forge.CORONA,2)
  forge.layer(forge.ball(.17),forge.ink(preload("res://deeds/sundrop.gdshader"),2))
+ await forge.onward
  var glass:=ShaderMaterial.new()
  glass.shader=preload("res://deeds/obsidian.gdshader")
  for key in ["iceShard","iceSpire","starCrystal"]:forge.layer(world.mesh_for(key),glass,true)
  forge.layer(crescent(forge),forge.ink(preload("res://deeds/crescent.gdshader"),5))
+ await forge.onward
  forge.layer(arc(forge),forge.ink(preload("res://deeds/leap.gdshader"),2))
+ await forge.onward
  var brand:ShaderMaterial=forge.ink(preload("res://deeds/brand.gdshader"),0)
  brand.set_shader_parameter("paint",world.picture("W03"))
  brand.set_shader_parameter("orm",world.picture("W03-orm"))
  forge.layer(world.mesh_for("W03-still"),brand,true)
+ await forge.onward
  forge.layer(sheath(forge),forge.ink(preload("res://deeds/sheath.gdshader"),5))
+ await forge.onward
  forge.layer(QuadMesh.new(),forge.ink(preload("res://deeds/nightcut.gdshader"),6))
+ await forge.onward
  var shade:ShaderMaterial=world.material_for("N02-shade",true,Vector3.ONE)
  shade.shader=preload("res://deeds/phantom.gdshader")
  forge.clocks.append(shade)
  forge.layer(world.mesh_for("N02-shade"),shade)
+ await forge.onward
  # It copies what stands there already, so everything else that shines through is drawn after it.
  for row in [[preload("res://deeds/slip.gdshader"),-100],[preload("res://deeds/maw.gdshader"),8]]:
   var plane:=QuadMesh.new()
   plane.size=Vector2(2.,2.)
   forge.layer(plane,forge.ink(row[0],row[1]))
+  await forge.onward
  for row in [[HEART,1.,0.],[EYE,2.,7.]]:
   var soul:ShaderMaterial=forge.ink(preload("res://deeds/soul.gdshader"),3)
   soul.set_shader_parameter("grain",row[1])
   soul.set_shader_parameter("seed",row[2])
   forge.layer(flame(forge,row[0]),soul)
+  await forge.onward
 
 # A grid of `n` by `m` cells whose points `at` tells from their two shares 0..1, both sides of it to be seen.
 static func grid(n:int,m:int,at:Callable,forge,way:=Callable())->ArrayMesh:

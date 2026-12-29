@@ -88,7 +88,7 @@ func draw(b,host,now:float,back:float)->void:
   answer(b,host,int(s[1]),q,s[3],Vector3(sin(s[4]),0.,cos(s[4])),t,int(s[5])%9973,now)
  b.tint=Color.WHITE
 
-## A walking furnace: the soil softens under him, his stacks smoke and slag runs off his fists.
+## A walking furnace: the soil softens under him, his stacks smoke.
 static func molten(b,host,p:Vector3,ahead:Vector3,way:Vector3,h:float,k:float,seed:int,now:float)->void:
  var side:=ahead.cross(UP)
  var rest:=1.-smoothstep(.3,1.5,way.length())
@@ -101,7 +101,6 @@ static func molten(b,host,p:Vector3,ahead:Vector3,way:Vector3,h:float,k:float,se
   Kit.vent(b,stack,.17,.62+.12*sin(now*2.+i*2.),.8*k,now,seed+i,way)
   Kit.drift(b,Kit.EMBER,stack,.3,1.7,.8*k,now,seed+i*11,way)
   if not b.distant:Kit.fume(b,stack+UP*.5,.42,1.5,2.7,2,now,seed+i*31,Color(.05,.043,.04,.3),way)
-  Kit.drift(b,Kit.DRIP,p+UP*h*.42+side*s*h*.36+ahead*.15,.16,.3,.8*k,now,seed+20+i,way)
  Kit.drift(b,Kit.ASH,p+UP*.3,1.4,3.,.7*k,now,seed+41,way)
  host.lamp(p+UP*h*.55+ahead*.8,GLOW,3.4,(1.1+.2*sin(now*5.3+seed)+.12*sin(now*13.1))*k)
 

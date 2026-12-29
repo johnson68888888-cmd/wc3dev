@@ -3,8 +3,13 @@
 use crate::{deeds::doom::birth, game::Sim, kinds::*, math, model::*, space::reach::Reach, war};
 use serde::Deserialize;
 mod duel;
+mod melee;
+#[cfg(test)]
+mod melee_tests;
+mod send;
 #[cfg(test)]
 mod tests;
+mod watch;
 
 const HOME: P = P(0., 0.);
 /// The ends of the walk ahead of and behind the middle.
@@ -27,7 +32,7 @@ pub enum Play {
     Duel,
 }
 /// What the player asks to see. Kinds are the handles of the loaded catalog.
-#[derive(Clone, Copy, Default, PartialEq, Deserialize)]
+#[derive(Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct Exhibit {
     pub unit: Option<usize>,
@@ -52,6 +57,8 @@ pub struct Exhibit {
     pub skills: bool,
     /// It is shown a single time and then stands. Without it the move comes again and again.
     pub once: bool,
+    /// Two whole armies instead of one kind against another: kinds and how many of each.
+    pub armies: [Vec<(usize, usize)>; 2],
 }
 pub struct Lab {
     show: Exhibit,
@@ -66,6 +73,7 @@ pub struct Lab {
     score: duel::Tally,
     /// How far the subject's nearest foe was in the last step.
     measured: f32,
+    watch: watch::Watch,
 }
 impl Lab {
     pub fn duel(&self) -> bool {
@@ -99,10 +107,14 @@ impl Sim {
         if show.unit.is_some_and(|k| k >= r.units.len()) || show.site.is_some_and(|k| k >= r.buildings.len()) {
             return Err("没有这个展品");
         }
+        if show.armies.iter().flatten().any(|a| a.0 >= r.units.len()) {
+            return Err("没有这个兵种");
+        }
         let wins = self.lab.take().filter(|l| l.show == show).map_or([0; 2], |l| l.score.wins);
-        let fight = show.play == Play::Duel && show.unit.is_some();
+        let fight = show.play == Play::Duel && (show.unit.is_some() || show.melee());
         if fight {
             let foe = show.foe.map_or(UnitKind::WALKER, UnitKind::at);
+            let foe = if show.melee() { UnitKind::at(show.armies[1][0].0) } else { foe };
             self.begin_mode(r, Self::rival_mode(r, foe), 11, 1., false)
         } else {
             self.start(r, 11, 1., false)
@@ -126,22 +138,7 @@ impl Sim {
         let me = self.s.acting;
         let mut subject = 0;
         if fight {
-            let (ours, dummies, sides) = self.line_up(r, &show, UnitKind::at(show.unit.unwrap()));
-            let score = duel::Tally::round(wins, self.s.step, sides);
-            self.lab = Some(Lab {
-                show,
-                subject: ours[0],
-                dummies,
-                patients: vec![],
-                from: self.s.step,
-                spent: false,
-                ahead: true,
-                score,
-                measured: 0.,
-            });
-            self.near.rebuild(&self.s.units);
-            self.field.rebuild(&self.s, r);
-            self.changed = false;
+            self.oppose(r, show, wins);
             return Ok(());
         }
         if let Some(k) = show.unit.map(UnitKind::at) {
@@ -215,6 +212,7 @@ impl Sim {
             ahead: true,
             score: duel::Tally::default(),
             measured: 0.,
+            watch: Default::default(),
         });
         self.muster(r);
         self.near.rebuild(&self.s.units);
@@ -385,7 +383,7 @@ impl Sim {
         self.s.units.retain(|u| !old.contains(&u.id) && !lab.patients.contains(&u.id));
         lab.dummies.clear();
         lab.patients.clear();
-        let show = lab.show;
+        let show = lab.show.clone();
         use crate::deeds::sky::Mech;
         let mech = show.site.filter(|_| show.play != Play::Build).and_then(|k| self.mech(r, k));
         let needs = matches!(mech, Some(Mech::P04 | Mech::P05 | Mech::P06));
@@ -482,7 +480,7 @@ impl Sim {
         }
         let t = self.s.step;
         let age = t - lab.from;
-        let show = lab.show;
+        let show = lab.show.clone();
         if lab.duel() {
             let done = self.spar(r, &mut lab);
             self.lab = Some(lab);

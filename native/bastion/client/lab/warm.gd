@@ -7,6 +7,8 @@ var queue:=[]
 var pictures:=[]
 var jobs:={}
 var last:=0
+# A fight is on or a move is shown: nothing may hold up the picture.
+var held:=false
 
 func setup(host,list:Array)->void:
  world=host
@@ -44,7 +46,13 @@ func step()->void:
    jobs.erase(key)
    if img and not world.surfaces.has(key):world.surfaces[key]=ImageTexture.create_from_image(img)
    return
- if queue.is_empty() or Time.get_ticks_msec()-last<QUIET:return
+ if held or Time.get_ticks_msec()-last<QUIET:return
+ if queue.is_empty():
+  for effects in [world.forge,world.horde,world.water]:
+   if not effects.ready_:
+    effects.rouse()
+    return
+  return
  var entry:Array=queue[0]
  var missing:=names(entry).filter(func(k):return not world.surfaces.has(k))
  if not missing.is_empty():
@@ -67,6 +75,19 @@ func step()->void:
    world.curses.rigs[f.id]=world.curses.make(f)
    for node in world.curses.rigs[f.id]:node.hide()
  elif not world.squads.has(entry[2]):world.ensure_part(world,entry[1],entry[2])
+
+# Everything at once, behind the word that it is loading. In a crowd nothing may be fetched while they fight.
+func whole()->void:
+ var tree:SceneTree=world.get_tree()
+ held=false
+ var at:=Time.get_ticks_msec()
+ while not (queue.is_empty() and jobs.is_empty() and world.forge.ready_ and world.horde.ready_ and world.water.ready_):
+  last=-QUIET
+  step()
+  if Time.get_ticks_msec()-at>30 or jobs.size()>=4:
+   await tree.process_frame
+   at=Time.get_ticks_msec()
+ last=Time.get_ticks_msec()
 
 func finish()->void:
  for key in jobs:WorkerThreadPool.wait_for_task_completion(jobs[key].id)

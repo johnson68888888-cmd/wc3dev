@@ -50,8 +50,10 @@ func build()->void:
   var m:=ink(CARD,CARDS[i])
   m.set_shader_parameter("kind",i)
   layer(QuadMesh.new(),m)
+  await onward
  var torn_:=ink(preload("res://deeds/horde_sheet.gdshader"),6)
  layer(QuadMesh.new(),torn_)
+ await onward
  stamps=ink(preload("res://deeds/horde_stamp.gdshader"),5)
  stamps.set_shader_parameter("shapes",world.tex("stamps"))
  var cloth:=PlaneMesh.new()
@@ -60,17 +62,20 @@ func build()->void:
  cloth.subdivide_width=4
  cloth.subdivide_depth=4
  layer(cloth,stamps)
+ await onward
  for i in STONES.size():
   var m:=ShaderMaterial.new()
   m.shader=STONE
   m.set_shader_parameter("kind",i)
   if i<4:m.set_shader_parameter("paint",world.picture(STONES[i]))
   layer(world.mesh_for(STONES[i]) if STONES[i] else link(),m,true)
- envision()
+  await onward
+ await envision()
  prepare_lamps(lamps,3,1.6)
  sheet(preload("res://deeds/horde_soil.gdshader"))
  add_child(dread)
  dread.prepare(self)
+ await onward
  sod=preload("res://deeds/sod.gd").new(self)
  ready_=true
  land()
@@ -95,6 +100,7 @@ func envision()->void:
    m.set_shader_parameter("pale",Vector3(.19,.004,.007))
    m.set_shader_parameter("calm",.1)
   layer(land_ if row[0]==FLOOR else bodies.get(i,QuadMesh.new()),m,bodies.has(i) and i!=BLOOD)
+  await onward
 
 # The mesh and the poses of a body that may stand on the field already.
 func lend(i:int)->void:
@@ -147,7 +153,7 @@ func present(back:float,dt:float)->void:
    sod.present(PackedFloat32Array())
    shown=false
   return
- if not ready_:build()
+ whole()
  shown=true
  tick(back)
  for i in layers.size():

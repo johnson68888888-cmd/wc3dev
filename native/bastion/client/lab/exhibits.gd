@@ -1,13 +1,10 @@
 # The shared model lab runs real fights and lists the exhibits still due to be ported.
 extends "res://ui/parts.gd"
-const Scenery=preload("res://frontier/scenery.gd")
-const House=preload("res://colony/house.gd")
-const Still=preload("res://lab/still.gd")
 # The town of the endless plains beside whose woods the glade is looked for.
 const HOME=Vector2(76.5,-65.5)
-# Where the towers of the camp aim, one shot after another, as a share of their reach and an angle.
-const TARGETS=[[.55,.5],[.62,-.45],[.5,.1]]
 const DOING=[["idle","待机"],["walk","移动"],["attack","普攻"],["hurt","受击"],["die","死亡"]]
+# Bodies of one side at most, as in src/lab/melee.rs.
+const MOST=2000
 const MISSING=Color("#c9764f")
 var book:Array
 var catalog:Dictionary
@@ -29,6 +26,9 @@ var grab:=Vector2(-1,-1)
 var moved:=false
 # Two sides against each other instead of one that shows its moves.
 var arena:=false
+# How many times the men of a big fight, and whether its time runs three times as fast.
+var masses:=1.
+var fast:=false
 # The camera keeps the fight in the middle until the player moves it.
 var following:=true
 # Whoever turned or zoomed the picture keeps it so until another exhibit is chosen or the camera is called back.
@@ -58,9 +58,26 @@ func setup(host)->void:
  # The portraits the battle panels loaded.
  photos=host.hud.photos
  book=JSON.parse_string(FileAccess.get_file_as_string("res://lab/catalog.json"))
+ book.append(brawls())
  book.append(preload("res://skills/book.gd").page())
  for k in catalog.units.size():index_of[catalog.units[k].uid]=k
  for k in catalog.buildings.size():site_of[catalog.buildings[k].uid]=k
+
+# The page of the big fights: two armies of many kinds, to be watched rather than measured.
+func brawls()->Dictionary:
+ var items:Array=JSON.parse_string(FileAccess.get_file_as_string("res://lab/melee.json"))
+ return {"id":"melee","name":"混战","groups":[{"name":"两军对阵","items":items}]}
+
+func brawl()->bool:
+ return seen().has("theirs")
+
+func army(side:String)->Array:
+ var rows:Array=seen()[side]
+ var men:=0
+ for a in rows:men+=a[1]
+ # Beyond the greatest army every kind gives up its share, so none of them is missing.
+ var many:=minf(masses,(MOST-rows.size())/float(men))
+ return rows.map(func(a):return [index_of["core:"+a[0]],1 if a[1]==1 else maxi(1,roundi(a[1]*many))])
 
 func seen()->Dictionary:
  return book[leaf].groups[shelf].items[item]
@@ -81,6 +98,8 @@ func request()->Dictionary:
  var d:=seen()
  if d.has("glade"):return {"mode":"map","key":5,"p":[HOME.x,HOME.y],"level":1.,"fog":false,"sky":0,"waves":true,
   "split":false,"rivals":false,"towns":[{"human":true,"team":1,"color":[60,120,220],"level":1,"start":0}]}
+ if brawl():return {"mode":"lab","play":"duel","armies":[army("ours"),army("theirs")],"gap":gap,
+  "sturdy":sturdy,"skills":skills_on,"once":not looped,"night":night}
  var out:={"mode":"lab","play":play if d.has("unit") or play=="build" else "idle","slot":slot,
   "level":level,"once":not looped,"live":live,"night":night,"life":.22 if worn else 1.}
  if d.has("unit") and index_of.has(d.unit):out.unit=index_of[d.unit]
@@ -127,10 +146,14 @@ func choose(p:int,g:=0,i:=0)->void:
 func soon(p:int)->Array:
  var list:=[]
  for d in book[p].groups[shelf].items:list.append(d)
+ if brawl():
+  for a in seen().ours+seen().theirs:list.append({"unit":"core:"+a[0]})
  for q in book:list.append(q.groups[0].items[0])
  return list.map(func(d):return index_of.get(d.get("unit",""),-1)).filter(func(k):return k>=0)
 
 func scroll_to()->void:pass
+func look()->void:pass
+func monument()->void:pass
 
 # Quick clicks do not pile up: only the last wish is staged. A click is a wish to see it, so a halted clock goes on.
 func stage(frame_it:=false)->void:
@@ -145,6 +168,8 @@ func stage(frame_it:=false)->void:
  if skills:skills.player.stop()
  # The battle clock would take the answer meant for this start.
  game.mode="loading"
+ if brawl():await warmer.whole()
+ warmer.held=brawl() or dueling() or play!="idle"
  var ok:bool=await game.launch_world(request())
  busy=false
  if not ok:return
@@ -154,6 +179,7 @@ func stage(frame_it:=false)->void:
   return
  game.enter()
  game.world.calm=not shaking
+ if brawl() and fast:game.set_speed(3)
  monument()
  if skills and skills.visible and not skills.warmed:
   busy=true
@@ -166,135 +192,3 @@ func stage(frame_it:=false)->void:
  if not steered:look()
  else:game.world.camera_update()
  queue_redraw()
-
-func monument()->void:
- if seen().has("effect") and not skills:
-  skills=preload("res://lab/skills.gd").new()
-  game.world.add_child(skills)
-  skills.setup(game.world)
- if skills:skills.select(seen().get("effect",""),night)
- if stand:
-  stand.queue_free()
-  stand=null
- if seen().has("still"):
-  stand=Still.new()
-  game.world.add_child(stand)
-  stand.raise(game.world,seen().still)
-  toil()
-  return
- if seen().has("colony"):
-  stand=House.new()
-  game.world.add_child(stand)
-  stand.raise(game.world,seen().colony,Vector2.ZERO)
-  toil()
-  return
- if not seen().has("land"):return
- for map in catalog.maps:
-  if "core:"+str(map.id).trim_prefix("core:")!=seen().land[0]:continue
-  for row in map.layer.sites:
-   if row.skin!=seen().land[1]:continue
-   var d:Dictionary=row.duplicate()
-   d.x=0.
-   d.z=0.
-   stand=Scenery.new()
-   game.world.add_child(stand)
-   stand.stock(game.world,[d])
-   stand.figures[0].show()
-   stand.masts[0][0].show()
-   return
-
-# What a building of the camp can be told to do.
-func chores()->Array:
- var id:String=seen().get("colony","")
- if seen().get("still","")=="yak":return [["idle","站立"],["work","行走"]]
- if id=="D02":return [["idle","关门"],["work","开门"]]
- if id in ["D03","D04","D05"]:return [["idle","待命"],["work","攻击"]]
- return [["idle","待机"],["work","生产"]] if id.length()==3 and id[1].is_valid_int() and id[0]!="D" else []
-
-func toil()->void:
- if seen().has("colony"):stand.wear(.78 if worn else 0.)
- stand.busy=play=="work"
- stand.open=play=="work"
- stand.target=null
-
-func train()->void:
- if not stand.row.has("shot"):return
- if play!="work":
-  stand.target=null
-  return
- var goal:Array=TARGETS[stand.fired%TARGETS.size()]
- var p:=Vector2(sin(goal[1]),cos(goal[1]))*float(goal[0])*float(stand.row.shot.range)
- stand.target=Vector3(p.x,game.world.elevation(p),p.y)
-
-func stature()->float:
- var d:=seen()
- if d.has("unit"):
-  var grown:float=unit().get("factor",0.)
-  # The guardian of an awakened knight stands over him.
-  var spirit:=2.1 if level>0 and str(d.unit).ends_with("frost-knight") else 1.
-  return unit().height*float(unit().scale[0])*(grown if grown>0. else 1.)*spirit
- if d.has("site"):return site_plan().height
- if d.has("still"):return 3.8 if d.still=="yak" else 1.7
- return maxf(bounds().size.y,bounds().size.x*.62) if stand else 4.5
-
-func bounds()->AABB:
- var box:=AABB()
- var from:Node3D=stand if seen().has("colony") else stand.figures[0]
- for m:MeshInstance3D in from.find_children("*","MeshInstance3D",true,false):
-  if m.mesh and m.visible:box=box.merge(Transform3D(Basis(),-from.global_position)*m.global_transform*m.get_aabb())
- return box
-
-# Blows are seen from the side, with the fighter and its targets in the picture.
-func look()->void:
- steered=false
- if seen().has("glade"):
-  game.world.stand(game.world.field.extras.glade(HOME),15.,.56,.1)
-  game.world.camera_update()
-  return
- if seen().has("effect"):
-  skills.look()
-  return
- if hatching():
-  # The whole lair and the ground before it.
-  game.world.stand(Vector2(-1.,-7.),46.,.62,-.1)
-  game.world.zoom=46.
-  game.world.focus+=clearing()
-  following=false
-  game.world.camera_update()
-  return
- var h:=stature()
- # The towers of the court work by themselves.
- var spire:bool=seen().has("site") and (site_plan().model.begins_with("spire-") or site_plan().model.begins_with("mech-"))
- var duel:bool=play in ["attack","cast"] or spire or dueling()
- var gap:=reach() if duel else 0.
- if seen().has("colony") and stand.row.has("shot") and play=="work":gap=stand.row.shot.range*.55
- var far:=clampf(maxf(h*(2.9 if duel else 2.5),gap*1.7)+(2. if seen().has("unit") or stand and seen().has("colony") and not stand.good.is_empty() else 4.5),2.6,95.)
- var ahead:=gap*.45-h*.12
- # A dome is seen from outside.
- if spire and site_plan().uid in ["core:arcane-barrier","core:aegis-spire"]:far=48.
- # The greatest fill far more ground than they stand on.
- if duel and h>7.:
-  far=maxf(far,minf(h*4.2,60.))
-  ahead=maxf(ahead,8.)
- var w=game.world
- var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else -Vector2(sin(.5),cos(.5))*maxf(0.,h-2.5)*.62
- # What hangs in the air is looked at where it hangs.
- if stand and seen().has("colony") and stand.good.has("hover"):up=-Vector2(sin(.5),cos(.5))*(h*.5+.7)
- w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
- w.zoom=far
- w.focus+=clearing()
- following=true
- w.camera_update()
-
-# The panels cover the left and the lower edge. What is looked at belongs in the middle of the rest.
-func clearing()->Vector2:
- var w=game.world
- return Vector2.ZERO if bare else -Vector2(14.,-90.).rotated(-w.bearing)*w.zoom*.0011
-
-# How far away the targets stand.
-func reach()->float:
- var most:=0.
- for k in game.sim.active_batches():
-  var rows:PackedFloat32Array=game.sim.batch(k)
-  for i in range(0,rows.size(),16):most=maxf(most,Vector2(rows[i+3],rows[i+11]).length())
- return minf(most,40.)

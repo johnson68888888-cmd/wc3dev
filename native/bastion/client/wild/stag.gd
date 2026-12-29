@@ -8,10 +8,15 @@ const Blade=preload("res://hero/blade/blade.gd")
 const UP=Vector3.UP
 const RED=Color("#ff2a30")
 const ROT=Color(.1,.035,.036,.42)
-const BREATH=Color(.16,.12,.12,.07)
+const BREATH=Color(.16,.12,.12,.045)
 const EARTH=Color(.12,.085,.06,.42)
 ## Beats of the heart in a second, and where in each it strikes.
 const PULSE=.87
+const BEAT=.26
+## Seconds a bead hangs and is drawn, and between two breaths of the haze.
+const HANGS=3.1
+const DRIFT=2.5
+const HAZE=Color(.1,.008,.011,.2)
 
 static func beat(now:float)->float:
  var u:=fposmod(now*PULSE,1.)
@@ -41,9 +46,9 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
  var throb:=beat(now)
  if points.size()<5:return
  var heart:=points[4]
- Kit.drift(b,Kit.DRAWN,heart,5.4,0.,.9*k,now,id,way,Kit.BLOOD)
- for i in 4:Kit.drift(b,Kit.DRIP,points[i],.22,.1,(.6+.4*casting)*k,now+i*.7,id+5*i,way,Kit.BLOOD)
- Kit.drift(b,Kit.DRIP,heart-UP*.5,.7,.6,k,now,id+37,way,Kit.BLOOD)
+ thirst(b,m,p,heart,k,now)
+ antlers(b,m,points,casting,k,now,id)
+ Kit.put(b,"halo",heart,Vector3.ONE*.62,Color((throb+.6*casting)*k,0.,0.,0.),Color(1.5,.05,.02,1.))
  var ahead:=axes.x.normalized()
  if not b.distant:
   # A long breath every few seconds, fouled with rot, and vapour that slides off his flanks.
@@ -58,6 +63,62 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
  host.lamp(heart-ahead*.1-UP*1.2,RED,5.,(.5+.9*throb+1.2*casting)*k)
  host.lamp((points[0]+points[1])*.5-UP*.6,RED,3.4,(.22+.25*throb+.35*casting)*k)
 
+## Every beat drinks one round of beads. The next rounds hang in the air behind it already, over their own ground.
+static func thirst(b,m:Dictionary,p:Vector3,heart:Vector3,k:float,now:float)->void:
+ var rounds:Dictionary=m.get_or_add("rounds",{})
+ var first:=maxi(0,floori(now*PULSE-BEAT))
+ for n in rounds.keys():
+  if n<first or n>first+5:rounds.erase(n)
+ for n in range(first,first+5):
+  var left:=(n+BEAT)/PULSE-now
+  if left>HANGS:break
+  var from:Vector3=rounds.get_or_add(n,p)
+  var way:=heart-from
+  Kit.put(b,"bead",from,Vector3.ONE,Color(left,n%997,fposmod(now,600.),k),Color(way.x,way.y,way.z,1.))
+ # A low red haze over the soaked ground that creeps towards him.
+ if b.distant:return
+ var last:=floori(now/DRIFT)
+ for n in [last-1,last]:
+  for i in 9:
+   var v:=Kit.dice(b,n*71+i*5)
+   var w:=Kit.dice(b,n*53+i*3+17)
+   var life:=DRIFT*(1.4+.6*v.w)
+   var t:float=now-n*DRIFT
+   var u:=t/life
+   if u<=0. or u>=1.:continue
+   var turn:=TAU*(i+v.z)/9.
+   var at:=p+Vector3(sin(turn),0.,cos(turn))*5.6*sqrt(.06+.94*w.z)
+   at=b.on_ground(at.lerp(Vector3(heart.x,at.y,heart.z),.3*u*u))
+   var c:=HAZE
+   c.a*=smoothstep(0.,.2,u)*k
+   Hero.blast(b,at,1.1+.8*w.w+.5*u,0.,t+.05,life+.1,n*71+i,c,.55)
+
+## Blood gathers on the tips, swells and falls in single long drops, faster while he casts; each tip steams rot.
+static func antlers(b,m:Dictionary,points:PackedVector3Array,casting:float,k:float,now:float,id:int)->void:
+ var drops:Array=m.get_or_add("drops",[])
+ while not drops.is_empty() and (now-drops[0][0]>2.6 or now<drops[0][0]):drops.pop_front()
+ var every:=.42 if casting>0. else 1.7
+ for i in 4:
+  var at:=now/every+i*.37
+  var full:=fposmod(at,1.)
+  var tip:=points[i]
+  Kit.put(b,"gob",tip-UP*(.05+.05*full),Vector3.ONE,Color((.05+.07*full)*k,1.,0.,0.),Color(0.,0.,0.,0.))
+  var key:=floori(at)*4+i
+  if m.get("drip%d"%i,key)!=key:drops.append([now-full*every,tip])
+  m["drip%d"%i]=key
+  if not b.distant:
+   var u:=fposmod(now*.35+i*.29,1.)
+   var c:=ROT
+   c.a=.3*smoothstep(0.,.2,u)*k
+   Hero.blast(b,tip+Vector3(.15*sin(now+i),.1+.8*u,0.),.14+.34*u,0.,u*2.86+.05,3.,id+i*7+floori(now*.35+i*.29)*5,c)
+ for d in drops:
+  var age:float=now-d[0]
+  var floor_:float=b.floor_at(d[1])+.03
+  var y:float=d[1].y-.1-4.9*age*age
+  var lies:=clampf((age-sqrt(maxf(0.,d[1].y-floor_)/4.9))/1.6,0.,1.)
+  var form:=Color(.075,1.+minf(2.2,age*5.),0.,0.) if y>floor_ else Color(.13,1.,lies,0.)
+  Kit.put(b,"gob",Vector3(d[1].x,maxf(y,floor_),d[1].z),Vector3.ONE,form,Color(0.,0.,0.,0.))
+
 ## Blood lies round his hooves and dries behind him. Nothing grows out of it until he strikes.
 static func thicket(b,m:Dictionary,k:float,now:float)->void:
  var throb:=beat(now)
@@ -68,7 +129,7 @@ static func thicket(b,m:Dictionary,k:float,now:float)->void:
   var v:=Kit.dice(b,key.x*13+key.y*41)
   var there:=Kit.alive(row,now)
   var gone:float=smoothstep(.1,1.9,now-row[2])
-  Kit.mark(key,2,(.45+.4*v.z+.1*throb)*(1.-gone)*(1.-.4*row[3]),there*(1.-.35*row[3]*row[3]))
+  Kit.mark(key,2,(.62+.3*v.z+.12*throb)*(1.-gone),there*(1.-.35*row[3]*row[3]))
 
 static func leave(b,m:Dictionary,now:float)->void:thicket(b,m,1.,now)
 

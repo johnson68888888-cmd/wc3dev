@@ -7,6 +7,26 @@ var game
 var folder:String
 var failures:=0
 
+# What stands behind `key=` on the command line, its parts divided by commas.
+func asked(key:String)->Array:
+ for a in OS.get_cmdline_user_args():
+  if a.begins_with(key+"="):return Array(a.trim_prefix(key+"=").split(","))
+ return []
+
+# Every exhibit of these pages as [page, group, item], or of all of them.
+func exhibits(pages:Array)->Array:
+ var out:=[]
+ var book:Array=game.lab.book
+ for p in book.size():
+  if not pages.is_empty() and book[p].id not in pages:continue
+  for g in book[p].groups.size():
+   for i in book[p].groups[g].items.size():
+    if not book[p].groups[g].items[i].has("missing"):out.append([p,g,i])
+ return out
+
+func opened()->void:
+ while game.lab==null or game.lab.priming or game.mode!="battle":await get_tree().process_frame
+
 func wait(seconds:float)->void:
  await get_tree().create_timer(seconds).timeout
 

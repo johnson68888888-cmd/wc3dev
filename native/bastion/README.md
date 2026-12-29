@@ -46,6 +46,11 @@ The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move 
 Open the [six visual skills](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.
 Use `qa <dir> lab skills` to check contacts and playback, `bench` for frame times or `swarm` for crowd cost.
 tools/lab.mjs rebuilds its catalogue from the web data. Whatever is not ported stays listed as `missing`.
+Its page 混战 sets whole armies against each other (`client/lab/melee.json`, `src/lab/melee.rs`).
+`src/lab/watch.rs` counts bodies that stand idle, spin, jump, overlap or strike the air.
+`qa <dir> lab brawls [close] [who=0,3] [mass=2]` photographs the fights and times their frames.
+`lab presses page=tide` presses every button and lists those that change least, `lab pace` times opening
+and every first click, and `lab fetched` checks that nothing loaded ahead shows.
 `qa <dir> lab [acts] [page=human,tide]` photographs it. Append `ui` for a tour of every menu and panel
 (`only=menu,city,hero,siege`), and `wide` for a 4096 by 2160 window. The interface is drawn in `client/ui` (palette,
 frames, icons, seats) and follows the web client. glyphs.mjs exports its line icons. Buildings come finished from the

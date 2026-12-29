@@ -97,9 +97,11 @@ func master()->void:
  m.shader=preload("res://deeds/deck.gdshader")
  m.set_shader_parameter("paint",world.picture("DECK"))
  layer(board(),m,true)
+ await onward
  var iron:=ShaderMaterial.new()
  iron.shader=preload("res://deeds/chain.gdshader")
  layer(link(),iron,true)
+ await onward
  var omens:=[crescent(),QuadMesh.new(),QuadMesh.new(),band()]
  omens[1].size=Vector2(2,2)
  omens[2].size=Vector2(2.16,2.16)
@@ -107,14 +109,17 @@ func master()->void:
   var o:=ink(preload("res://deeds/omen.gdshader"),[8,8,7,7][i])
   o.set_shader_parameter("kind",i)
   layer(omens[i],o)
+  await onward
  var folio:=ShaderMaterial.new()
  folio.shader=preload("res://deeds/folio.gdshader")
  folio.set_shader_parameter("paint",world.picture("FOLIO"))
  drapes.append(folio)
  layer(page(),folio,true)
+ await onward
  great.fire=blaze(ECLIPSE,2)
  great.fire.set_shader_parameter("curl",.62)
  layer(ball(.17),ink(preload("res://deeds/clot.gdshader"),2))
+ await onward
 
 # A page unrolled: UV.x runs from its hinge outwards.
 func page()->ArrayMesh:

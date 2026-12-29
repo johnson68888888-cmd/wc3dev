@@ -4,6 +4,7 @@ const LEFT=296.
 const RIGHT=268.
 const KEYS="1234567890"
 const COUNTS=[[1,1,"1 对 1"],[1,5,"1 对 5"],[1,20,"1 对 20"],[1,60,"1 对 60"],[5,5,"5 对 5"],[10,40,"10 对 40"]]
+const MASSES=[[.5,"人数减半"],[1.,"原阵容"],[2.,"两倍人数"],[4.,"四倍人数"]]
 const GAPS=[[0.,"贴身"],[4.,"4 米"],[9.,"9 米"],[18.,"18 米"]]
 # The panel along the bottom.
 var dock:=Rect2()
@@ -94,7 +95,7 @@ func list_items(area:Rect2)->void:
   note("item%d"%i,b)
   plate(b,b.has_point(pointer),i==item)
   var x:=b.position.x+10.
-  var k:int=index_of.get(d.get("unit",""),-1)
+  var k:int=index_of.get(d.get("unit",d.get("badge","")),-1)
   var s:int=site_of.get(d.get("site",""),-1)
   if k>=0 or s>=0:
    portrait(k<0,k if k>=0 else s,Rect2(b.position+Vector2(3,3),Vector2(28,28)))
@@ -134,7 +135,7 @@ func console(x:float,room:float)->void:
    ["night","夜晚",night],["live","靶子会还手",live],["look","镜头归位",false],["bare","隐藏界面 H",false]])
   return
  hotkeys=[]
- var acts:=duel_bar() if dueling() else show_bar(d)
+ var acts:=mass_bar() if brawl() else duel_bar() if dueling() else show_bar(d)
  for i in mini(acts.size(),KEYS.length()):
   if acts[i][0]!="none":hotkeys.append(acts[i][0])
  var tools:=setup_bar()
@@ -144,6 +145,7 @@ func console(x:float,room:float)->void:
  var words:=""
  for m in d.get("moves",[]):
   if not dueling() and shows(m) and m.has("note"):words=m.note
+ if brawl():words=d.note
  var said:=lines_of(words)
  var text:=20. if d.has("missing") else said.size()*20.
  var box:=Rect2(x,tall-8.-(h+extra+text+44.),room,h+extra+text+44.)
@@ -164,9 +166,22 @@ func console(x:float,room:float)->void:
  y=row(acts,x+12.,y,inner,34.,15)
  if tools.size():row(tools,x+12.,y+2.,inner,26.,13)
 
-# Time and picture, from the right edge.
+const SHAKES=["镜头震动","开着：重击和大招会震动镜头，和正式对局一样。"]
+const LOOPS=["循环","关着：点一次只放一次。开着：一直重复。"]
+# Whether what is shown comes to an end, so that it can be shown again.
+func ends()->bool:
+ return dueling() or brawl() or play=="build" or seen().has("unit") and play in ["attack","cast","hurt","die"]
+
+# Time and picture, from the right edge. Only what does something for this exhibit is there.
+# What comes and goes stands on the left.
 func clock_bar(right:float,y:float)->void:
- var list:=[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","再放一次 R",false],["looped","循环 L",looped,false,["循环","关着：点一次只放一次。开着：一直重复。"]],["night","夜晚",night],["marks","射程圈 V",marks],["shaking","震动",shaking,false,["镜头震动","开着：重击和大招会震动镜头，和正式对局一样。"]],["look","镜头归位",false]]
+ var list:=[]
+ var fought:bool=dueling() or seen().has("unit") and play in ["attack","cast"]
+ if brawl() or fought:list.append(["shaking","震动",shaking,false,SHAKES])
+ if seen().has("unit"):list.append(["marks","射程圈 V",marks])
+ if ends():list.append_array([["replay","再放一次 R",false],["looped","循环 L",looped,false,LOOPS]])
+ list.append_array([["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],
+  ["night","夜晚",night],["look","镜头归位",false]])
  var w:=0.
  for c in list:w+=width_of(c[1],13)+22.
  row(list,right-w+4.,y,w+20.,26.,13)
@@ -187,7 +202,10 @@ func show_bar(d:Dictionary)->Array:
  if d.has("unit") and int(index_of.get(d.unit,-1)) in game.world.Ids.heroes:
   acts.append(["level0","平常形态",level==0])
   acts.append(["level1","觉醒形态",level==1])
- for a in chores():acts.append(["chore:"+a[0],a[1],play==a[0]])
+ var tasks:=chores()
+ if d.has("colony") and tasks.is_empty():tasks=[["idle","完好"]]
+ for a in tasks:acts.append(["chore:"+a[0],a[1],play==a[0] and not (worn and a[0]=="idle")])
+ if d.has("colony"):acts.append(["worn","残血",worn])
  for i in d.get("moves",[]).size():
   var m:Dictionary=d.moves[i]
   if float(m.get("slot",0))<0. and d.has("unit"):continue
@@ -196,6 +214,11 @@ func show_bar(d:Dictionary)->Array:
   acts.append(["move%d"%i if not gone and not idle else "none",m.name+("（被动）" if idle else ""),shows(m),gone,[m.name,m.get("note","")+("（还没有移植）" if gone else "")]])
  return acts
 
+func mass_bar()->Array:
+ var out:=[]
+ for i in MASSES.size():out.append(["mass%d"%i,MASSES[i][1],is_equal_approx(masses,MASSES[i][0])])
+ return out
+
 func duel_bar()->Array:
  var out:=[["foes","对手：%s　更换"%catalog.units[rival()].name,choosing],["swap","双方对调",false]]
  for i in COUNTS.size():out.append(["count%d"%i,COUNTS[i][2],friends==COUNTS[i][0] and foes==COUNTS[i][1]])
@@ -203,10 +226,11 @@ func duel_bar()->Array:
 
 func setup_bar()->Array:
  var out:=[]
- if dueling():
+ if dueling() or brawl():
   for i in GAPS.size():out.append(["gap%d"%i,("起步距离 " if i==0 else "")+GAPS[i][1],is_equal_approx(gap,GAPS[i][0])])
   out.append(["sturdy","双方不掉血",sturdy,false,["双方不掉血","只量伤害、距离和节奏，谁也不会倒下。"]])
   out.append(["skills_on","英雄放技能",skills_on])
+  if brawl():out.append(["fast","三倍速",fast])
  elif seen().has("unit") and play in ["attack","cast"]:
   out=[["stand:","站位：默认",stance==""],["stand:near","贴身",stance=="near"],["stand:edge","射程边缘",stance=="edge"],
    ["body:","靶子：普通尸",dummy==""],["body:core:fatty","胖尸",dummy=="core:fatty"],["body:core:plague-king","瘟疫尸王",dummy=="core:plague-king"],["live","靶子会还手",live]]

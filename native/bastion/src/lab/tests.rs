@@ -169,7 +169,7 @@ fn every_move_comes_whatever_is_chosen() {
                     for (stance, foe, live, night) in picks.iter().skip(n).step_by(6) {
                         for (name, k, slot) in all {
                             let show = Exhibit { foe: *foe, live: *live, night: *night, ..asked(*k, *slot) };
-                            let gap = stood(r, &mut g, stance, show);
+                            let gap = stood(r, &mut g, stance, show.clone());
                             let show = Exhibit { gap, ..show };
                             if !comes(r, &mut g, show, 6.) {
                                 wrong.push(format!("{name} [{slot}] {stance} {foe:?} live {live} night {night}"))
@@ -203,7 +203,7 @@ fn asked(k: usize, slot: i64) -> Exhibit {
 }
 /// Whether it begins within `seconds`.
 fn comes(r: &Rules, g: &mut Sim, show: Exhibit, seconds: f32) -> bool {
-    g.exhibit(r, show).unwrap();
+    g.exhibit(r, show.clone()).unwrap();
     let id = g.lab.as_ref().unwrap().subject;
     let hero = is_hero(UnitKind::at(show.unit.unwrap())) && show.play == Play::Cast;
     (0..ticks(seconds)).any(|_| {
