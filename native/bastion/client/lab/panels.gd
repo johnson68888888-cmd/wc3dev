@@ -205,7 +205,7 @@ func show_bar(d:Dictionary)->Array:
  var tasks:=chores()
  if d.has("colony") and tasks.is_empty():tasks=[["idle","完好"]]
  for a in tasks:acts.append(["chore:"+a[0],a[1],play==a[0] and not (worn and a[0]=="idle")])
- if d.has("colony"):acts.append(["worn","残血",worn])
+ if lair():acts.append(["worn","残血",worn])
  for i in d.get("moves",[]).size():
   var m:Dictionary=d.moves[i]
   if float(m.get("slot",0))<0. and d.has("unit"):continue
