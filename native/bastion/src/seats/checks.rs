@@ -56,7 +56,7 @@ fn same_unit_can_fight_every_opponent() {
         assert!(g.s.teams.hostile(id, enemy.seat))
     }
 }
-fn plains() -> (Rules, Sim, Vec<P>) {
+fn plains() -> (crate::tests::Book, Sim, Vec<P>) {
     let (mut r, mut g) = setup();
     melee(&mut r);
     let board = g.board_for(&r, 5).unwrap();

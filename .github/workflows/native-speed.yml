@@ -32,7 +32,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 2 }
+        with:
+          fetch-depth: 2
+          # as in native.yml: the art originals are gigabytes that no battle reads
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /native/
+            /packages/
+            /scripts/
+            /experiments/godot-siege/
+            /games/bastion3d/package.json
+            /games/bastion3d/src/**/*.ts
+            /games/bastion3d/src/**/*.tsx
+            /games/bastion3d/src/**/*.json
       - uses: actions/setup-node@v5
         with: { node-version: "*", check-latest: true, cache: npm }
       - run: npm ci
@@ -55,7 +69,22 @@ jobs:
           BASE=${BASE:-$(passed)}
           BASE=${BASE:-$(git rev-parse HEAD^1)}
           git fetch --depth=1 origin "$BASE"
+          # a program can stand in for its commit only under the same system, compiler, settings and ruler
+          RULER=$(cat native/bastion/examples/speed.rs native/bastion/tools/{speed,fixtures}.mjs \
+            experiments/godot-siege/encounter.mjs | sha256sum | cut -c1-12)
           echo "BASE=$BASE" >> "$GITHUB_ENV"
+          echo "KIT=speed-$ImageOS-$(rustc -V | cut -d' ' -f2)-$RULER" >> "$GITHUB_ENV"
+      # the program that main's own run built for that commit, if there is one
+      - uses: actions/cache/restore@v5
+        id: old
+        with: { path: native/bastion/target/kept, key: "${{ env.KIT }}-${{ env.BASE }}" }
       - run: node native/bastion/tools/speed.mjs "$BASE"
         env:
           SPEED_ACCEPT: ${{ inputs.accept }}
+          SPEED_OLD: ${{ steps.old.outputs.cache-hit == 'true' && 'native/bastion/target/kept' || '' }}
+      - if: github.ref == 'refs/heads/main'
+        run: rm -rf target/kept && mv target/speed/now target/kept && cp -r --parents out/data target/kept
+        working-directory: native/bastion
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v5
+        with: { path: native/bastion/target/kept, key: "${{ env.KIT }}-${{ github.sha }}" }

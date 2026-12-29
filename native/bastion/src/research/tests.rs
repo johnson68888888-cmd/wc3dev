@@ -1,7 +1,7 @@
 //! End-to-end command, timer and stat checks using the same catalogs as the Godot panel.
 use super::*;
 use crate::research::*;
-fn empty() -> (Rules, Sim) {
+fn empty() -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     g.s.seats[g.s.acting].gold = 1_000_000;
     g.s.seats[g.s.acting].wood = 1_000_000;

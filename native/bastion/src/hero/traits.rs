@@ -2,7 +2,7 @@
 use super::*;
 use crate::hero::*;
 use crate::math;
-fn scene(k: usize) -> (Rules, Sim) {
+fn scene(k: usize) -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     g.trial(&r, UnitKind::HEROES[k]);
     g.s.units.truncate(1);

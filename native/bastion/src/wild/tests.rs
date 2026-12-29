@@ -6,7 +6,7 @@ const CROWN_STAG: UnitKind = UnitKind::named("core:visitor-crown-stag");
 const HIRED_CALDERA: UnitKind = UnitKind::named("core:hire-caldera");
 const HIRED_STAG: UnitKind = UnitKind::named("core:hire-crown-stag");
 const HOME: P = P(-12., 8.);
-fn arena(k: UnitKind, ally: bool, dist: f32, n: i32) -> (Rules, Sim) {
+fn arena(k: UnitKind, ally: bool, dist: f32, n: i32) -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
     g.focus(0);

@@ -106,7 +106,7 @@ fn every_move_of_the_fallen_emperor_and_the_eclipsed_god_shows_and_strikes() {
     }
 }
 /// The fallen emperor alone with his targets, outside the laboratory's rules.
-fn emperor() -> (Rules, Sim) {
+fn emperor() -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     let show = format!(r#"{{"mode":"lab","unit":{},"play":"attack"}}"#, UnitKind::SUNDER.index());
     let Launch::Lab(show) = serde_json::from_str(&show).unwrap() else { panic!() };

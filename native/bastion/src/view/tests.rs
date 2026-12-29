@@ -182,15 +182,13 @@ fn trial(g: &mut Sim, r: &Rules, k: UnitKind, m: &mut Meter, trial: Trial) {
 }
 #[test]
 fn roster_motion_at_144_hz() {
-    let (r, mut g) = setup();
+    let (r, g) = setup();
     let book: Value = serde_json::from_str(include_str!("../../client/lab/catalog.json")).unwrap();
     let b = slope(&g, &r);
-    let mut rows = vec![];
-    for i in 0..r.units.len() {
+    let kinds: Vec<_> = (0..r.units.len()).filter(|i| UnitKind::at(*i) != UnitKind::COFFIN).collect();
+    let mut rows = crate::tests::abreast(&kinds, |&i| {
         let k = UnitKind::at(i);
-        if k == UnitKind::COFFIN {
-            continue;
-        }
+        let mut g = setup().1;
         let mut m = Meter::default();
         road(&mut g, &r, k, &mut m, &b);
         for scene in [Trial::Stand, Trial::Flee, Trial::Push, Trial::Hurt, Trial::Fall] {
@@ -203,8 +201,8 @@ fn roster_motion_at_144_hz() {
         let s = m.score;
         assert!(s.frames > 1000, "{k:?} {s:?}");
         assert_eq!(s.slope, 0, "{k:?} {s:?}");
-        rows.push((s.fields().iter().sum::<u32>(), i, moves.len(), s));
-    }
+        (s.fields().iter().sum::<u32>(), i, moves.len(), s)
+    });
     rows.sort_by_key(|q| std::cmp::Reverse(q.0));
     assert_eq!(rows.len() + 1, r.units.len());
     for (_, i, n, s) in rows {

@@ -1,7 +1,7 @@
 //! Verify relics in regular combat, including saves made after a cast but before a delayed hit.
 use super::*;
 use crate::hero::{DAWN, FLARE, PIERCE};
-fn armed(k: usize, item: usize) -> (Rules, Sim) {
+fn armed(k: usize, item: usize) -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     g.trial(&r, UnitKind::HEROES[k]);
     g.s.units.truncate(1);

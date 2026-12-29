@@ -7,7 +7,7 @@ fn select(g: &mut Sim, r: &Rules, ids: &[u32]) {
         send(g, r, json!({"op":"pick","id":id,"add":i>0}))
     }
 }
-fn schools() -> (Rules, Sim, [u32; 2]) {
+fn schools() -> (crate::tests::Book, Sim, [u32; 2]) {
     let (r, mut g) = setup();
     for x in [6, -6] {
         send(&mut g, &r, json!({"op":"build","k":"core:barracks","p":[x,1]}))

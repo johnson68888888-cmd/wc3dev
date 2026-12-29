@@ -1,7 +1,7 @@
 //! Motion, squad identity and queued targets share the ordinary command path and the campaign save codec.
 use super::*;
 use glam::Vec3;
-fn field() -> (Rules, Sim) {
+fn field() -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
     g.s.waves[0].next = 99999;

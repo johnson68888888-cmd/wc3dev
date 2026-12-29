@@ -29,3 +29,11 @@ sha2 = { version = "0.11.3", default-features = false }
 [profile.release]
 codegen-units = 8
 opt-level = 3
+
+# For the tests: the release optimizer, but only what changed is compiled again. The game and the speed comparison
+# stay on `release`, and so do the recorded battles GitHub replays.
+[profile.quick]
+inherits = "release"
+codegen-units = 256
+incremental = true
+lto = "off"

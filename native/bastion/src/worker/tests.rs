@@ -27,7 +27,7 @@ fn reply(s: &mut Stream, id: u64) -> Reply {
 }
 fn session(scene: Scene) -> Session {
     let (r, _) = setup();
-    Session { game: scene.start(&r), rules: Arc::new(r), view: Default::default(), stage: Default::default() }
+    Session { game: scene.start(&r), rules: r.into(), view: Default::default(), stage: Default::default() }
 }
 fn begin(scene: Scene) -> Stream {
     let mut stream = Stream::start(session(scene)).unwrap();

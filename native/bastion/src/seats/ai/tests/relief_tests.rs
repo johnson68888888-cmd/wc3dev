@@ -146,10 +146,11 @@ fn rush_a_battery_only_to_a_breach_the_vanguard_can_still_see() {
     // An interrupted line of sight still needs the whole battery and an escort.
     g.s.step = begin;
     g.s.seats[me].eyes.mask[halfway] = 92;
+    let battery = r.siege.battery;
     let m = &mut r.siege.muster;
     m.relay_force = [m.limit; 3];
     let delay = m.attack.delay * HZ;
-    let guns = m.mortars - r.siege.battery;
+    let guns = m.mortars - battery;
     let escort = m.rotation.guards;
     for _ in g.s.soldier_count()..escort {
         g.s.spawn(&r, me, UnitKind::GUARD, home.offset(-2., 0.), false);

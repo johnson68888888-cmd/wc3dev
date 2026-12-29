@@ -3,7 +3,7 @@ use super::{tests::*, *};
 use crate::tests::setup;
 
 /// The leader `id` stands `d` metres before a guardsman and has made his move `n`.
-fn made(id: &str, d: f32, n: usize) -> (Rules, Sim, u32, u32) {
+fn made(id: &str, d: f32, n: usize) -> (crate::tests::Book, Sim, u32, u32) {
     let (r, _) = setup();
     let (mut g, me, foe) = duel(&r, id, d);
     g.s.units[1].stun = u32::MAX;

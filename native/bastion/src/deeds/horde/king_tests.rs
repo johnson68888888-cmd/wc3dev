@@ -3,7 +3,7 @@ use super::{king::Wound, tests::*, *};
 use crate::tests::setup;
 
 /// The king `d` metres before a guardsman, with `left` of his life.
-fn court(d: f32, left: f32) -> (Rules, Sim, u32, u32) {
+fn court(d: f32, left: f32) -> (crate::tests::Book, Sim, u32, u32) {
     let (r, _) = setup();
     let (mut g, me, foe) = duel(&r, "king", d);
     g.s.units[0].hp = g.s.units[0].max * left;
