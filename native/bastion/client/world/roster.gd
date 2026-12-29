@@ -1,5 +1,5 @@
 # Cache shared unit skins and all camera levels of the regular army before releasing input.
-extends "res://geometry.gd"
+extends "res://world/atlas.gd"
 const LEVELS=["","-mass","-horizon"]
 var squads:={}
 var pieces:={}
@@ -9,12 +9,17 @@ var roster:=[]
 var rules:Dictionary
 
 func picture(key:String)->Texture2D:
+ key=aliases.get(key,key)
  if not surfaces.has(key):surfaces[key]=super.picture(key)
  return surfaces[key]
 
 # Decode many pictures at once on the worker pool. The textures themselves are made here, on the main thread.
 func prefetch(keys:Array)->void:
- var wanted:=keys.filter(func(k):return not surfaces.has(k))
+ var missing:={}
+ for name_key in keys:
+  var key:String=aliases.get(name_key,name_key)
+  if not surfaces.has(key):missing[key]=true
+ var wanted:=missing.keys()
  var images:=[]
  images.resize(wanted.size())
  if wanted.is_empty():return
@@ -38,6 +43,7 @@ func mod_image(host,key:String)->Texture2D:
  return surfaces[key]
 
 func prepare_army(host)->void:
+ prepare_atlas()
  for k in rules.units.size():
   var u:Dictionary=rules.units[k]
   var variants:=[]

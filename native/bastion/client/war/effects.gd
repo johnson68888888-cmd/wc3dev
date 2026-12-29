@@ -29,7 +29,7 @@ func make(form:Dictionary)->Array:
   node.name=name_key
   node.material_override=world.material_for(name_key,true,Vector3.ONE)
   var ink:ShaderMaterial=node.material_override
-  ink.shader=TITAN
+  ink.shader=world.pose_shader(name_key,TITAN)
   ink.set_shader_parameter("kind",7 if name_key=="W03-N02" else ["K24","N01","V12","M33","R01","N02",
    "V13"].find(form.id))
   ink.set_shader_parameter("bumps",world.picture(name_key+"-n"))
