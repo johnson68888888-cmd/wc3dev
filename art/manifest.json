@@ -8769,6 +8769,11 @@
       {
         "path": "art/music/defeat.ogg",
         "bytes": 302686
+      },
+      {
+        "path": "art/music/dark.ogg",
+        "bytes": 1443597,
+        "source": "music:dark of the web game's sfx-atlas.mp3, five passes with faded ends"
       }
     ]
   }
