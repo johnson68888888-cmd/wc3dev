@@ -11,16 +11,14 @@ func list(id:String,other:Array)->Array:
 func run(host,path:String)->void:
  game=host
  out=path+"/"
- for i in 400:
-  await frames(1)
-  if game.mode=="menu":break
+ await frames()
  var hero:=int(list("hero",["2"])[0])
  action("choose")
  await frames()
  action("drill"+str(Ids.heroes[hero]))
- for i in 200:
-  await frames(1)
-  if game.mode=="battle":break
+ if not await battle():
+  game.shutdown(1)
+  return
  w=game.world
  game.controls.action("talents")
  await frames()
@@ -33,11 +31,13 @@ func run(host,path:String)->void:
  var start:String=game.sim.snapshot()
  var beats:=list("at",["0.1","0.3","0.6"]).map(func(v):return float(v))
  for slot in list("slots",["0"]) if list("effects",[]).is_empty() else []:
-  game.sim.restore(start)
+  if not game.sim.restore(start):
+   check(false,"restore trial")
+   break
   game.enter()
   game.paused=true
   var goal:Array=[game.s.leader.x+float(list("goal",["4.6"])[0]),game.s.leader.z+float(list("ahead",["4"])[0])]
-  game.order({"op":"cast","slot":int(slot),"p":goal})
+  check(game.order({"op":"cast","slot":int(slot),"p":goal}),"cast "+str(slot))
   if not list("walk",[]).is_empty():
    game.sim.advance(8)
    var troop:=[int(game.s.leader.id)]
@@ -54,7 +54,9 @@ func series(id:String,beats:Array)->void:
  for t in beats:
   var to:float=from+t*20.
   while game.s.step<ceili(to-.001):
-   game.sim.advance(1)
+   if game.sim.advance(1)!=1:
+    check(false,"advance to "+str(to))
+    return
    game.refresh(true)
   await view("%s-%03d"%[id,roundi(t*100.)],game.s.step-to)
 
@@ -85,5 +87,5 @@ func view(id:String,back:float)->void:
   w.signs.hide()
   w.animate(back)
   await frames(2)
-  check(get_viewport().get_texture().get_image().save_jpg(out+id+"-z"+str(z)+".jpg",.94)==OK,id)
+  save_picture(id+"-z"+str(z),.94)
   game.mode="battle"

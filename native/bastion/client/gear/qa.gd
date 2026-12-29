@@ -8,14 +8,11 @@ func run(host,path:String)->void:
  action("choose")
  await frames()
  action("drill"+str(Ids.unit("ranger")))
- for i in 120:
-  await frames(1)
-  if game.mode=="battle":break
- await frames(6)
- if game.mode!="battle":
+ if not await battle():
   check(false,"open hero drill")
   game.shutdown(1)
   return
+ await frames(6)
  var w=game.world
  check(game.s.shop and game.s.sites.size()==2,"practice shop in reach")
  var shop:Dictionary=game.s.sites[1]
@@ -79,6 +76,9 @@ func studies()->void:
  await frames()
 
 func faces()->void:
+ if headless():
+  print("SKIP headless portrait sheet")
+  return
  var studio=game.hud.studio
  check(studio!=null,"portrait studio")
  if studio==null:return
@@ -100,4 +100,4 @@ func faces()->void:
  studio.set_process(true)
  print("FACES ",n," without a body here: ",missing)
  sheet.convert(Image.FORMAT_RGB8)
- sheet.save_jpg(out+"native-faces.jpg",.92)
+ check(n>0 and sheet.save_jpg(out+"native-faces.jpg",.92)==OK,"portrait sheet")

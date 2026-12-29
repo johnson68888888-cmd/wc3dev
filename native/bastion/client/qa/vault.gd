@@ -65,11 +65,7 @@ func playbook()->void:
  check(ui.adopt_records(profile),"import three heirlooms")
  await purchases(ui)
  await button("found")
- for j in 120:
-  await frames(1)
-  if game.mode=="battle":break
- check(game.mode=="battle","start from vault")
- if game.mode!="battle":return
+ if not await battle():return
  await frames(6)
  var current:Dictionary=JSON.parse_string(game.sim.snapshot())
  check(current.state.get("journey",{}).get("tier")==7 and game.s.gold==400,"trial and starting treasury in world")
@@ -135,15 +131,6 @@ func replacement(ui,saved:Dictionary,index:int)->void:
  ui.read_backup(path)
  check(ui.records.vault.size()==2 and ui.records.tree[0]==2 and ui.records.trial==10,"settings restore the vault")
 
-func waited(ok:Callable,why:String)->bool:
- for j in 450:
-  await frames(1)
-  if ok.call():
-   check(true,why)
-   return true
- check(false,why)
- return false
-
 func worker_start()->void:
  var ui=game.hud
  # One bow from a previously won practice game, with its original and reduced rolls.
@@ -162,29 +149,29 @@ func worker_start()->void:
  await picture("opening")
  game.set_speed(4)
  game.set_pause(false)
- if not await waited(func():return game.s.step>=105,"worker checkpoint"):return
+ if not await wait_for(func():return game.s.step>=105,"worker checkpoint"):return
  game.set_pause(true)
- if not await waited(func():return game.pending_orders.is_empty() and game.sim.outstanding()==0, \
+ if not await wait_for(func():return game.pending_orders.is_empty() and game.sim.outstanding()==0, \
   "pause after checkpoint"):return
  var clock:int=game.s.step
  var gold:int=game.s.gold
  var movie:=out+"found.b3r"
  game.write_record(movie)
- if not await waited(func():return FileAccess.file_exists(movie) and game.pending_orders.is_empty(), \
+ if not await wait_for(func():return FileAccess.file_exists(movie) and game.pending_orders.is_empty(), \
   "saved with its opening command"):return
  check(game.save_game(0,game.menu),"store campaign")
- if not await waited(func():return game.mode=="menu","back to launcher"):return
+ if not await wait_for(func():return game.mode=="menu","back to launcher"):return
  check(ui.adopt_records({}),"empty today's profile")
  game.controls.action("load")
- if not await waited(func():return game.mode=="battle","restore veteran save"):return
+ if not await wait_for(func():return game.mode=="battle","restore veteran save"):return
  await frames(4)
  check(game.s.step==clock and game.s.gold==gold and game.s.items.slots[0].heir==10,"loaded once without another award")
  game.menu()
  await frames(4)
  ui.open_reel(movie)
- if not await waited(func():return game.viewing(),"launch private replay"):return
- key_event(KEY_5)
- if not await waited(func():return game.s.replay.end,"veteran replay reaches the end"):
+ if not await wait_for(func():return game.viewing(),"launch private replay"):return
+ hotkey(KEY_5)
+ if not await wait_for(func():return game.s.replay.end,"veteran replay reaches the end"):
   print("clock ",game.s.step," ",game.s.replay)
   return
  check(game.s.replay.error==null and game.s.step==clock and game.s.gold==gold and game.s.items.slots[0].heir==10,
@@ -199,7 +186,7 @@ func run(host,path:String)->void:
  game.level=1
  await frames()
  await button("page_legacy")
- check(get_viewport().size==Vector2i(3840,2160) and game.Prefs.now.gfx=="ultra","4K ultra")
+ check_display()
  await picture("empty")
  if game.live_qa:await worker_start()
  else:await playbook()

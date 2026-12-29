@@ -12,10 +12,7 @@ func inspect_map(key:int)->bool:
  await map_options(key,ui,d)
  var stamp:=Time.get_ticks_msec()
  action("found")
- for j in 100:
-  await frames(1)
-  if game.mode=="battle":break
- if game.mode!="battle" or game.s.trip==null:
+ if not await battle() or game.s.trip==null:
   check(false,"enter "+str(key))
   return false
  var w=game.world
@@ -106,10 +103,7 @@ func voyage()->void:
  action("fog_1" if game.hud.fog_enabled else "fog_0")
  await frames()
  action("found")
- for j in 60:
-  await frames(1)
-  if game.mode=="battle":break
- if game.mode!="battle":
+ if not await battle():
   check(false,"tour boot")
   return
  var view=game.world

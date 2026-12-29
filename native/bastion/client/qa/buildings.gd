@@ -23,8 +23,7 @@ func capture_tip(key:String)->void:
  game.hud.expire=0
  game.hud.queue_redraw()
  await frames(5)
- var image:=get_viewport().get_texture().get_image()
- check(image.save_jpg(out+key+".jpg",.97)==OK,key+" "+str(image.get_size()))
+ save_picture(key,.97)
 
 func schools()->Array:
  return game.s.sites.filter(func(b):return b.own and int(b.k)==Ids.site("barracks"))
@@ -39,12 +38,9 @@ func fires(home:Vector2)->void:
    if b.id!=lit.id:b.heat=game.world.rules.build.igniteHeat*.62
  var cell:=int(floor(lit.x)+256)+512*int(floor(lit.z)+256)
  fixture.state.land.flame[str(cell)]={"tree":false,"safe":false,"fuel":5}
- var exp:=RegEx.new()
- exp.compile("\\.0(?=[,}\\]])")
- var accepted:bool=game.sim.restore(exp.sub(JSON.stringify(fixture,"",false,true),"",true))
+ var accepted:=write_fixture(fixture)
  check(accepted,"restore fire and heat")
  if not accepted:return
- game.enter()
  await frames()
  await centre(home+Vector2(1,2),23.)
  lots=schools()
@@ -110,18 +106,18 @@ func formation()->void:
  for i in lots.size():
   var b:Dictionary=lots[i]
   var p:Vector2=game.world.pixel(Vector2(b.x,b.z),1.)
-  press(p,MOUSE_BUTTON_LEFT,i>0)
+  click(p,MOUSE_BUTTON_LEFT,i>0)
   await frames(6)
  check(game.controls.alike().size()==2,"shift select two barracks")
  if target<=0 or game.controls.alike().size()!=2:return
- press(point,MOUSE_BUTTON_RIGHT)
+ click(point,MOUSE_BUTTON_RIGHT)
  await frames(7)
- check(schools().all(func(b):return b.follow==target),"two rally flags follow the same soldier")
+ check(schools().size()==2 and schools().all(func(b):return b.follow==target),"two rally flags follow the same soldier")
  var key:="train"+str(Ids.unit("ranger-unit"))
  await button(key)
- check(schools().all(func(b):return b.queue.size()==1),"one click trains two")
+ check(schools().size()==2 and schools().all(func(b):return b.queue.size()==1),"one click trains two")
  await picture("formation")
- key_event(KEY_BACKSPACE)
+ hotkey(KEY_BACKSPACE)
  await frames(6)
  check(schools().size()==2 and schools().all(func(b):return b.queue.is_empty()),"backspace refunds both")
  await hover(schools()[0],"follow")
@@ -153,11 +149,11 @@ func run(host,path:String)->void:
  if game.threaded:game.set_pause(true)
  else:game.paused=true
  await frames(7)
- check(get_viewport().size==Vector2i(3840,2160) and game.Prefs.now.gfx=="ultra","4K ultra")
+ check_display()
  var home:=Vector2(game.s.home[0],game.s.home[1])
  await centre(home+Vector2(1,2),27.)
- await build_near(home,"barracks")
- await build_near(home,"barracks")
+ await raise_site("barracks",5.)
+ await raise_site("barracks",5.)
  check(schools().size()==2,"two foundations")
  if schools().size()==2:
   var start:=int(game.s.step)
@@ -165,7 +161,7 @@ func run(host,path:String)->void:
   check(game.s.step>=start+87 and schools()[0].progress>0 and schools()[0].buildLeft>0,"remaining seconds")
   await hover(schools()[0],"construction")
   await play_steps(221)
-  check(schools().all(func(b):return b.progress>=1.),"two finished barracks")
+  check(schools().size()==2 and schools().all(func(b):return b.progress>=1.),"two finished barracks")
   await formation()
   if not game.threaded:await fires(home)
  await landmark()

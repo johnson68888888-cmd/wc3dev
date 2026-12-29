@@ -3,15 +3,29 @@ extends "res://qa.gd"
 
 var w
 var picks:=PackedStringArray()
+var live_views:=[]
+
+# Starting the worker consumes the local simulator. Finish preparing every snapshot before handing it over.
+func queue_view(id:String,show:Callable)->void:
+ var path:=out+id+".v9"
+ if save_fixture(path,game.sim.snapshot()):live_views.append([path,game.adopted,show])
+
+func run_views()->void:
+ for job in live_views:
+  if not game.adopt(job[1]):
+   check(false,"rules for "+job[0])
+   return
+  if not await load_fixture(job[0]):return
+  if not game.hud.clear_view:hotkey(KEY_F10)
+  await job[2].call()
+  await leave()
+
 
 func wants(id:String)->bool:
  return picks.is_empty() or picks.has(id)
 
 func enter(id:String)->bool:
- for i in 200:
-  await frames(1)
-  if game.mode=="battle":break
- if game.mode!="battle":
+ if not await battle():
   check(false,"enter "+id)
   return false
  w=game.world
@@ -21,7 +35,9 @@ func enter(id:String)->bool:
 
 func step(n:int)->void:
  for i in n:
-  game.sim.advance(1)
+  if game.sim.advance(1)!=1:
+   check(false,"advance review by %d steps, stopped at %d"%[n,i])
+   return
   if i%4==3 or i==n-1:game.refresh(true)
  await frames(2)
 
@@ -82,6 +98,18 @@ const CASTS=[
  ["level",1.75,1.5],["rise",1.8,1.15],["promotion",1.15,.92],["drink",1.44,.64],["haste",1.6,.82],["recall",2.25,.9],
  ["taken",3.,2.],["overrun",3.,2.],["treasure",20.,1.9],["rockfall",3.,1.65],["acid",.86,1.3],["chain",1.,.28],
  ["mirror",1.2,.31],["bloodFront",2.,.8],["snowFront",2.,.8],["ironFront",2.,.8],["rime",2.5,1.],["fault",2.5,1.]]
+func cast_page(page:int,phase:float)->Array:
+ var rows:=[]
+ for i in 12:
+  var n:int=page*12+i
+  if n>=CASTS.size():break
+  var c:Array=CASTS[n]
+  var p:=Vector2(-15.+i%4*10.,-9.+floorf(i/4.)*9.)
+  var life:int=ceili(c[2]*20.)
+  rows.append({"id":n+1,"key":c[0],"p":[p.x-1.5,p.y],"q":[p.x+1.5,p.y],"radius":c[1],
+   "start":int(game.s.step)-int(life*phase),"life":life,"seat":0})
+ return rows
+
 func casts()->void:
  action("siege")
  await frames()
@@ -90,15 +118,7 @@ func casts()->void:
  await step(2)
  for page in ceili(CASTS.size()/12.):
   for phase in [.22,.6]:
-   var rows:=[]
-   for i in 12:
-    var n:int=page*12+i
-    if n>=CASTS.size():break
-    var c:Array=CASTS[n]
-    var p:=Vector2(-15.+i%4*10.,-9.+floorf(i/4.)*9.)
-    var life:int=ceili(c[2]*20.)
-    rows.append({"id":n+1,"key":c[0],"p":[p.x-1.5,p.y],"q":[p.x+1.5,p.y],"radius":c[1],
-     "start":int(game.s.step)-int(life*phase),"life":life,"seat":0})
+   var rows:=cast_page(page,phase)
    game.s.effects=rows
    w.current.effects=rows
    await view("casts-%d-%s"%[page,"early" if phase<.5 else "late"],Vector2(0.,1.),33.)
@@ -190,17 +210,13 @@ func loot()->void:
  action("mass")
  if not await enter("loot"):return
  await step(320)
+ if game.s.items.ground.is_empty():
+  check(false,"loot at step 320")
+  await leave()
+  return
  var p:Array=game.s.items.ground[0].p
  await view("loot",Vector2(p[0],p[1]),9.)
  await leave()
-
-func renewed(fixture:Dictionary)->bool:
- var exp:=RegEx.new()
- exp.compile("\\.0(?=[,}\\]])")
- if not game.sim.restore(exp.sub(JSON.stringify(fixture,"",false,true),"",true)):return false
- game.enter()
- game.paused=true
- return true
 
 func review_map(tag:String,plot:="plot0")->bool:
  action("new")

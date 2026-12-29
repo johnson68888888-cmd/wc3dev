@@ -17,7 +17,7 @@ func genes(doc:Dictionary)->void:
  if not await resume_private(doc,"study at a visible pool"):return
  var pos:=Vector2(b.p[0],b.p[1])
  await centre(pos+Vector2(0.,2.),22.)
- press(game.world.pixel(pos,1.))
+ click(game.world.pixel(pos,1.))
  await frames(6)
  var info=game.s.orders.inspect
  check(info!=null and info.has("study") and info.study.left==175,"inspect research timer")
@@ -35,7 +35,7 @@ func genes(doc:Dictionary)->void:
   await centre(at,26.)
   var pixel:Vector2=game.world.pixel(at,.8)
   if game.controls.actor_at(pixel)!=-int(a.id):continue
-  press(pixel)
+  click(pixel)
   await frames(5)
   var u=game.s.orders.inspect
   check(u!=null and u.get("mutations",[]).size()==2,"two active traits on a living soldier")
@@ -151,7 +151,7 @@ func endless_trial()->void:
  await play(162)
  check(game.s.chapter.kills==[1.,1.] and game.s.chapter.rites.size()==1,"a single revival after both deaths")
  await centre(at+Vector2(0.,2.),34.)
- press(game.world.pixel(at,1.))
+ click(game.world.pixel(at,1.))
  await frames(6)
  game.hud.herald.clear()
  check(game.s.orders.inspect!=null and game.s.orders.inspect.id==hive.id,"revival at the selected hive")
@@ -255,7 +255,7 @@ func run(host,path:String)->void:
   return
  game.paused=true
  await frames(6)
- check(get_viewport().size==Vector2i(3840,2160) and game.Prefs.now.gfx=="ultra","4K ultra")
+ check_display()
  var pack:Dictionary=game.world.read_json("director")
  check(pack.works.has("T03"),"model T03")
  for d in game.world.rules.unsealed.seal.sites:

@@ -1,14 +1,6 @@
 # Use a normal launch with fog disabled. No special rules or grants for the colony.
 extends "res://frontier/qa.gd"
 
-func picture(key:String)->void:
- game.hud.pointer=Vector2(-100,-100)
- game.hud.expire=0
- game.hud.queue_redraw()
- await frames(6)
- var image:=get_viewport().get_texture().get_image()
- check(image.save_jpg(out+key+".jpg",.97)==OK,key+" "+str(image.get_size()))
-
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -25,7 +17,7 @@ func run(host,path:String)->void:
   return
  game.paused=true
  await frames()
- check(get_viewport().size==Vector2i(3840,2160) and game.Prefs.now.gfx=="ultra","4K ultra")
+ check_display()
  var w=game.world
  var pack:Dictionary=w.read_json("director")
  check(not pack.works.is_empty() and not pack.troops.is_empty(),"director sites and troops")

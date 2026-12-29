@@ -73,7 +73,8 @@ func play(orders:Array)->void:
  report()
  print("CAMPAIGN latest order, steps behind the recording: ",latest)
  check(accepted==orders.size(),"accepted all recorded inputs")
- check(waves==9 and game.s.status==1 and game.s.foes==0,"all waves, king and stragglers defeated")
+ check(waves==9 and game.s.status==1 and game.s.foes==0,
+  "victory within 26000 steps, waves=%d foes=%d"%[waves,game.s.foes])
  var ticket:int=game.sim.write_replay(out+"campaign.json")
  game.pending_orders[ticket]={"op":"record","success":recorded}
  await wait_for(func():return exported,"export accepted recording")

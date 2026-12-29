@@ -70,8 +70,8 @@ Ctrl+middle drag orbits, Home resets. Box select uses the camera frustum. Double
 Right-click an enemy to focus fire or the ground to move. M, A and P target a move, attack-move or patrol.
 Shift queues up to eight orders. Ctrl+1 through 9 binds groups. Tap twice to center, Shift to add, Tab for idle.
 Use + and - for speed. Unbound 1, 2, 3 and 5 still change speed. WASD pans with no troops selected.
-Append `orders` to test camera, numbered groups, command queues, path replay and four full-army turns.
-The turn trace advances one simulation step per rendered frame. Keep this separate from real-time FPS tests.
+Append `orders` for camera, groups, queues, path replay and four turns at one simulation step per frame.
+See [UI checks and frame comparisons](tools/frames.md) for `ui` tours and the real-time 4K Ultra benchmark.
 
 ## Horde commanders
 

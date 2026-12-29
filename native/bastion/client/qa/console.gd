@@ -4,25 +4,25 @@ extends "res://qa/controls.gd"
 # The battle console: every state of the panel, the card, the strips and the small map.
 func console()->void:
  var ui=game.hud
- action("new")
- await frames()
+ await construction_menu()
  action("recommend")
  await frames()
  action("found")
- await entered()
+ if not await funded():return
  var home:=Vector2(game.s.home[0],game.s.home[1])
  await stand(home+Vector2(0,1.3),25.)
  await pic("hud-idle")
  await building_tabs(ui)
  await group_orders(ui)
- var pt:=await structures(ui)
+ var pt:=await structures()
+ if not pt.is_finite():return
  await incoming_wave(ui,pt,home)
  await stand(home+Vector2(0,1.3),25.)
  game.controls.action("home")
  await frames(6)
  var had:Array=[game.s.gold,game.s.wood]
- action("barter1")
- await frames(6)
+ if not await wait_for(settled,"keep selected"):return
+ await button("barter1")
  check(game.s.wood>had[1] and game.s.gold<had[0],"the keep trades gold for wood")
  ui.proclaim("夜幕降临","第 5 波尸潮将至",[game.world.rules.units[Ids.unit("champion")].name,
   game.world.rules.units[Ids.unit("spitter")].name],"混在尸群中")
@@ -35,7 +35,7 @@ func console()->void:
  ui.pointer=Vector2(-9,-9)
  ui.queue_redraw()
  await frames(5)
- get_viewport().get_texture().get_image().save_jpg(out+"hud-news.jpg",.95)
+ save_picture("hud-news",.95)
  game.menu()
  await frames(4)
 
@@ -49,14 +49,12 @@ func building_tabs(ui)->void:
  await pic("hud-tip-wave",Vector2(ui.wide*.5,60))
  action("deputy")
  await pic("hud-deputy")
- action("aide2")
- await frames(6)
+ await button("aide2")
  check(game.s.aide.level==2,"L2 sets the duties")
- action("aide0")
- await frames(6)
+ await button("aide0")
  check(game.s.aide.level==0,"off clears the duties")
  game.controls.cancel()
- tap(KEY_1)
+ hotkey(KEY_1)
  await frames(5)
  check(ui.placing==int(ui.build_list()[0]),"a digit takes the building of its cell")
  await pic("hud-placing")
@@ -73,66 +71,69 @@ func building_tabs(ui)->void:
  check(ui.build_list().size()==n,"and puts it back")
 
 func group_orders(ui)->void:
- action("all")
- await frames(6)
+ await button("all")
  await pic("hud-group",over("squad1"))
  var parties:Array=game.s.console.parties
- check(ui.roster().size()==int(game.s.count)*4,"one cell per fighter")
  var before:int=game.s.count
- var first:=int(ui.roster()[0])
+ var roster=ui.roster()
+ check(before>1 and roster.size()==before*4,"one cell per fighter, found %d for %d"%[roster.size(),before])
+ if before<=1 or roster.is_empty():return
+ var first:=int(roster[0])
  game.order({"op":"pick","id":first,"add":true})
- await frames(6)
+ await wait_for(settled,"remove fighter")
  check(game.s.count==before-1,"shift takes one fighter out %d of %d"%[game.s.count,before])
  game.order({"op":"squad","number":1,"store":true,"add":false})
- await frames(8)
+ await wait_for(settled,"store squad")
+ if ui.roster().is_empty():
+  check(false,"remaining members of squad 1")
+  return
  await pic("hud-squad",over("squad1"))
  game.order({"op":"pick","id":int(ui.roster()[0]),"add":false})
- await frames(6)
+ await wait_for(settled,"single pick")
  check(game.s.count==1,"one fighter left")
  await pic("hud-soldier",Vector2(ui.wide*.5+60,662))
  print("PARTIES ",parties.map(func(p):return [p.k,p.n]))
 
-func structures(ui)->Vector2:
+func structures()->Vector2:
+ var ui=game.hud
  game.controls.action("home")
  await frames(6)
  await pic("hud-keep")
  var tower:=await raise_site("tower",6.)
  await pic("hud-work")
- await play(3.4)
+ if not await complete_site(tower):return Vector2.INF
  game.order({"op":"pick","id":int(tower.id)})
- await frames(6)
+ await wait_for(settled,"select tower")
  await pic("hud-tower",Vector2(ui.wide*.5+60,662))
- action("all")
- await frames(4)
+ await button("all")
  var pt:Vector2=Vector2(tower.x,tower.z)
  game.order({"op":"move","p":[pt.x,pt.y],"kind":"move","queued":false})
- await play(2.)
+ await play_steps(200)
  game.order({"op":"pick","id":int(tower.id)})
- await frames(6)
+ await wait_for(settled,"select garrison")
  await pic("hud-crew")
  var barracks:=await raise_site("barracks",7.)
- await play(3.6)
+ if not await complete_site(barracks):return Vector2.INF
  game.order({"op":"pick","id":int(barracks.id)})
- await frames(6)
+ if not await wait_for(settled,"select barracks"):return Vector2.INF
  for i in 3:game.order({"op":"train","k":Ids.unit("ranger-unit")})
- await frames(8)
+ await wait_for(settled,"three ranger orders")
+ var queued:Array=game.selected().get("queue",[])
+ check(queued.size()==3,"three rangers queued, found %d"%queued.size())
+ if queued.size()!=3:return Vector2.INF
  await pic("hud-barracks",over("train"+str(Ids.unit("guardsman"))))
- action("recede1")
- await frames(6)
- check(game.selected().queue.size()==2,"a click takes one fighter out of the queue")
+ await button("recede1")
+ var left:Array=game.selected().get("queue",[])
+ check(left.size()==2,"two queued after cancellation, found %d"%left.size())
  action("messages")
  await pic("hud-log")
  action("messages")
  return pt
 
 func incoming_wave(ui,pt:Vector2,home:Vector2)->void:
- # A full lot may cost another income tick after recruiting. Wait before calling the wave.
  game.controls.action("home")
- game.set_pause(false)
- await wait_for(func():return over("barter1").x>0,"the keep can afford a lot",12.)
- game.set_pause(true)
- await frames(6)
- action("skip")
+ if not await wait_for(func():return settled() and over("barter1").x>0,"keep offers barter1"):return
+ await button("skip")
  game.order({"op":"select","lo":[pt.x+40,pt.y+40],"hi":[pt.x+40,pt.y+40],"add":false})
  # Stop at first contact. Advancing by a wall-clock delay can run past the defeat screen.
  game.set_speed(4)
@@ -140,10 +141,12 @@ func incoming_wave(ui,pt:Vector2,home:Vector2)->void:
  var contact:=func():
   var d:=home.distance_to(ui.threat())
   return game.s.status!=0 or game.s.wave>0 and d>0. and d<=24.
- await wait_for(contact,"first wave in sight",42.)
+ var reached:=await wait_for(contact,"first wave in sight",42.)
  game.set_pause(true)
- await frames(6)
+ await wait_for(settled,"first contact paused")
+ if not reached:return
  check(game.s.status==0 and game.s.foes>0,"inspect during the first wave")
+ if game.s.status!=0:return
  action("seek_foe")
  await frames(6)
  await pic("hud-wave")
@@ -157,7 +160,8 @@ func incoming_wave(ui,pt:Vector2,home:Vector2)->void:
    if victim==0:victim=game.controls.actor_at(Vector2(x,y),true)
  if victim!=0:
   game.order({"op":"pick","id":absi(victim)})
-  await frames(6)
+  await wait_for(settled,"enemy selection")
+  check(game.s.orders.inspect!=null and game.s.orders.inspect.id==absi(victim),"inspect wave foe %d"%absi(victim))
   await pic("hud-enemy")
  else:check(false,"an enemy to look at")
 
@@ -165,16 +169,16 @@ func incoming_wave(ui,pt:Vector2,home:Vector2)->void:
 func play_pages()->void:
  var ui=game.hud
  await custom_map(ui)
- await resume_land(ui)
- await outcomes(ui)
+ if not await resume_land(ui):return
+ await outcomes()
  action("siege")
  await pic("play-siege")
  action("choose")
  await pic("play-choose")
  action("drill"+str(Ids.unit("blademaster")))
  await frames(2)
- game.get_viewport().get_texture().get_image().save_jpg(out+"play-loading-drill.jpg",.95)
- await entered()
+ save_picture("play-loading-drill",.95)
+ if not await entered():return
  game.menu()
  await frames(4)
 
@@ -227,7 +231,7 @@ func custom_map(ui)->void:
  check(ui.participants().size()==2 and ui.active_format()==1,"one ally")
  await pic("play-snow")
 
-func resume_land(ui)->void:
+func resume_land(ui)->bool:
  action("format3")
  await pic("play-lords")
  action("side0")
@@ -237,8 +241,8 @@ func resume_land(ui)->void:
  action("found")
  await frames(1)
  check(game.mode=="loading","loading opens")
- game.get_viewport().get_texture().get_image().save_jpg(out+"play-loading.jpg",.95)
- await entered()
+ save_picture("play-loading",.95)
+ if not await entered():return false
  check(game.s.trip!=null and int(game.s.trip.key)==9 and game.world.span==256,"battle on the new land")
  var home:=Vector2(game.s.home[0],game.s.home[1])
  await stand(home,34.)
@@ -246,50 +250,32 @@ func resume_land(ui)->void:
  await stand(home+Vector2(0.,20.),110.)
  await pic("play-land-wide")
  var land:String=JSON.stringify(game.adopted.options.land)
- game.save_game(1,func():game.menu())
+ check(game.save_game(1,func():game.menu()),"queue new land save")
  await wait_for(func():return game.mode=="menu","new land saved")
  action("new")
  await frames(4)
  action("standard_map")
- await press("open_saves")
- await press("slot:load:1")
- await entered()
+ await button("open_saves")
+ await button("slot:load:1")
+ if not await entered():return false
  check(int(game.s.trip.key)==9 and game.world.span==256 and Vector2(game.s.home[0],game.s.home[1])==home,
   "a save lays its own land out again")
- check(ui.Prefs.wire(game.adopted.options)==ui.Prefs.wire({"land":JSON.parse_string(land)}.merged(
-  game.adopted.options)),"same land text")
- await press("menu")
- await press("ask:restart")
- await press("sure:restart")
+ check(ui.Prefs.whole(game.adopted.options.land)==ui.Prefs.whole(JSON.parse_string(land)),"same land text")
+ await button("menu")
+ await button("ask:restart")
+ await button("sure:restart")
  await frames(4)
- await entered()
+ if not await entered():return false
  check(int(game.s.trip.key)==9 and Vector2(game.s.home[0],game.s.home[1])==home,"the same land again")
- game.set_speed(4)
- game.set_pause(false)
- await get_tree().create_timer(4.).timeout
- game.set_pause(true)
- await frames(6)
+ await play_steps(400)
+ check(game.s.status==0,"active battle before testing results")
+ return game.s.status==0
 
-func outcomes(ui)->void:
- # The page itself, over a battle still running: only the figures of the end are filled in.
- var run:={"kills":[812,96,1240,388,205,0],"dealt":48210.,"taken":3120.,"gold":[5230,4980],"wood":[2110,1980],
-  "built":31,"lost":4,"items":[12,6,3,1],"leaks":[0,0,0,1,0,2],"crowd":62}
+func outcomes()->void:
  for win in [1,-1]:
-  game.s=game.s.duplicate(true)
-  game.s.status=win
-  game.s.wave=12 if win==1 else 7
-  game.s.step=24360
-  game.s.kills=2741
-  game.s.company.run=run
-  game.dialog=true
-  ui.judged=""
+  await result_page(win)
   await pic("play-won" if win==1 else "play-lost",over("record"))
- action("record")
- for i in 90:
-  await frames(1)
-  if game.hud.toast.begins_with("回放"):break
- check(game.hud.toast.begins_with("回放已保存") and Array(DirAccess.get_files_at(out)).any(func(f):return f.ends_with( \
-  ".replay")),"replay written")
+ await export_replay("record",".replay")
  game.dialog=false
  game.menu()
  await frames(4)
