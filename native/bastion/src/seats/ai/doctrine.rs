@@ -3,6 +3,7 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Siege {
+    pub defenses: super::defenses::Defenses,
     pub front: Front,
     pub muster: Muster,
     pub shortage: Shortage,

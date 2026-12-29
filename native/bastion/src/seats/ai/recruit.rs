@@ -43,32 +43,8 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     let push = v.pvp() && v.pace.level >= 3;
     let push_on = v.large_muster();
     let goals = v.goals();
-    let limit = if let Some(style) = goals {
-        style.barracks
-    } else if v.mobilize() {
-        v.r.siege.muster.barracks
-    } else if push_on {
-        10
-    } else if v.prolonged() {
-        7
-    } else if push {
-        4
-    } else {
-        3
-    };
     let count = v.men.len();
-    if n < limit && count > n * if push { 6 } else { 10 } && v.owner.gold > 200 {
-        p.plot(
-            if v.relief() {
-                v.r.siege.muster.barracks_priority
-            } else if push {
-                85
-            } else {
-                65
-            },
-            Building::BARRACKS,
-        )
-    }
+    barracks(v, p, n, push, push_on);
     let enemy = Opposition::observe(v);
     let need = count < 6 || v.hurt && (!v.pvp() || count < 18);
     let research_requested = !need && study(v, p, &enemy);
@@ -87,7 +63,11 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         return;
     }
     let score = urgency(v, need, push, research_requested);
-    let k = trainable(v, if let Some(style) = goals { deputy_unit(v, style) } else { mix(v, &enemy) });
+    train(v, p, score, &enemy);
+}
+fn train(v: &View, p: &mut Proposals, score: u16, enemy: &Opposition) {
+    let goals = v.goals();
+    let k = trainable(v, if let Some(style) = goals { deputy_unit(v, style) } else { mix(v, enemy) });
     if let Some(style) = goals {
         let reserved = if v.owner.leader.id == 0 && (v.owner.ai.deputy.enabled(Domain::Hero) || v.owner.hero.is_none())
         {
@@ -115,7 +95,35 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         }
     }
 }
-
+fn barracks(v: &View, p: &mut Proposals, n: usize, push: bool, push_on: bool) {
+    let goals = v.goals();
+    let limit = if let Some(style) = goals {
+        style.barracks
+    } else if v.mobilize() {
+        v.r.siege.muster.barracks
+    } else if push_on {
+        10
+    } else if v.prolonged() {
+        7
+    } else if push {
+        4
+    } else {
+        3
+    };
+    let count = v.men.len();
+    if n < limit && count > n * if push { 6 } else { 10 } && v.owner.gold > 200 {
+        p.plot(
+            if v.relief() {
+                v.r.siege.muster.barracks_priority
+            } else if push {
+                85
+            } else {
+                65
+            },
+            Building::BARRACKS,
+        )
+    }
+}
 fn deputy_unit(v: &View, style: &crate::seats::deputy::Goals) -> UnitKind {
     let d = &v.r.deputy;
     if v.full() {
@@ -171,24 +179,7 @@ fn mix(v: &View, enemy: &Opposition) -> UnitKind {
         return UnitKind::RANGER;
     }
     if v.pvp() && level >= 3 && n >= 6 {
-        // Long sight and high first-volley damage support a breach. Keep a screen of
-        // guards, and enough mortars to break fortifications without outrunning them.
-        let mix = v.doctrine();
-        // A siege train without its escort gets picked off between volleys.
-        // In a drawn-out campaign replace losses on the rifle line first.
-        let (siege, marksmen) = if let Some(e) = v.campaign() {
-            e.column[mix]
-        } else if v.relief() {
-            v.r.siege.muster.relief_mix[mix]
-        } else if !v.wave() && v.t >= v.r.siege.muster.breach_after * HZ && v.goals().is_none() {
-            v.r.siege.muster.column[mix]
-        } else if mix == 1 && v.prolonged() {
-            v.r.siege.guard_mix
-        } else if v.offensives() >= 4 {
-            v.r.siege.artillery[mix]
-        } else {
-            (if mix == 1 { 4 } else { 6 }, [55, 43, 50][mix])
-        };
+        let (siege, marksmen) = battery_mix(v);
         if count(UnitKind::MORTAR) < (n + if fortified { 4 } else { 0 }) / siege {
             return UnitKind::MORTAR;
         }
@@ -219,4 +210,25 @@ fn mix(v: &View, enemy: &Opposition) -> UnitKind {
         return UnitKind::FIREBEARER;
     }
     UnitKind::RANGER
+}
+
+fn battery_mix(v: &View) -> (usize, usize) {
+    // Long sight and high first-volley damage support a breach. Keep a screen of
+    // guards, and enough mortars to break fortifications without outrunning them.
+    let mix = v.doctrine();
+    // A siege train without its escort gets picked off between volleys.
+    // In a drawn-out campaign replace losses on the rifle line first.
+    if let Some(e) = v.campaign() {
+        e.column[mix]
+    } else if v.relief() {
+        v.r.siege.muster.relief_mix[mix]
+    } else if !v.wave() && v.t >= v.r.siege.muster.breach_after * HZ && v.goals().is_none() {
+        v.r.siege.muster.column[mix]
+    } else if mix == 1 && v.prolonged() {
+        v.r.siege.guard_mix
+    } else if v.offensives() >= 4 {
+        v.r.siege.artillery[mix]
+    } else {
+        (if mix == 1 { 4 } else { 6 }, [55, 43, 50][mix])
+    }
 }

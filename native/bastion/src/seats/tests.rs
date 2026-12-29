@@ -1,3 +1,4 @@
+//! Replay multiplayer orders, verify outcomes and isolate defeated towns.
 use super::*;
 use crate::{digest, game::Sim, tests::setup};
 use serde_json::json;
@@ -89,34 +90,7 @@ fn play(r: &Rules) {
             g = restored;
         }
     }
-    let result: Vec<_> =
-        g.s.mode
-            .seats
-            .iter()
-            .map(|slot| {
-                let a = &g.s.seats[slot.id];
-                (slot.id.0, a.eliminated, a.ai.actions, a.kills, a.deaths, g.s.base(slot.id).map(|b| b.hp))
-            })
-            .collect();
-    println!(
-        "{} at step {} wave {} winner {:?}, {} inputs, {} checks, actors {result:?}",
-        r.mode.key,
-        g.s.step,
-        g.s.phase().number,
-        g.s.winner,
-        g.history.orders.len(),
-        points.len()
-    );
-    assert_ne!(g.s.end, 0);
-    assert!(g.s.winner.is_some());
-    if r.mode.victory == Victory::LastTeam {
-        assert_eq!(g.s.live_seats().count(), 1);
-        assert_eq!(g.s.phase().number, 0);
-    }
-    for ai in members(g.s.teams.ai) {
-        assert!(g.s.seats[ai].ai.actions >= 4)
-    }
-    assert!(g.history.orders.iter().all(|cmd| r.mode.slot(cmd.seat).controller == Controller::Human));
+    verify_outcome(&g, r, points.len());
     let record = g.recording().unwrap();
     let mut replay = Sim::default();
     let mut actual = vec![];
@@ -223,4 +197,34 @@ fn the_horde_is_a_foe_although_it_holds_no_town() {
     let (_, g) = setup();
     assert!(g.s.foes() >> g.s.raider().0 & 1 == 1);
     assert!(g.s.foes() >> g.s.acting.0 & 1 == 0);
+}
+fn verify_outcome(g: &Sim, r: &Rules, checks: usize) {
+    let result: Vec<_> =
+        g.s.mode
+            .seats
+            .iter()
+            .map(|slot| {
+                let a = &g.s.seats[slot.id];
+                (slot.id.0, a.eliminated, a.ai.actions, a.kills, a.deaths, g.s.base(slot.id).map(|b| b.hp))
+            })
+            .collect();
+    println!(
+        "{} at step {} wave {} winner {:?}, {} inputs, {} checks, actors {result:?}",
+        r.mode.key,
+        g.s.step,
+        g.s.phase().number,
+        g.s.winner,
+        g.history.orders.len(),
+        checks
+    );
+    assert_ne!(g.s.end, 0);
+    assert!(g.s.winner.is_some());
+    if r.mode.victory == Victory::LastTeam {
+        assert_eq!(g.s.live_seats().count(), 1);
+        assert_eq!(g.s.phase().number, 0);
+    }
+    for ai in members(g.s.teams.ai) {
+        assert!(g.s.seats[ai].ai.actions >= 4)
+    }
+    assert!(g.history.orders.iter().all(|cmd| r.mode.slot(cmd.seat).controller == Controller::Human));
 }

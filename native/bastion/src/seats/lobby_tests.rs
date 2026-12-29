@@ -1,3 +1,4 @@
+//! Spawn fairness, lobby validation and allied observer checks.
 use super::{lobby::Town, *};
 use crate::{game::Sim, space::footprint, tests::setup};
 

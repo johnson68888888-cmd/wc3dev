@@ -1,22 +1,21 @@
 //! Reserve a cross of roads through each allied town. A one-cell apron around new sites
 //! and the two open ends of a wall keep pre-existing paths connected.
 use super::*;
+mod battery;
 mod forward;
+pub(super) mod works;
 use crate::{
     research::{TOWER, WOOD},
     space::footprint,
 };
 #[cfg(test)]
 pub(super) use forward::extension;
-pub(super) fn advise(v: &View, p: &mut Proposals) {
-    let n = v.count(TOWER);
-    let goals = v.goals();
+pub(super) fn repair(v: &View, p: &mut Proposals, base: u16, other: u16) {
     let repair = if let Some(d) = &v.owner.ai.control {
         if matches!(d.phase, 1 | 2) { 1. } else { v.r.deputy.repair_below }
     } else {
         0.88
     };
-    let artillery = v.count(Building::BALLISTA) + v.count(Building::CATAPULT);
     if let Some(b) = v
         .sites
         .iter()
@@ -25,11 +24,17 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         })
         .min_by_key(|b| (b.k != CC, !b.defensive(v.r), b.id))
     {
-        p.offer(if b.k == CC { 160 } else { 72 }, Order::Repair { site: b.id, all: false });
+        p.offer(if b.k == CC { base } else { other }, Order::Repair { site: b.id, all: false });
     }
+}
+pub(super) fn advise(v: &View, p: &mut Proposals) {
+    let n = v.count(TOWER);
+    let goals = v.goals();
+    repair(v, p, 160, 72);
     if v.draft(p) || v.owner.ai.control.as_ref().is_some_and(|d| d.graded && d.level < 3) {
         return;
     }
+    works::advise(v, p);
     if let Some(cmd) = forward::siege_line(v) {
         p.offer(v.r.siege.front.priority, cmd);
     }
@@ -48,27 +53,32 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         );
     }
     if v.ready(Building::BARRACKS).is_some() && n > 0 {
-        if artillery < if v.wave() { 7 } else { 2 } {
-            let siege = if v.count(Building::CATAPULT) < v.count(Building::BALLISTA) {
-                Building::CATAPULT
-            } else {
-                Building::BALLISTA
-            };
-            p.plot(if v.wave() && artillery < 2 && n >= 3 { 78 } else { 48 }, siege);
-        }
-        if v.count(Building::FROST) < 2 && artillery >= 2 {
-            p.plot(46, Building::FROST)
-        }
-        if n >= 3 && v.count(Building::WELL) == 0 && v.hurt {
-            p.plot(58, Building::WELL)
-        }
-        if n >= 2
-            && v.count(WOOD) < goals.map_or(if v.wave() { 32 } else { 12 }, |d| d.walls)
-            && v.owner.wood >= 45
-            && let Some(cmd) = wall(v)
-        {
-            p.offer(if v.hurt { 74 } else { 58 }, cmd);
-        }
+        support(v, p, n);
+    }
+}
+fn support(v: &View, p: &mut Proposals, n: usize) {
+    let goals = v.goals();
+    let artillery = v.count(Building::BALLISTA) + v.count(Building::CATAPULT);
+    if artillery < if v.wave() { 7 } else { 2 } {
+        let siege = if v.count(Building::CATAPULT) < v.count(Building::BALLISTA) {
+            Building::CATAPULT
+        } else {
+            Building::BALLISTA
+        };
+        p.plot(if v.wave() && artillery < 2 && n >= 3 { 78 } else { 48 }, siege);
+    }
+    if v.count(Building::FROST) < 2 && artillery >= 2 {
+        p.plot(46, Building::FROST)
+    }
+    if n >= 3 && v.count(Building::WELL) == 0 && v.hurt {
+        p.plot(58, Building::WELL)
+    }
+    if n >= 2
+        && v.count(WOOD) < goals.map_or(if v.wave() { 32 } else { 12 }, |d| d.walls)
+        && v.owner.wood >= 45
+        && let Some(cmd) = wall(v)
+    {
+        p.offer(if v.hurt { 74 } else { 58 }, cmd);
     }
 }
 fn facing(v: &View, k: Building) -> P {
@@ -91,11 +101,14 @@ fn road(v: &View, q: P, w: i32, h: i32) -> bool {
     })
 }
 fn vacant(v: &View, p: P, size: (i32, i32)) -> bool {
+    available(v, p, size, true)
+}
+fn available(v: &View, p: P, size: (i32, i32), apron: bool) -> bool {
     if !v.g.s.inside(p) || !v.g.s.visible(p) || road(v, p, size.0, size.1) || v.owner.ai.reserved(v.r, p, size) {
         return false;
     }
     let pad = (size.0 + 2, size.1 + 2);
-    if footprint(p, pad).any(|c| !v.g.s.visible(P::center(c)) || v.g.field.cells[c] != 0) {
+    if apron && footprint(p, pad).any(|c| !v.g.s.visible(P::center(c)) || v.g.field.cells[c] != 0) {
         return false;
     }
     if footprint(p, size).any(|c| v.plan.plots.iter().any(|&(_, plot)| plot == c)) {
@@ -125,41 +138,51 @@ fn timber(v: &View, p: P) -> i32 {
     }
     n
 }
+fn district(v: &View, i: u32) -> Option<(f32, f32, bool)> {
+    // The inner blocks use a four-metre grid for three-metre homes and mills.
+    // Keep a one-metre path between blocks, then try fringe sites near existing buildings.
+    let j = (i * 313 + v.plan.turns * 43) % 1681;
+    let grid = i < 48 && v.pvp();
+    let (x, z) = if grid {
+        let slot = (i * 29 + v.plan.turns * 17) % 100;
+        let axis = |a: u32| if a < 5 { -5. - 4. * a as f32 } else { 5. + 4. * (a - 5) as f32 };
+        (axis(slot % 10), axis(slot / 10))
+    } else if i < 48 {
+        return None;
+    } else if v.pvp() && i >= 160 {
+        let b = v.sites[(j as usize) % v.sites.len()].p;
+        let dx = ((i / 4) % 3) as f32 - 1.;
+        let dz = ((i / 8) % 3) as f32 - 1.;
+        (math::round(b.0 - v.home.0) + dx * 5., math::round(b.1 - v.home.1) + dz * 5.)
+    } else {
+        let j = if v.pvp() { j } else { ((i - 48) * 313 + v.plan.turns * 43) % 1681 };
+        ((j % 41) as f32 - 20., (j / 41) as f32 - 20.)
+    };
+    Some((x, z, grid))
+}
+fn exposure(v: &View, k: Building, face: P, x: f32, z: f32, dist: f32) -> f32 {
+    let d = &v.r.buildings[k];
+    let front = (x * face.0 + z * face.1) / dist;
+    if d.damage > 0. {
+        -front * 8.
+    } else if k == Building::SHOP {
+        -z * 0.32
+    } else {
+        front * 3.
+    }
+}
 pub(super) fn lot(v: &View, k: Building) -> Option<P> {
     let d = &v.r.buildings[k];
     let size = d.dims(false);
     let face = facing(v, k);
-    let aim = match k {
-        MILL => 18.,
-        Building::SHOP => 6.,
-        Building::BARRACKS | Building::HERO_ALTAR => 8.,
-        _ if d.damage > 0. => 8.,
-        _ => 14.,
-    };
+    let aim = distance(v, k);
     let offset = |w: i32| if w % 2 == 0 { -0.5 } else { 0. };
-    let mut sites = Vec::new();
+    let mut sites = [(0f32, P::default()); 18];
+    let mut count = 0;
     let mut saws = 0;
     let radius = math::sqrt(v.r.preset.zone(v.owner.tech.design(v.r, CC).zone));
-    // The inner blocks use a four-metre grid for three-metre homes and mills.
-    // Keep a one-metre path between blocks, then try fringe sites near existing buildings.
     for i in 0..208 {
-        let j = (i * 313 + v.plan.turns * 43) % 1681;
-        let grid = i < 48 && v.pvp();
-        let (x, z) = if grid {
-            let slot = (i * 29 + v.plan.turns * 17) % 100;
-            let axis = |a: u32| if a < 5 { -5. - 4. * a as f32 } else { 5. + 4. * (a - 5) as f32 };
-            (axis(slot % 10), axis(slot / 10))
-        } else if i < 48 {
-            continue;
-        } else if v.pvp() && i >= 160 {
-            let b = v.sites[(j as usize) % v.sites.len()].p;
-            let dx = ((i / 4) % 3) as f32 - 1.;
-            let dz = ((i / 8) % 3) as f32 - 1.;
-            (math::round(b.0 - v.home.0) + dx * 5., math::round(b.1 - v.home.1) + dz * 5.)
-        } else {
-            let j = if v.pvp() { j } else { ((i - 48) * 313 + v.plan.turns * 43) % 1681 };
-            ((j % 41) as f32 - 20., (j / 41) as f32 - 20.)
-        };
+        let Some((x, z, grid)) = district(v, i) else { continue };
         let dist = math::hypot(x, z);
         if dist > radius
             && (!v.pvp() || dist > 35. || !v.zones.iter().any(|(p, rr)| p.dist2(v.home.offset(x, z)) <= *rr))
@@ -184,20 +207,17 @@ pub(super) fn lot(v: &View, k: Building) -> Option<P> {
             }
             rank -= n as f32 * 1.5;
         } else {
-            let front = (x * face.0 + z * face.1) / dist;
-            rank += if d.damage > 0. {
-                -front * 8.
-            } else if k == Building::SHOP {
-                -z * 0.32
-            } else {
-                front * 3.
-            };
+            rank += exposure(v, k, face, x, z, dist);
         }
-        sites.push((rank, p));
-        if sites.len() >= 18 || saws >= 12 {
+        sites[count] = (rank, p);
+        count += 1;
+        if count == sites.len() || saws >= 12 {
             break;
         }
     }
+    best_plot(v, k, &mut sites[..count])
+}
+fn best_plot(v: &View, k: Building, sites: &mut [(f32, P)]) -> Option<P> {
     sites.sort_by(|a, b| a.0.total_cmp(&b.0));
     sites
         .iter()
@@ -227,4 +247,18 @@ fn wall(v: &View) -> Option<Order> {
         }
     }
     None
+}
+
+fn aligned(at: P, size: (i32, i32)) -> P {
+    let snap = |x: f32, n: i32| if n % 2 == 0 { math::round(x) } else { math::floor(x) + 0.5 };
+    P(snap(at.0, size.0), snap(at.1, size.1))
+}
+fn distance(v: &View, k: Building) -> f32 {
+    match k {
+        MILL => 18.,
+        Building::SHOP => 6.,
+        Building::BARRACKS | Building::HERO_ALTAR => 8.,
+        _ if v.r.buildings[k].damage > 0. => 8.,
+        _ => 14.,
+    }
 }

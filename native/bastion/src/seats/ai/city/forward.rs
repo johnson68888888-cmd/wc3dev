@@ -26,23 +26,17 @@ pub(super) fn siege_line(v: &View) -> Option<Order> {
     fronts.sort_by(|a, b| distance(a.0).total_cmp(&distance(b.0)));
     let &(front, _) = *fronts.first()?;
     // In the hinterland housing pays for the next battery. Close to the enemy only extend with artillery.
-    let k = if distance(front) > math::square(rule.approach) && !v.count(Building::HOUSE).is_multiple_of(rule.interval)
-    {
-        Building::HOUSE
-    } else {
-        Building::CATAPULT
-    };
+    let k = battery_site(v, distance(front));
     let def = &v.r.buildings[k];
     if v.owner.gold < def.gold || v.owner.wood < def.wood {
         return None;
     }
     let mut options = Vec::new();
-    let snap = |x: f32, n: i32| if n % 2 == 0 { math::round(x) } else { math::floor(x) + 0.5 };
     for &(p, zone) in fronts.into_iter().take(rule.posts) {
         for q in 0..rule.samples {
             let angle = p.aim(target) + ((q + v.plan.turns) % rule.samples) as f32 * rule.sweep - rule.span;
             let at = p.along(angle, math::sqrt(zone).min(rule.advance) - rule.margin);
-            let at = P(snap(at.0, def.width), snap(at.1, def.depth));
+            let at = aligned(at, def.dims(false));
             if distance(at) > distance(front) + math::square(rule.search)
                 || distance(at) < math::square(rule.spacing)
                 || !vacant(v, at, def.dims(false))
@@ -76,7 +70,6 @@ pub(in super::super) fn extension(v: &View, k: Building) -> Option<P> {
     let front = v.objective().filter(|b| b.base)?.p;
     let rule = &v.r.siege.front;
     let size = def.dims(false);
-    let snap = |x: f32, n: i32| if n % 2 == 0 { math::round(x) } else { math::floor(x) + 0.5 };
     let mut picks = Vec::new();
     let from = if k == Building::BARRACKS { front } else { v.home };
     let mut sector = v
@@ -90,7 +83,7 @@ pub(in super::super) fn extension(v: &View, k: Building) -> Option<P> {
         for i in 0..rule.samples {
             let a = heading + ((i + v.plan.turns) % rule.samples) as f32 * rule.sweep - rule.span;
             let at = anchor.along(a, math::sqrt(range).min(rule.advance) - rule.margin);
-            let at = P(snap(at.0, size.0), snap(at.1, size.1));
+            let at = aligned(at, def.dims(false));
             if at.dist2(front) < math::square(rule.approach)
                 || at.dist2(v.home) > math::square(war.outskirts)
                 || !vacant(v, at, size)
@@ -108,4 +101,12 @@ pub(in super::super) fn extension(v: &View, k: Building) -> Option<P> {
     }
     picks.sort_by(|a, b| a.0.total_cmp(&b.0));
     picks.into_iter().find(|(_, p)| v.g.placement(v.r, k, *p, false).is_ok()).map(|(_, p)| p)
+}
+fn battery_site(v: &View, distance: f32) -> Building {
+    let rule = &v.r.siege.front;
+    if distance > math::square(rule.approach) && !v.count(Building::HOUSE).is_multiple_of(rule.interval) {
+        Building::HOUSE
+    } else {
+        Building::CATAPULT
+    }
 }

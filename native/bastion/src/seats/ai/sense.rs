@@ -58,46 +58,8 @@ impl<'a> View<'a> {
         let home = s.base(s.acting)?.p;
         let sites = s.sites.iter().filter(|b| b.seat == s.acting && b.hp > 0.).collect::<Vec<_>>();
         let hurt = sites.iter().any(|b| b.hit != 0 && b.hit + 8 * HZ >= s.step);
-        let locks = g.manual();
-        let mut men = Vec::new();
-        let mut escorts = Vec::new();
-        // Borrowed soldiers can defend a trusted ally. Never count them against its budget or send them scouting.
-        let mut lent = 0;
-        for owner in s.live_seats().filter(|&id| id != s.acting && s.controls(id)) {
-            if members(s.seats[owner].grants & s.teams.ai).find(|&id| !s.seats[id].eliminated) == Some(s.acting) {
-                lent |= owner.bit();
-            }
-        }
-        let recent = (lent != 0).then(|| g.recently_ordered(r));
-        let mut foes = Vec::new();
-        let mut champion = None;
-        let mut nearest = math::square(32.);
-        let mut danger = None;
-        for u in &s.units {
-            if !u.alive() {
-                continue;
-            }
-            if u.seat == s.acting {
-                if locks.contains(&u.id) || u.post > 0 || u.k == GHOUL {
-                    continue;
-                }
-                if u.hero() { champion = Some(u) } else { men.push(u) }
-            } else if u.seat.in_set(lent)
-                && !u.hero()
-                && recent.as_ref().is_none_or(|ids| !ids.contains(&u.id))
-                && !locks.contains(&u.id)
-                && u.post == 0
-                && u.k != GHOUL
-            {
-                escorts.push(u)
-            } else if s.enemy(u.seat) && s.visible(u.pos) && !(u.hero() && !s.seats[u.seat].leader.visible(s.step)) {
-                if !u.asleep && u.camp == 0 && home.dist2(u.pos) < nearest {
-                    danger = Some(u.pos);
-                    nearest = home.dist2(u.pos);
-                }
-                foes.push(u);
-            }
-        }
+        let mut army = Contacts::default();
+        army.gather(g, r, home);
         // Score hundreds of candidate lots against a single snapshot of owned land and allied roads.
         let roads = s.sites.iter().filter(|b| b.k == CC && s.friendly(b.seat)).map(|b| b.p).collect();
         let zones =
@@ -112,14 +74,14 @@ impl<'a> View<'a> {
             owner: a,
             home,
             t: s.step,
-            men,
-            escorts,
-            champion,
-            foes,
+            men: army.men,
+            escorts: army.escorts,
+            champion: army.champion,
+            foes: army.foes,
             sites,
             roads,
             zones,
-            danger,
+            danger: army.danger,
             hurt,
             income,
             pop: g.population(r),
@@ -134,90 +96,6 @@ impl<'a> View<'a> {
     pub fn number(&self, k: UnitKind) -> usize {
         self.men.iter().filter(|u| u.k == k).count()
             + self.sites.iter().flat_map(|b| b.queue.iter()).filter(|&&q| q == k).count()
-    }
-    pub fn wave(&self) -> bool {
-        // Reserve a garrison while waves are expected and during the last approach.
-        // In a skirmish the clock running out frees the field army for the other front.
-        !self.g.s.mode.waves.is_empty()
-            && (!self.pvp()
-                || self.g.s.waves.iter().any(|w| {
-                    !self.g.s.last_wave(self.r, w.number)
-                        || w.remaining > 0
-                        || w.king_at != 0
-                        || !w.extra.is_empty()
-                        || self.t < w.start + (self.r.wave.boss_delay + self.r.siege.wave_grace) * HZ
-                }))
-    }
-    pub fn offensives(&self) -> u32 {
-        self.plan.missions[Task::Regroup as usize]
-    }
-    pub fn mobilize(&self) -> bool {
-        self.t >= HZ * self.r.siege.muster.after && self.pace.level >= 3 && self.pvp() && !self.wave()
-    }
-    // Long supply lines make waiting for a third failed push very expensive.
-    // Choose an escort before leaving home, using only public map dimensions.
-    pub fn campaign(&self) -> Option<&super::doctrine::Expedition> {
-        let e = &self.r.siege.muster.expedition;
-        (self.g.s.width() >= e.span
-            && self.t >= e.after * HZ
-            && self.pace.level >= 3
-            && self.pvp()
-            && self.goals().is_none()
-            && !self.wave())
-        .then_some(e)
-    }
-    pub fn charge(&self) -> Option<&super::doctrine::Breakthrough> {
-        // Only rival cities commit to an extended siege. A deputy follows the player's policy.
-        let m = &self.r.siege.muster;
-        if self.goals().is_some() || !self.mobilize() || self.offensives() < self.r.siege.push {
-            return None;
-        }
-        if let Some(e) = self.campaign() {
-            return (self.t >= e.attack.after * HZ).then_some(&e.attack);
-        }
-        if self.t < m.attack.after * HZ {
-            return None;
-        }
-        let far = self.t >= m.relay_after * HZ && self.long_front();
-        Some(if m.rotate(self.t / HZ, far) { &m.rotation } else { &m.attack })
-    }
-    // Only a remembered keep establishes a long supply line. Public starts cannot do this.
-    fn long_front(&self) -> bool {
-        let reach = self.r.siege.reach;
-        self.plan.intel.iter().any(|b| b.base && b.p.dist2(self.home) > math::square(reach + reach))
-    }
-    pub fn relief_force(&self) -> usize {
-        let m = &self.r.siege.muster;
-        let size = if !self.relief() {
-            &m.threshold
-        } else if self.long_front() {
-            // The relief train has farther to travel. Send its escort in time to join the first wave.
-            &m.relay_force
-        } else {
-            &m.relief_force
-        };
-        size[self.doctrine()]
-    }
-    pub fn relief(&self) -> bool {
-        self.goals().is_none()
-            && self.t >= self.r.siege.muster.relief_after * HZ
-            && self.offensives() >= self.r.siege.push
-            && self.mobilize()
-    }
-    pub fn prolonged(&self) -> bool {
-        self.pvp() && self.pace.level >= 3 && self.offensives() >= [5, 8, 3][self.doctrine()]
-    }
-    pub fn large_muster(&self) -> bool {
-        self.prolonged() && self.count(Building::HOUSE) > 31
-    }
-    // Each leader chooses a stable opening, independently of order of execution and of combat rolls.
-    pub fn doctrine(&self) -> usize {
-        let s = &self.g.s;
-        if self.offensives() >= 4 || self.campaign().is_some() {
-            crate::random::Dice::siege(s.land.seed, s.acting)
-        } else {
-            crate::random::Dice::strategy(s.land.seed, s.acting).index(3)
-        }
     }
     pub fn patrol_site(&self, starts: &[P], patrol: u32) -> P {
         // Inspect nearby public strongholds from a different starting point in each city.
@@ -253,23 +131,31 @@ impl<'a> View<'a> {
     pub fn pvp(&self) -> bool {
         self.g.s.opposing_cities()
     }
+
+    pub const SIDES: [P; 4] = [P(0., -1.), P(1., 0.), P(0., 1.), P(-1., 0.)];
     pub fn front(&self) -> P {
+        Self::SIDES[self.front_side()]
+    }
+    pub fn front_side(&self) -> usize {
         let p = self.danger.or_else(|| self.objective().map(|k| k.p)).unwrap_or_else(|| {
             let w = self.g.s.phase();
             if self.wave() && w.number > 0 {
-                let (x, z) = [(0., -1.), (1., 0.), (0., 1.), (-1., 0.)][w.direction];
+                let P(x, z) = Self::SIDES[w.direction];
                 self.home.offset(x, z)
             } else {
                 P::default()
             }
         });
+        self.side(p)
+    }
+    pub fn side(&self, p: P) -> usize {
         let (x, z) = (p.0 - self.home.0, p.1 - self.home.1);
         if x.abs() > z.abs() {
-            P(math::sign(x), 0.)
-        } else if z == 0. {
-            P(0., 1.)
+            if x > 0. { 1 } else { 3 }
+        } else if z < 0. {
+            0
         } else {
-            P(0., math::sign(z))
+            2
         }
     }
     pub fn objective(&self) -> Option<&Intel> {
@@ -310,5 +196,53 @@ impl<'a> View<'a> {
     pub fn allies(&self) -> impl Iterator<Item = &Slot> {
         let s = &self.g.s;
         s.mode.seats.iter().filter(move |v| v.id != s.acting && v.base && s.friendly(v.id) && !s.seats[v.id].eliminated)
+    }
+}
+#[derive(Default)]
+struct Contacts<'a> {
+    men: Vec<&'a Body>,
+    escorts: Vec<&'a Body>,
+    champion: Option<&'a Body>,
+    foes: Vec<&'a Body>,
+    danger: Option<P>,
+}
+impl<'a> Contacts<'a> {
+    fn gather(&mut self, g: &'a Sim, r: &Rules, home: P) {
+        let s = &g.s;
+        let locks = g.manual();
+        // Borrowed soldiers can defend a trusted ally. Never count them against its budget or send them scouting.
+        let mut lent = 0;
+        for owner in s.live_seats().filter(|&id| id != s.acting && s.controls(id)) {
+            if members(s.seats[owner].grants & s.teams.ai).find(|&id| !s.seats[id].eliminated) == Some(s.acting) {
+                lent |= owner.bit();
+            }
+        }
+        let recent = (lent != 0).then(|| g.recently_ordered(r));
+        let mut nearest = math::square(32.);
+        for u in &s.units {
+            if !u.alive() {
+                continue;
+            }
+            if u.seat == s.acting {
+                if locks.contains(&u.id) || u.post > 0 || u.k == GHOUL {
+                    continue;
+                }
+                if u.hero() { self.champion = Some(u) } else { self.men.push(u) }
+            } else if u.seat.in_set(lent)
+                && !u.hero()
+                && recent.as_ref().is_none_or(|ids| !ids.contains(&u.id))
+                && !locks.contains(&u.id)
+                && u.post == 0
+                && u.k != GHOUL
+            {
+                self.escorts.push(u)
+            } else if s.enemy(u.seat) && s.visible(u.pos) && !(u.hero() && !s.seats[u.seat].leader.visible(s.step)) {
+                if !u.asleep && u.camp == 0 && home.dist2(u.pos) < nearest {
+                    self.danger = Some(u.pos);
+                    nearest = home.dist2(u.pos);
+                }
+                self.foes.push(u);
+            }
+        }
     }
 }

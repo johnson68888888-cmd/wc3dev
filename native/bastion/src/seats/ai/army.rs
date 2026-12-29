@@ -1,5 +1,7 @@
 //! Scouts retain coordinates, never a hidden handle. Troops form up before an offensive.
 mod assault;
+mod battery;
+mod muster;
 use super::budget::Success;
 use super::*;
 use crate::frontier::defs::Kind;
@@ -179,26 +181,9 @@ impl Force<'_> {
         if v.pvp() && u.id == m.scout && v.g.s.tactics.active(u.id) && v.t < m.scout_due + HZ * 75 {
             return;
         }
-        let span = v.g.s.width() as f32;
         for offset in 0..12 {
             let n = m.patrol + offset;
-            let yaw = v.home.aim(P::default()) + (n as f32) * 2.3999631;
-            let q = if v.pvp() {
-                if let Some(trip) = v.g.s.trip {
-                    let starts = &v.r.maps[trip.key].starts;
-                    if n.is_multiple_of(3) {
-                        recon.unwrap_or_else(|| v.patrol_site(starts, n))
-                    } else {
-                        v.patrol_site(starts, n)
-                    }
-                } else if n == 0 {
-                    P(-v.home.0, -v.home.1)
-                } else {
-                    P::default().along(yaw, span * if n % 3 == 1 { 0.36 } else { 0.21 })
-                }
-            } else {
-                v.home.along(yaw, 35. + (n % 4) as f32 * 8.)
-            };
+            let q = self.patrol_point(n, recon);
             if !v.g.s.inside(q) || v.g.s.visible(q) {
                 continue;
             }
@@ -223,9 +208,41 @@ impl Force<'_> {
         let available = self.pool.len() - 3;
         let patrol = available.min(5);
         let raiders = available.min(14);
+        let Some((q, task, best)) = self.raid_target(trip.key, patrol, raiders) else { return };
+        let travel = math::sqrt(best) / 2.5 + 12.;
+        if v.g.s.waves.iter().any(|w| !v.g.s.last_wave(v.r, w.number) && w.next <= v.t + ticks(2. * travel)) {
+            return;
+        }
+        let count = if task == Task::Camp { raiders } else { patrol };
+        let units = self.pool.iter().rev().take(count).map(|u| u.id).collect();
+        p.with(67, movement(units, q, Intent::Assault), Success::Mission(task, q, ticks(travel)));
+    }
+    fn patrol_point(&self, n: u32, recon: Option<P>) -> P {
+        let v = self.v;
+        let span = v.g.s.width() as f32;
+        let yaw = v.home.aim(P::default()) + (n as f32) * 2.3999631;
+        if v.pvp() {
+            if let Some(trip) = v.g.s.trip {
+                let starts = &v.r.maps[trip.key].starts;
+                if n.is_multiple_of(3) {
+                    recon.unwrap_or_else(|| v.patrol_site(starts, n))
+                } else {
+                    v.patrol_site(starts, n)
+                }
+            } else if n == 0 {
+                P(-v.home.0, -v.home.1)
+            } else {
+                P::default().along(yaw, span * if n % 3 == 1 { 0.36 } else { 0.21 })
+            }
+        } else {
+            v.home.along(yaw, 35. + (n % 4) as f32 * 8.)
+        }
+    }
+    fn raid_target(&self, key: usize, patrol: usize, raiders: usize) -> Option<(P, Task, f32)> {
+        let v = self.v;
+        let map = &v.r.maps[key].layer;
         let mut dest = None;
         let mut best = f32::INFINITY;
-        let map = &v.r.maps[trip.key].layer;
         for (i, d) in map.sites.iter().enumerate() {
             if v.owner.frontier.claims[i].own || d.kind == Kind::Seat || !v.g.s.visible(d.p()) {
                 continue;
@@ -254,13 +271,6 @@ impl Force<'_> {
             best = dist;
             dest = Some((u.pos, Task::Camp));
         }
-        let Some((q, task)) = dest else { return };
-        let travel = math::sqrt(best) / 2.5 + 12.;
-        if v.g.s.waves.iter().any(|w| !v.g.s.last_wave(v.r, w.number) && w.next <= v.t + ticks(2. * travel)) {
-            return;
-        }
-        let count = if task == Task::Camp { raiders } else { patrol };
-        let units = self.pool.iter().rev().take(count).map(|u| u.id).collect();
-        p.with(67, movement(units, q, Intent::Assault), Success::Mission(task, q, ticks(travel)));
+        dest.map(|(q, task)| (q, task, best))
     }
 }

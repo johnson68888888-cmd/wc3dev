@@ -1,3 +1,4 @@
+//! Seat authority, shared sight, staggered decisions and elimination checks.
 use super::*;
 #[test]
 fn no_cross_team_control_and_revocable_grants() {

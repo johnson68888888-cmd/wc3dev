@@ -260,6 +260,9 @@ pub struct Rules {
 }
 impl Rules {
     pub fn verify(&self) -> Result<(), &'static str> {
+        if !self.siege.defenses.valid(self) {
+            return Err("机械和法塔建造计划有误");
+        }
         if self.stores.slots != [6, 6, 3]
             || !self.stores.verify()
             || !self.stores.items.iter().all(|d| d.stack > 0 && d.group < 3)

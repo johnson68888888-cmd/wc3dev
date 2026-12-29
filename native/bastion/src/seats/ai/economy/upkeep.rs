@@ -4,17 +4,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
     let d = v.owner.ai.control.as_ref().unwrap();
     let profile = &v.r.deputy;
     if d.level == 1 {
-        let below = if matches!(d.phase, 1 | 2) { 1. } else { profile.repair_below };
-        if let Some(b) = v
-            .sites
-            .iter()
-            .filter(|b| {
-                b.ready() && b.repair.is_none() && !v.owner.ai.held(b.id) && b.hp < b.max_hp(v.r, &v.owner.tech) * below
-            })
-            .min_by_key(|b| (b.k != CC, !b.defensive(v.r), b.id))
-        {
-            p.offer(120, Order::Repair { site: b.id, all: false })
-        }
+        city::repair(v, p, 120, 120);
     }
     if d.phase >= 2 {
         return;

@@ -3,6 +3,7 @@ use super::{Domain, Mind, Orders};
 use crate::{game::Sim, model::*, orders::Order, research::Answer};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+mod authority;
 mod blueprint;
 mod ownership;
 mod panel;
@@ -140,25 +141,31 @@ impl Mind {
         self.control().held.retain(|_, v| v.scope(d));
     }
 }
-impl Sim {
-    pub(crate) fn configure_deputy(&mut self, r: &Rules, u: Update) -> Answer {
+impl Update {
+    fn validate(&self, r: &Rules) -> Answer {
         let p = &r.deputy;
-        if u.level.is_some_and(|n| !(1..=4).contains(&n))
-            || u.reserve.is_some_and(|v| !p.private_gold.contains(&v))
-            || u.keep.is_some_and(|k| k >= p.keeps.len())
-            || u.delay.is_some_and(|v| !p.delays.contains(&v))
+        if self.level.is_some_and(|n| !(1..=4).contains(&n))
+            || self.reserve.is_some_and(|v| !p.private_gold.contains(&v))
+            || self.keep.is_some_and(|k| k >= p.keeps.len())
+            || self.delay.is_some_and(|v| !p.delays.contains(&v))
         {
             return Err("副官选项无效");
         }
-        if u.level.is_none()
-            && u.on.is_none()
-            && u.keep.is_none()
-            && u.reserve.is_none()
-            && u.style.is_none()
-            && u.delay.is_none()
+        if self.level.is_none()
+            && self.on.is_none()
+            && self.keep.is_none()
+            && self.reserve.is_none()
+            && self.style.is_none()
+            && self.delay.is_none()
         {
             return Err("请选择副官选项");
         }
+        Ok(())
+    }
+}
+impl Sim {
+    pub(crate) fn configure_deputy(&mut self, r: &Rules, u: Update) -> Answer {
+        u.validate(r)?;
         let seat = self.s.acting;
         let m = &mut self.s.seats[seat].ai;
         let level = m.level();
