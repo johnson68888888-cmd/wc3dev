@@ -11,6 +11,7 @@ static var halls:Array[int]
 static var walls:Array[int]
 
 static func load_rows(r:Dictionary)->void:
+ preload("res://words/words.gd").catalog(r)
  troops.clear()
  places.clear()
  plans.clear()

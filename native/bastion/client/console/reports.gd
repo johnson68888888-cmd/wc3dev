@@ -22,38 +22,39 @@ func read_reports()->void:
     var omen:Dictionary=rows[event.row]
     if event.dawn:say(omen.clear,"good")
     else:
-     var extra:="（%d 只）"%event.count if event.count>0 else ""
+     var extra:=tr("（{0} 只）").format([int(event.count)]) if event.count>0 else ""
      say(omen.title+" · "+omen.text+extra,"warn")
    "mutation":
     var d:Dictionary=rules.colony.mutations.rows[event.row]
-    say("尸潮变异 · %s，%s"%[d.name,d.tip] if event.ready else "尸潮开始研究"+d.name,"warn")
+    say(tr("尸潮变异 · {0}，{1}").format([d.name,d.tip]) if event.ready else tr("尸潮开始研究{0}").format([d.name]),"warn")
    "artifact":
     var name_text:String=rules.stores.artifacts[event.hero].name
-    var where:="已装备" if event.slot<6 else "已放入背包，装备后生效"
-    say("合成神器 · "+name_text+"，"+where,"good")
-    honours.append(["artifact","英雄神器",name_text,where])
+    var where:=tr("已装备") if event.slot<6 else tr("已放入背包，装备后生效")
+    say(tr("合成神器 · {0}，{1}").format([name_text,where]),"good")
+    honours.append(["artifact",tr("英雄神器"),name_text,where])
    "domain":
     var domains:=realm_rows()
     if event.row>=domains.size():continue
     var d:Dictionary=domains[event.row]
-    var name_text:String=REALMS[d.id][0]+("外围" if d.march else "")
+    var name_text:String=domain_name(d)
     var reward:=boon_line(d.id,state.console.realms[event.row][5])
-    scout("拿下%s · %s，获得 %d 金币"%[name_text,reward,event.gold],"good",Vector2(d.x,d.z))
-    honours.append(["domain","领地祝福",name_text,reward])
+    scout(tr("拿下{0} · {1}，获得 {2} 金币").format([name_text,reward,int(event.gold)]),"good",Vector2(d.x,d.z))
+    honours.append(["domain",tr("领地祝福"),name_text,reward])
    "streak":
     var level:Dictionary=rules.dispatch.streak.tiers[event.tier]
-    var effect:="全军伤害 +%d%%"%roundi(level.dmgMul*100.)
-    say("%d 连杀 · %s，%s"%[event.kills,level.name,effect],"good")
+    var effect:=tr("全军伤害 +{0}%").format([roundi(level.dmgMul*100.)])
+    say(tr("{0} 连杀 · {1}，{2}").format([int(event.kills),level.name,effect]),"good")
     if not honours.is_empty() and honours.back()[0]=="streak":
      honours.pop_back()
      if honours.is_empty():honour_at=0
-    honours.append(["streak","%d 连杀"%event.kills,level.name,effect])
+    honours.append(["streak",tr("{0} 连杀").format([int(event.kills)]),level.name,effect])
    "growth","weapon":
     var blade:bool=event.kind=="weapon"
     var skill:String=rules.stores.awakening[event.hero].name if blade else rules.stores.growth.name
-    var label:="武器觉醒" if blade else "成长觉醒"
-    var effect:="武器强化 +%d"%rules.stores.upgrade.max if blade else "成长满级 · %d 层"%rules.stores.growth.cap
-    say(label+" · "+skill+"，"+effect,"good")
+    var label:=tr("武器觉醒") if blade else tr("成长觉醒")
+    var effect:=tr("武器强化 +{0}").format([int(rules.stores.upgrade.max)]) if blade else tr("成长满级 · {0} 层").format([
+     int(rules.stores.growth.cap)])
+    say(tr("{0} · {1}，{2}").format([label,skill,effect]),"good")
     honours.append([event.kind,label,skill,effect])
  if honours.size()>6:honours=honours.slice(-6)
  dispatches.clear()
@@ -73,12 +74,12 @@ func report_labels()->void:
    rim(box,Color(WARM,.56))
    jewel(box.position.x+12.,61.,4.,WARM)
    tx(e.title,box.position.x+23.,61.,14,TITLE,title)
-   note("block",box,[{"t":"第 %d 夜 · %s"%[brief.dusk,e.title],"lines":[e.text]}])
+   note("block",box,[{"t":tr("第 {0} 夜 · {1}").format([int(brief.dusk),e.title]),"lines":[e.text]}])
    x=box.position.x-6.
   var y:=52.
   for row in brief.rows:
    var words:=""
-   if row.active:words=march_sides(row.roads)+"路来袭 · "+row.title
+   if row.active:words=tr("{0}路来袭 · {1}").format([march_sides(row.roads),tr(row.title)])
    elif row.next!=null and row.next.warn:words=road_note(row.next)
    if words=="":continue
    var p:=960. if brief.rows.size()>1 else 883.
@@ -93,20 +94,20 @@ func report_labels()->void:
   right_side()
   var right:=1154. if state.company.multiple else 1588.
   var box:=Rect2(right-178.,51,178,66)
-  var name_text:="连杀蓄势中"
+  var name_text:=tr("连杀蓄势中")
   var ink:=TITLE
   if chain.tier!=null:
-   name_text="%s · 伤害 +%d%%"%[rules.dispatch.streak.tiers[chain.tier].name,roundi((chain.power-1.)*100.)]
+   name_text=tr("{0} · 伤害 +{1}%").format([rules.dispatch.streak.tiers[chain.tier].name,roundi((chain.power-1.)*100.)])
    ink=WARM
   well(box)
   rim(box,Color(ink,.52))
   var x:=box.get_center().x
-  tx("%d 连杀"%chain.count,x,70,24,ink,brush,true)
+  tx(tr("{0} 连杀").format([int(chain.count)]),x,70,24,ink,brush,true)
   tx(name_text,x,94,13,INK,title,true)
   bar(Rect2(box.position.x+8,106,162,4),chain.left/chain.span,ink)
-  note("block",box,[{"t":"连杀狂热","sub":"还剩 %.1f 秒"%(chain.left*.05),"lines":["继续击杀可延长连杀时间"],
-   "rows":rules.dispatch.streak.tiers.map(func(t):return ["%s · %d 杀"%[t.name,t.kills], \
-    "伤害 +%d%%"%roundi(t.dmgMul*100.)])}])
+  note("block",box,[{"t":tr("连杀狂热"),"sub":tr("还剩 {0} 秒").format(["%.1f"%(chain.left*.05)]),"lines":[tr("继续击杀可延长连杀时间")],
+   "rows":rules.dispatch.streak.tiers.map(func(t):return [tr("{0} · {1} 杀").format([t.name,int(t.kills)]), \
+    tr("伤害 +{0}%").format([roundi(t.dmgMul*100.)])])}])
  honour_banner()
 
 func honour_banner()->void:
@@ -159,13 +160,13 @@ func chapter_news(event:Dictionary)->void:
    father_news(event,chapter,names)
   "unsealed":
    if not event.by_father:
-    say("苍翼龙皇陨落，五大灾厄的封印已断","bad")
-    proclaim("苍翼龙皇陨落","封印已断",names)
+    say(tr("苍翼龙皇陨落，五大灾厄的封印已断"),"bad")
+    proclaim(tr("苍翼龙皇陨落"),tr("封印已断"),names)
   "lair":
    if event.up:
-    if event.rebuilt:say("尸潮重建了"+den,"warn",at)
-   elif event.gold>0:say("%s已毁，%s的培育中断！+%d 金币"%[den,doom_name(i),event.gold],"good")
-   elif event.gold==0:say("摧毁了"+den,"good")
+    if event.rebuilt:say(tr("尸潮重建了{0}").format([den]),"warn",at)
+   elif event.gold>0:say(tr("{0}已毁，{1}的培育中断！+{2} 金币").format([den,doom_name(i),int(event.gold)]),"good")
+   elif event.gold==0:say(tr("摧毁了{0}").format([den]),"good")
   "due":
    at=null
    var soon:bool=event.left==rules.unsealed.breed.told.back()
@@ -174,29 +175,29 @@ func chapter_news(event:Dictionary)->void:
      var p:=Vector2(rows[j].nest[0],rows[j].nest[1])
      if at==null:at=p
      alarms.append([p,state.step])
-   say("%s将在 %d 秒内出世"%["、".join(names),event.left],"bad" if soon else "warn",at)
+   say(tr("{0}将在 {1} 秒内出世").format([tr("、").join(names),int(event.left)]),"bad" if soon else "warn",at)
   "calamity":
    if event.born:
-    say("%s冲出%s！"%[doom_name(i),den],"bad",at)
-    proclaim("灾厄出世",doom_name(i),[])
+    say(tr("{0}冲出{1}！").format([doom_name(i),den]),"bad",at)
+    proclaim(tr("灾厄出世"),doom_name(i),[])
    else:
-    var bounty:="  +%d 金币"%event.gold if event.gold>0 else ""
-    say(doom_name(i)+"倒下了！"+bounty,"good")
-    if chapter.get("active",0)>0:say("其余灾厄陷入遗怒，暂避锋芒","warn")
+    var bounty:=tr("  +{0} 金币").format([int(event.gold)]) if event.gold>0 else ""
+    say(tr("{0}倒下了！{1}").format([doom_name(i),bounty]),"good")
+    if chapter.get("active",0)>0:say(tr("其余灾厄陷入遗怒，暂避锋芒"),"warn")
   "woken":
-   say("%s觉醒为%s！"%[doom_name(i),doom_name(event.form)],"bad",at)
-   proclaim("灾厄觉醒",doom_name(event.form),[])
+   say(tr("{0}觉醒为{1}！").format([doom_name(i),doom_name(event.form)]),"bad",at)
+   proclaim(tr("灾厄觉醒"),doom_name(event.form),[])
   "march":
-   say("%d 位灾厄分路合围，直扑孤城！"%names.size() if names.size()>1 else "灾厄离巢，直扑孤城！","bad")
-   proclaim("灾厄合围","灾厄攻城",names)
+   say(tr("{0} 位灾厄分路合围，直扑孤城！").format([names.size()]) if names.size()>1 else tr("灾厄离巢，直扑孤城！"),"bad")
+   proclaim(tr("灾厄合围"),tr("灾厄攻城"),names)
 
 func father_news(event:Dictionary,chapter:Dictionary,names:Array)->void:
  match int(event.stage):
-  0:say("哀恸天父出战！","bad")
-  1:say("哀恸天父陷入狂怒","bad")
-  2:say("哀恸天父跪下了。时间正在倒流……","warn")
+  0:say(tr("哀恸天父出战！"),"bad")
+  1:say(tr("哀恸天父陷入狂怒"),"bad")
+  2:say(tr("哀恸天父跪下了。时间正在倒流……"),"warn")
   3:
-   var words:="天父逆转时间，被毁的巢穴重新立起" if chapter.get("restored",false) else "天父逆转时间，五大灾厄挣脱封印"
+   var words:=tr("天父逆转时间，被毁的巢穴重新立起") if chapter.get("restored",false) else tr("天父逆转时间，五大灾厄挣脱封印")
    say(words,"bad")
-   proclaim("哀恸天父逆转时间","封印已破" if state.endless else "五灾齐世",names)
-  4:say("哀恸天父化为尘土","warn")
+   proclaim(tr("哀恸天父逆转时间"),tr("封印已破") if state.endless else tr("五灾齐世"),names)
+  4:say(tr("哀恸天父化为尘土"),"warn")

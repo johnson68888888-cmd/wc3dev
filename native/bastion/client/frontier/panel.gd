@@ -1,8 +1,9 @@
 # Use one roster page per allied outpost or defeated lord. The server owns both availability and limits.
 extends "res://frontier/inspect.gd"
-const HIRE_ORIGINS={"mercenary-hall":"矮人营地","warden-lodge":"守林人","court-temple":"潮汐神殿","sky-hive":"机兵巢",
- "arcane-college":"星律学院","caldera":"焚山之主","crown-stag":"荆冠鹿王","abyss-empress":"深渊女帝",
- "sky-emperor":"苍翼龙皇","arcane-lord":"万法之主"}
+@onready var HIRE_ORIGINS:={"mercenary-hall":tr("矮人营地"),"warden-lodge":tr("守林人"),"court-temple":tr("潮汐神殿"),
+ "sky-hive":tr("机兵巢"),
+ "arcane-college":tr("星律学院"),"caldera":tr("焚山之主"),"crown-stag":tr("荆冠鹿王"),"abyss-empress":tr("深渊女帝"),
+ "sky-emperor":tr("苍翼龙皇"),"arcane-lord":tr("万法之主")}
 var site={}
 var placing:=-1
 var allegiance:=""
@@ -21,13 +22,13 @@ func hire_rows()->void:
  var list:=hire_factions()
  var unique:bool=site.k==Ids.site("lordAltar")
  if list.is_empty():
-  var words:=split_words("击败对应的世界首领后，在这里召唤。" if unique else "占领招募据点后可继续下单，队列中的佣兵仍会完成训练。",300.)
+  var words:=split_words(tr("击败对应的世界首领后，在这里召唤。") if unique else tr("占领招募据点后可继续下单，队列中的佣兵仍会完成训练。"),300.)
   for i in words.size():tx(words[i],830,704+i*20,13,WARM)
   return
- tx("可选阵营",830,704,12,DIM)
+ tx(tr("可选阵营"),830,704,12,DIM)
  var factions:=list.keys()
  for i in factions.size():
   var tag:String=factions[i]
   var name_text:String=HIRE_ORIGINS[tag]
   chip("pact"+tag,name_text,Rect2(830+(i%3)*76,720+floori(i/3.)*32,72,27),allegiance==tag,
-   [name_text,"击败首领后永久解锁，同名契约限一名" if unique else "据点失守后停止接受新订单，已付的订单保留"])
+   [name_text,tr("击败首领后永久解锁，同名契约限一名") if unique else tr("据点失守后停止接受新订单，已付的订单保留")])

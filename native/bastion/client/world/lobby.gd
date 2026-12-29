@@ -1,28 +1,28 @@
 # Match setup is local. Only active towns enter the core, which derives and validates the playable mode.
 extends "res://ui/codex.gd"
-const FORMATS=["单人守城","合作守城","三方混战","混战加尸潮"]
-const OBJECTIVES=["独守城池，击退全部尸潮","与两名电脑盟友共同守城","各自为战，摧毁对方的指挥中心","抵御尸群，同时击败其他城主"]
+@onready var FORMATS:=[tr("单人守城"),tr("合作守城"),tr("三方混战"),tr("混战加尸潮")]
+@onready var OBJECTIVES:=[tr("独守城池，击退全部尸潮"),tr("与两名电脑盟友共同守城"),tr("各自为战，摧毁对方的指挥中心"),tr("抵御尸群，同时击败其他城主")]
 const FLAGS=[Color8(62,164,255),Color8(110,214,94),Color8(255,144,53),Color8(224,120,252),
  Color8(255,210,71),Color8(59,230,214),Color8(255,115,150),Color8(219,227,242)]
-const BANNERS=["天蓝","青绿","橙黄","紫藤","金黄","碧水","桃红","银白"]
-const PLACES=["松风","白石","暮枫","青崖","长亭","铁杉","星野","云岭"]
-const CAPTAINS=["关闭","玩家","电脑"]
-const HOUSES=["一队","二队","三队","四队","五队","六队","七队","八队"]
-const SKILL=["新手","简单","普通","困难","老练"]
+@onready var BANNERS:=[tr("天蓝"),tr("青绿"),tr("橙黄"),tr("紫藤"),tr("金黄"),tr("碧水"),tr("桃红"),tr("银白")]
+@onready var PLACES:=[tr("松风"),tr("白石"),tr("暮枫"),tr("青崖"),tr("长亭"),tr("铁杉"),tr("星野"),tr("云岭")]
+@onready var CAPTAINS:=[tr("关闭"),tr("玩家"),tr("电脑")]
+@onready var HOUSES:=[tr("一队"),tr("二队"),tr("三队"),tr("四队"),tr("五队"),tr("六队"),tr("七队"),tr("八队")]
+@onready var SKILL:=[tr("新手"),tr("简单"),tr("普通"),tr("困难"),tr("老练")]
 const FIELDS=["kind","team","flag","skill","spot"]
 const LIMITS=[3,8,8,5,8]
 const SIZES=[144,192,256,320,384,512]
-const SCALE_WORDS=["小","中","大","超大","巨型","辽阔"]
+@onready var SCALE_WORDS:=[tr("小"),tr("中"),tr("大"),tr("超大"),tr("巨型"),tr("辽阔")]
 const RELIEF_KEYS=["flat","highland","citadel","ridge"]
-const RELIEF_WORDS=["平原","环谷高地","中央孤城","峡谷山脊"]
+@onready var RELIEF_WORDS:=[tr("平原"),tr("环谷高地"),tr("中央孤城"),tr("峡谷山脊")]
 const WATER_KEYS=["none","lakes","sea"]
-const WATER_WORDS=["无","湖泊","海"]
+@onready var WATER_WORDS:=[tr("无"),tr("湖泊"),tr("海")]
 const TREE_KEYS=["sparse","normal","dense","lush"]
-const TREE_WORDS=["稀疏","标准","茂密","密林"]
+@onready var TREE_WORDS:=[tr("稀疏"),tr("标准"),tr("茂密"),tr("密林")]
 const BIOME_KEYS=["temperate","snow"]
-const BIOME_WORDS=["温带","雪原"]
+@onready var BIOME_WORDS:=[tr("温带"),tr("雪原")]
 const SPAWN_KEYS=["pick","random","edge","center"]
-const SPAWN_WORDS=["开局自选","随机","边角","中央"]
+@onready var SPAWN_WORDS:=[tr("开局自选"),tr("随机"),tr("边角"),tr("中央")]
 const PRESETS=["core:standard","core:builder","core:arcade","core:hardcore"]
 const CUSTOM=9
 const FIRST_LAND={"seed":2026,"n":256,"spawn":"pick","trees":"normal","water":"lakes","relief":"highland",
@@ -132,14 +132,14 @@ func choose_value(j:int)->void:
 
 func table_problem(i:int)->String:
  var t:Dictionary=towns[i]
- if local_town()<0 and i==0:return "请指定玩家"
- if t.kind==1 and i!=local_town():return "只留一名玩家"
+ if local_town()<0 and i==0:return tr("请指定玩家")
+ if t.kind==1 and i!=local_town():return tr("只留一名玩家")
  if t.kind==0:return ""
  for other in towns:
   if other.kind==0 or is_same(other,t):continue
-  if other.flag==t.flag:return "旗色重复"
-  if other.spot==t.spot:return "城址重复"
- if not with_horde and not towns.any(func(u):return u.kind!=0 and t.team!=u.team):return "需要对手"
+  if other.flag==t.flag:return tr("旗色重复")
+  if other.spot==t.spot:return tr("城址重复")
+ if not with_horde and not towns.any(func(u):return u.kind!=0 and t.team!=u.team):return tr("需要对手")
  return ""
 
 func allowed_to_start()->bool:
@@ -205,7 +205,7 @@ func new_tables()->void:
  if sheet_maps.size()==CUSTOM and not land_row.is_empty():sheet_maps.append(land_row)
 
 func front_name()->String:
- return "自定义地图" if front<0 else sheet_maps[front].name
+ return tr("自定义地图") if front<0 else sheet_maps[front].name
 
 func table_path()->String:
  return game.slot.get_base_dir().path_join("qa-council.json") if game.qa else "user://council.json"

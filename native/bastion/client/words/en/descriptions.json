@@ -1,0 +1,227 @@
+[
+  [
+    "每 {0} 秒治疗 {1} 米内生命比例最低的友军 {2} 点，英雄减半。范围内阵亡的士兵不会尸变。",
+    [
+      "Every {0} s, heals the ally with the lowest HP fraction within {1} m for {2} HP. Heroes get half. ",
+      "Fallen soldiers in range cannot turn."
+    ]
+  ],
+  [
+    "蓝装另有 {0} 得铭刻石，紫装另有 {1} 得升品石。分解所得：{2}",
+    [
+      "Superior gear has a {0} chance of an Inscription Stone, Epic a {1} chance of an Ascension Stone. ",
+      "Salvage yields: {2}"
+    ]
+  ],
+  [
+    "保护锁定、铭刻中和成长装备；若只分解无提升蓝装请用「整备 → 分解多余」",
+    [
+      "Keeps locked, inscribing and growing gear. To salvage only Superior gear that is no upgrade, use ",
+      "\"Outfit → Salvage Extras\""
+    ]
+  ],
+  [
+    "穿刺箭化为连锁闪电，击中线上首个敌人后，在 {0} 米内再跳 {1} 次",
+    [
+      "Piercing Arrow turns into chain lightning. It hits the first enemy in line, then jumps {1} more ",
+      "times within {0} m."
+    ]
+  ],
+  [
+    "疾风步破隐或剑刃风暴首击，向目标 {0} 米内另一敌人追加一次 {1} 普攻伤害的风刃",
+    [
+      "Breaking Gale Step or the first hit of Blade Tempest sends a wind blade at another enemy within {0} ",
+      "m of the target for {1} basic attack damage"
+    ]
+  ],
+  [
+    "召唤物命中后 {0} 秒内，该敌人受到骑士及其召唤物的伤害 +{1}，刷新不叠加",
+    [
+      "For {0} s after a summon hits, the enemy takes +{1} damage from the Knight and its summons; ",
+      "refreshes, does not stack"
+    ]
+  ],
+  [
+    "很久以前，哀恸天父有五个孩子，后来成了五场灾厄。苍翼龙皇把他们一一镇压，从此坐镇神庭，他自己就是那道锁。天父从此只剩哀恸，他掌管时间，却救不回他们。",
+    [
+      "Long ago the Weeping Father had five children, and they became five calamities. The Skywing Emperor ",
+      "bound them one by one and has sat in his sanctum ever since, himself the lock. Grief was all the ",
+      "father had left: master of time, yet unable to bring them back."
+    ]
+  ],
+  [
+    "杀死龙皇，锁就断了。不去碰龙皇，天父也会在临死时用尽最后的力气，把时间拨回封印落下之前。",
+    [
+      "Kill the emperor and the lock breaks. Leave him be, and the dying father will spend his last ",
+      "strength turning time back to before the seal came down."
+    ]
+  ],
+  [
+    "他换上燃烧的巨剑：万剑葬把剑群砸进人堆，瞬狱和七影断空连着穿过敌群。看见剑群升空就散开。",
+    [
+      "He wields a flaming greatsword. Grave of Swords falls on groups. Instant Prison and Seven Shadows ",
+      "cut through crowds. Spread out as soon as the swords rise."
+    ]
+  ],
+  [
+    "她展开血翼：夜翼狂潮一路吸血，永夜圆舞会停住圈里的时间。时间停住前走出圈子就安全，这一招打不断。",
+    [
+      "She unfurls blood wings. Nightwing Surge drains life and Eternal Night Waltz stops time inside the ",
+      "circle. Leave before time stops. The cast cannot be interrupted."
+    ]
+  ],
+  [
+    "破城：直取城墙和塔群最密的一侧。别把部队挤在墙根，躲开掌印落点。",
+    [
+      "Breaks cities: goes for the side with the most walls and towers. Keep troops from crowding the wall ",
+      "and off the marks of his palms."
+    ]
+  ],
+  [
+    "切后排：专挑远程、法师和炮塔阵地。受伤过半会觉醒为蚀星之神，分散站位能少受损失。",
+    [
+      "Cuts the back line: hunts ranged troops, casters and gun positions. Near half its life lost it wakes ",
+      "as the Star-Eater God; spread out to lose less."
+    ]
+  ],
+  [
+    "耗人海：扑向兵力最厚的一路并吸血。受伤过半会觉醒为血翼真祖，集中火力压住她的回血。",
+    [
+      "Drains armies: falls on the thickest side and drinks blood. With half her life lost she wakes as the ",
+      "Bloodwing Progenitor; focus fire to outpace her healing."
+    ]
+  ],
+  [
+    "指挥中心提供基础领土，箭塔、兵营和火盆等都会向外扩充；建筑倒塌后立即腾空，可原地重建",
+    [
+      "The Citadel grants initial territory. Arrow Towers, Barracks and Braziers expand it. Destroyed ",
+      "buildings free their sites immediately."
+    ]
+  ],
+  [
+    "{0} 选中英雄施放技能；上 6 格提供属性，下 6 格是背包，多出的装备可以锻造、出售或分解。",
+    [
+      "Press {0} to select the hero and cast skills. The top six slots grant stats. The bottom six hold ",
+      "spare gear to forge, sell or salvage."
+    ]
+  ],
+  [
+    "摧毁主巢即获胜。第 13 波起，双王阵亡后主巢可以复活他们。拆掉禁忌祭坛可暂停复活。",
+    [
+      "Destroy the Hive to win. From wave 13 the Hive can revive both fallen rulers. Destroy the Forbidden ",
+      "Altar to pause revival."
+    ]
+  ],
+  [
+    "自动随难度启用。固定波次不建巢，只调兵会选择进攻方向。完整势力会建巢、增援和夜袭。",
+    [
+      "Auto follows difficulty. Fixed waves skip nests. Command chooses routes. Full builds nests, ",
+      "reinforces and raids at night."
+    ]
+  ],
+  [
+    "极致：全部效果，原生分辨率。自动：帧率不足时逐级降低分辨率、阴影与植被细节，恢复后再升回去。其他档位固定不变。",
+    [
+      "Ultra enables all effects at native resolution. Auto reduces resolution, shadows and vegetation ",
+      "detail when frames slow and restores them as performance recovers. Other levels stay fixed."
+    ]
+  ],
+  [
+    "手动或自动拾取时，分解所选品质及以下的装备。保护锁定、铭刻中和特殊装备。与行囊里的自动分解同步，新开局沿用",
+    [
+      "Salvage gear at or below this grade on manual or automatic pickup. Protects locked, special and ",
+      "in-progress inscription gear. Syncs with the backpack and carries over to new games."
+    ]
+  ],
+  [
+    "每波前 {0} 秒入夜，开波后 {1} 秒天亮；夜里僵尸移速 ×{2}、伤害 ×{3}，我方视野 ×{4}",
+    [
+      "Night falls {0} s before each wave and ends {1} s after it starts. Zombie speed ×{2}, damage ×{3}, ",
+      "allied sight ×{4}."
+    ]
+  ],
+  [
+    "雪地或下雪的夜里未燃烧僵尸移速 ×{0}，我方士兵与英雄不受寒冷减速",
+    [
+      "On snow or on snowy nights, zombies not on fire move at ×{0}; Defender soldiers and heroes are not ",
+      "slowed by the cold"
+    ]
+  ],
+  [
+    "在兵营升级精钢武器与精炼重甲，在指挥中心升级石工城防（各 {0} 级）。满级后可以一直精研，每级 {1} 秒，价格逐级上涨，加成逐级减少",
+    [
+      "Upgrade weapons and armor at the Barracks and masonry at the Citadel ({0} levels each). Further ",
+      "refinements take {1} s each, cost more and grant smaller bonuses."
+    ]
+  ],
+  [
+    "休眠的僵尸听见 {0} 米内的射击会醒来，重武器传得更远。研究消音弦可以缩小半径",
+    [
+      "Shots wake sleeping zombies within {0} m. Heavy weapons carry farther. Research silent strings to ",
+      "reduce the radius."
+    ]
+  ],
+  [
+    "第 {0} 波起夜里有精英疾尸混在尸潮中，数量随波次和难度增加；每逢 {1} 的倍数波还有一头腐化巨尸",
+    [
+      "Elite Runners join at night from wave {0}. More arrive on later waves and higher difficulty. A ",
+      "Blight Giant joins every {1} waves."
+    ]
+  ],
+  [
+    "点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点「还原」单项恢复。",
+    [
+      "Click a key, then press the new one; Esc cancels. A key already in use is swapped automatically; a ",
+      "changed key has its own Reset button."
+    ]
+  ],
+  [
+    "重甲卫士手持盾剑抵挡前排撕咬，配合后排游侠、狙击手与火盆视野，可在黑夜尸潮中稳如磐石。",
+    [
+      "Heavy guards with sword and shield hold the front line. Backed by Rangers, Snipers and Brazier ",
+      "light, they stand firm against the night Horde."
+    ]
+  ],
+  [
+    "开局自选：直接在左侧地图上点选城址；随机：避开中心与贴边；边角：易守难攻；中央：四面受敌",
+    [
+      "Choose a site on the left map, random away from center and edges, a defensible corner, or an exposed ",
+      "central position."
+    ]
+  ],
+  [
+    "决定全图森林覆盖率与营地周边可开采林地数量（实时刷新左侧地图预览）",
+    [
+      "Sets forest cover across the map and how much loggable woodland surrounds camps (updates the map ",
+      "preview on the left)"
+    ]
+  ],
+  [
+    "环谷高地：四块台地围着中央谷地；中央孤城：双层大主城，四面坡道；峡谷山脊：两翼阶梯夹着大关口。高处远程射得更远、更狠",
+    [
+      "Four plateaus ring a valley, four ramps lead to a two-tier fortress, or terraced flanks guard a ",
+      "pass. Ranged troops on heights shoot farther and hit harder."
+    ]
+  ],
+  [
+    "雨雾缩小视野，雨雪抑制火势、拖慢尸群。积雪只减慢未燃烧的僵尸",
+    [
+      "Rain and fog shrink sight; rain and snow dampen fire and slow the horde. Snow only slows zombies ",
+      "that are not burning"
+    ]
+  ],
+  [
+    "尸潮规模 2.5 倍，共 12 波。第 2 波起，每波增加基础生命的 42%。第 9 波尸王、第 12 波哀恸天父，随后进入五灾齐世。",
+    [
+      "12 waves at 2.5× size. From wave 2 each adds 42% of base HP. The Corpse King leads wave 9 and the ",
+      "Weeping Father leads wave 12, then the Five Calamities rise."
+    ]
+  ],
+  [
+    "谷底四处落石机关：占领后，僵尸扎堆经过时自动落石，重创并眩晕",
+    [
+      "Four Rockfall Traps on the canyon floor: once taken, they drop rocks on packed zombies, crushing and ",
+      "stunning them"
+    ]
+  ]
+]

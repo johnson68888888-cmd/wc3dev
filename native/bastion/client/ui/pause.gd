@@ -1,9 +1,9 @@
 # The pause menu, its questions and the save slots. All of them are sheets drawn over the battle or the launcher.
 extends "res://ui/settings.gd"
-const ASK={
- "exit":["退出游戏？","未保存的进度将丢失","确认退出","存入快速存档并退出"],
- "restart":["重新开始？","当前未保存的进度将丢失","确认重开",""],
- "quit":["返回主菜单？","当前未保存的进度将丢失","确认返回","存入快速存档并返回"]}
+@onready var ASK:={
+ "exit":[tr("退出游戏？"),tr("未保存的进度将丢失"),tr("确认退出"),tr("存入快速存档并退出")],
+ "restart":[tr("重新开始？"),tr("当前未保存的进度将丢失"),tr("确认重开"),""],
+ "quit":[tr("返回主菜单？"),tr("当前未保存的进度将丢失"),tr("确认返回"),tr("存入快速存档并返回")]}
 
 func open_page(id:String)->void:
  sheet=id
@@ -32,55 +32,55 @@ func end_page()->void:
   game.hud.scorecard()
   return
  frame(Rect2(590,234,420,400))
- tx("战役胜利" if game.s.status==1 else "孤城失守",800,288,34,TITLE,title,true)
+ tx(tr("战役胜利") if game.s.status==1 else tr("孤城失守"),800,288,34,TITLE,title,true)
  rule(630,330,340)
  jewel(800,330)
- tx("共击杀 %d    ·    阵亡 %d"%[game.s.kills,game.s.deaths],800,392,18,INK,body,true)
- btn("retry","再来一局",Rect2(640,450,320,62),false,[],true)
- btn("exit","返回主菜单",Rect2(640,560,320,40))
+ tx(tr("共击杀 {0}    ·    阵亡 {1}").format([int(game.s.kills),int(game.s.deaths)]),800,392,18,INK,body,true)
+ btn("retry",tr("再来一局"),Rect2(640,450,320,62),false,[],true)
+ btn("exit",tr("返回主菜单"),Rect2(640,560,320,40))
 
 # ---- Pause.
 func match_line()->String:
- var wave_text:="第 %d 波"%game.s.wave if game.s.wave>0 else "备战中"
+ var wave_text:=tr("第 {0} 波").format([int(game.s.wave)]) if game.s.wave>0 else tr("备战中")
  var secs:=floori(game.s.step*.05)
  return " · ".join([game.place_name(),game.grade_name(),wave_text,"%d:%02d"%[floori(secs/60.),secs%60]])
 
 func pause_sheet()->void:
  open_sheet(Vector2(433,409))
- spaced("暂停",30,46,33,3.3)
+ spaced(tr("暂停"),30,46,33,3.3)
  tx(match_line(),30,81,12,DIM)
- btn("resume","继 续",Rect2(30,108,373,52),false,[],true)
+ btn("resume",tr("继 续"),Rect2(30,108,373,52),false,[],true)
  var recorded:bool=game.threaded
- plain_button("open_saves","存档 / 读档",Rect2(30,178,182.5,40))
- plain_button("open_settings","设置",Rect2(220.5,178,182.5,40))
- plain_button("replay","保存回放",Rect2(30,226,182.5,40),["保存回放","把这一局的全部指令写入文档文件夹里的 Bastion3D"],recorded)
- plain_button("shot","截图",Rect2(220.5,226,182.5,40),["截图","保存不含界面的战场画面到图片文件夹里的 Bastion3D"])
+ plain_button("open_saves",tr("存档 / 读档"),Rect2(30,178,182.5,40))
+ plain_button("open_settings",tr("设置"),Rect2(220.5,178,182.5,40))
+ plain_button("replay",tr("保存回放"),Rect2(30,226,182.5,40),[tr("保存回放"),tr("把这一局的全部指令写入文档文件夹里的 Bastion3D")],recorded)
+ plain_button("shot",tr("截图"),Rect2(220.5,226,182.5,40),[tr("截图"),tr("保存不含界面的战场画面到图片文件夹里的 Bastion3D")])
  draw_rect(Rect2(30,281,373,1),TRIM_DIM)
- plain_button("ask:restart","重新开始",Rect2(30,297,182.5,40))
- plain_button("ask:quit","返回主菜单",Rect2(220.5,297,182.5,40))
- plain_button("ask:exit","退出游戏",Rect2(30,345,373,40))
+ plain_button("ask:restart",tr("重新开始"),Rect2(30,297,182.5,40))
+ plain_button("ask:quit",tr("返回主菜单"),Rect2(220.5,297,182.5,40))
+ plain_button("ask:exit",tr("退出游戏"),Rect2(30,345,373,40))
 
 func question(words:Array)->void:
  var safe:bool=words[3]!="" and game.s.status==0
  open_sheet(Vector2(433,212. if safe else 164.))
  spaced(words[0],30,42,23,1.4)
  tx(words[1],30,73,12,DIM)
- plain_button("sheet_back","取消",Rect2(30,98,182.5,40))
+ plain_button("sheet_back",tr("取消"),Rect2(30,98,182.5,40))
  plain_button("sure:"+sheet,words[2],Rect2(220.5,98,182.5,40),[],true,DANGER)
  if safe:plain_button("safe:"+sheet,words[3],Rect2(30,146,373,40),[],not game.writing)
 
 # ---- Save slots.
 func slot_name(n:int)->String:
- return "存档位 %d"%n if n>0 else "快速存档"
+ return tr("存档位 {0}").format([int(n)]) if n>0 else tr("快速存档")
 
 func date_of(t:int)->String:
- if t<=0:return "较早的存档"
+ if t<=0:return tr("较早的存档")
  var d:=Time.get_datetime_dict_from_unix_time(t+Time.get_time_zone_from_system().bias*60)
  return "%d/%d/%d %02d:%02d:%02d"%[d.year,d.month,d.day,d.hour,d.minute,d.second]
 
 func saves_sheet()->void:
  var inside:bool=game.mode=="battle"
- wide_sheet("存档 / 读档" if inside else "存档管理","战役 · 快速存档与 6 个手动存档位","返回菜单" if inside else "返回主菜单")
+ wide_sheet(tr("存档 / 读档") if inside else tr("存档管理"),tr("战役 · 快速存档与 6 个手动存档位"),tr("返回菜单") if inside else tr("返回主菜单"))
  var last:int=game.newest()
  for n in game.slots.size():saves_row(n,76+61.7*n,n==last,inside)
 
@@ -94,29 +94,31 @@ func saves_row(n:int,y:float,latest:bool,inside:bool)->void:
  if latest:
   var x:=35.+width_of(slot_name(n),14,title)+9
   rim(Rect2(x,mid-8.5,33,17),Color(GOLD,.5))
-  tx("最新",x+16.5,mid,10,LIGHT,body,true)
- if head==null:tx("空",184,mid,12,FAINT)
+  tx(tr("最新"),x+16.5,mid,10,LIGHT,body,true)
+ if head==null:tx(tr("空"),184,mid,12,FAINT)
  else:
   var m:Dictionary=head.get("meta",{})
   var w:=int(m.get("wave",0))
-  tx("第 %d 波"%w if w>0 else "备战中",184,mid,13,INK,title)
-  tx(fit("%s · %s · %s"%[m.get("map","未知地图"),m.get("grade","—"),"英雄 Lv%d"%m.hero if m.get("hero",0)>0 else "尚无英雄"],
+  tx(tr("第 {0} 波").format([int(w)]) if w>0 else tr("备战中"),184,mid,13,INK,title)
+  tx(fit("%s · %s · %s"%[tr(m.get("map",tr("未知地图"))),tr(m.get("grade","—")),tr("英雄 Lv{0}").format([
+   int(m.hero)]) if m.get("hero",0)>0 else tr("尚无英雄")],
    250.,12),264,mid,12,DIM)
   tx(date_of(int(m.get("time",0))),530,mid,12,FAINT)
  var side:=Vector2(63,31)
  if asking.get_slice(":",1)==str(n) and asking.contains(":"):
   var over:=asking.begins_with("save")
-  plain_button("do:"+asking,"确认覆盖" if over else "确认删除",Rect2(Vector2(788,mid-15.5),Vector2(86,31)),[],
+  plain_button("do:"+asking,tr("确认覆盖") if over else tr("确认删除"),Rect2(Vector2(788,mid-15.5),Vector2(86,31)),[],
    not game.writing,DANGER)
-  plain_button("dismiss_ask","取消",Rect2(Vector2(882,mid-15.5),side))
+  plain_button("dismiss_ask",tr("取消"),Rect2(Vector2(882,mid-15.5),side))
   return
- var none:=["该存档位为空"]
- if inside:plain_button("slot:save:%d"%n,"存档",Rect2(Vector2(739,mid-15.5),side),
-  ["存档","覆盖此槽位，会先确认" if head!=null else "把当前战局存入此槽位"],not game.writing)
- plain_button("slot:load:%d"%n,"读档",Rect2(Vector2(811,mid-15.5),side),["读档"]+(none if head==null else ["读取此存档并替换当前进度"
-  if inside else "从此存档继续战役"]),head!=null and not game.writing)
- plain_button("slot:drop:%d"%n,"删除",Rect2(Vector2(882,mid-15.5),side),
-  ["删除存档"]+(none if head==null else ["删除此槽位中的存档"]),head!=null and not game.writing)
+ var none:=[tr("该存档位为空")]
+ if inside:plain_button("slot:save:%d"%n,tr("存档"),Rect2(Vector2(739,mid-15.5),side),
+  [tr("存档"),tr("覆盖此槽位，会先确认") if head!=null else tr("把当前战局存入此槽位")],not game.writing)
+ plain_button("slot:load:%d"%n,tr("读档"),Rect2(Vector2(811,mid-15.5),side),[tr("读档")]+(none if head==null \
+  else [tr("读取此存档并替换当前进度")
+  if inside else tr("从此存档继续战役")]),head!=null and not game.writing)
+ plain_button("slot:drop:%d"%n,tr("删除"),Rect2(Vector2(882,mid-15.5),side),
+  [tr("删除存档")]+(none if head==null else [tr("删除此槽位中的存档")]),head!=null and not game.writing)
 
 func slot_act(act:String,n:int,sure:bool)->void:
  if game.writing:return
@@ -155,7 +157,7 @@ func take_shot()->void:
  var job:=WorkerThreadPool.add_task(func():done[0]=img.save_png(path)==OK)
  while not WorkerThreadPool.is_task_completed(job):await get_tree().process_frame
  WorkerThreadPool.wait_for_task_completion(job)
- say("截图已保存" if done[0] else "截图失败")
+ say(tr("截图已保存") if done[0] else tr("截图失败"))
 
 func leave(id:String)->void:
  match id:
@@ -205,7 +207,7 @@ func menu_act(id:String)->bool:
   return true
  if id.begins_with("safe:"):
   var after:=id.substr(5)
-  if not game.save_game(0,func():leave(after)):say("现在无法存档")
+  if not game.save_game(0,func():leave(after)):say(tr("现在无法存档"))
   return true
  if id in ["new","siege","choose","back"]:
   var was:String=game.hud.page_open

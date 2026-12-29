@@ -22,6 +22,7 @@ var rove_last:=Vector2.ZERO
 var rove_at:=0
 
 func say(words:String,tone:="",place=null)->void:
+ words=Words.message(words)
  super(words,tone,place)
  if game.mode=="battle":record(words,tone,place)
 
@@ -71,8 +72,8 @@ func watch_events()->void:
  var h=state.leader
  if h!=null and was.level>0:
   var who:String=rules.units[h.k].name
-  if h.level>was.level:say("%s升到了 %d 级"%[who,h.level],"good",Vector2(h.x,h.z))
-  if was.alive and h.id==0:say("%s阵亡了，可在英雄祭坛复活"%who,"bad")
+  if h.level>was.level:say(tr("{0}升到了 {1} 级").format([who,int(h.level)]),"good",Vector2(h.x,h.z))
+  if was.alive and h.id==0:say(tr("{0}阵亡了，可在英雄祭坛复活").format([who]),"bad")
 
 # The clips in which one of the five begins to become its second form.
 const WAKES=["Shroud","Redden"]
@@ -81,7 +82,7 @@ func tell_lords(was:Dictionary)->void:
   if a.id not in seen.waking or a.id in was.waking:continue
   var first:String=rules.units[Ids.lords[a.form]].name
   var second:String=rules.units[Ids.lord_kind(5 if a.form==1 else 6)].name
-  if state.war.mode!=0:say("%s觉醒为%s！"%[first,second],"bad",Vector2(a.p[0],a.p[1]))
+  if state.war.mode!=0:say(tr("{0}觉醒为{1}！").format([first,second]),"bad",Vector2(a.p[0],a.p[1]))
   if game.world!=null and not game.world.muted:game.world.scape.cue("cue-wake",Vector3(game.world.focus.x,
    game.world.elevation(game.world.focus),game.world.focus.y),"room")
 
@@ -92,10 +93,12 @@ func tell_waves(was:Dictionary)->void:
   var row:Dictionary=brief.rows[i]
   var before:Dictionary=was.fronts.rows[i]
   if row.wave>before.wave:
-   var heading:="最终尸潮" if row.last else "第 %d 波"%row.wave
-   say("%s · %s从%s面来袭，%d 只"%[heading,row.title,march_sides(row.roads),row.size],"bad" if row.last else "warn")
+   var heading:=tr("最终尸潮") if row.last else tr("第 {0} 波").format([int(row.wave)])
+   say(tr("{0} · {1}从{2}面来袭，{3} 只").format([heading,tr(row.title),march_sides(row.roads),int(row.size)]),
+    "bad" if row.last else "warn")
   elif row.next!=null and row.next.warn and before.next!=null and not before.next.warn:
-   say("第 %d 波 · %s将在 %d 秒后来袭，%s"%[row.next.wave,row.next.title,ceili(row.left*.05),road_note(row.next)],"warn")
+   say(tr("第 {0} 波 · {1}将在 {2} 秒后来袭，{3}").format([int(row.next.wave),tr(row.next.title),ceili(row.left*.05),
+    road_note(row.next)]),"warn")
  if brief.dusk!=null and brief.dusk!=was.fronts.dusk:
   var warning=null
   for front in was.fronts.rows:
@@ -105,11 +108,11 @@ func tell_waves(was:Dictionary)->void:
   if warning!=null:
    var kinds:=[]
    for k in warning.kinds:kinds.append(rules.units[k[0]].name)
-   var tag:="最终尸潮" if warning.last else "第 %d 波"%warning.wave
-   proclaim("夜幕降临 · "+tag,warning.title,kinds,"混在尸群中" if not kinds.is_empty() else "")
-   say("最后的长夜降临了……" if warning.last else "夜幕降临，尸群更快更凶，视野缩小","warn")
- if was.night and not state.night:say("天亮了，趁白天清剿野怪营地","good")
- if was.king==null and state.console.king!=null and state.console.king.k!=rules.unsealed.hell.father:say("尸王出现了！",
+   var tag:=tr("最终尸潮") if warning.last else tr("第 {0} 波").format([int(warning.wave)])
+   proclaim(tr("夜幕降临 · {0}").format([tag]),tr(warning.title),kinds,tr("混在尸群中") if not kinds.is_empty() else "")
+   say(tr("最后的长夜降临了……") if warning.last else tr("夜幕降临，尸群更快更凶，视野缩小"),"warn")
+ if was.night and not state.night:say(tr("天亮了，趁白天清剿野怪营地"),"good")
+ if was.king==null and state.console.king!=null and state.console.king.k!=rules.unsealed.hell.father:say(tr("尸王出现了！"),
   "warn",Vector2(state.console.king.p[0],state.console.king.p[1]))
 
 func tell_forts(was:Dictionary)->void:
@@ -117,8 +120,8 @@ func tell_forts(was:Dictionary)->void:
   var b:Array=was.forts[id]
   if not seen.forts.has(id):
    # A building the player takes down goes at any health. One that falls was nearly gone.
-   if b[1]<b[2]*.25 and id!=removing:scout("%s被摧毁"%rules.buildings[b[0]].name,"warn",b[3])
-  elif seen.forts[id][1]<b[1]-1.:alarm(b[3],"%s正在遭到攻击"%rules.buildings[b[0]].name)
+   if b[1]<b[2]*.25 and id!=removing:scout(tr("{0}被摧毁").format([rules.buildings[b[0]].name]),"warn",b[3])
+  elif seen.forts[id][1]<b[1]-1.:alarm(b[3],tr("{0}正在遭到攻击").format([rules.buildings[b[0]].name]))
 var removing:=0
 
 func tell_realms(was:Dictionary)->void:
@@ -127,8 +130,9 @@ func tell_realms(was:Dictionary)->void:
   var own:=int(state.outposts[i][0])
   var before:=int(was.posts[i][0])
   var p:=Vector2(rows[i].x,rows[i].z)
-  if own==1 and before==0:scout(("打开了" if rows[i].kind=="cache" else "占领了")+rows[i].name,"good",p)
-  elif own==0 and before==1:scout(rows[i].name+"被夺走了","warn",p)
+  if own==1 and before==0:scout(tr("打开了{0}").format([rows[i].name]) if rows[i].kind=="cache" \
+   else tr("占领了{0}").format([rows[i].name]),"good",p)
+  elif own==0 and before==1:scout(tr("{0}被夺走了").format([rows[i].name]),"warn",p)
  var realms:=realm_rows()
  for i in mini(realms.size(),was.realms.size()):
   var d:Dictionary=realms[i]
@@ -136,7 +140,8 @@ func tell_realms(was:Dictionary)->void:
   var name_text:String=REALMS[d.id][0]
   if now[2] and not entered.has(i):
    entered[i]=true
-   scout("进入%s的外围，当地野怪守着这里"%name_text if d.march else "进入%s，%s在领地最深处"%REALMS[d.id],"warn",Vector2(d.x,d.z))
+   scout(tr("进入{0}的外围，当地野怪守着这里").format([name_text]) if d.march else tr("进入{0}，{1}在领地最深处").format(REALMS[d.id]),
+    "warn",Vector2(d.x,d.z))
 
 func clear_events()->void:
  chronicle.clear()

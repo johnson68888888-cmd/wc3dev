@@ -1,6 +1,6 @@
 # Contact details are local to the team.
 extends "res://tactics/deputy.gd"
-const COMPANY_NAMES=["苍蓝军","青藤军","赤焰军","紫荆军","金狮军","碧海军","蔷薇军","银鹰军"]
+@onready var COMPANY_NAMES:=[tr("苍蓝军"),tr("青藤军"),tr("赤焰军"),tr("紫荆军"),tr("金狮军"),tr("碧海军"),tr("蔷薇军"),tr("银鹰军")]
 var company_open:=true
 var marking:=false
 
@@ -11,15 +11,15 @@ func livery(id:int)->Color:
 func city_name(id:int)->String:
  var f:Dictionary=game.s.company.flags[id]
  if not f.city:
-  if f.guard:return "野外守军"
+  if f.guard:return tr("野外守军")
   for route in game.s.company.columns:
-   if route.seat==id:return BEARINGS[int(route.side)]+"路尸潮"
-  return "尸潮"
- if game.s.seat==id:return "你的城池"
+   if route.seat==id:return tr("{0}路尸潮").format([BEARINGS[int(route.side)]])
+  return tr("尸潮")
+ if game.s.seat==id:return tr("你的城池")
  var c:=livery(id)
  for i in FLAGS.size():
   if c.is_equal_approx(FLAGS[i]):return COMPANY_NAMES[i]
- return "友军" if f.ally else "敌军"
+ return tr("友军") if f.ally else tr("敌军")
 
 func ally_by_id(id:int)->Dictionary:
  for contact in game.s.company.allies:
@@ -27,8 +27,8 @@ func ally_by_id(id:int)->Dictionary:
  return {}
 
 func ping_controls(y:float)->void:
- btn("point_call","标记地点",Rect2(1189,y,180,36),marking,["标记地点","点击战场或小地图，通知有余力的盟友支援。"])
- btn("aid_call","请求支援",Rect2(1378,y,184,36),false,["请求支援","请盟友派兵支援你的指挥中心。"])
+ btn("point_call",tr("标记地点"),Rect2(1189,y,180,36),marking,[tr("标记地点"),tr("点击战场或小地图，通知有余力的盟友支援。")])
+ btn("aid_call",tr("请求支援"),Rect2(1378,y,184,36),false,[tr("请求支援"),tr("请盟友派兵支援你的指挥中心。")])
 
 func allies_panel()->void:
  if not state.company.multiple or academy:return
@@ -40,7 +40,7 @@ func allies_panel()->void:
   if c.id!=state.seat and (c.hurt or c.ping!=null and c.ping.help):help=true
  # The deputy list needs the same corner. A plain button stays, so calls for help are still seen.
  if not company_open or deputy_open:
-  btn("company","盟军求援" if help else "队伍",Rect2(1464,85,116,39),help)
+  btn("company",tr("盟军求援") if help else tr("队伍"),Rect2(1464,85,116,39),help)
   return
  var members_only:bool=n==1 and state.company.war
  var height:int=63+54*(n if not members_only else state.company.flags.filter(func(f):return f.city).size())
@@ -48,8 +48,8 @@ func allies_panel()->void:
  var box:=Rect2(1171,84,409,height+(50 if can_help else 0))
  frame(box)
  note("block",box)
- tx("战场各方" if members_only else "我方城池",1191,112,20,TITLE,title)
- btn("company","收起",Rect2(1492,96,70,32))
+ tx(tr("战场各方") if members_only else tr("我方城池"),1191,112,20,TITLE,title)
+ btn("company",tr("收起"),Rect2(1492,96,70,32))
  line(1189,138,373)
  var y:=139
  if members_only:
@@ -59,7 +59,7 @@ func allies_panel()->void:
    jewel(1200,y+26,7,livery(i))
    tx(city_name(i),1220,y+26,17,INK,title)
    tx(HOUSES[int(f.team)-1],1379,y+26,16,DIM)
-   tx("本方" if i==state.seat else "对手",1502,y+26,16,UP if f.ally else EMBER)
+   tx(tr("本方") if i==state.seat else tr("对手"),1502,y+26,16,UP if f.ally else EMBER)
    y+=54
   return
  for c in state.company.allies:
@@ -72,24 +72,26 @@ func contact_row(y:int,c:Dictionary)->void:
  var hot:=Rect2(1184,y,382,53)
  var id:=str(int(c.id))
  if hot.has_point(pointer):draw_rect(hot,Color(1.,.9,.7,.05))
- note("jump"+id,hot,["定位 "+city_name(c.id),"点击将镜头移到这座城。"])
+ note("jump"+id,hot,[tr("定位 {0}").format([city_name(c.id)]),tr("点击将镜头移到这座城。")])
  jewel(1198,y+16,6,livery(c.id))
  tx(city_name(c.id),1212,y+16,16,TITLE,title)
  if c.dead:
-  tx("已失守",1320,y+26,16,EMBER)
+  tx(tr("已失守"),1320,y+26,16,EMBER)
   line(1190,y+53,370)
   return
- tx("%d 兵"%c.men,1284,y+16,14,INK)
+ tx(tr("{0} 兵").format([int(c.men)]),1284,y+16,14,INK)
  bar(Rect2(1193,y+32,87,10),c.hp/maxf(c.max,1.),UP if me else BLUE)
  tx("%d / %d"%[ceili(c.hp),ceili(c.max)],1288,y+36,13,DIM)
  if not me and not state.company.watch:
-  btn("give_g"+id,"金 50",Rect2(1377,y+10,56,32),false,["赠送金币","送出 50 金币，按住 Shift 送出 250 金币。"],false,state.gold>=50)
-  btn("give_w"+id,"木 20",Rect2(1438,y+10,56,32),false,["赠送木材","送出 20 木材，按住 Shift 送出 100 木材。"],false,state.wood>=20)
-  btn("grant"+id,"收回" if c.grant else "授权",Rect2(1499,y+10,64,32),c.grant,
-   ["收回指挥权" if c.grant else "授权守城","允许该盟友调用你在附近的普通部队守城。","你手动指挥过的部队仍保留 30 秒。"])
- var alarm:String="求援" if c.ping!=null and c.ping.help else "遇袭" if c.hurt else ""
+  btn("give_g"+id,tr("金 50"),Rect2(1377,y+10,56,32),false,[tr("赠送金币"),tr("送出 50 金币，按住 Shift 送出 250 金币。")],
+   false,state.gold>=50)
+  btn("give_w"+id,tr("木 20"),Rect2(1438,y+10,56,32),false,[tr("赠送木材"),tr("送出 20 木材，按住 Shift 送出 100 木材。")],
+   false,state.wood>=20)
+  btn("grant"+id,tr("收回") if c.grant else tr("授权"),Rect2(1499,y+10,64,32),c.grant,
+   [tr("收回指挥权") if c.grant else tr("授权守城"),tr("允许该盟友调用你在附近的普通部队守城。"),tr("你手动指挥过的部队仍保留 30 秒。")])
+ var alarm:String=tr("求援") if c.ping!=null and c.ping.help else tr("遇袭") if c.hurt else ""
  if alarm!="":tx(alarm,1346,y+16,13,EMBER)
- if me:tx("本方",1501,y+27,16,LIGHT)
+ if me:tx(tr("本方"),1501,y+27,16,LIGHT)
  line(1190,y+53,370)
 
 func field_calls()->void:
@@ -106,10 +108,12 @@ func field_calls()->void:
   jewel(mini.x,mini.y,4.,ink)
   if pt.x>110 and pt.x<wide-110. and pt.y>136 and pt.y<tall-300.:
    draw_arc(pt,radius,0,TAU,32,ink,2.,true)
-   draw_rect(Rect2(pt.x-86,pt.y-52,172,28),Color("#100c09ed"))
-   tx(city_name(c.id)+("请求支援" if request.help else "标记此处"),pt.x,pt.y-38,16,ink,body,true)
+   var box:=Rect2(pt.x-86,pt.y-52,172,28)
+   var words:=tr("{0}请求支援") if request.help else tr("{0}标记此处")
+   draw_rect(box,Color("#100c09ed"))
+   caption(words.format([city_name(c.id)]),box,16,ink)
  if marking:
-  tx("点击战场或小地图标记地点    右键取消",wide*.5,196,19,LIGHT,title,true)
+  tx(tr("点击战场或小地图标记地点    右键取消"),wide*.5,196,19,LIGHT,title,true)
 
 func company_action(id:String)->bool:
  if id=="company":
@@ -132,20 +136,21 @@ func company_action(id:String)->bool:
   var gold:=n*50 if id[5]=="g" else 0
   var wood:=n*20 if id[5]=="w" else 0
   var target:=int(id.substr(6))
-  game.order({"op":"send_resources","to":target,"gold":gold,"wood":wood},say.bind("已赠送给"+city_name(target)))
+  game.order({"op":"send_resources","to":target,"gold":gold,"wood":wood},say.bind(tr("已赠送给{0}").format([
+   city_name(target)])))
  else:return false
  return true
 
 func send_point(p:Vector2,help:bool)->void:
  marking=false
- game.order({"op":"signal","p":[p.x,p.y],"help":help},say.bind("已向盟友求援" if help else "已通知盟友"))
+ game.order({"op":"signal","p":[p.x,p.y],"help":help},say.bind(tr("已向盟友求援") if help else tr("已通知盟友")))
 
 func observer_bar()->void:
  well(Rect2(328,635,1213,257))
- tx("正在观战",356,676,26,TITLE,title)
+ tx(tr("正在观战"),356,676,26,TITLE,title)
  var together:bool=state.company.allies.any(func(c):return not c.dead)
- tx("指挥中心已失守，盟友获胜仍算你赢。" if together else "己方城池已全部失守，可继续观看战斗。",356,722,16,INK)
- tx("拖动小地图或点击盟友查看战况，仍可暂停和调速。",356,754,14,DIM)
+ tx(tr("指挥中心已失守，盟友获胜仍算你赢。") if together else tr("己方城池已全部失守，可继续观看战斗。"),356,722,16,INK)
+ tx(tr("拖动小地图或点击盟友查看战况，仍可暂停和调速。"),356,754,14,DIM)
  var x:=356
  for c in state.company.allies:
   if c.dead:continue

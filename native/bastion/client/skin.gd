@@ -42,13 +42,15 @@ func say(words:String,tone:="",place=null)->void:
 
 # The launcher's pages and tools: action, name, tooltip, picture. A page shows up once its id is in `pages`,
 # a tool once it is in `tools`, so a screen kept in another file joins with one line.
-const NAV=[["new","战役出征","地图与难度","site:cc"],["siege","灾厄演练","一万僵尸 · 四千守军 · 五大灾厄","unit:K24"],
- ["choose","英雄演练","满级英雄单独试招","unit:blademaster"],["page_rules","世界规则","波次、资源与战斗","site:saw"],
- ["page_legacy","传承宝库","传承装备、天赋与试炼","site:altar"],["page_archive","档案图鉴","图鉴与成就","kills"],["page_guide","战备指南",
-  "玩法与按键","unit:ranger"],
- ["page_reels","战役回放","从战场记录重温对局","crest"]]
-const TOOLS=[["open_saves","存档管理","查看快速存档与 6 个手动存档位，可读取或删除"],["open_settings","设置","画面、声音、镜头与按键"],["full","全屏",""],
- ["quit","退出游戏",""]]
+@onready var NAV:=[["new",tr("战役出征"),tr("地图与难度"),"site:cc"],["siege",tr("灾厄演练"),tr("一万僵尸 · 四千守军 · 五大灾厄"),"unit:K24"],
+ ["choose",tr("英雄演练"),tr("满级英雄单独试招"),"unit:blademaster"],["page_rules",tr("世界规则"),tr("波次、资源与战斗"),"site:saw"],
+ ["page_legacy",tr("传承宝库"),tr("传承装备、天赋与试炼"),"site:altar"],["page_archive",tr("档案图鉴"),tr("图鉴与成就"),"kills"],
+  ["page_guide",tr("战备指南"),
+  tr("玩法与按键"),"unit:ranger"],
+ ["page_reels",tr("战役回放"),tr("从战场记录重温对局"),"crest"]]
+@onready var TOOLS:=[["open_saves",tr("存档管理"),tr("查看快速存档与 6 个手动存档位，可读取或删除")],["open_settings",tr("设置"),
+ tr("画面、声音、镜头与按键")],["full",tr("全屏"),""],
+ ["quit",tr("退出游戏"),""]]
 var pages:=["new","siege","choose","page_rules","page_legacy","page_archive","page_guide","page_reels"]
 var tools:=["open_saves","open_settings","full","quit"]
 
@@ -104,18 +106,19 @@ func column(active:String)->void:
   var words:String=list[i][1]
   var help:=[words,list[i][2]] if list[i][2]!="" else []
   if list[i][0]=="full":
-   words="退出全屏" if full else "全屏"
-   help=["退出全屏" if full else "全屏显示","F11"]
+   words=tr("退出全屏") if full else tr("全屏")
+   help=[tr("退出全屏") if full else tr("全屏显示"),"F11"]
   pick(list[i][0],words,box,false,help)
 
 # A small iron choice. Launcher labels stay quiet until they are chosen or pointed at.
 func pick(id:String,s:String,box:Rect2,on:=false,help:=[],enabled:=true,n:=12)->void:
  var hot:=button_plate(id,box,on and enabled,help,enabled)
  var ink:=LIGHT if on else (INK if hot else Color("#c4b8a2"))
- tx(s,box.get_center().x,box.get_center().y,n,ink if enabled else DIM.darkened(.38),strong if on else body,true)
+ caption(s,box,n,ink if enabled else DIM.darkened(.38),strong if on else body)
 
 # A tooltip whose text runs over as many lines as it needs.
 func explain(head:String,text:String,limit:=330.)->Array:
+ if Words.english:return [head]+fold(text,limit,13)
  var out:=[head]
  var line_text:=""
  for c in text:
@@ -157,21 +160,25 @@ func menu()->void:
  column("siege" if game.apocalypse else "choose")
  frame(Rect2(359,34,1198,832))
  if game.apocalypse:
-  sheet_title("灾厄演练","一万僵尸 · 四千守军 · 五大灾厄")
+  sheet_title(tr("灾厄演练"),tr("一万僵尸 · 四千守军 · 五大灾厄"))
   var lords:=Ids.lords
-  big_card("five",Rect2(389,120,360,520),func(r):portrait(false,lords[0],r),"五灾同击",["强化生命，同一时刻发动五招","适合观察大招与走位"])
-  big_card("invasion",Rect2(777,120,360,520),func(r):portrait(false,lords[3],r),"五灾实战",["常规生命，首领自主选择目标与招式","五王同时存在"])
-  big_card("mass",Rect2(1165,120,360,520),func(r):portrait(false,Ids.unit("plague-king"),r),"万军演练",["一万僵尸围攻四千士兵", \
-   "直接指挥军团，观察大规模交战"])
-  section(389,684,1136,"难度","五灾同击使用固定难度")
+  big_card("five",Rect2(389,120,360,520),func(r):portrait(false,lords[0],r),tr("五灾同击"),[tr("强化生命，同一时刻发动五招"),
+   tr("适合观察大招与走位")])
+  big_card("invasion",Rect2(777,120,360,520),func(r):portrait(false,lords[3],r),tr("五灾实战"),[tr("常规生命，首领自主选择目标与招式"),
+   tr("五王同时存在")])
+  big_card("mass",Rect2(1165,120,360,520),func(r):portrait(false,Ids.unit("plague-king"),r),tr("万军演练"),
+   [tr("一万僵尸围攻四千士兵"), \
+   tr("直接指挥军团，观察大规模交战")])
+  section(389,684,1136,tr("难度"),tr("五灾同击使用固定难度"))
   for i in game.levels.size():btn("level"+str(i),game.levels[i].name,Rect2(389+231*i,720,212,40),game.level==i)
-  tx(game.hud.key_text("pause")+" 开始与暂停      F4 全景      "+game.hud.key_text("bare")+" 隐藏界面      点击左侧灾厄名称可跟随镜头",389,
+  tx(tr("{0} 开始与暂停      F4 全景      {1} 隐藏界面      点击左侧灾厄名称可跟随镜头").format([game.hud.key_text("pause"),
+   game.hud.key_text("bare")]),389,
    812,13,DIM)
   return
- sheet_title("英雄演练","满级开场，可加点和选择天赋" if not opponent else "率十二名士兵挑战首领")
- section(389,128,1136,"演练对手")
+ sheet_title(tr("英雄演练"),tr("满级开场，可加点和选择天赋") if not opponent else tr("率十二名士兵挑战首领"))
+ section(389,128,1136,tr("演练对手"))
  for i in 3:btn("matchup"+str(i),FOES[i],Rect2(389+184*i,164,172,44),opponent==i)
- section(389,252,1136,"选择英雄","点击即刻开始")
+ section(389,252,1136,tr("选择英雄"),tr("点击即刻开始"))
  for j in Ids.heroes.size():
   var k:int=Ids.heroes[j]
   big_card("drill"+str(k),Rect2(389+289*j,290,269,360),func(r):portrait(false,k,r),game.unit_names[k],[])
@@ -257,8 +264,8 @@ func cost_line(x:float,y:float,cost:Array)->void:
   x+=30.+width_of(words,12,numbers)
  if cost.size()>2 and cost[2]>0:
   mark("stat:rate",Rect2(x,y-7,13,13),DIM)
-  tx("%s 秒"%measure(cost[2]),x+16,y,11,DIM)
-  x+=30.+width_of("%s 秒"%measure(cost[2]),11)
+  tx(tr("{0} 秒").format([measure(cost[2])]),x+16,y,11,DIM)
+  x+=30.+width_of(tr("{0} 秒").format([measure(cost[2])]),11)
  if cost.size()>3 and cost[3]>0:
   icon("pop",Rect2(x,y-7,14,14))
   tx(str(int(cost[3])),x+17,y,12,INK,numbers)

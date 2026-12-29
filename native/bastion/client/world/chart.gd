@@ -6,9 +6,10 @@ const CHART=Rect2(388.3,257.5,475,475)
 const CARDS=[1,4,3,0,2,5,-1,6,7,8,-2]
 const BASE_INK=Color("#a6e6ff")
 const ALLY_INK=Color("#aff099")
-const LEGEND=[["出生点",Color("#e8a85a")],["森林",Color8(28,76,52),Color8(47,83,79)],["空地",Color8(132,111,78),
+@onready var LEGEND:=[[tr("出生点"),Color("#e8a85a")],[tr("森林"),Color8(28,76,52),Color8(47,83,79)],[tr("空地"),
+ Color8(132,111,78),
  Color8(149,162,177)],
- ["水域",Color8(38,108,151)],["高地",Color8(172,163,145),Color8(95,98,120)],["道路",Color8(215,169,102)]]
+ [tr("水域"),Color8(38,108,151)],[tr("高地"),Color8(172,163,145),Color8(95,98,120)],[tr("道路"),Color8(215,169,102)]]
 var allowed:=PackedByteArray()
 var chart:=ImageTexture.new()
 var thumbs:={}
@@ -23,7 +24,7 @@ func show_region(index:int,reopen:=false)->void:
  var own:=index==CUSTOM
  var bytes:PackedByteArray=game.sim.sketch_cells() if own else game.sim.preview(index)
  if bytes.size()!=int(d.n*d.n*4):
-  say("地图数据不完整")
+  say(tr("地图数据不完整"))
   return
  var moved:=region!=index or own
  region=index
@@ -65,7 +66,7 @@ func land_changed()->void:
   if not game.sim.sketch(text):
    spoiled=text
    asked=""
-   say("地图选项无效")
+   say(tr("地图选项无效"))
 
 func settled()->bool:
  var text:=wanted_text()
@@ -114,12 +115,12 @@ func chart_click()->void:
  if not settled():return
  pointer-=page_shift()
  var j:=pin_at()
- if local_town()<0:say("请先指定一名玩家")
- elif participants().size()==1 and fixed_home():say("出生点由种子决定，把“出生”改为开局自选就能自己挑")
+ if local_town()<0:say(tr("请先指定一名玩家"))
+ elif participants().size()==1 and fixed_home():say(tr("出生点由种子决定，把“出生”改为开局自选就能自己挑"))
  elif j!=-1:deploy_at(selected_town,j)
- elif participants().size()>1:say("请点选带名称的城址")
+ elif participants().size()>1:say(tr("请点选带名称的城址"))
  elif valid_home(point_at(pointer)):home=point_at(pointer)
- else:say("需要平整的 5 × 5 地块，请避开水面、地标与边缘")
+ else:say(tr("需要平整的 5 × 5 地块，请避开水面、地标与边缘"))
  pointer+=page_shift()
 
 func on_chart(p:Vector2)->Vector2:
@@ -219,7 +220,7 @@ func chart_board()->void:
  var d:Dictionary=wanted()
  var n:int=front_size if front>=0 else int(own_land.n)
  var remark:String=STORY[sheet_maps[front].id][0] if front>=0 else RELIEF_WORDS[RELIEF_KEYS.find(own_land.relief)]
- head(388.3,475,front_name(),remark,"%d × %d 米"%[n,n])
+ head(388.3,475,front_name(),remark,tr("{0} × {1} 米").format([int(n),int(n)]))
  var fixed:=fixed_home()
  draw_texture_rect(chart,CHART,false,Color.WHITE if ready_now else Color(.45,.45,.45))
  if ready_now:weather_wash()
@@ -239,7 +240,8 @@ func chart_board()->void:
   var low:=CHART.end.y-15.
   draw_rect(Rect2(at_x,low,59.4,1.7),INK)
   tx("%d m"%roundi(n/8.),at_x+29.7,low-9,10,INK,body,true)
- else:tx("正在绘制地图…" if asked!="" else "这组选项生成不了地图，请换一个种子",CHART.get_center().x,CHART.get_center().y,16,LIGHT,title,true)
+ else:tx(tr("正在绘制地图…") if asked!="" else tr("这组选项生成不了地图，请换一个种子"),CHART.get_center().x,CHART.get_center().y,
+  16,LIGHT,title,true)
  var x:=388.3
  var cold:bool=(own_land.biome if front<0 else sheet_maps[front].map.biome)=="snow"
  for i in LEGEND.size():
@@ -249,5 +251,5 @@ func chart_board()->void:
   rim(Rect2(x,745,9,9),Color(1,1,1,.22))
   tx(row[0],x+14,749.5,12,DIM)
   x+=14+width_of(row[0],12)+15
- if not fixed or participants().size()>1:pick("recommend","推荐城址" if participants().size()==1 else "重置城址",
+ if not fixed or participants().size()>1:pick("recommend",tr("推荐城址") if participants().size()==1 else tr("重置城址"),
   Rect2(784.3,738,79,24))

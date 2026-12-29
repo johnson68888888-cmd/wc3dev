@@ -14,52 +14,56 @@ func cinema()->void:
  ink_plate(Rect2(44,12,240,54))
  round_sock(Vector2(75,39),18.)
  roundel("crest",Vector2(75,39),15.,1.)
- tx("战役回放",104,39,17,TITLE,title)
- var stage:="第 %d 波"%state.wave if state.wave>0 else "开局"
- if state.trial:stage="演练"
- elif not tape.waves:stage="%d 城混战"%vessels.size()
- elif tape.end:stage="终场"
+ tx(tr("战役回放"),104,39,17,TITLE,title)
+ var stage:=tr("第 {0} 波").format([int(state.wave)]) if state.wave>0 else tr("开局")
+ if state.trial:stage=tr("演练")
+ elif not tape.waves:stage=tr("{0} 城混战").format([vessels.size()])
+ elif tape.end:stage=tr("终场")
  rtx(stage,265,39,14,DIM)
- btn("reel_exit","退出回放",Rect2(1410,17,142,43),false,["返回回放列表","Esc"])
+ btn("reel_exit",tr("退出回放"),Rect2(1410,17,142,43),false,[tr("返回回放列表"),"Esc"])
  place((wide-1600.)*.5,tall-900.)
  radar()
  replay_track(tape)
- var jump:="%d 秒"%(tape.jump/20.)
- pick("reel_back","后退 "+jump,Rect2(358,830,106,37),false,["后退 "+jump,"左方向键"],true,14)
- btn("reel_play","重新播放" if tape.end else ("播放" if tape.paused else "暂停"),Rect2(474,829,120,39),false,["播放或暂停","空格"],
+ var jump:=tr("{0} 秒").format([int((tape.jump/20.))])
+ pick("reel_back",tr("后退 {0}").format([jump]),Rect2(358,830,106,37),false,[tr("后退 {0}").format([
+  jump]),tr("左方向键")],true,14)
+ btn("reel_play",tr("重新播放") if tape.end else (tr("播放") if tape.paused else tr("暂停")),Rect2(474,829,
+  120,39),false,[tr("播放或暂停"),tr("空格")],
   true,tape.error==null and tape.until>0)
- pick("reel_forward","前进 "+jump,Rect2(604,830,106,37),false,["前进 "+jump,"右方向键"],true,14)
- tx("倍速",771,848,15,TITLE,title)
+ pick("reel_forward",tr("前进 {0}").format([jump]),Rect2(604,830,106,37),false,[tr("前进 {0}").format([
+  jump]),tr("右方向键")],true,14)
+ tx(tr("倍速"),771,848,15,TITLE,title)
  for i in tape.speeds.size():
   var word:=str(tape.speeds[i])+"×"
-  pick("rate:%d"%i,word,Rect2(826+73*i,830,66,37),i==int(tape.index),["以 "+word+" 播放","数字键 "+str(i+1)],
+  pick("rate:%d"%i,word,Rect2(826+73*i,830,66,37),i==int(tape.index),[tr("以 {0} 播放").format([
+   word]),tr("数字键 {0}").format([str(i+1)])],
    tape.error==null and tape.until>0,15)
- rtx("已校验 %d 处"%tape.checked,1524,848,14,UP if tape.end else DIM)
+ rtx(tr("已校验 {0} 处").format([int(tape.checked)]),1524,848,14,UP if tape.end else DIM)
  if index>=0:
   ink_plate(Rect2(332,699,417,48))
-  tx("城主 %d"%(index+1),350,723,15,TITLE,title)
+  tx(tr("城主 {0}").format([int((index+1))]),350,723,15,TITLE,title)
   for j in 3:
    var x:=431.+100*j
    icon(["gold","wood","kills"][j],Rect2(x,712,22,22))
    tx("%d"%[state.gold,state.wood,state.kills][j],x+29,723,15,INK,numbers)
  if tape.error!=null:
   ink_plate(Rect2(332,629,1219,56))
-  tx(fit(tape.error,1164.,16),358,657,16,EMBER)
+  tx(fit(Words.message(tape.error),1164.,16),358,657,16,EMBER)
  seat(0.,0.)
 
 func replay_seats(tape:Dictionary,vessels:Array,index:int)->int:
  var row_width:=173.+vessels.size()*100.
  var left:=(1600.-row_width)*.5
  ink_plate(Rect2(left,12,row_width,54))
- tx("视角",left+19,39,15,TITLE,title)
- pick("eye:all","全图",Rect2(left+67,22,91,34),tape.eye==null,["全图","显示整张地图的战况"],true,14)
+ tx(tr("视角"),left+19,39,15,TITLE,title)
+ pick("eye:all",tr("全图"),Rect2(left+67,22,91,34),tape.eye==null,[tr("全图"),tr("显示整张地图的战况")],true,14)
  for i in vessels.size():
   var city:Dictionary=vessels[i]
   var active:bool=city.id==tape.eye
   if active:index=i
   var box:=Rect2(left+166+i*100,22,91,34)
-  var label:="城主 %d"%(i+1)
-  note("eye:%d"%city.id,box,[label,("已失守" if city.out else "第 %d 队"%int(city.team)),"查看这座城的视野"])
+  var label:=tr("城主 {0}").format([int((i+1))])
+  note("eye:%d"%city.id,box,[label,(tr("已失守") if city.out else tr("第 {0} 队").format([int(city.team)])),tr("查看这座城的视野")])
   plate(box,box.has_point(pointer),active)
   jewel(box.position.x+15,39,4.2,Color8(city.color[0],city.color[1],city.color[2]))
   tx(label,box.position.x+30,39,14,DIM if city.out else (LIGHT if active else INK))
@@ -69,10 +73,10 @@ func replay_track(tape:Dictionary)->void:
  ink_plate(Rect2(332,754,1219,131))
  var label:=fit(game.review_file.get_file(),530.,15,strong)
  tx(label,358,779,15,TITLE,strong)
- var status:="已播完" if tape.end else ("已暂停" if tape.paused else "播放中")
- if tape.goal!=null:status="正在跳转至 "+reel_clock(tape.goal)
- if tape.error!=null:status="校验未通过"
- if scrubbing:status="跳转至 "+reel_clock(at_step)
+ var status:=tr("已播完") if tape.end else (tr("已暂停") if tape.paused else tr("播放中"))
+ if tape.goal!=null:status=tr("正在跳转至 {0}").format([reel_clock(tape.goal)])
+ if tape.error!=null:status=tr("校验未通过")
+ if scrubbing:status=tr("跳转至 {0}").format([reel_clock(at_step)])
  tx(status,910,779,14,EMBER if tape.error!=null else LIGHT)
  rtx(reel_clock(state.step)+"  /  "+reel_clock(tape.until),1525,779,17,INK,numbers)
  var rail:=Rect2(359,804,1164,7)

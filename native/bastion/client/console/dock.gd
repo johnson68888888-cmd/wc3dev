@@ -13,13 +13,14 @@ func hero_tag()->void:
  var alive:bool=h.id!=0
  var box:=Rect2(10,50,143,53)
  var unspent:int=h.points+ready_gifts(h)
- var help:={"t":"%s · %d 级"%[name_text,h.level],"key":key_of("hero")}
+ var help:={"t":tr("{0} · {1} 级").format([name_text,int(h.level)]),"key":key_of("hero")}
  if alive:
-  help.lines=["生命 %d / %d"%[ceili(h.hp),ceili(h.stat.hp)],"魔法 %d / %d"%[floori(h.mp),h.stat.mana]]
-  if h.points>0:help.lines.append("可分配技能点 +%d（按住 O 再按技能键）"%h.points)
-  if ready_gifts(h)>0:help.lines.append("可选天赋 %d 项"%ready_gifts(h))
-  help.foot="左键选中并跳转镜头"
- else:help.lines=["英雄已阵亡，前往英雄祭坛复活"]
+  help.lines=[tr("生命 {0} / {1}").format([ceili(h.hp),ceili(h.stat.hp)]),tr("魔法 {0} / {1}").format([
+   floori(h.mp),int(h.stat.mana)])]
+  if h.points>0:help.lines.append(tr("可分配技能点 +{0}（按住 O 再按技能键）").format([int(h.points)]))
+  if ready_gifts(h)>0:help.lines.append(tr("可选天赋 {0} 项").format([int(ready_gifts(h))]))
+  help.foot=tr("左键选中并跳转镜头")
+ else:help.lines=[tr("英雄已阵亡，前往英雄祭坛复活")]
  note("hero" if alive else "seek_altar",box,[help])
  var hot:=box.has_point(pointer)
  frame(box)
@@ -41,13 +42,13 @@ func hero_tag()->void:
   var plus:=Rect2(43,54,17,12)
   draw_rect(plus,WARM)
   tx("+%d"%unspent,51,60,9,Color("#1a0f05"),body,true)
- if not alive:tx("阵亡",36,77,12,EMBER,title,true)
+ if not alive:tx(tr("阵亡"),36,77,12,EMBER,title,true)
  tx(name_text,67,66,12,TITLE if alive else FAINT,title)
  var life:float=h.hp/maxf(h.stat.hp,1.) if alive else 0.
  bar(Rect2(67,79,82,5),life,HP[0] if life>.6 else (WARM if life>.3 else EMBER))
  bar(Rect2(67,89,82,4),h.mp/maxf(h.stat.mana,1.) if alive else 0.,MANA[0])
  if not deputy_live():return
  var whole:=int(state.aide.level)==4
- var pilot:={"t":"英雄托管","lines":["自动复活、加点、配装、刷野与回防"]}
- if whole:pilot.need=["副官 L4 已全权托管全军与英雄"]
+ var pilot:={"t":tr("英雄托管"),"lines":[tr("自动复活、加点、配装、刷野与回防")]}
+ if whole:pilot.need=[tr("副官 L4 已全权托管全军与英雄")]
  icon_btn("duty3","control:pilot",Rect2(159,69,19,19),state.aide.pilot,[pilot],not whole)

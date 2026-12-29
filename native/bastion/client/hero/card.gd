@@ -20,15 +20,18 @@ func hero_info()->void:
  rich("block",Rect2(361,811,100,19),power_tip)
  heading(rules.units[k].name)
  var share:float=h.hp/maxf(a.hp,1.)
- hp_line(682,h.hp,a.hp,HP if share>.5 else (HP_MID if share>.25 else HP_LOW),"+%.1f/秒"%state.unit.stat.regen)
- rich("block",Rect2(495,682,310,16),func()->Dictionary:return {"title":"生命","lines":["每秒恢复的生命"],"rows":f.regen.rows})
- hp_line(705,h.mp,a.mana,MANA,"+%.1f/秒"%a.recovery)
- rich("block",Rect2(495,705,310,16),func()->Dictionary:return {"title":"魔法","lines":["施放技能消耗，每秒恢复 %.1f"%a.recovery]})
- tx("经验",495,733,11,DIM)
+ hp_line(682,h.hp,a.hp,HP if share>.5 else (HP_MID if share>.25 else HP_LOW),tr("+{0}/秒").format([
+  "%.1f"%state.unit.stat.regen]))
+ rich("block",Rect2(495,682,310,16),func()->Dictionary:return {"title":tr("生命"),"lines":[tr("每秒恢复的生命")],
+  "rows":f.regen.rows})
+ hp_line(705,h.mp,a.mana,MANA,tr("+{0}/秒").format(["%.1f"%a.recovery]))
+ rich("block",Rect2(495,705,310,16),func()->Dictionary:return {"title":tr("魔法"),
+  "lines":[tr("施放技能消耗，每秒恢复 {0}").format(["%.1f"%a.recovery])]})
+ tx(tr("经验"),495,733,11,DIM)
  var xp:=xp_span(h)
  draw_rect(Rect2(519,730,246,6),Color(0,0,0,.7))
  grad(Rect2(519,730,246*clampf(xp[0]/xp[1],0.,1.),6),XP[0],XP[1])
- rtx("%d / %d"%xp if lv<=rules.champion.xpTo.size() else "满级",803,733,11,DIM,numbers)
+ rtx("%d / %d"%xp if lv<=rules.champion.xpTo.size() else tr("满级"),803,733,11,DIM,numbers)
  attributes(h)
  status_row()
  columns()
@@ -38,35 +41,36 @@ func hero_combat(k:int,f:Dictionary,a:Dictionary)->void:
  var d:Dictionary=rules.units[k]
  var atk:=kind_of(d.attack,ATTACKS)
  var arm:=kind_of(d.shield,ARMOURS)
- note_figure(0,"atk:"+atk,"攻击",f.atk,func()->Dictionary:return {"title":"攻击 · "+ATTACKS[atk], \
+ note_figure(0,"atk:"+atk,tr("攻击"),f.atk,func()->Dictionary:return {"title":tr("攻击 · {0}").format([ATTACKS[atk]]), \
   "lines":versus(atk)+on_hit(),"rows":f.atk.rows})
  var guard:float=state.unit.stat.armor
  var soft:float=(minf(guard,rules.soft.at)+maxf(guard-rules.soft.at,0.)*rules.soft.rate)*rules.armor_k
- note_figure(1,"arm:"+arm,"护甲",f.arm,func()->Dictionary:return {"title":"护甲 · "+ARMOURS[arm],
-  "lines":["普通与溅射伤害减免 %d%%"%roundi(soft/(1.+soft)*100.)],"rows":f.arm.rows})
+ note_figure(1,"arm:"+arm,tr("护甲"),f.arm,func()->Dictionary:return {"title":tr("护甲 · {0}").format([ARMOURS[arm]]),
+  "lines":[tr("普通与溅射伤害减免 {0}%").format([roundi(soft/(1.+soft)*100.)])],"rows":f.arm.rows})
  var now:Dictionary=state.unit.stat
- var rows:=[cellof("射程",f.range,["攻击的最远距离，米"]),cellof("攻速",f.rate,["每 %s 秒攻击一次"%measure(snappedf(now.rate,.01))]),
-  cellof("移速",f.speed,["上坡更慢"]),cellof("视野",f.sight,["能看清的距离，米；夜晚和天气会缩短"])]
- if now.crit>0.:rows.append(cellof("暴击",f.crit,["暴击造成 %s 倍伤害"%measure(snappedf(now.mul,.01))]))
- if now.evade>0.:rows.append({"label":"闪避","value":"%d%%"%roundi(now.evade*100.),
-  "tip":["受到的普攻有 %d%% 几率落空"%roundi(now.evade*100.)]})
+ var rows:=[cellof(tr("射程"),f.range,[tr("攻击的最远距离，米")]),cellof(tr("攻速"),f.rate,[tr("每 {0} 秒攻击一次").format([
+  measure(snappedf(now.rate,.01))])]),
+  cellof(tr("移速"),f.speed,[tr("上坡更慢")]),cellof(tr("视野"),f.sight,[tr("能看清的距离，米；夜晚和天气会缩短")])]
+ if now.crit>0.:rows.append(cellof(tr("暴击"),f.crit,[tr("暴击造成 {0} 倍伤害").format([measure(snappedf(now.mul,.01))])]))
+ if now.evade>0.:rows.append({"label":tr("闪避"),"value":"%d%%"%roundi(now.evade*100.),
+  "tip":[tr("受到的普攻有 {0}% 几率落空").format([roundi(now.evade*100.)])]})
  var amp:float=now.damage/maxf(a.damage,.01)-1.
- if amp>.004:rows.append({"label":"增伤","value":"+%d%%"%roundi(amp*100.),"tip":["普攻伤害的总加成，已计入上方的攻击"]})
- rows.append({"label":"击杀","value":str(int(state.unit.score)),"tip":["本局击杀的敌人"]})
+ if amp>.004:rows.append({"label":tr("增伤"),"value":"+%d%%"%roundi(amp*100.),"tip":[tr("普攻伤害的总加成，已计入上方的攻击")]})
+ rows.append({"label":tr("击杀"),"value":str(int(state.unit.score)),"tip":[tr("本局击杀的敌人")]})
  var stock:Array=state.items.mats
  var gems:=0
  var names:=[]
  for i in range(3,12):
   gems+=int(stock[i])
   if stock[i]>0:names.append("%s ×%d"%[rules.stores.mats[i],stock[i]])
- rows.append({"label":"宝石","value":str(gems),"tip":[" · ".join(names) if gems>0 else "无"]})
- rows.append({"label":"材料","value":str(int(stock[0]+stock[1]+stock[2])),
-  "tip":["精铁 %d · 铭刻石 %d · 升品石 %d"%stock.slice(0,3)]})
+ rows.append({"label":tr("宝石"),"value":str(gems),"tip":[" · ".join(names) if gems>0 else tr("无")]})
+ rows.append({"label":tr("材料"),"value":str(int(stock[0]+stock[1]+stock[2])),
+  "tip":[tr("精铁 {0} · 铭刻石 {1} · 升品石 {2}").format(stock.slice(0,3))]})
  if k==Ids.unit("frost-knight"):
   var ghouls:int=state.roster[Ids.unit("ghoul")]
-  if ghouls>0:rows.append({"label":"食尸鬼","value":"%d/6"%ghouls,"tip":["当前作战的食尸鬼"]})
- var busy:=errand(state.unit)
- rows.append({"label":"状态","value":busy,"tip":[DOINGS.get(busy,busy)]})
+  if ghouls>0:rows.append({"label":tr("食尸鬼"),"value":"%d/6"%ghouls,"tip":[tr("当前作战的食尸鬼")]})
+ var busy:Array=errand(state.unit)
+ rows.append({"label":tr("状态"),"value":busy[0],"tip":[tr("{0}：{1}").format(busy)]})
  stat_grid(rows)
 
 func cellof(label:String,f:Dictionary,tip_lines:Array)->Dictionary:
@@ -89,17 +93,21 @@ func on_hit()->Array:
    if g==null:continue
    for a in g.aff:
     if int(a.k)!=key:continue
-    if key==0 and a.t==1 and g.slot==0:out.append("近战溅射 · 普攻伤害的 %d%%"%roundi(rules.stores.wave.splash*100.))
+    if key==0 and a.t==1 and g.slot==0:out.append(tr("近战溅射 · 普攻伤害的 {0}%").format([
+     roundi(rules.stores.wave.splash*100.)]))
     else:
      sum+=a.v
      each.append("%s +%s"%[rules.stores.titles[i],measure(snappedf(a.v,.01))])
-  if sum>0.:out.append_array([["近战溅射","命中回血"][key]+" +"+measure(snappedf(sum,.01))]+each)
+  if sum>0.:out.append_array([[tr("近战溅射"),tr("命中回血")][key]+" +"+measure(snappedf(sum,.01))]+each)
  return out
 
-func errand(u:Dictionary)->String:
- if u.hold:return "保持位置"
+@onready var DOING:={"move":[tr("移动"),tr("走到目标点，路上不还手")],"assault":[tr("攻击移动"),tr("遇敌停下攻击")],"patrol":[tr("巡逻"),
+ tr("在两点之间来回，遇敌开火")],
+ "focus":[tr("攻击目标"),tr("只打指定的敌人")],"hold":[tr("保持位置"),tr("原地不动，只打射程内的敌人")],"stop":[tr("待命"),tr("射程内自动开火")]}
+func errand(u:Dictionary)->Array:
+ if u.hold:return DOING.hold
  var row:Array=state.orders.line
- return {"move":"移动","assault":"攻击移动","patrol":"巡逻","focus":"攻击目标"}.get(row[0][0],"待命") if not row.is_empty() else "待命"
+ return DOING.get(row[0][0],DOING.stop) if not row.is_empty() else DOING.stop
 
 func effect(key:String,name_text:String,about:String,kind:String,from:String,until:=-1,stacks:=1,cure:="")->Dictionary:
  var left:float=(until-state.step)*.05 if until>=0 else -1.
@@ -119,24 +127,27 @@ func effects()->Array:
  if hero:
   var kind:=Ids.hero_index(h.k)
   if kind==0 and h.learned[2]>0 or kind==2 and h.learned[3]>0:
-   out.append(effect("aura","光环","攻击间隔缩短","aura","守夜光环或狂热战意"))
-  if kind==3 and h.learned[3]>0:out.append(effect("deathaura","死亡光环","移动速度提升并持续恢复生命；食尸鬼攻击更快","aura","死亡光环"))
+   out.append(effect("aura",tr("光环"),tr("攻击间隔缩短"),"aura",tr("守夜光环或狂热战意")))
+  if kind==3 and h.learned[3]>0:out.append(effect("deathaura",tr("死亡光环"),tr("移动速度提升并持续恢复生命；食尸鬼攻击更快"),"aura",tr("死亡光环")))
   if kind==1 and h.learned[2]>0:
    if h.gifts[2]!=null and rules.champion.kinds[1].talents[2].picks[int(h.gifts[2])].get("perk","")=="mendBoost":
-    out.append(effect("mend","修补光环","持续恢复生命","aura","英雄技能修补光环（士兵要有天赋）"))
+    out.append(effect("mend",tr("修补光环"),tr("持续恢复生命"),"aura",tr("英雄技能修补光环（士兵要有天赋）")))
   var souls:Dictionary=rules.champion.summon.souls
   var n:=mini(int(h.soul/souls.per),int(souls.max))
-  if kind==3 and n>0:out.append(effect("soulfire","魂火","食尸鬼与冰霜巨龙每杀 %d 只积 1 层，每层攻击与生命 +%d%%（最多 %d 层）"%[souls.per,
-   roundi(souls.step*100.),souls.max],
-   "aura","召唤食尸鬼",-1,n))
-  for row in [[1,"bulwark","盾墙","受到的伤害降低"],[0,"unbowed","不屈","不受伤害"],[2,"windwalk","疾风步","隐身且大幅加速，下一次近战攻击必出重击并斩出气浪"],
-   [3,"bladestorm","剑刃风暴","无敌且高速旋转，持续绞杀周围僵尸"]]:
-   if h.phase[row[0]]>t:out.append(effect(row[1],row[2],row[3],"buff","英雄技能",h.phase[row[0]]))
-  if state.dragon!=null and state.dragon.until>t:out.append(effect("frostwyrm","冰霜巨龙","冰霜巨龙翱翔战场，持续喷吐寒冰吐息冻结僵尸","buff",
-   "英雄技能",state.dragon.until))
- if state.haste>t:out.append(effect("haste","嗜血极速","全军攻速提升，移速提升 %d%%"%roundi((rules.stores.buff.hasteSpd-1.)*100.),
-  "buff","嗜血卷轴、疾速符文",state.haste))
- if state.double>t:out.append(effect("dmg2x","双倍伤害","全军攻击伤害翻倍（×2）","buff","双倍伤害符文",state.double))
+  if kind==3 and n>0:out.append(effect("soulfire",tr("魂火"),
+   tr("食尸鬼与冰霜巨龙每杀 {0} 只积 1 层，每层攻击与生命 +{1}%（最多 {2} 层）").format([int(souls.per),roundi(souls.step*100.),int(souls.max)]),
+   "aura",tr("召唤食尸鬼"),-1,n))
+  for row in [[1,"bulwark",tr("盾墙"),tr("受到的伤害降低")],[0,"unbowed",tr("不屈"),tr("不受伤害")],[2,"windwalk",
+   tr("疾风步"),tr("隐身且大幅加速，下一次近战攻击必出重击并斩出气浪")],
+   [3,"bladestorm",tr("剑刃风暴"),tr("无敌且高速旋转，持续绞杀周围僵尸")]]:
+   if h.phase[row[0]]>t:out.append(effect(row[1],row[2],row[3],"buff",tr("英雄技能"),h.phase[row[0]]))
+  if state.dragon!=null and state.dragon.until>t:out.append(effect("frostwyrm",tr("冰霜巨龙"),
+   tr("冰霜巨龙翱翔战场，持续喷吐寒冰吐息冻结僵尸"),"buff",
+   tr("英雄技能"),state.dragon.until))
+ if state.haste>t:out.append(effect("haste",tr("嗜血极速"),tr("全军攻速提升，移速提升 {0}%").format([
+  roundi((rules.stores.buff.hasteSpd-1.)*100.)]),
+  "buff",tr("嗜血卷轴、疾速符文"),state.haste))
+ if state.double>t:out.append(effect("dmg2x",tr("双倍伤害"),tr("全军攻击伤害翻倍（×2）"),"buff",tr("双倍伤害符文"),state.double))
  return out
 
 func effect_icon(key:String,box:Rect2)->void:
@@ -155,10 +166,11 @@ func effect_icon(key:String,box:Rect2)->void:
 
 func effect_tip(e:Dictionary)->Dictionary:
  var words:=[EFFECT_KINDS[e.kind]]
- if e.left>=0.:words.append("剩余 %s 秒"%measure(snappedf(e.left,.1)))
- if e.n>1:words.append("%d 层"%e.n)
- var d:={"title":e.name,"sub":" · ".join(words),"tone":EFFECT_TONES[e.kind],"lines":[e.about],"rows":[["来源",e.from]]}
- if e.cure!="":d.rows.append(["解除",e.cure])
+ if e.left>=0.:words.append(tr("剩余 {0} 秒").format([measure(snappedf(e.left,.1))]))
+ if e.n>1:words.append(tr("{0} 层").format([int(e.n)]))
+ var d:={"title":e.name,"sub":" · ".join(words),"tone":EFFECT_TONES[e.kind],"lines":[e.about],"rows":[[tr("来源"),
+  e.from]]}
+ if e.cure!="":d.rows.append([tr("解除"),e.cure])
  return d
 
 func status_row()->void:

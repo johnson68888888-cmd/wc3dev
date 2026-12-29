@@ -1,0 +1,142 @@
+[
+  [
+    "用于强化和军械库熔炼。分解装备、营地掉落和未掉装备的精英提供。",
+    "Used for Enhance and Armory smelting. From salvaging gear, camp drops and Elites that drop no gear."
+  ],
+  [
+    "用于铭刻。来自营地首领或分解精良及以上装备。",
+    "Used for Inscription. From camp leaders or salvaging Superior and better gear."
+  ],
+  ["用于升品。来自首领或分解史诗及以上装备。", "Used for ascension. Defeat bosses or salvage Epic or better gear."],
+  ["同色碎宝石满 3 颗自动合成 1 颗完整宝石。", "3 Chipped Gems of one color combine into 1 Gem automatically."],
+  ["同色完整宝石满 3 颗自动合成 1 颗完美宝石。", "3 Gems of one color combine into 1 Perfect Gem automatically."],
+  ["完美宝石已达最高等级。", "Perfect Gems are already the top grade."],
+  ["觉醒·{0}", "Awakened · {0}"],
+  [
+    "每次造成穿刺箭伤害的 {0}，破晓眩晕延长 {1} 秒",
+    "Each hit deals {0} of Piercing Arrow damage. Daybreak stun lasts {1} s longer."
+  ],
+  ["震地范围增加 {0} 米，点燃敌人 {1} 秒", "Ground Slam radius +{0} m. Ignites enemies for {1} s."],
+  [
+    "不屈延长 {0} 秒，施放时为 {1} 米内己方建筑恢复 {2} 生命",
+    "Unbowed lasts {0} s longer. Casting heals friendly buildings within {1} m for {2} HP."
+  ],
+  ["剑刃风暴延长 {0} 秒，范围增加 {1} 米", "Blade Tempest duration +{0} s, radius +{1} m"],
+  [
+    "疾风步破隐触发 {0} 米烈焰新星，点燃敌人 {1} 秒",
+    "Breaking Gale Step triggers a {0} m fire nova that ignites enemies for {1} s."
+  ],
+  ["霜冻新星范围增加 {0} 米，冰冻延长 {1} 秒", "Frost Burst radius +{0} m, freeze +{1} s"],
+  ["冰霜巨龙延长 {0} 秒，额外召唤 {1} 只食尸鬼", "Frost Wyrm duration +{0} s. Extra Ghouls summoned: {1}."],
+  ["主属性（{0}）", "Primary ({0})"],
+  ["（{0} 米）", " ({0} m)"],
+  [
+    "普攻对目标周围 {0} 米内其他僵尸额外造成 {1} 伤害",
+    "Basic attacks deal {1} extra damage to other zombies within {0} m of the target"
+  ],
+  ["施放盾墙时恢复 {0} 生命", "Shield Wall restores {0} HP when cast"],
+  [
+    "普攻暴击时闪电跳向 {0} 米内的 {1} 个僵尸，每跳 {2} 伤害",
+    "Basic attack crits arc lightning to {1} zombies within {0} m, {2} damage per jump"
+  ],
+  ["烈刃突袭落地时对 {0} 米内僵尸造成 {1} 伤害", "Blade Rush deals {1} damage to zombies within {0} m on landing"],
+  [
+    "普攻减速目标及周围 {0} 米内僵尸 {1} 秒，对周围僵尸额外造成 {2} 伤害",
+    "Basic attacks slow the target and zombies within {0} m for {1} s, dealing {2} extra damage to nearby zombies"
+  ],
+  ["霜冻新星中心 {0} 米内额外造成 {1} 伤害", "Frost Burst deals {1} extra damage within {0} m of its center"],
+  [
+    "英雄的攻击命中时 {0} 几率放出连锁闪电，依次跳向 {1} 米内最近的 {2} 个僵尸，每跳 {3} 伤害",
+    [
+      "Hero hits have a {0} chance to chain lightning to the nearest {2} zombies within {1} m for {3} ",
+      "damage per jump."
+    ]
+  ],
+  [
+    "穿刺箭向两侧 {0} 度各多射一支，造成 {1} 伤害",
+    "Piercing Arrow fires one extra arrow {0} degrees to each side for {1} damage"
+  ],
+  [
+    "火雨结束后原地留下 {0} 秒火焰地面，每秒 {1} 伤害",
+    "Fire Rain leaves burning ground for {0} s, {1} damage per second"
+  ],
+  [
+    "英雄击杀的僵尸 {0} 几率爆炸，对 {1} 米内的僵尸造成 {2} 伤害",
+    "Zombies the hero kills have a {0} chance to explode, dealing {2} damage to zombies within {1} m"
+  ],
+  [
+    "破晓冷却减少 {0} 秒，施放后 {1} 秒内英雄受到的伤害减少 {2}",
+    "Daybreak CD -{0} s; for {1} s after casting, damage taken by the hero is reduced by {2}"
+  ],
+  ["英雄附近或光环内的士兵每次攻击恢复 {0} 生命", "Soldiers near the hero or in its aura restore {0} HP per attack"],
+  ["震地留下 {0} 秒裂地，范围内减速 {1}", "Ground Slam leaves cracked ground for {0} s, slowing by {1} within it"],
+  ["不屈结束时自动施放一次震地，最低 {0} 级", "Unbowed casts Ground Slam once when it ends (at least Lv {0})"],
+  [
+    "剑刃风暴期间每次击杀延长 {0} 秒，最多延长 {1} 秒",
+    "Each kill during Blade Tempest extends it by {0} s, up to {1} s"
+  ],
+  [
+    "疾风步破隐后剑影在原地追加 {0} 伤害的斩击",
+    "Breaking Gale Step stealth leaves a blade shadow that strikes for {0} damage"
+  ],
+  ["食尸鬼爆裂变为小型霜冻新星，冻结 {0} 秒", "Ghouls burst into a small Frost Burst, freezing for {0} s"],
+  ["冰霜巨龙吐息留下 {0} 秒冰面，范围内减速 {1}", "Frost Wyrm breath leaves ice for {0} s, slowing by {1} within it"],
+  ["英雄暴击几率 +{0}", "Hero Crit Chance +{0}"],
+  [
+    "英雄暴击时向目标 {0} 米内另一个僵尸射出追踪箭，造成 {1} 伤害",
+    "Hero crits fire a homing arrow at another zombie within {0} m of the target for {1} damage"
+  ],
+  ["建筑受到的伤害减少 {0}", "Buildings take {0} less damage"],
+  [
+    "英雄在城墙 {0} 米内时，英雄 {1} 米内的士兵护甲 +{2}",
+    "While the hero is within {0} m of a Wall, soldiers within {1} m of the hero gain +{2} Armor"
+  ],
+  ["英雄攻速 +{0}", "Hero Attack Speed +{0}"],
+  ["召唤物受伤减少 {0}", "Summons take {0} less damage"],
+  ["一技能伤害 +", "Skill 1 damage +"],
+  ["二技能效果 +", "Skill 2 effect +"],
+  ["大招冷却 -", "Ultimate CD -"],
+  ["生命 +{0}", "HP +{0}"],
+  ["精铁 {0} · 铭刻石 {1} · 升品石 {2}", "Fine Iron {0} · Inscription Stones {1} · Ascension Stones {2}"],
+  ["库存 {0}", "Stock {0}"],
+  ["传家宝 · 每夜提升 1 级，最高 {0} 级", "Heirloom · Gains 1 level per night up to Lv {0}"],
+  ["传家宝 · 已恢复原等级", "Heirloom · Original level restored"],
+  ["传奇：{0}", "Legendary: {0}"],
+  ["{0}（{1}/3）", "{0} ({1}/3)"],
+  ["2 件：{0}", "2 pieces: {0}"],
+  ["3 件：{0}", "3 pieces: {0}"],
+  ["已觉醒：攻击 +{0}，英雄普攻按伤害的 {1} 回血", "Awakened: Atk +{0}; hero basic attacks heal for {1} of damage"],
+  [
+    "成长：英雄击杀 {0} / {1}，攻击 +{2}（每 {3} 杀 +1，满 {4} 觉醒）",
+    "Growth: hero kills {0} / {1}, Atk +{2} (+1 per {3} kills, awakens at {4})"
+  ],
+  ["宝石孔 {0} · {1}", "Socket {0} · {1}"],
+  ["空", "Empty"],
+  ["{0}{1} · {2} · 物品等级 {3}", "{0} {1} · {2} · Item Lv {3}"],
+  ["近战溅射 普攻伤害的 {0}（{1} 米）", "Melee splash: {0} of basic damage ({1} m)"],
+  ["{0}（英雄已到上限）", "{0} (hero at cap)"],
+  ["已经强化到最高级 +{0}", "Already at max Enhance +{0}"],
+  ["强化到 +{0}", "Enhance to +{0}"],
+  ["强化到 +{0} 共需", "Total to +{0}"],
+  ["{0}：精铁 {1}", "{0}: {1} Fine Iron"],
+  ["穿上即生效 · 出售 {0} 金", "Works when worn · Sells for {0} gold"],
+  ["部位 +{0}，本件上限 +{1}", "Slot +{0}, this item caps at +{1}"],
+  [
+    "+{0} {1}{2} · {3} {4} 米内最多 {5} 个额外目标，各受 {6} 普攻伤害",
+    "+{0} {1}{2} · {3} within {4} m hits up to {5} extra targets for {6} of basic damage"
+  ],
+  ["（已觉醒）", " (Awakened)"],
+  ["分射", "Split Shot"],
+  ["冲击波", "Shockwave"],
+  ["前方剑气", "Sword Wave"],
+  ["空的{0}栏", "Empty {0} slot"],
+  ["身上的{0}：{1}（{2} 级）", "Equipped {0}: {1} (Lv {2})"],
+  ["恢复 {0} 生命", "Restores {0} HP"],
+  ["全军攻速提升、移速 +{0}%，持续 {1} 秒", "Army attack speed increased, move speed +{0}% for {1} s"],
+  [
+    "将英雄与 {0} 米内友军传回指挥中心并恢复 {1} 生命",
+    "Teleports the hero and allies within {0} m to the Citadel and restores {1} HP"
+  ],
+  ["用完即消失，每格最多 {0} 个，冷却 {1} 秒 · {2}", "Consumed on use. Stack limit {0}, cooldown {1} s · {2}"],
+  ["消耗品", "Consumable"]
+]

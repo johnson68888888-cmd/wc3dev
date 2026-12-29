@@ -1,11 +1,14 @@
 # The player's settings, the one key table and what each setting changes in the engine. Kept in one small file.
 extends RefCounted
-const DEFAULTS={"gfx":"ultra","palette":"off","weather":1.,"shake":true,"uiScale":1.,"hpBars":"hurt","lootMin":0,
+const Words=preload("res://words/words.gd")
+const DEFAULTS={"lang":"zh","gfx":"ultra","palette":"off","weather":1.,"shake":true,"uiScale":1.,"hpBars":"hurt",
+ "lootMin":0,
  "dmgText":true,"critText":true,"gearGlow":true,
  "sound":true,"volMaster":1.,"volFx":1.,"volAmbient":1.,"volMusic":1.,"camSpeed":1.,"camMax":130.,"camDefault":42.,
  "mouseSens":1.,"lockMouse":false,"pauseOnBlur":true,"salvage":-1}
 # What each choice row offers. A stored value outside these falls back to the default.
-const CHOICES={"gfx":["auto","ultra","high","mid","low"],"palette":["off","redgreen","blueyellow"],"weather":[0.,.35,
+const CHOICES={"lang":["zh","en"],"gfx":["auto","ultra","high","mid","low"],"palette":["off","redgreen",
+ "blueyellow"],"weather":[0.,.35,
  .7,1.],
  "uiScale":[.8,1.,1.25,1.5],"hpBars":["hurt","always","hero"],"lootMin":[0.,1.,2.,3.,4.],"camSpeed":[.5,.75,1.,1.5,2.],
  "mouseSens":[.5,.75,1.,1.5,2.],"salvage":[-1.,0.,1.,2.]}
@@ -85,6 +88,8 @@ static func open(game,path:String)->void:
  step=0
  rules={"preset":"core:standard","options":{}}
  if FileAccess.file_exists(path):read(JSON.parse_string(FileAccess.get_file_as_string(path)))
+ Words.open(now.lang)
+ host.get_window().title=TranslationServer.translate("尸潮孤城")+" · Godot"
  for id in ["Effects","Units","Nature","Music"]:
   ensure_bus(id)
  # What fighters shout and swing belongs to the same slider as every other effect.
@@ -229,6 +234,7 @@ static func key(id:String)->int:
  return keys.get(id,row_of(id)[3])
 
 static func name_of(code:int)->String:
+ if Words.english and code in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:return OS.get_keycode_string(code)
  if NAMES.has(code):return NAMES[code]
  if code>=KEY_KP_0 and code<=KEY_KP_9:return "Num%d"%(code-KEY_KP_0)
  return OS.get_keycode_string(code)

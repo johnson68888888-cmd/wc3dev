@@ -71,8 +71,8 @@ func anvil(title_text:String,inner:float)->float:
  var close:=Rect2(x,y+2,24,24)
  var hot:=knob("forge:",close)
  tx("×",close.get_center().x,close.get_center().y,13,WARM if hot else INK,body,true)
- rich("forge:",close,func():return {"title":"收起"})
- var ways:=[["promote","升品"],["reroll","铭刻"],["gearUp","强化"]]
+ rich("forge:",close,func():return {"title":tr("收起")})
+ var ways:=[["promote",tr("升品")],["reroll",tr("铭刻")],["gearUp",tr("强化")]]
  for i in 3:
   var k:=2-i
   var n:=str(int(state.items.mats[k]))
@@ -109,10 +109,10 @@ func inscribe_tray(g:Dictionary)->void:
  at_row=clampi(at_row,1,g.aff.size()-1)
  var n:int=maxi(g.aff.size()-1,3 if ink else 1)
  var pair:=n*30.-3.
- var y:=anvil("铭刻",51.6+8.3+pair+8.3+(28.+8.3 if ink else 0.)+33.)
+ var y:=anvil(tr("铭刻"),51.6+8.3+pair+8.3+(28.+8.3 if ink else 0.)+33.)
  var x:=TRAY_RIGHT-319.2
  draw_rect(Rect2(x,y,308.4,51.6),WELL)
- var name_text:="%s（%d 级）"%[label(g),g.lv]
+ var name_text:=tr("{0}（{1} 级）").format([label(g),int(g.lv)])
  var w:=42.+5.+width_of(name_text,11)
  var pic:=Rect2(x+154.2-w*.5,y+5,41.6,41.6)
  glyph(g,pic,2.)
@@ -122,11 +122,11 @@ func inscribe_tray(g:Dictionary)->void:
  var top:float=y+(pair-((g.aff.size()-1)*30.-3.))*.5
  for i in range(1,g.aff.size()):
   ink_entry("inkrow%d"%i,g.aff[i],Rect2(x,top+(i-1)*30.,144.7,27),i==at_row,ink,
-   ["原副词条","已揭晓候选词条，请先点击「替换」或「保留」" if ink else "选择要重铸的副词条"])
+   [tr("原副词条"),tr("已揭晓候选词条，请先点击「替换」或「保留」") if ink else tr("选择要重铸的副词条")])
  tx("→",x+154.2,y+pair*.5,12,INK,body,true)
  if ink:
   for i in 3:ink_entry("inknew%d"%i,g.offer[i],Rect2(x+163.7,y+i*30.,144.7,27),i==ink_pick,false,
-   ["候选词条","选中后点击「替换」写入装备"])
+   [tr("候选词条"),tr("选中后点击「替换」写入装备")])
  else:cost_mark(1,rules.stores.reroll[1],x+214,y+pair*.5)
  y+=pair+8.3
  if ink:
@@ -135,16 +135,16 @@ func inscribe_tray(g:Dictionary)->void:
  foot_rule(y)
  y+=20.5
  if ink:
-  tx("已支付",x,y,10,INK)
-  small_knob("inkapply","替换",Rect2(x+308.4-40,y-12.5,40,25))
-  small_knob("inkkeep","保留",Rect2(x+308.4-86,y-12.5,40,25))
+  tx(tr("已支付"),x,y,10,INK)
+  small_knob("inkapply",tr("替换"),Rect2(x+308.4-40,y-12.5,40,25))
+  small_knob("inkkeep",tr("保留"),Rect2(x+308.4-86,y-12.5,40,25))
   return
- tx("揭晓即扣费",x,y,10,INK)
+ tx(tr("揭晓即扣费"),x,y,10,INK)
  var poor:bool=state.items.mats[1]<rules.stores.reroll[1]
- var s:="材料不足" if poor else "揭晓"
+ var s:=tr("材料不足") if poor else tr("揭晓")
  var bw:=width_of(s,11)+14.
- small_knob("inkroll",s,Rect2(x+308.4-bw,y-12.5,bw,25),false,not poor,func():return {"title":"铭刻", \
-  "lines":["材料不足" if poor else "随机揭晓三条，可保留原词条。保留不退石。"]})
+ small_knob("inkroll",s,Rect2(x+308.4-bw,y-12.5,bw,25),false,not poor,func():return {"title":tr("铭刻"), \
+  "lines":[tr("材料不足") if poor else tr("随机揭晓三条，可保留原词条。保留不退石。")]})
 
 func ink_comparison(g:Dictionary,at_row:int,x:float,y:float)->void:
  draw_rect(Rect2(x,y,308.4,28),WELL)
@@ -188,15 +188,17 @@ func promoted_tip(g:Dictionary)->Dictionary:
  var d:Dictionary=rules.stores
  var q:=int(g.q)+1
  var leg=chosen_legend(g)
- var rows:=[["品质","%s → %s"%[d.quality[g.q].grade,d.quality[q].grade],1]]
+ var rows:=[[tr("品质"),"%s → %s"%[d.quality[g.q].grade,d.quality[q].grade],1]]
  var pool:Array=d.kinds[Ids.hero_index(state.leader.k)].pools[g.slot]
- if pool.any(func(k):return not g.aff.any(func(a):return a.k==k)):rows.append(["副词条","%d → %d"%[g.aff.size()-1, \
+ if pool.any(func(k):return not g.aff.any(func(a):return a.k==k)):rows.append([tr("副词条"),"%d → %d"%[g.aff.size()-1, \
   g.aff.size()],1])
  var best:=1
  while best<d.tiers.size() and g.lv<d.tiers[best-1].lv:best+=1
  var tier:=maxi(int(d.quality[q].tier),best)
- if g.aff.any(func(a):return a.t>tier):rows.append(["词条档位","至少 T%d"%tier,1])
- if d.upgrade.caps[q]>d.upgrade.caps[g.q]:rows.append(["强化上限","+%d → +%d"%[d.upgrade.caps[g.q],d.upgrade.caps[q]],1])
- if sockets_of(g,q)>sockets_of(g,int(g.q)):rows.append(["宝石孔","%d → %d"%[sockets_of(g,int(g.q)),sockets_of(g,q)],1])
- return {"title":d.legends[leg].name if leg!=null else d.quality[q].grade+d.bases[g.base].name,"color":QUALITY[q],
+ if g.aff.any(func(a):return a.t>tier):rows.append([tr("词条档位"),tr("至少 T{0}").format([int(tier)]),1])
+ if d.upgrade.caps[q]>d.upgrade.caps[g.q]:rows.append([tr("强化上限"),"+%d → +%d"%[d.upgrade.caps[g.q],
+  d.upgrade.caps[q]],1])
+ if sockets_of(g,q)>sockets_of(g,int(g.q)):rows.append([tr("宝石孔"),"%d → %d"%[sockets_of(g,int(g.q)),sockets_of(g,q)],1])
+ return {"title":d.legends[leg].name if leg!=null else tr("{0}{1}").format([
+  d.quality[q].grade,d.bases[g.base].name]),"color":QUALITY[q],
   "rows":rows}

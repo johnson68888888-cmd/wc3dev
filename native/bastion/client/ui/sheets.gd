@@ -4,11 +4,12 @@ extends "res://skin.gd"
 const Prefs=preload("res://ui/prefs.gd")
 const Keys=preload("res://ui/prefs.gd").KEYS
 const SHEET=Vector2(983,667)
-const TABS=[["gfx","画面"],["ui","界面"],["sound","声音"],["control","操控"],["keys","按键"],["game","游戏"],["help","操作说明"],
- ["rules","机制说明"]]
+@onready var TABS:=[["gfx",tr("画面")],["ui",tr("界面")],["sound",tr("声音")],["control",tr("操控")],["keys",
+ tr("按键")],["game",tr("游戏")],["help",tr("操作说明")],
+ ["rules",tr("机制说明")]]
 # Which settings each page owns, for the reset button.
 const PAGES={"gfx":["gfx","palette","weather","shake","gearGlow"],
- "ui":["uiScale","hpBars","lootMin","dmgText","critText"],
+ "ui":["lang","uiScale","hpBars","lootMin","dmgText","critText"],
  "sound":["volMaster","volFx","volAmbient","volMusic"],"control":["camSpeed","camMax","camDefault","mouseSens",
   "lockMouse"],
  "keys":[],"game":["pauseOnBlur","salvage"]}
@@ -17,7 +18,7 @@ const STRIDE=50.8
 const DANGER=Color("#d98a7c")
 const HOVER=Color(.722,.584,.353,.08)
 const ROW_LINE=Color(.722,.584,.353,.13)
-const KEY_HELP="点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点「还原」单项恢复。"
+@onready var KEY_HELP:=tr("点击按键后按下新键，Esc 取消；按到已占用的键会自动交换，改动过的键可点「还原」单项恢复。")
 # What lies over the screen: settings, saves, restart, quit, exit, or nothing.
 var sheet:=""
 var settings_tab:="gfx"
@@ -29,6 +30,10 @@ var tracks:={}
 
 func key_text(id:String)->String:
  return Prefs.label(id)
+
+func pan_keys()->String:
+ var gap:=" " if Words.english else ""
+ return gap.join(["camUp","camLeft","camDown","camRight"].map(key_text))
 
 # ---- Interface scale. A group that would be wider than the window shrinks as a whole, so nothing runs into anything.
 var fitted:=1.
@@ -116,7 +121,7 @@ func wide_sheet(head:String,small:String,back_hint:String)->void:
  draw_rect(Rect2(26.7,599.5,929.6,1),TRIM_DIM)
  var w:=keycap("Esc",26.7,632.)
  tx(back_hint,26.7+w+7,632,12,DIM)
- btn("sheet_back","返回",Rect2(849.5,614.5,106,35))
+ btn("sheet_back",tr("返回"),Rect2(849.5,614.5,106,35))
 
 func keycap(s:String,x:float,y:float)->float:
  var w:=width_of(s,11)+14.
@@ -137,13 +142,13 @@ func option(id:String,s:String,box:Rect2,on:bool,live:=true,help:=[])->void:
   draw_rect(box.grow(3.),Color(.91,.66,.353,.05))
   plate(box,false,true)
  else:plate(box,hot,false,live)
- tx(s,box.get_center().x,box.get_center().y,12,LIGHT if on else (FAINT.darkened(.3) if not live else INK if hot
-  else Color("#aca28f")),body,true)
+ caption(s,box,12,LIGHT if on else (FAINT.darkened(.3) if not live else INK if hot
+  else Color("#aca28f")),body)
 
 func plain_button(id:String,s:String,box:Rect2,help:=[],live:=true,col:=INK)->void:
  note(id if live else "tip:"+id,box,help)
  plate(box,live and box.has_point(pointer),false,live)
- tx(s,box.get_center().x,box.get_center().y,12 if box.size.y<34. else 13,col if live else DIM.darkened(.38),body,true)
+ caption(s,box,12 if box.size.y<34. else 13,col if live else DIM.darkened(.38),body)
 
 func lines_of(words:String)->Array:
  return game.hud.split_words(words,300.)
@@ -183,7 +188,7 @@ func row(id:String,s:String,help:String,basic:String,changed:bool)->float:
  if box.has_point(pointer):draw_rect(box,HOVER)
  var info:=[]
  if help!="":info=lines_of(help)
- if basic!="":info.append("默认："+basic)
+ if basic!="":info.append(tr("默认：{0}").format([basic]))
  row_name(id,s,222,pen+STRIDE*.5,info,changed)
  pen+=STRIDE
  draw_rect(Rect2(209,pen-1,746.5,1),ROW_LINE)
@@ -194,7 +199,7 @@ func pick_row(id:String,s:String,help:String,names:Array)->void:
  var now=Prefs.of(id)
  var fallback:=0
  for i in values.size():if values[i]==Prefs.DEFAULTS[id]:fallback=i
- var y:=row(id,s,help,names[fallback],now!=Prefs.DEFAULTS[id])
+ var y:=row(id,s,help,tr("中文") if id=="lang" else names[fallback],now!=Prefs.DEFAULTS[id])
  var w:=(382.-3.3*(names.size()-1))/names.size()
  for i in names.size():option("set:%s:%d"%[id,i],names[i],Rect2(563+i*(w+3.3),y-15,w,30),now==values[i])
 
@@ -206,7 +211,7 @@ func check_row(id:String,s:String,help:String,on:bool,basic:="",changed:=false)-
  for b in buttons:if b[1]=="tip:"+id:b[1]="flip:"+id
 
 func pref_row(id:String,s:String,help:String)->void:
- check_row(id,s,help,Prefs.of(id),"开" if Prefs.DEFAULTS[id] else "关",Prefs.of(id)!=Prefs.DEFAULTS[id])
+ check_row(id,s,help,Prefs.of(id),tr("开") if Prefs.DEFAULTS[id] else tr("关"),Prefs.of(id)!=Prefs.DEFAULTS[id])
 
 func range_row(id:String,s:String,help:String,low:float,high:float,scale_by:=1.)->void:
  var now:float=Prefs.of(id)

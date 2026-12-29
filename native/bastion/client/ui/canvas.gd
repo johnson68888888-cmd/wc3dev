@@ -1,6 +1,7 @@
 # Shared palette, coordinate system, lettering and panel surfaces.
 extends Control
 
+const Words=preload("res://words/words.gd")
 const Ids=preload("res://identity.gd")
 const INK=Color("#ece3d0")
 const GOLD=Color("#b8955a")
@@ -63,7 +64,7 @@ func prepare_kit()->void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  body.font_names=PackedStringArray(["Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei"])
  title=face("noto-serif-sc-900")
- brush=face("ma-shan-zheng")
+ brush=title if Words.english else face("ma-shan-zheng")
  numbers=face("cinzel-700")
  glyphs=JSON.parse_string(FileAccess.get_file_as_string("res://glyphs.json"))
  disc=radial([[0.,Color("#221c16")],[.62,Color("#0a0908")],[.97,Color("#070605")],[1.,Color("#07060500")]])
@@ -115,12 +116,14 @@ func on_field(p:Vector2)->bool:
  return p.y>40. and p.y<tall-277.
 
 func tx(s:String,x:float,y:float,n:=16,col:=INK,font:Font=body,mid:=false)->void:
+ if Words.english:n=maxi(n,11)
  var p:=Vector2(x,y+n*.35)
  if mid:p.x-=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x*.5
  draw_string(font,p+Vector2(0,1.6 if n>15 else 1.),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color(0,0,0,col.a*.93))
  draw_string(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,col)
 
 func width_of(s:String,n:int,font:Font=body)->float:
+ if Words.english:n=maxi(n,11)
  return font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x
 
 func rtx(s:String,x:float,y:float,n:=16,col:=INK,font:Font=body)->void:
@@ -131,6 +134,69 @@ func fit(s:String,limit:float,n:int,font:Font=body)->String:
  if width_of(s,n,font)<=limit:return s
  while s.length()>1 and width_of(s+"…",n,font)>limit:s=s.left(-1)
  return s+"…"
+
+const TIP_TEXT=267.
+var folds:={}
+
+# Chinese breaks anywhere except before closing marks. A number or a Latin word stays in one piece.
+func fold(s:String,width:=TIP_TEXT,n:=11,font:Font=body)->Array:
+ var key:="%s|%d|%d"%[s,width,n]
+ if font!=body:key+=str(font.get_instance_id())
+ if folds.has(key):return folds[key]
+ if folds.size()>600:folds.clear()
+ var out:=[]
+ var row:=""
+ var used:=0.
+ var i:=0
+ while i<s.length():
+  var word:=s[i]
+  i+=1
+  if word=="\n":
+   out.append(row.strip_edges())
+   row=""
+   used=0.
+   continue
+  if word.unicode_at(0)<256 and word!=" ":
+   while i<s.length() and s.unicode_at(i)<256 and s[i]!=" ":
+    word+=s[i]
+    i+=1
+  while i<s.length() and s[i] in "，。、；：！？）％」》…":
+   word+=s[i]
+   i+=1
+  var w:=width_of(row+word,n,font) if Words.english else used+width_of(word,n,font)
+  if w>width and row!="":
+   out.append(row.strip_edges())
+   row=""
+   used=0.
+   if word==" ":continue
+   w=width_of(word,n,font)
+  row+=word
+  used=w
+ if row.strip_edges()!="":out.append(row.strip_edges())
+ folds[key]=out
+ return out
+
+func caption(s:String,box:Rect2,n:int,col:Color,font:Font=body)->void:
+ var c:=box.get_center()
+ if Words.english:
+  var w:=box.size.x-4.
+  n=maxi(n,11)
+  if width_of(s,n,font)>w:
+   n=maxi(11,floori(n*w/width_of(s,n,font)))
+   if width_of(s,n,font)>w and box.size.y>=26.:
+    var rows:=fold(s,w,n,font)
+    if rows.size()*(n+2)<=box.size.y:
+     for i in rows.size():tx(rows[i],c.x,c.y+(i-(rows.size()-1)*.5)*(n+2),n,col,font,true)
+     return
+ tx(s,c.x,c.y,n,col,font,true)
+
+func row_text(s:String,box:Rect2,n:int,col:=INK)->void:
+ if Words.english and width_of(s,n)>box.size.x:
+  var lines:=fold(s,box.size.x,n)
+  if lines.size()==2:
+   for i in 2:tx(lines[i],box.position.x,box.get_center().y+(i-.5)*(n+2),n,col)
+   return
+ tx(fit(s,box.size.x,n),box.position.x,box.get_center().y,n,col)
 
 func grad(box:Rect2,top:Color,low:Color)->void:
  var q:=box.end

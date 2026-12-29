@@ -114,14 +114,14 @@ func bookmark(n:int,keep:bool)->void:
  var w=game.world
  if keep:
   bookmarks[n]=[w.focus,w.zoom,w.bearing,w.tilt]
-  ui.say("镜头位置 %d 已记录"%n)
+  ui.say(tr("镜头位置 {0} 已记录").format([int(n)]))
  elif bookmarks.has(n):
   var b:Array=bookmarks[n]
   ui.trailing=false
   ui.follow=-1
   w.stand(b[0],b[1],b[2],b[3])
   aim()
- else:ui.say("镜头位置 %d 为空"%n)
+ else:ui.say(tr("镜头位置 {0} 为空").format([int(n)]))
 
 # The selected buildings of the same kind as the one whose card is open.
 func alike()->Array:
@@ -288,5 +288,5 @@ func call_out(p:Vector2)->void:
  called=now
  game.world.signs.alerts.append([p,game.s.step])
  game.world.signs.order(p,false)
- if game.s.company.multiple:game.order({"op":"signal","p":[p.x,p.y],"help":false},ui.say.bind("你发出了信号"))
- else:ui.say("你发出了信号")
+ if game.s.company.multiple:game.order({"op":"signal","p":[p.x,p.y],"help":false},ui.say.bind(tr("你发出了信号")))
+ else:ui.say(tr("你发出了信号"))

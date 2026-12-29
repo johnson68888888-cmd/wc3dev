@@ -2,8 +2,8 @@
 extends "res://ui/kit.gd"
 const DECK=Rect2(1286,635,256,257)
 const PANEL=Rect2(328,635,945,257)
-const ATTACKS={"normal":"普通","pierce":"穿刺","siege":"攻城","magic":"魔法","chaos":"混乱"}
-const ARMOURS={"light":"轻甲","medium":"中甲","heavy":"重甲","fort":"城甲","hero":"英雄甲"}
+@onready var ATTACKS:={"normal":tr("普通"),"pierce":tr("穿刺"),"siege":tr("攻城"),"magic":tr("魔法"),"chaos":tr("混乱")}
+@onready var ARMOURS:={"light":tr("轻甲"),"medium":tr("中甲"),"heavy":tr("重甲"),"fort":tr("城甲"),"hero":tr("英雄甲")}
 # The minimap's picture in window units. Input and pings read the same box.
 var MAP:=Rect2(62,639,249,249)
 
@@ -45,9 +45,10 @@ func big_portrait(build:bool,k:int,level:="",live:=true)->void:
 
 func power_line(n:float,y:=812.)->void:
  var s:=str(roundi(n))
- var w:=30.+width_of(s,18,numbers)
- tx("战力",411.-w*.5,y,12,DIM)
- tx(s,441.-w*.5,y,18,TITLE,numbers)
+ var gap:=width_of(tr("战力"),12)+6. if Words.english else 30.
+ var w:=gap+width_of(s,18,numbers)
+ tx(tr("战力"),411.-w*.5,y,12,DIM)
+ tx(s,411.+gap-w*.5,y,18,TITLE,numbers)
 
 func heading(name_text:String,kind:="",color:=DIM)->void:
  tx(name_text,495,660,20,TITLE,title)
@@ -65,6 +66,8 @@ func kind_of(v,names:Dictionary)->String:
  var key:=str(v).trim_prefix("core:")
  return key if names.has(key) else names.keys()[0]
 
+func figure_x()->float:return 925. if Words.english else 894.
+
 # A socketed figure at the head of the combat column.
 func figure(row:int,key:String,label:String,value:String,extra:="",help:=[])->void:
  var y:=648.+33.*row
@@ -74,9 +77,24 @@ func figure(row:int,key:String,label:String,value:String,extra:="",help:=[])->vo
  rim(box,Color(GOLD,.5))
  tx(label,866,y+14,12,DIM)
  var plain:=value.unicode_at(0)>255
- tx(value,894,y+13,17 if plain else 22,INK,title if plain else numbers)
- if extra!="":tx(extra,902+width_of(value,17 if plain else 22,title if plain else numbers),y+15,12,UP,numbers)
+ tx(value,figure_x(),y+13,17 if plain else 22,INK,title if plain else numbers)
+ if extra!="":tx(extra,figure_x()+8+width_of(value,17 if plain else 22,title if plain else numbers),y+15,12,UP,numbers)
  note("block",Rect2(830,y,225,29),help)
+
+func stat_mid(top:float,i:int)->float:
+ var row:=floori(i/2.)
+ return top+15.+18.*row+(minf(row+.5,2.)*8. if Words.english else 0.)
+
+func stat_name(s:String,space:float,x:float,y:float,n:int,tall:bool)->void:
+ if Words.english and width_of(s,n)>space:
+  if tall:
+   var lines:=fold(s,space,11)
+   if lines.size()==2 and maxf(width_of(lines[0],11),width_of(lines[1],11))<=space:
+    tx(lines[0],x,y-6.,11,DIM)
+    tx(lines[1],x,y+6.,11,DIM)
+    return
+  s=fit(s,space,n)
+ tx(s,x,y,n,DIM)
 
 # Pairs of [label, value, note]. Two columns under the figures.
 func table(rows:Array,top:=719.)->void:
@@ -90,7 +108,7 @@ func table(rows:Array,top:=719.)->void:
 
 func chip(id:String,s:String,box:Rect2,on:=false,help:=[],enabled:=true)->void:
  button_plate(id,box,on,help,enabled)
- tx(s,box.get_center().x,box.get_center().y,12,(LIGHT if on else INK) if enabled else DIM.darkened(.38),body,true)
+ caption(s,box,12,(LIGHT if on else INK) if enabled else DIM.darkened(.38),body)
 
 func strip(x:float,w:float,h:=38.)->void:
  var box:=Rect2(x,-6.,w,h+6.)

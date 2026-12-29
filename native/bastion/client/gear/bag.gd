@@ -1,7 +1,7 @@
 # The hero's slot column: forge bar, six worn pieces, the backpack and the belt, with everything they show.
 extends "res://gear/smith.gd"
-const FORGES={"salvage":"分解","gearUp":"强化","reroll":"铭刻","promote":"升品","socket":"镶嵌"}
-const DRAG_HINT="拖到地面丢弃 · 拖到商店出售"
+@onready var FORGES:={"salvage":tr("分解"),"gearUp":tr("强化"),"reroll":tr("铭刻"),"promote":tr("升品"),"socket":tr("镶嵌")}
+@onready var DRAG_HINT:=tr("拖到地面丢弃 · 拖到商店出售")
 const UP_TINT=[Color("#4fdc5a"),Color("#4f8cff"),Color("#b54dff"),Color("#ff9d26")]
 var salvage_q:=2
 var ready_seen:=0
@@ -22,16 +22,17 @@ func slot_at(p:Vector2)->int:
 
 func forge_tip(k:String)->Dictionary:
  var d:Dictionary=rules.stores
- var s:="点装备，选择孔和库存宝石，取下免费"
+ var s:=tr("点装备，选择孔和库存宝石，取下免费")
  match k:
   "salvage":
    var list:=[]
    for q in 5:list.append(d.quality[q].grade+" "+cost_text(d.salvage[q]))
-   s="蓝装另有 %s 得铭刻石，紫装另有 %s 得升品石。分解所得：%s"%[pct(d.bonus[2][1]),pct(d.bonus[3][1]),"，".join(list)]
-  "gearUp":s="所有词条每级 +%s，最高 +%d（100%% 成功）"%[pct(d.upgrade.step),d.upgrade.max]
-  "promote":s="蓝升紫花 %d 颗升品石，紫升橙花 %d 颗，选择传奇或刻印"%[d.promote[2],d.promote[3]]
-  "reroll":s="花 %s 选择一条副词条，三选一或保留"%cost_text(d.reroll)
- return {"title":FORGES[k],"lines":[s,"选好后逐件点击装备，右键或 Esc 退出","材料："+mats_text() if state.leader.id else "英雄尚未复活"]}
+   s=tr("蓝装另有 {0} 得铭刻石，紫装另有 {1} 得升品石。分解所得：{2}").format([pct(d.bonus[2][1]),pct(d.bonus[3][1]),tr("，").join(list)])
+  "gearUp":s=tr("所有词条每级 +{0}，最高 +{1}（100% 成功）").format([pct(d.upgrade.step),int(d.upgrade.max)])
+  "promote":s=tr("蓝升紫花 {0} 颗升品石，紫升橙花 {1} 颗，选择传奇或刻印").format([int(d.promote[2]),int(d.promote[3])])
+  "reroll":s=tr("花 {0} 选择一条副词条，三选一或保留").format([cost_text(d.reroll)])
+ return {"title":FORGES[k],"lines":[s,tr("选好后逐件点击装备，右键或 Esc 退出"),tr("材料：{0}").format([
+  mats_text()]) if state.leader.id else tr("英雄尚未复活")]}
 
 func words_btn(id:String,s:String,right_x:float,y:float,col:Color,make:Callable,live:=true,font:Font=body,n:=10)->float:
  var w:=width_of(s,n,font)
@@ -56,73 +57,84 @@ func melt_list(q:int)->Array:
 func bag_heads()->void:
  var d:Dictionary=rules.stores
  var on_bar:=FORGES.has(forge)
- var name_text:String=FORGES[forge]+"中" if on_bar else "装备"
+ var name_text:String=tr("{0}中").format([FORGES[forge]]) if on_bar else tr("装备")
  tx(name_text,1082,656,11,LIGHT if on_bar else TITLE,title)
- if on_bar:rich("block",Rect2(1082,648,34,16),func():return {"title":FORGES[forge]+"模式", \
-  "lines":["逐件点击装备执行；右键或 Esc 退出"]})
+ if on_bar:rich("block",Rect2(1082,648,34,16),func():return {"title":tr("{0}模式").format([FORGES[forge]]), \
+  "lines":[tr("逐件点击装备执行；右键或 Esc 退出")]})
  var gear_box:=Rect2(1086+width_of(name_text,11,title),648,18,16)
  note("forge:autoGear",gear_box)
  plate(gear_box,gear_box.has_point(pointer),forge=="autoGear")
  shape("auto-gear",Rect2(gear_box.get_center()-Vector2(6.3,6.3),Vector2(12.6,12.6)))
- rich("forge:autoGear",gear_box,func():return {"title":"自动设置","lines":["拾取、分解、强化"]})
+ rich("forge:autoGear",gear_box,func():return {"title":tr("自动设置"),"lines":[tr("拾取、分解、强化")]})
  var n:=better_count()
- var x:=words_btn("bagSort","整理",1258.8,656,BONE_DIM,Callable())
- x=words_btn("wearBetter","换上更好的",x-4.2,656,WARM if n else BONE_DIM,func():return {"title":"换上更好的",
-  "lines":["换上背包中 %d 件战力更高的装备，旧装放入背包"%n if n else "背包里没有比身上战力更高的装备"]},n>0)
- words_btn("drawer:materials","材料",x-4.2,656,BONE_DIM,func():return {"title":"锻造材料", \
-  "lines":["查看精铁、铭刻石、升品石与宝石库存（Esc 关闭）"]})
+ var x:=words_btn("bagSort",tr("整理"),1258.8,656,BONE_DIM,Callable())
+ x=words_btn("wearBetter",tr("换上更好的"),x-4.2,656,WARM if n else BONE_DIM,func():return {"title":tr("换上更好的"),
+  "lines":[tr("换上背包中 {0} 件战力更高的装备，旧装放入背包").format([int(n)]) if n else tr("背包里没有比身上战力更高的装备")]},n>0)
+ words_btn("drawer:materials",tr("材料"),1256. if Words.english else x-4.2,682.5 if Words.english else 656,
+  BONE_DIM,func():return {"title":tr("锻造材料"), \
+  "lines":[tr("查看精铁、铭刻石、升品石与宝石库存（Esc 关闭）")]})
+ forge_buttons()
+ bag_actions(d)
+
+func forge_buttons()->void:
  var i:=0
  for k in FORGES:
   var box:=Rect2(1082+i*35.5,669.5,34.7,16.5)
+  if Words.english:box=Rect2(1082+i%3*59.,663+floori(i/3.)*13,58.,13.)
   var id:String="forge:"+k
   note(id,box)
   var hot:=box.has_point(pointer)
   plate(box,hot,forge==k,state.leader.id!=0)
-  tx(FORGES[k],box.get_center().x,box.get_center().y,9,LIGHT if forge==k else (INK if hot else BONE_DIM),body,true)
+  caption(FORGES[k],box,9,LIGHT if forge==k else (INK if hot else BONE_DIM))
   rich(id,box,forge_tip.bind(k))
   i+=1
+
+func bag_actions(d:Dictionary)->void:
  var dawn:bool=state.wave>0 and not state.night and ready_seen!=int(state.wave)
  if dawn:
   for g in 3:draw_rect(Rect2(1080,803,28,16).grow(g*1.5),Color(WARM,.08))
- var w:=words_btn("drawer:ready","整备",1082+width_of("整备",11,title),811,LIGHT if dawn else TITLE,
-  func():return {"title":"整备",
-  "lines":["分解多余低品质装、一键强化建议与按提升排序（Esc 关闭）"]},true,title,11)
- var wish_text:="★ 心愿" if state.items.wish!=null else "设心愿"
- words_btn("drawer:wish",wish_text,w+width_of("整备",11,title)+18.+width_of(wish_text,10),811,WARM,
-  func():return {"title":"本命心愿（已设）" if state.items.wish!=null else "设心愿",
-  "lines":["选择心仪传奇装备，橙装掉落权重 ×3 且首领奖励必入选（Esc 关闭）"]})
+ var w:=words_btn("drawer:ready",tr("整备"),1082+width_of(tr("整备"),11,title),811,LIGHT if dawn else TITLE,
+  func():return {"title":tr("整备"),
+  "lines":[tr("分解多余低品质装、一键强化建议与按提升排序（Esc 关闭）")]},true,title,11)
+ var wish_text:=tr("★ 心愿") if state.items.wish!=null else tr("设心愿")
+ words_btn("drawer:wish",wish_text,w+width_of(tr("整备"),11,title)+(5. if Words.english else 18.)+width_of(wish_text,
+  10),811,WARM,
+  func():return {"title":tr("本命心愿（已设）") if state.items.wish!=null else tr("设心愿"),
+  "lines":[tr("选择心仪传奇装备，橙装掉落权重 ×3 且首领奖励必入选（Esc 关闭）")]})
  var list:=melt_list(salvage_q)
- x=words_btn("clearBag","一键分解",1258.8,811,BONE_DIM,func():return {"title":"一键分解", \
-  "lines":["按左侧品质档位分解背包所有%s及以下装备，共 %d 件"%[d.quality[salvage_q].name,list.size()],
-  "保护锁定、铭刻中和成长装备；若只分解无提升蓝装请用「整备 → 分解多余」","背包中没有符合条件的装备" if list.is_empty() else "材料："+mats_text()]},not list.is_empty())
- words_btn("salvageQ","≤"+d.quality[salvage_q].short,x-18.,811,BONE_DIM if salvage_q==0 else QUALITY[salvage_q],
-  func():return {"title":"分解品质","lines":[
-  "一键分解只分解%s及以下的装备"%d.quality[salvage_q].name,"左键提高一档，右键降低一档（白、绿、蓝、紫）","一键分解保留神器、传奇、套装、锁定和成长装备"]})
+ var x:=words_btn("clearBag",tr("一键分解"),1258.8,811,BONE_DIM,func():return {"title":tr("一键分解"), \
+  "lines":[tr("按左侧品质档位分解背包所有{0}及以下装备，共 {1} 件").format([d.quality[salvage_q].name,list.size()]),
+  tr("保护锁定、铭刻中和成长装备；若只分解无提升蓝装请用「整备 → 分解多余」"),tr("背包中没有符合条件的装备") if list.is_empty() else tr("材料：{0}").format([
+   mats_text()])]},not list.is_empty())
+ words_btn("salvageQ",tr("≤")+d.quality[salvage_q].short,x-(4. if Words.english else 18.),811,
+  BONE_DIM if salvage_q==0 else QUALITY[salvage_q],
+  func():return {"title":tr("分解品质"),"lines":[
+  tr("一键分解只分解{0}及以下的装备").format([d.quality[salvage_q].name]),tr("左键提高一档，右键降低一档（白、绿、蓝、紫）"),
+   tr("一键分解保留神器、传奇、套装、锁定和成长装备")]})
 
 func slot_hint(i:int)->String:
- if i>=12:return "点击使用 · 拖到商店出售"
- if forge!="" and forge!="autoGear":return "点击强化 · 按住连续强化 · Shift+点击一直强化" if forge=="gearUp" else "点击执行 · 右键或 Esc 退出"
- return "%s · %s · Shift+点击 出售 · %s"%["点击卸下" if i<6 else "点击穿上",DRAG_HINT,"已锁定，中键解锁" if state.items.slots[i].keep
-  else "中键锁定"]
+ if i>=12:return tr("点击使用 · 拖到商店出售")
+ if forge!="" and forge!="autoGear":return tr("点击强化 · 按住连续强化 · Shift+点击一直强化") if forge=="gearUp" \
+  else tr("点击执行 · 右键或 Esc 退出")
+ return tr("{0} · {1} · Shift+点击 出售 · {2}").format([tr("点击卸下") if i<6 else tr("点击穿上"),DRAG_HINT,
+  tr("已锁定，中键解锁") if state.items.slots[i].keep
+  else tr("中键锁定")])
 
 func slot_tip(i:int)->Dictionary:
  if grab>=0 and lifted:return {}
  if i>=12:
   var h=state.belt[i-12]
-  if h==null:return {"title":"消耗品空位","lines":["在商店买的药水和卷轴放在这里，点击或按键使用"]}
-  return item_tip(h.item,"出售 %d 金"%floori(rules.stores.items[h.item].gold*rules.stores.sell),slot_hint(i))
+  if h==null:return {"title":tr("消耗品空位"),"lines":[tr("在商店买的药水和卷轴放在这里，点击或按键使用")]}
+  return item_tip(h.item,tr("出售 {0} 金").format([floori(rules.stores.items[h.item].gold*rules.stores.sell)]),
+   slot_hint(i))
  var g=state.items.slots[i]
  if g!=null:return gear_tip(g,slot_hint(i),i<6,forge=="gearUp")
- if i>=6:return {"title":"背包空位","lines":["捡到的装备先放在这里，点击穿上"]}
+ if i>=6:return {"title":tr("背包空位"),"lines":[tr("捡到的装备先放在这里，点击穿上")]}
  var part:String=rules.stores.titles[i]
  var up:int=state.items.levels[i]
- var lines:=["穿上%s装备"%part]
- if up>0:lines.append("部位强化 +%d：穿在这里的装备按 +%d 计，不超过装备品质的上限"%[up,up])
- return {"title":part+"栏","lines":lines}
-
-func outlined(s:String,x:float,y:float,n:int,col:Color,font:Font=numbers)->void:
- draw_string_outline(font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,3,Color.BLACK)
- draw_string(font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,col)
+ var lines:=[tr("穿上{0}装备").format([part])]
+ if up>0:lines.append(tr("部位强化 +{0}：穿在这里的装备按 +{1} 计，不超过装备品质的上限").format([int(up),int(up)]))
+ return {"title":tr("{0}栏").format([part]),"lines":lines}
 
 func level_mark(i:int,box:Rect2,g)->void:
  var up:int=state.items.levels[i]
@@ -160,7 +172,7 @@ func kit_slot(i:int)->void:
  rim(box.grow(1.),Color.BLACK)
  if g!=null:glyph(g,box.grow(-1.),2. if i<6 else 1.)
  elif h!=null:item_icon(h.item,box.grow(-1.),state.leader.id!=0)
- elif i<6:tx(rules.stores.titles[i],box.get_center().x,box.get_center().y,9,FAINT,body,true)
+ elif i<6:caption(rules.stores.titles[i],box,9,FAINT)
  if g!=null and i<6:
   var lv:=str(int(g.lv))
   outlined(lv,box.end.x-2-width_of(lv,8,numbers),box.end.y-2.,8,INK)
@@ -255,4 +267,4 @@ func drag_ghost()->void:
  var tag:=Rect2(pointer.x-15,box.end.y+4,30,15)
  draw_rect(tag,Color(.039,.035,.027,.92))
  rim(tag,tint)
- tx("出售" if act=="sell" else "丢弃",pointer.x,tag.get_center().y,9,tint,body,true)
+ tx(tr("出售") if act=="sell" else tr("丢弃"),pointer.x,tag.get_center().y,9,tint,body,true)

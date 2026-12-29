@@ -1,7 +1,7 @@
 # Launcher backdrop, crest and title lettering.
 extends "res://ui/face.gd"
 
-const FOES=["尸群","焚山之主","荆冠鹿王"]
+@onready var FOES:=[tr("尸群"),tr("焚山之主"),tr("荆冠鹿王")]
 # Short messages on screen, oldest first: words, tone, start, repeats, ground they speak of.
 const TONES={"":Color("#ece3d0"),"warn":Color8(255,186,150),"bad":Color("#ff5a4a"),"good":Color("#9fd36b")}
 const LINGER={"":3500,"good":3500,"warn":4500,"bad":6000}
@@ -73,6 +73,9 @@ func go(id:String,s:String,box:Rect2,enabled:=true,n:=31,step:=1.3)->void:
  draw_texture_rect(ember_core,core,false,Color(.588,.094,.039,(.8 if hot else .56) if enabled else .1))
  rim(core,Color(GOLD,.8 if enabled else .3))
  var ink:=Color("#e6d3ab") if enabled else DIM.darkened(.3)
+ if Words.english:
+  caption(s,core,n,ink,brush)
+  return
  var c:=box.get_center()
  for i in s.length():
   var x:=c.x+(i-(s.length()-1)*.5)*n*step
@@ -80,12 +83,14 @@ func go(id:String,s:String,box:Rect2,enabled:=true,n:=31,step:=1.3)->void:
   tx(s[i],x,c.y,n,ink,brush,true)
 
 func logo(x:float,y:float,n:int)->void:
- var s:="尸潮孤城"
- for j in 3:
-  for i in 4:
-   var at:=Vector2(x+(i-1.5)*n*1.03-n*.5,y+n*.35)+Vector2(1.,1.5)*(2-j)
-   draw_string(brush,at,s[i],HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color("#dcc596") if j==2 else Color(0,0,0,.75))
- var t:="B\u2002A\u2002S\u2002T\u2002I\u2002O\u2002N\u2002\u20023\u2002D"
+ var s:=tr("尸潮孤城")
+ if Words.english:caption(s,Rect2(x-165,y-n*.5,330,n),n,Color("#dcc596"),title)
+ else:
+  for j in 3:
+   for i in 4:
+    var at:=Vector2(x+(i-1.5)*n*1.03-n*.5,y+n*.35)+Vector2(1.,1.5)*(2-j)
+    draw_string(brush,at,s[i],HORIZONTAL_ALIGNMENT_LEFT,-1,n,Color("#dcc596") if j==2 else Color(0,0,0,.75))
+ var t:="B A S T I O N  3 D" if Words.english else "B\u2002A\u2002S\u2002T\u2002I\u2002O\u2002N\u2002\u20023\u2002D"
  var half:=n*1.02
  var low:=y+n*.68
  tx(t,x,low,int(n*.175),Color("#8c7e63"),numbers,true)

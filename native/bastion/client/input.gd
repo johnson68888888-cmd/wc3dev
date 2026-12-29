@@ -151,5 +151,5 @@ func mouse_press(e:InputEventMouseButton,p:Vector2,id:String,battle:bool,w)->voi
     aim()
     ui.laying=true
     ui.start_wall=ui.snap
-   elif ui.drafting:ui.say("在右下方选择要规划的建筑")
+   elif ui.drafting:ui.say(tr("在右下方选择要规划的建筑"))
    else:press_select(p)

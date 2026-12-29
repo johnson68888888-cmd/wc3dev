@@ -55,7 +55,7 @@ func source_mark(place:int,x:float,y:float,r:=27.)->void:
  rim(box,GOLD)
  tx(rules.buildings[place].name,px(x),py(y+r+15.5),14,LIGHT,title,true)
  rich("block",box.grow_individual(8,0,8,24),func():return {"title":rules.buildings[place].name, \
-  "lines":["这一行的科技在这座建筑里研发，需要它已建成"]})
+  "lines":[tr("这一行的科技在这座建筑里研发，需要它已建成")]})
 
 func thread(x:float,y:float,to:float)->void:
  draw_rect(Rect2(px(x),py(y),px(to-x),1),TRIM_DIM)
@@ -65,7 +65,7 @@ func track_row(list:Array,y:float,from:float)->void:
  var fork:=Rect2(px(631),py(y-35.),px(329),py(95.5))
  draw_rect(fork,WELL)
  rim(fork,TRIM_DIM)
- tx("或",px(796),py(y+13.),15,BONE_DIM,body,true)
+ tx(tr("或"),px(796),py(y+13.),15,BONE_DIM,body,true)
  for i in 5:tree_node(list[i],[329.,516.,710.5,881.,1076.][i],y)
 
 func tree_rows(city:bool)->Array:
@@ -83,30 +83,31 @@ func forge_box()->void:
  draw_rect(box,WELL)
  var o:=legion()
  var d:Dictionary=rules.stores.legion
- tx("军团锻造",px(142),py(510),20,LIGHT,title,true)
- tx("锻造值　%d"%o.points,px(142),py(539.5),15,INK,body,true)
+ tx(tr("军团锻造"),px(142),py(510),20,LIGHT,title,true)
+ tx(tr("锻造值　{0}").format([int(o.points)]),px(142),py(539.5),15,INK,body,true)
  var due:=0
  for t in 2:
   for i in range(int(o.track[t]),d.costs.size()):due+=int(d.costs[i])
  var can:bool=has_barracks() and state.items.mats[0]>=d.batch.scrap and o.points<due
  var b:=Rect2(px(142)-47,py(554),94,py(26))
- page_btn("smelt","熔炼 %d → 1"%d.batch.scrap,b,can,14)
- rich("smelt" if can else "block",b,func():return {"title":"熔炼","lines":["铁料 %d，每 %d 份换 1 点锻造值"%[state.items.mats[0], \
-  d.batch.scrap]]})
+ page_btn("smelt",tr("熔炼 {0} → 1").format([int(d.batch.scrap)]),b,can,14)
+ rich("smelt" if can else "block",b,func():return {"title":tr("熔炼"),"lines":[tr("铁料 {0}，每 {1} 份换 1 点锻造值").format([
+  int(state.items.mats[0]),int(\
+  d.batch.scrap)])]})
 
 func page_btn(id:String,s:String,box:Rect2,live:=true,n:=17)->void:
  note(id if live else "block",box)
  draw_rect(box,WELL)
  rim(box,(LIGHT if box.has_point(pointer) else GOLD) if live else TRIM_DIM)
- tx(s,box.get_center().x,box.get_center().y,n,LIGHT if live else BONE_DIM,body,true)
+ caption(s,box,n,LIGHT if live else BONE_DIM,body)
 
 func coins(x:float,y:float,gold:float,wood:float,check:bool)->float:
- for row in [["gold",gold,state.gold,"金币"],["wood",wood,state.wood,"木材"]]:
+ for row in [["gold",gold,state.gold,tr("金币")],["wood",wood,state.wood,tr("木材")]]:
   icon(row[0],Rect2(x,y-10,20,20))
   var s:=str(int(row[1]))
   tx(s,x+26,y,16,EMBER if check and row[2]<row[1] else INK)
   var w:=26.+width_of(s,16)
-  rich("block",Rect2(x,y-12,w,24),func():return {"title":row[3],"lines":["现有 %d"%int(row[2])]})
+  rich("block",Rect2(x,y-12,w,24),func():return {"title":row[3],"lines":[tr("现有 {0}").format([int(row[2])])]})
   x+=w+px(24.)
  return x-px(24.)
 
@@ -123,7 +124,7 @@ func study_detail(n:Dictionary)->void:
  tx(rules.buildings[n.source].name,pic.end.x+px(19),py(178),14,BONE_DIM)
  draw_rect(Rect2(x,py(217),w,1),TRIM_DIM)
  var y:=py(250)
- for part in n.effect.replace("。","，").split("，",false):
+ for part in [n.effect] if Words.english else n.effect.replace("。","，").split("，",false):
   for s in fold(part,w,16):
    tx(s,x,y,16,INK)
    y+=25.5
@@ -131,18 +132,19 @@ func study_detail(n:Dictionary)->void:
  var busy:bool=not n.job.is_empty()
  var low:=py(776)
  if busy:
-  tx(node_state(n)+" · 取消返还全部资源",x+w*.5,low-8,13,BONE_DIM,body,true)
+  tx(tr("{0} · 取消返还全部资源").format([node_state(n)]),x+w*.5,low-8,13,BONE_DIM,body,true)
   low-=py(32)
  var button:=Rect2(x,low-py(45),w,py(45))
  if not n.done and not n.lost and not n.cost.is_empty():
   var end_x:=coins(x,button.position.y-py(29),n.cost[0],n.cost[1],not busy)
-  tx("%d 秒"%(ceili((n.job.end-state.step)/20.) if busy else n.seconds),end_x+px(16),button.position.y-py(27),16,INK)
+  tx(tr("{0} 秒").format([int((ceili((n.job.end-state.step)/20.) if busy else n.seconds))]),end_x+px(16),
+   button.position.y-py(27),16,INK)
  if busy:gauge(Rect2(x,button.position.y-py(62),w,9),(state.step-n.job.begin)/(n.job.end-n.job.begin),
   [WARM,WARM.darkened(.5)])
  var shut:bool=not busy and (n.done or n.lost or n.need!="")
  study_go=n
- page_btn("abandon" if busy else "study_go","取消研发" if busy else (node_state(n) if shut else ("锻造" if n.topic<0
-  else "研发")),button,not shut)
+ page_btn("abandon" if busy else "study_go",tr("取消研发") if busy else (node_state(n) if shut else (tr("锻造") if n.topic<0
+  else tr("研发"))),button,not shut)
 
 func study_action(id:String)->bool:
  if id.begins_with("study:"):
@@ -222,8 +224,8 @@ func school_header()->void:
  note("block",cover)
  var box:=Rect2(wide*.016,tall*.026,wide*.968,tall*.948)
  frame(box)
- tx("科技",px(49),py(59),29,LIGHT,title)
- for row in [["army-tab","军队",127.,not study_city],["city-tab","城池",216.,study_city]]:
+ tx(tr("科技"),px(49),py(59),29,LIGHT,title)
+ for row in [["army-tab",tr("军队"),127.,not study_city],["city-tab",tr("城池"),216.,study_city]]:
   var tab_box:=Rect2(px(row[2]),py(41),px(68),py(32))
   note(row[0],tab_box)
   if row[3] or tab_box.has_point(pointer):
@@ -234,6 +236,6 @@ func school_header()->void:
  coins(px(1304),py(58),state.gold,state.wood,false)
  var close:=Rect2(px(1458),py(41),px(93),py(32))
  page_btn("academy","",close)
- tx("收起",close.position.x+px(19),close.get_center().y,16,LIGHT)
- cap("Esc",close.position.x+px(19)+37,close.get_center().y-5,8)
+ tx(tr("收起"),close.position.x+px(10 if Words.english else 19),close.get_center().y,16,LIGHT)
+ cap("Esc",close.position.x+px(19)+(39 if Words.english else 37),close.get_center().y-5,8)
  draw_rect(Rect2(px(49),py(84),px(1502),1),TRIM_DIM)
