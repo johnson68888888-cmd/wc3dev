@@ -67,6 +67,8 @@ jobs:
   rules:
     name: rules (${{ matrix.part }})
     runs-on: ubuntu-latest
+    # cargo sees that this is CI and would leave the profile's incremental build out, so nothing could be reused
+    env: { CARGO_INCREMENTAL: 1 }
     strategy:
       fail-fast: false
       matrix:
