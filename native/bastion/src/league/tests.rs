@@ -1,6 +1,6 @@
 //! Fail the league if its detectors can no longer see the faults they report.
 use super::*;
-use crate::tests::setup;
+use crate::tests::{abreast, setup};
 
 #[test]
 fn trapped_detachment_and_inactive_commander_are_detected() {
@@ -48,8 +48,7 @@ fn detect_replacement_loops_and_track_damage_between_repairsteps() {
 #[test]
 fn normal_defense_with_only_the_starting_guards_and_player_built_towers() {
     let (r, _) = setup();
-    let mut unfinished = Vec::new();
-    for rotation in 0..12 {
+    let unfinished = abreast(&(0..12).collect::<Vec<u32>>(), |&rotation| {
         let seed = 20261227 + rotation * 104729;
         let mut g = Sim { data: "out/data".into(), ..Default::default() };
         let f = Fixture { group: "orders71", seed, rotation: rotation as usize, key: 0 };
@@ -77,14 +76,15 @@ fn normal_defense_with_only_the_starting_guards_and_player_built_towers() {
         assert_eq!(opening, r.preset.start_rangers);
         assert!(g.history.orders.iter().any(|o| matches!(o.input, Order::Build { k: Building::BALLISTA, .. })));
         if g.s.end == 0 {
-            eprintln!("battery timeout seed={seed} {}", watch.trace(&g, &r));
-            unfinished.push(seed);
+            eprintln!("battery timeout seed={seed} {}", watch.trace(&g, &r))
         }
         let summary = json!({"seed":seed,"won":g.s.end==1,"step":g.s.step,"wave":g.s.phase().number,
             "initial":opening,"deaths":deaths,"damage":city.damage,"maxHpLoss":city.lost,
             "accepted":g.history.orders.len(),"rejected":tape.refused});
         println!("BATTERY {summary}");
-    }
+        (g.s.end == 0).then_some(seed)
+    });
+    let unfinished = unfinished.into_iter().flatten().collect::<Vec<_>>();
     assert!(unfinished.is_empty(), "tower timeouts {unfinished:?}");
 }
 
@@ -136,10 +136,11 @@ fn volley_observer_counts_launches_once_without_changing_the_match() {
 #[test]
 fn a_full_coalition_and_a_full_skirmish_match_their_recorded_boundaries() {
     let (r, _) = setup();
-    for (group, seed, expected) in [
+    let matches = [
         ("coop", 20261227, include_str!("../../tests/coalition.csv")),
         ("brawl", 11, include_str!("../../tests/skirmish.csv")),
-    ] {
+    ];
+    abreast(&matches, |&(group, seed, expected)| {
         let f = Fixture { group, seed, rotation: 0, key: 0 };
         let lobby = f.layout(&r).unwrap();
         let mut g = Sim { data: "out/data".into(), ..Default::default() };
@@ -155,7 +156,7 @@ fn a_full_coalition_and_a_full_skirmish_match_their_recorded_boundaries() {
         assert_eq!(actual.orders, 0);
         assert_eq!(actual.checks, actual.step.div_ceil(100) as usize);
         actual.compare(expected).unwrap_or_else(|why| panic!("{group} {why}"));
-    }
+    });
 }
 
 // Change just the controller and decision level. Check both the offered prices

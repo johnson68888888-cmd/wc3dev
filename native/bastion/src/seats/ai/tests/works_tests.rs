@@ -8,7 +8,7 @@ use crate::{
 mod orders_tests;
 mod replay_tests;
 
-fn town() -> (Rules, Sim) {
+fn town() -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     prepare(&r, &mut g);
     (r, g)

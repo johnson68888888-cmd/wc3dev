@@ -12,7 +12,7 @@ fn named(r: &Rules, key: &str) -> UnitKind {
     }
 }
 /// Open ground with one of the crowd in the middle and a guardsman `d` metres before it.
-fn field(key: &str, d: f32) -> (Rules, Sim, u32, u32) {
+fn field(key: &str, d: f32) -> (crate::tests::Book, Sim, u32, u32) {
     let (r, mut g) = setup();
     let k = named(&r, key);
     let text = format!(r#"{{"unit":{},"play":"attack","slot":0}}"#, k.index());
@@ -140,7 +140,7 @@ fn the_laboratory_shows_a_call_every_round() {
     assert!(calls >= 2, "{calls}")
 }
 /// Everybody who comes with wave `n` at `difficulty`, by kind.
-fn arrivals(difficulty: f32, n: u32) -> (Rules, std::collections::BTreeMap<UnitKind, u32>, u32) {
+fn arrivals(difficulty: f32, n: u32) -> (crate::tests::Book, std::collections::BTreeMap<UnitKind, u32>, u32) {
     let (r, mut g) = setup();
     g.s.units.clear();
     g.s.difficulty = difficulty;

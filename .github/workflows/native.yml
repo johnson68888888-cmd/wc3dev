@@ -1,4 +1,5 @@
-# Check Bastion source, build the bridge and test the rules on Linux without Godot or a GPU.
+# Check Bastion source, build the bridge and test the rules on Linux without Godot or a GPU. Three machines share the
+# work: `rules` plays every unit test, `release` builds the shipped code and replays whole battles with it.
 # Speed has its own workflow, native-speed.yml, so that a red mark says which of the two broke.
 name: native
 on:
@@ -22,20 +23,60 @@ concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  rules:
+  source:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - &checkout
+        uses: actions/checkout@v5
+        with:
+          # the art originals are gigabytes that no rule test reads
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /native/
+            /packages/
+            /scripts/
+            /experiments/godot-siege/
+            /games/bastion3d/package.json
+            /games/bastion3d/src/**/*.ts
+            /games/bastion3d/src/**/*.tsx
+            /games/bastion3d/src/**/*.json
+      - &node
+        uses: actions/setup-node@v5
         with: { node-version: "*", check-latest: true, cache: npm }
-      - run: npm ci
+      - &install
+        run: npm ci
       - run: node scripts/native/check.ts
-      # the maps, the drill field and the tables the tests read from out/data
-      - run: node native/bastion/tools/fixtures.mjs
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --all --check
         working-directory: native/bastion
       - run: cargo clippy --locked --workspace --all-targets --features bastion_core/league -- -D warnings
         working-directory: native/bastion
-      - run: cargo test --release --locked --no-fail-fast --features bastion_core/league
+  rules:
+    runs-on: ubuntu-latest
+    # a clean machine has nothing to reuse, so fewer and larger pieces compile sooner
+    env: { CARGO_INCREMENTAL: 0, CARGO_PROFILE_QUICK_CODEGEN_UNITS: 16 }
+    steps:
+      - *checkout
+      - *node
+      - *install
+      # the maps, the drill field and the tables the tests read from out/data
+      - &fixtures
+        run: node native/bastion/tools/fixtures.mjs
+      - run: cargo test --profile quick --locked --no-fail-fast -p bastion_core --lib --features league
+        working-directory: native/bastion
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - *fixtures
+      # everything but the unit tests of the core: its programs, whole battles and all of the bridge
+      - run: cargo test --release --locked --no-fail-fast -p bastion_core --bins --test '*' --features league
+        working-directory: native/bastion
+      - run: cargo test --release --locked --no-fail-fast -p bastion_native --features bastion_core/league
+        working-directory: native/bastion
+      - run: cargo test --release --locked --doc -p bastion_core --features league
         working-directory: native/bastion

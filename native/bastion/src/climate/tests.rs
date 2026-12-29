@@ -2,7 +2,7 @@
 use super::*;
 use crate::math;
 use crate::research::*;
-fn setup_day() -> (Rules, Sim) {
+fn setup_day() -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     g.s.units.clear();
     (r, g)

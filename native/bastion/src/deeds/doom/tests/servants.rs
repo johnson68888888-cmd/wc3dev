@@ -1,6 +1,6 @@
 //! The widow, her coffins and her summoned guards.
 use super::*;
-fn enter(k: &str, play: &str) -> (Rules, Sim, u32) {
+fn enter(k: &str, play: &str) -> (crate::tests::Book, Sim, u32) {
     let (r, mut g) = setup();
     let k = UnitKind::named(k);
     let text = format!(r#"{{"mode":"lab","unit":{},"play":"{play}","slot":0}}"#, k.index());
@@ -34,7 +34,7 @@ fn every_servant_strikes_with_his_blow_and_his_skill() {
     }
 }
 /// The widow in the laboratory with her three coffins just called.
-fn called() -> (Rules, Sim) {
+fn called() -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     let form = &r.war.forms[war::VIGIL];
     let slot = form.clips.iter().position(|c| c.key == Stunt::Summon).unwrap() + 1 - war::BASIC;

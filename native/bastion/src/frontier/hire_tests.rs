@@ -4,7 +4,7 @@ use crate::math;
 const CAMP: Building = Building::LODGE;
 const PACT: Building = Building::LORD_ALTAR;
 
-fn realm() -> (Rules, Sim) {
+fn realm() -> (crate::tests::Book, Sim) {
     let (mut r, mut g) = setup();
     r.buildings[CC].pop = 400;
     g.expedition(&r, 5, r.maps[5].home, 1., false, 0).unwrap();

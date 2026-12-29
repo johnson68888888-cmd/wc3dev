@@ -4,7 +4,7 @@ use crate::war::{BASIC, CANNON, HAMMER, JAWS, SLAB, SUNDER, ULT, VIGIL};
 fn formation() -> Vec<f32> {
     std::fs::read("out/data/formation.bin").unwrap().as_chunks::<4>().0.iter().map(|q| f32::from_le_bytes(*q)).collect()
 }
-fn ready(style: u8) -> (Rules, Sim) {
+fn ready(style: u8) -> (crate::tests::Book, Sim) {
     let (r, mut sim) = setup();
     assert!(sim.five(&r, &formation(), style, 2));
     (r, sim)

@@ -4,7 +4,7 @@ use crate::{
     seats::{Controller, Victory},
     tests::setup,
 };
-fn duel() -> (Rules, Sim) {
+fn duel() -> (crate::tests::Book, Sim) {
     let (mut r, _) = setup();
     let mut a = r.mode.seats[0].clone();
     a.spawn = P(-26.5, 0.5);

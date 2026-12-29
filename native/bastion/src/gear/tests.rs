@@ -1,7 +1,7 @@
 //! Inventory, supplies and gear persistence tests.
 use super::*;
 use crate::math;
-fn opening() -> (Rules, Sim) {
+fn opening() -> (crate::tests::Book, Sim) {
     let (r, mut g) = setup();
     g.trial(&r, HERO);
     g.s.units.truncate(1);

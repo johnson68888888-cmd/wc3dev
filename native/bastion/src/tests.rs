@@ -1,5 +1,6 @@
 //! Release-mode checks run against the same table consumed by Godot.
 use crate::{game::Sim, model::*, view::View};
+mod bench;
 #[path = "local/group_tests.rs"]
 mod building_orders;
 #[path = "war/tests.rs"]
@@ -28,19 +29,13 @@ mod repairs;
 mod traits;
 #[path = "gear/smith.rs"]
 mod workshop;
+pub(crate) use bench::{Book, abreast};
 use serde_json::json;
-pub(crate) fn setup() -> (Rules, Sim) {
+pub(crate) fn setup() -> (Book, Sim) {
     preset("core:standard")
 }
-fn preset(key: &str) -> (Rules, Sim) {
-    let c = crate::Catalog::configure(
-        std::path::Path::new("data"),
-        std::path::Path::new("target/empty-mod-list"),
-        key,
-        crate::Options::default(),
-    )
-    .expect("native core data");
-    let r = std::sync::Arc::try_unwrap(c.rules).ok().unwrap();
+fn preset(key: &'static str) -> (Book, Sim) {
+    let r = Book::open(key);
     let mut g = Sim::default();
     g.start(&r, 3, 1., false);
     (r, g)

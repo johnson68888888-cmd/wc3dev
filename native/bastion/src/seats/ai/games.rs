@@ -1,6 +1,6 @@
 //! Short decision traces are separate from the full, capped league in the standalone runner.
 use super::*;
-use crate::tests::setup;
+use crate::tests::{abreast, setup};
 pub(super) fn groups(r: &Rules, levels: &[u8]) -> Mode {
     let mut m = r.mode.clone();
     let a = m.seats[0].clone();
@@ -36,7 +36,8 @@ pub(super) fn groups(r: &Rules, levels: &[u8]) -> Mode {
 fn full_solo_and_skirmish() {
     let (r, _) = setup();
     let three = &[3, 3, 3][..];
-    for (levels, seed) in [(&[3][..], 0), (&[5, 1][..], 312), (three, 4711), (three, 7), (three, 312)] {
+    let matches = [(&[3][..], 0), (&[5, 1][..], 312), (three, 4711), (three, 7), (three, 312)];
+    abreast(&matches, |&(levels, seed)| {
         let m = groups(&r, levels);
         let mut g = Sim { data: "out/data".into(), ..Default::default() };
         println!("start {levels:?}");
@@ -63,7 +64,7 @@ fn full_solo_and_skirmish() {
         if levels.len() == 3 {
             assert!(matches!(g.s.winner, Some(1..=3)));
         }
-    }
+    });
 }
 
 #[test]

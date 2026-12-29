@@ -13,7 +13,7 @@ fn staged(text: &str, steps: u32) -> Sim {
 #[test]
 fn every_exhibit_stages_every_move() {
     let (r, _) = setup();
-    for k in 0..r.units.len() {
+    abreast(&(0..r.units.len()).collect::<Vec<_>>(), |&k| {
         for play in ["idle", "walk", "attack", "cast", "die"] {
             let g = staged(&format!(r#"{{"mode":"lab","unit":{k},"play":"{play}","slot":0}}"#), 40);
             assert_eq!(g.s.end, 0);
@@ -22,7 +22,7 @@ fn every_exhibit_stages_every_move() {
                 assert!(u.alive() && u.pos.dist2(P(0., 0.)) < 0.1, "unit {k} does not stand still");
             }
         }
-    }
+    });
     for k in 0..r.buildings.len() {
         for play in ["idle", "build"] {
             let g = staged(&format!(r#"{{"mode":"lab","site":{k},"play":"{play}","level":2}}"#), 40);
@@ -58,13 +58,7 @@ fn every_kind_fights_its_match() {
         }
         idle
     };
-    let idle: Vec<String> = std::thread::scope(|s| {
-        let fights = &fights;
-        let n = r.units.len();
-        let crew: Vec<_> =
-            (0..6).map(|j| s.spawn(move || (j..n).step_by(6).flat_map(fights).collect::<Vec<_>>())).collect();
-        crew.into_iter().flat_map(|c| c.join().unwrap()).collect()
-    });
+    let idle = abreast(&(0..r.units.len()).collect::<Vec<_>>(), |&k| fights(k)).concat();
     assert!(idle.is_empty(), "{idle:#?}");
 }
 #[test]

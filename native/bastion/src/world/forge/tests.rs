@@ -50,6 +50,7 @@ fn draws_and_noise_equal_the_web_values() {
 fn every_option_gives_a_playable_land() {
     let donors = donors();
     let mut seed = 1;
+    let mut specs = vec![];
     for n in [144, 192, 256, 320] {
         for relief in [Relief::Flat, Relief::Highland, Relief::Citadel, Relief::Ridge] {
             for water in [Water::None, Water::Lakes, Water::Sea] {
@@ -60,12 +61,12 @@ fn every_option_gives_a_playable_land() {
                     (Spawn::Center, Density::Dense),
                 ] {
                     seed = (seed * 7919 + 13) % 999_983;
-                    let s = Spec { relief, water, spawn, trees, ..spec(seed, n) };
-                    check(&forge(&s, &donors).unwrap_or_else(|e| panic!("{s:?} {e}")))
+                    specs.push(Spec { relief, water, spawn, trees, ..spec(seed, n) })
                 }
             }
         }
     }
+    crate::tests::abreast(&specs, |s| check(&forge(s, &donors).unwrap_or_else(|e| panic!("{s:?} {e}"))));
 }
 #[test]
 fn the_largest_lands_and_their_pictures_are_complete() {

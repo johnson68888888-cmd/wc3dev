@@ -25,10 +25,14 @@ $out = "$PWD/native/bastion/out"
 & $out/engine.exe --headless --path $out --script "$PWD/native/bastion/tools/squeeze.gd" -- $out/data
 node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
 ./native/bastion/tools/portable.ps1
-cargo test --release --locked --manifest-path native/bastion/Cargo.toml
+cargo test --profile quick --locked --manifest-path native/bastion/Cargo.toml
 $game = 'shots/godot-native/尸潮孤城-Godot.exe'
 node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/duel"
 ```
+
+Test with the `quick` profile: the optimizer of `release`, but after an edit only the changed parts compile again. Tests
+share one reading of the tables (`setup`) and get their own when they change a rule. Give a list of independent matches
+or models to `tests::abreast`, which plays them on all cores.
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
 ground.mjs paints the bare earth from `art/ground/dirt` through soil.mjs. Run soil.mjs alone to refresh only that layer.
@@ -368,7 +372,7 @@ The ram giant has the radius of its body as it walks, 0.635 instead of the web g
 of them on the way to a wall no longer stand in each other: 1% of the pairs instead of 27%. Over 48 seeds the commander
 won 47 normal, 21 hard and 1 nightmare match instead of 46, 17 and 0. The fixed defense is won at step 24754.
 
-Run the five named traces with `cargo test --release --locked --manifest-path native/bastion/Cargo.toml traces`.
+Run the five named traces with `cargo test --profile quick --locked --manifest-path native/bastion/Cargo.toml traces`.
 They sample four 20 Hz boundaries per match. The hashes omit keys of record fields, UI selection, logs and cue state.
 Version 8 splits wave, combat, map, wild, loot and forge draws and pins the pure-Rust libm implementation.
 The version 7 references in cd6a4de4 cover the former single random stream. Keep the same sample steps and commands.

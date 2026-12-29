@@ -3,7 +3,7 @@ use super::*;
 use crate::hero::*;
 use crate::tests::{run, setup};
 
-fn workshop(i: usize) -> (Rules, Sim, usize) {
+fn workshop(i: usize) -> (crate::tests::Book, Sim, usize) {
     let (r, mut g) = setup();
     g.trial(&r, UnitKind::HEROES[i]);
     g.s.units.truncate(1);
