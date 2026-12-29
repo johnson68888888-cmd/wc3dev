@@ -1,4 +1,4 @@
-# 焚山之主: black rock over melt. The furnaces on his shoulders burn, slag falls from his fists, and the ground under him
+# 焚山之主: black rock over melt. The furnaces on his shoulders burn, and the ground under him
 # softens and cools behind him. His blows open that ground: a trench, three stones out of the sky, a whole field of vents.
 extends RefCounted
 const Kit=preload("res://wild/kit.gd")
@@ -23,7 +23,7 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
  var power:=1. if a.slot>=0 else 0.
  var m:=Kit.walk(b,id,p,way,b.world.rules.wild.heat.radius,2.1,now)
  var still:=smoothstep(0.,1.6,now-m.since)
- ground(b,m,k,now)
+ ground(b,m,k,now,b.world.rules.wild.heat.radius)
  for i in 2:
   var foot:Vector3=p+axes*Vector3(SOLES[i].x,0.,SOLES[i].y)
   Kit.soft(b,b.on_ground(foot),1.25,1.15*k,still,now,id+7*i+3,false,1.,0.,.62*k)
@@ -37,29 +37,32 @@ static func stand(b,host,a:Dictionary,points:PackedVector3Array,p:Vector3,axes:B
   if not b.distant:Kit.fume(b,at+UP*1.3,1.05,2.8,3.2,3,now,id+i*31,SOOT,way)
  for i in 2:
   Kit.vent(b,points[i],.34,1.+.7*power,.85*k,now,id+5+i,way)
-  Kit.drift(b,Kit.DRIP,points[i],.32,.4,k,now,id+20+i,way)
- Kit.drift(b,Kit.DRIP,points[2]-UP*1.2,1.1,1.6,.9*k,now,id+31,way)
- Kit.drift(b,Kit.ASH,p+UP*.4,3.6,6.4,k,now,id+41,way)
+  Kit.drift(b,Kit.EMBER,points[i],.4,1.2+power,.8*k,now,id+20+i,way)
  if not b.distant:Kit.put(b,"shimmer",points[2]+UP*3.6,Vector3(2.6,2.7,1.),Color(k,fposmod(now,600.),id%31,0.))
  host.lamp(points[2]+axes.z.normalized()*1.4,GLOW,6.5,(2.1+.3*sin(now*5.1)+.2*sin(now*12.7)+1.6*power)*k)
  host.lamp(p,GLOW,7.,(1.7+.25*sin(now*3.7+1.))*k)
 
 ## One sheet of burning rock over all of it, read from the map. Low fires stand where the heat comes out.
 ## Spots of soil within his heat: they crack and smoulder, the outer ones burn. What he left goes on cooling.
-static func ground(b,m:Dictionary,k:float,now:float)->void:
+static func ground(b,m:Dictionary,k:float,now:float,reach:=0.)->void:
  var spots:Dictionary=m.spots
- Kit.put(b,"scorch",b.on_ground(m.p),Vector3(18.,1.,18.),Color(k,fposmod(now,600.),0.,0.))
+ Kit.put(b,"scorch",b.on_ground(m.p),Vector3(18.,1.,18.),Color(k,fposmod(now,600.),reach,0.))
  for key in spots:
   var row:Array=spots[key]
   var v:=Kit.dice(b,key.x*13+key.y*41)
   var there:=Kit.alive(row,now)
   var hot:=there*(1.-smoothstep(0.,1.4,now-row[2]))
-  var inner:float=1.-row[3]
   # He breathes: the heat goes out from under him in slow waves.
   var wave:=.8+.2*sin(now*1.9-row[3]*4.2)
-  Kit.mark(key,0,(.42+.42*inner+.2*v.z)*wave*hot*k,there)
-  # A few low, broad fires where the outer cracks end.
-  if v.w>.8 and row[3]>.5:Hero.pyre(b,row[0]-UP*.1,.5+.4*v.z,.4+.35*v.z*v.z,hot*k*.55,now+v.x*9.,posmod(key.x*5+key.y*3,97))
+  # It smoulders inside and burns towards the edge, in drifting clumps, never as an even hedge.
+  var burns:float=.44 if row[3]<.64 else .66 if row[3]<.8 else .92
+  Kit.mark(key,0,burns*wave*hot*k,there)
+  var fire:float=(burns-.5)*2.*hot*k
+  if fire<.05 or v.w>.8:continue
+  var at:Vector3=row[0]
+  var clump:=.5+.5*sin(at.x*.9+now*.5)*sin(at.z*.8-now*.37)
+  var high:=fire*(.7+1.9*v.z*v.z)*(.3+clump)*(.78+.22*sin(now*(3.1+v.w*2.3)+key.x*7.+key.y))
+  if high>.06:Hero.pyre(b,at-UP*.12,.42+.36*high,.24+1.1*high,.35+.5*fire,now+v.x*9.,posmod(key.x*5+key.y*3,97))
  for f in m.feet:
   var age:float=now-f[1]
   Kit.soft(b,f[0],1.05,1.2*exp(-age*.75),smoothstep(0.,.15,age)*(1.-smoothstep(3.6,6.,age)),now,int(f[1]*20.),false,1.,0.,.7*exp(-age))

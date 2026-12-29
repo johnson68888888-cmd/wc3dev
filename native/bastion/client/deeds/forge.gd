@@ -18,30 +18,39 @@ func build()->void:
   if not info.has("sockets"):continue
   var rows:=rig_anchors(info)
   world.sim.rig(k,PackedStringArray(info.sockets),rows)
- ready_=true
  for row in [[FORCE,0,7],[FORCE,1,6],[FORCE,2,3],[CARD,0,4],[CARD,3,4],[CARD,4,6]]:
   var m:=ink(row[0],row[2])
   m.set_shader_parameter("kind",row[1])
   if row[0]==FORCE:m.set_shader_parameter("fibre",Hearth.weave())
   layer(QuadMesh.new(),m)
+  await onward
  layer(QuadMesh.new(),ink(preload("res://deeds/ribbon.gdshader"),5))
+ await onward
  for blue in [false,true]:
   blaze(BLUE if blue else GOLD,2)
  layer(ball(.17),ink(preload("res://deeds/slag.gdshader"),2))
+ await onward
  build_sky()
+ await onward
  layer(Torn.ball(18,10),Torn.chunk(world,false,.5),true)
+ await onward
  layer(Torn.tile(),Torn.slab(world,false,.24,.2,Vector2(1.,.8)),true)
- build_relics()
+ await onward
+ await build_relics()
  great=Court.new()
- court()
- calamity()
+ await court()
+ await calamity()
+ await onward
  add_child(great)
  great.build(world,self)
+ await onward
  sheet(preload("res://deeds/scorch.gdshader"))
  add_child(dread)
  dread.prepare(self)
+ await onward
  sod=preload("res://deeds/sod.gd").new(self)
- relief(grounded())
+ ready_=true
+ land()
 
 func build_sky()->void:
  for i in FLOORS.size():
@@ -56,6 +65,7 @@ func build_sky()->void:
   f.material_override.set_shader_parameter("cliff",world.tex("cliff"))
   place(f)
   floors.append(f)
+  await onward
  var globe:=SphereMesh.new()
  globe.radius=1.
  globe.height=2.
@@ -75,6 +85,7 @@ func build_relics()->void:
    if row[0]=="quartz":
     for key in ["grows","amethyst"]:glass.set_shader_parameter(key,true)
    layer(Torn.ball(24,14),glass,true)
+   await onward
    continue
   if BROKEN.has(row[0]):
    var cut:Array=BROKEN[row[0]]
@@ -90,9 +101,11 @@ func build_relics()->void:
   m.set_shader_parameter("light",row[3])
   m.set_shader_parameter("rim",row[4])
   layer(world.mesh_for(row[0]),m,true)
+  await onward
  var claw:=ink(preload("res://deeds/ghost.gdshader"),6)
  claw.set_shader_parameter("paint",world.picture("starClaw"))
  layer(world.mesh_for("starClaw"),claw)
+ await onward
 
 func court()->void:
  for i in SPELLS.size():
@@ -101,25 +114,30 @@ func court()->void:
   var m:=ink(FLAMES if burns else SPELL,SPELLS[i])
   if burns:
    layer(Hearth.sheaf(m,i==5),m)
+   await onward
    continue
   m.set_shader_parameter("kind",i)
   layer(QuadMesh.new(),m)
+  await onward
  # Splinters, spires, and crags that grow with six sides.
  for i in 3:
   var ice:=ShaderMaterial.new()
   ice.shader=preload("res://deeds/ice.gdshader")
   ice.set_shader_parameter("grows",i==2)
   layer(Torn.ball(14,8) if i==0 else Torn.ball(24,14),ice,true)
+  await onward
  var page:=ShaderMaterial.new()
  page.shader=preload("res://deeds/leaf.gdshader")
  layer(leaf(),page,true)
+ await onward
  for key in WARES:
   var m:=ShaderMaterial.new()
   m.shader=preload("res://deeds/ware.gdshader")
   for slot in [["paint",""],["surface_map","-orm"],["bumps","-n"]]:m.set_shader_parameter(slot[0],
    world.picture(key+slot[1]))
   layer(world.mesh_for(key),m,true)
- master()
+  await onward
+ await master()
  var half:=SphereMesh.new()
  half.radius=1.
  half.height=1.
@@ -147,6 +165,7 @@ func calamity()->void:
    m.set_shader_parameter("calm",.15)
    if i==0:drapes.append(m)
    layer(wall(288,14) if i==0 else ball(.145),m,i==1)
+   await onward
   if i==0:blaze(GRAVE,2)
   else:layer(ball(.17),ink(preload("res://deeds/cinder.gdshader"),0))
  for i in 5:
@@ -158,6 +177,7 @@ func calamity()->void:
   flat_.subdivide_width=19
   flat_.subdivide_depth=19
   layer(flat_,m)
+  await onward
  var bone:=ink(preload("res://deeds/bone.gdshader"),0)
  bone.set_shader_parameter("paint",world.picture("K24"))
  bone.set_shader_parameter("orm",world.picture("K24-orm"))
@@ -166,10 +186,12 @@ func calamity()->void:
   var iron:=ink(preload("res://deeds/forged.gdshader"),0)
   iron.set_shader_parameter("paint",world.picture(key))
   layer(world.mesh_for(key),iron,true)
+  await onward
  layer(cord(),ink(preload("res://deeds/sinew.gdshader"),0),true)
- preload("res://deeds/night.gd").build(self)
- preload("res://deeds/blood.gd").build(self)
- fleet()
+ await onward
+ await preload("res://deeds/night.gd").build(self)
+ await preload("res://deeds/blood.gd").build(self)
+ await fleet()
 
 # Rockets, the great missile and brass, as they fly from the machine towers.
 func fleet()->void:
@@ -180,11 +202,13 @@ func fleet()->void:
   for slot in [["paint",""],["surface_map","-orm"],["bumps","-n"]]:m.set_shader_parameter(slot[0],
    world.picture("mech-"+key+slot[1]))
   layer(world.works.forms.shape(world.works.forms.table["flown-"+key][0])[0],m,true)
+  await onward
  var brass:=StandardMaterial3D.new()
  brass.albedo_color=Color(.72,.47,.2)
  brass.metallic=.9
  brass.roughness=.34
  layer(cartridge(),brass,true)
+ await onward
  var half:=SphereMesh.new()
  half.radius=1.
  half.height=1.
@@ -257,7 +281,7 @@ func present(back:float,dt:float)->void:
    ground.hide()
    shown=false
   return
- if not ready_:build()
+ whole()
  Torn.borrow(world)
  shown=true
  great.show()

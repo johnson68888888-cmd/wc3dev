@@ -1,0 +1,156 @@
+[
+  {
+    "name": "守军对尸潮",
+    "note": "步兵在前、远程在后，挡住一整波尸潮。",
+    "badge": "core:guardsman",
+    "ours": [["guardsman", 40], ["ranger-unit", 30], ["sniper", 10], ["firebearer", 8], ["priest", 6], ["mortar", 6]],
+    "theirs": [
+      ["walker-a", 170],
+      ["walker-b", 170],
+      ["runner", 130],
+      ["fatty", 50],
+      ["spitter", 50],
+      ["elite", 50],
+      ["champion", 6]
+    ]
+  },
+  {
+    "name": "英雄带队对尸营精锐",
+    "note": "守夜人带着雇佣兵，对上尸潮阵营会放招的兵种。",
+    "badge": "core:ranger",
+    "ours": [
+      ["ranger", 1],
+      ["hire-hammer-guard", 14],
+      ["hire-woodland-pikeman", 14],
+      ["hire-dwarf-gunner", 12],
+      ["hire-dwarf-mortar", 4],
+      ["hire-ivory-priestess", 5],
+      ["hire-net-hunter", 6]
+    ],
+    "theirs": [
+      ["horde-S02", 8],
+      ["horde-S04", 8],
+      ["horde-S06", 6],
+      ["horde-U01", 4],
+      ["horde-U02", 4],
+      ["horde-U03", 4],
+      ["horde-U04", 4],
+      ["horde-U05", 4],
+      ["horde-U06", 4],
+      ["horde-E02", 1],
+      ["horde-E04", 1],
+      ["horde-E06", 1]
+    ]
+  },
+  {
+    "name": "机械神庭对奥庭",
+    "note": "两支雇佣军正面交锋，双方都按命令行动。",
+    "badge": "core:hire-steel-guard",
+    "ours": [
+      ["hire-steel-guard", 12],
+      ["hire-storm-wolf", 8],
+      ["hire-sky-falcon", 8],
+      ["hire-rift-scorpion", 4],
+      ["hire-sky-mender", 4],
+      ["hire-sky-arbiter", 2],
+      ["hire-mountain-titan", 1],
+      ["hire-star-drake", 1]
+    ],
+    "theirs": [
+      ["hire-rune-guard", 14],
+      ["hire-flame-adept", 8],
+      ["hire-storm-adept", 8],
+      ["hire-frost-adept", 8],
+      ["hire-star-archer", 8],
+      ["hire-dawn-sister", 4],
+      ["hire-pyre-magister", 1],
+      ["hire-frost-saint", 1],
+      ["hire-star-archon", 1]
+    ]
+  },
+  {
+    "name": "沉没王庭对野兽",
+    "note": "海里的雇佣兵对上森林和峡谷的野怪。",
+    "badge": "core:hire-drowned-guard",
+    "ours": [
+      ["hire-drowned-guard", 4],
+      ["hire-reef-pincer", 4],
+      ["hire-ray-hunter", 5],
+      ["hire-tide-priest", 2],
+      ["hire-scarlet-veil", 2]
+    ],
+    "theirs": [
+      ["visitor-wolf", 34],
+      ["visitor-web-spider", 22],
+      ["visitor-tusk-boar", 18],
+      ["visitor-bear", 12],
+      ["visitor-ogre", 10],
+      ["visitor-iron-stag-beetle", 12],
+      ["visitor-stone-warden", 7],
+      ["visitor-tomb-oak", 5]
+    ]
+  },
+  {
+    "name": "剑圣对尸营首领",
+    "note": "烈刃剑圣和重兵同时面对四位首领。",
+    "badge": "core:blademaster",
+    "ours": [
+      ["blademaster", 1],
+      ["hire-hammer-guard", 12],
+      ["hire-colossus", 1],
+      ["hire-dwarf-gunner", 8],
+      ["hire-ivory-priestess", 3]
+    ],
+    "theirs": [["horde-F02", 1], ["horde-F04", 1], ["horde-F06", 1], ["horde-F08", 1], ["walker-a", 60], ["runner", 30]]
+  },
+  {
+    "name": "鹿王与焚山之主",
+    "note": "两位野外领主一起出手，看地面效果叠在一起的样子。",
+    "badge": "core:visitor-crown-stag",
+    "ours": [
+      ["frost-knight", 1],
+      ["hire-hammer-guard", 10],
+      ["hire-dwarf-gunner", 7],
+      ["hire-ivory-priestess", 3],
+      ["hire-steel-guard", 2]
+    ],
+    "theirs": [["visitor-crown-stag", 1], ["visitor-caldera", 1], ["visitor-wolf", 12], ["visitor-tomb-oak", 2]]
+  },
+  {
+    "name": "灾厄攻城",
+    "note": "垂骨帝君带着尸潮压过来。",
+    "badge": "core:K24",
+    "ours": [
+      ["iron-guard", 1],
+      ["guardsman", 50],
+      ["ranger-unit", 40],
+      ["sniper", 16],
+      ["priest", 10],
+      ["hire-colossus", 6],
+      ["hire-star-drake", 2]
+    ],
+    "theirs": [["K24", 1], ["walker-a", 240], ["runner", 130], ["fatty", 50], ["elite", 50], ["champion", 14]]
+  },
+  {
+    "name": "千人大战",
+    "note": "最重的一场，用来看帧数。人数再翻倍就是极限。",
+    "badge": "core:walker-a",
+    "ours": [
+      ["guardsman", 110],
+      ["ranger-unit", 80],
+      ["sniper", 20],
+      ["firebearer", 14],
+      ["priest", 12],
+      ["mortar", 10]
+    ],
+    "theirs": [
+      ["walker-a", 300],
+      ["walker-b", 300],
+      ["runner", 220],
+      ["fatty", 90],
+      ["spitter", 80],
+      ["elite", 90],
+      ["champion", 18]
+    ]
+  }
+]

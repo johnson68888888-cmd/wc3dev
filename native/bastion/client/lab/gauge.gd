@@ -1,5 +1,5 @@
 # Reach drawn on the ground and the numbers of a fight: what the rules say beside what was measured.
-extends "res://lab/exhibits.gd"
+extends "res://lab/view.gd"
 const OWN=Color("#8fd8ff")
 const HOSTILE=Color("#ff7a5c")
 const STRIKE=Color("#f0cf92")
@@ -79,6 +79,71 @@ func rhythm(n:Dictionary)->Array:
   far[0]=b[2] if far[0]==0. else minf(far[0],b[2])
   far[1]=maxf(far[1],b[2])
  return [(at[-1]-at[0])/(at.size()-1) if at.size()>1 else 0.,far[0],far[1]]
+
+# What a big fight costs and whom to look at. A click on an oddity brings the camera there.
+const PATIENCE=1000
+var longest:=0.
+var shown_longest:=0.
+var since:=0
+var places:=[]
+func clock_frame(dt:float)->void:
+ longest=maxf(longest,dt*1000.)
+ if Time.get_ticks_msec()-since<PATIENCE:return
+ since=Time.get_ticks_msec()
+ shown_longest=longest
+ longest=0.
+
+# Two looks of the same dead are one line.
+func named(rows:Array)->Array:
+ var out:=[]
+ for r in rows:
+  var title_:String=catalog.units[int(r[0])].name
+  if out.size() and out[-1][0]==title_:
+   out[-1][1]+=r[1]
+   out[-1][2]+=r[2]
+  else:out.append([title_,r[1],r[2]])
+ return out
+
+func tide(box:Rect2)->void:
+ frame(box)
+ var n:=lab_state()
+ var x:=box.position.x+14.
+ var r:=box.end.x-14.
+ var y:=box.position.y+22.
+ tx("战况",x,y,16,TITLE,title)
+ rtx("%d 帧　最慢 %d 毫秒"%[Engine.get_frames_per_second(),shown_longest],r,y,13,DIM if shown_longest<34. else HOSTILE)
+ places.clear()
+ if not n.has("kinds"):return
+ y+=24.
+ for side in 2:
+  var col:Color=[OWN,HOSTILE][side]
+  tx(["我方","敌方"][side],x,y,14,col,title)
+  rtx("%d / %d 人　输出 %d"%[n.sides[side][0],n.sides[side][1],n.dealt[side]],r,y,13,col)
+  y+=19.
+  for row_ in named(n.kinds[side]):
+   var gone:bool=row_[1]==0
+   tx(fit(row_[0],150.,12),x+8.,y,12,FAINT if gone else INK)
+   rtx("%d / %d"%[row_[1],row_[2]],r,y,12,FAINT if gone else INK)
+   y+=16.
+  y+=7.
+ tx("用时 %.0f 秒"%n.time+("　已分胜负" if n.over else ""),x,y,13,DIM)
+ rtx("%d 胜　%d 负"%[n.wins[0],n.wins[1]],r,y,13,DIM)
+ y+=10.
+ line(x,y,r-x)
+ y+=14.
+ var odd:Array=n.odd.counts.filter(func(c):return c[1]>0)
+ var told_:="没有" if odd.is_empty() else "　".join(odd.map(func(c):return "%s %d"%c))
+ tx("异常　"+told_,x,y,13,UP if odd.is_empty() else HOSTILE)
+ y+=12.
+ for o in n.odd.last:
+  if y>box.end.y-26.:break
+  var b:=Rect2(x-4.,y,r-x+8.,22.)
+  note("odd%d"%places.size(),b,["看看那里","镜头移到出现异常的位置。"])
+  places.append(Vector2(o[2][0],o[2][1]))
+  plate(b,b.has_point(pointer),false)
+  tx("%s　%s"%[o[0],catalog.units[int(o[1])].name],x+2.,b.get_center().y,12,INK)
+  rtx("%.0f 秒"%o[3],r-2.,b.get_center().y,12,FAINT)
+  y+=25.
 
 func readout(box:Rect2)->void:
  frame(box)

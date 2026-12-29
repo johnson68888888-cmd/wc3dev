@@ -1,5 +1,4 @@
-// The laboratory's catalogue, from the web game's own lab data (not ported yet: `missing`). From the root: node this
-// file
+// The laboratory's catalogue, from the web game's own lab data. What is not ported yet stays in it as `missing`.
 import fs from 'node:fs';
 import { createServer } from 'vite';
 import { COLONY } from '../../../games/bastion3d/src/data/horde-sites.ts';
@@ -23,9 +22,11 @@ const sites = rows('buildings');
 const lands = new Map();
 for (const map of rows('maps'))
   for (const s of map.layer?.sites ?? []) if (!lands.has(s.skin)) lands.set(s.skin, [map.key, s]);
-const unit = (name) => units.find((u) => u.name === name)?.key;
 const { kin } = rows('rules').find((r) => r.key === 'core:legion').value;
 const trained = new Set(kin.flatMap((k) => [k.unit, ...k.also]));
+/** Two of the camp's fighters share a name with a plain body: the one with moves is meant. */
+const named = (name) => units.filter((u) => u.name === name);
+const unit = (name) => (named(name).find((u) => trained.has(u.key)) ?? named(name)[0])?.key;
 const site = (name) => sites.find((b) => b.name === name)?.key;
 
 const [
@@ -125,7 +126,7 @@ function raid(name) {
   const own = (k) => k.reign || k.id === 'father' || k.moves.some((m) => m.chore);
   const toils = kin.find((k) => k.unit === unit(name) && own(k));
   if (toils) return toils.moves.map((m, i) => deed(m.name, NOTES[m.name], i - 1));
-  const host = legion.HOST.find((h) => h.name === name || h.title === name);
+  const host = legion.HOST.find((h) => h.name === name);
   const raise = '每 8 秒把 6 米内至多 3 具尸体唤为半血行尸，每波至多 30 具。';
   if (!host) return name === '唤尸骨巫' ? [deed('唤起亡者', raise, 0)] : [];
   const known = (i) => (trained.has(unit(host.name)) ? i - 1 : undefined);
@@ -192,7 +193,8 @@ function exhibit(name) {
   const k = unit(base);
   const b = site(base);
   const land = lands.get(SKIN[name]);
-  const list = moves(name);
+  // The web names a building after whoever comes out of it. The moves are his.
+  const list = k ? moves(name) : [];
   const out = { name };
   if (k) out.unit = k;
   else if (b) Object.assign(out, { site: b }, level && { level });

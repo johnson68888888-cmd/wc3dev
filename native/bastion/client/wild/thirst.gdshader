@@ -1,36 +1,40 @@
-// The ground round the crowned stag: a wet film of blood that lies on the land as it is, smeared outwards in tongues and
-// thin at its edge. Read from the wild lords' map of the soil. fx: strength, clock, beat.
+// The ground round the crowned stag. The soil within his reach is dead and dark, and blood stands in its hollows
+// and along its furrows: smooth pools that catch the sky and swell with his heart. Read from the wild lords' map of
+// the soil. fx: strength, clock, beat.
 shader_type spatial;
 render_mode blend_mix,cull_disabled,depth_draw_never,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
 #include "res://wild/soil.gdshaderinc"
-float depth_of(vec2 p,vec2 heart,float full){
- vec2 way=p-heart;
- float far=length(way);
- // Tongues run outwards: the noise is stretched along the way from under him.
- float turn=atan(way.x,way.y);
- float smear=cloud(vec2(turn*3.3,far*.3)+2.)*.6+cloud(vec2(turn*13.+4.,far*.5))*.4;
- float still=surf(p*.55+3.)*.72+cloud(p*2.3)*.28;
- // It has run further to some sides than to others.
- float lobe=.3*(cloud(way/max(far,.01)*2.1+7.)-.5);
- return full*.86+lobe-mix(still,smear*.45+still*.55,smoothstep(1.5,5.,far))*.98-.012*far;
+// Broad swells only: the edge of a pool is smooth.
+float swing(vec2 p){return (textureLod(fibre,p*.0625,2.2).r-.5)*3.4;}
+// How deep the blood stands above the soil here.
+float depth_of(vec2 p,float full){
+ float rough=swing(p*.7);
+ float hollow=smoothstep(-.12,.62,swing(p*.5+31.)+rough*.3);
+ float furrow=(1.-smoothstep(0.,.16,abs(swing(p*.36+rough*.13+5.))))*.72;
+ return max(hollow,furrow)-mix(1.02,.42,full);
 }
 void fragment(){
  vec4 mark=soil_mark(at);
  if(mark.a<.02)discard;
  float full=mark.a*(.62+.35*mark.b);
- float h=depth_of(at,mid,full);
- float film=smoothstep(-.02,.05,h),stain=smoothstep(-.22,.06,h);
- if(stain<.01)discard;
+ float h=depth_of(at,full);
+ float pool=smoothstep(0.,.05,h);
  float e=.05;
- vec2 rim=vec2(h-depth_of(at+vec2(e,0.),mid,full),h-depth_of(at+vec2(0.,e),mid,full))*(1.-smoothstep(.04,.16,h))*1.6;
- vec2 ripple=vec2(cloud(at*2.6+fx.y*.1),cloud(at*2.6+7.-fx.y*.08))-.5;
- vec2 slope=(rim+ripple*.12)*film;
+ vec2 rim=vec2(h-depth_of(at+vec2(e,0.),full),h-depth_of(at+vec2(0.,e),full))*(1.-smoothstep(.03,.2,h));
+ vec2 ripple=vec2(cloud(at*2.3+fx.y*.12),cloud(at*2.3+7.-fx.y*.1))-.5;
+ vec2 slope=(rim*1.4+ripple*.2)*pool;
  NORMAL=normalize((VIEW_MATRIX*vec4(normalize(vec3(slope.x,1.,slope.y)),0.)).xyz);
- float thick=smoothstep(0.,.35,h);
- ALBEDO=mix(mix(vec3(.032,.004,.004),vec3(.078,.0012,.002),film),vec3(.021,.0003,.0007),thick);
- ROUGHNESS=mix(.85,.13,film);
- SPECULAR=.32;
- EMISSION=vec3(.014,.0001,.0003)*film*(.5+.6*fx.z)*fx.x;
- ALPHA=mix(stain*.5,.74+.23*thick,film)*fx.x;
+ float thick=smoothstep(0.,.3,h);
+ // Sky caught on the sunward side of slow ripples: soft broken patches, never lines.
+ vec2 drift=vec2(fx.y*.05,-fx.y*.04);
+ float sheen=smoothstep(.2,.75,swing(at*1.5+drift)-swing(at*1.5+vec2(.16,.13)+drift))*pool;
+ float edge=smoothstep(.05,.5,mark.a+swing(at*1.3)*.2);
+ vec3 soil=mix(vec3(.034,.019,.014),vec3(.04,.004,.004),smoothstep(-.35,0.,h))*(.8+.4*cloud(at*5.));
+ vec3 blood=mix(vec3(.115,.0018,.0035),vec3(.046,.0008,.0016),thick)*(.86+.28*cloud(at*2.2+3.));
+ ALBEDO=mix(soil,blood,pool)+vec3(.075,.03,.032)*sheen;
+ ROUGHNESS=mix(.9,.09,pool);
+ SPECULAR=mix(.2,.5,pool);
+ EMISSION=vec3(.012,.0001,.0003)*pool*(.5+.6*fx.z)*fx.x;
+ ALPHA=mix(.78*edge,.96*smoothstep(.02,.2,mark.a),pool)*fx.x;
 }

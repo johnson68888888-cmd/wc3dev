@@ -18,17 +18,20 @@ func _process(dt:float)->void:
    var goal:=(spot(n)+spot(n.mark))*.5-Vector2(sin(game.world.bearing),cos(game.world.bearing))*stature()*.45+clearing()
    game.world.focus=game.world.focus.lerp(goal,1.-exp(-dt*2.5))
    game.world.camera_update()
+  if brawl() and not steered:
+   game.world.focus=game.world.focus.lerp(midst()+clearing(),1.-exp(-dt*1.5))
+   game.world.camera_update()
+ clock_frame(dt)
  if not bare or marks:queue_redraw()
 
-# Whatever the graphics card meets for the first time costs a moment. The calamities pay for it behind the title.
+# The first picture is the city. What the other pages need is fetched while it is looked at (warm.gd).
 var priming:=true
 func prime()->void:
  priming=true
- for id in ["calamity",book[0].id]:
-  choose(range(book.size()).filter(func(i):return book[i].id==id)[0])
-  await get_tree().process_frame
-  while busy or game.mode!="battle":await get_tree().process_frame
-  for j in 4:await RenderingServer.frame_post_draw
+ choose(0)
+ await get_tree().process_frame
+ while busy or game.mode!="battle":await get_tree().process_frame
+ for j in 2:await RenderingServer.frame_post_draw
  priming=false
 
 func _exit_tree()->void:
@@ -61,6 +64,10 @@ func _draw()->void:
   var box:=Rect2(wide-RIGHT-8.,8.,RIGHT,452. if dueling() else 176.)
   note("block",box)
   readout(box)
+ if brawl():
+  var side:=Rect2(wide-RIGHT-8.,8.,RIGHT,minf(tall-190.,150.+16.*(seen().ours.size()+seen().theirs.size())+160.))
+  note("block",side)
+  tide(side)
  console(x,room)
  if choosing and dueling():chooser()
  if busy:tx("载入中…",wide*.5+LEFT*.5,24.,15,DIM,body,true)
@@ -96,6 +103,23 @@ func swap()->void:
     choose(p,g,i)
     return
 
+# How many fight, and from how far.
+func amount(id:String)->void:
+ if id.begins_with("count"):
+  friends=COUNTS[int(id.trim_prefix("count"))][0]
+  foes=COUNTS[int(id.trim_prefix("count"))][1]
+ elif id.begins_with("mass"):masses=MASSES[int(id.trim_prefix("mass"))][0]
+ else:gap=GAPS[int(id.trim_prefix("gap"))][0]
+ stage(true)
+
+# To the place where the watcher saw something odd.
+func visit(place:int)->void:
+ if place>=places.size():return
+ steered=true
+ game.world.focus=places[place]+clearing()*.4
+ game.world.zoom=18.
+ game.world.camera_update()
+
 func act(id:String)->void:
  if id.begins_with("page"):choose(int(id.trim_prefix("page")))
  elif id.begins_with("shelf"):choose(leaf,int(id.trim_prefix("shelf")))
@@ -104,13 +128,9 @@ func act(id:String)->void:
   arena=id=="mode:duel"
   choosing=false
   stage(true)
- elif id.begins_with("count"):
-  friends=COUNTS[int(id.trim_prefix("count"))][0]
-  foes=COUNTS[int(id.trim_prefix("count"))][1]
-  stage(true)
- elif id.begins_with("gap"):
-  gap=GAPS[int(id.trim_prefix("gap"))][0]
-  stage(true)
+ elif id.begins_with("count") or id.begins_with("mass") or id.begins_with("gap"):amount(id)
+ elif id.begins_with("odd"):
+  visit(int(id.trim_prefix("odd")))
  elif id.begins_with("other"):other=int(id.trim_prefix("other"))
  elif id.begins_with("rival"):
   foe=int(id.trim_prefix("rival"))
@@ -128,6 +148,7 @@ func act(id:String)->void:
   stage()
  elif id.begins_with("chore:"):
   play=id.trim_prefix("chore:")
+  if play=="idle":worn=false
   toil()
   look()
  elif id.begins_with("move"):
@@ -153,6 +174,9 @@ func act(id:String)->void:
    choosing=not choosing
    other=leaf
   "swap":swap()
+  "fast":
+   fast=not fast
+   game.set_speed(3 if fast else 1)
   "sturdy":
    sturdy=not sturdy
    stage()

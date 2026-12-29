@@ -31,27 +31,33 @@ func bell()->ArrayMesh:
  return preload("res://world/batches.gd").triangles(data)
 
 func build()->void:
- ready_=true
  layer(ball(.034),ink(GOB,2))
+ await onward
  var sea:=ink(SHEET,3)
  # A wall of it is deep: it keeps more of the light than a splash does.
  sea.set_shader_parameter("pass_",Vector3(.17,.36,.4))
  sea.set_shader_parameter("keep",Vector3(.012,.05,.06))
  layer(wall(192,14),sea)
+ await onward
  for kind in 3:
   var m:=ink(CARD,4+kind)
   m.set_shader_parameter("kind",kind)
   layer(QuadMesh.new(),m)
+  await onward
  layer(QuadMesh.new(),ink(preload("res://deeds/thread.gdshader"),6))
+ await onward
  var rock:=ShaderMaterial.new()
  rock.shader=preload("res://hero/solid.gdshader")
  rock.set_shader_parameter("paint",world.picture("schist"))
  layer(world.mesh_for("schist"),rock,true)
+ await onward
  var shaft:=ShaderMaterial.new()
  shaft.shader=preload("res://deeds/shaft.gdshader")
  shaft.set_shader_parameter("paint",world.picture("tide-spear"))
  layer(world.mesh_for("tide-spear"),shaft,true)
+ await onward
  layer(wall(12,5),ink(preload("res://deeds/stream.gdshader"),2))
+ await onward
  sheet(preload("res://deeds/ground.gdshader"))
  var shell:=bell()
  for i in 2:
@@ -59,13 +65,16 @@ func build()->void:
   node.mesh=shell
   node.material_override=ink(DOME,5)
   node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  node.hide()
   add_child(node)
   domes.append(node)
  whale=MeshInstance3D.new()
  whale.mesh=world.mesh_for("tide-whale")
  whale.material_override=world.material_for("tide-whale",true,Vector3.ONE)
  whale.custom_aabb=AABB(Vector3(-20,-20,-20),Vector3(40,40,40))
+ whale.hide()
  add_child(whale)
+ ready_=true
  relief([soil,layers[CURTAINS].material_override])
 
 func present(back:float,dt:float)->void:
@@ -78,7 +87,7 @@ func present(back:float,dt:float)->void:
    whale.hide()
    shown=false
   return
- if not ready_:build()
+ whole()
  shown=true
  tick(back)
  for i in layers.size():world.upload(layers[i],world.sim.strokes(i))

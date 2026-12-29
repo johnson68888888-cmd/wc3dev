@@ -35,6 +35,9 @@ static func setup(b)->void:
  b.layer("vent",Hearth.strips(14,6),preload("res://wild/vent.gdshader"),90,2)
  b.batches.vent.material_override.set_shader_parameter("fibre",Hearth.weave())
  b.layer("lahar",wall(192,12),preload("res://wild/surge.gdshader"),12,1)
+ b.layer("halo",QuadMesh.new(),preload("res://wild/halo.gdshader"),6,4)
+ b.layer("bead",b.parts(60),preload("res://wild/bead.gdshader"),18,3)
+ b.layer("gob",b.parts(1),preload("res://wild/bead.gdshader"),60,3)
  b.layer("drift",b.parts(48),preload("res://wild/drift.gdshader"),72,3)
  b.layer("shimmer",QuadMesh.new(),preload("res://wild/shimmer.gdshader"),6,-10)
 
@@ -84,7 +87,7 @@ static func wall(round_:int,up:int)->ArrayMesh:
 static func surge(b,p:Vector3,r:float,high:float,out:float,age:float,life:Vector3,now:float,seed:int)->void:
  if age>0. and age<life.x+life.y+life.z:put(b,"lahar",p,Vector3(r,high,r),Color(age,life.x,life.y,life.z),Color(out,seed%97,fposmod(now,600.),1.))
 
-enum {EMBER,DRIP,ASH,DRAWN,LEAF,BURST}
+enum {EMBER,ASH=2,DRAWN,LEAF,BURST}
 static func drift(b,kind:int,p:Vector3,wide:float,high:float,k:float,clock:float,seed:int,way:=Vector3.ZERO,blood:=MELT)->void:
  if k>.03 and clock>0.:put(b,"drift",p,Vector3(wide,high,wide),Color(kind,k,clock if kind==BURST else fposmod(clock,600.)+1.,seed%97),Color(way.x,way.z,blood,1.))
 

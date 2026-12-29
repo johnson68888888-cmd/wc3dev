@@ -10,6 +10,22 @@ var marks:ImageTexture
 var ready_:=false
 var shown:=false
 
+# Everything these effects need is built the first time one shows. That takes a second, so whoever has time to spare
+# builds it beforehand, one piece a picture: `build` waits after every piece until it is told to go on.
+signal onward
+var begun:=false
+func build()->void:pass
+
+func rouse()->void:
+ if ready_:return
+ if begun:onward.emit()
+ else:
+  begun=true
+  build()
+
+func whole()->void:
+ while not ready_:rouse()
+
 func prepare(host)->void:
  world=host
 
@@ -48,6 +64,7 @@ func sheet(shader:Shader)->void:
  ground.material_override=soil
  ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  ground.custom_aabb=AABB(Vector3(-600,-60,-600),Vector3(1200,200,1200))
+ ground.hide()
  add_child(ground)
 
 func remember(bytes:PackedByteArray)->void:
