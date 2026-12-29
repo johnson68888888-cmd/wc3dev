@@ -30,12 +30,12 @@ fn gather(b: &Body, k: &mut Kit, from: f32, to: f32) {
         let off = mul([a.sin(), 0.2, a.cos()], h * 0.13 * (1. - u));
         let path = |f: f32| add(mix(grip, gem, sat(u - 0.35 * (1. - f))), mul(off, 1. - f * 0.6));
         let wide = |f: f32| h * 0.05 * (0.5 + f);
-        k.plume(Sheet::Breath, i * 2.7, 0.15 + 0.4 * u, ink(FIRE, 0.8 * gain), 6, &path, &wide)
+        k.plume(Sheet::Breath, paint(i * 2.7, 0.15 + 0.4 * u, ink(FIRE, 0.8 * gain)), 6, &path, &wide)
     }
     for i in 0..4 {
         let c = ink(if i % 2 == 1 { GOLD } else { FIRE }, 0.75 * gain);
         let i = i as f32;
-        k.tongue(gem, h * 0.2 * gain, h * 0.1, (s * 1.9 + i * 0.27).fract(), i * 3.3, c, [0.; 3])
+        k.tongue(gem, [h * 0.2 * gain, h * 0.1], (s * 1.9 + i * 0.27).fract(), i * 3.3, c, [0.; 3])
     }
 }
 /// Flames thrown up at once in a crown, leaning outward, inner ones brighter.
@@ -51,14 +51,14 @@ fn crown(k: &mut Kit, p: P3, age: f32, r: f32, tall: f32, seed: f32) {
         let high = tall * (0.6 + 0.65 * noise(i + seed + 11.));
         let c = ink(if n % 3 > 0 { FIRE } else { GOLD }, 1.05);
         let lean = [a.sin() * 0.55, 0., a.cos() * 0.55];
-        k.tongue(k.around(p, a, out, 0.), high, high * 0.5, u, i * 1.7 + seed, c, lean)
+        k.tongue(k.around(p, a, out, 0.), [high, high * 0.5], u, i * 1.7 + seed, c, lean)
     }
 }
 pub fn sunstrike(b: &Body, k: &mut Kit) {
     let time = b.act.events[0].time;
     gather(b, k, 0.2, time - 0.12);
     sweep(b, k, 0.4, 0.47, time, 0.5);
-    b.blow(k, "Focus", 0.47, time, b.h * 0.34, true, Spray::Hot);
+    b.blow(k, "Focus", [0.47, time], b.h * 0.34, true, Spray::Hot);
     let at = b.floor(b.tip_at("Focus", 0.47));
     crown(k, add(at, mul(b.forward, 0.3)), b.s - time, 1.3, b.h * 0.42, 3.)
 }
@@ -70,7 +70,7 @@ fn star(k: &mut Kit, p: P3, r: f32, s: f32, gain: f32, way: P3) {
         let off = [a.sin() * 0.45, (i * 0.618).fract() - 0.5, a.cos() * 0.45];
         let q = if n > 0 { add(p, mul(off, r)) } else { p };
         let z = r * if n > 0 { 0.75 + 0.35 * noise(i) } else { 1.35 } * gain;
-        k.put(Stone::Basalt, q, [z, z * 0.86, z * 0.93], s * 2. + i, s * 1.3 + i * 2., i, 1.)
+        k.put(Stone::Basalt, q, [z, z * 0.86, z * 0.93], [s * 2. + i, s * 1.3 + i * 2., i], 1.)
     }
     for n in 0..k.many(11, 5) {
         let i = n as f32;
@@ -83,7 +83,7 @@ fn star(k: &mut Kit, p: P3, r: f32, s: f32, gain: f32, way: P3) {
         };
         let c = ink(if n % 3 > 0 { FIRE } else { GOLD }, 0.95 * gain);
         let spans = k.many(9, 5);
-        k.plume(Sheet::Breath, i * 1.9, 0.08 + 0.25 * noise(i), c, spans, &path, &|f| r * (1.15 - 0.6 * f))
+        k.plume(Sheet::Breath, paint(i * 1.9, 0.08 + 0.25 * noise(i), c), spans, &path, &|f| r * (1.15 - 0.6 * f))
     }
 }
 pub fn sunfall(b: &Body, k: &mut Kit) {
@@ -106,7 +106,7 @@ pub fn sunfall(b: &Body, k: &mut Kit) {
             let u = (s * 1.3 + i / 7.).fract();
             k.puff(k.around(at, i * 2.4, r * 0.7 * noise(i), 0.2 + u), 0.8 + u, i, u, ink(SOOT, 1.6 * born))
         }
-        k.mark(SCORCH, at, r * 1.5 * born, 1., 0.55, ink(DEEP, 0.9 * born), Some(s * 0.4))
+        k.mark(SCORCH, at, r * 1.5 * born, paint(1., 0.55, ink(DEEP, 0.9 * born)), Some(s * 0.4))
     }
     let age = s - time;
     if age < 0. {
@@ -118,12 +118,12 @@ pub fn sunfall(b: &Body, k: &mut Kit) {
     k.debris(at, r * 0.9, age, 23, 0., k.solo);
     let size = 0.52 * (1. - ease((age - 0.75) / 0.35));
     for i in 0..k.many(22, 9) {
-        k.toss(Stone::Basalt, at, i, 71, age, r * 1.7, 3.1, size, 1. - ease(age / 0.9))
+        k.toss(Stone::Basalt, at, i, 71, age, Toss { reach: r * 1.7, up: 3.1, size, wet: 1. - ease(age / 0.9) })
     }
     let up = [0., 1., 0.];
-    k.spray(add(at, [0., 0.3, 0.]), age / 0.55, up, r * 2., GOLD, 13, Spray::Spark, 70);
+    k.spray(add(at, [0., 0.3, 0.]), age / 0.55, up, r * 2., GOLD, Spray::Spark.scatter(13, 70));
     b.shine(k, at, 16. * (-age * 5.).exp(), r);
-    k.mark(SCORCH, at, r * 2.6, 1., 0.1 + 0.85 * sat(age), [2.4, 0.8, 0.2], Some(1.1));
+    k.mark(SCORCH, at, r * 2.6, paint(1., 0.1 + 0.85 * sat(age), [2.4, 0.8, 0.2]), Some(1.1));
     for i in 0..7 {
         // Black smoke rolls off the burst.
         let i = i as f32;
@@ -151,10 +151,10 @@ fn pillar(k: &mut Kit, p: P3, age: f32, tall: f32, wide: f32, seed: f32, out: P3
         };
         let c = ink([FIRE, GOLD, DEEP, FIRE][n as usize], 0.95 * dim);
         let spans = k.many(9, 5);
-        k.plume(Sheet::Breath, seed + j * 2.3, 0.05 + 0.62 * u, c, spans, &path, &|f| wide * (1.7 - 1.1 * f))
+        k.plume(Sheet::Breath, paint(seed + j * 2.3, 0.05 + 0.62 * u, c), spans, &path, &|f| wide * (1.7 - 1.1 * f))
     }
-    k.mark(SCORCH, p, wide * 3.6, 1., 0.1 + 0.85 * u, [1.7, 0.48, 0.12], Some(seed));
-    k.spray(p, u, [0., 1., 0.], tall * 0.6, GOLD, seed as i32 + 3, Spray::Spark, 9);
+    k.mark(SCORCH, p, wide * 3.6, paint(1., 0.1 + 0.85 * u, [1.7, 0.48, 0.12]), Some(seed));
+    k.spray(p, u, [0., 1., 0.], tall * 0.6, GOLD, Spray::Spark.scatter(seed as i32 + 3, 9));
     let q = add(add(p, mul(out, wide * u)), [0., tall * (0.25 + 0.5 * u), 0.]);
     k.puff(q, wide * (2. + 1.8 * u), seed, u, SOOT)
 }
@@ -164,7 +164,7 @@ pub fn pyre(b: &Body, k: &mut Kit) {
     gather(b, k, 0.15, all[0].time - 0.12);
     sweep(b, k, 0.42, 0.475, all[0].time, 0.4);
     let mid = b.low(b.root, 0.);
-    b.blow(k, "Focus", 0.475, all[0].time, h * 0.3, true, Spray::Hot);
+    b.blow(k, "Focus", [0.475, all[0].time], h * 0.3, true, Spray::Hot);
     k.fault(mid, s - all[0].time + 0.12, all[all.len() - 1].r * 0.95, b.tone.hue, 2.);
     for (n, e) in all.iter().enumerate() {
         let j = n as f32;
@@ -199,7 +199,7 @@ fn breaker(b: &Body, k: &mut Kit, p: P3, size: f32, i: f32, gain: f32) {
         let c = ink([FIRE, GOLD, FIRE, DEEP][n as usize], 1.05 * gain * (PI * (0.12 + 0.8 * life)).sin());
         let spans = k.many(9, 5);
         let seed = i * 2.3 + j * 1.7;
-        k.plume(Sheet::Breath, seed, 0.08 + 0.5 * life, c, spans, &path, &|f| size * (0.85 - 0.55 * f))
+        k.plume(Sheet::Breath, paint(seed, 0.08 + 0.5 * life, c), spans, &path, &|f| size * (0.85 - 0.55 * f))
     }
 }
 /// Fire that rolls over the ground as one ragged front and leaves flames where it has been.
@@ -208,7 +208,7 @@ pub fn firewave(b: &Body, k: &mut Kit) {
     let (first, last) = (&b.act.events[0], &b.act.events[b.act.events.len() - 1]);
     gather(b, k, 0.2, first.time - 0.12);
     sweep(b, k, 0.4, 0.475, first.time, 0.5);
-    b.blow(k, "Focus", 0.47, first.time, h * 0.36, true, Spray::Hot);
+    b.blow(k, "Focus", [0.47, first.time], h * 0.36, true, Spray::Hot);
     let u = (s - first.time) / (last.time - first.time);
     if u < 0. {
         return;
@@ -245,13 +245,13 @@ fn track(b: &Body, k: &mut Kit, first: &Contact, last: &Contact) {
         let p = b.low(b.local(x, 0., (noise(i * 7.) - 0.5) * 2. * last.r), 0.);
         if n % 3 == 0 {
             let mid = b.low(b.local(x, 0., 0.), 0.);
-            k.mark(SCORCH, mid, last.r * 2.3, 1., 0.12 + 0.85 * sat(since), [1.5, 0.4, 0.09], Some(i))
+            k.mark(SCORCH, mid, last.r * 2.3, paint(1., 0.12 + 0.85 * sat(since), [1.5, 0.4, 0.09]), Some(i))
         }
         let size = h * (0.1 + 0.3 * big);
         for j in [0., 1.] {
             let c = ink(if j > 0. { DEEP } else { FIRE }, 0.9);
             let lean = mul(b.forward, 0.9);
-            k.tongue(p, size * (1. - 0.35 * j), size * 0.95, u + 0.18 * j, i * 2.1 + j * 4., c, lean)
+            k.tongue(p, [size * (1. - 0.35 * j), size * 0.95], u + 0.18 * j, i * 2.1 + j * 4., c, lean)
         }
         k.puff(add(p, [0., 0.5, 0.]), 1. + 1.2 * sat(u), i, since - 0.1, SOOT)
     }
@@ -262,13 +262,13 @@ pub fn embers(k: &mut Kit, a: &After, age: f32, left: f32) {
     let r = a.r * ease(age / 0.3);
     let at = [x, k.floor(x, z), z];
     k.strike(x, z, a.r * 0.85, 0.5, left);
-    k.mark(SCORCH, at, r * 2.5, 1., 0.42 + 0.3 * (1. - left), ink([1.5, 0.34, 0.07], left), Some(x));
+    k.mark(SCORCH, at, r * 2.5, paint(1., 0.42 + 0.3 * (1. - left), ink([1.5, 0.34, 0.07], left)), Some(x));
     for n in 0..k.many(12, 5) {
         let i = n as f32;
         let u = (age * (0.95 + 0.5 * noise(i)) + noise(i + 7.)).fract();
         let q = k.around(at, i * 2.399, r * noise(i + 3.).sqrt() * 0.9, 0.);
         let c = ink(if n % 3 > 0 { FIRE } else { GOLD }, 0.85 * left);
-        k.tongue(q, (0.8 + 1.1 * noise(i + 5.)) * left, 0.6, u, i * 2.3, c, [0.; 3]);
+        k.tongue(q, [(0.8 + 1.1 * noise(i + 5.)) * left, 0.6], u, i * 2.3, c, [0.; 3]);
         if n % 3 == 0 {
             k.puff(add(q, [0., 1. + u, 0.]), 0.8 + u, i, u, SOOT)
         }

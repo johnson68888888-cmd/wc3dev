@@ -1,5 +1,9 @@
 //! The skills of the rank and file, drawn from the seconds of the cast: fists, bile, wings, thread, claws.
-use super::{blows::shot, body::Body, kit::*};
+use super::{
+    blows::shot,
+    body::{Body, Cuts},
+    kit::*,
+};
 use crate::deeds::show::storm::{P3, TAU, add, less, mul, unit};
 use std::f32::consts::PI;
 const BLOOD: Hue = [1., 0.06, 0.05];
@@ -16,7 +20,7 @@ pub fn shake(b: &Body, k: &mut Kit) {
     for tag in ["Focus", "Second"] {
         b.prime(k, tag, hold, h * 0.17);
         b.edge(k, tag, 0.47, 0.074, h * 0.07, EMBER);
-        b.blow(k, tag, 0.47, at, h * 0.4, true, Spray::Hot)
+        b.blow(k, tag, [0.47, at], h * 0.4, true, Spray::Hot)
     }
     let age = s - at;
     if age < 0. {
@@ -25,11 +29,11 @@ pub fn shake(b: &Body, k: &mut Kit) {
     let mid = b.floor(mix(b.tip_at("Focus", 0.47), b.tip_at("Second", 0.47), 0.5));
     k.fault(mid, age, r * 1.25, EMBER, 5.);
     k.billow(mid, age, r * 1.45, SOIL);
-    k.mark(SCORCH, mid, r * 2.3, 1., age / 0.95, [2.2, 0.75, 0.2], Some(0.4));
-    k.mark(DIRT, add(mid, UP), r * (0.8 + 1.5 * ease(age / 0.3)), 2., age / 0.5, SOIL, None);
+    k.mark(SCORCH, mid, r * 2.3, paint(1., age / 0.95, [2.2, 0.75, 0.2]), Some(0.4));
+    k.mark(DIRT, add(mid, UP), r * (0.8 + 1.5 * ease(age / 0.3)), paint(2., age / 0.5, SOIL), None);
     let size = 0.5 * (1. - ease((age - 0.8) / 0.45));
     for i in 0..k.many(18, 8) {
-        k.toss(Stone::Basalt, mid, i, 63, age, r * 1.2, 2.1, size, 0.)
+        k.toss(Stone::Basalt, mid, i, 63, age, Toss { reach: r * 1.2, up: 2.1, size, wet: 0. })
     }
 }
 /// Bile: the pipe coughs, the sac bursts into a crown of slime that falls back over the pool.
@@ -43,10 +47,10 @@ pub fn spew(b: &Body, k: &mut Kit) {
         let out = b.h * (0.45 + 0.7 * ease(cough * 1.7));
         let n = k.many(12, 5);
         let h = b.h;
-        k.plume(Sheet::Breath, 4.1, 0.1 + 0.88 * cough, c, n, &|f| add(from, mul(way, out * f)), &|f| {
+        k.plume(Sheet::Breath, paint(4.1, 0.1 + 0.88 * cough, c), n, &|f| add(from, mul(way, out * f)), &|f| {
             h * (0.12 + 0.42 * f)
         });
-        k.spray(from, cough, way, h * 0.9, c, 19, Spray::Venom, 30)
+        k.spray(from, cough, way, h * 0.9, c, Spray::Venom.scatter(19, 30))
     }
     let e = &b.act.events[0];
     splash(b, k, b.floor(b.local(b.reach, 0., 0.)), b.s - e.time, e.r)
@@ -70,13 +74,13 @@ fn splash(b: &Body, k: &mut Kit, at: P3, age: f32, r: f32) {
             [p[0], p[1] + tall * f * (1.5 - 1.1 * f) * (PI * (0.2 + u).min(1.)).sin(), p[2]]
         };
         let m = k.many(9, 5);
-        k.plume(Sheet::Breath, e * 2.3, 0.04 + 0.7 * u, ink(c, 0.8), m, &path, &|f| r * (0.95 - 0.35 * f))
+        k.plume(Sheet::Breath, paint(e * 2.3, 0.04 + 0.7 * u, ink(c, 0.8)), m, &path, &|f| r * (0.95 - 0.35 * f))
     }
     for i in 0..k.many(16, 6) {
-        k.toss(Stone::Gob, at, i, 47, age, r * 1.15, 1.9, 0.34, 0.95)
+        k.toss(Stone::Gob, at, i, 47, age, Toss { reach: r * 1.15, up: 1.9, size: 0.34, wet: 0.95 })
     }
     let count = k.many(80, 66);
-    k.spray(at, age / 0.8, UP, r * 1.5, c, 71, Spray::Venom, count)
+    k.spray(at, age / 0.8, UP, r * 1.5, c, Spray::Venom.scatter(71, count))
 }
 /// Out of the sky: torn shadow down the whole line of the dive, then talons through whoever stood there.
 pub fn dive(b: &Body, k: &mut Kit) {
@@ -94,9 +98,9 @@ pub fn dive(b: &Body, k: &mut Kit) {
             let width = |f: f32| h * wide * (0.2 + 0.9 * (PI * (f + 0.12).min(1.)).sin());
             let c = ink([0.1, 0.05, 0.24], 0.75 * left);
             let path = |f: f32| wake(p, 1. - (1. - old) * f);
-            k.plume(Sheet::Breath, 2. + off, 0.2 + 0.7 * (1. - left), c, 12, &path, &width);
+            k.plume(Sheet::Breath, paint(2. + off, 0.2 + 0.7 * (1. - left), c), 12, &path, &width);
             let c = ink([0.4, 0.28, 0.8], 0.8 * left);
-            k.curve(&|f| wake(p, old + (1. - old) * f), 0., 1., 9, h * 0.03, c, 0., 0.87)
+            k.trail(&|f| wake(p, old + (1. - old) * f), 9, h * 0.03, c, 0.87)
         }
         for i in 0..k.many(20, 8) {
             let i = i as f32;
@@ -106,12 +110,12 @@ pub fn dive(b: &Body, k: &mut Kit) {
         }
     }
     let e = &b.act.events[0];
-    b.blow(k, "Focus", 0.46, e.time, h * 0.42, false, Spray::Feather);
+    b.blow(k, "Focus", [0.46, e.time], h * 0.42, false, Spray::Feather);
     let at = b.tip_at("Focus", 0.46);
     let age = s - e.time;
-    b.rents(k, at, age, 0.75, h * 0.62, 3, NIGHT, 0.34);
-    b.rents(k, at, age - 0.07, -0.75, h * 0.62, 3, NIGHT, 0.34);
-    k.spray(at, age / 0.6, b.forward, h * 0.8, BLOOD, 27, Spray::Blood, 40);
+    b.rents(k, at, age, 0.75, Cuts { size: h * 0.62, count: 3, tint: NIGHT, last: 0.34 });
+    b.rents(k, at, age - 0.07, -0.75, Cuts { size: h * 0.62, count: 3, tint: NIGHT, last: 0.34 });
+    k.spray(at, age / 0.6, b.forward, h * 0.8, BLOOD, Spray::Blood.scatter(27, 40));
     b.stain(k, at, age, 0.8, 5.);
     let floor = b.floor(at);
     k.debris(floor, h * 0.45, age, 41, 0.1, k.solo);
@@ -128,13 +132,20 @@ pub fn burrow(b: &Body, k: &mut Kit) {
             let f = i as f32;
             if f * 0.42 < gone {
                 let p = b.floor(b.local(-f * 0.42, 0., 0.));
-                k.toss(Stone::Clod, p, i, 40 + i % 5, 0.05 + f * 0.05 + sat(s - to), 0.85, 0.6, 0.55, 0.1);
+                k.toss(
+                    Stone::Clod,
+                    p,
+                    i,
+                    40 + i % 5,
+                    0.05 + f * 0.05 + sat(s - to),
+                    Toss { reach: 0.85, up: 0.6, size: 0.55, wet: 0.1 },
+                );
                 k.dust(p, 0.95 + 0.14 * f, f, 0.1 + 0.08 * f, [0.17, 0.115, 0.075])
             }
         }
     }
     k.debris(b.floor(b.local(0.3, 0., 0.)), h * 1.5, s - to - 0.06, 23, 0.1, true);
-    b.blow(k, "Focus", 0.45, 1.12, h * 0.8, true, Spray::Hot)
+    b.blow(k, "Focus", [0.45, 1.12], h * 0.8, true, Spray::Hot)
 }
 /// The needle goes in. Threads leap from the ground, cross over the victim, and are pulled tight until they snap.
 pub fn sew(b: &Body, k: &mut Kit) {
@@ -164,7 +175,7 @@ pub fn sew(b: &Body, k: &mut Kit) {
             [p[0] + (at[0] - p[0]) * pull, p[1] + high, p[2] + (at[2] - p[2]) * pull]
         };
         let grown = sat((age - 0.018 * i) / 0.14);
-        k.curve(&path, 0., grown, k.many(14, 7), 0.05, ink(c, 1.7 * (1. - loose)), 0., 0.12);
+        k.curve(&path, [0., grown], k.many(14, 7), 0.05, ink(c, 1.7 * (1. - loose)), [0., 0.12]);
         k.spark(peg, 0.2, 1.3 * (1. - loose), c, 1.);
         if grown > 0. {
             k.spark(path(grown), 0.16, 1.8 * (1. - ease((age - 0.2) / 0.2)), [1., 0.7, 0.66], 1.)
@@ -172,8 +183,8 @@ pub fn sew(b: &Body, k: &mut Kit) {
     }
     let hand = b.tip("Focus");
     let line = |f: f32| add(mix(hand, at, f), [0., 1.1 * f, 0.]);
-    k.curve(&line, 0., 1., 8, 0.035, ink(c, 1.2 * (1. - loose)), 0., 0.2);
-    k.spray(add(at, [0., 1.1, 0.]), (age - end + 0.16) / 0.3, UP, r * 0.8, c, 57, Spray::Blood, 40)
+    k.trail(&line, 8, 0.035, ink(c, 1.2 * (1. - loose)), 0.2);
+    k.spray(add(at, [0., 1.1, 0.]), (age - end + 0.16) / 0.3, UP, r * 0.8, c, Spray::Blood.scatter(57, 40))
 }
 /// Where the soul strikes, cold fire winds up out of the ground round its victim and is drawn off to the caller.
 pub fn lure(b: &Body, k: &mut Kit) {
@@ -187,13 +198,13 @@ pub fn lure(b: &Body, k: &mut Kit) {
     let at = b.floor(b.local(b.reach, 0., 0.));
     for i in 0..2 {
         let i = i as f32;
-        k.mark(TWIRL, at, r * (1.9 - 0.6 * i), 1., 0.25 + 0.75 * u, ink(c, 0.75), Some(i * 2. - age * 9.))
+        k.mark(TWIRL, at, r * (1.9 - 0.6 * i), paint(1., 0.25 + 0.75 * u, ink(c, 0.75)), Some(i * 2. - age * 9.))
     }
     for i in 0..6 {
         let i = i as f32;
         let v = (u * 1.5 + i / 6.).fract();
         let q = k.around(at, i * 2.4 + age * 4., r * 0.55 * (1. - 0.5 * v), 0.5 + 2.1 * v);
-        k.mark(FLAME, q, 1.1 + 0.9 * v, i, v.max(u), ink(c, 0.9), None)
+        k.mark(FLAME, q, 1.1 + 0.9 * v, paint(i, v.max(u), ink(c, 0.9)), None)
     }
     let hand = b.tip("Focus");
     let n = k.many(5, 3);
@@ -209,8 +220,8 @@ pub fn lure(b: &Body, k: &mut Kit) {
             add(p, mul(less(hand, p), 0.22 * f * f * u))
         };
         let m = k.many(18, 8);
-        k.plume(Sheet::Breath, i * 3.1, 0.1 + 0.85 * u, ink(c, 0.7), m, &path, &|f| 1.05 - 0.6 * f);
-        k.curve(&path, 0., 1., k.many(14, 6), 0.05, ink(c, 1.3 * (1. - u)), 0., 0.8)
+        k.plume(Sheet::Breath, paint(i * 3.1, 0.1 + 0.85 * u, ink(c, 0.7)), m, &path, &|f| 1.05 - 0.6 * f);
+        k.trail(&path, k.many(14, 6), 0.05, ink(c, 1.3 * (1. - u)), 0.8)
     }
     k.billow(at, age, r, [0.05, 0.2, 0.17])
 }
@@ -219,12 +230,12 @@ pub fn rend(b: &Body, k: &mut Kit) {
     for (i, (tag, phase, tilt)) in [("Focus", 0.46, 0.7), ("Second", 0.685, -0.7)].into_iter().enumerate() {
         let (n, e, h) = (i as f32, &b.act.events[i], b.h);
         b.edge(k, tag, phase, 0.075, h * 0.07, b.tone.hue);
-        b.blow(k, tag, phase, e.time, h * 0.34, false, Spray::Blood);
+        b.blow(k, tag, [phase, e.time], h * 0.34, false, Spray::Blood);
         let p = b.tip_at(tag, phase);
         let age = b.s - e.time;
-        b.rents(k, p, age + 0.03, tilt, h * (0.5 + 0.12 * n), 3, BLOOD, 0.42);
+        b.rents(k, p, age + 0.03, tilt, Cuts { size: h * (0.5 + 0.12 * n), count: 3, tint: BLOOD, last: 0.42 });
         let count = k.many(54, 47);
-        k.spray(p, age / 0.55, b.forward, h * 0.75, BLOOD, 61 + i as i32 * 9, Spray::Blood, count);
+        k.spray(p, age / 0.55, b.forward, h * 0.75, BLOOD, Spray::Blood.scatter(61 + i as i32 * 9, count));
         b.stain(k, p, age, 0.75 + 0.25 * n, 31. + n * 8.)
     }
 }
@@ -234,13 +245,13 @@ pub fn tackle(b: &Body, k: &mut Kit) {
     let age = b.s - e.time;
     k.debris(b.floor(b.local(-h * 0.45, 0., 0.)), h * 0.55, age + 0.2, 13, 0., k.solo);
     b.edge(k, "Focus", 0.46, 0.05, h * 0.05, b.tone.hue);
-    b.blow(k, "Focus", 0.46, e.time, h * 0.42, false, Spray::Blood);
+    b.blow(k, "Focus", [0.46, e.time], h * 0.42, false, Spray::Blood);
     let p = add(b.tip_at("Focus", 0.46), [0., h * 0.2, 0.]);
     // Upper and lower fangs close on each other.
     let open = [0., h * 0.2 * (1. - sat((age + 0.05) / 0.09)), 0.];
-    b.rents(k, add(p, open), age + 0.05, 0.16, h * 0.8, 2, BLOOD, 0.45);
-    b.rents(k, less(p, open), age + 0.05, -0.16, h * 0.8, 2, BLOOD, 0.45);
-    k.spray(p, age / 0.6, b.forward, h * 1.1, BLOOD, 83, Spray::Blood, k.many(60, 51));
+    b.rents(k, add(p, open), age + 0.05, 0.16, Cuts { size: h * 0.8, count: 2, tint: BLOOD, last: 0.45 });
+    b.rents(k, less(p, open), age + 0.05, -0.16, Cuts { size: h * 0.8, count: 2, tint: BLOOD, last: 0.45 });
+    k.spray(p, age / 0.6, b.forward, h * 1.1, BLOOD, Spray::Blood.scatter(83, k.many(60, 51)));
     b.stain(k, p, age, 0.95, 47.);
     let floor = b.floor(b.local(b.reach, 0., 0.));
     k.debris(floor, h * 0.6, age - 0.12, 29, 0.25, k.solo);
@@ -253,10 +264,10 @@ pub fn twin(b: &Body, k: &mut Kit) {
         let age = b.s - e.time;
         b.prime(k, tag, ease((age + 0.4) / 0.3) * (1. - ease(age / 0.06)), h * 0.17);
         b.edge(k, tag, phase, 0.07, h * 0.09, EMBER);
-        b.blow(k, tag, phase, e.time, h * (0.34 + 0.1 * n), false, Spray::Hot);
+        b.blow(k, tag, [phase, e.time], h * (0.34 + 0.1 * n), false, Spray::Hot);
         let p = b.tip_at(tag, phase);
         let floor = b.floor(p);
-        k.spray(p, age / 0.4, b.forward, h * 0.9, EMBER, 17 + i as i32 * 30, Spray::Spark, k.many(44, 35));
+        k.spray(p, age / 0.4, b.forward, h * 0.9, EMBER, Spray::Spark.scatter(17 + i as i32 * 30, k.many(44, 35)));
         k.billow(floor, age, e.r * (0.7 + 0.5 * n), SOIL);
         if i == 1 {
             k.fault(floor, age, e.r * 0.85, EMBER, 9.);

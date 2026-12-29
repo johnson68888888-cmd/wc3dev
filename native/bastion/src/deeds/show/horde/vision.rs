@@ -22,7 +22,7 @@ pub enum Vision {
     Rupture,
     Ghost,
     Lens,
-    /// The father's clock: its open face, its bronze rim, its weights and hanging chips, and the field where time stops.
+    /// Clock face, rim, weights and the field where time stops.
     Dial,
     Hours,
     Gem,

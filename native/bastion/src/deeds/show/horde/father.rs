@@ -2,16 +2,13 @@
 use super::{super::storm::Figure, aura::Mood, body::Body, kit::*, laments};
 use crate::deeds::{
     horde::{Technique, Verse},
-    show::{
-        ink::place,
-        storm::{P3, add, mul, spun},
-    },
+    show::storm::{P3, add, mul, spun_row},
 };
 use std::f32::consts::PI;
 
 pub const BLOOD: Hue = [1., 0.02, 0.045];
 pub const SOUL: Hue = [0.5, 0.24, 1.];
-const GOLD: Hue = [1., 0.53, 0.1];
+pub(super) const GOLD: Hue = [1., 0.53, 0.1];
 pub const RED_LAMP: Hue = [0.85, 0.015, 0.02];
 fn ribs(act: &Technique) -> f32 {
     act.events.last().map_or(1., |e| e.r)
@@ -108,19 +105,10 @@ pub fn regalia(k: &mut Kit, fig: &Figure, h: f32, m: &Mood, alive: f32) {
     }
 }
 impl Kit {
-    /// A bone rooted at `p`; `gore` is how far up the blood reaches.
-    pub fn bone(&mut self, p: P3, size: P3, turned: P3, gore: f32) {
-        if size[1] > 0.02 {
-            let [x, y, z] = spun(size, turned[0], turned[1], turned[2]);
-            let seed = (p[0].abs() * 3.7 + p[2].abs() * 1.9) % 17.;
-            self.stones[Stone::Bone as usize].push(place(p, x, y, z, [gore, seed, 0., 0.]))
-        }
-    }
     pub fn gem(&mut self, p: P3, size: P3, turned: P3, lit: f32, red: bool) {
         if size[0] > 0.001 && lit > 0.01 {
-            let [x, y, z] = spun(size, turned[0], turned[1], turned[2]);
             let own = [lit, f32::from(red), 0., 0.];
-            self.visions[Vision::Gem as usize].push(place(p, x, y, z, own))
+            self.visions[Vision::Gem as usize].push(spun_row(p, size, turned[0], turned[1], turned[2], own))
         }
     }
     fn hours(&mut self, p: P3, r: f32, yaw: f32, lit: f32) {
@@ -128,8 +116,14 @@ impl Kit {
     }
     pub fn rim(&mut self, p: P3, r: f32, turned: P3, lit: f32) {
         if lit > 0.05 {
-            let [x, y, z] = spun([r; 3], turned[0], turned[1], turned[2]);
-            self.visions[Vision::Hours as usize].push(place(p, x, y, z, [lit, 0., 0., 0.]))
+            self.visions[Vision::Hours as usize].push(spun_row(
+                p,
+                [r; 3],
+                turned[0],
+                turned[1],
+                turned[2],
+                [lit, 0., 0., 0.],
+            ))
         }
     }
     /// The open face of the clock, `r` metres about.

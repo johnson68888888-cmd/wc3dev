@@ -1,5 +1,4 @@
-//! What stands about a lord while he only stands there. Each row is one body: how far and how high it reaches, what it is
-//! made of, how strong it burns and how it moves. The client draws all of it from the clock (client/deeds/dread).
+//! Ambient shapes around idle lords, animated by the client clock.
 use super::storm::P3;
 
 /// Numbers of the client's tone.gdshaderinc.

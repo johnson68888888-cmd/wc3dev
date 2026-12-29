@@ -27,20 +27,30 @@ pub fn swing(own: f32, hold: f32) -> f32 {
     let rock = 0.24 * (-6.5 * own).exp() * (own * 19.).cos();
     (up * (0.84 + rock) * (1. - ease((own - hold) / 0.8))).max(0.)
 }
+
+pub struct Chunks {
+    pub count: i32,
+    pub power: f32,
+    pub size: f32,
+    pub seed: i32,
+    pub wet: f32,
+}
+pub struct DustRing {
+    pub count: i32,
+    pub size: f32,
+    pub tint: Hue,
+    pub seed: i32,
+}
 impl Kit {
     /// One plate at (x, z) opened by `tip` about its edge on the side `away`.
-    #[allow(clippy::too_many_arguments)]
     pub fn plate(
         &mut self,
-        x: f32,
-        z: f32,
+        [x, z]: [f32; 2],
         away: f32,
         size: [f32; 2],
-        tip: f32,
-        hop: f32,
+        [tip, hop]: [f32; 2],
         seed: i32,
-        heat: f32,
-        wet: f32,
+        [heat, wet]: [f32; 2],
     ) {
         if tip.abs() < 0.012 {
             return;
@@ -52,8 +62,7 @@ impl Kit {
         sod::lift(&mut self.sods, &floor, [x, z], away, size, thick, tip, hop - 0.012, piece)
     }
     /// `n` plates between `from` and `r` metres round `p` that open as the wave reaches them. The great ones lie near.
-    #[allow(clippy::too_many_arguments)]
-    pub fn heave(&mut self, p: P3, from: f32, r: f32, n: i32, size: f32, w: Wave, seed: i32) {
+    pub fn heave(&mut self, p: P3, [from, r]: [f32; 2], n: i32, size: f32, w: Wave, seed: i32) {
         for i in 0..self.many(n, n / 2) {
             let id = i + seed * 61;
             let share = (i as f32 + 0.6 * dice(id, 1)) / n as f32;
@@ -70,12 +79,11 @@ impl Kit {
             let tip = w.tip * (0.45 + 0.6 * dice(id, 8)) * open;
             let away = turn + (dice(id, 9) - 0.5) * 0.9;
             let heat = w.heat * (-2.2 * own).exp();
-            self.plate(p[0] + turn.sin() * far, p[2] + turn.cos() * far, away, shape, tip, hop, id, heat, w.wet)
+            self.plate([p[0] + turn.sin() * far, p[2] + turn.cos() * far], away, shape, [tip, hop], id, [heat, w.wet])
         }
     }
     /// A lump that lay at `rest` and is at `p` now.
-    #[allow(clippy::too_many_arguments)]
-    pub fn lump(&mut self, p: P3, rest: P3, size: f32, turned: P3, seed: i32, heat: f32, wet: f32) {
+    pub fn lump(&mut self, p: P3, rest: P3, size: f32, turned: P3, seed: i32, [heat, wet]: [f32; 2]) {
         if size > 0.02 {
             let [x, y, z] = spun([size, size * 0.85, size * 0.8], turned[0], turned[1], turned[2]);
             let o = sod::Piece { rest: [rest[0], rest[2]], yaw: 0., seed, heat, wet };
@@ -83,8 +91,8 @@ impl Kit {
         }
     }
     /// Lumps thrown out of a place: many crumbs and a few great ones, which land, roll and go under.
-    #[allow(clippy::too_many_arguments)]
-    pub fn hurl(&mut self, p: P3, r: f32, age: f32, n: i32, power: f32, size: f32, seed: i32, wet: f32) {
+    pub fn hurl(&mut self, p: P3, r: f32, age: f32, chunks: Chunks) {
+        let Chunks { count: n, power, size, seed, wet } = chunks;
         const PULL: f32 = 13.;
         if !(0. ..3.4).contains(&age) {
             return;
@@ -104,12 +112,12 @@ impl Kit {
             let left = 1. - ease((age - air - 0.9 - 0.7 * dice(id, 16)) / 0.6);
             let y = self.floor(x, z) + lift * t - 0.5 * PULL * t * t + big * 0.35 * left;
             let spin = (t + roll) * (4. + 7. * dice(id, 17));
-            self.lump([x, y, z], from, big * left, [turn, spin, spin * 0.6], id, 0., wet)
+            self.lump([x, y, z], from, big * left, [turn, spin, spin * 0.6], id, [0., wet])
         }
     }
     /// Dust that keeps low, runs out from `from` to `to` metres and stays behind, no two banks alike.
-    #[allow(clippy::too_many_arguments)]
-    pub fn skirt(&mut self, p: P3, from: f32, to: f32, age: f32, n: i32, size: f32, c: Hue, seed: i32) {
+    pub fn skirt(&mut self, p: P3, [from, to]: [f32; 2], age: f32, dust: DustRing) {
+        let DustRing { count: n, size, tint: c, seed } = dust;
         for i in 0..self.many(n, n / 2) {
             let id = i + seed * 41;
             let own = age - 0.09 * dice(id, 21);
