@@ -1,5 +1,7 @@
 # What every painter of moves shares: layers of strokes the simulation library fills, and ground that remembers.
 extends Node3D
+const Dread=preload("res://deeds/dread/dread.gd")
+var dread:Dread
 const REMEMBERS:=38.
 var world
 var layers:Array[MultiMeshInstance3D]=[]
@@ -25,6 +27,12 @@ func rouse()->void:
 
 func whole()->void:
  while not ready_:rouse()
+
+# A short lab visit can end before the next preload step. Create and attach in the same frame.
+func prepare_dread()->void:
+ dread=Dread.new()
+ add_child(dread)
+ dread.prepare(self)
 
 func prepare(host)->void:
  world=host

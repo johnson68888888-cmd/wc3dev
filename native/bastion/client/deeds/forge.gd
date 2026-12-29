@@ -45,8 +45,7 @@ func build()->void:
  great.build(world,self)
  await onward
  sheet(preload("res://deeds/scorch.gdshader"))
- add_child(dread)
- dread.prepare(self)
+ prepare_dread()
  await onward
  sod=preload("res://deeds/sod.gd").new(self)
  ready_=true

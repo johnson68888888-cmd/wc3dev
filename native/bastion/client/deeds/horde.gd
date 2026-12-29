@@ -36,7 +36,6 @@ var floors:=[]
 var stamps:ShaderMaterial
 var lamps:Array[OmniLight3D]=[]
 var sod
-var dread:=preload("res://deeds/dread/dread.gd").new()
 
 func land()->void:
  if ready_:relief([soil,stamps]+floors+dread.inks)
@@ -75,8 +74,7 @@ func build()->void:
  await envision()
  prepare_lamps(lamps,3,1.6)
  sheet(preload("res://deeds/horde_soil.gdshader"))
- add_child(dread)
- dread.prepare(self)
+ prepare_dread()
  await onward
  sod=preload("res://deeds/sod.gd").new(self)
  ready_=true

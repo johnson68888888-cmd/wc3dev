@@ -43,7 +43,6 @@ var great:Court
 var domes:Array[MeshInstance3D]=[]
 var bells:Array[MeshInstance3D]=[]
 var sod
-var dread:=preload("res://deeds/dread/dread.gd").new()
 
 # A layer of fires thrown up along rings and lines, in one of the colours above.
 func blaze(tone:Array,order:int)->ShaderMaterial:
