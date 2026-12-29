@@ -140,8 +140,12 @@ func dead_wood(actors,records:PackedFloat32Array)->void:
  snag=paint(SNAG)
  var skins:=[]
  for kind in ["alb","nrm"]:
-  var img:Image=layer_array(actors.folder,"soil-bark-"+kind,512).get_layer_data(0)
-  skins.append(ImageTexture.create_from_image(img))
+  var key:String="soil-bark-"+kind
+  if not layers.has(key):
+   var bytes:=FileAccess.get_file_as_bytes(actors.folder+key+".mips")
+   var img:=Image.create_from_data(512,512,true,Image.FORMAT_RGBA8,bytes)
+   layers[key]=ImageTexture.create_from_image(img)
+  skins.append(layers[key])
  snag.set_shader_parameter("bark",skins[0])
  snag.set_shader_parameter("grooves",skins[1])
  trunks.resize(records.size()/5)

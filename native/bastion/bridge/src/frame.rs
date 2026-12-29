@@ -102,6 +102,18 @@ impl BastionSim {
         self.uploads.batch(&l.frame, index)
     }
     #[func]
+    fn start_falls(&mut self, kinds: i32) {
+        self.falls.reset(kinds as usize);
+    }
+    #[func]
+    fn facing_at(&mut self, kind: i32, at: Vector2) -> Vector4 {
+        let rows = match &self.live {
+            Some(l) => l.frame.batch(kind),
+            None => self.core.as_ref().unwrap().batch(kind),
+        };
+        Vector4::from_array(self.falls.facing(kind as usize, rows, at.to_array()))
+    }
+    #[func]
     fn nearby(&self, index: i32, focus: Vector2, reach: f32, eye: Vector3, band: Vector2) -> PackedFloat32Array {
         upload::Uploads::nearby(self.rows(index), focus, reach, eye, band)
     }

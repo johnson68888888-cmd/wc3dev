@@ -18,6 +18,8 @@ const HOLDS={"ranger":"en-ranger-7","star-archer":"en-star-archer-6"}
 var host
 var book:Dictionary
 var cache:={}
+var recordings:={}
+var read_us:=0
 var heads:=[]
 var turn:=0
 var ready_at:={}
@@ -42,6 +44,14 @@ var played:=0
 func prepare(world)->void:
  host=world
  book=host.read_json("soundscape")
+ var began:=Time.get_ticks_usec()
+ host.voices.casts=FileAccess.get_file_as_bytes(host.folder+"casts.pcm")
+ host.voices.calamity=FileAccess.get_file_as_bytes(host.folder+"calamity.pcm")
+ recordings.combat=host.voices.data
+ for entry in book.clips.values():
+  if not recordings.has(entry.file):
+   recordings[entry.file]=FileAccess.get_file_as_bytes(host.folder+entry.file+".pcm")
+ read_us=Time.get_ticks_usec()-began
  # Runtime handles start with the fixed roster, then follow catalog key order, not JSONL line order.
  var by_id:={}
  for u in book.units:by_id[u.uid]=u
@@ -71,16 +81,15 @@ func clip(key:String,n:=0,looped:=false)->AudioStreamWAV:
  var frame:=int(entry.channels)*2
  var cut:Array=entry.cuts[pick]
  var size:=roundi(cut[1]*book.rate)
- var file:=FileAccess.open(host.folder+entry.file+".pcm",FileAccess.READ)
- file.seek(roundi(cut[0]*book.rate)*frame)
+ var start:=roundi(cut[0]*book.rate)*frame
  var stream:=AudioStreamWAV.new()
  stream.format=AudioStreamWAV.FORMAT_16_BITS
  stream.stereo=entry.channels==2
  stream.mix_rate=int(book.rate)
- stream.data=file.get_buffer(size*frame)
+ stream.data=recordings[entry.file].slice(start,start+size*frame)
  if looped:
   stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
-  stream.loop_end=stream.data.size()/frame
+  stream.loop_end=mini(size,(recordings[entry.file].size()-start)/frame)
  cache[ref]=stream
  return stream
 

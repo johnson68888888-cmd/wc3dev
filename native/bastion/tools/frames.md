@@ -18,6 +18,22 @@ Append `only=hud,field,spoils` to select tours. Other names are `menu,play,city,
 Construction starts from a funded snapshot with space for purchased wood. Results use sample scores for the
 win and loss pages. Replay export checks the file written by the live session. Campaign tests cover scoring.
 
+## First appearances
+
+Run `node native/bastion/tools/frames.mjs first` on the bench card with the matching client staged.
+For the earlier client, stage the same `qa/frame_*.gd` scripts and keep its game code and extension.
+Repeat on the new build with the same adapter, power profile and shader cache conditions.
+A fresh process exercises one campaign, including real orders for the wave and quick save.
+The paused view presents casts, bosses, units, building previews, props, audio and a burst of death marks.
+The tour leaves the seven-scene baseline alone. The process timeout is 75 seconds after acquiring the GPU lock.
+
+Every interval over 20 ms is printed with its frame, tick, newly compiled draw pipelines and current action.
+An action names what was being tested. Background work or a delayed GPU stall can affect the same interval.
+Compare `load` separately and exclude `fixture` when counting gameplay hitches.
+In `frames.json`, `runs[0].frames` holds action, elapsed microseconds, tick, last main and refresh times, wave and
+cumulative draw pipeline compilations since capture began. Frame zero starts at world preparation.
+Headless QA uses process boundaries for CPU diagnostics and cannot produce a GPU verdict.
+
 ## Frame runs
 
 One uncapped 3840 × 2160 Ultra launch prepares seven snapshots. Each pass restores its snapshot, fixes the

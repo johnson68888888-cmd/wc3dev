@@ -13,6 +13,11 @@ var seed_value:=0
 var frost:=false
 var rng:=RandomNumberGenerator.new()
 var sheltered:={}
+var prior:={}
+const BLOCK=6
+var patches:={}
+var packed:Array[PackedFloat32Array]=[]
+var spots:=[[],[],[],[],[],[]]
 # One texel per cell under a building, for whatever grows there.
 var built:=ImageTexture.new()
 var plots:Image
@@ -25,6 +30,7 @@ func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->
  near=soil
  shapes=cells
  for i in KINDS.size():
+  packed.append(PackedFloat32Array())
   var key:String="wild-"+KINDS[i]
   var mat:ShaderMaterial=owner_field.paint(BRUSH)
   mat.set_shader_parameter("base_map",view.picture(key))
@@ -41,6 +47,9 @@ func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->
   crops.append(m)
 
 func shelter(view)->void:
+ var old:=prior
+ prior=sheltered
+ sheltered=old
  sheltered.clear()
  plots.fill(Color.BLACK)
  var edge:int=view.span/2
@@ -50,10 +59,18 @@ func shelter(view)->void:
   var h:int=data.width if b.vertical else data.depth
   for j in h:
    for i in w:
-    sheltered[Vector2i(floori(b.x-w*.5)+i,floori(b.z-h*.5)+j)]=true
-    plots.set_pixelv((Vector2i(floori(b.x-w*.5)+i,floori(b.z-h*.5)+j)+Vector2i.ONE*edge).clamp(Vector2i.ZERO,
-     Vector2i.ONE*(view.span-1)),Color.WHITE)
+    var cell_id:=Vector2i(floori(b.x-w*.5)+i,floori(b.z-h*.5)+j)
+    sheltered[cell_id]=true
+    if not prior.erase(cell_id):uncover(cell_id)
+    var pixel:=(cell_id+Vector2i.ONE*edge).clamp(Vector2i.ZERO,Vector2i.ONE*(view.span-1))
+    plots.set_pixelv(pixel,Color.WHITE)
+ for cell_id in prior:uncover(cell_id)
  built.update(plots)
+
+func uncover(at:Vector2i)->void:
+ # The first block starts at (-51,-39) relative to every camera snap.
+ var local:=at+Vector2i(51,39)
+ patches.erase(at-Vector2i(posmod(local.x,BLOCK),posmod(local.y,BLOCK)))
 
 func update(view,t:float)->void:
  visible=view.zoom<=88.
@@ -62,27 +79,55 @@ func update(view,t:float)->void:
  var middle:=Vector2i((view.focus/12.).round())*12
  var key:int=0 if view.current.sites.is_empty() else view.current.sites.size()*100000+view.current.sites[-1].id
  if middle==last and before==key:return
+ if before!=key or patches.is_empty():
+  shelter(view)
+  before=key
  last=middle
- before=key
- shelter(view)
- var spots:=[[],[],[],[],[],[]]
- var half:int=view.span/2
- for z in range(maxi(middle.y-39,-half),mini(middle.y+39,half)):
-  for x in range(maxi(middle.x-51,-half),mini(middle.x+51,half)):
-   var idx:int=x+half+(z+half)*view.span
-   if shapes[idx*4]!=0 or sheltered.has(Vector2i(x,z)):continue
-   plant(spots,idx,x,z)
+ for k in KINDS.size():packed[k].clear()
+ # Both edges of the snapped window move by two blocks. Only the newly exposed strip needs planting.
+ for z in range(middle.y-39,middle.y+39,BLOCK):
+  for x in range(middle.x-51,middle.x+51,BLOCK):
+   var corner:=Vector2i(x,z)
+   if not patches.has(corner):patches[corner]=grow(view,corner)
+   var block:Array=patches[corner]
+   for k in KINDS.size():packed[k].append_array(block[k])
  for k in KINDS.size():
   var m:MultiMesh=crops[k]
-  var count:int=spots[k].size()
-  m.instance_count=count
-  for j in count:
-   var s:Vector4=spots[k][j]
+  var count:=packed[k].size()>>4
+  if m.instance_count!=count:m.instance_count=count
+  if count:m.buffer=packed[k]
+
+func grow(view,corner:Vector2i)->Array:
+ for row in spots:row.clear()
+ var half:int=view.span/2
+ for z in range(maxi(corner.y,-half),mini(corner.y+BLOCK,half)):
+  for x in range(maxi(corner.x,-half),mini(corner.x+BLOCK,half)):
+   var idx:int=x+half+(z+half)*view.span
+   if shapes[idx*4]!=0 or sheltered.has(Vector2i(x,z)):continue
+   plant(idx,x,z)
+ var block:=[]
+ for k in KINDS.size():
+  var data:=PackedFloat32Array()
+  data.resize(spots[k].size()*16)
+  var i:=0
+  for s:Vector4 in spots[k]:
    var y:float=view.elevation(Vector2(s.x,s.y))
    var bury:float=(.035 if k<3 else .09)*s.z
-   var local:=Basis(Vector3.UP,s.w).scaled(Vector3.ONE*s.z)
-   m.set_instance_transform(j,Transform3D(local,Vector3(s.x,y-bury,s.y)))
-   m.set_instance_custom_data(j,Color(s.w/TAU,0.,0.,1.))
+   var a:=cos(s.w)*s.z
+   var b:=sin(s.w)*s.z
+   data[i]=a
+   data[i+2]=b
+   data[i+3]=s.x
+   data[i+5]=s.z
+   data[i+7]=y-bury
+   data[i+8]=-b
+   data[i+10]=a
+   data[i+11]=s.y
+   data[i+12]=s.w/TAU
+   data[i+15]=1.
+   i+=16
+  block.append(data)
+ return block
 
 # The nearest clearing to a place that is ringed by forest floor.
 func glade(from:Vector2)->Vector2:
@@ -110,7 +155,7 @@ func glade(from:Vector2)->Vector2:
 func cell(p:Vector2,half:int)->int:
  return 4*(floori(p.x)+half+(floori(p.y)+half)*half*2)
 
-func plant(spots:Array,idx:int,x:int,z:int)->void:
+func plant(idx:int,x:int,z:int)->void:
  rng.seed=seed_value+idx
  var wet:=near[idx*4]>12
  var cliff:=near[idx*4+1]>15

@@ -1,13 +1,12 @@
 # Bounded draw lists share the native camera, lights and terrain data.
 extends "res://hero/pool.gd"
 const Book=preload("res://skills/book.gd")
-var tint:=Color.WHITE
 var distant:=false
 var salt:=0
-var overflow:=false
+var clip:Projection
+var projected:=false
 var fibre:Texture2D
 var reduced:={}
-var batches:={}
 # False leaves out the trident's sea.
 var sea:=true
 
@@ -92,33 +91,35 @@ func add_layer(key:String,mesh:Mesh,mat:Material,n:int,shadow:bool)->void:
  var node:MultiMeshInstance3D=world.batch(mesh,mat,shadow)
  node.reparent(self,false)
  node.layers=1|(1<<16)
- var batch:=node.multimesh
- batch.use_colors=true
- batch.instance_count=n
- batch.visible_instance_count=0
- lists[key]=batch
- batches[key]=node
- node.hide()
- live[key]=0
+ node.multimesh.use_colors=true
+ register(key,node,n)
 
-func finish()->void:
- for key in lists:
-  var showing:bool=live[key]>0
-  var node:MultiMeshInstance3D=batches[key]
-  if node.visible!=showing:node.visible=showing
- super.finish()
+func begin()->void:
+ super.begin()
+ projected=false
+
+# Watcher volumes are undeformed [-1,1] boxes, including the skewed pyres. Keep every box that touches the view.
+func outside(p:Vector3,b:Basis)->bool:
+ if not projected:
+  var eye:Camera3D=world.cam
+  clip=eye.get_camera_projection()*Projection(eye.get_camera_transform().affine_inverse())
+  projected=true
+ var at:=clip*Vector4(p.x,p.y,p.z,1.)
+ var span:=half_axis(b.x)+half_axis(b.y)+half_axis(b.z)
+ var far:=at.w+span.w
+ return absf(at.x)>far+span.x or absf(at.y)>far+span.y or far<0.
+
+func half_axis(v:Vector3)->Vector4:
+ return (clip*Vector4(v.x,v.y,v.z,0.)).abs()
 
 func emit(key:String,p:Vector3,b:Basis,custom:Color)->void:
+ match key:
+  "blast","tail","gleam","pyre":
+   # Even maximum density falls below blast's .004 cutoff once gone drops below .0025.
+   if key=="blast" and custom.g>=.98*custom.a:return
+   if outside(p,b):return
  if distant and reduced.has(key):key=reduced[key]
- var m:MultiMesh=lists[key]
- var j:int=live[key]
- if j>=m.instance_count:
-  overflow=true
-  return
- m.set_instance_transform(j,Transform3D(b,p))
- m.set_instance_custom_data(j,custom)
- m.set_instance_color(j,tint)
- live[key]=j+1
+ super.emit(key,p,b,custom)
 
 func on_ground(p:Vector3)->Vector3:
  p.y=floor_at(p)

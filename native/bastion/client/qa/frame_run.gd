@@ -1,5 +1,5 @@
 # Restore the same private starts for each pass and refuse partial or inactive runs.
-extends "res://qa/frame_scenes.gd"
+extends "res://qa/frame_first.gd"
 
 var sample:=preload("res://qa/frame_sample.gd").new()
 var results:=[]
@@ -14,7 +14,12 @@ func run(host,path:String)->void:
  await frames(3)
  if headless():print("NO VERDICT headless, exercising scenarios only")
  else:device=RenderingServer.get_video_adapter_name()
- if await stage():
+ var first:=OS.get_cmdline_user_args().has("first")
+ if first:
+  await appearances()
+  if not headless():display_ready()
+  results.append(trace)
+ elif await stage():
   for scene in scenes:
    if not game.adopt(scene.rules):
     check(false,"rules for "+scene.id)
@@ -28,7 +33,7 @@ func run(host,path:String)->void:
   file.close()
  else:check(false,"write samples.json")
  print("FRAMES failures=",failed," samples=",results.size()," device=",device)
- game.shutdown(1 if failed or headless() else 0)
+ game.shutdown(1 if failed or headless() and not first else 0)
 
 func pass_scene(scene:Dictionary,index:int)->bool:
  print("SCENE ",scene.id," pass ",index+1)

@@ -4,6 +4,7 @@ const TITAN=preload("res://war/titan.gdshader")
 var world
 var rigs:={}
 var hot:=false
+var shown:=false
 var last_tick:=-1.
 var markers:=0
 
@@ -25,7 +26,9 @@ func make(form:Dictionary)->Array:
  world.prefetch(skins)
  for name_key in keys:
   var node:=MeshInstance3D.new()
-  node.mesh=world.mesh_for(name_key)
+  node.hide()
+  if not world.pieces.has(name_key):world.pieces[name_key]=world.mesh_for(name_key)
+  node.mesh=world.pieces[name_key]
   node.name=name_key
   node.material_override=world.material_for(name_key,true,Vector3.ONE)
   var ink:ShaderMaterial=node.material_override
@@ -129,11 +132,9 @@ func waking(a:Dictionary,f:Dictionary,clip:Dictionary,t:float,step:float,p:Vecto
   body.set_shader_parameter("wound",CHEST)
   body.set_shader_parameter("burnt",clampf(t-.88,0.,1.) if clip.key=="Shroud" else 0.)
   body.set_shader_parameter("gone",0.)
-  # What he becomes is read from the disk while he burns.
   var next:Dictionary=world.rules.war.forms[5]
   if clip.key=="Shroud" and not rigs.has(next.id):
    rigs[next.id]=make(next)
-   for node in rigs[next.id]:node.visible=false
   return
  var arises:bool=clip.key=="Arise"
  body.set_shader_parameter("gone",1.-clampf((t-.05)/.7,0.,1.) if arises else 0.)
@@ -196,8 +197,10 @@ func present(s:Dictionary,back:float)->void:
  if t==last_tick:return
  last_tick=t
  var war:Dictionary=s.war
- for items in rigs.values():
-  for node in items:node.visible=false
+ if not shown and not hot and war.actors.is_empty() and war.rites.is_empty():return
+ for id in rigs:
+  for node in rigs[id]:node.visible=false
+ shown=not war.actors.is_empty()
  for a in war.actors:actor(a,t,back)
  if not hot and war.rites.is_empty():return
  hot=not war.rites.is_empty()

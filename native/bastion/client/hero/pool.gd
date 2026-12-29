@@ -13,7 +13,12 @@ const RUST=Vector3(.17,.06,.05)
 var world
 var defs:Dictionary
 var lists:={}
+var batches:={}
 var live:={}
+var touched:Array[String]=[]
+var used:=0
+var overflow:=false
+var tint:=Color.WHITE
 var lamps:=[]
 var active:=0
 var randoms:Array[Vector4]=[]
@@ -46,6 +51,12 @@ func group(key:String,mesh:Mesh,shader:Shader,capacity:int,family:=-1)->void:
  elif shader!=PATH:
   mat.set_shader_parameter("terrain",height_field)
  var layer:MultiMeshInstance3D=world.batch(mesh,mat,family>=0)
+ register(key,layer,capacity)
+
+func register(key:String,layer:MultiMeshInstance3D,capacity:int)->void:
+ layer.hide()
+ batches[key]=layer
+ touched.append("")
  layer.multimesh.instance_count=capacity
  layer.multimesh.visible_instance_count=0
  lists[key]=layer.multimesh
@@ -87,14 +98,23 @@ func prepare(host)->void:
 
 func begin()->void:
  active=0
- for k in live:live[k]=0
+ for i in used:live[touched[i]]=0
  dragon.hide()
  jaw=Vector3.ZERO
 
 func finish()->void:
- for k in lists:
+ var kept:=0
+ for i in used:
+  var k:=touched[i]
   var m:MultiMesh=lists[k]
-  if m.visible_instance_count!=live[k]:m.visible_instance_count=live[k]
+  var n:int=live[k]
+  if n>0:
+   touched[kept]=k
+   kept+=1
+  if m.visible_instance_count==n:continue
+  if n==0 or m.visible_instance_count==0:batches[k].visible=n>0
+  m.visible_instance_count=n
+ used=kept
  for i in range(active,lamps.size()):lamps[i].hide()
 
 func lamp(p:Vector3,tint:Color,radius:float,energy:float)->void:
@@ -110,9 +130,15 @@ func lamp(p:Vector3,tint:Color,radius:float,energy:float)->void:
 func emit(layer:String,p:Vector3,b:Basis,custom:Color)->void:
  var list:MultiMesh=lists[layer]
  var i:int=live[layer]
- if i>=list.instance_count:return
+ if i>=list.instance_count:
+  overflow=true
+  return
+ if i==0 and list.visible_instance_count==0:
+  touched[used]=layer
+  used+=1
  list.set_instance_transform(i,Transform3D(b,p))
  list.set_instance_custom_data(i,custom)
+ if list.use_colors:list.set_instance_color(i,tint)
  live[layer]=i+1
 
 func stamp(p:Vector3,r:float,kind:int,t:float,life:float,strength:=1.)->void:
