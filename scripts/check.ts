@@ -1,10 +1,11 @@
-// npm run check: Biome, tsc (project + each game's sim config), knip and Vitest in parallel; prints only failures.
+// npm run check: native rules, Biome, tsc, knip and Vitest in parallel. Prints only failures.
 // Test files that passed before and import nothing changed since are left out (scripts/test-cache.ts); `--all` and CI
 // run every one. npm run check:quick (`--quick`): the same, without the long whole-game runs.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { cache, linked } from './check-cache.ts';
 import { planTests } from './test-cache.ts';
 
 const t0 = performance.now();
@@ -20,7 +21,7 @@ const all = process.argv.includes('--all') || ci;
 function types(project: string): Step {
   const args = ['-p', project];
   const id = project === '.' ? 'main' : `sim-${project.split('/')[1]}`;
-  if (!all) args.push('--incremental', '--tsBuildInfoFile', `node_modules/.cache/wc3dev/${id}.tsbuildinfo`);
+  if (!all) args.push('--incremental', '--tsBuildInfoFile', path.join(cache, `${id}.tsbuildinfo`));
   return { name: project === '.' ? 'tsc' : `tsc ${project}`, cmd: bin('tsc'), args };
 }
 // a sim config type-checks the game's sim without DOM libs, so the sim provably runs in a Worker
@@ -40,11 +41,16 @@ const vitest: Step = {
   args: ['run', '--reporter=dot', '--reporter=json', `--outputFile.json=${REPORT}`, '--passWithNoTests'],
 };
 if (quick) vitest.args.push('--project', '!long');
+if (linked) vitest.args.push('--configLoader=native', '--no-cache', `--fsModuleCachePath=${cache}/vitest`);
+const knip = ['--no-progress'];
+if (!all) knip.push('--cache');
+if (linked) knip.push('--cache-location', path.resolve(cache, 'knip'));
 const STEPS: Step[] = [
+  { name: 'native', cmd: 'node', args: ['scripts/native/check.ts'] },
   { name: 'biome', cmd: bin('biome'), args: ['check', '--diagnostic-level=warn', '--error-on-warnings', '.'] },
   types('.'),
   ...simSteps,
-  { name: 'knip', cmd: bin('knip'), args: all ? ['--no-progress'] : ['--no-progress', '--cache'] },
+  { name: 'knip', cmd: bin('knip'), args: knip },
   vitest,
 ];
 
@@ -54,9 +60,11 @@ function run(step: Step): Promise<Result> {
   const chunks: Buffer[] = [];
   const [cmd, args] = win ? ['cmd.exe', ['/d', '/c', step.cmd, ...step.args]] : [step.cmd, step.args];
   const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', VITEST_SKIP_LIST: SKIP_LIST };
+  // Knip loads TypeScript configs via jiti, whose cache ignores --cache-location.
+  if (linked) env.JITI_FS_CACHE = 'false';
   // Reuse compiled modules across local forks. A one-off CI run only pays the cost of filling the cache.
   if (!ci && step === vitest && Number.parseInt(process.versions.node, 10) >= 26)
-    env.NODE_COMPILE_CACHE ??= path.resolve('node_modules/.cache/wc3dev/compile');
+    env.NODE_COMPILE_CACHE ??= path.resolve(cache, 'compile');
   const p = spawn(cmd, args, { env });
   p.stdout.on('data', (c: Buffer) => chunks.push(c));
   p.stderr.on('data', (c: Buffer) => chunks.push(c));

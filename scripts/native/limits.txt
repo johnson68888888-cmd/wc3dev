@@ -1,0 +1,290 @@
+# Native exceptions by file and rule. Regenerate with node scripts/native/check.ts --update
+@bridge/src/lib.rs file=720 @bridge/src/upload.rs wGCg0z=152 wIpBy1=139 @client/battlefield.gd file=452 fn.prepare=69
+w3nF4L=123 w9hGyh=122 wIu008=121 wY8Qb7=129 @client/city/breached.gdshader purpose=1 @client/city/forms.gd wZ8RQC=147
+wosO7o=121 @client/city/forts.gd purpose=1 @client/city/motes.gdshader wKqr5j=129 @client/city/qa.gd fn.run=122
+@client/city/research.gd file=392 fn.school_panel=66 w10FQM=148 w742XG=130 wCl2yl=124 wD7Bx8=127 wJ4Hcu=146 wNw-k1=122
+wR00pB=148 wcbEjZ=126 whg83Y=145 wn3tzE=154 wnzOHe=139 woCqL0=138 wp-h6s=134 wq3DSY=124 wwmz-N=126 wzsAgE=134
+@client/city/spire.gdshader purpose=1 @client/city/spirit.gd w-xqPM=130 w0FfZG=147 w2PT3S=132 w7MlCP=138 wAOeh8=125
+wJAuPh=232 wOl6Tg=129 wRB9B3=161 wTPoCo=185 wZkBux=127 wa2dii=216 wcIUsg=149 wjSPe_=138 @client/city/surface.gdshader
+purpose=1 @client/city/surface.gdshaderinc file=327 w-1-Vf=152 wA3w-Z=126 wBDfYn=177 wFoiQb=148 wGhtWw=158 wOobBC=130
+wQQlFQ=124 wSaVb1=208 wYbB5q=139 wfli9A=129 wgednw=123 wlh8T7=123 wtO40u=133 wtYTim=135 wzFPUo=128 wzzskl=171
+@client/city/watch.gd fn.gather=82 wQj4JI=160 wTDvYp=121 wUoXAi=153 wyHI5f=122 @client/city/works.gd file=495 wEPV5A=126
+wJNvb-=141 wd4B8u=213 @client/colony/acid.gdshaderinc whSXen=132 @client/colony/air.gd copy.0qNajbxXFoDf=1
+copy.ICpt1YbPq0jJ=1 wMurBM=136 w_C0pl=121 @client/colony/colony.gdshader wImm48=141 wNiKdH=143 wQ90-D=146 wXXoRe=124
+wyNvwf=144 @client/colony/cord.gdshader wjPrM-=121 @client/colony/curtain.gdshader w2Dfuz=159
+@client/colony/drop.gdshader wSf1id=121 @client/colony/good.gdshader copy.vnwLWeWBDE9F=1 w1nmCg=130
+@client/colony/house.gd file=384 w-E1FX=128 w8JzLD=122 wkU9_Y=121 @client/colony/rift.gdshader wLgvso=124
+@client/colony/wake.gdshader wcAPTl=121 @client/console/build.gd file=407 w2pP45=125 w4EpHy=134 w4UdcS=138 w526xK=184
+w5sCaa=162 wFkgpJ=219 wHFwAR=182 wOCZKw=122 wP5HuY=126 wR9qTd=173 wUdhXx=180 wWkFMf=126 wWpu4o=124 wbL6xA=170 wf44NF=154
+whzu93=150 wiZQsf=166 wishQw=129 wnEM-b=139 wnrKHG=168 wuiJBc=180 wxRiVC=136 @client/console/cards.gd file=480
+fn.group_card=65 fn.site_card=58 w-Guxr=131 w-gwJr=199 w1C03u=127 w1rxVM=154 wBOrZ5=146 wH-S8e=168 wIf5hN=141 wPk0oL=150
+wQNt26=129 wQ_Shx=169 wTLrvD=128 wbJ0y1=126 wdBZAP=138 whZmfN=163 whlsmC=180 wlXdr_=136 wmRJZn=176 wnrhRG=186 wqEJB9=159
+wrFaLe=121 wsKU6A=215 wtM9JS=164 wwZ79p=139 wzhOlX=123 @client/console/cinema.gd fn.cinema=78 wFb22K=140 wXEaGJ=124
+wcclzZ=155 @client/console/herald.gd file=320 wD2RMX=178 wpr8Pw=172 wuIRNw=127 @client/console/radar.gd w0L9RF=121
+w2AqMU=142 wmRoGj=134 wpnxz-=135 wxGt-Y=129 @client/console/reports.gd fn.chapter_news=51 fn.report_labels=74 wTDSY5=124
+@client/console/top.gd w-GkB8=177 w-Osq9=128 w0e66L=143 w4egBr=134 wAjMga=164 wG1Yj9=122 wKq7jz=145 wL5Opp=121
+wPIsMK=133 wava46=131 wdXyl5=130 wkst9f=158 wmS0F1=122 wu_9-a=189 wyNdIS=136 @client/console/wards.gd wSfiPb=134
+@client/deeds/blaze.gdshader wTU6Uv=124 wm8Hp1=123 wxT8G6=121 @client/deeds/blood.gd wA96Fq=127
+@client/deeds/brine.gdshaderinc wO7IDU=123 wTAJDp=158 @client/deeds/canvas.gd wkpELd=125 @client/deeds/card.gdshader
+wa53K1=123 @client/deeds/carving.gdshader wa53K1=123 @client/deeds/corona.gdshader wa53K1=123 @client/deeds/court.gd
+w-9UAc=123 wGQq8G=126 wl6Lpu=123 @client/deeds/crescent.gdshader wtBrww=123 @client/deeds/cutair.gdshaderinc wDUCct=121
+wFCZoO=125 @client/deeds/doomeye.gdshader wa53K1=123 @client/deeds/dread/dread.gd w23_kd=331 wUKaZq=234
+@client/deeds/dread/flakes.gdshader wKecsJ=142 wr2U6H=232 wvTttD=244 @client/deeds/dread/floor.gdshader
+copy.MC8VrGRIFUyG=1 copy.PMz153fiGMvq=1 copy.TjF0HN5PY3P8=1 copy.alWvPr-FP1Ct=1 copy.o7dKcpxRCrVL=1 wHrgdD=137
+wL-Jze=122 wP5GnD=127 wofKVk=123 wpd3M0=165 @client/deeds/dread/mist.gdshader wXeHJV=306 wm8Hp1=123
+@client/deeds/dread/motes.gdshader wHvzVl=280 @client/deeds/dread/tone.gdshaderinc w9xbPv=278 wFEOtZ=262 wLyQ43=128
+w_tqq5=256 @client/deeds/dread/tongues.gdshader wZEkmN=125 wa-Khm=247 wm8Hp1=123 @client/deeds/father/bell.gdshader
+wdiwcM=121 @client/deeds/father/dial.gdshader wnr13R=123 @client/deeds/father/shapes.gd fn.bell=115 wM48Uw=166
+wRCP4e=144 wm15Ut=130 wo39Yk=127 @client/deeds/father/still.gdshader w6KnR0=121 wCOa32=123 wHkXVW=134
+@client/deeds/figure.gdshader copy.2MD62ozV1Rir=1 copy.9pvz-WBoFqIV=1 copy.N99Fa7ylUu63=1 copy.S8gYJbtHRNZH=1
+copy.W7qMItHCzxJF=1 copy.xGytA65reZ_v=1 copy.yf1syXE7i8pW=1 @client/deeds/force.gdshader wa53K1=123
+@client/deeds/forge.gd file=514 fn.build=77 w5n7Lh=125 wLo6lK=139 wTJOHZ=121 wWiF_L=167 wo0bQl=133
+@client/deeds/forged.gdshader w6sqjM=150 @client/deeds/fulgur.gdshader w3o4rh=145 @client/deeds/gaze.gdshaderinc
+whgIEl=387 @client/deeds/ghost.gdshader wNq-UO=133 @client/deeds/ground.gdshader wa53K1=123 wbfbmu=122 wdOkrM=122
+we__ht=148 @client/deeds/heaven.gdshader wa53K1=123 wozut8=128 @client/deeds/horde.gd copy.0qNajbxXFoDf=1
+copy.ICpt1YbPq0jJ=1 wY3MwH=121 wsMpiu=160 @client/deeds/horde_card.gdshader wa53K1=123
+@client/deeds/horde_sheet.gdshader wa53K1=123 @client/deeds/horde_soil.gdshader wa53K1=123
+@client/deeds/horde_stamp.gdshader w8-huo=145 wa53K1=123 wf8iid=122 wyG8-K=132 @client/deeds/hush.gdshader w9Vec_=121
+wHkXVW=134 @client/deeds/ice.gdshader w1YZ-x=131 wEcPk4=121 @client/deeds/lion.gdshader copy.2MD62ozV1Rir=1
+copy.9pvz-WBoFqIV=1 copy.N99Fa7ylUu63=1 copy.S8gYJbtHRNZH=1 copy.W7qMItHCzxJF=1 copy.xGytA65reZ_v=1 copy.yf1syXE7i8pW=1
+@client/deeds/lords_floor.gdshader wa53K1=123 wbcfOU=126 @client/deeds/lords_lens.gdshader wHkXVW=134
+@client/deeds/lords_shell.gdshader wB_3yD=142 @client/deeds/lords_sky.gdshader wa53K1=123
+@client/deeds/lords_veil.gdshader wLcJv7=134 wkpMeu=121 @client/deeds/maw.gdshader wkjOUw=121 wm1vgr=153
+@client/deeds/night.gd wUt0Lj=124 wkO8iZ=123 wkfPEj=124 @client/deeds/nightcut.gdshader w7BaTP=121 wWpkUV=124 wa53K1=123
+@client/deeds/omen.gdshader wandlt=121 wdcWAR=135 @client/deeds/patch.gdshader wCQh2x=121 wa53K1=123 wkwfey=156
+wlTBev=129 @client/deeds/phantom.gdshader copy.W7qMItHCzxJF=1 copy.xGytA65reZ_v=1 @client/deeds/poses.gdshaderinc
+copy.W7qMItHCzxJF=1 @client/deeds/ribbon.gdshader w2E3WQ=194 wa53K1=123 @client/deeds/scorch.gdshader wa53K1=123
+@client/deeds/shade.gdshader wJtzvT=126 wa53K1=123 wl9Zpa=132 @client/deeds/sheath.gdshader wz4DVL=123
+@client/deeds/shell.gdshader whyiKM=121 wjGtMh=128 @client/deeds/sod.gd wUZr6h=122 @client/deeds/sod.gdshader
+copy.5Eu-HDNUkuD1=1 copy.5Lfl4zXOaR3c=1 copy.6msjDCvl1sIY=1 copy.HaIpW4kffrOa=1 copy.OgXZ_vC8YY5O=1 copy.UG8QCChaAO-W=1
+copy.bjQJNmsD-Z73=1 copy.hucCc6MI3scX=1 copy.idC5hxOeVstx=1 copy.m1B-oqzI82UF=1 copy.phf23xeZ1iKc=1 copy.qy7g3wFgF5bk=1
+copy.txKRy9poVE2n=1 copy.v1_Q3ogv8y8c=1 wUTuXL=128 wgi49Z=141 @client/deeds/soul.gdshader wW-4gQ=124
+@client/deeds/spell.gdshader wa53K1=123 wuZePj=121 @client/deeds/strand.gdshader wS1BEQ=123 wa53K1=123
+@client/deeds/stream.gdshader wTp-v5=123 @client/deeds/thread.gdshader wa53K1=123 @client/deeds/torn.gd wL6ZuG=148
+wOlxgy=153 wZ89W9=121 @client/deeds/wall.gdshaderinc w-HwkE=123 w-rTvP=126 @client/deeds/ware.gdshader wNaYnt=121
+@client/deeds/water.gd waCMbX=126 @client/fire/bed.gdshader wH-sqb=140 wOqZuR=122 @client/fire/cluster.gdshader
+wm8Hp1=123 @client/fire/fire.gdshaderinc wHxK2n=121 wZZkIH=122 @client/fire/hearth.gd w0iRcg=167 wpc9Yj=179
+@client/fire/rising.gdshader wm8Hp1=123 wtWtOT=130 @client/fire/tongue.gdshaderinc wDfBdW=142
+@client/fire/tongues.gdshader wm8Hp1=123 @client/frontier/actions.gd fn.action=95 @client/frontier/basin.gdshader
+wZdpzc=122 weeU8X=182 @client/frontier/cascade.gd w-E1FX=128 wgDWDg=134 @client/frontier/cascade.gdshader wHS0z6=123
+@client/frontier/dressing.gdshader copy.vnwLWeWBDE9F=1 wfQIUb=121 @client/frontier/hire_qa.gd fn.parade=63 w3K-H0=148
+wARccw=171 @client/frontier/hiring.gdshader purpose=1 @client/frontier/qa.gd wf2bKZ=125 @client/frontier/tether.gdshader
+purpose=1 @client/frontier/vortex.gdshader purpose=1 @client/gear/actions.gd wEdq8G=121 @client/gear/bag.gd w44NQe=160
+wAW4zu=168 wBcS-q=123 wDjvX7=140 wFosMD=121 wOQUQU=124 wU97w3=126 wZKMaM=151 @client/gear/beam.gdshader purpose=1
+@client/gear/chest.gdshader purpose=1 @client/gear/loot.gd w1Cf8j=122 wTQrMe=158 wVlhXc=169 wiQYzZ=122 wsTc_B=164
+@client/gear/market.gd wM9r9Q=149 wjDKVF=127 @client/gear/qa.gd fn.run=56 @client/gear/smith.gd file=504
+fn.promote_tray=73 w4yWCy=122 w5jzoZ=157 w6dMNp=137 wObpf8=152 wUWfiG=136 wVlhJ2=200 wWIXDp=159 wfGhQ6=128 wfpePC=126
+wg3sfZ=151 wkouoq=177 woHTjX=185 woW8Ok=131 wqPH0o=137 wswSfE=144 wuulCh=160 @client/gear/words.gd fn.gear_tip=70
+w2xPfo=121 wLeNCO=129 wY0C9_=140 wkPsiq=183 wpZOYX=150 wtrpw5=130 wv6g7j=134 wvlMuF=135 @client/hero/audio.gd wj3N6v=136
+wkjusA=123 @client/hero/aura/aura.gd fn.present=87 wNFthh=246 wOqAzW=124 wUACaO=125 wbT1sS=122 wiXAMi=141
+@client/hero/aura/floor.gdshader copy.MC8VrGRIFUyG=1 copy.PMz153fiGMvq=1 copy.TjF0HN5PY3P8=1 copy.alWvPr-FP1Ct=1
+copy.o7dKcpxRCrVL=1 w0shQm=128 wCF3VN=156 wPgazt=126 wbXbP6=121 wgpWVo=134 @client/hero/aura/motes.gdshader w5Xzgt=155
+@client/hero/aura/tongues.gdshader wCK8Fc=123 wZEkmN=125 wm8Hp1=123 @client/hero/blade/blade.gd file=324 wG6iG3=123
+wNM4JG=155 wP9N10=121 wTUGh7=121 wY94g8=139 wZqgfo=140 wfMw2F=137 wiKRVD=156 wqMCZX=137 wrQ6m-=131 wsUMXG=137
+@client/hero/blade/gust.gdshader wduIVe=131 @client/hero/blade/rend.gdshader wm_-Dr=121 wuCGLe=121
+@client/hero/blade/spin.gd w7MEv4=135 w7sZGS=121 @client/hero/card.gd file=354 fn.hero_info=61 wJ-2Rk=132 wNFXBq=124
+wbU9sq=147 wfEGUF=127 wjEFDY=147 wn30vb=123 wnhzWA=144 wwRkzo=141 @client/hero/effects.gd fn.present=75 wC_WhL=129
+@client/hero/form/flame.gdshader wm8Hp1=123 wnoNVx=123 @client/hero/form/form.gd file=358 w0iIRL=130 w3vXsM=153
+wQncln=154 wTDQPq=123 wTF72D=142 wU5QhR=145 wU_Iul=132 wXYXhj=123 wZ4Zz3=158 wbefdp=183 wkEt5X=123 wq8XF1=306 wucsJP=148
+wvGGHz=140 @client/hero/form/frost.gdshader wNY7jg=123 @client/hero/form/ghost.gdshader w0FT4o=144 wDTfhM=122
+@client/hero/form/ghost.gdshaderinc copy.W7qMItHCzxJF=1 copy.xGytA65reZ_v=1 @client/hero/form/heat.gdshader wHOn-H=145
+@client/hero/form/wing.gdshader wa913_=157 wh0h0f=122 @client/hero/frost/frost.gd w9KdjL=143 wrEu_D=127
+@client/hero/frost/gate.gd w9qy8q=135 wkXDUi=328 wlLikt=154 @client/hero/frost/ice.gd w4YDXj=130 wGsWo-=138
+@client/hero/frost/rime.gdshader w3eGn7=127 @client/hero/frost/rune.gdshader wcnOOE=122 @client/hero/iron/ground.gd
+w87SYj=125 wBQkzC=136 wL6ZuG=148 wLCdlE=142 wSwL0j=134 wUF3Pz=124 weUt9u=121 wrAh53=126 @client/hero/iron/iron.gd
+fn.wall=56 w-rIqm=161 wCvfeE=124 wEf4P9=131 wQl5ry=124 wgYDe-=122 wj5he6=121 wogdaL=135
+@client/hero/iron/phalanx.gdshader w7-O4T=126 @client/hero/iron/pit.gdshader wcoZQ-=137
+@client/hero/iron/turned.gdshader copy.5Eu-HDNUkuD1=1 copy.5Lfl4zXOaR3c=1 copy.6msjDCvl1sIY=1 copy.HaIpW4kffrOa=1
+copy.OgXZ_vC8YY5O=1 copy.UG8QCChaAO-W=1 copy.bjQJNmsD-Z73=1 copy.hucCc6MI3scX=1 copy.idC5hxOeVstx=1 copy.m1B-oqzI82UF=1
+copy.phf23xeZ1iKc=1 copy.qy7g3wFgF5bk=1 copy.txKRy9poVE2n=1 copy.v1_Q3ogv8y8c=1 @client/hero/pool.gd wtgSh8=127
+@client/hero/rites.gd wMmH3f=129 @client/hero/spells.gd w0HQcX=126 w2Bl0x=415 w7BSFI=144 wHfA7Z=127 wJc_vZ=254
+wPhQ-X=289 wSL8zc=156 wUX7H2=128 wciniW=134 wkvlXT=135 wnRijk=132 wwYL9d=122 @client/hero/vow/streams.gdshader
+wGArwu=128 wwlAJ4=121 @client/hero/vow/vow.gd w9caUS=139 wNWflf=134 @client/hero/watcher/barbs.gdshader wdAS8G=121
+@client/hero/watcher/dawn.gd w4GNHA=125 wS23MC=188 wqYbWj=123 @client/hero/watcher/daybreak.gdshader wU5XXu=125
+@client/hero/watcher/enter.gdshaderinc purpose=1 @client/hero/watcher/furrow.gdshader whbHN6=141
+@client/hero/watcher/gleam.gdshader w7ZFdc=207 @client/hero/watcher/kit.gd w0vMia=182 wIunTj=204 wV_POp=122 wp_KY4=124
+@client/hero/watcher/morning.gdshader w1ZT2J=124 wCOA-t=123 @client/hero/watcher/motes.gdshader wCOVkq=124 wWgcIJ=123
+@client/hero/watcher/rain.gd w2XcUK=127 w7DNFu=131 wEv89m=126 wM1cYO=170 wYj6Ew=151 wn4Jkw=124
+@client/hero/watcher/shot.gd w75pAT=145 w99_om=139 wdSL0W=148 weBdHT=121 wvwN1U=148 @client/hero/watcher/tail.gdshader
+wM0evj=121 wh4ont=122 @client/hud.gd fn._draw=54 w76dUc=142 wT2EIP=204 wqTLXI=160 @client/input.gd file=306 fn.key=98
+fn.process=64 purpose=1 wgHYaI=140 wl2s0F=147 @client/lab/clicks.gd wC3DGD=132 wUdKgv=255 @client/lab/crawl.gd
+w5r2l1=149 wgHloD=123 @client/lab/duels_qa.gd wQeWVp=179 @client/lab/exhibits.gd wAOq1R=122 wEzuxb=122 wYTpHn=164
+@client/lab/gauge.gd wUJb1v=246 @client/lab/lab.gd fn.act=80 fn.handle=67 wHuKHA=132 @client/lab/panels.gd w4eRyU=127
+w7HTRp=125 w9ePHd=164 wAt9QF=131 wCPBMS=158 wG61D8=310 wSDqvt=123 wgnXCk=130 wrrktB=149 @client/lab/qa.gd fn.run=99
+wBZ9WG=122 wRGRjh=143 wXuh1X=243 wdHS9p=158 wg-11C=139 @client/lab/skill_siege.gd weJM6D=145 @client/lab/steady.gd
+wRGXNs=146 @client/lab/warm.gd w7d6PU=134 wYJ3HH=135 @client/loads.gdshaderinc w9Vt1o=140 wHgnTm=125 wuJ1_5=160
+wvcOs3=168 wwWn2Q=122 @client/main.gd file=475 fn._ready=79 fn.open_game=90 fn.refresh=66 w96TIj=296 wO6u8w=136
+wWCwLY=135 wXLtH5=134 wi13vA=123 wo7j-M=133 wwr0vS=124 @client/marks.gdshader wsHD6J=126 @client/profile.gd fn.run=84
+w1Bs_p=124 wLc1Vt=122 wLwDdb=143 wPrx-C=163 whU9ej=123 @client/qa.gd file=303 fn.heroes=56 fn.run=108 fn.trials=70
+wIqpQk=162 @client/qa/blows.gd fn.run=57 wftViY=126 @client/qa/brief.gd wUtGe4=131 @client/qa/campaign.gd wvi4iZ=123
+@client/qa/chapter.gd fn.endless_trial=57 wCYHiR=126 wrrawH=121 @client/qa/cinema.gd fn.movie=108 @client/qa/colony.gd
+fn.run=59 wW_AOn=134 @client/qa/deputy.gd fn.run=83 @client/qa/duel.gd wm-HUy=139 @client/qa/fire.gd fn.tour=75
+wMcPLR=121 @client/qa/knight.gd w-JnIp=202 wPrkly=126 wjHZaK=170 @client/qa/lobby.gd wopHOG=188 @client/qa/look.gd
+file=791 fn.breach=62 fn.court=101 fn.hired=64 fn.ninth=52 fn.onslaught=70 fn.town=77 wGz2r0=132 wI1Dxs=150 wM5EZF=123
+wgsg0s=151 wm2jQU=128 wpje5k=137 ws5sgG=131 wtCfjy=123 wtDU6_=132 wti1Wc=130 wyXZRK=428 @client/qa/strip.gd w-cHNM=126
+wdWv2h=124 @client/qa/ui.gd file=1041 fn.console=144 fn.field=165 fn.hero_tour=105 fn.menus=172 fn.play_pages=118
+fn.run=112 w2XpDG=141 wAIVOo=123 wDRzVJ=138 wKH1O4=171 wVwVMi=142 wg5uR6=142 wl-xKw=182 wo33nx=138 @client/qa/vault.gd
+fn.playbook=90 w8KzUW=128 wS_NjM=144 wf0c7U=140 wgfR2o=122 wsqh7j=130 @client/session.gd wDIfde=130 wU6OZX=143
+wbEhQD=167 @client/skills/debris.gd w7BWpF=124 @client/skills/fissure.gdshader purpose=1 @client/skills/shaft.gdshader
+wm2RF2=122 @client/skin.gd file=372 fn.tooltip=54 wFrMnS=126 wToOKa=123 w_NwUU=131 wa0kfT=123 we1Xgv=134 wiIMrf=134
+wuwrIH=137 wwc_c_=134 @client/stream.gd wF0s3H=145 @client/tactics/deputy.gd fn.deputy_controls=54 w-spy_=129 wEP_V_=126
+@client/tactics/hover.gd w43YRC=286 wHr2CR=135 @client/tactics/qa.gd fn.commands=106 @client/ui/codex.gd file=342
+w3cT_K=156 w6Y9XF=162 w8-vbe=148 wFkuDF=265 wJsStJ=127 wKw4Pj=121 wQS8k-=154 wZ_i5h=134 w_hIz4=138 wbr3z6=128 wcRoqW=123
+wedmUP=122 wptvwa=128 wru6A4=127 wy0KOT=132 @client/ui/kit.gd file=336 w0EJ3q=211 w2iISK=123 wDy0eu=188 wM8AgS=140
+wWXHRH=143,143 wWcw6c=132 wuSLm-=162 @client/ui/pause.gd w7QjZS=169 wKiONr=178 wQKoa0=139 wtNI38=151 wuf2wY=126
+wzLYRK=149 @client/ui/prefs.gd w0j4mM=132 w3NzxG=137 w8imM-=128 wB8273=122 wFec7B=145 wJ7oNL=127 wJDeCP=143 wKJzaX=124
+wKmpvi=143 wOwJ80=123 wPypUV=150 wVUDbo=152 wVZvXU=136 wWC7il=127 wYL2pb=134 w_Ehb8=144 w_mwhN=138 wgFqTB=142 wi3MrQ=131
+wmcXs3=135 wn5NaK=133 wttH8u=123 @client/ui/recordings.gd wTHvKa=127 wiQese=130 @client/ui/settings.gd file=531
+w02_bA=156 w88rYI=124 wIixGM=212 wSjSLx=147 waG11N=141 waYRSl=179 wbK77q=122 wd3JqG=145 wgJ39R=127 wn5yqx=121 wpprcs=124
+wq8Tpq=200 ws603h=125 wsui2X=192 wwv30a=130 wyFD61=138 wyJ-1R=147 @client/ui/tips.gd fn.rich_tip=80 wpHATW=126
+@client/ui/vault.gd fn.legacy_result=60 fn.treasury=69 wXiDyi=124 wkM-es=136 @client/war/board.gd wArDek=139
+@client/war/effects.gd wBhD-v=131 whsiIQ=192 ws3_Z8=122 wvvGOp=133 @client/war/qa.gd fn.visual_review=52 wYEfu4=135
+wv0s4A=163 @client/war/titan.gdshader copy.2MD62ozV1Rir=1 copy.S8gYJbtHRNZH=1 copy.xGytA65reZ_v=1 w1Ws15=128 w6sqjM=150
+w84HCi=127 wAO3iU=121 wQ-zyO=131 w_Waf1=126 wbkt4t=126 @client/wild/basalt.gdshaderinc wG6E8V=122 wLUqdX=134
+@client/wild/brutes.gd wVVdZc=123 wcgERy=123 wgyGwq=122 wsIw1f=136 @client/wild/caldera.gd fn.erupt=93 fn.rift=55
+w5DgXo=181 wMQVpW=160 wNR1-8=139 wW8HWm=124 wZQYrw=122 wbbNKE=135 wgXYMQ=124 wr_nui=129 @client/wild/drift.gdshader
+wCOA-t=123 wJliCw=121 wMCCxf=122 wMuUqt=125 wfKlVX=162 wizBY6=133 @client/wild/gorse.gdshaderinc wPnghd=122
+@client/wild/kit.gd w3agbH=127 w9KS_s=123 wELeNo=162 wLk-fQ=137 wgdiZq=146 wlrApo=142 wqnJgH=127 wrsTRw=147 wvwzEn=137
+wxAbPI=121 @client/wild/qa.gd fn.spell=92 wAS0m0=150 @client/wild/ramp.gdshaderinc wilMSz=124 @client/wild/rent.gdshader
+wLDpzm=204 wLb8D7=193 @client/wild/scorch.gdshader wPenHv=124 wc7qrO=123 wwD1Il=126 @client/wild/stag.gd w0TlvH=149
+w6gBxy=155 w8Oali=146 w9jgfJ=122 wEPm62=129 wEuRzx=123 wIhx-n=196 wKiqqT=138 wN3HUs=127 wjewVV=175 wksQqo=162 woAgZa=170
+wrBq48=129 wtF8BC=169 @client/wild/surge.gdshader wjVAyk=123 wyEkHi=132 @client/wild/thirst.gdshader wH0Sid=121
+@client/wild/vent.gdshader wMHu9y=126 wm8Hp1=123 wwyLQO=121 @client/world/briefing.gd fn.loading_page=52 fn.scorecard=53
+w09UCo=121 w2WsM2=142 wEzX-U=166 wFLz-z=132 wG9qPG=132 wNzD0p=121 wdtBao=136 wh37Uy=136 wjjy1k=122 wz_0tb=155
+@client/world/chooser.gd file=455 fn.map_act=62 w-MeG7=126 wLFMjE=132 w_wSD4=187 wdREpr=128 wkNV_T=193 wlb761=198
+woKENN=125 @client/world/floats.gd w2GjsP=122 w6xPdC=137 wCwd4U=142 wj--Yo=125 wkHIB6=142 wmKxtX=122
+@client/world/ground.gdshaderinc purpose=1 @client/world/impacts.gd wMM87m=164 wQCS9T=149 wRXPv0=121 wiZfE7=133
+wno7_o=139 ws9wTT=160 wy1kE9=123 @client/world/layers.gdshaderinc wwKqLJ=121 @client/world/lobby.gd w5x9w7=182
+wDCUM0=144 wNAFcB=125 wk9NX-=123 wx7EhK=126 @client/world/options.gd wIguJX=175 wgvMDr=125 wkPGdm=121 wqLVl4=143
+wvKk3n=176 @client/world/order.gdshader wj8Ilz=131 @client/world/participants.gd w_qyTH=122 wnOiWz=128
+@client/world/qa.gd fn.inspect_map=67 w-Vkq9=162 @client/world/signs.gd wEyaA5=138 wKyerS=122
+@client/world/soil.gdshader wYf9Lq=135 wemmW3=126 @client/world/soundscape.gd file=340 w2fIcm=123 wBT58g=124 wFAmv7=121
+@client/world/spatter.gdshader wEzgIH=132 wUELk7=141 @client/world/stain.gdshader wnTTsp=124 @client/world/surface.gd
+file=539 fn.segment=67 wCUxLb=126 wOYsDg=197 wWnyHV=122 wi5NYQ=190 @client/world/understory.gd wIAE3Q=121 wZ92IU=149
+@examples/speed.rs wh6YSV=121 @src/bin/bastion-replay.rs fn.run=58 wGaU3l=144 @src/city.rs fn.Sim.production=70
+@src/city/damage.rs fn.Sim.repairs=51 @src/city/repairs.rs purpose=1 @src/climate/mod.rs
+fn.crate::view::View.fire_marks=53 @src/climate/tests.rs purpose=1 @src/combat.rs file=327 fn.Sim.blow=67 fn.Sim.fire=84
+fn.Sim.impact=53 fn.Sim.weapons=67 @src/data/build.rs fn.Tables.actors=59 fn.Tables.compile=60 purpose=1 wHvHeX=258
+@src/data/games.rs purpose=1 @src/data/references.rs fn.Tables.references=100 @src/data/roles.rs fn.Tables.roles=63
+@src/data/source.rs fn.load=55 @src/data/tests.rs purpose=1 @src/data/validate.rs fn.spec=105 purpose=1 w0eH_x=208
+w2uEQB=134 wV__i_=232 wbRCn2=168 wfdm3M=193 wohaP3=141 @src/deeds/arcane/acts.rs args.Sim.lane=1 file=310
+fn.Sim.beat_of=193 @src/deeds/arcane/book.rs file=310 @src/deeds/arcane/lord.rs args.Sim.on_page=1 args.Sim.reign=1
+file=485 fn.Sim.fulfil=65 fn.Sim.reign=166 @src/deeds/arcane/mod.rs file=531 fn.Sim.choose_verse=55 fn.Sim.conduct=53
+fn.State.court=78 @src/deeds/arcane/realm.rs args.Sim.erupt=1 args.Sim.falls_due=1 args.Sim.sign=1 file=573
+@src/deeds/arcane/spire_tests.rs purpose=1 @src/deeds/arcane/spires.rs file=536 @src/deeds/arcane/tests.rs purpose=1
+@src/deeds/arcane/weaver.rs args.Sim.conjure=1 @src/deeds/doom/book.rs wCeyvb=122 wHYzLq=159 @src/deeds/doom/crimson.rs
+file=458 @src/deeds/doom/eclipse.rs args.Sim.ahead=1 @src/deeds/doom/mod.rs file=721 wOxsYn=121 wSYXzk=121
+@src/deeds/doom/prey.rs args.Sim.fanned=1 wD4sle=123 @src/deeds/doom/retinue.rs file=500 @src/deeds/doom/tests.rs
+file=349 purpose=1 @src/deeds/horde/blows.rs args.Sim.batter=1 file=365 fn.Sim.come_down=92 @src/deeds/horde/book.rs
+file=360 @src/deeds/horde/crowd.rs file=307 @src/deeds/horde/crowd_tests.rs purpose=1 @src/deeds/horde/father_tests.rs
+purpose=1 @src/deeds/horde/helper_tests.rs purpose=1 @src/deeds/horde/king_tests.rs purpose=1
+@src/deeds/horde/lords_tests.rs purpose=1 @src/deeds/horde/mod.rs file=564 fn.Sim.swing_on=54 @src/deeds/horde/tests.rs
+purpose=1 @src/deeds/mod.rs file=543 fn.Sim.perform=53 wgNNfn=122 @src/deeds/show/arcane/codex.rs file=374
+@src/deeds/show/arcane/debris.rs args.rends=1 args.rubble=1 @src/deeds/show/arcane/dusk.rs file=358 fn.feed=57
+@src/deeds/show/arcane/hits.rs fn.fly=68 @src/deeds/show/arcane/kit.rs args.iceburst=1 args.leafstorm=1 args.starburst=1
+@src/deeds/show/arcane/lion.rs file=389 @src/deeds/show/arcane/mod.rs fn.draw=138 @src/deeds/show/arcane/night.rs
+file=304 @src/deeds/show/arcane/pyre.rs args.firewall_at=1 @src/deeds/show/arcane/worn.rs args.tail=1 file=583
+@src/deeds/show/doom/birth.rs file=584 fn.blade=75 fn.citadel=69 fn.flood=60 fn.furnace=58 wlxOw6=121
+@src/deeds/show/doom/blood.rs args.Storm.chips=1 args.Storm.claw=1 args.Storm.crown=1 args.Storm.flit=1
+args.Storm.haze=1 args.Storm.slit=1 args.Storm.spray=1 file=328 @src/deeds/show/doom/crimson.rs file=568 fn.encore=61
+@src/deeds/show/doom/eclipse.rs wg7ZkS=121 @src/deeds/show/doom/engine.rs args.Storm.steam=1 file=518
+@src/deeds/show/doom/god.rs file=463 @src/deeds/show/doom/kit.rs args.Storm.crust_lit=1 args.Storm.dust_wall=1
+args.Storm.gush=1 args.Storm.hurl=1 args.Storm.plates=1 @src/deeds/show/doom/matriarch.rs file=316
+@src/deeds/show/doom/mod.rs file=427 fn.draw=116 @src/deeds/show/doom/night.rs args.Storm.glass=1 args.Storm.slash=1
+args.Storm.vault=1 file=594 fn.breathe=68 wipQAa=122 wupx22=121 @src/deeds/show/doom/ossuary.rs args.Storm.cinders=1
+file=458 @src/deeds/show/dread.rs wqHz3h=122 @src/deeds/show/field.rs args.Field.ring=1 @src/deeds/show/forge/aura.rs
+args.trail=1 @src/deeds/show/forge/aura/ascended.rs file=314 fn.verdict=57 @src/deeds/show/forge/aura/emperor.rs
+args.hoop=1 wBZ5H4=122 @src/deeds/show/forge/aura/engines.rs file=339 fn.drake=56 @src/deeds/show/forge/aura/idle.rs
+args.creep=1 args.motes=1 fn.draw=77 wzDacE=121 @src/deeds/show/forge/cut.rs fn.split=59 @src/deeds/show/forge/drake.rs
+args.shoot=1 @src/deeds/show/forge/emperor.rs args.spire=1 @src/deeds/show/forge/fallen.rs fn.night=55
+@src/deeds/show/forge/gravity.rs wygOPp=121 @src/deeds/show/forge/mod.rs fn.draw=76 fn.life=54
+@src/deeds/show/forge/titan.rs args.tooth=1 @src/deeds/show/forge/yard/gear.rs fn.pose=117
+@src/deeds/show/forge/yard/shots.rs fn.fly=59 @src/deeds/show/forge/yard/works.rs args.plume=1 fn.draw=53
+@src/deeds/show/grand.rs args.Storm.lion=1 args.Storm.piece_of=1 @src/deeds/show/home/camp.rs args.source=1
+@src/deeds/show/home/forts.rs args.Spot<'_>.along=1 file=323 @src/deeds/show/home/goods.rs wXvrD-=121
+@src/deeds/show/home/mod.rs args.Air.face=1 args.Air.stand=1 @src/deeds/show/home/trades.rs wpo-Qq=121
+@src/deeds/show/home/wild.rs args.motes=1 file=313 @src/deeds/show/horde/aura.rs args.Aura<'_>.flame=1
+args.Aura<'_>.lick=1 args.Aura<'_>.rise=1 file=358 wVg-8L=121 @src/deeds/show/horde/blows.rs file=406 fn.claws=53
+fn.land=53 @src/deeds/show/horde/body.rs args.Body<'_>.blow=1 args.Body<'_>.edge_of=1 args.Body<'_>.gash=1
+args.Body<'_>.landed=1 args.Body<'_>.rents=1 file=378 @src/deeds/show/horde/elites.rs file=344
+@src/deeds/show/horde/ground.rs args.Kit.heave=1 args.Kit.hurl=1 args.Kit.lump=1 args.Kit.plate=1 args.Kit.skirt=1
+@src/deeds/show/horde/jailer.rs args.line=1 file=443 @src/deeds/show/horde/king.rs args.plate=1 args.slab=1 file=637
+fn.idle=72 fn.nova=54 wTIwm4=121 @src/deeds/show/horde/kit.rs args.Kit.curve=1 args.Kit.mark=1 args.Kit.plume=1
+args.Kit.put=1 args.Kit.spill=1 args.Kit.split=1 args.Kit.spray=1 args.Kit.streak=1 args.Kit.tongue=1 args.Kit.toss=1
+file=657 @src/deeds/show/horde/laments.rs args.Kit.crown=1 args.Kit.rib=1 file=479 fn.corridor=64 fn.harvest=53
+wt9gGc=122 @src/deeds/show/horde/lords.rs file=481 @src/deeds/show/horde/mod.rs file=332 fn.draw=63 fn.one=56
+@src/deeds/show/horde/passing.rs fn.crumble=57 wI9j8c=121 @src/deeds/show/horde/regalia.rs fn.Aura<'_>.crown=57
+fn.Aura<'_>.dragon=60 w7Mqlh=121 @src/deeds/show/horde/rewinding.rs wOhZZg=121 @src/deeds/show/horde/vision.rs
+wLrcmd=121 @src/deeds/show/horde/weaver.rs args.Cage<'_,'_>.sever=1 file=577 fn.throw=65 @src/deeds/show/horde/wyrm.rs
+file=538 @src/deeds/show/ink.rs args.Ink.burst=1 args.Ink.fume=1 args.Ink.gout=1 args.Ink.ring=1 args.Ink.scatter=1
+args.Ink.zone=1 file=429 w2YpaV=122 @src/deeds/show/loom.rs args.Loom.card=1 args.Storm.flame=1 args.Storm.ice=1
+w7drBK=121 @src/deeds/show/mod.rs wQQ84y=121 @src/deeds/show/queen.rs file=308 fn.eddy=57 fn.slam=56 fn.whirl=56
+@src/deeds/show/rest.rs args.Spot<'_>.climb=1 wO189z=122 wsywYZ=123 @src/deeds/show/shots.rs fn.lance=51 fn.mending=53
+@src/deeds/show/sod.rs args.lift=1 w7KrfF=121 @src/deeds/show/storm.rs args.Storm.arc=1 args.Storm.crust=1
+args.Storm.crust_cold=1 args.Storm.gobs=1 args.Storm.jet=1 args.Storm.mirror=1 args.Storm.plate=1 args.Storm.put=1
+args.Storm.rubble=1 args.Storm.scorch=1 args.Storm.stroke=1 args.Storm.throw_rock=1 file=638 @src/deeds/show/whale.rs
+w1E-EI=122 @src/deeds/sky/acts.rs args.Sim.ascended=1 args.Sim.beat=1 args.Sim.current=1 args.Sim.drake=1
+args.Sim.emperor=1 file=534 fn.Sim.beat=98 fn.Sim.emperor=58 @src/deeds/sky/blows.rs args.Sim.rake=1 args.Sim.sector=1
+fn.Sim.come_due=52 @src/deeds/sky/guns.rs file=433 @src/deeds/sky/mod.rs args.Sim.omen=1 file=577 fn.Sim.act=52
+fn.Sim.run=65 w4f-o0=121 @src/deeds/sky/tests.rs purpose=1 @src/deeds/sky/yard.rs file=420 fn.Sim.shelter_yard=59
+wF_cfq=127 wKHZHw=161 @src/deeds/sky/yard_tests.rs purpose=1 @src/deeds/tests.rs purpose=1 @src/deeds/tide.rs file=556
+fn.depths=51 fn.fly=53 w9RX3K=123 @src/dispatch/night.rs fn.Sim.night_spawn=51 @src/dispatch/routes.rs wD1GfX=214
+wFti_G=159 wzLQn6=133 @src/dispatch/tests.rs purpose=1 @src/effects.rs file=350 fn.Stage.process=105 wVJA9T=122
+@src/frontier/camps.rs fn.Sim.party=59 fn.Sim.patrol=55 @src/frontier/contracts.rs w1FwIx=226 wMF8pM=122 @src/game.rs
+fn.Sim.step=76 @src/gear/cache.rs fn.Modifiers.rank=57 @src/gear/defs.rs file=314 @src/gear/display.rs wGMfBi=172
+wW2LIT=125 whnUeG=124 @src/gear/forge.rs fn.Kit.forge=67 @src/gear/gearstats.rs fn.Stores.verify=59 @src/gear/pack.rs
+fn.Sim.gear=75 @src/gear/smith.rs purpose=1 @src/gear/tests.rs purpose=1 @src/hero/area.rs fn.Sim.sweep=63
+@src/hero/growth.rs fn.Sim.reward_kills=55 @src/hero/mod.rs wEGYot=156 wFPErZ=131 wQn1F2=127 wjpYqy=223 wk9DqZ=154
+@src/hero/powers.rs fn.Sim.release=115 fn.Sim.sweep_cast=54 @src/hero/pulse.rs fn.Sim.auras=58 @src/hero/relic.rs
+fn.Sim.relic_kills=61 @src/hero/stats.rs file=350 fn.Sim.stats=91 @src/kinds/fixed.rs purpose=1 wB3VEQ=192 wTznSL=148
+@src/kinds/mod.rs file=358 @src/lab.rs file=682 fn.Sim.exhibit=127 fn.Sim.muster=79 fn.Sim.rehearse=205
+fn.Sim.stand_off=68 wt0bYX=121 @src/lab/duel.rs fn.Sim.spar=89 wGNWtv=176 wZxKZj=138 wrNVVG=166 @src/lab_tests.rs
+purpose=1 wJydyp=122 wSIeSe=136 @src/league/mod.rs w2tL9Z=158 @src/league/watch.rs fn.Stats.movement=59
+fn.Watch.observe=53 fn.Watch.trace=51 wQiJII=196 wgWqh8=121 wjjiP0=134 @src/legacy/archive.rs fn.Archive.apply=107
+wE85kf=146 @src/legacy/archive/tests.rs file=325 @src/local.rs file=421 @src/local/group_tests.rs purpose=1
+@src/local/prepare.rs fn.prepare=72 @src/march.rs fn.Sim.hunt=86 fn.Sim.march=138 @src/model.rs file=358 @src/orders.rs
+file=313 fn.Sim.execute=70 @src/orders/timeline.rs fn.Sim.dispatch=65 @src/persistence.rs fn.Sim.valid=67 @src/probe.rs
+file=420 @src/replay.rs fn.Sim.reconstruct_from=51 @src/replay/viewer.rs fn.Viewer.control=51 wB6z2K=125 wPRsxd=135
+@src/replay/viewer/tests.rs purpose=1 @src/research/power.rs fn.Sim.battery=67 wMcUXv=121 @src/rules.rs file=338
+@src/seats/ai/army.rs fn.Force<'_>.scout=61 fn.Force<'_>.sortie=53 @src/seats/ai/army/assault.rs file=372
+fn.Force<'_>.breach=92 fn.Force<'_>.muster=94 fn.Force<'_>.storm=55 @src/seats/ai/budget.rs fn.Proposals.allocate=77
+@src/seats/ai/city.rs fn.advise=63 fn.lot=81 @src/seats/ai/city/forward.rs fn.siege_line=54 @src/seats/ai/economy.rs
+fn.advise=98 @src/seats/ai/economy/upkeep.rs fn.advise=57 @src/seats/ai/hero.rs fn.advise=62 fn.cast=51
+fn.destination=53 @src/seats/ai/recruit.rs fn.advise=84 fn.mix=58 @src/seats/ai/recruit/studies.rs fn.study=53
+@src/seats/ai/sense.rs file=314 fn.gather=73 @src/seats/ai/tests.rs file=625
+fn.a_contested_breach_gives_the_guns_and_the_escort_distinct_targets=112
+fn.far_off_refinements_do_not_stop_recruitment_in_a_wood_shortage=52 purpose=1 wghemG=163
+@src/seats/ai/tests/relief_tests.rs fn.infer_the_approach_only_from_sightings_and_abandon_an_explored_start=51
+fn.rush_a_battery_only_to_a_breach_the_vanguard_can_still_see=75 purpose=1 @src/seats/checks.rs purpose=1
+@src/seats/column_tests.rs purpose=1 @src/seats/deputy/mod.rs fn.Sim.configure_deputy=56 @src/seats/deputy/ownership.rs
+file=301 @src/seats/deputy/panel.rs wPEeLs=150 @src/seats/deputy/policy.rs fn.Policy.valid=63 @src/seats/deputy/tests.rs
+file=313 purpose=1 @src/seats/ledger.rs w1xaqE=144 @src/seats/lobby.rs fn.Lobby.assemble=65 @src/seats/lobby_tests.rs
+purpose=1 @src/seats/tests.rs fn.play=61 purpose=1 @src/space/construction.rs fn.Field.extend_towns=51
+@src/space/near/target.rs fn.Nearby.nearest_for=51 @src/tactics/report.rs fn.Roster.include=53 wJj0nl=130 wN5v9H=221
+wNjwaB=125 wQGKF8=125 @src/targeting/tests.rs purpose=1 @src/tests.rs wgd_4i=123 @src/unsealed/breach.rs
+fn.Sim.hell_breach=52 @src/unsealed/defs.rs file=361 fn.Chapter.valid=160 @src/unsealed/hunt.rs fn.Sim.war_mark=64
+@src/unsealed/life.rs fn.Sim.collect_fallen=51 @src/unsealed/rewind.rs fn.Sim.release_crown=68 @src/unsealed/state.rs
+purpose=1 @src/unsealed/tests.rs fn.host_marches_from_real_doors_to_a_defended_keep=60 purpose=1
+@src/unsealed/tests/breeding.rs purpose=1 @src/unsealed/tests/campaign.rs
+fn.two_falls_fund_only_one_rite_and_losing_the_altar_pauses_it=52 purpose=1 @src/unsealed/tests/outcome.rs purpose=1
+@src/unsealed/travel.rs fn.Sim.walk_lord=53 @src/unsealed/verify.rs fn.State.valid_chapter=113 @src/unsealed/watch.rs
+fn.Sim.chapter_board=55 wDvXdK=122 wNNxpf=199 we8asx=124 @src/view.rs file=348 fn.Sim.summary_into=82 fn.View.actor=137
+fn.View.pack=64 w-jL2W=161 w04Nc6=369 w6GXXF=341 w7EDWh=156 wDl6w4=128 wHnYD-=444 we54qh=125 whP0i1=196 ws0piq=450
+wsfkT7=240 wwSE26=154 @src/view/blend.rs wctsK8=149 @src/view/console.rs w0AYeq=131 w6Zh1I=226 wC3IOg=127 wCZ8MF=128
+weXYsu=161 wvL6GW=149 @src/war/duel.rs fn.Sim.lord_step=71 @src/war/impact.rs fn.Rite.touch=70 @src/war/mind.rs
+fn.Sim.pick=59 @src/war/mod.rs fn.Sim.five=84 @src/war/rites.rs fn.Rite.schedule=62 @src/war/stage.rs wAaOfG=146
+wr_WpT=148 @src/war/tests.rs purpose=1 @src/waves.rs file=352 fn.Sim.losses=141 @src/waves/colony.rs
+fn.Sim.colony_step=60 @src/waves/colony/defs.rs fn.Industry.valid=117 @src/waves/colony/mutations/tests.rs purpose=1
+@src/waves/colony/orders.rs fn.Sim.growth=132 @src/waves/colony/reports.rs fn.Sim.observe_horde=67
+@src/waves/colony/soil.rs fn.Sim.rot_step=52 @src/waves/colony/tests.rs file=486
+fn.workshop_strikes_lock_the_contact_point_and_restore_between_hits=66 purpose=1 @src/waves/colony/troops.rs
+fn.Sim.buy_party=105 @src/waves/colony/validate.rs fn.Colony.valid=68 @src/wild/aspect.rs purpose=1 @src/wild/impact.rs
+purpose=1 @src/wild/mind.rs fn.Sim.stag_choice=53 @src/wild/mod.rs fn.Sim.wild_step=56 @src/wild/tests.rs purpose=1
+@src/worker/runner.rs fn.run=72 purpose=1 @src/worker/tests.rs file=390
+fn.worker_replay_controls_cannot_change_the_battle_or_overwrite_a_save=70 @src/world/forge/chart.rs fn.Board.chart=66
+@src/world/forge/dress.rs fn.Ground<'_>.dress=61 @src/world/forge/mod.rs file=328 fn.forge=54 @src/world/forge/wide.rs
+fn.Ground<'_>.widen=66 wf2jj8=121 @src/world/spawn.rs fn.Sim.place_groups=65 @src/world/start.rs fn.Sim.begin_trip=65
+@src/world/vision.rs fn.Sim.paint_sight=55 @tools/arcane.mjs copy.P_iWgezWPZMf=1 copy.c4UuagHJWY7c=1 @tools/fall.mjs
+copy.C4r-ikl6H6Wb=1 copy.ZkBbeMRdpM1c=1 copy._tpwKeK8gDH-=1 copy.ff84cNd0wQm8=1 copy.kq5rlXNbuve5=1 @tools/kneel.mjs
+copy.C4r-ikl6H6Wb=1 copy.ZkBbeMRdpM1c=1 copy._tpwKeK8gDH-=1 copy.ff84cNd0wQm8=1 copy.kq5rlXNbuve5=1 @tools/sky.mjs
+copy.P_iWgezWPZMf=1 copy.c4UuagHJWY7c=1

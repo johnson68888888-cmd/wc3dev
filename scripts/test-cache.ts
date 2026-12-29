@@ -3,10 +3,11 @@
 import { createHash } from 'node:crypto';
 import { existsSync, globSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { cache } from './check-cache.ts';
 
 /** Every test file of the repo (the same patterns as vitest.config.ts). */
 export const TESTS = ['packages/*/src/**/*.test.{ts,js}', 'games/*/src/**/*.test.{ts,js}', 'scripts/*.test.ts'];
-const STORE = 'node_modules/.cache/wc3dev/tests.json';
+const STORE = path.join(cache, 'tests.json');
 /** Anything here changes what every test may do: the installed packages, the runner's setup, Node. */
 const SALT = [
   'node_modules/.package-lock.json',

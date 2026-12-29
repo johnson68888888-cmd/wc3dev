@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const WIDTH = 120;
+export const WIDTH = 120;
 const SOURCE = /\.(ts|tsx|mjs|js|css)$/;
 
 /** One line seen as `first` prefix + wrappable `text`; `rest` prefixes the continuation lines. */
