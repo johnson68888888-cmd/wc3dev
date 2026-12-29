@@ -33,6 +33,12 @@ jobs:
           - { part: ui shots + audit, args: e2e/ui-shots e2e/ui-audit e2e/ui-scale }
     steps:
       - uses: actions/checkout@v5
+        with:
+          # the art originals are gigabytes that the game never loads
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/
       - uses: actions/setup-node@v5
         with: { node-version: "*", check-latest: true, cache: npm }
       - run: npm ci

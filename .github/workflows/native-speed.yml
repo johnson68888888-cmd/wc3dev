@@ -73,11 +73,18 @@ jobs:
           RULER=$(cat native/bastion/examples/speed.rs native/bastion/tools/{speed,fixtures}.mjs \
             experiments/godot-siege/encounter.mjs | sha256sum | cut -c1-12)
           echo "BASE=$BASE" >> "$GITHUB_ENV"
-          echo "KIT=speed-$ImageOS-$(rustc -V | cut -d' ' -f2)-$RULER" >> "$GITHUB_ENV"
+          RUST=$ImageOS-$(rustc -Vv | sha256sum | cut -c1-12)
+          echo "RUST=$RUST" >> "$GITHUB_ENV"
+          echo "KIT=speed-$RUST-$RULER" >> "$GITHUB_ENV"
       # the program that main's own run built for that commit, if there is one
       - uses: actions/cache/restore@v5
         id: old
         with: { path: native/bastion/target/kept, key: "${{ env.KIT }}-${{ env.BASE }}" }
+      # the compiled libraries of native.yml's release job, without any of the game's own code
+      - uses: actions/cache/restore@v5
+        with:
+          path: native/bastion/target/release
+          key: "native-release-${{ env.RUST }}-${{ hashFiles('native/bastion/Cargo.lock') }}"
       - run: node native/bastion/tools/speed.mjs "$BASE"
         env:
           SPEED_ACCEPT: ${{ inputs.accept }}
