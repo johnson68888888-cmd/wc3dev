@@ -4,6 +4,18 @@ var aliases:Dictionary={}
 var tracks:Dictionary={}
 var pose_textures:Dictionary={}
 var variants:Dictionary={}
+var pieces:={}
+var streams:={}
+var file_reads:=0
+var texture_bytes:=0
+
+func read_json(file:String):
+ file_reads+=1
+ return super.read_json(file)
+
+func base_of(key:String)->String:
+ var whole:=key.trim_suffix("-mid").trim_suffix("-shade").trim_suffix("-mass").trim_suffix("-horizon")
+ return whole.trim_suffix("-shadow")
 
 func prepare_atlas()->void:
  if not FileAccess.file_exists(folder+"atlas.json"):return
@@ -25,7 +37,12 @@ func pose_shader(key:String,source:Shader)->Shader:
  return variant(source,"tracks",func(code):return code.replace("VERTEX_ID","int(CUSTOM0.x)"))
 
 func mesh_for(key:String)->ArrayMesh:
- if not tracks.has(key):return super.mesh_for(key)
+ if not pieces.has(key):
+  file_reads+=1
+  pieces[key]=tracked_mesh(key) if tracks.has(key) else super.mesh_for(key)
+ return pieces[key]
+
+func tracked_mesh(key:String)->ArrayMesh:
  var spec:Dictionary=meshes[key]
  var n:=int(spec.n)
  var input:=FileAccess.open(folder+key+".meshbin",FileAccess.READ)
@@ -41,22 +58,31 @@ func mesh_for(key:String)->ArrayMesh:
  result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},format)
  return result
 
+func load_pose(key:String)->void:
+ if pose_textures.has(key) or streams.has(key):return
+ var grid:Dictionary=tracks.get(key,meshes[key])
+ file_reads+=1
+ var bytes:=FileAccess.get_file_as_bytes(folder+key+".vat")
+ texture_bytes+=bytes.size()
+ var height:=int(grid.rows)*int(meshes[key].poses)
+ var image:=Image.create_from_data(int(grid.width),height,false,Image.FORMAT_RGBAH,bytes)
+ pose_textures[key]=ImageTexture.create_from_image(image)
+
 # Batch tint, gear and mod overrides are local to the material. Poses are immutable, even for shadows.
 func material_for(key:String,single:bool,tint:Vector3)->ShaderMaterial:
  var grid:Dictionary=tracks.get(key,meshes[key])
- var width:=int(grid.width)
- var rows:=int(grid.rows)
- if not pose_textures.has(key):
-  var bytes:=FileAccess.get_file_as_bytes(folder+key+".vat")
-  var image:=Image.create_from_data(width,rows*int(meshes[key].poses),false,Image.FORMAT_RGBAH,bytes)
-  pose_textures[key]=ImageTexture.create_from_image(image)
  var m:=ShaderMaterial.new()
  m.shader=pose_shader(key,ACTOR)
- var base:=key.trim_suffix("-mid").trim_suffix("-shade").trim_suffix("-mass").trim_suffix("-horizon")
- m.set_shader_parameter("paint",picture(base.trim_suffix("-shadow")))
- m.set_shader_parameter("poses",pose_textures[key])
- m.set_shader_parameter("width",width)
- m.set_shader_parameter("rows",rows)
+ m.set_shader_parameter("paint",picture(base_of(key)))
+ m.set_shader_parameter("width",int(grid.width))
+ if streams.has(key):
+  var stream=streams[key]
+  stream.wearers.append(m)
+  stream.apply(m)
+ else:
+  load_pose(key)
+  m.set_shader_parameter("poses",pose_textures[key])
+  m.set_shader_parameter("rows",int(grid.rows))
  m.set_shader_parameter("single",single)
  m.set_shader_parameter("tint",tint)
  return m

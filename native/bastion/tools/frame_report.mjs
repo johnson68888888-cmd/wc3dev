@@ -100,22 +100,89 @@ export function compare(now, base) {
   });
 }
 
+export const columns = [
+  'action',
+  'intervalUs',
+  'tick',
+  'scriptUs',
+  'refreshUs',
+  'wave',
+  'uploadBytes',
+  'files',
+  'mainFiles',
+  'canvas',
+  'mesh',
+  'surface',
+  'draw',
+  'specialization',
+  'videoBytes',
+  'streamBytes',
+  'evictions',
+  'assetUs',
+];
+
+function describe(row, frame) {
+  const values = Object.fromEntries(columns.map((k, index) => [k, row[index]]));
+  const { canvas, mesh, surface, draw, specialization } = values;
+  return {
+    frame,
+    tick: values.tick,
+    event: values.action,
+    ms: values.intervalUs / 1000,
+    scriptMs: values.scriptUs / 1000,
+    refreshMs: values.refreshUs / 1000,
+    assetMs: values.assetUs / 1000,
+    uploadMB: values.uploadBytes / 1e6,
+    files: values.files,
+    mainFiles: values.mainFiles,
+    pipelines: { canvas, mesh, surface, draw, specialization },
+    videoMiB: values.videoBytes / 1048576,
+    evictions: values.evictions,
+  };
+}
+
+function validateFrame(row, frame, streamBudget) {
+  const counters = row.length === columns.length && row.slice(1).every((v) => Number.isSafeInteger(v) && v >= 0);
+  const r = describe(row, frame);
+  requireSample(r.event && positive(r.ms) && counters && r.files >= r.mainFiles, 'invalid first frame ' + frame);
+  requireSample(row[columns.indexOf('streamBytes')] <= streamBudget, 'stream budget exceeded at frame ' + frame);
+  return r;
+}
+
 export function firstFrames(data) {
   requireSample(data.headless === false && data.device, 'expected a graphics card, got headless or unknown adapter');
   requireSample(data.failures === 0 && data.runs?.length === 1, 'expected one successful tour');
-  const [{ id, frames }] = data.runs;
+  return firstDiagnostics(data.runs[0]);
+}
+
+export function firstDiagnostics({ id, frames, columns: labels, streamBudget }) {
   requireSample(id === 'first' && Array.isArray(frames), 'missing first frames');
+  requireSample(JSON.stringify(columns) === JSON.stringify(labels) && positive(streamBudget), 'missing first counters');
   const seen = new Set();
-  let last = 0;
   const spikes = [];
-  for (const [frame, [event, us, tick, , , wave, total]] of frames.entries()) {
-    requireSample(event && positive(us) && total >= last, 'invalid first frame ' + frame);
-    seen.add(event.split(':')[0]);
-    if (wave > 0) seen.add('arrival');
-    if (us > 20000) spikes.push({ frame, tick, event, ms: us / 1000, compiles: total - last });
-    last = total;
+  for (const [frame, row] of frames.entries()) {
+    const r = validateFrame(row, frame, streamBudget);
+    seen.add(r.event.split(':')[0]);
+    if (row[columns.indexOf('wave')] > 0) seen.add('arrival');
+    if (r.scriptMs > 0) seen.add('script');
+    if (r.refreshMs > 0) seen.add('refresh');
+    if (r.ms > 20) spikes.push(r);
   }
-  const kinds = ['page', 'arrival', 'skill', 'effects', 'boss', 'unit', 'building', 'sound', 'pan', 'deaths', 'save'];
+  const kinds = [
+    'script',
+    'refresh',
+    'page',
+    'arrival',
+    'skill',
+    'effects',
+    'boss',
+    'unit',
+    'building',
+    'sound',
+    'pan',
+    'deaths',
+    'save',
+  ];
   for (const kind of kinds) requireSample(seen.has(kind), 'missing first ' + kind);
   return spikes;
 }

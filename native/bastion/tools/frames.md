@@ -21,17 +21,23 @@ win and loss pages. Replay export checks the file written by the live session. C
 ## First appearances
 
 Run `node native/bastion/tools/frames.mjs first` on the bench card with the matching client staged.
-For the earlier client, stage the same `qa/frame_*.gd` scripts and keep its game code and extension.
+Use `first --compact` to read the compact assets under `out/compact` in the same client.
+Use `first shots/godot-native/BastionGodot` to run an assembled project containing its own engine and QA scripts.
 Repeat on the new build with the same adapter, power profile and shader cache conditions.
 A fresh process exercises one campaign, including real orders for the wave and quick save.
 The paused view presents casts, bosses, units, building previews, props, audio and a burst of death marks.
 The tour leaves the seven-scene baseline alone. The process timeout is 75 seconds after acquiring the GPU lock.
 
-Every interval over 20 ms is printed with its frame, tick, newly compiled draw pipelines and current action.
+Every interval over 20 ms is printed with its frame, tick, script, refresh, asset work and current action.
 An action names what was being tested. Background work or a delayed GPU stall can affect the same interval.
 Compare `load` separately and exclude `fixture` when counting gameplay hitches.
-In `frames.json`, `runs[0].frames` holds action, elapsed microseconds, tick, last main and refresh times, wave and
-cumulative draw pipeline compilations since capture began. Frame zero starts at world preparation.
+In `samples.json` and `frames.json`, `runs[0].columns` names the values in each frame, starting at map selection.
+Script time spans scene processing plus timed tour actions. Refresh includes snapshot updates and explicit troop
+refreshes, so it can be zero on paused frames. Canvas, mesh, surface, draw and specialization are per-frame deltas.
+File counts cover model and texture loaders, with worker reads charged on collection. They exclude audio, saves
+and OS activity. Upload MB counts texture payloads submitted by these loaders, excluding driver overhead.
+Stream bytes count the share scheduled for progressive detail, capped at 6 MiB per frame even in headless mode.
+The tour waits for full detail after the first appearance. Check both the first frame and the following frames.
 Headless QA uses process boundaries for CPU diagnostics and cannot produce a GPU verdict.
 
 ## Frame runs

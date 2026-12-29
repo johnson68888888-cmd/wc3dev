@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { compare, firstFrames, logProblems, summarize } from './frame_report.mjs';
+import { columns, compare, firstDiagnostics, firstFrames, logProblems, summarize } from './frame_report.mjs';
 import { options } from './frames.mjs';
 import { withGpuLock } from './gpu_session.mjs';
 
@@ -42,20 +42,76 @@ function trace() {
   return { headless: false, device: 'test', failures: 0, runs };
 }
 
+function tour() {
+  const kinds = ['page', 'wave', 'skill', 'effects', 'boss', 'unit', 'building', 'sound', 'pan', 'deaths', 'save'];
+  const frames = kinds.map((key, i) => [
+    key + ':test',
+    i < 2 ? 20001 : 20000,
+    i,
+    4250,
+    1250,
+    i,
+    3145728,
+    3,
+    1,
+    1,
+    2,
+    3,
+    4,
+    i,
+    2097152,
+    3145728,
+    1,
+    350,
+  ]);
+  return { ...trace(), runs: [{ id: 'first', frames, columns, streamBudget: 3145728 }] };
+}
+
 test('first keeps every spike including the opening frame, names it and rejects an incomplete tour', () => {
   assert.deepEqual(options(['first']), { first: true });
+  assert.deepEqual(options(['first', '--compact']), { first: true, compact: true });
+  assert.deepEqual(options(['first', 'build']), { first: true, root: path.resolve('build') });
   assert.throws(() => options(['first', '--save']), /Usage/);
-  const kinds = ['page', 'wave', 'skill', 'effects', 'boss', 'unit', 'building', 'sound', 'pan', 'deaths', 'save'];
-  const frames = kinds.map((key, i) => [key + ':test', i < 2 ? 20001 : 20000, i, 0, 0, i, i * 2]);
-  const data = { ...trace(), runs: [{ id: 'first', frames }] };
-  assert.deepEqual(firstFrames(data), [
-    { frame: 0, tick: 0, event: 'page:test', ms: 20.001, compiles: 0 },
-    { frame: 1, tick: 1, event: 'wave:test', ms: 20.001, compiles: 2 },
-  ]);
+  const data = tour();
+  const rows = firstFrames(data);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0], {
+    frame: 0,
+    tick: 0,
+    event: 'page:test',
+    ms: 20.001,
+    scriptMs: 4.25,
+    refreshMs: 1.25,
+    assetMs: 0.35,
+    uploadMB: 3.145728,
+    files: 3,
+    mainFiles: 1,
+    videoMiB: 2,
+    evictions: 1,
+    pipelines: { canvas: 1, mesh: 2, surface: 3, draw: 4, specialization: 0 },
+  });
+  assert.equal(rows[1].pipelines.specialization, 1);
   assert.throws(() => firstFrames({ ...data, headless: true }), /headless/);
-  frames.pop();
+  for (const [field, value, issue] of [
+    ['scriptUs', 0, /missing first script/],
+    ['refreshUs', 0, /missing first refresh/],
+    ['streamBytes', 3145729, /stream budget/],
+    ['specialization', -1, /invalid first frame/],
+  ]) {
+    const bad = structuredClone(data);
+    for (const row of bad.runs[0].frames) row[columns.indexOf(field)] = value;
+    assert.throws(() => firstFrames(bad), issue);
+  }
+  data.runs[0].frames.pop();
   assert.throws(() => firstFrames(data), /missing first save/);
   assert.deepEqual(logProblems('FRAMES failures=0 samples=1 device=test', assert.fail, true), []);
+});
+
+test('a failed load still supplies diagnostics without a passing verdict', () => {
+  const data = tour();
+  data.failures = 1;
+  assert.throws(() => firstFrames(data), /successful tour/);
+  assert.equal(firstDiagnostics(data.runs[0]).length, 2);
 });
 
 test('elapsed-time FPS, nearest ranks, mean counters and peak memory', () => {

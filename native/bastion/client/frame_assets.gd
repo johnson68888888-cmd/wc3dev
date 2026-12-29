@@ -1,177 +1,218 @@
-# Decode private images like roster.prefetch, with a bounded queue and no waits in play.
-extends RefCounted
+# Limit streaming by bytes and residency. A visible batch can promote its whole outfit without waiting.
+extends "res://war/frame_plan.gd"
 
-const Geometry=preload("res://geometry.gd")
-const READERS=3
-const MIB=1024*1024
-var left:=0
-enum {PAINT,POSE}
-var waiting:=[]
-var next:=0
-var running:=[]
-var known:={}
-var paints:={}
-var titans:=[]
-var folder:String
-var aliases:={}
-
-class Job:
- var key:String
- var format:int
- var path:String
- var size:Vector2i
- var image:Image
- var done:=false
- var ticket:int
- var slot:int
-
- func decode()->void:
-  match format:
-   PAINT:image=Geometry.unpack(path)
-   POSE:
-    var bytes:=FileAccess.get_file_as_bytes(path+".vat")
-    image=Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBAH,bytes)
-
-func queue(name_key:String,format:int,size:=Vector2i.ZERO)->Job:
- var key:String=aliases.get(name_key,name_key) if format==PAINT else name_key
- var tag:=str(format)+key
- if known.has(tag):return known[tag]
- var job:=Job.new()
- job.key=key
- job.format=format
- job.path=folder+key
- job.size=size
- job.slot=waiting.size()
- waiting.append(job)
- known[tag]=job
- return job
-
-func buildings(view)->void:
- for parts in view.works.forms.table.values():
-  for row in parts:
-   var p:String=row.paint
-   if paints.has(p):continue
-   paints[p]=view.works.forms.layers_of(row).map(func(key):return queue(key,PAINT))
-
-# Jump the queue when the player picks a blueprint. Never wait for a decoder on the input thread.
-func pending(view,paint:String)->bool:
- if not paints.has(paint):return false
- var first:=next
- var missing:=false
- for job:Job in paints[paint]:
-  if target(view,job).has(job.key):continue
-  missing=true
-  if job.slot<next:continue
-  var other:Job=waiting[first]
-  other.slot=job.slot
-  waiting[other.slot]=other
-  waiting[first]=job
-  job.slot=first
-  first+=1
- return missing
+const MIB=Upload.MIB
+const BUDGET=Upload.LIMIT
+const RESIDENT=1780*MIB
+const VIDEO=5792*MIB
+var waiting:Array[Job]=[]
+var running:Array[Job]=[]
+var urgent:Array[Job]=[]
+var cached:Array[Job]=[]
+var resident:=0
+var reserved:=0
+var read_count:=0
+var sent:=0
+var frame:=-1
+var failures:=0
+var evicted:=0
+var cooldown:=0
+var streaming:=false
+var region:=-2
+var horde:=false
 
 func plan(view)->void:
- folder=view.folder
- aliases=view.aliases
- var ultra:bool=view.Prefs.of("gfx")=="ultra"
- left=(1536 if ultra else 384)*MIB
- if ultra:bosses(view)
- actors(view)
- buildings(view)
- known.clear()
- start(view)
+ streaming=true
+ var ui=view.get_parent().hud
+ for job in jobs:
+  if not job.done:waiting.append(job)
+ reorder(view,ui.region,ui.with_horde)
+ start()
 
-func bosses(view)->void:
- for form in view.rules.war.forms:
-  var jobs:=[]
-  var full:=true
-  for key in [form.id]+form.gear:
-   jobs.append(queue(key,PAINT))
-   jobs.append(queue(key+"-n",PAINT))
-   jobs.append(queue(key+"-orm",PAINT))
-   pose(view,key)
-   var motion=known.get(str(POSE)+key)
-   if motion:jobs.append(motion)
-   elif not view.pose_textures.has(key):full=false
-  if full:titans.push_front([form,jobs])
+func reorder(view,map:int,waves:bool)->void:
+ if region==map and horde==waves:return
+ region=map
+ horde=waves
+ prioritize(view,map,waves)
+ waiting.sort_custom(func(a,b):return a.rank>b.rank)
 
-func assemble(view)->bool:
- if titans.is_empty():return false
- var head:Array=titans.back()
- for job:Job in head[1]:
-  if not job.done:return false
- var form:Dictionary=head[0]
- var rigs:Dictionary=view.curses.rigs
- if not rigs.has(form.id):rigs[form.id]=view.curses.make(form)
- titans.pop_back()
- return true
+func idle()->bool:
+ return running.is_empty() and urgent.is_empty() and waiting.is_empty()
 
-# A body and its gear appear in the same frame. Rank the combined read, including each shared weapon just once.
-func actors(view)->void:
- var costs:={}
- for parts in view.roster:
-  var bundle:=[]
-  var total:=0
-  for id in parts[0]:
-   var key:String=id.get_slice("|",1)
-   if not view.meshes.has(key) or not view.meshes[key].poses:continue
-   if view.pose_textures.has(key):continue
-   var size:=dimensions(view,key)
-   total+=size.x*size.y
-   bundle.append(key)
-  for key in bundle:costs[key]=maxi(total,costs.get(key,0))
- var keys:=costs.keys()
- keys.sort_custom(func(a,b):return costs[a]>costs[b])
- for key in keys:
-  if not pose(view,key):continue
-  var desc:Dictionary=view.meshes[key]
-  queue(key,PAINT)
-  if desc.has("skin"):
-   queue(key+"-orm",PAINT)
-   if desc.skin.has("relief"):queue(key+"-n",PAINT)
-   if desc.skin.has("lit") and desc.has("glow"):queue(key+"-lit",PAINT)
+func promote(job:Job)->void:
+ if job.done or job.urgent:return
+ job.urgent=true
+ if not running.has(job):urgent.append(job)
 
-func dimensions(view,key:String)->Vector2i:
- var grid:Dictionary=view.tracks.get(key,view.meshes[key])
- return Vector2i(grid.width,grid.rows*view.meshes[key].poses)
+func pending(_view,paint_key:String)->bool:
+ return paints.has(paint_key) and request(paints[paint_key])
 
-func pose(view,key:String)->bool:
- if view.pose_textures.has(key):return false
- var size:=dimensions(view,key)
- var bytes:=size.x*size.y*8
- if bytes>left or known.has(str(POSE)+key):return false
- left-=bytes
- queue(key,POSE,size)
- return true
+func request(group:Array)->bool:
+ var missing:=false
+ for job:Job in group:
+  if job.done:continue
+  missing=true
+  promote(job)
+ return missing
 
-func target(view,job:Job)->Dictionary:
- if job.format==POSE:return view.pose_textures
- return view.surfaces
+func watch(node:GeometryInstance3D,k:int)->void:
+ if not groups[k].is_empty():node.visibility_changed.connect(changed.bind(node,groups[k]))
 
-func start(view)->void:
- while running.size()<READERS and next<waiting.size():
-  var job:Job=waiting[next]
-  next+=1
-  if target(view,job).has(job.key):
-   job.done=true
-   continue
+func changed(node:GeometryInstance3D,group:Array)->void:
+ var active:=node.is_visible_in_tree()
+ for job:Job in group:
+  job.active+=1 if active else -1
+  if active and not job.done:promote(job)
+  job.seen=Engine.get_process_frames()
+
+func start()->void:
+ while not urgent.is_empty() or not waiting.is_empty():
+  if running.size()>=READERS+int(not urgent.is_empty()):break
+  var job:Job
+  if not urgent.is_empty():job=urgent.pop_back()
+  else:
+   job=waiting.pop_back()
+   if job.done or job.urgent or job.skipped:continue
+   if job.motion:
+    var demand:=reserved+job.motion.bytes
+    if resident+demand>RESIDENT or video_used()+demand>VIDEO:continue
+  if job.motion:reserved+=job.motion.bytes
   job.ticket=WorkerThreadPool.add_task(job.decode)
   running.append(job)
 
-func step(view)->bool:
- for i in running.size():
-  var job:Job=running[i]
-  if not WorkerThreadPool.is_task_completed(job.ticket):continue
+func collect()->void:
+ var i:=running.size()
+ while i>0:
+  i-=1
+  var job:=running[i]
+  if job.ticket<0 or not WorkerThreadPool.is_task_completed(job.ticket):continue
   WorkerThreadPool.wait_for_task_completion(job.ticket)
+  job.ticket=-1
+  if not job.recycling:
+   read_count+=1
+   continue
+  job.recycling=false
   running.remove_at(i)
-  var cache:=target(view,job)
-  if not cache.has(job.key):cache[job.key]=ImageTexture.create_from_image(job.image)
-  job.image=null
-  job.done=true
-  start(view)
-  return true
+  if job.urgent:urgent.append(job)
+
+func victim()->int:
+ var oldest:=-1
+ for i in cached.size():
+  var other:=cached[i]
+  if other.active>0:continue
+  if oldest<0 or other.seen<cached[oldest].seen:oldest=i
+ return oldest
+
+func video_used()->int:
+ return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
+
+func room(job:Job)->bool:
+ if cooldown>frame:return false
+ var bytes:=job.motion.bytes if job.motion else job.image.get_data_size()
+ if (not job.motion or resident+bytes<=RESIDENT) and video_used()+bytes<=VIDEO:return true
+ if not job.urgent:
+  if job.motion:reserved-=bytes
+  # A visible job may have claimed the space while this file was being read.
+  job.skipped=true
+  job.recycling=true
+  job.ticket=WorkerThreadPool.add_task(job.recycle)
+  return false
+ var index:=victim()
+ if index<0:return false
+ var old:=cached[index]
+ cached.remove_at(index)
+ for k in old.rigs:publish(k,false)
+ old.motion.retire()
+ resident-=old.motion.bytes
+ old.done=false
+ old.skipped=true
+ evicted+=1
+ # Let deferred frees pass through the render queue before reserving a replacement.
+ cooldown=frame+4
  return false
 
+# Never animate a weapon against a stationary hand or the other way round.
+func publish(k:int,ready:bool)->void:
+ if ready:
+  for job:Job in groups[k]:
+   if job.motion and not job.done:return
+ for job:Job in groups[k]:
+  if job.motion and (ready or job.active==0):job.motion.publish(ready)
+
+func complete(job:Job)->void:
+ running.erase(job)
+ job.done=true
+ job.urgent=false
+ job.seen=frame
+ if job.motion:
+  cached.append(job)
+  job.motion.bands.clear()
+  for k in job.rigs:publish(k,true)
+ start()
+
+func reject(job:Job)->void:
+ failures+=1
+ push_error("Asset upload failed: "+job.key)
+ running.erase(job)
+ if job.motion:
+  if job.motion.line:resident-=job.motion.bytes
+  else:reserved-=job.motion.bytes
+  job.motion.retire()
+  job.motion.bands.clear()
+ job.image=null
+ start()
+
+func step(view)->bool:
+ var now:=Engine.get_process_frames()
+ if frame!=now:
+  frame=now
+  sent=0
+ start()
+ collect()
+ var chosen:Job
+ for job in running:
+  if job.ticket>=0:continue
+  if job.motion:
+   if job.motion.busy:continue
+   if job.motion.failed:
+    reject(job)
+    return false
+   if job.motion.line==job.motion.height:
+    complete(job)
+    return true
+  elif job.sheet.busy:continue
+  elif job.sheet.failed:
+   reject(job)
+   return false
+  elif job.sheet.target.is_valid():
+   complete(job)
+   return true
+  elif not job.image or job.image.get_data_size()>BUDGET:
+   reject(job)
+   return false
+  if not chosen or job.urgent and not chosen.urgent:chosen=job
+ if not chosen:return false
+ var n:=chosen.motion.next_bytes() if chosen.motion else chosen.image.get_data_size()
+ if n+sent>BUDGET:return false
+ if not chosen.motion or chosen.motion.line==0:
+  if not room(chosen):return false
+  if chosen.motion:
+   reserved-=chosen.motion.bytes
+   resident+=chosen.motion.bytes
+ sent+=n
+ if not headless:view.texture_bytes+=n
+ if chosen.motion:chosen.motion.send(headless)
+ else:
+  if headless:complete(chosen)
+  else:chosen.sheet.update(chosen.image)
+  chosen.image=null
+ return true
+
 func finish()->void:
- for job in running:WorkerThreadPool.wait_for_task_completion(job.ticket)
+ if previews>=0:WorkerThreadPool.wait_for_group_task_completion(previews)
+ for job in running:
+  if job.ticket>=0:WorkerThreadPool.wait_for_task_completion(job.ticket)
+ for job in jobs:
+  if job.motion:job.motion.retire()
+  elif job.sheet:job.sheet.discard()
  running.clear()

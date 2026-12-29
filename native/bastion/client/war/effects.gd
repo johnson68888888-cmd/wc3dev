@@ -28,8 +28,7 @@ func make(form:Dictionary)->Array:
  for name_key in keys:
   var node:=MeshInstance3D.new()
   node.hide()
-  if not world.pieces.has(name_key):world.pieces[name_key]=world.mesh_for(name_key)
-  node.mesh=world.pieces[name_key]
+  node.mesh=world.mesh_for(name_key)
   node.name=name_key
   node.material_override=world.material_for(name_key,true,Vector3.ONE)
   var ink:ShaderMaterial=node.material_override
