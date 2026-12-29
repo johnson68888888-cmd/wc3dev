@@ -10,6 +10,35 @@ var trailing:=false
 var draw_us:=0
 var panel_us:=0
 
+func setup(host,folder:String)->void:
+ # The offline layout pass draws all screens once, before it can process any frames.
+ if not is_inside_tree():
+  super(host,folder)
+  return
+ live_icons=true
+ root=folder
+ game=host
+ for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","studies","items-basic"]:
+  pictures.request(root,key,photos)
+ prepare_kit()
+ # Resolve the first menu face and the loot star's system fallback while the splash is decoding.
+ width_of(NAV[0][1],17,title)
+ width_of("✦",9)
+ strong.font_weight=700
+ strong.font_names=body.font_names
+ strong.oversampling=body.oversampling
+ ember_core=radial([[0.,Color.WHITE],[1.,Color(1,1,1,0)]])
+ ember_core.height=64
+ ember_core.fill_from=Vector2(.5,1.15)
+ ember_core.fill_to=Vector2(.5,.52)
+
+func _process(_delta:float)->void:
+ if pictures.publish():queue_redraw()
+ if pictures.active.is_empty():set_process(false)
+
+func _exit_tree()->void:
+ pictures.finish()
+
 func _draw()->void:
  var started:=Time.get_ticks_usec()
  buttons.clear()

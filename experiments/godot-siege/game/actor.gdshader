@@ -1,10 +1,10 @@
-// One texel per vertex pose: the position, and the normal folded into the bits of the fourth half float. MultiMesh data carries the clip and interpolation delta.
+// MultiMesh soldiers, heroes and their equipment share one atlas of animated positions and folded normals.
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
-uniform sampler2D poses : filter_nearest, repeat_disable;
-uniform int rows;
-uniform int width;
+#include "res://deeds/frames.gdshaderinc"
+#include "res://relief.gdshaderinc"
+#include "res://world/moon.gdshaderinc"
 uniform bool single=false;
 // Clips past the common four have lengths of their own.
 uniform bool loose=false;
@@ -26,7 +26,7 @@ uniform vec2 shine_light=vec2(0.);
 global uniform float dusk;
 uniform float pose=0.0;
 uniform float backtime=0.0;
-// A body whose clip from pose 100 on turns about itself. Where the player's own stands, its bearing, and everyone else's.
+// From pose 100 on the player and the rest of the army can spin at different speeds.
 uniform bool whirls=false;
 uniform vec4 whirl=vec4(0.);
 // Awakened heroes (native/bastion/client/hero/form): where each stands, how far he is awake, the clock.
@@ -57,17 +57,46 @@ float speck(vec3 p){
  vec4 a=mix(fract(sin(n)*43758.5),fract(sin(n+1.)*43758.5),f.x);
  return mix(mix(a.x,a.y,f.y),mix(a.z,a.w,f.y),f.z);
 }
-vec4 frame(int i,int slot){
- return texelFetch(poses,ivec2(i%width, i/width + slot*rows),0);
+void read_pose(int id,float key,float shear,out vec3 point,out vec3 normal){
+ int f = int(key);
+ float t=fract(key);
+ int nf=t>0.001?f+1:f;
+ vec4 here=frame(id,f);
+ vec4 next=nf==f?here:frame(id,nf);
+ point=mix(here.xyz,next.xyz,t);
+ normal=normalize(mix(unfold(here.w),unfold(next.w),t));
+ if(!single){
+  // The number beside the matrix (src/view/blend.rs): an old frame in eighths, sixteen notes below it.
+  int note=int(round(shear*1e7));
+  int fade=note&7;
+  if(fade>0&&fade<7){
+   float left=(FADE[fade].x+FADE[fade].y*backtime)/6.;
+   float was=float(note>>4)*.125;
+   int w=int(was);
+   vec4 old=frame(id,w);
+   vec3 at=old.xyz;
+   if(fract(was)>.01)at=mix(at,frame(id,w+1).xyz,fract(was));
+   normal=normalize(mix(normal,unfold(old.w),left));
+   point=mix(point,at,left);
+  }
+ }
 }
-vec3 unfold(float w){
- uint bits=packHalf2x16(vec2(w,0.))&65535u;
- uint code=(bits&32767u)-1024u+(bits>>15u)*30720u;
- vec2 e=vec2(float(code/247u),float(code%247u))/123.-1.;
- vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));
- float t=max(-n.z,0.);
- n.xy-=t*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);
- return normalize(n);
+void move_between_steps(mat4 model,vec2 shift,inout vec3 point,inout vec3 normal){
+ if(!single){
+  // It turns between two steps as well (src/view/blend.rs): the whole of the last turn, in thousandths.
+  float turned=-model[1][0]*1e3*backtime;
+  if(turned!=0.){
+   mat2 back=mat2(vec2(cos(turned),-sin(turned)),vec2(sin(turned),cos(turned)));
+   point.xz=back*point.xz;
+   normal.xz=back*normal.xz;
+  }
+  vec3 delta=vec3(shift.x,0.,shift.y);
+  point+=transpose(mat3(model))*delta*backtime/max(.001,dot(model[0].xyz,model[0].xyz));
+  // A body that leaps or digs carries its climb of the last step beside its scale.
+  float climb=model[0][1];
+  if(climb!=0.)point.y+=climb*(backtime-point.x)/model[1][1];
+  point.y-=model[2][1]*point.z/model[1][1];
+ }
 }
 void vertex(){
  float encoded=single?0.:INSTANCE_CUSTOM.w;
@@ -82,29 +111,7 @@ void vertex(){
   float past=key-pace*.0625*backtime;
   key=past>=first||loose&&key>=80.?past:(first==0.||first==60.||whirls&&first==100.?past+19.:first);
  }
- int f = int(key);
- float t=fract(key);
- int nf=t>0.001?f+1:f;
- vec4 here=frame(VERTEX_ID,f);
- vec4 next=nf==f?here:frame(VERTEX_ID,nf);
- VERTEX=mix(here.xyz,next.xyz,t);
- NORMAL=normalize(mix(unfold(here.w),unfold(next.w),t));
- if(!single){
-  // The number beside the matrix (src/view/blend.rs): an old frame in eighths, sixteen notes below it.
-  float shear=MODEL_MATRIX[2][1];
-  int note=int(round(shear*1e7));
-  int fade=note&7;
-  if(fade>0&&fade<7){
-   float left=(FADE[fade].x+FADE[fade].y*backtime)/6.;
-   float was=float(note>>4)*.125;
-   int w=int(was);
-   vec4 old=frame(VERTEX_ID,w);
-   vec3 at=old.xyz;
-   if(fract(was)>.01)at=mix(at,frame(VERTEX_ID,w+1).xyz,fract(was));
-   NORMAL=normalize(mix(NORMAL,unfold(old.w),left));
-   VERTEX=mix(VERTEX,at,left);
-  }
- }
+ read_pose(VERTEX_ID,key,MODEL_MATRIX[2][1],VERTEX,NORMAL);
  if(whirls&&!single&&key>=100.){
   vec2 off=abs(MODEL_MATRIX[3].xz-whirl.xy);
   float turn=(max(off.x,off.y)<.3?whirl.z:whirl.w)-atan(MODEL_MATRIX[2].x,MODEL_MATRIX[2].z);
@@ -123,21 +130,8 @@ void vertex(){
   for(int i=0;i<4;i++)if(forged[i].z+forged[i].w>0.&&distance(forged[i].xy,MODEL_MATRIX[3].xz)<.3)gleam=forged[i].zw;
   if(gleam.x+gleam.y>0.)still=frame(VERTEX_ID,60).xyz;
  }
- if(!single){
-  // It turns between two steps as well (src/view/blend.rs): the whole of the last turn, in thousandths.
-  float turned=-MODEL_MATRIX[1][0]*1e3*backtime;
-  if(turned!=0.){
-   mat2 back=mat2(vec2(cos(turned),-sin(turned)),vec2(sin(turned),cos(turned)));
-   VERTEX.xz=back*VERTEX.xz;
-   NORMAL.xz=back*NORMAL.xz;
-  }
-  vec3 delta=vec3(INSTANCE_CUSTOM.y,0.,INSTANCE_CUSTOM.z);
-  VERTEX+=transpose(mat3(MODEL_MATRIX))*delta*backtime/max(.001,dot(MODEL_MATRIX[0].xyz,MODEL_MATRIX[0].xyz));
-  // A body that leaps or digs carries its climb of the last step beside its scale.
-  float climb=MODEL_MATRIX[0][1];
-  if(climb!=0.)VERTEX.y+=climb*(backtime-VERTEX.x)/MODEL_MATRIX[1][1];
-  VERTEX.y-=MODEL_MATRIX[2][1]*VERTEX.z/MODEL_MATRIX[1][1];
- }
+ move_between_steps(MODEL_MATRIX,INSTANCE_CUSTOM.yz,VERTEX,NORMAL);
+ moon_facing=single?0.:moon_side(MODEL_NORMAL_MATRIX,NORMAL);
  // A list cut to the camera carries each soldier's own number. A full list keeps its order.
  float slot=floor(encoded/16.);
  encoded-=slot*16.;
@@ -146,18 +140,59 @@ void vertex(){
  hit=encoded-2.*status;
  little=single?1.:mix(.78,1.15,fract(slot*.618));
 }
-// The mesh carries no tangents. The painted relief follows the screen derivatives of the posed surface.
-vec3 embossed(vec3 n,vec3 at,vec2 uv,vec3 bump){
- vec3 px=dFdx(at),py=dFdy(at);
- vec2 ux=dFdx(uv),uy=dFdy(uv);
- float area=ux.x*uy.y-ux.y*uy.x;
- vec3 side=(px*uy.y-py*ux.y)*sign(area);
- side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
- vec3 across=cross(n,side)*sign(area)*sign(dot(cross(px,py),n));
- bump=bump*2.-1.;
- bump.z=sqrt(max(0.,1.-dot(bump.xy,bump.xy)));
- return normalize(side*bump.x+across*bump.y+n*bump.z);
+void hero_light(bool ash,vec3 normal,vec3 eye_dir,float metal,inout vec3 color,inout vec3 light){
+ if(gleam.x+gleam.y>0.&&!ash){
+  // An awakened body has a light of its own.
+  float own_share=1.-.8*awake.x;
+  float rim=1.-abs(dot(normal,eye_dir));
+  rim*=rim;
+  if(blade){
+   // Light runs down the edge and leaves the metal between its own colour. From the second tier on it gathers in bands.
+   float bands=pow(sin(still.y*12.)*.5+.5,5.)*max(0.,gleam.x-.26)*2.4;
+   light+=gleam_hue*.62*own_share*gleam.x*.67*(rim*sqrt(rim)*.8+.012)*(1.+bands);
+  }else{
+   // Steel carries it. Cloth and skin hardly do.
+   vec3 eye=(visor*vec4(still,1.)).xyz;
+   float lit=1.-smoothstep(.008,.036,length(vec3(abs(eye.x)-.038,eye.y*2.85,eye.z*.92)));
+   light+=gleam_hue*.62*own_share*(rim*rim*gleam.x*gleam.x*.24*(.3+.7*metal)
+    +lit*gleam.y*(.44+1.48*max(0.,gleam.y-.68)/.32));
+  }
+ }
+ if(awake.x>0.){
+  // His power runs through the joints of what he wears and stands off its edges.
+  vec3 bent=still+.05*vec3(speck(still*17.),speck(still*17.+9.),speck(still*17.+31.));
+  float n=speck(bent*vec3(13.,8.,13.))*.7+speck(bent*vec3(41.,33.,41.)+5.)*.3;
+  // Hair cracks, and only here and there.
+  float some=smoothstep(.5,.72,speck(still*vec3(4.3,3.1,4.3)+3.));
+  float seam=(smoothstep(.014,.002,abs(n-.5))+.22*smoothstep(.06,.0,abs(n-.5)))*some;
+  float tide=.35+.65*smoothstep(-.3,.9,sin(still.y*5.-awake.y*2.1+n*5.));
+  float edge=pow(1.-abs(dot(normal,eye_dir)),3.);
+  float own_light=dot(light,vec3(.4,.4,.4));
+  light=mix(light,risen_hue*own_light*1.25,awake.x*.85)+risen_hue*(seam*tide*.95+edge*.3)*awake.x;
+  color*=1.-.12*awake.x;
+  color=mix(color,(.35*color+.65*dot(color,vec3(.34,.42,.24)))*risen_dye.rgb,risen_dye.a*awake.x);
+ }
 }
+void status_light(vec3 p,vec3 normal,vec3 eye_dir,inout vec3 color,inout vec3 light){
+ float rim=pow(max(0.,1.-abs(dot(normal,eye_dir))),2.);
+ if(status<2.5){
+  color=mix(p,p*.62+vec3(.04,.19,.31),status*.38);
+  light+=vec3(.03,.24,.44)*(.16+rim)*status;
+ }else if(status<3.5){
+  // Charred cloth keeps its texture. Embers crawl through the seams from the ground up.
+  float n=speck(local*vec3(5.3,6.1,5.3))*.6+speck(local*vec3(15.,17.,15.))*.4;
+  float grit=speck(local*vec3(43.,47.,43.));
+  // Broken coals along the rim of the char. A clean rim would draw loops on the skin.
+  float rag=n+(grit-.5)*.22;
+  float seam=smoothstep(.5,.56,rag)*(1.-smoothstep(.57,.68,rag))*smoothstep(.5,.8,speck(local*vec3(23.,19.,23.)+7.));
+  color=p*mix(.72,.2,smoothstep(.4,.6,n));
+  light=p*.02+vec3(1.55,.3,.03)*seam*.75+vec3(.5,.09,.01)*rim*.3;
+ }else{
+  color*=vec3(.47,.79,1.21);
+  light+=vec3(.045,.38,.74)*rim;
+ }
+}
+
 void fragment(){
  // Seven: it goes to ash from the crown down, as far as `hit` says.
  bool ash=status>6.5;
@@ -177,6 +212,7 @@ void fragment(){
    *smoothstep(shine_edge.z,shine_edge.w,max(gate.r,max(gate.g,gate.b)));
  }
  vec3 p=(shine_hue.w==1.?mix(own,shine_hue.rgb*own.b*.5,stone):own)*tint*(relief?1.:little);
+ vec3 posed_normal=normalize(NORMAL);
  ALBEDO=p;
  ROUGHNESS=.69;
  METALLIC=.13;
@@ -193,58 +229,12 @@ void fragment(){
   vec3 surface=texture(surface_map,UV).rgb;
   ROUGHNESS=clamp(surface.g*finish.x*(1.-finish.y*smoothstep(.12,.9,surface.b)),finish.z,1.);
   METALLIC=surface.b*finish.w;
-  if(relief)NORMAL=embossed(normalize(NORMAL),VERTEX,UV,texture(bumps,UV).xyz);
+  if(relief)NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,posed_normal,texture(bumps,UV).xy*2.-1.,0.);
   vec3 light=shine_hue.w==2.?shine_hue.rgb:(shine_hue.w==1.?shine_hue.rgb*own.b:own);
   EMISSION+=light*stone*(shine_light.x+shine_light.y*dusk);
  }
  if(glow_power>0.)EMISSION+=texture(glow_mask,UV).rgb*glow_power;
- if(gleam.x+gleam.y>0.&&!ash){
-  // An awakened body has a light of its own.
-  float own_share=1.-.8*awake.x;
-  float rim=1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
-  rim*=rim;
-  if(blade){
-   // Light runs down the edge and leaves the metal between its own colour. From the second tier on it gathers in bands.
-   float bands=pow(sin(still.y*12.)*.5+.5,5.)*max(0.,gleam.x-.26)*2.4;
-   EMISSION+=gleam_hue*.62*own_share*gleam.x*.67*(rim*sqrt(rim)*.8+.012)*(1.+bands);
-  }else{
-   // Steel carries it. Cloth and skin hardly do.
-   vec3 eye=(visor*vec4(still,1.)).xyz;
-   float lit=1.-smoothstep(.008,.036,length(vec3(abs(eye.x)-.038,eye.y*2.85,eye.z*.92)));
-   EMISSION+=gleam_hue*.62*own_share*(rim*rim*gleam.x*gleam.x*.24*(.3+.7*METALLIC)+lit*gleam.y*(.44+1.48*max(0.,gleam.y-.68)/.32));
-  }
- }
- if(awake.x>0.){
-  // His power runs through the joints of what he wears and stands off its edges.
-  vec3 bent=still+.05*vec3(speck(still*17.),speck(still*17.+9.),speck(still*17.+31.));
-  float n=speck(bent*vec3(13.,8.,13.))*.7+speck(bent*vec3(41.,33.,41.)+5.)*.3;
-  // Hair cracks, and only here and there.
-  float some=smoothstep(.5,.72,speck(still*vec3(4.3,3.1,4.3)+3.));
-  float seam=(smoothstep(.014,.002,abs(n-.5))+.22*smoothstep(.06,.0,abs(n-.5)))*some;
-  float tide=.35+.65*smoothstep(-.3,.9,sin(still.y*5.-awake.y*2.1+n*5.));
-  float edge=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),3.);
-  float own_light=dot(EMISSION,vec3(.4,.4,.4));
-  EMISSION=mix(EMISSION,risen_hue*own_light*1.25,awake.x*.85)+risen_hue*(seam*tide*.95+edge*.3)*awake.x;
-  ALBEDO*=1.-.12*awake.x;
-  ALBEDO=mix(ALBEDO,(.35*ALBEDO+.65*dot(ALBEDO,vec3(.34,.42,.24)))*risen_dye.rgb,risen_dye.a*awake.x);
- }
- if(status>.5&&!ash){
-  float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.);
-  if(status<2.5){
-   ALBEDO=mix(p,p*.62+vec3(.04,.19,.31),status*.38);
-   EMISSION+=vec3(.03,.24,.44)*(.16+rim)*status;
-  }else if(status<3.5){
-   // Charred cloth keeps its texture. Embers crawl through the seams from the ground up.
-   float n=speck(local*vec3(5.3,6.1,5.3))*.6+speck(local*vec3(15.,17.,15.))*.4;
-   float grit=speck(local*vec3(43.,47.,43.));
-   // Broken coals along the rim of the char. A clean rim would draw loops on the skin.
-   float rag=n+(grit-.5)*.22;
-   float seam=smoothstep(.5,.56,rag)*(1.-smoothstep(.57,.68,rag))*smoothstep(.5,.8,speck(local*vec3(23.,19.,23.)+7.));
-   ALBEDO=p*mix(.72,.2,smoothstep(.4,.6,n));
-   EMISSION=p*.02+vec3(1.55,.3,.03)*seam*.75+vec3(.5,.09,.01)*rim*.3;
-  }else{
-   ALBEDO*=vec3(.47,.79,1.21);
-   EMISSION+=vec3(.045,.38,.74)*rim;
-  }
- }
+ if(gleam.x+gleam.y>0.||awake.x>0.)hero_light(ash,normalize(NORMAL),normalize(VIEW),METALLIC,ALBEDO,EMISSION);
+ if(status>.5&&!ash)status_light(p,normalize(NORMAL),normalize(VIEW),ALBEDO,EMISSION);
+ EMISSION+=moon_edge(posed_normal,VIEW,ALBEDO);
 }

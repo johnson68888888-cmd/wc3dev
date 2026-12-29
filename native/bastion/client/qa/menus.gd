@@ -1,10 +1,13 @@
 # Exercise the launcher and menu sheets.
 extends "res://qa/expedition.gd"
 
-func frames(n:=3)->void:
- if not headless():await super(n)
- else:
-  for i in n:await get_tree().process_frame
+func frames(n:=3)->void:await preload("res://qa/campaign.gd").wait_frames(self,n)
+
+var timing:=preload("res://ui/page_times.gd").new()
+func _ready()->void:timing.watch(get_parent())
+func pic(id:String,p:=Vector2(-9,-9))->void:
+ timing.probe=id
+ await super(id,p)
 
 func menus()->void:
  var ui=game.hud
@@ -20,9 +23,11 @@ func menus()->void:
  await button("new")
  await frames()
  check(ui.page_open=="","launcher page closed")
+ if timing.host:await timing.towns(self)
  await button("found")
  if not await entered():return
  check(game.s.gold==150 and game.catalog.waves==5,"rules reach the battle %s %s"%[game.s.gold,game.catalog.waves])
+ if timing.host:await timing.panels(self)
  await save_slots(ui)
  await scaling(ui,P)
  var at:int=game.s.step
@@ -51,6 +56,9 @@ func menus()->void:
  check(game.catalog.waves==9 and game.s.gold==300,"plain rules again")
  game.menu()
  await frames(4)
+ if timing.host:
+  await timing.companies(self)
+  await timing.recording(self)
 
 func fresh_prefs(P)->void:
  # Resetting a page also resets the language, which only takes hold when the title page loads again.
@@ -128,15 +136,10 @@ func library(ui,P)->void:
   "ach":["firstWin","slayer"]}),"filled private archive")
  await button("page_archive")
  await pic("archive")
- await button("book:siege")
- await pic("archive-siege")
- for part in ["machines","power","dead"]:
+ for part in ["siege","machines","power","dead","mutations","lords"]:
   await button("book:"+part)
   await pic("archive-"+part)
- await button("book:lords")
- await pic("archive-lords")
- await button("book:gear")
- await button("page_guide")
+ for id in ["book:gear","page_legacy","page_reels","page_guide"]:await button(id)
  await pic("guide")
 
 func save_slots(ui)->void:
@@ -200,7 +203,6 @@ func scaling(ui,P)->void:
  P.put("palette","off")
  await button("sheet_back")
 
-# Reuse the vocabulary tour, including its captured tooltip specifications and font measurements.
 class Layout extends "res://words/pages.gd":
  func begin_page(key:String)->void:
   super(key)

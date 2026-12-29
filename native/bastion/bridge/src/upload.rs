@@ -34,8 +34,7 @@ impl Uploads {
             let (dx, dz) = (row[3] - focus.x, row[11] - focus.y);
             let away = eye.distance_squared_to(Vector3::new(row[3], row[7], row[11]));
             if dx * dx + dz * dz <= reach * reach && away >= from && away < to {
-                out.extend_from_slice(row);
-                *out.last_mut().unwrap() += 16. * (1 + i % 16) as f32;
+                out.extend_from_slice(&bastion_core::crowd::tinted(*row, i));
             }
         }
         out.into()

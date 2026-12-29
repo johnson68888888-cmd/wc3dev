@@ -12,6 +12,7 @@ const UNIT: f32 = 1e-7;
 const LANDS: u32 = 8;
 #[derive(Clone, Copy)]
 struct Last {
+    slot: u32,
     pos: P,
     origin: P,
     seen: u32,
@@ -29,6 +30,7 @@ struct Last {
 impl Last {
     fn new(step: u32, yaw: f32) -> Self {
         Self {
+            slot: 0,
             pos: P::default(),
             origin: P::default(),
             seen: step,
@@ -48,6 +50,7 @@ impl Last {
 #[derive(Default)]
 pub struct Blend {
     rows: Vec<(u32, Last)>,
+    spare: Vec<u32>,
     places: BTreeMap<u32, usize>,
     /// The row used last.
     at: usize,
@@ -67,13 +70,24 @@ impl Blend {
         // Another match, or one that was wound back.
         if self.step > step {
             self.rows.clear();
+            self.spare.clear();
             self.places.clear()
         }
         if self.rows.len() > bodies + bodies / 4 + 64 {
-            self.rows.retain(|(_, l)| l.seen + STALE >= step);
+            self.rows.retain(|(_, l)| {
+                let keep = l.seen + STALE >= step;
+                if !keep {
+                    self.spare.push(l.slot);
+                }
+                keep
+            });
             self.places = self.rows.iter().enumerate().map(|(i, (id, _))| (*id, i)).collect()
         }
         (self.at, self.step) = (0, step)
+    }
+    /// An index for camera detail that survives both packet rotation and compaction of the pose history.
+    pub fn slot(&self) -> u32 {
+        self.rows[self.at].1.slot
     }
     #[inline]
     fn row(&mut self, id: u32, new: Last) -> &mut Last {
@@ -87,7 +101,8 @@ impl Blend {
         self.at = match next {
             Some(n) => self.at + 1 + n,
             None => *self.places.entry(id).or_insert_with(|| {
-                self.rows.push((id, new));
+                let slot = self.spare.pop().unwrap_or(self.rows.len() as u32);
+                self.rows.push((id, Last { slot, ..new }));
                 self.rows.len() - 1
             }),
         }
@@ -95,7 +110,7 @@ impl Blend {
     fn last(&mut self, id: u32, yaw: f32, step: u32) -> &mut Last {
         let l = self.row(id, Last::new(step, yaw));
         if l.seen + STALE < step {
-            *l = Last::new(step, yaw)
+            *l = Last { slot: l.slot, ..Last::new(step, yaw) }
         }
         l
     }
@@ -230,11 +245,15 @@ fn every_body_keeps_its_row_when_others_fall_arrive_or_change_places() {
     let mut b = Blend::default();
     let mut ids: Vec<u32> = (1..400).collect();
     let mut poses = BTreeMap::new();
+    let mut slots = BTreeMap::new();
     for step in 5..60 {
         b.begin(ids.len(), step);
+        let mut occupied = std::collections::BTreeSet::new();
         for &id in &ids {
             assert_eq!(b.last(id, 0., step).pose, *poses.get(&id).unwrap_or(&-1.), "body {id} in step {step}");
             b.note(id, false, (id * step % 60) as f32, step, false);
+            assert!(occupied.insert(b.slot()));
+            assert_eq!(b.slot(), *slots.entry(id).or_insert(b.slot()));
             poses.insert(id, (id * step % 60) as f32);
         }
         assert!(b.rows.len() <= ids.len() + ids.len() / 4 + 66);

@@ -6,6 +6,8 @@ func setup(actors,meta)->void:
  span=actors.span
  heightmap=actors.visual.height_field
  await build_world(actors,false)
+ await actors.breathe(.83)
+ await plant_forest(actors)
  await actors.breathe(.85)
  daylight()
  if atlas==null:
@@ -24,20 +26,25 @@ func setup(actors,meta)->void:
  env.background_color=HAZE[int(atlas.cold)]
  if sky==3:
   env.volumetric_fog_density=.004
-  env.volumetric_fog_albedo=Color("#c5cbd0")
+  env.volumetric_fog_albedo=MIST[Look.DAY]
   env.volumetric_fog_length=140.
  elif sky>0:
   env.volumetric_fog_density=.0009
-  env.volumetric_fog_albedo=Color("#aeb9c4")
+  env.volumetric_fog_albedo=RAIN[Look.DAY]
   shower()
  if actors.rules.maps[atlas.key].map.water!="none":water(actors)
 
 func terrain(actors)->void:
+ var grid:=start_grid(actors)
  if atlas==null:
-  super.terrain(actors)
-  var field_ink:ShaderMaterial=get_child(get_child_count()-1).material_override
-  field_ink.shader=DRILL
-  bedding(actors,field_ink)
+  land=paint(DRILL)
+  var splat:=FileAccess.get_file_as_bytes(actors.folder+"splat.bin")
+  var weights:=Image.create_from_data(768,768,false,Image.FORMAT_RGBA8,splat)
+  land.set_shader_parameter("weights",ImageTexture.create_from_image(weights))
+  await bedding(actors,land)
+  await add_grid(actors,grid)
+  # Ground effects use a null campaign material to recognize the drill mesh.
+  land=null
   return
  var bytes:PackedByteArray=actors.sim.landscape()
  var file:String=actors.rules.maps[atlas.key].id
@@ -50,7 +57,7 @@ func terrain(actors)->void:
  cover.set_image(Image.create_from_data(span,span,false,Image.FORMAT_RGBA8,bytes))
  reveal(actors,0)
  land=paint(GROUND)
- bedding(actors,land)
+ await bedding(actors,land)
  var plot:Array
  var paths:Texture2D
  if made:
@@ -71,52 +78,53 @@ func terrain(actors)->void:
  land.set_shader_parameter("rough",actors.tex("cliff-relief"))
  add_child(extras)
  await actors.breathe(.76)
- extras.prepare(self,actors,atlas,packed,bytes)
+ await extras.prepare(self,actors,atlas,packed,bytes)
  await actors.breathe(.8)
- grass(actors,plot,paths,scheme.meadow if made else actors.read_json("ground").meadows[file],actors.sim.soil_layer(2)
-  if made else FileAccess.get_file_as_bytes(actors.folder+file+".meadow"))
- for z in range(0,span,32):
-  await actors.breathe()
-  for x in range(0,span,32):
-   segment(actors.world_h,x,z,mini(32,span-x),mini(32,span-z))
- outskirts(actors.world_h)
+ var blocks:Array=scheme.meadow if made else actors.read_json("ground").meadows[file]
+ await grass(actors,plot,paths,blocks,actors.sim.soil_layer(2) if made
+  else FileAccess.get_file_as_bytes(actors.folder+file+".meadow"))
+ await add_grid(actors,grid)
 
-# The drill field lists its trees on disk. Only those inside the playable square can be felled.
-func drill_trees(actors,track:bool)->PackedFloat32Array:
- var rows:=PackedFloat32Array()
- var beyond:=PackedFloat32Array()
- for t in actors.read_json("forest")[1]:
-  if t[5]:continue
-  var inside:bool=track and absf(t[0])<96. and absf(t[2])<96.
-  var record:=PackedFloat32Array([t[0],t[2],t[3],t[4],0.,t[1]])
-  if inside:rows.append_array(record)
-  else:beyond.append_array(record)
- trunks.resize(rows.size()/6)
- rows.append_array(beyond)
- return rows
+func paint(program:Shader)->ShaderMaterial:
+ var m:=ShaderMaterial.new()
+ m.shader=program
+ m.set_shader_parameter("span",float(span))
+ if atlas==null:return m
+ m.set_shader_parameter("haze",HAZE[int(atlas.cold)])
+ m.set_shader_parameter("tundra",atlas.cold)
+ m.set_shader_parameter("vision",mask)
+ m.set_shader_parameter("tiles",cover)
+ m.set_shader_parameter("slopes",slopes)
+ m.set_shader_parameter("height_map",heightmap)
+ m.set_shader_parameter("rainy",atlas.sky==1)
+ return m
 
+var forest_rows:PackedFloat32Array
 func forest(actors,track:bool)->void:
  var middle:ArrayMesh=actors.mesh_for("fir1")
  tree_lods=[actors.mesh_for("fir0"),middle,actors.mesh_for("fir2")]
  pine=paint(preload("res://world/pine.gdshader"))
  pine.set_shader_parameter("pine",actors.picture("pine"))
+ forest_rows=extras.drill_trees(actors,track,trunks) if atlas==null else actors.sim.trees()
+
+func plant_forest(actors)->void:
+ var records:=forest_rows
+ forest_rows=PackedFloat32Array()
  var drill:bool=atlas==null
  var stride:=6 if drill else 5
- var records:PackedFloat32Array=drill_trees(actors,track) if drill else actors.sim.trees()
  if not drill:
-  fringe(actors.world_h,tree_lods[2])
-  dead_wood(actors,records)
+  await extras.fringe(actors,self)
+  await dead_wood(actors,records)
  var cells:={}
- if not drill:trunks.resize(records.size()/5)
  for i in range(0,records.size(),stride):
   if not drill and records[i+4]>.5:continue
   var k:=Vector2i(floori(records[i]/24.),floori(records[i+1]/24.))
   if not cells.has(k):cells[k]=[]
   cells[k].append(i)
  for row in cells.values():
-  var m:=Batches.instances(false,false)
-  m.mesh=middle
-  m.use_custom_data=true
+  await actors.breathe()
+  var m:=Batches.instances()
+  m.mesh=tree_lods[1]
   m.instance_count=row.size()
   for j in row.size():
    var i:int=row[j]
@@ -162,9 +170,9 @@ func dead_wood(actors,records:PackedFloat32Array)->void:
   cells[k].append(i)
  for k in cells:
   var row:Array=cells[k]
-  var m:=Batches.instances(false,false)
+  await actors.breathe()
+  var m:=Batches.instances()
   m.mesh=snags[1]
-  m.use_custom_data=true
   m.instance_count=row.size()
   for j in row.size():
    var i:int=row[j]
@@ -194,6 +202,7 @@ func grass(actors,plot:Array,paths:Texture2D,blocks:Array,tufts:PackedByteArray)
  var rows:=tufts.to_float32_array()
  var at:=0
  for cell in blocks:
+  await actors.breathe()
   var count:int=cell[2]
   var m:=Batches.instances()
   m.mesh=shapes[1]

@@ -26,7 +26,11 @@ var choosing:=false
 var apocalypse:=false
 var paused:=false
 var speed:=1
-var world
+var world:
+ set(value):
+  world=value
+  if world:
+   world.tree_entered.connect(prepare_pictures.bind(world),CONNECT_ONE_SHOT)
 var sim
 var s:Dictionary
 var hud:=Hud.new()
@@ -188,3 +192,28 @@ func load_catalog()->bool:
  adopted={"preset":"core:standard","options":{}}
  sim.configure(PackedFloat32Array(),PackedFloat32Array(),folder)
  return true
+
+# The first hero and siege layers otherwise decode these large PNGs together inside prepare().
+const FIRST_PAINT=["frost-wyrm","ravenWing","ravenWing-normal","iceSpire","schist","basalt","wild-pebble",
+ "lootChest","graveSod","boneSlug","ramSpike","thornSpire","pine"]
+const Paint=preload("res://frame_assets.gd")
+
+func prepare_pictures(view)->void:
+ if mode!="loading":return
+ var reader:=preload("res://ui/pictures.gd").new()
+ view.Field.prefetch_ground(reader,folder,view)
+ var paint:=Paint.new()
+ paint.folder=folder
+ for key in FIRST_PAINT:
+  if FileAccess.file_exists(folder+key+".png"):paint.queue(key,Paint.PAINT)
+ if hud.loading_as=="found" and hud.region>=0 and hud.region<hud.CUSTOM:
+  paint.queue(hud.sheet_maps[hud.region].id+"-paths",Paint.PAINT)
+ paint.start(view)
+ view.tree_exiting.connect(reader.finish,CONNECT_ONE_SHOT)
+ view.tree_exiting.connect(paint.finish,CONNECT_ONE_SHOT)
+ while not reader.active.is_empty() or not paint.running.is_empty():
+  await get_tree().process_frame
+  if not is_instance_valid(view) or not view.is_inside_tree():return
+  if not paint.step(view):reader.publish()
+ view.tree_exiting.disconnect(reader.finish)
+ view.tree_exiting.disconnect(paint.finish)
