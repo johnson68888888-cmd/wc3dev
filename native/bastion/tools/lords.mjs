@@ -1,6 +1,5 @@
-// The four leaders of the horde camp: how the web game holds their clips through a cast, the clips it only makes
-// when it starts, and what it bends in their necks and arms on top. Used by horde.mjs and barracks.mjs.
-import { createServer } from 'vite';
+// Reproduce clip timing and bone motion for the four horde leaders.
+import { webServer } from './web-data.mjs';
 
 export const LORDS = ['F02', 'F04', 'F06', 'F08'];
 /** Poses of the swing and of the cast, and of the great move where it has a clip of its own. */
@@ -32,16 +31,7 @@ export const active = [];
 export const noise = (i) => { const x = Math.sin(12.762 * i + 8.91) * 18771; return x - Math.floor(x); };`;
   },
 };
-export const opened = () =>
-  createServer({
-    root: 'games/bastion3d',
-    configFile: 'games/bastion3d/vite.config.ts',
-    plugins: [quiet],
-    server: { middlewareMode: true, hmr: false, watch: null },
-    appType: 'custom',
-    logLevel: 'error',
-    optimizeDeps: { noDiscovery: true },
-  });
+export const opened = () => webServer([quiet]);
 const HZ = 30;
 /** Share of the clip at even moments of the move, or nothing where it is simply played through. */
 export function curve(id, m, castPhase) {

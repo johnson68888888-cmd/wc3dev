@@ -1,7 +1,7 @@
 // Replay the clock at the earlier release of each strip and each pinprick.
 uniform float run;
 uniform vec2 skip;
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 float sprint(float seconds){
  float ramp=.16;
  float t=clamp(seconds,.0,run);
@@ -19,7 +19,7 @@ float active_at(float t){
 vec3 position_at(float t,float d,mat4 model){
  vec3 p=vec3(sprint(t)*d,leap(t),.0);
  vec2 loc=(model*vec4(p,1.)).xz;
- float h=textureLod(terrain,loc/float(textureSize(terrain,0).x)+.5,0.).r;
+ float h=terrain_at(loc);
  p.y+=(h-model[3].y)/length(model[1].xyz);
  return p;
 }

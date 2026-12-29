@@ -110,6 +110,23 @@ function trident(t) {
   arm('l', left, -0.87 * wind + 0.59 * cross, 0, -0.6);
   garment.pose(t, air * 0.351, cross * 0.21);
 }
+function runningLeg(s, { phase, moving, stretch, airborne }) {
+  const sign = side[s];
+  const u = MathUtils.euclideanModulo(phase + (s === 'r' ? 0 : 0.5), 1);
+  const toe = ease(u, 0.155, 0.38);
+  const recover = ease(u, 0.51, 0.97);
+  const behind = ease(u, 0.16, 0.48) - recover;
+  const foot = v(
+    sign * 0.18,
+    0.183 + 0.072 * toe + 0.32 * behind - 0.072 * recover,
+    0.38 - 3.18 * Math.min(u, 0.307) + 1.1 * ease(u, 0.37, 0.86) - 0.1237 * ease(u, 0.89, 1),
+  );
+  const at = v(sign * 0.25, 0.184, 0.035 + 0.18 * sign).lerp(foot, moving);
+  const lead = v(-0.18, 0.49 + 0.057 * stretch, 0.521 + 0.391 * stretch);
+  const rear = v(0.19, 0.343 + 0.037 * stretch, -0.64 - 0.136 * stretch);
+  at.lerp(s === 'r' ? lead : rear, airborne);
+  leg(s, at, moving * lerp(0.33 * (toe - recover) + 0.93 * behind, s === 'r' ? 0.14 - 0.31 * stretch : 1.28, airborne));
+}
 function sprint(t) {
   const phase = (t - (t < jump + air / 2 ? feet[0] : feet[4])) / (2 * (feet[1] - feet[0]));
   const stride = Math.cos((phase - 0.07) * Math.PI * 2);
@@ -130,26 +147,10 @@ function sprint(t) {
     moving * step * 0.38,
     -moving * step * 0.253,
   );
+  const strideState = { phase, moving, stretch, airborne };
   for (const s of ['l', 'r']) {
     const sign = side[s];
-    const u = MathUtils.euclideanModulo(phase + (s === 'r' ? 0 : 0.5), 1);
-    const toe = ease(u, 0.155, 0.38);
-    const recover = ease(u, 0.51, 0.97);
-    const behind = ease(u, 0.16, 0.48) - recover;
-    const foot = v(
-      sign * 0.18,
-      0.183 + 0.072 * toe + 0.32 * behind - 0.072 * recover,
-      0.38 - 3.18 * Math.min(u, 0.307) + 1.1 * ease(u, 0.37, 0.86) - 0.1237 * ease(u, 0.89, 1),
-    );
-    const at = v(sign * 0.25, 0.184, 0.035 + 0.18 * sign).lerp(foot, moving);
-    const lead = v(-0.18, 0.49 + 0.057 * stretch, 0.521 + 0.391 * stretch);
-    const rear = v(0.19, 0.343 + 0.037 * stretch, -0.64 - 0.136 * stretch);
-    at.lerp(s === 'r' ? lead : rear, airborne);
-    leg(
-      s,
-      at,
-      moving * lerp(0.33 * (toe - recover) + 0.93 * behind, s === 'r' ? 0.14 - 0.31 * stretch : 1.28, airborne),
-    );
+    runningLeg(s, strideState);
     const drive = sign * step;
     const hand = v(
       sign * 0.35,

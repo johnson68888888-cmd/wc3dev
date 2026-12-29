@@ -4,7 +4,7 @@ render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled,f
 #include "res://skills/fibre.gdshaderinc"
 uniform float duration;
 uniform bool warm=false;
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying float intensity;
 varying float trail;
 varying vec3 dye;
@@ -109,7 +109,7 @@ vec3 landing(float b,float c,float g,bool hero,mat4 transform){
  vec3 goal=vec3(sin(TAU*c)*rad,.0,cos(TAU*c)*rad);
  if(hero)goal.xz=vec2(.357*(c-.63),-.94+.604*g);
  vec2 xz=(transform*vec4(goal,1.)).xz;
- goal.y=(textureLod(terrain,xz/float(textureSize(terrain,0).x)+.5,0.).r-transform[3].y)/length(transform[0].xyz);
+ goal.y=(terrain_at(xz)-transform[3].y)/length(transform[0].xyz);
  return goal;
 }
 void vertex(){

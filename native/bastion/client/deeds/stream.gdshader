@@ -1,7 +1,9 @@
-// A stretch of running water with a round body. Raw row: its two ends and the point it bends towards, with the widths, the
+// A stretch of running water with a round body. Raw row: its two ends and the point it bends towards, with
+// the widths, the
 // metres run before it, its length, seed, how white it is and how much of it there is. Stretches of one stream join.
 shader_type spatial;
 render_mode blend_mix,cull_back,depth_draw_never,skip_vertex_transform,shadows_disabled;
+#include "res://deeds/instance_row.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/brine.gdshaderinc"
 uniform float clock;
@@ -10,9 +12,9 @@ varying vec3 out_;
 varying vec4 skin;
 varying flat vec4 own;
 void vertex(){
- vec4 a=vec4(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0],MODEL_MATRIX[3][0]);
- vec4 c=vec4(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1],MODEL_MATRIX[3][1]);
- vec4 b=vec4(MODEL_MATRIX[0][2],MODEL_MATRIX[1][2],MODEL_MATRIX[2][2],MODEL_MATRIX[3][2]);
+ vec4 a=instance_row(MODEL_MATRIX,0);
+ vec4 c=instance_row(MODEL_MATRIX,1);
+ vec4 b=instance_row(MODEL_MATRIX,2);
  own=INSTANCE_CUSTOM;
  float t=UV.y;
  vec3 p=mix(mix(a.xyz,c.xyz,t),mix(c.xyz,b.xyz,t),t);

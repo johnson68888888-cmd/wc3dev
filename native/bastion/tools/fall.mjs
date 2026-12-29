@@ -1,18 +1,12 @@
-// A death for models that come without one, made from their bones. Two-legged ones buckle at the knees and fall on
-// their backs; beasts go down on folded legs and roll over onto a side, insects onto the back with their legs drawn in.
-// Every pose rests on the ground. Used by guards.mjs and colossi.mjs.
+// Supply missing death clips according to the shape of each skeleton.
 import * as T from 'three';
 import { twist, world } from './legs.mjs';
+import { KEYS, soft, standing } from './standing.mjs';
 
-const KEYS = 30;
 const Y = new T.Vector3(0, 1, 0);
 // To its left and ahead of it: some models look along x, others along z.
 const X = new T.Vector3(1, 0, 0);
 const Z = new T.Vector3();
-const soft = (x) => {
-  const u = Math.min(1, Math.max(0, x));
-  return u * u * (3 - 2 * u);
-};
 const turn = (bone, axis, angle) => bone && twist(bone, new T.Quaternion().setFromAxisAngle(axis, angle));
 /** Falling gathers speed, strikes at `end` and comes to rest with one small rebound. */
 const drop = (t, begin, end) => {
@@ -145,21 +139,7 @@ function manner(id, bones, at, heads) {
 export function fall(m, id, name = 'Death') {
   // A model with a death of its own keeps it.
   if (m.animations.some((c) => c.name === name)) return;
-  const bones = [];
-  m.scene.traverse((o) => o.isBone && bones.push(o));
-  const mixer = new T.AnimationMixer(m.scene);
-  mixer.clipAction(m.animations.find((c) => c.name === 'Idle')).play();
-  mixer.update(0);
-  const rest = bones.map((b) => [b.position.clone(), b.quaternion.clone()]);
-  mixer.stopAllAction();
-  mixer.uncacheRoot(m.scene);
-  const back = () => {
-    for (const [k, b] of bones.entries()) {
-      b.position.copy(rest[k][0]);
-      b.quaternion.copy(rest[k][1]);
-    }
-    m.scene.updateMatrixWorld(true);
-  };
+  const { bones, back } = standing(m);
   back();
   const at = (n) => bones.find((b) => b.name === n);
   // Some skeletons come in pieces: pelvis and waist each on their own.

@@ -57,7 +57,7 @@ void vertex(){
 }
 void fragment(){
  vec4 w=land_at(rest);
- Soil s=turf(rest,w);
+ Soil s=turf(rest,w,reach);
  vec3 face=normalize(cross(dFdy(VERTEX),dFdx(VERTEX)));
  face*=sign(dot(face,VIEW));
  // The same face in the piece's own metres: grain and bedding go by it.

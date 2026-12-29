@@ -1,7 +1,8 @@
 // One stretch of a stroke of light with a pale core. Raw row: its two points, and half its width at each as a vector.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
-float ebb(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+#include "res://deeds/ebb.gdshaderinc"
 #include "res://deeds/cutair.gdshaderinc"
 varying flat vec4 tint;
 varying float along;
@@ -22,7 +23,9 @@ void fragment(){
  if(tint.w>=8.){
   // A cut of gold, or from 10 on of wind: how bright, and where along it this stretch begins and ends.
   bool wind=tint.w>=10.;
-  vec4 q=cut_air(along*(wind?3.1:1.7),side*.5+.5,(wind?11.:9.)-tint.w,tint.x*7.,(wind?vec3(.5,1.05,1.9):vec3(1.9,1.08,.3))*tint.x,smoothstep(0.,.3,along)*(1.-smoothstep(.9,1.,along)),SCREEN_UV);
+  vec3 edge_tint=(wind?vec3(.5,1.05,1.9):vec3(1.9,1.08,.3))*tint.x;
+  float ends=smoothstep(0.,.3,along)*(1.-smoothstep(.9,1.,along));
+  vec4 q=cut_air(along*(wind?3.1:1.7),side*.5+.5,(wind?11.:9.)-tint.w,tint.x*7.,edge_tint,ends,SCREEN_UV);
   ALBEDO=q.rgb;
   ALPHA=q.a;
  }else if(tint.w<0.){

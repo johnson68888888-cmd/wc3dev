@@ -1,6 +1,7 @@
 // Black volcanic glass with hard faces that each give back a piece of the sky. The night stands in its cracks.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 varying vec3 own;
 varying flat float heat;
@@ -16,7 +17,7 @@ void fragment(){
  vec3 shell=vec3(swell(own*7.),swell(own*7.+31.),swell(own*7.+67.));
  vec3 face=normalize((INV_VIEW_MATRIX*vec4(n,0.)).xyz+shell*.085);
  vec3 eye=(INV_VIEW_MATRIX*vec4(-VIEW,0.)).xyz;
- float graze=1.-min(abs(dot(face,eye)),1.);
+ float graze=grazing(face,eye);
  float high=reflect(eye,face).y;
  vec3 low=mix(vec3(.05,.047,.036),vec3(.5,.54,.62),smoothstep(-.12,.12,high));
  vec3 sky=mix(low,vec3(.13,.17,.27),smoothstep(.12,.85,high));

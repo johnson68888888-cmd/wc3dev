@@ -1,7 +1,8 @@
 // Light bends round the heart of the vortex, and a ring of it runs out when the heart bursts. Raw row: middle and
 // reach, how much it bends, how strong the ring is and how far it has run.
 shader_type spatial;
-render_mode blend_mix,unshaded,cull_disabled,depth_draw_never,depth_test_disabled,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_mix,unshaded,
+ cull_disabled,depth_draw_never,depth_test_disabled,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 uniform sampler2D seen:hint_screen_texture,repeat_disable,filter_linear;
 varying flat vec4 lens;

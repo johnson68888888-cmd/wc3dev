@@ -2,6 +2,7 @@
 // Custom: pose, share of its life, strength, seed. The colour's alpha is how far it is drawn out, in its own metres.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_back,depth_draw_always,shadows_disabled,fog_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 uniform sampler2D poses:filter_nearest,repeat_disable;
 uniform int rows;
@@ -23,7 +24,7 @@ void vertex(){
 }
 void fragment(){
  vec3 n=normalize(cross(dFdy(VERTEX),dFdx(VERTEX)));
- float rim=pow(1.-abs(dot(n,normalize(VIEW))),2.6);
+ float rim=pow(rim_light(n,normalize(VIEW)),2.6);
  float grain=cloud(vec2(at.y*64.,at.x*5.+at.z*3.+fx.w))*.7+.3*cloud(at.xy*27.);
  float left=smoothstep(fx.y*.9-.12,fx.y*.9+.1,grain);
  float k=fx.z*left*(1.-fx.y);

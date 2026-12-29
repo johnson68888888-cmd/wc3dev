@@ -1,28 +1,17 @@
-// The moves of the neutral houses as one rules row each: numbers, clip times and where the weapon's head is at each
-// beat, taken from the web game. Run from the repository root after changing them there: node
-// native/bastion/tools/deeds.mjs
-import fs from 'node:fs';
-import { createServer } from 'vite';
+// Export moves and contacts for the neutral houses.
+import { lines, RATE, round, save } from './move-rows.mjs';
+import { webTables } from './web-data.mjs';
 
-const FILE = 'native/bastion/data/core/rules.jsonl';
-/** Poses per second of a baked skill. The shader draws the moments between two poses. */
-export const RATE = 10;
-const server = await createServer({
-  root: 'games/bastion3d',
-  configFile: 'games/bastion3d/vite.config.ts',
-  server: { middlewareMode: true, hmr: false, watch: null },
-  appType: 'custom',
-  logLevel: 'error',
-  optimizeDeps: { noDiscovery: true },
-});
-const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
+export { RATE };
+
+const { server, web } = await webTables();
 const snake = (s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const plain = (v) =>
   v && typeof v === 'object' && !Array.isArray(v)
     ? Object.fromEntries(Object.entries(v).map(([k, w]) => [snake(k), plain(w)]))
     : v;
 const tide = await web('tide');
-const units = fs.readFileSync('native/bastion/data/core/units.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
+const units = lines('units.jsonl').map(JSON.parse);
 const { COURT_SCALE } = await web('court-wild');
 const noise = await web('tide-sound');
 const sounds = noise.COURT_SOUNDS.map((s) => `court:${s}`);
@@ -65,16 +54,12 @@ const path = [];
 for (let w = 0; w <= tide.WHALE.seconds + 0.001; w += 0.05) {
   const at = { along: 0, up: 0, pitch: 0 };
   tide.whaleAt(w, at);
-  path.push([at.along, at.up, at.pitch].map((v) => +v.toFixed(4)));
+  path.push([at.along, at.up, at.pitch].map(round));
 }
 const value = { ...plain(tide.TIDE), whale: { ...plain(tide.WHALE), path }, fighters, sounds };
-const rows = fs
-  .readFileSync(FILE, 'utf8')
-  .trim()
-  .split('\n')
-  .filter((l) => !l.startsWith('{"key":"core:tide"'));
+const rows = lines('rules.jsonl').filter((l) => !l.startsWith('{"key":"core:tide"'));
 rows.push(JSON.stringify({ key: 'core:tide', value }));
-fs.writeFileSync(FILE, `${rows.join('\n')}\n`);
+save('rules.jsonl', rows);
 console.log(JSON.stringify(value).slice(0, 900));
 await server.close();
 process.exit(0);

@@ -3,6 +3,7 @@
 // fx: kind, strength, how far the hero is awake, seed. Basis: reach, height.
 shader_type spatial;
 render_mode unshaded,blend_premul_alpha,cull_front,depth_test_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+#include "res://depth.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 uniform sampler2D behind:hint_depth_texture,filter_nearest,repeat_disable;
 uniform float clock;
@@ -71,7 +72,7 @@ void fragment(){
  vec3 tn=min(t1,t2),tf=max(t1,t2);
  float a=max(max(tn.x,tn.y),max(tn.z,0.)),b=min(tf.x,min(tf.y,tf.z));
  float d=textureLod(behind,SCREEN_UV,0.).r;
- vec4 there=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,d,1.);
+ vec4 there=view_depth(INV_PROJECTION_MATRIX,SCREEN_UV,d);
  b=min(b,length(there.xyz/there.w));
  if(b<=a)discard;
  float step_=(b-a)/float(STEPS);

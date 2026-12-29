@@ -1,4 +1,5 @@
-// The open face of the clock the father wears between his wings. Its hands run backwards. Raw row: place, radius, bearing,
+// The open face of the clock the father wears between his wings. Its hands run backwards. Raw row: place,
+// radius, bearing,
 // how much of it is there, and the angle of the hands.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled;

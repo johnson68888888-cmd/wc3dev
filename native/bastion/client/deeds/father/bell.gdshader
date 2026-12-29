@@ -1,4 +1,5 @@
-// The funeral bell of the last night: bronze gone green, held together by red light in its cracks. It gathers out of its
+// The funeral bell of the last night: bronze gone green, held together by red light in its cracks. It
+// gathers out of its
 // own shards, and on the toll it breaks into them again. Own numbers: seconds from the toll, heat, how far it has come
 // together, height of the ground under it.
 shader_type spatial;
@@ -9,7 +10,8 @@ varying vec3 own;
 varying flat vec4 now;
 varying vec3 torn;
 varying float side;
-float rnd(float n){return fract(sin(n*91.7)*43758.5453);}
+#include "res://sparks.gdshaderinc"
+float rnd(float x){return phase_noise(x,91.7,43758.5453);}
 mat3 about(vec3 u,float a){
  float c=cos(a),s=sin(a),t=1.-c;
  return mat3(vec3(t*u.x*u.x+c,t*u.x*u.y+s*u.z,t*u.x*u.z-s*u.y),vec3(t*u.x*u.y-s*u.z,t*u.y*u.y+c,t*u.y*u.z+s*u.x),

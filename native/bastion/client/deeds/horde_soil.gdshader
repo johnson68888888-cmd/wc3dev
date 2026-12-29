@@ -1,6 +1,7 @@
 // Forest floor broken by blows: bare soil heaved over its roots, and blood that wells up where it was struck hardest.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 uniform sampler2D field:filter_linear,repeat_enable;
@@ -9,9 +10,7 @@ uniform float clock;
 varying vec2 spot;
 void vertex(){
  spot=VERTEX.xz+corner;
- vec3 p=vec3(spot.x,elevation(spot)+.03,spot.y);
- p+=normalize(CAMERA_POSITION_WORLD-p)*.04;
- VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
+ VERTEX=draped(spot,.03,.04,CAMERA_POSITION_WORLD,VIEW_MATRIX);
 }
 // Ridges that meander, fork and break off, and never close into cells.
 float roots(vec2 p,float rough){

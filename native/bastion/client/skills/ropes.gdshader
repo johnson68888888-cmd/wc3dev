@@ -1,6 +1,7 @@
 // Surface tension keeps beads on a thinning ligament until the trailing end breaks.
 shader_type spatial;
 render_mode unshaded,blend_mix,cull_disabled,depth_draw_never,shadows_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 varying vec3 dye;
 varying vec4 tint_at;
@@ -85,7 +86,7 @@ void vertex(){
 void fragment(){
  vec3 n=normalize(normal_at);
  vec3 eye=normalize(CAMERA_POSITION_WORLD-pos);
- float rim=1.-abs(dot(n,eye));
+ float rim=rim_light(n,eye);
  float w=surf(vec2(UV.x*4.+tint_at.y*31.,sin(TAU*UV.y)*.41));
  float sky=unit(dot(reflect(-eye,n),normalize(vec3(.46,.78,.23)))*.5+.58);
  float glint=pow(sky,13.)*w;

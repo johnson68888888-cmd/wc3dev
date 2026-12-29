@@ -1,5 +1,6 @@
 // A wall of shields that are only light: they stand edge over edge between the real ones, rise one after another, and a
-// blow of force runs round them. fx: age since they stand, how much is left 0..1, how many in a rank, seed. COLOR: its light.
+// blow of force runs round them. fx: age since they stand, how much is left 0..1, how many in a rank, seed.
+// COLOR: its light.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"

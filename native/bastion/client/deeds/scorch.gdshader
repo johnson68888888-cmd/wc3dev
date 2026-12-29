@@ -1,6 +1,7 @@
 // Ground under a battle of machines: current that crawls, soot, and seams that glow. It stays where it was struck.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
@@ -10,9 +11,7 @@ uniform float clock;
 varying vec2 spot;
 void vertex(){
  spot=VERTEX.xz+corner;
- vec3 p=vec3(spot.x,elevation(spot)+.04,spot.y);
- p+=normalize(CAMERA_POSITION_WORLD-p)*.05;
- VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
+ VERTEX=draped(spot,.04,.05,CAMERA_POSITION_WORLD,VIEW_MATRIX);
 }
 void fragment(){
  vec2 p=spot;

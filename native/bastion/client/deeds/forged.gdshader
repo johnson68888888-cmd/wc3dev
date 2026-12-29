@@ -6,9 +6,7 @@ uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
 varying vec3 own;
 varying flat float heat;
 void vertex(){own=VERTEX;heat=INSTANCE_CUSTOM.x;}
-vec3 iron(float k){
- return mix(mix(vec3(0.),vec3(.75,.06,.008),smoothstep(.02,.35,k)),mix(vec3(2.1,.5,.06),vec3(2.9,1.9,.95),smoothstep(.9,1.5,k)),smoothstep(.3,.95,k));
-}
+#include "res://deeds/iron.gdshaderinc"
 void fragment(){
  vec3 ink=texture(paint,UV).rgb;
  float fine=swell(own*23.)*.12;

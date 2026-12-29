@@ -1,9 +1,12 @@
-// The raven wings of the awakened watcher: a sculpted wing with weight, half folded behind his shoulders. Dark plumage in
+// The raven wings of the awakened watcher: a sculpted wing with weight, half folded behind his shoulders.
+// Dark plumage in
 // the light of the world; only the bone and the bronze quills still glow.
 // Mesh: root at the origin, +X outwards, +Y up, +Z ahead of him, one metre from the lowest tip to the wrist.
 // fx: beat from -1 to 1, how far it is burnt away, how far it is laid back (below 0: flung open), seed.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://rim.gdshaderinc"
+#include "res://two_sided.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D bump:hint_normal,filter_linear_mipmap_anisotropic;
@@ -51,21 +54,14 @@ void fragment(){
  ROUGHNESS=mix(.62,.36,smoothstep(.03,.2,grey));
  METALLIC=.12+.5*quill;
  SPECULAR=.6;
- vec3 px=dFdx(VERTEX),py=dFdy(VERTEX),n=normalize(NORMAL),face=normalize(cross(py,px));
- face*=sign(dot(face,VIEW));
- if(dot(n,face)<0.)n=-n;
- vec3 b=texture(bump,UV).xyz*2.-1.;
- b.xy*=.7;
- vec2 ux=dFdx(UV),uy=dFdy(UV);
- float area=sign(ux.x*uy.y-ux.y*uy.x);
- vec3 side=(px*uy.y-py*ux.y)*area;
- side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
- vec3 across=cross(n,side)*area*sign(dot(cross(px,py),n));
- NORMAL=normalize(side*b.x+across*b.y+n*sqrt(max(.05,1.-dot(b.xy,b.xy))));
- float rim=pow(1.-abs(dot(NORMAL,VIEW)),4.);
+ vec2 relief_xy=texture(bump,UV).xy*2.-1.;
+ relief_xy*=.7;
+ NORMAL=visible_relief(VERTEX,normalize(NORMAL),VIEW,UV,relief_xy,.05);
+ float rim=pow(rim_light(NORMAL,VIEW),4.);
  // The bone and the bronze quills still hold the heat: it breathes along them, brightest at his shoulder.
  float breath=.55+.45*sin(clock*1.3-length(spot.xy)*6.+fx.w);
  float near=1.-smoothstep(.1,.95,length(spot.xy));
  float burn=1.-smoothstep(0.,.05,edge);
- EMISSION=vec3(.05,.045,.075)*rim+vec3(2.6,1.45,.5)*quill*square(grey)*grain*(.1+1.6*near*breath)*(1.+2.*max(0.,-fx.z))+vec3(3.2,1.,.16)*burn*step(.02,fx.y);
+ vec3 gold=vec3(2.6,1.45,.5)*quill*square(grey)*grain*(.1+1.6*near*breath)*(1.+2.*max(0.,-fx.z));
+ EMISSION=vec3(.05,.045,.075)*rim+gold+vec3(3.2,1.,.16)*burn*step(.02,fx.y);
 }

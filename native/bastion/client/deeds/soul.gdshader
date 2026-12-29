@@ -1,4 +1,5 @@
-// Violet fire that licks up between his ribs and behind his eyes. Instance: how much burns, and how far its end lags in the
+// Violet fire that licks up between his ribs and behind his eyes. Instance: how much burns, and how far its
+// end lags in the
 // metres of the bone it hangs on.
 shader_type spatial;
 render_mode unshaded,cull_disabled,shadows_disabled,fog_disabled;

@@ -1,4 +1,5 @@
-// What flies and what hangs in the air, value for value as in the web game: crescents of star ink or drawn silver, black
+// What flies and what hangs in the air, value for value as in the web game: crescents of star ink or drawn
+// silver, black
 // cuts, the star seal, bands of the heavens. Custom data are each one's own four numbers.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
@@ -13,7 +14,8 @@ void vertex(){own=INSTANCE_CUSTOM;}
 vec4 crescent(vec2 uv,vec2 screen){
  float u=clamp(uv.x,-1.,1.),v=clamp(uv.y,0.,1.),thin=1.-u*u;
  bool ink=own.x<.5;
- vec4 q=cut_air(u*.9-own.w*.25,1.-v,.12+.25*(1.-thin),own.z,ink?vec3(.22,.62,1.65):vec3(1.05,.95,1.75),smoothstep(0.,.16,thin),screen);
+ vec3 pigment=ink?vec3(.22,.62,1.65):vec3(1.05,.95,1.75);
+ vec4 q=cut_air(u*.9-own.w*.25,1.-v,.12+.25*(1.-thin),own.z,pigment,smoothstep(0.,.16,thin),screen);
  // Stars stand in the ink.
  float spark=ink?smoothstep(.66,.84,swell(vec3(u*30.,v*13.,own.z))):0.;
  return vec4(q.rgb+vec3(1.3,1.6,2.2)*spark*q.a,q.a)*own.y;

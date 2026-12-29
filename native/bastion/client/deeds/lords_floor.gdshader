@@ -1,7 +1,8 @@
 // Ground a leader has opened: lava under a crust, soil soaked by silk, the burnt mouth of the vortex. It lies on the
 // hills. Raw row: x and z of its middle, and up to three numbers of its own.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 uniform int kind;
@@ -14,11 +15,10 @@ void vertex(){
  at=VERTEX.xz;
  own=vec3(MODEL_MATRIX[2][0],MODEL_MATRIX[3][0],MODEL_MATRIX[0][1]);
  vec2 spot=vec2(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0])+at*wide;
- vec3 p=vec3(spot.x,elevation(spot)+.045,spot.y);
- p+=normalize(CAMERA_POSITION_WORLD-p)*.05;
- VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
+ VERTEX=draped(spot,.045,.05,CAMERA_POSITION_WORLD,VIEW_MATRIX);
 }
-// The front runs from the crater to the edge, and what it opened glows and cools. Own: seconds since the blow, warning, heat.
+// The front runs from the crater to the edge, and what it opened glows and cools. Own: seconds since the
+// blow, warning, heat.
 vec4 lava(){
  vec2 p=at*2.18*OUTER;
  float crag=surge(vec3(p*1.34,.68)),grain=swell(vec3(p*9.2,1.27));

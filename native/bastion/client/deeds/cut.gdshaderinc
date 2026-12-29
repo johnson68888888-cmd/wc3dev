@@ -1,9 +1,6 @@
 // Flat breaks through a body of rock or glass. One seed gives one set of them, in the vertices and in every pixel.
-float chance(float a,float b){
- vec3 v=fract(vec3(a,b,a)*vec3(.1031,.11369,.13787));
- v+=dot(v,v.yzx+19.19);
- return fract((v.x+v.y)*v.z);
-}
+#include "res://noise.gdshaderinc"
+float chance(float a,float b){return random2(vec2(a,b));}
 // Eight round a tooth that is broken off at the foot and drawn out to a point. The last two take its shoulders off.
 vec4 flank(float k,float seed){
  float a=6.28318*(k+.75*chance(k,seed))/8.;

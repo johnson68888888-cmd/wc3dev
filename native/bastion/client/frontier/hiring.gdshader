@@ -1,3 +1,4 @@
+// Shade the painted recruitment building and its relief.
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;

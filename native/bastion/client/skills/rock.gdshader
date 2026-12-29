@@ -1,6 +1,7 @@
 // Dark fracture faces, grazing light on their edges and a trace of heat close to the point of contact.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 #include "res://skills/palette.gdshaderinc"
 #include "res://skills/fragments.gdshaderinc"
@@ -50,7 +51,7 @@ void fragment(){
  vec3 rock=fx.z<.5?texture(paint0,UV).rgb:(fx.z<1.5?texture(paint1,UV).rgb:texture(paint2,UV).rgb);
  float gray=dot(rock,vec3(.37,.52,.11));
  float grit=field(pos*6.1);
- float rim=pow(unit(1.-abs(dot(NORMAL,VIEW))),2.71);
+ float rim=pow(unit(rim_light(NORMAL,VIEW)),2.71);
  float seam=smoothstep(.7,.86,grit+cloud(pos.xz*27.)*.16);
  vec3 land=soil*(.34+.89*gray)*(.42+grit);
  ALBEDO=land;

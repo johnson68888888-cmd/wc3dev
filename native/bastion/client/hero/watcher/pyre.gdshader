@@ -2,11 +2,12 @@
 // fx: strength, age, seed, unused.
 shader_type spatial;
 render_mode unshaded,blend_premul_alpha,cull_front,depth_draw_never,depth_test_disabled,shadows_disabled,fog_disabled;
+#include "res://depth.gdshaderinc"
 #include "res://hero/watcher/volume.gdshaderinc"
 #include "res://hero/watcher/enter.gdshaderinc"
 const int STEPS=22;
 void fragment(){
- vec4 solid=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(depth_map,SCREEN_UV).r,1.);
+ vec4 solid=view_depth(INV_PROJECTION_MATRIX,SCREEN_UV,texture(depth_map,SCREEN_UV).r);
  vec3 way=spot-eye;
  float a,b;
  if(!passes(way,solid.z/solid.w/VERTEX.z,a,b))discard;

@@ -1,6 +1,7 @@
 // Lightning frozen in glass: a splinter with flat breaks, dark and deep, the bolt still branching inside it.
 // Custom: heat, seed in w.
 shader_type spatial;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/cut.gdshaderinc"
 #include "res://deeds/gaze.gdshaderinc"
@@ -14,7 +15,8 @@ void vertex(){
 }
 // A bolt up the middle at this depth, with its branches.
 float bolt(vec3 p){
- vec2 bend=vec2(swell(vec3(p.y*3.1,fx.y,1.)),swell(vec3(p.y*3.1,fx.y,7.)))*.24+vec2(swell(vec3(p.y*9.,fx.y,3.)),swell(vec3(p.y*9.,fx.y,5.)))*.07;
+ vec2 large_bend=vec2(swell(vec3(p.y*3.1,fx.y,1.)),swell(vec3(p.y*3.1,fx.y,7.)))*.24;
+ vec2 bend=large_bend+vec2(swell(vec3(p.y*9.,fx.y,3.)),swell(vec3(p.y*9.,fx.y,5.)))*.07;
  float trunk=ebb(.075,.008,length(p.xz-bend));
  float limb=ebb(.045,.0,abs(swell(p*vec3(3.4,2.1,3.4)+fx.y)))*ebb(.045,.0,abs(swell(p*vec3(2.6,1.7,2.6)-fx.y)))*3.;
  return trunk+min(limb,1.)*.7;
@@ -32,7 +34,7 @@ void fragment(){
   light+=bolt(p)*(1.-.13*float(i));
   mist+=.5+.5*swell(p*3.3+fx.y);
  }
- float edge=ebb(.035,.0,f.w),rim=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+ float edge=ebb(.035,.0,f.w),rim=pow(front_rim(NORMAL,VIEW),3.);
  float foot=smoothstep(-.62,.25,own.y);
  ALBEDO=mix(vec3(.05,.045,.05),vec3(.03,.08,.17),foot)*(.7+.12*mist);
  ROUGHNESS=mix(.55,.1,foot);

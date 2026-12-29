@@ -1,6 +1,8 @@
-// What dresses the domains of the neutral powers: stone, wood and coral that take snow and the fog of war, with light in
+// What dresses the domains of the neutral powers: stone, wood and coral that take snow and the fog of war,
+// with light in
 // their embers, lamps and crystals.
 shader_type spatial;
+#include "res://relief.gdshaderinc"
 #include "res://world/ground.gdshaderinc"
 uniform sampler2D paint : source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D orm : filter_linear_mipmap_anisotropic;
@@ -28,15 +30,8 @@ void fragment(){
  ROUGHNESS=mix(mr.g,.9,snow);
  METALLIC=mr.b*.8;
  SPECULAR=.5*vis;
- vec3 n=normalize(NORMAL);
- vec3 px=dFdx(VERTEX),py=dFdy(VERTEX);
- vec2 ux=dFdx(UV),uy=dFdy(UV);
- vec2 b=texture(bumps,UV).xy*2.-1.;
- float area=sign(ux.x*uy.y-ux.y*uy.x);
- vec3 side=(px*uy.y-py*ux.y)*area;
- side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
- vec3 across=cross(n,side)*area*sign(dot(cross(px,py),n));
- NORMAL=normalize(side*b.x+across*b.y+n*sqrt(max(0.,1.-dot(b,b))));
+ vec2 relief_xy=texture(bumps,UV).xy*2.-1.;
+ NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,normalize(NORMAL),relief_xy,0.);
  float share=smoothstep(from,from*4.+.05,dot(ink,rich));
  float pulse=1.+breath*sin(TIME*rate+base.x*.3+base.y*.2);
  EMISSION=tone*share*(dot(ink,vec3(.4,.3,.3))+.15)*pulse*vis;

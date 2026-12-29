@@ -4,7 +4,7 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, specular_schlick_ggx;
 #include "res://hero/grain.gdshaderinc"
-uniform sampler2D terrain : filter_linear, repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 uniform float clock;
 varying flat vec4 dye;
 varying flat vec3 state;
@@ -12,7 +12,7 @@ varying vec2 rel;
 void vertex() {
  vec2 at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xz;
  rel = VERTEX.xz * 2.;
- VERTEX.y = textureLod(terrain, at / float(textureSize(terrain, 0).x) + .5, 0.).r + .035 - MODEL_MATRIX[3].y;
+ VERTEX.y = terrain_at(at) + .035 - MODEL_MATRIX[3].y;
  dye = COLOR;
  state = vec3(clock - INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.z);
 }
@@ -35,7 +35,8 @@ void fragment() {
  bool blood = state.z < .5;
  float open = blood ? sqrt(clamp((age - .55) / 3.2, 0., 1.)) : smoothstep(0., .25, age);
  float splash = blood ? smoothstep(.12, .4, age) : open;
- float cover = max(smoothstep(.0, state.z > .5 ? .5 : .1, body * open + (open - 1.) * .3), drops * splash * (1. - state.z));
+ float pool=smoothstep(.0, state.z > .5 ? .5 : .1, body * open + (open - 1.) * .3);
+ float cover = max(pool, drops * splash * (1. - state.z));
  float dry = smoothstep(2., 26., age);
  // Deep in the middle, thin over the stones at its rim, where it dries first.
  float deep = blood ? smoothstep(.02, .5, body * open + (open - 1.) * .3) : 1.;

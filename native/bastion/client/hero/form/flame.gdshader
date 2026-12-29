@@ -2,7 +2,8 @@
 // Basis: x the line they spring from, y the way they burn times their length, z how far the wind of his walk lays them.
 // fx: kind (0 gold, 1 forge, 2 blood, 3 frost), strength, seed, breadth.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,skip_vertex_transform,
+ cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://fire/tongue.gdshaderinc"
 uniform float clock;
 varying vec4 flow;
@@ -25,7 +26,8 @@ void vertex(){
  vec3 eye=normalize(CAMERA_POSITION_WORLD-p);
  vec3 lean=up+MODEL_MATRIX[2].xyz*2.*s;
  vec3 facing=normalize(cross(lean,eye)+vec3(1e-4,0.,0.));
- float half_=max(long*fx.w*(.8+.5*r2),2.*distance(p,CAMERA_POSITION_WORLD)/(abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y));
+ float pixel_width=2.*distance(p,CAMERA_POSITION_WORLD)/(abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y);
+ float half_=max(long*fx.w*(.8+.5*r2),pixel_width);
  p+=facing*w*half_;
  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(fx.y<.02?vec3(0.,-900.,0.):p,1.);
  flow=vec4(w*half_*9.+id*5.1,s*long*2.4-clock*(3.6+r1),s,w);

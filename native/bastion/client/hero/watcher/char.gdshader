@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,blend_premul_alpha,depth_draw_never,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 global uniform float dusk;
 varying vec2 at;
 varying vec2 pos;
@@ -15,7 +15,7 @@ void vertex(){
  pos=VERTEX.xz*1.12;
  VERTEX.xz=pos;
  at=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
- VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.032+.012*fract(fx.z*.37)-MODEL_MATRIX[3].y;
+ VERTEX.y=terrain_at(at)+.032+.012*fract(fx.z*.37)-MODEL_MATRIX[3].y;
 }
 void fragment(){
  float n=surf(at*1.15+fx.z*.3);

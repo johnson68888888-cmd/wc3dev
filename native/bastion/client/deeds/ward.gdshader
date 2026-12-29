@@ -2,6 +2,7 @@
 // on shows how far it reaches.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 uniform float clock;
 // Yaw, half width in radians, how far it stands.
@@ -25,7 +26,7 @@ void fragment(){
  float reach=life.y*life.z;
  float side=ebb(.03,-.03,turn-reach);
  float line=ebb(.07,.01,cells(vec2(atan(p.x,p.z)*6.,asin(p.y)*6.6)));
- float graze=1.-min(abs(dot(normalize(NORMAL),VIEW)),1.);
+ float graze=grazing(normalize(NORMAL),VIEW);
  float struck=0.;
  for(int k=0;k<8;k++){
   float far=length(p-dents[k].xyz),age=dents[k].w;

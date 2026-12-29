@@ -2,7 +2,7 @@
 shader_type spatial;
 render_mode blend_mix,unshaded,cull_disabled,depth_draw_never,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec4 fx;
 varying vec2 at;
 varying vec3 dye;
@@ -10,7 +10,7 @@ void vertex(){
  fx=INSTANCE_CUSTOM;
  dye=COLOR.rgb;
  at=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
- VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.024-MODEL_MATRIX[3].y;
+ VERTEX.y=terrain_at(at)+.024-MODEL_MATRIX[3].y;
 }
 void arc_mark(vec2 noise,float s,float t,float d,float angle,float light,out float mask,out float glare){
  float n=noise.x;

@@ -1,12 +1,15 @@
 // The fire of the eclipsed god: his crescents and leaps from dark ember to white gold, his sword nearly white.
+vec3 fire_ramp(float k,vec3 low,vec3 middle,vec3 hot){
+ return mix(mix(low,middle,smoothstep(0.,.45,k)),hot,smoothstep(.45,1.,k));
+}
 vec3 gold(float k){
- return mix(mix(vec3(.16,.018,.002),vec3(1.15,.3,.03),smoothstep(0.,.45,k)),vec3(2.1,1.15,.32),smoothstep(.45,1.,k));
+ return fire_ramp(k,vec3(.16,.018,.002),vec3(1.15,.3,.03),vec3(2.1,1.15,.32));
 }
 vec3 pale_fire(float k){
- return mix(mix(vec3(.5,.1,.012),vec3(1.2,.46,.11),smoothstep(0.,.45,k)),vec3(1.55,1.22,.78),smoothstep(.45,1.,k));
+ return fire_ramp(k,vec3(.5,.1,.012),vec3(1.2,.46,.11),vec3(1.55,1.22,.78));
 }
 vec3 soul_fire(float k){
- return mix(mix(vec3(.2,.03,.55),vec3(.95,.36,1.75),smoothstep(0.,.45,k)),vec3(2.,1.6,2.3),smoothstep(.45,1.,k));
+ return fire_ramp(k,vec3(.2,.03,.55),vec3(.95,.36,1.75),vec3(2.,1.6,2.3));
 }
 // Torn sheets of the corona: white gold at the root, amber in the body, a deep glow where they go out.
 vec3 corona(float heat,float broad,float fine){

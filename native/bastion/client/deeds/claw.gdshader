@@ -2,6 +2,7 @@
 // Instance: how much is left 0..1, heat, seed, how many lines.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+#include "res://threads.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 uniform float clock;
 uniform sampler2D back:hint_screen_texture,filter_linear,repeat_disable;
@@ -31,7 +32,7 @@ void fragment(){
  float cover=body*smoothstep(0.,.13,whole);
  if(cover<.02)discard;
  float thin=ebb(.42,.05,whole);
- float ridge=pow(max(1.-abs(fine*.8+hair*.4)*5.,0.),2.);
+ float ridge=filament(fine*.8+hair*.4,5.,2.);
  // Through the thin places the ground shows, stained; where it is thick it is nearly black.
  vec3 seen=texture(back,SCREEN_UV+vec2(n,fine)*.012).rgb;
  vec3 deep=mix(vec3(.018,.0002,.0006),vec3(.14,.0015,.004),clamp(thin*.7+fine*.4,0.,1.));

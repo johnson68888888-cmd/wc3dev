@@ -1,6 +1,7 @@
 // Solid surfaces from the game's rock and ice-spire assets.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://rim.gdshaderinc"
 uniform sampler2D paint : source_color,filter_linear_mipmap_anisotropic;
 uniform int family=0;
 varying vec4 fx;
@@ -11,7 +12,7 @@ void vertex(){
 }
 void fragment(){
  vec3 diffuse=texture(paint,UV).rgb;
- float rim=pow(max(0.,1.-abs(dot(normalize(NORMAL),normalize(VIEW)))),2.5);
+ float rim=pow(max(0.,rim_light(normalize(NORMAL),normalize(VIEW))),2.5);
  ALBEDO=diffuse;
  ROUGHNESS=.82;
  METALLIC=.14;

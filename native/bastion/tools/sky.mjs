@@ -1,24 +1,12 @@
-// The machines of the sky forge as one rules row, and the ascended emperor as a unit: numbers, clip times and where the
-// fist or muzzle is at each beat, taken from the web game. Run from the repository root after changing them there:
-// node native/bastion/tools/sky.mjs
-import fs from 'node:fs';
-import { createServer } from 'vite';
-import { ascended } from './ascended.mjs';
-import { withYard, yard } from './sky-yard.mjs';
+// Export the sky forge, its machines and the ascended emperor.
 
-const DIR = 'native/bastion/data/core/';
-/** Poses per second of a baked move. The shader draws the moments between two poses. */
-const RATE = 10;
-const server = await createServer({
-  root: 'games/bastion3d',
-  configFile: 'games/bastion3d/vite.config.ts',
-  server: { middlewareMode: true, hmr: false, watch: null },
-  appType: 'custom',
-  logLevel: 'error',
-  optimizeDeps: { noDiscovery: true },
-});
-const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
-const hired = fs.readFileSync(`${DIR}units.jsonl`, 'utf8').trim().split('\n').map(JSON.parse);
+import { ascended } from './ascended.mjs';
+import { lines, RATE, round, save } from './move-rows.mjs';
+import { withYard, yard } from './sky-yard.mjs';
+import { webTables } from './web-data.mjs';
+
+const { server, web } = await webTables();
+const hired = lines('units.jsonl').map(JSON.parse);
 const [units, boss, noise] = [await web('sky-units'), await web('sky-boss'), await web('sky-sound')];
 const [grid, war] = [await web('sky-grid'), await web('sky-war')];
 const sounds = noise.SKY_SOUNDS.map((s) => `sky:${s}`);
@@ -42,7 +30,6 @@ const MOVES = {
   J2: ['AttackL', 'Clap', 'Breath', 'Cannon', 'Wake', 'Ascend', 'Sleep'],
   J3: ['AttackL', 'Dive', 'Verdict', 'Invert', 'End', 'Born'],
 };
-const round = (v) => +v.toFixed(4);
 const machines = Object.entries(ROLES).map(([id, role]) => {
   const u = units.UNIT[id];
   let base = 80;
@@ -87,13 +74,7 @@ const heard = Object.fromEntries(
     rows.map(([over, s]) => [Math.max(over, -1e9), s ? index(s) : null]),
   ]),
 );
-const mends = fs
-  .readFileSync(`${DIR}units.jsonl`, 'utf8')
-  .trim()
-  .split('\n')
-  .map((l) => JSON.parse(l))
-  .filter((u) => (u.copy ?? u.key.replace('core:visitor-', '')) in units.UNIT)
-  .map((u) => u.key);
+const mends = hired.filter((u) => (u.copy ?? u.key.replace('core:visitor-', '')) in units.UNIT).map((u) => u.key);
 const value = {
   mend: units.MEND,
   crown: units.CROWN,
@@ -106,12 +87,6 @@ const value = {
   starfall: snake(boss.STARFALL),
   ...{ machines, sounds, heard, yard: yard(grid, war, noise, index, mends) },
 };
-const lines = (file) =>
-  fs
-    .readFileSync(DIR + file, 'utf8')
-    .trim()
-    .split('\n');
-const save = (file, rows) => fs.writeFileSync(DIR + file, `${rows.join('\n')}\n`);
 save('rules.jsonl', [
   ...lines('rules.jsonl').filter((l) => !l.startsWith('{"key":"core:sky"')),
   JSON.stringify({ key: 'core:sky', value }),

@@ -10,7 +10,8 @@ void vertex(){run=INSTANCE_CUSTOM;}
 void fragment(){
  // Across 0 at the back to 1 at the edge, along -1..1.
  float v=UV.y,u=UV.x*2.-1.;
- vec4 q=cut_air(u*.8+clock*.3,v,.55*(1.-run.x),run.z,gold(.62)*1.25,ebb(1.,.72,abs(u))*smoothstep(0.,.35,run.x),SCREEN_UV);
+ float visibility=ebb(1.,.72,abs(u))*smoothstep(0.,.35,run.x);
+ vec4 q=cut_air(u*.8+clock*.3,v,.55*(1.-run.x),run.z,gold(.62)*1.25,visibility,SCREEN_UV);
  ALBEDO=q.rgb*run.y;
  ALPHA=q.a*min(run.y,1.);
 }

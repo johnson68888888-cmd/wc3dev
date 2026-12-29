@@ -1,9 +1,10 @@
-// The sun rises over the ground: a torn bright front runs out from the hero, streaks of light behind it, and the land it has
+// The sun rises over the ground: a torn bright front runs out from the hero, streaks of light behind it, and
+// the land it has
 // passed lies in gold until the light sinks in. fx: age, seconds to the rim, seed, how long it all lasts.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec2 at;
 varying vec2 pos;
 varying flat vec4 fx;
@@ -12,7 +13,7 @@ void vertex(){
  VERTEX.xz*=1.08;
  pos=VERTEX.xz;
  at=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
- VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.06-MODEL_MATRIX[3].y;
+ VERTEX.y=terrain_at(at)+.06-MODEL_MATRIX[3].y;
 }
 void fragment(){
  float d=length(pos),a=atan(pos.x,pos.y);

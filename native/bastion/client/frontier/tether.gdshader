@@ -1,3 +1,4 @@
+// Animate the strands that hold the floating temple.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 uniform float clock;

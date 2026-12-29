@@ -1,7 +1,8 @@
+// Project glowing cracks onto the terrain.
 shader_type spatial;
 render_mode unshaded,blend_add,depth_draw_never,cull_disabled,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec2 at;
 varying vec3 dye;
 varying vec4 fx;
@@ -11,7 +12,7 @@ void vertex(){
  dye=COLOR.rgb;
  r=length(VERTEX.xz);
  at=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
- VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.047-MODEL_MATRIX[3].y;
+ VERTEX.y=terrain_at(at)+.047-MODEL_MATRIX[3].y;
 }
 void fragment(){
  float n=surf(at*3.12);

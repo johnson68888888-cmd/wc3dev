@@ -1,6 +1,7 @@
 // A clear, thin blade of water. Reflection is concentrated in the folded leading bevel.
 shader_type spatial;
 render_mode blend_mix,cull_disabled,unshaded,shadows_disabled,depth_draw_never;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 #include "res://skills/slash.gdshaderinc"
 uniform sampler2D back:hint_screen_texture,filter_linear,repeat_disable;
@@ -30,6 +31,16 @@ void vertex(){
  float shed=smoothstep(.086,.84,t)*(.026+.096*abs(sin(i*4.17)));
  life=smoothstep(.0,.023,head-u)*smoothstep(shed,shed+.104,u)*windowed(u,.042);
 }
+float wave_loss(float u,float t,float w,float fold){
+ float fault=cloud(vec2(u*22.-t*1.57,fx.x*4.13+w*.16+fold*.24));
+ float loss=smoothstep(.05,.74,t)*(1.-smoothstep(.226,.369,fault));
+ return 1.-loss*.867;
+}
+vec3 wave_normal(float bend,float fold,float noise){
+ vec3 direction=normalize(radial);
+ vec3 tangent=vec3(direction.z,0.,-direction.x);
+ return normalize(direction+vec3(.0,bend*.74-.417+.29*(fold-.5),.0)+tangent*(noise-.5)*.57);
+}
 void fragment(){
  float u=UV.x;
  float w=UV.y*2.-1.;
@@ -46,15 +57,11 @@ void fragment(){
  float shard=cloud(vec2(u*19.71-5.31*t,3.19*w+fx.z)+fold*.68);
  float holes=smoothstep(.333,.455,shard*.61+.27*fold+.18*grain+.126*noise-.197*edge);
  float skin=smoothstep(erosion-.031,erosion+.093,fold*.61+noise*.14+grain*.25)*mix(.041,1.,holes);
- float fault=cloud(vec2(u*22.-t*1.57,fx.x*4.13+w*.16+fold*.24));
- float loss=smoothstep(.05,.74,t)*(1.-smoothstep(.226,.369,fault));
- skin*=1.-loss*.867;
+ skin*=wave_loss(u,t,w,fold);
  vec3 eye=normalize(CAMERA_POSITION_WORLD-pos);
- vec3 direction=normalize(radial);
- vec3 tangent=vec3(direction.z,0.,-direction.x);
- vec3 normal=normalize(direction+vec3(.0,bend*.74-.417+.29*(fold-.5),.0)+tangent*(noise-.5)*.57);
+ vec3 normal=wave_normal(bend,fold,noise);
  vec3 reflected=reflect(-eye,normal);
- float grazing=1.-abs(dot(eye,normal));
+ float grazing=rim_light(eye,normal);
  float moon=smoothstep(-.36,.63,reflected.y+.173*bank);
  float glossy=pow(unit(1.-abs(reflected.y-.64)),16.);
  vec2 shift=(mat3(VIEW_MATRIX)*normal).xy*(.013+.027*edge+.019*noise);

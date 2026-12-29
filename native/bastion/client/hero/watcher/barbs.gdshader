@@ -4,7 +4,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying float along;
 varying float thorn;
 varying float hot;
@@ -15,7 +15,7 @@ vec3 stem(float s,vec4 v,float radius,float inner,vec3 heart){
  float room=(radius-inner)*(.42+.56*v.y);
  float sway=(v.z-.5)*2.;
  vec3 p=heart+dir*(inner*(.62+.3*v.w)+room*s)+side*(sway*1.1*s*s+.24*sin(s*8.+v.w*9.)*s);
- float ground=textureLod(terrain,p.xz/float(textureSize(terrain,0).x)+.5,0.).r;
+ float ground=terrain_at(p.xz);
  p.y=ground-.06+(.35+.75*v.w)*sin(PI*pow(s,.75))*(1.-.35*s)+.1*sin(s*15.+v.z*20.)*s*(1.-s);
  return p;
 }
@@ -24,7 +24,8 @@ void vertex(){
  float id=UV2.x+fx.z*.37;
  // Bunched, never evenly round.
  float slot=floor(UV2.x*.5)/4.5+.13*(UV2.x-2.*floor(UV2.x*.5));
- vec4 v=vec4(slot+.12*random2(vec2(id,2.3))+fx.z*.171,random2(vec2(id,7.1)),random2(vec2(id,4.9)),random2(vec2(id,1.3)));
+ float offset=slot+.12*random2(vec2(id,2.3))+fx.z*.171;
+ vec4 v=vec4(offset,random2(vec2(id,7.1)),random2(vec2(id,4.9)),random2(vec2(id,1.3)));
  float t=fx.x-.07*v.w;
  float grown=1.-exp(-17.*max(t,0.));
  float gone=smoothstep(fx.y*.5,fx.y,t);

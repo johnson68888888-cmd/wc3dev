@@ -1,7 +1,9 @@
 // Beams, exhaust jets and pressure fronts: blue at the rim and white only at the heart, so that a stack of them keeps
 // its colour. Raw row: foot and width, direction and length (none: flat on the ground), seed.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+#include "res://threads.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://fire/tongue.gdshaderinc"
 // 0 a beam, 1 a jet, 2 a front.
@@ -23,51 +25,54 @@ void vertex(){
  else at=p+normalize(cross(way,CAMERA_POSITION_WORLD-p))*VERTEX.x*wide+way*(VERTEX.y+.5)*tall;
  VERTEX=(VIEW_MATRIX*vec4(at,1.)).xyz;
 }
+void light_beam(float x,float y,float u,out vec3 color_out,out float opacity_out){
+ float run=y*17.-clock*26.;
+ float n=swell(vec3(run*.5,x*1.6,seed));
+ float at=x+swell(vec3(run*.22,seed+7.,clock*3.))*.12*(u+.3);
+ float thin=max(1.-u*u,.02);
+ // A broad one opens out of its mouth in a curve.
+ if(slim>0.){
+  float open=clamp(y*slim/.8,0.,1.);
+  float mouth=mix(.16,1.,sqrt(open*(2.-open)));
+  at/=mouth;
+  x/=mouth;
+ }
+ // A slim one is drawn out to a point at both ends, never cut off flat.
+ else{
+  float ends=mix(.12,1.,smoothstep(0.,.1,y)*ebb(1.,.72,y));
+  at/=ends;
+  x/=ends;
+ }
+ float core=ebb(.2,.04,abs(at)/thin);
+ float sheath=exp(abs(at)/thin*-3.1);
+ float coil=ebb(.16,.02,abs(at-sin(run*.55)*.42*thin))+ebb(.13,.02,abs(at+sin(run*.43+1.7)*.5*thin));
+ float life=pow(1.-u,1.3)*smoothstep(0.,.012,y)*ebb(1.,.97,y)*ebb(1.,.8,abs(x));
+ if(slim>0.){
+  // A great one is a torrent: strands that run along it, twist about a white cord and tear off at its sides.
+  float along=y*slim;
+  float twist=sin(along*1.25-clock*11.)*.13;
+  float n1=cloud(vec2(along*1.1-clock*13.,x*2.2+seed+twist*2.));
+  float n2=cloud(vec2(along*2.3-clock*21.,x*6.3+n1*2.4+seed));
+  float n3=cloud(vec2(along*3.1-clock*27.,x*17.+n2*3.));
+  // Dark lanes between the strands, holes in its sides. White only where strands cross in the middle.
+  float body=smoothstep(0.,.32,1.-abs(x)*1.18+(n2-.5)*1.3+(n1-.5)*.6);
+  float strand_=filament(n2*.6+n3*.4-.5,12.,2.2);
+  float cord=filament(at+twist+(n1-.5)*.9,7.5,2.)*(.12+1.2*n3);
+  vec3 hue=tint.rgb/max(max(tint.r,tint.g),max(tint.b,.001));
+  vec3 flow=hue*hue*(.05+.6*pow(n1*.5+n2*.5,2.))+mix(hue,vec3(1.),.35)*strand_*1.15+vec3(1.5,1.75,2.)*cord;
+  color_out=flow*body*life*min(max(tint.r,max(tint.g,tint.b)),1.5);
+  opacity_out=clamp(body*(.62-.3*n2)+cord*.3,0.,1.)*life;
+ }else{
+  float g=cloud(vec2(run*.42,x*2.6+seed)),h=cloud(vec2(run*.7,x*8.+g*2.5+seed));
+  float hair=filament(h-.5,8.,2.);
+  color_out=(tint.rgb*(sheath*(.25+1.5*hair+.5*g)*1.2+coil*(.3+.9*h))+vec3(1.5,1.7,1.9)*core*(.45+.9*g))*life;
+  opacity_out=(core*.55+sheath*.2)*life;
+ }
+}
 void fragment(){
  float x=UV.x*2.-1.,y=1.-UV.y,u=tint.w;
  if(kind==0){
-  float run=y*17.-clock*26.;
-  float n=swell(vec3(run*.5,x*1.6,seed));
-  float at=x+swell(vec3(run*.22,seed+7.,clock*3.))*.12*(u+.3);
-  float thin=max(1.-u*u,.02);
-  // A broad one opens out of its mouth in a curve.
-  if(slim>0.){
-   float open=clamp(y*slim/.8,0.,1.);
-   float mouth=mix(.16,1.,sqrt(open*(2.-open)));
-   at/=mouth;
-   x/=mouth;
-  }
-  // A slim one is drawn out to a point at both ends, never cut off flat.
-  else{
-   float ends=mix(.12,1.,smoothstep(0.,.1,y)*ebb(1.,.72,y));
-   at/=ends;
-   x/=ends;
-  }
-  float core=ebb(.2,.04,abs(at)/thin);
-  float sheath=exp(abs(at)/thin*-3.1);
-  float coil=ebb(.16,.02,abs(at-sin(run*.55)*.42*thin))+ebb(.13,.02,abs(at+sin(run*.43+1.7)*.5*thin));
-  float life=pow(1.-u,1.3)*smoothstep(0.,.012,y)*ebb(1.,.97,y)*ebb(1.,.8,abs(x));
-  if(slim>0.){
-   // A great one is a torrent: strands that run along it, twist about a white cord and tear off at its sides.
-   float along=y*slim;
-   float twist=sin(along*1.25-clock*11.)*.13;
-   float n1=cloud(vec2(along*1.1-clock*13.,x*2.2+seed+twist*2.));
-   float n2=cloud(vec2(along*2.3-clock*21.,x*6.3+n1*2.4+seed));
-   float n3=cloud(vec2(along*3.1-clock*27.,x*17.+n2*3.));
-   // Dark lanes between the strands, holes in its sides. White only where strands cross in the middle.
-   float body=smoothstep(0.,.32,1.-abs(x)*1.18+(n2-.5)*1.3+(n1-.5)*.6);
-   float strand_=pow(max(1.-abs(n2*.6+n3*.4-.5)*12.,0.),2.2);
-   float cord=pow(max(1.-abs(at+twist+(n1-.5)*.9)*7.5,0.),2.)*(.12+1.2*n3);
-   vec3 hue=tint.rgb/max(max(tint.r,tint.g),max(tint.b,.001));
-   vec3 flow=hue*hue*(.05+.6*pow(n1*.5+n2*.5,2.))+mix(hue,vec3(1.),.35)*strand_*1.15+vec3(1.5,1.75,2.)*cord;
-   ALBEDO=flow*body*life*min(max(tint.r,max(tint.g,tint.b)),1.5);
-   ALPHA=clamp(body*(.62-.3*n2)+cord*.3,0.,1.)*life;
-  }else{
-   float g=cloud(vec2(run*.42,x*2.6+seed)),h=cloud(vec2(run*.7,x*8.+g*2.5+seed));
-   float hair=pow(max(1.-abs(h-.5)*8.,0.),2.);
-   ALBEDO=(tint.rgb*(sheath*(.25+1.5*hair+.5*g)*1.2+coil*(.3+.9*h))+vec3(1.5,1.7,1.9)*core*(.45+.9*g))*life;
-   ALPHA=(core*.55+sheath*.2)*life;
-  }
+  light_beam(x,y,u,ALBEDO,ALPHA);
  }else if(kind==1){
   // Three tongues in one stream, each tearing off by itself.
   float left=0.,heat=0.;

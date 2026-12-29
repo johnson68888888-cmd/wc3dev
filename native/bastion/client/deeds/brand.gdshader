@@ -1,5 +1,6 @@
 // A sword drunk with fire that hangs in nobody's hand. Instance: how hot it is.
 shader_type spatial;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/gold.gdshaderinc"
 #include "res://deeds/steel.gdshaderinc"
@@ -13,7 +14,7 @@ void vertex(){
  hot=INSTANCE_CUSTOM.x;
 }
 void fragment(){
- float graze=1.-min(abs(dot(normalize(NORMAL),VIEW)),1.);
+ float graze=grazing(normalize(NORMAL),VIEW);
  vec3 plain;
  EMISSION=steel_light(texture(paint,UV).rgb,own,graze,clock,plain)*hot;
  ALBEDO=plain;

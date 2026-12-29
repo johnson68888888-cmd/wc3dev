@@ -6,7 +6,8 @@ uniform vec2 centre;
 uniform float seconds;
 uniform float reach;
 varying float intensity;
-float dice(float n){return fract(sin(n*12.94)*16042.95);}
+#include "res://sparks.gdshaderinc"
+float dice(float x){return phase_noise(x,12.94,16042.95);}
 void vertex(){
  float key=float(INSTANCE_ID)+.3;
  vec2 k=vec2(dice(key),dice(key+87.2));

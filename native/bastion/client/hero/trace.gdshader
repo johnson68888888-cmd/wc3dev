@@ -2,7 +2,7 @@
 shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 #include "res://hero/grain.gdshaderinc"
-uniform sampler2D terrain : filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec4 fx;
 varying vec2 world;
 varying vec2 rel;
@@ -10,7 +10,7 @@ void vertex(){
  fx=INSTANCE_CUSTOM;
  world=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
  rel=VERTEX.xz;
- float h=textureLod(terrain,world/float(textureSize(terrain,0).x)+.5,0.).r;
+ float h=terrain_at(world);
  VERTEX.y=h+.052-MODEL_MATRIX[3].y;
 }
 void fragment(){

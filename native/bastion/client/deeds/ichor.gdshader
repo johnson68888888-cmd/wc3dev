@@ -7,9 +7,8 @@ render_mode cull_disabled,skip_vertex_transform,shadows_disabled;
 uniform float clock;
 #include "res://deeds/wall.gdshaderinc"
 void fragment(){
- vec3 p=vec3(at.x,at.z*body.w*.55-clock*1.1,at.y)+body.z;
- float flow=surge(p*vec3(1.3,.7,1.3));
- float fine=swell(p*vec3(4.4,1.5,4.4));
+ float flow,fine;
+ vec3 p=liquid_noise(flow,fine);
  float hair=swell(p*vec3(13.,3.2,13.));
  // It tears into ropes: the higher, the more air between them.
  float left=flow*.6+fine*.42+hair*.22*at.z+.3-(at.z*at.z*.72+body.y*.75-.38);

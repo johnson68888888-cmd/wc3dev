@@ -1,3 +1,4 @@
+// Rotate and lift a painted loot chest.
 shader_type spatial;
 render_mode cull_back;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;

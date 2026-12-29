@@ -1,14 +1,16 @@
 // What a falling stone drags along its bent path: fire torn off its flanks that narrows to rags, then soot that is left
 // hanging. Nothing reaches the walls of the box, so it has no end of its own.
-// fx: seconds since the stone landed, metres of the tail, seed, speed. dye: stone radius, heat, metres of the cap, soot.
+// fx: seconds since the stone landed, metres of the tail, seed, speed. dye: stone radius, heat, metres of
+// the cap, soot.
 shader_type spatial;
 render_mode unshaded,blend_premul_alpha,cull_front,depth_draw_never,depth_test_disabled,shadows_disabled,fog_disabled;
+#include "res://depth.gdshaderinc"
 #include "res://hero/watcher/volume.gdshaderinc"
 #include "res://hero/watcher/enter.gdshaderinc"
 uniform float bend=.014;
 const int STEPS=26;
 void fragment(){
- vec4 solid=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(depth_map,SCREEN_UV).r,1.);
+ vec4 solid=view_depth(INV_PROJECTION_MATRIX,SCREEN_UV,texture(depth_map,SCREEN_UV).r);
  vec3 way=spot-eye;
  float a,b;
  if(!passes(way,solid.z/solid.w/VERTEX.z,a,b))discard;
@@ -41,7 +43,8 @@ void fragment(){
   // The face of the stone stays bare: the fire closes only behind it.
   fire*=mix(.42*smoothstep(1.,1.12,r),1.,smoothstep(.35,1.5,back/rho));
   float wide=.75+1.1*s+fx.x*1.1;
-  float soot=unit((1.-r/wide)*1.1+f*3.4-.18-1.1*fx.x-.75*square(s))*smoothstep(.16,.42,s)*(1.-smoothstep(.55,1.,s))*dye.a;
+  float soot_mask=unit((1.-r/wide)*1.1+f*3.4-.18-1.1*fx.x-.75*square(s));
+  float soot=soot_mask*smoothstep(.16,.42,s)*(1.-smoothstep(.55,1.,s))*dye.a;
   float mass=fire*2.4+soot*.95;
   if(mass<.004)continue;
   float hot=fire*.95+f*1.3-s*.85;

@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode unshaded,cull_disabled,blend_mix,depth_draw_never,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
 #include "res://skills/palette.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 uniform sampler2D stone:hint_screen_texture,filter_linear,repeat_disable;
 varying vec2 at;
 varying vec4 fx;
@@ -13,7 +13,7 @@ void vertex(){
  dye=COLOR.rgb;
  VERTEX.xz*=1.61;
  at=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
- VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.025-MODEL_MATRIX[3].y;
+ VERTEX.y=terrain_at(at)+.025-MODEL_MATRIX[3].y;
 }
 void fragment(){
  vec2 pos=(UV*2.-1.)*1.61;

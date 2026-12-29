@@ -3,13 +3,12 @@
 // The rest describe the fuel, strength change time, surface direction and number of tongues.
 // What burns: 0 open ground, 1 a bowl, 2 the skin of a building, 3 a tree, 4 a body.
 #include "res://fire/tongue.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 uniform float clock;
 uniform float backtime=0.;
 global uniform vec3 gale;
 global uniform float dusk;
-float slow(vec2 p){return textureLod(fibre,p*.0625,1.).r;}
-float land(vec2 p){return textureLod(terrain,p/float(textureSize(terrain,0).x)+.5,0.).r;}
+float slow(vec2 p){return fibre_at(p,1.);}
 // Soot red, orange, yellow. Only the thickest and lowest part comes near white.
 vec3 glow(float k){
  vec3 c=mix(vec3(.16,.006,.001),vec3(.95,.085,.005),smoothstep(.0,.36,k));

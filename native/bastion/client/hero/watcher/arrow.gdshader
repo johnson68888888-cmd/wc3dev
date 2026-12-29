@@ -2,6 +2,7 @@
 // fx: how far it has formed from the nock to the point, age, seed, strength.
 shader_type spatial;
 render_mode unshaded,blend_premul_alpha,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 varying flat vec4 fx;
 varying flat vec3 dye;
@@ -12,7 +13,7 @@ void vertex(){
  pos=VERTEX;
 }
 void fragment(){
- float rim=1.-abs(dot(NORMAL,VIEW));
+ float rim=rim_light(NORMAL,VIEW);
  float n=surf(vec2(pos.z*9.-fx.y*13.,pos.x*21.+fx.z));
  float grown=smoothstep(-.04,.04,fx.x-pos.z);
  float lead=exp(-abs(fx.x-pos.z)*26.)*step(fx.x,1.02);

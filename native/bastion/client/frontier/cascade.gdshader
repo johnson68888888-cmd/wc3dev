@@ -1,4 +1,5 @@
-// Dark teal in the mass, foam where it tears. CUSTOM0: metres fallen, place across, seed, full drop (or how near the rim).
+// Dark teal in the mass, foam where it tears. CUSTOM0: metres fallen, place across, seed, full drop (or how
+// near the rim).
 shader_type spatial;
 render_mode cull_disabled,depth_draw_never,shadows_disabled;
 #include "res://hero/grain.gdshaderinc"

@@ -2,6 +2,7 @@
 // 1 for one wrung out by the father: a rag of grey breath that is torn from its feet up as it goes, its third number.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_back,depth_draw_never,shadows_disabled,fog_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/poses.gdshaderinc"
 uniform float clock;
@@ -15,7 +16,7 @@ void vertex(){
  NORMAL=n;
 }
 void fragment(){
- float rim=pow(1.-abs(dot(normalize(NORMAL),VIEW)),1.47);
+ float rim=pow(rim_light(normalize(NORMAL),VIEW),1.47);
  float fleck=surge(vec3(own.xy*20.,own.z*18.-clock*1.9));
  ALBEDO=vec3(.13,.61,1.04)*(rim*.84+smoothstep(-.22,.3,fleck)*.45)+vec3(.031,.119,.313);
  ALPHA=.59;

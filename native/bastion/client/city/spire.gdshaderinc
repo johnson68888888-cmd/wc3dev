@@ -1,4 +1,5 @@
 // A tower of the arcane court: its painted surface, and stones that burn brighter as its spell gathers.
+#include "res://deeds/inlay.gdshaderinc"
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic;
 uniform sampler2D orm : filter_linear_mipmap_anisotropic;
@@ -28,7 +29,7 @@ void vertex() {
 void fragment() {
  vec3 ink = texture(paint, UV).rgb;
  vec3 mr = texture(orm, UV).rgb;
- float cold = smoothstep(.14, .4, ink.b - ink.r * .92) * smoothstep(.25, .6, max(ink.b, ink.g));
+ float cold = blue_stone(ink);
  float embers = smoothstep(.42, .72, ink.r - ink.b * 1.2) * smoothstep(.5, .85, ink.r);
  ALBEDO = ink;
  AO = UV2.x;
@@ -39,12 +40,6 @@ void fragment() {
  NORMAL = normalize(TANGENT * b.x + BINORMAL * b.y + NORMAL * sqrt(max(0., 1. - dot(b, b))));
  EMISSION = ink * (warm ? embers : cold) * power * (sky ? dusk * 1.1 + .75 : dusk * .9 + .6);
 #ifdef RISING
- float edge = cut - spot.y + .035 * sin(spot.x * 17. + TIME * 3.) * sin(spot.z * 19. - TIME * 2.3);
- if (edge < 0.) discard;
- EMISSION += SEAM * (exp(-edge * 30.) * 1.3 + exp(-edge * 6.) * .1);
- if (!FRONT_FACING) {
-  ALBEDO = vec3(.01, .05, .02);
-  EMISSION = SEAM * (.05 + .3 * exp(-edge * 7.));
- }
+#include "res://city/rising.gdshaderinc"
 #endif
 }

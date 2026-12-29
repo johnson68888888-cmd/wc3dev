@@ -5,22 +5,17 @@ render_mode blend_premul_alpha, unshaded, skip_vertex_transform, cull_disabled, 
 varying vec4 fx;
 varying vec4 bit;
 varying vec2 uv;
-uniform sampler2D terrain : filter_linear,repeat_disable;
-void vertex(){
- fx=INSTANCE_CUSTOM;
- vec3 anchor=MODEL_MATRIX[3].xyz;
- float r=length(MODEL_MATRIX[0].xyz);
- float h=length(MODEL_MATRIX[1].xyz);
- float i=VERTEX.z;
- float m=fx.x,t=fx.y,phase=t/fx.z;
- float a=hash21(vec2(i+.1,fx.w+.21)),b=hash21(vec2(i*3.7,fx.w+42.9));
- float c=hash21(vec2(i*6.4,fx.w-8.2)),d=hash21(vec2(i+3.,fx.w*1.31));
- float theta=a*TAU;
- float turn=theta+(m>6.5&&m<7.5?t*4.3:0.);
- vec2 dir=vec2(sin(turn),cos(turn));
- float dist=sqrt(b)*.82;
- float power=1.;
- float y=0.;
+#include "res://world/terrain.gdshaderinc"
+struct VeilParticle {
+ float dist;
+ float power;
+ float y;
+ float f;
+ vec2 size;
+};
+VeilParticle particle_at(float m,float t,float phase,float r,float h,vec4 noise){
+ float a=noise.x,b=noise.y,c=noise.z,d=noise.w;
+ float dist=sqrt(b)*.82,power=1.,y=0.;
  float f=clamp(phase,0.,1.);
  vec2 size=vec2(1.);
  if(m<.5){
@@ -66,16 +61,31 @@ void vertex(){
   size=vec2((.013+.069*d*d)*r,h*(.74+.43*b));
   power=sin(pow(max(.001,f),.44)*PI)*(.18+.37*c);
  }
+ return VeilParticle(dist,power,y,f,size);
+}
+void vertex(){
+ fx=INSTANCE_CUSTOM;
+ vec3 anchor=MODEL_MATRIX[3].xyz;
+ float r=length(MODEL_MATRIX[0].xyz);
+ float h=length(MODEL_MATRIX[1].xyz);
+ float i=VERTEX.z;
+ float m=fx.x,t=fx.y,phase=t/fx.z;
+ float a=hash21(vec2(i+.1,fx.w+.21)),b=hash21(vec2(i*3.7,fx.w+42.9));
+ float c=hash21(vec2(i*6.4,fx.w-8.2)),d=hash21(vec2(i+3.,fx.w*1.31));
+ float theta=a*TAU;
+ float turn=theta+(m>6.5&&m<7.5?t*4.3:0.);
+ vec2 dir=vec2(sin(turn),cos(turn));
+ VeilParticle part=particle_at(m,t,phase,r,h,vec4(a,b,c,d));
  vec3 p=anchor;
- p.xz+=dir*dist*r;
- float ground=textureLod(terrain,p.xz/float(textureSize(terrain,0).x)+.5,0.).r;
- p.y=ground+y;
- if(m>0.5&&m<1.5)p.x+=f*.62;
+ p.xz+=dir*part.dist*r;
+ float ground=terrain_at(p.xz);
+ p.y=ground+part.y;
+ if(m>0.5&&m<1.5)p.x+=part.f*.62;
  vec3 pos=(VIEW_MATRIX*vec4(p,1.)).xyz;
- pos.xy+=VERTEX.xy*size;
+ pos.xy+=VERTEX.xy*part.size;
  VERTEX=pos;
  uv=UV;
- bit=vec4(a,b,power,f);
+ bit=vec4(a,b,part.power,part.f);
 }
 void fragment(){
  float m=fx.x,t=fx.y;

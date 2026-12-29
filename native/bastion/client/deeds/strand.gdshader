@@ -1,7 +1,8 @@
 // A thread of blood whose beads run along it, or a cut as thin as a hair. Raw row as in card.gdshader; the first number
 // of its colour is its light 0..2.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 uniform bool hair=false;
 uniform float clock;
@@ -31,7 +32,8 @@ void fragment(){
   float body=ebb(1.,.72,off);
   if(body<.02)discard;
   float full=sqrt(max(1.-off*off,0.));
-  ALBEDO=(mix(vec3(.09,.002,.004),vec3(.2,.003,.007),full)+smoothstep(.8,.97,full)*.03+vec3(.5,.004,.012)*full*run.y)*body;
+  vec3 blood=mix(vec3(.09,.002,.004),vec3(.2,.003,.007),full);
+  ALBEDO=(blood+smoothstep(.8,.97,full)*.03+vec3(.5,.004,.012)*full*run.y)*body;
   ALPHA=body;
  }
 }

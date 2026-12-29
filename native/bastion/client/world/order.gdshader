@@ -18,7 +18,8 @@ void fragment() {
  float r = length(q);
  float ring = mix(1., .3, 1. - pow(1. - t, 3.));
  float s = fract(atan(q.y, q.x) / (PI * .5) + .5) - .5;
- float glow = exp(-28. * abs(r - ring)) + exp(-36. * abs(r - (ring + .12 + abs(s) * .5))) * step(abs(s), .16) + exp(-12. * r) * .5;
+ float outer=exp(-36. * abs(r - (ring + .12 + abs(s) * .5))) * step(abs(s), .16);
+ float glow = exp(-28. * abs(r - ring)) + outer + exp(-12. * r) * .5;
  glow *= clamp(1. - t, 0., 1.) * clamp(20. * t, 0., 1.) * step(r, 1.) * (1. - smoothstep(.8, 1.4, drop));
  ALBEDO = (state.y > .5 ? vec3(2.4,.45,.3) : vec3(.5,2.2,.45)) * glow;
 }

@@ -1,7 +1,10 @@
-// What the water does to the ground, in one draw: wet sand that dries where it lies, foam that thins out, the warnings of
+// What the water does to the ground, in one draw: wet sand that dries where it lies, foam that thins out,
+// the warnings of
 // every cast with their exact edges, the rift and the shadow that swims under it.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 const float WIDE=38.;
@@ -18,10 +21,7 @@ uniform vec4 shade;
 varying vec2 spot;
 void vertex(){
  spot=VERTEX.xz+corner;
- vec3 p=vec3(spot.x,elevation(spot)+.045,spot.y);
- // Towards the eye, so that the ground never shows through it.
- p+=normalize(CAMERA_POSITION_WORLD-p)*.05;
- VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
+ VERTEX=draped(spot,.045,.05,CAMERA_POSITION_WORLD,VIEW_MATRIX);
 }
 // rgb: light of the edges and the ripples, w: how far the ground inside is darkened.
 vec4 warnings(vec2 p,float rough,float grit){
@@ -101,15 +101,17 @@ void fragment(){
  if(wet+film>.03){
   vec2 q=p*2.3+rough*.7;
   float t=clock*.9,mid=swell(vec3(q,t)),e=.12;
-  vec3 n=normalize(vec3((mid-swell(vec3(q+vec2(e,0.),t)))*2.1,1.,(mid-swell(vec3(q+vec2(0.,e),t)))*2.1)*vec3(1.,1.,1.)+vec3(grit*.05,0.,-grit*.05));
-  sky=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+  float slope_x=(mid-swell(vec3(q+vec2(e,0.),t)))*2.1;
+  vec3 n=normalize(vec3(slope_x,1.,(mid-swell(vec3(q+vec2(0.,e),t)))*2.1)*vec3(1.,1.,1.)+vec3(grit*.05,0.,-grit*.05));
+  sky=pow(front_rim(n,eye),3.);
   glint=pow(clamp(dot(n,normalize(eye+vec3(.45,.75,.3))),0.,1.),240.);
  }
  vec3 water=mix(vec3(.01,.032,.036),vec3(.035,.085,.09),rough*.5+.45)+vec3(.2,.26,.28)*sky+vec3(.5,.52,.48)*glint;
  float heap=lace*smoothstep(.05,.5,foam)*.8+smoothstep(.55,1.2,foam+web*.5-.3)*.6;
  vec3 white=vec3(.36,.41,.4)*smoothstep(.12,1.15,heap+froth*1.15)*(.72+froth*.7);
  float a=max(damp,cover*.6);
- vec3 c=vec3(.012,.022,.026)*damp*(1.-cover)+water*cover*.62+(vec3(.1,.13,.14)*sky+vec3(.4,.42,.4)*glint)*damp*(1.-cover);
+ vec3 reflection=vec3(.1,.13,.14)*sky+vec3(.4,.42,.4)*glint;
+ vec3 c=vec3(.012,.022,.026)*damp*(1.-cover)+water*cover*.62+(reflection)*damp*(1.-cover);
  float whole=min(white.y*1.7,.85);
  c=(c*(1.-whole)+white)*dim(.42);
  a=a*(1.-whole)+whole;

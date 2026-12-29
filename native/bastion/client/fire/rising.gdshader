@@ -1,6 +1,7 @@
 // What leaves a fire: sparks on a crooked way up, and thin torn soot that is darkest where it starts.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,skip_vertex_transform,
+ cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://fire/fire.gdshaderinc"
 uniform float thin=1.;
 varying vec4 state;
@@ -27,7 +28,10 @@ void vertex(){
  float share=step(fract(id*.618+seed*.37)*INSTANCE_CUSTOM.w*thin,1.);
  if(smoke){
   // One cell in three smokes, a tree and a roof always.
-  float on=kind<.5?step(dice(vec2(seed,id+31.)),.3):(kind<1.5||kind>3.5?step(id,.5)*.5:(kind>2.5?step(id,.5)*.6:step(id,1.5)*.7));
+  float on;
+  if(kind<.5)on=step(dice(vec2(seed,id+31.)),.3);
+  else if(kind<1.5||kind>3.5)on=step(id,.5)*.5;
+  else on=kind>2.5?step(id,.5)*.6:step(id,1.5)*.7;
   float size=clamp(high*(.34+.3*e),.22,1.05)*(.6+1.3*u);
   p+=(INV_VIEW_MATRIX[0].xyz*VERTEX.x+INV_VIEW_MATRIX[1].xyz*VERTEX.y)*2.*size;
   state=vec4(0.,u,power*on*share*smoothstep(0.,.22,u)*(1.-smoothstep(.45,1.,u)),e);

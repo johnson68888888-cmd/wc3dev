@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode blend_mix,unshaded,cull_disabled,depth_draw_never,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
 #include "res://hero/frost/ink.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec2 at;
 varying flat vec4 fx;
 varying vec2 slope;
@@ -12,7 +12,7 @@ void vertex(){
  fx=INSTANCE_CUSTOM;
  vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  at=w.xz;
- w.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.05;
+ w.y=terrain_at(at)+.05;
  VERTEX.y=w.y-MODEL_MATRIX[3].y;
  vec3 v=normalize(w-CAMERA_POSITION_WORLD);
  slope=v.xz/max(-v.y,.25)/length(MODEL_MATRIX[0].xyz);
