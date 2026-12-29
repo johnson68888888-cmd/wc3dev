@@ -157,64 +157,7 @@ pub fn pierce(s: &mut Storm, n: &Mark, a: f32) {
         starburst(s, p, Spray(5, 6., 0.4, n.seed + k), THUNDER, Life(a - k as f32 * 0.015, 0.5), 6.)
     }
 }
-pub fn converge(s: &mut Storm, n: &Mark, a: f32) {
-    if a > 0.9 {
-        return;
-    }
-    let top = add(n.p, [0., 9., 0.]);
-    let u = eased(a, 0.1, 0.8);
-    for k in 0..n.path.len() / 3 {
-        let p = n.at(k * 3);
-        let q = part(p, top, u * u);
-        s.arc(p, q, n.seed + k as i32 * 7, 0.6, Glow(VIOLET_BOLT, 1. - a / 1.1), 1.);
-        s.glint(q, 1.8, THUNDER, 1.6)
-    }
-    // What was drawn together stands over them as a spear of bolts, point down.
-    let point = add(top, [0., -2.6 * u, 0.]);
-    for k in 0..6 {
-        let from = round(top, k as f32 * 1.05 + a * 7., 1.5 * (1. - 0.6 * u), 4. * u);
-        s.arc(from, point, n.seed + k * 5, 0.55 + 0.9 * u, Glow(VIOLET_BOLT, u), 1.)
-    }
-    s.glint(point, 2.4 * u, WHITE, 1.4 * u);
-    // Where it will come down, told in time.
-    for k in 0..24 {
-        let q = round(n.p, k as f32 / 24. * TAU - a * 2., n.size, 0.);
-        s.glint([q[0], s.floor(q[0], q[2]) + 0.1, q[2]], 0.5, THUNDER, eased(a, 0., 0.2) * 1.1)
-    }
-}
+/// The bolt itself is the library's (lent.rs). Here the ground only shakes under it.
 pub fn downfall(s: &mut Storm, n: &Mark, a: f32) {
-    if a > 2. {
-        return;
-    }
-    jar(s, n.p, a, 0.13);
-    let p = n.p;
-    let power = 2.6 + 1.6 * n.path[0];
-    if a < 0.4 {
-        let fade = 1. - a / 0.42;
-        s.arc(add(p, [0., 15., 0.]), p, n.seed, power, Glow(VIOLET_BOLT, fade), 1.);
-        s.arc(add(p, [1., 14., 1.]), p, n.seed + 9, power * 0.6, Glow(VIOLET_BOLT, fade), 1.);
-        s.beam(p, add(p, [0., 15., 0.]), power * 0.95, THUNDER, n.seed as f32, a / 0.42)
-    }
-    s.glow(add(p, [0., 1.4, 0.]), 11., THUNDER, 1.5 * flash(a, 0.32));
-    s.glow(add(p, [0., 1.2, 0.]), 5., WHITE, 1.7 * flash(a, 0.2));
-    s.ring(p, n.size * 1.2, THUNDER, n.seed, a / 0.45);
-    for k in 0..9 {
-        let turn = k as f32 / 9. * TAU + dice(k + n.seed, 551);
-        let far = n.size * (0.6 + 0.5 * dice(k + n.seed, 552)) * eased(a, 0., 0.14);
-        let bend = 0.22 + 0.3 * dice(k + n.seed, 553);
-        let at = |share: f32, off: f32| {
-            let q = round(p, turn + off, far * share, 0.);
-            [q[0], q[2]]
-        };
-        let (mid, elbow) = (at(0.42, bend), at(0.7, -bend * 0.5));
-        let hot = 1. - eased(a, 0.25, 1.3);
-        s.crack([p[0], p[2]], mid, 0.8, THUNDER, hot, n.seed + k);
-        s.crack(mid, elbow, 0.55, THUNDER, hot * 0.9, n.seed + k + 20);
-        s.crack(elbow, at(1., bend * 0.3), 0.35, THUNDER, hot * 0.8, n.seed + k + 40);
-        if a < 0.6 {
-            s.crawl([mid[0], p[1] + 0.3, mid[1]], 0.8, n.seed + k, 2, 1. - a / 0.6, VIOLET_BOLT)
-        }
-    }
-    starburst(s, add(p, [0., 0.8, 0.]), Spray(50, 17., 0.6, n.seed), THUNDER, Life(a, 1.), 12.);
-    dust_wave(s, p, n.size * 1.2, 14, a, n.seed, 1.2)
+    jar(s, n.p, a, 0.13)
 }

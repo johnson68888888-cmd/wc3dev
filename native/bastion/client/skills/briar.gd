@@ -42,7 +42,9 @@ static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,tip:Vector3,
  if not b.distant:
   Glow.fireflies(b,q,r,r*1.04,end,1.72,Glow.MINT,3,b.salt+13)
 
-static func roots(b,q:Vector3,r:float,t:float,lock:float,end:float)->void:
+## `girth` thins the boughs of a wide circle. Those before the camera bend low and leave the middle in sight.
+static func roots(b,q:Vector3,r:float,t:float,lock:float,end:float,girth:=1.)->void:
+ var eye:=Motion.direction(q,b.world.cam.position)
  for i in 10:
   var v:Vector4=b.randoms[(b.salt+i*37)%b.randoms.size()]
   var a:=i*2.39996+.214*v.x
@@ -53,17 +55,17 @@ static func roots(b,q:Vector3,r:float,t:float,lock:float,end:float)->void:
   var length:=smoothstep(-.037,.53+.47*v.z,age)
   var wide:=smoothstep(-.114,.29,age)
   if fade<.004 or wide<.004:continue
-  var front:=maxf(.0,d.z*.86-d.x*.51)
+  var front:=maxf(.0,d.dot(eye))
   var open:=smoothstep(.32,.79,front)
   var high:=r*(.573+.428*v.z)*(1.-.823*open)
-  var width:=r*(.254+.267*v.w)*wide*fade
+  var width:=r*(.254+.267*v.w)*wide*fade*girth
   var twist:=Basis(UP,a+PI+v.y*(.22+.217*length)+sin(2.41*t+i)*.046)
   var tip:=.14+length*.71+lock*.34+.081*sin(2.7*age+v.y)*length
   var shape:=twist*Basis(Vector3.RIGHT,-.16+lock*.39)
   var base:=pos-UP*high*(.061+.27*(1.-length)+.86*(1.-fade))
-  var axis:=shape.scaled_local(Vector3(width,high*tip,r*(.47+.73*lock)*length*(1.-.721*open)+.037))
+  var axis:=shape.scaled_local(Vector3(width,high*tip,r*(.47+.73*lock)*length*(1.-.721*open)*sqrt(girth)+.037))
   b.emit("thorn_arch",base,axis,Color(length,t,v.z,lock*fade))
-  if i%2==0 or v.z>.47:sprout(b,pos,d,twist,r*fade*(1.-.463*open),age,v)
+  if i%2==0 or v.z>.47:sprout(b,pos,d,twist,r*fade*(1.-.463*open)*sqrt(girth),age,v)
   if not b.distant or i%3==0:dirt(b,pos,r,age,end,b.salt+i)
 
 static func sprout(b,pos:Vector3,way:Vector3,turn:Basis,r:float,t:float,v:Vector4)->void:

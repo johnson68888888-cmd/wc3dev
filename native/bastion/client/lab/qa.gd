@@ -72,7 +72,7 @@ func run(host,path:String)->void:
   if a.begins_with("moves="):only=Array(a.trim_prefix("moves=").split(","))
   if a.begins_with("page="):pages=Array(a.trim_prefix("page=").split(","))
  while game.lab==null or game.lab.priming or game.mode!="battle":await get_tree().process_frame
- var lab=game.lab
+ var lab=dressed()
  var began:=Time.get_ticks_msec()
  var n:=0
  for p in lab.book.size():
@@ -135,7 +135,7 @@ func run(host,path:String)->void:
      if args.has("loop"):lab.looped=true
      lab.act(a[0])
      await settled()
-     lab.look()
+     vantage(lab)
      if beats.is_empty():
       await wait(a[1])
       await shot(id+"-"+a[0].replace("do:",""))
@@ -150,3 +150,15 @@ func run(host,path:String)->void:
  print("MEASURE lab exhibits=",n," seconds=",(Time.get_ticks_msec()-began)*.001)
  print("LAB failures=",failures)
  game.shutdown(1 if failures else 0)
+
+## `night` shows all of it by night, `far=1.6` moves are seen from that many times as far.
+func dressed():
+ game.lab.night=OS.get_cmdline_user_args().has("night")
+ return game.lab
+
+func vantage(lab)->void:
+ lab.look()
+ for a in OS.get_cmdline_user_args():
+  if a.begins_with("far="):
+   game.world.zoom*=float(a.trim_prefix("far="))
+   game.world.camera_update()

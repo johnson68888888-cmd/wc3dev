@@ -59,32 +59,9 @@ pub fn firewall(s: &mut Storm, n: &Mark, a: f32) {
     }
     jar(s, n.p, a, 0.025)
 }
+/// The whirl of fire is the library's (lent.rs).
 pub fn firewind(s: &mut Storm, n: &Mark, a: f32) {
-    if a > 0.95 {
-        return;
-    }
-    jar(s, n.p, a, 0.04);
-    for row in 0..3 {
-        let u = way(a, row as f32 * 0.07, 0.5 + row as f32 * 0.07);
-        if u <= 0. || u >= 1. {
-            continue;
-        }
-        let far = 1.4 + (n.size - 1.4) * (1. - (1. - u) * (1. - u));
-        let many = 5 + (far * 0.9).ceil() as i32;
-        for k in 0..many {
-            let (dx, dz) = (n.yaw + ((k as f32 + 0.5) / many as f32 - 0.5) * 1.1).sin_cos();
-            let (x, z) = (n.p[0] + dx * far, n.p[2] + dz * far);
-            let y = s.floor(x, z);
-            let h = 3.2 * (PI * u.powf(0.6)).sin();
-            let seed = (n.seed + k + row * 20) as f32;
-            s.flame([x, y + 0.2, z], [h, 1.7], seed, 1., Some(unit([dx, 0.55, dz])));
-            if row == 0 {
-                s.puff([x, y + 0.6, z], 2.2, n.seed + k, u, [0.3, 0.2, 0.13])
-            }
-        }
-    }
-    let p = n.ahead(s, 3., 0., 1.);
-    starburst(s, p, Spray(26, 12., 0.35, n.seed), FIRE, Life(a, 0.8), 4.)
+    jar(s, n.p, a, 0.04)
 }
 /// Two wings of fire stand to each side, feather over feather, and wait.
 fn wing(s: &mut Storm, n: &Mark, side: f32, off: f32, on: f32, a: f32) {

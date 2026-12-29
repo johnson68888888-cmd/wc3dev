@@ -101,6 +101,11 @@ impl Catalog {
         crate::deeds::show::doom::draw(s, &scene.doom, scene.step, lag);
         if s.jolt[2] > felt[2] { s.jolt } else { felt }
     }
+    /// The great moves that the client's skill library paints.
+    pub fn lent(&self, scene: &crate::deeds::Scene, back: f32) -> Vec<crate::deeds::show::arcane::lent::Row> {
+        let lag = back * crate::model::DT;
+        crate::deeds::show::arcane::lent::lent(&scene.court, scene.step, &self.rules.arcane, lag)
+    }
     /// The same for the horde camp.
     pub fn raid(&self, scene: &crate::deeds::Scene, back: f32, k: &mut crate::deeds::show::horde::Kit) {
         crate::deeds::show::horde::draw(k, &scene.camp, scene.step, &self.rules.legion, back)

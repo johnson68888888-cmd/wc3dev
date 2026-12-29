@@ -101,6 +101,14 @@ impl Uploads {
         }
         out
     }
+    pub fn closest(dots: &[f32], p: Vector2, reach: f32, most: usize) -> PackedVector2Array {
+        let mut near: Vec<_> = (dots.as_chunks::<3>().0.iter())
+            .map(|&[x, z, friend]| (friend != 0., p.distance_squared_to(Vector2::new(x, z)), Vector2::new(x, z)))
+            .filter(|b| b.1 <= reach * reach)
+            .collect();
+        near.sort_by(|a, b| (a.0, a.1).partial_cmp(&(b.0, b.1)).unwrap());
+        near.into_iter().take(most).map(|b| b.2).collect()
+    }
     pub fn active(&mut self, frame: &Frame) -> PackedInt32Array {
         let out = &mut self.active;
         if !out.as_slice().iter().copied().eq(frame.active_batches()) {

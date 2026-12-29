@@ -4,7 +4,7 @@ extends RefCounted
 const Kit=preload("res://wild/kit.gd")
 const Hero=Kit.Hero
 const Ground=Kit.Ground
-const Blade=preload("res://hero/blade/blade.gd")
+const Cage=preload("res://wild/cage.gd")
 const UP=Vector3.UP
 const RED=Color("#ff2a30")
 const ROT=Color(.1,.035,.036,.42)
@@ -187,7 +187,7 @@ static func tide(b,host,p:Vector3,axis:Basis,d:Dictionary,t:float,id:int,now:flo
   Ground.crumbs(b,end,2.2,late,26,1.1,1.1)
   gush(b,end,2.,2.2,late,id+91)
 
-## 万棘绽放: he sinks round his heart, then the circle opens like a flower, ring after ring of it.
+## 万棘绽放: he sinks round his heart, then boughs of thorn break out all round, take hold of who stands there and shut.
 static func bloom(b,host,p:Vector3,d:Dictionary,t:float,id:int,now:float)->void:
  var r:float=d.radius
  var over:float=d.wave+d.hold+1.05
@@ -210,6 +210,7 @@ static func bloom(b,host,p:Vector3,d:Dictionary,t:float,id:int,now:float)->void:
   Ground.crumbs(b,p,r*.7,t,50,1.2,1.2)
   Hero.skirt(b,p,r*.3,r*1.1,t-.04,1.3,16,1.9,EARTH,id)
   host.lamp(p,RED,r*1.4,3.6*exp(-2.6*t))
+ Cage.shut(b,p,r,t,d,id)
  for i in int(d.clumps)+14:
   var v:=Kit.dice(b,id+i*3)
   var w:=Kit.dice(b,id+i*7+51)

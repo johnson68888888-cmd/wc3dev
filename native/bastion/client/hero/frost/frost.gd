@@ -2,6 +2,7 @@
 extends RefCounted
 const Ice=preload("res://hero/frost/ice.gd")
 const Gate=preload("res://hero/frost/gate.gd")
+const Summons=preload("res://hero/frost/summons.gd")
 const Impact=preload("res://skills/impact.gd")
 const UP=Vector3.UP
 const STEP=.05
@@ -9,10 +10,12 @@ const NOVA=15
 const RAISE=16
 const WYRM=19
 var gate:=Gate.new()
+var summons:=Summons.new()
 
 func setup(b)->void:
  Ice.setup(b)
  Gate.setup(b)
+ Summons.Tomb.door(b)
  var wall:=preload("res://hero/frost/rune.gdshader")
  b.layer("rune-wall",b.bands(1,72,1),wall,26,3)
  b.batches["rune-wall"].material_override.set_shader_parameter("upright",true)
@@ -30,7 +33,9 @@ func draw(b,e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->boo
    if r<NOVA:return false
    charge(b,int(r),p,q,t,life,float(e.start),seed)
   "frostnova":
-   Ice.nova(b,q,r,t,1.,seed)
+   var ago:=lead(b,NOVA)
+   summons.glacier(b,p,q,r,t+ago,ago,float(e.start)-ago/STEP,seed_at(q))
+   b.salt=seed
    Ice.rime(b,p,1.15,t+lead(b,NOVA),1.3,seed_at(p),lead(b,NOVA))
   "frostwyrm":
    # The same gate the charge has begun.
@@ -41,7 +46,9 @@ func draw(b,e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->boo
    wall(b,p,1.15,.95,t,1.5,seed,1.)
   "raiseghoul":
    Ice.rime(b,p,3.3,t+lead(b,RAISE),life+lead(b,RAISE),seed_at(p),lead(b,RAISE))
-   raise(b,q,r,t,seed)
+   var ago:=lead(b,RAISE)
+   summons.call_up(b,p,t,float(e.start)-ago/STEP,seed_at(p))
+   b.salt=seed
   "summon":grave(b,q,r,t,seed)
   "ghoulBurst":
    Ice.nova(b,q,r,t,.52,seed,0.,.62)
@@ -92,17 +99,15 @@ func charge(b,key:int,p:Vector3,q:Vector3,t:float,life:float,start:float,seed:in
  elif key==RAISE:
   Ice.rime(b,p,3.3,t,1.43,seed_at(p),life)
   wall(b,p,.95,.62,t,.9,seed,1.,.35)
+  summons.call_up(b,p,t-lead(b,RAISE),start,seed_at(p))
+  b.salt=seed
  else:
-  # Frost runs along the ground towards the spot the ice will come out of.
+  # Frost runs along the ground towards the spot the ice will come out of. How wide it will be is not known yet.
+  summons.glacier(b,p,q,b.ranked(NOVA),t,lead(b,NOVA),start,seed_at(q))
+  b.salt=seed
   Ice.rime(b,p,1.15,t,1.3,seed_at(p),life)
   souls(b,p,1.7,1.5,t,life+.05,1,seed)
  b.lamp(p,Ice.BLUE,3.2,2.2*u)
-
-func raise(b,p:Vector3,r:float,t:float,seed:int)->void:
- wall(b,p,r*.5,.85,t,1.4,seed,1.1,.6)
- wall(b,p,r*.82,.66,t-.06,1.55,seed+1,.85,.36)
- for i in 2:souls(b,p,r*(.7+.4*i),2.6,t-.08*i,1.35,0,seed+i*5)
- b.lamp(p,Ice.BLUE,r*2.2,3.8*exp(-3.4*t))
 
 ## The sod splits, slabs heave up round the hole and the dead one climbs out of the cold light in it.
 func grave(b,p:Vector3,r:float,t:float,seed:int)->void:

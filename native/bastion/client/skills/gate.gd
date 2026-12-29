@@ -5,13 +5,18 @@ const TOMB=preload("res://skills/tomb.gdshader")
 const VEIL=preload("res://skills/revenant.gdshader")
 
 static func setup(b)->void:
- dye_mesh(b,"lintel","ancient-gate",TOMB,20,0,true)
  dye_mesh(b,"warden","K24",TOMB,20,0,true)
- var ribs:=ShaderMaterial.new()
- ribs.shader=TOMB
- ribs.set_shader_parameter("paint",b.world.picture("K24"))
- ribs.set_shader_parameter("fibre",b.fibre)
- for i in 2:b.add_layer("rib"+str(i),b.world.mesh_for("bone"+str(i)),ribs,217,true)
+ door(b)
+
+## The door without the guardian over it.
+static func door(b)->void:
+ if b.lists.has("lintel"):return
+ dye_mesh(b,"lintel","ancient-gate",TOMB,20,0,true)
+ var bone:=ShaderMaterial.new()
+ bone.shader=TOMB
+ bone.set_shader_parameter("paint",b.world.picture("ancient-gate"))
+ bone.set_shader_parameter("fibre",b.fibre)
+ for i in 2:b.add_layer("rib"+str(i),b.world.mesh_for("bone"+str(i)),bone,217,true)
  b.layer("threshold",QuadMesh.new(),preload("res://skills/threshold.gdshader"),20,-1)
  b.layer("gate_souls",b.bands(77,56,4),preload("res://skills/souls.gdshader"),28,2,b.bands(31,27,2))
  var mat:=ShaderMaterial.new()
@@ -30,21 +35,31 @@ static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,tip:Vector3,
  var power:=opening("gate",t,1.471)
  var lift:=smoothstep(-.876,.0,t)-smoothstep(.12,1.34,end)
  var light:=smoothstep(-.244,.219,t)*(1.-smoothstep(-.081,.48,end))
- var risen:=q+UP*r*((lift-1.)*1.67+.026*exp(-pow(t*8.,2.)))
- var centre:=risen+UP*.364*r
- var size:=1.47*r
  if t<.36:
   for i in 2:
    var hand:=palm(grip if i else tip,p,q,i==0)
    var dst:=q+arch.x*(1. if i else -1.)*r*.49
    Glow.line(b,hand,dst,r*.36,t,inverse_lerp(-row.hit,-.613,t),JADE,.37,1.37)
    Glow.shine(b,hand,r*.28,smoothstep(-row.hit,-.54,t)*(1.-smoothstep(-.08,.312,t)),JADE)
+ var risen:=stand(b,q,arch,r,t,end,Vector3(power,lift,light))
+ if lift>.013:crown(b,risen,arch,r,t,lift,light)
+ for i in 3:emerge(b,q,arch,r,t-row.after[i],i,points)
+ earth(b,q,arch,r,t,end)
+
+## `life`: how strong, how far out of the ground, how bright. Returns where its foot stands.
+static func stand(b,q:Vector3,arch:Basis,r:float,t:float,end:float,life:Vector3)->Vector3:
+ var power:=life.x
+ var lift:=life.y
+ var light:=life.z
+ var risen:=q+UP*r*((lift-1.)*1.67+.026*exp(-pow(t*8.,2.)))
+ var centre:=risen+UP*.364*r
+ var size:=1.47*r
  b.emit("chasm",q,arch.scaled_local(Vector3(r,1.,r)),Color(lift,t,b.salt%97,power))
  if lift>.013:
   var base:=risen+arch.z*.124*size-UP*.218*size
   var turn:=arch*Basis(UP,-PI*.5)
   b.emit("lintel",base,turn.scaled_local(Vector3.ONE*size),Color(0.,t,power,light))
-  crown(b,risen,arch,r,t,lift,light)
+  ribs(b,risen,arch,r,t,lift,light)
  if light>.001:
   var axis:=arch.scaled_local(Vector3.ONE*r*.839)
   var code:=Color(t,end,b.salt%107,light)
@@ -52,14 +67,19 @@ static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,tip:Vector3,
   b.emit("gate_souls",centre+arch.z*.042*r,axis,code)
   b.lamp(centre+arch.z*.25*r-UP*.89,LIGHT*b.tint,1.37*r,3.28*light)
   Glow.fireflies(b,q,r*.671,r*1.09,t+.5,3.87,JADE,0,b.salt)
- for i in 3:emerge(b,q,arch,r,t-row.after[i],i,points)
- earth(b,q,arch,r,t,end)
+ return risen
 
 static func crown(b,q:Vector3,arch:Basis,r:float,t:float,lift:float,shine:float)->void:
  var turn:=arch*Basis(UP,-PI*.5)
  var body:=q-arch.z*r*.107+UP*r*(.113+.027*sin(3.31*t))
  var size:=Vector3(.101,.098,.121)*r
  b.emit("warden",body,turn.scaled_local(size),Color(1.,t,lift,shine))
+ if shine<=.0:return
+ for s in [-1.,1.]:
+  var side:Vector3=arch.x*s
+  Glow.shine(b,body+side*r*.028+UP*r*1.077+arch.z*.094*r,r*.076,2.41*shine,JADE)
+
+static func ribs(b,q:Vector3,arch:Basis,r:float,t:float,lift:float,shine:float)->void:
  for s in [-1.,1.]:
   var side:Vector3=arch.x*s
   for i in (4 if b.distant else 8):
@@ -70,8 +90,6 @@ static func crown(b,q:Vector3,arch:Basis,r:float,t:float,lift:float,shine:float)
    var k:=r*(.22-.145*u)*lift
    b.emit("rib"+str(i%2),from,axis.scaled_local(Vector3(.67,1.21,.69)*k),Color(2.,t,lift,shine))
   if shine>.0:
-   var eye:=body+side*r*.028+UP*r*1.077+arch.z*.094*r
-   Glow.shine(b,eye,r*.076,2.41*shine,JADE)
    b.lamp(q+side*r*.513+arch.z*.131*r+UP*.218*r,LIGHT*b.tint,r*.73,shine*1.73)
 
 static func emerge(b,q:Vector3,arch:Basis,r:float,t:float,i:int,points:PackedVector3Array)->void:

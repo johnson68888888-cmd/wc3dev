@@ -9,6 +9,9 @@ var rites:=Rites.new()
 var quiver:=preload("res://hero/watcher/quiver.gd").new()
 # Whether an effect began at the side of the player's own hero, and so goes with that hero.
 var mine:={}
+const Lent=preload("res://deeds/lent.gd")
+# Casts of the library that units of this game use. Made ready with the battle, so that none of them comes late.
+const CASTS=["glacier","briar","tempest","firestorm","gravity"]
 var aura:=preload("res://hero/aura/aura.gd").new()
 
 func prepare(host)->void:
@@ -16,6 +19,9 @@ func prepare(host)->void:
  add_child(rites)
  await rites.prepare(host)
  rites.cold.gate.fit(dragon)
+ for key in CASTS:
+  await host.breathe()
+  rites.equip(key)
  add_child(aura)
  await host.breathe(.4)
  await aura.prepare(host,rites.fibre,rites.height_field)
@@ -26,11 +32,13 @@ func present(state:Dictionary,back:float)->void:
  rites.spin.turn(world,back)
  aura.present(state,back)
  var shooting:=quiver.look(world,state)
- if not shooting and state.effects.is_empty() and state.ancients.is_empty(
+ var lent:PackedFloat32Array=world.sim.lent(back)
+ if lent.is_empty() and not shooting and state.effects.is_empty() and state.ancients.is_empty(
   ) and state.dragon.until<=state.step and dormant:return
  begin()
  rites.begin()
- dormant=not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
+ dormant=lent.is_empty() and not shooting and state.effects.is_empty() and state.ancients.is_empty()
+ dormant=dormant and state.dragon.until<=state.step
  if dormant:
   mine.clear()
   finish()
@@ -44,6 +52,7 @@ func present(state:Dictionary,back:float)->void:
  rites.cold.gate.lead(self,state.dragon,(state.step-back-state.dragon.born)*.05)
  wild_aura(state,back)
  field_effects(state,back)
+ Lent.draw(rites,lent)
  finish()
  rites.finish()
 

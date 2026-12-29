@@ -104,6 +104,12 @@ impl BastionSim {
     fn houses(&mut self, rows: PackedFloat32Array) {
         self.storm.houses = bastion_core::deeds::show::arcane::halls::House::read(rows.as_slice())
     }
+    /// The great moves that the skill library paints, 19 numbers each (deeds/show/arcane/lent.rs).
+    #[func]
+    fn lent(&self, back: f32) -> PackedFloat32Array {
+        let Some(l) = &self.live else { return PackedFloat32Array::new() };
+        self.content.as_ref().unwrap().lent(l.frame.scene(), back).as_flattened().into()
+    }
     /// The same for the machines of the sky forge, as `eye` sees them.
     #[func]
     fn blaze(&mut self, back: f32, dt: f32, focus: Vector2, eye: Vector3) -> bool {

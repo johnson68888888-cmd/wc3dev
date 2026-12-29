@@ -9,6 +9,7 @@ pub mod halls;
 mod hits;
 mod judge;
 mod kit;
+pub mod lent;
 mod lion;
 mod moment;
 mod night;
@@ -79,6 +80,10 @@ impl<'a> Mark<'a> {
         }
         let p = [n.p.0, n.y + s.floor(n.p.0, n.p.1), n.p.1];
         Self { p, yaw: n.yaw, size: n.size, seed: n.seed, path, stage, lag }
+    }
+    /// The same where only the times count.
+    fn of_flat(n: &Note, stage: &'a Stage, lag: f32) -> Self {
+        Self { p: [n.p.0, 0., n.p.1], yaw: n.yaw, size: n.size, seed: n.seed, path: n.path.clone(), stage, lag }
     }
     /// The point `f` metres ahead of it and `r` to its right, `up` above the ground there.
     fn ahead(&self, s: &Storm, f: f32, r: f32, up: f32) -> P3 {
@@ -169,7 +174,6 @@ fn spell(s: &mut Storm, n: &Mark, a: f32, kind: Sign, r: &Court) {
         Finger => judge::finger(s, n, a),
         Cage => judge::cage(s, n, a),
         Pierce => judge::pierce(s, n, a),
-        Converge => judge::converge(s, n, a),
         Downfall => judge::downfall(s, n, a),
         _ => summons(s, n, a, kind, r),
     }

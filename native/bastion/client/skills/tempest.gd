@@ -3,6 +3,11 @@ extends "res://skills/sequence.gd"
 const Leader=preload("res://skills/leader.gd")
 const FLASH=Color(.38,2.02,1.58)
 const LIGHT=Color("#78e5ff")
+## The cloud on the library's dark stage, and by daylight.
+const CLOUD=Color(.218,.424,.793)
+const SLATE=Color(.12,.13,.185)
+## Turns the blue dust of the dark stage into earth.
+const SOIL=Color(1.2,.62,.34)
 
 static func setup(b)->void:
  vapour(b)
@@ -19,7 +24,7 @@ static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,_tip:Vector3
  var n:=count(points)
  var high:=pulse(end)
  for j in n:high+=pulse(t-beat(row,j))*.57
- cloud(b,top,r*1.29,t,Color(.218,.424,.793),strength,high)
+ matter(b,func():cloud(b,top,r*1.29,t,CLOUD if b.sea else SLATE,strength*minf(1.,maxf(b.tint.r,b.tint.b)),high))
  if end<1.33:
   var axis:=Basis.from_scale(Vector3(r*1.15,top.y-q.y,r*1.15))
   b.emit("squall",q,axis,Color(high,t,b.salt%237,strength*(1.-smoothstep(.49,1.33,end))))
@@ -38,6 +43,13 @@ static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,_tip:Vector3
    arc(b,q+UP*.38,at,r,end,87+j,pulse(end),1.04)
    arc(b,at,foot,r,end,69+j,pulse(end),.61)
  if end>=-.73:finish(b,q,top,r,end)
+
+## Cloud and dust are lit by the storm. They do not take the colour of its bolts.
+static func matter(b,paint:Callable,dye:=Color.WHITE)->void:
+ var keep:Color=b.tint
+ b.tint=dye
+ paint.call()
+ b.tint=keep
 
 static func pulse(t:float)->float:
  if t<.0 or t>.61:return 0.
@@ -81,7 +93,7 @@ static func strike(b,sky:Vector3,at:Vector3,r:float,t:float,j:int)->void:
   Glow.shine(b,at,r*.84,k*1.29,CYAN)
   b.lamp(pos,LIGHT*b.tint,r*1.46,k*6.48)
  Impact.spray(b,pos,r*.56,r*.42,t,Impact.ICE,.76,b.salt+j)
- Impact.smoke(b,pos,r*.44,r*.46,t,Impact.ICE,1.24,b.salt+j)
+ matter(b,func():Impact.smoke(b,pos,r*.44,r*.46,t,Impact.ICE,1.24,b.salt+j),Color.WHITE if b.sea else SOIL)
 
 static func finish(b,q:Vector3,top:Vector3,r:float,t:float)->void:
  var k:=pulse(t)
@@ -96,5 +108,5 @@ static func finish(b,q:Vector3,top:Vector3,r:float,t:float)->void:
  strike(b,top,q+UP*.19,r*1.37,t,116)
  Impact.radial(b,q,r*1.3,r*.71,t,Impact.ICE,.58,b.salt)
  Impact.surge(b,q,r,r*.36,t,Impact.ICE,.71,b.salt)
- Impact.scatter(b,q,r*.71,t,Impact.ICE,1.57,b.salt,.78,.96)
+ matter(b,func():Impact.scatter(b,q,r*.71,t,Impact.ICE,1.57,b.salt,.78,.96),Color.WHITE if b.sea else SOIL)
  Glow.shine(b,q+UP*.48,r*1.54,k*1.24,CYAN,1.74)

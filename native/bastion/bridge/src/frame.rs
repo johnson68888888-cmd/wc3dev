@@ -129,6 +129,11 @@ impl BastionSim {
     fn threat(&self, focus: Vector2, reach: f32, homes: PackedVector2Array, radius: f32) -> Vector2 {
         upload::Uploads::threat(self.rows(-3), focus, reach, homes.as_slice(), radius)
     }
+    /// The `most` bodies nearest to `p` within `reach`, foes before friends: x and z of each.
+    #[func]
+    fn closest(&self, p: Vector2, reach: f32, most: i32) -> PackedVector2Array {
+        upload::Uploads::closest(self.rows(-3), p, reach, most.max(0) as usize)
+    }
     #[func]
     fn felled(&mut self) -> PackedInt32Array {
         if let Some(l) = &self.live {
