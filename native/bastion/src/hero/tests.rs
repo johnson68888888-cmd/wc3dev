@@ -245,7 +245,7 @@ fn a_selected_unit_reports_rest_after_casualties_and_garrison_entries() {
 fn the_light_of_forged_gear_grows_with_its_own_slots() {
     let (r, mut g) = crate::tests::setup();
     let me = g.s.acting;
-    sample(&r, &mut g, UnitKind::HEROES[0], 5);
+    sample(&r, &mut g, HERO, 5);
     let mut light = |level: [usize; 6]| {
         g.s.seats[me].kit.level = level;
         g.s.forged(&r).first().map(|f| f.3)
