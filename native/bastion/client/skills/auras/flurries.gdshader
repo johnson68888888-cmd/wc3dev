@@ -14,13 +14,15 @@ void vertex(){
  float c=random2(vec2(i,f.z+.116));
  float t=f.y;
  float u=fract(b+t*(.33+.14*a));
- float angle=a*TAU+u*2.71+.16*sin(t*2.95+a);
+ float angle=a*TAU+u*2.48+.161*sin(t*2.95+a)+.13*cos(16.7*u+TAU*b);
  vec3 p=radius_at(angle)*(.29+b*.58);
- p.y=(1.-u)*(.357+.92*c);
- float size=.01+.046*pow(c,2.17);
+ p.y=(1.-u)*(.357+.92*c+.088*sin(u*8.3+b*7.12));
+ float size=.009+.047*pow(c,2.17);
  VERTEX=p;
  vec4 at=MODELVIEW_MATRIX*vec4(p,1.);
- at.xy+=(UV-.5)*size*length(MODEL_MATRIX[0].xyz)*vec2(1.,.57+.39*sin(3.1*t+8.*c));
+ float tilt=2.87*t+c*TAU;
+ vec2 v=(UV-.5)*vec2(1.,.53+.433*sin(2.91*t+8.*c));
+ at.xy+=mat2(vec2(cos(tilt),sin(tilt)),vec2(-sin(tilt),cos(tilt)))*v*size*length(MODEL_MATRIX[0].xyz);
  POSITION=PROJECTION_MATRIX*at;
  tint=COLOR.rgb*windowed(u,.19)*f.w;
  spin=vec2(t*(1.61+.71*b)+a*10.,c);
@@ -33,8 +35,9 @@ void fragment(){
  vec2 s=vec2(cos(a),abs(sin(a)))*r;
  float tine=abs(abs(s.x-.53*s.y-.55)-.17);
  float branch=smoothstep(.0,.25,.21-s.y)*exp(-tine*33.);
- float arm=exp(-s.y*21.);
+ float arm=exp(-s.y*19.);
+ float halo=exp(-abs(r-.381)*27.);
  float core=exp(-r*5.);
- ALBEDO=vec3(.77,1.41,1.91)*tint*(branch+arm+core)*1.71;
+ ALBEDO=vec3(.77,1.41,1.91)*tint*(branch+arm+core+.33*halo)*(.91+.93*spin.y);
  ALPHA=1.-smoothstep(.77,1.,r);
 }

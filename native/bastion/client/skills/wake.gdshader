@@ -60,16 +60,19 @@ vec3 haze(vec2 p,vec3 weave,float t,float g,float d,float w,float far_light,inou
  float vapor=ridges(p*1.61+m*1.6+.51*roll);
  float mist=unit(.47*roll+.39*m+.26*n+.23*eddy-.297);
  float core=smoothstep(.53,.79,stream+.071*(1.-d)+.17*(m-.5));
- vec3 deep=vec3(.003,.082,.23);
- vec3 violet=vec3(.079,.074,.334);
+ vec3 deep=vec3(.003,.083,.337);
+ vec3 violet=vec3(.107,.071,.507);
  float cast=unit(.5+.5*sin(g*1.51+t*6.7));
  float tendril=smoothstep(.51,.816,eddy+.32*(roll-.54)+.23*(vapor-.51));
  vec3 col=mix(deep,violet,cast)*mist+vec3(.023,.177,.317)*core*mist*.416;
  col+=vec3(.017,.102,.191)*tendril*pow(vapor,4.);
  col+=far_light*vec3(.017,.159,.43)*mist;
  float filament=pow(unit(.97-.89*d+.81*(eddy-.52)),2.6);
- col+=vec3(.009,.064,.179)*filament;
- amount*=w*(.117+.033*core+far_light*.18)*smoothstep(.294,.59,mist)*(.563+.73*tendril+.51*eddy);
+ float slip=exp(-abs(stream-.141*d+.096*m-.487)*31.);
+ float shine=smoothstep(.43,.81,vapor+.43*(roll-.51));
+ col+=vec3(.013,.21,.552)*filament;
+ col+=vec3(.097,.72,1.19)*(slip*(.081+.67*shine)+.39*tendril*filament);
+ amount*=w*(.193+.069*core+far_light*.104)*smoothstep(.243,.579,mist)*(.64+.65*tendril+.53*eddy+slip*.536);
  return col;
 }
 vec3 brush(float t,float y,float s,float g,float x,float d,float w,vec3 weave,float now,inout float amount){

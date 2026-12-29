@@ -3,6 +3,7 @@ extends "res://lab/skill_checks.gd"
 const Flight=preload("res://skills/flight/score.gd")
 var args:=OS.get_cmdline_user_args()
 var shelf:int
+const Contacts=preload("res://lab/wing_contacts.gd")
 
 func run(host,path:String)->void:
  game=host
@@ -106,25 +107,8 @@ func mount(view)->void:
   verify(view.get_viewport().get_visible_rect().has_point(row),"camera "+id)
   for mesh in stage.actors[stage.hero]:
    verify(mesh.transform==actor.transform and mesh.material_override.get_shader_parameter("pose")<80.,"pose "+id)
-  if t==Flight.hit:contact(view,id)
+  if t==9.54 or t==Flight.hit:Contacts.contact(self,view,id,t)
  verify(sample(view,Flight.life)==0 and not stage.target.visible,"residue "+id)
-
-func contact(view,id:String)->void:
- var stage=view.flight
- var expected:bool=view.key in ["arsenal","shroud"]
- verify(stage.target.visible==expected,"target visible "+id)
- if not expected:return
- var foot:Vector3=view.bank.on_ground(stage.soles+Vector3.BACK*stage.span()*Flight.SWORD)
- verify(stage.target.position.distance_to(foot)<.001,"target "+id)
- if view.key=="arsenal":
-  var blades:MultiMesh=view.bank.lists["flight-steel"]
-  verify(blades.visible_instance_count==1,"one execution blade "+id)
-  var tip:=blades.get_instance_transform(0)*(Vector3.DOWN*.5)
-  verify(tip.distance_to(foot)<.002,"blade contact "+id)
- else:
-  var shell:Transform3D=view.bank.lists["flight-ink"].get_instance_transform(0)
-  var centre:Vector3=shell*Vector3(.0,.0,.685)
-  verify(view.bank.on_ground(centre).distance_to(foot)<.014,"seal "+id)
 
 func press(lab,id:String)->void:
  for button in lab.buttons:
@@ -252,6 +236,10 @@ func distance_check(view)->void:
   var high:int=0 if far else Flight.keys.size()
   verify(b.live["flight-dust"]==high and b.live["far-flight-dust"]==Flight.keys.size()-high,"wing detail")
   verify(b.live["far-flight-steel" if far else "flight-steel"]==1,"detail keeps execution blade")
+  for k in ["empyrean","fallen","flight-steel"]:
+   var shade:String="shade-"+k
+   var count:int=0 if far else b.live[k]
+   verify(b.live[shade]==count,"shadow detail "+k)
   var prefix:="far-" if far else ""
   verify(b.live[prefix+"sunpool"]==6 and b.live[prefix+"sunbeam"]==6 and not b.overflow,"six sunbeams")
  eye.position=start
@@ -274,6 +262,7 @@ func hero_bank(view)->void:
  verify(not bank.lists.has("remiges"),"unrequested angel cast")
  bank.equip("seraph")
  verify(bank.live["flight-steel"]==26 and bank.live["flight-ink"]==1,"wings share draws")
+ Contacts.support(self,bank,socket)
  verify(bank.live.redmoon>0 and not bank.overflow,"lunar cast with shadow wings")
  var ready:int=bank.lists.size()
  bank.begin()
@@ -287,6 +276,8 @@ func leave(lab,view)->void:
  verify(not view.flight.visible and sample(view,1.1)!=0,"combat restored")
  for key in ["flight-dust","flight-traces","flight-steel","flight-ink","fallen","abyss","nebula","empyrean"]:
   verify(view.bank.live[key]==0,"leaked layer "+key)
+ for key in ["flight-rail","flight-ties","flight-clasp","flight-plunge","gilding","flight-nova"]:
+  verify(view.bank.live[key]==0,"extra layers on exit "+key)
  lab.choose(0)
  await settled()
  verify(not view.visible and not view.player.playing and not view.stage.visible,"exit")

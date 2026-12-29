@@ -16,6 +16,7 @@ var finish:=ShaderMaterial.new()
 var key_light:=DirectionalLight3D.new()
 var rim:=DirectionalLight3D.new()
 var cliffs:=Node3D.new()
+var air:=preload("res://lab/atmosphere.gd").new()
 var was_on:=false
 var previous_mask:=0
 var previous_env:Environment
@@ -29,7 +30,7 @@ func setup(world,fibre:Texture2D)->void:
  configure_sky(fibre)
  configure_ground(fibre)
  add_child(cliffs)
- horizon(fibre)
+ air.build(self,fibre)
  key_light.light_specular=.58
  key_light.shadow_enabled=true
  key_light.directional_shadow_max_distance=46.
@@ -119,36 +120,6 @@ func configure_ground(fibre:Texture2D)->void:
  floor_ink.set_shader_parameter("reflected",pool.get_texture())
  add_child(rock)
 
-func horizon(fibre:Texture2D)->void:
- # Broken spines and scree are dressed with the game's existing volcanic rock.
- var random:=RandomNumberGenerator.new()
- random.seed=91245
- preload("res://lab/range.gd").new().build(cliffs,host.tex("cliff"),fibre,SET)
- for id in ["wild-granite","schist","basalt"]:
-  var rock:=ShaderMaterial.new()
-  rock.shader=preload("res://lab/crag.gdshader")
-  rock.set_shader_parameter("mineral",host.tex("cliff"))
-  rock.set_shader_parameter("fibre",fibre)
-  var layer:=MultiMeshInstance3D.new()
-  layer.layers=SET
-  layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  cliffs.add_child(layer)
-  layer.material_override=rock
-  var mesh:=MultiMesh.new()
-  mesh.transform_format=MultiMesh.TRANSFORM_3D
-  mesh.mesh=host.mesh_for(id)
-  mesh.instance_count=218
-  layer.multimesh=mesh
-  for j in mesh.instance_count:
-   var a:=random.randf()*TAU
-   var r:=random.randf_range(24.,62.)
-   var h:float=(.93+.53*sin(a*5.)+.28*sin(a*11.))*random.randf_range(.68,1.49)
-   var v:=random.randf_range(4.67,13.71)
-   var b:=Basis(Vector3.UP,a+random.randf())*Basis(Vector3.FORWARD,.91*random.randf()-.48)
-   var m:=clampf((r-16.)*.09,.19,1.5)
-   var s:=Vector3(v,(5.233 if id!="basalt" else 3.951)*h*m,v*.83)
-   mesh.set_instance_transform(j,Transform3D(b.scaled_local(s),Vector3(r*sin(a),0.,r*cos(a))))
-
 func enable(on:bool,id:String,dark:bool)->void:
  if was_on and not on:
   lens.environment=previous_env
@@ -182,7 +153,7 @@ func enable(on:bool,id:String,dark:bool)->void:
 
 func set_lighting()->void:
  var plain:=key in ["dash","ink","tide","current","rain","gravity","bloom","sunshot","gate","seraph"]
- plain=plain or key in ["brand","rewind","phoenix","riposte","mirage"] or key in Book.Flight.rows
+ plain=plain or key in ["brand","rewind","phoenix"]
  cliffs.visible=not plain
  cliffs.scale.y=1.946 if key=="storm" else 1.537
  if key=="bloodmoon":cliffs.scale.y=.731
@@ -195,13 +166,16 @@ func set_lighting()->void:
   "aegis":"#343e55","chains":"#482736","quake":"#52423b"}
  contrast.merge({"tempest":"#3b5b79","glacier":"#40677a","firestorm":"#724036","gate":"#0d413c",
   "briar":"#425037","rift":"#332157","seraph":"#364a72","bloodmoon":"#5d1623"})
- contrast.merge({"mirage":"#21445e","glaive":"#234457","riposte":"#673223","brand":"#421538","miasma":"#384630",
+ contrast.merge({"mirage":"#21516e","glaive":"#234457","riposte":"#4d3941","brand":"#421538","miasma":"#384630",
   "salvo":"#645146","banner":"#744736","rewind":"#0f3753","phoenix":"#541629"})
  if contrast.has(key):fog=Color(contrast[key])
  if key in Book.AURAS:
   fog=Color(Book.AURAS[key].tone)
   cliffs.scale.y=.94
- if key in Book.Flight.rows:fog=Color(Book.Flight.rows[key].mist)
+ if key in Book.Flight.rows:
+  fog=Color(Book.Flight.rows[key].mist)
+  cliffs.scale.y=.894
+ air.light(self,fog,plain)
  film.fog_sky_affect=.0 if plain else .32
  film.fog_light_color=fog
  film.fog_light_energy=(.46 if plain else .28) if night else 1.28
@@ -214,9 +188,19 @@ func set_lighting()->void:
  if key in ["tempest","firestorm","salvo","phoenix"]:film.tonemap_exposure=.82
  film.fog_depth_begin=8. if plain else 15.
  film.fog_depth_end=45. if plain else 81.
+ if key in ["mirage","riposte"] or key in Book.Flight.rows or key in Book.AURAS:
+  film.fog_depth_begin=8.
+  film.fog_depth_end=62.
+  if key in ["mirage","riposte"]:cliffs.scale.y=1.01
+ tune_lights(fog,plain)
+
+func tune_lights(fog:Color,plain:bool)->void:
  film.ambient_light_energy=.49 if night else 1.54
- key_light.light_energy=1.42 if night else 2.14
- rim.light_energy=2.35 if night else 2.56
+ key_light.light_color=Color("#ffe0bc") if key=="riposte" else Color("#d0deff")
+ rim.light_color=Color("#ffb76a") if key=="riposte" else Color("#adcaff")
+ key_light.light_energy=1.53 if night else 2.14
+ rim.light_energy=2.51 if night else 2.56
+ if key in ["mirage","riposte"]:rim.light_energy*=1.39
  if key in ["dash","ink","tide","current","sunshot","chains"]:
   key_light.light_energy*=1.46
   rim.light_energy*=1.52
@@ -236,7 +220,7 @@ func set_floor()->void:
  levels.merge({"gravity":.54,"sunshot":.31,"aegis":.37,"chains":.49,"quake":.12,"bloom":.43})
  levels.merge({"tempest":.79,"glacier":.59,"firestorm":.22,"gate":.41,"briar":.18,"rift":.63,
   "seraph":.68,"bloodmoon":.62})
- levels.merge({"mirage":.76,"glaive":.43,"riposte":.283,"brand":.46,"miasma":.69,"salvo":.18,
+ levels.merge({"mirage":.86,"glaive":.43,"riposte":.613,"brand":.46,"miasma":.69,"salvo":.18,
   "banner":.218,"rewind":.76,"phoenix":.531})
  if key in Book.Flight.rows:levels[key]=.63
  floor_ink.set_shader_parameter("wetness",levels.get(key,.41 if key in Book.AURAS else .26))
@@ -247,19 +231,24 @@ func set_floor()->void:
  if key=="rain":lift=.034
  finish.set_shader_parameter("toe",Vector3(.94,.97,1.18)*lift)
 
-func sync(point:Vector3,punch:float,white:float,time:float)->void:
+func sync(point:Vector3,punch:float,white:float,time:float,distance:float)->void:
+ air.sync(time,punch,distance)
  var xf:=lens.global_transform
  xf.origin.y=-xf.origin.y
  xf.basis=Basis(xf.basis.x.bounce(Vector3.UP),-xf.basis.y.bounce(Vector3.UP),xf.basis.z.bounce(Vector3.UP))
  reflection.transform=xf
  reflection.fov=lens.fov
  var size:=get_viewport().get_visible_rect().size
- var width:=clampi(roundi(360.*size.x/size.y),360,1180)
- if pool.size.x!=width:pool.size=Vector2i(width,360)
+ var height:=540 if size.y>1440. else 378
+ var width:=clampi(roundi(height*size.x/size.y),height,1640)
+ if pool.size.x!=width or pool.size.y!=height:pool.size=Vector2i(width,height)
  finish.set_shader_parameter("centre",lens.unproject_position(point)/size)
  finish.set_shader_parameter("pulse",punch)
  finish.set_shader_parameter("ink",white)
  finish.set_shader_parameter("age",time)
+ exposure(time,punch)
+
+func exposure(time:float,punch:float)->void:
  if key=="storm":
   var dip:=exp(-pow((time-.812)*11.6,2.))
   var sweep:=smoothstep(.0,.064,time)*(1.-smoothstep(.087,.143,time))
@@ -284,6 +273,10 @@ func sync(point:Vector3,punch:float,white:float,time:float)->void:
   var glow:=smoothstep(-.57,-.296,time)*(1.-smoothstep(.43,.984,time))
   var spray:=smoothstep(.017,.126,time)*(1.-smoothstep(.271,.426,time))
   finish.set_shader_parameter("dimming",.076-.117*glow-.166*spray-.086*exp(-pow((time-.714)*3.067,2.)))
+ elif key in ["mirage","riposte"]:
+  var at:float=time-Book.ROWS[key].after[-1]
+  var loaded:=smoothstep(-.36,-.076,at)-smoothstep(-.073,.029,at)
+  finish.set_shader_parameter("dimming",.117*loaded-.063*punch)
  else:finish.set_shader_parameter("dimming",.0)
  var lift:=.0
  if key=="storm":

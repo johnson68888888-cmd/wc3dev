@@ -3,7 +3,8 @@ shader_type spatial;
 render_mode unshaded,cull_disabled;
 #include "res://skills/auras/pulse.gdshaderinc"
 varying vec3 colour;
-varying float hot;
+varying vec4 current;
+varying vec3 light;
 
 void vertex(){
  vec4 f=INSTANCE_CUSTOM;
@@ -12,28 +13,39 @@ void vertex(){
  float t=f.y;
  float front=beat(seed,f.x);
  float age=fract(f.x+.27*seed.y+.314*floor(seed.z*3.));
- vec3 p=vein(seed,u,t);
- vec3 along=normalize(vein(seed,u+.002,t)-vein(seed,u-.002,t));
+ vec3 from=origin_of(seed,MODEL_MATRIX);
+ vec3 p=vein(seed,u,t,from,MODEL_MATRIX);
+ vec3 along=normalize(vein(seed,u+.002,t,from,MODEL_MATRIX)-vein(seed,u-.002,t,from,MODEL_MATRIX));
  vec3 side=normalize(cross(along,vec3(.0,1.,.0)));
  vec3 n=side*cos(UV.y*TAU)+cross(side,along)*sin(UV.y*TAU);
  float pulse=exp(-square((u-front)*8.41))*windowed(age,.173);
- float tide=.78+.22*sin(t*9.+u*41.+seed.z);
- float w=(.007+.013*pow(seed.x,3.))*(.73+.917*pulse)*tide;
- float drip=.63+.37*sin(t*3.13+seed.x*11.-u*4.4);
- if(VERTEX.z>3.)drip*=smoothstep(.07,.49,pulse+.11*sin(36.*u-t*5.1));
- float taper=smoothstep(.0,.086,u)*(1.-smoothstep(.81,1.,u));
- float radius=w*drip*(.071+.929*taper)*f.w;
- VERTEX=p+n*radius;
+ float swell=sin(t*7.437-u*28.326+seed.z*TAU);
+ float tide=.82+.184*swell+.179*sin(u*43.31-11.37*t);
+ float pearl=pow(unit(.5+.5*cos(t*11.1-41.7*u+seed.y*8.15)),9.);
+ float w=(.008+.009*pow(seed.x,2.))*(.657+.814*pulse)*tide;
+ float drip=.76+.24*sin(t*3.13+seed.x*11.-u*4.4);
+ if(VERTEX.z>1.)drip*=smoothstep(.014,.389,pulse+.14*swell+.287*pearl);
+ float taper=smoothstep(.0,.073,u)*(1.-smoothstep(.781,1.,u));
+ float radius=(w+.0087*pearl)*drip*(.059+.941*taper)*f.w;
+ VERTEX=p+n*radius*MODEL_MATRIX[0].x;
+ MODELVIEW_MATRIX=VIEW_MATRIX;
+ MODELVIEW_NORMAL_MATRIX=mat3(VIEW_MATRIX);
  NORMAL=n;
+ light=normalize(mat3(VIEW_MATRIX)*vec3(-.37,.816,.49));
  colour=COLOR.rgb;
- hot=.17+.39*drip+.66*pulse;
+ current=vec4(.19+.31*drip+.65*pulse,pearl,u,t);
 }
 
 void fragment(){
- float v=abs(dot(NORMAL,VIEW));
- float edge=pow(unit(1.-v),1.48);
- float h=abs(dot(NORMAL,normalize(vec3(-.293,.69,.67))));
- float gloss=pow(unit(h),41.)*.78+pow(unit(h),9.)*.096;
- float flow=surf(vec2(UV.x*9.1,UV.y*2.3));
- ALBEDO=colour*(ichor(edge,gloss,hot)*(.5+.32*flow)+vec3(.27,.007,.029)*hot*.309);
+ vec3 n=normalize(NORMAL);
+ float v=abs(dot(n,VIEW));
+ float edge=pow(unit(1.-v),1.781);
+ float h=abs(dot(n,normalize(VIEW+light)));
+ float gloss=pow(unit(h),56.)*.841+pow(unit(h),9.)*.074;
+ float flow=surf(vec2(current.z*7.81-current.w*3.679,UV.y*2.3));
+ float vein_light=exp(-abs(.513-flow)*19.);
+ vec3 red=ichor(edge,gloss,current.x)*(.39+.61*flow);
+ vec3 shine=vec3(.691,.007,.029)*(.097+.24*vein_light)*current.x;
+ shine+=vec3(.97,.549,.621)*gloss*current.y;
+ ALBEDO=colour*(red+shine);
 }

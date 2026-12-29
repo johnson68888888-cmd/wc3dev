@@ -6,8 +6,8 @@ varying vec3 ink;
 varying float sun;
 void vertex(){
  vec4 m=INSTANCE_CUSTOM;
- float key=COLOR.a;
- float id=VERTEX.z+.19*m.z;
+ float key=floor(COLOR.a);
+ float id=VERTEX.z+.19*floor(fract(COLOR.a)*256.+.5);
  float s=sideOf(VERTEX.z);
  float a=random2(vec2(id,81.37));
  float b=random2(vec2(id,7.81));
@@ -31,6 +31,18 @@ void vertex(){
   p*=1.-(.691+.21*c)*close;
   p.y+=.395*close;
   p.z-=.22*close;
+ }
+ if(star<.5){
+  float merge=key>4.5?smoothstep(-1.31,-.046,m.w)*(1.-smoothstep(.04,1.28,m.w)):.0;
+  vec4 before=m;
+  before.x-=life*.324;
+  before.w-=life*.19;
+  p.x*=s;
+  p=sail(p,before,.662,.36);
+  p.x*=s;
+  p*=1.-.91*merge;
+  p.y+=.041*merge;
+  p.z+=.71*merge;
  }
  p.y+=.05*sin(m.x*2.-1.91*w);
  p.z-=.15*u;

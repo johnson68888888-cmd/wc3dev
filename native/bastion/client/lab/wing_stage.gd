@@ -36,6 +36,7 @@ func prepare(view)->void:
  var world=view.world
  var blend:Shader=world.variant(world.ACTOR,"flight",func(source):
   return source.replace("void vertex(){",CROSSFADE).replace(" local=VERTEX;",PATCH))
+ target.material_override.shader=world.pose_shader("walker-a",blend)
  for row in Mantle.KEYS:
   var members:Array[MeshInstance3D]=[]
   for id in row:
@@ -50,11 +51,14 @@ func prepare(view)->void:
 
 func prime(view)->void:
  show()
+ target.show()
  for row in actors:
   for piece in row:piece.show()
  for i in Score.keys.size():
   var at:=Transform3D(Basis.IDENTITY,Vector3((i-3)*.272,1.,0.))
   view.bank.wing(Score.keys[i],at,Score.hit+.119,.31,0,19,Transform3D.IDENTITY)
+  # Assembled steel omits the near grips. Warm those in an outstretched pose before the first reveal.
+  if Score.keys[i]=="arsenal":view.bank.wing("arsenal",at,2.17,1.13)
 
 func select(view)->void:
  show()
@@ -152,12 +156,14 @@ func opponent(view,dt:float)->void:
   var drain:=smoothstep(.0,.337,dt)
   gone*=1.-drain*.98
   position_z-=.64*drain*span()
- else:position_z+=.41*smoothstep(.0,.267,dt)
+ else:position_z+=.53*span()*smoothstep(.0,.28,dt)
  var at:Vector3=view.bank.on_ground(soles+Vector3.BACK*position_z)
  var plane:=Basis(UP,PI).scaled_local(Vector3.ONE*size*maxf(.01,gone))
  target.transform=Transform3D(plane,at)
- var frame_id:=lerpf(60.+fposmod(5.38*dt,19.),fposmod(31.*dt,19.),smoothstep(.0,.31,advance))
- if dt>=.0:frame_id=40.+19.*smoothstep(.0,.861,dt)
+ var frame_id:=60.+fposmod(5.38*dt,19.)
+ var step:=fposmod(31.*dt,19.)
+ target.material_override.set_shader_parameter("alternate",Vector2(step,smoothstep(.0,.31,advance)))
+ if dt>=.0:frame_id=40.+19.*smoothstep(.0,.697,dt)
  var response:=smoothstep(-.02,.0,dt)*(1.-smoothstep(.034,.143,dt))
  view.roles.present(target,frame_id,Vector3.ONE*(1.12+response*3.91))
 
@@ -188,23 +194,32 @@ func frame(view,t:float,p:Vector3)->void:
  var s:=span()
  var bias:=.0
  var height:=1.51
- if view.key=="empyrean":height+=.429*s
+ if view.key=="empyrean":height+=.613*s
  if view.key=="arsenal":height+=(.461+.29*burst)*s
  if view.key=="abyss":height+=.197*s
  if view.key=="arsenal":bias=burst
  if view.key=="shroud":bias=burst*1.09
- var high:=smoothstep(-1.1,-.57,a)*(1.-smoothstep(-.44,.089,a)) if view.key=="arsenal" else .0
- centre=p+UP*(height+.254*bias+.37*s*high)+Vector3.BACK*bias*span()
+ var high:=smoothstep(-.88,-.39,a)*(1.-smoothstep(-.159,.063,a)) if view.key=="arsenal" else .0
+ centre=p+UP*(height+.254*bias+.782*s*high)+Vector3.BACK*bias*span()
  var range_by:=maxf(5.58,6.86*s+.28)
  var hover:=Score.weight(t,Score.HOVER,.5)
  if view.key in ["nebula","shroud"]:
   centre.y+=s*(.22+.226*hover+.157*burst)
   range_by*=1.+.094*hover+.116*burst
- if view.key in ["arsenal","empyrean"]:range_by*=1.134
- if view.key in ["nebula","shroud"]:range_by*=1.066
+ if view.key=="arsenal":range_by*=1.196+.064*hover+.141*absf(sin(cam.orbit.x))-.089*burst
+ if view.key=="empyrean":
+  centre.y+=.184*hover*s
+  range_by*=1.251+.178*hover+.173*absf(sin(cam.orbit.x))
+ if view.key=="nebula":
+  range_by*=(1.207-.119*burst)*(1.+.183*absf(sin(cam.orbit.x)))
+  centre.y+=(.291+.219*hover)*s*(1.-burst)
+ if view.key=="shroud":
+  centre.y+=.152*s*(1.-burst)
+  range_by*=1.194+.132*absf(sin(cam.orbit.x))
  range_by*=1.+.169*smoothstep(.17,.88,-cos(cam.orbit.x))+.091*absf(sin(cam.orbit.y))
- var yaw:=6.77*sin(.714*t-.59)+21.8*run-(79.4 if view.key=="shroud" else 55.7)*bias
- var dolly:=.91+.09*smoothstep(.0,1.08,t)+.157*bias+.141*high-.042*exp(-absf(a)*5.)
+ if view.key in ["fallen","abyss"]:range_by*=1.061+.187*absf(sin(cam.orbit.x))
+ var yaw:=6.77*sin(.714*t-.59)+14.21*run-(79.4 if view.key=="shroud" else 55.7)*bias
+ var dolly:=.91+.09*smoothstep(.0,1.08,t)+.157*bias+.172*high-.042*exp(-absf(a)*5.)
  var wide:=Vector2(view.get_viewport().get_visible_rect().size)
  var aspect:=wide.x/maxf(1.,wide.y)
  var left:=.0 if not menu or menu.bare else clampf((menu.LEFT+14.)/menu.wide,.0,.38)

@@ -8,6 +8,7 @@ varying vec3 dye;
 varying vec3 pattern;
 varying float energy;
 varying float shade;
+varying float flash;
 varying float core;
 vec2 outline(float w,float h,bool hind){
  vec2 v;
@@ -93,6 +94,7 @@ void vertex(){
  energy=active_at(then)*windowed(u,.17);
  float behind=(sprint(t)*INSTANCE_CUSTOM.w-p.x);
  energy*=smoothstep(.18,.76,behind);
+ flash=unit(.29+.31*b+.23*cos(flap+roll+seed)+.21*flutter);
  pattern=vec3(v,hind?1.:.0);
  shade=(.581+.391*b+.106*flutter)*(.69+.41*smoothstep(.631,1.896,behind));
 }
@@ -108,9 +110,11 @@ void fragment(){
  float n=cloud(pattern.xy*14.31);
  float dotline=pow(unit(1.-abs(s-.801)*9.4),1.61)*pow(unit(sin(y*27.)),6.);
  float glint=.73+dotline*.827+.29*n;
- vec3 light=mix(vec3(.001,.034,.396),vec3(.009,1.241,2.334),.94*rim*smoothstep(.061,.387,s));
+ vec3 scale=mix(vec3(.014,.221,1.236),vec3(.071,1.87,2.416),flash);
+ vec3 light=mix(vec3(.007,.012,.277),scale,.94*rim*smoothstep(.061,.387,s));
  light*=mix(.277,1.,veins)*glint;
- light+=vec3(.027,.44,.95)*dotline;
+ light+=vec3(.349,.89,1.41)*dotline;
+ light+=vec3(.173,.257,.682)*pow(unit(1.-abs(s-.81+.434*flash)*7.6),2.)*rim*veins;
  vec3 col=mix(vec3(.003,.016,.179),light,.08+.92*rim);
  if(s<.078)col*=.18;
  col+=vec3(.03,.341,.718)*rim*pow(unit(1.-abs(s-.51)),8.)*n;

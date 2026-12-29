@@ -76,7 +76,7 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
    if not Book.ROWS.has(key):return false
    cast(key,p,q,r,t,int(e.id),e.get("color",Color.WHITE),e.get("impact",-1.),
     e.get("grip",Vector3.INF),e.get("tip",Vector3.INF),e.get("points",PackedVector3Array()),
-    e.get("echo",""),e.get("launches",PackedVector3Array()))
+    e.get("echo",""),e.get("launches",PackedVector3Array()),e.get("blade_path",PackedVector3Array()))
  return true
 
 func fade(t:float,a:float,b:float)->float:

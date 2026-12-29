@@ -46,27 +46,34 @@ void stone(float patch,float grit,float pool,inout vec3 base,inout vec3 light){
 }
 void fragment(){
  vec2 st=(p+p.yx*vec2(.33,-.33))/3.84;
- float patch=surf(p*.47);
+ float mottling=cloud(p*.617);
+ float vein=cloud(p.yx*vec2(1.71,.94)+vec2(.64,.31)*mottling);
+ float patch=surf(p*.38+vec2(vein,-vein)*.316);
+ st+=vec2(mottling,vein)*.109;
  vec3 rock=texture(mineral,st).rgb;
  vec3 small=texture(mineral,p.yx*.43).rgb;
- float grit=dot(rock*.75+small*.25,vec3(.28,.56,.16));
+ float grit=dot(mix(rock,small,.183+.51*mottling),vec3(.28,.56,.16));
+ float streak=exp(-abs(vein+.127*patch-.571+.17*grit)*77.);
+ float skeleton=streak*streak*(.68+.32*patch);
+ float hollow=unit(1.471*patch-.274+.37*grit-.214*vein);
  vec2 uneven=texture(relief,st).rg-.5;
  vec2 fine=texture(relief,p.yx*.43).gr-.5;
- float pool=smoothstep(.26,.69,patch+grit*.31)*wetness;
- vec2 slope=uneven+fine*.41;
+ float pool=smoothstep(.093,.583,hollow)*wetness;
+ vec2 slope=uneven*(.47+.34*mottling)+fine*.37;
  if(slate)slope*=court?.32:.541;
  if(runner)slope*=.19;
- vec2 blur=slope*.024*(1.14-pool*.65);
+ vec2 blur=slope*.018*(1.05-pool*.723);
  float r=1.-unit(dot(NORMAL,VIEW));
  vec2 at=vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+blur;
  vec3 echo=texture(reflected,at).rgb;
  vec3 tint=vec3(.038,.052,.078);
- ALBEDO=tint*(.24+grit*3.)*(1.19-.74*pool)*lightness;
+ vec3 pigment=mix(vec3(.046,.042,.049),tint*(1.+.254*vein),mottling);
+ ALBEDO=pigment*(.273+grit*3.36+.158*skeleton)*(1.21-.72*pool)*lightness;
  NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(slope.x,0.,slope.y)*mix(.94,.27,pool));
- ROUGHNESS=mix(.72,.31,pool);
- SPECULAR=.18;
+ ROUGHNESS=mix(.786,.256,pool);
+ SPECULAR=.151+.121*pool;
  METALLIC=.15;
- EMISSION=echo*pool*(.043+.41*r*r)*smoothstep(0.,.085,min(at.y,1.-at.y))+
+ EMISSION=echo*pool*(.067+.456*r*r)*smoothstep(0.,.085,min(at.y,1.-at.y))+
  tint*.031*lightness*(.67+patch);
  if(slate){
   stone(patch,grit,pool,ALBEDO,EMISSION);

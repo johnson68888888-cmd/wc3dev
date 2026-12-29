@@ -77,7 +77,7 @@ static func retrace(b,p:Vector3,q:Vector3,path:PackedVector3Array,r:float,at:flo
   var d:=absf(at-time)
   var weight:=k*smoothstep(.096,.32,d)*(.76-.19*d)
   var pos:=trace(b,p,q,path,time)
-  var phase:=inverse_lerp(-.207,Book.RUN,time) if player.has("record") else fposmod(time/.46,1.)
+  var phase:=Reflections.run_phase(player,time,.46)
   var yaw:=heading(p,q,path,time)
   var colouration:=CYAN_GOLD if time>at else BRASS
   Reflections.duplicate_at(b,pos,yaw,phase,time,weight,1,colouration)

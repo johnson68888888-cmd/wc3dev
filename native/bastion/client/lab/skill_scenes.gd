@@ -12,11 +12,7 @@ static func frame(cam,key:String,p:Vector3,q:Vector3,t:float)->void:
  var direction:=Arts.Motion.direction(p,q)
  match key:
   "mirage":
-   var spread:=smoothstep(-1.21,-.04,t)
-   var home:=smoothstep(.86,1.86,t)
-   var at:=p.lerp(q,.129+.672*spread+.26*home)
-   cam.place(at+UP*1.25,5.78+5.19*spread-4.54*home,14.+17.*spread-21.*home,11.-49.*u)
-   cam.hit(t-row.after[-1],.847)
+   mirrors(cam,p,q,t,row.after[-1])
   "glaive":
    var wind:=smoothstep(-.84,.442,t)
    var take:=smoothstep(.62,1.81,t)
@@ -24,11 +20,26 @@ static func frame(cam,key:String,p:Vector3,q:Vector3,t:float)->void:
    cam.place(at+UP*1.247,5.84+5.6*wind-6.04*take,16.+12.*wind-23.*take,8.-41.*u)
    cam.hit(t-row.after[-1],.319)
   "riposte":
-   var lift:=smoothstep(.548,1.59,t)
-   var at:=p.lerp(q,.476+.591*lift)
-   cam.place(at+UP*(1.098+.287*lift),5.19-.817*a+2.732*lift,9.+5.*a-9.*lift,19.-43.*u)
-   cam.hit(t-row.after[0],.369)
-   cam.hit(t-row.after[-1],.701)
+   var release:float=t-row.after[-1]
+   var load:=smoothstep(-.841,-.17,t)
+   var bind:=smoothstep(-.141,.105,t)
+   var coil:=smoothstep(.07,.621,t)
+   var drive:=smoothstep(-.153,.041,release)
+   var throw:=smoothstep(-.032,.782,release)
+   var down:=smoothstep(.381,.851,release)
+   var settle:=smoothstep(.832,1.811,release)
+   var high:=smoothstep(-.736,-.29,t)-smoothstep(-.123,.009,t)
+   var high_guard:=smoothstep(.42,.553,t)-smoothstep(.801,1.05,t)
+   var at:=p.lerp(q,.63-.153*bind-.07*coil+.196*drive+.889*throw-.241*settle)
+   var height:=1.303+.194*load-.238*bind-.337*coil+.417*drive+.61*sin(PI*throw)-.571*down
+   height+=.227*high+.256*high_guard
+   var distance:=5.79-.71*load-.682*bind+.464*coil+.43*drive+2.86*throw+1.07*settle
+   distance+=.86*high+.879*high_guard
+   var pitch:=9.11-5.*load+8.2*bind-9.63*coil-3.17*drive+16.7*down
+   cam.place(at+UP*height,distance,pitch,-6.-14.*high+11.3*bind-15.47*coil+4.7*throw-11.*settle)
+   cam.hit(t-row.after[0],.428)
+   cam.hit(release,.982)
+   cam.hit(release-preload("res://skills/riposte.gd").LAND,.646)
   "brand":
    var follow:=smoothstep(-.741,.266,t)
    var at:=p.lerp(q,.163+.837*follow)
@@ -38,6 +49,20 @@ static func frame(cam,key:String,p:Vector3,q:Vector3,t:float)->void:
  if key in ["mirage","brand","glaive","salvo"]:
   for j in 3:cam.hit(t-Arts.beat(row,j),.53 if key=="salvo" else .326)
  else:cam.hit(t,.49)
+
+static func mirrors(cam,p:Vector3,q:Vector3,t:float,beat:float)->void:
+ var leap:=smoothstep(-1.078,-.149,t)
+ var fan:=smoothstep(-.73,.184,t)
+ var turn:=smoothstep(-.161,.764,t)
+ var draw:=smoothstep(.624,1.218,t)
+ var strike:=smoothstep(beat-.19,beat+.479,t)
+ var settle:=smoothstep(beat+.233,beat+1.47,t)
+ var at:=p.lerp(q,.067+.652*leap+.17*fan-.069*turn-.236*draw+.537*strike)
+ var height:=1.16+.258*leap-.44*fan+.181*turn+.134*draw-.132*strike-.379*settle
+ var dist:=5.38+6.74*leap-.57*turn-5.11*draw+.961*strike+2.31*settle
+ var pitch:=8.+12.36*leap+3.673*fan-1.741*turn-16.48*draw-3.*strike+14.*settle
+ cam.place(at+UP*height,dist,pitch,-27.+32.*leap+12.*fan-32.*turn-9.*draw+29.*strike+14.*settle)
+ cam.hit(t-beat,.936)
 
 static func panorama(cam,key:String,p:Vector3,q:Vector3,t:float,u:float)->void:
  var pull:=smoothstep(-1.13,.17,t)

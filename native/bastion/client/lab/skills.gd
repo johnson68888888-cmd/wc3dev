@@ -60,6 +60,7 @@ func setup(host)->void:
  var data:=FileAccess.get_file_as_bytes(world.folder+"skill-moves.vat")
  var tex:=Image.create_from_data(int(info.width),int(info.poses*info.rows),false,Image.FORMAT_RGBAH,data)
  special=ImageTexture.create_from_image(tex)
+ roles.acts.record(bank,"sprint",special,moves.run,int(info.poses))
  for v in info.sockets:hands.append(Vector3(v[0],v[1],v[2]))
  moves.settle.offset=world.meshes["blade-sword"].poses
  for i in int(moves.settle.offset+moves.settle.frames):
@@ -164,7 +165,8 @@ func look()->void:
     if key=="phoenix":centre=Vector2(origin.x,-3.61)
  if flight.visible:flight.tracked=Vector2.INF
  var bearing:=.23
- if flight.visible and key in ["shroud","arsenal"]:bearing=-1.27 if key=="shroud" else .84
+ # Look over the shoulder at the closing seal. Keep the falling blade to one side of the wearer's head.
+ if flight.visible and key in ["shroud","arsenal"]:bearing=2.706 if key=="shroud" else .561
  world.stand(centre,row.zoom,bearing,-.27)
  world.zoom=row.zoom
  world.camera_update()
@@ -248,7 +250,8 @@ func draw_at(seconds:float)->void:
  if key=="storm":
   grip=socket(t)
   tip=socket(t,true)
- bank.cast(key,origin,goal,row.radius,seconds,73,hue,-1.,grip,tip)
+ var echo:="sprint" if key in ["dash","ink"] else ""
+ bank.cast(key,origin,goal,row.radius,seconds,73,hue,-1.,grip,tip,PackedVector3Array(),echo)
  bank.finish()
  hero(t)
  for j in targets.size():roles.defender(self,j,t,seconds)
@@ -260,20 +263,17 @@ func hero(t:float)->void:
  if dance:
   for i in 4:boost=maxf(boost,1.-smoothstep(.0,.116,absf(t-Book.stops(i)+.024)))
  for i in actor.size():
-  var moment:=t-(.108 if running else .024*i) if i else t
-  var echo:float=(smoothstep(0.,.146,moment)*(1.-smoothstep(Book.RUN-.18,Book.RUN+.18,moment))
-   if running else boost)
+  var moment:=t-.024*i
   for node:MeshInstance3D in actor[i]:
-   node.visible=i==0 or (echo>.005 and ((running and i==1) or dance))
+   node.visible=i==0 or (dance and boost>.005)
    if (running or key=="tide") and node==actor[i][1]:node.hide()
    if not node.visible:continue
    node.transform=body(moment)
    var mat:ShaderMaterial=node.material_override
    mat.set_shader_parameter("pose",pose(moment))
    if i:
-    var shade:=Vector3(.119,.274,.419) if key=="dash" else Vector3(.431,.193,.163)
-    mat.set_shader_parameter("hue",Vector3(.77,1.21,1.51) if dance else shade)
-    mat.set_shader_parameter("energy",echo*(.076 if running else .337/i))
+    mat.set_shader_parameter("hue",Vector3(.77,1.21,1.51))
+    mat.set_shader_parameter("energy",boost*.337/i)
     mat.set_shader_parameter("age",moment)
    else:
     var light:=2.058 if running else (3.19 if dance else 1.)

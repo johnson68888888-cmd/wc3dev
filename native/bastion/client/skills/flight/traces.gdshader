@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded,cull_disabled,blend_mix,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/flight/motion.gdshaderinc"
 #include "res://skills/flight/veil.gdshaderinc"
+#include "res://skills/flight/mantle.gdshaderinc"
 uniform vec3 quills[49];
 varying vec4 passkey;
 varying vec3 pigment;
@@ -21,20 +22,24 @@ void vertex(){
  float t=TAU*b+clock*(1.51+c);
  float fold=1.;
  float width=.013;
+ vec2 axis=vec2(key<2.5?1.:.33,key<2.5?.19:1.);
  vec3 p;
  if(key<2.5){
-  float flame=fract(t*.61);
+  float flame=fract(t*.52+.051*s);
   float angle;
   p=raven(quills[int(id)],m,angle);
-  p.x+=.016+u*(.043+.034*sin(t*3.5+u*7.71));
-  p.y+=u*(.071+.169*c+impact(m.w)*.143)*(.37+.63*flame);
-  p.z+=u*(.059*cos(t+4.11*u)-.071);
-  width=.018+.039*b;
-  fold=windowed(flame,.28)*smoothstep(.51,.82,m.y);
+  float heat=.479+.471*pow(a,1.3)+.31*impact(m.w);
+  float lift=u*smoothstep(.0,.78,flame);
+  float wind=sin(3.27*u+t*2.41+c*5.);
+  p.x+=lift*(.049+.168*c)+u*(.027*sin(5.1*u-t*2.18)+.023*wind);
+  p.y+=u*(.087+.209*c+.128*impact(m.w))*(.263+.81*flame)*heat;
+  p.z+=u*(.063*cos(t+4.11*u)-.056+.071*wind+.186*min(m.z,.0));
+  width=(.019+.036*b)*(.68+.66*heat);
+  fold=windowed(flame,.24)*smoothstep(.45,.88,m.y);
  }else if(key<4.5){
   float collapse=smoothstep(-1.16,-.013,m.w)*(1.-smoothstep(.0,.93,m.w));
   float arc=fract(t*.176);
-  float layer=mod(id,3.);
+  float layer=mod(id,12.);
   float trail=arc*1.19-u*(.11+.213*b);
   float lane=.5+.52*sin(.31*t+TAU*c+trail*4.31);
   vec2 coord;
@@ -48,17 +53,29 @@ void vertex(){
   fold=windowed(arc,.24)*windowed(unit(trail),.134);
   width=(.0012+.0025*a)*(1.+collapse);
  }else{
-  float x=.187+.596*a;
-  float y=-.133+.104*sin(21.4*a);
-  p=vec3(x+.272*u,y-.234*u,-.217*a);
-  p.y+=.074*sin(u*8.17+t*1.35)+.34*u*pow(a,3.);
-  p.z+=.144*u*sin(u*5.31+t);
-  p=sail(p,m,.56,.08);
-  fold=1.-smoothstep(-1.07,-.39,m.w)*(1.-smoothstep(.3,.81,m.w));
-  width=.018+.014*c;
+  float edge=step(.912,b);
+  float layer=step(.64,c)*(1.-edge);
+  float x=.109+.748*fract(.6931*id+.13);
+  x=mix(x,.684+.244*x,edge);
+  vec3 paper;
+  p=mantle(vec2(x,.121+.831*edge),layer,m,paper);
+  float sweep=.116+.309*pow(x,.77)+.117*a;
+  float tilt=mix(.176+.849*x,1.078,edge);
+  float reach=mix(.132+.333*b,.124+.113*a,edge);
+  float arc=sin(PI*u);
+  float wind=sin(u*4.41+clock*2.19-4.34*x+TAU*a);
+  float yaw=.048*sin(14.31*u-3.58*clock+TAU*c);
+  p.x+=sweep*u*tilt+(.016*wind+yaw*.42)*arc;
+  p.y+=reach*u*mix(-.731+.921*x*x,.779,edge)-.126*arc;
+  p.y+=u*(.039*wind+.079*cos(4.87*u+1.91*clock-2.81*x)+yaw*.31);
+  p.z+=u*(.131*wind-.163-.153*c)-.087*arc;
+  p=clearance(p*vec3(s,1.,1.),MODEL_MATRIX)*vec3(s,1.,1.);
+  fold=1.-smoothstep(-1.13,-.48,m.w)*(1.-smoothstep(.26,.88,m.w));
+  width=(.013+.045*c*c)*(1.-.76*edge)*(.62+.73*(1.-u));
+  axis=vec2(s*(.443-.67*edge),1.);
   if(id<16.&&m.w>.12&&m.w<1.12){
    float draw=smoothstep(.12+.21*a,.94+.16*a,m.w);
-   float reach=unit(draw*1.41-.38*u);
+   reach=unit(draw*1.41-.38*u);
    float curl=sin(PI*reach);
    p.x=.026+.118*curl*sin(6.8*reach+TAU*c);
    p.y=mix(-.186+.39*b,.063,reach)+.088*curl*cos(reach*3.7+TAU*b);
@@ -74,7 +91,7 @@ void vertex(){
  vec4 eye=MODELVIEW_MATRIX*vec4(p,1.);
  float scale=length(MODEL_MATRIX[0].xyz);
  float taper=width*pow(unit(sin(PI*u)),.73)*w;
- eye.xy+=scale*taper*vec2(key<2.5?1.:.33,key<2.5?.19:1.);
+ eye.xy+=scale*taper*axis;
  POSITION=PROJECTION_MATRIX*eye;
  passkey=vec4(key,a,fold*smoothstep(.52,.95,m.y),t);
  pigment=COLOR.rgb;
@@ -87,8 +104,14 @@ void fragment(){
  float fade=windowed(u,.16)*passkey.z;
  vec3 paint;
  if(passkey.x<2.5){
-  fade*=smoothstep(.019,.59,n-.32*w-.22*u+.136);
-  paint=mix(vec3(.27,.008,.68),vec3(1.48,.376,4.71),unit(n+.26-w))*(1.44-u+.71*ink.z);
+  float ridge=cloud(vec2(7.18*u-passkey.w*2.79+ink.x,w*2.17+ink.y));
+  float mixin=n*.671+ridge*.329;
+  float soot=smoothstep(.38,.981,u+.241*w-.26*n);
+  float core=unit(mixin+.387-.741*w-.41*u);
+  fade*=smoothstep(.031,.629,mixin-.38*w-.351*u+.167);
+  paint=mix(vec3(.133,.004,.392),vec3(1.36,.191,3.87),core);
+  paint+=vec3(.53,.62,1.28)*pow(core,4.);
+  paint=mix(paint,vec3(.039,.014,.067),soot)*(.93+.45*n+.92*ink.z);
  }else if(passkey.x<4.5){
   fade*=(1.-w)*(.96-.86*u);
   paint=mix(vec3(.26,1.37,2.88),vec3(2.26,.48,1.87),ink.y);
@@ -96,8 +119,11 @@ void fragment(){
   fade*=(1.-w)*(1.-u*.81);
   paint=vec3(2.17,.023,.061)*(.42+n);
  }else{
-  fade*=.35*smoothstep(.14,.66,n-.26*w+.14*(1.-u));
-  paint=vec3(.012,.003,.021)+vec3(.18,.003,.017)*smoothstep(.8,.97,w);
+  float cut=surf(vec2(u*12.49-.87*passkey.w,w*1.87+ink.x*7.11));
+  float ridge=.791+.173*(n-.61)+.391*(cut-.477)-w;
+  fade*=smoothstep(-.13,.176,ridge)*(.47+.53*n);
+  paint=vec3(.004,.001,.014)+vec3(.027,.017,.051)*cut*cut;
+  paint+=vec3(.394,.001,.021)*exp(-abs(ridge-.037)*18.)*(.37+.86*n);
  }
  ALBEDO=paint*pigment;
  ALPHA=fade;

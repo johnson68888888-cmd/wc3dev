@@ -8,22 +8,27 @@ varying float spark;
 void vertex(){
  vec4 f=INSTANCE_CUSTOM;
  float j=VERTEX.z;
- vec3 seed=tributary(mod(j,15.),f.z);
+ vec3 seed=tributary(mod(j,4.),f.z);
  vec3 b=tributary(j,2.13+f.z);
  float age=fract(b.y+f.x*(.41+.63*b.z));
  float u=age*age;
  float swell=exp(-square(6.93*(u-beat(seed,f.x))));
  float offset=sin(PI*u)*(.021+.12*b.x);
- vec3 p=vein(seed,u,f.y)+radius_at(b.y*TAU+age*3.81)*offset;
- p.y+=.14*offset+sin(PI*age)*(.039+.144*b.z);
- float size=(.006+.031*pow(b.z,3.))*(.84+.47*swell)*windowed(age,.16)*f.w;
+ float r=MODEL_MATRIX[0].x;
+ vec3 at=origin_of(seed,MODEL_MATRIX);
+ vec3 p=vein(seed,u,f.y,at,MODEL_MATRIX)+radius_at(b.y*TAU+age*3.81)*offset*r;
+ p.y+=r*(.14*offset+sin(PI*age)*(.012+.096*b.z));
+ float size=(.006+.027*pow(b.z,2.7))*(.863+.61*swell)*windowed(age,.16)*f.w;
  VERTEX=p;
- vec4 view=MODELVIEW_MATRIX*vec4(p,1.);
- vec2 screen=(UV-.5)*vec2(.91,1.14);
- view.xy+=size*screen*length(MODEL_MATRIX[0].xyz);
+ vec4 view=VIEW_MATRIX*vec4(p,1.);
+ vec3 future=vein(seed,u+.011,f.y,at,MODEL_MATRIX);
+ vec2 axis=normalize((mat3(VIEW_MATRIX)*(future-p)).xy+vec2(.0001,.0001));
+ float stretch=1.21+.48*age-.29*swell;
+ vec2 screen=vec2((UV.x-.5)*.91,(UV.y-.5)*stretch);
+ view.xy+=size*r*(axis*screen.y+vec2(axis.y,-axis.x)*screen.x);
  POSITION=PROJECTION_MATRIX*view;
  hue=COLOR.rgb;
- spark=.42+.57*swell;
+ spark=.37+.53*swell;
 }
 
 void fragment(){
@@ -31,6 +36,6 @@ void fragment(){
  float r=dot(p,p);
  vec3 n=vec3(p,sqrt(unit(1.-r)));
  float shine=pow(unit(dot(n,normalize(vec3(-.34,.51,.78)))),38.);
- ALBEDO=hue*(ichor(r,shine,spark)+.19*vec3(.82,.02,.07)*(1.-n.y));
+ ALBEDO=hue*(ichor(r,shine,spark)+.14*vec3(.821,.046,.041)*(1.-n.y));
  ALPHA=1.-smoothstep(.734,1.,r);
 }

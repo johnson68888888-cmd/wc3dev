@@ -59,6 +59,7 @@ Open the [thirty visual casts](client/skills/README.md) with `-- lab skills` or 
 Choose 持续光环 for [eight auras](client/skills/auras/README.md) or open 尸潮孤城-技能仓库-光环.exe
 (`-- lab skills auras`). G holds an aura in place. A cycles the current group. C switches to the battle camera.
 Open the [six wings](client/skills/flight/README.md) with `-- lab skills wings` or 尸潮孤城-幻翼.exe.
+The [blade inputs](client/skills/ACTS.md) support custom character equipment, contact points and sampled trails.
 Run `qa <dir> lab skills` for contacts and playback. Append `bench` or `bench battle matched` for frame times,
 `swarm` for two distances or `swarm moving turn=0` through `turn=2` for live combat with 0, 21 and 30 casts.
 Include `auras` to isolate auras for those tests. The live run then rotates through 0, 8 and 32 bearers.

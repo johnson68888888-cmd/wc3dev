@@ -1,26 +1,42 @@
 # Receiver reactions use the impact clock, including on reverse seeks. Each body starts on its actual floor.
 extends RefCounted
 const Arts=preload("res://skills/arts.gd")
+const Duel=preload("res://skills/riposte.gd")
+const Mirror=preload("res://skills/mirage.gd")
 const Mark=preload("res://skills/inlay.gd")
 const Breath=preload("res://skills/miasma.gd")
 const UP=Vector3.UP
 
 func duel(view,cast,t:float)->void:
  var guard:MeshInstance3D=cast.guard
- var break_time:float=t-view.row.after[0]
  var age:float=t-view.row.after[-1]
- var arc:=clampf(age/.776,.0,1.)
- var flight:=smoothstep(.0,1.,arc)
- var pose:=20.+7.*smoothstep(-.56,.0,t)+12.*smoothstep(.04,.55,break_time)
- if age>0.:pose=40.+19.*smoothstep(.0,.93,age)
- var foot:Vector3=view.goal+Vector3(2.934,.0,.528)*flight
- guard.position=view.bank.on_ground(foot)+UP*(4.39*arc*(1.-arc))
- guard.rotation=Vector3(-.382*sin(arc*PI),-PI*.5-.62*flight,.078*sin(arc*PI))
+ var pose:float=cast.pose("incoming",t)
+ var before:=.728*(1.-smoothstep(-.341,-.009,t))
+ var skid:=.082*(smoothstep(.0,.24,t)-smoothstep(.31,.568,t))
+ var x:=clampf(age/Duel.LAND,.0,1.)
+ var kick:=clampf((age-Duel.LAND)/.268,.0,1.)
+ var slide:=1.-pow(1.-clampf((age-Duel.LAND)/.51,.0,1.),3.)
+ var travel:=x*(1.467-.467*x)
+ var foot:Vector3=view.goal+Vector3(3.39*travel+.631*slide+before-skid,.0,.521*travel)
+ var ground:Vector3=view.bank.on_ground(foot)
+ var fall:=smoothstep(.018,.701,age)
+ var bounce:=4.*kick*(1.-kick)
+ var tilt:=-.24*sin(PI*x)-1.751*fall+.084*bounce
+ var pitch:=Basis(Vector3.RIGHT,tilt)
+ var turn:=Basis(UP,-PI*.5-.482*travel-.13*slide)
+ var twist:=Basis(Vector3.BACK,-.23*sin(PI*x)-.133*fall)
+ var basis:=turn*pitch*twist
+ var centre:=UP*.936
+ var lift:=6.32*x*(1.-x)-.731*fall+.162*bounce
+ guard.transform=Transform3D(basis,ground+UP*lift+centre-basis*centre)
  var shine:=exp(-absf(t)*15.)+1.271*exp(-absf(age)*11.7)
- view.roles.present(guard,pose,Vector3(1.63,1.09,.91)+Vector3(1.94,.91,.41)*shine)
+ view.roles.present(guard,pose,Vector3(1.64,1.096,.91)+Vector3(1.94,.91,.41)*shine)
  cast.marks.clear()
  cast.marks.append(view.goal+UP*.984)
- cast.marks.append(guard.transform*view.roles.at(view.grips,pose))
+ cast.marks.append(guard.transform*view.roles.at(cast.hands,pose))
+ for time:float in [.0,view.row.after[0]]:
+  var sword:Transform3D=cast.blade(view,"riposte",cast.pose("riposte",time),cast.body(view,time))
+  cast.marks.append(Duel.meet(sword*cast.pivot,sword*view.points[-1],time))
 
 func draw_at(view,cast,j:int,t:float)->void:
  var unit:MeshInstance3D=view.targets[j]
@@ -36,14 +52,12 @@ func draw_at(view,cast,j:int,t:float)->void:
   "banner":
    muster(view,j,at,t)
    return
-  "mirage","glaive":
+  "mirage":
+   reflect_hit(view,unit,at,j,t,age,t-row.after[-1])
+   return
+  "glaive":
    hit=pulse(age)
-   if view.key=="mirage":
-    death=t-row.after[-1]
-    if not j:dir=Vector3.RIGHT
-    hit+=pulse(death)
-   else:dir=Vector3.RIGHT
-   at+=dir*(.212*smoothstep(.0,.18,age)*(1.-smoothstep(.21,.512,age))+.793*smoothstep(.0,.441,death))
+   at+=Vector3.RIGHT*(.212*smoothstep(.0,.18,age)*(1.-smoothstep(.21,.512,age)))
   "brand":
    death=t-row.after[-1]
    for i in 3:hit+=pulse(t-Arts.beat(row,i))
@@ -63,6 +77,24 @@ func draw_at(view,cast,j:int,t:float)->void:
    at+=dir*view.row.radius*.94*(2.-v)*v
    roll=sin(v*PI)*(.428 if j%2 else -.54)
  victim(view,unit,at,height,hit,roll,t,j,death)
+
+func reflect_hit(view,unit:MeshInstance3D,at:Vector3,j:int,t:float,age:float,end:float)->void:
+ var dir:=Vector3.RIGHT.rotated(UP,Mirror.ANGLES[j])
+ var outward:=Mirror.outward(view.goal,at,Vector3.RIGHT)
+ var stagger:=smoothstep(.0,.104,age)-smoothstep(.152,.46,age)
+ var twist:=smoothstep(.0,.156,age)-smoothstep(.166,.53,age)
+ var flight:=clampf(end/Mirror.fall_time(j),.0,1.)
+ var fall:=flight*(2.-flight)
+ var slide:=smoothstep(.0,.262,end-Mirror.fall_time(j))
+ var ground:Vector3=view.bank.on_ground(at+dir*.314*stagger+outward*(1.34*fall+.183*slide))
+ unit.position=ground+UP*((2.41+.29*j)*flight*(1.-flight)+.092*stagger)
+ var pose:=60.+19.*fposmod(t*.437+.4*j,1.)
+ if end>=0.:pose=40.+19.*smoothstep(.0,.738,end)
+ var roll:=Basis(UP.cross(dir),.264*stagger)
+ var yaw:=lerp_angle(-PI*.5,atan2(-outward.x,-outward.z),.76*fall)
+ unit.basis=roll*Basis(UP,yaw+(.367-.21*j)*twist)
+ var tone:=Vector3(1.27,1.28,1.37)+Vector3(.62,1.22,2.52)*(pulse(age)+1.57*pulse(end))
+ view.roles.present(unit,pose,tone)
 
 func victim(view,unit:MeshInstance3D,at:Vector3,h:float,hit:float,roll:float,t:float,j:int,death:float)->void:
  var pose:=60.+19.*fposmod(t*.437+.4*j,1.)

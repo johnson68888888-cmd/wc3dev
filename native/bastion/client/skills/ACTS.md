@@ -10,7 +10,7 @@ Keep visibility, damage, rally, healing and resurrection with the caller. The ba
 |---|---|
 | mirage | Three pincer attacks. Pass hilt, blade point, up to three chests, then an echo tag. The finishing stroke goes through the first chest. Use `Mirage.lunge(p,q,t)` for the rehearsal's body path. |
 | glaive | Pass the launch hand and the expected catch hand. Update the latter after the catch. The hub cuts the ordered chest points at 0 and the next two beats and returns at the third. |
-| riposte | Pass hilt and edge, then the opponent's chest and weapon hand. The built-in opposing sword follows the hand. The lock breaks at the first beat and the returning cut lands at the second. |
+| riposte | Pass your current hilt and blade tip. The opponent's sword tracks its wrist until the bind breaks on the first beat. The rising counter lands on the second. |
 | brand | Pass casting hands and up to three chests. Three barbs per chest accumulate at 0 and the next two beats. The iris bursts on the third. Supply the three hand positions at release in `launches`. |
 | miasma | Hold both palms at release. The splash lands at q. `Breath.splash_time(q,chest,radius)` returns seconds after landing or infinity outside the pool. |
 | salvo | Three ordered ground destinations in `points`. Pass the right, left and right releases in `launches`. The throw times are `row.draw` and each charge bounces once. |
@@ -23,6 +23,16 @@ are relative to the first hit. A positive impact retimes the anticipation. A neg
 Both `points` and `launches` are PackedVector3Array values. For live hand animation, keep the hand moving up to
 release and supply its recorded position afterwards. The receiving chests and ground marks stay in world space.
 
+For `riposte`, `points[0]` is the chest hit and `points[1]` is the opponent's moving weapon hand.
+Optionally supply the fixed contact at first impact in `points[2]` and the break in `points[3]`. Calculate each
+with `Duel.meet(hilt, tip, t)` using the corresponding pose at `t = 0` and `t = row.after[0]`.
+Use `Duel.LAND` seconds after the return stroke for the landing. The lab animates the opponent separately.
+
+For `mirage` and `riposte`, the last argument of `cast` is an optional blade path. The corresponding event
+field is `blade_path`. Pass 16 world-space (hilt, tip) pairs as one `PackedVector3Array`, newest pair first.
+Sample 1/96 second before the current pose, then 2/96, through 16/96. Use the clip clock even after a seek.
+With no recorded path the trail sweeps around the current grip. The ordinary six-argument calls still work.
+
 Register a body with its separate equipment just once for mirror and rewind effects. Use local axes and pose
 numbers from that actor's VAT. Contact is a fraction strictly between 0 and 1 in the inclusive attack range.
 `turn` corrects run facing in radians. For attacks the local leading edge already defines facing. The blade uses
@@ -34,10 +44,11 @@ bank.bind_echo("sword", ["blademaster", "blade-sword"], Vector2(20,39), Vector2(
     0., Vector3(1.203125,1.056641,1.84668), 8./19.)
 bank.equip("mirage")
 # In the existing render submission, once per frame
-bank.cast("mirage", p, q, radius, elapsed, id, Color.WHITE, -1., hilt, tip, chests, "sword")
+bank.cast("mirage", p, q, radius, elapsed, id, Color.WHITE, -1., hilt, tip, chests, "sword",
+    PackedVector3Array(), blade_path)
 ```
 
 A `skill/<key>` event accepts the same optional fields. See `lab/skill_cast.gd` for the complete rehearsal
-and `lab/skill_alignment.gd` for checks against submitted mesh positions. `inlay.gd` adds the four optional
+and `lab/blade_checks.gd` for comparisons with earlier sword poses. `inlay.gd` adds the four optional
 surface reactions to a local actor material. Use `install(world, material)` once, then `paint(mesh, kind, t, amount)`.
 Kinds 1–4 are the mark, acid, ignition and reversed wound. Use `clear(mesh)` when releasing the actor.

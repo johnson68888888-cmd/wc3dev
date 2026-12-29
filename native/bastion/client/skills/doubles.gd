@@ -24,7 +24,7 @@ static func bind_parts(b,tag:String,parts:Array,attack:Vector2,run:Vector2,turn:
   mat.set_shader_parameter("fibre",b.fibre)
   mat.set_shader_parameter("last",int(mesh.poses)-1)
   mat.set_shader_parameter("curved",tag.is_empty())
-  b.add_layer(layer,b.world.mesh_for(key),mat,96,false)
+  b.add_layer(layer,b.world.mesh_for(key),mat,192 if tag.is_empty() else 96,false)
   names.append(layer)
  var tip:=Vector2(edge.x,edge.z)
  b.doubles[tag]={"parts":names,"attack":attack,"run":run,"turn":turn,"phase":contact,
@@ -34,13 +34,19 @@ static func prepare(b)->void:
  if not b.doubles.has(""):
   bind_parts(b,"",["blademaster","blade-sword"],Vector2(20.,39.),Vector2(.0,19.),.0,TIP,STRIKE)
 
-static func duplicate_at(b,at:Vector3,yaw:float,phase:float,time:float,weight:float,style:int,dye:Color)->void:
+static func run_phase(actor:Dictionary,time:float,period:float)->float:
+ if actor.has("interval"):return inverse_lerp(actor.interval.x,actor.interval.y,time)
+ return fposmod(time/period,1.)
+
+static func duplicate_at(b,at:Vector3,yaw:float,phase:float,time:float,weight:float,style:int,dye:Color,
+ lean:=Basis.IDENTITY)->void:
  if weight<.003:return
  var skin_set:Dictionary=b.doubles[b.image_set]
- var clip:Vector2=skin_set.run if style==1 else skin_set.attack
+ var moving:=style==1 or style>=3
+ var clip:Vector2=skin_set.run if moving else skin_set.attack
  var pose:=lerpf(clip.x,clip.y,clampf(phase,0.,1.))
  # Leading-edge coordinates already include the local facing of an attack. Only turn free-running echoes.
- var axis:=Basis(Vector3.UP,yaw+(skin_set.turn if style==1 else .0))
+ var axis:=lean*Basis(Vector3.UP,yaw+(skin_set.turn if moving else .0))
  var keep:Color=b.tint
  b.tint*=dye
  for name in skin_set.parts:b.emit(name,at,axis,Color(pose,time,weight,style))

@@ -8,6 +8,7 @@ const UP=Vector3.UP
 
 static func check(qa,view,key:String)->void:
  var cast=view.roles.acts
+ if key in ["mirage","riposte"]:preload("res://lab/blade_checks.gd").check(qa,view,cast)
  match key:
   "mirage":
    custom(qa,view)

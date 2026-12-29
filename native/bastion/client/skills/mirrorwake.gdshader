@@ -26,14 +26,16 @@ void vertex(){
  float u=UV.x;
  float y=UV.y;
  float main_edge=1.-step(.5,j);
- float t=f.x-u*(.237+.041*a);
- float at=20.+6.7*smoothstep(-.551,-.087,t)+2.6*smoothstep(-.077,.077,t)+9.7*smoothstep(.118,.71,t);
+ float t=f.x-u*(.138+.024*a);
+ float at=20.+6.21*smoothstep(-.621,-.093,t)+3.58*smoothstep(-.053,.053,t)+9.21*smoothstep(.095,.591,t);
  vec3 hilt=track(1265,at);
  vec3 edge=track(4500,at);
- float w=mix(.761+.339*b+.023*y,.42+.581*y,main_edge);
+ float w=mix(.761+.339*b+.023*y,.237+.776*y,main_edge);
  vec3 point=mix(hilt,edge,w);
  vec3 advance=vec3(sin(.57743),.0,cos(.57743));
- point-=advance*.774*(smoothstep(.063,.47,f.x)-smoothstep(.063,.47,t));
+ float now=.67*smoothstep(-.207,.0,f.x)+.793*smoothstep(.037,.281,f.x);
+ float before=.67*smoothstep(-.207,.0,t)+.793*smoothstep(.037,.281,t);
+ point-=advance*(now-before);
  point.y+=u*.068*cos(u*6.7+j);
  VERTEX=point;
  ink=vec4(COLOR.rgb,f.y);
@@ -44,7 +46,7 @@ void fragment(){
  float edge=exp(-abs(UV.y-.927)*39.);
  float hot=pow(unit(UV.y),2.16);
  float w=mix(windowed(UV.y,.43)*.63,.62*hot+1.71*edge,spark.z);
- float life=smoothstep(-.284,-.043,spark.w)*(1.-smoothstep(.139,.528,spark.w));
- ALBEDO=ink.rgb*(.537+.82*n)+vec3(1.82,1.73,1.81)*edge*spark.z;
+ float life=smoothstep(-.129,-.028,spark.w)*(1.-smoothstep(.056,.282,spark.w));
+ ALBEDO=ink.rgb*(.371+.731*n)+vec3(1.56,1.53,1.51)*edge*spark.z;
  ALPHA=ink.a*w*life*(1.-smoothstep(.0,.98,UV.x))*(.337+1.17*n);
 }

@@ -15,6 +15,7 @@ const inputs = [
   `${root}tools/skill-forms.mjs`,
   `${root}tools/skill-gestures.mjs`,
   `${root}tools/skill-actions.mjs`,
+  `${root}tools/skill-duel.mjs`,
   'games/bastion3d/src/assets/models/ranger.glb',
   `${root}tools/skill-cloth.mjs`,
   `${root}tools/skill-settle.mjs`,

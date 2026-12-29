@@ -58,8 +58,8 @@ func track(key:String,p:Vector3,q:Vector3,t:float,stage,still:=false)->void:
    var a:=smoothstep(-.21,.571,t)
    var b:=smoothstep(Book.RUN-.12,Book.RUN+.73,t)
    var actor:=p.lerp(q,Book.sprint(t))
-   place(actor+Vector3(-.092-.791*a+.73*b,1.+.596*Book.leap(t),0.),
-    4.12+.367*a+.72*b,5.4-a*3.9+b*4.,-7.+a*12.+b*11.)
+   place(actor+Vector3(-.123-1.023*a+.996*b,1.+.544*Book.leap(t),0.),
+    4.18+.521*a+.51*b,6.9-a*4.1+b*5.,-9.+a*15.9+b*17.)
    hit(t-Book.AIR-Book.DASH_JUMP,.069)
   _:
    if still:place(UP*.78,5.84,25.,19.)
@@ -242,4 +242,4 @@ func apply_lens(t:float,q:Vector3,stage)->void:
  var eye:=spot+Vector3(sin(b)*cos(a),sin(a),cos(b)*cos(a))*span
  eye.y=maxf(.19,eye.y)
  lens.look_at_from_position(eye,spot,UP)
- stage.sync(q+UP*.48,pulse,flash,t)
+ stage.sync(q+UP*.48,pulse,flash,t,span)

@@ -5,8 +5,9 @@ const Rewind=preload("res://skills/rewind.gd")
 const Mirage=preload("res://skills/mirage.gd")
 const Mark=preload("res://skills/inlay.gd")
 const Salvo=preload("res://skills/salvo.gd")
+const Edge=preload("res://skills/edge_track.gd")
 const UP=Vector3.UP
-const PRIME={"mirage":[-.334,.033,1.39],"glaive":[.122],"riposte":[.079],"brand":[.31,1.25],
+const PRIME={"mirage":[-.334,.033,1.39],"glaive":[.122],"riposte":[.079,.94,1.723],"brand":[.31,1.25],
  "miasma":[-.21,.387],"salvo":[-.163,.33],"banner":[.923],"rewind":[.119],"phoenix":[.987,3.61]}
 var atlas:ImageTexture
 var palm:=PackedVector3Array()
@@ -17,6 +18,7 @@ var clips:Dictionary
 var guard:MeshInstance3D
 var marks:=PackedVector3Array()
 var releases:=PackedVector3Array()
+var path:=PackedVector3Array()
 var foes:=preload("res://lab/skill_hits.gd").new()
 
 func setup(view)->void:
@@ -30,16 +32,21 @@ func setup(view)->void:
  for r in info.cuts:cuts.append(Quaternion(r[0],r[1],r[2],r[3]).normalized())
  pivot=Vector3(info.pivot[0],info.pivot[1],info.pivot[2])
  guard=view.piece("blademaster",null)
+ guard.material_override.set_shader_parameter("poses",atlas)
  guard.hide()
  Mark.install(view.world,view.actor[0][0].material_override)
  for node in view.targets:Mark.install(view.world,node.material_override)
- var bank=view.bank
- bank.bind_echo("memory",["blademaster"],Vector2(20.,39.),Vector2(.0,19.))
- var ghost:ShaderMaterial=bank.batches["copy/memory/blademaster"].material_override
- ghost.set_shader_parameter("poses",atlas)
- ghost.set_shader_parameter("last",int(info.poses)-1)
- bank.doubles.memory.record=true
- bank.doubles.memory.run=Vector2(clips.rewind.offset,clips.rewind.offset+clips.rewind.frames-1.)
+ record(view.bank,"memory",atlas,clips.rewind,int(info.poses))
+
+# Keep the recorded interval paired with its texture. Reuse the regular running range for other characters.
+func record(bank,tag:String,poses:Texture2D,clip:Dictionary,count:int)->void:
+ bank.bind_echo(tag,["blademaster"],Vector2(20.,39.),Vector2(.0,19.))
+ var ghost:ShaderMaterial=bank.batches["copy/"+tag+"/blademaster"].material_override
+ ghost.set_shader_parameter("poses",poses)
+ ghost.set_shader_parameter("last",count-1)
+ var entry:Dictionary=bank.doubles[tag]
+ entry.run=Vector2(clip.offset,clip.offset+clip.frames-1.)
+ entry.interval=Vector2(clip.start,clip.end)
 
 func prime(b,p:Vector3,q:Vector3)->void:
  for key in PRIME:
@@ -57,10 +64,11 @@ func select_cast(view)->void:
   for mesh in actor:mesh.hide()
  view.actor[0][0].show()
  view.actor[0][1].visible=key in ["mirage","riposte"]
- view.actor[0][0].material_override.set_shader_parameter("poses",atlas)
+ for pair in view.actor:pair[0].material_override.set_shader_parameter("poses",atlas)
  guard.visible=key=="riposte"
  marks.clear()
  releases.clear()
+ path.clear()
  for j in 3:
   var unit:MeshInstance3D=view.targets[j]
   unit.hide()
@@ -102,6 +110,11 @@ func station(view,j:int)->Vector3:
 func pose(key:String,t:float)->float:
  var row:Dictionary=clips[key]
  var a:=Rewind.elapsed(t) if key=="rewind" else t
+ if key=="mirage" or key=="riposte":
+  var hit:float=Arts.Book.ROWS[key].after[-1]
+  var dt:=t-hit
+  if dt<0.:a+=dt*.98*pow(maxf(0.,1.+dt/.229),2.)
+  else:a-=dt*.76*(1.-smoothstep(.011,.175,dt))
  return row.offset+clampf(inverse_lerp(row.start,row.end,a),.0,1.)*(row.frames-1.)
 
 func body(view,t:float)->Transform3D:
@@ -119,7 +132,9 @@ func body(view,t:float)->Transform3D:
    at+=Vector3.RIGHT*.12*recoil
   "riposte":
    var finish:float=view.row.after[-1]
-   at=view.bank.on_ground(p+Vector3(.379,.0,-.308)*smoothstep(finish-.203,finish-.04,t))
+   var slip:=smoothstep(.0,.109,t)-smoothstep(.24,.421,t)
+   var step:=smoothstep(finish-.178,finish-.063,t)
+   at=view.bank.on_ground(p+Vector3(.379*step-.157*slip,.0,-.308*step))
   "phoenix":
    var hurt:=smoothstep(-1.12,-.136,t)-smoothstep(2.79,3.931,t)
    at+=UP*(.59*sin(PI*smoothstep(3.41,4.974,t))-.058*hurt)
@@ -141,6 +156,39 @@ func blade(view,key:String,f:float,actor:Transform3D)->Transform3D:
  var rotation:=Basis(cuts[i].slerp(cuts[mini(cuts.size()-1,i+1)],fposmod(frame,1.)))
  return actor*Transform3D(rotation,view.roles.at(hands,f)-rotation*pivot)
 
+# Reconstruct the preceding arc at a fixed sub-frame interval even on the very first frame after a seek.
+func trace(view,t:float)->void:
+ var dt:float=t-view.row.after[-1]
+ if dt<-.227 or dt>.485:
+  path.clear()
+  return
+ path.resize(2*Edge.FRAMES)
+ for i in Edge.FRAMES:
+  var at:=t-(i+1)*Edge.STEP
+  var xf:=blade(view,view.key,pose(view.key,at),body(view,at))
+  path[2*i]=xf*pivot
+  path[2*i+1]=xf*view.points[-1]
+
+func afterimages(view,t:float)->void:
+ var end:float=t-view.row.after[-1]
+ var lead:=smoothstep(-.276,-.143,end)-smoothstep(-.029,.119,end)
+ var cross:=smoothstep(.067,.143,end)-smoothstep(.271,.425,end)
+ for i in range(1,view.actor.size()):
+  var at:=t-.068*i
+  var phase:=pose("mirage",at)
+  var weight:=(lead*.217+cross*.251)/i
+  var location:=body(view,at)
+  for j in 2:
+   var ghost:MeshInstance3D=view.actor[i][j]
+   ghost.visible=weight>.002
+   if not ghost.visible:continue
+   ghost.transform=location if j==0 else blade(view,"mirage",phase,location)
+   var mat:ShaderMaterial=ghost.material_override
+   mat.set_shader_parameter("pose",phase if j==0 else view.grips.size()-1.)
+   mat.set_shader_parameter("energy",weight)
+   mat.set_shader_parameter("age",at)
+   mat.set_shader_parameter("hue",Vector3(.094,.641,1.24) if i==1 else Vector3(.51,.17,1.41))
+
 func draw_at(view,t:float,seconds:float)->void:
  var key:String=view.key
  var f:=pose(key,t)
@@ -157,6 +205,8 @@ func draw_at(view,t:float,seconds:float)->void:
   sword.material_override.set_shader_parameter("glow_power",1.74)
   a=sword.transform*pivot
   z=sword.transform*view.points[-1]
+  trace(view,t)
+  if key=="mirage":afterimages(view,t)
  match key:
   "glaive","miasma":
    if t>=view.row.launch:
@@ -170,6 +220,6 @@ func draw_at(view,t:float,seconds:float)->void:
   "rewind":Mark.paint(actor,4,t,wound(t),wound(t))
  if key=="riposte":foes.duel(view,self,t)
  var echo:="memory" if key=="rewind" else ""
- view.bank.cast(key,view.origin,view.goal,view.row.radius,seconds,73,view.hue,-1.,a,z,marks,echo,releases)
+ view.bank.cast(key,view.origin,view.goal,view.row.radius,seconds,73,view.hue,-1.,a,z,marks,echo,releases,path)
  if key not in ["riposte","rewind","phoenix"]:
   for j in marks.size():foes.draw_at(view,self,j,t)

@@ -33,7 +33,10 @@ Keep submitting until `stopped_at + Source.COOL` (1.6 s). Hold the final positio
 The source records five fixed ground samples and interpolates across missed frames. For random access,
 pass a third argument to `source`, a callable returning the world position at any elapsed time. The source
 caches the terrain height per mark. Call its `restart()` when changing the underlying route.
-The library tracks no units and changes no combat stats. A bank supports 48 visible sources across the
-shared layers, four pooled lights and lower detail beyond 39 m. Submit a source once per frame.
+Ice mist, disturbed dust and ghost vapour use the same fixed marks as their ground materials.
+Each blood stream runs from a recorded pool to the moving bearer. Its droplets share that path. Turning
+or stopping leaves earlier pools at their recorded positions. The library changes no combat stats.
+A bank supports 48 visible sources across the shared layers, four pooled lights and lower detail beyond 39 m.
+Submit a source once per frame.
 Read the example times, default radii and palettes in `../auras.json`. Run `stage.mjs` after edits.
 Use `qa <dir> lab skills auras` for deterministic checks or add `swarm` for the mass battle.

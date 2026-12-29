@@ -12,6 +12,7 @@ const LENT=["well","squall","dusting","funnel","lintel","mulch"]
 static func check(qa,view,key:String)->void:
  match key:
   "quake":
+   detail(qa,view)
    minimum_call(qa,view)
    hero_call(qa,view)
    fists(qa,view)
@@ -20,6 +21,28 @@ static func check(qa,view,key:String)->void:
   "bloom":mend(qa,view)
   "sunshot":flight(qa,view)
   "chains":hook(qa,view)
+
+# Exercise the same distance and frustum checks as a cast. A new frame or a seek must clear the reservation.
+static func detail(qa,view)->void:
+ var bank=view.bank
+ var eye:Camera3D=view.world.cam
+ var forward:Vector3=-eye.basis.z
+ var near:=eye.position+forward*4.
+ var middle:=eye.position+forward*32.
+ var far:=eye.position+forward*64.
+ var away:=eye.position-forward*32.
+ var height:=eye.get_viewport().get_visible_rect().size.y
+ var limit:=height*.03/(4.*tan(deg_to_rad(eye.fov)*.5))
+ var off_axis:=eye.position+(forward*.985+eye.basis.x*.38)*minf(limit,33.)
+ for pass_id in 2:
+  bank.begin()
+  qa.verify(bank.use_lod(far,1.),"distant cast detail")
+  for j in 3:bank.use_lod(away,1.)
+  qa.verify(not bank.use_lod(middle,1.),"isolated cast detail "+str(pass_id))
+  qa.verify(bank.use_lod(middle,1.)==(limit<32.),"projected spray density")
+  qa.verify(not bank.use_lod(off_axis,1.),"near the edge of the frame")
+  qa.verify(not bank.use_lod(near,1.),"foreground cast under load")
+  bank.finish()
 
 static func minimum_call(qa,view)->void:
  var bank=view.bank

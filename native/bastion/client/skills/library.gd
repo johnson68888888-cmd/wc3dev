@@ -36,7 +36,10 @@ const Spectres=preload("res://skills/doubles.gd")
 var doubles:={}
 var image_set:=""
 var release_points:=PackedVector3Array()
+var blade_path:=PackedVector3Array()
 var equipped:={}
+var detail_limit:=.0
+var reserved:=false
 
 # Register a skinned body and its separately bound equipment. The two ranges are inclusive VAT frame numbers.
 func bind_echo(tag:String,parts:Array,attack:Vector2,run:Vector2,turn:=.0,
@@ -89,9 +92,28 @@ func wing(key:String,back:Transform3D,seconds:float,span:=1.,mode:=0,id:=0,
  anchor:=Transform3D(Basis.IDENTITY,Vector3.INF),color:=Color.WHITE)->void:
  Flight.draw(self,key,back,seconds,span,mode,id,anchor,color)
 
+func begin()->void:
+ super.begin()
+ detail_limit=.0
+ reserved=false
+
+# Preserve full detail for the first visible midrange cast. Under load, use the existing lighter meshes where
+# a 3 cm fragment would project to less than two pixels. The allocation starts over on every redraw.
+func use_lod(at:Vector3,r:float)->bool:
+ var eye:Camera3D=world.cam
+ var from_target:=eye.position-at
+ if from_target.length_squared()>39.*39.:return true
+ if detail_limit==.0:
+  var height:=eye.get_viewport().get_visible_rect().size.y
+  detail_limit=.0075*height*eye.get_camera_projection().y.y
+ if from_target.dot(eye.basis.z)<=detail_limit:return false
+ if reserved:return true
+ reserved=not outside(at,Basis.from_scale(Vector3.ONE*r))
+ return false
+
 func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,event_id:int,
  color:=Color.WHITE,impact:=-1.,grip:=Vector3.INF,tip:=Vector3.INF,points:=PackedVector3Array(),
- echo:="",launches:=PackedVector3Array())->void:
+ echo:="",launches:=PackedVector3Array(),path:=PackedVector3Array())->void:
  if seconds<0. or radius<=0. or not Book.ROWS.has(key):return
  var row:Dictionary=Book.ROWS[key]
  var age:=Book.age(row,seconds,impact)
@@ -100,12 +122,13 @@ func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,ev
  var p:=on_ground(origin)
  var q:=on_ground(target)
  var t:float=age-row.hit
- distant=world.cam.position.distance_to(q)>39.
+ distant=use_lod(q,radius)
  salt=posmod(event_id,65521)
  tint=color
  image_set=echo if doubles.has(echo) else ""
  if key in ACTS:
   release_points=launches
+  blade_path=path
   ACTS[key].cast(self,p,q,radius,t,grip,tip,points)
   return
  match key:

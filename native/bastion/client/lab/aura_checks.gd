@@ -128,13 +128,45 @@ static func check(qa,view,key:String,row:Dictionary)->void:
  if key=="cinder":
   qa.verify(bank.lists.vent_sparks.get_instance_transform(1).origin==anchor,"moving embers")
  qa.verify(anchor.distance_to(root)>.34,key+" missing wake")
+ layers(qa,bank,key,root,anchor)
  qa.sample(view,t+Source.STEP)
  qa.verify(soil.get_instance_transform(0).origin.distance_to(anchor)<.001,key+" sliding wake")
+ if key=="sanguine":
+  var first_flow:Transform3D=bank.lists.sanguine.get_instance_transform(0)
+  qa.verify(first_flow.origin.distance_to(anchor)<.001,"pool moves with the bearer")
  qa.verify(qa.sample(view,row.hit+row.after[-1]+.86)!=0 and bank.active==0,key+" residual heat")
+ if key=="sanguine":qa.verify(bank.live.sanguine==0 and bank.live.beading==0,"retired pulse")
+ if key in ["hoarfrost","tailwind","haunting"]:qa.verify(bank.live.aura_mist>0,key+" missing settled mist")
  qa.verify(qa.sample(view,row.life)==0 and bank.active==0,key+" after expiry")
  qa.verify(qa.sample(view,t)==first,key+" non-reproducible rewind")
  for j in ceili(row.life*60.):qa.sample(view,j/60.)
  qa.verify(not bank.overflow,key+" overflow")
+
+static func layers(qa,bank,key:String,root:Vector3,anchor:Vector3)->void:
+ if key in ["hoarfrost","tailwind","haunting"]:
+  var vapour:MultiMesh=bank.lists.aura_mist
+  qa.verify(vapour.visible_instance_count==bank.live.aura_soil,key+" extra fog")
+  qa.verify(vapour.get_instance_transform(1).origin.distance_to(anchor)<.001,key+" floating mist")
+ if key=="cinder":
+  var lava:MultiMesh=bank.lists.cinder_rock
+  qa.verify(lava.get_instance_transform(1).origin.distance_to(anchor)<.001,"wrong vent")
+  qa.verify(lava.get_instance_custom_data(1)==bank.lists.cinder.get_instance_custom_data(1),"ember drift")
+ if key=="dynamo":
+  var discharge:MultiMesh=bank.lists.aura_corona
+  qa.verify(discharge.visible_instance_count==6,"missing arc")
+  for i in 3:
+   var at:=discharge.get_instance_transform(i*2).origin
+   var foot:=discharge.get_instance_transform(i*2+1).origin
+   qa.verify(bank.lists.dynamo.get_instance_transform(i).origin==at,"split plasma")
+   qa.verify(foot.distance_to(bank.on_ground(root+(at-root)*1.26))<.001,"floating arc")
+ if key!="sanguine":return
+ qa.verify(bank.live.sanguine==bank.live.beading and bank.live.sanguine>2,"unpaired blood")
+ for i in bank.live.sanguine:
+  var m:Transform3D=bank.lists.sanguine.get_instance_transform(i)
+  var delta:=Vector3(m.basis.x.z,m.basis.x.y,m.basis.y.z)
+  qa.verify((m.origin+delta).distance_to(root)<.001,"detached flow")
+  qa.verify(bank.lists.beading.get_instance_transform(i)==m,"bead attachment")
+  qa.verify(m.origin==bank.lists.aura_soil.get_instance_transform(i).origin,"missing pool")
 
 static func hero(qa,bank,p:Vector3)->void:
  var q:=p+Vector3.RIGHT*1.2

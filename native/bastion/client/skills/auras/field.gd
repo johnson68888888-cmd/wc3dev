@@ -14,6 +14,8 @@ static func setup(b,key:String)->void:
  if not b.lists.has("aura_soil"):
   b.layer("aura_soil",b.sheet(22,22),preload("res://skills/auras/soil.gdshader"),PATCHES,-5,b.sheet(8,8))
   b.layer("aura_air",b.parts(171),Air,CAP,6,b.parts(54))
+ if key in ["hoarfrost","tailwind","haunting"] and not b.lists.has("aura_mist"):
+  b.layer("aura_mist",b.parts(14),preload("res://skills/auras/mist.gdshader"),PATCHES,1)
  match key:
   "sunward":
    var shield=preload("res://skills/auras/sunward.gdshader")
@@ -21,21 +23,25 @@ static func setup(b,key:String)->void:
    b.layer("sunbeam_dust",b.bands(53,12,3),preload("res://skills/auras/rays.gdshader"),CAP,3,b.bands(19,6))
   "verdure":
    var leaves=preload("res://skills/auras/verdure.gdshader")
-   b.layer("verdure",b.bands(81,9,4),leaves,PATCHES,0,b.bands(36,5,2))
+   b.layer("verdure",b.bands(117,11,6),leaves,PATCHES,0,b.bands(52,5,2))
    b.layer("catkins",b.bands(36,38,2),preload("res://skills/auras/sap.gdshader"),CAP,4,b.bands(14,19))
   "hoarfrost":ice(b)
   "cinder":
    b.layer("cinder",b.bands(17,21,5),preload("res://skills/auras/cinder.gdshader"),PATCHES,2,b.bands(7,12,2))
+   b.layer("cinder_rock",b.bands(17,9,5),preload("res://skills/auras/coal.gdshader"),PATCHES)
    b.layer("ash_cloud",b.parts(12),preload("res://skills/auras/ash.gdshader"),PATCHES,3,b.parts(5))
    b.layer("vent_sparks",b.parts(68),Air,PATCHES,6,b.parts(7))
-  "dynamo":b.layer("dynamo",b.parts(1),preload("res://skills/auras/dynamo.gdshader"),CAP*3,4)
+  "dynamo":
+   b.layer("dynamo",b.parts(1),preload("res://skills/auras/dynamo.gdshader"),CAP*3,4)
+   b.layer("aura_corona",b.bands(14,28,3),preload("res://skills/auras/corona.gdshader"),CAP*6,4)
   "tailwind":
    b.layer("slip",b.bands(31,74,3),preload("res://skills/auras/gusts.gdshader"),CAP,2,b.bands(14,35))
    b.layer("tailwind",b.bands(48,18,6),preload("res://skills/auras/tailwind.gdshader"),CAP,3,b.bands(19,9,2))
   "sanguine":
    var blood=preload("res://skills/auras/sanguine.gdshader")
-   b.layer("sanguine",b.bands(15,57,7),blood,CAP,3,b.bands(8,33,4))
-   b.layer("beading",b.parts(169),preload("res://skills/auras/beading.gdshader"),CAP,4,b.parts(61))
+   b.layer("sanguine",b.bands(4,51,8),blood,PATCHES,3,b.bands(2,29,4))
+   b.layer("seep",b.bands(4,26,6),preload("res://skills/auras/seep.gdshader"),PATCHES,-4)
+   b.layer("beading",b.parts(36),preload("res://skills/auras/beading.gdshader"),PATCHES,4,b.parts(12))
   "haunting":Spirits.setup(b,CAP)
 
 static func ice(b)->void:
@@ -50,7 +56,25 @@ static func ice(b)->void:
  mat.set_shader_parameter("half_height",mesh.get_aabb().size.y*.5)
  b.layer("flurries",b.parts(37),preload("res://skills/auras/flurries.gdshader"),CAP,2,b.parts(12))
 
-static func trail(b,owner:Source,kind:int,r:float,t:float,stop:float,centre:Vector3)->void:
+# Keep the fog on the same patch as the ice or dust, including where only a cooling field is visible.
+static func deposit(b,last:Vector3,soil:Basis,kind:int,t:float,mean:float,strength:float)->void:
+ var code:=Color(kind,t,mean/strength,strength)
+ b.emit("aura_soil",last,soil,code)
+ if not b.distant and kind in [2,5,7]:b.emit("aura_mist",last,soil,code)
+
+# Pack a radius and the live recipient offset in a triangular basis. A stationary root survives every seek.
+static func return_flow(b,here:Vector3,receiver:Vector3,r:float,t:float,seed:int,k:float)->void:
+ var delta:=receiver-here
+ if k<=.0001 or delta.length_squared()>r*r*8.41:return
+ k*=1.-smoothstep(1.63,2.89,delta.length()/r)
+ var axes:=Basis(Vector3(r,delta.y,delta.x),Vector3(.0,r,delta.z),Vector3(.0,.0,r))
+ var period:float=Book.AURAS.sanguine.period
+ var code:=Color((t-Book.aura_data.preview.hit)/period,t,seed%347,k)
+ b.emit("sanguine",here,axes,code)
+ b.emit("beading",here,axes,code)
+ if not b.distant:b.emit("seep",here,axes,code)
+
+static func trail(b,owner:Source,kind:int,r:float,t:float,stop:float,centre:Vector3,k:float)->void:
  var axes:=Basis.from_scale(Vector3.ONE*r)
  var soil:=Basis.from_scale(Vector3(r,1.,r))
  var last:=Vector3.INF
@@ -69,20 +93,23 @@ static func trail(b,owner:Source,kind:int,r:float,t:float,stop:float,centre:Vect
   var power:=smoothstep(.0,.23,age)*(1.-smoothstep(.43,1.,age))
   # Merge consecutive stamps under stationary feet while keeping the individual buds, ice and flames.
   if last!=here and strength>0.:
-   b.emit("aura_soil",last,soil,Color(kind,t,mean/strength,strength))
+   deposit(b,last,soil,kind,t,mean,strength)
    mean=.0
    strength=.0
   if here!=last:b.distant=eye.distance_squared_to(here)>1521.
   last=here
   mean+=power*age
   strength+=power
-  if kind>=1 and kind<=3:
+  if kind==6 and centre.is_finite():
+   return_flow(b,here,centre,r,t,owner.seed+79*i,k*power)
+  elif kind>=1 and kind<=3:
    var data:=Color(age,t,(owner.seed+79*i)%293,power)
    b.emit(owner.key,here,axes,data)
    if kind==3:
+    if not b.distant:b.emit("cinder_rock",here,axes,data)
     b.emit("ash_cloud",here,axes,data)
     b.emit("vent_sparks",here,axes,Color(kind,age,data.b,power))
- if strength>0.:b.emit("aura_soil",last,soil,Color(kind,t,mean/strength,strength))
+ if strength>0.:deposit(b,last,soil,kind,t,mean,strength)
  b.distant=far
 
 static func draw(b,owner:Source,p:Vector3,r:float,t:float,stop:float)->void:
@@ -92,7 +119,7 @@ static func draw(b,owner:Source,p:Vector3,r:float,t:float,stop:float)->void:
  var k:=smoothstep(.0,Book.aura_data.preview.hit,t)
  if stop>=.0:k*=1.-smoothstep(stop,stop+.73,t)
  var behind:bool=b.outside(p+UP*(r*.69),Basis.from_scale(Vector3.ONE*r*1.84))
- trail(b,owner,kind,r,t,stop,Vector3.INF if behind else p)
+ trail(b,owner,kind,r,t,stop,Vector3.INF if behind else p,k)
  if k<=.001 or behind:return
  var axes:=Basis.from_scale(Vector3.ONE*r)
  var beat:=.5+.5*cos(TAU*(t-Book.aura_data.preview.hit)/float(row.period))
@@ -104,13 +131,12 @@ static func draw(b,owner:Source,p:Vector3,r:float,t:float,stop:float)->void:
   "verdure":b.emit("catkins",p,axes,code)
   "hoarfrost":b.emit("flurries",p,axes,code)
   "dynamo":electric(b,p,r,t,k,row.period,owner.reduced)
-  "cinder":pass
+  "cinder","sanguine":pass
   _:
    b.emit(key,p,axes,code)
    match key:
     "sunward":b.emit("sunbeam_dust",p,axes,code)
     "tailwind":b.emit("slip",p,axes,code)
-    "sanguine":b.emit("beading",p,axes,code)
  if not b.distant:b.lamp(p,Color(row.light)*b.tint,r*1.44,(.87+.58*beat)*k)
 
 static func pole(i:int,r:float,t:float,seed:int)->Vector3:
@@ -129,8 +155,13 @@ static func electric(b,p:Vector3,r:float,t:float,k:float,period:float,quiet:bool
   if quiet:surge=.14
   var id:=seed+i+floori(age)*13
   var power:=.29+.71*surge
-  b.emit("dynamo",a,Basis.from_scale(Vector3.ONE*r*.59),Color(i,t,surge,k*(.58 if quiet else 1.)))
+  var code:=Color(i,t,surge,k*(.58 if quiet else 1.))
+  b.emit("dynamo",a,Basis.from_scale(Vector3.ONE*r*.59),code)
+  if not b.distant:b.emit("aura_corona",a,Basis.from_scale(Vector3.ONE*r),code)
   Bolt.strike(b,a,z,r*(.007+.005*surge),t,power*k,id,.59)
   if b.distant and surge<.4:continue
   var ground:Vector3=b.on_ground(p+(a-p)*1.26)
   Bolt.strike(b,a,ground,r*.01,t,k*(.48+surge),43+id,1.16)
+  if not b.distant:
+   code.r+=3.
+   b.emit("aura_corona",ground,Basis.from_scale(Vector3.ONE*r),code)

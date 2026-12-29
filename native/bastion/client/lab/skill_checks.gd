@@ -243,7 +243,9 @@ func check_book(view,key:String,row:Dictionary)->void:
  preload("res://lab/skill_contacts.gd").check(self,view,key)
  preload("res://lab/skill_precision.gd").check(self,view,key)
  preload("res://lab/skill_alignment.gd").check(self,view,key)
- if key in ["dash","ink"]:check_feet(view)
+ if key in ["dash","ink"]:
+  check_feet(view)
+  preload("res://lab/stride_checks.gd").check(self,view)
  if key=="tide":check_spear(view)
  verify(row.cut[0]>=0. and row.cut[0]+row.cut[1]<=ceili(row.life*60.),key+" cut timing")
  for age in row.after:verify(row.hit+age<row.life,key+" echo after cleanup")

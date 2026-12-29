@@ -1,6 +1,7 @@
 # Back-mounted effects in the existing cast batches. The caller supplies both the moving socket and a fixed floor.
 extends RefCounted
 const Score=preload("res://skills/flight/score.gd")
+const Plumes=preload("res://skills/flight/plumes.gd")
 const Steel=preload("res://skills/flight/arsenal.gd")
 const Seraph=preload("res://skills/seraph.gd")
 const Impact=preload("res://skills/impact.gd")
@@ -18,7 +19,7 @@ static func setup(b,key:String)->void:
  match key:
   "empyrean":
    Seraph.plumage(b,true)
-   # Keep the short golden coverts at distance. Subdivide each feather less instead of dropping the inner tiers.
+   Plumes.cuff(b,BATCH)
    b.layer(key,b.bands(432,19,5),preload("res://skills/flight/choir.gdshader"),BATCH,0,b.bands(432,8,2))
   "fallen":
    Seraph.plumage(b,false)
@@ -26,11 +27,20 @@ static func setup(b,key:String)->void:
   "abyss":
    skin(b,key,"flight-membrane","frost-wyrm",preload("res://skills/flight/abyss.gdshader"),2*BATCH)
   "arsenal":
+   var plates=preload("res://skills/debris.gd").block(b.world,["wingBlade"],3)
+   b.layer("flight-rail",plates,preload("res://skills/flight/vanes.gdshader"),2*BATCH)
+   b.batches["flight-rail"].material_override.set_shader_parameter("paint",b.world.picture("wingBlade"))
+   b.layer("flight-clasp",b.bands(1,17,10),preload("res://skills/flight/clasp.gdshader"),26*BATCH)
+   b.layer("flight-ties",b.bands(4,40,2),preload("res://skills/flight/ties.gdshader"),26*BATCH,2,b.bands(1,20,2))
+   b.layer("flight-plunge",b.bands(33,36,3),preload("res://skills/flight/plunge.gdshader"),BATCH,4,b.bands(9,17))
    skin(b,"flight-steel","verdictBlade","verdictBlade",preload("res://skills/flight/steel.gdshader"),27*BATCH)
   "nebula":
-   b.layer(key,b.bands(6,89,22),preload("res://skills/flight/nebula.gdshader"),BATCH,0,b.bands(6,37,8))
+   b.layer(key,b.bands(38,63,9),preload("res://skills/flight/nebula.gdshader"),BATCH,0,b.bands(22,28,5))
+   b.layer("flight-nova",b.bands(97,28,3),preload("res://skills/flight/nova.gdshader"),BATCH,3,b.bands(41,14,2))
   "shroud":
-   b.layer("flight-ink",b.bands(4,111,20),preload("res://skills/flight/shroud.gdshader"),BATCH,0,b.bands(4,46,9))
+   b.layer("flight-ink",b.bands(4,111,20),preload("res://skills/flight/shroud.gdshader"),BATCH,3,b.bands(4,46,9))
+ if key in ["empyrean","fallen","arsenal"]:Plumes.shadow(b,"flight-steel" if key=="arsenal" else key)
+ if key=="abyss":b.batches.abyss.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
  if key in ["fallen","nebula","shroud"] and not b.lists.has("flight-traces"):
   b.layer("flight-traces",b.bands(98,46,3),preload("res://skills/flight/traces.gdshader"),60,2,b.bands(36,23))
   var quills:=PackedVector3Array()
@@ -78,27 +88,51 @@ static func draw(b,key:String,back:Transform3D,seconds:float,span:float,mode:int
  var frame:=turn.scaled_local(Vector3.ONE*r)
  var index:=Score.keys.find(key)
  var pulse:=exp(-absf(fx.a)*5.4)
- if key=="arsenal":
-  Steel.draw(b,back,span,fx,b.on_ground(ground+axis.z*Score.SWORD*span))
- elif key in ["fallen","abyss"]:
-  for side in [-1.,1.]:
-   var mirror:=frame.scaled_local(Vector3(side,1.,1.))
-   b.emit(key,back.origin+turn.x*side*.054,mirror,fx)
- else:b.emit("flight-ink" if key=="shroud" else key,back.origin,frame,fx)
+ wings(b,key,back,frame,span,fx,ground,axis)
  if key in ["fallen","nebula","shroud"]:
   b.tint.a=float(index)
   b.emit("flight-traces",back.origin,frame,fx)
   b.tint=color
  var light:Color=SHINE[index]
  b.tint*=light
- b.tint.a=float(index)
- b.emit("flight-dust",back.origin,frame,Color(fx.r,fx.g,b.salt%173,fx.a))
+ b.tint.a=float(index)+float(b.salt%173)/256.
+ b.emit("flight-dust",back.origin,frame,fx)
  b.tint=color
- b.lamp(ground,Color(Score.rows[key].light)*color,1.21*r,(.51+3.02*pulse)*fx.g)
+ bounce(b,key,back,ground,axis,span,fx,color,pulse)
  if absf(fx.a)<2.97:accent(b,key,back,ground,axis,span,fx.a,light,pulse)
  b.tint=old_tint
  b.distant=old_far
  b.salt=old_seed
+
+# One pooled light follows the shoulder until an effect leaves its wearer. The pool raises it by .31 radius.
+static func bounce(b,key:String,back:Transform3D,ground:Vector3,axis:Basis,s:float,fx:Color,color:Color,
+ pulse:float)->void:
+ var centre:=back*(Vector3(.0,.47,-.79)*s)
+ if key in ["arsenal","shroud"]:
+  var grip:=smoothstep(-1.13,-.219,fx.a)*(1.-smoothstep(.17,.79,fx.a))
+  if grip>.0:
+   var target:Vector3=b.on_ground(ground+axis.z*Score.SWORD*s)
+   centre=centre.lerp(target+UP*.94*s,grip)
+ elif key=="nebula":
+  var rise:=smoothstep(-1.16,-.013,fx.a)*(1.-smoothstep(.0,.93,fx.a))
+  centre=centre.lerp(back*(Vector3(.0,1.248,-.727)*s),rise)
+ var radius:=3.82*s
+ var shade:=Color(Score.rows[key].light)*color
+ b.lamp(centre-UP*minf(2.4,.31*radius),shade,radius,(1.328+4.76*pulse)*fx.g)
+
+static func wings(b,key:String,back:Transform3D,frame:Basis,span:float,fx:Color,ground:Vector3,axis:Basis)->void:
+ if key=="arsenal":
+  Steel.draw(b,back,span,fx,b.on_ground(ground+axis.z*Score.SWORD*span))
+ elif key=="empyrean":
+  Plumes.solid(b,key,back.origin,frame,fx)
+  b.emit("gilding",back.origin,frame,fx)
+ elif key in ["fallen","abyss"]:
+  for side in [-1.,1.]:
+   var mirror:=frame.scaled_local(Vector3(side,1.,1.))
+   var start:Vector3=back.origin+back.basis.x*side*.054
+   if key=="fallen":Plumes.solid(b,key,start,mirror,fx)
+   else:b.emit(key,start,mirror,fx)
+ else:b.emit("flight-ink" if key=="shroud" else key,back.origin,frame,fx)
 
 static func accent(b,key:String,back:Transform3D,p:Vector3,basis:Basis,s:float,t:float,light:Color,pulse:float)->void:
  var shoulder:=back.origin
@@ -124,7 +158,9 @@ static func accent(b,key:String,back:Transform3D,p:Vector3,basis:Basis,s:float,t
     Impact.scorch(b,point,1.32*s,t,Impact.SUN,2.57,salt)
   "nebula":
    var centre:=shoulder+back.basis*Vector3(.0,1.248,-.727)*s
-   Glow.shine(b,centre,2.01*s,1.07*pulse,light,.81)
+   if absf(t)<1.18:
+    b.emit("flight-nova",centre,back.basis.scaled_local(Vector3.ONE*s),Color(t,pulse,b.salt%167,.0))
+   Glow.shine(b,centre,2.21*s,1.34*pulse,light,.81)
    Glow.fireflies(b,centre,2.71*s,2.18*s,t+.23,1.79,light,1,b.salt)
   "shroud":
    var seal:Vector3=b.on_ground(p+basis.z*Score.SWORD*s)

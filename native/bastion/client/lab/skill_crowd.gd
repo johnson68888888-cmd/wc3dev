@@ -38,6 +38,8 @@ func prepare_mass(host,path:String,frozen:bool)->bool:
  bank=Bank.new()
  game.world.add_child(bank)
  bank.prepare(game.world)
+ if not OS.get_cmdline_user_args().has("wings") and not OS.get_cmdline_user_args().has("auras"):
+  bank.bind_echo("runner",["guardsman"],Vector2(20.,39.),Vector2(.0,19.))
  if OS.get_cmdline_user_args().has("auras"):
   auras=Fields.new()
   auras.setup(bank,where)
@@ -124,7 +126,8 @@ func submit(count:int,t:float)->void:
    for j in 3:points.append(bank.on_ground(p.lerp(dest,.5+j*.25))+Vector3.UP*1.1)
   elif (key in Score.KEYS and key!="gate") or key in ["brand","mirage","banner","miasma"]:
    for j in 3:points.append(Score.root(bank,dest,row.radius,j)+Vector3.UP*1.1)
-  bank.cast(key,p,dest,row.radius,PEAK[key]+t,937+id*37,Color.WHITE,-1.,Vector3.INF,Vector3.INF,points)
+  var tag:="runner" if key in ["dash","ink"] else ""
+  bank.cast(key,p,dest,row.radius,PEAK[key]+t,937+id*37,Color.WHITE,-1.,Vector3.INF,Vector3.INF,points,tag)
  bank.finish()
 
 func measure(zoom:float,count:int,turn:int)->void:

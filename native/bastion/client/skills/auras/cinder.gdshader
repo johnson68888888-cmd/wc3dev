@@ -5,6 +5,7 @@ render_mode unshaded,cull_disabled,blend_premul_alpha,depth_draw_never,shadows_d
 varying vec3 tint;
 varying vec4 fire;
 varying vec2 noise_at;
+varying float over;
 
 void vertex(){
  vec4 f=INSTANCE_CUSTOM;
@@ -17,20 +18,23 @@ void vertex(){
  float s=UV.x;
  float v=UV.y*2.-1.;
  float heat=smoothstep(.0,.164+.14*a,f.x)*(1.-smoothstep(.353+.198*b,.951,f.x));
- float h=(.189+.43*pow(b,3.)+.081*c)*(.17+.86*heat);
+ float h=(.169+.497*pow(b,3.19)+.091*c)*(.17+.86*heat);
  float yaw=c*TAU+.36*sin(2.71*t+b*7.);
  vec3 eye=normalize(CAMERA_POSITION_WORLD-MODEL_MATRIX[3].xyz);
- vec3 face=normalize(vec3(eye.z,0.,-eye.x));
+ vec3 face=normalize(vec3(eye.z+.0001,0.,-eye.x));
  vec3 side=normalize(mix(radius_at(yaw),face,.637));
  vec3 outwards=vec3(side.z,.0,-side.x);
- float w=(.063+.103*c)*(.24+.76*heat)*(1.-.69*s);
+ float w=(.071+.096*c)*(.24+.76*heat)*(1.-.619*s)*(.51+.49*smoothstep(.0,.227,s));
  vec2 at=vec2(s*2.64-t*4.39+b*27.3,v*.41+c*3.77);
  float n=vl(at)-.5;
  float tip=s*s;
  p+=side*(v*w+(.71*n+.097*sin(t*8.73+a*13.))*s*w);
  p+=outwards*(.471*n+.17*v*v)*h*s;
- p+=vec3(.198,.0,-.127)*h*tip;
- p.y+=(s-.073)*h*(.88+.69*n+.12*sin(t*11.43+a*28.7));
+ p+=vec3(.264,.0,-.131)*h*tip;
+ p+=side*(.047*sin(6.71*s-5.17*t+TAU*c)+.061*sin(11.3*s-8.41*t+TAU*b))*h*s;
+ p.y+=(s-.031)*h*(.88+.69*n+.12*sin(t*11.43+a*28.7));
+ vec3 world=(MODEL_MATRIX*vec4(p,1.)).xyz;
+ over=world.y-terrain_at(world.xz);
  VERTEX=p;
  fire=vec4(heat,b,c,n);
  tint=COLOR.rgb;
@@ -42,11 +46,18 @@ void fragment(){
  float v=abs(UV.y*2.-1.);
  float n=surf(noise_at+vec2(.0,fire.w*.84));
  float fine=surf(noise_at*2.67+1.14*n+fire.z);
- float foot=smoothstep(.0,.133,s);
+ float hot=cloud(noise_at*5.61+.79*fine);
+ float foot=smoothstep(.0,.071,over)*smoothstep(.0,.163,s);
  float fuel=.391+.37*fire.x-.483*v-.421*s+.83*(n-.49)+.41*(fine-.51);
- float edge=smoothstep(.194,.463,fuel);
- float a=edge*windowed(UV.y,.314)*foot*(1.-smoothstep(.53,.98,s))*fire.x;
- vec3 flame=coals(.093+fuel*.82-.217*s+.139*fire.y);
+ float curl=fuel+.069*(hot-.51);
+ float edge=smoothstep(.129,.421,curl);
+ float a=edge*windowed(UV.y,.293)*foot*(1.-smoothstep(.57,.993,s))*fire.x;
+ float rim=exp(-abs(.316-curl)*17.)*smoothstep(.19,.641,s);
+ float tinder=exp(-v*3.7-s*6.81)*(.47+.88*fine);
+ float g=.046+curl*.81-.183*s+.161*fire.y+.047*hot;
+ vec3 flame=coals(g);
+ flame+=vec3(2.231,.372,.014)*rim*(.34+.62*n)+vec3(1.79,1.18,.219)*tinder;
+ flame+=vec3(.149,.031,.311)*exp(-v*v*2.7-s*11.)*fire.z;
  ALBEDO=tint*flame*a;
  ALPHA=a;
 }
