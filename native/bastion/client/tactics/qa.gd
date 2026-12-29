@@ -1,18 +1,13 @@
 # Keys, pointer paths, assignment, saved intent and a separate full-army maneuver.
-extends "res://frontier/qa.gd"
+extends "res://tactics/gesture_qa.gd"
 
 func select_area(p:Vector2,q:Vector2)->void:
- var e:=InputEventMouseButton.new()
- e.button_index=MOUSE_BUTTON_LEFT
- e.position=p
- e.pressed=true
- game._input(e)
+ pointer_button(p,MOUSE_BUTTON_LEFT,true)
  var move:=InputEventMouseMotion.new()
  move.position=q
+ move.button_mask=MOUSE_BUTTON_MASK_LEFT
  game._input(move)
- e.pressed=false
- e.position=q
- game._input(e)
+ pointer_button(q,MOUSE_BUTTON_LEFT,false)
 
 func commands()->void:
  action("new")
@@ -20,7 +15,10 @@ func commands()->void:
  action("arena")
  if not await battle():return
  var w=game.world
- await centre(Vector2(0.,6.),19.)
+ await visibility_checks(w)
+ w.stand(Vector2(0.,6.),19.,0.)
+ game.controls.aim()
+ await frames()
  await delegation()
  await grouping(w)
  await routes(w)
@@ -112,7 +110,7 @@ func routes(w)->void:
  click(w.pixel(Vector2(-6.,9.)),MOUSE_BUTTON_LEFT,true)
  await frames()
  var route:Array=game.s.orders.line
- check(route.size()==3 and route[-1][0]=="patrol","queue destinations")
+ check(route.size()==3 and route[-1][0]=="patrol","queue destinations "+str(route)+" at "+str(w.focus))
  await shot("order-chain")
  check(game.save_game(),"save march")
  await play(60)
@@ -138,10 +136,7 @@ func swivel()->void:
  var site:Dictionary=w.field.monuments.rows[7]
  var p:=Vector2(site.x,site.z)
  await centre(p,26.)
- var e:=InputEventMouseButton.new()
- e.button_index=MOUSE_BUTTON_MIDDLE
- e.position=Vector2(800.,408.)
- e.pressed=true
+ var e:=Mouse.press_at(Vector2(800.,408.),MOUSE_BUTTON_MIDDLE,true)
  e.ctrl_pressed=true
  game._input(e)
  var move:=InputEventMouseMotion.new()
@@ -151,7 +146,7 @@ func swivel()->void:
  game._input(move)
  e.pressed=false
  game._input(e)
- await frames()
+ if not await wait_for(func():return not w.turning,"finish orbit"):return
  check(absf(w.bearing)>1.48 and w.tilt<-.23,"rotate and tilt")
  check(w.field.monuments.pick(w.pixel(p,2.))==7,"side pick")
  var yaw:float=w.bearing
@@ -175,6 +170,38 @@ func swivel()->void:
  action("north")
  await frames()
  check(w.bearing==0. and w.tilt==0.,"north button")
+ game.menu()
+ await frames()
+
+func fog_orders()->void:
+ if not await enter(5,true):return
+ var w=game.world
+ var c=game.controls
+ var doc:Dictionary=JSON.parse_string(game.sim.snapshot())
+ var hidden:=false
+ for u in doc.state.units:
+  if u.seat==game.s.seat or game.sim.whereabouts(u.id).is_finite():continue
+  var pos:=Vector2(u.pos[0],u.pos[1])
+  await centre(pos,19.)
+  var p:Vector2=w.pixel(pos,.75)
+  if not game.hud.on_field(p):continue
+  hidden=absi(c.actor_at(p))!=u.id and absi(c.actor_at(p,true))!=u.id
+  break
+ check(hidden,"fog hides both selection and attack targets")
+ hotkey(KEY_A,true)
+ var home:=Vector2(game.s.home[0],game.s.home[1])
+ var sent:=false
+ for tree in doc.state.trees:
+  var pos:=Vector2(tree.p[0],tree.p[1])
+  if tree.stock<=0 or home.distance_squared_to(pos)>400.:continue
+  await centre(pos,24.)
+  var p:Vector2=w.pixel(pos)
+  if c.actor_at(p)!=0 or not c.site_at(p).is_empty():continue
+  w.signs.orders.clear()
+  click(p,MOUSE_BUTTON_RIGHT)
+  sent=not w.signs.orders.is_empty() and w.signs.orders.back()[0].distance_to(pos)<.1
+  break
+ check(sent,"right click on a tree gives a ground order")
  game.menu()
  await frames()
 
@@ -222,7 +249,15 @@ func run(host,path:String)->void:
  out=path+"/"
  await frames(5)
  await commands()
+ # Inject each real-time interval explicitly while exercising all four clock modes.
+ game.set_process(false)
+ for speed in [1,0,3,-1]:await clock_checks(speed)
+ game.set_process(true)
+ game.menu()
+ await frames()
  await swivel()
+ await fog_orders()
  await turn()
+ await live_orders()
  print("ORDER QA failures=",failed)
  game.shutdown(0 if not failed else 1)

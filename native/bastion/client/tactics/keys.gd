@@ -1,5 +1,5 @@
 # Keyboard commands and their priority while panels are open.
-extends "res://tactics/orders.gd"
+extends "res://tactics/dispatch.gd"
 
 # One step back a press, nearest thing first. False when nothing was left to undo.
 func step_back()->bool:
@@ -64,7 +64,7 @@ func key(e:InputEventKey)->void:
  if e.keycode==KEY_ALT and game.mode=="battle":
   game.world.loot.update(game.s)
   ui.queue_redraw()
- if not e.pressed or e.echo:return
+ if not e.pressed or e.echo or (e.alt_pressed and e.keycode==KEY_TAB):return
  if ui.menu_key(e):return
  if game.mode=="menu" and ui.typed(e):return
  var id:String=ui.Prefs.action_of(e)

@@ -4,6 +4,7 @@ const Ids=preload("res://identity.gd")
 const World=preload("res://battlefield.gd")
 const Hud=preload("res://hud.gd")
 const Commands=preload("res://input.gd")
+const Prefs=preload("res://ui/prefs.gd")
 var folder:=ProjectSettings.globalize_path("res://data/")
 var mode:="menu"
 var level:=1
@@ -17,7 +18,10 @@ var reading:=0
 # How this battle was opened, so it can be opened again.
 var opening:={}
 var adopted:={"preset":"core:standard","options":{}}
-var dialog:=false
+var dialog:=false:
+ set(value):
+  if value and not dialog and world:world.halt()
+  dialog=value
 var choosing:=false
 var apocalypse:=false
 var paused:=false
@@ -162,4 +166,25 @@ func set_local(data:Dictionary)->bool:
  var orbit:Array=data.orbit
  world.stand(Vector2(data.camera[0],data.camera[1]),data.camera[2],orbit[0],orbit[1])
  level=clampi(data.level,0,levels.size()-1)
+ return true
+
+func load_catalog()->bool:
+ sim=ClassDB.instantiate("BastionSim")
+ var root:=ProjectSettings.globalize_path("res://")
+ var mods:=root.path_join("../mods").simplify_path()
+ var data:String=sim.catalog(folder,mods)
+ if data.is_empty():
+  var fatal:=Label.new()
+  fatal.text=tr("游戏数据加载失败\n")+Prefs.Words.message(sim.problems())
+  fatal.position=Vector2(45,74)
+  add_child(fatal)
+  push_error(sim.problems())
+  set_process(false)
+  set_process_input(false)
+  if qa:get_tree().quit(1)
+  return false
+ catalog=JSON.parse_string(data)
+ Ids.load_rows(catalog)
+ adopted={"preset":"core:standard","options":{}}
+ sim.configure(PackedFloat32Array(),PackedFloat32Array(),folder)
  return true
