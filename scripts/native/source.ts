@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const root = 'native/bastion/';
 export const read = (path: string): string => readFileSync(root + path, 'utf8').replaceAll('\r', '');
-export const testFile = /\/(?:\w*tests|checks|games|traits|smith|traces)\.rs$/;
+export const testFile = /\/(?:\w*tests\/.+|\w*tests|checks|games|traits|smith|traces)\.rs$/;
 
 export function fingerprint(text: string, length: number): string {
   return createHash('sha256').update(text).digest('base64url').slice(0, length);
