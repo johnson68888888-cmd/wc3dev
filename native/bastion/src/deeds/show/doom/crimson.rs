@@ -20,7 +20,7 @@ pub fn crossed(s: &mut Storm, o: &Mark, a: f32) {
                 let (x, z) = o.from(far, side as f32 * 0.6, 0.);
                 let p = [x, s.floor(x, z) + 9., z];
                 let wide = 17. - 3. * k as f32;
-                s.claw(p, o.yaw, side as f32 * 0.78, wide, 20., left.powf(0.7), o.seed + k + side, 5.)
+                s.claw(p, [o.yaw, side as f32 * 0.78], [wide, 20.], left.powf(0.7), o.seed + k + side, 5.)
             }
         }
     }
@@ -74,7 +74,7 @@ pub fn lanced(s: &mut Storm, o: &Mark, a: f32) {
         }
         for i in 1..4 {
             if u > i as f32 / 4. {
-                s.claw(mid(i as f32 / 4.), yaw, i as f32, 5. + 8. * spent(a * 9.), 7., left * 0.8, o.seed + i, 2.)
+                s.claw(mid(i as f32 / 4.), [yaw, i as f32], [5. + 8. * spent(a * 9.), 7.], left * 0.8, o.seed + i, 2.)
             }
         }
     }
@@ -171,7 +171,7 @@ pub fn alight(s: &mut Storm, o: &Mark, a: f32) {
         let u = (a - 0.1 * dice(j, 1)) / (0.8 + 0.4 * dice(j, 2));
         if u > 0. && u < 1. {
             let (dx, dz) = turned(dice(j, 3) * TAU, 13. + 12. * dice(j, 4));
-            s.flit([x, y + 7., z], [x + dx, y + 9. + 16. * dice(j, 5), z + dz], u, 3., 1.8, j, (1. - u) * 3.)
+            s.flit([[x, y + 7., z], [x + dx, y + 9. + 16. * dice(j, 5), z + dz]], u, 3., 1.8, j, (1. - u) * 3.)
         }
     }
 }

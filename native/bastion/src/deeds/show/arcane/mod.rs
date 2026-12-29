@@ -127,7 +127,7 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, r: &Court, lag: f32) {
         if q.long < 3. {
             s.hearth(p, 0.9 * on, 1.2, q.seed as f32, 0.85)
         } else {
-            pyre::firewall_at(s, p, q.yaw, q.long, 2.4, q.seed, on, 0.)
+            pyre::firewall_at(s, p, q.yaw, [q.long, 2.4], q.seed, on, 0.)
         }
     }
     walls::draw(s, stage, step, lag)

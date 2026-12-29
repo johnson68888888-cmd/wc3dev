@@ -41,7 +41,7 @@ pub(super) fn court(s: &mut Storm, o: &Mark, a: f32, chest: Option<P3>) {
         if u > 0. && u < 1. {
             let (dx, dz) = turned(dice(j, 3) * TAU, 18. + 16. * dice(j, 4));
             let to = [fx + dx, y + 12. + 20. * dice(j, 5), fz + dz];
-            s.flit([fx, y + 14., fz], to, u, 4., 2.1, j, (1. - u) * 3.)
+            s.flit([[fx, y + 14., fz], to], u, 4., 2.1, j, (1. - u) * 3.)
         }
     }
 }

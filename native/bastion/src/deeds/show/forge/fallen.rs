@@ -2,6 +2,7 @@
 //! and the sun he drives into it.
 use super::super::Curtain;
 use super::*;
+use crate::deeds::show::forms::{Life, Spray, Stamp};
 use crate::deeds::sky::End;
 
 /// Place `i` of `many` round the middle, `r` metres out: x, z and the way outwards.
@@ -32,7 +33,7 @@ pub fn launch(s: &mut Storm, n: &Mark, a: f32) {
     }
     for i in 0..7 {
         let (x, z, turn) = round(n, n.seed, i, 7, 2.6);
-        s.crust(x, z, turn, a, 1.9, n.seed + i, 0.1)
+        s.crust(Stamp([x, z], 1.9, turn), Life(a, 0.1), n.seed + i)
     }
     for i in 0..14 {
         let (x, z, _) = round(n, n.seed, i, 14, 1.5 + 5. * out3(a * 4.));
@@ -53,7 +54,7 @@ fn waves(s: &mut Storm, n: &Mark, a: f32, rings: i32, reach: f32, gap: f32) {
             let (x, z, turn) = round(n, n.seed, i, many, r * (0.84 + 0.32 * dice(j, 2)));
             let b = a - f * gap - 0.03 * dice(j, 3);
             let size = (2.5 + 0.35 * f) * (0.45 + 0.95 * dice(j, 4).powf(1.5));
-            s.crust(x, z, turn + 1.1 * (dice(j, 7) - 0.5), b, size, j, 0.18 + 0.25 * dice(j, 5));
+            s.crust(Stamp([x, z], size, turn + 1.1 * (dice(j, 7) - 0.5)), Life(b, 0.18 + 0.25 * dice(j, 5)), j);
             if i % 2 == 0 && b > 0. {
                 s.dust([x, n.p[1] + 0.7 + b * 1.3, z], 2. + b * 2.6, j, 0.1 + b * 0.6)
             }
@@ -121,7 +122,7 @@ pub fn night(s: &mut Storm, n: &Mark, a: f32, e: &End) {
         let big = 0.14 + 0.4 * dice(j, 4).powi(2);
         let p = [x, s.floor(x, z) + 0.2 + climb * (1. + 6.5 * dice(j, 3)), z];
         s.from(x, z, j);
-        s.rubble(Relic::Rock, p, [big, big * 0.8, big * 1.1], climb * 5. + f, climb * 3. + f, climb * 2. + f, 0.1)
+        s.rubble(Relic::Rock, p, [big, big * 0.8, big * 1.1], [climb * 5. + f, climb * 3. + f, climb * 2. + f], 0.1)
     }
 }
 /// The sun is in the ground: the crust round it stands up and is pushed outwards, light under every edge.
@@ -133,13 +134,13 @@ pub fn sunk(s: &mut Storm, n: &Mark, a: f32) {
         let r = n.size * (0.9 + 0.25 * dice(j, 2) + 0.5 * u);
         let (d, c) = turn.sin_cos();
         let (x, z) = (n.p[0] + c * r, n.p[2] + d * r);
-        s.crust(x, z, turn, a, 1.8 + 2.4 * dice(j, 3), j, 0.45);
+        s.crust(Stamp([x, z], 1.8 + 2.4 * dice(j, 3), turn), Life(a, 0.45), j);
         s.dust([x, n.p[1] + 1. + a * 3., z], 2.6 + 4. * a, j, 0.05 + a * 0.6);
         if i % 2 == 1 && u < 1. {
-            s.jet([x, n.p[1], z], [c * 0.5, 1., d * 0.5], 3. + 7. * u, 1.6, SOLAR, j, 0.2)
+            s.jet([x, n.p[1], z], [c * 0.5, 1., d * 0.5], [3. + 7. * u, 1.6], SOLAR, j, 0.2)
         }
     }
-    s.throw_rock(n.p[0], n.p[2], a, 20, 0.6, 13., n.seed, 0.8)
+    s.throw_rock([n.p[0], n.p[2]], a, Spray(20, 13., 0.6, n.seed), 0.8)
 }
 /// The ground itself goes up: slabs of it end over end, and melt in walls that tear and rain back.
 fn splash(s: &mut Storm, n: &Mark, a: f32) {

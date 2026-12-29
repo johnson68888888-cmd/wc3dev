@@ -1,6 +1,7 @@
 //! The machine buildings on screen: where each cut part of them is, how bright their stones burn, what gathers on them
 //! and what hangs over them. The client moves the parts by the dials written here. After the web game's tower-gear,
 //! works, tower-show, works-show and yard-show, number for number.
+use crate::deeds::show::forms::Glow;
 mod gathers;
 mod gear;
 pub mod powder;
@@ -176,17 +177,17 @@ fn fence(s: &mut Storm, (p, q): (P, P), k: i32) {
         [x, s.floor(x, z) + up, z]
     };
     let (a, b) = (at(s, 0., 4.25), at(s, 1., 4.25));
-    s.arc(a, b, k * 31, 1.1, 1., VOLT, 1.);
+    s.arc(a, b, k * 31, 1.1, Glow(VOLT, 1.), 1.);
     for j in 0..2 {
         let up = j as f32 * 1.5;
         let m = at(s, 0.5, 1. + up);
         let (a, b) = (at(s, 0., 1.5 + up), at(s, 1., 1.5 + up));
-        s.arc(a, m, k * 31 + j * 7 + 3, 0.65, 0.9, VOLT, 1.);
-        s.arc(m, b, k * 31 + j * 7 + 5, 0.65, 0.9, VOLT, 1.)
+        s.arc(a, m, k * 31 + j * 7 + 3, 0.65, Glow(VOLT, 0.9), 1.);
+        s.arc(m, b, k * 31 + j * 7 + 5, 0.65, Glow(VOLT, 0.9), 1.)
     }
     for i in 1..7 {
         let c = at(s, i as f32 / 7., 0.);
-        s.scorch(c[0], c[2], 0.9, 0.35, 0., 0.3, 0.3)
+        s.scorch([c[0], c[2]], 0.9, [0.35, 0.3, 0.], 0.3)
     }
 }
 /// Motes of light drawn in on `p` from `r` metres, faster and denser with `k`.

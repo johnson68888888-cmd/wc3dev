@@ -1,5 +1,6 @@
 //! Water that breaks on the ground: the hammer's fan, the empress's eddy and walls, the fallen veil and the backflow.
 use super::*;
+use crate::deeds::show::forms::{Life, Spray, Stamp};
 #[path = "horde/shared/eddy.rs"]
 mod eddy;
 pub(super) use eddy::eddy;
@@ -13,7 +14,7 @@ pub fn slam(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     let at = w.beat(Move::Slam, 0);
     let seed = c.serial as i32;
     let (sin, cos) = c.yaw.sin_cos();
-    s.zone(Shape::Fan, c.p.0, c.p.1, c.yaw, q.ahead + q.length, q.fan, t / at, shown(c, t, at + 0.2), 0.);
+    s.zone(Shape::Fan, Stamp([c.p.0, c.p.1], q.ahead + q.length, c.yaw), q.fan, t / at, shown(c, t, at + 0.2), 0.);
     if c.cut {
         return;
     }
@@ -35,7 +36,7 @@ pub fn slam(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
 fn fan(s: &mut Ink, w: &Tide, c: &Cast, a: f32, seed: i32) {
     let q = &w.slam;
     let [hx, hy, hz] = spot(s, c, q.ahead, 0.);
-    s.burst(hx, hy, hz, a, 3., seed, true);
+    s.burst([hx, hy, hz], a, 3., seed, true);
     // Combs of water run out, each taller than the one before, then the last falls over.
     for row in 0..6 {
         let d = 3.4 + row as f32 * 1.25;
@@ -63,7 +64,7 @@ fn fan(s: &mut Ink, w: &Tide, c: &Cast, a: f32, seed: i32) {
                 s.wet(x, z, 0., 1.3, 0.95, 0.85)
             }
             if i % 2 == row % 2 {
-                s.scatter(x, y + high * 0.5, z, age, 5, 5. + row as f32 * 0.6, 2.4, 0.24, seed + row * 11 + i)
+                s.scatter([x, y + high * 0.5, z], age, Spray(5, 2.4, 0.24, seed + row * 11 + i), 5. + row as f32 * 0.6)
             }
         }
     }
@@ -83,14 +84,14 @@ pub fn spill(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
             }
         }
     }
-    s.zone(Shape::Disc, x, z, 0., w.veil.r, 0., t / 0.28, 1. - sat((t - 0.28) / 0.2), 0.);
-    s.ring(x, z, t - 0.24, 1.8, w.veil.r + 0.4, 2.6, 0.24, c.serial as f32)
+    s.zone(Shape::Disc, Stamp([x, z], w.veil.r, 0.), 0., t / 0.28, 1. - sat((t - 0.28) / 0.2), 0.);
+    s.ring([x, z], Life(t - 0.24, 0.24), [1.8, w.veil.r + 0.4], 2.6, c.serial as f32)
 }
 pub fn backflow(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     let (x, z) = (c.p.0, c.p.1);
     let far = w.crown.r;
     let y = s.floor(x, z);
-    s.zone(Shape::Disc, x, z, 0., far, 0., t / 0.3, 1. - sat((t - 0.3) / 0.2), 1.);
+    s.zone(Shape::Disc, Stamp([x, z], far, 0.), 0., t / 0.3, 1. - sat((t - 0.3) / 0.2), 1.);
     if t < 0.36 {
         let r = far * (1. - glide(t / 0.32) * 0.85);
         s.curtain(Curtain {
@@ -109,7 +110,7 @@ pub fn backflow(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
         });
         s.wet(x, z, r - 0.6, r + 0.3, 0.9, 0.8)
     }
-    s.burst(x, y, z, t - 0.3, 3.1, c.serial as i32, true);
+    s.burst([x, y, z], t - 0.3, 3.1, c.serial as i32, true);
     s.halo(x, y + 1.4, z, 6., 0.7 * (-(t - 0.32).abs() * 12.).exp(), LUME)
 }
 fn standing(s: &mut Ink, w: &Tide, c: &Cast, t: f32, side: f32) {
@@ -143,7 +144,7 @@ fn standing(s: &mut Ink, w: &Tide, c: &Cast, t: f32, side: f32) {
         let along = (dice(i + (t * 9.).floor() as i32 * 13, 14) - 0.5) * q.length;
         let [px, py, pz] = spot(s, c, along, side * gap);
         let u = (t * 2.6 + dice(i, 15)) % 1. * 0.8;
-        s.gout(px, py + tall * 0.55, pz, 1.9, 2.2, i + c.serial as i32, u);
+        s.gout([px, py + tall * 0.55, pz], [1.9, 2.2], i + c.serial as i32, u);
         if i < 5 {
             s.wet(px, pz, 0., 1.5, 0.8, 0.9)
         }
@@ -154,7 +155,7 @@ pub fn walls(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     let q = &w.walls;
     let clap = w.beat(Move::Walls, 0);
     let half = q.length / 2.;
-    s.zone(Shape::Strip, c.p.0, c.p.1, c.yaw, q.half, half, t / clap, shown(c, t, clap), 0.);
+    s.zone(Shape::Strip, Stamp([c.p.0, c.p.1], q.half, c.yaw), half, t / clap, shown(c, t, clap), 0.);
     if c.cut {
         return;
     }
@@ -192,8 +193,8 @@ pub fn walls(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     for i in -3..=3i32 {
         let [x, y, z] = spot(s, c, i as f32 * 2.1, 0.);
         let k = c.serial as i32;
-        s.scatter(x, y + 1.6, z, a, 14, 13., 6., 0.42, k + i * 5);
-        s.gout(x, y, z, 3.4, 6.4, i + k, (a - i.abs() as f32 * 0.02) / 0.75);
+        s.scatter([x, y + 1.6, z], a, Spray(14, 6., 0.42, k + i * 5), 13.);
+        s.gout([x, y, z], [3.4, 6.4], i + k, (a - i.abs() as f32 * 0.02) / 0.75);
         s.mist(x, y + 1.6 + a, z, 4. + a * 3., i as f32 * 3., a / 1.7);
         if a < 0.3 {
             s.wet(x, z, 0., 1.6 + a * 14., 1., 1.)

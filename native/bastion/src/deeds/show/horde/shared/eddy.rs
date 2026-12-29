@@ -1,5 +1,6 @@
 //! Spiral arms, inward pulls and the final column of the eddy.
 use super::*;
+use crate::deeds::show::forms::{Life, Stamp};
 
 fn arms(s: &mut Ink, w: &Tide, c: &Cast, t: f32, deep: f32) {
     // Seven arms lie on the ground, are wound in and stand up as they near the middle.
@@ -85,7 +86,7 @@ pub(in crate::deeds::show) fn eddy(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     let pulls = &w.fighters.iter().map(|f| f.deed(Move::Eddy)).find(|d| d.key == Move::Eddy).unwrap().hits;
     let (first, last) = (pulls[0], pulls[pulls.len() - 1]);
     let (x, z, far) = (c.p.0, c.p.1, w.eddy.r);
-    s.zone(Shape::Disc, x, z, 0., far, 0., t / first, shown(c, t, last), 1.);
+    s.zone(Shape::Disc, Stamp([x, z], far, 0.), 0., t / first, shown(c, t, last), 1.);
     if c.cut {
         return;
     }
@@ -101,7 +102,7 @@ pub(in crate::deeds::show) fn eddy(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     if a <= 0. {
         return;
     }
-    s.burst(x, y, z, a, 4.6, c.serial as i32, true);
+    s.burst([x, y, z], a, 4.6, c.serial as i32, true);
     s.curtain(Curtain {
         rx: 0.9,
         rz: 0.9,
@@ -114,5 +115,5 @@ pub(in crate::deeds::show) fn eddy(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
         seed: c.serial as f32 + 40.,
         ..wall
     });
-    s.ring(x, z, a, 1.6, far * 0.75, 1.5, 0.26, c.serial as f32)
+    s.ring([x, z], Life(a, 0.26), [1.6, far * 0.75], 1.5, c.serial as f32)
 }

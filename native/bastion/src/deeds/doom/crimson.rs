@@ -58,7 +58,7 @@ pub fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
     if q.can(g, Stunt::Banquet) && q.d < 26. && weigh(&g.prey(r, q.h, q.mx, q.mz, waltz::R)) >= 8. {
         return Some(Stunt::Banquet);
     }
-    let before = || worth(&g.fanned(r, q.h, q.x, q.z, q.yaw, puppets::REACH, puppets::FAN));
+    let before = || worth(&g.fanned(r, q.h, [q.x, q.z, q.yaw], puppets::REACH, puppets::FAN));
     if q.can(g, Stunt::Puppets) && q.d < puppets::REACH && before() >= 5. {
         return Some(Stunt::Puppets);
     }
@@ -112,13 +112,13 @@ fn tear(g: &mut Sim, q: &mut Turn, k: usize) {
     if k < 2 {
         let side = if k == 0 { 1. } else { -1. };
         g.portend(Sign::Claw, q.h, [x, 0., z], yaw, rip::REACH, &[side, 1.3, 0.3]).bound = true;
-        for p in g.fanned(q.r, q.h, x, z, yaw, rip::REACH, rip::FAN) {
+        for p in g.fanned(q.r, q.h, [x, z, yaw], rip::REACH, rip::FAN) {
             g.bleed(q.r, q.h, &p, None, Blow::damage(rip::SHARE));
         }
         return;
     }
     g.portend(Sign::Cross, q.h, [x, 0., z], yaw, rip::LONG, &[]).bound = true;
-    let list = g.ahead(q.r, q.h, [x, z, yaw], 0., rip::LONG, rip::HALF);
+    let list = g.ahead(q.r, q.h, [x, z, yaw], [0., rip::LONG], rip::HALF);
     g.call_in(q, &list);
     for p in list {
         let (dx, dz, _) = p.from(x, z);
@@ -137,7 +137,7 @@ fn throw(g: &mut Sim, q: &mut Turn) {
     g.owe(q.h, lance::FLIGHT + lance::BLOOMS, Fate::Forest, &[x, z], true)
 }
 fn string(g: &mut Sim, q: &mut Turn) {
-    let mut list = g.fanned(q.r, q.h, q.x(), q.z(), q.a.yaw, puppets::REACH, puppets::FAN);
+    let mut list = g.fanned(q.r, q.h, [q.x(), q.z(), q.a.yaw], puppets::REACH, puppets::FAN);
     list.retain(|p| p.kind != Breed::Wall);
     list.truncate(puppets::MOST);
     q.m.picks = names(&list);

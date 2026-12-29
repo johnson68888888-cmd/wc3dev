@@ -37,7 +37,7 @@ pub(super) fn citadel(s: &mut Storm, o: &Mark, a: f32) {
             s.clod(p, 0.5 + 1.1 * u, i, 0.12 + 0.8 * u, if i % 3 > 0 { CLOD } else { BONE });
             if i % 2 > 0 {
                 s.from(x, z, i);
-                s.rubble(Relic::Rock, p, [0.16 + 0.34 * dice(i, 7); 3], i as f32, u * 7., u * 5. + i as f32, 0.)
+                s.rubble(Relic::Rock, p, [0.16 + 0.34 * dice(i, 7); 3], [i as f32, u * 7., u * 5. + i as f32], 0.)
             }
         }
     }

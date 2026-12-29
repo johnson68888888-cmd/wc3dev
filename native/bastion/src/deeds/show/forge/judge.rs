@@ -1,5 +1,6 @@
 //! The arbiter's law: feathers of gold and ivory with an edge. No stone, no current, no fire.
 use super::*;
+use crate::deeds::show::forms::Axis;
 const LEAF: f32 = 1.75;
 
 /// A thin line drawn with a ruler.
@@ -23,7 +24,7 @@ pub fn verdict(s: &mut Storm, n: &Mark, a: f32, stage: &Stage) {
         let u = (b / 0.24).powf(1.6);
         let to = [hx, s.floor(hx, hz) + 2., hz];
         let p = part(foot, to, u);
-        s.put(Relic::Feather, p, less(to, foot), b * 30., LEAF, LEAF, 1.8);
+        s.put(Relic::Feather, p, Axis(less(to, foot), b * 30., LEAF, LEAF), 1.8);
         let tail = part(foot, to, u - 0.4);
         return s.beam(tail, p, 0.3, GOLD, n.seed as f32, 0.3);
     }
@@ -33,7 +34,7 @@ pub fn verdict(s: &mut Storm, n: &Mark, a: f32, stage: &Stage) {
     // It draws back a hand's breadth before it goes.
     p[1] += 0.55 * way(a, falls - 0.22, falls) * (1. - drop);
     let heat = if drop < 1. { 0.6 + 1.2 * (a / falls).powi(2) } else { 1.6 * ((falls - a) * 2.).exp() + 0.45 };
-    s.put(Relic::Feather, p, [lean * 0.5, -1., -lean * 0.5], k, LEAF, LEAF, heat);
+    s.put(Relic::Feather, p, Axis([lean * 0.5, -1., -lean * 0.5], k, LEAF, LEAF), heat);
     // The line it will fall along.
     if out >= 1. && drop < 1. {
         s.beam(p, [foot[0], g, foot[2]], 0.045, mul(GOLD, 0.35), n.seed as f32, 0.9 - 0.5 * (a / falls))
@@ -100,7 +101,7 @@ pub fn parting(s: &mut Storm, n: &Mark, a: f32) {
         let g = [x, s.floor(x, z), z];
         let p = add(add(g, [0., 0.6, 0.]), mul(d, fly));
         let size = 0.95 * fade(c, 0.5).sqrt();
-        s.put(Relic::Feather, p, d, c * 20., size, size, 1.6);
+        s.put(Relic::Feather, p, Axis(d, c * 20., size, size), 1.6);
         if c < 0.2 {
             s.beam(g, p, 0.35, GOLD, (n.seed + i) as f32, c / 0.2)
         }

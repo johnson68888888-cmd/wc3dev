@@ -43,7 +43,7 @@ impl Sim {
             self.s.camps.push(g);
         }
     }
-    fn party(&mut self, r: &Rules, c: &Camp, i: usize, g: &mut Garrison) {
+    fn camp_members(&mut self, r: &Rules, c: &Camp) -> Vec<UnitKind> {
         let f = &r.frontier;
         let tier = &f.camps.tiers[c.tier];
         let brood = c.members.is_empty();
@@ -57,6 +57,13 @@ impl Sim {
                 });
             }
         }
+        crew
+    }
+    fn party(&mut self, r: &Rules, c: &Camp, i: usize, g: &mut Garrison) {
+        let f = &r.frontier;
+        let tier = &f.camps.tiers[c.tier];
+        let brood = c.members.is_empty();
+        let crew = self.camp_members(r, c);
         let mut taken = vec![];
         let yaw = c.turn as f32 * FRAC_PI_2;
         for (j, &k) in crew.iter().enumerate() {
@@ -108,14 +115,7 @@ impl Sim {
         let d = &r.units[u.k];
         let t = self.s.step;
         let gap = u.pos.dist2(g.home);
-        if u.windup > 0 {
-            u.windup -= 1;
-            if u.windup == 0 {
-                self.blow(r, u)
-            }
-            return None;
-        }
-        if t < u.cool {
+        if self.winding_up(r, u) {
             return None;
         }
         if t >= u.due {

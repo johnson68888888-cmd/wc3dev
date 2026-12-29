@@ -43,8 +43,7 @@ impl Sim {
     }
     fn choose_machine_move(&mut self, r: &Rules, m: &Machine, e: &mut Engine, i: usize, u: &Body) {
         let now = self.s.step;
-        let near = self.foes_near(r, u.seat, u.pos, m.cast.max(m.reach) + m.body);
-        let Some(foe) = Self::preferred_foe(&near, u.victim) else { return };
+        let Some(foe) = self.preferred_foe(r, u, m.cast.max(m.reach) + m.body) else { return };
         let gap = math::sqrt(foe.p.dist2(u.pos)) - m.body - foe.r;
         let great = self.lab.as_ref().map_or(e.wait <= 0. && gap < m.cast, |l| !l.blows() && l.slot().is_some());
         let act = if great {

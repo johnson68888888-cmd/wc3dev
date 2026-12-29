@@ -1,3 +1,4 @@
+//! Check replay transport and divergence at exact input boundaries.
 use super::*;
 use crate::{digest::full, tests::setup};
 #[test]

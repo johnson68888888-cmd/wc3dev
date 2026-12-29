@@ -29,8 +29,13 @@ pub struct Capsule {
     pub lift: f32,
 }
 impl Sim {
-    pub fn capsule(&self, r: &Rules, u: &Body, ground: f32, visible: bool) -> Capsule {
-        let base = ground + self.support(r, u);
+    pub(crate) fn live_capsules(&self, r: &Rules) -> impl Iterator<Item = Capsule> {
+        self.s.units.iter().filter(|u| u.alive()).map(|u| {
+            let ground = self.height(u.pos);
+            self.capsule(r, u, ground, ground + self.s.lift(r, u), self.s.player_visible(u))
+        })
+    }
+    pub(crate) fn capsule(&self, r: &Rules, u: &Body, ground: f32, base: f32, visible: bool) -> Capsule {
         Capsule {
             id: u.id,
             k: u.k,

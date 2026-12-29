@@ -125,7 +125,7 @@ impl Sim {
                 self.harm(r, s.by, q.i, s.dmg);
                 self.heave(r, q.i, yaw, 2.2);
                 let y = r.units[self.s.units[q.i].k].height * 0.5;
-                self.omen(r, Omen::Spark, q.p, y, yaw, 1.3, &[])
+                self.omen(r, Omen::Spark, (q.p, y), yaw, 1.3, &[])
             }
         }
     }
@@ -134,11 +134,11 @@ impl Sim {
         if s.kind == Flight::Sabot {
             // The wall behind them stops it.
             self.blast(r, s.by, at, 1., 0., force(0., 0.));
-            return self.omen(r, Omen::Pock, at, 0., yaw, 2.2, &[]);
+            return self.omen(r, Omen::Pock, (at, 0.), yaw, 2.2, &[]);
         }
         let stun = if s.kind == Flight::Siege { 1.4 } else { 0. };
         self.blast(r, s.by, at, s.splash, s.dmg, force(s.kind.push(), stun));
         let sign = if s.kind == Flight::Sting { Omen::Nova } else { Omen::Boom };
-        self.omen(r, sign, at, 0., yaw, s.splash, &[])
+        self.omen(r, sign, (at, 0.), yaw, s.splash, &[])
     }
 }

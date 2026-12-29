@@ -56,10 +56,10 @@ impl Kit {
             return;
         }
         let land = self.heights.clone();
-        let piece = sod::Piece { seed, heat, wet, ..Default::default() };
+        let piece = sod::Piece { rest: [x, z], yaw: away, seed, heat, wet };
         let thick = 0.12 + 0.2 * size[1];
         let floor = |x: f32, z: f32| land.floor(x, z);
-        sod::lift(&mut self.sods, &floor, [x, z], away, size, thick, tip, hop - 0.012, piece)
+        sod::lift(&mut self.sods, &floor, size, thick, [tip, hop - 0.012], piece)
     }
     /// `n` plates between `from` and `r` metres round `p` that open as the wave reaches them. The great ones lie near.
     pub fn heave(&mut self, p: P3, [from, r]: [f32; 2], n: i32, size: f32, w: Wave, seed: i32) {

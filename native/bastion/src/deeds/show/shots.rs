@@ -1,5 +1,6 @@
 //! What the court throws: lances, pearls, spears, lightning, the healing rope and the mines.
 use super::*;
+use crate::deeds::show::forms::{Life, Spray, Stamp};
 
 fn flying(s: &Ink, c: &Cast, lag: f32) -> [f32; 3] {
     let y = s.floor(c.p.0, c.p.1) + c.y;
@@ -163,7 +164,7 @@ pub fn bolt(s: &mut Ink, c: &Cast, t: f32) {
         let (from, to) = (up(s, w[0]), up(s, w[1]));
         leap(s, from, to, k, c.serial as i32 * 31 + i as i32 * 4 + 4);
         s.halo(to[0], to[1], to[2], 2., k * 0.5, ARC);
-        s.scatter(to[0], to[1], to[2], since, 9, 4., 3., 0.13, c.serial as i32 + i as i32)
+        s.scatter([to[0], to[1], to[2]], since, Spray(9, 3., 0.13, c.serial as i32 + i as i32), 4.)
     }
 }
 /// A rope of water that arrives leap by leap: it is drawn only as far as it has come.
@@ -228,9 +229,9 @@ pub fn mine(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     let seed = c.serial as i32;
     if c.end >= 0. {
         let a = t - c.end;
-        s.burst(cx, y + 0.3, cz, a, 2.5, seed, true);
+        s.burst([cx, y + 0.3, cz], a, 2.5, seed, true);
         s.halo(cx, y + 1.6, cz, 3.4, 0.9 * (-a * 11.).exp(), RED);
-        return s.ring(cx, cz, a - m.after, m.r * 0.2, m.r * 0.8, 0.8, 0.16, seed as f32);
+        return s.ring([cx, cz], Life(a - m.after, 0.16), [m.r * 0.2, m.r * 0.8], 0.8, seed as f32);
     }
     let fly = sat(t / m.fly);
     let [ox, oy, oz, _] = c.path[0];
@@ -262,6 +263,6 @@ pub fn mine(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
         s.thread(&arc, 0.022, STRAY, 0.35 + throb * 0.6, 0.3)
     }
     if fly >= 1. {
-        s.zone(Shape::Disc, cx, cz, 0., m.r, 0., 1. - left, 0.55, 1.)
+        s.zone(Shape::Disc, Stamp([cx, cz], m.r, 0.), 0., 1. - left, 0.55, 1.)
     }
 }

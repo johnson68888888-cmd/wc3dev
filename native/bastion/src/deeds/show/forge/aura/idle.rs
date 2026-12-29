@@ -1,6 +1,7 @@
 //! Idle glows, wing trails, exhaust and dust under the machines.
 use super::super::drake::ROSE;
 use super::*;
+use crate::deeds::show::forms::{Axis, Glow};
 const ICY: Hue = [0.5, 0.95, 1.9];
 
 /// Where the body was `age` seconds ago, seen from where it is: what has come off it stays behind in the air.
@@ -9,7 +10,6 @@ fn behind(b: &Wearer, age: f32) -> P3 {
     [b.st.row[13] * k, 0., b.st.row[14] * k]
 }
 /// Current from one plate to another. It swells and dies within its turn of `long` seconds; not every turn has one.
-#[allow(clippy::too_many_arguments)]
 fn creep(s: &mut Storm, b: &Wearer, k: i32, long: f32, often: f32, power: f32, ends: impl Fn(i32) -> (P3, P3)) {
     let c = s.time / long + dice(k + b.st.id as i32, 801);
     let (turn, u) = (c.floor() as i32 * 7 + k, c.fract());
@@ -19,11 +19,10 @@ fn creep(s: &mut Storm, b: &Wearer, k: i32, long: f32, often: f32, power: f32, e
     let (from, to) = ends(turn);
     let on = (std::f32::consts::PI * u).sin();
     let ink = if turn % 3 == 0 { PALE } else { VOLT };
-    s.arc(from, to, turn, power, on * 0.85, ink, (u * 5.).min(1.))
+    s.arc(from, to, turn, power, Glow(ink, on * 0.85), (u * 5.).min(1.))
 }
 /// Motes that leave `from` and drift down or up `rise` metres a second.
-#[allow(clippy::too_many_arguments)]
-fn motes(s: &mut Storm, b: &Wearer, from: &[P3], n: i32, life: f32, rise: f32, size: f32, inks: [Hue; 2]) {
+fn motes(s: &mut Storm, b: &Wearer, from: &[P3], n: i32, [life, rise]: [f32; 2], size: f32, inks: [Hue; 2]) {
     if from.is_empty() {
         return;
     }
@@ -56,8 +55,8 @@ fn earthed(s: &mut Storm, b: &Wearer, r: f32, many: i32, power: f32) {
         let g = [x, s.floor(x, z) + 0.08, z];
         if u < 0.34 {
             let from = add(foot, [0., 0.5 * power, 0.]);
-            s.arc(from, g, own, 0.22 * power, (u * 9.27).sin(), VOLT, (u * 9.).min(1.));
-            s.scorch(x, z, 0.7 * power, 0.75, 0., 0.25, 0.)
+            s.arc(from, g, own, 0.22 * power, Glow(VOLT, (u * 9.27).sin()), (u * 9.).min(1.));
+            s.scorch([x, z], 0.7 * power, [0.75, 0., 0.], 0.25)
         }
     }
 }
@@ -82,12 +81,12 @@ fn afloat(s: &mut Storm, b: &Wearer) {
             let side = unit(cross(cross(tilt, [turn.cos(), 0., turn.sin()]), tilt));
             s.pose(Relic::Block, [x, y, z], tilt, side, big * 1.5, 0.)
         } else {
-            s.rubble(Relic::Rock, [x, y, z], [big; 3], s.time * 0.5 + f, s.time * 0.3 + f, f, 0.)
+            s.rubble(Relic::Rock, [x, y, z], [big; 3], [s.time * 0.5 + f, s.time * 0.3 + f, f], 0.)
         }
         if big > 0.3 && k % 2 == 0 {
             let g = [x, s.floor(x, z) + 0.05, z];
             let flick = (s.time * 1.7 + f * 1.9).sin().max(0.).powi(6);
-            s.arc([x, y, z], g, own, 0.18, flick, VOLT, 1.)
+            s.arc([x, y, z], g, own, 0.18, Glow(VOLT, flick), 1.)
         }
     }
 }
@@ -107,7 +106,7 @@ fn garden(s: &mut Storm, b: &Wearer) {
         let heat = 0.5 + 0.3 * (s.time * 1.4 + k as f32).sin();
         let g = s.floor(x, z);
         s.from(x, z, own);
-        s.put(Relic::Crystal, [x, g + long * 0.3, z], dir, own as f32, long, long, heat);
+        s.put(Relic::Crystal, [x, g + long * 0.3, z], Axis(dir, own as f32, long, long), heat);
         if u > 0.8 {
             let v = (u - 0.8) * 5.;
             for i in 0..3 {
@@ -141,20 +140,20 @@ pub fn draw(s: &mut Storm, b: &Wearer) {
     match b.m.role {
         Role::Emperor | Role::Ascended => emperor(s, b, rest),
         Role::Titan if rest => {
-            motes(s, b, &[b.on("stack0"), b.on("stack1"), b.on("heart")], 14, 2.2, 1.1, 0.28, [MOLTEN, CINDER]);
+            motes(s, b, &[b.on("stack0"), b.on("stack1"), b.on("heart")], 14, [2.2, 1.1], 0.28, [MOLTEN, CINDER]);
             for name in FEET.iter().filter(|f| b.has(f)) {
                 let p = b.on(name);
-                s.scorch(p[0], p[2], 0.95, 0., 0.42, 0.06, 0.35)
+                s.scorch([p[0], p[2]], 0.95, [0., 0.35, 0.42], 0.06)
             }
         }
         Role::Drake => {
-            motes(s, b, &[b.on("heart"), b.on("maw")], 16, 2.6, 0.5, 0.34, [VIOLET, ROSE]);
+            motes(s, b, &[b.on("heart"), b.on("maw")], 16, [2.6, 0.5], 0.34, [VIOLET, ROSE]);
             garden(s, b);
             if rest {
                 breathe(s, b, b.on("maw"), 3.4, 0.55, [0.3, 0.12, 0.55])
             }
         }
-        Role::Arbiter => motes(s, b, &[b.on("hub")], 12, 2.4, -0.7, 0.24, [GOLD, STARLIGHT]),
+        Role::Arbiter => motes(s, b, &[b.on("hub")], 12, [2.4, -0.7], 0.24, [GOLD, STARLIGHT]),
         Role::Guard | Role::Wolf | Role::Scorpion | Role::Healer => cores(s, b),
         // It hangs on its jets: the air under it presses dust outwards.
         Role::Falcon if rest && !b.st.walks => {
@@ -198,7 +197,7 @@ fn emperor(s: &mut Storm, b: &Wearer, rest: bool) {
         pair[0] = *tip;
         pair[1] = part(*tip, heart, 0.35);
     }
-    motes(s, b, &from[..count * 2], if second { 34 } else { 22 }, 3.6, -0.85, 0.4, [BLUE, ICY]);
+    motes(s, b, &from[..count * 2], if second { 34 } else { 22 }, [3.6, -0.85], 0.4, [BLUE, ICY]);
     if high {
         return;
     }
@@ -219,7 +218,7 @@ fn cores(s: &mut Storm, b: &Wearer) {
         s.glow(p, 0.8, BLUE, 0.3 + 0.35 * on)
     }
     if b.m.role == Role::Healer {
-        motes(s, b, &[b.on("core0")], 8, 2., -0.5, 0.2, [[0.2, 1.1, 1.3], STARLIGHT])
+        motes(s, b, &[b.on("core0")], 8, [2., -0.5], 0.2, [[0.2, 1.1, 1.3], STARLIGHT])
     } else if b.m.role == Role::Wolf {
         earthed(s, b, 0.9, 2, 0.5)
     }

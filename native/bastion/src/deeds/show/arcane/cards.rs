@@ -3,6 +3,7 @@
 use super::debris::*;
 use super::kit::*;
 use super::*;
+use crate::deeds::show::forms::{Axis, Glow, Life, Spray};
 use std::f32::consts::PI;
 
 const TALL: f32 = 3.3;
@@ -27,7 +28,7 @@ pub fn dealt(s: &mut Storm, n: &Mark, a: f32) {
     }
     s.glint(p, 3.4, tint, 1.2 * flash(a - flip + 0.06, 0.25));
     if gone > 0. {
-        starburst(s, p, 16, 5., 0.45, tint, a - flip - 0.24, n.seed, 0.6, 3.)
+        starburst(s, p, Spray(16, 5., 0.45, n.seed), tint, Life(a - flip - 0.24, 0.6), 3.)
     }
 }
 /// A sword as long as a house swings once across the whole front.
@@ -46,7 +47,7 @@ pub fn blade(s: &mut Storm, n: &Mark, a: f32) {
         let to = [turn.sin(), 0.1, turn.cos()];
         let mid = long * 0.5 * (0.6 + 0.4 * eased(a, 0., 0.07)) + 0.4;
         let p = add(add(n.p, [0., 1.5, 0.]), mul(to, mid));
-        s.put(Relic::Sword, p, mul(to, -1.), 0., long * (0.4 + 0.6 * left), long * left, 2.6)
+        s.put(Relic::Sword, p, Axis(mul(to, -1.), 0., long * (0.4 + 0.6 * left), long * left), 2.6)
     }
     for k in 0..3 {
         let f = k as f32;
@@ -71,7 +72,7 @@ pub fn blade(s: &mut Storm, n: &Mark, a: f32) {
         let f = k as f32;
         let p = on(s, (f / 11. - 0.5) * 2.3);
         if k % 3 == 0 {
-            rubble(s, p, n.seed + k, 3, 5., 0.3, a - 0.03 - 0.012 * f, 0.)
+            rubble(s, p, Spray(3, 5., 0.3, n.seed + k), a - 0.03 - 0.012 * f, 0.)
         }
         s.puff([p[0], n.p[1] + 0.4 + a, p[2]], 1.7, n.seed + k, a / 0.9 - f * 0.012, [0.46, 0.44, 0.5])
     }
@@ -93,7 +94,7 @@ pub fn flame(s: &mut Storm, n: &Mark, a: f32) {
         let wide = (d2 - 0.5) * 2. * deal::HALF * (0.35 + 0.65 * f / n.size);
         let p = n.ahead(s, f, wide, 0.);
         let h = (2.2 + 2.6 * d1) * (PI * u.powf(0.45)).sin();
-        s.flame(p, h, 1.25 + 0.5 * d2, (n.seed + k) as f32, 1., None)
+        s.flame(p, [h, 1.25 + 0.5 * d2], (n.seed + k) as f32, 1., None)
     }
     if a < 0.36 {
         // Its wings: two sheets of flame that beat once as it goes.
@@ -116,7 +117,7 @@ pub fn flame(s: &mut Storm, n: &Mark, a: f32) {
         s.glow(p, 3.4, FIRE, 0.9)
     }
     let p = n.ahead(s, head * 0.6, 0., 0.);
-    s.scorch(p[0], p[2], 2.2, 0., 0.1, 0.35, 1.)
+    s.scorch([p[0], p[2]], 2.2, [0., 1., 0.1], 0.35)
 }
 pub fn bolt(s: &mut Storm, n: &Mark, a: f32) {
     if a > 0.7 {
@@ -130,14 +131,14 @@ pub fn bolt(s: &mut Storm, n: &Mark, a: f32) {
         }
         let (from, p) = (n.at(k * 3 - 3), n.at(k * 3));
         let seed = n.seed + k as i32;
-        s.arc(from, p, n.seed + k as i32 * 9, if k == 1 { 2. } else { 1.3 }, 1. - since / 0.4, VIOLET_BOLT, 1.);
+        s.arc(from, p, n.seed + k as i32 * 9, if k == 1 { 2. } else { 1.3 }, Glow(VIOLET_BOLT, 1. - since / 0.4), 1.);
         s.glint(p, 5. * (1. - since), WHITE, 1.6 * flash(since, 0.35));
-        starburst(s, p, 14, 9., 0.5, THUNDER, since, seed, 0.5, 9.);
+        starburst(s, p, Spray(14, 9., 0.5, seed), THUNDER, Life(since, 0.5), 9.);
         if k == 1 {
             if since < 0.2 {
-                s.arc(add(p, [1.5, 15., -1.]), p, n.seed, 2.6, 1. - since / 0.2, VIOLET_BOLT, 1.)
+                s.arc(add(p, [1.5, 15., -1.]), p, n.seed, 2.6, Glow(VIOLET_BOLT, 1. - since / 0.2), 1.)
             }
-            rends(s, p, n.seed, 5, 3., THUNDER, since, 0.6);
+            rends(s, p, n.seed, 5, 3., THUNDER, Life(since, 0.6));
             dust_wave(s, p, 3., 6, since, n.seed, 0.6)
         }
     }

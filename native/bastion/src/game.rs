@@ -17,6 +17,7 @@ pub struct Sim {
     pub forest: Vec<P>,
     pub data: std::path::PathBuf,
     pub mask_prev: Vec<u8>,
+    pub(crate) spent: crate::deeds::horde::Spent,
     pub(crate) slow_start: Vec<(usize, u32)>,
     pub board: Option<std::sync::Arc<crate::world::Board>>,
     pub lab: Option<crate::lab::Lab>,
@@ -183,6 +184,16 @@ impl Sim {
         self.colony_step(r);
         self.timings.mark(crate::timing::AI);
         self.inspect_phase("controllers");
+        self.city_step(r);
+        self.battle_step(r);
+        self.aftermath(r);
+        self.tally(r);
+        self.checkpoint();
+        if fight.is_some() {
+            self.lab = fight
+        }
+    }
+    fn city_step(&mut self, r: &Rules) {
         self.each_commander(r, Self::research_step);
         self.inspect_phase("research");
         self.each_commander(r, Self::production);
@@ -201,6 +212,8 @@ impl Sim {
             }
         }
         self.finish_phase(2);
+    }
+    fn battle_step(&mut self, r: &Rules) {
         self.near.rebuild(&self.s.units);
         self.finish_phase(3);
         self.impacts(r);
@@ -225,6 +238,8 @@ impl Sim {
         self.finish_phase(11);
         self.march(r);
         self.finish_phase(12);
+    }
+    fn aftermath(&mut self, r: &Rules) {
         self.each_commander(r, Self::hero_after_step);
         self.finish_phase(13);
         self.losses(r);
@@ -237,10 +252,5 @@ impl Sim {
         self.finish_phase(16);
         self.vision(r);
         self.finish_phase(17);
-        self.tally(r);
-        self.checkpoint();
-        if fight.is_some() {
-            self.lab = fight
-        }
     }
 }

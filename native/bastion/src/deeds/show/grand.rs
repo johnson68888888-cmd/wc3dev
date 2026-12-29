@@ -151,8 +151,7 @@ impl Storm {
     }
     /// The lion at `p` looking along `yaw`, `t` 0..1 of its move; `gone` of it is starlight. What lies behind the
     /// plane `face` has not come out of its card yet.
-    #[allow(clippy::too_many_arguments)]
-    pub fn lion(&mut self, act: Roars, t: f32, p: P3, yaw: f32, tall: f32, gone: f32, face: [f32; 4]) {
+    pub fn lion(&mut self, act: Roars, t: f32, p: P3, yaw: f32, [tall, gone]: [f32; 2], face: [f32; 4]) {
         let [a, b] = LION_FRAMES;
         let u = t.clamp(0., 1.);
         let pose = if let Roars::Pounce = act { u * (a - 1.) } else { a + u * (b - 1.) };

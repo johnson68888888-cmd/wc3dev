@@ -1,6 +1,9 @@
+//! Compile resolved tables into game rules and the client catalog.
 use super::*;
 use serde_json::json;
-const REQUIRED: &str = "climateMap stores war climate studies wild tide sky arcane doom legion champion levels flight soldier burn distance income build zombie sleep storage ministry armor_k soft matrix frontier siege colony deputy dispatch legacy unsealed";
+const REQUIRED: &str = "climateMap stores war climate studies wild tide sky arcane doom legion champion \
+        levels flight soldier burn distance income build zombie sleep storage ministry armor_k soft \
+        matrix frontier siege colony deputy dispatch legacy unsealed";
 use crate::kinds::fixed::LANDS;
 
 pub(super) fn parse<T: serde::de::DeserializeOwned>(v: &Value, row: &Row) -> Result<T, String> {
@@ -11,29 +14,32 @@ fn identity(row: &mut Value) {
     row["key"] = row["art"].take()
 }
 impl Tables {
+    fn unit_spec(&self, row: &Row) -> Result<Value, String> {
+        let mut v = row.data.clone();
+        let delta = v.as_object_mut().unwrap().remove("siege").unwrap();
+        let changes = delta.as_object().ok_or_else(|| format!("{} 演练覆盖必须是对象", row.file))?;
+        if !changes.is_empty() {
+            let mut drill = v.clone();
+            extend(&mut drill, &delta);
+            let mut full = drill.clone();
+            full["siege"] = json!({});
+            validate::spec(&Row { file: row.file.clone(), data: full }, true, &self.assets)?;
+            v["simultaneous"] = drill;
+        }
+        let _: Spec = parse(&v, row)?;
+        Ok(v)
+    }
     fn actors(&self, root: &mut Value, keys: &Keys) -> Result<(), String> {
         let mut troops = Vec::new();
         let mut add = Vec::new();
         for id in &keys.units {
             let row = self.get("units", id)?;
             validate::spec(row, true, &self.assets)?;
-            let mut v = row.data.clone();
-            if let Some(k) = v.get("trainAt") {
+            if let Some(k) = row.data.get("trainAt") {
                 let site: Building = parse(k, row)?;
                 add.push((site, id))
             }
-            let delta = v.as_object_mut().unwrap().remove("siege").unwrap();
-            let changes = delta.as_object().ok_or_else(|| format!("{} 演练覆盖必须是对象", row.file))?;
-            if !changes.is_empty() {
-                let mut drill = v.clone();
-                extend(&mut drill, &delta);
-                let mut full = drill.clone();
-                full["siege"] = json!({});
-                validate::spec(&Row { file: row.file.clone(), data: full }, true, &self.assets)?;
-                v["simultaneous"] = drill;
-            }
-            let _: Spec = parse(&v, row)?;
-            troops.push(v)
+            troops.push(self.unit_spec(row)?)
         }
         let mut sites = Vec::new();
         let mut designs = Vec::new();
@@ -167,12 +173,20 @@ impl Tables {
         root["war"].as_object_mut().unwrap().remove("lineup");
         root["sources"] = json!(r.keys.sources);
     }
-    fn compile(&self, keys: &Arc<Keys>) -> Result<(Rules, Value), String> {
-        let mut root = json!({});
-        for k in REQUIRED.split_whitespace() {
-            let row = self.get("rules", &format!("core:{k}"))?;
-            root[k] = row.data["value"].clone()
+    fn map_rows(&self) -> Result<Value, String> {
+        let mut maps = vec![];
+        for k in LANDS {
+            let row = self.get("maps", k)?;
+            let map: crate::world::defs::Entry = parse(&row.data, row)?;
+            if !map.has_towns() {
+                return Err(format!("{} 出生点数量、坐标或间距无效", row.file));
+            }
+            maps.push(row.data.clone())
         }
+        maps.extend(self.land.iter().map(|l| l.row.clone()));
+        Ok(Value::Array(maps))
+    }
+    fn modes(&self, root: &mut Value) -> Result<(), String> {
         self.get("modes", "core:defense")?;
         for (key, row) in self.listed("modes") {
             let mut mode: crate::seats::Mode = parse(&row.data, row)?;
@@ -181,6 +195,15 @@ impl Tables {
                 root["mode"] = json!(mode);
             }
         }
+        Ok(())
+    }
+    fn compile(&self, keys: &Arc<Keys>) -> Result<(Rules, Value), String> {
+        let mut root = json!({});
+        for k in REQUIRED.split_whitespace() {
+            let row = self.get("rules", &format!("core:{k}"))?;
+            root[k] = row.data["value"].clone()
+        }
+        self.modes(&mut root)?;
         let profile = keys.profile.as_ref().expect("bound preset");
         root["preset"] = json!(profile);
         root["first"] = json!(profile.day_cycle.map_or(profile.first_wave, |c| c.day));
@@ -195,17 +218,7 @@ impl Tables {
             .and_then(Value::as_object_mut)
             .ok_or_else(|| format!("{} 缺少五灾配置", war.file))?
             .insert("lineup".into(), self.formation()?);
-        let mut maps = vec![];
-        for k in LANDS {
-            let row = self.get("maps", k)?;
-            let map: crate::world::defs::Entry = parse(&row.data, row)?;
-            if !map.has_towns() {
-                return Err(format!("{} 出生点数量、坐标或间距无效", row.file));
-            }
-            maps.push(row.data.clone())
-        }
-        maps.extend(self.land.iter().map(|l| l.row.clone()));
-        root["maps"] = Value::Array(maps);
+        root["maps"] = self.map_rows()?;
         let mut r: Rules = serde_path_to_error::deserialize(&root).map_err(|e| {
             let path = e.path().to_string();
             let field = path.split(['.', '[']).next().unwrap_or("");

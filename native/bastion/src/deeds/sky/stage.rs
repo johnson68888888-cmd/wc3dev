@@ -41,8 +41,12 @@ impl Stage {
     }
 }
 impl State {
+    fn engine_for(&self, id: u32) -> Option<&Engine> {
+        let engines = &self.war_of_forge.engines;
+        place(engines, id, |e| e.id).map(|i| &engines[i])
+    }
     pub fn engine_pose(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
-        let e = self.war_of_forge.engines.iter().find(|e| e.id == u.id)?;
+        let e = self.engine_for(u.id)?;
         let c = r.sky.machine(u.k)?.clip(e.act?);
         let at = |t: f32| c.base + (c.frames - 1.) * (t / c.seconds).clamp(0., 1.);
         Some((at(e.t), at(e.t) - at(e.was.min(e.t))))
@@ -63,15 +67,15 @@ impl State {
             let id = match n.kind {
                 Omen::Seal => n.path[1],
                 Omen::Verdict => n.path[8],
-                _ => 0.,
+                _ => continue,
             } as u32;
-            if let Some(u) = self.units.iter().find(|u| u.id == id && u.alive()) {
+            if let Some(u) = self.live_body(id) {
                 out.bodies.insert(id, [u.pos.0, r.units[u.k].height * 0.5, u.pos.1]);
             }
         }
         out.stances.clear();
         for u in self.units.iter().filter(|u| r.sky.machine(u.k).is_some() && lit(u.pos)) {
-            let e = w.engines.iter().find(|e| e.id == u.id);
+            let e = self.engine_for(u.id);
             out.stances.push(Stance {
                 id: u.id,
                 k: u.k,

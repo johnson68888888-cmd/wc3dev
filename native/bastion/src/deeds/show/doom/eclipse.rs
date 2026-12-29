@@ -4,6 +4,7 @@
 use super::super::super::doom::eclipse::{BREAKS, SLASH, leap, quills, rift};
 use super::night::*;
 use super::*;
+use crate::deeds::show::forms::Axis;
 
 /// Half the angle of the slash.
 const FAN: f32 = 0.83;
@@ -137,7 +138,7 @@ fn quill(s: &mut Storm, o: &Mark, v: i32, i: i32, a: f32) {
     // Its point goes in and it stays in the slant it came with.
     let p = add(wing, mul(to, far * u * (1. - back) - long * 0.25));
     let heat = 0.5 + if flies { 2. } else { 1.5 * (-hit * 4.).exp() };
-    s.glass(Stone::Shard, p, to, i as f32, long * if flies { 1.3 } else { 1. }, long * 0.55, heat);
+    s.glass(Stone::Shard, p, Axis(to, i as f32, long * if flies { 1.3 } else { 1. }, long * 0.55), heat);
     if hit > 0. && hit < 0.9 {
         s.stirred(x, z, hit, 1.3, 2, o.seed + v * 50 + i * 5)
     }

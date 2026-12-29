@@ -1,6 +1,7 @@
 //! The halls at work: a city that hangs in the air, stars over the observatory, six elements running to one bowl, light
 //! in the crystals, leaves out of the open book, travellers' motes drawn into the arch.
 use super::{kit::streamer, *};
+use crate::deeds::show::forms::Glow;
 use std::f32::consts::PI;
 
 /// One of the court's houses in view.
@@ -47,7 +48,7 @@ fn city(s: &mut Storm, h: &House) {
     for k in 0..4 {
         let (z, x) = (k as f32 * 1.571 + 0.5).sin_cos();
         let foot = h.at(x * 4.2, -2.6, z * 4.2);
-        s.arc(foot, h.at(0., 2., 0.6), 740 + k, 0.35 + 0.5 * h.work, 0.55 + 0.4 * h.work, VIOLET_BOLT, 1.);
+        s.arc(foot, h.at(0., 2., 0.6), 740 + k, 0.35 + 0.5 * h.work, Glow(VIOLET_BOLT, 0.55 + 0.4 * h.work), 1.);
         s.glint(foot, 1.1, ARCANE, 0.9)
     }
     for k in 0..16 {
@@ -57,7 +58,7 @@ fn city(s: &mut Storm, h: &House) {
         let up = 1.5 + 7. * dice(k, 705) + 0.4 * (t + k as f32).sin();
         let p = h.at(turn.cos() * r, up, turn.sin() * r);
         s.from(k as f32, 0., k + 7);
-        s.rubble(Relic::Rock, p, [size, size * 0.8, size], turn, t * 0.3 + k as f32, 0., 0.)
+        s.rubble(Relic::Rock, p, [size, size * 0.8, size], [turn, t * 0.3 + k as f32, 0.], 0.)
     }
     for k in 0..26 {
         let u = (t * 0.14 + dice(k, 706)).fract();
@@ -117,7 +118,7 @@ fn mine(s: &mut Storm, h: &House) {
         }
         if k < 4 && (t * 0.7 + k as f32 * 0.29).fract() < 0.16 {
             let [nx, ny, nz] = VEINS[k + 1];
-            s.arc(p, h.at(nx, ny * 0.82, nz), k as i32, 0.6, 0.9, VIOLET_BOLT, 1.)
+            s.arc(p, h.at(nx, ny * 0.82, nz), k as i32, 0.6, Glow(VIOLET_BOLT, 0.9), 1.)
         }
     }
 }

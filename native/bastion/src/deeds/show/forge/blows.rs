@@ -1,5 +1,6 @@
 //! Fists that break the ground, claws, the late boom, and current at work.
 use super::*;
+use crate::deeds::show::forms::{Glow, Spray, Stamp};
 
 pub fn muzzle(s: &mut Storm, n: &Mark, a: f32) {
     let k = n.size;
@@ -8,11 +9,11 @@ pub fn muzzle(s: &mut Storm, n: &Mark, a: f32) {
     let d = [sx * lift.cos(), lift.sin(), cz * lift.cos()];
     if a < 0.13 {
         let u = a / 0.13;
-        s.jet(n.p, d, k * (1.9 + u * 1.6), k * 1.25, CINDER, n.seed, u * u);
+        s.jet(n.p, d, [k * (1.9 + u * 1.6), k * 1.25], CINDER, n.seed, u * u);
         // Side blasts out of the brake.
         for side in [-1., 1.] {
             let w = [d[0] * 0.35 - side * d[2], d[1] + 0.15, d[2] * 0.35 + side * d[0]];
-            s.jet(n.p, w, k * 1.2, k * 0.7, CINDER, n.seed + 3, u)
+            s.jet(n.p, w, [k * 1.2, k * 0.7], CINDER, n.seed + 3, u)
         }
         s.glow(n.p, k * 2.6, AMBER, 1.1 * (1. - u))
     }
@@ -37,7 +38,7 @@ pub fn round(s: &mut Storm, q: &crate::deeds::sky::Shot, lag: f32) {
     let p = less(q.p, mul(q.v, dot(speed, speed).sqrt() / q.life * lag));
     let p = [p[0], p[1] + s.floor(p[0], p[2]), p[2]];
     s.glow(p, 1.7, BLUE, 1.5);
-    s.jet(p, mul(q.v, -1.), 3.2, 0.9, BLUE, q.seed, 0.1);
+    s.jet(p, mul(q.v, -1.), [3.2, 0.9], BLUE, q.seed, 0.1);
     s.crawl(p, 0.35, q.seed, 5, 0.9, PALE)
 }
 pub fn forked(s: &mut Storm, n: &Mark, a: f32) {
@@ -47,12 +48,12 @@ pub fn forked(s: &mut Storm, n: &Mark, a: f32) {
     let reach = (a / 0.045).min(1.);
     let life = if main { 0.42 } else { 0.26 };
     let on = fade(a, life) * if a > 0.13 && a < 0.17 { 0.25 } else { 1. };
-    s.arc(from, to, n.seed, if main { 1.5 } else { 0.65 }, on, if main { PALE } else { VOLT }, reach);
+    s.arc(from, to, n.seed, if main { 1.5 } else { 0.65 }, Glow(if main { PALE } else { VOLT }, on), reach);
     if !main {
         return;
     }
     if a < 0.1 {
-        s.scorch(to[0], to[2], 3., 1., 0.12, 1., 1.)
+        s.scorch([to[0], to[2]], 3., [1., 1., 0.12], 1.)
     }
     s.glow(add(to, [0., 0.4, 0.]), 6., BLUE, 1.7 * fade(a, 0.2));
     s.glow(from, 3.6, BLUE, 1.6 * fade(a, 0.3));
@@ -73,7 +74,7 @@ fn crawlers(s: &mut Storm, at: P3, a: f32, seed: i32, r: f32) {
         let far = r * (0.6 + 0.5 * dice(seed + i, 12)) * (a * 9.).min(1.);
         let (x, z) = (at[0] + turn.cos() * far, at[2] + turn.sin() * far);
         let to = [x, s.floor(x, z) + 0.12, z];
-        s.arc(add(at, [0., 0.12, 0.]), to, seed + i * 7, 0.45, fade(a, 0.5), VOLT, 1.)
+        s.arc(add(at, [0., 0.12, 0.]), to, seed + i * 7, 0.45, Glow(VOLT, fade(a, 0.5)), 1.)
     }
 }
 /// The bolt leaps from body to body. Each link stays lit while the next is struck.
@@ -85,18 +86,18 @@ pub fn chain(s: &mut Storm, n: &Mark, a: f32) {
         }
         let to = n.at(k * 3 + 3);
         let j = n.seed + k as i32 * 3;
-        s.arc(n.at(k * 3), to, j, 1. - k as f32 * 0.105, fade(b, 0.4), VOLT, (b / 0.05).min(1.));
+        s.arc(n.at(k * 3), to, j, 1. - k as f32 * 0.105, Glow(VOLT, fade(b, 0.4)), (b / 0.05).min(1.));
         s.crawl(to, 0.75, j, 6, fade(b, 0.4), VOLT);
         s.glow(to, 2.6, BLUE, 1.3 * fade(b, 0.18));
         if b < 0.05 {
-            s.scorch(to[0], to[2], 1.1, 0.8, 0., 1., 1.)
+            s.scorch([to[0], to[2]], 1.1, [0.8, 1., 0.], 1.)
         }
     }
 }
 pub fn nova(s: &mut Storm, n: &Mark, a: f32) {
     let r = n.size;
     if a < 0.06 {
-        s.scorch(n.p[0], n.p[2], r * 0.8, 1., 0.5, 1., 1.)
+        s.scorch([n.p[0], n.p[2]], r * 0.8, [1., 1., 0.5], 1.)
     }
     s.glow(add(n.p, [0., 0.6, 0.]), r * 3., BLUE, 1.8 * fade(a, 0.2));
     s.ring(n.p, r * (0.3 + 1.1 * out3(a * 9.)), BLUE, n.seed, a / 0.36);
@@ -105,7 +106,7 @@ pub fn nova(s: &mut Storm, n: &Mark, a: f32) {
         for i in 0..5 {
             let turn = i as f32 * 1.26 + n.seed as f32;
             let d = [turn.cos() * 0.5, 0.9, turn.sin() * 0.5];
-            s.jet(n.p, d, r * (0.6 + 0.6 * dice(n.seed + i, 6)), r * 0.85, BLUE, n.seed + i, a / 0.35)
+            s.jet(n.p, d, [r * (0.6 + 0.6 * dice(n.seed + i, 6)), r * 0.85], BLUE, n.seed + i, a / 0.35)
         }
     }
     Debris { rocks: 8, size: 0.45, speed: 6., heat: 0.7 }.scatter(s, [n.p[0], n.p[2]], a, n.seed, (16, 8.))
@@ -117,7 +118,7 @@ pub fn fist(s: &mut Storm, n: &Mark, a: f32) {
         for i in 0..5 {
             let turn = n.yaw + (i - 2) as f32 * 0.42;
             let long = 2.6 - (i - 2i32).abs() as f32 * 0.5;
-            s.jet(n.p, [turn.sin(), 0.12 * (i % 2) as f32, turn.cos()], long, 1., BLUE, n.seed + i, a / 0.2)
+            s.jet(n.p, [turn.sin(), 0.12 * (i % 2) as f32, turn.cos()], [long, 1.], BLUE, n.seed + i, a / 0.2)
         }
     }
     for i in 0..8 {
@@ -153,10 +154,10 @@ pub fn quake(s: &mut Storm, n: &Mark, a: f32) {
         }
         let turn = i as f32 * 0.698 + dice(n.seed, 6);
         let to = n.round(s, turn, n.size * (0.7 + 0.4 * dice(n.seed + i, 5)) * (a * 6.).min(1.), 0.15);
-        s.arc(add(n.p, [0., 0.2, 0.]), to, n.seed + i * 9, 0.6, fade(a, 0.7), VOLT, 1.)
+        s.arc(add(n.p, [0., 0.2, 0.]), to, n.seed + i * 9, 0.6, Glow(VOLT, fade(a, 0.7)), 1.)
     }
     let many = if great { 26 } else { 13 };
-    s.throw_rock(n.p[0], n.p[2], a, many, 0.45 * heavy, 5. + n.size * 0.6, n.seed, 0.5)
+    s.throw_rock([n.p[0], n.p[2]], a, Spray(many, 5. + n.size * 0.6, 0.45 * heavy, n.seed), 0.5)
 }
 fn wave(s: &mut Storm, n: &Mark, b: f32, k: i32, r: f32, heavy: f32) {
     let many = (r * 2.6 + 4.).round() as i32;
@@ -166,7 +167,7 @@ fn wave(s: &mut Storm, n: &Mark, b: f32, k: i32, r: f32, heavy: f32) {
         let far = r * (0.88 + 0.24 * dice(j, 2));
         let p = n.round(s, turn, far, 0.);
         let big = heavy * (0.75 + 0.7 * dice(j, 4));
-        s.plate(p[0], p[2], turn, b - dice(j, 3) * 0.05, big, j, if k > 0 { 0.25 } else { 0.7 });
+        s.plate(Stamp([p[0], p[2]], big, turn), b - dice(j, 3) * 0.05, j, if k > 0 { 0.25 } else { 0.7 });
         if i % 2 == 0 {
             let q = n.round(s, turn, far + 2.4 * out3(b * 3.), 0.6 + b * 1.1);
             s.puff(q, 1.5 * heavy + b * 2.2, j, 0.1 + b * 0.8, if i % 4 == 0 { GREY } else { DUST })
@@ -184,7 +185,7 @@ pub fn rend(s: &mut Storm, n: &Mark, a: f32) {
         let (lo, hi) = (-1.1 * k * side, 1.1 * k * side);
         let at = |u: f32, up: f32| add(n.p, [-cs * u + sn * f * 0.4 * k, up + f * 0.36 * k, sn * u + cs * f * 0.4 * k]);
         let to = at(lo + (hi - lo) * grown, 0.7 * k - 1.3 * k * grown);
-        s.arc(at(lo, 0.7 * k), to, n.seed + i * 13, 1.05, fade(a, 0.32), PALE, 1.)
+        s.arc(at(lo, 0.7 * k), to, n.seed + i * 13, 1.05, Glow(PALE, fade(a, 0.32)), 1.)
     }
     s.glow(n.p, 2.6 * k, BLUE, 1.5 * fade(a, 0.16));
     if a < 0.4 {
@@ -230,14 +231,14 @@ fn stretch(s: &mut Storm, n: &Mark, b: f32, k: i32, x: f32, z: f32) {
         let off = 0.9 + 0.7 * dice(j, 34);
         if dice(j, 35) > 0.3 {
             let (px, pz) = (x + ox * off + dx * slip, z + oz * off + dz * slip);
-            s.plate(px, pz, oz.atan2(ox) + slip * 0.4, b, 0.85 * (0.5 + dice(j, 36)), j, 0.3)
+            s.plate(Stamp([px, pz], 0.85 * (0.5 + dice(j, 36)), oz.atan2(ox) + slip * 0.4), b, j, 0.3)
         }
         if b >= 0.24 || dice(j, 37) < 0.45 {
             continue;
         }
         let lean = 0.35 + 0.8 * dice(j, 38);
         let d = [ox * lean + dx * 0.4, 0.7, oz * lean + dz * 0.4];
-        s.jet([x + ox * 0.4, g, z + oz * 0.4], d, 3.6 * (0.5 + dice(j, 39)), 1.5, BLUE, j, b / 0.24)
+        s.jet([x + ox * 0.4, g, z + oz * 0.4], d, [3.6 * (0.5 + dice(j, 39)), 1.5], BLUE, j, b / 0.24)
     }
 }
 /// Ground pushed up on both sides of a furrow.
@@ -256,6 +257,6 @@ pub fn banks(s: &mut Storm, n: &Mark, b: f32, k: i32, p: P3, dx: f32, dz: f32) {
         let tip = -w * (0.5 + 0.6 * (-b * 1.5).exp() + 0.25 * dice(j, 10));
         let q = [p[0] + dz * off + dx * slip, p[1] + 0.3 * up - sink, p[2] - dx * off + dz * slip];
         s.from(q[0], q[2], j);
-        s.rubble(Relic::Crust, q, [big * 0.8, 0.7, big * up], n.yaw + slip * 0.5, 0., tip, (-b * 0.9).exp())
+        s.rubble(Relic::Crust, q, [big * 0.8, 0.7, big * up], [n.yaw + slip * 0.5, 0., tip], (-b * 0.9).exp())
     }
 }

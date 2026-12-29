@@ -4,6 +4,7 @@ use super::super::super::arcane::{breath as fire, comet as ball};
 use super::debris::*;
 use super::kit::*;
 use super::*;
+use crate::deeds::show::forms::{Axis, Glow, Life, Spray};
 use std::f32::consts::PI;
 
 const ICE_DUST: Hue = [0.42, 0.52, 0.62];
@@ -42,7 +43,13 @@ pub fn breath(s: &mut Storm, n: &Mark, a: f32) {
             let u = (k as f32 / 30. + a * 2.6).fract();
             let to = swing(s, a - u * 0.14);
             let seed = (n.seed + k * 3) as f32;
-            s.flame(part(from, to, u), (4. + 4.5 * u) * on, (1.6 + 4.4 * u) * on, seed, 1., Some(unit(less(to, from))))
+            s.flame(
+                part(from, to, u),
+                [(4. + 4.5 * u) * on, (1.6 + 4.4 * u) * on],
+                seed,
+                1.,
+                Some(unit(less(to, from))),
+            )
         }
         s.glint(from, 5., FIRE, 1.5 * on);
         jar(s, n.p, 0., 0.03 * on)
@@ -58,12 +65,12 @@ pub fn breath(s: &mut Storm, n: &Mark, a: f32) {
         let low = add(p, [0., -0.4, 0.]);
         let h = 7.5 * (PI * (age / 0.95).min(1.).powf(0.4)).sin() * (0.75 + 0.5 * dice(k + n.seed, 741));
         let seed = (n.seed + k) as f32;
-        s.flame(low, h, 3.2, seed, 1., None);
-        s.flame(low, h * 0.6, 4., seed + 40., 0.95, None);
+        s.flame(low, [h, 3.2], seed, 1., None);
+        s.flame(low, [h * 0.6, 4.], seed + 40., 0.95, None);
         s.plume(add(p, [0., 1.5, 0.]), h * 1.1, 3.4, seed, (age / 0.95).min(0.99));
-        starburst(s, add(p, [0., 0.8, 0.]), 7, 13., 0.45, FIRE, age, n.seed + k, 0.9, 9.);
+        starburst(s, add(p, [0., 0.8, 0.]), Spray(7, 13., 0.45, n.seed + k), FIRE, Life(age, 0.9), 9.);
         if age < 0.05 {
-            s.scorch(p[0], p[2], 2.2, 0., 0.5, 1., 1.)
+            s.scorch([p[0], p[2]], 2.2, [0., 1., 0.5], 1.)
         }
     }
 }
@@ -77,7 +84,7 @@ pub fn stormeye(s: &mut Storm, n: &Mark, a: f32) {
         let turn = k as f32 / 7. * TAU + n.seed as f32;
         let q = round(n.p, turn, n.size * (1. - 0.75 * u), 0.);
         let foot = [q[0], s.floor(q[0], q[2]) + 0.1, q[2]];
-        s.arc(foot, add(n.p, [0., 5. + 5. * u, 0.]), n.seed + k, 0.35, u, VIOLET_BOLT, 0.8)
+        s.arc(foot, add(n.p, [0., 5. + 5. * u, 0.]), n.seed + k, 0.35, Glow(VIOLET_BOLT, u), 0.8)
     }
     s.glint(add(n.p, [0., 34., 0.]), 14. * u, THUNDER, 1.2 * u)
 }
@@ -91,19 +98,19 @@ pub fn skybolt(s: &mut Storm, n: &Mark, a: f32) {
     let foot = add(n.p, [0., 0.1, 0.]);
     for k in 0..3 {
         let sky = add(n.p, [6. * (dice(k + n.seed, 751) - 0.5), 44., -5.]);
-        s.arc(sky, foot, n.seed + k * 7, if k > 0 { 2.2 } else { 5. }, on, VIOLET_BOLT, 1.)
+        s.arc(sky, foot, n.seed + k * 7, if k > 0 { 2.2 } else { 5. }, Glow(VIOLET_BOLT, on), 1.)
     }
     for k in 0..9 {
         let turn = k as f32 / 9. * TAU + n.seed as f32;
         let q = round(n.p, turn, n.size * (0.7 + 0.5 * dice(k + n.seed, 752)), 0.);
         let to = [q[0], s.floor(q[0], q[2]) + 0.15, q[2]];
-        s.arc(foot, to, n.seed + k, 0.9, on, VIOLET_BOLT, 1.)
+        s.arc(foot, to, n.seed + k, 0.9, Glow(VIOLET_BOLT, on), 1.)
     }
     s.glow(add(n.p, [0., 1.6, 0.]), 9., THUNDER, 1.2 * flash(a, 0.28));
     s.ring(n.p, n.size, THUNDER, n.seed, a / 0.28);
-    rends(s, n.p, n.seed, 8, n.size * 1.05, THUNDER, a, 2.6);
-    rubble(s, n.p, n.seed, 22, 11., 0.6, a, 0.);
-    starburst(s, add(n.p, [0., 0.8, 0.]), 44, 17., 0.55, THUNDER, a, n.seed, 1., 12.);
+    rends(s, n.p, n.seed, 8, n.size * 1.05, THUNDER, Life(a, 2.6));
+    rubble(s, n.p, Spray(22, 11., 0.6, n.seed), a, 0.);
+    starburst(s, add(n.p, [0., 0.8, 0.]), Spray(44, 17., 0.55, n.seed), THUNDER, Life(a, 1.), 12.);
     dust_wave(s, n.p, n.size * 1.2, 12, a, n.seed, 1.3)
 }
 /// A mountain of ice leaves the spire's tip, climbs, turns over and comes down.
@@ -124,10 +131,10 @@ pub fn comet(s: &mut Storm, n: &Mark, a: f32) {
         let to = less(at(a + 0.02), p);
         let back = mul(to, -1.);
         s.from(0., 0., 7);
-        s.ice(Ice::Crag, add(p, to), back, a * 5., 5.2 * grown, 3. * grown, 1.6, 0.);
+        s.ice(Ice::Crag, add(p, to), Axis(back, a * 5., 5.2 * grown, 3. * grown), 1.6, 0.);
         for k in 0..5 {
             let turn = k as f32 / 5. * TAU + a * 7.;
-            s.ice(Ice::Spire, round(p, turn, 1.9 * grown, 0.), back, turn, 2.4 * grown, 0.7, 1.3, 0.)
+            s.ice(Ice::Spire, round(p, turn, 1.9 * grown, 0.), Axis(back, turn, 2.4 * grown, 0.7), 1.3, 0.)
         }
         s.glint(p, 7. * grown, FROST, 0.9)
     }
@@ -159,7 +166,7 @@ fn thicket(s: &mut Storm, n: &Mark, a: f32) {
             let foot = [q[0], s.floor(q[0], q[2]) - 0.2, q[2]];
             let (kind, wide) = if row < 2 { (Ice::Crag, 2.6) } else { (Ice::Spire, 1.9) };
             let to = [turn.cos() * lean, 1., turn.sin() * lean];
-            s.ice(kind, foot, to, k as f32 * 2.3, tall, wide, 0.45 + 2. * flash(a - wait, 0.5), 0.);
+            s.ice(kind, foot, Axis(to, k as f32 * 2.3, tall, wide), 0.45 + 2. * flash(a - wait, 0.5), 0.);
             k += 1
         }
     }
@@ -173,11 +180,11 @@ pub fn glacier(s: &mut Storm, n: &Mark, a: f32) {
     thicket(s, n, a);
     s.glow(add(n.p, [0., 2.4, 0.]), 10., FROST, flash(a, 0.3));
     s.ring(n.p, n.size, FROST, n.seed, a / 0.28);
-    iceburst(s, add(n.p, [0., 1.5, 0.]), 34, 15., 0.85, a, n.seed, 1.7);
+    iceburst(s, add(n.p, [0., 1.5, 0.]), Spray(34, 15., 0.85, n.seed), Life(a, 1.7));
     if a > 1.75 {
         for k in 0..8 {
             let p = round(n.p, k as f32 / 8. * TAU, n.size * 0.55, 1.8);
-            iceburst(s, p, 6, 6., 0.6, a - 1.78, n.seed + k * 9, 1.2)
+            iceburst(s, p, Spray(6, 6., 0.6, n.seed + k * 9), Life(a - 1.78, 1.2))
         }
     }
     for k in 0..14 {
@@ -205,11 +212,11 @@ pub fn backlash(s: &mut Storm, n: &Mark, a: f32) {
         let spin = a * (3. + 6. * d(799));
         let wide = (1.5 + 1.4 * d(800)) * (1. - eased(a, 1.2, 2.));
         let own = [spin.sin() + to[2], spin.cos(), to[0] - spin.sin()];
-        s.ice(Ice::Shard, p, own, turn, wide, wide * 0.9, 0.8 + 2. * flash(a, 0.5), 0.);
+        s.ice(Ice::Shard, p, Axis(own, turn, wide, wide * 0.9), 0.8 + 2. * flash(a, 0.5), 0.);
         if k % 3 == 0 {
             s.glint(p, 2.2, WHITE, 1.4 * flash(a, 0.6))
         }
     }
-    starburst(s, add(n.p, [0., 6., 0.]), 70, 26., 0.6, FROST, a, n.seed, 1.1, 8.);
+    starburst(s, add(n.p, [0., 6., 0.]), Spray(70, 26., 0.6, n.seed), FROST, Life(a, 1.1), 8.);
     dust_wave(s, n.p, n.size * 1.1, 18, a, n.seed, 1.3)
 }

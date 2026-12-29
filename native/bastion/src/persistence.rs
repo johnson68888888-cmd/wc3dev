@@ -129,6 +129,41 @@ impl Sim {
             && (a.leader.id == 0
                 || s.units.iter().any(|u| u.seat == id && u.id == a.leader.id && Some(u.k) == a.hero && u.alive()))
     }
+    fn valid_body(r: &Rules, s: &State, u: &Body) -> bool {
+        u.k.index() < r.units.len()
+            && ((!u.heal_off && u.heal_ready.is_none())
+                || (r.units[u.k].skill == crate::rules::Skill::Heal
+                    && u.heal_ready.is_none_or(|t| t <= s.step + ticks(r.ministry.interval))))
+            && u.max > 0.
+            && u.totem.is_none_or(|p| p == r.colony.totem.2 && s.seats[u.seat].colony.is_some())
+            && s.inside(u.pos)
+            && s.inside(u.prev)
+            && u.hit <= s.step
+            && u.swing <= s.step
+            && u.age <= ticks(if u.hero() { r.champion.body_t } else { r.zombie.corpse_t })
+            && u.rank < 3
+            && u.due < 100_000_000
+            && u.phase >= 0.
+            && u.phase <= 1.
+            && u.goal.is_none_or(|p| s.inside(p))
+    }
+    fn valid_site(r: &Rules, s: &State, b: &Site) -> bool {
+        s.inside(b.p)
+            && b.k.index() < r.buildings.len()
+            && (!b.deep || b.k == crate::research::FROST && b.winter == 0)
+            && (b.winter == 0 || b.k == crate::research::FROST && b.winter > s.step)
+            && b.repair.is_none_or(|left| left > 0. && left <= b.max_hp(r, &s.seats[b.seat].tech))
+            && (r.colony.plot(b.k).is_none() || s.seats[b.seat].colony.as_ref().is_some_and(|c| c.full))
+            && b.queue.len() <= r.build.queue
+            && b.hit <= s.step
+            && b.trained < 100_000_000
+            && b.produced >= 0
+            && b.produced < 100_000_000
+            && b.rally.is_none_or(|p| s.inside(p))
+            && b.rally_unit.is_none_or(|id| b.rally.is_some() && id > 0 && id <= s.next_id)
+            && b.queue.iter().all(|k| r.buildings[b.k].train.contains(k))
+            && b.trees.iter().all(|i| *i < s.trees.len())
+    }
     fn valid(&self, r: &Rules, s: &State, forest: &[P]) -> bool {
         let mut ids = std::collections::HashSet::new();
         let mut id = |i| i > 0 && i <= s.next_id && ids.insert(i);
@@ -150,43 +185,8 @@ impl Sim {
             && s.trees.len() == forest.len()
             && s.trees.iter().zip(forest).all(|(t, p)| t.p == *p && t.stock <= r.preset.stock())
             && s.units.len() <= MAX_BODIES
-            && s.units.iter().all(|u| {
-                id(u.id)
-                    && u.k.index() < r.units.len()
-                    && ((!u.heal_off && u.heal_ready.is_none())
-                        || (r.units[u.k].skill == crate::rules::Skill::Heal
-                            && u.heal_ready.is_none_or(|t| t <= s.step + ticks(r.ministry.interval))))
-                    && u.max > 0.
-                    && u.totem.is_none_or(|p| p == r.colony.totem.2 && s.seats[u.seat].colony.is_some())
-                    && s.inside(u.pos)
-                    && s.inside(u.prev)
-                    && u.hit <= s.step
-                    && u.swing <= s.step
-                    && u.age <= ticks(if u.hero() { r.champion.body_t } else { r.zombie.corpse_t })
-                    && u.rank < 3
-                    && u.due < 100_000_000
-                    && u.phase >= 0.
-                    && u.phase <= 1.
-                    && u.goal.is_none_or(|p| s.inside(p))
-            })
-            && s.sites.iter().all(|b| {
-                id(b.id)
-                    && s.inside(b.p)
-                    && b.k.index() < r.buildings.len()
-                    && (!b.deep || b.k == crate::research::FROST && b.winter == 0)
-                    && (b.winter == 0 || b.k == crate::research::FROST && b.winter > s.step)
-                    && b.repair.is_none_or(|left| left > 0. && left <= b.max_hp(r, &s.seats[b.seat].tech))
-                    && (r.colony.plot(b.k).is_none() || s.seats[b.seat].colony.as_ref().is_some_and(|c| c.full))
-                    && b.queue.len() <= r.build.queue
-                    && b.hit <= s.step
-                    && b.trained < 100_000_000
-                    && b.produced >= 0
-                    && b.produced < 100_000_000
-                    && b.rally.is_none_or(|p| s.inside(p))
-                    && b.rally_unit.is_none_or(|id| b.rally.is_some() && id > 0 && id <= s.next_id)
-                    && b.queue.iter().all(|k| r.buildings[b.k].train.contains(k))
-                    && b.trees.iter().all(|i| *i < s.trees.len())
-            })
+            && s.units.iter().all(|u| id(u.id) && Self::valid_body(r, s, u))
+            && s.sites.iter().all(|b| id(b.id) && Self::valid_site(r, s, b))
             && s.shots.iter().all(|m| {
                 m.attack.index() < r.matrix.len()
                     && (m.kind != Projectile::Acid || m.shooter != 0)

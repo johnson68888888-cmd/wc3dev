@@ -35,6 +35,11 @@ impl Field {
                 self.work.push(i);
             }
         }
+        self.relax_lots(divide);
+        self.lanes.route(s, r, &self.cells, &self.dist);
+        true
+    }
+    fn relax_lots(&mut self, divide: bool) {
         let mut cursor = 0;
         while cursor < self.work.len() {
             let i = self.work[cursor];
@@ -51,7 +56,5 @@ impl Field {
                 }
             }
         }
-        self.lanes.route(s, r, &self.cells, &self.dist);
-        true
     }
 }

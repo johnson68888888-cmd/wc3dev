@@ -27,7 +27,7 @@ pub fn titan(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
             let beat = dice(i + k * 5, (s.time * 11. + i as f32 * 0.37).floor() as i32);
             let d = [-dx * 0.6 + (dice(i, 11) - 0.5) * 0.8, 0.75, -dz * 0.6 + (dice(i, 12) - 0.5) * 0.8];
             let long = (0.35 + 1.1 * blow) * (0.4 + 0.8 * beat);
-            s.jet(p, d, long, 1.1, MOLTEN, i + k * 3, 0.3 + 0.35 * (1. - blow))
+            s.jet(p, d, [long, 1.1], MOLTEN, i + k * 3, 0.3 + 0.35 * (1. - blow))
         }
         for i in 0..4 {
             let u = (s.time * 0.55 + i as f32 / 4. + k as f32 * 0.13) % 1.;
@@ -50,7 +50,7 @@ pub fn titan(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         let turn = i as f32 * 0.9 + beat.floor() * 2.1;
         let (x, z) = (b.p[0] + turn.cos() * 1.7, b.p[2] + turn.sin() * 1.7);
         let y = s.floor(x, z) + 3.4 * (1. - u * u);
-        s.rubble(Relic::Rock, [x, y, z], [0.09 * (0.6 + blow); 3], turn, u * 9., u * 6., 0.)
+        s.rubble(Relic::Rock, [x, y, z], [0.09 * (0.6 + blow); 3], [turn, u * 9., u * 6.], 0.)
     }
     match b.st.act {
         Some(Feat::Skill) => {
@@ -80,7 +80,7 @@ fn fists(s: &mut Storm, b: &Wearer) {
     for i in 0..5 {
         let d = [(dice(i, 2) - 0.5) * 0.7, 1., (dice(i, 3) - 0.5) * 0.7];
         let long = if swung { 3.8 } else { 1.3 } * hot * (0.6 + 0.6 * dice(i, 4));
-        s.jet(p, d, long, if swung { 1.6 } else { 0.9 }, MOLTEN, i + hand as i32 * 7, 0.2)
+        s.jet(p, d, [long, if swung { 1.6 } else { 0.9 }], MOLTEN, i + hand as i32 * 7, 0.2)
     }
 }
 /// The hill leaves the ground, is over his head, and falls.
@@ -122,7 +122,7 @@ fn hill(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         let g = s.floor(x, z);
         let top = g.max(p[1] - SIZE * 0.4);
         let y = top - (top - g) * u * u;
-        s.rubble(Relic::Rock, [x, y, z], [0.13, 0.11, 0.15], turn, u * 7., u * 5., 0.1);
+        s.rubble(Relic::Rock, [x, y, z], [0.13, 0.11, 0.15], [turn, u * 7., u * 5.], 0.1);
         if i % 2 == 1 {
             s.puff([x, y, z], 0.7 + u, i, 0.25 + 0.6 * u, if i % 4 == 1 { GREY } else { DUST })
         }

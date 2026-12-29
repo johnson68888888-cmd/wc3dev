@@ -122,8 +122,7 @@ pub(super) fn layer(all: &mut BTreeMap<u32, (u32, u32)>, now: u32, id: u32, most
     own.0
 }
 impl Sim {
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn sign(&mut self, r: &Rules, kind: Sign, p: P, y: f32, yaw: f32, size: f32, path: &[f32]) {
+    pub(super) fn sign(&mut self, r: &Rules, kind: Sign, (p, y): (P, f32), yaw: f32, size: f32, path: &[f32]) {
         let w = &mut self.s.realm;
         w.serial += 1;
         let seed = (w.serial * 7 % 997) as i32;
@@ -138,8 +137,7 @@ impl Sim {
             self.s.emit(crate::events::Event::Arcane { p, index })
         }
     }
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn falls_due(&mut self, wait: f32, deed: Fate, h: Hand, p: P, yaw: f32, size: f32, keys: &[f32]) {
+    pub(super) fn falls_due(&mut self, wait: f32, deed: Fate, h: Hand, (p, yaw): (P, f32), size: f32, keys: &[f32]) {
         let at = self.s.step + ticks(wait);
         self.s.realm.due.push(Due { at, deed, h, p, yaw, size, keys: keys.to_vec() })
     }
@@ -169,14 +167,13 @@ impl Sim {
             return false;
         }
         self.s.realm.frost.remove(&id);
-        self.erupt(r, kind, h, P(x, z), y, 3., h.dmg * share);
+        self.erupt(r, kind, h, (P(x, z), y), 3., h.dmg * share);
         self.kindle(r, kind, h);
         true
     }
-    #[allow(clippy::too_many_arguments)]
-    fn erupt(&mut self, r: &Rules, kind: Pair, h: Hand, p: P, y: f32, size: f32, dmg: f32) {
+    fn erupt(&mut self, r: &Rules, kind: Pair, h: Hand, (p, y): (P, f32), size: f32, dmg: f32) {
         let steam = kind == Pair::Steam;
-        self.sign(r, if steam { Sign::Steam } else { Sign::Conduct }, p, y, 0., size, &[]);
+        self.sign(r, if steam { Sign::Steam } else { Sign::Conduct }, (p, y), 0., size, &[]);
         let f = if steam { force(2.2, 0.) } else { force(0., 0.7) };
         self.blast(r, h.by, p, size, dmg, f.rim(0.6))
     }
@@ -184,7 +181,8 @@ impl Sim {
     fn kindle(&mut self, r: &Rules, kind: Pair, h: Hand) {
         self.feed_springs(h);
         for (id, body) in self.lords(r, h.by.seat) {
-            let Some(m) = self.s.realm.mages.iter_mut().find(|m| m.id == id) else { continue };
+            let Some(i) = place(&self.s.realm.mages, id, |m| m.id) else { continue };
+            let m = &mut self.s.realm.mages[i];
             if m.lit == h.cast {
                 continue;
             }
@@ -196,9 +194,9 @@ impl Sim {
             m.lights = 0;
             let by = self.s.who(&body);
             let kin = r.arcane.mage(body.k).unwrap();
-            self.sign(r, Sign::Six, body.pos, kin.high, body.yaw, kin.tall, &[]);
+            self.sign(r, Sign::Six, (body.pos, kin.high), body.yaw, kin.tall, &[]);
             let again = Hand { by, cast: 0, dmg: self.swing(r, by) * 3. };
-            self.falls_due(0.7, Fate::Replay, again, body.pos, 0., 1., &[(kind == Pair::Steam) as u32 as f32])
+            self.falls_due(0.7, Fate::Replay, again, (body.pos, 0.), 1., &[(kind == Pair::Steam) as u32 as f32])
         }
     }
     fn lords(&self, r: &Rules, seat: SeatId) -> Vec<(u32, Body)> {
@@ -210,9 +208,9 @@ impl Sim {
     /// The passive: the last pairing again, great, on whoever is nearest. It feeds nothing.
     pub(super) fn replay_pair(&mut self, r: &Rules, d: &Due) {
         let Some(q) = self.in_disc(r, d.h.by, d.p, 26.).first().copied() else { return };
-        self.sign(r, Sign::Replay, q.p, 0., 0., 6., &[d.p.0, 4., d.p.1]);
+        self.sign(r, Sign::Replay, (q.p, 0.), 0., 6., &[d.p.0, 4., d.p.1]);
         let kind = if d.keys[0] > 0. { Pair::Steam } else { Pair::Conduct };
-        self.erupt(r, kind, d.h, q.p, 1., 6., d.h.dmg)
+        self.erupt(r, kind, d.h, (q.p, 1.), 6., d.h.dmg)
     }
     pub(super) fn burn(&mut self, r: &Rules) {
         let now = self.s.step;
@@ -223,7 +221,7 @@ impl Sim {
             }
             s.next += HZ / 2;
             let s = s.clone();
-            for id in self.rake(r, s.h.by, s.p, s.yaw, -s.long / 2., s.long / 2., s.half, s.h.dmg, force(0., 0.)) {
+            for id in self.rake(r, s.h.by, (s.p, s.yaw), [-s.long / 2., s.long / 2., s.half], s.h.dmg, force(0., 0.)) {
                 self.pair(r, Pair::Steam, s.h, id, 3.);
             }
         }

@@ -1,10 +1,10 @@
 //! Water thrown off a blow, from the first burst to the spreading ring.
 use super::*;
+use crate::deeds::show::forms::{Life, Spray};
 
 impl Ink {
     /// Spray thrown up off a spot, `w` wide and `h` high at its best; `u` is its age 0..1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn gout(&mut self, x: f32, y: f32, z: f32, w: f32, h: f32, seed: i32, u: f32) {
+    pub fn gout(&mut self, [x, y, z]: [f32; 3], [w, h]: [f32; 2], seed: i32, u: f32) {
         if u <= 0. || u >= 1. {
             return;
         }
@@ -24,8 +24,7 @@ impl Ink {
         }
     }
     /// Gobs and drops thrown from a point, `up` and `out` m/s at most.
-    #[allow(clippy::too_many_arguments)]
-    pub fn scatter(&mut self, x: f32, y: f32, z: f32, a: f32, n: i32, up: f32, out: f32, size: f32, k: i32) {
+    pub fn scatter(&mut self, [x, y, z]: [f32; 3], a: f32, Spray(n, out, size, k): Spray, up: f32) {
         if a <= 0. || a > 1.9 {
             return;
         }
@@ -51,8 +50,7 @@ impl Ink {
         }
     }
     /// Water struck up from one spot: a torn crown, its gobs, spray and a wet patch. `size` is about its height.
-    #[allow(clippy::too_many_arguments)]
-    pub fn burst(&mut self, x: f32, y: f32, z: f32, a: f32, size: f32, k: i32, ground: bool) {
+    pub fn burst(&mut self, [x, y, z]: [f32; 3], a: f32, size: f32, k: i32, ground: bool) {
         if a <= 0. || a > 2. {
             return;
         }
@@ -88,12 +86,12 @@ impl Ink {
             self.wet(x, z, 0., size * (0.5 + a * 2.2), 0.95, 0.9)
         }
         let n = (8. + size * 7.).round() as i32;
-        self.scatter(x, y, z, a, n, 4.5 + size * 2.4, 1.6 + size * 1.5, 0.1 + size * 0.11, k);
+        self.scatter([x, y, z], a, Spray(n, 1.6 + size * 1.5, 0.1 + size * 0.11, k), 4.5 + size * 2.4);
         for i in 0..3 {
             let (s, c) = (seed + i as f32 * 2.1).sin_cos();
             let r = size * 0.22;
             let u = (a - i as f32 * 0.03) / (0.5 + size * 0.07);
-            self.gout(x + c * r, y - 0.2, z + s * r, size * 1.2, size * 1.5, k + i * 7, u)
+            self.gout([x + c * r, y - 0.2, z + s * r], [size * 1.2, size * 1.5], k + i * 7, u)
         }
         self.mist(x, y + size * 0.4 + a * 0.6, z, size * (1.3 + a * 1.6), seed, a / 1.3);
         self.halo(x, y + size * 0.3, z, size * 3.2, (0.55 * (1. - a / 0.22).max(0.)).powf(1.4), LUME)
@@ -119,8 +117,7 @@ impl Ink {
         }
     }
     /// A ring of water running out from `r0` to `r1` over `time` seconds.
-    #[allow(clippy::too_many_arguments)]
-    pub fn ring(&mut self, x: f32, z: f32, a: f32, r0: f32, r1: f32, high: f32, time: f32, k: f32) {
+    pub fn ring(&mut self, [x, z]: [f32; 2], Life(a, time): Life, [r0, r1]: [f32; 2], high: f32, k: f32) {
         if a <= 0. || a > time + 0.6 {
             return;
         }

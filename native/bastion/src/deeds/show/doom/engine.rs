@@ -1,5 +1,6 @@
 //! The runaway god: steel that cracks the ground cleanly and bone that tears it up, spikes with red sinews between
 //! them, three passes, a storm of his own plates. Transcribed from engine-show, spikes-show, plates-show, engine-view.
+use crate::deeds::show::forms::{Life, Spray, Stamp};
 mod plates;
 mod spikes;
 use super::super::super::doom::{Stunt, pass_at, plates as armor, spikes as stakes, spots};
@@ -83,7 +84,7 @@ pub fn stamp(s: &mut Storm, o: &Mark, a: f32) {
     for i in 0..6 {
         let turn = i as f32 / 6. * TAU + o.yaw;
         let (dx, dz) = turned(turn, 1.55 * o.size);
-        s.crust_cold(x + dx, z + dz, QUARTER - turn, a, o.size, i, 0.5)
+        s.crust_cold(Stamp([x + dx, z + dz], o.size, QUARTER - turn), Life(a, 0.5), i)
     }
 }
 /// The other is dragged after it, with a little fire in the furrow.
@@ -137,7 +138,7 @@ pub fn jab(s: &mut Storm, o: &Mark, a: f32) {
         let side = if i % 2 > 0 { 1. } else { -1. };
         let (x, z) = from(o, -5.5 + (i >> 1) as f32 * 1.9, side * (1.6 + 1.5 * run));
         let turn = QUARTER - o.yaw - side * QUARTER * 2.;
-        s.crust_cold(x, z, turn, a - i as f32 * 0.01, 1.5 + 1.3 * dice(o.seed + i, 6), o.seed + i, 0.16)
+        s.crust_cold(Stamp([x, z], 1.5 + 1.3 * dice(o.seed + i, 6), turn), Life(a - i as f32 * 0.01, 0.16), o.seed + i)
     }
 }
 /// The claw comes up out of the ground and takes the turf with it.
@@ -155,7 +156,7 @@ pub fn upheave(s: &mut Storm, o: &Mark, a: f32) {
         let (x, z) = from(o, near + (to - near) * u + dice(j, 1) * 1.4, ((i % 5) - 2) as f32 * 1.05 - 1.);
         if i % 5 != 2 {
             let size = 2.2 + 3.6 * u * (0.6 + 0.6 * dice(j, 4));
-            s.shard(x, z, -QUARTER - o.yaw + dice(j, 2) - 0.5, [b, size, 0.24, 0.5], j)
+            s.shard(Stamp([x, z], size, -QUARTER - o.yaw + dice(j, 2) - 0.5), Life(b, 0.24), 0.5, j)
         }
         if b < 1.3 {
             s.clod([x, s.floor(x, z) + 0.6 + b * 3., z], 1.2 + b * 2.3, j, 0.05 + b * 0.68, CLOD)
@@ -200,7 +201,7 @@ pub fn hammer(s: &mut Storm, o: &Mark, a: f32) {
     }
     s.dust_wall([x, z], [2.4 * k, 6.2 * k], a, 26, 1.5, o.seed);
     s.hurl([x, z], 1.4, a, Fragments { n: 14, speed: 12. + 3. * k, size: 1.5 * k }, o.seed);
-    s.throw_rock(x, z, a, 22, 0.6, 9. * k, o.seed, 0.);
+    s.throw_rock([x, z], a, Spray(22, 9. * k, 0.6, o.seed), 0.);
     s.sparkle([x, y + 1., z], a, shower(46, 22. * k), o.seed + 7)
 }
 /// The claw takes hold of the ground to swing him round: a trench full of sparks.
@@ -219,7 +220,7 @@ pub fn dig(s: &mut Storm, o: &Mark, a: f32) {
         if b < 0.1 {
             s.sear(x, z, 1.1, 0.9, 0.8, 0.8)
         }
-        s.shard(x, z, -turn, [b, 1.2 + 1.5 * dice(o.seed + i, 1), 0.2, 0.9], o.seed + i);
+        s.shard(Stamp([x, z], 1.2 + 1.5 * dice(o.seed + i, 1), -turn), Life(b, 0.2), 0.9, o.seed + i);
         let y = s.floor(x, z);
         if i % 3 == 0 {
             s.sparkle([x, y + 0.4, z], b, Shower { up: 0.9, ..shower(6, 13.) }, o.seed + i * 31)
@@ -243,7 +244,7 @@ pub fn dash(s: &mut Storm, o: &Mark, a: f32) {
             let (x, z) = from(o, long * u, f * (1.9 + 1.3 * spent(b * 7.) + 0.8 * dice(j, side + 3)));
             if i % 2 > 0 {
                 let size = 2. + 1.1 * o.size * dice(j, 5);
-                s.shard(x, z, QUARTER - o.yaw - f * QUARTER * 2., [b, size, 0.28, 0.4], j + side)
+                s.shard(Stamp([x, z], size, QUARTER - o.yaw - f * QUARTER * 2.), Life(b, 0.28), 0.4, j + side)
             }
             s.clod([x, s.floor(x, z) + 0.6 + b * 1.7, z], 1.3 + b * 2.4, j + side, 0.06 + b * 0.55, CLOD)
         }

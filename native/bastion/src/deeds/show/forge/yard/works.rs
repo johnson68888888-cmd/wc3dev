@@ -1,6 +1,7 @@
 //! The power plants at work: each runs its own loop on a clock that the supply speeds up or stops, with the fire, steam
 //! and current it lets off.
 use super::*;
+use crate::deeds::show::forms::{Glow, Spray};
 
 const VAPOUR: Hue = [0.46, 0.48, 0.5];
 const LEAF: Hue = [0.3, 1.5, 0.75];
@@ -102,8 +103,7 @@ pub fn pose(m: &mut Rigged, t: f32, own: &mut Past) {
     }
 }
 /// A column of vapour, `n` puffs drifting up at `speed` and swelling to `size`.
-#[allow(clippy::too_many_arguments)]
-fn plume(s: &mut Storm, p: P3, n: i32, speed: f32, size: f32, seed: i32, k: f32) {
+fn plume(s: &mut Storm, p: P3, Spray(n, speed, size, seed): Spray, k: f32) {
     if k <= 0.05 {
         return;
     }
@@ -131,7 +131,7 @@ fn weld(s: &mut Storm, p: P3, seed: i32, k: f32) {
         let q = add(p, [c * v * a, (1.6 + dice(i, 45)) * a - 6. * a * a, d * v * a]);
         s.spark(q, 0.08, 3.4 * k * (1. - a / life), 0.9, 1.4)
     }
-    plume(s, p, 4, 3., 0.7, seed, 0.7 * k)
+    plume(s, p, Spray(4, 3., 0.7, seed), 0.7 * k)
 }
 pub fn draw(s: &mut Storm, m: &Rigged, t: f32) {
     let k = m.st.power;
@@ -155,7 +155,7 @@ pub fn draw(s: &mut Storm, m: &Rigged, t: f32) {
         P04 => overloader(s, m, t, run),
         P05 => {
             let (a, b) = (m.tip("clawR", [0., 1.75, -0.05]), m.tip("clawL", [0., 1.75, 0.05]));
-            s.arc(a, b, 3, 0.7, run, VOLT, 1.);
+            s.arc(a, b, 3, 0.7, Glow(VOLT, run), 1.);
             s.crawl(m.spot([0., 6.2, 0.]), 0.75, 5, 5, run, VOLT);
             s.glow(m.spot([0., 6., 0.]), 2.4, BLUE, 0.5 * run)
         }
@@ -178,7 +178,7 @@ fn steam_plant(s: &mut Storm, m: &Rigged, t: f32, k: f32) {
             s.smoke(q, 1. + u * 3.4, i * 7, 0.3 + u * 0.68)
         }
     }
-    plume(s, m.spot([-3.65, 6.65, -1.3]), 14, 3.4 + k, 4.2, 33, k);
+    plume(s, m.spot([-3.65, 6.65, -1.3]), Spray(14, 3.4 + k, 4.2, 33), k);
     for (i, x) in [-1.35, 0.85, 3.15].into_iter().enumerate() {
         // The valves blow off in turn.
         let u = (t * 0.55 + i as f32 / 3.).rem_euclid(1.);
@@ -186,7 +186,7 @@ fn steam_plant(s: &mut Storm, m: &Rigged, t: f32, k: f32) {
             continue;
         }
         let p = m.spot([x, 5.6, 0.]);
-        s.jet(p, [0., 1., 0.], 2.2 * k, 0.7, VAPOUR, i as i32, u / 0.3);
+        s.jet(p, [0., 1., 0.], [2.2 * k, 0.7], VAPOUR, i as i32, u / 0.3);
         for j in 0..3 {
             let q = add(p, [0., 1. + u * 6. + j as f32 * 0.4, 0.]);
             s.puff(q, 0.7 + u * 3., i as i32 * 7 + j, 0.2 + u * 2., VAPOUR)
@@ -196,7 +196,7 @@ fn steam_plant(s: &mut Storm, m: &Rigged, t: f32, k: f32) {
         for side in [-1., 1.] {
             let p = m.spot([x, 0.55, side * 2.3]);
             s.glow(p, 1.9, CINDER, m.run() * (0.5 + 0.15 * (s.time * 9. + x).sin()));
-            s.flame(add(p, [0., -0.35, 0.]), 0.8 * m.run(), 0.7, x + side, 0.6, None)
+            s.flame(add(p, [0., -0.35, 0.]), [0.8 * m.run(), 0.7], x + side, 0.6, None)
         }
     }
 }
@@ -209,7 +209,7 @@ fn overloader(s: &mut Storm, m: &Rigged, t: f32, run: f32) {
         let p = m.tip(name, COIL[k]);
         s.glow(p, 1.6, BLUE, now * run * 0.9);
         if now > 0.55 {
-            s.arc(p, c, k as i32 * 7, 0.5 + over * 0.5, now * run, if over > 0.5 { PALE } else { VOLT }, 1.)
+            s.arc(p, c, k as i32 * 7, 0.5 + over * 0.5, Glow(if over > 0.5 { PALE } else { VOLT }, now * run), 1.)
         }
     }
     if over < 0.3 {
@@ -227,14 +227,14 @@ fn reactor(s: &mut Storm, m: &Rigged, t: f32, run: f32) {
         let (d, e) = (i as f32 * 1.257 + t * 0.9).sin_cos();
         let rim = m.spot([0., 6.75 + d * 2.1, 0.12 + e * 2.1]);
         if dice((s.time * 7.) as i32 + i * 5, 55) < 0.6 * run {
-            s.arc(rim, c, i * 9, 0.6, 0.9 * run, VOLT, 1.)
+            s.arc(rim, c, i * 9, 0.6, Glow(VOLT, 0.9 * run), 1.)
         }
     }
     for side in [-1., 1.] {
         let post = m.spot([0., 7.6, side * 4.3]);
         s.crawl(post, 0.6, side as i32, 3, run * 0.7, VOLT);
         if m.charge > 0.4 {
-            s.arc(post, m.spot([0., 6.75, side * 2.3]), side as i32 * 5, 1., m.charge, PALE, 1.)
+            s.arc(post, m.spot([0., 6.75, side * 2.3]), side as i32 * 5, 1., Glow(PALE, m.charge), 1.)
         }
     }
 }

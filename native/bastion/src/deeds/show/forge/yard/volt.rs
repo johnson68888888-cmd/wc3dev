@@ -1,5 +1,6 @@
 //! The towers' current at work: the piercing round's wake, the lance's cut, and the furrow of the dragon's cannon.
 use super::*;
+use crate::deeds::show::forms::Glow;
 
 fn long(a: P3, b: P3) -> f32 {
     (b[0] - a[0]).hypot(b[2] - a[2])
@@ -39,13 +40,13 @@ pub fn lance(s: &mut Storm, n: &Mark, a: f32) {
         let (x, z) = (from[0] + dx * u * long, from[2] + dz * u * long);
         let g = s.floor(x, z);
         if a < 0.05 {
-            s.scorch(x, z, 0.85, 0.9, 0.85, 1., 1.)
+            s.scorch([x, z], 0.85, [0.9, 1., 0.85], 1.)
         }
         if k % 2 == 1 && a < 0.7 {
             let y = from[1] + (to[1] - from[1]) * u;
             let off = 0.5 + 0.9 * dice(n.seed + k, 14);
             let foot = [x + dz * off, g + 0.1, z - dx * off];
-            s.arc([x, y, z], foot, n.seed + k, 0.5, fade(a, 0.7) * 0.9, VOLT, 1.)
+            s.arc([x, y, z], foot, n.seed + k, 0.5, Glow(VOLT, fade(a, 0.7) * 0.9), 1.)
         }
         s.dust([x, g + 0.4 + a, z], 1. + a * 2.4, n.seed + k, 0.1 + a * 1.1)
     }
@@ -86,11 +87,11 @@ pub fn doom(s: &mut Storm, n: &Mark, a: f32, lasts: f32) {
         let p = [x, s.floor(x, z), z];
         blows::banks(s, n, b, k, p, dx, dz);
         if b < lasts {
-            s.scorch(x, z, 1.7, 1., 1., 0.5, 1.);
+            s.scorch([x, z], 1.7, [1., 1., 1.], 0.5);
             if k % 2 == 1 {
                 let h = 2.2 + 2.6 * dice(n.seed + k + (b * 16.) as i32, 15);
                 let d = [(dice(k, 16) - 0.5) * 0.7, 0.9, (dice(k, 17) - 0.5) * 0.7];
-                s.jet(p, d, h, 1.6, if k % 4 > 1 { BLUE } else { CINDER }, n.seed + k, 0.)
+                s.jet(p, d, [h, 1.6], if k % 4 > 1 { BLUE } else { CINDER }, n.seed + k, 0.)
             }
         }
         if k % 5 == 2 {
@@ -113,7 +114,7 @@ fn pillar(s: &mut Storm, p: P3, t: f32, seed: i32) {
         let off = if j == 0 { 0. } else { 0.55 };
         let q = [p[0] + turn.sin() * off, p[1] - 0.15, p[2] + turn.cos() * off];
         let tall = [8.4, 5.6, 4.4, 3.2][j as usize] * (0.8 + 0.4 * dice(seed + j, 22)) * rise;
-        s.flame(q, tall, [2.3, 1.9, 1.7, 1.5][j as usize], (seed + j * 13) as f32, 1. - 0.45 * u, None)
+        s.flame(q, [tall, [2.3, 1.9, 1.7, 1.5][j as usize]], (seed + j * 13) as f32, 1. - 0.45 * u, None)
     }
     s.glow(add(p, [0., 1.4 * rise, 0.]), 4.2, CINDER, 0.55 * rise * (1. - u));
     s.smoke(add(p, [0., 2.5 + 5.5 * u, 0.]), 2.4 + 2.2 * u, seed + 5, 0.15 + 0.85 * u)
@@ -121,7 +122,7 @@ fn pillar(s: &mut Storm, p: P3, t: f32, seed: i32) {
 /// A pylon's spark into whoever came too near.
 pub fn shock(s: &mut Storm, n: &Mark, a: f32) {
     let to = n.at(3);
-    s.arc(n.at(0), to, n.seed, 0.7, fade(a, 0.3), VOLT, 1.);
+    s.arc(n.at(0), to, n.seed, 0.7, Glow(VOLT, fade(a, 0.3)), 1.);
     s.crawl(to, 0.7, n.seed, 7, fade(a, 0.35), PALE);
     s.glow(to, 2.2, BLUE, 1.2 * fade(a, 0.15))
 }

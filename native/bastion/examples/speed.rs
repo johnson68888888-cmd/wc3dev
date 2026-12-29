@@ -29,7 +29,7 @@ fn main() {
     assert!(s.five(&formation, 1, 2));
     time("lords", &mut s, 160);
 
-    // A whole city run by the deputy against a horde that builds: AI, economy, paths and fog. Timed from the third wave.
+    // Time the deputy against a building horde from the third wave.
     s.explore(0, [-64.5, -70.5], 1., true, 0).unwrap();
     s.advance(0);
     for module in ["economy", "city", "recruit", "hero", "army"] {

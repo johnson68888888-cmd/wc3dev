@@ -16,7 +16,7 @@ pub fn claw(s: &mut Storm, o: &Mark, a: f32) {
             let far = 5. + (o.size * 0.86 - 5.) * spent((a + 0.02) * (13. - 4. * k as f32));
             let (x, z) = o.from(far, 0., 0.);
             let p = [x, s.floor(x, z) + 7.4 - k as f32 * 2., z];
-            s.claw(p, o.yaw + side * 0.12, side * 0.5, 13. * big, 17., left, o.seed + k, 5.)
+            s.claw(p, [o.yaw + side * 0.12, side * 0.5], [13. * big, 17.], left, o.seed + k, 5.)
         }
     }
     // Five furrows across her front, each later the farther it lies.
@@ -152,7 +152,7 @@ pub fn coffin(s: &mut Storm, o: &Mark, a: f32) {
         let u = (b - 0.05 * i as f32) / 0.9;
         if u > 0. && u < 1. {
             let (tx, tz) = o.from(10. + 6. * dice(j, 1), (dice(j, 2) - 0.5) * 16., 0.);
-            s.flit([x, y + 5., z], [tx, y + 13. + 9. * dice(j, 3), tz], u, 3., 1.5, j, (1. - u) * 4.)
+            s.flit([[x, y + 5., z], [tx, y + 13. + 9. * dice(j, 3), tz]], u, 3., 1.5, j, (1. - u) * 4.)
         }
     }
 }
@@ -185,7 +185,7 @@ pub fn bats(s: &mut Storm, o: &Mark, a: f32) {
         if u > 0. && u < 1.25 {
             let r = 2. + 3.6 * dice(j, 4);
             let own = [r * (i as f32).sin(), 18. * dice(j, 3), r * (i as f32).cos()];
-            s.flit(add([x, y, z], own), add([tx, to, tz], own), sat(u), 5.5, 2.1, j, (1.25 - u) * 4.)
+            s.flit([add([x, y, z], own), add([tx, to, tz], own)], sat(u), 5.5, 2.1, j, (1.25 - u) * 4.)
         }
     }
     s.crown([x, z], a, 2.6, 5., o.seed, 3.);
@@ -284,7 +284,7 @@ pub fn unfurl(s: &mut Storm, o: &Mark, a: f32) {
         if u > 0. && u < 1. {
             let (dx, dz) = turned(dice(j, 1) * TAU, 18. + 18. * dice(j, 2));
             let to = [x + dx, y + 12. + 22. * dice(j, 5), z + dz];
-            s.flit([x, y + 8., z], to, u, 4., 2., j, (1. - u) * 3.)
+            s.flit([[x, y + 8., z], to], u, 4., 2., j, (1. - u) * 3.)
         }
     }
 }

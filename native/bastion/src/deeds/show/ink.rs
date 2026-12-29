@@ -1,6 +1,7 @@
 //! The strokes every show is made of: torn curtains, gobs, drops, mist, light, threads, stones and the wet ground.
 use super::storm::{billboard, card, cloud};
 use super::{dice, field::Field};
+use crate::deeds::show::forms::Stamp;
 #[path = "horde/shared/spray.rs"]
 mod spray;
 pub type Hue = [f32; 3];
@@ -126,21 +127,9 @@ impl Ink {
     /// As `wet`, reached in about `ease` seconds.
     pub fn soak(&mut self, x: f32, z: f32, [r0, r1]: [f32; 2], foam: f32, film: f32, ease: f32) {
         let gain = (self.dt / ease).min(1.);
-        self.field.ring(x, z, r0, r1, foam, film, gain)
+        self.field.ring(x, z, [r0, r1], foam, film, gain)
     }
-    #[allow(clippy::too_many_arguments)]
-    pub fn zone(
-        &mut self,
-        s: Shape,
-        x: f32,
-        z: f32,
-        yaw: f32,
-        reach: f32,
-        half: f32,
-        ready: f32,
-        show: f32,
-        suck: f32,
-    ) {
+    pub fn zone(&mut self, s: Shape, Stamp([x, z], reach, yaw): Stamp, half: f32, ready: f32, show: f32, suck: f32) {
         if show > 0.01 && self.zones.len() < 10 {
             let (a, b) = yaw.sin_cos();
             self.zones.push([x, z, a, b, reach, half, s as u8 as f32, suck, ready.clamp(0., 1.), show.min(1.)])
@@ -170,10 +159,9 @@ impl Ink {
         }
     }
     pub fn mist(&mut self, x: f32, y: f32, z: f32, size: f32, seed: f32, u: f32) {
-        self.fume(x, y, z, size, seed, u, SPUME)
+        self.fume([x, y, z], size, seed, u, SPUME)
     }
-    #[allow(clippy::too_many_arguments)]
-    pub fn fume(&mut self, x: f32, y: f32, z: f32, size: f32, seed: f32, u: f32, tint: Hue) {
+    pub fn fume(&mut self, [x, y, z]: [f32; 3], size: f32, seed: f32, u: f32, tint: Hue) {
         cloud::<420>(&mut self.mists, [x, y, z], size, seed, u, tint)
     }
     pub fn halo(&mut self, x: f32, y: f32, z: f32, size: f32, power: f32, tint: Hue) {

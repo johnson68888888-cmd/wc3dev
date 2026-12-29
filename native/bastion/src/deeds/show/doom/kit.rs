@@ -1,5 +1,6 @@
 //! What the shows are built from: thrown drops, walls of dust, rings of broken crust, lumps of the ground.
 use super::*;
+use crate::deeds::show::forms::{Axis, Life, Stamp};
 
 type Hue = super::super::storm::Hue;
 
@@ -82,7 +83,7 @@ impl Storm {
     /// Soot and melt left on the ground out to `r`.
     pub fn sear(&mut self, x: f32, z: f32, r: f32, soot: f32, melt: f32, gain: f32) {
         let k = self.lens;
-        self.scorch(x * k, z * k, r * k, 0., melt, gain, soot)
+        self.scorch([x * k, z * k], r * k, [0., soot, melt], gain)
     }
     /// Dust on the scale of a body fifteen metres long.
     pub fn clod(&mut self, p: P3, size: f32, seed: i32, u: f32, tint: Hue) {
@@ -108,8 +109,7 @@ impl Storm {
         }
     }
     /// Heavy drops thrown from the mark, most of them along its yaw.
-    #[allow(clippy::too_many_arguments)]
-    pub fn gush(&mut self, of: Wet, o: &Mark, a: f32, n: i32, speed: f32, wide: f32, size: f32) {
+    pub fn gush(&mut self, of: Wet, o: &Mark, a: f32, n: i32, speed: f32, [wide, size]: [f32; 2]) {
         if a <= 0. || a > 1.3 {
             return;
         }
@@ -145,7 +145,7 @@ impl Storm {
             let turn = (i as f32 + 0.7 * dice(j, 1)) / n as f32 * TAU;
             let (dx, dz) = turned(turn, r * (0.9 + 0.35 * dice(j, 2)));
             let size = size * (0.55 + 0.7 * dice(j, 3));
-            self.crust_cold(x + dx, z + dz, TAU * 0.25 - turn, b, size, j, 0.9 + dice(j, 4))
+            self.crust_cold(Stamp([x + dx, z + dz], size, TAU * 0.25 - turn), Life(b, 0.9 + dice(j, 4)), j)
         }
     }
     /// Lumps of the crust thrown from round (x, z), turning over as they fly, `b` seconds after.
@@ -172,7 +172,7 @@ impl Storm {
             let long = size * (0.4 + 0.8 * dice(j, 5).powi(2));
             let way = [s * turn.cos(), c, s * turn.sin()];
             self.from(x, z, j);
-            self.put(Relic::Block, [x + dx, y, z + dz], way, i as f32, long, long * 0.8, 0.)
+            self.put(Relic::Block, [x + dx, y, z + dz], Axis(way, i as f32, long, long * 0.8), 0.)
         }
     }
     /// A patch lying at (x, z), `wide` metres across.

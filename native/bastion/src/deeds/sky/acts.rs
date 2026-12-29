@@ -70,12 +70,12 @@ impl Sim {
         q.hp = (q.hp + dose.most.min(q.max * dose.share)).min(q.max);
         let q = *q;
         let mid = r.units[q.k].height * 0.5;
-        self.omen(r, Omen::Mend, q.pos, 0., 0., r.units[q.k].body * size, &[p.0, y, p.1, q.pos.0, mid, q.pos.1])
+        self.omen(r, Omen::Mend, (q.pos, 0.), 0., r.units[q.k].body * size, &[p.0, y, p.1, q.pos.0, mid, q.pos.1])
     }
     /// A current that goes from body to body, `n` at most.
-    #[allow(clippy::too_many_arguments)]
-    fn current(&mut self, r: &Rules, by: Who, u: &Body, from: (P, f32), n: usize, first: f32, next: f32, dmg: f32) {
-        let mut path = vec![from.0.0, from.1, from.0.1];
+    fn current(&mut self, r: &Rules, u: &Body, (origin, y): (P, f32), n: usize, [first, next]: [f32; 2], dmg: f32) {
+        let by = self.s.who(u);
+        let mut path = vec![origin.0, y, origin.1];
         let mut struck = BTreeSet::new();
         let (mut p, mut reach) = (u.pos, first);
         for k in 0..n {
@@ -86,7 +86,7 @@ impl Sim {
             (p, reach) = (q.p, next)
         }
         if path.len() > 3 {
-            self.omen(r, Omen::Chain, from.0, from.1, u.yaw, 1., &path)
+            self.omen(r, Omen::Chain, (origin, y), u.yaw, 1., &path)
         }
     }
     pub(super) fn during(&mut self, r: &Rules, m: &Machine, e: &mut Engine, i: usize, act: Feat) {
@@ -95,7 +95,7 @@ impl Sim {
             (Role::Wolf, Feat::Skill) => {
                 for at in [0.47, 0.82, 1.18] {
                     if passed(at, e) {
-                        self.omen(r, Omen::Leap, u.pos, 0., u.yaw, 1., &[])
+                        self.omen(r, Omen::Leap, (u.pos, 0.), u.yaw, 1., &[])
                     }
                 }
             }
@@ -142,7 +142,7 @@ impl Sim {
             let (f, y) = muzzle(u, [-0.4, 5. + (k % 3) as f32 * 0.6, side * (0.8 + (k % 5) as f32 * 0.3)]);
             let (late, home) = (k as f32 * 0.012, u.pos.along(u.yaw, 11.));
             let path = [f.0, y, f.1, 1.45 - e.t + late, k as f32, 2.2 - e.t + late, home.0, home.1, id as f32];
-            self.omen(r, Omen::Verdict, P(q[0], q[2]), 0., u.yaw, 1., &path);
+            self.omen(r, Omen::Verdict, (P(q[0], q[2]), 0.), u.yaw, 1., &path);
             self.later(1.54 - e.t + late, by, Late::Pin { mark: id, p: P(q[0], q[2]), dmg: dmg * 0.7 })
         }
     }

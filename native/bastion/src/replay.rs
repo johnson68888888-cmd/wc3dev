@@ -116,12 +116,8 @@ impl Sim {
         let mut orders = &mut record.orders[g.history.orders.len()..];
         while g.s.step <= record.until {
             let step = g.s.step + 1;
-            let n = orders.partition_point(|c| c.step <= step);
-            let (batch, next) = orders.split_at_mut(n);
-            if !batch.is_empty() {
-                g.playback(r, batch).map_err(|e| format!("回放第 {step} 步指令无效，{e}"))?;
-            }
-            orders = next;
+            let count = Self::play_orders(r, &mut g, orders)?;
+            orders = &mut orders[count..];
             if g.s.step == record.until {
                 break;
             }
@@ -149,6 +145,15 @@ impl Sim {
         }
         let mismatch = record.tail.compare(Checkpoint::new(&g.s)).err();
         Ok((g, mismatch))
+    }
+    fn play_orders(r: &Rules, g: &mut Sim, orders: &mut [Stamped]) -> Result<usize, String> {
+        let step = g.s.step + 1;
+        let n = orders.partition_point(|c| c.step <= step);
+        let batch = &mut orders[..n];
+        if !batch.is_empty() {
+            g.playback(r, batch).map_err(|e| format!("回放第 {step} 步指令无效，{e}"))?;
+        }
+        Ok(n)
     }
 }
 impl Recording {

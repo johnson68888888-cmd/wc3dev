@@ -88,6 +88,19 @@ impl Viewer {
     pub fn seeking(&self) -> bool {
         self.goal.is_some()
     }
+    fn change_eye(&mut self, g: &mut Sim, r: &Rules, seat: Option<SeatId>) -> Result<bool, &'static str> {
+        if let Some(id) = seat
+            && (!g.s.mode.valid_id(id) || !id.in_set(g.s.teams.bases))
+        {
+            return Err("只能切换到参战城主或全图");
+        }
+        if self.eye == seat {
+            return Ok(false);
+        }
+        self.eye = seat;
+        self.reset(g, r);
+        Ok(true)
+    }
     /// True means old transforms, fog, messages, particles and hits must be retired together.
     pub fn control(&mut self, g: &mut Sim, r: &Rules, command: Control) -> Result<bool, &'static str> {
         match command {
@@ -97,19 +110,7 @@ impl Viewer {
                 self.keys.clear();
                 return Ok(false);
             }
-            Control::Eye { seat } => {
-                if let Some(id) = seat
-                    && (!g.s.mode.valid_id(id) || !id.in_set(g.s.teams.bases))
-                {
-                    return Err("只能切换到参战城主或全图");
-                }
-                if self.eye == seat {
-                    return Ok(false);
-                }
-                self.eye = seat;
-                self.reset(g, r);
-                return Ok(true);
-            }
+            Control::Eye { seat } => return self.change_eye(g, r, seat),
             Control::Seek { step } => {
                 if step > self.tape.until {
                     return Err("跳转位置超出回放范围");
@@ -158,12 +159,8 @@ impl Viewer {
         }
     }
     fn input(&mut self, g: &mut Sim, r: &Rules) -> Result<(), String> {
-        let step = g.s.step + 1;
         let orders = &mut self.tape.orders[g.history.orders.len()..];
-        let n = orders.partition_point(|o| o.step <= step);
-        if n > 0 {
-            g.playback(r, &mut orders[..n]).map_err(|e| format!("回放第 {step} 步指令无效，{e}"))?
-        }
+        Sim::play_orders(r, g, orders)?;
         Ok(())
     }
     fn finish(&mut self, g: &mut Sim, r: &Rules) -> Result<(), String> {
@@ -233,8 +230,15 @@ impl Viewer {
             })
             .collect::<Vec<_>>();
         json!({"until":self.tape.until,"index":self.speed,"speeds":PLAY.speeds,"jump":PLAY.seek_seconds*HZ,
-            "paused":self.paused,"goal":self.goal,"eye":self.eye,"cities":cities,"error":self.error,"revision":self.revision,
-            "waves":!g.s.mode.waves.is_empty(),"checked":g.history.checks.len(),"end":g.s.step==self.tape.until&&self.error.is_none()})
+            "paused":self.paused,
+            "goal":self.goal,
+            "eye":self.eye,
+            "cities":cities,
+            "error":self.error,
+            "revision":self.revision,
+            "waves":!g.s.mode.waves.is_empty(),
+            "checked":g.history.checks.len(),
+            "end":g.s.step==self.tape.until&&self.error.is_none()})
     }
     /// Change the lens only while building the packet. Neither the acting seat nor its fog may reach a replay step.
     pub fn project(&self, s: &mut Session, draw: impl FnOnce(&mut Session)) {

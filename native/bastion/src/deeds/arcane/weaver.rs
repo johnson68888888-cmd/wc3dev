@@ -8,8 +8,7 @@ fn called_by(cast: u32) -> [Id; 2] {
     [OTHERS[a], OTHERS[(a + 1 + cast as usize / 4 % 3) % 4]]
 }
 impl Sim {
-    #[allow(clippy::too_many_arguments)]
-    fn conjure(&mut self, r: &Rules, m: &Mage, maker: &Body, id: Id, p: P, share: f32, lasts: f32) {
+    fn conjure(&mut self, r: &Rules, m: &Mage, maker: &Body, id: Id, p: P, [share, lasts]: [f32; 2]) {
         let kin = r.arcane.of(id);
         let own = |g: &Mage| g.ghost.is_some_and(|g| g.of == m.id);
         let had = self.s.realm.mages.iter().filter(|g| own(g)).count() + self.ghosts_of(m.id);
@@ -38,14 +37,14 @@ impl Sim {
         let mages = std::mem::take(&mut self.s.realm.mages);
         for m in &mages {
             let Some(g) = m.ghost else { continue };
-            let Some(i) = self.s.units.iter().position(|u| u.id == m.id) else { continue };
+            let Some(i) = self.place_of(m.id) else { continue };
             self.s.units[i].condition.echo = g.of;
             let maker = self.near.index_of(&g.of).is_some_and(|&i| self.s.units[i].alive());
             if g.until > now && maker {
                 continue;
             }
             let u = self.s.units[i];
-            self.sign(r, Sign::Fade, u.pos, 0., u.yaw, r.units[u.k].height, &[]);
+            self.sign(r, Sign::Fade, (u.pos, 0.), u.yaw, r.units[u.k].height, &[]);
             // Nothing falls where it stood.
             let u = &mut self.s.units[i];
             u.hp = 0.;
@@ -98,7 +97,7 @@ impl Sim {
             let wide = r.units[q.k].body;
             let Some(at) = self.berth(r, u, wide, &taken) else { continue };
             taken.push((at, wide));
-            self.sign(r, Sign::HomeCome, at, 0., u.yaw, wide * 4. + 0.6, &[q.pos.0, 0., q.pos.1]);
+            self.sign(r, Sign::HomeCome, (at, 0.), u.yaw, wide * 4. + 0.6, &[q.pos.0, 0., q.pos.1]);
             let until = self.s.step + ticks(6.);
             let q = &mut self.s.units[i];
             (q.pos, q.prev, q.goal) = (at, at, None);
@@ -133,9 +132,9 @@ impl Sim {
             return;
         }
         m.casts = 0;
-        self.sign(r, Sign::Phantom, u.pos, 0., u.yaw, 1., &[]);
+        self.sign(r, Sign::Phantom, (u.pos, 0.), u.yaw, 1., &[]);
         for wait in [0.45, 0.65, 0.85] {
-            self.falls_due(wait, Fate::Echo, h, u.pos, u.yaw, 1., &[m.mark as f32])
+            self.falls_due(wait, Fate::Echo, h, (u.pos, u.yaw), 1., &[m.mark as f32])
         }
     }
     pub(super) fn echo(&mut self, r: &Rules, d: &Due) {
@@ -160,20 +159,20 @@ impl Sim {
             }
             (Verse::Mirror, _) => {
                 self.count_cast(r, m, &u, h);
-                self.sign(r, Sign::Masks, p, 0., yaw, 1., &[]);
+                self.sign(r, Sign::Masks, (p, 0.), yaw, 1., &[]);
                 for side in [-1., 1.] {
-                    self.conjure(r, m, &u, Id::Weaver, spot(&u, 0.4, side * 2.6), echo::SHARE, echo::CLONES)
+                    self.conjure(r, m, &u, Id::Weaver, spot(&u, 0.4, side * 2.6), [echo::SHARE, echo::CLONES])
                 }
             }
             (Verse::Call, 0) => {
                 self.count_cast(r, m, &u, h);
                 for side in [-1., 1.] {
-                    self.sign(r, Sign::Gate, spot(&u, 3.2, side * 2.8), 0., yaw, 1., &[])
+                    self.sign(r, Sign::Gate, (spot(&u, 3.2, side * 2.8), 0.), yaw, 1., &[])
                 }
             }
             (Verse::Call, _) => {
                 for (id, side) in called_by(m.cast).into_iter().zip([-1., 1.]) {
-                    self.conjure(r, m, &u, id, spot(&u, 3.2, side * 2.8), 0.5, echo::CALLED)
+                    self.conjure(r, m, &u, id, spot(&u, 3.2, side * 2.8), [0.5, echo::CALLED])
                 }
             }
             (Verse::Ultimate, 0) => {
@@ -183,10 +182,10 @@ impl Sim {
                     .into_iter()
                     .flat_map(|(i, _)| [self.s.units[i].pos.0, 0., self.s.units[i].pos.1])
                     .collect();
-                self.sign(r, Sign::Rifts, p, 0., yaw, 1., &path)
+                self.sign(r, Sign::Rifts, (p, 0.), yaw, 1., &path)
             }
             _ => {
-                self.sign(r, Sign::Muster, p, 0., yaw, 7., &[]);
+                self.sign(r, Sign::Muster, (p, 0.), yaw, 7., &[]);
                 self.bring_home(r, m, &u)
             }
         }

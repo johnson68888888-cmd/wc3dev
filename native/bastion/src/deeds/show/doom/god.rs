@@ -24,13 +24,13 @@ pub fn reap(s: &mut Storm, o: &Mark, a: f32) {
         let (x, z) = o.from(d, 0., 0.);
         let y = s.floor(x, z) + 2.6 * o.size;
         let tilt = if back { -0.34 } else { 0.34 };
-        s.slash([x, y, z], o.yaw, tilt, wide, wide * 1.25, left, 1.15, o.seed);
+        s.slash([x, y, z], [o.yaw, tilt], [wide, wide * 1.25], left, 1.15, o.seed);
         // Two thinner ones ride above it.
         for k in 1..3 {
             let f = k as f32;
             let (bx, bz) = o.from(d - 2.6 * f, 0., 0.);
             let (tilt, wide) = (tilt * (1. + 0.5 * f), wide * (1. - 0.2 * f));
-            s.slash([bx, y + 1.9 * f, bz], o.yaw, tilt, wide, wide * 0.6 / (1. - 0.2 * f), left, 0.8, o.seed + k)
+            s.slash([bx, y + 1.9 * f, bz], [o.yaw, tilt], [wide, wide * 0.6 / (1. - 0.2 * f)], left, 0.8, o.seed + k)
         }
         for i in 0..7 {
             let (px, pz) = o.from(d - 2. - 4. * dice(i, 1), (i as f32 / 6. - 0.5) * 1.6 * wide, 0.);
@@ -60,7 +60,7 @@ fn hung(s: &mut Storm, o: &Mark, i: i32, t: f32, end: f32) {
     let high = 3. + 7. * dice(i, 3) + 0.08 * strain * (t * 90.).sin();
     let p = [o.p[0] + turn.cos() * thin * 0.5, o.p[1] + high, o.p[2] - turn.sin() * thin * 0.5];
     let wide = o.size * 1.75 * sat(t / 0.07);
-    s.slash(p, turn + HALF * 0.5, (dice(i, 4) - 0.5) * 1.5, wide, thin * 3., 1., heat, i * 5)
+    s.slash(p, [turn + HALF * 0.5, (dice(i, 4) - 0.5) * 1.5], [wide, thin * 3.], 1., heat, i * 5)
 }
 pub fn flash(s: &mut Storm, o: &Mark, a: f32) {
     let end = if o.broke(a).is_some_and(|b| b >= 0.) { 0. } else { 1.3 - a };
@@ -93,7 +93,7 @@ fn bound(s: &mut Storm, o: &Mark, turn: f32, i: i32, t: f32, j: i32) {
     let (x, z) = o.from(pyre::FROM + pyre::HOP * f, 0., turn);
     let head = t / pyre::BEAT;
     let p = [x, s.floor(x, z) - 0.4, z];
-    s.vault(p, o.yaw + turn, pyre::HOP, 5.5 + 2.6 * f, head.min(1.), (head - 1.15) / 1.7, 1.1, j);
+    s.vault(p, o.yaw + turn, [pyre::HOP, 5.5 + 2.6 * f], [head.min(1.), (head - 1.15) / 1.7], 1.1, j);
     let b = t - pyre::BEAT;
     let (px, pz) = o.from(pyre::FROM + pyre::HOP * (f + 1.), 0., turn);
     let last = i == pyre::HOPS - 1;

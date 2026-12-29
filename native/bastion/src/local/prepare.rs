@@ -109,13 +109,7 @@ impl Sim {
     }
     /// Standalone tools and sync tests use the same local adapter as the threaded client.
     pub fn command(&mut self, r: &Rules, text: &str) -> Answer {
-        let actors = self
-            .s
-            .units
-            .iter()
-            .filter(|u| u.alive())
-            .map(|u| self.capsule(r, u, self.height(u.pos), self.s.player_visible(u)))
-            .collect::<Vec<_>>();
+        let actors = self.live_capsules(r).collect::<Vec<_>>();
         let next = prepare(r, &self.ui, &actors, &pads(self, r).collect::<Vec<_>>(), text)?;
         let placed = matches!(next, Action::World(Order::Build { .. } | Order::Rampart { .. }));
         self.accept(r, next)?;

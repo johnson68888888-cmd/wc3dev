@@ -29,6 +29,32 @@ pub struct Rabble {
     /// The wave, and how many were raised in it.
     pub(super) risen: (u32, u32),
 }
+/// Keep burst order in the save. Sort only the scratch copy used for membership checks.
+pub(crate) struct Spent(Vec<u32>);
+impl Default for Spent {
+    fn default() -> Self {
+        Self(Vec::with_capacity(MAX_BODIES))
+    }
+}
+impl Spent {
+    fn contains(&self, id: u32) -> bool {
+        self.0.binary_search(&id).is_ok()
+    }
+    fn remember(&mut self, ids: &[u32]) {
+        self.0.clear();
+        self.0.extend_from_slice(ids);
+        self.0.sort_unstable()
+    }
+    fn retain(&mut self, ids: &mut Vec<u32>, units: &[Body]) {
+        if ids.is_empty() {
+            return;
+        }
+        self.0.clear();
+        self.0.extend(units.iter().map(|u| u.id));
+        self.0.sort_unstable();
+        ids.retain(|&id| self.contains(id))
+    }
+}
 impl Rabble {
     pub(super) fn summons(&self, id: u32) -> bool {
         self.calls.contains_key(&id)
@@ -87,6 +113,7 @@ impl Sim {
     pub(super) fn step_rabble(&mut self, r: &Rules) {
         let c = &r.legion.crowd;
         let now = self.s.step;
+        self.spent.remember(&self.s.band.rabble.spent);
         for i in 0..self.s.units.len() {
             let u = self.s.units[i];
             if u.k == c.breaker.unit {
@@ -114,14 +141,14 @@ impl Sim {
         }
         let mut b = std::mem::take(&mut self.s.band.rabble);
         b.scars.retain(|s| now - s.at < ticks(STAYS));
-        b.spent.retain(|id| self.s.units.iter().any(|u| u.id == *id));
+        self.spent.retain(&mut b.spent, &self.s.units);
         b.calls.retain(|id, _| self.near.index_of(id).is_some());
         self.s.band.rabble = b
     }
     fn newly_dead(&mut self, i: usize) -> bool {
         let u = &self.s.units[i];
         let b = &mut self.s.band.rabble;
-        if u.alive() || b.spent.contains(&u.id) {
+        if u.alive() || self.spent.contains(u.id) {
             return false;
         }
         b.spent.push(u.id);
@@ -210,7 +237,7 @@ impl Sim {
         if self.s.band.rabble.risen.0 != wave {
             self.s.band.rabble.risen = (wave, 0)
         }
-        let rests = |q: &Body| {
+        let rests = |s: &State, q: &Body| {
             !q.alive()
                 && !q.ash
                 && q.burn == 0
@@ -218,15 +245,22 @@ impl Sim {
                 && r.units[q.k].scales_with_waves
                 && q.k != UnitKind::KING
                 && !crate::war::lord(q.k)
-                && self.s.teams.friendly(seat, q.seat)
+                && s.teams.friendly(seat, q.seat)
                 && q.pos.dist2(p) <= c.r * c.r
-                && !self.s.land.flame.contains_key(&q.pos.cell())
+                && !s.land.flame.contains_key(&q.pos.cell())
         };
         let left = c.count.min(c.most.saturating_sub(self.s.band.rabble.risen.1)) as usize;
         let room = crate::model::MAX_BODIES.saturating_sub(self.s.units.len());
-        let bodies = self.s.units.iter().enumerate().rev().filter(|(_, q)| rests(q)).map(|(j, _)| j);
-        let dead: Vec<usize> = bodies.take(left.min(room)).collect();
-        for &j in &dead {
+        let limit = left.min(room);
+        let mut raised = 0;
+        for j in (0..self.s.units.len()).rev() {
+            if raised == limit {
+                break;
+            }
+            if !rests(&self.s, &self.s.units[j]) {
+                continue;
+            }
+            raised += 1;
             self.s.units[j].ash = true;
             let q = self.s.units[j].pos;
             self.s.spawn(r, seat, UnitKind::WALKER, q, false);
@@ -235,8 +269,8 @@ impl Sim {
             new.rise = self.s.step + ticks(CLIMB);
             self.scar(Trace::Grave, q, 0., 1.)
         }
-        self.s.band.rabble.risen.1 += dead.len() as u32;
-        dead.len() as u32
+        self.s.band.rabble.risen.1 += raised as u32;
+        raised as u32
     }
     /// Three fresh bodies before her, for the laboratory.
     fn lay_out(&mut self, r: &Rules, witch: u32, seat: SeatId) {

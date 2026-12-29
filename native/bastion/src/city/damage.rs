@@ -41,23 +41,28 @@ impl Sim {
                         jobs.push(b)
                     }
                 }
-                for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
-                    let p = P::center(c);
-                    for (dx, dz) in [(1., 0.), (-1., 0.), (0., 1.), (0., -1.)] {
-                        let id = self.field.cells[p.offset(dx, dz).cell()];
-                        if let Some(&next) = by_id.get(&id)
-                            && seen.insert(id)
-                        {
-                            queue.push(next)
-                        }
+                self.wall_neighbors(r, b, |id| {
+                    if let Some(&next) = by_id.get(&id)
+                        && seen.insert(id)
+                    {
+                        queue.push(next)
                     }
-                }
+                });
             }
             if head == queue.len() {
                 complete.extend(seen)
             }
         }
         jobs
+    }
+    fn wall_neighbors(&self, r: &Rules, b: &Site, mut visit: impl FnMut(u32)) {
+        for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
+            let p = P::center(c);
+            for (dx, dz) in [(1., 0.), (-1., 0.), (0., 1.), (0., -1.)] {
+                let id = self.field.cells[p.offset(dx, dz).cell()];
+                visit(id)
+            }
+        }
     }
     pub(crate) fn repair_list(&self, r: &Rules, ids: &[u32], all: bool) -> Vec<u32> {
         let selected = (!all).then(|| ids.iter().copied().collect());

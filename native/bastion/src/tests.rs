@@ -162,9 +162,8 @@ fn hero_limit_and_ordered_queue() {
     send(&mut g, &r, json!({"op":"hold"}));
     assert!(g.s.units.iter().find(|u| u.hero()).unwrap().hold);
     assert_eq!(g.history.orders.len(), 3);
-    assert!(
-        matches!(&g.history.orders[2].input,crate::orders::Order::Hold{units} if units==&[g.s.seats[g.s.acting].leader.id])
-    );
+    assert!(matches!(&g.history.orders[2].input, crate::orders::Order::Hold { units }
+ if units == &[g.s.seats[g.s.acting].leader.id]));
 }
 #[test]
 fn finite_forest_releases_cells_and_invalid_load_is_atomic() {

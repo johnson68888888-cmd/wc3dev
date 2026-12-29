@@ -62,8 +62,7 @@ impl Field {
             *b = [(c[0] * 255.) as u8, (c[1] * 255.) as u8, (c[2] * 255.) as u8, 0]
         }
     }
-    #[allow(clippy::too_many_arguments)]
-    pub fn ring(&mut self, x: f32, z: f32, r0: f32, r1: f32, foam: f32, film: f32, gain: f32) {
+    pub fn ring(&mut self, x: f32, z: f32, [r0, r1]: [f32; 2], foam: f32, film: f32, gain: f32) {
         self.mark(x, z, [r0, r1], [foam, (foam * 1.25).min(1.), film], gain)
     }
     /// Raises the three of every cell between the two radii `gain` of the way.

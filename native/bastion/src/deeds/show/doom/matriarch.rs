@@ -1,13 +1,14 @@
 //! The rift crown matriarch: bites that gush, a tail that peels the ground, bile, her breath, and the holes and furrows
 //! of her way below.
+use crate::deeds::show::forms::{Axis, Life, Spray, Stamp};
 mod tunnel;
 use super::*;
 pub(super) use tunnel::{breach, fall, plunge, ridge};
 
 pub fn chomp(s: &mut Storm, o: &Mark, a: f32) {
     let [x, y, z] = o.p;
-    s.gush(Wet::Gore, o, a, 34, 11. * o.size, 1.5, 0.6);
-    s.gush(Wet::Bile, &o.seeded(50), a, 9, 6., 2.6, 0.3);
+    s.gush(Wet::Gore, o, a, 34, 11. * o.size, [1.5, 0.6]);
+    s.gush(Wet::Bile, &o.seeded(50), a, 9, 6., [2.6, 0.3]);
     s.dust_wall([x, z], [1.2, 3.6], a, 18, 1.1, o.seed);
     s.plates([x, z], 2.5, a, 11, 1.8, o.seed);
     s.hurl([x, z], 1., a, Fragments { n: 9, speed: 8., size: 1. }, o.seed);
@@ -43,9 +44,9 @@ pub fn lash(s: &mut Storm, o: &Mark, a: f32) {
             continue;
         }
         let (x, z) = on(sweep::R * (0.72 + 0.2 * dice(j, 5)));
-        s.crust_cold(x, z, TAU * 0.25 - turn, b, 1.8 + 1.6 * dice(j, 6), j, 0.6);
+        s.crust_cold(Stamp([x, z], 1.8 + 1.6 * dice(j, 6), TAU * 0.25 - turn), Life(b, 0.6), j);
         if i % 6 == 0 {
-            s.throw_rock(x, z, b, 5, 0.42, 9., j, 0.)
+            s.throw_rock([x, z], b, Spray(5, 9., 0.42, j), 0.)
         }
     }
 }
@@ -77,7 +78,7 @@ pub fn glob(s: &mut Storm, o: &Mark, a: f32) {
     if u < 1.5 {
         (0..34).for_each(|i| bead(s, o, u, i))
     }
-    s.gush(Wet::Bile, o, a, 8, 7., 0.4, 0.3)
+    s.gush(Wet::Bile, o, a, 8, 7., [0.4, 0.3])
 }
 pub fn pool(s: &mut Storm, o: &Mark, a: f32) {
     let life = spit::LASTS + 0.9;
@@ -99,7 +100,7 @@ pub fn pool(s: &mut Storm, o: &Mark, a: f32) {
             ..Curtain::default()
         };
         s.torn(Wet::Bile, crown, 0.);
-        s.gush(Wet::Bile, o, a, 24, 9., TAU * 0.5, 0.8)
+        s.gush(Wet::Bile, o, a, 24, 9., [TAU * 0.5, 0.8])
     }
     if a > life - 0.6 {
         return;
@@ -146,7 +147,7 @@ pub fn draught(s: &mut Storm, o: &Mark, a: f32) {
             let size = (0.35 + 0.9 * dice(j, 6).powi(2)) * (1. - 0.5 * w);
             let (q, c) = (u * 11. + i as f32).sin_cos();
             s.from(o.p[0], o.p[2], j);
-            s.put(Relic::Block, p, [q, c, 0.], i as f32, size, size * 0.8, 0.)
+            s.put(Relic::Block, p, Axis([q, c, 0.], i as f32, size, size * 0.8), 0.)
         }
     }
 }
@@ -162,7 +163,7 @@ pub fn rage(s: &mut Storm, o: &Mark, a: f32) {
         s.hurl([x, z], 3. + f * 2., b, Fragments { n: 8, speed: 8., size: 1.1 }, o.seed + k * 40)
     }
     let mouth = [o.p[0] + dx * 4., o.p[1] + 8., o.p[2] + dz * 4.];
-    s.gush(Wet::Gore, &o.at(mouth), a, 40, 13., 2.4, 0.65)
+    s.gush(Wet::Gore, &o.at(mouth), a, 40, 13., [2.4, 0.65])
 }
 /// From her neck to the end of her tail.
 const BACK: [&str; 9] = ["Neck", "Chest", "Waist", "Rise2", "Rise1", "Belly", "Tail1", "Tail3", "Tail5"];

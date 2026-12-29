@@ -2,6 +2,7 @@
 //! stands open on the night, erupts from his feet to its far end, and claps shut.
 use super::super::Curtain;
 use super::*;
+use crate::deeds::show::forms::{Life, Stamp};
 use crate::deeds::sky::Verdict;
 /// How far before him the claws go in, metres.
 const ARM: f32 = 8.6;
@@ -24,7 +25,7 @@ pub fn maul(s: &mut Storm, n: &Mark, a: f32) {
 /// The weight of it: the ground jumps round the claw at once, slabs on edge and a wave of dust shoved low outwards.
 fn crash(s: &mut Storm, x: f32, z: f32, seed: i32, a: f32) {
     if a < 0.08 {
-        s.scorch(x, z, 3.6, 1., 0., 1., 1.)
+        s.scorch([x, z], 3.6, [1., 1., 0.], 1.)
     }
     let ring = Curtain {
         x,
@@ -46,7 +47,7 @@ fn crash(s: &mut Storm, x: f32, z: f32, seed: i32, a: f32) {
         let turn = i as f32 / 11. * TAU + dice(j, 1) * 0.4;
         let (c, d) = turn.sin_cos();
         let r = 3.6 + dice(j, 2);
-        s.crust(x + c * r, z + d * r, turn, a, 2.6 + 1.6 * dice(j, 3), j, 0.42);
+        s.crust(Stamp([x + c * r, z + d * r], 2.6 + 1.6 * dice(j, 3), turn), Life(a, 0.42), j);
         let far = 3.4 + 7. * out3(a * 1.7);
         let p = [x + c * far, s.floor(x, z) + 0.7 + a, z + d * far];
         s.dust(p, 2.2 + a * 3.4, j, 0.04 + a * 0.85)
@@ -66,12 +67,12 @@ fn lane(s: &mut Storm, n: &Mark, a: f32, seed: i32, turn: f32) {
         let (x, z) = (n.p[0] + c * r, n.p[2] + d * r);
         let y = s.floor(x, z);
         if t < 0.1 {
-            s.scorch(x, z, 1.2, 1., 0., 1., 1.)
+            s.scorch([x, z], 1.2, [1., 1., 0.], 1.)
         }
         let flank = if i % 2 == 1 { 1. } else { -1. };
         let size = (1.5 + 1.5 * dice(j, 1)) * (1. - 0.45 * v);
         let out = (-c * flank).atan2(d * flank) + dice(j, 2) - 0.5;
-        s.crust(x + d * flank * 0.9, z - c * flank * 0.9, out, t, size, j, 0.3 + 0.2 * dice(j, 3));
+        s.crust(Stamp([x + d * flank * 0.9, z - c * flank * 0.9], size, out), Life(t, 0.3 + 0.2 * dice(j, 3)), j);
         s.dust([x, y + 0.6 + t * 1.6, z], 1.7 + t * 2.8, j, 0.08 + t * 0.7);
         let b = a - 0.42 - 0.09 * v;
         if i % 2 == 1 || !(0. ..=0.8).contains(&b) {
@@ -135,7 +136,7 @@ fn split(s: &mut Storm, n: &Mark, cut: &Cut, w: &Verdict) {
         s.wall(Melt::Night, Curtain { rise: 0.11, hang: 0.16, fall: 0.5, ..jet }, 0.);
         s.glow([x, n.p[1] + 2., z], 9., BLUE, 1.4 * fade(b, 0.28));
         if b < 0.09 {
-            s.scorch(x, z, 3.4, 1., 0., 1., 1.)
+            s.scorch([x, z], 3.4, [1., 1., 0.], 1.)
         }
         Debris { rocks: 9, size: 0.7, speed: 14., heat: 0. }.scatter(s, [x, z], b, j, (9, 15.));
         for k in 0..3 {
@@ -191,7 +192,7 @@ fn banks(s: &mut Storm, n: &Mark, cut: &Cut, w: &Verdict) {
             let b = a - late - 0.045 * (u + 1.);
             let stands = w.shuts - late - 0.2 + 0.25 * dice(j, 3);
             let turn = (-dx * side).atan2(dz * side) + 1.5 * (dice(j, 5) - 0.5);
-            s.crust(x, z, turn, b, big * taper * (0.4 + 0.95 * dice(j, 4).powf(1.3)), j, stands);
+            s.crust(Stamp([x, z], big * taper * (0.4 + 0.95 * dice(j, 4).powf(1.3)), turn), Life(b, stands), j);
             if i % 2 == k as i32 % 2 && b > 0. {
                 s.dust([x, s.floor(x, z) + 0.8 + b * 1.6, z], 2.4 + b * 3., j, 0.06 + b * 0.55)
             }

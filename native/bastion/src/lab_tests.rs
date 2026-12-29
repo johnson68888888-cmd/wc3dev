@@ -1,3 +1,4 @@
+//! Check the moves and duels staged by the laboratory.
 use crate::{game::Sim, model::*, tests::*, worker::Launch};
 
 fn staged(text: &str, steps: u32) -> Sim {
@@ -29,7 +30,7 @@ fn every_exhibit_stages_every_move() {
         }
     }
 }
-/// Every kind but the coffin and the witch, who strike nobody themselves, finds, reaches and hurts its foe, and is hurt itself or wins.
+/// Attackers reach their foe and take damage or win. The coffin and witch do not strike.
 #[test]
 fn every_kind_fights_its_match() {
     let (r, _) = setup();
@@ -42,7 +43,8 @@ fn every_kind_fights_its_match() {
         }
         for (unit, foe) in [(hero, k), (k, crate::kinds::UnitKind::FATTY.index())] {
             let text = format!(
-                r#"{{"mode":"lab","unit":{unit},"foe":{foe},"foes":1,"friends":1,"gap":6.0,"play":"duel","sturdy":true}}"#
+                r#"{{"mode":"lab","unit":{unit},"foe":{foe},"foes":1,"friends":1,"gap":6.0,"play":"duel" ,
+                "sturdy":true}}"#
             );
             let g = staged(&text, 300);
             let note = g.lab_note(&r);

@@ -62,8 +62,7 @@ impl Sim {
     fn choose_verse(&mut self, r: &Rules, kin: &Kin, m: &mut Mage, i: usize) {
         let u = self.s.units[i];
         let far = kin.moves.iter().map(|w| w.cast).fold(0., f32::max);
-        let near = self.foes_near(r, u.seat, u.pos, far + kin.body);
-        let foe = Self::preferred_foe(&near, u.victim);
+        let foe = self.preferred_foe(r, &u, far + kin.body);
         let gap = foe.map_or(1e9, |q| math::sqrt(q.p.dist2(u.pos)) - kin.body - q.r);
         if m.rest <= 0. {
             for (k, w) in kin.moves.iter().enumerate().rev() {

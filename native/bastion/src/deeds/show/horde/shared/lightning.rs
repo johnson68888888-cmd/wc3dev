@@ -1,5 +1,6 @@
 //! Lightning strokes and forks, including short arcs over a body.
 use super::*;
+use crate::deeds::show::forms::Glow;
 
 /// Shapes of a bolt a second.
 const BEAT: f32 = 19.;
@@ -66,8 +67,7 @@ impl Storm {
         }
     }
     /// A bolt of `power` (1: a tower's) that jumps to a new shape many times a second. Limbs fork off a strong one.
-    #[allow(clippy::too_many_arguments)]
-    pub fn arc(&mut self, a: P3, b: P3, seed: i32, power: f32, alpha: f32, ink: Hue, reach: f32) {
+    pub fn arc(&mut self, a: P3, b: P3, seed: i32, power: f32, Glow(ink, alpha): Glow, reach: f32) {
         if alpha <= 0.02 {
             return;
         }

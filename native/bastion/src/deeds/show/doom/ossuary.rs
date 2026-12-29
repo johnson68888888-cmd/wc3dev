@@ -1,5 +1,6 @@
 //! The bone emperor: chiselled holes and the lances that run on from them, grooves raked home, a fist out of the
 //! ground, the clap and its tolls, the claws that stand round whoever he has struck, and the green fire of his bones.
+use crate::deeds::show::forms::{Axis, Life, Spray, Stamp};
 mod fingers;
 pub(super) use fingers::breathe;
 mod fist;
@@ -115,7 +116,7 @@ fn lance(s: &mut Storm, [x, z]: [f32; 2], turn: f32, tall: f32, b: f32, stays: f
     let lean = 0.34 + 0.2 * dice(seed, 1);
     let root = [x, y - tall * (1.02 - 0.95 * up), z];
     s.finger(root, [dx * lean, 1., dz * lean], [dx, 0., dz], tall / FINGER, LANCE, b - stays);
-    s.crust_cold(x + dx, z + dz, dz.atan2(dx), b, 0.9 + tall * 0.13, seed, 1.2);
+    s.crust_cold(Stamp([x + dx, z + dz], 0.9 + tall * 0.13, dz.atan2(dx)), Life(b, 1.2), seed);
     if b > stays + 0.4 {
         return;
     }
@@ -124,7 +125,7 @@ fn lance(s: &mut Storm, [x, z]: [f32; 2], turn: f32, tall: f32, b: f32, stays: f
         let f = i as f32;
         let long = tall * (0.3 + 0.22 * dice(seed, i + 3)) * low * (0.8 + 0.2 * (b * 23. + f * 2.).sin());
         let (ox, oz) = turned(turn + (f - 1.) * 1.4, 0.5);
-        s.jet([x + ox, y, z + oz], [dx * 0.2, 0.98, dz * 0.2], long, 1.5, SOUL, seed + i, 0.1)
+        s.jet([x + ox, y, z + oz], [dx * 0.2, 0.98, dz * 0.2], [long, 1.5], SOUL, seed + i, 0.1)
     }
 }
 pub fn prick(s: &mut Storm, o: &Mark, a: f32) {
@@ -134,7 +135,7 @@ pub fn prick(s: &mut Storm, o: &Mark, a: f32) {
     s.plates([x, z], 1.2 * k, a, 8, 1.35 * k, o.seed);
     s.hurl([x, z], 0.4, a, Fragments { n: 7, speed: 8., size: 0.8 }, o.seed);
     s.dust_wall([x, z], [0.7, 2.4 * k], a, 14, 0.9, o.seed);
-    s.throw_rock(x, z, a, 14, 0.4, 8., o.seed, 0.);
+    s.throw_rock([x, z], a, Spray(14, 8., 0.4, o.seed), 0.);
     s.pyre([x, z], a, o.seed, sheet(0.8 * k, 0.8 * k, 3.4 * k, 1.6, 0.05, 0.4), 0.);
     s.cinders([x, z], a, 10, 9., 0.7, o.seed);
     if k <= 1. {
@@ -187,7 +188,7 @@ pub fn raked(s: &mut Storm, o: &Mark, a: f32) {
         // What is torn out follows the hand for a moment.
         let [x, z] = ahead(o, rake::FAR - long * u - 2.2 * spent(b * 6.), ((i % 5) - 2) as f32 * 1.12);
         let turn = (-fz).atan2(-fx) + (dice(j, 2) - 0.5);
-        s.crust_cold(x, z, turn, b, 0.9 + 1.2 * dice(j, 3), j, 0.25);
+        s.crust_cold(Stamp([x, z], 0.9 + 1.2 * dice(j, 3), turn), Life(b, 0.25), j);
         if b < 1.4 {
             let p = [x, s.floor(x, z) + 0.4 + b * 1.4, z];
             s.clod(p, 1.1 + b * 2., j, 0.05 + b * 0.66, if i % 4 > 0 { CLOD } else { BONE })
@@ -205,7 +206,7 @@ pub fn raked(s: &mut Storm, o: &Mark, a: f32) {
         let size = 0.35 + 1.1 * dice(j, 5).powi(2);
         let way = [(b * 8. + i as f32).sin(), (b * 8.).cos(), 0.4];
         s.from(o.p[0], o.p[2], j);
-        s.put(Relic::Block, [x, s.floor(x, z) + high, z], way, i as f32, size, size * 0.8, 0.)
+        s.put(Relic::Block, [x, s.floor(x, z) + high, z], Axis(way, i as f32, size, size * 0.8), 0.)
     }
 }
 /// Fire follows the five claws home; what they dragged together goes up.

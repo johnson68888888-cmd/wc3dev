@@ -5,6 +5,7 @@ use super::debris::rubble;
 use super::kit::*;
 use super::night::{COAL, sparks, wave};
 use super::*;
+use crate::deeds::show::forms::{Glow, Life, Spray, Stamp};
 use std::f32::consts::PI;
 
 const SOOT: Hue = [0.045, 0.035, 0.05];
@@ -72,7 +73,7 @@ fn one_cut(s: &mut Storm, n: &Mark, a: f32, k: i32, left: f32) {
         s.glint(along((a * 1.9 + f * 0.37).fract() * 1.8 - 0.9), 0.55, WHITE, 1.5 * left)
     } else if b < 0.7 {
         for u in [-0.5, 0.1, 0.6] {
-            starburst(s, along(u), 5, 13., 0.5, SUN, b, k, 0.6, 9.)
+            starburst(s, along(u), Spray(5, 13., 0.5, k), SUN, Life(b, 0.6), 9.)
         }
     }
 }
@@ -148,7 +149,7 @@ pub fn sundered(s: &mut Storm, n: &Mark, a: f32) {
     }
     jar(s, n.p, a, 0.45);
     // Every card lets its lightning go, all at once, and the frost goes to pieces.
-    iceburst(s, add(n.p, [0., 0.6, 0.]), 24, 16., 0.7, a, n.seed, 1.5);
+    iceburst(s, add(n.p, [0., 0.6, 0.]), Spray(24, 16., 0.7, n.seed), Life(a, 1.5));
     for k in 0..if a > 0.55 { 0 } else { moment::CARDS } {
         let i = k as i32;
         let (p, turn) = hanging(s, n, k);
@@ -157,14 +158,14 @@ pub fn sundered(s: &mut Storm, n: &Mark, a: f32) {
         let r = n.size * if k % 2 > 0 { 0.3 } else { 0.55 };
         let (x, z) = (n.p[0] + (turn + 0.4).sin() * r, n.p[2] + (turn + 0.4).cos() * r);
         let to = [x, s.floor(x, z), z];
-        s.arc(p, to, n.seed + i * 7, 1.9, 1. - a / 0.34, VIOLET_BOLT, 1.);
-        starburst(s, to, 8, 11., 0.5, THUNDER, a, n.seed + i, 0.5, 9.)
+        s.arc(p, to, n.seed + i * 7, 1.9, Glow(VIOLET_BOLT, 1. - a / 0.34), 1.);
+        starburst(s, to, Spray(8, 11., 0.5, n.seed + i), THUNDER, Life(a, 0.5), 9.)
     }
     halves(s, n, a);
     s.glow(add(n.p, [0., 1.8, 0.]), 9., SUN, 1.1 * flash(a - 0.03, 0.2));
     // A beat of nothing but the open cuts, then the ground.
     fires(s, n, a - 0.07);
-    rubble(s, n.p, n.seed, 36, 15., 0.7, a - 0.07, 0.8);
+    rubble(s, n.p, Spray(36, 15., 0.7, n.seed), a - 0.07, 0.8);
     dust_wave(s, n.p, n.size * 1.35, 22, a, n.seed, 1.3)
 }
 /// The ground has been cut as well: it slips along the lines, and fire wells up out of them.
@@ -191,7 +192,7 @@ fn fires(s: &mut Storm, n: &Mark, a: f32) {
             let side = if i % 2 > 0 { 1.5 } else { -1.5 };
             let p = ahead(s, mid, yaw, (((i >> 1) as f32 + 0.5) / 2. - 1.) * half * 0.9, side, 0.6 + b);
             let away = (p[2] - mid[2]).atan2(p[0] - mid[0]);
-            s.crust(p[0], p[2], away, b - 0.03, 1. + 1.3 * dice(j, 1341), j, 0.22);
+            s.crust(Stamp([p[0], p[2]], 1. + 1.3 * dice(j, 1341), away), Life(b - 0.03, 0.22), j);
             if i < 4 {
                 s.dust(p, 2. + 2. * b, j, 0.1 + b * 0.8)
             }
@@ -208,7 +209,7 @@ pub fn stepout(s: &mut Storm, n: &Mark, a: f32) {
         let p = n.ahead(s, 5. * d1 * eased(a, 0., 0.16), (d2 - 0.5) * 1.6, 0.5 + 4.6 * d2);
         s.puff(p, 2.1, n.seed + k, a / (0.45 + 0.35 * d1), SOOT)
     }
-    starburst(s, add(n.p, [0., 2.8, 0.]), 20, 9., 0.4, SUN, a, n.seed, 0.55, 3.)
+    starburst(s, add(n.p, [0., 2.8, 0.]), Spray(20, 9., 0.4, n.seed), SUN, Life(a, 0.55), 3.)
 }
 pub fn stepin(s: &mut Storm, n: &Mark, a: f32) {
     if a > 0.8 {
@@ -218,7 +219,7 @@ pub fn stepin(s: &mut Storm, n: &Mark, a: f32) {
         let p = round(n.p, d1 * TAU, 0.5 + 1.7 * eased(a, 0., 0.5), 0.4 + 5. * d2);
         s.puff(p, 1.9, n.seed + k, a / (0.35 + 0.4 * d1), SOOT)
     }
-    starburst(s, add(n.p, [0., 3., 0.]), 24, 7., 0.4, SUN, a, n.seed, 0.6, 2.)
+    starburst(s, add(n.p, [0., 3., 0.]), Spray(24, 7., 0.4, n.seed), SUN, Life(a, 0.6), 2.)
 }
 /// Two bursts where they step out of her shadow.
 pub fn trinity(s: &mut Storm, n: &Mark, a: f32) {
@@ -226,6 +227,6 @@ pub fn trinity(s: &mut Storm, n: &Mark, a: f32) {
         let q = n.ahead(s, -trine::BACK, side * trine::SIDE, 0.);
         let p = [q[0], n.p[1] + trine::UP + 2.6, q[2]];
         let lasts = 1. - way(a, 1., 1.2) * 0.2;
-        starburst(s, p, 34, 9., 0.5, tint, a - 0.12, n.seed + if side > 0. { 0 } else { 1 }, lasts, 2.)
+        starburst(s, p, Spray(34, 9., 0.5, n.seed + if side > 0. { 0 } else { 1 }), tint, Life(a - 0.12, lasts), 2.)
     }
 }

@@ -14,6 +14,7 @@ pub use monsters::Crowd;
 mod blows;
 mod book;
 mod crowd;
+pub(crate) use crowd::Spent;
 #[cfg(test)]
 mod crowd_tests;
 #[cfg(test)]
@@ -177,8 +178,7 @@ impl Sim {
         }
         let mut crew = std::mem::take(&mut self.s.band.raiders);
         crew.retain_mut(|m| {
-            // The dead are no longer among the near ones.
-            let i = self.near.index_of(&m.id).copied().or_else(|| self.s.units.iter().position(|u| u.id == m.id));
+            let i = self.place_of(m.id);
             let Some(i) = i else { return false };
             let u = self.s.units[i];
             let kin = r.legion.kin(u.k);

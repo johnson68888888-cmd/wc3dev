@@ -7,6 +7,8 @@ mod impact;
 mod mind;
 mod rites;
 mod stage;
+pub(crate) use stage::Floor;
+const MAX_RITES: usize = 60;
 use crate::{game::Sim, model::*};
 use defs::{Council, Form};
 pub use force::{Blow, Lift};
@@ -105,7 +107,7 @@ impl State {
     }
     pub fn war_valid(&self, r: &Rules) -> bool {
         let w = &self.war;
-        if w.mode > BATTLE || w.tier >= r.war.hard.might.len() || w.actors.len() > 5 || w.rites.len() > 60 {
+        if w.mode > BATTLE || w.tier >= r.war.hard.might.len() || w.actors.len() > 5 || w.rites.len() > MAX_RITES {
             return false;
         }
         if w.serial >= u32::MAX - 10000
@@ -155,7 +157,7 @@ impl State {
     }
 }
 impl Sim {
-    pub fn five(&mut self, r: &Rules, formation: &[f32], style: u8, tier: usize) -> bool {
+    fn valid_formation(r: &Rules, formation: &[f32], style: u8, tier: usize) -> bool {
         if r.war.drill.iter().any(|a| a.target == 0 || a.target > 4000)
             || formation.len() != 14000 * 7
             || r.war.lineup.len() != 14000
@@ -164,7 +166,7 @@ impl Sim {
         {
             return false;
         }
-        if formation.as_chunks::<7>().0.iter().enumerate().any(|(i, q)| {
+        !formation.as_chunks::<7>().0.iter().enumerate().any(|(i, q)| {
             let k = r.war.lineup[i];
             let present = if i < 10000 {
                 matches!(k, UnitKind::WALKER | UnitKind::WALKER_B | UnitKind::RUNNER | UnitKind::FATTY)
@@ -172,7 +174,10 @@ impl Sim {
                 matches!(k, UnitKind::RANGER | UnitKind::GUARD | UnitKind::SNIPER | HAMMER)
             };
             !present || !P(q[0], q[1]).in_grid(crate::world::ARENA) || !q.iter().all(|v| v.is_finite()) || q[2] <= 0.
-        }) {
+        })
+    }
+    pub fn five(&mut self, r: &Rules, formation: &[f32], style: u8, tier: usize) -> bool {
+        if !Self::valid_formation(r, formation, style, tier) {
             return false;
         }
         self.start(r, 3, 1., false);
@@ -195,6 +200,23 @@ impl Sim {
             u.phase = math::rem_euclid(q[5], 1.);
             u.cool = ticks(q[6]);
         }
+        self.place_lords(r, style, tier);
+        self.near.rebuild(&self.s.units);
+        // Troops are spawned in the exact benchmark formation. Leave the campaign forest intact on other maps.
+        for tree in &mut self.s.trees {
+            self.near.visit(tree.p, 4., |i| {
+                if tree.p.dist2(self.s.units[i].pos) < 16. {
+                    tree.stock = 0;
+                    return false;
+                }
+                true
+            });
+        }
+        self.field.rebuild(&self.s, r);
+        self.s.emit(Event::Wave(0));
+        true
+    }
+    fn place_lords(&mut self, r: &Rules, style: u8, tier: usize) {
         for (i, a) in r.war.drill.iter().enumerate() {
             let p = P(a.x, a.z);
             self.s.spawn(r, self.s.raider(), UnitKind::LORDS[i], p, false);
@@ -224,19 +246,5 @@ impl Sim {
             }
             self.s.war.actors.push(actor);
         }
-        self.near.rebuild(&self.s.units);
-        // Troops are spawned in the exact benchmark formation. Leave the campaign forest intact on other maps.
-        for tree in &mut self.s.trees {
-            self.near.visit(tree.p, 4., |i| {
-                if tree.p.dist2(self.s.units[i].pos) < 16. {
-                    tree.stock = 0;
-                    return false;
-                }
-                true
-            });
-        }
-        self.field.rebuild(&self.s, r);
-        self.s.emit(Event::Wave(0));
-        true
     }
 }

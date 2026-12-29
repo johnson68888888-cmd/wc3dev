@@ -1,5 +1,6 @@
 //! The leviathan rises through a rift, strikes the lane and dives.
 use super::{queen::spot, *};
+use crate::deeds::show::forms::{Life, Spray, Stamp};
 /// Second after the lock at which the snout breaks the surface, and at which the dive shuts the water over it.
 const BREACH: f32 = 0.28;
 const DIVE: f32 = 3.05;
@@ -36,10 +37,10 @@ fn warn(s: &mut Ink, w: &Tide, c: &Cast, t: f32, v: f32, lock: f32) {
     let long = d.to - d.from;
     let [mx, _, mz] = spot(s, c, d.from + long / 2., 0.);
     let fade = if c.cut { 1. - sat((t - c.end) / 0.3) } else { sat(t / 0.3).min(1. - sat((v - k.bite + 0.12) / 0.25)) };
-    s.zone(Shape::Strip, mx, mz, c.yaw, d.half, long / 2., t / (lock + k.lunge), fade, 1.);
+    s.zone(Shape::Strip, Stamp([mx, mz], d.half, c.yaw), long / 2., t / (lock + k.lunge), fade, 1.);
     let tail = sat((v - k.lunge) / 0.25).min(1. - sat((v - k.slap) / 0.25));
     let [sx, _, sz] = spot(s, c, d.slap_at, 0.);
-    s.zone(Shape::Disc, sx, sz, 0., d.slap_r, 0., (v - k.lunge) / (k.slap - k.lunge), tail, 0.)
+    s.zone(Shape::Disc, Stamp([sx, sz], d.slap_r, 0.), 0., (v - k.lunge) / (k.slap - k.lunge), tail, 0.)
 }
 /// Runnels drawn back over the whole lane into the rift, faster and faster.
 fn ebb(s: &mut Ink, w: &Tide, c: &Cast, t: f32, v: f32, lock: f32) {
@@ -115,11 +116,11 @@ fn breach(s: &mut Ink, c: &Cast, v: f32) {
         seed: seed + 6.,
         ..crown
     });
-    s.scatter(x, y + 2., z, a, 90, 17., 9., 0.62, c.serial as i32);
+    s.scatter([x, y + 2., z], a, Spray(90, 9., 0.62, c.serial as i32), 17.);
     for i in 0..9 {
         let (sin, cos) = (i as f32 * 0.7).sin_cos();
         let u = (a - dice(i, 37) * 0.1) / 0.95;
-        s.gout(x + cos * 3.4, y, z + sin * 3.4, 4.2, 6.5, i + c.serial as i32, u);
+        s.gout([x + cos * 3.4, y, z + sin * 3.4], [4.2, 6.5], i + c.serial as i32, u);
         s.mist(x + cos * 4., y + 2. + a * 2., z + sin * 4., 5. + a * 3., i as f32 * 5., a / 1.8)
     }
     if a < 0.35 {
@@ -185,8 +186,8 @@ fn furrow(s: &mut Ink, w: &Tide, c: &Cast, v: f32) {
                 fall: 0.55,
                 seed: (c.serial as i32 + k * 3 + side) as f32,
             });
-            s.scatter(x, y + high * 0.6, z, age, 9, 9., 5., 0.42, c.serial as i32 + k * 7 + side);
-            s.gout(x, y, z, 3.4, high * 1.35, k + side, age / 0.8)
+            s.scatter([x, y + high * 0.6, z], age, Spray(9, 5., 0.42, c.serial as i32 + k * 7 + side), 9.);
+            s.gout([x, y, z], [3.4, high * 1.35], k + side, age / 0.8)
         }
         let [x, _, z] = spot(s, c, far, 0.);
         if age > 0. && age < 0.25 {
@@ -215,7 +216,7 @@ fn bite(s: &mut Ink, w: &Tide, c: &Cast, v: f32) {
         fall: 0.6,
         seed: c.serial as f32 + 90.,
     });
-    s.burst(x, y, z, hit, 5.2, c.serial as i32 + 91, true);
+    s.burst([x, y, z], hit, 5.2, c.serial as i32 + 91, true);
     if hit > 1.5 {
         return;
     }
@@ -236,8 +237,8 @@ fn slap(s: &mut Ink, w: &Tide, c: &Cast, v: f32) {
     }
     let [x, y, z] = spot(s, c, w.depths.slap_at, 0.);
     let seed = c.serial as f32;
-    s.burst(x, y, z, a, 5.6, c.serial as i32 + 30, true);
-    s.ring(x, z, a, 2., w.depths.slap_r + 1.6, 3.4, 0.3, seed + 31.);
+    s.burst([x, y, z], a, 5.6, c.serial as i32 + 30, true);
+    s.ring([x, z], Life(a, 0.3), [2., w.depths.slap_r + 1.6], 3.4, seed + 31.);
     s.curtain(Curtain {
         x,
         z,
@@ -261,8 +262,8 @@ fn dive(s: &mut Ink, c: &Cast, v: f32) {
     }
     let [x, y, z] = spot(s, c, 22., 0.);
     let seed = c.serial as f32;
-    s.ring(x, z, a, 2.4, 7.5, 2., 0.55, seed + 50.);
-    s.ring(x, z, a - 0.75, 1.4, 8.5, 1., 0.7, seed + 51.);
+    s.ring([x, z], Life(a, 0.55), [2.4, 7.5], 2., seed + 50.);
+    s.ring([x, z], Life(a - 0.75, 0.7), [1.4, 8.5], 1., seed + 51.);
     if a < 1.3 {
         s.wet(x, z, 0., 4.6, 0.85, 1.);
         for i in 0..18 {

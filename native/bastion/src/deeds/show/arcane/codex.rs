@@ -1,4 +1,5 @@
 //! Ink strokes and the opening and closing of the great book.
+use crate::deeds::show::forms::{Life, Spray};
 mod leaves;
 use super::super::super::arcane::{PEAKS, grimoire, page};
 use super::debris::{rends, rubble};
@@ -42,7 +43,7 @@ pub fn stroke(s: &mut Storm, n: &Mark, a: f32) {
         s.crack([p[0], p[2]], [q[0], q[2]], 1.5, RIFT, 1. - eased(since, 0.4, 1.2), n.seed + k);
         for side in [-1, 1] {
             let at = n.ahead(s, f, side as f32 * (1.4 + 2.4 * dice(k, 931)), 0.5);
-            starburst(s, at, 4, 6., 0.4, INK, since, n.seed + k * 2 + side, 0.6, 9.)
+            starburst(s, at, Spray(4, 6., 0.4, n.seed + k * 2 + side), INK, Life(since, 0.6), 9.)
         }
         s.puff(p, 1.9, n.seed + k, since / 0.8, [0.16, 0.2, 0.36])
     }
@@ -160,7 +161,7 @@ pub fn opened(s: &mut Storm, n: &Mark, a: f32) {
         let p = n.ahead(s, f, r, 0.5 + a);
         s.puff(p, 2.8, n.seed + k, a / 1.2, [0.4, 0.42, 0.5]);
         if k % 3 == 1 {
-            rubble(s, p, n.seed + k, 2, 7., 0.45, a, 0.)
+            rubble(s, p, Spray(2, 7., 0.45, n.seed + k), a, 0.)
         }
     }
 }
@@ -169,8 +170,8 @@ pub fn risen(s: &mut Storm, n: &Mark, a: f32) {
         return;
     }
     jar(s, n.p, a, 0.3);
-    iceburst(s, add(n.p, [0., 1., 0.]), 60, 13., 0.7, a, n.seed, 1.5);
-    starburst(s, add(n.p, [0., 6., 0.]), 70, 14., 0.7, FROST, a, n.seed, 1., 5.)
+    iceburst(s, add(n.p, [0., 1., 0.]), Spray(60, 13., 0.7, n.seed), Life(a, 1.5));
+    starburst(s, add(n.p, [0., 6., 0.]), Spray(70, 14., 0.7, n.seed), FROST, Life(a, 1.), 5.)
 }
 /// The halves have met, and the book goes to scraps.
 pub fn shut(s: &mut Storm, n: &Mark, a: f32) {
@@ -182,13 +183,13 @@ pub fn shut(s: &mut Storm, n: &Mark, a: f32) {
     streamer(s, |u| line[(u * 8.).round() as usize], 8, 5.4, FROST, 0.9 * flash(a, 0.16), true);
     let t = a - HOLD;
     dust_wave(s, n.p, 15., 26, a, n.seed, 1.4);
-    rends(s, n.p, n.seed, 9, 11., RIFT, a, 2.4);
+    rends(s, n.p, n.seed, 9, 11., RIFT, Life(a, 2.4));
     if t < 0. {
         return;
     }
     jar(s, n.p, t, 0.4);
-    iceburst(s, add(n.p, [0., 4., 0.]), 130, 22., 1.1, t, n.seed, 2.2);
-    starburst(s, add(n.p, [0., 5., 0.]), 90, 24., 0.8, FROST, t, n.seed, 1.2, 8.);
+    iceburst(s, add(n.p, [0., 4., 0.]), Spray(130, 22., 1.1, n.seed), Life(t, 2.2));
+    starburst(s, add(n.p, [0., 5., 0.]), Spray(90, 24., 0.8, n.seed), FROST, Life(t, 1.2), 8.);
     for (k, [d1, d2, d3]) in particles(190, n.seed, [961, 962, 963]) {
         let out = 0.4 + (1. - (-2.4 * t).exp()) * (3. + 11. * d1);
         let across = if k % 2 > 0 { out } else { -out };

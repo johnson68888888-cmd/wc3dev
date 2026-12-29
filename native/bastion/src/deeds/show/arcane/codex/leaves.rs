@@ -1,5 +1,6 @@
 //! The flying page and the frost and mountains it leaves behind.
 use super::*;
+use crate::deeds::show::forms::{Axis, Glow, Life, Spray};
 
 /// How far a page still has to turn at `u` 0..1 of its way: thrown up, a breath over their heads, slammed.
 fn turn_at(u: f32) -> [f32; 2] {
@@ -52,7 +53,7 @@ pub fn leaf(s: &mut Storm, n: &Mark, a: f32) {
         let p = n.ahead(s, (d2 - 0.5) * page::LONG, out, (turn.sin() * far - 9. * t * t).max(0.05));
         let w = 0.18 + 0.4 * d1 * d2;
         s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
-        s.rubble(Relic::Rock, p, [w, w * 0.7, w], d1 * 9. + a * 4., a * 5., k as f32, 0.)
+        s.rubble(Relic::Rock, p, [w, w * 0.7, w], [d1 * 9. + a * 4., a * 5., k as f32], 0.)
     }
     // The crease it turns about.
     let crease: Vec<P3> =
@@ -79,7 +80,7 @@ fn winter(s: &mut Storm, n: &Mark, a: f32) {
         let tall = if rim { 2.5 } else { 1.4 } * (0.5 + 0.8 * d2) * up;
         let kind = if k % 4 > 0 { Ice::Spire } else { Ice::Crag };
         let to = [-n.yaw.cos() * lean, 1., n.yaw.sin() * lean];
-        s.ice(kind, p, to, d1 * 9., tall, 0.7 + 0.6 * d3, 0.3 + 2. * flash(a - wait, 0.4), 0.)
+        s.ice(kind, p, Axis(to, d1 * 9., tall, 0.7 + 0.6 * d3), 0.3 + 2. * flash(a - wait, 0.4), 0.)
     }
     for k in 0..6 {
         let (f, r) = ((dice(k + n.seed, 914) - 0.5) * page::LONG, (dice(k + n.seed, 915) - 0.5) * page::WIDE);
@@ -87,7 +88,7 @@ fn winter(s: &mut Storm, n: &Mark, a: f32) {
         s.rime(p[0], p[2], 3., eased(a, 0., 0.2), eased(a, done - 0.4, done + 0.8), n.seed + k);
         s.puff(p, 3.6, n.seed + k, (a * 0.45 + k as f32 / 6.).fract() * 0.98, [0.4, 0.5, 0.6])
     }
-    iceburst(s, add(n.p, [0., 0.4, 0.]), 46, 14., 0.6, a, n.seed, 1.5)
+    iceburst(s, add(n.p, [0., 0.4, 0.]), Spray(46, 14., 0.6, n.seed), Life(a, 1.5))
 }
 /// Mountains fold up out of the paper, past upright and back.
 fn peaks(s: &mut Storm, n: &Mark, a: f32) {
@@ -106,8 +107,8 @@ fn peaks(s: &mut Storm, n: &Mark, a: f32) {
         let to = [n.yaw.sin() * lean, up.max(0.05), n.yaw.cos() * lean];
         let charged = eased(a, 0.18, page::VOLLEYS[0]) * (1. - eased(a, 0.95, 1.4));
         let heat = 0.3 + 1.6 * flash(a - wait, 0.5) + 0.7 * charged;
-        s.ice(Ice::Crag, foot, to, i * 2.3, tall * left, tall * 0.5, heat, 1.);
-        s.ice(Ice::Spire, foot, to, i * 1.7, tall * 0.8 * left, tall * 0.42, heat, 1.);
+        s.ice(Ice::Crag, foot, Axis(to, i * 2.3, tall * left, tall * 0.5), heat, 1.);
+        s.ice(Ice::Spire, foot, Axis(to, i * 1.7, tall * 0.8 * left, tall * 0.42), heat, 1.);
         for j in 0..3 {
             let turn = i + j as f32 * 2.1;
             let (z, x) = turn.sin_cos();
@@ -115,7 +116,7 @@ fn peaks(s: &mut Storm, n: &Mark, a: f32) {
             let by = [q[0], s.floor(q[0], q[2]) - 0.15, q[2]];
             let kind = if j % 2 > 0 { Ice::Crag } else { Ice::Spire };
             let out = [to[0] + x * 0.25, to[1], to[2] + z * 0.25];
-            s.ice(kind, by, out, turn, tall * 0.45 * left, tall * 0.3, heat * 0.7, 1.)
+            s.ice(kind, by, Axis(out, turn, tall * 0.45 * left, tall * 0.3), heat * 0.7, 1.)
         }
     }
 }
@@ -142,11 +143,11 @@ pub fn slapped(s: &mut Storm, n: &Mark, a: f32) {
         let p = n.ahead(s, f * page::LONG, r * page::WIDE, 0.4 + a);
         s.puff(p, 2.2, n.seed + k, a / 1.2, tint);
         if k % 3 == 0 {
-            rubble(s, p, n.seed + k, 2, 6., 0.35, a, 0.)
+            rubble(s, p, Spray(2, 6., 0.35, n.seed + k), a, 0.)
         }
     }
     let hue = if thunder { THUNDER } else { FROST };
-    starburst(s, add(n.p, [0., 0.5, 0.]), 50, 20., 0.6, hue, a, n.seed, 0.8, 10.)
+    starburst(s, add(n.p, [0., 0.5, 0.]), Spray(50, 20., 0.6, n.seed), hue, Life(a, 0.8), 10.)
 }
 pub fn peakbolts(s: &mut Storm, n: &Mark, a: f32) {
     if a > 0.5 {
@@ -156,15 +157,15 @@ pub fn peakbolts(s: &mut Storm, n: &Mark, a: f32) {
     for k in 0..n.path.len() / 6 {
         let i = k as i32;
         let (from, to) = (n.at(k * 6), n.at(k * 6 + 3));
-        s.arc(from, to, n.seed + i * 13, 1.7, 1. - a / 0.34, VIOLET_BOLT, 1.);
+        s.arc(from, to, n.seed + i * 13, 1.7, Glow(VIOLET_BOLT, 1. - a / 0.34), 1.);
         s.glint(to, 4. * (1. - a), WHITE, 1.5 * flash(a, 0.3));
         s.glint(from, 3.4, THUNDER, 1.4 * flash(a, 0.4));
-        starburst(s, to, 10, 9., 0.45, THUNDER, a, n.seed + i, 0.45, 9.);
+        starburst(s, to, Spray(10, 9., 0.45, n.seed + i), THUNDER, Life(a, 0.45), 9.);
         // And from peak to peak.
         if a < 0.2 {
             let [f, r, tall] = PEAKS[(k * 2 + n.size as usize + 2) % PEAKS.len()];
             let next = n.ahead(s, f, r, tall);
-            s.arc(from, next, n.seed + i * 7, 0.9, 1. - a / 0.22, VIOLET_BOLT, 1.)
+            s.arc(from, next, n.seed + i * 7, 0.9, Glow(VIOLET_BOLT, 1. - a / 0.22), 1.)
         }
     }
 }

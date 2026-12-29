@@ -1,3 +1,4 @@
+//! Check the five calamities in the siege formation.
 use super::*;
 use crate::war::{BASIC, CANNON, HAMMER, JAWS, SLAB, SUNDER, ULT, VIGIL};
 fn formation() -> Vec<f32> {
@@ -115,4 +116,30 @@ fn a_fallen_calamity_can_be_loaded_during_the_death_clip() {
     run(&mut g, &r, 2);
     assert_eq!(g.s.war.actors[0].clip, crate::war::DEATH);
     assert!(g.restore(&r, &g.save()));
+}
+
+#[test]
+fn picking_and_packed_rows_share_lifts_at_every_clip_boundary() {
+    let (r, mut g) = ready(1);
+    g.s.units = g.s.units[10000..10002].to_vec();
+    for (i, form) in [SLAB, JAWS].into_iter().enumerate() {
+        g.s.units[i].pos = g.s.war.rites[form].target;
+    }
+    let mut view = View::default();
+    let mut raised = false;
+    let mut lowered = false;
+    for tick in 0..160 {
+        g.s.step = tick;
+        view.pack(&g, &r);
+        let rows = &view.survey.actors;
+        assert_eq!(rows.len(), 2);
+        for (row, live) in rows.iter().zip(g.live_capsules(&r)) {
+            assert_eq!(row.id, live.id);
+            assert_eq!(row.base.to_bits(), live.base.to_bits());
+            assert_eq!(row.lift.to_bits(), live.lift.to_bits());
+        }
+        raised |= rows[0].lift > 0.;
+        lowered |= rows[1].lift < 0.;
+    }
+    assert!(raised && lowered)
 }

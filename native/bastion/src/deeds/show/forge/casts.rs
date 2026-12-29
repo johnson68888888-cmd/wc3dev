@@ -1,5 +1,6 @@
 //! The machines' skills: the leap, the pulse, the light that mends, the wolf's seals and the opened rift.
 use super::*;
+use crate::deeds::show::forms::Glow;
 const CURE: Hue = [0.25, 1.35, 1.55];
 const BALM: Hue = [0.2, 1.1, 1.3];
 
@@ -19,7 +20,7 @@ pub fn leap(s: &mut Storm, n: &Mark, a: f32) {
     for i in 0..3 {
         let (o, up) = ((i - 1) as f32 * 0.6, i as f32 * 0.5);
         let p = add(n.p, [dz * o, 0.7 + up, -dx * o]);
-        s.arc(p, add(p, [dx * 4., 0.1, dz * 4.]), n.seed + i * 5, 0.6, fade(a, 0.3), VOLT, 1.)
+        s.arc(p, add(p, [dx * 4., 0.1, dz * 4.]), n.seed + i * 5, 0.6, Glow(VOLT, fade(a, 0.3)), 1.)
     }
 }
 pub fn pulse(s: &mut Storm, n: &Mark, a: f32) {
@@ -37,7 +38,7 @@ pub fn pulse(s: &mut Storm, n: &Mark, a: f32) {
         let turn = i as f32 * 0.449 + n.seed as f32;
         let from = add(n.p, [turn.cos() * r * grow * 0.55, 0.9, turn.sin() * r * grow * 0.55]);
         let to = n.round(s, turn, r * grow, 0.15);
-        s.arc(from, to, n.seed + i * 7, 0.55, fade(a, 0.6), if i % 3 > 0 { VOLT } else { PALE }, 1.)
+        s.arc(from, to, n.seed + i * 7, 0.55, Glow(if i % 3 > 0 { VOLT } else { PALE }, fade(a, 0.6)), 1.)
     }
 }
 /// Light wound round a body from its feet up, seams closing with sparks.
@@ -116,11 +117,11 @@ pub fn rift(s: &mut Storm, n: &Mark, a: f32) {
         let p = [x, s.floor(x, z), z];
         blows::banks(s, n, b, k, p, dx, dz);
         if b < 1.9 {
-            s.scorch(x, z, 1.2, 1., 0.75, 0.5, 1.)
+            s.scorch([x, z], 1.2, [1., 1., 0.75], 0.5)
         }
         if b < 0.3 {
             let d = [(dice(k, 3) - 0.5) * 0.8, 0.9, (dice(k, 4) - 0.5) * 0.8];
-            s.jet(p, d, 3.4, 1.7, BLUE, n.seed + k, b / 0.3)
+            s.jet(p, d, [3.4, 1.7], BLUE, n.seed + k, b / 0.3)
         }
         if k % 2 == 1 {
             let ink = if k % 4 > 1 { GREY } else { DUST };
@@ -145,7 +146,7 @@ fn column(s: &mut Storm, n: &Mark, b: f32, far: f32, k: i32) {
             let f = i as f32;
             let ink = if i == 1 { AMBER } else { BLUE };
             let u = (b / 0.6).powi(2);
-            s.jet(add(p, [0., -0.2, 0.]), d, high * (1. - f * 0.18), 2.5 - f * 0.35, ink, n.seed + k * 5 + i, u)
+            s.jet(add(p, [0., -0.2, 0.]), d, [high * (1. - f * 0.18), 2.5 - f * 0.35], ink, n.seed + k * 5 + i, u)
         }
     }
     s.glow(add(p, [0., 1., 0.]), 5.4, BLUE, 1.4 * fade(b, 0.3));

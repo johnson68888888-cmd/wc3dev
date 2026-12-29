@@ -1,5 +1,6 @@
 //! Black glass breaks into a fan, flies out and shatters.
 use super::*;
+use crate::deeds::show::forms::Axis;
 
 /// Seconds after the lair opens: the crystal bursts, the fan snaps shut, its first blade leaves it, his sweep.
 const FAN: [f32; 4] = [1.7, 2.35, 4.12, 5.55];
@@ -25,7 +26,7 @@ pub(super) fn crystal(s: &mut Storm, o: &Mark, a: f32) {
             };
             let (p, q) = (at(u), at(u + 0.02));
             let long = (0.9 + 2.2 * dice(i, 7).powi(2)) * sat(u * 8.) * sat((1. - u) * 9.);
-            s.glass(Stone::Shard, p, less(q, p), i as f32, long * 1.4, long * 0.9, 0.3 + 1.8 * u * u)
+            s.glass(Stone::Shard, p, Axis(less(q, p), i as f32, long * 1.4, long * 0.9), 0.3 + 1.8 * u * u)
         }
         let shiver = 0.05 * strain * (a * 71.).sin();
         for i in 0..9 {
@@ -34,7 +35,7 @@ pub(super) fn crystal(s: &mut Storm, o: &Mark, a: f32) {
             let long = made * if i == 0 { 19.4 } else { 8. + 6. * dice(i, 2) };
             let foot = [x + dx + shiver, mid[1] - long * 0.5 + 2. * (dice(i, 3) - 0.5), z + dz];
             let way = [dx * 0.05, 1., dz * 0.05];
-            s.glass(Stone::Crag, foot, way, f * 1.3, long, long * 0.5, 0.25 + 2.4 * strain)
+            s.glass(Stone::Crag, foot, Axis(way, f * 1.3, long, long * 0.5), 0.25 + 2.4 * strain)
         }
         let through = a - 0.9;
         if through > 0. {
@@ -109,17 +110,14 @@ impl Blade {
             return s.glass(
                 Stone::Shard,
                 p,
-                part(way, down, sat(u * 4.)),
-                f,
-                long * (1. + 0.25 * u),
-                long * 0.45,
+                Axis(part(way, down, sat(u * 4.)), f, long * (1. + 0.25 * u), long * 0.45),
                 1. + 2. * u,
             );
         }
         let quiver = 0.1 * (-hit * 7.).exp() * (hit * 75.).sin();
         let strain = sat((a - sweeps + 0.2) / 0.2);
         let way = [-stands[0] + quiver, -1., -stands[2] + quiver];
-        s.glass(Stone::Shard, end, way, f, long, long * 0.5, 0.4 + 2.6 * (-hit * 4.).exp() + 2. * strain);
+        s.glass(Stone::Shard, end, Axis(way, f, long, long * 0.5), 0.4 + 2.6 * (-hit * 4.).exp() + 2. * strain);
         if hit < 1.2 {
             s.stirred(mark[0], mark[2], hit, 1.9, 4, i * 31)
         }
@@ -146,6 +144,6 @@ impl Blade {
         let struck = if set > 0. { 2.4 * (-set * 5.).exp() } else { 0. };
         let heat = 0.45 + 2.2 * (-t * 3.).exp() + struck + 0.5 * draw;
         let long = long * (0.45 + 0.55 * snap);
-        s.glass(Stone::Shard, p, part(tumbled, way, snap), f, long, long * 0.5, heat);
+        s.glass(Stone::Shard, p, Axis(part(tumbled, way, snap), f, long, long * 0.5), heat);
     }
 }

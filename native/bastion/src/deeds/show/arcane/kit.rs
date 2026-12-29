@@ -1,5 +1,6 @@
 //! What the shows of the court share: bursts of stars, of ice and of leaves, ribbons and dust.
 use super::{Hue, *};
+use crate::deeds::show::forms::{Axis, Life, Spray};
 
 /// A jolt of the view as a blow lands.
 pub fn jar(s: &mut Storm, p: P3, a: f32, force: f32) {
@@ -8,19 +9,7 @@ pub fn jar(s: &mut Storm, p: P3, a: f32, force: f32) {
     }
 }
 /// Stars thrown out of `p`: `n` of them, `fast` m/s, falling.
-#[allow(clippy::too_many_arguments)]
-pub fn starburst(
-    s: &mut Storm,
-    p: P3,
-    n: i32,
-    fast: f32,
-    size: f32,
-    tint: Hue,
-    a: f32,
-    seed: i32,
-    lasts: f32,
-    fall: f32,
-) {
+pub fn starburst(s: &mut Storm, p: P3, Spray(n, fast, size, seed): Spray, tint: Hue, Life(a, lasts): Life, fall: f32) {
     if a < 0. || a > lasts {
         return;
     }
@@ -39,8 +28,7 @@ pub fn starburst(
     }
 }
 /// Lumps of ice flung from `p`: they tumble, land, lie and shrink.
-#[allow(clippy::too_many_arguments)]
-pub fn iceburst(s: &mut Storm, p: P3, n: i32, fast: f32, size: f32, a: f32, seed: i32, lasts: f32) {
+pub fn iceburst(s: &mut Storm, p: P3, Spray(n, fast, size, seed): Spray, Life(a, lasts): Life) {
     if a < 0. || a > lasts {
         return;
     }
@@ -55,12 +43,11 @@ pub fn iceburst(s: &mut Storm, p: P3, n: i32, fast: f32, size: f32, a: f32, seed
         let spin = t * (5. + 8. * d3);
         let at = [p[0] + x * out * t, (p[1] + vy * t - 8.5 * t * t).max(floor), p[2] + z * out * t];
         let to = [spin.sin() + 0.01, spin.cos(), d1 - 0.5];
-        s.ice(Ice::Shard, at, to, d1 * 9., long, long * 0.75, 0.5 + 1.6 * flash(a, 0.5), 0.)
+        s.ice(Ice::Shard, at, Axis(to, d1 * 9., long, long * 0.75), 0.5 + 1.6 * flash(a, 0.5), 0.)
     }
 }
 /// Leaves of the codex whirled round `p`.
-#[allow(clippy::too_many_arguments)]
-pub fn leafstorm(s: &mut Storm, p: P3, n: i32, r: f32, high: f32, t: f32, size: f32, heat: f32, seed: i32) {
+pub fn leafstorm(s: &mut Storm, p: P3, n: i32, [r, high]: [f32; 2], t: f32, [size, heat]: [f32; 2], seed: i32) {
     if size < 0.03 {
         return;
     }

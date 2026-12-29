@@ -4,6 +4,7 @@ use super::super::super::arcane::{Plan, Spire, Tower, blade, sentence};
 use super::debris::*;
 use super::kit::*;
 use super::*;
+use crate::deeds::show::forms::{Life, Spray};
 
 /// A tower's hue, for what gathers and what leaves.
 fn hue(k: Tower) -> Hue {
@@ -84,7 +85,7 @@ fn gathering(s: &mut Storm, t: &Spire, d: &Plan, a: f32, lag: f32) {
         Tower::Doom => told(s, t, p, size),
         Tower::Ember => {
             let q = add(p, [0., -0.4 * size, 0.]);
-            s.flame(q, (0.9 + 1.5 * u) * size, (0.9 + 0.7 * u) * size, 11., 1., None)
+            s.flame(q, [(0.9 + 1.5 * u) * size, (0.9 + 0.7 * u) * size], 11., 1., None)
         }
         Tower::Storm => s.crawl(p, (0.8 + 0.6 * u) * size, 5, 3 + (8. * u).round() as i32, 0.5 + 0.5 * u, VIOLET_BOLT),
         _ => {}
@@ -126,7 +127,7 @@ fn lance(s: &mut Storm, t: &Spire, d: &Plan, age: f32) {
     s.glint(add(to, [0., 0.5, 0.]), 6. + (age * 47.).sin(), ARCANE, 1.5 * on);
     let n = (age * 30.).floor();
     for k in 0..4 {
-        starburst(s, to, 7, 15., 0.5, ARCANE, (age * 30. - n + k as f32) / 16., n as i32 - k, 0.5, 11.)
+        starburst(s, to, Spray(7, 15., 0.5, n as i32 - k), ARCANE, Life((age * 30. - n + k as f32) / 16., 0.5), 11.)
     }
     jar(s, to, 0., 0.03 * on)
 }
@@ -149,10 +150,10 @@ pub fn scar(s: &mut Storm, n: &Mark, a: f32) {
     }
     let p = [end[0], s.floor(end[0], end[1]), end[1]];
     jar(s, p, b, 0.02);
-    rubble(s, p, n.seed, 13, 13., 0.8, b, 0.);
+    rubble(s, p, Spray(13, 13., 0.8, n.seed), b, 0.);
     s.glow(add(p, [0., 1.2, 0.]), 5.5, ARCANE, 0.9 * flash(b, 0.35));
     s.glint(add(p, [0., 1., 0.]), 10., ARCANE, 1.7 * flash(b, 0.3));
-    starburst(s, add(p, [0., 0.3, 0.]), 26, 21., 0.7, ARCANE, b, n.seed, 1.6, 16.);
+    starburst(s, add(p, [0., 0.3, 0.]), Spray(26, 21., 0.7, n.seed), ARCANE, Life(b, 1.6), 16.);
     for k in 0..4 {
         let turn = dice(k + n.seed, 773) * TAU;
         s.dust(round(p, turn, 0.6 + b, 0.9 + 3.6 * b), 3.8 + 3. * b, n.seed + k, b / 1.3)
@@ -162,6 +163,6 @@ pub fn scar(s: &mut Storm, n: &Mark, a: f32) {
 pub fn leaves(s: &mut Storm, n: &Mark, a: f32, tint: Hue) {
     if a <= 0.5 {
         s.glint(n.p, 7., tint, 1.7 * flash(a, 0.3));
-        starburst(s, n.p, 26, 11., 0.5, tint, a, n.seed, 0.6, 4.)
+        starburst(s, n.p, Spray(26, 11., 0.5, n.seed), tint, Life(a, 0.6), 4.)
     }
 }

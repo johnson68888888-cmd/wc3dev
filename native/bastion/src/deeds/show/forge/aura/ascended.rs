@@ -1,5 +1,6 @@
 //! What the second form carries through his moves: claws of light over his own arms, himself as a star, the one sword,
 //! the field in his hands, and the sun between his wings.
+use crate::deeds::show::forms::Glow;
 mod sword;
 use super::emperor::gather;
 use super::*;
@@ -36,7 +37,7 @@ fn claw(s: &mut Storm, b: &Wearer, t: f32, side: f32, power: f32) -> P3 {
     // The fingers hook forward and into the ground.
     let (h, c) = (a - 0.35 * down).sin_cos();
     let fwd = [dx * c, h, dz * c];
-    s.mirror(Relic::Claw, p, fwd, [-dx * h, c, -dz * h], size, power, side);
+    s.mirror(Relic::Claw, p, [fwd, [-dx * h, c, -dz * h]], size, power, side);
     add(p, mul(fwd, -size * 0.42))
 }
 fn mauling(s: &mut Storm, b: &Wearer, hand: usize) {
@@ -59,7 +60,7 @@ fn mauling(s: &mut Storm, b: &Wearer, hand: usize) {
     }
     s.glow(h, 2.4 + 2. * born, BLUE, 1.1 * born * lit);
     for i in 0..4 {
-        s.arc(h, wrist, 9 + i * 7, 0.9, born * lit, if i % 2 == 1 { PALE } else { VOLT }, 1.)
+        s.arc(h, wrist, 9 + i * 7, 0.9, Glow(if i % 2 == 1 { PALE } else { VOLT }, born * lit), 1.)
     }
 }
 fn dive(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
@@ -87,7 +88,7 @@ fn dive(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
             let hop = u * (0.5 + 1.6 * dice(i, 2)) * (s.time * (9. + 5. * dice(i, 3)) + f).sin().abs();
             let big = 0.14 + 0.22 * dice(i, 4);
             s.from(gx, gz, i);
-            s.rubble(Relic::Rock, [gx, s.floor(gx, gz) + hop, gz], [big; 3], f, hop * 2., f, 0.)
+            s.rubble(Relic::Rock, [gx, s.floor(gx, gz) + hop, gz], [big; 3], [f, hop * 2., f], 0.)
         }
         felt.shake([x, y, z], 0.02 * u * u)
     }
@@ -100,7 +101,7 @@ fn dive(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
     for i in 0..9 {
         let (wx, wz) = ((dice(i, 2) - 0.5) * 0.35, (dice(i, 3) - 0.5) * 0.35);
         let ink = if i % 3 > 0 { SOLAR } else { STARLIGHT };
-        s.jet(add(p, [wx * 5., 1., wz * 5.]), [wx, 1., wz], 15. + 9. * dice(i, 4), 3.4, ink, i, 0.2)
+        s.jet(add(p, [wx * 5., 1., wz * 5.]), [wx, 1., wz], [15. + 9. * dice(i, 4), 3.4], ink, i, 0.2)
     }
 }
 /// A hair of light behind something that flies: `at` tells where it was, 0 now to 1 at the end of the hair.
@@ -183,7 +184,7 @@ fn finish(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         let q = b.on(name);
         s.glow(q, 1.2 + u, SOLAR, 0.3 + 0.5 * u);
         if u > 0.1 {
-            s.arc(q, part(p, q, 0.25), 11 * k as i32, 0.5, 0.3 * u, PALE, 1.)
+            s.arc(q, part(p, q, 0.25), 11 * k as i32, 0.5, Glow(PALE, 0.3 * u), 1.)
         }
     }
     felt.shake(b.p, 0.025 * way(t, w.press, w.cast))
@@ -205,7 +206,7 @@ fn borne(s: &mut Storm, b: &Wearer, from: P3, turn: f32, felt: &mut Felt) {
     let h = b.on("hand0");
     s.glow(h, 2.3, STARLIGHT, 0.9);
     for k in 0..4 {
-        s.arc(h, part(p, h, 0.3 + 0.1 * k as f32), 7 + k * 5, 1.1, 0.9, PALE, 1.)
+        s.arc(h, part(p, h, 0.3 + 0.1 * k as f32), 7 + k * 5, 1.1, Glow(PALE, 0.9), 1.)
     }
     if t >= w.land {
         grind(s, b, x, z, u);
@@ -216,7 +217,7 @@ fn borne(s: &mut Storm, b: &Wearer, from: P3, turn: f32, felt: &mut Felt) {
 fn grind(s: &mut Storm, b: &Wearer, x: f32, z: f32, u: f32) {
     let (dx, dz) = b.way();
     let g = s.floor(x, z);
-    s.scorch(x, z, 3.6, 0., 1., 0.9, 1.);
+    s.scorch([x, z], 3.6, [0., 1., 1.], 0.9);
     for i in 0..64 {
         let v = (s.time * (1.1 + 0.7 * dice(i, 1)) + dice(i, 2)) % 1.;
         let a = v * 0.95;
@@ -233,7 +234,7 @@ fn grind(s: &mut Storm, b: &Wearer, x: f32, z: f32, u: f32) {
         } else {
             let big = 0.3 + 0.8 * dice(i, 7).powi(2);
             s.from(x, z, i);
-            s.rubble(Relic::Rock, p, [big, big * 0.7, big], i as f32 + a * 9., a * 7., i as f32, 1. - v)
+            s.rubble(Relic::Rock, p, [big, big * 0.7, big], [i as f32 + a * 9., a * 7., i as f32], 1. - v)
         }
     }
     for i in 0..10 {
@@ -242,7 +243,7 @@ fn grind(s: &mut Storm, b: &Wearer, x: f32, z: f32, u: f32) {
         let lean = 0.5 + 0.7 * dice(i, 8);
         let flick = (s.time * 3.1 + dice(i, 9)) % 1.;
         let d = [dz * side - dx * lean, 0.55 + 0.4 * dice(i, 10), -dx * side - dz * lean];
-        s.jet(p, d, (6. + 6. * u) * (0.6 + 0.4 * flick), 2.4, SOLAR, i, 0.15 + 0.5 * flick);
+        s.jet(p, d, [(6. + 6. * u) * (0.6 + 0.4 * flick), 2.4], SOLAR, i, 0.15 + 0.5 * flick);
         let q = add(p, [-dx * 4. * flick, 1. + 3. * flick, -dz * 4. * flick]);
         s.dust(q, 3. + 4. * flick, i, 0.1 + 0.8 * flick)
     }

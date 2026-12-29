@@ -34,8 +34,7 @@ impl Sim {
     }
     fn pick_deed(&mut self, r: &Rules, m: &mut Performer, i: usize, f: &Fighter, u: &Body) {
         let t = self.s.step;
-        let near = self.foes_near(r, u.seat, u.pos, f.reach());
-        let Some(foe) = Self::preferred_foe(&near, u.victim) else { return };
+        let Some(foe) = self.preferred_foe(r, u, f.reach()) else { return };
         let far = (math::sqrt(foe.p.dist2(u.pos)) - foe.r).max(0.);
         if m.rest > t {
             // Out of breath: it stands and faces its foe.

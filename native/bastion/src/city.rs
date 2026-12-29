@@ -205,73 +205,80 @@ impl Sim {
         Ok(())
     }
     pub fn production(&mut self, r: &Rules) {
-        let combined = self.s.combined();
         for i in 0..self.s.sites.len() {
-            let b = &mut self.s.sites[i];
-            if b.seat != self.s.acting {
-                continue;
-            }
-            if b.frost_ready(r, &self.s.seats[self.s.acting].tech, self.s.step) {
-                self.s.events.push(self.s.step, Event::Built(b.id));
-            }
-            let d = b.spec(r, &self.s.seats[self.s.acting].tech);
-            let hp = b.max_hp(r, &self.s.seats[self.s.acting].tech);
-            if b.hp <= 0. {
-                continue;
-            }
-            if b.left > 0 {
-                b.left -= 1;
-                b.hp = (b.hp + hp * (1. - r.build.site_hp) / b.time(d, r) as f32).min(hp);
-                if b.left == 0 {
-                    self.s.seats[self.s.acting].record.run.built += 1;
-                    if b.k == crate::research::GATE {
-                        self.changed = true
-                    }
-                    self.s.events.push(self.s.step, Event::Built(b.id))
-                }
-                continue;
-            }
-            if let Some(left) = b.repair {
-                let slow = if b.hit > 0 && self.s.step - b.hit < ticks(r.build.repair_hit_t) {
-                    r.build.repair_hit_speed
-                } else {
-                    1.
-                };
-                // A repair order pays only for the damage already sustained. New hits need another order.
-                let amount = left.min(slow * hp / ticks(d.seconds.max(r.build.repair_min_t)) as f32);
-                b.hp = (b.hp + amount).min(hp);
-                b.repair = (b.hp < hp - 0.001 && left - amount > 0.001).then_some(left - amount);
-            }
-            let Some(&k) = b.queue.first() else { continue };
-            b.trained += 1;
-            if b.trained < r.preset.build_ticks(r.units[k].seconds) {
-                continue;
-            }
-            let Some(p) = self.field.opening(b.p.offset(0., d.dims(b.vertical).1 as f32 * 0.5 + r.build.door_out))
-            else {
-                continue;
-            };
-            let goal = b.follower(&self.s.units, &self.near).map(|u| u.pos).or(b.rally).or_else(|| {
-                let spread = (b.produced % 5 - 2) as f32 * r.build.rally_spread / 4.;
-                let ahead = r.build.rally_ahead;
-                if combined {
-                    self.field.exit(b.seat, p, spread, ahead)
-                } else {
-                    self.field.opening(p.offset(spread, ahead))
-                }
-            });
-            b.queue.remove(0);
-            b.trained = 0;
-            b.produced += 1;
-            self.s.spawn(r, self.s.acting, k, p, false);
-            self.s.units.last_mut().unwrap().goal = goal;
-            if is_hero(k) {
-                self.hero_spawned(r, k)
-            }
-            self.s.emit(Event::Trained);
+            self.produce_at(r, i);
         }
         if self.s.step.is_multiple_of(HZ * r.income) {
             self.payout(r)
         }
+    }
+    fn produce_at(&mut self, r: &Rules, i: usize) {
+        let b = &mut self.s.sites[i];
+        if b.seat != self.s.acting {
+            return;
+        }
+        if b.frost_ready(r, &self.s.seats[self.s.acting].tech, self.s.step) {
+            self.s.events.push(self.s.step, Event::Built(b.id));
+        }
+        let d = b.spec(r, &self.s.seats[self.s.acting].tech);
+        let hp = b.max_hp(r, &self.s.seats[self.s.acting].tech);
+        if b.hp <= 0. {
+            return;
+        }
+        if b.left > 0 {
+            b.left -= 1;
+            b.hp = (b.hp + hp * (1. - r.build.site_hp) / b.time(d, r) as f32).min(hp);
+            if b.left == 0 {
+                self.s.seats[self.s.acting].record.run.built += 1;
+                if b.k == crate::research::GATE {
+                    self.changed = true
+                }
+                self.s.events.push(self.s.step, Event::Built(b.id))
+            }
+            return;
+        }
+        if let Some(left) = b.repair {
+            let slow = if b.hit > 0 && self.s.step - b.hit < ticks(r.build.repair_hit_t) {
+                r.build.repair_hit_speed
+            } else {
+                1.
+            };
+            // A repair order pays only for the damage already sustained. New hits need another order.
+            let amount = left.min(slow * hp / ticks(d.seconds.max(r.build.repair_min_t)) as f32);
+            b.hp = (b.hp + amount).min(hp);
+            b.repair = (b.hp < hp - 0.001 && left - amount > 0.001).then_some(left - amount);
+        }
+        self.train_at(r, i)
+    }
+    fn train_at(&mut self, r: &Rules, i: usize) {
+        let combined = self.s.combined();
+        let b = &mut self.s.sites[i];
+        let d = b.spec(r, &self.s.seats[self.s.acting].tech);
+        let Some(&k) = b.queue.first() else { return };
+        b.trained += 1;
+        if b.trained < r.preset.build_ticks(r.units[k].seconds) {
+            return;
+        }
+        let Some(p) = self.field.opening(b.p.offset(0., d.dims(b.vertical).1 as f32 * 0.5 + r.build.door_out)) else {
+            return;
+        };
+        let goal = b.follower(&self.s.units, &self.near).map(|u| u.pos).or(b.rally).or_else(|| {
+            let spread = (b.produced % 5 - 2) as f32 * r.build.rally_spread / 4.;
+            let ahead = r.build.rally_ahead;
+            if combined {
+                self.field.exit(b.seat, p, spread, ahead)
+            } else {
+                self.field.opening(p.offset(spread, ahead))
+            }
+        });
+        b.queue.remove(0);
+        b.trained = 0;
+        b.produced += 1;
+        self.s.spawn(r, self.s.acting, k, p, false);
+        self.s.units.last_mut().unwrap().goal = goal;
+        if is_hero(k) {
+            self.hero_spawned(r, k)
+        }
+        self.s.emit(Event::Trained);
     }
 }

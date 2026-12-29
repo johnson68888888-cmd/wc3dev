@@ -1,5 +1,6 @@
 //! What the widow's shows are built from: bats, petals, spires and splinters of blood set hard, claw marks in the air,
 //! threads, white cuts, crowns of blood and spray.
+use crate::deeds::show::forms::Axis;
 mod thorns;
 use super::super::ink::place;
 use super::kit::*;
@@ -117,8 +118,7 @@ impl Storm {
     }
     /// `lines` claw marks flying towards `yaw`, their foremost point at `p`; `tilt` rolls them about their way, `left`
     /// 0..1 of their life.
-    #[allow(clippy::too_many_arguments)]
-    pub fn claw(&mut self, p: P3, yaw: f32, tilt: f32, wide: f32, deep: f32, left: f32, seed: i32, lines: f32) {
+    pub fn claw(&mut self, p: P3, [yaw, tilt]: [f32; 2], [wide, deep]: [f32; 2], left: f32, seed: i32, lines: f32) {
         if left > 0. {
             let [x, y, z] = spun([wide, wide * 0.5, deep], yaw, 0., tilt);
             self.red(Red::Claw, place(p, x, y, z, [left, 1., (seed % 97) as f32, lines]))
@@ -191,8 +191,7 @@ impl Storm {
         self.bat(p, less(q, p), wide * 1.5, seed)
     }
     /// Bat `j` of a swarm on its way from a to b, `u` 0..1, reeling `wide` metres about the way.
-    #[allow(clippy::too_many_arguments)]
-    pub fn flit(&mut self, a: P3, b: P3, u: f32, wide: f32, size: f32, j: i32, left: f32) {
+    pub fn flit(&mut self, [a, b]: [P3; 2], u: f32, wide: f32, size: f32, j: i32, left: f32) {
         let at = |_: &Storm, k: f32| {
             let v = k * k * (3. - 2. * k);
             let w = wide * (TAU * 0.5 * sat(k)).sin();
@@ -283,7 +282,7 @@ pub fn grown(s: &mut Storm, b: &Body, hands: &[&str], [from, to]: [f32; 2]) {
             let own = long * share;
             let dir = unit(add(way, mul(side, off * 0.3)));
             let p = add(add(tip, mul(side, off)), mul(dir, own * 0.38));
-            s.glass(Stone::Chip, p, dir, i as f32, own, own * 0.34, 0.5)
+            s.glass(Stone::Chip, p, Axis(dir, i as f32, own, own * 0.34), 0.5)
         }
     }
 }

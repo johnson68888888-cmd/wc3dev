@@ -1,9 +1,9 @@
 //! What a great blow does to the ground: stone thrown up out of it and glowing cracks that run out from its middle.
 use super::*;
+use crate::deeds::show::forms::{Life, Spray};
 
 /// Stone thrown up out of the ground round `p`: `n` lumps, `fast` m/s.
-#[allow(clippy::too_many_arguments)]
-pub fn rubble(s: &mut Storm, p: P3, seed: i32, n: i32, fast: f32, size: f32, a: f32, heat: f32) {
+pub fn rubble(s: &mut Storm, p: P3, Spray(n, fast, size, seed): Spray, a: f32, heat: f32) {
     if !(0. ..=2.).contains(&a) {
         return;
     }
@@ -14,12 +14,11 @@ pub fn rubble(s: &mut Storm, p: P3, seed: i32, n: i32, fast: f32, size: f32, a: 
         let q = kit::round(p, d1 * TAU, v * t, 0.);
         let at = [q[0], s.floor(q[0], q[2]) + 0.05 + up * t - 10. * t * t, q[2]];
         s.from(p[0], p[2], k + seed);
-        s.rubble(Relic::Rock, at, [w, w * 0.7, w * 0.9], d1 * TAU, t * 7., k as f32, heat * (1. - a * 0.6))
+        s.rubble(Relic::Rock, at, [w, w * 0.7, w * 0.9], [d1 * TAU, t * 7., k as f32], heat * (1. - a * 0.6))
     }
 }
 /// Cracks running out from `p` to `r` metres, forked here and there.
-#[allow(clippy::too_many_arguments)]
-pub fn rends(s: &mut Storm, p: P3, seed: i32, n: i32, r: f32, tint: Hue, a: f32, lasts: f32) {
+pub fn rends(s: &mut Storm, p: P3, seed: i32, n: i32, r: f32, tint: Hue, Life(a, lasts): Life) {
     if a > lasts {
         return;
     }

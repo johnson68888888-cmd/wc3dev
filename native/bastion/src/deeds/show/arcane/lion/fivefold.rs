@@ -1,5 +1,6 @@
 //! Five cards form the throne of the great lion.
 use super::*;
+use crate::deeds::show::forms::{Life, Spray};
 
 const BIG: f32 = 20.;
 /// When the five are thrown together.
@@ -94,7 +95,7 @@ fn whole(s: &mut Storm, n: &Mark, a: f32, stay: f32) {
     let p = add(part([q[0], n.p[1] + 1.5, q[2]], n.at(1), u), [0., (PI * u).sin() * 3.4, 0.]);
     let (nx, nz) = n.yaw.sin_cos();
     let face = [nx, 0., nz, nx * wall[0] + nz * wall[2] + 0.12];
-    s.lion(Roars::Reign, t / five::REIGN_LASTS, p, n.yaw, five::TALL, gone, face);
+    s.lion(Roars::Reign, t / five::REIGN_LASTS, p, n.yaw, [five::TALL, gone], face);
     let jaw = s.lion_at(Roars::Reign, "Jaw");
     roar_of(s, jaw, n.yaw, t - five::REIGN[1], 15., n.seed);
     if gone > 0. {
@@ -114,7 +115,7 @@ pub fn fivefold(s: &mut Storm, n: &Mark, a: f32) {
         fan(s, n, a)
     }
     halo(s, n, a, stay);
-    starburst(s, add(n.p, [0., 9.5, 0.]), 60, 20., 0.9, WHITE, a - MEET, n.seed, 0.9, 5.);
+    starburst(s, add(n.p, [0., 9.5, 0.]), Spray(60, 20., 0.9, n.seed), WHITE, Life(a - MEET, 0.9), 5.);
     tower(s, n, a, stay);
     whole(s, n, a, stay)
 }
@@ -123,8 +124,8 @@ pub fn landed(s: &mut Storm, n: &Mark, a: f32) {
         return;
     }
     jar(s, n.p, a, 0.15);
-    rubble(s, n.p, n.seed, 60, 15., 0.8, a, 0.);
-    rends(s, n.p, n.seed, 11, n.size * 1.3, GLOOM, a, 2.);
+    rubble(s, n.p, Spray(60, 15., 0.8, n.seed), a, 0.);
+    rends(s, n.p, n.seed, 11, n.size * 1.3, GLOOM, Life(a, 2.));
     dust_wave(s, n.p, n.size * 1.5, 26, a, n.seed, 1.4)
 }
 pub fn roar(s: &mut Storm, n: &Mark, a: f32) {
@@ -138,7 +139,7 @@ pub fn roar(s: &mut Storm, n: &Mark, a: f32) {
         let p = ahead(s, n.p, n.yaw + (d2 - 0.5) * 1.8, f, 0., 0.);
         s.puff(add(p, [0., 0.6 + a * 1.4, 0.]), 2.6, n.seed + k, a / 1.1, [0.44, 0.4, 0.46]);
         if k % 3 == 0 {
-            rubble(s, p, n.seed + k, 2, 4., 0.35, a, 0.)
+            rubble(s, p, Spray(2, 4., 0.35, n.seed + k), a, 0.)
         }
     }
 }
@@ -149,5 +150,5 @@ pub fn swept(s: &mut Storm, n: &Mark, a: f32) {
     jar(s, n.p, a, 0.16);
     claws(s, n, a, 1., n.size, 1.2);
     let p = n.ahead(s, n.size * 0.6, 0., 2.);
-    starburst(s, p, 80, 24., 0.8, WHITE, a, n.seed, 1., 10.)
+    starburst(s, p, Spray(80, 24., 0.8, n.seed), WHITE, Life(a, 1.), 10.)
 }

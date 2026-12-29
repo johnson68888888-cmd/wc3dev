@@ -29,19 +29,16 @@ pub fn put(list: &mut Vec<Row>, p: P3, [x, y, z]: [P3; 3], o: Piece, lens: f32) 
     list.push(super::ink::place(p, x, y, z, [o.yaw, own, o.heat, gone]))
 }
 /// A plate opened by `tip` radians about its edge on the side `away`; `size` is half its width and half its length.
-#[allow(clippy::too_many_arguments)]
 pub fn lift(
     list: &mut Vec<Row>,
     floor: &dyn Fn(f32, f32) -> f32,
-    [x, z]: [f32; 2],
-    away: f32,
     size: [f32; 2],
     thick: f32,
-    tip: f32,
-    hop: f32,
+    [tip, hop]: [f32; 2],
     o: Piece,
 ) {
-    let (s, c) = away.sin_cos();
+    let [x, z] = o.rest;
+    let (s, c) = o.yaw.sin_cos();
     let out = [s, 0., c];
     let arm = size[1] * 0.6;
     let rise = (floor(x + s * 0.5, z + c * 0.5) - floor(x - s * 0.5, z - c * 0.5)).clamp(-0.7, 0.7);
@@ -52,7 +49,7 @@ pub fn lift(
     let p = add(hinge, mul(along, -arm));
     let side = cross(up, along);
     let axes = [mul(side, size[0]), mul(up, thick), mul(along, size[1])];
-    put(list, p, axes, Piece { rest: [x, z], yaw: away, ..o }, 1.)
+    put(list, p, axes, o, 1.)
 }
 /// The solid pieces of the forge that are really pieces of the ground, by the axes they were placed with.
 pub fn plate(row: &Row) -> [P3; 3] {

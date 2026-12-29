@@ -1,5 +1,6 @@
 //! Light on the emperor, his beams and the trails of his wings and fists.
 use super::*;
+use crate::deeds::show::forms::Glow;
 const WHITE: Hue = [1.5, 1.75, 2.1];
 const RIM: Hue = [1.1, 1.5, 2.2];
 
@@ -33,8 +34,7 @@ fn shaft(s: &mut Storm, from: P3, to: P3, w: f32, power: f32) {
     s.glow(to, w * 1.7 * beat, BLUE, 1.2 * power)
 }
 /// A circle of light that stands across the way `yaw`, in `cuts` pieces.
-#[allow(clippy::too_many_arguments)]
-fn hoop(s: &mut Storm, at: P3, yaw: f32, r: f32, w: f32, ink: Hue, on: f32, turn: f32, cuts: i32) {
+fn hoop(s: &mut Storm, at: P3, yaw: f32, [r, w]: [f32; 2], Glow(ink, on): Glow, turn: f32, cuts: i32) {
     if on <= 0.02 || r < 0.05 {
         return;
     }
@@ -59,7 +59,7 @@ fn heart(s: &mut Storm, b: &Wearer) {
             let turn = s.time * 3.2 + k as f32 * 2.1;
             let q = add(p, [turn.cos() * 1.3, 0.5 * (turn * 1.7).sin(), turn.sin() * 1.3]);
             s.glow(q, 1.1, BLUE, 1.5);
-            s.arc(p, q, k * 7, 0.35, 0.7, PALE, 1.)
+            s.arc(p, q, k * 7, 0.35, Glow(PALE, 0.7), 1.)
         }
         return;
     }
@@ -68,7 +68,7 @@ fn heart(s: &mut Storm, b: &Wearer) {
         let q = b.on(name);
         if k < lit {
             s.glow(q, 1.5, BLUE, 1.3 + 0.2 * (s.time * 6. + k as f32).sin());
-            s.arc(part(q, p, 0.55), q, k as i32 * 13, 0.4, 0.7, PALE, 1.)
+            s.arc(part(q, p, 0.55), q, k as i32 * 13, 0.4, Glow(PALE, 0.7), 1.)
         } else {
             s.glow(q, 0.9, BLUE, 0.3)
         }
@@ -154,12 +154,12 @@ fn breath(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
     q[1] = s.floor(q[0], q[2]) + 0.2;
     shaft(s, p, q, 3., 1. - way(t, to, to + 0.2));
     if t < to {
-        s.scorch(q[0], q[2], 1.7, 1., 0., 0.5, 1.)
+        s.scorch([q[0], q[2]], 1.7, [1., 1., 0.], 0.5)
     }
     for i in 0..6 {
         let (c, d) = (yaw + (i as f32 - 2.5) * 0.5).sin_cos();
         let long = 2.4 + 1.8 * dice(i, (s.time * 20.) as i32);
-        s.jet(q, [c * 0.8, 0.6, d * 0.8], long, 1.3, if i % 3 > 0 { BLUE } else { STARLIGHT }, i, 0.)
+        s.jet(q, [c * 0.8, 0.6, d * 0.8], [long, 1.3], if i % 3 > 0 { BLUE } else { STARLIGHT }, i, 0.)
     }
     felt.shake(b.p, 0.02)
 }
@@ -193,12 +193,12 @@ fn cannon(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         let (e, u) = (if k % 2 == 1 { -spin } else { spin }).sin_cos();
         let up = add(mul([0., 1., 0.], u), mul([dz, 0., -dx], e));
         s.pose(Relic::Ring, at, [dx, 0., dz], up, r * 2.7 * (1. - done * done), 0.5 + light);
-        hoop(s, at, yaw, r * 0.6, 0.12, RIM, light, -s.time * 5., 5);
+        hoop(s, at, yaw, [r * 0.6, 0.12], Glow(RIM, light), -s.time * 5., 5);
         if t < from + 0.4 {
             s.glow(at, 4. * born, BLUE, 0.9 * (1. - way(t, from + 0.2, from + 0.4)))
         }
         let side = b.out(at, if k % 2 == 1 { r } else { -r }, yaw + TAU / 4.);
-        s.arc(b.on(TIPS[k % 2]), side, k as i32 * 9, 0.7, light * 0.8, PALE, 1.)
+        s.arc(b.on(TIPS[k % 2]), side, k as i32 * 9, 0.7, Glow(PALE, light * 0.8), 1.)
     }
     if t < c.at {
         return felt.shake(b.p, 0.018 * way(t, 1., c.at));

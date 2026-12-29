@@ -23,7 +23,7 @@ impl Sim {
                     T07 => self.rocket(r, c, g, k),
                     _ => {
                         let from = g.spot(c, [-1.74 * r.sky.yard.size, 4.17 * r.sky.yard.size, 0.], 0.);
-                        self.omen(r, Omen::Lift, flat(from), 2.6 * r.sky.yard.size, g.yaw, 1., &[]);
+                        self.omen(r, Omen::Lift, (flat(from), 2.6 * r.sky.yard.size), g.yaw, 1., &[]);
                         let s = &r.sky.yard.siege;
                         let to = [g.aim[0], 0., g.aim[2]];
                         self.send(c, Flight::Siege, from, to, s.lift + s.over + s.dive, g.mark)
@@ -33,7 +33,7 @@ impl Sim {
         }
     }
     fn flash_at(&mut self, r: &Rules, g: &Gun, at: P3, size: f32) {
-        self.omen(r, Omen::Muzzle, flat(at), at[1], g.yaw, size, &[g.pitch])
+        self.omen(r, Omen::Muzzle, (flat(at), at[1]), g.yaw, size, &[g.pitch])
     }
     fn send(&mut self, c: &Crew, kind: Flight, from: P3, to: P3, life: f32, mark: u32) {
         let w = &mut self.s.war_of_forge;
@@ -79,7 +79,7 @@ impl Sim {
             let good = q.is_some() && dice(n + g.shots * 41, 63) < TRUE;
             let y = if good { at[1] } else { 0.05 };
             let path = [from[0], from[1], from[2], x, y, z];
-            self.omen(r, Omen::Tracer, P(x, z), y, g.yaw, if good { 1. } else { 0. }, &path);
+            self.omen(r, Omen::Tracer, (P(x, z), y), g.yaw, if good { 1. } else { 0. }, &path);
             if good {
                 match self.near.index_of(&id).copied() {
                     Some(i) => self.harm(r, c.by, i, c.dmg),
@@ -97,7 +97,7 @@ impl Sim {
         let from = g.mouth(c, 0);
         let to = Self::end_of(c, g, c.range, 0.7);
         self.flash_at(r, g, from, 2.6);
-        self.omen(r, Omen::Rail, flat(from), from[1], g.yaw, 1., &[from[0], from[1], from[2], to[0], to[1], to[2]]);
+        self.omen(r, Omen::Rail, (flat(from), from[1]), g.yaw, 1., &[from[0], from[1], from[2], to[0], to[1], to[2]]);
         self.send(c, Flight::Sabot, from, to, far(from, to) / c.d.speed, 0)
     }
     fn fork(&mut self, r: &Rules, c: &Crew, g: &Gun) {
@@ -106,13 +106,13 @@ impl Sim {
         let Some((id, p)) = mark.or_else(|| self.nearest_to(r, c, c.p, c.range, |_| false).map(|q| (q.id, q.p))) else {
             return;
         };
-        self.omen(r, Omen::Fork, p, 0.1, g.yaw, 1., &[from[0], from[1], from[2], p.0, 0.1, p.1]);
+        self.omen(r, Omen::Fork, (p, 0.1), g.yaw, 1., &[from[0], from[1], from[2], p.0, 0.1, p.1]);
         // The side limbs leave the main channel most of the way down.
         let joint = |a: f32, b: f32| a + (b - a) * 0.72;
         let j = [joint(from[0], p.0), joint(from[1], 0.1), joint(from[2], p.1)];
         for q in self.in_disc(r, c.by, p, c.splash).into_iter().filter(|q| q.id != id).take(5) {
             let y = r.units[self.s.units[q.i].k].height * 0.5;
-            self.omen(r, Omen::Fork, q.p, y, g.yaw, 0.45, &[j[0], j[1], j[2], q.p.0, 0.5, q.p.1])
+            self.omen(r, Omen::Fork, (q.p, y), g.yaw, 0.45, &[j[0], j[1], j[2], q.p.0, 0.5, q.p.1])
         }
         self.blast(r, c.by, p, c.splash, c.dmg, force(0., 0.3).rim(0.4))
     }
@@ -134,7 +134,7 @@ impl Sim {
             q = self.nearest_to(r, c, f.p, c.splash, |id| struck.contains(&id))
         }
         if path.len() > 3 {
-            self.omen(r, Omen::Chain, P(path[0], path[2]), path[1], g.yaw, 1., &path)
+            self.omen(r, Omen::Chain, (P(path[0], path[2]), path[1]), g.yaw, 1., &path)
         }
     }
     fn lance(&mut self, r: &Rules, c: &Crew, g: &Gun) {
@@ -143,8 +143,8 @@ impl Sim {
         // On through the mark and down to the ground behind it.
         let y = (a[1] + (g.aim[1] - a[1]) / gap * (c.range - 4.6)).max(0.25);
         let to = Self::end_of(c, g, c.range, y);
-        self.omen(r, Omen::Lance, flat(a), a[1], g.yaw, 1., &[a[0], a[1], a[2], to[0], to[1], to[2]]);
-        self.rake(r, c.by, c.p, g.yaw, 3., c.range, c.splash, c.dmg, force(1.6, 0.3));
+        self.omen(r, Omen::Lance, (flat(a), a[1]), g.yaw, 1., &[a[0], a[1], a[2], to[0], to[1], to[2]]);
+        self.rake(r, c.by, (c.p, g.yaw), [3., c.range, c.splash], c.dmg, force(1.6, 0.3));
     }
     fn rocket(&mut self, r: &Rules, c: &Crew, g: &Gun, k: usize) {
         let from = g.mouth(c, k);
@@ -186,13 +186,13 @@ impl Sim {
         if was < at && g.t >= at {
             let a = g.mouth(c, 0);
             let to = Self::end_of(c, g, d.reach, 0.6);
-            self.omen(r, Omen::Doom, flat(a), a[1], g.yaw, 1., &[a[0], a[1], a[2], to[0], to[1], to[2]])
+            self.omen(r, Omen::Doom, (flat(a), a[1]), g.yaw, 1., &[a[0], a[1], a[2], to[0], to[1], to[2]])
         }
         let beats = |s: f32| ((s - at).clamp(0., d.lasts) / d.tick) as i32;
         for k in beats(was)..beats(g.t) {
             // The front runs out along the ground, then the whole line burns.
             let front = (6. + (k + 1) as f32 * d.tick * d.reach / 0.32).min(d.reach);
-            self.rake(r, c.by, c.p, g.yaw, 3., front, c.splash, c.dmg * d.tick / d.lasts, force(0.5, 0.4));
+            self.rake(r, c.by, (c.p, g.yaw), [3., front, c.splash], c.dmg * d.tick / d.lasts, force(0.5, 0.4));
         }
         // What it ploughed up goes off behind it.
         let end = at + d.lasts + 0.15;

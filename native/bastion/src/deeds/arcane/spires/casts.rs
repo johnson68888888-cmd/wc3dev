@@ -13,7 +13,7 @@ impl Sim {
             Tower::Lance => Sign::CastT05,
             _ => Sign::CastT07,
         };
-        self.sign(r, leaves, P(from[0], from[2]), from[1], s.look[0], 1., &[]);
+        self.sign(r, leaves, (P(from[0], from[2]), from[1]), s.look[0], 1., &[]);
         s.cuts = 0;
         s.foot = s.beam_at(d, 0.).1;
         match s.kind {
@@ -29,14 +29,14 @@ impl Sim {
                     skybolt::REACH,
                 );
                 let p = self.crowd(r, s, h, skybolt::R);
-                self.sign(r, Sign::StormEye, p, 0., 0., skybolt::R, &from);
+                self.sign(r, Sign::StormEye, (p, 0.), 0., skybolt::R, &from);
                 let h = Hand { dmg: h.dmg * skybolt::SHARE, ..h };
-                self.falls_due(skybolt::WAIT, Fate::SkyBolt, h, p, 0., skybolt::R, &[])
+                self.falls_due(skybolt::WAIT, Fate::SkyBolt, h, (p, 0.), skybolt::R, &[])
             }
             Tower::Rime => {
                 let p = self.crowd(r, s, h, comet::R);
-                self.sign(r, Sign::Comet, p, 0., 0., comet::R, &from);
-                self.falls_due(comet::FALLS, Fate::Glacier, h, p, 0., comet::R, &[])
+                self.sign(r, Sign::Comet, (p, 0.), 0., comet::R, &from);
+                self.falls_due(comet::FALLS, Fate::Glacier, h, (p, 0.), comet::R, &[])
             }
             Tower::Doom => {
                 self.starfall(r, s, h, &from);
@@ -62,11 +62,11 @@ impl Sim {
     fn pour(&mut self, r: &Rules, s: &Spire, h: Hand, from: &[f32; 3]) {
         let p = self.crowd(r, s, h, 6.);
         let across = s.p.aim(p) + std::f32::consts::FRAC_PI_2;
-        self.sign(r, Sign::Breath, p, 0., across, breath::HALF, from);
+        self.sign(r, Sign::Breath, (p, 0.), across, breath::HALF, from);
         for k in 0..breath::BEATS {
             let u = (k as f32 + 0.5) / breath::BEATS as f32;
             let at = p.along(across, (2. * u - 1.) * breath::HALF);
-            self.falls_due(0.12 + u * breath::LASTS, Fate::Scorch, h, at, 0., breath::R, &[])
+            self.falls_due(0.12 + u * breath::LASTS, Fate::Scorch, h, (at, 0.), breath::R, &[])
         }
         let wait = 0.12 + breath::LASTS * 0.6;
         self.burns(Hand { dmg: h.dmg * 0.3, ..h }, p, across, [breath::HALF * 2., 2.], [wait, breath::BURNS])
@@ -75,11 +75,11 @@ impl Sim {
     fn starfall(&mut self, r: &Rules, s: &Spire, h: Hand, from: &[f32; 3]) {
         use sentence::*;
         let p = self.crowd(r, s, h, R);
-        self.sign(r, Sign::Omen, p, 0., 0., R, from);
+        self.sign(r, Sign::Omen, (p, 0.), 0., R, from);
         for k in 0..STARS {
-            self.falls_due(WARNS + k as f32 * APART, Fate::Doom, h, star_spot(p, k), 0., 4.2, &[])
+            self.falls_due(WARNS + k as f32 * APART, Fate::Doom, h, (star_spot(p, k), 0.), 4.2, &[])
         }
-        self.falls_due(FALLS, Fate::Cataclysm, Hand { dmg: h.dmg * 3.5, ..h }, p, 0., GREAT, &[])
+        self.falls_due(FALLS, Fate::Cataclysm, Hand { dmg: h.dmg * 3.5, ..h }, (p, 0.), GREAT, &[])
     }
     /// Settled on its foe the lance swings out to where its cut begins, `left` seconds before the beam.
     pub(super) fn cutting(&mut self, r: &Rules, d: &Plan, s: &mut Spire, left: f32) {
@@ -104,16 +104,16 @@ impl Sim {
             s.cuts += 1;
             let foot = s.beam_at(d, s.cuts as f32 / blade::CUTS as f32).1;
             let long = math::sqrt(s.foot.dist2(foot));
-            self.sign(r, Sign::Scar, s.foot, 0., s.foot.aim(foot), long, &[]);
+            self.sign(r, Sign::Scar, (s.foot, 0.), s.foot.aim(foot), long, &[]);
             self.blast(r, h.by, foot, blade::R, h.dmg, force(0.5, 0.).rim(0.7));
-            self.falls_due(blade::AFTER, Fate::Rupture, Hand { dmg: h.dmg * 0.7, ..h }, foot, 0., blade::R, &[]);
+            self.falls_due(blade::AFTER, Fate::Rupture, Hand { dmg: h.dmg * 0.7, ..h }, (foot, 0.), blade::R, &[]);
             s.foot = foot
         }
         if s.cuts == blade::CUTS {
             // The beam has gone out: the furrow swells, and goes up as one.
-            self.sign(r, Sign::Swelling, s.p, 0., s.sweep, s.far, &[]);
+            self.sign(r, Sign::Swelling, (s.p, 0.), s.sweep, s.far, &[]);
             let h = Hand { dmg: h.dmg * upheaval::SHARE, ..h };
-            self.falls_due(blade::HOLD, Fate::Upheaval, h, s.p, s.sweep, s.far, &[])
+            self.falls_due(blade::HOLD, Fate::Upheaval, h, (s.p, s.sweep), s.far, &[])
         }
     }
     /// What a tower called down arrives.
@@ -129,7 +129,7 @@ impl Sim {
             _ => (None, force(0.4, 0.).rim(0.6)),
         };
         if let Some(kind) = kind {
-            self.sign(r, kind, p, 0., 0., size, &[])
+            self.sign(r, kind, (p, 0.), 0., size, &[])
         }
         self.blast(r, h.by, p, size, h.dmg, f);
         match d.deed {
@@ -154,7 +154,7 @@ impl Sim {
     }
     /// All in the furrow and close behind it, each once.
     fn erupted(&mut self, r: &Rules, d: &Due) {
-        self.sign(r, Sign::Upheaval, d.p, 0., d.yaw, d.size, &[]);
+        self.sign(r, Sign::Upheaval, (d.p, 0.), d.yaw, d.size, &[]);
         let half = sweep_at(d.size, 1.) + 1.5 / d.size;
         for q in self.in_disc(r, d.h.by, d.p, d.size + upheaval::BEYOND) {
             let way = d.p.aim(q.p);
@@ -175,6 +175,6 @@ impl Sim {
         w.held += dome::BEARS / 60.;
         let (p, flat) = (w.p, w.r * math::sqrt(1. - up * up));
         let at = p.along(turn, flat);
-        self.sign(r, Sign::Dent, at, up * dome::R, turn, 1., &[p.0, 0., p.1])
+        self.sign(r, Sign::Dent, (at, up * dome::R), turn, 1., &[p.0, 0., p.1])
     }
 }

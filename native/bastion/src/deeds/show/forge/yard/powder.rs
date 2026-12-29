@@ -1,5 +1,6 @@
 //! Powder and rocket work: tracers, blasts that roll up into soot, the pillar the great missile leaves on.
 use super::*;
+use crate::deeds::show::forms::Spray;
 
 pub fn tracer(s: &mut Storm, n: &Mark, a: f32) {
     let (from, to) = n.ends();
@@ -11,7 +12,7 @@ pub fn tracer(s: &mut Storm, n: &Mark, a: f32) {
     }
     if a < 0.05 {
         let (dx, dz) = n.way();
-        s.jet(from, [dx, 0., dz], 1.1 + 0.9 * dice(n.seed, 7), 0.85, CINDER, n.seed, a * 9.);
+        s.jet(from, [dx, 0., dz], [1.1 + 0.9 * dice(n.seed, 7), 0.85], CINDER, n.seed, a * 9.);
         s.glow(from, 2.4, AMBER, 0.9)
     }
     casing(s, n, a);
@@ -44,7 +45,7 @@ pub fn boom(s: &mut Storm, n: &Mark, a: f32) {
         return;
     }
     if a < 0.06 {
-        s.scorch(n.p[0], n.p[2], r * 0.55, 0., 0.6, 1., 0.9)
+        s.scorch([n.p[0], n.p[2]], r * 0.55, [0., 0.9, 0.6], 1.)
     }
     s.glow(add(n.p, [0., 0.5, 0.]), r * 2.8, AMBER, 1.1 * fade(a, 0.12));
     s.ring(n.p, r * (0.5 + 1.1 * out3(a * 9.)), CINDER, n.seed, a / 0.3);
@@ -59,17 +60,17 @@ pub fn boom(s: &mut Storm, n: &Mark, a: f32) {
         for i in 0..6 {
             let (d, c) = (i as f32 * 1.05 + n.seed as f32).sin_cos();
             let long = r * (0.8 + 0.9 * dice(n.seed + i, 6));
-            s.jet(add(n.p, [0., 0.1, 0.]), [c * 0.8, 0.75, d * 0.8], long, r * 0.5, CINDER, n.seed + i, a / 0.34)
+            s.jet(add(n.p, [0., 0.1, 0.]), [c * 0.8, 0.75, d * 0.8], [long, r * 0.5], CINDER, n.seed + i, a / 0.34)
         }
     }
-    s.throw_rock(n.p[0], n.p[2], a, if r > 2. { 7 } else { 4 }, 0.3 + r * 0.09, 3. + r, n.seed, 0.7);
+    s.throw_rock([n.p[0], n.p[2]], a, Spray(if r > 2. { 7 } else { 4 }, 3. + r, 0.3 + r * 0.09, n.seed), 0.7);
     s.throw_sparks(n.p[0], n.p[2], a, 12, 4. + r * 1.6, n.seed)
 }
 /// The great missile: white heart, a wall of earth, a column of fire under a rolling cap.
 fn siege(s: &mut Storm, n: &Mark, a: f32) {
     let r = n.size;
     if a < 0.08 {
-        s.scorch(n.p[0], n.p[2], r * 0.62, 0., 0.62, 1., 1.)
+        s.scorch([n.p[0], n.p[2]], r * 0.62, [0., 1., 0.62], 1.)
     }
     s.glow(add(n.p, [0., 1.5, 0.]), r * 2.9, AMBER, 1.5 * fade(a, 0.2));
     s.ring(n.p, r * (0.3 + 1.7 * out3(a * 7.)), CINDER, n.seed, a / 0.42);
@@ -92,7 +93,7 @@ fn siege(s: &mut Storm, n: &Mark, a: f32) {
             let j = n.seed + i;
             let q = n.round(s, i as f32 * 2.4 + n.seed as f32, r * 0.34 * dice(j, 2), -0.2);
             let high = r * (0.6 + 0.9 * dice(j, 6)) * (a * 12.).min(1.) * (1. - a * 1.5);
-            s.flame(q, high, 3.4, j as f32, 0.75, None)
+            s.flame(q, [high, 3.4], j as f32, 0.75, None)
         }
     }
     for i in 0..16 {
@@ -112,7 +113,7 @@ fn slab(s: &mut Storm, n: &Mark, a: f32, i: i32) {
     let p = n.round(s, turn, n.size * (0.42 + 0.14 * (i % 3) as f32) + a.min(0.3) * 2., y);
     let big = 0.9 + 0.8 * dice(j, 8);
     let tip = 0.35 + 0.75 * (-a * 1.6).exp() + 0.2 * (i % 2) as f32;
-    s.rubble(Relic::Crust, p, [big * up, 0.7, big * 0.8], -turn, 0., tip, (-a * 1.1).exp())
+    s.rubble(Relic::Crust, p, [big * up, 0.7, big * 0.8], [-turn, 0., tip], (-a * 1.1).exp())
 }
 /// The wall that stops a piercing round.
 pub fn pock(s: &mut Storm, n: &Mark, a: f32) {
@@ -124,7 +125,7 @@ pub fn pock(s: &mut Storm, n: &Mark, a: f32) {
 }
 pub fn lift(s: &mut Storm, n: &Mark, a: f32) {
     if a < 0.7 {
-        s.scorch(n.p[0], n.p[2], 2.4, 0., 0.6, 0.4, 0.9)
+        s.scorch([n.p[0], n.p[2]], 2.4, [0., 0.9, 0.6], 0.4)
     }
     for i in 0..24 {
         let b = a - (i % 12) as f32 * 0.05;

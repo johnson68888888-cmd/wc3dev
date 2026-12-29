@@ -127,12 +127,12 @@ pub fn befall(g: &mut Sim, r: &Rules, d: &Due) {
     let (x, z) = (d.a[0], d.a[1]);
     match d.deed {
         Fate::Erupts => {
-            for p in g.ahead(r, d.h, [x, z, d.a[2]], 0., rip::LONG, rip::HALF) {
+            for p in g.ahead(r, d.h, [x, z, d.a[2]], [0., rip::LONG], rip::HALF) {
                 g.bleed(r, d.h, &p, None, Blow { lift: 2., ..Blow::damage(rip::ERUPTS) });
             }
         }
         Fate::Pierces => {
-            for p in g.ahead(r, d.h, [x, z, d.a[2]], 3., d.a[3] + 3., lance::HALF) {
+            for p in g.ahead(r, d.h, [x, z, d.a[2]], [3., d.a[3] + 3.], lance::HALF) {
                 let (dx, dz, _) = p.from(x, z);
                 g.bleed(r, d.h, &p, Some((dx, dz)), Blow { shove: 2.5, ..Blow::damage(lance::SHARE) });
             }

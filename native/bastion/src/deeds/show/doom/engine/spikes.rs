@@ -1,5 +1,6 @@
 //! The stakes and the cords that close the noose.
 use super::*;
+use crate::deeds::show::forms::{Life, Stamp};
 
 /// Metres a spike is long, how deep it stands, and how it leans outwards.
 const LONG: f32 = 10.5;
@@ -108,7 +109,7 @@ pub fn noose(s: &mut Storm, o: &Mark, a: f32) {
         let (dx, dz) = (p.0 + (q.0 - p.0) * u - cx, p.1 + (q.1 - p.1) * u - cz);
         let k = 0.72 - 0.2 * sat(a * 6.);
         let (x, z) = (cx + dx * k, cz + dz * k);
-        s.shard(x, z, (-dz).atan2(-dx), [a, 3. + 1.6 * dice(j, 1), 0.1, 0.8], j);
+        s.shard(Stamp([x, z], 3. + 1.6 * dice(j, 1), (-dz).atan2(-dx)), Life(a, 0.1), 0.8, j);
         if a < 1.4 {
             let tint = if i % 5 > 0 { CLOD } else { OFFAL };
             s.clod([x, s.floor(x, z) + 1. + a * 2.6, z], 1.8 + a * 2.6, j, 0.05 + a * 0.62, tint)

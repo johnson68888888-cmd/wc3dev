@@ -75,7 +75,7 @@ impl State {
         }
         let of = |id: &f32| {
             let id = *id as u32;
-            if let Some(u) = self.units.iter().find(|u| u.id == id && u.alive()) {
+            if let Some(u) = self.live_body(id) {
                 return Some(Held { p: u.pos, up: u.lift.y(self.step), big: r.units[u.k].body > 1.2 });
             }
             let b = self.sites.iter().find(|b| b.id == id && b.hp > 0.)?;
@@ -94,7 +94,7 @@ impl State {
         out.tolled.clear();
         for (id, &(n, at)) in &self.doom.tolls {
             let age = self.seconds(at);
-            if let Some(u) = self.units.iter().find(|u| u.id == *id && u.alive() && lit(u.pos)) {
+            if let Some(u) = self.visible_body(*id) {
                 out.tolled.push(Tolled { p: u.pos, r: r.units[u.k].body, n, age, wall: false })
             } else if let Some(b) = self.sites.iter().find(|b| b.id == *id && b.hp > 0. && lit(b.p)) {
                 let d = &r.buildings[b.k];

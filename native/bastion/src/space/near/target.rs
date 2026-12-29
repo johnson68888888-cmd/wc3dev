@@ -10,6 +10,11 @@ pub(super) struct Bounds {
     threats: u64,
 }
 impl Bounds {
+    fn skip(&self, p: P, tag: u64, retaliating: bool, range: f32, best: f32) -> bool {
+        let can_retaliate = tag & self.threats != 0;
+        let limit = if can_retaliate && !retaliating { range } else { best };
+        (retaliating && !can_retaliate) || reach::beyond(self.dist2(p), limit, self.widest)
+    }
     const EMPTY: Self =
         Self { min: P(f32::INFINITY, f32::INFINITY), max: P(-f32::INFINITY, -f32::INFINITY), widest: 0., threats: 0 };
     fn add(&mut self, u: &Body, body: f32, t: u32) {
@@ -74,13 +79,8 @@ impl Nearby {
             if c.mask & mask == 0 {
                 return true;
             }
-            if !self.bounds.is_empty() {
-                let area = &self.bounds[c.quad as usize];
-                let can_retaliate = tag & area.threats != 0;
-                let limit = if can_retaliate && !retaliating { range } else { best };
-                if (retaliating && !can_retaliate) || reach::beyond(area.dist2(p), limit, area.widest) {
-                    return true;
-                }
+            if !self.bounds.is_empty() && self.bounds[c.quad as usize].skip(p, tag, retaliating, range, best) {
+                return true;
             }
             for &index in &self.order[c.first as usize..c.end as usize] {
                 let j = index as usize;

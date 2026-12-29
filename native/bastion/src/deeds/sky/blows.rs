@@ -128,15 +128,12 @@ impl Sim {
         self.walls(r, by, dmg * f.rim, |q, wide| q.dist2(p) <= math::square(reach + wide));
     }
     /// Everyone within `reach` before `p`, `half` radians to each side of `yaw`.
-    #[allow(clippy::too_many_arguments)]
     pub(in crate::deeds) fn sector(
         &mut self,
         r: &Rules,
         by: Who,
-        p: P,
-        yaw: f32,
-        reach: f32,
-        half: f32,
+        (p, yaw): (P, f32),
+        [reach, half]: [f32; 2],
         dmg: f32,
         f: Force,
     ) -> Vec<u32> {
@@ -153,16 +150,12 @@ impl Sim {
         all.iter().map(|q| q.id).collect()
     }
     /// Everyone in the strip from `p` along `yaw`, `half` metres to each side, nearest first.
-    #[allow(clippy::too_many_arguments)]
     pub(in crate::deeds) fn rake(
         &mut self,
         r: &Rules,
         by: Who,
-        p: P,
-        yaw: f32,
-        from: f32,
-        to: f32,
-        half: f32,
+        (p, yaw): (P, f32),
+        [from, to, half]: [f32; 3],
         dmg: f32,
         f: Force,
     ) -> Vec<u32> {
@@ -226,10 +219,10 @@ impl Sim {
         match deed {
             Late::Blast { p, r: reach, dmg, f } => self.blast(r, by, p, reach, dmg, f),
             Late::Rake { p, yaw, from, to, half, dmg, f } => {
-                self.rake(r, by, p, yaw, from, to, half, dmg, f);
+                self.rake(r, by, (p, yaw), [from, to, half], dmg, f);
             }
             Late::Sector { p, yaw, r: reach, half, dmg, f } => {
-                self.sector(r, by, p, yaw, reach, half, dmg, f);
+                self.sector(r, by, (p, yaw), [reach, half], dmg, f);
             }
             Late::Wound { mark, dmg } => {
                 if let Some(&i) = self.near.index_of(&mark) {
@@ -237,13 +230,13 @@ impl Sim {
                 }
             }
             Late::Geyser { p, size, dmg, f } => {
-                self.omen(r, Omen::Geyser, p, 0., 0., size, &[]);
+                self.omen(r, Omen::Geyser, (p, 0.), 0., size, &[]);
                 self.blast(r, by, p, size, dmg, f)
             }
             Late::Bolt { mark, dmg } => {
                 let Some([x, _, z]) = self.body_of(r, mark) else { return };
                 let p = P(x, z);
-                self.omen(r, Omen::Fork, p, 0., 0., 1.2, &[x + 1.5, 17., z - 1., x, 0.1, z]);
+                self.omen(r, Omen::Fork, (p, 0.), 0., 1.2, &[x + 1.5, 17., z - 1., x, 0.1, z]);
                 self.blast(r, by, p, 2., dmg, force(1., 0.6))
             }
             Late::Pin { mark, p, dmg } => {
@@ -259,11 +252,11 @@ impl Sim {
             Late::Roll { dmg } => self.roll_sun(r, by, dmg),
             Late::Ember { p, dmg } => {
                 self.blast(r, by, p, 3., dmg, force(2., 0.));
-                self.omen(r, Omen::Nova, p, 0., 0., 2.6, &[])
+                self.omen(r, Omen::Nova, (p, 0.), 0., 2.6, &[])
             }
             Late::Aftershock { p, yaw, dmg } => {
                 let wide = r.sky.end.r + 5.;
-                self.omen(r, Omen::Aftershock, p, 0., yaw, wide, &[]);
+                self.omen(r, Omen::Aftershock, (p, 0.), yaw, wide, &[]);
                 self.blast(r, by, p, wide, dmg, force(5., 1.).rim(1.))
             }
         }

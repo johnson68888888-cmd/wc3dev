@@ -148,7 +148,7 @@ fn torrent(g: &mut Sim, q: &mut Turn) {
     use pyre::*;
     let (x, z, yaw) = (q.x(), q.z(), q.a.yaw);
     g.portend(Sign::Pyre, q.h, [x, 0., z], yaw, 1., &[]).bound = true;
-    lit(q.m, g.ahead(q.r, q.h, [x, z, yaw], FROM, FROM + HOP * HOPS as f32, 6.).len());
+    lit(q.m, g.ahead(q.r, q.h, [x, z, yaw], [FROM, FROM + HOP * HOPS as f32], 6.).len());
     for turn in TURNS {
         let (s, c) = math::sin_cos(yaw + turn);
         for i in 1..=HOPS {

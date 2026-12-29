@@ -1,4 +1,5 @@
 //! Lights and smoke at wild landmarks and ruins.
+use crate::deeds::show::forms::Glow;
 mod court;
 use super::*;
 use court::{palace, spring, stele, temple, vault};
@@ -80,8 +81,7 @@ fn creep(s: &mut Spot, [x, y, z]: P3, wide: f32, out: f32, c: Hue, a: f32) {
     }
 }
 /// Small lights that wander: fireflies, motes of a shrine.
-#[allow(clippy::too_many_arguments)]
-fn motes(s: &mut Spot, [x, y, z]: P3, r: f32, high: f32, n: i32, c: Hue, a: f32) {
+fn motes(s: &mut Spot, [x, y, z]: P3, [r, high]: [f32; 2], n: i32, Glow(c, a): Glow) {
     let t = s.h.t;
     for i in 0..s.half(n) {
         let u = wrap(t * 0.09 + dice(i, 51));
@@ -140,7 +140,7 @@ fn gems(s: &mut Spot) {
         let u = wrap(t * 0.3 + f * 0.31);
         s.thread(add(p, [0., u * 1.1, 0.]), [0.1, 1.2, 0.], 0.26, GEM, a * 0.5 * (PI * u).sin(), k as i32)
     }
-    motes(s, [0., 1., 0.5], 3.8, 5., 14, GEM, a);
+    motes(s, [0., 1., 0.5], [3.8, 5.], 14, Glow(GEM, a));
     s.light([-2.4, 4.2, 2.], GEM, 1.1 * a, 6.)
 }
 fn hall(s: &mut Spot) {
@@ -178,13 +178,13 @@ fn resin(s: &mut Spot) {
         s.puff(p, STEAM, (0.8 + 1.7 * u) * a, i, u, 1.)
     }
     s.halo([-0.1, 1.15, 3.4], AMBER, 1.5, a * 0.55);
-    motes(s, [-0.1, 1., 3.4], 0.8, 1.6, 6, AMBER, a);
+    motes(s, [-0.1, 1., 3.4], [0.8, 1.6], 6, Glow(AMBER, a));
     s.light([-1.5, 2., 3.4], AMBER, 1.1 * a, 5.)
 }
 fn lodge(s: &mut Spot) {
     fire(s, [-0.79, 3.8, 2.95], 0.5, 0);
     fire(s, [4.32, 2.8, 2.7], 0.5, 7);
-    motes(s, [0., 0.5, 3.5], 5.5, 2.6, 18, MOSS, s.h.a)
+    motes(s, [0., 0.5, 3.5], [5.5, 2.6], 18, Glow(MOSS, s.h.a))
 }
 fn depot(s: &mut Spot) {
     let a = s.h.a;
@@ -194,7 +194,7 @@ fn depot(s: &mut Spot) {
     s.glow(p, LAMP, 0.24, a * 1.8, 1.);
     s.halo(p, LAMP, 1.9, a * 0.6);
     s.light([1.58, 2.4, 3.4], LAMP, 1.1 * a, 4.5);
-    motes(s, [1., 0.4, 2.5], 5., 2.4, 12, MOSS, a)
+    motes(s, [1., 0.4, 2.5], [5., 2.4], 12, Glow(MOSS, a))
 }
 fn ruin(s: &mut Spot) {
     fire(s, [-0.35, 3.15, 0.35], 0.42, 0)
@@ -213,7 +213,7 @@ fn lumber(s: &mut Spot) {
     let a = s.h.a;
     s.halo([0., 0.95, 1.2], LAMP, 1., a * 0.5 * breath(s.h.t * 2.1));
     s.glow([0., 1.1, 1.3], LAMP, 0.13, a * 1.6, 1.);
-    motes(s, [0., 0.4, 1.2], 2., 1.2, 7, LAMP, 0.6 * a)
+    motes(s, [0., 0.4, 1.2], [2., 1.2], 7, Glow(LAMP, 0.6 * a))
 }
 fn trap(s: &mut Spot) {
     // Grit runs out of the net whenever the ropes give.
@@ -225,6 +225,6 @@ fn trap(s: &mut Spot) {
 fn wreck(s: &mut Spot) {
     let a = s.h.a;
     creep(s, [0., -0.1, -0.2], 3.2, 1., SPRAY, 0.6 * a);
-    motes(s, [0., 0.3, 0.], 1.8, 1.8, 9, GHOST, a);
+    motes(s, [0., 0.3, 0.], [1.8, 1.8], 9, Glow(GHOST, a));
     s.glow([1.81, 0.85, -0.35], GOLD, 0.3, a * wink(s.h.t * 1.3, 10) * 2., 1.8)
 }

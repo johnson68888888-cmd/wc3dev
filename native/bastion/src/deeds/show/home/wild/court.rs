@@ -1,5 +1,6 @@
 //! The palace, spring, temple, vault and stele of the court.
 use super::*;
+use crate::deeds::show::forms::Glow;
 
 pub(super) fn palace(s: &mut Spot) {
     let (t, a) = (s.h.t, s.h.a);
@@ -21,7 +22,7 @@ pub(super) fn palace(s: &mut Spot) {
         let p = [(dice(i, 91) - 0.5) * 3.4, 3.2 * (1. - u) + 0.5, 2.6 + 4.6 * u];
         s.puff(p, SPRAY, (1.7 + 1.8 * u) * a, i, u, 0.55)
     }
-    motes(s, [0., 1., 3.], 6.5, 7.5, 20, SEA, a);
+    motes(s, [0., 1., 3.], [6.5, 7.5], 20, Glow(SEA, a));
     s.light([-0.5, 5., 3.5], SEA, 1.3 * a, 9.)
 }
 pub(super) fn spring(s: &mut Spot) {
@@ -32,7 +33,7 @@ pub(super) fn spring(s: &mut Spot) {
         s.glow(p, SEA, 0.24, a * 1.4, 1.6)
     }
     s.halo([0., 7.15, -3.4], PEARL, 2.2, a * 0.4 * breath(t));
-    motes(s, [0., 1.2, 0.], 4., 5.5, 18, PEARL, a);
+    motes(s, [0., 1.2, 0.], [4., 5.5], 18, Glow(PEARL, a));
     s.light([0., 2.4, 3.], SEA, 1.2 * a, 7.)
 }
 pub(super) fn temple(s: &mut Spot) {
@@ -52,7 +53,7 @@ pub(super) fn temple(s: &mut Spot) {
     }
     s.halo([0.07, 7.4, -2.6], PEARL, 5., a * (0.1 + 0.08 * breath(t * 0.8)));
     creep(s, [0.6, 0., -3.], 4.5, -3., SPRAY, a);
-    motes(s, [0.3, 0.6, -3.2], 4.6, 5.5, 16, SEA, a);
+    motes(s, [0.3, 0.6, -3.2], [4.6, 5.5], 16, Glow(SEA, a));
     s.light([0.6, 2.8, -4.2], SEA, 1.2 * a, 6.)
 }
 pub(super) fn vault(s: &mut Spot) {
@@ -70,7 +71,7 @@ pub(super) fn vault(s: &mut Spot) {
     }
     s.glow([0., 7.95, -0.55], GOLD, 0.3, a * breath(t * 1.4), 1.8);
     creep(s, [0., 0., -4.4], 4., -2.8, SPRAY, a);
-    motes(s, [0., 0.5, -4.6], 3.6, 4.5, 12, GOLD, 0.8 * a);
+    motes(s, [0., 0.5, -4.6], [3.6, 4.5], 12, Glow(GOLD, 0.8 * a));
     s.light([0., 2.6, -5.2], SEA, 1.1 * a, 5.5)
 }
 /// The web game lets the foot of this path hang two metres before the stone. Here it keeps to the face.
@@ -82,6 +83,6 @@ pub(super) fn stele(s: &mut Spot) {
     s.halo(scroll[4], SEA, 1.9, a * 0.42 * breath(t * 1.2));
     s.halo([0., 3.27, 1.45], [1.2, 0.06, 0.08], 1.7, a * 0.4 * breath(t * 1.2 + 2.));
     creep(s, [0., 0., 1.6], 3., 2.4, SPRAY, a);
-    motes(s, [0., 0.5, 1.6], 2.4, 6.5, 14, SEA, a);
+    motes(s, [0., 0.5, 1.6], [2.4, 6.5], 14, Glow(SEA, a));
     s.light([0., 3., 3.], SEA, a, 5.5)
 }

@@ -5,10 +5,11 @@ use super::blood::*;
 use super::kit::*;
 use super::night::Stone;
 use super::*;
+use crate::deeds::show::forms::Axis;
 
 pub fn lunge(s: &mut Storm, o: &Mark, a: f32) {
     let (x, z) = o.from(2. + o.size * 0.8 * spent(a * 22.), 0., 0.);
-    s.claw([x, o.p[1] + 3.8, z], o.yaw, 1.2, 2.4, 6., 1. - a / 0.2, o.seed, 1.);
+    s.claw([x, o.p[1] + 3.8, z], [o.yaw, 1.2], [2.4, 6.], 1. - a / 0.2, o.seed, 1.);
     let (tx, tz) = o.from(o.size, 0., 0.);
     s.spray([tx, s.floor(tx, tz) + 2., tz], a, Fragments { n: 9, speed: 7., size: 0.35 }, o.seed, Some(o.yaw))
 }
@@ -30,7 +31,7 @@ pub fn bolt(s: &mut Storm, o: &Mark, a: f32) {
 }
 pub fn mow(s: &mut Storm, o: &Mark, a: f32) {
     let (x, z) = o.from(o.size * (0.72 + 0.35 * spent(a * 14.)), 0., 0.);
-    s.claw([x, o.p[1] + 2.6, z], o.yaw, 0.08, 6.4, 7., 1. - a / 0.3, o.seed, 2.);
+    s.claw([x, o.p[1] + 2.6, z], [o.yaw, 0.08], [6.4, 7.], 1. - a / 0.3, o.seed, 2.);
     for i in 0..6 {
         let w = 0.9 - 0.36 * i as f32;
         let (px, pz) = o.from(o.size * 0.8 * w.cos(), o.size * 0.8 * w.sin(), 0.);
@@ -52,7 +53,7 @@ pub fn moon(s: &mut Storm, o: &Mark, a: f32) {
     let (x, z) = o.from(2. + (o.size - 2.) * sat(u), 0., 0.);
     if u < 1.35 {
         let p = [x, s.floor(x, z) + if k == 2 { 3.2 } else { 3. }, z];
-        s.claw(p, o.yaw, tilt, 4.6, 6.5, sat(1.35 - u).powf(0.6), o.seed, 1.)
+        s.claw(p, [o.yaw, tilt], [4.6, 6.5], sat(1.35 - u).powf(0.6), o.seed, 1.)
     }
     for i in 0..6 {
         let at = 3. + (o.size - 3.) * i as f32 / 5.;
@@ -82,7 +83,12 @@ fn gathered(s: &mut Storm, p: P3, grown: f32, now: f32, seed: i32) {
         let w = (1. - h * h).sqrt();
         let way = [sin * w, h, cos * w];
         let own = r * (0.75 + 0.5 * dice(seed + i, 1));
-        s.glass(Stone::Chip, add(p, mul(way, own * 0.42)), way, i as f32, own * 1.25, own * 0.9, 0.5 + 1.4 * grown)
+        s.glass(
+            Stone::Chip,
+            add(p, mul(way, own * 0.42)),
+            Axis(way, i as f32, own * 1.25, own * 0.9),
+            0.5 + 1.4 * grown,
+        )
     }
     s.glow(p, r * 1.5, ROSE, 0.45 * grown)
 }
@@ -110,7 +116,7 @@ pub fn starfall(s: &mut Storm, o: &Mark, a: f32) {
         if b <= 0. {
             let back = long * 0.3 / dot(way, way).sqrt();
             let heat = 0.5 + 1.8 * sat(1. + b / 0.2).powi(2);
-            s.glass(Stone::Chip, add(top, mul(way, v * v - back)), unit(way), j as f32, long, 2.1, heat)
+            s.glass(Stone::Chip, add(top, mul(way, v * v - back)), Axis(unit(way), j as f32, long, 2.1), heat)
         }
         s.spray(add(foot, [0., 0.5, 0.]), a - lands, Fragments { n: 5, speed: 7., size: 0.45 }, j, None);
         s.hurl([x, z], 0.2, a - lands, Fragments { n: 2, speed: 6., size: 0.7 }, j);
