@@ -49,11 +49,19 @@ impl Sim {
                 true
             });
             self.s.damage_sites(r, m.attack, m.damage, |b| b.edge(r, m.dst).dist2(m.dst) <= m.splash * m.splash);
-            self.s.emit(Event::Explosion(m.dst));
+            self.s.emit(Event::Explosion(m.dst, m.kind));
         } else if let Some(&i) = self.near.index_of(&m.id)
             && self.s.enemy(self.s.units[i].seat)
         {
             let sure = m.kind == Projectile::Snipe && self.s.seats[self.s.acting].tech.active(crate::research::PIERCE);
+            if m.kind == Projectile::Unit(HERO) && self.awake(r) {
+                self.s.emit(Event::SunArrow { p: m.dst, landed: true });
+            } else if m.due.saturating_sub(m.fired) == 1
+                && let Projectile::Unit(k) = m.kind
+                && k != UnitKind::GUNNER
+            {
+                self.s.emit(Event::WeaponContact(m.dst, k));
+            }
             if !sure && self.s.streams.combat.unit() < r.units[self.s.units[i].k].evade {
                 self.s.emit(Event::Evaded(self.s.units[i].pos));
             } else if m.kind.hero() {
@@ -108,6 +116,9 @@ impl Sim {
             kind,
         };
         if d.hand_to_hand() && perch == 0. {
+            if critical && let Projectile::Unit(k) = kind {
+                self.s.emit(Event::WeaponContact(src, k));
+            }
             let i = match target {
                 Target::Unit(i) => i,
                 Target::Site(j) => {

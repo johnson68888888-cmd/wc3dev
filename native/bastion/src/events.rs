@@ -105,7 +105,12 @@ pub enum Event {
     /// A round that crosses the field at once: muzzle and mark.
     Ray(P, P),
     Mended(P),
-    Explosion(P),
+    Explosion(P, Projectile),
+    WeaponContact(P, UnitKind),
+    SunArrow {
+        p: P,
+        landed: bool,
+    },
     LordDown,
     Cast(Cast),
     Resumed(Cast),

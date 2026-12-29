@@ -17,8 +17,6 @@ use serde::Serialize;
 enum Sample {
     Twang,
     Slash,
-    Boom,
-    Hammer,
     Build,
     Crash,
     Horn,
@@ -175,16 +173,15 @@ impl Stage {
             }
             Evaded(p) => {
                 if lens.lit(p) {
+                    self.contact("atk-evade".into(), p, lens);
                     self.wounds.push(Wound(0, p.0, p.1, 0., 0., false, -1))
                 }
             }
             Death(_) => self.play(Splat),
             Entered(_) => {}
-            Built(id) => {
-                debug_assert_ne!(id, 0);
-                self.play(Build)
-            }
-            Placed => self.play(Hammer),
+            // The visible site supplies the material for both construction sounds.
+            Built(id) => debug_assert_ne!(id, 0),
+            Placed => {}
             Removed(_) | LordDown => self.play(Crash),
             Trained | Commerce | Research | Garrison => self.play(Coin),
             Reinforced => self.play(Build),
@@ -211,15 +208,26 @@ impl Stage {
             }
             Shot(_) => self.play(Twang),
             Ray(p, q) => {
+                self.contact(if self.gun == UnitKind::SNIPER { "atk-penetrate" } else { "atk-arrow" }.into(), q, lens);
                 // The guns of the wall stand higher; their smoke is told from the ground they stand on.
                 let (p, high) = crate::view::release::muzzle(r, self.gun, p, q, 0.).unwrap_or((p, 1.35));
                 self.strike(lens, Strike(1, p.0, p.1, q.0, q.1, high))
             }
-            Mended(p) => self.strike(lens, Strike(2, p.0, p.1, 0., 0., 0.)),
-            Explosion(p) => {
+            Mended(p) => {
+                self.contact("cast-blessing".into(), p, lens);
+                self.strike(lens, Strike(2, p.0, p.1, 0., 0., 0.))
+            }
+            WeaponContact(p, k) => self.contact(format!("impact:{}", k.index()), p, lens),
+            SunArrow { p, landed } => self.contact(if landed { "edge-sun" } else { "wave-sun" }.into(), p, lens),
+            Explosion(p, kind) => {
                 self.blasts.push((p, msg.step + 8, self.received));
                 self.strike(lens, Strike(3, p.0, p.1, 0., 0., 0.));
-                self.play(Boom)
+                let clip = match kind {
+                    Projectile::Frost | Projectile::DeepFrost => "atk-freeze",
+                    Projectile::Flame | Projectile::Unit(UnitKind::FIREBEARER) => "atk-oilhit",
+                    _ => "atk-blast",
+                };
+                self.contact(clip.into(), p, lens)
             }
             Cast(c) => self.show_cast(msg.step, c, lens),
             Resumed(c) => {

@@ -65,8 +65,8 @@ function rewind(damage, heard) {
       },
     ],
     sound: [
-      [RETURN.wind, heard('cast-knell-rise'), true],
-      [RETURN.hit, heard('cast-harvest'), true],
+      [RETURN.wind, heard('cast-rewind-rise'), true],
+      [RETURN.hit, heard('cast-rewind'), true],
     ],
   };
 }

@@ -100,7 +100,10 @@ pub(super) struct Voice {
 }
 impl From<&Mark> for Voice {
     fn from(m: &Mark) -> Self {
-        let p = if matches!(m.key, "focus" | "pierce") { m.p } else { m.q };
+        let p = match m.skill {
+            Act::Focus(_) | Act::Hero(_) | Act::Awakening(_) | Act::Pierce => m.p,
+            _ => m.q,
+        };
         Self { id: m.id, key: m.key.into(), p, radius: m.radius }
     }
 }

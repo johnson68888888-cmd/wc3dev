@@ -2,6 +2,7 @@
 extends Node3D
 const Ids=preload("res://identity.gd")
 const Forms=preload("res://city/forms.gd")
+const Settlement=preload("res://world/settlement.gd")
 const PORT=.74
 const GUN=Vector3(.86,1.715,-.86)
 const TIDE=.012
@@ -200,6 +201,7 @@ func update(list:Array)->void:
   stamp=hash([stamp,b.id])
   var key:=model_of(b)
   var rec:Dictionary=sites.get(b.id,{})
+  if not hushed:Settlement.change(world.scape,b,{} if rec.is_empty() else rec.b)
   var before:=0
   if not rec.is_empty() and rec.key!=key:
    before=1
@@ -217,6 +219,8 @@ func update(list:Array)->void:
   if motion.has(b.id):rec.node.position.y-=motion[b.id]
  for id in sites.keys():
   if live.has(id):continue
+  var gone:Dictionary=sites[id].b
+  if world.scape.step>=0 and (gone.ally or gone.fresh):Settlement.work(world.scape,gone,"fall","heavy")
   spirit.gone(sites[id])
   drop(id)
  if stamp!=layout:

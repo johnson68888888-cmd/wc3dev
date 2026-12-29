@@ -21,6 +21,8 @@ var heads:=[]
 var turn:=0
 var ready_at:={}
 var mouth:=AudioStreamPlayer.new()
+var selection:=AudioStreamPlayer.new()
+var selected:=0
 var speaker:=""
 var asked:=""
 var beds:={}
@@ -39,6 +41,10 @@ var played:=0
 func prepare(world)->void:
  host=world
  book=host.read_json("soundscape")
+ # Runtime handles start with the fixed roster, then follow catalog key order, not JSONL line order.
+ var by_id:={}
+ for u in book.units:by_id[u.uid]=u
+ book.units=host.rules.units.map(func(u):return by_id.get(u.uid))
  for id in ["Units","Nature","Music"]:
   if AudioServer.get_bus_index(id)<0:
    AudioServer.add_bus()
@@ -55,6 +61,8 @@ func prepare(world)->void:
   heads.append(s)
  mouth.bus="Units"
  add_child(mouth)
+ selection.bus="Units"
+ add_child(selection)
 
 func clip(key:String,n:=0,looped:=false)->AudioStreamWAV:
  var entry:Dictionary=book.clips[key]
@@ -80,6 +88,8 @@ func clip(key:String,n:=0,looped:=false)->AudioStreamWAV:
 func stop()->void:
  for s in heads:s.stop()
  mouth.stop()
+ selection.stop()
+ selected=0
  for s in beds.values()+score.values():
   s.stop()
   s.volume_linear=0.
@@ -91,19 +101,15 @@ func stop()->void:
  ready_at.clear()
  asked=""
 
-# The panel's flat arrow, blade and death samples ignore where a fight is. Bodies carry those now.
+# Bodies and buildings carry their own sounds.
 func covers(key:String)->bool:
- if key in ["slash","splat","crack"]:return true
- if key!="twang":return false
- for b in host.current.get("sites",[]):
-  if site(b) in ["ballista","tower"] and Vector2(b.x,b.z).distance_to(host.focus)<REACH:return false
- return true
+ return key in ["slash","splat","crack","twang"]
 
 func site(b:Dictionary)->String:
  return host.rules.buildings[b.k].uid.trim_prefix("core:")
 
 func cue(key:String,p:Vector3,kind:String,scale:=1.)->void:
- if not book.clips.has(key):return
+ if host.muted or not book.clips.has(key):return
  var now:=Time.get_ticks_msec()
  if ready_at.get(key,0)>now:return
  var mix:Dictionary=book.cues[kind]
@@ -127,6 +133,14 @@ func cue(key:String,p:Vector3,kind:String,scale:=1.)->void:
 func follow(state:Dictionary,paused:bool,_rate:float)->void:
  for s in heads:
   if s.stream_paused!=paused:s.stream_paused=paused
+ if selected!=state.selected:
+  selected=state.selected
+  if not host.muted and selected!=0 and host.works.sites.has(selected):
+   var key:="select-"+site(host.works.sites[selected].b)
+   if book.clips.has(key):
+    selection.volume_linear=book.cues.select.vol
+    selection.stream=clip(key)
+    selection.play()
  if asked!="" and state.count>0:
   reply(asked,state)
   asked=""
@@ -143,9 +157,14 @@ func bodies()->void:
  var rows:PackedFloat32Array=host.sim.heard(book.units.size(),host.focus,REACH)
  for i in range(0,rows.size(),5):
   var act:=int(rows[i+1])
-  var unit:Dictionary=book.units[int(rows[i])]
+  var unit=book.units[int(rows[i])]
+  if unit==null:continue
   var p:=Vector3(rows[i+2],rows[i+3]+1.,rows[i+4])
-  cue(unit[ACTS[act]],p,CUES[act])
+  var mix:String=CUES[act]
+  if act==1:
+   if unit.name in ["walker","runner","fat","bloat","spitter","ram","breaker","witch"]:mix="swarm"
+   if unit.attack=="atk-rifle":cue("atk-reload",p,"tick")
+  cue(unit[ACTS[act]],p,mix)
   if act==0:
    if not unit.step.begins_with("glide-"):cue("step:"+surface(p),p,"step",.45)
   else:
@@ -280,7 +299,7 @@ func say(intent:String)->void:
  if host.current.get("count",0)>0:reply(intent,host.current)
 
 func reply(intent:String,state:Dictionary)->void:
- if host.muted or state.unit==null:return
+ if host.muted or state.unit==null or book.units[int(state.unit.k)]==null:return
  var key:String=book.units[int(state.unit.k)].name
  # One voice at a time. The same soldier finishes the sentence before starting another.
  if mouth.playing and speaker==key:return

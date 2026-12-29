@@ -115,6 +115,9 @@ impl Sim {
         let perk = &r.champion.perks.multishot;
         let talent = self.s.seats[self.s.acting].sheet.has(Perk::Multishot);
         let awake = self.awake(r);
+        if awake {
+            self.s.emit(Event::SunArrow { p: m.src, landed: false });
+        }
         let hunter = self.s.seats[self.s.acting].kit.mods.sets[0] >= 3 && m.critical;
         if !talent && !awake && !hunter {
             return;

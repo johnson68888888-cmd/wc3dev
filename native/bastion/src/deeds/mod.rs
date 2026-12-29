@@ -530,6 +530,7 @@ impl Sim {
                 m.dents.remove(0);
             }
             m.dents.push((from, t));
+            self.s.sound(r, "court:dent", u.pos);
             self.s.splash(Drip::Block, u.pos, 2., 1., from)
         }
         if u.condition.guard <= 0. || m.veil_end <= t {
