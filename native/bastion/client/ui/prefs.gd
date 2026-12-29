@@ -1,15 +1,13 @@
 # The player's settings, the one key table and what each setting changes in the engine. Kept in one small file.
 extends RefCounted
 const Words=preload("res://words/words.gd")
-const DEFAULTS={"lang":"zh","gfx":"ultra","palette":"off","weather":1.,"shake":true,"uiScale":1.,"hpBars":"hurt",
- "lootMin":0,
- "dmgText":true,"critText":true,"gearGlow":true,
+const DEFAULTS={"lang":"zh","full":true,"gfx":"ultra","palette":"off","weather":1.,"shake":true,"uiScale":1.,
+ "hpBars":"hurt","lootMin":0,"dmgText":true,"critText":true,"gearGlow":true,
  "sound":true,"volMaster":1.,"volFx":1.,"volAmbient":1.,"volMusic":1.,"camSpeed":1.,"camMax":130.,"camDefault":42.,
  "mouseSens":1.,"lockMouse":false,"pauseOnBlur":true,"salvage":-1}
 # What each choice row offers. A stored value outside these falls back to the default.
 const CHOICES={"lang":["zh","en"],"gfx":["auto","ultra","high","mid","low"],"palette":["off","redgreen",
- "blueyellow"],"weather":[0.,.35,
- .7,1.],
+ "blueyellow"],"weather":[0.,.35,.7,1.],
  "uiScale":[.8,1.,1.25,1.5],"hpBars":["hurt","always","hero"],"lootMin":[0.,1.,2.,3.,4.],"camSpeed":[.5,.75,1.,1.5,2.],
  "mouseSens":[.5,.75,1.,1.5,2.],"salvage":[-1.,0.,1.,2.]}
 const CAM_LOW=14.
@@ -66,7 +64,7 @@ const NAMES={KEY_UP:"↑",KEY_DOWN:"↓",KEY_LEFT:"←",KEY_RIGHT:"→",KEY_SPAC
   KEY_PAGEUP:"PgUp",KEY_PAGEDOWN:"PgDn"}
 # Digits pick squads and buildings, F4 to F8 and F11 have fixed uses, the rest belong to the system.
 const FIXED=[KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_MENU,
- KEY_BACKSPACE,KEY_TAB,
+ KEY_BACKSPACE,KEY_TAB,KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_BACKSLASH,KEY_SEMICOLON,KEY_APOSTROPHE,
  KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_F4,KEY_F5,KEY_F6,KEY_F7,KEY_F8,KEY_F11,KEY_F12, \
   KEY_PRINT]
 
@@ -87,7 +85,8 @@ static func open(game,path:String)->void:
  keys={}
  step=0
  rules={"preset":"core:standard","options":{}}
- if FileAccess.file_exists(path):read(JSON.parse_string(FileAccess.get_file_as_string(path)))
+ if FileAccess.file_exists(path) and not read(load_json(path),false):
+  host.hud.say.call_deferred(TranslationServer.translate("设置")+" · "+TranslationServer.translate("存档格式无效"),"warn")
  Words.open(now.lang)
  host.get_window().title=TranslationServer.translate("尸潮孤城")+" · Godot"
  for id in ["Effects","Units","Nature","Music"]:
@@ -98,38 +97,49 @@ static func open(game,path:String)->void:
 static func number(v)->bool:
  return v is float and is_finite(v) or v is int
 
-static func read(data)->bool:
- if not data is Dictionary:return false
- for id in DEFAULTS:
-  var v=data.get("prefs",{}).get(id) if data.get("prefs") is Dictionary else null
-  if CHOICES.has(id):
-   for option in CHOICES[id]:
-    if typeof(option)==typeof(v) and option==v:now[id]=v
-  elif RANGES.has(id):
-   if number(v):now[id]=clampf(v,RANGES[id][0],RANGES[id][1])
-  elif v is bool:now[id]=v
- now.camDefault=minf(now.camDefault,now.camMax)
- keys={}
- if data.get("keys") is Dictionary:
-  for row in KEYS:
-   var code=data.keys.get(row[0])
-   if number(code) and int(code)!=row[3]:keys[row[0]]=int(code)
-  var used:={}
-  for row in KEYS:
-   if used.has(key(row[0])) or key(row[0]) in FIXED:
-    keys={}
-    break
-   used[key(row[0])]=true
+static func load_json(path:String):
+ var doc:=JSON.new()
+ return doc.data if doc.parse(FileAccess.get_file_as_string(path))==OK else null
+
+# A stored value that no longer fits falls back on its own. An imported file must be right as a whole.
+static func fits(id:String,v)->bool:
+ if CHOICES.has(id):return CHOICES[id].has(v)
+ if RANGES.has(id):return number(v) and v>=RANGES[id][0] and v<=RANGES[id][1]
+ return v is bool
+
+# The keys that differ from the table, or null when two actions would share one.
+static func swaps_of(stored:Dictionary):
+ var used:={}
+ var swaps:={}
+ for row in KEYS:
+  var code=stored.get(row[0],row[3])
+  if not number(code) or code<=0 or code!=int(code) or code>KEY_CODE_MASK:return null
+  if used.has(int(code)) or int(code) in FIXED:return null
+  used[int(code)]=true
+  if int(code)!=row[3]:swaps[row[0]]=int(code)
+ return swaps
+
+static func read(data,whole:=true)->bool:
+ if not data is Dictionary or not data.get("prefs") is Dictionary or not data.get("keys") is Dictionary:return false
+ var next:=DEFAULTS.duplicate()
+ for id in data.prefs:
+  if DEFAULTS.has(id) and fits(id,data.prefs[id]):next[id]=data.prefs[id]
+  elif whole:return false
+ next.camDefault=minf(next.camDefault,next.camMax)
+ var swaps=swaps_of(data.keys)
  var r=data.get("rules")
- if r is Dictionary and r.get("preset") is String and r.get("options") is Dictionary:rules=r
+ var lawful:bool=r is Dictionary and r.get("preset") is String and r.get("options") is Dictionary
+ if whole and (swaps==null or not lawful):return false
+ now=next
+ keys=swaps if swaps!=null else {}
+ if lawful:rules=r
  return true
 
 static func pack()->Dictionary:
  return {"prefs":now,"keys":keys,"rules":rules}
 
-static func store()->void:
- var out:=FileAccess.open(file,FileAccess.WRITE)
- if out:out.store_string(JSON.stringify(pack()))
+static func store()->bool:
+ return host.hud.write_json(file,pack())
 
 static func of(id:String):
  return now[id]
@@ -137,8 +147,8 @@ static func of(id:String):
 static func put(id:String,value)->void:
  now[id]=value
  if id=="camMax":now.camDefault=minf(now.camDefault,value)
- store()
  apply(id)
+ if host.hud.sliding!=id:store()
 
 static func apply_all()->void:
  for id in ["gfx","palette","weather","uiScale","volMaster","volFx","volAmbient","volMusic","sound"]:apply(id)
@@ -259,7 +269,7 @@ static func held(id:String)->bool:
 
 # Returns "fixed" for a key that never changes hands, else the action that took the old key in exchange.
 static func bind(id:String,code:int)->String:
- if code in FIXED:return "fixed"
+ if code<=0 or code in FIXED:return "fixed"
  var old:=key(id)
  var other:=""
  for row in KEYS:

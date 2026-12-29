@@ -211,24 +211,24 @@ func table_path()->String:
  return game.slot.get_base_dir().path_join("qa-council.json") if game.qa else "user://council.json"
 
 func remember_table()->void:
- var file:=FileAccess.open(table_path(),FileAccess.WRITE)
- if file:
-  file.store_string(JSON.stringify({"map":region,"front":front,"size":front_size,"trees":front_trees,"land":own_land,
-   "own_sky":own_sky,"sky":sky,"fog":fog_enabled,"level":game.level,
-   "x":home.x,"z":home.y,"waves":with_horde,"split":split_columns,"rivals":rival_columns,"towns":towns}))
-  file.close()
+ write_json(table_path(),{"map":region,"front":front,"size":front_size,"trees":front_trees,"land":own_land,
+  "own_sky":own_sky,"sky":sky,"fog":fog_enabled,"level":game.level,
+  "x":home.x,"z":home.y,"waves":with_horde,"split":split_columns,"rivals":rival_columns,"towns":towns})
 
 func valid_field(d:Dictionary,k:String,n:int)->bool:
  var v=d.get(k)
- return v is float and v>=0 and v<n and is_equal_approx(v,floorf(v))
+ return v is float and v>=0 and v<n and v==floorf(v)
+
+func valid_size(v)->bool:
+ return v is float and v==floorf(v) and int(v) in SIZES
 
 # The choices that hold for any map. False when the file was not written by this version.
 func recall_choice(d:Dictionary)->bool:
- if not (d.get("front") is float and d.front>=-1. and d.front<CUSTOM):return false
- if not int(d.get("size",0)) in SIZES or not d.get("trees") in TREE_KEYS or not valid_field(d,"own_sky",4):return false
+ if not (valid_field(d,"front",CUSTOM) or (d.get("front") is float and d.front==-1.)):return false
+ if not valid_size(d.get("size")) or not d.get("trees") in TREE_KEYS or not valid_field(d,"own_sky",4):return false
  var l=d.get("land")
  if not l is Dictionary or not l.get("seed") is float or l.seed<0. or l.seed>2147483647.:return false
- if not int(l.get("n",0)) in SIZES or not l.get("spawn") in SPAWN_KEYS or not l.get("trees") in TREE_KEYS:return false
+ if not valid_size(l.get("n")) or not l.get("spawn") in SPAWN_KEYS or not l.get("trees") in TREE_KEYS:return false
  if not l.get("water") in WATER_KEYS or not l.get("relief") in RELIEF_KEYS or not l.get(
   "biome") in BIOME_KEYS:return false
  front=int(d.front)
@@ -243,23 +243,31 @@ func recall_choice(d:Dictionary)->bool:
  return true
 
 func prepare_lobby(verify:=false)->void:
- if (game.qa and not verify) or not FileAccess.file_exists(table_path()):return
- var session=JSON.parse_string(FileAccess.get_file_as_string(table_path()))
- if not session is Dictionary:return
- if not valid_field(session,"map",CUSTOM+1) or not valid_field(session,"sky",4):return
- if not valid_field(session,"level",game.levels.size()):return
- if not (session.get("fog") is bool and session.get("waves") is bool):return
- if not (session.get("x") is float and session.get("z") is float):return
- if not recall_choice(session):return
- # A land of the player's own is laid out again first. Its towns are then dealt anew.
- if int(session.map)==CUSTOM:return
+ if not game.qa:
+  if not Prefs.now.full:apply_window.call_deferred()
+  check_slots()
+ if not valid_rules(Prefs.rules):
+  Prefs.rules={"preset":"core:standard","options":{}}
+  say(tr("请核对开局设置"),"warn")
+ if (not game.qa or verify) and FileAccess.file_exists(table_path()):
+  if not restore_table(Prefs.load_json(table_path())):say(tr("请核对开局设置"),"warn")
+
+func restore_table(session)->bool:
+ if not session is Dictionary:return false
+ if not valid_field(session,"map",CUSTOM+1) or not valid_field(session,"sky",4):return false
+ if not valid_field(session,"level",game.levels.size()):return false
+ for k in ["fog","waves","split","rivals"]:
+  if not session.get(k) is bool:return false
+ if not (Prefs.number(session.get("x")) and Prefs.number(session.get("z"))):return false
+ if int(session.map)==CUSTOM:return recall_choice(session)
  var n:int=sheet_maps[int(session.map)].starts.size()
- if not session.get("towns") is Array or session.towns.size()!=n:return
+ if not session.get("towns") is Array or session.towns.size()!=n:return false
  for t in session.towns:
-  if not t is Dictionary:return
+  if not t is Dictionary:return false
   for j in FIELDS.size():
-   if not valid_field(t,FIELDS[j],n if j==4 else LIMITS[j]):return
+   if not valid_field(t,FIELDS[j],n if j==4 else LIMITS[j]):return false
    t[FIELDS[j]]=int(t[FIELDS[j]])
+ if not recall_choice(session):return false
  region=int(session.map)
  towns=session.towns
  with_horde=session.waves
@@ -270,4 +278,6 @@ func prepare_lobby(verify:=false)->void:
  fog_enabled=session.fog
  home=Vector2(session.x,session.z)
  selected_town=maxi(0,local_town())
- if not allowed_to_start():choose_format(0)
+ if allowed_to_start():return true
+ choose_format(0)
+ return false

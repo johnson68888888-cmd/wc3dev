@@ -145,7 +145,10 @@ func trials_bar()->void:
   else:tx(row.text,x+30,735,12,INK if active else DIM)
 
 func menu_act(id:String)->bool:
- if id=="page_legacy":vault_drop=-1
+ if id=="back" and vault_drop>=0:
+  vault_drop=-1
+  return true
+ if id.begins_with("page_") or id in ["new","siege","choose"]:vault_drop=-1
  if not id.begins_with("vault:"):return super.menu_act(id)
  var pieces:=id.split(":")
  var k:=int(pieces[2]) if pieces.size()>2 else -1

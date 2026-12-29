@@ -114,9 +114,21 @@ func rules_help()->void:
     tr("第 {0} 波起占尸潮的 {1}，最多 {2} 只，在远处喷吐腐液").format([int(spit.from),percent.call(spit.share),int(spit.max)])],
    [tr("尸王"),tr("最终波降临"),tr("最后一波尸王带队总攻，击退它就能守住孤城")]]]],rule_row)
 
+const SOUND_FIELDS=PAGES.sound+["sound"]
+const VIDEO_FIELDS=PAGES.gfx+["full"]
+
+func page_fields(id:String)->Array:
+ if id=="sound":return SOUND_FIELDS
+ if id=="gfx":return VIDEO_FIELDS
+ return PAGES[id]
+
 func changed_on(tab_id:String)->int:
  if tab_id=="keys":return Prefs.keys.size()
- return PAGES.get(tab_id,[]).filter(func(id):return Prefs.of(id)!=Prefs.DEFAULTS[id]).size()
+ if not PAGES.has(tab_id):return 0
+ var count:=0
+ for id in page_fields(tab_id):
+  if Prefs.of(id)!=Prefs.DEFAULTS[id]:count+=1
+ return count
 
 func settings_sheet()->void:
  wide_sheet(tr("设置"),"",tr("返回主菜单") if game.mode=="menu" else tr("返回菜单"))
@@ -163,9 +175,10 @@ func reset_page()->void:
   Prefs.store()
   key_note=tr("已恢复全部默认按键")
   return
- for id in PAGES[settings_tab]:Prefs.now[id]=Prefs.DEFAULTS[id]
+ for id in page_fields(settings_tab):Prefs.now[id]=Prefs.DEFAULTS[id]
  Prefs.store()
- for id in PAGES[settings_tab]:Prefs.apply(id)
+ for id in page_fields(settings_tab):Prefs.apply(id)
+ if settings_tab=="gfx":apply_window()
 
 func rebind(code:int)->void:
  var id:=waiting
@@ -191,23 +204,54 @@ func backup(write:bool)->void:
   func(ok:bool,paths:PackedStringArray,_kind:int):
    if ok and not paths.is_empty():(write_backup if write else read_backup).call(paths[0]))
 
+func apply_window()->void:
+ if game.qa:return
+ var win:Window=game.get_window()
+ var full:bool=win.mode in [Window.MODE_FULLSCREEN,Window.MODE_EXCLUSIVE_FULLSCREEN]
+ if full!=Prefs.now.full:win.mode=Window.MODE_FULLSCREEN if Prefs.now.full else Window.MODE_WINDOWED
+
+func write_json(path:String,data:Dictionary,backup_file:=false)->bool:
+ var dest:=ProjectSettings.globalize_path(path)
+ var tmp:=dest+".tmp"
+ var out:=FileAccess.open(tmp,FileAccess.WRITE)
+ if out:
+  var bytes:=JSON.stringify(data,"",true,true).to_utf8_buffer()
+  var ok:=out.store_buffer(bytes)
+  out.flush()
+  ok=ok and out.get_error()==OK
+  out.close()
+  if ok and FileAccess.get_file_as_bytes(tmp)==bytes and DirAccess.rename_absolute(tmp,dest)==OK:return true
+  DirAccess.remove_absolute(tmp)
+ say(tr("备份无法写入") if backup_file else tr("保存失败，原存档保留"),"warn")
+ return false
+
 func write_backup(path:String)->void:
- var file:=FileAccess.open(path,FileAccess.WRITE)
  var data:=Prefs.pack()
  data.records=game.hud.export_records()
- if file:file.store_string(JSON.stringify(data," ",true,true))
- say(tr("备份已导出") if file else tr("备份无法写入"))
+ if write_json(path,data,true):say(tr("备份已导出"))
+
+func valid_rules(r)->bool:
+ if not r is Dictionary or not r.get("preset") in game.hud.PRESETS or not r.get("options") is Dictionary:return false
+ var rows:Dictionary=game.hud.RULE_ROWS
+ for k in r.options:
+  if not rows.has(k) or not rows[k][2].has(r.options[k]):return false
+ return true
 
 func read_backup(path:String)->void:
- var data=JSON.parse_string(FileAccess.get_file_as_string(path))
- if not data is Dictionary or not data.get("prefs") is Dictionary:
-  say(tr("这不是有效的备份文件"))
+ var data=Prefs.load_json(path)
+ var old:=Prefs.pack()
+ if not data is Dictionary or not valid_rules(data.get("rules")) or not Prefs.read(data):
+  say(tr("这不是有效的备份文件"),"warn")
   return
- if data.has("records") and not game.hud.adopt_records(data.records):return
- Prefs.read(data)
- Prefs.store()
+ if data.has("records") and not game.hud.adopt_records(data.records):
+  Prefs.read(old)
+  say(tr("这不是有效的备份文件"),"warn")
+  return
  Prefs.apply_all()
- say(tr("已导入"))
+ apply_window()
+ if game.mode=="battle":
+  for id in ["lootMin","camMax","salvage"]:Prefs.apply(id)
+ if Prefs.store():say(tr("已导入"))
 
 # Answers whether the press was meant for a setting.
 func settings_act(id:String)->bool:
@@ -220,7 +264,9 @@ func settings_act(id:String)->bool:
  elif id.begins_with("set:"):
   var part:=id.split(":")
   Prefs.put(part[1],Prefs.CHOICES[part[1]][int(part[2])])
- elif id=="flip:full":game.controls.action("full")
+ elif id in ["flip:full","full"]:
+  Prefs.put("full",not Prefs.of("full"))
+  apply_window()
  elif id.begins_with("flip:"):Prefs.put(id.substr(5),not Prefs.of(id.substr(5)))
  elif id.begins_with("slide:"):
   sliding=id.substr(6)

@@ -11,7 +11,7 @@ func map_act(id:String)->bool:
  if typing and id!="seed":leave_seed()
  if id in ["new","back"]:
   if id=="back" and sheet_open:
-   roster_act(id)
+   if not roster_act(id):lords_page=false
    return true
   if not game.sim and not game.load_catalog():return true
   game.choosing=false
@@ -52,10 +52,7 @@ func deployment_action(id:String)->bool:
   if not allowed_to_start() or not settled():return true
   if participants().size()>1:home=location(towns[local_town()].spot)
   if front<0:own_sky=sky
-  remember_table()
-  sheet_open=false
-  page_open=""
-  game.open_game(id)
+  start_campaign()
  elif id=="chart":chart_click()
  elif id=="recommend":
   if participants().size()<=1:default_home()
@@ -72,6 +69,15 @@ func deployment_action(id:String)->bool:
  elif id.begins_with("weather"):sky=int(id.right(1))
  else:return false
  return true
+
+func start_campaign()->void:
+ var first:=not FileAccess.file_exists(table_path())
+ remember_table()
+ sheet_open=false
+ page_open=""
+ await game.open_game("found")
+ if first and game.mode=="battle":
+  say(key_text("tab0")+"  ·  "+tr("建造民居、伐木场与仓库"))
 
 # One missing picture per frame, so the page opens at once.
 func map_list()->void:
@@ -216,6 +222,6 @@ func keep_record(score:int)->bool:
  var book:=scores()
  if score<=int(book.get(record_key(),-1)):return false
  book[record_key()]=score
- var file:=FileAccess.open(scores_path(),FileAccess.WRITE)
- if file:file.store_string(JSON.stringify(book))
- return true
+ if write_json(scores_path(),book):return true
+ record_book=null
+ return false

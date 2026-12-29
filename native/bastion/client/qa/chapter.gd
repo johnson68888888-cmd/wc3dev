@@ -1,6 +1,8 @@
 # Test the shipped menu and board. Only private checkpoints shorten the wait for the last wave.
 extends "res://qa/brief.gd"
 
+func frames(n:=3)->void:await preload("res://qa/campaign.gd").wait_frames(self,n)
+
 func genes(doc:Dictionary)->void:
  var pools:Array=doc.state.sites.filter(func(b):return b.k=="core:nest")
  check(not pools.is_empty(),"horde colony")

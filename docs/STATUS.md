@@ -6,9 +6,21 @@ Systems and rules live elsewhere: package READMEs (API), `games/bastion3d/DESIGN
 gameplay, numbers), `docs/HANDOFF.md` §3 (system map), `npm run codemap` (generated file index `docs/CODEMAP.md`,
 untracked).
 
-## Now
+## Bastion on Godot
 
-Work now is optimisation and new content.
+The Windows x64 game in [native/bastion](../native/bastion/README.md) is the production client in development.
+Godot draws the game and handles input. A Rust worker runs the battle at 20 Hz. Campaigns, local opponents,
+endless play, saves and replay are playable. The web game below is the frozen reference.
+
+- At 1080p, budget P95 main work at 1 ms and frame interval difference at 1.5 ms. Allow 6 ms per mass step,
+  10 ms with simultaneous calamities or eight towns, and 2 ms peak AI work. Measure GPU time separately.
+- First launch still decodes HUD art synchronously. Preparing the first battle and building terrain can stall
+  the loading screen. Headless checks cover input and state. They cannot verify GPU timing or display changes.
+- With a staged project, run `out/engine.exe --headless --path out --quit-after 60000 -- qa <empty-dir> campaign flow`
+  from `native/bastion` for startup timings, ten returns, settings, results and saves. Use a fresh directory per run.
+  Substitute `lineup flow` for navigation and damaged headers or `vault files` for settings write failures.
+
+## Web reference
 
 - **Stack**: npm workspaces, Vite 8 builds (`dist/<game>.html`, models in `dist/models/`), TypeScript 7 (native tsc),
   Biome 2, Vitest 5, Playwright, knip, CI (PRs and main: check + bench + build, several minutes; `e2e.yml`: 7 e2e jobs

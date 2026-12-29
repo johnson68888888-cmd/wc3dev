@@ -206,10 +206,92 @@ func target()->void:
  check(game.s.orders.target==town.id,"right-click hostile city")
  await shot("enemy-order")
 
+func frames(n:=3)->void:await preload("res://qa/campaign.gd").wait_frames(self,n)
+
+func navigation()->void:
+ var ui=game.hud
+ var t:=Time.get_ticks_usec()
+ action("new")
+ var chart:=Time.get_ticks_usec()
+ await frames(1)
+ print("MENU chart_us=",chart-t," first_draw_us=",Time.get_ticks_usec()-chart," boot_ms=",Time.get_ticks_msec())
+ check(over("found").x>0 and not game.saved,"first start ready")
+ for page in ui.pages.slice(1):
+  await button(page)
+  hotkey(KEY_ESCAPE)
+  await frames(1)
+  check(ui.sheet_open and ui.page_open=="" and over("found").x>0,"Esc to deployment from "+page)
+  if not ui.sheet_open:await button("new")
+ await button("format1")
+ hotkey(KEY_ESCAPE)
+ check(not ui.lords_page,"Esc from lords")
+ await button("format0")
+ action("own_map")
+ game.controls.action("plot0")
+ await wait_for(func():return ui.asked=="","old sketch retired")
+ check(ui.region==0 and ui.settled(),"latest map wins")
+ ui.region_select(0)
+ check(ui.chart.get_width()==ui.chart_pixels(),"chart fits display")
+ var sizes:={}
+ for h in range(900,2161):sizes[ui.chart_pixels(Vector2i(3840,h))]=true
+ check(sizes.size()<=4,"resize uses at most four chart sizes, got %d"%sizes.size())
+ check(ui.card_picture(0)==ui.chart,"selected thumbnail reuses the chart")
+ await button("open_settings")
+ await button("page:keys")
+ await button("rebind:move")
+ hotkey(KEY_BRACKETLEFT)
+ check(game.Prefs.key("move")==KEY_M,"building shortcuts stay reserved")
+ game.Prefs.keys={}
+ await button("page:sound")
+ await button("flip:sound")
+ check(ui.changed_on("sound")==1,"mute counts for reset")
+ await button("flip:sound")
+ hotkey(KEY_ESCAPE)
+ await button("open_saves")
+ ui.asking="drop:1"
+ hotkey(KEY_ESCAPE)
+ check(ui.sheet=="saves" and ui.asking=="","cancel the question before closing slots")
+ ui.open_page("")
+
+func damage()->void:
+ var ui=game.hud
+ var file:=FileAccess.open(game.slot,FileAccess.WRITE)
+ file.store_line('{"meta":{"time":123},"camera":[]}')
+ file.close()
+ await button("open_saves")
+ check(over("slot:load:0").x<0 and over("slot:drop:0").x>0,"broken slot can only be deleted in the launcher")
+ hotkey(KEY_ESCAPE)
+ check(not game.saved,"broken header cannot be continued")
+ game.drop_slot(0)
+ ui.news.clear()
+ file=FileAccess.open(ui.table_path(),FileAccess.WRITE)
+ file.store_string("{")
+ file.close()
+ ui.prepare_lobby(true)
+ check(ui.toast!="","broken lobby file warns")
+ ui.news.clear()
+ ui.remember_table()
+ var path:String=ui.table_path()
+ var original:=FileAccess.get_file_as_bytes(path)
+ var block:=path+".tmp"
+ check(DirAccess.make_dir_absolute(block)==OK,"block settings replacement")
+ ui.fog_enabled=not ui.fog_enabled
+ ui.remember_table()
+ check(original==FileAccess.get_file_as_bytes(path) and ui.toast!="","failed setup write warns and keeps file")
+ DirAccess.remove_absolute(block)
+
 func run(host,path:String)->void:
  game=host
  out=path+"/"
+ print("READY ",Time.get_ticks_msec())
  await frames()
+ if OS.get_cmdline_user_args().has("flow"):
+  await navigation()
+  await frames(2)
+  await damage()
+  print("RETURN failures=",failed)
+  game.shutdown(int(failed>0))
+  return
  await configure()
  for i in 4:await launch(i)
  print("LOBBY QA failures=",failed)

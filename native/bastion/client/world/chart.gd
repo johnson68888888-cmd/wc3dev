@@ -2,6 +2,8 @@
 extends "res://world/options.gd"
 
 const CHART=Rect2(388.3,257.5,475,475)
+# 900p, 1080p, 1440p and the original cap. Resizing must not rebuild a texture for every pixel.
+const CHART_SIDES=[475,570,760,900]
 # Cards in the order of the web's strip, then the three plain lands. -1 is the player's own, -2 the drill ground.
 const CARDS=[1,4,3,0,2,5,-1,6,7,8,-2]
 const BASE_INK=Color("#a6e6ff")
@@ -30,13 +32,27 @@ func show_region(index:int,reopen:=false)->void:
  region=index
  allowed=bytes
  editing=-1
- if own:chart=picture_of(game.sim.sketch_chart(900),900)
- else:
-  if not boards.has(index):boards[index]=picture_of(game.sim.map_chart(index,900),900)
-  chart=boards[index]
+ paint_chart(own)
  if towns.is_empty() or moved or not reopen:move_table()
  elif not valid_home(home):default_home()
  sheet_open=true
+
+# Match the chart to the window. The full board already has mipmaps for the map strip.
+func chart_pixels(pixels:Vector2i=get_window().size)->int:
+ var target:=CHART.size.x*minf(pixels.x/1600.,pixels.y/900.)
+ for side in CHART_SIDES:
+  if side>=target:return side
+ return CHART_SIDES[-1]
+
+func paint_chart(own:bool)->void:
+ var side:=chart_pixels()
+ if own:
+  chart=picture_of(game.sim.sketch_chart(side),side)
+  return
+ if not boards.has(region) or boards[region].get_width()<side:
+  boards[region]=picture_of(game.sim.map_chart(region,side),side)
+ chart=boards[region]
+ thumbs[region]=chart
 
 func picture_of(bytes:PackedByteArray,n:int)->ImageTexture:
  if bytes.size()!=n*n*4:return ImageTexture.new()
@@ -45,6 +61,8 @@ func picture_of(bytes:PackedByteArray,n:int)->ImageTexture:
  return ImageTexture.create_from_image(img)
 
 func region_select(i:int)->void:
+ # Ignore any unfinished sketch once a different map has been picked.
+ asked=""
  front=i
  front_size=int(sheet_maps[i].n)
  front_trees=sheet_maps[i].map.trees
@@ -217,7 +235,7 @@ func compass(p:Vector2)->void:
 
 func chart_board()->void:
  var ready_now:=settled()
- var d:Dictionary=wanted()
+ if ready_now and chart.get_width()<chart_pixels():paint_chart(region==CUSTOM)
  var n:int=front_size if front>=0 else int(own_land.n)
  var remark:String=STORY[sheet_maps[front].id][0] if front>=0 else RELIEF_WORDS[RELIEF_KEYS.find(own_land.relief)]
  head(388.3,475,front_name(),remark,tr("{0} × {1} 米").format([int(n),int(n)]))
