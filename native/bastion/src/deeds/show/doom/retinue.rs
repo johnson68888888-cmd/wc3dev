@@ -10,7 +10,7 @@ pub fn lunge(s: &mut Storm, o: &Mark, a: f32) {
     let (x, z) = o.from(2. + o.size * 0.8 * spent(a * 22.), 0., 0.);
     s.claw([x, o.p[1] + 3.8, z], o.yaw, 1.2, 2.4, 6., 1. - a / 0.2, o.seed, 1.);
     let (tx, tz) = o.from(o.size, 0., 0.);
-    s.spray([tx, s.floor(tx, tz) + 2., tz], a, 9, 7., 0.35, o.seed, Some(o.yaw))
+    s.spray([tx, s.floor(tx, tz) + 2., tz], a, Fragments { n: 9, speed: 7., size: 0.35 }, o.seed, Some(o.yaw))
 }
 pub fn bolt(s: &mut Storm, o: &Mark, a: f32) {
     let (tx, tz) = (o.path[0], o.path[1]);
@@ -26,7 +26,7 @@ pub fn bolt(s: &mut Storm, o: &Mark, a: f32) {
             }
         }
     }
-    s.spray(to, a - o.size, 12, 7., 0.45, o.seed, None)
+    s.spray(to, a - o.size, Fragments { n: 12, speed: 7., size: 0.45 }, o.seed, None)
 }
 pub fn mow(s: &mut Storm, o: &Mark, a: f32) {
     let (x, z) = o.from(o.size * (0.72 + 0.35 * spent(a * 14.)), 0., 0.);
@@ -35,7 +35,13 @@ pub fn mow(s: &mut Storm, o: &Mark, a: f32) {
         let w = 0.9 - 0.36 * i as f32;
         let (px, pz) = o.from(o.size * 0.8 * w.cos(), o.size * 0.8 * w.sin(), 0.);
         let p = [px, s.floor(px, pz) + 1.4, pz];
-        s.spray(p, a - 0.012 * i as f32, 5, 9., 0.5, o.seed + i * 11, Some(o.yaw - w - 0.8))
+        s.spray(
+            p,
+            a - 0.012 * i as f32,
+            Fragments { n: 5, speed: 9., size: 0.5 },
+            o.seed + i * 11,
+            Some(o.yaw - w - 0.8),
+        )
     }
 }
 /// Its path: which of the three it is, across, back, and straight down.
@@ -52,7 +58,13 @@ pub fn moon(s: &mut Storm, o: &Mark, a: f32) {
         let at = 3. + (o.size - 3.) * i as f32 / 5.;
         let b = a - at / o.size * moons::OVER;
         let (px, pz) = o.from(at, (dice(o.seed + i, 1) - 0.5) * 2.6, 0.);
-        s.spray([px, s.floor(px, pz) + 0.8, pz], b, 5, 7., 0.45, o.seed + i * 13, Some(o.yaw));
+        s.spray(
+            [px, s.floor(px, pz) + 0.8, pz],
+            b,
+            Fragments { n: 5, speed: 7., size: 0.45 },
+            o.seed + i * 13,
+            Some(o.yaw),
+        );
         if k == 2 {
             s.thorns(px, pz, b, Bed { r: 0.9, n: 3, long: 3.4, stands: 0.3, lean: 0.6 }, o.seed + i * 29)
         }
@@ -100,11 +112,11 @@ pub fn starfall(s: &mut Storm, o: &Mark, a: f32) {
             let heat = 0.5 + 1.8 * sat(1. + b / 0.2).powi(2);
             s.glass(Stone::Chip, add(top, mul(way, v * v - back)), unit(way), j as f32, long, 2.1, heat)
         }
-        s.spray(add(foot, [0., 0.5, 0.]), a - lands, 5, 7., 0.45, j, None);
-        s.hurl(x, z, 0.2, a - lands, 2, 6., 0.7, j);
+        s.spray(add(foot, [0., 0.5, 0.]), a - lands, Fragments { n: 5, speed: 7., size: 0.45 }, j, None);
+        s.hurl([x, z], 0.2, a - lands, Fragments { n: 2, speed: 6., size: 0.7 }, j);
         s.chips(add(foot, [0., 1.6, 0.]), b, 6, 8., 1.3, j);
         if i % 3 == 0 {
-            s.crown(x, z, b, 1., 3.6, j, 2.)
+            s.crown([x, z], b, 1., 3.6, j, 2.)
         }
     }
     let [x, _, z] = o.p;
@@ -115,7 +127,7 @@ pub fn starfall(s: &mut Storm, o: &Mark, a: f32) {
 pub fn harvested(s: &mut Storm, o: &Mark, a: f32) {
     let [x, y, z] = o.p;
     s.stirred(x, z, a, 4., 18, o.seed);
-    s.crown(x, z, a, 2.4, 6.5, o.seed, 4.);
+    s.crown([x, z], a, 2.4, 6.5, o.seed, 4.);
     s.spill(x, z, o.size * 0.95, o.seed, a / 6.);
     if a < harvest::BURSTS + 0.05 {
         for i in 0..14 {
@@ -139,7 +151,7 @@ pub fn harvested(s: &mut Storm, o: &Mark, a: f32) {
         return;
     }
     s.thud(x, z, b, 0., 0.04);
-    s.spray([x, y + 1., z], b, 22, 14., 0.8, o.seed + 9, None);
+    s.spray([x, y + 1., z], b, Fragments { n: 22, speed: 14., size: 0.8 }, o.seed + 9, None);
     s.haze([x, y + 1., z], b, 10, o.size, 1.8, o.seed);
     if b < 0.4 {
         s.clod([x, y + 2., z], 4. + b * 5., o.seed, 0.2 + b, HAZE)

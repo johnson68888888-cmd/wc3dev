@@ -9,6 +9,7 @@ pub mod shots;
 pub mod volt;
 mod works;
 use super::super::super::sky::{Mech::*, Plant, Work, Yard};
+use super::glide as eased;
 use super::*;
 use std::collections::BTreeMap;
 
@@ -56,10 +57,6 @@ pub struct Rigged<'a> {
     poses: Vec<Pose>,
     hidden: u32,
     pub charge: f32,
-}
-fn eased(v: f32) -> f32 {
-    let t = sat(v);
-    t * t * (3. - 2. * t)
 }
 /// Turned about z, then y, then x, as the client's own nodes turn.
 fn turned(v: P3, turn: P3) -> P3 {
@@ -205,5 +202,23 @@ fn draw_in(s: &mut Storm, p: P3, r: f32, k: f32, seed: i32, tint: Hue) {
         let (x, z) = (p[0] + ca * cb * far, p[2] + sa * cb * far);
         let y = (p[1] + sb * far).max(s.floor(x, z) + 0.1);
         s.glow([x, y, z], 0.22 + 0.34 * u, tint, 1.1 * k * (std::f32::consts::PI * (u + 0.12).min(1.)).sin())
+    }
+}
+
+pub(super) fn omen(s: &mut Storm, n: &Mark, a: f32, kind: Omen, r: &Forge) {
+    use Omen::*;
+    match kind {
+        Tracer => powder::tracer(s, n, a),
+        Boom => powder::boom(s, n, a),
+        Pock => powder::pock(s, n, a),
+        Lift => powder::lift(s, n, a),
+        Rail => volt::rail(s, n, a),
+        Lance => volt::lance(s, n, a),
+        Doom => volt::doom(s, n, a, r.yard.doom.lasts),
+        Shock => volt::shock(s, n, a),
+        Burst => shield::burst(s, n, a),
+        // The shield itself rings.
+        Dent => {}
+        _ => unreachable!(),
     }
 }

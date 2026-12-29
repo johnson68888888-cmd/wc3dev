@@ -141,24 +141,7 @@ pub fn draw(s: &mut Storm, m: &Rigged, t: f32) {
     let run = m.run();
     match m.w.id {
         P01 => steam_plant(s, m, t, k),
-        P02 => {
-            let c = m.tip("core", O);
-            s.glow(c, 2.6 + 3.4 * m.charge, BLUE, run * (0.5 + m.charge));
-            for i in 0..5 {
-                let (d, e) = (i as f32 * 1.257 + t * 0.9).sin_cos();
-                let rim = m.spot([0., 6.75 + d * 2.1, 0.12 + e * 2.1]);
-                if dice((s.time * 7.) as i32 + i * 5, 55) < 0.6 * run {
-                    s.arc(rim, c, i * 9, 0.6, 0.9 * run, VOLT, 1.)
-                }
-            }
-            for side in [-1., 1.] {
-                let post = m.spot([0., 7.6, side * 4.3]);
-                s.crawl(post, 0.6, side as i32, 3, run * 0.7, VOLT);
-                if m.charge > 0.4 {
-                    s.arc(post, m.spot([0., 6.75, side * 2.3]), side as i32 * 5, 1., m.charge, PALE, 1.)
-                }
-            }
-        }
+        P02 => reactor(s, m, t, run),
         P03 => {
             let on = (t.rem_euclid(REPAIR) / REPAIR * 3.) % 1. < 0.72;
             if m.st.idle || k <= 0.3 || !on {
@@ -236,4 +219,22 @@ fn overloader(s: &mut Storm, m: &Rigged, t: f32, run: f32) {
     let beat = (t * 0.55).rem_euclid(1.);
     s.ring(m.spot(O), 3. + beat * 8., BLUE, 2, beat);
     s.beam(c, add(c, [0., 15., 0.]), 1.3 * over, BLUE, 5., 0.25 + 0.4 * beat)
+}
+fn reactor(s: &mut Storm, m: &Rigged, t: f32, run: f32) {
+    let c = m.tip("core", O);
+    s.glow(c, 2.6 + 3.4 * m.charge, BLUE, run * (0.5 + m.charge));
+    for i in 0..5 {
+        let (d, e) = (i as f32 * 1.257 + t * 0.9).sin_cos();
+        let rim = m.spot([0., 6.75 + d * 2.1, 0.12 + e * 2.1]);
+        if dice((s.time * 7.) as i32 + i * 5, 55) < 0.6 * run {
+            s.arc(rim, c, i * 9, 0.6, 0.9 * run, VOLT, 1.)
+        }
+    }
+    for side in [-1., 1.] {
+        let post = m.spot([0., 7.6, side * 4.3]);
+        s.crawl(post, 0.6, side as i32, 3, run * 0.7, VOLT);
+        if m.charge > 0.4 {
+            s.arc(post, m.spot([0., 6.75, side * 2.3]), side as i32 * 5, 1., m.charge, PALE, 1.)
+        }
+    }
 }

@@ -1,5 +1,6 @@
 //! What the widow's shows are built from: bats, petals, spires and splinters of blood set hard, claw marks in the air,
 //! threads, white cuts, crowns of blood and spray.
+mod thorns;
 use super::super::ink::place;
 use super::kit::*;
 use super::night::{Crag, Stone, Wreck, jut};
@@ -144,8 +145,14 @@ impl Storm {
         self.patch(Patch::Gloom, x, z, r * 2.15, 1, dark.min(0.999))
     }
     /// `n` drops thrown from p at up to `speed`; `yaw`, if given, is where most of them go.
-    #[allow(clippy::too_many_arguments)]
-    pub fn spray(&mut self, p: P3, b: f32, n: i32, speed: f32, size: f32, seed: i32, yaw: Option<f32>) {
+    pub(super) fn spray(
+        &mut self,
+        p: P3,
+        b: f32,
+        Fragments { n, speed, size }: Fragments,
+        seed: i32,
+        yaw: Option<f32>,
+    ) {
         if b <= 0. || b > 1.5 {
             return;
         }
@@ -161,66 +168,21 @@ impl Storm {
         }
     }
     /// A ring of blood torn up `r` metres round (x, z).
-    #[allow(clippy::too_many_arguments)]
-    pub fn crown(&mut self, x: f32, z: f32, b: f32, r: f32, high: f32, seed: i32, out: f32) {
+    pub fn crown(&mut self, [x, z]: [f32; 2], b: f32, r: f32, high: f32, seed: i32, out: f32) {
         self.sheet_of(x, z, b, Curtain { rx: r, rz: r, high, out, fall: 0.5, hang: 0.07, ..Curtain::default() }, seed)
     }
     pub fn sheet_of(&mut self, x: f32, z: f32, age: f32, w: Curtain, seed: i32) {
         self.torn(Wet::Vein, Curtain { x, z, age, rise: 0.09, seed: seed as f32, ..w }, 0.)
     }
-    /// Red crystal flying to pieces at p.
-    #[allow(clippy::too_many_arguments)]
-    pub fn chips(&mut self, p: P3, b: f32, n: i32, speed: f32, size: f32, seed: i32) {
-        self.splinters(p, b, Wreck { n, speed, size, heat: 0.6, blood: true, ..Wreck::default() }, seed)
-    }
-    /// Thorns that point outwards and burst.
-    pub fn thorns(&mut self, x: f32, z: f32, b: f32, w: Bed, seed: i32) {
-        if b <= 0. || b > w.stands + 2.8 {
-            return;
-        }
-        for i in 0..w.n {
-            let j = seed + i * 11;
-            let turn = (i as f32 + dice(j, 1)) / w.n as f32 * TAU;
-            let far = w.r * dice(j, 2).sqrt();
-            let long = w.long * (0.45 + 0.55 * dice(j, 3)) * (1. - 0.35 * (far / w.r));
-            let (dx, dz) = turned(turn, far);
-            let lean = w.lean * (0.3 + far / w.r);
-            let own = Crag { kind: Stone::Thorn, turn, lean, long, slim: 0.8, stands: w.stands, pieces: 4, fling: 7. };
-            self.crag(x + dx, z + dz, b - 0.1 * dice(j, 4), own, j)
-        }
-    }
-    /// One great spire of blood.
-    pub fn spire(&mut self, x: f32, z: f32, a: f32, [turn, lean, long, stands]: [f32; 4], seed: i32) {
-        if a <= 0. || a > stands + 2.8 {
-            return;
-        }
-        let long = long * 1.5;
-        let (tilt, up) = lean.sin_cos();
-        let (dx, dz) = turned(turn, tilt);
-        let way = [dx, up, dz];
-        let foot = [x, self.floor(x, z), z];
-        let b = a - stands;
-        if b <= 0. {
-            let sunk = -long * (1.08 - jut(a));
-            let heat = 0.2 + 1.4 * (-a * 5.).exp() + 1.8 * sat(1. + b / 0.2).powi(2);
-            let p = add(foot, mul(way, sunk));
-            return self.glass(Stone::Pike, p, way, dice(seed, 9) * TAU, long, long * 0.85, heat);
-        }
-        for h in [0.2, 0.5, 0.8] {
-            self.chips(add(foot, mul(way, h * long)), b, 6, 9., long * 0.34, seed + (h * 90.) as i32)
-        }
-    }
     /// Mist rolling out from p.
-    #[allow(clippy::too_many_arguments)]
     pub fn haze(&mut self, p: P3, b: f32, n: i32, far: f32, size: f32, seed: i32) {
         if b <= 0. || b > 1.4 {
             return;
         }
-        for i in 0..n {
-            let turn = (i as f32 + dice(seed + i, 1)) / n as f32 * TAU;
-            let (dx, dz) = turned(turn, far * spent(b * 4.) * (0.5 + 0.6 * dice(seed + i, 2)));
+        for (_, j, turn) in sectors(n, seed, 1) {
+            let (dx, dz) = turned(turn, far * spent(b * 4.) * (0.5 + 0.6 * dice(j, 2)));
             let q = [p[0] + dx, p[1] + b, p[2] + dz];
-            self.clod(q, size * (0.6 + b), seed + i, 0.1 + b * 0.62, HAZE)
+            self.clod(q, size * (0.6 + b), j, 0.1 + b * 0.62, HAZE)
         }
     }
     /// A bat somewhere on the way `at`, looking where it goes.
@@ -267,8 +229,7 @@ impl Storm {
     }
     /// A white line on a body at (x, z) with its feet `up` off the ground: chest, waist or shoulder, across it as it is
     /// seen.
-    #[allow(clippy::too_many_arguments)]
-    pub fn slit(&mut self, x: f32, z: f32, up: f32, big: bool, i: i32, drawn: f32, lit: f32) {
+    pub fn slit(&mut self, [x, z]: [f32; 2], up: f32, big: bool, i: i32, drawn: f32, lit: f32) {
         let k = if big { 1.6 } else { 1. } / self.lens;
         let p = [x, self.floor(x, z) + up + (0.75 + 0.65 * dice(i, 7)) * k, z];
         let eye = unit(less(self.eye, p));

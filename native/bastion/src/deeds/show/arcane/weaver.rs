@@ -62,8 +62,7 @@ pub fn fade(s: &mut Storm, n: &Mark, a: f32) {
     if a > 0.8 {
         return;
     }
-    for k in 0..26 {
-        let [d1, d2] = [581, 582].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2]) in particles(26, n.seed, [581, 582]) {
         let p = round(n.p, d1 * TAU + a, 0.3 + a * 1.4 * d2, n.size * d2 + a * 1.6);
         s.glint(p, 0.42, if k % 2 > 0 { ARCANE } else { WHITE }, 1.3 * (1. - a / 0.8))
     }

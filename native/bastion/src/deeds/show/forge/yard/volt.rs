@@ -6,13 +6,13 @@ fn long(a: P3, b: P3) -> f32 {
 }
 /// A hard line of light, air folded behind it, dust ripped off the ground.
 pub fn rail(s: &mut Storm, n: &Mark, a: f32) {
-    let (from, to) = (n.at(0), n.at(3));
+    let (from, to) = n.ends();
     let (dx, dz) = n.way();
     let long = long(from, to);
     let tip = part(from, to, a * 95. / long);
     s.beam(from, tip, 0.9, BLUE, n.seed as f32, 0.2 + a * 1.9);
-    for k in 0..16 {
-        let u = (k as f32 + 0.5) / 16. * long;
+    for (k, u) in midpoints(16) {
+        let u = u * long;
         let b = a - u / 95.;
         if b <= 0. || b > 0.9 {
             continue;
@@ -25,14 +25,17 @@ pub fn rail(s: &mut Storm, n: &Mark, a: f32) {
 }
 /// Light the whole way at once, a cut left glowing in the ground, the air still sparking along it.
 pub fn lance(s: &mut Storm, n: &Mark, a: f32) {
-    let (from, to) = (n.at(0), n.at(3));
+    let (from, to) = n.ends();
     let long = long(from, to);
     let (dx, dz) = n.way();
-    s.beam(from, to, 2.3 * (1. - a * 0.9), BLUE, n.seed as f32, a / 0.62);
-    s.beam(from, to, 0.8, [1.6, 1.8, 2.], n.seed as f32 + 3., a / 0.1);
+    s.shaft(from, to).layer(2.3 * (1. - a * 0.9), BLUE, n.seed as f32, a / 0.62).layer(
+        0.8,
+        [1.6, 1.8, 2.],
+        n.seed as f32 + 3.,
+        a / 0.1,
+    );
     s.glow(from, 8., BLUE, 2. * fade(a, 0.22));
-    for k in 0..22 {
-        let u = (k as f32 + 0.5) / 22.;
+    for (k, u) in midpoints(22) {
         let (x, z) = (from[0] + dx * u * long, from[2] + dz * u * long);
         let g = s.floor(x, z);
         if a < 0.05 {
@@ -49,7 +52,7 @@ pub fn lance(s: &mut Storm, n: &Mark, a: f32) {
 }
 /// The dragon's cannon, burning for over a second: the front ploughs out, plates of ground stand up along it.
 pub fn doom(s: &mut Storm, n: &Mark, a: f32, lasts: f32) {
-    let (from, to) = (n.at(0), n.at(3));
+    let (from, to) = n.ends();
     let (dx, dz) = n.way();
     let front = (a / 0.3).min(1.);
     let tip = part(from, to, front);
@@ -57,9 +60,12 @@ pub fn doom(s: &mut Storm, n: &Mark, a: f32, lasts: f32) {
         let u = if a < lasts { 0.05 } else { (a - lasts) / 0.3 };
         let beat = 1. + 0.12 * (a * 60.).sin();
         let seed = n.seed as f32;
-        s.beam(from, tip, 5.4 * beat, BLUE, seed, u);
-        s.beam(from, tip, 2.6, [1.1, 1.5, 2.], seed + 3., u);
-        s.beam(from, tip, 3.6 * beat, AMBER, seed + 8., (u + 0.35).min(0.99));
+        s.shaft(from, tip).layer(5.4 * beat, BLUE, seed, u).layer(2.6, [1.1, 1.5, 2.], seed + 3., u).layer(
+            3.6 * beat,
+            AMBER,
+            seed + 8.,
+            (u + 0.35).min(0.99),
+        );
         let flash = fade(a, 0.16);
         s.glow(from, (6. + 7. * flash) * beat, BLUE, (0.7 + 0.8 * flash) * (1. - u));
         s.glow(tip, 6. * beat, BLUE, 0.9 * (1. - u));
@@ -71,8 +77,7 @@ pub fn doom(s: &mut Storm, n: &Mark, a: f32, lasts: f32) {
     let foot = [from[0] + dx * 2., s.floor(from[0], from[2]), from[2] + dz * 2.];
     s.ring(foot, 3. + a * 22., BLUE, n.seed, a / 0.4);
     let long = long(from, to);
-    for k in 0..30 {
-        let u = (k as f32 + 0.5) / 30.;
+    for (k, u) in midpoints(30) {
         let b = a - u * 0.3;
         if b <= 0. || b > 3. {
             continue;

@@ -19,8 +19,7 @@ pub fn maul(s: &mut Storm, n: &Mark, a: f32) {
         let turn = n.yaw + k as f32 * 0.2 - side * 0.05;
         lane(s, n, a, n.seed + (k + 1) * 31, turn)
     }
-    s.throw_rock(x, z, a, 26, 0.6, 12., n.seed, 0.);
-    s.throw_sparks(x, z, a, 22, 13., n.seed)
+    Debris { rocks: 26, size: 0.6, speed: 12., heat: 0. }.scatter(s, [x, z], a, n.seed, (22, 13.))
 }
 /// The weight of it: the ground jumps round the claw at once, slabs on edge and a wave of dust shoved low outwards.
 fn crash(s: &mut Storm, x: f32, z: f32, seed: i32, a: f32) {
@@ -119,25 +118,7 @@ fn split(s: &mut Storm, n: &Mark, cut: &Cut, w: &Verdict) {
     if a <= 0. {
         return;
     }
-    let (dx, dz) = cut.yaw.sin_cos();
-    // The sides, thrown over like turf: the rank at the lip highest.
-    let ranks = [(3.9, 12, 4.6, 0.), (6.4, 10, 3.8, 0.07), (8.8, 8, 2.6, 0.14)];
-    for (k, (off, many, big, late)) in ranks.into_iter().enumerate() {
-        for i in 0..many * 2 {
-            let side = if i % 2 == 1 { 1. } else { -1. };
-            let j = n.seed + cut.key + k as i32 * 53 + i;
-            let u = ((i / 2) as f32 + 0.3 + 0.4 * dice(j, 1)) / many as f32 * 2. - 1.;
-            let taper = 1. - 0.55 * u.abs().powi(3);
-            let (x, z) = cut.spot(n, u, side * off * (0.75 + 0.25 * taper) + 2. * (dice(j, 2) - 0.5));
-            let b = a - late - 0.045 * (u + 1.);
-            let stands = w.shuts - late - 0.2 + 0.25 * dice(j, 3);
-            let turn = (-dx * side).atan2(dz * side) + 1.5 * (dice(j, 5) - 0.5);
-            s.crust(x, z, turn, b, big * taper * (0.4 + 0.95 * dice(j, 4).powf(1.3)), j, stands);
-            if i % 2 == k as i32 % 2 && b > 0. {
-                s.dust([x, s.floor(x, z) + 0.8 + b * 1.6, z], 2.4 + b * 3., j, 0.06 + b * 0.55)
-            }
-        }
-    }
+    banks(s, n, cut, w);
     // The night comes up out of it: at the stroke along the whole cut, later in eight great bursts one after another.
     let wall = Curtain { yaw: cut.yaw, seed: (n.seed + cut.key) as f32, ..Curtain::default() };
     let along = Curtain { x: n.p[0], z: n.p[2], rx: 0.9, rz: n.size * 0.48, high: 4.2, out: 1.5, age: a, ..wall };
@@ -156,8 +137,7 @@ fn split(s: &mut Storm, n: &Mark, cut: &Cut, w: &Verdict) {
         if b < 0.09 {
             s.scorch(x, z, 3.4, 1., 0., 1., 1.)
         }
-        s.throw_rock(x, z, b, 9, 0.7, 14., j, 0.);
-        s.throw_sparks(x, z, b, 9, 15., j);
+        Debris { rocks: 9, size: 0.7, speed: 14., heat: 0. }.scatter(s, [x, z], b, j, (9, 15.));
         for k in 0..3 {
             let p = [x + 2. * (dice(j, k) - 0.5), n.p[1] + 1.5 + b * 5., z];
             s.dust(p, 2.6 + b * 4., j + k, 0.12 + b * 0.7)
@@ -194,5 +174,27 @@ pub fn cleft(s: &mut Storm, n: &Mark, a: f32, w: &Verdict) {
             [x, n.p[1] + 0.8, z]
         });
         s.beam(ends[0], ends[1], 3.4 * fade(a, 0.2), STARLIGHT, n.seed as f32, a / 0.2)
+    }
+}
+fn banks(s: &mut Storm, n: &Mark, cut: &Cut, w: &Verdict) {
+    let a = cut.a;
+    let (dx, dz) = cut.yaw.sin_cos();
+    // The sides, thrown over like turf: the rank at the lip highest.
+    let ranks = [(3.9, 12, 4.6, 0.), (6.4, 10, 3.8, 0.07), (8.8, 8, 2.6, 0.14)];
+    for (k, (off, many, big, late)) in ranks.into_iter().enumerate() {
+        for i in 0..many * 2 {
+            let side = if i % 2 == 1 { 1. } else { -1. };
+            let j = n.seed + cut.key + k as i32 * 53 + i;
+            let u = ((i / 2) as f32 + 0.3 + 0.4 * dice(j, 1)) / many as f32 * 2. - 1.;
+            let taper = 1. - 0.55 * u.abs().powi(3);
+            let (x, z) = cut.spot(n, u, side * off * (0.75 + 0.25 * taper) + 2. * (dice(j, 2) - 0.5));
+            let b = a - late - 0.045 * (u + 1.);
+            let stands = w.shuts - late - 0.2 + 0.25 * dice(j, 3);
+            let turn = (-dx * side).atan2(dz * side) + 1.5 * (dice(j, 5) - 0.5);
+            s.crust(x, z, turn, b, big * taper * (0.4 + 0.95 * dice(j, 4).powf(1.3)), j, stands);
+            if i % 2 == k as i32 % 2 && b > 0. {
+                s.dust([x, s.floor(x, z) + 0.8 + b * 1.6, z], 2.4 + b * 3., j, 0.06 + b * 0.55)
+            }
+        }
     }
 }

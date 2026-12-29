@@ -32,10 +32,16 @@ pub fn claw(s: &mut Storm, o: &Mark, a: f32) {
         s.crag(x, z, b, own, o.seed + i * 37);
         let y = s.floor(x, z);
         if i % 2 == 1 {
-            s.spray([x, y + 0.8, z], b, 5, 9. * big, 0.55, o.seed + i * 9, Some(o.yaw - side * 0.9))
+            s.spray(
+                [x, y + 0.8, z],
+                b,
+                Fragments { n: 5, speed: 9. * big, size: 0.55 },
+                o.seed + i * 9,
+                Some(o.yaw - side * 0.9),
+            )
         }
         if i % 3 == 0 {
-            s.hurl(x, z, 0.3, b, 2, 7. * big, 0.8, o.seed + i * 7)
+            s.hurl([x, z], 0.3, b, Fragments { n: 2, speed: 7. * big, size: 0.8 }, o.seed + i * 7)
         }
     }
     for i in 0..7 {
@@ -53,9 +59,9 @@ pub fn clench(s: &mut Storm, o: &Mark, a: f32) {
         let b = a - 0.04 * dice(j, 1);
         let y = s.floor(x, z);
         s.thorns(x, z, b, Bed { r: 0.6, n: 5, long: 7., stands: 0.2, lean: 1. }, j);
-        s.spray([x, y + 1.6, z], b, 9, 10., 0.65, j, None);
+        s.spray([x, y + 1.6, z], b, Fragments { n: 9, speed: 10., size: 0.65 }, j, None);
         if i % 2 == 0 {
-            s.crown(x, z, b, 0.8, 4.4, j, 2.)
+            s.crown([x, z], b, 0.8, 4.4, j, 2.)
         }
         if b > 0. && b < 0.18 {
             s.glow([x, y + 1.8, z], 2.6, ROSE, 0.8 * (1. - b / 0.18))
@@ -66,7 +72,7 @@ pub fn clench(s: &mut Storm, o: &Mark, a: f32) {
 pub fn bloom(s: &mut Storm, o: &Mark, a: f32) {
     let [x, y, z] = o.p;
     s.thorns(x, z, a, Bed { r: 0.8, n: 7, long: 3.6, stands: 0.28, lean: 0.9 }, o.seed);
-    s.crown(x, z, a, 0.9, 3.4, o.seed, 2.);
+    s.crown([x, z], a, 0.9, 3.4, o.seed, 2.);
     if a < 0.3 {
         s.glow([x, y + 1.8, z], 3.4, ROSE, 0.8 * (1. - a / 0.3))
     }
@@ -94,10 +100,10 @@ fn downpour(s: &mut Storm, o: &Mark, x: f32, z: f32, b: f32, i: i32) {
     }
     s.thud(x, z, b, 0., 0.04);
     s.spill(x, z, r * 1.05, seed + i, b / 6.);
-    s.crown(x, z, b, r * 0.45, 2.6, seed + i, 3.);
+    s.crown([x, z], b, r * 0.45, 2.6, seed + i, 3.);
     for k in 0..5 {
         let (dx, dz) = turned(k as f32 / 5. * TAU + i as f32, r * 0.6);
-        s.spray([x + dx, y + 0.2, z + dz], b, 6, 6., 0.4, seed + k * 31 + i * 7, None)
+        s.spray([x + dx, y + 0.2, z + dz], b, Fragments { n: 6, speed: 6., size: 0.4 }, seed + k * 31 + i * 7, None)
     }
     let bed = Bed { r: r * 0.9, n: 15, long: 4.6, stands: 0.5, lean: 0.5 };
     s.thorns(x, z, b - shower::THORNS, bed, seed + i * 53);
@@ -125,7 +131,7 @@ pub fn showers(s: &mut Storm, o: &Mark, a: f32) {
 pub fn coffin(s: &mut Storm, o: &Mark, a: f32) {
     let [x, y, z] = o.p;
     s.stirred(x, z, a, 3.6, 16, o.seed);
-    s.crown(x, z, a - 0.06, 2.6, 7., o.seed, 2.);
+    s.crown([x, z], a - 0.06, 2.6, 7., o.seed, 2.);
     s.spill(x, z, 4.6, o.seed, a / 8.5);
     let b = a - summon::LIDS;
     if b <= 0. {
@@ -133,7 +139,7 @@ pub fn coffin(s: &mut Storm, o: &Mark, a: f32) {
     }
     s.thud(x, z, b, 0., 0.05);
     let (px, pz) = o.from(2., 0., 0.);
-    s.spray([px, y + 4., pz], b, 16, 11., 0.7, o.seed + 3, Some(o.yaw));
+    s.spray([px, y + 4., pz], b, Fragments { n: 16, speed: 11., size: 0.7 }, o.seed + 3, Some(o.yaw));
     for i in 0..12 {
         let j = o.seed + i;
         let far = 1. + 6. * spent(b * 2.2) * (0.4 + 0.6 * dice(j, 1));
@@ -166,8 +172,8 @@ pub fn splinters(s: &mut Storm, o: &Mark, a: f32) {
     for h in [1.5, 4., 6.5] {
         s.chips([x, y + h, z], a, 13, 9., 2.4, o.seed + (h * 10.) as i32)
     }
-    s.hurl(x, z, 1., a, 10, 8., 1.1, o.seed);
-    s.crown(x, z, a, 1.8, 5., o.seed, 2.)
+    s.hurl([x, z], 1., a, Fragments { n: 10, speed: 8., size: 1.1 }, o.seed);
+    s.crown([x, z], a, 1.8, 5., o.seed, 2.)
 }
 /// She comes apart into bats, they bite, and gather where she will be.
 pub fn bats(s: &mut Storm, o: &Mark, a: f32) {
@@ -182,7 +188,7 @@ pub fn bats(s: &mut Storm, o: &Mark, a: f32) {
             s.flit(add([x, y, z], own), add([tx, to, tz], own), sat(u), 5.5, 2.1, j, (1.25 - u) * 4.)
         }
     }
-    s.crown(x, z, a, 2.6, 5., o.seed, 3.);
+    s.crown([x, z], a, 2.6, 5., o.seed, 3.);
     s.spill(x, z, 4., o.seed, a / 4.);
     s.haze([tx, to + 6., tz], a - 0.38, 14, 4.5, 2.2, o.seed);
     if a < 0.5 {
@@ -264,11 +270,11 @@ pub fn bud(s: &mut Storm, o: &Mark, a: f32) {
 pub fn unfurl(s: &mut Storm, o: &Mark, a: f32) {
     let [x, y, z] = o.p;
     s.petals([x, y + 3., z], a, Storms { n: 44, r: 5., high: 20., long: 7.5, speed: 30. }, o.seed);
-    s.crown(x, z, a, 5., 13., o.seed, 9.);
-    s.crown(x, z, a - 0.06, 8., 7., o.seed + 5, 10.);
+    s.crown([x, z], a, 5., 13., o.seed, 9.);
+    s.crown([x, z], a - 0.06, 8., 7., o.seed + 5, 10.);
     for h in [5, 13] {
         let p = [x, y + h as f32, z];
-        s.spray(p, a, 34, 20., 1.05, o.seed + h * 7, None);
+        s.spray(p, a, Fragments { n: 34, speed: 20., size: 1.05 }, o.seed + h * 7, None);
         s.chips(p, a, 16, 18., 2.6, o.seed + h * 3)
     }
     s.stirred(x, z, a, 6., 16, o.seed);

@@ -10,7 +10,6 @@ mod works;
 use super::{
     dice,
     ink::{Land, rod},
-    sat,
     storm::{Hue, P3, TAU, add, card, less, mul, unit},
 };
 use std::{f32::consts::PI, sync::Arc};
@@ -72,6 +71,11 @@ const COARSE: f32 = 21.;
 /// Light in the air about a house is a veil, never a ball stuck to it.
 const VEIL: f32 = 0.8;
 
+struct Light {
+    seed: f32,
+    u: f32,
+    tint: Hue,
+}
 #[derive(Default)]
 pub struct Air {
     pub homes: Vec<Home>,
@@ -122,13 +126,11 @@ impl Air {
         self.heights.floor(x, z)
     }
     /// Upright on `p`, leaning `lean` of the way into view.
-    #[allow(clippy::too_many_arguments)]
-    fn stand(&mut self, of: Of, p: P3, w: f32, h: f32, lean: f32, seed: f32, u: f32, tint: Hue) {
+    fn stand(&mut self, of: Of, p: P3, [w, h]: [f32; 2], lean: f32, Light { seed, u, tint }: Light) {
         let way = unit(add([0., 1., 0.], mul(self.up, lean)));
         self.push(of, card(p, w, way, h, seed, tint, u))
     }
-    #[allow(clippy::too_many_arguments)]
-    fn face(&mut self, of: Of, p: P3, w: f32, h: f32, seed: f32, u: f32, tint: Hue) {
+    fn face(&mut self, of: Of, p: P3, [w, h]: [f32; 2], Light { seed, u, tint }: Light) {
         self.push(of, card(p, w, [0.; 3], h, seed, tint, u))
     }
 }
@@ -142,8 +144,7 @@ fn wrap(v: f32) -> f32 {
     v - v.floor()
 }
 fn ramp(a: f32, b: f32, v: f32) -> f32 {
-    let x = sat((v - a) / (b - a));
-    x * x * (3. - 2. * x)
+    super::loom::eased(v, a, b)
 }
 impl Spot<'_> {
     fn turned(&self, v: P3) -> P3 {
@@ -163,19 +164,19 @@ impl Spot<'_> {
     fn glow(&mut self, p: P3, c: Hue, size: f32, k: f32, long: f32) {
         if k >= 0.002 {
             let q = self.at(p);
-            self.air.face(Of::Spark, q, size, size * long, 0., 0., mul(c, k))
+            self.air.face(Of::Spark, q, [size, size * long], Light { seed: 0., u: 0., tint: mul(c, k) })
         }
     }
     fn halo(&mut self, p: P3, c: Hue, size: f32, k: f32) {
         if k >= 0.002 {
             let q = self.at(p);
-            self.air.face(Of::Halo, q, size, size, 0., 0., mul(c, k * VEIL))
+            self.air.face(Of::Halo, q, [size, size], Light { seed: 0., u: 0., tint: mul(c, k * VEIL) })
         }
     }
     fn puff(&mut self, p: P3, c: Hue, size: f32, i: i32, u: f32, high: f32) {
         if size >= 0.02 && u > 0. && u < 1. {
             let q = self.at(p);
-            self.air.face(Of::Mist, q, size, size * high, i as f32 * 3.13, u, c)
+            self.air.face(Of::Mist, q, [size, size * high], Light { seed: i as f32 * 3.13, u, tint: c })
         }
     }
     fn thread(&mut self, p: P3, d: P3, w: f32, c: Hue, k: f32, i: i32) {
@@ -193,7 +194,7 @@ impl Spot<'_> {
     }
     fn stand(&mut self, of: Of, p: P3, [w, h]: [f32; 2], lean: f32, seed: f32, u: f32) {
         let q = self.at(p);
-        self.air.stand(of, q, w, h, lean, seed, u, [1.; 3])
+        self.air.stand(of, q, [w, h], lean, Light { seed, u, tint: [1.; 3] })
     }
 }
 

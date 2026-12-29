@@ -1,6 +1,4 @@
-//! What stands by itself in the forest and in the horde's camps: resin that seeps, light over a brood, flies, a glint on
-//! steel, a hearth and the glow of an altar. The web's woodland-sites, point for point; its models grow with the row's
-//! size, so a point is in the units of its model.
+//! Forest and camp effects use points in model space.
 use super::*;
 
 const RESIN: Hue = [0.9, 0.42, 0.05];

@@ -37,12 +37,8 @@ pub fn fulgur(s: &mut Storm, n: &Mark, a: f32) {
             s.dust([p[0], n.p[1] + 0.6 + a * 1.4, p[2]], 1.7 + a * 2.4, j, 0.08 + a * 0.6)
         }
     }
-    for i in 0..7 {
-        let turn = i as f32 * 0.9;
-        s.plate(n.p[0] + turn.cos() * 2.4, n.p[2] + turn.sin() * 2.4, turn, a, 1.1, n.seed + i, 0.)
-    }
-    s.throw_rock(n.p[0], n.p[2], a, 14, 0.45, 8., n.seed, 0.);
-    s.throw_sparks(n.p[0], n.p[2], a, 14, 10., n.seed)
+    n.plate_ring(s, a, 7, 0.9, 2.4);
+    Debris { rocks: 14, size: 0.45, speed: 8., heat: 0. }.scatter(s, [n.p[0], n.p[2]], a, n.seed, (14, 10.))
 }
 /// Steel off his wings: a crescent of blades that flies low, mows, and stays standing in the ground.
 pub fn scythes(s: &mut Storm, n: &Mark, a: f32) {
@@ -187,14 +183,12 @@ pub fn geyser(s: &mut Storm, n: &Mark, a: f32) {
         let p = add(n.p, [turn.cos() * (0.5 + a), 1. + high * 0.3 + a * 2., turn.sin() * (0.5 + a)]);
         s.smoke(p, 1.4 + a * 2., n.seed + i, 0.15 + a * 0.65)
     }
-    s.throw_rock(n.p[0], n.p[2], a, 6, 0.4, 7., n.seed, 0.8);
-    s.throw_sparks(n.p[0], n.p[2], a, 10, 9., n.seed)
+    Debris { rocks: 6, size: 0.4, speed: 7., heat: 0.8 }.scatter(s, [n.p[0], n.p[2]], a, n.seed, (10, 9.))
 }
 /// What the cannon does to the ground: a trench that opens as the front passes, walls of glass standing up along it.
 pub fn furrow(s: &mut Storm, n: &Mark, a: f32) {
     let (dx, dz) = n.way();
-    for k in 0..34 {
-        let u = (k as f32 + 0.5) / 34.;
+    for (k, u) in midpoints(34) {
         let b = a - u * 0.28;
         if b <= 0. || b > 3.6 {
             continue;

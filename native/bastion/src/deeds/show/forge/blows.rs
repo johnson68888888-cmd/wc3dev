@@ -41,7 +41,7 @@ pub fn round(s: &mut Storm, q: &crate::deeds::sky::Shot, lag: f32) {
     s.crawl(p, 0.35, q.seed, 5, 0.9, PALE)
 }
 pub fn forked(s: &mut Storm, n: &Mark, a: f32) {
-    let (from, to) = (n.at(0), n.at(3));
+    let (from, to) = n.ends();
     let main = n.size >= 1.;
     // It feels its way down, strikes, then flickers on in the same channel.
     let reach = (a / 0.045).min(1.);
@@ -58,8 +58,7 @@ pub fn forked(s: &mut Storm, n: &Mark, a: f32) {
     s.glow(from, 3.6, BLUE, 1.6 * fade(a, 0.3));
     s.ring(to, 0.6 + 4.2 * out3(a * 9.), BLUE, n.seed, a / 0.34);
     crawlers(s, to, a, n.seed, 3.4);
-    s.throw_rock(to[0], to[2], a, 9, 0.4, 5., n.seed, 0.8);
-    s.throw_sparks(to[0], to[2], a, 22, 9., n.seed);
+    Debris { rocks: 9, size: 0.4, speed: 5., heat: 0.8 }.scatter(s, [to[0], to[2]], a, n.seed, (22, 9.));
     for i in 0..4 {
         s.dust(add(to, [0., 0.5 + i as f32 * 0.25, 0.]), 1.4 + a * 2.4, n.seed + i, 0.1 + a * 0.9)
     }
@@ -109,8 +108,7 @@ pub fn nova(s: &mut Storm, n: &Mark, a: f32) {
             s.jet(n.p, d, r * (0.6 + 0.6 * dice(n.seed + i, 6)), r * 0.85, BLUE, n.seed + i, a / 0.35)
         }
     }
-    s.throw_rock(n.p[0], n.p[2], a, 8, 0.45, 6., n.seed, 0.7);
-    s.throw_sparks(n.p[0], n.p[2], a, 16, 8., n.seed)
+    Debris { rocks: 8, size: 0.45, speed: 6., heat: 0.7 }.scatter(s, [n.p[0], n.p[2]], a, n.seed, (16, 8.))
 }
 pub fn fist(s: &mut Storm, n: &Mark, a: f32) {
     let (dx, dz) = n.way();
@@ -203,8 +201,7 @@ pub fn gale(s: &mut Storm, n: &Mark, a: f32) {
     if a < late + 0.05 {
         s.beam(from, to, 0.5, BLUE, n.seed as f32, 0.45)
     }
-    for k in 0..14 {
-        let u = (k as f32 + 0.5) / 14.;
+    for (k, u) in midpoints(14) {
         let b = a - late - u * 0.28;
         if b > 0. && b <= 1.6 {
             stretch(s, n, b, k, n.p[0] + dx * u * n.size, n.p[2] + dz * u * n.size)

@@ -88,8 +88,7 @@ pub fn crater(s: &mut Storm, n: &Mark, a: f32) {
     s.lay(Sheet::Glass, x, z, n.size * 0.82 * out3(a * 12.), (-a * 0.75).exp(), bowl);
     waves(s, n, a, 4, n.size * 1.05, 0.075);
     s.ring(n.p, 2. + n.size * 1.4 * out3(a * 6.), GREY, n.seed, a / 0.36);
-    s.throw_rock(x, z, a, 30, 0.6, 12., n.seed, 0.7);
-    s.throw_sparks(x, z, a, 40, 15., n.seed);
+    Debris { rocks: 30, size: 0.6, speed: 12., heat: 0.7 }.scatter(s, [x, z], a, n.seed, (40, 15.));
     embers(s, n, a, n.size, 24)
 }
 /// The night falls and everything loose stands still. Star after star goes out and into the sun in his hand.
@@ -111,30 +110,7 @@ pub fn night(s: &mut Storm, n: &Mark, a: f32, e: &End) {
     if stop > 0. && stop < 0.5 {
         s.ring(n.p, e.r * out3(stop * 9.), STARLIGHT, n.seed + 1, stop / 0.5)
     }
-    // The rim breaks loose plate by plate: whole pieces of the land come up out of it and hang over the night.
-    for i in 0..18 {
-        let j = n.seed + 300 + i;
-        let share = 0.3 + 0.68 * dice(j, 2).sqrt();
-        let b = a - 0.1 - 0.55 * share;
-        if b <= 0. {
-            continue;
-        }
-        let turn = i as f32 * 2.4 + 0.5 * dice(j, 1);
-        let (x, z) = (n.p[0] + turn.cos() * e.r * share, n.p[2] + turn.sin() * e.r * share);
-        // Up with a jerk, slower and slower, still when time is; pulled down by the sun at last.
-        let up = (0.7 + 3.6 * dice(j, 3)) * out3(b * 1.1) + 0.12 * (s.time * 0.8 + i as f32).sin();
-        let gone = way(t, e.land, e.land + 0.5);
-        let size = (1.2 + 2.2 * dice(j, 4).powi(2)) * (1. - gone);
-        let lean = 0.1 + 0.55 * dice(j, 5) * out3(b * 0.7);
-        let tilt = unit([lean * (turn * 3.).cos(), 1., lean * (turn * 3.).sin()]);
-        let side = unit(cross(cross(tilt, [turn.cos(), 0.1, turn.sin()]), tilt));
-        let p = [x, s.floor(x, z) + up - 0.3 * size, z];
-        s.from(x, z, j);
-        s.pose(Relic::Block, p, tilt, side, size, 0.);
-        if b < 0.9 {
-            s.dust([x, p[1] - 0.4, z], size * (0.7 + b), j, 0.15 + 0.8 * b)
-        }
-    }
+    floating_plates(s, n, a, t, e);
     // Stones climb until time stops, and hang there until it goes on.
     let climb = super::super::glide((t.min(e.still) - e.night - 0.15) / (e.still - e.night - 0.15));
     for i in 0..if climb > 0. { 64 } else { 0 } {
@@ -218,8 +194,7 @@ pub fn supernova(s: &mut Storm, n: &Mark, a: f32, e: &End) {
         let (d, c) = (i as f32 * 0.2094).sin_cos();
         s.dust([x + c * far, y + 1. + a * 1.6, z + d * far], 3. + a * 3.4, n.seed + i, 0.06 + a * 0.45)
     }
-    s.throw_rock(x, z, a, 40, 0.65, 16., n.seed, 0.9);
-    s.throw_sparks(x, z, a, 50, 18., n.seed);
+    Debris { rocks: 40, size: 0.65, speed: 16., heat: 0.9 }.scatter(s, [x, z], a, n.seed, (50, 18.));
     embers(s, n, a, n.size, 54)
 }
 /// Four wings alight: the ground passes the blow on, a second wall of melt rolling out from the rim.
@@ -233,5 +208,31 @@ pub fn aftershock(s: &mut Storm, n: &Mark, a: f32) {
     for i in 0..20 {
         let p = n.round(s, i as f32 * 0.3142, r, 1. + a);
         s.dust(p, 2.6 + a * 3., n.seed + i, 0.08 + a * 0.5)
+    }
+}
+fn floating_plates(s: &mut Storm, n: &Mark, a: f32, t: f32, e: &End) {
+    // The rim breaks loose plate by plate: whole pieces of the land come up out of it and hang over the night.
+    for i in 0..18 {
+        let j = n.seed + 300 + i;
+        let share = 0.3 + 0.68 * dice(j, 2).sqrt();
+        let b = a - 0.1 - 0.55 * share;
+        if b <= 0. {
+            continue;
+        }
+        let turn = i as f32 * 2.4 + 0.5 * dice(j, 1);
+        let (x, z) = (n.p[0] + turn.cos() * e.r * share, n.p[2] + turn.sin() * e.r * share);
+        // Up with a jerk, slower and slower, still when time is; pulled down by the sun at last.
+        let up = (0.7 + 3.6 * dice(j, 3)) * out3(b * 1.1) + 0.12 * (s.time * 0.8 + i as f32).sin();
+        let gone = way(t, e.land, e.land + 0.5);
+        let size = (1.2 + 2.2 * dice(j, 4).powi(2)) * (1. - gone);
+        let lean = 0.1 + 0.55 * dice(j, 5) * out3(b * 0.7);
+        let tilt = unit([lean * (turn * 3.).cos(), 1., lean * (turn * 3.).sin()]);
+        let side = unit(cross(cross(tilt, [turn.cos(), 0.1, turn.sin()]), tilt));
+        let p = [x, s.floor(x, z) + up - 0.3 * size, z];
+        s.from(x, z, j);
+        s.pose(Relic::Block, p, tilt, side, size, 0.);
+        if b < 0.9 {
+            s.dust([x, p[1] - 0.4, z], size * (0.7 + b), j, 0.15 + 0.8 * b)
+        }
     }
 }

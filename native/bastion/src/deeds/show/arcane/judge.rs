@@ -12,8 +12,7 @@ pub fn fist(s: &mut Storm, n: &Mark, a: f32) {
     let land = s.heights.clone();
     let (sn, cs) = n.yaw.sin_cos();
     // The air before his fist is torn into threads that twist about the blow and outrun one another.
-    for k in 0..20 {
-        let [d1, d2, d3] = [341, 342, 343].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2, d3]) in particles(20, n.seed, [341, 342, 343]) {
         let late = 0.09 * d3;
         let (tail, head) = (n.size * way(a, 0.05 + late, 0.42 + late), n.size * (0.35 + 0.75 * d2) * way(a, 0., 0.24));
         if head <= tail + 0.05 {

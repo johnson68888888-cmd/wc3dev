@@ -49,7 +49,7 @@ pub fn mend(s: &mut Storm, n: &Mark, a: f32) {
     let on = (a / 0.08).min(1.) * fade(a, life);
     let r = n.size;
     if a < 0.62 {
-        let (f, p) = (n.at(0), n.at(3));
+        let (f, p) = n.ends();
         let u = a / 0.62;
         s.beam(f, p, 0.4, BALM, n.seed as f32, 0.15 + u * 0.8);
         s.glow(f, 1.6, BALM, 1.1 * (1. - u));
@@ -106,8 +106,7 @@ pub fn seal(s: &mut Storm, n: &Mark, a: f32, stage: &Stage) {
 /// The ground splits away from the scorpion, glows, and gives its pressure back in columns.
 pub fn rift(s: &mut Storm, n: &Mark, a: f32) {
     let (dx, dz) = n.way();
-    for k in 0..32 {
-        let u = (k as f32 + 0.5) / 32.;
+    for (k, u) in midpoints(32) {
         let b = a - u * 0.36;
         if b <= 0. {
             continue;

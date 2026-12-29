@@ -4,8 +4,7 @@ const LEAF: f32 = 1.75;
 
 /// A thin line drawn with a ruler.
 fn ruled(s: &mut Storm, a: P3, b: P3, w: f32, seed: i32, u: f32) {
-    s.beam(a, b, w, GOLD, seed as f32, u);
-    s.beam(a, b, w * 0.35, STARLIGHT, seed as f32 + 1., u)
+    s.shaft(a, b).layer(w, GOLD, seed as f32, u).layer(w * 0.35, STARLIGHT, seed as f32 + 1., u);
 }
 /// One feather: off the wheel, over the condemned, through him into the ground, and back to its master. Path: where it
 /// left, when it falls, its number, when it is called back, where he is then, and whose body it hangs over.

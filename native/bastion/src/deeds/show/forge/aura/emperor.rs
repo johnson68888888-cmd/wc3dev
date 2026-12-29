@@ -1,5 +1,4 @@
-//! The light on the emperor's body: his heart, what he gathers before a move, the beams he holds, the trails of his wings
-//! and fists. What a move does to the field is drawn by its omens.
+//! Light on the emperor, his beams and the trails of his wings and fists.
 use super::*;
 const WHITE: Hue = [1.5, 1.75, 2.1];
 const RIM: Hue = [1.1, 1.5, 2.2];
@@ -24,9 +23,12 @@ pub fn gather(s: &mut Storm, p: P3, r: f32, u: f32, n: i32, size: f32) {
 fn shaft(s: &mut Storm, from: P3, to: P3, w: f32, power: f32) {
     let beat = 1. + 0.1 * (s.time * 62.).sin();
     let u = 0.05 + 0.9 * (1. - power);
-    s.beam(from, to, w * beat, BLUE, 3., u);
-    s.beam(from, to, w * 0.46, WHITE, 7., u);
-    s.beam(from, to, w * 0.7 * beat, BLUE, 11., (u + 0.4).min(0.98));
+    s.shaft(from, to).layer(w * beat, BLUE, 3., u).layer(w * 0.46, WHITE, 7., u).layer(
+        w * 0.7 * beat,
+        BLUE,
+        11.,
+        (u + 0.4).min(0.98),
+    );
     s.glow(from, w * 1.5 * beat, BLUE, 1.2 * power);
     s.glow(to, w * 1.7 * beat, BLUE, 1.2 * power)
 }

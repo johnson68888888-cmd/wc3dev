@@ -145,10 +145,7 @@ pub fn crown(s: &mut Storm, n: &Mark, a: f32, stands: f32) {
             shoot(s, p[0], p[2], turn, a - born, long, j, stands - born + f * 0.03)
         }
     }
-    for i in 0..8 {
-        let turn = i as f32 * 0.785;
-        s.plate(n.p[0] + turn.cos() * 2., n.p[2] + turn.sin() * 2., turn, a, 1.1, n.seed + i, 0.)
-    }
+    n.plate_ring(s, a, 8, 0.785, 2.);
     for i in 0..14 {
         let turn = i as f32 * 0.449;
         let far = n.size * (0.3 + 0.8 * out3(a * 4.));

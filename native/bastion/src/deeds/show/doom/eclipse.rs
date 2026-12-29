@@ -173,8 +173,8 @@ pub fn leap(s: &mut Storm, o: &Mark, a: f32) {
         };
         s.crag(x + dx, z + dz, a - 0.02 * r, c, j)
     }
-    s.dust_wall(x, z, 1.5, 9., a, 26, 1.7, o.seed);
-    s.plates(x, z, 3.4, a, 8, 2., o.seed)
+    s.dust_wall([x, z], [1.5, 9.], a, 26, 1.7, o.seed);
+    s.plates([x, z], 3.4, a, 8, 2., o.seed)
 }
 /// Where his point goes in a black crown breaks out of the ground, highest at its rim.
 pub fn crater(s: &mut Storm, o: &Mark, a: f32) {
@@ -203,17 +203,16 @@ pub fn crater(s: &mut Storm, o: &Mark, a: f32) {
         };
         s.crag(x + dx, z + dz, a - 0.02 - 0.012 * far, c, j)
     }
-    s.plates(x, z, r * 1.2, a, 16, 2.9, o.seed + 5);
-    s.hurl(x, z, r * 0.5, a, 26, 15., 1.5, o.seed);
+    s.plates([x, z], r * 1.2, a, 16, 2.9, o.seed + 5);
+    s.hurl([x, z], r * 0.5, a, Fragments { n: 26, speed: 15., size: 1.5 }, o.seed);
     let w = Wreck { n: 40, speed: 17., size: 1.7, up: 0.9, heat: 3., ..Wreck::default() };
     s.splinters([x, y + 1., z], a, w, o.seed + 9);
-    s.dust_wall(x, z, r * 0.7, 11., a, 46, 2.4, o.seed);
+    s.dust_wall([x, z], [r * 0.7, 11.], a, 46, 2.4, o.seed);
     if a < 0.25 {
         s.glow([x, y + 1.5, z], 5., COLD, 0.6 * (1. - a / 0.25))
     }
 }
-/// Seconds from his first move: the sword goes in, his knee strikes the ground, the second body comes, the sword is torn
-/// out.
+/// Seconds from the stab through kneeling, changing form and pulling the blade free.
 const STABBED: f32 = 0.88;
 const KNELT: f32 = 1.88;
 const COMES: f32 = 2.62;
@@ -255,8 +254,8 @@ pub fn shroud(s: &mut Storm, o: &Mark, a: f32) {
     }
     blaze(s, (x, z), a, [STABBED + 0.15, TORN - 0.3], [2.6, 10.], o.seed + 50);
     let k = a - KNELT;
-    s.dust_wall(x, z, 2., 10., k, 30, 2., o.seed);
-    s.plates(x, z, 4.5, k, 11, 2.4, o.seed);
+    s.dust_wall([x, z], [2., 10.], k, 30, 2., o.seed);
+    s.plates([x, z], 4.5, k, 11, 2.4, o.seed);
     // The wall of fire he comes out of.
     blaze(s, o.from(-11., 0., 0.), a, [COMES - 0.25, COMES + 0.75], [5., 23.], o.seed + 90);
     for (at, power) in [(STABBED, 0.16), (KNELT, 0.11), (TORN, 0.14)] {
@@ -294,6 +293,6 @@ pub fn arise(s: &mut Storm, o: &Mark, b: f32) {
         let f = k as f32;
         s.corona(x, z, b - 0.1 * f, round(5. + 4.5 * f, 13. - 3. * f, 6.), o.seed + k * 37)
     }
-    s.dust_wall(x, z, 5., 15., b, 54, 2.7, o.seed);
-    s.plates(x, z, 9., b, 18, 3., o.seed + 9)
+    s.dust_wall([x, z], [5., 15.], b, 54, 2.7, o.seed);
+    s.plates([x, z], 9., b, 18, 3., o.seed + 9)
 }
