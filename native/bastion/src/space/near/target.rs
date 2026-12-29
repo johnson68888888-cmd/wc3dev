@@ -41,7 +41,8 @@ fn tag(id: u32) -> u64 {
 impl Nearby {
     pub fn mark_bounds(&mut self, r: &Rules, units: &[Body], t: u32) {
         self.bounds.clear();
-        for c in self.cells.iter_mut().filter(|c| c.first != c.end) {
+        for &home in &self.used {
+            let c = &mut self.cells[home as usize];
             c.quad = self.bounds.len() as u32;
             self.bounds.push(Bounds::EMPTY)
         }

@@ -18,8 +18,10 @@ pub const EDGE: f32 = SIDE as f32 / 2.;
 pub use crate::kinds::{Building, DamageKind, Projectile, UnitKind};
 pub const HERO: UnitKind = UnitKind::SCOUT;
 pub const GHOUL: UnitKind = UnitKind::GHOUL;
+#[inline]
 pub fn is_hero(k: UnitKind) -> bool {
-    UnitKind::HEROES.contains(&k)
+    let [a, b, c, d] = UnitKind::HEROES;
+    k == a || k == b || k == c || k == d
 }
 pub const SPITTER: UnitKind = UnitKind::SPITTER;
 pub const ELITE: UnitKind = UnitKind::ELITE;
@@ -123,9 +125,11 @@ impl Body {
             self.hp = (self.hp + n * (1. - self.condition.drain)).min(self.max);
         }
     }
+    #[inline]
     pub fn alive(&self) -> bool {
         self.hp > 0.
     }
+    #[inline]
     pub fn hero(&self) -> bool {
         is_hero(self.k)
     }
@@ -174,6 +178,7 @@ pub struct Site {
     pub screened: f32,
 }
 impl Site {
+    #[inline]
     pub fn ready(&self) -> bool {
         self.hp > 0. && self.left == 0
     }

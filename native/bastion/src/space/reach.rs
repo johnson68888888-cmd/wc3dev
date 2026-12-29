@@ -74,6 +74,8 @@ impl Rules {
             }
             self.widest = self.widest.max(d.body)
         }
+        let corner = |d: &Spec| math::hypot(d.width as f32, d.depth as f32) * 0.5;
+        self.half_site = self.buildings.iter().map(corner).fold(0., f32::max)
     }
 }
 impl Sim {

@@ -2,6 +2,7 @@
 use super::*;
 use crate::math;
 use crate::space::Field;
+
 use serde::{Deserialize, Serialize};
 const EXPLORED: u8 = 92;
 const LIT: u8 = 255;
@@ -17,10 +18,29 @@ impl Eyes {
         let n = if s.trip.is_some_and(|v| v.fog) { s.width() / r.region.vision.cell } else { 0 };
         self.n == n && self.mask.len() == n * n && self.mask.iter().all(|v| matches!(*v, 0 | EXPLORED | LIT))
     }
-    fn paint(&mut self, rays: &Sight<'_>, p: P, radius: f32, own: u32) {
-        if radius <= 0. {
-            return;
+    /// Takes over what is lit now. Seen ground stays known. Says whether anything changed.
+    fn take(&mut self, light: &Light) -> bool {
+        let mut changed = self.mask.len() != light.lit.len();
+        self.n = light.n;
+        self.mask.resize(light.lit.len(), 0);
+        for (old, &lit) in self.mask.iter_mut().zip(&light.lit) {
+            let new = if lit { LIT } else { (*old).min(EXPLORED) };
+            changed |= new != *old;
+            *old = new
         }
+        changed
+    }
+}
+/// The ground a set of seats sees together, as far as their night sight reaches. Allies share one.
+pub struct Light {
+    eyes: u16,
+    reach: f32,
+    n: usize,
+    lit: Vec<bool>,
+}
+impl Light {
+    /// Lights what `p` sees and adds it to `fresh`, bins that are lit already included on request.
+    fn look(&mut self, rays: &Sight<'_>, (p, radius, own): (P, f32, u32), mut fresh: Option<&mut Vec<u16>>) {
         let size = rays.r.region.vision.cell as f32;
         let x = math::floor(p.0 / size + self.n as f32 * 0.5) as i32;
         let z = math::floor(p.1 / size + self.n as f32 * 0.5) as i32;
@@ -30,14 +50,38 @@ impl Eyes {
         for b in (z - limit).max(0)..=(z + limit).min(n - 1) {
             for a in (x - limit).max(0)..=(x + limit).min(n - 1) {
                 let i = (b * n + a) as usize;
-                if self.mask[i] == LIT {
+                if self.lit[i] && fresh.is_none() {
                     continue;
                 }
                 let q = P(a as f32 * size + o, b as f32 * size + o);
                 if (x == a && z == b) || (p.dist2(q) <= radius * radius && rays.open(p, q, own, false)) {
-                    self.mask[i] = LIT;
+                    self.lit[i] = true;
+                    if let Some(all) = &mut fresh {
+                        all.push(i as u16)
+                    }
                 }
             }
+        }
+    }
+    /// Somebody who moves.
+    fn walker(&mut self, rays: &Sight<'_>, p: P, radius: f32) {
+        if radius > 0. {
+            self.look(rays, (p, radius, 0), None)
+        }
+    }
+    /// Something that stands where it stood the last time.
+    fn stand(&mut self, rays: &Sight<'_>, glances: &mut Glances, p: P, radius: f32, own: u32) {
+        if radius <= 0. {
+            return;
+        }
+        let spot = (p, radius, own);
+        let bins = glances.from(rays.field.revision, spot, || {
+            let mut all = vec![];
+            self.look(rays, spot, Some(&mut all));
+            all
+        });
+        for &i in bins {
+            self.lit[i as usize] = true
         }
     }
 }
@@ -120,69 +164,66 @@ impl Sim {
         if !t.fog || !self.s.step.is_multiple_of(spec.step) {
             return;
         }
+        let mut lights = vec![];
         for i in 0..self.s.mode.seats.len() {
             let seat = self.s.mode.seats[i].id;
-            self.as_seat(seat, |g| g.paint_sight(r, t));
+            self.as_seat(seat, |g| g.paint_sight(r, t, &mut lights));
         }
     }
-    fn prepare_eyes(&mut self, n: usize) -> Eyes {
-        let mut old = std::mem::take(&mut self.s.seats[self.s.acting].eyes);
-        let previous = &mut self.mask_prev;
-        previous.clear();
-        previous.extend_from_slice(&old.mask);
-        old.n = n;
-        old.mask.resize(n * n, 0);
-        for a in &mut old.mask {
-            *a = (*a).min(EXPLORED)
-        }
-        old
-    }
-    fn paint_sight(&mut self, r: &Rules, t: defs::Expedition) {
-        let spec = r.region.vision;
-        let n = t.n / spec.cell;
-        let mut old = self.prepare_eyes(n);
-        let rays = Sight { board: self.board.as_ref().unwrap(), field: &self.field, sites: &self.s.sites, r };
-        let f = self.s.sight(r);
+    fn paint_sight(&mut self, r: &Rules, t: defs::Expedition, lights: &mut Vec<Light>) {
+        let reach = self.s.sight(r);
         // A fallen commander keeps allied sight. After their whole team is gone they may watch the remaining cities.
         let spectator = self.s.seats[self.s.acting].eliminated && !self.s.alive_cities().any(|id| self.s.friendly(id));
-        let sharing =
-            |id: SeatId| self.s.teams.shares_sight(self.s.acting, id) || spectator && id.in_set(self.s.teams.bases);
+        let eyes = self.s.teams.sharers(self.s.acting) | if spectator { self.s.teams.bases } else { 0 };
+        let known = lights.iter().position(|l| l.eyes == eyes && l.reach.to_bits() == reach.to_bits());
+        let light = known.unwrap_or_else(|| {
+            let n = t.n / r.region.vision.cell;
+            lights.push(self.shed_light(r, t, Light { eyes, reach, n, lit: vec![false; n * n] }));
+            lights.len() - 1
+        });
+        let seat = &mut self.s.seats[self.s.acting];
+        if seat.eyes.take(&lights[light]) {
+            seat.eyes.revision = seat.eyes.revision.wrapping_add(1);
+            if !seat.kit.drops.is_empty() {
+                seat.kit.touch()
+            }
+        }
+        if self.s.seal.freed != 0 {
+            self.s.report_lairs(r);
+        }
+    }
+    fn shed_light(&mut self, r: &Rules, t: defs::Expedition, mut light: Light) -> Light {
+        let mut glances = std::mem::take(&mut self.field.glances);
+        let rays = Sight { board: self.board.as_ref().unwrap(), field: &self.field, sites: &self.s.sites, r };
+        let (eyes, reach) = (light.eyes, light.reach);
         for b in &self.s.sites {
-            if b.hp <= 0. || !sharing(b.seat) {
+            if b.hp <= 0. || !b.seat.in_set(eyes) {
                 continue;
             }
             let d = b.spec(r, &self.s.seats[b.seat].tech);
-            old.paint(&rays, b.p, d.sight * if d.light && b.ready() { 1. } else { f }, b.id);
+            light.stand(&rays, &mut glances, b.p, d.sight * if d.light && b.ready() { 1. } else { reach }, b.id);
         }
-        for u in &self.s.units {
-            if sharing(u.seat) && u.alive() {
-                let d = &r.units[u.k];
-                old.paint(&rays, u.pos, d.sight * f, 0)
-            }
-        }
-        for slot in &self.s.mode.seats {
-            if !sharing(slot.id) {
-                continue;
-            }
+        for slot in self.s.mode.seats.iter().filter(|slot| slot.id.in_set(eyes)) {
             for (d, c) in r.maps[t.key].layer.sites.iter().zip(&self.s.seats[slot.id].frontier.claims) {
                 if c.own && d.kind != crate::frontier::defs::Kind::Cache {
-                    old.paint(&rays, d.p(), d.vision, 0);
+                    light.stand(&rays, &mut glances, d.p(), d.vision, 0);
                 }
             }
         }
         for &c in self.s.land.flame.keys() {
-            old.paint(&rays, P::center(c), spec.fire_light, 0);
+            light.stand(&rays, &mut glances, P::center(c), r.region.vision.fire_light, 0);
         }
-        if old.mask != self.mask_prev {
-            old.revision = old.revision.wrapping_add(1);
-            if !self.s.seats[self.s.acting].kit.drops.is_empty() {
-                self.s.seats[self.s.acting].kit.touch()
+        for u in self.s.units.iter().filter(|u| u.seat.in_set(eyes) && u.alive()) {
+            let radius = r.units[u.k].sight * reach;
+            // Who rested in the last step most likely still stands there the next time.
+            if u.pos == u.prev && glances.room() {
+                light.stand(&rays, &mut glances, u.pos, radius, 0)
+            } else {
+                light.walker(&rays, u.pos, radius)
             }
         }
-        self.s.seats[self.s.acting].eyes = old;
-        if self.s.seal.freed != 0 {
-            self.s.report_lairs(r);
-        }
+        self.field.glances = glances;
+        light
     }
     pub fn clear_shot(&self, r: &Rules, p: P, q: P) -> bool {
         let Some(board) = &self.board else { return true };

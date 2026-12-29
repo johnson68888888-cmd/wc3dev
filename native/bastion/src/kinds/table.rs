@@ -19,11 +19,13 @@ macro_rules! access {
     ($k:ident) => {
         impl<V> Index<$k> for Table<$k, V> {
             type Output = V;
+            #[inline]
             fn index(&self, k: $k) -> &V {
                 &self.0[k.index()]
             }
         }
         impl<V> IndexMut<$k> for Table<$k, V> {
+            #[inline]
             fn index_mut(&mut self, k: $k) -> &mut V {
                 &mut self.0[k.index()]
             }

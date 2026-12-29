@@ -37,10 +37,10 @@ impl Sim {
         let pace = speed * if self.s.night(r) { r.climate.night.spd } else { 1. };
         let pace = Pace { cold, soldier: weather.s_spd, horde: pace };
         for i in 0..self.s.units.len() {
-            let mut u = self.s.units[i];
-            if !u.alive() || crate::war::lord(u.k) {
+            if !self.s.units[i].alive() || crate::war::lord(self.s.units[i].k) {
                 continue;
             }
+            let mut u = self.s.units[i];
             if u.condition.casting <= t {
                 u.prev = u.pos;
             }

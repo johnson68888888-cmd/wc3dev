@@ -187,10 +187,10 @@ impl Sim {
         self.s.acting = before;
     }
     fn unit_weapon(&mut self, r: &Rules, i: usize) {
-        let u = self.s.units[i];
-        if !u.alive() || !self.s.teams.guided(u.seat) {
+        if !self.s.units[i].alive() || !self.s.teams.guided(self.s.units[i].seat) {
             return;
         }
+        let u = self.s.units[i];
         self.s.acting = u.seat;
         let t = self.s.step;
         if u.rise > t || u.stun > t {

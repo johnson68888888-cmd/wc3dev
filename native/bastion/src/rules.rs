@@ -219,6 +219,9 @@ pub struct Rules {
     /// The widest body of all units.
     #[serde(skip)]
     pub widest: f32,
+    /// From the middle of the largest building to its corner.
+    #[serde(skip)]
+    pub half_site: f32,
     pub wild: crate::wild::defs::Wilderness,
     pub tide: crate::deeds::Tide,
     pub sky: crate::deeds::sky::Forge,

@@ -16,7 +16,6 @@ pub struct Sim {
     pub terrain: Vec<f32>,
     pub forest: Vec<P>,
     pub data: std::path::PathBuf,
-    pub mask_prev: Vec<u8>,
     pub(crate) spent: crate::deeds::horde::Spent,
     pub(crate) slow_start: Vec<(usize, u32)>,
     pub board: Option<std::sync::Arc<crate::world::Board>>,

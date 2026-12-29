@@ -60,11 +60,13 @@ pub struct Seat {
 pub struct Seats(pub Vec<Seat>);
 impl Index<SeatId> for Seats {
     type Output = Seat;
+    #[inline]
     fn index(&self, id: SeatId) -> &Seat {
         &self.0[id.index()]
     }
 }
 impl IndexMut<SeatId> for Seats {
+    #[inline]
     fn index_mut(&mut self, id: SeatId) -> &mut Seat {
         &mut self.0[id.index()]
     }
@@ -142,6 +144,6 @@ impl crate::game::Sim {
 #[cfg(test)]
 mod column_tests;
 #[cfg(test)]
-mod lobby_tests;
+pub(crate) mod lobby_tests;
 #[cfg(test)]
 mod tests;

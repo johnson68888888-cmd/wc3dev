@@ -5,19 +5,24 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct P(pub f32, pub f32);
 impl P {
+    #[inline]
     pub fn dist2(self, v: P) -> f32 {
         math::square(self.0 - v.0) + math::square(self.1 - v.1)
     }
+    #[inline]
     pub fn offset(self, x: f32, z: f32) -> Self {
         Self(self.0 + x, self.1 + z)
     }
+    #[inline]
     pub fn inside(self) -> bool {
         self.0.abs() < EDGE && self.1.abs() < EDGE
     }
+    #[inline]
     pub fn cell(self) -> usize {
         let index = |a: f32| ((a + EDGE) as usize).min(SIDE - 1);
         index(self.0) + index(self.1) * SIDE
     }
+    #[inline]
     pub fn center(i: usize) -> Self {
         P((i % SIDE) as f32 - EDGE + 0.5, (i / SIDE) as f32 - EDGE + 0.5)
     }

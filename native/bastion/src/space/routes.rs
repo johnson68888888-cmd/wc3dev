@@ -1,27 +1,38 @@
 //! Share a command field between commanders with identical passage rights.
-//! A simple route expands only as far as needed. Fort breaches still use the full two-pass solver.
+//! A route expands only as far as needed. Only somebody whom no open way reaches makes it break into forts.
 use super::*;
 use std::collections::VecDeque;
 const ROUTES: usize = 16;
+#[derive(Clone, Copy, PartialEq)]
+enum Way {
+    /// Over open cells only.
+    Open,
+    /// Through the gates of friends, then through hostile forts.
+    Siege,
+    /// Nothing is left to find.
+    Whole,
+}
 pub struct Route {
     goal: usize,
     seat: SeatId,
+    way: Way,
     pub(super) distance: Vec<u16>,
     queue: VecDeque<usize>,
 }
 impl Route {
     fn empty(seat: SeatId) -> Self {
-        Self { goal: 0, seat, distance: vec![u16::MAX; N], queue: VecDeque::new() }
+        Self { goal: 0, seat, way: Way::Open, distance: vec![u16::MAX; N], queue: VecDeque::new() }
     }
     fn expand(&mut self, cells: &[u32], here: usize) {
         // On discovery of depth d, all cells at depth < d are already known.
         // The walker only descends. Leave the queue intact for the next, more distant unit.
-        while self.distance[here] == u16::MAX {
+        let (cells, distance) = (&cells[..N], &mut self.distance[..N]);
+        while distance[here] == u16::MAX {
             let Some(i) = self.queue.pop_front() else { break };
             for &off in &OFF[..4] {
                 let j = i.wrapping_add_signed(off);
-                if j < N && cells[j] == 0 && self.distance[j] == u16::MAX {
-                    self.distance[j] = self.distance[i] + 1;
+                if j < N && cells[j] == 0 && distance[j] == u16::MAX {
+                    distance[j] = distance[i] + 1;
                     self.queue.push_back(j)
                 }
             }
@@ -36,9 +47,7 @@ impl Field {
     }
     pub(super) fn route_index(&mut self, goal: usize, seat: SeatId, here: usize) -> usize {
         let existing = self.routes.iter().position(|r| r.goal == goal && self.same_passage(r.seat, seat));
-        let index = if let Some(i) = existing {
-            i
-        } else {
+        let index = existing.unwrap_or_else(|| {
             let mut r = if self.routes.len() == ROUTES {
                 self.routes.remove(0)
             } else {
@@ -47,21 +56,38 @@ impl Field {
             r.goal = goal;
             r.seat = seat;
             r.queue.clear();
-            if self.gates.is_empty()
-                && self.teams.foes(seat) & self.teams.bases == 0
-                && !self.owners.get(&self.cells[goal]).is_some_and(|&o| self.teams.hostile(seat, o))
-            {
-                r.distance.fill(u16::MAX);
-                r.distance[goal] = 0;
-                r.queue.push_back(goal);
-            } else {
-                self.route(goal, seat, &mut r.distance)
+            r.queue.extend(self.ends(goal, seat));
+            r.distance.fill(u16::MAX);
+            for &i in &r.queue {
+                r.distance[i] = 0
             }
+            let hostile = self.owners.get(&self.cells[goal]).is_some_and(|&o| self.teams.hostile(seat, o));
+            let forts = self.teams.foes(seat) & self.teams.bases != 0;
+            r.way = if self.gates.is_empty() && !forts && !hostile { Way::Open } else { Way::Siege };
             self.routes.push(r);
             self.routes.len() - 1
-        };
-        self.routes[index].expand(&self.cells, here);
+        });
+        if self.routes[index].distance[here] == u16::MAX && self.routes[index].way != Way::Whole {
+            self.reach(index, here)
+        }
         index
+    }
+    fn reach(&mut self, index: usize, here: usize) {
+        if self.routes[index].way == Way::Open {
+            self.routes[index].expand(&self.cells, here);
+            return;
+        }
+        let seat = self.routes[index].seat;
+        self.open_gates(seat);
+        self.routes[index].expand(&self.passable, here);
+        if self.routes[index].distance[here] == u16::MAX {
+            if self.teams.foes(seat) & self.teams.bases != 0 {
+                let mut distance = std::mem::take(&mut self.routes[index].distance);
+                self.breach(seat, &mut distance);
+                self.routes[index].distance = distance
+            }
+            self.routes[index].way = Way::Whole
+        }
     }
 }
 
@@ -100,4 +126,49 @@ fn incremental_search_matches_every_descent_of_a_complete_flood() {
         }
     }
     assert_eq!(f.routes.len(), 1);
+}
+/// Everybody walks as he would with the whole field in hand, whoever asks first, with gates and with walls to break.
+#[test]
+fn a_growing_siege_route_matches_the_complete_one() {
+    let (r, mut g) = crate::tests::setup();
+    let lobby = crate::seats::lobby_tests::lobby(&r, 0, 2, true, false);
+    lobby.open(&mut g, &r).unwrap();
+    let bases: Vec<SeatId> = crate::seats::members(g.s.teams.bases).collect();
+    let foe = *bases.iter().find(|&&b| g.s.teams.hostile(bases[0], b)).unwrap();
+    let home = g.s.base(foe).unwrap().p;
+    let ring = (-9..=9).flat_map(|k| [(k, -9), (k, 9), (-9, k), (9, k)]).filter(|&(x, z)| (x, z) != (9, 4));
+    let mut walls: Vec<(i32, i32)> = ring.collect();
+    walls.sort_unstable();
+    walls.dedup();
+    for (n, open) in [false, true].into_iter().enumerate() {
+        g.s.sites.retain(|b| b.k != Building::WOOD && b.k != crate::research::GATE);
+        let gap = (!open).then_some((9, 4));
+        for &(x, z) in walls.iter().chain(gap.iter()) {
+            let k = if (x, z) == (-9, 0) { crate::research::GATE } else { Building::WOOD };
+            let id = g.s.next();
+            g.s.sites.push(Site { seat: foe, id, k, p: home.offset(x as f32, z as f32), hp: 9., ..Site::default() })
+        }
+        g.field.rebuild(&g.s, &r);
+        let mut walked = 0;
+        for (seat, goal) in [(bases[0], home), (foe, g.s.base(bases[0]).unwrap().p), (bases[0], home.offset(5., 5.))] {
+            let mut whole = vec![0; N];
+            g.field.route(goal.cell(), seat, &mut whole);
+            for i in 0..N {
+                let here = P::center(i * 7919 % N);
+                if !here.in_grid(g.board.as_ref().unwrap().n - 4) || here.dist2(goal) < 1.6 {
+                    continue;
+                }
+                let grown = g.field.walk(seat, here, Some(goal));
+                let index = g.field.route_index(goal.cell(), seat, here.cell());
+                let part = std::mem::replace(&mut g.field.routes[index].distance, whole.clone());
+                assert_eq!(grown, g.field.walk(seat, here, Some(goal)), "{n} {seat:?} {here:?}");
+                g.field.routes[index].distance = part;
+                walked += 1;
+                if i > 40_000 {
+                    break;
+                }
+            }
+        }
+        assert!(walked > 1000)
+    }
 }

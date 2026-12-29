@@ -6,12 +6,15 @@ pub const CAPACITY: usize = COMMANDERS + 3;
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize, Hash)]
 pub struct SeatId(pub u8);
 impl SeatId {
+    #[inline]
     pub fn index(self) -> usize {
         self.0 as usize
     }
+    #[inline]
     pub fn bit(self) -> u16 {
         1u16.checked_shl(self.0.into()).unwrap_or(0)
     }
+    #[inline]
     pub fn in_set(self, mask: u16) -> bool {
         self.bit() & mask != 0
     }
@@ -199,18 +202,28 @@ impl Teams {
         }
         t
     }
+    #[inline]
     pub fn hostile(&self, a: SeatId, b: SeatId) -> bool {
         b.in_set(self.foes(a))
     }
+    #[inline]
     pub fn foes(&self, a: SeatId) -> u16 {
         self.enemies[a.index()]
     }
+    #[inline]
     pub fn friendly(&self, a: SeatId, b: SeatId) -> bool {
         b.in_set(self.allies[a.index()])
     }
+    /// Every seat that shares its sight with `a`.
+    #[inline]
+    pub fn sharers(&self, a: SeatId) -> u16 {
+        self.vision[a.index()]
+    }
+    #[inline]
     pub fn shares_sight(&self, a: SeatId, b: SeatId) -> bool {
         b.in_set(self.vision[a.index()])
     }
+    #[inline]
     pub fn guided(&self, id: SeatId) -> bool {
         id.in_set(self.guided)
     }

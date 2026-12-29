@@ -3,11 +3,13 @@ use crate::math;
 use crate::{game::Sim, model::*};
 pub mod defs;
 pub mod forge;
+mod glances;
 mod picture;
 pub mod spawn;
 mod start;
 pub mod vision;
 use defs::*;
+pub use glances::Glances;
 /// The key of a battlefield laid out from the player's own seed and options.
 pub const CUSTOM: &str = "core:custom";
 pub const ARENA: usize = 192;
