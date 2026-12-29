@@ -1,7 +1,7 @@
 // Bake each deciduous species in one draw per grove with a single shared cutout atlas across distance levels.
 import { existsSync, mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 import { destination, emit, geom, parse } from '../../../experiments/godot-siege/baker.mjs';
-import { build } from './trees-crown.mjs';
+import { build, sided } from './trees-crown.mjs';
 import { save } from './trees-pixels.mjs';
 
 export const kinds = [{ name: 'oak', height: 5.7, diameter: 6, foliage: [-1, 1, 0, 6] }];
@@ -22,7 +22,7 @@ export async function trees() {
     const { levels, atlas } = await tree(kind);
     for (const [i, part] of levels.entries()) {
       if (part.geometry.index.count > limits[i] * 3) throw Error(`${kind.name} LOD ${i} over budget`);
-      emit(kind.name + i, part, null, 0);
+      emit(kind.name + i, sided(part, i), null, 0);
     }
     save(`${dst + kind.name}.png`, atlas, 1024);
   }

@@ -73,6 +73,28 @@ function round({ attributes: { position, normal } }, first) {
   }
 }
 
+/** Number each leaf card in whole steps of its u: the side of the crown it is on, 16 ways round and 8 high, and
+ *  then its place in the clump. pine.gdshader leaves out the cards that the rest of the crown hides. */
+export function sided(part, lod) {
+  const geometry = part.geometry.clone();
+  const { normal, uv } = geometry.attributes;
+  const way = new T.Vector3();
+  const n = new T.Vector3();
+  let card = 0;
+  for (let i = 0; i < uv.count; i++) {
+    if (uv.getY(i) < 0.5) continue;
+    way.set(0, 0, 0);
+    for (let j = 0; j < 8; j++) way.add(n.fromBufferAttribute(normal, i + j));
+    way.normalize();
+    const round = Math.floor((Math.atan2(way.z, way.x) / (2 * Math.PI) + 1) * 16) % 16;
+    const high = Math.min(7, Math.floor((way.y + 1) * 4));
+    const code = ((card++ % layers[lod]) * 8 + high) * 16 + round;
+    for (let j = 0; j < 8; j++) uv.setX(i + j, uv.getX(i + j) + code);
+    i += 7;
+  }
+  return new T.Mesh(geometry);
+}
+
 export function build(part, folder, kind, guide) {
   const atlas = Buffer.alloc(4 * 1024 ** 2);
   const { trunks, colour } = wood(part, folder, guide, atlas, kind);

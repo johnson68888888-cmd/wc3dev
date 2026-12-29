@@ -5,6 +5,9 @@ shader_type spatial;
 render_mode cull_disabled;
 const float VIVID=1.05;
 const float LIFT=.72;
+const float BEHIND=.1;
+// A shadow needs the outline of a clump, not all of its leaf cards.
+const float CASTING=3.;
 #else
 render_mode cull_back;
 const float VIVID=.7;
@@ -20,6 +23,18 @@ varying float vis;
 varying vec3 dye;
 varying float height;
 varying float face;
+#ifdef BROADLEAF
+// Whether the rest of the crown hides this leaf card from the eye or, for the shadow, from the light. The whole part of
+// u numbers its side of the crown and its place in the clump, see trees-crown.mjs.
+bool hidden(float card,mat3 stance,vec3 back,vec3 to_eye,bool shadow){
+ if(shadow&&card>=CASTING*128.)return true;
+ float side=mod(card,128.);
+ float a=(mod(side,16.)+.5)*TAU/16.;
+ float y=(floor(side/16.)+.5)/4.-1.;
+ vec3 way=normalize(stance*vec3(cos(a)*sqrt(1.-y*y),y,sin(a)*sqrt(1.-y*y)));
+ return dot(way,shadow?back:normalize(to_eye))<BEHIND;
+}
+#endif
 void vertex(){
  base=MODEL_MATRIX[3].xz;
  vis=shade(base);
@@ -32,6 +47,14 @@ void vertex(){
  float w=sin(seconds*1.1+base.x*.21+base.y*.17)+.4*sin(seconds*2.3+base.x);
  VERTEX.xz+=vec2(.05,.022)*w*smoothstep(.15,1.,height);
  VERTEX*=step(.02,vis);
+#ifdef BROADLEAF
+ if(UV.y>.5){
+  float card=floor(UV.x);
+  UV.x-=card;
+  if(hidden(card,mat3(MODEL_MATRIX),INV_VIEW_MATRIX[2].xyz,CAMERA_POSITION_WORLD-MODEL_MATRIX[3].xyz,
+   PROJECTION_MATRIX[3][3]>.5))VERTEX=vec3(0.);
+ }
+#endif
 }
 void fragment(){
  vec4 leaf=texture(pine,UV);
