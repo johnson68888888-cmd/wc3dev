@@ -111,6 +111,22 @@ fn a_witch_calls_three_of_her_dead_and_no_more_than_a_wave_allows() {
     assert!(body(&g, me).condition.casting > g.s.step && body(&g, foe).hp == was)
 }
 #[test]
+fn a_witch_walks_to_the_city_with_the_horde_and_strikes_nobody() {
+    let (r, mut g) = setup();
+    g.s.units.clear();
+    let start = P(0., 60.);
+    g.s.spawn(&r, g.s.raider(), named(&r, "witch"), start, false);
+    let id = g.s.units[0].id;
+    let (hp, from) = (g.s.sites.iter().map(|b| b.hp).sum::<f32>(), start.dist2(P(0., 0.)));
+    for _ in 0..HZ * 20 {
+        g.step(&r);
+        assert!(g.s.units.iter().find(|u| u.id == id).is_none_or(|u| u.windup == 0))
+    }
+    let now = g.s.units.iter().find(|u| u.id == id).unwrap().pos.dist2(P(0., 0.));
+    assert!(now < from * 0.7, "{now} of {from}");
+    assert_eq!(g.s.sites.iter().map(|b| b.hp).sum::<f32>(), hp)
+}
+#[test]
 fn the_laboratory_shows_a_call_every_round() {
     let (r, mut g) = setup();
     let text = format!(r#"{{"unit":{},"play":"cast","slot":0}}"#, named(&r, "witch").index());

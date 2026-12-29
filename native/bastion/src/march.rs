@@ -205,7 +205,9 @@ impl Sim {
             }
             return None;
         }
-        if t < u.cool {
+        // The witch walks with the horde and stops only to call, or beside whoever she would have to strike.
+        let witch = u.k == r.legion.crowd.witch.unit;
+        if t < u.cool || witch && t < u.condition.casting {
             return None;
         }
         let seek = t >= u.due;
@@ -251,6 +253,9 @@ impl Sim {
                 target = self.s.sites.iter().find(|b| b.id == site).map(|b| b.p);
             }
             u.yaw = u.pos.aim(target.unwrap_or(P::default()));
+            if witch {
+                return None;
+            }
             u.swing = t;
             if u.workshop_troop() && self.legion_start(r, u, target.unwrap_or(u.pos)) {
                 return None;

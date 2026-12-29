@@ -173,7 +173,7 @@ impl Sim {
         self.scar(Trace::Splinters, p, u.yaw, 1.5);
         if site.is_some_and(|j| c.wood.contains(&self.s.sites[j].k)) { c.times } else { 1. }
     }
-    /// She strikes nobody herself, and stands while she calls.
+    /// She strikes nobody herself (march.rs), and stands while she calls.
     fn call(&mut self, r: &Rules, i: usize) {
         let c = &r.legion.crowd.witch;
         let now = self.s.step;
@@ -182,12 +182,14 @@ impl Sim {
         if u.windup > 0 {
             (u.windup, u.swing) = (0, 0)
         }
-        u.cool = now + 3;
         if u.asleep || u.stun > now || u.rise > now {
             return;
         }
         let next = *self.s.band.rabble.calls.entry(id).or_insert(now + ticks(c.every));
         let shown = self.lab.as_ref().is_some_and(|l| l.slot().is_some());
+        if shown {
+            self.s.units[i].cool = now + 3
+        }
         if shown && (next > now + ROUND || next == now + HZ) {
             self.lay_out(r, id, seat);
             self.s.band.rabble.calls.insert(id, now + HZ - 1);
