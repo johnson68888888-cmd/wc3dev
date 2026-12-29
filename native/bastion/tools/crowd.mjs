@@ -10,7 +10,7 @@ export const CROWD = {
   breaker: { like: 'fatty', icon: ['portraits-units', 5, 5, 22] },
   witch: { like: 'walker-a', icon: ['siege2', 4, 1, 1] },
 };
-/** Half the width of the body as it walks. The web game gives the ram a soldier's 0.34, so that rams stood in each other. */
+/** Half the width of the body as it walks. With the 0.34 of the web game the rams stood in each other. */
 const GIRTH = { ram: 0.635 };
 async function tall(key) {
   const box = new T.Box3().setFromObject((await getModel(`models/${key}`)).scene);

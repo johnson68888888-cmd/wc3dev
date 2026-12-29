@@ -357,8 +357,8 @@ Only six neighbours push a body. A soldier or hero counts them from alternate en
 fights of the test map counted 14 such bodies, now 6. The horde keeps one order. When it alternated too, the commander
 won 84 of 96 normal matches instead of 91 and 14 of 48 hard ones instead of 17; now it wins 90 and 17. A mortar without
 orders whose only foes stand inside its shortest range makes room (`march.rs`). All traces and recordings with a crowd
-changed. The fixed defense was still won at step 24257. Ten alternating rounds of examples/speed.rs took about 1% longer.
-Judge such a change by `tools/league.mjs` over 48 seeds or more: one recorded match says nothing about balance.
+changed. The fixed defense was still won at step 24257. Ten alternating rounds of examples/speed.rs took about 1%
+longer. Judge such a change by `tools/league.mjs` over 48 seeds or more: one recorded match says nothing about balance.
 
 The ram giant has the radius of its body as it walks, 0.635 instead of the web game's 0.34 (`tools/crowd.mjs`). Twelve
 of them on the way to a wall no longer stand in each other: 1% of the pairs instead of 27%. Over 48 seeds the commander
