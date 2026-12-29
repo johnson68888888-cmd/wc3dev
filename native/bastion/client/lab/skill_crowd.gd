@@ -6,8 +6,10 @@ const Motion=preload("res://skills/motion.gd")
 const Score=preload("res://skills/sequence.gd")
 const PEAK={"pillar":.54,"tide":2.21,"rain":1.05,"storm":1.14,"current":1.04,"dash":1.52,"ink":1.52,
  "quake":1.075,"gravity":1.74,"aegis":1.34,"bloom":1.88,"sunshot":1.16,"chains":.91,
- "tempest":1.74,"glacier":2.29,"firestorm":1.93,"gate":2.33,"briar":1.91,"rift":1.241,"seraph":1.71,"bloodmoon":1.41}
-const LEVEL=[0,1,6,7,8,13,21]
+ "tempest":1.74,"glacier":2.29,"firestorm":1.93,"gate":2.33,"briar":1.91,"rift":1.241,"seraph":1.71,"bloodmoon":1.41,
+ "mirage":1.159,"glaive":1.172,"riposte":.875,"brand":1.497,"miasma":1.843,"salvo":2.154,"banner":1.865,
+ "rewind":2.881,"phoenix":2.721}
+const LEVEL=[0,1,6,7,8,9,13,21,30]
 const Fields=preload("res://lab/aura_crowd.gd")
 var auras:Fields
 var levels:=LEVEL
@@ -103,6 +105,7 @@ func submit(count:int,t:float)->void:
  for i in count:
   var id:=3 if count==1 else (7+i if count==6 else i)
   if count==8:id=13+i
+  if count==9:id=21+i
   var key:String=keys[id]
   var slot:=id%7
   var row:Dictionary=Book.ROWS[key]
@@ -114,7 +117,9 @@ func submit(count:int,t:float)->void:
   var points:=PackedVector3Array()
   if key in ["aegis","bloom"]:
    for j in 3:points.append(dest+Motion.ward_direction(j)*row.radius)
-  elif key in Score.KEYS and key!="gate":
+  elif key=="glaive":
+   for j in 3:points.append(bank.on_ground(p.lerp(dest,.5+j*.25))+Vector3.UP*1.1)
+  elif (key in Score.KEYS and key!="gate") or key in ["brand","mirage","banner","miasma"]:
    for j in 3:points.append(Score.root(bank,dest,row.radius,j)+Vector3.UP*1.1)
   bank.cast(key,p,dest,row.radius,PEAK[key]+t,937+id*37,Color.WHITE,-1.,Vector3.INF,Vector3.INF,points)
  bank.finish()

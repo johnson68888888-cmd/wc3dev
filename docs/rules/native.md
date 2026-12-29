@@ -48,6 +48,7 @@ Use it before and after every change to a model, move, skill or reach. Judge mot
 For a new character, check the [skill library](../../native/bastion/client/skills/README.md) first. Call
 `world.visual.rites.cast` between the renderer's existing frame boundaries. `skill/<key>` hero events can pass
 the same optional sockets. Use `skills/sequence.gd` for the contact times and paths of multi-target casts.
+See [actor inputs](../../native/bastion/client/skills/ACTS.md) for mirrored bodies, paths and successive releases.
 Keep damage, healing, displacement and target selection in the simulation. Run `qa <dir> lab skills` to check
 the sockets, contacts, rewind, hero registration and cleanup.
 For a [persistent aura](../../native/bastion/client/skills/auras/README.md), keep a source per bearer and

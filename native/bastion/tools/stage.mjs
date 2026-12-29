@@ -11,6 +11,7 @@ const inputs = [
   `${root}tools/skill-motion.mjs`,
   `${root}tools/skill-forms.mjs`,
   `${root}tools/skill-gestures.mjs`,
+  `${root}tools/skill-actions.mjs`,
   'games/bastion3d/src/assets/models/ranger.glb',
   `${root}tools/skill-cloth.mjs`,
   `${root}tools/skill-settle.mjs`,
@@ -26,9 +27,10 @@ const older = (file, tool) => modified(`${out}data/${file}`) < modified(`${root}
 if (older('soundscape.json', 'soundscape.mjs')) await import('./soundscape.mjs');
 if (older('soil-fine-alb.mips', 'soil.mjs')) (await import('./soil.mjs')).lay();
 if (older('oak2.meshbin', 'trees-crown.mjs')) await (await import('./trees.mjs')).plant();
-const poses = ['moves.vat', 'moves.json', 'rise.vat', 'lower.vat'];
+const poses = ['moves.vat', 'moves.json', 'arts.vat', 'arts.json', 'rise.vat', 'lower.vat'];
 if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inputs.map(modified))))
   await import('./skill-motion.mjs');
+await import('./skill-assets.mjs');
 cpSync(`${root}data/core`, `${out}data/core`, { recursive: true });
 const sheet = `${root}client/skills/casts.json`;
 const auras = `${root}client/skills/auras.json`;
@@ -38,6 +40,7 @@ const sounds = [
   `${root}tools/skill-sound.mjs`,
   `${root}tools/skill-cues.mjs`,
   `${root}tools/skill-foley.mjs`,
+  `${root}tools/skill-sounds-extra.mjs`,
   sheet,
   `${root}data/core/rules.jsonl`,
   ...['combat.pcm', 'calamity.pcm', 'casts.pcm', 'bodies.pcm', 'soundscape.json'].map((key) => `${out}data/${key}`),

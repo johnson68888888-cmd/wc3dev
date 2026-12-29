@@ -3,6 +3,7 @@
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
+import { actions } from './skill-actions.mjs';
 import { coat } from './skill-cloth.mjs';
 import { forms } from './skill-forms.mjs';
 import { gestures } from './skill-gestures.mjs';
@@ -75,6 +76,14 @@ function arm(s, wrist, pitch, yaw, back = -1) {
   const hand = `hand_${s}`;
   reach(`upperarm_${s}`, `forearm_${s}`, hand, wrist, v(side[s] * 0.46, -0.77, back));
   setWorld(hand, turn(pitch, yaw).multiply(bind[hand]));
+}
+// Place the grip socket at the shaft, allowing for the distance between the wrist and the closed fingers.
+function grasp(s, at, pitch, yaw) {
+  const name = `hand_${s}`;
+  const palm = v(-side[s] * spec.pos[0], spec.pos[1], spec.pos[2]);
+  arm(s, at, pitch, yaw);
+  const off = bone(name).localToWorld(palm).sub(here(name));
+  arm(s, at.clone().sub(off), pitch, yaw);
 }
 function leg(s, offset, roll) {
   const foot = `foot_${s}`;
@@ -178,29 +187,35 @@ const moves = {
   ...forms(casts, { stance, arm, leg, garment }),
   ...gestures(casts, { stance, arm, leg, garment, pointBlade }),
 };
-const sockets = [];
-const palms = [];
 const snap = (p) => p.toArray().map((f) => +f.toFixed(5));
 const table = { settle: await settle(casts.current, spec, model, { bone, reach, rotation, setWorld }) };
 // Keep the last calibrated lower pose of the blade. Transport the whole prop by its grip, without a second atlas.
 const referenceHand = rotation(spec.bone).invert();
 const pivot = snap(bone(spec.bone).localToWorld(v(...spec.pos)));
-const cuts = [];
-const count = Object.values(moves).reduce((a, r) => a + r[3], 0);
-emit('skill-moves', model.parts[0], null, count, (bake) => {
-  for (const [key, [pose, start, end, n]] of Object.entries(moves)) {
-    table[key] = { start, end, frames: n, offset: sockets.length };
-    for (let i = 0; i < n; i++) {
-      pose(lerp(start, end, i / (n - 1)));
-      const grip = bone(spec.bone).localToWorld(v(...spec.pos));
-      if (key.startsWith('rift')) cuts.push(snap(rotation(spec.bone).multiply(referenceHand)));
-      bake(sockets.length);
-      sockets.push(snap(grip));
-      palms.push(snap(bone('hand_l').localToWorld(v(-spec.pos[0], spec.pos[1], spec.pos[2]))));
+function record(name, tracks, info) {
+  const count = Object.values(tracks).reduce((a, r) => a + r[3], 0);
+  const sockets = [];
+  const palms = [];
+  const cuts = [];
+  emit(name, model.parts[0], null, count, (bake) => {
+    for (const [key, [pose, start, end, n]] of Object.entries(tracks)) {
+      info[key] = { start, end, frames: n, offset: sockets.length };
+      for (let i = 0; i < n; i++) {
+        pose(lerp(start, end, i / (n - 1)));
+        const grip = bone(spec.bone).localToWorld(v(...spec.pos));
+        if (key.startsWith('rift') || key === 'mirage' || key === 'riposte')
+          cuts.push(snap(rotation(spec.bone).multiply(referenceHand)));
+        bake(sockets.length);
+        sockets.push(snap(grip));
+        palms.push(snap(bone('hand_l').localToWorld(v(-spec.pos[0], spec.pos[1], spec.pos[2]))));
+      }
     }
-  }
-});
-garment.finish(`${out}skill-moves.vat`, geom['skill-moves']);
+  });
+  if (count * geom[name].rows > 16384) throw Error(`Split the motion atlas for ${name}`);
+  garment.finish(`${out}${name}.vat`, geom[name]);
+  return { ...geom[name], sockets, palms, pivot, cuts, table: info };
+}
+const clips = record('skill-moves', moves, table);
 const archer = await getModel('models/ranger');
 const draw = [];
 sample(archer, ['Attack'], 20, () => {
@@ -208,4 +223,7 @@ sample(archer, ['Attack'], 20, () => {
   const handle = archer.scene.getObjectByName('hand_l').localToWorld(v(0.01, 0.08, 0.015));
   draw.push([snap(finger), snap(handle)]);
 });
-write(`${out}skill-moves.json`, JSON.stringify({ ...geom['skill-moves'], sockets, palms, draw, pivot, cuts, table }));
+write(`${out}skill-moves.json`, JSON.stringify({ ...clips, draw }));
+const arts = actions(casts, { stance, arm, leg, garment, pointBlade, sprint, grasp });
+const scene = record('skill-arts', arts, {});
+write(`${out}skill-arts.json`, JSON.stringify(scene));

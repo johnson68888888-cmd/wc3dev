@@ -1,0 +1,175 @@
+# Second motion atlas. Resolve the blade around the wrist and keep the release sockets through an arbitrary seek.
+extends RefCounted
+const Arts=preload("res://skills/arts.gd")
+const Rewind=preload("res://skills/rewind.gd")
+const Mirage=preload("res://skills/mirage.gd")
+const Mark=preload("res://skills/inlay.gd")
+const Salvo=preload("res://skills/salvo.gd")
+const UP=Vector3.UP
+const PRIME={"mirage":[-.334,.033,1.39],"glaive":[.122],"riposte":[.079],"brand":[.31,1.25],
+ "miasma":[-.21,.387],"salvo":[-.163,.33],"banner":[.923],"rewind":[.119],"phoenix":[.987,3.61]}
+var atlas:ImageTexture
+var palm:=PackedVector3Array()
+var hands:=PackedVector3Array()
+var cuts:Array[Quaternion]=[]
+var pivot:Vector3
+var clips:Dictionary
+var guard:MeshInstance3D
+var marks:=PackedVector3Array()
+var releases:=PackedVector3Array()
+var foes:=preload("res://lab/skill_hits.gd").new()
+
+func setup(view)->void:
+ var info:Dictionary=view.world.read_json("skill-arts")
+ var data:=FileAccess.get_file_as_bytes(view.world.folder+"skill-arts.vat")
+ var im:=Image.create_from_data(int(info.width),int(info.rows*info.poses),false,Image.FORMAT_RGBAH,data)
+ atlas=ImageTexture.create_from_image(im)
+ clips=info.table
+ for p in info.sockets:hands.append(Vector3(p[0],p[1],p[2]))
+ for p in info.palms:palm.append(Vector3(p[0],p[1],p[2]))
+ for r in info.cuts:cuts.append(Quaternion(r[0],r[1],r[2],r[3]).normalized())
+ pivot=Vector3(info.pivot[0],info.pivot[1],info.pivot[2])
+ guard=view.piece("blademaster",null)
+ guard.hide()
+ Mark.install(view.world,view.actor[0][0].material_override)
+ for node in view.targets:Mark.install(view.world,node.material_override)
+ var bank=view.bank
+ bank.bind_echo("memory",["blademaster"],Vector2(20.,39.),Vector2(.0,19.))
+ var ghost:ShaderMaterial=bank.batches["copy/memory/blademaster"].material_override
+ ghost.set_shader_parameter("poses",atlas)
+ ghost.set_shader_parameter("last",int(info.poses)-1)
+ bank.doubles.memory.record=true
+ bank.doubles.memory.run=Vector2(clips.rewind.offset,clips.rewind.offset+clips.rewind.frames-1.)
+
+func prime(b,p:Vector3,q:Vector3)->void:
+ for key in PRIME:
+  for t in PRIME[key]:b.cast(key,p,q,.61,Arts.Book.ROWS[key].hit+t,168)
+ guard.show()
+
+func reset(view)->void:
+ guard.hide()
+ Mark.clear(view.actor[0][0])
+ for node in view.targets:Mark.clear(node)
+
+func select_cast(view)->void:
+ var key:String=view.key
+ for actor in view.actor:
+  for mesh in actor:mesh.hide()
+ view.actor[0][0].show()
+ view.actor[0][1].visible=key in ["mirage","riposte"]
+ view.actor[0][0].material_override.set_shader_parameter("poses",atlas)
+ guard.visible=key=="riposte"
+ marks.clear()
+ releases.clear()
+ for j in 3:
+  var unit:MeshInstance3D=view.targets[j]
+  unit.hide()
+  var at:=station(view,j)
+  if at==Vector3.INF:continue
+  unit.visible=key!="banner"
+  marks.append(view.bank.on_ground(at)+UP*height(key))
+ match key:
+  "salvo","brand":
+   for j in 3:
+    var t:float=view.row.draw[j] if key=="salvo" else view.row.launch+Arts.beat(view.row,j)
+    releases.append(socket(view,t,j==1))
+  "glaive":
+   releases.append(socket(view,view.row.launch))
+   releases.append(socket(view,view.row.after[-1]))
+  "miasma":
+   releases.append(socket(view,view.row.launch))
+   releases.append(socket(view,view.row.launch,true))
+
+func height(key:String)->float:
+ if key=="banner":return 1.117
+ if key=="salvo":return .0
+ if key=="mirage":return 1.057
+ return 1.141
+
+func station(view,j:int)->Vector3:
+ var p:Vector3=view.origin
+ var q:Vector3=view.goal
+ var r:float=view.row.radius
+ match view.key:
+  "mirage":return q+[Vector3.ZERO,Vector3(.781,.0,1.168),Vector3(-1.13,.0,-1.052)][j]
+  "glaive":return p.lerp(q,[.456,.736,1.][j])+Vector3.BACK*[-.31,.34,.0][j]
+  "brand":return q if j==0 else Vector3.INF
+  "miasma":return q+Vector3([-.42,.16,.644][j],.0,[.402,-.615,.19][j])*r
+  "salvo":return Salvo.destination(view.bank,p,q,r,PackedVector3Array(),j)
+  "banner":return p+Vector3([1.931,3.58,5.033][j],.0,[-1.36,1.138,-.681][j])
+ return Vector3.INF
+
+func pose(key:String,t:float)->float:
+ var row:Dictionary=clips[key]
+ var a:=Rewind.elapsed(t) if key=="rewind" else t
+ return row.offset+clampf(inverse_lerp(row.start,row.end,a),.0,1.)*(row.frames-1.)
+
+func body(view,t:float)->Transform3D:
+ var p:Vector3=view.origin
+ var q:Vector3=view.goal
+ var at:=p
+ var turn:=Basis(UP,PI*.5)
+ match view.key:
+  "mirage":at=view.bank.on_ground(Mirage.lunge(p,q,t))
+  "rewind":
+   var time:=Rewind.elapsed(t)
+   at=Rewind.trace(view.bank,p,q,marks,time)
+   var recoil:=wound(t)
+   turn=Basis(UP,Rewind.heading(p,q,marks,time))*Basis(Vector3.RIGHT,-.487*recoil)
+   at+=Vector3.RIGHT*.12*recoil
+  "riposte":
+   var finish:float=view.row.after[-1]
+   at=view.bank.on_ground(p+Vector3(.379,.0,-.308)*smoothstep(finish-.203,finish-.04,t))
+  "phoenix":
+   var hurt:=smoothstep(-1.12,-.136,t)-smoothstep(2.79,3.931,t)
+   at+=UP*(.59*sin(PI*smoothstep(3.41,4.974,t))-.058*hurt)
+ return Transform3D(turn,at)
+
+func wound(t:float)->float:
+ var start:float=Arts.Book.ROWS.rewind.after[0]
+ return smoothstep(-.083,.107,t)-smoothstep(start-.107,start+.083,t)
+
+func socket(view,t:float,left:=false)->Vector3:
+ var frame:=pose(view.key,t)
+ return body(view,t)*view.roles.at(palm if left else hands,frame)
+
+func blade(view,key:String,f:float,actor:Transform3D)->Transform3D:
+ var clip:Dictionary=clips[key]
+ var offset:=int(clips.mirage.frames) if key=="riposte" else 0
+ var frame:=clampf(f-clip.offset,0.,clip.frames-1.)+offset
+ var i:=int(frame)
+ var rotation:=Basis(cuts[i].slerp(cuts[mini(cuts.size()-1,i+1)],fposmod(frame,1.)))
+ return actor*Transform3D(rotation,view.roles.at(hands,f)-rotation*pivot)
+
+func draw_at(view,t:float,seconds:float)->void:
+ var key:String=view.key
+ var f:=pose(key,t)
+ var actor:MeshInstance3D=view.actor[0][0]
+ actor.transform=body(view,t)
+ var tint:=Vector3.ONE*(1.43+.41*exp(-absf(t)*8.12))
+ view.roles.present(actor,f,tint)
+ var a:Vector3=actor.transform*view.roles.at(hands,f)
+ var z:Vector3=actor.transform*view.roles.at(palm,f)
+ if key in ["mirage","riposte"]:
+  var sword:MeshInstance3D=view.actor[0][1]
+  sword.transform=blade(view,key,f,actor.transform)
+  view.roles.present(sword,view.grips.size()-1.,tint)
+  sword.material_override.set_shader_parameter("glow_power",1.74)
+  a=sword.transform*pivot
+  z=sword.transform*view.points[-1]
+ match key:
+  "glaive","miasma":
+   if t>=view.row.launch:
+    a=releases[0]
+    z=releases[1]
+    if key=="glaive" and t>=view.row.after[-1]:z=socket(view,t)
+  "phoenix":
+   var fire:=smoothstep(-.671,.226,t)-smoothstep(3.216,4.323,t)
+   var lit:=smoothstep(-.79,-.19,t)-smoothstep(4.31,4.91,t)
+   Mark.paint(actor,3,t,fire,lit)
+  "rewind":Mark.paint(actor,4,t,wound(t),wound(t))
+ if key=="riposte":foes.duel(view,self,t)
+ var echo:="memory" if key=="rewind" else ""
+ view.bank.cast(key,view.origin,view.goal,view.row.radius,seconds,73,view.hue,-1.,a,z,marks,echo,releases)
+ if key not in ["riposte","rewind","phoenix"]:
+  for j in marks.size():foes.draw_at(view,self,j,t)

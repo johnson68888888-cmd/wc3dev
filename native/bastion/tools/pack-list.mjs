@@ -24,6 +24,7 @@ export function catalog(root) {
   const poses = skill.table.settle.frames;
   const extras = {
     'skill-moves': skill,
+    'skill-arts': json('skill-arts'),
     'skill-rise': { ...models.blademaster, poses },
     'skill-lower': { ...models['blade-sword'], poses },
   };
@@ -58,7 +59,7 @@ function retired(data, files) {
   for (const file of files) {
     const key = stale.exec(file)?.[1];
     if (key && !data.models[key]) skip.add(file);
-    if (/^skill-(rise|lower|moves)\.meshbin$/.test(file)) skip.add(file);
+    if (/^skill-(rise|lower|moves|arts)\.meshbin$/.test(file)) skip.add(file);
     if (/(?:\.png|Normal-2\.webp|MetallicRoughness-1\.webp)$/.test(file) && files.has(file.replace(/\.\w+$/, '.bc7')))
       skip.add(file);
   }

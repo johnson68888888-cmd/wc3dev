@@ -87,6 +87,7 @@ func prime()->void:
   bank.begin()
   roles.prime(bank)
   bank.finish()
+  if bank.overflow:push_error("Skill preheat exceeded the draw pool")
   for parts in actor:
    for mesh:MeshInstance3D in parts:mesh.show()
   for target:MeshInstance3D in targets:target.show()
@@ -142,9 +143,10 @@ func look()->void:
   "current":centre=Vector2(.1,.35)
   "gravity","quake","aegis","bloom":centre=Vector2(goal.x*.69,-1.87)
   _:
-   if key in Score.KEYS:
-    var middle:=key in ["firestorm","seraph","bloodmoon"]
+   if key in Score.KEYS or key in roles.acts.Arts.EXTRA:
+    var middle:=key in ["firestorm","seraph","bloodmoon","rewind","banner","glaive","riposte"]
     centre=Vector2(.18 if middle else goal.x*.59,-2.4 if key in ["gate","tempest","bloodmoon"] else -1.2)
+    if key=="phoenix":centre=Vector2(origin.x,-3.61)
  world.stand(centre,row.zoom,.23,-.27)
  world.zoom=row.zoom
  world.camera_update()
@@ -215,7 +217,7 @@ func draw_at(seconds:float)->void:
  if studio:lens.track(key,origin,goal,t,stage,player.still)
  last_view=world.cam.transform
  bank.begin()
- if key in Score.KEYS or key in roles.Motion.SET or key in Book.AURAS:
+ if key in Score.KEYS or key in roles.Motion.SET or key in Book.AURAS or key in roles.acts.Arts.EXTRA:
   if key in Score.KEYS:roles.ensemble.draw_at(self,t,seconds)
   else:roles.draw_at(self,t,seconds)
   bank.finish()

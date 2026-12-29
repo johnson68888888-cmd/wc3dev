@@ -66,16 +66,17 @@ func catalogue()->void:
  rtx("H 隐藏",box.end.x-14.,31,12,FAINT)
  var y:=50.
  var half:=(LEFT-32.)*.5
+ var height:=23. if book[leaf].id=="skills" else 30.
  for i in book.size():
   var p:Dictionary=book[i]
   var all:=[]
   for g in p.groups:all.append_array(g.items)
   var t:=tally(all)
-  var b:=Rect2(18.+(i%2)*(half+4.),y,half,30.)
+  var b:=Rect2(18.+(i%2)*(half+4.),y,half,height)
   note("page%d"%i,b,[p.name,"模型和招式：%d / %d 已完成"%t])
   plate(b,b.has_point(pointer),i==leaf)
   tx(p.name,b.get_center().x,b.get_center().y,14,LIGHT if i==leaf else INK,body,true)
-  if i%2==1 or i==book.size()-1:y+=34.
+  if i%2==1 or i==book.size()-1:y+=height+4.
  y+=4.
  line(20.,y,LEFT-26.)
  y+=8.
@@ -86,13 +87,13 @@ func catalogue()->void:
 func list_items(area:Rect2)->void:
  var items:Array=book[leaf].groups[shelf].items
  var high:=38.
- if book[leaf].id=="skills":high=clampf(floorf(area.size.y/maxi(1,items.size())),27.,high)
+ if book[leaf].id=="skills":high=clampf(floorf(area.size.y/maxi(1,items.size())),20.,high)
  var seenable:=floori(area.size.y/high)
  most=maxf(0.,items.size()-seenable)
  scroll=clampf(scroll,0.,most)
  for i in range(int(scroll),mini(items.size(),int(scroll)+seenable)):
   var d:Dictionary=items[i]
-  var b:=Rect2(area.position.x+4.,area.position.y+(i-int(scroll))*high,area.size.x-14.,high-4.)
+  var b:=Rect2(area.position.x+4.,area.position.y+(i-int(scroll))*high,area.size.x-14.,high-(2. if high<28. else 4.))
   note("item%d"%i,b)
   plate(b,b.has_point(pointer),i==item)
   var x:=b.position.x+10.

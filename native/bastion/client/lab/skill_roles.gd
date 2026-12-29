@@ -6,6 +6,7 @@ const Glow=preload("res://skills/filament.gd")
 const Impact=preload("res://skills/impact.gd")
 const UP=Vector3.UP
 const SIDES=[Vector2(-.41,.48),Vector2(.72,.14),Vector2(.16,-.72)]
+var acts:=preload("res://lab/skill_cast.gd").new()
 var ensemble:=preload("res://lab/skill_ensemble.gd").new()
 var auras:=preload("res://lab/aura_preview.gd").new()
 var archer:Array[MeshInstance3D]=[]
@@ -19,6 +20,7 @@ var blows:=PackedVector3Array()
 
 func setup(view,info:Dictionary)->void:
  ensemble.setup(info)
+ acts.setup(view)
  for id in ["ranger","ranger-bow"]:
   var piece:MeshInstance3D=view.piece(id,null)
   view.world.dress(piece.material_override,id)
@@ -40,10 +42,14 @@ func make_echo(node:MeshInstance3D,fibre:Texture2D)->void:
  node.material_override=mat
 
 func select_cast(view)->void:
+ acts.reset(view)
  var line:bool=view.key=="sunshot"
  for target in view.targets:target.scale=Vector3.ONE
  for mesh in archer:mesh.visible=line
- for mesh in allies:mesh.visible=view.key in ["aegis","bloom","seraph"]
+ for mesh in allies:mesh.visible=view.key in ["aegis","bloom","seraph","banner"]
+ if view.key in acts.Arts.EXTRA:
+  acts.select_cast(view)
+  return
  if view.key in Book.AURAS:
   auras.select_cast(view)
   return
@@ -84,11 +90,15 @@ func prime(b)->void:
  var strikes:=PackedVector3Array([p+UP,p+UP*1.2,p+UP*1.1])
  b.cast("aegis",p,q,.42,1.53,74,Color.WHITE,-1.,Vector3.INF,Vector3.INF,strikes)
  ensemble.prime(b,p,q)
+ acts.prime(b,p,q)
  auras.prime(b)
  for mesh in archer:mesh.show()
  for mesh in allies:mesh.show()
 
 func draw_at(view,t:float,seconds:float)->void:
+ if view.key in acts.Arts.EXTRA:
+  acts.draw_at(view,t,seconds)
+  return
  var key:String=view.key
  if key in Book.AURAS:
   auras.draw_at(view,seconds)

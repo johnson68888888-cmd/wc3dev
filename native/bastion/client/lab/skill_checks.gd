@@ -3,7 +3,9 @@ extends "res://lab/qa.gd"
 const Book=preload("res://skills/book.gd")
 const PEAK={"pillar":3.16,"tide":2.81,"rain":3.13,"storm":2.81,"current":.93,"dash":1.57,"ink":1.57,
  "quake":1.52,"gravity":2.13,"aegis":2.12,"bloom":2.38,"sunshot":1.525,"chains":1.32,
- "tempest":2.68,"glacier":2.21,"firestorm":2.68,"gate":3.14,"briar":2.77,"rift":2.16,"seraph":1.74,"bloodmoon":1.932}
+ "tempest":2.68,"glacier":2.21,"firestorm":2.68,"gate":3.14,"briar":2.77,"rift":2.16,"seraph":1.74,"bloodmoon":1.932,
+ "mirage":1.62,"glaive":1.41,"riposte":.926,"brand":2.36,"miasma":1.796,"salvo":2.48,"banner":2.573,
+ "rewind":3.708,"phoenix":3.176}
 
 func verify(test:bool,detail:String)->void:
  if test:return
@@ -82,6 +84,7 @@ func check_clock(lab,view)->void:
 func check_bar(lab,view)->void:
  var box:Rect2=view.player.bar
  verify(box.size.x>0. and lab.hit(box.get_center())=="time","timeline missing")
+ if get_viewport().size.y>=1080:verify(lab.most==0.,"cropped skill list")
  var bounds:Rect2=lab.get_viewport_rect()
  for b in lab.buttons:verify(bounds.encloses(b[0]),"outside viewport "+b[1])
  click(box.get_center(),true)
@@ -239,6 +242,7 @@ func check_feet(view)->void:
 func check_book(view,key:String,row:Dictionary)->void:
  preload("res://lab/skill_contacts.gd").check(self,view,key)
  preload("res://lab/skill_precision.gd").check(self,view,key)
+ preload("res://lab/skill_alignment.gd").check(self,view,key)
  if key in ["dash","ink"]:check_feet(view)
  if key=="tide":check_spear(view)
  verify(row.cut[0]>=0. and row.cut[0]+row.cut[1]<=ceili(row.life*60.),key+" cut timing")

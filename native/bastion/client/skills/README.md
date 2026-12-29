@@ -22,19 +22,19 @@
 | rift | Three cuts and shattering glass | Hilt and blade tip. Enemy chests mark the final burst |
 | seraph | Feathered wings and healing | Palm and upper back. `Score.climb(t)` gives lift. Supply wounded chests |
 | bloodmoon | Lunar drain | Receiving palm and enemy chests. `draw` gives starts, `after` arrivals |
+| mirage / glaive / riposte | Copies, returning disc and parry | [Blade and hand positions](ACTS.md) |
+| brand / miasma / salvo | Soul darts, acid and explosives | [Releases and contacts](ACTS.md) |
+| banner / rewind / phoenix | Rally, time reversal and rebirth | [Receivers and recorded motion](ACTS.md) |
 
-Use `world.visual.rites` inside the renderer's existing frame. Preload selected layers with `equip(key)` or
-let the first use prepare them. The caller owns targeting, actor motion, visibility, audio and combat outcomes.
+Call `world.visual.rites` inside a render frame. `equip(key)` can preload the effect at spawn.
 ```gdscript
 world.visual.rites.cast("tempest", origin, target, radius, elapsed, id, Color.WHITE, -1., palm, Vector3.INF, chests)
 ```
-Only the first six arguments are required. Keep ground positions and ID fixed and pass elapsed simulation seconds.
-Optional `color`, `impact`, `grip`, `tip` and `points` also work as fields of a `skill/<key>` event in `rites.draw`.
-White preserves the palette. Pass up to three chests or destinations in a `PackedVector3Array`. The eight casts
-from tempest onwards default to a single chest above target where applicable. The gate always emits three spirits.
+Six arguments suffice. Use fixed world positions in metres, elapsed simulation seconds and a stable event ID.
+`color`, `impact`, `grip`, `tip`, `points`, `echo` and `launches` also work on `skill/<key>` events. White keeps
+the palette. `points` is a `PackedVector3Array` of up to three receivers or intermediate positions for rewind.
 A positive impact time retimes anticipation. Use `t = Book.age(row, elapsed, impact) - row.hit` with `motion.gd`
 and `sequence.gd` (Score). Read `Book.ROWS` from `casts.json`. Hit and life count from start, launch and after from hit.
-For a separate bank, add a `res://skills/library.gd` node and await `prepare(world)`. Submit all visible casts in
-one `begin()` / `finish()` pair per frame. An empty pair clears it. Run stage.mjs after changes.
+For a `skills/library.gd` node await `prepare(world)`. Use one `begin()` / `finish()` per frame, even if empty.
 Open 技能仓库 in the lab or run 尸潮孤城-技能仓库.exe. C switches stage, A cycles, H hides controls, M mutes,
 F reduces shake and flash. Drag to seek. Comma and period step at 60 Hz. Run `-- qa <dir> lab skills` to test.

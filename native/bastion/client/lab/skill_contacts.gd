@@ -2,8 +2,10 @@
 extends RefCounted
 const Book=preload("res://skills/book.gd")
 const Bow=preload("res://lab/skill_bow.gd")
+const Arts=preload("res://skills/arts.gd")
 const LAYERS=["faultlight","well","vault","sepals","sunhead","binding",
- "squall","dusting","funnel","lintel","mulch","mirror","remiges","redmoon"]
+ "squall","dusting","funnel","lintel","mulch","mirror","remiges","redmoon",
+ "copy//blademaster","wheel","foe_sword","soulthorn","vitriol","powder","staff","dial","pyre_cinders"]
 
 static func check(qa,view,key:String)->void:
  match key:
@@ -46,6 +48,7 @@ static func hero_call(qa,view)->void:
  var initial:Dictionary=bank.lists.duplicate()
  var count:int=initial.size()
  for id in LAYERS:qa.verify(not bank.lists.has(id),"unused hero layer "+id)
+ first_casts(qa,view,bank)
  bank.begin()
  var keys:=Book.ROWS.keys()
  for i in keys.size():
@@ -63,6 +66,21 @@ static func hero_call(qa,view)->void:
  for id in LAYERS:qa.verify(bank.lists[id].visible_instance_count==0,"stale hero layer "+id)
  qa.verify(count<ready and ready==bank.lists.size(),"repeated allocation")
  print("HERO library layers=",ready-count," dormant layers=",count)
+
+# Start from a fresh hero, in reverse order, before other families can provide a missing layer.
+static func first_casts(qa,view,bank)->void:
+ for i in range(-1,-Arts.EXTRA.size()-1,-1):
+  var key:String=Arts.EXTRA[i]
+  var row:Dictionary=Book.ROWS[key]
+  bank.equip(key)
+  var ready:int=bank.lists.size()
+  for age in [row.hit*.68,row.hit+.077,row.hit+row.after[-1]+.035,row.life+.01]:
+   bank.begin()
+   bank.cast(key,view.origin,view.goal,row.radius,age,788-i)
+   bank.finish()
+   if age==row.hit+.077:qa.verify(bank.live[LAYERS[i]]>0,"first character cast "+key)
+   if age>row.life:qa.verify(not bank.active and not bank.live[LAYERS[i]],"expired cast "+key)
+   qa.verify(not bank.overflow and bank.lists.size()==ready,"late layer "+key)
 
 static func fists(qa,view)->void:
  var hit:float=view.row.hit

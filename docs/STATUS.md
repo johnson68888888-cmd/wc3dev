@@ -12,9 +12,9 @@ The Windows x64 game in [native/bastion](../native/bastion/README.md) is the pro
 Godot draws the game and handles input. A Rust worker runs the battle at 20 Hz. Campaigns, local opponents,
 endless play, saves and replay are playable. The web game below is the frozen reference.
 
-The [skill library](../native/bastion/client/skills/README.md) contains twenty-one reusable visual casts.
-Heroes can prepare individual casts and pass hand, weapon and target positions. The lab previews the same
-layers with actors, sound and a movable camera.
+The [skill library](../native/bastion/client/skills/README.md) contains thirty reusable visual casts.
+Heroes can register a body and its equipment for reflections, supply a recorded route and pass hand, weapon
+and target positions. The lab previews the same layers with actors, sound and a movable camera.
 The [eight persistent auras](../native/bastion/client/skills/auras/README.md) follow a bearer and leave
 cooling marks in the world. The lab can hold a bearer still or follow a running route.
 

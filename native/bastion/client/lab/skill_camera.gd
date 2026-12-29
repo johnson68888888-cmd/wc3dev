@@ -3,6 +3,7 @@ extends RefCounted
 const Book=preload("res://skills/book.gd")
 const Motion=preload("res://skills/motion.gd")
 const Shots=preload("res://lab/skill_shots.gd")
+const Scenes=preload("res://lab/skill_scenes.gd")
 const Prefs=preload("res://ui/prefs.gd")
 const UP=Vector3.UP
 var orbit:=Vector2.ZERO
@@ -63,9 +64,10 @@ func track(key:String,p:Vector3,q:Vector3,t:float,stage,still:=false)->void:
   _:
    if still:place(UP*.78,5.84,25.,19.)
    elif key in Book.AURAS:preload("res://lab/aura_preview.gd").frame(self,t+Book.aura_data.preview.hit)
+   elif key in Scenes.Arts.EXTRA:Scenes.frame(self,key,p,q,t)
    else:Shots.frame(self,key,p,q,t)
  inset=Vector2.ZERO
- var offset:=key in Motion.SET or key in Shots.Score.KEYS or key in Book.AURAS
+ var offset:=key in Motion.SET or key in Shots.Score.KEYS or key in Book.AURAS or key in Scenes.Arts.EXTRA
  if offset and menu and not menu.bare and menu.tall>0.:
   var left:=clampf((menu.LEFT+16.)/maxf(1.,menu.wide),.0,.29)
   inset=Vector2(-left*.5*menu.wide/menu.tall,-.057)

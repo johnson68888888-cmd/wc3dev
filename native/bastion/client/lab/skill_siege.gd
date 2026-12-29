@@ -1,6 +1,6 @@
 # Rotate the visible load every eight simulation steps. Three runs cover every load at each step of battle.
 extends "res://lab/skill_crowd.gd"
-const LEVELS=[0,13,21]
+const LEVELS=[0,21,30]
 var turn:=0
 var frames:=0
 var last_count:=-1
