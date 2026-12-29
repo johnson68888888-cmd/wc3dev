@@ -2,6 +2,8 @@
 extends Node3D
 const Batches=preload("res://world/batches.gd")
 const KINDS=["meadow","sedge","fern","pebble","scree","granite","shrub","log","reeds"]
+# From this one on the plants come from the shared siege surfaces, see world/salvage.gd.
+const SHARED=6
 const SINK=[.035,.035,.035,.09,.09,.09,.09,.058,.11]
 const BRUSH=preload("res://world/understory.gdshader")
 var crops:=[]
@@ -36,7 +38,7 @@ func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->
   packed.append(PackedFloat32Array())
   var node:=MultiMeshInstance3D.new()
   var m:=Batches.instances()
-  if i>=6:
+  if i>=SHARED:
    var stock=owner_field.salvage
    m.mesh=stock.mesh(view,KINDS[i])
    node.material_override=stock.material(view,KINDS[i])

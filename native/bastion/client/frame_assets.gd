@@ -95,7 +95,10 @@ func finish_item(item:Pictures.Picture)->void:
  item.upload()
 
 func land(view,layer:Dictionary)->void:
- for kind in preload("res://world/understory.gd").KINDS:request(view,"wild-"+kind)
+ var plants:=preload("res://world/understory.gd")
+ for i in plants.KINDS.size():
+  if i<plants.SHARED:request(view,"wild-"+plants.KINDS[i])
+  else:maps(view,"siege-"+plants.KINDS[i])
  var names:={}
  for site in layer.sites:
   names[site.label]=true
