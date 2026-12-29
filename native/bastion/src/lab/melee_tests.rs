@@ -16,35 +16,43 @@ fn fights(r: &Rules) -> Vec<(String, Armies)> {
     let rows = book.as_array().unwrap().iter();
     rows.map(|f| (f["name"].as_str().unwrap().into(), [army(&f["ours"]), army(&f["theirs"])])).collect()
 }
+/// Fights it out and tells what the watcher saw: every oddity, and whether somebody won.
+fn watch(r: &Rules, g: &mut Sim, name: &str, armies: Armies) -> ([u32; 8], bool) {
+    let show = Exhibit { play: Play::Duel, skills: true, once: true, armies, ..Exhibit::default() };
+    g.exhibit(r, show).unwrap();
+    let mut steps = 0;
+    while steps < ticks(180.) && g.lab.as_ref().unwrap().score.over == 0 {
+        g.step(r);
+        steps += 1;
+    }
+    let lab = g.lab.as_ref().unwrap();
+    println!("{name}: {:.0} s, left {}\n   {}", steps as f32 * DT, g.melee_note(lab)["sides"], lab.watch.report(r));
+    (lab.watch.counts(), lab.score.over > 0)
+}
 #[test]
 fn nobody_behaves_oddly_in_a_melee() {
     let (r, mut g) = setup();
     for (name, armies) in fights(&r) {
-        let show = Exhibit { play: Play::Duel, skills: true, once: true, armies, ..Exhibit::default() };
-        g.exhibit(&r, show).unwrap();
-        let began = std::time::Instant::now();
-        let mut worst = 0.;
-        let mut steps = 0;
-        for _ in 0..ticks(180.) {
-            let at = std::time::Instant::now();
-            g.step(&r);
-            worst = f32::max(worst, at.elapsed().as_secs_f32() * 1000.);
-            steps += 1;
-            if g.lab.as_ref().unwrap().score.over > 0 {
-                break;
+        let ([idle, tread, spin, jump, lap, away, slide, miss], over) = watch(&r, &mut g, &name, armies);
+        assert_eq!([idle, jump, away, slide], [0; 4], "{name}");
+        assert!(spin < 3 && tread < 3 && miss < 4 && lap < 12, "{name}");
+        assert!(over, "{name} never ends");
+    }
+}
+/// Twice the men, as the button in the test map asks for: nobody sinks into his neighbour in the press.
+#[test]
+fn a_doubled_crowd_keeps_its_bodies_apart() {
+    let (r, mut g) = setup();
+    for (name, mut armies) in fights(&r) {
+        for army in &mut armies {
+            let men: usize = army.iter().map(|a| a.1).sum();
+            let many = 2f32.min((2000 - army.len()) as f32 / men as f32);
+            for a in army.iter_mut().filter(|a| a.1 > 1) {
+                a.1 = (a.1 as f32 * many).round() as usize
             }
         }
-        let lab = g.lab.as_ref().unwrap();
-        let mean = began.elapsed().as_secs_f32() * 1000. / steps as f32;
-        println!(
-            "{name}: {:.0} s, step {mean:.2} ms, worst {worst:.1}, left {}",
-            steps as f32 * DT,
-            g.melee_note(lab)["sides"]
-        );
-        println!("   {}", lab.watch.report(&r));
-        let [idle, tread, spin, jump, lap, away, slide, miss] = lab.watch.counts();
-        assert_eq!([idle, jump, away, slide], [0; 4], "{name}: {}", lab.watch.report(&r));
-        assert!(spin < 3 && tread < 3 && miss < 4 && lap < 12, "{name}: {}", lab.watch.report(&r));
-        assert!(lab.score.over > 0, "{name} never ends");
+        let ([idle, tread, _, jump, lap, away, slide, _], _) = watch(&r, &mut g, &name, armies);
+        assert_eq!([idle, jump, away, slide], [0; 4], "{name}");
+        assert!(tread < 3 && lap < 4, "{name}");
     }
 }

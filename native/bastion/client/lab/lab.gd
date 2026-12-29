@@ -54,6 +54,7 @@ func _draw()->void:
   tx("技能仓库",wide*.5,tall*.49,28,TITLE,title,true)
   tx("准备光影与粒子",wide*.5,tall*.49+39.,14,DIM,body,true)
   return
+ if curtain:draw_rect(get_viewport_rect(),Color("#0b0909"))
  if bare:return
  var effect:=seen().has("effect")
  if not effect and game.mode=="battle":measure()

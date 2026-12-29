@@ -332,6 +332,12 @@ node native/bastion/tools/speed.mjs origin/main
 
 ## Comparing simulation changes
 
+Only six neighbours push a body, counted from alternate ends in odd and even steps (`space/near.rs`). Before, whoever
+was hemmed in felt the same side in every step and sank into the other: the doubled fights of the test map counted 14
+such bodies, now 4. All traces and recordings with a crowd changed. The fixed defense is still won, at step 24364
+against 24257, the coalition wins at 23999 against 24483, and the skirmish ends at 28480 against 41256. Twelve
+alternating rounds of examples/speed.rs took 4 to 9% longer.
+
 Run the five named traces with `cargo test --release --locked --manifest-path native/bastion/Cargo.toml traces`.
 They sample four 20 Hz boundaries per match. The hashes omit keys of record fields, UI selection, logs and cue state.
 Version 8 splits wave, combat, map, wild, loot and forge draws and pins the pure-Rust libm implementation.
