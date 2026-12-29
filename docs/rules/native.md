@@ -75,8 +75,8 @@ of nine consecutive code lines after removing comments and spacing. Imports and 
 Run `node scripts/native/check.ts --update` after cuts or `--list` for locations. New, larger or stale entries fail.
 Linux `native.yml` also runs rustfmt, workspace Clippy on all targets with warnings denied, and all tests: the unit
 tests with the `quick` profile, whole battles and the bridge with `release`.
-It skips tests that passed with exactly the same files (`.github/actions/native`). A test may read `native/bastion` without
-the scenes, scripts and tools of the client. Extend the checkout list when one needs more.
+It skips tests that passed with exactly the same files (`.github/actions/native`). A test may read `native/bastion`
+without the scenes, scripts and tools of the client. Extend the checkout list when one needs more.
 
 Run `npm run check`, the Rust tests (`--profile quick`), Clippy and packaged QA. Profile systems before changing layout.
 At 5×, below 95 completed steps per 100 due falls back to 3×. Exclude pause and count effective game time.

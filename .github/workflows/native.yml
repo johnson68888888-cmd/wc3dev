@@ -47,7 +47,23 @@ jobs:
         working-directory: .
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --all --check
+      - run: echo "RUST=$ImageOS-$(rustc -Vv | sha256sum | cut -c1-12)" >> "$GITHUB_ENV"
+      # the libraries alone, so the lints read all of the game's own code every time
+      - uses: actions/cache/restore@v5
+        id: libraries
+        with:
+          path: native/bastion/target/debug
+          key: "native-source-${{ env.RUST }}-${{ hashFiles('native/bastion/Cargo.lock') }}"
       - run: cargo clippy --locked --workspace --all-targets --features bastion_core/league -- -D warnings
+      - &strip
+        if: steps.libraries.outputs.cache-hit != 'true' && steps.libraries.outputs.cache-primary-key != ''
+        run: find target -name '*bastion*' -prune -exec rm -rf {} +
+      - &keep
+        uses: actions/cache/save@v5
+        if: steps.libraries.outputs.cache-hit != 'true' && steps.libraries.outputs.cache-primary-key != ''
+        with:
+          path: "native/bastion/target/${{ github.job == 'source' && 'debug' || 'release' }}"
+          key: "${{ steps.libraries.outputs.cache-primary-key }}"
   rules:
     name: rules (${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -122,13 +138,8 @@ jobs:
           cargo test --release --locked --doc -p bastion_core --features league
           touch passed
         if: steps.ready.outputs.passed != 'true'
-      - &strip
-        if: steps.ready.outputs.passed != 'true' && steps.libraries.outputs.cache-hit != 'true'
-        run: find target/release -name '*bastion*' -prune -exec rm -rf {} +
-      - &keep
-        uses: actions/cache/save@v5
-        if: steps.ready.outputs.passed != 'true' && steps.libraries.outputs.cache-hit != 'true'
-        with: { path: native/bastion/target/release, key: "${{ steps.libraries.outputs.cache-primary-key }}" }
+      - *strip
+      - *keep
       - &mark
         uses: actions/cache/save@v5
         if: steps.ready.outputs.passed != 'true'
