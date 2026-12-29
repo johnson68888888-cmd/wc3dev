@@ -42,13 +42,18 @@ func monument()->void:
    stand.masts[0][0].show()
    return
 
+# Whether it is a building of the camp. Carts, staffs and plants know no work and no wear.
+func lair()->bool:
+ var id:String=seen().get("colony","")
+ return id.length()==3 and id[1].is_valid_int()
+
 # What a building of the camp can be told to do.
 func chores()->Array:
  var id:String=seen().get("colony","")
  if seen().get("still","")=="yak":return [["idle","站立"],["work","行走"]]
  if id=="D02":return [["idle","关门"],["work","开门"]]
  if id in ["D03","D04","D05"]:return [["idle","待命"],["work","攻击"]]
- return [["idle","待机"],["work","生产"]] if id.length()==3 and id[1].is_valid_int() and id[0]!="D" else []
+ return [["idle","待机"],["work","生产"]] if lair() and id[0]!="D" else []
 
 func toil()->void:
  if seen().has("colony"):stand.wear(.78 if worn else 0.)
