@@ -4,13 +4,7 @@ extends "res://qa/expedition.gd"
 func menus()->void:
  var ui=game.hud
  var P=game.Prefs
- # Resetting a page also resets the language, which only takes hold when the title page loads again.
- var lang:String=P.of("lang")
- P.now=P.DEFAULTS.merged({"lang":lang},true)
- P.keys={}
- P.rules={"preset":"core:standard","options":{}}
- game.level=1
- P.store()
+ fresh_prefs(P)
  P.apply_all()
  for n in 7:if FileAccess.file_exists(game.slot_path(n)):game.drop_slot(n)
  game.scan_slots()
@@ -52,6 +46,15 @@ func menus()->void:
  check(game.catalog.waves==9 and game.s.gold==300,"plain rules again")
  game.menu()
  await frames(4)
+
+func fresh_prefs(P)->void:
+ # Resetting a page also resets the language, which only takes hold when the title page loads again.
+ var lang:String=P.of("lang")
+ P.now=P.DEFAULTS.merged({"lang":lang},true)
+ P.keys={}
+ P.rules={"preset":"core:standard","options":{}}
+ game.level=1
+ P.store()
 
 func settings_pages(ui,P)->void:
  await button("open_settings")
