@@ -48,29 +48,25 @@ fn detect_replacement_loops_and_track_damage_between_repairsteps() {
 #[test]
 fn normal_defense_with_only_the_starting_guards_and_player_built_towers() {
     let (r, _) = setup();
-    let mut input: Vec<(u32, Value)> = serde_json::from_str(include_str!("../../client/qa/defense.json")).unwrap();
-    input.retain(|(_, v)| v["op"] != "train");
-    assert_eq!(input.len(), 71);
-    assert!(input.iter().all(|(_, v)| matches!(v["op"].as_str(), Some("hold" | "study" | "build"))));
     let mut unfinished = Vec::new();
     for rotation in 0..12 {
         let seed = 20261227 + rotation * 104729;
         let mut g = Sim { data: "out/data".into(), ..Default::default() };
-        let f = Fixture { group: "towers", seed, rotation: rotation as usize, key: 0 };
+        let f = Fixture { group: "orders71", seed, rotation: rotation as usize, key: 0 };
         let mode = f.layout(&r).unwrap().assemble(&r).unwrap();
         g.begin_trip(&r, mode, r.maps[0].trip(0, true, 0), 1., seed).unwrap();
         let id = g.s.acting;
         let opening = g.s.units.iter().filter(|u| u.seat == id).count();
         let mut watch = Watch::new(&g);
-        let mut seq = input.iter().peekable();
-        let mut rejected = 0;
+        let mut tape = f.opening(&mut g, &r).unwrap();
+        assert_eq!(tape.orders.len(), 71);
+        assert!(
+            tape.orders
+                .iter()
+                .all(|(_, cmd)| { matches!(cmd, Order::Hold { .. } | Order::Build { .. } | Order::Study { .. }) })
+        );
         while g.s.step < LIMIT && g.s.end == 0 {
-            while let Some((_, v)) = seq.next_if(|row| row.0 == g.s.step) {
-                if let Err(why) = g.command(&r, &v.to_string()) {
-                    eprintln!("battery seed={seed} step={} {v} {why}", g.s.step);
-                    rejected += 1;
-                }
-            }
+            tape.issue(&mut g, &r).unwrap();
             g.step(&r);
             watch.observe(&mut g, &r);
             g.s.events.rows.clear();
@@ -86,7 +82,7 @@ fn normal_defense_with_only_the_starting_guards_and_player_built_towers() {
         }
         let summary = json!({"seed":seed,"won":g.s.end==1,"step":g.s.step,"wave":g.s.phase().number,
             "initial":opening,"deaths":deaths,"damage":city.damage,"maxHpLoss":city.lost,
-            "accepted":g.history.orders.len(),"rejected":rejected});
+            "accepted":g.history.orders.len(),"rejected":tape.refused});
         println!("BATTERY {summary}");
     }
     assert!(unfinished.is_empty(), "tower timeouts {unfinished:?}");
@@ -208,4 +204,89 @@ fn commanders_get_the_same_start_and_pay_the_same_bills() {
         assert_eq!((g.s.seats[id].gold, g.s.seats[id].wood), balance);
         assert_eq!(g.history.orders.len(), usize::from(level == 0));
     }
+}
+
+#[test]
+fn graded_openings_keep_the_player_seat_and_the_wave_limit() {
+    let (r, _) = setup();
+    for (group, tier, grade) in
+        [("normal4", 1, 4), ("hard4", 2, 4), ("nightmare4", 3, 4), ("hell4", 4, 4), ("hell3", 4, 3)]
+    {
+        let f = Fixture { group, seed: 20261227, rotation: 0, key: 0 };
+        let lobby = f.layout(&r).unwrap();
+        assert!(lobby.towns[0].human);
+        assert_eq!(lobby.level, r.levels[tier].v);
+        let mut g = Sim { data: "out/data".into(), ..Default::default() };
+        let trip = r.maps[f.key].trip(f.key, lobby.fog, lobby.sky);
+        g.begin_trip(&r, lobby.assemble(&r).unwrap(), trip, lobby.level, f.seed).unwrap();
+        let mut input = f.opening(&mut g, &r).unwrap();
+        let me = g.s.acting;
+        let ai = &g.s.seats[me].ai;
+        assert_eq!(ai.level(), grade);
+        assert!(ai.deputy.enabled(Domain::Hero));
+        assert_eq!(ai.deputy.enabled(Domain::Army), grade == 4);
+        assert_eq!(g.s.wave_limit(&r), if tier == 4 { r.unsealed.hell.waves } else { r.waves });
+        let mut book = campaign::Campaign::new(&g.s, &r);
+        while g.s.step < r.first * HZ && g.s.seats[me].leader.id == 0 {
+            input.issue(&mut g, &r).unwrap();
+            g.step(&r);
+            book.observe(&g.s, &r);
+            g.s.events.rows.clear();
+        }
+        let before = crate::digest::full(&g.s);
+        let report = book.summary(&g, &r, input.refused);
+        assert_eq!(before, crate::digest::full(&g.s));
+        assert_eq!(report["hero"], r.keys.units[HERO.index()]);
+        assert_eq!(report["refused"], 0);
+        assert_eq!(report["accepted"], if grade == 4 { 1 } else { 4 });
+        assert!(report["trained"].as_u64().unwrap() >= 1);
+    }
+}
+
+#[test]
+fn manual_moves_cannot_pause_or_reorder_a_tape() {
+    let (r, mut g) = setup();
+    let f = Fixture { group: "orders72", seed: 2026, rotation: 0, key: 0 };
+    let mut input = f.opening(&mut g, &r).unwrap();
+    assert_eq!(input.orders.len(), 72);
+    assert!(input.add_moves(r#"[[0,{"op":"move","units":[2],"p":[0,0]}]]"#).is_err());
+    assert!(input.add_moves(r#"[[30000,{"op":"pause","paused":true}]]"#).is_err());
+    input.add_moves(r#"[[30000,{"op":"move","units":[2],"p":[0,0],"kind":"assault"}]]"#).unwrap();
+    assert_eq!(input.orders.len(), 73);
+    assert!(matches!(input.orders.back(), Some((30000, Order::Move { .. }))));
+    let f = Fixture { group: "nightmare72", ..f };
+    assert_eq!(f.layout(&r).unwrap().level, r.levels[3].v);
+    assert!(f.scripted());
+    let mut patrol = f.opening(&mut g, &r).unwrap();
+    patrol.orders.clear();
+    patrol.add_moves(r#"[[0,{"op":"move","units":[],"p":[1,1]}]]"#).unwrap();
+    patrol.issue(&mut g, &r).unwrap();
+    assert_eq!(patrol.refused, 0);
+    assert!(matches!(&g.history.orders.last().unwrap().input, Order::Move { units, .. }
+        if units.len() == r.preset.start_rangers));
+}
+
+#[test]
+fn wounds_count_soldier_damage_and_the_acid_contact_without_writing_the_match() {
+    let (r, mut g) = setup();
+    let me = g.s.acting;
+    let mut log = campaign::Campaign::new(&g.s, &r);
+    let s = &mut g.s;
+    s.step = 1;
+    s.spawn(&r, s.raider(), SPITTER, P(0., 0.), false);
+    let target = s.units.last_mut().unwrap();
+    target.credit = Some(me);
+    target.cause = crate::seats::Cause::Soldier;
+    target.damage(s.step, 1., &mut s.events);
+    s.action(Act::Acid, P::default(), P::default(), 1., 1.);
+    let victim = s.units.iter_mut().find(|u| u.seat == me).unwrap();
+    victim.damage(s.step, victim.hp, &mut s.events);
+    let before = crate::digest::full(s);
+    log.observe(s, &r);
+    assert_eq!(before, crate::digest::full(s));
+    let data = log.summary(&g, &r, 0);
+    assert_eq!(data["contact"]["damage"], json!([0., 1., 0., 0.]));
+    assert_eq!(data["contact"]["likelyKillers"]["core:spitter"], 1);
+    assert_eq!(data["nights"][0]["newFoes"]["core:spitter"], 1);
+    assert_eq!(data["peak"], g.s.units.iter().filter(|u| u.alive()).count());
 }

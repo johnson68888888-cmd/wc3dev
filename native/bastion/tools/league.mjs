@@ -59,7 +59,7 @@ async function run() {
     );
   }
 }
-await Promise.all(Array.from({ length: Math.max(1, Math.min(3, Math.floor(availableParallelism() / 4))) }, run));
+await Promise.all(Array.from({ length: Math.max(1, Math.min(2, Math.floor(availableParallelism() / 4))) }, run));
 rows.sort((a, b) => a.seed - b.seed || a.group.localeCompare(b.group));
 writeFileSync(join(target, 'results.json'), JSON.stringify(rows, null, 2));
 for (const group of selection.split(',')) {
