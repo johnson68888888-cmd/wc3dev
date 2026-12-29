@@ -87,7 +87,7 @@ func display_ready()->bool:
  var vp=get_viewport()
  var size:=DisplayServer.window_get_size()
  var vsync:=DisplayServer.window_get_vsync_mode()
- var target:=Vector2i(vp.get_texture().get_size())
+ var target:=drawn_size()
  var ok:bool=size==Vector2i(3840,2160) and target==size and vp.scaling_3d_scale==1. and vp.msaa_3d==Viewport.MSAA_4X
  ok=ok and Engine.max_fps==0 and vsync==DisplayServer.VSYNC_DISABLED and game.Prefs.now.gfx=="ultra"
  if not ok:

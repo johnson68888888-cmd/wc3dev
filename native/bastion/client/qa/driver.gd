@@ -73,8 +73,12 @@ func check_display(ultra:=true)->void:
  if headless():
   print("SKIP headless 4K output")
   return
- var size:=get_viewport().get_texture().get_size()
- check(size==Vector2(3840,2160),"4K render target, found "+str(size))
+ var size:=drawn_size()
+ check(size==Vector2i(3840,2160),"4K render target, found "+str(size))
+
+## The pixels that are really drawn. The texture's own size counts the scale of the interface in.
+func drawn_size()->Vector2i:
+ return get_viewport().get_texture().get_image().get_size()
 
 func save_picture(id:String,quality:=.965)->void:
  if headless():
