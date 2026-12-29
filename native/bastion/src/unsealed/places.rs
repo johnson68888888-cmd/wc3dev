@@ -192,6 +192,7 @@ impl Sim {
         for i in footprint(p, (w, h)) {
             self.field.cells[i] = id;
         }
+        self.field.glances.forget();
         let c = &mut self.s.seal.lairs[k];
         c.site = id;
         c.sunken = 0;

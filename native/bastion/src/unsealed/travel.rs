@@ -28,6 +28,7 @@ impl Sim {
                     self.s.trees[i].stock = 0;
                     self.field.trees[cell] = None;
                     self.field.cells[cell] = 0;
+                    self.field.glances.forget();
                     self.changed = true;
                 }
             }

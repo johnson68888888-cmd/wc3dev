@@ -1,6 +1,7 @@
 //! Global ids survive casualties. Use a row index only within the current phase.
 use crate::{
     game::Sim,
+    math,
     model::*,
     space::footprint,
     space::reach::{Reach, gap, shoulder},
@@ -148,8 +149,10 @@ impl Sim {
         let (reach, arm) = (Reach::of(d, range), shoulder(d));
         let mut out = None;
         let mut best = (u8::MAX, f32::INFINITY);
+        // No middle of a building in reach lies beyond this. A metre is left over for rounding.
+        let far = math::square(range.max(0.) + arm + r.half_site + 1.);
         for (i, b) in self.s.sites.iter().enumerate() {
-            if b.hp <= 0. || !self.s.enemy(b.seat) {
+            if b.hp <= 0. || !self.s.enemy(b.seat) || b.p.dist2(p) > far {
                 continue;
             }
             let q = b.edge(r, p);

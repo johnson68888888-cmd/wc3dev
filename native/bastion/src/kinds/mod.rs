@@ -35,7 +35,7 @@ macro_rules! kind{
        pub const BASE:&'static [&'static str]=&[$($key),*];
        $(pub const $id: Self=Self(slot(Self::BASE,$name));)*
 
-       pub(crate) const fn index(self)->usize {self.0}
+       #[inline] pub(crate) const fn index(self)->usize {self.0}
     }
     impl Serialize for $kind{
         fn serialize<S:Serializer>(&self,out:S)->Result<S::Ok,S::Error>{

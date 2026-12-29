@@ -2,7 +2,7 @@
 use super::{lobby::Town, *};
 use crate::{game::Sim, space::footprint, tests::setup};
 
-pub(super) fn lobby(r: &Rules, key: usize, n: usize, contest: bool, waves: bool) -> Lobby {
+pub(crate) fn lobby(r: &Rules, key: usize, n: usize, contest: bool, waves: bool) -> Lobby {
     Lobby {
         key,
         p: r.maps[key].home,

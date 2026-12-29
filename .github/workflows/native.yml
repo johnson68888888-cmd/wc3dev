@@ -1,6 +1,7 @@
-# Check Bastion source, build the bridge and test the rules on Linux without Godot or a GPU. Three machines share the
-# work: `source` checks style and builds the bridge, `rules` plays every unit test, `release` replays whole battles with
-# the optimizer of the shipped game.
+# Check Bastion source, build the bridge and test the rules on Linux without Godot or a GPU. The machines share the work:
+# `source` checks style, `rules` plays every unit test, `release` replays whole battles with the optimizer of the
+# shipped game and `bridge` builds what Godot loads. The last three skip what already passed with exactly the same files
+# (.github/actions/native); a run by hand plays everything again.
 # Speed has its own workflow, native-speed.yml, so that a red mark says which of the two broke.
 name: native
 on:
@@ -16,6 +17,7 @@ on:
           scripts/native/**,
           package-lock.json,
           .github/workflows/native.yml,
+          .github/actions/native/**,
         ],
     }
   push: { branches: [main], paths: *paths }
@@ -23,19 +25,70 @@ on:
 concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: false
+env:
+  CARGO_TERM_COLOR: always
+defaults: { run: { working-directory: native/bastion } }
 jobs:
   source:
     runs-on: ubuntu-latest
     steps:
-      - &checkout
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
-          # the art originals are gigabytes that no rule test reads
+          # the art originals are gigabytes that nothing here reads
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
             !/*/
             /native/
+            /scripts/
+            /experiments/godot-siege/
+      # these scripts import nothing but Node's own modules
+      - run: node scripts/native/check.ts
+        working-directory: .
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: echo "RUST=$ImageOS-$(rustc -Vv | sha256sum | cut -c1-12)" >> "$GITHUB_ENV"
+      # the libraries alone, so the lints read all of the game's own code every time
+      - uses: actions/cache/restore@v5
+        id: libraries
+        with:
+          path: native/bastion/target/debug
+          key: "native-source-${{ env.RUST }}-${{ hashFiles('native/bastion/Cargo.lock') }}"
+      - run: cargo clippy --locked --workspace --all-targets --features bastion_core/league -- -D warnings
+      - &strip
+        if: steps.libraries.outputs.cache-hit != 'true' && steps.libraries.outputs.cache-primary-key != ''
+        run: find target -name '*bastion*' -prune -exec rm -rf {} +
+      - &keep
+        uses: actions/cache/save@v5
+        if: steps.libraries.outputs.cache-hit != 'true' && steps.libraries.outputs.cache-primary-key != ''
+        with:
+          path: "native/bastion/target/${{ github.job == 'source' && 'debug' || 'release' }}"
+          key: "${{ steps.libraries.outputs.cache-primary-key }}"
+  rules:
+    name: rules (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # whole matches and commanders, then all the rest: what one part names the other leaves out
+          - { part: matches, args: "league:: seats::" }
+          - { part: others, args: "--skip league:: --skip seats::" }
+    steps:
+      - &checkout
+        uses: actions/checkout@v5
+        with:
+          # of the client only the tables that the rules read. A test that needs more finds nothing and fails.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /.github/actions/native/
+            /.github/workflows/native.yml
+            /native/bastion/
+            !/native/bastion/client/
+            !/native/bastion/**/*.md
+            /native/bastion/client/**/*.json
             /packages/
             /scripts/
             /experiments/godot-siege/
@@ -43,41 +96,66 @@ jobs:
             /games/bastion3d/src/**/*.ts
             /games/bastion3d/src/**/*.tsx
             /games/bastion3d/src/**/*.json
-      - &node
-        uses: actions/setup-node@v5
-        with: { node-version: "*", check-latest: true, cache: npm }
-      - &install
-        run: npm ci
-      - run: node scripts/native/check.ts
-      - run: rustup component add rustfmt clippy
-      - run: cargo fmt --all --check
-        working-directory: native/bastion
-      - run: cargo clippy --locked --workspace --all-targets --features bastion_core/league -- -D warnings
-        working-directory: native/bastion
-      - run: cargo test --release --locked --no-fail-fast -p bastion_native
-        working-directory: native/bastion
-  rules:
-    runs-on: ubuntu-latest
-    # a clean machine has nothing to reuse, so fewer and larger pieces compile sooner
-    env: { CARGO_INCREMENTAL: 0, CARGO_PROFILE_QUICK_CODEGEN_UNITS: 16 }
-    steps:
-      - *checkout
-      - *node
-      - *install
-      # the maps, the drill field and the tables the tests read from out/data
-      - &fixtures
-        run: node native/bastion/tools/fixtures.mjs
-      - run: cargo test --profile quick --locked --no-fail-fast -p bastion_core --lib --features league
-        working-directory: native/bastion
+      - uses: ./.github/actions/native
+        id: ready
+        with: { job: "rules-${{ matrix.part }}" }
+      # main's last build: cargo sees new files and compiles the crate again, the compiler reuses what did not change
+      - uses: actions/cache/restore@v5
+        if: steps.ready.outputs.passed != 'true'
+        with:
+          path: native/bastion/target/quick
+          key: "native-quick-${{ env.FILES }}"
+          restore-keys: "native-quick-${{ env.RUST }}-"
+      - run: |
+          touch src/lib.rs
+          cargo test --profile quick --locked --no-fail-fast -p bastion_core --lib --features league -- ${{ matrix.args }}
+          touch passed
+        if: steps.ready.outputs.passed != 'true'
+      - uses: actions/cache/save@v5
+        if: steps.ready.outputs.passed != 'true' && github.ref == 'refs/heads/main' && matrix.part == 'others'
+        with: { path: native/bastion/target/quick, key: "native-quick-${{ env.FILES }}" }
+      - uses: actions/cache/save@v5
+        if: steps.ready.outputs.passed != 'true'
+        with: { path: native/bastion/passed, key: "native-passed-rules-${{ matrix.part }}-${{ env.FILES }}" }
   release:
     runs-on: ubuntu-latest
     steps:
       - *checkout
-      - *node
-      - *install
-      - *fixtures
+      - uses: ./.github/actions/native
+        id: ready
+        with: { job: release }
+      # the libraries alone: the shipped code itself is always compiled from scratch
+      - &libraries
+        uses: actions/cache/restore@v5
+        if: steps.ready.outputs.passed != 'true'
+        id: libraries
+        with:
+          path: native/bastion/target/release
+          key: "native-${{ github.job }}-${{ env.RUST }}-${{ hashFiles('native/bastion/Cargo.lock') }}"
       # all of the core but its unit tests
-      - run: cargo test --release --locked --no-fail-fast -p bastion_core --bins --test '*' --features league
-        working-directory: native/bastion
-      - run: cargo test --release --locked --doc -p bastion_core --features league
-        working-directory: native/bastion
+      - run: |
+          cargo test --release --locked --no-fail-fast -p bastion_core --bins --test '*' --features league
+          cargo test --release --locked --doc -p bastion_core --features league
+          touch passed
+        if: steps.ready.outputs.passed != 'true'
+      - *strip
+      - *keep
+      - &mark
+        uses: actions/cache/save@v5
+        if: steps.ready.outputs.passed != 'true'
+        with: { path: native/bastion/passed, key: "native-passed-${{ github.job }}-${{ env.FILES }}" }
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - uses: ./.github/actions/native
+        id: ready
+        with: { job: bridge }
+      - *libraries
+      - run: |
+          cargo test --release --locked --no-fail-fast -p bastion_native
+          touch passed
+        if: steps.ready.outputs.passed != 'true'
+      - *strip
+      - *keep
+      - *mark

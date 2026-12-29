@@ -32,7 +32,7 @@ impl Field {
                 if divide {
                     self.destinations[i] = b.seat
                 }
-                self.work.push(i);
+                self.work.push(i as u32);
             }
         }
         self.relax_lots(divide);
@@ -42,7 +42,7 @@ impl Field {
     fn relax_lots(&mut self, divide: bool) {
         let mut cursor = 0;
         while cursor < self.work.len() {
-            let i = self.work[cursor];
+            let i = self.work[cursor] as usize;
             cursor += 1;
             let next = self.dist[i].saturating_add(1);
             for &offset in &OFF[..4] {
@@ -52,7 +52,7 @@ impl Field {
                     if divide {
                         self.destinations[j] = self.destinations[i]
                     }
-                    self.work.push(j);
+                    self.work.push(j as u32);
                 }
             }
         }

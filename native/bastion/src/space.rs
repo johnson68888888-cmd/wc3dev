@@ -1,6 +1,7 @@
 //! Grid flow for large crowds, bucket lookup for targets and local separation.
 use crate::math;
 use crate::model::*;
+use std::ops::Range;
 const N: usize = SIDE * SIDE;
 const BLOCK: u32 = u32::MAX;
 const OFF: [isize; 8] = [
@@ -16,8 +17,14 @@ const OFF: [isize; 8] = [
 pub struct Field {
     pub revision: u64,
     ground: Vec<u32>,
+    /// The rows of the map. Around it everything is blocked.
+    map: Range<usize>,
+    /// The rows the last rebuild wrote to.
+    span: Range<usize>,
     pub lanes: crate::world::spawn::Lanes,
     pub trees: Vec<Option<usize>>,
+    /// The cells of `trees` that the last rebuild filled.
+    planted: Vec<usize>,
     pub cells: Vec<u32>,
     passable: Vec<u32>,
     forts: Vec<(usize, SeatId)>,
@@ -28,28 +35,19 @@ pub struct Field {
     pub destinations: Vec<SeatId>,
     pub routes: Vec<routes::Route>,
     spare: Vec<routes::Route>,
-    work: Vec<usize>,
-}
-fn terrain(board: Option<&crate::world::Board>) -> Vec<u32> {
-    let w = board.map_or(crate::world::ARENA, |b| b.n);
-    let offset = (SIDE - w) / 2;
-    let mut data = vec![BLOCK; N];
-    for y in 1..w - 1 {
-        for x in 1..w - 1 {
-            if board.is_none_or(|b| !crate::world::barred(b.tiles[x + w * y][0])) {
-                data[x + offset + (y + offset) * SIDE] = 0;
-            }
-        }
-    }
-    data
+    work: Vec<u32>,
+    pub glances: crate::world::Glances,
 }
 impl Default for Field {
     fn default() -> Self {
         Self {
             revision: 0,
             ground: terrain(None),
+            map: rows(crate::world::ARENA),
+            span: 0..N,
             lanes: Default::default(),
             trees: vec![None; N],
+            planted: vec![],
             passable: vec![0; N],
             forts: vec![],
             owners: Default::default(),
@@ -61,28 +59,7 @@ impl Default for Field {
             routes: vec![],
             spare: vec![],
             work: Vec::with_capacity(N),
-        }
-    }
-}
-fn flood(cells: &[u32], work: &mut Vec<usize>, d: &mut [u16], city: &mut [SeatId]) {
-    d.fill(u16::MAX);
-    for &i in work.iter() {
-        d[i] = 0;
-    }
-    let mut pos = 0;
-    while pos < work.len() {
-        let p = work[pos];
-        pos += 1;
-        for delta in &OFF[..4] {
-            let j = p.wrapping_add_signed(*delta);
-            if j >= N || cells[j] != 0 || d[j] != u16::MAX {
-                continue;
-            }
-            d[j] = d[p] + 1;
-            if !city.is_empty() {
-                city[j] = city[p]
-            }
-            work.push(j);
+            glances: Default::default(),
         }
     }
 }
@@ -98,58 +75,7 @@ impl Spec {
     }
 }
 impl Field {
-    pub fn load(&mut self, b: Option<&crate::world::Board>) {
-        self.ground = terrain(b);
-        self.lanes.reset(b);
-    }
-    pub fn rebuild(&mut self, s: &State, r: &Rules) {
-        self.revision += 1;
-        self.spare.append(&mut self.routes);
-        self.teams = s.teams;
-        self.owners.clear();
-        self.forts.clear();
-        self.gates.clear();
-        self.cells.copy_from_slice(&self.ground);
-        self.trees.fill(None);
-        for (i, t) in s.trees.iter().enumerate() {
-            if t.stock > 0 {
-                self.trees[t.p.cell()] = Some(i);
-                self.cells[t.p.cell()] = BLOCK
-            }
-        }
-        s.barriers(r, |i| self.cells[i] = BLOCK);
-        self.work.clear();
-        let divide = s.combined() && !s.mode.waves.is_empty();
-        self.destinations.resize(if divide { N } else { 0 }, SeatId::default());
-        for b in &s.sites {
-            if b.hp <= 0. {
-                continue;
-            }
-            self.owners.insert(b.id, b.seat);
-            for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
-                self.cells[c] = b.id;
-                self.forts.push((c, b.seat));
-                if s.mode.waves.is_empty()
-                    || s.teams.guided(b.seat) && s.mode.waves.iter().any(|c| s.teams.hostile(c.seat, b.seat))
-                {
-                    if divide {
-                        self.destinations[c] = b.seat
-                    }
-                    self.work.push(c);
-                }
-            }
-        }
-        self.passable.copy_from_slice(&self.cells);
-        for b in &s.sites {
-            if b.k == crate::research::GATE && b.ready() {
-                for cell in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
-                    self.gates.push((cell, b.seat));
-                }
-            }
-        }
-        flood(&self.cells, &mut self.work, &mut self.dist, &mut self.destinations);
-        self.lanes.route(s, r, &self.cells, &self.dist);
-    }
+    #[inline]
     pub fn pass(&self, p: P, seat: SeatId) -> bool {
         if !p.inside() {
             return false;
@@ -159,6 +85,7 @@ impl Field {
             || (!self.gates.is_empty()
                 && self.gates.iter().any(|&(i, owner)| cell == i && self.teams.friendly(seat, owner)))
     }
+    #[inline]
     pub fn free(&self, p: P) -> bool {
         p.inside() && self.cells[p.cell()] == 0
     }
@@ -271,5 +198,7 @@ mod breach;
 mod construction;
 mod near;
 pub mod reach;
+mod rebuild;
 mod routes;
 pub use near::Nearby;
+use rebuild::{rows, terrain};

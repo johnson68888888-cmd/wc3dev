@@ -25,6 +25,8 @@ pub struct Nearby {
     pub cloaked: [u32; crate::seats::CAPACITY],
     pub sleeping: bool,
     cells: Vec<Cell>,
+    /// The cells somebody stands in. A small fight never walks the whole map.
+    used: Vec<u32>,
     order: Vec<u32>,
     /// The cell each unit was sorted into, wherever it went since.
     homes: Vec<u32>,
@@ -51,6 +53,7 @@ impl Default for Nearby {
             cloaked: Default::default(),
             sleeping: false,
             cells: vec![Cell::default(); BIN * BIN],
+            used: vec![],
             order: vec![],
             homes: vec![],
             locations: vec![],
@@ -67,7 +70,9 @@ impl Nearby {
         self.live.get(*id)
     }
     pub fn rebuild(&mut self, units: &[Body]) {
-        self.cells.fill(Cell::default());
+        for home in self.used.drain(..) {
+            self.cells[home as usize] = Cell::default()
+        }
         self.sleeping = false;
         self.live.reset(units.last().map_or(0, |u| u.id));
         self.homes.clear();
@@ -81,12 +86,16 @@ impl Nearby {
             let home = cell(u.pos);
             self.homes[i] = home as u32;
             let c = &mut self.cells[home];
+            if c.end == 0 {
+                self.used.push(home as u32)
+            }
             c.end += 1;
             c.mask |= u.seat.bit();
         }
         self.live.finish();
         let mut end = 0;
-        for c in &mut self.cells {
+        for &home in &self.used {
+            let c = &mut self.cells[home as usize];
             end += c.end;
             c.end = end;
             c.first = end;
@@ -150,10 +159,8 @@ impl Nearby {
         self.contacts.clear();
         self.locations.clear();
         self.locations.resize(units.len(), u32::MAX);
-        for c in &mut self.cells {
-            if c.first == c.end {
-                continue;
-            }
+        for &home in &self.used {
+            let c = &mut self.cells[home as usize];
             c.quad = self.contacts.len() as u32;
             for span in self.order[c.first as usize..c.end as usize].chunks(4) {
                 let mut q =

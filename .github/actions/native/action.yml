@@ -1,0 +1,40 @@
+# Get a machine ready to test the rules: the data the tests read, and whether exactly these files passed before.
+# What the tests cannot need is deleted first, so the hash of whatever is left covers everything they could read.
+name: native
+inputs:
+  job: { required: true, description: "Name of the job, for its own mark of having passed" }
+outputs:
+  passed: { value: "${{ steps.mark.outputs.cache-hit }}" }
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@v5
+      id: data
+      with:
+        path: native/bastion/out/data
+        key: "native-data-${{ hashFiles('games/**', 'packages/**', 'experiments/**', 'scripts/**', 'native/bastion/tools/**', 'native/bastion/data/**', 'package-lock.json') }}"
+    - if: steps.data.outputs.cache-hit != 'true'
+      uses: actions/setup-node@v5
+      with: { node-version: "*", check-latest: true, cache: npm }
+    # the maps, the drill field and the tables the tests read from out/data
+    - if: steps.data.outputs.cache-hit != 'true'
+      run: npm ci && node native/bastion/tools/fixtures.mjs
+      shell: bash
+    - if: steps.data.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with: { path: native/bastion/out/data, key: "${{ steps.data.outputs.cache-primary-key }}" }
+    - run: |
+        # atlas.mjs also writes the dress of the lands into the table
+        cp native/bastion/out/data/core/maps.jsonl native/bastion/data/core/maps.jsonl
+        rm -rf games packages scripts node_modules native/bastion/tools
+        find . -maxdepth 1 -type f -delete
+        rust=$(rustc -Vv | sha256sum | cut -c1-12)
+        files=$(find . -path ./.git -prune -o -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-24)
+        echo "RUST=$ImageOS-$rust" >> "$GITHUB_ENV"
+        echo "FILES=$ImageOS-$rust-$files" >> "$GITHUB_ENV"
+      shell: bash
+    # a run by hand plays everything again
+    - uses: actions/cache/restore@v5
+      if: github.event_name != 'workflow_dispatch'
+      id: mark
+      with: { path: native/bastion/passed, key: "native-passed-${{ inputs.job }}-${{ env.FILES }}", lookup-only: true }
