@@ -115,6 +115,10 @@ impl Modifiers {
             }
             _ => (),
         }
+        self.rank_artifact(key, v)
+    }
+    fn rank_artifact(&self, key: usize, mut v: Rank) -> Rank {
+        use hero::*;
         match key {
             DAWN => v.stun += self.art.stun,
             STOMP => v.r += self.art.stomp_r,

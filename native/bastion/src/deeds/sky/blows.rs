@@ -215,6 +215,13 @@ impl Sim {
             self.come_due(r, d.by, d.deed)
         }
     }
+    fn roll_sun(&mut self, r: &Rules, by: Who, dmg: f32) {
+        let Some(&i) = self.near.index_of(&by.id) else { return };
+        let u = self.s.units[i];
+        if u.alive() {
+            self.blast(r, by, u.pos.along(u.yaw, r.sky.end.arm), 6.5, dmg, force(0., 0.6).rim(0.8))
+        }
+    }
     fn come_due(&mut self, r: &Rules, by: Who, deed: Late) {
         match deed {
             Late::Blast { p, r: reach, dmg, f } => self.blast(r, by, p, reach, dmg, f),
@@ -249,13 +256,7 @@ impl Sim {
                     self.harm(r, by, q.i, dmg)
                 }
             }
-            Late::Roll { dmg } => {
-                let Some(&i) = self.near.index_of(&by.id) else { return };
-                let u = self.s.units[i];
-                if u.alive() {
-                    self.blast(r, by, u.pos.along(u.yaw, r.sky.end.arm), 6.5, dmg, force(0., 0.6).rim(0.8))
-                }
-            }
+            Late::Roll { dmg } => self.roll_sun(r, by, dmg),
             Late::Ember { p, dmg } => {
                 self.blast(r, by, p, 3., dmg, force(2., 0.));
                 self.omen(r, Omen::Nova, p, 0., 0., 2.6, &[])

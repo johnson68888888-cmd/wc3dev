@@ -1,5 +1,6 @@
 //! Directors use their own colony, sightings, payroll and queue. The scheduled waves remain independent.
 mod defs;
+mod growth;
 mod layout;
 mod legion;
 pub(crate) mod mutations;
@@ -219,19 +220,7 @@ impl Sim {
             if think || warning {
                 self.as_seat(id, |g| g.observe_horde(r, i, &mut c));
             }
-            if c.full && !c.fallen {
-                self.grow_sites(r, id, &mut c);
-                self.collect_pit(r, id, &mut c);
-                if step.is_multiple_of(HZ * r.income) {
-                    c.collect(r, &self.s, id);
-                }
-            }
-            if c.full && step.is_multiple_of(HZ * r.colony.rot.tick) {
-                self.rot_step(r, id, &mut c);
-            }
-            if !c.hatch.is_empty() || !c.gathering.is_empty() {
-                self.hatch(r, id, &mut c)
-            }
+            self.run_colony(r, id, &mut c, step);
             let build = c.full && !c.fallen && !done;
             let surge = build && think && self.s.night(r) && c.goods[0] >= c.reserve(r) + r.colony.troops.surge;
             self.s.seats[id].colony = Some(c);
@@ -250,6 +239,21 @@ impl Sim {
             if think && build {
                 self.as_seat(id, |g| g.develop(r, i));
             }
+        }
+    }
+    fn run_colony(&mut self, r: &Rules, id: SeatId, c: &mut Colony, step: u32) {
+        if c.full && !c.fallen {
+            self.grow_sites(r, id, c);
+            self.collect_pit(r, id, c);
+            if step.is_multiple_of(HZ * r.income) {
+                c.collect(r, &self.s, id);
+            }
+        }
+        if c.full && step.is_multiple_of(HZ * r.colony.rot.tick) {
+            self.rot_step(r, id, c);
+        }
+        if !c.hatch.is_empty() || !c.gathering.is_empty() {
+            self.hatch(r, id, c)
         }
     }
     pub fn horde_action(&mut self, r: &Rules, cmd: Action) -> Answer {

@@ -1,19 +1,13 @@
+//! Forge unit move and transformation tests.
 use super::*;
-use crate::{lab::*, tests::setup};
+use crate::{deeds::tests::staged, tests::setup};
 
-fn staged(r: &Rules, m: &Machine, slot: Option<usize>) -> Sim {
-    let (_, mut g) = setup();
-    let play = if slot.is_some() { "cast" } else { "attack" };
-    let text = format!(r#"{{"unit":{},"play":"{play}","slot":{}}}"#, m.unit.index(), slot.unwrap_or(0));
-    g.exhibit(r, serde_json::from_str::<Exhibit>(&text).unwrap()).unwrap();
-    g
-}
 #[test]
 fn every_machine_makes_every_move() {
     let (r, _) = setup();
     for m in &r.sky.machines {
         for slot in (0..m.slots().len()).map(Some).chain([None]) {
-            let mut g = staged(&r, m, slot);
+            let mut g = staged(&r, m.unit, slot);
             let asked = slot.map_or(Feat::Attack, |k| m.slots()[k]);
             let (mut seen, mut hurt, mut omens) = (false, false, BTreeSet::new());
             for _ in 0..HZ * 12 {

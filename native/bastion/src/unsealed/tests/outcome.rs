@@ -1,3 +1,4 @@
+//! Chapter settlement and outcome tests.
 use super::*;
 
 #[test]

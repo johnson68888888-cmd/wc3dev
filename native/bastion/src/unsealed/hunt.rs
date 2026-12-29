@@ -54,6 +54,12 @@ impl Sim {
             }
             true
         });
+        self.weigh_sites(r, a, weigh);
+        best
+    }
+    fn weigh_sites(&self, r: &Rules, a: &Lord, mut weigh: impl FnMut(u32, P, f32, bool)) {
+        let q = &r.unsealed.hunt;
+        let taste = &r.war.forms[a.form].taste;
         for b in &self.s.sites {
             if !self.s.teams.hostile(a.seat, b.seat) || b.hp <= 0. {
                 continue;
@@ -77,7 +83,6 @@ impl Sim {
             };
             weigh(b.id, b.p, value, wall);
         }
-        best
     }
     fn quarry(&self, r: &Rules, a: &mut Lord, post: Post, trail: &mut Trail) {
         let t = self.s.step;

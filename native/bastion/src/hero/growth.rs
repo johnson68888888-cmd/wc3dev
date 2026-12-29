@@ -2,6 +2,17 @@
 use super::*;
 use crate::math;
 impl Sim {
+    fn fallen_hero(&mut self) {
+        let h = &mut self.s.seats[self.s.acting].leader;
+        h.id = 0;
+        h.relics.aegis = 0;
+        h.relics.guard = false;
+        h.cast = None;
+        h.wall = 0;
+        h.ward = 0;
+        h.wind = 0;
+        h.storm = 0;
+    }
     pub fn reward_kills(&mut self, r: &Rules, camp_xp: u32) {
         let bonus = math::round(camp_xp as f32 * r.preset.hero_xp_mul) as u32;
         self.s.seats[self.s.acting].leader.xp = self.s.seats[self.s.acting].leader.xp.saturating_add(bonus);
@@ -9,15 +20,7 @@ impl Sim {
             return;
         }
         let Some(i) = self.s.champion_index() else {
-            let h = &mut self.s.seats[self.s.acting].leader;
-            h.id = 0;
-            h.relics.aegis = 0;
-            h.relics.guard = false;
-            h.cast = None;
-            h.wall = 0;
-            h.ward = 0;
-            h.wind = 0;
-            h.storm = 0;
+            self.fallen_hero();
             return;
         };
         let owner = &mut self.s.seats[self.s.acting];

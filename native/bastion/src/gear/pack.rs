@@ -208,9 +208,20 @@ impl Sim {
             }
         }
     }
+    fn trade_gear(&mut self, r: &Rules, slot: usize) -> ResultText {
+        let d = &r.stores;
+        let kit = &mut self.s.seats[self.s.acting].kit;
+        let g = kit.at(slot)?;
+        if g.keep {
+            return Err("装备已锁定");
+        }
+        let price = g.value(d);
+        self.exchange(r, price)?;
+        self.s.seats[self.s.acting].kit.slots[slot] = None;
+        Ok(())
+    }
     pub fn gear(&mut self, r: &Rules, cmd: Action) -> ResultText {
         use Action::*;
-        let d = &r.stores;
         if let Craft = cmd {
             return self.craft_artifact(r);
         }
@@ -225,6 +236,21 @@ impl Sim {
             self.s.sort_by_gain(r);
             return Ok(());
         }
+        if let Pickup { id } = cmd {
+            return self.pickup(r, id);
+        }
+        self.change_gear(r, cmd, k)
+    }
+    fn reclaim_gear(&mut self, r: &Rules, t: u32) -> ResultText {
+        let d = &r.stores;
+        if self.s.night(r) {
+            return Err("仅白昼能回收遗落装备");
+        }
+        self.s.seats[self.s.acting].kit.reclaim(d, t)
+    }
+    fn change_gear(&mut self, r: &Rules, cmd: Action, k: usize) -> ResultText {
+        use Action::*;
+        let d = &r.stores;
         let p = self.s.seats[self.s.acting].leader.p;
         let kit = &mut self.s.seats[self.s.acting].kit;
         let t = self.s.step;
@@ -232,7 +258,6 @@ impl Sim {
         let hammer = matches!(cmd, Hammer { .. });
         match cmd {
             Practice if self.s.trial && !kit.sample => kit.practice(r, k, p, t),
-            Pickup { id } => return self.pickup(r, id),
             Sweep { min } => kit.sweep(d, p, min)?,
             Equip { slot } => {
                 let own = kit.at(slot)?.slot(d);
@@ -245,15 +270,7 @@ impl Sim {
                 let g = kit.slots[slot].take().unwrap();
                 kit.put(d, g, p, t, true)
             }
-            Trade { slot } => {
-                let g = kit.at(slot)?;
-                if g.keep {
-                    return Err("装备已锁定");
-                }
-                let price = g.value(d);
-                self.exchange(r, price)?;
-                self.s.seats[self.s.acting].kit.slots[slot] = None;
-            }
+            Trade { slot } => self.trade_gear(r, slot)?,
             Keep { slot } => {
                 let old = kit.at(slot)?.keep;
                 kit.slots[slot].as_mut().unwrap().keep = !old
@@ -267,12 +284,7 @@ impl Sim {
                 kit.wish = leg;
             }
             Claim { id, leg } => kit.take_offer(r, k, id, leg, t)?,
-            Reclaim => {
-                if self.s.night(r) {
-                    return Err("仅白昼能回收遗落装备");
-                }
-                self.s.seats[self.s.acting].kit.reclaim(d, t)?
-            }
+            Reclaim => self.reclaim_gear(r, t)?,
             _ => kit.forge(r, k, cmd)?,
         }
         if hammer {

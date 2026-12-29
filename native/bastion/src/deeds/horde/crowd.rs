@@ -1,61 +1,7 @@
 //! Those of the crowd with a craft of their own: the bloater and the stone breaker burst, the ram splits wood, the
 //! witch calls the dead of her side back up.
 use super::*;
-use crate::kinds::Building;
 
-#[derive(Clone, Deserialize)]
-pub struct Bloat {
-    pub unit: UnitKind,
-    /// The first wave with them, and their share of its walkers.
-    from: u32,
-    share: f32,
-    pub r: f32,
-    amount: f32,
-    sound: usize,
-}
-#[derive(Clone, Deserialize)]
-pub struct Breaker {
-    pub unit: UnitKind,
-    /// The first wave with them, their share of its fat ones, the most at once, and how many dead walk for each.
-    from: u32,
-    share: f32,
-    max: usize,
-    per: usize,
-    pub r: f32,
-    /// Damage to a building, and to a fighter.
-    site: f32,
-    amount: f32,
-    sound: usize,
-}
-#[derive(Clone, Deserialize)]
-pub struct Ram {
-    pub unit: UnitKind,
-    from: u32,
-    share: f32,
-    /// Times as much against the wooden ones.
-    times: f32,
-    wood: Vec<Building>,
-}
-#[derive(Clone, Deserialize)]
-pub struct Witch {
-    pub unit: UnitKind,
-    /// The first wave with them, and how many lead a wave of the two highest difficulties.
-    from: u32,
-    max: u32,
-    r: f32,
-    every: f32,
-    /// Raised by one call, and by all calls of a wave.
-    count: u32,
-    most: u32,
-    sound: usize,
-}
-#[derive(Clone, Deserialize)]
-pub struct Crowd {
-    pub bloat: Bloat,
-    pub breaker: Breaker,
-    pub ram: Ram,
-    pub witch: Witch,
-}
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize)]
 pub enum Trace {
     Venom,

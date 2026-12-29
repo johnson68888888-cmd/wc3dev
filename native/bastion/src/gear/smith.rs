@@ -1,3 +1,4 @@
+//! Equipment, smithing, pickup and progression tests.
 use super::*;
 use crate::gear::{Action, Action::*, Gear};
 fn prepared(k: usize) -> (Rules, Sim) {

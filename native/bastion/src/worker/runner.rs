@@ -1,3 +1,4 @@
+//! Consume session commands and publish updates when a frame buffer is free.
 use super::*;
 use crate::replay::viewer::Viewer;
 use std::time::Instant;
@@ -111,23 +112,39 @@ impl Delta {
         self.reset = false;
         self.recheck = false
     }
+    fn advance(&mut self, s: &mut Session, n: u32, begin: Instant) {
+        let before = s.game.s.step;
+        if let Some(v) = &mut self.viewer {
+            v.advance(&mut s.game, &s.rules, n)
+        } else {
+            for _ in 0..n {
+                s.game.step(&s.rules)
+            }
+        }
+        self.steps += s.game.s.step - before;
+        self.credits += n;
+        self.changed = true;
+        self.cost += begin.elapsed().as_micros() as u64
+    }
+}
+fn request(rx: &Receiver<Input>, delta: &Delta) -> Result<Option<Input>, ()> {
+    Ok(if delta.viewer.as_ref().is_some_and(Viewer::seeking) {
+        match rx.try_recv() {
+            Ok(req) => Some(req),
+            Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) => return Err(()),
+        }
+    } else {
+        let Ok(request) = rx.recv() else { return Err(()) };
+        Some(request)
+    })
 }
 pub(super) fn run(mut s: Session, rx: Receiver<Input>, out: &Sender<Output>) {
     let mut cache = frame::Cache::new(&s.game.terrain);
     let mut pool = [Box::<Frame>::default(), Box::default()].into_iter().collect::<Vec<_>>();
     let mut delta = Delta::default();
     // The renderer owns the third packet. If all three are in transit, retain dirty state, never block a sender.
-    loop {
-        let request = if delta.viewer.as_ref().is_some_and(Viewer::seeking) {
-            match rx.try_recv() {
-                Ok(req) => Some(req),
-                Err(TryRecvError::Empty) => None,
-                Err(TryRecvError::Disconnected) => break,
-            }
-        } else {
-            let Ok(request) = rx.recv() else { break };
-            Some(request)
-        };
+    while let Ok(request) = request(&rx, &delta) {
         let begin = Instant::now();
         if let Some(request) = request {
             match request {
@@ -137,20 +154,7 @@ pub(super) fn run(mut s: Session, rx: Receiver<Input>, out: &Sender<Output>) {
                     pool.push(f)
                 }
                 Input::Order(id, task) => delta.execute(&mut s, id, task),
-                Input::Advance(n) => {
-                    let before = s.game.s.step;
-                    if let Some(v) = &mut delta.viewer {
-                        v.advance(&mut s.game, &s.rules, n)
-                    } else {
-                        for _ in 0..n {
-                            s.game.step(&s.rules)
-                        }
-                    }
-                    delta.steps += s.game.s.step - before;
-                    delta.credits += n;
-                    delta.changed = true;
-                    delta.cost += begin.elapsed().as_micros() as u64
-                }
+                Input::Advance(n) => delta.advance(&mut s, n, begin),
                 Input::Adopt(rules) => s.rules = rules,
                 Input::Style(style) => {
                     s.view.style = style;

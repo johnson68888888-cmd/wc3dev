@@ -46,6 +46,35 @@ impl Gear {
         (self.grow.unwrap_or_default() / d.growth.per).min(d.growth.cap)
     }
 }
+const LEGEND_KEYS: [&str; 27] = [
+    "quake",
+    "bastion",
+    "tempest",
+    "gale",
+    "rime",
+    "glacier",
+    "thunder",
+    "split",
+    "ember",
+    "corpse",
+    "dawnplate",
+    "cloak",
+    "solar",
+    "raven",
+    "lion",
+    "wing",
+    "rampart",
+    "dusk",
+    "legate",
+    "laurel",
+    "dread",
+    "rift",
+    "resolve",
+    "cyclone",
+    "mirror",
+    "marrow",
+    "drake",
+];
 impl Stores {
     pub fn verify(&self) -> bool {
         let order = [
@@ -57,36 +86,7 @@ impl Stores {
                 return false;
             }
         }
-        let names = [
-            "quake",
-            "bastion",
-            "tempest",
-            "gale",
-            "rime",
-            "glacier",
-            "thunder",
-            "split",
-            "ember",
-            "corpse",
-            "dawnplate",
-            "cloak",
-            "solar",
-            "raven",
-            "lion",
-            "wing",
-            "rampart",
-            "dusk",
-            "legate",
-            "laurel",
-            "dread",
-            "rift",
-            "resolve",
-            "cyclone",
-            "mirror",
-            "marrow",
-            "drake",
-        ];
-        for (i, v) in names.iter().enumerate() {
+        for (i, v) in LEGEND_KEYS.iter().enumerate() {
             if self.legends.get(i).is_none_or(|item| &item.key != v) {
                 return false;
             }

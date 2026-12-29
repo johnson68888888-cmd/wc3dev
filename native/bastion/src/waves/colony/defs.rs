@@ -125,14 +125,33 @@ pub struct Troops {
     pub feed_house: i32,
     pub feed_pop: i32,
 }
+fn goods(v: Goods) -> bool {
+    v.iter().all(|&q| (0..=10000).contains(&q))
+}
 impl Industry {
     pub fn plot(&self, k: Building) -> Option<&Plot> {
         self.plots.iter().find(|x| x.site == k)
     }
     pub fn valid(&self, r: &Rules) -> bool {
-        let n = &self.nests;
-        let a = &self.raise;
-        let t = &self.troops;
+        self.legion.valid()
+            && self.mutations.valid(r)
+            && self.factories.iter().all(|p| {
+                matches!((p.at, p.product), (B::STITCH, UnitKind::STITCHED) | (B::HOUND, UnitKind::HOUND))
+                    && p.attack.valid(r, p.product)
+                    && goods(p.price)
+                    && p.price[0] > 0
+                    && (1..=600).contains(&p.seconds)
+            })
+            && self.factories[0].at != self.factories[1].at
+            && self.train_gap.iter().all(|n| (1..=600).contains(n))
+            && self.soldiers.iter().all(|n| (1..=128).contains(n))
+            && self.stock.iter().chain(&self.campaign_reserve).chain([&self.reserve]).all(|n| (0..=10000).contains(n))
+            && self.valid_plots(r)
+            && self.valid_rates()
+            && self.valid_forts()
+            && self.valid_training()
+    }
+    fn valid_plots(&self, r: &Rules) -> bool {
         let rows = [
             B::HIVE,
             B::NEST,
@@ -148,21 +167,7 @@ impl Industry {
             B::HOUND,
             B::FORBIDDEN,
         ];
-        let goods = |v: Goods| v.iter().all(|&q| (0..=10000).contains(&q));
-        self.legion.valid()
-            && self.mutations.valid(r)
-            && self.factories.iter().all(|p| {
-                matches!((p.at, p.product), (B::STITCH, UnitKind::STITCHED) | (B::HOUND, UnitKind::HOUND))
-                    && p.attack.valid(r, p.product)
-                    && goods(p.price)
-                    && p.price[0] > 0
-                    && (1..=600).contains(&p.seconds)
-            })
-            && self.factories[0].at != self.factories[1].at
-            && self.train_gap.iter().all(|n| (1..=600).contains(n))
-            && self.soldiers.iter().all(|n| (1..=128).contains(n))
-            && self.stock.iter().chain(&self.campaign_reserve).chain([&self.reserve]).all(|n| (0..=10000).contains(n))
-            && self.plots.len() == rows.len()
+        self.plots.len() == rows.len()
             && rows.iter().all(|&k| {
                 self.plot(k).is_some_and(|p| {
                     goods(p.goods)
@@ -174,7 +179,11 @@ impl Industry {
             })
             && r.levels.iter().all(|l| (0.1..=10.).contains(&l.v))
             && r.levels.windows(2).all(|w| w[0].v < w[1].v)
-            && [self.start, self.store, self.cap, self.produce, t.cost].into_iter().all(goods)
+    }
+    fn valid_rates(&self) -> bool {
+        let n = &self.nests;
+        let t = &self.troops;
+        [self.start, self.store, self.cap, self.produce, t.cost].into_iter().all(goods)
             && t.cost.iter().all(|&n| n > 0)
             && (0..=10000).contains(&self.flesh)
             && self.start.iter().zip(self.cap).all(|(&n, c)| n <= c)
@@ -198,7 +207,11 @@ impl Industry {
             && self.hp > 0.
             && t.fat * t.pool_mul + t.runner <= 1.
             && self.weights.iter().all(|n| (0.0..=10.).contains(n))
-            && n.start < n.max
+    }
+    fn valid_forts(&self) -> bool {
+        let n = &self.nests;
+        let a = &self.raise;
+        n.start < n.max
             && n.max <= 16
             && n.guards.len() <= 80
             && n.guards.iter().all(|k| matches!(*k, UnitKind::RUNNER | UnitKind::WALKER | UnitKind::FATTY))
@@ -207,33 +220,38 @@ impl Industry {
             && !self.court.is_empty()
             && self.court.len() <= 40
             && self.court.iter().all(|n| (1.0..=128.).contains(n))
-            && [
-                n.edge,
-                n.spacing,
-                n.camp_gap,
-                n.clearing,
-                a.threat_r,
-                a.cc_gap,
-                a.site_gap,
-                a.camp_gap,
-                t.rally_r,
-                t.wait,
-                t.spread,
-                t.pool_mul,
-                t.guard_per,
-                t.defend_r,
-                t.defend_gap,
-                t.pool_margin,
-                self.pit.0,
-                self.totem.0,
-                self.totem.1,
-                self.scout,
-                self.rot.grow,
-                self.rot.recede,
-                self.door,
-            ]
-            .iter()
-            .all(|x| (0.01..=256.).contains(x))
+    }
+    fn valid_training(&self) -> bool {
+        let n = &self.nests;
+        let a = &self.raise;
+        let t = &self.troops;
+        [
+            n.edge,
+            n.spacing,
+            n.camp_gap,
+            n.clearing,
+            a.threat_r,
+            a.cc_gap,
+            a.site_gap,
+            a.camp_gap,
+            t.rally_r,
+            t.wait,
+            t.spread,
+            t.pool_mul,
+            t.guard_per,
+            t.defend_r,
+            t.defend_gap,
+            t.pool_margin,
+            self.pit.0,
+            self.totem.0,
+            self.totem.1,
+            self.scout,
+            self.rot.grow,
+            self.rot.recede,
+            self.door,
+        ]
+        .iter()
+        .all(|x| (0.01..=256.).contains(x))
             && (1..=60).contains(&self.rot.tick)
             && (1..=3600).contains(&self.intel)
             && (1..=600).contains(&self.open)

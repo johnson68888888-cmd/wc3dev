@@ -56,24 +56,7 @@ impl Sim {
         for seat in &mut self.s.seats.0 {
             seat.frontier.claims.resize(r.maps[key].layer.sites.len(), Default::default());
         }
-        let board = self.board.as_ref().unwrap();
-        self.s.trees = board.trees.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();
-        for t in &mut self.s.trees {
-            if self.s.sites.iter().any(|b| b.p.dist2(P::center(t.p.cell())) <= 14. * 14.) {
-                t.stock = 0
-            }
-        }
-        self.field.rebuild(&self.s, r);
-        for b in &self.s.sites {
-            if let Some(path) = board.to_lane(b.p, &self.field) {
-                for i in path {
-                    if let Some(k) = self.field.trees[i] {
-                        self.s.trees[k].stock = 0
-                    }
-                }
-                self.field.rebuild(&self.s, r);
-            }
-        }
+        self.clear_routes(r);
         for seat in crate::seats::members(self.s.teams.bases) {
             let start = self.s.mode.slot(seat).spawn.offset(-0.5, -0.5);
             for i in 0..r.preset.start_rangers {
@@ -94,6 +77,26 @@ impl Sim {
         self.near.rebuild(&self.s.units);
         self.changed = false;
         Ok(())
+    }
+    fn clear_routes(&mut self, r: &Rules) {
+        let board = self.board.as_ref().unwrap();
+        self.s.trees = board.trees.iter().map(|p| Tree { p: *p, stock: r.preset.stock() }).collect();
+        for t in &mut self.s.trees {
+            if self.s.sites.iter().any(|b| b.p.dist2(P::center(t.p.cell())) <= 14. * 14.) {
+                t.stock = 0
+            }
+        }
+        self.field.rebuild(&self.s, r);
+        for b in &self.s.sites {
+            if let Some(path) = board.to_lane(b.p, &self.field) {
+                for i in path {
+                    if let Some(k) = self.field.trees[i] {
+                        self.s.trees[k].stock = 0
+                    }
+                }
+                self.field.rebuild(&self.s, r);
+            }
+        }
     }
     pub fn install(&mut self, b: Option<Board>) {
         if b.is_some() || self.board.is_some() {

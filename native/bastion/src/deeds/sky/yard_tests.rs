@@ -1,3 +1,4 @@
+//! Forge power grid and tower tests.
 use super::*;
 use crate::{lab::*, tests::setup};
 

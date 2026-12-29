@@ -1,3 +1,4 @@
+//! Sunken court move, damage and save checks.
 use super::*;
 use crate::{deeds::show::Ink, lab::*, tests::setup};
 
@@ -9,7 +10,7 @@ const COURT: [(&str, &[Move]); 6] = [
     ("C2", &[Move::Shear]),
     ("JA", &[Move::Mines]),
 ];
-fn staged(r: &Rules, k: UnitKind, slot: Option<usize>) -> Sim {
+pub(super) fn staged(r: &Rules, k: UnitKind, slot: Option<usize>) -> Sim {
     let (_, mut g) = setup();
     let play = if slot.is_some() { "cast" } else { "attack" };
     let text = format!(r#"{{"unit":{},"play":"{play}","slot":{}}}"#, k.index(), slot.unwrap_or(0));

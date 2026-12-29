@@ -1,4 +1,4 @@
-//! Item details are fetched on a bag revision. Ground rows carry the same details, so a plate can be compared before pickup.
+//! Equipment details for bag revisions and ground comparisons.
 use super::*;
 use serde_json::{Value, json};
 impl Gear {
@@ -17,8 +17,22 @@ impl Gear {
         } else {
             vec![]
         };
-        json!({"art":self.art,"heir":self.heir.as_ref().map(|h|h.level),"base":self.base,"slot":slot,"q":self.q,"lv":self.lv,"leg":self.leg,"set":self.set,"grow":self.grow,
-      "level":level,"aff":aff,"next":next,"offer":offer,"skill":self.skill_bonus(d,kit),"keep":self.keep,"holes":self.holes,
+        json!({"art":self.art,
+            "heir":self.heir.as_ref().map(|h|h.level),
+            "base":self.base,
+            "slot":slot,
+            "q":self.q,
+            "lv":self.lv,
+            "leg":self.leg,
+            "set":self.set,
+            "grow":self.grow,
+      "level":level,
+            "aff":aff,
+            "next":next,
+            "offer":offer,
+            "skill":self.skill_bonus(d,kit),
+            "keep":self.keep,
+            "holes":self.holes,
       "ink":self.ink,"gems":self.gem_mul(d,kit),"price":self.value(d),"choices":promotion,"worth":worth,"gain":gain})
     }
 }

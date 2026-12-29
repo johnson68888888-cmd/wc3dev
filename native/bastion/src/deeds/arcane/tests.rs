@@ -1,19 +1,13 @@
+//! Court mage move and transformation tests.
 use super::*;
-use crate::{lab::*, tests::setup};
+use crate::{deeds::tests::staged, tests::setup};
 
-fn staged(r: &Rules, kin: &Kin, slot: Option<usize>) -> Sim {
-    let (_, mut g) = setup();
-    let play = if slot.is_some() { "cast" } else { "attack" };
-    let text = format!(r#"{{"unit":{},"play":"{play}","slot":{}}}"#, kin.unit.index(), slot.unwrap_or(0));
-    g.exhibit(r, serde_json::from_str::<Exhibit>(&text).unwrap()).unwrap();
-    g
-}
 #[test]
 fn every_mage_casts_every_spell() {
     let (r, _) = setup();
     for kin in &r.arcane.kin {
         for slot in (0..kin.moves.len() - 1).map(Some).chain([None]) {
-            let mut g = staged(&r, kin, slot);
+            let mut g = staged(&r, kin.unit, slot);
             let asked = kin.moves[slot.map_or(0, |k| k + 1)].act;
             let (mut seen, mut hurt, mut mended, mut signs) = (false, false, false, BTreeSet::new());
             for _ in 0..HZ * 14 {
@@ -97,7 +91,7 @@ fn a_wall_of_light_holds_back_most_of_a_wound() {
 #[test]
 fn images_fade_with_their_maker() {
     let (r, _) = setup();
-    let mut g = staged(&r, r.arcane.of(Id::Weaver), Some(0));
+    let mut g = staged(&r, r.arcane.of(Id::Weaver).unit, Some(0));
     let count = |g: &Sim| g.s.realm.mages.iter().filter(|m| m.ghost.is_some()).count();
     let mut most = 0;
     for _ in 0..HZ * 30 {

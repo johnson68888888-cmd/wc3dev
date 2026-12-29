@@ -94,6 +94,10 @@ impl Sim {
             self.area(r, p, f.r, Strike::magic(r, f.dmg));
             self.s.action(Act::Thorns, p, p, f.r, 0.5);
         }
+        self.storm_aura(r, p, t)
+    }
+    fn storm_aura(&mut self, r: &Rules, p: P, t: u32) {
+        let e = &r.champion.perks;
         if self.s.seats[self.s.acting].leader.storm > t
             && let Some(v) = self.s.skill(r, STORM)
         {

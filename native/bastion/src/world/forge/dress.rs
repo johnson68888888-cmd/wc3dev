@@ -1,5 +1,6 @@
 //! Landmarks and wildlife. The realms of an authored battlefield of the same size settle on the new land as wholes,
 //! and its common landmarks are strewn over the rest.
+mod domains;
 use super::*;
 use crate::math::double;
 use serde_json::{Value, json};
@@ -146,31 +147,7 @@ impl Ground<'_> {
         let mut house = vec![None; sites.len()];
         let mut den = vec![None; camps.len()];
         let mut realm = vec![false; sites.len()];
-        for d in rows(layer, "domains") {
-            let (x, z) = self.realm(&mut p, number(d, "r"));
-            let shift = |v: &Value| (x + number(v, "x") - number(d, "x"), z + number(v, "z") - number(d, "z"));
-            let mut held = Vec::new();
-            for i in rows(d, "sites").iter().filter_map(|v| v.as_u64()).map(|v| v as usize) {
-                realm[i] = true;
-                house[i] = self.nearest(&mut p, shift(&sites[i]), yard(&sites[i]) - 3, &sites[i]);
-                held.extend(house[i].map(|c| (c, i)))
-            }
-            for i in rows(d, "camps").iter().filter_map(|v| v.as_u64()).map(|v| v as usize) {
-                // A guard stands at the door of its hall, wherever that went.
-                let hall = held.iter().find(|(_, s)| sites[*s]["watch"].as_u64() == Some(i as u64));
-                den[i] = if let Some(&(c, s)) = hall {
-                    let (hx, hz) = self.at(c);
-                    self.cell(
-                        hx + number(&camps[i], "x") - number(&sites[s], "x"),
-                        hz + number(&camps[i], "z") - number(&sites[s], "z"),
-                    )
-                } else if camps[i]["hall"].is_string() {
-                    None
-                } else {
-                    self.nearest(&mut p, shift(&camps[i]), DEN, &camps[i])
-                }
-            }
-        }
+        self.place_domains(layer, &mut p, &mut house, &mut den, &mut realm);
         let mut exit = None;
         for (i, s) in sites.iter().enumerate().filter(|(i, _)| !realm[*i]) {
             let gate = s["appearance"] == "gate";

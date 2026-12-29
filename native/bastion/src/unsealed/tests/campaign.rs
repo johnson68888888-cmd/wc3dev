@@ -1,3 +1,4 @@
+//! Sovereign deaths, revival and campaign progression.
 use super::*;
 #[test]
 fn only_a_wild_emperor_in_his_last_form_felled_by_an_ally_opens_early() {
@@ -74,13 +75,7 @@ fn two_falls_fund_only_one_rite_and_losing_the_altar_pauses_it() {
     assert!(!g.s.last_chapter(&r));
     g.revive_sovereigns(&r);
     assert_eq!(g.s.seats[id].colony.as_ref().unwrap().goods, [760, 920, 940]);
-    let j = g.s.sites.iter().position(|b| b.id == altar).unwrap();
-    g.s.sites[j].hp = 0.;
-    g.s.step += HZ;
-    g.revive_sovereigns(&r);
-    assert!(g.s.waves[0].throne.trial.as_ref().unwrap().paused);
-    g.s.sites[j].hp = 2.;
-    round_trip(&mut g, &r);
+    pause_rite(&mut g, &r, altar);
     for _ in 0..89 {
         for _ in 0..HZ {
             g.begin_tick();
@@ -164,4 +159,13 @@ fn the_choice_of_endless_only_applies_to_hell_and_growth_outlives_the_crowd_cap(
         assert_eq!(g.reinforcements(&r, i, 400, 1.)[2], 0)
     }
     assert_eq!(g.reinforcements(&r, 15, 400, 1.)[2], 1);
+}
+fn pause_rite(g: &mut Sim, r: &Rules, altar: u32) {
+    let j = g.s.sites.iter().position(|b| b.id == altar).unwrap();
+    g.s.sites[j].hp = 0.;
+    g.s.step += HZ;
+    g.revive_sovereigns(r);
+    assert!(g.s.waves[0].throne.trial.as_ref().unwrap().paused);
+    g.s.sites[j].hp = 2.;
+    round_trip(g, r);
 }

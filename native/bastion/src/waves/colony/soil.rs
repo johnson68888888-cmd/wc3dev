@@ -64,17 +64,7 @@ impl Sim {
         let dt = r.colony.rot.tick as f32;
         let t = self.s.step;
         let soil = &r.colony.rot;
-        let growth = c.research.traits().factor(r, mutations::Kind::Giantnest);
-        c.rot.retain_mut(|a| {
-            if a.lost > 0 {
-                a.grown = a.size * (1. - (t - a.lost) as f32 / ticks(soil.recede) as f32);
-                return a.grown > 0.;
-            }
-            if t > a.since {
-                a.grown = (a.grown + dt * soil.grow * growth).min(a.size)
-            }
-            true
-        });
+        self.grow_rot(r, c, t, dt);
         let active = |p: P| c.on_soil(p) && self.s.land.sterile.get(&p.cell()).is_none_or(|&v| t >= v);
         let mut totems = vec![];
         let mut alerts = vec![];
@@ -111,6 +101,20 @@ impl Sim {
                 u.hp = (u.hp + soil.heal * u.max * dt * rate).min(u.max)
             }
         }
+    }
+    fn grow_rot(&self, r: &Rules, c: &mut Colony, t: u32, dt: f32) {
+        let soil = &r.colony.rot;
+        let growth = c.research.traits().factor(r, mutations::Kind::Giantnest);
+        c.rot.retain_mut(|a| {
+            if a.lost > 0 {
+                a.grown = a.size * (1. - (t - a.lost) as f32 / ticks(soil.recede) as f32);
+                return a.grown > 0.;
+            }
+            if t > a.since {
+                a.grown = (a.grown + dt * soil.grow * growth).min(a.size)
+            }
+            true
+        });
     }
     pub(super) fn collect_pit(&self, r: &Rules, id: SeatId, c: &mut Colony) {
         let (reach, cap) = r.colony.pit;

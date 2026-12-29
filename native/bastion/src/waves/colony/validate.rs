@@ -1,12 +1,13 @@
 //! Validate the director's saved economy and queue before installing any state.
 use super::*;
+fn turn(n: u32) -> bool {
+    n < 100_000_000
+}
 impl Colony {
     pub(crate) fn valid(&self, s: &State, r: &Rules) -> bool {
         let id = s.acting;
-        let site = |k| s.sites.iter().find(|b| b.id == k && b.seat == id);
         let known = |k| k > 0 && k <= s.next_id;
         let points = |x: &f32| (0.0..1e12).contains(x);
-        let turn = |n: u32| n < 100_000_000;
         s.mode.slot(id).controller == Controller::Director
             && s.mode.waves.iter().any(|w| w.seat == id)
             && self.dice.valid()
@@ -28,16 +29,27 @@ impl Colony {
                 .reports
                 .iter()
                 .all(|b| known(b.id) && b.seen <= s.step && s.inside(b.p) && points(&b.fire) && points(&b.worth))
-            && self.rot.iter().all(|a| {
-                known(a.owner)
-                    && s.inside(a.p)
-                    && (0.0..=a.size).contains(&a.grown)
-                    && a.size <= s.width() as f32
-                    && turn(a.since)
-                    && a.lost <= s.step
-                    && (a.lost > 0 || site(a.owner).is_some_and(|b| nest(b.k) && b.p == a.p))
-            })
-            && self.lane.is_none_or(|(door, p, t)| site(door).is_some_and(|b| nest(b.k)) && s.inside(p) && turn(t))
+            && self.valid_nests(s, r)
+            && self
+                .gathering
+                .iter()
+                .all(|&(k, t)| known(k) && turn(t) && s.units.iter().find(|u| u.id == k).is_none_or(|u| u.seat == id))
+            && (self.full
+                || self.hatch.is_empty() && self.gathering.is_empty() && self.rot.is_empty() && self.lane.is_none())
+    }
+    fn valid_nests(&self, s: &State, r: &Rules) -> bool {
+        let id = s.acting;
+        let site = |k| s.sites.iter().find(|b| b.id == k && b.seat == id);
+        let known = |k| k > 0 && k <= s.next_id;
+        self.rot.iter().all(|a| {
+            known(a.owner)
+                && s.inside(a.p)
+                && (0.0..=a.size).contains(&a.grown)
+                && a.size <= s.width() as f32
+                && turn(a.since)
+                && a.lost <= s.step
+                && (a.lost > 0 || site(a.owner).is_some_and(|b| nest(b.k) && b.p == a.p))
+        }) && self.lane.is_none_or(|(door, p, t)| site(door).is_some_and(|b| nest(b.k)) && s.inside(p) && turn(t))
             && self.hatch.len() <= MAX_BODIES
             && self.hatch.iter().all(|h| {
                 h.at <= h.batch
@@ -62,11 +74,5 @@ impl Colony {
                                 || r.colony.factories.iter().any(|f| f.at == b.k && f.product == h.kind))
                     })
             })
-            && self
-                .gathering
-                .iter()
-                .all(|&(k, t)| known(k) && turn(t) && s.units.iter().find(|u| u.id == k).is_none_or(|u| u.seat == id))
-            && (self.full
-                || self.hatch.is_empty() && self.gathering.is_empty() && self.rot.is_empty() && self.lane.is_none())
     }
 }

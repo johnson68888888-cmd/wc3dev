@@ -12,6 +12,10 @@ fn parse<T: serde::de::DeserializeOwned>(r: &Rules, value: &Value) -> Result<T, 
     T::deserialize(value).or_else(|_| r.keys.using(|| T::deserialize(value))).map_err(|_| "无效指令")
 }
 
+fn group_request(value: &Value, op: &str, rally: bool) -> bool {
+    value.get("site").is_none()
+        && (matches!(op, "train" | "rally" | "repair" | "remove" | "upgrade" | "undo" | "mend_all") || rally)
+}
 pub(crate) fn prepare(
     r: &Rules,
     ui: &Arc<Selection>,
@@ -22,12 +26,11 @@ pub(crate) fn prepare(
     let mut value: Value = serde_json::from_str(text).map_err(|_| "无效指令")?;
     let op = value["op"].as_str().ok_or("无效指令")?;
     let mut fill = false;
-    let group = value.get("site").is_none()
-        && (matches!(op, "train" | "rally" | "repair" | "remove" | "upgrade" | "undo" | "mend_all")
-            || op == "move"
-                && value.get("units").is_none()
-                && ui.site != 0
-                && value["kind"].as_str().unwrap_or("move") == "move");
+    let rally = op == "move"
+        && value.get("units").is_none()
+        && ui.site != 0
+        && value["kind"].as_str().unwrap_or("move") == "move";
+    let group = group_request(&value, op, rally);
     match op {
         "clear" | "cycle" | "home" | "hero" | "all" | "pick" | "select" | "idle" | "ward" | "filter" | "drag"
         | "squad" => {
@@ -35,9 +38,7 @@ pub(crate) fn prepare(
             next.apply(r, actors, sites, parse(r, &value)?)?;
             return Ok(Action::Local(Arc::new(next)));
         }
-        "move"
-            if value.get("units").is_none() && ui.site != 0 && value["kind"].as_str().unwrap_or("move") == "move" =>
-        {
+        "move" if rally => {
             value["op"] = "rally".into();
             value["site"] = ui.site.into()
         }
@@ -57,7 +58,14 @@ pub(crate) fn prepare(
         _ => {}
     }
     let mut cmd = parse(r, &value)?;
-    match &mut cmd {
+    complete_order(r, ui, actors, sites, &mut cmd, fill);
+    if group {
+        return Group::capture(cmd, ui, sites).map(Action::Group);
+    }
+    Ok(Action::World(cmd))
+}
+fn complete_order(r: &Rules, ui: &Selection, actors: &[Capsule], sites: &[Pad], cmd: &mut Order, fill: bool) {
+    match cmd {
         Order::Move { units, .. } | Order::Attack { units, .. } | Order::Hold { units } | Order::Stop { units }
             if fill =>
         {
@@ -79,10 +87,6 @@ pub(crate) fn prepare(
         }
         _ => {}
     }
-    if group {
-        return Group::capture(cmd, ui, sites).map(Action::Group);
-    }
-    Ok(Action::World(cmd))
 }
 impl Sim {
     pub(crate) fn accept(&mut self, r: &Rules, a: Action) -> Answer {

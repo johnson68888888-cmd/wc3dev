@@ -1,3 +1,4 @@
+//! Court tower targeting and resource tests.
 use super::*;
 use crate::{lab::*, tests::setup};
 

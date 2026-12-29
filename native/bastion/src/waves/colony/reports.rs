@@ -111,21 +111,12 @@ impl Sim {
             let j = eyes.partition_point(|q| q.0 < p.0 - d.scout);
             eyes[j..].iter().take_while(|q| q.0 <= p.0 + d.scout).any(|q| q.dist2(p) <= math::square(d.scout))
         };
-        c.reports.retain(|b| b.seen + HZ * d.intel >= s.step && !seen(b.p));
-        for b in &s.sites {
-            if s.enemy(b.seat) && b.hp > 0. && seen(b.p) {
-                let spec = b.spec(r, &s.seats[b.seat].tech);
-                c.reports.push(Report {
-                    id: b.id,
-                    p: b.p,
-                    seen: s.step,
-                    defense: if c.full { mutations::Defense::from(b, spec) } else { None },
-                    interest: Interest::seen(r, b.k, spec),
-                    fire: if spec.damage > 0. { spec.damage / spec.rate } else { 0. },
-                    worth: (spec.gold + spec.wood) as f32,
-                });
-            }
-        }
+        self.report_sites(r, c, seen);
+        self.report_army(r, c, home, seen)
+    }
+    fn report_army(&self, r: &Rules, c: &mut Colony, home: P, seen: impl Fn(P) -> bool) {
+        let s = &self.s;
+        let d = &r.colony;
         let mut army = [0.; 4];
         for u in &s.units {
             if u.alive()
@@ -150,6 +141,25 @@ impl Sim {
             let side = bearing(home, b.p);
             c.fire[side] += b.fire;
             c.worth[side] += b.worth;
+        }
+    }
+    fn report_sites(&self, r: &Rules, c: &mut Colony, seen: impl Fn(P) -> bool) {
+        let s = &self.s;
+        let d = &r.colony;
+        c.reports.retain(|b| b.seen + HZ * d.intel >= s.step && !seen(b.p));
+        for b in &s.sites {
+            if s.enemy(b.seat) && b.hp > 0. && seen(b.p) {
+                let spec = b.spec(r, &s.seats[b.seat].tech);
+                c.reports.push(Report {
+                    id: b.id,
+                    p: b.p,
+                    seen: s.step,
+                    defense: if c.full { mutations::Defense::from(b, spec) } else { None },
+                    interest: Interest::seen(r, b.k, spec),
+                    fire: if spec.damage > 0. { spec.damage / spec.rate } else { 0. },
+                    worth: (spec.gold + spec.wood) as f32,
+                });
+            }
         }
     }
 }

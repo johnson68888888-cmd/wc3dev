@@ -1,4 +1,4 @@
-//! Whom a calamity strikes: soldiers, heroes and buildings behind one shape, in the metres of the lens it strikes through.
+//! Calamity targets in local coordinates for troops, heroes and buildings.
 use super::*;
 use crate::war::{Blow, Rite};
 use std::f32::consts::PI;

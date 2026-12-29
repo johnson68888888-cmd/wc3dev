@@ -1,3 +1,4 @@
+//! Persistent chapter, lair and pursuit state.
 use super::*;
 
 #[derive(Default, Clone, Serialize, Deserialize)]

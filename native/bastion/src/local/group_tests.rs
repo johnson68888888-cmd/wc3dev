@@ -1,3 +1,4 @@
+//! Building selection and group order tests.
 use super::*;
 use crate::orders::Order;
 

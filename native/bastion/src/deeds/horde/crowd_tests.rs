@@ -1,3 +1,4 @@
+//! Special wave troops and their contacts.
 use super::*;
 use crate::{lab::*, tests::setup};
 

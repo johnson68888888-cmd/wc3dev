@@ -8,7 +8,7 @@ pub(super) fn stand_of(p: P, aim: P) -> (P, f32) {
     (p.along(yaw, (math::sqrt(aim.dist2(p)) - five::BEFORE).max(4.)), yaw)
 }
 /// Whether `q` stands in one of the two safe lanes of the black sun that fell on `p`.
-fn spared(q: P, p: P, yaw: f32) -> bool {
+pub(super) fn spared(q: P, p: P, yaw: f32) -> bool {
     let (s, c) = math::sin_cos(yaw);
     let across = (q.0 - p.0) * c - (q.1 - p.1) * s;
     (across.abs() - sun::LANE).abs() < sun::HALF
@@ -100,7 +100,7 @@ impl Sim {
         }
     }
     /// Deals card `art` to a place just short of `p`. It turns over there and its spell breaks out.
-    fn deal_card(&mut self, r: &Rules, h: Hand, from: [f32; 3], p: P, art: usize, mark: u32) {
+    pub(super) fn deal_card(&mut self, r: &Rules, h: Hand, from: [f32; 3], p: P, art: usize, mark: u32) {
         let hand = P(from[0], from[2]);
         let d = math::sqrt(hand.dist2(p)).max(1e-3);
         let yaw = hand.aim(p);
@@ -143,253 +143,43 @@ impl Sim {
         }
     }
     /// Everyone on a page round `p`, `wide` across and `long` along `yaw`.
-    #[allow(clippy::too_many_arguments)]
-    fn on_page(&mut self, r: &Rules, by: Who, p: P, yaw: f32, wide: f32, long: f32, dmg: f32, f: Force) -> Vec<u32> {
-        self.rake(r, by, p, yaw, -long / 2., long / 2., wide / 2., dmg, f)
-    }
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn reign(
+    pub(super) fn on_page(
         &mut self,
         r: &Rules,
-        m: &mut Mage,
-        i: usize,
-        id: Id,
-        act: Verse,
-        k: usize,
-        h: Hand,
-        _: [f32; 3],
-    ) {
-        let u = self.s.units[i];
-        let (by, dmg, p, yaw) = (h.by, h.dmg, u.pos, u.yaw);
-        match (id, act) {
-            (Id::Witch, Verse::Attack) => {
-                let to = self.towards(r, m.mark, m.aim);
-                self.deal_card(r, h, hand(&u, 1.6, 3.1, -0.9), P(to[0], to[2]), m.dealt as usize % 3, m.mark);
-                m.dealt += 1
-            }
-            (Id::Witch, Verse::Lay) => {
-                let from = hand(&u, 1.4, 2.4, -0.8);
-                for k in 0..3 {
-                    // One where they are, one to each side a little farther on.
-                    let (a, b) = [(-0.6, 0.), (1.6, 4.6), (1.6, -4.6)][k];
-                    let at = super::super::tide::ahead(m.aim, yaw, a, b);
-                    let turn = yaw + (k as f32 - 1.) * 0.35;
-                    self.sign(r, Sign::Laid, at, 0., turn, k as f32, &from);
-                    let until = self.s.step + ticks(trap::LASTS);
-                    let wait = trap::ARM + k as f32 * 0.07;
-                    self.falls_due(
-                        wait,
-                        Fate::TrapWait,
-                        Hand { dmg: dmg * trap::DMG, ..h },
-                        at,
-                        turn,
-                        1.,
-                        &[until as f32],
-                    )
-                }
-            }
-            (Id::Witch, Verse::Summon) if k == 0 => {
-                let at = spot(&u, seal::AHEAD, 0.);
-                m.picks = vec![at.0, at.1];
-                self.sign(r, Sign::Tossed, at, 0., yaw, 1., &hand(&u, 1.4, 4.4, -0.6))
-            }
-            (Id::Witch, Verse::Summon) => {
-                let at = P(m.picks[0], m.picks[1]);
-                let d = math::sqrt(at.dist2(m.aim));
-                let way = if d > 1.5 { at.aim(m.aim) } else { yaw };
-                let to = at.along(way, d.clamp(seal::NEAREST, seal::FARTHEST));
-                self.sign(r, Sign::Seal, at, 0., way, seal::R, &[to.0, 0., to.1, m.id as f32]);
-                self.falls_due(seal::BURSTS, Fate::Unseal, h, at, way, seal::R, &[to.0, to.1])
-            }
-            (Id::Witch, Verse::Ultimate) => {
-                let (at, yaw) = stand_of(p, m.aim);
-                match k {
-                    0 => {}
-                    1 => {
-                        let q = at.along(yaw, 3.);
-                        self.sign(r, Sign::Landed, q, 0., yaw, 8., &[]);
-                        self.blast(r, by, q, 8., dmg * 1.5, force(1., 0.6))
-                    }
-                    2 => {
-                        self.sign(r, Sign::Roar, at, 0., yaw, five::ROAR, &[]);
-                        self.sector(r, by, at, yaw, five::ROAR, 0.95, dmg, force(1.6, 1.2));
-                    }
-                    _ => {
-                        self.sign(r, Sign::Swept, at, 0., yaw, five::SWEEP, &[]);
-                        self.sector(r, by, at, yaw, five::SWEEP, 1.45, dmg * 5., force(4., 1.));
-                    }
-                }
-            }
-            (Id::Goddess, Verse::Attack) => {
-                let at = p.along(yaw, 1.);
-                let side = if m.cast % 2 == 1 { 1. } else { -1. };
-                self.sign(r, Sign::Stroke, at, 0., yaw, stroke::FAR, &[side]);
-                // A blade that runs over the ground, a quarter of its way at a time.
-                for k in 0..4 {
-                    let f = k as f32;
-                    let part = stroke::FAR / 4.;
-                    let keys = [0.5 + part * f, 0.5 + part * (f + 1.)];
-                    let wait = stroke::LASTS * (f + 0.5) / 4.;
-                    self.falls_due(wait, Fate::Cut, Hand { dmg: dmg * 0.9, ..h }, at, yaw, stroke::INK, &keys)
-                }
-            }
-            (Id::Goddess, Verse::Winter | Verse::Thunder) => {
-                let thunder = act == Verse::Thunder;
-                let kind = if thunder { 1. } else { 0. };
-                if k == 0 {
-                    m.picks = vec![m.aim.0, m.aim.1, yaw];
-                    return self.sign(r, Sign::Leaf, m.aim, 0., yaw, kind, &[m.id as f32]);
-                }
-                let (at, yaw) = (P(m.picks[0], m.picks[1]), m.picks[2]);
-                self.sign(r, Sign::Slapped, at, 0., yaw, kind, &[]);
-                if thunder {
-                    self.on_page(r, by, at, yaw, page::WIDE, page::LONG, dmg * 1.2, force(0., 0.6));
-                    for (i, wait) in page::VOLLEYS.into_iter().enumerate() {
-                        self.falls_due(wait, Fate::PeakBolts, Hand { dmg: dmg * 0.75, ..h }, at, yaw, i as f32, &[])
-                    }
-                } else {
-                    for id in self.on_page(r, by, at, yaw, page::WIDE, page::LONG, dmg * 2.2, force(0., 0.7)) {
-                        self.chill(r, id, 3.)
-                    }
-                    for wait in [0.8, 1.6, 2.4] {
-                        self.falls_due(wait, Fate::Frostbite, Hand { dmg: dmg * 0.3, ..h }, at, yaw, 1., &[])
-                    }
-                }
-            }
-            (Id::Goddess, Verse::Ultimate) => {
-                let f = [force(0., 0.6), force(0., 1.5), force(2., 1.2)][k];
-                let hard = dmg * [0.5, 1.5, 6.5][k];
-                let all = self.on_page(r, by, m.aim, yaw, grimoire::WIDE * 2., grimoire::LONG, hard, f);
-                if k == 1 {
-                    for id in all {
-                        self.chill(r, id, 3.)
-                    }
-                }
-                let kind = [Sign::Opened, Sign::Risen, Sign::Shut][k];
-                self.sign(r, kind, m.aim, 0., yaw, grimoire::LONG, &[])
-            }
-            (Id::Goddess, Verse::Arise) => {
-                self.sign(r, Sign::Bloom, p, 0., yaw, 8., &[]);
-                self.blast(r, by, p, 8., dmg * 1.2, force(3.5, 0.6))
-            }
-            (Id::Empress, Verse::Attack) => {
-                let side = if m.trio.as_ref().map_or(1, |t| t.blows) % 2 == 1 { 1. } else { -1. };
-                self.sign(r, Sign::Disc, spot(&u, 0.8, 0.), 2.2, yaw, disc::FAR, &[]);
-                let with = if side > 0. { Sign::SunCards } else { Sign::SunIce };
-                self.sign(r, with, p, 0., yaw, disc::FAR, &[]);
-                self.rake(r, by, p, yaw, 0.6, disc::FAR, disc::HALF, dmg, force(0., 0.));
-                self.falls_due(disc::AGAIN, Fate::Reap, Hand { dmg: dmg * 1.1, ..h }, p, yaw, 1., &[side])
-            }
-            (Id::Empress, Verse::Pull) if k == 0 => self.sign(r, Sign::Well, m.aim, 0., yaw, well::R, &[]),
-            (Id::Empress, Verse::Pull) => {
-                self.sign(r, Sign::Collapse, m.aim, 0., yaw, well::BLAST, &[]);
-                self.blast(r, by, m.aim, well::BLAST, dmg * 2.8, force(1.6, 0.8).rim(0.7));
-                for q in self.in_disc(r, by, m.aim, well::BLAST) {
-                    if !self.firm(r, q.i) {
-                        self.chill(r, q.id, 3.)
-                    }
-                }
-            }
-            (Id::Empress, Verse::Flash) => self.flash(r, m, i, k, h),
-            (Id::Empress, Verse::Ultimate) => {
-                for (k, w) in wreck().into_iter().enumerate() {
-                    self.falls_due(w.at, Fate::CardShot, Hand { dmg: dmg * w.dmg, ..h }, m.aim, yaw, 1., &[k as f32])
-                }
-                self.sign(r, Sign::Sunfall, m.aim, 0., yaw, sun::R, &[]);
-                for q in self.in_disc(r, by, m.aim, sun::R) {
-                    if !spared(q.p, m.aim, yaw) {
-                        self.harm(r, by, q.i, dmg * sun::DMG * sun::FED);
-                        self.heave(r, q.i, m.aim.aim(q.p), 2.6);
-                        self.stagger(r, q.i, 1.6)
-                    }
-                }
-            }
-            (Id::Empress, Verse::Arise) => {
-                self.sign(r, if k > 0 { Sign::Crowned } else { Sign::Gather }, p, 0., yaw, 9., &[]);
-                if k > 0 {
-                    self.blast(r, by, p, 9., dmg * 1.8, force(4., 1.));
-                    self.accompany(r, m, i)
-                }
-            }
-            _ => {}
-        }
+        Hand { by, dmg, .. }: Hand,
+        p: P,
+        yaw: f32,
+        [wide, long]: [f32; 2],
+        f: Force,
+    ) -> Vec<u32> {
+        self.rake(r, by, p, yaw, -long / 2., long / 2., wide / 2., dmg, f)
     }
-    /// She crosses them unseen: they stand as if struck still while the cuts are laid through them.
-    fn flash(&mut self, r: &Rules, m: &mut Mage, i: usize, k: usize, h: Hand) {
-        let u = self.s.units[i];
-        match k {
-            0 => {
-                let yaw = u.pos.aim(m.aim);
-                let mut to = m.aim.along(yaw, moment::PAST);
-                for _ in 0..50 {
-                    if self.field.pass(to, u.seat) {
-                        break;
-                    }
-                    to = to.along(yaw, -0.5)
-                }
-                m.picks = vec![to.0, to.1];
-                self.sign(r, Sign::StepOut, u.pos, 0., yaw, 1., &[]);
-                self.sign(r, Sign::Thousand, m.aim, 0., yaw, moment::R, &[m.id as f32]);
-                for q in self.in_disc(r, h.by, m.aim, moment::R) {
-                    self.stagger(r, q.i, moment::SNAP + 0.2)
-                }
-                for k in 0..3 {
-                    let wait = 0.1 + k as f32 * moment::EVERY * 3.;
-                    self.falls_due(wait, Fate::Nick, Hand { dmg: h.dmg * 0.35, ..h }, m.aim, 0., moment::R, &[])
-                }
-            }
-            1 => {
-                let to = P(m.picks[0], m.picks[1]);
-                let yaw = m.aim.aim(to);
-                let u = &mut self.s.units[i];
-                (u.pos, u.prev, u.yaw) = (to, to, yaw);
-                self.sign(r, Sign::StepIn, to, 0., yaw, 1., &[])
-            }
-            _ => {
-                self.sign(r, Sign::Sundered, m.aim, 0., u.yaw, moment::R, &[]);
-                self.blast(r, h.by, m.aim, moment::R, h.dmg * 4., force(2.2, 1.).rim(0.8))
-            }
-        }
-    }
-    /// What the master's later blows do.
-    pub(super) fn fulfil(&mut self, r: &Rules, d: &Due) {
+    fn unseal(&mut self, r: &Rules, d: &Due) {
         let (h, by, p, yaw, size, dmg) = (d.h, d.h.by, d.p, d.yaw, d.size, d.h.dmg);
+        let to = P(d.keys[0], d.keys[1]);
+        self.sign(r, Sign::Unseal, p, 0., yaw, size, &[]);
+        self.sign(r, Sign::Pounce, p, 0., yaw, 1., &[to.0, 0., to.1, by.id as f32]);
+        self.blast(r, by, p, size, dmg * 1.2, force(1.5, 0.5));
+        let [lands, rips @ ..] = seal::POUNCE;
+        self.falls_due(lands, Fate::Pounced, Hand { dmg: dmg * 2.6, ..h }, to, yaw, seal::LAND, &[]);
+        for (k, t) in rips.into_iter().enumerate() {
+            self.falls_due(t, Fate::Ripped, Hand { dmg: dmg * 1.5, ..h }, to, yaw, seal::RIP, &[k as f32])
+        }
+    }
+    pub(super) fn fulfil(&mut self, r: &Rules, d: &Due) {
+        let (by, p, yaw, size, dmg) = (d.h.by, d.p, d.yaw, d.size, d.h.dmg);
         match d.deed {
             Fate::Cut => {
                 self.rake(r, by, p, yaw, d.keys[0], d.keys[1], size, dmg, force(0., 0.));
             }
             Fate::Frostbite => {
-                for id in self.on_page(r, by, p, yaw, page::WIDE, page::LONG, dmg, force(0., 0.)) {
+                for id in self.on_page(r, d.h, p, yaw, [page::WIDE, page::LONG], force(0., 0.)) {
                     self.chill(r, id, 1.5)
                 }
             }
-            Fate::PeakBolts => {
-                let mut all = self.in_disc(r, by, p, page::WIDE * 0.62);
-                all.sort_by_key(|q| !self.s.frosted(q.id));
-                let mut path = vec![];
-                for k in 0..all.len().min(5) {
-                    let q = all[(k + size as usize * 5) % all.len()];
-                    let [a, b, tall] = PEAKS[(k * 2 + size as usize) % PEAKS.len()];
-                    let top = super::super::tide::ahead(p, yaw, a, b);
-                    let mid = self.body_of(r, q.id).unwrap_or([q.p.0, 1., q.p.1]);
-                    path.extend([top.0, tall, top.1, mid[0], mid[1], mid[2]]);
-                    self.harm(r, by, q.i, dmg);
-                    self.pair(r, Pair::Conduct, h, q.id, 1.);
-                }
-                self.sign(r, Sign::PeakBolts, p, 0., yaw, size, &path)
-            }
+            Fate::PeakBolts => self.peak_bolts(r, d),
             Fate::Spell => self.spell(r, d),
-            Fate::Unseal => {
-                let to = P(d.keys[0], d.keys[1]);
-                self.sign(r, Sign::Unseal, p, 0., yaw, size, &[]);
-                self.sign(r, Sign::Pounce, p, 0., yaw, 1., &[to.0, 0., to.1, by.id as f32]);
-                self.blast(r, by, p, size, dmg * 1.2, force(1.5, 0.5));
-                let [lands, rips @ ..] = seal::POUNCE;
-                self.falls_due(lands, Fate::Pounced, Hand { dmg: dmg * 2.6, ..h }, to, yaw, seal::LAND, &[]);
-                for (k, t) in rips.into_iter().enumerate() {
-                    self.falls_due(t, Fate::Ripped, Hand { dmg: dmg * 1.5, ..h }, to, yaw, seal::RIP, &[k as f32])
-                }
-            }
+            Fate::Unseal => self.unseal(r, d),
             Fate::Pounced => {
                 self.sign(r, Sign::Pounced, p, 0., yaw, size, &[]);
                 self.blast(r, by, p, size, dmg, force(1.2, 0.9))
@@ -416,6 +206,22 @@ impl Sim {
             Fate::Nick => self.blast(r, by, p, size, dmg, force(0., 0.)),
             _ => self.tower_blow(r, d),
         }
+    }
+    fn peak_bolts(&mut self, r: &Rules, d: &Due) {
+        let (h, by, p, yaw, size, dmg) = (d.h, d.h.by, d.p, d.yaw, d.size, d.h.dmg);
+        let mut all = self.in_disc(r, by, p, page::WIDE * 0.62);
+        all.sort_by_key(|q| !self.s.frosted(q.id));
+        let mut path = vec![];
+        for k in 0..all.len().min(5) {
+            let q = all[(k + size as usize * 5) % all.len()];
+            let [a, b, tall] = PEAKS[(k * 2 + size as usize) % PEAKS.len()];
+            let top = super::super::tide::ahead(p, yaw, a, b);
+            let mid = self.body_of(r, q.id).unwrap_or([q.p.0, 1., q.p.1]);
+            path.extend([top.0, tall, top.1, mid[0], mid[1], mid[2]]);
+            self.harm(r, by, q.i, dmg);
+            self.pair(r, Pair::Conduct, h, q.id, 1.);
+        }
+        self.sign(r, Sign::PeakBolts, p, 0., yaw, size, &path)
     }
     /// A card laid face down waits for a step, stands up, and drags whoever is near to it on its chains.
     fn trap_wait(&mut self, r: &Rules, d: &Due) {

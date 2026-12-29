@@ -1,4 +1,4 @@
-//! The calamities as data: tools/calamity.mjs writes the clips into the units' rows and the sounds into one of the rules.
+//! Calamity clip names and sound thresholds from the unit tables.
 use super::Sign;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -77,7 +77,7 @@ pub enum Fate {
     Erupts,
     Pierces,
     Forest,
-    /// The great cut lights a facet; the shards of a slash, and the fin of glass of a full stone. A pair of wings throws, or all three call their blades home.
+    /// The great cut lights a facet. A full stone recalls the blades.
     Facet,
     Shards,
     Sliver,

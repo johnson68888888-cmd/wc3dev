@@ -108,6 +108,23 @@ impl Sim {
             true
         })
     }
+    fn sweep_sites(&mut self, r: &Rules, s: Strike, mid: P, (dx, dz): (f32, f32), len: f32, width: f32) {
+        self.s.damage_sites(r, s.attack, s.power, |b| {
+            if b.id == s.skip {
+                return false;
+            }
+            let (w, h) = r.buildings[b.k].dims(b.vertical);
+            let (x, z) = (b.p.0 - mid.0, b.p.1 - mid.1);
+            let (a, c) = (w as f32 * 0.5, h as f32 * 0.5);
+            let (u, v) = (dx.abs(), dz.abs());
+            let (l, k) = (len * 0.5, width * 0.5);
+            // Separating axes of the weapon strip and the rectangular footprint.
+            x.abs() <= a + u * l + v * k
+                && z.abs() <= c + v * l + u * k
+                && (x * dx + z * dz).abs() <= l + u * a + v * c
+                && (x * dz - z * dx).abs() <= k + v * a + u * c
+        });
+    }
     pub(super) fn sweep(&mut self, r: &Rules, p: P, q: P, width: f32, s: Strike) -> (u32, u32, P) {
         let mut kills = 0;
         let mut hits = 0;
@@ -115,21 +132,7 @@ impl Sim {
         let len = math::sqrt(p.dist2(q));
         let mid = P((p.0 + q.0) * 0.5, (p.1 + q.1) * 0.5);
         if s.buildings {
-            self.s.damage_sites(r, s.attack, s.power, |b| {
-                if b.id == s.skip {
-                    return false;
-                }
-                let (w, h) = r.buildings[b.k].dims(b.vertical);
-                let (x, z) = (b.p.0 - mid.0, b.p.1 - mid.1);
-                let (a, c) = (w as f32 * 0.5, h as f32 * 0.5);
-                let (u, v) = (dx.abs(), dz.abs());
-                let (l, k) = (len * 0.5, width * 0.5);
-                // Separating axes of the weapon strip and the rectangular footprint.
-                x.abs() <= a + u * l + v * k
-                    && z.abs() <= c + v * l + u * k
-                    && (x * dx + z * dz).abs() <= l + u * a + v * c
-                    && (x * dz - z * dx).abs() <= k + v * a + u * c
-            });
+            self.sweep_sites(r, s, mid, (dx, dz), len, width);
         }
         let mut far = -1.;
         let mut first = None;

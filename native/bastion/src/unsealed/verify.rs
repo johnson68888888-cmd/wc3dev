@@ -22,6 +22,27 @@ impl State {
         {
             return false;
         }
+        if !self.valid_thrones(r) {
+            return false;
+        }
+        if s.kneels > 0
+            && (s.knelt == 0
+                || t - s.knelt >= d.rewind.dust * HZ
+                || !self.waves.iter().any(|w| w.throne.father == s.kneels)
+                || !self.units.iter().any(|u| u.id == s.kneels && !u.alive() && u.age == 1))
+        {
+            return false;
+        }
+        if self.sites.iter().any(|b| match d.seal.sites.iter().position(|row| row.site == b.k) {
+            Some(i) => s.lairs.get(i).is_none_or(|c| c.site != b.id) || b.shell.is_none(),
+            None => b.shell.is_some(),
+        }) {
+            return false;
+        }
+        self.valid_seal(r)
+    }
+    fn valid_thrones(&self, r: &Rules) -> bool {
+        let d = &r.unsealed;
         for (w, a) in self.waves.iter().zip(&self.mode.waves) {
             let q = &w.throne;
             if q.empty() {
@@ -43,20 +64,12 @@ impl State {
                 }
             }
         }
-        if s.kneels > 0
-            && (s.knelt == 0
-                || t - s.knelt >= d.rewind.dust * HZ
-                || !self.waves.iter().any(|w| w.throne.father == s.kneels)
-                || !self.units.iter().any(|u| u.id == s.kneels && !u.alive() && u.age == 1))
-        {
-            return false;
-        }
-        if self.sites.iter().any(|b| match d.seal.sites.iter().position(|row| row.site == b.k) {
-            Some(i) => s.lairs.get(i).is_none_or(|c| c.site != b.id) || b.shell.is_none(),
-            None => b.shell.is_some(),
-        }) {
-            return false;
-        }
+        true
+    }
+    fn valid_seal(&self, r: &Rules) -> bool {
+        let s = &self.seal;
+        let d = &r.unsealed;
+        let at = self.journey.rewound;
         if s.freed == 0 {
             return s.lairs.is_empty()
                 && s.seat.is_none()
@@ -77,6 +90,12 @@ impl State {
         {
             return false;
         }
+        self.valid_lairs(r, seat, tier)
+    }
+    fn valid_lairs(&self, r: &Rules, seat: SeatId, tier: usize) -> bool {
+        let s = &self.seal;
+        let d = &r.unsealed;
+        let t = self.step;
         s.lairs.iter().enumerate().all(|(k, c)| {
             c.sunken <= self.next_id
                 && (c.site == 0 || c.sunken == 0)

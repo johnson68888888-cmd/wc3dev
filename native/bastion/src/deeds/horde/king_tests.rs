@@ -1,3 +1,4 @@
+//! King move and stage tests.
 use super::{king::Wound, tests::*, *};
 use crate::tests::setup;
 

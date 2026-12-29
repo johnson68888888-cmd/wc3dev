@@ -86,7 +86,6 @@ impl Sim {
         if !hell && u.freed == 0 {
             return json!({});
         }
-        let d = &r.unsealed.seal;
         let next = self.saving_for(r);
         let rows: Vec<_> = u
             .lairs
@@ -95,21 +94,7 @@ impl Sim {
             .filter(|_| s.end == 0 && (!u.closed || u.looming()))
             .map(|(k, c)| self.calamity_row(r, k, c, next))
             .collect();
-        let moving: Vec<_> = u
-            .lairs
-            .iter()
-            .enumerate()
-            .filter_map(|(k, c)| {
-                let down = c.sunken > 0;
-                let elapsed = if down { s.step.saturating_sub(c.sank) } else { s.step.saturating_sub(c.rose) };
-                let phase = elapsed as f32 * DT / if down { d.sinks } else { d.rises };
-                if phase >= 1. || !(s.visible(c.p) || s.acting.in_set(c.seen)) {
-                    return None;
-                }
-                let y = if down { math::square(phase) } else { math::powi(1. - phase, 3) };
-                Some(json!([if down { c.sunken } else { c.site }, d.deep * d.sites[k].scale * y, down]))
-            })
-            .collect();
+        let moving = self.moving_lairs(r);
         let mut kills = [0u64; 2];
         let mut breach = None;
         for w in &s.waves {
@@ -122,16 +107,62 @@ impl Sim {
                 }
             }
         }
-        let rites:Vec<_>=s.waves.iter().zip(&s.mode.waves).filter_map(|(w,source)|{
-            let z=w.throne.trial.as_ref()?;
-            let (k,left)=z.active?;
-            let site=s.sites.iter().find(|b|b.seat==source.seat && b.k==Building::HIVE && b.ready() && s.sees_site(r,b))?;
-            Some(json!({"kind":k,"site":site.id,"left":left,"paused":z.paused,"total":r.unsealed.endless.rites[k].seconds}))
-        }).collect();
+        let rites = self.visible_rites(r);
         let alive = u.lairs.iter().filter(|c| c.who != 0).count();
         let left = u.lairs.iter().filter(|c| c.who != 0 || c.site != 0).count();
-        json!({"hell":hell,"kills":kills,"breach":breach,"restored":s.journey.rewound>0&&!u.by_father,"rewound":s.journey.rewound>0,"kneeling":u.kneels!=0,"closed":u.closed,"final":s.last_chapter(r),
-        "active":alive,"left":left,"rows":rows,"rising":moving,"rites":rites,
-        "hide":r.war.bond.hide*alive.saturating_sub(1)as f32,"might":r.war.bond.might*alive.saturating_sub(1)as f32})
+        json!({"hell":hell,
+"kills":kills,
+"breach":breach,
+"restored":s.journey.rewound>0&&!u.by_father,
+"rewound":s.journey.rewound>0,
+"kneeling":u.kneels!=0,
+"closed":u.closed,
+"final":s.last_chapter(r),
+        "active":alive,
+"left":left,
+"rows":rows,
+"rising":moving,
+"rites":rites,
+        "hide":r.war.bond.hide*alive.saturating_sub(1)as f32,
+"might":r.war.bond.might*alive.saturating_sub(1)as f32})
+    }
+    fn moving_lairs(&self, r: &Rules) -> Vec<Value> {
+        let s = &self.s;
+        let u = &s.seal;
+        let d = &r.unsealed.seal;
+        u.lairs
+            .iter()
+            .enumerate()
+            .filter_map(|(k, c)| {
+                let down = c.sunken > 0;
+                let elapsed = if down { s.step.saturating_sub(c.sank) } else { s.step.saturating_sub(c.rose) };
+                let phase = elapsed as f32 * DT / if down { d.sinks } else { d.rises };
+                if phase >= 1. || !(s.visible(c.p) || s.acting.in_set(c.seen)) {
+                    return None;
+                }
+                let y = if down { math::square(phase) } else { math::powi(1. - phase, 3) };
+                Some(json!([if down { c.sunken } else { c.site }, d.deep * d.sites[k].scale * y, down]))
+            })
+            .collect()
+    }
+    fn visible_rites(&self, r: &Rules) -> Vec<Value> {
+        let s = &self.s;
+        s.waves
+            .iter()
+            .zip(&s.mode.waves)
+            .filter_map(|(w, source)| {
+                let z = w.throne.trial.as_ref()?;
+                let (k, left) = z.active?;
+                let site = s
+                    .sites
+                    .iter()
+                    .find(|b| b.seat == source.seat && b.k == Building::HIVE && b.ready() && s.sees_site(r, b))?;
+                Some(json!({"kind":k,
+"site":site.id,
+"left":left,
+"paused":z.paused,
+"total":r.unsealed.endless.rites[k].seconds}))
+            })
+            .collect()
     }
 }

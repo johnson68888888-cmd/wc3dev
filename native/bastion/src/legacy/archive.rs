@@ -1,5 +1,6 @@
 //! Persistent profile for the launcher. The simulation can publish facts and consume a step-zero order,
 //! but it has no access to the vault, its file, or a later choice made in the launcher.
+mod rewards;
 use super::*;
 use crate::{Catalog, Session, worker::Stream};
 use serde_json::{Value, json};
@@ -126,21 +127,21 @@ impl Archive {
         let gear = c.carry.and_then(|i| profile.vault.get(i)).filter(|_| !c.pure).cloned();
         Start { tree: if c.pure { [0; 5] } else { profile.tree }, gear, trial: c.trial.min(profile.trial) }
     }
+    fn open_profile(&mut self, r: &Rules, path: PathBuf) -> Answer {
+        let next = match std::fs::read_to_string(&path) {
+            Ok(data) => Profile::parse(r, &data)?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Profile { version: VERSION, ..Default::default() },
+            _ => return Err("未能打开传承档案"),
+        };
+        *self = Self { path: Some(path), profile: next, ..Default::default() };
+        Ok(())
+    }
     fn apply(&mut self, r: &Rules, request: Request, ledger: Option<&Ledger>) -> Answer {
         let p = &mut self.profile;
         let choice = &mut self.selection;
         let d = &r.legacy;
         match request {
-            Request::Open { path } => {
-                let next = match std::fs::read_to_string(&path) {
-                    Ok(data) => Profile::parse(r, &data)?,
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                        Profile { version: VERSION, ..Default::default() }
-                    }
-                    _ => return Err("未能打开传承档案"),
-                };
-                *self = Self { path: Some(path), profile: next, ..Default::default() };
-            }
+            Request::Open { path } => self.open_profile(r, path)?,
             Request::Import { data } => {
                 *p = Profile::parse(r, &data)?;
                 *choice = Selection::default();
@@ -152,35 +153,7 @@ impl Archive {
                     p.collect(r, a)
                 }
             }
-            Request::Settle => {
-                if self.reward.is_some() {
-                    return Ok(());
-                }
-                let Some(seen) = ledger else { return Ok(()) };
-                let Some(row) = &seen.finished else { return Ok(()) };
-                p.collect(r, seen);
-                p.shards += row.shards;
-                p.ach.extend(row.milestones.iter().cloned());
-                let unlocked = if row.eligible && row.trial == p.trial && p.trial < d.trials.max {
-                    p.trial += 1;
-                    Some(p.trial)
-                } else {
-                    None
-                };
-                let eligible = row.vault.iter().enumerate().filter_map(|(i, g)| g.as_ref().map(|_| i)).collect();
-                self.reward = Some(Reward {
-                    shards: row.shards,
-                    unlocked,
-                    eligible,
-                    stored: None,
-                    nights: row.nights,
-                    kills: row.kills,
-                    boss: row.boss,
-                    win: row.win,
-                    trial: row.trial,
-                    delegated: row.delegated,
-                });
-            }
+            Request::Settle => return self.settle(r, ledger),
             Request::Trial { tier } => {
                 if tier > p.trial {
                     return Err("该试炼尚未解锁");
@@ -200,28 +173,7 @@ impl Archive {
                 p.shards = p.shards.checked_sub(*cost).ok_or("碎片不足")?;
                 p.tree[node] += 1;
             }
-            Request::Store { slot, replace } => {
-                let reward = self.reward.as_mut().ok_or("对局结束后才能存入")?;
-                if reward.stored.is_some() {
-                    return Err("每局只能存入一件");
-                }
-                let current = ledger.and_then(|v| v.finished.as_ref()).ok_or("请在结算界面存入")?;
-                let g = current.vault.get(slot).and_then(Option::as_ref).ok_or("只能存入普通装备，神器无法传承")?;
-                let i = if let Some(i) = replace {
-                    *p.vault.get_mut(i).ok_or("请选择要替换的传家宝")? = g.clone();
-                    if choice.carry == Some(i) {
-                        choice.carry = None
-                    }
-                    i
-                } else {
-                    if p.vault.len() >= d.vault_slots {
-                        return Err("传承仓库已满，请先选择要替换的传家宝");
-                    }
-                    p.vault.push(g.clone());
-                    p.vault.len() - 1
-                };
-                reward.stored = Some(i);
-            }
+            Request::Store { slot, replace } => return self.store_reward(r, ledger, slot, replace),
             Request::Drop { slot } => {
                 if slot >= p.vault.len() {
                     return Err("没有这件传家宝");
@@ -264,7 +216,8 @@ impl Archive {
         let effects: Vec<_> =
             [t.dark.at, t.runners.at, t.elites.at, t.rush.at, t.king.at].into_iter().map(|at| trial >= at).collect();
         let bonus = json!({"hp":t.hp*trial as f32,"shards":t.shards*f64::from(trial),"rules":effects});
-        json!({"profile":self.profile,"choice":self.selection,"result":self.reward,"command":command,"cost":cost,"talents":talents,"bonus":bonus})
+        json!({"profile":self.profile,"choice":self.selection,"result":self.reward,"command":command,
+"cost":cost,"talents":talents,"bonus":bonus})
     }
     pub fn interact(
         &mut self,
