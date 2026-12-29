@@ -1,5 +1,6 @@
 # Check Bastion source, build the bridge and test the rules on Linux without Godot or a GPU. Three machines share the
-# work: `rules` plays every unit test, `release` builds the shipped code and replays whole battles with it.
+# work: `source` checks style and builds the bridge, `rules` plays every unit test, `release` replays whole battles with
+# the optimizer of the shipped game.
 # Speed has its own workflow, native-speed.yml, so that a red mark says which of the two broke.
 name: native
 on:
@@ -53,6 +54,8 @@ jobs:
         working-directory: native/bastion
       - run: cargo clippy --locked --workspace --all-targets --features bastion_core/league -- -D warnings
         working-directory: native/bastion
+      - run: cargo test --release --locked --no-fail-fast -p bastion_native
+        working-directory: native/bastion
   rules:
     runs-on: ubuntu-latest
     # a clean machine has nothing to reuse, so fewer and larger pieces compile sooner
@@ -73,10 +76,8 @@ jobs:
       - *node
       - *install
       - *fixtures
-      # everything but the unit tests of the core: its programs, whole battles and all of the bridge
+      # all of the core but its unit tests
       - run: cargo test --release --locked --no-fail-fast -p bastion_core --bins --test '*' --features league
-        working-directory: native/bastion
-      - run: cargo test --release --locked --no-fail-fast -p bastion_native --features bastion_core/league
         working-directory: native/bastion
       - run: cargo test --release --locked --doc -p bastion_core --features league
         working-directory: native/bastion

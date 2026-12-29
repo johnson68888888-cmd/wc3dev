@@ -21,15 +21,13 @@ const LIMIT = 1.1;
 const NAMES = { mass: '1.4 万单位混战', lords: '1.4 万单位加五位灾厄', campaign: '带基地的战役，第 3 到第 4 波' };
 const [base, rounds = '6'] = process.argv.slice(2);
 if (!base) throw Error('Name the commit to compare with');
-/** Both sides share the compiled libraries. */
-const target = path.resolve('native/bastion/target');
-const env = { ...process.env, CARGO_TARGET_DIR: target };
-const run = (cwd, cmd, args) => execFileSync(cmd, args, { cwd, env, stdio: ['ignore', 'inherit', 'inherit'] });
+const run = (cwd, cmd, args) => execFileSync(cmd, args, { cwd, stdio: ['ignore', 'inherit', 'inherit'] });
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 const program = process.platform === 'win32' ? 'speed.exe' : 'speed';
-const kits = path.join(target, 'speed');
-/** Makes the data and the program of one side. The program moves out of the way of the other side's. */
+const kits = path.resolve('native/bastion/target/speed');
+/** Makes the data and the program of one side. Each compiles in its own target folder: in a shared one cargo takes the
+ *  first side's program for the second's. */
 function build(root, side) {
   run(root, 'node', ['native/bastion/tools/fixtures.mjs']);
   run(`${root}/native/bastion`, 'cargo', [
@@ -42,7 +40,7 @@ function build(root, side) {
     'speed',
   ]);
   mkdirSync(`${kits}/${side}`, { recursive: true });
-  copyFileSync(`${target}/release/examples/${program}`, `${kits}/${side}/${program}`);
+  copyFileSync(`${root}/native/bastion/target/release/examples/${program}`, `${kits}/${side}/${program}`);
 }
 function play(folder, cwd) {
   const text = execFileSync(path.join(folder, program), { cwd, encoding: 'utf8', maxBuffer: 1 << 26 });
