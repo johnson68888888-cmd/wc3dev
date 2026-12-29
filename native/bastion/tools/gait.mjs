@@ -1,11 +1,10 @@
-// Measures every unit's baked clips: whether the feet that bear it stay where they are while it walks, and whether it
-// lies on the ground once it is dead. node native/bastion/tools/gait.mjs [all]   after models or units.jsonl
-// changed. `write` puts the measured strides into units.jsonl: run it after any tool that writes rows of units.
+// Measure planted feet and falls in baked poses. Use "all" for the full roster, "write" to update common strides.
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const from = new URL('out/data/', root);
-const geometry = JSON.parse(read(new URL('geometry.json', from)));
+const common = JSON.parse(read(new URL('geometry.json', from)));
+const geometry = { ...JSON.parse(read(new URL('director.json', from))).troops, ...common };
 const units = read(new URL('data/core/units.jsonl', root), 'utf8')
   .trim()
   .split('\n')
@@ -16,7 +15,7 @@ const half = (h) => {
   return (h & 0x8000 ? -1 : 1) * (e ? (1 + f / 1024) * 2 ** (e - 15) : f * 2 ** -24);
 };
 function poses(key) {
-  const { n, width, rows, poses: count } = geometry[key];
+  const { n, width, rows } = geometry[key];
   const file = read(new URL(`${key}.vat`, from));
   const picks = Array.from({ length: Math.min(n, 6000) }, (_, i) => Math.floor((i * n) / Math.min(n, 6000)));
   const pose = (p) =>
@@ -24,19 +23,21 @@ function poses(key) {
       const o = ((Math.floor(i / width) + p * rows) * width + (i % width)) * 8;
       return [0, 2, 4].map((k) => half(file.readUInt16LE(o + k)));
     });
-  return { count, pose };
+  return pose;
 }
 const median = (v) => v.sort((a, b) => a - b)[v.length >> 1];
-function measure(u) {
-  const b = poses(u.art);
-  const walk = Array.from({ length: 20 }, (_, i) => b.pose(i));
-  const low = Math.min(...walk.flat().map((p) => p[1]));
-  const tall = Math.max(...b.pose(60).map((p) => p[1])) - low;
-  const [c, s] = [Math.cos(u.yaw), Math.sin(u.yaw)];
+function measure(u, key) {
+  const pose = poses(key);
+  const [stand, step, fall] = u.lord?.clips ?? [{ start: 60 }, { start: 0, frames: 20 }, { start: 40, frames: 20 }];
+  const walk = Array.from({ length: step.frames }, (_, i) => pose(step.start + i));
+  const low = Math.min(...walk.map((frame) => Math.min(...frame.map((p) => p[1]))));
+  const tall = Math.max(...pose(stand.start).map((p) => p[1])) - low;
+  const yaw = u.lord ? -Math.PI / 2 : u.yaw;
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
   const ahead = (p) => p[2] * c + p[0] * s;
   // What bears the body moves back at one pace: the middle of all steps in which something bears it.
   const paces = [];
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < step.frames - 1; i++) {
     const ground = low + 0.025 * tall;
     const down = walk[i].map((_, k) => k).filter((k) => walk[i][k][1] < ground && walk[i + 1][k][1] < ground);
     if (down.length > 2) paces.push(median(down.map((k) => ahead(walk[i + 1][k]) - ahead(walk[i][k]))));
@@ -44,24 +45,28 @@ function measure(u) {
   const pace = paces.length ? Math.abs(median(paces)) : 0;
   // Whoever floats or crawls has no steps to measure.
   const steps =
-    paces.length > 9 && paces.filter((p) => Math.abs(Math.abs(p) - pace) < 0.5 * pace).length / paces.length >= 0.5;
-  const dead = b.pose(59).map((p) => p[1]);
-  const fell = Array.from({ length: 19 }, (_, i) => Math.max(...b.pose(41 + i).map((p) => p[1])));
+    paces.length >= step.frames / 2 &&
+    paces.filter((p) => Math.abs(Math.abs(p) - pace) < 0.5 * pace).length / paces.length >= 0.5;
+  const dead = pose(fall.start + fall.frames - 1).map((p) => p[1]);
+  const top = (i) => Math.max(...pose(i).map((p) => p[1]));
+  const fell = Array.from({ length: fall.frames - 1 }, (_, i) => top(fall.start + 1 + i));
   const drop = Math.max(...fell.map((v, i) => (i ? fell[i - 1] - v : 0)));
   // Shares of the body that lie within a tenth of its height of the ground, and how high it still rises.
   const lies = dead.filter((y) => y < low + 0.1 * tall).length / dead.length;
-  return { stride: 19 * pace * u.scale[0], steps, lies, top: (Math.max(...dead) - low) / tall, drop: drop / tall };
+  const stride = (step.frames - 1) * pace * u.scale[0];
+  return { stride, steps, lies, top: (Math.max(...dead) - low) / tall, drop: drop / tall };
 }
 const f = (v) => v.toFixed(2).padStart(6);
 console.log('unit                       stride  feet ratio | dead: top  lying  biggest drop');
 let text = read(new URL('data/core/units.jsonl', root), 'utf8');
 for (const u of units) {
-  if (!geometry[u.art]?.poses || geometry[u.art].poses < 80) continue;
-  const m = measure(u);
+  const key = u.model ?? u.art;
+  if (!geometry[key]?.poses || geometry[key].poses < 80) continue;
+  const m = measure(u, key);
   const ratio = m.steps ? u.stride / m.stride : 1;
-  if (process.argv[2] === 'write' && m.steps && ratio < 2.1) {
+  if (process.argv[2] === 'write' && common[u.art] && !u.lord && key === u.art && m.steps && ratio < 2.1) {
     // The hired ones have the body of the wild ones of their name.
-    for (const t of units.filter((t) => t.name === u.name && (t === u || !geometry[t.art]))) {
+    for (const t of units.filter((t) => t.name === u.name && (t === u || !common[t.art]))) {
       // No legs go faster than this many rounds a second.
       const own = Math.max((m.stride * t.scale[0]) / u.scale[0], t.speed / 2.4);
       if (Math.abs(t.stride / own - 1) < 0.04) continue;

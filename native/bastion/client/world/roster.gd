@@ -4,6 +4,7 @@ const LEVELS=["","-mass","-horizon"]
 var squads:={}
 var pieces:={}
 var surfaces:={}
+var marching:Shader
 var vertex_paint:Shader
 var roster:=[]
 var rules:Dictionary
@@ -60,6 +61,11 @@ func ensure_part(host,k:int,batch_id:String)->void:
  var own:bool=meshes[whole].get("skin",{}).has("relief")
  var color:=Vector3.ONE if own else Vector3(.84,.9,1.) if d.tone=="steel" else Vector3(1.,1.05,.91)
  var ink:=material_for(part,false,color)
+ # Walk cycles only run forward. Keep the sign bit for reversible skills in the shared shader.
+ if not marching:
+  marching=Shader.new()
+  marching.code=ink.shader.code.replace("if(pace>=64.)","if(pace>=64.&&INSTANCE_CUSTOM.x>=20.)")
+ ink.shader=marching
  if meshes[part].get("loose",false):ink.set_shader_parameter("loose",true)
  if meshes[part].get("palette",false):
   if not vertex_paint:
