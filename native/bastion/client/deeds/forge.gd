@@ -37,10 +37,12 @@ func build()->void:
  layer(Torn.tile(),Torn.slab(world,false,.24,.2,Vector2(1.,.8)),true)
  await onward
  await build_relics()
- great=Court.new()
  await court()
  await calamity()
  await onward
+ # A short lab visit can end at any yield. Own the five court meshes in the same frame they are created.
+ great=Court.new()
+ great.fire=eclipse_fire
  add_child(great)
  great.build(world,self)
  await onward

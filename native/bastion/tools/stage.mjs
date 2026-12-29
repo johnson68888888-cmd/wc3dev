@@ -1,5 +1,7 @@
 // Put a complete runtime project next to the offline asset pack. Directories are isolated from the web game.
+import { execFileSync } from 'node:child_process';
 import { copyFileSync as copy, cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { statuses } from './status-art.mjs';
 
 const root = 'native/bastion/';
@@ -40,6 +42,7 @@ if (
 )
   await (await import('./trees.mjs')).plant();
 await (await import('./siege.mjs')).refresh();
+await (await import('./prop-detail.mjs')).details();
 const poses = ['moves.vat', 'moves.json', 'arts.vat', 'arts.json', 'rise.vat', 'lower.vat'];
 if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inputs.map(modified))))
   await import('./skill-motion.mjs');
@@ -133,4 +136,9 @@ for (const key of ['cinzel', 'ma-shan-zheng', 'noto-serif-sc'])
   copy(`games/bastion3d/src/assets/fonts/OFL-${key}.txt`, `${out}data/OFL-${key}.txt`);
 writeFileSync(`${out}.godot/extension_list.cfg`, 'res://bastion.gdextension\n');
 writeFileSync(`${out}data/.gdignore`, '');
+if (modified(out + 'engine.exe')) {
+  const script = resolve(root, 'tools/squeeze.gd');
+  const args = ['--headless', '--path', out, '--script', script, '--', resolve(out, 'data'), 'props'];
+  execFileSync(out + 'engine.exe', args, { windowsHide: true, stdio: 'inherit' });
+}
 if (process.argv.includes('--compact')) await import('./compact.mjs');

@@ -6,14 +6,14 @@ import { knell } from './siege-knell.mjs';
 
 const dst = 'native/bastion/out/data/';
 const sizes = {
-  timber: [5800, 1100, 220],
-  stone: [6200, 1000, 230],
-  banner: [6800, 1420, 340],
-  arms: [6500, 1380, 340],
-  wreck: [12500, 2600, 530],
-  shrub: [7600, 960, 200],
-  log: [5000, 820, 160],
-  reeds: [4200, 800, 185],
+  timber: [34000, 6700, 1350, 245],
+  stone: [39000, 6700, 1150, 250],
+  banner: [23500, 6400, 1450, 340],
+  arms: [32200, 6800, 1700, 350],
+  wreck: [61000, 14400, 2900, 580],
+  shrub: [35000, 22000, 12500, 3200, 1500],
+  log: [39500, 5900, 1100, 185],
+  reeds: [25400, 5500, 1050, 210],
   rib: [1550],
   knell: [],
 };
@@ -24,7 +24,8 @@ export async function siege() {
     const key = `siege-${id}`;
     if (id === 'knell') knell(obj.geometry, dst);
     else levels(key, obj, dst, budget);
-    paint(id, dst, key, ['knell', 'wreck', 'banner'].includes(id) ? 1024 : 512);
+    const size = id === 'shrub' ? 2048 : id === 'rib' ? 512 : 1024;
+    paint(id, dst, key, size);
   }
 }
 
@@ -52,10 +53,10 @@ export async function refresh() {
   const inputs = names.flatMap((id) =>
     ['source.glb', 'baseColor.jpg', 'metallicRoughness.jpg', 'normal.png'].map((name) => `art/siege/${id}/${name}`),
   );
-  const bakers = ['siege', 'siege-knell', 'siege-forms', 'guards', 'trees-pixels'].map(
+  const bakers = ['siege', 'siege-knell', 'siege-forms', 'prop-shade', 'guards', 'trees-pixels'].map(
     (key) => `native/bastion/tools/${key}.mjs`,
   );
-  const latest = Math.max(...[...inputs, ...bakers].map(time));
+  const latest = Math.max(...[...inputs, ...bakers, 'art/siege/shrub/canopy.lod'].map(time));
   const complete = (key, extra) =>
     ['.meshbin', '.png', '-orm.png', '-n.png', ...extra].every((suffix) => time(dst + key + suffix) >= latest);
   const recent = Object.keys(sizes).every((id) => {

@@ -98,7 +98,7 @@ func run(host,path:String)->void:
      await settled()
     n+=1
     var id:String="%s-%d-%d"%[lab.book[p].id,g,i]
-    await wait(.5)
+    await frame_exhibit()
     await shot(id)
     var w=game.world
     var held:=Vector2(w.bearing,w.tilt)
@@ -161,8 +161,15 @@ func dressed():
  game.lab.night=OS.get_cmdline_user_args().has("night")
  return game.lab
 
+func frame_exhibit()->void:
+ distance_factor()
+ await wait(.5)
+
 func vantage(lab)->void:
  lab.look()
+ distance_factor()
+
+func distance_factor()->void:
  for a in OS.get_cmdline_user_args():
   if a.begins_with("far="):
    game.world.zoom*=float(a.trim_prefix("far="))

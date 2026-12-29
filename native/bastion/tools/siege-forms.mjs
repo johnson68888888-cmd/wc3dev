@@ -4,6 +4,7 @@ import * as T from 'three';
 import { MeshoptSimplifier as simplify } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js';
 import { emit, geom, parse } from '../../../experiments/godot-siege/baker.mjs';
+import { visibility } from './prop-shade.mjs';
 import { load, save } from './trees-pixels.mjs';
 
 const mapNames = { '': 'baseColor.jpg', '-n': 'normal.png', '-orm': 'metallicRoughness.jpg' };
@@ -43,7 +44,8 @@ export async function model(id) {
   return new T.Mesh(g);
 }
 
-export function reduce(g, budget, list = g.index.array, weight = 1.5) {
+export function reduce(g, budget, list = g.index.array, weight = 1.5, seams = false) {
+  if (list.length <= budget * 3) return Uint32Array.from(list);
   const { position, uv } = g.attributes;
   const [ix] = simplify.simplifyWithAttributes(
     Uint32Array.from(list),
@@ -55,28 +57,47 @@ export function reduce(g, budget, list = g.index.array, weight = 1.5) {
     null,
     budget * 3,
     0.15,
-    ['Prune', 'Permissive'],
+    seams ? ['Prune'] : ['Prune', 'Permissive'],
   );
   if (ix.length === 0) throw Error('Empty siege LOD');
   return ix;
 }
 
-// Reuse the remapped vertices of the near mesh at both lower detail levels.
-export function levels(key, part, dst, [near, middle, far]) {
+// The shrub has individually skinned leaves. Its authored contours keep a complete blade at each distance.
+function foliage(count) {
+  const file = read(`${folder('shrub')}canopy.lod`);
+  let offset = count * 4;
+  const lists = [];
+  for (let i = 0; i < count; i++) {
+    const size = file.readUInt32LE(i * 4);
+    lists.push(Uint32Array.from(new Uint16Array(file.buffer, file.byteOffset + offset, size)));
+    offset += size * 2;
+  }
+  if (offset !== file.length) throw Error('Invalid shrub levels');
+  return lists;
+}
+
+// Share vertices across all distances. Keep UV islands separate until the prop covers few pixels.
+export function levels(key, part, dst, [near, ...budgets]) {
   const g = part.geometry;
-  const full = reduce(g, near);
+  const full = reduce(g, near, g.index.array, 1.5, budgets.length > 0);
   emit(key, part, full, 0);
-  if (!middle) return;
+  if (!budgets.length) return;
   const ids = new Map();
   for (const i of full) if (!ids.has(i)) ids.set(i, ids.size);
-  const folded = reduce(g, middle, full, 0.28);
-  const coarse = reduce(g, far, folded, 0.06);
   const out = [];
-  for (const list of [folded, coarse]) {
-    const ix = list.map((i) => ids.get(i));
+  const crown = key === 'siege-shrub' ? foliage(budgets.length) : [];
+  let source = full;
+  for (const budget of budgets) {
+    source = crown[out.length] ?? reduce(g, budget, source, budget > 4000 ? 0.72 : 0.1);
+    const ix = source.map((i) => ids.get(i));
     for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]];
     out.push(Buffer.from(ix.buffer));
   }
-  geom[key].levels = [folded.length, coarse.length];
+  geom[key].levels = out.map((b) => b.length / 4);
+  const light = visibility(g, full);
+  const uv = new Float32Array(ids.size * 2);
+  for (const [id, i] of ids) uv[i * 2] = light[id];
+  out.push(Buffer.from(uv.buffer));
   write(`${dst + key}.levels`, Buffer.concat(out));
 }

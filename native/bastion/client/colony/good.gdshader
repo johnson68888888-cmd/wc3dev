@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://relief.gdshaderinc"
+#include "res://world/prop_surface.gdshaderinc"
 global uniform float dusk;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm : filter_linear_mipmap_anisotropic;
@@ -35,10 +36,16 @@ vec3 shine(vec3 ink) {
 void fragment() {
  vec3 ink = texture(paint, UV).rgb;
  vec3 mr = texture(orm, UV).rgb;
- ALBEDO = ink * mix(vec3(.24, .23, .26), vec3(1.), lit);
- ROUGHNESS = max(mr.g, .3);
- METALLIC = mr.b;
- vec2 relief_xy=texture(bumps,UV).xy*2.-1.;
+ float sky=UV2.x;
+ if(foliage)ink=leaf_colour(ink,sky);
+ vec3 response=surface_response(mr.gb,sky,0.);
+ ALBEDO=ink*mix(vec3(.24,.23,.26),vec3(1.),lit)*mix(.79,1.,sky);
+ AO=mix(.48,1.,sky);
+ ROUGHNESS=response.x;
+ SPECULAR=response.y;
+ METALLIC=response.z;
+ if(foliage)BACKLIGHT=ink*chlorophyll(ink)*vec3(.33,.4,.27);
+ vec2 relief_xy=(texture(bumps,UV).xy*2.-1.)*finish.w;
  NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,normalize(NORMAL),relief_xy,0.);
  EMISSION = shine(ink) * lit;
 }

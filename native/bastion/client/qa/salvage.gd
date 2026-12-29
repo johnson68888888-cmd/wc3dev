@@ -28,7 +28,7 @@ func woodland(qa,home:Vector2)->void:
   qa.w.zoom=25.
   extras.update(qa.w,2.)
   for k in range(6,9):
-   var batch:MultiMesh=extras.crops[k]
+   var batch:MultiMesh=extras.far_plants.crops[k]
    var key:String=extras.KINDS[k]
    if cover.get(key)==0:continue
    for j in batch.instance_count:
@@ -44,6 +44,13 @@ func woodland(qa,home:Vector2)->void:
   if done.has(key):
    print("MEASURE ",key," foreground=",cover[key]," at ",done[key])
    await qa.view("verge-"+key,done[key],8.)
+   var k:int=extras.KINDS.find(key)
+   qa.check(in_batch(extras.local_plants.crops[k],done[key]),key+" has a foreground mesh")
+   qa.check(not in_batch(extras.far_plants.crops[k],done[key]),key+" is drawn only once")
+   qa.w.zoom=42.
+   extras.update(qa.w,2.)
+   qa.check(extras.local_plants.crops[k].instance_count==0,key+" releases close batch at battle zoom")
+   qa.check(in_batch(extras.far_plants.crops[k],done[key]),key+" remains on the same plot")
  for group in field.patches:
   if group[3]!=field.woods[2][0]:continue
   var m:MultiMesh=group[1].multimesh
@@ -51,6 +58,12 @@ func woodland(qa,home:Vector2)->void:
   await qa.view("birch-wood",Vector2(p.x,p.z),17.)
   return
  qa.check(false,"a birch grove was planted")
+
+func in_batch(m:MultiMesh,p:Vector2)->bool:
+ for j in m.instance_count:
+  var at:=m.get_instance_transform(j).origin
+  if p.distance_squared_to(Vector2(at.x,at.z))<.0001:return true
+ return false
 
 # Find a real edge that is visible from the south. A tree in the foreground can hide the entire clearing.
 func obstacles(extras,p:Vector2,half:int)->int:

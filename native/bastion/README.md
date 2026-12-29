@@ -34,7 +34,11 @@ The portable script also stages a development project in `native/bastion/out`. O
 ground.mjs paints the bare earth from `art/ground/dirt` through soil.mjs. Run soil.mjs alone to refresh only that layer.
 Close-up meshes are reduced from the full model and never across a texture seam (`fine` in baker.mjs).
 Animation textures hold one half-float texel per vertex and pose, with the normal folded into the fourth channel. Run
-art.mjs after changing that format. The loot chest is repainted from its original by tools/chest.mjs.
+art.mjs after changing that format. The native chest, camps and foreground objects use the separate Tripo
+reductions under each asset's `detail/` directory. Both art.mjs and stage.mjs refresh `prop-detail.json`.
+Run `node --test native/bastion/tools/prop-detail.test.mjs` to check the portable models, shrub and cavity shading.
+The shrub's `canopy.lod` stores four u32 index counts followed by four u16 lists on its full vertex order.
+Keep whole leaf contours when changing levels. `look only=salvage` checks the close and distant terrain batches.
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
 unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/colony.mjs [B01 …]
 writes the camp model table to colony.json. The director's sites and army use the separate director.json.

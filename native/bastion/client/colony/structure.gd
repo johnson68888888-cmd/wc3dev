@@ -2,6 +2,7 @@
 extends Node3D
 
 const SURFACE=preload("res://colony/colony.gdshader")
+const Surface=preload("res://world/prop_surface.gd")
 const SITES={"R01":1,"R02":2,"R03":3,"R04":4,"R05":5,"R06":6,"T01":7,"T02":8,"T03":9,"T04":10,"T05":11}
 # The light in the painting of a workshop.
 const HUES={"F01":1,"B01":1,"B04":1,"B05":1,"F03":2,"F05":3,"E05":3,"B06":4,"F07":5,"B02":5}
@@ -43,7 +44,7 @@ func raise(host,key:String,p:Vector2)->void:
  id=key
  position=Vector3(p.x,view.elevation(p),p.y)
  if table.is_empty():table=view.read_json("colony")
- if goods.is_empty():goods=view.read_json("props")
+ if goods.is_empty():goods=Surface.goods(view)
  if goods.props.has(id):stock()
  elif table.has(id):plan()
  else:
@@ -78,6 +79,7 @@ func cloth(piece:Dictionary)->ShaderMaterial:
  if not cloths.has(key):
   var m:=ShaderMaterial.new()
   m.shader=preload("res://colony/good.gdshader")
+  Surface.apply(m,key)
   view.prefetch([key,key+"-orm"]+([key+"-n"] if piece.relief else []))
   m.set_shader_parameter("paint",view.picture(key))
   m.set_shader_parameter("orm",view.picture(key+"-orm"))

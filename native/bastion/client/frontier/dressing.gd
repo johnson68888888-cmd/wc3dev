@@ -2,6 +2,7 @@
 # in the land's own cells.
 extends Node3D
 const STUFF=preload("res://frontier/dressing.gdshader")
+const Surface=preload("res://world/prop_surface.gd")
 var view
 var look:Dictionary
 var meshes:Dictionary
@@ -41,6 +42,7 @@ func stand(field,row:Array)->void:
 
 func ink(field,what:String)->ShaderMaterial:
  var m:ShaderMaterial=field.paint(STUFF)
+ Surface.apply(m,key(what))
  m.set_shader_parameter("paint",view.picture(key(what)))
  m.set_shader_parameter("bumps",view.picture(key(what)+"-n"))
  m.set_shader_parameter("orm",view.picture(key(what)+"-orm"))

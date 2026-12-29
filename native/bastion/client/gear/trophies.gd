@@ -1,18 +1,27 @@
 # Two batches even at the drop cap. Only rebuild them when a transaction changes the ground list.
 extends Node3D
 const Batches=preload("res://world/batches.gd")
+const Surface=preload("res://world/prop_surface.gd")
 const Chest=preload("res://gear/chest.gdshader")
 const Column=preload("res://gear/beam.gdshader")
 var world
 var parts:=[]
 var last:=-1
 var floor_grade:=0
+var cases:Array
+var detail:=false
+
 func prepare(host)->void:
  world=host
  var d:Dictionary=world.rules.stores.draw
  var solid:=ShaderMaterial.new()
  solid.shader=Chest
- solid.set_shader_parameter("paint",world.picture("lootChest"))
+ var row:Dictionary=world.read_json("prop-detail")["prop-relics-lootChest"]
+ cases=world.works.forms.shape(row)
+ Surface.apply(solid,row.paint)
+ solid.set_shader_parameter("paint",world.picture(row.paint))
+ solid.set_shader_parameter("orm",world.picture(row.paint+"-orm"))
+ solid.set_shader_parameter("relief",world.picture(row.paint+"-n"))
  solid.set_shader_parameter("bob",d.bob)
  solid.set_shader_parameter("spin",d.spin)
  var ray:=ShaderMaterial.new()
@@ -23,7 +32,7 @@ func prepare(host)->void:
  for i in 2:
   var node:=MultiMeshInstance3D.new()
   var m:=Batches.instances()
-  m.mesh=world.mesh_for("lootChest") if i==0 else QuadMesh.new()
+  m.mesh=cases[1] if i==0 else QuadMesh.new()
   m.custom_aabb=AABB(Vector3(-99,-12,-99),Vector3(198,52,198))
   m.instance_count=d.max
   m.visible_instance_count=0
@@ -35,6 +44,10 @@ func prepare(host)->void:
 
 func update(state:Dictionary,all:=false)->void:
  var least:int=0 if all or Input.is_key_pressed(KEY_ALT) else int(world.Prefs.of("lootMin"))
+ var close:bool=(all or world.zoom<=22.) and state.items.ground.size()<=8
+ if detail!=close:
+  detail=close
+  parts[0].multimesh.mesh=cases[0 if close else 1]
  if last==state.cargo and least==floor_grade:return
  last=state.cargo
  floor_grade=least

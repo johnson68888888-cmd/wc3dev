@@ -40,6 +40,7 @@ var drapes:Array[ShaderMaterial]=[]
 var star:MeshInstance3D
 const Court=preload("res://deeds/court.gd")
 var great:Court
+var eclipse_fire:ShaderMaterial
 var domes:Array[MeshInstance3D]=[]
 var bells:Array[MeshInstance3D]=[]
 var sod
@@ -115,8 +116,8 @@ func master()->void:
  drapes.append(folio)
  layer(page(),folio,true)
  await onward
- great.fire=blaze(ECLIPSE,2)
- great.fire.set_shader_parameter("curl",.62)
+ eclipse_fire=blaze(ECLIPSE,2)
+ eclipse_fire.set_shader_parameter("curl",.62)
  layer(ball(.17),ink(preload("res://deeds/clot.gdshader"),2))
  await onward
 

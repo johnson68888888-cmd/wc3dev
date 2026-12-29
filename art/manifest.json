@@ -2013,7 +2013,18 @@
       "bytes": 303760,
       "gameBytes": 57668,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2256420,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-sedge.bin"],
+        "triangles": [30000, 4800],
+        "bytes": [1574280],
+        "textures": ["detail-ground-sedge.bc7", "detail-ground-sedge-n.bc7", "detail-ground-sedge-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "meadow",
@@ -2037,7 +2048,18 @@
       "bytes": 317060,
       "gameBytes": 58856,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2807424,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-meadow.bin"],
+        "triangles": [32000, 4788],
+        "bytes": [1966672],
+        "textures": ["detail-ground-meadow.bc7", "detail-ground-meadow-n.bc7", "detail-ground-meadow-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "fern",
@@ -2061,7 +2083,18 @@
       "bytes": 218668,
       "gameBytes": 50252,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 3106040,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-fern.bin"],
+        "triangles": [41998, 4766],
+        "bytes": [2632216],
+        "textures": ["detail-ground-fern.bc7", "detail-ground-fern-n.bc7", "detail-ground-fern-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "briar",
@@ -2085,7 +2118,18 @@
       "bytes": 230560,
       "gameBytes": 49992,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2393768,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-briar.bin"],
+        "triangles": [35998, 4794],
+        "bytes": [1944048],
+        "textures": ["detail-ground-briar.bc7", "detail-ground-briar-n.bc7", "detail-ground-briar-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "scree",
@@ -2109,7 +2153,18 @@
       "bytes": 301168,
       "gameBytes": 72656,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1708360,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-scree.bin"],
+        "triangles": [9198, 1530],
+        "bytes": [569680],
+        "textures": ["detail-ground-scree.bc7", "detail-ground-scree-n.bc7", "detail-ground-scree-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "pebble",
@@ -2133,7 +2188,18 @@
       "bytes": 294688,
       "gameBytes": 67668,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1933580,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-pebble.bin"],
+        "triangles": [10482, 1746],
+        "bytes": [592552],
+        "textures": ["detail-ground-pebble.bc7", "detail-ground-pebble-n.bc7", "detail-ground-pebble-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "granite",
@@ -2157,7 +2223,18 @@
       "bytes": 281588,
       "gameBytes": 55328,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1902260,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-granite.bin"],
+        "triangles": [14000, 2322],
+        "bytes": [1075176],
+        "textures": ["detail-ground-granite.bc7", "detail-ground-granite-n.bc7", "detail-ground-granite-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "schist",
@@ -2181,7 +2258,18 @@
       "bytes": 252524,
       "gameBytes": 57416,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1714112,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-schist.bin"],
+        "triangles": [12994, 2140],
+        "bytes": [901432],
+        "textures": ["detail-ground-schist.bc7", "detail-ground-schist-n.bc7", "detail-ground-schist-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "lavaBomb",
@@ -2205,7 +2293,18 @@
       "bytes": 806588,
       "gameBytes": 641452,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1861288,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-lavaBomb.bin"],
+        "triangles": [14800, 2466],
+        "bytes": [906240],
+        "textures": ["detail-ground-lavaBomb.bc7", "detail-ground-lavaBomb-n.bc7", "detail-ground-lavaBomb-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "graveSod",
@@ -2229,7 +2328,18 @@
       "bytes": 378616,
       "gameBytes": 258144,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 4089400,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-graveSod.bin"],
+        "triangles": [42418, 4714],
+        "bytes": [3650960],
+        "textures": ["detail-ground-graveSod.bc7", "detail-ground-graveSod-n.bc7", "detail-ground-graveSod-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "iceThicket",
@@ -2253,7 +2363,22 @@
       "bytes": 267148,
       "gameBytes": 250772,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2297272,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-iceThicket.bin"],
+        "triangles": [23998, 3990],
+        "bytes": [1359088],
+        "textures": [
+          "detail-ground-iceThicket.bc7",
+          "detail-ground-iceThicket-n.bc7",
+          "detail-ground-iceThicket-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "iceSpire",
@@ -2277,7 +2402,18 @@
       "bytes": 233992,
       "gameBytes": 214696,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1841520,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-iceSpire.bin"],
+        "triangles": [14498, 2400],
+        "bytes": [950320],
+        "textures": ["detail-ground-iceSpire.bc7", "detail-ground-iceSpire-n.bc7", "detail-ground-iceSpire-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "basalt",
@@ -2301,7 +2437,18 @@
       "bytes": 163860,
       "gameBytes": 158488,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1617228,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-ground-basalt.bin"],
+        "triangles": [15500, 2576],
+        "bytes": [938472],
+        "textures": ["detail-ground-basalt.bc7", "detail-ground-basalt-n.bc7", "detail-ground-basalt-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "fieldArrow",
@@ -2325,7 +2472,22 @@
       "bytes": 436860,
       "gameBytes": 164628,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1769960,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-missiles-fieldArrow.bin"],
+        "triangles": [11000, 1834],
+        "bytes": [674640],
+        "textures": [
+          "detail-missiles-fieldArrow.bc7",
+          "detail-missiles-fieldArrow-n.bc7",
+          "detail-missiles-fieldArrow-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "siegeBolt",
@@ -2349,7 +2511,22 @@
       "bytes": 404076,
       "gameBytes": 114476,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1637920,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-missiles-siegeBolt.bin"],
+        "triangles": [13800, 2300],
+        "bytes": [724808],
+        "textures": [
+          "detail-missiles-siegeBolt.bc7",
+          "detail-missiles-siegeBolt-n.bc7",
+          "detail-missiles-siegeBolt-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "siegeStone",
@@ -2373,7 +2550,22 @@
       "bytes": 239396,
       "gameBytes": 53908,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1511016,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-missiles-siegeStone.bin"],
+        "triangles": [11992, 1990],
+        "bytes": [679288],
+        "textures": [
+          "detail-missiles-siegeStone.bc7",
+          "detail-missiles-siegeStone-n.bc7",
+          "detail-missiles-siegeStone-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "acidGlob",
@@ -2397,7 +2589,22 @@
       "bytes": 140788,
       "gameBytes": 31080,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1044984,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-missiles-acidGlob.bin"],
+        "triangles": [17170, 2862],
+        "bytes": [851736],
+        "textures": [
+          "detail-missiles-acidGlob.bc7",
+          "detail-missiles-acidGlob-n.bc7",
+          "detail-missiles-acidGlob-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "frostDart",
@@ -2421,7 +2628,22 @@
       "bytes": 493104,
       "gameBytes": 191936,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2495404,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-missiles-frostDart.bin"],
+        "triangles": [15096, 2516],
+        "bytes": [858704],
+        "textures": [
+          "detail-missiles-frostDart.bc7",
+          "detail-missiles-frostDart-n.bc7",
+          "detail-missiles-frostDart-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "campfire",
@@ -2445,7 +2667,18 @@
       "bytes": 825616,
       "gameBytes": 151712,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1871692,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-camps-campfire.bin"],
+        "triangles": [22392, 3732],
+        "bytes": [1241408],
+        "textures": ["detail-camps-campfire.bc7", "detail-camps-campfire-n.bc7", "detail-camps-campfire-orm.bc7"],
+        "textureBytes": [3145784, 786488, 349560]
+      }
     },
     {
       "name": "campTotem",
@@ -2469,7 +2702,18 @@
       "bytes": 1102128,
       "gameBytes": 199960,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2068184,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-camps-campTotem.bin"],
+        "triangles": [23800, 3966],
+        "bytes": [1211944],
+        "textures": ["detail-camps-campTotem.bc7", "detail-camps-campTotem-n.bc7", "detail-camps-campTotem-orm.bc7"],
+        "textureBytes": [3145784, 786488, 349560]
+      }
     },
     {
       "name": "campAltar",
@@ -2493,7 +2737,18 @@
       "bytes": 838340,
       "gameBytes": 170684,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2112936,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-camps-campAltar.bin"],
+        "triangles": [30200, 4798],
+        "bytes": [1628008],
+        "textures": ["detail-camps-campAltar.bc7", "detail-camps-campAltar-n.bc7", "detail-camps-campAltar-orm.bc7"],
+        "textureBytes": [3145784, 786488, 349560]
+      }
     },
     {
       "name": "trestle",
@@ -2589,7 +2844,18 @@
       "bytes": 382352,
       "gameBytes": 114864,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2246776,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-relics-lootChest.bin"],
+        "triangles": [26400, 4398],
+        "bytes": [1436040],
+        "textures": ["detail-relics-lootChest.bc7", "detail-relics-lootChest-n.bc7", "detail-relics-lootChest-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "soulStone",
@@ -2637,7 +2903,18 @@
       "bytes": 393592,
       "gameBytes": 71616,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1518708,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-relics-iceShard.bin"],
+        "triangles": [11000, 1832],
+        "bytes": [598064],
+        "textures": ["detail-relics-iceShard.bc7", "detail-relics-iceShard-n.bc7", "detail-relics-iceShard-orm.bc7"],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "bloodBlade",
@@ -2661,7 +2938,22 @@
       "bytes": 486668,
       "gameBytes": 181592,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2027272,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-relics-bloodBlade.bin"],
+        "triangles": [18000, 3000],
+        "bytes": [929656],
+        "textures": [
+          "detail-relics-bloodBlade.bc7",
+          "detail-relics-bloodBlade-n.bc7",
+          "detail-relics-bloodBlade-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "goldFeather",
@@ -2685,7 +2977,22 @@
       "bytes": 433104,
       "gameBytes": 131608,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 2171000,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-relics-goldFeather.bin"],
+        "triangles": [19000, 3166],
+        "bytes": [1031456],
+        "textures": [
+          "detail-relics-goldFeather.bc7",
+          "detail-relics-goldFeather-n.bc7",
+          "detail-relics-goldFeather-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "oathCrystal",
@@ -2709,7 +3016,22 @@
       "bytes": 335176,
       "gameBytes": 63188,
       "lodBytes": 0,
-      "attachment": false
+      "attachment": false,
+      "native": {
+        "tool": "native/bastion/tools/prop-detail.mjs",
+        "source": "detail/source.glb",
+        "sourceBytes": 1478460,
+        "maps": ["detail/baseColor.jpg", "detail/metallicRoughness.jpg", "detail/normal.jpg"],
+        "meshes": ["detail-relics-oathCrystal.bin"],
+        "triangles": [15898, 2650],
+        "bytes": [871896],
+        "textures": [
+          "detail-relics-oathCrystal.bc7",
+          "detail-relics-oathCrystal-n.bc7",
+          "detail-relics-oathCrystal-orm.bc7"
+        ],
+        "textureBytes": [1398136, 786488, 349560]
+      }
     },
     {
       "name": "wreck",
@@ -8563,12 +8885,12 @@
       "native": {
         "tool": "native/bastion/tools/siege.mjs",
         "meshes": ["siege-timber.meshbin"],
-        "triangles": [5800, 1092, 218],
-        "bytes": [267264],
-        "textures": ["siege-timber.png", "siege-timber-n.png", "siege-timber-orm.png"],
-        "textureBytes": [450162, 311805, 355914],
+        "triangles": [33988, 6684, 1346, 240],
+        "bytes": [1278416],
+        "textures": ["siege-timber.bc7", "siege-timber-n.bc7", "siege-timber-orm.bc7"],
+        "textureBytes": [1398136, 1398136, 1398136],
         "extra": ["siege-timber.levels"],
-        "extraBytes": [15720],
+        "extraBytes": [316880],
         "exhibit": "焦黑断梁堆"
       }
     },
@@ -8603,12 +8925,12 @@
       "native": {
         "tool": "native/bastion/tools/siege.mjs",
         "meshes": ["siege-stone.meshbin"],
-        "triangles": [6186, 996, 230],
-        "bytes": [262744],
-        "textures": ["siege-stone.png", "siege-stone-n.png", "siege-stone-orm.png"],
-        "textureBytes": [423763, 535073, 283643],
+        "triangles": [38978, 6684, 1150, 250],
+        "bytes": [1376728],
+        "textures": ["siege-stone.bc7", "siege-stone-n.bc7", "siege-stone-orm.bc7"],
+        "textureBytes": [1398136, 1398136, 1398136],
         "extra": ["siege-stone.levels"],
-        "extraBytes": [14712],
+        "extraBytes": [324256],
         "exhibit": "石墙碎砖堆"
       }
     },
@@ -8643,12 +8965,12 @@
       "native": {
         "tool": "native/bastion/tools/siege.mjs",
         "meshes": ["siege-banner.meshbin"],
-        "triangles": [6798, 1418, 336],
-        "bytes": [245160],
-        "textures": ["siege-banner.png", "siege-banner-n.png", "siege-banner-orm.png"],
-        "textureBytes": [1460493, 1092703, 1139080],
+        "triangles": [23500, 6396, 1444, 338],
+        "bytes": [782224],
+        "textures": ["siege-banner.bc7", "siege-banner-n.bc7", "siege-banner-orm.bc7"],
+        "textureBytes": [1398136, 1398136, 1398136],
         "extra": ["siege-banner.levels"],
-        "extraBytes": [21048],
+        "extraBytes": [223192],
         "exhibit": "残破战旗"
       }
     },
@@ -8683,12 +9005,12 @@
       "native": {
         "tool": "native/bastion/tools/siege.mjs",
         "meshes": ["siege-arms.meshbin"],
-        "triangles": [6498, 1378, 338],
-        "bytes": [231384],
-        "textures": ["siege-arms.png", "siege-arms-n.png", "siege-arms-orm.png"],
-        "textureBytes": [465652, 397845, 408968],
+        "triangles": [32200, 6800, 1700, 350],
+        "bytes": [1085472],
+        "textures": ["siege-arms.bc7", "siege-arms-n.bc7", "siege-arms-orm.bc7"],
+        "textureBytes": [1398136, 1398136, 1398136],
         "extra": ["siege-arms.levels"],
-        "extraBytes": [20592],
+        "extraBytes": [280968],
         "exhibit": "残盾与断剑"
       }
     },
@@ -8723,12 +9045,12 @@
       "native": {
         "tool": "native/bastion/tools/siege.mjs",
         "meshes": ["siege-wreck.meshbin"],
-        "triangles": [12474, 2550, 528],
-        "bytes": [539256],
-        "textures": ["siege-wreck.png", "siege-wreck-n.png", "siege-wreck-orm.png"],
-        "textureBytes": [1686592, 1263647, 1278555],
+        "triangles": [60982, 14360, 2892, 570],
+        "bytes": [2276520],
+        "textures": ["siege-wreck.bc7", "siege-wreck-n.bc7", "siege-wreck-orm.bc7"],
+        "textureBytes": [1398136, 1398136, 1398136],
         "extra": ["siege-wreck.levels"],
-        "extraBytes": [36936],
+        "extraBytes": [600048],
         "exhibit": "投石机残骸"
       }
     },
@@ -8754,8 +9076,8 @@
       "clips": [],
       "joints": [],
       "format": [],
-      "triangles": 144958,
-      "bytes": 16155820,
+      "triangles": 34114,
+      "bytes": 7758256,
       "gameBytes": 0,
       "lodBytes": 0,
       "attachment": false,
@@ -8763,13 +9085,20 @@
       "native": {
         "tool": "native/bastion/tools/siege.mjs",
         "meshes": ["siege-shrub.meshbin"],
-        "triangles": [7536, 820, 184],
-        "bytes": [279712],
-        "textures": ["siege-shrub.png", "siege-shrub-n.png", "siege-shrub-orm.png"],
-        "textureBytes": [456632, 179880, 379109],
+        "triangles": [34114, 21958, 12504, 3357, 1488],
+        "bytes": [1369432],
+        "textures": ["siege-shrub.bc7", "siege-shrub-n.bc7", "siege-shrub-orm.bc7"],
+        "textureBytes": [5592440, 5592440, 5592440],
         "extra": ["siege-shrub.levels"],
-        "extraBytes": [12048],
-        "exhibit": "林缘矮灌丛"
+        "extraBytes": [711700],
+        "exhibit": "林缘矮灌丛",
+        "foliage": {
+          "reference": "reference.jpeg",
+          "specimens": 18,
+          "twigs": 282,
+          "leaves": 2026,
+          "lods": "canopy.lod"
+        }
       }
     },
     {
@@ -8803,12 +9132,12 @@
       "native": {
         "tool": "native/bastion/tools/siege.mjs",
         "meshes": ["siege-log.meshbin"],
-        "triangles": [4998, 820, 160],
-        "bytes": [183144],
-        "textures": ["siege-log.png", "siege-log-n.png", "siege-log-orm.png"],
-        "textureBytes": [532753, 546707, 318147],
+        "triangles": [39500, 5900, 1100, 184],
+        "bytes": [1248624],
+        "textures": ["siege-log.bc7", "siege-log-n.bc7", "siege-log-orm.bc7"],
+        "textureBytes": [1398136, 1398136, 1398136],
         "extra": ["siege-log.levels"],
-        "extraBytes": [11760],
+        "extraBytes": [279864],
         "exhibit": "苔藓倒木"
       }
     },
@@ -8843,12 +9172,12 @@
       "native": {
         "tool": "native/bastion/tools/siege.mjs",
         "meshes": ["siege-reeds.meshbin"],
-        "triangles": [4184, 788, 174],
-        "bytes": [199360],
-        "textures": ["siege-reeds.png", "siege-reeds-n.png", "siege-reeds-orm.png"],
-        "textureBytes": [443259, 241836, 372865],
+        "triangles": [25396, 5472, 1036, 204],
+        "bytes": [1023952],
+        "textures": ["siege-reeds.bc7", "siege-reeds-n.bc7", "siege-reeds-orm.bc7"],
+        "textureBytes": [1398136, 1398136, 1398136],
         "extra": ["siege-reeds.levels"],
-        "extraBytes": [11544],
+        "extraBytes": [260344],
         "exhibit": "香蒲芦苇丛"
       }
     },

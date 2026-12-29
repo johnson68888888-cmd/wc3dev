@@ -1,4 +1,4 @@
-# Pack the buildings' pictures as the troops' already are, with every level in BC7, so the card reads them as they are:
+# Pack buildings and foreground props with every level in BC7, so the card reads them as they are:
 # out/engine.exe --headless --path out --script "$PWD/tools/squeeze.gd" -- "$PWD/out/data" [every]
 # Without `every` only what is missing or older than its picture is made again.
 extends SceneTree
@@ -8,18 +8,31 @@ func _initialize()->void:
  var args:=OS.get_cmdline_user_args()
  var folder:=args[0]+"/"
  var every:=args.has("every")
- var table:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"works.json"))
- table.merge(JSON.parse_string(FileAccess.get_file_as_string(folder+"director.json")).works)
  var keys:={}
- for parts in table.values():
-  for row in parts:
-   if row.get("compressed",false) or row.has("spire") or row.has("mech"):continue
-   for tail in [""]+MAPS:keys[row.paint+tail]=true
+ if not args.has("props"):buildings(folder,keys)
+ if FileAccess.file_exists(folder+"prop-detail.json"):
+  var items:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"prop-detail.json"))
+  for piece in items.values():maps(keys,piece.paint)
+ if FileAccess.file_exists(folder+"geometry.json"):
+  var geometry:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"geometry.json"))
+  for key in geometry:
+   if key.begins_with("siege-") and geometry[key].has("levels"):maps(keys,key)
  var bad:=0
  for key in keys:
   if not squeeze(folder+key,every):bad+=1
  print("SQUEEZED ",keys.size()," failures=",bad)
  quit(int(bad>0))
+
+func maps(keys:Dictionary,key:String)->void:
+ for suffix in ["","-n","-orm"]:keys[key+suffix]=true
+
+func buildings(folder:String,keys:Dictionary)->void:
+ var table:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"works.json"))
+ table.merge(JSON.parse_string(FileAccess.get_file_as_string(folder+"director.json")).works)
+ for parts in table.values():
+  for row in parts:
+   if row.get("compressed",false) or row.has("spire") or row.has("mech"):continue
+   for tail in [""]+MAPS:keys[row.paint+tail]=true
 
 func squeeze(path:String,every:bool)->bool:
  var from:=path+(".png" if FileAccess.file_exists(path+".png") else ".webp")

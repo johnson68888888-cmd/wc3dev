@@ -142,7 +142,7 @@ func buildings(view)->void:
  for d in view.rules.buildings:
   if d.has("texture"):view.mod_image(view,d.texture)
  Structure.table=view.read_json("colony")
- Structure.goods=view.read_json("props")
+ Structure.goods=Structure.Surface.goods(view)
  for id in Structure.table:
   var key:String="colony-"+id
   sites[id]=layers(view,key,[key,key+"-n",key+"-orm"])

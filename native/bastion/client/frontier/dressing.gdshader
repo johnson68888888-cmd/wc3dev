@@ -3,6 +3,7 @@
 // their embers, lamps and crystals.
 shader_type spatial;
 #include "res://relief.gdshaderinc"
+#include "res://world/prop_surface.gdshaderinc"
 #include "res://world/ground.gdshaderinc"
 uniform sampler2D paint : source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D orm : filter_linear_mipmap_anisotropic;
@@ -27,10 +28,12 @@ void fragment(){
  vec3 mr=texture(orm,UV).rgb;
  float snow=tundra?.55*smoothstep(.5,.9,above):0.;
  ALBEDO=mix(ink,vec3(.82,.86,.92),snow)*vis;
- ROUGHNESS=mix(mr.g,.9,snow);
- METALLIC=mr.b*.8;
- SPECULAR=.5*vis;
- vec2 relief_xy=texture(bumps,UV).xy*2.-1.;
+ vec3 response=surface_response(mr.gb,UV2.x,rainy?1.:0.);
+ AO=mix(.55,1.,UV2.x);
+ ROUGHNESS=mix(response.x,.9,snow);
+ METALLIC=response.z*(1.-snow);
+ SPECULAR=response.y*vis;
+ vec2 relief_xy=(texture(bumps,UV).xy*2.-1.)*finish.w;
  NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,normalize(NORMAL),relief_xy,0.);
  float share=smoothstep(from,from*4.+.05,dot(ink,rich));
  float pulse=1.+breath*sin(TIME*rate+base.x*.3+base.y*.2);

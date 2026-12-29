@@ -4,10 +4,12 @@ const Batches=preload("res://world/batches.gd")
 const KINDS=["meadow","sedge","fern","pebble","scree","granite","shrub","log","reeds"]
 # From this one on the plants come from the shared siege surfaces, see world/salvage.gd.
 const SHARED=6
-const SINK=[.035,.035,.035,.09,.09,.09,.09,.058,.11]
-const BRUSH=preload("res://world/understory.gdshader")
-var crops:=[]
-var ink:=[]
+const SINK=[.035,.035,.035,.09,.09,.09,.036,.058,.11]
+const Cover=preload("res://world/ground_cover.gd")
+var far_plants:=Cover.new()
+var local_plants:=Cover.new()
+const DISTANT=Vector2i(10000,10000)
+var centre:=DISTANT
 var last:=Vector2i(800,800)
 var before:=0
 var near:=PackedByteArray()
@@ -19,7 +21,6 @@ var sheltered:={}
 var prior:={}
 const BLOCK=6
 var patches:={}
-var packed:Array[PackedFloat32Array]=[]
 var spots:=[]
 # One texel per cell under a building, for whatever grows there.
 var built:=ImageTexture.new()
@@ -32,30 +33,9 @@ func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->
  built.set_image(plots)
  near=soil
  shapes=cells
- for i in KINDS.size():
-  await view.breathe()
-  spots.append([])
-  packed.append(PackedFloat32Array())
-  var node:=MultiMeshInstance3D.new()
-  var m:=Batches.instances()
-  if i>=SHARED:
-   var stock=owner_field.salvage
-   m.mesh=stock.mesh(view,KINDS[i])
-   node.material_override=stock.material(view,KINDS[i])
-   node.lod_bias=.47
-  else:
-   var key:String="wild-"+KINDS[i]
-   var mat:ShaderMaterial=owner_field.paint(BRUSH)
-   mat.set_shader_parameter("base_map",view.picture(key))
-   mat.set_shader_parameter("leaf",i<3)
-   mat.set_shader_parameter("stand",view.meshes[key].min[1])
-   ink.append(mat)
-   m.mesh=view.mesh_for(key)
-   node.material_override=mat
-  node.multimesh=m
-  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  add_child(node)
-  crops.append(m)
+ for i in KINDS.size():spots.append([])
+ await far_plants.prepare(owner_field,view,self,false)
+ await local_plants.prepare(owner_field,view,self,true)
 
 func shelter(view)->void:
  var old:=prior
@@ -94,27 +74,30 @@ func update(view,t:float)->void:
  visible=view.zoom<=88.
  if not visible:return
  view.field.salvage.tick(t)
- for mat in ink:mat.set_shader_parameter("seconds",t)
+ for mat in far_plants.ink:mat.set_shader_parameter("seconds",t)
+ var here:=Vector2i((view.focus/BLOCK).round())*BLOCK if view.zoom<=24. else DISTANT
+ if here!=DISTANT:
+  for mat in local_plants.ink:mat.set_shader_parameter("seconds",t)
  var middle:=Vector2i((view.focus/12.).round())*12
  var key:int=0 if view.current.sites.is_empty() else view.current.sites.size()*100000+view.current.sites[-1].id
- if middle==last and before==key:return
+ if middle==last and before==key and here==centre:return
+ centre=here
  if before!=key or patches.is_empty():
   shelter(view)
   before=key
  last=middle
- for k in KINDS.size():packed[k].clear()
+ far_plants.clear()
+ local_plants.clear()
  # Both edges of the snapped window move by two blocks. Only the newly exposed strip needs planting.
  for z in range(middle.y-39,middle.y+39,BLOCK):
   for x in range(middle.x-51,middle.x+51,BLOCK):
    var corner:=Vector2i(x,z)
    if not patches.has(corner):patches[corner]=grow(view,corner)
-   var block:Array=patches[corner]
-   for k in KINDS.size():packed[k].append_array(block[k])
- for k in KINDS.size():
-  var m:MultiMesh=crops[k]
-  var count:=packed[k].size()>>4
-  if m.instance_count!=count:m.instance_count=count
-  if count:m.buffer=packed[k]
+   var delta:=(corner+Vector2i.ONE*(BLOCK/2)-centre).abs()
+   var layer:=local_plants if maxi(delta.x,delta.y)<=BLOCK else far_plants
+   layer.append(patches[corner])
+ far_plants.publish()
+ local_plants.publish()
 
 func grow(view,corner:Vector2i)->Array:
  for row in spots:row.clear()
