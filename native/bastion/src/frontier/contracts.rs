@@ -9,6 +9,10 @@ impl Spec {
     pub fn veteran(&self, _k: UnitKind) -> bool {
         self.veteran
     }
+    /// Heroes and whoever is recruited or hired, not the horde or the wild.
+    pub fn enlisted(&self, k: UnitKind) -> bool {
+        self.veteran || self.contract || is_hero(k)
+    }
     pub fn hand_to_hand(&self) -> bool {
         if self.contract { self.melee } else { self.range <= 3. }
     }

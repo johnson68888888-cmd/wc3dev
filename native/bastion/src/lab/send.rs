@@ -38,14 +38,8 @@ impl Sim {
         let hand = r.units[u.k].hand_to_hand();
         let stop = self.rule_reach(r, u.k).max(self.stats(r, &u).range) * if hand { 0.96 } else { 0.94 }
             + if hand { body * 0.9 } else { 0. };
-        let min = r.units[u.k].min;
         let v = &mut self.s.units[i];
-        if guided && min > 0. && d2 < math::square(min + body + 0.5) {
-            // Too close for its shells: it falls back first.
-            v.goal = Some(v.pos.along(p.aim(v.pos), 4.));
-            v.tolerance = 0.3;
-            v.due = 0;
-        } else if guided {
+        if guided {
             v.goal = (d2 > stop * stop).then_some(p);
             v.tolerance = stop;
             v.due = 0;
