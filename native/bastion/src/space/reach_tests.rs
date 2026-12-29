@@ -9,7 +9,7 @@ fn fighters(r: &Rules) -> Vec<UnitKind> {
         .filter(|&k| {
             let own = r.tide.fighter(k).is_some() || r.sky.machine(k).is_some() || r.arcane.mage(k).is_some();
             let d = &r.units[k];
-            (d.veteran || d.contract || is_hero(k)) && !own && !d.wild.active() && d.damage > 0.
+            d.enlisted(k) && !own && !d.wild.active() && d.damage > 0.
         })
         .collect()
 }
@@ -112,4 +112,40 @@ fn a_blast_catches_whoever_it_touches() {
     };
     let edge = 2. + r.units[UnitKind::KING].body;
     assert!(wounded(edge - 0.1) && !wounded(edge + 0.1));
+}
+/// Where a mortar without orders gets to in four seconds, and whether it fired, with pinned foes this far off.
+fn pressed(r: &Rules, k: UnitKind, foes: &[f32], hold: bool) -> (f32, bool) {
+    let (_, mut g) = setup();
+    g.s.units.clear();
+    let (own, seat) = (g.s.acting, g.s.raider());
+    g.s.spawn(r, own, k, KEEP, false);
+    g.s.units[0].hold = hold;
+    for far in foes {
+        g.s.spawn(r, seat, UnitKind::WALKER, KEEP.offset(*far, 0.), false);
+    }
+    for _ in 0..ticks(4.) {
+        for u in &mut g.s.units {
+            u.hp = u.max;
+            if u.seat == seat {
+                u.stun = u32::MAX
+            }
+        }
+        g.step(r)
+    }
+    (math::sqrt(g.s.units[0].pos.dist2(KEEP)), g.s.units[0].swing > 0)
+}
+#[test]
+fn an_idle_mortar_makes_room_for_its_shells() {
+    let (r, _) = setup();
+    let all: Vec<_> = fighters(&r).into_iter().filter(|k| r.units[*k].min > 0.).collect();
+    assert!(all.len() > 1);
+    for k in all {
+        let (gone, fired) = pressed(&r, k, &[2.5], false);
+        assert!(gone > 3. && fired, "{k:?} went {gone} and fired: {fired}");
+        // Somebody else is in reach, or it was told to stay.
+        let (gone, fired) = pressed(&r, k, &[2.5, 12.], false);
+        assert!(gone < 0.5 && fired, "{k:?} went {gone} and fired: {fired}");
+        let (gone, fired) = pressed(&r, k, &[2.5], true);
+        assert!(gone < 0.5 && !fired, "{k:?} went {gone} and fired: {fired}");
+    }
 }

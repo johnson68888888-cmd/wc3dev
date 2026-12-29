@@ -30,8 +30,9 @@ pub struct Nearby {
     homes: Vec<u32>,
     locations: Vec<u32>,
     contacts: Vec<Contacts>,
-    /// Whether this step counts the contacts from the far end. Only six push one, and whoever is hemmed in would
-    /// otherwise always feel the same side and sink into the other.
+    /// Whether this step counts a soldier's contacts from the far end. Only six push one, and whoever is hemmed in
+    /// would otherwise always feel the same side and sink into the other. The horde keeps one order: with both, it no
+    /// longer jams in the breaches, and the ninth wave takes more cities.
     turned: bool,
     bounds: Vec<target::Bounds>,
     live: rows::Rows,
@@ -193,7 +194,7 @@ impl Nearby {
             let first = c.quad as usize;
             &self.contacts[first..first + (c.end - c.first).div_ceil(4) as usize]
         };
-        if self.turned {
+        if self.turned && r.units[u.k].enlisted(u.k) {
             self.region_back(u.pos, reach, |c| quads(c).iter().rev().all(|q| sum.add::<RESTING>(q, u, units, r)))
         } else {
             self.region(u.pos, reach, |c| quads(c).iter().all(|q| sum.add::<RESTING>(q, u, units, r)))

@@ -213,6 +213,18 @@ impl Sim {
                 return Some(p);
             }
         }
-        None
+        if d.min > 0. && !u.hold && u.post == 0 { self.back_off(r, u, stats.range) } else { None }
+    }
+    /// A mortar without orders whose only foes stand too close for its shells makes room.
+    fn back_off(&self, r: &Rules, u: &Body, range: f32) -> Option<P> {
+        let d = &r.units[u.k];
+        let foes = self.s.teams.foes(u.seat);
+        let nearest = |reach| self.near.nearest(r, &self.s.units, u.pos, reach, foes);
+        let foe = self.s.units[nearest(Reach { min: 0., ..Reach::of(d, d.min) })?];
+        if nearest(Reach::of(d, range)).is_some() {
+            return None;
+        }
+        let away = foe.pos.along(foe.pos.aim(u.pos), d.min + r.units[foe.k].body + r.soldier.post_tol);
+        (self.s.inside(away) && self.field.pass(away, u.seat)).then_some(away)
     }
 }
