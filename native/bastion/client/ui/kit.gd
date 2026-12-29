@@ -53,7 +53,6 @@ func hit(p:Vector2)->String:
 func btn(id:String,s:String,box:Rect2,active:=false,help:=[],major:=false,enabled:=true)->void:
  note(id if enabled else "block",box,help)
  var hot:=enabled and box.has_point(pointer)
- var c:=box.get_center()
  if major:
   # The one primary action: iron with a blood-dark core, a double old-gold edge and a bone label.
   if enabled:
@@ -63,13 +62,13 @@ func btn(id:String,s:String,box:Rect2,active:=false,help:=[],major:=false,enable
    .039,(.72 if hot else .5) if enabled else .1))
   rim(box,Color(GOLD,.8 if enabled else .3))
   rim(box.grow(-4.),Color(GOLD,.38 if enabled else .15))
-  tx(s,c.x,c.y,int(clampf(box.size.y*.56,20.,40.)),Color("#e6d3ab") if enabled else DIM.darkened(.3),brush,true)
+  caption(s,box,int(clampf(box.size.y*.56,20.,40.)),Color("#e6d3ab") if enabled else DIM.darkened(.3),brush)
   return
  plate(box,hot,active and enabled,enabled)
  var big:=box.size.y>=44.
- tx(s,c.x,c.y,17 if big else int(clampf(box.size.y*.44,12.,15.)),
+ caption(s,box,17 if big else int(clampf(box.size.y*.44,12.,15.)),
   (LIGHT if active else (Color("#c4b8a2") if game.mode=="menu" and not hot else INK)) if enabled
-  else DIM.darkened(.38),title if big else body,true)
+  else DIM.darkened(.38),title if big else body)
 
 func glyph_icon(key:String,box:Rect2,col:Color)->void:
  if not glyphs.has(key):return

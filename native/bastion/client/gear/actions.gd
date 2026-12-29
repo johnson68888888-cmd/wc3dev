@@ -11,7 +11,7 @@ func submit(act:String,args:Dictionary={},done:=Callable())->bool:
  return game.order({"op":"gear","cmd":cmd},changed_gear.bind(act,done))
 
 func changed_gear(act:String,done:Callable)->void:
- if act=="practice":ui.say("演练装备已落在英雄周围，按 "+ui.key_text("sweep")+" 拾取")
+ if act=="practice":ui.say(tr("演练装备已落在英雄周围，按 {0} 拾取").format([ui.key_text("sweep")]))
  if done.is_valid():done.call()
  ui.queue_redraw()
 
@@ -34,7 +34,7 @@ func slot_click(i:int,shift:=false,ctrl:=false)->void:
 func move_item(from:int,to:int)->void:
  if from<12 and to<12:submit("transfer",{"slot":from,"to":to})
  elif from>=12 and to>=12:game.order({"op":"rearrange","slot":from-12,"to":to-12})
- else:ui.say("放不进这一格")
+ else:ui.say(tr("放不进这一格"))
 
 func sell_slot(i:int)->void:
  if i<12:submit("trade",{"slot":i})
@@ -42,7 +42,7 @@ func sell_slot(i:int)->void:
 
 func drop_slot(i:int)->void:
  if i<12:submit("discard",{"slot":i})
- else:ui.say("商店物品只能出售")
+ else:ui.say(tr("商店物品只能出售"))
 
 func drink(slot:int)->void:
  var item=game.s.belt[slot]
@@ -71,7 +71,7 @@ func forge_click(i:int,gear:bool,shift:bool)->void:
      times+=1
    for j in maxi(1,times):submit("hammer",{"slot":i})
   "reroll":
-   if g.aff.size()<2:ui.say("没有可以铭刻的词条")
+   if g.aff.size()<2:ui.say(tr("没有可以铭刻的词条"))
    else:ui.set_bench(i)
   _:ui.set_bench(i)
 
@@ -92,7 +92,7 @@ func wear_better()->void:
  for i in range(6,12):
   var g=game.s.items.slots[i]
   if g!=null and g.gain>0 and (not best.has(g.slot) or g.gain>game.s.items.slots[best[g.slot]].gain):best[g.slot]=i
- if best.is_empty():ui.say("背包里没有比身上更好的装备")
+ if best.is_empty():ui.say(tr("背包里没有比身上更好的装备"))
  # Each swap puts the old piece into the same place of the bag, so the other places stay true.
  for i in best.values():submit("equip",{"slot":i})
 
@@ -175,7 +175,7 @@ func gear_event(id:String)->bool:
  elif id=="reclaim":
   var n:int=ui.reclaim_list().size()
   var paid:String=ui.reclaim_gain()
-  submit("reclaim",{},func():ui.say("回收了地上 %d 件低级装备：%s"%[n,paid]))
+  submit("reclaim",{},func():ui.say(tr("回收了地上 {0} 件低级装备：{1}").format([int(n),paid])))
  elif id=="bagSort":submit("sort")
  elif id=="sortGain":submit("sort",{"gain":true})
  elif id=="wearBetter":wear_better()

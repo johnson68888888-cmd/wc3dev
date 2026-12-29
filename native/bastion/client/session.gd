@@ -55,16 +55,19 @@ var refresh_us:=0
 func local_state()->Dictionary:
  return {"camera":[world.focus.x,world.focus.y,world.zoom],"orbit":[world.bearing,world.tilt] ,"level":level,
   "rules":adopted,"opening":opening,
-  "meta":{"time":int(Time.get_unix_time_from_system()),"wave":int(s.wave),"map":place_name(),"grade":grade_name(),
+  "meta":{"time":int(Time.get_unix_time_from_system()),"wave":int(s.wave),"map":place_name(true),
+   "grade":grade_name(true),
    "hero":int(s.leader.level) if s.leader!=null else 0}}
 
-func place_name()->String:
- return "中央练习场" if s.trip==null else catalog.maps[int(s.trip.key)].name
+func place_name(source:=false)->String:
+ if s.trip==null:return "中央练习场" if source else tr("中央练习场")
+ var row:Dictionary=catalog.maps[int(s.trip.key)]
+ return row.get("source_name",row.name) if source else row.name
 
-func grade_name()->String:
+func grade_name(source:=false)->String:
  for row in levels:
-  if is_equal_approx(row.v,s.difficulty):return row.name
- return levels[level].name
+  if is_equal_approx(row.v,s.difficulty):return row.get("source_name",row.name) if source else row.name
+ return levels[level].get("source_name",levels[level].name) if source else levels[level].name
 
 func slot_path(n:int)->String:
  return slot if n==0 else slot.get_basename()+"-%d.v9"%n
@@ -123,7 +126,7 @@ func save_game(n:=0,then:=Callable())->bool:
   return true
  var file:=FileAccess.open(target+".tmp",FileAccess.WRITE)
  if not file:
-  hud.say("无法创建存档")
+  hud.say(tr("无法创建存档"))
   return false
  var data:=local_state()
  file.store_line(JSON.stringify(data))
@@ -133,14 +136,14 @@ func save_game(n:=0,then:=Callable())->bool:
  file.close()
  if not ok or DirAccess.rename_absolute(ProjectSettings.globalize_path(target+".tmp"),
   ProjectSettings.globalize_path(target))!=OK:
-  hud.say("保存失败，原存档保留")
+  hud.say(tr("保存失败，原存档保留"))
   return false
  stored(n,then)
  return true
 
 func stored(n:int,then:Callable)->void:
  scan_slots()
- hud.say("已快速存档" if n==0 else "已存入存档位 %d"%n)
+ hud.say(tr("已快速存档") if n==0 else tr("已存入存档位 {0}").format([int(n)]))
  if then.is_valid():then.call()
 
 func restore_game()->bool:

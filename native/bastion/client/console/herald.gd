@@ -72,16 +72,16 @@ func chronicle_panel()->void:
  frame(box)
  note("block",box)
  for i in 2:
-  var name_text:String=["消息记录","侦察与敌情"][i]
+  var name_text:String=[tr("消息记录"),tr("侦察与敌情")][i]
   chip("chronicle%d"%i,name_text,Rect2(1285+96*i,61,92,24),chronicle_page==i)
- icon_btn("messages","control:messages",Rect2(1561,61,23,24),true,[{"t":"收起"}])
- if rows.is_empty():tx("暂无消息",1433,103,12,FAINT,body,true)
+ icon_btn("messages","control:messages",Rect2(1561,61,23,24),true,[{"t":tr("收起")}])
+ if rows.is_empty():tx(tr("暂无消息"),1433,103,12,FAINT,body,true)
  for i in rows.size():
   var m:Array=rows[i]
   var row:=Rect2(1281,93+21*i,305,21)
   var far:bool=m[3]!=null
   if far:
-   note("recall%d_%d"%[roundi(m[3].x*2),roundi(m[3].y*2)],row,[{"t":"点击定位"}])
+   note("recall%d_%d"%[roundi(m[3].x*2),roundi(m[3].y*2)],row,[{"t":tr("点击定位")}])
    if row.has_point(pointer):draw_rect(row,Color(1.,.9,.7,.07))
   tx(m[0],1287,row.get_center().y,11,FAINT,numbers)
   tx(fit(m[1],248,11),1328,row.get_center().y,11,TONES[m[2]])
@@ -153,7 +153,7 @@ func company_action(id:String)->bool:
    rove_at=0
    rove_last=Vector2.INF
    follow=-1
-   if roving:super.say("观战镜头已开启，移动镜头退出")
+   if roving:super.say(tr("观战镜头已开启，移动镜头退出"))
   "seek_gold":next_site(id,func(b):return design(b).income[0]>0)
   "seek_wood":next_site(id,func(b):return b.k==Ids.site("saw") or b.k==Ids.site("cc") and not has_site("saw"))
   "seek_pop":next_site(id,func(b):return b.k==Ids.site("house") or not design(b).train.is_empty())

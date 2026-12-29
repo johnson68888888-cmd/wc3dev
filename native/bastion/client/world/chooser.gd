@@ -82,9 +82,9 @@ func map_list()->void:
   var box:=Rect2(388.3+(side+6.75)*j,103.5,side,side)
   var hot:=box.has_point(pointer)
   var on:=i==front and i>-2
-  var name_text:String="自定义" if i==-1 else "中央练习场" if i==-2 else sheet_maps[i].name
-  if i==-1:note("own_map",box,explain("自定义地图","用种子和选项生成一张新地图，记住上次的设置"))
-  elif i==-2:note("arena",box,["中央练习场","单人演练，使用原练习地形并关闭迷雾"])
+  var name_text:String=tr("自定义") if i==-1 else tr("中央练习场") if i==-2 else sheet_maps[i].name
+  if i==-1:note("own_map",box,explain(tr("自定义地图"),tr("用种子和选项生成一张新地图，记住上次的设置")))
+  elif i==-2:note("arena",box,[tr("中央练习场"),tr("单人演练，使用原练习地形并关闭迷雾")])
   else:note("plot"+str(i),box,explain(name_text,STORY[sheet_maps[i].id][1]))
   if i<0:
    plate(box,hot)
@@ -104,12 +104,13 @@ func map_list()->void:
      draw_circle(c,1.5,GOLD,true,-1.,true)
   grad(Rect2(box.position+Vector2(0,side-34),Vector2(side,34)),Color(.02,.01,0.,0.),Color(.02,.01,0.,.91))
   if i==5:
-   draw_rect(Rect2(box.position,Vector2(43,17)),WELL)
-   tx("全中立",box.position.x+21.5,box.position.y+8.5,11,LIGHT,title,true)
+   var banner:=Rect2(box.position,Vector2(side if Words.english else 43.,17))
+   draw_rect(banner,WELL)
+   caption(tr("全中立"),banner,11,LIGHT,title)
   rim(box.grow(1.),Color.BLACK)
   rim(box,GOLD if on else Color(GOLD,.7 if hot else .3),1.7 if on else 1.)
   if on:draw_rect(Rect2(box.position.x,box.end.y-3.3,side,3.3),GOLD)
-  tx(name_text,box.get_center().x,box.end.y-15,13,LIGHT if on else INK,title,true)
+  caption(name_text,Rect2(box.position.x,box.end.y-30,side,30),13,LIGHT if on else INK,title)
 
 func chart_panel()->void:
  watch_sketch()
@@ -118,7 +119,7 @@ func chart_panel()->void:
  page()
  column("new")
  frame(Rect2(358.3,33.3,1200,833.4))
- sheet_title("战役出征","地图与难度")
+ sheet_title(tr("战役出征"),tr("地图与难度"))
  page_switch()
  format_row()
  map_list()
@@ -137,7 +138,7 @@ func save_note()->String:
  if not kept is Array:return ""
  var n:int=game.newest()
  var m=kept[n].get("meta") if n>=0 and kept[n]!=null else null
- return "第 %d 波 · %s"%[m.wave,m.grade] if m is Dictionary else ""
+ return tr("第 {0} 波 · {1}").format([int(m.wave),tr(m.grade)]) if m is Dictionary else ""
 
 func launch_bar()->void:
  var foot:=Rect2(359.3,779,1198,86.7)
@@ -146,18 +147,23 @@ func launch_bar()->void:
  var n:int=front_size if front>=0 else int(own_land.n)
  var mine:Vector2=home if participants().size()<2 or local_town()<0 else location(towns[local_town()].spot)
  var spot:=points().find_custom(func(v):return Vector2(v[0],v[1])==mine)
- var place:=("%s %s"%["ABCDEFGH"[spot],PLACES[spot]] if spot>=0 else "推荐城址" if mine==own_home()
-  else "自选城址") if front>=0 else "%d · %s"%[n,RELIEF_WORDS[RELIEF_KEYS.find(own_land.relief)]]
+ var place:=("%s %s"%["ABCDEFGH"[spot],PLACES[spot]] if spot>=0 else tr("推荐城址") if mine==own_home()
+  else tr("自选城址")) if front>=0 else "%d · %s"%[n,RELIEF_WORDS[RELIEF_KEYS.find(own_land.relief)]]
  var changed:=changed_rules()
- var facts:=[["地图",front_name(),place],["难度",game.levels[game.level].name,"尸王与天父" if hell() and with_horde else ""],
-  ["尸潮","无尽试炼","摧毁主巢获胜"] if with_horde and law("endless") else ["尸潮","%d 波"%law("waves"),
-   "约 %d 分钟"%minutes()] if with_horde else ["尸潮","没有",""],["规则","定制 %d 项"%changed if changed else "标准",""]]
- if active_format()>0:facts.append(["胜利条件",["","守住至少一座城","摧毁所有对手","击败其他城主"][active_format()],FORMATS[active_format()]])
+ var facts:=[[tr("地图"),front_name(),place],[tr("难度"),game.levels[game.level].name,tr("尸王与天父") if hell() \
+  and with_horde else ""],
+  [tr("尸潮"),tr("无尽试炼"),tr("摧毁主巢获胜")] if with_horde and law("endless") else [tr("尸潮"),tr("{0} 波").format([
+   int(law("waves"))]),
+   tr("约 {0} 分钟").format([int(minutes())])] if with_horde else [tr("尸潮"),tr("没有"),""],[tr("规则"),
+    tr("定制 {0} 项").format([int(changed)]) if changed else tr("标准"),""]]
+ if active_format()>0:facts.append([tr("胜利条件"),["",tr("守住至少一座城"),tr("摧毁所有对手"),tr("击败其他城主")][active_format()],
+  FORMATS[active_format()]])
  if not account.is_empty() and (account.choice.trial>0 or account.choice.pure or account.choice.carry!=null):
-  var pick_text:String="纯净开局" if account.choice.pure else ("携带传家宝" if account.choice.carry!=null else "传承天赋")
-  facts.append(["传承",pick_text,"试炼 %d"%account.choice.trial if account.choice.trial>0 else ""])
+  var pick_text:String=tr("纯净开局") if account.choice.pure else (tr("携带传家宝") if account.choice.carry!=null \
+   else tr("传承天赋"))
+  facts.append([tr("传承"),pick_text,tr("试炼 {0}").format([int(account.choice.trial)]) if account.choice.trial>0 else ""])
  var record:=best_words()
- if record!="":facts.append(["最佳",record,""])
+ if record!="":facts.append([tr("最佳"),record,""])
  var x:=388.3
  for i in facts.size():
   if i:
@@ -173,15 +179,15 @@ func launch_bar()->void:
   var hot:=box.has_point(pointer)
   plate(box,hot)
   var more:=save_note()
-  tx("继续存档",box.get_center().x,820. if more=="" else 812.,17,LIGHT if hot else INK,title,true)
+  tx(tr("继续存档"),box.get_center().x,820. if more=="" else 812.,17,LIGHT if hot else INK,title,true)
   if more!="":tx(more,box.get_center().x,834,11,DIM,body,true)
  var ok:=allowed_to_start()
- go("found","开始战役" if ok else "请调整部署",Rect2(1286.7,790.5,241,61.5),ok and settled(),31 if ok else 25)
+ go("found",tr("开始战役") if ok else tr("请调整部署"),Rect2(1286.7,790.5,241,61.5),ok and settled(),31 if ok else 25)
 
 # How well this map and difficulty went before.
 func best_words()->String:
  var kept:int=scores().get(record_key(),-1)
- return "" if kept<0 else "%s · 评分 %d"%[grade_of(kept),kept]
+ return "" if kept<0 else tr("{0} · 评分 {1}").format([grade_of(kept),int(kept)])
 
 var record_book=null
 

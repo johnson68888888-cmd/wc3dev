@@ -43,7 +43,7 @@ func ward_tabs(groups:Dictionary)->void:
   if x+t[2]>962.:
    chip(id,"›",Rect2(x,647,16,20),false,[{"t":t[1]}])
    break
-  chip(id,t[1],Rect2(x,647,t[2],20),site.k==t[3],[{"t":t[1],"foot":"点击切换子组 · Ctrl 点击只保留此类"}])
+  chip(id,t[1],Rect2(x,647,t[2],20),site.k==t[3],[{"t":t[1],"foot":tr("点击切换子组 · Ctrl 点击只保留此类")}])
   x+=t[2]+8.
 
 func ward_cell(b:Dictionary,box:Rect2)->void:
@@ -61,11 +61,12 @@ func ward_cell(b:Dictionary,box:Rect2)->void:
  draw_rect(Rect2(box.position.x+3,box.end.y-6,51.*life,3),life_ink(life)[0])
  var help:=[]
  if high:
-  var lines:=["生命 %d / %d"%[ceili(b.hp),b.max]]
-  if b.buildLeft:lines.append("建造剩余 %.1f 秒"%b.buildLeft)
-  if b.follow!=null:lines.append("集结点跟随单位")
-  if not b.queue.is_empty():lines.append("训练中 · "+rules.units[b.queue[0]].name+"  共 %d 名"%b.queue.size())
-  help=[{"t":plan_for(k,b.tier).name,"lines":lines,"foot":"点击单选 · Shift 点击移出 · Ctrl 点击只选同类"}]
+  var lines:=[tr("生命 {0} / {1}").format([ceili(b.hp),int(b.max)])]
+  if b.buildLeft:lines.append(tr("建造剩余 {0} 秒").format(["%.1f"%b.buildLeft]))
+  if b.follow!=null:lines.append(tr("集结点跟随单位"))
+  if not b.queue.is_empty():lines.append(tr("训练中 · {0}  共 {1} 名").format([rules.units[b.queue[0]].name,
+   int(b.queue.size())]))
+  help=[{"t":plan_for(k,b.tier).name,"lines":lines,"foot":tr("点击单选 · Shift 点击移出 · Ctrl 点击只选同类")}]
  note("ward_one_%d"%b.id,box,help)
 
 func ward_card(halls:Dictionary)->void:
@@ -97,11 +98,11 @@ func ward_card(halls:Dictionary)->void:
   queued+=b.queue.size()
  var fraction:=hp/maxf(1.,total)
  gauge(Rect2(1020,790,228,10),fraction,life_ink(fraction),"%d / %d"%[ceili(hp),total])
- var rows:=[["已选建筑",str(int(halls.total))],["同类完工",str(int(halls.ready))]]
+ var rows:=[[tr("已选建筑"),str(int(halls.total))],[tr("同类完工"),str(int(halls.ready))]]
  if not rules.buildings[k].train.is_empty():
-  rows.append_array([["训练队列",str(queued)],["跟随集结",str(int(halls.follow))]])
- else:rows.append_array([["同类受损",str(same.filter(func(b):return b.hp<b.max).size())], \
-  ["待修理",str(int(state.console.selectedBill[0]))]])
+  rows.append_array([[tr("训练队列"),str(queued)],[tr("跟随集结"),str(int(halls.follow))]])
+ else:rows.append_array([[tr("同类受损"),str(same.filter(func(b):return b.hp<b.max).size())], \
+  [tr("待修理"),str(int(state.console.selectedBill[0]))]])
  for j in rows.size():
   var x:=1009.+131.*(j%2)
   var y:=823.+24.*floori(j/2.)

@@ -91,7 +91,7 @@ func key(e:InputEventKey)->void:
    return
   "pause":
    action("pause")
-   ui.say("已暂停" if game.paused else "速度 ×%s"%String.num(ui.SPEEDS[game.speed]))
+   ui.say(tr("已暂停") if game.paused else tr("速度 ×{0}").format([String.num(ui.SPEEDS[game.speed])]))
    return
   "save":
    action(id)

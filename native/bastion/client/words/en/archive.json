@@ -1,0 +1,213 @@
+[
+  ["装备图鉴", "Gear Codex"],
+  ["英雄带过的传奇、套装和特殊装备", "Legends, sets and special items the hero has carried"],
+  ["攻城", "Siege"],
+  ["攻城图鉴", "Siege Codex"],
+  ["城墙、炮塔和奥术塔", "Walls, gun towers and arcane towers"],
+  ["机械图鉴", "Machine Codex"],
+  ["苍穹机械神庭的防御塔", "Defenses of the Celestial Machine Court"],
+  ["电力图鉴", "Power Codex"],
+  ["给机械供电的设施", "Facilities that power machines"],
+  ["尸潮图鉴", "Horde Codex"],
+  ["混在尸潮里的特殊敌人和首领", "Special enemies and bosses among the horde"],
+  ["变异", "Mutations"],
+  ["变异图鉴", "Mutation Codex"],
+  ["查看尸潮变异图鉴", "View the Horde mutation Codex"],
+  ["灾厄图鉴", "Calamity Codex"],
+  ["查看五大灾厄的来历", "Read where the five calamities came from"],
+  [
+    "偷家：钻地绕过正面，打矿场、伐木场和薄弱入口。后方留一支守军。",
+    "Raids the rear: burrows past the front to hit mines, sawmills and weak entrances. Keep a guard at home."
+  ],
+  [
+    "凿阵：直冲重甲前排和机械防线。看见直线预警就让开。",
+    "Breaks ranks: charges the armoured front and machine defences. Step aside when a straight warning shows."
+  ],
+  ["机械防线", "Machine Defenses"],
+  ["电网", "Power Grid"],
+  ["战局成就", "Match Achievements"],
+  ["{0} 件    {1}", "Pieces: {0}    {1}"],
+  ["每 {0} 次击杀攻击 +1，最多 +{1}", "+1 attack per {0} kills, up to +{1}"],
+  ["特殊", "Special"],
+  ["已领取 {0} 碎片", "Shards claimed: {0}"],
+  ["集齐本页可得 {0} 碎片", "Complete this page for shards: {0}"],
+  ["？？？", "???"],
+  ["英雄带过一件后点亮", "Lights up once a hero has carried one"],
+  ["？", "?"],
+  ["{0}攻击 {1}，射程 {2}，每 {3} 秒一次。", "{0} Attack {1}, range {2}, fires every {3} s."],
+  ["破城的尸潮", "Wall breakers"],
+  ["第 {0} 波起", "From wave {0}"],
+  [
+    "{0} 米外吐腐液，专打士兵，伤不到建筑。让箭塔和狙击手先点掉。",
+    "Spits bile from {0} m at soldiers; cannot hurt buildings. Let towers and snipers pick it off."
+  ],
+  [
+    "死时炸开，毒伤 {0} 米内的士兵。用弓箭远远射死它。",
+    "Explodes on death, poisoning soldiers within {0} m. Shoot it from afar."
+  ],
+  [
+    "扛着巨木，砸木质建筑的伤害是 {0} 倍。外圈换成石墙。",
+    "Its log deals {0}× damage to wooden buildings. Build stone walls on the outside."
+  ],
+  ["普通难度起，第 {0} 波起", "Normal or higher, wave {0}+"],
+  [
+    "撞上第一座建筑就自爆，伤害 {0}。走得慢，在它靠近城墙前打倒它。",
+    "Explodes on the first building for {0} damage. Kill it before it reaches your walls."
+  ],
+  ["困难难度起，第 {0} 波起", "Hard or higher, wave {0}+"],
+  [
+    "自己不动手，每 {0} 秒复活身边至多 {1} 具尸体。优先点掉它。",
+    "Raises up to {1} nearby corpses every {0} s instead of attacking. Kill it first."
+  ],
+  [
+    "夜里混在尸潮中，数量随波次和难度增加。跑得快，别让它绕到后排。",
+    [
+      "Appears at night in larger numbers as waves and difficulty rise. Keep this fast runner away from ",
+      "your back line."
+    ]
+  ],
+  ["每 {0} 波一头", "One every {0} waves"],
+  ["血厚攻高，一路砸墙。集中火力，用石墙拖住它。", "Tough and powerful. Stall it at stone walls and focus fire."],
+  ["末波总攻", "Final Assault"],
+  [
+    "地狱难度下，第 {0} 波由尸王带队，第 {1} 波由哀恸天父带队。",
+    "On Hell, the Corpse King leads wave {0} and the Weeping Father leads wave {1}."
+  ],
+  [
+    "只在完整尸潮势力出现。噩梦最多 {0} 项，地狱最多 {1} 项。",
+    "Full faction only. Limit {0} on Nightmare and {1} on Hell."
+  ],
+  ["{0} 腐肉 · {1} 秒", "{0} Carrion · {1} s"],
+  ["尸潮用腐肉研究变异", "The Horde studies mutations with carrion"],
+  ["五大灾厄", "The five calamities"],
+  ["觉醒之后", "After Awakening"],
+  ["领土扩充与原地重建", "Territory growth and rebuild in place"],
+  [
+    "箭塔、兵营与火盆向外延伸建造领土，建筑倒塌后可以原地重建。",
+    "Arrow Towers, Barracks and Braziers expand your territory. Rebuild fallen buildings in place."
+  ],
+  ["建筑驻军与防线协同", "Garrisons and defense lines"],
+  [
+    "选中士兵右键指挥中心或箭塔进驻，在建筑里射击并受到保护。",
+    "Select soldiers and right-click a Citadel or Arrow Tower to fire from inside its walls."
+  ],
+  ["选中建筑可以逐个撤出，也可以一键撤出全员", "Select the building to release one soldier or the entire garrison."],
+  ["英雄技能与 12 格背包", "Hero skills and 12-slot backpack"],
+  [
+    "{0} 打开装备与背包；左键穿脱，右键锻造，Shift 加左键移动",
+    "{0} opens gear and backpack. Left-click to equip or remove, right-click to forge, Shift-click to move."
+  ],
+  ["昼夜尸潮与野怪清野", "Day and night hordes, clearing camps"],
+  [
+    "每波入夜来袭，最后一波尸王带队总攻。清剿野怪营地可以得到装备和经验。",
+    "Waves arrive at night. The Corpse King leads the final assault. Clear wild camps for gear and XP."
+  ],
+  [
+    "夜里僵尸更快更强，我方视野缩小；击杀营地首领会掉落装备",
+    "Zombies are faster and stronger at night. Your sight shrinks. Camp bosses drop gear."
+  ],
+  ["镜头控制", "Camera"],
+  ["屏边", "Edges"],
+  ["平移视角", "Pan view"],
+  ["方向键或鼠标贴近窗口边缘移动镜头", "Arrow keys or the mouse at the window edge move the camera"],
+  ["滚轮", "Wheel"],
+  ["缩放 · 旋转视角", "Zoom · rotate view"],
+  ["回基地 · 聚焦选中", "Home · Focus"],
+  ["快速建造", "Quick build"],
+  ["1–0", "1-0"],
+  ["未选中编队时直接选取建筑", "Select a building directly when no squad is selected"],
+  ["打开建造菜单后，数字键对应当前页的格子", "Number keys pick slots on the current build tab."],
+  ["拖动", "Drag"],
+  ["建造栏 · 连续成排铺设", "Build bar · lay rows continuously"],
+  ["修理 / 升级 / 拆除", "Repair / Upgrade / Demolish"],
+  ["单位与英雄", "Units and hero"],
+  ["选英雄 · 施放技能", "Select hero · cast skills"],
+  ["Shift 加技能键开关自动施放", "Shift + skill key toggles autocast"],
+  ["全军 / 闲置", "Army / Idle"],
+  ["1–9", "1-9"],
+  ["选中编队", "Select squad"],
+  ["Ctrl 加数字建立编队，双击跳转", "Ctrl + number creates a squad. Double-tap to focus."],
+  ["战局与存档", "Match and saves"],
+  ["暂停 · 加速 / 减速", "Pause · speed up / slow down"],
+  ["提前来袭 · 隐藏界面", "Call wave · Hide UI"],
+  ["快速存档 / 读档", "Quicksave / Load"],
+  ["修改按键 →", "Change keys →"],
+  ["传承档案无法读取", "Cannot read legacy profile"],
+  ["成就解锁 · {0}", "Achievement · {0}"],
+  ["集齐{0}图鉴 · 传承碎片 +{1}", "{0} collection complete · Legacy shards +{1}"],
+  ["传承碎片", "Legacy Shards"],
+  ["每守住一夜 +{0}，每击杀 {1} 个敌人 +{2}", "+{0} per night held, +{2} per {1} kills"],
+  ["击败尸王 +{0}，赢得战役 +{1}", "+{0} for the Corpse King, +{1} for victory"],
+  ["每集齐一页图鉴 +{0}，每级试炼对局碎片 +{1}%", "+{0} per codex page, +{1}% shards per trial level"],
+  ["{0}   ·   {1}   ·   物品等级 {2}", "{0}   ·   {1}   ·   Item Lv {2}"],
+  ["每次入夜升 1 级，最高 {0} 级", "Gain 1 level at nightfall up to Lv {0}"],
+  ["{0} · 第 {1} 件", "{0} · Piece {1}"],
+  ["已累积击杀 {0}", "Total kills: {0}"],
+  ["传承装备与天赋", "Legacy gear and talents"],
+  ["传承仓库", "Legacy Vault"],
+  ["传承天赋", "Legacy Talents"],
+  ["碎片升级 · 永久生效", "Spend shards for permanent upgrades"],
+  ["✓  纯净开局", "[x] Pure Start"],
+  ["纯净开局", "Pure Start"],
+  ["只保留所选试炼", "Keep only the chosen trial"],
+  ["本局不带传家宝，也不应用天赋", "No heirloom or talents this game"],
+  ["不带传承装备与天赋，保留所选试炼", "Skip heirlooms and talents but keep the selected trial"],
+  ["尚未存入", "Empty"],
+  ["战役结束后，可从英雄身上选取一件装备", "Choose one item from your hero after a campaign"],
+  ["{0}    ·    等级 {1} / {2}", "{0}    ·    Lv {1} / {2}"],
+  ["确认舍弃", "Discard?"],
+  ["移出仓库", "Remove from vault"],
+  ["舍弃后无法找回", "Discarded items cannot be recovered"],
+  ["取消携带", "Unequip"],
+  ["携带", "Take"],
+  ["新战役携带此装备", "Bring this item on a new campaign"],
+  ["仓库保留原件，每局只能带一件", "The original stays here. Take one per campaign."],
+  ["舍弃", "Discard"],
+  ["从仓库移除装备", "Remove item from vault"],
+  [
+    "存入后最高为 {0} 级，每夜恢复 1 级，直至原等级。",
+    "Capped at Lv {0} on deposit. Recovers 1 level each night up to its original level."
+  ],
+  [
+    "每局可带一件传家宝，开局自动装备。神器不能存入。",
+    "Bring one heirloom per game. It equips automatically. Artifacts cannot be stored."
+  ],
+  ["每级 +{0}，最高 {1} 级", "+{0} per level up to Lv {1}"],
+  ["{0}  ·  每级 +{1}", "{0} · +{1} per level"],
+  ["碎片不足", "Not enough shards"],
+  ["已满级", "Max level"],
+  ["升级   {0} 碎片", "Upgrade · Shards: {0}"],
+  ["试炼", "Trials"],
+  ["已解锁 {0} / {1}", "{0} / {1} unlocked"],
+  [
+    "在普通或更高难度，以当前最高试炼等级获胜，解锁下一级。",
+    "Win at your highest trial on Normal or higher to unlock the next level."
+  ],
+  ["不启用", "Off"],
+  ["试炼 {0}", "Trial {0}"],
+  [
+    "僵尸生命 +{0}%    ·    传承碎片 +{1}%    ·    掉落物品等级 +{2}（最高 {3} 级）",
+    "Zombie HP +{0}% · Legacy shards +{1}% · Loot level +{2} (max {3})"
+  ],
+  ["重试保存", "Retry Save"],
+  ["本局碎片", "Shards Earned"],
+  ["守住 {0} 夜    ·    击杀 {1}", "Nights held: {0}    ·    Kills: {1}"],
+  ["    ·    击败尸王", "    ·    Corpse King slain"],
+  ["    ·    试炼 {0}", "    ·    Trial {0}"],
+  ["解锁试炼 {0}", "Trial {0} unlocked"],
+  ["全权托管超过半局，本局不计成就", "Full control ran for over half the game. No achievements."],
+  ["每局可存入一件装备，神器无法传承。", "Store one item per game. Artifacts cannot be inherited."],
+  ["已存入传承仓库", "Stored in the Legacy Vault"],
+  ["下一局开始前，在传承宝库中选择携带", "Choose it in the Legacy Vault before your next game."],
+  ["没有可传承的装备", "No eligible gear"],
+  ["英雄穿戴或背包里的装备都能存入", "Equipped and backpack gear are eligible."],
+  ["选择传承装备", "Choose Heirloom"],
+  ["仓库 {0} / {1}", "Vault {0} / {1}"],
+  ["选中一件装备，查看确认后存入。", "Select an item, review it and confirm."],
+  ["存入时最高 {0} 级，开局携带后每夜恢复 1 级。", "Stored at up to Lv {0}. Recover 1 level each night when carried."],
+  ["存入  {0}", "Store  {0}"],
+  ["选择要替换的旧传家宝", "Choose an heirloom to replace"],
+  ["替换  {0}", "Replace  {0}"],
+  ["确认替换", "Replace"],
+  ["确认存入", "Deposit"]
+]

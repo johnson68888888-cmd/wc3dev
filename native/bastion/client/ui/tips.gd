@@ -3,47 +3,9 @@
 # [text,colour]], vs {name,gain,rows}, rows [[label,value,mood]] with mood 1 good and -1 bad, rows_first, foot [texts].
 extends "res://ui/parts.gd"
 const BONE_DIM=Color("#9d9384")
-const TIP_TEXT=267.
-var folds:={}
 var ripe_since:=0
 var ripe_last:=0
 var ripe_spot:=Rect2()
-
-# Chinese breaks anywhere except before closing marks. A number or a Latin word stays in one piece.
-func fold(s:String,width:=TIP_TEXT,n:=11)->Array:
- var key:="%s|%d|%d"%[s,width,n]
- if folds.has(key):return folds[key]
- if folds.size()>600:folds.clear()
- var out:=[]
- var row:=""
- var used:=0.
- var i:=0
- while i<s.length():
-  var word:=s[i]
-  i+=1
-  if word=="\n":
-   out.append(row.strip_edges())
-   row=""
-   used=0.
-   continue
-  if word.unicode_at(0)<256 and word!=" ":
-   while i<s.length() and s.unicode_at(i)<256 and s[i]!=" ":
-    word+=s[i]
-    i+=1
-  while i<s.length() and s[i] in "，。、；：！？）％」》…":
-   word+=s[i]
-   i+=1
-  var w:=width_of(word,n)
-  if used+w>width and row!="":
-   out.append(row.strip_edges())
-   row=""
-   used=0.
-   if word==" ":continue
-  row+=word
-  used+=w
- if row.strip_edges()!="":out.append(row.strip_edges())
- folds[key]=out
- return out
 
 # Like `note`, with the spec built only while the mouse is there.
 func rich(id:String,box:Rect2,make:Callable)->void:
@@ -72,12 +34,12 @@ func rich_tip(box:Rect2,d:Dictionary)->void:
  if not ripe(box):return
  var tint:Color=d.get("color",TITLE)
  var parts:=[]
- var head:Array=fold(d.title,TIP_TEXT-(30. if d.has("key") else 0.),13)
+ var head:Array=fold(d.title,TIP_TEXT-(30. if d.has("key") else 0.),13,title if Words.english else body)
  for i in head.size():parts.append([head[i],13,tint,18.,title,"",INK])
  parts.append(["-",0,GOLD,11.,body,"",INK])
  if d.get("sub","")!="":
   for s in fold(d.sub,TIP_TEXT,10):parts.append([s,10,d.get("tone",BONE_DIM),15.,body,"",INK])
- if d.has("power"):parts.append(["战力",11,BONE_DIM,19.,body,"!"+str(int(d.power)),TITLE])
+ if d.has("power"):parts.append([tr("战力"),11,BONE_DIM,19.,body,"!"+str(int(d.power)),TITLE])
  if d.has("cost"):parts.append(["$",11,INK,21.,body,"",INK])
  if d.get("need","")!="":
   for s in fold(d.need,TIP_TEXT):parts.append([s,11,EMBER,17.,body,"",INK])
@@ -118,8 +80,8 @@ func tip_details(d:Dictionary,parts:Array)->void:
  if d.has("vs"):
   var gain:int=d.vs.gain
   parts.append(["~",0,LINE,9.,body,"",INK])
-  for s in fold("对比 "+d.vs.name,TIP_TEXT,10):parts.append([s,10,BONE_DIM,15.,body,"",INK])
-  parts.append(["战力",11,BONE_DIM,18.,body,"!"+("+" if gain>0 else "")+str(gain),UP if gain>0 else (EMBER if gain<0
+  for s in fold(tr("对比 {0}").format([d.vs.name]),TIP_TEXT,10):parts.append([s,10,BONE_DIM,15.,body,"",INK])
+  parts.append([tr("战力"),11,BONE_DIM,18.,body,"!"+("+" if gain>0 else "")+str(gain),UP if gain>0 else (EMBER if gain<0
    else INK)])
   for r in d.vs.rows:parts.append([r[0],11,UP if r[1] else EMBER,16.,body,"",INK])
  if not d.get("foot",[]).is_empty():

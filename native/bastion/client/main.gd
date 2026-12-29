@@ -83,7 +83,7 @@ func load_catalog()->bool:
  var data:String=sim.catalog(folder,mods)
  if data.is_empty():
   var fatal:=Label.new()
-  fatal.text="游戏数据加载失败\n"+sim.problems()
+  fatal.text=tr("游戏数据加载失败\n")+Prefs.Words.message(sim.problems())
   fatal.position=Vector2(45,74)
   add_child(fatal)
   push_error(sim.problems())

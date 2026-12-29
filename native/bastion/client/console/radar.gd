@@ -82,7 +82,7 @@ func realm_names()->void:
  for i in mini(list.size(),state.console.realms.size()):
   var d:Dictionary=list[i]
   var now:Array=state.console.realms[i]
-  var words:String=REALMS[d.id][0] if now[0] else "未知领地"
+  var words:String=REALMS[d.id][0] if now[0] else tr("未知领地")
   var mid:=Vector2(d.x,d.z)
   if not d.whole and not d.held.is_empty():
    mid=Vector2.ZERO
@@ -92,8 +92,9 @@ func realm_names()->void:
   p.x=clampf(p.x,radar_box.position.x+half,radar_box.end.x-half)
   var ink:=Color("#ffdd00") if now[1] else (BONE_NAME if now[0] else DIM)
   var base:=Vector2(p.x-half+3.,p.y+3.5)
-  draw_string_outline(title,base,words,HORIZONTAL_ALIGNMENT_LEFT,-1,10,4,Color(0,0,0,.8))
-  draw_string(title,base,words,HORIZONTAL_ALIGNMENT_LEFT,-1,10,ink)
+  var n:=11 if Words.english else 10
+  draw_string_outline(title,base,words,HORIZONTAL_ALIGNMENT_LEFT,-1,n,4,Color(0,0,0,.8))
+  draw_string(title,base,words,HORIZONTAL_ALIGNMENT_LEFT,-1,n,ink)
 
 # The ground the camera sees, cut at the map's edge instead of squeezed into it.
 func view_frame()->void:
@@ -118,12 +119,12 @@ func field_men()->int:
 
 func bill_note()->Dictionary:
  var bill:Array=state.console.bill
- var d:={"t":"全部修理","key":key_of("repair")}
+ var d:={"t":tr("全部修理"),"key":key_of("repair")}
  if bill[0]>0:
-  d.sub="%d 处建筑受损"%bill[0]
+  d.sub=tr("{0} 处建筑受损").format([int(bill[0])])
   d.cost=[bill[1],bill[2]]
-  if bill[1]>state.gold or bill[2]>state.wood:d.need=["资源不足，先修理付得起的建筑"]
- else:d.lines=["当前所有建筑完好无损" if bill[3]==0 else "受损建筑都在修理中"]
+  if bill[1]>state.gold or bill[2]>state.wood:d.need=[tr("资源不足，先修理付得起的建筑")]
+ else:d.lines=[tr("当前所有建筑完好无损") if bill[3]==0 else tr("受损建筑都在修理中")]
  return d
 
 func bill_poor()->bool:
@@ -131,18 +132,19 @@ func bill_poor()->bool:
 
 func mini_ops()->void:
  var x:=58.
- icon_btn("alert","control:alert",Rect2(x,594,23,23),false,[{"t":"警报 / 基地","key":key_of("home"),
-  "lines":["镜头转到最近遭到攻击的地方，没有警报时回到基地"]}])
+ icon_btn("alert","control:alert",Rect2(x,594,23,23),false,[{"t":tr("警报 / 基地"),"key":key_of("home"),
+  "lines":[tr("镜头转到最近遭到攻击的地方，没有警报时回到基地")]}])
  var some:bool=state.count>0 or not site.is_empty() or state.orders.inspect!=null
- icon_btn("locate","control:pilot",Rect2(x+27,594,23,23),false,[{"t":"定位选中目标","key":key_of("locate")}],some)
+ icon_btn("locate","control:pilot",Rect2(x+27,594,23,23),false,[{"t":tr("定位选中目标"),"key":key_of("locate")}],some)
  line(x+55,598,0,15)
  x+=60.
  var n:=field_men()
- x=count_btn("all","allsol",x,n,INK,n>0,{"t":"全选士兵","key":key_of("all"),"lines":["选中全部在场部队"] if n>0 else ["暂无士兵"]})
+ x=count_btn("all","allsol",x,n,INK,n>0,{"t":tr("全选士兵"),"key":key_of("all"),"lines":[tr("选中全部在场部队")] \
+  if n>0 else [tr("暂无士兵")]})
  var bill:Array=state.console.bill
  x=count_btn("mend_all","repair",x+4.,int(bill[0]),EMBER if bill_poor() else INK,bill[0]>0,bill_note())
- if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north","正北",Rect2(x+4,594,38,23),false,
-  [{"t":"镜头复位","key":key_of("north")}])
+ if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north",tr("正北"),Rect2(x+4,594,38,23),false,
+  [{"t":tr("镜头复位"),"key":key_of("north")}])
 
 func count_btn(id:String,key:String,x:float,n:int,ink:Color,live:bool,help:Dictionary)->float:
  var words:=str(n) if n>0 else ""
@@ -165,8 +167,9 @@ func squad_bar()->void:
   var rows:=[]
   if box.has_point(pointer):
    for k in state.orders.kinds[i]:rows.append([rules.units[k[0]].name,"×%d"%k[1]])
-  note("squad%d"%(i+1),box,[{"t":"编队 %d"%(i+1),"key":str(i+1),"sub":"平均生命 %d%%"%roundi(life*100.),"rows":rows,
-   "foot":"单击选中 · 双击聚焦镜头"}])
+  note("squad%d"%(i+1),box,[{"t":tr("编队 {0}").format([int((i+1))]),"key":str(i+1),"sub":tr("平均生命 {0}%").format([
+   roundi(life*100.)]),"rows":rows,
+   "foot":tr("单击选中 · 双击聚焦镜头")}])
   plate(box,box.has_point(pointer),live)
   tx(words,box.get_center().x,603,10,LIGHT if live else INK,numbers,true)
   draw_rect(Rect2(x+4,612,box.size.x-8,2.5),Color(0,0,0,.8))

@@ -4,7 +4,9 @@ extends "res://qa/expedition.gd"
 func menus()->void:
  var ui=game.hud
  var P=game.Prefs
- P.now=P.DEFAULTS.duplicate()
+ # Resetting a page also resets the language, which only takes hold when the title page loads again.
+ var lang:String=P.of("lang")
+ P.now=P.DEFAULTS.merged({"lang":lang},true)
  P.keys={}
  P.rules={"preset":"core:standard","options":{}}
  game.level=1
@@ -155,12 +157,13 @@ func save_slots(ui)->void:
  else:
   ui.toast=""
   await button("shot")
-  await wait_for(func():return ui.toast=="截图已保存","screenshot saved")
+  await wait_for(func():return ui.toast==tr("截图已保存"),"screenshot saved")
   var files:=Array(DirAccess.get_files_at(out))
   check(files.any(func(f):return f.begins_with("bastion3d-") and f.ends_with(".png")),"screenshot file")
  await export_replay("replay",".b3r")
 
 func scaling(ui,P)->void:
+ var lang:String=P.of("lang")
  await button("open_settings")
  await button("page:ui")
  for i in [2,3,0]:
@@ -185,5 +188,6 @@ func scaling(ui,P)->void:
  await button("page_reset")
  await button("page_reset")
  check(P.of("hpBars")=="hurt","interface reset")
+ P.put("lang",lang)
  P.put("palette","off")
  await button("sheet_back")

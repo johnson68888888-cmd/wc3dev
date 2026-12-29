@@ -10,6 +10,7 @@ const NEAR=50.
 const LIFE=[.8,1.2,.8,2.]
 const POP=[0.,.25,0.,.35]
 const TYPE=Color("#cfc4ae")
+@onready var evasion:=tr("闪避")
 var world
 var ui
 var numbers:=[]
@@ -49,7 +50,7 @@ func strike(wounds:Array)->void:
   if not Prefs.of("critText" if w[5] and w[6]>=0 else "dmgText"):continue
   var at:=Vector2(w[1],w[2])
   if w[6]<0:
-   label(0,2,Vector3(at.x,world.elevation(at)+1.9,at.y),0.,0.,"闪避",ui.DIM)
+   label(0,2,Vector3(at.x,world.elevation(at)+1.9,at.y),0.,0.,evasion,ui.DIM)
    continue
   var d:Dictionary=world.rules.units[int(w[6])]
   var ink:Color=ui.INK
@@ -84,7 +85,7 @@ func _draw()->void:
  elif about():about_site(world.get_parent().controls.under)
  if ui.follow_on() and not ui.clear_view:
   # Below the wave clock and its call button, which would cover it at the web's height.
-  var w:float=ui.width_of("跟随",10)+20.
+  var w:float=ui.width_of(tr("跟随"),10)+20.
   var pill:=Rect2((size.x-w)*.5,184.,w,19.)
   var round_box:=StyleBoxFlat.new()
   round_box.bg_color=Color(14/255.,12/255.,10/255.,.88)
@@ -92,27 +93,28 @@ func _draw()->void:
   round_box.set_border_width_all(1)
   round_box.set_corner_radius_all(10)
   draw_style_box(round_box,pill)
-  words_at("跟随",Vector2(size.x*.5,pill.get_center().y),10,Color("#f0c674"),ui.body)
+  words_at(tr("跟随"),Vector2(size.x*.5,pill.get_center().y),10,Color("#f0c674"),ui.body)
 
 func about()->bool:
  var hands=world.get_parent().controls
  return not hands.under.is_empty() and not ui.drag and not ui.clear_view and Time.get_ticks_msec()>hands.hush
 
-const MATERIALS={"wood":"木","stone":"石","flesh":"血肉","metal":"金属"}
+@onready var MATERIALS:={"wood":tr("木"),"stone":tr("石"),"flesh":tr("血肉"),"metal":tr("金属")}
 func about_site(b:Dictionary)->void:
  var d:Dictionary=ui.plan_for(b.k,b.tier)
  var lines:=[]
- if b.progress<1.:lines.append("建造中 %d%%（剩余 %.1f 秒）"%[floori(b.progress*100.),b.buildLeft])
- if b.winter>0:lines.append("凛冬升级中（剩余 %.1f 秒）"%b.upgradeLeft)
- if d.uid=="core:gate":lines.append("我方可过，敌人当墙")
- lines.append("生命 %d / %d"%[ceili(b.hp),b.max])
- if d.has("material"):lines.append("材质 "+MATERIALS[d.material])
- if d.flammable<=0.:lines.append("不可燃")
+ if b.progress<1.:lines.append(tr("建造中 {0}%（剩余 {1} 秒）").format([floori(b.progress*100.),"%.1f"%b.buildLeft]))
+ if b.winter>0:lines.append(tr("凛冬升级中（剩余 {0} 秒）").format(["%.1f"%b.upgradeLeft]))
+ if d.uid=="core:gate":lines.append(tr("我方可过，敌人当墙"))
+ lines.append(tr("生命 {0} / {1}").format([ceili(b.hp),int(b.max)]))
+ if d.has("material"):lines.append(tr("材质 {0}").format([MATERIALS[d.material]]))
+ if d.flammable<=0.:lines.append(tr("不可燃"))
  else:
-  lines.append("火情 燃烧中（预计剩余 %.1f 秒）"%b.burnLeft if b.burning else "火情 受热 %d%%"%roundi(b.heat*100.))
-  lines.append("易燃度 %d%%"%roundi(d.flammable*100.))
- if b.follow!=null:lines.append("集结点跟随单位")
- var name_text:String=d.name if b.own else ("敌方 · " if b.hostile else "盟军 · ")+d.name
+  lines.append(tr("火情 燃烧中（预计剩余 {0} 秒）").format(["%.1f"%b.burnLeft]) if b.burning else tr("火情 受热 {0}%").format([
+   roundi(b.heat*100.)]))
+  lines.append(tr("易燃度 {0}%").format([roundi(d.flammable*100.)]))
+ if b.follow!=null:lines.append(tr("集结点跟随单位"))
+ var name_text:String=d.name if b.own else (tr("敌方 · {0}") if b.hostile else tr("盟军 · {0}")).format([d.name])
  panel(name_text,lines.map(func(s):return [s,TYPE]))
 
 func words_at(s:String,middle:Vector2,n:int,ink:Color,font:Font)->void:
@@ -141,6 +143,7 @@ func number(l:Dictionary)->void:
  var big:=lerpf(1.8,1.,1.-pow(1.-l.age/pop,2.)) if l.age<pop else 1.
  # Seen from high up the numbers shrink with the bodies, or a big battle vanishes behind them.
  if l.kind<3:big*=clampf(NEAR/world.zoom,.5,1.)
+ if Prefs.Words.english:tall=maxf(tall,11.)
  var wide:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(tall)).x
  draw_set_transform(at,0.,Vector2.ONE*big)
  var foot:=Vector2(-wide*.5,0.)
@@ -160,16 +163,17 @@ func tip()->void:
  var title:String=d.name+(" ×%d"%n if row else "")
  var times:=maxi(1,n)
  var cost:=[]
- if d.gold>0:cost.append("%d 金"%(d.gold*times))
- if d.wood>0:cost.append("%d 木"%(d.wood*times))
+ if d.gold>0:cost.append(tr("{0} 金").format([int((d.gold*times))]))
+ if d.wood>0:cost.append(tr("{0} 木").format([int((d.wood*times))]))
  var lines:=[["   ".join(cost),TYPE]] if not cost.is_empty() else []
- if plan.reason!="" and (not row or n==0):lines.append([plan.reason,ui.EMBER])
+ if plan.reason!="" and (not row or n==0):lines.append([tr(plan.reason),ui.EMBER])
  if d.uid=="core:saw" and list.size()>0:
   var got:Vector2i=world.sim.grove(Vector2(list[0],list[1]))
   var rate:int=mini(int(d.saw[3]),floori(got.x/float(d.saw[2])))
-  lines.append(["可用树木 %d 棵，共 %d 木 → 每 %d 秒 +%d 木"%[got.x,got.y,world.rules.income,rate],TYPE])
+  lines.append([tr("可用树木 {0} 棵，共 {1} 木 → 每 {2} 秒 +{3} 木").format([int(got.x),int(got.y),int(world.rules.income),
+   int(rate)]),TYPE])
  if plan.reason=="" or row and n>0:
-  lines.append(["左键放置，拖动定向，R 旋转，右键取消" if d.uid=="core:gate" else "左键放置，拖动成排建造，右键取消",TYPE])
+  lines.append([tr("左键放置，拖动定向，R 旋转，右键取消") if d.uid=="core:gate" else tr("左键放置，拖动成排建造，右键取消"),TYPE])
  panel(title,lines)
 
 func panel(title:String,lines:Array)->void:

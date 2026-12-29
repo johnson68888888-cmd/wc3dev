@@ -16,6 +16,9 @@ func _draw()->void:
  tip=[]
  begin()
  if game.mode=="menu":
+  if sheet=="" and Words.changed(Prefs.now.lang):
+   get_tree().reload_current_scene.call_deferred()
+   return
   if page_open!="":launcher_page()
   elif sheet_open:chart_panel()
   else:menu()
@@ -107,15 +110,16 @@ func orb()->void:
  var job:=0.
  for j in state.tech.jobs:job=maxf(job,(state.step-j.begin)/(j.end-j.begin))
  if job>0.:draw_arc(c,23.,-PI*.5,-PI*.5+TAU*job,96,WARM,2.6,true)
- note("academy",box,[{"t":"城防与科技","key":key_of("academy"),
-  "lines":["查看研究、全城升级和进度"]+(["正在研究 %d 项"%state.tech.jobs.size()] if state.tech.jobs.size()>0 else [])}])
+ note("academy",box,[{"t":tr("城防与科技"),"key":key_of("academy"),
+  "lines":[tr("查看研究、全城升级和进度")]+([tr("正在研究 {0} 项").format([int(state.tech.jobs.size())])] if state.tech.jobs.size()>0 \
+   else [])}])
 
 func console_bar()->void:
  console_shell()
  radar()
  if state.company.watch:
-  if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north","正北",Rect2(58,594,38,23),false,
-   [{"t":"镜头复位","key":key_of("north")}])
+  if absf(map_view.bearing)>.005 or absf(map_view.tilt)>.005:chip("north",tr("正北"),Rect2(58,594,38,23),false,
+   [{"t":tr("镜头复位"),"key":key_of("north")}])
   observer_bar()
   return
  mini_ops()

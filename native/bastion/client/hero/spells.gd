@@ -15,7 +15,7 @@ func skill_cell(i:int,j:int)->void:
  if h.cd[j]>0:sweep(box.grow(-1.),h.cd[j]/maxf(1.,h.full[j]),"%d"%ceili(h.cd[j]/20.))
  if j==4 and n==0:
   draw_rect(Rect2(box.position.x+1,box.end.y-14,box.size.x-2,13),Color("#0b0a09e6"))
-  tx("%d 级领悟"%sp.learnAt[0],box.get_center().x,box.end.y-7.5,9,INK,body,true)
+  tx(tr("{0} 级领悟").format([int(sp.learnAt[0])]),box.get_center().x,box.end.y-7.5,9,INK,body,true)
  else:
   for lv in sp.learnAt.size():
    var x:float=box.get_center().x+(lv-(sp.learnAt.size()-1)*.5)*7.
@@ -67,8 +67,9 @@ func talent_tip(j:int)->Dictionary:
  var h:Dictionary=state.leader
  var t:Dictionary=rules.champion.kinds[Ids.hero_index(h.k)].talents[j]
  var p=h.gifts[j]
- if p!=null:return {"title":"%d 级天赋 · %s"%[t.at,t.picks[int(p)].name],"lines":[t.picks[int(p)].tip,"已选择"]}
- return {"title":"英雄 %d 级解锁"%t.at,"lines":t.picks.map(func(v):return v.name+" · "+v.tip)}
+ if p!=null:return {"title":tr("{0} 级天赋 · {1}").format([int(t.at),t.picks[int(p)].name]),
+  "lines":[t.picks[int(p)].tip,tr("已选择")]}
+ return {"title":tr("英雄 {0} 级解锁").format([int(t.at)]),"lines":t.picks.map(func(v):return v.name+" · "+v.tip)}
 
 func skill_bar()->void:
  var h=state.leader
@@ -83,7 +84,7 @@ func skill_bar()->void:
   var box:=cell(12+j)
   var hot:=box.has_point(pointer)
   draw_rect(box,WELL)
-  var words:="%d 级"%tiers[j].at
+  var words:=tr("{0} 级").format([int(tiers[j].at)])
   if picked!=null:
    tile("talents",8,4,kind*8+j*2+int(picked),box.grow(-1.))
    grad(Rect2(box.position.x+1,box.end.y-23,box.size.x-2,22),Color(0,0,0,0),Color(0,0,0,.92))
@@ -138,7 +139,7 @@ func gift_panel()->void:
  note("block",area)
  frame(box)
  var mid:=box.get_center().x
- tx("%d 级天赋"%t.at,mid,box.position.y+17,14,Color("#e9d3a4"),title,true)
+ tx(tr("{0} 级天赋").format([int(t.at)]),mid,box.position.y+17,14,Color("#e9d3a4"),title,true)
  var wells:=box.size.y-55.
  for i in 2:
   var card:=Rect2(box.position.x+9+i*136,box.position.y+31,129,wells)
@@ -155,7 +156,8 @@ func gift_panel()->void:
   var words:=fold(t.picks[i].tip,110.,10)
   for n in words.size():tx(words[n],card.position.x+9,pic.end.y+30+15*n,10,INK)
   note("pick%d"%i,card)
- tx("二选一，选定后不可更改" if tier_pick<0 else "再点「%s」确认，Esc 取消"%t.picks[tier_pick].name,mid,box.end.y-11,10,Color("#e9d3a4"),
+ tx(tr("二选一，选定后不可更改") if tier_pick<0 else tr("再点「{0}」确认，Esc 取消").format([t.picks[tier_pick].name]),
+  mid,box.end.y-11,10,Color("#e9d3a4"),
   body,true)
 
 func talent_action(id:String)->bool:
@@ -204,5 +206,7 @@ func target_marks()->void:
  aim_ok=ok
  var x:=clampf(pointer.x,171.,wide-180.)
  var y:=clampf(pointer.y+48,104.,tall-310.)
- draw_rect(Rect2(x-163,y-19,326,38),Color("#090907ed"))
- tx(sp.name+("    左键施放    右键取消" if ok else "    超出施法范围"),x,y,16,LIGHT if ok else EMBER,body,true)
+ var box:=Rect2(x-163,y-19,326,38)
+ var hint:=tr("{0}    左键施放    右键取消") if ok else tr("{0}    超出施法范围")
+ draw_rect(box,Color("#090907ed"))
+ caption(hint.format([sp.name]),box,16,LIGHT if ok else EMBER)

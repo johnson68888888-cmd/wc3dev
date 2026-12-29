@@ -8,14 +8,14 @@ var clear_view:=false
 var move_notes:={}
 
 func banner()->String:
- if state.war.mode==1:return "五灾同击"
- if state.war.mode==2:return "五灾实战"
- if state.matchup>0:return "首领演练"
- if state.trial:return "英雄演练"
+ if state.war.mode==1:return tr("五灾同击")
+ if state.war.mode==2:return tr("五灾实战")
+ if state.matchup>0:return tr("首领演练")
+ if state.trial:return tr("英雄演练")
  if state.company.multiple:
-  if state.company.war:return "混战加尸潮" if state.company.wave else "城主混战"
-  return "合作守城"
- return "万军演练" if state.heavy else "孤城守卫战"
+  if state.company.war:return tr("混战加尸潮") if state.company.wave else tr("城主混战")
+  return tr("合作守城")
+ return tr("万军演练") if state.heavy else tr("孤城守卫战")
 
 func siege_bar()->void:
  if state.war.mode==0:
@@ -25,8 +25,8 @@ func siege_bar()->void:
  var top:=maxf(50.,dock_low+4.)
  var panel:=Rect2(10,top,186,274)
  frame(panel)
- tx("五大灾厄",24,top+22,16,TITLE,title)
- btn("panout","全景 F4",Rect2(124,top+9,62,25))
+ tx(tr("五大灾厄"),24,top+22,16,TITLE,title)
+ btn("panout",tr("全景 F4"),Rect2(124,top+9,62,25))
  rule(22,top+42,162)
  for i in 5:
   var d:Dictionary=rules.war.forms[i]
@@ -45,7 +45,7 @@ func siege_bar()->void:
   var name_text:String=d.name.get_slice("·",d.name.count("·"))
   tx(name_text,62,y+11,13,LIGHT if hot else (INK if alive else FAINT),title)
   if not alive:
-   tx("已击退",62,y+29,12,FAINT)
+   tx(tr("已击退"),62,y+29,12,FAINT)
    continue
   var c:Dictionary=d.clips[a.clip]
   var move:Dictionary=d.clips[3]
@@ -59,12 +59,13 @@ func siege_bar()->void:
    note("boss%d"%i,box)
    continue
   var info:=[name_text+"    %d / %d"%[ceili(a.hp),a.max]]
-  info.append("正在施放    "+c.name if casting_now else ("大招冷却    %d 秒"%ceili(a.cd*.05) if a.cd>0 else "大招就绪"))
+  info.append(tr("正在施放    {0}").format([c.name]) if casting_now else (tr("大招冷却    {0} 秒").format([
+   ceili(a.cd*.05)]) if a.cd>0 else tr("大招就绪")))
   info.append(move.name)
   if not move_notes.has(move.note):move_notes[move.note]=split_words(move.note)
   info.append_array(move_notes[move.note])
-  info.append("累计命中 %d    造成伤害 %d"%[state.war.strikes[i],state.war.wounds[i]])
-  info.append("点击跟随   F4 全景   "+key_text("bare")+" 隐藏界面")
+  info.append(tr("累计命中 {0}    造成伤害 {1}").format([int(state.war.strikes[i]),int(state.war.wounds[i])]))
+  info.append(tr("点击跟随   F4 全景   {0} 隐藏界面").format([key_text("bare")]))
   note("boss%d"%i,box,info)
 
 func ancient_title(a:Dictionary)->void:
@@ -75,13 +76,15 @@ func ancient_title(a:Dictionary)->void:
  if state.matchup>0 and not a.ally:
   plaque(320.,64.)
   tx(d.name,730,20,17,TITLE,title,true)
-  tx(ability if ability!="" else ("火焰光环" if a.kind=="core:caldera" else "噬血之心"),872,20,15,color,title,true)
+  tx(ability if ability!="" else (tr("火焰光环") if a.kind=="core:caldera" else tr("噬血之心")),872,20,15,color,title,true)
   gauge(Rect2(662,39,276,13),a.hp,[color,color.darkened(.55)])
   var help:=[d.name+"    %d%%"%ceili(a.hp*100)]
-  help.append("持续灼烧身边的敌人" if a.kind=="core:caldera" else "周围敌军减速，受到的治疗减半")
+  help.append(tr("持续灼烧身边的敌人") if a.kind=="core:caldera" else tr("周围敌军减速，受到的治疗减半"))
   for i in 3:
-   help.append(list[i].name+("    施放中" if i==a.slot else ("    %d 秒"%ceili((a.ready[i]-state.step)*.05)
-    if a.ready[i]>state.step else "")))
+   var label:String=list[i].name
+   if i==a.slot:help.append(tr("{0}    施放中").format([label]))
+   elif a.ready[i]>state.step:help.append(tr("{0}    {1} 秒").format([label,ceili((a.ready[i]-state.step)*.05)]))
+   else:help.append(label)
   note("block",Rect2(650,1,291,61),help)
   return
  if ability=="":return
@@ -100,9 +103,10 @@ func split_progress()->void:
   var row:Dictionary=state.console.fronts.rows[i]
   var last:bool=row.last
   var due:bool=row.active or last
-  tx(BEARINGS[int(c.side)]+"路",672,y,15,GOLD,title)
-  tx("最终波" if last else "第 %d 波"%int(c.number+(0 if due else 1)),790,y,16,TITLE,title,true)
-  rtx("迎战" if due else clock_text(c.next+19),928,y,17,EMBER if due or c.next<=400 else INK,title if due else numbers)
+  tx(tr("{0}路").format([BEARINGS[int(c.side)]]),672,y,15,GOLD,title)
+  tx(tr("最终波") if last else tr("第 {0} 波").format([int(c.number+(0 if due else 1))]),790,y,16,TITLE,title,true)
+  rtx(tr("迎战") if due else clock_text(c.next+19),928,y,17,EMBER if due or c.next<=400 else INK,
+   title if due else numbers)
   note("block",Rect2(654,y-14,292,28),[march_note(i,[])])
 
 func plaque(w:float,h:float)->void:
@@ -120,11 +124,11 @@ func sun_mark(c:Vector2,col:Color)->void:
 
 func day_note()->Array:
  var cycle:Dictionary=rules.climate.night
- var tips:=["夜晚" if state.night else "白天"]
- if state.company.wave:tips.append("尸潮到来前 %d 秒入夜，开战 %d 秒后天亮"%[cycle.dusk,cycle.len])
+ var tips:=[tr("夜晚") if state.night else tr("白天")]
+ if state.company.wave:tips.append(tr("尸潮到来前 {0} 秒入夜，开战 {1} 秒后天亮").format([int(cycle.dusk),int(cycle.len)]))
  if state.night:
-  tips.append("尸群移速 +%d%%    伤害 +%d%%"%[roundi((cycle.spd-1.)*100.),roundi((cycle.dmg-1.)*100.)])
-  tips.append("夜间视野 %d%%    火光下恢复正常"%roundi(state.sight*100.))
+  tips.append(tr("尸群移速 +{0}%    伤害 +{1}%").format([roundi((cycle.spd-1.)*100.),roundi((cycle.dmg-1.)*100.)]))
+  tips.append(tr("夜间视野 {0}%    火光下恢复正常").format([roundi(state.sight*100.)]))
  return tips
 
 # The round plaque holds the wave, its countdown and the time of day. Drills and wars get a plain one.
@@ -137,13 +141,13 @@ func wave_info()->void:
  if drill or not state.company.wave:
   plaque(300.,58.)
   tx(banner(),800,20,18,TITLE,title,true)
-  var words:="%d 座城池存续"%state.company.cities
-  if drill:words="守军 %d      敌军 %d"%[state.allies,state.foes]
+  var words:=tr("{0} 座城池存续").format([int(state.company.cities)])
+  if drill:words=tr("守军 {0}      敌军 {1}").format([int(state.allies),int(state.foes)])
   if drill and state.company.wave:
    var last_one:bool=state.console.fronts.rows[0].last
-   words+="      "+("最终波" if last_one else "第 %d 波  %s"%[state.wave+1,clock_text(state.next+19)])
+   words+="      "+(tr("最终波") if last_one else tr("第 {0} 波  {1}").format([int(state.wave+1),clock_text(state.next+19)]))
   tx(words,800,43,13,DIM,body,true)
-  note("block",Rect2(650,0,300,58),[banner(),"击退全部来敌" if drill else "摧毁所有敌对城主的指挥中心"])
+  note("block",Rect2(650,0,300,58),[banner(),tr("击退全部来敌") if drill else tr("摧毁所有敌对城主的指挥中心")])
   return
  if state.company.columns.size()>1:
   split_progress()
@@ -163,7 +167,7 @@ func wave_info()->void:
  tx(mark[0],800,35,12,TITLE,title,true)
  tx(mark[1],800,58,24 if last else 27,EMBER if last or close else INK,title if last else numbers,true)
  sky_mark(Vector2(786,82))
- tx("夜晚" if state.night else "白天",795,82,11,BLUE if state.night else DIM)
+ tx(tr("夜晚") if state.night else tr("白天"),795,82,11,BLUE if state.night else DIM)
  note("block",Rect2(735,0,130,120),[march_note(0,day_note().slice(1))])
 
 func cast_titles()->void:

@@ -74,8 +74,8 @@ func action(id:String)->void:
   if game.mode=="menu" or game.threaded:game.open_game("load")
   elif game.restore_game():
    game.enter()
-   ui.say("已读取战役进度")
-  else:ui.say("存档无法读取")
+   ui.say(tr("已读取战役进度"))
+  else:ui.say(tr("存档无法读取"))
  elif id=="full":
   var win:Window=game.get_window()
   win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -141,7 +141,7 @@ func command_action(id:String)->bool:
   ui.tab=int(id.right(1))
  elif id.begins_with("speed"):
   game.set_speed(int(id.right(1)))
-  ui.say("速度 ×%s"%String.num(ui.SPEEDS[int(id.right(1))]))
+  ui.say(tr("速度 ×{0}").format([String.num(ui.SPEEDS[int(id.right(1))])]))
  elif id.begins_with("build"):
   # The same key puts it back.
   var k:=int(id.substr(5))
@@ -162,7 +162,7 @@ func accepted_action(id:String)->void:
   game.world.focus=Vector2(game.s.home[0],game.s.home[1])+Vector2(0.,1.35).rotated(-game.world.bearing)
   aim()
  if id=="hero":
-  if game.s.unit==null:ui.say("尚无可用英雄")
+  if game.s.unit==null:ui.say(tr("尚无可用英雄"))
   else:
    game.world.focus=Vector2(game.s.unit.x,game.s.unit.z)
    aim()

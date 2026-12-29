@@ -17,7 +17,7 @@ func goods(id:String)->bool:
     break
   return true
  if id=="inventory":
-  if game.s.leader==null:ui.say("请先在祭坛召唤英雄")
+  if game.s.leader==null:ui.say(tr("请先在祭坛召唤英雄"))
   else:game.controls.action("hero")
   return true
  if id.begins_with("buy"):

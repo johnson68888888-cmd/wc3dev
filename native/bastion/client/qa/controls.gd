@@ -54,7 +54,7 @@ func export_replay(id:String,suffix:String)->void:
  var ui=game.hud
  ui.toast=""
  await button(id)
- var prefix:="回放已保存到 "
+ var prefix:=tr("回放已保存到 {0}").format([""])
  if not await wait_for(func():return settled() and ui.toast.begins_with(prefix),"replay write receipt"):return
  var path:String=ui.toast.trim_prefix(prefix)
  var file:=FileAccess.open(path,FileAccess.READ)

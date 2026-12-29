@@ -9,10 +9,10 @@ func workshop()->void:
    if g!=null:socket_tray(g)
   "promote":
    if g!=null:promote_tray(g)
-   else:empty_tray("升品","请选择蓝装或紫装")
+   else:empty_tray(tr("升品"),tr("请选择蓝装或紫装"))
   "reroll":
    if g!=null:inscribe_tray(g)
-   else:empty_tray("铭刻","请选择有副词条的装备")
+   else:empty_tray(tr("铭刻"),tr("请选择有副词条的装备"))
 
 func routine()->Dictionary:
  var o:Dictionary=state.items.routine
@@ -26,11 +26,11 @@ func routine()->Dictionary:
 func auto_choices(key:String)->Array:
  var d:Dictionary=rules.stores.auto
  match key:
-  "radius":return d.radii.map(func(v):return [v,"%d 米"%v])
-  "q":return range(int(rules.stores.loot.autoMax)+1).map(func(v):return [v,"≤ "+rules.stores.quality[v].name])
-  "cap":return d.caps.map(func(v):return [v,"上限 +%d"%v])
+  "radius":return d.radii.map(func(v):return [v,tr("{0} 米").format([int(v)])])
+  "q":return range(int(rules.stores.loot.autoMax)+1).map(func(v):return [v,tr("≤ ")+rules.stores.quality[v].name])
+  "cap":return d.caps.map(func(v):return [v,tr("上限 +{0}").format([int(v)])])
   "priority":return range(d.priorities.size()).map(func(v):return [v,d.priorities[v]])
- return d.reserves.map(func(v):return [v,"保留 %d"%v])
+ return d.reserves.map(func(v):return [v,tr("保留 {0}").format([int(v)])])
 
 func auto_value(key:String):
  var o:=routine()
@@ -38,30 +38,30 @@ func auto_value(key:String):
 
 func auto_tray()->void:
  var o:=routine()
- var y:=anvil("自动设置",4.*31.+33.-4.)
+ var y:=anvil(tr("自动设置"),4.*31.+33.-4.)
  var x:=TRAY_RIGHT-319.2
  var pick:bool=o.radius>0
  var melt:bool=state.items.auto!=null
  var up:bool=o.cap>0
  var popup:=[]
- switch_row("pick","自动拾取","只捡身边掉落，不追赶，不捡主动丢下的装备。",pick,x,y)
- popup.append(menu_box("radius","拾取距离",pick,x+308.4,y))
+ switch_row("pick",tr("自动拾取"),tr("只捡身边掉落，不追赶，不捡主动丢下的装备。"),pick,x,y)
+ popup.append(menu_box("radius",tr("拾取距离"),pick,x+308.4,y))
  y+=31.
- switch_row("melt","拾取即分解","手动和自动拾取均生效。",melt,x,y)
- popup.append(menu_box("q","分解品质",melt,x+308.4,y))
+ switch_row("melt",tr("拾取即分解"),tr("手动和自动拾取均生效。"),melt,x,y)
+ popup.append(menu_box("q",tr("分解品质"),melt,x+308.4,y))
  y+=31.
- switch_row("up","自动强化","只强化穿戴部位，达到品质上限或精铁保留量即停。",up,x,y)
- popup.append(menu_box("cap","强化上限",up,x+308.4,y))
+ switch_row("up",tr("自动强化"),tr("只强化穿戴部位，达到品质上限或精铁保留量即停。"),up,x,y)
+ popup.append(menu_box("cap",tr("强化上限"),up,x+308.4,y))
  y+=31.
- popup.append(menu_box("priority","强化顺序",up,x+74.,y))
+ popup.append(menu_box("priority",tr("强化顺序"),up,x+74.,y))
  mat_icon(0,Rect2(x+144,y+2,20,20))
  rich("block",Rect2(x+144,y+2,20,20),stuff_tip.bind(0))
- popup.append(menu_box("reserve","精铁保留",up,x+308.4,y))
+ popup.append(menu_box("reserve",tr("精铁保留"),up,x+308.4,y))
  y+=31.
  foot_rule(y)
  y+=18.
- tx("可用精铁 %d"%maxi(0,int(state.items.mats[0]-o.reserve)) if up else "自动强化关闭",x,y,10,INK)
- rtx("即时生效",x+308.4,y,10,INK)
+ tx(tr("可用精铁 {0}").format([maxi(0,int(state.items.mats[0]-o.reserve))]) if up else tr("自动强化关闭"),x,y,10,INK)
+ rtx(tr("即时生效"),x+308.4,y,10,INK)
  for p in popup:
   if not p.is_empty():menu_list(p[0],p[1])
 
@@ -91,7 +91,7 @@ func menu_box(key:String,name_text:String,on:bool,right_x:float,y:float)->Array:
   if row[0]==now:tx(row[1],box.position.x+7,y+12,11,Color(INK,dim))
  var c:=Vector2(box.end.x-10,y+12)
  draw_polyline(PackedVector2Array([c+Vector2(-3.5,-1.8),c+Vector2(0,1.8),c+Vector2(3.5,-1.8)]),Color(INK,dim),1.4,true)
- rich(id,box,func():return {"title":name_text,"lines":["修改后立即生效" if on else "开启左侧开关后可调整"]})
+ rich(id,box,func():return {"title":name_text,"lines":[tr("修改后立即生效") if on else tr("开启左侧开关后可调整")]})
  if menu_open==key and on:return [key,box]
  return []
 
@@ -136,20 +136,23 @@ func advice()->int:
  return best
 
 func ready_row()->void:
- var box:=Rect2(TRAY_RIGHT-433.3,TRAY_LOW-59.,433.3,59)
+ var width:=609. if Words.english else 433.3
+ var box:=Rect2(TRAY_RIGHT-width,TRAY_LOW-59.,width,59)
  tray(box)
- tx("整备",box.position.x+8.3,box.get_center().y,12,WARM,title)
+ tx(tr("整备"),box.position.x+8.3,box.get_center().y,12,WARM,title)
  var list:=spares()
  var up:=advice()
- var x:=box.position.x+42.
+ var x:=box.position.x+(56. if Words.english else 42.)
  var w:=(box.end.x-8.3-x-10.)/3.
  var part:String=rules.stores.titles[up] if up>=0 else ""
  var price:int=rules.stores.upgrade.cost[state.items.levels[up]][0] if up>=0 else 0
- var rows:=[["tidy","分解多余","%d 件无提升蓝装及以下"%list.size(),"仅分解 %d 件无战力提升的蓝装及以下装备（保护锁定、铭刻中与带宝石的装备）"%list.size()
-  if not list.is_empty() else "背包里没有无提升的多余蓝装及以下装备",not list.is_empty()],
-  ["advice","强化建议","%s +1 · %d 精铁"%[part,price] if up>=0 else "暂无可强化部位","将%s强化 +1，消耗 %d 精铁"%[part,price] if up>=0
-   else "精铁不足或所有穿戴部位均已满级",up>=0],
-  ["sortGain","按提升排序","高 → 低","按相对当前穿戴的战力提升从高到低整理背包",true]]
+ var rows:=[["tidy",tr("分解多余"),tr("{0} 件无提升蓝装及以下").format([
+  list.size()]),tr("仅分解 {0} 件无战力提升的蓝装及以下装备（保护锁定、铭刻中与带宝石的装备）").format([list.size()])
+  if not list.is_empty() else tr("背包里没有无提升的多余蓝装及以下装备"),not list.is_empty()],
+  ["advice",tr("强化建议"),tr("{0} +1 · {1} 精铁").format([part,int(price)]) if up>=0 else tr("暂无可强化部位"),
+   tr("将{0}强化 +1，消耗 {1} 精铁").format([part,int(price)]) if up>=0
+   else tr("精铁不足或所有穿戴部位均已满级"),up>=0],
+  ["sortGain",tr("按提升排序"),tr("高 → 低"),tr("按相对当前穿戴的战力提升从高到低整理背包"),true]]
  for i in 3:
   var r:Array=rows[i]
   var b:=Rect2(x+i*(w+5.),box.position.y+8.3,w,42.4)
@@ -163,7 +166,7 @@ func material_shelf()->void:
  var box:=Rect2(TRAY_RIGHT-293.3,TRAY_LOW-h,293.3,h)
  frame(box)
  note("block",box)
- tx("锻造材料",box.position.x+8.3,box.position.y+16,12,WARM,title)
+ tx(tr("锻造材料"),box.position.x+8.3,box.position.y+16,12,WARM,title)
  var w:=(293.3-16.6-8.4)/3.
  for k in 12:
   var b:=Rect2(box.position.x+8.3+(k%3)*(w+4.2),box.position.y+29.3+floori(k/3.)*40.2,w,36)
@@ -187,11 +190,11 @@ func wish_panel()->void:
  tray(box)
  var x:=box.position.x+11.7
  var y:=box.position.y+11.7
- tx("本命心愿 · 橙装权重 ×3",x,y+8,12,WARM,title)
- tx("选择一件，首领奖励必入选。再点取消。",x,y+27,10,INK)
+ tx(tr("本命心愿 · 橙装权重 ×3"),x,y+8,12,WARM,title)
+ tx(tr("选择一件，首领奖励必入选。再点取消。"),x,y+27,10,INK)
  y+=41.
  for i in group.size():
   var on:bool=state.items.wish!=null and int(state.items.wish)==int(group[i])
   legend_option("wish%d"%group[i],group[i],Rect2(x+(i%2)*(cw+5.8),y,cw,rows[i/2]),on)
   if i%2==1 or i==group.size()-1:y+=rows[i/2]+5.8
- small_knob("drawer:","收起",Rect2(x,y,w-23.4,28))
+ small_knob("drawer:",tr("收起"),Rect2(x,y,w-23.4,28))

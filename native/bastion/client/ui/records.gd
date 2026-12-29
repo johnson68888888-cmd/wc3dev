@@ -19,7 +19,7 @@ func archive_action(msg:Dictionary)->bool:
  if not game.sim:return false
  var answer=JSON.parse_string(game.sim.legacy(JSON.stringify(msg)))
  if not answer is Dictionary or answer.has("error"):
-  archive_note=answer.get("error","传承档案无法读取") if answer is Dictionary else "传承档案无法读取"
+  archive_note=Words.message(answer.get("error",tr("传承档案无法读取"))) if answer is Dictionary else tr("传承档案无法读取")
   say(archive_note,"warn")
   return false
  var last:=records
@@ -28,11 +28,11 @@ func archive_action(msg:Dictionary)->bool:
  archive_note=""
  if msg.action in ["collect","settle"]:
   for a in game.catalog.legacy.achievements:
-   if records.ach.has(a.id) and not last.ach.has(a.id):say("成就解锁 · "+a.name,"good")
+   if records.ach.has(a.id) and not last.ach.has(a.id):say(tr("成就解锁 · {0}").format([a.name]),"good")
   for page_key in records.paid:
    if not last.get("paid",[]).has(page_key):
-    var name_text:String={"legend":"传奇","set":"套装","special":"特殊"}[page_key]
-    say("集齐%s图鉴 · 传承碎片 +%d"%[name_text,game.catalog.legacy.codex.reward],"good")
+    var name_text:String={"legend":tr("传奇"),"set":tr("套装"),"special":tr("特殊")}[page_key]
+    say(tr("集齐{0}图鉴 · 传承碎片 +{1}").format([name_text,int(game.catalog.legacy.codex.reward)]),"good")
  return true
 
 func read_records()->void:

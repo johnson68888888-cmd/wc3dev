@@ -23,10 +23,10 @@ func build_card()->void:
  var list:=build_list()
  for i in list.size():command_icon(i,int(list[i]),true,DIGITS[i])
  if list.is_empty():
-  tx("右键其他分类的建筑",DECK.get_center().x,740,12,DIM,body,true)
-  tx("加入常用",DECK.get_center().x,758,12,DIM,body,true)
+  tx(tr("右键其他分类的建筑"),DECK.get_center().x,740,12,DIM,body,true)
+  tx(tr("加入常用"),DECK.get_center().x,758,12,DIM,body,true)
  if placing>=0 or not nothing_picked():
-  order_cell(15,"leave","back","ESC",[{"t":"返回","key":"Esc"}])
+  order_cell(15,"leave","back","ESC",[{"t":tr("返回"),"key":"Esc"}])
  build_tabs()
 func command_icon(i:int,k:int,build:bool,key:="")->void:
  var d:Dictionary=rules.buildings[k] if build else rules.units[k]
@@ -40,13 +40,14 @@ func command_icon(i:int,k:int,build:bool,key:="")->void:
  var on:=build and placing==k
  var help:=[]
  if cell(i).has_point(pointer):
-  var h:={"t":("复活" if revive else "")+d.name,"key":key,"cost":[cost.gold,cost.wood,d.seconds,0 if build else d.pop],
+  var h:={"t":tr("复活{0}").format([d.name]) if revive else d.name,"key":key,"cost":[cost.gold,cost.wood,
+   d.seconds,0 if build else d.pop],
    "lines":plan_lines(k) if build else fighter_lines(k)}
   if need!="":h.need=[need]
-  elif poor:h.need=["资源不足"]
+  elif poor:h.need=[tr("资源不足")]
   if not build and state.console.workshops!=null and state.console.workshops.ready>1:
-   h.foot="已选 %d 座同类建筑，每座各招募一名，按可用资源和队列依次执行"%state.console.workshops.ready
-  if build:h.foot="右键移出常用" if favorites.has(plan_key(k)) else "右键加入常用"
+   h.foot=tr("已选 {0} 座同类建筑，每座各招募一名，按可用资源和队列依次执行").format([int(state.console.workshops.ready)])
+  if build:h.foot=tr("右键移出常用") if favorites.has(plan_key(k)) else tr("右键加入常用")
   help=[h]
  var box:=open_cell(i,id,help,live,on)
  if build and not live:buttons.back()[1]="shut%d"%k
@@ -82,10 +83,10 @@ func craft_cell(i:int)->void:
  var a:Dictionary=rules.stores.artifacts[k]
  var live:bool=state.leader.craft==null
  var lines:=artifact_lines(k)
- lines.push_front("英雄达到 %d 级，距已建成的祭坛不超过 %s 米"%[a.heroLv,measure(rules.stores.altarReach)])
- var h:={"t":"合成神器 · "+a.name,"cost":[a.gold,0],"lines":lines,"foot":"消耗 %d 枚升品石，现有 %d 枚"%[a.essence,
-  state.items.mats[2]]}
- if not live:h.need=[state.leader.craft]
+ lines.push_front(tr("英雄达到 {0} 级，距已建成的祭坛不超过 {1} 米").format([int(a.heroLv),measure(rules.stores.altarReach)]))
+ var h:={"t":tr("合成神器 · {0}").format([a.name]),"cost":[a.gold,0],"lines":lines,
+  "foot":tr("消耗 {0} 枚升品石，现有 {1} 枚").format([int(a.essence),int(state.items.mats[2])])}
+ if not live:h.need=[tr(state.leader.craft)]
  var box:=open_cell(i,"craft",[h],live)
  artifact_icon(k,box.grow(-1.),live)
  seal(box,"",live)
@@ -98,40 +99,42 @@ func trade_card()->int:
   var gain:=floori(state.income[2 if wood else 3]*rule.lot/rule.rate)
   var give:int=gain*int(rule.rate)
   var need:=""
-  if (state.gold if wood else state.wood)<give:need="资源不足"
-  elif (state.wood if wood else state.gold)+gain>state.income[3 if wood else 2]:need="仓储已满"
-  var box:=open_cell(i,"barter%d"%i,[{"t":"金换木" if wood else "木换金","cost":[give,0] if wood else [0,give],
+  if (state.gold if wood else state.wood)<give:need=tr("资源不足")
+  elif (state.wood if wood else state.gold)+gain>state.income[3 if wood else 2]:need=tr("仓储已满")
+  var box:=open_cell(i,"barter%d"%i,[{"t":tr("金换木") if wood else tr("木换金"),"cost":[give,0] if wood else [0,give],
    "need":[need] if need!="" else [],
-   "lines":["立即换得 %d %s，%s 比 1。仓库越大，一次换得越多。"%[gain,"木" if wood else "金",measure(rule.rate)]]}],need=="")
+   "lines":[tr("立即换得 {0} {1}，{2} 比 1。仓库越大，一次换得越多。").format([int(gain),tr("木") if wood else tr("金"),
+    measure(rule.rate)])]}],need=="")
   icon("wood" if wood else "gold",box.grow(-1.),need=="")
   seal(box,"",need=="")
  return 4
 
 func wall_upgrade(b:Dictionary)->Dictionary:
- if b.k==Ids.site("wall"):return {"t":"升级","cost":rules.studies.wall,"lines":["木栅栏改建为石墙，相连的整段逐段升级（价格按段计）"]}
- if b.k==Ids.site("swall"):return {"t":"改城门","cost":rules.studies.gate,"lines":["连续三段完好石墙改建为城门，选中间一段"]}
+ if b.k==Ids.site("wall"):return {"t":tr("升级"),"cost":rules.studies.wall,"lines":[tr("木栅栏改建为石墙，相连的整段逐段升级（价格按段计）")]}
+ if b.k==Ids.site("swall"):return {"t":tr("改城门"),"cost":rules.studies.gate,"lines":[tr("连续三段完好石墙改建为城门，选中间一段")]}
  if b.k==Ids.site("frost") and state.console.workshops!=null and state.console.workshops.frost:
-  return {"t":"凛冬","cost":rules.designs[b.k][0],"lines":["永久升级本塔，命中减速 40%%，耗时 %d 秒"%rules.studies.winter],
-   "need":"" if has_ready(Ids.site("altar")) else "需要英雄祭坛"}
+  return {"t":tr("凛冬"),"cost":rules.designs[b.k][0],"lines":[tr("永久升级本塔，命中减速 40%，耗时 {0} 秒").format([
+   int(rules.studies.winter)])],
+   "need":"" if has_ready(Ids.site("altar")) else tr("需要英雄祭坛")}
  return {}
 
 func site_ops(b:Dictionary,from:=0)->void:
  var i:=from
  var halls=state.console.workshops
  if b.progress<1. and (halls==null or halls.ready==0) and state.console.selectedBill[0]==0:
-  order_cell(i,"remove","demolish",key_of("remove"),[{"t":"取消","key":key_of("remove"),
-   "lines":["取消施工，返还 %d%% 造价"%roundi(rules.build.cancelRefund*100.)]}])
+  order_cell(i,"remove","demolish",key_of("remove"),[{"t":tr("取消"),"key":key_of("remove"),
+   "lines":[tr("取消施工，返还 {0}% 造价").format([roundi(rules.build.cancelRefund*100.)])]}])
   return
  var bill:Array=state.console.selectedBill
  if bill[0]>0:
   var need:=[]
-  if bill[4]==0:need=["修理资源不足"]
-  elif bill[1]>state.gold or bill[2]>state.wood:need=["只修理付得起的部分"]
-  order_cell(i,"repair","repair",key_of("repair"),[{"t":"修理","key":key_of("repair"),"cost":[bill[1],bill[2]],
-   "lines":["共 %d 处，含相连城墙。优先修理损伤最重的建筑。"%bill[0]],"need":need}],bill[4]>0)
+  if bill[4]==0:need=[tr("修理资源不足")]
+  elif bill[1]>state.gold or bill[2]>state.wood:need=[tr("只修理付得起的部分")]
+  order_cell(i,"repair","repair",key_of("repair"),[{"t":tr("修理"),"key":key_of("repair"),"cost":[bill[1],bill[2]],
+   "lines":[tr("共 {0} 处，含相连城墙。优先修理损伤最重的建筑。").format([int(bill[0])])],"need":need}],bill[4]>0)
   i+=1
  elif b.repair:
-  order_cell(i,"repair","repair","",[{"t":"修理中","lines":["正在恢复生命"]}],false,true)
+  order_cell(i,"repair","repair","",[{"t":tr("修理中"),"lines":[tr("正在恢复生命")]}],false,true)
   sweep(cell(i).grow(-1.),1.-b.hp/b.max)
   i+=1
  if b.mech!=null and b.mech.power<0:i=switches(b.mech,i)
@@ -139,27 +142,29 @@ func site_ops(b:Dictionary,from:=0)->void:
  if not up.is_empty():
   var c:Dictionary=up.cost
   var poor:bool=c.gold>state.gold or c.wood>state.wood
-  var need:String=up.get("need","资源不足" if poor else "")
-  if need=="" and poor:need="资源不足"
+  var need:String=up.get("need",tr("资源不足") if poor else "")
+  if need=="" and poor:need=tr("资源不足")
   order_cell(i,"upgrade","upgrade",key_of("upgrade"),[{"t":up.t,"key":key_of("upgrade"),"cost":[c.gold,c.wood],
    "lines":up.lines,"need":[need] if need!="" else []}],need=="")
   i+=1
  if not b.crew.is_empty():
-  order_cell(i,"unload","unload","",[{"t":"全部撤出","lines":["驻军离开这座建筑"]}])
+  order_cell(i,"unload","unload","",[{"t":tr("全部撤出"),"lines":[tr("驻军离开这座建筑")]}])
   i+=1
  if halls!=null and halls.canRemove:order_cell(i,"remove","demolish",key_of("remove"),
-  [{"t":"拆除","key":key_of("remove"),"lines":["拆除建筑，返还 %d%% 造价"%roundi(rules.build.refund*100.)]}])
+  [{"t":tr("拆除"),"key":key_of("remove"),"lines":[tr("拆除建筑，返还 {0}% 造价").format([roundi(rules.build.refund*100.)])]}])
 
 # The rush of an overloader, and the switch of whatever draws current.
 func switches(m:Dictionary,i:int)->int:
  if m.driver:
   var o:Dictionary=rules.sky.yard.overload
-  order_cell(i,"overload","status:overdrive","",[{"t":"超载","lines":["%s 米内的机械塔攻速提高 %d%%，持续 %s 秒"%[measure(o.r),
-   roundi((o.rush-1.)*100.),measure(o.lasts)]],"need":[] if m.run else ["缺电"]}],m.run and m.cool<=0.,m.rush>0.)
+  order_cell(i,"overload","status:overdrive","",[{"t":tr("超载"),"lines":[tr("{0} 米内的机械塔攻速提高 {1}%，持续 {2} 秒").format([
+   measure(o.r),roundi((o.rush-1.)*100.),measure(o.lasts)])],"need":[] if m.run else [tr("缺电")]}],
+   m.run and m.cool<=0.,m.rush>0.)
   if m.cool>0.:sweep(cell(i).grow(-1.),m.cool/o.wait)
   i+=1
- order_cell(i,"current","status:switchedOff",key_of("upgrade"),[{"t":"启用" if m.off else "停用","key":key_of("upgrade"),
-  "lines":["重新接入电力" if m.off else "停下来，把电让给别的机械设施"]}],true,m.off)
+ order_cell(i,"current","status:switchedOff",key_of("upgrade"),[{"t":tr("启用") if m.off else tr("停用"),
+  "key":key_of("upgrade"),
+  "lines":[tr("重新接入电力") if m.off else tr("停下来，把电让给别的机械设施")]}],true,m.off)
  return i+1
 
 # The picked machines of one kind go on when any of them is off.

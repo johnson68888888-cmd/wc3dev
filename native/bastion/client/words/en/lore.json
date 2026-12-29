@@ -1,0 +1,206 @@
+[
+  [
+    "可升至 3 级扩大采伐半径并大幅提速；树不能被两个伐木场共用，拆掉后空出的树归附近的伐木场。",
+    [
+      "Upgrades to Lv 3 for a wider reach and much faster cutting. Two mills can't share a tree; when one ",
+      "is demolished, its trees go to a nearby mill."
+    ]
+  ],
+  [
+    "完工后金币上限增加 1500，木材上限增加 750。失守后保留库存，超额时暂停入库。",
+    [
+      "Adds capacity for 1500 gold and 750 wood when complete. Existing stock survives destruction. Income ",
+      "pauses at capacity."
+    ]
+  ],
+  [
+    "需建在海岸或湖畔（距水域 3 米内）。高产金木与人口，升至 3 级要塞海港解锁岸防重炮。",
+    [
+      "Must be built on a coast or lakeshore (within 3 m of water). Yields plenty of gold, wood and supply; ",
+      "the Lv 3 Fortress Harbor unlocks Coastal Cannons."
+    ]
+  ],
+  [
+    "首次占领矮人雇佣兵营、守林人营地、潮汐神殿或三联机兵巢后解锁。只可招募当前占领营地的佣兵，失守不影响已排队的订单。",
+    [
+      "Capture the Dwarven Mercenary Hall, Warden Lodge, Tide Temple or Triune Machine Hive to unlock. ",
+      "Losing a post stops new orders for its units. Queued hires still arrive."
+    ]
+  ],
+  [
+    "击败任一世界首领后解锁，限建一座。可召唤已击败的首领及其卫士，每种限一名，阵亡可重招。",
+    [
+      "Defeat a world lord to unlock. Limit one altar. Summon defeated lords and their guards, one of each. ",
+      "Recruit them again after death."
+    ]
+  ],
+  [
+    "每 5 秒产 4 腐肉，难度越高产得越多，周围长腐土。拆巢引出尸王，地狱下天父和剩余尸潮也会立即出战。",
+    [
+      "Makes 4 Carrion every 5 s, more on higher difficulty, and spreads blight around it. Destroying it ",
+      "draws out the Corpse King; on Hell, the Weeping Father and the rest of the Horde also join at once."
+    ]
+  ],
+  [
+    "尸潮的据点。每 5 秒产 4 腐肉，难度越高产得越多，周围长腐土，旁边睡着守卫。所有尸巢被毁即提前获胜。",
+    [
+      "A Horde stronghold. Makes 4 Carrion every 5 s, more on higher difficulty, spreads blight, and has ",
+      "guards sleeping beside it. Destroy every Nest to win early."
+    ]
+  ],
+  [
+    "14 米内腐土上的尸潮单位回血翻倍，受到伤害减少 15%。受击唤醒 25 米内的守卫。",
+    [
+      "Horde units on blight within 14 m regenerate twice as fast and take 15% less damage. Wakes guards ",
+      "within 25 m when hit."
+    ]
+  ],
+  [
+    "24 米内的奥术塔互相接力：寒霜留下霜印，雷与火击中霜印时再炸一次。",
+    [
+      "Arcane towers within 24 m work as a relay: frost leaves marks, and thunder or fire that strikes a ",
+      "mark sets off another blast."
+    ]
+  ],
+  [
+    "13 米内的友军和建筑少受六成伤害。吸收 1800 点后碎裂，震飞周围敌人，20 秒后重生。",
+    [
+      "Friends and buildings within 13 m take 60% less damage. It shatters after absorbing 1800, throws ",
+      "back nearby foes and returns after 20 s."
+    ]
+  ],
+  [
+    "12 米内的机械单位、机械塔和电力设施每秒恢复 1% 生命，正在挨打的减半。多座不叠加。",
+    [
+      "Machine units, machine towers and power works within 12 m regain 1% health a second, half that while ",
+      "under attack. Does not stack."
+    ]
+  ],
+  [
+    "电击 6 米内的敌人，每秒 28 点，减速 35%。两座相距 17 米内会连成电网。首领不会被减速。",
+    [
+      "Shocks enemies within 6 m for 28 damage per second and slows them by 35%. Pairs within 17 m form a ",
+      "grid. Bosses resist the slow."
+    ]
+  ],
+  [
+    "9.5 米护罩先替建筑和单位承受伤害，可吸收 2500 点。敌人仍能走进来。6 秒没挨打后每秒恢复 2%，打破后 45 秒重启。",
+    [
+      "A 9.5 m shield absorbs 2500 damage to buildings and troops. Enemies can enter. Regenerates 2% per ",
+      "second after 6 s without a hit. Restarts 45 s after breaking."
+    ]
+  ],
+  [
+    "死亡光环范围 +5 米，死亡光环同时每秒对范围内僵尸造成 10 魔法伤害并减速，行军中的僵尸受击后会追击骑士",
+    [
+      "Death Aura range +5 m. Slows zombies and deals 10 magic damage per second. Marching zombies hit by ",
+      "it chase the knight."
+    ]
+  ],
+  [
+    "食指、中指先后凿下，第二指劈开地面，骨矛沿裂缝一路窜出；同一目标挨满三记后，下一次普攻敲碎骨头",
+    [
+      "Two fingers hammer down in turn. The second cracks the ground and sends spears down the fissure. ",
+      "After three hits on one target, the next basic attack shatters bone."
+    ]
+  ],
+  [
+    "一剑劈开大地，两侧升起黑曜石断崖，翼尖勾住崖壁向外扳倒，砸碎在两侧；第二击时中线是唯一的生路",
+    [
+      "A sword splits the earth. Wings pull the obsidian cliffs outward to crush both flanks. Only the ",
+      "center is safe on the second hit."
+    ]
+  ],
+  [
+    "六翼反向一刹，巨剑横斩，地里顶出一片黑曜石断牙，随即炸碎。胸口晶石点满三面后，下一剑多飞出一道薄刃",
+    [
+      "Six wings brake a sweeping slash. Obsidian teeth erupt and burst. When all three crystal faces glow, ",
+      "the next slash also launches a blade."
+    ]
+  ],
+  [
+    "一滴血反向升空，凝成倒悬的血晶教堂。她打一个响指，尖塔先刺穿地面，殿身随后崩碎；响指之前走出影子就安全",
+    [
+      "A rising drop forms an inverted blood cathedral. At her snap its spires pierce the ground, then the ",
+      "nave shatters. Leave the shadow before the snap."
+    ]
+  ],
+  [
+    "空着的那只手长出血晶长爪，横撕一爪、反撕一爪，再握紧拳头：留在地上和伤口里的血晶同时炸开。带满三层血契的目标会被引爆，她借此回血",
+    [
+      "Crystal claws rake both ways. Her fist closes, detonating crystals on the ground and in wounds. ",
+      "Three stacks of Blood Pact explode and heal her."
+    ]
+  ],
+  [
+    "她抬手，三口石棺在面前同时破土，棺盖同时落下，血剑近卫、血术士和血镰行刑官一起走出来，各有绝技；毁掉石棺会中断还没走出来的那一个",
+    [
+      "Three coffins rise and release a Bloodblade Guard, a Blood Warlock and a Scythe Executioner. Destroy ",
+      "a coffin before its warrior emerges."
+    ]
+  ],
+  [
+    "双翼撑地，钢手捂住心口又被骨爪扯开，心跳三声，胸口轰出骨壳重弹，沿直道犁开大地，再从远到近炸回来；往两侧跑就安全",
+    [
+      "Wings brace and bone claws expose the heart. After three beats a bone shell tears a straight trench, ",
+      "then blasts race back up it. Run sideways."
+    ]
+  ],
+  [
+    "他突然消失，六道黑焰影子从不同方向高速斩穿敌群，越来越快；他在敌前现身，残焰倒卷回剑上，一记横斩切开空间，裂口撑开吸入敌人，再猛然合拢炸开",
+    [
+      "He vanishes. Six flaming shadows slash faster and faster. He reappears, gathers the flames and cuts ",
+      "a rift that pulls foes in and explodes."
+    ]
+  ],
+  [
+    "左右连斩两剑，每一剑甩出一道火焰弯月，贴地飞出，烧过的地面随后再爆一次。胸口晶石点满三面后，第二道弯月更宽更重",
+    [
+      "Two fiery crescents skim the ground. The scorched path explodes. When three crystal faces glow, the ",
+      "second arc widens and hits harder."
+    ]
+  ],
+  [
+    "十柄燃烧的巨剑从天而降，围住目标；他一握拳，剑群拔地而起，在头顶盘旋收紧，再一把接一把砸下，越来越快；最后一把由他本人握着落下，引爆全场",
+    [
+      "Ten blazing swords encircle the target, rise and spiral inward, then fall faster and faster. He ",
+      "brings down the last one to blast the whole field."
+    ]
+  ],
+  [
+    "他的身影消失，敌群里连续划过八道剑光；他在敌群背后跪地收剑，所有剑痕同时炸开",
+    [
+      "He vanishes. Eight cuts flash through the ranks. As he kneels and sheathes his blade behind them, ",
+      "all eight erupt."
+    ]
+  ],
+  [
+    "掌心凝出血剑，剑尖一点，圈里的时间停住。她一步掠过人群，旋身站定，血剑散成花瓣；她缓缓抬手，打一个响指，数道白线接连斩过所有人，随后一起裂开。时间停住前走出圈子就安全，这一招不会被打断",
+    [
+      "A blood sword stops time inside the circle. She glides through the crowd, scatters petals and snaps. ",
+      "White cuts strike in waves and burst together. Leave before time stops. This cast cannot be ",
+      "interrupted."
+    ]
+  ],
+  [
+    "振翅突进，左爪、右爪，再双爪交叉撕开；十道血痕贴地飞出去，裂沟随后炸起血棘，满层血契一并引爆",
+    [
+      "She lunges and rakes left, right, then crosswise. Ten cuts race forward, erupt into thorns and ",
+      "detonate full Blood Pacts."
+    ]
+  ],
+  [
+    "她裹紧双翼散成数百只血色夜翼，像一条河卷过整片敌群并吸血，在尽头重新聚成人形，震开四周",
+    [
+      "She scatters into hundreds of red wings that drain the enemy as they pass. She reforms at the far ",
+      "end, knocking back nearby foes."
+    ]
+  ],
+  [
+    "十指各牵血线，把敌人像木偶一样提到半空，一边饮血一边拢成一团；双手一握，整团爆开",
+    [
+      "Ten blood threads lift victims like puppets and draw them together as she feeds. Both fists close ",
+      "and the cluster bursts."
+    ]
+  ]
+]

@@ -21,7 +21,7 @@ func write_record(path:String)->void:
  if viewing():return
  var id:int=sim.write_replay(path) if threaded else 0
  if id:pending_orders[id]={"op":"recorded","path":path}
- else:hud.say("回放无法保存")
+ else:hud.say(tr("回放无法保存"))
 
 func simulation_lost()->void:
  var host=self
@@ -33,7 +33,7 @@ func simulation_lost()->void:
   world=null
  sim=null
  threaded=false
- hud.say("战斗线程已停止，请重新开局或读取存档")
+ hud.say(tr("战斗线程已停止，请重新开局或读取存档"))
 
 func launch_world(start:Dictionary)->bool:
  if not sim.start_stream():
@@ -98,7 +98,7 @@ func review(command:Dictionary)->void:
  if not viewing():return
  var ticket:int=sim.watch_replay(JSON.stringify(command))
  if ticket:pending_orders[ticket]={"op":"viewer"}
- else:hud.say("无法控制回放","warn")
+ else:hud.say(tr("无法控制回放"),"warn")
 
 func set_pause(value:bool)->void:
  if viewing():
@@ -128,7 +128,7 @@ func acknowledge(task:Dictionary,reason:String)->bool:
   stored(task.slot,task.then)
   return true
  if task.op=="recorded":
-  hud.say("回放已保存到 "+task.path)
+  hud.say(tr("回放已保存到 {0}").format([task.path]))
   return true
  if task.op in ["pause","speed","viewer"]:return true
  if task.op in ["select","home","hero","all","filter","ward","pick","drag","squad","idle","clear"]:
@@ -221,7 +221,7 @@ func tick(dt:float)->void:
  if due>=100:
   if not viewing() and speed==4 and done*100<due*95:
    set_speed(3)
-   hud.say("战斗进度低于 95%，已降至 3 倍速")
+   hud.say(tr("战斗进度低于 95%，已降至 3 倍速"))
   due=0
   done=0
  # The picture runs one step behind the newest and never stands still waiting for it.
