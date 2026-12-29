@@ -10,7 +10,7 @@ func stage()->bool:
  w=preload("res://qa/frame_world.gd").new()
  game.world=w
  game.add_child(w)
- w.prepare(game.folder,game.sim,game.catalog)
+ await w.prepare(game.folder,game.sim,game.catalog)
  w.calm=true
  if not await ninth_start():return false
  remember("ninth-wide",thickest(),40.,1400)
@@ -27,14 +27,14 @@ func stage()->bool:
  if not four_heroes():return false
  remember("awakened",home+Vector2(0.,9.),19.,4)
  game.sim.begin(3,1.,true)
- game.enter()
+ await game.enter()
  await step(2)
  remember("twelve",Vector2(0.,1.),33.,12000)
  var formation:=FileAccess.get_file_as_bytes(game.folder+"formation.bin").to_float32_array()
  if not game.sim.five(formation,1,game.level):
   check(false,"load five calamities formation")
   return false
- game.enter()
+ await game.enter()
  await step(18)
  remember("five",Vector2(0.,8.),149.,13000)
  game.menu()

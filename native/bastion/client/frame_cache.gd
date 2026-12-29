@@ -1,37 +1,31 @@
-# Share immutable pose textures and spread first-use work across the loading screen and subsequent idle frames.
+# Spread first-use work across the loading screen and subsequent idle frames.
 extends "res://world/view.gd"
 
 const LOAD_US=1000000
 const FRAME_US=1200
 var assets:=preload("res://frame_assets.gd").new()
-var poses:={}
 var tiles:={}
 var banks:=[]
 var shapes:=[]
 var primed:=0
 var loading_us:=0
+# How much of the work behind the loading page is done, and when the page last had a frame.
+var share:=0.
+var rested:=0
+const TURN_US=12000
+
+# Called between the steps of loading. The page keeps moving whenever they have used up a frame's worth of time.
+# Where no loading page is open, as in the laboratory, everything is done in one go.
+func breathe(done:=-1.)->void:
+ if done>=0.:share=done
+ var game:=get_parent()
+ if game.lab or game.mode!="loading" or Time.get_ticks_usec()-rested<TURN_US:return
+ await get_tree().process_frame
+ rested=Time.get_ticks_usec()
 
 func tex(key:String)->Texture2D:
  if not tiles.has(key):tiles[key]=super.tex(key)
  return tiles[key]
-
-# Gear, crowd shadows and a second faction can share the animation, but each has its own shader and tint.
-func material_for(key:String,single:bool,tone:Vector3)->ShaderMaterial:
- if not poses.has(key):
-  var original:=super.material_for(key,single,tone)
-  poses[key]=original.get_shader_parameter("poses")
-  return original
- var mat:=ShaderMaterial.new()
- mat.shader=ACTOR
- var base:=key.trim_suffix("-mid").trim_suffix("-shade")
- var paint:=base.trim_suffix("-mass").trim_suffix("-horizon").trim_suffix("-shadow")
- mat.set_shader_parameter("paint",picture(paint))
- mat.set_shader_parameter("poses",poses[key])
- mat.set_shader_parameter("width",int(meshes[key].width))
- mat.set_shader_parameter("rows",int(meshes[key].rows))
- mat.set_shader_parameter("single",single)
- mat.set_shader_parameter("tint",tone)
- return mat
 
 func ready_banks()->void:
  var start:=Time.get_ticks_usec()
@@ -41,10 +35,14 @@ func ready_banks()->void:
  curses.prepare(self)
  for key in works.forms.table:
   for row in works.forms.table[key]:shapes.append(row)
+ await breathe(.6)
  var until:=start+LOAD_US-scape.read_us
- while not banks.is_empty() and Time.get_ticks_usec()<until:build_layer()
+ while not banks.is_empty() and Time.get_ticks_usec()<until:
+  build_layer()
+  await breathe()
  assets.plan(self)
  while Time.get_ticks_usec()<until:
+  await breathe()
   if assets.assemble(self) or assets.step(self):continue
   if not next_shape():break
  primed=preload("res://frame_draw.gd").new().prime(self)

@@ -76,7 +76,7 @@ func prepare_first()->void:
  game.world=w
  game.add_child(w)
  var started:=Time.get_ticks_usec()
- w.prepare(game.folder,game.sim,game.catalog)
+ await w.prepare(game.folder,game.sim,game.catalog)
  trace.prepareUs=Time.get_ticks_usec()-started
  if "primed" in w:
   trace.materials=w.primed

@@ -26,7 +26,7 @@ var jaw:=Vector3.ZERO
 var dragon:=MeshInstance3D.new()
 var height_field:ImageTexture
 
-func parts(n:int)->ArrayMesh:
+static func parts(n:int)->ArrayMesh:
  var verts:=PackedVector3Array()
  var coords:=PackedVector2Array()
  var ix:=PackedInt32Array()
@@ -78,6 +78,7 @@ func prepare(host)->void:
  group("cloud",parts(36),VEIL,80)
  group("wisps",parts(13),VEIL,120)
  group("soot",QuadMesh.new(),preload("res://dust.gdshader"),420)
+ await host.breathe()
  for prop in ["schist","basalt","iceSpire"]:
   group(prop,world.mesh_for(prop),SOLID,256,1 if prop=="iceSpire" else 0)
  for j in 7:
@@ -90,6 +91,7 @@ func prepare(host)->void:
  for i in 291:
   var a:=fposmod(2.39996323*i,TAU)
   randoms.append(Vector4(sin(a),cos(a),fposmod(71.0137*sin(i*43.12+0.51),1.),fposmod(sin(i*38.146+.71)*293.4,1.)))
+ await host.breathe()
  dragon.mesh=world.mesh_for("frost-wyrm")
  dragon.material_override=world.material_for("frost-wyrm",true,Vector3(.86,1.27,1.49))
  dragon.custom_aabb=AABB(Vector3(-6,-5,-11),Vector3(12,10,16))

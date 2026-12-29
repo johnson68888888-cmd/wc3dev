@@ -36,11 +36,20 @@ pub struct View {
     pub roll: Vec<f32>,
     pub survey: crate::probe::Survey,
     pub scene: crate::deeds::Scene,
-    pub(crate) blend: blend::Blend,
+    blend: blend::Blend,
     floor: crate::war::Floor,
 }
 pub use blend::lands;
 impl View {
+    /// The worker's frames take turns. The bodies' last poses and bearings go on from one to the next.
+    pub fn pack_after(&mut self, keeper: &mut View, g: &Sim, r: &Rules, reset: bool) {
+        if reset {
+            keeper.blend = Default::default();
+        }
+        std::mem::swap(&mut self.blend, &mut keeper.blend);
+        self.pack(g, r);
+        std::mem::swap(&mut self.blend, &mut keeper.blend);
+    }
     pub fn pack(&mut self, g: &Sim, r: &Rules) {
         self.batches.resize_with(r.units.len(), Vec::new);
         for row in &mut self.batches {

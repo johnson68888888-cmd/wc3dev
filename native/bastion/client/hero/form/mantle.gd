@@ -90,7 +90,7 @@ func prepare(host,fibre:Texture2D)->void:
  for mesh:Mesh in [ring,spike,bead]:add(mesh,preload("res://hero/form/frost.gdshader"),4,fibre)
 
 static func leaves(n:int)->ArrayMesh:
- return preload("res://hero/pool.gd").new().parts(n)
+ return preload("res://hero/pool.gd").parts(n)
 
 static func at(v:Array)->Vector3:return Vector3(v[0],v[1],v[2])
 

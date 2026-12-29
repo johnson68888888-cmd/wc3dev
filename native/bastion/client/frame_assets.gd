@@ -13,6 +13,7 @@ var known:={}
 var paints:={}
 var titans:=[]
 var folder:String
+var aliases:={}
 
 class Job:
  var key:String
@@ -34,7 +35,8 @@ class Job:
     var bytes:=FileAccess.get_file_as_bytes(path+".vat")
     image=Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBAH,bytes)
 
-func queue(key:String,format:int,size:=Vector2i.ZERO)->Job:
+func queue(name_key:String,format:int,size:=Vector2i.ZERO)->Job:
+ var key:String=aliases.get(name_key,name_key) if format==PAINT else name_key
  var tag:=str(format)+key
  if known.has(tag):return known[tag]
  var job:=Job.new()
@@ -80,6 +82,7 @@ func pending(view,paint:String)->bool:
 
 func plan(view)->void:
  folder=view.folder
+ aliases=view.aliases
  var ultra:bool=view.Prefs.of("gfx")=="ultra"
  left=(3072 if ultra else 384)*MIB
  if ultra:bosses(view)
@@ -99,7 +102,7 @@ func bosses(view)->void:
    pose(view,key)
    var motion=known.get(str(POSE)+key)
    if motion:jobs.append(motion)
-   elif not view.poses.has(key):full=false
+   elif not view.pose_textures.has(key):full=false
   if full:titans.push_front([form,jobs])
 
 func assemble(view)->bool:
@@ -122,8 +125,8 @@ func actors(view)->void:
   for id in parts[0]:
    var key:String=id.get_slice("|",1)
    if not view.meshes.has(key) or not view.meshes[key].poses:continue
-   if view.poses.has(key):continue
-   var size:=dimensions(view.meshes[key])
+   if view.pose_textures.has(key):continue
+   var size:=dimensions(view,key)
    total+=size.x*size.y
    bundle.append(key)
   for key in bundle:costs[key]=maxi(total,costs.get(key,0))
@@ -138,12 +141,13 @@ func actors(view)->void:
    if desc.skin.has("relief"):queue(key+"-n",PAINT)
    if desc.skin.has("lit") and desc.has("glow"):queue(key+"-lit",PAINT)
 
-func dimensions(d:Dictionary)->Vector2i:
- return Vector2i(d.width,d.rows*d.poses)
+func dimensions(view,key:String)->Vector2i:
+ var grid:Dictionary=view.tracks.get(key,view.meshes[key])
+ return Vector2i(grid.width,grid.rows*view.meshes[key].poses)
 
 func pose(view,key:String)->bool:
- if view.poses.has(key):return false
- var size:=dimensions(view.meshes[key])
+ if view.pose_textures.has(key):return false
+ var size:=dimensions(view,key)
  var bytes:=size.x*size.y*8
  if bytes>left or known.has(str(POSE)+key):return false
  left-=bytes
@@ -151,7 +155,7 @@ func pose(view,key:String)->bool:
  return true
 
 func target(view,job:Job)->Dictionary:
- if job.format==POSE:return view.poses
+ if job.format==POSE:return view.pose_textures
  if job.format==WEB:return view.works.forms.maps
  return view.surfaces
 

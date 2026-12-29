@@ -50,10 +50,10 @@ func initial_view(id:String,start:Dictionary)->bool:
  return true
 
 func enter()->void:
+ await world.load_land(JSON.parse_string(sim.summary()).trip)
  mode="battle"
  dialog=false
  world.show()
- world.load_land(JSON.parse_string(sim.summary()).trip)
  world.camera_update()
  hud.company_open=true
  hud.tab=0

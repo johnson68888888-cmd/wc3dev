@@ -38,7 +38,7 @@ func build_world(actors,fortress:=true)->void:
  sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
  sun.rotation_degrees=Vector3(-55,135,0)
  add_child(sun)
- terrain(actors)
+ await terrain(actors)
  forest(actors,not fortress)
  if not fortress:return
  var fort:=MeshInstance3D.new()

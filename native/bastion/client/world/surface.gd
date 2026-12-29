@@ -5,14 +5,16 @@ func setup(actors,meta)->void:
  atlas=meta
  span=actors.span
  heightmap=actors.visual.height_field
- build_world(actors,false)
+ await build_world(actors,false)
+ await actors.breathe(.85)
  daylight()
  if atlas==null:
   extras.free()
   return
  monuments=preload("res://frontier/scenery.gd").new()
  add_child(monuments)
- monuments.prepare(actors,atlas)
+ await monuments.prepare(actors,atlas)
+ await actors.breathe(.97)
  var dressed:Array=actors.rules.maps[atlas.key].layer.get("dress",[])
  if dressed.size():
   var things:=preload("res://frontier/dressing.gd").new()
@@ -68,10 +70,13 @@ func terrain(actors)->void:
  land.set_shader_parameter("stone",actors.tex("cliff"))
  land.set_shader_parameter("rough",actors.tex("cliff-relief"))
  add_child(extras)
+ await actors.breathe(.76)
  extras.prepare(self,actors,atlas,packed,bytes)
+ await actors.breathe(.8)
  grass(actors,plot,paths,scheme.meadow if made else actors.read_json("ground").meadows[file],actors.sim.soil_layer(2)
   if made else FileAccess.get_file_as_bytes(actors.folder+file+".meadow"))
  for z in range(0,span,32):
+  await actors.breathe()
   for x in range(0,span,32):
    segment(actors.world_h,x,z,mini(32,span-x),mini(32,span-z))
  outskirts(actors.world_h)

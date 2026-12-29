@@ -132,7 +132,8 @@ func open_game(id:String)->void:
   world=World.new()
   add_child(world)
   if not sim and not load_catalog():return
-  world.prepare(folder,sim,catalog)
+  world.hide()
+  await world.prepare(folder,sim,catalog)
  if not adopt(rules):
   menu()
   return
@@ -153,7 +154,7 @@ func open_game(id:String)->void:
   if id in ["found","arena"] and orders!="" and not await launch_selection(orders):
    menu()
    return
- enter()
+ await enter()
 
 # The model laboratory replaces the menu and the battle panels. It starts with `-- lab`.
 func open_lab()->void:
@@ -165,7 +166,7 @@ func open_lab()->void:
  await get_tree().process_frame
  world=World.new()
  add_child(world)
- world.prepare(folder,sim,catalog)
+ await world.prepare(folder,sim,catalog)
  adopt({"preset":"core:standard","options":{}})
  var showcase:=OS.get_cmdline_user_args().has("skills")
  lab.night=showcase

@@ -12,13 +12,15 @@ var mine:={}
 var aura:=preload("res://hero/aura/aura.gd").new()
 
 func prepare(host)->void:
- super.prepare(host)
+ await super.prepare(host)
  add_child(rites)
- rites.prepare(host)
+ await rites.prepare(host)
  rites.cold.gate.fit(dragon)
  add_child(aura)
- aura.prepare(host,rites.fibre,rites.height_field)
+ await host.breathe(.4)
+ await aura.prepare(host,rites.fibre,rites.height_field)
  aura.form.spin=rites.spin
+ await host.breathe(.45)
 
 func present(state:Dictionary,back:float)->void:
  rites.spin.turn(world,back)

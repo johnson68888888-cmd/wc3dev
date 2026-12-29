@@ -21,6 +21,7 @@ func prepare(host)->void:
  var img:=noise.get_seamless_image(512,512)
  img.generate_mipmaps()
  fibre=ImageTexture.create_from_image(img)
+ if not sea:await host.breathe()
  height_field=host.visual.height_field
  randoms=host.visual.randoms
  # The inherited pool clears this slot in begin().
@@ -31,14 +32,11 @@ func prepare(host)->void:
   light.hide()
   add_child(light)
   lamps.append(light)
- preload("res://skills/impact.gd").setup(self)
- preload("res://skills/rain.gd").setup(self)
- preload("res://skills/leader.gd").setup(self)
- preload("res://skills/storm.gd").setup(self)
- if sea:preload("res://skills/tide.gd").setup(self)
- preload("res://skills/current.gd").setup(self)
- preload("res://skills/wake.gd").setup(self)
- preload("res://skills/pillar.gd").setup(self)
+ for skill in ["impact","rain","leader","storm","tide","current","wake","pillar"]:
+  if skill=="tide" and not sea:continue
+  # The library's own stage has no loading page to keep moving.
+  if not sea:await host.breathe()
+  load("res://skills/%s.gd"%skill).setup(self)
  layer("wet",sheet(72,64),preload("res://skills/wet.gdshader"),56,-8)
 
 func sheet(w:int,h:int)->PlaneMesh:

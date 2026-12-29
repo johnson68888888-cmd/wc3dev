@@ -49,7 +49,9 @@ func prepare(host,fibre:Texture2D,terrain:Texture2D)->void:
  inks.append(air)
  layers.append(world.batch(shifted(box),air,false))
  add_child(form)
+ await host.breathe()
  form.prepare(host,fibre)
+ await host.breathe()
  for i in 4:
   var l:=OmniLight3D.new()
   l.omni_attenuation=1.3
@@ -59,7 +61,7 @@ func prepare(host,fibre:Texture2D,terrain:Texture2D)->void:
   lamps.append(l)
 
 static func specks(n:int)->ArrayMesh:
- return preload("res://hero/pool.gd").new().parts(n)
+ return preload("res://hero/pool.gd").parts(n)
 
 ## A box that stands on its foot.
 static func shifted(box:BoxMesh)->ArrayMesh:

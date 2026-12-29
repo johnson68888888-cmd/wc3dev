@@ -104,7 +104,8 @@ test('client, rules and core messages have exactly one English translation and p
 });
 
 // The same campaign, pages and equipment were captured in Chinese before internationalization.
-const original = '2f847432f2089d92f7a573b53bff5bc62339d84366329145bc52b136c32aa428';
+// Since then only the loading page changed: it counts the work that is really done.
+const original = 'b2102523839ee94543e55600cc1eb503715e485ac58bdc930a9fe938ecb88fb3';
 
 function checkChinese(pages: Record<string, string[]>) {
   const labels = pages['settings/ui'];

@@ -4,8 +4,6 @@ const LEVELS=["","-mass","-horizon"]
 var squads:={}
 var pieces:={}
 var surfaces:={}
-var marching:Shader
-var vertex_paint:Shader
 var roster:=[]
 var rules:Dictionary
 
@@ -58,6 +56,12 @@ func prepare_army(host)->void:
    if u.warm:
     for part in batch_ids:ensure_part(host,k,part)
   roster.append(variants)
+  await host.breathe()
+
+func dyed(code:String)->String:
+ var src:=code.replace("varying float hit;","varying vec3 dye;\nvarying float hit;")
+ src=src.replace("void vertex(){","void vertex(){\n dye=textureLod(paint,UV,0.).rgb;")
+ return src.replace("texture(paint,UV).rgb","dye")
 
 func ensure_part(host,k:int,batch_id:String)->void:
  if squads.has(batch_id):return
@@ -68,18 +72,10 @@ func ensure_part(host,k:int,batch_id:String)->void:
  var color:=Vector3.ONE if own else Vector3(.84,.9,1.) if d.tone=="steel" else Vector3(1.,1.05,.91)
  var ink:=material_for(part,false,color)
  # Walk cycles only run forward. Keep the sign bit for reversible skills in the shared shader.
- if not marching:
-  marching=Shader.new()
-  marching.code=ink.shader.code.replace("if(pace>=64.)","if(pace>=64.&&INSTANCE_CUSTOM.x>=20.)")
- ink.shader=marching
+ ink.shader=variant(ink.shader,"march",func(code):
+  return code.replace("if(pace>=64.)","if(pace>=64.&&INSTANCE_CUSTOM.x>=20.)"))
  if meshes[part].get("loose",false):ink.set_shader_parameter("loose",true)
- if meshes[part].get("palette",false):
-  if not vertex_paint:
-   vertex_paint=Shader.new()
-   var src:String=ink.shader.code.replace("varying float hit;","varying vec3 dye;\nvarying float hit;")
-   src=src.replace("void vertex(){","void vertex(){\n dye=textureLod(paint,UV,0.).rgb;")
-   vertex_paint.code=src.replace("texture(paint,UV).rgb","dye")
-  ink.shader=vertex_paint
+ if meshes[part].get("palette",false):ink.shader=variant(ink.shader,"palette",dyed)
  dress(ink,whole)
  if d.has("texture"):ink.set_shader_parameter("paint",mod_image(host,d.texture))
  if not pieces.has(part):pieces[part]=mesh_for(part)

@@ -114,7 +114,8 @@ func start_match()->bool:
  if not arrived():return false
  await frames(1)
  print("PLAY us=",Time.get_ticks_usec()-t," loading frames=",draws," activity=",motion.size())
- if draws>=2:check(motion.size()>=2,"loading activity moves")
+ # The page is drawn thirty times a second, so a short wait may well show it only once.
+ if draws>=12:check(motion.size()>=6,"loading activity moves")
  return await battle()
 
 var home_nodes:=0
@@ -122,6 +123,8 @@ func at_menu(i:int)->void:
  game.menu()
  game.controls.action("new")
  await frames(12 if i==0 else 3)
+ # The rest of the army is still made ready between frames after the first match.
+ while i==0 and game.world.is_processing():await frames(1)
  if i==0:home_nodes=get_tree().get_node_count()
  check(home_nodes==get_tree().get_node_count(),"no leftover nodes")
  var voices:=0

@@ -23,14 +23,12 @@ var iron:=Iron.new()
 func prepare(host)->void:
  sea=false
  defs=host.rules.champion
- super.prepare(host)
+ await super.prepare(host)
  # Out here the stone lies in daylight.
  batches.stones.material_override.set_shader_parameter("soil",Vector3(.21,.18,.155))
- cold.setup(self)
- Watcher.setup(self)
- Blade.setup(self)
- Iron.setup(self)
- Vow.setup(self)
+ for school in [cold,Watcher,Blade,Iron,Vow]:
+  await host.breathe()
+  school.setup(self)
 
 ## Whether the player's own hero turns with the storm at `at`.
 func whirls(at:Vector3)->bool:

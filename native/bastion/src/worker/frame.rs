@@ -57,7 +57,7 @@ impl Frame {
         self.seat = g.s.acting;
         self.ui.clone_from(&g.ui);
         self.view.style = s.view.style;
-        self.view.pack(g, r);
+        self.view.pack_after(&mut s.view, g, r, reset);
         Lots::update(&mut cache.lots, g, reset);
         self.view.survey.update(g, r, &cache.lots, &cache.terrain);
         g.timings.add(crate::timing::PACKET, begin);

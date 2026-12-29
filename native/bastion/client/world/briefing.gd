@@ -61,9 +61,8 @@ func loading_page()->void:
 func loading_progress(elapsed:int)->void:
  # Keep the stage marker steady while the light travels over the unfinished part.
  activity=.5-.5*cos(elapsed*TAU/2200.)
- var stage:=tr("载入战场资源…") if not game.world else tr("布置地图与守军…")
- tx(stage,90,tall-78,13,DIM)
- var part:=.12 if not game.world else .62 if game.threaded else .4
+ var part:float=game.world.share if game.world else 0.
+ tx(tr("载入战场资源…") if part<.7 else tr("布置地图与守军…"),90,tall-78,13,DIM)
  rtx("%d%%"%roundi(part*100),wide-80,tall-80,23,INK,numbers)
  var bar_box:=Rect2(90,tall-60,wide-170,13.3)
  draw_rect(bar_box,Color(.031,.027,.024,.9))

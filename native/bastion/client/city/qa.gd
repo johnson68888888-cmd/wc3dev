@@ -62,7 +62,7 @@ func run(host,path:String)->void:
  await rampart(w)
  await projects(w)
  sim.trial(Ids.unit("ranger"))
- game.enter()
+ await game.enter()
  w.focus=Vector2(0.,12.)
  w.zoom=26.
  game.controls.aim()
@@ -98,7 +98,7 @@ func research(w,sim)->void:
  var frozen:String=sim.snapshot()
  await play(340)
  check(game.restore_game() and sim.snapshot()==frozen,"resume in research")
- game.enter()
+ await game.enter()
  await play(330)
  check(game.s.tech.picked[0]==1 and game.s.bonus.rate<1.,"specialization")
  hotkey(KEY_F3)

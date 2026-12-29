@@ -15,10 +15,10 @@ func prepare(canvas)->void:
  plane.size=Vector2(2.,2.)
  plane.subdivide_width=24
  plane.subdivide_depth=24
- var parts=preload("res://hero/pool.gd").new()
- for row in [[plane,preload("res://deeds/dread/floor.gdshader"),-4],[parts.parts(12),
+ var bits:=preload("res://hero/pool.gd")
+ for row in [[plane,preload("res://deeds/dread/floor.gdshader"),-4],[bits.parts(12),
   preload("res://deeds/dread/mist.gdshader"),1],[Hearth.strips(34,6),preload("res://deeds/dread/tongues.gdshader"),2],
-  [parts.parts(80),preload("res://deeds/dread/motes.gdshader"),3],[parts.parts(18),
+  [bits.parts(80),preload("res://deeds/dread/motes.gdshader"),3],[bits.parts(18),
   preload("res://deeds/dread/flakes.gdshader"),0]]:
   var m:ShaderMaterial=canvas.ink(row[1],row[2])
   m.set_shader_parameter("fibre",Hearth.weave())

@@ -199,7 +199,7 @@ fn frame_recycling_with_one_history_preserves_turns() {
 }
 
 #[test]
-fn worker_turn_measurement() {
+fn a_turn_goes_on_through_the_workers_frames() {
     let (r, mut g) = setup();
     let k = UnitKind::GUARD;
     g.exhibit(&r, Exhibit { unit: Some(k.index()), ..Default::default() }).unwrap();
@@ -233,7 +233,7 @@ fn worker_turn_measurement() {
         max = max.max(angle(end - row[1] * 1e3 - last).abs());
         last = end;
     }
-    println!("WORKER largest turn seam {:.2} deg, final {:.2}", max.to_degrees(), last.to_degrees());
+    assert!(max < 1e-3, "a seam of {} degrees", max.to_degrees());
     assert!(last > 1.)
 }
 

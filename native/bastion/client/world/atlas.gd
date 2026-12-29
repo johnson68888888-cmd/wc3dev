@@ -3,7 +3,7 @@ extends "res://geometry.gd"
 var aliases:Dictionary={}
 var tracks:Dictionary={}
 var pose_textures:Dictionary={}
-var indexed_shaders:Dictionary={}
+var variants:Dictionary={}
 
 func prepare_atlas()->void:
  if not FileAccess.file_exists(folder+"atlas.json"):return
@@ -11,14 +11,18 @@ func prepare_atlas()->void:
  aliases=atlas.aliases
  tracks=atlas.tracks
 
+# One changed copy of a shader for everybody who wants the same change.
+func variant(source:Shader,change:String,edit:Callable)->Shader:
+ var tag:=[source,change]
+ if not variants.has(tag):
+  variants[tag]=Shader.new()
+  variants[tag].code=edit.call(source.code)
+ return variants[tag]
+
 # Keep the same shaders for raw bakes and layers that address vertices directly.
 func pose_shader(key:String,source:Shader)->Shader:
  if not tracks.has(key):return source
- if not indexed_shaders.has(source):
-  var shader:=Shader.new()
-  shader.code=source.code.replace("VERTEX_ID","int(CUSTOM0.x)")
-  indexed_shaders[source]=shader
- return indexed_shaders[source]
+ return variant(source,"tracks",func(code):return code.replace("VERTEX_ID","int(CUSTOM0.x)"))
 
 func mesh_for(key:String)->ArrayMesh:
  if not tracks.has(key):return super.mesh_for(key)

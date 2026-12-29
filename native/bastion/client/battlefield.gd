@@ -8,7 +8,9 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  meshes=read_json("geometry")
  meshes.merge(read_json("director").troops)
  rules=catalog
- prepare_army(self)
+ await breathe(.05)
+ await prepare_army(self)
+ await breathe(.15)
  world_h=FileAccess.get_file_as_bytes(folder+"terrain.bin").to_float32_array()
  var trunks:=PackedFloat32Array()
  for t in read_json("forest")[1]:
@@ -21,8 +23,9 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  cam.near=.45
  add_child(cam)
  cam.make_current()
- prepare_layers()
+ await prepare_layers()
  prepare_markers()
+ await breathe(.58)
  for key in ["twang","slash","boom","hammer","build","crash","horn","coin","deny","splat","crack","bell"]:
   var player:=AudioStreamPlayer.new()
   player.stream=AudioStreamWAV.load_from_file(folder+key+".wav")
@@ -31,32 +34,33 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
   add_child(player)
   sound[key]=player
   last_sound[key]=0
- if not get_parent().lab:ready_banks()
+ if not get_parent().lab:await ready_banks()
+ share=.7
 
 func prepare_layers()->void:
- add_child(voices)
- voices.prepare(self)
- add_child(scape)
- scape.prepare(self)
+ for layer in [voices,scape]:
+  add_child(layer)
+  layer.prepare(self)
  add_child(visual)
- visual.prepare(self)
- add_child(works)
- works.prepare(self)
- add_child(dens)
- dens.prepare(self)
- add_child(impacts)
- impacts.prepare(self)
- add_child(water)
- water.prepare(self)
+ await visual.prepare(self)
+ for layer in [works,dens]:
+  add_child(layer)
+  layer.prepare(self)
+ await breathe(.5)
+ for layer in [impacts,water]:
+  add_child(layer)
+  layer.prepare(self)
  add_child(forge)
  forge.prepare(self)
  add_child(horde)
  horde.prepare(self)
+ await breathe()
  add_child(homes)
  homes.prepare(self)
  water.land()
  add_child(watch)
  watch.prepare(self)
+ await breathe(.55)
  add_child(loot)
  loot.prepare(self)
 
@@ -67,8 +71,8 @@ func prepare_markers()->void:
  add_child(signs)
  signs.prepare(self)
  var glass:=CanvasLayer.new()
- glass.layer=0
  add_child(glass)
+ glass.layer=0
  glass.add_child(floats)
  floats.prepare(self)
  var cloth:=PlaneMesh.new()
@@ -214,9 +218,10 @@ func load_land(meta)->void:
  cut.clear()
  loot.last=-1
  watch.amount=-1.
+ await breathe(.72)
  field=Field.new()
  add_child(field)
- field.setup(self,meta)
+ await field.setup(self,meta)
  Prefs.land()
 
 func daylight(latest:Dictionary)->void:

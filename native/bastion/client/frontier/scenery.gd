@@ -23,8 +23,11 @@ const COURT=["arcane-palace","arcane-college","arcane-altar","arcane-mine","arca
 # Which figure, which part of it, which house, how hard it works.
 var houses:=[]
 
+# Pictures read from the disk between two frames of the loading page.
+const PER_TURN=9
+
 func prepare(host,meta:Dictionary)->void:
- stock(host,host.rules.maps[meta.key].layer.sites)
+ await stock(host,host.rules.maps[meta.key].layer.sites)
 
 func stock(host,sites:Array)->void:
  view=host
@@ -41,8 +44,13 @@ func stock(host,sites:Array)->void:
   for part in row.parts:
    if part.key not in ["brazier",Yak.KEY]:
     for kind in ["","-n","-orm"]:skins[part.key+kind]=true
- view.prefetch(skins.keys())
- for row in rows:build(row)
+ var names:=skins.keys()
+ for i in range(0,names.size(),PER_TURN):
+  view.prefetch(names.slice(i,i+PER_TURN))
+  await view.breathe()
+ for row in rows:
+  build(row)
+  await view.breathe()
 
 func form(key:String)->Mesh:
  if not shapes.has(key):shapes[key]=view.mesh_for(key)
