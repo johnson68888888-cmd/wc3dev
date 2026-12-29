@@ -64,7 +64,34 @@ async function source(raw) {
 /** Where the bone ends at his shoulder, and which way the wing grows from there. */
 const STUMP = [0.07, 0.25, 0.26];
 const OUT = [-0.43, 0, -0.9];
-/** One metre from tip to wrist, the stump at the origin, outwards along +X, its face towards +Z like the hero's. */
+/** Where the bare bone leaves his back, in the wing's own axes. */
+const ROOT = [0.1, -0.1, -0.04];
+/**
+ * The sculpture has a tuft round the stump that would hang before his chest. It is cut off along a slanted, frayed
+ * line, down to the bone, and what bulges forwards is pressed flat, so that all of it stays behind him.
+ */
+function trim(geo) {
+  const { position: at, normal } = geo.attributes;
+  const own = (i) => ROOT.map((v, k) => at.getComponent(i, k) - v);
+  const fray = (x, y) => 0.02 * Math.sin(y * 61 + x * 37) + 0.012 * Math.sin(y * 143);
+  const kept = [];
+  const ix = geo.index.array;
+  for (let i = 0; i < ix.length; i += 3) {
+    const [x, y, z] = [0, 1, 2].map((k) => (own(ix[i])[k] + own(ix[i + 1])[k] + own(ix[i + 2])[k]) / 3);
+    const bone = x > 0 && y > -0.03 + 0.55 * x && z < 0.05;
+    if (bone || x > 0.2 + 0.12 * Math.max(0, -y - 0.05) + fray(x, y)) kept.push(ix[i], ix[i + 1], ix[i + 2]);
+  }
+  geo.setIndex(kept);
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = own(i);
+    at.setXYZ(i, x, y, z > 0 ? z * 0.6 : z);
+  }
+  normal.needsUpdate = true;
+}
+/**
+ * One metre from tip to wrist, the root of the bone at the origin, outwards along +X, its face towards +Z like the
+ * hero's.
+ */
 export async function wing() {
   const { parts } = await parse(read(`${HOME}source.glb`));
   const part = parts[0];
@@ -72,7 +99,9 @@ export async function wing() {
   const y = new T.Vector3(0, 1, 0);
   const turn = new T.Matrix4().makeBasis(x, y, x.clone().cross(y)).transpose();
   part.matrixWorld.premultiply(new T.Matrix4().makeTranslation(...STUMP.map((v) => -v))).premultiply(turn);
-  emit('ravenWing', part, null, 0);
+  const geo = part.geometry.clone().applyMatrix4(part.matrixWorld);
+  trim(geo);
+  emit('ravenWing', new T.Mesh(geo), null, 0);
   texture('hero/raven-wing/baseColor.png', 'ravenWing', 2048);
   texture('hero/raven-wing/normal.png', 'ravenWing-normal', 2048);
 }

@@ -33,6 +33,10 @@ var known:=-1
 var spin
 ## Where awakened watchers stand.
 static var ravens:=PackedVector2Array()
+## How far each watcher has laid his wings back, so that they glide from one stance to the next.
+var laid:=PackedFloat32Array()
+## Where the bone of a wing leaves the back: to the side, down from the chest, behind it.
+const HINGE=Vector3(.07,-.02,-.14)
 
 func prepare(host,fibre:Texture2D)->void:
  world=host
@@ -235,10 +239,13 @@ func watcher(b:Dictionary,now:float,k:float,cast:Vector2)->void:
  var pace:=clampf(Vector2(b.way.x,b.way.z).length()/(3.*b.size),0.,1.)
  var swept:=maxf(.75*pace,.3 if fight else 0.)
  var beat:=lerpf(sin(now*lerpf(1.7,5.,pace))*lerpf(.55,.8,pace),0.,cast.x)+cast.y
- swept=lerpf(swept,-1.,cast.x)
+ var own:=ravens.size()-1
+ while laid.size()<=own:laid.append(0.)
+ laid[own]=lerpf(laid[own],swept,1.-exp(-get_process_delta_time()*12.))
+ swept=lerpf(laid[own],-1.,cast.x)
  for side in [-1.,1.]:
   var hold:=turn*Basis.from_scale(Vector3(side,1.,1.)*b.size*SPAN)
-  put(WING,Transform3D(hold,b.chest.origin+turn*Vector3(side*.07,.1,-.13)*b.size),beat,1.-k,swept,side*.7)
+  put(WING,Transform3D(hold,b.chest.origin+turn*Vector3(side*HINGE.x,HINGE.y,HINGE.z)*b.size),beat,1.-k,swept,side*.7)
  put(PLUME,Transform3D(turn.scaled_local(Vector3.ONE*b.size),b.chest.origin),k,3.,0.,0.)
  for i in 2:
   var limb:Vector3=b.ends[i]-b.arm.origin

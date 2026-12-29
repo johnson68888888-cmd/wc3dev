@@ -23,11 +23,15 @@ void vertex(){
  float lift=mix(.07*far,.2+.12*far,wide)*fx.x;
  float low=smoothstep(.15,-.6,p.y);
  float flutter=low*(.018*sin(clock*3.1+p.x*9.+fx.w)+.03*back*sin(clock*11.+p.x*13.+p.y*5.));
- float yaw=.5+.62*back-.5*wide-open*(.4+far);
+ float yaw=.4+.15*back-.25*wide-open*(.4+far);
  // Flung open, the hanging feathers swing out and up like the fingers of a hand.
- p.xy=turned(p.xy,lift-.3*back*smoothstep(0.,.5,far)+wide*.62*smoothstep(0.,.6,far)*smoothstep(.0,.5,p.x));
+ p.xy=turned(p.xy,lift+.3*back*smoothstep(0.,.5,far)+wide*.62*smoothstep(0.,.6,far)*smoothstep(.0,.5,p.x));
  p.x*=1.+.22*wide;
- p.z-=flutter+.34*back*low;
+ // The feathers slide off his cape to the side instead of through it.
+ float hem=.1+.2*max(0.,-p.y),past=p.x-hem;
+ p.x=mix(p.x,hem+.5*(past+sqrt(past*past+.003)),smoothstep(0.,.15,-p.y));
+ // Only the bone goes through cape and hair to his back. It bends away at once and carries the feathers clear of both.
+ p.z-=flutter+.34*back*low+.22*smoothstep(0.,.2,spot.x);
  p.xz=turned(p.xz,-yaw);
  n.xz=turned(n.xz,-yaw);
  VERTEX=p;

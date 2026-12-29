@@ -6,6 +6,8 @@ const Form=preload("res://hero/form/form.gd")
 const UP=Vector3.UP
 ## The rule strikes the whole circle at the release, so the wind sets out before it and is at the rim right after.
 const SET_OUT=.12
+## The height of his chest.
+const BACK=1.22
 const RIM=.24
 const LIT=Color("#ffdf9e")
 const DUST=Color(.2,.165,.125,.2)
@@ -16,8 +18,9 @@ static func wings(b,p:Vector3,t:float)->void:
  if cast.x<.01 or Form.winged(p):return
  var row:=Form.row_at(b.world,b.world.Ids.heroes[0],Vector2(p.x,p.z))
  var turn:=Basis(UP,atan2(row[2],row[0]) if row.size() else b.world.bearing)
+ var size:float=row[5] if row.size() else 1.
  for side in [-1.,1.]:
-  Kit.put(b,"raven",p+turn*Vector3(side*.07,1.33,-.13),turn*Basis.from_scale(Vector3(side,1.,1.)*Form.SPAN),Color(cast.y,1.-cast.x,-cast.x,side*.7))
+  Kit.put(b,"raven",p+turn*Vector3(side*Form.HINGE.x,BACK+Form.HINGE.y,Form.HINGE.z)*size,turn*Basis.from_scale(Vector3(side,1.,1.)*Form.SPAN*size),Color(cast.y,1.-cast.x,-cast.x,side*.7))
 
 static func gather(b,p:Vector3,t:float,life:float)->void:
  var u:=clampf(t/life,0.,1.)
