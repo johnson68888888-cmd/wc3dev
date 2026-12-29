@@ -41,6 +41,7 @@ jobs:
             !/*/
             /native/
             /scripts/
+            /experiments/godot-siege/
       # these scripts import nothing but Node's own modules
       - run: node scripts/native/check.ts
         working-directory: .
