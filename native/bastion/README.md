@@ -143,14 +143,33 @@ building orders share the trade budget. Repair now buys only the missing health 
 including the cost of invested upgrades. Damage suffered after that order needs another payment.
 
 For independent games without rendering, build the league binary and stage the same data. The runner uses
-at most three processes. It records each setup, input tape, results and a trace every 20 game seconds.
+at most two processes. It records each setup, input tape, results and a trace every 20 game seconds.
 The first argument is the result directory. The rest are sample size, group list, map index and seed offset.
-The default groups also include a tower control with just economy, construction and the starting defenders.
-The `normal_defense_with_only_the_starting_guards_and_player_built_towers` test exercises the second control.
-It omits recruitment from the nine-wave defense tape and measures the same twelve seeds without a deputy.
+The tower control (`towers`) delegates economy and construction with the starting defenders.
+On Ring Fortress, `orders71` plays the defense script without the hero, as in the tower test. `orders72` includes
+the hero. Both use the normal director. `hard72`, `nightmare72` and `hell72` attempt those same orders
+on higher difficulties. `fixed72` uses the original fixed waves. The altar id follows the seed.
+Scripts try each order once at its recorded boundary. Check campaign.refused and events.txt for failures.
+The idle and scheduling checks do not apply to these scripts without a deputy.
 `mixed` adds a wave during a skirmish. `split` and `rivals` use two allied or mutually hostile directors.
 `coalition8` runs a full game with eight allied cities. It uses regular starting forces, separate from the stress drill.
-Solo wave difficulty is distinct from commander skill. The three solo groups hold commander skill at level 3.
+Solo groups normal, hard, nightmare and hell use a level-three AI city. Append 4 for a human seat with the
+balanced full deputy, or 3 for city development and the hero pilot. Grade three needs the player to build the
+altar and order the Watcher, so the runner pays for an opening altar and recruits as soon as eligible.
+Both use the standard preset. Hell has twelve waves even when the preset says nine.
+The binary accepts an optional final JSON file of [step, move order] pairs in chronological order after any
+script. An empty units list selects all living field troops except the hero. These extra player inputs are
+marked by campaign.manualMoves. Keep assisted results separate.
+
+In solo results, campaign.nights starts at preparation. count is the scheduled column, newFoes includes raids
+and summons. peak counts living bodies on the field including sleepers, activePeak counts awake uncamped
+director troops. losses gives the first casualty by gate, wall, keep, economy, gun and other, relative to home.
+repairSiteSteps sums active repair time over buildings. quietTurns counts consecutive decisions without an
+accepted order. Internal rejections are not logged. heroDamage and kills come from the settlement ledger.
+contact.damage estimates damage to enemy bodies by towers including artillery, troops, heroes and unknown.
+It uses the last credit on each target per tick. repeatDamage measures earlier wounds sharing that credit.
+likelyKillers matches acid, melee windups and burst traces. Unmatched fatal hits have no reliable attacker.
+
 Opposing cities have equal rules, including income and sight. Positions rotate with each seed. The limit is
 108,000 steps, or 90 game minutes. Each ai.csv keeps every step in nanoseconds and marks decision and building
 steps. Each trace also separates mortar and sniper launches at keeps, defenses, other buildings and troops.
@@ -161,6 +180,7 @@ sustained inactivity, stalled march or repeated rebuilding fails the batch. See 
 ```powershell
 cargo build --manifest-path native/bastion/Cargo.toml --release --locked --features league --bin bastion-league
 node native/bastion/tools/league.mjs shots/league 12
+node native/bastion/tools/league.mjs league-out/ring 4 'normal4,hard4,nightmare4,hell4' 0 0
 node native/bastion/tools/league.mjs shots/extra 12 'mixed,split' 0 12
 node native/bastion/tools/league.mjs shots/positions 72 brawl 0 12
 node native/bastion/tools/league.mjs shots/many 12 'rivals,coalition8' 0 12
