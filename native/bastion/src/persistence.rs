@@ -36,6 +36,16 @@ pub(crate) fn check_header(r: &Rules, data: &str) -> Result<(), &'static str> {
     }
     Ok(())
 }
+#[test]
+fn damaged_outcome_cannot_end_the_live_game() {
+    let (rules, mut game) = crate::tests::setup();
+    let original = game.save();
+    let mut bad: serde_json::Value = serde_json::from_str(&original).unwrap();
+    bad["state"]["end"] = 2.into();
+    assert!(!game.restore(&rules, &bad.to_string()));
+    assert_eq!(game.save(), original);
+}
+
 impl Sim {
     pub fn save(&self) -> String {
         self.keys.using(|| {
@@ -57,7 +67,12 @@ impl Sim {
         check_header(r, data)?;
         let BodyData { state, local, history } =
             r.keys.using(|| serde_json::from_str(data)).map_err(|_| "存档中有无效的类型或引用")?;
-        if !local.valid(&state) || !history.valid(&state) || !self.install_save(r, state) {
+        if !(-1..=1).contains(&state.end)
+            || state.step >= 100_000_000
+            || !local.valid(&state)
+            || !history.valid(&state)
+            || !self.install_save(r, state)
+        {
             return Err("存档规则状态无效");
         }
         self.ui = local.into();
@@ -169,7 +184,6 @@ impl Sim {
         let mut id = |i| i > 0 && i <= s.next_id && ids.insert(i);
         s.next_id < u32::MAX - 100000
             && (!s.matchup.active() || s.trial && s.seats[s.acting].hero.is_some())
-            && s.step < 100_000_000
             && s.streams.valid()
             && s.journey.valid(r)
             && s.tactics.valid(r, s)

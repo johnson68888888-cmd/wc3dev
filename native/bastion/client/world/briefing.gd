@@ -9,13 +9,13 @@ extends "res://world/chooser.gd"
  "five":[tr("五灾同击"),tr("五大灾厄同时发动大招")],
  "invasion":[tr("五灾实战"),tr("五大灾厄自主交战")]}
 var tip_index:=0
+var activity:=0.
 
 func wrapped(text:String,limit:float,n:int)->Array:
  return explain("",text,limit*13./n).slice(1)
 
 func loading_page()->void:
  seat(0,0)
- # The page has no clock of its own: a long silence means a new one opened.
  var now:=Time.get_ticks_msec()
  if opened_at==0:
   opened_at=now
@@ -56,22 +56,29 @@ func loading_page()->void:
    ex+=19.5
  draw_rect(Rect2(ex+4,y,53,1),Color(GOLD,.5))
  if campaign or loading_as=="load":brief(campaign)
- loading_progress()
+ loading_progress(now-opened_at)
 
-func loading_progress()->void:
- # Loading blocks the picture between its stages, so the bar names the stage that runs, never a guess.
- var part:=.12 if not game.world else .62 if game.threaded else .4
+func loading_progress(elapsed:int)->void:
+ # Keep the stage marker steady while the light travels over the unfinished part.
+ activity=.5-.5*cos(elapsed*TAU/2200.)
  var stage:=tr("载入战场资源…") if not game.world else tr("布置地图与守军…")
  tx(stage,90,tall-78,13,DIM)
+ var part:=.12 if not game.world else .62 if game.threaded else .4
  rtx("%d%%"%roundi(part*100),wide-80,tall-80,23,INK,numbers)
  var bar_box:=Rect2(90,tall-60,wide-170,13.3)
  draw_rect(bar_box,Color(.031,.027,.024,.9))
  rim(bar_box.grow(1.),Color.BLACK)
  rim(bar_box,Color(GOLD,.7))
  var fill:=bar_box.grow(-2.5)
- fill.size.x*=part
- across(Rect2(fill.position,Vector2(fill.size.x*.7,fill.size.y)),Color("#96180a"),WARM)
- across(Rect2(fill.position+Vector2(fill.size.x*.7,0),Vector2(fill.size.x*.3,fill.size.y)),WARM,LIGHT)
+ var done:=fill.size.x*part
+ across(Rect2(fill.position,Vector2(done,fill.size.y)),Color("#96180a"),WARM)
+ fill.position.x+=done
+ fill.size.x-=done
+ var span:=fill.size.x*.24
+ var mid:=fill.position+Vector2(span*.5+(fill.size.x-span)*activity,0.)
+ var half:=Vector2(span*.5,fill.size.y)
+ across(Rect2(mid-Vector2(half.x,0),half),Color(WARM,0.),LIGHT)
+ across(Rect2(mid,half),LIGHT,Color(WARM,0.))
 
 # Eyebrow, title and the line under it.
 func heading_words()->Array:

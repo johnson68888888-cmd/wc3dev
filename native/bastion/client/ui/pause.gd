@@ -5,11 +5,16 @@ extends "res://ui/settings.gd"
  "restart":[tr("重新开始？"),tr("当前未保存的进度将丢失"),tr("确认重开"),""],
  "quit":[tr("返回主菜单？"),tr("当前未保存的进度将丢失"),tr("确认返回"),tr("存入快速存档并返回")]}
 
+func finish_slide()->void:
+ if sliding=="":return
+ sliding=""
+ Prefs.store()
+
 func open_page(id:String)->void:
  sheet=id
  asking=""
  waiting=""
- sliding=""
+ finish_slide()
  key_note=""
 
 func overlay()->void:
@@ -78,6 +83,30 @@ func date_of(t:int)->String:
  var d:=Time.get_datetime_dict_from_unix_time(t+Time.get_time_zone_from_system().bias*60)
  return "%d/%d/%d %02d:%02d:%02d"%[d.year,d.month,d.day,d.hour,d.minute,d.second]
 
+func readable(head:Dictionary)->bool:
+ var m=head.get("meta")
+ if not m is Dictionary or not m.get("map") is String or not m.get("grade") is String:return false
+ for k in ["wave","hero","time"]:
+  if not Prefs.number(m.get(k)) or m[k]<0 or m[k]>9999999999:return false
+ for k in ["camera","orbit"]:
+  if not head.get(k) is Array or head[k].size()!=(3 if k=="camera" else 2):return false
+  for v in head[k]:
+   if not Prefs.number(v):return false
+ var rules=head.get("rules")
+ if not rules is Dictionary or not rules.get("preset") is String or not rules.get("options") is Dictionary:return false
+ var opening=head.get("opening")
+ return opening is Dictionary and (opening.is_empty() or
+  (opening.get("id") is String and opening.get("start") is Dictionary))
+
+# Keep damaged files visible for deletion but away from Continue and quick load.
+func check_slots()->void:
+ game.saved=false
+ for i in game.slots.size():
+  var head=game.slots[i]
+  if head==null:continue
+  if readable(head):game.saved=true
+  elif not head.is_empty():game.slots[i]={}
+
 func saves_sheet()->void:
  var inside:bool=game.mode=="battle"
  wide_sheet(tr("存档 / 读档") if inside else tr("存档管理"),tr("战役 · 快速存档与 6 个手动存档位"),tr("返回菜单") if inside else tr("返回主菜单"))
@@ -91,11 +120,12 @@ func saves_row(n:int,y:float,latest:bool,inside:bool)->void:
  if box.has_point(pointer):draw_rect(box,HOVER)
  draw_rect(Rect2(26.7,box.end.y-1,929.6,1),ROW_LINE)
  tx(slot_name(n),35,mid,14,INK if head!=null else DIM,title)
- if latest:
+ if latest and not head.is_empty():
   var x:=35.+width_of(slot_name(n),14,title)+9
   rim(Rect2(x,mid-8.5,33,17),Color(GOLD,.5))
   tx(tr("最新"),x+16.5,mid,10,LIGHT,body,true)
  if head==null:tx(tr("空"),184,mid,12,FAINT)
+ elif head.is_empty():tx(tr("存档无法读取"),184,mid,13,EMBER)
  else:
   var m:Dictionary=head.get("meta",{})
   var w:=int(m.get("wave",0))
@@ -112,30 +142,41 @@ func saves_row(n:int,y:float,latest:bool,inside:bool)->void:
   plain_button("dismiss_ask",tr("取消"),Rect2(Vector2(882,mid-15.5),side))
   return
  var none:=[tr("该存档位为空")]
+ var usable:bool=head!=null and not head.is_empty()
+ var load_hint:=tr("读取此存档并替换当前进度") if inside else tr("从此存档继续战役")
  if inside:plain_button("slot:save:%d"%n,tr("存档"),Rect2(Vector2(739,mid-15.5),side),
   [tr("存档"),tr("覆盖此槽位，会先确认") if head!=null else tr("把当前战局存入此槽位")],not game.writing)
- plain_button("slot:load:%d"%n,tr("读档"),Rect2(Vector2(811,mid-15.5),side),[tr("读档")]+(none if head==null \
-  else [tr("读取此存档并替换当前进度")
-  if inside else tr("从此存档继续战役")]),head!=null and not game.writing)
+ plain_button("slot:load:%d"%n,tr("读档"),Rect2(Vector2(811,mid-15.5),side),
+  [tr("读档"),none[0] if head==null else load_hint if usable else tr("存档无法读取")],usable and not game.writing)
  plain_button("slot:drop:%d"%n,tr("删除"),Rect2(Vector2(882,mid-15.5),side),
   [tr("删除存档")]+(none if head==null else [tr("删除此槽位中的存档")]),head!=null and not game.writing)
+
+func can_load(n:int)->bool:
+ if n<0 or game.slots[n]==null or not readable(game.slots[n]):
+  say(tr("存档无法读取"),"warn")
+  return false
+ game.hud.loading_as="load"
+ game.hud.opened_at=0
+ return true
 
 func slot_act(act:String,n:int,sure:bool)->void:
  if game.writing:return
  match act:
   "load":
+   if not can_load(n):return
    game.reading=n
    game.open_game("load")
   "save":
    if game.slots[n]!=null and not sure:asking="save:%d"%n
    else:
     asking=""
-    game.save_game(n)
+    game.save_game(n,check_slots)
   "drop":
    if not sure:asking="drop:%d"%n
    else:
     asking=""
     game.drop_slot(n)
+    check_slots()
 
 # ---- Files the player keeps.
 func keep_path(place:OS.SystemDir,extension:String)->String:
@@ -165,15 +206,21 @@ func leave(id:String)->void:
   "quit":game.menu()
   "exit":game.shutdown(0)
 
+func open_dialog(id:String)->void:
+ if game.mode=="battle" and not game.dialog:
+  game.controls.cancel()
+  game.dialog=true
+ if id=="open_saves":
+  game.scan_slots()
+  check_slots()
+ open_page(id.trim_prefix("open_"))
+
 # ---- Presses, keys and the mouse. Each answers whether it was meant for a sheet.
 func menu_act(id:String)->bool:
  match id:
+  "load":return not can_load(game.newest() if game.mode=="menu" and game.saved else 0)
   "open_settings","open_saves":
-   if game.mode=="battle" and not game.dialog:
-    game.controls.cancel()
-    game.dialog=true
-   if id=="open_saves":game.scan_slots()
-   open_page(id.trim_prefix("open_"))
+   open_dialog(id)
    return true
   "page_rules","page_legacy","page_archive","page_guide","page_reels":
    if game.mode!="menu":return false
@@ -210,9 +257,9 @@ func menu_act(id:String)->bool:
   if not game.save_game(0,func():leave(after)):say(tr("现在无法存档"))
   return true
  if id in ["new","siege","choose","back"]:
-  var was:String=game.hud.page_open
   game.hud.page_open=""
-  return id=="back" and was!=""
+  if game.saved:check_slots()
+  return false
  return settings_act(id)
 
 func menu_key(e:InputEventKey)->bool:
@@ -223,8 +270,12 @@ func menu_key(e:InputEventKey)->bool:
  var battle:bool=game.mode=="battle"
  if e.keycode==KEY_F11 or (sheet=="" and (not battle or not game.dialog)):return false
  if e.keycode==KEY_ESCAPE:
-  if sheet!="":open_page("")
+  if asking!="":asking=""
+  elif sheet!="":open_page("")
   elif game.s.status==0:game.controls.action("resume")
+  elif game.hud.replacing>=0:game.hud.replacing=-1
+  elif game.hud.deposit>=0:game.hud.deposit=-1
+  elif not game.hud.ledger_failure:game.controls.action("exit")
   queue_redraw()
  return true
 
@@ -232,7 +283,7 @@ func menu_mouse(e:InputEventMouse)->bool:
  if sliding!="":
   if e is InputEventMouseMotion:slide(e.position)
   elif e is InputEventMouseButton and not e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-   sliding=""
+   finish_slide()
    queue_redraw()
   return true
  if asking=="reset" and e is InputEventMouseMotion and hit(e.position)!="page_reset":

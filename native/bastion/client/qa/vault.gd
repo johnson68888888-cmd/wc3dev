@@ -113,12 +113,18 @@ func replacement(ui,saved:Dictionary,index:int)->void:
  await button("vault:gear:%d"%index)
  check(ui.account.result.eligible.size()==12,"two full rows")
  await button("vault:old:1")
+ hotkey(KEY_ESCAPE)
+ check(ui.deposit==index and ui.replacing==-1,"escape keeps the heir and cancels replacement")
+ await button("vault:old:1")
  await picture("replace")
  await button("vault:store")
  check(ui.account.result.stored==1 and ui.account.choice.carry==null and ui.records.vault.size()==3,
   "replace chosen heir")
  check(book.vault[1].base!=ui.records.vault[1].base,"different item")
  await at_home()
+ await button("vault:ask:2")
+ hotkey(KEY_ESCAPE)
+ check(ui.vault_drop==-1 and ui.page_open=="legacy","escape cancels discard before leaving")
  await button("vault:ask:2")
  await button("vault:drop:2")
  check(ui.records.vault.size()==2,"discard")
@@ -168,6 +174,10 @@ func worker_start()->void:
  check(game.s.step==clock and game.s.gold==gold and game.s.items.slots[0].heir==10,"loaded once without another award")
  game.menu()
  await frames(4)
+ await seek_recording(movie,clock,gold)
+
+func seek_recording(movie:String,clock:int,gold:int)->void:
+ var ui=game.hud
  ui.open_reel(movie)
  if not await wait_for(func():return game.viewing(),"launch private replay"):return
  hotkey(KEY_5)
@@ -178,10 +188,74 @@ func worker_start()->void:
   "profile-independent playback")
  check(ui.records.vault.is_empty() and ui.records.shards==0,"replay leaves archive alone")
  await picture("replayed")
+ hotkey(KEY_LEFT)
+ if not await wait_for(func():return settled() and game.s.step==0,"rewind to first boundary"):return
+ check(game.paused,"rewind from the end stays paused")
+ hotkey(KEY_RIGHT)
+ if not await wait_for(func():return settled() and game.s.replay.end,"seek to last boundary"):return
+ check(game.s.step==clock and game.s.replay.error==null,"clean tape end after seeking")
+ hotkey(KEY_ESCAPE)
+ check(ui.page_open=="reels" and not game.viewing(),"Esc from playback to library")
+
+func frames(n:=3)->void:await preload("res://qa/campaign.gd").wait_frames(self,n)
+
+func settings_files()->void:
+ var p=game.Prefs
+ var ui=game.hud
+ var path:String=p.file
+ check(p.now==p.DEFAULTS and p.keys.is_empty(),"no settings file")
+ for id in p.DEFAULTS:
+  if id=="lang":continue
+  if p.CHOICES.has(id):p.now[id]=p.CHOICES[id].back() if p.now[id]==p.CHOICES[id][0] else p.CHOICES[id][0]
+  elif p.RANGES.has(id):p.now[id]=p.RANGES[id][0]
+  else:p.now[id]=not p.now[id]
+ p.bind("move",KEY_A)
+ var expected:Dictionary=p.pack().duplicate(true)
+ p.open(game,path)
+ check(p.pack()==expected,"settings and swapped keys survive restart")
+ var original:=FileAccess.get_file_as_bytes(path)
+ var temp:=path+".tmp"
+ check(DirAccess.make_dir_absolute(temp)==OK,"block temporary file")
+ p.put("sound",true)
+ check(FileAccess.get_file_as_bytes(path)==original and ui.toast!="","write failure keeps settings and warns")
+ DirAccess.remove_absolute(temp)
+ ui.news.clear()
+ var file:=FileAccess.open(path,FileAccess.WRITE)
+ file.store_string('{"prefs":{"shake":false,"gone":1,"gfx":"huge"},"keys":{}}')
+ file.close()
+ p.open(game,path)
+ check(not p.now.shake and p.now.gfx=="ultra","one stale value leaves the rest of the settings alone")
+ file=FileAccess.open(path,FileAccess.WRITE)
+ file.store_string("{")
+ file.close()
+ p.open(game,path)
+ await frames(2)
+ check(p.now==p.DEFAULTS and ui.toast!="","broken settings warn and use defaults")
+ p.put("shake",false)
+ var previous:=FileAccess.get_file_as_bytes(path)
+ ui.sliding="volFx"
+ p.put("volFx",.5)
+ check(FileAccess.get_file_as_bytes(path)==previous,"drag previews without writing on every motion")
+ var up:=InputEventMouseButton.new()
+ up.button_index=MOUSE_BUTTON_LEFT
+ ui.menu_mouse(up)
+ check(FileAccess.get_file_as_bytes(path)!=previous,"slider saves on release")
+ var before:Dictionary=p.pack().duplicate(true)
+ var backup:=out+"bad.json"
+ file=FileAccess.open(backup,FileAccess.WRITE)
+ file.store_string('{"prefs":{"shake":true},"rules":{"preset":"bad","options":{"waves":[]}}}')
+ file.close()
+ ui.read_backup(backup)
+ check(before==p.pack(),"bad import changes nothing")
 
 func run(host,path:String)->void:
  game=host
  out=path+"/"
+ if OS.get_cmdline_user_args().has("files"):
+  await settings_files()
+  print("RETURN failures=",failed)
+  game.shutdown(int(failed>0))
+  return
  game.Prefs.put("gfx","ultra")
  game.level=1
  await frames()
