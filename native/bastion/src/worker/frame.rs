@@ -125,6 +125,9 @@ impl Frame {
     pub fn batch(&self, index: i32) -> &[f32] {
         self.view.batch(index)
     }
+    pub fn detail_slots(&self, kind: usize) -> &[u32] {
+        &self.view.slots[kind]
+    }
     pub fn active_batches(&self) -> impl Iterator<Item = i32> + '_ {
         self.view.active_batches()
     }

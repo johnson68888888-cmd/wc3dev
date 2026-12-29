@@ -52,9 +52,13 @@ func prepare_army(host)->void:
    var parts:Array=[name_key]+u.gear
    if u.role=="hammer-guard":parts=[name_key,"hammer"+suffix]
    var batch_ids:Array=parts.map(func(part):return u.uid+"|"+part)
+   if suffix!="" and name_key!=variants[0][0].get_slice("|",1):
+    for i in range(1,batch_ids.size()):
+     if batch_ids[i]==variants[0][i]:batch_ids[i]+="|"+suffix
    variants.append(batch_ids)
    if u.warm:
     for part in batch_ids:ensure_part(host,k,part)
+  if variants[0]!=variants[1]:variants.append(variants[1].map(func(id):return id+"|shade"))
   roster.append(variants)
   await host.breathe()
 

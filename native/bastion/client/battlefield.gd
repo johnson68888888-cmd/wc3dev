@@ -94,13 +94,14 @@ func batch(geo:Mesh,mat:Material,shadow:bool)->MultiMeshInstance3D:
  add_child(node)
  return node
 
-func upload(node:MultiMeshInstance3D,buf:PackedFloat32Array)->void:
+func upload(node:MultiMeshInstance3D,buf:PackedFloat32Array,count:=-1)->void:
  var n:=buf.size()>>4
  node.visible=n>0
  if not n:return
  var m:=node.multimesh
  if m.instance_count!=n:m.instance_count=n
  m.buffer=buf
+ if count>=0 and m.visible_instance_count!=count:m.visible_instance_count=count
 
 func markers(hidden:bool)->void:
  hide_marks=hidden
@@ -115,58 +116,56 @@ func troops()->void:
  if curses:curses.last_tick=-1.
  watch.update(current)
  loot.update(current)
- var lod:=detail()
- previous_detail=lod
+ previous_detail=detail()
  gathered=Vector3(focus.x,focus.y,reach())
- for node in squads.values():node.visible=false
- for k in sim.active_batches():
-  var buf:PackedFloat32Array=sim.batch(k)
-  if buf.is_empty():continue
-  if rules.units[k].wild!="core:none":visual.actor_marks(k,buf)
-  if visual.brutes.knows(self,k):visual.brutes.note(self,k,buf)
-  if lod==0:
-   split(k)
-   continue
-  for part in roster[k][lod]:
-   if not squads.has(part):ensure_part(self,k,part)
-   upload(squads[part],buf)
+ project_army(true)
  markers(hide_marks)
  upload(fx[0],sim.batch(-1))
  if current.company.multiple:upload(banners,sim.batch(-5))
  else:banners.hide()
 
-# Each soldier gets the mesh its own distance calls for, so nothing changes shape across the whole screen at once.
-func split(k:int)->void:
- var eye:=cam.position
- var full:Array=roster[k][0]
- var crowd:Array=roster[k][1]
- var everyone:PackedFloat32Array
- var close:PackedFloat32Array
- var rest:PackedFloat32Array
- if full!=crowd:
-  close=sim.nearby(k,focus,gathered.z,eye,Vector2(0.,FINE))
-  rest=sim.nearby(k,focus,gathered.z,eye,Vector2(FINE,1e5))
- for i in full.size():
-  if full[i]==crowd[i]:
-   if everyone.is_empty():everyone=sim.nearby(k,focus,gathered.z,eye,Vector2(0.,1e5))
-   present_part(k,full[i],everyone)
-  else:
-   present_part(k,full[i],close)
-   # A close body throws the shadow of its crowd mesh: nobody can tell, and a full one is
-   # drawn once instead of five times.
-   var shade:String=crowd[i]+"|shade"
-   present_part(k,shade,close)
-   if not close.is_empty():
-    squads[full[i]].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    squads[shade].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-   present_part(k,crowd[i],rest)
+const PAN_PAD:=.5
+var last_eye:=Transform3D.IDENTITY
+var last_size:=Vector2i.ZERO
+var last_scale:=0.
+var last_sun:=Vector3.ZERO
+func project_army(marks:=false)->void:
+ last_eye=cam.transform
+ last_sun=field.sun.global_basis.z
+ last_size=get_window().size
+ last_scale=get_viewport().scaling_3d_scale
+ var p:=cam.get_camera_projection()
+ var lens:=Vector3(1./p.x.x,1./p.y.y,p.y.y*last_size.y*last_scale*.5)
+ # Keep a metre for camera shake as well as the motion between packets.
+ var shake:=1. if Prefs.of("shake") and not calm else 0.
+ var limits:=Vector4(cam.near,cam.far,FINE+PAN_PAD,PAN_PAD+shake)
+ sim.crowd_view(last_eye,lens,last_sun,limits,not current.risen.is_empty())
+ for id in squads:squads[id].visible=false
+ for k in sim.active_batches():
+  if marks:
+   if rules.units[k].wild!="core:none":visual.actor_marks(k,sim.batch(k))
+   if visual.brutes.knows(self,k):visual.brutes.note(self,k,sim.batch(k))
+  var forms:Array=roster[k]
+  var sizes:Vector4i=sim.split_crowd(k,rules.units[k].height,forms.size()==4)
+  for i in 4:
+   if not sizes[i]:continue
+   var buf:PackedFloat32Array=sim.crowd_rows(i)
+   for part in forms[i]:present_part(k,part,buf,sizes[i])
 
-func present_part(k:int,part:String,buf:PackedFloat32Array)->void:
+func present_part(k:int,part:String,buf:PackedFloat32Array,count:=-1)->void:
  if buf.is_empty():return
  if not squads.has(part):ensure_part(self,k,part)
- upload(squads[part],buf)
+ var node:MultiMeshInstance3D=squads[part]
+ if node.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON and roster[k].size()==4:
+  if part.ends_with("|shade"):node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+  elif part in roster[k][0]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ upload(node,buf,count if count>=0 else buf.size()>>4)
 
 func animate(back:float)->void:
+ watch.shine(back)
+ if not cam.basis.is_equal_approx(last_eye.basis) or last_sun.dot(field.sun.global_basis.z)<.99999 or \
+  cam.position.distance_squared_to(last_eye.origin)>PAN_PAD*PAN_PAD or \
+  get_window().size!=last_size or get_viewport().scaling_3d_scale!=last_scale:project_army()
  rewind=back
  signs.animate(back,get_process_delta_time())
  if quake>0. or cam.h_offset!=0.:sway()
@@ -184,11 +183,11 @@ func animate(back:float)->void:
  forge.present(back,get_process_delta_time())
  horde.present(back,get_process_delta_time())
  if banners.visible:banners.material_override.set_shader_parameter("rewind",Vector2(back,(current.step-back)*.05))
- for node in squads.values():
+ for id in squads:
+  var node:MultiMeshInstance3D=squads[id]
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
  for node in fx:node.material_override.set_shader_parameter("backtime",back)
  fx[0].material_override.set_shader_parameter("sun",field.sun.global_basis.z)
- watch.shine(back)
 
 func load_land(meta)->void:
  works.clear()
@@ -207,6 +206,7 @@ func load_land(meta)->void:
  span=192 if meta==null else int(meta.n)
  height_side=320 if meta==null else span
  world_h=sim.heights()
+ sim.crowd_terrain(world_h)
  water.land()
  forge.land()
  horde.land()

@@ -140,6 +140,7 @@ impl View {
         let tick = g.s.step;
         let pos = u.pos;
         let row = &mut self.batches[u.k.index()];
+        self.slots[u.k.index()].push(self.blend.slot());
         let rise = if u.rise > tick { (u.rise - tick) as f32 * DT * 1.85 } else { 0. };
         let (lift, before) = g.s.raid_lift(r, u).or_else(|| g.s.servant_lift(r, u)).unwrap_or_default();
         // It sinks into the ground once it lies there.
@@ -189,7 +190,8 @@ impl View {
             let b = &mut self.scene.court.stances[i];
             b.row = plain;
             if b.apart() {
-                row.truncate(row.len() - 16)
+                row.truncate(row.len() - 16);
+                self.slots[u.k.index()].pop();
             }
         }
         if r.legion.kin(u.k).is_some()

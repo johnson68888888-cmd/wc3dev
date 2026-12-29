@@ -2,6 +2,7 @@
 mod actor;
 mod blend;
 mod console;
+pub mod crowd;
 mod flags;
 pub(crate) mod release;
 mod summary;
@@ -28,6 +29,7 @@ const ASH: u8 = 7;
 pub struct View {
     pub style: Style,
     pub batches: Vec<Vec<f32>>,
+    pub slots: Vec<Vec<u32>>,
     pub tracers: Vec<f32>,
     pub flags: Vec<f32>,
     pub dots: Vec<f32>,
@@ -52,8 +54,10 @@ impl View {
     }
     pub fn pack(&mut self, g: &Sim, r: &Rules) {
         self.batches.resize_with(r.units.len(), Vec::new);
-        for row in &mut self.batches {
-            row.clear()
+        self.slots.resize_with(r.units.len(), Vec::new);
+        for (rows, slots) in self.batches.iter_mut().zip(&mut self.slots) {
+            rows.clear();
+            slots.clear()
         }
         self.floor.prepare(&g.s, r);
         self.blend.begin(g.s.units.len(), g.s.step);
