@@ -114,12 +114,16 @@ func pull(from:Vector2,to:Vector2,shot:="")->void:
  mouse(to,MOUSE_BUTTON_LEFT,false)
  await frames(5)
 
-func mouse(p:Vector2,button:int,down:bool)->void:
+static func press_at(p:Vector2,button:int,down:bool,shift:=false)->InputEventMouseButton:
  var e:=InputEventMouseButton.new()
  e.position=p
  e.button_index=button
  e.pressed=down
- game.controls.process(e)
+ e.shift_pressed=shift
+ return e
+
+func mouse(p:Vector2,button:int,down:bool)->void:
+ game.controls.process(press_at(p,button,down))
 
 func slide(p:Vector2)->void:
  var e:=InputEventMouseMotion.new()
@@ -133,12 +137,7 @@ func motion(p:Vector2)->void:
  game._input(e)
 
 func button_at(p:Vector2,down:bool,shift:=false)->void:
- var e:=InputEventMouseButton.new()
- e.position=p
- e.button_index=MOUSE_BUTTON_LEFT
- e.pressed=down
- e.shift_pressed=shift
- game._input(e)
+ game._input(press_at(p,MOUSE_BUTTON_LEFT,down,shift))
 
 func body(k:String,i:=0)->Vector2:
  var rows:PackedFloat32Array=game.sim.batch(Ids.unit(k))

@@ -5,6 +5,34 @@ extends "res://tactics/keys.gd"
 func over_map(p:Vector2)->Vector2:
  return (p-ui.MAP.get_center())/ui.MAP.size*game.world.span
 
+func release_left()->void:
+ mini_drag=false
+ ui.drag=false
+ ui.scrubbing=false
+ ui.sliding=""
+ if ui.grab>=0:let_go()
+ if ui.laying:
+  ui.laying=false
+  if ui.placing>=0:aim()
+ ui.queue_redraw()
+
+# A lost release must never commit the next click as a selection, placement or item transfer.
+func interrupt()->void:
+ pan=false
+ orbiting=false
+ release_left()
+ clicked_at=Vector2.INF
+ tap.id=""
+ looked=Vector2.INF
+ if game.world:game.world.halt()
+
+func recover_buttons()->void:
+ if pan and not Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
+  pan=false
+  orbiting=false
+ if mini_drag or ui.drag or ui.laying or ui.grab>=0 or ui.scrubbing:
+  if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):release_left()
+
 # The release puts it down: one building, or a row from the press to here.
 func build(p:Vector2,keep:bool)->void:
  aim()
@@ -46,16 +74,15 @@ func moved(e:InputEventMouseMotion,id:String,battle:bool)->void:
  if pan:
   w.turn(-e.relative.x*.0072*ui.Prefs.of("mouseSens"))
   if orbiting:w.tilt=clampf(w.tilt+e.relative.y*.004*ui.Prefs.of("mouseSens"),-.29,.32)
-  if game.qa:w.glide(9.)
- if mini_drag:
-  ui.follow=-1
-  ui.trailing=false
-  w.focus=over_map(p)
- if ui.placing>=0 or ui.casting>=0 or pan or mini_drag:aim()
+ if mini_drag:w.radar_to(over_map(p))
+ if ui.placing>=0 or ui.casting>=0 or pan:aim()
 
 func released(e:InputEventMouseButton,battle:bool)->void:
- if e.button_index==MOUSE_BUTTON_MIDDLE:pan=false
+ if e.button_index==MOUSE_BUTTON_MIDDLE:
+  pan=false
+  orbiting=false
  if e.button_index!=MOUSE_BUTTON_LEFT:return
+ if mini_drag and battle:game.world.radar_to(over_map(e.position))
  mini_drag=false
  if not battle:return
  if ui.laying and ui.placing>=0:build(e.position,e.shift_pressed)
@@ -72,24 +99,40 @@ func on_minimap(e:InputEventMouseButton)->void:
    go_to(mark,e.shift_pressed,ui.intent)
    if not e.shift_pressed:ui.intent=""
   else:
-   ui.follow=-1
-   ui.trailing=false
+   end_follow()
    mini_drag=true
-   game.world.focus=mark
-   aim()
+   game.world.radar_to(mark)
  elif e.button_index==MOUSE_BUTTON_RIGHT and not game.s.company.watch:
   if not ui.intent.is_empty() or ui.placing>=0 or ui.casting>=0:cancel()
   else:go_to(mark,e.shift_pressed)
 
 func cast(q:Vector2)->void:
- if game.order({"op":"cast","slot":ui.casting,"p":[q.x,q.y]}):cancel()
- resume()
+ if game.order({"op":"cast","slot":ui.casting,"p":[q.x,q.y]},after_order()):cancel()
+
+func ability(slot:int)->void:
+ if ui.casting==slot:
+  cancel()
+  return
+ var h=game.s.leader
+ if game.paused and h!=null and h.id!=0 and h.learned[slot]>0:
+  var spell=game.world.rules.champion.spells[Ids.hero_index(h.k)*5+slot]
+  if not spell.point:
+   cancel()
+   game.order({"op":"cast","slot":slot},after_order())
+   return
+ super.ability(slot)
 
 func process(e:InputEvent)->void:
  if e is InputEventKey:
+  if not e.echo:looked=Vector2.INF
   key(e)
   return
  if not e is InputEventMouse:return
+ if e is InputEventMouseButton:
+  looked=Vector2.INF
+  if e.canceled:
+   interrupt()
+   return
  var p:Vector2=e.position
  ui.pointer=p
  if ui.menu_mouse(e):return
@@ -137,9 +180,6 @@ func mouse_press(e:InputEventMouseButton,p:Vector2,id:String,battle:bool,w)->voi
  match e.button_index:
   MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
    w.wheel(p,pow(1.12,ui.Prefs.of("camSpeed")*(-1. if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.)))
-   if game.qa:
-    w.glide(9.)
-    aim()
   MOUSE_BUTTON_MIDDLE:
    pan=true
    orbiting=e.ctrl_pressed

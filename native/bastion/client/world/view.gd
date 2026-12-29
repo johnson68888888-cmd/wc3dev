@@ -47,9 +47,12 @@ var last_sound:={}
 var muted:=false
 var cut:=PackedInt32Array()
 
-func camera_update()->void:
+func on_map(p:Vector2)->Vector2:
  var edge:=Vector2.ONE*(span*.5-4.)
- focus=focus.clamp(-edge,edge)
+ return p.clamp(-edge,edge)
+
+func camera_update()->void:
+ focus=on_map(focus)
  pitch=clampf(lerpf(.72,1.08,smoothstep(14.,115.,zoom))+tilt,.45,1.4)
  var centre:=Vector3(focus.x,elevation(focus)+.5,focus.y)
  cam.position=centre+Vector3(sin(bearing)*cos(pitch),sin(pitch),cos(bearing)*cos(pitch))*zoom
@@ -112,14 +115,71 @@ func stale()->bool:
 
 var hide_marks:=false
 # Where the wheel wants the camera, and the spot under the pointer that stays put. Below zero: at rest.
-var reach_for:=-1.
-var pinned:=Vector2.ZERO
+var reach_for:=-1.:
+ set(value):
+  reach_for=value
+  # Settings zoom around the current center. Only the wheel supplies a pointer anchor.
+  pinned=Vector2.INF
+var pinned:=Vector2.INF
 var pointer:=Vector2.ZERO
 # Where the camera turns to, eased like the zoom.
 var turn_for:=0.
 var turning:=false
 
+# A short velocity ramp keeps a tap direct. Integrate it exactly even on a slow frame.
+const VIEW_EASE=10.
+const PAN_TIME=.022
+const RADAR_RATE=58.
+var pan_speed:=Vector2.ZERO
+var radar_speed:=Vector2.ZERO
+var radar_goal:=Vector2.INF
+
+func halt()->void:
+ pan_speed=Vector2.ZERO
+ radar_speed=Vector2.ZERO
+ radar_goal=Vector2.INF
+ reach_for=-1.
+ turning=false
+
+func radar_to(p:Vector2)->void:
+ pan_speed=Vector2.ZERO
+ reach_for=-1.
+ radar_goal=on_map(p)
+
+# A critically damped spring lets a drag change destination without restarting the glide.
+func approach(dt:float)->void:
+ var gap:=focus-radar_goal
+ var slope:=radar_speed+gap*RADAR_RATE
+ var decay:=exp(-RADAR_RATE*dt)
+ radar_speed=(radar_speed-slope*(RADAR_RATE*dt))*decay
+ focus=radar_goal+(gap+slope*dt)*decay
+ if focus.distance_squared_to(radar_goal)<.0001 and radar_speed.length_squared()<.25:
+  focus=radar_goal
+  radar_goal=Vector2.INF
+  radar_speed=Vector2.ZERO
+
+func slide_view(by:Vector2,dt:float)->bool:
+ if by==Vector2.ZERO:
+  if radar_goal.is_finite():
+   approach(dt)
+   return true
+  if pan_speed==Vector2.ZERO:return false
+ else:
+  radar_goal=Vector2.INF
+  radar_speed=Vector2.ZERO
+ var target:=by.limit_length().rotated(-bearing)*zoom*1.1*float(Prefs.of("camSpeed"))
+ var next:=target+(pan_speed-target)*exp(-dt/PAN_TIME)
+ if next.distance_squared_to(target)<.0001:next=target
+ var shift:=target*dt+(pan_speed-next)*PAN_TIME
+ pan_speed=next
+ var to:=on_map(focus+shift)
+ if pinned.is_finite():pinned+=to-focus
+ focus=to
+ return true
+
 func wheel(p:Vector2,factor:float)->void:
+ radar_goal=Vector2.INF
+ radar_speed=Vector2.ZERO
  reach_for=clampf((zoom if reach_for<0. else reach_for)*factor,Prefs.CAM_LOW,maxf(zoom,Prefs.of("camMax")))
  pointer=p
  pinned=ground(p)
@@ -129,19 +189,27 @@ func turn(by:float)->void:
  turning=true
  turn_for+=by
 
-func glide(dt:float)->bool:
- if turning:
-  bearing=lerpf(bearing,turn_for,1.-exp(-dt*10.))
+func glide(dt:float,spin:=0.)->bool:
+ if not turning and spin==0. and reach_for<0.:return false
+ var blend:=1.-exp(-dt*VIEW_EASE)
+ if turning or spin!=0.:
+  if not turning:turn_for=bearing
+  # Unlike a mouse delta, a held key advances its target throughout the frame.
+  bearing=lerpf(bearing,turn_for,blend)+spin*(dt-blend/VIEW_EASE)
+  turn_for+=spin*dt
+  turning=true
   if absf(bearing-turn_for)<.0005:
    bearing=wrapf(turn_for,-PI,PI)
    turning=false
- if reach_for<0.:return turning
- zoom=lerpf(zoom,reach_for,1.-exp(-dt*10.))
+ if reach_for<0.:return true
+ var anchor:=pinned
+ zoom=lerpf(zoom,reach_for,blend)
  if absf(zoom-reach_for)<zoom*.002:
   zoom=reach_for
   reach_for=-1.
- camera_update()
- focus+=pinned-ground(pointer)
+ if anchor.is_finite():
+  camera_update()
+  focus+=anchor-ground(pointer)
  return true
 
 # A jump to a stored place. Nothing keeps easing afterwards.
@@ -150,8 +218,8 @@ func stand(p:Vector2,far:float,turned:float,leaned:=0.)->void:
  zoom=clampf(far,Prefs.CAM_LOW,Prefs.CAM_HIGH)
  bearing=wrapf(turned,-PI,PI)
  tilt=clampf(leaned,-.29,.32)
- reach_for=-1.
- turning=false
+ halt()
+
 # Heavy blows and falling buildings move the camera a little, less the farther away they are.
 # Steps between the newest state and the moment shown.
 var rewind:=0.
