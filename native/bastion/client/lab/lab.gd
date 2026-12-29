@@ -261,6 +261,9 @@ func handle(e:InputEvent)->void:
 
 func keyboard(key:Key,casting:bool)->void:
  if casting:
+  if skills.flight.visible and key>=KEY_1 and key<=KEY_6:
+   act("chapter%d"%(key-KEY_1+1))
+   return
   if key>=KEY_1 and key<=KEY_9 and skills.key in skills.Book.AURAS:
    if key-KEY_1<skills.Book.AURAS.size():choose(leaf,shelf,key-KEY_1)
    return

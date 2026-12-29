@@ -1,14 +1,13 @@
 # Grains and shapes that take long to work out. Other threads begin on them as soon as a battle starts to load, and
 # later battles find them ready.
 extends RefCounted
-const Shapes=preload("res://deeds/father/shapes.gd")
 const Watcher=preload("res://hero/watcher/kit.gd")
 static var made:={}
 static var tasks:={}
 static var gate:=Mutex.new()
 
 static func recipes()->Dictionary:
- var out:={"eddies":eddies,"fibre":fibre,"bell":Shapes.bell,"briars":Watcher.briars}
+ var out:={"eddies":eddies,"fibre":fibre,"briars":Watcher.briars}
  for i in 4:out["boulder%d"%i]=Watcher.boulder.bind(i,3 if i<2 else 2)
  return out
 

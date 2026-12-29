@@ -35,6 +35,8 @@ var tree_lods:Array
 var pine:ShaderMaterial
 # The kinds of tree a grove may be: meshes from near to far and their paint.
 var woods:=[]
+var salvage:=preload("res://world/salvage.gd").new()
+
 var extras:=preload("res://world/understory.gd").new()
 var anchor:=Vector2(9999.,9999.)
 var prior:=-1.
@@ -55,6 +57,32 @@ const GLOW:=Vector2(.5,.62)
 const MIST:=[Color("#c5cbd0"),Color("#a3bfdf")]
 const RAIN:=[Color("#aeb9c4"),Color("#94afd1")]
 var moon_tone:=Vector3.ZERO
+
+func paint(program:Shader)->ShaderMaterial:
+ var m:=ShaderMaterial.new()
+ m.shader=program
+ m.set_shader_parameter("span",float(span))
+ if atlas==null:return m
+ m.set_shader_parameter("haze",HAZE[int(atlas.cold)])
+ m.set_shader_parameter("tundra",atlas.cold)
+ m.set_shader_parameter("vision",mask)
+ m.set_shader_parameter("tiles",cover)
+ m.set_shader_parameter("slopes",slopes)
+ m.set_shader_parameter("height_map",heightmap)
+ m.set_shader_parameter("rainy",atlas.sky==1)
+ return m
+
+func deciduous(actors,id:String)->ShaderMaterial:
+ var shader:Shader=preload("res://world/pine.gdshader")
+ var leaves:=paint(actors.variant(shader,"broadleaf",func(code):return "#define BROADLEAF\n"+code))
+ leaves.set_shader_parameter("pine",actors.picture(id))
+ return leaves
+
+func grove(cell:Vector2i)->Array:
+ if woods.size()==1:return woods[0]
+ var tag:=hash(cell)
+ if tag%3==0:return woods[1]
+ return woods[2] if tag%5==1 else woods[0]
 
 func daylight()->void:
  env.tonemap_exposure=1.157

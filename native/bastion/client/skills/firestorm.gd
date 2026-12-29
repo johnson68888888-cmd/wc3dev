@@ -9,7 +9,7 @@ static func setup(b)->void:
  b.layer("flame",b.bands(84,57,7),preload("res://skills/flame.gdshader"),24,2,b.bands(29,27,4))
  b.layer("cinders",b.parts(1037),preload("res://skills/cinders.gdshader"),30,3,b.parts(347))
  b.layer("blackened",b.sheet(29,77),preload("res://skills/blackened.gdshader"),24,-6,b.sheet(12,33))
- b.layer("torch",b.bands(28,21,7),preload("res://skills/torch.gdshader"),176,2,b.bands(11,13,3))
+ tongues(b)
 
 static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,tip:Vector3,_pts:PackedVector3Array)->void:
  var row:Dictionary=Book.ROWS.firestorm

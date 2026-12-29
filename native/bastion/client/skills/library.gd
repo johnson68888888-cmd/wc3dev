@@ -2,6 +2,7 @@
 extends "res://skills/pool.gd"
 const Source=preload("res://skills/auras/source.gd")
 const Aura=preload("res://skills/auras/field.gd")
+const Flight=preload("res://skills/flight/wings.gd")
 const Quake=preload("res://skills/quake.gd")
 const Gravity=preload("res://skills/gravity.gd")
 const Aegis=preload("res://skills/aegis.gd")
@@ -20,21 +21,47 @@ const ENSEMBLE={
  "seraph":preload("res://skills/seraph.gd"),
  "bloodmoon":preload("res://skills/bloodmoon.gd")
 }
+const ACTS={
+ "mirage":preload("res://skills/mirage.gd"),
+ "glaive":preload("res://skills/glaive.gd"),
+ "riposte":preload("res://skills/riposte.gd"),
+ "brand":preload("res://skills/brand.gd"),
+ "miasma":preload("res://skills/miasma.gd"),
+ "salvo":preload("res://skills/salvo.gd"),
+ "banner":preload("res://skills/banner.gd"),
+ "rewind":preload("res://skills/rewind.gd"),
+ "phoenix":preload("res://skills/phoenix.gd")
+}
+const Spectres=preload("res://skills/doubles.gd")
+var doubles:={}
+var image_set:=""
+var release_points:=PackedVector3Array()
 var equipped:={}
+
+# Register a skinned body and its separately bound equipment. The two ranges are inclusive VAT frame numbers.
+func bind_echo(tag:String,parts:Array,attack:Vector2,run:Vector2,turn:=.0,
+ edge:=Spectres.TIP,contact:=Spectres.STRIKE)->void:
+ if tag.is_empty():return
+ Spectres.bind_parts(self,tag,parts,attack,run,turn,edge,contact)
 
 func prepare(host)->void:
  await super.prepare(host)
  if sea:
   for key in FAMILIES:equip(key)
   for key in ENSEMBLE:equip(key)
+  for key in ACTS:equip(key)
 
 # The showcase loads the whole catalogue. Heroes can preload just their own selection at spawn.
 func equip(key:String)->void:
  if equipped.has(key):return
- if key in FAMILIES or key in ENSEMBLE:
+ if key in FAMILIES or key in ENSEMBLE or key in ACTS:
   if not lists.has("filament"):preload("res://skills/filament.gd").setup(self)
-  if key in ENSEMBLE:ENSEMBLE[key].setup(self)
+  if key in ACTS:
+   if not lists.has("arcstroke"):preload("res://skills/arts.gd").common(self)
+   ACTS[key].setup(self)
+  elif key in ENSEMBLE:ENSEMBLE[key].setup(self)
   else:FAMILIES[key].setup(self)
+ elif key in Flight.Score.rows:Flight.setup(self,key)
  elif key=="tide" and not sea:preload("res://skills/tide.gd").setup(self)
  elif key in Book.AURAS:Aura.setup(self,key)
  elif not Book.ROWS.has(key):return
@@ -57,8 +84,14 @@ func aura(owner:Source,position:Vector3,radius:float,seconds:float,color:=Color.
  tint=color
  Aura.draw(self,owner,p,radius,seconds,stop)
 
+# The socket is in world space, with +Z forward. Keep anchor fixed while a burst leaves marks on the terrain.
+func wing(key:String,back:Transform3D,seconds:float,span:=1.,mode:=0,id:=0,
+ anchor:=Transform3D(Basis.IDENTITY,Vector3.INF),color:=Color.WHITE)->void:
+ Flight.draw(self,key,back,seconds,span,mode,id,anchor,color)
+
 func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,event_id:int,
- color:=Color.WHITE,impact:=-1.,grip:=Vector3.INF,tip:=Vector3.INF,points:=PackedVector3Array())->void:
+ color:=Color.WHITE,impact:=-1.,grip:=Vector3.INF,tip:=Vector3.INF,points:=PackedVector3Array(),
+ echo:="",launches:=PackedVector3Array())->void:
  if seconds<0. or radius<=0. or not Book.ROWS.has(key):return
  var row:Dictionary=Book.ROWS[key]
  var age:=Book.age(row,seconds,impact)
@@ -70,6 +103,11 @@ func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,ev
  distant=world.cam.position.distance_to(q)>39.
  salt=posmod(event_id,65521)
  tint=color
+ image_set=echo if doubles.has(echo) else ""
+ if key in ACTS:
+  release_points=launches
+  ACTS[key].cast(self,p,q,radius,t,grip,tip,points)
+  return
  match key:
   "pillar":preload("res://skills/pillar.gd").cast(self,q,radius,t)
   "tide":preload("res://skills/tide.gd").cast(self,p,q,radius,t,grip)

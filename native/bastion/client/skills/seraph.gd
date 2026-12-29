@@ -6,7 +6,12 @@ const AMBER=Color(2.43,1.05,.27)
 static func setup(b)->void:
  vapour(b)
  b.layer("remiges",b.bands(334,24,7),preload("res://skills/remiges.gdshader"),24,0,b.bands(144,12,4))
- b.layer("moult",b.bands(107,13,4),preload("res://skills/moult.gdshader"),32,0,b.bands(43,7,3))
+ plumage(b,true)
+
+static func plumage(b,sun:bool)->void:
+ if not b.lists.has("moult"):
+  b.layer("moult",b.bands(107,13,4),preload("res://skills/moult.gdshader"),32,0,b.bands(43,7,3))
+ if not sun or b.lists.has("sunbeam"):return
  b.layer("sunbeam",b.bands(23,24,2),preload("res://skills/sunbeam.gdshader"),94,1,b.bands(11,12,2))
  surface(b,"sunpool",preload("res://skills/sunpool.gdshader"),97)
 
@@ -45,7 +50,7 @@ static func beam(b,src:Vector3,to:Vector3,r:float,t:float,u:float,k:float,j:int)
  if k>.001 and line.length_squared()>.0001:
   b.emit("sunbeam",src,Motion.along(line,r),Color(t,u,b.salt%181+23*j,k))
 
-static func bless(b,source:Vector3,point:Vector3,r:float,age:float,j:int)->void:
+static func bless(b,source:Vector3,point:Vector3,r:float,age:float,j:int,detail:=true)->void:
  if age<-.462 or age>1.92:return
  var glow:=smoothstep(-.47,-.113,age)*(1.-smoothstep(.07,1.06,age))
  var strength:=exp(-absf(age)*6.24)
@@ -58,6 +63,7 @@ static func bless(b,source:Vector3,point:Vector3,r:float,age:float,j:int)->void:
  var foot:Vector3=b.on_ground(point)
  var radius:=r*.296
  b.emit("sunpool",foot,Basis.from_scale(Vector3(radius,1.,radius)),Color(age,glow,(b.salt+j)%199,strength))
+ if not detail:return
  b.lamp(foot,SUN*b.tint,r*.633,(.749+4.81*strength)*glow)
  Glow.fireflies(b,foot,radius,r*.71,age,1.87,IVORY,0,b.salt+j*37)
  Glow.shine(b,foot+UP*.17,r*.33,.84*glow,AMBER,2.13)

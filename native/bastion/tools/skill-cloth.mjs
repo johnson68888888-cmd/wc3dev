@@ -168,6 +168,7 @@ export function coat(part, pelvis) {
       const patch = { points, origin, cloth, triangles, ...bounds };
       for (const [i, p] of frames.entries()) frameCloth(patch, p, i, shape.width * shape.rows, data);
       write(file, bytes);
+      frames.length = 0;
     },
   };
 }

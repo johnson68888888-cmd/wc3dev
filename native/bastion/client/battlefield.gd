@@ -188,7 +188,6 @@ func animate(back:float)->void:
   if node.visible:node.material_override.set_shader_parameter("backtime",back)
  for node in fx:node.material_override.set_shader_parameter("backtime",back)
  fx[0].material_override.set_shader_parameter("sun",field.sun.global_basis.z)
-
 func load_land(meta)->void:
  works.clear()
  dens.clear()
@@ -222,6 +221,7 @@ func load_land(meta)->void:
  field=Field.new()
  add_child(field)
  await field.setup(self,meta)
+ works.debris.ready(self)
  Prefs.land()
 
 func daylight(latest:Dictionary)->void:

@@ -6,6 +6,7 @@ func update(list:Array)->void:
  far=world.zoom>world.PLAIN
  var live:={}
  var motion:={}
+ var raised:=[]
  for a in world.current.get("chapter",{}).get("rising",[]):
   motion[a[0]]=a[1]
   if a[2] and sites.has(a[0]):
@@ -26,6 +27,7 @@ func update(list:Array)->void:
    drop(b.id)
    rec={}
   if rec.is_empty():
+   if not hushed:raised.append(b)
    rec=raise(b,key)
    sites[b.id]=rec
    if before:spirit.improved(b,rec.top)
@@ -42,6 +44,8 @@ func update(list:Array)->void:
   spirit.gone(sites[id])
   if gone.fresh and gone.hp<gone.max*.5 and sites[id].done:fall(id)
   else:drop(id)
+ for b in raised:foundation(b)
+ if raised:debris.draw(0.)
  if stamp!=layout:
   layout=stamp
   join(list)

@@ -2678,6 +2678,47 @@
       "colony": "dress-arcane"
      }
     ]
+   },
+   {
+    "name": "战场与林地",
+    "items": [
+     {
+      "name": "焦黑断梁堆",
+      "still": "siege-timber"
+     },
+     {
+      "name": "石墙碎砖堆",
+      "still": "siege-stone"
+     },
+     {
+      "name": "残破战旗",
+      "still": "siege-banner"
+     },
+     {
+      "name": "残盾与断剑",
+      "still": "siege-arms"
+     },
+     {
+      "name": "投石机残骸",
+      "still": "siege-wreck"
+     },
+     {
+      "name": "林缘矮灌丛",
+      "still": "siege-shrub"
+     },
+     {
+      "name": "苔藓倒木",
+      "still": "siege-log"
+     },
+     {
+      "name": "香蒲芦苇丛",
+      "still": "siege-reeds"
+     },
+     {
+      "name": "白桦",
+      "still": "birch"
+     }
+    ]
    }
   ]
  }

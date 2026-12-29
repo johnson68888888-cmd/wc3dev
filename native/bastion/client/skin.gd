@@ -19,7 +19,7 @@ func setup(host,folder:String)->void:
  ember_core.fill_to=Vector2(.5,.52)
  for key in ["splash","portraits-buildings","portraits-units","icons-stones-status","siege2","warehouse",
   "frontier","hiring","pact","woodland","stag","court","machines","mages","studies","calamity","retinue","spires", \
-   "mech","colony","ward",
+   "mech","colony","ward","status-art",
   "siege","masonry","keeps","icons-combat","icons-skills-extra","swordmaster","icons-lich","talents",
   "items-basic","items-rare","forge","relics","heirlooms","regalia","signatures","horde"]:
   var img:=Image.load_from_file(root+key+".webp")

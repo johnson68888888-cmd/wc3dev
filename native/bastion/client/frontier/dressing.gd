@@ -22,6 +22,7 @@ func prepare(host,field,rows:Array)->void:
 static func key(what:String)->String:return "prop-dress-"+what
 
 func stand(field,row:Array)->void:
+ if field.salvage.battlefield(view,self,row):return
  var what:String=row[0]
  if not shapes.has(what):
   shapes[what]=view.works.forms.shape(meshes[key(what)][0])

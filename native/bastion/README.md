@@ -47,11 +47,12 @@ desktop that never covers the screen or takes the keyboard. Append `look` for fi
 (`only=mass,five,moves,pace,country,loot,ring,lake,snow`, or `only=fire,day|night|crowd|shots|mass` for all that burns).
 The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move of the web lab in a real battle.
 `engine.exe --path out -- lab` opens it, and so does a copy of the launcher named 测试地图. It is not in the menu.
-Open the [twenty-one visual casts](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.
+Open the [thirty visual casts](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.
 Choose 持续光环 for [eight auras](client/skills/auras/README.md) or open 尸潮孤城-技能仓库-光环.exe
 (`-- lab skills auras`). G holds an aura in place. A cycles the current group. C switches to the battle camera.
+Open the [six wings](client/skills/flight/README.md) with `-- lab skills wings` or 尸潮孤城-幻翼.exe.
 Run `qa <dir> lab skills` for contacts and playback. Append `bench` or `bench battle matched` for frame times,
-`swarm` for two distances or `swarm moving turn=0` through `turn=2` for live combat with 0, 13 and 21 casts.
+`swarm` for two distances or `swarm moving turn=0` through `turn=2` for live combat with 0, 21 and 30 casts.
 Include `auras` to isolate auras for those tests. The live run then rotates through 0, 8 and 32 bearers.
 Append `1080p` to check the skill lab at 1920 × 1080. Default off-desktop runs use 3840 × 2160.
 For capture append `movie fps=60`, optionally `quiet` or `resume`. In casts.json, volley spans the silver strikes

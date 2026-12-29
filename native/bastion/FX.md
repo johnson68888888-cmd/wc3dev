@@ -2,6 +2,8 @@
 
 ## Skill library
 
+[Wing attachments](client/skills/flight/README.md) use a sampled back socket and their own chapter clock.
+
 | Cast | Material | Source | Ground | Remains |
 |---|---|---|---|---|
 | Quake | Fractured slate and dry grit | Two fists drive a compression front | Plates tip up from the centre | Rubble falls into cooling seams |
@@ -18,6 +20,15 @@
 | Rift | Fractured space | Three sword strokes split a sheet of displaced light | Cuts score the ground | Splinters turn, fall and dissolve |
 | Seraph | Gold, ivory feathers and sunbeams | Wings open from the shoulders | Shafts reach the wounded | Feathers spiral down and come to rest |
 | Blood moon | Crimson mist and blood | A lunar eclipse draws streams from enemies | Red reflections travel beneath them | Droplets return to the caster |
+| Mirage | Cold quicksilver and hard edges | Three copies cut in from the sides | Footprints skim the ground | Splinters fall along the last stroke |
+| Glaive | Tempered blue steel and bronze | The wrist spins three sickles | Their light passes over the soil | A copper wake cools on return |
+| Riposte | Steel under tension | Two blades catch, lock and break away | Boots skid before the rising cut | Hot scales bounce on stone |
+| Brand | Clotted blood and violet light | Darts put cracks in the victim | Veins climb out of the shadow | The seal contracts, then sheds dust |
+| Miasma | Caustic liquid and gas | A glob bursts and spreads | Froth and rolling vapour follow the front | Dry residue remains |
+| Salvo | Powder, iron casing and sparks | Three tumbling bombs bounce before ignition | Blasts shear the soil | Falling metal throws off embers |
+| Banner | Red silk and gilded steel | A downward plant pulls the cloth taut | Cracks converge on the pole | Rust coloured dust settles |
+| Rewind | Brass, glass and suspended blood | A movement is played in both directions | Steps retract along the route | Fragments return to the wound |
+| Phoenix | Feathered flame, charcoal and ash | The fallen body burns and rises in flight | Wingbeats drive radial fire | Embers reveal the living figure |
 
 The lab uses one cast clock for the grip, release, witness reactions, sound and image. The gameplay caller
 owns target selection and combat outcomes. No spell is granted by previewing it.

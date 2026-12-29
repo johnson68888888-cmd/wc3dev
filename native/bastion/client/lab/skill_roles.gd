@@ -6,6 +6,7 @@ const Glow=preload("res://skills/filament.gd")
 const Impact=preload("res://skills/impact.gd")
 const UP=Vector3.UP
 const SIDES=[Vector2(-.41,.48),Vector2(.72,.14),Vector2(.16,-.72)]
+var acts:=preload("res://lab/skill_cast.gd").new()
 var ensemble:=preload("res://lab/skill_ensemble.gd").new()
 var auras:=preload("res://lab/aura_preview.gd").new()
 var archer:Array[MeshInstance3D]=[]
@@ -19,6 +20,7 @@ var blows:=PackedVector3Array()
 
 func setup(view,info:Dictionary)->void:
  ensemble.setup(info)
+ acts.setup(view)
  for id in ["ranger","ranger-bow"]:
   var piece:MeshInstance3D=view.piece(id,null)
   view.world.dress(piece.material_override,id)
@@ -40,10 +42,14 @@ func make_echo(node:MeshInstance3D,fibre:Texture2D)->void:
  node.material_override=mat
 
 func select_cast(view)->void:
+ acts.reset(view)
  var line:bool=view.key=="sunshot"
  for target in view.targets:target.scale=Vector3.ONE
  for mesh in archer:mesh.visible=line
- for mesh in allies:mesh.visible=view.key in ["aegis","bloom","seraph"]
+ for mesh in allies:mesh.visible=view.key in ["aegis","bloom","seraph","banner"]
+ if view.key in acts.Arts.EXTRA:
+  acts.select_cast(view)
+  return
  if view.key in Book.AURAS:
   auras.select_cast(view)
   return
@@ -84,11 +90,15 @@ func prime(b)->void:
  var strikes:=PackedVector3Array([p+UP,p+UP*1.2,p+UP*1.1])
  b.cast("aegis",p,q,.42,1.53,74,Color.WHITE,-1.,Vector3.INF,Vector3.INF,strikes)
  ensemble.prime(b,p,q)
+ acts.prime(b,p,q)
  auras.prime(b)
  for mesh in archer:mesh.show()
  for mesh in allies:mesh.show()
 
 func draw_at(view,t:float,seconds:float)->void:
+ if view.key in acts.Arts.EXTRA:
+  acts.draw_at(view,t,seconds)
+  return
  var key:String=view.key
  if key in Book.AURAS:
   auras.draw_at(view,seconds)
@@ -235,3 +245,41 @@ func place_enemy(view,node:MeshInstance3D,t:float,j:int,data:Array)->void:
  if view.key=="gravity":pinch-=.925*smoothstep(contact-1.25,contact-.27,t)*(1.-smoothstep(.0,.36,t-contact))
  node.scale=Vector3.ONE*pinch
  present(node,frame_id,Vector3.ONE*(1.14+pulse*4.61))
+
+func defender(view,j:int,t:float,seconds:float)->void:
+ var node:MeshInstance3D=view.targets[j]
+ node.visible=view.key=="current" or view.key=="tide" and j==0
+ if not node.visible:return
+ var a:=t if view.key=="tide" else t-Book.stops(j)
+ var at:Vector3=view.goal
+ var out:=Vector3.RIGHT
+ if view.key=="current":
+  out=Book.face(j)
+  at=Book.sweep_point(view.origin,view.goal,j)+out*(view.row.radius*.962+.13*smoothstep(.0,.219,a))
+  if j==2:
+   var last:=t-Book.stops(3)
+   at+=Book.face(3)*.76*smoothstep(.0,.32,last)
+   out=out.slerp(Book.face(3),smoothstep(.0,.31,last))
+ else:at+=out*.92*smoothstep(.0,.48,a)
+ node.position=view.bank.on_ground(at)
+ node.rotation=Vector3(0.,atan2(-out.x,-out.z),0.)
+ var frame:=60.+fposmod(seconds*.46+.13*j,1.)*19.
+ if view.key=="current":
+  var lean:=sin(smoothstep(.0,.369,t-Book.stops(j))*PI)
+  if j==2:lean+=1.31*sin(smoothstep(.0,.53,t-Book.stops(3))*PI)
+  node.rotation.x=-.21*lean
+ elif a>=0.:
+  var fly:=clampf(a/.66,0.,1.)
+  var recoil:=smoothstep(0.,.19,a)
+  node.position.y+=3.82*fly*(1.-fly)+.103*sin(smoothstep(.67,.89,a)*PI)
+  frame=40.+19.*smoothstep(.0,.97,a)
+  node.rotation.x=-.64*recoil*(1.-smoothstep(.31,.675,a))
+  node.rotation.z=.276*sin(fly*PI)
+ var flash:=smoothstep(-.014,.016,a)*(1.-smoothstep(.041,.153,a))
+ if view.key=="current" and j==2:
+  var age:=t-Book.stops(3)
+  flash+=smoothstep(-.014,.016,age)*(1.-smoothstep(.041,.129,age))
+ var light:=.451 if view.key=="current" else 1.
+ if view.key=="tide":light-=.759*smoothstep(-.453,-.329,a)*(1.-smoothstep(-.286,-.073,a))
+ node.material_override.set_shader_parameter("tint",Vector3.ONE*(light+flash*5.81))
+ node.material_override.set_shader_parameter("pose",frame)

@@ -1,7 +1,8 @@
 # Deterministic clustered groundcover near the camera. Snapped origin keeps the same plants while panning.
 extends Node3D
 const Batches=preload("res://world/batches.gd")
-const KINDS=["meadow","sedge","fern","pebble","scree","granite"]
+const KINDS=["meadow","sedge","fern","pebble","scree","granite","shrub","log","reeds"]
+const SINK=[.035,.035,.035,.09,.09,.09,.09,.058,.11]
 const BRUSH=preload("res://world/understory.gdshader")
 var crops:=[]
 var ink:=[]
@@ -17,7 +18,7 @@ var prior:={}
 const BLOCK=6
 var patches:={}
 var packed:Array[PackedFloat32Array]=[]
-var spots:=[[],[],[],[],[],[]]
+var spots:=[]
 # One texel per cell under a building, for whatever grows there.
 var built:=ImageTexture.new()
 var plots:Image
@@ -31,18 +32,25 @@ func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->
  shapes=cells
  for i in KINDS.size():
   await view.breathe()
+  spots.append([])
   packed.append(PackedFloat32Array())
-  var key:String="wild-"+KINDS[i]
-  var mat:ShaderMaterial=owner_field.paint(BRUSH)
-  mat.set_shader_parameter("base_map",view.picture(key))
-  mat.set_shader_parameter("leaf",i<3)
-  mat.set_shader_parameter("stand",view.meshes[key].min[1])
-  ink.append(mat)
   var node:=MultiMeshInstance3D.new()
   var m:=Batches.instances()
-  m.mesh=view.mesh_for(key)
+  if i>=6:
+   var stock=owner_field.salvage
+   m.mesh=stock.mesh(view,KINDS[i])
+   node.material_override=stock.material(view,KINDS[i])
+   node.lod_bias=.47
+  else:
+   var key:String="wild-"+KINDS[i]
+   var mat:ShaderMaterial=owner_field.paint(BRUSH)
+   mat.set_shader_parameter("base_map",view.picture(key))
+   mat.set_shader_parameter("leaf",i<3)
+   mat.set_shader_parameter("stand",view.meshes[key].min[1])
+   ink.append(mat)
+   m.mesh=view.mesh_for(key)
+   node.material_override=mat
   node.multimesh=m
-  node.material_override=mat
   node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   add_child(node)
   crops.append(m)
@@ -71,11 +79,19 @@ func shelter(view)->void:
 func uncover(at:Vector2i)->void:
  # The first block starts at (-51,-39) relative to every camera snap.
  var local:=at+Vector2i(51,39)
- patches.erase(at-Vector2i(posmod(local.x,BLOCK),posmod(local.y,BLOCK)))
+ var offset:=Vector2i(posmod(local.x,BLOCK),posmod(local.y,BLOCK))
+ var corner:=at-offset
+ patches.erase(corner)
+ # A log in the adjacent block may overhang this cell.
+ if offset.x==0:patches.erase(corner-Vector2i(BLOCK,0))
+ elif offset.x==BLOCK-1:patches.erase(corner+Vector2i(BLOCK,0))
+ if offset.y==0:patches.erase(corner-Vector2i(0,BLOCK))
+ elif offset.y==BLOCK-1:patches.erase(corner+Vector2i(0,BLOCK))
 
 func update(view,t:float)->void:
  visible=view.zoom<=88.
  if not visible:return
+ view.field.salvage.tick(t)
  for mat in ink:mat.set_shader_parameter("seconds",t)
  var middle:=Vector2i((view.focus/12.).round())*12
  var key:int=0 if view.current.sites.is_empty() else view.current.sites.size()*100000+view.current.sites[-1].id
@@ -113,7 +129,7 @@ func grow(view,corner:Vector2i)->Array:
   var i:=0
   for s:Vector4 in spots[k]:
    var y:float=view.elevation(Vector2(s.x,s.y))
-   var bury:float=(.035 if k<3 else .09)*s.z
+   var bury:float=SINK[k]*s.z
    var a:=cos(s.w)*s.z
    var b:=sin(s.w)*s.z
    data[i]=a
@@ -164,6 +180,8 @@ func plant(idx:int,x:int,z:int)->void:
  var chance:=rng.randf()
  var kind:=0
  var size:=.22
+ if not frost and not cliff and chance<.15 and (wet or grove):
+  if verge(idx,x,z,wet,chance):return
  if cliff or wet:
   if chance>.65:return
   if cliff:kind=5 if rng.randf()<.29 else 4
@@ -185,6 +203,32 @@ func plant(idx:int,x:int,z:int)->void:
   var point:=Vector4(x+rng.randf_range(.04,.96),z+rng.randf_range(.04,.96),size*rng.randf_range(.61,1.1),
    rng.randf()*TAU)
   spots[kind].append(point)
+
+# Keep the open lane clear. A log stays parallel to a straight, unbroken row of trees.
+func verge(idx:int,x:int,z:int,wet:bool,roll:float)->bool:
+ var span:=plots.get_width()
+ if maxi(absi(x),absi(z))>=span/2-2:return false
+ var edge:=3 if wet else 1
+ for d in [-1,1,-span,span]:
+  if shapes[(idx+d)*4]!=edge:continue
+  var dx:=signi(d) if absi(d)==1 else 0
+  var dz:=signi(d) if dx==0 else 0
+  var p:=Vector2(x+.5,z+.5)+Vector2(dx,dz)*(.38 if wet else .025)
+  var pos:=Vector4(p.x,p.y,rng.randf_range(.82,1.25),rng.randf()*TAU)
+  if wet:
+   spots[8].append(pos)
+   return true
+  var along:=span if dx else 1
+  if roll<.036 and shapes[(idx+d-along)*4]==edge and shapes[(idx+d+along)*4]==edge:
+   if sheltered.has(Vector2i(x+dz,z+dx)) or sheltered.has(Vector2i(x-dz,z-dx)):continue
+   pos.w=(PI*.5 if dx else 0.)+rng.randf_range(-.095,.095)
+   pos.z*=1.53
+   spots[7].append(pos)
+  elif roll<.107:
+   spots[6].append(pos)
+  else:return false
+  return true
+ return false
 
 # Scenery past the border: no shadows, no detail levels, no part in the rules.
 func fringe(view,field)->void:

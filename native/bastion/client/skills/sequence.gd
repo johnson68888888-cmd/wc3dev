@@ -13,6 +13,10 @@ const JADE=Color(.079,1.74,1.13)
 const BLOOD=Color(2.17,.046,.019)
 const CYAN=Color(.37,.871,3.37)
 
+static func tongues(b)->void:
+ if not b.lists.has("torch"):
+  b.layer("torch",b.bands(28,21,7),preload("res://skills/torch.gdshader"),176,2,b.bands(11,13,3))
+
 static func vapour(b)->void:
  if not b.lists.has("canopy"):
   b.layer("canopy",b.parts(59),preload("res://skills/canopy.gdshader"),34,-3,b.parts(23))

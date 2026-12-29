@@ -5,6 +5,8 @@ extends "res://console/dock.gd"
 @onready var PLIGHTS:={"haste":[["swordmaster",4,2,7],tr("嗜血极速"),tr("全军攻速与移速提升"),1],"double":[["icons-combat",
  4,4,4],tr("双倍伤害"),
  tr("全军攻击伤害翻倍（×2）"),1],
+ "furnace":["status:furnace",tr("焚山光环"),tr("周围的敌军持续受到灼烧伤害"),2],
+ "scorched":["status:scorched",tr("灼烧"),tr("正受焚山光环伤害，离开范围即可解除"),-1],
  "sunder":[["icons-stones-status",4,4,9],tr("破甲"),tr("护甲降低"),-1],"weak":[["icons-stones-status",4,
   4,8],tr("撕咬"),tr("护甲降低"),-1],
  "stun":[["icons-stones-status",4,4,5],tr("眩晕"),tr("无法移动和攻击"),-1],"chill":[["icons-stones-status",

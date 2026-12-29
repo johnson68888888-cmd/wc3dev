@@ -1,0 +1,43 @@
+# Calling the nine visual casts added after Blood Moon
+
+`world.visual.rites.cast(key, p, q, radius, elapsed, id)` is enough for each effect. Supply a stable ID and world
+positions, elapsed simulation seconds and a positive radius. Equip the key once when spawning to prepare its layers.
+The lab supplies actors, camera, sound and reactions for the preview. In play the game owns those systems.
+`equip` is optional. The first `cast` can prepare its layers. Run `stage.mjs` after editing assets or scripts.
+Keep visibility, damage, rally, healing and resurrection with the caller. The bank only draws the effects.
+
+| Key | Optional world coordinates and timing |
+|---|---|
+| mirage | Three pincer attacks. Pass hilt, blade point, up to three chests, then an echo tag. The finishing stroke goes through the first chest. Use `Mirage.lunge(p,q,t)` for the rehearsal's body path. |
+| glaive | Pass the launch hand and the expected catch hand. Update the latter after the catch. The hub cuts the ordered chest points at 0 and the next two beats and returns at the third. |
+| riposte | Pass hilt and edge, then the opponent's chest and weapon hand. The built-in opposing sword follows the hand. The lock breaks at the first beat and the returning cut lands at the second. |
+| brand | Pass casting hands and up to three chests. Three barbs per chest accumulate at 0 and the next two beats. The iris bursts on the third. Supply the three hand positions at release in `launches`. |
+| miasma | Hold both palms at release. The splash lands at q. `Breath.splash_time(q,chest,radius)` returns seconds after landing or infinity outside the pool. |
+| salvo | Three ordered ground destinations in `points`. Pass the right, left and right releases in `launches`. The throw times are `row.draw` and each charge bounces once. |
+| banner | Supply hands for the lift and up to three allied chests. The staff plants just ahead of p. Each soldier responds at its own beat. |
+| rewind | From p to q and back. Supply intermediate positions in travel order, excluding p and q. Use `Rewind.trace(bank,p,q,points,Rewind.elapsed(t))` for the body. The path follows the ground and includes the jump. |
+| phoenix | Ignition, flight, dive and return are centred on p. q defines the axis. Pass the two palms. Dissolve the actor on ignition and bring it back on the last beat. |
+
+Read `row` from `Book.ROWS[key]`. Use `t = Book.age(row, elapsed, impact) - row.hit`. Launch, draw and after
+are relative to the first hit. A positive impact retimes the anticipation. A negative value keeps the original.
+Both `points` and `launches` are PackedVector3Array values. For live hand animation, keep the hand moving up to
+release and supply its recorded position afterwards. The receiving chests and ground marks stay in world space.
+
+Register a body with its separate equipment just once for mirror and rewind effects. Use local axes and pose
+numbers from that actor's VAT. Contact is a fraction strictly between 0 and 1 in the inclusive attack range.
+`turn` corrects run facing in radians. For attacks the local leading edge already defines facing. The blade uses
+vertex 4500 at frame 28. Supply your own leading edge and contact fraction for a different model.
+
+```gdscript
+var bank = world.visual.rites
+bank.bind_echo("sword", ["blademaster", "blade-sword"], Vector2(20,39), Vector2(0,19),
+    0., Vector3(1.203125,1.056641,1.84668), 8./19.)
+bank.equip("mirage")
+# In the existing render submission, once per frame
+bank.cast("mirage", p, q, radius, elapsed, id, Color.WHITE, -1., hilt, tip, chests, "sword")
+```
+
+A `skill/<key>` event accepts the same optional fields. See `lab/skill_cast.gd` for the complete rehearsal
+and `lab/skill_alignment.gd` for checks against submitted mesh positions. `inlay.gd` adds the four optional
+surface reactions to a local actor material. Use `install(world, material)` once, then `paint(mesh, kind, t, amount)`.
+Kinds 1–4 are the mark, acid, ignition and reversed wound. Use `clear(mesh)` when releasing the actor.

@@ -182,6 +182,7 @@ func enable(on:bool,id:String,dark:bool)->void:
 
 func set_lighting()->void:
  var plain:=key in ["dash","ink","tide","current","rain","gravity","bloom","sunshot","gate","seraph"]
+ plain=plain or key in ["brand","rewind","phoenix","riposte","mirage"] or key in Book.Flight.rows
  cliffs.visible=not plain
  cliffs.scale.y=1.946 if key=="storm" else 1.537
  if key=="bloodmoon":cliffs.scale.y=.731
@@ -194,23 +195,23 @@ func set_lighting()->void:
   "aegis":"#343e55","chains":"#482736","quake":"#52423b"}
  contrast.merge({"tempest":"#3b5b79","glacier":"#40677a","firestorm":"#724036","gate":"#0d413c",
   "briar":"#425037","rift":"#332157","seraph":"#364a72","bloodmoon":"#5d1623"})
+ contrast.merge({"mirage":"#21445e","glaive":"#234457","riposte":"#673223","brand":"#421538","miasma":"#384630",
+  "salvo":"#645146","banner":"#744736","rewind":"#0f3753","phoenix":"#541629"})
  if contrast.has(key):fog=Color(contrast[key])
  if key in Book.AURAS:
   fog=Color(Book.AURAS[key].tone)
   cliffs.scale.y=.94
+ if key in Book.Flight.rows:fog=Color(Book.Flight.rows[key].mist)
  film.fog_sky_affect=.0 if plain else .32
  film.fog_light_color=fog
  film.fog_light_energy=(.46 if plain else .28) if night else 1.28
  film.tonemap_exposure=.567 if key=="storm" else .97
  film.glow_intensity=.371 if key=="storm" else .61
- if key=="storm" and night:film.fog_light_energy=.343
- if key=="pillar" and night:film.fog_light_energy=.154
- if key=="tide" and night:film.fog_light_energy=.355
- if key in ["dash","ink"] and night:film.fog_light_energy=.329
- if key=="rain" and night:film.fog_light_energy=.297
- if key in ["gravity","sunshot","bloom"] and night:film.fog_light_energy=.361
- if key in ["gate","bloodmoon","rift","seraph"] and night:film.fog_light_energy=.371
- if key=="tempest" or key=="firestorm":film.tonemap_exposure=.82
+ if night:
+  const NIGHT={"storm":.343,"pillar":.154,"tide":.355,"dash":.329,"ink":.329,"rain":.297,
+   "gravity":.361,"sunshot":.361,"bloom":.361,"gate":.371,"bloodmoon":.371,"rift":.371,"seraph":.371}
+  film.fog_light_energy=NIGHT.get(key,film.fog_light_energy)
+ if key in ["tempest","firestorm","salvo","phoenix"]:film.tonemap_exposure=.82
  film.fog_depth_begin=8. if plain else 15.
  film.fog_depth_end=45. if plain else 81.
  film.ambient_light_energy=.49 if night else 1.54
@@ -235,13 +236,13 @@ func set_floor()->void:
  levels.merge({"gravity":.54,"sunshot":.31,"aegis":.37,"chains":.49,"quake":.12,"bloom":.43})
  levels.merge({"tempest":.79,"glacier":.59,"firestorm":.22,"gate":.41,"briar":.18,"rift":.63,
   "seraph":.68,"bloodmoon":.62})
+ levels.merge({"mirage":.76,"glaive":.43,"riposte":.283,"brand":.46,"miasma":.69,"salvo":.18,
+  "banner":.218,"rewind":.76,"phoenix":.531})
+ if key in Book.Flight.rows:levels[key]=.63
  floor_ink.set_shader_parameter("wetness",levels.get(key,.41 if key in Book.AURAS else .26))
  floor_ink.set_shader_parameter("lightness",(1.23 if blue else (.52 if key=="pillar" else .91)) if night else 1.5)
- var lift:=.024
- if key in ["dash","ink"]:lift=.059 if key=="ink" else .056
- if key=="storm":lift=.029
- if key=="tide":lift=.027
- if key=="current":lift=.017
+ const LIFT={"ink":.059,"dash":.056,"storm":.029,"tide":.027,"current":.017}
+ var lift:float=LIFT.get(key,.024)
  if key=="pillar":lift=.012
  if key=="rain":lift=.034
  finish.set_shader_parameter("toe",Vector3(.94,.97,1.18)*lift)

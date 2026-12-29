@@ -1,5 +1,6 @@
 // Put a complete runtime project next to the offline asset pack. Directories are isolated from the web game.
 import { copyFileSync as copy, cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { statuses } from './status-art.mjs';
 
 const root = 'native/bastion/';
 const out = `${root}out/`;
@@ -11,6 +12,7 @@ const inputs = [
   `${root}tools/skill-motion.mjs`,
   `${root}tools/skill-forms.mjs`,
   `${root}tools/skill-gestures.mjs`,
+  `${root}tools/skill-actions.mjs`,
   'games/bastion3d/src/assets/models/ranger.glb',
   `${root}tools/skill-cloth.mjs`,
   `${root}tools/skill-settle.mjs`,
@@ -21,29 +23,55 @@ const inputs = [
   'games/bastion3d/src/assets/models/blademaster.glb',
 ];
 mkdirSync(`${out}data`, { recursive: true });
+statuses();
 cpSync('art/music', `${out}data/music`, { recursive: true });
 const older = (file, tool) => modified(`${out}data/${file}`) < modified(`${root}tools/${tool}`);
 if (older('soundscape.json', 'soundscape.mjs')) await import('./soundscape.mjs');
 if (older('soil-fine-alb.mips', 'soil.mjs')) (await import('./soil.mjs')).lay();
-if (older('oak2.meshbin', 'trees-crown.mjs')) await (await import('./trees.mjs')).plant();
-const poses = ['moves.vat', 'moves.json', 'rise.vat', 'lower.vat'];
+const treeInputs = ['trees', 'trees-crown', 'trees-leaves', 'trees-pixels', 'trees-wood'];
+if (
+  ['oak', 'birch'].some(
+    (id) =>
+      treeInputs.some((key) => older(`${id}2.meshbin`, `${key}.mjs`)) ||
+      ['crown.json', 'source.glb', 'reference.jpeg', 'baseColor.jpg'].some(
+        (name) => modified(`${out}data/${id}2.meshbin`) < modified(`art/terrain/${id}/${name}`),
+      ),
+  )
+)
+  await (await import('./trees.mjs')).plant();
+await (await import('./siege.mjs')).refresh();
+const poses = ['moves.vat', 'moves.json', 'arts.vat', 'arts.json', 'rise.vat', 'lower.vat'];
 if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inputs.map(modified))))
   await import('./skill-motion.mjs');
+await import('./skill-assets.mjs');
 cpSync(`${root}data/core`, `${out}data/core`, { recursive: true });
 const sheet = `${root}client/skills/casts.json`;
+const wings = `${root}client/skills/flight/beats.json`;
+const surfaces = [
+  `${root}tools/flight-parts.mjs`,
+  'games/bastion3d/src/assets/models/frost-wyrm.glb',
+  ...['geometry.json', 'verdictBlade.meshbin', 'ravenWing.meshbin'].map((f) => `${out}data/${f}`),
+];
+const baked = ['parts.json', 'quills.json', 'verdictBlade.meshbin', 'ravenWing.meshbin', 'membrane.meshbin'];
+if (baked.some((file) => modified(`${out}data/flight-${file}`) < Math.max(...surfaces.map(modified))))
+  await import('./flight-parts.mjs');
 const auras = `${root}client/skills/auras.json`;
 const sounds = [
   auras,
   `${root}tools/aura-sound.mjs`,
+  wings,
+  `${root}tools/flight-foley.mjs`,
   `${root}tools/skill-sound.mjs`,
   `${root}tools/skill-cues.mjs`,
   `${root}tools/skill-foley.mjs`,
+  `${root}tools/skill-sounds-extra.mjs`,
   sheet,
   `${root}data/core/rules.jsonl`,
   ...['combat.pcm', 'calamity.pcm', 'casts.pcm', 'bodies.pcm', 'soundscape.json'].map((key) => `${out}data/${key}`),
 ];
 const fresh = Math.max(...sounds.map(modified));
 const keys = Object.keys(JSON.parse(readFileSync(sheet)).casts);
+keys.push(...Object.keys(JSON.parse(readFileSync(wings)).wings));
 for (const key of Object.keys(JSON.parse(readFileSync(auras)).fields)) keys.push(key, key + '-idle');
 if (keys.some((key) => modified(`${out}data/skill-${key}.wav`) < fresh)) await import('./skill-sound.mjs');
 copy(`${root}data/bake/formation.bin`, `${out}data/formation.bin`);

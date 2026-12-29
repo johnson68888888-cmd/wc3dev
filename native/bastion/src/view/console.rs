@@ -72,6 +72,12 @@ impl Sim {
         if u.burn > 0 {
             list.push(json!(["burn", u.burn]))
         }
+        if !u.asleep && r.units[u.k].wild == crate::wild::Aspect::Caldera && s.wilderness.iter().any(|a| a.id == u.id) {
+            list.push(json!(["furnace", 0]))
+        }
+        if s.wilderness.iter().any(|a| a.scorching(u.id, t)) {
+            list.push(json!(["scorched", 0]))
+        }
         let h = &owner.leader;
         if h.id != 0 && s.teams.guided(u.seat) {
             for a in [AURA, BLOOD, DEATH] {

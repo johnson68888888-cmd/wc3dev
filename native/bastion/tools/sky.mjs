@@ -100,6 +100,7 @@ const seconds = units.unitClip('J3', 'Attack').seconds;
 const last = {
   ...first,
   ...{ key: 'core:visitor-J3', art: 'visitor-J3', role: 'visitor-J3', id: 'J3', name: u.name },
+  icon: ['machines', 5, 2, 9],
   ...{ hp: u.hp, armor: u.armor, body: u.body, damage: u.dmg, bdmg: u.dmg, speed: u.spd, range: u.body + u.reach },
   rate: round(seconds + u.rest),
   stride: round(units.unitClip('J3', 'Walk').stride ?? 6),

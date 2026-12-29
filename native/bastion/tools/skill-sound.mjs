@@ -1,8 +1,10 @@
 // Mix a short stereo take per rehearsal using the same sample cuts and hit times as the game.
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { bed, field } from './aura-sound.mjs';
+import { mixWings } from './flight-foley.mjs';
 import { cues as forms } from './skill-cues.mjs';
 import { foley } from './skill-foley.mjs';
+import { effects } from './skill-sounds-extra.mjs';
 
 const folder = 'native/bastion/out/data/';
 const { casts, feet, release, jump, run } = JSON.parse(read('native/bastion/client/skills/casts.json'));
@@ -36,14 +38,17 @@ function source(key, n) {
   return new Int16Array(pcm.buffer, pcm.byteOffset + frames(start) * 2, frames(length));
 }
 
-function add(out, when, key, level, pitch = 1, from = 0, to = from, n = 0, trim = 0, duration = 9) {
+function add(out, when, key, level, speed = 1, from = 0, to = from, n = 0, trim = 0, duration = 9) {
   const data = source(key, n);
+  const back = speed < 0;
+  const pitch = Math.abs(speed);
   const offset = frames(trim);
   const span = Math.min(frames(duration), Math.floor((data.length - offset - 1) / pitch));
   const at = frames(when);
   const gain = 10 ** (level / 20) / 32768;
   for (let i = Math.max(0, -at); i < Math.min(span, out.length / 2 - at); i++) {
-    const step = offset + i * pitch;
+    const cursor = offset + i * pitch;
+    const step = back ? data.length - 1.001 - cursor : cursor;
     const j = Math.floor(step);
     const raw = data[j] + (data[j + 1] - data[j]) * (step - j);
     const env = clamp(i / 131) * clamp((span - i) / Math.min(span / 4, 2917));
@@ -145,7 +150,7 @@ function sprint({ hit: h }, play, ink) {
     play(h + 1.3, 'cast-echo', -15, 1.71, -0.5, 0.18);
   }
 }
-const cues = { pillar, tide, rain, storm, current, dash: sprint, ink: sprint, ...forms, ...foley };
+const cues = { pillar, tide, rain, storm, current, dash: sprint, ink: sprint, ...forms, ...foley, ...effects };
 
 function render(key, row, cue = cues[key], loop = false) {
   const mix = new Float64Array(frames(row.life) * 2);
@@ -176,3 +181,4 @@ for (const [key, row] of Object.entries(fields.fields)) {
   render(key, { ...fields.preview, ...row }, field.bind(null, key));
   render(key + '-idle', { period: row.period, life: row.period * 4 }, bed.bind(null, key), true);
 }
+mixWings(render);

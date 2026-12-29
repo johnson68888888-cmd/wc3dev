@@ -12,7 +12,7 @@ const Debris=preload("res://skills/debris.gd")
 static func setup(b)->void:
  b.layer("fissure",Faults.new().build(),preload("res://skills/fissure.gdshader"),32,-5)
  b.layer("ground",b.sheet(68,68),preload("res://skills/ground.gdshader"),48,-8)
- b.layer("glare",QuadMesh.new(),preload("res://skills/glare.gdshader"),96,6)
+ b.layer("glare",QuadMesh.new(),preload("res://skills/glare.gdshader"),160,6)
  b.layer("breath",b.parts(58),preload("res://skills/breath.gdshader"),76,0)
  b.layer("ember",b.parts(683),preload("res://skills/ember.gdshader"),65,4)
  b.layer("grit",b.parts(563),preload("res://skills/grit.gdshader"),72,1)
