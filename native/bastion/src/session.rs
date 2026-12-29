@@ -116,6 +116,9 @@ impl Session {
     pub fn batch(&self, index: i32) -> &[f32] {
         self.view.batch(index)
     }
+    pub fn detail_slots(&self, kind: usize) -> &[u32] {
+        &self.view.slots[kind]
+    }
     pub fn felled(&self) -> impl Iterator<Item = i32> + '_ {
         self.game.s.trees.iter().enumerate().filter(|(_, t)| t.stock == 0).map(|(i, _)| i as i32)
     }

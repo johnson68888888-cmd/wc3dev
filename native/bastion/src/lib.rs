@@ -62,5 +62,5 @@ pub mod worker;
 mod world;
 pub use probe::Verdict;
 pub use session::Session;
-pub use view::lands;
+pub use view::{crowd, lands};
 pub use world::forge::{Land, Spec, soil::Soil};

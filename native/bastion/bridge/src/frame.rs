@@ -97,7 +97,7 @@ impl BastionSim {
         self.core().active_batches().collect()
     }
     #[func]
-    fn batch(&mut self, index: i32) -> PackedFloat32Array {
+    pub(super) fn batch(&mut self, index: i32) -> PackedFloat32Array {
         let Some(l) = &self.live else { return self.core().batch(index).into() };
         self.uploads.batch(&l.frame, index)
     }

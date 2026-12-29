@@ -1,5 +1,6 @@
 //! Only this crate knows Godot's ABI and owns engine values.
 mod catalog;
+mod crowd;
 mod effects;
 mod frame;
 use bastion_core::{Catalog, Session, worker::Stream};
@@ -18,6 +19,7 @@ pub struct BastionSim {
     core: Option<Session>,
     live: Option<Stream>,
     uploads: upload::Uploads,
+    army: crowd::Army,
     falls: bastion_core::worker::Falls,
     scratch: Vec<f32>,
     desk: land::Desk,

@@ -73,8 +73,7 @@ func parade()->void:
  check(game.s.count==37,"all contracts")
  await centre(center+Vector2(0,2.3),53.)
  for k in lineup:
-  for part in w.roster[k][w.detail()]:
-   check(w.squads.has(part) and w.squads[part].visible,"deployed "+part)
+  check(deployed(w,k),"deployed "+w.rules.units[k].key)
  await shot("hire-roster")
  check(game.hud.scroll(Vector2(600,game.hud.tall-100.),9) and game.hud.roll_row>0,"the wheel turns the group's rows")
  await frames()
@@ -92,9 +91,13 @@ func parade()->void:
  if not write_fixture(data):check(false,"deploy the later forms")
  await centre(center-Vector2(0,10.4),30.)
  for key in ["hire-sky-ascended","hire-arcane-empress"]:
-  for part in w.roster[Ids.unit(key)][w.detail()]:
-   check(w.squads.has(part) and w.squads[part].visible,"deployed "+part)
+  check(deployed(w,Ids.unit(key)),"deployed "+key)
  await shot("hire-later-forms")
+
+# Distance and picture size choose the form, so any one of them has to stand there with all its parts.
+func deployed(w,k:int)->bool:
+ return w.roster[k].slice(0,3).any(func(form):
+  return form.all(func(part):return w.squads.has(part) and w.squads[part].visible))
 
 func assemble_contracts(lineup:Array,w,base:Dictionary,s:Dictionary,data:Dictionary,center:Vector2)->void:
  for i in lineup.size():
