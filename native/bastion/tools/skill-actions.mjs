@@ -8,13 +8,15 @@ const v = (...xyz) => new Vector3(...xyz);
 const pulse = (t, at, width) => Math.exp(-(((t - at) / width) ** 2));
 const sweep = (angle, y) => v(Math.sin(angle), y, Math.cos(angle)).normalize();
 
-function mirage(t, { after, launch }) {
-  const split = s(t, launch - 0.28, launch + 0.135);
-  const gather = s(t, launch + 0.01, 0.538) - s(t, 0.601, 0.94);
-  const release = pulse(t, launch + 0.16, 0.126);
-  const spring = s(t, 0.276, 0.969);
-  const finish = s(t, after[2] - 0.167, after[2] + 0.097);
-  const reach = pulse(t, after[2], 0.166);
+function mirage(t, { after, launch, blade }) {
+  const end = t - after[2];
+  const split = s(t, launch - 0.157, launch + 0.077);
+  const gather = s(t, launch + 0.01, after[0]) - s(t, after[1] - 0.013, after[1] + 0.127);
+  const release = pulse(t, launch + 0.081, 0.068);
+  const spring = s(t, after[0], after[2] - blade[0]);
+  // Keep the calibrated blade angle at contact while moving through it in less than a tenth of a second.
+  const finish = s(end * 2.91, -0.167, 0.097);
+  const reach = pulse(end, 0, 0.089);
   return {
     right: v(0.09, 1.55, 0.43)
       .lerp(v(-0.68, 1.03, 0.07), split)
@@ -219,7 +221,13 @@ export function actions(casts, rig) {
       continue;
     }
     if (!Object.hasOwn(shapes, key)) continue;
-    const n = ['riposte', 'mirage'].includes(key) ? 46 : key === 'salvo' ? 36 : 23;
+    if (key === 'mirage') {
+      // Land the final pose on a whole sample. The remaining half turn carries the sword out of the body.
+      const end = row.after[2] + 1.15;
+      all[key] = [(t) => play(t, row, key, rig), -row.hit, end, 1 + Math.round((end + row.hit) * 80)];
+      continue;
+    }
+    const n = key === 'riposte' ? 46 : key === 'salvo' ? 36 : 23;
     const end = Math.min(row.life - row.hit, row.after.at(-1) + 1.189);
     all[key] = [(t) => play(t, row, key, rig), -row.hit, end, Math.ceil(n * (end + row.hit))];
   }

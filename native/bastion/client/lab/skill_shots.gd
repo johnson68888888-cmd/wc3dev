@@ -52,12 +52,16 @@ static func close_shot(cam,key:String,p:Vector3,q:Vector3,t:float,end:float,row:
    cam.hit(t-row.after[1],.32)
    cam.hit(end,.41)
   "rift":
-   var first:=smoothstep(-.31,.17,t)
-   var cross:=smoothstep(.17,.8,t)
-   var shatter:=smoothstep(-.073,.47,end)
-   var at:=p.lerp(q,.157+.41*first+.24*cross)+UP*(1.53-.18*first+.64*cross+.07*shatter)
-   cam.place(at,5.68+5.11*first-.18*cross+2.94*shatter,7.+9.*first-10.*cross+6.*shatter,23.-46.*first-35.*cross)
-   for i in 4:cam.hit(t-Score.beat(row,i),.81 if i==3 else .32)
+   var first:=smoothstep(-.27,.02,t)
+   var cross:=smoothstep(-.11,.281,t)
+   var pinch:=smoothstep(-.184,-.016,end)
+   var shatter:=smoothstep(.009,.348,end)
+   var settle:=smoothstep(.27,.872,end)
+   var at:=p.lerp(q,.179+.387*first+.14*cross+.104*pinch+.136*shatter)
+   var z:=5.896+5.984*first-.22*cross-1.31*pinch+3.161*shatter
+   var pitch:=7.22+6.71*first-8.29*cross-2.74*pinch+7.49*shatter+4.41*settle
+   cam.place(at+UP*(1.37+.13*first+.33*cross-.51*settle),z,pitch,5.-26.*first-20.*cross-7.*shatter)
+   for i in 4:cam.hit(t-Score.beat(row,i),1.046 if i==3 else .376)
   "seraph":
    var open:=smoothstep(-1.178,-.13,t)
    var settle:=smoothstep(.14,1.69,end)

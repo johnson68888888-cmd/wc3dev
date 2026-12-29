@@ -15,8 +15,8 @@ void vertex(){
  float t=f.y;
  float u=fract(b+t*(.33+.14*a));
  float angle=a*TAU+u*2.48+.161*sin(t*2.95+a)+.13*cos(16.7*u+TAU*b);
- vec3 p=radius_at(angle)*(.29+b*.58);
- p.y=(1.-u)*(.357+.92*c+.088*sin(u*8.3+b*7.12));
+ vec3 p=radius_at(angle)*(.619+b*.217+.128*u);
+ p.y=(1.-u)*(.216+.667*c+.088*sin(u*8.3+b*7.12));
  float size=.009+.047*pow(c,2.17);
  VERTEX=p;
  vec4 at=MODELVIEW_MATRIX*vec4(p,1.);

@@ -17,10 +17,10 @@ void fragment(){
  float n=surf(at*11.49);
  vec3 axis=at.y*vec3(.61,1.,.7)+at.x*vec3(.303,-.064,-.68);
  vec3 width=abs(axis+.032*(n-.52));
- vec3 seen=smoothstep(vec3(.0),vec3(.168),age.xyz);
+ vec3 seen=smoothstep(vec3(.0),vec3(.077),age.xyz);
  vec3 mask=exp(-width*127.)+.347*exp(-width*19.);
- float open=smoothstep(-.41,.0,age.w);
- float fade=(1.-smoothstep(.14,1.981,age.w))*(1.-smoothstep(.43,1.,length(at)));
+ float open=smoothstep(-.179,.0,age.w);
+ float fade=(1.-smoothstep(.143,1.817,age.w))*(1.-smoothstep(.43,1.,length(at)));
  float power=exp(-abs(age.w)*8.);
  vec3 lit=mask*seen;
  vec3 base=vec3(.011,.003,.041);

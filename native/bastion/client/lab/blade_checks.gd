@@ -9,20 +9,27 @@ const EPS=.0002
 static func check(qa,view,cast)->void:
  var hit:float=view.row.hit
  var slash:float=hit+view.row.after[-1]
+ history(qa,view,cast,slash,[.073,-.045,.0],Edge.FRAMES)
+ event(qa,view,cast,slash)
+ if view.key=="mirage":reflections(qa,view,cast,hit,slash)
+ else:duel(qa,view,cast,hit,slash)
+
+static func history(qa,view,cast,slash:float,offsets:Array,span:int)->void:
+ var grip:Vector3=view.grips[-1] if view.key=="rift" else cast.pivot
  var worst:=.0
- for dt in [.073,-.045,.0]:
+ for dt in offsets:
   var at:float=slash+dt
   var hash_at:int=qa.sample(view,at)
   var track:MultiMesh=view.bank.lists["edge-track"]
   var draws:=track.visible_instance_count
-  qa.verify(draws>4 and draws<=Edge.FRAMES,"missing arc "+view.key)
+  qa.verify(draws>=span/4. and draws<=span,"missing arc "+view.key)
   var saved:={}
   for j in draws:
    var m:=track.get_instance_transform(j)
    var code:=track.get_instance_custom_data(j)
-   var a:=roundi(Edge.FRAMES*code.r)
-   var z:=roundi(Edge.FRAMES*code.g)
-   qa.verify(z==a+1 and a>=0 and z<=Edge.FRAMES,"edge times")
+   var a:=roundi(span*code.r)
+   var z:=roundi(span*code.g)
+   qa.verify(z==a+1 and a>=0 and z<=span,"edge times")
    var other:=m.origin+m.basis.y
    if saved.has(a):qa.verify(saved[a][0].distance_to(m.origin)<.001,"discontinuous blade")
    saved[a]=[m.origin,m.origin+m.basis.x]
@@ -30,14 +37,11 @@ static func check(qa,view,cast)->void:
   for i in saved:
    view.draw_at(at-i*Edge.STEP)
    var sword:Transform3D=view.actor[0][1].transform
-   worst=maxf(worst,saved[i][0].distance_to(sword*cast.pivot))
+   worst=maxf(worst,saved[i][0].distance_to(sword*grip))
    worst=maxf(worst,saved[i][1].distance_to(sword*view.points[-1]))
   qa.verify(hash_at==qa.sample(view,at),"unrepeatable slash "+view.key)
  print("BLADE ",view.key," historical error=",worst)
  qa.verify(worst<.001,"detached edge "+view.key)
- event(qa,view,cast,slash)
- if view.key=="mirage":reflections(qa,view,cast,hit,slash)
- else:duel(qa,view,cast,hit,slash)
 
 static func near_point(mesh:MultiMesh,point:Vector3)->int:
  var n:=0
@@ -71,6 +75,13 @@ static func duel(qa,view,cast,hit:float,slash:float)->void:
   qa.verify(wrist.distance_to(hilt)<.002,"guard lost the sword")
 
 static func reflections(qa,view,cast,hit:float,slash:float)->void:
+ contact(qa,view,"cutthrough",slash,cast.marks[0],1)
+ var weapon:Transform3D=view.actor[0][1].transform
+ var hold:float=view.row.blade[1]
+ view.draw_at(slash+hold-EPS)
+ qa.verify(view.actor[0][1].transform.is_equal_approx(weapon),"thrust moves during hit stop")
+ view.draw_at(slash+hold+.042)
+ qa.verify(view.actor[0][1].position.distance_to(weapon.origin)>.27,"slow exit from thrust")
  for i in 3:
   var attack:float=hit+Arts.beat(view.row,i)
   contact(qa,view,"spall",attack,cast.marks[i],1)
@@ -79,7 +90,7 @@ static func reflections(qa,view,cast,hit:float,slash:float)->void:
   view.draw_at(attack+.129)
   qa.verify(view.targets[i].position.distance_to(ground)>.27,"late stagger")
   var dir:=Mirage.outward(view.goal,ground,Vector3.RIGHT)
-  var dst:Vector3=view.bank.on_ground(ground+dir*1.34)
+  var dst:Vector3=view.bank.on_ground(ground+dir*Mirage.THROW)
   contact(qa,view,"scuff",slash+Mirage.fall_time(i),dst,1)
   qa.verify(view.targets[i].position.distance_to(dst)<.002,"split landing")
 
@@ -89,7 +100,8 @@ static func event(qa,view,cast,slash:float)->void:
  var bank=view.world.visual.rites
  var weapon:Transform3D=view.actor[0][1].transform
  var cue:={"id":363,"key":"skill/"+view.key,"radius":view.row.radius,"points":cast.marks,
-  "grip":weapon*cast.pivot,"tip":weapon*view.points[-1],"blade_path":cast.path}
+  "grip":weapon*(view.grips[-1] if view.key=="rift" else cast.pivot),
+  "tip":weapon*view.points[-1],"blade_path":cast.path}
  var at:Vector3=view.actor[0][0].position
  for known in [true,false]:
   bank.begin()

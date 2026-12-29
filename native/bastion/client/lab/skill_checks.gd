@@ -3,9 +3,9 @@ extends "res://lab/qa.gd"
 const Book=preload("res://skills/book.gd")
 const PEAK={"pillar":3.16,"tide":2.81,"rain":3.13,"storm":2.81,"current":.93,"dash":1.57,"ink":1.57,
  "quake":1.52,"gravity":2.13,"aegis":2.12,"bloom":2.38,"sunshot":1.525,"chains":1.32,
- "tempest":2.68,"glacier":2.21,"firestorm":2.68,"gate":3.14,"briar":2.77,"rift":2.16,"seraph":1.74,"bloodmoon":1.932,
- "mirage":1.62,"glaive":1.41,"riposte":.926,"brand":2.36,"miasma":1.796,"salvo":2.48,"banner":2.573,
- "rewind":3.708,"phoenix":3.176}
+ "tempest":2.68,"glacier":2.21,"firestorm":2.68,"gate":3.14,"briar":2.77,"rift":.87,"seraph":1.74,"bloodmoon":1.932,
+ "mirage":.673,"glaive":1.41,"riposte":.926,"brand":2.36,"miasma":1.796,"salvo":2.48,"banner":2.573,
+ "rewind":2.213,"phoenix":3.176}
 
 func verify(test:bool,detail:String)->void:
  if test:return
@@ -157,6 +157,13 @@ func check_views(view,key:String,row:Dictionary)->void:
  game.lab.act("tint")
  await show_at(view,peak,key+"-far")
  verify(view.bank.distant,key+" distant rendering")
+ if key=="phoenix":
+  var meters:float=game.world.cam.position.distance_to(view.origin)
+  print("PHOENIX distant caster=",meters," aim=",game.world.cam.position.distance_to(view.goal))
+  for part in ["firebird","hackles","train","pinions"]:
+   var expected:=2 if part=="pinions" else 1
+   verify(view.bank.live[view.bank.reduced[part]]==expected,"distant phoenix lost "+part)
+   verify(not view.bank.live[part] and not view.bank.live["shade-"+part],"distant phoenix duplicate "+part)
  game.lab.act("tint")
  route(KEY_C)
  verify(view.studio and view.stage.visible,"stage restored")

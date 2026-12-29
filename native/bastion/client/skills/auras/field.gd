@@ -16,6 +16,9 @@ static func setup(b,key:String)->void:
   b.layer("aura_air",b.parts(171),Air,CAP,6,b.parts(54))
  if key in ["hoarfrost","tailwind","haunting"] and not b.lists.has("aura_mist"):
   b.layer("aura_mist",b.parts(14),preload("res://skills/auras/mist.gdshader"),PATCHES,1)
+ if key in ["hoarfrost","cinder"] and not b.lists.has("mantle_wind"):
+  var wind=preload("res://skills/auras/mantle_wind.gdshader")
+  b.layer("mantle_wind",b.bands(31,46,7),wind,CAP,3,b.bands(12,19,4))
  match key:
   "sunward":
    var shield=preload("res://skills/auras/sunward.gdshader")
@@ -45,15 +48,8 @@ static func setup(b,key:String)->void:
   "haunting":Spirits.setup(b,CAP)
 
 static func ice(b)->void:
- var mesh=b.world.mesh_for("iceSpire")
  var frost=preload("res://skills/auras/hoarfrost.gdshader")
- var blocks=preload("res://skills/debris.gd")
- var full=blocks.block(b.world,["iceSpire"],12)
- b.layer("hoarfrost",full,frost,PATCHES,0,blocks.block(b.world,["iceSpire"],5))
- var mat:ShaderMaterial=b.batches.hoarfrost.material_override
- mat.set_shader_parameter("paint",b.world.picture("iceSpire"))
- mat.set_shader_parameter("samples",b.samples)
- mat.set_shader_parameter("half_height",mesh.get_aabb().size.y*.5)
+ b.layer("hoarfrost",b.bands(180,5,4),frost,PATCHES,0,b.bands(60,4,3))
  b.layer("flurries",b.parts(37),preload("res://skills/auras/flurries.gdshader"),CAP,2,b.parts(12))
 
 # Keep the fog on the same patch as the ice or dust, including where only a cooling field is visible.
@@ -97,6 +93,11 @@ static func trail(b,owner:Source,kind:int,r:float,t:float,stop:float,centre:Vect
    mean=.0
    strength=.0
   if here!=last:b.distant=eye.distance_squared_to(here)>1521.
+  # The upright column stores the offset to the moving bearer. Neither patch origin follows it.
+  if kind==2 or kind==3:
+   var delta:=owner.previous-here
+   axes.y=Vector3(delta.x,r,delta.z)
+   soil.y=Vector3(delta.x,1.,delta.z)
   last=here
   mean+=power*age
   strength+=power
@@ -125,6 +126,7 @@ static func draw(b,owner:Source,p:Vector3,r:float,t:float,stop:float)->void:
  var beat:=.5+.5*cos(TAU*(t-Book.aura_data.preview.hit)/float(row.period))
  if owner.reduced:beat=.24
  if key!="cinder":b.emit("aura_air",p,axes,Color(kind,t,owner.seed%347,k))
+ if kind in [2,3]:b.emit("mantle_wind",p,axes,Color(kind,t,owner.seed%347,k))
  var code:=Color((t-Book.aura_data.preview.hit)/float(row.period),t,owner.seed%347,k)
  match key:
   "haunting":Spirits.draw(b,p,r,t,k)
@@ -137,7 +139,9 @@ static func draw(b,owner:Source,p:Vector3,r:float,t:float,stop:float)->void:
    match key:
     "sunward":b.emit("sunbeam_dust",p,axes,code)
     "tailwind":b.emit("slip",p,axes,code)
- if not b.distant:b.lamp(p,Color(row.light)*b.tint,r*1.44,(.87+.58*beat)*k)
+ if not b.distant:
+  var strength:=.36+.21*beat if kind in [2,3] else .87+.58*beat
+  b.lamp(p,Color(row.light)*b.tint,r*1.44,strength*k)
 
 static func pole(i:int,r:float,t:float,seed:int)->Vector3:
  var a:=i*TAU/3.+seed*.13+1.52*t+.134*sin(t*2.6+i)

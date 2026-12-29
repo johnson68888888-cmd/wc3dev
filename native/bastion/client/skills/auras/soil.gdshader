@@ -3,7 +3,9 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled;
 #include "res://skills/furnace.gdshaderinc"
 #include "res://world/terrain.gdshaderinc"
+#include "res://skills/auras/clearance.gdshaderinc"
 varying vec2 local;
+varying vec2 wearer;
 varying vec2 soil;
 varying flat vec4 fx;
 varying flat vec3 dye;
@@ -12,8 +14,10 @@ void vertex(){
  fx=INSTANCE_CUSTOM;
  dye=COLOR.rgb;
  local=VERTEX.xz;
- soil=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
- VERTEX.y=terrain_at(soil)+.028-MODEL_MATRIX[3].y;
+ wearer=local-MODEL_MATRIX[1].xz/MODEL_MATRIX[0].x;
+ soil=terrain_space(VERTEX,MODEL_MATRIX).xz;
+ VERTEX=vec3(soil.x,terrain_at(soil)+.028,soil.y);
+ MODELVIEW_MATRIX=VIEW_MATRIX;
 }
 
 float glow(float d,float width){
@@ -112,6 +116,24 @@ void fragment(){
  float shade=.162;
  vec3 light;
  int kind=int(fx.x+.5);
+ if(kind==2||kind==3){
+  float gap=smoothstep(.467,.697,length(wearer));
+  float sway=sin(3.*a+.917+.643*n);
+  float spine=.766+(kind==2?.073*abs(sway):.039*sway)-.073*(n-.37);
+  float gap_to_edge=abs(d-spine);
+  float width=.127+.043*grit+.087*cloud(soil*.987);
+  float collar=1.-smoothstep(width*.124,width,gap_to_edge);
+  // On the move, leave only flecks at the sides of the track. Successive prints never describe full loops.
+  vec2 offset=p-wearer;
+  float step_away=smoothstep(.037,.393,length(offset));
+  float flank=abs(dot(p,offset))/max(.0001,length(offset));
+  float flow=1.-smoothstep(.197,.623,flank);
+  float mist=surf(soil*1.931+n*.43);
+  float trace=mix(1.,.043+flow*(.267+.43*mist),step_away);
+  float coverage=smoothstep(.326,.691,n*.61+.563*mist+.124*sway);
+  float canopy=.136+.907*coverage;
+  mask=gap*collar*canopy*trace*(.618+.612*grit)*(1.-smoothstep(.911,.991,d));
+ }
  if(kind==0){
   light=dawn(d,a,t,n);
   shade=.12;
@@ -119,13 +141,19 @@ void fragment(){
   light=earth(r,a,n,soil);
   shade=.22;
  }else if(kind==2){
-  float flakes=branch(p+.057*(n-.5)+.036*(grit-.47));
+  float flakes=branch(p+.043*(n-.5)+.018*(grit-.47));
   float hoar=glow(n+.124*grit-.58,.009);
-  light=vec3(.116,.32,.71)*(.09+grit*.37+hoar*.37)+vec3(.55,1.46,1.89)*flakes*(.28+.57*grit);
-  shade=.28;
+  float rime=pow(unit(1.-abs(r-.736)*5.91),2.);
+  float vein=glow(d-.763+.043*sin(5.*a)+.083*(n-.5),.004);
+  light=vec3(.047,.183,.461)*(.123+grit*.296+hoar*.54+.427*rime);
+  light+=vec3(.43,1.07,1.621)*(flakes*.791+vein*(.17+grit)+.157*rime);
+  shade=.187;
  }else if(kind==3){
-  light=embers(r,n,soil,1.-age);
-  shade=.77;
+  float ember=glow(d-.764+.064*sin(4.*a)+.11*(n-.56),.0031);
+  float dusk_heat=smoothstep(.212,.736,n);
+  light=embers(r,n,soil,1.-age)*.43;
+  light+=vec3(1.529,.261,.027)*(.091+.277*dusk_heat+ember*.91)*(.44+.681*grit);
+  shade=.184;
  }else if(kind==4){
   float vein=glow(n+.16*cloud(soil*4.7)-.56,.008)*smoothstep(.42,.62,grit);
   float charge=.5+.5*sin(3.*a-t*4.14+d*7.);

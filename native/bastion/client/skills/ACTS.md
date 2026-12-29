@@ -1,4 +1,13 @@
-# Calling the nine visual casts added after Blood Moon
+# Character casts, blade paths and clocks
+
+## Material and timing
+
+| Cast | Material | Energy | Ground | Aftermath |
+|---|---|---|---|---|
+| phoenix | Vermilion flight feathers and a gold crest | Heat from the palms lifts the bird. Air tears fire from the quills | The dive spreads hot ash out from p | Cooling feathers and char |
+| rewind | Enamel, brass, crystal and recorded bodies | The escapement arrests the wound. The spring drives the hands and bodies back in bursts | The returning body touches the recorded terrain | Chips retrace their paths. The last alarm fades at p |
+| mirage | Blades and refracted bodies | Three crossing lunges leave the real blade in line for the thrust | Each foot plants before the cut | The copies shear away. The victim recoils from the last contact |
+| rift | A split in the view with brittle glass edges | Each blade pass opens one seam. The seams break together | The lowest shards meet the terrain | Fragments lose their light as they fall |
 
 `world.visual.rites.cast(key, p, q, radius, elapsed, id)` is enough for each effect. Supply a stable ID and world
 positions, elapsed simulation seconds and a positive radius. Equip the key once when spawning to prepare its layers.
@@ -8,6 +17,7 @@ Keep visibility, damage, rally, healing and resurrection with the caller. The ba
 
 | Key | Optional world coordinates and timing |
 |---|---|
+| rift | Supply the grip, tip and chest positions. The trail uses the latest eight blade samples. The third cut precedes the shatter at `row.after[2]`. |
 | mirage | Three pincer attacks. Pass hilt, blade point, up to three chests, then an echo tag. The finishing stroke goes through the first chest. Use `Mirage.lunge(p,q,t)` for the rehearsal's body path. |
 | glaive | Pass the launch hand and the expected catch hand. Update the latter after the catch. The hub cuts the ordered chest points at 0 and the next two beats and returns at the third. |
 | riposte | Pass your current hilt and blade tip. The opponent's sword tracks its wrist until the bind breaks on the first beat. The rising counter lands on the second. |
@@ -28,15 +38,23 @@ Optionally supply the fixed contact at first impact in `points[2]` and the break
 with `Duel.meet(hilt, tip, t)` using the corresponding pose at `t = 0` and `t = row.after[0]`.
 Use `Duel.LAND` seconds after the return stroke for the landing. The lab animates the opponent separately.
 
-For `mirage` and `riposte`, the last argument of `cast` is an optional blade path. The corresponding event
+For `mirage`, `riposte` and `rift`, the last argument of `cast` is an optional blade path. The event
 field is `blade_path`. Pass 16 world-space (hilt, tip) pairs as one `PackedVector3Array`, newest pair first.
 Sample 1/96 second before the current pose, then 2/96, through 16/96. Use the clip clock even after a seek.
 With no recorded path the trail sweeps around the current grip. The ordinary six-argument calls still work.
+
+Use `mirage.blade` for the approach duration, hold duration and exit time, relative to the last hit.
+Keep the hilt and point still through contact. Move the bearer through the first target on exit.
+For `rewind`, supply `t` to `Rewind.elapsed` to sample the running clip. Use `Rewind.shard_time(t)` for
+the wound and `Rewind.motion(t)` for the camera. Each triple in `row["return"]` gives the start time,
+stop time and cumulative fraction of the journey back. Between bursts the body and camera hold their poses.
 
 Register a body with its separate equipment just once for mirror and rewind effects. Use local axes and pose
 numbers from that actor's VAT. Contact is a fraction strictly between 0 and 1 in the inclusive attack range.
 `turn` corrects run facing in radians. For attacks the local leading edge already defines facing. The blade uses
 vertex 4500 at frame 28. Supply your own leading edge and contact fraction for a different model.
+Include the height of the edge above the local origin. Each reflection plants on the terrain, then pitches
+up to 25 degrees to reach its own contact height. For tall targets, pass a reachable socket on the lower body.
 
 ```gdscript
 var bank = world.visual.rites

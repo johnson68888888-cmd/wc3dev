@@ -162,7 +162,8 @@ func look()->void:
    if key in Score.KEYS or key in roles.acts.Arts.EXTRA:
     var middle:=key in ["firestorm","seraph","bloodmoon","rewind","banner","glaive","riposte"]
     centre=Vector2(.18 if middle else goal.x*.59,-2.4 if key in ["gate","tempest","bloodmoon"] else -1.2)
-    if key=="phoenix":centre=Vector2(origin.x,-3.61)
+    if key=="phoenix":centre=Vector2(origin.x-2.14,-9.69)
+    if key=="rewind":centre=Vector2(-.51,-2.697)
  if flight.visible:flight.tracked=Vector2.INF
  var bearing:=.23
  # Look over the shoulder at the closing seal. Keep the falling blade to one side of the wearer's head.

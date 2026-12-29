@@ -21,6 +21,7 @@ static func run(qa,lab,view)->void:
   await qa.check_views(view,key,row)
  var bank=qa.game.world.visual.rites
  hero(qa,bank,view.actor[0][0].position)
+ for key in ["hoarfrost","cinder"]:perimeter(qa,bank,key,view.actor[0][0].position)
  await choose(qa,lab,"shelf0")
  qa.verify(lab.shelf==0 and not view.player.still and view.key==Book.ROWS.keys()[0],"return to casts")
  print("AURAS checked=",Book.AURAS.size()," samples=",ceili(Book.aura_data.preview.life*60.)," failures=",qa.failures)
@@ -210,3 +211,34 @@ static func hero(qa,bank,p:Vector3)->void:
  bank.aura(away,Vector3(132.,0.,146.),1.,2.)
  bank.finish()
  qa.verify(bank.used==0 and not bank.active,"offscreen emission")
+
+# Cross a live footprint twice, then walk through it once the worn layer has faded.
+static func perimeter(qa,bank,key:String,p:Vector3)->void:
+ var owner:Source=bank.source(key,827)
+ var radius:float=Book.AURAS[key].radius
+ var q:=p+Vector3.RIGHT*radius*.78
+ var shift:=Vector3(.137,.0,.181)
+ var patch:Vector3=bank.on_ground(p)
+ var stop:=.59
+ owner.record(p,0.)
+ for step in [[.34,q],[.43,p+shift],[.54,q],[1.38,p]]:
+  var here:Vector3=step[1]
+  var active:bool=step[0]<stop
+  bank.begin()
+  bank.aura(owner,here,radius,step[0],Color.WHITE,stop)
+  bank.finish()
+  qa.verify(bank.live.mantle_wind==int(active),key+" gust lifetime")
+  if active:
+   var gust:Transform3D=bank.lists.mantle_wind.get_instance_transform(0)
+   qa.verify(gust.origin.distance_to(bank.on_ground(here))<.001,key+" detached perimeter")
+  for layer in ["aura_soil",key,"aura_mist" if key=="hoarfrost" else "vent_sparks"]:
+   var list:MultiMesh=bank.lists[layer]
+   qa.verify(list.visible_instance_count>0,key+" missing footprint "+layer)
+   qa.verify(list.get_instance_transform(0).origin==patch,key+" sliding footprint "+layer)
+   for i in list.visible_instance_count:
+    var xf:=list.get_instance_transform(i)
+    var error:=xf.origin+xf.basis.y-here
+    qa.verify(Vector2(error.x,error.z).length()<.001,key+" misplaced clearance "+layer)
+    qa.verify(absf(xf.basis.x.x-radius)<.001,key+" radius changed on return")
+ bank.begin()
+ bank.finish()

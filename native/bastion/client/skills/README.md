@@ -20,7 +20,7 @@ Use [wing attachments](flight/README.md) for a persistent back socket and separa
 | firestorm | Moving fire tornado | Both hands. Track its centre with `Score.path(p,q,Score.swept(t))` |
 | gate | Bone gate and three spectres | Both hands. Optional destinations for the walking spectres in `points` |
 | briar | Thorn cage | Both hands and chests inside the radius. Roots grip the ground below each target |
-| rift | Three cuts and shattering glass | Hilt and blade tip. Enemy chests mark the final burst |
+| rift | Three cuts and shattering glass | [Blade path](ACTS.md), grip and tip. Chests mark the final burst |
 | seraph | Feathered wings and healing | Palm and upper back. `Score.climb(t)` gives lift. Supply wounded chests |
 | bloodmoon | Lunar drain | Receiving palm and enemy chests. `draw` gives starts, `after` arrivals |
 | mirage / glaive / riposte | Copies, returning disc and parry | [Blade and hand positions](ACTS.md) |

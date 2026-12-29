@@ -115,5 +115,6 @@ void fragment(){
   }
  }
  ALBEDO=dye*ink*(1.+.47*edge.y);
- ALPHA=opacity*edge.z*windowed(u,.141);
+ float root=spill.x>.5?.141:.039;
+ ALPHA=opacity*edge.z*smoothstep(.0,root,u)*(1.-smoothstep(.859,1.,u));
 }

@@ -175,7 +175,7 @@ function render(key, row, cue = cues[key], loop = false) {
   }
   write(`${folder}skill-${key}.wav`, bytes);
 }
-for (const [key, row] of Object.entries(casts)) render(key, row);
+for (const [key, row] of Object.entries(casts)) render(key, { feet, run, ...row });
 const fields = JSON.parse(read('native/bastion/client/skills/auras.json'));
 for (const [key, row] of Object.entries(fields.fields)) {
   render(key, { ...fields.preview, ...row }, field.bind(null, key));

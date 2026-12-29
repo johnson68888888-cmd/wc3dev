@@ -7,8 +7,8 @@ const Mark=preload("res://skills/inlay.gd")
 const Salvo=preload("res://skills/salvo.gd")
 const Edge=preload("res://skills/edge_track.gd")
 const UP=Vector3.UP
-const PRIME={"mirage":[-.334,.033,1.39],"glaive":[.122],"riposte":[.079,.94,1.723],"brand":[.31,1.25],
- "miasma":[-.21,.387],"salvo":[-.163,.33],"banner":[.923],"rewind":[.119],"phoenix":[.987,3.61]}
+const PRIME={"mirage":[-.164,.02,.627],"glaive":[.122],"riposte":[.079,.94,1.723],"brand":[.31,1.25],
+ "miasma":[-.21,.387],"salvo":[-.163,.33],"banner":[.923],"rewind":[.467],"phoenix":[.987,3.61]}
 var atlas:ImageTexture
 var palm:=PackedVector3Array()
 var hands:=PackedVector3Array()
@@ -99,7 +99,7 @@ func station(view,j:int)->Vector3:
  var q:Vector3=view.goal
  var r:float=view.row.radius
  match view.key:
-  "mirage":return q+[Vector3.ZERO,Vector3(.781,.0,1.168),Vector3(-1.13,.0,-1.052)][j]
+  "mirage":return q+[Vector3.ZERO,Vector3(.864,.0,1.237),Vector3(-.812,.0,-1.627)][j]
   "glaive":return p.lerp(q,[.456,.736,1.][j])+Vector3.BACK*[-.31,.34,.0][j]
   "brand":return q if j==0 else Vector3.INF
   "miasma":return q+Vector3([-.42,.16,.644][j],.0,[.402,-.615,.19][j])*r
@@ -110,7 +110,11 @@ func station(view,j:int)->Vector3:
 func pose(key:String,t:float)->float:
  var row:Dictionary=clips[key]
  var a:=Rewind.elapsed(t) if key=="rewind" else t
- if key=="mirage" or key=="riposte":
+ if key=="mirage":
+  var source:Dictionary=Arts.Book.ROWS.mirage
+  var final:float=source.after[-1]
+  if t>=final:a=final+maxf(.0,t-final-source.blade[1])
+ elif key=="riposte":
   var hit:float=Arts.Book.ROWS[key].after[-1]
   var dt:=t-hit
   if dt<0.:a+=dt*.98*pow(maxf(0.,1.+dt/.229),2.)
@@ -141,8 +145,7 @@ func body(view,t:float)->Transform3D:
  return Transform3D(turn,at)
 
 func wound(t:float)->float:
- var start:float=Arts.Book.ROWS.rewind.after[0]
- return smoothstep(-.083,.107,t)-smoothstep(start-.107,start+.083,t)
+ return smoothstep(.0,Arts.Book.ROWS.rewind.arrest,Rewind.shard_time(t))
 
 func socket(view,t:float,left:=false)->Vector3:
  var frame:=pose(view.key,t)
@@ -154,7 +157,17 @@ func blade(view,key:String,f:float,actor:Transform3D)->Transform3D:
  var frame:=clampf(f-clip.offset,0.,clip.frames-1.)+offset
  var i:=int(frame)
  var rotation:=Basis(cuts[i].slerp(cuts[mini(cuts.size()-1,i+1)],fposmod(frame,1.)))
- return actor*Transform3D(rotation,view.roles.at(hands,f)-rotation*pivot)
+ var hand:Vector3=view.roles.at(hands,f)
+ if key=="mirage" and not marks.is_empty():
+  # Align the point over the final frames. Keep the grip and blade length fixed even on uneven ground.
+  var when:=lerpf(clip.start,clip.end,frame/(clip.frames-1.))
+  var aim:=1.-smoothstep(.0,.057,absf(when-Arts.Book.ROWS.mirage.after[-1]))
+  var goal:Vector3=actor.affine_inverse()*marks[0]-hand
+  if aim>.0 and goal.length_squared()>.01:
+   var steel:Vector3=rotation*(view.points[-1]-pivot)
+   var correct:=Quaternion(steel.normalized(),goal.normalized())
+   rotation=Basis(Quaternion.IDENTITY.slerp(correct,aim))*rotation
+ return actor*Transform3D(rotation,hand-rotation*pivot)
 
 # Reconstruct the preceding arc at a fixed sub-frame interval even on the very first frame after a seek.
 func trace(view,t:float)->void:
@@ -171,12 +184,12 @@ func trace(view,t:float)->void:
 
 func afterimages(view,t:float)->void:
  var end:float=t-view.row.after[-1]
- var lead:=smoothstep(-.276,-.143,end)-smoothstep(-.029,.119,end)
- var cross:=smoothstep(.067,.143,end)-smoothstep(.271,.425,end)
+ var lead:=smoothstep(-.107,-.032,end)-smoothstep(.0,.074,end)
+ var cross:=smoothstep(.052,.091,end)-smoothstep(.17,.26,end)
  for i in range(1,view.actor.size()):
-  var at:=t-.068*i
+  var at:=t-.032*i
   var phase:=pose("mirage",at)
-  var weight:=(lead*.217+cross*.251)/i
+  var weight:=(lead*.299+cross*.32)/i
   var location:=body(view,at)
   for j in 2:
    var ghost:MeshInstance3D=view.actor[i][j]
@@ -194,7 +207,8 @@ func draw_at(view,t:float,seconds:float)->void:
  var f:=pose(key,t)
  var actor:MeshInstance3D=view.actor[0][0]
  actor.transform=body(view,t)
- var tint:=Vector3.ONE*(1.43+.41*exp(-absf(t)*8.12))
+ var lit_at:=Rewind.motion(t) if key=="rewind" else t
+ var tint:=Vector3.ONE*(1.43+.41*exp(-absf(lit_at)*8.12))
  view.roles.present(actor,f,tint)
  var a:Vector3=actor.transform*view.roles.at(hands,f)
  var z:Vector3=actor.transform*view.roles.at(palm,f)
@@ -217,7 +231,7 @@ func draw_at(view,t:float,seconds:float)->void:
    var fire:=smoothstep(-.671,.226,t)-smoothstep(3.216,4.323,t)
    var lit:=smoothstep(-.79,-.19,t)-smoothstep(4.31,4.91,t)
    Mark.paint(actor,3,t,fire,lit)
-  "rewind":Mark.paint(actor,4,t,wound(t),wound(t))
+  "rewind":Mark.paint(actor,4,lit_at,wound(t),wound(t))
  if key=="riposte":foes.duel(view,self,t)
  var echo:="memory" if key=="rewind" else ""
  view.bank.cast(key,view.origin,view.goal,view.row.radius,seconds,73,view.hue,-1.,a,z,marks,echo,releases,path)

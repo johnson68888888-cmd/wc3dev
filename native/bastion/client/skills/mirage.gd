@@ -5,7 +5,10 @@ const Edge=preload("res://skills/edge_track.gd")
 const INK=[Color(.091,1.81,2.74),Color(.216,.49,2.46),Color(1.34,.29,2.23)]
 const ANGLES=[-2.114,2.18,.281]
 const BANK=[-.464,.373,.146]
-const FLIGHT=[1.31,.46,.968]
+const FLIGHT=[.968,.367,.718]
+# Compress the skinned swing and its sampled wake by the same amount.
+const RATE=2.46
+const THROW=1.913
 
 static func setup(b)->void:
  Reflections.prepare(b)
@@ -19,12 +22,13 @@ static func setup(b)->void:
  b.layer("looking_glass",b.parts(178),preload("res://skills/glints.gdshader"),42,2,b.parts(53))
 
 static func lunge(p:Vector3,q:Vector3,t:float)->Vector3:
- var end:float=Book.ROWS.mirage.after[-1]
+ var row:Dictionary=Book.ROWS.mirage
+ var end:float=row.after[-1]
  var dir:=Motion.direction(p,q)
  var reach:=minf(1.845,p.distance_to(q))
  var at:=q-dir*reach+dir.cross(UP)*.052
- var from:=p.lerp(at,smoothstep(end-.296,end-.004,t))
- return from.lerp(q+dir*1.987,smoothstep(end+.046,end+.274,t))
+ var from:=p.lerp(at,smoothstep(end-row.blade[0],end,t))
+ return from.lerp(q+dir*2.329,smoothstep(end+row.blade[1],end+row.blade[2],t))
 
 static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,tip:Vector3,points:PackedVector3Array)->void:
  var row:Dictionary=Book.ROWS.mirage
@@ -36,32 +40,34 @@ static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,tip:Vector3,
  var heart:=receiver(points,q,0)
  var rise:=smoothstep(-row.hit,row.launch+.09,t)
  var split:float=t-row.launch
- var ready:=smoothstep(-.54,-.089,end)
+ var ready:=smoothstep(-.25,-.019,end)
  var k:float=rise*(.46+.74*ready)*(1.-smoothstep(.0,.623,end))
  if k>.01 and point.distance_squared_to(hilt)>.001:
   var blade:=Motion.along(point-hilt,.106)
   colour(b,"parry_heat",hilt,blade,Color(t,ready*.31,k,end),CYAN)
  Edge.scuff(b,p,-dir,.92,split,.731,TEAL*.47)
  for i in 3:double(b,p,q,r,t,i,receiver(points,q,mini(i,count(points)-1)),row)
- var kick:=smoothstep(-.159,-.019,end)*(1.-smoothstep(.089,.328,end))
- Edge.trail(b,hilt,point,UP,t,1.241*kick,TEAL,b.blade_path)
- if end<-.351:return
- Edge.scuff(b,p,-dir,1.41,end+.282,.94,STEEL*.41)
- Edge.scuff(b,pos_end(b,p,q),dir,1.21,end-.262,.831,STEEL*.38)
- if end<.488:
-  var from:Vector3=lunge(p,q,t-.206)+UP*.849
-  flash(b,from,pos+UP*.977,.619*(1.-smoothstep(.184,.473,end)),t,.591,TEAL,.0)
+ var kick:=smoothstep(-.117,-.019,end)*(1.-smoothstep(.12,.266,end))
+ Edge.trail(b,hilt,point,UP,t,(.139+.481*smoothstep(.048,.149,end))*kick,TEAL,b.blade_path)
+ if end<-.124:return
+ Edge.scuff(b,p,-dir,1.49,end+row.blade[0],.713,STEEL*.46)
+ Edge.scuff(b,pos_end(b,p,q),dir,1.43,end-row.blade[2],.831,STEEL*.418)
+ if end<.374:
+  var from:Vector3=lunge(p,q,t-.114)+UP*.817
+  var wake_power:=.213*(1.-smoothstep(.109,.296,end))
+  flash(b,from,pos-dir*.419+UP*.761,wake_power,t,.327,TEAL,.0)
  if end<0. or end>=1.724:return
  for i in mini(count(points),3):
   var chest:=receiver(points,q,i)
   var line:=outward(q,chest,dir)
-  var dest:Vector3=b.on_ground(chest+line*1.34)
+  var dest:Vector3=b.on_ground(chest+line*THROW)
   if i:
-   Edge.spray(b,chest,line+UP*.51,end,.687,.623,INK[i],b.salt+i+18)
+   Edge.spray(b,chest,line+UP*.51,end,.588,.813,INK[i],b.salt+i+18)
    spark(b,chest,r*.246,1.7*exp(-end*19.),INK[i],.243-.23*i)
   Edge.scuff(b,dest,line,r*.337,end-fall_time(i),.73,STEEL*.39)
- cut(b,heart,dir,end,2.13,3,TEAL,false)
- Edge.spray(b,heart,dir+UP*.246,end,.71,.97,STEEL,b.salt)
+ cut(b,heart,dir,end,1.718,3,TEAL,false)
+ Edge.spray(b,heart,dir+UP*.246,end,.617,1.247,STEEL,b.salt)
+ Edge.puncture(b,heart,dir+UP*.139,3.766,end,TEAL)
  colour(b,"looking_glass",heart,scale_of(r*.873),Color(end,end/1.724,b.salt,1.),STEEL)
  print_at(b,q,r*.911,end,1.724,TEAL,.37,1)
 
@@ -69,50 +75,68 @@ static func outward(q:Vector3,chest:Vector3,dir:Vector3)->Vector3:
  return (Motion.direction(q,chest)+dir*.48).normalized() if Vector2(q.x-chest.x,q.z-chest.z).length()>.1 else dir
 
 static func fall_time(i:int)->float:
- return .526+.067*i
+ return .417+.041*i
 
 static func pos_end(b,p:Vector3,q:Vector3)->Vector3:
- return b.on_ground(lunge(p,q,Book.ROWS.mirage.after[2]+.283))
+ return b.on_ground(lunge(p,q,Book.ROWS.mirage.after[2]+Book.ROWS.mirage.blade[2]))
+
+# Rotate a rigid root-to-edge vector about the planted foot. Resample the floor if the stance moves uphill.
+static func plant(b,point:Vector3,dir:Vector3,reach:Vector2)->Transform3D:
+ var ground:Vector3=b.on_ground(point-dir*reach.x)
+ if absf(point.y-ground.y-reach.y)<.001 or reach.x<.001:return Transform3D(Basis.IDENTITY,ground)
+ var radius:=reach.length()
+ var level:=reach.angle()
+ var pitch:=.0
+ for i in 8:
+  var wanted:=asin(clampf((point.y-ground.y)/radius,-1.,1.))
+  pitch=clampf(wanted-level,-deg_to_rad(25.),deg_to_rad(25.))
+  var at:Vector3=b.on_ground(point-dir*(radius*cos(level+pitch)))
+  var flat:=absf(at.y-ground.y)<.0004
+  ground=at
+  if flat:break
+ return Transform3D(Basis(dir.cross(UP),pitch),ground)
 
 static func double(b,p:Vector3,q:Vector3,r:float,t:float,i:int,point:Vector3,row:Dictionary)->void:
- var start:float=row.launch+i*.112
+ var start:float=row.launch+i*.058
  if t<=start:return
  var hit:=beat(row,i)
  var age:=t-hit
- var back:=smoothstep(.604+.138*i,row.after[2]-.126+.019*i,t)
- var u:=smoothstep(start,hit-.201,t)
+ var back:=smoothstep(row.after[1]+.041+.02*i,row.after[2]-.052+.013*i,t)
+ var u:=smoothstep(start,hit-.078,t)
  var k:=smoothstep(.0,.23,u)*(1.-back)
  if k<.002:return
  var dir:=Motion.direction(p,q).rotated(UP,ANGLES[i])
  var model:Dictionary=b.doubles[b.image_set]
- var body:Vector3=b.on_ground(point-dir*model.reach)
+ var stance:=plant(b,point,dir,model.reach)
+ var body:=stance.origin
  var own:bool=b.image_set.is_empty()
- var travel:=attack(p,body,dir,i,u,back,age,own)
+ var travel:=attack(p,stance,dir,i,u,back,age*RATE,own)
  var frame:=travel.basis*Basis(UP,-model.angle)
  var here:=travel.origin
  var returning:=smoothstep(.0,.91,back)
  here=here.lerp(lunge(p,q,t),returning)+UP*sin(PI*returning)*(.493+.291*i)
- var phase:=strike(age)
+ var phase:=strike(age*RATE)
  var contact:=Reflections.STRIKE
  if phase<contact:phase=remap(phase,.0,contact,.0,model.phase)
  else:phase=remap(phase,contact,1.,model.phase,1.)
  var dye:Color=INK[i]
  if u<1.:
-  wake(b,p,body,dir,i,u,start,hit,t,travel,k,r)
+  wake(b,p,stance,dir,i,u,start,hit,t,travel,k,r)
  Reflections.duplicate_at(b,here,.0,phase,t,k,0,dye,frame)
  if back>.001:flash(b,body+dir*.77+UP,here+UP,k,t,r*.096,dye,i)
- if age<.623 and age>-.357:
+ if age<.286 and age>-.143:
   var side:=dir.cross(UP)
   var hinge:=body-dir*.83+side*.18
-  colour(b,"specula",hinge,frame,Color(age,k,i,b.salt),dye)
- if own and age>-.131 and age<.327:colour(b,"mirrorwake",here,frame,Color(age,k,t,1.),dye)
- Edge.scuff(b,body,-dir,r*.291,age+.112,.686,dye*.39)
- print_at(b,body,r*.282,age+.118,.83,dye,.41)
+  colour(b,"specula",hinge,frame,Color(age*RATE,k,i,b.salt),dye)
+ if own and age>-.058 and age<.141:colour(b,"mirrorwake",here,frame,Color(age*RATE,k,t,1.),dye)
+ Edge.scuff(b,body,-dir,r*.291,age+.047,.491,dye*.39)
+ print_at(b,body,r*.282,age+.046,.52,dye,.41)
  cut(b,point,dir,age,r*.43,i,dye,not own)
  Edge.spray(b,point,dir+UP*.076,age,.53,.52,dye,b.salt+11*i)
 
 # Launch tangentially. Bank around the chest, then unwind into the measured strike frame.
-static func attack(p:Vector3,body:Vector3,dir:Vector3,i:int,u:float,back:float,age:float,own:bool)->Transform3D:
+static func attack(p:Vector3,stance:Transform3D,dir:Vector3,i:int,u:float,back:float,age:float,own:bool)->Transform3D:
+ var body:=stance.origin
  var tilt:=Basis.IDENTITY
  var yaw:=atan2(dir.x,dir.z)
  if own:
@@ -128,30 +152,36 @@ static func attack(p:Vector3,body:Vector3,dir:Vector3,i:int,u:float,back:float,a
    var away:=Motion.direction(body,p)
    tilt=Basis(UP.cross(away),fold*1.22)*tilt
    yaw=lerp_angle(yaw,atan2(away.x,away.z),smoothstep(.0,.51,back))
- var here:=approach(p,body,dir,i,u)+dir*advance(age)*u+(UP-tilt.y)*1.057
+ var centre:=(UP-tilt.y)*1.057
+ if stance.basis!=Basis.IDENTITY:
+  var amount:=smoothstep(.43,1.,u)*(1.-smoothstep(.0,.53,back))
+  var aim:=Basis.IDENTITY.slerp(stance.basis,amount)
+  tilt=aim*tilt
+  centre=aim*centre
+ var here:=approach(p,body,dir,i,u)+dir*advance(age)*u+centre
  return Transform3D(tilt*Basis(UP,yaw),here)
 
-static func wake(b,p:Vector3,body:Vector3,dir:Vector3,i:int,u:float,start:float,hit:float,t:float,
+static func wake(b,p:Vector3,stance:Transform3D,dir:Vector3,i:int,u:float,start:float,hit:float,t:float,
  travel:Transform3D,k:float,r:float)->void:
  var dye:Color=INK[i]
- var sample:=t-.118
- var earlier:=smoothstep(start,hit-.201,sample)
+ var sample:=t-.059
+ var earlier:=smoothstep(start,hit-.078,sample)
  var own:bool=b.image_set.is_empty()
- var old:=attack(p,body,dir,i,earlier,.0,sample-hit,own)
+ var old:=attack(p,stance,dir,i,earlier,.0,(sample-hit)*RATE,own)
  var last:=old.origin+old.basis.y*.98
  var focus:=travel.origin+travel.basis.y*.98
  var glow:=k*(1.-smoothstep(.926,1.,u))
- flash(b,last,focus,glow,t,r*.133,dye,i*.73)
+ flash(b,last,focus,glow*1.316,t,r*.145,dye,i*.73)
  if not own or b.distant or t>=0.:return
  var weight:=glow*smoothstep(.0,.17,earlier)*(1.-smoothstep(-.124,.0,t))
  var pose:=old.basis*Basis(UP,-b.doubles[""].angle)
- Reflections.duplicate_at(b,old.origin,.0,strike(sample-hit),sample,weight,2,dye,pose)
+ Reflections.duplicate_at(b,old.origin,.0,strike((sample-hit)*RATE),sample,weight,2,dye,pose)
 
 static func approach(p:Vector3,body:Vector3,dir:Vector3,i:int,u:float)->Vector3:
  var bend:=sin(PI*u)
  var hook:=Motion.direction(p,body).cross(UP)
  var flank:float=-1. if i!=1 else 1.
- return p.lerp(body,u)+(hook*flank*(1.73-.32*i)+UP*FLIGHT[i])*bend
+ return p.lerp(body,u)+(hook*flank*(1.494-.232*i)+UP*FLIGHT[i])*bend
 
 # Cubic attack clock. The middle of the fast portion selects the exact contact pose.
 static func strike(t:float)->float:

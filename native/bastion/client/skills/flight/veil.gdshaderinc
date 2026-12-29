@@ -58,7 +58,12 @@ vec3 stardust(vec2 uv,float lane,vec4 m,out vec2 coord){
   p.y+=.061*join*bow+.064*join*u*u+.114*stream*(a-.139);
   p.z-=.068*join*bow;
  }
- p.x+=.014;
+ float collar=1.-smoothstep(.0,.224,u);
+ if(lane<1.5){
+  p.y+=w*.078*collar;
+  p.z+=.047*collar*(w*w-1.);
+ }
+ p.x+=.014*(1.-.74*collar);
  coord=p.xy;
  // Light fans out along the whole stream. Bend at its centreline so the two edges never turn independently.
  float flight=max(m.z,.0);

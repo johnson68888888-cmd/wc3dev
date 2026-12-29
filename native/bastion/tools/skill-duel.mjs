@@ -8,16 +8,17 @@ const beat = (t, a, b, c) => ease(t, a, b) - ease(t, b, c);
 export function transfer(rig, t, key, row) {
   const mirror = key === 'mirage';
   const end = t - row.after.at(-1);
-  const drive = beat(end, -0.31, -0.008, 0.228);
-  const brake = beat(end, 0.063, 0.264, 0.549);
+  const drive = mirror ? beat(end, -row.blade[0], 0, 0.129) : beat(end, -0.31, -0.008, 0.228);
   if (mirror) {
-    const load = ease(t, row.launch - 0.15, 0.413) - ease(end, -0.3, -0.06);
-    const coil = beat(end, -0.48, -0.199, -0.084);
-    const away = beat(end, 0.022, 0.126, 0.294);
+    const brake = beat(end, 0.033, 0.132, 0.297);
+    const load = ease(t, row.launch - 0.13, row.after[0]) - ease(end, -0.169, -0.05);
+    const coil = beat(end, -0.264, -0.139, -0.052);
+    const away = beat(end, 0.009, 0.067, 0.179);
     rig.leg('l', v(0.249, 0.184 + 0.173 * drive + 0.109 * away, 0.39 + 0.171 * brake - 0.187 * drive), drive * 0.48);
     rig.leg('r', v(-0.232, 0.182 + 0.12 * drive + 0.263 * away, -0.333 - 0.19 * load + 0.297 * away), drive + away);
     return { cloth: drive + away + 0.37 * load, pull: 0.138 * coil };
   }
+  const brake = beat(end, 0.063, 0.264, 0.549);
   const stagger = beat(t, -0.006, 0.101, 0.414);
   const push = ease(end, -0.169, -0.018);
   const step = beat(end, -0.217, -0.148, -0.076);

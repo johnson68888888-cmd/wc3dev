@@ -18,13 +18,38 @@ static func contact(test,view,id:String,t:float)->void:
  if view.key=="arsenal":
   var blades:MultiMesh=view.bank.lists["flight-steel"]
   test.verify(blades.visible_instance_count==1,"one execution blade "+id)
-  for key in ["flight-rail","flight-ties","flight-clasp"]:test.verify(not view.bank.live[key],key+" on impact")
+  for key in ["flight-rail","far-flight-rail","flight-ties","far-flight-ties","flight-clasp"]:
+   test.verify(not view.bank.live[key],key+" on impact")
   var tip:=blades.get_instance_transform(0)*(Vector3.DOWN*.5)
   test.verify(tip.distance_to(foot)<.002,"blade contact "+id)
  else:
   var shell:Transform3D=view.bank.lists["flight-ink"].get_instance_transform(0)
   var centre:Vector3=shell*Vector3(.0,.0,.685)
   test.verify(view.bank.on_ground(centre).distance_to(foot)<.014,"seal "+id)
+
+# A bilateral skin and both reflected rails must begin at the same moving joint, even on a smaller mesh.
+static func shoulder(test,bank,key:String,socket:Transform3D,t:float,id:String)->void:
+ var layer:=key
+ if key=="shroud":layer="flight-ink"
+ if key=="arsenal":layer="flight-rail"
+ var live_key:=layer if bank.live[layer]>0 else "far-"+layer
+ var skin:MultiMesh=bank.lists[live_key]
+ var count:=2 if key=="arsenal" else 1
+ test.verify(skin.visible_instance_count==count,"wing pairs "+id)
+ for i in count:
+  var pose:=skin.get_instance_transform(i)
+  var m:=skin.get_instance_custom_data(i)
+  test.verify(pose.origin.distance_to(socket.origin)<.001,"back joint "+id)
+  test.verify(absf(m.r-t)<.002,"wing clock "+id)
+  if key=="arsenal":
+   var right:=pose.basis.x.normalized()
+   var projection:=right.dot(socket.basis.x.normalized())
+   test.verify(projection*(2*i-1)>.99,"mirrored sword supports "+id)
+ if key not in ["fallen","shroud","nebula"]:return
+ var traces:MultiMesh=bank.lists["flight-traces" if live_key==layer else "far-flight-traces"]
+ test.verify(traces.visible_instance_count==1,"one trail batch "+id)
+ test.verify(traces.get_instance_transform(0).is_equal_approx(skin.get_instance_transform(0)),"trail frame "+id)
+ test.verify(traces.get_instance_custom_data(0).is_equal_approx(skin.get_instance_custom_data(0)),"trail clock "+id)
 
 static func support(test,bank,socket:Transform3D)->void:
  test.verify(bank.live["flight-rail"]==2 and bank.live["flight-ties"]==26,"blades have supports")

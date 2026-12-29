@@ -23,16 +23,17 @@ void vertex(){
  float stretch=1.;
  vec3 base=vec3(0.);
  if(k==2){
-  up=(1.-u)*(.58+.72*b);
-  angle+=u*1.41;
+  up=(1.-u)*(.43+.641*b);
+  angle+=u*1.91;
+  r=.628+.25*b+.057*u;
  }else if(k==3){
   vec3 vent;
   base=fissure(mod(VERTEX.z,17.),fx.z,MODEL_MATRIX,vent);
   u=unit((t-.043-.344*a-.087*vent.x)*(1.39+.84*h));
   angle+=u*.71;
   r=(.034+.14*b)*u;
-  base.xz+=vec2(.267,-.149)*u*u;
-  up=u*(1.73-u)*(.34+1.18*h);
+  base.xz+=vec2(base.z+.3*base.x,.3*base.z-base.x)*.382*u;
+  up=u*(1.58-u)*(.217+.983*h);
   stretch=1.31+1.16*(1.-u);
   t*=1.6;
  }else if(k==4){
@@ -56,6 +57,11 @@ void vertex(){
  float phase=.46+.54*square(cos(c*17.1+t*(3.1+b*2.7)));
  vec2 uv=(UV-.5)*2.;
  vec4 view=MODELVIEW_MATRIX*vec4(p,1.);
+ if(k==3){
+  vec3 world=terrain_space(p,MODEL_MATRIX);
+  view=VIEW_MATRIX*vec4(world,1.);
+  fx.w*=open_ground(world.xz,MODEL_MATRIX);
+ }
  float metre=length(MODEL_MATRIX[0].xyz);
  float pixel=max(.0,-view.z)/max(.001,abs(PROJECTION_MATRIX[1].y)*VIEWPORT_SIZE.y*.5);
  float size=width*metre;
@@ -64,7 +70,7 @@ void vertex(){
  VERTEX=p;
  POSITION=PROJECTION_MATRIX*view;
  float gleam=k==0||k==2?1.:(k==1||k==5?.37:.0);
- float dim=k==3?.87:k==0?.93:k==2?.66:k==6?.334:.54;
+ float dim=k==3?.736:k==0?.93:k==2?.66:k==6?.334:.54;
  glow=vec3(fx.w*phase*windowed(u,.17)*visible*dim,c,gleam);
  hue=COLOR.rgb*aura_hue(k);
 }

@@ -107,6 +107,7 @@ func mount(view)->void:
   verify(view.get_viewport().get_visible_rect().has_point(row),"camera "+id)
   for mesh in stage.actors[stage.hero]:
    verify(mesh.transform==actor.transform and mesh.material_override.get_shader_parameter("pose")<80.,"pose "+id)
+  if t<9.:Contacts.shoulder(self,view.bank,view.key,stage.socket,t,id)
   if t==9.54 or t==Flight.hit:Contacts.contact(self,view,id,t)
  verify(sample(view,Flight.life)==0 and not stage.target.visible,"residue "+id)
 
@@ -236,11 +237,12 @@ func distance_check(view)->void:
   var high:int=0 if far else Flight.keys.size()
   verify(b.live["flight-dust"]==high and b.live["far-flight-dust"]==Flight.keys.size()-high,"wing detail")
   verify(b.live["far-flight-steel" if far else "flight-steel"]==1,"detail keeps execution blade")
-  for k in ["empyrean","fallen","flight-steel"]:
+  for k in ["empyrean","fallen","abyss","flight-steel"]:
    var shade:String="shade-"+k
    var count:int=0 if far else b.live[k]
    verify(b.live[shade]==count,"shadow detail "+k)
   var prefix:="far-" if far else ""
+  for tag in ["empyrean","fallen","abyss"]:verify(b.live[prefix+tag]==1,"paired detail "+tag)
   verify(b.live[prefix+"sunpool"]==6 and b.live[prefix+"sunbeam"]==6 and not b.overflow,"six sunbeams")
  eye.position=start
  b.begin()

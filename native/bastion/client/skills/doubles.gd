@@ -28,7 +28,7 @@ static func bind_parts(b,tag:String,parts:Array,attack:Vector2,run:Vector2,turn:
   names.append(layer)
  var tip:=Vector2(edge.x,edge.z)
  b.doubles[tag]={"parts":names,"attack":attack,"run":run,"turn":turn,"phase":contact,
-  "reach":tip.length(),"angle":atan2(tip.x,tip.y)}
+  "reach":Vector2(tip.length(),edge.y),"angle":atan2(tip.x,tip.y)}
 
 static func prepare(b)->void:
  if not b.doubles.has(""):

@@ -45,31 +45,4 @@ vec3 sail_at(vec3 p,vec4 m,float spring,float seed,float u){
 vec3 sail(vec3 p,vec4 m,float spring,float seed){
  return sail_at(p,m,spring,seed,length(p.xy));
 }
-vec3 raven(vec3 p,vec4 m,out float bend){
- // Integrate the curving shaft from the upper joint. Roll each cross-section into its tangent.
- float shoulder=smoothstep(.015,.25,p.x);
- float sweep=max(.0,.159-p.y);
- float tip=smoothstep(.29,.791,sweep);
- float curl=sin(3.36*m.x-5.41*sweep+2.34*p.x);
- float tilt=.363+.061*sin(m.x*2.46-.69);
- float angle=tilt+(1.751+.14*curl)*sweep;
- vec2 joint=turn2(vec2(.264,.159),tilt);
- vec2 path=turn2(vec2(.0,-sweep),.5*(tilt+angle));
- vec2 section=turn2(vec2((p.x-.264)*(1.+.372*tip),max(.0,p.y-.159)),angle);
- vec2 hook=joint+path+section;
- hook.y+=.091+.174*tip+.053*tip*curl;
- hook.x+=.074*tip+.019*tip*sin(28.2*p.x+1.87*m.x);
- bend=mix(.436,angle,shoulder);
- p.xy=mix(turn2(p.xy,.436),hook,shoulder);
- p.x=1.176*p.x+.143*shoulder*(1.-.81*tip);
- p.y+=.059*sin(p.x*5.18)+.057*tip;
- p.z-=.036*tip*sin(6.7*m.x-7.28*sweep)+.149*smoothstep(.01,.46,p.x);
- p.z+=.042*curl*tip;
- float leverage=.426+.341*smoothstep(.126,.809,p.x);
- p=sail(p,m,leverage,.37);
- p.x+=.049*shoulder*(1.-tip);
- p.x=max(p.x,.005);
- if(p.y<-.19)p.y=-.19-.17*(1.-exp((p.y+.19)*5.88));
- return p*(.34+.66*m.y);
-}
 float sideOf(float id){return mod(id,2.)*2.-1.;}

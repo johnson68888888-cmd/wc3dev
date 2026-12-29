@@ -1,18 +1,12 @@
 # The same trajectory sampled in both directions. Optional intermediate positions give the caller its own history.
 extends "res://skills/arts.gd"
 const Reflections=preload("res://skills/doubles.gd")
-const BRONZE=preload("res://skills/brass.gdshader")
+const Clock=preload("res://skills/clockwork.gd")
 const CYAN_GOLD=Color(.25,1.218,1.965)
-const WHEELS=[Vector3(-.281,.176,.226),Vector3(.081,.402,.207),Vector3(.401,.057,.271),
- Vector3(.136,-.319,.194),Vector3(-.347,-.284,.268)]
 
 static func setup(b)->void:
  Reflections.prepare(b)
- b.layer("escapement",b.world.mesh_for("horde-hours"),BRONZE,234,1)
- b.layer("watchwork",b.bands(7,112,4),preload("res://skills/hourwork.gdshader"),168,0,b.bands(7,56,2))
- b.layer("needle",b.world.mesh_for("verdictBlade"),BRONZE,66,1)
- b.layer("pivot",b.world.mesh_for("starCore"),BRONZE,143,1)
- b.layer("dial",QuadMesh.new(),preload("res://skills/dial.gdshader"),28,-1)
+ Clock.setup(b)
  b.layer("shrapnel",b.parts(247),preload("res://skills/shrapnel.gdshader"),57,2,b.parts(86))
  b.layer("timewarp",b.bands(23,72,4),preload("res://skills/timewarp.gdshader"),76,3,b.bands(9,31,2))
 
@@ -20,7 +14,31 @@ static func elapsed(t:float)->float:
  var row:Dictionary=Book.ROWS.rewind
  if t<=0.:return maxf(-.207,remap(t,row.launch,.0,.0,Book.RUN))
  if t>=row.after[1]:return maxf(-.207,-(t-row.after[1]))
- return Book.RUN*(1.-clampf(inverse_lerp(row.after[0],row.after[1],t),.0,1.))
+ return Book.RUN*(1.-travel(t))
+
+# Hold each recorded instant until the next tooth releases. All return times are relative to the wound.
+static func travel(t:float)->float:
+ var row:Dictionary=Book.ROWS.rewind
+ var last:=.0
+ for step in row["return"]:
+  if t<step[1]:return lerpf(last,step[2],smoothstep(step[0],step[1],t))
+  last=step[2]
+ return last
+
+static func shard_time(t:float)->float:
+ var row:Dictionary=Book.ROWS.rewind
+ return minf(row.arrest,minf(t,row.after[0]-t))
+
+static func motion(t:float)->float:
+ var row:Dictionary=Book.ROWS.rewind
+ if t<.0:return t
+ return minf(t,row.arrest)+travel(t)*(row.after[1]-row.arrest)+maxf(.0,t-row.after[1])
+
+static func hands(t:float)->float:
+ var row:Dictionary=Book.ROWS.rewind
+ var snap:=smoothstep(-.56,.046,t)
+ var tooth:=smoothstep(row.after[0]-row.arrest,row.after[0],t)
+ return (1.-snap)*4.763+.33*tooth+TAU*1.814*travel(t)
 
 static func history(p:Vector3,q:Vector3,points:PackedVector3Array,u:float)->Vector3:
  var n:=points.size()+1
@@ -46,14 +64,17 @@ static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,tip:Vector3,
  var here:=trace(b,p,q,points,at)
  var d:=Motion.direction(p,q)
  var hand:=palm(grip,here,here+d)
- var k:=smoothstep(-.57,.17,t)*(1.-smoothstep(.0,.73,end))
- var back:=smoothstep(.0,.24,t)*(1.-smoothstep(-.14,.23,end))
+ var k:=smoothstep(-.671,-.082,t)*(1.-smoothstep(.21,.677,end))
+ var back:=smoothstep(row.after[0]-row.arrest,row.after[0],t)*(1.-smoothstep(-.076,.097,end))
  # Regather the last chip before the wounded actor starts to retrace the recorded run.
- var wound:=minf(t,row.after[0]-t)
- if wound>=0.:b.emit("shrapnel",q+UP*1.23,scale_of(r),Color(wound,b.salt%131,t-row.after[0],1.))
+ var wound:=shard_time(t)
+ if wound>=0.:b.emit("shrapnel",q+UP*1.23,scale_of(r),Color(wound,b.salt%131,0.,1.))
  if k>.003:
-  clockwork(b,p,q,r,t,k)
-  var heartbeat:=exp(-absf(wound)*17.)
+  var turn:=hands(t)
+  # The moving reflection stops on the very first locked frame, including a seek right up to a tooth.
+  var speed:=minf(absf(turn-hands(t-.009)),absf(hands(t+.009)-turn))
+  Clock.show(b,p,q,r,turn,k,minf(1.,speed*6.97))
+  var heartbeat:=exp(-absf(wound if wound>=0. or t<.0 else travel(t))*17.)
   spark(b,q+UP*1.23,r*.61,heartbeat*2.13,SCARLET,.53)
   Glow.shine(b,hand,r*.257,k*.479,TEAL)
  if end>=0.:
@@ -69,13 +90,13 @@ static func cast(b,p:Vector3,q:Vector3,r:float,t:float,grip:Vector3,tip:Vector3,
   filings(b,pos,r*.146,r*.067,age,BRASS,b.salt+j,.59)
 
 static func retrace(b,p:Vector3,q:Vector3,path:PackedVector3Array,r:float,at:float,k:float,tip:Vector3)->void:
- var count_echo:=4 if b.distant else 8
+ var count_echo:=3 if b.distant else 5
  var player:Dictionary=b.doubles[b.image_set]
  var a:=trace(b,p,q,path,at)
  for i in count_echo:
   var time:=Book.RUN*(i+.45)/count_echo
   var d:=absf(at-time)
-  var weight:=k*smoothstep(.096,.32,d)*(.76-.19*d)
+  var weight:=k*smoothstep(.132,.376,d)*(.589-.212*d)
   var pos:=trace(b,p,q,path,time)
   var phase:=Reflections.run_phase(player,time,.46)
   var yaw:=heading(p,q,path,time)
@@ -88,32 +109,5 @@ static func retrace(b,p:Vector3,q:Vector3,path:PackedVector3Array,r:float,at:flo
   var to:=p if i==0 else q
   var start:=to+UP*(1.13 if i else .93)
   if start.distance_squared_to(point)<.01:continue
-  var m:=Motion.along(point-start,r*.37)
-  colour(b,"timewarp",start,m,Color(at,k,b.salt%157,i),CYAN_GOLD if i else BRASS)
-
-static func clockwork(b,p:Vector3,q:Vector3,r:float,t:float,k:float)->void:
- var row:Dictionary=Book.ROWS.rewind
- var frame:=wings(p,q)*Basis(UP,.184)*Basis(Vector3.RIGHT,-.21)
- var at:=p.lerp(q,.535)+UP*r*.914-frame.z*r*.63
- var s:=r*(.72+.28*k)
- var turn:=clampf(inverse_lerp(row.after[0],row.after[1],t),.0,1.)
- var rot:=-.622-minf(t,.0)*3.1+turn*TAU*1.81
- var f:=Color(t,k,turn,0.)
- b.emit("dial",at,frame.scaled_local(Vector3.ONE*s*2.16),f)
- for j in WHEELS.size():
-  var v:Vector3=WHEELS[j]
-  var size:=s*v.z
-  var side:=frame*Vector3(v.x,v.y,.018+.016*j)*s
-  var gear:=frame*Basis(Vector3.BACK,rot*(.517 if j%2 else -.517)+j*.137)
-  b.emit("watchwork",at+side,gear.scaled_local(Vector3.ONE*size),Color(t,k,turn,1.))
-  b.emit("pivot",at+side,gear.scaled_local(Vector3.ONE*size*.473),Color(t,k,turn,2.))
- var large:=frame*Basis(Vector3.BACK,-.036*rot)
- b.emit("escapement",at-frame.z*.068*s,large.scaled_local(Vector3.ONE*s*1.117),f)
- for i in 2:
-  var axis:=frame*Basis(Vector3.BACK,rot if i else 1.191+rot*.081)
-  var span:=s*(.998 if i else .64)
-  var m:=axis.scaled_local(Vector3(.167*s,span,.347*s))
-  b.emit("needle",at+frame.z*s*(.081+.042*i)+axis.y*span*.339,m,Color(t,k,turn,3.+i))
- b.emit("pivot",at+frame.z*s*.153,frame.scaled_local(Vector3.ONE*s*.176),Color(t,k,turn,4.))
- Glow.shine(b,at,s*.573,k*.861,BRASS)
- b.lamp(at,Color("#37ceff")*b.tint,s*2.96,k*3.782)
+  var m:=Motion.along(point-start,r*.191)
+  colour(b,"timewarp",start,m,Color(at,k*.68,b.salt%157,i),CYAN_GOLD if i else BRASS)

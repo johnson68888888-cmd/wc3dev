@@ -1,56 +1,50 @@
-// Flecked enamel, hand-set Roman hours, minute teeth and a dark glass lens over the turning gears.
+// Midnight enamel on the dial, with engine turning under the glaze and a shadow cast by each passing hand.
 shader_type spatial;
-render_mode cull_disabled,blend_mix,unshaded,depth_draw_never,shadows_disabled;
-#include "res://skills/fibre.gdshaderinc"
-uniform sampler2D backdrop:hint_screen_texture,filter_linear,repeat_disable;
-varying vec4 f;
-varying vec3 dye;
-void vertex(){
- f=INSTANCE_CUSTOM;
- dye=COLOR.rgb;
+render_mode cull_disabled,unshaded;
+#include "res://skills/enamel.gdshaderinc"
+float shade(float a,float size,float radius){
+ vec2 dir=vec2(-sin(a),cos(a));
+ float s=abs(dot(point.xy+vec2(-.013,.029),vec2(dir.y,-dir.x)));
+ return exp(-s*38.)*smoothstep(.0,.07,dot(dir,point.xy))*(1.-smoothstep(size-.11,size,radius));
 }
-float numeral(vec2 p,int n){
- float h=abs(p.y);
- if(h>.066||abs(p.x)>.151)return .0;
- float sep=.058;
- float size=n==1||n==5||n==10?.0:(n==3||n==7||n==12?2.:(n==8?3.:1.));
- float start=-size*sep*.5;
- float distance_field=1.;
- for(int j=0;j<4;j++){
-  if(float(j)>size)break;
-  int type=1;
-  if((n>=10&&j==0)||(n==9&&j==1))type=10;
-  if((n>=5&&n<=8&&j==0)||(n==4&&j==1))type=5;
-  float x=p.x-start-float(j)*sep;
-  float d=abs(x);
-  if(type==5)d=abs(abs(x)-.254*(.066+p.y));
-  if(type==10)d=abs(abs(x)-.332*h);
-  distance_field=min(distance_field,d);
- }
- return (1.-smoothstep(.006,.015,distance_field))*(1.-smoothstep(.054,.066,h));
-}
-float track(float r,float radius,float w){return 1.-smoothstep(w,w+.0035,abs(r-radius));}
 void fragment(){
- vec2 p=(UV*2.-1.)*1.08;
- p.y=-p.y;
- float r=length(p);
- if(r>1.012)discard;
- float a=atan(p.x,p.y+.00001);
- float turn=a/TAU;
- float hour=mod(floor(turn*12.+.5)+12.,12.);
- float local=(fract(turn*12.+.5)-.5)*TAU/12.;
- float roman=numeral(vec2(sin(local)*r,r*cos(local)-.811),hour==0.?12:int(hour));
- float v=abs(fract(turn*60.+.5)-.5);
- float minute=(1.-smoothstep(.041,.107,v))*step(.896,r)*step(r,.936);
- float arc=track(r,.722,.003)+track(r,.702,.001)+track(r,.968,.007)+track(r,.941,.002);
- float n=surf(p*8.41);
- float plume=surf(p*2.1+f.x*.29);
- float k=smoothstep(.0,.39,f.y);
- vec3 bg=texture(backdrop,clamp(SCREEN_UV+p*.014*(n+.41)*k,.0,1.)).rgb;
- vec3 blue=mix(vec3(.017,.041,.051),vec3(.039,.37,.461),plume*plume);
- vec3 glass=mix(bg*.49,blue,.78);
- vec3 gold=vec3(2.341,1.374,.429)*(.73+.61*n);
- vec3 sheen=vec3(.286,1.07,1.56)*exp(-abs(r-.661)*33.)*(.27+.6*plume);
- ALBEDO=dye*(glass+gold*(roman+arc*.64+minute*.82)+sheen);
- ALPHA=f.y*(.73+.24*smoothstep(.61,.72,r))*(1.-smoothstep(.977,1.01,r));
+ vec3 n=normalize(cross(dFdy(VERTEX),dFdx(VERTEX)));
+ n*=sign(dot(n,VIEW));
+ float reveal=emerge();
+ float r=length(point.xy);
+ vec3 body=time_metal(n,VIEW,reveal);
+ float a=atan(point.x,point.y+.00001);
+ if(finish>7.5){
+  float swirl=sin(73.*a+4.52*sin(38.71*r));
+  float lines=sin(211.*r+1.63*sin(a*38.));
+  float brass=exp(-abs(r-.503)*271.)+exp(-abs(r-.807)*312.);
+  float spot=pow(unit(.561+.437*cos(a+.913+escapement.x*.39)),1.76);
+  float flair=.5+.47*sin(a*17.+cos(r*54.));
+  float scratch=cloud(vec2(46.*a,10.*r));
+  float gloss=.12+.62*spot+.081*flair+.033*lines+.113*swirl+.114*scratch;
+  float lip=.39+.61*smoothstep(.491,.541,r)*(1.-smoothstep(.887,.93,r));
+  vec3 ink=mix(vec3(.001,.003,.011),vec3(.008,.066,.153),gloss*lip);
+  float dust=pow(cloud(point.xy*43.71),15.);
+  float under=abs(sin(6.*a));
+  ink*=.93-.31*(1.-smoothstep(.19,.847,under));
+  float edge=(1.-smoothstep(.0,.19,under))*(smoothstep(.74,.861,r)+1.-smoothstep(.52,.629,r));
+  ink+=vec3(.193,.107,.02)*edge;
+  float shadow=1.-.61*smoothstep(.826,.926,r+.031*cos(a+.697));
+  body=ink*shadow+vec3(.19,.156,.043)*brass+vec3(.17,.48,.98)*(dust+.847*reveal);
+ }else if(finish>3.5&&finish<4.5&&r<.43){
+  float rays=cos(a*117.17+cos(r*71.21)*7.);
+  vec3 steel=vec3(.121,.091,.043)*(.43+.391*rays);
+  float band=exp(-abs(r-.381)*241.)+exp(-abs(r-.399)*271.);
+  body+=steel*(.48+1.32*band)+vec3(.628,.291,.076)*band*.48;
+ }else if(finish<1.5&&point.z>.081){
+  float knurl=sin(193.*a+627.*r);
+  body*=.81+.196*knurl;
+ }
+ if(r>.976&&point.z>.08&&point.z<.149){
+  float polish=sin(a*180.);
+  body+=vec3(.74,.281,.043)*pow(unit(.5+.5*polish),2.1)*(.61+.37*sin(a*7.));
+ }
+ float turn=escapement.w;
+ float drop=shade(1.042+turn/12.,.576,r)+shade(-.948+turn,.791,r);
+ ALBEDO=stain*body*(1.-.591*unit(drop))*(.51+.49*smoothstep(-.081,.041,point.z));
 }

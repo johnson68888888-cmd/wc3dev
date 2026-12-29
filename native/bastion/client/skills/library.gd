@@ -122,13 +122,14 @@ func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,ev
  var p:=on_ground(origin)
  var q:=on_ground(target)
  var t:float=age-row.hit
- distant=use_lod(q,radius)
+ # The bird rises and lands at the caster. Its aim can be on the opposite side of the map.
+ distant=use_lod(p if key=="phoenix" else q,radius)
  salt=posmod(event_id,65521)
  tint=color
  image_set=echo if doubles.has(echo) else ""
+ blade_path=path
  if key in ACTS:
   release_points=launches
-  blade_path=path
   ACTS[key].cast(self,p,q,radius,t,grip,tip,points)
   return
  match key:

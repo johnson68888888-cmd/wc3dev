@@ -112,10 +112,10 @@ function sweep(edge, next, t) {
 
 function rift({ t, row, gather, snap, held }) {
   const [second, third, release] = row.after;
-  const back = ramp(t, second - 0.138, second + 0.071);
-  const cleave = ramp(t, third - 0.15, third + 0.072);
-  const close = ramp(t, release - 0.155, release + 0.051);
-  const hit = ramp(t, -0.127, 0.065);
+  const back = ramp(t, second - 0.049, second + 0.033);
+  const cleave = ramp(t, third - 0.054, third + 0.034);
+  const close = ramp(t, release - 0.066, release + 0.021);
+  const hit = ramp(t, -0.058, 0.032);
   const first = hit - back;
   const reverse = back - cleave;
   const last = cleave - close;
@@ -132,8 +132,8 @@ function rift({ t, row, gather, snap, held }) {
   sweep(edge, v(-0.203, 0.094, 0.96), close);
   return {
     drop: 0.118 * (gather - snap) + 0.158 * held + 0.038 * reverse,
-    lean: 0.133 * across + 0.129 * held + 0.19 * close * held,
-    twist: -0.657 * (gather - hit) + 0.971 * across - 0.735 * reverse + 0.53 * close * held,
+    lean: 0.195 * across + 0.16 * held + 0.283 * close * held,
+    twist: -0.794 * (gather - hit) + 1.096 * across - 0.85 * reverse + 0.692 * close * held,
     right: sword,
     left: v(0.528, 1.101, 0.464 - 0.624 * (first + last + close)),
     edge,
@@ -182,11 +182,18 @@ function bloodmoon({ t, gather, snap, held, pulse, end }) {
 const shapes = { tempest, glacier, firestorm, gate, briar, rift, seraph, bloodmoon };
 function perform(key, time, row, rig) {
   const flow = drawPower(time, row);
+  if (key === 'rift') {
+    flow.gather = ramp(time, -row.hit, -0.092);
+    flow.snap = ramp(time, -0.117, 0.014);
+    flow.held = flow.snap - flow.rest;
+  }
   const { gather, held, rest, breath } = flow;
   const { drop, lean, twist, right, left, tilt, air = 0, edge } = shapes[key](flow);
   const { stance, leg, arm, garment, pointBlade } = rig;
   stance(0.929 + 0.009 * breath - drop, 0.127 + lean, -0.259 + twist, -0.21 + 0.27 * twist, 0.084 * held);
-  leg('l', v(0.225, 0.184 + 0.111 * air, 0.297 - 0.057 * air), 0.94 * air);
+  const dash = key === 'rift' ? ramp(time, row.after[1], row.after[2]) - rest : 0;
+  const stride = Math.sin(Math.PI * dash);
+  leg('l', v(0.225, 0.184 + 0.111 * air + 0.17 * stride, 0.297 - 0.057 * air + 0.21 * dash), 0.94 * air);
   leg('r', v(-0.248, 0.184 + 0.221 * air, -0.28 - 0.113 * air), 1.21 * air);
   for (const s of ['l', 'r']) {
     const sign = s === 'r' ? -1 : 1;

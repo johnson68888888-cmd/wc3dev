@@ -10,12 +10,16 @@ scroll to zoom. C switches camera, F softens flashes, M mutes sound and H hides 
 |---|---|---|
 | sunward | 圣盾辉光 | Sunlight broken up by the soil |
 | verdure | 春华复苏 | Buds, petals and leaves |
-| hoarfrost | 霜晶寒域 | Branching rime and ice spires |
-| cinder | 熔火烙印 | Melt, flame, smoke and sparks from the same vents |
+| hoarfrost | 霜晶寒域 | Low frost lace along the outside edge |
+| cinder | 熔火烙印 | Glowing coals on the outer edge |
 | dynamo | 雷霆共鸣 | Charged earth beneath three moving poles |
 | tailwind | 逐风飞羽 | Dust stirred up by feather wakes |
 | sanguine | 鲜血虹吸 | Pool beneath the returning blood |
 | haunting | 幽魂夜巡 | Dark mist under three roaming spirits |
+
+Frost condenses from cold air flowing away from the bearer. Slender flakes skim outwards and rime melts
+where it first touched the soil. For cinder the same outward flow fans hot coals. Flames bend along the
+perimeter and the coals cool in place. Both leave clear ground at the bearer's feet.
 
 Create one source per activation and bearer. A source belongs to its bank. Use the renderer's existing
 `begin()` and `finish()` frame boundaries. The simulation owns the effect's radius, visibility and consequences.

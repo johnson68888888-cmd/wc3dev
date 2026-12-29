@@ -2,10 +2,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
 #include "res://skills/flight/armature.gdshaderinc"
-const vec2 pin[13]=vec2[](
- vec2(.357,.321),vec2(.948,.257),vec2(.863,.324),vec2(.829,.348),vec2(.754,.366),
- vec2(.657,.363),vec2(.534,.354),vec2(.393,.307),vec2(.221,.181),vec2(.252,.219),
- vec2(.317,.282),vec2(.161,.126),vec2(.277,.246));
 varying vec3 tint;
 varying vec3 state;
 void vertex(){

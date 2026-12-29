@@ -20,15 +20,17 @@ void vertex(){
  float roll=t*(7.46+8.*a)+b*7.;
  vec2 axis=vec2(sin(roll),cos(roll));
  vec4 at=VIEW_MATRIX*vec4(p,1.);
- float size=.021+.081*a*a+.179*steel*b;
+ float size=.018+.061*a*a+.117*steel*b;
  at.xy+=(VERTEX.x*axis+vec2(-axis.y,axis.x)*VERTEX.y*(.17+.61*abs(sin(roll))))*size;
  POSITION=PROJECTION_MATRIX*at;
  vec3 red=vec3(1.36,.021,.036);
- vec3 metal=vec3(.213,.613,1.41)+vec3(1.88,1.57,.614)*pow(abs(sin(roll)),11.);
+ vec3 metal=vec3(.074,.271,.617)+vec3(1.72,1.18,.494)*pow(abs(sin(roll)),13.);
  silver=vec4(COLOR.rgb*mix(red,metal,steel),smoothstep(.0,.031,t));
 }
 void fragment(){
  vec2 q=abs(UV-.5);
- ALBEDO=silver.rgb;
- ALPHA=silver.a*(1.-smoothstep(.41,.523,q.y+q.x*.774));
+ float chip=UV.x*.29+UV.y;
+ float shine=smoothstep(.43,.62,chip);
+ ALBEDO=silver.rgb*(.21+.79*shine+.57*smoothstep(.37,.46,q.x+q.y));
+ ALPHA=silver.a*(1.-smoothstep(.35,.489,q.y+q.x*.823));
 }

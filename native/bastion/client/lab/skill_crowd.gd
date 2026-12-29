@@ -6,9 +6,9 @@ const Motion=preload("res://skills/motion.gd")
 const Score=preload("res://skills/sequence.gd")
 const PEAK={"pillar":.54,"tide":2.21,"rain":1.05,"storm":1.14,"current":1.04,"dash":1.52,"ink":1.52,
  "quake":1.075,"gravity":1.74,"aegis":1.34,"bloom":1.88,"sunshot":1.16,"chains":.91,
- "tempest":1.74,"glacier":2.29,"firestorm":1.93,"gate":2.33,"briar":1.91,"rift":1.241,"seraph":1.71,"bloodmoon":1.41,
- "mirage":1.159,"glaive":1.172,"riposte":.875,"brand":1.497,"miasma":1.843,"salvo":2.154,"banner":1.865,
- "rewind":2.881,"phoenix":2.721}
+ "tempest":1.74,"glacier":2.29,"firestorm":1.93,"gate":2.33,"briar":1.91,"rift":.624,"seraph":1.71,"bloodmoon":1.41,
+ "mirage":.456,"glaive":1.172,"riposte":.875,"brand":1.497,"miasma":1.843,"salvo":2.154,"banner":1.865,
+ "rewind":2.26,"phoenix":2.721}
 const LEVEL=[0,1,6,7,8,9,13,21,30]
 const Fields=preload("res://lab/aura_crowd.gd")
 var auras:Fields

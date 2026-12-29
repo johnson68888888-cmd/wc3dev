@@ -4,7 +4,7 @@ render_mode unshaded,cull_disabled,blend_mix,depth_draw_never,shadows_disabled,f
 #include "res://skills/flight/motion.gdshaderinc"
 #include "res://skills/flight/veil.gdshaderinc"
 #include "res://skills/flight/mantle.gdshaderinc"
-uniform vec3 quills[49];
+#include "res://skills/flight/raven.gdshaderinc"
 varying vec4 passkey;
 varying vec3 pigment;
 varying vec3 ink;
@@ -26,15 +26,15 @@ void vertex(){
  vec3 p;
  if(key<2.5){
   float flame=fract(t*.52+.051*s);
-  float angle;
-  p=raven(quills[int(id)],m,angle);
+  p=clearance(fire_tip(id,s,m),MODEL_MATRIX);
+  p.x*=s;
   float heat=.479+.471*pow(a,1.3)+.31*impact(m.w);
   float lift=u*smoothstep(.0,.78,flame);
   float wind=sin(3.27*u+t*2.41+c*5.);
-  p.x+=lift*(.049+.168*c)+u*(.027*sin(5.1*u-t*2.18)+.023*wind);
-  p.y+=u*(.087+.209*c+.128*impact(m.w))*(.263+.81*flame)*heat;
+  p.x+=lift*(.039+.117*c)+u*(.027*sin(5.1*u-t*2.18)+.023*wind);
+  p.y+=u*(.113+.195*c+.139*impact(m.w))*(.263+.81*flame)*heat;
   p.z+=u*(.063*cos(t+4.11*u)-.056+.071*wind+.186*min(m.z,.0));
-  width=(.019+.036*b)*(.68+.66*heat);
+  width=(.02+.033*b)*(.68+.66*heat);
   fold=windowed(flame,.24)*smoothstep(.45,.88,m.y);
  }else if(key<4.5){
   float collapse=smoothstep(-1.16,-.013,m.w)*(1.-smoothstep(.0,.93,m.w));
@@ -111,7 +111,7 @@ void fragment(){
   fade*=smoothstep(.031,.629,mixin-.38*w-.351*u+.167);
   paint=mix(vec3(.133,.004,.392),vec3(1.36,.191,3.87),core);
   paint+=vec3(.53,.62,1.28)*pow(core,4.);
-  paint=mix(paint,vec3(.039,.014,.067),soot)*(.93+.45*n+.92*ink.z);
+  paint=mix(paint,vec3(.039,.014,.067),soot)*(.84+.47*n+.753*ink.z);
  }else if(passkey.x<4.5){
   fade*=(1.-w)*(.96-.86*u);
   paint=mix(vec3(.26,1.37,2.88),vec3(2.26,.48,1.87),ink.y);

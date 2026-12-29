@@ -17,7 +17,7 @@ vec3 point(float s,float pair){
  if(pair<1.5)return vec3(.244+1.134*pow(s,.991),.067-.147*elbow+.731*pow(s,3.37),-.071-.232*elbow);
  return vec3(.221+.612*pow(s,1.19),-.411+.466*pow(s,2.69)-.044*elbow,.047+.144*s);
 }
-vec3 plume(float s,float tier,float seed,float pair,vec4 m,float u,float x,out vec3 dir){
+vec3 plume(float s,float tier,float seed,float pair,vec4 m,float u,float x,float face,out vec3 dir){
  float large=1.-abs(pair-1.);
  vec3 root=shoulder(s,pair);
  vec3 tip=point(s,pair);
@@ -44,7 +44,7 @@ vec3 plume(float s,float tier,float seed,float pair,vec4 m,float u,float x,out v
  vec3 p=mix(root,tip,u*reach);
  p.xy+=side*(width*x*(1.-.136*x)+curve*reach*bow+.009*wave*u*u);
  p.xy+=side*.0029*sin(17.*u+4.71*seed)*smoothstep(.42,.996,u);
- p.z+=.026*tier+(.04-.044*abs(x))*bow+.026*u*wave;
+ p.z+=face*(.026*tier*smoothstep(.0,.211,length(p.xy))+(.04-.044*abs(x))*bow)+.026*u*wave;
  p.z+=width*x*(.33+.31*seed-.186*outer+.111*bend);
  return p;
 }
@@ -54,12 +54,14 @@ void vertex(){
  float order=mod(floor(id*.5),54.);
  float pair=order<14.?.0:(order<39.?1.:2.);
  float s=order<14.?order/13.:(order<39.?(order-14.)/24.:(order-39.)/14.);
- float tier=floor(id/108.);
+ float row=floor(id/108.);
+ float tier=row>3.5?row-3.:row;
+ float face=row>3.5?-1.:1.;
  float side=sideOf(id);
  float seed=random2(vec2(floor(id*.5),27.1));
  float born=opening(pair,seed,m);
  vec3 dir;
- vec3 p=plume(s,tier,seed,pair,m,UV.x,2.*UV.y-1.,dir);
+ vec3 p=plume(s,tier,seed,pair,m,UV.x,2.*UV.y-1.,face,dir);
  p=seraphic(p,pair,side,born,m);
  VERTEX=clearance(p,MODEL_MATRIX);
  tangent=normalize(mat3(MODELVIEW_MATRIX)*(dir*vec3(side,1.,1.)));

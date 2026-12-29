@@ -72,7 +72,7 @@ func track(key:String,p:Vector3,q:Vector3,t:float,stage,still:=false)->void:
   var left:=clampf((menu.LEFT+16.)/maxf(1.,menu.wide),.0,.29)
   inset=Vector2(-left*.5*menu.wide/menu.tall,-.057)
   far*=1.+left*.74
- apply_lens(t,q,stage)
+ apply_lens(Scenes.Rewind.motion(t) if key=="rewind" else t,q,stage)
 
 func strike(p:Vector3,q:Vector3,t:float)->void:
  var leap:=smoothstep(-.83,-.16,t)

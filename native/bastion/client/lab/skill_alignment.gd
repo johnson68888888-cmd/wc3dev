@@ -19,7 +19,7 @@ static func check(qa,view,key:String)->void:
   "miasma":poison(qa,view,cast)
   "salvo":shells(qa,view,cast)
   "banner":plant(qa,view,cast)
-  "rewind":reverse(qa,view,cast)
+  "rewind":preload("res://lab/rewind_checks.gd").check(qa,view,cast)
   "phoenix":phoenix(qa,view)
 
 static func mirrors(qa,view,cast)->void:
@@ -168,30 +168,6 @@ static func plant(qa,view,cast)->void:
  print("BANNER chest error=",worst," grip=",align)
  qa.verify(worst<.002,"rally off target")
 
-static func reverse(qa,view,cast)->void:
- var row:Dictionary=view.row
- var worst:=.0
- cast.marks.append(view.origin.lerp(view.goal,.41)+Vector3.BACK*1.8)
- cast.marks.append(view.origin.lerp(view.goal,.61)+Vector3.FORWARD*1.6)
- for i in range(1,18):
-  var t:float=i/18.
-  view.draw_at(row.hit+lerpf(row.launch,0.,t))
-  var foot:Vector3=view.actor[0][0].position
-  view.draw_at(row.hit+lerpf(row.after[-1],row.after[0],t))
-  worst=maxf(worst,foot.distance_to(view.actor[0][0].position))
- cast.marks.clear()
- view.draw_at(row.hit+.137)
- var part:MultiMesh=view.bank.lists.shrapnel
- var age:=part.get_instance_custom_data(0).r
- view.draw_at(row.hit+row.after[0]-.137)
- qa.verify(absf(part.get_instance_custom_data(0).r-age)<.0001,"shrapnel did not reverse")
- view.draw_at(row.hit+row.after[0]+.002)
- qa.verify(not part.visible_instance_count,"shattered armour left behind")
- print("REWIND curved track error=",worst)
- qa.verify(worst<.002,"lost recorded route")
- view.draw_at(row.hit+row.after[-1])
- qa.verify(view.actor[0][0].position.distance_to(view.origin)<.002,"lost origin")
-
 static func phoenix(qa,view)->void:
  var row:Dictionary=view.row
  var actor:MeshInstance3D=view.actor[0][0]
@@ -204,6 +180,15 @@ static func phoenix(qa,view)->void:
  qa.verify(a==glow.get_instance_transform(0),"wingfire origin")
  qa.verify(glow.get_instance_custom_data(0)==wings.get_instance_custom_data(0),"wingfire pose")
  var height:float=a.origin.y-view.origin.y
+ var apex:int=qa.sample(view,row.hit+row.after[1])
+ for t in [2.893,.439,1.166,2.027,3.071]:
+  view.draw_at(row.hit+t)
+  plumage(qa,view.bank,t)
+ qa.verify(qa.sample(view,row.hit+row.after[1])==apex,"phoenix seek")
+ view.draw_at(row.hit+row.after[2]-.001)
+ qa.verify(not view.bank.live.firefeathers,"early scattering")
+ view.draw_at(row.hit+row.after[2]+.001)
+ qa.verify(view.bank.live.firefeathers==1,"late scattering")
  view.draw_at(row.hit+row.after[2]+.24)
  qa.verify(view.bank.live.firefeathers==1 and not wings.visible_instance_count,"landing")
  view.draw_at(row.hit+row.after[-1]+.61)
@@ -211,18 +196,51 @@ static func phoenix(qa,view)->void:
  print("PHOENIX rise=",height," remaining dissolve=",state.z)
  qa.verify(height>row.radius*.83 and state.z==0.,"failed to reform")
 
+# Check the same articulation in a dive, a partial opening and a full beat. The left side flips at the keel.
+static func plumage(qa,bank,t:float)->void:
+ var chest:MultiMesh=bank.lists.firebird
+ var pose:=chest.get_instance_transform(0)
+ var phase:=chest.get_instance_custom_data(0)
+ qa.verify(absf(phase.r-t)<.0001,"phoenix clock")
+ for key in ["firebird","hackles","train","pinions","wingfire"]:
+  var parts:MultiMesh=bank.lists[key]
+  qa.verify(parts.visible_instance_count==(2 if key=="pinions" else 1),"missing "+key)
+  for i in parts.visible_instance_count:
+   var expected:=pose
+   if key=="pinions" and i==0:expected.basis.x*=-1.
+   qa.verify(expected==parts.get_instance_transform(i),key+" left the breast")
+   qa.verify(phase==parts.get_instance_custom_data(i),key+" lost the beat")
+   if key=="wingfire":continue
+   var shade:MultiMesh=bank.lists["shade-"+key]
+   qa.verify(shade.visible_instance_count==parts.visible_instance_count,key+" shadow count")
+   qa.verify(expected==shade.get_instance_transform(i),key+" detached shadow")
+   qa.verify(phase==shade.get_instance_custom_data(i),key+" delayed shadow")
+
 static func custom(qa,view)->void:
  var bank=view.world.visual.rites
- bank.bind_echo("guard",["guardsman"],Vector2(20.,39.),Vector2(.0,19.),.524,Vector3(.342,.89,1.714),.63)
+ var edge:=Vector3(.342,.89,1.714)
+ bank.bind_echo("guard",["guardsman"],Vector2(20.,39.),Vector2(.0,19.),.524,edge,.63)
  var event:={"id":182,"key":"skill/mirage","echo":"guard","impact":.78,"radius":3.78}
  bank.begin()
  qa.verify(bank.draw(event,view.origin,view.goal,.78,4.,view.origin),"custom mirror event")
  bank.finish()
  qa.verify(bank.live["copy/guard/guardsman"]==3 and not bank.live["copy//blademaster"],"character binding")
  var copy:MultiMesh=bank.lists["copy/guard/guardsman"]
- var target:=copy.get_instance_transform(0)*Vector3(.342,.89,1.714)
- qa.verify(Vector2(target.x-view.goal.x,target.z-view.goal.z).length()<.003,"custom reach")
- qa.verify(absf(copy.get_instance_custom_data(0).r-31.97)<.001,"custom strike time")
+ var target:=copy.get_instance_transform(0)*edge
+ qa.verify(target.distance_to(view.goal+UP*1.09)<.003,"custom reach")
+ var chests:=PackedVector3Array()
+ for height in [.59,1.405,.89]:chests.append(view.goal+UP*height)
+ event.points=chests
+ for i in 3:
+  bank.begin()
+  var t:float=event.impact+Arts.beat(Arts.Book.ROWS.mirage,i)
+  qa.verify(bank.draw(event,view.origin,view.goal,t,4.,view.origin),"mirrored attack")
+  bank.finish()
+  var xf:=copy.get_instance_transform(i)
+  qa.verify((xf*edge).distance_to(chests[i])<.003,"custom contact height")
+  qa.verify(absf(copy.get_instance_custom_data(i).r-31.97)<.001,"custom strike time")
+  qa.verify(xf.origin.distance_to(bank.on_ground(xf.origin))<.002,"reflection floating")
+  qa.verify(is_equal_approx(xf.basis.determinant(),1.),"reflection stretched")
  bank.begin()
  var row:Dictionary=Arts.Book.ROWS.rewind
  var age:float=row.hit+row.after[0]+.28

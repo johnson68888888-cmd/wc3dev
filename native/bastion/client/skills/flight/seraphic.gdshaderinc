@@ -2,9 +2,9 @@
 #include "res://skills/flight/motion.gdshaderinc"
 vec3 shoulder(float s,float pair){
  float bow=sin(PI*s);
- if(pair<.5)return vec3(.039+.187*s,.054+.436*s,-.069*s-.087*bow);
- if(pair<1.5)return vec3(.024+.631*s,.061+.381*s+.074*bow+.031*sin(s*8.49),-.139*bow);
- return vec3(.031+.382*s,.007-.047*s-.086*bow,-.023-.043*s);
+ if(pair<.5)return vec3(.013+.213*s,.011+.479*s,-.069*s-.087*bow);
+ if(pair<1.5)return vec3(.013+.642*s,.017+.425*s+.074*bow+.031*sin(s*8.49),-.139*bow);
+ return vec3(.012+.401*s,.004-.044*s-.086*bow,-.014-.052*s);
 }
 float opening(float pair,float seed,vec4 m){
  float start=pair<.5?.077:(pair<1.5?.0:.196);

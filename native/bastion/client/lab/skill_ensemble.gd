@@ -9,6 +9,9 @@ const SAMPLES={"tempest":[.038,1.56],"glacier":[.86,2.43],"firestorm":[1.37,2.09
 var swing:Array[Quaternion]=[]
 var pivot:Vector3
 var marks:=PackedVector3Array()
+const Edge=preload("res://skills/edge_track.gd")
+const Rift=preload("res://skills/rift.gd")
+var path:=PackedVector3Array()
 
 func setup(info:Dictionary)->void:
  pivot=Vector3(info.pivot[0],info.pivot[1],info.pivot[2])
@@ -27,6 +30,7 @@ func select_cast(view)->void:
  view.actor[0][0].show()
  view.actor[0][1].visible=key=="rift"
  marks.clear()
+ path.clear()
  for j in 3:
   var unit:MeshInstance3D=view.targets[j]
   unit.visible=key not in ["gate","seraph"]
@@ -37,7 +41,10 @@ func select_cast(view)->void:
    "firestorm":
     pos=view.bank.on_ground(Score.path(view.origin,view.goal,HEAT[j])+Vector3.BACK*(.47 if j%2 else -.57))
    "briar":pos=view.bank.on_ground(view.goal.lerp(pos,.84))
-   "rift":pos=view.bank.on_ground(view.goal.lerp(pos,.67))
+   "rift":
+    var pane:=Rift.plane(Rift.Motion.direction(view.origin,view.goal))
+    var offset:Vector3=pane.x*(j-1)*.427+pane.z*[.091,-.109,.083][j]
+    pos=view.bank.on_ground(view.goal+offset*r)
   if key!="gate":marks.append(pos+UP*(1.04 if key=="seraph" else 1.123))
 
 func blade(view,f:float,body:Transform3D)->Transform3D:
@@ -47,6 +54,18 @@ func blade(view,f:float,body:Transform3D)->Transform3D:
  # Interpolate around the moving grip. Interpolating two world origins makes a fast swing leave the palm.
  var hand:Vector3=view.roles.at(view.hands,f)
  return body*Transform3D(turn,hand-turn*pivot)
+
+func arc(view,t:float,base:Transform3D)->void:
+ if t<-.13 or t>view.row.after[-1]+.14:
+  path.clear()
+  return
+ path.resize(2*Edge.FRAMES)
+ for i in Edge.FRAMES:
+  var at:=t-(i+1)*Edge.STEP
+  var f:float=view.roles.frame(view,at)
+  var xf:=blade(view,f,base)
+  path[2*i]=xf*view.grips[-1]
+  path[2*i+1]=xf*view.points[-1]
 
 func draw_at(view,t:float,time:float)->void:
  var r:float=view.row.radius
@@ -64,13 +83,14 @@ func draw_at(view,t:float,time:float)->void:
  var other:Vector3=body.transform*view.roles.at(view.roles.palm,pose)
  if key=="rift":
   var sword:MeshInstance3D=view.actor[0][1]
+  arc(view,t,body.transform)
   sword.transform=blade(view,pose,body.transform)
   hand=sword.transform*view.grips[-1]
   other=sword.transform*view.points[-1]
   view.roles.present(sword,view.grips.size()-1.,tint)
   sword.material_override.set_shader_parameter("glow_power",1.6+3.*pulse)
  if key=="seraph":other=pos+UP*1.414-Vector3.RIGHT*.13
- view.bank.cast(key,view.origin,view.goal,r,time,73,view.hue,-1.,hand,other,marks)
+ view.bank.cast(key,view.origin,view.goal,r,time,73,view.hue,-1.,hand,other,marks,"",PackedVector3Array(),path)
  if key=="gate":return
  for i in 3:
   if key=="seraph":receive(view,t,i)
@@ -105,7 +125,15 @@ func motion(view,t:float,i:int)->void:
    unit.rotation.x=-.19*frost
    tint=tint.lerp(Vector3(.18,1.73,3.6),frost)
    if end>=.0:pose=40.+19.*smoothstep(.0,.88,end)
-  "tempest","rift":
+  "rift":
+   tint=stagger(unit,key,t,row,i)
+   if end>=.0:
+    var u:=clampf((end-.027)/(.347+.036*i),.0,1.)
+    var line:=Rift.recoil(view.origin,view.goal,marks[i])
+    unit.position=view.bank.on_ground(src+line*(2.-u)*u*1.69)+UP*2.812*u*(1.-u)
+    unit.rotation.x-=.578*sin(PI*u)
+    pose=40.+19.*smoothstep(.027,.57,end)
+  "tempest":
    tint=stagger(unit,key,t,row,i)
    if end>=.0:
     unit.position=view.bank.on_ground(src+Vector3.RIGHT*.67*smoothstep(0.,.39,end))
@@ -133,7 +161,8 @@ func stagger(node:MeshInstance3D,key:String,t:float,row:Dictionary,i:int)->Vecto
  for j in 4:
   if key=="tempest" and j!=i and j!=3:continue
   var u:=t-Score.beat(row,j)
-  k=maxf(k,smoothstep(-.017,.0,u)*(1.-smoothstep(.0,.257,u)))
+  if key=="rift" and j<3:u*=2.23
+  k=maxf(k,smoothstep(-.003 if key=="rift" else -.017,.0,u)*(1.-smoothstep(.0,.257,u)))
   a+=sin(PI*smoothstep(.0,.328,u))*(1. if j%2 else -1.)
  node.rotation.x=-.28*k
  node.rotation.z=.22*a

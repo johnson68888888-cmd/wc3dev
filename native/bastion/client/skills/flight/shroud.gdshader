@@ -123,5 +123,5 @@ void fragment(){
  burst+=vec3(2.43,.016,.079)*squeeze*(.041+.25*strain)*(.183+1.41*pulse_light);
  ALBEDO=(ink+eyes+burst)*dye;
  float tip=mix(1.-smoothstep(.967,1.015,u+.167*slash),1.,close);
- ALPHA=cover*unit(5.26*fx.y)*(.79+.21*awake)*smoothstep(.0,.057,u)*tip;
+ ALPHA=cover*unit(5.26*fx.y)*(.79+.21*awake)*smoothstep(.0,.023,u)*tip;
 }

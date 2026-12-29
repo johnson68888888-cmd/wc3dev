@@ -60,6 +60,7 @@ function retired(data, files) {
     const key = stale.exec(file)?.[1];
     if (key && !data.models[key]) skip.add(file);
     if (/^skill-(rise|lower|moves|arts)\.meshbin$/.test(file)) skip.add(file);
+    if (/^flight-((membrane|ravenWing)\.meshbin|quills\.json)$/.test(file)) skip.add(file);
     if (/(?:\.png|Normal-2\.webp|MetallicRoughness-1\.webp)$/.test(file) && files.has(file.replace(/\.\w+$/, '.bc7')))
       skip.add(file);
   }

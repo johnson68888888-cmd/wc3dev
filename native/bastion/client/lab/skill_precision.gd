@@ -3,6 +3,8 @@ extends RefCounted
 const Score=preload("res://skills/sequence.gd")
 const Leader=preload("res://skills/leader.gd")
 const UP=Vector3.UP
+const Tracks=preload("res://lab/blade_checks.gd")
+const Rift=preload("res://skills/rift.gd")
 
 static func check(qa,view,key:String)->void:
  if key not in Score.KEYS:return
@@ -126,11 +128,62 @@ static func blade(qa,view)->void:
   error=maxf(error,hand.distance_to(sword.transform*hilt))
  print("RIFT wrist hilt max=",error)
  qa.verify(error<.011,"rift sword slipped")
+ var cast=view.roles.ensemble
+ var hit:float=view.row.hit
+ var offsets:Array=[view.row.after[1],.0,view.row.after[0]]
+ Tracks.history(qa,view,cast,hit,offsets,Rift.WINDOW)
+ Tracks.event(qa,view,cast,hit)
+ for mark in cast.marks:Tracks.contact(qa,view,"cutthrough",hit+view.row.after[-1],mark,1)
  for j in 3:
   view.draw_at(view.row.hit+Score.beat(view.row,j)+.013)
   qa.verify(view.bank.live.incision==j+1 and view.bank.live.mirror==1,"missing cut")
  view.draw_at(view.row.hit+view.row.after[-1]+.433)
  qa.verify(view.bank.live.incision==0 and view.bank.live.mirror==1,"shards missing")
+ check_glass(qa,view,cast.marks)
+
+# Every face belongs to a single section of the image. A cut must not bisect a flying shard.
+static func panes(qa,mesh:Mesh,close:bool)->void:
+ var arrays:=mesh.surface_get_arrays(0)
+ var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+ var pivot:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
+ var uv:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+ var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+ var walls:=0
+ var faces:=0
+ var area:=.0
+ for i in range(0,indices.size(),3):
+  var j:=indices[i]
+  if uv[j].x<.0:
+   walls+=1
+   continue
+  var a:=vertices[j]
+  var b:=vertices[indices[i+1]]
+  var c:=vertices[indices[i+2]]
+  area+=.5*(b-a).cross(c-a).length()
+  faces+=1
+  qa.verify(pivot[j]==pivot[indices[i+1]] and pivot[j]==pivot[indices[i+2]],"rift face split at a pivot")
+  for k in 3:
+   var n:=Vector3(-sin(Rift.ANGLES[k]),cos(Rift.ANGLES[k]),.0)
+   var h:=Rift.OFFSET[k]
+   var side:=signf(a.dot(n)-h)
+   var distance:=minf(side*(b.dot(n)-h),side*(c.dot(n)-h))
+   qa.verify(distance>-.00001,"rift face crosses stroke "+str(k))
+ qa.verify(area>2.71 and area<2.74,"rift aperture coverage")
+ qa.verify(walls==(2*faces if close else 0),"rift bevel count")
+ print("RIFT faces=",faces," bevels=",walls," area=",area)
+
+static func check_glass(qa,view,marks:PackedVector3Array)->void:
+ var bank=view.bank
+ for key in ["mirror",bank.reduced.mirror]:panes(qa,bank.lists[key].mesh,key=="mirror")
+ var end:float=view.row.hit+view.row.after[-1]
+ for i in marks.size():
+  var leg:=Rift.recoil(view.origin,view.goal,marks[i])
+  var ground:Vector3=bank.on_ground(marks[i])
+  view.draw_at(end+.026)
+  qa.verify(view.targets[i].position.distance_to(ground)<.001,"early rift launch")
+  view.draw_at(end+.027+.347+.036*i)
+  var rest:Vector3=bank.on_ground(ground+leg*1.69)
+  qa.verify(view.targets[i].position.distance_to(rest)<.001,"rift landing off course")
 
 static func wings(qa,view,marks:PackedVector3Array)->void:
  for j in 3:

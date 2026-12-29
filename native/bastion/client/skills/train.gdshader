@@ -1,43 +1,46 @@
-// Long forked tail streaming from the rump. Tips lag behind the breast, then fan out as the bird dives.
+// Each ribbon is a cupped rectrix, with a dark red vane and a gold eye at the end of the shaft.
 shader_type spatial;
-render_mode cull_disabled,depth_draw_never,blend_premul_alpha,unshaded,shadows_disabled;
-#include "res://skills/furnace.gdshaderinc"
-varying vec4 state;
-varying vec3 colour;
+render_mode cull_disabled;
+#include "res://skills/vermillion.gdshaderinc"
+varying vec3 hue;
+varying vec3 sun;
+varying vec3 data;
 void vertex(){
+ float id=VERTEX.z;
  vec4 f=INSTANCE_CUSTOM;
- float j=VERTEX.z;
- float t=f.y;
- float a=random2(vec2(j,1.73));
- float b=random2(vec2(j,2.37));
- float u=UV.x;
- float x=UV.y-.5;
- float plume=mod(j,7.)/3.-1.;
- float v=u*(.767+.271*a);
- float curl=sin(v*8.1-4.31*t+plume+4.14*a);
- float h=sin(v*PI);
- float s=2.04+1.41*(1.-abs(plume));
- float width=(.098+.417*b*b)*(.18+.82*sqrt(max(.0,h)));
- float ripple=.034*sin(7.1*u+2.41*b+t*7.3);
- vec3 p=vec3(-.671,.0,.113*plume);
- p.x-=s*v+.563*h+.29*v*curl;
- p.y-=.66*v+1.273*v*v+.497*curl*v;
- p.z+=plume*(1.04*h+2.43*v)+.513*v*sin(3.17*t-4.63*v+b*2.41);
- p+=vec3(.517,.82,.791)*width*(x+ripple);
- VERTEX=p;
- state=vec4(a,b,t,plume);
- colour=COLOR.rgb;
+ VERTEX=plume_tail(id,UV.x,UV.y*2.-1.,f);
+ hue=COLOR.rgb;
+ sun=mat3(VIEW_MATRIX)*vec3(.47,.732,.482);
+ data=vec3(f.x,random2(vec2(id,4.731)),floor(id/9.));
 }
 void fragment(){
- float x=abs(UV.y*2.-1.);
  float u=UV.x;
- float f=surf(vec2(u*7.3-state.z*4.+state.x*23.,UV.y*1.27+state.y*8.21));
- float light=.754+.39*f-.191*x-.266*u-.21*state.x;
- float streak=exp(-x*19.);
- float eye=length(vec2((u-.791)*9.,x));
- float mask=1.-smoothstep(.19,.91,x+u*.33-f*.43);
- float opacity=mask*windowed(UV.y,.26)*(1.-smoothstep(.72,1.,u))*.862;
- vec3 tone=coals(light)+vec3(1.72,.607,.127)*(streak+exp(-abs(eye-.46)*9.));
- ALBEDO=tone*colour*opacity;
- ALPHA=opacity;
+ float v=UV.y*2.-1.;
+ float w=abs(v);
+ float bend=u-w*(.067+.042*sin(u*11.));
+ float barb=sin(bend*184.11+3.173*sin(u*19.91)+data.y*34.17);
+ vec2 uv=vec2(bend*42.,data.y*73.1+v*.52);
+ float pluck=smoothstep(.612,.971,cloud(uv)+.318*barb);
+ if(w+.573*pluck+.06*barb>.974)discard;
+ vec3 n=normalize(cross(dFdy(VERTEX),dFdx(VERTEX)));
+ NORMAL=n*sign(dot(n,VIEW));
+ float lit=.412+.56*unit(dot(NORMAL,sun));
+ float heat=surf(vec2(4.91*bend-data.x*1.3,v+31.7*data.y));
+ float hair=cloud(uv*3.26);
+ float shaft=exp(-w*31.)*(1.-smoothstep(.62,.799,u));
+ float eye=length(vec2(v*(1.54+.167*cos(39.*u)),(u-.755)*10.617));
+ float outline=1.-smoothstep(.061,.124,abs(eye-.879));
+ float rim=smoothstep(.693,.998,w+.183*pluck+.062*barb);
+ float tip=smoothstep(.672,.91,u+.04*w);
+ float line=unit(.861*shaft+.813*outline+.62*rim+.471*tip)*(.732+.418*hair+.19*barb);
+ float burn=unit(.13+.35*heat+.29*line+.164*hair+.146*tip+.076*data.z);
+ vec3 red=mix(vec3(.069,.001,.003),vec3(.931,.043,.004),unit(.51*heat+.356*hair+.217*sign(v)));
+ vec3 dye=mix(red,vec3(1.793,.635,.064)*lit,line);
+ vec3 jewel=mix(vec3(.021,.018,.042),vec3(.009,.293,.27),smoothstep(.046,.631,eye));
+ float spot=(1.-smoothstep(.562,.646,eye))*(1.-step(.5,data.z))*smoothstep(.13,.423,data.y);
+ ALBEDO=mix(.532*dye,jewel,spot)*hue;
+ EMISSION=mix(dye*.193+coals(burn)*(.043+.42*line+.154*tip),jewel*.893,spot)*hue;
+ METALLIC=.317;
+ ROUGHNESS=.412;
+ SPECULAR=.092;
 }

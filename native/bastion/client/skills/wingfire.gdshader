@@ -1,39 +1,54 @@
-// Tongues are rooted at sampled points on the live surface, including when the wing tips fold or bank.
+// Fire separates at the bent feather edges and drifts up behind the bird.
 shader_type spatial;
-render_mode blend_premul_alpha,cull_disabled,unshaded,depth_draw_never,shadows_disabled;
-#include "res://skills/furnace.gdshaderinc"
-uniform sampler2D poses:filter_nearest,repeat_disable;
-uniform sampler2D sources:filter_nearest,repeat_disable;
-uniform int width;
-uniform int rows;
-uniform vec3 centre;
-varying vec3 tint;
+render_mode fog_disabled,unshaded,blend_premul_alpha,cull_disabled,depth_draw_never,shadows_disabled;
+#include "res://skills/vermillion.gdshaderinc"
 varying vec4 flame;
-vec3 point(int id,int at){
- return texelFetch(poses,ivec2(id%width,at*rows+id/width),0).xyz;
-}
+varying vec4 paint;
 void vertex(){
- vec4 f=INSTANCE_CUSTOM;
  float j=VERTEX.z;
- int id=int(texelFetch(sources,ivec2(int(j),0),0).x);
- vec3 anchor=mix(point(id,int(f.x)),point(id,int(f.x)+1),fract(f.x))-centre;
- float a=random2(vec2(j,.747));
- float b=random2(vec2(4.27,j));
+ vec4 f=INSTANCE_CUSTOM;
+ float a=random2(vec2(2.17,j));
+ float b=random2(vec2(j,9.312));
+ float c=random2(vec2(3.761,j));
+ float t=f.x;
+ float elapsed=fract(t*(1.284+1.711*b)+c*7.47);
+ float side=mod(j,2.)*2.-1.;
  float u=UV.x;
- float n=vl(vec2(a*36.7,u*4.11-f.y*5.21));
- float w=(.078+.51*a)*(1.-u*.83)*(UV.y-.5);
- float v=(.347+1.06*b*b)*u*(.68+.64*n);
- vec3 trail=vec3(-v*1.19,.18*v+.437*v*v,sign(anchor.z)*v*.374);
- trail+=vec3(w*.67,w*cos(6.28*b),w*sin(6.28*b))+.361*u*(n-.5);
- VERTEX=anchor+trail;
- flame=vec4(f.y,a,b,n);
- tint=COLOR.rgb;
+ float v=UV.y*2.-1.;
+ float s=mod(j,7.);
+ vec3 p;
+ if(s<1.){
+  p=crest(floor(a*16.),.41+.56*c,.0,f);
+ }else if(s<3.){
+  p=plume_tail(floor(a*9.),.25+.716*c,side*.73,f);
+ }else{
+  float id=floor(a*24.)+48.*step(.671,c);
+  p=vane(id,.37+.592*b,.73*side,f);
+  p.x*=side;
+ }
+ float h=u*(.36+.526*a+.33*b*b)*(.271+.682*elapsed);
+ float outer=step(2.5,s)*smoothstep(2.21,3.67,abs(p.x));
+ h*=1.-.29*outer*f.z;
+ float wave=sin(8.712*h-7.136*t+43.19*c)+.37*sin(15.637*h-4.76*t+3.59*b);
+ float size=length(MODEL_MATRIX[0].xyz);
+ vec4 at=MODELVIEW_MATRIX*vec4(p,1.);
+ vec3 wind=mat3(MODELVIEW_MATRIX)*vec3(side*(.37+.314*outer),.278,-.57);
+ wind+=mat3(VIEW_MATRIX)*vec3(.063*wave,1.31-.19*outer,.017)*size;
+ at.xyz+=h*wind;
+ at.x+=size*(h*.16*wave+v*(.082+.213*c)*(1.-.763*u));
+ POSITION=PROJECTION_MATRIX*at;
+ flame=vec4(t,a,b,c);
+ float vent=mix(.673,.439,step(2.5,s));
+ float rear=smoothstep(.1,.83,normalize(MODELVIEW_MATRIX[2].xyz).z*-1.);
+ paint=vec4(COLOR.rgb,windowed(elapsed,.36)*vent*(1.-.521*rear));
 }
 void fragment(){
- float n=surf(vec2(UV.x*3.7-flame.x*4.41+flame.z*8.,UV.y*.91+flame.y*21.));
- float side=abs(UV.y*2.-1.);
- float value=.576-.37*UV.x-.28*side+.781*(n-.31)+.127*flame.w;
- float k=smoothstep(.12,.58,value)*windowed(UV.y,.327)*(1.-smoothstep(.16,1.,UV.x));
- ALBEDO=tint*coals(value)*k;
+ float u=UV.x;
+ float v=abs(UV.y*2.-1.);
+ vec2 q=vec2((u-flame.x*(.867+.53*flame.z))*4.36+flame.w*27.91,UV.y*1.64+flame.y*19.4);
+ float fire=surf(q+.79*cloud(q*.714));
+ float e=.24+1.62*fire-.496*v-.492*u+.117*flame.y;
+ float k=windowed(UV.y,.391)*windowed(u,.29)*(1.-smoothstep(.33,1.,u))*paint.a*smoothstep(.24,.74,e);
+ ALBEDO=paint.rgb*coals(e)*k;
  ALPHA=k;
 }

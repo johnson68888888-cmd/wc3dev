@@ -65,16 +65,18 @@ function briar({ hit: h, after: [bind, lock, breakOut] }, play) {
 }
 
 function rift({ hit: h, after: [b, c, end] }, play) {
-  play(0.037, 'atk-draw', -4, 1.08, -0.28);
+  play(0.012, 'atk-draw', -4, 1.41, -0.28, -0.13, 0, 0, 0.23);
   for (const [j, t] of [0, b, c].entries()) {
     const s = j % 2 === 0 ? 0.79 : -0.66;
-    play(h + t - 0.114, 'blade-pass', -3, 0.88 + j * 0.15, -s, s, j);
-    play(h + t, 'calamity:blinkcut', -4, 1.05 - j * 0.12, s * 0.6, -s);
+    play(h + t - 0.06, 'blade-pass', -7, 1.54 + j * 0.15, -s, s, j, 0.022, 0.113);
+    play(h + t, 'calamity:blinkcut', -3, 1.48 - j * 0.13, s * 0.6, -s, j, 0.05, 0.101);
+    play(h + t, 'arc-ripped', -3, 1.41 - j * 0.17, 0.06, s, 0, 0.048, 0.105);
+    play(h + t, 'calamity:sunder', -5 + j * 0.84, 1.26 - j * 0.092, s * 0.31, 0, 0, 0.134, 0.108);
   }
-  play(h + c + 0.077, 'arc-ripped', -7, 1.371);
-  play(h + end, 'arc-sundered', -2, 1.19);
-  play(h + end + 0.034, 'calamity:shatter', -5, 1.39, -0.49, 0.57);
-  play(h + end + 0.241, 'cast-rewind', -11, 0.914, 0.73, -0.58);
+  play(h + end, 'arc-sundered', -2, 0.87);
+  play(h + end + 0.013, 'cast-gale-hit', -5, 0.782);
+  play(h + end + 0.056, 'calamity:shatter', -5, 1.397, -0.49, 0.57);
+  play(h + end + 0.217, 'cast-rewind', -13, 1.26, 0.73, -0.58);
 }
 
 function seraph({ hit: h, after }, play) {

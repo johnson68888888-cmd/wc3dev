@@ -4,6 +4,7 @@ render_mode unshaded,cull_disabled,blend_mix,depth_draw_never,shadows_disabled,f
 #include "res://skills/fibre.gdshaderinc"
 #include "res://skills/auras/matter.gdshaderinc"
 #include "res://world/terrain.gdshaderinc"
+#include "res://skills/auras/clearance.gdshaderinc"
 varying vec4 stream;
 varying vec3 colour;
 varying vec2 clocking;
@@ -20,10 +21,11 @@ void vertex(){
  float spin=k==5?1.831:k==2?.197:-.674;
  float yaw=a*TAU+spin*age+.39*fx.y;
  float reach=k==7?.23+.49*b+.076*age:.13+.486*b+.283*age;
+ if(k==2)reach=.697+.081*b+.117*age;
  vec3 drift=radius_at(yaw);
  at+=r*reach*drift;
- float h=k==7?.29+.31*c:k==2?.18+.243*b:.093+.168*b;
- float span=k==7?.389:k==2?.367:.306;
+ float h=k==7?.29+.31*c:k==2?.094+.111*b:.093+.168*b;
+ float span=k==7?.389:k==2?.218:.306;
  float width=r*span*(.689+.41*a+.157*age);
  at.y=terrain_at(at.xz)+-.036+r*(.049+.097*c)*age;
  vec3 right=normalize(vec3(INV_VIEW_MATRIX[0].x,.0,INV_VIEW_MATRIX[0].z)+vec3(.0001,.0,.0));
@@ -35,6 +37,7 @@ void vertex(){
  VERTEX=at;
  MODELVIEW_MATRIX=VIEW_MATRIX;
  float weight=smoothstep(.0,.928,fx.w)*(.817+.183*unit(fx.w*.5));
+ if(k==2)weight*=open_ground(at.xz,MODEL_MATRIX);
  float spin_sign=sign(dot(right,drift));
  stream=vec4(float(k),a,weight*windowed(age,.29),spin_sign*spin*age);
  clocking=vec2(fx.y,age);
@@ -54,7 +57,7 @@ void fragment(){
  vec3 paint;
  if(stream.x<3.){
   paint=mix(vec3(.087,.232,.438),vec3(.431,.68,.892),roll);
-  smoke*=.374;
+  smoke*=.214;
  }else if(stream.x<6.){
   paint=mix(vec3(.093,.104,.103),vec3(.462,.791,.643),gas);
   smoke*=.33;

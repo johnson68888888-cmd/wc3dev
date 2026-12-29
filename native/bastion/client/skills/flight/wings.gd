@@ -13,46 +13,42 @@ const BATCH=24
 
 static func setup(b,key:String)->void:
  if not b.lists.has("flight-dust"):
-  b.world.meshes.merge(b.world.read_json("flight-parts"))
   b.layer("flight-dust",b.parts(385),preload("res://skills/flight/dust.gdshader"),80,4,b.parts(97))
   if not b.lists.has("filament"):Glow.setup(b)
  match key:
   "empyrean":
    Seraph.plumage(b,true)
    Plumes.cuff(b,BATCH)
-   b.layer(key,b.bands(432,19,5),preload("res://skills/flight/choir.gdshader"),BATCH,0,b.bands(432,8,2))
+   b.layer(key,b.bands(648,18,5),preload("res://skills/flight/choir.gdshader"),BATCH,0,b.bands(648,7,2))
   "fallen":
    Seraph.plumage(b,false)
-   skin(b,key,"ravenWing","ravenWing",preload("res://skills/flight/fallen.gdshader"),2*BATCH)
+   b.layer(key,b.bands(572,21,6),preload("res://skills/flight/fallen.gdshader"),BATCH,0,b.bands(572,6,2))
   "abyss":
-   skin(b,key,"flight-membrane","frost-wyrm",preload("res://skills/flight/abyss.gdshader"),2*BATCH)
+   b.layer(key,b.bands(52,37,16),preload("res://skills/flight/abyss.gdshader"),BATCH,0,b.bands(52,16,8))
   "arsenal":
-   var plates=preload("res://skills/debris.gd").block(b.world,["wingBlade"],3)
-   b.layer("flight-rail",plates,preload("res://skills/flight/vanes.gdshader"),2*BATCH)
-   b.batches["flight-rail"].material_override.set_shader_parameter("paint",b.world.picture("wingBlade"))
+   var frame=preload("res://skills/flight/vanes.gdshader")
+   b.layer("flight-rail",b.bands(29,26,12),frame,2*BATCH,0,b.bands(29,12,6))
    b.layer("flight-clasp",b.bands(1,17,10),preload("res://skills/flight/clasp.gdshader"),26*BATCH)
    b.layer("flight-ties",b.bands(4,40,2),preload("res://skills/flight/ties.gdshader"),26*BATCH,2,b.bands(1,20,2))
    b.layer("flight-plunge",b.bands(33,36,3),preload("res://skills/flight/plunge.gdshader"),BATCH,4,b.bands(9,17))
-   skin(b,"flight-steel","verdictBlade","verdictBlade",preload("res://skills/flight/steel.gdshader"),27*BATCH)
+   blades(b)
   "nebula":
    b.layer(key,b.bands(38,63,9),preload("res://skills/flight/nebula.gdshader"),BATCH,0,b.bands(22,28,5))
    b.layer("flight-nova",b.bands(97,28,3),preload("res://skills/flight/nova.gdshader"),BATCH,3,b.bands(41,14,2))
   "shroud":
    b.layer("flight-ink",b.bands(4,111,20),preload("res://skills/flight/shroud.gdshader"),BATCH,3,b.bands(4,46,9))
- if key in ["empyrean","fallen","arsenal"]:Plumes.shadow(b,"flight-steel" if key=="arsenal" else key)
- if key=="abyss":b.batches.abyss.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ if key in ["empyrean","fallen","abyss","arsenal"]:Plumes.shadow(b,"flight-steel" if key=="arsenal" else key)
  if key in ["fallen","nebula","shroud"] and not b.lists.has("flight-traces"):
   b.layer("flight-traces",b.bands(98,46,3),preload("res://skills/flight/traces.gdshader"),60,2,b.bands(36,23))
-  var quills:=PackedVector3Array()
-  for v in b.world.read_json("flight-quills"):quills.append(Vector3(v[0],v[1],v[2]))
-  b.batches["flight-traces"].material_override.set_shader_parameter("quills",quills)
 
-static func skin(b,key:String,model:String,paint:String,shader:Shader,n:int)->void:
- var low:Mesh=b.world.mesh_for("flight-"+model) if paint==model else null
- b.layer(key,b.world.mesh_for(model),shader,n,0,low)
- var material:ShaderMaterial=b.batches[key].material_override
- material.set_shader_parameter("paint",b.world.picture(paint))
- if low:material.set_shader_parameter("bump",b.world.picture(paint+"-normal"))
+static func blades(b)->void:
+ b.world.meshes.merge(b.world.read_json("flight-parts"))
+ var low:Mesh=b.world.mesh_for("flight-verdictBlade")
+ var steel=preload("res://skills/flight/steel.gdshader")
+ b.layer("flight-steel",b.world.mesh_for("verdictBlade"),steel,27*BATCH,0,low)
+ var material:ShaderMaterial=b.batches["flight-steel"].material_override
+ material.set_shader_parameter("paint",b.world.picture("verdictBlade"))
+ material.set_shader_parameter("bump",b.world.picture("verdictBlade-normal"))
 
 # Switch below a 192-pixel wing radius. Zooming in or raising render resolution restores full feathers.
 static func fine_limit(eye:Camera3D,r:float)->float:
@@ -123,15 +119,9 @@ static func bounce(b,key:String,back:Transform3D,ground:Vector3,axis:Basis,s:flo
 static func wings(b,key:String,back:Transform3D,frame:Basis,span:float,fx:Color,ground:Vector3,axis:Basis)->void:
  if key=="arsenal":
   Steel.draw(b,back,span,fx,b.on_ground(ground+axis.z*Score.SWORD*span))
- elif key=="empyrean":
+ elif key in ["fallen","abyss","empyrean"]:
   Plumes.solid(b,key,back.origin,frame,fx)
-  b.emit("gilding",back.origin,frame,fx)
- elif key in ["fallen","abyss"]:
-  for side in [-1.,1.]:
-   var mirror:=frame.scaled_local(Vector3(side,1.,1.))
-   var start:Vector3=back.origin+back.basis.x*side*.054
-   if key=="fallen":Plumes.solid(b,key,start,mirror,fx)
-   else:b.emit(key,start,mirror,fx)
+  if key=="empyrean":b.emit("gilding",back.origin,frame,fx)
  else:b.emit("flight-ink" if key=="shroud" else key,back.origin,frame,fx)
 
 static func accent(b,key:String,back:Transform3D,p:Vector3,basis:Basis,s:float,t:float,light:Color,pulse:float)->void:

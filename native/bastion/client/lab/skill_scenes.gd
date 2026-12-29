@@ -48,21 +48,22 @@ static func frame(cam,key:String,p:Vector3,q:Vector3,t:float)->void:
   _:panorama(cam,key,p,q,t,u)
  if key in ["mirage","brand","glaive","salvo"]:
   for j in 3:cam.hit(t-Arts.beat(row,j),.53 if key=="salvo" else .326)
- else:cam.hit(t,.49)
+ elif key!="rewind":cam.hit(t,.49)
 
 static func mirrors(cam,p:Vector3,q:Vector3,t:float,beat:float)->void:
- var leap:=smoothstep(-1.078,-.149,t)
- var fan:=smoothstep(-.73,.184,t)
- var turn:=smoothstep(-.161,.764,t)
- var draw:=smoothstep(.624,1.218,t)
- var strike:=smoothstep(beat-.19,beat+.479,t)
- var settle:=smoothstep(beat+.233,beat+1.47,t)
- var at:=p.lerp(q,.067+.652*leap+.17*fan-.069*turn-.236*draw+.537*strike)
- var height:=1.16+.258*leap-.44*fan+.181*turn+.134*draw-.132*strike-.379*settle
- var dist:=5.38+6.74*leap-.57*turn-5.11*draw+.961*strike+2.31*settle
- var pitch:=8.+12.36*leap+3.673*fan-1.741*turn-16.48*draw-3.*strike+14.*settle
- cam.place(at+UP*height,dist,pitch,-27.+32.*leap+12.*fan-32.*turn-9.*draw+29.*strike+14.*settle)
- cam.hit(t-beat,.936)
+ var rise:=smoothstep(-.421,-.022,t)
+ var fan:=smoothstep(-.167,.29,t)
+ var end:=t-beat
+ var draw:=smoothstep(-.264,-.061,end)
+ var drive:=smoothstep(-.107,.049,end)
+ var carry:=smoothstep(.047,.319,end)
+ var settle:=smoothstep(.261,1.31,end)
+ var at:=p.lerp(q,.179+.612*rise+.018*fan-.261*draw+.291*drive+.32*carry-.066*settle)
+ var height:=1.14+.194*rise-.217*fan-.191*draw+.171*drive-.273*settle
+ var dist:=5.779+5.66*rise-1.27*fan-3.417*draw-.74*drive+1.866*carry+2.086*settle
+ var pitch:=7.7+11.4*rise-.86*fan-12.51*draw-2.51*drive+1.93*carry+11.7*settle
+ cam.place(at+UP*height,dist,pitch,-21.+21.*rise+13.*fan-8.94*draw+2.47*drive+10.3*carry+6.71*settle)
+ cam.hit(end,1.146)
 
 static func panorama(cam,key:String,p:Vector3,q:Vector3,t:float,u:float)->void:
  var pull:=smoothstep(-1.13,.17,t)
@@ -77,12 +78,30 @@ static func panorama(cam,key:String,p:Vector3,q:Vector3,t:float,u:float)->void:
    var at:=p.lerp(q,.271+.39*pull)
    cam.place(at+UP*(3.347-.126*pull),13.712-1.221*pull,9.-6.*u,-17.+32.*u)
   "rewind":
-   var at:=p.lerp(q,Arts.Book.sprint(Rewind.elapsed(t)))
-   var wide:=pull-smoothstep(2.081,3.49,t)
-   at=at.lerp(p.lerp(q,.5),wide)
-   cam.place(at+UP*(1.297+1.637*wide),5.87+8.24*wide,8.+5.*u,12.-31.*u)
-   cam.hit(t-Arts.Book.ROWS.rewind.after[-1],.566)
+   reverse(cam,p,q,t)
   "phoenix":
-   var wide:=smoothstep(-.38,1.59,t)-smoothstep(3.09,5.371,t)
-   cam.place(p+UP*(1.43+2.171*wide),6.63+10.51*wide,12.-7.*wide,13.-44.*u)
+   var wide:=smoothstep(-.119,1.107,t)-smoothstep(3.19,5.113,t)
+   var lift:=smoothstep(.13,1.54,t)-smoothstep(2.493,3.445,t)
+   var high:=smoothstep(2.362,2.701,t)-smoothstep(2.923,3.429,t)
+   var around:=.5-.5*cos(cam.orbit.x)
+   var at:=p+UP*(1.43+(4.241-1.12*around)*lift+.719*wide+2.233*high)+Vector3.FORWARD*1.54*lift
+   var distance:=6.63+(11.46+3.153*around+1.21*absf(sin(cam.orbit.x)))*wide+(1.517-.183*around)*high
+   cam.place(at,distance,12.-8.*lift+11.*(wide-lift),13.-30.*u)
    cam.hit(t-Arts.Book.ROWS.phoenix.after[2],.921)
+
+static func reverse(cam,p:Vector3,q:Vector3,t:float)->void:
+ var row:Dictionary=Arts.Book.ROWS.rewind
+ var at:=p.lerp(q,Arts.Book.sprint(Rewind.elapsed(t)))
+ var time:=Rewind.motion(t)
+ var end:float=t-row.after[-1]
+ var wide:=smoothstep(-.916,-.024,t)-smoothstep(.091,.863,end)
+ var pull:=smoothstep(-.436,.103,time)
+ var back:=Rewind.travel(t)
+ var pose:=at.lerp(p.lerp(q,.5),.89*wide)
+ var focus:=pose+UP*(1.23+2.32*wide)+Vector3.FORWARD*1.449*wide
+ var side:=absf(sin(cam.orbit.x))
+ var high:=smoothstep(.041,.671,absf(cam.orbit.y))
+ var range_by:=5.67+(10.23-.843*pull+.286*back+1.82*side+2.47*high)*wide
+ cam.place(focus,range_by,8.-1.14*wide+3.7*back,-13.+23.*pull-13.*back-7.*smoothstep(.0,.716,end))
+ if t<row.arrest:cam.hit(t,.73*(1.-smoothstep(.047,row.arrest,t)))
+ cam.hit(end,.592)

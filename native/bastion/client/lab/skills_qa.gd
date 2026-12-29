@@ -106,6 +106,14 @@ func inspect(lab,view)->void:
    await settled()
   if args.has("quiet"):view.lens.reduced=true
   if args.has("still") and not view.player.still:lab.act("stay")
+  for a in args:
+   if a.begins_with("yaw="):view.lens.orbit.x=float(a.substr(4))
+   if a.begins_with("pitch="):view.lens.orbit.y=float(a.substr(6))
+   if a.begins_with("scale="):view.lens.scale_by=float(a.substr(6))
+   if a.begins_with("pan="):view.lens.pan.y=float(a.substr(4))
+   if a.begins_with("zoom=") and not view.studio:
+    view.world.zoom=float(a.substr(5))
+    view.world.camera_update()
   if args.has("back"):view.lens.orbit.x=PI
   if args.has("tint"):view.hue=Color(.26,1.58,.89)
   if args.has("solo"):view.bank.hide()

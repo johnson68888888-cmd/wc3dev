@@ -33,9 +33,10 @@ vec3 mantle(vec2 uv,float l,vec4 m,out vec3 pattern){
  float bill=bow*(.166*crown+.013*barb);
  float fringe=pow(1.-v,3.21)*bow;
  vec3 p;
- p.x=.039+(1.201-.121*l)*u+.086*pow(u,6.);
+ float collar=1.-smoothstep(.0,.18,u);
+ p.x=.039-.036*collar+(1.201-.121*l)*u+.086*pow(u,6.);
  p.x+=fringe*(.148+.063*barb+.046*tear)-bill*pow(v,4.)*.287;
- p.y=crest-stroke_width*(1.-v)+.032+bill*pow(v,4.);
+ p.y=crest-stroke_width*(1.-v)+.032+bill*pow(v,4.)+.127*(v-.74)*collar;
  p.y-=fringe*(.076*barb+.129*tear)+l*.104*bow;
  float vein=1.-.864*smoothstep(.09,.316,min(v,1.-v))*(1.-l);
  p.z=-.161*u-.195*l*bow+vein*bow*(.094*sin(3.61*v+u*4.87+.641*t)+.076*ripple);

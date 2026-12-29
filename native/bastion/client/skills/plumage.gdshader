@@ -1,40 +1,44 @@
-// Three ranks of burning flight feathers hinge between the shoulder and the sampled outer wing joint.
+// Two banks of coverts overlap the long vanes. Both follow the same flexing wrist.
 shader_type spatial;
-render_mode unshaded,cull_disabled,depth_draw_never,shadows_disabled,blend_mix;
-#include "res://skills/furnace.gdshaderinc"
-#include "res://skills/quill.gdshaderinc"
-varying vec4 pen;
-varying vec3 dye;
-void vertex(){
- vec4 f=INSTANCE_CUSTOM;
- float j=VERTEX.z;
- float rank=mod(j,3.);
- float a=random2(vec2(j,4.27));
- float b=random2(vec2(.651,j));
- float t=f.w;
- float u=UV.x;
- float h=fract(floor(j/3.)*.618034+.13);
- float side=sign(f.z);
- vec3 shoulder=vec3(.21,.213,.473*side);
- vec3 hinge=mix(shoulder,f.xyz,h*.93);
- hinge.y+=.127*sin(PI*h)-.083*rank;
- float sweep=1.32+.637*b-.417*rank;
- vec3 end=vec3(-sweep,-.837+.72*h+.19*sin(t*7.-h*3.6),side*(.12+.91*h*h));
- vec3 p=hinge+end*u;
- p.y-=.217*sin(3.71*u+h*4.23+t*4.78)*u;
- p.z+=.176*sin(3.41*u+t*4.1+2.68*h)*u;
- float w=(.155+.117*a)*(UV.y-.5)*shape(u);
- p+=normalize(vec3(.4,.89,side*.71))*w*1.86;
- VERTEX=p;
- pen=vec4(a,b,t,rank);
- dye=COLOR.rgb;
+render_mode cull_disabled;
+#include "res://skills/vermillion.gdshaderinc"
+#include "res://skills/gilt.gdshaderinc"
+// Short, swept coverts roll over the leading edge. They hide the roots even at the top of a beat.
+vec3 shoulder(float j,float u,float v,vec4 f,out vec3 lie_by){
+ float row=floor(j/24.);
+ float seed=random2(vec2(8.213,j));
+ float s=(mod(j,24.)+seed*.72)*.038;
+ float theta=(row-1.)*.859+v*.824*(.33+.67*sin(u*PI));
+ float bend=(.161+.127*seed)*u;
+ float at=s+bend;
+ vec3 p=wrist(at);
+ lie_by=beat_wing(wrist(at+.016),f)-beat_wing(wrist(at-.016),f);
+ float taper=(.86+.174*seed+.21*sin(PI*u))*(1.-.33*s)*(1.-.54*smoothstep(.81,1.12,at));
+ float layer=(.21+.062*(1.-v*v)+.061*sin(u*PI)-.249*u*u*u)*taper;
+ p.yz+=vec2(cos(theta-.48),sin(theta-.48))*layer;
+ p.yz-=vec2(.031+.069*u*u,.023+.216*u*u);
+ return beat_wing(p,f);
 }
-void fragment(){
- float u=UV.x;
- float n=surf(vec2(u*3.73+pen.x*31.-pen.z*3.17,UV.y*.63+pen.y*17.));
- float hot=.147+.347*n+.178*pen.x+.069*pen.w+.23*u;
- vec3 quill=feather(UV,vec3(pen.xy,.441),.64);
- vec3 blaze=coals(hot)*vec3(.93,.68,.33)+quill*vec3(.52,.179,.016);
- ALBEDO=dye*blaze;
- ALPHA=windowed(UV.y,.124)*smoothstep(.0,.14,u)*(1.-smoothstep(.73,1.13,u+n*.17));
+void vertex(){
+ float id=VERTEX.z;
+ if(id>=72.&&id<144.)id+=144.;
+ else if(id>=144.)id-=72.;
+ vec4 f=INSTANCE_CUSTOM;
+ float s=mod(id,24.)/23.;
+ float tier=ceil(floor(id/24.)*.5);
+ float seed=random2(vec2(id,2.691));
+ vec3 p=vane(id,UV.x,UV.y*2.-1.,f);
+ vec3 axis=beat_wing(fan_end(s),f)-beat_wing(wrist(s),f);
+ float line=.066+.86*step(2.4,tier)+.57*step(.693,seed);
+ float fire=(.487+.364*s+.166*seed)*(1.-.207*tier)+.096;
+ if(id>215.5){
+  p=shoulder(id-216.,UV.x,UV.y*2.-1.,f,axis);
+  line=.143+.693*seed;
+  fire=.164+.291*seed;
+ }
+ tint_red=COLOR.rgb;
+ glint=mat3(VIEW_MATRIX)*vec3(.43,.85,.32);
+ lie=normalize(mat3(MODELVIEW_MATRIX)*axis);
+ silk=vec4(seed,line,fire,f.x);
+ VERTEX=p;
 }

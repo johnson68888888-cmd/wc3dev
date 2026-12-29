@@ -53,10 +53,9 @@ const sheet = `${root}client/skills/casts.json`;
 const wings = `${root}client/skills/flight/beats.json`;
 const surfaces = [
   `${root}tools/flight-parts.mjs`,
-  'games/bastion3d/src/assets/models/frost-wyrm.glb',
-  ...['geometry.json', 'verdictBlade.meshbin', 'ravenWing.meshbin'].map((f) => `${out}data/${f}`),
+  ...['geometry.json', 'verdictBlade.meshbin'].map((f) => `${out}data/${f}`),
 ];
-const baked = ['parts.json', 'quills.json', 'verdictBlade.meshbin', 'ravenWing.meshbin', 'membrane.meshbin'];
+const baked = ['parts.json', 'verdictBlade.meshbin'];
 if (baked.some((file) => modified(`${out}data/flight-${file}`) < Math.max(...surfaces.map(modified))))
   await import('./flight-parts.mjs');
 const auras = `${root}client/skills/auras.json`;
