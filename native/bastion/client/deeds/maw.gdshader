@@ -8,9 +8,13 @@ render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_d
 uniform float clock;
 const float HALF=27.;
 const float LICKS=11.;
-// Smaller tears that run out of the great one: where along it -1..1, to which side, how far they lean, their length; and
+// Smaller tears that run out of the great one: where along it -1..1, to which side, how far they lean, their
+// length; and
 // their half width in metres.
-const vec4 TEARS[6]=vec4[](vec4(-.62,1.,.9,6.),vec4(-.34,-1.,-1.1,9.),vec4(-.1,1.,1.3,10.),vec4(.16,-1.,1.1,8.),vec4(.33,1.,-.9,7.5),vec4(.6,-1.,.9,6.));
+const vec4 TEARS[6]=vec4[](
+ vec4(-.62,1.,.9,6.),vec4(-.34,-1.,-1.1,9.),vec4(-.1,1.,1.3,10.),
+ vec4(.16,-1.,1.1,8.),vec4(.33,1.,-.9,7.5),vec4(.6,-1.,.9,6.)
+);
 const float WIDE[6]=float[](.42,.7,.8,.62,.55,.4);
 varying flat vec4 run;
 varying flat float seed;

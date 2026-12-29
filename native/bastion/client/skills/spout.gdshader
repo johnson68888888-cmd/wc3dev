@@ -1,6 +1,7 @@
 // A single folded wall of water. A denser sheet follows the inner face. Both roll over at the crown.
 shader_type spatial;
 render_mode unshaded,blend_mix,cull_disabled,depth_draw_never,shadows_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 uniform sampler2D under:hint_screen_texture,filter_linear,repeat_disable;
 varying vec4 fx;
@@ -206,7 +207,7 @@ void fragment(){
  vec3 geom=normalize(across);
  vec3 n=rough_normal(geom,flow,lace,fine);
  vec3 eye=normalize(CAMERA_POSITION_WORLD-world_at);
- float grazing=1.-abs(dot(n,eye));
+ float grazing=rim_light(n,eye);
  vec3 glitter;
  float streak;
  float sky;

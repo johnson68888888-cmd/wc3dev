@@ -1,4 +1,5 @@
-// The ground under a fire: black in the middle, frayed at the rim, coals that breathe. The pattern belongs to the ground,
+// The ground under a fire: black in the middle, frayed at the rim, coals that breathe. The pattern belongs
+// to the ground,
 // so neighbouring cells melt into one burning place. It goes on smoking black for a while after the fire is out.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled;
@@ -11,9 +12,10 @@ void vertex(){
  float reach=MODEL_MATRIX[3][0],now=MODEL_MATRIX[1][1],before=MODEL_MATRIX[2][1];
  float since=max(clock-MODEL_MATRIX[3][2],0.);
  float ease=smoothstep(0.,.6,since);
- heat=vec2(mix(before,now,smoothstep(0.,now<.01?2.6:.5,since)),now<.01?1.-smoothstep(ashes*.35,ashes,since):mix(min(before*3.,1.),1.,ease));
+ float strength=mix(before,now,smoothstep(0.,now<.01?2.6:.5,since));
+ heat=vec2(strength,now<.01?1.-smoothstep(ashes*.35,ashes,since):mix(min(before*3.,1.),1.,ease));
  vec2 p=at.xz+VERTEX.xz*reach*4.;
- VERTEX=(VIEW_MATRIX*vec4(p.x,land(p)+.035,p.y,1.)).xyz;
+ VERTEX=(VIEW_MATRIX*vec4(p.x,terrain_at(p)+.035,p.y,1.)).xyz;
  spot=vec4(p,VERTEX.x,0.);
  UV=UV*2.-1.;
 }

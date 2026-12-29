@@ -3,11 +3,18 @@
 shader_type spatial;
 render_mode unshaded,blend_add,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
+#include "res://hero/aura/motes.gdshaderinc"
 #include "res://deeds/dread/tone.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 uniform float clock;
 // Seconds one lives, turns round him, how much it is drawn in, how thick it is.
-const vec4 WAY[13]={vec4(1.9,.25,.0,1.),vec4(3.2,.75,.65,1.15),vec4(2.8,.2,.35,.95),vec4(2.4,.4,.1,.8),vec4(3.,.05,.1,.85),vec4(1.8,.2,0.,1.1),vec4(2.9,.45,.2,1.1),vec4(3.4,.5,.4,1.),vec4(1.7,.6,.1,1.2),vec4(3.6,.3,.2,.7),vec4(2.7,.5,.45,1.),vec4(.8,.0,.0,.9),vec4(2.6,.3,.3,.9)};
+const vec4 WAY[13]={
+ vec4(1.9,.25,.0,1.),vec4(3.2,.75,.65,1.15),vec4(2.8,.2,.35,.95),
+ vec4(2.4,.4,.1,.8),vec4(3.,.05,.1,.85),vec4(1.8,.2,0.,1.1),
+ vec4(2.9,.45,.2,1.1),vec4(3.4,.5,.4,1.),vec4(1.7,.6,.1,1.2),
+ vec4(3.6,.3,.2,.7),vec4(2.7,.5,.45,1.),vec4(.8,.0,.0,.9),
+ vec4(2.6,.3,.3,.9)
+};
 varying vec3 tone;
 vec3 place(int k,float u,float a,float b,float c,float reach,float high){
  vec4 own=WAY[k];
@@ -25,8 +32,8 @@ void vertex(){
  float d=random2(vec2(id,1.9));
  float life=WAY[k].x*mix(.7,1.4,d);
  float turn=clock/life+random2(vec2(id,8.3))*9.;
- float lap=mod(floor(turn),89.),u=fract(turn);
- float a=random2(vec2(id+lap,3.1)),b=random2(vec2(id-lap,.77)),c=random2(vec2(id+lap*1.7,5.3));
+ float u,a,b,c;
+ mote_cycle(id,turn,u,a,b,c);
  vec3 go=vec3(fx.z,0.,fx.w)*life;
  float v=max(0.,u-(k==1||k==6||k==7?.16:k==4?.09:.045)/life);
  vec3 p=foot+place(k,u,a,b,c,reach,high)-go*u;
@@ -41,8 +48,7 @@ void vertex(){
  float least=1.1*-head.z/(abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y)*2.;
  float thin=clamp(w/least,.35,1.);
  w=max(w,least);
- vec4 at=mix(tail,head,UV.y);
- at.xy+=vec2(-dir.y,dir.x)*(UV.x-.5)*2.*w+dir*(UV.y-.5)*2.*w;
+ vec4 at=mote_strip(head,tail,UV,dir,w);
  POSITION=PROJECTION_MATRIX*(fx.y<.03?vec4(0.,-900.,0.,1.):at);
  vec3 ink=mix(MID[k],HOT[k],k==11?step(.5,a):.25+.5*d);
  if(k==11&&a<.5)ink=vec3(2.,.7,.1);

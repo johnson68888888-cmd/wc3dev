@@ -1,7 +1,9 @@
-// The corpse king as one more fighter of the horde's table: his five blows, the three stages of his rage, the poses of
-// his clips and the points his rot hangs on. Used by horde.mjs and barracks.mjs.
+// Export the corpse king's moves, animation samples and attachment points.
 import * as T from 'three';
 import { BOSS_GLB } from '../../../games/bastion3d/src/data/boss-glb.ts';
+
+import { round } from './move-rows.mjs';
+import { soft as ease } from './standing.mjs';
 
 export const ID = 'king';
 const UNIT = 'core:plague-king';
@@ -13,7 +15,6 @@ const RUSH = { from: 0.3, to: 1.45, hit: 1.6, long: 2.6 };
 const NOVA = { hit: 1.3, long: 2.7 };
 /** How far off he sees somebody to call out, metres. */
 const SIGHT = 16;
-const round = (v) => +v.toFixed(4);
 const line = (n, at) => Array.from({ length: n + 1 }, (_, i) => round(at(i / n)));
 
 const move = (name, look, clip, seconds, more) => ({
@@ -21,19 +22,20 @@ const move = (name, look, clip, seconds, more) => ({
   ...more,
 });
 const FLAT = { fix: true, single: false, fire: false };
+const aftershock = (D, P) => ({
+  ...FLAT,
+  kind: 'echo',
+  x: D.reach,
+  inner: D.impactR,
+  r: P.echoR,
+  amount: P.echoDmg,
+  wall: 0,
+  stage: 2,
+});
 /** His five blows. `heard` numbers the sounds. */
 function blows({ BOSS_DEF: D, BOSS_PHASE: P, stats }, heard) {
+  const echo = aftershock(D, P);
   const slam = { ...FLAT, kind: 'strike', x: D.reach, r: D.impactR, amount: stats.dmg, wall: stats.bdmg };
-  const echo = {
-    ...FLAT,
-    kind: 'echo',
-    x: D.reach,
-    inner: D.impactR,
-    r: P.echoR,
-    amount: P.echoDmg,
-    wall: 0,
-    stage: 2,
-  };
   const roar = (at) => ({ ...FLAT, time: at, kind: 'wake', x: 0, r: D.wakeR });
   return [
     move('砸地', 'heave', 0, D.attackDur, {
@@ -108,11 +110,7 @@ const FEET = { FootR: 'mixamorig:RightToeBase', FootL: 'mixamorig:LeftToeBase' }
 export const POINTS = Object.fromEntries(
   Object.entries({ ...HANDS, ...TRUNK, ...FEET }).map(([k, bone]) => [k, [bone, 0, 0, 0]]),
 );
-/**
- * His clips after the common four, two of them mixed out of others: the rush runs and falls into the blow, the nova
- * draws itself together as if to heave and bursts open in the roar.
- */
-export function* poses(m) {
+function poseMixer(m) {
   const mixer = new T.AnimationMixer(m.scene);
   const act = (name) => {
     const a = mixer.clipAction(m.animations.find((c) => c.name === name));
@@ -122,7 +120,7 @@ export function* poses(m) {
   };
   const all = Object.fromEntries(['Walk', 'Attack', 'Die', 'Idle', 'Roar', 'Charge'].map((n) => [n, act(n)]));
   /** Shares of clips by weight. */
-  const show = (mix) => {
+  return (mix) => {
     for (const a of Object.values(all)) a.setEffectiveWeight(0);
     for (const [name, at, w] of mix) {
       const long = all[name].getClip().duration;
@@ -132,10 +130,13 @@ export function* poses(m) {
     mixer.update(0);
     m.scene.updateMatrixWorld(true);
   };
-  const ease = (x) => {
-    const v = Math.min(1, Math.max(0, x));
-    return v * v * (3 - 2 * v);
-  };
+}
+/**
+ * His clips after the common four, two of them mixed out of others: the rush runs and falls into the blow, the nova
+ * draws itself together as if to heave and bursts open in the roar.
+ */
+export function* poses(m) {
+  const show = poseMixer(m);
   let frame = 0;
   for (const name of ['Walk', 'Attack', 'Die', 'Idle'])
     for (const at of line(19, (u) => u)) {

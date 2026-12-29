@@ -1,9 +1,11 @@
-// Light that leaves the ground round a hero and winds into the weapon he holds up. Every strand is thin, breaks up along
-// its way and runs faster and faster. Axes: x is the way to the weapon. Custom: seconds, seconds of the gathering, seed, reach.
+// Light that leaves the ground round a hero and winds into the weapon he holds up. Every strand is thin,
+// breaks up along
+// its way and runs faster and faster. Axes: x is the way to the weapon. Custom: seconds, seconds of the
+// gathering, seed, reach.
 shader_type spatial;
 render_mode unshaded,blend_add,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec3 dye;
 varying vec2 at;
 varying vec3 own;
@@ -21,7 +23,7 @@ void vertex(){
  vec3 dir=vec3(sin(turn),0.,cos(turn));
  vec3 mid=MODEL_MATRIX[3].xyz,tip=mid+MODEL_MATRIX[0].xyz;
  vec3 foot=mid+dir*fx.w*(.45+.55*v.x);
- foot.y=textureLod(terrain,foot.xz/float(textureSize(terrain,0).x)+.5,0.).r+.04;
+ foot.y=terrain_at(foot.xz)+.04;
  // Its own clock: they come home one after another, the last just before the blow.
  float start=.62*v.y;
  float go=unit((u-start)/(.26+.1*v.z));

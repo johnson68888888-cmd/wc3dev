@@ -1,5 +1,6 @@
 // A small star: a lump of dark stone split by violet light. Custom: heat, seed in w.
 shader_type spatial;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/cut.gdshaderinc"
 varying vec3 own;
@@ -28,7 +29,7 @@ void fragment(){
   if(r<a){b=a;a=r;n=q.xyz;}else b=min(b,r);
  }
  NORMAL=normalize((VIEW_MATRIX*vec4(turn*n,0.)).xyz);
- float rim=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+ float rim=pow(front_rim(NORMAL,VIEW),3.);
  // Its burning inside shows in few long cracks.
  float grit=swell(own*9.+fx.y),lump=surge(own*3.1+fx.y);
  float crack=ebb(.075,.0,abs(lump+.08*grit))*smoothstep(-.35,.45,swell(own*2.3-fx.y))+ebb(.03,0.,b-a)*.25;

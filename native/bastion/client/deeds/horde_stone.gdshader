@@ -1,5 +1,6 @@
 // What a blow of the horde throws: soil, rock that still glows in its seams, bark, lumps of bile, links of a chain.
 shader_type spatial;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
@@ -16,6 +17,16 @@ void vertex(){
  }
  own=VERTEX;
  wet=INSTANCE_CUSTOM.x;
+}
+vec3 molten_seam(vec3 normal,mat4 inverse_view){
+ vec3 p=own*2.1;
+ float rough=surge(p*2.1);
+ float seam=border(p.xy+p.z*.63+rough*.5);
+ float crack=ebb(.07,0.,seam)*smoothstep(-.1,.3,rough+wet*.3-.2)*smoothstep(.05,.6,wet);
+ float down=(inverse_view*vec4(normal,0.)).y;
+ float k=max(crack*min(wet,1.)*.85,ebb(.35,-.7,down)*min(wet,1.)*.3);
+ vec3 hue=dot(seam_hue,vec3(1.))>.01?seam_hue:vec3(3.9,1.02,.053);
+ return hue*k*smoothstep(.02,.25,k)*1.5;
 }
 void fragment(){
  if(kind<2||kind==5){
@@ -35,18 +46,11 @@ void fragment(){
   float grey=smoothstep(.005,.012,dot(seam_hue,vec3(1.)));
   ALBEDO=mix(base*.37,mix(base,vec3(dot(base,vec3(.3,.6,.1))),.45)*.72+.012,grey);
   if(wet>.02){
-   vec3 p=own*2.1;
-   float rough=surge(p*2.1);
-   float seam=border(p.xy+p.z*.63+rough*.5);
-   float crack=ebb(.07,0.,seam)*smoothstep(-.1,.3,rough+wet*.3-.2)*smoothstep(.05,.6,wet);
-   float down=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y;
-   float k=max(crack*min(wet,1.)*.85,ebb(.35,-.7,down)*min(wet,1.)*.3);
-   vec3 hue=dot(seam_hue,vec3(1.))>.01?seam_hue:vec3(3.9,1.02,.053);
-   EMISSION=hue*k*smoothstep(.02,.25,k)*1.5;
+   EMISSION=molten_seam(NORMAL,INV_VIEW_MATRIX);
   }
  }else if(kind==2)ALBEDO=base;
  else if(kind==3){
-  float edge=1.-abs(dot(NORMAL,VIEW));
+  float edge=rim_light(NORMAL,VIEW);
   base*=vec3(.42,.5,.2)*mix(.35,.8,wet);
   ALBEDO=vec3(.58,.91,.044)*(base.r*1.72+base.b*.71);
   ROUGHNESS=mix(.75,.1,wet);
@@ -61,7 +65,7 @@ void fragment(){
   ROUGHNESS=mix(.72,.24,run);
  }else if(kind==5){
   // Ice is dark in its body and lights up along its edges.
-  float rim=1.-abs(dot(NORMAL,VIEW));
+  float rim=rim_light(NORMAL,VIEW);
   float veil=surge(own*5.)*.5+.5;
   ALBEDO=(vec3(.064,.27,.51)+vec3(.32,.64,.79)*rim*rim)*(.6+veil*.7);
   ROUGHNESS=.18;

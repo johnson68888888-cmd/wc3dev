@@ -1,17 +1,12 @@
-// The father's own death, made from his bones in place of the model's stiff fall: both knees strike the ground, then
-// arms, back and head sink. Used by barracks.mjs.
+// Make the father sink to his knees and fold over on impact.
 import * as T from 'three';
 import { twist, world } from './legs.mjs';
+import { KEYS, soft, standing } from './standing.mjs';
 
-const KEYS = 30;
 const SIDES = [
   ['L', 'Left'],
   ['R', 'Right'],
 ];
-const soft = (x) => {
-  const u = Math.min(1, Math.max(0, x));
-  return u * u * (3 - 2 * u);
-};
 /** Turns a bone so that the next joint lies `share` of the way towards `dir`. */
 function point(bone, next, dir, share = 1) {
   const now = world(next).sub(world(bone)).normalize();
@@ -22,25 +17,6 @@ function point(bone, next, dir, share = 1) {
   twist(bone, new T.Quaternion().setFromUnitVectors(now, to));
 }
 const bend = (bone, angle) => twist(bone, new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), angle));
-/** All bones as they stand at the start of the idle clip, and the way back to that. */
-function standing(m) {
-  const bones = [];
-  m.scene.traverse((o) => o.isBone && bones.push(o));
-  const mixer = new T.AnimationMixer(m.scene);
-  mixer.clipAction(m.animations.find((c) => c.name === 'Idle')).play();
-  mixer.update(0);
-  const rest = bones.map((b) => [b.position.clone(), b.quaternion.clone()]);
-  mixer.stopAllAction();
-  mixer.uncacheRoot(m.scene);
-  const back = () => {
-    for (const [k, b] of bones.entries()) {
-      b.position.copy(rest[k][0]);
-      b.quaternion.copy(rest[k][1]);
-    }
-    m.scene.updateMatrixWorld(true);
-  };
-  return { bones, back };
-}
 /** He gives way slowly and strikes the ground at half time. */
 function fall(at, down, bow) {
   const pelvis = at('Pelvis');

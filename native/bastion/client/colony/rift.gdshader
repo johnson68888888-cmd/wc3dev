@@ -11,6 +11,7 @@ void fragment() {
  float rim = smoothstep(.52, .91, d) * (1. - smoothstep(.92, 1.06, d));
  float line = (pow(fold, 6.) * .62 + .21) * d;
  float glint = sin(now * 1.8 - v * 12.) * .18 + .87;
- ALBEDO = vec3(.021, .003, .041) + vec3(.51, .018, .36) * (rim + line) * glint + vec3(.5, .075, .28) * pow(fold, 12.) * rim;
+ vec3 sparkle=vec3(.5, .075, .28) * pow(fold, 12.) * rim;
+ ALBEDO = vec3(.021, .003, .041) + vec3(.51, .018, .36) * (rim + line) * glint + sparkle;
  ALPHA = (1. - smoothstep(.9, 1.06, d)) * (1. - smoothstep(.94, 1., v)) * .94;
 }

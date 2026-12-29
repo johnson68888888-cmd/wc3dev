@@ -1,6 +1,7 @@
 // Heavy drops stretch along the velocity at release, pinch into lobes and throw a moving specular highlight.
 shader_type spatial;
 render_mode unshaded,blend_mix,depth_draw_never,cull_disabled,shadows_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 #include "res://skills/flow.gdshaderinc"
 uniform sampler2D under:hint_screen_texture,filter_linear,repeat_disable;
@@ -57,7 +58,7 @@ void vertex(){
 void fragment(){
  vec3 eye=normalize(CAMERA_POSITION_WORLD-world_at);
  vec3 n=normalize(skin);
- float rim=1.-abs(dot(n,eye));
+ float rim=rim_light(n,eye);
  vec3 sky=reflect(-eye,n);
  float peak=pow(unit(dot(sky,normalize(vec3(-.29,.71,.63)))),17.);
  float line=pow(unit(1.-abs(sky.y-.43)),7.);

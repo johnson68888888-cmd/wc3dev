@@ -1,4 +1,5 @@
-// Three strands wind along the arc of a snare and three close about its victim. A vertex is its strand, its share of the
+// Three strands wind along the arc of a snare and three close about its victim. A vertex is its strand, its
+// share of the
 // way and the angle round it. Raw row: from and how far it is, to and how much is left, the foot of the victim and how
 // firmly it is held.
 shader_type spatial;

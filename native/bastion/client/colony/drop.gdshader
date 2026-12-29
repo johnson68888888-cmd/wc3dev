@@ -13,4 +13,6 @@ void vertex() {
  face = normalize(mat3(MODEL_MATRIX) * NORMAL);
  hot = INSTANCE_CUSTOM.x;
 }
-void fragment() { ALBEDO = acid(hot, surge(own * 1.9), swell(own * 4.2), normalize(face), spot, CAMERA_POSITION_WORLD); }
+void fragment() {
+ ALBEDO = acid(hot, surge(own * 1.9), swell(own * 4.2), normalize(face), spot, CAMERA_POSITION_WORLD);
+}

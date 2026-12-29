@@ -1,3 +1,4 @@
+// Pulse a column of light above dropped loot.
 shader_type spatial;
 render_mode blend_add,unshaded,cull_disabled,depth_draw_never;
 uniform float seconds;

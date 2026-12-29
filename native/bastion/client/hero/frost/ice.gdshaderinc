@@ -1,4 +1,5 @@
 // The body of the knight's ice: dark and clear inside, white where it is cracked, bright on thin edges. Needs `fibre`.
+#include "res://rim.gdshaderinc"
 void glacier(vec3 world,vec3 view_dir,vec3 n,float seed,float thin,float birth,float frost_in,
  out vec3 paint_out,out float rough,out vec3 shine){
  vec3 into=normalize(view_dir-n*.55);
@@ -10,7 +11,7 @@ void glacier(vec3 world,vec3 view_dir,vec3 n,float seed,float thin,float birth,f
   milk+=field(q*1.9+4.)*.25;
  }
  crack=min(crack,1.);
- float graze=1.-abs(dot(n,-view_dir));
+ float graze=rim_light(n,-view_dir);
  float frost=smoothstep(.52,.86,frost_in*.45+milk*.62)*(.3+.55*thin);
  paint_out=mix(vec3(.012,.075,.17),vec3(.32,.52,.66),clamp(frost+crack*.5,0.,1.));
  paint_out=mix(paint_out,vec3(.05,.24,.4),(1.-milk)*.35);

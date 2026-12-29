@@ -20,21 +20,10 @@ void vertex(){
  NORMAL=normalize(vec3(-dx*2.,1.,-dz*2.));
 }
 // Distance to the nearest border between cells, and the cell's own number.
+#include "res://skills/seams.gdshaderinc"
 vec2 plates(vec2 p){
- vec2 base=floor(p),f=fract(p),near=vec2(0.),lead=vec2(0.);
- float best=9.;
- for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
-  vec2 g=vec2(float(i),float(j));
-  vec2 o=g+vec2(random2(base+g),random2(base+g+37.))-f;
-  float d=dot(o,o);
-  if(d<best){best=d;near=g;lead=o;}
- }
- float edge=9.;
- for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){
-  vec2 g=near+vec2(float(i),float(j));
-  vec2 o=g+vec2(random2(base+g),random2(base+g+37.))-f;
-  if(dot(o-lead,o-lead)>.0001)edge=min(edge,dot(.5*(lead+o),normalize(o-lead)));
- }
+ vec2 base,near;
+ float edge=plate_edge(p,base,near);
  return vec2(edge,random2(base+near+11.));
 }
 void fragment(){
@@ -58,7 +47,8 @@ void fragment(){
  ALBEDO=mix(vec3(.035,.11,.19)*(.7+.6*big.y),vec3(.4,.53,.63)*(.78+.24*fine),white);
  ROUGHNESS=mix(.13,.72,white);
  SPECULAR=.55;
- vec2 tilt=vec2(cloud(at*9.+.13)-cloud(at*9.),cloud(at*9.+vec2(0.,.13))-cloud(at*9.))*1.5+(vec2(big.y,fract(big.y*7.))-.5)*.16;
+ vec2 drift=(vec2(big.y,fract(big.y*7.))-.5)*.16;
+ vec2 tilt=vec2(cloud(at*9.+.13)-cloud(at*9.),cloud(at*9.+vec2(0.,.13))-cloud(at*9.))*1.5+drift;
  NORMAL=normalize((VIEW_MATRIX*vec4(normalize(mat3(INV_VIEW_MATRIX)*NORMAL+vec3(tilt.x,0.,tilt.y)),0.)).xyz);
  float edge=exp(-abs(front)*16.)*(1.-smoothstep(fx.w,fx.w+.3,fx.x));
  EMISSION=vec3(.14,.5,.85)*edge*1.5+vec3(.05,.24,.46)*seam*exp(-fx.x*3.)*1.6;

@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 global uniform float dusk;
 varying vec3 dye;
 varying vec4 fx;
@@ -22,7 +22,7 @@ void vertex(){
  float y=full*(.46*v+.34*sin(v*PI))+(flaw-.5)*.3*v;
  VERTEX=vec3(sin(a)*r,y,cos(a)*r);
  vec3 at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
- float ground=textureLod(terrain,at.xz/float(textureSize(terrain,0).x)+.5,0.).r;
+ float ground=terrain_at(at.xz);
  clear=smoothstep(.0,.22,at.y-ground);
 }
 void fragment(){
@@ -38,7 +38,8 @@ void fragment(){
  float age=1.-fx.w;
  // Threads run with the motion. Between them the air is open, more so towards the tail and with age.
  float comb=cloud(vec2(s*fx.x*1.1-t*3.+fx.z*3.1,v*19.+n*.12));
- float left=smoothstep(.0,.16,torn*.62+mix(torn,comb,unit(.25+heat*2.))*.5+.1-mix(.62,.95,heat)*v-.52*age-.3*smoothstep(.3,-1.,s));
+ float fray=torn*.62+mix(torn,comb,unit(.25+heat*2.))*.5;
+ float left=smoothstep(.0,.16,fray+.1-mix(.62,.95,heat)*v-.52*age-.3*smoothstep(.3,-1.,s));
  float ends=smoothstep(-1.,-.55,s)*(1.-smoothstep(.9,1.,s));
  float hair=exp(-v*mix(38.,15.,age))*unit(1.-1.15*age)*smoothstep(-.35,.6,s)*smoothstep(.3,.52,m+.12);
  float thread=pow(smoothstep(.46,.7,fine*.4+mix(m,comb,unit(.25+heat*2.))*.6),2.);

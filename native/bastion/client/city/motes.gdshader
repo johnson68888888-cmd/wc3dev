@@ -2,7 +2,8 @@
 // INSTANCE_CUSTOM: radius, rise, phase and mode. Modes: 0 orbiting mote, 1 halo, 2 spray, 3 smoke, 6 and 7 hang from
 // the floating temple. COLOR carries the light and the seed, the instance scale its size.
 shader_type spatial;
-render_mode blend_premul_alpha, unshaded, skip_vertex_transform, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode blend_premul_alpha, unshaded, skip_vertex_transform,
+ depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 global uniform float dusk;
 global uniform vec3 gale;
 varying flat vec3 tint;

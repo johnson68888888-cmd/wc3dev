@@ -1,7 +1,8 @@
 // Ground that is no longer ground: a hole into the night, a chasm, a bowl of melt, a pit. The land breaks away from
 // them plate by plate along its own cracks, and its thickness shows in the wall that is left.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
@@ -39,8 +40,9 @@ vec3 cross_cut(vec2 hit,float down,vec2 q){
  // Brought from two sides, so that it runs along the wall whichever way that faces.
  vec2 k=abs(q)/max(abs(q.x)+abs(q.y),.01);
  float beds=swell(vec3(hit*.35,down*2.1));
- vec3 rock=(textureLod(cliff,vec2(down*.13+beds*.02,.1+.62*abs(fract(hit.y*.17)*2.-1.)),1.).rgb*k.x
-  +textureLod(cliff,vec2(down*.13+beds*.02+.4,.1+.62*abs(fract(hit.x*.17)*2.-1.)),1.).rgb*k.y)*vec3(1.5,1.38,1.25)*(.8+.6*beds);
+ vec3 rock_x=textureLod(cliff,vec2(down*.13+beds*.02,.1+.62*abs(fract(hit.y*.17)*2.-1.)),1.).rgb*k.x;
+ vec3 rock_y=textureLod(cliff,vec2(down*.13+beds*.02+.4,.1+.62*abs(fract(hit.x*.17)*2.-1.)),1.).rgb*k.y;
+ vec3 rock=(rock_x+rock_y)*vec3(1.5,1.38,1.25)*(.8+.6*beds);
  vec3 soil=vec3(.085,.058,.036)*(1.+.5*surge(vec3(hit*2.3,down*4.)));
  return mix(soil,rock,smoothstep(.25,.7,down+beds*.4));
 }

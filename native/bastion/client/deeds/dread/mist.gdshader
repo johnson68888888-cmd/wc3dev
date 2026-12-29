@@ -1,11 +1,18 @@
 // Low breath round the feet of a lord: it rolls outwards, thins and is gone. Row and fx as in floor.gdshader.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,skip_vertex_transform,
+ cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 uniform float clock;
-const vec4 INK[13]={vec4(.05,.035,.028,.5),vec4(.12,.06,.22,.55),vec4(.16,.012,.02,.5),vec4(.15,.19,.035,.8),vec4(.11,.09,.115,.6),vec4(.09,.05,.03,.55),vec4(.07,.15,.11,.6),vec4(.05,.035,.1,.75),vec4(.05,.03,.03,.45),vec4(.2,.03,.045,.45),vec4(.18,.015,.02,.5),vec4(.3,.32,.34,.55),vec4(.17,.11,.03,.45)};
+const vec4 INK[13]={
+ vec4(.05,.035,.028,.5),vec4(.12,.06,.22,.55),vec4(.16,.012,.02,.5),
+ vec4(.15,.19,.035,.8),vec4(.11,.09,.115,.6),vec4(.09,.05,.03,.55),
+ vec4(.07,.15,.11,.6),vec4(.05,.035,.1,.75),vec4(.05,.03,.03,.45),
+ vec4(.2,.03,.045,.45),vec4(.18,.015,.02,.5),vec4(.3,.32,.34,.55),
+ vec4(.17,.11,.03,.45)
+};
 varying flat vec4 ink;
 varying flat float seed;
 varying flat vec2 life;

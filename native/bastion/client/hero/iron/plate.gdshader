@@ -2,6 +2,8 @@
 // Custom: heat of its runes and rim. The colour is their light.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://rim.gdshaderinc"
+#include "res://relief.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D bump:filter_linear_mipmap_anisotropic;
 uniform sampler2D surface:filter_linear_mipmap_anisotropic;
@@ -21,15 +23,9 @@ void vertex(){
 void fragment(){
  vec3 own=texture(paint,UV).rgb;
  vec3 made=texture(surface,UV).rgb;
- vec3 px=dFdx(VERTEX),py=dFdy(VERTEX),n=normalize(NORMAL);
- vec2 ux=dFdx(UV),uy=dFdy(UV);
- float area=sign(ux.x*uy.y-ux.y*uy.x);
- vec3 side=(px*uy.y-py*ux.y)*area;
- side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
- vec3 across=cross(n,side)*area*sign(dot(cross(px,py),n));
- vec3 b=texture(bump,UV).xyz*2.-1.;
- b.z=sqrt(max(0.,1.-dot(b.xy,b.xy)));
- NORMAL=normalize(side*b.x+across*b.y+n*b.z);
+ vec3 n=normalize(NORMAL);
+ vec2 relief_xy=texture(bump,UV).xy*2.-1.;
+ NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,n,relief_xy,0.);
  // Old bronze and steel: the gilding is worn, and earth clings to the foot it stands on.
  float grey=dot(own,vec3(.3,.55,.15));
  float soil=1.-smoothstep(.02,.2,low+.1*(grey-.3));
@@ -52,6 +48,6 @@ void fragment(){
   METALLIC=strap*.5;
   NORMAL=n;
  }
- float rim=pow(1.-abs(dot(n,normalize(VIEW))),2.8);
+ float rim=pow(rim_light(n,normalize(VIEW)),2.8);
  EMISSION=(back?0.:1.)*dye*(dot(texture(runes,UV).rgb,vec3(.34))*1.6+rim*.22)*heat;
 }

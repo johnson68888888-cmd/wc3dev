@@ -1,3 +1,4 @@
+// Swirl the light at the centre of the portal.
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_never, shadows_disabled;
 #include "res://hero/grain.gdshaderinc"

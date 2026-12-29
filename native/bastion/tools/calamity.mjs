@@ -1,23 +1,12 @@
-// Every move of the five calamities and of the two forms they wake into: clip times, where the claw or blade is at each
-// blow, sounds, and the woken forms as units, all taken from the web game. Run from the repository root after changing
-// them there: node native/bastion/tools/calamity.mjs, then node native/bastion/tools/doom.mjs to bake the bodies.
-import fs from 'node:fs';
-import { createServer } from 'vite';
+// Export calamity moves, their sounds and awakened units before running doom.mjs.
+import { lines, round, save, signsOf } from './move-rows.mjs';
+import { webTables } from './web-data.mjs';
 
-const DIR = 'native/bastion/data/core/';
 /** Poses per second of a baked move. The shader draws the moments between two poses. */
 const RATE = 12;
 /** Swords swing round faster than that. */
 const QUICK = { N01: 20, N02: 20 };
-const server = await createServer({
-  root: 'games/bastion3d',
-  configFile: 'games/bastion3d/vite.config.ts',
-  server: { middlewareMode: true, hmr: false, watch: null },
-  appType: 'custom',
-  logLevel: 'error',
-  optimizeDeps: { noDiscovery: true },
-});
-const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
+const { server, web } = await webTables();
 const [body, natures, noise, wild, reign] = await Promise.all(
   ['calamity', 'calamity-natures', 'calamity-sound', 'calamity-wild', 'calamity-war'].map(web),
 );
@@ -72,13 +61,6 @@ const OPENING = {
     [5.4, 'grasp'],
   ].concat([2.7, 2.95, 3.2].map((t) => [t, 'rap'])),
 };
-const round = (v) => +v.toFixed(4);
-const lines = (file) =>
-  fs
-    .readFileSync(DIR + file, 'utf8')
-    .trim()
-    .split('\n');
-const save = (file, rows) => fs.writeFileSync(DIR + file, `${rows.join('\n')}\n`);
 
 function clip(id, key, start) {
   const move = natures.NATURES[id].moves[TOLD[key] ?? key];
@@ -219,7 +201,7 @@ const index = (s) => {
   if (!sounds.includes(s)) sounds.push(s);
   return sounds.indexOf(s);
 };
-const signs = fs.readFileSync('native/bastion/src/deeds/doom/mod.rs', 'utf8').match(/pub enum Sign \{([^}]*)\}/)[1];
+const signs = signsOf('doom/omens');
 const heard = {};
 for (const name of signs.match(/\b[A-Z]\w+/g).map((s) => s.toLowerCase())) {
   const list = noise.CALAMITY_BLOWS[name];

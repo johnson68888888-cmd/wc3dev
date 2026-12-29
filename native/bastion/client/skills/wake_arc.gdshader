@@ -2,7 +2,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec3 dye;
 varying vec4 fx;
 varying vec4 flow;
@@ -22,7 +22,7 @@ void vertex(){
  float r=.78+.29*a+.11*v+.17*rough+.041*tear+w*(.13+.19*c);
  vec2 p=vec2(cos(angle),sin(angle))*r;
  vec2 at=(MODEL_MATRIX*vec4(p.x,0.,p.y,1.)).xz;
- float ground=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r;
+ float ground=terrain_at(at);
  float fall=1.-smoothstep(.02,.34,t);
  float h=.028+.137*fall+.147*b*w+.091*(rough+.44*tear);
  h+=.047*sin(3.*angle+t*7.14)+.031*c;

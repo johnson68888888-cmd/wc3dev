@@ -22,28 +22,26 @@ varying vec3 up;
 const vec3 REALMS[5]={vec3(2.,9.,0.),vec3(3.,9.,1.),vec3(4.,9.,1.),vec3(5.,10.,0.),vec3(6.,10.,0.)};
 void vertex(){
  p=VERTEX;
- vec4 h=vec4(elevation(p.xz-vec2(1.,0.)),elevation(p.xz+vec2(1.,0.)),elevation(p.xz-vec2(0.,1.)),elevation(p.xz+vec2(0.,1.)));
+ float west=elevation(p.xz-vec2(1.,0.));
+ vec4 h=vec4(west,elevation(p.xz+vec2(1.,0.)),elevation(p.xz-vec2(0.,1.)),elevation(p.xz+vec2(0.,1.)));
  up=normalize(vec3(h.x-h.y,2.,h.z-h.w));
 }
 float over(float w,float a,float b){return clamp((w-.4)*8.+(b-a)*2.+.5,0.,1.);}
-void fragment(){
- vec2 x=p.xz;
- float beyond=max(abs(x.x),abs(x.y))-span*.5;
- float inside=1.-smoothstep(-2.,2.,beyond);
- vec4 zones=texture(slopes,map_uv(x))*inside;
+vec4 path_weights(vec2 x,vec4 zones,out float wet){
  vec4 w=texture(paths,x/paths_width+.5);
  // The paved square belongs to the player's own keep, wherever it was founded.
  w.b=texture(paths,(x-keep+plaza)/paths_width+.5).b;
  w.r*=1.-w.b;
  w.g*=1.-w.b;
- float wet=smoothstep(.07,.62,zones.r);
+ wet=smoothstep(.07,.62,zones.r);
  w.r*=1.-wet;
  w.b*=1.-wet;
- float grove=mix(1.,zones.b,inside);
- Soil s=layered(x,w,grove);
+ return w;
+}
+void domain_soil(vec2 x,float inside,vec4 w,inout Soil s,out float lit,out float on){
  vec2 own=texture(realm,map_uv(x)).rg*vec2(inside,1.);
- float lit=0.;
- float on=0.;
+ lit=0.;
+ on=0.;
  if(own.r>.004){
   int row=clamp(int(own.g*255./40.+.5),0,4);
   vec3 r=REALMS[row];
@@ -58,13 +56,8 @@ void fragment(){
   lit=smoothstep(.4,.62,max(d.a.r,d.a.b)-min(d.a.r,d.a.b))*on;
   s=mixed(s,d,on);
  }
- vec3 smooth_up=normalize(up);
- vec3 face=normalize(cross(dFdx(p),dFdy(p)));
- face*=sign(face.y);
- float steep=1.-smoothstep(.5,.55,face.y);
- vec3 flat_up=normalize(mix(smooth_up,vec3(0.,1.,0.),.75*smoothstep(.8,.97,face.y)*step(smooth_up.y,.9)));
- vec3 n=laid(s.n,flat_up);
- vec3 root=s.a.rgb;
+}
+float cliff_surface(vec3 smooth_up,vec3 face,float steep,Soil s,inout vec3 n,inout vec3 root){
  float rocky=0.;
  if(steep>0.){
   vec2 out_dir=smooth_up.xz+face.xz*.4;
@@ -83,6 +76,33 @@ void fragment(){
   n=normalize(mix(n,wall,rocky));
   root=mix(root,mix(cz,cx,side)*1.15,rocky);
  }
+ return rocky;
+}
+float cliff_shadow(vec2 x,float rocky,vec3 face){
+ // Shade gathers at the foot of a rock face.
+ float north_foot=max(elevation(x+vec2(.8,.8)),elevation(x+vec2(-.8,.8)));
+ float foot=max(north_foot,max(elevation(x+vec2(.8,-.8)),elevation(x+vec2(-.8,-.8))))-p.y;
+ return 1.-.35*smoothstep(.4,2.,foot)*(1.-rocky)*smoothstep(.8,.95,face.y);
+}
+void fragment(){
+ vec2 x=p.xz;
+ float beyond=max(abs(x.x),abs(x.y))-span*.5;
+ float inside=1.-smoothstep(-2.,2.,beyond);
+ vec4 zones=texture(slopes,map_uv(x))*inside;
+ float wet;
+ vec4 w=path_weights(x,zones,wet);
+ float grove=mix(1.,zones.b,inside);
+ Soil s=layered(x,w,grove);
+ float lit,on;
+ domain_soil(x,inside,w,s,lit,on);
+ vec3 smooth_up=normalize(up);
+ vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+ face*=sign(face.y);
+ float steep=1.-smoothstep(.5,.55,face.y);
+ vec3 flat_up=normalize(mix(smooth_up,vec3(0.,1.,0.),.75*smoothstep(.8,.97,face.y)*step(smooth_up.y,.9)));
+ vec3 n=laid(s.n,flat_up);
+ vec3 root=s.a.rgb;
+ float rocky=cliff_surface(smooth_up,face,steep,s,n,root);
  vec3 c=root*root*(w.a*.36+.82);
  c*=mix(1.,.5,smoothstep(.15,.6,-p.y));
  float roughness=mix(s.n.a,.7,rocky)*.45+.55;
@@ -98,9 +118,7 @@ void fragment(){
   c*=.7;
   roughness=max(roughness*.8,.5);
  }
- // Shade gathers at the foot of a rock face.
- float foot=max(max(elevation(x+vec2(.8,.8)),elevation(x+vec2(-.8,.8))),max(elevation(x+vec2(.8,-.8)),elevation(x+vec2(-.8,-.8))))-p.y;
- c*=1.-.35*smoothstep(.4,2.,foot)*(1.-rocky)*smoothstep(.8,.95,face.y);
+ c*=cliff_shadow(x,rocky,face);
  float seen=shade(x);
  // Past the playable edge the land recedes into haze instead of ending in a void.
  float remote=smoothstep(4.,78.,beyond);

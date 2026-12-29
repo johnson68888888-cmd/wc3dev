@@ -1,7 +1,9 @@
-// What the great sword leaves in the air. Raw row: root and tip of the blade at one moment and at the one before. Instance:
+// What the great sword leaves in the air. Raw row: root and tip of the blade at one moment and at the one
+// before. Instance:
 // seconds left of each 0..1, the first below zero for the night and above it for the fire, and how hard it cut then.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/gold.gdshaderinc"
 #include "res://deeds/cutair.gdshaderinc"
@@ -23,7 +25,8 @@ void vertex(){
 void fragment(){
  if(sun<.5){
   // The way of the sword through the night: the piece laid at one moment keeps its folds.
-  vec4 q=cut_air((clock-(1.-cut.y)*.34)*1.6,cut.x,1.-cut.y,2.7,vec3(.95,.72,2.),smoothstep(0.,.3,cut.y)*cut.z,SCREEN_UV);
+  float cut_time=(clock-(1.-cut.y)*.34)*1.6;
+  vec4 q=cut_air(cut_time,cut.x,1.-cut.y,2.7,vec3(.95,.72,2.),smoothstep(0.,.3,cut.y)*cut.z,SCREEN_UV);
   ALBEDO=q.rgb;
   ALPHA=q.a;
  }else{

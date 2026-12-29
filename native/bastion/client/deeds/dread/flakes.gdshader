@@ -7,8 +7,20 @@ render_mode cull_disabled,skip_vertex_transform,shadows_disabled;
 #include "res://world/drape.gdshaderinc"
 uniform float clock;
 // How many, metres long, its width to its length, and whether it falls (1) or hangs and climbs (-1).
-const vec4 WAY[13]={vec4(9.,.13,.7,-1.),vec4(0.),vec4(0.),vec4(0.),vec4(13.,.42,.3,1.),vec4(8.,.17,.6,-1.),vec4(12.,.27,.36,-1.),vec4(16.,.42,.27,-1.),vec4(12.,.24,.45,-1.),vec4(18.,.2,.82,1.),vec4(14.,.2,.8,1.),vec4(11.,.22,.55,-1.),vec4(0.)};
-const vec3 SKIN[13]={vec3(.035,.028,.024),vec3(0.),vec3(0.),vec3(0.),vec3(.022,.018,.026),vec3(.03,.022,.02),vec3(.42,.36,.26),vec3(.016,.013,.03),vec3(.03,.02,.018),vec3(.34,.006,.018),vec3(.26,.003,.01),vec3(.3,.32,.35),vec3(0.)};
+const vec4 WAY[13]={
+ vec4(9.,.13,.7,-1.),vec4(0.),vec4(0.),
+ vec4(0.),vec4(13.,.42,.3,1.),vec4(8.,.17,.6,-1.),
+ vec4(12.,.27,.36,-1.),vec4(16.,.42,.27,-1.),vec4(12.,.24,.45,-1.),
+ vec4(18.,.2,.82,1.),vec4(14.,.2,.8,1.),vec4(11.,.22,.55,-1.),
+ vec4(0.)
+};
+const vec3 SKIN[13]={
+ vec3(.035,.028,.024),vec3(0.),vec3(0.),
+ vec3(0.),vec3(.022,.018,.026),vec3(.03,.022,.02),
+ vec3(.42,.36,.26),vec3(.016,.013,.03),vec3(.03,.02,.018),
+ vec3(.34,.006,.018),vec3(.26,.003,.01),vec3(.3,.32,.35),
+ vec3(0.)
+};
 varying flat vec4 fx;
 varying flat float own;
 void vertex(){
@@ -33,7 +45,8 @@ void vertex(){
  float lies=way.w>0.?smoothstep(.12,.0,y-.03):0.;
  p.xz+=vec2(sin(t*1.7),cos(t*1.3))*(way.w>0.?.32*(1.-lies):.05);
  p.y=elevation(p.xz)+y;
- float size=way.y*1.5*mix(.55,1.35,own)*clamp(high*.14,.6,1.6)*smoothstep(0.,.1,u)*(1.-smoothstep(.93,1.,u))*step(id,way.x-.5)*step(.03,fx.y);
+ float diameter=way.y*1.5*mix(.55,1.35,own)*clamp(high*.14,.6,1.6);
+ float size=diameter*smoothstep(0.,.1,u)*(1.-smoothstep(.93,1.,u))*step(id,way.x-.5)*step(.03,fx.y);
  float spin=way.w>0.?t*1.3*(1.-lies):t*.6;
  vec3 y_=normalize(mix(vec3(sin(spin)*cos(id),.45+.5*cos(spin*.8),sin(spin)*sin(id)),vec3(cos(id),.05,sin(id)),lies));
  vec3 x_=normalize(cross(y_,vec3(cos(id*3.+spin*.5),.2-lies*3.,sin(id*3.+spin*.5))));

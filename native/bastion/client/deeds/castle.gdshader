@@ -1,6 +1,8 @@
 // The castle of the last chapter: it folds up out of the page, the walls first and the keep last, and is folded away
 // again between the two pages, crushed as it goes.
 shader_type spatial;
+#include "res://rim.gdshaderinc"
+#include "res://relief.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
@@ -32,19 +34,13 @@ void vertex(){
 void fragment(){
  vec3 ink=texture(paint,UV).rgb;
  vec3 orm=texture(surface_map,UV).rgb;
- float rim=1.-min(abs(dot(normalize(NORMAL),VIEW)),1.);
+ float rim=grazing(normalize(NORMAL),VIEW);
  // Old ice: white where it is thin, grey-blue in the walls.
  float grey=dot(ink,vec3(.3,.5,.2));
  ALBEDO=mix(ink,vec3(.82,.92,1.)*grey*1.25,.72);
  ROUGHNESS=clamp(orm.g*.6,.22,1.);
  METALLIC=0.;
- vec3 px=dFdx(VERTEX),py=dFdy(VERTEX),n=normalize(NORMAL);
- vec2 b=texture(bumps,UV).xy*2.-1.;
- vec2 ux=dFdx(UV),uy=dFdy(UV);
- float area=sign(ux.x*uy.y-ux.y*uy.x);
- vec3 side=(px*uy.y-py*ux.y)*area;
- side=normalize(side-n*dot(n,side)+vec3(1e-6,0.,0.));
- vec3 across=cross(n,side)*area*sign(dot(cross(px,py),n));
- NORMAL=normalize(side*b.x+across*b.y+n*sqrt(max(0.,1.-dot(b,b))));
+ vec2 relief_xy=texture(bumps,UV).xy*2.-1.;
+ NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,normalize(NORMAL),relief_xy,0.);
  EMISSION=vec3(.2,.27,.36)*(rim*rim*.9+.05)*(1.-dusk*.55)+vec3(.3,.7,1.5)*rim*rim*rim*life.z;
 }

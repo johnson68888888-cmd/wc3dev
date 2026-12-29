@@ -1,13 +1,21 @@
 // Fire, soul or dark that stands up off the ground round a lord. Each tongue lives for a moment and starts again
 // elsewhere; what he walks away from stays behind. Row and fx as in floor.gdshader.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,skip_vertex_transform,
+ cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://fire/tongue.gdshaderinc"
+#include "res://hero/aura/embers.gdshaderinc"
 #include "res://deeds/dread/tone.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 uniform float clock;
 // How many of the strips each kind uses, how tall, how slow, how much they lean round him.
-const vec4 WAY[13]={vec4(30.,1.,.95,.1),vec4(24.,1.25,1.7,.5),vec4(0.),vec4(0.),vec4(14.,.9,2.1,-.35),vec4(20.,.7,1.,.1),vec4(30.,1.15,1.35,.3),vec4(26.,1.2,1.6,.65),vec4(34.,1.15,.9,.5),vec4(0.),vec4(16.,.8,1.3,-.35),vec4(12.,.6,.8,.1),vec4(0.)};
+const vec4 WAY[13]={
+ vec4(30.,1.,.95,.1),vec4(24.,1.25,1.7,.5),vec4(0.),
+ vec4(0.),vec4(14.,.9,2.1,-.35),vec4(20.,.7,1.,.1),
+ vec4(30.,1.15,1.35,.3),vec4(26.,1.2,1.6,.65),vec4(34.,1.15,.9,.5),
+ vec4(0.),vec4(16.,.8,1.3,-.35),vec4(12.,.6,.8,.1),
+ vec4(0.)
+};
 varying vec4 flow;
 varying flat vec4 fx;
 varying vec3 state;
@@ -21,8 +29,8 @@ void vertex(){
  float r1=dice(vec2(id+.37,fx.x)),r2=dice(vec2(id*1.7+3.1,fx.x+7.));
  float life=max(own.z,.1)*mix(.7,1.4,r1);
  float turn=clock/life+r2*7.;
- float lap=floor(turn),u=turn-lap;
- float c=dice(vec2(id+mod(lap,97.)*.61,1.3)),d=dice(vec2(id+mod(lap,97.)*.37,4.9)),e=dice(vec2(id*2.3+mod(lap,97.)*.83,9.7));
+ float u,c,d,e;
+ flame_cycle(id,turn,u,c,d,e);
  // They stand in three or four clumps that wander, not evenly round him.
  float angle=TAU*(floor(c*4.)+.55*fract(c*4.)*fract(c*4.)+.13*sin(clock*.11+floor(c*4.)*2.))/4.+clock*.05;
  vec3 out_=vec3(sin(angle),0.,cos(angle));

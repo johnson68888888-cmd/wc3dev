@@ -1,7 +1,9 @@
-// The dome of the shield tower: a skin of hexagons that bends what lies behind it, rings where it is struck, and goes to
+// The dome of the shield tower: a skin of hexagons that bends what lies behind it, rings where it is struck,
+// and goes to
 // pieces from the last blow outward when it can bear no more.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 uniform sampler2D seen:hint_screen_texture,repeat_disable,filter_linear;
 uniform float clock;
@@ -44,13 +46,14 @@ void fragment(){
  if(life.y>0.&&life.y*1.7-last/life.w*.5>pick)discard;
  vec3 side=normalize(out_);
  vec3 eye=(VIEW_MATRIX*vec4(side,0.)).xyz;
- float rim=1.-abs(dot(eye,VIEW));
+ float rim=rim_light(eye,VIEW);
  float seam=ebb(.055,.012,cell.x),bevel=ebb(.16,.02,cell.x);
  float weak=clamp(1.-life.z,0.,1.);
  float beat=swell(vec3(cell.yz*.5,clock*.7))*.5+.5;
  vec2 bend=vec2(eye.x,-eye.y)*(rim*.016+bevel*.007+push*.024);
  vec3 cool=mix(vec3(.1,.42,1.25),vec3(1.4,.36,.1),weak*weak);
- float lit=seam*(rim*.55+.1+beat*.1)+pow(rim,3.)*.5+ring*(seam*1.3+bevel*.5+.22)+ebb(.1,0.,n.y)*.55+smoothstep(0.,.3,life.y)*.5;
+ float edge_light=seam*(rim*.55+.1+beat*.1)+pow(rim,3.)*.5;
+ float lit=edge_light+ring*(seam*1.3+bevel*.5+.22)+ebb(.1,0.,n.y)*.55+smoothstep(0.,.3,life.y)*.5;
  // Only where it truly bends does it cover what lies behind, so the battle's lights stay seen through it.
  float cover=smoothstep(.003,.014,length(bend));
  ALBEDO=textureLod(seen,SCREEN_UV+bend,0.).rgb*(1.-rim*.14)*cover+cool*lit;

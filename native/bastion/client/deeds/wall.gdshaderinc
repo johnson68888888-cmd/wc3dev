@@ -1,6 +1,7 @@
 // Shape a torn wall of liquid.
 // Row fields are x z yaw rx / rz high out age / rise hang fall seed, far end delay, lens and foot height.
 // Lens zero disables refraction. The calm factor smooths the lip.
+#include "res://deeds/instance_row.gdshaderinc"
 varying vec4 at;
 varying vec4 body;
 varying vec3 spot;
@@ -10,9 +11,9 @@ uniform float calm=1.;
 // 0..1 rolls it over outwards like a breaker, which is never a true circle: it runs ahead here and lags there.
 uniform float curl=0.;
 void vertex(){
- vec4 a=vec4(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0],MODEL_MATRIX[3][0]);
- vec4 b=vec4(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1],MODEL_MATRIX[3][1]);
- vec4 l=vec4(MODEL_MATRIX[0][2],MODEL_MATRIX[1][2],MODEL_MATRIX[2][2],MODEL_MATRIX[3][2]);
+ vec4 a=instance_row(MODEL_MATRIX,0);
+ vec4 b=instance_row(MODEL_MATRIX,1);
+ vec4 l=instance_row(MODEL_MATRIX,2);
  // Its folds keep their size in the metres it was told in.
  float glass=INSTANCE_CUSTOM.y>0.?INSTANCE_CUSTOM.y:1.;
  a.w/=glass;
@@ -43,4 +44,10 @@ void vertex(){
  body=vec4(age,drop,seed,high);
  VERTEX=(VIEW_MATRIX*vec4(spot,1.)).xyz;
  NORMAL=vec3(0.,0.,1.);
+}
+vec3 liquid_noise(out float flow,out float fine){
+ vec3 p=vec3(at.x,at.z*body.w*.55-clock*1.1,at.y)+body.z;
+ flow=surge(p*vec3(1.3,.7,1.3));
+ fine=swell(p*vec3(4.4,1.5,4.4));
+ return p;
 }

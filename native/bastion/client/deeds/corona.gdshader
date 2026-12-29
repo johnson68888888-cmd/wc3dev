@@ -1,6 +1,7 @@
 // The corona torn off the rim of the black sun, on a card behind it whose half width is 1 with the rim at .36.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 uniform vec3 life;
 uniform vec4 seat;

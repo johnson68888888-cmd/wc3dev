@@ -1,6 +1,8 @@
-// Ice, or amethyst: a body with flat breaks, dark and clear in its depth, clouded at the root, healed cracks inside. The
+// Ice, or amethyst: a body with flat breaks, dark and clear in its depth, clouded at the root, healed cracks
+// inside. The
 // breaks are found in every pixel. Custom: heat, 1 for amethyst, seed in w.
 shader_type spatial;
+#include "res://rim.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/cut.gdshaderinc"
 #include "res://deeds/gaze.gdshaderinc"
@@ -38,11 +40,12 @@ void fragment(){
  }
  float rime=swell(q*17.+fx.w);
  float root=smoothstep(.15,-.45,q.y+.07*rime);
- float rim=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+ float rim=pow(front_rim(NORMAL,VIEW),3.);
  float edge=ebb(.02,0.,f.w+.008*rime);
  // Snow of its own breath lies where it is flat enough.
  float snow=(1.-gem)*smoothstep(.45,.85,lay.y+.25*rime)*.75;
- vec3 deep=mix(mix(vec3(.02,.1,.19),vec3(.2,.43,.56),cloud*cloud*.07),mix(vec3(.035,.008,.1),vec3(.2,.06,.4),cloud*cloud*.07),gem);
+ vec3 ice_color=mix(vec3(.02,.1,.19),vec3(.2,.43,.56),cloud*cloud*.07);
+ vec3 deep=mix(ice_color,mix(vec3(.035,.008,.1),vec3(.2,.06,.4),cloud*cloud*.07),gem);
  vec3 milk=mix(vec3(.6,.74,.82),vec3(.4,.32,.5),gem)*(.35+.16*cloud);
  ALBEDO=mix(mix(deep,milk,root*.6),vec3(.78,.86,.92),snow);
  ALBEDO+=vec3(.2,.27,.3)*edge*(1.-gem);

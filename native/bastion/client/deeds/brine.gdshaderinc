@@ -1,4 +1,5 @@
 // Refract water and whiten broken edges. Include swell.gdshaderinc first.
+#include "res://rim.gdshaderinc"
 uniform sampler2D seen:hint_screen_texture,repeat_disable,filter_linear_mipmap;
 const vec3 FOAM=vec3(.56,.62,.62);
 // How much light the water lets through and the colour it keeps for itself.
@@ -6,7 +7,7 @@ uniform vec3 pass_=vec3(.46,.68,.72);
 uniform vec3 keep=vec3(.01,.036,.044);
 // `n` in the eye's space, `near` metres to the eye, `thick` 0..1.
 vec3 through(vec2 uv,vec3 n,vec3 eye,float near,float thick,float foam){
- float rim=1.-clamp(dot(n,eye),0.,1.);
+ float rim=front_rim(n,eye);
  vec2 bend=vec2(-n.x,n.y)*(.25+.9*rim)*thick*.55/max(near,2.);
  vec3 back=textureLod(seen,clamp(uv+bend,vec2(.002),vec2(.998)),foam*2.).rgb;
  // Little of the sky lies on its flat, much of it on its rim.

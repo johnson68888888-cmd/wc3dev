@@ -1,7 +1,8 @@
 // The flames of a spell: each row of the simulation library is a sheaf of small tongues instead of one picture.
 // Raw row: place and width, direction and length (none: it stands), seed. The heat is in the custom data.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,skip_vertex_transform,
+ cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://fire/fire.gdshaderinc"
 // A low bed of fire spreads flat and wide, a flame gathers to a point.
 uniform bool low=false;

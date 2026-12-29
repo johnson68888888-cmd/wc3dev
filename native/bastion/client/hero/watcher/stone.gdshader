@@ -2,12 +2,11 @@
 // fx: heat, age, seed, front glow. dye: the way it flies.
 shader_type spatial;
 render_mode cull_back;
-uniform sampler3D eddies:filter_linear,repeat_enable;
+#include "res://hero/watcher/eddy.gdshaderinc"
 varying vec3 pos;
 varying vec3 out_way;
 varying flat vec4 fx;
 varying flat vec3 fly;
-float eddy(vec3 p){return textureLod(eddies,abs(fract(p*.5)*2.-1.)*.96+.02,0.).r;}
 vec3 hash3(vec3 p){
  p=fract(p*vec3(.1031,.1030,.0973));
  p+=dot(p,p.yxz+33.33);

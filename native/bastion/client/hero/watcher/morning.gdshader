@@ -1,16 +1,17 @@
-// The light that stands up out of a daybreak. The first strips are lances that leave the bow on every side and fly low over
+// The light that stands up out of a daybreak. The first strips are lances that leave the bow on every side
+// and fly low over
 // the ground; the rest are blades of light that spring up where the front runs, lean outwards and go out.
 // fx: age, seconds to the rim, seed, 1 leaves out the lances. Basis: radius, height of the blades.
 shader_type spatial;
-render_mode unshaded,blend_premul_alpha,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode unshaded,blend_premul_alpha,skip_vertex_transform,
+ cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 uniform float lances=34.;
 uniform float many=260.;
 varying vec4 look;
 varying float grain;
 varying flat vec3 dye;
-float soil(vec2 p){return textureLod(terrain,p/float(textureSize(terrain,0).x)+.5,0.).r;}
 void vertex(){
  vec4 fx=INSTANCE_CUSTOM;
  dye=COLOR.rgb;
@@ -28,7 +29,7 @@ void vertex(){
   float tail=max(0.,tip-r*.34*(1.-smoothstep(fx.y,fx.y*2.1,fx.x)));
   float far=mix(tail,tip,s);
   p=foot+way*far;
-  p.y=mix(foot.y+1.5,soil(p.xz)+.35+.5*c,smoothstep(0.,.55,far/r));
+  p.y=mix(foot.y+1.5,terrain_at(p.xz)+.35+.5*c,smoothstep(0.,.55,far/r));
   axis=way;
   half_=.05+.05*b;
   k=(tip-tail>.05&&fx.w<.5?1.:0.)*(1.-smoothstep(fx.y*1.2,fx.y*2.1,fx.x))*1.5;
@@ -39,7 +40,7 @@ void vertex(){
   float t=(fx.x-born)/(.3+.4*c);
   vec3 way=vec3(sin(turn),0.,cos(turn));
   p=foot+way*far*r*.98;
-  p.y=soil(p.xz)-.05;
+  p.y=terrain_at(p.xz)-.05;
   float grow=1.-pow(1.-clamp(t*2.6,0.,1.),3.);
   float tall=high*(.3+.7*c*c)*grow*(1.1-.35*far);
   axis=normalize(vec3(way.x*.42,1.,way.z*.42));

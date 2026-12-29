@@ -1,7 +1,8 @@
 // Ground the calamities have changed for a while: a hole with loose earth round it, a pool of bile whose blisters rise
 // and burst, grooves scraped by five claws. Raw row: x and z, width, turn (grooves), seed, age 0..1.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 // 0 hole, 1 pool, 2 grooves, 3 spilt blood, 4 dusk over a floor.
@@ -19,9 +20,7 @@ void vertex(){
  float c=cos(turn),s=sin(turn);
  vec2 q=vec2(MODEL_MATRIX[0][0],MODEL_MATRIX[2][0])+(vec2(c,s)*VERTEX.x+vec2(s,-c)*VERTEX.z)*MODEL_MATRIX[3][0];
  spot=q;
- vec3 p=vec3(q.x,elevation(q)+.05,q.y);
- p+=normalize(CAMERA_POSITION_WORLD-p)*.06;
- VERTEX=(VIEW_MATRIX*vec4(p,1.)).xyz;
+ VERTEX=draped(q,.05,.06,CAMERA_POSITION_WORLD,VIEW_MATRIX);
 }
 vec4 hole(vec2 p){
  float n=swell(vec3(p*2.2,seed))*.12+swell(vec3(p*6.,seed))*.05;
@@ -43,7 +42,8 @@ vec4 pool(vec2 p){
  float life=fract(clock*(own*.7+.6)+own*9.);
  float blister=length(fract(cell)-.5)-life*.34;
  float ring=ebb(.09,0.,abs(blister))*ebb(1.,.7,life)*smoothstep(.35,.6,own);
- vec3 ink=mix(vec3(.012,.014,.002),vec3(.085,.078,.01),flow*.5+.5)+vec3(.2,.18,.04)*ring*.7+vec3(.09,.085,.014)*ebb(.14,0.,d)*.6;
+ vec3 base_ink=mix(vec3(.012,.014,.002),vec3(.085,.078,.01),flow*.5+.5);
+ vec3 ink=base_ink+vec3(.2,.18,.04)*ring*.7+vec3(.09,.085,.014)*ebb(.14,0.,d)*.6;
  float scorch=smoothstep(-.16,0.,d)*ebb(1.,.85,age)*.75;
  return vec4(ink*dim(.45)*cover,max(cover*.94,scorch));
 }
@@ -80,11 +80,13 @@ vec4 gloom(vec2 p){
  float n=surge(vec3(p*4.,clock*.12))*.5+.5;
  float turn=atan(p.y,p.x);
  float rough=r+(n-.5)*.09;
- float line=(ebb(.012,0.,abs(rough-.93))*.7+ebb(.06,0.,abs(rough-.92))*.14)*(smoothstep(-.3,.4,swell(vec3(sin(turn)*2.4,cos(turn)*2.4,clock*.35)))*.85+.15);
+ float lines=ebb(.012,0.,abs(rough-.93))*.7+ebb(.06,0.,abs(rough-.92))*.14;
+ float line=(lines)*(smoothstep(-.3,.4,swell(vec3(sin(turn)*2.4,cos(turn)*2.4,clock*.35)))*.85+.15);
  float wave=sin((r+n*.06)*34.-clock*1.6)*.5+.5;
  float gleam=pow(wave,14.)*smoothstep(.35,.8,n)*ebb(.95,.2,r);
  float a=(ebb(.97,.86,rough)*(.42+.4*n)+line*.3)*age;
- return vec4(mix(vec3(.012,.0004,.001),vec3(.07,.0015,.003),n)*a+(vec3(.6,.02,.03)*line+vec3(.24,.02,.028)*gleam)*age,a);
+ vec3 blood=mix(vec3(.012,.0004,.001),vec3(.07,.0015,.003),n)*a;
+ return vec4(blood+(vec3(.6,.02,.03)*line+vec3(.24,.02,.028)*gleam)*age,a);
 }
 void fragment(){
  vec4 c=kind==0?hole(at):kind==1?pool(at):kind==2?groove(at):kind==3?spill(at):gloom(at);

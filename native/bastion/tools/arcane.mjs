@@ -1,26 +1,14 @@
-// The arcane court as one rules row, and the master's two later forms as units: numbers, clip times and where the head
-// of the weapon is at each beat, taken from the web game. Run from the repository root after changing them there:
-// node native/bastion/tools/arcane.mjs
-import fs from 'node:fs';
-import { createServer } from 'vite';
+// Export the arcane court, its towers and the two forms of its master.
+
 import { ascended } from './ascended.mjs';
+import { lines, RATE, round, save, signsOf } from './move-rows.mjs';
 import { withSounds } from './move-sound.mjs';
+import { webTables } from './web-data.mjs';
 
 /** Her later forms in the player's pay. */
 const HIRED = { S03A: 'core:hire-arcane-goddess', S07: 'core:hire-arcane-empress' };
 
-const DIR = 'native/bastion/data/core/';
-/** Poses per second of a baked move. The shader draws the moments between two poses. */
-const RATE = 10;
-const server = await createServer({
-  root: 'games/bastion3d',
-  configFile: 'games/bastion3d/vite.config.ts',
-  server: { middlewareMode: true, hmr: false, watch: null },
-  appType: 'custom',
-  logLevel: 'error',
-  optimizeDeps: { noDiscovery: true },
-});
-const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
+const { server, web } = await webTables();
 const [court, noise, wild] = [await web('arcane'), await web('arcane-sound'), await web('arcane-wild')];
 const IDS = {
   F1: 'Witch',
@@ -39,7 +27,7 @@ const IDS = {
   U06: 'Dawn',
 };
 /** The signs of what is thrown and of whom it meets are one word here. */
-const SIGNS = fs.readFileSync('native/bastion/src/deeds/arcane/realm.rs', 'utf8').match(/pub enum Sign \{([^}]*)\}/)[1];
+const SIGNS = signsOf('arcane/signs');
 const known = new Set(SIGNS.match(/\w+/g).map((s) => s.toLowerCase()));
 const sounds = [];
 const index = (note) => {
@@ -48,8 +36,7 @@ const index = (note) => {
   if (!sounds.includes(key)) sounds.push(key);
   return sounds.indexOf(key);
 };
-const round = (v) => +v.toFixed(4);
-const units = fs.readFileSync(`${DIR}units.jsonl`, 'utf8').trim().split('\n').map(JSON.parse);
+const units = lines('units.jsonl').map(JSON.parse);
 const kin = Object.entries(IDS).map(([key, id]) => {
   const { body, high, tall, rest } = court.KIN[key];
   const moves = court.MAGE_MOVES[key];
@@ -95,12 +82,6 @@ const towers = Object.entries(SPIRE_TABLE).map(([key, { spire }]) => {
     ...{ holds: 'arcane-college', master: spire.master ? 'arcane-lord' : null },
   };
 });
-const lines = (file) =>
-  fs
-    .readFileSync(DIR + file, 'utf8')
-    .trim()
-    .split('\n');
-const save = (file, rows) => fs.writeFileSync(DIR + file, `${rows.join('\n')}\n`);
 if (process.argv.includes('--sounds')) {
   save('rules.jsonl', withSounds(lines('rules.jsonl'), 'core:arcane', { kin, sounds, heard }));
   await server.close();

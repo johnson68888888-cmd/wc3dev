@@ -1,10 +1,11 @@
-// What stands up off the ground round the hero: slim blades of light, forge fire, torn heat, flames of blood. Every tongue
-// lives for a moment and starts again elsewhere; what he walks away from stays behind.
+// Light, forge fire, torn heat and blood rise around a hero and linger behind as he walks.
 // fx: kind, strength, his way over the ground in metres a second on x and z. Basis: reach, height.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,skip_vertex_transform,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,skip_vertex_transform,
+ cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://fire/tongue.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://hero/aura/embers.gdshaderinc"
+#include "res://world/terrain.gdshaderinc"
 uniform float clock;
 varying vec4 flow;
 varying flat vec4 fx;
@@ -19,14 +20,14 @@ void vertex(){
  float r1=dice(vec2(id+.37,of)),r2=dice(vec2(id*1.7+3.1,of+7.));
  float life=(kind==0?1.9:kind==1?.85:kind==2?.6:1.15)*mix(.7,1.4,r1);
  float turn=clock/life+r2*7.;
- float lap=floor(turn),u=turn-lap;
- float c=dice(vec2(id+mod(lap,97.)*.61,1.3)),d=dice(vec2(id+mod(lap,97.)*.37,4.9)),e=dice(vec2(id*2.3+mod(lap,97.)*.83,9.7));
+ float u,c,d,e;
+ flame_cycle(id,turn,u,c,d,e);
  float angle=TAU*c+(kind==2?u*life*3.4:kind==3?u*life*.7:0.);
  vec3 out_=vec3(sin(angle),0.,cos(angle));
  float far=reach*(kind==0?mix(.84,.97,d):e>.3?mix(.8,.9,d):mix(.3,.75,d));
  float tall=high*mix(.35,1.,e*e)*(e>.3||kind==0?1.:.5);
  vec3 p=foot+out_*far-vec3(fx.z,0.,fx.w)*u*life;
- p.y=textureLod(terrain,p.xz/float(textureSize(terrain,0).x)+.5,0.).r-.03;
+ p.y=terrain_at(p.xz)-.03;
  vec3 lean=vec3(0.,1.,0.)+(kind==2?cross(vec3(0.,1.,0.),out_)*.95:kind==3?-out_*.28:vec3(0.));
  p+=lean*s*tall+vec3(0.,u*tall*(kind==0?.7:.25),0.);
  float ripple=clock*(kind==0?1.3:6.+3.*r1)+r2*TAU;

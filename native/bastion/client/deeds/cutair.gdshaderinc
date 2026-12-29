@@ -1,4 +1,5 @@
 // Refract light through torn, bright-edged folds.
+#include "res://threads.gdshaderinc"
 #include "res://fire/tongue.gdshaderinc"
 uniform sampler2D back:hint_screen_texture,filter_linear,repeat_disable;
 float streak(float x,float w){float k=max(1.-abs(x)/w,0.);return k*sqrt(k);}
@@ -14,7 +15,7 @@ vec4 cut_air(float s,float v,float u,float seed,vec3 tint,float ends,vec2 screen
  float broken=smoothstep(.34,.66,f*.7+m*.35);
  float line=streak(fold-.8,.085)+streak(fold-.55,.05)*.62+streak(fold-.31,.04)*.36;
  line*=.16+1.15*broken;
- float hair=pow(max(1.-abs(f-.52)*7.,0.),2.)*.17*v;
+ float hair=filament(f-.52,7.,2.)*.17*v;
  float groove=max(1.-smoothstep(.025,.1,abs(fold-.68)),.7*(1.-smoothstep(.02,.07,abs(fold-.44))));
  float most=max(max(tint.r,tint.g),max(tint.b,.001));
  vec3 hue=tint/most;
@@ -42,7 +43,7 @@ vec4 plasma(vec2 p,float t,float seed,vec3 tint){
  // Threads of light in thin, torn air. There is no even colour anywhere: between the threads it is nearly clear.
  float away=max(1.-d,0.);
  float there=smoothstep(0.,.55,away*1.15-.25+(m-.5)*1.1+(n-.5)*.7)*smoothstep(0.,.35,away);
- float thread=pow(max(1.-abs(heat-.5)*15.,0.),3.)+.7*pow(max(1.-abs(m*.6+f*.4-.55)*17.,0.),3.);
+ float thread=filament(heat-.5,15.,3.)+.7*filament(m*.6+f*.4-.55,17.,3.);
  float heart=pow(max(1.-d*2.6,0.),2.2);
  vec3 c=hue*hue*(.05+.4*pow(clamp(heat*1.5-.35,0.,1.),3.))*away+mix(hue,vec3(1.),.4*away)*thread*(.25+.95*away);
  c=c*there+mix(hue,vec3(1.),.5)*heart*(.35+.65*n);

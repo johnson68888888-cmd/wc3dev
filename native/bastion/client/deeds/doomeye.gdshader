@@ -1,7 +1,8 @@
 // The eye of doom that hangs over a dying king: a black sun with a slit of ember, its torn violet corona dragged
 // towards the pupil. Raw row: place and radius, how far open. After the web game's eclipse.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 uniform float clock;
 varying flat float open;

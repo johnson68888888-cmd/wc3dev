@@ -2,6 +2,8 @@
 // covers. The picture is on the side that ends up on top; on the other are lines of script, or the binding.
 shader_type spatial;
 render_mode cull_disabled,skip_vertex_transform;
+#include "res://deeds/instance_row.gdshaderinc"
+#include "res://deeds/tears.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
@@ -12,9 +14,9 @@ varying flat float side;
 // Sheet, heat, how much is gone.
 varying flat vec3 look;
 void vertex(){
- vec4 seat=vec4(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0],MODEL_MATRIX[3][0]);
- vec4 own=vec4(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1],MODEL_MATRIX[3][1]);
- vec4 l=vec4(MODEL_MATRIX[0][2],MODEL_MATRIX[1][2],MODEL_MATRIX[2][2],MODEL_MATRIX[3][2]);
+ vec4 seat=instance_row(MODEL_MATRIX,0);
+ vec4 own=instance_row(MODEL_MATRIX,1);
+ vec4 l=instance_row(MODEL_MATRIX,2);
  at=UV;
  side=seat.w;
  look=l.xyz;
@@ -31,7 +33,7 @@ void vertex(){
  NORMAL=(VIEW_MATRIX*vec4(plane,0.)).xyz;
 }
 void fragment(){
- float n=swell(vec3(at*5.,3.))*.34+swell(vec3(at*19.,8.))*.16+.5;
+ float n=torn_edge(swell(vec3(at*5.,3.)),swell(vec3(at*19.,8.)),vec2(.34,.16));
  float left=n-look.z*1.1+.05;
  if(left<=0.)discard;
  bool top=dot(plane,CAMERA_POSITION_WORLD-spot)>0.;

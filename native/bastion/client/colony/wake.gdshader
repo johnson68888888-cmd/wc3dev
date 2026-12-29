@@ -16,5 +16,6 @@ void fragment() {
  float fade = pow(max(sin(phase * PI), 0.), .54) * pow(1. - phase, .74);
  float gaps = smoothstep(-.23, .83, sin(at.x * 5.6 + phase * 3.) + sin(at.y * 6.3 + at.x * 2.));
  ALBEDO = vec3(1.48, .52, .089);
- ALPHA = clamp((1. - smoothstep(0., .058, arc) + (1. - smoothstep(.02, .21, arc)) * .19) * gaps * fade * labour, 0., 1.);
+ float halo=(1. - smoothstep(.02, .21, arc)) * .19;
+ ALPHA = clamp((1. - smoothstep(0., .058, arc) + halo) * gaps * fade * labour, 0., 1.);
 }

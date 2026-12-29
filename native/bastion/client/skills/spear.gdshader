@@ -1,6 +1,7 @@
 // Cast mineral relief in moving ice. The central prongs remain visible through the spray.
 shader_type spatial;
 render_mode unshaded,blend_mix,cull_disabled,depth_draw_never,shadows_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D backdrop:hint_screen_texture,filter_linear,repeat_disable;
@@ -25,7 +26,7 @@ void vertex(){
  VERTEX+=NORMAL*.009*(vl(VERTEX.xy*vec2(18.,6.)+vec2(.0,fx.y*5.))-.38);
 }
 void fragment(){
- float rim=pow(1.-abs(dot(VIEW,NORMAL)),2.);
+ float rim=pow(rim_light(VIEW,NORMAL),2.);
  vec2 p=local.xy*vec2(21.,4.5)+local.z*9.+vec2(.0,fx.y*5.2);
  float w=surf(p);
  float m=ridges(p*1.7+vec2(w*1.8,fx.y*3.));

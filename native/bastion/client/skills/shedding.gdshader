@@ -1,6 +1,7 @@
 // Thin curling fins peel off a wet shaft and stretch behind it. Gravity acts in world space.
 shader_type spatial;
 render_mode unshaded,blend_mix,cull_disabled,depth_draw_never,shadows_disabled;
+#include "res://rim.gdshaderinc"
 #include "res://skills/fibre.gdshaderinc"
 uniform sampler2D sky:hint_screen_texture,filter_linear,repeat_disable;
 varying vec4 fx;
@@ -52,7 +53,7 @@ void fragment(){
  vec3 eye=normalize(CAMERA_POSITION_WORLD-pos);
  vec3 env=reflect(-eye,normal);
  float spec=pow(unit(1.-abs(env.y-.49)),11.);
- float edge=pow(unit(1.-abs(dot(eye,normal))),2.);
+ float edge=pow(unit(rim_light(eye,normal)),2.);
  vec3 back=texture(sky,SCREEN_UV+.022*(mat3(VIEW_MATRIX)*normal).xy).rgb;
  vec3 colour=vec3(.31,.54,.73)*(.081+.29*d+.41*edge+.84*spec+.72*rim);
  ALBEDO=dye*(colour+vec3(.58,.69,.79)*back);

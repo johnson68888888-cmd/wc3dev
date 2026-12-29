@@ -2,7 +2,7 @@
 shader_type spatial;
 render_mode blend_add,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec3 colour;
 varying vec3 data;
 varying vec3 where;
@@ -16,7 +16,7 @@ vec4 distort(vec3 p,mat4 model,mat4 view,float phase,float id){
  p.y+=weight*(.18*(broad(st.yx)-.5)+.043*(vl(st.yx*3.32)-.5));
  vec4 at=model*vec4(p,1.);
  if(id<.0){
-  float ground=textureLod(terrain,at.xz/float(textureSize(terrain,0).x)+.5,0.).r;
+  float ground=terrain_at(at.xz);
   at.y=ground+.037+abs(at.y-ground);
  }
  return view*at;

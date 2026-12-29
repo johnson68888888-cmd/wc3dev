@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 global uniform float dusk;
 varying vec4 dye;
 varying vec4 look;
@@ -24,7 +24,7 @@ void vertex(){
  float r=mix(fx.w,1.,go*(.25+.75*b)*tongue);
  float rise=(.12+c*c*.95)*(1.-exp(-6.*u))*(1.-.35*u);
  vec3 at=MODEL_MATRIX[3].xyz+vec3(sin(angle)*r*R,0.,cos(angle)*r*R);
- at.y=textureLod(terrain,at.xz/float(textureSize(terrain,0).x)+.5,0.).r;
+ at.y=terrain_at(at.xz);
  over=rise*H+.14;
  at.y+=over;
  vec4 eye=VIEW_MATRIX*vec4(at,1.);

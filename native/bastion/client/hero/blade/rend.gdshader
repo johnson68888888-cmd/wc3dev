@@ -1,5 +1,7 @@
-// One long cut through the air, left standing where the sword went. The steel's line is hard, what hangs from it is torn
-// and blows off, first where he set out. Axes: the whole way, the height, the lean. Custom: age, metres, seed, strength.
+// One long cut through the air, left standing where the sword went. The steel's line is hard, what hangs
+// from it is torn
+// and blows off, first where he set out. Axes: the whole way, the height, the lean. Custom: age, metres,
+// seed, strength.
 shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"

@@ -1,8 +1,10 @@
-// The light of the arcane court on cards, value for value as in the web game: glints, the mouths of its rifts, frost and
+// The light of the arcane court on cards, value for value as in the web game: glints, the mouths of its
+// rifts, frost and
 // cracks on the ground, tongues of fire, low beds of it, columns of rising heat. Raw row: place and width, direction
 // and length, seed. Without a direction a card stands and leans into view.
 shader_type spatial;
-render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_premul_alpha,unshaded,
+ cull_disabled,depth_draw_never,skip_vertex_transform,shadows_disabled,fog_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://deeds/embers.gdshaderinc"
 uniform float clock;
@@ -79,7 +81,7 @@ vec4 rime(vec2 p,vec2 screen){
  float on=cover*left;
  vec3 seen=texture(back,screen+(vec2(m,k)-.5)*.02).rgb;
  vec3 ice=seen*vec3(.34,.62,.82)+vec3(.006,.03,.055)+vec3(.4,.55,.68)*bloom*(.35+.65*k)*(1.-.6*dusk);
- ice+=(vec3(.75,1.05,1.35)*(seam*.8+small*.35)+vec3(.5,.75,1.)*pow(max(1.-abs(m-.6)*16.,0.),3.)*.35)*(1.-.4*dusk);
+ ice+=(vec3(.75,1.05,1.35)*(seam*.8+small*.35)+vec3(.5,.75,1.)*filament(m-.6,16.,3.)*.35)*(1.-.4*dusk);
  ice*=1.-.55*under*(1.-seam);
  float edge=ebb(.12,0.,abs(gap+.06))*ebb(1.,.85,grown);
  return vec4(ice*on*.92+vec3(.5,.95,1.6)*edge*(.15+.7*k),on*.92);

@@ -1,4 +1,5 @@
-// Frozen soul light in small hard pieces: the links that bind the guardian to the knight, his crown of ice, the seals that
+// Frozen soul light in small hard pieces: the links that bind the guardian to the knight, his crown of ice,
+// the seals that
 // hang in the chains and the slits of his eyes. fx: hue (0 ice, 1 violet), strength, seed, glow from inside.
 shader_type spatial;
 render_mode unshaded,blend_premul_alpha,cull_back,depth_draw_opaque,shadows_disabled,fog_disabled;

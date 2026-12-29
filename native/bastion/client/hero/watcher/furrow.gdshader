@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,blend_premul_alpha,depth_draw_never,shadows_disabled;
 #include "res://skills/fibre.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 global uniform float dusk;
 varying vec2 at;
 varying flat vec4 fx;
@@ -12,7 +12,7 @@ void vertex(){
  fx=INSTANCE_CUSTOM;
  size=vec3(length(MODEL_MATRIX[0].xyz),0.,length(MODEL_MATRIX[2].xyz));
  at=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
- VERTEX.y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r+.04-MODEL_MATRIX[3].y;
+ VERTEX.y=terrain_at(at)+.04-MODEL_MATRIX[3].y;
 }
 void fragment(){
  float along=UV.y;
@@ -29,7 +29,8 @@ void fragment(){
  float trench=(1.-smoothstep(wide*.55,wide,abs(x)+.1*(m-.5)))*deep;
  float heap=(1.-smoothstep(.0,.13,abs(abs(x)-wide*1.35)-.06*g))*deep*smoothstep(.42,.6,m);
  float fade=1.-smoothstep(.55,1.,fx.x/fx.w);
- float glow=(1.-smoothstep(.0,wide*.42,abs(x)+.12*(n-.5)))*deep*(.7*exp(-age*24.)+.5*exp(-age*4.)*smoothstep(.5,.72,m)*smoothstep(.45,.6,n));
+ float embers=.7*exp(-age*24.)+.5*exp(-age*4.)*smoothstep(.5,.72,m)*smoothstep(.45,.6,n);
+ float glow=(1.-smoothstep(.0,wide*.42,abs(x)+.12*(n-.5)))*deep*(embers);
  vec3 earth=vec3(.022,.017,.013)*trench+vec3(.13,.095,.062)*(.5+.9*g)*heap*.8;
  ALBEDO=(earth*mix(1.,.35,dusk)+vec3(1.6,.58,.1)*glow)*fade;
  ALPHA=(trench*.78+heap*.8*(1.-trench))*fade;

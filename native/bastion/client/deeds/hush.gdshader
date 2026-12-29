@@ -1,7 +1,10 @@
-// A place where time stands still: everything in it loses its colour but what is red. Resolved against depth, so it ends
+// A place where time stands still: everything in it loses its colour but what is red. Resolved against
+// depth, so it ends
 // in the world and not on the screen. Raw row: middle and radius; colour: how much is felt 0..1, light on its edge.
 shader_type spatial;
-render_mode blend_mix,unshaded,cull_disabled,depth_draw_never,depth_test_disabled,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_mix,unshaded,
+ cull_disabled,depth_draw_never,depth_test_disabled,skip_vertex_transform,shadows_disabled,fog_disabled;
+#include "res://depth.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 uniform sampler2D seen:hint_screen_texture,repeat_disable,filter_nearest;
 uniform sampler2D behind:hint_depth_texture,repeat_disable,filter_nearest;
@@ -13,7 +16,7 @@ void vertex(){
  POSITION=vec4(VERTEX.xy*2.,1.,1.);
 }
 void fragment(){
- vec4 q=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(behind,SCREEN_UV).r,1.);
+ vec4 q=view_depth(INV_PROJECTION_MATRIX,SCREEN_UV,texture(behind,SCREEN_UV).r);
  vec3 spot=(INV_VIEW_MATRIX*vec4(q.xyz/q.w,1.)).xyz;
  float off=length(spot.xz-ring.xy)-ring.z;
  float inside=ebb(.12,-.12,off)*felt.x;

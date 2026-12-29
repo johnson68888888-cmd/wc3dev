@@ -1,9 +1,6 @@
 // The outline of one broken piece of ground: five to seven straight fractures round a middle, never twice the same.
-float dice(float a,float b){
- vec3 v=fract(vec3(a,b,a)*vec3(.1031,.11369,.13787));
- v+=dot(v,v.yzx+19.19);
- return fract((v.x+v.y)*v.z);
-}
+#include "res://noise.gdshaderinc"
+float dice(float a,float b){return random2(vec2(a,b));}
 float outline(float angle,float seed){
  float n=5.+floor(3.*dice(seed,.7));
  float r=1.;

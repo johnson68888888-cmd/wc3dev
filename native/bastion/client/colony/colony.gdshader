@@ -51,7 +51,8 @@ vec3 working(vec3 p, float w) {
   case 10: {
    vec3 q = (p - local_off) / local_scale;
    float d = abs(q.z - .01);
-   float cloth = smoothstep(.017, .065, d) * smoothstep(.228, .26, -q.x) * (1. - smoothstep(.315, .35, -q.x)) * (1. - smoothstep(.218, .25, d));
+   float fringe=smoothstep(.017, .065, d) * smoothstep(.228, .26, -q.x);
+   float cloth = fringe * (1. - smoothstep(.315, .35, -q.x)) * (1. - smoothstep(.218, .25, d));
    cloth *= smoothstep(.01, .13, q.y + .28) * smoothstep(.04, .85, .81 - q.y);
    float wave = sin(q.z * 18. + q.y * 5. + now * 2.8) * .025 + sin(q.y * 12. + now * 4.) * .009;
    return vec3(wave * cloth * local_scale.x, 0., 0.);
@@ -67,13 +68,36 @@ float near(vec3 at, float span) { return 1. - smoothstep(0., span, length(spot -
 vec3 kindled(vec3 c) {
  float heat = sin(now * 2.8) * .1 + 1.;
  switch (hue) {
-  case 1: return vec3(1., .28, .04) * smoothstep(.39, .88, c.r) * smoothstep(.14, .39, c.r - c.b) * smoothstep(.055, .22, c.g) * heat * 1.65;
+  case 1: {
+   vec3 ember=vec3(1., .28, .04) * smoothstep(.39, .88, c.r);
+   return ember * smoothstep(.14, .39, c.r - c.b) * smoothstep(.055, .22, c.g) * heat * 1.65;
+  }
   case 2: return vec3(1., .015, .008) * smoothstep(.29, .7, c.r) * smoothstep(.15, .38, c.r - c.g) * heat * 1.04;
   case 3: return vec3(.56, .075, 1.) * smoothstep(.12, .44, c.b) * smoothstep(.04, .16, c.b - c.g) * heat * 1.04;
   case 4: return vec3(.05, .86, 1.) * smoothstep(.12, .42, c.g - c.r) * heat * 1.04;
   case 5: return vec3(.65, 1., .07) * smoothstep(.075, .35, c.g - c.b) * smoothstep(.16, .49, c.g) * heat * 1.04;
  }
  return vec3(0.);
+}
+vec3 acid_glass(vec3 c,vec3 p,float t,float heat){
+ float green = smoothstep(.018, .15, c.g - c.b) * smoothstep(0., .032, c.g - c.r * .93);
+ float window = smoothstep(.28, .75, c.r) * smoothstep(.12, .37, c.g) * smoothstep(.08, .26, c.g - c.b);
+ float lower_pane=near(vec3(-.58, 1.32, -1.78), .49);
+ float glass = near(vec3(-.58, 1.98, -1.04), .82) + lower_pane + near(vec3(-1.1, .8, -1.67), .38);
+ float rolling = sin(p.y * 33. + sin(p.z * 18. + t * 3.) - t * 6.2) * .21 + .79;
+ vec3 acrid=c * vec3(1.19, 1.31, .11) * green * rolling * heat;
+ return acrid + vec3(.044, .135, .007) * glass * rolling * heat + vec3(.69, .27, .031) * window;
+}
+vec3 glowing_page(vec3 c,vec3 p,float t,float heat){
+ float violet = smoothstep(.008, .054, c.b - c.g * 1.25) * smoothstep(.006, .07, c.r - c.g);
+ float ink = sin(p.x * 8. - t * 3.) * .5 + .5;
+ float page = near(vec3(.35, 1.71, -.04), .92) * ink * .28;
+ return vec3(.63, .071, 1.24) * (violet * (ink * 1.37 + .46) + page) * heat;
+}
+vec3 molten_crack(vec3 p){
+ float crack = 1. - smoothstep(.008, .099, abs(surge(p * 6.8) + swell(p * 23.) * .19));
+ float k = labour * (crack * .87 + .17);
+ return vec3(.95, .06, .006) * k + vec3(.9, .4, .05) * k * k * k * k * k;
 }
 vec3 glowing(vec3 c, inout float rough) {
  float t = spent;
@@ -103,33 +127,21 @@ vec3 glowing(vec3 c, inout float rough) {
    rough = mix(rough, .27, red * .86);
    return BLOOD * red * (wave * .54 + heart() * .14 + .043);
   }
-  case 7: {
-   float green = smoothstep(.018, .15, c.g - c.b) * smoothstep(0., .032, c.g - c.r * .93);
-   float window = smoothstep(.28, .75, c.r) * smoothstep(.12, .37, c.g) * smoothstep(.08, .26, c.g - c.b);
-   float glass = near(vec3(-.58, 1.98, -1.04), .82) + near(vec3(-.58, 1.32, -1.78), .49) + near(vec3(-1.1, .8, -1.67), .38);
-   float rolling = sin(p.y * 33. + sin(p.z * 18. + t * 3.) - t * 6.2) * .21 + .79;
-   return c * vec3(1.19, 1.31, .11) * green * rolling * heat + vec3(.044, .135, .007) * glass * rolling * heat + vec3(.69, .27, .031) * window;
-  }
+  case 7: return acid_glass(c,p,t,heat);
   case 8: {
    float flash = exp(-(press() - .62) * (press() - .62) / .00137);
    return HOT * near(vec3(.31, .81, -.51), .49) * labour * (flash * 1.5 + .44);
   }
-  case 9: {
-   float violet = smoothstep(.008, .054, c.b - c.g * 1.25) * smoothstep(.006, .07, c.r - c.g);
-   float ink = sin(p.x * 8. - t * 3.) * .5 + .5;
-   float page = near(vec3(.35, 1.71, -.04), .92) * ink * .28;
-   return vec3(.63, .071, 1.24) * (violet * (ink * 1.37 + .46) + page) * heat;
-  }
+  case 9: return glowing_page(c,p,t,heat);
   case 10: {
    vec2 call = exp(-fract(spent / 6.7 - vec2(0., .108)) * 18.) * labour;
    return HOT * (near(vec3(.24, 2.38, 1.1), .34) * call.x + near(vec3(-.12, 2.38, -1.27), .33) * call.y) * 1.42;
   }
-  case 11: return vec3(.66, .022, .36) * smoothstep(.03, .17, c.b - c.g * 1.65) * smoothstep(.032, .13, c.r - c.g) * (sin(now * 1.8) * .18 + .87);
-  case 13: {
-   float crack = 1. - smoothstep(.008, .099, abs(surge(p * 6.8) + swell(p * 23.) * .19));
-   float k = labour * (crack * .87 + .17);
-   return vec3(.95, .06, .006) * k + vec3(.9, .4, .05) * k * k * k * k * k;
+  case 11: {
+   vec3 petal=vec3(.66, .022, .36) * smoothstep(.03, .17, c.b - c.g * 1.65);
+   return petal * smoothstep(.032, .13, c.r - c.g) * (sin(now * 1.8) * .18 + .87);
   }
+  case 13: return molten_crack(p);
  }
  return vec3(0.);
 }

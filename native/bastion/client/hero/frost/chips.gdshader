@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://skills/fibre.gdshaderinc"
 #include "res://hero/frost/ice.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
 varying flat vec2 fx;
 varying vec3 world;
@@ -30,7 +30,7 @@ void vertex(){
  float hop=(G*land-vy)*.24;
  if(after>0.)y=max(0.,hop*after-.5*G*after*after);
  vec3 root=MODEL_MATRIX[3].xyz+vec3(off.x,0.,off.y);
- float ground=textureLod(terrain,root.xz/float(textureSize(terrain,0).x)+.5,0.).r;
+ float ground=terrain_at(root.xz);
  root.y=ground+y+.03;
  mat3 turn=spin(normalize(vec3(b-.5,c-.4,d-.5)+.01),TAU*a+(7.+9.*b)*(air+.2*(1.-exp(-after*6.))));
  float s=size*(.35+1.1*c*c)*(1.-smoothstep(life*(.5+.3*b),life,t));

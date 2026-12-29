@@ -1,7 +1,12 @@
-// The field under the last bell. Time stands still on it: the ground goes dark, bodies turn to silver and only brass keeps
-// its colour. Resolved against depth. Raw row: foot of its middle, radius, seconds since time stopped, how much is felt.
+// The field under the last bell. Time stands still on it: the ground goes dark, bodies turn to silver and
+// only brass keeps
+// its colour. Resolved against depth. Raw row: foot of its middle, radius, seconds since time stopped, how
+// much is felt.
 shader_type spatial;
-render_mode blend_mix,unshaded,cull_disabled,depth_draw_never,depth_test_disabled,skip_vertex_transform,shadows_disabled,fog_disabled;
+render_mode blend_mix,unshaded,
+ cull_disabled,depth_draw_never,depth_test_disabled,skip_vertex_transform,shadows_disabled,fog_disabled;
+#include "res://deeds/instance_row.gdshaderinc"
+#include "res://depth.gdshaderinc"
 #include "res://deeds/swell.gdshaderinc"
 uniform sampler2D seen:hint_screen_texture,repeat_disable,filter_linear;
 uniform sampler2D behind:hint_depth_texture,repeat_disable,filter_nearest;
@@ -9,7 +14,7 @@ const float LOCK=.7;
 varying flat vec4 field;
 varying flat vec2 own;
 void vertex(){
- field=vec4(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0],MODEL_MATRIX[3][0]);
+ field=instance_row(MODEL_MATRIX,0);
  own=vec2(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1]);
  POSITION=vec4(VERTEX.xy*2.,1.,1.);
 }
@@ -26,7 +31,7 @@ vec3 still(vec3 c,float r,float height){
 }
 void fragment(){
  if(own.y<.001)discard;
- vec4 q=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(behind,SCREEN_UV).r,1.);
+ vec4 q=view_depth(INV_PROJECTION_MATRIX,SCREEN_UV,texture(behind,SCREEN_UV).r);
  vec3 spot=(INV_VIEW_MATRIX*vec4(q.xyz/q.w,1.)).xyz;
  vec3 p=(spot-field.xyz)/field.w,eye=(INV_VIEW_MATRIX[3].xyz-field.xyz)/field.w;
  vec3 ray=normalize(p-eye);

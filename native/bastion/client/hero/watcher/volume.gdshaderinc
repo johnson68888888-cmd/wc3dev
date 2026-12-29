@@ -1,7 +1,7 @@
 // Fire, smoke and light with a body. A ray is followed through the box of the instance as far as the first solid thing
 // behind it, so the gas has depth from every side and people stand inside it instead of in front of a picture.
 uniform sampler2D depth_map:hint_depth_texture,filter_nearest,repeat_disable;
-uniform sampler3D eddies:filter_linear,repeat_enable;
+#include "res://hero/watcher/eddy.gdshaderinc"
 uniform vec3 sunward=vec3(-.41,.82,-.41);
 global uniform float dusk;
 varying flat vec3 eye;
@@ -12,10 +12,7 @@ varying flat vec3 ahead;
 varying vec3 spot;
 varying vec3 far;
 
-// The noise block does not tile, so every second copy is mirrored.
-float eddy(vec3 p){return textureLod(eddies,abs(fract(p*.5)*2.-1.)*.96+.02,0.).r;}
-float unit(float a){return clamp(a,0.,1.);}
-float square(float a){return a*a;}
+#include "res://falloff.gdshaderinc"
 float speck(vec2 p){return fract(52.9829*fract(dot(p,vec2(.06711,.00584))));}
 
 // Entry and exit as shares of the way to the back wall. `wall` is the share at which something solid stands.

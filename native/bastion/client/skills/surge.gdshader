@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://skills/fibre.gdshaderinc"
 #include "res://skills/palette.gdshaderinc"
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://world/terrain.gdshaderinc"
 varying vec4 flow;
 varying vec4 fx;
 varying vec3 tint;
@@ -31,7 +31,7 @@ void vertex(){
  vec2 axis=vec2(cos(spin),sin(spin));
  vec2 point=axis*r;
  vec2 at=(MODEL_MATRIX*vec4(point.x,.0,point.y,1.)).xz;
- float floor_y=textureLod(terrain,at/float(textureSize(terrain,0).x)+.5,0.).r;
+ float floor_y=terrain_at(at);
  y+=(floor_y-MODEL_MATRIX[3].y)/max(.01,length(MODEL_MATRIX[1].xyz));
  VERTEX=vec3(point.x,y+.013,point.y);
  flow=vec4(2.78*s+9.11*c,1.32*v-3.53*t+7.4*b,curl,tear);

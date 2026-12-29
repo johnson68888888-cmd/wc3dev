@@ -1,4 +1,5 @@
-// Torn flames along both edges of a sword. They lean towards the point and blow off it; their far end lags behind a swing.
+// Torn flames along both edges of a sword. They lean towards the point and blow off it; their far end lags
+// behind a swing.
 // Instance: how much burns, more than 1 is hotter, and how far the end lags in the sword's own metres.
 shader_type spatial;
 render_mode unshaded,cull_disabled,shadows_disabled,fog_disabled;

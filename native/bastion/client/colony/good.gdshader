@@ -1,6 +1,7 @@
 // A thing that stands by itself, in its own painted surface. Its normals need no tangents in the file.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://relief.gdshaderinc"
 global uniform float dusk;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm : filter_linear_mipmap_anisotropic;
@@ -12,7 +13,10 @@ instance uniform float lit = 1.;
 varying vec3 spot;
 void vertex() { spot = VERTEX; }
 vec3 shine(vec3 ink) {
- if (glow == 1) return ink * smoothstep(.14, .4, ink.b - ink.r * .92) * smoothstep(.25, .6, max(ink.b, ink.g)) * (dusk * .9 + .6);
+ if (glow == 1) {
+  float blue_mask = smoothstep(.14, .4, ink.b - ink.r * .92);
+  return ink * blue_mask * smoothstep(.25, .6, max(ink.b, ink.g)) * (dusk * .9 + .6);
+ }
  if (glow == 2) return ink * smoothstep(.42, .72, ink.r - ink.b * 1.2) * smoothstep(.5, .85, ink.r) * (dusk * .9 + .6);
  if (glow == 3) {
   float red = smoothstep(.026, .23, ink.r - ink.g * 2.3 - ink.b * .32);
@@ -34,14 +38,7 @@ void fragment() {
  ALBEDO = ink * mix(vec3(.24, .23, .26), vec3(1.), lit);
  ROUGHNESS = max(mr.g, .3);
  METALLIC = mr.b;
- vec3 n = normalize(NORMAL);
- vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
- vec2 ux = dFdx(UV), uy = dFdy(UV);
- vec2 b = texture(bumps, UV).xy * 2. - 1.;
- float area = sign(ux.x * uy.y - ux.y * uy.x);
- vec3 side = (px * uy.y - py * ux.y) * area;
- side = normalize(side - n * dot(n, side) + vec3(1e-6, 0., 0.));
- vec3 across = cross(n, side) * area * sign(dot(cross(px, py), n));
- NORMAL = normalize(side * b.x + across * b.y + n * sqrt(max(0., 1. - dot(b, b))));
+ vec2 relief_xy=texture(bumps,UV).xy*2.-1.;
+ NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,normalize(NORMAL),relief_xy,0.);
  EMISSION = shine(ink) * lit;
 }
