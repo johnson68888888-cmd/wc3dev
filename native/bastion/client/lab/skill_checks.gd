@@ -109,17 +109,18 @@ func check_bar(lab,view)->void:
 
 func check_auto(lab,view)->void:
  var player=view.player
+ var keys:Array=lab.book[lab.leaf].groups[lab.shelf].items.map(func(item):return item.effect)
  route(KEY_A)
  player.jump_to(view.row.life,view)
  await wait(.35)
- verify(view.key=="tide" and player.all and view.last_time<.44,"autoplay")
+ verify(view.key==keys[1] and player.all and view.last_time<.44,"autoplay")
  route(KEY_A)
  route(KEY_LEFT)
- verify(view.key=="pillar","previous")
+ verify(view.key==keys[0],"previous")
  route(KEY_LEFT)
- verify(view.key==Book.ROWS.keys()[-1],"wrap from first")
+ verify(view.key==keys[-1],"wrap from first")
  route(KEY_RIGHT)
- verify(view.key=="pillar","wrap from last")
+ verify(view.key==keys[0],"wrap from last")
  lab.act("night")
  await settled()
  verify(not lab.night and not view.stage.night,"daylight")
@@ -136,20 +137,22 @@ func show_at(view,age:float,id:String)->void:
  await shot(id)
 
 func check_views(view,key:String,row:Dictionary)->void:
- var times:=[row.hit*.63,row.hit+.1,row.hit+.57,row.hit+1.27,row.life-.59,PEAK[key]]
+ var peak:float=row.hit+1. if key in Book.AURAS else PEAK[key]
+ var times:=[row.hit*.63,row.hit+.1,row.hit+.57,row.hit+1.27,row.life-.59,peak]
+ if key in Book.AURAS:times.append(row.hit+lerpf(row.after[0],row.after[1],.5))
  for offset in row.after:times.append(row.hit+offset+.065)
  for j in times.size():await show_at(view,times[j],key+str(j))
  view.lens.orbit.x=PI
  view.stage.enable(true,key,false)
- await show_at(view,PEAK[key],key+"-back")
+ await show_at(view,peak,key+"-back")
  view.stage.enable(true,key,true)
  route(KEY_C)
  verify(not view.studio and not view.stage.visible and game.world.field.visible,"battlefield restored")
- await show_at(view,PEAK[key],key+"-field")
+ await show_at(view,peak,key+"-field")
  game.world.zoom=47.
  game.world.camera_update()
  game.lab.act("tint")
- await show_at(view,PEAK[key],key+"-far")
+ await show_at(view,peak,key+"-far")
  verify(view.bank.distant,key+" distant rendering")
  game.lab.act("tint")
  route(KEY_C)

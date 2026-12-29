@@ -1,5 +1,7 @@
 # Reusable visual casts. No references to actors, UI, input or combat rules.
 extends "res://skills/pool.gd"
+const Source=preload("res://skills/auras/source.gd")
+const Aura=preload("res://skills/auras/field.gd")
 const Quake=preload("res://skills/quake.gd")
 const Gravity=preload("res://skills/gravity.gd")
 const Aegis=preload("res://skills/aegis.gd")
@@ -34,8 +36,26 @@ func equip(key:String)->void:
   if key in ENSEMBLE:ENSEMBLE[key].setup(self)
   else:FAMILIES[key].setup(self)
  elif key=="tide" and not sea:preload("res://skills/tide.gd").setup(self)
+ elif key in Book.AURAS:Aura.setup(self,key)
  elif not Book.ROWS.has(key):return
  equipped[key]=true
+
+# Create once for a bearer, then submit between begin and finish for as long as the field is visible.
+func source(key:String,id:int,path:=Callable())->Source:
+ if key not in Book.AURAS:return null
+ equip(key)
+ return Source.new(key,id,on_ground,path)
+
+func aura(owner:Source,position:Vector3,radius:float,seconds:float,color:=Color.WHITE,stop:=-1.)->void:
+ if not owner or seconds<0. or radius<=0. or not position.is_finite():return
+ if not is_finite(seconds) or not is_finite(radius):return
+ if stop>=0. and seconds>=stop+Source.COOL:return
+ owner.record(position,seconds)
+ var p:=on_ground(position)
+ distant=world.cam.position.distance_squared_to(p)>1521.
+ salt=owner.seed
+ tint=color
+ Aura.draw(self,owner,p,radius,seconds,stop)
 
 func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,event_id:int,
  color:=Color.WHITE,impact:=-1.,grip:=Vector3.INF,tip:=Vector3.INF,points:=PackedVector3Array())->void:

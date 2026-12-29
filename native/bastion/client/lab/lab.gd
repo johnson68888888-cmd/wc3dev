@@ -257,29 +257,35 @@ func handle(e:InputEvent)->void:
    w.zoom=clampf(w.zoom*factor,3.,150.)
    w.camera_update()
  elif e is InputEventKey and e.pressed and not e.echo:
-  if casting:
-   match e.keycode:
-    KEY_PERIOD:act("next")
-    KEY_COMMA:act("prev")
-    KEY_A:act("auto")
-    KEY_M:act("mute")
-    KEY_F:act("quiet")
-  var digit:int=(e.keycode-KEY_1) if e.keycode>=KEY_1 and e.keycode<=KEY_9 else -1
-  if digit>=0 and digit<hotkeys.size() and not casting:act(hotkeys[digit])
-  match e.keycode:
-   KEY_UP:step_item(-1)
-   KEY_DOWN:step_item(1)
-   KEY_V:act("marks")
-   KEY_D:
-    if seen().has("unit"):act("mode:show" if arena else "mode:duel")
-   KEY_LEFT:step_item(-1)
-   KEY_RIGHT:step_item(1)
-   KEY_SPACE:act("pause")
-   KEY_R:act("replay")
-   KEY_H:act("bare")
-   KEY_L:act("looped")
-   KEY_C:act("studio")
-   KEY_F11:game.get_window().mode=Window.MODE_WINDOWED if game.get_window().mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
-   KEY_ESCAPE:
-    if choosing:act("foes")
-    else:game.close()
+  keyboard(e.keycode,casting)
+
+func keyboard(key:Key,casting:bool)->void:
+ if casting:
+  if key>=KEY_1 and key<=KEY_9 and skills.key in skills.Book.AURAS:
+   if key-KEY_1<skills.Book.AURAS.size():choose(leaf,shelf,key-KEY_1)
+   return
+  match key:
+   KEY_PERIOD:act("next")
+   KEY_COMMA:act("prev")
+   KEY_A:act("auto")
+   KEY_M:act("mute")
+   KEY_F:act("quiet")
+   KEY_G:act("stay")
+ elif key>=KEY_1 and key<=KEY_9 and key-KEY_1<hotkeys.size():act(hotkeys[key-KEY_1])
+ match key:
+  KEY_UP,KEY_LEFT:step_item(-1)
+  KEY_DOWN,KEY_RIGHT:step_item(1)
+  KEY_V:act("marks")
+  KEY_D:
+   if seen().has("unit"):act("mode:show" if arena else "mode:duel")
+  KEY_SPACE:act("pause")
+  KEY_R:act("replay")
+  KEY_H:act("bare")
+  KEY_L:act("looped")
+  KEY_C:act("studio")
+  KEY_F11:
+   var full:=get_window().mode==Window.MODE_FULLSCREEN
+   get_window().mode=Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
+  KEY_ESCAPE:
+   if choosing:act("foes")
+   else:game.close()

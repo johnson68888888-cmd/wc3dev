@@ -1,7 +1,7 @@
 # Native exceptions by file and rule. Regenerate with node scripts/native/check.ts --update
 @client/lab/clicks.gd wC3DGD=132 wUdKgv=255 @client/lab/crawl.gd w5r2l1=149 wgHloD=123 @client/lab/duels_qa.gd
-wQeWVp=179 @client/lab/exhibits.gd wAOq1R=122 @client/lab/gauge.gd wUJb1v=246 @client/lab/lab.gd fn.act=78 fn.handle=67
-wHuKHA=132 @client/lab/panels.gd w4eRyU=127 w7HTRp=125 w9ePHd=164 wAt9QF=131 wCPBMS=158 wSDqvt=123 wgnXCk=130 wrrktB=149
+wQeWVp=179 @client/lab/exhibits.gd wAOq1R=122 @client/lab/gauge.gd wUJb1v=246 @client/lab/lab.gd fn.act=78
+@client/lab/panels.gd w4eRyU=127 w7HTRp=125 w9ePHd=164 wAt9QF=131 wCPBMS=158 wSDqvt=123 wgnXCk=130 wrrktB=149
 @client/lab/qa.gd fn.run=99 wBZ9WG=122 wRGRjh=143 wXuh1X=243 wdHS9p=158 wg-11C=139 @client/lab/skill_siege.gd weJM6D=145
 @client/lab/steady.gd wRGXNs=146 @client/lab/warm.gd w7d6PU=134 wYJ3HH=135 @client/skills/debris.gd w7BWpF=124
 @client/wild/basalt.gdshaderinc wG6E8V=122 wLUqdX=134 @client/wild/brutes.gd wVVdZc=123 wcgERy=123 wgyGwq=122 wsIw1f=136

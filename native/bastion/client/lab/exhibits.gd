@@ -144,8 +144,11 @@ func choose(p:int,g:=0,i:=0)->void:
  scroll_to()
  if game.world:warmer.setup(game.world,soon(p))
  if skills and skills.visible and seen().has("effect") and not busy:
+  var compare:bool=skills.key in skills.Book.AURAS and seen().effect in skills.Book.AURAS
+  var moment:float=skills.player.seconds
   skills.select(seen().effect,night)
-  skills.look()
+  if not compare:skills.look()
+  elif game.paused:skills.player.jump_to(moment,skills)
   queue_redraw()
   return
  stage(true)

@@ -1,4 +1,4 @@
-# Reusable visual casts for Bastion
+# Reusable visual casts and [persistent auras](auras/README.md)
 
 | Key | Cast | Extra inputs in world metres |
 |---|---|---|

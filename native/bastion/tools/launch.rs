@@ -8,7 +8,9 @@ fn main() -> io::Result<ExitCode> {
     let exe = env::current_exe()?;
     let dir = exe.parent().unwrap().join("BastionGodot");
     let name = exe.file_stem().unwrap_or_default().to_string_lossy();
-    let extra: &[&str] = if name.contains("技能仓库") {
+    let extra: &[&str] = if name.contains("技能仓库-光环") {
+        &["--", "lab", "skills", "auras"]
+    } else if name.contains("技能仓库") {
         &["--", "lab", "skills"]
     } else if name.contains("测试地图") {
         &["--", "lab"]

@@ -3,6 +3,7 @@ extends Node3D
 const CAST:=1<<16
 const SET:=1<<17
 const Prefs=preload("res://ui/prefs.gd")
+const Book=preload("res://skills/book.gd")
 var host
 var lens:Camera3D
 var film:=Environment.new()
@@ -194,6 +195,9 @@ func set_lighting()->void:
  contrast.merge({"tempest":"#3b5b79","glacier":"#40677a","firestorm":"#724036","gate":"#0d413c",
   "briar":"#425037","rift":"#332157","seraph":"#364a72","bloodmoon":"#5d1623"})
  if contrast.has(key):fog=Color(contrast[key])
+ if key in Book.AURAS:
+  fog=Color(Book.AURAS[key].tone)
+  cliffs.scale.y=.94
  film.fog_sky_affect=.0 if plain else .32
  film.fog_light_color=fog
  film.fog_light_energy=(.46 if plain else .28) if night else 1.28
@@ -231,7 +235,7 @@ func set_floor()->void:
  levels.merge({"gravity":.54,"sunshot":.31,"aegis":.37,"chains":.49,"quake":.12,"bloom":.43})
  levels.merge({"tempest":.79,"glacier":.59,"firestorm":.22,"gate":.41,"briar":.18,"rift":.63,
   "seraph":.68,"bloodmoon":.62})
- floor_ink.set_shader_parameter("wetness",levels.get(key,.26))
+ floor_ink.set_shader_parameter("wetness",levels.get(key,.41 if key in Book.AURAS else .26))
  floor_ink.set_shader_parameter("lightness",(1.23 if blue else (.52 if key=="pillar" else .91)) if night else 1.5)
  var lift:=.024
  if key in ["dash","ink"]:lift=.059 if key=="ink" else .056

@@ -2,6 +2,8 @@
 extends RefCounted
 static var timing:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://skills/casts.json"))
 static var ROWS:Dictionary=timing.casts
+static var aura_data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://skills/auras.json"))
+static var AURAS:Dictionary=aura_data.fields
 static var RELEASE:float=timing.release
 static var RUN:float=timing.run
 static var DASH_JUMP:float=timing.jump
@@ -12,9 +14,23 @@ const SWING=Vector2(-.051,.031)
 const SWEEPS=[Vector2(.0,.0),Vector2(.28,.45),Vector2(.63,-.1),Vector2(1.,.38)]
 
 static func page()->Dictionary:
+ var groups:=[shelf("战斗特效",ROWS,"casts"),shelf("持续光环",AURAS,"auras")]
+ return {"name":"技能仓库","side":"演示","id":"skills","groups":groups}
+
+static func shelf(title:String,rows:Dictionary,id:String)->Dictionary:
  var items:=[]
- for key in ROWS:items.append({"name":ROWS[key].name,"effect":key,"duration":ROWS[key].life})
- return {"name":"技能仓库","side":"演示","id":"skills","groups":[{"name":"战斗特效","items":items}]}
+ for key in rows:
+  items.append({"name":rows[key].name,"effect":key,"duration":rows[key].get("life",aura_data.preview.life)})
+ return {"name":title,"id":id,"items":items}
+
+static func opening(groups:Array,args:PackedStringArray)->int:
+ for i in range(1,groups.size()):
+  if args.has(groups[i].id):return i
+ return 0
+
+static func preview(key:String)->Dictionary:
+ if key in AURAS:return AURAS[key].merged(aura_data.preview)
+ return ROWS[key]
 
 static func age(row:Dictionary,seconds:float,impact:float)->float:
  if impact<=0.:return seconds

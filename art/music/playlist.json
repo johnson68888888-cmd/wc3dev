@@ -1,7 +1,7 @@
 {
   "menu": ["menu"],
   "calm": ["calm"],
-  "dark": [],
+  "dark": ["dark"],
   "tense": ["tense"],
   "battle": ["battle"],
   "calamity": ["calamity"],

@@ -42,6 +42,7 @@ try {
     rustc --edition 2024 -O "$PSScriptRoot/launch.rs" -C $resource -o "$base/尸潮孤城-Godot.exe"
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-测试地图.exe" -Force
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-技能仓库.exe" -Force
+    Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-技能仓库-光环.exe" -Force
 } finally {
     Pop-Location
 }
