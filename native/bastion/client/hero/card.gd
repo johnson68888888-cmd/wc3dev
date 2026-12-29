@@ -24,7 +24,7 @@ func hero_info()->void:
   "%.1f"%state.unit.stat.regen]))
  rich("block",Rect2(495,682,310,16),func()->Dictionary:return {"title":tr("生命"),"lines":[tr("每秒恢复的生命")],
   "rows":f.regen.rows})
- hp_line(705,h.mp,a.mana,MANA,tr("+{0}/秒").format(["%.1f"%a.recovery]))
+ hp_line(705,h.mp,a.mana,MANA,tr("+{0}/秒").format(["%.1f"%a.recovery]),true)
  rich("block",Rect2(495,705,310,16),func()->Dictionary:return {"title":tr("魔法"),
   "lines":[tr("施放技能消耗，每秒恢复 {0}").format(["%.1f"%a.recovery])]})
  tx(tr("经验"),495,733,11,DIM)
@@ -103,7 +103,7 @@ func on_hit()->Array:
 
 @onready var DOING:={"move":[tr("移动"),tr("走到目标点，路上不还手")],"assault":[tr("攻击移动"),tr("遇敌停下攻击")],"patrol":[tr("巡逻"),
  tr("在两点之间来回，遇敌开火")],
- "focus":[tr("攻击目标"),tr("只打指定的敌人")],"hold":[tr("保持位置"),tr("原地不动，只打射程内的敌人")],"stop":[tr("待命"),tr("射程内自动开火")]}
+ "focus":[tr("攻击目标"),tr("只打指定的敌人")],"hold":[tr("保持位置"),tr("原地不动，只打射程内的敌人")],"stop":[tr("待命中"),tr("射程内自动开火")]}
 func errand(u:Dictionary)->Array:
  if u.hold:return DOING.hold
  var row:Array=state.orders.line

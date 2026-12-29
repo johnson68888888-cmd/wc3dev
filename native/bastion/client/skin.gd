@@ -1,5 +1,5 @@
 # Menus outside a battle, the pause sheet, tooltips and short messages.
-extends "res://ui/crest.gd"
+extends "res://ui/messages.gd"
 
 func setup(host,folder:String)->void:
  root=folder
@@ -25,20 +25,6 @@ func setup(host,folder:String)->void:
   var img:=Image.load_from_file(root+key+".webp")
   img.generate_mipmaps()
   photos[key]=ImageTexture.create_from_image(img)
-
-func say(words:String,tone:="",place=null)->void:
- var now:=Time.get_ticks_msec()
- var last:Dictionary={}
- for m in news:
-  if m.words==words and now<m.start+LINGER[m.tone]:last=m
- if last.is_empty():
-  last={"words":words,"tone":tone,"n":0,"place":place}
-  news.append(last)
-  if news.size()>3:news.pop_front()
- last.start=now
- last.n+=1
- expire=maxi(expire,now+LINGER[tone])
- queue_redraw()
 
 # The launcher's pages and tools: action, name, tooltip, picture. A page shows up once its id is in `pages`,
 # a tool once it is in `tools`, so a screen kept in another file joins with one line.
@@ -71,10 +57,10 @@ func nav_art(key:String,box:Rect2)->void:
 
 func tab_row(id:String,y:float,s:String,art:String,on:bool,help:Array)->void:
  var box:=Rect2(41.7,y,283.3,50)
+ if on:box.position.x+=3.3
  note(id,box,help)
  var hot:=box.has_point(pointer)
  if on:
-  box.position.x+=3.3
   draw_rect(box,WELL)
   across(box,Color(.91,.66,.353,.22),Color(.91,.66,.353,.03))
   rim(box,GOLD)
@@ -189,8 +175,10 @@ func modal()->void:
 
 func feedback()->void:
  seat(0,0)
+ press_feedback()
  if tip.size()>2:rich_tip(tip[0],tip[2])
- elif not tip.is_empty() and not tip[1].is_empty() and ripe(tip[0]):tooltip(tip[0],tip[1])
+ elif not tip.is_empty() and not tip[1].is_empty() and (game.qa or ripe(tip[0])):tooltip(tip[0],tip[1])
+ seat(0,0)
  messages()
 
 const TIP_MIN=167.
@@ -219,13 +207,10 @@ func tooltip(box:Rect2,help:Array)->void:
   else 0.)
  if not rows.is_empty():high+=rows.size()*16.+(8. if not parts.is_empty() else 0.)
  if not foot.is_empty():high+=foot.size()*15.+4.
- # Above its button and flush with it. Below when there is no room.
- var y:=box.position.y-high-7.
- if y<6.:y=minf(box.end.y+7.,tall-high-6.)
- var area:=Rect2(Vector2(clampf(box.position.x,6.,wide-6.-w),y).round(),Vector2(w,high))
+ var area:=tip_area(box,Vector2(w,high))
  bordered_panel(area,8.,Color("#1c1713fa"),Color("#0b0908fc"),Color(GOLD,.62))
  var x:=area.position.x+12.
- y=area.position.y+16.
+ var y:=area.position.y+16.
  tx(h.t,x,y,14,TITLE,title)
  if key!="":cap(key,area.end.x-12.-maxf(12.,width_of(key,9,numbers)+6.),y-6.)
  if parts.is_empty() and rows.is_empty() and foot.is_empty():return
@@ -269,27 +254,3 @@ func cost_line(x:float,y:float,cost:Array)->void:
  if cost.size()>3 and cost[3]>0:
   icon("pop",Rect2(x,y-7,14,14))
   tx(str(int(cost[3])),x+17,y,12,INK,numbers)
-
-# One more picture next frame, for what fades. A deferred redraw would run again within the same frame.
-func again()->void:
- if not get_tree().process_frame.is_connected(queue_redraw):get_tree().process_frame.connect(queue_redraw,
-  CONNECT_ONE_SHOT)
-
-func messages()->void:
- var now:=Time.get_ticks_msec()
- if now>=expire:
-  news.clear()
-  return
- news=news.filter(func(m):return now<m.start+LINGER[m.tone])
- var y:=mid_low+12. if game.mode=="battle" else tall-40.-28.*news.size()
- for m in news:
-  var rest:int=m.start+LINGER[m.tone]-now
-  var a:=clampf(rest/float(FADE),0.,1.)
-  var words:String=m.words+("  ×%d"%m.n if m.n>1 else "")
-  var w:=width_of(words,12)*.5+34.
-  var dark:=Color(.03,.025,.02,.88*a)
-  across(Rect2(wide*.5-w,y-12,w,24),Color(dark,0.),dark)
-  across(Rect2(wide*.5,y-12,w,24),dark,Color(dark,0.))
-  tx(words,wide*.5,y,12,Color(TONES[m.tone],a),body,true)
-  y+=28.
-  if rest<FADE:again()

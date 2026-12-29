@@ -92,7 +92,7 @@ func group_orders(ui)->void:
  await wait_for(settled,"single pick")
  check(game.s.count==1,"one fighter left")
  await pic("hud-soldier",Vector2(ui.wide*.5+60,662))
- print("PARTIES ",parties.map(func(p):return [p.k,p.n]))
+ check(not parties.is_empty(),"selection has a subgroup")
 
 func structures()->Vector2:
  var ui=game.hud
@@ -150,8 +150,6 @@ func incoming_wave(ui,pt:Vector2,home:Vector2)->void:
  action("seek_foe")
  await frames(6)
  await pic("hud-wave")
- var dots:PackedFloat32Array=game.sim.batch(-3)
- print("FOES ",dots.size()/3.," ",game.s.foes)
  var spot:Vector2=ui.threat()
  await stand(spot,18.)
  var victim:=0
@@ -279,3 +277,22 @@ func outcomes()->void:
  game.dialog=false
  game.menu()
  await frames(4)
+
+var draws:=0
+func counted()->void:draws+=1
+func sample_hud(scene:String)->void:
+ if not headless():return
+ game.set_speed(1)
+ game.set_pause(false)
+ await frames(8)
+ if scene=="siege":game.hud.proclaim("QA","QA",[])
+ game.hud.draw.connect(counted)
+ draws=0
+ var stamp:=Time.get_ticks_msec()
+ var step:int=game.s.step
+ while Time.get_ticks_msec()-stamp<1500:await frames(1)
+ var rate:=draws*1000./(Time.get_ticks_msec()-stamp)
+ game.hud.draw.disconnect(counted)
+ check(rate<=30. and game.s.step>step,"HUD %s redraw/s=%.2f steps=%d"%[scene,rate,game.s.step-step])
+ game.set_pause(true)
+ await wait_for(settled,"sample paused")

@@ -13,6 +13,10 @@ var panel_us:=0
 func _draw()->void:
  var started:=Time.get_ticks_usec()
  buttons.clear()
+ hovered_box=Rect2()
+ tools_box=Rect2()
+ groups_box=Rect2()
+ avoid_plate=Rect2()
  tip=[]
  begin()
  if game.mode=="menu":
@@ -52,6 +56,18 @@ func _draw()->void:
  feedback()
  draw_us=Time.get_ticks_usec()-started
  seat(0,0)
+
+# The research tree fills the window but its labels and key caps need the full design width.
+func school_panel()->void:
+ if not academy:return
+ surface_scale=minf(bar_fit(),span.y/900.)
+ super()
+ surface_scale=1.
+ seat(0,0)
+
+func menu_mouse(e:InputEventMouse)->bool:
+ pointer_event(e)
+ return super(e)
 
 func battle_overlays()->void:
  plan_marks()
@@ -133,6 +149,9 @@ func console_bar()->void:
 
 func selection()->void:
  var halls=state.console.workshops
+ vital_id=int(state.selected)
+ if state.unit!=null:vital_id=int(state.unit.id)
+ if state.orders.inspect!=null:vital_id=int(state.orders.inspect.id)
  if state.count<2:
   active_kind=-1
   if halls==null or halls.total<2:roll_row=0

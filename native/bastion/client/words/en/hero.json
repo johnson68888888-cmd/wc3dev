@@ -19,7 +19,7 @@
   ["攻击目标", "Attack Target"],
   ["只打指定的敌人", "Attack only the chosen enemy"],
   ["保持位置", "Hold Position"],
-  ["待命", "Stop"],
+  ["待命中", "Idle"],
   ["射程内自动开火", "Fire automatically at enemies in range"],
   ["光环", "Aura"],
   ["攻击间隔缩短", "Shorter attack interval"],

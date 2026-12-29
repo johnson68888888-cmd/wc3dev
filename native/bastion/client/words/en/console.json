@@ -207,6 +207,8 @@
   ["移动", "Move"],
   ["走到目标点，路上不还手", "Walk to the target; won't fight back on the way"],
   ["停止", "Stop"],
+  ["Shift 点击：每座最多招募 {0} 名", "Shift-click: train up to {0} per building"],
+  ["请先选择单位或建筑", "Select a unit or building first"],
   ["原地待命，射程内自动开火", "Stand by; fire at anything in range"],
   ["保持", "Hold"],
   ["原地不动，只打射程内的敌人", "Stay here and fire only at enemies in range"],

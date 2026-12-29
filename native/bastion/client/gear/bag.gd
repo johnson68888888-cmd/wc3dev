@@ -1,6 +1,7 @@
 # The hero's slot column: forge bar, six worn pieces, the backpack and the belt, with everything they show.
 extends "res://gear/smith.gd"
 @onready var FORGES:={"salvage":tr("分解"),"gearUp":tr("强化"),"reroll":tr("铭刻"),"promote":tr("升品"),"socket":tr("镶嵌")}
+@onready var SHORT_FORGE:=[tr("熔解"),tr("加强"),tr("重刻"),tr("升阶"),tr("嵌宝")]
 @onready var DRAG_HINT:=tr("拖到地面丢弃 · 拖到商店出售")
 const UP_TINT=[Color("#4fdc5a"),Color("#4f8cff"),Color("#b54dff"),Color("#ff9d26")]
 var salvage_q:=2
@@ -36,12 +37,12 @@ func forge_tip(k:String)->Dictionary:
 
 func words_btn(id:String,s:String,right_x:float,y:float,col:Color,make:Callable,live:=true,font:Font=body,n:=10)->float:
  var w:=width_of(s,n,font)
- var box:=Rect2(right_x-w-2.,y-8.,w+4.,16.)
+ var box:=Rect2(right_x-w-2.,y-12.5,maxf(w+4.,25.),25.)
  var hot:=box.has_point(pointer) and live
- note(id if live else "block",box)
  if make.is_valid():rich(id if live else "block",box,make)
+ else:note(id if live else "block",box,[s])
  tx(s,right_x-w,y,n,Color(Color("#e9d3a4") if hot else col,1. if live else .42),font)
- return right_x-w
+ return box.position.x+2.
 
 func better_count()->int:
  return state.items.slots.slice(6,12).filter(func(g):return g!=null and g.gain>0).size()
@@ -57,20 +58,19 @@ func melt_list(q:int)->Array:
 func bag_heads()->void:
  var d:Dictionary=rules.stores
  var on_bar:=FORGES.has(forge)
- var name_text:String=tr("{0}中").format([FORGES[forge]]) if on_bar else tr("装备")
- tx(name_text,1082,656,11,LIGHT if on_bar else TITLE,title)
- if on_bar:rich("block",Rect2(1082,648,34,16),func():return {"title":tr("{0}模式").format([FORGES[forge]]), \
+ var name_text:String=tr("{0}中").format([FORGES[forge]]) if on_bar and not Words.english else tr("装备")
+ tx(name_text,1082,653.5,11,LIGHT if on_bar else TITLE,title)
+ if on_bar:rich("block",Rect2(1082,645.5,34,16),func():return {"title":tr("{0}模式").format([FORGES[forge]]), \
   "lines":[tr("逐件点击装备执行；右键或 Esc 退出")]})
- var gear_box:=Rect2(1086+width_of(name_text,11,title),648,18,16)
- note("forge:autoGear",gear_box)
- plate(gear_box,gear_box.has_point(pointer),forge=="autoGear")
+ var gear_box:=Rect2(1084+width_of(name_text,11,title),641,25,25)
+ plate(gear_box.grow(-2.),gear_box.has_point(pointer),forge=="autoGear")
  shape("auto-gear",Rect2(gear_box.get_center()-Vector2(6.3,6.3),Vector2(12.6,12.6)))
  rich("forge:autoGear",gear_box,func():return {"title":tr("自动设置"),"lines":[tr("拾取、分解、强化")]})
  var n:=better_count()
- var x:=words_btn("bagSort",tr("整理"),1258.8,656,BONE_DIM,Callable())
- x=words_btn("wearBetter",tr("换上更好的"),x-4.2,656,WARM if n else BONE_DIM,func():return {"title":tr("换上更好的"),
+ var x:=words_btn("bagSort",tr("整理"),1258.8,653.5,BONE_DIM,Callable())
+ x=words_btn("wearBetter",tr("换上更好的"),x-5.2,653.5,WARM if n else BONE_DIM,func():return {"title":tr("换上更好的"),
   "lines":[tr("换上背包中 {0} 件战力更高的装备，旧装放入背包").format([int(n)]) if n else tr("背包里没有比身上战力更高的装备")]},n>0)
- words_btn("drawer:materials",tr("材料"),1256. if Words.english else x-4.2,682.5 if Words.english else 656,
+ words_btn("drawer:materials",tr("材料"),1256. if Words.english else x-4.2,867.5 if Words.english else 653.5,
   BONE_DIM,func():return {"title":tr("锻造材料"), \
   "lines":[tr("查看精铁、铭刻石、升品石与宝石库存（Esc 关闭）")]})
  forge_buttons()
@@ -78,14 +78,14 @@ func bag_heads()->void:
 
 func forge_buttons()->void:
  var i:=0
+ var live:bool=state.leader.id!=0
  for k in FORGES:
-  var box:=Rect2(1082+i*35.5,669.5,34.7,16.5)
-  if Words.english:box=Rect2(1082+i%3*59.,663+floori(i/3.)*13,58.,13.)
-  var id:String="forge:"+k
-  note(id,box)
-  var hot:=box.has_point(pointer)
-  plate(box,hot,forge==k,state.leader.id!=0)
-  caption(FORGES[k],box,9,LIGHT if forge==k else (INK if hot else BONE_DIM))
+  var box:=Rect2(1081+i*36.,666.,35.,25.)
+  var id:String="forge:"+k if live else "block"
+  var hot:=live and box.has_point(pointer)
+  plate(box.grow_individual(0,-2,0,-2),hot,forge==k and live,live)
+  var ink:=LIGHT if forge==k else (INK if hot else BONE_DIM)
+  caption(SHORT_FORGE[i] if Words.english else FORGES[k],box,11,ink if live else FAINT)
   rich(id,box,forge_tip.bind(k))
   i+=1
 
@@ -124,9 +124,14 @@ func slot_tip(i:int)->Dictionary:
  if grab>=0 and lifted:return {}
  if i>=12:
   var h=state.belt[i-12]
-  if h==null:return {"title":tr("消耗品空位"),"lines":[tr("在商店买的药水和卷轴放在这里，点击或按键使用")]}
-  return item_tip(h.item,tr("出售 {0} 金").format([floori(rules.stores.items[h.item].gold*rules.stores.sell)]),
-   slot_hint(i))
+  var key:=key_text("drink%d"%(i-12))
+  if h==null:return {"title":tr("消耗品空位"),"key":key,"lines":[tr("在商店买的药水和卷轴放在这里，点击或按键使用")]}
+  var d:Dictionary=rules.stores.items[h.item]
+  var info:=item_tip(h.item,tr("出售 {0} 金").format([floori(d.gold*rules.stores.sell)]),slot_hint(i))
+  info.key=key
+  var left:float=state.item_cd[d.group]-state.step
+  if left>0.:info.need=tr("冷却 {0} 秒").format(["%.1f"%(left*.05)])
+  return info
  var g=state.items.slots[i]
  if g!=null:return gear_tip(g,slot_hint(i),i<6,forge=="gearUp")
  if i>=6:return {"title":tr("背包空位"),"lines":[tr("捡到的装备先放在这里，点击穿上")]}
@@ -164,7 +169,7 @@ func better_arrow(c:Vector2)->void:
 
 func kit_slot(i:int)->void:
  var box:=slot_box(i)
- slot_boxes.append([i,Rect2(box.position+at,box.size)])
+ slot_boxes.append([i,window_box(box)])
  var h=state.belt[i-12] if i>=12 else null
  var g=state.items.slots[i] if i<12 else null
  var hot:=box.has_point(pointer)
@@ -196,7 +201,26 @@ func kit_slot(i:int)->void:
  if grab==i and lifted:draw_rect(box,Color(0,0,0,.6))
  rich("slot"+str(i),box,slot_tip.bind(i))
 
+var grab_item
+var held_item
+
+func slot_item(i:int):
+ return game.s.items.slots[i] if i<12 else game.s.belt[i-12]
+
+# A replacement in the same slot must never inherit a pending click, sale or discard.
+func unchanged(i:int,item)->bool:
+ var current=slot_item(i)
+ if is_same(current,item):return true
+ if current==null or item==null:return false
+ if i>=12:return current.item==item.item
+ # Holding the hammer changes affix values on each successful upgrade.
+ var hammer:bool=forge=="gearUp" and current.level!=item.level
+ return current.base==item.base and current.lv==item.lv and current.q==item.q and current.leg==item.leg \
+  and current.set==item.set and (hammer or current.aff==item.aff)
+
 func kit_column()->void:
+ if held>=0 and not unchanged(held,held_item):held=-1
+ if grab>=0 and not unchanged(grab,grab_item):game.controls.let_go()
  bag_heads()
  for i in 15:kit_slot(i)
 
@@ -237,15 +261,16 @@ func leave_bag()->void:
  drawer=""
  bench=-1
  held=-1
+ held_item=null
  grab=-1
+ grab_item=null
  lifted=false
 
 # Where a carried piece would go: a slot, the shop, the ground, or nowhere.
 func drop_target(p:Vector2)->Array:
  var i:=slot_at(p)
  if i>=0:return ["none"] if i==grab else ["move",i]
- var deck_box:=Rect2(DECK.position+Vector2((wide-1600.)*.5,tall-900.).round(),DECK.size)
- if deck_box.has_point(p):return ["sell"]
+ if sale_area.has_point(p):return ["sell"]
  var id:=hit(p)
  if id!="" and not id.begins_with("loot") or not on_field(p):return ["none"]
  var q:Vector2=map_view.ground(p)

@@ -24,7 +24,7 @@ func slot_click(i:int,shift:=false,ctrl:=false)->void:
  if ui.forge!="" and ui.forge!="autoGear":
   forge_click(i,filled and i<12,shift)
  elif from>=0:
-  if from!=i:move_item(from,i)
+  if from!=i and ui.unchanged(from,ui.held_item):move_item(from,i)
  elif not filled:return
  elif shift:sell_slot(i)
  elif ctrl:drop_slot(i)
@@ -82,7 +82,8 @@ func hold_start(i:int)->void:
  game.get_tree().create_timer(.35).timeout.connect(hold_tick.bind(i,hold_token))
 
 func hold_tick(i:int,token:int)->void:
- if token!=hold_token or game.mode!="battle" or ui.forge!="gearUp" or game.s.items.slots[i]==null:return
+ if token!=hold_token or game.mode!="battle" or ui.forge!="gearUp" or ui.grab!=i:return
+ if not ui.unchanged(i,ui.grab_item):return
  hold_fired=true
  submit("hammer",{"slot":i},func():
   if token==hold_token:game.get_tree().create_timer(.12).timeout.connect(hold_tick.bind(i,token)))
