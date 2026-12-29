@@ -1,7 +1,6 @@
-// One kind of fire for the whole field. A raw row says where it burns and how strongly, everything else follows from the
-// battle clock, so a rewound or paused moment looks the same twice.
-// Row: place and reach; height, strength now and before the last change, seed; way back to the last step on x and z, what
-// burns, when the strength changed; which way it leaves the surface, and how many of its tongues are drawn.
+// Animate each fire on the battle clock so rewinds and pauses preserve its shape.
+// Row fields are place, reach, height, current and previous strength, seed and x/z rewind.
+// The rest describe the fuel, strength change time, surface direction and number of tongues.
 // What burns: 0 open ground, 1 a bowl, 2 the skin of a building, 3 a tree, 4 a body.
 #include "res://fire/tongue.gdshaderinc"
 uniform sampler2D terrain:filter_linear,repeat_disable;

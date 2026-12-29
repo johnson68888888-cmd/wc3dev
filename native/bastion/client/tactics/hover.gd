@@ -72,7 +72,8 @@ func drop_at(p:Vector2)->int:
 func hand()->Array:
  var p:Vector2=ui.pointer
  under={}
- if game.mode!="battle" or game.dialog or ui.clear_view or ui.hit(p)!="" or not ui.on_field(p) or pan or mini_drag:return ["default",0]
+ if game.mode!="battle" or game.dialog or ui.clear_view or ui.hit(p)!="" or not ui.on_field(
+  p) or pan or mini_drag:return ["default",0]
  if ui.placing>=0:return ["default" if game.world.signs.plan.reason=="" else "invalid",0]
  if ui.casting>=0:return ["target" if ui.aim_ok else "invalid",0]
  if not ui.intent.is_empty() or ui.marking:return ["target",0]
@@ -111,6 +112,8 @@ func show_cursor()->void:
  if not drawn.has(cursor):
   var art:Array=CURSORS[cursor]
   var img:=Image.new()
-  img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'><g stroke='#140c08' stroke-width='5'>%s</g><g stroke='%s' stroke-width='2.5'>%s</g></svg>"%[art[1],art[0],art[1]],k)
+  img.load_svg_from_string(("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'" +
+  " fill='none' stroke-linecap='round' stroke-linejoin='round'><g stroke='#140c08'" +
+  " stroke-width='5'>%s</g><g stroke='%s' stroke-width='2.5'>%s</g></svg>")%[art[1],art[0],art[1]],k)
   drawn[cursor]=ImageTexture.create_from_image(img)
  Input.set_custom_mouse_cursor(drawn[cursor],Input.CURSOR_ARROW,Vector2.ONE*16.*k)

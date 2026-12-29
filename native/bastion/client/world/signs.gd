@@ -1,6 +1,4 @@
-# Everything drawn on the ground for the player's hand: rings, life bars, order marks, ways, reach, flags and the building
-# in hand. One draw per sort. Rings come from the local selection, so a click shows in the next picture however busy the
-# battle is.
+# Batch selection rings, bars, orders and building previews. Local selection updates before the next step.
 extends Node3D
 const Ids=preload("res://identity.gd")
 # For each colour vision: life low and high, may stand and may not.
@@ -169,7 +167,8 @@ func towns(chosen:PackedInt32Array)->void:
  var dark:=PackedFloat32Array()
  for b in state.sites:
   var d:Dictionary=world.rules.buildings[b.k] if not b.tier else world.rules.designs[b.k][b.tier-1]
-  if b.mech!=null and b.own and not b.mech.run and b.progress>=1.:row(dark,Vector3(b.x,b.y+d.height+1.3,b.z),[float(b.mech.off),0.,0.,0.])
+  if b.mech!=null and b.own and not b.mech.run and b.progress>=1.:row(dark,Vector3(b.x,b.y+d.height+1.3,b.z),
+   [float(b.mech.off),0.,0.,0.])
   var marked:bool=int(b.id)==chosen[2] or chosen.find(int(b.id),3)>=0
   var up:bool=b.progress>=1.
   var hurt:bool=b.hp<b.max and (b.fresh or not up or b.repair)

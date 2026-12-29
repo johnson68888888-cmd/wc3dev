@@ -56,7 +56,8 @@ func place(k:int)->bool:
  game.selection_tab()
  await frames()
  check(valid,"place %d at %s"%[k,p])
- if not valid:print("site reason ",game.hud.toast," sites ",n," → ",game.s.sites.size()," picked ",game.selected().get("k",-1)," gold ",game.s.gold," snap=",game.hud.snap)
+ if not valid:print("site reason ",game.hud.toast," sites ",n," → ",game.s.sites.size()," picked ",
+  game.selected().get("k",-1)," gold ",game.s.gold," snap=",game.hud.snap)
  return valid
 
 func parade()->void:
@@ -73,27 +74,7 @@ func parade()->void:
  data.local.site=0
  data.local.picked=[]
  var lineup:Array=w.rules.buildings[Ids.site("lordAltar")].train+w.rules.buildings[Ids.site("mercenaryCamp")].train
- for i in lineup.size():
-  var k:int=lineup[i]
-  var d:Dictionary=w.rules.units[k]
-  var u:=base.duplicate(true)
-  s.next_id+=1
-  u.id=s.next_id
-  u.k=d.uid
-  u.max=d.hp
-  u.hp=d.hp
-  data.local.picked.append(u.id)
-  u.hold=true
-  u.goal=null
-  u.yaw=0.
-  u.scale=d.scale[0]
-  var row:=floori(i/6.)
-  var gap:=5.8 if row<2 else 3.8
-  if i==36:row=5
-  var col:=6 if i==36 else i%6
-  u.pos=[center.x+(col-2.5)*gap,center.y+[-12.,-5.2,.5,5.,8.8,12.][row]]
-  u.prev=u.pos
-  s.units.append(u)
+ assemble_contracts(lineup,w,base,s,data,center)
  if not write_fixture(data):
   check(false,"deploy roster")
   return
@@ -122,6 +103,29 @@ func parade()->void:
   for part in w.roster[Ids.unit(key)][w.detail()]:
    check(w.squads.has(part) and w.squads[part].visible,"deployed "+part)
  await shot("hire-later-forms")
+
+func assemble_contracts(lineup:Array,w,base:Dictionary,s:Dictionary,data:Dictionary,center:Vector2)->void:
+ for i in lineup.size():
+  var k:int=lineup[i]
+  var d:Dictionary=w.rules.units[k]
+  var u:=base.duplicate(true)
+  s.next_id+=1
+  u.id=s.next_id
+  u.k=d.uid
+  u.max=d.hp
+  u.hp=d.hp
+  data.local.picked.append(u.id)
+  u.hold=true
+  u.goal=null
+  u.yaw=0.
+  u.scale=d.scale[0]
+  var row:=floori(i/6.)
+  var gap:=5.8 if row<2 else 3.8
+  if i==36:row=5
+  var col:=6 if i==36 else i%6
+  u.pos=[center.x+(col-2.5)*gap,center.y+[-12.,-5.2,.5,5.,8.8,12.][row]]
+  u.prev=u.pos
+  s.units.append(u)
 
 func exercise()->void:
  if not await enter(5,false):return
@@ -154,7 +158,8 @@ func exercise()->void:
  hotkey(KEY_L)
  await frames()
  await play(20*int(w.rules.units[Ids.unit("hire-colossus")].seconds)+5)
- check(not game.sim.batch(Ids.unit("hire-colossus")).is_empty() and float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"summon after load")
+ check(not game.sim.batch(Ids.unit("hire-colossus")).is_empty()
+  and float(Ids.unit("hire-colossus")) in game.s.contracts.capped,"summon after load")
  if not await place(Ids.site("mercenaryCamp")):return
  check(game.s.contracts.list.size()==21,"outpost titles")
  for tag in ["warden-lodge","sky-hive","court-temple","arcane-college","mercenary-hall"]:

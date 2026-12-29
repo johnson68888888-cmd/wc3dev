@@ -1,5 +1,4 @@
-// The matter of every light that is not fire, after the water blade and the sun of the skill library: a dark, clear body
-// that bends what lies behind it, folds with a groove of shadow beside each thin bright line, and holes eaten from its back.
+// Refract light through torn, bright-edged folds.
 #include "res://fire/tongue.gdshaderinc"
 uniform sampler2D back:hint_screen_texture,filter_linear,repeat_disable;
 float streak(float x,float w){float k=max(1.-abs(x)/w,0.);return k*sqrt(k);}

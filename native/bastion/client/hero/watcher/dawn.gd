@@ -1,5 +1,4 @@
-# 破晓: raven wings break open on the watcher and beat down once. Lances of light leave her on every side, and daybreak
-# runs out over the ground to the rim of the blow. Nothing burns and nothing cracks: the ground is lit, not hurt.
+# Draw the watcher's wings, lances and spreading light.
 extends RefCounted
 const Kit=preload("res://hero/watcher/kit.gd")
 const Form=preload("res://hero/form/form.gd")
@@ -20,7 +19,8 @@ static func wings(b,p:Vector3,t:float)->void:
  var turn:=Basis(UP,atan2(row[2],row[0]) if row.size() else b.world.bearing)
  var size:float=row[5] if row.size() else 1.
  for side in [-1.,1.]:
-  Kit.put(b,"raven",p+turn*Vector3(side*Form.HINGE.x,BACK+Form.HINGE.y,Form.HINGE.z)*size,turn*Basis.from_scale(Vector3(side,1.,1.)*Form.SPAN*size),Color(cast.y,1.-cast.x,-cast.x,side*.7))
+  Kit.put(b,"raven",p+turn*Vector3(side*Form.HINGE.x,BACK+Form.HINGE.y,Form.HINGE.z)*size,
+   turn*Basis.from_scale(Vector3(side,1.,1.)*Form.SPAN*size),Color(cast.y,1.-cast.x,-cast.x,side*.7))
 
 static func gather(b,p:Vector3,t:float,life:float)->void:
  var u:=clampf(t/life,0.,1.)
@@ -43,7 +43,8 @@ static func dawn(b,q:Vector3,r:float,t:float)->void:
  for i in 2:Kit.motes(b,5,q,r,1.6,t+SET_OUT-.05*i,.62,seed+i*31,Color(1.,.85,.6,1.))
  # What the wings leave: their tips come down as specks of light.
  var turned:=Basis(UP,b.world.bearing)
- for i in 2:Kit.motes(b,2,q+UP*1.1+turned*Vector3(-1.7 if i else 1.7,0.,-.2),1.7,1.1,t-.12,.8,seed+i*17,Color(1.5,1.2,.8,.8))
+ for i in 2:Kit.motes(b,2,q+UP*1.1+turned*Vector3(-1.7 if i else 1.7,0.,-.2),1.7,1.1,t-.12,.8,seed+i*17,Color(1.5,1.2,
+  .8,.8))
  b.lamp(q+UP*1.5,LIT,r*1.1,4.5*exp(-t*3.4))
 
 static func dust(b,q:Vector3,r:float,t:float,n:int,seed:int)->void:
@@ -57,7 +58,8 @@ static func dust(b,q:Vector3,r:float,t:float,n:int,seed:int)->void:
   var at:Vector3=b.on_ground(q+Vector3(sin(turn),0.,cos(turn))*r*(.1+(.55+.3*v.z)*run))
   Kit.blast(b,at,(.5+.9*v.w*v.w)*(.5+.05*r),0.,a-from,.5+.5*v.z,seed+i*5,DUST,.42)
 
-## A hero grows, or comes back: a small daybreak at the feet, light winding up round the body, a breath of air at the feet.
+## A hero grows, or comes back: a small daybreak at the feet, light winding up round the
+## body, a breath of air at the feet.
 static func ascend(b,q:Vector3,r:float,t:float,life:float,back:=false)->void:
  var seed:int=b.salt
  var u:=t/maxf(life,.01)

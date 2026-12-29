@@ -12,7 +12,8 @@ func reel_clock(step:float)->String:
 
 func scan_reels()->void:
  reels.clear()
- var dirs:=[OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Bastion3D"),ProjectSettings.globalize_path("user://replays")]
+ var dirs:=[OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Bastion3D"),
+  ProjectSettings.globalize_path("user://replays")]
  if game.qa:dirs=[game.slot.get_base_dir()]
  for dir in dirs:
   if not DirAccess.dir_exists_absolute(dir):continue
@@ -76,7 +77,8 @@ func reels_page()->void:
  rule(389,750,1137)
  tx("空格  播放或暂停      1 至 5  调整倍速      左右方向键  快退或快进",389,804,14,INK)
  pick("reel_prev","上一页",Rect2(1218,785,97,38),false,[],reel_first>0)
- tx("%d / %d"%[floori(reel_first/float(REEL_ROWS))+1,maxi(1,ceili(reels.size()/float(REEL_ROWS)))],1370,804,15,TITLE,numbers,true)
+ tx("%d / %d"%[floori(reel_first/float(REEL_ROWS))+1,maxi(1,ceili(reels.size()/float(REEL_ROWS)))],1370,804,15,TITLE,
+  numbers,true)
  pick("reel_next","下一页",Rect2(1429,785,97,38),false,[],reel_first+REEL_ROWS<reels.size())
 
 func open_reel(path:String)->void:

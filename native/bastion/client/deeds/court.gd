@@ -1,6 +1,4 @@
-# The great single things of the arcane court's master: the star carved in the ground, the lion, the castle in the book,
-# the black sun with its shadow, and bodies that are not drawn with their kind. The simulation library says where and
-# how far each is.
+# Place the arcane court's unique meshes and shadows from the simulation.
 extends Node3D
 const WHOLE:=AABB(Vector3(-600,-60,-600),Vector3(1200,200,1200))
 const FORMS=["visitor-arc-F1","visitor-arc-S03A","visitor-arc-S07"]
@@ -66,7 +64,8 @@ func posed(shader:Shader,plain:ShaderMaterial)->ShaderMaterial:
  return m
 
 func add(node:MeshInstance3D,shadow:bool)->void:
- node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow \
+  else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  node.custom_aabb=WHOLE
  node.hide()
  add_child(node)
@@ -128,7 +127,8 @@ func prowl(node:MeshInstance3D,row:PackedFloat32Array,j:int)->void:
  var tall:=row[j+5]
  node.visible=tall>0.
  if not node.visible:return
- node.transform=Transform3D(Basis(Vector3.UP,row[j+3]-PI*.5).scaled(Vector3.ONE*tall*.5),Vector3(row[j],row[j+1],row[j+2]))
+ node.transform=Transform3D(Basis(Vector3.UP,row[j+3]-PI*.5).scaled(Vector3.ONE*tall*.5),Vector3(row[j],row[j+1],
+  row[j+2]))
  var m:ShaderMaterial=node.material_override
  m.set_shader_parameter("pose",row[j+4])
  m.set_shader_parameter("gone",row[j+6])
@@ -142,7 +142,8 @@ func stand(i:int,row:PackedFloat32Array,j:int)->void:
  if there and worn[i]!=int(row[j+13]):dress(i,int(row[j+13]))
  node.visible=there and row[j+14]>0.
  if not node.visible:return
- var turned:=Basis(Vector3(row[j],row[j+4],row[j+8]),Vector3(row[j+1],row[j+5],row[j+9]),Vector3(row[j+2],row[j+6],row[j+10]))
+ var turned:=Basis(Vector3(row[j],row[j+4],row[j+8]),Vector3(row[j+1],row[j+5],row[j+9]),Vector3(row[j+2],row[j+6],
+  row[j+10]))
  node.transform=Transform3D(turned,Vector3(row[j+3],row[j+7],row[j+11]))
  var m:ShaderMaterial=node.material_override
  m.set_shader_parameter("pose",row[j+12])

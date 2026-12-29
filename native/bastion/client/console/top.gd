@@ -28,23 +28,29 @@ func income_note(kind:int)->Dictionary:
  var rest:float=state.income[kind]-known
  if rest>0.:rows.append(["伐木场采伐、据点与加成" if kind else "据点与加成","+%s"%measure(rest)])
  var full:bool=stock>=top_up
- return {"t":"%s · 每 %d 秒 %s"%[head,rules.income,plus_minus(state.income[kind])],"sub":"库存 %d / %d"%[stock,top_up],"tone":EMBER if full else DIM,
+ return {"t":"%s · 每 %d 秒 %s"%[head,rules.income,plus_minus(state.income[kind])],"sub":"库存 %d / %d"%[stock,top_up],
+  "tone":EMBER if full else DIM,
   "lines":["仓储已满，暂停入库" if full else "建造物资仓库可提高上限"],"rows":rows,"foot":"点击循环定位产金建筑" if kind==0 else "点击循环定位伐木场"}
 
 # [id, icon, value, extra, ink, help]
 func stock_rows()->Array:
  var drill:bool=state.heavy or state.matchup>0
- var rows:=[["seek_gold","gold",str(int(state.gold)),plus_minus(state.income[0]),EMBER if state.gold>=state.income[2] else INK,income_note(0)],
-  ["seek_wood","wood",str(int(state.wood)),plus_minus(state.income[1]),EMBER if state.wood>=state.income[3] else INK,income_note(1)]]
+ var rows:=[["seek_gold","gold",str(int(state.gold)),plus_minus(state.income[0]),EMBER if state.gold>=state.income[2]
+  else INK,income_note(0)],
+  ["seek_wood","wood",str(int(state.wood)),plus_minus(state.income[1]),EMBER if state.wood>=state.income[3] else INK,
+   income_note(1)]]
  if drill:rows.append(["all","pop",str(int(state.allies)),"",INK,{"t":"守军","lines":["演练部队不受人口限制"],"foot":"点击全选士兵"}])
  else:
   var tight:bool=state.pop[0]>=state.pop[1]
   rows.append(["seek_pop","pop","%d/%d"%state.pop,"",WARM if tight else INK,{"t":"人口 / 上限","sub":"%d / %d"%state.pop,
    "lines":["人口已满，建造民居提高上限" if tight else "训练中的士兵已经计入"],"foot":"点击循环定位民居 / 兵营"}])
- rows.append(["seek_foe","zombie",str(int(state.foes)),"",INK,{"t":"存活僵尸" if state.company.wave or drill else "发现的敌军","lines":["场上正在活动的敌人"],"foot":"点击定位离基地最近的威胁"}])
- rows.append(["block","kills",str(int(state.kills)),"",INK,{"t":"击杀","lines":["你的军队击杀的敌人总数"],"rows":[["阵亡士兵",int(state.deaths)]]}])
+ rows.append(["seek_foe","zombie",str(int(state.foes)),"",INK,{"t":"存活僵尸" if state.company.wave or drill else "发现的敌军",
+  "lines":["场上正在活动的敌人"],"foot":"点击定位离基地最近的威胁"}])
+ rows.append(["block","kills",str(int(state.kills)),"",INK,{"t":"击杀","lines":["你的军队击杀的敌人总数"],
+  "rows":[["阵亡士兵",int(state.deaths)]]}])
  var g:Dictionary=state.grid
- if g.made>0 or g.asked>0:rows.append(["block","status:overdrive","%d/%d"%[g.asked,g.made],"",EMBER if g.cut>0 else INK,grid_note(g)])
+ if g.made>0 or g.asked>0:rows.append(["block","status:overdrive","%d/%d"%[g.asked,g.made],"",
+  EMBER if g.cut>0 else INK,grid_note(g)])
  var hurt:int=state.console.bill[3]
  if hurt>0:rows.append(["seek_hurt","repair",str(hurt),"",WARM,{"t":"受损建筑","lines":["点击循环定位"]}])
  return rows
@@ -61,9 +67,11 @@ func grid_note(g:Dictionary)->Dictionary:
   var on:=all.filter(func(m):return not m.off)
   if all[0].power>0:ours+=int(all[0].power)*all.size()
   var dark:=on.filter(func(m):return not m.run).size()
-  rows.append(["%s ×%d%s"%[rules.buildings[k].name,all.size(),"（缺电 %d）"%dark if dark else ""],plus_minus(all[0].power*on.size())])
+  rows.append(["%s ×%d%s"%[rules.buildings[k].name,all.size(),"（缺电 %d）"%dark if dark else ""],
+   plus_minus(all[0].power*on.size())])
  if g.made>ours:rows.push_front(["苍穹能源圣殿",plus_minus(g.made-ours)])
- return {"t":"电力","sub":"发电 %d · 耗电 %d"%[g.made,g.asked],"tone":EMBER if g.cut>0 else DIM,"rows":rows,"lines":["停机顺序：超载装置、维修站、电网、机械塔、护盾塔"] if g.cut>0 else []}
+ return {"t":"电力","sub":"发电 %d · 耗电 %d"%[g.made,g.asked],"tone":EMBER if g.cut>0 else DIM,"rows":rows,
+  "lines":["停机顺序：超载装置、维修站、电网、机械塔、护盾塔"] if g.cut>0 else []}
 
 func stock_strip()->void:
  left_side()
@@ -109,7 +117,8 @@ func weather(x:float)->void:
  row.zSpd=w.speed
  row.sight=w.sight
  var tips:=[]
- for a in [["zSpd","僵尸移速 ×%s"],["sSpd","士兵移速 ×%s"],["sight","我方索敌范围 ×%s"],["zSee","僵尸发现士兵范围 ×%s"],["fireSpread","火势蔓延概率 ×%s"],["fireBurn","树木燃烧时间 ×%s"],["fireHeat","建筑受热 ×%s"]]:
+ for a in [["zSpd","僵尸移速 ×%s"],["sSpd","士兵移速 ×%s"],["sight","我方索敌范围 ×%s"],["zSee","僵尸发现士兵范围 ×%s"],["fireSpread",
+  "火势蔓延概率 ×%s"],["fireBurn","树木燃烧时间 ×%s"],["fireHeat","建筑受热 ×%s"]]:
   if row[a[0]]!=1.:tips.append(a[1]%measure(row[a[0]]))
  note("block",Rect2(x+2,4,33,30),[{"t":"天气："+SKY[sky],"lines":tips if not tips.is_empty() else ["无特殊影响"]}])
  x+=42.
@@ -133,7 +142,8 @@ func weather(x:float)->void:
  var ahead:="未来一分钟风力平稳"
  if w.rise!=null:ahead="%d 秒后：%s"%[w.rise[0],WINDS[int(w.rise[1])]]
  elif w.peak!=null:ahead="%d 秒后阵风达峰（%s）"%[w.peak[0],["更弱","相近","更强"][trend+1]]
- note("block",Rect2(x-3,4,62,30),[{"t":"风","lines":["%s（强度 %d%%）"%[WINDS[band],roundi(w.force*100.)],"箭头指向风吹去的方向：火顺风蔓延更快，逆风更慢",ahead]}])
+ note("block",Rect2(x-3,4,62,30),[{"t":"风","lines":["%s（强度 %d%%）"%[WINDS[band],roundi(w.force*100.)],
+  "箭头指向风吹去的方向：火顺风蔓延更快，逆风更慢",ahead]}])
 
 func sky_glyph(sky:int,c:Vector2)->void:
  if sky==0:
@@ -163,17 +173,20 @@ func control_strip()->float:
  var ink:=LIGHT if game.paused else INK
  for i in 2:draw_rect(Rect2(x+10+i*6,13,3,12),ink)
  x+=31.
- x=segments(x,range(SPEEDS.size()).map(func(i):return ["speed%d"%i,["0.5×","1×","2×","3×","5×"][i],38. if i==0 else 30.,{"t":"%s 倍速"%measure(SPEEDS[i])}]),-1 if game.paused else game.speed)
+ x=segments(x,range(SPEEDS.size()).map(func(i):return ["speed%d"%i,["0.5×","1×","2×","3×","5×"][i], \
+  38. if i==0 else 30.,{"t":"%s 倍速"%measure(SPEEDS[i])}]),-1 if game.paused else game.speed)
  x+=1.
  x+=3.
  var tools:=[["roam","control:watch",roving,{"t":"观战镜头","lines":["自动转向战况激烈处，移动镜头退出"]}],
-  ["audio","control:mute" if map_view.muted else "control:sound",map_view.muted,{"t":"恢复声音" if map_view.muted else "静音"}],
+  ["audio","control:mute" if map_view.muted else "control:sound",map_view.muted,
+   {"t":"恢复声音" if map_view.muted else "静音"}],
   ["full","control:full",false,{"t":"全屏","key":"F11"}],
   ["messages","control:messages",chronicle_open,{"t":"消息记录 · 侦察与敌情","key":key_of("messages"),"lines":["最近的战报，点击可定位"]}]]
  for a in tools:
   icon_btn(a[0],a[1],Rect2(x,7,24,24),a[2],[a[3]])
   x+=27.
- chip("menu","菜单",Rect2(x,7,42,24),false,[{"t":"战役菜单","key":"Esc","rows":[["保存",key_of("save")],["读取",key_of("load")]]}])
+ chip("menu","菜单",Rect2(x,7,42,24),false,[{"t":"战役菜单","key":"Esc","rows":[["保存",key_of("save")],
+  ["读取",key_of("load")]]}])
  return 1593.-w
 
 func top()->void:
@@ -198,7 +211,8 @@ func call_wave()->void:
  if state.heavy:box.position.y=66
  elif state.company.columns.size()>1:box.position.y=80
  var can:bool=state.company.canSkip
- note("skip" if can else "block",box,[{"t":"提前来袭","key":key_of("skip"),"lines":["下一波尸潮立即进攻" if can else "上一波还在进场，稍后再叫"]}])
+ note("skip" if can else "block",box,[{"t":"提前来袭","key":key_of("skip"),
+  "lines":["下一波尸潮立即进攻" if can else "上一波还在进场，稍后再叫"]}])
  capsule(box,can and box.has_point(pointer))
  mark("callWave",Rect2(box.position+Vector2(9,3),Vector2(13,13)),INK if can else FAINT)
  tx("提前来袭",box.position.x+27,box.position.y+10,11,INK if can else FAINT)
@@ -229,5 +243,6 @@ func bosses()->void:
   rtx(b[2],1025,y+9,12,INK,numbers)
   gauge(Rect2(610,y+18,415,10),b[1],FOE)
   for t in [.3,.6]:draw_rect(Rect2(610+415*t,y+18,1.4,10),Color(0,0,0,.8))
-  note("recall%d_%d"%[roundi(b[4][0]*2),roundi(b[4][1]*2)],Rect2(575,y,450,30),[{"t":name_text,"sub":"生命 "+b[2],"foot":"点击定位"}])
+  note("recall%d_%d"%[roundi(b[4][0]*2),roundi(b[4][1]*2)],Rect2(575,y,450,30),[{"t":name_text,"sub":"生命 "+b[2],
+   "foot":"点击定位"}])
   mid_low+=38.

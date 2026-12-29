@@ -122,7 +122,8 @@ func whole(key:String)->Array:
  return [ghosts[key],ghosts[key],null,1.]
 
 # How the wings of the dragon's cannon lie before it wakes.
-const FOLDED={"mech-T10":{"wingR":Vector3(-.171,-.95,0.),"wingL":Vector3(.171,.95,0.),"finR":Vector3(.25,-.9975,0.),"finL":Vector3(-.25,.9975,0.)}}
+const FOLDED={"mech-T10":{"wingR":Vector3(-.171,-.95,0.),"wingL":Vector3(.171,.95,0.),"finR":Vector3(.25,-.9975,0.),
+ "finL":Vector3(-.25,.9975,0.)}}
 # Every part of a machine where it hangs from the one before it.
 func hung(key:String)->Array:
  var out:=[]
@@ -186,5 +187,6 @@ func form(key:String,source:="")->Array:
  var out:=[]
  for row in table[key]:
   var pair:=shape(row)
-  out.append({"near":pair[0],"far":pair[1],"skin":skin(row,source,false),"row":row,"source":source,"top":float(row.top)})
+  out.append({"near":pair[0],"far":pair[1],"skin":skin(row,source,false),"row":row,"source":source,
+   "top":float(row.top)})
  return out

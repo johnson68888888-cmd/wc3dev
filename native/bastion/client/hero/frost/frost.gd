@@ -1,5 +1,4 @@
-# The casts of the frost knight and his dead, drawn from the age and the seed of each effect: ice (ice.gd), the gate in
-# the sky (gate.gd), walls of runes, open graves and souls.
+# Draw the frost knight's spells and undead from each effect's age and seed.
 extends RefCounted
 const Ice=preload("res://hero/frost/ice.gd")
 const Gate=preload("res://hero/frost/gate.gd")
@@ -80,7 +79,8 @@ func wall(b,p:Vector3,r:float,h:float,t:float,life:float,seed:int,k:float,climb:
  var on:=smoothstep(0.,.1,u)*(1.-smoothstep(.5,1.,u))*k
  var way:=-1. if seed%2 else 1.
  var count:=maxi(12,roundi(24.*r/maxf(h,.3)*.5))
- b.emit("rune-wall",p+UP*(.05+climb*t),Basis(UP,seed*1.3).scaled_local(Vector3(r,h,r)),Color(smoothstep(0.,.3/life,u)*1.03,way*t*.13,on,count))
+ b.emit("rune-wall",p+UP*(.05+climb*t),Basis(UP,seed*1.3).scaled_local(Vector3(r,h,r)),Color(smoothstep(0.,.3/life,
+  u)*1.03,way*t*.13,on,count))
 
 ## What gathers round the knight until the cast goes off.
 func charge(b,key:int,p:Vector3,q:Vector3,t:float,life:float,start:float,seed:int)->void:
@@ -107,7 +107,8 @@ func raise(b,p:Vector3,r:float,t:float,seed:int)->void:
 ## The sod splits, slabs heave up round the hole and the dead one climbs out of the cold light in it.
 func grave(b,p:Vector3,r:float,t:float,seed:int)->void:
  var open:=smoothstep(.0,.2,t)*(1.-smoothstep(1.25,1.9,t))
- if open>.01:b.emit("grave",p,Basis(UP,seed).scaled_local(Vector3(1.55,1.,1.55)),Color(t,open,seed%43,1.-smoothstep(.9,1.7,t)))
+ if open>.01:b.emit("grave",p,Basis(UP,seed).scaled_local(Vector3(1.55,1.,1.55)),Color(t,open,seed%43,
+  1.-smoothstep(.9,1.7,t)))
  Impact.ridge(b,p,1.12,t,Impact.ICE,2.1,seed,.62)
  b.stones(p,1.3,t,Impact.ICE,20,.9,.9)
  wall(b,p,r*1.45,.5,t,.8,seed,.7,.5)

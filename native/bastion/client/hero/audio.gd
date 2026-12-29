@@ -4,7 +4,8 @@ const Vow=preload("res://hero/vow/vow.gd")
 const Ids=preload("res://identity.gd")
 const MAP={
  "ghoulBurst":"cast-ghoul-burst","windNova":"cast-wind-break","soul":"cue-soul",
- "stormEnd":"cast-wind-down","slash":"blade-pass","bladeWave":"cast-critstrike","pierceBoom":"cast-sun-impact","echo":"cast-aftershock",
+ "stormEnd":"cast-wind-down","slash":"blade-pass","bladeWave":"cast-critstrike","pierceBoom":"cast-sun-impact", \
+  "echo":"cast-aftershock",
  "meteor":"cast-ember-hit","frostTip":"atk-freeze","claw":"atk-ghoul","summon":"cast-summon",
  "burst":"cast-poison","dismiss":"cast-blink","chain":"atk-chain","acid":"atk-acid","rise":"cue-revive",
  "siteBolt":"atk-soft","rockfall":"atk-rock","ironFront":"wave-forge","bloodFront":"wave-moon","snowFront":"wave-rift"
@@ -153,7 +154,8 @@ func sync(state:Dictionary,paused:bool,rate:float)->void:
     loop_id=int(e.id)
  sustain(fire,rain!=null,position_of(rain.q) if rain!=null else Vector3.ZERO,follow.fire,paused)
  var hidden:bool=h!=null and h.id!=0 and h.phase[2]>state.step
- sustain(wind,hidden,Vector3(h.x,1.+host.elevation(Vector2(h.x,h.z)),h.z) if hidden else Vector3.ZERO,follow.stride,paused)
+ sustain(wind,hidden,Vector3(h.x,1.+host.elevation(Vector2(h.x,h.z)),h.z) if hidden else Vector3.ZERO,follow.stride,
+  paused)
  if not active and loop_id!=-1:
   rotor.stop()
   loop_id=-1

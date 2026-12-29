@@ -1,5 +1,6 @@
 # Exercise the same mouse and keyboard paths available in an ordinary drill.
 extends "res://city/qa.gd"
+
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -22,6 +23,21 @@ func run(host,path:String)->void:
  await frames()
  check(game.hud.tab==4,"shop counter")
  await shot("native-store")
+ await belt(w)
+ var save:String=game.sim.snapshot()
+ hotkey(KEY_KP_9)
+ await play(4)
+ check(game.s.belt[2]==null and game.s.leader.z<9.,"recall")
+ await shot("native-return")
+ check(game.restore_game() and save==game.sim.snapshot(),"restore belt")
+ game.enter()
+ await frames()
+ await studies()
+ await faces()
+ print("INVENTORY QA failures=",failed)
+ game.shutdown(0 if not failed else 1)
+
+func belt(w)->void:
  var gold:float=game.s.gold
  for i in [0,0,1,2]:
   action("buy"+str(i))
@@ -44,18 +60,6 @@ func run(host,path:String)->void:
  await frames()
  check(game.s.haste>game.s.step and game.s.belt[0]==null,"bloodlust")
  check(game.save_game(),"save items")
- var save:String=game.sim.snapshot()
- hotkey(KEY_KP_9)
- await play(4)
- check(game.s.belt[2]==null and game.s.leader.z<9.,"recall")
- await shot("native-return")
- check(game.restore_game() and save==game.sim.snapshot(),"restore belt")
- game.enter()
- await frames()
- await studies()
- await faces()
- print("INVENTORY QA failures=",failed)
- game.shutdown(0 if not failed else 1)
 
 # The gear itself is walked by `ui only=hero`; this file keeps the belt, one study and the living portraits.
 func studies()->void:

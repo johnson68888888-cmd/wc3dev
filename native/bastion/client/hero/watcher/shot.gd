@@ -31,7 +31,8 @@ static func gather(b,p:Vector3,q:Vector3,t:float,life:float)->void:
  var way:=(aim(p,q)*.55+UP).normalized()
  var u:=clampf(t/life,0.,1.)
  var from:=p+UP*1.5+aim(p,q)*.35
- Kit.put(b,"arrow",from+way*(16.*maxf(0.,u-.45)),Kit.along(way,1.1,1.4),Color(1.05*smoothstep(0.,.4,u),t,b.salt%97,1.),Color(2.8,1.05,.22))
+ Kit.put(b,"arrow",from+way*(16.*maxf(0.,u-.45)),Kit.along(way,1.1,1.4),Color(1.05*smoothstep(0.,.4,u),t,b.salt%97,
+  1.),Color(2.8,1.05,.22))
  Kit.motes(b,0,from+way*.8,1.1,1.1,t+.02,life+.05,b.salt,Color(2.8,1.,.25,1.1))
  b.lamp(p,Impact.LIGHT[Impact.SUN],3.4,2.*u)
 
@@ -40,7 +41,8 @@ static func bolt(b,from:Vector3,way:Vector3,span:float,t:float,flight:float,long
  var flown:=minf(t*speed,span)
  var after:=maxf(0.,t-flight)
  if t<flight+.03:
-  Kit.put(b,"arrow",from+way*(flown-long*.75),Kit.along(way,long*.75,long),Color(1.1,t,posmod(seed,97),1.-smoothstep(flight,flight+.03,t)),Kit.GOLD)
+  Kit.put(b,"arrow",from+way*(flown-long*.75),Kit.along(way,long*.75,long),Color(1.1,t,posmod(seed,97),
+   1.-smoothstep(flight,flight+.03,t)),Kit.GOLD)
  if after<.62 and flown>.2:
   var half:=flown*.5
   Kit.put(b,"gleam",from+way*half,Kit.along(way,wide,half),Color(0.,after,posmod(seed,97),speed),Color(1.5,1.12,.6,1.))
@@ -72,7 +74,8 @@ static func pierce(b,p:Vector3,q:Vector3,r:float,t:float)->void:
   Kit.blast(b,at,.6+.75*v.w*v.w,0.,a,.6+.6*v.z,seed+i*11,Color(SOIL.x,SOIL.y,SOIL.z,.2),.62)
   # Clods out of the trench stay dark: it was cut by light, not burnt.
   b.tint=Color(.25,.2,.12)
-  if a<1.:Impact.Debris.toss(b,b.on_ground(p+way*span*f),r*.95,a,Impact.SUN,1.2,seed+i*7,Impact.Debris.SCATTER,12,1.1,.9)
+  if a<1.:Impact.Debris.toss(b,b.on_ground(p+way*span*f),r*.95,a,Impact.SUN,1.2,seed+i*7,Impact.Debris.SCATTER,12,1.1,
+   .9)
   b.tint=Color.WHITE
  land(b,q,r,t-FLIGHT,seed)
 
@@ -107,10 +110,12 @@ static func shatter(b,q:Vector3,r:float,t:float)->void:
   var way:=(end-core+UP*top*4.*(1.-2.*u)).normalized()
   var stuck:=t-flight
   if stuck<.55:
-   Kit.put(b,"arrow",at-way*long*.7,Kit.along(way,long*.75,long),Color(1.1,t,posmod(seed+i,97),1.-smoothstep(.12+.2*v.z,.3+.25*v.z,stuck)),Kit.GOLD)
+   Kit.put(b,"arrow",at-way*long*.7,Kit.along(way,long*.75,long),Color(1.1,t,posmod(seed+i,97),
+    1.-smoothstep(.12+.2*v.z,.3+.25*v.z,stuck)),Kit.GOLD)
   if stuck<.16:
    var half:=minf(1.3,core.distance_to(at))*.5
-   if half>.1:Kit.put(b,"gleam",at-way*half,Kit.along(way,.17,half),Color(0.,maxf(0.,stuck),posmod(seed+i,97),half*2./.09),Color(1.4,1.05,.6,.7))
+   if half>.1:Kit.put(b,"gleam",at-way*half,Kit.along(way,.17,half),Color(0.,maxf(0.,stuck),posmod(seed+i,97),
+    half*2./.09),Color(1.4,1.05,.6,.7))
   if stuck>0. and i%2==0:
    Kit.blast(b,end,.3+.35*w.z,0.,stuck,.5+.3*v.z,seed+i*7,Color(SOIL.x,SOIL.y,SOIL.z,.28),.7)
  Impact.spray(b,q+UP*.4,r*.7,r*.7,t,Impact.SUN,.6,seed)

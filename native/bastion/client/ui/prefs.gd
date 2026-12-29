@@ -1,15 +1,18 @@
 # The player's settings, the one key table and what each setting changes in the engine. Kept in one small file.
 extends RefCounted
-const DEFAULTS={"gfx":"ultra","palette":"off","weather":1.,"shake":true,"uiScale":1.,"hpBars":"hurt","lootMin":0,"dmgText":true,"critText":true,
+const DEFAULTS={"gfx":"ultra","palette":"off","weather":1.,"shake":true,"uiScale":1.,"hpBars":"hurt","lootMin":0,
+ "dmgText":true,"critText":true,
  "sound":true,"volMaster":1.,"volFx":1.,"volAmbient":1.,"volMusic":1.,"camSpeed":1.,"camMax":130.,"camDefault":42.,
  "mouseSens":1.,"lockMouse":false,"pauseOnBlur":true,"salvage":-1}
 # What each choice row offers. A stored value outside these falls back to the default.
-const CHOICES={"gfx":["auto","ultra","high","mid","low"],"palette":["off","redgreen","blueyellow"],"weather":[0.,.35,.7,1.],
+const CHOICES={"gfx":["auto","ultra","high","mid","low"],"palette":["off","redgreen","blueyellow"],"weather":[0.,.35,
+ .7,1.],
  "uiScale":[.8,1.,1.25,1.5],"hpBars":["hurt","always","hero"],"lootMin":[0.,1.,2.,3.,4.],"camSpeed":[.5,.75,1.,1.5,2.],
  "mouseSens":[.5,.75,1.,1.5,2.],"salvage":[-1.,0.,1.,2.]}
 const CAM_LOW=14.
 const CAM_HIGH=180.
-const RANGES={"volMaster":[0.,1.],"volFx":[0.,1.],"volAmbient":[0.,1.],"volMusic":[0.,1.],"camMax":[CAM_LOW,CAM_HIGH],"camDefault":[CAM_LOW,CAM_HIGH]}
+const RANGES={"volMaster":[0.,1.],"volFx":[0.,1.],"volAmbient":[0.,1.],"volMusic":[0.,1.],"camMax":[CAM_LOW,CAM_HIGH],
+ "camDefault":[CAM_LOW,CAM_HIGH]}
 # Best first. Automatic walks down this list only while frames stay late.
 const STEPS=[
  {"scale":1.,"msaa":Viewport.MSAA_4X,"shadow":8192,"soft":3,"ssao":true,"mist":true,"grass":1.},
@@ -19,33 +22,50 @@ const STEPS=[
 const LEVEL={"ultra":0,"high":1,"mid":2,"low":3}
 const BUSES={"volMaster":"Master","volFx":"Effects","volAmbient":"Nature","volMusic":"Music"}
 # Friend, enemy, good, bad and the item grades, in the web client's colours. The game's own look keeps its colours.
-const PALETTES={"off":{"friend":"#7be6ff","foe":"#ff472d","high":"#3bc970","ally":"#17a8ff","low":"#ff240a","good":"#8fd47a","bad":"#ff5a4a"},
- "redgreen":{"friend":"#4da3ff","foe":"#ffc20a","high":"#3b9bff","ally":"#90ffe4","low":"#ffb000","good":"#4da3ff","bad":"#ffb000",
+const PALETTES={"off":{"friend":"#7be6ff","foe":"#ff472d","high":"#3bc970","ally":"#17a8ff","low":"#ff240a",
+ "good":"#8fd47a","bad":"#ff5a4a"},
+ "redgreen":{"friend":"#4da3ff","foe":"#ffc20a","high":"#3b9bff","ally":"#90ffe4","low":"#ffb000","good":"#4da3ff",
+  "bad":"#ffb000",
   "grades":["#c9c3b4","#f2f2f2","#3b82ff","#ff6ec7","#ffb000","#d02a6e"]},
- "blueyellow":{"friend":"#56e2d4","foe":"#ff3b6b","high":"#33e0d0","ally":"#bab6ff","low":"#ff2a60","good":"#56e2d4","bad":"#ff5a7a",
+ "blueyellow":{"friend":"#56e2d4","foe":"#ff3b6b","high":"#33e0d0","ally":"#bab6ff","low":"#ff2a60","good":"#56e2d4",
+  "bad":"#ff5a7a",
   "grades":["#c9c3b4","#8affc1","#ffffff","#ff5ad2","#ff6a2a","#c8ff3a"]}}
 
 const KEY_GROUPS=[["unit","单位与战斗"],["hero","英雄技能与物品"],["build","建筑与生产"],["sys","镜头与系统"]]
 # Every key a player may change: action, group, name, default. Skills take their names from the heroes.
-const KEYS=[["move","unit","移动",KEY_M],["assault","unit","攻击",KEY_A],["stop","unit","停止",KEY_S],["hold","unit","保持",KEY_H],
- ["patrol","unit","巡逻",KEY_P],["hero","unit","选中英雄",KEY_F1],["all","unit","全部士兵",KEY_F2],["idle","unit","闲置士兵",KEY_PERIOD],
+const KEYS=[["move","unit","移动",KEY_M],["assault","unit","攻击",KEY_A],["stop","unit","停止",KEY_S],["hold","unit","保持",
+ KEY_H],
+ ["patrol","unit","巡逻",KEY_P],["hero","unit","选中英雄",KEY_F1],["all","unit","全部士兵",KEY_F2],["idle","unit","闲置士兵",
+  KEY_PERIOD],
  ["deputy","unit","副官接管",KEY_J],["sweep","unit","英雄拾取周围装备",KEY_I],
- ["skill0","hero","",KEY_Q],["skill1","hero","",KEY_W],["skill2","hero","",KEY_E],["skill3","hero","",KEY_D],["skill4","hero","",KEY_R],
- ["learn","hero","按住加技能点",KEY_O],["drink0","hero","消耗品 1",KEY_KP_7],["drink1","hero","消耗品 2",KEY_KP_8],["drink2","hero","消耗品 3",KEY_KP_9],
+ ["skill0","hero","",KEY_Q],["skill1","hero","",KEY_W],["skill2","hero","",KEY_E],["skill3","hero","",
+  KEY_D],["skill4","hero","",KEY_R],
+ ["learn","hero","按住加技能点",KEY_O],["drink0","hero","消耗品 1",KEY_KP_7],["drink1","hero","消耗品 2",KEY_KP_8],["drink2",
+  "hero","消耗品 3",KEY_KP_9],
  ["inventory","hero","装备与背包",KEY_F9],
- ["tab0","build","建造菜单",KEY_B],["repair","build","修理",KEY_T],["upgrade","build","升级",KEY_U],["remove","build","拆除",KEY_DELETE],
- ["train0","build","训练兵种 1",KEY_Z],["train1","build","训练兵种 2",KEY_X],["train2","build","训练兵种 3",KEY_G],["train3","build","训练兵种 4",KEY_Y],
+ ["tab0","build","建造菜单",KEY_B],["repair","build","修理",KEY_T],["upgrade","build","升级",KEY_U],["remove","build","拆除",
+  KEY_DELETE],
+ ["train0","build","训练兵种 1",KEY_Z],["train1","build","训练兵种 2",KEY_X],["train2","build","训练兵种 3",KEY_G],["train3",
+  "build","训练兵种 4",KEY_Y],
  ["academy","build","城防与科技",KEY_F3],
- ["camUp","sys","镜头上移",KEY_UP],["camDown","sys","镜头下移",KEY_DOWN],["camLeft","sys","镜头左移",KEY_LEFT],["camRight","sys","镜头右移",KEY_RIGHT],
- ["turnLeft","sys","镜头左转",KEY_C],["turnRight","sys","镜头右转",KEY_V],["home","sys","回基地",KEY_SPACE],["focus","sys","镜头聚焦选中",KEY_F],
- ["skip","sys","提前来袭",KEY_N],["pause","sys","暂停",KEY_QUOTELEFT],["faster","sys","加快速度",KEY_EQUAL],["slower","sys","减慢速度",KEY_MINUS],
+ ["camUp","sys","镜头上移",KEY_UP],["camDown","sys","镜头下移",KEY_DOWN],["camLeft","sys","镜头左移",KEY_LEFT],["camRight","sys",
+  "镜头右移",KEY_RIGHT],
+ ["turnLeft","sys","镜头左转",KEY_C],["turnRight","sys","镜头右转",KEY_V],["home","sys","回基地",KEY_SPACE],["focus","sys",
+  "镜头聚焦选中",KEY_F],
+ ["skip","sys","提前来袭",KEY_N],["pause","sys","暂停",KEY_QUOTELEFT],["faster","sys","加快速度",KEY_EQUAL],["slower","sys",
+  "减慢速度",KEY_MINUS],
  ["save","sys","快速存档",KEY_K],["load","sys","快速读档",KEY_L],["north","sys","镜头复位",KEY_HOME],["bare","sys","隐藏界面",KEY_F10]]
-const NAMES={KEY_UP:"↑",KEY_DOWN:"↓",KEY_LEFT:"←",KEY_RIGHT:"→",KEY_SPACE:"Space",KEY_QUOTELEFT:"~",KEY_EQUAL:"+",KEY_MINUS:"-",KEY_PERIOD:".",
- KEY_COMMA:",",KEY_SLASH:"/",KEY_SEMICOLON:";",KEY_APOSTROPHE:"'",KEY_BRACKETLEFT:"[",KEY_BRACKETRIGHT:"]",KEY_BACKSLASH:"\\",KEY_DELETE:"Del",
- KEY_KP_ADD:"Num+",KEY_KP_SUBTRACT:"Num-",KEY_KP_MULTIPLY:"Num*",KEY_KP_DIVIDE:"Num/",KEY_KP_PERIOD:"Num.",KEY_PAGEUP:"PgUp",KEY_PAGEDOWN:"PgDn"}
+const NAMES={KEY_UP:"↑",KEY_DOWN:"↓",KEY_LEFT:"←",KEY_RIGHT:"→",KEY_SPACE:"Space",KEY_QUOTELEFT:"~",KEY_EQUAL:"+",
+ KEY_MINUS:"-",KEY_PERIOD:".",
+ KEY_COMMA:",",KEY_SLASH:"/",KEY_SEMICOLON:";",KEY_APOSTROPHE:"'",KEY_BRACKETLEFT:"[",KEY_BRACKETRIGHT:"]", \
+  KEY_BACKSLASH:"\\",KEY_DELETE:"Del",
+ KEY_KP_ADD:"Num+",KEY_KP_SUBTRACT:"Num-",KEY_KP_MULTIPLY:"Num*",KEY_KP_DIVIDE:"Num/",KEY_KP_PERIOD:"Num.", \
+  KEY_PAGEUP:"PgUp",KEY_PAGEDOWN:"PgDn"}
 # Digits pick squads and buildings, F4 to F8 and F11 have fixed uses, the rest belong to the system.
-const FIXED=[KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_MENU,KEY_BACKSPACE,KEY_TAB,
- KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_F4,KEY_F5,KEY_F6,KEY_F7,KEY_F8,KEY_F11,KEY_F12,KEY_PRINT]
+const FIXED=[KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_MENU,
+ KEY_BACKSPACE,KEY_TAB,
+ KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_F4,KEY_F5,KEY_F6,KEY_F7,KEY_F8,KEY_F11,KEY_F12, \
+  KEY_PRINT]
 
 static var now:Dictionary=DEFAULTS.duplicate()
 static var keys:Dictionary={}
@@ -66,9 +86,7 @@ static func open(game,path:String)->void:
  rules={"preset":"core:standard","options":{}}
  if FileAccess.file_exists(path):read(JSON.parse_string(FileAccess.get_file_as_string(path)))
  for id in ["Effects","Units","Nature","Music"]:
-  if AudioServer.get_bus_index(id)<0:
-   AudioServer.add_bus()
-   AudioServer.set_bus_name(AudioServer.bus_count-1,id)
+  ensure_bus(id)
  # What fighters shout and swing belongs to the same slider as every other effect.
  AudioServer.set_bus_send(AudioServer.get_bus_index("Units"),"Effects")
 
@@ -135,7 +153,8 @@ static func apply(id:String)->void:
     host.world.muted=not now.sound
     if not now.sound:host.world.silence()
   "camMax","camDefault":
-   if host.world and host.mode=="battle":host.world.reach_for=minf(now.camDefault if id=="camDefault" else host.world.zoom,now.camMax)
+   if host.world and host.mode=="battle":host.world.reach_for=minf(now.camDefault if id=="camDefault"
+    else host.world.zoom,now.camMax)
   "lootMin":host.hud.minimum=int(now.lootMin)
   "salvage":
    if host.mode=="battle" and host.s.status==0 and host.s.leader!=null:
@@ -150,7 +169,8 @@ static func picture()->void:
  view.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR if q.scale==1. else Viewport.SCALING_3D_MODE_FSR
  view.scaling_3d_scale=q.scale
  view.msaa_3d=q.msaa
- RenderingServer.directional_shadow_atlas_set_size(q.shadow,ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/16_bits",true))
+ RenderingServer.directional_shadow_atlas_set_size(q.shadow,
+  ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/16_bits",true))
  RenderingServer.directional_soft_shadow_filter_set_quality(q.soft)
  land()
 
@@ -262,3 +282,8 @@ static func wire(options:Dictionary)->String:
  for k in ["waves","firstWave","incomeMul","zombieHp","lootRate","horde","allies","endless","land"]:
   if options.has(k):out[k]=options[k]
  return JSON.stringify(whole(out))
+
+static func ensure_bus(id:String)->void:
+ if AudioServer.get_bus_index(id)<0:
+  AudioServer.add_bus()
+  AudioServer.set_bus_name(AudioServer.bus_count-1,id)

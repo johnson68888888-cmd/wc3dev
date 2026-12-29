@@ -29,7 +29,9 @@ func prepare(host,fibre:Texture2D,terrain:Texture2D)->void:
  plane.size=Vector2(2.,2.)
  plane.subdivide_width=20
  plane.subdivide_depth=20
- var rows:=[[plane,preload("res://hero/aura/floor.gdshader"),-5],[Hearth.strips(64,6),preload("res://hero/aura/tongues.gdshader"),2],[specks(64),preload("res://hero/aura/motes.gdshader"),3],[specks(7),preload("res://hero/aura/motes.gdshader"),3]]
+ var rows:=[[plane,preload("res://hero/aura/floor.gdshader"),-5],[Hearth.strips(64,6),
+  preload("res://hero/aura/tongues.gdshader"),2],[specks(64),preload("res://hero/aura/motes.gdshader"),3],
+  [specks(7),preload("res://hero/aura/motes.gdshader"),3]]
  for i in 4:
   var m:=ShaderMaterial.new()
   m.shader=rows[i][1]
@@ -65,9 +67,7 @@ static func shifted(box:BoxMesh)->ArrayMesh:
  var at:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
  for i in at.size():at[i].y+=.475
  data[Mesh.ARRAY_VERTEX]=at
- var out:=ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out
+ return preload("res://world/batches.gd").triangles(data)
 
 func present(state:Dictionary,back:float)->void:
  var risen:=form.present(state,back)
@@ -80,21 +80,8 @@ func present(state:Dictionary,back:float)->void:
  var blessed:PackedFloat32Array=[]
  for j in 4:
   var k:int=world.Ids.heroes[j]
-  var here:=[]
-  var fallen:=[]
   var own:bool=h!=null and h.id>0 and int(h.k)==k
-  if own:here.append([Vector2(h.x,h.z).lerp(Vector2(h.prev[0],h.prev[1]),back),1. if h.learned[SKILL[j]]>0 else FAINT,true])
-  if world.sim.active_batches().has(k):
-   var all:PackedFloat32Array=world.sim.batch(k)
-   for i in range(0,mini(all.size(),16*8),16):
-    var p:=Vector2(all[i+3],all[i+11])
-    # The poses 40 to 59 are those of dying.
-    if all[i+12]>=40. and all[i+12]<60.:
-     fallen.append(p)
-     here.append([p,0.,false])
-     continue
-    if not own or p.distance_squared_to(Vector2(h.x,h.z))>.05:here.append([p,1.,false])
-  if own and fallen.any(func(p):return p.distance_squared_to(Vector2(h.x,h.z))<.05):here.remove_at(0)
+  var here:=aura_sources(j,k,h,back,own)
   var kept:=[]
   for one in here:
    var p:Vector2=one[0]
@@ -119,27 +106,59 @@ func present(state:Dictionary,back:float)->void:
    kept.append([p,way,k_now,calm])
    if world.focus.distance_squared_to(p)>pow(world.zoom*1.25+12.,2.):continue
    var y:float=world.elevation(p)
-   var up:=0.
-   for one_up in risen:
-    if one_up[0]==j and p.distance_squared_to(one_up[1])<.3:up=one_up[2]
+   var up:=awakening(risen,j,p)
    var r:float=REACH[j]*(.75+.25*k_now)*(1.+.22*up)
    # The shafts of the watcher thin out before his dark wings.
    var wide:=r*1.18
-   clouds.append_array([wide,0.,0.,p.x,0.,TALL[j]*(.55+.45*k_now)*(1.+.3*up),0.,y,0.,0.,wide,p.y,j,.3+.6*k_now+(.3 if j else -.45)*up,up,0.])
-   rows.append_array([r,0.,0.,p.x,0.,HIGH[j]*(.6+.4*k_now),0.,y,0.,0.,r,p.y,j+(.45*up if j==3 else 0.),k_now,way.x,way.y])
-   if own and here.size()>0 and kept.size()==1 and int(state.matchup)==0:bless(blessed,j,p,maxf(h.radius[SKILL[j]],0.),k_now)
-   if lit<lamps.size():
-    var l:=lamps[lit]
-    l.position=Vector3(p.x,y+.7,p.y)
-    l.light_color=LIGHT[j]
-    l.omni_range=4.2+1.6*up
-    if j==3:l.light_color=LIGHT[3].lerp(Color("#4fb4ff"),up)
-    l.light_energy=GLOW[j]*(k_now+.9*up)*(1.+.12*sin(now*5.3+j)+.07*sin(now*11.7))
-    # The glow of an awakened hero throws the shadows of his legs and of the stones that hang round him.
-    l.shadow_enabled=up>.5
-    l.show()
-    lit+=1
+   clouds.append_array([wide,0.,0.,p.x,0.,TALL[j]*(.55+.45*k_now)*(1.+.3*up),0.,y,0.,0.,wide,p.y,j,
+    .3+.6*k_now+(.3 if j else -.45)*up,up,0.])
+   rows.append_array([r,0.,0.,p.x,0.,HIGH[j]*(.6+.4*k_now),0.,y,0.,0.,r,p.y,j+(.45*up if j==3 else 0.),k_now,way.x,
+    way.y])
+   if own and here.size()>0 and kept.size()==1 and int(state.matchup)==0:bless(blessed,j,p,maxf(h.radius[SKILL[j]],
+    0.),k_now)
+   lit=aura_light(lit,p,y,j,up,k_now,now)
   seen[j]=kept
+ show_auras(lit,now,clouds,rows,blessed)
+
+func aura_sources(j:int,k:int,h,back:float,own:bool)->Array:
+ var here:=[]
+ var fallen:=[]
+ if own:here.append([Vector2(h.x,h.z).lerp(Vector2(h.prev[0],h.prev[1]),back),1. if h.learned[SKILL[j]]>0 else FAINT,
+  true])
+ if world.sim.active_batches().has(k):
+  var all:PackedFloat32Array=world.sim.batch(k)
+  for i in range(0,mini(all.size(),16*8),16):
+   var p:=Vector2(all[i+3],all[i+11])
+   # The poses 40 to 59 are those of dying.
+   if all[i+12]>=40. and all[i+12]<60.:
+    fallen.append(p)
+    here.append([p,0.,false])
+    continue
+   if not own or p.distance_squared_to(Vector2(h.x,h.z))>.05:here.append([p,1.,false])
+ if own and fallen.any(func(p):return p.distance_squared_to(Vector2(h.x,h.z))<.05):here.remove_at(0)
+ return here
+
+func awakening(risen:Array,j:int,p:Vector2)->float:
+ var up:=0.
+ for one_up in risen:
+  if one_up[0]==j and p.distance_squared_to(one_up[1])<.3:up=one_up[2]
+ return up
+
+func aura_light(lit:int,p:Vector2,y:float,j:int,up:float,k_now:float,now:float)->int:
+ if lit<lamps.size():
+  var l:=lamps[lit]
+  l.position=Vector3(p.x,y+.7,p.y)
+  l.light_color=LIGHT[j]
+  l.omni_range=4.2+1.6*up
+  if j==3:l.light_color=LIGHT[3].lerp(Color("#4fb4ff"),up)
+  l.light_energy=GLOW[j]*(k_now+.9*up)*(1.+.12*sin(now*5.3+j)+.07*sin(now*11.7))
+  # The glow of an awakened hero throws the shadows of his legs and of the stones that hang round him.
+  l.shadow_enabled=up>.5
+  l.show()
+  lit+=1
+ return lit
+
+func show_auras(lit:int,now:float,clouds:PackedFloat32Array,rows:PackedFloat32Array,blessed:PackedFloat32Array)->void:
  for i in range(lit,lamps.size()):lamps[i].hide()
  for m in inks:m.set_shader_parameter("clock",now)
  world.upload(layers[4],clouds)

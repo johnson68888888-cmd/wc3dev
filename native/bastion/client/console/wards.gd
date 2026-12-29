@@ -100,7 +100,8 @@ func ward_card(halls:Dictionary)->void:
  var rows:=[["已选建筑",str(int(halls.total))],["同类完工",str(int(halls.ready))]]
  if not rules.buildings[k].train.is_empty():
   rows.append_array([["训练队列",str(queued)],["跟随集结",str(int(halls.follow))]])
- else:rows.append_array([["同类受损",str(same.filter(func(b):return b.hp<b.max).size())],["待修理",str(int(state.console.selectedBill[0]))]])
+ else:rows.append_array([["同类受损",str(same.filter(func(b):return b.hp<b.max).size())], \
+  ["待修理",str(int(state.console.selectedBill[0]))]])
  for j in rows.size():
   var x:=1009.+131.*(j%2)
   var y:=823.+24.*floori(j/2.)

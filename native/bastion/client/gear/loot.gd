@@ -1,5 +1,4 @@
-# What lies on the battlefield: name plates over the drops, the banner of a great one, the dawn reclaim and the
-# boss's three legends. Nothing here is modal, the fight goes on underneath.
+# Draw ground loot, item names, dawn recovery and legendary choices.
 extends "res://gear/words.gd"
 const PLATES=10
 # Forge mode: "", salvage, gearUp, reroll, promote, socket or autoGear. The drawer: "", ready, materials or wish.
@@ -49,7 +48,8 @@ func drops()->void:
   if not all and not near and (g.q<2 and g.set==null or g.q<minimum):continue
   var top_at:Vector2=map_view.pixel(Vector2(g.p[0],g.p[1]),rules.stores.draw.labelY)
   if top_at.x<-116. or top_at.x>wide+116. or not on_field(foot):continue
-  shown.append([g,top_at,plate_rank(g)*1e8-top_at.distance_squared_to(Vector2(wide,tall-158.)*.5)+(1e12 if near else 0.)])
+  shown.append([g,top_at,plate_rank(g)*1e8-top_at.distance_squared_to(Vector2(wide,tall-158.)*.5)+(1e12 if near
+   else 0.)])
  if not all and shown.size()>PLATES:
   shown.sort_custom(func(a,b):return a[2]>b[2])
   shown=shown.slice(0,PLATES)
@@ -134,7 +134,8 @@ func watch_loot()->void:
   if seen_loot>=0 and g.id>seen_loot and g.until<=0 and (g.q>=3 or g.set!=null):
    if great==null or plate_rank(g)>plate_rank(great):great=g
  if seen_loot<0 or newest>seen_loot:seen_loot=newest
- if great!=null:announce(label(great)+"（%d 级）"%great.lv,grade(great),"套装" if great.set!=null else ("传奇掉落" if great.q==4 else "史诗掉落"),great.q==4 and great.set==null)
+ if great!=null:announce(label(great)+"（%d 级）"%great.lv,grade(great),"套装" if great.set!=null else ("传奇掉落"
+  if great.q==4 else "史诗掉落"),great.q==4 and great.set==null)
 
 func announce(name_text:String,tint:Color,small:String,big:=false)->void:
  banner_from=Time.get_ticks_msec()
@@ -222,7 +223,8 @@ func boss_choice()->void:
  tx("传奇三选一 · %d 级"%offer.lv,top.position.x+8,top.get_center().y,12,WARM,title)
  rtx("展开" if hide else "稍后",top.end.x-8,top.get_center().y,11,WARM if hot else INK)
  if hide:return
- tx("战斗继续 · %s · 待选 %d 件"%["落在击杀处" if state.leader==null or not state.leader.id else "选中落在英雄脚下",state.items.offers.size()],top.position.x,top.end.y+13,10,INK)
+ tx("战斗继续 · %s · 待选 %d 件"%["落在击杀处" if state.leader==null or not state.leader.id else "选中落在英雄脚下",
+  state.items.offers.size()],top.position.x,top.end.y+13,10,INK)
  var y:=top.end.y+26.
  for k in offer.keys:
   var part:=Rect2(top.position.x,y,top.size.x,option_height(k,top.size.x))
@@ -230,7 +232,8 @@ func boss_choice()->void:
   y=part.end.y+6.
 
 func reclaim_list()->Array:
- return state.items.ground.filter(func(g):return g.q<=rules.stores.loot.reclaimQ and g.until<=state.step and not g.spared)
+ return state.items.ground.filter(func(g):return g.q<=rules.stores.loot.reclaimQ and g.until<=state.step \
+  and not g.spared)
 
 func reclaim_gain()->String:
  var sum:=[]
@@ -253,5 +256,6 @@ func reclaim_button()->void:
  mat_icon(0,Rect2(box.position+Vector2(8,5),Vector2(18,18)))
  tx("回收地面低级装",box.position.x+33,box.get_center().y,12,INK,title)
  rtx(words,box.end.x-10,box.get_center().y,9,BONE_DIM)
- rich("reclaim",box,func():return {"title":"一键回收地面低级装","lines":["地上 %d 件%s色及以下的装备按分解规则折成材料：%s"%[n,rules.stores.quality[rules.stores.loot.reclaimQ].short,reclaim_gain()],
+ rich("reclaim",box,func():return {"title":"一键回收地面低级装","lines":["地上 %d 件%s色及以下的装备按分解规则折成材料：%s"%[n, \
+  rules.stores.quality[rules.stores.loot.reclaimQ].short,reclaim_gain()],
   "套装、传奇、成长、锁定装备和英雄刚丢下的装备不回收"]})

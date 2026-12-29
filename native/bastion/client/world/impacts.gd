@@ -1,6 +1,7 @@
 # What blows leave behind: drops, chips and sparks, pools on the ground, the thread of a sniper's round, healing light.
 # Rings of fixed size, so a siege costs no more than a skirmish. The shaders run on battle time and stand still with it.
 extends Node3D
+const Batches=preload("res://world/batches.gd")
 const SPATTER=preload("res://world/spatter.gdshader")
 const STAIN=preload("res://world/stain.gdshader")
 const RAY=preload("res://world/ray.gdshader")
@@ -11,9 +12,11 @@ const ROT=Color(.05,.03,.012)
 const GORE=Color(.17,.012,.01)
 const CHIP=Color(.9,.62,.3)
 const PRINTS=400
-const HORDE=["walker-a","walker-b","runner","fatty","plague-king","ghoul","spitter","elite","champion","bloat","ram","breaker","S02","S04"]
+const HORDE=["walker-a","walker-b","runner","fatty","plague-king","ghoul","spitter","elite","champion","bloat","ram",
+ "breaker","S02","S04"]
 # Bodies of stone, wood and metal do not bleed. By the model, so that a hired one is what the wild one is.
-const HARD=["visitor-U0","visitor-J2","visitor-J3","arc-U05","arc-E03R","stone-warden","tomb-oak","caldera","crown-stag","colossus","iron-stag-beetle","coffin"]
+const HARD=["visitor-U0","visitor-J2","visitor-J3","arc-U05","arc-E03R","stone-warden","tomb-oak","caldera",
+ "crown-stag","colossus","iron-stag-beetle","coffin"]
 var world
 var drops:MultiMesh
 var pools:MultiMesh
@@ -40,16 +43,9 @@ func ring(mesh:Mesh,shader:Shader,limit:int,order:int)->MultiMesh:
  ink.shader=shader
  ink.render_priority=order
  inks.append(ink)
- var m:=MultiMesh.new()
- m.transform_format=MultiMesh.TRANSFORM_3D
- m.use_colors=true
- m.use_custom_data=true
+ var m:=Batches.instances(true)
  m.mesh=mesh
- m.instance_count=limit
- m.visible_instance_count=0
- m.custom_aabb=AABB(Vector3(-275,-15,-275),Vector3(550,72,550))
- var node:=MultiMeshInstance3D.new()
- node.multimesh=m
+ var node:=Batches.particles(m,limit)
  node.material_override=ink
  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(node)
@@ -91,7 +87,8 @@ func clear()->void:
 func write(slot:int,m:MultiMesh,at:Transform3D,tint:Color,custom:Color)->void:
  var i:int=next[slot]%m.instance_count
  next[slot]+=1
- if m.visible_instance_count<mini(next[slot],m.instance_count):m.visible_instance_count=mini(next[slot],m.instance_count)
+ if m.visible_instance_count<mini(next[slot],m.instance_count):m.visible_instance_count=mini(next[slot],
+  m.instance_count)
  m.set_instance_transform(i,at)
  m.set_instance_color(i,tint)
  m.set_instance_custom_data(i,custom)
@@ -101,7 +98,8 @@ func spatter(p:Vector3,kind:int,tint:Color,force:float,high:float)->void:
 
 func pool(q:Vector2,size:float,tint:Color,strength:float,soot:=false)->void:
  var turn:=Basis(Vector3.UP,randf()*TAU).scaled(Vector3(size,1.,size*(.8+randf()*.4)))
- write(1,pools,Transform3D(turn,Vector3(q.x,world.elevation(q),q.y)),Color(tint.r,tint.g,tint.b,strength),Color(clock,randf(),1. if soot else 0.,0.))
+ write(1,pools,Transform3D(turn,Vector3(q.x,world.elevation(q),q.y)),Color(tint.r,tint.g,tint.b,strength),
+  Color(clock,randf(),1. if soot else 0.,0.))
 
 func near(q:Vector2)->bool:
  return q.distance_squared_to(world.focus)<pow(world.zoom*1.5+12.,2.)
@@ -133,8 +131,10 @@ func body(q:Vector2,ground:float,force:float,k:int)->void:
  if force>0. or randf()<.55:spatter(at,0,tint,force,high)
  if force<1.5:return
  var great:bool=d.body>.6
- pool(resting(q,k),(2.6 if d.hp<2000. else 4.) if great else .95+randf()*.55,tint*.8 if kind==0 else tint*.42,.6 if kind==0 else .78)
- for i in 10 if great else 2:world.works.spirit.puff(Vector3(q.x,ground+.15,q.y),1.5 if great else .7,.8 if great else .45)
+ pool(resting(q,k),(2.6 if d.hp<2000. else 4.) if great else .95+randf()*.55,tint*.8 if kind==0 else tint*.42,
+  .6 if kind==0 else .78)
+ for i in 10 if great else 2:world.works.spirit.puff(Vector3(q.x,ground+.15,q.y),1.5 if great else .7,
+  .8 if great else .45)
  if great:
   spatter(at,0,tint,2.,high)
   spatter(at+Vector3.UP*.4,0,tint,2.,high+.4)
@@ -177,7 +177,8 @@ func strides()->void:
    var off:=turn*Vector3(rows[i+4]*.14*big,0.,0.)
    var at:=q+Vector2(off.x,off.z)
    var deep:=Color(.16,.2,.27,.5) if ground=="snow" else Color(.035,.028,.02,.55)
-   write(3,prints,Transform3D(turn.scaled(Vector3.ONE*big)*Basis.from_scale(Vector3(.19,1.,.36)),Vector3(at.x,world.elevation(at),at.y)),deep,Color(clock,0.,2.,0.))
+   write(3,prints,Transform3D(turn.scaled(Vector3.ONE*big)*Basis.from_scale(Vector3(.19,1.,.36)),Vector3(at.x,
+    world.elevation(at),at.y)),deep,Color(clock,0.,2.,0.))
   else:world.works.spirit.puff(Vector3(q.x,world.elevation(q)+.08,q.y),.6,.35*big)
 
 func animate(t:float)->void:

@@ -1,5 +1,4 @@
-# Film strips of ordinary blows: every exhibit asked for strikes in the laboratory, and each picture of its row is one
-# moment of the swing, counted from the step in which the blow lands (at=-0.4,-0.1,0,0.2).
+# Show each attack around the step it lands, with offsets in seconds.
 extends "res://lab/qa.gd"
 const SIDE:=560
 const Ids=preload("res://identity.gd")
@@ -49,6 +48,15 @@ func run(host,path:String)->void:
  if value("at","").is_empty():at=[-.4,-.2,-.05,.05,.2,.4]
  var close:=float(value("close","1")[0])
  var strips:Array[Image]=[]
+ await contact_strips(lab,at,close,strips)
+ if not strips.is_empty():
+  var sheet:=Image.create(strips[0].get_width(),SIDE*strips.size(),false,Image.FORMAT_RGB8)
+  for i in strips.size():sheet.blit_rect(strips[i],Rect2i(Vector2i.ZERO,strips[i].get_size()),Vector2i(0,SIDE*i))
+  sheet.save_jpg(folder.path_join("strip.jpg"),.88)
+ print("BLOWS failures=",failures)
+ game.shutdown(1 if failures else 0)
+
+func contact_strips(lab,at:Array,close:float,strips:Array[Image])->void:
  for spot in value("who","human.0.0"):
   var way:=spot.split(".")
   var p:int=-1
@@ -88,12 +96,7 @@ func run(host,path:String)->void:
    game.paused=true
    strip.blit_rect(await frame_of(1.),Rect2i(0,0,SIDE,SIDE),Vector2i(SIDE*j,0))
    game.paused=false
-   print("MEASURE ",spot," ",at[j]," late=",snappedf(shown*.05,.001)," pose=",snappedf(body(k)[12],.01)," period=",period*.05)
+   print("MEASURE ",spot," ",at[j]," late=",snappedf(shown*.05,.001)," pose=",snappedf(body(k)[12],.01)," period=",
+    period*.05)
   strips.append(strip)
   strip.save_jpg(folder.path_join(spot+".jpg"),.88)
- if not strips.is_empty():
-  var sheet:=Image.create(strips[0].get_width(),SIDE*strips.size(),false,Image.FORMAT_RGB8)
-  for i in strips.size():sheet.blit_rect(strips[i],Rect2i(Vector2i.ZERO,strips[i].get_size()),Vector2i(0,SIDE*i))
-  sheet.save_jpg(folder.path_join("strip.jpg"),.88)
- print("BLOWS failures=",failures)
- game.shutdown(1 if failures else 0)

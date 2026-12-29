@@ -58,7 +58,8 @@ static func palace_pools()->Array:
  return list
 
 static func spring_pools()->Array:
- return [[Vector3(-.3,.166,0.),Vector2(.1,.1)],[Vector3(-.145,.02,0.),Vector2(.165,.165)],[Vector3(-.04,-.235,0.),Vector2(.322,.322)]]
+ return [[Vector3(-.3,.166,0.),Vector2(.1,.1)],[Vector3(-.145,.02,0.),Vector2(.165,.165)],[Vector3(-.04,-.235,0.),
+  Vector2(.322,.322)]]
 
 static func pack(at:PackedVector3Array,run:PackedFloat32Array,ix:PackedInt32Array)->ArrayMesh:
  var data:=[]
@@ -67,7 +68,8 @@ static func pack(at:PackedVector3Array,run:PackedFloat32Array,ix:PackedInt32Arra
  data[Mesh.ARRAY_CUSTOM0]=run
  data[Mesh.ARRAY_INDEX]=ix
  var mesh:=ArrayMesh.new()
- mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+ mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},
+  Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
  return mesh
 
 static func sheets(list:Array,s:float)->ArrayMesh:

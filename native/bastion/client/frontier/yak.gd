@@ -1,5 +1,6 @@
 # The pack yak: it breathes by the forest depot, and walks a ring in the laboratory (tools/yak.mjs).
 extends Node3D
+const Batches=preload("res://world/batches.gd")
 const KEY="caravan-yak"
 const RING=2.2
 static var form:=[]
@@ -16,9 +17,7 @@ func raise(host)->void:
   host.dress(ink,KEY)
   form=[host.mesh_for(KEY),ink]
  var node:=MultiMeshInstance3D.new()
- body=MultiMesh.new()
- body.transform_format=MultiMesh.TRANSFORM_3D
- body.use_custom_data=true
+ body=Batches.instances()
  body.mesh=form[0]
  body.instance_count=1
  body.set_instance_transform(0,Transform3D(Basis(Vector3.UP,-PI*.5).scaled(Vector3.ONE*float(gait.scale)),Vector3.ZERO))

@@ -1,5 +1,4 @@
-# What lives about houses: smoke, hearths, threads of soul, the acid and fire of the horde's towers. Whoever owns a house
-# puts a row in every frame, and the simulation library turns the rows into cards and pieces.
+# Render smoke, hearths and tower attacks from the simulation's building rows.
 extends "res://deeds/canvas.gd"
 const CARD=preload("res://deeds/card.gdshader")
 const FLAMES=preload("res://fire/cluster.gdshader")
@@ -17,7 +16,8 @@ func known(kind:String)->bool:
  return numbers[kind]>=0
 
 # `shot` holds its age, how long it flies, from where and to where.
-func put(kind:String,p:Vector3,yaw:float,size:float,spent:float,labour:float,time:float,shot:=[99.,1.,Vector3.ZERO,Vector3.ZERO])->void:
+func put(kind:String,p:Vector3,yaw:float,size:float,spent:float,labour:float,time:float,shot:=[99.,1.,Vector3.ZERO,
+ Vector3.ZERO])->void:
  if not known(kind):return
  var a:Vector3=shot[2]
  var b:Vector3=shot[3]
@@ -52,13 +52,7 @@ func build()->void:
  layer(land_,scar)
  layer(strands(),ink(preload("res://colony/cord.gdshader"),7))
  floors=[curtain,scar]
- for i in 4:
-  var lamp:=OmniLight3D.new()
-  lamp.omni_attenuation=1.65
-  lamp.shadow_enabled=false
-  lamp.hide()
-  add_child(lamp)
-  lamps.append(lamp)
+ prepare_lamps(lamps,4,1.65)
  ready_=true
  land()
 
@@ -76,20 +70,7 @@ func strands()->ArrayMesh:
  data.resize(Mesh.ARRAY_MAX)
  data[Mesh.ARRAY_VERTEX]=at
  data[Mesh.ARRAY_INDEX]=ix
- var out:=ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out
-
-func shine(row:PackedFloat32Array)->void:
- for i in lamps.size():
-  var l:=lamps[i]
-  var j:=i*8
-  l.visible=j<row.size()
-  if not l.visible:continue
-  l.position=Vector3(row[j],row[j+1],row[j+2])
-  l.light_color=Color(row[j+3],row[j+4],row[j+5]).linear_to_srgb()
-  l.light_energy=row[j+6]/PI
-  l.omni_range=row[j+7]
+ return preload("res://world/batches.gd").triangles(data)
 
 # After everybody has put their rows in, so that smoke and fire keep up with what they rise from.
 func _ready()->void:
@@ -110,4 +91,4 @@ func present(back:float)->void:
  world.sim.homes(rows,world.cam.global_position,Vector3(world.focus.x,world.elevation(world.focus),world.focus.y))
  rows=PackedFloat32Array()
  for i in layers.size():world.upload(layers[i],world.sim.home_rows(i))
- shine(world.sim.home_lamps())
+ shine(lamps,world.sim.home_lamps())

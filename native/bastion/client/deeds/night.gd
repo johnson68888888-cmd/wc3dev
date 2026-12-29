@@ -1,4 +1,4 @@
-# The fallen emperor's glass and night, and the eclipsed god's fire, in the order of the lists in deeds/show/doom/night.rs.
+# Draw glass, darkness and eclipse fire in the order defined by deeds/show/doom/night.rs.
 extends RefCounted
 const HEART=[Vector3(.975,-.2,0.),Vector3(.3,1.75,0.),.4,3]
 const EYE=[Vector3(.9,.773,.235),Vector3(-.55,.75,1.15),.13,2]
@@ -51,7 +51,8 @@ static func grid(n:int,m:int,at:Callable,forge,way:=Callable())->ArrayMesh:
     ix.append_array([k,k+1,k+n+2,k+n+2,k+n+1,k])
  return forge.made(p,up,uv,ix)
 
-# Its edge an arc of 1 m radius whose foremost point is the origin, looking along z; domed, so it is seen from the side too.
+# Its edge an arc of 1 m radius whose foremost point is the origin, looking along z; domed,
+# so it is seen from the side too.
 static func crescent(forge)->ArrayMesh:
  return grid(48,8,func(u:float,v:float)->Vector3:
   var x:=u*2.-1.
@@ -72,7 +73,8 @@ static func joined(parts:Array)->ArrayMesh:
  for m in parts:tool.append_from(m,0,Transform3D.IDENTITY)
  return tool.commit()
 
-# Sheets that stand on the edges of a sword, three to a side. UV: along the blade, and outwards. Normals: the way they grow.
+# Sheets that stand on the edges of a sword, three to a side. UV: along the blade, and
+# outwards. Normals: the way they grow.
 static func sheath(forge)->ArrayMesh:
  var parts:=[]
  for side in [-1.,1.]:

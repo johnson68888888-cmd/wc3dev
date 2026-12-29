@@ -12,7 +12,8 @@ func genes(doc:Dictionary)->void:
  var seat:Dictionary=doc.state.seats[int(b.seat)]
  seat.colony.rot=seat.colony.rot.filter(func(f):return f.owner!=b.id)
  doc.state.waves[0].next=20
- seat.colony.research={"done":["hide"],"jobs":[{"pool":b.id,"kind":"siege","end":doc.state.step+175}],"lost":0,"born":[]}
+ seat.colony.research={"done":["hide"],"jobs":[{"pool":b.id,"kind":"siege","end":doc.state.step+175}],"lost":0,
+  "born":[]}
  if not await resume_private(doc,"study at a visible pool"):return
  var pos:=Vector2(b.p[0],b.p[1])
  await centre(pos+Vector2(0.,2.),22.)
@@ -66,7 +67,8 @@ func rewind(doc:Dictionary)->void:
  await picture("rewind")
  if a.rows.size()!=5:return
  await play(140)
- check(not game.s.chapter.kneeling and game.s.chapter.rows.any(func(row):return row.fate=="grows"),"first free birth ordered")
+ check(not game.s.chapter.kneeling and game.s.chapter.rows.any(func(row):return row.fate=="grows"), \
+  "first free birth ordered")
  var almost:Dictionary=JSON.parse_string(game.sim.snapshot())
  await clocks()
  await clear_chapter(almost)
@@ -154,7 +156,10 @@ func endless_trial()->void:
  game.hud.herald.clear()
  check(game.s.orders.inspect!=null and game.s.orders.inspect.id==hive.id,"revival at the selected hive")
  await picture("rite")
- doc=JSON.parse_string(game.sim.snapshot())
+ await lose_altar(altar,hive)
+
+func lose_altar(altar:Dictionary,hive:Dictionary)->void:
+ var doc:Dictionary=JSON.parse_string(game.sim.snapshot())
  for b in doc.state.sites:
   if b.id==altar.id:b.hp=0.
  if not await resume_private(doc,"altar lost"):return

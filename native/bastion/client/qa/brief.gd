@@ -28,7 +28,8 @@ func coast()->void:
  game.hud.pointer=Vector2(-100,-100)
  await play(4)
  check(game.s.console.fronts.omens.size()==2,"night omens")
- check(game.hud.chronicle.any(func(a):return "涨潮" in a[1]) and game.hud.chronicle.any(func(a):return "溺尸" in a[1]),"night reports")
+ check(game.hud.chronicle.any(func(a):return "涨潮" in a[1]) and game.hud.chronicle.any(func(a):return "溺尸" in a[1]), \
+  "night reports")
  await picture("high-water")
  await button("messages")
  await picture("chronicle")

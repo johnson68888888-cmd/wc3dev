@@ -24,7 +24,8 @@ func present(state:Dictionary,back:float)->void:
  rites.spin.turn(world,back)
  aura.present(state,back)
  var shooting:=quiver.look(world,state)
- if not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step and dormant:return
+ if not shooting and state.effects.is_empty() and state.ancients.is_empty(
+  ) and state.dragon.until<=state.step and dormant:return
  begin()
  rites.begin()
  dormant=not shooting and state.effects.is_empty() and state.ancients.is_empty() and state.dragon.until<=state.step
@@ -40,6 +41,11 @@ func present(state:Dictionary,back:float)->void:
  dragon_view(state,back)
  rites.cold.gate.lead(self,state.dragon,(state.step-back-state.dragon.born)*.05)
  wild_aura(state,back)
+ field_effects(state,back)
+ finish()
+ rites.finish()
+
+func field_effects(state:Dictionary,back:float)->void:
  for e in state.effects:
   var t:float=maxf(.0,state.step-e.start-back)*.05
   var life:float=e.life*.05
@@ -62,21 +68,9 @@ func present(state:Dictionary,back:float)->void:
    "siteBolt":
     stream(p+Vector3.UP*4.,q+Vector3.UP, .085,1,t,life)
    "sentry":
-    var src:=p+Vector3.UP*r*.73
-    var dst:=q+Vector3.UP
-    var k:=clampf(t/life,0.,1.)
-    var point:=src.lerp(dst,k)+Vector3.UP*sin(k*PI)
-    stream(point.lerp(src,minf(1.,.13/maxf(.01,k))),point,.14,0,t,life)
-    lamp(point,LIGHT_ICE,2.,.72)
+    sentry_bolt(p,q,r,t,life)
    "rockfall":
-    for j in 14:
-     var v:=randoms[(id+j)%randoms.size()]
-     var f:=minf(t/(.28+.22*v.w),1.)
-     var stone:=p+Vector3(v.x,0.,v.y)*r*(.18+.71*v.z)
-     var size:=(.52+v.w*.61)*smoothstep(0.,.55,life-t)
-     stone.y=floor_at(stone)+8.*(1.-f*f)+size*.23
-     emit("basalt",stone,Basis(Vector3.RIGHT,v.x*TAU+f*4.).scaled(Vector3.ONE*size),Color(0.,0.,0.,0.))
-    Hurts.broken(rites,p,r,t-.3,.8)
+    falling_rocks(p,r,t,life,id)
    "fault":Hurts.broken(rites,p,r,t,1.)
    "rime":Hurts.rime(rites,p,r,t)
    "recall","passage":
@@ -93,5 +87,21 @@ func present(state:Dictionary,back:float)->void:
     for i in 3:veil(q,r*.46,1.35+i*.38,6,t,life,id+i)
    "lordStrike":Hurts.struck(rites,q,1.45 if r<3 else 2.,t,int(r) in [2,3,4])
    "bulwark","unbowed":rites.iron.wall(rites,e,leader if mine[id] else p,t,life,mine[id])
- finish()
- rites.finish()
+
+func sentry_bolt(p:Vector3,q:Vector3,r:float,t:float,life:float)->void:
+ var src:=p+Vector3.UP*r*.73
+ var dst:=q+Vector3.UP
+ var k:=clampf(t/life,0.,1.)
+ var point:=src.lerp(dst,k)+Vector3.UP*sin(k*PI)
+ stream(point.lerp(src,minf(1.,.13/maxf(.01,k))),point,.14,0,t,life)
+ lamp(point,LIGHT_ICE,2.,.72)
+
+func falling_rocks(p:Vector3,r:float,t:float,life:float,id:int)->void:
+ for j in 14:
+  var v:=randoms[(id+j)%randoms.size()]
+  var f:=minf(t/(.28+.22*v.w),1.)
+  var stone:=p+Vector3(v.x,0.,v.y)*r*(.18+.71*v.z)
+  var size:=(.52+v.w*.61)*smoothstep(0.,.55,life-t)
+  stone.y=floor_at(stone)+8.*(1.-f*f)+size*.23
+  emit("basalt",stone,Basis(Vector3.RIGHT,v.x*TAU+f*4.).scaled(Vector3.ONE*size),Color(0.,0.,0.,0.))
+ Hurts.broken(rites,p,r,t-.3,.8)

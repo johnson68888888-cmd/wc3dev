@@ -81,6 +81,23 @@ func rich_tip(box:Rect2,d:Dictionary)->void:
  if d.has("cost"):parts.append(["$",11,INK,21.,body,"",INK])
  if d.get("need","")!="":
   for s in fold(d.need,TIP_TEXT):parts.append([s,11,EMBER,17.,body,"",INK])
+ tip_details(d,parts)
+ var w:=142.
+ var h:=0.
+ for p in parts:
+  h+=p[3]
+  if p[1]==0:continue
+  var side:=0. if p[5]=="" else width_of(p[5].trim_prefix("!"),13,numbers)+(6. if p[5][0]=="!" else 18.)
+  w=maxf(w,width_of(p[0],p[1],p[4])+side)
+ if d.has("key"):w=maxf(w,width_of(head[0],13,title)+maxf(12.,width_of(d.key,9,numbers)+6.)+12.)
+ w=minf(w,TIP_TEXT)
+ var area:=Rect2(0,0,w+23.,h+19.)
+ area.position.x=clampf(box.position.x,7.,maxf(7.,wide-7.-area.size.x))
+ area.position.y=box.position.y-area.size.y-7.
+ if area.position.y<7.:area.position.y=minf(box.end.y+7.,maxf(7.,tall-area.size.y-7.))
+ paint_tip(area,w,d,parts)
+
+func tip_details(d:Dictionary,parts:Array)->void:
  var words:=[]
  for l in d.get("lines",[]):
   var s:String=l if l is String else l[0]
@@ -102,29 +119,16 @@ func rich_tip(box:Rect2,d:Dictionary)->void:
   var gain:int=d.vs.gain
   parts.append(["~",0,LINE,9.,body,"",INK])
   for s in fold("对比 "+d.vs.name,TIP_TEXT,10):parts.append([s,10,BONE_DIM,15.,body,"",INK])
-  parts.append(["战力",11,BONE_DIM,18.,body,"!"+("+" if gain>0 else "")+str(gain),UP if gain>0 else (EMBER if gain<0 else INK)])
+  parts.append(["战力",11,BONE_DIM,18.,body,"!"+("+" if gain>0 else "")+str(gain),UP if gain>0 else (EMBER if gain<0
+   else INK)])
   for r in d.vs.rows:parts.append([r[0],11,UP if r[1] else EMBER,16.,body,"",INK])
  if not d.get("foot",[]).is_empty():
   parts.append(["~",0,LINE,9.,body,"",INK])
   for l in d.foot:
    for s in fold(l,TIP_TEXT,10):parts.append([s,10,FAINT,14.8,body,"",INK])
- var w:=142.
- var h:=0.
- for p in parts:
-  h+=p[3]
-  if p[1]==0:continue
-  var side:=0. if p[5]=="" else width_of(p[5].trim_prefix("!"),13,numbers)+(6. if p[5][0]=="!" else 18.)
-  w=maxf(w,width_of(p[0],p[1],p[4])+side)
- if d.has("key"):w=maxf(w,width_of(head[0],13,title)+maxf(12.,width_of(d.key,9,numbers)+6.)+12.)
- w=minf(w,TIP_TEXT)
- var area:=Rect2(0,0,w+23.,h+19.)
- area.position.x=clampf(box.position.x,7.,maxf(7.,wide-7.-area.size.x))
- area.position.y=box.position.y-area.size.y-7.
- if area.position.y<7.:area.position.y=minf(box.end.y+7.,maxf(7.,tall-area.size.y-7.))
- shade(area,14.)
- grad(area,Color(.094,.078,.067,.97),Color(.039,.035,.031,.98))
- rim(area.grow(1.),Color.BLACK)
- rim(area,Color(GOLD,.6))
+
+func paint_tip(area:Rect2,w:float,d:Dictionary,parts:Array)->void:
+ bordered_panel(area,14.,Color(.094,.078,.067,.97),Color(.039,.035,.031,.98),Color(GOLD,.6))
  if d.has("edge"):draw_rect(Rect2(area.position,Vector2(area.size.x,2.)),d.edge)
  var x:=area.position.x+11.5
  var y:=area.position.y+9.

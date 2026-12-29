@@ -10,12 +10,6 @@ func learn(id:String)->void:
  action("study_go")
  await frames()
 
-func hotkey(code:Key)->void:
- var e:=InputEventKey.new()
- e.pressed=true
- e.keycode=code
- game._input(e)
-
 # Opens the page of what the fixture has just laid out.
 func page()->void:
  game.selection_tab()
@@ -61,6 +55,25 @@ func run(host,path:String)->void:
  w.zoom=29.
  game.controls.aim()
  await frames()
+ await research(w,sim)
+ await garrison(w)
+ await rampart(w)
+ await projects(w)
+ sim.trial(Ids.unit("ranger"))
+ game.enter()
+ w.focus=Vector2(0.,12.)
+ w.zoom=26.
+ game.controls.aim()
+ await frames(4)
+ hotkey(KEY_W)
+ click(w.pixel(Vector2(4.6,13.75)))
+ await play(41)
+ check(not sim.batch(-4).is_empty(),"burning ground")
+ await shot("native-burn")
+ print("SCIENCE QA failures=",failed)
+ game.shutdown(0 if not failed else 1)
+
+func research(w,sim)->void:
  action("build"+str(Ids.site("barracks")))
  click(w.pixel(Vector2(6.,1.)))
  await play(260)
@@ -91,6 +104,8 @@ func run(host,path:String)->void:
  await learn("3_1")
  await shot("native-doctrine")
  hotkey(KEY_ESCAPE)
+
+func garrison(w)->void:
  game.controls.action("all")
  await frames()
  click(w.pixel(Vector2(.5,.5)),MOUSE_BUTTON_RIGHT)
@@ -106,6 +121,8 @@ func run(host,path:String)->void:
  if n>1:action("unload")
  check(game.selected().crew.is_empty(),"empty seats")
  await frames()
+
+func rampart(w)->void:
  action("build"+str(Ids.site("wall")))
  drag_build(Vector2(-7.5,-4.5),Vector2(-3.5,-4.5))
  await play(180)
@@ -127,6 +144,8 @@ func run(host,path:String)->void:
  await play(340)
  check(game.selected().k==Ids.site("gate") and game.selected().vertical,"rotated gate")
  await shot("native-rampart")
+
+func projects(w)->void:
  action("build"+str(Ids.site("house")))
  click(w.pixel(Vector2(-5.5,1.5)))
  await play(210)
@@ -149,16 +168,3 @@ func run(host,path:String)->void:
  await shot("native-night")
  await play(1060)
  check(not game.s.night,"dawn")
- sim.trial(Ids.unit("ranger"))
- game.enter()
- w.focus=Vector2(0.,12.)
- w.zoom=26.
- game.controls.aim()
- await frames(4)
- hotkey(KEY_W)
- click(w.pixel(Vector2(4.6,13.75)))
- await play(41)
- check(not sim.batch(-4).is_empty(),"burning ground")
- await shot("native-burn")
- print("SCIENCE QA failures=",failed)
- game.shutdown(0 if not failed else 1)

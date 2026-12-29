@@ -38,7 +38,8 @@ Soil layered(vec2 x,vec4 w,float grove){
  Soil s=mixed(fine(x*.27,0.,dx*.27,dy*.27),fine(spun(x,.8,.6)*.083+.31,0.,spun(dx,.8,.6)*.083,spun(dy,.8,.6)*.083),k);
  float green=w.r*(1.-.7*grove);
  if(green>.001){
-  Soil g=mixed(fine(x*.19,1.,dx*.19,dy*.19),fine(spun(x,.6,-.8)*.125+.7,1.,spun(dx,.6,-.8)*.125,spun(dy,.6,-.8)*.125),k);
+  Soil g=mixed(fine(x*.19,1.,dx*.19,dy*.19),fine(spun(x,.6,-.8)*.125+.7,1.,spun(dx,.6,-.8)*.125,spun(dy,.6,-.8)*.125),
+   k);
   s=blend(s,g.a,g.n,green);
  }
  float deep=smoothstep(.15,.6,grove);

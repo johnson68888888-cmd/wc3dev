@@ -1,24 +1,5 @@
-# The blademaster's casts. Everything hangs on his sword: its light is swept from the baked blade (steel.gdshader), and
-# what the sword throws off - torn air, sparks, dust, cut ground - starts where the blade is at that moment.
-extends RefCounted
-const Impact=preload("res://skills/impact.gd")
-const Debris=preload("res://skills/debris.gd")
-const UP=Vector3.UP
-const SUN=Impact.SUN
-const DUSTY=6
-const EMBER=Color(1.5,.4,.11)
-const CRIMSON=Color(1.2,.07,.03)
-const GILT=Color(1.6,.62,.15)
-const WIND=Color(.5,.66,.72)
-const EARTH=Color(.34,.255,.17)
-const SPIN=22.
-## Sword tip in shares of the storm's radius, and its bearing ahead of the body's.
-const TIP=.71
-const AHEAD=-.31
-## Frames a second of his cast clip, and its frame when the blow falls.
-const LUNGE=Vector2(9.8,21.92)
-const DRAW=Vector2(2.36,13.15)
-
+# Anchor the swordsman's casts to the blade swept by steel.gdshader.
+extends "res://hero/blade/edge.gd"
 static func setup(b)->void:
  var arms:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://hero/arms.json"))
  for key in ["blade-sword","iron-hammer"]:
@@ -49,49 +30,6 @@ static func draw(b,e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector
   "focus":return focus(b,int(r),at,t,life)
   _:return false
  b.tint=Color.WHITE
- return true
-
-static func fade(t:float,a:float,z:float)->float:
- return 1.-smoothstep(a,z,t)
-
-static func body(b)->float:
- var u:Dictionary=b.world.rules.units[b.world.Ids.unit("blademaster")]
- return u.scale[0]*u.factor
-
-## A crescent of radius `r` whose middle points along `yaw`, `wide` metres across, tipped by `tilt` round its own chord.
-static func gust(b,p:Vector3,r:float,yaw:float,half:float,wide:float,t:float,k:float,hue:Color,heat:float,seed:int,tilt:=0.,roll:=0.)->void:
- if k<.012 or t<0.:return
- b.tint=Color(hue.r,hue.g,hue.b,heat)
- var axes:=Basis(UP,yaw)*Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,tilt)
- b.emit("gust",p,axes.scaled_local(Vector3(r,wide,r)),Color(half,t,seed%97,k))
-
-## The sword's own light. `rate` is how fast the body turns.
-static func steel(b,p:Vector3,yaw:float,pose:float,pace:float,span:float,rate:float,k:float,hue:Color)->void:
- if k<.012 or span<.004:return
- b.tint=Color(hue.r,hue.g,hue.b,rate)
- b.emit("blade-sword",p,Basis(UP,yaw).scaled_local(Vector3.ONE*body(b)),Color(pose,pace,span,k))
-
-static func scar(b,p:Vector3,q:Vector3,wide:float,t:float,life:float,heat:float,seed:int)->void:
- if t<0. or t>=life:return
- var way:=Vector3(q.x-p.x,0.,q.z-p.z)
- b.tint=Color(1.5,.42,.07,heat)
- b.emit("scar",p,Basis(way,UP,way.normalized().cross(UP)*wide),Color(t,life,seed%61,way.length()))
-
-## Earth thrown out from `p`, first `from` (a share of `r`) away, `high` metres up.
-static func dust(b,p:Vector3,r:float,t:float,life:float,seed:int,k:=1.,high:=.8,from:=.25)->void:
- if t<=0. or t>=life:return
- b.tint=Color(.27,.2,.135,k)
- b.emit("soil",p,Basis.from_scale(Vector3(r,high,r)),Color(t,life,seed%89,from))
-
-static func focus(b,key:int,at:Vector3,t:float,life:float)->bool:
- if key<10 or key>14:return false
- var u:=clampf(t/life,0.,1.)
- if key==14:
-  # The first half turn, before the storm breaks loose.
-  var yaw:float=b.spin.own if b.whirls(at) else b.spin.clock
-  steel(b,at,yaw,103.+t*22.,22.,minf(t,.1),SPIN*u*u,u*.8,EMBER)
-  gust(b,at+UP*.15,2.6-.6*u,yaw,.8,.6,t,u*.5,EARTH,0.,b.salt,-.1)
-  gust(b,at+UP*.15,2.8-.6*u,yaw+PI,.8,.6,t,u*.5,EARTH,0.,b.salt+3,-.1)
  return true
 
 static func storm(b,at:Vector3,r:float,t:float,life:float)->void:
@@ -142,27 +80,12 @@ static func storm(b,at:Vector3,r:float,t:float,life:float)->void:
  var glow:=here+Basis(UP,yaw+AHEAD)*Vector3(0.,0.,r*.45)
  b.lamp(glow,Color("#ff8a40"),r*1.25,2.3*smoothstep(0.,.15,t)*fade(-left,-.02,.25))
 
-static func square(x:float)->float:return x*x
-static func windowed(u:float)->float:return smoothstep(0.,.25,u)*(1.-smoothstep(.4,1.,u))
-
-## Each time the storm wounds, one full cut breaks out to the rim.
-static func bite(b,at:Vector3,r:float,t:float)->void:
- if t>.34:return
- var own:bool=b.whirls(at)
- var here:Vector3=at if own else b.on_ground(b.spinner(at))
- var yaw:float=(b.spin.own if own else b.spin.clock)+AHEAD-SPIN*t
- var u:=t/.34
- gust(b,here+UP*1.05,r*lerpf(.74,1.,1.-square(1.-u)),yaw+3.4*(1.-exp(-4.*t)),.7,r*.4,t,(1.-u)*1.3,
-  GILT if b.salt%2 else CRIMSON,1.,b.salt,.09 if b.salt%3 else -.09)
- for i in 2:
-  var rim:Vector3=b.on_ground(here+Basis(UP,yaw+i*PI*.86+.5)*Vector3(0.,0.,r*.86))
-  Impact.spray(b,rim+UP*.5,1.2,.7,t,SUN,.34,b.salt+i*13)
-
 static func release(b,q:Vector3,r:float,t:float)->void:
  var own:bool=b.whirls(q)
  var yaw:float=b.spin.own if own else b.spin.clock
  # The bearing at which the sword let go.
- var from:float=yaw if not own else b.spin.base+SPIN*(float(b.world.current.leader.turn[2]-b.world.current.leader.turn[1])*.05)+.88
+ var from:float=yaw if not own else b.spin.base+SPIN*(float(b.world.current.leader.turn[
+  2]-b.world.current.leader.turn[1])*.05)+.88
  if t<.3 and own:steel(b,q,yaw,108.+t*22.,22.,.1*(1.-t/.3)+.02,SPIN*(1.-t/.3),1.2*(1.-t/.36),GILT)
  var u:=clampf(t/.52,0.,1.)
  var out:=1.-pow(1.-u,3.)
@@ -177,7 +100,8 @@ static func release(b,q:Vector3,r:float,t:float)->void:
   var a:float=from+TAU*(i+.35*b.randoms[(b.salt+i*3)%b.randoms.size()].z)/7.
   var way:=Basis(UP,a)*Vector3.BACK
   var turned:=Basis(UP,a+.42)*Vector3.BACK
-  scar(b,b.on_ground(q+way*r*.36),b.on_ground(q+turned*r*(.78+.2*b.randoms[(b.salt+i)%b.randoms.size()].w)),.2,t-.03,1.75,1.,b.salt+i*11)
+  scar(b,b.on_ground(q+way*r*.36),b.on_ground(q+turned*r*(.78+.2*b.randoms[(b.salt+i)%b.randoms.size()].w)),.2,t-.03,
+   1.75,1.,b.salt+i*11)
  dust(b,q,r*1.05,t,.95,b.salt)
  Impact.smoke(b,q,r*.95,r*.3,t-.03,DUSTY,1.3,b.salt)
  Impact.spray(b,q+UP*.5,r*1.05,r*.55,t,SUN,.75,b.salt)
@@ -197,7 +121,8 @@ static func dash(b,p:Vector3,q:Vector3,r:float,t:float)->void:
   for i in 3:
    var lean:Vector3=side*[1.,-.8,.25][i]*r*.42
    b.tint=[CRIMSON,EMBER,GILT][i]
-   b.emit("rend",from+UP*[.95,.7,1.3][i]+side*[.16,-.2,0.][i],Basis(run,UP*[1.,.7,.45][i],lean),Color(t-.018*i,long+1.8,(b.salt+i*23)%71,[1.15,.85,.9][i]))
+   b.emit("rend",from+UP*[.95,.7,1.3][i]+side*[.16,-.2,0.][i],Basis(run,UP*[1.,.7,.45][i],lean),Color(t-.018*i,
+    long+1.8,(b.salt+i*23)%71,[1.15,.85,.9][i]))
   # He stands at the end already. The eye still finds him on the way.
   b.outline()
   var n:=3 if b.distant else 5
@@ -207,7 +132,8 @@ static func dash(b,p:Vector3,q:Vector3,r:float,t:float)->void:
    if u>=1.:continue
    b.tint=Color(1.35,.34,.12,1.2) if i%2 else Color(1.1,.55,.25,1.2)
    var foot:Vector3=b.on_ground(p.lerp(q,f))
-   b.emit("shade",foot,Basis(UP,yaw).scaled_local(Vector3.ONE*body(b)),Color(80.+lerpf(6.5,9.6,f),u,.5+.5*f,b.salt%53+i))
+   b.emit("shade",foot,Basis(UP,yaw).scaled_local(Vector3.ONE*body(b)),Color(80.+lerpf(6.5,9.6,f),u,.5+.5*f,
+    b.salt%53+i))
  # The sword comes down with the last step.
  var pose:=80.+LUNGE.x+LUNGE.y*t
  steel(b,q,yaw,minf(pose,99.),LUNGE.y,.14,0.,fade(t,.02,.14)*.7,GILT)
@@ -224,7 +150,8 @@ static func dash(b,p:Vector3,q:Vector3,r:float,t:float)->void:
   Impact.spray(b,spot+UP*.1,r*.7,r*.42,a,SUN,.5,b.salt+i)
   b.stones(spot,r*.6,a,SUN,6,.55,.6)
   for s in [-1.,1.]:
-   gust(b,spot+UP*.1+side*s*(.1+1.1*(1.-exp(-5.*maxf(a,0.)))),1.1+a,yaw+s*1.2,.7,.55+a*.6,a,.75*fade(a,.12,.62),EARTH,0.,b.salt+i*3,-.15)
+   gust(b,spot+UP*.1+side*s*(.1+1.1*(1.-exp(-5.*maxf(a,0.)))),1.1+a,yaw+s*1.2,.7,.55+a*.6,a,.75*fade(a,.12,.62),EARTH,
+    0.,b.salt+i*3,-.15)
  b.stones(q,r*1.05,t-.02,SUN,22,.8,.85)
  b.lamp(q+way,Color("#ff8a40"),r*2.6,6.*exp(-8.*t))
  b.lamp(p.lerp(q,.45),Color("#ff7030"),r*2.4,3.4*exp(-10.*t))
@@ -238,7 +165,8 @@ static func vanish(b,at:Vector3,p:Vector3,r:float,t:float)->void:
  var out:=1.-pow(1.-u,3.)
  for i in 3:
   var v:Vector4=b.randoms[(b.salt+i*13)%b.randoms.size()]
-  gust(b,p+UP*(.45+.35*i),lerpf(.8,r,out)*(.86+.14*v.z),yaw+TAU*i/3.+1.7*out,.86,r*(.14+.1*out),t,(1.-u)*1.15,WIND,.7,b.salt+i*5,-.1-.08*i)
+  gust(b,p+UP*(.45+.35*i),lerpf(.8,r,out)*(.86+.14*v.z),yaw+TAU*i/3.+1.7*out,.86,r*(.14+.1*out),t,(1.-u)*1.15,WIND,.7,
+   b.salt+i*5,-.1-.08*i)
  # A thin spiral climbs him and closes over his head.
  for i in 6:
   var a:=t-.035*i
@@ -262,7 +190,8 @@ static func ambush(b,q:Vector3,r:float,t:float)->void:
   gust(b,q-way*r*.5+UP*.85,r*(.56+.34*out),yaw-.2+.4*out,1.,r*.15,t,(1.-u)*1.1,CRIMSON,1.,b.salt+8,0.,-.3)
   for i in 4:
    var v:Vector4=b.randoms[(b.salt+i*11)%b.randoms.size()]
-   gust(b,q+UP*(.4+.4*v.w),r*lerpf(.3,1.,out)*(.88+.12*v.z),yaw+TAU*i/4.+1.5*out,.6,r*(.13+.09*out),t,(1.-u)*.8,WIND,.65,b.salt+i*7,-.14)
+   gust(b,q+UP*(.4+.4*v.w),r*lerpf(.3,1.,out)*(.88+.12*v.z),yaw+TAU*i/4.+1.5*out,.6,r*(.13+.09*out),t,(1.-u)*.8,WIND,
+    .65,b.salt+i*7,-.14)
  var side:=way.cross(UP)
  scar(b,b.on_ground(q-way*.8-side*.9),b.on_ground(q+way*1.1+side*.9),.24,t,1.1,1.,b.salt)
  dust(b,q,r,t,.7,b.salt)
@@ -285,7 +214,8 @@ static func thrown(b,p:Vector3,q:Vector3,r:float,t:float,life:float)->void:
  for i in 3:
   var f:=fly-.13*i
   if f<0.:continue
-  gust(b,p.lerp(q,f)-way*r*.8+UP*(1.-.1*i),r*(.95-.1*i),yaw,.95-.12*i,r*.3,t,k*[1.25,.7,.4][i],WIND if i else GILT,.9,b.salt+i*5,0.,.7 if b.salt%2 else -.7)
+  gust(b,p.lerp(q,f)-way*r*.8+UP*(1.-.1*i),r*(.95-.1*i),yaw,.95-.12*i,r*.3,t,k*[1.25,.7,.4][i],WIND if i else GILT,.9,
+   b.salt+i*5,0.,.7 if b.salt%2 else -.7)
  Impact.spray(b,q+UP*.8,r*.7,r*.45,t-life*.45,SUN,.34,b.salt)
 
 ## A cut so hard that it goes on through the struck one.
@@ -296,10 +226,12 @@ static func wave(b,at:Vector3,q:Vector3,r:float,t:float)->void:
  var u:=clampf(t/.38,0.,1.)
  var out:=1.-pow(1.-u,2.4)
  if u<1.:
-  gust(b,q-way*r*.75+UP*.95,r*lerpf(.7,1.7,out),yaw,.6,r*.25,t,(1.-u)*1.4,CRIMSON,1.,b.salt,0.,.16 if b.salt%2 else -.16)
+  gust(b,q-way*r*.75+UP*.95,r*lerpf(.7,1.7,out),yaw,.6,r*.25,t,(1.-u)*1.4,CRIMSON,1.,b.salt,0.,
+   .16 if b.salt%2 else -.16)
   gust(b,q-way*r*.75+UP*.8,r*lerpf(.6,1.45,out),yaw,.5,r*.22,t,(1.-u)*.9,GILT,1.,b.salt+4,0.,.1)
  Impact.spray(b,q+UP*.7,r*.6,r*.35,t,SUN,.42,b.salt)
- for i in 3:gust(b,q-way*r*.75+UP*.1,r*lerpf(.7,1.6,out),yaw+(i-1)*.4,.24,r*.26,t,.7*fade(t,.15,.55),EARTH,0.,b.salt+i,-.1)
+ for i in 3:gust(b,q-way*r*.75+UP*.1,r*lerpf(.7,1.6,out),yaw+(i-1)*.4,.24,r*.26,t,.7*fade(t,.15,.55),EARTH,0.,
+  b.salt+i,-.1)
 
 ## The awakened weapon: a moon of blood drives out over the whole fan at the pace of the rule and marks where it ends.
 static func front(b,p:Vector3,q:Vector3,start:float,t:float)->void:

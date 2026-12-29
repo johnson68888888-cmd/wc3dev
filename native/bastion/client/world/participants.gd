@@ -14,7 +14,8 @@ func head(x:float,w:float,s:String,small:="",right:="")->void:
  rule(x,249,w)
 
 func format_row()->void:
- for i in 4:pick("format"+str(i),FORMATS[i],Rect2(1056.3+119*i,56,115,32),i==active_format(),[FORMATS[i],OBJECTIVES[i]],true,13)
+ for i in 4:pick("format"+str(i),FORMATS[i],Rect2(1056.3+119*i,56,115,32),i==active_format(),
+  [FORMATS[i],OBJECTIVES[i]],true,13)
 
 func flag_icon(left:float,mid:float,index:int)->void:
  var c:Color=FLAGS[index]
@@ -40,7 +41,8 @@ func table_cell(i:int,column_index:int)->void:
  plate(box,box.has_point(pointer) or open,false)
  if open:rim(box,LIGHT)
  if column_index==2:flag_icon(box.position.x+9,c.y,index)
- tx(words,c.x+(4 if column_index==2 else -6),c.y,14,FAINT if t.kind==0 else LIGHT if open or t.kind==1 else INK,body,true)
+ tx(words,c.x+(4 if column_index==2 else -6),c.y,14,FAINT if t.kind==0 else LIGHT if open or t.kind==1 else INK,body,
+  true)
  var arrow:=Vector2(box.end.x-12,c.y-2.)
  draw_polyline(PackedVector2Array([arrow+Vector2(-4,0),arrow+Vector2(0,4),arrow+Vector2(4,0)]),GOLD,1.2,true)
 

@@ -1,5 +1,4 @@
-# The heroes' casts, composed from the skill library's parts (skills/README.md): lit rock, molten seams, rolling gas,
-# forked light, water-thin blades and dry ink. Every piece is redrawn from the age and seed of its effect.
+# Draw hero casts from their ages and seeds using the shared skill library.
 extends "res://skills/pool.gd"
 const Impact=preload("res://skills/impact.gd")
 const Debris=preload("res://skills/debris.gd")
@@ -51,7 +50,8 @@ func outline()->void:
  if mat.get_shader_parameter("poses"):return
  for id in world.squads:
   if str(id).ends_with("|blademaster"):
-   for key in ["poses","rows","width"]:mat.set_shader_parameter(key,world.squads[id].material_override.get_shader_parameter(key))
+   for key in ["poses","rows","width"]:mat.set_shader_parameter(key,
+    world.squads[id].material_override.get_shader_parameter(key))
 
 ## Draws the effect if it is one of the heroes'. `at` is where its hero stands now.
 func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:

@@ -24,7 +24,8 @@ static func build(forge)->void:
  for key in ["R23","C23"]:
   var box:=ShaderMaterial.new()
   box.shader=preload("res://deeds/ware.gdshader")
-  for slot in [["paint",""],["surface_map","-orm"],["bumps","-n"]]:box.set_shader_parameter(slot[0],world.picture(key+slot[1]))
+  for slot in [["paint",""],["surface_map","-orm"],["bumps","-n"]]:box.set_shader_parameter(slot[0],
+   world.picture(key+slot[1]))
   forge.layer(world.mesh_for(key),box,true)
  var sword:=ShaderMaterial.new()
  sword.shader=preload("res://deeds/bloodsword.gdshader")

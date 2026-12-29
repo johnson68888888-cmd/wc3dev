@@ -99,9 +99,11 @@ static func pyre(b,p:Vector3,r:float,h:float,k:float,t:float,seed:int)->void:
  put(b,"pyre",p+UP*(h*.5-.04),Basis(Vector3(r,x,0.),UP*h*.5,Vector3(0.,z,r)),Color(k,t,posmod(seed,97),0.))
 
 ## A burst of fire (`heat` above 0) or of dust in the colour of `tone`.
-static func blast(b,p:Vector3,r:float,heat:float,t:float,life:float,seed:int,tone:=Color(.1,.082,.072,1.),flat:=1.)->void:
+static func blast(b,p:Vector3,r:float,heat:float,t:float,life:float,seed:int,tone:=Color(.1,.082,.072,1.),
+ flat:=1.)->void:
  if t<=0. or t>=life:return
- put(b,"blast",p+UP*r*.6*flat,Basis(UP,seed*.7).scaled_local(Vector3(1.,flat,1.)*r),Color(heat,t,posmod(seed,97),life),tone)
+ put(b,"blast",p+UP*r*.6*flat,Basis(UP,seed*.7).scaled_local(Vector3(1.,flat,1.)*r),Color(heat,t,posmod(seed,97),
+  life),tone)
 
 ## Low dust driven outwards from `from` to `to` metres, no two clouds alike and none on a ring.
 static func skirt(b,q:Vector3,from:float,to:float,t:float,life:float,n:int,size:float,tone:Color,seed:int)->void:
@@ -172,9 +174,11 @@ static func boulder(seed:int,fine:int)->ArrayMesh:
  chip.seed=seed
  chip.frequency=1.4
  var g:=(1.+sqrt(5.))*.5
- var tops:=[Vector3(-1,g,0),Vector3(1,g,0),Vector3(-1,-g,0),Vector3(1,-g,0),Vector3(0,-1,g),Vector3(0,1,g),Vector3(0,-1,-g),Vector3(0,1,-g),Vector3(g,0,-1),Vector3(g,0,1),Vector3(-g,0,-1),Vector3(-g,0,1)]
+ var tops:=[Vector3(-1,g,0),Vector3(1,g,0),Vector3(-1,-g,0),Vector3(1,-g,0),Vector3(0,-1,g),Vector3(0,1,g),
+  Vector3(0,-1,-g),Vector3(0,1,-g),Vector3(g,0,-1),Vector3(g,0,1),Vector3(-g,0,-1),Vector3(-g,0,1)]
  var faces:=[]
- for f in [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]:
+ for f in [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],
+  [3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]:
   faces.append([tops[f[0]].normalized(),tops[f[1]].normalized(),tops[f[2]].normalized()])
  for i in fine:
   var next:=[]

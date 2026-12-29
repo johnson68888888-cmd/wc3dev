@@ -1,5 +1,4 @@
-# 武器觉醒: the day goes dark round the hero, the light of the ground winds into the weapon he raises, and at the blow it
-# breaks free in his own way: daybreak and wings, a hammer that splits the earth, three crimson moons, a crown of ice.
+# Draw the light gathered and released when a hero awakens a weapon.
 extends RefCounted
 const Kit=preload("res://hero/watcher/kit.gd")
 const Dawn=preload("res://hero/watcher/dawn.gd")
@@ -28,7 +27,8 @@ static func setup(b)->void:
 static func draw(b,k:int,q:Vector3,t:float)->void:
  var a:=t-BLOW
  var dark:=smoothstep(0.,BLOW*.8,t)*(1.-smoothstep(.1,1.5,a))
- if dark>.01:b.emit("gloom",Vector3(q.z,DUSK[k],0.),Basis(Vector3(q.x,15.,0.),Vector3(q.z,t,0.),Vector3(q.x,.85*dark,0.)),Color.WHITE)
+ if dark>.01:b.emit("gloom",Vector3(q.z,DUSK[k],0.),Basis(Vector3(q.x,15.,0.),Vector3(q.z,t,0.),Vector3(q.x,.85*dark,
+  0.)),Color.WHITE)
  var seed:int=b.salt
  var tip:Vector3=q+UP*HOLD[k].x+Basis(UP,yaw_of(b,q))*Vector3(0.,0.,HOLD[k].y)
  if a<0.:gather(b,k,q,tip,t)
@@ -74,7 +74,8 @@ static func moons(b,q:Vector3,a:float)->void:
   var out:=1.-pow(1.-u,3.)
   var turn:float=yaw+[.35,-.4,0.][i]
   var hue:Color=[Blade.CRIMSON,Blade.EMBER,Blade.CRIMSON][i]
-  Blade.gust(b,q+UP*(1.1+.25*i),R*lerpf(.45,1.12,out),turn,1.15-.1*i,R*(.36+.12*out),own,(1.-u)*1.7,hue,1.,b.salt+i*9,-.1,[.55,-.6,.05][i])
+  Blade.gust(b,q+UP*(1.1+.25*i),R*lerpf(.45,1.12,out),turn,1.15-.1*i,R*(.36+.12*out),own,(1.-u)*1.7,hue,1.,b.salt+i*9,
+   -.1,[.55,-.6,.05][i])
   Blade.gust(b,q+UP*.8,R*lerpf(.35,.95,out),turn+PI,1.,R*.3,own,(1.-u),hue,1.,b.salt+i*9+4,-.1,[-.35,.4,0.][i])
  if a<0.:return
  for i in 6:

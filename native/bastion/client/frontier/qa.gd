@@ -46,7 +46,8 @@ func campaign()->void:
  game.hud.pointer=roof
  game.hud.queue_redraw()
  await frames()
- check(not game.hud.tip.is_empty() and game.hud.tip[1].size()>0 and str(game.hud.tip[1][0]).contains(d.name),"claim tooltip")
+ check(not game.hud.tip.is_empty() and game.hud.tip[1].size()>0 and str(game.hud.tip[1][0]).contains(d.name),
+  "claim tooltip")
  var img:=get_viewport().get_texture().get_image()
  check(img.save_jpg(out+"post-tip.jpg",.965)==OK,"claim feedback")
  await shot("post-taking")

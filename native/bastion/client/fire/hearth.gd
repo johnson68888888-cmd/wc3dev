@@ -77,12 +77,12 @@ static func strips(count:int,up:int)->ArrayMesh:
  data[Mesh.ARRAY_VERTEX]=at
  data[Mesh.ARRAY_TEX_UV]=uv
  data[Mesh.ARRAY_INDEX]=ix
- var out:=ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
- return out
+ return preload("res://world/batches.gd").triangles(data)
 
-# A tongue is drawn while its number times `thin` stays below one. `now` and `before` are strengths 0..1, `since` the second at which the one took over from the other.
-static func put(rows:PackedFloat32Array,kind:int,p:Vector3,reach:float,high:float,now:float,before:float,since:float,seed:float,way:=Vector3.UP,back:=Vector2.ZERO,thin:=1.)->void:
+# A tongue is drawn while its number times `thin` stays below one. `now` and `before` are strengths 0..1, `since` the
+# second at which the one took over from the other.
+static func put(rows:PackedFloat32Array,kind:int,p:Vector3,reach:float,high:float,now:float,before:float,since:float,
+ seed:float,way:=Vector3.UP,back:=Vector2.ZERO,thin:=1.)->void:
  rows.append_array([p.x,p.y,p.z,reach,high,now,before,seed,back.x,back.y,kind,since,way.x,way.y,way.z,thin])
 
 func show_rows(fires:PackedFloat32Array,soil:PackedFloat32Array)->void:

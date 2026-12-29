@@ -63,25 +63,7 @@ func playbook()->void:
  profile.vault.append(second)
  profile.vault.append(item.duplicate(true))
  check(ui.adopt_records(profile),"import three heirlooms")
- await at_home()
- await button("vault:pick:1")
- await button("vault:buy:0")
- await button("vault:buy:0")
- await button("vault:buy:2")
- await button("vault:buy:4")
- await button("vault:trial:7")
- check(ui.account.choice.carry==1 and ui.records.tree==[2.,0.,1.,0.,1.] and ui.account.choice.trial==7,"carry, talents and trial")
- await picture("treasury")
- await button("vault:ask:0")
- await picture("confirm-drop")
- await button("vault:cancel")
- await button("vault:pure")
- check(ui.account.choice.pure and ui.account.choice.trial==7,"pure preserves trials")
- await picture("pure")
- await button("vault:pure")
- await button("page_archive")
- await picture("gallery")
- await button("page_legacy")
+ await purchases(ui)
  await button("found")
  for j in 120:
   await frames(1)
@@ -93,6 +75,31 @@ func playbook()->void:
  check(current.state.get("journey",{}).get("tier")==7 and game.s.gold==400,"trial and starting treasury in world")
  var slot:int=game.catalog.stores.bases[second.base].slot
  check(game.s.items.slots[slot]!=null and game.s.items.slots[slot].heir==7,"carry reaches battle")
+ await replacement(ui,saved,index)
+
+func purchases(ui)->void:
+ await at_home()
+ await button("vault:pick:1")
+ await button("vault:buy:0")
+ await button("vault:buy:0")
+ await button("vault:buy:2")
+ await button("vault:buy:4")
+ await button("vault:trial:7")
+ check(ui.account.choice.carry==1 and ui.records.tree==[2.,0.,1.,0.,1.] and ui.account.choice.trial==7,
+  "carry, talents and trial")
+ await picture("treasury")
+ await button("vault:ask:0")
+ await picture("confirm-drop")
+ await button("vault:cancel")
+ await button("vault:pure")
+ check(ui.account.choice.pure and ui.account.choice.trial==7,"pure preserves trials")
+ await picture("pure")
+ await button("vault:pure")
+ await button("page_archive")
+ await picture("gallery")
+ await button("page_legacy")
+
+func replacement(ui,saved:Dictionary,index:int)->void:
  var book:Dictionary=ui.export_records()
  var belt:Array=saved.state.seats[0].kit.slots
  for i in belt.size():
@@ -112,7 +119,8 @@ func playbook()->void:
  await button("vault:old:1")
  await picture("replace")
  await button("vault:store")
- check(ui.account.result.stored==1 and ui.account.choice.carry==null and ui.records.vault.size()==3,"replace chosen heir")
+ check(ui.account.result.stored==1 and ui.account.choice.carry==null and ui.records.vault.size()==3,
+  "replace chosen heir")
  check(book.vault[1].base!=ui.records.vault[1].base,"different item")
  await at_home()
  await button("vault:ask:2")
@@ -156,12 +164,14 @@ func worker_start()->void:
  game.set_pause(false)
  if not await waited(func():return game.s.step>=105,"worker checkpoint"):return
  game.set_pause(true)
- if not await waited(func():return game.pending_orders.is_empty() and game.sim.outstanding()==0,"pause after checkpoint"):return
+ if not await waited(func():return game.pending_orders.is_empty() and game.sim.outstanding()==0, \
+  "pause after checkpoint"):return
  var clock:int=game.s.step
  var gold:int=game.s.gold
  var movie:=out+"found.b3r"
  game.write_record(movie)
- if not await waited(func():return FileAccess.file_exists(movie) and game.pending_orders.is_empty(),"saved with its opening command"):return
+ if not await waited(func():return FileAccess.file_exists(movie) and game.pending_orders.is_empty(), \
+  "saved with its opening command"):return
  check(game.save_game(0,game.menu),"store campaign")
  if not await waited(func():return game.mode=="menu","back to launcher"):return
  check(ui.adopt_records({}),"empty today's profile")
@@ -177,7 +187,8 @@ func worker_start()->void:
  if not await waited(func():return game.s.replay.end,"veteran replay reaches the end"):
   print("clock ",game.s.step," ",game.s.replay)
   return
- check(game.s.replay.error==null and game.s.step==clock and game.s.gold==gold and game.s.items.slots[0].heir==10,"profile-independent playback")
+ check(game.s.replay.error==null and game.s.step==clock and game.s.gold==gold and game.s.items.slots[0].heir==10,
+  "profile-independent playback")
  check(ui.records.vault.is_empty() and ui.records.shards==0,"replay leaves archive alone")
  await picture("replayed")
 
