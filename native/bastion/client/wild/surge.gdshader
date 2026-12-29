@@ -1,4 +1,4 @@
-// Melt with a body: a torn wall thrown up out of the ground round one point. Wide it is a wave, thin and tall it is a jet.
+// Melt with a body: a torn wall thrown up out of the ground round one point.
 // It goes up fast, hangs, and is pulled down harder and harder. fx: age, seconds it rises, hangs and falls.
 // dye: metres its lip is thrown out, seed, clock.
 shader_type spatial;
@@ -47,17 +47,30 @@ void vertex(){
  float y=textureLod(terrain,spot/float(textureSize(terrain,0).x)+.5,0.).r+v*(high+.25)+sway*high*.12-.25;
  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(spot.x,y,spot.y,1.);
 }
+// Height of the skin: thick ropes that run up the wall, cut across by cracks.
+float skin(vec3 p){
+ float rope=eddy(p*vec3(2.1,.5,2.1))*.55+eddy(p*vec3(5.2,1.5,5.2))*.32+eddy(p*vec3(12.,4.2,12.))*.13;
+ return rope;
+}
 void fragment(){
- vec3 p=vec3(foot.x,foot.y*high*.55-dye.b*1.2,foot.z)+dye.g;
- float flow=eddy(p*vec3(1.9,.6,1.9))*.6+eddy(p*vec3(4.1,1.3,4.1))*.4;
- float fine=eddy(p*vec3(8.2,1.9,8.2))*.6+eddy(p*vec3(17.,3.4,17.))*.4;
- // The sheet thins towards its lip and tears into strings, and all over as it falls.
- float thin=foot.y*foot.y*.78+drop*.8-.36;
- float left=flow*.6+fine*.42+.3-thin;
+ float lap=foot.y*high;
+ vec3 p=vec3(foot.x,lap*.6-dye.b*1.1,foot.z)+dye.g;
+ float rope=skin(p);
+ float fine=eddy(p*vec3(9.2,3.6,9.2))*.6+eddy(p*vec3(19.,8.,19.))*.4;
+ // Near the lip only single strings and drops are left of the sheet, and as it falls all of it breaks up.
+ float left=rope*1.25+fine*.3+.42-pow(foot.y,1.4)*1.02-drop*.8;
  if(left<0.||high<.05)discard;
- float heat=1.-foot.y*.42-max(fx.x,0.)*.26-drop*.25;
- // Dark skin forms in ropes on what is still bright inside. A torn edge has gone cold already.
- float rope=smoothstep(-.1,.5,fine+flow*.5);
- float k=.42+heat*.42+flow*.36-rope*.34;
- ALBEDO=molten(clamp(k,.12,1.22)*mix(.5,1.,smoothstep(0.,.2,left)));
+ // The ropes are round: their skin turns from the eye towards the sides, and what looks up is lit by the sky.
+ float step_=.05;
+ vec2 slope=vec2(skin(p+vec3(step_,0.,step_))-skin(p-vec3(step_,0.,step_)),skin(p+vec3(0.,step_,0.))-rope)/step_;
+ float round_=1./sqrt(1.+dot(slope,slope)*.35);
+ float edge=smoothstep(0.,.3,left);
+ float age=clamp(max(fx.x,0.)/(fx.y+fx.z+fx.w),0.,1.);
+ // A black crust forms on the ropes, thickest where it is thin and old. Melt shows between them and in fine cracks.
+ float cold=smoothstep(-.18,.3,rope+foot.y*.42+age*.75-.28+fine*.16);
+ float crack=1.-smoothstep(0.,.085,abs(eddy(p*vec3(3.1,2.3,3.1)+7.)+fine*.2));
+ float inside=(1.05-.45*foot.y-.4*age+.5*(.5-rope))*mix(.35,1.,edge);
+ float k=mix(inside,.75*crack*(1.-.5*age),cold);
+ vec3 rock=vec3(.034,.026,.023)*(.35+1.1*round_)*(.7+.5*fine);
+ ALBEDO=rock*cold+molten(clamp(k,0.,1.3))*mix(.72,1.,round_)*mix(1.,smoothstep(.03,.2,k),cold);
 }

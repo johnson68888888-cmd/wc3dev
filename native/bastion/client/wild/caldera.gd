@@ -236,8 +236,8 @@ static func erupt(b,host,p:Vector3,heart:Vector3,duration:float,t:float,id:int,n
  Ground.heave(b,p,r*.97,id*.69,t,40 if b.distant else 80,1.02,pace,1.15,.8,1.3)
  # A breaker of melt runs to the rim, a second one stands up behind it, and the slabs it tore out fly over both.
  var out:=clampf(t/wave,0.,1.)
- Kit.surge(b,p,1.+(r-2.1)*out,3.9,1.9,t,Vector3(.16,.4,.5),now,id+3)
- Kit.surge(b,p,.6+r*.52*clampf((t-.05)/wave,0.,1.),2.7,1.1,t-.05,Vector3(.2,.3,.45),now,id+17)
+ Kit.surge(b,p,1.+(r-2.1)*out,2.7,1.5,t,Vector3(.16,.4,.5),now,id+3)
+ Kit.surge(b,p,.6+r*.52*clampf((t-.05)/wave,0.,1.),2.1,.9,t-.05,Vector3(.2,.3,.45),now,id+17)
  var slabs:=40 if b.distant else 84
  for i in slabs:
   var v:=Kit.dice(b,id+i*21+6)
@@ -259,13 +259,13 @@ static func erupt(b,host,p:Vector3,heart:Vector3,duration:float,t:float,id:int,n
   # A jet stands, hangs for a moment and drops back into its hole, where it goes on burning low.
   var jet:=smoothstep(0.,.16,own)*(1.-smoothstep(.42,1.05,own))
   var low:=smoothstep(.6,1.,own)*(1.-smoothstep(1.7+.5*v.w,2.7+.3*v.w,own))
-  Kit.surge(b,at,.34+row[2]*.035,row[2],row[2]*.17,own,Vector3(.2,.32,.62),now,id+i*9)
-  Hero.pyre(b,at,1.2,1.1+row[2]*.12*jet+.5*low,maxf(jet*.5,low*.62),t,id+i*7)
+  Hero.pyre(b,at,1.3,1.1+row[2]*.42*jet+.5*low,maxf(jet*.8,low*.62),t,id+i*7)
+  Hero.pyre(b,at+UP*row[2]*.2*jet,.7,row[2]*.62*jet,jet*.75,t+.37,id+i*7+3)
   # Melt thrown up in drops: a fast thin jet, a slower wide one, and what comes after.
-  for j in 3:Kit.drift(b,Kit.BURST,at,.75+.55*j,sqrt(row[2])*(1.05-.2*j),1.,own-.09*j,id+i*7+j)
+  for j in 5:Kit.drift(b,Kit.BURST,at,.5+.42*j,sqrt(row[2])*(1.12-.14*j),1.,own-.06*j,id+i*7+j)
   Kit.vent(b,at,.75,row[2]*.5,jet,now,id+i)
   Hero.blast(b,at,2.1+.12*row[2],1.05,own,.55,id+i*17,Color(.075,.058,.046,.5),1.)
-  Kit.lumps(b,at,row[2]*.62,row[2]*.6,own,6,.4,id+i*41,1.3)
+  Kit.lumps(b,at,row[2]*.62,row[2]*.6,own,8,.34,id+i*41,1.3)
   Kit.soft(b,at,2.1,1.5*exp(-own*.6),smoothstep(0.,.15,own)*gone,now,id+i,false,1.,0.,1.1*exp(-own*.5))
   Impact.spray(b,at,3.4,row[2]*.7,own,Impact.SUN,1.3,id+i)
   if i<4:host.lamp(at,GLOW,9.,5.5*exp(-2.6*own)+1.2*low)

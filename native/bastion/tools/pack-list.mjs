@@ -45,7 +45,7 @@ export function directReaders(root) {
 }
 
 function retired(data, files) {
-  const skip = unusedBuildings(data);
+  const skip = unusedBuildings(data, files);
   // The two cards use board() and page(). The ground only binds snag0 and snag1.
   for (const key of ['DECK', 'FOLIO', 'snag2']) skip.add(`${key}.meshbin`);
   const stale = /^(champion|visitor-chief[012]|[\w-]+-shadow)(?:-orm|-n)?\.(?:bc7|meshbin|vat)$/;
@@ -53,28 +53,26 @@ function retired(data, files) {
     const key = stale.exec(file)?.[1];
     if (key && !data.models[key]) skip.add(file);
     if (/^skill-(rise|lower|moves)\.meshbin$/.test(file)) skip.add(file);
-    if (file.endsWith('.png') && files.has(`${file.slice(0, -4)}.bc7`)) skip.add(file);
+    if (/(?:\.png|Normal-2\.webp|MetallicRoughness-1\.webp)$/.test(file) && files.has(file.replace(/\.\w+$/, '.bc7')))
+      skip.add(file);
   }
   return skip;
 }
 
+const MAPS = ['', 'MetallicRoughness-1', 'Normal-2'].flatMap((m) => ['.png', '.webp', '.bc7'].map((ext) => m + ext));
+
 // Dictionary.merge keeps the existing works entry. Its near and distant meshes differ from the director's.
-function unusedBuildings(data) {
-  const skip = new Set();
+function unusedBuildings(data, files) {
   const active = { ...data.director.works, ...data.works };
   const used = new Set(
     Object.values(active)
       .flat()
       .flatMap((r) => [r.mesh, r.paint]),
   );
-  for (const rows of Object.values(data.director.works)) {
-    for (const { mesh, paint } of rows) {
-      if (!used.has(mesh)) skip.add(`${mesh}.bin`);
-      if (used.has(paint)) continue;
-      for (const ext of ['.png', 'MetallicRoughness-1.webp', 'Normal-2.webp']) skip.add(paint + ext);
-    }
-  }
-  return skip;
+  const rows = Object.values(data.director.works).flat();
+  const shapes = rows.filter((r) => !used.has(r.mesh)).map((r) => `${r.mesh}.bin`);
+  const paints = rows.filter((r) => !used.has(r.paint)).flatMap((r) => MAPS.map((m) => r.paint + m));
+  return new Set([...shapes, ...paints].filter((name) => files.has(name)));
 }
 
 function levels(b, file) {

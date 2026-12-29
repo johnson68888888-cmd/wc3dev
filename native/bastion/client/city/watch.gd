@@ -114,6 +114,7 @@ func tend(state:Dictionary)->void:
   gather(state,marks,step*.05)
  var rows:=still.duplicate()
  bodies(rows)
+ world.works.spirit.loads(rows)
  hearth.show_rows(rows,soil)
 
 const SIDES=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]

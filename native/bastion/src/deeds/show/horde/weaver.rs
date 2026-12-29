@@ -53,7 +53,7 @@ fn throw(b: &Body, k: &mut Kit, e: &Contact, prey: &[Prey]) {
     };
     if g > 0.001 {
         if reel {
-            rope(b, k, &line, head, g)
+            rope(b, k, &line, head, g, seed)
         } else {
             needle(b, k, &line, head, u, g, seed)
         }
@@ -65,6 +65,12 @@ fn throw(b: &Body, k: &mut Kit, e: &Contact, prey: &[Prey]) {
         stands(b, k, e, src, p, age)
     }
     puncture(b, k, aim, reel, age, seed, g)
+}
+/// A single wet thread.
+fn thread(k: &mut Kit, path: &dyn Fn(f32) -> P3, wide: f32, c: Hue, life: f32, seed: f32, n: i32) {
+    if life >= 0.006 {
+        k.plume(Sheet::Thread, paint(seed, 1. - sat(life), c), n, path, &|f| wide * (0.67 + 0.33 * (f * PI).sin()))
+    }
 }
 fn target(b: &Body, p: P3, prey: &[Prey], reel: bool, age: f32) -> P3 {
     let mut aim = add(p, [0., 1.22, 0.]);
@@ -93,15 +99,15 @@ fn puncture(b: &Body, k: &mut Kit, aim: P3, reel: bool, age: f32, seed: f32, g: 
     );
     if reel {
         let coil = |f: f32| add(aim, [0.47 * (f * 14.).sin(), f * 0.91 - 0.45, 0.47 * (f * 14.).cos()]);
-        k.trail(&coil, 24, 0.05, ink(SILK, ease(age / 0.092) * g), 0.14)
+        thread(k, &coil, 0.085, ICHOR, ease(age / 0.092) * g, seed, 48)
     }
     k.halo(aim, 0.67, b.tone.hue, (-age * 13.).exp())
 }
-fn rope(b: &Body, k: &mut Kit, line: &dyn Fn(f32, f32) -> P3, head: f32, g: f32) {
+fn rope(b: &Body, k: &mut Kit, line: &dyn Fn(f32, f32) -> P3, head: f32, g: f32, seed: f32) {
     let c = b.tone.hue;
     for j in 0..3 {
-        let (wide, tint) = if j == 0 { (0.093, c) } else { (0.049, SILK) };
-        k.curve(&|f| line(f, j as f32), [0., head], 23, wide, ink(tint, 1.14 * g), [0., 0.19])
+        let (wide, tint) = if j == 0 { (0.17, ICHOR) } else { (0.1, VEIN) };
+        thread(k, &|f| line(f * head, j as f32), wide, tint, g, seed + j as f32, 40)
     }
     for j in 0..12 {
         let j = j as f32;
@@ -132,13 +138,13 @@ fn stands(b: &Body, k: &mut Kit, e: &Contact, src: P3, p: P3, age: f32) {
     }
     let live = 1. - ease((age - 0.55) / 0.4);
     let top = add(p, mul(unit(less(src, p)), 1.75));
-    k.trail(&|f| mix(p, top, f), 3, 0.13 * live, ink([1., 0.5, 0.45], 1.8 * live), 0.5);
+    k.trail(&|f| mix(p, top, f), 3, 0.13 * live, ink([0.85, 0.07, 0.05], 1.6 * live), 0.5);
     let hum = |f: f32| {
         let q = mix(top, src, f * 0.55);
         let y = 0.08 * (age * 70. + f * 9.).sin() * live - 0.5 * (PI * f).sin() * (1. - live);
         [q[0], q[1] + y, q[2]]
     };
-    k.trail(&hum, 7, 0.04, ink(b.tone.hue, 1.1 * live), 0.95);
+    thread(k, &hum, 0.06, ICHOR, live, e.order, 14);
     k.strike(p[0], p[2], e.r * 0.7, 0.5, live);
     k.spill(p, e.r * 0.75, e.order * 13. + e.z, [age, live], GORE, 3);
     let seed = 15 + e.order as i32 * 7;
@@ -149,17 +155,16 @@ fn stands(b: &Body, k: &mut Kit, e: &Contact, src: P3, p: P3, age: f32) {
         k.vapour(q, 0.9, i + e.order, 0.12 + 0.85 * sat(age), [0.3, 0.02, 0.03])
     }
 }
-/// Blood drawn home along a line: thick pulses that run from the victim to the hand.
+/// Blood drawn home along a line: swellings that run from the victim to the hand and shed drops.
 fn runs(b: &Body, k: &mut Kit, line: &dyn Fn(f32, f32) -> P3, gain: f32) {
     if gain <= 0.01 {
         return;
     }
-    let c = ink(b.tone.hue, 0.85 * gain);
-    k.plume(Sheet::Breath, paint(3.7, 0.24, c), 18, &|f| line(1. - f, 0.), &|_| 0.46);
     for i in 0..4 {
         let f = 1. - (b.s * 1.9 + i as f32 * 0.25).fract();
-        let run = |v: f32| line(sat(f + 0.13 * (1. - v)), 0.);
-        k.trail(&run, 4, 0.3, ink([1., 0.1, 0.08], 1.6 * gain), 0.95);
+        let run = |v: f32| line(sat(f + 0.11 * (0.5 - v)), 0.);
+        let style = paint(i as f32 * 2.3, 1. - sat(gain), ICHOR);
+        k.plume(Sheet::Thread, style, 9, &run, &|v| 0.05 + 0.23 * (PI * v).sin().powi(2));
         k.drop(add(line(f, 0.), [0., -0.15, 0.]), 0.16 * gain, 0.2, [0.4, 0.012, 0.015])
     }
 }

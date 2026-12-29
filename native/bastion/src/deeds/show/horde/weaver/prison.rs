@@ -14,12 +14,6 @@ const TIGHTEN: f32 = 3.38;
 const SNAP: f32 = 4.45;
 const FALL: f32 = 0.45;
 const NET: f32 = 2.52;
-/// A single wet thread.
-fn thread(k: &mut Kit, path: &dyn Fn(f32) -> P3, wide: f32, c: Hue, life: f32, seed: f32, n: i32) {
-    if life >= 0.006 {
-        k.plume(Sheet::Thread, paint(seed, 1. - sat(life), c), n, path, &|f| wide * (0.67 + 0.33 * (f * PI).sin()))
-    }
-}
 /// The prison at one moment: where it stands, how far its arms have met and how hard it is drawn together.
 struct Cage<'a, 'b> {
     b: &'a Body<'b>,

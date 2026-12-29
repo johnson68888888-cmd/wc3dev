@@ -158,8 +158,16 @@ func bowls(rows:PackedFloat32Array,rec:Dictionary)->void:
    Hearth.put(rows,Hearth.WALL,spot(rec,q[0]),size*.6,size*1.9,1.,1.,-9.,fposmod(rec.b.x*3.7+rec.b.z+i*5.3,97.),
     way.normalized())
 
-func tongue(rows:PackedFloat32Array,p:Vector3,size:float)->void:
- Hearth.put(rows,Hearth.BOWL,p-Vector3.UP*.03,size*.5,size*1.75,1.,1.,-9.,fposmod(p.x*3.7+p.z*1.9,97.))
+# The coals in the cup of a loaded siege engine burn, and go where the arm carries them.
+const COALS=Vector3(.05,1.27,-1.05)
+func loads(rows:PackedFloat32Array)->void:
+ for rec in works.sites.values():
+  if not rec.has("load") or not rec.done or not rec.load.visible:continue
+  tongue(rows,rec.load.global_transform*COALS,.46,rec.node.position)
+
+# `root` gives the flame its own shape. One that is carried keeps it by naming a place that stays.
+func tongue(rows:PackedFloat32Array,p:Vector3,size:float,root:=p)->void:
+ Hearth.put(rows,Hearth.BOWL,p-Vector3.UP*.03,size*.5,size*1.75,1.,1.,-9.,fposmod(root.x*3.7+root.z*1.9,97.))
 
 func puff(p:Vector3,speed:float,size:float,tone:=EARTH,rise:=.3,heavy:=0.)->void:
  if puffs.size()>=240:return

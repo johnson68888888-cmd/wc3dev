@@ -20,6 +20,9 @@ node native/bastion/tools/colony.mjs
 node native/bastion/tools/spires.mjs
 node native/bastion/tools/props.mjs
 node "$lab/exclusive.mjs" node native/bastion/tools/works.mjs
+node native/bastion/tools/remesh.mjs
+$out = "$PWD/native/bastion/out"
+& $out/engine.exe --headless --path $out --script "$PWD/native/bastion/tools/squeeze.gd" -- $out/data
 node "$lab/exclusive.mjs" node native/bastion/tools/ground.mjs
 ./native/bastion/tools/portable.ps1
 cargo test --release --locked --manifest-path native/bastion/Cargo.toml

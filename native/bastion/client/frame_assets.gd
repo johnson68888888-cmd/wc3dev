@@ -5,7 +5,7 @@ const Geometry=preload("res://geometry.gd")
 const READERS=3
 const MIB=1024*1024
 var left:=0
-enum {PAINT,WEB,POSE}
+enum {PAINT,POSE}
 var waiting:=[]
 var next:=0
 var running:=[]
@@ -28,9 +28,6 @@ class Job:
  func decode()->void:
   match format:
    PAINT:image=Geometry.unpack(path)
-   WEB:
-    image=Image.load_from_file(path+".webp")
-    image.generate_mipmaps()
    POSE:
     var bytes:=FileAccess.get_file_as_bytes(path+".vat")
     image=Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBAH,bytes)
@@ -54,14 +51,7 @@ func buildings(view)->void:
   for row in parts:
    var p:String=row.paint
    if paints.has(p):continue
-   var jobs:=[queue(p,PAINT)]
-   if row.get("compressed",false) or row.has("spire") or row.has("mech"):
-    jobs.append(queue(p+"-n",PAINT))
-    jobs.append(queue(p+"-orm",PAINT))
-   else:
-    jobs.append(queue(p+"Normal-2",WEB))
-    jobs.append(queue(p+"MetallicRoughness-1",WEB))
-   paints[p]=jobs
+   paints[p]=view.works.forms.layers_of(row).map(func(key):return queue(key,PAINT))
 
 # Jump the queue when the player picks a blueprint. Never wait for a decoder on the input thread.
 func pending(view,paint:String)->bool:
@@ -84,7 +74,7 @@ func plan(view)->void:
  folder=view.folder
  aliases=view.aliases
  var ultra:bool=view.Prefs.of("gfx")=="ultra"
- left=(3072 if ultra else 384)*MIB
+ left=(1536 if ultra else 384)*MIB
  if ultra:bosses(view)
  actors(view)
  buildings(view)
@@ -156,7 +146,6 @@ func pose(view,key:String)->bool:
 
 func target(view,job:Job)->Dictionary:
  if job.format==POSE:return view.pose_textures
- if job.format==WEB:return view.works.forms.maps
  return view.surfaces
 
 func start(view)->void:

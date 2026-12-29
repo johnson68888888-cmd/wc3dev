@@ -150,6 +150,11 @@ func assembled(key:String)->Mesh:
 func seat(row:Dictionary)->Vector3:
  return Vector3(row.spire.seat[0],row.spire.seat[1],row.spire.seat[2])
 
+# The names of a building's colours, relief and finish.
+static func layers_of(row:Dictionary)->Array:
+ var own:bool=row.get("compressed",false) or row.has("spire") or row.has("mech")
+ return [row.paint,row.paint+("-n" if own else "Normal-2"),row.paint+("-orm" if own else "MetallicRoughness-1")]
+
 func skin(row:Dictionary,source:String,rising:bool)->ShaderMaterial:
  if row.has("spire") or row.has("mech"):return stone(row,rising)
  var t:Dictionary=row.traits
@@ -158,9 +163,9 @@ func skin(row:Dictionary,source:String,rising:bool)->ShaderMaterial:
  var ink:=ShaderMaterial.new()
  ink.shader=RISING if rising else SURFACE
  ink.set_shader_parameter("paint",host.picture(row.paint) if source.is_empty() else host.mod_image(host,source))
- var packed:bool=row.get("compressed",false)
- ink.set_shader_parameter("relief",host.picture(row.paint+"-n") if packed else map(row.paint+"Normal-2"))
- ink.set_shader_parameter("orm",host.picture(row.paint+"-orm") if packed else map(row.paint+"MetallicRoughness-1"))
+ var maps:=layers_of(row)
+ ink.set_shader_parameter("relief",host.picture(maps[1]))
+ ink.set_shader_parameter("orm",host.picture(maps[2]))
  ink.set_shader_parameter("design",int(t.finish))
  ink.set_shader_parameter("rank",t.rank)
  ink.set_shader_parameter("port",t.port)
@@ -176,11 +181,6 @@ func broken(row:Dictionary,source:String)->ShaderMaterial:
   skins[id]=skin(row,source,false).duplicate()
   skins[id].shader=BREACHED
  return skins[id]
-
-var maps:={}
-func map(key:String)->Texture2D:
- if not maps.has(key):maps[key]=host.tex(key)
- return maps[key]
 
 # Each part: both detail levels, the finished skin, the one with a cut through it, and its top.
 func form(key:String,source:="")->Array:

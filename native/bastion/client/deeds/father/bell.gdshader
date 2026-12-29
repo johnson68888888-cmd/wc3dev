@@ -79,13 +79,14 @@ void fragment(){
  ALBEDO=mix(bronze,rust,green*.8)*(1.+grit*.16);
  // Dark runs below the bands.
  ALBEDO*=1.-.4*smoothstep(-.05,.3,surge(vec3(a*9.,y*2.,2.)))*(1.-green);
- ALBEDO=mix(ALBEDO,vec3(.34,.2,.085)*(1.+fine*.3),edge);
- METALLIC=mix(mix(.85,.15,green),.9,edge);
- ROUGHNESS=mix(mix(.42,.85,green),.38,edge)+fine*.08;
+ // The break itself is raw metal, coarse and dull. It glows only in its flaws.
+ ALBEDO=mix(ALBEDO,vec3(.15,.088,.042)*(1.+fine*.7+grit*.5),edge);
+ METALLIC=mix(mix(.85,.15,green),.55,edge);
+ ROUGHNESS=mix(mix(.42,.85,green),.62,edge)+fine*.08;
  // How near the closest break is, thin here and gaping there.
  float gap=min(torn.x,min(torn.y,torn.z)),gape=.13+.3*max(broad+.12,0.);
  float ember=smoothstep(-.25,.3,surge(own*9.+now.x*.4));
- float crack=(ebb(gape,gape*.35,gap)+ebb(.7,0.,gap)*.1)*(1.-edge)*shell+edge*ember*.75;
+ float crack=(ebb(gape,gape*.35,gap)+ebb(.7,0.,gap)*.1)*(1.-edge)*shell+edge*pow(max(1.-abs(surge(own*17.+3.))*9.,0.),2.)*(.35+.65*ember);
  float inside=side>.8?1.:0.;
  float glow=(crack*(1.+.3*sin(now.x*23.+own.y*9.))+inside*.03*ember)*now.y;
  EMISSION=mix(vec3(1.5,.03,.02),vec3(3.2,.5,.14),clamp(glow-.55,0.,1.))*glow;

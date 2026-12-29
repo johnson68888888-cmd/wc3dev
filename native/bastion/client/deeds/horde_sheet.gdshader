@@ -37,7 +37,7 @@ vec4 silk(float f,float v){
   float run=sin(f*29.-clock*13.+seed);
   float spine=exp(-6.*abs(x-run*.23));
   float gleam=pow(run*.5+.5,5.);
-  vec3 c=tint*(spine*1.02+.46)+vec3(1.19,.54,.44)*spine*(gleam*.93+.11);
+  vec3 c=tint*(spine*1.02+.46)+vec3(1.,.3,.21)*spine*(gleam*.93+.11);
   return vec4(c,.86)*ebb(1.,.62,abs(x));
  }
  float y=(float(kind-5)+v)/12.;
