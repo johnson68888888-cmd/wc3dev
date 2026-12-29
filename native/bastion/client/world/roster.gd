@@ -47,6 +47,7 @@ func effects()->Array:
  return keys
 
 func prepare_army(host)->void:
+ preload("res://world/ahead.gd").begin()
  prepare_atlas()
  images.folder=folder
  if not host.get_parent().lab:

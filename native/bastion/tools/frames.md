@@ -29,6 +29,8 @@ It returns to the menu, evicts an animation and checks its return in a second ma
 The first run records loading stages in microseconds and the longest wait for motion among each group of units.
 Opening troops and the first wave must animate immediately. Camp guards are presented one kind at a time.
 The paused view presents casts, bosses, units, building previews, props, audio and a burst of death marks.
+Loading may take 5.5 seconds in all. Every effect compiles its shader there, about 20 ms each, so that none of them
+stops a battle. world/ahead.gd works out slow grains and shapes on other threads meanwhile.
 The tour leaves the seven-scene baseline alone. The process timeout is 75 seconds after acquiring the GPU lock.
 
 Every interval over 20 ms is printed with its frame, tick, script, refresh, asset work and current action.

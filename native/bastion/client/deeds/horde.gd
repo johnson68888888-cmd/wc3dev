@@ -87,7 +87,8 @@ func envision()->void:
  land_.size=Vector2.ONE
  land_.subdivide_width=27
  land_.subdivide_depth=27
- var bodies:={16:wall(192,12),17:ball(.145),18:Father.rib(),19:Father.bell(),FLAME:Hearth.strips(9,6)}
+ var bell:ArrayMesh=preload("res://world/ahead.gd").take("bell")
+ var bodies:={16:wall(192,12),17:ball(.145),18:Father.rib(),19:bell,FLAME:Hearth.strips(9,6)}
  for i in SHAPES:bodies[i]=world.mesh_for(SHAPES[i])
  for i in VISIONS.size():
   var row:Array=VISIONS[i]

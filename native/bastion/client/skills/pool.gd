@@ -13,15 +13,7 @@ var sea:=true
 
 func prepare(host)->void:
  world=host
- var noise:=FastNoiseLite.new()
- noise.seed=4307
- noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
- noise.frequency=.035
- noise.fractal_octaves=5
- noise.fractal_gain=.57
- var img:=noise.get_seamless_image(512,512)
- img.generate_mipmaps()
- fibre=ImageTexture.create_from_image(img)
+ fibre=ImageTexture.create_from_image(preload("res://world/ahead.gd").take("fibre"))
  if not sea:await host.breathe()
  height_field=host.visual.height_field
  randoms=host.visual.randoms
@@ -51,26 +43,7 @@ func sheet(w:int,h:int)->PlaneMesh:
 
 # One static grid per type. UV follows each strip, VERTEX.z identifies the strip in its draw batch.
 func bands(count:int,segments:int,across:=1)->ArrayMesh:
- var v:=PackedVector3Array()
- var uv:=PackedVector2Array()
- var idx:=PackedInt32Array()
- for n in count:
-  for j in segments+1:
-   for i in across+1:
-    var at:=v.size()
-    var point:=Vector2(j/float(segments),i/float(across))
-    v.append(Vector3(point.x,point.y,n))
-    uv.append(point)
-    if i<across and j<segments:
-     for step in [0,1,across+2,across+2,across+1,0]:idx.append(at+step)
- var a:=[]
- a.resize(Mesh.ARRAY_MAX)
- a[Mesh.ARRAY_VERTEX]=v
- a[Mesh.ARRAY_TEX_UV]=uv
- a[Mesh.ARRAY_INDEX]=idx
- var m:=ArrayMesh.new()
- m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
- return m
+ return woven("bands",count,segments,across)
 
 func layer(key:String,mesh:Mesh,shader:Shader,n:int,order:=0,low:Mesh=null)->void:
  var mat:=ShaderMaterial.new()

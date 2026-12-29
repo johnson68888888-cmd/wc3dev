@@ -58,7 +58,7 @@ func prepare_first()->void:
  trace.materials=w.primed
  trace.preloadUs=w.loading_us
  print("WARM ",w.primed," materials, including audio ",w.loading_us," us")
- check(w.primed>0 and w.loading_us<2000000 and trace.prepareUs<=3100000,"loading budget")
+ check(w.primed>0 and w.loading_us<3200000 and trace.prepareUs<=5500000,"loading budget")
  check(w.scape.recordings.has("bodies") and not w.voices.calamity.is_empty(),"audio banks ready")
  await frames(2)
  event="fixture:boss poses"

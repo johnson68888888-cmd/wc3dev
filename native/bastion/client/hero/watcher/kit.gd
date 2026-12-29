@@ -8,13 +8,9 @@ const UP=Vector3.UP
 const GOLD=Color(2.3,1.5,.62)
 
 static func setup(b)->void:
- var noise:=FastNoiseLite.new()
- noise.seed=911
- noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
- noise.frequency=.075
- noise.fractal_octaves=3
+ var ahead:GDScript=load("res://world/ahead.gd")
  var block:=ImageTexture3D.new()
- block.create(Image.FORMAT_L8,48,48,48,false,noise.get_image_3d(48,48,48))
+ block.create(Image.FORMAT_L8,48,48,48,false,ahead.take("eddies"))
  var box:=BoxMesh.new()
  box.size=Vector3.ONE*2.
  var part:=func(name_of:String,mesh:Mesh,n:int,order:int,low:Mesh=null)->void:
@@ -35,7 +31,7 @@ static func setup(b)->void:
   var mat:=ShaderMaterial.new()
   mat.shader=preload("res://hero/watcher/stone.gdshader")
   mat.set_shader_parameter("eddies",block)
-  b.add_layer(["rock0","rock1","shard0","shard1"][i],boulder(i,3 if i<2 else 2),mat,48 if i<2 else 220,true)
+  b.add_layer(["rock0","rock1","shard0","shard1"][i],ahead.take("boulder%d"%i),mat,48 if i<2 else 220,true)
  var raven:=ShaderMaterial.new()
  raven.shader=preload("res://hero/form/wing.gdshader")
  raven.set_shader_parameter("fibre",b.fibre)
@@ -46,7 +42,7 @@ static func setup(b)->void:
  iron.shader=preload("res://hero/watcher/barbs.gdshader")
  iron.set_shader_parameter("fibre",b.fibre)
  iron.set_shader_parameter("terrain",b.height_field)
- b.add_layer("barbs",briars(),iron,6,true)
+ b.add_layer("barbs",ahead.take("briars"),iron,6,true)
 
 static func draw(b,e:Dictionary,p:Vector3,q:Vector3,r:float,t:float,life:float)->bool:
  match e.key:

@@ -7,6 +7,7 @@ use bastion_core::{Catalog, Session, worker::Stream};
 use godot::prelude::*;
 mod land;
 mod upload;
+mod weave;
 struct Bastion;
 #[gdextension]
 unsafe impl ExtensionLibrary for Bastion {}

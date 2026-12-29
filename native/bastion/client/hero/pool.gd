@@ -27,20 +27,11 @@ var dragon:=MeshInstance3D.new()
 var height_field:ImageTexture
 
 static func parts(n:int)->ArrayMesh:
- var verts:=PackedVector3Array()
- var coords:=PackedVector2Array()
- var ix:=PackedInt32Array()
- for j in n:
-  for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
-   verts.append(Vector3(corner.x-.5,corner.y-.5,j))
-   coords.append(corner)
-  for k in [0,1,2,2,3,0]:ix.append(j*4+k)
- var data:=[]
- data.resize(Mesh.ARRAY_MAX)
- data[Mesh.ARRAY_VERTEX]=verts
- data[Mesh.ARRAY_TEX_UV]=coords
- data[Mesh.ARRAY_INDEX]=ix
- return preload("res://world/batches.gd").triangles(data)
+ return woven("parts",n)
+
+# The native client weaves the larger grids in a thousandth of the time (bridge/src/weave.rs).
+static func woven(what:String,...sizes:Array)->ArrayMesh:
+ return preload("res://world/batches.gd").triangles(ClassDB.class_call_static.callv(["BastionWeave",what]+sizes))
 
 func group(key:String,mesh:Mesh,shader:Shader,capacity:int,family:=-1)->void:
  var mat:=ShaderMaterial.new()
