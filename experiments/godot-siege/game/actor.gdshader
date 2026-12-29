@@ -35,6 +35,13 @@ uniform vec4 risen[4];
 uniform vec3 risen_hue=vec3(0.);
 // The colour his armour takes on while he is awake, and how much of it.
 uniform vec4 risen_dye=vec4(0.);
+// Forged gear of the heroes: where each stands, the light of this piece, the light behind his visor.
+uniform bool gleams=false;
+uniform bool blade=false;
+uniform vec4 forged[4];
+uniform mat4 visor=mat4(1.);
+uniform vec3 gleam_hue=vec3(0.);
+varying flat vec2 gleam;
 varying flat vec2 awake;
 varying vec3 still;
 varying float hit;
@@ -111,6 +118,11 @@ void vertex(){
   for(int i=0;i<4;i++)if(risen[i].z>0.&&distance(risen[i].xy,MODEL_MATRIX[3].xz)<.05)awake=risen[i].zw;
   if(awake.x>0.)still=frame(VERTEX_ID,60).xyz;
  }
+ gleam=vec2(0.);
+ if(gleams&&!single){
+  for(int i=0;i<4;i++)if(forged[i].z+forged[i].w>0.&&distance(forged[i].xy,MODEL_MATRIX[3].xz)<.3)gleam=forged[i].zw;
+  if(gleam.x+gleam.y>0.)still=frame(VERTEX_ID,60).xyz;
+ }
  if(!single){
   // It turns between two steps as well (src/view/blend.rs): the whole of the last turn, in thousandths.
   float turned=-MODEL_MATRIX[1][0]*1e3*backtime;
@@ -186,6 +198,22 @@ void fragment(){
   EMISSION+=light*stone*(shine_light.x+shine_light.y*dusk);
  }
  if(glow_power>0.)EMISSION+=texture(glow_mask,UV).rgb*glow_power;
+ if(gleam.x+gleam.y>0.&&!ash){
+  // An awakened body has a light of its own.
+  float own_share=1.-.8*awake.x;
+  float rim=1.-abs(dot(normalize(NORMAL),normalize(VIEW)));
+  rim*=rim;
+  if(blade){
+   // Light runs down the edge and leaves the metal between its own colour. From the second tier on it gathers in bands.
+   float bands=pow(sin(still.y*12.)*.5+.5,5.)*max(0.,gleam.x-.26)*2.4;
+   EMISSION+=gleam_hue*.62*own_share*gleam.x*.67*(rim*sqrt(rim)*.8+.012)*(1.+bands);
+  }else{
+   // Steel carries it. Cloth and skin hardly do.
+   vec3 eye=(visor*vec4(still,1.)).xyz;
+   float lit=1.-smoothstep(.008,.036,length(vec3(abs(eye.x)-.038,eye.y*2.85,eye.z*.92)));
+   EMISSION+=gleam_hue*.62*own_share*(rim*rim*gleam.x*gleam.x*.24*(.3+.7*METALLIC)+lit*gleam.y*(.44+1.48*max(0.,gleam.y-.68)/.32));
+  }
+ }
  if(awake.x>0.){
   // His power runs through the joints of what he wears and stands off its edges.
   vec3 bent=still+.05*vec3(speck(still*17.),speck(still*17.+9.),speck(still*17.+31.));

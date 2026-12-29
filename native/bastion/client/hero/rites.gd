@@ -9,7 +9,10 @@ const Blade=preload("res://hero/blade/blade.gd")
 const Spin=preload("res://hero/blade/spin.gd")
 const Iron=preload("res://hero/iron/iron.gd")
 const Vow=preload("res://hero/vow/vow.gd")
+const Prefs=preload("res://ui/prefs.gd")
 const UP=Vector3.UP
+## The light of forged weapons. The player may switch it off; the blows themselves still land.
+const FORGED=["vow","ironFront","bloodFront","snowFront","forgeHit"]
 const SUN=Impact.SUN
 const ICE=Impact.ICE
 const ARC=Impact.ARC
@@ -59,6 +62,7 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  salt=posmod(int(e.id)*37,65521)
  tint=Color.WHITE
  distant=world.cam.position.distance_to(q)>39.
+ if e.key in FORGED and not Prefs.of("gearGlow"):return true
  if e.key=="vow":
   Vow.draw(self,int(r),at,t)
   return true

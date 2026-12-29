@@ -10,6 +10,7 @@ func gfx_page()->void:
  group("特效")
  pick_row("weather","雨雪密度","",["关","少","中","多"])
  pref_row("shake","镜头震动","重击、建筑倒塌与大招时触发")
+ pref_row("gearGlow","装备光效","强化武器、铠甲与头盔的光效")
 
 func ui_page()->void:
  group("通用")

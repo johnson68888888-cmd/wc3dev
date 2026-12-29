@@ -241,3 +241,18 @@ fn a_selected_unit_reports_rest_after_casualties_and_garrison_entries() {
     enemy(&r, &mut g, UnitKind::FATTY, guard.pos.offset(1., 0.));
     assert_eq!(g.dossier(&r, &guard)["rest"], 0.);
 }
+#[test]
+fn the_light_of_forged_gear_grows_with_its_own_slots() {
+    let (r, mut g) = crate::tests::setup();
+    let me = g.s.acting;
+    sample(&r, &mut g, UnitKind::HEROES[0], 5);
+    let mut light = |level: [usize; 6]| {
+        g.s.seats[me].kit.level = level;
+        g.s.forged(&r).first().map(|f| f.3)
+    };
+    let t = r.stores.upgrade.tiers;
+    assert_eq!(light([t[1] - 1; 6]), None);
+    assert_eq!(light([t[1], 0, 0, 0, 0, 0]), Some([1, 0, 0]));
+    assert_eq!(light([0, t[3], 0, 0, t[2], t[3]]), Some([0, 2, 0]), "only weapon, helmet, chest and legs shine");
+    assert_eq!(light([t[3], 0, t[2], t[3], 0, 0]), Some([3, 3, 2]));
+}

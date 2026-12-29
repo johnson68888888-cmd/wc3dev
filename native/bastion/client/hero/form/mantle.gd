@@ -2,6 +2,7 @@
 extends Node3D
 
 const Hearth=preload("res://fire/hearth.gd")
+const Prefs=preload("res://ui/prefs.gd")
 const UP=Vector3.UP
 ## Seconds of the rite before the form breaks out, and how long it takes to stand (src/hero/vow.rs).
 const BLOW=.8
@@ -11,6 +12,11 @@ const KEYS=[["ranger","ranger-bow"],["iron-guard","iron-hammer","iron-shield"],[
  ["frost-knight","frost-sword"]]
 ## The swords behind the blademaster: how far they fan out, how far off they hang, how long they are.
 const FAN=[[.34,.3,1.05],[.78,.36,.95],[1.24,.42,.82]]
+## The light of gear at each tier of the smith: a weapon gleams from the first, armour and helmet from the second.
+const TIER=[0.,.26,.68,1.]
+const TIER_SUIT=[0.,0.,.68,1.]
+## Between the eyes, metres from the head joint.
+const EYES=[Vector3(0.,.082,.16),Vector3(0.,.141,.193),Vector3(0.,.094,.122),Vector3(0.,.102,.17)]
 enum {FLAME,WING,SHARD,VEIL,GHOST,VEIL_ARM,GHOST_ARM,VEIL_BLOOD,GHOST_BLOOD,ARC,PLUME,HEAT,LINK,SPIKE,BEAD}
 ## The knight's armour goes violet, his sword stays ice.
 const VIOLET=Vector3(.4,.17,1.5)
@@ -29,6 +35,7 @@ var inks:Array[ShaderMaterial]=[]
 var bodies:=[[],[],[],[]]
 var rows:=[]
 var shown:=false
+var gleams:=[]
 var known:=-1
 var spin
 ## Where awakened watchers stand.
@@ -113,21 +120,54 @@ static func row_at(host,k:int,p:Vector2)->PackedFloat32Array:
   if p.distance_squared_to(Vector2(all[i+3],all[i+11]))<.05:return all.slice(i,i+16)
  return PackedFloat32Array()
 
-## Tells the shader of the living bodies which of them are awake.
-func glow(j:int,marks:Array)->void:
+## The materials of the bodies and weapons of hero j, each with its place in KEYS.
+func worn(j:int)->Array:
+ if known!=world.squads.size():
+  known=world.squads.size()
+  bodies=[[],[],[],[]]
  if bodies[j].is_empty():
   for id in world.squads:
-   if str(id).get_slice("|",1).trim_suffix("-mass").trim_suffix("-horizon") in KEYS[j]:
+   var part:int=KEYS[j].find(str(id).get_slice("|",1).trim_suffix("-mass").trim_suffix("-horizon"))
+   if part>=0:
     var m:ShaderMaterial=world.squads[id].material_override
     var armour:=str(id).contains("frost-knight")
-    bodies[j].append(m)
+    bodies[j].append([m,part])
+    m.set_shader_parameter("visor",(tracks[j].head[60]*Transform3D(Basis(),EYES[j])).affine_inverse())
     m.set_shader_parameter("risen_hue",VIOLET if armour else HUE[j])
     m.set_shader_parameter("risen_dye",DYE if armour else Color(0.,0.,0.,0.))
+ return bodies[j]
+
+## Tells the shader of the living bodies which of them are awake.
+func glow(j:int,marks:Array)->void:
  var four:=PackedVector4Array()
  for i in 4:four.append(marks[i] if i<marks.size() else Vector4.ZERO)
- for m in bodies[j]:
+ for one in worn(j):
+  var m:ShaderMaterial=one[0]
   m.set_shader_parameter("rises",not marks.is_empty())
   if not marks.is_empty():m.set_shader_parameter("risen",four)
+
+## Lights weapon, armour and helmet as far as the smith has brought each of them.
+func gleam(list:Array)->void:
+ if list==gleams and known==world.squads.size():return
+ gleams=list
+ for j in 4:
+  var lights:=[PackedVector4Array(),PackedVector4Array(),PackedVector4Array()]
+  var most:=0
+  for one in list:
+   if one[0]!=j or lights[0].size()>3:continue
+   var suit:float=TIER_SUIT[one[3][1]]
+   most=maxi(most,one[3][1])
+   lights[0].append(Vector4(one[1],one[2],suit,TIER_SUIT[one[3][2]]))
+   lights[1].append(Vector4(one[1],one[2],TIER[one[3][0]],0.))
+   lights[2].append(Vector4(one[1],one[2],suit*.4,0.))
+  for one in worn(j):
+   var four:PackedVector4Array=lights[one[1]].duplicate()
+   while four.size()<4:four.append(Vector4.ZERO)
+   one[0].set_shader_parameter("gleams",not lights[0].is_empty())
+   one[0].set_shader_parameter("forged",four)
+   one[0].set_shader_parameter("blade",one[1]>0)
+   # The knight's armour turns violet with its last tier only.
+   one[0].set_shader_parameter("gleam_hue",VIOLET if j==3 and one[1]==0 and most==3 else HUE[j])
 
 ## The same reading of a row as in actor.gdshader: where the body stands between two steps,
 ## and its chest, head and weapon.

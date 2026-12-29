@@ -7,7 +7,7 @@ const SHEET=Vector2(983,667)
 const TABS=[["gfx","画面"],["ui","界面"],["sound","声音"],["control","操控"],["keys","按键"],["game","游戏"],["help","操作说明"],
  ["rules","机制说明"]]
 # Which settings each page owns, for the reset button.
-const PAGES={"gfx":["gfx","palette","weather","shake"],"ui":["uiScale","hpBars","lootMin","dmgText","critText"],
+const PAGES={"gfx":["gfx","palette","weather","shake","gearGlow"],"ui":["uiScale","hpBars","lootMin","dmgText","critText"],
  "sound":["volMaster","volFx","volAmbient","volMusic"],"control":["camSpeed","camMax","camDefault","mouseSens",
   "lockMouse"],
  "keys":[],"game":["pauseOnBlur","salvage"]}

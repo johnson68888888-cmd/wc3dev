@@ -47,6 +47,18 @@ impl State {
         };
         self.seats.0.iter().filter_map(of).collect()
     }
+    /// The light each hero's own gear carries: kind, place and how many tiers the weapon, the armour and the helmet
+    /// have reached. Slots: 0 weapon, 2 helmet, 3 chest, 4 legs.
+    pub fn forged(&self, r: &Rules) -> Vec<(usize, f32, f32, [usize; 3])> {
+        let of = |seat: &crate::seats::Seat| {
+            let (k, id, l) = (seat.hero?, seat.leader.id, &seat.kit.level);
+            let tier = |level: usize| r.stores.upgrade.tiers.iter().skip(1).filter(|t| level >= **t).count();
+            let light = [tier(l[0]), tier(l[3].max(l[4])), tier(l[2])];
+            let u = self.units.iter().find(|u| id != 0 && light != [0; 3] && u.id == id && u.alive())?;
+            Some((k.hero_slot(), u.pos.0, u.pos.1, light))
+        };
+        self.seats.0.iter().filter_map(of).collect()
+    }
 }
 impl Sim {
     pub(crate) fn awake(&self, r: &Rules) -> bool {

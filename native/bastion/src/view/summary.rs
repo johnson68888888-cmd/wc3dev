@@ -220,6 +220,7 @@ impl Sim {
             "xp":viewer.leader.xp,
             "leader":s.champion_info(r,&viewer.sheet),
             "risen":s.risen(r),
+            "forged":s.forged(r),
             "ancients":s.ancient_info(r),
             "dragon":viewer.leader.dragon,
             "console":self.console(r,muster),

@@ -1,7 +1,7 @@
 # The player's settings, the one key table and what each setting changes in the engine. Kept in one small file.
 extends RefCounted
 const DEFAULTS={"gfx":"ultra","palette":"off","weather":1.,"shake":true,"uiScale":1.,"hpBars":"hurt","lootMin":0,
- "dmgText":true,"critText":true,
+ "dmgText":true,"critText":true,"gearGlow":true,
  "sound":true,"volMaster":1.,"volFx":1.,"volAmbient":1.,"volMusic":1.,"camSpeed":1.,"camMax":130.,"camDefault":42.,
  "mouseSens":1.,"lockMouse":false,"pauseOnBlur":true,"salvage":-1}
 # What each choice row offers. A stored value outside these falls back to the default.

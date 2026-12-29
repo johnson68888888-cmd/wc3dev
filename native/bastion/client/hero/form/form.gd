@@ -3,7 +3,9 @@ extends "res://hero/form/mantle.gd"
 ## How far each kind of hero at each place is awake: [place, strength], for the aura.
 func present(state:Dictionary,back:float)->Array:
  var out:=[]
- var list:Array=state.get("risen",[])
+ var lit:bool=Prefs.of("gearGlow")
+ gleam(state.get("forged",[]) if lit else [])
+ var list:Array=state.get("risen",[]) if lit else []
  if list.is_empty() and not shown:return out
  shown=not list.is_empty()
  var now:float=(state.step-back)*.05
@@ -31,9 +33,6 @@ func present(state:Dictionary,back:float)->Array:
    1:iron(body,now,k)
    2:blade(body,now,k)
    3:knight(body,now,k)
- if known!=world.squads.size():
-  known=world.squads.size()
-  bodies=[[],[],[],[]]
  for j in 4:glow(j,marks[j])
  for m in inks:m.set_shader_parameter("clock",now)
  for i in layers.size():world.upload(layers[i],rows[i])
