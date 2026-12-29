@@ -79,10 +79,15 @@ func start_campaign()->void:
  if first and game.mode=="battle":
   say(key_text("tab0")+"  ·  "+tr("建造民居、伐木场与仓库"))
 
-# One missing picture per frame, so the page opens at once.
+var strip_started:=false
+
+# Leave the first draw for the controls and chart. Empty wells already have their labels and hit boxes.
 func map_list()->void:
  var side:=97.5
- var pending:=true
+ var pending:=strip_started
+ if not strip_started:
+  strip_started=true
+  again()
  for j in CARDS.size():
   var i:int=CARDS[j]
   var box:=Rect2(388.3+(side+6.75)*j,103.5,side,side)
@@ -117,6 +122,24 @@ func map_list()->void:
   rim(box,GOLD if on else Color(GOLD,.7 if hot else .3),1.7 if on else 1.)
   if on:draw_rect(Rect2(box.position.x,box.end.y-3.3,side,3.3),GOLD)
   caption(name_text,Rect2(box.position.x,box.end.y-30,side,30),13,LIGHT if on else INK,title)
+
+# A note only needs line breaks on hover. Briefing text uses the same breaks for every progress update.
+var explanations:={}
+func explain(headline:String,text:String,limit:=330.)->Array:
+ if headline!="":return [headline,text,limit]
+ return lines_for(headline,text,limit)
+
+func lines_for(headline:String,text:String,limit:float)->Array:
+ var cached=explanations.get(text)
+ if cached!=null and cached[0]==headline and cached[1]==limit:return cached[2]
+ if explanations.size()>=128:explanations.clear()
+ var lines:=super.explain(headline,text,limit)
+ explanations[text]=[headline,limit,lines]
+ return lines
+
+func tooltip(box:Rect2,help:Array)->void:
+ if help.size()==3 and help[2] is float:help=lines_for(help[0],help[1],help[2])
+ super(box,help)
 
 func chart_panel()->void:
  watch_sketch()

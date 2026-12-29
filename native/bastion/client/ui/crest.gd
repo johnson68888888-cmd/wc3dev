@@ -23,11 +23,12 @@ func measure(value:float)->String:
  return str(int(v)) if v==floorf(v) else str(v)
 
 func backdrop(dark:=0.,swell:=1.,ink:=.62)->void:
- var tex:Texture2D=photos.splash
- var s:=maxf(wide/tex.get_width(),tall/tex.get_height())*swell
- var box:=Rect2((Vector2(wide,tall)-tex.get_size()*s)*.5,tex.get_size()*s)
  draw_rect(Rect2(0,0,wide,tall),Color("#080706"))
- draw_texture_rect(tex,box,false,Color(1,1,1,ink))
+ var tex:=photo("splash")
+ if tex:
+  var s:=maxf(wide/tex.get_width(),tall/tex.get_height())*swell
+  var box:=Rect2((Vector2(wide,tall)-tex.get_size()*s)*.5,tex.get_size()*s)
+  draw_texture_rect(tex,box,false,Color(1,1,1,ink))
  across(Rect2(0,0,wide*.4,tall),Color(.031,.027,.024,.55),Color(.031,.027,.024,0.))
  draw_texture_rect(vignette,Rect2(-wide*.1,-tall*.1,wide*1.2,tall*1.2),false,Color(1,1,1,.62))
  if dark>0.:draw_rect(Rect2(0,0,wide,tall),Color(.02,.02,.025,dark))
@@ -49,7 +50,8 @@ func roundel(key:String,c:Vector2,r:float,inset:=.86)->void:
  else:
   icon(key,Rect2(c-Vector2.ONE*r*.7,Vector2.ONE*r*1.4))
   return
- var tex:Texture2D=photos[a[0]]
+ var tex:=photo(a[0])
+ if not tex:return
  var cell:=Vector2(1./a[1],1./a[2])
  var at:=Vector2(int(a[3])%int(a[1]),floori(float(a[3])/a[1]))
  var ring:=PackedVector2Array()

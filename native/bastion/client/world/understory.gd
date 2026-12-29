@@ -30,6 +30,7 @@ func prepare(owner_field,view,plan,soil:PackedByteArray,cells:PackedByteArray)->
  near=soil
  shapes=cells
  for i in KINDS.size():
+  await view.breathe()
   packed.append(PackedFloat32Array())
   var key:String="wild-"+KINDS[i]
   var mat:ShaderMaterial=owner_field.paint(BRUSH)
@@ -184,3 +185,52 @@ func plant(idx:int,x:int,z:int)->void:
   var point:=Vector4(x+rng.randf_range(.04,.96),z+rng.randf_range(.04,.96),size*rng.randf_range(.61,1.1),
    rng.randf()*TAU)
   spots[kind].append(point)
+
+# Scenery past the border: no shadows, no detail levels, no part in the rules.
+func fringe(view,field)->void:
+ var h:PackedFloat32Array=view.world_h
+ var span:int=view.span
+ var random:=RandomNumberGenerator.new()
+ random.seed=span*31+field.atlas.sky
+ var half:=span*.5
+ var cells:={}
+ for i in 9500:
+  if i%512==0:await view.breathe()
+  var p:=Vector2(random.randf_range(-1.,1.),random.randf_range(-1.,1.))*(half+74.)
+  var size:=random.randf_range(.72,1.25)
+  var turn:=random.randf()*TAU
+  var out:=maxf(absf(p.x),absf(p.y))-half
+  if out<1.2 or sin(p.x*.083+1.3*cos(p.y*.061))+cos(p.y*.077)<-.75:continue
+  var edge:=p.clamp(Vector2.ONE*-half,Vector2.ONE*half)
+  var y:float=h[int(edge.x+half)+int(edge.y+half)*(span+1)]
+  if y<-.05:continue
+  var k:=Vector2i(floori(p.x/64.),floori(p.y/64.))
+  if not cells.has(k):cells[k]=[]
+  cells[k].append(Transform3D(Basis(Vector3.UP,turn).scaled(Vector3.ONE*size),Vector3(p.x,y+out*.025,p.y)))
+ for row in cells.values():
+  await view.breathe()
+  var m:=Batches.instances()
+  m.mesh=field.tree_lods[2]
+  m.instance_count=row.size()
+  for j in row.size():
+   m.set_instance_transform(j,row[j])
+   m.set_instance_custom_data(j,Color(0.,1.,0.,0.))
+  var node:=MultiMeshInstance3D.new()
+  node.multimesh=m
+  node.material_override=field.pine
+  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  field.add_child(node)
+
+# The drill field lists its trees on disk. Only those inside the playable square can be felled.
+func drill_trees(actors,track:bool,trunks:Array)->PackedFloat32Array:
+ var rows:=PackedFloat32Array()
+ var beyond:=PackedFloat32Array()
+ for t in actors.read_json("forest")[1]:
+  if t[5]:continue
+  var inside:bool=track and absf(t[0])<96. and absf(t[2])<96.
+  var record:=PackedFloat32Array([t[0],t[2],t[3],t[4],0.,t[1]])
+  if inside:rows.append_array(record)
+  else:beyond.append_array(record)
+ trunks.resize(rows.size()/6)
+ rows.append_array(beyond)
+ return rows

@@ -44,6 +44,14 @@ var brush:FontFile
 var body:=SystemFont.new()
 var numbers:FontFile
 var photos:={}
+var pictures:=preload("res://ui/pictures.gd").new()
+
+func photo(key:String)->Texture2D:
+ if photos.has(key):return photos[key]
+ pictures.request(root,key,photos)
+ set_process(true)
+ return null
+
 var glyphs:={}
 var drawn:={}
 var disc:GradientTexture2D
