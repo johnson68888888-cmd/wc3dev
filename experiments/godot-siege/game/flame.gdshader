@@ -52,11 +52,17 @@ void fragment(){
   gain=.4+d*.33;
   blend=.63;
  }else{
-  float t=abs(p.x);
-  float core=exp(-t*25.);
-  mask=smoothstep(1.,.35,abs(p.y))*(core+exp(-t*4.6)*.36);
-  gain=1.7+.4*noise(vec2(p.y*15.,clock*13.));
-  blend=.14;
+  // The ground gives along the way it will go: one crack that wanders, branches off it, heat between them.
+  float y=p.y*9.+seed;
+  float x=p.x+(noise(vec2(y*.7,3.))-.5)*.9+(noise(vec2(y*2.9,7.))-.5)*.34;
+  float beat=.55+.45*noise(vec2(y*.6-clock*4.,seed));
+  float main=1.-smoothstep(0.,.05+.05*noise(vec2(y*4.,1.)),abs(x));
+  float net=abs(2.*noise(vec2(x*3.4+y*.5,y*1.7))-1.);
+  float branch=(1.-smoothstep(.0,.085,net))*smoothstep(.85,.1,abs(x));
+  float ember=smoothstep(.45,.9,noise(vec2(x*5.,y*2.2-clock*.6)))*smoothstep(.7,0.,abs(x));
+  mask=smoothstep(1.,.75,abs(p.y))*clamp(main+branch*.8+ember*.3,0.,1.);
+  gain=(main*2.1+branch*.9+ember*.25)*beat;
+  blend=.6;
  }
  ALBEDO=color*mask*gain;
  ALPHA=clamp(blend*mask,0.,1.);

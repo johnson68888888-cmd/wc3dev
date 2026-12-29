@@ -57,7 +57,7 @@ fn one_cut(s: &mut Storm, n: &Mark, a: f32, k: i32, left: f32) {
         if b < 0. { 0.04 * (1. + (a * 40. + f).sin()) } else { eased(b, 0., 0.07) * (1. - eased(b, 0.13, 0.34)) };
     let light = left * (1. - eased(b, 0.18, 0.36)) * (1. + 1.2 * flash(since, 0.14));
     let long = half * eased(since, 0., 0.055);
-    s.piece_of(Piece::Slit, p, [yaw, 0., roll], [long, 1.5, 1.], [open, light, f * 3.7 + (n.seed % 90) as f32, a]);
+    s.piece_of(Piece::Slit, p, [yaw, 0., roll], [long, 3.4, 1.], [open, light, f * 3.7 + (n.seed % 90) as f32, a]);
     // She passes, no more than a tear of shadow with a spark at its tip.
     for j in 0..6 {
         let old = since - j as f32 * 0.009;

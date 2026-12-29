@@ -20,18 +20,29 @@ vec4 crescent(vec2 uv,vec2 screen){
  float spark=ink?smoothstep(.66,.84,swell(vec3(u*30.,v*13.,own.z))):0.;
  return vec4(q.rgb+vec3(1.3,1.6,2.2)*spark*q.a,q.a)*own.y;
 }
-vec4 slit(vec2 uv){
- float u=uv.x*2.-1.,v=uv.y*2.-1.,thin=max(1.-u*u,0.);
+vec4 slit(vec2 uv,vec2 screen){
+ float u=uv.x*2.-1.,thin=max(1.-u*u,0.);
+ // A sword goes in an arc, quick and deep in one half of it.
+ float turn=fract(own.z*.37)-.5;
+ float bow=(turn<0.?-1.:1.)*(.75+1.5*abs(turn));
+ float v=(uv.y*2.-1.)*2.27+bow*(u*u-.4)+(cloud(vec2(u*2.3,own.z))-.5)*.2;
+ thin*=.35+.65*smoothstep(-1.,.4,u*sign(bow));
  float jag=swell(vec3(u*9.,own.z,own.w*1.5))*.12*own.x;
- float lip=max(thin*(mix(.075,.6,own.x)+jag),.001);
+ float lip=max(thin*(mix(.03,.6,own.x)+jag),.001);
  float deep=abs(v)/lip,inside=ebb(1.,.9,deep);
- // The hard white line round it, and the fire that stands behind the dark once it is open.
- float rim=exp(abs(abs(v)-lip)*-60.)*smoothstep(0.,.12,thin);
+ // One lip of it takes the light, broken along its length; the other hardly any. Fire stands behind it once it is open.
+ float broken=smoothstep(.3,.7,cloud(vec2(u*7.+own.z,v*3.)));
+ float rim=exp(abs(abs(v)-lip)*-120.)*smoothstep(0.,.2,thin)*(v*bow>0.?.08+.95*broken*broken:.08*broken);
  float fire=surge(vec3(u*5.+own.z,v*3.,own.w*2.4))*.5+.5;
- float burn=smoothstep(.66,1.08,deep+fire*.6-.3)*inside*own.x;
- float halo=exp(max(abs(v)-lip,0.)*-9.)*thin*own.x*.5;
- vec3 light=(vec3(1.25,1.12,.95)*rim+vec3(1.5,.36,.05)*(burn+halo*(1.-inside)*.6))*own.y;
- return vec4(light,inside*smoothstep(0.,.05,thin)*.97*own.y);
+ float burn=smoothstep(.66,1.08,deep+fire*.6-.3)*inside*own.x*(.15+.85*broken);
+ float halo=exp(max(abs(v)-lip,0.)*-9.)*thin*own.x*.22;
+ vec3 light=(mix(vec3(.75,.5,1.5),vec3(1.5,1.4,1.7),broken)*rim+vec3(1.5,.36,.05)*(burn+halo*(1.-inside)*.6))*own.y;
+ // Round it the picture is dragged along the cut.
+ float drag=exp(max(abs(v)-lip,0.)*-7.)*smoothstep(0.,.25,thin)*(1.-inside)*(1.-own.x)*ebb(2.2,1.7,abs(v));
+ vec3 seen=texture(back,screen+vec2(.016,.006)*sign(v)*drag).rgb*mix(vec3(1.),vec3(.62,.55,.85),drag);
+ float cover=inside*smoothstep(0.,.05,thin)*mix(.8,.97,own.x)*own.y;
+ float bent=drag*.85*own.y;
+ return vec4(light+seen*bent,cover+bent);
 }
 vec4 sigil(vec2 uv){
  vec2 p=(uv*2.-1.)*1.08;
@@ -52,7 +63,7 @@ vec4 hoop(vec2 uv){
  return vec4(light*own.x,min(own.x,1.)*(1.-own.w)*.4)*within(u,own.y,.01);
 }
 void fragment(){
- vec4 c=kind==0?crescent(UV,SCREEN_UV):kind==1?slit(UV):kind==2?sigil(vec2(UV.x,1.-UV.y)):hoop(UV);
+ vec4 c=kind==0?crescent(UV,SCREEN_UV):kind==1?slit(UV,SCREEN_UV):kind==2?sigil(vec2(UV.x,1.-UV.y)):hoop(UV);
  ALBEDO=c.rgb;
  ALPHA=clamp(c.a,0.,1.);
 }

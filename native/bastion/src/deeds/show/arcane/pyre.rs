@@ -3,6 +3,7 @@ use super::kit::*;
 use super::*;
 use crate::deeds::show::forms::{Axis, Life, Spray};
 use std::f32::consts::PI;
+const SOOT: Hue = [0.075, 0.06, 0.055];
 
 /// A wall of feathers of fire along `long` metres: every tongue leans the way it was drawn.
 pub fn firewall_at(s: &mut Storm, p: P3, yaw: f32, [long, high]: [f32; 2], seed: i32, on: f32, lean: f32) {
@@ -12,13 +13,22 @@ pub fn firewall_at(s: &mut Storm, p: P3, yaw: f32, [long, high]: [f32; 2], seed:
     let n = (long / 0.72).ceil() as i32;
     for k in 0..n {
         let f = ((k as f32 + 0.5) / n as f32 - 0.5) * long;
-        let q = ahead(s, p, yaw, f, (dice(k + seed, 511) - 0.5) * 0.7, 0.);
+        // It burns in heaps that swell and sink, one before the other. Even tongues in a row are a painted board.
+        let heap = 0.5 + 0.5 * (f * 0.9 + seed as f32 + (s.time * 0.7 + f * 0.31).sin() * 1.3).sin();
+        let deep = (dice(k + seed, 511) - 0.5) * 2.2;
+        let q = ahead(s, p, yaw, f + (dice(k + seed, 516) - 0.5) * 0.6, deep, 0.);
         let edge = 1. - 0.45 * (2. * f / long).abs().powi(3);
-        let h = high * edge * (0.75 + 0.5 * dice(k + seed, 512)) * on;
+        let h = high * edge * (0.28 + 0.62 * heap + 0.45 * dice(k + seed, 512).powi(3)) * on;
         let to = (lean != 0.).then(|| unit([-yaw.cos() * lean, 1., yaw.sin() * lean]));
-        s.flame(q, [h, 1.35], (seed + k) as f32, 0.95, to);
+        let heat = 0.95 - 0.25 * deep.abs();
+        s.flame(q, [h, 0.9 + 1.1 * dice(k + seed, 517)], (seed + k) as f32, heat, to);
         if k % 2 == 1 {
-            s.hearth(q, h * 0.6, 1.6, (seed + k + 50) as f32, 0.9)
+            s.hearth(q, (h * 0.5).min(1.1), 1.9, (seed + k + 50) as f32, 0.8)
+        }
+        if k % 3 == 0 {
+            // Its smoke leaves it over the tallest heaps.
+            let u = (s.time * 0.55 + dice(k + seed, 518)).fract();
+            s.puff(add(q, [0.3 * u, h * 0.8 + 2.2 * u, 0.]), 1.1 + 1.6 * u, seed + k, 0.25 + 0.7 * u, SOOT)
         }
     }
     for k in 0..long.ceil() as i32 {
@@ -82,12 +92,16 @@ fn wing(s: &mut Storm, n: &Mark, side: f32, off: f32, on: f32, a: f32) {
     let q = n.ahead(s, 0., off * side, 0.);
     firewall_at(s, q, n.yaw, [long, 3.6], n.seed + side as i32 * 40, on, -side * 0.5);
     for k in 0..9 {
-        let f = ((k as f32 + 0.5) / 9. - 0.5) * long;
-        let root = n.ahead(s, f * 0.75, off * side, 0.3);
-        let tip = n.ahead(s, f * 1.15, off * side * 1.25, 5.6 - f.abs() * 0.35);
+        // Feathers of a wing, not posts of a fence: they bunch up, and every third one stays short.
+        let j = n.seed + k;
+        let f = ((k as f32 + 0.1 + 0.8 * dice(j, 531)) / 9. - 0.5) * long;
+        let back = off + 1.3 * (dice(j, 532) - 0.5);
+        let root = n.ahead(s, f * 0.75, back * side, 0.3);
+        let high = (5.6 - f.abs() * 0.35) * (0.5 + 0.65 * dice(j, 533));
+        let tip = n.ahead(s, f * 1.3, back * side * 1.25, high);
         let d = less(tip, root);
         let far = dot(d, d).sqrt() * (0.85 + 0.15 * (a * 9. + k as f32).sin());
-        s.flame(root, [far * on, 1.5], (n.seed + k * 3) as f32 + side * 60., 1., Some(unit(d)));
+        s.flame(root, [far * on, 1.2 + 1.3 * dice(j, 534)], (n.seed + k * 3) as f32 + side * 60., 1., Some(unit(d)));
         s.flame(root, [far * on * 0.62, 1.9], (n.seed + k * 3) as f32 + side * 60. + 1., 1., Some(unit(d)))
     }
 }

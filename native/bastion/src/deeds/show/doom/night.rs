@@ -45,7 +45,7 @@ impl Night {
 }
 pub const COLD: Hue = [0.62, 0.6, 1.];
 pub const DARK: Hue = [0.34, 0.1, 0.85];
-pub const CORONA: Hue = [1., 0.46, 0.1];
+pub const CORONA: Hue = [0.52, 0.22, 1.35];
 type Hue = super::super::storm::Hue;
 
 /// The sword's own measures along its blade: where the edge begins, its point, and how far its fire reaches.

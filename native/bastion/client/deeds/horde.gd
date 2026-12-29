@@ -21,12 +21,14 @@ const VISIONS=[
  [preload("res://deeds/father/still.gdshader"),0,-94],
  [preload("res://deeds/ichor.gdshader"),0,0],[preload("res://deeds/gore.gdshader"),0,0],
  [preload("res://deeds/father/rib.gdshader"),0,0],[preload("res://deeds/father/bell.gdshader"),0,0],
- [preload("res://deeds/doomeye.gdshader"),0,8]]
+ [preload("res://deeds/doomeye.gdshader"),0,8],[preload("res://fire/cluster.gdshader"),0,2]]
 # What of them has a shape of its own.
 const SHAPES={13:"horde-hours",14:"horde-gem"}
 # Which of them stand on the ground's own height, and the first of the two that are blood.
 const GROUNDED=[16,19]
 const BLOOD=16
+const FLAME=21
+const Hearth=preload("res://fire/hearth.gd")
 # Bodies that are drawn a second time in fire or as a soul. Their poses are read when first needed.
 const TWICE={3:"horde-F02-weapon0",10:"horde-E06"}
 var first_vision:=0
@@ -86,20 +88,20 @@ func envision()->void:
  land_.size=Vector2.ONE
  land_.subdivide_width=27
  land_.subdivide_depth=27
- var bodies:={16:wall(192,12),17:ball(.145),18:Father.rib(),19:Father.bell()}
+ var bodies:={16:wall(192,12),17:ball(.145),18:Father.rib(),19:Father.bell(),FLAME:Hearth.strips(9,6)}
  for i in SHAPES:bodies[i]=world.mesh_for(SHAPES[i])
  for i in VISIONS.size():
   var row:Array=VISIONS[i]
   var m:=ink(row[0],row[2])
   if row[0]==SKY or row[0]==FLOOR:m.set_shader_parameter("kind",row[1])
   if row[0]==FLOOR:floors.append(m)
-  if i==4:m.set_shader_parameter("fibre",preload("res://fire/hearth.gd").weave())
+  if i in [4,FLAME]:m.set_shader_parameter("fibre",Hearth.weave())
   if i in GROUNDED:floors.append(m)
   if i==BLOOD or i==BLOOD+1:
    m.set_shader_parameter("deep",Vector3(.022,.001,.0015))
    m.set_shader_parameter("pale",Vector3(.19,.004,.007))
    m.set_shader_parameter("calm",.1)
-  layer(land_ if row[0]==FLOOR else bodies.get(i,QuadMesh.new()),m,bodies.has(i) and i!=BLOOD)
+  layer(land_ if row[0]==FLOOR else bodies.get(i,QuadMesh.new()),m,bodies.has(i) and not i in [BLOOD,FLAME])
   await onward
 
 # The mesh and the poses of a body that may stand on the field already.

@@ -205,7 +205,7 @@ func ground_fires(open:Array,heats:Dictionary)->void:
   var seed:=fposmod(cell.x*3.71+cell.y*7.93,97.)
   var fire:=PackedFloat32Array()
   var bed:=PackedFloat32Array()
-  Hearth.put(fire,Hearth.GROUND,p,.74,.44+.11*deep,m[1],m[2],m[0],seed)
+  Hearth.put(fire,Hearth.GROUND,p,.74,.36+.07*deep,m[1],m[2],m[0],seed)
   Hearth.put(bed,Hearth.GROUND,p,.58,1.,m[1],m[2],m[0],seed)
   m[5]=fire
   m[6]=bed

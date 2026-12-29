@@ -63,10 +63,14 @@ void light_beam(float x,float y,float u,out vec3 color_out,out float opacity_out
   color_out=flow*body*life*min(max(tint.r,max(tint.g,tint.b)),1.5);
   opacity_out=clamp(body*(.62-.3*n2)+cord*.3,0.,1.)*life;
  }else{
+  // Threads that cross and part round a hair of light which breaks off. An even rod would be a lamp.
   float g=cloud(vec2(run*.42,x*2.6+seed)),h=cloud(vec2(run*.7,x*8.+g*2.5+seed));
   float hair=filament(h-.5,8.,2.);
-  color_out=(tint.rgb*(sheath*(.25+1.5*hair+.5*g)*1.2+coil*(.3+.9*h))+vec3(1.5,1.7,1.9)*core*(.45+.9*g))*life;
-  opacity_out=(core*.55+sheath*.2)*life;
+  float torn=smoothstep(.28,.62,g*.6+h*.4+.16*(1.-abs(x)));
+  float line=filament(at/thin+(g-.5)*.85,9.,2.);
+  vec3 heart=mix(tint.rgb*1.5,vec3(1.5,1.7,1.9),.55)*line*(.2+1.1*h)*ebb(.8,.2,abs(x));
+  color_out=(tint.rgb*(sheath*(.12+1.9*hair+.3*g)*1.2+coil*h*1.3)*torn+heart)*life;
+  opacity_out=(line*.4+sheath*.28*torn)*life;
  }
 }
 void fragment(){

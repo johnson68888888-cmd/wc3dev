@@ -63,8 +63,15 @@ vec4 groove(vec2 p){
  return vec4(mix(earth,vec3(.012,.008,.006),cut*.95)*dim(.25)*cover,cover);
 }
 vec4 spill(vec2 p){
- float edge=surge(vec3(p*2.1,seed))*.34+swell(vec3(p*6.,seed))*.07;
- float left=smoothstep(0.,.12,age)*.78-length(p)+edge-smoothstep(.6,1.,age)*.95;
+ // Thrown one way: a drawn out body with fingers, and drops that flew on past it. No two are alike.
+ float own=fract(seed*.6180);
+ vec2 q=vec2(p.x*(1.15+.9*own),p.y+.22*own);
+ float turn=atan(q.y,q.x);
+ float fingers=pow(max(swell(vec3(cos(turn)*2.7,sin(turn)*2.7,seed*1.7)),0.),1.5)*.75;
+ float edge=surge(vec3(p*2.1,seed))*.42+swell(vec3(p*6.,seed))*.09+fingers;
+ float drops=smoothstep(.42,.6,swell(vec3(p*7.3,seed+4.)))*ebb(.98,.6,length(p))*smoothstep(-.3,.6,p.y);
+ float left=smoothstep(0.,.12,age)*.62-length(q)+edge-smoothstep(.6,1.,age)*.95;
+ left=max(left,drops*.2-smoothstep(.5,.9,age)*.3)*step(length(p),.99);
  float body=smoothstep(0.,.05,left);
  float ripple=swell(vec3(spot*1.4,clock*.4));
  float rim=ebb(.16,.02,left);

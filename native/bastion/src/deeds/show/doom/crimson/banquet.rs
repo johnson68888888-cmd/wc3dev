@@ -112,3 +112,14 @@ fn victims(s: &mut Storm, o: &Mark, a: f32) {
         }
     }
 }
+/// The threads bite: one splash for each.
+pub fn strings(s: &mut Storm, o: &Mark, a: f32) {
+    for (i, at) in o.path.chunks(2).enumerate() {
+        let p = [at[0], s.floor(at[0], at[1]) + 1.8, at[1]];
+        let j = o.seed + i as i32 * 9;
+        s.spray(p, a - 0.05, Fragments { n: 6, speed: 7., size: 0.5 }, j, None);
+        // What runs down them falls beside their feet, more here and hardly any there.
+        let (dx, dz) = turned(dice(j, 2) * TAU, 1.3 * dice(j, 3));
+        s.spill(at[0] + dx, at[1] + dz, 0.5 + 1.5 * dice(j, 4).powi(2), j, a / 5.)
+    }
+}

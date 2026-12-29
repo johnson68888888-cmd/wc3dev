@@ -31,7 +31,7 @@ const BLAZE=preload("res://deeds/blaze.gdshader")
 const GOLD=[Vector3(.16,.02,.003),Vector3(1.05,.2,.012),Vector3(2.2,1.,.16)]
 const BLUE=[Vector3(.01,.02,.1),Vector3(.05,.28,1.25),Vector3(.75,1.35,2.4)]
 const GRAVE=[Vector3(.004,.03,.02),Vector3(.03,.62,.3),Vector3(.75,1.9,1.)]
-const CORONA=[Vector3(.2,.03,.004),Vector3(1.2,.3,.025),Vector3(2.3,1.3,.34)]
+const CORONA=[Vector3(.03,.006,.09),Vector3(.3,.07,1.05),Vector3(1.35,.85,2.4)]
 const ECLIPSE=[Vector3(.05,.004,.004),Vector3(.8,.07,.008),Vector3(1.9,.62,.08)]
 # Night, chasm, glass, pit: metres across, and which lies over which.
 const FLOORS=[[40,2],[46,2],[46,2],[46,2]]

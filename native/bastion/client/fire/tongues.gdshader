@@ -10,7 +10,7 @@ uniform float broad=1.;
 uniform float count=18.;
 uniform float thin=1.;
 varying vec4 flow;
-varying vec3 state;
+varying vec4 state;
 struct Fuel {
  vec3 at;
  float high;
@@ -42,8 +42,10 @@ Flame flame_base(Fuel fuel,float b,vec4 variation){
  if(fuel.kind<.5){
   foot+=dir*fuel.reach*far;
   foot.y=terrain_at(foot.xz)+.05;
+  // It burns in patches and only smoulders between them, or a field of it would hide who stands in it.
+  tall*=smoothstep(.4,.56,slow(foot.xz*.21+vec2(-clock*.05,clock*.04)));
   // The heart of the fire wanders, and with it the tallest tongues.
-  tall*=mix(1.,.8,veil)*(.5+1.35*smoothstep(.3,.72,slow(foot.xz*.75+vec2(clock*.22,-clock*.17))));
+  tall*=mix(1.,.8,veil)*(.22+1.45*smoothstep(.4,.8,slow(foot.xz*.75+vec2(clock*.22,-clock*.17))));
  }else if(fuel.kind<1.5){
   foot+=dir*fuel.reach*far;
   tall*=1.25-.75*far;
@@ -110,13 +112,15 @@ void vertex(){
  wide=max(wide,abs(fine)*1.5);
  p+=(facing*cos(twist)+deep*sin(twist))*w*wide;
  float share=step((id+.5)/count*INSTANCE_CUSTOM.w*thin,1.);
- float live=power*share;
+ float live=power*share*smoothstep(.05,.16,tall);
  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(live>.01?p:vec3(0.,-900.,0.),1.);
  flow=vec4(w*wide*8.+seed*3.7+id*5.1,s*tall*1.75-clock*(2.9+a),s,w);
- state=vec3(u*mix(1.,.8,veil),grow*(1.-smoothstep(mix(.78,.5,veil),1.,u))*smoothstep(0.,.35,live)*mix(1.,.5,veil),e);
+ float there=grow*(1.-smoothstep(mix(.78,.5,veil),1.,u))*smoothstep(0.,.35,live)*mix(1.,.5,veil);
+ float cool=clamp(.75*sqrt(d)+.6*(a-.5),0.,1.)*(kind<.5?.8:.4);
+ state=vec4(u*mix(1.,.8,veil),there,e,cool);
 }
 void fragment(){
- vec4 c=lick(flow,state.x,state.y);
+ vec4 c=lick(flow,state.x,state.y,state.w);
  ALBEDO=c.rgb;
  ALPHA=c.a;
 }

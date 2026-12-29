@@ -2,7 +2,7 @@
 use super::kit::{Kit, Pool};
 use crate::deeds::show::{
     ink::place,
-    storm::{Figure, P3, mul, spun},
+    storm::{Figure, P3, card, mul, spun, unit},
 };
 
 #[derive(Clone, Copy)]
@@ -34,9 +34,11 @@ pub enum Vision {
     Bell,
     /// The eye over a dying king.
     Doom,
+    /// Sheaves of flame out of the ground: rows of `card`.
+    Flame,
 }
-pub const VISIONS: usize = 21;
-const ROOM: [usize; VISIONS] = [3, 3, 3, 3, 8800, 3, 3, 3, 3, 3, 23, 1, 6, 3, 220, 1, 14, 640, 80, 2, 3];
+pub const VISIONS: usize = 22;
+const ROOM: [usize; VISIONS] = [3, 3, 3, 3, 8800, 3, 3, 3, 3, 3, 23, 1, 6, 3, 220, 1, 14, 640, 80, 2, 3, 200];
 /// Height of the baked wraith, and its pose at the start of her cast and how many follow.
 const WRAITH: f32 = 0.9767;
 const CAST: (f32, f32) = (112., 31.);
@@ -74,6 +76,12 @@ impl Kit {
             // Bodies are baked looking along x.
             let row = place(p, z, y, mul(x, -1.), [CAST.0 + CAST.1 * t.clamp(0., 0.999), 0., 0., 0.]);
             self.visions[Vision::Ghost as usize].push(row)
+        }
+    }
+    /// A sheaf of flame standing on `p` along `way`, `heat` 0..1.
+    pub fn sheaf(&mut self, p: P3, [high, wide]: [f32; 2], way: P3, seed: f32, heat: f32) {
+        if high > 0.06 && heat > 0.02 {
+            self.visions[Vision::Flame as usize].push(card(p, wide, unit(way), high, seed, [0.; 3], heat))
         }
     }
     /// The strongest shake of the frame: where, and how hard.

@@ -48,10 +48,8 @@ fn crown(k: &mut Kit, p: P3, age: f32, r: f32, tall: f32, seed: f32) {
         }
         let a = i * 2.399 + seed;
         let out = r * (0.15 + 0.62 * noise(i + seed + 5.)) * (0.5 + 0.5 * ease(u * 2.2));
-        let high = tall * (0.6 + 0.65 * noise(i + seed + 11.));
-        let c = ink(if n % 3 > 0 { FIRE } else { GOLD }, 1.05);
-        let lean = [a.sin() * 0.55, 0., a.cos() * 0.55];
-        k.tongue(k.around(p, a, out, 0.), [high, high * 0.5], u, i * 1.7 + seed, c, lean)
+        let high = tall * (0.7 + 0.9 * noise(i + seed + 11.)) * (PI * u.powf(0.55)).sin();
+        k.sheaf(k.around(p, a, out, 0.), [high, high * 0.55], [a.sin() * 0.55, 1., a.cos() * 0.55], i * 1.7 + seed, 1.)
     }
 }
 pub fn sunstrike(b: &Body, k: &mut Kit) {
@@ -132,26 +130,20 @@ pub fn sunfall(b: &Body, k: &mut Kit) {
         k.puff(q, r * (0.55 + 0.75 * sat(u)), i * 3. + 1., u, SOOT)
     }
 }
-/// Fire out of the ground: torn sheets that climb, lean outward and break up. No two are alike.
+/// Fire out of the ground: it shoots up, leans outward, breaks up over its own smoke. No two are alike.
 fn pillar(k: &mut Kit, p: P3, age: f32, tall: f32, wide: f32, seed: f32, out: P3) {
     let u = age / (0.5 + 0.3 * noise(seed));
     if u <= 0. || u >= 1. {
         return;
     }
-    let up = tall * (1. - (1. - sat(u * 2.6)).powi(2));
-    let dim = 1. - ease((u - 0.4) / 0.6);
-    for n in 0..k.many(4, 2) {
+    let up = 1.25 * tall * (1. - (1. - sat(u * 2.6)).powi(2)) * (1. - 0.75 * ease((u - 0.45) / 0.55));
+    for n in 0..k.many(3, 2) {
         let j = n as f32;
-        let off = wide * (noise(seed + j * 3.) - 0.5) * 1.7;
-        let high = up * (0.5 + 0.6 * noise(seed * 1.7 + j));
-        let path = |f: f32| {
-            let w = seed + j * 1.9 + f * 4.4 - age * 13.;
-            let far = wide * (1.1 * f * f + 0.25 * j * f) + w.sin() * wide * 0.3 * f;
-            add(add(p, [out[2] * off, high * f, -out[0] * off]), mul(out, far))
-        };
-        let c = ink([FIRE, GOLD, DEEP, FIRE][n as usize], 0.95 * dim);
-        let spans = k.many(9, 5);
-        k.plume(Sheet::Breath, paint(seed + j * 2.3, 0.05 + 0.62 * u, c), spans, &path, &|f| wide * (1.7 - 1.1 * f))
+        let off = wide * (noise(seed + j * 3.) - 0.5) * 2.2;
+        let foot = add(p, [out[2] * off, 0., -out[0] * off]);
+        let high = up * if n == 0 { 1. } else { 0.3 + 0.4 * noise(seed * 1.7 + j) };
+        let way = [out[0] * (0.2 + 0.35 * u), 1., out[2] * (0.2 + 0.35 * u)];
+        k.sheaf(foot, [high, wide * (1.7 + j * 0.3)], way, seed + j * 2.3, 1. - ease((u - 0.6) / 0.4))
     }
     k.mark(SCORCH, p, wide * 3.6, paint(1., 0.1 + 0.85 * u, [1.7, 0.48, 0.12]), Some(seed));
     k.spray(p, u, [0., 1., 0.], tall * 0.6, GOLD, Spray::Spark.scatter(seed as i32 + 3, 9));
@@ -191,15 +183,10 @@ fn breaker(b: &Body, k: &mut Kit, p: P3, size: f32, i: f32, gain: f32) {
         let life = (s * 3.1 + j * 0.27 + noise(i * 3. + j)).fract();
         let tall = size * (0.75 + 0.75 * noise(i + j * 5.)) * (0.45 + 0.75 * life);
         let drift = (noise(i * 5. + j) - 0.5) * size * 0.9;
-        let path = |f: f32| {
-            let q = add(p, mul(b.side, drift + 0.16 * size * (f * 5. + s * 12. + i + j).sin()));
-            let on = size * (-0.75 + 0.175 * j + 0.35 * f + 1.05 * f * f * life);
-            add(add(q, mul(b.forward, on)), [0., tall * (1.95 * f).sin(), 0.])
-        };
-        let c = ink([FIRE, GOLD, FIRE, DEEP][n as usize], 1.05 * gain * (PI * (0.12 + 0.8 * life)).sin());
-        let spans = k.many(9, 5);
-        let seed = i * 2.3 + j * 1.7;
-        k.plume(Sheet::Breath, paint(seed, 0.08 + 0.5 * life, c), spans, &path, &|f| size * (0.85 - 0.55 * f))
+        let foot = add(p, add(mul(b.side, drift), mul(b.forward, size * (0.175 * j - 0.75))));
+        let way = add(mul(b.forward, 0.35 + 0.7 * life), [0., 1., 0.]);
+        let heat = gain * (PI * (0.12 + 0.8 * life)).sin();
+        k.sheaf(foot, [1.25 * tall, size * 0.95], way, i * 2.3 + j * 1.7, heat)
     }
 }
 /// Fire that rolls over the ground as one ragged front and leaves flames where it has been.
@@ -248,10 +235,9 @@ fn track(b: &Body, k: &mut Kit, first: &Contact, last: &Contact) {
             k.mark(SCORCH, mid, last.r * 2.3, paint(1., 0.12 + 0.85 * sat(since), [1.5, 0.4, 0.09]), Some(i))
         }
         let size = h * (0.1 + 0.3 * big);
-        for j in [0., 1.] {
-            let c = ink(if j > 0. { DEEP } else { FIRE }, 0.9);
-            let lean = mul(b.forward, 0.9);
-            k.tongue(p, [size * (1. - 0.35 * j), size * 0.95], u + 0.18 * j, i * 2.1 + j * 4., c, lean)
+        if u < 1. {
+            let way = add(mul(b.forward, 0.5), [0., 1., 0.]);
+            k.sheaf(p, [size * 1.2 * (PI * u.powf(0.5)).sin(), size * 1.1], way, i * 2.1, 1. - u * u)
         }
         k.puff(add(p, [0., 0.5, 0.]), 1. + 1.2 * sat(u), i, since - 0.1, SOOT)
     }

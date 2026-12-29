@@ -6,7 +6,7 @@ use super::blood::*;
 use super::kit::*;
 use super::*;
 use banquet::hushed;
-pub(super) use banquet::{encore, floor};
+pub(super) use banquet::{encore, floor, strings};
 use dance::dances;
 use waltz::Floor;
 
@@ -173,14 +173,6 @@ pub fn alight(s: &mut Storm, o: &Mark, a: f32) {
             let (dx, dz) = turned(dice(j, 3) * TAU, 13. + 12. * dice(j, 4));
             s.flit([[x, y + 7., z], [x + dx, y + 9. + 16. * dice(j, 5), z + dz]], u, 3., 1.8, j, (1. - u) * 3.)
         }
-    }
-}
-/// The threads bite: one splash for each.
-pub fn strings(s: &mut Storm, o: &Mark, a: f32) {
-    for (i, at) in o.path.chunks(2).enumerate() {
-        let p = [at[0], s.floor(at[0], at[1]) + 1.8, at[1]];
-        s.spray(p, a - 0.05, Fragments { n: 6, speed: 7., size: 0.5 }, o.seed + i as i32 * 9, None);
-        s.spill(at[0], at[1], 1.7, o.seed + i as i32, a / 5.)
     }
 }
 /// Both fists: the heap of them is run through from every side and goes up as one fountain.

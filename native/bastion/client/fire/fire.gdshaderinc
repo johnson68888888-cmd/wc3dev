@@ -15,7 +15,8 @@ vec3 glow(float k){
  c=mix(c,vec3(1.7,.4,.018),smoothstep(.32,.74,k));
  return mix(c,vec3(2.35,1.05,.1),smoothstep(.8,1.35,k));
 }
-vec4 lick(vec4 flow,float u,float power){
+// `cool` 0..1: the ones at the rim and behind burn red, or a sheaf of them is one bright board.
+vec4 lick(vec4 flow,float u,float power,float cool){
  vec3 t=tongue(flow,u,power);
- return vec4(glow(t.x)*t.y*(1.-.72*t.z),t.y*mix(.8,.7,t.z));
+ return vec4(glow(t.x-.62*cool)*t.y*(1.-.72*t.z),t.y*mix(.8,.7,t.z));
 }

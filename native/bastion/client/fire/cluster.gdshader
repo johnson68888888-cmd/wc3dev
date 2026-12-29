@@ -7,7 +7,7 @@ render_mode blend_premul_alpha,unshaded,skip_vertex_transform,
 // A low bed of fire spreads flat and wide, a flame gathers to a point.
 uniform bool low=false;
 varying vec4 flow;
-varying vec2 state;
+varying vec3 state;
 void vertex(){
  vec3 at=vec3(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0]);
  vec3 way=vec3(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1]);
@@ -44,10 +44,10 @@ void vertex(){
  p+=(facing*cos(twist)+cross(way,facing)*sin(twist))*w*half_;
  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(high>.02?p:vec3(0.,-900.,0.),1.);
  flow=vec4(w*half_*8.+seed*3.7+id*5.1,s*tall*1.75-clock*(3.2+a),s,w);
- state=vec2(u,grow*(1.-smoothstep(.78,1.,u))*clamp(heat*1.15,0.,1.));
+ state=vec3(u,grow*(1.-smoothstep(.78,1.,u))*clamp(heat*1.15,0.,1.),clamp((1.-heart)*(.25+.55*far)+.5*(a-.45),0.,1.));
 }
 void fragment(){
- vec4 c=lick(flow,state.x,state.y);
+ vec4 c=lick(flow,state.x,state.y,state.z);
  ALBEDO=c.rgb;
  ALPHA=c.a;
 }

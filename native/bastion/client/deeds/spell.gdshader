@@ -14,12 +14,14 @@ uniform float clock;
 uniform int kind;
 varying flat vec4 tint;
 varying flat float seed;
+varying flat float metres;
 varying vec3 spot;
 void vertex(){
  vec3 p=vec3(MODEL_MATRIX[0][0],MODEL_MATRIX[1][0],MODEL_MATRIX[2][0]);
  vec3 way=vec3(MODEL_MATRIX[0][1],MODEL_MATRIX[1][1],MODEL_MATRIX[2][1]);
  float wide=MODEL_MATRIX[3][0],tall=MODEL_MATRIX[3][1];
  seed=MODEL_MATRIX[0][2];
+ metres=tall;
  tint=INSTANCE_CUSTOM;
  vec3 up=INV_VIEW_MATRIX[1].xyz;
  if(kind==0)spot=p+(INV_VIEW_MATRIX[0].xyz*VERTEX.x+up*VERTEX.y)*wide;
@@ -87,17 +89,19 @@ vec4 rime(vec2 p,vec2 screen){
  return vec4(ice*on*.92+vec3(.5,.95,1.6)*edge*(.15+.7*k),on*.92);
 }
 vec4 crack(float x,float y){
- float hold=y*(1.-y)*4.,k=tint.w;
- float jag=(swell(vec3(y*5.,seed,1.))*.16+swell(vec3(y*15.,seed,2.))*.07)*hold;
+ // Measured in metres: a long one wanders as often as a short one, opens and closes, and throws off hairs.
+ float m=y*metres,hold=smoothstep(0.,.8,min(y,1.-y)*metres),k=tint.w;
+ float jag=(swell(vec3(m*.55,seed,1.))*.42+swell(vec3(m*1.7,seed,2.))*.2+swell(vec3(m*4.9,seed,5.))*.07)*hold;
  float off=abs(x-jag);
- float half_=swell(vec3(y*7.,seed,4.))*.04*hold+.12;
- float lip=1.-smoothstep(half_,half_+.1,off);
+ float half_=max(.075+.085*swell(vec3(m*1.3,seed,4.)),.012)*mix(.4,1.,hold);
+ float hairs=filament(swell(vec3(x*2.6+m*.8,m*1.5-x*1.4,seed)),9.,3.)*ebb(.75,.1,off)*hold;
+ float lip=max(1.-smoothstep(half_,half_+.05,off),hairs*.5);
  float deep=1.-smoothstep(0.,half_,off);
- float flow=surge(vec3(x*4.,y*5.-clock*.6,seed))*.5+.6;
+ float flow=surge(vec3(x*4.,m*1.1-clock*.6,seed))*.6+.5;
  float halo=exp(max(off-half_,0.)*-7.)*ebb(1.,.6,abs(x));
  // Only a strong light is white at heart.
  vec3 heart=mix(tint.rgb*.7,vec3(1.5,1.35,1.1),smoothstep(1.,1.8,max(tint.r,max(tint.g,tint.b))));
- vec3 light=(tint.rgb*(deep*flow*1.7+halo*.4)+heart*deep*deep*deep*k)*k;
+ vec3 light=(tint.rgb*(deep*flow*1.7+halo*.16+hairs*.5)+heart*deep*deep*deep*flow*k)*k;
  return vec4(light,lip*.8*smoothstep(0.,.12,k));
 }
 // A tongue leans and tears along its length. Two scales climb at different speeds so that no outline repeats.

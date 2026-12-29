@@ -37,7 +37,7 @@ impl Spot<'_> {
     fn gob(&mut self, p: P3, v: P3, size: f32, heat: f32) {
         if size >= 0.02 {
             let speed = v.map(|k| k * k).iter().sum::<f32>().sqrt();
-            let long = 1. + (speed * 0.11).min(1.6);
+            let long = 1. + (speed * 0.24).min(2.2);
             let way = if speed > 0.001 { unit(v) } else { [0., 1., 0.] };
             self.air.push(Of::Drop, rod(p, way, size / long.sqrt(), size * long, [heat, 0., 0., 0.]))
         }
@@ -107,7 +107,7 @@ fn acid(s: &mut Spot) {
     let [x, hit, z] = l.hit;
     let power = ramp(0., 0.085, t) * (1. - ramp(0.34, 1.9, t));
     s.flare(l.hit, ACID, 2.4 * power);
-    s.shine(l.hit, ACID, 0.3 * power, 1.56);
+    s.shine(l.hit, ACID, 0.1 * power, 1.3);
     s.burst(l.hit, 21, t, ACID, 3.85, 6.1);
     if t > 0.09 && t < 0.09 + 0.115 + 0.033 + 0.39 + 0.092 {
         let row = [x, z, 0.11, 0.34, 0.24, 0.8, 1.14, t - 0.09, 0.115, 0.033, 0.39, 15., 0.092, 0., 0., 0.];
@@ -123,7 +123,7 @@ fn acid(s: &mut Spot) {
         let vy = 4.82 * dice(i, 50);
         let p = [x + v * rad * sn, hit + v * vy - 8.7 * v * v, z + v * rad * cs];
         if p[1] > s.air.floor(p[0], p[2]) {
-            let size = 0.044 + 0.127 * dice(i, 54).powi(3);
+            let size = 0.025 + 0.085 * dice(i, 54).powi(3);
             s.gob(p, [rad * sn, vy - 17.4 * v, rad * cs], size, 0.88 - 0.73 * v)
         }
     }
@@ -137,7 +137,7 @@ fn acid(s: &mut Spot) {
         let y = s.air.floor(x + sn * r, z + cs * r);
         let w = 0.53 + 0.73 * v;
         let p = [x + sn * r, y + 0.15 + v * 0.79, z + cs * r];
-        s.air.face(Of::Mist, p, [w, w], Light { seed: i as f32, u: v, tint: [0.28, 0.5, 0.037] });
+        s.air.face(Of::Mist, p, [w, w], Light { seed: i as f32, u: v, tint: [0.13, 0.2, 0.045] });
         if v < 0.38 {
             s.gob([p[0], y + 0.07, p[2]], [0., 0.07, 0.], 0.15 * (v / 0.38 * PI).sin(), 1.17)
         }
@@ -145,7 +145,7 @@ fn acid(s: &mut Spot) {
 }
 fn stream(s: &mut Spot, l: &Shot) {
     let charge = ramp(-0.52, 0., l.age) * (1. - ramp(0.26, 0.46, l.age));
-    s.shine(l.from, ACID, 0.74 * charge, 1.04);
+    s.shine(l.from, ACID, 0.24 * charge, 0.8);
     s.flare(l.from, ACID, charge * 0.84);
     let n = s.few(36, 19);
     for i in 0..n {
@@ -154,14 +154,19 @@ fn stream(s: &mut Spot, l: &Shot) {
         if !(0. ..=1.).contains(&u) {
             continue;
         }
-        let spread = 0.015 + 0.136 * f * u;
-        let p = add(travel(l, u, 1.16), [(i as f32 * 11.5).sin() * spread, (i as f32 * 3.2).cos() * spread, 0.]);
+        let spread = 0.02 + 0.16 * f * u;
+        let p = add(
+            travel(l, u, 1.16),
+            [(f * 9. + 2. * u).sin() * spread, (f * 7. - u).cos() * spread, (f * 8.).sin() * spread],
+        );
         let mut way = less(l.hit, l.from);
         way[1] += 4.64 * (1. - 2. * u);
-        let w = if i == 0 { 0.346 } else { (0.158 + 0.076 * dice(i, 1)) * (1. - 0.32 * f) };
-        s.gob(p, way, w, 0.68 + 0.35 * dice(i, 31));
-        if i % 5 == 0 {
-            s.shine(p, ACID, 0.27, 0.84)
+        let w = (0.17 - 0.1 * f) * (0.85 + 0.3 * dice(i, 1));
+        // Long enough to run into the next one near the sting. Further on the rope tears.
+        let long = 0.95 - 0.55 * f * dice(i, 32);
+        s.air.push(Of::Drop, rod(p, unit(way), w, long, [0.4, 0., 0., 0.]));
+        if i == 0 {
+            s.shine(p, ACID, 0.12, 0.84)
         }
     }
 }
