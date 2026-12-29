@@ -27,7 +27,7 @@ impl Sim {
         Passage { closing, thin }
     }
     pub fn march(&mut self, r: &Rules) {
-        self.near.prepare(r, &self.s.units);
+        self.near.prepare(r, &self.s.units, self.s.step);
         let assault = self.s.assault(r);
         let passage = self.passage(r);
         let t = self.s.step;

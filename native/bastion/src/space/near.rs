@@ -30,6 +30,9 @@ pub struct Nearby {
     homes: Vec<u32>,
     locations: Vec<u32>,
     contacts: Vec<Contacts>,
+    /// Whether this step counts the contacts from the far end. Only six push one, and whoever is hemmed in would
+    /// otherwise always feel the same side and sink into the other.
+    turned: bool,
     bounds: Vec<target::Bounds>,
     live: rows::Rows,
 }
@@ -51,6 +54,7 @@ impl Default for Nearby {
             homes: vec![],
             locations: vec![],
             contacts: vec![],
+            turned: false,
             bounds: vec![],
             live: Default::default(),
         }
@@ -105,6 +109,19 @@ impl Nearby {
             }
         }
     }
+    /// The same cells from the far end.
+    #[inline]
+    fn region_back(&self, p: P, r: f32, mut f: impl FnMut(&Cell) -> bool) {
+        let low = bucket(p.0 - r);
+        let high = bucket(p.0 + r);
+        for z in (bucket(p.1 - r)..=bucket(p.1 + r)).rev() {
+            for c in self.cells[z * BIN + low..=z * BIN + high].iter().rev() {
+                if !f(c) {
+                    return;
+                }
+            }
+        }
+    }
     #[inline]
     pub fn visit(&self, p: P, r: f32, f: impl FnMut(usize) -> bool) {
         self.matching(p, r, u16::MAX, f)
@@ -127,7 +144,8 @@ impl Nearby {
         self.nearest_for(r, units, p, reach, mask, (0, 0))
     }
     // Gather just before steering, after abilities/knockback. The main unit array is never reordered.
-    pub fn prepare(&mut self, r: &Rules, units: &[Body]) {
+    pub fn prepare(&mut self, r: &Rules, units: &[Body], step: u32) {
+        self.turned = step & 1 == 1;
         self.contacts.clear();
         self.locations.clear();
         self.locations.resize(units.len(), u32::MAX);
@@ -169,45 +187,56 @@ impl Nearby {
         self.pressure::<false>(u, units, r)
     }
     fn pressure<const RESTING: bool>(&self, u: &Body, units: &[Body], r: &Rules) -> P {
-        let mut dx = 0.;
-        let mut dz = 0.;
-        let mut count = 0;
-        let radius = r.units[u.k].body;
-        let x = Vec4::splat(u.pos.0);
-        let z = Vec4::splat(u.pos.1);
-        self.region(u.pos, (radius * 2.).max(1.6), |c| {
+        let mut sum = Push::default();
+        let reach = (r.units[u.k].body * 2.).max(1.6);
+        let quads = |c: &Cell| {
             let first = c.quad as usize;
-            let n = (c.end - c.first).div_ceil(4) as usize;
-            for q in &self.contacts[first..first + n] {
-                let ax = x - q.x;
-                let az = z - q.z;
-                let d2 = ax * ax + az * az;
-                let reach = q.radius + Vec4::splat(radius);
-                let mut hits = d2.cmplt(reach * reach).bitmask();
-                while hits != 0 {
-                    let i = hits.trailing_zeros() as usize;
-                    hits &= hits - 1;
-                    let v = &units[q.actor[i] as usize];
-                    if u.id == v.id || !v.alive() || (!RESTING && v.asleep) {
-                        continue;
-                    }
-                    let dd = d2[i];
-                    let d = math::sqrt(dd).max(0.01);
-                    let w = (reach[i] - d) * 0.16 / d;
-                    dx += ax[i] * w;
-                    dz += az[i] * w;
-                    count += 1;
-                    if dd == 0. {
-                        dx += if u.id < v.id { 0.025 } else { -0.025 }
-                    }
-                    if count == 6 {
-                        return false;
-                    }
-                }
+            &self.contacts[first..first + (c.end - c.first).div_ceil(4) as usize]
+        };
+        if self.turned {
+            self.region_back(u.pos, reach, |c| quads(c).iter().rev().all(|q| sum.add::<RESTING>(q, u, units, r)))
+        } else {
+            self.region(u.pos, reach, |c| quads(c).iter().all(|q| sum.add::<RESTING>(q, u, units, r)))
+        }
+        P(sum.x.clamp(-0.09, 0.09), sum.z.clamp(-0.09, 0.09))
+    }
+}
+#[derive(Default)]
+struct Push {
+    x: f32,
+    z: f32,
+    count: usize,
+}
+impl Push {
+    /// Takes in four bodies. False once enough of them push.
+    #[inline]
+    fn add<const RESTING: bool>(&mut self, q: &Contacts, u: &Body, units: &[Body], r: &Rules) -> bool {
+        let ax = Vec4::splat(u.pos.0) - q.x;
+        let az = Vec4::splat(u.pos.1) - q.z;
+        let d2 = ax * ax + az * az;
+        let reach = q.radius + Vec4::splat(r.units[u.k].body);
+        let mut hits = d2.cmplt(reach * reach).bitmask();
+        while hits != 0 {
+            let i = hits.trailing_zeros() as usize;
+            hits &= hits - 1;
+            let v = &units[q.actor[i] as usize];
+            if u.id == v.id || !v.alive() || (!RESTING && v.asleep) {
+                continue;
             }
-            true
-        });
-        P(dx.clamp(-0.09, 0.09), dz.clamp(-0.09, 0.09))
+            let dd = d2[i];
+            let d = math::sqrt(dd).max(0.01);
+            let w = (reach[i] - d) * 0.16 / d;
+            self.x += ax[i] * w;
+            self.z += az[i] * w;
+            self.count += 1;
+            if dd == 0. {
+                self.x += if u.id < v.id { 0.025 } else { -0.025 }
+            }
+            if self.count == 6 {
+                return false;
+            }
+        }
+        true
     }
 }
 #[cfg(test)]
@@ -249,7 +278,7 @@ fn contacts_match_sequential_reference() {
     let units = &mut g.s.units;
     let grid = &mut g.near;
     grid.rebuild(units);
-    grid.prepare(&r, units);
+    grid.prepare(&r, units, 0);
     for i in 0..units.len() {
         let u = &units[i];
         assert_eq!(grid.push(u, units, &r), grid.reference_push(u, units, &r), "unit {i}");
