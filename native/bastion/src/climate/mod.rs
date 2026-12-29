@@ -67,7 +67,7 @@ impl Sim {
             self.s.teams.foes(self.s.acting),
             (defend, self.s.step),
         )?;
-        let radius = reach.range * self.s.sight(r);
+        let radius = reach.range * self.eyesight(r);
         let clear = |u: &Body, dist2: f32| gap(dist2, reach.body(r, u.k)) <= radius || self.s.lit(r, u.pos);
         let pos = self.s.units[goal].pos;
         if (!self.s.opposing_sites() || self.s.visible(pos))

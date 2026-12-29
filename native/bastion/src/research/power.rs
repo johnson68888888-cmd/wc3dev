@@ -55,7 +55,7 @@ impl Sim {
                     && self.s.teams.hostile(self.s.acting, u.seat)
                     && dist <= best
                     && (d.min <= 0. || dist >= d.min)
-                    && (dist <= stats.range * self.s.sight(r) || self.s.lit(r, u.pos))
+                    && (dist <= stats.range * self.eyesight(r) || self.s.lit(r, u.pos))
                     && (!self.s.opposing_sites() || self.s.visible(u.pos))
                     && self.clear_shot(r, b.p, u.pos)
                 {

@@ -84,6 +84,9 @@ pub struct Rabble {
     pub(super) risen: (u32, u32),
 }
 impl Rabble {
+    pub(super) fn summons(&self, id: u32) -> bool {
+        self.calls.contains_key(&id)
+    }
     pub fn fresh(&self) -> bool {
         self.scars.is_empty() && self.spent.is_empty() && self.calls.is_empty() && self.risen.1 == 0
     }

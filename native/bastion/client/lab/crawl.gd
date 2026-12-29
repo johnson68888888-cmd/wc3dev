@@ -20,6 +20,25 @@ func panels(id:String)->void:
  for m in lab.seen().get("moves",[]):
   if m.has("note") and lab.shows(m) and lab.lines_of(m.note).size()>2:complain("note too long",id)
 
+# A note that explains one button must not lie on another.
+func notes(id:String)->void:
+ var lab=game.lab
+ var held:Vector2=lab.pointer
+ for b in lab.buttons.filter(func(b):return b[1].begins_with("move") or b[1] in ["looped","shaking"]):
+  lab.told=Rect2()
+  lab.pointer=b[0].get_center()
+  lab.queue_redraw()
+  await RenderingServer.frame_post_draw
+  await RenderingServer.frame_post_draw
+  if lab.told.size.x<1.:continue
+  if not lab.get_viewport_rect().encloses(lab.told):complain("note outside",id+" "+b[1])
+  for c in lab.buttons:
+   if c[1]!="block" and lab.told.intersects(c[0]):complain("note on "+c[1],id+" "+b[1])
+  if not said.has("pictured"):
+   said["pictured"]=[id]
+   await shot("note")
+ lab.pointer=held
+
 # The body from sole to crown must stand in the free part of the picture.
 func framing(id:String)->void:
  var lab=game.lab
@@ -68,6 +87,7 @@ func run(host,path:String)->void:
     lab.choose(p,g,i)
     await settled()
     await look_at_it(id)
+    await notes(id)
     count+=1
     if not d.has("unit"):continue
     var todo:=["do:walk","do:attack","do:die"]

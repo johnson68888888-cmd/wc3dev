@@ -134,10 +134,14 @@ impl Sim {
         }
         fort
     }
+    /// Share of a reach that is seen. A move on show in the laboratory is not cut short by the dark.
+    pub(crate) fn eyesight(&self, r: &Rules) -> f32 {
+        if self.staged() { 1. } else { self.s.sight(r) }
+    }
     fn in_arc(&self, r: &Rules, p: P, q: P, reach: Reach, body: f32) -> bool {
         let d = p.dist2(q);
         reach.holds(d, body)
-            && (gap(d, body) <= reach.range * self.s.sight(r) || self.s.lit(r, q))
+            && (gap(d, body) <= reach.range * self.eyesight(r) || self.s.lit(r, q))
             && self.clear_shot(r, p, q)
     }
     fn fort_in_range(&self, r: &Rules, p: P, range: f32, d: &Spec, siege: bool) -> Option<Target> {

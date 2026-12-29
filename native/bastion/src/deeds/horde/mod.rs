@@ -27,7 +27,7 @@ pub use king::Wound;
 /// An attacker is not carried nearer than its reach less this.
 const SLACK: f32 = 0.15;
 /// Radius of an ordinary body. What a greater one has beyond it adds to every reach.
-const PLAIN: f32 = 0.34;
+pub(crate) const PLAIN: f32 = 0.34;
 /// Breath between two rounds in the laboratory.
 const PAUSE: f32 = 1.;
 
@@ -103,6 +103,10 @@ impl Band {
     }
     pub fn mark(&self, id: u32) -> Option<&Mark> {
         self.marks.get(&id)
+    }
+    /// Whether it is a witch, who calls the dead.
+    pub fn summons(&self, id: u32) -> bool {
+        self.rabble.summons(id)
     }
     /// Whether the next round of this one begins with the coming step.
     pub fn rested(&self, id: u32, t: u32) -> bool {

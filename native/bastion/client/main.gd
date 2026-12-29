@@ -60,7 +60,7 @@ func _ready()->void:
   if args.has("look"):script_path="res://qa/look.gd"
   if args.has("ui"):script_path="res://qa/ui.gd"
   if args.has("duel"):script_path="res://qa/duel.gd"
-  if args.has("lab"):script_path="res://lab/clicks.gd" if args.has("clicks") else "res://lab/crawl.gd" if args.has("crawl") else "res://lab/tour_ui.gd" if args.has("clicked") else "res://lab/duels_qa.gd" if args.has("duels") else "res://lab/qa.gd"
+  if args.has("lab"):script_path="res://lab/clicks.gd" if args.has("clicks") else "res://lab/steady.gd" if args.has("steady") else "res://lab/crawl.gd" if args.has("crawl") else "res://lab/tour_ui.gd" if args.has("clicked") else "res://lab/duels_qa.gd" if args.has("duels") else "res://lab/qa.gd"
   if args.has("lab") and args.has("blows"):script_path="res://qa/blows.gd"
   if args.has("lab") and args.has("skills"):
    script_path="res://lab/skill_measure.gd" if args.has("bench") else "res://lab/skills_qa.gd"

@@ -5,6 +5,8 @@ const RIGHT=268.
 const KEYS="1234567890"
 const COUNTS=[[1,1,"1 对 1"],[1,5,"1 对 5"],[1,20,"1 对 20"],[1,60,"1 对 60"],[5,5,"5 对 5"],[10,40,"10 对 40"]]
 const GAPS=[[0.,"贴身"],[4.,"4 米"],[9.,"9 米"],[18.,"18 米"]]
+# The panel along the bottom.
+var dock:=Rect2()
 # What the number keys do in this picture.
 var hotkeys:=[]
 var choosing:=false
@@ -127,6 +129,7 @@ func lines_of(s:String)->Array:
 func console(x:float,room:float)->void:
  var d:=seen()
  if d.has("effect") and skills and skills.visible:
+  dock=Rect2(x,INF,0.,0.)
   skills.player.controls(self,x,tall-34.,room,[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","重播",false],
    ["night","夜晚",night],["live","靶子会还手",live],["look","镜头归位",false],["bare","隐藏界面 H",false]])
   return
@@ -144,6 +147,7 @@ func console(x:float,room:float)->void:
  var said:=lines_of(words)
  var text:=20. if d.has("missing") else said.size()*20.
  var box:=Rect2(x,tall-8.-(h+extra+text+44.),room,h+extra+text+44.)
+ dock=box
  note("block",box)
  frame(box)
  var y:=box.position.y+8.
@@ -162,7 +166,7 @@ func console(x:float,room:float)->void:
 
 # Time and picture, from the right edge.
 func clock_bar(right:float,y:float)->void:
- var list:=[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","再放一次 R",false],["looped","循环 L",looped,false,["循环","关着：点一次只放一次。开着：一直重复。"]],["night","夜晚",night],["marks","射程圈 V",marks],["look","镜头归位",false]]
+ var list:=[["pause","继续" if game.paused else "暂停",game.paused],["slow","半速",game.speed==0],["replay","再放一次 R",false],["looped","循环 L",looped,false,["循环","关着：点一次只放一次。开着：一直重复。"]],["night","夜晚",night],["marks","射程圈 V",marks],["shaking","震动",shaking,false,["镜头震动","开着：重击和大招会震动镜头，和正式对局一样。"]],["look","镜头归位",false]]
  var w:=0.
  for c in list:w+=width_of(c[1],13)+22.
  row(list,right-w+4.,y,w+20.,26.,13)

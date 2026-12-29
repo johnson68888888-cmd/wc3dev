@@ -34,11 +34,17 @@ fn every_move_of_the_court_plays_and_paints() {
             let mut scene = Scene::default();
             let mut ink = Ink::default();
             for _ in 0..HZ * 11 {
+                let before: Vec<_> = g.s.units.iter().map(|u| (u.id, u.hp)).collect();
                 g.step(&r);
                 let me = g.s.house.performers[0].id;
                 let u = *g.s.units.iter().find(|u| u.id == me).unwrap();
                 seen |= g.s.house.performers[0].act == Some(asked);
-                hurt |= g.s.units.iter().any(|q| q.id != me && q.hit == g.s.step);
+                // The priest's move strikes nobody, it makes a comrade whole.
+                hurt |= if asked == Move::Mend {
+                    g.s.units.iter().any(|q| before.iter().any(|b| b.0 == q.id && q.hp > b.1 + 5.))
+                } else {
+                    g.s.units.iter().any(|q| q.id != me && q.hit == g.s.step)
+                };
                 if let Some((pose, _)) = g.s.deed_pose(&r, &u) {
                     let d = f.deed(g.s.house.performers[0].act.unwrap());
                     assert!(pose >= d.base && pose <= d.base + d.frames - 1., "{id} leaves its clip");
@@ -54,7 +60,7 @@ fn every_move_of_the_court_plays_and_paints() {
                 inked = inked.max(ink.gobs.len() + ink.drops.len() + ink.threads.len() + ink.domes.len());
             }
             assert!(seen && last >= 0., "{id} never plays {asked:?}");
-            assert!(hurt || matches!(asked, Move::Veil), "{id} {asked:?} strikes nobody");
+            assert!(hurt || matches!(asked, Move::Veil), "{id} {asked:?} does nothing to anybody");
             assert!(inked > 0, "{id} {asked:?} is not painted");
         }
     }

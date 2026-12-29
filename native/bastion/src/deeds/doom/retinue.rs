@@ -233,7 +233,8 @@ impl Sim {
     }
     fn enlist(&mut self, id: u32, who: usize, by: u32, h: Hand, until: u32, act: Task) {
         // The skills of the three do not all come at once.
-        let skill = 0.3 + 0.5 * [2., 0., 1.][who];
+        // On show it answers at once.
+        let skill = if self.staged() && by == id { 0. } else { 0.3 + 0.5 * [2., 0., 1.][who] };
         let at = P(0., 0.);
         let h = Hand { id, ..h };
         let own = Servant { id, who, by, h, until, act, t: 0., was: 0., rest: 0., skill, mark: 0, aim: at, left: at };

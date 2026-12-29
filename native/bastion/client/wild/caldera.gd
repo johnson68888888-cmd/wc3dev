@@ -167,7 +167,27 @@ static func shower(b,host,p:Vector3,axis:Basis,duration:float,t:float,id:int,now
   host.lamp(at,GLOW,r*3.,5.5*exp(-4.5*gap)+1.3*(1.-smoothstep(.8,2.,gap)))
  b.salt=salt
 
-## 火山喷发: the heat is sucked in until his chest is full, then the field round him goes, vent after vent.
+## How full his chest is, and the beat of it: each sooner and stronger than the last, the fourth is the release.
+static func charge(t:float)->float:return clampf(1.+t/1.15,0.,1.)
+static func throb(c:float)->float:return pow(sin(PI*(1.5*c+2.*c*c)),2.)*(.35+.65*c)
+
+## The floor is dragged in to him with every beat: plates tilt up towards him as the heat runs back under them.
+static func shrink(b,p:Vector3,r:float,c:float,pull:float,front:float,id:int)->void:
+ Ground.borrow(b)
+ var n:=26 if b.distant else 54
+ for i in n:
+  var v:=Kit.dice(b,id+i*9+2)
+  var share:=.2+.74*sqrt((i+.5)/n)
+  var turn:=i*2.4+.5*v.w
+  var out:=Vector3(sin(turn),0.,cos(turn))
+  var near:=exp(-pow((share-front)*3.4,2.))
+  var tip:=(.1*c+.42*near*pull)*smoothstep(.02,.2,c)*(.7+.6*v.z)
+  if tip<.012:continue
+  var size:=.55+.75*v.w*v.w
+  Ground.lift(b,b.on_ground(p+out*share*r),Vector2(-out.x,-out.z),Vector2(size*1.2,size),.2+.12*size,tip,.1*near*pull,id+i*7,.9*c*near,-out*pull*c*(.35+.5*v.z))
+ b.tint=Color.WHITE
+
+## 火山喷发: the floor and the heat are sucked in beat by beat until his chest is full, then all of it goes at once.
 static func erupt(b,host,p:Vector3,heart:Vector3,duration:float,t:float,id:int,now:float)->void:
  var w:Dictionary=b.world.rules.wild
  var r:float=w.scale*w.nova.radius
@@ -175,33 +195,57 @@ static func erupt(b,host,p:Vector3,heart:Vector3,duration:float,t:float,id:int,n
  var pace:=r/wave
  if t<0.:
   var u:=clampf(1.+t/1.55,0.,1.)
-  # Glowing cracks run out to the very rim, then beat faster and faster.
-  var throb:=.5+.5*sin(u*u*26.)
-  var front:=r*1.04*smoothstep(0.,.42,u)
-  var heat:=.32+.3*u+.35*u*throb
-  Kit.soft(b,p,r,heat+.25,front/r,now,id,true,.8*smoothstep(0.,.5,u),smoothstep(.25,.5,u)*(.55+.45*throb))
-  for i in 6:Kit.soft(b,vent_at(b,p,i,r),1.7,heat+.4,smoothstep(.35,1.,u)*.8,now,id+i,false,1.,0.,u*.9)
+  # Glowing cracks run out to the very rim, then are sucked back to him again and again, brighter the closer they are.
+  var full:=charge(t)
+  var pull:=throb(full)
+  var front:=1.04*clampf((t+1.65)/.5,0.,1.)*(1.-.8*pull)
+  var heat:=.32+.3*u+.75*pull
+  Kit.soft(b,p,r,heat+.25,front,now,id,true,.8*smoothstep(0.,.5,u),smoothstep(.2,.4,u)*(1.-pull))
+  Kit.soft(b,p,r*(.3+.12*full),.5+1.*full+.4*pull,smoothstep(.1,.6,full),now,id+1,false,1.,0.,full*(.5+.5*pull))
+  shrink(b,p,r,full,pull,front,id)
+  # Dust is dragged in along the floor.
+  for i in 10 if b.distant else 20:
+   var v:=Kit.dice(b,id+i*15+8)
+   var way:=fposmod(t*(1.1+.5*v.w)+v.z,1.)
+   var turn:=i*2.4+way*way*1.3
+   Hero.blast(b,b.on_ground(p+Vector3(sin(turn),0.,cos(turn))*r*(1.-.8*way*way)),.8+.7*v.w,0.,.12+way*.8,1.,id+i*9,Color(EARTH,.5*full),.5)
   # Loose stone lifts off and is dragged in.
-  for i in 22 if b.distant else 52:
+  for i in 36 if b.distant else 90:
    var v:=Kit.dice(b,id+i*3)
    var own:=clampf((u-.45*v.z)/.55,0.,1.)
    if own<=0.:continue
    var turn:=i*2.4+own*own*own*1.4
-   var far:=r*(.18+.76*sqrt(v.w))*(1.-.45*own*own*own)
+   var far:=r*(.18+.76*sqrt(v.w))*(1.-.5*own*own*own)*(1.-.16*pull)
    var at:Vector3=b.on_ground(p+Vector3(sin(turn),0.,cos(turn))*far)
-   var size:=(.11+.3*v.z*v.z*v.z)*smoothstep(0.,.2,own)
+   var size:=(.13+.44*pow(Kit.dice(b,id+i*5+1).w,2.5))*smoothstep(0.,.2,own)
    at.y+=pow(own,1.7)*(.5+2.2*v.w)+.05*sin(t*55.+i)*(1.-own)
    Rain.rock(b,at,UP,size,own*own*6.,.9*own,0.,id+i,true)
   Hero.motes(b,0,heart,r*.62,r*.62,t+1.55,1.6,id,Color(2.4,.85,.16,1.7))
   Hero.motes(b,0,heart,r*.35,r*.35,t+.9,.92,id+9,Color(2.6,1.1,.26,1.4))
   for i in 3:Kit.vent(b,heart+Vector3(sin(i*2.1+t*3.),-.3,cos(i*2.1+t*3.))*.8,.5,.9+1.9*u*u,u,now,id+i)
-  host.lamp(heart,GLOW,9.+4.*u,1.+7.*u*u*(.7+.3*throb))
-  host.lamp(p,GLOW,r,2.6*u*u)
+  host.lamp(heart,GLOW,9.+4.*u,1.+7.*u*u*(.5+.5*pull))
+  host.lamp(p,GLOW,r*(1.-.5*pull),2.6*u*u+3.*pull)
   return
+ if t<.08:b.world.jolt(Vector2(p.x,p.z),.85)
  var cool:=exp(-t*.8)
  var gone:=1.-smoothstep(2.1,3.,t)
  Kit.soft(b,p,r,1.35*cool,gone,now,id,true,1.,.7*cool,.5*cool)
- Ground.heave(b,p,r*.97,id*.69,t,50 if b.distant else 110,1.02,pace,1.15,.8,1.3)
+ Ground.heave(b,p,r*.97,id*.69,t,40 if b.distant else 80,1.02,pace,1.15,.8,1.3)
+ # A breaker of melt runs to the rim, a second one stands up behind it, and the slabs it tore out fly over both.
+ var out:=clampf(t/wave,0.,1.)
+ Kit.surge(b,p,1.+(r-2.1)*out,3.9,1.9,t,Vector3(.16,.4,.5),now,id+3)
+ Kit.surge(b,p,.6+r*.52*clampf((t-.05)/wave,0.,1.),2.7,1.1,t-.05,Vector3(.2,.3,.45),now,id+17)
+ var slabs:=40 if b.distant else 84
+ for i in slabs:
+  var v:=Kit.dice(b,id+i*21+6)
+  var w2:=Kit.dice(b,id*3+i*17)
+  var share:=.17+.8*sqrt((i+.5)/slabs)
+  var turn:=i*2.39996
+  var way:=Vector3(sin(turn),0.,cos(turn))
+  var own:=t-share*wave
+  if own<=0.:continue
+  var size:=.36+.82*v.w*v.w
+  Ground.fling(b,b.on_ground(p+way*share*r),way,Vector2(size*(1.+.3*w2.w),size),.2+.2*size,5.2+5.6*w2.z,.6+1.7*w2.w,own,id+i,.45*exp(-.9*own),smoothstep(1.45+.4*v.z,2.1+.4*v.z,own))
  Hero.blast(b,p,4.4,1.15,t,.6,id,Color(.07,.055,.045,.5),1.)
  for i in VENTS.size():
   var row:Array=VENTS[i]
@@ -212,7 +256,8 @@ static func erupt(b,host,p:Vector3,heart:Vector3,duration:float,t:float,id:int,n
   # A jet stands, hangs for a moment and drops back into its hole, where it goes on burning low.
   var jet:=smoothstep(0.,.16,own)*(1.-smoothstep(.42,1.05,own))
   var low:=smoothstep(.6,1.,own)*(1.-smoothstep(1.7+.5*v.w,2.7+.3*v.w,own))
-  Hero.pyre(b,at,1.3+.06*row[2],1.1+row[2]*.36*jet+.5*low,maxf(jet*.8,low*.62),t,id+i*7)
+  Kit.surge(b,at,.34+row[2]*.035,row[2],row[2]*.17,own,Vector3(.2,.32,.62),now,id+i*9)
+  Hero.pyre(b,at,1.2,1.1+row[2]*.12*jet+.5*low,maxf(jet*.5,low*.62),t,id+i*7)
   # Melt thrown up in drops: a fast thin jet, a slower wide one, and what comes after.
   for j in 3:Kit.drift(b,Kit.BURST,at,.75+.55*j,sqrt(row[2])*(1.05-.2*j),1.,own-.09*j,id+i*7+j)
   Kit.vent(b,at,.75,row[2]*.5,jet,now,id+i)

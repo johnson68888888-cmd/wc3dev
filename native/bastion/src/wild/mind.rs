@@ -56,9 +56,10 @@ impl Sim {
         }
         let run =
             if self.s.teams.guided(b.seat) && a.ready[2] <= self.s.step { self.path_length(w, b, yaw) } else { 0. };
-        // The laboratory shows a move whether or not anybody is close enough for it.
-        if let Some(k) = self.lab.as_ref().and_then(|l| l.slot()).filter(|&k| k == 1 && a.ready[1] <= self.s.step) {
-            return Some((k, yaw, 0.));
+        // The laboratory shows a move however few stand where it strikes.
+        if let Some(k) = self.lab.as_ref().and_then(|l| l.slot()).filter(|&k| k < 3 && a.ready[k] <= self.s.step) {
+            let run = if k == 2 { self.path_length(w, b, yaw).max(w.choose.clear) } else { 0. };
+            return Some((k, yaw, run));
         }
         let mut total = [0; 3];
         let mut crowd = vec![];

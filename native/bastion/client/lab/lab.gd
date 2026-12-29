@@ -66,13 +66,22 @@ func _draw()->void:
  if busy:tx("载入中…",wide*.5+LEFT*.5,24.,15,DIM,body,true)
  if tip.size()>1 and tip[1].size():words(tip[1])
 
+# Where the last note was drawn.
+var told:=Rect2()
 func words(list:Array)->void:
  var lines:=list.filter(func(s):return s!="")
  if lines.is_empty():return
  var w:=0.
  for s in lines:w=maxf(w,width_of(s,13))
- w=minf(w,520.)
- var box:=Rect2(clampf(mouse.x+14.,8.,wide-w-32.),clampf(mouse.y-20.-lines.size()*20.,8.,tall-90.),w+24.,lines.size()*20.+14.)
+ w=minf(w,wide-LEFT-60.)
+ var high:=lines.size()*20.+14.
+ # Beside the panel it belongs to, never over its buttons.
+ var of:Rect2=tip[0]
+ var box:=Rect2(clampf(of.get_center().x-w*.5-12.,LEFT+16.,wide-w-32.),0.,w+24.,high)
+ if of.position.y>dock.position.y-1. and of.position.x>LEFT:box.position.y=dock.position.y-high-6.
+ elif of.position.x<LEFT:box.position=Vector2(LEFT+16.,clampf(of.position.y,8.,tall-high-8.))
+ else:box.position.y=of.end.y+6. if of.end.y+high+14.<tall else of.position.y-high-6.
+ told=box
  frame(box)
  for i in lines.size():tx(fit(lines[i],w,13),box.position.x+12.,box.position.y+17.+i*20.,13,TITLE if i==0 else INK)
 
@@ -150,6 +159,9 @@ func act(id:String)->void:
   "skills_on":
    skills_on=not skills_on
    stage()
+  "shaking":
+   shaking=not shaking
+   game.world.calm=not shaking
   "look":look()
   "bare":
    bare=not bare

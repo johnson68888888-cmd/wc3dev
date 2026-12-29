@@ -142,3 +142,85 @@ fn every_blow_reaches_its_targets() {
     }
     assert!(idle.is_empty(), "{}", idle.join("\n"));
 }
+/// Every choice of the test map that could keep a move from coming: where the targets stand, who they are, whether they
+/// strike back and whether the move comes again.
+#[test]
+fn every_move_comes_whatever_is_chosen() {
+    let (r, _) = setup();
+    let all = listed(&r);
+    let mut picks = vec![];
+    for stance in ["", "near", "edge"] {
+        for foe in [None, Some(UnitKind::FATTY.index()), Some(KING.index())] {
+            for live in [false, true] {
+                for night in [false, true] {
+                    picks.push((stance, foe, live, night))
+                }
+            }
+        }
+    }
+    let wrong: Vec<String> = std::thread::scope(|s| {
+        let jobs: Vec<_> = (0..6)
+            .map(|n| {
+                let (r, all, picks) = (&r, &all, &picks);
+                let show_all = move || {
+                    let mut g = Sim::default();
+                    g.start(r, 3, 1., false);
+                    let mut wrong = vec![];
+                    for (stance, foe, live, night) in picks.iter().skip(n).step_by(6) {
+                        for (name, k, slot) in all {
+                            let show = Exhibit { foe: *foe, live: *live, night: *night, ..asked(*k, *slot) };
+                            let gap = stood(r, &mut g, stance, show);
+                            let show = Exhibit { gap, ..show };
+                            if !comes(r, &mut g, show, 6.) {
+                                wrong.push(format!("{name} [{slot}] {stance} {foe:?} live {live} night {night}"))
+                            }
+                        }
+                    }
+                    wrong
+                };
+                s.spawn(show_all)
+            })
+            .collect();
+        jobs.into_iter().flat_map(|j| j.join().unwrap()).collect()
+    });
+    assert!(wrong.is_empty(), "{} moves never came\n{}", wrong.len(), wrong.join("\n"));
+}
+/// The gap the client asks for (exhibits.gd).
+fn stood(r: &Rules, g: &mut Sim, stance: &str, show: Exhibit) -> Option<f32> {
+    match stance {
+        "near" => Some(0.05),
+        "edge" => {
+            g.exhibit(r, show).unwrap();
+            let n = g.lab_note(r);
+            Some((n["reach"].as_f64().unwrap() - n["body"].as_f64().unwrap() - 0.05).max(0.) as f32)
+        }
+        _ => None,
+    }
+}
+fn asked(k: usize, slot: i64) -> Exhibit {
+    let play = if slot < 0 { Play::Attack } else { Play::Cast };
+    Exhibit { unit: Some(k), play, slot: slot.max(0) as usize, once: true, ..Exhibit::default() }
+}
+/// Whether it begins within `seconds`.
+fn comes(r: &Rules, g: &mut Sim, show: Exhibit, seconds: f32) -> bool {
+    g.exhibit(r, show).unwrap();
+    let id = g.lab.as_ref().unwrap().subject;
+    let hero = is_hero(UnitKind::at(show.unit.unwrap())) && show.play == Play::Cast;
+    (0..ticks(seconds)).any(|_| {
+        g.step(r);
+        let leader = &g.s.seats[g.s.acting].leader;
+        if hero { show.slot > 4 || leader.cooldown[show.slot] > 0 } else { g.at_it(id) }
+    })
+}
+/// A click is answered at once.
+#[test]
+fn every_move_begins_within_a_second() {
+    let (r, mut g) = setup();
+    let mut late = vec![];
+    for (name, k, slot) in listed(&r) {
+        if !comes(&r, &mut g, asked(k, slot), 1.) {
+            late.push(format!("{name} [{slot}]"))
+        }
+    }
+    assert!(late.is_empty(), "{}", late.join("\n"));
+}

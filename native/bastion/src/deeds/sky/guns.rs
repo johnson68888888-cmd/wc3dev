@@ -129,7 +129,7 @@ impl Sim {
             let d = &r.buildings[c.d.site];
             return self.acquire(r, site, c.p, c.range, d).map_or(0, |t: Target| t.id(&self.s));
         }
-        let sight = math::square(c.range * self.s.sight(r));
+        let sight = math::square(c.range * self.eyesight(r));
         let all = self.foes_near(r, c.by.seat, c.p, c.range);
         let open = |q: &&Foe| {
             let u = &self.s.units[q.i];

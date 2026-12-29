@@ -2,6 +2,8 @@
 extends RefCounted
 const UP=Vector3.UP
 const G=9.8
+## What is hurled up in a great blow falls faster than in life, or it would float at the size of a battle.
+const FALL=17.
 const EDGE=28
 # Places along the cracks of the shared crack mesh: where, which way is away from the crack, its half width.
 static var places:=[]
@@ -85,20 +87,41 @@ static func borrow(b)->void:
 static func dice(b,i:int)->Vector4:return b.randoms[posmod(b.salt+i*7,b.randoms.size())]
 
 ## One piece with its middle at `rest`, opened by `tip` radians round its edge on the side `away`.
-static func lift(b,rest:Vector3,away:Vector2,size:Vector2,thick:float,tip:float,hop:float,seed:int,heat:float)->void:
+static func lift(b,rest:Vector3,away:Vector2,size:Vector2,thick:float,tip:float,hop:float,seed:int,heat:float,drag:=Vector3.ZERO)->void:
  var yaw:=atan2(away.x,away.y)
  var out:=Vector3(away.x,0.,away.y)
  var arm:=size.y*.6
  # On a slope the piece lies with the slope.
  var rise:=clampf((b.on_ground(rest+out*.5).y-b.on_ground(rest-out*.5).y),-.7,.7)
  var turn:=Basis(UP,yaw)*Basis(Vector3.RIGHT,tip-atan(rise))
- var at:Vector3=rest+out*arm+UP*(rise*arm+hop)+turn*Vector3(0.,0.,-arm)
+ var at:Vector3=rest+drag+out*arm+UP*(rise*arm+hop)+turn*Vector3(0.,0.,-arm)
  b.tint=Color(rest.x-at.x,rest.z-at.z,0.,1.)
  b.emit("turned",at,turn.scaled_local(Vector3(size.x,thick,size.y)),Color(yaw,seed%53,heat,0.))
  var open:=smoothstep(.03,.22,tip)
  if open<.01:return
  b.tint=Color.WHITE
  b.emit("pit",rest,Basis.from_scale(Vector3(size.x,1.,size.y)),Color(yaw,seed%53,open*.92,0.))
+
+## A slab torn right out: it spins up, hangs near the top, comes down on its underside again and sinks. `drift`: m/s outwards.
+static func fling(b,rest:Vector3,way:Vector3,size:Vector2,thick:float,climb:float,drift:float,own:float,seed:int,heat:float,sink:float)->void:
+ if own<=0. or sink>=1.:return
+ var v:=dice(b,seed*3+1)
+ var flight:=2.*climb/FALL
+ var t:=minf(aloft(own),flight)
+ var u:=t/flight
+ var at:Vector3=b.on_ground(rest+way*drift*t)
+ at.y+=climb*t-.5*FALL*t*t+.07-sink*(thick+.12)
+ var yaw:=atan2(way.x,way.z)
+ var turn:=Basis(UP,yaw)*Basis(Vector3.RIGHT,TAU*u+.16*(v.w-.5)*u)*Basis(Vector3.BACK,(v.z-.5)*(1.5*sin(PI*u)+.24*u))
+ b.tint=Color(rest.x-at.x,rest.z-at.z,0.,1.)
+ b.emit("turned",at,turn.scaled_local(Vector3(size.x,thick,size.y)),Color(yaw,seed%53,heat,0.))
+ b.tint=Color.WHITE
+
+## Seconds of a throw that are shown `a` seconds after it: quick up, nearly still at the top, then down.
+static func aloft(a:float)->float:
+ if a<.36:return a*1.25
+ if a<.56:return .45+(a-.36)*.12
+ return .474+(a-.56)*1.2
 
 ## How far a piece stands open `own` seconds after the wave has reached it: thrown up, rocking, resting, sinking back.
 static func swing(own:float,hold:float,sink:float)->float:

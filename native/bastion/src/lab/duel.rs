@@ -276,7 +276,7 @@ impl Sim {
         if u.hero() {
             reach = stats.range
         }
-        json!({"id":u.id,"k":u.k,"p":u.pos,"prev":u.prev,"yaw":u.yaw,"body":d.body,"reach":reach,"min":d.min,"rate":stats.rate,"power":stats.damage,
+        json!({"id":u.id,"k":u.k,"begun":lab.spent,"p":u.pos,"prev":u.prev,"yaw":u.yaw,"body":d.body,"reach":reach,"min":d.min,"rate":stats.rate,"power":stats.damage,
             "melee":d.hand_to_hand(),"swing":if u.swing>0 {json!((self.s.step-u.swing) as f32*DT)} else {Value::Null},
             "mark":mark.map(|v|json!({"id":v.id,"k":v.k,"p":v.pos,"prev":v.prev,"body":r.units[v.k].body,"reach":self.rule_reach(r,v.k),"far":math::sqrt(v.pos.dist2(u.pos))})),
             "wins":lab.score.wins,"over":lab.score.over>0,"sides":self.sides(lab),"dealt":lab.score.dealt,

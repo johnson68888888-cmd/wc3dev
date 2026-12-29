@@ -247,8 +247,10 @@ func stand(p:Vector2,far:float,turned:float,leaned:=0.)->void:
 var rewind:=0.
 var quake:=0.
 var shaken:=0
+## The laboratory holds the picture still, so that a move can be judged.
+var calm:=false
 func jolt(p:Vector2,power:float)->void:
- if Prefs.of("shake"):quake=maxf(quake,power*clampf(1.4-p.distance_to(focus)/zoom,0.,1.))
+ if not calm and Prefs.of("shake"):quake=maxf(quake,power*clampf(1.4-p.distance_to(focus)/zoom,0.,1.))
 
 func felt(v:Dictionary)->void:
  if v.key.begins_with("calamity:") or v.key in ["rockfall","fault","meteor","pierceBoom"]:jolt(Vector2(v.p[0],v.p[1]),1.)

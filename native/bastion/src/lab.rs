@@ -1,6 +1,6 @@
 //! The model laboratory: one exhibit on open ground that repeats one thing. Movement, blows, casts and falls run through
 //! the rules of a real match, so what is seen here is what a match shows. Never part of a saved game.
-use crate::{deeds::doom::birth, game::Sim, kinds::*, math, model::*, war};
+use crate::{deeds::doom::birth, game::Sim, kinds::*, math, model::*, space::reach::Reach, war};
 use serde::Deserialize;
 mod duel;
 #[cfg(test)]
@@ -330,6 +330,29 @@ impl Sim {
             (d.range * 0.7).clamp(8., 16.)
         })
     }
+    /// Too near or too far for the move that was asked for, it would never come.
+    fn within(&self, r: &Rules, show: &Exhibit, off: f32, foe: UnitKind) -> f32 {
+        let Some(k) = show.unit.map(UnitKind::at) else { return off };
+        let (d, body) = (&r.units[k], r.units[foe].body);
+        let slot = if show.play == Play::Cast { show.slot + 1 } else { 0 };
+        if let Some(m) = r.legion.kin(k) {
+            let w = &m.moves[slot.min(m.moves.len() - 1)];
+            let wide = (body - crate::deeds::horde::PLAIN).max(0.);
+            return off.min(w.range.unwrap_or(m.range) + wide - 0.05).max(w.near + wide + 0.15);
+        }
+        if let Some(m) = r.arcane.mage(k) {
+            return m.moves.get(slot).map_or(off, |w| off.min(m.body + w.cast + body - 0.1));
+        }
+        if let Some(w) = r.tide.fighter(k).filter(|_| show.play == Play::Cast).and_then(|f| f.skills.get(show.slot)) {
+            return off.min(w.range - 0.1);
+        }
+        if show.play != Play::Attack {
+            return off;
+        }
+        let far = Reach::of(d, d.range).body(r, foe) + self.rule_reach(r, k) - 0.05;
+        let off = if war::lord(k) { off } else { off.min(far) };
+        if d.min > 0. { off.max(d.min + body + 0.3) } else { off }
+    }
     fn spring(&self, r: &Rules, k: usize) -> bool {
         r.arcane.tower(Building::at(k)).is_some_and(|t| t.id == crate::deeds::arcane::Tower::Spring)
     }
@@ -385,6 +408,7 @@ impl Sim {
                 .gap
                 .zip(show.unit)
                 .map_or(off, |(g, k)| g + size(UnitKind::at(k)) + size(chosen.unwrap_or(UnitKind::WALKER)));
+            let off = self.within(r, &show, off, chosen.unwrap_or(UnitKind::WALKER));
             for j in 0..n {
                 let row = j / 5;
                 let side = ((j % 5) as f32 + 1.) / 2.;
@@ -437,8 +461,10 @@ impl Sim {
     /// Whether the exhibit is in the middle of a blow or a cast, whoever leads it.
     fn at_it(&self, id: u32) -> bool {
         let s = &self.s;
+        // An ordinary blow is not the move that was asked for. The witch strikes nobody, she swings to call the dead.
+        let cast = self.lab.as_ref().is_some_and(|l| l.show.play == Play::Cast);
         let struck = |u: &Body| u.windup > 0 || u.swing > 0 && u.swing + 2 >= s.step;
-        s.units.iter().any(|u| u.id == id && struck(u))
+        s.units.iter().any(|u| u.id == id && (!cast || s.band.summons(id)) && struck(u))
             || s.war.actors.iter().any(|a| a.id == id && a.clip >= war::ULT)
             || s.house.performers.iter().any(|m| m.id == id && m.act.is_some())
             || s.realm.mages.iter().any(|m| m.id == id && m.act.is_some())
@@ -579,7 +605,7 @@ impl Sim {
             _ => {}
         }
         let u = &mut self.s.units[i];
-        if hero && show.play != Play::Attack || lab.spent && u.windup == 0 {
+        if show.play == Play::Cast || hero && show.play != Play::Attack || lab.spent && u.windup == 0 {
             u.cool = t + 5;
             u.victim = 0
         } else if show.play == Play::Attack && r.units[u.k].scales_with_waves {

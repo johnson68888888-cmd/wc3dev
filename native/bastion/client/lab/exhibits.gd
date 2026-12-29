@@ -41,6 +41,8 @@ var sturdy:=false
 # A move is shown once. With this it comes again and again.
 var looped:=false
 var skills_on:=true
+# Heavy blows shake the picture as they do in a match.
+var shaking:=false
 # Where the targets of a shown move stand, and which kind they are.
 var stance:=""
 var dummy:=""
@@ -151,6 +153,7 @@ func stage(frame_it:=false)->void:
   stage(frame_it)
   return
  game.enter()
+ game.world.calm=not shaking
  monument()
  if skills and skills.visible and not skills.warmed:
   busy=true

@@ -142,6 +142,7 @@ func apply_lens(t:float,q:Vector3,stage)->void:
  if reduced or not Prefs.of("shake"):
   flash=0.
   pulse=0.
+ if stage.host.calm:pulse=0.
  var a:=clampf(pitch+orbit.y,-.14,1.47)
  var b:=yaw+orbit.x
  var span:=far*scale_by

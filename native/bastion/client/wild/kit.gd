@@ -34,6 +34,7 @@ static func setup(b)->void:
  b.layer("rent",b.sheet(12,72),preload("res://wild/rent.gdshader"),6,-4)
  b.layer("vent",Hearth.strips(14,6),preload("res://wild/vent.gdshader"),90,2)
  b.batches.vent.material_override.set_shader_parameter("fibre",Hearth.weave())
+ b.layer("lahar",wall(192,12),preload("res://wild/surge.gdshader"),12,1)
  b.layer("drift",b.parts(48),preload("res://wild/drift.gdshader"),72,3)
  b.layer("shimmer",QuadMesh.new(),preload("res://wild/shimmer.gdshader"),6,-10)
 
@@ -64,6 +65,24 @@ static func soak(b,p:Vector3,r:float,full:float,spread:float,now:float,seed:int,
 
 static func vent(b,p:Vector3,wide:float,high:float,k:float,now:float,seed:int,way:=Vector3.ZERO)->void:
  if k>.03:put(b,"vent",p,Vector3(wide,high,wide),Color(k,fposmod(now,600.),seed%97,0.),Color(way.x,way.z,0.,1.))
+
+## Round once and up once. The shader gives it its shape.
+static func wall(round_:int,up:int)->ArrayMesh:
+ var tool:=SurfaceTool.new()
+ tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for j in up+1:
+  for i in round_+1:
+   tool.set_uv(Vector2(float(i)/round_,float(j)/up))
+   tool.add_vertex(Vector3(sin(TAU*i/round_),float(j)/up,cos(TAU*i/round_)))
+ for j in up:
+  for i in round_:
+   var a:=j*(round_+1)+i
+   for v in [a,a+1,a+round_+1,a+round_+1,a+1,a+round_+2]:tool.add_index(v)
+ return tool.commit()
+
+## A wall of melt `r` metres round `p`, `high` metres tall. `life`: seconds it rises, hangs and falls.
+static func surge(b,p:Vector3,r:float,high:float,out:float,age:float,life:Vector3,now:float,seed:int)->void:
+ if age>0. and age<life.x+life.y+life.z:put(b,"lahar",p,Vector3(r,high,r),Color(age,life.x,life.y,life.z),Color(out,seed%97,fposmod(now,600.),1.))
 
 enum {EMBER,DRIP,ASH,DRAWN,LEAF,BURST}
 static func drift(b,kind:int,p:Vector3,wide:float,high:float,k:float,clock:float,seed:int,way:=Vector3.ZERO,blood:=MELT)->void:
