@@ -1,7 +1,4 @@
-//! Clips flow into one another. A body that changes its clip keeps the frame it leaves for two or four steps, and the
-//! shader (actor.gdshader) lets go of it. It also turns instead of jumping to its new bearing, and somebody the crowd
-//! jostles does not fall out of his stride or into it with every push. One small number beside the matrix carries that frame, so a row stays as long
-//! as it was. In a crowd of thousands nobody sees the change: there only the heroes are followed.
+//! Blend clip transitions, stride and facing in the existing actor transform rows.
 use std::{
     collections::BTreeMap,
     f32::consts::{PI, TAU},

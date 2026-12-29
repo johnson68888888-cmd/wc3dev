@@ -1,9 +1,6 @@
 //! What the hits of the four leaders leave in their victims: a crown that bursts, threads that close into a cocoon,
 //! three souls that meet, poison that mounts up.
-use super::{
-    blows::{After, Left},
-    *,
-};
+use super::*;
 
 /// What one leader has laid on one victim.
 #[derive(Clone, Copy, Default, Deserialize, Serialize)]

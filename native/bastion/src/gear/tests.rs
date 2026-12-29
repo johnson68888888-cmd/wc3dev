@@ -1,3 +1,4 @@
+//! Inventory, supplies and gear persistence tests.
 use super::*;
 use crate::math;
 fn opening() -> (Rules, Sim) {

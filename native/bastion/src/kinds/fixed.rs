@@ -1,3 +1,4 @@
+//! Stable map, skill and research keys used by the catalog.
 pub const LANDS: [&str; 9] = [
     "core:ring_fortress",
     "core:iron_canyon",
@@ -9,8 +10,10 @@ pub const LANDS: [&str; 9] = [
     "core:medium",
     "core:giant",
 ];
-pub const SPELLS: &str = "pierce flare aura instinct dawn stomp bulwark mend cleave unbowed windwalk dash critstrike bloodlust bladestorm frostnova raiseghoul frostmourne deathaura frostwyrm";
-pub const SUBJECTS: &str = "weapon armor fort shield pierce barb alchemy quiet beacon militia merlon oil cc house saw dock tower ballista catapult";
+pub const SPELLS: &str = "pierce flare aura instinct dawn stomp bulwark mend cleave unbowed windwalk \
+    dash critstrike bloodlust bladestorm frostnova raiseghoul frostmourne deathaura frostwyrm";
+pub const SUBJECTS: &str = "weapon armor fort shield pierce barb alchemy quiet beacon militia \
+    merlon oil cc house saw dock tower ballista catapult";
 macro_rules! registry {
     ($field:ident) => {
         pub mod $field {

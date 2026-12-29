@@ -1,3 +1,4 @@
+//! Research costs, trait effects, visibility and persistence.
 use super::*;
 use crate::tests::setup;
 

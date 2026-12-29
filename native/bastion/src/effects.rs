@@ -1,5 +1,6 @@
 //! Client presentation. Consume every message, including those in a superseded draw packet.
 //! Persistent overlays are sampled at the current tick. One-shot deliveries drain exactly once.
+mod events;
 mod lens;
 mod marks;
 mod resume;
@@ -58,7 +59,7 @@ struct Delivery<'a> {
     wounds: &'a [Wound],
     strikes: &'a [Strike],
 }
-/// One number over a struck enemy: `[target, x, z, sum, share of its life, critical, kind]`. A kind below zero is a miss.
+/// Damage number by target, position, total, health share, critical flag and kind. A negative kind means a miss.
 #[derive(Serialize, Clone, Copy)]
 struct Wound(u32, f32, f32, f32, f32, bool, i32);
 /// The picture never shows more labels than this at once, so a siege step sends only its hardest blows.
@@ -154,111 +155,6 @@ impl Stage {
         self.serial += 1;
         if lens.lit(p) {
             self.voices.push(Voice { id: self.serial, key: key.into(), p, radius: 0. })
-        }
-    }
-    fn process(&mut self, r: &Rules, lens: &Lens, msg: Message) {
-        use Event::*;
-        use Sample::*;
-        self.received += 1;
-        #[cfg(test)]
-        self.audit.push(msg);
-        match msg.event {
-            Hit { target, amount, body } => {
-                debug_assert!(target > 0 && amount > 0.);
-                self.hits += 1;
-                if let Some(b) = body {
-                    self.wounded(target, amount, b, lens);
-                    self.bleed(amount, b, lens)
-                }
-            }
-            Evaded(p) => {
-                if lens.lit(p) {
-                    self.contact("atk-evade".into(), p, lens);
-                    self.wounds.push(Wound(0, p.0, p.1, 0., 0., false, -1))
-                }
-            }
-            Death(_) => self.play(Splat),
-            Entered(_) => {}
-            // The visible site supplies the material for both construction sounds.
-            Built(id) => debug_assert_ne!(id, 0),
-            Placed => {}
-            Removed(_) | LordDown => self.play(Crash),
-            Trained | Commerce | Research | Garrison => self.play(Coin),
-            Reinforced => self.play(Build),
-            Advancement | Warning => self.play(Bell),
-            Dispatch(row) => {
-                if row.visible(lens.seat) {
-                    self.news.push(row)
-                }
-            }
-            Wave(n) => {
-                if n != 0 {
-                    self.wave = Some(n)
-                }
-                self.play(Horn)
-            }
-            Melee => self.play(Slash),
-            Shot(Projectile::Snipe) => {
-                self.gun = UnitKind::SNIPER;
-                self.play(Crack)
-            }
-            Shot(Projectile::Unit(k)) if k == UnitKind::GUNNER => {
-                self.gun = k;
-                self.play(Crack)
-            }
-            Shot(_) => self.play(Twang),
-            Ray(p, q) => {
-                self.contact(if self.gun == UnitKind::SNIPER { "atk-penetrate" } else { "atk-arrow" }.into(), q, lens);
-                // The guns of the wall stand higher; their smoke is told from the ground they stand on.
-                let (p, high) = crate::view::release::muzzle(r, self.gun, p, q, 0.).unwrap_or((p, 1.35));
-                self.strike(lens, Strike(1, p.0, p.1, q.0, q.1, high))
-            }
-            Mended(p) => {
-                self.contact("cast-blessing".into(), p, lens);
-                self.strike(lens, Strike(2, p.0, p.1, 0., 0., 0.))
-            }
-            WeaponContact(p, k) => self.contact(format!("impact:{}", k.index()), p, lens),
-            SunArrow { p, landed } => self.contact(if landed { "edge-sun" } else { "wave-sun" }.into(), p, lens),
-            Explosion(p, kind) => {
-                self.blasts.push((p, msg.step + 8, self.received));
-                self.strike(lens, Strike(3, p.0, p.1, 0., 0., 0.));
-                let clip = match kind {
-                    Projectile::Frost | Projectile::DeepFrost => "atk-freeze",
-                    Projectile::Flame | Projectile::Unit(UnitKind::FIREBEARER) => "atk-oilhit",
-                    _ => "atk-blast",
-                };
-                self.contact(clip.into(), p, lens)
-            }
-            Cast(c) => self.show_cast(msg.step, c, lens),
-            Resumed(c) => {
-                self.serial += 1;
-                self.active.push(Mark::new(self.serial, msg.step, c))
-            }
-            Interrupted { actor, start } => {
-                self.active.retain(|m| !(start == m.start && matches!(m.skill,Act::Wild{actor:id,..} if id==actor)))
-            }
-            Extended { seat, extra } => {
-                if let Some(m) =
-                    self.active.iter_mut().rev().find(|m| m.seat == seat && m.skill == Act::Hero(crate::hero::STORM))
-                {
-                    m.life += extra
-                }
-            }
-            Rite { actor, form, clip } => {
-                debug_assert!(actor > 0 && clip < r.war.forms[form].clips.len())
-            }
-            Beat { p, form, clip, index } => {
-                let clip = &r.war.forms[form].clips[clip].sounds[index].1;
-                self.contact(format!("calamity:{clip}"), p, lens)
-            }
-            Forge { p, index } => self.contact(r.sky.sounds[index].clone(), p, lens),
-            Arcane { p, index } => self.contact(r.arcane.sounds[index].clone(), p, lens),
-            Doom { p, index } => self.contact(r.doom.sounds[index].clone(), p, lens),
-            Horde { p, index } => self.contact(r.legion.sounds[index].clone(), p, lens),
-            Water { p, index } => self.contact(r.tide.sounds[index].clone(), p, lens),
-            Contact { p, aspect, slot, index } => {
-                self.contact(r.wild.spell(aspect, slot).sound[index].1.clone(), p, lens)
-            }
         }
     }
     pub fn receive(&mut self, r: &Rules, rows: &[Message], step: u32, lens: Lens, tracers: &mut Vec<f32>) {

@@ -71,10 +71,8 @@ impl Board {
         self.chart(size, d.map.seed, d.map.biome == "snow", camp)
     }
     /// `size` texels a side. The roads are drawn when the camp is known beforehand.
-    pub fn chart(&self, size: usize, seed: u32, cold: bool, camp: Option<(f64, f64)>) -> Vec<u8> {
-        let cells = self.n;
-        let share = size as f64 / 100.;
-        let grass = if cold {
+    fn chart_grass(seed: u32, cold: bool) -> Ink {
+        if cold {
             [163., 187., 196.]
         } else {
             match seed {
@@ -83,7 +81,22 @@ impl Board {
                 11808 => [138., 125., 72.],
                 _ => [99., 117., 70.],
             }
-        };
+        }
+    }
+    fn shade_edges(sheet: &Sheet, size: usize, share: f64) -> Vec<u8> {
+        let mut out = Vec::with_capacity(size * size * 4);
+        for (i, ink) in sheet.ink.iter().enumerate() {
+            let (x, y) = ((i % size) as f64 / share - 50., (i / size) as f64 / share - 50.);
+            let dim = 0.03 + (0.59 - 0.03) * ((double::sqrt(x * x + y * y) - 24.) / 44.).clamp(0., 1.);
+            out.extend(ink.map(|v| (v * (1. - dim) + 5. * dim) as u8));
+            out.push(255)
+        }
+        out
+    }
+    pub fn chart(&self, size: usize, seed: u32, cold: bool, camp: Option<(f64, f64)>) -> Vec<u8> {
+        let cells = self.n;
+        let share = size as f64 / 100.;
+        let grass = Self::chart_grass(seed, cold);
         let rock = if cold { [176., 196., 202.] } else { [112., 96., 83.] };
         let roads = camp.map(|p| soil::roads(cells, seed, p));
         let mut r = Draw::new(seed);
@@ -128,14 +141,7 @@ impl Board {
             }
         }
         self.stamp(&mut sheet, seed, cold);
-        let mut out = Vec::with_capacity(size * size * 4);
-        for (i, ink) in sheet.ink.iter().enumerate() {
-            let (x, y) = ((i % size) as f64 / share - 50., (i / size) as f64 / share - 50.);
-            let dim = 0.03 + (0.59 - 0.03) * ((double::sqrt(x * x + y * y) - 24.) / 44.).clamp(0., 1.);
-            out.extend(ink.map(|v| (v * (1. - dim) + 5. * dim) as u8));
-            out.push(255)
-        }
-        out
+        Self::shade_edges(&sheet, size, share)
     }
     fn stamp(&self, sheet: &mut Sheet, seed: u32, cold: bool) {
         let n = self.n as f64;

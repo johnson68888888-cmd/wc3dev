@@ -178,21 +178,7 @@ impl Sim {
             self.s.emit(Event::Extended { seat: self.s.acting, extra: more });
         }
         if self.s.relic(CORPSE) {
-            let d = &r.stores.legends[CORPSE];
-            let mut list = vec![];
-            for j in 0..self.s.units.len() {
-                let u = &self.s.units[j];
-                if u.credit == Some(self.s.acting) && u.slain && !u.alive() && u.age == 0 {
-                    let p = u.pos;
-                    if self.s.streams.combat.unit() < d.chance {
-                        list.push(p)
-                    }
-                }
-            }
-            for p in list {
-                self.area(r, p, d.r, Strike::magic(r, d.dmg));
-                self.s.action(Act::Burst, p, p, d.r, 0.53)
-            }
+            self.corpse_bursts(r)
         }
         let d = &r.stores.growth;
         let mut dirty = false;
@@ -218,6 +204,23 @@ impl Sim {
         }
         if dirty {
             self.reset_gear(r)
+        }
+    }
+    fn corpse_bursts(&mut self, r: &Rules) {
+        let d = &r.stores.legends[CORPSE];
+        let mut list = vec![];
+        for j in 0..self.s.units.len() {
+            let u = &self.s.units[j];
+            if u.credit == Some(self.s.acting) && u.slain && !u.alive() && u.age == 0 {
+                let p = u.pos;
+                if self.s.streams.combat.unit() < d.chance {
+                    list.push(p)
+                }
+            }
+        }
+        for p in list {
+            self.area(r, p, d.r, Strike::magic(r, d.dmg));
+            self.s.action(Act::Burst, p, p, d.r, 0.53)
         }
     }
 }

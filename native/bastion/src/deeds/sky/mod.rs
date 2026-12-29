@@ -1,5 +1,7 @@
-//! The sky forge: machines whose blows are moves of their own, and their emperor in two forms. This file runs a machine.
-//! acts.rs says what each beat does, blows.rs whom it strikes. What happened is kept as omens, drawn from their age.
+//! State and step order for the sky forge and its machines.
+mod cycle;
+mod stage;
+pub use stage::*;
 mod acts;
 mod blows;
 mod book;
@@ -164,46 +166,6 @@ impl War {
         still && self.engines.is_empty() && self.plants.is_empty()
     }
 }
-/// What the picture needs of one machine at one step.
-#[derive(Clone, Copy)]
-pub struct Stance {
-    pub id: u32,
-    pub k: UnitKind,
-    pub p: P,
-    pub prev: P,
-    pub yaw: f32,
-    pub act: Option<Feat>,
-    pub t: f32,
-    pub charge: u32,
-    pub full: bool,
-    pub focus: P,
-    pub walks: bool,
-    /// The same row the picture of the body is drawn from, pose and motion included.
-    pub row: [f32; 16],
-    /// Where the blow under way is meant to land.
-    pub aim: P,
-    /// Seconds since it fell, below 0 while it lives.
-    pub fell: f32,
-}
-#[derive(Clone, Default)]
-pub struct Stage {
-    pub stances: Vec<Stance>,
-    pub notes: Vec<Note>,
-    pub shots: Vec<Shot>,
-    /// Machine buildings in sight, and the lines of current between their pylons.
-    pub plants: Vec<Plant>,
-    pub fences: Vec<(P, P)>,
-    /// Bodies an omen hangs over: x, height above the ground, z.
-    pub bodies: BTreeMap<u32, [f32; 3]>,
-}
-impl Stage {
-    pub fn quiet(&self) -> bool {
-        self.stances.is_empty() && self.notes.is_empty() && self.shots.is_empty() && self.plants.is_empty()
-    }
-    pub fn place(&self, id: u32) -> Option<[f32; 3]> {
-        self.bodies.get(&id).copied()
-    }
-}
 impl Engine {
     fn new(id: u32) -> Self {
         Self {
@@ -265,57 +227,6 @@ impl Engine {
         Some(if self.left { Feat::AttackL } else { Feat::Attack })
     }
 }
-impl State {
-    pub fn engine_pose(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
-        let e = self.war_of_forge.engines.iter().find(|e| e.id == u.id)?;
-        let c = r.sky.machine(u.k)?.clip(e.act?);
-        let at = |t: f32| c.base + (c.frames - 1.) * (t / c.seconds).clamp(0., 1.);
-        Some((at(e.t), at(e.t) - at(e.was.min(e.t))))
-    }
-    pub fn stage(&self, r: &Rules, out: &mut Stage) {
-        let w = &self.war_of_forge;
-        let lit = |p: P| self.visible(p);
-        out.notes.clear();
-        out.notes.extend(w.notes.iter().filter(|n| lit(n.p)).cloned());
-        out.shots.clear();
-        out.shots.extend(w.shots.iter().filter(|s| lit(P(s.p[0], s.p[2]))).cloned());
-        out.plants.clear();
-        out.plants.extend(w.plants.iter().filter(|w| lit(w.p)).cloned());
-        out.fences = if w.plants.is_empty() { vec![] } else { self.fences(r) };
-        out.fences.retain(|l| lit(l.0) || lit(l.1));
-        out.bodies.clear();
-        for n in &out.notes {
-            let id = match n.kind {
-                Omen::Seal => n.path[1],
-                Omen::Verdict => n.path[8],
-                _ => 0.,
-            } as u32;
-            if let Some(u) = self.units.iter().find(|u| u.id == id && u.alive()) {
-                out.bodies.insert(id, [u.pos.0, r.units[u.k].height * 0.5, u.pos.1]);
-            }
-        }
-        out.stances.clear();
-        for u in self.units.iter().filter(|u| r.sky.machine(u.k).is_some() && lit(u.pos)) {
-            let e = w.engines.iter().find(|e| e.id == u.id);
-            out.stances.push(Stance {
-                id: u.id,
-                k: u.k,
-                p: u.pos,
-                prev: u.prev,
-                yaw: u.yaw,
-                act: e.and_then(|e| e.act),
-                t: e.map_or(0., |e| e.t),
-                charge: e.map_or(0, |e| e.charge),
-                full: e.is_some_and(|e| e.full),
-                focus: e.map_or(u.pos, |e| e.focus),
-                row: [0.; 16],
-                aim: e.map_or(u.pos, |e| e.aim),
-                walks: u.prev.dist2(u.pos) > 0.0001,
-                fell: if u.alive() { -1. } else { u.age as f32 * DT },
-            })
-        }
-    }
-}
 impl Sim {
     #[allow(clippy::too_many_arguments)]
     fn omen(&mut self, r: &Rules, kind: Omen, p: P, y: f32, yaw: f32, size: f32, path: &[f32]) {
@@ -372,111 +283,6 @@ impl Sim {
         let kept = &w.kept;
         w.struck.retain(|k, _| kept.contains_key(k));
     }
-    fn run(&mut self, r: &Rules, e: &mut Engine, i: usize) {
-        let now = self.s.step;
-        let u = self.s.units[i];
-        let Some(m) = r.sky.machine(u.k) else { return };
-        e.rest -= DT;
-        e.wait -= DT;
-        if u.asleep {
-            if m.has(Feat::Sleep) || m.role == Role::Ascended {
-                self.lull(r, e, i)
-            }
-            return;
-        }
-        if e.slept {
-            e.slept = false;
-            e.begin(Feat::Wake)
-        }
-        let sealed = e.act.is_some_and(Feat::sealed);
-        self.s.units[i].condition.guard = if sealed { 1e9 } else { 0. };
-        if !sealed {
-            if m.role == Role::Emperor && u.hp < u.max * r.sky.turns && !self.staged() {
-                e.begin(Feat::Ascend)
-            } else if u.stun > now || u.rise > now {
-                // A great move of the emperor is never broken off.
-                if m.great.is_empty() || e.act.is_none_or(Feat::common) {
-                    if e.act.take().is_some() {
-                        self.s.units[i].condition.casting = 0
-                    }
-                    return;
-                }
-                self.s.units[i].stun = 0
-            }
-        }
-        if e.act.is_some() {
-            return self.act(r, m, e, i);
-        }
-        if u.goal.is_some() || self.tend(r, m, e, i) {
-            return;
-        }
-        let near = self.foes_near(r, u.seat, u.pos, m.cast.max(m.reach) + m.body);
-        let Some(foe) = near.iter().find(|q| q.id == u.victim).or(near.first()).copied() else { return };
-        let gap = math::sqrt(foe.p.dist2(u.pos)) - m.body - foe.r;
-        let great = self.lab.as_ref().map_or(e.wait <= 0. && gap < m.cast, |l| !l.blows() && l.slot().is_some());
-        let act = if great {
-            Some(match self.lab.as_ref().and_then(|l| l.slot()) {
-                Some(k) => m.slots().get(k).copied().unwrap_or(Feat::Skill),
-                None => e.choose(m, gap),
-            })
-        } else if e.rest <= 0. && self.lab.as_ref().is_none_or(|l| l.blows()) {
-            e.pick(m, gap)
-        } else {
-            None
-        };
-        if let Some(act) = act
-            && e.rest <= 0.
-        {
-            e.friend = 0;
-            e.mark = foe.id;
-            e.aim = foe.p;
-            self.strike(m, e, i, act, great);
-        } else if gap <= m.reach * 0.8 {
-            // Out of breath: it stands and faces its foe.
-            self.s.units[i].condition.casting = now + 1;
-            self.face(i, foe.p, 1.)
-        }
-    }
-    fn strike(&mut self, m: &Machine, e: &mut Engine, i: usize, act: Feat, great: bool) {
-        e.begin(act);
-        if great {
-            e.wait = m.wait;
-            e.full = m.role == Role::Ascended && e.charge >= 4;
-            if e.full {
-                e.charge = 0
-            }
-        }
-        let u = &mut self.s.units[i];
-        u.condition.casting = self.s.step + ticks(m.clip(act).seconds);
-        u.swing = 0
-    }
-    /// The emperor kneels, whole again in his first form, until somebody wakes him.
-    fn lull(&mut self, r: &Rules, e: &mut Engine, i: usize) {
-        if !e.slept {
-            if let Some(first) = r.sky.form(Role::Emperor) {
-                self.become_form(r, e, i, first.unit)
-            }
-            e.slept = true;
-            e.begin(Feat::Sleep)
-        }
-        e.was = e.t;
-        e.t += DT;
-        let Some(m) = r.sky.machine(self.s.units[i].k) else { return };
-        if e.t >= m.clip(Feat::Sleep).seconds {
-            e.t = 0.;
-            e.was = 0.
-        }
-    }
-    fn become_form(&mut self, r: &Rules, e: &mut Engine, i: usize, k: UnitKind) {
-        let u = &mut self.s.units[i];
-        if u.k != k {
-            u.max *= r.units[k].hp / r.units[u.k].hp;
-            u.k = k
-        }
-        u.hp = u.max;
-        u.condition.second = r.sky.machine(k).is_some_and(|m| m.role == Role::Emperor);
-        (e.charge, e.turn, e.full) = (0, 0, false)
-    }
     pub(super) fn face(&mut self, i: usize, p: P, quick: f32) {
         let u = &mut self.s.units[i];
         if u.pos.dist2(p) < 0.01 {
@@ -485,93 +291,5 @@ impl Sim {
         let a = u.pos.aim(p) - u.yaw;
         let off = math::atan2(math::sin(a), math::cos(a));
         u.yaw += off.signum() * off.abs().min(TURN * quick * DT * (0.3 + off.abs() * 2.).min(1.))
-    }
-    /// One step of the move it is in the middle of.
-    fn act(&mut self, r: &Rules, m: &Machine, e: &mut Engine, i: usize) {
-        let act = e.act.unwrap();
-        let c = m.clip(act);
-        // Overload makes the claws faster, never the great moves.
-        let hot = m.role == Role::Ascended && matches!(act, Feat::Attack | Feat::AttackL);
-        e.was = e.t;
-        e.t += DT * if hot { 1. + 0.09 * e.charge as f32 } else { 1. };
-        let (was, t) = (e.was, e.t);
-        self.s.units[i].prev = self.s.units[i].pos;
-        self.s.units[i].condition.casting = self.s.step + 2;
-        let at = |id: u32| self.near.index_of(&id).map(|&j| &self.s.units[j]).filter(|q| q.alive()).map(|q| q.pos);
-        if let Some(p) = at(e.friend) {
-            self.face(i, p, 1.)
-        } else if let Some(p) = at(e.mark)
-            && t < c.hits.first().copied().unwrap_or(0.) - 0.1
-        {
-            e.aim = p;
-            self.face(i, p, 1.2)
-        }
-        self.dash(r, m, e, i, c);
-        self.during(r, m, e, i, act);
-        for &(at, index) in &c.sound {
-            if was < at && t >= at {
-                self.s.emit(crate::events::Event::Forge { p: self.s.units[i].pos, index })
-            }
-        }
-        for (k, &h) in c.hits.iter().enumerate() {
-            if was < h && t >= h {
-                self.beat(r, m, e, i, act, k, c.at[k])
-            }
-        }
-        if t < c.seconds {
-            return;
-        }
-        if act == Feat::Dive && e.full {
-            // The star falls twice.
-            e.full = false;
-            return e.begin(Feat::Dive);
-        }
-        if act == Feat::Ascend
-            && let Some(next) = r.sky.form(Role::Ascended)
-        {
-            self.become_form(r, e, i, next.like(m, self.s.units[i].k));
-            e.begin(Feat::Born);
-            e.t = t - r.sky.swap;
-            e.was = e.t;
-            return;
-        }
-        e.act = None;
-        e.rest = if self.staged() { 0.45 } else { m.rest };
-        self.s.units[i].condition.casting = self.s.step
-    }
-    fn dash(&mut self, r: &Rules, m: &Machine, e: &mut Engine, i: usize, c: &Clip) {
-        for (k, d) in c.dash.iter().enumerate() {
-            if e.t < d.from || e.was >= d.to {
-                continue;
-            }
-            if e.leg != k as i32 {
-                if k > 0 {
-                    self.next_mark(r, e, i)
-                }
-                e.leg = k as i32;
-                e.pace = match d.way {
-                    Some(way) => way,
-                    None => {
-                        let u = &mut self.s.units[i];
-                        u.yaw = u.pos.aim(e.aim);
-                        (math::sqrt(u.pos.dist2(e.aim)) - m.body - m.reach * 0.55).max(0.)
-                    }
-                };
-            }
-            let by = e.pace * (DT.min(d.to - e.was) / (d.to - d.from)).max(0.);
-            let mut u = self.s.units[i];
-            let yaw = u.yaw;
-            self.slide_foe(&mut u, yaw, by);
-            self.s.units[i] = u
-        }
-    }
-    /// The next of several leaps goes for somebody it has not sealed yet.
-    fn next_mark(&mut self, r: &Rules, e: &mut Engine, i: usize) {
-        let u = self.s.units[i];
-        let near = self.foes_near(r, u.seat, u.pos, 11.);
-        if let Some(q) = near.iter().find(|q| !e.seals.contains(&q.id)).or(near.iter().find(|q| q.id == e.mark)) {
-            e.mark = q.id;
-            e.aim = q.p
-        }
     }
 }

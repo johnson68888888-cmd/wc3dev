@@ -1,4 +1,6 @@
 //! The fighters of the horde camp as data. tools/horde.mjs writes the row from the web game's own tables.
+use super::afflictions::*;
+use super::leaders::*;
 use crate::kinds::{
     UnitKind,
     roster::{Plays, Roster},
@@ -220,36 +222,6 @@ impl Technique {
         self.events.iter().fold(self.seconds, |t, e| t.max(e.time))
     }
 }
-/// What the hits of a leader leave in their victims.
-#[derive(Clone, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Creed {
-    /// Every so many moves that hit, a blast follows.
-    Crown { every: u32, delay: f32, r: f32, amount: f32 },
-    /// So many threads within the time close: harm, and it is held.
-    Cocoon { most: u32, time: f32, amount: f32, hold: f32 },
-    /// Struck by all three heads within the time, its soul bursts.
-    Souls { time: f32, r: f32, amount: f32 },
-    /// Harm every second for each dose.
-    Venom { most: u32, time: f32, amount: f32 },
-}
-fn common() -> Vec<u32> {
-    vec![32, 32, 0]
-}
-/// How the corpse king changes as his life runs out.
-#[derive(Clone, Deserialize)]
-pub struct Reign {
-    /// Shares of his life at which his second and his third stage begin.
-    pub rage: [f32; 2],
-    /// Times his pace in the last stage, and seconds by which his plain blow comes sooner there.
-    pub pace: f32,
-    pub haste: f32,
-    /// Elites he calls up, and how far from him they rise.
-    pub guards: u32,
-    pub ring: f32,
-    /// Seconds from the last stage to the first nova.
-    pub wait: f32,
-}
 #[derive(Clone, Deserialize)]
 pub struct Kin {
     pub unit: UnitKind,
@@ -296,51 +268,6 @@ impl Kin {
         let first = 80 + self.frames[..d.clip].iter().sum::<u32>();
         first as f32 + (self.frames[d.clip] - 1) as f32 * d.phase(t)
     }
-}
-#[derive(Clone, Deserialize)]
-pub struct Sunder {
-    pub most: f32,
-    pub time: f32,
-}
-#[derive(Clone, Deserialize)]
-pub struct Pool {
-    pub ticks: u32,
-    pub every: f32,
-    pub r: f32,
-}
-#[derive(Clone, Deserialize)]
-pub struct Ail {
-    pub sunder: Sunder,
-    /// Share of the pace left to somebody bound.
-    pub bind: f32,
-    pub pool: Pool,
-}
-#[derive(Clone, Deserialize)]
-pub struct Howl {
-    pub pace: f32,
-    pub time: f32,
-}
-#[derive(Clone, Deserialize)]
-pub struct Cry {
-    pub r: f32,
-    pub amount: f32,
-    pub push: f32,
-}
-#[derive(Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Passive {
-    pub low: f32,
-    pub hide: f32,
-    pub scent: f32,
-    pub howl: Howl,
-    pub cry: Cry,
-    pub bleed_time: f32,
-}
-#[derive(Clone, Deserialize)]
-pub struct Blades {
-    pub leave: Vec<f32>,
-    pub speed: f32,
-    pub reach: f32,
 }
 #[derive(Clone, Deserialize)]
 pub struct Legion {

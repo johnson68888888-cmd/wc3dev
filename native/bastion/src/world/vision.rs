@@ -125,9 +125,7 @@ impl Sim {
             self.as_seat(seat, |g| g.paint_sight(r, t));
         }
     }
-    fn paint_sight(&mut self, r: &Rules, t: defs::Expedition) {
-        let spec = r.region.vision;
-        let n = t.n / spec.cell;
+    fn prepare_eyes(&mut self, n: usize) -> Eyes {
         let mut old = std::mem::take(&mut self.s.seats[self.s.acting].eyes);
         let previous = &mut self.mask_prev;
         previous.clear();
@@ -137,6 +135,12 @@ impl Sim {
         for a in &mut old.mask {
             *a = (*a).min(EXPLORED)
         }
+        old
+    }
+    fn paint_sight(&mut self, r: &Rules, t: defs::Expedition) {
+        let spec = r.region.vision;
+        let n = t.n / spec.cell;
+        let mut old = self.prepare_eyes(n);
         let rays = Sight { board: self.board.as_ref().unwrap(), field: &self.field, sites: &self.s.sites, r };
         let f = self.s.sight(r);
         // A fallen commander keeps allied sight. After their whole team is gone they may watch the remaining cities.
@@ -169,7 +173,7 @@ impl Sim {
         for &c in self.s.land.flame.keys() {
             old.paint(&rays, P::center(c), spec.fire_light, 0);
         }
-        if old.mask != *previous {
+        if old.mask != self.mask_prev {
             old.revision = old.revision.wrapping_add(1);
             if !self.s.seats[self.s.acting].kit.drops.is_empty() {
                 self.s.seats[self.s.acting].kit.touch()

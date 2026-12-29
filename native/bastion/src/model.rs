@@ -1,4 +1,9 @@
 //! Authoritative, serializable campaign state. Asset handles and spatial caches never enter saves.
+#[path = "world/point.rs"]
+mod point;
+pub use point::P;
+#[path = "world/units.rs"]
+mod units;
 pub use crate::events::{Act, Event, Events};
 use crate::math;
 pub use crate::rules::{Rules, Spec};
@@ -26,40 +31,6 @@ pub const WAREHOUSE: Building = Building::WAREHOUSE;
 pub const MAX_BODIES: usize = 48000;
 pub fn ticks(t: f32) -> u32 {
     math::round(t * HZ as f32) as u32
-}
-
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
-pub struct P(pub f32, pub f32);
-impl P {
-    pub fn dist2(self, v: P) -> f32 {
-        math::square(self.0 - v.0) + math::square(self.1 - v.1)
-    }
-    pub fn offset(self, x: f32, z: f32) -> Self {
-        Self(self.0 + x, self.1 + z)
-    }
-    pub fn inside(self) -> bool {
-        self.0.abs() < EDGE && self.1.abs() < EDGE
-    }
-    pub fn cell(self) -> usize {
-        let index = |a: f32| ((a + EDGE) as usize).min(SIDE - 1);
-        index(self.0) + index(self.1) * SIDE
-    }
-    pub fn center(i: usize) -> Self {
-        P((i % SIDE) as f32 - EDGE + 0.5, (i / SIDE) as f32 - EDGE + 0.5)
-    }
-    pub fn along(self, yaw: f32, d: f32) -> Self {
-        self.offset(math::sin(yaw) * d, math::cos(yaw) * d)
-    }
-    /// How far `q` lies from the straight way to `p`.
-    pub fn to_segment(self, p: P, q: P) -> f32 {
-        let (dx, dz) = (p.0 - self.0, p.1 - self.1);
-        let t = ((q.0 - self.0) * dx + (q.1 - self.1) * dz) / (dx * dx + dz * dz).max(0.001);
-        let t = t.clamp(0., 1.);
-        math::sqrt(q.dist2(self.offset(dx * t, dz * t)))
-    }
-    pub fn aim(self, p: P) -> f32 {
-        math::atan2(p.0 - self.0, p.1 - self.1)
-    }
 }
 
 #[derive(Clone, Copy, Default, Serialize, Deserialize)]
@@ -309,50 +280,5 @@ impl State {
     pub fn soldier_count(&self) -> usize {
         self.units.iter().filter(|u| u.seat == self.acting && u.alive()).count()
             + self.sites.iter().filter(|b| b.seat == self.acting).map(|b| b.crew.len()).sum::<usize>()
-    }
-    pub fn spawn(&mut self, r: &Rules, seat: SeatId, k: UnitKind, pos: P, sleep: bool) {
-        let n = self.mode.waves.iter().position(|c| c.seat == seat).unwrap_or(0);
-        self.spawn_at(r, seat, k, pos, sleep, self.waves.get(n).map_or(0, |w| w.number));
-    }
-    pub(crate) fn spawn_wave(&mut self, r: &Rules, seat: SeatId, k: UnitKind, pos: P, n: u32) {
-        self.spawn_at(r, seat, k, pos, false, n);
-    }
-    fn spawn_at(&mut self, r: &Rules, seat: SeatId, k: UnitKind, pos: P, sleep: bool, n: u32) {
-        let d = &r.units[k];
-        let autonomous = !self.teams.guided(seat);
-        let growth = if d.scales_with_waves && k != KING && !crate::war::lord(k) {
-            self.growth_wave(r, n).saturating_sub(1) as f32
-        } else {
-            0.
-        };
-        let hp = if d.veteran(k) {
-            math::round(d.hp * self.seats[seat].tech.boost.hp)
-        } else {
-            d.hp * (1. + growth * self.wave_growth(r).0)
-        };
-        let hp = if d.scales_with_waves { hp * r.preset.zombie_hp * self.journey.enemy_hp(r, k) } else { hp };
-        let id = self.next();
-        let mut look = crate::random::Dice::appearance(self.land.seed, id);
-        let b = Body {
-            strains: self.strains(seat),
-            id,
-            k,
-            pos,
-            prev: pos,
-            hp,
-            max: hp,
-            growth,
-            asleep: sleep,
-            hide: self.seats[seat].frontier.won.ward(r),
-            seat,
-            yaw: if autonomous { pos.aim(P(0., 0.)) } else { 0. },
-            scale: d.scale[0] + look.unit() * (d.scale[1] - d.scale[0]),
-            phase: look.unit(),
-            ..Body::default()
-        };
-        if d.wild.active() {
-            self.wilderness.push(crate::wild::Ancient::new(b.id, d.wild))
-        }
-        self.units.push(b);
     }
 }

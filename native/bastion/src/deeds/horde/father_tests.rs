@@ -1,3 +1,4 @@
+//! Father move and timing tests.
 use super::{tests::*, *};
 use crate::tests::setup;
 

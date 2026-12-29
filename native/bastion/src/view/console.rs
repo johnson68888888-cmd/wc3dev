@@ -85,8 +85,19 @@ impl Sim {
         list
     }
     pub(crate) fn dossier(&self, r: &Rules, u: &Body) -> Value {
-        json!({"id":u.id,"k":u.k,"hp":u.hp,"x":u.pos.0,"z":u.pos.1,"hold":u.hold,"max":u.max,"stat":self.stats(r,u),"rest":self.rest_in_dossier(r,u),
-            "base":Stats::from(self.s.actor_spec(r,u.k)),"score":u.score,"rank":self.s.medals(r,u),"states":self.plights(r,u)})
+        json!({"id":u.id,
+            "k":u.k,
+            "hp":u.hp,
+            "x":u.pos.0,
+            "z":u.pos.1,
+            "hold":u.hold,
+            "max":u.max,
+            "stat":self.stats(r,u),
+            "rest":self.rest_in_dossier(r,u),
+            "base":Stats::from(self.s.actor_spec(r,u.k)),
+            "score":u.score,
+            "rank":self.s.medals(r,u),
+            "states":self.plights(r,u)})
     }
     fn parties(&self, r: &Rules, m: &Muster) -> Vec<Value> {
         let mut kinds: Vec<usize> = (0..m.0.len()).filter(|&k| m.0[k].n > 0).collect();
@@ -95,7 +106,12 @@ impl Sim {
             .into_iter()
             .map(|k| {
                 let p = &m.0[k];
-                json!({"k":k,"n":p.n,"hp":p.hp,"max":p.max,"kills":p.kills,"lead":p.lead.map(|i|self.dossier(r,&self.s.units[i]))})
+                json!({"k":k,
+            "n":p.n,
+            "hp":p.hp,
+            "max":p.max,
+            "kills":p.kills,
+            "lead":p.lead.map(|i|self.dossier(r,&self.s.units[i]))})
             })
             .collect()
     }
@@ -107,7 +123,12 @@ impl Sim {
         let rise = (1..=60).find(|&i| band(at(i)) > band(now));
         let peak = (1..=60).find(|&i| at(i) > at(i - 1) && at(i) >= at(i + 1));
         let current = self.s.weather(r);
-        json!({"speed":current.z_spd,"sight":current.sight,"yaw":yaw,"force":now,"rise":rise.map(|i|[i as usize,band(at(i))]),"peak":peak.map(|i|(i,at(i)-now))})
+        json!({"speed":current.z_spd,
+            "sight":current.sight,
+            "yaw":yaw,
+            "force":now,
+            "rise":rise.map(|i|[i as usize,band(at(i))]),
+            "peak":peak.map(|i|(i,at(i)-now))})
     }
     fn realms(&self, r: &Rules) -> Vec<Value> {
         let Some(t) = self.s.trip else { return vec![] };
@@ -199,7 +220,11 @@ impl Sim {
             }
         }
         let frost = same.iter().any(|b| b.k == Building::FROST && !b.deep && b.winter <= self.s.step);
-        json!({"kind":main.k,"total":selected().count(),"ready":same.len(),"frost":frost,"canRemove":selected().any(|b|b.k!=CC),
+        json!({"kind":main.k,
+            "total":selected().count(),
+            "ready":same.len(),
+            "frost":frost,
+            "canRemove":selected().any(|b|b.k!=CC),
             "training":reasons,"follow":same.iter().filter(|b|b.follower(&self.s.units,&self.near).is_some()).count()})
     }
     pub(super) fn console(&self, r: &Rules, m: &Muster) -> Value {
@@ -207,7 +232,13 @@ impl Sim {
         let next = (!s.waves.is_empty() && !s.last_wave(r, s.phase().number))
             .then(|| self.wave_size(r, 0, s.phase().number + 1));
         json!({"parties":self.parties(r,m),"wind":self.weather(r),"realms":self.realms(r),"packs":self.packs(r),
-            "fronts":self.fronts(r),"streak":s.seats[s.acting].streak.summary(r,s.step),"workshops":self.workshops(r),"bill":self.damage_bill(r,false),"selectedBill":self.damage_bill(r,true),"coming":next,"king":self.king(r)})
+            "fronts":self.fronts(r),
+            "streak":s.seats[s.acting].streak.summary(r,s.step),
+            "workshops":self.workshops(r),
+            "bill":self.damage_bill(r,false),
+            "selectedBill":self.damage_bill(r,true),
+            "coming":next,
+            "king":self.king(r)})
     }
 }
 #[cfg(test)]

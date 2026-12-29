@@ -55,13 +55,12 @@ impl Sim {
             }
         }
     }
-    pub(super) fn buy_party(&self, r: &Rules, c: &mut Colony, defend: Option<u32>, last: bool) -> Answer {
+    fn party_nests<'a>(&'a self, r: &Rules, defend: Option<u32>) -> Vec<(&'a Site, bool)> {
         let s = &self.s;
         let d = &r.colony;
         let t = &d.troops;
         let id = s.acting;
-        let nests = s
-            .sites
+        s.sites
             .iter()
             .filter(|b| b.seat == id && b.ready() && nest(b.k) && defend.is_none_or(|n| n == b.id))
             .map(|b| {
@@ -75,37 +74,65 @@ impl Sim {
                     }),
                 )
             })
-            .collect::<Vec<_>>();
+            .collect::<Vec<_>>()
+    }
+    fn guard_count(&self, r: &Rules, c: &Colony, h: &Site) -> Result<usize, &'static str> {
+        let s = &self.s;
+        let d = &r.colony;
+        let t = &d.troops;
+        let id = s.acting;
+        if h.hit == 0 || s.step >= h.hit + HZ * t.defend_t {
+            return Err("尸巢近期未受攻击");
+        }
+        let near = |u: &&Body| u.alive() && u.pos.dist2(h.p) <= math::square(d.raise.threat_r);
+        let foes = s
+            .units
+            .iter()
+            .filter(near)
+            .filter(|u| {
+                s.teams.guided(u.seat)
+                    && s.enemy(u.seat)
+                    && self.near.cloaked[u.seat.index()] != u.id
+                    && s.visible(u.pos)
+            })
+            .count();
+        let guards = s
+            .units
+            .iter()
+            .filter(|u| u.seat == id && u.alive() && !u.asleep && u.pos.dist2(h.p) <= math::square(t.defend_r))
+            .count()
+            + c.hatch.iter().filter(|n| n.door == h.id).count();
+        Ok((math::ceil(foes as f32 * t.guard_per) as usize).min(t.guard_max).saturating_sub(guards))
+    }
+    fn hatch_elders(&self, r: &Rules, c: &mut Colony, nests: &[(&Site, bool)], keep: i32) {
+        let s = &self.s;
+        let id = s.acting;
+        let m = &r.colony.mutations;
+        let i = s.mode.waves.iter().position(|w| w.seat == id).unwrap();
+        let wave = c.announced.max(s.waves[i].number);
+        for &(b, _) in nests {
+            if b.k != B::NEST
+                || c.goods[0] < keep + m.brood
+                || c.research.born.iter().any(|&(door, _)| door == b.id)
+                || c.hatch.iter().any(|h| h.door == b.id && m.elders.contains(&h.kind))
+            {
+                continue;
+            }
+            c.pay([m.brood, 0, 0]);
+            let kind = m.elders[((wave + b.id) % 2) as usize];
+            c.hatch.push(Hatch { door: b.id, at: s.step, kind, batch: s.step });
+        }
+    }
+    pub(super) fn buy_party(&self, r: &Rules, c: &mut Colony, defend: Option<u32>, last: bool) -> Answer {
+        let s = &self.s;
+        let d = &r.colony;
+        let t = &d.troops;
+        let nests = self.party_nests(r, defend);
         if nests.is_empty() {
             return Err("没有可出兵的尸巢");
         }
-        let rounds = if defend.is_some() {
-            let h = nests[0].0;
-            if h.hit == 0 || s.step >= h.hit + HZ * t.defend_t {
-                return Err("尸巢近期未受攻击");
-            }
-            let near = |u: &&Body| u.alive() && u.pos.dist2(h.p) <= math::square(d.raise.threat_r);
-            let foes = s
-                .units
-                .iter()
-                .filter(near)
-                .filter(|u| {
-                    s.teams.guided(u.seat)
-                        && s.enemy(u.seat)
-                        && self.near.cloaked[u.seat.index()] != u.id
-                        && s.visible(u.pos)
-                })
-                .count();
-            let guards = s
-                .units
-                .iter()
-                .filter(|u| u.seat == id && u.alive() && !u.asleep && u.pos.dist2(h.p) <= math::square(t.defend_r))
-                .count()
-                + c.hatch.iter().filter(|n| n.door == h.id).count();
-            (math::ceil(foes as f32 * t.guard_per) as usize).min(t.guard_max).saturating_sub(guards)
-        } else {
-            d.rounds[r.horde_tier(s.difficulty)]
-        };
+        let rounds =
+            if defend.is_some() { self.guard_count(r, c, nests[0].0)? } else { d.rounds[r.horde_tier(s.difficulty)] };
         let keep = if last || defend.is_some() { 0 } else { c.reserve(r) };
         let before = c.hatch.len();
         let time = |j: usize| {
@@ -114,20 +141,7 @@ impl Sim {
         let m = &d.mutations;
         let traits = c.research.traits();
         if defend.is_none() && traits.has(mutations::Kind::Hatch) {
-            let i = s.mode.waves.iter().position(|w| w.seat == id).unwrap();
-            let wave = c.announced.max(s.waves[i].number);
-            for &(b, _) in &nests {
-                if b.k != B::NEST
-                    || c.goods[0] < keep + m.brood
-                    || c.research.born.iter().any(|&(door, _)| door == b.id)
-                    || c.hatch.iter().any(|h| h.door == b.id && m.elders.contains(&h.kind))
-                {
-                    continue;
-                }
-                c.pay([m.brood, 0, 0]);
-                let kind = m.elders[((wave + b.id) % 2) as usize];
-                c.hatch.push(Hatch { door: b.id, at: s.step, kind, batch: s.step });
-            }
+            self.hatch_elders(r, c, &nests, keep);
         }
         'purchase: for j in 0..rounds {
             for &(b, pool) in &nests {
@@ -152,6 +166,9 @@ impl Sim {
                 c.hatch.push(Hatch { door: b.id, kind, at, batch });
             }
         }
+        Self::finish_party(c, before, defend)
+    }
+    fn finish_party(c: &mut Colony, before: usize, defend: Option<u32>) -> Answer {
         if c.hatch.len() == before {
             return Err("无须增援或储备不足");
         }

@@ -51,7 +51,7 @@ impl History {
             && self.orders.windows(2).all(|p| p[0].key() < p[1].key())
     }
 }
-#[derive(PartialEq)]
+#[derive(PartialEq, Clone, Copy)]
 enum Source {
     Director,
     Human,
@@ -61,10 +61,9 @@ enum Source {
 }
 
 impl Sim {
-    fn dispatch(&mut self, r: &Rules, cmd: Stamped, source: Source) -> ResultText {
+    fn authorized(&self, cmd: &Stamped, source: Source) -> bool {
         let seat = cmd.seat;
-        let ai = matches!(source, Source::Ai(_) | Source::Auto | Source::Director);
-        let authorized = self.s.mode.valid_id(seat)
+        self.s.mode.valid_id(seat)
             && (matches!(cmd.input, Order::Infest { .. }) == (source == Source::Director))
             && match source {
                 Source::Director => {
@@ -84,8 +83,12 @@ impl Sim {
                         )
                 }
                 Source::Human | Source::Replay => self.s.mode.slot(seat).controller == Controller::Human,
-            };
-        if !authorized {
+            }
+    }
+    fn dispatch(&mut self, r: &Rules, cmd: Stamped, source: Source) -> ResultText {
+        let seat = cmd.seat;
+        let ai = matches!(source, Source::Ai(_) | Source::Auto | Source::Director);
+        if !self.authorized(&cmd, source) {
             return Err("控制者与席位不匹配");
         }
         if cmd.step != self.s.step + u32::from(!ai)

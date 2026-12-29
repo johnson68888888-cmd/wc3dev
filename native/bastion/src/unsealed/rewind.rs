@@ -21,42 +21,11 @@ impl Sim {
         }
         let t = self.s.step;
         let endless = self.s.endless(r);
-        let d = &r.unsealed;
-        if self.s.seal.freed == 0 && self.s.trip.is_some() && self.s.mode.guards.is_some() {
-            let city = self.s.mode.viewer();
-            let fallen = self.s.units.iter().any(|u| {
-                u.k == d.hell.emperor
-                    && !u.alive()
-                    && u.age == 0
-                    && u.camp > 0
-                    && self.s.mode.guards == Some(u.seat)
-                    && u.credit.is_none_or(|id| self.s.teams.friendly(id, city))
-            });
-            if fallen {
-                self.break_seal(r, self.s.raider(), false)
-            }
-        }
+        self.check_emperor(r);
         if self.s.difficulty < HELL {
             return;
         }
-        let id = self.s.seal.kneels;
-        if id != 0 {
-            let age = t.saturating_sub(self.s.seal.knelt);
-            if let Some(i) = self.s.units.iter().position(|u| u.id == id) {
-                let p = self.s.units[i].pos;
-                let seat = self.s.units[i].seat;
-                if self.s.journey.rewound == 0 && age >= d.rewind.opens * HZ {
-                    self.s.journey.rewound = t;
-                    self.s.emit(Event::Dispatch(Notice::Father { stage: 3, p }));
-                    if self.s.seal.freed == 0 { self.break_seal(r, seat, true) } else { self.give_back(r) }
-                }
-                if age >= d.rewind.dust * HZ {
-                    self.s.seal.kneels = 0;
-                    self.s.units[i].age = 0;
-                    self.s.emit(Event::Dispatch(Notice::Father { stage: 4, p }));
-                }
-            }
-        }
+        self.rewind_father(r, t);
         for w in &mut self.s.waves {
             let crown = &mut w.throne;
             for (k, id) in [crown.king, crown.father].into_iter().enumerate() {
@@ -79,6 +48,44 @@ impl Sim {
                     self.s.events.push(t, Event::Dispatch(Notice::Father { stage: 2, p: u.pos }));
                 } else if endless {
                     crown.trial.get_or_insert_with(Default::default).record(r, w.number, k)
+                }
+            }
+        }
+    }
+    fn check_emperor(&mut self, r: &Rules) {
+        let d = &r.unsealed;
+        if self.s.seal.freed == 0 && self.s.trip.is_some() && self.s.mode.guards.is_some() {
+            let city = self.s.mode.viewer();
+            let fallen = self.s.units.iter().any(|u| {
+                u.k == d.hell.emperor
+                    && !u.alive()
+                    && u.age == 0
+                    && u.camp > 0
+                    && self.s.mode.guards == Some(u.seat)
+                    && u.credit.is_none_or(|id| self.s.teams.friendly(id, city))
+            });
+            if fallen {
+                self.break_seal(r, self.s.raider(), false)
+            }
+        }
+    }
+    fn rewind_father(&mut self, r: &Rules, t: u32) {
+        let d = &r.unsealed;
+        let id = self.s.seal.kneels;
+        if id != 0 {
+            let age = t.saturating_sub(self.s.seal.knelt);
+            if let Some(i) = self.s.units.iter().position(|u| u.id == id) {
+                let p = self.s.units[i].pos;
+                let seat = self.s.units[i].seat;
+                if self.s.journey.rewound == 0 && age >= d.rewind.opens * HZ {
+                    self.s.journey.rewound = t;
+                    self.s.emit(Event::Dispatch(Notice::Father { stage: 3, p }));
+                    if self.s.seal.freed == 0 { self.break_seal(r, seat, true) } else { self.give_back(r) }
+                }
+                if age >= d.rewind.dust * HZ {
+                    self.s.seal.kneels = 0;
+                    self.s.units[i].age = 0;
+                    self.s.emit(Event::Dispatch(Notice::Father { stage: 4, p }));
                 }
             }
         }

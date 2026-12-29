@@ -58,25 +58,7 @@ impl Sim {
         if w.throne.ruin.is_some() {
             return;
         }
-        let mut out = Ruin { p, groups: vec![] };
-        for a in &w.throne.waiting {
-            out.add(a.number, None, a.remaining, a.sent);
-            for k in [ELITE, SPITTER, CHAMPION] {
-                out.add(a.number, Some(k), a.extra.iter().filter(|&&e| e == k).count() as u32, 0);
-            }
-        }
-        out.add(w.number, None, w.remaining, w.count - w.remaining);
-        let elite = [ELITE, SPITTER, CHAMPION];
-        for k in elite {
-            out.add(w.number, Some(k), w.extra.iter().filter(|e| e.1 == k).count() as u32, 0);
-        }
-        for n in w.number + 1..=last {
-            let count = self.wave_size(r, i, n);
-            out.add(n, None, count, 0);
-            for (k, total) in elite.into_iter().zip(self.reinforcements(r, n, count, self.s.factor(r, i))) {
-                out.add(n, Some(k), total, 0)
-            }
-        }
+        let out = self.breach_groups(r, i, p, last);
         let w = &mut self.s.waves[i];
         w.number = last;
         w.count = out.groups.iter().map(|q| q.total).sum::<u32>().min(MAX_BODIES as u32);
@@ -102,6 +84,29 @@ impl Sim {
         // A breach skips the intervening dawn. Finish the previous vigil
         // before publishing this step or accepting a save.
         self.night_events(r);
+    }
+    fn breach_groups(&self, r: &Rules, i: usize, p: P, last: u32) -> Ruin {
+        let w = &self.s.waves[i];
+        let mut out = Ruin { p, groups: vec![] };
+        for a in &w.throne.waiting {
+            out.add(a.number, None, a.remaining, a.sent);
+            for k in [ELITE, SPITTER, CHAMPION] {
+                out.add(a.number, Some(k), a.extra.iter().filter(|&&e| e == k).count() as u32, 0);
+            }
+        }
+        out.add(w.number, None, w.remaining, w.count - w.remaining);
+        let elite = [ELITE, SPITTER, CHAMPION];
+        for k in elite {
+            out.add(w.number, Some(k), w.extra.iter().filter(|e| e.1 == k).count() as u32, 0);
+        }
+        for n in w.number + 1..=last {
+            let count = self.wave_size(r, i, n);
+            out.add(n, None, count, 0);
+            for (k, total) in elite.into_iter().zip(self.reinforcements(r, n, count, self.s.factor(r, i))) {
+                out.add(n, Some(k), total, 0)
+            }
+        }
+        out
     }
     fn release_pair(&mut self, r: &Rules, i: usize, p: P) -> bool {
         let w = &self.s.waves[i].throne;

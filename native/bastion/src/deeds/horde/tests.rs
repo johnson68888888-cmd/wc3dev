@@ -1,19 +1,13 @@
+//! Horde move, damage and timing tests.
 use super::*;
-use crate::{lab::*, tests::setup};
+use crate::{deeds::tests::staged, tests::setup};
 
-fn staged(r: &Rules, k: &Kin, slot: Option<usize>) -> Sim {
-    let (_, mut g) = setup();
-    let play = if slot.is_some() { "cast" } else { "attack" };
-    let text = format!(r#"{{"unit":{},"play":"{play}","slot":{}}}"#, k.unit.index(), slot.unwrap_or(0));
-    g.exhibit(r, serde_json::from_str::<Exhibit>(&text).unwrap()).unwrap();
-    g
-}
 fn kin<'a>(r: &'a Rules, id: &str) -> &'a Kin {
     r.legion.kin.iter().find(|k| k.id == id).unwrap()
 }
 /// One of the horde and a guardsman of the player `d` metres before it, on open ground.
 pub(super) fn duel(r: &Rules, id: &str, d: f32) -> (Sim, u32, u32) {
-    let mut g = staged(r, kin(r, id), None);
+    let mut g = staged(r, kin(r, id).unit, None);
     let (me, foe) = (g.s.acting, g.s.raider());
     g.lab = None;
     g.s.units.clear();
@@ -49,7 +43,7 @@ fn everyone_makes_every_move_and_hits() {
     let (r, _) = setup();
     for k in &r.legion.kin {
         for slot in (1..k.moves.len()).map(|n| Some(n - 1)).chain([None]) {
-            let mut g = staged(&r, k, slot);
+            let mut g = staged(&r, k.unit, slot);
             let asked = slot.map_or(0, |s| s + 1);
             let (mut seen, mut hurt) = (0, false);
             for _ in 0..HZ * 9 {

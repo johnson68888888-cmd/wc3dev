@@ -62,6 +62,44 @@ impl Kit {
         self.slots[slot].as_mut().unwrap().holes[hole] = new;
         Ok(())
     }
+    fn hammer(&mut self, d: &Stores, slot: usize) -> ResultText {
+        let own = self.at(slot)?.slot(d);
+        let rank = self.level[own];
+        if rank >= d.upgrade.max {
+            return Err("已到最高强化等级");
+        }
+        self.pay(&d.upgrade.cost[rank])?;
+        if self.workshop.unit() < d.upgrade.odds[rank] {
+            self.level[own] += 1
+        }
+        Ok(())
+    }
+    fn clear_bag(&mut self, d: &Stores, q: usize) -> ResultText {
+        let mut count = 0;
+        for i in WORN..self.slots.len() {
+            if self.slots[i].as_ref().is_some_and(|g| g.q <= q && !g.spared()) {
+                let g = self.slots[i].take().unwrap();
+                self.melt(d, g);
+                count += 1;
+            }
+        }
+        if count == 0 {
+            return Err("背包中没有符合条件的装备");
+        }
+        Ok(())
+    }
+    fn choose_affix(&mut self, slot: usize, pick: Option<usize>) -> ResultText {
+        let (i, options) = self.at(slot)?.ink.ok_or("没有待选词缀")?;
+        if pick.is_some_and(|v| v >= options.len()) {
+            return Err("请重新选择词缀");
+        }
+        let g = self.slots[slot].as_mut().unwrap();
+        if let Some(j) = pick {
+            g.aff[i] = options[j]
+        }
+        g.ink = None;
+        Ok(())
+    }
     pub fn forge(&mut self, r: &Rules, k: usize, cmd: Action) -> ResultText {
         use Action::*;
         let d = &r.stores;
@@ -75,17 +113,7 @@ impl Kit {
                 }
                 self.auto = q
             }
-            Hammer { slot } => {
-                let own = self.at(slot)?.slot(d);
-                let rank = self.level[own];
-                if rank >= d.upgrade.max {
-                    return Err("已到最高强化等级");
-                }
-                self.pay(&d.upgrade.cost[rank])?;
-                if self.workshop.unit() < d.upgrade.odds[rank] {
-                    self.level[own] += 1
-                }
-            }
+            Hammer { slot } => self.hammer(d, slot)?,
             Melt { slot } => {
                 if self.at(slot)?.keep {
                     return Err("装备已锁定");
@@ -93,31 +121,9 @@ impl Kit {
                 let g = self.slots[slot].take().unwrap();
                 self.melt(d, g)
             }
-            Clear { q } if q <= d.bag.top_q => {
-                let mut count = 0;
-                for i in WORN..self.slots.len() {
-                    if self.slots[i].as_ref().is_some_and(|g| g.q <= q && !g.spared()) {
-                        let g = self.slots[i].take().unwrap();
-                        self.melt(d, g);
-                        count += 1;
-                    }
-                }
-                if count == 0 {
-                    return Err("背包中没有符合条件的装备");
-                }
-            }
+            Clear { q } if q <= d.bag.top_q => self.clear_bag(d, q)?,
             Inscribe { slot, index } => self.inscribe(r, k, slot, index)?,
-            Decide { slot, pick } => {
-                let (i, options) = self.at(slot)?.ink.ok_or("没有待选词缀")?;
-                if pick.is_some_and(|v| v >= options.len()) {
-                    return Err("请重新选择词缀");
-                }
-                let g = self.slots[slot].as_mut().unwrap();
-                if let Some(j) = pick {
-                    g.aff[i] = options[j]
-                }
-                g.ink = None;
-            }
+            Decide { slot, pick } => self.choose_affix(slot, pick)?,
             Socket { slot, hole, jewel } => self.socket(d, slot, hole, jewel)?,
             Promote { slot, leg, sacrifice, confirmed } => {
                 if sacrifice.is_some() && !confirmed {

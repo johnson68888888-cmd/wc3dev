@@ -74,6 +74,11 @@ impl Sim {
             a.target = p;
             a.look = t;
         }
+        self.check_trail(r, a, u, trail, cell)
+    }
+    fn check_trail(&self, r: &Rules, a: &mut Lord, u: &mut Body, trail: &mut Trail, cell: usize) {
+        let t = self.s.step;
+        let way = &r.unsealed.way;
         if u.pos.dist2(trail.stood) > 4. {
             trail.stood = u.pos;
             trail.at = t;

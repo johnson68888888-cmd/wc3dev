@@ -1,3 +1,4 @@
+//! Lair births, guards and spoils.
 use super::*;
 use crate::dispatch::Notice;
 

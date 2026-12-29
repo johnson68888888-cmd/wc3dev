@@ -100,19 +100,7 @@ impl Sim {
             let d = &r.war.spoils;
             let gold = self.tribute(r, seat, d.gold);
             xp[seat.index()] = xp[seat.index()].saturating_add(d.xp);
-            let width = self.s.width();
-            let wave = self.s.phase().number;
-            let owner = &mut self.s.seats[seat];
-            for _ in 0..d.rolls {
-                owner.kit.loot_roll(
-                    r,
-                    crate::gear::source(KING),
-                    (p, width),
-                    self.s.step,
-                    wave,
-                    owner.hero.map(|h| h.hero_slot()),
-                );
-            }
+            self.lord_loot(r, seat, p);
             let c = &mut self.s.seal.lairs[k];
             c.who = 0;
             c.dead += 1;
@@ -129,6 +117,22 @@ impl Sim {
         }
         if late {
             self.close_late_kills(r);
+        }
+    }
+    fn lord_loot(&mut self, r: &Rules, seat: SeatId, p: P) {
+        let d = &r.war.spoils;
+        let width = self.s.width();
+        let wave = self.s.phase().number;
+        let owner = &mut self.s.seats[seat];
+        for _ in 0..d.rolls {
+            owner.kit.loot_roll(
+                r,
+                crate::gear::source(KING),
+                (p, width),
+                self.s.step,
+                wave,
+                owner.hero.map(|h| h.hero_slot()),
+            );
         }
     }
 }

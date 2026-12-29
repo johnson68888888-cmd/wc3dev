@@ -26,7 +26,7 @@ impl Uploads {
         out.as_mut_slice().copy_from_slice(source);
         out.clone()
     }
-    /// Only what stands within `reach` of the camera's focus and at `band` metres from the eye. The tag keeps a soldier's shade while the list changes.
+    /// Keep a stable shade as actors enter or leave the visible list.
     pub fn nearby(source: &[f32], focus: Vector2, reach: f32, eye: Vector3, band: Vector2) -> PackedFloat32Array {
         let (from, to) = (band.x * band.x, band.y * band.y);
         let mut out = Vec::with_capacity(source.len());
@@ -63,7 +63,7 @@ impl Uploads {
         let every = out.len().div_ceil(most).max(1);
         out.iter().step_by(every).flatten().copied().collect()
     }
-    /// The nearest fighter of each kind that starts a stride, lands a blow, is wounded or falls in this step: `[kind, act, x, y, z]` rows.
+    /// Nearest stride, impact, wound or fall per kind in [kind, act, x, y, z] rows.
     pub fn heard<'a>(batches: impl Iterator<Item = &'a [f32]>, focus: Vector2, reach: f32) -> PackedFloat32Array {
         let mut out = vec![];
         for (k, source) in batches.enumerate() {

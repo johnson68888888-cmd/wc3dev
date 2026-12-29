@@ -150,6 +150,10 @@ impl Sim {
                 centres.push(p)
             }
         }
+        self.spawn_sleepers(r, centres, nearest)
+    }
+    fn spawn_sleepers(&mut self, r: &Rules, centres: Vec<P>, nearest: impl Fn(P) -> f32) {
+        let d = &r.sleep;
         let mut amount = 0;
         for (group, centre) in centres.into_iter().enumerate() {
             let source = self.s.mode.waves[group % self.s.mode.waves.len()].seat;

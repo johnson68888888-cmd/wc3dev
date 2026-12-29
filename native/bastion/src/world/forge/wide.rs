@@ -1,4 +1,4 @@
-//! Broad passages for the largest bodies. Trees fall so that every side of the map and every larger clearing joins them.
+//! Connect broad passages across the map by clearing trees.
 use super::*;
 /// The band the waves gather in, metres in from the border: far side, near side, and off the corners.
 const BAND: [f64; 3] = [20., 3., 26.];
@@ -41,18 +41,7 @@ impl Ground<'_> {
         let open = (0..nn).map(|c| inner(c) && !hard[c] && self.around(c).all(|o| !hard[o])).collect();
         let mut w = Wide { open, trees: vec![], broad: vec![] };
         let (id, size) = self.survey(&mut w);
-        let mut group: Vec<Option<usize>> = (0..nn)
-            .map(|c| usize::try_from(id[c]).ok().filter(|&p| !w.broad[c] && size[p] > woods::POCKET).map(|p| p + 4))
-            .collect();
-        for k in 0..4 {
-            if !(0..nn).any(|c| w.broad[c] && self.in_band(k, c)) {
-                for (c, g) in group.iter_mut().enumerate() {
-                    if self.in_band(k, c) {
-                        *g = Some(k)
-                    }
-                }
-            }
-        }
+        let group = self.exit_groups(&w, &id, &size);
         // Costs are whole numbers, so one stack per cost replaces a heap.
         let mut from = vec![usize::MAX; nn];
         let mut cost = vec![usize::MAX; nn];
@@ -75,14 +64,7 @@ impl Ground<'_> {
             if let Some(g) = group[c]
                 && !std::mem::replace(&mut met[g], true)
             {
-                let mut at = c;
-                loop {
-                    cut.extend(self.around(at).chain([at]).filter(|&o| self.block[o] == TREE));
-                    if from[at] == at {
-                        break;
-                    }
-                    at = from[at]
-                }
+                self.cut_path(c, &from, &mut cut);
             }
             for o in self.beside(c) {
                 let next = now + 1 + TREE_COST * usize::from(w.trees[o]);
@@ -99,5 +81,31 @@ impl Ground<'_> {
         self.fell(&cut);
         self.survey(&mut w);
         w.broad
+    }
+    fn cut_path(&self, c: usize, from: &[usize], cut: &mut Vec<usize>) {
+        let mut at = c;
+        loop {
+            cut.extend(self.around(at).chain([at]).filter(|&o| self.block[o] == TREE));
+            if from[at] == at {
+                break;
+            }
+            at = from[at]
+        }
+    }
+    fn exit_groups(&self, w: &Wide, id: &[i32], size: &[usize]) -> Vec<Option<usize>> {
+        let nn = self.block.len();
+        let mut group: Vec<Option<usize>> = (0..nn)
+            .map(|c| usize::try_from(id[c]).ok().filter(|&p| !w.broad[c] && size[p] > woods::POCKET).map(|p| p + 4))
+            .collect();
+        for k in 0..4 {
+            if !(0..nn).any(|c| w.broad[c] && self.in_band(k, c)) {
+                for (c, g) in group.iter_mut().enumerate() {
+                    if self.in_band(k, c) {
+                        *g = Some(k)
+                    }
+                }
+            }
+        }
+        group
     }
 }

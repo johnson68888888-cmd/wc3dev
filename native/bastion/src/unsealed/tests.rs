@@ -1,3 +1,4 @@
+//! Seal opening and host deployment tests.
 use super::*;
 use crate::tests::setup;
 mod breeding;
@@ -190,22 +191,7 @@ fn host_marches_from_real_doors_to_a_defended_keep() {
     for k in [0, r.maps.iter().position(|m| m.n == 144).unwrap()] {
         let mut g = field(&r, k, HELL);
         awaken(&mut g, &r);
-        let city = g.city_of_seal();
-        g.s.sites.iter_mut().find(|b| b.k == CC).unwrap().hp = 10_000_000.;
-        for k in 0..5 {
-            one(&mut g, &r, k)
-        }
-        assert_eq!(g.s.war.actors.len(), 5);
-        for c in &g.s.seal.lairs {
-            assert_eq!(c.guards.len(), 14);
-            assert_eq!(c.born, 100);
-        }
-        g.war_host(&r);
-        assert_eq!(g.s.seal.called, 100);
-        for lane in 0..4 {
-            assert!(g.s.seal.lairs.iter().filter(|c| c.lane == Some(lane)).count() <= 2);
-        }
-        round_trip(&mut g, &r);
+        let city = muster_host(&mut g, &r);
         let mut near = [f32::MAX; 5];
         for t in 1..=HZ * 240 {
             g.step(&r);
@@ -244,4 +230,23 @@ fn host_marches_from_real_doors_to_a_defended_keep() {
         }
         assert!(g.s.war.strikes.iter().all(|v| *v > 0));
     }
+}
+fn muster_host(g: &mut Sim, r: &Rules) -> P {
+    let city = g.city_of_seal();
+    g.s.sites.iter_mut().find(|b| b.k == CC).unwrap().hp = 10_000_000.;
+    for k in 0..5 {
+        one(g, r, k)
+    }
+    assert_eq!(g.s.war.actors.len(), 5);
+    for c in &g.s.seal.lairs {
+        assert_eq!(c.guards.len(), 14);
+        assert_eq!(c.born, 100);
+    }
+    g.war_host(r);
+    assert_eq!(g.s.seal.called, 100);
+    for lane in 0..4 {
+        assert!(g.s.seal.lairs.iter().filter(|c| c.lane == Some(lane)).count() <= 2);
+    }
+    round_trip(g, r);
+    city
 }
