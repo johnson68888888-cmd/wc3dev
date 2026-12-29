@@ -23,6 +23,7 @@ func _ready()->void:
   hud.say(sim.problems().get_slice("\n",0))
   hud.expire=Time.get_ticks_msec()+9000
  Prefs.apply_all()
+ preload("res://world/music.gd").install(self)
  controls.game=self
  controls.ui=hud
  if args.has("lab"):open_lab()

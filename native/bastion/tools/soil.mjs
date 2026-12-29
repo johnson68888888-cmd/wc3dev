@@ -2,8 +2,6 @@
 // baked files. The picture repeats by itself, so nothing is cut: its edges only meet over a narrow margin.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const picture = 'art/ground/dirt/reference.png';
 const size = 1024;
@@ -113,10 +111,14 @@ export function earth() {
   return { alb: chain(alb, size), nrm: chain(nrm, size) };
 }
 
-if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] ?? '')).href)
+/** Replace the earth in the baked files. */
+export function lay() {
   for (const [map, layer] of Object.entries(earth())) {
     const file = `native/bastion/out/data/soil-fine-${map}.mips`;
     const all = readFileSync(file);
     layer.copy(all, 0);
     writeFileSync(file, all);
   }
+}
+
+if (import.meta.main) lay();

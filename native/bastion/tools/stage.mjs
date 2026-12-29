@@ -21,6 +21,11 @@ const inputs = [
   'games/bastion3d/src/assets/models/blademaster.glb',
 ];
 mkdirSync(`${out}data`, { recursive: true });
+cpSync('art/music', `${out}data/music`, { recursive: true });
+const older = (file, tool) => modified(`${out}data/${file}`) < modified(`${root}tools/${tool}`);
+if (older('soundscape.json', 'soundscape.mjs')) await import('./soundscape.mjs');
+if (older('soil-fine-alb.mips', 'soil.mjs')) (await import('./soil.mjs')).lay();
+if (older('oak2.meshbin', 'trees-crown.mjs')) await (await import('./trees.mjs')).plant();
 const poses = ['moves.vat', 'moves.json', 'rise.vat', 'lower.vat'];
 if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inputs.map(modified))))
   await import('./skill-motion.mjs');

@@ -101,10 +101,14 @@ func paint(program:Shader)->ShaderMaterial:
 
 var forest_rows:PackedFloat32Array
 func forest(actors,track:bool)->void:
- var middle:ArrayMesh=actors.mesh_for("fir1")
- tree_lods=[actors.mesh_for("fir0"),middle,actors.mesh_for("fir2")]
+ tree_lods=["fir0","fir1","fir2"].map(actors.mesh_for)
  pine=paint(preload("res://world/pine.gdshader"))
  pine.set_shader_parameter("pine",actors.picture("pine"))
+ woods=[[tree_lods,pine]]
+ if atlas!=null and not atlas.cold:
+  var oak:=paint(actors.variant(pine.shader,"oak",func(code):return "#define BROADLEAF\n"+code))
+  oak.set_shader_parameter("pine",actors.picture("oak"))
+  woods.append([["oak0","oak1","oak2"].map(actors.mesh_for),oak])
  forest_rows=extras.drill_trees(actors,track,trunks) if atlas==null else actors.sim.trees()
 
 func plant_forest(actors)->void:
@@ -121,10 +125,12 @@ func plant_forest(actors)->void:
   var k:=Vector2i(floori(records[i]/24.),floori(records[i+1]/24.))
   if not cells.has(k):cells[k]=[]
   cells[k].append(i)
- for row in cells.values():
+ for cell in cells:
   await actors.breathe()
+  var row:Array=cells[cell]
+  var kind:Array=woods[int(woods.size()>1 and hash(cell)%3==0)] # One grove in three is oak.
   var m:=Batches.instances()
-  m.mesh=tree_lods[1]
+  m.mesh=kind[0][1]
   m.instance_count=row.size()
   for j in row.size():
    var i:int=row[j]
@@ -139,10 +145,9 @@ func plant_forest(actors)->void:
    if i/stride<trunks.size():trunks[i/stride]=[m,j,t]
   var group:=MultiMeshInstance3D.new()
   group.multimesh=m
-  group.material_override=pine
-  var first:int=row[0]
-  var mid:=Vector2(floorf(records[first]/24.),floorf(records[first+1]/24.))*24.+Vector2.ONE*12.
-  patches.append([mid,group,1,tree_lods])
+  group.material_override=kind[1]
+  var mid:=Vector2(cell)*24.+Vector2.ONE*12.
+  patches.append([mid,group,1,kind[0]])
   add_child(group)
 
 # Bare trees stand in patches of their own: another mesh, another skin, the same index for felling.
@@ -275,7 +280,7 @@ func flow(actors,t:float)->void:
   rain.set_shader_parameter("seconds",t)
   rain.set_shader_parameter("centre",actors.focus)
   rain.set_shader_parameter("reach",clampf(actors.zoom*1.76,36.,190.))
- if pine:pine.set_shader_parameter("seconds",t)
+ for kind in woods:kind[1].set_shader_parameter("seconds",t)
  if land:land.set_shader_parameter("seconds",t)
  if atlas!=null:
   extras.update(actors,t)

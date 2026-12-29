@@ -137,7 +137,7 @@ function verify() {
 }
 
 assert.ok(!files.has(manifest), 'Expected a raw bake');
-for (const dir of [target, join(target, 'core')]) {
+for (const dir of [target, join(target, 'core'), join(target, 'music')]) {
   mkdirSync(dir, { recursive: true });
   assert.ok(!lstatSync(dir).isSymbolicLink(), dir);
 }

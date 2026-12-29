@@ -33,6 +33,8 @@ var sky:=0
 var patches:=[]
 var tree_lods:Array
 var pine:ShaderMaterial
+# The kinds of tree a grove may be: meshes from near to far and their paint.
+var woods:=[]
 var extras:=preload("res://world/understory.gd").new()
 var anchor:=Vector2(9999.,9999.)
 var prior:=-1.

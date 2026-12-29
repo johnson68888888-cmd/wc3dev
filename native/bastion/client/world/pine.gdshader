@@ -1,6 +1,15 @@
 // The painted fir as the web version grades it: its own bark and needles, muted, with a tint that drifts by grove.
+// BROADLEAF cuts leaves out of flat sprays and lifts the paler photographed foliage to the firs' strength.
 shader_type spatial;
+#ifdef BROADLEAF
+render_mode cull_disabled;
+const float VIVID=1.05;
+const float LIFT=.72;
+#else
 render_mode cull_back;
+const float VIVID=.7;
+const float LIFT=.55;
+#endif
 #include "res://world/ground.gdshaderinc"
 uniform sampler2D pine : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform float seconds;
@@ -25,8 +34,13 @@ void vertex(){
  VERTEX*=step(.02,vis);
 }
 void fragment(){
- vec3 c=texture(pine,UV).rgb;
- c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.7)*.55*dye;
+ vec4 leaf=texture(pine,UV);
+#ifdef BROADLEAF
+ if(leaf.a<.4)discard;
+ if(!FRONT_FACING)NORMAL=-NORMAL;
+#endif
+ vec3 c=leaf.rgb;
+ c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.59,.11))),c,VIVID))*LIFT*dye;
  // The crown shades its own foot.
  c*=mix(.5,1.1,smoothstep(0.,.75,height));
  if(tundra)c=mix(c,vec3(.36,.43,.53),smoothstep(.45,.95,face)*.55);
