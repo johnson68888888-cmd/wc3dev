@@ -111,7 +111,7 @@ pub fn land(g: &mut Sim, q: &mut Turn, k: usize) {
 }
 fn bite(g: &mut Sim, q: &mut Turn) {
     let [x, _, z] = q.spot([FROM, 0., 0.]);
-    let caught = g.fanned(q.r, q.h, x, z, q.a.yaw, BITE[0], BITE[1]);
+    let caught = g.fanned(q.r, q.h, [x, z, q.a.yaw], BITE[0], BITE[1]);
     g.portend(Sign::Chomp, q.h, q.tip(0), q.a.yaw, if caught.is_empty() { 0.6 } else { 1. }, &[]);
     let share = if q.m.until > g.s.step { hunger::BITE } else { 1. };
     for p in &caught {
@@ -162,7 +162,7 @@ pub fn befall(g: &mut Sim, r: &Rules, d: &Due) {
 }
 fn breath(g: &Sim, q: &Turn) -> Vec<Prey> {
     let [x, _, z] = q.spot([FROM, 0., 0.]);
-    g.fanned(q.r, q.h, x, z, q.a.yaw, siphon::REACH, siphon::FAN)
+    g.fanned(q.r, q.h, [x, z, q.a.yaw], siphon::REACH, siphon::FAN)
 }
 /// Six gulps of her breath, and the bite that ends it.
 fn gulp(g: &mut Sim, q: &mut Turn, k: usize) {

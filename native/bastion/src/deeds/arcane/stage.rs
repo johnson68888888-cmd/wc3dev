@@ -60,9 +60,14 @@ impl Stage {
             && self.spires.is_empty()
     }
 }
+impl Realm {
+    fn mage(&self, id: u32) -> Option<&Mage> {
+        place(&self.mages, id, |m| m.id).map(|i| &self.mages[i])
+    }
+}
 impl State {
     pub(in crate::deeds) fn mage_pose(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
-        let m = self.realm.mages.iter().find(|m| m.id == u.id)?;
+        let m = self.realm.mage(u.id)?;
         let c = r.arcane.mage(u.k)?.clip(m.act?);
         let at = |t: f32| c.base + (c.frames - 1.) * (t / c.seconds).clamp(0., 1.);
         Some((at(m.t), at(m.t) - at(m.was.min(m.t))))
@@ -90,44 +95,46 @@ impl State {
         if w.fresh() {
             return;
         }
-        let mut wanted: BTreeSet<u32> = BTreeSet::new();
+        let mut attach = |id: f32| {
+            if let Some(u) = self.visible_body(id as u32) {
+                out.bodies.insert(u.id, [u.pos.0, r.units[u.k].height * 0.5, u.pos.1]);
+            }
+        };
         for n in &out.notes {
             match n.kind {
-                Sign::Cage => wanted.extend(n.path.first().map(|k| *k as u32)),
-                Sign::Sprung => wanted.extend(n.path.as_chunks::<4>().0.iter().map(|q| q[3] as u32)),
-                Sign::Ray | Sign::Hymn => wanted.extend(n.path.get(3).map(|k| *k as u32)),
+                Sign::Cage => n.path.first().copied().into_iter().for_each(&mut attach),
+                Sign::Sprung => n.path.as_chunks::<4>().0.iter().for_each(|q| attach(q[3])),
+                Sign::Ray | Sign::Hymn => n.path.get(3).copied().into_iter().for_each(&mut attach),
                 _ => {}
             }
         }
-        for u in self.units.iter().filter(|u| lit(u.pos)) {
-            self.court_body(r, out, &wanted, u)
+        self.court_marks(r, out);
+        for u in self.units.iter().filter(|u| r.arcane.mage(u.k).is_some() && lit(u.pos)) {
+            self.court_stance(out, u)
         }
     }
-    fn court_body(&self, r: &Rules, out: &mut Stage, wanted: &BTreeSet<u32>, u: &Body) {
+    fn court_marks(&self, r: &Rules, out: &mut Stage) {
         let w = &self.realm;
-        let d = &r.units[u.k];
-        if u.alive() && wanted.contains(&u.id) {
-            out.bodies.insert(u.id, [u.pos.0, d.height * 0.5, u.pos.1]);
-        }
-        if u.alive() && self.frosted(u.id) {
-            out.frost.push((u.pos, d.height, d.body))
-        }
-        if let Some((n, until)) = w.seals.get(&u.id)
-            && u.alive()
-            && *until > self.step
-        {
-            out.seals.push((u.pos, d.height, d.body, *n))
-        }
-        if let Some((n, until)) = w.embers.get(&u.id)
-            && u.alive()
-            && *until > self.step
-        {
-            out.embers.push((u.pos, d.height, *n))
-        }
-        if r.arcane.mage(u.k).is_none() {
-            return;
-        }
-        let m = w.mages.iter().find(|m| m.id == u.id);
+        self.visible_marks(&w.frost, |u, &until| {
+            if until > self.step {
+                let d = &r.units[u.k];
+                out.frost.push((u.pos, d.height, d.body))
+            }
+        });
+        self.visible_marks(&w.seals, |u, &(n, until)| {
+            if until > self.step {
+                let d = &r.units[u.k];
+                out.seals.push((u.pos, d.height, d.body, n))
+            }
+        });
+        self.visible_marks(&w.embers, |u, &(n, until)| {
+            if until > self.step {
+                out.embers.push((u.pos, r.units[u.k].height, n))
+            }
+        })
+    }
+    fn court_stance(&self, out: &mut Stage, u: &Body) {
+        let m = self.realm.mage(u.id);
         out.stances.push(Stance {
             id: u.id,
             k: u.k,

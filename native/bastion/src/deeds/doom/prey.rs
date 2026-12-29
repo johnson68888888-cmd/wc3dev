@@ -127,8 +127,7 @@ impl Sim {
         out.into_iter().map(|q| q.1).collect()
     }
     /// Those in the fan `reach` long and `fan` to each side of `yaw`.
-    #[allow(clippy::too_many_arguments)]
-    pub fn fanned(&self, r: &Rules, h: Hand, x: f32, z: f32, yaw: f32, reach: f32, fan: f32) -> Vec<Prey> {
+    pub fn fanned(&self, r: &Rules, h: Hand, [x, z, yaw]: [f32; 3], reach: f32, fan: f32) -> Vec<Prey> {
         let mut out = self.prey(r, h, x, z, reach);
         out.retain(|p| {
             let (dx, dz, d) = p.from(x, z);

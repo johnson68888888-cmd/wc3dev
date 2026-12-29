@@ -137,6 +137,6 @@ fn floating_rock(s: &mut Storm, n: &Mark, a: f32, h: f32, tense: f32) {
         let p = [x, s.floor(x, z) + u * (h - 3.) * (0.25 + 0.6 * d3), z];
         let heat = 0.12 + 0.35 * tense * d3;
         s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
-        s.rubble(Relic::Rock, p, [w, w * 0.6, w * 0.85], d1 * 9. + a * d3, a * (0.6 + d1), d2 * 4., heat)
+        s.rubble(Relic::Rock, p, [w, w * 0.6, w * 0.85], [d1 * 9. + a * d3, a * (0.6 + d1), d2 * 4.], heat)
     }
 }

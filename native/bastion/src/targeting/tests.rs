@@ -1,3 +1,4 @@
+//! Check target selection and hits against troops and buildings.
 use super::*;
 use crate::{
     seats::{Controller, Victory},

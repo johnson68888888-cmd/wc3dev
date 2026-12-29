@@ -224,7 +224,7 @@ impl Sim {
             s.up = false;
             s.down = dome::BACK;
             self.drop_wards(s.site);
-            self.sign(r, Sign::Backlash, s.p, 0., 0., dome::BURSTS, &[]);
+            self.sign(r, Sign::Backlash, (s.p, 0.), 0., dome::BURSTS, &[]);
             let by = self.tower_hand(r, s, 0).by;
             self.blast(r, by, s.p, dome::BURSTS, dome::DMG, force(4., 0.8).rim(0.6))
         }
@@ -237,7 +237,7 @@ impl Sim {
         let (who, seat, p) = (s.site, s.seat, s.p);
         let (r_, half, until, left) = (dome::R, 4., u32::MAX, dome::SHOTS);
         self.s.realm.wards.push(Ward { who, seat, p, yaw: 0., r: r_, half, from, until, left, held: 0. });
-        self.sign(r, Sign::DomeUp, s.p, 0., 0., dome::R, &[])
+        self.sign(r, Sign::DomeUp, (s.p, 0.), 0., dome::R, &[])
     }
     /// It fills by itself, and by a leap with each pairing of the spring it stands by.
     fn gather(&mut self, r: &Rules, s: &mut Spire) {

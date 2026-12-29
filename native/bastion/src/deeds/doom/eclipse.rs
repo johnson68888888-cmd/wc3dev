@@ -71,8 +71,14 @@ impl Sim {
         }
     }
     /// Those in the strip ahead of (x, z).
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn ahead(&self, r: &Rules, h: Hand, [x, z, yaw]: [f32; 3], from: f32, to: f32, half: f32) -> Vec<Prey> {
+    pub(super) fn ahead(
+        &self,
+        r: &Rules,
+        h: Hand,
+        [x, z, yaw]: [f32; 3],
+        [from, to]: [f32; 2],
+        half: f32,
+    ) -> Vec<Prey> {
         let mut out = self.prey(r, h, x, z, to + 2.);
         out.retain(|p| p.in_strip(x, z, yaw, from, to, half));
         out
@@ -124,7 +130,7 @@ pub fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
     }
     let f = &r.war.fault;
     let seat = [q.x, q.z, q.yaw];
-    if q.can(g, Stunt::Sunder) && weigh(&g.ahead(r, q.h, seat, f.from, f.to, f.wide)) >= 7. {
+    if q.can(g, Stunt::Sunder) && weigh(&g.ahead(r, q.h, seat, [f.from, f.to], f.wide)) >= 7. {
         return Some(Stunt::Sunder);
     }
     if q.can(g, Stunt::Starfall) && q.d > 9. && q.d < leap::FAR {
@@ -145,7 +151,7 @@ pub fn land(g: &mut Sim, q: &mut Turn, k: usize) {
         Stunt::Rift => {
             g.portend(Sign::Rift, q.h, [x, 0., z], yaw, 1., &[]).bound = true;
             let s = Strip { from: rift::FROM, to: rift::TO, half: rift::HALF, over: rift::OVER };
-            lit(q.m, g.ahead(q.r, q.h, [x, z, yaw], s.from, s.to, s.half).len());
+            lit(q.m, g.ahead(q.r, q.h, [x, z, yaw], [s.from, s.to], s.half).len());
             g.stretch(q, &s, Fate::Rift, 0., 1.);
             g.stretch(q, &Strip { over: 0.1, ..s }, Fate::Crumble, rift::OVER + rift::STAND, 1.)
         }
@@ -178,7 +184,7 @@ fn cleave(g: &mut Sim, q: &mut Turn) {
     let c = &q.r.war.cleave;
     g.portend(Sign::Cleft, q.h, [x, 0., z], yaw, c.reach, &[]).bound = true;
     let (s, co) = math::sin_cos(yaw);
-    for p in g.fanned(q.r, q.h, x, z, yaw, c.reach, c.fan) {
+    for p in g.fanned(q.r, q.h, [x, z, yaw], c.reach, c.fan) {
         g.maul(q.r, q.h, &p, Some((co, -s)), Blow { shove: 1.4, ..Blow::damage(c.share) });
     }
     g.owe(q.h, BREAKS, Fate::Shards, &[x, z, yaw], true);
@@ -231,18 +237,18 @@ pub fn befall(g: &mut Sim, r: &Rules, d: &Due) {
         Fate::Facet => {
             let Some(a) = g.s.war.actors.iter().find(|a| a.id == d.h.id) else { return };
             let f = &r.war.fault;
-            if !g.ahead(r, d.h, [a.last.0 / d.h.k, a.last.1 / d.h.k, a.yaw], f.from, f.to, f.half).is_empty() {
+            if !g.ahead(r, d.h, [a.last.0 / d.h.k, a.last.1 / d.h.k, a.yaw], [f.from, f.to], f.half).is_empty() {
                 g.facet(d.h.id)
             }
         }
         Fate::Shards => {
             let c = &r.war.cleave;
-            for p in g.fanned(r, d.h, d.a[0], d.a[1], d.a[2], c.reach, c.fan) {
+            for p in g.fanned(r, d.h, [d.a[0], d.a[1], d.a[2]], c.reach, c.fan) {
                 g.maul(r, d.h, &p, None, Blow::damage(0.3));
             }
         }
         Fate::Sliver => {
-            for p in g.ahead(r, d.h, [d.a[0], d.a[1], d.a[2]], 2., d.a[3], facets::HALF) {
+            for p in g.ahead(r, d.h, [d.a[0], d.a[1], d.a[2]], [2., d.a[3]], facets::HALF) {
                 g.maul(r, d.h, &p, None, Blow::damage(0.55));
             }
         }
@@ -273,7 +279,7 @@ fn volley(g: &mut Sim, r: &Rules, d: &Due) {
 }
 fn stretch(g: &mut Sim, r: &Rules, d: &Due) {
     let [x, z, yaw, near, long, half, wide, run] = [0, 1, 2, 3, 4, 5, 6, 7].map(|i| d.a[i]);
-    for p in g.ahead(r, d.h, [x, z, yaw], near, near + long, half) {
+    for p in g.ahead(r, d.h, [x, z, yaw], [near, near + long], half) {
         if !g.meets(run as u32, p.id) {
             continue;
         }

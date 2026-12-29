@@ -228,8 +228,7 @@ impl Engine {
     }
 }
 impl Sim {
-    #[allow(clippy::too_many_arguments)]
-    fn omen(&mut self, r: &Rules, kind: Omen, p: P, y: f32, yaw: f32, size: f32, path: &[f32]) {
+    fn omen(&mut self, r: &Rules, kind: Omen, (p, y): (P, f32), yaw: f32, size: f32, path: &[f32]) {
         let w = &mut self.s.war_of_forge;
         w.serial += 1;
         let seed = (w.serial * 7 % 997) as i32;
@@ -253,7 +252,7 @@ impl Sim {
     pub(super) fn assemble_forge(&mut self, r: &Rules) {
         for u in self.s.units.iter_mut().filter(|u| u.alive()) {
             let Some(m) = r.sky.machine(u.k) else { continue };
-            if !self.s.war_of_forge.engines.iter().any(|e| e.id == u.id) {
+            if place(&self.s.war_of_forge.engines, u.id, |e| e.id).is_none() {
                 u.condition.second = m.role == Role::Emperor;
                 self.s.war_of_forge.engines.push(Engine::new(u.id))
             }

@@ -45,6 +45,9 @@ impl Tables {
             heroes.push(hero);
         }
         book["kinds"] = Value::Array(heroes);
+        self.calamity_forms(root, keys)
+    }
+    fn calamity_forms(&self, root: &mut Value, keys: &Keys) -> Result<(), String> {
         let mut forms = vec![];
         let mut drills = vec![];
         for key in &keys.forms {

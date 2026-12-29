@@ -1,4 +1,5 @@
 //! The light each of the eight machines carries through its moves.
+use crate::deeds::show::forms::{Axis, Glow};
 mod titan;
 use super::*;
 pub(super) use titan::titan;
@@ -39,9 +40,9 @@ pub fn gather(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
         let (x, z) = (b.p[0] + c * r, b.p[2] + d * r);
         let y = s.floor(x, z);
         let foot = [b.p[0] + c * 0.8, g + 0.15, b.p[2] + d * 0.8];
-        s.arc([x, y + 0.1, z], foot, i * 7, 0.35, u * 0.8, VOLT, 1.);
+        s.arc([x, y + 0.1, z], foot, i * 7, 0.35, Glow(VOLT, u * 0.8), 1.);
         let lift = ((t * 1.3 + dice(i, 6)) % 1.) * 1.2 * u;
-        s.rubble(Relic::Rock, [x, y + lift, z], [0.1, 0.09, 0.11], turn, t * 3., t * 2., 0.1)
+        s.rubble(Relic::Rock, [x, y + lift, z], [0.1, 0.09, 0.11], [turn, t * 3., t * 2.], 0.1)
     }
     felt.shake(b.p, 0.012 * u)
 }
@@ -84,7 +85,7 @@ pub fn wake(s: &mut Storm, b: &Wearer) {
     for i in 0..7 {
         let (up, c) = (i as f32 / 7. * TAU + s.time * 9.).sin_cos();
         let (c, up) = (c * 0.42, up * 0.42);
-        s.jet(p, [-dx + dz * c, up, -dz - dx * c], 4.4, 1.05, if i % 3 > 0 { BLUE } else { GREY }, i, 0.42)
+        s.jet(p, [-dx + dz * c, up, -dz - dx * c], [4.4, 1.05], if i % 3 > 0 { BLUE } else { GREY }, i, 0.42)
     }
 }
 /// Six feathers ride behind the arbiter always; before the verdict the wheel fills to fourteen and turns faster. His
@@ -102,7 +103,7 @@ pub fn judge(s: &mut Storm, b: &Wearer) {
         let size = 1.05 * if skill { way(t, 2.55, 2.9) } else { 1. };
         for k in 0..6 {
             let d = spoke(k, 6, s.time * 0.5);
-            s.put(Relic::Feather, add(hub, mul(d, 1.15)), d, 0., size, size, 0.55)
+            s.put(Relic::Feather, add(hub, mul(d, 1.15)), Axis(d, 0., size, size), 0.55)
         }
     } else {
         let spin = 0.6 * t + 1.6 * t.powi(3);
@@ -114,7 +115,7 @@ pub fn judge(s: &mut Storm, b: &Wearer) {
             let born = way(t, 0.06 + f * 0.022, 0.2 + f * 0.022);
             let d = spoke(k, WHEEL, spin);
             let p = add(hub, mul(d, 0.9 + 0.75 * born));
-            s.put(Relic::Feather, p, d, 0., LEAF * born, LEAF * born, 0.5 + 1.1 * way(t, 0.2, 0.6))
+            s.put(Relic::Feather, p, Axis(d, 0., LEAF * born, LEAF * born), 0.5 + 1.1 * way(t, 0.2, 0.6))
         }
         if t < 1.4 {
             s.glow(hub, 2.6, GOLD, 0.7 * way(t, 0.1, 0.5))
@@ -185,7 +186,7 @@ pub fn drake(s: &mut Storm, b: &Wearer) {
             let size = (0.7 + 0.9 * dice(i, 3)) * born;
             let q = add(p, [turn.cos() * r, 0.8 * (turn * 2.).sin(), turn.sin() * r]);
             s.from(0., 0., i);
-            s.put(Relic::Core, q, [0.3, 1., 0.], turn * 2., size, size, 0.4 + born)
+            s.put(Relic::Core, q, Axis([0.3, 1., 0.], turn * 2., size, size), 0.4 + born)
         }
     }
     falling_stars(s, b, t, p)
@@ -205,12 +206,12 @@ fn falling_stars(s: &mut Storm, b: &Wearer, t: f32, p: P3) {
         let q = add(p, [-dx * behind + dz * c * r, behind * 0.8 + d * r, -dz * behind - dx * c * r]);
         let size = (0.7 + 0.9 * dice(i, 3)) * (u * 5.).min(1.);
         s.from(0., 0., i);
-        s.put(Relic::Core, q, [d, 1., c], i as f32 * 0.898 + s.time * 5., size, size, 1.7);
-        s.jet(q, [-dx * 0.75, 0.7, -dz * 0.75], 4.2, 1.2, if i % 2 > 0 { VIOLET } else { ROSE }, i, 0.25)
+        s.put(Relic::Core, q, Axis([d, 1., c], i as f32 * 0.898 + s.time * 5., size, size), 1.7);
+        s.jet(q, [-dx * 0.75, 0.7, -dz * 0.75], [4.2, 1.2], if i % 2 > 0 { VIOLET } else { ROSE }, i, 0.25)
     }
     for i in 0..8 {
         let (wx, wz) = ((dice(i, 2) - 0.5) * 0.6, (dice(i, 3) - 0.5) * 0.6);
         let ink = [VIOLET, ROSE, VIOLET, DEEP][i as usize % 4];
-        s.jet(p, [-dx * 0.75 + wx, 0.8, -dz * 0.75 + wz], 8. + 4. * dice(i, 4), 3., ink, i, 0.2)
+        s.jet(p, [-dx * 0.75 + wx, 0.8, -dz * 0.75 + wz], [8. + 4. * dice(i, 4), 3.], ink, i, 0.2)
     }
 }

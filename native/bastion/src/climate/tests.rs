@@ -1,3 +1,4 @@
+//! Check day and night vision, weather and fire spread.
 use super::*;
 use crate::math;
 use crate::research::*;

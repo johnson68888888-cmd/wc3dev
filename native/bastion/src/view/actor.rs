@@ -23,10 +23,15 @@ impl View {
     pub(super) fn actor(&mut self, g: &Sim, r: &Rules, u: &Body, perch: f32) {
         let pos = u.pos;
         let visible = g.s.player_visible(u);
+
+        let pick = u.alive() && perch == 0.;
+        if !visible && !pick {
+            return;
+        }
         let ground = g.height(pos);
-        let base = ground + g.support(r, u);
-        if u.alive() && perch == 0. {
-            self.survey.actors.push(g.capsule(r, u, ground, visible))
+        let base = ground + self.floor.height(&g.s, u);
+        if pick {
+            self.survey.actors.push(g.capsule(r, u, ground, base, visible))
         }
         if !visible {
             return;

@@ -166,7 +166,7 @@ pub fn land(g: &mut Sim, q: &mut Turn, k: usize) {
 /// Across, back, and shut: what stuck in them comes out.
 fn claw(g: &mut Sim, q: &mut Turn, k: usize) {
     let (x, z, yaw) = (q.x(), q.z(), q.a.yaw);
-    let list = g.fanned(q.r, q.h, x, z, yaw, talons::REACH, talons::FAN);
+    let list = g.fanned(q.r, q.h, [x, z, yaw], talons::REACH, talons::FAN);
     let at = [x, 0., z];
     if k < 2 {
         let path = if k == 0 { [1., 1., 0.66] } else { [-1., 1., 0.42] };

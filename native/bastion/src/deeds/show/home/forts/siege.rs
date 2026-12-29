@@ -1,5 +1,6 @@
 //! The siege tower launches a burning bone that breaks on impact.
 use super::*;
+use crate::deeds::show::forms::Glow;
 
 /// The burning giant's bone. The client draws the stone itself.
 pub(super) fn siege(s: &mut Spot) {
@@ -62,7 +63,14 @@ fn trail(s: &mut Spot, l: &Shot, p: f32) {
         let r = 0.11 + 0.147 * dice(i, 31);
         let q = add(add(at, mul(back, 0.08)), [r * cs, r * sn, 0.16 * sn]);
         let high = power * (0.65 + 1.01 * dice(i, 32));
-        s.along(Of::Flame, q, 0.32 + 0.29 * dice(i, 42), high, back, i as f32, 0.57 + 0.26 * dice(i, 41), [1.; 3])
+        s.along(
+            Of::Flame,
+            q,
+            [0.32 + 0.29 * dice(i, 42), high],
+            back,
+            i as f32,
+            Glow([1.; 3], 0.57 + 0.26 * dice(i, 41)),
+        )
     }
     for i in 0..s.few(37, 13) {
         let f = wrap(i as f32 * 0.618 + s.h.now * 2.43);
@@ -73,7 +81,7 @@ fn trail(s: &mut Spot, l: &Shot, p: f32) {
         let r = 0.14 + f * dice(i, 9) * 0.48;
         let q = add(travel(l, p - f * 0.32, 1.18), [r * cs, r * sn + f * 0.15, 0.]);
         let c = [2.7 * (1. - f), 0.68 * (1. - f), 0.03];
-        s.along(Of::Spark, q, 0.036, 0.175 * (1. - f), back, 0., 0., c)
+        s.along(Of::Spark, q, [0.036, 0.175 * (1. - f)], back, 0., Glow(c, 0.))
     }
 }
 /// Broken bone and stone leave the crater, roll and sink.

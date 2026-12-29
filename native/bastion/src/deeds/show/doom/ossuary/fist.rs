@@ -1,5 +1,6 @@
 //! Fingers close around a target before the bone emperor claps.
 use super::*;
+use crate::deeds::show::forms::{Life, Stamp};
 
 pub fn caged(s: &mut Storm, o: &Mark, now: f32) {
     let broke = o.cut.map(|t| now - t);
@@ -37,7 +38,7 @@ fn claw(s: &mut Storm, o: &Mark, i: i32, root: f32, a: f32, broke: Option<f32>) 
     }
     let b = now - late;
     for k in [-1., 1.] {
-        s.crust_cold(x + dz * k, z - dx * k, TAU * 0.25 - turn, b, 2.1, j + k as i32, 1.6)
+        s.crust_cold(Stamp([x + dz * k, z - dx * k], 2.1, TAU * 0.25 - turn), Life(b, 1.6), j + k as i32)
     }
     s.hurl([x, z], 0.4, b, Fragments { n: 4, speed: 10., size: 1.1 }, j);
     s.dust_wall([x, z], [0.5, 2.6], b, 5, 0.7, j)
@@ -67,7 +68,7 @@ fn cage_fire(s: &mut Storm, o: &Mark, a: f32) {
             let f = i as f32;
             let (dx, dz) = turned(f / 9. * TAU + a * (1. + 5. * u), (o.size - 0.8) * (1. - 0.7 * u));
             let long = (1.6 + 5. * u) * (0.8 + 0.2 * (a * 21. + f).sin());
-            s.jet([x + dx, y, z + dz], [0., 1., 0.], long, 1.4 + u, SOUL, o.seed + i, 0.15)
+            s.jet([x + dx, y, z + dz], [0., 1., 0.], [long, 1.4 + u], SOUL, o.seed + i, 0.15)
         }
     }
     let b = a - cage::LASTS;
@@ -108,7 +109,7 @@ pub fn knelled(s: &mut Storm, o: &Mark, a: f32) {
         let tint = if i % 3 > 0 { BONE } else { CLOD };
         s.clod([x, s.floor(x, z) + 0.6 + b * 1.2, z], 1.7 + b * 2.4, j, 0.13 + b * 0.43, tint);
         if i % 4 < 2 {
-            s.crust_cold(x, z, (-fx * side).atan2(fz * side), b, 1.4 + dice(j, 1), j, 0.7)
+            s.crust_cold(Stamp([x, z], 1.4 + dice(j, 1), (-fx * side).atan2(fz * side)), Life(b, 0.7), j)
         }
     }
     s.joints(&o.at([at[0], o.p[1], at[1]]), 5., a, 14, 13., 1.1);
@@ -141,7 +142,7 @@ fn knell_fire(s: &mut Storm, o: &Mark, at: [f32; 2], a: f32) {
             let (dx, dz) = turned(turn, 1.);
             let (x, z) = (at[0] + dx * knell::R * ring, at[1] + dz * knell::R * ring);
             let c = b - knell::OVER * ring;
-            s.crust_cold(x, z, dz.atan2(dx), c, 1.3 + dice(j, 1), j, 0.35);
+            s.crust_cold(Stamp([x, z], 1.3 + dice(j, 1), dz.atan2(dx)), Life(c, 0.35), j);
             if c > 0. && c < 1. && k == 0 {
                 s.clod([x, s.floor(x, z) + 0.6 + c, z], 1.3 + c * 2., j, 0.08 + c * 0.8, BONE)
             }

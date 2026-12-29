@@ -1,5 +1,6 @@
 //! Crystal thorns and their debris.
 use super::*;
+use crate::deeds::show::forms::Axis;
 
 impl Storm {
     /// Red crystal flying to pieces at p.
@@ -35,7 +36,7 @@ impl Storm {
             let sunk = -long * (1.08 - jut(a));
             let heat = 0.2 + 1.4 * (-a * 5.).exp() + 1.8 * sat(1. + b / 0.2).powi(2);
             let p = add(foot, mul(way, sunk));
-            return self.glass(Stone::Pike, p, way, dice(seed, 9) * TAU, long, long * 0.85, heat);
+            return self.glass(Stone::Pike, p, Axis(way, dice(seed, 9) * TAU, long, long * 0.85), heat);
         }
         for h in [0.2, 0.5, 0.8] {
             self.chips(add(foot, mul(way, h * long)), b, 6, 9., long * 0.34, seed + (h * 90.) as i32)

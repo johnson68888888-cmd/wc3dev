@@ -158,18 +158,22 @@ fn assets(root: &Path, path: &Path, name: &str) -> Result<BTreeMap<String, Arc<[
     }
     Ok(out)
 }
+fn manifest(folder: &Path, name: &str) -> Result<Manifest, String> {
+    let m = folder.join("manifest.json");
+    let manifest: Manifest =
+        serde_json::from_slice(&read(folder, &m, 4096)?).map_err(|e| format!("{}:{} {e}", m.display(), e.line()))?;
+    if manifest.key != name || manifest.version.len() > 48 || manifest.version.is_empty() {
+        return Err(format!("{}:1 名称或版本无效", m.display()));
+    }
+    Ok(manifest)
+}
 pub(super) fn load(parent: &Path, name: &str) -> Result<Layer, String> {
     if !id(name) {
         return Err(format!("{}:1 无效模组路径 {name}", parent.join("active.json").display()));
     }
     let root = parent.canonicalize().map_err(|e| format!("{}:1 {e}", parent.display()))?;
     let folder = safe(&root, &parent.join(name))?;
-    let m = folder.join("manifest.json");
-    let manifest: Manifest =
-        serde_json::from_slice(&read(&folder, &m, 4096)?).map_err(|e| format!("{}:{} {e}", m.display(), e.line()))?;
-    if manifest.key != name || manifest.version.len() > 48 || manifest.version.is_empty() {
-        return Err(format!("{}:1 名称或版本无效", m.display()));
-    }
+    let manifest = manifest(&folder, name)?;
     let mut tables = BTreeMap::new();
     let mut images = BTreeMap::new();
     let mut paths = fs::read_dir(&folder)

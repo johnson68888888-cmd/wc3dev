@@ -1,6 +1,7 @@
 //! What gathers on a tower before it speaks, and what hangs about it after: current on the rods, light pulled into the
 //! mouth, steam off a hot barrel. Read from the tower's own clock, so it always peaks at the shot.
 use super::*;
+use crate::deeds::show::forms::Glow;
 
 /// The tower's points turn with its barrel.
 struct Sight<'a> {
@@ -73,7 +74,7 @@ pub fn draw(s: &mut Storm, m: &Rigged, a: &Aim, over: bool) {
                 if k > 0. {
                     s.glow(p, 1.2 + 2. * k, BLUE, 1.2 * k);
                     // The crown hands the charge round between its three balls.
-                    s.arc(w.mouth((i + 2) % 3), p, j * 5, 0.55, k * 0.8, VOLT, 1.)
+                    s.arc(w.mouth((i + 2) % 3), p, j * 5, 0.55, Glow(VOLT, k * 0.8), 1.)
                 }
             }
         }
@@ -100,7 +101,7 @@ fn rods(s: &mut Storm, w: &Sight, at: f32) {
         let (d, c) = (i as f32 * 1.571 + 0.785 + w.a.yaw).sin_cos();
         let low = (2.6 + 1.6 * ((s.time * 2.2 + i as f32 * 0.27) % 1.)) * w.m.size;
         let r = 1.15 * w.m.size;
-        s.arc(add(w.m.foot, [c * r, low, d * r]), o, i * 9, 0.5, k * 0.9, VOLT, 1.)
+        s.arc(add(w.m.foot, [c * r, low, d * r]), o, i * 9, 0.5, Glow(VOLT, k * 0.9), 1.)
     }
 }
 fn rings(s: &mut Storm, w: &Sight, at: f32) {
@@ -116,7 +117,7 @@ fn rings(s: &mut Storm, w: &Sight, at: f32) {
         for j in 0..4 {
             let (d, c) = (j as f32 * 1.571 + w.a.spin * TAU * (1. + i as f32 * 0.6)).sin_cos();
             let rim = w.aimed([x, up + d * r, c * r]);
-            s.arc(rim, w.aimed([x + 0.5, up - 0.05, 0.]), i as i32 * 13 + j, 0.45, on * 0.9, PALE, 1.)
+            s.arc(rim, w.aimed([x + 0.5, up - 0.05, 0.]), i as i32 * 13 + j, 0.45, Glow(PALE, on * 0.9), 1.)
         }
         s.glow(w.aimed([x, up, 0.]), 2.4 * r, BLUE, 0.8 * on)
     }
@@ -132,7 +133,7 @@ fn motor(s: &mut Storm, w: &Sight, k: f32) {
         return;
     }
     let tail = w.spot([-1.4, 1.95, 0.], 0.);
-    s.jet(add(tail, [0., 0.6, 0.]), [0., -1., 0.], 1.6 * k, 1.1, AMBER, 3, 0.);
+    s.jet(add(tail, [0., 0.6, 0.]), [0., -1., 0.], [1.6 * k, 1.1], AMBER, 3, 0.);
     s.glow(tail, 3.5 * k, AMBER, 1.1 * k);
     for i in 0..9 {
         let u = (s.time * 1.2 + i as f32 / 9.) % 1.;
@@ -155,7 +156,7 @@ fn dragon(s: &mut Storm, w: &Sight, at: f32) {
             let f = i as f32;
             let tip = w.spot([-0.2, 7. + f * 0.8, side * (3.2 + f * 0.75)], 0.);
             let on = feed * (0.5 + 0.5 * dice((s.time * 9.) as i32 + i, 35));
-            s.arc(tip, w.spot([0.6, 5.7, side * 0.9], 0.), i * 7 + side as i32, 0.75, on, VOLT, 1.)
+            s.arc(tip, w.spot([0.6, 5.7, side * 0.9], 0.), i * 7 + side as i32, 0.75, Glow(VOLT, on), 1.)
         }
     }
     let lit = if t >= 2.5 { 1. } else { w.rise(1.6, 2.5) };

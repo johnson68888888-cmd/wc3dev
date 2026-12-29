@@ -106,14 +106,14 @@ impl Kit {
     }
     /// A blow presses a torn patch about `r` metres wide into the soil.
     pub fn strike(&mut self, x: f32, z: f32, r: f32, force: f32, gain: f32) {
-        self.field.ring(x, z, 0., r * 0.7, force, 0., gain);
+        self.field.ring(x, z, [0., r * 0.7], force, 0., gain);
         let k = (x * 3.).round() as i32 * 31 + (z * 3.).round() as i32;
         for i in 0..7 {
             let a = i as f32 * 0.9 + dice(i, k) * 0.7;
             let at = r * (0.55 + 0.4 * dice(i, k + 1));
             let lobe = r * (0.18 + 0.3 * dice(i, k + 2));
             let hard = force * (0.7 + 0.3 * dice(i, k + 3));
-            self.field.ring(x + a.cos() * at, z + a.sin() * at, 0., lobe, hard, 0., gain)
+            self.field.ring(x + a.cos() * at, z + a.sin() * at, [0., lobe], hard, 0., gain)
         }
     }
     /// Dust driven out along the ground as far as the blow reaches.

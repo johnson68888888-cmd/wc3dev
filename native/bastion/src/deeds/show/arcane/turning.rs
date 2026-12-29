@@ -2,6 +2,7 @@
 //! crowning of the empress.
 use super::kit::*;
 use super::{Hue, *};
+use crate::deeds::show::forms::{Axis, Life, Spray};
 use std::f32::consts::PI;
 
 /// The seam runs up her in this many seconds, the last of the change.
@@ -79,7 +80,7 @@ pub fn bloom(s: &mut Storm, n: &Mark, a: f32) {
         let size = 0.95 * (1. - eased(a, 0.9, 1.8));
         s.page(p, [-turn, a * 3. * d1, a * 4. * d2], [size; 3], 2.6 - a)
     }
-    starburst(s, heart, 60, 15., 0.7, STAR, a, n.seed, 1.1, 3.)
+    starburst(s, heart, Spray(60, 15., 0.7, n.seed), STAR, Life(a, 1.1), 3.)
 }
 /// Ice, leaves and thunder draw together behind her into a disc; it shuts, and she is crowned.
 pub fn gather(s: &mut Storm, n: &Mark, a: f32) {
@@ -96,7 +97,7 @@ pub fn gather(s: &mut Storm, n: &Mark, a: f32) {
         let high = sn * out * (0.6 + 0.4 * u) + (d3 - 0.5) * 3. * (1. - u);
         let at = add(p, [cs * out * n.yaw.cos(), high, -cs * out * n.yaw.sin()]);
         match k % 3 {
-            0 => s.ice(Ice::Shard, at, [cs, sn, d3], d1 * 9., 0.9, 0.5, 1. + u, 0.),
+            0 => s.ice(Ice::Shard, at, Axis([cs, sn, d3], d1 * 9., 0.9, 0.5), 1. + u, 0.),
             1 => s.page(at, [n.yaw, a * 4., turn], [0.7; 3], 2.4),
             _ => s.glint(at, 0.9, THUNDER, 1.4),
         }
@@ -121,7 +122,7 @@ pub fn crowned(s: &mut Storm, n: &Mark, a: f32) {
         streamer(s, line, 4, 0.3, SUN, 1. - way(a, 0.2, 0.8), false)
     }
     let heart = add(n.p, [0., 4., 0.]);
-    starburst(s, heart, 80, 20., 0.7, SUN, a, n.seed, 1.3, 7.);
-    iceburst(s, heart, 26, 11., 0.6, a, n.seed, 1.8);
+    starburst(s, heart, Spray(80, 20., 0.7, n.seed), SUN, Life(a, 1.3), 7.);
+    iceburst(s, heart, Spray(26, 11., 0.6, n.seed), Life(a, 1.8));
     dust_wave(s, n.p, n.size * 1.2, 20, a, n.seed, 1.4)
 }

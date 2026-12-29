@@ -114,7 +114,7 @@ impl Sim {
             own.left -= 1;
             own.held += s.dmg;
             let p = P(at[0], at[2]);
-            self.sign(r, Sign::Dent, p, at[1], w.p.aim(p), 1., &[w.p.0, 0., w.p.1]);
+            self.sign(r, Sign::Dent, (p, at[1]), w.p.aim(p), 1., &[w.p.0, 0., w.p.1]);
             return true;
         }
         false
@@ -130,7 +130,7 @@ impl Sim {
             Dart::Arrow => Sign::HitArrow,
         };
         let yaw = P(s.from[0], s.from[2]).aim(P(s.to[0], s.to[2]));
-        self.sign(r, kind, p, s.p[1], yaw, if s.splash > 0. { s.splash } else { 1. }, &[]);
+        self.sign(r, kind, (p, s.p[1]), yaw, if s.splash > 0. { s.splash } else { 1. }, &[]);
         let near = self.near.index_of(&s.mark).copied().filter(|&i| {
             let q = &self.s.units[i];
             q.alive() && q.pos.dist2(p) < math::square(r.units[q.k].body + 1.2)
@@ -149,7 +149,7 @@ impl Sim {
                 }
             }
             Dart::Icicle | Dart::Cone if id > 0 => self.chill(r, id, 2.5),
-            Dart::Thread if id > 0 => self.sign(r, Sign::Snip, p, s.p[1], s.seed as f32, 1., &[]),
+            Dart::Thread if id > 0 => self.sign(r, Sign::Snip, (p, s.p[1]), s.seed as f32, 1., &[]),
             Dart::Feather => {
                 // Five layers of embers go up at once.
                 let own = if id > 0 { id } else { self.in_disc(r, s.by, p, 1.5).first().map_or(0, |q| q.id) };
@@ -160,7 +160,7 @@ impl Sim {
                 let now = self.s.step;
                 if layer(&mut self.s.realm.embers, now, own, 5, 1) == 5 {
                     self.s.realm.embers.remove(&own);
-                    self.falls_due(0.12, Fate::Embers, Hand { dmg: s.dmg * 2.4, ..h }, p, 0., 3., &[])
+                    self.falls_due(0.12, Fate::Embers, Hand { dmg: s.dmg * 2.4, ..h }, (p, 0.), 3., &[])
                 }
             }
             _ => {}

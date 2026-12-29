@@ -1,3 +1,4 @@
+//! Exercise presets and game options in running matches.
 use crate::{Catalog, Options, game::Sim, model::*};
 use std::path::Path;
 fn start(key: &str, options: Options) -> (Catalog, Sim) {

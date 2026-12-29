@@ -31,8 +31,15 @@ impl Spot<'_> {
         [q.0, self.y + up, q.1]
     }
     /// The rising stream breaks into drops at the top.
-    #[allow(clippy::too_many_arguments)]
-    fn climb(&self, s: &mut Ink, i: i32, [r0, r1]: [f32; 2], high: f32, span: f32, wide: f32, life: f32, turns: f32) {
+    fn climb(
+        &self,
+        s: &mut Ink,
+        i: i32,
+        [r0, r1]: [f32; 2],
+        [high, wide]: [f32; 2],
+        span: f32,
+        [life, turns]: [f32; 2],
+    ) {
         let clock = self.t / life + i as f32 * 0.37 + self.k as f32 * 0.21;
         let (u, round) = (clock.fract(), clock.floor() as i32);
         let seed = self.k * 31 + i * 7 + round * 13;
@@ -89,7 +96,12 @@ impl Spot<'_> {
         if full > 0.25 {
             let u = (self.t * 2.3 + i as f32 * 0.31).fract();
             let [fx, fy, fz] = path[6];
-            s.gout(fx, fy, fz, 0.35 + wide * 2., 0.3 + wide * 2., i + (self.t * 2.3 + i as f32 * 0.31) as i32 * 3, u)
+            s.gout(
+                [fx, fy, fz],
+                [0.35 + wide * 2., 0.3 + wide * 2.],
+                i + (self.t * 2.3 + i as f32 * 0.31) as i32 * 3,
+                u,
+            )
         }
     }
     /// Single drops off the body, from `high` metres and `r` metres off the middle.
@@ -118,10 +130,10 @@ impl Spot<'_> {
 fn empress(s: &mut Ink, o: &Spot) {
     o.pool(s, 2.5, 0.3, 0.62);
     for i in 0..3 {
-        o.climb(s, i, [2., 0.95], 3.3, 0.62, 0.15, 5.2, 1.25)
+        o.climb(s, i, [2., 0.95], [3.3, 0.15], 0.62, [5.2, 1.25])
     }
     for i in 0..2 {
-        o.climb(s, 5 + i, [1.5, 1.3], 1.5, 0.8, 0.085, 3.9, -1.)
+        o.climb(s, 5 + i, [1.5, 1.3], [1.5, 0.085], 0.8, [3.9, -1.])
     }
     // Drops that leave the pool upwards, against all sense.
     for i in 0..14 {
@@ -153,7 +165,7 @@ fn guard(s: &mut Ink, o: &Spot) {
 fn priest(s: &mut Ink, o: &Spot) {
     o.pool(s, 0.95, 0.1, 0.45);
     for i in 0..2 {
-        o.climb(s, i, [0.75, 0.55], 1.9, 0.75, 0.05, 4.4, 1.1)
+        o.climb(s, i, [0.75, 0.55], [1.9, 0.05], 0.75, [4.4, 1.1])
     }
     o.drip(s, 2, 1.1, 0.4, SPUME)
 }

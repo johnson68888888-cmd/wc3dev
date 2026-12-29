@@ -14,7 +14,7 @@ impl Sim {
         }
         self.watch(r, i);
         let b = &self.s.sites[i];
-        // The towers of the arcane court and of the sky forge keep their own time (deeds/arcane/spires.rs, sky/guns.rs).
+        // Court and forge towers keep their own time in deeds.
         if b.cool > self.s.step || r.arcane.tower(b.k).is_some() || r.sky.yard.work(b.k).is_some() {
             return;
         }
@@ -43,11 +43,29 @@ impl Sim {
             TOWER_SHOT
         };
         let volley = Launch { p: b.p, id: if self.s.opposing_sites() { b.id } else { 0 }, kind, stats, perch: 0. };
+        let second = self.second_tower_target(r, b, d, stats.range, j);
+        let shots = if b.k == Building::SPIKE { self.s.strains(b.seat).shots(r) } else { 1 };
+        for _ in 0..shots {
+            self.fire(r, d, j, volley);
+        }
+        if let Some(other) = second {
+            self.fire(r, d, crate::targeting::Target::Unit(other), volley)
+        }
+        self.s.sites[i].cool = self.s.step + ticks(stats.rate);
+    }
+    fn second_tower_target(
+        &self,
+        r: &Rules,
+        b: &Site,
+        d: &Spec,
+        range: f32,
+        j: crate::targeting::Target,
+    ) -> Option<usize> {
         let mut second = None;
         if d.multi > 1 {
-            let mut best = stats.range;
-            let reach = Reach::of(d, stats.range);
-            self.near.visit(b.p, stats.range + reach.widest(r), |k| {
+            let mut best = range;
+            let reach = Reach::of(d, range);
+            self.near.visit(b.p, range + reach.widest(r), |k| {
                 let u = &self.s.units[k];
                 let dist = gap(u.pos.dist2(b.p), reach.body(r, u.k));
                 if crate::targeting::Target::Unit(k) != j
@@ -55,7 +73,7 @@ impl Sim {
                     && self.s.teams.hostile(self.s.acting, u.seat)
                     && dist <= best
                     && (d.min <= 0. || dist >= d.min)
-                    && (dist <= stats.range * self.eyesight(r) || self.s.lit(r, u.pos))
+                    && (dist <= range * self.eyesight(r) || self.s.lit(r, u.pos))
                     && (!self.s.opposing_sites() || self.s.visible(u.pos))
                     && self.clear_shot(r, b.p, u.pos)
                 {
@@ -65,14 +83,7 @@ impl Sim {
                 true
             });
         }
-        let shots = if b.k == Building::SPIKE { self.s.strains(b.seat).shots(r) } else { 1 };
-        for _ in 0..shots {
-            self.fire(r, d, j, volley);
-        }
-        if let Some(other) = second {
-            self.fire(r, d, crate::targeting::Target::Unit(other), volley)
-        }
-        self.s.sites[i].cool = self.s.step + ticks(stats.rate);
+        second
     }
     pub fn alert(&mut self, r: &Rules, p: P, noise: f32) {
         if !self.near.sleeping || noise <= 0. {

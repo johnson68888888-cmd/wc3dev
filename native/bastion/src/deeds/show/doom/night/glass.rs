@@ -1,5 +1,6 @@
 //! Crags, splinters and shafts of black glass.
 use super::*;
+use crate::deeds::show::forms::Axis;
 
 #[derive(Clone, Copy)]
 pub enum Stone {
@@ -53,8 +54,7 @@ pub fn jut(t: f32) -> f32 {
 }
 impl Storm {
     /// A piece of black glass along `way`. A shard has its middle at `p`, the others their foot.
-    #[allow(clippy::too_many_arguments)]
-    pub fn glass(&mut self, kind: Stone, p: P3, way: P3, spin: f32, long: f32, wide: f32, heat: f32) {
+    pub fn glass(&mut self, kind: Stone, p: P3, Axis(way, spin, long, wide): Axis, heat: f32) {
         if long < 0.04 || wide < 0.02 {
             return;
         }
@@ -93,7 +93,7 @@ impl Storm {
             let (ws, wc) = (turn + i as f32).sin_cos();
             let way = [q * ws, c * (1. - 0.88 * lies) + 0.08, q * wc];
             let kind = if w.blood { Stone::Chip } else { Stone::Shard };
-            self.glass(kind, [x, y.max(floor), z], way, j as f32, long, long * 1.15, w.heat * (-b * 1.6).exp())
+            self.glass(kind, [x, y.max(floor), z], Axis(way, j as f32, long, long * 1.15), w.heat * (-b * 1.6).exp())
         }
     }
     /// One crag at (x, z), `a` seconds after it broke out of the ground.
@@ -109,7 +109,12 @@ impl Storm {
         if b <= 0. {
             let sunk = -c.long * (1. - jut(a)) - c.long * 0.07;
             let heat = 0.25 + 2.2 * (-a * 5.).exp() + 2.4 * sat(1. + b / 0.22).powi(2);
-            self.glass(c.kind, add(foot, mul(way, sunk)), way, dice(seed, 9) * TAU, c.long, c.long * c.slim, heat);
+            self.glass(
+                c.kind,
+                add(foot, mul(way, sunk)),
+                Axis(way, dice(seed, 9) * TAU, c.long, c.long * c.slim),
+                heat,
+            );
             return;
         }
         let blood = matches!(c.kind, Stone::Thorn);

@@ -42,7 +42,7 @@ pub fn fly(s: &mut Storm, q: &Shot, climb: &Climb, lag: f32) {
         Flight::Rocket | Flight::Rain => {
             let big = if q.kind == Flight::Rocket { 1.25 } else { 0.85 };
             put(s, ROCKET, p, v, [big * 1.9, big], q.t * 9.);
-            s.jet(back(0.4 * big), mul(v, -1.), 2. * big, 0.62 * big, FLAME, seed, 0.);
+            s.jet(back(0.4 * big), mul(v, -1.), [2. * big, 0.62 * big], FLAME, seed, 0.);
             s.glow(back(0.5), 2. * big, FLAME, 0.5);
             // Smoke hangs where the motor passed.
             for k in 1..=9 {
@@ -60,7 +60,7 @@ pub fn fly(s: &mut Storm, q: &Shot, climb: &Climb, lag: f32) {
         Flight::Sabot => {
             put(s, BRASS, p, v, [2.1, 1.5], 0.);
             s.beam(back(6.), p, 0.7, MOTOR, seed as f32, 0.1);
-            s.scorch(p[0], p[2], 0.9, 0.7, 0.35, 1., 1.)
+            s.scorch([p[0], p[2]], 0.9, [0.7, 1., 0.35], 1.)
         }
         _ => missile(s, q, climb, lag, p),
     }
@@ -80,8 +80,8 @@ fn missile(s: &mut Storm, q: &Shot, climb: &Climb, lag: f32, p: P3) {
     } else {
         0.55
     };
-    s.jet(tail, mul(v, -1.), 7.5 * push, 2.1, FLAME, seed, 0.);
-    s.jet(tail, mul(v, -1.), 4.2 * push, 1.1, MOTOR, seed + 5, 0.);
+    s.jet(tail, mul(v, -1.), [7.5 * push, 2.1], FLAME, seed, 0.);
+    s.jet(tail, mul(v, -1.), [4.2 * push, 1.1], MOTOR, seed + 5, 0.);
     s.glow(tail, 7. * push, FLAME, 0.8);
     if dive {
         s.glow(back(-2.), 4.4, MOTOR, 0.7)

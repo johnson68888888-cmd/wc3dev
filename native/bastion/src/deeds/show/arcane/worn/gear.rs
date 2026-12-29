@@ -23,7 +23,7 @@ pub(super) fn charge(s: &mut Storm, w: &Worn) {
         s.crawl(p, 0.3 * big + 0.15, w.who(), 5, u, VIOLET_BOLT)
     }
     if f.tint == FIRE {
-        s.flame(add(p, [0., -0.1, 0.]), big * u, big * 0.55, w.st.id as f32, 0.95, None)
+        s.flame(add(p, [0., -0.1, 0.]), [big * u, big * 0.55], w.st.id as f32, 0.95, None)
     }
 }
 /// What burns, freezes or sparks at the head of a staff at rest.
@@ -35,7 +35,7 @@ pub(super) fn pilot(s: &mut Storm, w: &Worn) {
     let p = w.on("staff");
     let k = w.held();
     if f.tint == FIRE {
-        s.flame(add(p, [0., -0.05, 0.]), 0.5 * f.size * k, 0.34 * f.size, (w.st.id + 3) as f32, 0.85, None)
+        s.flame(add(p, [0., -0.05, 0.]), [0.5 * f.size * k, 0.34 * f.size], (w.st.id + 3) as f32, 0.85, None)
     } else {
         s.glint(p, k * f.size * (0.5 + 0.08 * (w.now * 3. + w.st.id as f32).sin()), f.tint, 0.35)
     }

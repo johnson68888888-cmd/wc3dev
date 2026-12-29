@@ -202,13 +202,17 @@ impl State {
     }
 }
 impl Sim {
+    /// Bodies just summoned or already dead are outside the live grid.
+    fn place_of(&self, id: u32) -> Option<usize> {
+        self.near.index_of(&id).copied().or_else(|| place(&self.s.units, id, |u| u.id))
+    }
     /// Whoever has moves of its own gets a performer.
     pub fn assemble(&mut self, r: &Rules) {
         self.assemble_forge(r);
         self.assemble_court(r);
         self.assemble_band(r);
         for u in self.s.units.iter().filter(|u| u.alive() && r.tide.fighter(u.k).is_some()) {
-            if !self.s.house.performers.iter().any(|m| m.id == u.id) {
+            if place(&self.s.house.performers, u.id, |m| m.id).is_none() {
                 self.s.house.performers.push(Performer::new(u.id))
             }
         }

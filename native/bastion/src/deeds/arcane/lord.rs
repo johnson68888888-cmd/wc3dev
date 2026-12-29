@@ -40,7 +40,7 @@ impl Sim {
         self.s.units[i].condition.casting = self.s.step + 2;
         let kin = r.arcane.mage(u.k).unwrap();
         let from = if kin.id == Id::Witch { 0. } else { 1. };
-        self.sign(r, Sign::Turn, u.pos, 0., u.yaw, kin.tall, &[from])
+        self.sign(r, Sign::Turn, (u.pos, 0.), u.yaw, kin.tall, &[from])
     }
     pub(super) fn become_next(&mut self, r: &Rules, m: &mut Mage, i: usize) {
         let kin = r.arcane.mage(self.s.units[i].k).unwrap();
@@ -80,7 +80,7 @@ impl Sim {
     pub(super) fn accompany(&mut self, r: &Rules, m: &mut Mage, i: usize) {
         let u = self.s.units[i];
         m.trio = Some(Trio::default());
-        self.sign(r, Sign::Trinity, u.pos, 0., u.yaw, 1., &[])
+        self.sign(r, Sign::Trinity, (u.pos, 0.), u.yaw, 1., &[])
     }
     /// She begins a move: one of them in turn has a hand in her ordinary blow, in a greater one both.
     pub(super) fn followed(&mut self, kin: &Kin, m: &mut Mage, act: Verse) {
@@ -105,19 +105,19 @@ impl Sim {
         let d = math::sqrt(hand.dist2(p)).max(1e-3);
         let yaw = hand.aim(p);
         let at = hand.along(yaw, d * ((d - deal::SHORT) / d).max(0.35));
-        self.sign(r, Sign::Dealt, at, 0., yaw, art as f32, &from);
-        self.falls_due(deal::FLIP, Fate::Spell, h, at, yaw, art as f32, &[mark as f32])
+        self.sign(r, Sign::Dealt, (at, 0.), yaw, art as f32, &from);
+        self.falls_due(deal::FLIP, Fate::Spell, h, (at, yaw), art as f32, &[mark as f32])
     }
     fn spell(&mut self, r: &Rules, d: &Due) {
         let (h, by, p, yaw, dmg) = (d.h, d.h.by, d.p, d.yaw, d.h.dmg);
         match d.size as usize {
             SWORD => {
-                self.sign(r, Sign::CardBlade, p, 0., yaw, deal::SWORD, &[]);
-                self.sector(r, by, p.along(yaw, -1.), yaw, deal::SWORD, 1.25, dmg * 1.2, force(1.4, 0.3));
+                self.sign(r, Sign::CardBlade, (p, 0.), yaw, deal::SWORD, &[]);
+                self.sector(r, by, (p.along(yaw, -1.), yaw), [deal::SWORD, 1.25], dmg * 1.2, force(1.4, 0.3));
             }
             FLAME => {
-                self.sign(r, Sign::CardFlame, p, 0., yaw, deal::WAVE, &[]);
-                for id in self.rake(r, by, p, yaw, -0.5, deal::WAVE, deal::HALF, dmg * 1.1, force(0.8, 0.)) {
+                self.sign(r, Sign::CardFlame, (p, 0.), yaw, deal::WAVE, &[]);
+                for id in self.rake(r, by, (p, yaw), [-0.5, deal::WAVE, deal::HALF], dmg * 1.1, force(0.8, 0.)) {
                     self.pair(r, Pair::Steam, h, id, 0.6);
                 }
                 let mid = p.along(yaw, deal::WAVE / 2.);
@@ -138,7 +138,7 @@ impl Sim {
                     self.pair(r, Pair::Conduct, h, q.id, 0.6);
                     (at, next) = (q.p, 0)
                 }
-                self.sign(r, Sign::CardBolt, p, 0., yaw, 1., &path)
+                self.sign(r, Sign::CardBolt, (p, 0.), yaw, 1., &path)
             }
         }
     }
@@ -152,25 +152,25 @@ impl Sim {
         [wide, long]: [f32; 2],
         f: Force,
     ) -> Vec<u32> {
-        self.rake(r, by, p, yaw, -long / 2., long / 2., wide / 2., dmg, f)
+        self.rake(r, by, (p, yaw), [-long / 2., long / 2., wide / 2.], dmg, f)
     }
     fn unseal(&mut self, r: &Rules, d: &Due) {
         let (h, by, p, yaw, size, dmg) = (d.h, d.h.by, d.p, d.yaw, d.size, d.h.dmg);
         let to = P(d.keys[0], d.keys[1]);
-        self.sign(r, Sign::Unseal, p, 0., yaw, size, &[]);
-        self.sign(r, Sign::Pounce, p, 0., yaw, 1., &[to.0, 0., to.1, by.id as f32]);
+        self.sign(r, Sign::Unseal, (p, 0.), yaw, size, &[]);
+        self.sign(r, Sign::Pounce, (p, 0.), yaw, 1., &[to.0, 0., to.1, by.id as f32]);
         self.blast(r, by, p, size, dmg * 1.2, force(1.5, 0.5));
         let [lands, rips @ ..] = seal::POUNCE;
-        self.falls_due(lands, Fate::Pounced, Hand { dmg: dmg * 2.6, ..h }, to, yaw, seal::LAND, &[]);
+        self.falls_due(lands, Fate::Pounced, Hand { dmg: dmg * 2.6, ..h }, (to, yaw), seal::LAND, &[]);
         for (k, t) in rips.into_iter().enumerate() {
-            self.falls_due(t, Fate::Ripped, Hand { dmg: dmg * 1.5, ..h }, to, yaw, seal::RIP, &[k as f32])
+            self.falls_due(t, Fate::Ripped, Hand { dmg: dmg * 1.5, ..h }, (to, yaw), seal::RIP, &[k as f32])
         }
     }
     pub(super) fn fulfil(&mut self, r: &Rules, d: &Due) {
         let (by, p, yaw, size, dmg) = (d.h.by, d.p, d.yaw, d.size, d.h.dmg);
         match d.deed {
             Fate::Cut => {
-                self.rake(r, by, p, yaw, d.keys[0], d.keys[1], size, dmg, force(0., 0.));
+                self.rake(r, by, (p, yaw), [d.keys[0], d.keys[1], size], dmg, force(0., 0.));
             }
             Fate::Frostbite => {
                 for id in self.on_page(r, d.h, p, yaw, [page::WIDE, page::LONG], force(0., 0.)) {
@@ -181,22 +181,22 @@ impl Sim {
             Fate::Spell => self.spell(r, d),
             Fate::Unseal => self.unseal(r, d),
             Fate::Pounced => {
-                self.sign(r, Sign::Pounced, p, 0., yaw, size, &[]);
+                self.sign(r, Sign::Pounced, (p, 0.), yaw, size, &[]);
                 self.blast(r, by, p, size, dmg, force(1.2, 0.9))
             }
             Fate::Ripped => {
-                self.sign(r, Sign::Ripped, p, 0., yaw, size, &[d.keys[0]]);
-                self.sector(r, by, p.along(yaw, -1.5), yaw, size, 1.3, dmg, force(1.2, 0.4));
+                self.sign(r, Sign::Ripped, (p, 0.), yaw, size, &[d.keys[0]]);
+                self.sector(r, by, (p.along(yaw, -1.5), yaw), [size, 1.3], dmg, force(1.2, 0.4));
             }
             Fate::TrapWait => self.trap_wait(r, d),
             Fate::Haul => self.pull(r, by, p, trap::GRAB, 0.6),
             Fate::TrapBlow => {
-                self.sign(r, Sign::TrapBlow, p, 0., 0., size, &[]);
+                self.sign(r, Sign::TrapBlow, (p, 0.), 0., size, &[]);
                 self.blast(r, by, p, size, dmg, force(1.6, 0.5))
             }
             Fate::CardShot => self.card_shot(r, d),
             Fate::Reap => {
-                let all = self.rake(r, by, p, yaw, 0.6, disc::FAR, disc::REAP, dmg, force(0., 0.));
+                let all = self.rake(r, by, (p, yaw), [0.6, disc::FAR, disc::REAP], dmg, force(0., 0.));
                 if d.keys[0] < 0. {
                     for id in all {
                         self.chill(r, id, 2.5)
@@ -221,16 +221,16 @@ impl Sim {
             self.harm(r, by, q.i, dmg);
             self.pair(r, Pair::Conduct, h, q.id, 1.);
         }
-        self.sign(r, Sign::PeakBolts, p, 0., yaw, size, &path)
+        self.sign(r, Sign::PeakBolts, (p, 0.), yaw, size, &path)
     }
     /// A card laid face down waits for a step, stands up, and drags whoever is near to it on its chains.
     fn trap_wait(&mut self, r: &Rules, d: &Due) {
         let by = d.h.by;
         if self.in_disc(r, by, d.p, trap::NEAR).is_empty() {
             if self.s.step as f32 >= d.keys[0] {
-                self.sign(r, Sign::TrapGone, d.p, 0., d.yaw, 1., &[])
+                self.sign(r, Sign::TrapGone, (d.p, 0.), d.yaw, 1., &[])
             } else {
-                self.falls_due(0.1, Fate::TrapWait, d.h, d.p, d.yaw, 1., &d.keys)
+                self.falls_due(0.1, Fate::TrapWait, d.h, (d.p, d.yaw), 1., &d.keys)
             }
             return;
         }
@@ -243,11 +243,11 @@ impl Sim {
             path.extend(self.body_of(r, q.id).unwrap_or([q.p.0, 1., q.p.1]));
             path.push(q.id as f32)
         }
-        self.sign(r, Sign::Sprung, d.p, 0., d.yaw, 1., &path);
+        self.sign(r, Sign::Sprung, (d.p, 0.), d.yaw, 1., &path);
         for k in 0..9 {
-            self.falls_due(0.26 + k as f32 * 0.05, Fate::Haul, d.h, d.p, 0., 1., &[])
+            self.falls_due(0.26 + k as f32 * 0.05, Fate::Haul, d.h, (d.p, 0.), 1., &[])
         }
-        self.falls_due(trap::BLOW, Fate::TrapBlow, d.h, d.p, 0., trap::R, &[])
+        self.falls_due(trap::BLOW, Fate::TrapBlow, d.h, (d.p, 0.), trap::R, &[])
     }
     /// Pressed between two moves, she is where her farthest card lay, and the card is where she stood.
     pub(super) fn slip_away(&mut self, r: &Rules, m: &Mage, i: usize) {
@@ -264,9 +264,9 @@ impl Sim {
             return;
         }
         self.s.realm.due.retain(|d| !(own(&d) && d.p == to.p));
-        self.sign(r, Sign::TrapGone, to.p, 0., to.yaw, 1., &[]);
-        self.sign(r, Sign::Traded, u.pos, 0., u.yaw, 1., &[to.p.0, 0., to.p.1]);
-        self.falls_due(0.12, Fate::TrapWait, to.h, u.pos, to.yaw, 1., &to.keys);
+        self.sign(r, Sign::TrapGone, (to.p, 0.), to.yaw, 1., &[]);
+        self.sign(r, Sign::Traded, (u.pos, 0.), u.yaw, 1., &[to.p.0, 0., to.p.1]);
+        self.falls_due(0.12, Fate::TrapWait, to.h, (u.pos, to.yaw), 1., &to.keys);
         let u = &mut self.s.units[i];
         (u.pos, u.prev) = (to.p, to.p)
     }
@@ -280,7 +280,7 @@ impl Sim {
         let idle = P(d.p.0 + (from.0 - d.p.0) * 0.25, d.p.1 + (from.1 - d.p.1) * 0.25);
         let at = if all.is_empty() { idle } else { all[k * 5 % all.len()].p };
         let great = if w.dmg > 2. { 1.6 } else { 1. };
-        self.sign(r, Sign::CardShot, at, 0., from.aim(at), w.art as f32, &[from.0, 2.4, from.1, great]);
+        self.sign(r, Sign::CardShot, (at, 0.), from.aim(at), w.art as f32, &[from.0, 2.4, from.1, great]);
         for q in self.in_disc(r, d.h.by, at, sun::SHOT) {
             if !spared(q.p, d.p, d.yaw) {
                 self.harm(r, d.h.by, q.i, d.h.dmg);

@@ -3,6 +3,12 @@ use super::*;
 use crate::model::ticks;
 impl Tables {
     pub(super) fn references(&self, r: &Rules) -> Result<(), String> {
+        self.campaign_rules(r)?;
+        self.city_rules(r)?;
+        self.unit_refs(r)?;
+        self.building_refs(r)
+    }
+    fn campaign_rules(&self, r: &Rules) -> Result<(), String> {
         if !r.unsealed.valid(r) {
             return Err(format!("{} 终章、波次或灾巢定义无效", self.get("rules", "core:unsealed")?.file));
         }
@@ -31,6 +37,9 @@ impl Tables {
         if !r.colony.valid(r) {
             return Err(format!("{} 尸潮势力参数无效", self.get("rules", "core:colony")?.file));
         }
+        Ok(())
+    }
+    fn city_rules(&self, r: &Rules) -> Result<(), String> {
         if !(1..=crate::model::SIDE.pow(2)).contains(&r.build.wall_run)
             || !(0.1..=10000.).contains(&r.build.ignite_heat)
         {
@@ -60,6 +69,9 @@ impl Tables {
         if !(0.0..crate::world::ARENA as f32 * 0.5).contains(&r.distance) {
             return Err(format!("{} 开局站位超出地图", self.get("rules", "core:distance")?.file));
         }
+        Ok(())
+    }
+    fn unit_refs(&self, r: &Rules) -> Result<(), String> {
         for (key, d) in r.keys.units.iter().zip(r.units.iter()) {
             let row = self.get("units", key)?;
             if d.spoils >= r.stores.source.len() {
@@ -83,6 +95,9 @@ impl Tables {
                 }
             }
         }
+        Ok(())
+    }
+    fn building_refs(&self, r: &Rules) -> Result<(), String> {
         for (i, key) in r.keys.buildings.iter().enumerate() {
             let k = Building::at(i);
             let row = self.get("buildings", key)?;

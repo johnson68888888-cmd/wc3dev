@@ -32,10 +32,10 @@ impl Sim {
         let Impact { u, by, act, p, y, dmg, .. } = hit;
         let yaw = u.yaw;
         if act != Feat::Skill {
-            self.sector(r, by, u.pos, yaw, m.body + m.reach + 0.9, 0.75, dmg, force(1.9, 0.));
-            self.omen(r, Omen::Fist, p, y, yaw, 1., &[])
+            self.sector(r, by, (u.pos, yaw), [m.body + m.reach + 0.9, 0.75], dmg, force(1.9, 0.));
+            self.omen(r, Omen::Fist, (p, y), yaw, 1., &[])
         } else {
-            self.omen(r, Omen::Quake, p, 0., yaw, 5.4, &[3.]);
+            self.omen(r, Omen::Quake, (p, 0.), yaw, 5.4, &[3.]);
             for k in 0..3 {
                 let dmg = dmg * if k > 0 { 0.7 } else { 1.4 };
                 let f = force(2.6, 1.2).rim(0.8);
@@ -47,13 +47,13 @@ impl Sim {
         let Impact { u, by, act, p, y, dmg, .. } = hit;
         let yaw = u.yaw;
         if act != Feat::Skill {
-            self.sector(r, by, u.pos, yaw, 5.4, 0.6, dmg, force(1.2, 0.));
-            self.omen(r, Omen::Rend, p, y, yaw, 1.1, &[])
+            self.sector(r, by, (u.pos, yaw), [5.4, 0.6], dmg, force(1.2, 0.));
+            self.omen(r, Omen::Rend, (p, y), yaw, 1.1, &[])
         }
         // The boom is late: it follows the machine along its path.
         else {
             let p = u.pos.along(yaw, -4.);
-            self.omen(r, Omen::Gale, p, 0., yaw, 22., &[0.2]);
+            self.omen(r, Omen::Gale, (p, 0.), yaw, 22., &[0.2]);
             let f = force(3., 0.8).once(self.group());
             for k in 0..8 {
                 let from = k as f32 * 2.8;
@@ -66,15 +66,15 @@ impl Sim {
         let Impact { u, by, act, k, p, y, dmg } = hit;
         let yaw = u.yaw;
         if act != Feat::Skill {
-            self.sector(r, by, u.pos, yaw, 3.6, 0.7, dmg, force(0.8, 0.4));
-            self.omen(r, Omen::Rend, p, y, yaw, 1.3, &[])
+            self.sector(r, by, (u.pos, yaw), [3.6, 0.7], dmg, force(0.8, 0.4));
+            self.omen(r, Omen::Rend, (p, y), yaw, 1.3, &[])
         } else if k < 3 {
-            let mut all = self.sector(r, by, u.pos, yaw, 4., 0.9, dmg, force(0.6, 1.6));
+            let mut all = self.sector(r, by, (u.pos, yaw), [4., 0.9], dmg, force(0.6, 1.6));
             all.truncate(5);
-            self.omen(r, Omen::Rend, p, y, yaw, 1.7, &[]);
+            self.omen(r, Omen::Rend, (p, y), yaw, 1.7, &[]);
             for id in all {
                 if let Some(q) = self.body_of(r, id) {
-                    self.omen(r, Omen::Seal, P(q[0], q[2]), q[1], 0., 1., &[1.95 - e.t, id as f32])
+                    self.omen(r, Omen::Seal, (P(q[0], q[2]), q[1]), 0., 1., &[1.95 - e.t, id as f32])
                 }
                 e.seals.push(id)
             }
@@ -86,7 +86,7 @@ impl Sim {
         let Impact { u, by, act, p, y, dmg, .. } = hit;
         let yaw = u.yaw;
         if act == Feat::Skill {
-            self.omen(r, Omen::Pulse, u.pos, 0., yaw, 9., &[2.]);
+            self.omen(r, Omen::Pulse, (u.pos, 0.), yaw, 9., &[2.]);
             for (j, _) in self.worn(u, 11.) {
                 self.weld(r, (p, y), j, &r.sky.mend.dome, 1.5)
             }
@@ -94,7 +94,7 @@ impl Sim {
         } else {
             match self.worn(u, 9.).first() {
                 Some(&(j, _)) => self.weld(r, (p, y), j, &r.sky.mend.weld, 1.2),
-                None => self.current(r, by, u, (p, y), 3, m.reach + 2., 5., dmg),
+                None => self.current(r, u, (p, y), 3, [m.reach + 2., 5.], dmg),
             }
         }
     }
@@ -103,15 +103,15 @@ impl Sim {
         let yaw = u.yaw;
         match act {
             _ if act != Feat::Skill => {
-                self.sector(r, by, u.pos, yaw, 4.2, 1.15, dmg, force(1., 0.));
-                self.omen(r, Omen::Slash, u.pos, 0., yaw, 3.7, &[if act == Feat::AttackL { -1. } else { 1. }])
+                self.sector(r, by, (u.pos, yaw), [4.2, 1.15], dmg, force(1., 0.));
+                self.omen(r, Omen::Slash, (u.pos, 0.), yaw, 3.7, &[if act == Feat::AttackL { -1. } else { 1. }])
             }
             _ if k == 0 => {}
             // The line he went through opens a moment after him.
             _ => {
                 let p = u.pos.along(yaw, -9.5);
-                self.omen(r, Omen::Slash, u.pos, 0., yaw, 4.6, &[1.]);
-                self.omen(r, Omen::Parting, p, 0., yaw, 13., &[0.32]);
+                self.omen(r, Omen::Slash, (u.pos, 0.), yaw, 4.6, &[1.]);
+                self.omen(r, Omen::Parting, (p, 0.), yaw, 13., &[0.32]);
                 let f = force(1.6, 0.);
                 self.later(0.32, by, Late::Rake { p, yaw, from: 0., to: 13., half: 1.7, dmg: dmg * 2.4, f })
             }
@@ -123,15 +123,15 @@ impl Sim {
         match act {
             _ if act != Feat::Skill => {
                 self.blast(r, by, p, 3.1, dmg, force(2.6, 0.7).rim(0.7));
-                self.omen(r, Omen::Crush, p, 0., yaw, 3.1, &[])
+                self.omen(r, Omen::Crush, (p, 0.), yaw, 3.1, &[])
             }
             _ if k == 0 => {
-                self.omen(r, Omen::Dig, p, 0., yaw, 1., &[]);
+                self.omen(r, Omen::Dig, (p, 0.), yaw, 1., &[]);
                 self.blast(r, by, p, 3.4, dmg * 0.5, force(1.6, 1.6).rim(1.))
             }
             _ => {
                 let p = hill_fall(u, e.aim);
-                self.omen(r, Omen::Shatter, p, 0., yaw, 11., &[u.pos.0, u.pos.1]);
+                self.omen(r, Omen::Shatter, (p, 0.), yaw, 11., &[u.pos.0, u.pos.1]);
                 for (w, share) in [1.5, 0.8, 0.6].into_iter().enumerate() {
                     let f = force(3.6, 1.3).rim(1.);
                     let deed = Late::Blast { p, r: 4. + w as f32 * 3.5, dmg: dmg * share, f };
@@ -142,7 +142,7 @@ impl Sim {
     }
     /// Every seal calls its own bolt, nearest first, so close together that the ear hears one.
     fn howl(&mut self, r: &Rules, e: &Engine, u: &Body, (p, y): (P, f32), dmg: f32) {
-        self.omen(r, Omen::Pulse, u.pos, 0., u.yaw, 5., &[1.]);
+        self.omen(r, Omen::Pulse, (u.pos, 0.), u.yaw, 5., &[1.]);
         let by = self.s.who(u);
         let mut marks: Vec<u32> = vec![];
         for &id in &e.seals {
@@ -159,18 +159,18 @@ impl Sim {
             self.later(0.06 + k as f32 * 0.035, by, Late::Bolt { mark, dmg: dmg * 1.5 })
         }
         if marks.is_empty() {
-            self.omen(r, Omen::Spark, p, y, u.yaw, 1.5, &[])
+            self.omen(r, Omen::Spark, (p, y), u.yaw, 1.5, &[])
         }
     }
     fn sting(&mut self, r: &Rules, e: &Engine, u: &Body, act: Feat, (p, y): (P, f32), dmg: f32) {
         let by = self.s.who(u);
         let yaw = u.yaw;
         if act == Feat::Attack {
-            self.sector(r, by, u.pos, yaw, 4.9, 0.55, dmg, force(0.5, 0.7));
-            return self.omen(r, Omen::Rend, p, y, yaw, 1.7, &[]);
+            self.sector(r, by, (u.pos, yaw), [4.9, 0.55], dmg, force(0.5, 0.7));
+            return self.omen(r, Omen::Rend, (p, y), yaw, 1.7, &[]);
         }
         if act == Feat::Shot {
-            self.omen(r, Omen::Muzzle, p, y, yaw, 1.3, &[-0.1]);
+            self.omen(r, Omen::Muzzle, (p, y), yaw, 1.3, &[-0.1]);
             let from = [p.0, y, p.1];
             let life = (math::sqrt(p.dist2(e.aim)) / 42.).max(0.2);
             let w = &mut self.s.war_of_forge;
@@ -196,8 +196,8 @@ impl Sim {
             });
         }
         let q = u.pos.along(yaw, 3.4);
-        self.omen(r, Omen::Muzzle, p, y, yaw, 2.2, &[-0.3]);
-        self.omen(r, Omen::Rift, q, 0., yaw, LONG, &[]);
+        self.omen(r, Omen::Muzzle, (p, y), yaw, 2.2, &[-0.3]);
+        self.omen(r, Omen::Rift, (q, 0.), yaw, LONG, &[]);
         let f = force(1.4, 0.9).once(self.group());
         for k in 0..8 {
             let from = k as f32 * 3.;

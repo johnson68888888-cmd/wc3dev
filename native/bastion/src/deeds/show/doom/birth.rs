@@ -1,4 +1,5 @@
 //! Lair openings and the masonry thrown by a breach.
+use crate::deeds::show::forms::{Life, Stamp};
 mod citadel;
 mod crystal;
 mod palace;
@@ -43,7 +44,7 @@ fn masonry(s: &mut Storm, o: &Mark, b: f32, [middle, high, half]: [f32; 3], n: i
         let y = s.floor(x, z) + (up + lift * flies - 0.5 * G * flies * flies).max(size * 0.25) - sunk;
         let u = flies / down;
         let own = [size * 1.25, size * 0.8, size];
-        s.rubble(Relic::Block, [x, y, z], own, i as f32 + u, PI * u * (1. + dice(j, 10)), dice(j, 11) * u, 0.);
+        s.rubble(Relic::Block, [x, y, z], own, [i as f32 + u, PI * u * (1. + dice(j, 10)), dice(j, 11) * u], 0.);
         if late < down && i % 2 > 0 {
             s.clod([x, y, z], 1.1 + late, j, 0.25 + 0.6 * u, CLOD)
         }
@@ -61,7 +62,11 @@ fn hatch(s: &mut Storm, o: &Mark, a: f32) {
             let off = (i as f32 - 2.) * 0.21;
             let (dx, dz) = turned(turn + off, 6.6 + 1.5 * dice(j, 1));
             let size = 3.2 + 1.4 * dice(j, 2);
-            s.crust_cold(x + dx, z + dz, TAU * 0.25 - turn - off, a - 0.06 - 0.02 * (off.abs() * 5.), size, j, 4.6)
+            s.crust_cold(
+                Stamp([x + dx, z + dz], size, TAU * 0.25 - turn - off),
+                Life(a - 0.06 - 0.02 * (off.abs() * 5.), 4.6),
+                j,
+            )
         }
     }
     let y = s.floor(x, z);

@@ -2,6 +2,7 @@
 use super::debris::*;
 use super::kit::*;
 use super::*;
+use crate::deeds::show::forms::{Life, Spray};
 use std::f32::consts::{FRAC_PI_2, PI};
 /// Metres a trap is long.
 const LONG: f32 = 4.4;
@@ -35,7 +36,7 @@ pub fn gone(s: &mut Storm, n: &Mark, a: f32) {
     if a < 0.45 {
         lying(s, n, 0.8, way(a, 0., 0.45))
     }
-    starburst(s, add(n.p, [0., 0.3, 0.]), 20, 4., 0.4, ARCANE, a, n.seed, 0.7, 1.)
+    starburst(s, add(n.p, [0., 0.3, 0.]), Spray(20, 4., 0.4, n.seed), ARCANE, Life(a, 0.7), 1.)
 }
 /// One chain, link by link, from the lock on the card to who it holds.
 pub fn chain(s: &mut Storm, from: P3, to: P3, out: f32, heat: f32) {
@@ -66,7 +67,7 @@ pub fn sprung(s: &mut Storm, n: &Mark, a: f32) {
     let yaw = n.yaw + turn.sin().atan2(turn.cos()) * up;
     let tall = LONG * (1. + 0.12 * eased(a, 0.6, blow));
     s.deal(mid, [yaw, lean, 0.], tall, [art::LOCK, heat, 0., n.seed as f32]);
-    rubble(s, n.p, n.seed, 10, 5., 0.34, a, 0.);
+    rubble(s, n.p, Spray(10, 5., 0.34, n.seed), a, 0.);
     dust_wave(s, n.p, 3.4, 9, a, n.seed, 0.6);
     let out = 1. - (1. - way(a, 0.13, 0.25)).powi(2);
     if out <= 0. {
@@ -93,8 +94,8 @@ pub fn burst(s: &mut Storm, n: &Mark, a: f32) {
         s.deal(mid, [front, 0., 0.], LONG * (1.12 + a), [art::LOCK, 2.4, gone, n.seed as f32])
     }
     s.glow(mid, 7., ARCANE, 1.1 * flash(a, 0.26));
-    starburst(s, mid, 60, 17., 0.75, ARCANE, a, n.seed, 0.9, 9.);
-    starburst(s, mid, 26, 12., 0.6, WHITE, a, n.seed + 5, 0.7, 9.);
+    starburst(s, mid, Spray(60, 17., 0.75, n.seed), ARCANE, Life(a, 0.9), 9.);
+    starburst(s, mid, Spray(26, 12., 0.6, n.seed + 5), WHITE, Life(a, 0.7), 9.);
     for (_, [d1, d2]) in particles(14, n.seed, [831, 832]) {
         // Links of the chains, thrown about.
         let (up, t) = (4. + 4. * d1, a.min((4. + 4. * d1) / 9.));
@@ -103,8 +104,8 @@ pub fn burst(s: &mut Storm, n: &Mark, a: f32) {
         let to = [(t * 9.).cos(), (t * 9.).sin(), d2];
         s.link([q[0], y, q[2]], to, 0., 0.5 * (1. - eased(a, 1.3, 1.8)), (1.2 - a).max(0.))
     }
-    rubble(s, n.p, n.seed, 22, 9., 0.5, a, 0.2);
-    rends(s, n.p, n.seed, 7, n.size * 1.1, GLOOM, a, 1.7);
+    rubble(s, n.p, Spray(22, 9., 0.5, n.seed), a, 0.2);
+    rends(s, n.p, n.seed, 7, n.size * 1.1, GLOOM, Life(a, 1.7));
     dust_wave(s, n.p, n.size * 1.3, 14, a, n.seed, 1.)
 }
 /// She and the card are in each other's place: a pack of cards runs from the one to the other.
@@ -123,7 +124,7 @@ pub fn traded(s: &mut Storm, n: &Mark, a: f32) {
             let own = [(i % 5) as f32, 0.9, way(a, 0.25, 0.65), (i + n.seed) as f32];
             s.deal(at, [-turn, 0.2, 0.3], 0.75, own)
         }
-        starburst(s, add(p, [0., 2., 0.]), 26, 8., 0.6, STAR, a, n.seed + k as i32, 0.7, 3.)
+        starburst(s, add(p, [0., 2., 0.]), Spray(26, 8., 0.6, n.seed + k as i32), STAR, Life(a, 0.7), 3.)
     }
     let u = way(a, 0., 0.22);
     let up = [0., 1.6, 0.];

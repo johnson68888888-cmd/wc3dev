@@ -1,5 +1,6 @@
 //! The well pulls the cards in and throws them back out.
 use super::*;
+use crate::deeds::show::forms::{Life, Spray, Stamp};
 
 /// Six pages rise at the rim and shut over whoever was dragged in, just as it falls in; then they burst.
 fn pages(s: &mut Storm, n: &Mark, a: f32, burst: bool) {
@@ -72,7 +73,7 @@ pub fn well(s: &mut Storm, n: &Mark, a: f32) {
         let turn = dice(k + n.seed, 472) * TAU + u * 2.;
         let p = round(n.p, turn, n.size * (1. - u), 0.2 + u);
         s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
-        s.rubble(Relic::Rock, p, [0.24, 0.2, 0.3], turn, a * 9., 0., 0.4)
+        s.rubble(Relic::Rock, p, [0.24, 0.2, 0.3], [turn, a * 9., 0.], 0.4)
     }
 }
 /// Out again in two rollers, and a tide of frost before them that stiffens where it stops.
@@ -115,14 +116,14 @@ pub fn collapse(s: &mut Storm, n: &Mark, a: f32) {
         let j = k + n.seed;
         let turn = (k as f32 + 0.6 * dice(j, 1321)) / 22. * TAU;
         let p = round(n.p, turn, 5.2 + 1.6 * dice(j, 1322), 0.);
-        s.crust(p[0], p[2], turn, a - 0.06, 1.1 + 1.3 * dice(j, 1323), j, 0.2)
+        s.crust(Stamp([p[0], p[2]], 1.1 + 1.3 * dice(j, 1323), turn), Life(a - 0.06, 0.2), j)
     }
     pages(s, n, a, true);
     s.glow(add(n.p, [0., 1.4, 0.]), 7., SUN, 1.2 * flash(a, 0.16));
     s.ring(n.p, n.size, SUN, n.seed, a / 0.4);
     if a < 0.05 {
-        s.scorch(x, z, n.size * 0.6, 0., 0.5, 0.5, 0.8)
+        s.scorch([x, z], n.size * 0.6, [0., 0.8, 0.5], 0.5)
     }
-    starburst(s, add(n.p, [0., 1.2, 0.]), 44, 16., 0.6, SUN, a, n.seed, 0.9, 9.);
+    starburst(s, add(n.p, [0., 1.2, 0.]), Spray(44, 16., 0.6, n.seed), SUN, Life(a, 0.9), 9.);
     dust_wave(s, n.p, n.size * 1.2, 12, a, n.seed, 1.1)
 }

@@ -1,6 +1,6 @@
+//! Check wave notices and night events.
 use super::*;
 use crate::{game::Sim, gear::Action::*, tests::setup};
-
 fn front(g: &mut Sim, r: &Rules, k: usize, number: u32) {
     g.expedition(r, k, r.maps[k].home, 1., false, 0).unwrap();
     g.s.step = ticks(r.climate.night.len) + 1;

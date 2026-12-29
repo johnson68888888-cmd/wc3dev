@@ -2,6 +2,7 @@
 //! bolt.
 use super::kit::*;
 use super::*;
+use crate::deeds::show::forms::{Glow, Life, Spray};
 
 pub fn fist(s: &mut Storm, n: &Mark, a: f32) {
     if a > 0.6 {
@@ -45,12 +46,12 @@ pub fn law(s: &mut Storm, n: &Mark, a: f32) {
         streamer(s, at, 12, 0.26, ARCANE, 1. - a / 0.7, false)
     }
     let p = n.ahead(s, n.size, 0., 1.6);
-    starburst(s, p, 14, 6., 0.4, ARCANE, a, n.seed, 0.6, 6.)
+    starburst(s, p, Spray(14, 6., 0.4, n.seed), ARCANE, Life(a, 0.6), 6.)
 }
 pub fn dent(s: &mut Storm, n: &Mark, a: f32) {
     if a <= 0.45 {
         s.glint(n.p, 1.9, WHITE, 1.4 * flash(a, 0.3));
-        starburst(s, n.p, 7, 5., 0.3, ARCANE, a, n.seed, 0.45, 6.)
+        starburst(s, n.p, Spray(7, 5., 0.3, n.seed), ARCANE, Life(a, 0.45), 6.)
     }
 }
 pub fn ram(s: &mut Storm, n: &Mark, a: f32) {
@@ -105,7 +106,7 @@ pub fn volley(s: &mut Storm, n: &Mark, a: f32) {
         s.beam(from, to, 1.7 + 1.5 * power, ARCANE, (n.seed + k as i32) as f32, a / 0.55);
         s.glow(from, 3.4, WHITE, 1.2 * flash(a, 0.25));
         if a < 0.6 {
-            starburst(s, to, 9, 8., 0.45, ARCANE, a - 0.05, n.seed + k as i32, 0.6, 6.)
+            starburst(s, to, Spray(9, 8., 0.45, n.seed + k as i32), ARCANE, Life(a - 0.05, 0.6), 6.)
         }
     }
 }
@@ -116,12 +117,12 @@ pub fn finger(s: &mut Storm, n: &Mark, a: f32) {
     let (to, hand) = (n.p, n.at(0));
     if a < 0.24 {
         // From his finger up, and down on them out of the air.
-        s.arc(add(to, [1.2, 8.5, -0.8]), to, n.seed, 1.1, 1. - a / 0.26, VIOLET_BOLT, 1.);
+        s.arc(add(to, [1.2, 8.5, -0.8]), to, n.seed, 1.1, Glow(VIOLET_BOLT, 1. - a / 0.26), 1.);
         let up = [hand[0] + (to[0] - hand[0]) * 0.25, hand[1] + 2.4, hand[2] + (to[2] - hand[2]) * 0.25];
-        s.arc(hand, up, n.seed + 3, 0.6, 1. - a / 0.2, VIOLET_BOLT, 1.)
+        s.arc(hand, up, n.seed + 3, 0.6, Glow(VIOLET_BOLT, 1. - a / 0.2), 1.)
     }
     s.glint(to, 3.2, WHITE, 1.7 * flash(a, 0.3));
-    starburst(s, to, 14, 8., 0.4, THUNDER, a, n.seed, 0.5, 9.)
+    starburst(s, to, Spray(14, 8., 0.4, n.seed), THUNDER, Life(a, 0.5), 9.)
 }
 pub fn cage(s: &mut Storm, n: &Mark, a: f32) {
     if a > 2.3 {
@@ -134,7 +135,7 @@ pub fn cage(s: &mut Storm, n: &Mark, a: f32) {
     for k in 0..6 {
         let turn = k as f32 / 6. * TAU + a * 1.4;
         let top = round(p, turn, r * 0.25, 3.3 * eased(a, 0., 0.15));
-        s.arc(round(p, turn, r, 0.05), top, n.seed + k * 13, 0.62, on, VIOLET_BOLT, 1.)
+        s.arc(round(p, turn, r, 0.05), top, n.seed + k * 13, 0.62, Glow(VIOLET_BOLT, on), 1.)
     }
     for h in [0.5, 1.5] {
         streamer(s, |u| round(p, u * TAU - a * 3., r * (1. - h * 0.18), h), 18, 0.08, THUNDER, on, true)
@@ -149,11 +150,11 @@ pub fn pierce(s: &mut Storm, n: &Mark, a: f32) {
     let (from, to) = (n.p, n.ahead(s, n.size, 0., 1.2));
     s.beam(from, to, 1.1, THUNDER, n.seed as f32, a / 0.4);
     for k in 0..2 {
-        s.arc(from, to, n.seed + k * 17, 1.3, 1. - a / 0.32, VIOLET_BOLT, 1.)
+        s.arc(from, to, n.seed + k * 17, 1.3, Glow(VIOLET_BOLT, 1. - a / 0.32), 1.)
     }
     for k in 1..6 {
         let p = part(from, to, k as f32 / 6.);
-        starburst(s, p, 5, 6., 0.4, THUNDER, a - k as f32 * 0.015, n.seed + k, 0.5, 6.)
+        starburst(s, p, Spray(5, 6., 0.4, n.seed + k), THUNDER, Life(a - k as f32 * 0.015, 0.5), 6.)
     }
 }
 pub fn converge(s: &mut Storm, n: &Mark, a: f32) {
@@ -165,14 +166,14 @@ pub fn converge(s: &mut Storm, n: &Mark, a: f32) {
     for k in 0..n.path.len() / 3 {
         let p = n.at(k * 3);
         let q = part(p, top, u * u);
-        s.arc(p, q, n.seed + k as i32 * 7, 0.6, 1. - a / 1.1, VIOLET_BOLT, 1.);
+        s.arc(p, q, n.seed + k as i32 * 7, 0.6, Glow(VIOLET_BOLT, 1. - a / 1.1), 1.);
         s.glint(q, 1.8, THUNDER, 1.6)
     }
     // What was drawn together stands over them as a spear of bolts, point down.
     let point = add(top, [0., -2.6 * u, 0.]);
     for k in 0..6 {
         let from = round(top, k as f32 * 1.05 + a * 7., 1.5 * (1. - 0.6 * u), 4. * u);
-        s.arc(from, point, n.seed + k * 5, 0.55 + 0.9 * u, u, VIOLET_BOLT, 1.)
+        s.arc(from, point, n.seed + k * 5, 0.55 + 0.9 * u, Glow(VIOLET_BOLT, u), 1.)
     }
     s.glint(point, 2.4 * u, WHITE, 1.4 * u);
     // Where it will come down, told in time.
@@ -190,8 +191,8 @@ pub fn downfall(s: &mut Storm, n: &Mark, a: f32) {
     let power = 2.6 + 1.6 * n.path[0];
     if a < 0.4 {
         let fade = 1. - a / 0.42;
-        s.arc(add(p, [0., 15., 0.]), p, n.seed, power, fade, VIOLET_BOLT, 1.);
-        s.arc(add(p, [1., 14., 1.]), p, n.seed + 9, power * 0.6, fade, VIOLET_BOLT, 1.);
+        s.arc(add(p, [0., 15., 0.]), p, n.seed, power, Glow(VIOLET_BOLT, fade), 1.);
+        s.arc(add(p, [1., 14., 1.]), p, n.seed + 9, power * 0.6, Glow(VIOLET_BOLT, fade), 1.);
         s.beam(p, add(p, [0., 15., 0.]), power * 0.95, THUNDER, n.seed as f32, a / 0.42)
     }
     s.glow(add(p, [0., 1.4, 0.]), 11., THUNDER, 1.5 * flash(a, 0.32));
@@ -214,6 +215,6 @@ pub fn downfall(s: &mut Storm, n: &Mark, a: f32) {
             s.crawl([mid[0], p[1] + 0.3, mid[1]], 0.8, n.seed + k, 2, 1. - a / 0.6, VIOLET_BOLT)
         }
     }
-    starburst(s, add(p, [0., 0.8, 0.]), 50, 17., 0.6, THUNDER, a, n.seed, 1., 12.);
+    starburst(s, add(p, [0., 0.8, 0.]), Spray(50, 17., 0.6, n.seed), THUNDER, Life(a, 1.), 12.);
     dust_wave(s, p, n.size * 1.2, 14, a, n.seed, 1.2)
 }

@@ -1,19 +1,18 @@
 //! Rising plates, flying rocks and solid relics that keep their ground colours.
 use super::*;
+use crate::deeds::show::forms::{Axis, Life, Spray, Stamp};
 
 use crate::deeds::show::{doom, glide};
 impl Storm {
     /// A plate of the world's crust at (x, z), its broad side towards `turn`: it stands, topples outwards, goes under.
-    #[allow(clippy::too_many_arguments)]
-    pub fn crust(&mut self, x: f32, z: f32, turn: f32, a: f32, size: f32, seed: i32, stands: f32) {
-        self.shard(x, z, turn, [a, size, stands, 0.35], seed)
+    pub fn crust(&mut self, at: Stamp, life: Life, seed: i32) {
+        self.shard(at, life, 0.35, seed)
     }
     /// The same with no fire under it.
-    #[allow(clippy::too_many_arguments)]
-    pub fn crust_cold(&mut self, x: f32, z: f32, turn: f32, a: f32, size: f32, seed: i32, stands: f32) {
-        self.shard(x, z, turn, [a, size, stands, 0.], seed)
+    pub fn crust_cold(&mut self, at: Stamp, life: Life, seed: i32) {
+        self.shard(at, life, 0., seed)
     }
-    pub fn shard(&mut self, x: f32, z: f32, turn: f32, [a, size, stands, hot]: [f32; 4], seed: i32) {
+    pub fn shard(&mut self, Stamp([x, z], size, turn): Stamp, Life(a, stands): Life, hot: f32, seed: i32) {
         if a <= 0. || a > stands + 1.9 {
             return;
         }
@@ -45,7 +44,7 @@ impl Storm {
             let p = [px, self.floor(px, pz) + up.max(big * 0.2), pz];
             let turn = a.min(0.7) * (4. + 6. * dice(j, 67));
             self.from(x + c, z + d, j);
-            self.rubble(Relic::Rock, p, [big; 3], turn + d, turn, c, 0.)
+            self.rubble(Relic::Rock, p, [big; 3], [turn + d, turn, c], 0.)
         }
         if a < 0.8 && seed % 2 == 0 {
             let p = [x, self.floor(x, z) + size * (0.55 - 0.5 * a), z];
@@ -53,8 +52,7 @@ impl Storm {
         }
     }
     /// What it leaves on the ground between two radii: current, melt, and soot.
-    #[allow(clippy::too_many_arguments)]
-    pub fn scorch(&mut self, x: f32, z: f32, r: f32, volt: f32, melt: f32, gain: f32, soot: f32) {
+    pub fn scorch(&mut self, [x, z]: [f32; 2], r: f32, [volt, soot, melt]: [f32; 3], gain: f32) {
         self.field.mark(x, z, [0., r], [volt, soot, melt], gain)
     }
     /// The next solid piece came out of the ground at (x, z). It keeps that paint and its own shape wherever it flies.
@@ -76,16 +74,14 @@ impl Storm {
         }
     }
     /// A loose rock or a slab of the floor: size along its own axes, turned, pitched and rolled.
-    #[allow(clippy::too_many_arguments)]
-    pub fn rubble(&mut self, kind: Relic, p: P3, size: P3, yaw: f32, pitch: f32, roll: f32, heat: f32) {
+    pub fn rubble(&mut self, kind: Relic, p: P3, size: P3, [yaw, pitch, roll]: [f32; 3], heat: f32) {
         if size[0] <= 0.01 {
             return self.torn = None;
         }
         self.piece(kind, spun_row(p, size, yaw, pitch, roll, [heat, 0., 0., 0.]))
     }
     /// A solid piece with its middle at `p`, its length along `dir`, turned `spin` about it.
-    #[allow(clippy::too_many_arguments)]
-    pub fn put(&mut self, kind: Relic, p: P3, dir: P3, spin: f32, long: f32, wide: f32, heat: f32) {
+    pub fn put(&mut self, kind: Relic, p: P3, Axis(dir, spin, long, wide): Axis, heat: f32) {
         if long < 0.02 || wide < 0.02 {
             return self.torn = None;
         }
@@ -93,11 +89,10 @@ impl Storm {
     }
     /// A solid piece looking along `fwd` with its top towards `up`.
     pub fn pose(&mut self, kind: Relic, p: P3, fwd: P3, up: P3, size: f32, heat: f32) {
-        self.mirror(kind, p, fwd, up, size, heat, 1.)
+        self.mirror(kind, p, [fwd, up], size, heat, 1.)
     }
     /// The same for the left hand when `hand` is -1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn mirror(&mut self, kind: Relic, p: P3, fwd: P3, up: P3, size: f32, heat: f32, hand: f32) {
+    pub fn mirror(&mut self, kind: Relic, p: P3, [fwd, up]: [P3; 2], size: f32, heat: f32, hand: f32) {
         if size < 0.02 {
             self.torn = None
         } else {
@@ -106,8 +101,7 @@ impl Storm {
         }
     }
     /// Loose rock thrown from (x, z), up to `out` m/s. It lands, rolls out and sinks.
-    #[allow(clippy::too_many_arguments)]
-    pub fn throw_rock(&mut self, x: f32, z: f32, a: f32, n: i32, size: f32, out: f32, k: i32, heat: f32) {
+    pub fn throw_rock(&mut self, [x, z]: [f32; 2], a: f32, Spray(n, out, size, k): Spray, heat: f32) {
         if a <= 0. || a > 1.7 {
             return;
         }
@@ -126,7 +120,7 @@ impl Storm {
             let spin = t * (5. + 6. * dice(i, 14));
             let y = self.floor(wx, wz) + lift * t - 0.5 * PULL * t * t;
             self.from(x + c * 0.5, z + d * 0.5, j);
-            self.rubble(Relic::Rock, [wx, y, wz], [s; 3], turn, spin, spin * 0.7, heat * (1. - a * 0.8))
+            self.rubble(Relic::Rock, [wx, y, wz], [s; 3], [turn, spin, spin * 0.7], heat * (1. - a * 0.8))
         }
     }
     /// Sparks from the same place, faster and lighter than the rock.
@@ -148,8 +142,7 @@ impl Storm {
         }
     }
     /// A plate of ground heaved up on edge at (x, z), leaning away along `turn`. It drops back and sinks.
-    #[allow(clippy::too_many_arguments)]
-    pub fn plate(&mut self, x: f32, z: f32, turn: f32, a: f32, big: f32, seed: i32, heat: f32) {
+    pub fn plate(&mut self, Stamp([x, z], big, turn): Stamp, a: f32, seed: i32, heat: f32) {
         if a <= 0. || a > 2.2 {
             return;
         }
@@ -160,6 +153,6 @@ impl Storm {
         let y = self.floor(x, z) + 0.02 * up + hop - sink;
         let size = [big * up, 1.1, big * 1.25];
         self.from(x, z, seed);
-        self.rubble(Relic::Crust, [x, y, z], size, -turn, 0., tip, heat * (-a * 1.6).exp())
+        self.rubble(Relic::Crust, [x, y, z], size, [-turn, 0., tip], heat * (-a * 1.6).exp())
     }
 }

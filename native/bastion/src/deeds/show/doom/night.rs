@@ -169,14 +169,12 @@ impl Storm {
     }
     /// A crescent of fire flying towards `yaw`, its foremost point at `p`, `wide` metres to each side and `deep` from
     /// front to back; `tilt` rolls it about its way. `left` 0..1 of its life.
-    #[allow(clippy::too_many_arguments)]
-    pub fn slash(&mut self, p: P3, yaw: f32, tilt: f32, wide: f32, deep: f32, left: f32, heat: f32, seed: i32) {
+    pub fn slash(&mut self, p: P3, [yaw, tilt]: [f32; 2], [wide, deep]: [f32; 2], left: f32, heat: f32, seed: i32) {
         let [x, y, z] = spun([wide, wide * 0.5, deep], yaw, 0., tilt);
         self.works.night.add(Thing::Crescent, ink::place(p, x, y, z, [left, heat, seed as f32, 0.]))
     }
     /// An arc of fire from `p` along `yaw`, `span` metres long and `high`; it is there from `tail` to `head`, 0..1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn vault(&mut self, p: P3, yaw: f32, span: f32, high: f32, head: f32, tail: f32, heat: f32, seed: i32) {
+    pub fn vault(&mut self, p: P3, yaw: f32, [span, high]: [f32; 2], [head, tail]: [f32; 2], heat: f32, seed: i32) {
         if head <= tail {
             return;
         }

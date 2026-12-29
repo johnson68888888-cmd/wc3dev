@@ -1,5 +1,6 @@
 //! Preserve the original reverse insertion order inside 4 m cells. Both target ties and the first
 //! six contacts depend on it. Membership stays fixed during a step, positions follow sequential movement.
+mod rows;
 mod target;
 use crate::math;
 use crate::model::*;
@@ -30,7 +31,7 @@ pub struct Nearby {
     locations: Vec<u32>,
     contacts: Vec<Contacts>,
     bounds: Vec<target::Bounds>,
-    ids: std::collections::HashMap<u32, usize>,
+    live: rows::Rows,
 }
 fn bucket(x: f32) -> usize {
     (((x + EDGE) * 0.25) as usize).min(BIN - 1)
@@ -51,26 +52,26 @@ impl Default for Nearby {
             locations: vec![],
             contacts: vec![],
             bounds: vec![],
-            ids: Default::default(),
+            live: Default::default(),
         }
     }
 }
 impl Nearby {
     // Only expose point lookups. Simulation order comes from the unit list and ordered cells.
     pub fn index_of(&self, id: &u32) -> Option<&usize> {
-        self.ids.get(id)
+        self.live.get(*id)
     }
     pub fn rebuild(&mut self, units: &[Body]) {
         self.cells.fill(Cell::default());
         self.sleeping = false;
-        self.ids.clear();
+        self.live.reset(units.last().map_or(0, |u| u.id));
         self.homes.clear();
         self.homes.resize(units.len(), NOWHERE);
         for (i, u) in units.iter().enumerate() {
             if !u.alive() {
                 continue;
             }
-            self.ids.insert(u.id, i);
+            self.live.insert(u.id, i);
             self.sleeping |= u.asleep;
             let home = cell(u.pos);
             self.homes[i] = home as u32;
@@ -78,6 +79,7 @@ impl Nearby {
             c.end += 1;
             c.mask |= u.seat.bit();
         }
+        self.live.finish();
         let mut end = 0;
         for c in &mut self.cells {
             end += c.end;

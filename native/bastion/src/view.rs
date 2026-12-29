@@ -35,6 +35,7 @@ pub struct View {
     pub survey: crate::probe::Survey,
     pub scene: crate::deeds::Scene,
     blend: blend::Blend,
+    floor: crate::war::Floor,
 }
 pub use blend::lands;
 impl View {
@@ -43,6 +44,7 @@ impl View {
         for row in &mut self.batches {
             row.clear()
         }
+        self.floor.prepare(&g.s, r);
         self.blend.begin(g.s.units.len(), g.s.step);
         self.fire_marks(g, r);
         g.s.scene(r, &mut self.scene);

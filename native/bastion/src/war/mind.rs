@@ -35,6 +35,21 @@ impl Sim {
         let limit = f.turn * share * DT;
         a.yaw += delta.clamp(-limit, limit)
     }
+    fn site_priority(&self, r: &Rules, f: &Form, b: &Site) -> f32 {
+        let taste = &f.taste;
+        let d = b.spec(r, &self.s.seats[b.seat].tech);
+        if b.k == CC {
+            taste.house * 0.3
+        } else if matches!(b.k, Building::WOOD | Building::STONE | Building::GATE) {
+            taste.wall
+        } else if d.damage > 0. {
+            taste.gun
+        } else if d.income != [0, 0] || b.k == MILL {
+            taste.work
+        } else {
+            taste.house
+        }
+    }
     fn pick(&self, r: &Rules, seat: SeatId, f: &Form, p: P) -> (u32, P) {
         let mut mark = self
             .s
@@ -78,19 +93,7 @@ impl Sim {
             if b.hp <= 0. || !self.s.teams.hostile(seat, b.seat) {
                 continue;
             }
-            let d = b.spec(r, &self.s.seats[b.seat].tech);
-            let priority = if b.k == CC {
-                taste.house * 0.3
-            } else if matches!(b.k, Building::WOOD | Building::STONE | Building::GATE) {
-                taste.wall
-            } else if d.damage > 0. {
-                taste.gun
-            } else if d.income != [0, 0] || b.k == MILL {
-                taste.work
-            } else {
-                taste.house
-            };
-            weigh(b.id, b.p, priority)
+            weigh(b.id, b.p, self.site_priority(r, f, b))
         }
         mark
     }

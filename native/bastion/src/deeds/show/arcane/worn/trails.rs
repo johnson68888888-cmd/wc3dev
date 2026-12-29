@@ -70,7 +70,7 @@ pub fn tongues(s: &mut Storm, w: &Worn, past: &Past, from: &[P3], h: f32, back: 
     for (k, p) in from.iter().enumerate() {
         let k = k as i32;
         let tall = h * (0.65 + 0.7 * dice(k, 651)) * w.flicker(k) * w.on * w.surge;
-        s.flame(*p, tall, tall * 0.55, k as f32 * 3.7 + w.st.id as f32, 0.9, to)
+        s.flame(*p, [tall, tall * 0.55], k as f32 * 3.7 + w.st.id as f32, 0.9, to)
     }
 }
 /// Embers that rise off it and are left behind.
@@ -81,15 +81,13 @@ pub fn cinders(s: &mut Storm, w: &Worn, past: &Past, from: &[P3], n: i32, rise: 
 }
 /// A ribbon tied to `p` that streams even from one who stands still: `long` seconds of it, swaying, carried off by
 /// `blow` metres a second. `look`: joints, width, tint, alpha.
-#[allow(clippy::too_many_arguments)]
 pub fn tail(
     s: &mut Storm,
     w: &Worn,
     past: &mut Past,
     key: i32,
-    p: P3,
+    [p, blow]: [P3; 2],
     [long, sway]: [f32; 2],
-    blow: P3,
     (n, wide, tint, alpha): (i32, f32, Hue, f32),
 ) {
     let list = past.tails.entry(key).or_default();

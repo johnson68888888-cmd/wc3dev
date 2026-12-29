@@ -9,6 +9,23 @@ pub enum Contact {
     Pull,
 }
 impl Rite {
+    fn cannon_contacts(c: &Council, hits: &[f32], age: u32, list: &mut Vec<Contact>) {
+        use Contact::*;
+        for (k, &t) in hits.iter().enumerate() {
+            if k < 2 {
+                if age == step(t) {
+                    list.push(Main(k))
+                }
+                continue;
+            }
+            let duration = if k == 2 { c.beats.flight } else { c.beats.back };
+            for i in 0..8 {
+                if age == step(t) + step(duration * (i as f32 + 0.5) / 8.) {
+                    list.push(Pass { j: if k == 2 { i } else { 7 - i }, back: k != 2 })
+                }
+            }
+        }
+    }
     fn schedule(&self, c: &Council, age: u32, list: &mut Vec<Contact>) {
         use Contact::*;
         let clip = &c.forms[self.form].clips[self.clip];
@@ -52,22 +69,7 @@ impl Rite {
                     list.push(Pull)
                 }
             }
-            CANNON => {
-                for (k, &t) in hits.iter().enumerate() {
-                    if k < 2 {
-                        if age == step(t) {
-                            list.push(Main(k))
-                        }
-                        continue;
-                    }
-                    let duration = if k == 2 { c.beats.flight } else { c.beats.back };
-                    for i in 0..8 {
-                        if age == step(t) + step(duration * (i as f32 + 0.5) / 8.) {
-                            list.push(Pass { j: if k == 2 { i } else { 7 - i }, back: k != 2 })
-                        }
-                    }
-                }
-            }
+            CANNON => Self::cannon_contacts(c, hits, age, list),
             _ => {}
         }
     }

@@ -15,42 +15,6 @@ wlrApo=142 wqnJgH=127 wrsTRw=147 wvwzEn=137 wxAbPI=121 @client/wild/qa.gd fn.spe
 wPenHv=124 wc7qrO=123 wwD1Il=126 @client/wild/stag.gd w0TlvH=149 w6gBxy=155 w8Oali=146 w9jgfJ=122 wEPm62=129 wEuRzx=123
 wIhx-n=196 wKiqqT=138 wN3HUs=127 wjewVV=175 wksQqo=162 woAgZa=170 wrBq48=129 wtF8BC=169 @client/wild/surge.gdshader
 wjVAyk=123 wyEkHi=132 @client/wild/thirst.gdshader wH0Sid=121 @client/wild/vent.gdshader wMHu9y=126 wm8Hp1=123
-wwyLQO=121 @examples/speed.rs wh6YSV=121 @src/bin/bastion-replay.rs fn.run=58 wGaU3l=144 @src/city.rs
-fn.Sim.production=70 @src/city/damage.rs fn.Sim.repairs=51 @src/city/repairs.rs purpose=1 @src/climate/mod.rs
-fn.crate::view::View.fire_marks=53 @src/climate/tests.rs purpose=1 @src/data/build.rs fn.Tables.actors=59
-fn.Tables.compile=60 purpose=1 wHvHeX=258 @src/data/games.rs purpose=1 @src/data/references.rs fn.Tables.references=100
-@src/data/roles.rs fn.Tables.roles=63 @src/data/source.rs fn.load=55 @src/data/tests.rs purpose=1 @src/data/validate.rs
-fn.spec=105 purpose=1 w0eH_x=208 w2uEQB=134 wV__i_=232 wbRCn2=168 wfdm3M=193 wohaP3=141 @src/deeds/arcane/realm.rs
-args.Sim.erupt=1 args.Sim.falls_due=1 args.Sim.sign=1 @src/deeds/arcane/weaver.rs args.Sim.conjure=1
-@src/deeds/doom/eclipse.rs args.Sim.ahead=1 @src/deeds/doom/prey.rs args.Sim.fanned=1 @src/deeds/show/arcane/debris.rs
-args.rends=1 args.rubble=1 @src/deeds/show/arcane/kit.rs args.iceburst=1 args.leafstorm=1 args.starburst=1
-@src/deeds/show/arcane/pyre.rs args.firewall_at=1 @src/deeds/show/arcane/worn/trails.rs args.tail=1
-@src/deeds/show/doom/blood.rs args.Storm.claw=1 args.Storm.flit=1 @src/deeds/show/doom/kit.rs args.Storm.gush=1
-@src/deeds/show/doom/night.rs args.Storm.slash=1 args.Storm.vault=1 @src/deeds/show/doom/night/glass.rs
-args.Storm.glass=1 @src/deeds/show/field.rs args.Field.ring=1 @src/deeds/show/forge/aura.rs args.trail=1
-@src/deeds/show/forge/aura/emperor.rs args.hoop=1 @src/deeds/show/forge/aura/idle.rs args.creep=1 args.motes=1
-@src/deeds/show/forge/drake.rs args.shoot=1 @src/deeds/show/forge/emperor.rs args.spire=1 @src/deeds/show/forge/titan.rs
-args.tooth=1 @src/deeds/show/forge/yard/works.rs args.plume=1 @src/deeds/show/grand.rs args.Storm.lion=1
-@src/deeds/show/home/camp.rs args.source=1 @src/deeds/show/home/forts.rs args.Spot<'_>.along=1
-@src/deeds/show/home/wild.rs args.motes=1 @src/deeds/show/horde/shared/debris.rs args.Storm.crust=1
-args.Storm.crust_cold=1 args.Storm.mirror=1 args.Storm.plate=1 args.Storm.put=1 args.Storm.rubble=1 args.Storm.scorch=1
-args.Storm.throw_rock=1 @src/deeds/show/horde/shared/lightning.rs args.Storm.arc=1 @src/deeds/show/horde/shared/spray.rs
-args.Ink.burst=1 args.Ink.gout=1 args.Ink.ring=1 args.Ink.scatter=1 @src/deeds/show/ink.rs args.Ink.fume=1
-args.Ink.zone=1 @src/deeds/show/loom.rs args.Loom.card=1 args.Storm.flame=1 args.Storm.ice=1 @src/deeds/show/mod.rs
-wQQ84y=121 @src/deeds/show/rest.rs args.Spot<'_>.climb=1 @src/deeds/show/sod.rs args.lift=1 @src/deeds/show/storm.rs
-args.Storm.jet=1 @src/deeds/sky/acts.rs args.Sim.current=1 @src/deeds/sky/blows.rs args.Sim.rake=1 args.Sim.sector=1
-@src/deeds/sky/mod.rs args.Sim.omen=1 @src/dispatch/night.rs fn.Sim.night_spawn=51 @src/dispatch/routes.rs wD1GfX=214
-wFti_G=159 wzLQn6=133 @src/dispatch/tests.rs purpose=1 @src/frontier/camps.rs fn.Sim.party=59 fn.Sim.patrol=55
-@src/frontier/contracts.rs w1FwIx=226 wMF8pM=122 @src/game.rs fn.Sim.step=76 @src/lab.rs file=682 fn.Sim.exhibit=127
-fn.Sim.muster=79 fn.Sim.rehearse=205 fn.Sim.stand_off=68 wt0bYX=121 @src/lab/duel.rs fn.Sim.spar=89 wGNWtv=176
-wZxKZj=138 wrNVVG=166 @src/lab_tests.rs purpose=1 wJydyp=122 wSIeSe=136 @src/league/mod.rs w2tL9Z=158
-@src/league/watch.rs fn.Stats.movement=59 fn.Watch.observe=53 fn.Watch.trace=51 wQiJII=196 wgWqh8=121 wjjiP0=134
-@src/march.rs fn.Sim.hunt=80 fn.Sim.march=138 @src/persistence.rs fn.Sim.valid=67 @src/replay.rs
-fn.Sim.reconstruct_from=51 @src/replay/viewer.rs fn.Viewer.control=51 wB6z2K=125 wPRsxd=135 @src/replay/viewer/tests.rs
-purpose=1 @src/research/power.rs fn.Sim.battery=67 wMcUXv=121 @src/space/construction.rs fn.Field.extend_towns=51
-@src/space/near/target.rs fn.Nearby.nearest_for=51 @src/tactics/report.rs fn.Roster.include=53 wJj0nl=130 wN5v9H=221
-wNjwaB=125 wQGKF8=125 @src/targeting/tests.rs purpose=1 @src/tests.rs wgd_4i=123 @src/war/duel.rs fn.Sim.lord_step=71
-@src/war/impact.rs fn.Rite.touch=70 @src/war/mind.rs fn.Sim.pick=59 @src/war/mod.rs fn.Sim.five=84 @src/war/rites.rs
-fn.Rite.schedule=62 @src/war/stage.rs wAaOfG=146 wr_WpT=148 @src/war/tests.rs purpose=1 @src/wild/aspect.rs purpose=1
-@src/wild/impact.rs purpose=1 @src/wild/mind.rs fn.Sim.stag_choice=53 @src/wild/mod.rs fn.Sim.wild_step=56
-@src/wild/tests.rs purpose=1
+wwyLQO=121 @src/lab.rs file=682 fn.Sim.exhibit=127 fn.Sim.muster=79 fn.Sim.rehearse=205 fn.Sim.stand_off=68 wt0bYX=121
+@src/lab/duel.rs fn.Sim.spar=89 wGNWtv=176 wZxKZj=138 wrNVVG=166 @src/wild/aspect.rs purpose=1 @src/wild/impact.rs
+purpose=1 @src/wild/mind.rs fn.Sim.stag_choice=53 @src/wild/mod.rs fn.Sim.wild_step=56 @src/wild/tests.rs purpose=1

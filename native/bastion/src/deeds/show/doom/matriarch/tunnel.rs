@@ -1,5 +1,6 @@
 //! The matriarch dives beneath the turf and breaks through.
 use super::*;
+use crate::deeds::show::forms::{Life, Spray, Stamp};
 
 pub fn plunge(s: &mut Storm, o: &Mark, a: f32) {
     let [x, y, z] = o.p;
@@ -8,7 +9,7 @@ pub fn plunge(s: &mut Storm, o: &Mark, a: f32) {
     s.plates([x, z], 4.2, a - 0.08, 11, 1.2, o.seed + 200);
     s.hurl([x, z], 1.5, a, Fragments { n: 14, speed: 11., size: 1.3 }, o.seed);
     s.dust_wall([x, z], [2., 4.2], a, 24, 1.7, o.seed);
-    s.throw_rock(x, z, a, 22, 0.6, 9., o.seed, 0.);
+    s.throw_rock([x, z], a, Spray(22, 9., 0.6, o.seed), 0.);
     // The rest of her keeps grinding the edge of the hole.
     for i in 0..16 {
         let u = (a * 1.4 + i as f32 / 16.).fract();
@@ -36,7 +37,7 @@ pub fn ridge(s: &mut Storm, o: &Mark, a: f32) {
         let off = side * (0.55 + 0.5 * dice(j, 1));
         let (x, z) = (o.p[0] + lx * u + across.cos() * off, o.p[2] + lz * u + across.sin() * off);
         let turn = across + if side < 0. { TAU * 0.5 } else { 0. };
-        s.crust_cold(x, z, turn, b, 1.5 + 1.1 * dice(j, 2), j, 0.35);
+        s.crust_cold(Stamp([x, z], 1.5 + 1.1 * dice(j, 2), turn), Life(b, 0.35), j);
         if b < 1.4 {
             let y = s.floor(x, z) + 0.5 + b;
             s.clod([x, y, z], 1.2 + b * 2.4, j, 0.06 + b * 0.62, CLOD)
@@ -56,7 +57,7 @@ pub fn ridge(s: &mut Storm, o: &Mark, a: f32) {
         let size = 0.18 + 0.2 * dice(i, 5);
         let hop = near * 1.1 * (TAU * 0.5 * u).sin();
         s.from(x, z, i);
-        s.rubble(Relic::Rock, [x, y + hop, z], [size; 3], f, u * 4., u * 2., 0.);
+        s.rubble(Relic::Rock, [x, y + hop, z], [size; 3], [f, u * 4., u * 2.], 0.);
         s.clod([x, y + 0.3 + u * 0.6, z], 0.8 + u, i, 0.25 + u * 0.6, CLOD)
     }
 }
@@ -67,8 +68,8 @@ pub fn breach(s: &mut Storm, o: &Mark, a: f32) {
     s.plates([x, z], 5.4, a - 0.07, 16, 1.9, o.seed + 300);
     s.hurl([x, z], 1.5, a, Fragments { n: 26, speed: 17., size: 2.1 }, o.seed);
     s.dust_wall([x, z], [2.5, 7.], a, 36, 2.2, o.seed);
-    s.throw_rock(x, z, a, 40, 0.95, 12., o.seed, 0.);
-    s.gush(Wet::Gore, &o.at([x, y + 4., z]), a, 26, 9., TAU * 0.5, 0.45);
+    s.throw_rock([x, z], a, Spray(40, 12., 0.95, o.seed), 0.);
+    s.gush(Wet::Gore, &o.at([x, y + 4., z]), a, 26, 9., [TAU * 0.5, 0.45]);
     // Earth carried up with her, and pouring off her sides.
     for i in 0..46 {
         let j = o.seed + i * 3;
@@ -99,9 +100,9 @@ pub fn fall(s: &mut Storm, o: &Mark, a: f32) {
         }
         let (x, z) = on(along, side * (2.4 + 1.6 * dice(j, 2)));
         let turn = (-dx * side).atan2(dz * side);
-        s.crust_cold(x, z, turn, a - 0.02 * dice(j, 3), 1.2 + 1.5 * dice(j, 4), j, 0.7 + dice(j, 5))
+        s.crust_cold(Stamp([x, z], 1.2 + 1.5 * dice(j, 4), turn), Life(a - 0.02 * dice(j, 3), 0.7 + dice(j, 5)), j)
     }
     let (x, z) = on(4., 0.);
     s.hurl([x, z], 2.5, a, Fragments { n: 16, speed: 11., size: 1.6 }, o.seed);
-    s.throw_rock(x, z, a, 20, 0.6, 12., o.seed, 0.)
+    s.throw_rock([x, z], a, Spray(20, 12., 0.6, o.seed), 0.)
 }

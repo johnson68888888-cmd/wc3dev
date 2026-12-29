@@ -4,6 +4,7 @@ use super::super::super::arcane::{blade, sentence::*, star_spot, sweep_at};
 use super::debris::*;
 use super::kit::*;
 use super::*;
+use crate::deeds::show::forms::{Axis, Life, Spray};
 use std::f32::consts::PI;
 
 /// A star comes down with its tail, `u` 0..1 of its fall.
@@ -11,7 +12,7 @@ fn plunge(s: &mut Storm, from: P3, to: P3, u: f32) {
     let at = |v: f32| part(from, to, (u - (1. - v) * 0.5).max(0.).powf(1.7));
     let p = at(1.);
     s.from(0., 0., 7);
-    s.ice(Ice::Crag, add(p, [0., -0.6, 0.]), [0.1, 1., 0.15], u * 9., 2.6, 2.2, 2.2, 0.);
+    s.ice(Ice::Crag, add(p, [0., -0.6, 0.]), Axis([0.1, 1., 0.15], u * 9., 2.6, 2.2), 2.2, 0.);
     s.glint(p, 6., STAR, 1.5);
     streamer(s, at, 12, 0.75, ARCANE, 0.9, false);
     streamer(s, at, 12, 0.315, STAR, 1., false)
@@ -25,7 +26,7 @@ fn great(s: &mut Storm, n: &Mark, a: f32) {
     }
     let at = add(n.p, [0., 16.5 * (1. - drop) + 1., 0.]);
     s.from(0., 0., 7);
-    s.ice(Ice::Crag, add(at, [0., -3. * g, 0.]), [0.1, 1., 0.1], a * 1.5, 6.5 * g, 4.5 * g, 1.4 + g, 0.);
+    s.ice(Ice::Crag, add(at, [0., -3. * g, 0.]), Axis([0.1, 1., 0.1], a * 1.5, 6.5 * g, 4.5 * g), 1.4 + g, 0.);
     s.glow(at, 7. * g, ARCANE, 0.7 * g);
     s.glint(at, 15. * g, STAR, 1.1 * g);
     for k in 0..26 {
@@ -88,9 +89,9 @@ pub fn doom(s: &mut Storm, n: &Mark, a: f32) {
     jar(s, n.p, a, 0.07);
     s.glow(add(n.p, [0., 1.2, 0.]), n.size * 1.5, ARCANE, flash(a, 0.25));
     s.ring(n.p, n.size * 1.1, ARCANE, n.seed, a / 0.4);
-    rends(s, n.p, n.seed, 5, n.size, ARCANE, a, 1.8);
-    rubble(s, n.p, n.seed, 8, 8., 0.45, a, 0.);
-    starburst(s, add(n.p, [0., 0.8, 0.]), 24, 13., 0.6, STAR, a, n.seed, 0.9, 11.);
+    rends(s, n.p, n.seed, 5, n.size, ARCANE, Life(a, 1.8));
+    rubble(s, n.p, Spray(8, 8., 0.45, n.seed), a, 0.);
+    starburst(s, add(n.p, [0., 0.8, 0.]), Spray(24, 13., 0.6, n.seed), STAR, Life(a, 0.9), 11.);
     dust_wave(s, n.p, n.size * 1.2, 6, a, n.seed, 1.)
 }
 pub fn cataclysm(s: &mut Storm, n: &Mark, a: f32) {
@@ -102,7 +103,7 @@ pub fn cataclysm(s: &mut Storm, n: &Mark, a: f32) {
     s.glow(add(n.p, [0., 2.5, 0.]), size * 1.5, ARCANE, 1.3 * flash(a, 0.4));
     s.glow(add(n.p, [0., 2., 0.]), size * 0.7, STAR, 1.4 * flash(a, 0.22));
     s.ring(n.p, size * 1.15, ARCANE, n.seed, a / 0.3);
-    rends(s, n.p, n.seed, 13, size * 1.25, ARCANE, a, 4.);
+    rends(s, n.p, n.seed, 13, size * 1.25, ARCANE, Life(a, 4.));
     // A crown of light is thrown up round the crater.
     if a < 0.75 {
         for k in 0..18 {
@@ -110,13 +111,13 @@ pub fn cataclysm(s: &mut Storm, n: &Mark, a: f32) {
             let q = round(n.p, turn, size * (0.2 + 0.55 * eased(a, 0., 0.35)), 0.);
             let long = 10. * (PI * (a / 0.75).powf(0.45)).sin() * (0.7 + 0.6 * dice(k + n.seed, 795));
             let to = unit([turn.cos() * 0.75, 1., turn.sin() * 0.75]);
-            s.jet([q[0], s.floor(q[0], q[2]), q[2]], to, long, 3.6, mul(ARCANE, 0.45), n.seed + k, a * 0.9)
+            s.jet([q[0], s.floor(q[0], q[2]), q[2]], to, [long, 3.6], mul(ARCANE, 0.45), n.seed + k, a * 0.9)
         }
     }
     let heart = add(n.p, [0., 1.5, 0.]);
-    rubble(s, n.p, n.seed, 48, 17., 1.05, a, 0.);
-    iceburst(s, heart, 26, 16., 0.9, a, n.seed, 1.9);
-    starburst(s, heart, 110, 25., 0.85, STAR, a, n.seed, 1.6, 10.);
+    rubble(s, n.p, Spray(48, 17., 1.05, n.seed), a, 0.);
+    iceburst(s, heart, Spray(26, 16., 0.9, n.seed), Life(a, 1.9));
+    starburst(s, heart, Spray(110, 25., 0.85, n.seed), STAR, Life(a, 1.6), 10.);
     dust_wave(s, n.p, size * 1.8, 20, a, n.seed, 1.9);
     // Its smoke never burns red as that of a fire does.
     for k in 0..6 {
@@ -170,7 +171,7 @@ fn spear(s: &mut Storm, n: &Mark, k: i32, a: f32) {
     let tip = [sn * lean + cs * side, 1., cs * lean - sn * side];
     let heat = 0.9 + 1.5 * flash(age, 0.3) + 1.6 * way(age, STANDS - 0.16, STANDS);
     let (kind, wide) = if mid { (Ice::Crag, 2.9) } else { (Ice::Spire, 2.2) };
-    s.ice(kind, add(p, [0., -0.5, 0.]), tip, d(6) * 6., tall, wide, heat, 1.)
+    s.ice(kind, add(p, [0., -0.5, 0.]), Axis(tip, d(6) * 6., tall, wide), heat, 1.)
 }
 /// What is left of the spears flies off, turning, and rains down.
 fn splinters(s: &mut Storm, n: &Mark, b: f32) {
@@ -187,7 +188,7 @@ fn splinters(s: &mut Storm, n: &Mark, b: f32) {
         let q = [x, y.max(s.floor(x, z) + 0.1), z];
         let spin = b * (4. + 8. * d(7));
         let long = (0.7 + 1.5 * d(8)) * (1. - eased(b, 1.1, 1.7));
-        s.ice(Ice::Shard, q, [spin.sin() + 0.01, spin.cos(), d(3) - 0.5], k as f32, long, long * 0.8, 1.2, 1.)
+        s.ice(Ice::Shard, q, Axis([spin.sin() + 0.01, spin.cos(), d(3) - 0.5], k as f32, long, long * 0.8), 1.2, 1.)
     }
 }
 pub fn upheaval(s: &mut Storm, n: &Mark, a: f32) {
@@ -206,10 +207,10 @@ pub fn upheaval(s: &mut Storm, n: &Mark, a: f32) {
     for k in 0..9 {
         let (p, _) = along(s, n, (k - 4) as f32 / 4., 1.);
         let seed = n.seed + k * 13;
-        rubble(s, p, seed, 9, 15., 1., a, 0.);
+        rubble(s, p, Spray(9, 15., 1., seed), a, 0.);
         s.glow(add(p, [0., 1.6, 0.]), 6., ARCANE, 0.95 * flash(a, 0.32));
-        starburst(s, add(p, [0., 0.6, 0.]), 16, 22., 0.75, ARCANE, a, seed, 1.2, 12.);
-        starburst(s, add(p, [0., 4., 0.]), 9, 12., 0.7, ARCANE, a - STANDS, seed + 5, 0.9, 9.);
+        starburst(s, add(p, [0., 0.6, 0.]), Spray(16, 22., 0.75, seed), ARCANE, Life(a, 1.2), 12.);
+        starburst(s, add(p, [0., 4., 0.]), Spray(9, 12., 0.7, seed + 5), ARCANE, Life(a - STANDS, 0.9), 9.);
         dust_wave(s, p, 8., 7, a, seed, 1.8)
     }
 }

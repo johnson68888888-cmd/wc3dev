@@ -2,6 +2,7 @@
 use super::super::Curtain;
 use super::fallen::round;
 use super::*;
+use crate::deeds::show::forms::{Glow, Life, Stamp};
 use crate::war::Lift;
 const DEEP: f32 = 10.;
 
@@ -69,7 +70,7 @@ pub fn weightless(s: &mut Storm, n: &Mark, a: f32, lasts: f32, turns: f32) {
         if i % 3 > 0 {
             let size = [big, big * 0.8, big];
             s.from(n.p[0] + i as f32 * 0.1, n.p[2], j);
-            s.rubble(Relic::Rock, p, size, j as f32 + a * 2., a * dice(j, 8) * 3., a, 0.1)
+            s.rubble(Relic::Rock, p, size, [j as f32 + a * 2., a * dice(j, 8) * 3., a], 0.1)
         } else {
             s.glow(p, 0.5, STARLIGHT, 1.5 * on * (std::f32::consts::PI * v).sin())
         }
@@ -83,7 +84,7 @@ pub fn weightless(s: &mut Storm, n: &Mark, a: f32, lasts: f32, turns: f32) {
     for i in 0..7usize {
         let flick = 0.4 + 0.6 * dice(i as i32, (s.time * 9.) as i32);
         let (p, q) = (at[i * 5 % at.len()], at[(i * 5 + 3) % at.len()]);
-        s.arc(p, q, 60 + i as i32 * 11, 0.8, taut * flick, if i % 2 == 1 { PALE } else { VOLT }, 1.)
+        s.arc(p, q, 60 + i as i32 * 11, 0.8, Glow(if i % 2 == 1 { PALE } else { VOLT }, taut * flick), 1.)
     }
     s.glow(add(n.p, [0., 1.5, 0.]), n.size * 0.6, BLUE, 0.22 * taut)
 }
@@ -95,7 +96,7 @@ pub fn slam(s: &mut Storm, n: &Mark, a: f32) {
         s.lay(Sheet::Pit, x, z, n.size * 1.06, deep, [1.8 * fade(a, 0.14), 1.4, 0.])
     }
     if a < 0.1 {
-        s.scorch(x, z, n.size * 1.05, 1., 0., 1., 1.)
+        s.scorch([x, z], n.size * 1.05, [1., 1., 0.], 1.)
     }
     s.glow([x, y + 1.5, z], n.size * 0.9, STARLIGHT, 1.1 * fade(a, 0.12));
     // What is left in the pit: lumps on their sides, sinking.
@@ -124,7 +125,7 @@ pub fn slam(s: &mut Storm, n: &Mark, a: f32) {
             let (px, pz, turn) = round(n, j, i, many, n.size * (1.12 + 0.27 * f));
             let size = (3.9 - 1.3 * f) * (0.6 + 0.7 * dice(j, 2));
             let b = a - 0.05 - 0.09 * f;
-            s.crust(px, pz, turn + 0.8 * (dice(j, 1) - 0.5), b, size, j, 0.3 + 0.25 * dice(j, 3))
+            s.crust(Stamp([px, pz], size, turn + 0.8 * (dice(j, 1) - 0.5)), Life(b, 0.3 + 0.25 * dice(j, 3)), j)
         }
     }
     for i in 0..34 {

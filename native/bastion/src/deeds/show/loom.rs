@@ -1,5 +1,6 @@
 //! Cards, frost, fire, pages and floating gear for the arcane court.
 use super::{dice, glide, storm::*};
+use crate::deeds::show::forms::{Axis, Glow};
 
 #[derive(Clone, Copy)]
 pub enum Ice {
@@ -46,8 +47,7 @@ impl Loom {
     pub fn lists(&self) -> impl Iterator<Item = &Vec<[f32; 16]>> {
         self.cards.iter().chain(&self.ices).chain([&self.pages]).chain(&self.wares)
     }
-    #[allow(clippy::too_many_arguments)]
-    fn card(&mut self, kind: Card, p: P3, wide: f32, way: P3, tall: f32, seed: f32, tint: Hue, u: f32) {
+    fn card(&mut self, kind: Card, p: P3, [wide, tall]: [f32; 2], way: P3, seed: f32, Glow(tint, u): Glow) {
         let list = &mut self.cards[kind as usize];
         if list.len() < CARD_ROOM[kind as usize] {
             list.push(card(p, wide, way, tall, seed, tint, u))
@@ -58,21 +58,21 @@ impl Storm {
     /// A star as the eye draws it: a point with four fine rays and a breath of light.
     pub fn glint(&mut self, p: P3, size: f32, tint: Hue, power: f32) {
         if power > 0.02 {
-            self.loom.card(Card::Glint, p, size, [0.; 3], size, 0., tint, power)
+            self.loom.card(Card::Glint, p, [size, size], [0.; 3], 0., Glow(tint, power))
         }
     }
     /// A rift standing at `p`, `open` 0..1. `white`: the bright one.
     pub fn gate(&mut self, p: P3, w: f32, h: f32, open: f32, white: bool, seed: i32) {
         if open > 0.01 {
             let tint = [if white { 1. } else { 0. }, 0., 0.];
-            self.loom.card(Card::Gate, p, w, [0.; 3], h, seed as f32, tint, open.min(1.))
+            self.loom.card(Card::Gate, p, [w, h], [0.; 3], seed as f32, Glow(tint, open.min(1.)))
         }
     }
     /// Frost `r` metres round, `grown` 0..1 and `thawed` 0..1.
     pub fn rime(&mut self, x: f32, z: f32, r: f32, grown: f32, thawed: f32, seed: i32) {
         if grown > 0.02 && thawed < 1. {
             let p = [x, self.floor(x, z) + 0.05, z];
-            self.loom.card(Card::Rime, p, r * 2.4, [0.; 3], r * 2.4, seed as f32, [grown, 0., 0.], thawed)
+            self.loom.card(Card::Rime, p, [r * 2.4, r * 2.4], [0.; 3], seed as f32, Glow([grown, 0., 0.], thawed))
         }
     }
     /// A crack from `a` to `b` on the ground, `w` metres across with its light.
@@ -85,30 +85,28 @@ impl Storm {
         let d = less(to, from);
         let long = dot(d, d).sqrt();
         if long > 0.05 {
-            self.loom.card(Card::Crack, from, w, mul(d, 1. / long), long, seed as f32, tint, heat)
+            self.loom.card(Card::Crack, from, [w, long], mul(d, 1. / long), seed as f32, Glow(tint, heat))
         }
     }
     /// A tongue from `p`, `h` tall and `w` wide. It leans into view a little, or streams along `way`.
-    #[allow(clippy::too_many_arguments)]
-    pub fn flame(&mut self, p: P3, h: f32, w: f32, seed: f32, heat: f32, way: Option<P3>) {
+    pub fn flame(&mut self, p: P3, [h, w]: [f32; 2], seed: f32, heat: f32, way: Option<P3>) {
         if h >= 0.06 {
-            self.loom.card(Card::Flame, p, w, way.unwrap_or_default(), h, seed, [0.; 3], heat)
+            self.loom.card(Card::Flame, p, [w, h], way.unwrap_or_default(), seed, Glow([0.; 3], heat))
         }
     }
     /// A low bed of flame with many tongues.
     pub fn hearth(&mut self, p: P3, h: f32, w: f32, seed: f32, heat: f32) {
         if h >= 0.08 {
-            self.loom.card(Card::Hearth, p, w, [0.; 3], h, seed, [0.; 3], heat)
+            self.loom.card(Card::Hearth, p, [w, h], [0.; 3], seed, Glow([0.; 3], heat))
         }
     }
     pub fn plume(&mut self, p: P3, h: f32, w: f32, seed: f32, u: f32) {
         if u > 0. && u < 1. {
-            self.loom.card(Card::Plume, p, w, [0.; 3], h, seed, [0.; 3], u)
+            self.loom.card(Card::Plume, p, [w, h], [0.; 3], seed, Glow([0.; 3], u))
         }
     }
     /// Ice `long` metres along `way`, turned `spin` about it. A shard has its middle at `p`, the others their foot.
-    #[allow(clippy::too_many_arguments)]
-    pub fn ice(&mut self, kind: Ice, p: P3, way: P3, spin: f32, long: f32, wide: f32, heat: f32, gem: f32) {
+    pub fn ice(&mut self, kind: Ice, p: P3, Axis(way, spin, long, wide): Axis, heat: f32, gem: f32) {
         // One that spins has been told its shape by `from`; all others have it from the way they are turned.
         let seed = self.torn.take().map_or((spin * 71.3).abs() % 97., |t| t[2]);
         let list = &mut self.loom.ices[kind as usize];

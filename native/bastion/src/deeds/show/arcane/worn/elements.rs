@@ -1,5 +1,6 @@
 //! Frost, fire and lightning anchored to the body and its footsteps.
 use super::*;
+use crate::deeds::show::forms::{Axis, Glow};
 
 pub(super) fn blaze(s: &mut Storm, w: &Worn, past: &mut Past) {
     let (wing, hem) = (w.fig.set("wing"), w.fig.set("hem"));
@@ -17,7 +18,13 @@ pub(super) fn rime(s: &mut Storm, w: &Worn, past: &mut Past) {
         let up = w.kin.tall * 0.86 + 0.16 * (f * 1.7).sin() + 0.06 * (w.now * 1.6 + f).sin();
         let p = round(add(w.p, off), turn, 0.72 + 0.16 * (f * 2.1).sin(), up);
         let long = (0.34 + 0.2 * dice(k, 661)) * w.on * (0.7 + 0.3 * w.surge);
-        s.ice(Ice::Shard, p, [turn.cos() * 0.55, 1., turn.sin() * 0.55], turn, long, long * 0.6, 1.1 * w.surge, 0.)
+        s.ice(
+            Ice::Shard,
+            p,
+            Axis([turn.cos() * 0.55, 1., turn.sin() * 0.55], turn, long, long * 0.6),
+            1.1 * w.surge,
+            0.,
+        )
     }
     motes(w, past, &w.fig.set("hem"), 9, 1.7, 47, |p, u, d| {
         if w.on > 0.4 {
@@ -39,7 +46,7 @@ pub(super) fn forge(s: &mut Storm, w: &Worn, past: &mut Past) {
     for (k, p) in shoulder.iter().enumerate() {
         let k = k as i32;
         let long = (0.75 + 0.4 * dice(k, 671)) * w.flicker(k) * w.on * w.surge;
-        s.jet(add(*p, [0., -0.12, 0.]), to, long, 0.62, DEEP, k * 5 + w.who(), 0.3)
+        s.jet(add(*p, [0., -0.12, 0.]), to, [long, 0.62], DEEP, k * 5 + w.who(), 0.3)
     }
     for p in w.fig.set("fist") {
         s.glint(p, 0.55 * w.flicker(2), ARCANE, 0.7 * w.on * w.surge)
@@ -91,13 +98,13 @@ pub(super) fn thunderer(s: &mut Storm, w: &Worn, past: &mut Past) {
         let from = any(dice(beat + k, 682));
         let to = if k % 2 > 0 { crown[k as usize % crown.len()] } else { any(dice(beat + k, 683)) };
         if from != to {
-            s.arc(from, to, k * 9 + w.who(), 0.75 * 0.6, w.on, VIOLET_BOLT, 1.)
+            s.arc(from, to, k * 9 + w.who(), 0.75 * 0.6, Glow(VIOLET_BOLT, w.on), 1.)
         }
     }
     for (arm, tip, c) in [("armL", "fingerL", 76), ("armR", "fingerR", 82)] {
         for k in 0..2 {
             if dice(beat + k, 686 + c) < 0.7 {
-                s.arc(w.on(arm), w.on(tip), k * 5 + c, 0.25, w.on, VIOLET_BOLT, 1.)
+                s.arc(w.on(arm), w.on(tip), k * 5 + c, 0.25, Glow(VIOLET_BOLT, w.on), 1.)
             }
         }
     }
@@ -106,7 +113,7 @@ pub(super) fn thunderer(s: &mut Storm, w: &Worn, past: &mut Past) {
         let own = c.floor() as i32 + w.who();
         let q = round(w.p, dice(own, 685) * TAU, 0.95, 0.);
         let foot = [q[0], s.floor(q[0], q[2]) + 0.05, q[2]];
-        s.arc(spike[own as usize % spike.len()], foot, own, 0.4, w.on, VIOLET_BOLT, 1.);
+        s.arc(spike[own as usize % spike.len()], foot, own, 0.4, Glow(VIOLET_BOLT, w.on), 1.);
         s.glint(foot, 0.9, THUNDER, 1.1 * w.on)
     }
     for p in &spike {
@@ -125,7 +132,7 @@ pub(super) fn threaded(s: &mut Storm, w: &Worn, past: &mut Past) {
         let k = k as i32;
         let (long, sway) = (1.25 + 0.4 * dice(k, 691), 0.16 + 0.16 * dice(k, 692));
         let (wide, ink) = if k % 2 == 0 { (0.035, [0.8, 0.76, 0.66]) } else { (0.075, [0.4, 0.16, 1.2]) };
-        tail(s, w, past, k, p, [long, sway], wind, (24, wide, ink, 0.8 * w.on))
+        tail(s, w, past, k, [p, wind], [long, sway], (24, wide, ink, 0.8 * w.on))
     }
     let off = lag_of(w, past, 0.18);
     for (k, side) in [-1., 1.].into_iter().enumerate() {

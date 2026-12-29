@@ -159,7 +159,7 @@ impl Sim {
             }
             (Task::Strike, _) => {
                 self.portend(Sign::Mow, h, at, yaw, d.reach, &[]);
-                for p in self.fanned(r, h, x, z, yaw, d.reach, MOWS) {
+                for p in self.fanned(r, h, [x, z, yaw], d.reach, MOWS) {
                     self.maul(r, h, &p, None, Blow::damage(d.share));
                 }
             }

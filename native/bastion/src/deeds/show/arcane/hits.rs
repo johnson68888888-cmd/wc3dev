@@ -1,13 +1,14 @@
 //! What flies, each with a body of its own kind and a tail along the way it really came, and where it ends.
 use super::kit::*;
 use super::{Hue, *};
+use crate::deeds::show::forms::{Axis, Life, Spray};
 
 pub fn stars(s: &mut Storm, n: &Mark, a: f32, tint: Hue, many: i32, fast: f32, big: f32) {
     if a > 0.8 {
         return;
     }
     s.glint(n.p, 2.4 * big, tint, 1.6 * flash(a, 0.25));
-    starburst(s, n.p, many, fast, 0.42 * big, tint, a, n.seed, 0.7, 8.)
+    starburst(s, n.p, Spray(many, fast, 0.42 * big, n.seed), tint, Life(a, 0.7), 8.)
 }
 pub fn flames(s: &mut Storm, n: &Mark, a: f32, big: f32) {
     if a > 0.9 {
@@ -17,14 +18,14 @@ pub fn flames(s: &mut Storm, n: &Mark, a: f32, big: f32) {
     let foot = [x, s.floor(x, z), z];
     s.glow(n.p, 2.6 * big, FIRE, 1.1 * flash(a, 0.22));
     let h = 1.7 * big * (std::f32::consts::PI * (a / 0.55).min(1.).sqrt()).sin();
-    s.flame(foot, h, 1.3 * big, n.seed as f32, 1., None);
+    s.flame(foot, [h, 1.3 * big], n.seed as f32, 1., None);
     if a < 0.04 {
-        s.scorch(x, z, 0.6 * big, 0., 0.2, 1., 1.)
+        s.scorch([x, z], 0.6 * big, [0., 1., 0.2], 1.)
     }
-    starburst(s, n.p, (10. * big) as i32, 7. + big * 2., 0.3, FIRE, a, n.seed, 0.7, 10.)
+    starburst(s, n.p, Spray((10. * big) as i32, 7. + big * 2., 0.3, n.seed), FIRE, Life(a, 0.7), 10.)
 }
 pub fn ices(s: &mut Storm, n: &Mark, a: f32, many: i32, size: f32) {
-    iceburst(s, n.p, many, 6., size, a, n.seed, 0.9);
+    iceburst(s, n.p, Spray(many, 6., size, n.seed), Life(a, 0.9));
     s.glint(n.p, 1.8, FROST, 1.2 * flash(a, 0.2));
     s.puff(n.p, 1.4 + a, n.seed, a / 0.9, RIME_DUST)
 }
@@ -51,7 +52,7 @@ pub fn fly(s: &mut Storm, q: &Flown, lag: f32) {
                 if cone { (0.13, 0.22, 12., 1.5, 0.62, 1.4) } else { (0.1, 0.12, 14., 0.95, 0.42, 1.2) };
             flight.tail(s, life, width, FROST, 9, false);
             s.from(0., 0., q.seed);
-            s.ice(Ice::Shard, p, d, t * spin, long, wide, heat, 0.);
+            s.ice(Ice::Shard, p, Axis(d, t * spin, long, wide), heat, 0.);
             if cone {
                 s.glint(p, 1.1, FROST, 0.7)
             }
@@ -65,10 +66,10 @@ pub fn fly(s: &mut Storm, q: &Flown, lag: f32) {
         Dart::Ember => {
             flight.tail(s, 0.2, 0.2, [1.7, 0.5, 0.06], 9, false);
             for k in 0..3 {
-                s.flame(p, 0.9 + 0.25 * k as f32, 0.62, seed + k as f32 * 7., 0.95, back)
+                s.flame(p, [0.9 + 0.25 * k as f32, 0.62], seed + k as f32 * 7., 0.95, back)
             }
             s.glow(p, 1.5, FIRE, 0.55);
-            s.rubble(Relic::Rock, p, [0.2, 0.2, 0.26], t * 9., t * 13., 0., 1.6)
+            s.rubble(Relic::Rock, p, [0.2, 0.2, 0.26], [t * 9., t * 13., 0.], 1.6)
         }
         Dart::Arrow => {
             flight.tail(s, 0.09, 0.07, ARCANE, 9, false);
@@ -80,7 +81,7 @@ fn feather(s: &mut Storm, p: P3, d: P3, seed: f32, back: Option<P3>) {
     for k in -1..=1 {
         let (f, w) = (k as f32, (k as f32).abs());
         let r = [p[0] - d[0] * 0.3 * w - d[2] * f * 0.2, p[1], p[2] - d[2] * 0.3 * w + d[0] * f * 0.2];
-        s.flame(r, 1.5 - w * 0.4, 0.46, seed + f, 1., back)
+        s.flame(r, [1.5 - w * 0.4, 0.46], seed + f, 1., back)
     }
 }
 fn barbs(s: &mut Storm, p: P3, d: P3, ink: Hue) {

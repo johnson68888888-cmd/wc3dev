@@ -96,7 +96,6 @@ impl Sim {
     }
     fn lord_step(&mut self, r: &Rules, a: &mut Lord, i: usize, n: usize) {
         let t = self.s.step;
-        let f = &r.war.forms[a.form];
         let mut u = self.s.units[i];
         u.prev = u.pos;
         a.prev = u.pos;
@@ -122,14 +121,19 @@ impl Sim {
         }
         let spent = self.tires(a, u.hp);
         a.hp = u.hp;
+        self.lord_action(r, a, &mut u, n, spent);
+        a.last = u.pos;
+        u.yaw = a.yaw;
+        self.s.units[i] = u;
+    }
+    fn lord_action(&mut self, r: &Rules, a: &mut Lord, u: &mut Body, n: usize, spent: bool) {
+        let t = self.s.step;
+        let f = &r.war.forms[a.form];
         let elapsed = t - a.start;
         let clip = &f.clips[a.clip];
         if told(a.form, a.clip) {
-            let over = self.play_doom(r, a, &mut u, n);
+            let over = self.play_doom(r, a, u, n);
             if over || elapsed < step(clip.seconds) {
-                a.last = u.pos;
-                u.yaw = a.yaw;
-                self.s.units[i] = u;
                 return;
             }
         }
@@ -155,14 +159,11 @@ impl Sim {
             if spent {
                 self.waken(r, a)
             } else if t >= a.ready {
-                self.decide(r, a, &mut u, n);
+                self.decide(r, a, u, n);
             }
         }
         if self.s.seal.freed > 0 {
-            self.land_lord(r, a, &mut u);
+            self.land_lord(r, a, u);
         }
-        a.last = u.pos;
-        u.yaw = a.yaw;
-        self.s.units[i] = u;
     }
 }

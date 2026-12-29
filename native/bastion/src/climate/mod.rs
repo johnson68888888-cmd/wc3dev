@@ -100,38 +100,38 @@ impl Sim {
     }
 }
 impl crate::view::View {
+    fn fire_mark(&mut self, g: &Sim, p: P, [height, h, spread, strength]: [f32; 4]) {
+        if !g.s.visible(p) {
+            return;
+        }
+        self.fires.extend_from_slice(&[
+            1.,
+            0.,
+            0.,
+            p.0,
+            0.,
+            1.,
+            0.,
+            g.height(p) + height,
+            0.,
+            0.,
+            1.,
+            p.1,
+            h,
+            spread,
+            (p.cell() % 211) as f32 * 0.061,
+            strength,
+        ]);
+    }
     pub fn fire_marks(&mut self, g: &Sim, r: &Rules) {
         self.fires.clear();
-        let mut add = |p: P, height: f32, h: f32, spread: f32, strength: f32| {
-            if !g.s.visible(p) {
-                return;
-            }
-            self.fires.extend_from_slice(&[
-                1.,
-                0.,
-                0.,
-                p.0,
-                0.,
-                1.,
-                0.,
-                g.height(p) + height,
-                0.,
-                0.,
-                1.,
-                p.1,
-                h,
-                spread,
-                (p.cell() % 211) as f32 * 0.061,
-                strength,
-            ]);
-        };
         for b in &g.s.sites {
             if b.ready() && b.k == BRAZIER {
-                add(b.p, r.buildings[BRAZIER].height - 0.28, 1.15, 0.88, 1.)
+                self.fire_mark(g, b.p, [r.buildings[BRAZIER].height - 0.28, 1.15, 0.88, 1.])
             }
             if b.ready() && g.s.land.flame.contains_key(&b.p.cell()) {
                 let d = g.s.seats[b.seat].tech.design(r, b.k);
-                add(b.p, d.height * 0.55, d.height * 1.22, d.width as f32, 1.);
+                self.fire_mark(g, b.p, [d.height * 0.55, d.height * 1.22, d.width as f32, 1.]);
             }
         }
         if let Some(t) = g.s.trip {
@@ -141,15 +141,15 @@ impl crate::view::View {
                     "beacon" => &r.frontier.beacon_fire,
                     _ => continue,
                 };
-                add(d.p(), fire.height, fire.size, 2. * fire.spread + 0.3, 1.)
+                self.fire_mark(g, d.p(), [fire.height, fire.size, 2. * fire.spread + 0.3, 1.])
             }
         }
         for (&i, f) in &g.s.land.flame {
             let p = P::center(i);
             if f.tree {
-                add(p, 0.25, 4.5, 2.35, (f.fuel as f32 / 6.).min(1.))
+                self.fire_mark(g, p, [0.25, 4.5, 2.35, (f.fuel as f32 / 6.).min(1.)])
             } else if g.field.cells[i] == 0 {
-                add(p, 0., 0.92, 1.43, (f.fuel as f32 / 3.).min(1.))
+                self.fire_mark(g, p, [0., 0.92, 1.43, (f.fuel as f32 / 3.).min(1.)])
             }
         }
     }

@@ -99,7 +99,7 @@ pub fn breathe(s: &mut Storm, b: &Body) {
             let f = i as f32;
             let v = 0.5 * dice(i, (s.time * 24.) as i32) + 0.75;
             let p = add(root, [(chest[0] - root[0]) * 0.15 * f, -0.25 * f, (chest[2] - root[2]) * 0.15 * f]);
-            s.jet(p, d, (4.4 * power + 0.6) * v, 0.7 + power * 1.3, FLAME, i * 13, 0.3)
+            s.jet(p, d, [(4.4 * power + 0.6) * v, 0.7 + power * 1.3], FLAME, i * 13, 0.3)
         }
     }
     for (i, name) in ["HandL", "WLb", "ForeL", "WLc"].into_iter().enumerate() {

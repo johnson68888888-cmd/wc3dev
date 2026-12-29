@@ -1,5 +1,6 @@
 //! Water that is nobody's cast: the splash of every hit, tide marks, drips, footfalls and the foot of the veil.
 use super::*;
+use crate::deeds::show::forms::{Life, Spray};
 
 const DUST: Hue = [0.42, 0.34, 0.25];
 const MUD: Hue = [0.25, 0.27, 0.25];
@@ -30,15 +31,15 @@ pub fn splashes(s: &mut Ink, scene: &Scene, lag: f32) {
         match e.kind {
             Drip::Burst => {
                 let ground = e.size >= 1.;
-                s.burst(x, y + if ground { 0. } else { e.y }, z, a, e.size * 1.25, k, ground)
+                s.burst([x, y + if ground { 0. } else { e.y }, z], a, e.size * 1.25, k, ground)
             }
-            Drip::Ring => s.ring(x, z, a, 0.8, e.size, 1.2, 0.3, k as f32),
+            Drip::Ring => s.ring([x, z], Life(a, 0.3), [0.8, e.size], 1.2, k as f32),
             Drip::Heal => heal(s, e, a, y),
             Drip::Sunder => sunder(s, e, a, y),
             Drip::Block => {
                 let (b, c) = e.yaw.sin_cos();
                 let (x, z) = (x + b * 2.4, z + c * 2.4);
-                s.scatter(x, y + 1.9, z, a, 7, 4., 3., 0.16, k);
+                s.scatter([x, y + 1.9, z], a, Spray(7, 3., 0.16, k), 4.);
                 s.halo(x, y + 1.9, z, 1.8, 0.45 * (-a * 9.).exp(), LUME)
             }
             Drip::Step => stamp(s, e, a, y),
@@ -48,7 +49,7 @@ pub fn splashes(s: &mut Ink, scene: &Scene, lag: f32) {
     s.seen = seen
 }
 fn heal(s: &mut Ink, e: &Splash, a: f32, y: f32) {
-    s.ring(e.p.0, e.p.1, a, 0.25, 0.9, 0.7, 0.22, e.serial as f32);
+    s.ring([e.p.0, e.p.1], Life(a, 0.22), [0.25, 0.9], 0.7, e.serial as f32);
     for i in 0..9 {
         let u = a * 0.9 - i as f32 * 0.05;
         if u <= 0. || u > 1. {
@@ -97,7 +98,7 @@ fn stamp(s: &mut Ink, e: &Splash, a: f32, y: f32) {
         fall: 0.2,
         seed: k as f32,
     });
-    s.scatter(x, y + 0.1, z, a, 9, 4.2, 2.6, 0.13, k);
+    s.scatter([x, y + 0.1, z], a, Spray(9, 2.6, 0.13, k), 4.2);
     let out = 1. - (-a * 5.).exp();
     for i in 0..9 {
         let (b, c) = (turned(i, 0.698) + dice(i + k, 61) * 0.5).sin_cos();
@@ -105,13 +106,13 @@ fn stamp(s: &mut Ink, e: &Splash, a: f32, y: f32) {
         let (px, pz) = (x + c * r, z + b * r);
         let size = 0.9 + 1.4 * out + 0.4 * dice(i + k, 63);
         let h = s.floor(px, pz) + size * 0.42 + a * 0.3;
-        s.fume(px, h, pz, size, (i + k) as f32, a / (0.75 + 0.45 * dice(i + k, 64)), DUST)
+        s.fume([px, h, pz], size, (i + k) as f32, a / (0.75 + 0.45 * dice(i + k, 64)), DUST)
     }
     for i in 0..4 {
         let (b, c) = (turned(i, 1.57) + 0.6).sin_cos();
-        s.gout(x + c * 0.5, y, z + b * 0.5, 0.6, 0.75, i + k, a / 0.42)
+        s.gout([x + c * 0.5, y, z + b * 0.5], [0.6, 0.75], i + k, a / 0.42)
     }
-    s.fume(x, y + 0.65 + a * 0.8, z, 1.5 + a * 2., k as f32 + 40., a / 0.5, MUD);
+    s.fume([x, y + 0.65 + a * 0.8, z], 1.5 + a * 2., k as f32 + 40., a / 0.5, MUD);
     for i in 0..6 {
         let turn = turned(i, 2.4);
         let h = (3. + 2.4 * dice(i + k, 66)) * a - 8.5 * a * a;
@@ -152,7 +153,7 @@ pub fn veils(s: &mut Ink, scene: &Scene, back: f32) {
             let (b, c) = (i as f32 * 2.4 + run.floor()).sin_cos();
             let (x, z) = (p.0 + c * 2.75, p.1 + b * 2.75);
             let h = s.floor(x, z);
-            s.gout(x, h, z, 0.9, 0.8, i, run.fract())
+            s.gout([x, h, z], [0.9, 0.8], i, run.fract())
         }
     }
 }

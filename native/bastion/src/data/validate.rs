@@ -1,3 +1,4 @@
+//! Check allowed overrides and bounds on game data.
 use super::*;
 fn fields(row: &Row, list: &str) -> Result<(), String> {
     for k in list.split_whitespace() {
@@ -7,17 +8,19 @@ fn fields(row: &Row, list: &str) -> Result<(), String> {
     }
     Ok(())
 }
+const UNIT_FIELDS: &str = "name hp armor shield damage attack rate range splash gold wood seconds pop needs regen mana \
+        manaRegen sight speed body stride scale bdmg crit mul evade min noise taunt shot arc high factor \
+        yaw cap skill trainAt texture";
+const BUILDING_FIELDS: &str = "name hp armor shield damage attack rate range splash gold wood seconds pop needs \
+        zone income min train multi sight light flammable note shot arc high noise width depth saw texture";
+const PRESET_FIELDS: &str = "name waves firstWave waveGap nightLen woodPerTree startGold startWood incomeMul terrMul \
+        buildSpeed fireSpread startRangers campMul heroXpMul zombieHp lootRate horde allies endless \
+        dayCycle trees";
 pub fn patch(table: &str, row: &Row, base: Option<&Row>) -> Result<(), String> {
     let allowed = match table {
-        "units" => {
-            "name hp armor shield damage attack rate range splash gold wood seconds pop needs regen mana manaRegen sight speed body stride scale bdmg crit mul evade min noise taunt shot arc high factor yaw cap skill trainAt texture"
-        }
-        "buildings" => {
-            "name hp armor shield damage attack rate range splash gold wood seconds pop needs zone income min train multi sight light flammable note shot arc high noise width depth saw texture"
-        }
-        "presets" => {
-            "name waves firstWave waveGap nightLen woodPerTree startGold startWood incomeMul terrMul buildSpeed fireSpread startRangers campMul heroXpMul zombieHp lootRate horde allies endless dayCycle trees"
-        }
+        "units" => UNIT_FIELDS,
+        "buildings" => BUILDING_FIELDS,
+        "presets" => PRESET_FIELDS,
         "waves" if row.data["key"] != "core:curve" => "number unit count spread",
         "waves" | "rules" => {
             let prior = base.ok_or_else(|| format!("{} 未知规则", row.file))?;
@@ -81,7 +84,8 @@ fn bounded(row: &Row, fields: &str, min: f64, max: f64) -> Result<(), String> {
 pub fn spec(row: &Row, unit: bool, assets: &Assets) -> Result<(), String> {
     fields(
         row,
-        "key name art icon hp armor shield damage attack rate range splash gold wood seconds pop needs sight min shot arc high noise height",
+        "key name art icon hp armor shield damage attack rate range splash gold wood seconds pop needs \
+        sight min shot arc high noise height",
     )?;
     let icon = &row.data["icon"];
     let (cols, rows) = (icon[1].as_u64().unwrap_or(0), icon[2].as_u64().unwrap_or(0));
@@ -117,69 +121,74 @@ pub fn spec(row: &Row, unit: bool, assets: &Assets) -> Result<(), String> {
     {
         return Err(format!("{} 无效素材引用 {image}", row.file));
     }
-    if unit {
-        fields(
-            row,
-            "scalesWithWaves tone warm wild role regen mana manaRegen speed body stride scale bdmg crit mul evade taunt factor yaw cap spoils gear skill siege veteran",
-        )?;
-        if !row.data["warm"].is_boolean()
-            || !row.data["tone"].is_string()
-            || !row.data["gear"].as_array().is_some_and(|v| v.iter().all(|k| k.as_str().is_some_and(source::id)))
-        {
-            return Err(format!("{} 兵种素材格式无效", row.file));
-        }
-        if row.data["skill"] == "core:acid" {
-            bounded(row, "shot", 0.01, 4096.)?;
-        }
-        bounded(row, "body stride", 0.001, 100.)?;
-        bounded(row, "regen mana manaRegen speed bdmg mul taunt factor cap", 0., 1_000_000.)?;
-        bounded(row, "crit evade", 0., 1.)?;
-        bounded(row, "yaw", -100., 100.)?;
-        bounded(row, "speed", 0., 100.)?;
-        let scale = &row.data["scale"];
-        if !scale.as_array().is_some_and(|v| {
-            v.len() == 2
-                && v[0].as_f64() <= v[1].as_f64()
-                && v.iter().all(|n| n.as_f64().is_some_and(|n| n > 0. && n <= 100.))
-        }) {
-            return Err(format!("{} 无效模型比例", row.file));
-        }
-        if !matches!(
-            row.data["skill"].as_str(),
-            Some("core:none" | "core:fire" | "core:heal" | "core:arrow" | "core:snipe" | "core:shell" | "core:acid")
-        ) {
-            return Err(format!("{} 未注册的技能效果 {}", row.file, row.data["skill"]));
-        }
-    } else {
-        fields(
-            row,
-            "menu help model level zone income train multi garrison light flammable note width depth saw perches perchScale upgrades",
-        )?;
-        if row.data.get("material").is_some_and(|v| !matches!(v.as_str(), Some("wood" | "stone" | "flesh" | "metal"))) {
-            return Err(format!("{} 未知建筑材质", row.file));
-        }
-        // The furnace extends two cells beyond the largest ordinary footprint.
-        bounded(row, "width", 1., 24.)?;
-        bounded(row, "depth", 1., if row.data["key"] == "core:calamityFurnace" { 26. } else { 24. })?;
-        bounded(row, "multi", 0., 16.)?;
-        if !row.data["income"]
-            .as_array()
-            .is_some_and(|a| a.len() == 2 && a.iter().all(|v| v.as_i64().is_some_and(|n| (0..=10000).contains(&n))))
-        {
-            return Err(format!("{} 无效资源产量", row.file));
-        }
-        if !row.data["train"].as_array().is_some_and(|v| v.len() <= 128) || !row.data["note"].is_string() {
-            return Err(format!("{} 无效的建筑说明或招募列表", row.file));
-        }
-        bounded(row, "zone flammable multi", 0., 512.)?;
-        let saw = &row.data["saw"];
-        if !saw[2].as_f64().is_some_and(|v| (0.01..=10000.).contains(&v))
-            || !saw[0].as_f64().is_some_and(|v| (0.0..=256.).contains(&v))
-            || !saw[1].as_u64().is_some_and(|v| v <= 1024)
-            || !saw[3].as_u64().is_some_and(|v| v <= 10000)
-        {
-            return Err(format!("{} 无效伐木比率", row.file));
-        }
+    if unit { unit_fields(row) } else { building_fields(row) }
+}
+fn unit_fields(row: &Row) -> Result<(), String> {
+    fields(
+        row,
+        "scalesWithWaves tone warm wild role regen mana manaRegen speed body stride scale bdmg crit \
+        mul evade taunt factor yaw cap spoils gear skill siege veteran",
+    )?;
+    if !row.data["warm"].is_boolean()
+        || !row.data["tone"].is_string()
+        || !row.data["gear"].as_array().is_some_and(|v| v.iter().all(|k| k.as_str().is_some_and(source::id)))
+    {
+        return Err(format!("{} 兵种素材格式无效", row.file));
+    }
+    if row.data["skill"] == "core:acid" {
+        bounded(row, "shot", 0.01, 4096.)?;
+    }
+    bounded(row, "body stride", 0.001, 100.)?;
+    bounded(row, "regen mana manaRegen speed bdmg mul taunt factor cap", 0., 1_000_000.)?;
+    bounded(row, "crit evade", 0., 1.)?;
+    bounded(row, "yaw", -100., 100.)?;
+    bounded(row, "speed", 0., 100.)?;
+    let scale = &row.data["scale"];
+    if !scale.as_array().is_some_and(|v| {
+        v.len() == 2
+            && v[0].as_f64() <= v[1].as_f64()
+            && v.iter().all(|n| n.as_f64().is_some_and(|n| n > 0. && n <= 100.))
+    }) {
+        return Err(format!("{} 无效模型比例", row.file));
+    }
+    if !matches!(
+        row.data["skill"].as_str(),
+        Some("core:none" | "core:fire" | "core:heal" | "core:arrow" | "core:snipe" | "core:shell" | "core:acid")
+    ) {
+        return Err(format!("{} 未注册的技能效果 {}", row.file, row.data["skill"]));
+    }
+    Ok(())
+}
+fn building_fields(row: &Row) -> Result<(), String> {
+    fields(
+        row,
+        "menu help model level zone income train multi garrison light flammable note width depth saw \
+        perches perchScale upgrades",
+    )?;
+    if row.data.get("material").is_some_and(|v| !matches!(v.as_str(), Some("wood" | "stone" | "flesh" | "metal"))) {
+        return Err(format!("{} 未知建筑材质", row.file));
+    }
+    // The furnace extends two cells beyond the largest ordinary footprint.
+    bounded(row, "width", 1., 24.)?;
+    bounded(row, "depth", 1., if row.data["key"] == "core:calamityFurnace" { 26. } else { 24. })?;
+    bounded(row, "multi", 0., 16.)?;
+    if !row.data["income"]
+        .as_array()
+        .is_some_and(|a| a.len() == 2 && a.iter().all(|v| v.as_i64().is_some_and(|n| (0..=10000).contains(&n))))
+    {
+        return Err(format!("{} 无效资源产量", row.file));
+    }
+    if !row.data["train"].as_array().is_some_and(|v| v.len() <= 128) || !row.data["note"].is_string() {
+        return Err(format!("{} 无效的建筑说明或招募列表", row.file));
+    }
+    bounded(row, "zone flammable multi", 0., 512.)?;
+    let saw = &row.data["saw"];
+    if !saw[2].as_f64().is_some_and(|v| (0.01..=10000.).contains(&v))
+        || !saw[0].as_f64().is_some_and(|v| (0.0..=256.).contains(&v))
+        || !saw[1].as_u64().is_some_and(|v| v <= 1024)
+        || !saw[3].as_u64().is_some_and(|v| v <= 10000)
+    {
+        return Err(format!("{} 无效伐木比率", row.file));
     }
     Ok(())
 }

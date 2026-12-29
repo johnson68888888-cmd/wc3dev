@@ -1,4 +1,5 @@
 //! Tower lights, acid shots and binding strands.
+use crate::deeds::show::forms::Glow;
 mod siege;
 use super::*;
 use siege::siege;
@@ -30,8 +31,7 @@ impl Spot<'_> {
             self.air.lamps.push([p[0], p[1], p[2], c[0], c[1], c[2], power, 3.5])
         }
     }
-    #[allow(clippy::too_many_arguments)]
-    fn along(&mut self, of: Of, p: P3, w: f32, h: f32, way: P3, seed: f32, u: f32, c: Hue) {
+    fn along(&mut self, of: Of, p: P3, [w, h]: [f32; 2], way: P3, seed: f32, Glow(c, u): Glow) {
         self.air.push(of, card(p, w, way, h, seed, c, u))
     }
     fn gob(&mut self, p: P3, v: P3, size: f32, heat: f32) {
@@ -61,7 +61,7 @@ impl Spot<'_> {
             }
             let way = unit([v[0], v[1] - 2. * fall * t, v[2]]);
             let f = 1. - q;
-            self.along(Of::Spark, at, 0.024 + dice(i, 2) * 0.048, 0.09 + f * 0.32, way, 0., 0., mul(c, f))
+            self.along(Of::Spark, at, [0.024 + dice(i, 2) * 0.048, 0.09 + f * 0.32], way, 0., Glow(mul(c, f), 0.))
         }
     }
     fn scar(&mut self, k: usize, t: f32) {
@@ -220,7 +220,7 @@ fn charge(s: &mut Spot, from: P3, t: f32, time: f32) {
             let a = i as f32 * 2.38 + u * 2.67;
             let way = unit([a.cos(), 0.38 * (2. * a).sin(), a.sin()]);
             let p = add(from, mul(way, 0.94 * (1. - u)));
-            s.along(Of::Wisp, p, 0.142, 0.57, way, i as f32, charge * (u * PI).sin(), [0.072, 0.7, 1.2])
+            s.along(Of::Wisp, p, [0.142, 0.57], way, i as f32, Glow([0.072, 0.7, 1.2], charge * (u * PI).sin()))
         }
     }
 }

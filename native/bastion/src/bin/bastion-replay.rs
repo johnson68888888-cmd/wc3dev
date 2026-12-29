@@ -1,7 +1,21 @@
 //! Command replay verifier. No game window or engine is involved.
 use bastion_core::{Catalog, Session};
 use std::{env, fs, path::PathBuf, process::ExitCode};
-const USAGE: &str = "bastion-replay <data> <record.json> <out.csv> [--save path] [--mods path] [--window first last] [--compare reference.csv]";
+const USAGE: &str = "bastion-replay <data> <record.json> <out.csv> [--save path] [--mods path] [--window \
+        first last] [--compare reference.csv]";
+fn print_report(report: &bastion_core::Report) {
+    println!(
+        "pid={} step={} orders={} checks={} wave={} result={} winner={:?} rows={}",
+        std::process::id(),
+        report.step,
+        report.orders,
+        report.checks,
+        report.wave,
+        report.end,
+        report.winner,
+        report.csv.lines().count() - 1
+    );
+}
 fn run() -> Result<(), String> {
     let mut args = env::args().skip(1);
     let root = PathBuf::from(args.next().ok_or(USAGE)?);
@@ -41,17 +55,7 @@ fn run() -> Result<(), String> {
         session.audit(&text, range)?
     };
     fs::write(&output, &report.csv).map_err(|e| format!("{} {e}", output.display()))?;
-    println!(
-        "pid={} step={} orders={} checks={} wave={} result={} winner={:?} rows={}",
-        std::process::id(),
-        report.step,
-        report.orders,
-        report.checks,
-        report.wave,
-        report.end,
-        report.winner,
-        report.csv.lines().count() - 1
-    );
+    print_report(&report);
     if let Some(csv) = reference {
         report.compare(&csv)?;
     }

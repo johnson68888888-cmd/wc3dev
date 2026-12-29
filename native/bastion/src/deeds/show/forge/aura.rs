@@ -1,5 +1,6 @@
 //! What clings to a machine while it moves: footfalls, light gathering before a skill, blades in the hand, wakes of
 //! wings, a furnace that breathes. Points on the bodies come from the same pose the picture shows.
+use crate::deeds::show::forms::{Glow, Stamp};
 mod ascended;
 mod emperor;
 mod engines;
@@ -122,7 +123,6 @@ fn blade(s: &mut Storm, way: &[[f32; 4]], now: f32, wide: f32, power: f32, life:
     }
 }
 /// Light left in the air by a moving point: `life` seconds of its path.
-#[allow(clippy::too_many_arguments)]
 fn trail(s: &mut Storm, b: &Wearer, key: usize, p: P3, wide: f32, power: f32, life: f32) {
     let now = s.time;
     let mut at = s.memory.trails.remove(&(b.st.id, key)).unwrap_or_default();
@@ -229,7 +229,7 @@ fn steps(s: &mut Storm) {
             if h > 0. {
                 let p = [f.x + c * r * 1.2, y + h, f.z + d * r * 1.2];
                 s.from(f.x, f.z, f.seed + k);
-                s.rubble(Relic::Rock, p, [0.12, 0.1, 0.13], k as f32, a * 9., a * 6., 0.)
+                s.rubble(Relic::Rock, p, [0.12, 0.1, 0.13], [k as f32, a * 9., a * 6.], 0.)
             }
         }
     }
@@ -239,13 +239,13 @@ fn steps(s: &mut Storm) {
 fn trodden(s: &mut Storm, f: &Fall, a: f32) {
     let w = f.weight;
     if a < 0.05 {
-        s.scorch(f.x, f.z, 0.75 * w, 0., f.hot, 0.8, 0.75)
+        s.scorch([f.x, f.z], 0.75 * w, [0., 0.75, f.hot], 0.8)
     }
     for i in 0..7 {
         let turn = i as f32 * 0.898 + f.seed as f32;
         let r = w * (0.55 + 0.25 * dice(f.seed + i, 1));
         let size = 0.3 + 0.35 * dice(f.seed + i, 2);
-        s.plate(f.x + turn.cos() * r, f.z + turn.sin() * r, turn, a * 1.9, size, f.seed + i, 0.)
+        s.plate(Stamp([f.x + turn.cos() * r, f.z + turn.sin() * r], size, turn), a * 1.9, f.seed + i, 0.)
     }
 }
 /// The light goes out of a wreck in short circuits.
@@ -266,7 +266,7 @@ fn wreck(s: &mut Storm, b: &Wearer) {
             let (x, z) = (p[0] + dice(own + k, 804) * 0.9 - 0.45, p[2] + dice(own + k, 805) * 0.9 - 0.45);
             let ground = s.floor(x, z) + 0.04;
             if p[1] - ground < 1.2 {
-                s.arc(p, [x, ground, z], own + k, 0.16, flick * 0.7, PALE, 1.)
+                s.arc(p, [x, ground, z], own + k, 0.16, Glow(PALE, flick * 0.7), 1.)
             }
         }
     }

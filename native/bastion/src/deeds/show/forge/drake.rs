@@ -1,12 +1,12 @@
 //! The star drake's fire: violet, and where it touches the ground crystal grows.
 use super::*;
+use crate::deeds::show::forms::{Axis, Life, Stamp};
 pub const ROSE: Hue = [1.9, 0.3, 1.25];
 pub const DEEP: Hue = [0.4, 0.08, 1.25];
 const PULL: f32 = 15.;
 
 /// A crystal that shoots out of the ground along `turn` and stands until `until`; then only splinters.
-#[allow(clippy::too_many_arguments)]
-fn shoot(s: &mut Storm, x: f32, z: f32, turn: f32, a: f32, long: f32, seed: i32, until: f32) {
+fn shoot(s: &mut Storm, Stamp([x, z], long, turn): Stamp, Life(a, until): Life, seed: i32) {
     if a <= 0. {
         return;
     }
@@ -27,10 +27,10 @@ fn shoot(s: &mut Storm, x: f32, z: f32, turn: f32, a: f32, long: f32, seed: i32,
             let size = long * (0.36 + 0.2 * dice(seed, 6));
             let q = [x + c * long * 0.2, g + size * (0.8 * up - 0.45), z + d * long * 0.2];
             s.from(x, z, seed + 401);
-            s.put(Relic::Crystal, q, [c * 0.7, 1., d * 0.7], 0., size, size, heat)
+            s.put(Relic::Crystal, q, Axis([c * 0.7, 1., d * 0.7], 0., size, size), heat)
         }
         s.from(x, z, seed);
-        return s.put(Relic::Crystal, p, dir, 0., long, long * 0.95, heat);
+        return s.put(Relic::Crystal, p, Axis(dir, 0., long, long * 0.95), heat);
     }
     let b = a - until;
     if b > 0.7 {
@@ -46,7 +46,7 @@ fn shoot(s: &mut Storm, x: f32, z: f32, turn: f32, a: f32, long: f32, seed: i32,
             let spin = b * 14. + j as f32;
             let p = [x + t.cos() * r, y, z + t.sin() * r];
             s.from(x, z, j);
-            s.put(Relic::Crystal, p, [spin.sin(), spin.cos(), 0.3], j as f32, size, size, 1.5)
+            s.put(Relic::Crystal, p, Axis([spin.sin(), spin.cos(), 0.3], j as f32, size, size), 1.5)
         }
     }
     s.glow([x, g + long * 0.4, z], long * 0.9, VIOLET, 1.2 * fade(b, 0.16))
@@ -83,7 +83,7 @@ pub fn starfire(s: &mut Storm, n: &Mark, a: f32) {
             let j = n.seed + i as i32;
             let w = [(dice(j, 1) - 0.5) * 0.2, (dice(j, 2) - 0.5) * 0.14, (dice(j, 3) - 0.5) * 0.2];
             let f = i as f32;
-            s.jet(n.p, add(mul(d, 1. / far), w), reach * (1.12 - f * 0.12), 1.5 + f * 0.45, ink, j, u)
+            s.jet(n.p, add(mul(d, 1. / far), w), [reach * (1.12 - f * 0.12), 1.5 + f * 0.45], ink, j, u)
         }
         s.glow(n.p, 2.6, VIOLET, 1.1 * (1. - u))
     }
@@ -92,7 +92,7 @@ pub fn starfire(s: &mut Storm, n: &Mark, a: f32) {
         return;
     }
     if b < 0.1 {
-        s.scorch(g[0], g[2], 1.9, 0., 0., 0.6, 1.)
+        s.scorch([g[0], g[2]], 1.9, [0., 1., 0.], 0.6)
     }
     s.glow(add(g, [0., 0.8, 0.]), 4.2, VIOLET, 1.2 * fade(b, 0.3));
     for i in 0..5 {
@@ -100,7 +100,7 @@ pub fn starfire(s: &mut Storm, n: &Mark, a: f32) {
         let turn = i as f32 * 1.257 + n.seed as f32;
         let r = 0.5 + 1.2 * dice(j, 4);
         let long = 1. + 1.1 * dice(j, 5);
-        shoot(s, g[0] + turn.cos() * r, g[2] + turn.sin() * r, turn, b - i as f32 * 0.03, long, j, 1.25)
+        shoot(s, Stamp([g[0] + turn.cos() * r, g[2] + turn.sin() * r], long, turn), Life(b - i as f32 * 0.03, 1.25), j)
     }
     motes(s, &Mark { p: g, ..n.clone() }, b, 2., 8, 1.6)
 }
@@ -119,7 +119,7 @@ pub fn gnash(s: &mut Storm, n: &Mark, a: f32) {
             let p = add(n.p, [cs * off + sn * bow, y, -sn * off + cs * bow]);
             let size = (1.5 - 0.16 * f.abs()) * fade(a, 0.45).powf(0.4);
             s.from(n.p[0], n.p[2], n.seed + i);
-            s.put(Relic::Crystal, p, [0., -up, 0.], i as f32, size, size * 0.8, 1.6)
+            s.put(Relic::Crystal, p, Axis([0., -up, 0.], i as f32, size, size * 0.8), 1.6)
         }
     }
     s.glow(n.p, 3., VIOLET, 1.4 * fade(a, 0.14));
@@ -131,7 +131,7 @@ pub fn crown(s: &mut Storm, n: &Mark, a: f32, stands: f32) {
     s.glow(mid, n.size * 1.5, VIOLET, 2. * fade(a, 0.24));
     s.glow(mid, n.size * 0.7, STARLIGHT, 1.8 * fade(a, 0.12));
     if a < 0.1 {
-        s.scorch(n.p[0], n.p[2], n.size * 0.75, 0., 0., 1., 1.)
+        s.scorch([n.p[0], n.p[2]], n.size * 0.75, [0., 1., 0.], 1.)
     }
     for k in 0..3 {
         let many = 7 + k * 5;
@@ -142,7 +142,7 @@ pub fn crown(s: &mut Storm, n: &Mark, a: f32, stands: f32) {
             let p = n.round(s, turn, (2.6 + f * 2.4) * (0.9 + 0.22 * dice(j, 2)), 0.);
             let long = (4.4 - 1.05 * f) * (0.65 + 0.5 * dice(j, 3));
             let born = 0.02 + f * 0.05 + 0.03 * dice(j, 4);
-            shoot(s, p[0], p[2], turn, a - born, long, j, stands - born + f * 0.03)
+            shoot(s, Stamp([p[0], p[2]], long, turn), Life(a - born, stands - born + f * 0.03), j)
         }
     }
     n.plate_ring(s, a, 8, 0.785, 2.);

@@ -1,5 +1,6 @@
 //! Seven shadows cross the field before the final cut.
 use super::*;
+use crate::deeds::show::forms::Axis;
 
 /// How the fire off the blade of each shadow lies: 0 level, a quarter turn upright.
 const LIES: [f32; 6] = [0.12, 1.57, -1.1, 1.4, 0., -0.7];
@@ -70,7 +71,7 @@ fn residue(s: &mut Storm, o: &Mark, i: i32, a: f32) {
     let deep = if u > 0. { 24. } else { seven::LONG * 0.9 * sat((t + 0.02) / 0.12) } * (1. - 0.5 * w);
     let left = 0.42 + 0.58 * (-t.max(0.) * 5.).exp();
     let face = if u > 0. { back } else { turn };
-    s.slash(at, face, LIES[k], 2.3 * (1. - 0.6 * w), deep, left, 1.1 + 0.7 * w, o.seed + i * 5)
+    s.slash(at, [face, LIES[k]], [2.3 * (1. - 0.6 * w), deep], left, 1.1 + 0.7 * w, o.seed + i * 5)
 }
 /// The blow itself: a crescent off the blade, and the ground alight along the lane.
 fn strikes(s: &mut Storm, o: &Mark, i: i32, a: f32) {
@@ -87,7 +88,7 @@ fn strikes(s: &mut Storm, o: &Mark, i: i32, a: f32) {
     if left > 0. {
         let (cx, cz) = at(seven::LONG * (0.5 + 0.35 * sat(t / 0.2)));
         let p = [cx, s.floor(cx, cz) + 6., cz];
-        s.slash(p, turn, LIES[i as usize], 9., 11., left, 1.3, o.seed + i * 5 + 1)
+        s.slash(p, [turn, LIES[i as usize]], [9., 11.], left, 1.3, o.seed + i * 5 + 1)
     }
     for k in 0..4 {
         let (px, pz) = at(4. + (seven::LONG - 6.) * (k as f32 / 3.));
@@ -203,7 +204,7 @@ fn swallows(s: &mut Storm, o: &Mark, a: f32) {
             1 => {
                 let (q, c) = (b * 9. + i as f32).sin_cos();
                 s.from(x0, z0, i);
-                s.put(Relic::Block, p, [q, c, 0.4], i as f32, size * 1.6, size * 1.3, 0.)
+                s.put(Relic::Block, p, Axis([q, c, 0.4], i as f32, size * 1.6, size * 1.3), 0.)
             }
             _ => s.clod(p, 1.3 + size, i, 0.2 + 0.5 * u, [0.16, 0.13, 0.1]),
         }

@@ -1,3 +1,4 @@
+//! Check data packs, inherited rows and rejection of invalid changes.
 use super::*;
 use crate::game::Sim;
 use serde_json::json;

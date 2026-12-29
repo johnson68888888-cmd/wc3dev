@@ -34,7 +34,7 @@ impl Sim {
         for (k, (q, from, seat)) in struck.into_iter().enumerate() {
             if k < SPARKS {
                 let y = r.units[self.s.units[q.i].k].height * 0.5;
-                self.omen(r, Omen::Shock, q.p, y, 0., 1., &[from.0, TOP, from.1, q.p.0, y, q.p.1])
+                self.omen(r, Omen::Shock, (q.p, y), 0., 1., &[from.0, TOP, from.1, q.p.0, y, q.p.1])
             }
             if !self.firm(r, q.i) {
                 self.s.units[q.i].condition.shocked = self.s.step + ticks(d.slowed)
@@ -92,14 +92,14 @@ impl Sim {
         }
         for (p, held) in dents {
             if w.calm > 0.12 {
-                self.omen(r, Omen::Dent, p, 1., 0., 1., &[w.p.0, 0., w.p.1])
+                self.omen(r, Omen::Dent, (p, 1.), 0., 1., &[w.p.0, 0., w.p.1])
             }
             w.left -= held;
             w.calm = 0.;
             if w.left <= 0. {
                 w.left = 0.;
                 w.gone = d.down;
-                self.omen(r, Omen::Burst, p, 2., 0., d.r, &[w.p.0, 0., w.p.1]);
+                self.omen(r, Omen::Burst, (p, 2.), 0., d.r, &[w.p.0, 0., w.p.1]);
                 break;
             }
         }
@@ -131,6 +131,6 @@ impl Sim {
             w.gone = d.down
         }
         let sign = if broken { Omen::Burst } else { Omen::Dent };
-        self.omen(r, sign, at, 1., 0., if broken { d.r } else { 1. }, &[p.0, 0., p.1])
+        self.omen(r, sign, (at, 1.), 0., if broken { d.r } else { 1. }, &[p.0, 0., p.1])
     }
 }

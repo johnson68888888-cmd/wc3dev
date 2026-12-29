@@ -1,6 +1,7 @@
 //! The lesser court: rings of fire, chains, cold, the long shot, the fist, the hymn.
 use super::kit::*;
 use super::*;
+use crate::deeds::show::forms::{Axis, Glow, Life, Spray};
 
 pub fn firering(s: &mut Storm, n: &Mark, a: f32) {
     if a > 0.9 {
@@ -12,22 +13,22 @@ pub fn firering(s: &mut Storm, n: &Mark, a: f32) {
         let q = round(n.p, k as f32 / 26. * TAU, n.size * u, 0.);
         let p = [q[0], s.floor(q[0], q[2]), q[2]];
         let h = 1.9 * (std::f32::consts::PI * (a / 0.7).min(1.).powf(0.6)).sin();
-        s.flame(p, h, 1.2, (n.seed + k) as f32, 0.95, None)
+        s.flame(p, [h, 1.2], (n.seed + k) as f32, 0.95, None)
     }
     dust_wave(s, n.p, n.size, 16, a, n.seed, 0.8);
     if a < 0.05 {
-        s.scorch(n.p[0], n.p[2], 1.5, 0., 0.3, 1., 1.)
+        s.scorch([n.p[0], n.p[2]], 1.5, [0., 1., 0.3], 1.)
     }
 }
 pub fn drawn(s: &mut Storm, n: &Mark, a: f32) {
     if a <= 0.36 {
-        s.arc(add(n.p, [0.6, 7., 0.]), n.p, n.seed, 0.8, 1. - a / 0.4, VIOLET_BOLT, 1.);
+        s.arc(add(n.p, [0.6, 7., 0.]), n.p, n.seed, 0.8, Glow(VIOLET_BOLT, 1. - a / 0.4), 1.);
         s.glow(n.p, 2.2, THUNDER, 0.9)
     }
 }
 pub fn link(s: &mut Storm, n: &Mark, a: f32) {
     if a <= 0.3 {
-        s.arc(n.at(0), n.p, n.seed, 0.8 * n.size, 1. - a / 0.3, VIOLET_BOLT, 1.);
+        s.arc(n.at(0), n.p, n.seed, 0.8 * n.size, Glow(VIOLET_BOLT, 1. - a / 0.3), 1.);
         s.glint(n.p, 1.6, WHITE, 1.4 * flash(a, 0.25))
     }
 }
@@ -45,7 +46,7 @@ pub fn coldfan(s: &mut Storm, n: &Mark, a: f32) {
         let far = 0.6 + n.size * (1. - (1. - u) * (1. - u));
         let p = [n.p[0] + dx * far, y + 1.2 - 0.7 * u + d1 * 0.5, n.p[2] + dz * far];
         s.from(0., 0., 7);
-        s.ice(Ice::Shard, p, [dx, -0.1, dz], a * 14., 0.7, 0.3, 1.2, 0.);
+        s.ice(Ice::Shard, p, Axis([dx, -0.1, dz], a * 14., 0.7, 0.3), 1.2, 0.);
         if k % 2 == 1 {
             s.puff(add(p, [0., -0.3, 0.]), 1.6 + u, n.seed + k, u, [0.45, 0.55, 0.66])
         }
@@ -66,14 +67,14 @@ pub fn longshot(s: &mut Storm, n: &Mark, a: f32) {
     streamer(s, |k| part(from, to, u * k), 6, 0.1, WHITE, 1. - a / 0.35, false);
     for k in 1..7 {
         let p = part(from, to, k as f32 / 7.);
-        starburst(s, p, 4, 4., 0.35, STAR, a - k as f32 * 0.012, n.seed + k, 0.5, 2.)
+        starburst(s, p, Spray(4, 4., 0.35, n.seed + k), STAR, Life(a - k as f32 * 0.012, 0.5), 2.)
     }
     s.glint(from, 2.6, ARCANE, 1.6 * flash(a, 0.2))
 }
 pub fn knuckle(s: &mut Storm, n: &Mark, a: f32) {
     if a <= 0.3 {
         s.glint(n.p, 1.7, ARCANE, 1.5 * flash(a, 0.2));
-        starburst(s, n.p, 8, 6., 0.3, ARCANE, a, n.seed, 0.35, 6.)
+        starburst(s, n.p, Spray(8, 6., 0.3, n.seed), ARCANE, Life(a, 0.35), 6.)
     }
 }
 /// Light runs along the way from her scroll into the wounded: threads that wind about each other, never one band.

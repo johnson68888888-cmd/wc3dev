@@ -1,4 +1,5 @@
 //! Summoning the lion from its seal and drawing its claws and roar.
+use crate::deeds::show::forms::{Life, Spray};
 mod fivefold;
 use super::debris::*;
 use super::kit::*;
@@ -33,7 +34,7 @@ fn lifted(s: &mut Storm, n: &Mark, a: f32) {
             let w = 0.16 + 0.34 * d2 * d1;
             let p = [q[0], s.floor(q[0], q[2]) + up, q[2]];
             s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
-            s.rubble(Relic::Rock, p, [w, w * 0.7, w * 0.9], turn + a, a * d2, k as f32, 0.05)
+            s.rubble(Relic::Rock, p, [w, w * 0.7, w * 0.9], [turn + a, a * d2, k as f32], 0.05)
         }
     }
 }
@@ -78,17 +79,7 @@ pub fn seal(s: &mut Storm, n: &Mark, a: f32) {
     if !whole {
         return;
     }
-    // Where the strokes are being cut, stone sprays.
-    for k in 0..7 {
-        let u = a * 1.8 - k as f32 * 0.03;
-        if u <= 0. || u >= 1. {
-            continue;
-        }
-        let turn = n.yaw + k as f32 * (3. * TAU / 7.) + u * 2.6;
-        let (x, z) = (n.p[0] + turn.sin() * r * 0.8, n.p[2] + turn.cos() * r * 0.8);
-        let p = [x, s.floor(x, z) + 0.15, z];
-        starburst(s, p, 5, 6., 0.32, WHITE, (a * 6. + k as f32 * 0.3) % 0.4, n.seed + k + (a * 15.) as i32, 0.4, 14.)
-    }
+    carving_chips(s, n, a);
     // The card stands where it was nailed, its foot in the ground, and is drawn down into it.
     let down = eased(a, 0.72, bursts);
     let front = facing(s, n.yaw, n.p[0], n.p[2]);
@@ -98,6 +89,26 @@ pub fn seal(s: &mut Storm, n: &Mark, a: f32) {
         let v = (drawn * 1.4 + dice(k + n.seed, 846)).fract();
         let q = round(n.p, dice(k + n.seed, 847) * TAU + v * 2., r * 1.3 * (1. - v), 0.);
         s.glint([q[0], s.floor(q[0], q[2]) + 0.2 + 1.4 * v, q[2]], 0.6, ARCANE, drawn * 1.5)
+    }
+}
+fn carving_chips(s: &mut Storm, n: &Mark, a: f32) {
+    let r = n.size;
+    for k in 0..7 {
+        let u = a * 1.8 - k as f32 * 0.03;
+        if u <= 0. || u >= 1. {
+            continue;
+        }
+        let turn = n.yaw + k as f32 * (3. * TAU / 7.) + u * 2.6;
+        let (x, z) = (n.p[0] + turn.sin() * r * 0.8, n.p[2] + turn.cos() * r * 0.8);
+        let p = [x, s.floor(x, z) + 0.15, z];
+        starburst(
+            s,
+            p,
+            Spray(5, 6., 0.32, n.seed + k + (a * 15.) as i32),
+            WHITE,
+            Life((a * 6. + k as f32 * 0.3) % 0.4, 0.4),
+            14.,
+        )
     }
 }
 pub fn unseal(s: &mut Storm, n: &Mark, a: f32) {
@@ -115,11 +126,11 @@ pub fn unseal(s: &mut Storm, n: &Mark, a: f32) {
         let w = (0.7 + 0.8 * d2) * (1. - eased(a, 1.5, 2.));
         let p = [q[0], s.floor(q[0], q[2]) + (up * t - 10. * t * t).max(0.1), q[2]];
         s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
-        s.rubble(Relic::Rock, p, [w, w * 0.4, w], turn, t * 6., k as f32, 0.1)
+        s.rubble(Relic::Rock, p, [w, w * 0.4, w], [turn, t * 6., k as f32], 0.1)
     }
-    rubble(s, n.p, n.seed, 34, 12., 0.5, a, 0.1);
-    rends(s, n.p, n.seed, 9, n.size * 1.7, GLOOM, a, 1.9);
-    starburst(s, add(n.p, [0., 0.6, 0.]), 70, 18., 0.7, WHITE, a, n.seed, 1., 12.);
+    rubble(s, n.p, Spray(34, 12., 0.5, n.seed), a, 0.1);
+    rends(s, n.p, n.seed, 9, n.size * 1.7, GLOOM, Life(a, 1.9));
+    starburst(s, add(n.p, [0., 0.6, 0.]), Spray(70, 18., 0.7, n.seed), WHITE, Life(a, 1.), 12.);
     dust_wave(s, n.p, n.size * 1.6, 18, a, n.seed, 1.2)
 }
 pub fn pounce(s: &mut Storm, n: &Mark, a: f32) {
@@ -137,7 +148,7 @@ pub fn pounce(s: &mut Storm, n: &Mark, a: f32) {
     let mut p = part(from, [x, y, z], u);
     p[1] = from[1] + (y - from[1]) * (u * 2.4).min(1.) + (PI * u).sin() * 2.1;
     let light = gone.max(0.55 * (1. - way(a, 0., 0.16)));
-    s.lion(Roars::Pounce, a / seal::POUNCE_LASTS, p, n.yaw, TALL, light, NO_FACE);
+    s.lion(Roars::Pounce, a / seal::POUNCE_LASTS, p, n.yaw, [TALL, light], NO_FACE);
     if a < lands + 0.2 {
         let back = [n.yaw.sin() * 2.6, 0.7, n.yaw.cos() * 2.6];
         for paw in ["PawR", "PawL", "PadR", "PadL"] {
@@ -185,10 +196,10 @@ pub fn pounced(s: &mut Storm, n: &Mark, a: f32) {
         return;
     }
     jar(s, n.p, a, 0.09);
-    rubble(s, n.p, n.seed, 40, 11., 0.55, a, 0.);
-    rends(s, n.p, n.seed, 9, n.size * 1.35, GLOOM, a, 2.);
+    rubble(s, n.p, Spray(40, 11., 0.55, n.seed), a, 0.);
+    rends(s, n.p, n.seed, 9, n.size * 1.35, GLOOM, Life(a, 2.));
     dust_wave(s, n.p, n.size * 1.5, 20, a, n.seed, 1.1);
-    starburst(s, add(n.p, [0., 0.5, 0.]), 34, 13., 0.6, WHITE, a, n.seed, 0.7, 10.)
+    starburst(s, add(n.p, [0., 0.5, 0.]), Spray(34, 13., 0.6, n.seed), WHITE, Life(a, 0.7), 10.)
 }
 /// Four furrows across the ground, all of one paw.
 pub fn ripped(s: &mut Storm, n: &Mark, a: f32) {
@@ -205,7 +216,7 @@ fn claws(s: &mut Storm, n: &Mark, a: f32, hand: f32, r: f32, wide: f32) {
     for k in 0..5 {
         let f = k as f32;
         let p = ahead(s, n.p, n.yaw + (f / 4. - 0.5) * 2., r * 0.8, 0., 0.);
-        rubble(s, p, n.seed + k * 3, 5, 5. + r * 0.45, 0.25 + 0.03 * r, a - f * 0.015, 0.);
+        rubble(s, p, Spray(5, 5. + r * 0.45, 0.25 + 0.03 * r, n.seed + k * 3), a - f * 0.015, 0.);
         s.puff([p[0], n.p[1] + 0.6 + a, p[2]], 1.5 + r * 0.14, n.seed + k, a / 0.9, [0.4, 0.36, 0.42])
     }
 }

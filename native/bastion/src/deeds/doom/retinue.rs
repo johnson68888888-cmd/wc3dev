@@ -151,9 +151,13 @@ pub const HEADSMAN: usize = 1;
 pub const GUARD: usize = 2;
 
 impl State {
+    fn servant_by_id(&self, id: u32) -> Option<&Servant> {
+        let rows = &self.doom.servants;
+        place(rows, id, |s| s.id).map(|i| &rows[i])
+    }
     fn servant_of(&self, r: &Rules, u: &Body) -> Option<&Servant> {
         r.doom.servitor(u.k)?;
-        self.doom.servants.iter().find(|s| s.id == u.id && s.act != Task::Rest)
+        self.servant_by_id(u.id).filter(|s| s.act != Task::Rest)
     }
     /// First pose and number of poses of each move as tools/retinue.mjs bakes them.
     pub fn servant_pose(&self, r: &Rules, u: &Body) -> Option<(f32, f32)> {
@@ -184,7 +188,7 @@ impl State {
         }
         for u in self.units.iter().filter(|u| self.visible(u.pos)) {
             let Some((who, _)) = r.doom.servitor(u.k) else { continue };
-            let s = self.doom.servants.iter().find(|s| s.id == u.id);
+            let s = self.servant_by_id(u.id);
             let (act, t) = s.map_or((Task::Rest, 0.), |s| (s.act, s.t));
             let fell = if u.alive() { -1. } else { u.age as f32 * DT };
             out.push(Attendant { who, act, t, p: u.pos, prev: u.prev, fell })
@@ -201,9 +205,6 @@ impl Doom {
     }
 }
 impl Sim {
-    pub(super) fn place_of(&self, id: u32) -> Option<usize> {
-        self.near.index_of(&id).copied().or_else(|| self.s.units.iter().position(|u| u.id == id))
-    }
     /// He or it is gone without anybody's credit.
     fn sink(&mut self, id: u32) {
         if let Some(i) = self.place_of(id).filter(|&i| self.s.units[i].alive()) {
@@ -263,7 +264,7 @@ impl Sim {
     }
     /// One that stands in the laboratory by himself is his own master.
     fn exhibit_servants(&mut self, r: &Rules) {
-        let alone = |u: &&Body| u.alive() && !self.s.doom.servants.iter().any(|s| s.id == u.id);
+        let alone = |u: &&Body| u.alive() && self.s.servant_by_id(u.id).is_none();
         let new: Vec<_> =
             self.s.units.iter().filter(alone).filter_map(|u| Some((*u, r.doom.servitor(u.k)?.0))).collect();
         for (u, who) in new {

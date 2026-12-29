@@ -31,7 +31,7 @@ pub fn comet(s: &mut Storm, w: &Worn, past: &mut Past) {
         (w.on("staff"), 0.55, wind(w, 0.5, 0.3), 0.3, 10, 0.16, STAR, 0.8),
     ];
     for (k, (p, long, blow, sway, n, wide, tint, alpha)) in tails.into_iter().enumerate() {
-        tail(s, w, past, k as i32, p, [long, sway], blow, (n, wide, tint, alpha * w.on))
+        tail(s, w, past, k as i32, [p, blow], [long, sway], (n, wide, tint, alpha * w.on))
     }
     s.glint(tip, 1.15 + 0.15 * (w.now * 5.).sin(), STAR, 1.3 * w.on);
     // Three little comets keep running round her.
@@ -78,11 +78,11 @@ pub fn galaxy(s: &mut Storm, w: &Worn, past: &mut Past) {
         s.glint(p, 0.3 + 0.3 * dice(k, 707), if k % 4 > 0 { FROST } else { WHITE }, 1.5 * even * w.on)
     }
     // Below her sleeves and outside her skirts.
-    leafstorm(s, w.spot(0., 0.3, 0.), 12, 2.9, 1.9, now, 0.3 * w.on, 0.9 * w.surge, w.who());
+    leafstorm(s, w.spot(0., 0.3, 0.), 12, [2.9, 1.9], now, [0.3 * w.on, 0.9 * w.surge], w.who());
     let hair = w.fig.set("hair");
     for (k, p) in hair.iter().enumerate() {
         let look = (9, 0.07, if k % 2 > 0 { ARCANE } else { FROST }, 0.7 * w.on);
-        tail(s, w, past, k as i32, *p, [0.8, 0.35], wind(w, 0.8, 0.12), look)
+        tail(s, w, past, k as i32, [*p, wind(w, 0.8, 0.12)], [0.8, 0.35], look)
     }
     for p in w.fig.set("crown") {
         s.glint(p, 0.42, STAR, 0.9 * w.on)

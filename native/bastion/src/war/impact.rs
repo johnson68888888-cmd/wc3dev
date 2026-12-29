@@ -29,6 +29,27 @@ impl Rite {
         let dz = p.1 - o.1;
         Point { x: (c * dx - s * dz) / f.scale, z: (s * dx + c * dz) / f.scale, r: width / f.scale, wall }
     }
+    fn cannon_pass(&mut self, c: &Council, a: Point, id: u32, j: usize, back: bool) -> Option<Blow> {
+        let d = &c.beats;
+        let len = (d.to - d.from) * 0.125;
+        let z = d.from + j as f32 * len;
+        if !a.strip(z, z + len, d.half) {
+            return None;
+        }
+        let already = if back { &mut self.counter } else { &mut self.victims };
+        if already.contains(&id) {
+            return None;
+        }
+        already.push(id);
+        let share = if back {
+            d.echo
+        } else if a.wall {
+            d.wall
+        } else {
+            d.share
+        };
+        Some(Blow { lift: d.toss, side: true, shove: if back { 1. } else { 2.4 }, ..Blow::damage(share) })
+    }
     fn touch(&mut self, c: &Council, a: Point, event: Contact, id: u32) -> Option<Blow> {
         use Contact::*;
         if self.clip == BASIC {
@@ -75,27 +96,7 @@ impl Rite {
                 lift: c.beats.jolt,
                 ..Blow::default()
             }),
-            (CANNON, Pass { j, back }) => {
-                let d = &c.beats;
-                let len = (d.to - d.from) * 0.125;
-                let z = d.from + j as f32 * len;
-                if !a.strip(z, z + len, d.half) {
-                    return None;
-                }
-                let already = if back { &mut self.counter } else { &mut self.victims };
-                if already.contains(&id) {
-                    return None;
-                }
-                already.push(id);
-                let share = if back {
-                    d.echo
-                } else if a.wall {
-                    d.wall
-                } else {
-                    d.share
-                };
-                Some(Blow { lift: d.toss, side: true, shove: if back { 1. } else { 2.4 }, ..Blow::damage(share) })
-            }
+            (CANNON, Pass { j, back }) => self.cannon_pass(c, a, id, j, back),
             _ => None,
         }
     }

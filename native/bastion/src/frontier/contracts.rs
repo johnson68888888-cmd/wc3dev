@@ -128,8 +128,14 @@ impl State {
             }
         }
         json!({"camp":self.seats[self.acting].frontier.lodge,"altar":self.pact_available(r),
-            "college":self.held(r, "arcane-college"),"master":self.felled(r, "arcane-lord"),"court":self.trip.is_some_and(|t| r.maps[t.key].layer.sites.iter().any(|s| s.skin == "arcane-college")),"list":active,"capped":capped,
-            "works":self.held(r, "sky-works"),"shrine":self.held(r, "sky-shrine"),"emperor":self.felled(r, "sky-emperor"),
+            "college":self.held(r, "arcane-college"),
+            "master":self.felled(r, "arcane-lord"),
+            "court":self.trip.is_some_and(|t| r.maps[t.key].layer.sites.iter().any(|s| s.skin == "arcane-college")),
+            "list":active,
+            "capped":capped,
+            "works":self.held(r, "sky-works"),
+            "shrine":self.held(r, "sky-shrine"),
+            "emperor":self.felled(r, "sky-emperor"),
             "forge":self.trip.is_some_and(|t| r.maps[t.key].layer.sites.iter().any(|s| s.skin == "sky-works"))})
     }
 }

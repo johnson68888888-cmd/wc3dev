@@ -1,3 +1,4 @@
+//! Check repair costs after hits, upgrades and gate conversion.
 use super::*;
 #[test]
 fn a_repair_only_restores_damage_already_paid_for() {

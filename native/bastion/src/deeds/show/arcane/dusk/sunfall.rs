@@ -1,5 +1,6 @@
 //! The black sun hits the ground and drives waves through the turf.
 use super::*;
+use crate::deeds::show::forms::{Glow, Life, Spray, Stamp};
 
 /// A thinner light than the sun's own, for a front that runs far.
 const EDGE: Hue = [0.75, 0.42, 0.14];
@@ -19,7 +20,7 @@ pub fn sunfall(s: &mut Storm, n: &Mark, a: f32) {
     ash(s, n, a);
     waves(s, n, a);
     if a < 0.1 {
-        s.scorch(n.p[0], n.p[2], 4.3, 0., 1., 1., 1.)
+        s.scorch([n.p[0], n.p[2]], 4.3, [0., 1., 1.], 1.)
     }
     // What was hanging comes down round it, and the ground goes up.
     for (k, [d1, d2, d3]) in particles(if a > 3. { 0 } else { 40 }, n.seed, [401, 402, 403]) {
@@ -30,9 +31,9 @@ pub fn sunfall(s: &mut Storm, n: &Mark, a: f32) {
         let p = [q[0], s.floor(q[0], q[2]) + (vy * t - 10.5 * t * t).max(0.05), q[2]];
         let heat = (1.3 - a * 0.7).max(0.) * d2;
         s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
-        s.rubble(Relic::Rock, p, [w, w * 0.7, w * 0.9], d1 * 9. + t * 4., t * (4. + 5. * d2), d3 * 5., heat)
+        s.rubble(Relic::Rock, p, [w, w * 0.7, w * 0.9], [d1 * 9. + t * 4., t * (4. + 5. * d2), d3 * 5.], heat)
     }
-    starburst(s, add(n.p, [0., 1., 0.]), 44, 24., 0.7, SUN, a, n.seed, 1.4, 9.);
+    starburst(s, add(n.p, [0., 1., 0.]), Spray(44, 24., 0.7, n.seed), SUN, Life(a, 1.4), 9.);
     dust_wave(s, n.p, sun::R * 1.25, 26, a - 0.04, n.seed, 1.6);
     for (k, turn) in RENTS.into_iter().enumerate() {
         let k = k as i32;
@@ -68,7 +69,7 @@ fn brink(s: &mut Storm, n: &Mark, a: f32) {
         let p = [q[0], s.floor(q[0], q[2]) - 0.4 + (0.55 + 0.3 * d1) * up, q[2]];
         let heat = 1.1 * (1. - eased(a, 0.6, 3.4));
         s.from(n.p[0] + k as f32 * 0.07, n.p[2], k);
-        s.rubble(Relic::Rock, p, [w * 0.55, w * 1.3 * up, w * 0.9], -turn, 0., -0.55 - 0.3 * d1, heat)
+        s.rubble(Relic::Rock, p, [w * 0.55, w * 1.3 * up, w * 0.9], [-turn, 0., -0.55 - 0.3 * d1], heat)
     }
 }
 /// The ring of leaves is blown out over the field, alight, and comes down slowly.
@@ -135,7 +136,7 @@ fn turf(s: &mut Storm, n: &Mark, b: f32, k: i32, r: f32, reach: f32) {
         let p = n.ahead(s, f * far, w * far, 0.);
         let outward = (p[2] - n.p[2]).atan2(p[0] - n.p[0]);
         let turn = outward + 0.7 * (dice(j, 1303) - 0.5);
-        s.crust(p[0], p[2], turn, b - 0.05, 1.3 + 1.5 * dice(j, 1304), j, 0.16);
+        s.crust(Stamp([p[0], p[2]], 1.3 + 1.5 * dice(j, 1304), turn), Life(b - 0.05, 0.16), j);
         if i % 3 == 0 && b <= 0.9 {
             let q = round(n.p, outward, r + 1.2, 0.);
             let u = 0.12 + 0.88 * (b / 0.9);
@@ -175,7 +176,7 @@ pub fn cardshot(s: &mut Storm, n: &Mark, a: f32) {
     let head = part(from, to, way(a, 0., FLIGHT));
     let b = a - FLIGHT;
     let tint = [WHITE, FIRE, THUNDER][n.size as usize];
-    starburst(s, from, 12, 8., 0.5, tint, a, n.seed + 3, 0.5, 4.);
+    starburst(s, from, Spray(12, 8., 0.5, n.seed + 3), tint, Life(a, 0.5), 4.);
     match n.size as usize {
         0 => {
             if a < FLIGHT {
@@ -201,8 +202,8 @@ pub fn cardshot(s: &mut Storm, n: &Mark, a: f32) {
         }
         _ if a < 0.36 => {
             let on = 1. - a / 0.36;
-            s.arc(from, add(n.p, [0., 0.4, 0.]), n.seed, 2.6, on, VIOLET_BOLT, 1.);
-            s.arc(add(n.p, [1., 13., 0.]), n.p, n.seed + 9, 2., on, VIOLET_BOLT, 1.)
+            s.arc(from, add(n.p, [0., 0.4, 0.]), n.seed, 2.6, Glow(VIOLET_BOLT, on), 1.);
+            s.arc(add(n.p, [1., 13., 0.]), n.p, n.seed + 9, 2., Glow(VIOLET_BOLT, on), 1.)
         }
         _ => {}
     }
@@ -211,8 +212,8 @@ pub fn cardshot(s: &mut Storm, n: &Mark, a: f32) {
     }
     jar(s, n.p, b, 0.16);
     s.glow(to, 4., tint, 0.8 * flash(b, 0.2));
-    starburst(s, to, 24, 14., 0.55, tint, b, n.seed, 0.6, 9.);
-    rubble(s, n.p, n.seed, 9, 8., 0.4, b, 0.2);
-    rends(s, n.p, n.seed, 5, 3.4, if n.size == 1. { COAL } else { GLOOM }, b, 1.2);
+    starburst(s, to, Spray(24, 14., 0.55, n.seed), tint, Life(b, 0.6), 9.);
+    rubble(s, n.p, Spray(9, 8., 0.4, n.seed), b, 0.2);
+    rends(s, n.p, n.seed, 5, 3.4, if n.size == 1. { COAL } else { GLOOM }, Life(b, 1.2));
     dust_wave(s, n.p, 3.6, 7, b, n.seed, 0.7)
 }

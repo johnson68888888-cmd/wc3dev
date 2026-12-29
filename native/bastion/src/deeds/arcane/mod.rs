@@ -149,7 +149,7 @@ impl Sim {
     pub(super) fn assemble_court(&mut self, r: &Rules) {
         for u in self.s.units.iter_mut().filter(|u| u.alive()) {
             let Some(kin) = r.arcane.mage(u.k) else { continue };
-            if !self.s.realm.mages.iter().any(|m| m.id == u.id) {
+            if place(&self.s.realm.mages, u.id, |m| m.id).is_none() {
                 u.condition.second = matches!(kin.id, Id::Witch | Id::Goddess);
                 self.s.realm.mages.push(Mage::new(u.id, kin))
             }
@@ -220,7 +220,7 @@ impl Sim {
             Fate::Replay => self.replay_pair(r, d),
             Fate::Echo => self.echo(r, d),
             Fate::Embers => {
-                self.sign(r, Sign::EmberBurst, d.p, 0., 0., d.size, &[]);
+                self.sign(r, Sign::EmberBurst, (d.p, 0.), 0., d.size, &[]);
                 self.blast(r, d.h.by, d.p, d.size, d.h.dmg, force(1.2, 0.))
             }
             _ => self.fulfil(r, d),

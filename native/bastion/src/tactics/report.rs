@@ -20,19 +20,30 @@ pub struct Roster {
 /// The picture shows this many stretches of queued way at most.
 const LEGS: usize = 512;
 impl Roster {
+    fn inspect_unit(&mut self, g: &Sim, r: &Rules, u: &Body) {
+        let s = &g.s;
+        let d = &r.units[u.k];
+        self.inspect = json!({"id":u.id,
+                    "seat":u.seat,
+                    "hostile":s.enemy(u.seat),
+                    "k":u.k,
+                    "hp":u.hp,
+                    "max":u.max,
+                    "pos":u.pos,
+       "height":g.unit_height(r,u),"asleep":u.asleep,"stun":u.stun.saturating_sub(s.step),
+       "fire":u.burn,"camp":u.camp,"armor":d.armor+u.growth*r.wave.armor_per_wave,
+       "damage":d.damage*u.power.max(1.)*(1.+u.growth*s.wave_growth(r).1),
+       "range":d.range.max(d.body+r.zombie.reach_soldier),
+       "cool":u.cool.saturating_sub(s.step),"speed":d.speed});
+        if let Some(c) = &s.seats[u.seat].colony {
+            self.inspect["mutations"] = json!(c.research.done.iter().map(|&k| k as usize).collect::<Vec<_>>());
+        }
+    }
     pub fn include(&mut self, g: &Sim, r: &Rules, u: &Body, marked: bool) {
         let s = &g.s;
         if !(s.controls(u.seat)) {
             if g.ui.inspect == u.id && s.player_visible(u) {
-                let d = &r.units[u.k];
-                self.inspect = json!({"id":u.id,"seat":u.seat,"hostile":s.enemy(u.seat),"k":u.k,"hp":u.hp,"max":u.max,"pos":u.pos,
-       "height":g.unit_height(r,u),"asleep":u.asleep,"stun":u.stun.saturating_sub(s.step),
-       "fire":u.burn,"camp":u.camp,"armor":d.armor+u.growth*r.wave.armor_per_wave,
-       "damage":d.damage*u.power.max(1.)*(1.+u.growth*s.wave_growth(r).1),"range":d.range.max(d.body+r.zombie.reach_soldier),
-       "cool":u.cool.saturating_sub(s.step),"speed":d.speed});
-                if let Some(c) = &s.seats[u.seat].colony {
-                    self.inspect["mutations"] = json!(c.research.done.iter().map(|&k| k as usize).collect::<Vec<_>>());
-                }
+                self.inspect_unit(g, r, u)
             }
             return;
         }
@@ -73,7 +84,7 @@ impl Roster {
             mask &= mask - 1;
         }
     }
-    pub fn show(mut self, g: &Sim, r: &Rules, n: usize) -> Value {
+    fn inspect_site(&mut self, g: &Sim, r: &Rules) {
         let s = &g.s;
         if g.ui.inspect != 0
             && self.inspect.is_null()
@@ -81,7 +92,13 @@ impl Roster {
         {
             let tech = &s.seats[b.seat].tech;
             let d = b.spec(r, tech);
-            self.inspect = json!({"building":true,"id":b.id,"seat":b.seat,"k":b.k,"hp":b.hp,"max":b.max_hp(r,tech),"pos":b.p,
+            self.inspect = json!({"building":true,
+                "id":b.id,
+                "seat":b.seat,
+                "k":b.k,
+                "hp":b.hp,
+                "max":b.max_hp(r,tech),
+                "pos":b.p,
                 "hostile":s.enemy(b.seat),"ally":s.friendly(b.seat),"armor":d.armor,"damage":d.damage,"range":d.range,
                 "ready":b.ready(),"crew":b.crew.len()});
             if let Some(c) = &s.seats[b.seat].colony
@@ -90,6 +107,10 @@ impl Roster {
                 self.inspect["study"] = json!({"row":j.kind as usize,"left":j.end.saturating_sub(s.step)});
             }
         }
+    }
+    pub fn show(mut self, g: &Sim, r: &Rules, n: usize) -> Value {
+        let s = &g.s;
+        self.inspect_site(g, r);
         let mut target = 0;
         let mut line = vec![];
         if let Some(p) = s.tactics.plans.get(&self.first) {
@@ -121,6 +142,16 @@ impl Roster {
                 mask &= mask - 1;
             }
         }
-        json!({"wards":g.ui.wards,"lead":g.ui.lead,"groups":self.counts,"target":target,"marked":self.picked,"life":life,"kinds":kinds,"inspect":self.inspect,"center":[self.x/d,self.z/d],"line":line,"trails":self.trails})
+        json!({"wards":g.ui.wards,
+            "lead":g.ui.lead,
+            "groups":self.counts,
+            "target":target,
+            "marked":self.picked,
+            "life":life,
+            "kinds":kinds,
+            "inspect":self.inspect,
+            "center":[self.x/d,self.z/d],
+            "line":line,
+            "trails":self.trails})
     }
 }

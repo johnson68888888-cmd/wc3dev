@@ -163,30 +163,28 @@ impl Sim {
             self.s.emit(Event::Dispatch(Notice::Night { row, wave, dawn: false, count }))
         }
     }
-    fn night_spawn(&mut self, r: &Rules, seat: SeatId, l: &Layer, a: &Surge, wave: u32) {
-        match a.at {
-            Spot::Mine => {
-                for (i, d) in l.sites.iter().enumerate().filter(|(_, d)| d.kind == Kind::Mine) {
-                    for id in crate::seats::members(self.s.teams.bases) {
-                        if !self.s.teams.hostile(seat, id) || !self.s.seats[id].frontier.claims[i].own {
-                            continue;
-                        }
-                        let guarded = self
-                            .s
-                            .units
-                            .iter()
-                            .any(|u| u.seat == id && u.alive() && u.pos.dist2(d.p()) <= d.reach * d.reach);
-                        if !guarded {
-                            let c = &mut self.s.seats[id].frontier.claims[i];
-                            c.own = false;
-                            c.progress = 0.;
-                        }
-                        for _ in 0..a.n {
-                            self.night_unit(r, seat, a.unit, d.p(), wave)
-                        }
-                    }
+    fn mine_raid(&mut self, r: &Rules, seat: SeatId, l: &Layer, a: &Surge, wave: u32) {
+        for (i, d) in l.sites.iter().enumerate().filter(|(_, d)| d.kind == Kind::Mine) {
+            for id in crate::seats::members(self.s.teams.bases) {
+                if !self.s.teams.hostile(seat, id) || !self.s.seats[id].frontier.claims[i].own {
+                    continue;
+                }
+                let guarded =
+                    self.s.units.iter().any(|u| u.seat == id && u.alive() && u.pos.dist2(d.p()) <= d.reach * d.reach);
+                if !guarded {
+                    let c = &mut self.s.seats[id].frontier.claims[i];
+                    c.own = false;
+                    c.progress = 0.;
+                }
+                for _ in 0..a.n {
+                    self.night_unit(r, seat, a.unit, d.p(), wave)
                 }
             }
+        }
+    }
+    fn night_spawn(&mut self, r: &Rules, seat: SeatId, l: &Layer, a: &Surge, wave: u32) {
+        match a.at {
+            Spot::Mine => self.mine_raid(r, seat, l, a, wave),
             Spot::Shore => {
                 for z in &l.zones {
                     for _ in 0..a.n {

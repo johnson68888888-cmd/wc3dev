@@ -1,4 +1,5 @@
 //! Pose history, trails and the effects worn by each mage.
+use crate::deeds::show::forms::Axis;
 mod elements;
 mod gear;
 mod trails;
@@ -208,7 +209,7 @@ fn hexes(s: &mut Storm, stage: &Stage) {
         for k in 0..3 {
             let turn = i as f32 + k as f32 * 2.1;
             let at = round([p.0, y, p.1], turn, wide * 0.9, 0.12 + k as f32 * 0.05);
-            s.ice(Ice::Shard, at, [turn.cos() * 0.7, 1., turn.sin() * 0.7], turn, 0.55, 0.4, 0.9, 0.)
+            s.ice(Ice::Shard, at, Axis([turn.cos() * 0.7, 1., turn.sin() * 0.7], turn, 0.55, 0.4), 0.9, 0.)
         }
     }
     for (p, high, n) in &stage.embers {

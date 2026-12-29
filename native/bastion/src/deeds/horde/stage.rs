@@ -109,7 +109,7 @@ impl State {
 }
 impl State {
     fn sent_back(&self, m: &Raider) -> Vec<(P, P)> {
-        let now = |id: u32| self.units.iter().find(|u| u.id == id && u.alive()).map(|u| u.pos);
+        let now = |id: u32| self.live_body(id).map(|u| u.pos);
         m.past.iter().take(24).filter_map(|&(id, then)| Some((now(id)?, then))).collect()
     }
     /// Up to eight enemies on the ground before a leader, the nearest ones to begin with.

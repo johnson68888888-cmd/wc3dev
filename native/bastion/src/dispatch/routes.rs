@@ -85,10 +85,33 @@ impl Sim {
                 kinds.push([k.index(), total as usize])
             }
         }
-        json!({"wave":n,"title":s.title(r,n),"last":s.last_wave(r,n),"size":size,"hp":(1.+hp*growth)*r.preset.zombie_hp*s.journey.enemy_hp(r,UnitKind::WALKER),
+        json!({"wave":n,
+            "title":s.title(r,n),
+            "last":s.last_wave(r,n),
+            "size":size,
+            "hp":(1.+hp*growth)*r.preset.zombie_hp*s.journey.enemy_hp(r,UnitKind::WALKER),
             "attack":1.+attack*growth,"fast":share(UnitKind::RUNNER),"fat":share(UnitKind::FATTY),
-            "kinds":kinds,"king":king,"father":s.father_wave(r,n),"delay":if s.father_wave(r,n){r.unsealed.hell.delay}else{r.wave.boss_delay},"omens":s.omens(r,n),"roads":s.roads(r,i,n,side),"fixed":side.is_some(),
+            "kinds":kinds,
+            "king":king,
+            "father":s.father_wave(r,n),
+            "delay":if s.father_wave(r,n){r.unsealed.hell.delay}else{r.wave.boss_delay},
+            "omens":s.omens(r,n),
+            "roads":s.roads(r,i,n,side),
+            "fixed":side.is_some(),
             "twin":s.twin_front(r,i,n),"warn":s.waves[i].next.saturating_sub(s.step)<=r.wave.warn_before*HZ})
+    }
+    fn marked_roads(&self, r: &Rules, arrows: [u8; 4]) -> Vec<Value> {
+        let s = &self.s;
+        let mut paths = Vec::new();
+        if s.trip.is_some() {
+            for (side, &status) in arrows.iter().enumerate().filter(|&(_, v)| *v != 0) {
+                let path = self.road(r, side);
+                if path.len() >= 2 {
+                    paths.push(json!({"side":side,"status":status,"path":path}))
+                }
+            }
+        }
+        paths
     }
     pub(crate) fn fronts(&self, r: &Rules) -> Value {
         let s = &self.s;
@@ -126,16 +149,12 @@ impl Sim {
                 "last":s.last_wave(r,n),"active":active,"next":next,"left":w.next.saturating_sub(s.step)}),
             );
         }
-        let mut paths = Vec::new();
-        if s.trip.is_some() {
-            for (side, &status) in arrows.iter().enumerate().filter(|&(_, v)| *v != 0) {
-                let path = self.road(r, side);
-                if path.len() >= 2 {
-                    paths.push(json!({"side":side,"status":status,"path":path}))
-                }
-            }
-        }
+        let paths = self.marked_roads(r, arrows);
         let dusk = s.dusk(r).map(|(_, n)| n);
-        json!({"rows":fronts,"paths":paths,"dusk":dusk,"omens":dusk.map(|n|s.omens(r,n)).unwrap_or_default(),"endless":s.endless(r)})
+        json!({"rows":fronts,
+            "paths":paths,
+            "dusk":dusk,
+            "omens":dusk.map(|n|s.omens(r,n)).unwrap_or_default(),
+            "endless":s.endless(r)})
     }
 }

@@ -1,5 +1,6 @@
 //! What the machines leave behind, drawn anew every frame from the age of each omen. Transcribed from the web game's
 //! shows of the same names (games/bastion3d/src/sky/*-show.ts), number for number.
+use crate::deeds::show::forms::{Spray, Stamp};
 mod aura;
 mod blows;
 mod casts;
@@ -28,7 +29,7 @@ struct Debris {
 }
 impl Debris {
     fn scatter(self, s: &mut Storm, [x, z]: [f32; 2], age: f32, seed: i32, (sparks, reach): (i32, f32)) {
-        s.throw_rock(x, z, age, self.rocks, self.size, self.speed, seed, self.heat);
+        s.throw_rock([x, z], age, Spray(self.rocks, self.speed, self.size, seed), self.heat);
         s.throw_sparks(x, z, age, sparks, reach, seed)
     }
 }
@@ -45,7 +46,7 @@ impl Mark {
     fn plate_ring(&self, s: &mut Storm, a: f32, count: i32, step: f32, r: f32) {
         for i in 0..count {
             let turn = i as f32 * step;
-            s.plate(self.p[0] + turn.cos() * r, self.p[2] + turn.sin() * r, turn, a, 1.1, self.seed + i, 0.)
+            s.plate(Stamp([self.p[0] + turn.cos() * r, self.p[2] + turn.sin() * r], 1.1, turn), a, self.seed + i, 0.)
         }
     }
     fn of(s: &Storm, n: &Note) -> Self {

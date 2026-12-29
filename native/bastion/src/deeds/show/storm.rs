@@ -237,8 +237,7 @@ impl Storm {
         }
     }
     /// Fire streaming from `p` along `d`, `long` metres and `w` wide.
-    #[allow(clippy::too_many_arguments)]
-    pub fn jet(&mut self, p: P3, d: P3, long: f32, w: f32, tint: Hue, seed: i32, u: f32) {
+    pub fn jet(&mut self, p: P3, d: P3, [long, w]: [f32; 2], tint: Hue, seed: i32, u: f32) {
         if (0. ..1.).contains(&u) && long >= 0.05 && self.jets.len() < 220 {
             // The web keeps the length of `d` in the card.
             let k = dot(d, d).sqrt();

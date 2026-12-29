@@ -123,7 +123,12 @@ impl Fixture<'_> {
                "damage":stats.damage,"maxHpLoss":stats.lost,"orders":seat.ai.actions,
                "turns":plan.map(|p| p.turns),"work":plan.map(|p| p.work),"tasks":plan.map(|p| p.missions),
                "idle":stats.idle,"noOrder":stats.no_order,"stuck":stats.stuck,"stuckGroup":stats.group,
-               "blocked":stats.blocked,"rebuilds":stats.rebuild,"towers":stats.towers,"peak":stats.troops,"arrived":stats.besieging,"firing":stats.attacking})
+               "blocked":stats.blocked,
+               "rebuilds":stats.rebuild,
+               "towers":stats.towers,
+               "peak":stats.troops,
+               "arrived":stats.besieging,
+               "firing":stats.attacking})
             })
             .collect::<Vec<_>>();
         let colonies = s

@@ -1,5 +1,6 @@
 //! The wings feed the sword before the verdict falls.
 use super::*;
+use crate::deeds::show::forms::{Axis, Glow};
 
 fn feathers(s: &mut Storm, b: &Wearer, t: f32, h: P3) {
     // The four wings give up their light, feather by feather.
@@ -17,7 +18,7 @@ fn feathers(s: &mut Storm, b: &Wearer, t: f32, h: P3) {
             let here = fed * (v * 8.).min(1.);
             let size = 1.05 * here * (1. - 0.55 * u);
             let next = at(u + 0.02);
-            s.put(Relic::Feather, at(u), less(next, at(u - 0.02)), v * 9. + j as f32, size, size, 1.2 + 1.6 * u);
+            s.put(Relic::Feather, at(u), Axis(less(next, at(u - 0.02)), v * 9. + j as f32, size, size), 1.2 + 1.6 * u);
             wake(s, |d| at((u - 0.2 * d).max(0.)), 0.07, STARLIGHT, 0.9 * here)
         }
     }
@@ -44,10 +45,10 @@ pub(super) fn verdict(s: &mut Storm, b: &Wearer, felt: &mut Felt) {
     let tip = |d: f32| add(h, mul(dir, d));
     let heat = 0.55 + 1.3 * (1. - way(t, 1.3, 1.7)) + 1.2 * way(t, 1.9, 2.1) * (1. - way(t, 2.3, 2.7));
     let spin = b.st.yaw + std::f32::consts::FRAC_PI_2;
-    s.put(Relic::Sword, tip(long * 0.42), mul(dir, -1.), spin, long, 0.6 * long * (1. - broken), heat);
+    s.put(Relic::Sword, tip(long * 0.42), Axis(mul(dir, -1.), spin, long, 0.6 * long * (1. - broken)), heat);
     if t < 1.5 {
         s.crawl(tip(long), 1.8, 7, 3, 1., STARLIGHT);
-        s.arc(h, tip(long), 5, 1.6, 0.9, STARLIGHT, 1.)
+        s.arc(h, tip(long), 5, 1.6, Glow(STARLIGHT, 0.9), 1.)
     }
     for (i, d) in [0.96, 0.86, 0.76, 0.66, 0.56].into_iter().enumerate() {
         trail(s, b, PALM + 2 + i, tip(long * d), 3.4 * d, if t > 1.99 && t < 2.2 { 1. } else { 0. }, 0.13)
