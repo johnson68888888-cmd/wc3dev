@@ -75,6 +75,7 @@ func start_checks(args:PackedStringArray)->void:
    edge=maxi(edge,DisplayServer.screen_get_position(i).x+DisplayServer.screen_get_size(i).x)
   pane.position=Vector2i(edge+200,0)
   pane.size=Vector2i(4096 if args.has("wide") else 3840,2160)
+  if args.has("skills") and args.has("1080p"):pane.size=Vector2i(1920,1080)
  if args.has("lineup"):script_path="res://qa/lobby.gd"
  if args.has("company"):script_path="res://qa/company.gd"
  var test=load(script_path).new()

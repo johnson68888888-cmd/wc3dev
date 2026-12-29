@@ -46,8 +46,14 @@ desktop that never covers the screen or takes the keyboard. Append `look` for fi
 (`only=mass,five,moves,pace,country,loot,ring,lake,snow`, or `only=fire,day|night|crowd|shots|mass` for all that burns).
 The model laboratory (`client/lab`, `src/lab.rs`) stages every exhibit and move of the web lab in a real battle.
 `engine.exe --path out -- lab` opens it, and so does a copy of the launcher named 测试地图. It is not in the menu.
-Open the [thirteen visual casts](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.
-Use `qa <dir> lab skills` to check contacts and playback, `bench` for frame times or `swarm` for crowd cost.
+Open the [twenty-one visual casts](client/skills/README.md) with `-- lab skills` or 尸潮孤城-技能仓库.exe.
+Run `qa <dir> lab skills` for contacts and playback. Append `bench` or `bench battle matched` for frame times,
+`swarm` for two distances or `swarm moving turn=0` through `turn=2` for live combat with 0, 13 and 21 casts.
+Append `1080p` to check the skill lab at 1920 × 1080. Default off-desktop runs use 3840 × 2160.
+For capture append `movie fps=60`, optionally `quiet` or `resume`. In casts.json, volley spans the silver strikes
+and cut holds trim-in and length in 60 Hz frames. Mux the staged sound with a new filename using
+`node native/bastion/tools/skill-reel.mjs shots/takes shots/skills.mp4 full 2160`. Choose full, cut or a key.
+Default output height is 1080.
 tools/lab.mjs rebuilds its catalogue from the web data. Whatever is not ported stays listed as `missing`.
 Its page 混战 sets whole armies against each other (`client/lab/melee.json`, `src/lab/melee.rs`).
 `src/lab/watch.rs` counts bodies that stand idle, spin, jump, overlap or strike the air.

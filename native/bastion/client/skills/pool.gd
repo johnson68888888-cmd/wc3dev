@@ -6,6 +6,7 @@ var salt:=0
 var clip:Projection
 var projected:=false
 var fibre:Texture2D
+var samples:ImageTexture
 var reduced:={}
 # False leaves out the trident's sea.
 var sea:=true
@@ -24,6 +25,9 @@ func prepare(host)->void:
  if not sea:await host.breathe()
  height_field=host.visual.height_field
  randoms=host.visual.randoms
+ var draws:=PackedVector4Array(randoms)
+ var img_data:=Image.create_from_data(draws.size(),1,false,Image.FORMAT_RGBAF,draws.to_byte_array())
+ samples=ImageTexture.create_from_image(img_data)
  # The inherited pool clears this slot in begin().
  add_child(dragon)
  for i in 4:

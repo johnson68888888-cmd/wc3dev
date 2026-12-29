@@ -1,4 +1,4 @@
-# Store the three rock silhouettes together. One instance represents up to nine sets of three.
+# Batch repeated debris meshes. UV2 identifies each piece and its source shape in the group.
 extends RefCounted
 const ROCKS=["schist","basalt","wild-pebble"]
 const COUNT=27
@@ -6,16 +6,16 @@ const SCATTER=0
 const HEAVE=1
 const RIDGE=2
 
-static func block(world)->ArrayMesh:
+static func block(world,shapes_used:Array,count:int)->ArrayMesh:
  var verts:=PackedVector3Array()
  var uv:=PackedVector2Array()
  var normal:=PackedVector3Array()
  var part:=PackedVector2Array()
  var indices:=PackedInt32Array()
  var shapes:=[]
- for id in ROCKS:shapes.append(world.mesh_for(id).surface_get_arrays(0))
- for i in COUNT:
-  var j:=i%ROCKS.size()
+ for id in shapes_used:shapes.append(world.mesh_for(id).surface_get_arrays(0))
+ for i in count:
+  var j:=i%shapes.size()
   var shape:Array=shapes[j]
   var first:=verts.size()
   verts.append_array(shape[Mesh.ARRAY_VERTEX])
@@ -38,13 +38,11 @@ static func setup(b)->void:
  var mat:=ShaderMaterial.new()
  mat.shader=preload("res://skills/rock.gdshader")
  for i in ROCKS.size():mat.set_shader_parameter("paint"+str(i),b.world.picture(ROCKS[i]))
- var draws:=PackedVector4Array(b.randoms)
- var img:=Image.create_from_data(draws.size(),1,false,Image.FORMAT_RGBAF,draws.to_byte_array())
- mat.set_shader_parameter("samples",ImageTexture.create_from_image(img))
+ mat.set_shader_parameter("samples",b.samples)
  mat.set_shader_parameter("fibre",b.fibre)
  mat.set_shader_parameter("terrain",b.height_field)
  mat.set_shader_parameter("stride",COUNT)
- b.add_layer("stones",block(b.world),mat,128,true)
+ b.add_layer("stones",block(b.world,ROCKS,COUNT),mat,128,true)
 
 # The three diagonal entries carry radius, launch force and size. All groups use the same terrain and seed.
 static func toss(b,p:Vector3,r:float,t:float,kind:int,life:float,seed:int,style:int,count:int,power:float,size:float)->void:

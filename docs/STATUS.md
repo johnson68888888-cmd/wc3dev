@@ -12,8 +12,9 @@ The Windows x64 game in [native/bastion](../native/bastion/README.md) is the pro
 Godot draws the game and handles input. A Rust worker runs the battle at 20 Hz. Campaigns, local opponents,
 endless play, saves and replay are playable. The web game below is the frozen reference.
 
-The [skill library](../native/bastion/client/skills/README.md) contains thirteen reusable visual casts. Heroes can
-prepare just the casts they use. The lab previews the same layers with actors, sound and a movable camera.
+The [skill library](../native/bastion/client/skills/README.md) contains twenty-one reusable visual casts.
+Heroes can prepare individual casts and pass hand, weapon and target positions. The lab previews the same
+layers with actors, sound and a movable camera.
 
 - At 1080p, budget P95 main work at 1 ms and frame interval difference at 1.5 ms. Allow 6 ms per mass step,
   10 ms with simultaneous calamities or eight towns, and 2 ms peak AI work. Measure GPU time separately.

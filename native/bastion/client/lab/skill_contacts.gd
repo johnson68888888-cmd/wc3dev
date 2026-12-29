@@ -1,9 +1,9 @@
 # Check the actual mesh positions submitted to the renderer, including the six-argument character API.
 extends RefCounted
 const Book=preload("res://skills/book.gd")
-const Motion=preload("res://skills/motion.gd")
 const Bow=preload("res://lab/skill_bow.gd")
-const LAYERS=["faultlight","well","vault","sepals","sunhead","binding"]
+const LAYERS=["faultlight","well","vault","sepals","sunhead","binding",
+ "squall","dusting","funnel","lintel","mulch","mirror","remiges","redmoon"]
 
 static func check(qa,view,key:String)->void:
  match key:
@@ -20,14 +20,15 @@ static func check(qa,view,key:String)->void:
 static func minimum_call(qa,view)->void:
  var bank=view.bank
  bank.begin()
- for i in Motion.SET.size():
-  var key:String=Motion.SET[i]
+ var keys:=Book.ROWS.keys()
+ for i in keys.size():
+  var key:String=keys[i]
   var row:Dictionary=Book.ROWS[key]
   bank.cast(key,view.goal,view.origin,row.radius*.76,row.hit+.077,981+i)
  bank.finish()
  for id in LAYERS:qa.verify(bank.live[id]>0,"missing character effect "+id)
  qa.verify(bank.live.ripples==0,"unprompted shield hit")
- qa.verify(not bank.overflow,"six simultaneous character casts")
+ qa.verify(not bank.overflow,"simultaneous character casts")
  bank.begin()
  bank.cast("quake",view.goal,view.origin,2.43,1.61,118,Color(.7,.5,1.),1.61)
  bank.finish()
@@ -42,19 +43,22 @@ static func minimum_call(qa,view)->void:
 
 static func hero_call(qa,view)->void:
  var bank=view.world.visual.rites
- var count:int=bank.lists.size()
- qa.verify(not bank.lists.has("well"),"unused hero skills prepared")
+ var initial:Dictionary=bank.lists.duplicate()
+ var count:int=initial.size()
+ for id in LAYERS:qa.verify(not bank.lists.has(id),"unused hero layer "+id)
  bank.begin()
- for i in Motion.SET.size():
-  var key:String=Motion.SET[i]
+ var keys:=Book.ROWS.keys()
+ for i in keys.size():
+  var key:String=keys[i]
   var row:Dictionary=Book.ROWS[key]
   var data:={"id":i+63,"key":"skill/"+key,"radius":row.radius}
   qa.verify(bank.draw(data,view.origin,view.goal,row.hit+.077,row.life,view.origin),"unrouted "+key)
  bank.finish()
  for id in LAYERS:qa.verify(bank.live[id]>0,"missing hero layer "+id)
+ for id in initial:qa.verify(initial[id]==bank.lists[id],"displaced hero layer "+id)
  var ready:int=bank.lists.size()
  bank.begin()
- for key in Motion.SET:bank.equip(key)
+ for key in keys:bank.equip(key)
  bank.finish()
  for id in LAYERS:qa.verify(bank.lists[id].visible_instance_count==0,"stale hero layer "+id)
  qa.verify(count<ready and ready==bank.lists.size(),"repeated allocation")

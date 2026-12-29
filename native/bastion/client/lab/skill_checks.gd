@@ -2,7 +2,8 @@
 extends "res://lab/qa.gd"
 const Book=preload("res://skills/book.gd")
 const PEAK={"pillar":3.16,"tide":2.81,"rain":3.13,"storm":2.81,"current":.93,"dash":1.57,"ink":1.57,
- "quake":1.52,"gravity":2.13,"aegis":2.12,"bloom":2.38,"sunshot":1.525,"chains":1.32}
+ "quake":1.52,"gravity":2.13,"aegis":2.12,"bloom":2.38,"sunshot":1.525,"chains":1.32,
+ "tempest":2.68,"glacier":2.21,"firestorm":2.68,"gate":3.14,"briar":2.77,"rift":2.16,"seraph":1.74,"bloodmoon":1.932}
 
 func verify(test:bool,detail:String)->void:
  if test:return
@@ -234,6 +235,7 @@ func check_feet(view)->void:
 
 func check_book(view,key:String,row:Dictionary)->void:
  preload("res://lab/skill_contacts.gd").check(self,view,key)
+ preload("res://lab/skill_precision.gd").check(self,view,key)
  if key in ["dash","ink"]:check_feet(view)
  if key=="tide":check_spear(view)
  verify(row.cut[0]>=0. and row.cut[0]+row.cut[1]<=ceili(row.life*60.),key+" cut timing")

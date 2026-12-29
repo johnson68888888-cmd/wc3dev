@@ -180,9 +180,10 @@ func enable(on:bool,id:String,dark:bool)->void:
  pool.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 
 func set_lighting()->void:
- var plain:=key in ["dash","ink","tide","current","rain","gravity","bloom","sunshot"]
+ var plain:=key in ["dash","ink","tide","current","rain","gravity","bloom","sunshot","gate","seraph"]
  cliffs.visible=not plain
  cliffs.scale.y=1.946 if key=="storm" else 1.537
+ if key=="bloodmoon":cliffs.scale.y=.731
  var blue:=key=="tide" or key=="current"
  var fog:=Color("#565e67") if blue else Color("#4f4b66")
  if key=="rain":fog=Color("#2a2e36")
@@ -190,6 +191,8 @@ func set_lighting()->void:
  if key in ["dash","ink"]:fog=Color("#232839" if key=="dash" else "#2a2833")
  var contrast:={"gravity":"#251d41","bloom":"#173e35","sunshot":"#463337",
   "aegis":"#343e55","chains":"#482736","quake":"#52423b"}
+ contrast.merge({"tempest":"#3b5b79","glacier":"#40677a","firestorm":"#724036","gate":"#0d413c",
+  "briar":"#425037","rift":"#332157","seraph":"#364a72","bloodmoon":"#5d1623"})
  if contrast.has(key):fog=Color(contrast[key])
  film.fog_sky_affect=.0 if plain else .32
  film.fog_light_color=fog
@@ -202,6 +205,8 @@ func set_lighting()->void:
  if key in ["dash","ink"] and night:film.fog_light_energy=.329
  if key=="rain" and night:film.fog_light_energy=.297
  if key in ["gravity","sunshot","bloom"] and night:film.fog_light_energy=.361
+ if key in ["gate","bloodmoon","rift","seraph"] and night:film.fog_light_energy=.371
+ if key=="tempest" or key=="firestorm":film.tonemap_exposure=.82
  film.fog_depth_begin=8. if plain else 15.
  film.fog_depth_end=45. if plain else 81.
  film.ambient_light_energy=.49 if night else 1.54
@@ -224,6 +229,8 @@ func set_floor()->void:
  floor_ink.set_shader_parameter("seabed",key=="tide")
  var levels:={"current":.16,"storm":.714,"pillar":.32,"rain":.21,"tide":.82}
  levels.merge({"gravity":.54,"sunshot":.31,"aegis":.37,"chains":.49,"quake":.12,"bloom":.43})
+ levels.merge({"tempest":.79,"glacier":.59,"firestorm":.22,"gate":.41,"briar":.18,"rift":.63,
+  "seraph":.68,"bloodmoon":.62})
  floor_ink.set_shader_parameter("wetness",levels.get(key,.26))
  floor_ink.set_shader_parameter("lightness",(1.23 if blue else (.52 if key=="pillar" else .91)) if night else 1.5)
  var lift:=.024

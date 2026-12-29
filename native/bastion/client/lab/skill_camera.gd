@@ -2,6 +2,7 @@
 extends RefCounted
 const Book=preload("res://skills/book.gd")
 const Motion=preload("res://skills/motion.gd")
+const Shots=preload("res://lab/skill_shots.gd")
 const Prefs=preload("res://ui/prefs.gd")
 const UP=Vector3.UP
 var orbit:=Vector2.ZERO
@@ -59,8 +60,9 @@ func track(key:String,p:Vector3,q:Vector3,t:float,stage)->void:
    place(actor+Vector3(-.092-.791*a+.73*b,1.+.596*Book.leap(t),0.),
     4.12+.367*a+.72*b,5.4-a*3.9+b*4.,-7.+a*12.+b*11.)
    hit(t-Book.AIR-Book.DASH_JUMP,.069)
+  _:Shots.frame(self,key,p,q,t)
  inset=Vector2.ZERO
- if key in Motion.SET and menu and not menu.bare and menu.tall>0.:
+ if (key in Motion.SET or key in Shots.Score.KEYS) and menu and not menu.bare and menu.tall>0.:
   var left:=clampf((menu.LEFT+16.)/maxf(1.,menu.wide),.0,.29)
   inset=Vector2(-left*.5*menu.wide/menu.tall,-.057)
   far*=1.+left*.74
