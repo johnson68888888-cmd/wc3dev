@@ -61,23 +61,32 @@ func btn(id:String,s:String,box:Rect2,active:=false,help:=[],major:=false,enable
   (LIGHT if active else (Color("#c4b8a2") if game.mode=="menu" and not hot else INK)) if enabled
   else DIM.darkened(.38),title if big else body)
 
+var live_icons:=false
+var pending_glyphs:={}
 func glyph_icon(key:String,box:Rect2,col:Color)->void:
  if not glyphs.has(key):return
  if not drawn.has(key):
+  if pending_glyphs.has(key):return
   var g:Dictionary=glyphs[key]
   var svg:=('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"' +
   ' fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"' +
   ' stroke-linejoin="round">')
   if g.f!="":svg+='<path d="%s" fill="#fff" fill-opacity=".28" stroke="none"/>'%g.f
-  var img:=Image.new()
-  img.load_svg_from_string(svg+'<path d="%s"/></svg>'%g.d,6.)
-  img.generate_mipmaps()
-  drawn[key]=ImageTexture.create_from_image(img)
+  var glyph:=preload("res://ui/pictures.gd").Glyph.new()
+  glyph.source=svg+'<path d="%s"/></svg>'%g.d
+  if live_icons:
+   pending_glyphs[key]=true
+   pictures.enqueue(glyph,glyph.source,key,drawn)
+   set_process(true)
+   return
+  glyph.decode()
+  drawn[key]=ImageTexture.create_from_image(glyph.image)
  draw_texture_rect(drawn[key],Rect2(box.position+Vector2(0,1),box.size),false,Color(0,0,0,col.a*.8))
  draw_texture_rect(drawn[key],box,false,col)
 
 func tile(atlas:String,cols:int,rows:int,i:int,box:Rect2,tint:=Color.WHITE)->void:
- var tex:Texture2D=photos[atlas]
+ var tex:=photo(atlas)
+ if not tex:return
  var cell:=tex.get_size()/Vector2(cols,rows)
  draw_texture_rect_region(tex,box,Rect2(Vector2(i%cols,floori(float(i)/cols))*cell,cell).grow(-1),tint)
 

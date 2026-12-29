@@ -20,6 +20,14 @@ var boards:={}
 var loading_as:="found"
 var opened_at:=0
 
+# Prepare the initial board alongside the launcher's image reads, before input or the first draw.
+func prepare_lobby(verify:=false)->void:
+ super(verify)
+ if verify or front<0 or wanted_text()!="":return
+ var pixels:=get_window().size
+ if not game.qa and Prefs.of("full"):pixels=DisplayServer.screen_get_size(get_window().current_screen)
+ board(front,CHART_SIDES[-1] if get_window().borderless else chart_pixels(pixels))
+
 # Shows one drawn map, or the finished land of the player's own at index 9.
 func show_region(index:int,reopen:=false)->void:
  var d:Dictionary=sheet_maps[index]
@@ -49,10 +57,13 @@ func paint_chart(own:bool)->void:
  if own:
   chart=picture_of(game.sim.sketch_chart(side),side)
   return
- if not boards.has(region) or boards[region].get_width()<side:
-  boards[region]=picture_of(game.sim.map_chart(region,side),side)
- chart=boards[region]
+ chart=board(region,side)
  thumbs[region]=chart
+
+func board(index:int,side:int)->ImageTexture:
+ if not boards.has(index) or boards[index].get_width()<side:
+  boards[index]=picture_of(game.sim.map_chart(index,side),side)
+ return boards[index]
 
 func picture_of(bytes:PackedByteArray,n:int)->ImageTexture:
  if bytes.size()!=n*n*4:return ImageTexture.new()

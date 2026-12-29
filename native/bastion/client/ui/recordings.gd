@@ -23,18 +23,18 @@ func scan_reels()->void:
    reels.append({"path":path,"time":FileAccess.get_modified_time(path)})
  reels.sort_custom(func(a,b):return a.time>b.time if a.time!=b.time else a.path<b.path)
  if reel_first>=reels.size():reel_first=0
- describe_reels()
 
 func describe_reels()->void:
  if not game.sim and not game.load_catalog():return
  for i in range(reel_first,mini(reel_first+REEL_ROWS,reels.size())):
   var reel:Dictionary=reels[i]
   if reel.has("detail"):continue
+  again()
   var head:Dictionary=JSON.parse_string(game.sim.replay_info(reel.path))
   if head.has("error"):
    reel.detail=Words.message(head.error)
    reel.duration=""
-   continue
+   return
   var land:String={"arena":tr("守城"),"trial":tr("英雄演练"),"siege":tr("灾厄演练")}.get(head.kind,tr("自定义地图"))
   if head.map!=null and not head.rules.options.has("land"):
    land=head.map
@@ -47,8 +47,10 @@ func describe_reels()->void:
     break
   reel.detail="   ·   ".join(words)
   reel.duration=reel_clock(head.until)
+  return
 
 func reels_page()->void:
+ describe_reels()
  sheet_title(tr("战役回放"),tr("共 {0} 场    ·    按保存时间排列").format([reels.size()]))
  pick("reel_scan",tr("刷新"),Rect2(1276,53,88,36))
  btn("reel_import",tr("打开文件"),Rect2(1376,53,150,36),false,[tr("选择本地回放"),tr("支持 .b3r、.replay 和 .json 文件")],true)
@@ -65,8 +67,9 @@ func reels_page()->void:
   round_sock(Vector2(431,y+35),23.)
   roundel("crest",Vector2(431,y+35),20.,1.)
   tx(fit(file,527,17,strong),478,y+24,17,LIGHT if hot else INK,strong)
-  tx(fit(reel.detail,550.,13),478,y+48,13,DIM if reel.duration!="" else EMBER)
-  rtx(reel.duration,1112,y+35,16,TITLE,numbers)
+  if reel.has("detail"):
+   tx(fit(reel.detail,550.,13),478,y+48,13,DIM if reel.duration!="" else EMBER)
+   rtx(reel.duration,1112,y+35,16,TITLE,numbers)
   rtx(Time.get_datetime_string_from_unix_time(reel.time+60*zone.bias,true),1343,y+35,15,TITLE,numbers)
   pick("reel_open:%d"%i,tr("播放"),Rect2(1376,y+17,128,36),hot)
  if reels.is_empty():
@@ -103,7 +106,6 @@ func menu_act(id:String)->bool:
    return true
   elif id=="reel_prev" or id=="reel_next":
    reel_first=maxi(0,reel_first+(-REEL_ROWS if id=="reel_prev" else REEL_ROWS))
-   describe_reels()
    return true
   elif id.begins_with("reel_open:"):
    open_reel(reels[int(id.get_slice(":",1))].path)

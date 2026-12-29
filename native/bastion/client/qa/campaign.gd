@@ -108,7 +108,8 @@ func start_match()->bool:
   if game.mode=="loading":
    draws+=1
    if ui.opened_at:motion[ui.activity]=true
-  print("PHASE ",game.mode," world=",game.world!=null," worker=",game.threaded," us=",now-previous)
+  var share:float=game.world.share if game.world else 0.
+  print("PHASE ",game.mode," share=",share," worker=",game.threaded," hud=",ui.draw_us," us=",now-previous)
   previous=now
  check(arrived() and game.s.step==0 and game.opening.id=="found","double press opens one paused campaign")
  if not arrived():return false
