@@ -18,6 +18,7 @@ pub struct BastionSim {
     core: Option<Session>,
     live: Option<Stream>,
     uploads: upload::Uploads,
+    falls: bastion_core::worker::Falls,
     scratch: Vec<f32>,
     desk: land::Desk,
     ink: bastion_core::deeds::show::Ink,

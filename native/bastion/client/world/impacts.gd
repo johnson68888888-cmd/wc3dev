@@ -26,6 +26,8 @@ var seen:=-1
 var inks:=[]
 var next:=[0,0,0,0]
 var flesh:=PackedByteArray()
+var offsets:=PackedVector2Array()
+var fresh:=true
 var clock:=0.
 
 func burst()->ArrayMesh:
@@ -68,9 +70,12 @@ func prepare(host)->void:
 # 0 rots, 1 bleeds, 2 is stone or steel, 3 is a calamity.
 func sort_bodies()->void:
  flesh.clear()
+ offsets.clear()
  for d in world.rules.units:
   var key:String=d.get("model",d.key).trim_prefix("core:")
   var own:String=d.uid.trim_prefix("core:")
+  var lies:Array=world.meshes.get(key,{}).get("lies",[0.,0.])
+  offsets.append(Vector2(lies[0],lies[1]))
   var kind:=1
   if own in HORDE or own.begins_with("horde-"):kind=0
   elif d.hp>25000.:kind=3
@@ -105,6 +110,7 @@ func near(q:Vector2)->bool:
  return q.distance_squared_to(world.focus)<pow(world.zoom*1.5+12.,2.)
 
 func strike(rows:Array)->void:
+ fresh=true
  clock=world.current.get("step",0)*.05
  for s in rows:
   var q:=Vector2(s[1],s[2])
@@ -154,15 +160,17 @@ func blast(q:Vector2,ground:float)->void:
  spatter(p+Vector3.UP*.3,3,Color(1.,.5,.16),2.,.5)
  pool(q,2.3+randf()*.5,Color(.03,.024,.019),.42,true)
 
-# Snow and wet earth keep a footprint, dry earth gives a breath of dust.
 ## Where the body of one that dies at `q` comes to lie.
 func resting(q:Vector2,k:int)->Vector2:
- var d:Dictionary=world.rules.units[k]
- var lies:Array=world.meshes.get(d.get("model",d.key),{}).get("lies",[0.,0.])
- var row:PackedFloat32Array=world.sim.nearby(k,q,.3,world.cam.position,Vector2(0.,1e5))
- if row.size()<16:return q
- return q+Vector2(row[0]*lies[0]+row[2]*lies[1],row[8]*lies[0]+row[10]*lies[1])
+ var offset:=offsets[k]
+ if offset==Vector2.ZERO:return q
+ if fresh:
+  world.sim.start_falls(flesh.size())
+  fresh=false
+ var axes:Vector4=world.sim.facing_at(k,q)
+ return q+Vector2(axes.x*offset.x+axes.y*offset.y,axes.z*offset.x+axes.w*offset.y)
 
+# Snow and wet earth keep a footprint, dry earth gives a breath of dust.
 func strides()->void:
  var ground:String=world.scape.surface(Vector3(world.focus.x,0.,world.focus.y))
  var marked:=ground=="snow" or ground=="wet"

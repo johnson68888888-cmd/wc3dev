@@ -1,7 +1,7 @@
 // Run one off-desktop 4K Ultra session. Publish a baseline only after every pass and the GPU lock are verified.
 import fs from 'node:fs';
 import path from 'node:path';
-import { compare, logProblems, summarize } from './frame_report.mjs';
+import { compare, firstFrames, logProblems, summarize } from './frame_report.mjs';
 import { quiet } from './gpu_session.mjs';
 
 const output = path.resolve('shots/frames');
@@ -10,13 +10,14 @@ const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 export function options(args) {
   if (!args.length) return {};
+  if (args.length === 1 && args[0] === 'first') return { first: true };
   if (args.length === 1 && args[0] === '--save') return { save: true };
   if (args.length === 2 && args[0] === '--against') {
     const base = read(args[1]);
     summarize(base);
     return { base };
   }
-  throw Error('Usage: node native/bastion/tools/frames.mjs [--save | --against file]');
+  throw Error('Usage: node native/bastion/tools/frames.mjs [first | --save | --against file]');
 }
 
 function print(rows) {
@@ -34,11 +35,12 @@ function print(rows) {
   }
 }
 
-async function collect(folder) {
+async function collect(folder, first) {
   const log = path.join(folder, 'godot.log');
   const args = ['--path', project, '--disable-vsync', '--log-file', log, '--', 'qa', folder, 'perf', 'frames'];
-  const status = await quiet(path.join(project, 'engine.exe'), args, { timeout: 180000 });
-  const problems = logProblems(fs.readFileSync(log, 'utf8'));
+  if (first) args.push('first');
+  const status = await quiet(path.join(project, 'engine.exe'), args, { timeout: first ? 75000 : 180000 });
+  const problems = logProblems(fs.readFileSync(log, 'utf8'), console.warn, first);
   if (status !== 0 || problems.length) {
     throw Error('Godot exit ' + status + ', see ' + log + '\n' + problems.slice(0, 5).join('\n'));
   }
@@ -46,15 +48,22 @@ async function collect(folder) {
 }
 
 async function run() {
-  const { base, save } = options(process.argv.slice(2));
+  const { base, save, first } = options(process.argv.slice(2));
   fs.mkdirSync(output, { recursive: true });
   const folder = fs.mkdtempSync(path.join(output, 'run-'));
   console.log('Run files', folder);
-  const data = await collect(folder);
-  const rows = base ? compare(data, base) : summarize(data);
+  const data = await collect(folder, first);
+  const rows = first ? firstFrames(data) : base ? compare(data, base) : summarize(data);
   const file = path.join(folder, 'frames.json');
   const json = JSON.stringify({ ...data, rows }, null, 2);
   fs.writeFileSync(file, json);
+  if (first) {
+    console.log('3840x2160 Ultra first appearances on', data.device, 'frames over 20 ms', rows.length);
+    console.log('Frame   tick   ms   draw compiles   event');
+    for (const r of rows) console.log(r.frame, r.tick, r.ms.toFixed(3), r.compiles, r.event);
+    console.log('JSON', file);
+    return;
+  }
   console.log('3840x2160 Ultra, uncapped, three passes on', data.device);
   print(rows);
   console.log('JSON', file);

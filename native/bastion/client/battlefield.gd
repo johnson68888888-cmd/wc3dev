@@ -1,7 +1,8 @@
 # Coordinate battlefield layers, troop batches, map changes and sound.
-extends "res://world/view.gd"
+extends "res://frame_cache.gd"
 const Batches=preload("res://world/batches.gd")
 func prepare(dir:String,session,catalog:Dictionary)->void:
+ set_process(false)
  sim=session
  folder=dir
  meshes=read_json("geometry")
@@ -30,6 +31,7 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
   add_child(player)
   sound[key]=player
   last_sound[key]=0
+ if not get_parent().lab:ready_banks()
 
 func prepare_layers()->void:
  add_child(voices)
@@ -173,7 +175,6 @@ func animate(back:float)->void:
  impacts.animate(maxf(0.,current.step-back)*.05)
  watch.animate(current.step-back)
  loot.animate(current.step-back)
- visual.rites.spin.turn(self,back)
  visual.present(current,back)
  water.present(back,get_process_delta_time())
  forge.present(back,get_process_delta_time())
@@ -268,11 +269,18 @@ func tiny_map()->void:
  else:minimap.update(img)
 
 # Both detail levels and the finish of a building as it is laid out.
-func plan(k:int)->Array:
+func plan(k:int,outline:ShaderMaterial=null)->Array:
  var d:Dictionary=rules.buildings[k]
  if d.model.begins_with("spire-") or d.model.begins_with("mech-"):return works.forms.whole(d.model)
- var part:Dictionary=works.forms.form("ballistaFull" if d.model=="ballista" else d.model,works.source_of(k))[0]
- return [part.near,part.far,part.skin,1.]
+ var row:=blueprint(k)
+ var pair:Array=works.forms.shape(row)
+ var pending:bool=outline!=null and assets.pending(self,row.paint)
+ var skin:Material=outline if pending else works.forms.skin(row,works.source_of(k),false)
+ return [pair[0],pair[1],skin,1.]
+
+func blueprint(k:int)->Dictionary:
+ var model:String=rules.buildings[k].model
+ return works.forms.table["ballistaFull" if model=="ballista" else model][0]
 
 func silence()->void:
  voices.stop()

@@ -227,7 +227,7 @@ func hold(k:int,from:Vector2,to:Vector2,vertical:bool,draft:=false)->void:
  plan=world.sim.judge(k,from,to,vertical,draft)
  dirty=true
  var d:Dictionary=world.rules.buildings[k]
- var art:Array=world.plan(k)
+ var art:Array=world.plan(k,overlay)
  var body:=PackedFloat32Array()
  var floor_rows:=PackedFloat32Array()
  var list:PackedFloat32Array=plan.plots
@@ -246,6 +246,7 @@ func hold(k:int,from:Vector2,to:Vector2,vertical:bool,draft:=false)->void:
   for x in int(size.x):
    for z in int(size.y):row(floor_rows,Vector3(p.x-size.x*.5+.5+x,0.,p.y-size.y*.5+.5+z),[list[i+2],0.,0.,0.])
  ghosts.multimesh.mesh=art[0]
+ ghosts.material_overlay=null if art[2]==overlay else overlay
  ghosts.material_override=art[2]
  world.upload(ghosts,body)
  world.upload(cells,floor_rows)
@@ -261,6 +262,11 @@ func animate(back:float,delta:float)->void:
   for o in orders:row(list,Vector3(o[0].x,0.,o[0].y),[(now-o[2])/(LIFE*1000.),float(o[1]),0.,0.])
   world.upload(marks,list)
  if not held.is_empty():
+  if ghosts.material_override==overlay:
+   var row:Dictionary=world.blueprint(held[0])
+   if not world.assets.pending(world,row.paint):
+    ghosts.material_override=world.works.forms.skin(row,world.works.source_of(held[0]),false)
+    ghosts.material_overlay=overlay
   overlay.set_shader_parameter("clock",now*.001)
   cells.material_override.set_shader_parameter("clock",now*.001)
  territory(delta)

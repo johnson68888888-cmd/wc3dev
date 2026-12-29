@@ -100,16 +100,37 @@ export function compare(now, base) {
   });
 }
 
-export function logProblems(log, warn = console.warn) {
+export function firstFrames(data) {
+  requireSample(data.headless === false && data.device, 'expected a graphics card, got headless or unknown adapter');
+  requireSample(data.failures === 0 && data.runs?.length === 1, 'expected one successful tour');
+  const [{ id, frames }] = data.runs;
+  requireSample(id === 'first' && Array.isArray(frames), 'missing first frames');
+  const seen = new Set();
+  let last = 0;
+  const spikes = [];
+  for (const [frame, [event, us, tick, , , wave, total]] of frames.entries()) {
+    requireSample(event && positive(us) && total >= last, 'invalid first frame ' + frame);
+    seen.add(event.split(':')[0]);
+    if (wave > 0) seen.add('arrival');
+    if (us > 20000) spikes.push({ frame, tick, event, ms: us / 1000, compiles: total - last });
+    last = total;
+  }
+  const kinds = ['page', 'arrival', 'skill', 'effects', 'boss', 'unit', 'building', 'sound', 'pan', 'deaths', 'save'];
+  for (const kind of kinds) requireSample(seen.has(kind), 'missing first ' + kind);
+  return spikes;
+}
+
+export function logProblems(log, warn = console.warn, first = false) {
+  const expected = first ? 1 : scenes.length * count;
   const problems = [];
   let finished = false;
   for (const line of log.split(/\r?\n/)) {
-    if (line.startsWith('FRAMES failures=0 samples=' + scenes.length * count + ' ')) finished = true;
+    if (line.startsWith('FRAMES failures=0 samples=' + expected + ' ')) finished = true;
     if (!/^(SCRIPT ERROR|FAIL |ERROR:)/.test(line)) continue;
     const shutdown = /^ERROR: \d+ (RID allocations .* were leaked|resources still in use) at exit/.test(line);
     if (finished && shutdown) warn('Godot shutdown', line);
     else problems.push(line);
   }
-  if (!finished) problems.push('Missing completion of all ' + scenes.length * count + ' passes');
+  if (!finished) problems.push('Missing completion of all ' + expected + ' passes');
   return problems;
 }
