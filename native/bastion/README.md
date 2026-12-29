@@ -33,6 +33,7 @@ node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/duel
 Test with the `quick` profile: the optimizer of `release`, but after an edit only the changed parts compile again. Tests
 share one reading of the tables (`setup`) and get their own when they change a rule. Give a list of independent matches
 or models to `tests::abreast`, which plays them on all cores.
+A cell of the field changes in `Field::rebuild` or with `glances.forget()`, or buildings go on seeing through new walls.
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
 ground.mjs paints the bare earth from `art/ground/dirt` through soil.mjs. Run soil.mjs alone to refresh only that layer.
