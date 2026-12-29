@@ -10,6 +10,14 @@
 | Bloom | Vines, petals and pollen | A seed opens and sends sap to allies | Roots uncurl along the slope | Petals drift down as the shoots wilt |
 | Sunshot | A shaft of sunlight and compressed air | A drawn bow | The arrow tears a line in the soil | The wake cools behind the head |
 | Chains | Iron links and red embers | A cast from the wrist | The captive scores the soil | Slack links break into cinders |
+| Tempest | Ionised air and charged rain | Forks from a turbulent cloud connect targets | Water flashes to steam | Blackened strike pits |
+| Glacier | Translucent blue ice | A freezing front grows spears around bodies | Dendrites spread along the soil | Facets split and thaw |
+| Firestorm | Flame and rotating ash | A sweep draws a travelling funnel | Each patch ignites as the foot passes | Glowing coals cool under smoke |
+| Gate | Fossil ribs and ghost light | A gate lifts out of a cleft | Chunks fall as the dead step through | The threshold closes and settles |
+| Briar | Living thornwood | A low two-hand pull draws roots together | Bark tears the earth at each foot | Thorns retract and loose leaves fall |
+| Rift | Fractured space | Three sword strokes split a sheet of displaced light | Cuts score the ground | Splinters turn, fall and dissolve |
+| Seraph | Gold, ivory feathers and sunbeams | Wings open from the shoulders | Shafts reach the wounded | Feathers spiral down and come to rest |
+| Blood moon | Crimson mist and blood | A lunar eclipse draws streams from enemies | Red reflections travel beneath them | Droplets return to the caster |
 
 The lab uses one cast clock for the grip, release, witness reactions, sound and image. The gameplay caller
 owns target selection and combat outcomes. No spell is granted by previewing it.

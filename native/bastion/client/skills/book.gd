@@ -13,7 +13,7 @@ const SWEEPS=[Vector2(.0,.0),Vector2(.28,.45),Vector2(.63,-.1),Vector2(1.,.38)]
 
 static func page()->Dictionary:
  var items:=[]
- for key in ROWS:items.append({"name":ROWS[key].name,"effect":key})
+ for key in ROWS:items.append({"name":ROWS[key].name,"effect":key,"duration":ROWS[key].life})
  return {"name":"技能仓库","side":"演示","id":"skills","groups":[{"name":"战斗特效","items":items}]}
 
 static func age(row:Dictionary,seconds:float,impact:float)->float:

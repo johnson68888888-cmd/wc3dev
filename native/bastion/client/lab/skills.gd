@@ -1,6 +1,7 @@
 # Rehearsal only. The battlefield can submit the same casts without this stage, camera or actor.
 extends Node3D
 const Book=preload("res://skills/book.gd")
+const Score=preload("res://skills/sequence.gd")
 var bank:=preload("res://skills/library.gd").new()
 var stage:=preload("res://lab/stage.gd").new()
 var player:=preload("res://lab/skill_player.gd").new()
@@ -40,7 +41,7 @@ func setup(host)->void:
   for id in ["blademaster","blade-sword"]:
    var node:=piece(id,actor[0][parts.size()] if i else null)
    if i:
-    make_echo(node)
+    roles.make_echo(node,bank.fibre)
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    parts.append(node)
   actor.append(parts)
@@ -110,15 +111,6 @@ func piece(id:String,source:MeshInstance3D)->MeshInstance3D:
  add_child(node)
  return node
 
-func make_echo(node:MeshInstance3D)->void:
- var mat:=ShaderMaterial.new()
- mat.shader=preload("res://lab/echo.gdshader")
- mat.render_priority=1
- mat.set_shader_parameter("fibre",bank.fibre)
- for field in ["width","rows","poses"]:
-  mat.set_shader_parameter(field,node.material_override.get_shader_parameter(field))
- node.material_override=mat
-
 func select(id:String,night:bool)->void:
  key=id
  dark=night
@@ -127,7 +119,8 @@ func select(id:String,night:bool)->void:
  stage.enable(studio and visible,id,night)
  if not visible:return
  world.scape.stop()
- var atlas:=special if key in ["tide","dash","ink"] or key in roles.Motion.SET else clips
+ var custom:=key in ["tide","dash","ink"] or key in roles.Motion.SET or key in Score.KEYS
+ var atlas:=special if custom else clips
  for parts in actor:parts[0].material_override.set_shader_parameter("poses",atlas)
  row=Book.ROWS[key]
  origin=bank.on_ground(Vector3.LEFT*row.range*.5)
@@ -147,6 +140,10 @@ func look()->void:
   "storm":centre=Vector2(.53,-4.8)
   "current":centre=Vector2(.1,.35)
   "gravity","quake","aegis","bloom":centre=Vector2(goal.x*.69,-1.87)
+  _:
+   if key in Score.KEYS:
+    var middle:=key in ["firestorm","seraph","bloodmoon"]
+    centre=Vector2(.18 if middle else goal.x*.59,-2.4 if key in ["gate","tempest","bloodmoon"] else -1.2)
  world.stand(centre,row.zoom,.23,-.27)
  world.zoom=row.zoom
  world.camera_update()
@@ -217,8 +214,9 @@ func draw_at(seconds:float)->void:
  if studio:lens.track(key,origin,goal,t,stage)
  last_view=world.cam.transform
  bank.begin()
- if key in roles.Motion.SET:
-  roles.draw_at(self,t,seconds)
+ if key in Score.KEYS or key in roles.Motion.SET:
+  if key in Score.KEYS:roles.ensemble.draw_at(self,t,seconds)
+  else:roles.draw_at(self,t,seconds)
   bank.finish()
   return
  var grip:=socket(minf(t,Book.RELEASE)) if key=="tide" else Vector3.INF

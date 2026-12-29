@@ -8,19 +8,31 @@ const Sunshot=preload("res://skills/sunshot.gd")
 const Chains=preload("res://skills/chains.gd")
 
 const FAMILIES={"quake":Quake,"gravity":Gravity,"aegis":Aegis,"bloom":Bloom,"sunshot":Sunshot,"chains":Chains}
+const ENSEMBLE={
+ "tempest":preload("res://skills/tempest.gd"),
+ "glacier":preload("res://skills/glacier.gd"),
+ "firestorm":preload("res://skills/firestorm.gd"),
+ "gate":preload("res://skills/gate.gd"),
+ "briar":preload("res://skills/briar.gd"),
+ "rift":preload("res://skills/rift.gd"),
+ "seraph":preload("res://skills/seraph.gd"),
+ "bloodmoon":preload("res://skills/bloodmoon.gd")
+}
 var equipped:={}
 
 func prepare(host)->void:
  await super.prepare(host)
  if sea:
   for key in FAMILIES:equip(key)
+  for key in ENSEMBLE:equip(key)
 
 # The showcase loads the whole catalogue. Heroes can preload just their own selection at spawn.
 func equip(key:String)->void:
  if equipped.has(key):return
- if key in FAMILIES:
+ if key in FAMILIES or key in ENSEMBLE:
   if not lists.has("filament"):preload("res://skills/filament.gd").setup(self)
-  FAMILIES[key].setup(self)
+  if key in ENSEMBLE:ENSEMBLE[key].setup(self)
+  else:FAMILIES[key].setup(self)
  elif key=="tide" and not sea:preload("res://skills/tide.gd").setup(self)
  elif not Book.ROWS.has(key):return
  equipped[key]=true
@@ -51,3 +63,4 @@ func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,ev
   "bloom":Bloom.cast(self,p,q,radius,t,grip,points)
   "sunshot":Sunshot.cast(self,p,q,radius,t,grip,tip,points)
   "chains":Chains.cast(self,p,q,radius,t,grip,tip)
+  _:ENSEMBLE[key].cast(self,p,q,radius,t,grip,tip,points)

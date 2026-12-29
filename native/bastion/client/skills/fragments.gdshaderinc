@@ -1,6 +1,5 @@
 // Compute displacement and rotation from absolute time so a paused replay can seek either way.
-uniform sampler2D samples:filter_nearest,repeat_disable;
-uniform sampler2D terrain:filter_linear,repeat_disable;
+#include "res://skills/pieces.gdshaderinc"
 uniform int stride;
 struct Rock {
  vec3 at;
@@ -8,18 +7,6 @@ struct Rock {
  vec3 scale;
  vec2 detail;
 };
-
-vec4 draw_sample(int index){
- return texelFetch(samples,ivec2(index%textureSize(samples,0).x,0),0);
-}
-mat3 spin(vec3 d,float a){
- float s=sin(a),c=cos(a);
- vec3 k=d*(1.-c);
- return mat3(k*d.x+vec3(c,s*d.z,-s*d.y),
-             k*d.y+vec3(-s*d.z,c,s*d.x),
-             k*d.z+vec3(s*d.y,-s*d.x,c));
-}
-const vec3 UP=vec3(0.,1.,0.);
 
 // Thin the smallest chips first. Heavy pieces keep their trajectory across distance changes.
 bool scatter(inout Rock o,int j,int seed,float t,float life,vec3 args,float element){

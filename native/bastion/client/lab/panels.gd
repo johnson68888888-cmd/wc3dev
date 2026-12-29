@@ -86,6 +86,7 @@ func catalogue()->void:
 func list_items(area:Rect2)->void:
  var items:Array=book[leaf].groups[shelf].items
  var high:=38.
+ if book[leaf].id=="skills":high=clampf(floorf(area.size.y/maxi(1,items.size())),27.,high)
  var seenable:=floori(area.size.y/high)
  most=maxf(0.,items.size()-seenable)
  scroll=clampf(scroll,0.,most)
@@ -95,6 +96,10 @@ func list_items(area:Rect2)->void:
   note("item%d"%i,b)
   plate(b,b.has_point(pointer),i==item)
   var x:=b.position.x+10.
+  if d.has("effect"):
+   tx("%02d"%(i+1),x,b.get_center().y,12,GOLD if i==item else FAINT)
+   rtx("%.2f 秒"%d.duration,b.end.x-9.,b.get_center().y,12,INK if i==item else FAINT)
+   x+=27.
   var k:int=index_of.get(d.get("unit",d.get("badge","")),-1)
   var s:int=site_of.get(d.get("site",""),-1)
   if k>=0 or s>=0:

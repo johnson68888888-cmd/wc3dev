@@ -1,4 +1,4 @@
-# Performers for the six ensemble casts. The bank sees only sockets and destination points.
+# Rehearse with live body, weapon and target sockets. Pass only the visible contact points to each cast.
 extends RefCounted
 const Motion=preload("res://skills/motion.gd")
 const Book=preload("res://skills/book.gd")
@@ -6,6 +6,7 @@ const Glow=preload("res://skills/filament.gd")
 const Impact=preload("res://skills/impact.gd")
 const UP=Vector3.UP
 const SIDES=[Vector2(-.41,.48),Vector2(.72,.14),Vector2(.16,-.72)]
+var ensemble:=preload("res://lab/skill_ensemble.gd").new()
 var archer:Array[MeshInstance3D]=[]
 var allies:Array[MeshInstance3D]=[]
 var palm:=PackedVector3Array()
@@ -16,6 +17,7 @@ var victims:=PackedVector3Array()
 var blows:=PackedVector3Array()
 
 func setup(view,info:Dictionary)->void:
+ ensemble.setup(info)
  for id in ["ranger","ranger-bow"]:
   var piece:MeshInstance3D=view.piece(id,null)
   view.world.dress(piece.material_override,id)
@@ -27,11 +29,23 @@ func setup(view,info:Dictionary)->void:
   handle.append(Vector3(points[1][0],points[1][1],points[1][2]))
  preload("res://lab/skill_bow.gd").string_bow(view,archer[1],nock)
 
+func make_echo(node:MeshInstance3D,fibre:Texture2D)->void:
+ var mat:=ShaderMaterial.new()
+ mat.shader=preload("res://lab/echo.gdshader")
+ mat.render_priority=1
+ mat.set_shader_parameter("fibre",fibre)
+ for field in ["width","rows","poses"]:
+  mat.set_shader_parameter(field,node.material_override.get_shader_parameter(field))
+ node.material_override=mat
+
 func select_cast(view)->void:
  var line:bool=view.key=="sunshot"
  for target in view.targets:target.scale=Vector3.ONE
  for mesh in archer:mesh.visible=line
- for mesh in allies:mesh.visible=view.key in ["aegis","bloom"]
+ for mesh in allies:mesh.visible=view.key in ["aegis","bloom","seraph"]
+ if view.key in ensemble.Score.KEYS:
+  ensemble.select_cast(view)
+  return
  if view.key not in Motion.SET:return
  for pair in view.actor:
   for mesh in pair:mesh.hide()
@@ -65,6 +79,7 @@ func prime(b)->void:
   b.cast(pair[0],p,q,.42,pair[1],73)
  var strikes:=PackedVector3Array([p+UP,p+UP*1.2,p+UP*1.1])
  b.cast("aegis",p,q,.42,1.53,74,Color.WHITE,-1.,Vector3.INF,Vector3.INF,strikes)
+ ensemble.prime(b,p,q)
  for mesh in archer:mesh.show()
  for mesh in allies:mesh.show()
 

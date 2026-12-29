@@ -35,10 +35,7 @@ void vertex(){
  fx=vec3(kind,stone.detail.x,UV2.y);
  if(alive){
   vec3 at=root+stone.at;
-  vec2 span=vec2(textureSize(terrain,0));
-  vec2 coord=at.xz/span+.5;
-  if(data.x<0.)coord=(floor(coord*span)+.5)/span;
-  at.y=stone.at.y+textureLod(terrain,coord,0.).r;
+  at.y=stone.at.y+bottom(at.xz,data.x<0.);
   vec3 v=VERTEX+NORMAL*.024*(vl(pos.xz*6.+stone.detail.y)-.5);
   VERTEX=at+stone.turn*(v*stone.scale);
   NORMAL=normalize(stone.turn*(NORMAL/max(stone.scale,vec3(.000001))));
