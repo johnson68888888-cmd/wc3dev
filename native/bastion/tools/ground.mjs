@@ -6,6 +6,7 @@ import { build } from 'vite';
 import { expectRealGPU, matchStarted } from '../../../e2e-utils.ts';
 import { launchRealGPU } from '../../../scripts/browser.ts';
 import { pageUrl } from '../../../scripts/serve.ts';
+import { chain, earth } from './soil.mjs';
 
 const dir = 'native/bastion/out/data/';
 const web = 'shots/soil/';
@@ -36,25 +37,8 @@ Object.assign(window,{${body}});`;
     build: { outDir: path.resolve(web) },
   });
 
-// Halve with a box filter down to one texel, so the client uploads finished mip chains.
-function chain(top, size) {
-  const out = [top];
-  for (let n = size; n > 1; n >>= 1) {
-    const from = out.at(-1);
-    const h = n >> 1;
-    const to = new Uint8Array(h * h * 4);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < h; x++)
-        for (let c = 0; c < 4; c++) {
-          const a = (2 * y * n + 2 * x) * 4 + c;
-          to[(y * h + x) * 4 + c] = (from[a] + from[a + 4] + from[a + n * 4] + from[a + n * 4 + 4] + 2) >> 2;
-        }
-    out.push(to);
-  }
-  return Buffer.concat(out);
-}
-
 copyFileSync('games/bastion3d/src/assets/ground/grass.webp', `${dir}blades.webp`);
+const painted = earth();
 const browser = await launchRealGPU();
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
@@ -93,6 +77,7 @@ try {
         if (!img.format.startsWith('rgba8')) throw Error(img.format);
         rows.push(chain(new Uint8Array(Buffer.from(img.data, 'base64')), img.width));
       }
+      if (set === 'fine') rows[0] = painted[map];
       write(`${dir}soil-${set}-${map}.mips`, Buffer.concat(rows));
       console.log(set, map, rows.length, rows[0].length);
     }

@@ -8687,5 +8687,20 @@
         "alpha": true
       }
     ]
-  }
+  },
+  "ground": [
+    {
+      "name": "dirt",
+      "settings": "GPT Image 2.5",
+      "size": 1024,
+      "date": "2026-12-29",
+      "task": null,
+      "reference": "reference.png",
+      "dir": "art/ground/dirt",
+      "bytes": 1456736,
+      "tool": "native/bastion/tools/soil.mjs",
+      "game": "soil-fine-alb.mips, soil-fine-nrm.mips (layer 0, native client)",
+      "prompt": "Bare trodden earth: calm smooth packed soil in warm brown with soft broad patches slightly lighter and darker, shallow gentle dents, a few short bold cracks, and sparse embedded pebbles of clearly different sizes and angular uneven shapes, loosely scattered in small groups with large empty areas between them. Low contrast, broad confident brush shapes, very low noise, no gravel carpet, no grain, no round dots, no straw, no plants, no footprints."
+    }
+  ]
 }

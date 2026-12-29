@@ -31,6 +31,7 @@ node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/duel
 ```
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
+ground.mjs paints the bare earth from `art/ground/dirt` through soil.mjs. Run soil.mjs alone to refresh only that layer.
 Close-up meshes are reduced from the full model and never across a texture seam (`fine` in baker.mjs).
 Animation textures hold one half-float texel per vertex and pose, with the normal folded into the fourth channel. Run
 art.mjs after changing that format. The loot chest is repainted from its original by tools/chest.mjs.
