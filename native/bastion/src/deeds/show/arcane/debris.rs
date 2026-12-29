@@ -7,8 +7,7 @@ pub fn rubble(s: &mut Storm, p: P3, seed: i32, n: i32, fast: f32, size: f32, a: 
     if !(0. ..=2.).contains(&a) {
         return;
     }
-    for k in 0..n {
-        let [d1, d2, d3, d4] = [721, 722, 723, 724].map(|j| dice(k + seed, j));
+    for (k, [d1, d2, d3, d4]) in particles(n, seed, [721, 722, 723, 724]) {
         let (v, up) = (fast * (0.35 + 0.65 * d2), fast * (0.5 + 0.7 * d3));
         let t = a.min(2. * up / 20.);
         let w = size * (0.4 + 0.9 * d4) * (1. - eased(a, 1.5, 2.));

@@ -68,8 +68,7 @@ pub fn crush(s: &mut Storm, n: &Mark, a: f32) {
         tooth(s, p[0], p[2], turn, a - 0.02 * i as f32, 1.1 + 0.8 * dice(n.seed + i, 7), n.seed + i)
     }
     pall(s, n, n.seed, a, n.size * 1.4, 11);
-    s.throw_rock(n.p[0], n.p[2], a, 14, 0.5, 6., n.seed, 0.7);
-    s.throw_sparks(n.p[0], n.p[2], a, 14, 7., n.seed)
+    Debris { rocks: 14, size: 0.5, speed: 6., heat: 0.7 }.scatter(s, [n.p[0], n.p[2]], a, n.seed, (14, 7.))
 }
 /// Both fists go in to the wrist: the ground round them comes loose.
 pub fn dig(s: &mut Storm, n: &Mark, a: f32) {
@@ -116,6 +115,5 @@ pub fn shatter(s: &mut Storm, n: &Mark, a: f32) {
         pall(s, n, n.seed + k * 40, b, r * 1.15, 10 + k * 5)
     }
     lumps(s, n, a, 13, 1.7, 9.);
-    s.throw_rock(n.p[0], n.p[2], a, 34, 0.6, 11., n.seed, 0.9);
-    s.throw_sparks(n.p[0], n.p[2], a, 34, 12., n.seed)
+    Debris { rocks: 34, size: 0.6, speed: 11., heat: 0.9 }.scatter(s, [n.p[0], n.p[2]], a, n.seed, (34, 12.))
 }

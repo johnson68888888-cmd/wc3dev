@@ -121,8 +121,7 @@ fn lance(s: &mut Storm, t: &Spire, d: &Plan, age: f32) {
     let from = muzzle(s, t, d, way);
     let to = [foot.0, s.floor(foot.0, foot.1) + 0.1, foot.1];
     let on = eased(a, 0., 0.06) * (1. - eased(a, blade::LASTS, blade::LASTS + 0.1));
-    s.beam(from, to, 3.7 * on, ARCANE, t.p.0, 0.12);
-    s.beam(from, to, 1.7 * on, WHITE, t.p.0 + 1., 0.12);
+    s.shaft(from, to).layer(3.7 * on, ARCANE, t.p.0, 0.12).layer(1.7 * on, WHITE, t.p.0 + 1., 0.12);
     s.glint(from, 5. + (age * 60.).sin(), ARCANE, 1.5 * on);
     s.glint(add(to, [0., 0.5, 0.]), 6. + (age * 47.).sin(), ARCANE, 1.5 * on);
     let n = (age * 30.).floor();

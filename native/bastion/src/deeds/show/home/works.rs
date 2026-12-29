@@ -155,7 +155,12 @@ fn forge(s: &mut Spot) {
     for i in 0..s.few(12, 6) {
         let u = wrap(t * 0.48 + dice(i, 3));
         let q = s.at([-0.17 + 0.71 * u + 0.08 * (u * 5. + i as f32).sin(), 3.21 + 1.89 * u, 1.54 + 0.3 * u]);
-        s.air.face(Of::Smoke, q, (0.45 + 0.78 * u) * a, (0.47 + 0.97 * u) * a, i as f32, u, [1.; 3])
+        s.air.face(
+            Of::Smoke,
+            q,
+            [(0.45 + 0.78 * u) * a, (0.47 + 0.97 * u) * a],
+            Light { seed: i as f32, u, tint: [1.; 3] },
+        )
     }
     for i in 0..s.few(37, 17) {
         let age = hit - dice(i, 2) * 0.06;

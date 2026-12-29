@@ -1,5 +1,4 @@
-//! What the sea does round its own while they only stand there: it climbs the empress, runs out of drowned plate, hangs on
-//! the priest, froths at the pincer's mouth and carries a slow red current under the veil of the scarlet mother.
+//! Water clinging to the sea court between moves.
 use super::*;
 use std::f32::consts::{PI, TAU};
 
@@ -31,7 +30,7 @@ impl Spot<'_> {
         let q = tide::ahead(self.p, self.d.yaw, ahead, side);
         [q.0, self.y + up, q.1]
     }
-    /// A stream that climbs round the body and goes to drops at its upper end. `r` metres off at the foot and at the top.
+    /// The rising stream breaks into drops at the top.
     #[allow(clippy::too_many_arguments)]
     fn climb(&self, s: &mut Ink, i: i32, [r0, r1]: [f32; 2], high: f32, span: f32, wide: f32, life: f32, turns: f32) {
         let clock = self.t / life + i as f32 * 0.37 + self.k as f32 * 0.21;
@@ -54,7 +53,7 @@ impl Spot<'_> {
         if hi - lo < 0.03 {
             return;
         }
-        let path: Vec<_> = (0..=13).map(|j| point(lo + (hi - lo) * j as f32 / 13.)).collect();
+        let path: [[f32; 3]; 14] = std::array::from_fn(|j| point(lo + (hi - lo) * j as f32 / 13.));
         let taper = |v: f32| wide * (v.min(1. - v) * 5.).min(1.).sqrt().max(0.12) * (1.15 - 0.4 * v);
         s.stream(&path, taper, lo * high * 2., seed as f32, 0.05, 0.95);
         if u > 0.4 {
@@ -77,17 +76,15 @@ impl Spot<'_> {
         let out = tide::ahead(P(0., 0.), self.d.yaw, ahead, side);
         let far = math::hypot(out.0, out.1).max(0.1);
         let push = 0.34 * (0.5 + full * 0.5);
-        let path: Vec<_> = (0..=6)
-            .map(|j| {
-                let u = j as f32 / 6.;
-                let q = push * u;
-                [
-                    x + out.0 / far * q + sway(self.t * 3. + u * 4., i as f32) * 0.04 - self.v.0 * u * 0.25,
-                    y - up * u * u - 0.02,
-                    z + out.1 / far * q - self.v.1 * u * 0.25,
-                ]
-            })
-            .collect();
+        let path: [[f32; 3]; 7] = std::array::from_fn(|j| {
+            let u = j as f32 / 6.;
+            let q = push * u;
+            [
+                x + out.0 / far * q + sway(self.t * 3. + u * 4., i as f32) * 0.04 - self.v.0 * u * 0.25,
+                y - up * u * u - 0.02,
+                z + out.1 / far * q - self.v.1 * u * 0.25,
+            ]
+        });
         s.stream(&path, |u| wide * (1. - 0.35 * u) * (0.4 + 0.6 * full), 0., (i * 5) as f32, 0.12, full * 0.9);
         if full > 0.25 {
             let u = (self.t * 2.3 + i as f32 * 0.31).fract();
@@ -190,17 +187,15 @@ fn mother(s: &mut Ink, o: &Spot) {
             continue;
         }
         let turn = k * 1.3 + o.t * 0.25;
-        let path: Vec<_> = (0..=12)
-            .map(|j| {
-                let u = j as f32 / 12.;
-                let bend = u * PI;
-                let a = turn + 0.5 * sway(o.t * 2.6 + u * 7., k) * bend.sin() + u * 0.9;
-                let r = 0.34 + 0.3 * bend.sin() + 0.09 * (u * 31. + o.t * 5. + k).sin();
-                let (b, c) = a.sin_cos();
-                let lag = 0.14 * u;
-                [o.p.0 + c * r - o.v.0 * lag, o.y + 2.5 - 1.7 * u, o.p.1 + b * r - o.v.1 * lag]
-            })
-            .collect();
+        let path: [[f32; 3]; 13] = std::array::from_fn(|j| {
+            let u = j as f32 / 12.;
+            let bend = u * PI;
+            let a = turn + 0.5 * sway(o.t * 2.6 + u * 7., k) * bend.sin() + u * 0.9;
+            let r = 0.34 + 0.3 * bend.sin() + 0.09 * (u * 31. + o.t * 5. + k).sin();
+            let (b, c) = a.sin_cos();
+            let lag = 0.14 * u;
+            [o.p.0 + c * r - o.v.0 * lag, o.y + 2.5 - 1.7 * u, o.p.1 + b * r - o.v.1 * lag]
+        });
         s.thread(&path, 0.075, [0.8, 0.08, 0.13], force * 0.85, 0.2)
     }
 }

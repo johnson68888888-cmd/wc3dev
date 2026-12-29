@@ -8,6 +8,7 @@ mod eclipse;
 mod engine;
 mod god;
 mod kit;
+mod layers;
 mod matriarch;
 mod night;
 mod ossuary;
@@ -19,154 +20,9 @@ use super::storm::*;
 use super::*;
 use crate::model::UnitKind;
 use kit::*;
+pub use layers::*;
 use std::f32::consts::PI;
 
-/// The liquids: torn walls and the drops off them.
-#[derive(Clone, Copy)]
-pub enum Wet {
-    Bile,
-    Gore,
-    /// Her blood, brighter and wetter than what is torn out of the living.
-    Vein,
-    Pyre,
-}
-pub const WETS: usize = 4;
-const WALLS: [usize; WETS] = [12, 8, 18, 28];
-const DROPS: [usize; WETS] = [330, 150, 620, 700];
-/// Ground that is something else for a while: a hole, a pool. Raw rows of place, size, seed and age.
-#[derive(Clone, Copy)]
-pub enum Patch {
-    Hole,
-    Pool,
-    Groove,
-    /// Spilt blood, and the dusk over the floor of her dance.
-    Spill,
-    Gloom,
-}
-pub const PATCHES: usize = 5;
-/// Steel and sinew of the runaway god.
-#[derive(Clone, Copy)]
-pub enum Iron {
-    Spike,
-    Plate,
-    Cord,
-}
-pub const IRONS: usize = 3;
-const IRON: [usize; IRONS] = [12, 96, 60];
-#[derive(Default)]
-pub struct Works {
-    pub walls: [Vec<[f32; 16]>; WETS],
-    pub drops: [Vec<[f32; 16]>; WETS],
-    pub patches: [Vec<[f32; 16]>; PATCHES],
-    /// The four joints of the bone emperor's finger.
-    pub bones: [Vec<[f32; 16]>; 4],
-    pub irons: [Vec<[f32; 16]>; IRONS],
-    pub night: night::Night,
-    pub blood: blood::Blood,
-    /// Pieces of the ground they broke (show/sod.rs).
-    pub sods: Vec<[f32; 16]>,
-    /// What stands about them (show/dread.rs), in the world's own metres.
-    pub dreads: Vec<[f32; 16]>,
-}
-impl Works {
-    pub fn clear(&mut self) {
-        self.walls
-            .iter_mut()
-            .chain(&mut self.drops)
-            .chain(&mut self.patches)
-            .chain(&mut self.bones)
-            .chain(&mut self.irons)
-            .chain(&mut self.night.lists)
-            .chain(&mut self.blood.lists)
-            .chain([&mut self.dreads, &mut self.sods])
-            .for_each(Vec::clear)
-    }
-    pub fn lists(&self) -> impl Iterator<Item = &Vec<[f32; 16]>> {
-        self.walls
-            .iter()
-            .chain(&self.drops)
-            .chain(&self.patches)
-            .chain(&self.bones)
-            .chain(&self.irons)
-            .chain(&self.night.lists)
-            .chain(&self.blood.lists)
-    }
-}
-/// Which numbers of a row are metres.
-#[derive(Clone, Copy)]
-enum Row {
-    Card,
-    Solid,
-    Ribbon,
-    Wall,
-}
-impl Row {
-    fn grow(self, row: &mut [f32; 16], k: f32) {
-        let own: &[usize] = match self {
-            Row::Card => &[0, 1, 2, 3, 7],
-            Row::Solid | Row::Ribbon => &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-            Row::Wall => &[0, 1, 3, 4, 5, 6],
-        };
-        for &i in own {
-            row[i] *= k
-        }
-    }
-}
-/// Every list a show may add to, with the kind of its rows.
-fn lists(s: &mut Storm) -> impl Iterator<Item = (Row, &mut Vec<[f32; 16]>)> {
-    let cards = [&mut s.beams, &mut s.jets, &mut s.rings, &mut s.dusts, &mut s.smokes, &mut s.sparks];
-    let w = &mut s.works;
-    cards
-        .into_iter()
-        .chain(&mut w.patches)
-        .chain(&mut s.loom.cards)
-        .map(|l| (Row::Card, l))
-        .chain(
-            s.relics
-                .iter_mut()
-                .chain([&mut s.gobs, &mut w.sods])
-                .chain(&mut w.drops)
-                .chain(&mut w.bones)
-                .chain(&mut w.irons)
-                .map(|l| (Row::Solid, l)),
-        )
-        .chain(s.walls.iter_mut().chain(&mut w.walls).map(|l| (Row::Wall, l)))
-        .chain([(Row::Ribbon, &mut s.ribbons)])
-        .chain(w.night.rows())
-        .chain(w.blood.rows())
-}
-/// Rock and slabs of the floor, as pieces of the very ground they came out of.
-pub fn torn_ground(s: &mut Storm, kind: Relic, row: &[f32; 16]) {
-    let p = [row[3], row[7], row[11]];
-    let k = s.lens;
-    let rest = s.lay.unwrap_or([p[0], p[2]]).map(|v| v * k);
-    let seed = ((rest[0] * 31.).abs() + (rest[1] * 17.).abs() + (row[0] + row[6]).abs() * 900.) as i32;
-    let own = sod::axes(row);
-    let (axes, yaw) = match kind {
-        Relic::Slab => {
-            let axes = sod::plate(row);
-            (axes, sod::lay(&axes))
-        }
-        Relic::Crust => ([mul(own[0], 0.5), mul(own[1], 0.24), mul(own[2], 0.5)], 0.),
-        // A lump is as thick as it is wide.
-        _ => ([mul(own[0], 0.55), mul(own[1], 0.72), mul(own[2], 0.5)], 0.),
-    };
-    let heat = row[12].min(1.4);
-    sod::put(&mut s.works.sods, p, axes, sod::Piece { rest, yaw, seed, heat, wet: 0. }, k)
-}
-/// Draws `f` through a lens of `k`: what it adds in its own metres comes out in the world's.
-fn through(s: &mut Storm, k: f32, f: impl FnOnce(&mut Storm)) {
-    let before: Vec<usize> = lists(s).map(|(_, l)| l.len()).collect();
-    let eye = s.eye;
-    s.lens = k;
-    s.eye = eye.map(|v| v / k);
-    f(s);
-    s.lens = 1.;
-    s.eye = eye;
-    for ((kind, list), from) in lists(s).zip(before) {
-        list[from..].iter_mut().for_each(|row| kind.grow(row, k))
-    }
-}
 /// A sign with its height brought down to the world's, all in its own metres.
 pub struct Mark {
     pub p: P3,
@@ -252,75 +108,9 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
         through(s, o.k, |s| {
             let n = &Mark::of(s, o);
             match o.kind {
-                Chomp => matriarch::chomp(s, n, a),
-                Lash => matriarch::lash(s, n, a),
-                Glob => matriarch::glob(s, n, a),
-                Pool => matriarch::pool(s, n, a),
-                Draught => matriarch::draught(s, n, a),
-                Plunge => matriarch::plunge(s, n, a),
-                Ridge => matriarch::ridge(s, n, a),
-                Breach => matriarch::breach(s, n, a),
-                Fall => matriarch::fall(s, n, a),
-                Rage => matriarch::rage(s, n, a),
-                Stamp => engine::stamp(s, n, a),
-                Drag => engine::drag(s, n, a),
-                Jab => engine::jab(s, n, a),
-                Upheave => engine::upheave(s, n, a),
-                Hammer => engine::hammer(s, n, a),
-                Dig => engine::dig(s, n, a),
-                Dash => engine::dash(s, n, a),
-                Spikes => engine::nailed(s, n, a),
-                Noose => engine::noose(s, n, a),
-                Blowoff => engine::blowoff(s, n, a),
-                Homing => engine::homing(s, n, a),
-                Prick => ossuary::prick(s, n, a),
-                Tread => ossuary::tread(s, n, a),
-                Toll => ossuary::tolled(s, n, a),
-                Rake => ossuary::raked(s, n, a),
-                Cage => ossuary::caged(s, n, a),
-                Knell => ossuary::knelled(s, n, a),
-                Cleft => eclipse::cleft(s, n, a),
-                Sliver => eclipse::sliver(s, n, a),
-                Rift => eclipse::rift(s, n, a),
-                Quills => eclipse::quills(s, n, a),
-                Leap => eclipse::leap(s, n, a),
-                Crater => eclipse::crater(s, n, a),
-                Shroud => eclipse::shroud(s, n, a),
-                Arise => eclipse::arise(s, n, a),
-                Reap => god::reap(s, n, a),
-                Pyre => god::pyre(s, n, a),
-                Flash => god::flash(s, n, a),
-                Burst => god::burst(s, n, a),
-                Blades => god::blades(s, n, a),
                 Seven => god::seven(s, n, a, &rigs),
-                Sever => god::sever(s, n, a),
-                Claw => widow::claw(s, n, a),
-                Clench => widow::clench(s, n, a),
-                Bloom => widow::bloom(s, n, a),
-                Shower => widow::showers(s, n, a),
-                Coffin => widow::coffin(s, n, a),
-                Splinters => widow::splinters(s, n, a),
-                Lunge => retinue::lunge(s, n, a),
-                Bolt => retinue::bolt(s, n, a),
-                Mow => retinue::mow(s, n, a),
-                Moon => retinue::moon(s, n, a),
-                Starfall => retinue::starfall(s, n, a),
-                Harvest => retinue::harvested(s, n, a),
-                Bats => widow::bats(s, n, a),
-                Bud => widow::bud(s, n, a),
-                Unfurl => widow::unfurl(s, n, a),
-                Cross => crimson::crossed(s, n, a),
-                Lance => crimson::lanced(s, n, a),
-                River => crimson::river(s, n, a),
-                Alight => crimson::alight(s, n, a),
-                Strings => crimson::strings(s, n, a),
-                Crush => crimson::crush(s, n, a),
-                Waltz => crimson::floor(s, n, a),
-                Encore => crimson::encore(s, n, a),
-                Rearmed => engine::rearmed(s, n, a),
-                Uproar => engine::uproar(s, n, a),
                 Birth => birth::born(s, n, a, chest(stage, &rigs, o, lag)),
-                _ => {}
+                _ => impact(s, n, a, o.kind),
             }
         })
     }
@@ -332,6 +122,11 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
     for m in &stage.servants {
         through(s, OWN, |s| retinue::attend(s, m, OWN, lag))
     }
+    stances(s, stage, &rigs, lag);
+    s.loam = false;
+    s.rigs = rigs
+}
+fn stances(s: &mut Storm, stage: &Stage, rigs: &BTreeMap<u16, Rig>, lag: f32) {
     for b in &stage.stances {
         if let Some(rig) = rigs.get(&(UnitKind::LORDS[b.form].index() as u16)) {
             let body = &Body::new(b, rig, lag);
@@ -349,8 +144,84 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
             })
         }
     }
-    s.loam = false;
-    s.rigs = rigs
+}
+fn impact(s: &mut Storm, n: &Mark, a: f32, kind: Sign) {
+    use Sign::*;
+    match kind {
+        Chomp => matriarch::chomp(s, n, a),
+        Lash => matriarch::lash(s, n, a),
+        Glob => matriarch::glob(s, n, a),
+        Pool => matriarch::pool(s, n, a),
+        Draught => matriarch::draught(s, n, a),
+        Plunge => matriarch::plunge(s, n, a),
+        Ridge => matriarch::ridge(s, n, a),
+        Breach => matriarch::breach(s, n, a),
+        Fall => matriarch::fall(s, n, a),
+        Rage => matriarch::rage(s, n, a),
+        Stamp => engine::stamp(s, n, a),
+        Drag => engine::drag(s, n, a),
+        Jab => engine::jab(s, n, a),
+        Upheave => engine::upheave(s, n, a),
+        Hammer => engine::hammer(s, n, a),
+        Dig => engine::dig(s, n, a),
+        Dash => engine::dash(s, n, a),
+        Spikes => engine::nailed(s, n, a),
+        Noose => engine::noose(s, n, a),
+        Blowoff => engine::blowoff(s, n, a),
+        Homing => engine::homing(s, n, a),
+        Prick => ossuary::prick(s, n, a),
+        Tread => ossuary::tread(s, n, a),
+        Toll => ossuary::tolled(s, n, a),
+        Rake => ossuary::raked(s, n, a),
+        Cage => ossuary::caged(s, n, a),
+        Knell => ossuary::knelled(s, n, a),
+        Rearmed => engine::rearmed(s, n, a),
+        Uproar => engine::uproar(s, n, a),
+        _ => eclipse_or_widow(s, n, a, kind),
+    }
+}
+fn eclipse_or_widow(s: &mut Storm, n: &Mark, a: f32, kind: Sign) {
+    use Sign::*;
+    match kind {
+        Cleft => eclipse::cleft(s, n, a),
+        Sliver => eclipse::sliver(s, n, a),
+        Rift => eclipse::rift(s, n, a),
+        Quills => eclipse::quills(s, n, a),
+        Leap => eclipse::leap(s, n, a),
+        Crater => eclipse::crater(s, n, a),
+        Shroud => eclipse::shroud(s, n, a),
+        Arise => eclipse::arise(s, n, a),
+        Reap => god::reap(s, n, a),
+        Pyre => god::pyre(s, n, a),
+        Flash => god::flash(s, n, a),
+        Burst => god::burst(s, n, a),
+        Blades => god::blades(s, n, a),
+        Sever => god::sever(s, n, a),
+        Claw => widow::claw(s, n, a),
+        Clench => widow::clench(s, n, a),
+        Bloom => widow::bloom(s, n, a),
+        Shower => widow::showers(s, n, a),
+        Coffin => widow::coffin(s, n, a),
+        Splinters => widow::splinters(s, n, a),
+        Lunge => retinue::lunge(s, n, a),
+        Bolt => retinue::bolt(s, n, a),
+        Mow => retinue::mow(s, n, a),
+        Moon => retinue::moon(s, n, a),
+        Starfall => retinue::starfall(s, n, a),
+        Harvest => retinue::harvested(s, n, a),
+        Bats => widow::bats(s, n, a),
+        Bud => widow::bud(s, n, a),
+        Unfurl => widow::unfurl(s, n, a),
+        Cross => crimson::crossed(s, n, a),
+        Lance => crimson::lanced(s, n, a),
+        River => crimson::river(s, n, a),
+        Alight => crimson::alight(s, n, a),
+        Strings => crimson::strings(s, n, a),
+        Crush => crimson::crush(s, n, a),
+        Waltz => crimson::floor(s, n, a),
+        Encore => crimson::encore(s, n, a),
+        _ => {}
+    }
 }
 /// Where the middle of the body that is born under `o` is, in its metres. She who opens her umbrella needs it.
 fn chest(stage: &Stage, rigs: &std::collections::BTreeMap<u16, Rig>, o: &Omen, lag: f32) -> Option<P3> {

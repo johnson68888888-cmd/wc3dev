@@ -1,5 +1,4 @@
-//! What is alive on a machine while it only stands or walks: current that creeps over plates and into the ground, stones
-//! that will not stay down round the heaviest, crystal that grows where the drake waits, steam, embers and wind.
+//! Idle glows, wing trails, exhaust and dust under the machines.
 use super::super::drake::ROSE;
 use super::*;
 const ICY: Hue = [0.5, 0.95, 1.9];
@@ -137,33 +136,7 @@ pub fn draw(s: &mut Storm, b: &Wearer) {
     }
     let rest = b.st.act.is_none();
     match b.m.role {
-        Role::Emperor | Role::Ascended => {
-            // Off a body high in the air nothing reaches the ground.
-            let high = b.p[1] - s.floor(b.p[0], b.p[2]) > 2.;
-            let second = b.m.role == Role::Ascended;
-            let tips: Vec<P3> = TIPS.iter().filter(|t| b.has(t)).map(|t| b.on(t)).collect();
-            let heart = b.on("heart");
-            for (k, tip) in tips.iter().enumerate() {
-                // Along the bones of his wings, from the shoulder outwards.
-                let root = add(heart, [0., 1.6, 0.]);
-                creep(s, b, k as i32, 1.1, 0.75, 0.3, |turn| {
-                    let u = 0.25 + 0.4 * dice(turn, 861);
-                    let bow = |v: f32| add(part(root, *tip, v), [0., 1.1 * (std::f32::consts::PI * v).sin(), 0.]);
-                    (bow(u), bow(u + 0.3))
-                })
-            }
-            let from: Vec<P3> = tips.iter().flat_map(|t| [*t, part(*t, heart, 0.35)]).collect();
-            motes(s, b, &from, if second { 34 } else { 22 }, 3.6, -0.85, 0.4, [BLUE, ICY]);
-            if high {
-                return;
-            }
-            earthed(s, b, if second { 3.4 } else { 2.6 }, if second { 6 } else { 4 }, 1.3);
-            if second {
-                afloat(s, b)
-            } else if rest && b.has("maw") {
-                breathe(s, b, b.on("maw"), 4.2, 0.9, [0.24, 0.32, 0.42])
-            }
-        }
+        Role::Emperor | Role::Ascended => emperor(s, b, rest),
         Role::Titan if rest => {
             motes(s, b, &[b.on("stack0"), b.on("stack1"), b.on("heart")], 14, 2.2, 1.1, 0.28, [MOLTEN, CINDER]);
             for name in FEET.iter().filter(|f| b.has(f)) {
@@ -179,21 +152,7 @@ pub fn draw(s: &mut Storm, b: &Wearer) {
             }
         }
         Role::Arbiter => motes(s, b, &[b.on("hub")], 12, 2.4, -0.7, 0.24, [GOLD, STARLIGHT]),
-        Role::Guard | Role::Wolf | Role::Scorpion | Role::Healer => {
-            for (k, name) in ["core0", "core1"].iter().enumerate().filter(|c| b.has(c.1)) {
-                let p = b.on(name);
-                let r = if b.m.role == Role::Healer { 0.36 } else { 0.24 };
-                // It swells and dies away again, each core in its own time.
-                let on = (s.time * 1.1 + k as f32 * 2.3 + b.st.id as f32).sin().max(0.);
-                s.crawl(p, r, k as i32 * 9 + 3, 4, 0.9 * on, VOLT);
-                s.glow(p, 0.8, BLUE, 0.3 + 0.35 * on)
-            }
-            if b.m.role == Role::Healer {
-                motes(s, b, &[b.on("core0")], 8, 2., -0.5, 0.2, [[0.2, 1.1, 1.3], STARLIGHT])
-            } else if b.m.role == Role::Wolf {
-                earthed(s, b, 0.9, 2, 0.5)
-            }
-        }
+        Role::Guard | Role::Wolf | Role::Scorpion | Role::Healer => cores(s, b),
         // It hangs on its jets: the air under it presses dust outwards.
         Role::Falcon if rest && !b.st.walks => {
             for i in 0..6 {
@@ -206,5 +165,59 @@ pub fn draw(s: &mut Storm, b: &Wearer) {
             }
         }
         _ => {}
+    }
+}
+fn emperor(s: &mut Storm, b: &Wearer, rest: bool) {
+    // Off a body high in the air nothing reaches the ground.
+    let high = b.p[1] - s.floor(b.p[0], b.p[2]) > 2.;
+    let second = b.m.role == Role::Ascended;
+    let mut tips = [[0.; 3]; TIPS.len()];
+    let mut count = 0;
+    for name in TIPS {
+        if b.has(name) {
+            tips[count] = b.on(name);
+            count += 1;
+        }
+    }
+    let tips = &tips[..count];
+    let heart = b.on("heart");
+    for (k, tip) in tips.iter().enumerate() {
+        // Along the bones of his wings, from the shoulder outwards.
+        let root = add(heart, [0., 1.6, 0.]);
+        creep(s, b, k as i32, 1.1, 0.75, 0.3, |turn| {
+            let u = 0.25 + 0.4 * dice(turn, 861);
+            let bow = |v: f32| add(part(root, *tip, v), [0., 1.1 * (std::f32::consts::PI * v).sin(), 0.]);
+            (bow(u), bow(u + 0.3))
+        })
+    }
+    let mut from = [[0.; 3]; TIPS.len() * 2];
+    for (pair, tip) in from.as_chunks_mut::<2>().0.iter_mut().zip(tips) {
+        pair[0] = *tip;
+        pair[1] = part(*tip, heart, 0.35);
+    }
+    motes(s, b, &from[..count * 2], if second { 34 } else { 22 }, 3.6, -0.85, 0.4, [BLUE, ICY]);
+    if high {
+        return;
+    }
+    earthed(s, b, if second { 3.4 } else { 2.6 }, if second { 6 } else { 4 }, 1.3);
+    if second {
+        afloat(s, b)
+    } else if rest && b.has("maw") {
+        breathe(s, b, b.on("maw"), 4.2, 0.9, [0.24, 0.32, 0.42])
+    }
+}
+fn cores(s: &mut Storm, b: &Wearer) {
+    for (k, name) in ["core0", "core1"].iter().enumerate().filter(|c| b.has(c.1)) {
+        let p = b.on(name);
+        let r = if b.m.role == Role::Healer { 0.36 } else { 0.24 };
+        // It swells and dies away again, each core in its own time.
+        let on = (s.time * 1.1 + k as f32 * 2.3 + b.st.id as f32).sin().max(0.);
+        s.crawl(p, r, k as i32 * 9 + 3, 4, 0.9 * on, VOLT);
+        s.glow(p, 0.8, BLUE, 0.3 + 0.35 * on)
+    }
+    if b.m.role == Role::Healer {
+        motes(s, b, &[b.on("core0")], 8, 2., -0.5, 0.2, [[0.2, 1.1, 1.3], STARLIGHT])
+    } else if b.m.role == Role::Wolf {
+        earthed(s, b, 0.9, 2, 0.5)
     }
 }

@@ -25,8 +25,7 @@ pub fn starburst(
         return;
     }
     let floor = s.floor(p[0], p[2]) + 0.06;
-    for k in 0..n {
-        let [d1, d2, d3] = [301, 302, 303].map(|j| dice(k + seed, j));
+    for (_, [d1, d2, d3]) in particles(n, seed, [301, 302, 303]) {
         let life = lasts * (0.5 + 0.5 * d3);
         if a > life {
             continue;
@@ -46,8 +45,7 @@ pub fn iceburst(s: &mut Storm, p: P3, n: i32, fast: f32, size: f32, a: f32, seed
         return;
     }
     let floor = s.floor(p[0], p[2]) + 0.08;
-    for k in 0..n {
-        let [d1, d2, d3] = [311, 312, 313].map(|j| dice(k + seed, j));
+    for (_, [d1, d2, d3]) in particles(n, seed, [311, 312, 313]) {
         let (z, x) = (d1 * TAU).sin_cos();
         let out = fast * (0.3 + 0.7 * d2);
         let vy = fast * (0.35 + 0.8 * d3);
@@ -66,8 +64,7 @@ pub fn leafstorm(s: &mut Storm, p: P3, n: i32, r: f32, high: f32, t: f32, size: 
     if size < 0.03 {
         return;
     }
-    for k in 0..n {
-        let [d1, d2, d3] = [321, 322, 323].map(|j| dice(k + seed, j));
+    for (_, [d1, d2, d3]) in particles(n, seed, [321, 322, 323]) {
         let turn = d1 * TAU + t * (1.6 + 1.5 * d2);
         let out = r * (0.6 + 0.4 * d3);
         let up = (d2 + t * (0.1 + 0.16 * d3)).fract();
@@ -81,42 +78,43 @@ pub fn leafstorm(s: &mut Storm, p: P3, n: i32, r: f32, high: f32, t: f32, size: 
         s.page(at, turned, [size * fade * (0.7 + 0.5 * d1); 3], heat)
     }
 }
-/// A ribbon through what `at` gives for 0..1: `wide` metres at its head (1) and nothing at its tail, or `even`.
-pub fn streamer(s: &mut Storm, at: impl Fn(f32) -> P3, n: i32, wide: f32, ink: Hue, alpha: f32, even: bool) {
-    if alpha < 0.02 {
-        return;
-    }
-    let mut was = at(0.);
-    for k in 0..=n {
-        let u = k as f32 / n as f32;
-        let (p, d) = if k > 0 {
-            let p = at(u);
-            (p, less(p, was))
-        } else {
-            (was, less(at(1. / n as f32), was))
-        };
-        let side = cross(d, less(s.eye, p));
-        let share = if even { 1f32.min(6. * u).min(6. * (1. - u)) } else { u };
-        let long = dot(side, side).sqrt();
-        let w = wide * share / if long > 0. { long } else { 1. };
-        s.point(k == 0, p, mul(side, w), ink, alpha * if even { 1. } else { u });
-        was = p
-    }
+enum Profile {
+    Even,
+    Taper,
+    Crest(f32),
 }
-/// A thread of light through what `at` gives for 0..1, drawn out to nothing at both ends and fullest at `crest`.
+pub fn streamer(s: &mut Storm, at: impl Fn(f32) -> P3, n: i32, wide: f32, ink: Hue, alpha: f32, even: bool) {
+    let profile = if even { Profile::Even } else { Profile::Taper };
+    ribbon(s, at, n, wide, ink, alpha, profile)
+}
 pub fn wisp(s: &mut Storm, at: impl Fn(f32) -> P3, n: i32, wide: f32, crest: f32, ink: Hue, alpha: f32) {
+    ribbon(s, at, n, wide, ink, alpha, Profile::Crest(crest))
+}
+fn ribbon(s: &mut Storm, at: impl Fn(f32) -> P3, n: i32, wide: f32, ink: Hue, alpha: f32, profile: Profile) {
     if alpha < 0.02 {
         return;
     }
     let mut was = at(0.);
     for k in 0..=n {
         let u = k as f32 / n as f32;
-        let p = at(u);
+        // A wisp samples the first point twice before looking ahead.
+        let p = if k > 0 || matches!(profile, Profile::Crest(_)) { at(u) } else { was };
         let d = if k > 0 { less(p, was) } else { less(at(1. / n as f32), was) };
         let side = cross(d, less(s.eye, p));
-        let long = dot(side, side).sqrt().max(1e-6);
-        let share = (u / crest).min((1. - u) / (1. - crest)).clamp(0., 1.);
-        s.point(k == 0, p, mul(side, wide * share.sqrt() * share / long), ink, alpha * (0.35 + 0.65 * share));
+        match profile {
+            Profile::Crest(crest) => {
+                let long = dot(side, side).sqrt().max(1e-6);
+                let share = (u / crest).min((1. - u) / (1. - crest)).clamp(0., 1.);
+                s.point(k == 0, p, mul(side, wide * share.sqrt() * share / long), ink, alpha * (0.35 + 0.65 * share));
+            }
+            Profile::Even | Profile::Taper => {
+                let even = matches!(profile, Profile::Even);
+                let share = if even { 1f32.min(6. * u).min(6. * (1. - u)) } else { u };
+                let long = dot(side, side).sqrt();
+                let w = wide * share / if long > 0. { long } else { 1. };
+                s.point(k == 0, p, mul(side, w), ink, alpha * if even { 1. } else { u });
+            }
+        }
         was = p
     }
 }

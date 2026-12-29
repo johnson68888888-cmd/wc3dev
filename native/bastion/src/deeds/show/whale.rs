@@ -1,5 +1,4 @@
-//! 万渊葬潮: the ground water runs back into a rift, a shadow grows in it, the leviathan breaks out, drinks the air, falls on
-//! the lane, slaps its tail and goes under again.
+//! The leviathan rises through a rift, strikes the lane and dives.
 use super::{queen::spot, *};
 /// Second after the lock at which the snout breaks the surface, and at which the dive shuts the water over it.
 const BREACH: f32 = 0.28;

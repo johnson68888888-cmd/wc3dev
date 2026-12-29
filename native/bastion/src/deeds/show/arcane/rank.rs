@@ -36,8 +36,7 @@ pub fn coldfan(s: &mut Storm, n: &Mark, a: f32) {
         return;
     }
     let y = s.floor(n.p[0], n.p[2]);
-    for k in 0..30 {
-        let [d1, d2] = [591, 592].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2]) in particles(30, n.seed, [591, 592]) {
         let u = way(a, d1 * 0.16, 0.45 + d1 * 0.16);
         if u <= 0. || u >= 1. {
             continue;
@@ -86,8 +85,7 @@ fn grace(s: &mut Storm, n: &Mark, a: f32, wide: f32) {
     let at = |k: f32| add(part(from, to, k), [0., (std::f32::consts::PI * k).sin() * 1.3, 0.]);
     let way_ = unit(less(to, from));
     let across = [way_[2], 0., -way_[0]];
-    for k in 0..6 {
-        let [d1, d2] = [606, 607].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2]) in particles(6, n.seed, [606, 607]) {
         // Each is a stretch of its own that follows the one before it.
         let tail = (way(a, 0.12, 0.75) * (0.8 + 0.4 * d1)).min(1.);
         let head = (u * (0.86 + 0.2 * d2)).min(1.);
@@ -127,8 +125,7 @@ pub fn hymn(s: &mut Storm, n: &Mark, a: f32) {
     grace(s, n, a, 0.2);
     let y = s.floor(n.p[0], n.p[2]);
     // A few threads come down on the healed one and wind about him.
-    for k in 0..7 {
-        let [d1, d2, d3] = [608, 609, 610].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2, d3]) in particles(7, n.seed, [608, 609, 610]) {
         let t = way(a, 0.3 * d1, 0.75 + 0.45 * d2);
         let (top, foot) = (4.6 * (1. - way(t, 0.45, 1.)), 4.6 * (1. - way(t, 0., 0.6)));
         if top <= foot + 0.05 {

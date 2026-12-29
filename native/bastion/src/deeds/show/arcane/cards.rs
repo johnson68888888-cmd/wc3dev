@@ -83,8 +83,7 @@ pub fn flame(s: &mut Storm, n: &Mark, a: f32) {
     }
     jar(s, n.p, a, 0.04);
     let head = n.size * (1. - (1. - way(a, 0., 0.32)).powi(2));
-    for k in 0..30 {
-        let [d1, d2] = [811, 812].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2]) in particles(30, n.seed, [811, 812]) {
         let f = (k as f32 + d1) / 30. * n.size;
         let since = a - f / n.size * 0.26;
         let u = since / (0.55 + 0.3 * d2);

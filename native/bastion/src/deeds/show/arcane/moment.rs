@@ -204,8 +204,7 @@ pub fn stepout(s: &mut Storm, n: &Mark, a: f32) {
     if a > 0.8 {
         return;
     }
-    for k in 0..12 {
-        let [d1, d2] = [1021, 1022].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2]) in particles(12, n.seed, [1021, 1022]) {
         let p = n.ahead(s, 5. * d1 * eased(a, 0., 0.16), (d2 - 0.5) * 1.6, 0.5 + 4.6 * d2);
         s.puff(p, 2.1, n.seed + k, a / (0.45 + 0.35 * d1), SOOT)
     }
@@ -215,8 +214,7 @@ pub fn stepin(s: &mut Storm, n: &Mark, a: f32) {
     if a > 0.8 {
         return;
     }
-    for k in 0..14 {
-        let [d1, d2] = [1023, 1024].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2]) in particles(14, n.seed, [1023, 1024]) {
         let p = round(n.p, d1 * TAU, 0.5 + 1.7 * eased(a, 0., 0.5), 0.4 + 5. * d2);
         s.puff(p, 1.9, n.seed + k, a / (0.35 + 0.4 * d1), SOOT)
     }

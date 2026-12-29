@@ -1,5 +1,4 @@
-//! The field he turns upside down: the ground itself comes out by the roots and hangs in lumps over the pit it left, all
-//! of it turning, tighter and faster, until he drives it back in.
+//! The emperor lifts the ground, spins the pieces and slams them down.
 use super::super::Curtain;
 use super::fallen::round;
 use super::*;
@@ -133,6 +132,5 @@ pub fn slam(s: &mut Storm, n: &Mark, a: f32) {
         s.dust([px, s.floor(px, pz) + 0.8 + 2.4 * a, pz], 3. + 4.4 * a, n.seed + i, 0.03 + a * 0.6)
     }
     s.ring(n.p, n.size * (0.6 + 0.8 * out3(a * 6.)), GREY, n.seed, a / 0.3);
-    s.throw_rock(x, z, a, 46, 0.8, 15., n.seed, 0.);
-    s.throw_sparks(x, z, a, 30, 15., n.seed)
+    Debris { rocks: 46, size: 0.8, speed: 15., heat: 0. }.scatter(s, [x, z], a, n.seed, (30, 15.))
 }

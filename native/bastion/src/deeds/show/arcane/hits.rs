@@ -34,56 +34,36 @@ pub fn fly(s: &mut Storm, q: &Flown, lag: f32) {
         let [x, y, z] = q.way((t / q.life).clamp(0., 1.));
         [x, y + s.floor(x, z), z]
     };
-    let floors = s.heights.clone();
-    let at = |t: f32| {
-        let [x, y, z] = q.way((t / q.life).clamp(0., 1.));
-        [x, y + floors.floor(x, z), z]
-    };
     let p = on(s, t);
     let d = unit(less(p, on(s, t - 0.02)));
     let back = Some(mul(d, -1.));
     let seed = q.seed as f32;
-    // The last `long` seconds of its way.
-    let tail = |s: &mut Storm, long: f32, wide: f32, ink: Hue| {
-        let from = (t - long).max(0.);
-        streamer(s, |u| at(from + (t - from) * u), 9, wide, ink, 1., false)
-    };
+    let flight = Flight { q, t };
     match q.kind {
         Dart::Feather => {
-            tail(s, 0.2, 0.3, [1.9, 0.52, 0.05]);
-            for k in -1..=1 {
-                let (f, w) = (k as f32, (k as f32).abs());
-                let r = [p[0] - d[0] * 0.3 * w - d[2] * f * 0.2, p[1], p[2] - d[2] * 0.3 * w + d[0] * f * 0.2];
-                s.flame(r, 1.5 - w * 0.4, 0.46, seed + f, 1., back)
-            }
+            flight.tail(s, 0.2, 0.3, [1.9, 0.52, 0.05], 9, false);
+            feather(s, p, d, seed, back);
             s.glow(p, 1.6, FIRE, 0.5)
         }
-        Dart::Cone => {
-            tail(s, 0.13, 0.22, FROST);
+        Dart::Cone | Dart::Icicle => {
+            let cone = q.kind == Dart::Cone;
+            let (life, width, spin, long, wide, heat) =
+                if cone { (0.13, 0.22, 12., 1.5, 0.62, 1.4) } else { (0.1, 0.12, 14., 0.95, 0.42, 1.2) };
+            flight.tail(s, life, width, FROST, 9, false);
             s.from(0., 0., q.seed);
-            s.ice(Ice::Shard, p, d, t * 12., 1.5, 0.62, 1.4, 0.);
-            s.glint(p, 1.1, FROST, 0.7)
-        }
-        Dart::Icicle => {
-            tail(s, 0.1, 0.12, FROST);
-            s.from(0., 0., q.seed);
-            s.ice(Ice::Shard, p, d, t * 14., 0.95, 0.42, 1.2, 0.)
+            s.ice(Ice::Shard, p, d, t * spin, long, wide, heat, 0.);
+            if cone {
+                s.glint(p, 1.1, FROST, 0.7)
+            }
         }
         Dart::Thread => {
             let pale = q.bend > 0.;
             let ink = if pale { [1.5, 1.45, 1.3] } else { [0.42, 0.2, 1.] };
-            let from = (t - 0.4).max(0.);
-            streamer(s, |u| at(from + (t - from) * u), 14, if pale { 0.07 } else { 0.11 }, ink, 1., true);
-            for k in [-1., 1.] {
-                let to = |u: f32| {
-                    let w = k * 0.42 * (1. - u);
-                    [p[0] - d[2] * w, p[1] + 0.2 * (1. - u), p[2] + d[0] * w]
-                };
-                streamer(s, to, 2, 0.1, ink, 0.9, false)
-            }
+            flight.tail(s, 0.4, if pale { 0.07 } else { 0.11 }, ink, 14, true);
+            barbs(s, p, d, ink);
         }
         Dart::Ember => {
-            tail(s, 0.2, 0.2, [1.7, 0.5, 0.06]);
+            flight.tail(s, 0.2, 0.2, [1.7, 0.5, 0.06], 9, false);
             for k in 0..3 {
                 s.flame(p, 0.9 + 0.25 * k as f32, 0.62, seed + k as f32 * 7., 0.95, back)
             }
@@ -91,8 +71,42 @@ pub fn fly(s: &mut Storm, q: &Flown, lag: f32) {
             s.rubble(Relic::Rock, p, [0.2, 0.2, 0.26], t * 9., t * 13., 0., 1.6)
         }
         Dart::Arrow => {
-            tail(s, 0.09, 0.07, ARCANE);
+            flight.tail(s, 0.09, 0.07, ARCANE, 9, false);
             streamer(s, |u| add(p, mul(d, u - 0.5)), 3, 0.045, WHITE, 1., true)
         }
+    }
+}
+fn feather(s: &mut Storm, p: P3, d: P3, seed: f32, back: Option<P3>) {
+    for k in -1..=1 {
+        let (f, w) = (k as f32, (k as f32).abs());
+        let r = [p[0] - d[0] * 0.3 * w - d[2] * f * 0.2, p[1], p[2] - d[2] * 0.3 * w + d[0] * f * 0.2];
+        s.flame(r, 1.5 - w * 0.4, 0.46, seed + f, 1., back)
+    }
+}
+fn barbs(s: &mut Storm, p: P3, d: P3, ink: Hue) {
+    for k in [-1., 1.] {
+        let to = |u: f32| {
+            let w = k * 0.42 * (1. - u);
+            [p[0] - d[2] * w, p[1] + 0.2 * (1. - u), p[2] + d[0] * w]
+        };
+        streamer(s, to, 2, 0.1, ink, 0.9, false)
+    }
+}
+
+struct Flight<'a> {
+    q: &'a Flown,
+    t: f32,
+}
+impl Flight<'_> {
+    fn tail(&self, s: &mut Storm, long: f32, wide: f32, ink: Hue, joints: i32, even: bool) {
+        let Self { q, t } = *self;
+        let floors = s.heights.clone();
+        let from = (t - long).max(0.);
+        let at = |u: f32| {
+            let t = from + (t - from) * u;
+            let [x, y, z] = q.way((t / q.life).clamp(0., 1.));
+            [x, y + floors.floor(x, z), z]
+        };
+        streamer(s, at, joints, wide, ink, 1., even)
     }
 }

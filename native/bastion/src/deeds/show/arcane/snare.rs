@@ -25,8 +25,7 @@ pub fn laid(s: &mut Storm, n: &Mark, a: f32) {
     let armed = eased(a, trap::ARM - 0.1, trap::ARM + 0.1);
     let breath = armed * 0.14 * (1. + (a * 3. + n.seed as f32).sin());
     lying(s, n, 0.12 + 0.7 * flash(a - trap::ARM, 0.4) + breath, 0.);
-    for k in 0..9 {
-        let [d1, d2, d3] = [821, 822, 823].map(|j| dice(k + n.seed, j));
+    for (_, [d1, d2, d3]) in particles(9, n.seed, [821, 822, 823]) {
         let v = (a * 0.35 + d1).fract();
         let (x, z) = (n.p[0] + (d2 - 0.5) * 2.6, n.p[2] + (d3 - 0.5) * 3.6);
         s.glint([x, s.floor(x, z) + 0.2 + v * 1.3, z], 0.35, ARCANE, armed * 1.2 * (PI * v).sin())
@@ -96,9 +95,8 @@ pub fn burst(s: &mut Storm, n: &Mark, a: f32) {
     s.glow(mid, 7., ARCANE, 1.1 * flash(a, 0.26));
     starburst(s, mid, 60, 17., 0.75, ARCANE, a, n.seed, 0.9, 9.);
     starburst(s, mid, 26, 12., 0.6, WHITE, a, n.seed + 5, 0.7, 9.);
-    for k in 0..14 {
+    for (_, [d1, d2]) in particles(14, n.seed, [831, 832]) {
         // Links of the chains, thrown about.
-        let [d1, d2] = [831, 832].map(|j| dice(k + n.seed, j));
         let (up, t) = (4. + 4. * d1, a.min((4. + 4. * d1) / 9.));
         let q = round(n.p, d1 * TAU, (4. + 8. * d2) * t, 0.);
         let y = s.floor(q[0], q[2]) + 0.1 + (2. * (1. - a) + up * t - 9. * t * t).max(0.);

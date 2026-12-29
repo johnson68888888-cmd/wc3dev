@@ -13,6 +13,24 @@ pub fn spent(k: f32) -> f32 {
 pub fn turned(yaw: f32, r: f32) -> (f32, f32) {
     (yaw.sin() * r, yaw.cos() * r)
 }
+/// One random direction in each equal sector, in draw order.
+pub(super) fn sectors(n: i32, seed: i32, stride: i32) -> impl Iterator<Item = (i32, i32, f32)> {
+    (0..n).map(move |i| {
+        let j = seed + i * stride;
+        (i, j, (i as f32 + dice(j, 1)) / n as f32 * TAU)
+    })
+}
+pub(super) fn droplet(p: P3, v: P3, size: f32, heat: f32) -> [f32; 16] {
+    let speed = dot(v, v).sqrt();
+    let long = 1. + (speed * 0.11).min(1.6);
+    let y = if speed > 0.01 { mul(v, 1. / speed) } else { [0., 1., 0.] };
+    rod(p, y, size / long.sqrt(), size * long, [heat, 0., 0., 0.])
+}
+pub(super) struct Fragments {
+    pub n: i32,
+    pub speed: f32,
+    pub size: f32,
+}
 impl Storm {
     pub fn iron(&mut self, kind: Iron, row: [f32; 16]) {
         let list = &mut self.works.irons[kind as usize];
@@ -36,10 +54,7 @@ impl Storm {
     /// One gob of melt.
     pub fn gob(&mut self, p: P3, v: P3, size: f32, heat: f32) {
         if size >= 0.02 && self.gobs.len() < 420 {
-            let speed = dot(v, v).sqrt();
-            let long = 1. + (speed * 0.11).min(1.6);
-            let y = if speed > 0.01 { mul(v, 1. / speed) } else { [0., 1., 0.] };
-            self.gobs.push(rod(p, y, size / long.sqrt(), size * long, [heat, 0., 0., 0.]))
+            self.gobs.push(droplet(p, v, size, heat))
         }
     }
     /// Fire torn up from the ring `w`, `b` seconds after.
@@ -69,11 +84,6 @@ impl Storm {
         let k = self.lens;
         self.scorch(x * k, z * k, r * k, 0., melt, gain, soot)
     }
-    /// A plate of the crust with fire under it.
-    #[allow(clippy::too_many_arguments)]
-    pub fn crust_lit(&mut self, x: f32, z: f32, turn: f32, a: f32, size: f32, seed: i32, stands: f32, hot: f32) {
-        self.shard(x, z, turn, [a, size, stands, hot], seed)
-    }
     /// Dust on the scale of a body fifteen metres long.
     pub fn clod(&mut self, p: P3, size: f32, seed: i32, u: f32, tint: Hue) {
         self.puff(p, size * 1.75, seed, u, tint)
@@ -94,10 +104,7 @@ impl Storm {
     pub fn drop(&mut self, of: Wet, p: P3, v: P3, size: f32, heat: f32) {
         let list = &mut self.works.drops[of as usize];
         if size >= 0.02 && list.len() < DROPS[of as usize] {
-            let speed = dot(v, v).sqrt();
-            let long = 1. + (speed * 0.11).min(1.6);
-            let y = if speed > 0.01 { mul(v, 1. / speed) } else { [0., 1., 0.] };
-            list.push(rod(p, y, size / long.sqrt(), size * long, [heat, 0., 0., 0.]))
+            list.push(droplet(p, v, size, heat))
         }
     }
     /// Heavy drops thrown from the mark, most of them along its yaw.
@@ -120,14 +127,11 @@ impl Storm {
         }
     }
     /// A low wall of dust running out from a circle.
-    #[allow(clippy::too_many_arguments)]
-    pub fn dust_wall(&mut self, x: f32, z: f32, from: f32, far: f32, b: f32, n: i32, size: f32, seed: i32) {
+    pub(super) fn dust_wall(&mut self, [x, z]: [f32; 2], [from, far]: [f32; 2], b: f32, n: i32, size: f32, seed: i32) {
         if b <= 0. || b > 1.7 {
             return;
         }
-        for i in 0..n {
-            let j = seed + i * 5;
-            let turn = (i as f32 + dice(j, 1)) / n as f32 * TAU;
+        for (_, j, turn) in sectors(n, seed, 5) {
             let (dx, dz) = turned(turn, from + far * spent(b * 5.) * (0.7 + 0.5 * dice(j, 2)));
             let (px, pz) = (x + dx, z + dz);
             let p = [px, self.floor(px, pz) + 0.4 + b, pz];
@@ -135,8 +139,7 @@ impl Storm {
         }
     }
     /// A ring of plates of the crust that stand up and topple outwards.
-    #[allow(clippy::too_many_arguments)]
-    pub fn plates(&mut self, x: f32, z: f32, r: f32, b: f32, n: i32, size: f32, seed: i32) {
+    pub(super) fn plates(&mut self, [x, z]: [f32; 2], r: f32, b: f32, n: i32, size: f32, seed: i32) {
         for i in 0..n {
             let j = seed + i * 7;
             let turn = (i as f32 + 0.7 * dice(j, 1)) / n as f32 * TAU;
@@ -146,14 +149,18 @@ impl Storm {
         }
     }
     /// Lumps of the crust thrown from round (x, z), turning over as they fly, `b` seconds after.
-    #[allow(clippy::too_many_arguments)]
-    pub fn hurl(&mut self, x: f32, z: f32, r: f32, b: f32, n: i32, speed: f32, size: f32, seed: i32) {
+    pub(super) fn hurl(
+        &mut self,
+        [x, z]: [f32; 2],
+        r: f32,
+        b: f32,
+        Fragments { n, speed, size }: Fragments,
+        seed: i32,
+    ) {
         if b <= 0. || b > 2.4 {
             return;
         }
-        for i in 0..n {
-            let j = seed + i * 13;
-            let turn = (i as f32 + dice(j, 1)) / n as f32 * TAU;
+        for (i, j, turn) in sectors(n, seed, 13) {
             let lift = speed * (0.55 + 0.6 * dice(j, 2));
             let (dx, dz) = turned(turn, r + speed * (0.12 + 0.34 * dice(j, 3)) * b);
             let floor = self.floor(x + dx, z + dz);

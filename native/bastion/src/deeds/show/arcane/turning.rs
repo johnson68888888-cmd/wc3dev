@@ -23,8 +23,7 @@ pub fn turned(s: &mut Storm, n: &Mark, a: f32, r: &Court) {
         let up = 1. + (n.size + 3.8) * (1. - left / SEAM);
         hem(s, n, a, up, tint, 1. - eased(up, n.size + 1.6, n.size + 3.2))
     }
-    for k in 0..if third { 90 } else { 80 } {
-        let [d1, d2] = [431, 432].map(|j| dice(k + n.seed, j));
+    for (_, [d1, d2]) in particles(if third { 90 } else { 80 }, n.seed, [431, 432]) {
         let turn = d1 * TAU + a * (2.4 + 2. * u);
         let out = (1.7 + 1.6 * d2 + (1. - u) * 4.) * (1. - 0.5 * shut);
         let p = round(n.p, turn, out, 0.4 + 6.2 * (d2 + a * 0.3).fract());
@@ -41,8 +40,7 @@ pub fn turned(s: &mut Storm, n: &Mark, a: f32, r: &Court) {
         };
         streamer(s, line, 18, 0.24, if k % 2 > 0 { tint } else { STAR }, u * 0.9, false)
     }
-    for k in 0..70 {
-        let [d1, d2] = [421, 422].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2]) in particles(70, n.seed, [421, 422]) {
         let v = (a * (0.5 + d1) + d2).fract();
         let out = (1.2 + 4.2 * (1. - v) * (1. - 0.4 * u)) * (1. - 0.65 * shut);
         let p = round(n.p, d2 * TAU + a * 4., out, v * 7.);
@@ -58,8 +56,7 @@ fn hem(s: &mut Storm, n: &Mark, a: f32, up: f32, tint: Hue, on: f32) {
         };
         streamer(s, line, 14, 0.2, if k > 0 { tint } else { WHITE }, on, false)
     }
-    for k in 0..26 {
-        let [d1, d2] = [441, 442].map(|j| dice(k + n.seed, j));
+    for (_, [d1, d2]) in particles(26, n.seed, [441, 442]) {
         let v = (a * 2.4 + d2).fract();
         let p = round(n.p, d1 * TAU + a * 5., 1.2 + 0.7 * v, up - 1.6 * v * v);
         s.glint(p, 0.45, tint, 1.7 * on * (1. - v))
@@ -75,8 +72,7 @@ pub fn bloom(s: &mut Storm, n: &Mark, a: f32) {
     s.glow(heart, 8., ARCANE, flash(a, 0.18));
     s.ring(n.p, n.size, ARCANE, n.seed, a / 0.6);
     s.ring(n.p, n.size * 0.75, FROST, n.seed + 1, (a - 0.1) / 0.6);
-    for k in 0..60 {
-        let [d1, d2] = [461, 462].map(|j| dice(k + n.seed, j));
+    for (_, [d1, d2]) in particles(60, n.seed, [461, 462]) {
         let out = 1.4 + 7.5 * (1. - (-3. * a).exp()) * (0.5 + 0.5 * d2);
         let turn = d1 * TAU + a * 0.7;
         let p = round(n.p, turn, out, 1. + 4.5 * d2 + a * (d1 - 0.3));
@@ -93,8 +89,7 @@ pub fn gather(s: &mut Storm, n: &Mark, a: f32) {
     let g = n.ahead(s, -0.75, 1.35, 0.);
     let p = [g[0], n.p[1] + 4.75, g[2]];
     let u = eased(a, 0., 0.85);
-    for k in 0..54 {
-        let [d1, d2, d3] = [501, 502, 503].map(|j| dice(k + n.seed, j));
+    for (k, [d1, d2, d3]) in particles(54, n.seed, [501, 502, 503]) {
         let turn = d1 * TAU + a * 3. + u * 3.;
         let (sn, cs) = turn.sin_cos();
         let out = (2.4 + 6.5 * d2) * (1. - u) + 1.1;

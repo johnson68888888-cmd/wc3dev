@@ -17,22 +17,18 @@ pub fn lance(s: &mut Ink, c: &Cast, t: f32, lag: f32) {
         let (up, side) = turn.sin_cos();
         [x - ux * back - uz * side * r, y - uy * back + up * r, z - uz * back + ux * side * r]
     };
-    let core: Vec<_> = (0..=9)
-        .map(|i| {
-            let back = i as f32 / 9. * long;
-            at(back - 0.5, back * 1.1 + t * 9., 0.02 * back)
-        })
-        .collect();
+    let core: [[f32; 3]; 10] = std::array::from_fn(|i| {
+        let back = i as f32 / 9. * long;
+        at(back - 0.5, back * 1.1 + t * 9., 0.02 * back)
+    });
     let seed = c.serial as f32;
     s.stream(&core, |u| 0.3 * (u * 14. + 0.12).min(1.).sqrt() * (1. - u * 0.82), t * 34., seed, 0.02, 1.);
     for k in 0..2 {
         let k = k as f32;
-        let coil: Vec<_> = (0..=14)
-            .map(|i| {
-                let back = i as f32 / 14. * long * 0.95;
-                at(back - 0.2, back * 2.1 + t * 30. + k * std::f32::consts::PI, 0.2 + back * 0.085)
-            })
-            .collect();
+        let coil: [[f32; 3]; 15] = std::array::from_fn(|i| {
+            let back = i as f32 / 14. * long * 0.95;
+            at(back - 0.2, back * 2.1 + t * 30. + k * std::f32::consts::PI, 0.2 + back * 0.085)
+        });
         s.stream(&coil, |u| 0.1 * (1. - u * 0.75), t * 34., seed + 7. + k, 0.3, 0.95)
     }
     for i in 0..16 {
@@ -64,14 +60,12 @@ pub fn pearl(s: &mut Ink, c: &Cast, t: f32, lag: f32) {
     // A heavy clot that drags a tail and throws off smaller ones.
     s.gob([x, y, z], [c.v[0] * 0.2, 0., c.v[2] * 0.2], 0.46, 0.95);
     let long = (t * 15.).min(1.9);
-    let tail: Vec<_> = (0..=7)
-        .map(|i| {
-            let back = i as f32 / 7. * long;
-            let (b, a) = (back * 3.4 + t * 13.).sin_cos();
-            let r = 0.07 * back;
-            [x - c.v[0] / 15. * back + b * r, y - c.v[1] / 15. * back + a * r, z - c.v[2] / 15. * back + b * r]
-        })
-        .collect();
+    let tail: [[f32; 3]; 8] = std::array::from_fn(|i| {
+        let back = i as f32 / 7. * long;
+        let (b, a) = (back * 3.4 + t * 13.).sin_cos();
+        let r = 0.07 * back;
+        [x - c.v[0] / 15. * back + b * r, y - c.v[1] / 15. * back + a * r, z - c.v[2] / 15. * back + b * r]
+    });
     s.stream(&tail, |u| 0.16 * (1. - u * 0.85), t * 15., c.serial as f32, 0.05, 1.);
     for i in 0..5 {
         let u = (dice(i, 23) + t * 3.) % 1.;
@@ -122,19 +116,17 @@ pub fn wake(s: &mut Ink, w: &Tide, c: &Cast, t: f32, lag: f32) {
     }
 }
 /// Points of a jagged line from one place to another, `jag` metres off at most.
-fn jagged(from: [f32; 3], to: [f32; 3], jag: f32, seed: i32) -> Vec<[f32; 3]> {
-    (0..=14)
-        .map(|j| {
-            let u = j as f32 / 14.;
-            let arch = (u * std::f32::consts::PI).sin().max(0.);
-            let off = arch.sqrt() * jag;
-            let mut p: [f32; 3] = std::array::from_fn(|i| {
-                from[i] + (to[i] - from[i]) * u + (dice(seed + j, i as i32 + 1) - 0.5) * 2. * off
-            });
-            p[1] += arch * 0.4;
-            p
-        })
-        .collect()
+fn jagged(from: [f32; 3], to: [f32; 3], jag: f32, seed: i32) -> [[f32; 3]; 15] {
+    std::array::from_fn(|j| {
+        let j = j as i32;
+        let u = j as f32 / 14.;
+        let arch = (u * std::f32::consts::PI).sin().max(0.);
+        let off = arch.sqrt() * jag;
+        let mut p: [f32; 3] =
+            std::array::from_fn(|i| from[i] + (to[i] - from[i]) * u + (dice(seed + j, i as i32 + 1) - 0.5) * 2. * off);
+        p[1] += arch * 0.4;
+        p
+    })
 }
 const BOLT: Hue = [0.95, 0.25, 0.3];
 const STRAY: Hue = [0.6, 0.03, 0.08];
@@ -176,6 +168,17 @@ pub fn bolt(s: &mut Ink, c: &Cast, t: f32) {
 }
 /// A rope of water that arrives leap by leap: it is drawn only as far as it has come.
 pub fn mending(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
+    mending_streams(s, c, t);
+    if c.end >= 0. {
+        return;
+    }
+    // The head on its way to a patient it has not met circles where it last was.
+    let h = c.path[c.path.len() - 1];
+    let (b, a) = ((t % w.mend.hop) / w.mend.hop * 6.3).sin_cos();
+    let y = s.floor(h[0], h[2]) + h[1] + 0.4;
+    s.gob([h[0] + a * 0.5, y, h[2] + b * 0.5], [0., 1., 0.], 0.3, 0.9)
+}
+fn mending_streams(s: &mut Ink, c: &Cast, t: f32) {
     for q in c.path.windows(2) {
         let [a, b] = [q[0], q[1]];
         let age = t - b[3];
@@ -189,17 +192,15 @@ pub fn mending(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
         let far = ((b[0] - a[0]).powi(2) + (b[2] - a[2]).powi(2)).sqrt();
         for k in 0..3 {
             let turn = k as f32 * 2.094;
-            let strand: Vec<_> = (0..=14)
-                .map(|j| {
-                    let u = gone + (1. - gone) * j as f32 / 14.;
-                    let (x, z) = (a[0] + (b[0] - a[0]) * u, a[2] + (b[2] - a[2]) * u);
-                    let arch = (u * std::f32::consts::PI).sin();
-                    let y = s.floor(x, z) + a[1] + (b[1] - a[1]) * u + arch * lift;
-                    let (o, q) = (u * far * 1.9 + turn - t * 9.).sin_cos();
-                    let r = 0.05 + 0.12 * arch;
-                    [x - (b[2] - a[2]) / far.max(0.1) * o * r, y + q * r, z + (b[0] - a[0]) / far.max(0.1) * o * r]
-                })
-                .collect();
+            let strand: [[f32; 3]; 15] = std::array::from_fn(|j| {
+                let u = gone + (1. - gone) * j as f32 / 14.;
+                let (x, z) = (a[0] + (b[0] - a[0]) * u, a[2] + (b[2] - a[2]) * u);
+                let arch = (u * std::f32::consts::PI).sin();
+                let y = s.floor(x, z) + a[1] + (b[1] - a[1]) * u + arch * lift;
+                let (o, q) = (u * far * 1.9 + turn - t * 9.).sin_cos();
+                let r = 0.05 + 0.12 * arch;
+                [x - (b[2] - a[2]) / far.max(0.1) * o * r, y + q * r, z + (b[0] - a[0]) / far.max(0.1) * o * r]
+            });
             let wide = [0.12, 0.085, 0.06][k];
             s.stream(
                 &strand,
@@ -219,14 +220,6 @@ pub fn mending(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
             }
         }
     }
-    if c.end >= 0. {
-        return;
-    }
-    // The head on its way to a patient it has not met circles where it last was.
-    let h = c.path[c.path.len() - 1];
-    let (b, a) = ((t % w.mend.hop) / w.mend.hop * 6.3).sin_cos();
-    let y = s.floor(h[0], h[2]) + h[1] + 0.4;
-    s.gob([h[0] + a * 0.5, y, h[2] + b * 0.5], [0., 1., 0.], 0.3, 0.9)
 }
 pub fn mine(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     let m = &w.mines;
@@ -261,13 +254,11 @@ pub fn mine(s: &mut Ink, w: &Tide, c: &Cast, t: f32) {
     for k in 0..3 {
         let a = t * (1.7 + k as f32 * 0.6) + k as f32 * 2.1;
         let r = 0.34 * press;
-        let arc: Vec<_> = (0..=8)
-            .map(|j| {
-                let q = a + j as f32 * 0.42;
-                let tilt = k as f32 * 1.05 + 0.35 * (q * 3. + t * 7.).sin();
-                [x + q.cos() * r, h + q.sin() * tilt.sin() * r, z + q.sin() * tilt.cos() * r]
-            })
-            .collect();
+        let arc: [[f32; 3]; 9] = std::array::from_fn(|j| {
+            let q = a + j as f32 * 0.42;
+            let tilt = k as f32 * 1.05 + 0.35 * (q * 3. + t * 7.).sin();
+            [x + q.cos() * r, h + q.sin() * tilt.sin() * r, z + q.sin() * tilt.cos() * r]
+        });
         s.thread(&arc, 0.022, STRAY, 0.35 + throb * 0.6, 0.3)
     }
     if fly >= 1. {

@@ -1,6 +1,4 @@
-//! Pieces torn out of the ground. Each wears the paint of the very spot it came from, so it is paving on a road and turf
-//! on a meadow, and its broken sides show what lies beneath (client/deeds/sod.gdshader). A piece is a disc of straight
-//! fractures one metre in radius: its face looks along y and its thickness goes down from there.
+//! Pieces of broken ground keep the surface at their original position.
 use super::storm::{P3, add, cross, mul, unit};
 pub type Row = [f32; 16];
 /// No more of them at once, here and in the other hall.

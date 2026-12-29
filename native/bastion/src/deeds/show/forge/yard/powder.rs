@@ -2,7 +2,7 @@
 use super::*;
 
 pub fn tracer(s: &mut Storm, n: &Mark, a: f32) {
-    let (from, to) = (n.at(0), n.at(3));
+    let (from, to) = n.ends();
     let d = less(to, from);
     let d = dot(d, d).sqrt().max(0.01);
     let head = a * 150. / d;
@@ -98,8 +98,7 @@ fn siege(s: &mut Storm, n: &Mark, a: f32) {
     for i in 0..16 {
         slab(s, n, a, i)
     }
-    s.throw_rock(n.p[0], n.p[2], a, 26, 0.85, 11., n.seed, 1.);
-    s.throw_sparks(n.p[0], n.p[2], a, 46, 15., n.seed)
+    Debris { rocks: 26, size: 0.85, speed: 11., heat: 1. }.scatter(s, [n.p[0], n.p[2]], a, n.seed, (46, 15.))
 }
 /// A plate of the ground broken loose round a crater: thrown up on edge, it falls outward and sinks.
 fn slab(s: &mut Storm, n: &Mark, a: f32, i: i32) {
@@ -117,8 +116,7 @@ fn slab(s: &mut Storm, n: &Mark, a: f32, i: i32) {
 }
 /// The wall that stops a piercing round.
 pub fn pock(s: &mut Storm, n: &Mark, a: f32) {
-    s.throw_rock(n.p[0], n.p[2], a, 8, 0.4, 6., n.seed, 0.6);
-    s.throw_sparks(n.p[0], n.p[2], a, 16, 9., n.seed);
+    Debris { rocks: 8, size: 0.4, speed: 6., heat: 0.6 }.scatter(s, [n.p[0], n.p[2]], a, n.seed, (16, 9.));
     for i in 0..4 {
         let f = i as f32;
         s.dust(add(n.p, [0., 0.4 + f * 0.3, 0.]), 1. + a * 3. + f * 0.2, n.seed + i, 0.1 + a)

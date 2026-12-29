@@ -1,5 +1,4 @@
-//! The camp's workshops and boss temples (works-factory.mjs). Points are in the units of the model as it was made, sizes
-//! in metres.
+//! Workshop and temple lights use model coordinates and sizes in metres.
 use super::*;
 
 const COAL: Hue = [1.62, 0.33, 0.029];
