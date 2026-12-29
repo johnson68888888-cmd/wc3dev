@@ -86,7 +86,8 @@ void fragment(){
  // How near the closest break is, thin here and gaping there.
  float gap=min(torn.x,min(torn.y,torn.z)),gape=.13+.3*max(broad+.12,0.);
  float ember=smoothstep(-.25,.3,surge(own*9.+now.x*.4));
- float crack=(ebb(gape,gape*.35,gap)+ebb(.7,0.,gap)*.1)*(1.-edge)*shell+edge*pow(max(1.-abs(surge(own*17.+3.))*9.,0.),2.)*(.35+.65*ember);
+ float flaw=pow(max(1.-abs(surge(own*17.+3.))*9.,0.),2.);
+ float crack=(ebb(gape,gape*.35,gap)+ebb(.7,0.,gap)*.1)*(1.-edge)*shell+edge*flaw*(.35+.65*ember);
  float inside=side>.8?1.:0.;
  float glow=(crack*(1.+.3*sin(now.x*23.+own.y*9.))+inside*.03*ember)*now.y;
  EMISSION=mix(vec3(1.5,.03,.02),vec3(3.2,.5,.14),clamp(glow-.55,0.,1.))*glow;
