@@ -87,11 +87,14 @@ func envision()->void:
  land_.size=Vector2.ONE
  land_.subdivide_width=27
  land_.subdivide_depth=27
- var bodies:={16:wall(192,12),17:ball(.145),18:Father.rib(),19:Father.bell(),FLAME:Hearth.strips(9,6)}
+ var bodies:={16:wall(192,12),17:ball(.145),FLAME:Hearth.strips(9,6)}
+ bodies[Father.BONE]=world.mesh_for("siege-rib")
+ bodies[Father.BELL]=Father.bell(world)
  for i in SHAPES:bodies[i]=world.mesh_for(SHAPES[i])
  for i in VISIONS.size():
   var row:Array=VISIONS[i]
   var m:=ink(row[0],row[2])
+  if i==Father.BONE or i==Father.BELL:Father.coat(world,m,i)
   if row[0]==SKY or row[0]==FLOOR:m.set_shader_parameter("kind",row[1])
   if row[0]==FLOOR:floors.append(m)
   if i in [4,FLAME]:m.set_shader_parameter("fibre",Hearth.weave())

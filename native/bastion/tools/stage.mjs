@@ -1,5 +1,6 @@
 // Put a complete runtime project next to the offline asset pack. Directories are isolated from the web game.
 import { copyFileSync as copy, cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { statuses } from './status-art.mjs';
 
 const root = 'native/bastion/';
 const out = `${root}out/`;
@@ -22,11 +23,23 @@ const inputs = [
   'games/bastion3d/src/assets/models/blademaster.glb',
 ];
 mkdirSync(`${out}data`, { recursive: true });
+statuses();
 cpSync('art/music', `${out}data/music`, { recursive: true });
 const older = (file, tool) => modified(`${out}data/${file}`) < modified(`${root}tools/${tool}`);
 if (older('soundscape.json', 'soundscape.mjs')) await import('./soundscape.mjs');
 if (older('soil-fine-alb.mips', 'soil.mjs')) (await import('./soil.mjs')).lay();
-if (older('oak2.meshbin', 'trees-crown.mjs')) await (await import('./trees.mjs')).plant();
+const treeInputs = ['trees', 'trees-crown', 'trees-leaves', 'trees-pixels', 'trees-wood'];
+if (
+  ['oak', 'birch'].some(
+    (id) =>
+      treeInputs.some((key) => older(`${id}2.meshbin`, `${key}.mjs`)) ||
+      ['crown.json', 'source.glb', 'reference.jpeg', 'baseColor.jpg'].some(
+        (name) => modified(`${out}data/${id}2.meshbin`) < modified(`art/terrain/${id}/${name}`),
+      ),
+  )
+)
+  await (await import('./trees.mjs')).plant();
+await (await import('./siege.mjs')).refresh();
 const poses = ['moves.vat', 'moves.json', 'arts.vat', 'arts.json', 'rise.vat', 'lower.vat'];
 if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inputs.map(modified))))
   await import('./skill-motion.mjs');

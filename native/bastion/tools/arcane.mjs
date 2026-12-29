@@ -145,6 +145,7 @@ for (const f of forms) {
     JSON.stringify({
       ...first,
       ...{ key: `core:${own}`, art: own, role: own, id: `arc-${f}`, name: u.name, gear: [] },
+      icon: ['mages', 5, 3, 12 + forms.indexOf(f)],
       ...{ hp: u.hp, armor: u.armor, body: u.body, damage: u.dmg, bdmg: u.dmg, speed: u.spd, range: u.range },
       rate: u.rate,
       stride: round(court.mageClip(f, 'Walk').stride ?? 6),

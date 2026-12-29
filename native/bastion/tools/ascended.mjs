@@ -6,6 +6,7 @@ export function ascended(rows, first, forms) {
     const wild = all.find((u) => u.key === body);
     const own = [
       'name',
+      'icon',
       'hp',
       'armor',
       'body',

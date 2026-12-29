@@ -38,6 +38,24 @@ fn advance(r: &Rules, g: &mut Sim, n: u32) {
     }
 }
 #[test]
+fn heat_icons_follow_the_lord_and_only_current_targets() {
+    let (r, mut g) = arena(CALDERA, false, 1., 2);
+    let states = |g: &Sim, i: usize| g.dossier(&r, &g.s.units[i])["states"].to_string();
+    g.s.units[2].pos = HOME.offset(0., r.wild.heat.radius + 2.);
+    advance(&r, &mut g, 1);
+    assert!(states(&g, 0).contains("furnace"));
+    assert!(states(&g, 1).contains("scorched"));
+    assert!(!states(&g, 2).contains("scorched"));
+    g.s.units[0].asleep = true;
+    advance(&r, &mut g, 1);
+    assert!(!states(&g, 0).contains("furnace"));
+    assert!(!states(&g, 1).contains("scorched"));
+    g.s.units[0].asleep = false;
+    g.s.units[1].pos = g.s.units[2].pos;
+    advance(&r, &mut g, 1);
+    assert!(!states(&g, 1).contains("scorched"));
+}
+#[test]
 fn furnace_three_masks_and_stag_lanes() {
     let (r, _) = setup();
     let w = &r.wild;

@@ -1,6 +1,5 @@
 # Shared palette, coordinate system, lettering and panel surfaces.
 extends Control
-
 const Words=preload("res://words/words.gd")
 const Ids=preload("res://identity.gd")
 const INK=Color("#ece3d0")
@@ -23,12 +22,13 @@ const MANA=[Color("#5b97ea"),Color("#1f4a98")]
 const XP=[Color("#b894f0"),Color("#6a48a8")]
 const FOE=[Color("#e2452a"),Color("#78120a")]
 const BRASS=[Color("#b8955a"),Color("#4a3a26")]
-const PAINT={"gold":WARM,"ember":WARM,"blood":Color("#ff5a4a"),"hp-high":Color("#58c255"),"bone":INK,
- "q2":Color("#4f8cff"),
- "wood":Color("#9fd36b"),"k-unit":Color("#5ec8e8"),"xp":Color("#8a7cf0"),"q3":Color(
-  "#b54dff"),"trim":GOLD,"frost":Color("#8fd8ff")}
+const PAINT={"gold":WARM,"ember":WARM,"blood":EMBER,"hp-high":Color("58c255"),"bone":INK,"xp":Color("8a7cf0"),
+ "trim":GOLD,"wood":Color("9fd36b"),"k-unit":Color("5ec8e8"),"q3":Color("b54dff"),"q2":Color("4f8cff"),
+ "frost":Color("8fd8ff")}
 # Painted icons: atlas, columns, rows, cell.
 const ART={"stat:flame":["icons-stones-status",4,4,7],"status:ward":["ward",1,1,0],
+ "status:unpowered":["status-art",5,1,0],"status:switchedOff":["status-art",5,1,1],
+ "status:overdrive":["status-art",5,1,2],"status:furnace":["status-art",5,1,3],"status:scorched":["status-art",5,1,4],
  "bulwark":["icons-skills-extra",4,4,6],"stomp":["icons-skills-extra",4,4,5],"unbowed":["icons-skills-extra",4,4,9],
  "frostwyrm":["icons-lich",3,3,6],"deathaura":["icons-lich",3,3,5],"raiseghoul":["icons-lich",3,3,3],
  "gold":["icons-stones-status",4,4,12],"wood":["icons-stones-status",4,4,13],"pop":["icons-stones-status",4,4,14],

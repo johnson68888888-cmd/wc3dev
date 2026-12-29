@@ -85,20 +85,6 @@ func terrain(actors)->void:
   else FileAccess.get_file_as_bytes(actors.folder+file+".meadow"))
  await add_grid(actors,grid)
 
-func paint(program:Shader)->ShaderMaterial:
- var m:=ShaderMaterial.new()
- m.shader=program
- m.set_shader_parameter("span",float(span))
- if atlas==null:return m
- m.set_shader_parameter("haze",HAZE[int(atlas.cold)])
- m.set_shader_parameter("tundra",atlas.cold)
- m.set_shader_parameter("vision",mask)
- m.set_shader_parameter("tiles",cover)
- m.set_shader_parameter("slopes",slopes)
- m.set_shader_parameter("height_map",heightmap)
- m.set_shader_parameter("rainy",atlas.sky==1)
- return m
-
 var forest_rows:PackedFloat32Array
 func forest(actors,track:bool)->void:
  tree_lods=["fir0","fir1","fir2"].map(actors.mesh_for)
@@ -106,9 +92,7 @@ func forest(actors,track:bool)->void:
  pine.set_shader_parameter("pine",actors.picture("pine"))
  woods=[[tree_lods,pine]]
  if atlas!=null and not atlas.cold:
-  var oak:=paint(actors.variant(pine.shader,"oak",func(code):return "#define BROADLEAF\n"+code))
-  oak.set_shader_parameter("pine",actors.picture("oak"))
-  woods.append([["oak0","oak1","oak2"].map(actors.mesh_for),oak])
+  for id:String in ["oak","birch"]:woods.append([[id+"0",id+"1",id+"2"].map(actors.mesh_for),deciduous(actors,id)])
  forest_rows=extras.drill_trees(actors,track,trunks) if atlas==null else actors.sim.trees()
 
 func plant_forest(actors)->void:
@@ -128,7 +112,7 @@ func plant_forest(actors)->void:
  for cell in cells:
   await actors.breathe()
   var row:Array=cells[cell]
-  var kind:Array=woods[int(woods.size()>1 and hash(cell)%3==0)] # One grove in three is oak.
+  var kind:Array=grove(cell)
   var m:=Batches.instances()
   m.mesh=kind[0][1]
   m.instance_count=row.size()

@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://deeds/swell.gdshaderinc"
 #include "res://world/drape.gdshaderinc"
+#include "res://world/salvage.gdshaderinc"
 varying vec3 own;
 varying flat vec4 now;
 varying vec3 torn;
@@ -21,7 +22,7 @@ void vertex(){
  own=VERTEX;
  now=INSTANCE_CUSTOM;
  torn=COLOR.rgb;
- side=UV.y;
+ side=COLOR.a;
  float id=CUSTOM0.w,a=rnd(id),b=rnd(id+50.),c=rnd(id+90.);
  vec3 mid=(MODEL_MATRIX*vec4(CUSTOM0.xyz,1.)).xyz;
  vec3 arm=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz-mid;
@@ -59,42 +60,19 @@ void vertex(){
  NORMAL=normalize(transpose(MODEL_NORMAL_MATRIX)*(r*n));
 }
 void fragment(){
- float a=atan(own.x,own.z),y=own.y;
+ float edge=1.-side;
  vec3 p=own*7.;
- float broad=surge(p*.8),fine=surge(p*3.7),grit=swell(p*11.);
- float shell=1.-smoothstep(.1,.4,side),edge=1.-smoothstep(.02,.3,abs(side-.5));
- // Cast bands, and a row of mourners between them that wear has nearly taken.
- float band=0.;
- for(int i=0;i<5;i++){
-  float h=float[5](.1,.135,.42,.7,.735)[i];
-  band+=ebb(.011,.004,abs(y-h));
- }
- float niche=a*2.2282,cell=abs(fract(niche)-.5),tall=smoothstep(.17,.2,y)*ebb(.39,.36,y);
- float figure=ebb(.3,.22,cell+max(0.,y-.3)*3.4)*tall;
- float head=ebb(.026,.018,length(vec2((fract(niche)-.5)*.72*.36,y-.325)));
- float relief=clamp(band+max(figure*.6*(1.+.4*sin(cell*60.)),head*tall),0.,1.)*shell;
- float green=smoothstep(-.12,.34,broad+fine*.4+.16-relief*.34+ebb(.75,.95,y)*-.1);
- vec3 bronze=mix(vec3(.13,.075,.034),vec3(.3,.18,.075),relief*.7+fine*.25+.2);
- vec3 rust=mix(vec3(.045,.09,.075),vec3(.12,.2,.16),fine*.5+.5);
- ALBEDO=mix(bronze,rust,green*.8)*(1.+grit*.16);
- // Dark runs below the bands.
- ALBEDO*=1.-.4*smoothstep(-.05,.3,surge(vec3(a*9.,y*2.,2.)))*(1.-green);
- // The break itself is raw metal, coarse and dull. It glows only in its flaws.
- ALBEDO=mix(ALBEDO,vec3(.15,.088,.042)*(1.+fine*.7+grit*.5),edge);
- METALLIC=mix(mix(.85,.15,green),.55,edge);
- ROUGHNESS=mix(mix(.42,.85,green),.62,edge)+fine*.08;
- // How near the closest break is, thin here and gaping there.
- float gap=min(torn.x,min(torn.y,torn.z)),gape=.13+.3*max(broad+.12,0.);
+ float broad=surge(p*.8),fine=surge(p*3.7);
+ vec3 bronze=texture(painted,UV).rgb*vec3(1.4,1.29,1.18);
+ vec2 rm=texture(polish,UV).gb;
+ ALBEDO=mix(bronze,vec3(.15,.088,.042)*(1.+fine*.7),edge);
+ METALLIC=mix(clamp(.61*rm.y,.22,.64),.55,edge);
+ ROUGHNESS=mix(clamp(rm.x,.46,.87),.62,edge);
+ // The cut is dark at rest. The heat of the toll flares along the very edges that will separate.
+ float gap=min(torn.x,min(torn.y,torn.z)),gape=.24+.3*max(broad+.12,0.);
  float ember=smoothstep(-.25,.3,surge(own*9.+now.x*.4));
- float flaw=pow(max(1.-abs(surge(own*17.+3.))*9.,0.),2.);
- float crack=(ebb(gape,gape*.35,gap)+ebb(.7,0.,gap)*.1)*(1.-edge)*shell+edge*flaw*(.35+.65*ember);
- float inside=side>.8?1.:0.;
- float glow=(crack*(1.+.3*sin(now.x*23.+own.y*9.))+inside*.03*ember)*now.y;
+ float crack=ebb(gape,gape*.35,gap)*side+edge*(.22+.62*ember);
+ float glow=crack*(1.+.3*sin(now.x*23.+own.y*9.))*now.y;
  EMISSION=mix(vec3(1.5,.03,.02),vec3(3.2,.5,.14),clamp(glow-.55,0.,1.))*glow;
- vec3 n=normalize(FRONT_FACING?NORMAL:-NORMAL);
- float slope=relief*.05+broad*.03;
- vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX),rx=cross(dy,n),ry=cross(n,dx);
- float det=dot(dx,rx);
- vec3 g=sign(det)*(dFdx(slope)*rx+dFdy(slope)*ry);
- NORMAL=normalize(abs(det)*n-g);
+ NORMAL=relief_normal(VERTEX,FRONT_FACING?NORMAL:-NORMAL,UV,side*.9);
 }

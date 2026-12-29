@@ -14,6 +14,8 @@ var world
 var forms:=Forms.new()
 var sites:={}
 var spirit:=preload("res://city/spirit.gd").new()
+const Debris=preload("res://city/debris.gd")
+var debris:=Debris.new()
 var gates:Mesh
 var far:=false
 var layout:=0
@@ -61,6 +63,7 @@ func clear()->void:
  for id in sites.keys():drop(id)
  for r in ruins:r.body.queue_free()
  ruins.clear()
+ debris.clear()
  berths.clear()
  cells.clear()
  spirit.clear()
@@ -83,14 +86,30 @@ func fall(id)->void:
  if rec.has("den"):
   rec.den.burns(false)
   rec.node.queue_free()
- ruins.append({"body":body,"stood":body.transform,"age":0.,"deep":rec.top+.3,"b":rec.b,"way":float(int(rec.b.id)*2.4)})
+ ruins.append({"body":body,"stood":body.transform,"age":0.,"deep":rec.top+.3,"b":rec.b,
+  "way":float(int(rec.b.id)*2.4),"area":Debris.area(world,rec.b),"model":rec.key,"settled":false})
  sites.erase(id)
 
+# A replacement can arrive in the same snapshot as the loss, before the first rubble is even visible.
+func foundation(b:Dictionary)->void:
+ if ruins.is_empty() and debris.scraps.is_empty():return
+ var rect:=Debris.area(world,b)
+ debris.press(rect)
+ for i in range(ruins.size()-1,-1,-1):
+  if not rect.intersects(ruins[i].area):continue
+  ruins[i].body.hide()
+  ruins[i].body.queue_free()
+  ruins.remove_at(i)
+
 func crumble(dt:float)->void:
+ if ruins.is_empty() and debris.scraps.is_empty():return
  for r in ruins:
   r.age+=dt
   var long:float=clampf(r.deep*.32,.7,1.9)
   var u:float=r.age/long
+  if u>=.6 and not r.settled:
+   r.settled=true
+   debris.leave(world,r)
   var axis:=Vector3(cos(r.way),0.,sin(r.way))
   var shake:=Vector3(sin(r.age*61.),0.,cos(r.age*53.))*.035*(1.-minf(u,1.))
   var stood:Transform3D=r.stood
@@ -98,6 +117,7 @@ func crumble(dt:float)->void:
   if randf()<dt*26.*(1.-u):spirit.puff(spirit.around(r.b),1.9,1.3,spirit.EARTH,.7)
   if u>=1.:r.body.queue_free()
  ruins=ruins.filter(func(r):return not r.body.is_queued_for_deletion())
+ debris.draw(dt)
 
 # A piece is one mesh in one place, with the height it starts at.
 func piece(rec:Dictionary,part:Dictionary,node:MeshInstance3D,parent:Node3D,lift:float)->void:

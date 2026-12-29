@@ -227,6 +227,11 @@ function country(models) {
   const names = (acts) => all.filter((m) => !m.actor === !acts).map((m) => m.name);
   return [group('单位', names(true)), group('建筑与场景', names(false))];
 }
+const dressing = Object.entries(props)
+  .filter(([id]) => id.startsWith('dress-'))
+  .map(([, p]) => p.name);
+const extra = JSON.parse(fs.readFileSync('art/manifest.json')).assets.filter((a) => a.native?.exhibit);
+const outdoors = wild.shelvesOf('wild').slice(1);
 const LIST = {
   human: parade.CAMPS_ON_PARADE.human.zones.map((z) =>
     group(
@@ -266,21 +271,14 @@ const LIST = {
   sky: zoned(sky.ZONES, sky.SKY),
   arcane: zoned(arcane.ARCANE_ZONES, arcane.ARCANE),
   wild: [
-    ...wild
-      .shelvesOf('wild')
-      .slice(1)
-      .map((s) =>
-        group(
-          s.name,
-          s.items.map((i) => i.name),
-        ),
+    ...outdoors.map((s) =>
+      group(
+        s.name,
+        s.items.map((i) => i.name),
       ),
-    group(
-      '领地装饰',
-      Object.entries(props)
-        .filter(([id]) => id.startsWith('dress-'))
-        .map(([, p]) => p.name),
     ),
+    group('领地装饰', dressing),
+    { name: '战场与林地', items: extra.map((a) => ({ name: a.native.exhibit, still: a.name })) },
   ],
 };
 const book = Object.entries(pages.LAB_SIDES).flatMap(([side, ids]) =>

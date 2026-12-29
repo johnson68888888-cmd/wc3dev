@@ -5,12 +5,13 @@ import * as T from 'three';
 import { emit, fine, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { fall } from './fall.mjs';
 import { mend, mended } from './mend.mjs';
+import { model, paint, reduce } from './siege-forms.mjs';
 import { skin } from './skins.mjs';
 import { socketNames, sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
 
 const dir = 'games/bastion3d/src/assets/';
-// The ogre's separate ironbound club uses vertex colour. Preserve its wood and iron bands in the texture shader.
+// Untextured fittings such as the wolf's teeth retain their vertex colours.
 function palette(g, key, dst, url, index) {
   let c = g.attributes.color;
   if (!c) {
@@ -106,6 +107,30 @@ const thrown = (deeds, grip) => (clip, t) => {
   const d = deeds.find((o) => o.clip === clip && o.hits.length === 2);
   grip.scale.setScalar(d && t >= d.hits[0] && t < d.hits[1] ? 0.0001 : 1);
 };
+async function fittings(m, u, dst) {
+  if (u.key === 'visitor-ogre') {
+    const club = await model('club');
+    const name = 'visitor-ogre-held0';
+    const socket = m.parts[1].parent;
+    if (socket.name !== 'War_club') throw Error('Ogre weapon socket changed');
+    socket.clear().add(club);
+    const mesh = club.geometry;
+    mesh.setIndex(new T.BufferAttribute(reduce(mesh, 3600), 1));
+    bake(name, club, m);
+    paint('club', dst, name, 512);
+    geom[name].skin = { finish: [1, 0, 0.05, 1], relief: true };
+    u.gear.push(name);
+    return;
+  }
+  for (const [i, part] of m.parts.slice(1).entries()) {
+    const name = `${u.key}-held${i}`;
+    if (!u.contract) palette(part.geometry, name, dst, u.url, i + 1);
+    bake(name, part, m);
+    if (u.contract) skin(u.url, name, dst, i + 1);
+    else geom[name].palette = true;
+    u.gear.push(name);
+  }
+}
 async function rig(u, stag, dst, fighter) {
   const m = await getModel(u.url);
   mended(u.key, m);
@@ -138,14 +163,7 @@ async function rig(u, stag, dst, fighter) {
     skin(id, key, dst);
     u.gear.push(key);
   }
-  for (const [i, part] of m.parts.slice(1).entries()) {
-    const name = `${u.key}-held${i}`;
-    if (!u.contract) palette(part.geometry, name, dst, u.url, i + 1);
-    bake(name, part, m);
-    if (u.contract) skin(u.url, name, dst, i + 1);
-    else geom[name].palette = true;
-    u.gear.push(name);
-  }
+  await fittings(m, u, dst);
   if (JSON.stringify(u.gear) !== JSON.stringify(u.expected)) throw Error(`Invalid attachments for ${u.key}`);
 }
 /** Whoever has moves of its own: the first is its common blow. */

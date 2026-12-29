@@ -57,6 +57,28 @@ fn a_drag_skips_the_gate_and_existing_plots_without_spending_or_leaking_hidden_t
 }
 
 #[test]
+fn manual_rebuild_is_available_after_the_next_occupancy_refresh() {
+    let (r, mut g) = setup();
+    let me = g.s.acting;
+    g.s.seats[me].gold = 1000;
+    g.s.seats[me].wood = 500;
+    let at = P(-6., 6.);
+    g.build(&r, Building::BARRACKS, at, false).unwrap();
+    let old = g.s.sites.last_mut().unwrap();
+    let id = old.id;
+    old.left = 0;
+    old.hp = 0.;
+    let tick = g.s.step;
+    g.losses(&r);
+    assert!(g.placement(&r, Building::BARRACKS, at, false).is_err());
+    g.step(&r);
+    g.build(&r, Building::BARRACKS, at, false).unwrap();
+    assert_eq!(g.s.step, tick + 1);
+    assert_eq!(g.s.sites.iter().filter(|b| b.p == at).count(), 1);
+    assert_ne!(g.s.sites.last().unwrap().id, id);
+}
+
+#[test]
 fn maintenance_rebuilds_the_same_plot_only_after_the_delay() {
     let (r, mut g) = setup();
     let me = g.s.acting;

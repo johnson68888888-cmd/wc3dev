@@ -4,7 +4,10 @@ import { destination, emit, geom, parse } from '../../../experiments/godot-siege
 import { build } from './trees-crown.mjs';
 import { save } from './trees-pixels.mjs';
 
-export const kinds = [{ name: 'oak', height: 5.7, diameter: 6, foliage: [-1, 1, 0, 6] }];
+export const kinds = [
+  { name: 'oak', height: 5.7, diameter: 6, foliage: [-1, 1, 0, 6] },
+  { name: 'birch', height: 6.08, diameter: 4.2, foliage: [0, 1, -1, 28] },
+];
 export const limits = [1200, 700, 260];
 const dst = 'native/bastion/out/data/';
 

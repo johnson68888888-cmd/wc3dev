@@ -37,6 +37,11 @@ func shot(id:String)->void:
 func settled()->void:
  await get_tree().process_frame
  while game.lab.busy or game.mode!="battle":await get_tree().process_frame
+ # The lab restarts the clock for each action. Reapply its half-speed control before sampling that action.
+ if "half" in OS.get_cmdline_user_args():
+  if game.speed!=0:game.lab.act("slow")
+  print("MEASURE lab speed ",game.Hud.SPEEDS[game.speed])
+  if game.speed!=0:failures+=1
 
 # The second at which a calamity begins its move, or the present one for everybody else.
 func opening()->float:

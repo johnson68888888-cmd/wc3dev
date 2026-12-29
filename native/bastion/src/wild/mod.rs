@@ -136,6 +136,11 @@ impl State {
     }
 }
 impl Ancient {
+    /// Read the aura's actual targets. A sleeping lord can still hold counters from a previous step.
+    pub(crate) fn scorching(&self, id: u32, step: u32) -> bool {
+        self.heat.get(&id).is_some_and(|&(seen, _)| seen == step)
+    }
+
     pub(crate) fn ongoing(&self, s: &State, r: &Rules) -> Option<crate::events::Message> {
         let c = self.cast.as_ref()?;
         let b = s.units.iter().find(|u| u.alive() && u.id == self.id)?;
