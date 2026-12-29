@@ -101,7 +101,8 @@ fn harms(r: &Rules, g: &mut Sim, k: usize, slot: i64, seconds: f32) -> bool {
     })
 }
 /// Moves that hurt nobody by themselves: awakenings, shields, songs, chores, calls and gathering strength.
-const GENTLE: [&str; 24] = [
+const GENTLE: [&str; 25] = [
+    "诞生",
     "武器觉醒",
     "盾墙",
     "不屈",

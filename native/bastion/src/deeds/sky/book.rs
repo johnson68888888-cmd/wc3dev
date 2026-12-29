@@ -145,10 +145,21 @@ pub struct Forge {
     pub heard: std::collections::BTreeMap<super::Omen, Vec<(f32, Option<usize>)>>,
 }
 impl Forge {
+    /// The first form of the soldier `k`, which is the one that was hired.
+    pub fn first(&self, k: UnitKind) -> Option<UnitKind> {
+        let m = self.machine(k).filter(|m| m.role == Role::Ascended)?;
+        Some(self.form(Role::Emperor)?.like(m, k))
+    }
     pub fn machine(&self, k: UnitKind) -> Option<&Machine> {
         self.machines.of(k)
     }
     pub fn form(&self, role: Role) -> Option<&Machine> {
         self.machines.iter().find(|m| m.role == role)
+    }
+}
+impl Machine {
+    /// This form for the soldier `k`, who is `now`: in the player's pay if he already is.
+    pub fn like(&self, now: &Machine, k: UnitKind) -> UnitKind {
+        if now.hire == Some(k) { self.hire.unwrap_or(self.unit) } else { self.unit }
     }
 }

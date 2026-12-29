@@ -3,6 +3,7 @@
 // node native/bastion/tools/sky.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
+import { ascended } from './ascended.mjs';
 import { withYard, yard } from './sky-yard.mjs';
 
 const DIR = 'native/bastion/data/core/';
@@ -71,7 +72,7 @@ const machines = Object.entries(ROLES).map(([id, role]) => {
   const { body, high, reach, rest, wait, cast } = u;
   return {
     unit: `core:visitor-${id}`,
-    hire: hired.find((u) => u.copy === id)?.key ?? null,
+    hire: id === 'J3' ? 'core:hire-sky-ascended' : (hired.find((u) => u.copy === id)?.key ?? null),
     role,
     ...{ body, high, reach, rest, wait, cast },
     hands: HANDS.includes(id),
@@ -129,7 +130,8 @@ const last = {
   stride: round(units.unitClip('J3', 'Walk').stride ?? 6),
   height: round((first.height * u.tall) / units.UNIT.J2.tall),
 };
-save('units.jsonl', [...rows, JSON.stringify(last)]);
+const soldier = { key: 'core:hire-sky-ascended', role: 'sky-ascended', body: 'core:visitor-J3' };
+save('units.jsonl', ascended([...rows, JSON.stringify(last)], 'core:hire-sky-emperor', [soldier]));
 console.log(machines.map((m) => `${m.unit} ${m.clips.at(-1).base + m.clips.at(-1).frames}`).join('\n'));
 await server.close();
 process.exit(0);

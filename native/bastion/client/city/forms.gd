@@ -1,6 +1,7 @@
 # The finished buildings of works.json: every level, its added sections and the parts that move on their own.
 extends RefCounted
 const SURFACE=preload("res://city/surface.gdshader")
+const BREACHED=preload("res://city/breached.gdshader")
 const RISING=preload("res://city/rising.gdshader")
 const SPIRE=preload("res://city/spire.gdshader")
 const SPIRE_RISING=preload("res://city/spire_rising.gdshader")
@@ -166,6 +167,14 @@ func skin(row:Dictionary,source:String,rising:bool)->ShaderMaterial:
  ink.set_shader_parameter("recessed",int(t.recess)==1)
  skins[id]=ink
  return ink
+
+# The finished skin with a hole that something broke through it.
+func broken(row:Dictionary,source:String)->ShaderMaterial:
+ var id:="%s|%s|broken"%[row.paint,source]
+ if not skins.has(id):
+  skins[id]=skin(row,source,false).duplicate()
+  skins[id].shader=BREACHED
+ return skins[id]
 
 var maps:={}
 func map(key:String)->Texture2D:

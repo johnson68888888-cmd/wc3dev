@@ -246,7 +246,26 @@ vec3 cracked(vec3 c) {
  return c * (1. - (1. - smoothstep(.003, .017, line)) * open * .97);
 }
 
+#ifdef BREACHED
+// The hole something broke through the front: half its width, its sill, its head, and how deep it goes.
+instance uniform vec4 breach = vec4(0.);
+float ragged(vec3 p) {
+ vec3 q = p * 2.3;
+ return (sin(q.y * 1.7 + sin(q.x * 2.9)) + sin(q.x * 2.3 + sin(q.y * 3.7) * 1.4) + sin((q.x + q.y) * 6.1 + q.z * 3.) * .45) * .16;
+}
+// Metres to the edge of the hole, negative inside.
+float edge_of_hole(vec3 p) {
+ float side = abs(p.x) - breach.x;
+ float high = max(breach.y - p.y, p.y - breach.z);
+ return max(max(side, high) + ragged(p) * min(1., breach.x * .8), breach.w - p.z);
+}
+#endif
+
 void fragment() {
+#ifdef BREACHED
+ float rim = breach.x > 0. ? edge_of_hole(spot) : 9.;
+ if (rim < 0.) discard;
+#endif
  vec3 base = texture(paint, UV).rgb;
  vec3 broad = texture(paint, UV, 1.38).rgb;
  vec3 mr = texture(orm, UV).rgb;
@@ -287,6 +306,14 @@ void fragment() {
  ROUGHNESS = rough;
  NORMAL = n;
  EMISSION = light;
+#ifdef BREACHED
+ // Fresh stone where it broke off, and the dark of the hall behind.
+ ALBEDO *= mix(1.9, 1., smoothstep(0., .16, rim));
+ if (!FRONT_FACING) {
+  ALBEDO *= .16;
+  EMISSION *= .1;
+ }
+#endif
 #ifdef RISING
  // Below the cut the building already stands. Its hollow inside shows the light that fills it.
  float edge = cut - spot.y + .035 * sin(spot.x * 17. + TIME * 3.) * sin(spot.z * 19. - TIME * 2.3);

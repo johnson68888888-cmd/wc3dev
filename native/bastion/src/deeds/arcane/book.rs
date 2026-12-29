@@ -114,6 +114,11 @@ pub struct Court {
     pub towers: Vec<super::Plan>,
 }
 impl Court {
+    /// The first form of the soldier `k`, which is the one that was hired.
+    pub fn first(&self, k: UnitKind) -> Option<UnitKind> {
+        let m = self.mage(k).filter(|m| matches!(m.id, Id::Goddess | Id::Empress))?;
+        Some(self.of(Id::Witch).like(m, k))
+    }
     pub fn mage(&self, k: UnitKind) -> Option<&Kin> {
         self.kin.of(k)
     }
@@ -296,4 +301,10 @@ pub const WINGS: [f32; 2] = [6.5, 13.];
 /// The panes of the court of heaven: ahead of him, to his right, how far each is turned.
 pub fn panes() -> [[f32; 3]; 5] {
     [-2., -1., 0., 1., 2.].map(|k: f32| [3. - k.abs() * 0.55, k * 2.3, -k * 0.17])
+}
+impl Kin {
+    /// This form for the soldier `k`, who is `now`: in the player's pay if he already is.
+    pub fn like(&self, now: &Kin, k: UnitKind) -> UnitKind {
+        if now.hire == Some(k) { self.hire.unwrap_or(self.unit) } else { self.unit }
+    }
 }

@@ -3,6 +3,10 @@
 // node native/bastion/tools/arcane.mjs
 import fs from 'node:fs';
 import { createServer } from 'vite';
+import { ascended } from './ascended.mjs';
+
+/** Her later forms in the player's pay. */
+const HIRED = { S03A: 'core:hire-arcane-goddess', S07: 'core:hire-arcane-empress' };
 
 const DIR = 'native/bastion/data/core/';
 /** Poses per second of a baked move. The shader draws the moments between two poses. */
@@ -67,7 +71,7 @@ const kin = Object.entries(IDS).map(([key, id]) => {
   });
   return {
     unit: `core:visitor-arc-${key}`,
-    hire: units.find((u) => u.copy === `arc-${key}`)?.key ?? null,
+    hire: HIRED[key] ?? units.find((u) => u.copy === `arc-${key}`)?.key ?? null,
     id,
     ...{ body, high, tall, rest },
     moves: moves.map((m) => ({ act: m.clip, cast: m.cast, wait: m.wait, great: !!m.great })),
@@ -160,7 +164,8 @@ for (const f of forms) {
     }),
   );
 }
-save('units.jsonl', rows);
+const soldiers = forms.map((f) => ({ key: HIRED[f], role: HIRED[f].slice(10), body: `core:visitor-arc-${f}` }));
+save('units.jsonl', ascended(rows, 'core:hire-arcane-lord', soldiers));
 console.log(kin.map((m) => `${m.unit} ${m.clips.at(-1).base + m.clips.at(-1).frames}`).join('\n'), sounds.join(' '));
 await server.close();
 process.exit(0);

@@ -79,10 +79,14 @@ impl Storm {
         self.puff(p, size * 1.75, seed, u, tint)
     }
     pub fn torn(&mut self, of: Wet, c: super::super::Curtain, run: f32) {
+        self.torn_above(of, c, run, 0.)
+    }
+    /// The same with its foot `up` metres off the ground.
+    pub fn torn_above(&mut self, of: Wet, c: super::super::Curtain, run: f32, up: f32) {
         let list = &mut self.works.walls[of as usize];
         if c.age > 0. && c.age < c.rise + c.hang + c.fall + run && list.len() < WALLS[of as usize] {
             list.push([
-                c.x, c.z, c.yaw, c.rx, c.rz, c.high, c.out, c.age, c.rise, c.hang, c.fall, c.seed, run, 0., 0., 0.,
+                c.x, c.z, c.yaw, c.rx, c.rz, c.high, c.out, c.age, c.rise, c.hang, c.fall, c.seed, run, 0., 0., up,
             ])
         }
     }

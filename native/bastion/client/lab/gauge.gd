@@ -36,7 +36,7 @@ func spot(d:Dictionary)->Vector2:
 
 func measure()->void:
  var n:=lab_state()
- if not marks or not n.has("p") or seen().has("glade"):return
+ if not marks or not n.has("p") or seen().has("glade") or hatching():return
  var a:=spot(n)
  ringed(a,n.body,OWN,2.)
  ringed(a,n.reach,STRIKE)

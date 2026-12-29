@@ -299,7 +299,55 @@ func rise(rec:Dictionary,dt:float)->void:
   place(rec,rec.b)
   spirit.stood(rec)
 
+# Two lairs are broken open from inside. For each: the site, the scale of its model, how far before the centre of the
+# building the model has its middle, and the holes with the second of the birth at which each is there: half its width,
+# sill, head and depth in metres of the model.
+const BROKEN={0:["core:calamityCitadel",.42,.928,[[.38,3.66,.2,11.9,12.4],[2.6,8.,.2,15.8,12.4]]],
+ 4:["core:calamityFurnace",.42,-.188,[[1.72,6.6,5.,17.5,9.5]]]}
+func breaches(t:float)->void:
+ for a in world.current.get("war",{}).get("actors",[]):
+  if not BROKEN.has(int(a.form)):continue
+  var way:Array=BROKEN[int(a.form)]
+  var clip:Dictionary=world.rules.war.forms[a.form].clips[a.clip]
+  var age:float=t-a.start*.05 if clip.key=="Birth" else 99.
+  var hole:=Vector4.ZERO
+  for h in way[3]:
+   if age>=h[0]:hole=Vector4(h[1]*way[1],h[2]*way[1],h[3]*way[1],way[2]+h[4]*way[1])
+  var rec:Dictionary=nearest(way[0],Vector2(a.p[0],a.p[1]))
+  if rec.is_empty() or not rec.done or rec.get("hole",Vector4.ZERO)==hole:continue
+  rec.hole=hole
+  for p in rec.pieces:
+   p.node.material_override=forms.broken(p.part.row,p.part.source)
+   p.node.set_instance_shader_parameter("breach",hole)
+  dim(rec,hole)
+
+# Behind the hole lies a hall without a light.
+func dim(rec:Dictionary,hole:Vector4)->void:
+ if not rec.has("hall"):
+  rec.hall=MeshInstance3D.new()
+  rec.hall.mesh=QuadMesh.new()
+  var ink:=StandardMaterial3D.new()
+  ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  ink.albedo_color=Color(.012,.01,.009)
+  rec.hall.material_override=ink
+  rec.hall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  rec.node.add_child(rec.hall)
+ rec.hall.visible=hole.x>0.
+ rec.hall.mesh.size=Vector2(hole.x*2.+1.2,hole.z-hole.y+1.2)
+ rec.hall.position=Vector3(0.,(hole.y+hole.z)*.5,hole.w-.3)
+
+func nearest(uid:String,p:Vector2)->Dictionary:
+ var best:=1600.
+ var found:={}
+ for rec in sites.values():
+  var d:float=Vector2(rec.b.x,rec.b.z).distance_squared_to(p)
+  if d<best and world.rules.buildings[rec.k].uid==uid:
+   best=d
+   found=rec
+ return found
+
 func animate(t:float,dt:float)->void:
+ breaches(t)
  var gone:=clampf(t-clock,0.,.2)
  clock=t
  if (world.zoom>world.PLAIN)!=far:level(not far)

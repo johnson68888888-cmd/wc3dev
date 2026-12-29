@@ -90,7 +90,9 @@ impl State {
             .filter(|b| b.seat == self.acting)
             .map(|b| b.queue.iter().filter(|&&v| v == k).count())
             .sum();
-        let deployed = self.units.iter().filter(|u| u.seat == self.acting && u.alive() && u.k == k).take(cap).count();
+        // One who has become another since is still the one who was hired.
+        let same = |v: UnitKind| v == k || r.sky.first(v).or(r.arcane.first(v)) == Some(k);
+        let deployed = self.units.iter().filter(|u| u.seat == self.acting && u.alive() && same(u.k)).take(cap).count();
         queued + deployed >= cap
     }
     pub fn contract_order(&self, r: &Rules, k: UnitKind) -> Answer {

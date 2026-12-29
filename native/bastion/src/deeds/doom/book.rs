@@ -53,6 +53,8 @@ pub enum Stunt {
     Spikes,
     Ram,
     Overload,
+    /// Out of its lair.
+    Birth,
 }
 /// Blows that land later than the beat that called for them.
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Debug)]

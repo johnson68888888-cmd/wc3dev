@@ -10,19 +10,19 @@ const HOT: [f32; 3] = [1., 0.3, 0.05];
 const STEAM: [f32; 3] = [0.36, 0.37, 0.4];
 
 /// What a shower of sparks is made of: how many, how fast, how big, how hot, which way and how far up.
-struct Shower {
-    n: i32,
-    speed: f32,
-    size: f32,
-    hot: f32,
-    yaw: Option<f32>,
-    up: f32,
+pub struct Shower {
+    pub n: i32,
+    pub speed: f32,
+    pub size: f32,
+    pub hot: f32,
+    pub yaw: Option<f32>,
+    pub up: f32,
 }
 const fn shower(n: i32, speed: f32) -> Shower {
     Shower { n, speed, size: 0.3, hot: 0.75, yaw: None, up: 0.8 }
 }
 impl Storm {
-    fn sparkle(&mut self, [x, y, z]: P3, b: f32, w: Shower, seed: i32) {
+    pub fn sparkle(&mut self, [x, y, z]: P3, b: f32, w: Shower, seed: i32) {
         if b <= 0. || b > 1.5 {
             return;
         }
@@ -47,7 +47,7 @@ impl Storm {
     }
     /// White steam that rolls outwards and rises.
     #[allow(clippy::too_many_arguments)]
-    fn steam(&mut self, [x, y, z]: P3, b: f32, n: i32, far: f32, size: f32, seed: i32) {
+    pub fn steam(&mut self, [x, y, z]: P3, b: f32, n: i32, far: f32, size: f32, seed: i32) {
         if b <= 0. || b > 1.9 {
             return;
         }
@@ -436,6 +436,25 @@ pub fn blowoff(s: &mut Storm, o: &Mark, now: f32) {
             let (was, _) = plate_at(s, o, i, (out + 0.32).min(1.), 0.35);
             s.streak(was, p, 0.7, mul(HOT, 0.55))
         }
+    }
+}
+/// The wing is on again: sparks where it was welded.
+pub fn rearmed(s: &mut Storm, o: &Mark, a: f32) {
+    s.sparkle(o.p, a, Shower { size: 0.45, ..shower(44, 25.) }, o.seed);
+    s.steam(o.p, a, 14, 4., 1.2, o.seed);
+    if a < 0.2 {
+        s.glow(o.p, 3.4, HOT, 0.6 * (1. - a / 0.2))
+    }
+}
+/// He roars: the ground cracks away from him in three beats.
+pub fn uproar(s: &mut Storm, o: &Mark, a: f32) {
+    let [x, y, z] = o.p;
+    for k in 0..3 {
+        let f = k as f32;
+        let b = a - f * 0.2;
+        s.dust_wall(x, z, 3. + f * 1.6, 7., b, 26, 1.5, o.seed + k * 90);
+        s.plates(x, z, 4. + f * 2.4, b, 12 + k * 4, 2. - f * 0.35, o.seed + k * 60);
+        s.sparkle([x, y + 9., z], b, shower(18, 22.), o.seed + k * 40)
     }
 }
 /// They strike him from all sides at once.

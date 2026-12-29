@@ -17,8 +17,6 @@ impl Sim {
     /// Her life at which she becomes another, while there is another.
     fn line(&self, kin: &Kin, u: &Body) -> Option<f32> {
         match kin.id {
-            // One in the player's pay keeps the shape she was hired in.
-            _ if kin.unit != u.k => None,
             Id::Witch => Some(TURNS[0] * u.max),
             Id::Goddess => Some(TURNS[1] * u.max),
             _ => None,
@@ -47,18 +45,18 @@ impl Sim {
     pub(super) fn become_next(&mut self, r: &Rules, m: &mut Mage, i: usize) {
         let kin = r.arcane.mage(self.s.units[i].k).unwrap();
         let next = r.arcane.of(if kin.id == Id::Witch { Id::Goddess } else { Id::Empress });
-        self.wear(m, next, i);
+        self.wear(r, m, next, i);
         m.begin(Verse::Arise)
     }
     pub(super) fn practise_turn(&mut self, r: &Rules, m: &mut Mage, i: usize) {
         if r.arcane.mage(self.s.units[i].k).unwrap().id == Id::Empress {
-            return self.wear(m, r.arcane.of(Id::Witch), i);
+            return self.wear(r, m, r.arcane.of(Id::Witch), i);
         }
         self.turn_form(r, m, i)
     }
-    fn wear(&mut self, m: &mut Mage, kin: &Kin, i: usize) {
+    fn wear(&mut self, r: &Rules, m: &mut Mage, kin: &Kin, i: usize) {
         let u = &mut self.s.units[i];
-        u.k = kin.unit;
+        u.k = kin.like(r.arcane.mage(u.k).unwrap(), u.k);
         u.condition.second = kin.id != Id::Empress;
         m.waits = first(kin);
         m.trio = None;
@@ -70,7 +68,7 @@ impl Sim {
             let u = self.s.units[i];
             let kin = r.arcane.mage(u.k).unwrap();
             if kin.lord() && kin.unit == u.k {
-                self.wear(m, r.arcane.of(Id::Witch), i);
+                self.wear(r, m, r.arcane.of(Id::Witch), i);
                 self.s.units[i].hp = self.s.units[i].max
             }
             self.s.units[i].condition.guard = 0.;

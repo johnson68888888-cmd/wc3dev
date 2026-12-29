@@ -55,6 +55,8 @@ func actor(a:Dictionary,step:float,back:float)->void:
  if a.hurt>0:glow=maxf(0.,1.-(step-a.hurt)*.25)
  # Below the ground there is nothing to see, nor of one who is too fast.
  if clip.key=="Under" or clip.key=="Swap" and t>.36 and t<.8 or clip.key=="Swarm" and t>.32 and t<1.36 or clip.key=="Flash" and t>.56 and t<1.3 or clip.key=="Seven" and t>.55 and t<1.48:return
+ # Bats and splinters of the night are all there is of these two at first.
+ if clip.key=="Birth" and t<UNBORN.get(f.id,0.):return
  var great:float=f.scale*(GROWN if f.id=="N02" else 1.)*a.get("growth",1.)
  for node in rigs[f.id]:
   node.visible=true
@@ -65,9 +67,14 @@ func actor(a:Dictionary,step:float,back:float)->void:
   node.material_override.set_shader_parameter("hurt",glow)
   node.material_override.set_shader_parameter("clock",step*.05)
   node.material_override.set_shader_parameter("flare",kindle(a,clip,t) if a.form in [1,5] else charge(a,clip,t)+a.rage)
+ if clip.key=="Birth" and SHAPED.has(f.id):
+  for k in rigs[f.id].size():rigs[f.id][k].visible=t>=SHAPED[f.id][mini(k,1)]
  if f.id in ["V12","V13"]:bleed(a,f,clip,t)
  if a.form in [1,5]:waking(a,f,clip,t,step,p,turn)
 
+# Seconds of their birth at which these two take shape, and at which what they carry does.
+const UNBORN={"V12":2.05,"N01":.86}
+const SHAPED={"V12":[2.05,2.3],"N01":[1.7,.86]}
 # Seconds at which each of her two forms begins to run away as blood, and how long that takes.
 const RUNS={"V12":2.6,"V13":4.5}
 const RUNS_LASTS:=2.4
@@ -136,7 +143,7 @@ func waking(a:Dictionary,f:Dictionary,clip:Dictionary,t:float,step:float,p:Vecto
  if t>=2.55:return
  var first:Dictionary=world.rules.war.forms[1]
  if not rigs.has(first.id):rigs[first.id]=make(first)
- var knelt:Dictionary=first.clips[-1]
+ var knelt:Dictionary=first.clips.filter(func(c):return c.key=="Shroud")[0]
  for k in 2:
   var node:MeshInstance3D=rigs[first.id][k]
   node.visible=k==0 or t<1.44
@@ -156,6 +163,8 @@ func waking(a:Dictionary,f:Dictionary,clip:Dictionary,t:float,step:float,p:Vecto
 # The light in a body rises towards its blow, breaks out with it and dies down again.
 func charge(a:Dictionary,clip:Dictionary,t:float)->float:
  if a.clip<3 or clip.hits.is_empty():return .3
+ # He is white hot in his furnace, and cools in the open.
+ if clip.key=="Birth":return .3+1.9*(1. if t<1.72 else exp((1.72-t)*.7))
  var last:float=clip.hits[-1]
  if t<last:return .3+1.6*pow(t/last,2.)
  return .3+2.4*exp((last-t)*2.4)

@@ -117,7 +117,7 @@ fn the_hired_fight_with_their_own_moves() {
     let sky = r.sky.machines.iter().filter_map(|m| m.hire);
     let court = r.arcane.kin.iter().filter_map(|m| m.hire);
     let hired: Vec<UnitKind> = tide.chain(sky).chain(court).collect();
-    assert_eq!(hired.len(), 6 + 9 + 12);
+    assert_eq!(hired.len(), 6 + 10 + 14);
     for k in hired {
         let (_, mut g) = setup();
         let p = g.s.units[0].pos.offset(0., 60.);

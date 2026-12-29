@@ -287,7 +287,7 @@ impl Sim {
         for u in self.s.units.iter_mut().filter(|u| u.alive()) {
             let Some(kin) = r.arcane.mage(u.k) else { continue };
             if !self.s.realm.mages.iter().any(|m| m.id == u.id) {
-                u.condition.second = kin.unit == u.k && matches!(kin.id, Id::Witch | Id::Goddess);
+                u.condition.second = matches!(kin.id, Id::Witch | Id::Goddess);
                 self.s.realm.mages.push(Mage::new(u.id, kin))
             }
         }

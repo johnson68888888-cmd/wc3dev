@@ -24,11 +24,11 @@ const [body, natures, noise, wild, reign] = await Promise.all(
 const [retinue, widow] = await Promise.all(['calamity-retinue', 'calamity-widow'].map(web));
 /** Clips in the order of the rows, after Idle, Walk, Death, the great move and the ordinary blow. */
 const MOVES = {
-  K24: ['Rake', 'Cage', 'Knell'],
-  N01: ['Rift', 'Quills', 'Starfall', 'Shroud'],
-  V12: ['Shower', 'Summon', 'Swap', 'Redden'],
-  M33: ['Sweep', 'Spit', 'Siphon', 'Dive', 'Under', 'Breach', 'Frenzy', 'Maul'],
-  R01: ['Spikes', 'Ram', 'Overload'],
+  K24: ['Rake', 'Cage', 'Knell', 'Birth'],
+  N01: ['Rift', 'Quills', 'Starfall', 'Shroud', 'Birth'],
+  V12: ['Shower', 'Summon', 'Swap', 'Redden', 'Birth'],
+  M33: ['Sweep', 'Spit', 'Siphon', 'Dive', 'Under', 'Breach', 'Frenzy', 'Maul', 'Birth'],
+  R01: ['Spikes', 'Ram', 'Overload', 'Birth'],
   N02: ['Pyre', 'Blades', 'Flash', 'Arise'],
   V13: ['Lance', 'Swarm', 'Puppets', 'Unfurl'],
 };
@@ -37,6 +37,41 @@ const FIRST = { N02: ['Seven', 'Reap', 'N01'], V13: ['Banquet', 'Rip', 'V12'] };
 const TOLD = { Dive: 'Burrow' };
 /** The same poses run faster while the matriarch rages. */
 const HASTE = 1.3;
+/** What a lair gives off as it opens (games/bastion3d/src/calamity/heard.ts, blade-fan.ts, wall-break.ts). */
+const OPENING = {
+  M33: [
+    [0.8, 'heave'],
+    [1.45, 'heave'],
+    [4.5, 'heave'],
+  ],
+  K24: [
+    [0.4, 'portcullis'],
+    [2.6, 'capsize'],
+  ],
+  N01: [
+    [0.9, 'shiver'],
+    [1.7, 'unveil'],
+    [2.35, 'shiver'],
+    [4.42, 'thorns'],
+    [5.55, 'unveil'],
+  ],
+  V12: [
+    [0.02, 'breach'],
+    [0.3, 'recall'],
+    [1.15, 'splash'],
+    [2.05, 'unveil'],
+    [4.95, 'whisk'],
+    [5.75, 'shatter'],
+  ],
+  R01: [
+    [0.02, 'clutch'],
+    [0.5, 'toll'],
+    [1.12, 'portcullis'],
+    [1.72, 'breach'],
+    [2.05, 'vanish'],
+    [5.4, 'grasp'],
+  ].concat([2.7, 2.95, 3.2].map((t) => [t, 'rap'])),
+};
 const round = (v) => +v.toFixed(4);
 const lines = (file) =>
   fs
@@ -55,9 +90,11 @@ function clip(id, key, start) {
     hits,
     at: hits.map((_, k) => at[k] ?? at.at(-1) ?? [0, 0, 0]),
     ...(move && { name: move.name, note: move.note, wait: move.wait }),
-    sounds: (noise.chargesFor(id, key) ?? []).map(([t, s]) => [t, s]),
+    sounds: [...(noise.chargesFor(id, key) ?? []), ...(key === 'Birth' ? OPENING[id] : [])]
+      .map(([t, s]) => [t, s])
+      .sort((a, b) => a[0] - b[0]),
     start,
-    frames: Math.ceil(seconds * (hits.length ? (QUICK[id] ?? RATE) : 10)) + 1,
+    frames: Math.ceil(seconds * (hits.length ? (key === 'Birth' ? RATE : (QUICK[id] ?? RATE)) : 10)) + 1,
   };
 }
 /** Extra clips after `list`, whose poses end the atlas so far. */

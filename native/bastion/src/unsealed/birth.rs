@@ -1,7 +1,7 @@
 //! The last stretch of a birth belongs to the lair. Until the mouth
 //! opens the unborn creature has no body, damage target or combat clock.
 use super::*;
-use crate::dispatch::Notice;
+use crate::{deeds::doom::birth, dispatch::Notice};
 
 impl Cradle {
     fn blocked(&self, r: &Rules, k: usize, b: &Site) -> bool {
@@ -57,8 +57,12 @@ impl Sim {
         if self.s.units.len() >= MAX_BODIES {
             return;
         }
-        let Some(p) = self.field.opening_if(c.front(r, k, 1.), |p| self.s.inside(p)) else { return };
         let yaw = c.yaw;
+        // Its way out has to be free. It comes to stand where its lair lets it.
+        let (p, out) = birth::ground(r, k, c.p, yaw);
+        if self.field.opening_if(out, |p| self.s.inside(p)).is_none() || !self.s.inside(p) {
+            return;
+        }
         let t = self.s.step;
         self.s.spawn(r, seat, UnitKind::LORDS[k], p, false);
         let c = &mut self.s.seal.lairs[k];
@@ -73,7 +77,7 @@ impl Sim {
         c.born = t;
         c.trail = Trail { since: t, stood: p, at: t, ..Default::default() };
         c.post = Some(Post { duty: Duty::Hold, point: c.front(r, k, r.unsealed.host.post) });
-        self.s.war.actors.push(war::Lord {
+        let mut lord = war::Lord {
             seat,
             form: k,
             id: u.id,
@@ -86,7 +90,9 @@ impl Sim {
             start: t,
             hurt: t,
             ..Default::default()
-        });
+        };
+        self.deliver(r, &mut lord);
+        self.s.war.actors.push(lord);
         self.s.emit(Event::Dispatch(Notice::Calamity { row: k, p, gold: 0, born: true }));
         self.form_escort(r, k, seat);
     }

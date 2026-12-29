@@ -1,5 +1,5 @@
 // How a torn wall of liquid stands. Raw row: x z yaw rx / rz high out age / rise hang fall seed, then the delay of its far
-// end, and through which lens it is seen, 0 for none. `calm` 0..1 evens out its lip.
+// end, through which lens it is seen, 0 for none, and last how far off the ground its foot is. `calm` 0..1 evens out its lip.
 varying vec4 at;
 varying vec4 body;
 varying vec3 spot;
@@ -37,7 +37,7 @@ void vertex(){
  float c=cos(a.z),s=sin(a.z);
  vec2 q=a.xy+vec2(flat_.x*c+flat_.y*s,flat_.y*c-flat_.x*s)*glass;
  side=normalize(vec3(round_.x*c+round_.y*s,.35-v*.5,round_.y*c-round_.x*s));
- spot=vec3(q.x,elevation(q)+(v*(1.-pow(v,4.)*curl)*(high+.25)+wobble*high*.12-.25)*glass,q.y);
+ spot=vec3(q.x,elevation(q)+(INSTANCE_CUSTOM.w+v*(1.-pow(v,4.)*curl)*(high+.25)+wobble*high*.12-.25)*glass,q.y);
  at=vec4(foot,v,lift);
  body=vec4(age,drop,seed,high);
  VERTEX=(VIEW_MATRIX*vec4(spot,1.)).xyz;

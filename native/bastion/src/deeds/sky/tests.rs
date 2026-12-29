@@ -65,3 +65,27 @@ fn the_emperor_changes_before_he_can_fall() {
     assert_eq!(r.sky.machine(u.k).unwrap().role, Role::Ascended);
     assert!(u.hp > u.max * 0.5)
 }
+#[test]
+fn a_hired_emperor_changes_too_and_stays_the_one_who_was_hired() {
+    let (r, mut g) = setup();
+    let m = r.sky.form(Role::Emperor).unwrap();
+    let hired = m.hire.unwrap();
+    let p = g.s.units[0].pos.offset(0., 20.);
+    let seat = g.s.acting;
+    g.s.spawn(&r, seat, hired, p, false);
+    let id = g.s.units.last().unwrap().id;
+    for n in 0..HZ * 14 {
+        if n == 2 * HZ {
+            let i = g.s.units.iter().position(|u| u.id == id).unwrap();
+            let (mut u, t) = (g.s.units[i], g.s.step);
+            u.damage(t, 1e6, &mut g.s.events);
+            g.s.units[i] = u;
+            assert!(u.alive())
+        }
+        g.step(&r)
+    }
+    let u = g.s.units.iter().find(|u| u.id == id).unwrap();
+    assert_eq!(Some(u.k), r.sky.form(Role::Ascended).unwrap().hire);
+    assert_eq!((u.seat, r.sky.first(u.k)), (seat, Some(hired)));
+    assert_eq!(r.units[u.k].pop, r.units[hired].pop);
+}

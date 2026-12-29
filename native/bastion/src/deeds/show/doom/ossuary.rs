@@ -26,7 +26,7 @@ impl Storm {
     }
     /// A finger standing at `root`, out of the ground along `up`, bending towards `inward`, `size` times his own.
     /// `loose` seconds after it broke, its joints fall one after the other, the claw first.
-    fn finger(&mut self, root: P3, up: P3, inward: P3, size: f32, curl: Curl, loose: f32) {
+    pub fn finger(&mut self, root: P3, up: P3, inward: P3, size: f32, curl: Curl, loose: f32) {
         let mut at = root;
         let mut a = 0.;
         for k in 0..4 {
@@ -51,7 +51,7 @@ impl Storm {
         }
     }
     /// One loose joint `long` metres, its root at `p`, pointing along `to`.
-    fn shard_of(&mut self, p: P3, to: P3, long: f32, k: usize) {
+    pub fn shard_of(&mut self, p: P3, to: P3, long: f32, k: usize) {
         let way = unit(to);
         self.joint(k, p, way, unit([way[1], -way[0], 0.3]), long)
     }

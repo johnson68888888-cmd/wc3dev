@@ -138,7 +138,10 @@ fn clocks_are_public_but_nest_knowledge_and_live_coordinates_follow_the_viewer()
     assert!(row["hp"].as_f64().unwrap() > 0.);
     assert!(row["beast"].is_null());
     assert_eq!(g.s.watch(&r)["actors"].as_array().unwrap().len(), 0);
+    // It is seen once it has broken out.
     g.s.seats[other].eyes.mask.fill(255);
+    assert!(g.chapter_board(&r)["rows"][0]["beast"].is_null());
+    g.s.step += ticks(3.);
     assert!(g.chapter_board(&r)["rows"][0]["beast"].is_array());
     assert_eq!(g.s.watch(&r)["actors"].as_array().unwrap().len(), 1);
 }

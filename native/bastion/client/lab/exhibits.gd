@@ -70,6 +70,10 @@ func unit()->Dictionary:
 func site_plan()->Dictionary:
  return catalog.buildings[site_of[seen().site]] if seen().has("site") else {}
 
+# Whether its birth is shown.
+func hatching()->bool:
+ return play=="cast" and seen().get("moves",[]).any(func(m):return m.name=="诞生" and m.get("slot",-1)==slot)
+
 # What the core is asked to stage.
 func request()->Dictionary:
  var d:=seen()
@@ -245,6 +249,14 @@ func look()->void:
   return
  if seen().has("effect"):
   skills.look()
+  return
+ if hatching():
+  # The whole lair and the ground before it.
+  game.world.stand(Vector2(-1.,-7.),46.,.62,-.1)
+  game.world.zoom=46.
+  game.world.focus+=clearing()
+  following=false
+  game.world.camera_update()
   return
  var h:=stature()
  # The towers of the court work by themselves.

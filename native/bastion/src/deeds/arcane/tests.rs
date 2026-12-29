@@ -112,3 +112,26 @@ fn images_fade_with_their_maker() {
     }
     assert_eq!(count(&g), 0)
 }
+#[test]
+fn a_hired_master_goes_through_her_forms_in_the_players_pay() {
+    let (r, _) = setup();
+    let hired = r.arcane.of(Id::Witch).hire.unwrap();
+    for id in [Id::Goddess, Id::Empress] {
+        let k = r.arcane.of(id).hire.unwrap();
+        assert_eq!(r.arcane.first(k), Some(hired));
+        assert!(r.units[k].contract && r.units[k].pop == r.units[hired].pop)
+    }
+    let (_, mut g) = setup();
+    let seat = g.s.acting;
+    let p = g.s.units[0].pos.offset(0., 20.);
+    g.s.spawn(&r, seat, hired, p, false);
+    let id = g.s.units.last().unwrap().id;
+    for n in 0..HZ * 32 {
+        if [2 * HZ, 16 * HZ].contains(&n) {
+            assert!(strike(&mut g, id, 1e6).alive(), "a single blow skips a form")
+        }
+        g.step(&r)
+    }
+    let u = g.s.units.iter().find(|u| u.id == id).unwrap();
+    assert_eq!((Some(u.k), u.seat), (r.arcane.of(Id::Empress).hire, seat));
+}

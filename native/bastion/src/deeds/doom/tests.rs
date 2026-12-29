@@ -328,3 +328,22 @@ fn a_full_pact_is_called_in_once() {
     assert!(spend(&mut book, 7, 4, pact::FULL, pact::LASTS));
     assert!(!spend(&mut book, 7, 5, pact::FULL, pact::LASTS))
 }
+#[test]
+fn the_five_come_out_of_their_lairs() {
+    let (r, _) = setup();
+    for (form, signs) in [
+        (war::SLAB, vec![Sign::Tread]),
+        (war::SUNDER, vec![Sign::Crater]),
+        (war::VIGIL, vec![]),
+        (war::JAWS, vec![Sign::Breach, Sign::Tread, Sign::Rage]),
+        (war::CANNON, vec![Sign::Rearmed, Sign::Hammer, Sign::Uproar]),
+    ] {
+        let (seen, struck) = plays(UnitKind::LORDS[form], Stunt::Birth, 9.);
+        assert!(seen.contains(&Sign::Birth) && signs.iter().all(|s| seen.contains(s)), "{form}: {seen:?}");
+        assert_eq!(struck, 0, "a birth hurts nobody");
+        // Its way ends clear of the walls.
+        let q = &r.unsealed.seal.sites[form];
+        let (_, out) = birth::ground(&r, form, P(0., 0.), 0.);
+        assert!(out.1 > r.buildings[q.site].depth as f32 * 0.5, "{form} stays in its walls");
+    }
+}

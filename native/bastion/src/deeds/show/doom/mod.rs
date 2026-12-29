@@ -1,6 +1,7 @@
 //! What the calamities do to the world, drawn anew every frame from the age of each sign. Transcribed from the web
 //! game's shows of the same names (games/bastion3d/src/calamity/*-show.ts). Each is told in the metres it was
 //! choreographed in and brought to the world's size afterwards.
+mod birth;
 mod blood;
 mod crimson;
 mod eclipse;
@@ -316,6 +317,9 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
                 Crush => crimson::crush(s, n, a),
                 Waltz => crimson::floor(s, n, a),
                 Encore => crimson::encore(s, n, a),
+                Rearmed => engine::rearmed(s, n, a),
+                Uproar => engine::uproar(s, n, a),
+                Birth => birth::born(s, n, a, chest(stage, &rigs, o, lag)),
                 _ => {}
             }
         })
@@ -348,6 +352,12 @@ pub fn draw(s: &mut Storm, stage: &Stage, step: u32, lag: f32) {
     s.loam = false;
     s.rigs = rigs
 }
+/// Where the middle of the body that is born under `o` is, in its metres. She who opens her umbrella needs it.
+fn chest(stage: &Stage, rigs: &std::collections::BTreeMap<u16, Rig>, o: &Omen, lag: f32) -> Option<P3> {
+    let b = stage.stances.iter().find(|b| b.id == o.by && b.act == Stunt::Birth)?;
+    let rig = rigs.get(&(UnitKind::LORDS[b.form].index() as u16))?;
+    Body::new(b, rig, lag).on("Chest")
+}
 /// The ground and the air about one of them: of what, how far and how high.
 fn stand(s: &mut Storm, b: &Body) {
     use crate::war::*;
@@ -365,6 +375,7 @@ fn stand(s: &mut Storm, b: &Body) {
     let k = b.of.k;
     let alive = match b.of.act {
         Stunt::Under => 0.,
+        Stunt::Birth => sat((b.t - b.of.clip[0] + 1.) / 1.),
         Stunt::Death => 1. - sat(b.t / 1.4),
         _ => 1. + 0.4 * sat(b.of.raging),
     };

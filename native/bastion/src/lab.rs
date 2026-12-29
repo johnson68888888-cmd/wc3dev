@@ -1,6 +1,6 @@
 //! The model laboratory: one exhibit on open ground that repeats one thing. Movement, blows, casts and falls run through
 //! the rules of a real match, so what is seen here is what a match shows. Never part of a saved game.
-use crate::{game::Sim, kinds::*, math, model::*, war};
+use crate::{deeds::doom::birth, game::Sim, kinds::*, math, model::*, war};
 use serde::Deserialize;
 mod duel;
 #[cfg(test)]
@@ -166,6 +166,9 @@ impl Sim {
                     max: u.max,
                     ..Default::default()
                 });
+                if show.play == Play::Cast && self.birth_of(r, &show).is_some() {
+                    self.raise_lair(r, form)
+                }
             }
         }
         if let Some(k) = show.site.map(Building::at) {
@@ -236,6 +239,27 @@ impl Sim {
             kit.level[0] = r.stores.upgrade.max;
         }
         self.recalculate(r, true);
+    }
+    /// The form whose birth was asked for.
+    fn birth_of(&self, r: &Rules, show: &Exhibit) -> Option<usize> {
+        let k = show.unit.map(UnitKind::at)?;
+        let form = UnitKind::LORDS.iter().position(|l| *l == k)?;
+        let clip = (show.slot + war::BASIC).checked_sub(1)?;
+        (show.slot > 1 && birth::clip(r, form) == Some(clip)).then_some(form)
+    }
+    /// Whether the exhibit is to be born now.
+    pub fn births(&self, r: &Rules) -> bool {
+        self.lab.as_ref().is_some_and(|l| l.slot().is_some() && self.birth_of(r, &l.show).is_some())
+    }
+    /// The lair it comes out of stands behind it.
+    fn raise_lair(&mut self, r: &Rules, form: usize) {
+        let (stands, _) = birth::ground(r, form, HOME, 0.);
+        let p = P(HOME.0 - stands.0, HOME.1 - stands.1);
+        let k = r.unsealed.seal.sites[form].site;
+        let id = self.s.next();
+        self.s.sites.push(Site { seat: self.s.acting, id, k, p, hp: r.buildings[k].hp, ..Site::default() });
+        self.s.seal.lairs = vec![Default::default(); r.unsealed.seal.sites.len()];
+        self.s.seal.lairs[form].p = p
     }
     /// How far off the targets stand.
     fn stand_off(&self, r: &Rules, show: &Exhibit) -> f32 {
@@ -345,7 +369,8 @@ impl Sim {
         let armed = show.site.is_some_and(|k| r.buildings[Building::at(k)].damage > 0. || self.spring(r, k) || needs)
             && show.play != Play::Build;
         let kin = show.unit.and_then(|k| r.legion.kin(UnitKind::at(k)));
-        let calm = show.play == Play::Cast && kin.and_then(|k| k.moves.get(show.slot + 1)).is_some_and(|d| d.chore);
+        let chore = kin.and_then(|k| k.moves.get(show.slot + 1)).is_some_and(|d| d.chore);
+        let calm = show.play == Play::Cast && (chore || self.birth_of(r, &show).is_some());
         if matches!(show.play, Play::Attack | Play::Cast) && !calm || armed {
             let off = self.stand_off(r, &show);
             let chosen = show.foe.map(UnitKind::at);

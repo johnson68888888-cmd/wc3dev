@@ -2,6 +2,7 @@
 //! the clock and the walk; this file says how a move begins, runs and ends, and what goes on in the world after it. What
 //! each beat does to its victims stands in one file per calamity. They are told in the metres each was choreographed in:
 //! a `Lens` is how many metres of the world one of them is.
+pub mod birth;
 mod book;
 mod crimson;
 pub mod eclipse;
@@ -18,6 +19,7 @@ use super::*;
 use crate::war::{self, Lord, defs::Form};
 pub use book::*;
 pub use crimson::{lance, puppets, rip, swarm, waltz};
+use eclipse::leap;
 pub use engine::{pass_at, plates, spikes, spots};
 pub use matriarch::{burrow, siphon, spit, sweep};
 pub use ossuary::{cage, clap, decree, knell, rake, toll};
@@ -99,6 +101,8 @@ pub enum Sign {
     Homing,
     Rearmed,
     Uproar,
+    /// A lair gives way: what goes on about its walls. The path names the lair.
+    Birth,
 }
 /// In metres of its lens. Heights are above the ground under their own point.
 #[derive(Clone, Deserialize, Serialize)]
@@ -327,7 +331,8 @@ impl State {
     /// The matriarch below the ground, or the widow while she is nothing but bats: nobody can strike her.
     pub fn buried(&self, r: &Rules, a: &Lord) -> bool {
         let t = self.seconds(a.start);
-        a.clip >= war::ULT && absent(r.war.forms[a.form].clips[a.clip].key, t)
+        let act = r.war.forms[a.form].clips[a.clip].key;
+        a.clip >= war::ULT && (absent(act, t) || birth::within(a.form, act, t))
     }
     /// 0..1: how much of its rage one of them still has.
     pub fn raging(&self, id: u32) -> f32 {
@@ -387,7 +392,7 @@ impl State {
                 prev: a.prev,
                 yaw: a.yaw,
                 turn: a.old_yaw,
-                k: f.scale,
+                k: f.scale * self.emergence(r, a),
                 count: m.map_or(0, |m| m.count),
                 raging: m.map_or(0., |m| m.until.saturating_sub(self.step) as f32 * DT),
                 picks: m.map_or(vec![], |m| m.picks.clone()),
@@ -465,9 +470,11 @@ impl Sim {
         }
     }
     fn hand(&self, r: &Rules, a: &Lord, clip: usize, n: usize) -> (Hand, f32) {
-        let reach = reach_of(r, a.form, clip);
+        let born = r.war.forms[a.form].clips[clip].key == Stunt::Birth;
+        let reach = if born { 1. } else { reach_of(r, a.form, clip) };
         let might = r.war.hard.might[self.s.war.tier] * (1. + r.war.bond.might * n.saturating_sub(1) as f32);
-        (Hand { id: a.id, seat: a.seat, form: a.form, might, k: r.war.forms[a.form].scale * reach }, reach)
+        let scale = if born { birth::lens(r, a.form) } else { r.war.forms[a.form].scale };
+        (Hand { id: a.id, seat: a.seat, form: a.form, might, k: scale * reach }, reach)
     }
     /// What falls due in the world, and what is heard of it. Runs once a step before the calamities themselves.
     pub fn run_doom(&mut self, r: &Rules) {
@@ -531,6 +538,9 @@ impl Sim {
     /// The best of its moves that is ready, if it has one for whom it hunts. In the laboratory the one asked for.
     pub fn doom_choice(&mut self, r: &Rules, a: &Lord, u: &Body, n: usize) -> Option<usize> {
         let f = &r.war.forms[a.form];
+        if let Some(i) = birth::clip(r, a.form).filter(|_| self.births(r)) {
+            return Some(i);
+        }
         let mut m = self.mind(a.id);
         let mut best = None;
         for wide in [false, true] {
@@ -560,6 +570,9 @@ impl Sim {
         let now = self.s.step;
         let f = &r.war.forms[a.form];
         let c = &f.clips[clip];
+        if c.key == Stunt::Birth {
+            return self.deliver(r, a);
+        }
         self.s.emit(crate::events::Event::Rite { actor: a.id, form: a.form, clip });
         a.clip = clip;
         a.start = now;
@@ -661,7 +674,7 @@ impl Sim {
 /// Whether it goes on turning after its mark until its first blow.
 fn follows(act: Stunt) -> bool {
     use Stunt::*;
-    !matches!(act, Sweep | Breach | Under | Dive | Spikes | Ram | Starfall | Shroud | Arise)
+    !matches!(act, Sweep | Breach | Under | Dive | Spikes | Ram | Starfall | Shroud | Arise | Birth)
         && !matches!(act, Shower | Swap | Redden | Lance | Swarm | Puppets | Banquet | Unfurl)
 }
 fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
@@ -677,6 +690,9 @@ fn choose(g: &Sim, r: &Rules, q: &Sense) -> Option<Stunt> {
     }
 }
 fn land(g: &mut Sim, q: &mut Turn, k: usize) {
+    if q.act == Stunt::Birth {
+        return birth::land(g, q, k);
+    }
     match q.a.form {
         war::JAWS => matriarch::land(g, q, k),
         war::SLAB => ossuary::land(g, q, k),
@@ -689,6 +705,9 @@ fn land(g: &mut Sim, q: &mut Turn, k: usize) {
     }
 }
 fn during(g: &mut Sim, q: &mut Turn) {
+    if q.act == Stunt::Birth {
+        return birth::during(g, q);
+    }
     match q.a.form {
         war::JAWS => matriarch::during(g, q),
         war::SLAB => ossuary::during(g, q),

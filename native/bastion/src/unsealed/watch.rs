@@ -1,7 +1,7 @@
 //! The clocks and life bars are public. Knowing a nest does not give
 //! terrain sight. A moving creature has a map marker only while visible.
 use super::*;
-use crate::war::Lord;
+use crate::{deeds::doom::birth, war::Lord};
 use serde_json::{Value, json};
 
 impl State {
@@ -23,7 +23,9 @@ impl State {
     pub(crate) fn emergence(&self, r: &Rules, a: &Lord) -> f32 {
         let k = war::slot(a.form);
         let Some(c) = self.seal.lairs.get(k) else { return 1. };
-        let t = ((self.step.saturating_sub(c.born)) as f32 * DT / r.unsealed.hunt.growth).min(1.);
+        // It has the size of its lair until it is out of it.
+        let out = c.born + ticks(birth::seconds(r, k));
+        let t = ((self.step.saturating_sub(out)) as f32 * DT / r.unsealed.hunt.growth).min(1.);
         let start = r.unsealed.seal.sites[k].scale / r.war.forms[a.form].scale;
         start + (1. - start) * t * t * (3. - 2. * t)
     }
