@@ -40,7 +40,7 @@ func sounds()->void:
  var loud:=await listen("mass",7.)
  check(loud.Units>-24. and w.scape.mood=="tense","fighters are heard over tense music")
  await leave()
- check(w.scape.beds.values().all(func(s):return not s.playing),"menu is silent")
+ check(not w.scape.beds.is_empty() and w.scape.beds.values().all(func(s):return not s.playing),"menu is silent")
  for map in [0,2,3]:
   action("new")
   await frames()
@@ -78,14 +78,10 @@ func court(kind:="spire-",tag:="court",page:="奥术",plot:="plot5")->void:
  for tour in 2:
   var fixture:=data.duplicate(true)
   var s:Dictionary=fixture.state
-  s.units=s.units.filter(func(u):return u.seat==game.s.seat)
-  for c in s.camps:c.left=0
-  s.wilderness=[]
-  for tree in s.trees:
-   if Vector2(tree.p[0]-home[0],tree.p[1]-home[1]).length()<40.:tree.stock=0
+  clear_wild(s,40.)
   court_sites(s,kind,tag,home,tour)
   court_attackers(s,data,home,tour)
-  if not renewed(fixture):
+  if not write_fixture(fixture):
    check(false,tag+" %d"%tour)
    continue
   await step(30)
@@ -96,9 +92,9 @@ func court(kind:="spire-",tag:="court",page:="奥术",plot:="plot5")->void:
    fixture=JSON.parse_string(game.sim.snapshot())
    check(fixture.state.realm.wards.size()>0,"dome up")
    for u in fixture.state.realm.wards:u.held=1e6
-   if not renewed(fixture):check(false,"dome")
+   if not write_fixture(fixture):check(false,"dome")
   if tour:
-   await court_fight(home,tag,kind,seen,page)
+   queue_view(tag,court_fight.bind(home,tag,kind,seen,page))
  await leave()
 
 func court_sites(s:Dictionary,kind:String,tag:String,home:Array,tour:int)->void:
@@ -136,13 +132,8 @@ func court_attackers(s:Dictionary,data:Dictionary,home:Array,tour:int)->void:
    s.units.append(u)
 
 func court_fight(home:Array,tag:String,kind:String,seen:Dictionary,page:String)->void:
- # Spells are drawn from the running game only.
- check(game.sim.start_stream(),"stream")
- game.threaded=true
- game.live_qa=true
- game.set_pause(false)
  for j in 8:
-  await get_tree().create_timer(.12 if picks.has("dome") else .9).timeout
+  await play_steps(3 if picks.has("dome") else 18,1)
   await view(tag+"-fight%d"%j,Vector2(home[0],home[1])-Vector2(0.,8.),44.)
  if picks.has("dome"):
   # Every house of this kind in the hand, over a free place and over a taken one.
@@ -165,8 +156,11 @@ func court_fight(home:Array,tag:String,kind:String,seen:Dictionary,page:String)-
  game.controls.action("tab0")
  await view(tag+"-page",Vector2(home[0],home[1]),30.)
  var well:Array=game.s.sites.filter(func(b):return w.rules.buildings[b.k].model in ["spire-T07","mech-P04"])
+ if well.is_empty():
+  check(false,"standing well for "+tag)
+  return
  game.order({"op":"pick","id":int(well[0].id)})
- await get_tree().create_timer(.5).timeout
+ await wait_for(func():return game.s.selected==well[0].id,"well selected")
  await view(tag+"-card",Vector2(well[0].x,well[0].z),24.)
 
 # The five domains of the endless plains as they are dressed.
@@ -202,8 +196,9 @@ func hired()->void:
   var home_of:="court"
   for id in known:if name_of in known[id]:home_of=id
   houses[home_of].append(d)
+ var filtered:bool=houses.keys().any(func(key):return picks.has(key))
  for house in houses:
-  if picks.size()>1 and not picks.has(house):continue
+  if filtered and not picks.has(house):continue
   var fixture:=data.duplicate(true)
   var s:Dictionary=fixture.state
   s.units=[]
@@ -212,21 +207,21 @@ func hired()->void:
   s.waves[0].next=80000
   for tree in s.trees:tree.stock=0
   var i:=hire_group(houses,house,s,home,own,foe)
-  if not renewed(fixture):
+  if not write_fixture(fixture):
    check(false,"hired "+house)
    continue
-  # Spells are drawn from the running game only, and that takes one house at a time.
-  if picks.has(house):
-   check(game.sim.start_stream(),"stream")
-   game.threaded=true
-   game.live_qa=true
-   game.set_pause(false)
-   hotkey(KEY_F10)
-  for j in 9 if picks.has(house) else 5:
-   if picks.has(house):await get_tree().create_timer(.75).timeout
-   else:await step(23)
-   await view("hired-%s%d"%[house,j],Vector2(home[0],home[1]+19.+floorf((i-1)/5.)*7.),38. if i<6 else 46.)
+  if i==0:
+   check(false,"fighters of "+house)
+   continue
+  if picks.has(house):queue_view("hired-"+house,hired_views.bind(house,home,i,true))
+  else:await hired_views(house,home,i,false)
  await leave()
+
+func hired_views(house:String,home:Array,i:int,live:bool)->void:
+ for j in 9 if live else 5:
+  if live:await play_steps(15,1)
+  else:await step(23)
+  await view("hired-%s%d"%[house,j],Vector2(home[0],home[1]+19.+floorf((i-1)/5.)*7.),38. if i<6 else 46.)
 
 func hire_group(houses:Dictionary,house:String,s:Dictionary,home:Array,own:Dictionary,foe:Dictionary)->int:
  var i:=0

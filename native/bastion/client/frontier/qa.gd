@@ -10,11 +10,7 @@ func enter(index:int,fog:bool)->bool:
  if game.hud.fog_enabled!=fog:action("fog_0" if fog else "fog_1")
  await frames()
  action("found")
- for j in 100:
-  await frames(1)
-  if game.mode=="battle":break
- check(game.mode=="battle","open "+str(index))
- return game.mode=="battle"
+ return await battle()
 
 func centre(p:Vector2,z:float)->void:
  var w=game.world
@@ -48,8 +44,7 @@ func campaign()->void:
  await frames()
  check(not game.hud.tip.is_empty() and game.hud.tip[1].size()>0 and str(game.hud.tip[1][0]).contains(d.name),
   "claim tooltip")
- var img:=get_viewport().get_texture().get_image()
- check(img.save_jpg(out+"post-tip.jpg",.965)==OK,"claim feedback")
+ save_picture("post-tip")
  await shot("post-taking")
  check(game.save_game(),"save claim")
  await play(72)

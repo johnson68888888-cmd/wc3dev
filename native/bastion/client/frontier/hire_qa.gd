@@ -1,14 +1,6 @@
 # Start from a cleared copy of the largest realm. Use normal buttons, input and the save codec thereafter.
 extends "res://frontier/qa.gd"
 
-func write_fixture(data:Dictionary)->bool:
- var exp:=RegEx.new()
- exp.compile("\\.0(?=[,}\\]])")
- var raw:=exp.sub(JSON.stringify(data,"",false,true),"",true)
- if not game.sim.restore(raw):return false
- game.enter()
- return true
-
 func held()->bool:
  var data:Dictionary=JSON.parse_string(game.sim.snapshot())
  var s:Dictionary=data.state

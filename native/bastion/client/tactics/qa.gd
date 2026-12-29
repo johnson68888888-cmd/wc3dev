@@ -1,25 +1,6 @@
 # Keys, pointer paths, assignment, saved intent and a separate full-army maneuver.
 extends "res://frontier/qa.gd"
 
-func key_event(code:Key,ctrl:=false,shift:=false)->void:
- var e:=InputEventKey.new()
- e.pressed=true
- e.keycode=code
- e.ctrl_pressed=ctrl
- e.shift_pressed=shift
- game._input(e)
-
-func press(p:Vector2,which:=MOUSE_BUTTON_LEFT,shift:=false,twice:=false)->void:
- var e:=InputEventMouseButton.new()
- e.position=p
- e.pressed=true
- e.button_index=which
- e.shift_pressed=shift
- e.double_click=twice
- game._input(e)
- e.pressed=false
- game._input(e)
-
 func select_area(p:Vector2,q:Vector2)->void:
  var e:=InputEventMouseButton.new()
  e.button_index=MOUSE_BUTTON_LEFT
@@ -37,9 +18,7 @@ func commands()->void:
  action("new")
  await frames()
  action("arena")
- for j in 100:
-  await frames(1)
-  if game.mode=="battle":break
+ if not await battle():return
  var w=game.world
  await centre(Vector2(0.,6.),19.)
  await delegation()
@@ -49,28 +28,32 @@ func commands()->void:
  var target:=Vector2(units[3],units[11])
  await centre(target,15.)
  var p:Vector2=w.pixel(target,.6)
- press(p)
+ click(p)
  await frames()
  check(game.s.orders.inspect!=null and game.s.count==0,"enemy card")
  await shot("order-examine")
- key_event(KEY_9)
+ hotkey(KEY_9)
  await frames()
- press(p,MOUSE_BUTTON_RIGHT)
+ check(game.s.count==4,"recall attackers, found %d"%game.s.count)
+ await centre(target,15.)
+ p=w.pixel(target,.6)
+ click(p,MOUSE_BUTTON_RIGHT)
  await frames()
- check(not game.s.orders.line.is_empty() and game.s.orders.line[0][0]=="focus","right click attack")
- key_event(KEY_A)
+ check(not game.s.orders.line.is_empty() and game.s.orders.line[0][0]=="focus",
+  "right click attack, found "+str(game.s.orders.line))
+ hotkey(KEY_A)
  var move:=InputEventMouseMotion.new()
  move.position=Vector2(992,488)
  game._input(move)
  await frames()
  await frames(3)
- var image:=get_viewport().get_texture().get_image()
- check(image.save_jpg(out+"order-attack.jpg",.965)==OK,"order-attack")
- press(p,MOUSE_BUTTON_RIGHT)
+ save_picture("order-attack")
+ click(p,MOUSE_BUTTON_RIGHT)
  check(game.hud.intent.is_empty(),"cancel target")
- key_event(KEY_A)
- press(w.pixel(target+Vector2(4.,2.)))
- check(not game.s.orders.line.is_empty() and game.s.orders.line[0][0]=="assault","attack ground")
+ hotkey(KEY_A)
+ click(w.pixel(target+Vector2(4.,2.)))
+ check(not game.s.orders.line.is_empty() and game.s.orders.line[0][0]=="assault",
+  "attack ground, found "+str(game.s.orders.line))
  game.menu()
  await frames()
 
@@ -93,27 +76,27 @@ func delegation()->void:
 func grouping(w)->void:
  var one:=Vector2(-1.,w.rules.distance)
  var first:Vector2=w.pixel(one,.75)
- press(first)
+ click(first)
  await frames()
  check(game.s.count==1,"pick projected body")
- key_event(KEY_1,true)
+ hotkey(KEY_1,true)
  await frames()
  check(game.s.orders.groups[0]==1,"bind one")
- press(first,MOUSE_BUTTON_LEFT,false,true)
+ click(first,MOUSE_BUTTON_LEFT,false,true)
  await frames()
  check(game.s.count==4,"double click class")
  select_area(w.pixel(one+Vector2(-.55,-1.45)),w.pixel(one+Vector2(1.4,.55)))
  await frames()
  check(game.s.count==2,"box projected two")
- key_event(KEY_2,true)
+ hotkey(KEY_2,true)
  await frames()
  check(game.s.orders.groups[1]==2,"bind pair")
- key_event(KEY_A,true)
- key_event(KEY_9,true)
- key_event(KEY_1)
+ hotkey(KEY_A,true)
+ hotkey(KEY_9,true)
+ hotkey(KEY_1)
  await frames()
  check(game.s.count==1 and game.speed==1,"recall instead of speed")
- key_event(KEY_2,false,true)
+ hotkey(KEY_2,false,true)
  await frames()
  check(game.s.orders.groups[1]>=2 and game.s.count==1,"Shift adds to the squad")
  action("squad9")
@@ -121,12 +104,12 @@ func grouping(w)->void:
  check(game.s.count==4,"recall from strip")
 
 func routes(w)->void:
- key_event(KEY_M)
+ hotkey(KEY_M)
  check(game.hud.intent=="move","move cursor")
- press(w.pixel(Vector2(6.,6.)))
- press(w.pixel(Vector2(6.,9.)),MOUSE_BUTTON_RIGHT,true)
- key_event(KEY_P)
- press(w.pixel(Vector2(-6.,9.)),MOUSE_BUTTON_LEFT,true)
+ click(w.pixel(Vector2(6.,6.)))
+ click(w.pixel(Vector2(6.,9.)),MOUSE_BUTTON_RIGHT,true)
+ hotkey(KEY_P)
+ click(w.pixel(Vector2(-6.,9.)),MOUSE_BUTTON_LEFT,true)
  await frames()
  var route:Array=game.s.orders.line
  check(route.size()==3 and route[-1][0]=="patrol","queue destinations")
@@ -140,11 +123,11 @@ func routes(w)->void:
  check(game.sim.snapshot()==end,"load moving formation")
  await play(90)
  check(game.s.orders.line.size()==2 and game.s.orders.line[0][0]=="patrol","patrol loop")
- key_event(KEY_H)
+ hotkey(KEY_H)
  await frames()
  check(game.s.orders.line.is_empty() and game.s.unit.hold,"cancel all segments")
- key_event(KEY_S)
- key_event(KEY_PERIOD,false,true)
+ hotkey(KEY_S)
+ hotkey(KEY_PERIOD,false,true)
  await frames()
  check(game.s.count==4,"idle army")
  await play(2)
@@ -183,7 +166,7 @@ func swivel()->void:
  await frames()
  var pos:PackedFloat32Array=game.sim.batch(Ids.unit("ranger-unit"))
  var h:=Vector2(pos[3],pos[11])
- press(w.pixel(h,.84))
+ click(w.pixel(h,.84))
  await frames()
  check(game.s.count==1,"rotated body pick")
  select_area(Vector2(360,140),Vector2(1130,620))
@@ -199,12 +182,10 @@ func turn()->void:
  action("siege")
  await frames()
  action("mass")
- for j in 80:
-  await frames(1)
-  if game.mode=="battle":break
+ if not await battle():return
  await frames(6)
- key_event(KEY_A,true)
- key_event(KEY_5,true)
+ hotkey(KEY_A,true)
+ hotkey(KEY_5,true)
  await frames()
  var w=game.world
  check(game.s.count==4000 and game.s.orders.groups[4]==4000 and game.s.foes==10000,"bind all in melee")
@@ -216,9 +197,9 @@ func turn()->void:
  for j in 160:
   var at:=Time.get_ticks_usec()
   if j%40==0:
-   key_event(KEY_M)
+   hotkey(KEY_M)
    var p:=Vector2(26.,0.).rotated(j*TAU/160.)
-   press(w.pixel(p))
+   click(w.pixel(p))
    if game.s.orders.line.size()==1:orders+=1
   var sent:=Time.get_ticks_usec()
   game.sim.advance(1)

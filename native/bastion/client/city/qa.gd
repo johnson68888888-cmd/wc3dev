@@ -17,9 +17,7 @@ func page()->void:
  await frames()
 
 func play(n:int)->void:
- game.sim.advance(n)
- game.refresh(true)
- await frames()
+ await play_steps(n)
 
 func drag_build(p:Vector2,q:Vector2)->void:
  var e:=InputEventMouseButton.new()
@@ -41,17 +39,21 @@ func run(host,path:String)->void:
  action("new")
  await frames()
  action("arena")
- for i in 80:
-  await frames(1)
-  if game.mode=="battle":break
+ if not await battle():
+  game.shutdown(1)
+  return
  var sim=game.sim
  var w=game.world
- var save:String=sim.snapshot()
- save=save.replace('"gold":300,','"gold":20000,').replace('"wood":180,','"wood":20000,')
- var data:Dictionary=JSON.parse_string(save)
- save=save.replace('"next":%d,'%data.state.waves[0].next,'"next":60000,')
- check(sim.restore(save),"funded opening")
- game.enter()
+ var data:Dictionary=JSON.parse_string(sim.snapshot())
+ var seat:Dictionary=data.state.seats[int(game.s.seat)]
+ seat.gold=20000
+ seat.wood=20000
+ data.state.waves[0].next=60000
+ if not write_fixture(data):
+  check(false,"funded opening")
+  game.shutdown(1)
+  return
+ check(game.s.gold==seat.gold and game.s.wood==seat.wood,"funded opening")
  w.zoom=29.
  game.controls.aim()
  await frames()

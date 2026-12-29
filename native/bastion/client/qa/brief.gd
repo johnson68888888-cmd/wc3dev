@@ -2,12 +2,9 @@
 extends "res://qa/buildings.gd"
 
 func resume_private(fixture:Dictionary,why:String)->bool:
- var exp:=RegEx.new()
- exp.compile("\\.0(?=[,}\\]])")
- var ok:bool=game.sim.restore(exp.sub(JSON.stringify(fixture,"",false,true),"",true))
+ var ok:=write_fixture(fixture)
  check(ok,why)
  if not ok:return false
- game.enter()
  await frames(6)
  return true
 
@@ -86,7 +83,7 @@ func run(host,path:String)->void:
   return
  game.paused=true
  await frames(6)
- check(get_viewport().size==Vector2i(3840,2160) and game.Prefs.now.gfx=="ultra","4K ultra")
+ check_display()
  if game.threaded:
   game.set_pause(true)
   await frames(8)

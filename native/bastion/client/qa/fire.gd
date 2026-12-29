@@ -117,16 +117,8 @@ func script_time(id:String)->void:
 
 func tour(host)->void:
  look=host
- look.action("new")
- await look.frames()
- look.action("plot0")
- await look.frames()
- if look.game.hud.fog_enabled:look.action("fog_1")
- await look.frames()
- look.action("found")
- if not await look.enter("fire"):return
+ if not await look.review_map("fire"):return
  w=look.w
- await look.step(8)
  home=Vector2(look.game.s.home[0],look.game.s.home[1])
  var data:Dictionary=JSON.parse_string(look.game.sim.snapshot())
  if look.picks.has("mass"):
@@ -144,7 +136,7 @@ func tour(host)->void:
    dead(s)
    field(s,int(part=="crowd"))
   var wood:=grove(s) if part!="shots" else home
-  if not look.renewed(fixture):
+  if not look.write_fixture(fixture):
    look.check(false,"fire "+part)
    return
   if look.game.hud.visible:look.hotkey(KEY_F10)
@@ -184,7 +176,9 @@ func crowd_fire(s:Dictionary,fixture:Dictionary)->void:
  # The same field with its fires put out.
  s.land.flame={}
  for u in s.units:u.burn=0
- if look.renewed(fixture):
+ if not look.write_fixture(fixture):
+  look.check(false,"cold field")
+ else:
   await look.step(6)
   for z in [26.,46.,90.]:await look.clocked("cold",home+Vector2(0.,30.),z)
 

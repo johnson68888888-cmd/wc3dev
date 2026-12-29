@@ -39,7 +39,7 @@ func orders()->void:
  check(team.multiple and team.cities==3 and team.wave==coop and team.war!=coop,"mode and teams")
  check(team.allies.size()==(3 if coop else 1),"known allies")
  check(game.s.deputy.count(true)==0,"manual control by default")
- check(get_viewport().get_texture().get_image().get_size()==Vector2i(3840,2160),"drawn at 4K")
+ check_display(false)
  await shot("opening")
  game.controls.action("all")
  await wait_for(settled,"select starting defenders")

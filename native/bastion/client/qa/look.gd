@@ -13,24 +13,18 @@ func breach()->void:
  var home:Array=game.s.home
  var foe:Dictionary=s.units.filter(func(u):return u.seat!=game.s.seat).front()
  var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()
- s.units=s.units.filter(func(u):return u.seat==game.s.seat)
- s.wilderness=[]
- for c in s.camps:c.left=0
- for tree in s.trees:
-  if Vector2(tree.p[0]-home[0],tree.p[1]-home[1]).length()<45.:tree.stock=0
+ clear_wild(s,45.)
  breach_line(stock,foe,s,home)
- if not renewed(fixture):
+ if not write_fixture(fixture):
   check(false,"breach")
   return
- check(game.sim.start_stream(),"stream")
- game.threaded=true
- game.live_qa=true
- game.set_pause(false)
- hotkey(KEY_F10)
- for j in 12:
-  await get_tree().create_timer(.55).timeout
-  await view("breach%02d"%j,Vector2(home[0]-5.,home[1]+15.),20.)
+ queue_view("breach",breach_views.bind(home))
  await leave()
+
+func breach_views(home:Array)->void:
+ for j in 12:
+  await play_steps(11,1)
+  await view("breach%02d"%j,Vector2(home[0]-5.,home[1]+15.),20.)
 
 func breach_line(stock:Dictionary,foe:Dictionary,s:Dictionary,home:Array)->void:
  var key_of:=func(list:Array,key:String,like):return "core:"+key if like is String else list.find_custom( \
@@ -75,21 +69,23 @@ func thickest()->Vector2:
  return Vector2(best)*12.
 
 # A real ninth wave on nightmare, as it walks in: who comes, how it looks and what it costs.
-func ninth()->void:
- if not await review_map("ninth"):return
+func ninth_start()->bool:
+ if not await review_map("ninth"):return false
  var fixture:Dictionary=JSON.parse_string(game.sim.snapshot())
  var s:Dictionary=fixture.state
  s.difficulty=2.2
  s.waves[0].number=8
  s.waves[0].next=s.step+20
- s.units=s.units.filter(func(u):return u.seat==game.s.seat)
- s.wilderness=[]
- for c in s.camps:c.left=0
+ clear_wild(s)
  for b in s.sites:b.hp=1e7
- if not renewed(fixture):
+ if not write_fixture(fixture):
   check(false,"ninth")
-  return
+  return false
  await step(420)
+ return true
+
+func ninth()->void:
+ if not await ninth_start():return
  var told:={}
  var n:=0
  var horde:Array=JSON.parse_string(game.sim.snapshot()).state.units
@@ -156,5 +152,6 @@ func run(host,path:String)->void:
  if wants("ring"):await land(0,"ring")
  if wants("lake"):await land(2,"lake",1)
  if wants("snow"):await land(3,"snow",2)
+ await run_views()
  print("LOOK failures=",failed)
  game.shutdown(0 if not failed else 1)

@@ -82,12 +82,8 @@ func result_table()->void:
  var kept:Dictionary=game.s
  var rows:=[]
  for i in 8:rows.append({"id":i,"kills":1204-90*i,"deaths":18+7*i,"ruins":4+i,"time":24360-900*i,"dead":i>5,"won":i<6})
- game.s=kept.duplicate(true)
- game.s.status=1
- game.s.company.scores=rows
- game.s.company.run={"kills":[812,96,1240,388,205,0],"dealt":48210.,"taken":3120.,"gold":[5230,4980],"wood":[2110,
-  1980],"built":31,"lost":4,"items":[12,6,3,1],"leaks":[0,0,0,1],"crowd":62}
- game.dialog=true
+ await wait_for(settled,"opening orders")
+ await result_page(1,rows)
  await shot("result-eight")
  game.dialog=false
  game.s=kept

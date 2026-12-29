@@ -13,10 +13,7 @@ func run(host,path:String)->void:
  await frames()
  if not args.has("siegebench"):await shot("war-menu")
  action("invasion" if args.has("battle") else "five")
- for i in 100:
-  await frames(1)
-  if game.mode=="battle":break
- if game.mode!="battle":
+ if not await battle():
   check(false,"open siege")
   game.shutdown(1)
   return
@@ -71,7 +68,7 @@ func visual_review()->void:
  await advance(11)
  await shot("war-impact")
  print("CONTACTS ",game.s.war.strikes," WOUNDS ",game.s.war.wounds)
- check(game.s.war.wounds.all(func(v):return v>0),"all five deal damage")
+ check(all_hit(),"all five deal damage")
  check(w.voices.cache.keys().any(func(k):return k.begins_with("calamity:")),"spatial voice slices")
  check(game.sim.restore(initial),"reset")
  game.enter()
@@ -87,7 +84,7 @@ func natural_battle()->void:
  action("siege")
  await frames()
  action("invasion")
- await frames(12)
+ if not await battle():return
  check(game.s.war.mode==2 and game.s.war.rites.is_empty(),"AI chooses moves")
  await advance(105)
  check(game.s.war.strikes.any(func(v):return v>0),"unscripted damage")
@@ -123,5 +120,5 @@ func profile()->void:
  print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," us=",last-t0," soldiers=",game.s.allies,
   " enemies=",game.s.foes)
  print("CONTACTS ",game.s.war.strikes," WOUNDS ",game.s.war.wounds)
- check(game.s.step>=120 and game.s.war.wounds.all(func(v):return v>0),"active simulation")
+ check(game.s.step>=120 and all_hit(),"active simulation")
  await shot("war-"+mode+"-end")

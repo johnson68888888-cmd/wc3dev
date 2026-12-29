@@ -53,15 +53,14 @@ func launcher()->void:
  action("format0")
 
 func city(ui)->void:
- action("new")
- await frames()
+ await construction_menu()
  var spot:Vector2=ui.sheet_maps[ui.region].starts.map(func(v):return Vector2(v[0],v[1])).back()
  click(ui.on_chart(spot)+ui.page_shift())
  check(ui.home==spot,"a click on the map picks the town under it")
  action("recommend")
  await frames()
  action("found")
- await entered()
+ if not await funded():return
  var home:=Vector2(game.s.home[0],game.s.home[1])
  await stand(home+Vector2(0,1.3),25.)
  await pic("open",over("build"+str(Ids.site("barracks"))))
@@ -93,24 +92,13 @@ func city(ui)->void:
 
 func city_works(ui,home:Vector2)->void:
  for key in ["barracks","tower"]:
-  var k:int=Ids.site(key)
-  var size:Vector2=ui.dims(game.world.rules.buildings[k],false)*.5
-  for j in 60:
-   var q:Vector2=(home+Vector2.from_angle(j*.7)*(6.+j*.12)-size).round()+size
-   if game.sim.check_site(k,q.x,q.y,false)=="":
-    game.order({"op":"build","k":k,"p":[q.x,q.y]})
-    break
-  await frames(20)
+  var site:=await raise_site(key,6.)
+  if site.is_empty():return
   if key=="barracks":await pic("works")
-  game.set_speed(4)
-  game.set_pause(false)
-  await get_tree().create_timer(3.6).timeout
-  game.set_pause(true)
+  if not await complete_site(site):return
   if key=="barracks":
-   game.order({"op":"pick","id":int(game.s.sites.filter(func(b):return b.k==k).back().id)})
-   await frames(4)
-   action("train"+str(Ids.unit("ranger-unit")))
-   await frames(10)
+   game.order({"op":"pick","id":int(site.id)})
+   await button("train"+str(Ids.unit("ranger-unit")))
    await pic("barracks",over("train"+str(Ids.unit("guardsman"))))
   else:await pic("tower")
 
@@ -118,7 +106,7 @@ func siege()->void:
  action("siege")
  await frames()
  action("five")
- await entered()
+ if not await entered():return
  action("all")
  await frames(4)
  await pic("army")
@@ -131,7 +119,7 @@ func hero_tour()->void:
  action("choose")
  await frames()
  action("drill"+str(Ids.unit("ranger")))
- await entered()
+ if not await entered():return
  var shop:Dictionary=game.s.sites[1]
  click(game.world.pixel(Vector2(shop.x,shop.z)))
  await frames(4)
@@ -175,7 +163,7 @@ func promote_equipment(ui)->void:
  await act("forge:gearUp")
  await pic("forge-up",spot(0))
  mouse(spot(0),MOUSE_BUTTON_LEFT,true)
- await get_tree().create_timer(1.2).timeout
+ await wait_for(func():return game.s.items.levels[0]>1,"two upgrades while held")
  mouse(spot(0),MOUSE_BUTTON_LEFT,false)
  await frames(6)
  print("HELD UPGRADES ",game.s.items.levels[0])
@@ -187,6 +175,7 @@ func promote_equipment(ui)->void:
  await pic("forge-ink")
  await act("inkapply")
  await act("forge:promote")
+ check(three>=0,"promotion candidate")
  if three>=0:await act("slot%d"%three)
  await pic("forge-promote")
  await act("route-1")
@@ -199,6 +188,9 @@ func promote_equipment(ui)->void:
 func pack_equipment(ui)->void:
  await act("forge:socket")
  var holed:=find_gear(func(g):return not g.holes.is_empty())
+ if holed<0:
+  check(false,"gear with a socket")
+  return
  await act("slot%d"%holed)
  await act("gem4")
  check(game.s.items.slots[holed].holes[0]==4,"gem")
@@ -217,7 +209,8 @@ func pack_equipment(ui)->void:
  var free:=-1
  for i in range(6,12):
   if game.s.items.slots[i]==null:free=i
- if free>=0:
+ check(full>=0 and free>=0,"occupied slot and free bag slot")
+ if full>=0 and free>=0:
   await pull(spot(full),spot(free),"drag-slot")
   check(game.s.items.slots[free]!=null and game.s.items.slots[full]==null,"drag to the bag")
   var centre:=Vector2(ui.wide*.6,ui.tall*.5)
@@ -237,6 +230,6 @@ func hero_roster()->void:
   action("choose")
   await frames()
   action("drill"+str(Ids.unit(key)))
-  await entered()
+  if not await entered():return
   await act("hero")
   await pic("hero-"+key)

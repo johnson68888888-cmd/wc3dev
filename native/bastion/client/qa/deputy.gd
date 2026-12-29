@@ -1,18 +1,6 @@
 # Real clicks on the campaign HUD. Never use the player's save slot.
 extends "res://tactics/qa.gd"
 
-func picture(key:String)->void:
- game.hud.pointer=Vector2(-100,-100)
- game.hud.expire=0
- game.hud.queue_redraw()
- await frames(5)
- var image:=get_viewport().get_texture().get_image()
- check(image.save_jpg(out+key+".jpg",.97)==OK,key+" "+str(image.get_size()))
-
-func button(key:String)->void:
- action(key)
- await frames(6)
-
 func run(host,path:String)->void:
  game=host
  out=path+"/"
@@ -23,7 +11,7 @@ func run(host,path:String)->void:
   return
  game.paused=true
  await frames()
- check(get_viewport().size==Vector2i(3840,2160) and game.Prefs.now.gfx=="ultra","4K ultra")
+ check_display()
  var start:=Vector2(game.s.home[0],game.s.home[1])
  await centre(start+Vector2(2.,2.),32.)
  await button("deputy")
@@ -41,7 +29,7 @@ func run(host,path:String)->void:
  await picture("deputy-review")
  await blueprint_review()
  await overrides()
- await train_medic(start)
+ await train_medic()
  print("DEPUTY failures=",failed)
  game.shutdown(0 if not failed else 1)
 
@@ -92,7 +80,7 @@ func overrides()->void:
  var keep:Array=game.s.sites.filter(func(b):return b.own and int(b.k)==Ids.site("cc"))
  game.order({"op":"pick","id":int(keep[0].id)})
  await frames(5)
- key_event(KEY_J)
+ hotkey(KEY_J)
  await frames(5)
  check(game.s.aide.manual==1,"take the selected building")
  await picture("deputy-site")
@@ -103,39 +91,14 @@ func overrides()->void:
  await button("duty3")
  await button("deputy")
 
-func build_near(home:Vector2,key:String)->int:
- var k:int=Ids.site(key)
- var size:Vector2=game.hud.dims(game.world.rules.buildings[k],false)*.5
- for j in 90:
-  var q:Vector2=(home+Vector2.from_angle(j*.7)*(5.+j*.1)-size).round()+size
-  if game.sim.check_site(k,q.x,q.y,false)!="":continue
-  game.order({"op":"build","k":k,"p":[q.x,q.y]})
-  await frames(8)
-  for b in game.s.sites:
-   if b.own and b.k==k:return int(b.id)
- check(false,"no room for "+key)
- return 0
-
-func play_steps(n:int)->void:
- if not game.threaded:
-  await play(n)
-  return
- var end:=int(game.s.step)+n
- game.set_speed(4)
- game.set_pause(false)
- var from:=Time.get_ticks_msec()
- while game.s.step<end and Time.get_ticks_msec()-from<15000:await frames(1)
- game.set_pause(true)
- await frames(8)
- check(game.s.step>=end,"worker completed "+str(n)+" steps")
-
-func train_medic(start:Vector2)->void:
- var b:=await build_near(start,"barracks")
- var a:=await build_near(start,"altar")
- if not b or not a:return
+func train_medic()->void:
+ var barracks:=await raise_site("barracks",5.)
+ var altar:=await raise_site("altar",5.)
+ if barracks.is_empty() or altar.is_empty():return
  await play_steps(340)
- game.order({"op":"pick","id":b})
- await frames(8)
+ game.order({"op":"pick","id":int(barracks.id)})
+ await wait_for(settled,"select barracks")
+ await frames()
  var k:int=Ids.unit("priest")
  await button("train"+str(k))
  check(not game.selected().queue.is_empty(),"cleric recruited through the barracks")

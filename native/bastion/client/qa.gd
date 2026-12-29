@@ -14,10 +14,7 @@ func run(host,path:String)->void:
  action("new")
  await frames()
  action("arena")
- for _n in 100:
-  await frames(1)
-  if game.mode=="battle":break
- if game.mode!="battle":
+ if not await battle():
   check(false,"boot")
   get_tree().quit(1)
   return
@@ -108,7 +105,7 @@ func mass_drill()->void:
  action("siege")
  await frames()
  action("mass")
- await frames(10)
+ if not await battle():return
  game.paused=true
  check(game.s.heavy and game.s.step==0 and game.s.allies==4000 and game.s.foes==10000,"14000 actors")
  game.controls.action("all")
@@ -129,7 +126,7 @@ func heroes()->void:
  action("new")
  await frames(4)
  action("load")
- await frames(8)
+ if not await battle():return
  check(game.mode=="battle" and game.s.step==247 and game.s.sites.size()==2,"continue from menu")
  var w=game.world
  var sim=game.sim
@@ -189,10 +186,7 @@ func trials()->void:
   await frames()
   if i==0:await shot("training-hall")
   action("drill"+str(Ids.heroes[i]))
-  for j in 50:
-   await frames(1)
-   if game.mode=="battle":break
-  if game.mode!="battle":
+  if not await battle():
    check(false,"open trial")
    return
   var w=game.world
@@ -244,7 +238,8 @@ func trial_casts(w,sim,i:int,start:String)->void:
    await frames(1)
   await shot("spell-"+key)
   if key=="frostwyrm":
-   check(w.visual.dragon.visible and w.visual.jaw.length()>0. and w.visual.rites.live.gust>=1,"jaw to impact")
+   check(w.visual.dragon.visible and w.visual.jaw.length()>0. and w.visual.rites.live.gale>=1,
+    "jaw to impact, visible=%s jaw=%s gale=%d"%[w.visual.dragon.visible,w.visual.jaw,w.visual.rites.live.gale])
    sim.advance(18)
    game.refresh(true)
    await shot("spell-fly")

@@ -8,20 +8,57 @@ func pic(id:String,p:=Vector2(-9,-9))->void:
  ui.expire=0
  ui.queue_redraw()
  await frames(5)
- check(get_viewport().get_texture().get_image().save_jpg(out+id+".jpg",.95)==OK,id)
+ save_picture(id,.95)
  pictures+=1
 
-func over(id:String)->Vector2:
- for b in game.hud.buttons:
-  if b[1]==id:return b[0].get_center()
- return Vector2(-9,-9)
+func entered()->bool:
+ if not await battle():return false
+ await frames(2)
+ return true
 
-func entered()->void:
- for i in 160:
-  await frames(1)
-  if game.mode=="battle":break
- check(game.mode=="battle","enter")
- await frames(8)
+func funded()->bool:
+ if not await entered():return false
+ var receipt:={"saved":false}
+ if not game.save_game(6,func():receipt.saved=true):
+  check(false,"write private setup")
+  return false
+ if not await wait_for(func():return receipt.saved and not game.writing,"private setup saved"):return false
+ var file:=FileAccess.open(game.slot_path(6),FileAccess.READ)
+ if not file:
+  check(false,"read saved setup, error %d"%FileAccess.get_open_error())
+  return false
+ var doc:Dictionary=JSON.parse_string(file.get_as_text().split("\n",true,1)[-1])
+ file.close()
+ game.drop_slot(6)
+ var owner:Dictionary=doc.state.seats[int(game.s.seat)]
+ # Leave room to receive the lot bought at the keep.
+ owner.gold=int(game.s.income[2])
+ owner.wood=int(game.s.income[3]*.5)
+ var path:=out+"construction.v9"
+ if not save_fixture(path,encode_snapshot(doc)) or not await load_fixture(path):return false
+ check(game.s.gold==owner.gold and game.s.wood==owner.wood,"construction budget %d / %d"%[owner.gold,owner.wood])
+ await frames(2)
+ return true
+
+func construction_menu()->void:
+ game.Prefs.rules={"preset":"core:standard","options":{}}
+ game.level=1
+ action("new")
+ await frames()
+ game.hud.region_select(0)
+ game.hud.choose_format(0)
+ game.hud.queue_redraw()
+ await frames()
+
+func export_replay(id:String,suffix:String)->void:
+ var ui=game.hud
+ ui.toast=""
+ await button(id)
+ var prefix:="回放已保存到 "
+ if not await wait_for(func():return settled() and ui.toast.begins_with(prefix),"replay write receipt"):return
+ var path:String=ui.toast.trim_prefix(prefix)
+ var file:=FileAccess.open(path,FileAccess.READ)
+ check(path.ends_with(suffix) and file!=null and file.get_length()>0,"nonempty "+suffix+" at "+path)
 
 func stand(pos:Vector2,zoom:float)->void:
  game.world.focus=pos
@@ -29,26 +66,16 @@ func stand(pos:Vector2,zoom:float)->void:
  game.controls.aim()
  await frames(6)
 
-func play(seconds:float)->void:
+func complete_site(site:Dictionary)->bool:
+ if site.is_empty():return false
  game.set_speed(4)
  game.set_pause(false)
- await get_tree().create_timer(seconds).timeout
+ var ready:=func():
+  return game.s.sites.any(func(b):return b.id==site.id and b.progress>=1.)
+ var ok:=await wait_for(ready,"finished site %d"%site.id)
  game.set_pause(true)
- await frames(6)
-
-func raise_site(key:String,from:float)->Dictionary:
- var home:=Vector2(game.s.home[0],game.s.home[1])
- var k:int=Ids.site(key)
- var size:Vector2=game.hud.dims(game.world.rules.buildings[k],false)*.5
- for j in 90:
-  var q:Vector2=(home+Vector2.from_angle(j*.7)*(from+j*.12)-size).round()+size
-  if game.sim.check_site(k,q.x,q.y,false)!="":continue
-  game.order({"op":"build","k":k,"p":[q.x,q.y]})
-  await frames(8)
-  for b in game.s.sites:
-   if b.own and b.k==k:return b
- check(false,"no room for "+key)
- return {}
+ await wait_for(settled,"paused after construction")
+ return ok
 
 # Every tour starts from the menu, whatever the one before it left open.
 func home_menu()->void:
@@ -59,14 +86,11 @@ func home_menu()->void:
 
 # Waits until the chart shows the land the options ask for.
 func charted()->bool:
- for i in 240:
-  await frames(1)
-  if game.hud.settled():return true
- check(false,"land laid out")
- return false
+ return await wait_for(game.hud.settled,"map preview ready")
 
 func act(id:String,n:=6)->void:
  game.controls.action(id)
+ await wait_for(settled,id)
  await frames(n)
 
 # Slot of the first piece that passes, or -1.
@@ -116,51 +140,6 @@ func button_at(p:Vector2,down:bool,shift:=false)->void:
  e.shift_pressed=shift
  game._input(e)
 
-func strike_key(code:Key,shift:=false,ctrl:=false)->void:
- var e:=InputEventKey.new()
- e.keycode=code
- e.pressed=true
- e.shift_pressed=shift
- e.ctrl_pressed=ctrl
- game._input(e)
-
 func body(k:String,i:=0)->Vector2:
  var rows:PackedFloat32Array=game.sim.batch(Ids.unit(k))
  return Vector2(rows[i*16+3],rows[i*16+11])
-
-func found()->void:
- var ui=game.hud
- action("new")
- await frames()
- var spot:Vector2=ui.sheet_maps[ui.region].starts.map(func(v):return Vector2(v[0],v[1])).back()
- click(ui.on_chart(spot)+ui.page_shift())
- action("recommend")
- await frames()
- action("found")
- await entered()
-
-func clear_view(q:Vector2)->bool:
- var p:Vector2=game.world.pixel(q)
- return p.x>200. and p.x<1500. and p.y>240. and p.y<500.
-
-# A place near home where this may stand.
-func free_place(k:int,home:Vector2,from:float)->Vector2:
- var size:Vector2=game.hud.dims(game.world.rules.buildings[k],false)*.5
- for j in 90:
-  var q:Vector2=(home+Vector2.from_angle(j*.7)*(from+j*.12)-size).round()+size
-  if game.sim.check_site(k,q.x,q.y,false)=="" and clear_view(q):return q
- return home
-
-# ---- Settings, saves, the pause menu and the launcher pages. Every setting is read back
-# from the engine it should change.
-func tap(code:int)->void:
- var e:=InputEventKey.new()
- e.keycode=code
- e.pressed=true
- game._input(e)
-
-# A press on what the next picture shows.
-func press(id:String)->void:
- await frames(3)
- action(id)
- await frames(1)

@@ -1,6 +1,15 @@
 # Review town construction, terrain and mass attacks.
 extends "res://qa/camera.gd"
 
+func clear_wild(s:Dictionary,radius:=0.)->void:
+ s.units=s.units.filter(func(u):return u.seat==game.s.seat)
+ s.wilderness=[]
+ for c in s.camps:c.left=0
+ if radius<=0.:return
+ var home:=Vector2(game.s.home[0],game.s.home[1])
+ for tree in s.trees:
+  if Vector2(tree.p[0],tree.p[1]).distance_to(home)<radius:tree.stock=0
+
 # Every building of the city on open ground: finished, half built, and at its highest level.
 func town()->void:
  if not await review_map("town"):return
@@ -9,21 +18,17 @@ func town()->void:
  for tour in 3:
   var fixture:=data.duplicate(true)
   var s:Dictionary=fixture.state
-  s.units=s.units.filter(func(u):return u.seat==game.s.seat)
+  clear_wild(s,40.)
   s.waves[0].next=80000
-  for c in s.camps:c.left=0
-  s.wilderness=[]
-  for tree in s.trees:
-   if Vector2(tree.p[0]-home[0],tree.p[1]-home[1]).length()<40.:tree.stock=0
   var owner:Dictionary=s.seats[int(game.s.seat)]
   if tour==2:for i in 7:owner.tech.levels[12+i]=[2,1,2,2,2,1,1][i]
   var list:=town_sites(s,home,tour)
-  if not renewed(fixture):
+  if not write_fixture(fixture):
    check(false,"fixture %d"%tour)
    continue
-  if not game.hud.visible==false:hotkey(KEY_F10)
+  if not game.hud.clear_view:hotkey(KEY_F10)
   await step(1)
-  await get_tree().create_timer(1.2).timeout
+  await wait_for(sites_shown,"all building models in place")
   var c:=Vector2(home[0],home[1])
   await view("town%d-wide"%tour,c+Vector2(0,-14.),40.)
   await view("town%d-keep"%tour,c+Vector2(0,1.),17.)
@@ -34,14 +39,23 @@ func town()->void:
    await view("town%d-%s"%[tour,d.model],Vector2(b.x,b.z-.3),7.+d.width)
  await leave()
 
+func sites_shown()->bool:
+ var works:Dictionary=w.works.sites
+ if game.s.sites.is_empty() or works.is_empty():return false
+ for b in game.s.sites:
+  if not works.has(b.id):return false
+  var model:Dictionary=works[b.id]
+  if not model.done and absf(model.shown-b.progress)>.01:return false
+ return true
+
 func town_sites(s:Dictionary,home:Array,tour:int)->Array:
  var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()
  var x:=-15.
  var z:=-24.
  var list:=[]
- for k in w.rules.buildings.size():
+ for k in Ids.plans:
   var d:Dictionary=w.rules.buildings[k]
-  if k==w.Ids.site("cc") or d.model.begins_with("spire-") or d.model.begins_with("mech-"):continue
+  if d.model.begins_with("spire-") or d.model.begins_with("mech-"):continue
   if x+d.width>16.:
    x=-15.
    z+=6.5
@@ -94,6 +108,7 @@ func land(map:int,id:String,sky:=0)->void:
    game.sim.advance(10)
    game.refresh(true)
    if game.s.status!=0:break
+  check(game.s.night and w.watch.level>=1.,"fully dark before night captures")
   await view("night-near",home,25.)
   await view("night-mid",home,52.)
  await leave()
@@ -106,21 +121,13 @@ func onslaught()->void:
  var data:Dictionary=JSON.parse_string(game.sim.snapshot())
  for night in 2:
   var fixture:=data.duplicate(true)
-  var s:Dictionary=fixture.state
-  s.units=s.units.filter(func(u):return u.seat==game.s.seat)
-  s.waves[0].next=60 if night else 80000
-  for c in s.camps:c.left=0
-  s.wilderness=[]
-  for tree in s.trees:
-   if Vector2(tree.p[0],tree.p[1]).distance_to(home)<40.:tree.stock=0
-  siege_line(s,home)
-  attackers(s,home)
-  if not renewed(fixture):
+  machine_line(fixture.state,home,night==1)
+  if not write_fixture(fixture):
    check(false,"onslaught fixture %d"%night)
    continue
-  if not game.hud.visible==false:hotkey(KEY_F10)
+  if not game.hud.clear_view:hotkey(KEY_F10)
   await step(1)
-  await get_tree().create_timer(1.2).timeout
+  await wait_for(sites_shown,"all building models in place")
   for i in 5:
    w.focus=home+Vector2(0.,13.)
    w.zoom=26.
@@ -129,6 +136,12 @@ func onslaught()->void:
    if i==1:await view("onslaught%d-gate"%night,home+Vector2(-10.5,9.),9.)
    await view("onslaught%d-%d"%[night,i],home+Vector2(0.,13.),26. if i%2==0 else 15.)
  await leave()
+
+func machine_line(s:Dictionary,home:Vector2,night:bool)->void:
+ clear_wild(s,40.)
+ s.waves[0].next=60 if night else 80000
+ siege_line(s,home)
+ attackers(s,home)
 
 func siege_line(s:Dictionary,home:Vector2)->void:
  var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()

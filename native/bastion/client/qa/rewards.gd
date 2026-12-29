@@ -92,7 +92,7 @@ func run(host,path:String)->void:
   return
  game.paused=true
  await frames(7)
- check(get_viewport().size==Vector2i(3840,2160) and game.Prefs.now.gfx=="ultra","4K ultra")
+ check_display()
  await conquest()
  if not OS.get_cmdline_user_args().has("domain"):
   for i in 4:await artifact(i)

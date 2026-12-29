@@ -1,18 +1,26 @@
 # Drive the actual asynchronous client. Never touches the player's save slot.
 extends "res://qa.gd"
 
-func wait_for(test:Callable,what:String,seconds:=8.)->bool:
- var until:=Time.get_ticks_msec()+int(seconds*1000.)
- while not test.call() and Time.get_ticks_msec()<until:await frames(1)
- var ok:bool=test.call()
- check(ok,what)
- return ok
-
 func arrived()->bool:
  return game.mode=="battle" and game.threaded
 
-func settled()->bool:
- return game.pending_orders.is_empty() and game.sim.outstanding()==0
+# The same display fixture for single-player and multiplayer results. Keep the live recording untouched.
+func result_page(win:int,rows:Array=[])->void:
+ game.s=game.s.duplicate(true)
+ game.s.status=win
+ game.s.wave=game.s.waveLimit if win==1 else 7
+ game.s.step=24360
+ game.s.kills=2741
+ game.s.company.score=94 if win==1 else 53
+ game.s.company.scores=rows
+ game.s.company.run={"kills":[812,96,1240,388,205,0],"dealt":48210.,"taken":3120.,"gold":[5230,4980],
+  "wood":[2110,1980],"built":31,"lost":4,"items":[12,6,3,1],"leaks":[0,0,0,1,0,2],"crowd":62}
+ game.dialog=true
+ game.hud.judged=""
+ game.hud.queue_redraw()
+ await frames(1)
+ await wait_for(func():return game.hud.buttons.any(func(b):return b[1]=="record"),"record button on result page")
+ check(game.hud.verdict.size()==2 and game.hud.verdict[0]==game.s.company.score,"result score %d"%game.s.company.score)
 
 func run(host,path:String)->void:
  game=host
@@ -90,4 +98,3 @@ func regions()->void:
   await frames(10)
   print("MEMORY ",OS.get_process_id()," ",i," ",k," ",OS.get_static_memory_usage()," ",
    Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)," ",get_tree().get_node_count())
-  await get_tree().create_timer(.15).timeout

@@ -4,6 +4,11 @@ const HEAD="us,dt_us,steps,sim_packet_us,render_cpu_ms,render_gpu_ms,tick,army,e
  "main_us,refresh_us,frame_id,hud_us,panel_us,shown"
 
 func run(host,path:String)->void:
+ if args.has("frames"):
+  var suite=preload("res://qa/frame_run.gd").new()
+  add_child(suite)
+  await suite.run(host,path)
+  return
  game=host
  out=path+"/"
  await frames()
@@ -16,10 +21,7 @@ func run(host,path:String)->void:
   game.controls.action("siege")
   await frames()
  game.controls.action("mass" if mass else ("five" if mode=="five" else "invasion"))
- for i in 160:
-  await frames(1)
-  if game.mode=="battle":break
- if game.mode!="battle":
+ if not await battle():
   game.shutdown(1)
   return
  if council:
@@ -50,7 +52,7 @@ func run(host,path:String)->void:
 
 func profile_frames(mode:String,mass:bool)->void:
  var vp=get_viewport()
- var pixels:=vp.get_texture().get_image().get_size()
+ var pixels:=Vector2i(vp.get_texture().get_size()) if not headless() else Vector2i.ZERO
  var window:=DisplayServer.window_get_size()
  var vsync:=DisplayServer.window_get_vsync_mode()
  print("GPU test pixels=",pixels," window=",window," cap=",Engine.max_fps," vsync=",vsync," UI=",
@@ -83,16 +85,11 @@ func profile_frames(mode:String,mass:bool)->void:
  game.paused=true
  game.sim.profile(false)
  write_rows(mode+"-frames.csv","\n".join(rows)+"\n")
- var costs:=""
- for i in 500:
-  await frames(1)
-  costs=game.sim.costs()
-  if not costs.is_empty():break
- check(not costs.is_empty(),"worker profile drain")
- write_rows(mode+"-steps.csv",costs)
+ if await wait_for(func():return not game.sim.costs().is_empty(),"worker profile drain"):
+  write_rows(mode+"-steps.csv",game.sim.costs())
  print("PROFILE ",mode," frames=",rows.size()-1," step=",game.s.step," soldiers=",friendly_force()," enemies=",
   game.s.foes)
- check(game.s.step>=316 and (mass or game.s.war.wounds.all(func(v):return v>0)),"full-speed simulation")
+ check(game.s.step>=316 and (mass or all_hit()),"full-speed simulation")
  await shot(mode+"-end")
 
 func friendly_force()->int:
