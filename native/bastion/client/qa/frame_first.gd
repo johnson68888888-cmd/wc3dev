@@ -1,55 +1,27 @@
 # One live campaign with staged appearances. Keep the first draw and every interval until the save completes.
 extends "res://qa/frame_probes.gd"
 
-var trace:={"id":"first","frames":[]}
-const LIMIT=8192
-var names:Array[String]=[]
-var values:=PackedInt64Array()
-var recorded:=0
-var previous:=0
-var initial_pipes:=0
 var siege:Dictionary
 
 func frames(n:=3)->void:
- if not headless():
-  await super.frames(n)
-  return
- for i in n:await get_tree().process_frame
-
-func capture()->void:
- if recorded>=LIMIT:return
- var now:=Time.get_ticks_usec()
- var slot:=recorded*6
- var pipes:=RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW)
- names[recorded]=event
- values[slot]=now-previous
- values[slot+1]=game.s.get("step",0)
- values[slot+2]=game.main_us
- values[slot+3]=game.refresh_us
- values[slot+4]=game.s.get("wave",0)
- values[slot+5]=pipes-initial_pipes
- recorded+=1
- previous=now
-
-func collect()->void:
- check(recorded<LIMIT,"complete frame capture")
- for i in recorded:
-  var at:=i*6
-  trace.frames.append([names[i],values[at],values[at+1],values[at+2],values[at+3],values[at+4],values[at+5]])
+ if work_start:
+  work_us+=Time.get_ticks_usec()-work_start
+  work_start=0
+ if headless():
+  for i in n:await get_tree().process_frame
+ else:await super.frames(n)
+ work_start=0 if script_start else Time.get_ticks_usec()
 
 func appearances()->void:
- names.resize(LIMIT)
- values.resize(LIMIT*6)
+ if OS.get_cmdline_user_args().has("compact"):game.folder=ProjectSettings.globalize_path("res://compact/")
  event="page:map"
- initial_pipes=RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW)
- previous=Time.get_ticks_usec()
- var boundary:=get_tree().process_frame if headless() else RenderingServer.frame_post_draw
- boundary.connect(capture)
+ begin_trace()
  action("new")
  await frames()
  action("plot0")
  await frames()
  await prepare_first()
+ w.stage_at=Time.get_ticks_usec()
  event="load:campaign"
  game.live_qa=true
  game.mode="menu"
@@ -59,8 +31,10 @@ func appearances()->void:
   point=w.focus+Vector2(0.,5.)
   w.stand(point,33.,0.)
   game.controls.aim()
+  trace.stages=w.phases.duplicate()
+  await opening_cast()
   await tour_first()
- boundary.disconnect(capture)
+  await return_match()
  collect()
  if headless() and game.mode=="battle":
   verify_pool()
@@ -70,26 +44,42 @@ func appearances()->void:
 func prepare_first()->void:
  event="load:world"
  game.mode="loading"
+ game.hud.loading_as="found"
  game.hud.queue_redraw()
  await frames(2)
  w=preload("res://qa/frame_world.gd").new()
  game.world=w
  game.add_child(w)
+ w.hide()
  var started:=Time.get_ticks_usec()
+ w.stage_at=started
  await w.prepare(game.folder,game.sim,game.catalog)
  trace.prepareUs=Time.get_ticks_usec()-started
- if "primed" in w:
-  trace.materials=w.primed
-  trace.preloadUs=w.loading_us
-  print("WARM ",w.primed," materials, including audio ",w.loading_us," us")
-  check(w.primed>0 and w.loading_us<2000000,"loading budget")
-  check(w.scape.recordings.has("bodies") and not w.voices.calamity.is_empty(),"audio banks ready")
+ trace.materials=w.primed
+ trace.preloadUs=w.loading_us
+ print("WARM ",w.primed," materials, including audio ",w.loading_us," us")
+ check(w.primed>0 and w.loading_us<2000000 and trace.prepareUs<=3100000,"loading budget")
+ check(w.scape.recordings.has("bodies") and not w.voices.calamity.is_empty(),"audio banks ready")
  await frames(2)
  event="fixture:boss poses"
+ batch_coverage()
+ check_outlines()
  var formation:=FileAccess.get_file_as_bytes(game.folder+"formation.bin").to_float32_array()
  check(game.sim.five(formation,1,game.level),"review poses")
  siege=JSON.parse_string(game.sim.summary()).war
  await frames(1)
+
+func check_outlines()->void:
+ var forms=w.works.forms
+ for model in forms.ghosts:
+  var mesh:ArrayMesh=forms.ghosts[model]
+  var indices:=0
+  for row in forms.table[model]:
+   indices+=int(row.far)
+   if row.has("spire") and row.spire.has("loose"):indices+=int(forms.table[row.spire.loose][0].far)
+  for i in mesh.get_surface_count():indices-=mesh.surface_get_array_index_len(i)
+  if indices!=0:check(false,"incomplete placement mesh "+model)
+ check(not forms.ghosts.is_empty(),"assembled %d placement meshes"%forms.ghosts.size())
 
 func tour_first()->void:
  event="building:barracks"
@@ -158,6 +148,11 @@ func spells_first()->void:
   w[bank].whole()
   await frames(2)
 
+func refresh_troops()->void:
+ var start:=Time.get_ticks_usec()
+ w.troops()
+ refresh_us+=Time.get_ticks_usec()-start
+
 func bosses_first()->void:
  var war:Dictionary=game.s.war
  for i in game.catalog.war.forms.size():
@@ -171,8 +166,8 @@ func bosses_first()->void:
   actor.prev=actor.p
   game.s.war=war.duplicate()
   game.s.war.actors=[actor]
-  w.troops()
-  await frames(3)
+  refresh_troops()
+  await ready_rig(Ids.lord_kind(i),w.curses.rigs[form.id][0])
   check(w.curses.rigs.has(form.id) and w.curses.rigs[form.id][0].visible,"rig "+form.id)
  event="boss:five impacts"
  game.s.war.actors=[]
@@ -183,19 +178,62 @@ func bosses_first()->void:
   a.target=[point.x,point.y]
   var hit:float=game.catalog.war.forms[a.form].clips[3].hits[0]
   a.start=game.s.step-ceili(hit*20.-.0001)-2
- w.troops()
+ refresh_troops()
  await frames(3)
  check(w.curses.hot,"calamity impacts")
  game.s.war=war
- w.troops()
+ refresh_troops()
  await frames(2)
  for id in w.curses.rigs:
   for part in w.curses.rigs[id]:
    if part.visible:check(false,"lingering boss "+id)
 
-func parade()->void:
+func pose_buffer()->PackedFloat32Array:
  var p:=point
- var buf:=PackedFloat32Array([1.,0.,0.,p.x,0.,1.,0.,w.elevation(p),0.,0.,1.,p.y,0.,0.,0.,0.])
+ return PackedFloat32Array([1.,0.,0.,p.x,0.,1.,0.,w.elevation(p),0.,0.,1.,p.y,0.,0.,0.,0.])
+
+func opening_cast()->void:
+ trace.standins={}
+ await standins("opening",w.opening_army.keys())
+ await standins("wave1",w.first_wave.keys())
+ await standins("camp",w.assets.guards.keys())
+ refresh_troops()
+ await frames(1)
+
+func standins(label:String,kinds:Array)->void:
+ var buf:=pose_buffer()
+ var longest:={"us":0,"frames":0,"unit":"","kinds":kinds.size()}
+ for k in kinds:
+  var unit:String=game.catalog.units[k].uid
+  event="unit:"+unit
+  for id in w.roster[k][0]:w.present_part(k,id,buf)
+  var node:MultiMeshInstance3D=w.squads[w.roster[k][0][0]]
+  if not node.is_visible_in_tree() or not node.multimesh.mesh:check(false,"stand-in visibility "+unit)
+  var elapsed:=0
+  var count:=0
+  if not animated(k):
+   var start:=Time.get_ticks_usec()
+   var before:=recorded
+   if not await wait_for(func():return animated(k),"animated "+unit):return
+   count=recorded-before
+   elapsed=Time.get_ticks_usec()-start
+  if longest.unit=="" or elapsed>longest.us:
+   longest.us=elapsed
+   longest.frames=count
+   longest.unit=unit
+  if not count:await frames(1)
+  for id in w.roster[k][0]:w.squads[id].hide()
+ trace.standins[label]=longest
+ print("STANDIN ",label," ",longest)
+ check(not kinds.is_empty() and (label=="camp" or longest.us==0),"ready "+label)
+
+func animated(k:int)->bool:
+ for id in w.roster[k][0]:
+  if not w.squads[id].material_override.get_shader_parameter("rows"):return false
+ return true
+
+func parade()->void:
+ var buf:=pose_buffer()
  await gear(buf)
  var shown:=0
  for k in w.roster.size():
@@ -203,10 +241,11 @@ func parade()->void:
   if k in Ids.lords or k in Ids.woken or not w.meshes.has(key) or not w.meshes[key].poses:continue
   event="unit:"+game.catalog.units[k].uid
   for part in w.roster[k][0]:w.present_part(k,part,buf)
-  await frames(2)
+  await ready_rig(k,w.squads[w.roster[k][0][0]])
   for part in w.roster[k][0]:w.squads[part].hide()
   shown+=1
- w.troops()
+ refresh_troops()
+ await frames(1)
  trace.units=shown
  check(shown>0,"presented %d unit rows"%shown)
 
@@ -217,7 +256,7 @@ func buildings_first()->void:
   if not w.works.forms.table.has(b.model):continue
   event="building:"+b.model
   w.signs.hold(k,point,point,false)
-  await frames(2)
+  await finish_site(b.model)
   shown+=1
  w.signs.hold(-1,point,point,false)
  trace.buildings=shown
