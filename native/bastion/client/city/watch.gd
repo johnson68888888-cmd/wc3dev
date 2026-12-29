@@ -7,6 +7,8 @@ const TREE_MARK=4.5
 const GROUND_MARK=.92
 # Seconds the ground stays black after its fire.
 const ASHES=8.
+const DUSK_STEPS=95.
+const DAWN_STEPS=100.
 var world
 var hearth:=Hearth.new()
 var last_marks:=PackedFloat32Array()
@@ -39,22 +41,24 @@ func prepare(view)->void:
   add_child(lamp)
   lamps.append(lamp)
 
-func update(state:Dictionary)->void:
- var rules:Dictionary=world.rules
- var night:Dictionary=rules.climate.night
+func light_clock(state:Dictionary,night:Dictionary)->void:
  var wave_age:float=night.len*20.-state.dawn
  var dusk_left:float=night.dusk*20.-state.next
  if state.night:
   var onset:float=dusk_left if dusk_left>=0 and (state.endless
    or state.wave<state.waveLimit) else wave_age+night.dusk*20.
-  level=clampf(onset/95.,0.,1.)
+  level=smoothstep(0.,DUSK_STEPS,onset)
  else:level=0.
- if state.wave>0 and (state.endless or state.wave<state.waveLimit) and state.dawn<100 and dusk_left<0:
-  level=clampf(state.dawn/100.,0.,1.)
+ if state.wave>0 and (state.endless or state.wave<state.waveLimit) and state.dawn<DAWN_STEPS and dusk_left<0:
+  level=smoothstep(0.,DAWN_STEPS,state.dawn)
  until=-dusk_left
  dark=state.night
  if dark or until<=0.:span=0.
  else:span=maxf(span,until)
+
+func update(state:Dictionary)->void:
+ var rules:Dictionary=world.rules
+ light_clock(state,rules.climate.night)
  tend(state)
  var n:=0
  if level>0.:
@@ -86,7 +90,8 @@ func animate(t:float)->void:
 
 # The sun crosses the sky between dawn and dusk, a little every frame. A drill without waves keeps a clear forenoon.
 func shine(back:float)->void:
- var day:=1. if dark else .32
+ # Cross into the morning arc under full moonlight, before the sun starts to return.
+ var day:=(0. if until>0. else 1.) if dark else .32
  if span>0.:day=1.-clampf((until+back)/span,0.,1.)
  if day==hour and level==amount:return
  var turned:bool=absf(day-dome_hour)>.01 or absf(level-amount)>0.
@@ -95,7 +100,6 @@ func shine(back:float)->void:
  if turned:dome_hour=day
  RenderingServer.global_shader_parameter_set("dusk",level)
  world.field.light(day,level,turned)
- world.field.env.glow_intensity=lerpf(.5,.62,level)
 
 func tend(state:Dictionary)->void:
  var step:int=state.step

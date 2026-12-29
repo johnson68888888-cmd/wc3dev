@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://deeds/tears.gdshaderinc"
 #include "res://relief.gdshaderinc"
+#include "res://world/moon.gdshaderinc"
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm : filter_linear_mipmap_anisotropic;
@@ -64,6 +65,7 @@ void vertex(){
  VERTEX=p;
  bent=p;
  NORMAL=normalize(n);
+ moon_facing=moon_side(MODEL_NORMAL_MATRIX,NORMAL);
 }
 #include "res://deeds/iron.gdshaderinc"
 // The bone emperor: green fire in the cracks of old bone and in his red runes.
@@ -158,7 +160,8 @@ void fragment(){
  vec3 skin=texture(orm,UV).rgb;
  // The mesh carries no tangents. The painted relief follows the screen derivatives of the posed surface.
  vec2 relief_xy=texture(bumps,UV).xy*2.-1.;
- NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,normalize(NORMAL),relief_xy,0.);
+ vec3 plane=normalize(NORMAL);
+ NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,plane,relief_xy,0.);
  float graze=pow(1.-min(1.,abs(dot(NORMAL,VIEW))),3.);
  float flesh=0.;
  vec3 light;
@@ -190,4 +193,5 @@ void fragment(){
  ROUGHNESS=mix(max(.3,skin.g),.16,flesh*.85);
  METALLIC=skin.b*.4;
  EMISSION=light+vec3(.5,.12,.07)*hurt*(.15+graze);
+ EMISSION+=moon_edge(plane,VIEW,ALBEDO);
 }

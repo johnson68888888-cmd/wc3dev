@@ -24,11 +24,11 @@ func setup(actors,meta)->void:
  env.background_color=HAZE[int(atlas.cold)]
  if sky==3:
   env.volumetric_fog_density=.004
-  env.volumetric_fog_albedo=Color("#c5cbd0")
+  env.volumetric_fog_albedo=MIST[Look.DAY]
   env.volumetric_fog_length=140.
  elif sky>0:
   env.volumetric_fog_density=.0009
-  env.volumetric_fog_albedo=Color("#aeb9c4")
+  env.volumetric_fog_albedo=RAIN[Look.DAY]
   shower()
  if actors.rules.maps[atlas.key].map.water!="none":water(actors)
 

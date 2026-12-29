@@ -39,7 +39,23 @@ var extras:=preload("res://world/understory.gd").new()
 var anchor:=Vector2(9999.,9999.)
 var prior:=-1.
 
-# One light set for every map: the web version's sun, sky, warm fill and film curve.
+# Linear light by day and by night.
+enum Look {DAY,NIGHT}
+const MOON:=Vector3(-.55,.72,-.46)
+const TONE:=[Color(1.,.9,.76),Color(.43,.69,1.)]
+const POWER:=[1.19,.76]
+const FILL:=[.143,.074]
+const SKY_GAIN:=[.577,.44]
+const ZENITH:=[Vector3(.52,.55,.6),Vector3(.25,.44,.78)]
+const BOUNCE:=[Vector3(.12,.1,.07),Vector3(.08,.10,.15)]
+const HALO:=[1.1,.38]
+const FOCUS:=[24.,18.]
+const EDGE:=[0.,.035]
+const GLOW:=Vector2(.5,.62)
+const MIST:=[Color("#c5cbd0"),Color("#a3bfdf")]
+const RAIN:=[Color("#aeb9c4"),Color("#94afd1")]
+var moon_tone:=Vector3.ZERO
+
 func daylight()->void:
  env.tonemap_exposure=1.157
  env.tonemap_white=16.
@@ -66,20 +82,27 @@ func light(day:float,night:float,dome_too:=true)->void:
  var climb:=lerpf(.36,1.1,sin(PI*day))
  var turn:=-2.2+(day-.5)*1.6
  var way:=Vector3(cos(climb)*cos(turn),sin(climb),cos(climb)*sin(turn))
- way=way.lerp(Vector3(-.45,.62,-.62),night).normalized()
+ way=way.lerp(MOON,night).normalized()
  sun.basis=Basis.looking_at(-way)
- var tone:=Color(1.,.9,.76).lerp(Color(.66,.76,1.),night)
+ var tone:=TONE[Look.DAY].lerp(TONE[Look.NIGHT],night)
  sun.light_color=tone.linear_to_srgb()
- sun.light_energy=lerpf(1.19,.5,night)
- fill.light_energy=lerpf(.143,.09,night)
+ sun.light_energy=lerpf(POWER[Look.DAY],POWER[Look.NIGHT],night)
+ fill.light_energy=lerpf(FILL[Look.DAY],FILL[Look.NIGHT],night)
  # The sky is filtered again whenever it changes, so it follows in small steps.
  if not dome_too:return
- var above:=Vector3(.52,.55,.6).lerp(Vector3(.34,.42,.6),night)*lerpf(.577,.36,night)
- var below:=Vector3(.12,.1,.07).lerp(Vector3(.08,.06,.04),night)*lerpf(.577,.36,night)
- dome.set_shader_parameter("above",above)
- dome.set_shader_parameter("below",below)
+ var rgb:=Vector3(tone.r,tone.g,tone.b)
+ moon_tone=rgb*lerpf(EDGE[Look.DAY],EDGE[Look.NIGHT],night*night)
+ RenderingServer.global_shader_parameter_set(&"moon_direction",way)
+ RenderingServer.global_shader_parameter_set(&"moon_tone",moon_tone)
+ env.glow_intensity=lerpf(GLOW.x,GLOW.y,night)
+ if sky==3:env.volumetric_fog_albedo=MIST[Look.DAY].lerp(MIST[Look.NIGHT],night)
+ elif sky>0:env.volumetric_fog_albedo=RAIN[Look.DAY].lerp(RAIN[Look.NIGHT],night)
+ var energy:=lerpf(SKY_GAIN[Look.DAY],SKY_GAIN[Look.NIGHT],night)
+ dome.set_shader_parameter("above",ZENITH[Look.DAY].lerp(ZENITH[Look.NIGHT],night)*energy)
+ dome.set_shader_parameter("below",BOUNCE[Look.DAY].lerp(BOUNCE[Look.NIGHT],night)*energy)
  dome.set_shader_parameter("sun_way",way)
- dome.set_shader_parameter("sun_glow",Vector3(tone.r,tone.g,tone.b)*lerpf(1.1,.4,night))
+ dome.set_shader_parameter("sun_focus",lerpf(FOCUS[Look.DAY],FOCUS[Look.NIGHT],night))
+ dome.set_shader_parameter("sun_glow",rgb*lerpf(HALO[Look.DAY],HALO[Look.NIGHT],night))
 
 static func layer_array(folder:String,file:String,size:int)->Texture2DArray:
  if layers.has(file):return layers[file]
