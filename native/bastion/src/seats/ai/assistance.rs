@@ -7,8 +7,7 @@ impl Sim {
         let t = self.s.step;
         let p = &r.deputy;
         let wave = self.s.phase();
-        let fighting =
-            wave.remaining > 0 || wave.king_at > 0 || !wave.extra.is_empty() || wave.number > 0 && self.s.night(r);
+        let fighting = self.s.fighting_wave(r);
         let imminent = !self.s.mode.waves.is_empty() && wave.next <= t + p.hero.warning * HZ;
         let m = &self.s.seats[seat].ai;
         let pilot = m.deputy.enabled(Domain::Hero);
@@ -99,11 +98,11 @@ impl View<'_> {
     }
 }
 
-type Wallet = (i32, i32);
+pub(super) type Wallet = (i32, i32);
 /// Reservations overlap. A hero alone can draw on the hero reserve. Research and all
 /// construction spend the city allocation, only troop training uses the recruiting fund.
 pub(super) struct Purses {
-    city: Wallet,
+    pub(super) city: Wallet,
     army: Wallet,
     hero: Wallet,
     full: bool,
@@ -183,5 +182,11 @@ impl Purses {
             }
         }
         &mut self.city
+    }
+}
+impl State {
+    pub(super) fn fighting_wave(&self, r: &Rules) -> bool {
+        let wave = self.phase();
+        wave.remaining > 0 || wave.king_at > 0 || !wave.extra.is_empty() || wave.number > 0 && self.night(r)
     }
 }

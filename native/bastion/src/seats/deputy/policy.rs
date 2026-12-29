@@ -181,20 +181,23 @@ impl Policy {
             && (1..=32).contains(&self.detour)
             && (self.detour..=64).contains(&self.route_radius)
             && self.tower_ring.iter().all(|n| (1..=48).contains(n))
-            && self.styles.iter().enumerate().all(|(i, v)| {
-                v.quotas.iter().all(|v| v[0] >= 0. && v[1] >= 0. && v[0] + v[1] <= 1.)
-                    && v.id as usize == i
-                    && !v.name.trim().is_empty()
-                    && v.name.chars().count() <= 16
-                    && v.keep_towers <= v.towers
-                    && v.opening_towers <= v.towers
-                    && (1..=64).contains(&v.towers)
-                    && v.walls <= 512
-                    && (1..=1024).contains(&v.soldiers)
-                    && (1..=4000).contains(&v.population)
-                    && (1..=32).contains(&v.barracks)
-                    && is_hero(v.summon)
-                    && UnitKind::SOLDIERS.contains(&v.recruit)
-            })
+            && self.valid_styles()
+    }
+    fn valid_styles(&self) -> bool {
+        self.styles.iter().enumerate().all(|(i, v)| {
+            v.quotas.iter().all(|v| v[0] >= 0. && v[1] >= 0. && v[0] + v[1] <= 1.)
+                && v.id as usize == i
+                && !v.name.trim().is_empty()
+                && v.name.chars().count() <= 16
+                && v.keep_towers <= v.towers
+                && v.opening_towers <= v.towers
+                && (1..=64).contains(&v.towers)
+                && v.walls <= 512
+                && (1..=1024).contains(&v.soldiers)
+                && (1..=4000).contains(&v.population)
+                && (1..=32).contains(&v.barracks)
+                && is_hero(v.summon)
+                && UnitKind::SOLDIERS.contains(&v.recruit)
+        })
     }
 }

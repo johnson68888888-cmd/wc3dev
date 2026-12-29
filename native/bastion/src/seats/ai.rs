@@ -5,12 +5,14 @@ mod army;
 mod assistance;
 mod budget;
 mod city;
+mod defenses;
 mod doctrine;
 pub use doctrine::Siege;
 mod economy;
 mod hero;
 mod recruit;
 mod sense;
+mod strategy;
 use budget::{Bid, Proposals};
 use sense::View;
 #[cfg(test)]

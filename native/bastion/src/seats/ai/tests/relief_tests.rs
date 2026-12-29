@@ -1,3 +1,4 @@
+//! Reinforcement timing, safe approaches and loss of sight.
 use super::*;
 
 #[test]
@@ -42,13 +43,8 @@ fn infer_the_approach_only_from_sightings_and_abandon_an_explored_start() {
     plan.intel.push(Intel { id: g.s.next(), p: inner, base: false, armed: false, seen: g.s.step });
     assert_eq!(objective(&g, &mut plan), Some(edge));
     for i in 1..r.siege.screen {
-        plan.intel.push(Intel {
-            id: g.s.next(),
-            p: inner.offset(-(i as f32), 0.),
-            base: false,
-            armed: false,
-            seen: g.s.step,
-        });
+        let p = inner.offset(-(i as f32), 0.);
+        plan.intel.push(Intel { id: g.s.next(), p, base: false, armed: true, seen: g.s.step });
     }
     assert_eq!(objective(&g, &mut plan), Some(inner));
 }
@@ -132,42 +128,8 @@ fn rush_a_battery_only_to_a_breach_the_vanguard_can_still_see() {
     let m = &mut r.siege.muster;
     let (age, begin) = (m.relay_seconds * HZ, m.rotation.after * HZ);
     m.relay_force = [m.sortie; 3];
-    for i in 0..m.sortie {
-        let kind = if i < r.siege.battery { UnitKind::MORTAR } else { UnitKind::GUARD };
-        g.s.spawn(&r, me, kind, home.offset(-4., i as f32 % 12.), false);
-    }
-    // A small town would attack immediately on reaching its ordinary population goal.
-    for i in 0..16 {
-        let id = g.s.next();
-        g.s.sites.push(Site {
-            id,
-            seat: me,
-            k: Building::HOUSE,
-            p: home.offset(i as f32 * 3. - 24., -10.),
-            hp: 350.,
-            ..Default::default()
-        });
-    }
-    let sent = |g: &Sim, r: &Rules, timer| {
-        let t = g.s.step;
-        let mut plan = Plan {
-            task: Task::Advance,
-            point: target,
-            issued: t - age,
-            rally: t - timer,
-            scout_due: t + 1,
-            ..Plan::default()
-        };
-        plan.missions[Task::Regroup as usize] = r.siege.push;
-        plan.intel.push(Intel { id: keep, p: target, seen: t - 1, base: true, armed: true });
-        let pace = Pace::for_level(3);
-        let mut v = View::gather(g, r, &pace, &mut plan).unwrap();
-        v.pop = (v.men.len() as i32, 500);
-        let mut asks = Proposals::default();
-        asks.domain = Domain::Army;
-        army::advise(&v, &mut asks);
-        asks.allocate(&v).into_iter().any(|b| matches!(b.success, budget::Success::Mission(Task::Regroup, ..)))
-    };
+    muster(&mut g, &r, me, home);
+    let sent = |g: &Sim, r: &Rules, timer| marching(g, r, timer, target, age, keep);
     g.s.step = begin;
     assert!(!sent(&g, &r, age));
     g.s.seats[me].eyes.mask.fill(255);
@@ -198,4 +160,42 @@ fn rush_a_battery_only_to_a_breach_the_vanguard_can_still_see() {
     }
     assert!(!sent(&g, &r, delay - 1));
     assert!(sent(&g, &r, delay));
+}
+fn muster(g: &mut Sim, r: &Rules, me: SeatId, home: P) {
+    for i in 0..r.siege.muster.sortie {
+        let kind = if i < r.siege.battery { UnitKind::MORTAR } else { UnitKind::GUARD };
+        g.s.spawn(r, me, kind, home.offset(-4., i as f32 % 12.), false);
+    }
+    // A small town would attack immediately on reaching its ordinary population goal.
+    for i in 0..16 {
+        let id = g.s.next();
+        g.s.sites.push(Site {
+            id,
+            seat: me,
+            k: Building::HOUSE,
+            p: home.offset(i as f32 * 3. - 24., -10.),
+            hp: 350.,
+            ..Default::default()
+        });
+    }
+}
+fn marching(g: &Sim, r: &Rules, timer: u32, target: P, age: u32, keep: u32) -> bool {
+    let t = g.s.step;
+    let mut plan = Plan {
+        task: Task::Advance,
+        point: target,
+        issued: t - age,
+        rally: t - timer,
+        scout_due: t + 1,
+        ..Plan::default()
+    };
+    plan.missions[Task::Regroup as usize] = r.siege.push;
+    plan.intel.push(Intel { id: keep, p: target, seen: t - 1, base: true, armed: true });
+    let pace = Pace::for_level(3);
+    let mut v = View::gather(g, r, &pace, &mut plan).unwrap();
+    v.pop = (v.men.len() as i32, 500);
+    let mut asks = Proposals::default();
+    asks.domain = Domain::Army;
+    army::advise(&v, &mut asks);
+    asks.allocate(&v).into_iter().any(|b| matches!(b.success, budget::Success::Mission(Task::Regroup, ..)))
 }

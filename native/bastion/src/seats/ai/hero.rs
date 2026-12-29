@@ -12,30 +12,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         return;
     }
     if h.id == 0 {
-        if v.goals().is_some() && !v.full() && v.owner.hero.is_none() {
-            return;
-        }
-        if v.count(Building::HERO_ALTAR) == 0 {
-            if v.full() {
-                p.plot(102, Building::HERO_ALTAR);
-            }
-            return;
-        }
-        if v.owner.hero.is_none() && v.owner.ai.control.as_ref().is_some_and(|d| !d.choose) {
-            return;
-        }
-        if let Some(b) = v.ready(Building::HERO_ALTAR)
-            && b.queue.is_empty()
-        {
-            let choice = if let Some(style) = v.goals() {
-                style.summon
-            } else if v.pvp() && v.pace.level <= 2 {
-                UnitKind::IRON_GUARD
-            } else {
-                HERO
-            };
-            p.offer(128, Order::Train { k: v.owner.hero.unwrap_or(choice), site: b.id })
-        }
+        summon(v, p);
         return;
     }
     let Some(u) = v.champion else { return };
@@ -54,7 +31,7 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         }
         return;
     }
-    if h.storm <= v.t {
+    if h.storm <= v.t && u.stun <= v.t {
         cast(v, p, u)
     }
     if v.plan.hero_due > v.t || v.goals().is_none() && u.hp < u.max * 0.55 {
@@ -65,6 +42,32 @@ pub(super) fn advise(v: &View, p: &mut Proposals) {
         && v.g.s.inside(point)
     {
         p.with(71, Order::Move { units: vec![u.id], p: point, kind: Intent::Assault, queued: false }, Success::Recall)
+    }
+}
+fn summon(v: &View, p: &mut Proposals) {
+    if v.goals().is_some() && !v.full() && v.owner.hero.is_none() {
+        return;
+    }
+    if v.count(Building::HERO_ALTAR) == 0 {
+        if v.full() {
+            p.plot(102, Building::HERO_ALTAR);
+        }
+        return;
+    }
+    if v.owner.hero.is_none() && v.owner.ai.control.as_ref().is_some_and(|d| !d.choose) {
+        return;
+    }
+    if let Some(b) = v.ready(Building::HERO_ALTAR)
+        && b.queue.is_empty()
+    {
+        let choice = if let Some(style) = v.goals() {
+            style.summon
+        } else if v.pvp() && v.pace.level <= 2 {
+            UnitKind::IRON_GUARD
+        } else {
+            HERO
+        };
+        p.offer(128, Order::Train { k: v.owner.hero.unwrap_or(choice), site: b.id })
     }
 }
 fn learn(v: &View, p: &mut Proposals, u: &Body) {
@@ -159,6 +162,9 @@ fn destination(v: &View, u: &Body) -> Option<P> {
         let close = v.men.iter().filter(|m| m.pos.dist2(u.pos) <= 22. * 22.).count();
         return if close < 2 && u.pos.dist2(v.home) > 400. { Some(v.home) } else { Some(v.plan.point) };
     }
+    resupply(v, u)
+}
+fn resupply(v: &View, u: &Body) -> Option<P> {
     if !v.returning()
         && let Some(x) = v
             .owner
@@ -200,20 +206,7 @@ fn cast(v: &View, p: &mut Proposals, u: &Body) {
         }
         let rank = sp.ranks[(h.skills[slot] - 1) as usize];
         let radius = if matches!(key, FLARE | NOVA) { rank.range } else { sp.auto.r };
-        let mut group = 0;
-        let mut point = None;
-        let mut best = f32::INFINITY;
-        for b in &v.foes {
-            let distance = u.pos.dist2(b.pos);
-            if distance > radius * radius || b.asleep {
-                continue;
-            }
-            group += 1;
-            if distance < best {
-                point = Some(b.pos);
-                best = distance
-            }
-        }
+        let (group, mut point) = nearby(v, u, radius);
         let mut need = sp.auto.n.max(1);
         if v.pace.level <= 2 {
             need += 2
@@ -236,4 +229,22 @@ fn cast(v: &View, p: &mut Proposals, u: &Body) {
         p.offer(123, Order::Cast { slot, p: point });
         return;
     }
+}
+
+fn nearby(v: &View, u: &Body, radius: f32) -> (usize, Option<P>) {
+    let mut group = 0;
+    let mut point = None;
+    let mut best = f32::INFINITY;
+    for b in &v.foes {
+        let distance = u.pos.dist2(b.pos);
+        if distance > radius * radius || b.asleep {
+            continue;
+        }
+        group += 1;
+        if distance < best {
+            point = Some(b.pos);
+            best = distance
+        }
+    }
+    (group, point)
 }

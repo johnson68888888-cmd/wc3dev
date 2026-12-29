@@ -41,12 +41,17 @@ impl Plot {
                 && connected(r.deputy.route_radius)
     }
 }
-fn joined(origin: P, (w, h): (i32, i32), extra: i32, pad: i32, free: &impl Fn(P) -> bool) -> bool {
+// A validated footprint spans at most 26 tiles. The longest detour is 64 tiles on either side.
+const BOUND: usize = 26 + 1 + 2 * 64;
+
+fn joined(origin: P, size: (i32, i32), extra: i32, pad: i32, free: &impl Fn(P) -> bool) -> bool {
+    let (w, h) = size;
     let (right, bottom) = (pad + w + extra, pad + h + extra);
     let (nx, nz) = (right + pad, bottom + pad);
-    let mut grid = vec![false; (nx * nz) as usize];
-    let mut mouths = Vec::new();
-    let slot = |x: i32, z: i32| (x + z * nx) as usize;
+    let area = (nx * nz) as usize;
+    let mut grid = [false; BOUND * BOUND];
+    let mut mouths = 0;
+    let mut start = 0;
     for z in 0..nz {
         for x in 0..nx {
             let in_x = (pad..right).contains(&x);
@@ -58,21 +63,49 @@ fn joined(origin: P, (w, h): (i32, i32), extra: i32, pad: i32, free: &impl Fn(P)
             if !(0..=extra).all(|i| (0..=extra).all(|j| free(p.offset(i as f32, j as f32)))) {
                 continue;
             }
-            grid[slot(x, z)] = true;
+            let i = (x + z * nx) as usize;
+            grid[i] = true;
             if (in_x && (z == pad - 1 || z == bottom)) || (in_z && (x == pad - 1 || x == right)) {
-                mouths.push((x, z))
+                mouths += 1;
+                start = i;
             }
         }
     }
-    if mouths.len() < 2 {
+    if mouths < 2 {
         return true;
     }
-    let mut stack = vec![mouths[0]];
-    while let Some((x, z)) = stack.pop() {
-        if x < 0 || z < 0 || x >= nx || z >= nz || !std::mem::take(&mut grid[slot(x, z)]) {
-            continue;
+    visit(&mut grid[..area], nx as usize, start);
+    let open = |x, z| grid[(x + z * nx) as usize];
+    !(pad..right).any(|x| open(x, pad - 1) || open(x, bottom))
+        && !(pad..bottom).any(|z| open(pad - 1, z) || open(right, z))
+}
+
+fn visit(grid: &mut [bool], width: usize, start: usize) {
+    let area = grid.len();
+    let mut stack = [0u16; BOUND * BOUND];
+    stack[0] = start as u16;
+    grid[start] = false;
+    let mut n = 1;
+    while n > 0 {
+        n -= 1;
+        let i = usize::from(stack[n]);
+        let mut push = |j: usize| {
+            if std::mem::take(&mut grid[j]) {
+                stack[n] = j as u16;
+                n += 1;
+            }
+        };
+        if !i.is_multiple_of(width) {
+            push(i - 1);
         }
-        stack.extend([(x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1)])
+        if !(i + 1).is_multiple_of(width) {
+            push(i + 1);
+        }
+        if i >= width {
+            push(i - width);
+        }
+        if i + width < area {
+            push(i + width);
+        }
     }
-    mouths.iter().all(|&(x, z)| !grid[slot(x, z)])
 }

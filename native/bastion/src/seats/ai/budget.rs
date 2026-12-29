@@ -41,6 +41,7 @@ impl Success {
 }
 enum Request {
     Plot(Building),
+    Works,
     Ready(Order),
 }
 struct Ask {
@@ -68,37 +69,29 @@ impl Proposals {
     pub fn plot(&mut self, score: u16, k: Building) {
         self.list.push(Ask { domain: self.domain, score, action: Request::Plot(k), success: Success::None })
     }
+    pub fn works(&mut self, score: u16) {
+        self.list.push(Ask { domain: self.domain, score, action: Request::Works, success: Success::None });
+    }
     pub fn allocate(mut self, v: &View) -> Vec<Bid> {
         self.list.sort_by_key(|a| std::cmp::Reverse(a.score));
         let mut wallets = super::assistance::Purses::new(v);
         let mut out = vec![];
         let mut placed = false;
         let mut search = 0;
-        let mut research = false;
-        let mut assigned = std::collections::BTreeSet::new();
-        let mut busy = Vec::new();
-        let mut recruited = 0;
-        let mut free = v.pop.1 - v.pop.0;
-        for ask in self.list {
-            let site =
-                matches!(ask.action, Request::Plot(_) | Request::Ready(Order::Build { .. } | Order::Rampart { .. }));
+        let mut jobs = Assignments { free: v.pop.1 - v.pop.0, ..Default::default() };
+        for mut ask in self.list {
+            let site = matches!(
+                ask.action,
+                Request::Works | Request::Plot(_) | Request::Ready(Order::Build { .. } | Order::Rampart { .. })
+            );
             if site && (placed || search >= 3) {
                 continue;
             }
-            let Some((gold, wood)) = ask.action.cost(v) else { continue };
-            let cmd = if let Request::Ready(o) = &ask.action { Some(o) } else { None };
-            if cmd.is_some_and(|o| !v.g.deputy_accepts(o)) {
-                continue;
+            if matches!(ask.action, Request::Works) {
+                let Some(plot) = city::works::choose(v, &mut wallets.city) else { continue };
+                ask.action = Request::Ready(plot.order());
             }
-            let cash = wallets.payer(v, ask.domain, cmd, (gold, wood));
-            let can_pay = gold <= cash.0 && wood <= cash.1;
-            if !can_pay {
-                if ask.score >= 65 {
-                    cash.0 = (cash.0 - gold).max(0);
-                    cash.1 = (cash.1 - wood).max(0);
-                }
-                continue;
-            }
+            let Some((cash, (gold, wood))) = ask.fund(v, &mut wallets) else { continue };
             let mut cmd = match ask.action {
                 Request::Plot(k) => {
                     search += 1;
@@ -106,34 +99,10 @@ impl Proposals {
                     Order::Build { k, p, vertical: false }
                 }
                 Request::Ready(cmd) => cmd,
+                Request::Works => unreachable!(),
             };
-            match &mut cmd {
-                Order::Move { units, .. }
-                | Order::Attack { units, .. }
-                | Order::Hold { units }
-                | Order::Stop { units } => {
-                    units.retain(|id| assigned.insert(*id));
-                    if units.is_empty() {
-                        continue;
-                    }
-                }
-                Order::Train { site, .. } | Order::Study { site: Some(site), .. } if busy.contains(site) => continue,
-                _ => {}
-            }
-            if let Order::Study { site, .. } = cmd {
-                if research {
-                    continue;
-                }
-                research = true;
-                busy.extend(site);
-            }
-            if let Order::Train { k, site } = cmd {
-                if recruited >= 2 || v.r.units[k].pop > free {
-                    continue;
-                }
-                free -= v.r.units[k].pop;
-                recruited += 1;
-                busy.push(site);
+            if !jobs.assign(&mut cmd, v) {
+                continue;
             }
             placed |= site;
             cash.0 -= gold;
@@ -144,6 +113,69 @@ impl Proposals {
             }
         }
         out
+    }
+}
+impl Ask {
+    fn fund<'a>(
+        &self,
+        v: &View,
+        wallets: &'a mut assistance::Purses,
+    ) -> Option<(&'a mut assistance::Wallet, assistance::Wallet)> {
+        let (gold, wood) = self.action.cost(v)?;
+        let cmd = if let Request::Ready(o) = &self.action { Some(o) } else { None };
+        if cmd.is_some_and(|o| !v.g.deputy_accepts(o)) {
+            return None;
+        }
+        let cash = wallets.payer(v, self.domain, cmd, (gold, wood));
+        let can_pay = gold <= cash.0 && wood <= cash.1;
+        if !can_pay {
+            if self.score >= 65 {
+                cash.0 = (cash.0 - gold).max(0);
+                cash.1 = (cash.1 - wood).max(0);
+            }
+            return None;
+        }
+        Some((cash, (gold, wood)))
+    }
+}
+#[derive(Default)]
+struct Assignments {
+    research: bool,
+    assigned: std::collections::BTreeSet<u32>,
+    busy: Vec<u32>,
+    recruited: usize,
+    free: i32,
+}
+impl Assignments {
+    fn assign(&mut self, cmd: &mut Order, v: &View) -> bool {
+        match cmd {
+            Order::Move { units, .. } | Order::Attack { units, .. } | Order::Hold { units } | Order::Stop { units } => {
+                units.retain(|id| self.assigned.insert(*id));
+                if units.is_empty() {
+                    return false;
+                }
+            }
+            Order::Train { site, .. } | Order::Study { site: Some(site), .. } if self.busy.contains(site) => {
+                return false;
+            }
+            _ => {}
+        }
+        if let Order::Study { site, .. } = *cmd {
+            if self.research {
+                return false;
+            }
+            self.research = true;
+            self.busy.extend(site);
+        }
+        if let Order::Train { k, site } = *cmd {
+            if self.recruited >= 2 || v.r.units[k].pop > self.free {
+                return false;
+            }
+            self.free -= v.r.units[k].pop;
+            self.recruited += 1;
+            self.busy.push(site);
+        }
+        true
     }
 }
 impl Request {

@@ -90,15 +90,7 @@ pub(super) fn study(v: &View, p: &mut Proposals, enemy: &Opposition) -> bool {
         && v.pace.level >= 3
         && v.offensives() >= 1
         && v.men.len() >= 20;
-    let surplus = v.pvp() && v.owner.gold >= 2500 && v.men.len() > 35;
-    let max_weapon = if surplus {
-        18
-    } else if v.prolonged() {
-        14
-    } else {
-        10
-    };
-
+    let max_weapon = refinement_limit(v);
     let housing = research::Knowledge::project(Building::HOUSE).unwrap();
     let options = subjects(v, preferred(v, enemy.fortified), housing, siege, max_weapon);
     for key in options {
@@ -133,4 +125,14 @@ pub(super) fn study(v: &View, p: &mut Proposals, enemy: &Opposition) -> bool {
         return data.place == Building::BARRACKS;
     }
     false
+}
+fn refinement_limit(v: &View) -> u32 {
+    let surplus = v.pvp() && v.owner.gold >= 2500 && v.men.len() > 35;
+    if surplus {
+        18
+    } else if v.prolonged() {
+        14
+    } else {
+        10
+    }
 }

@@ -1,6 +1,5 @@
 //! Control is an explicit exception to a seat-wide duty. A new order restarts the idle timer.
 use super::*;
-use crate::seats::Controller;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
@@ -16,7 +15,7 @@ pub(super) struct Held {
     pub(super) since: Option<u32>,
     grace: Option<u32>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    repair_only: bool,
+    pub(super) repair_only: bool,
 }
 impl Held {
     pub(super) fn scope(&self, orders: Orders) -> bool {
@@ -76,7 +75,7 @@ impl Mind {
     }
 }
 impl Sim {
-    fn find_held(&self, id: u32, site: bool) -> Option<Held> {
+    pub(super) fn find_held(&self, id: u32, site: bool) -> Option<Held> {
         let s = &self.s;
         if site {
             let b = &s.sites[self.site_index(id)?];
@@ -94,7 +93,7 @@ impl Sim {
     pub(crate) fn can_borrow(&self, id: u32, site: bool) -> bool {
         self.find_held(id, site).is_some_and(|h| h.scope(self.s.seats[self.s.acting].ai.deputy))
     }
-    fn borrow_target(&mut self, id: u32, site: bool, grace: Option<u32>) {
+    pub(super) fn borrow_target(&mut self, id: u32, site: bool, grace: Option<u32>) {
         if let Some(mut h) = self.find_held(id, site) {
             let m = &mut self.s.seats[self.s.acting].ai;
             if h.scope(m.deputy) {
@@ -206,96 +205,5 @@ impl Sim {
             h.remaining(r, d.delay, self.s.step) != Some(0)
         });
         self.s.seats[id].ai.control = Some(d)
-    }
-    pub(crate) fn deputy_accepts(&self, o: &Order) -> bool {
-        if matches!(
-            o,
-            Order::Deputy { .. }
-                | Order::HeroPilot { .. }
-                | Order::Control { .. }
-                | Order::Blueprint { .. }
-                | Order::PriestHeal { .. }
-        ) {
-            return false;
-        }
-        let seat = self.s.acting;
-        let a = &self.s.seats[seat];
-        let human = self.s.mode.slot(seat).controller == Controller::Human;
-        if !human {
-            return true;
-        }
-        !o.troops().iter().any(|&id| a.ai.held(id))
-            && !o.destination(self).is_some_and(|id| a.ai.held(id))
-            && !(o.for_hero() && a.ai.held(a.leader.id))
-    }
-    pub(crate) fn take_order(&mut self, o: &Order, before: usize, old_site: Option<u32>) {
-        let a = &self.s.seats[self.s.acting];
-        if a.ai.deputy.off() {
-            return;
-        }
-        if let Order::Repair { site, all: true } = *o {
-            if !a.ai.held(site)
-                && let Some(mut h) = self.find_held(site, true)
-                && h.scope(a.ai.deputy)
-            {
-                h.repair_only = true;
-                self.s.seats[self.s.acting].ai.control().held.insert(site, h);
-            }
-            return;
-        }
-        if o.for_hero() && a.leader.id != 0 {
-            self.borrow_target(a.leader.id, false, None)
-        }
-        if let Some(id) = old_site.or_else(|| o.destination(self)) {
-            self.borrow_target(id, true, None);
-        }
-        for &id in o.troops() {
-            self.borrow_target(id, false, None);
-        }
-        if matches!(o, Order::Unload { .. } | Order::Remove { .. }) {
-            for i in before..self.s.units.len() {
-                self.borrow_target(self.s.units[i].id, false, None)
-            }
-        }
-    }
-}
-impl Order {
-    fn troops(&self) -> &[u32] {
-        match self {
-            Self::Hold { units } | Self::Stop { units } | Self::Attack { units, .. } | Self::Move { units, .. } => {
-                units
-            }
-            _ => &[],
-        }
-    }
-    pub(crate) fn destination(&self, g: &Sim) -> Option<u32> {
-        match *self {
-            Self::Train { site, .. }
-            | Self::Repair { site, .. }
-            | Self::Upgrade { site }
-            | Self::Cancel { site, .. }
-            | Self::Remove { site }
-            | Self::Unload { site, .. }
-            | Self::Rally { site, .. }
-            | Self::Study { site: Some(site), .. } => Some(site),
-            Self::Study { key, .. } | Self::Abandon { key } => {
-                g.s.seats[g.s.acting].tech.jobs.iter().find(|j| j.topic == key).map(|j| j.site)
-            }
-            _ => None,
-        }
-    }
-    fn for_hero(&self) -> bool {
-        matches!(
-            self,
-            Self::Gear { .. }
-                | Self::Buy { .. }
-                | Self::Sell { .. }
-                | Self::Use { .. }
-                | Self::Rearrange { .. }
-                | Self::Learn { .. }
-                | Self::Gift { .. }
-                | Self::Toggle { .. }
-                | Self::Cast { .. }
-        )
     }
 }

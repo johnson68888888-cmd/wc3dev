@@ -42,7 +42,8 @@ impl Marked {
             .collect::<Vec<_>>();
         let (gold, wood) = mind.money(r);
         json!({"level":mind.level(),"tier":d.level,"delegated":d.delegated(s.step),
-        "legends":s.seats[s.acting].record.run.items.get(crate::gear::ORANGE).copied().unwrap_or(0),"style":d.style,"keep":d.keep,"reserve":d.reserve,
+        "legends":s.seats[s.acting].record.run.items.get(crate::gear::ORANGE).copied().unwrap_or(0),
+ "style":d.style,"keep":d.keep,"reserve":d.reserve,
         "gold":gold,"wood":wood,"delay":d.delay,"choose":d.choose,"pilot":mind.deputy.enabled(Domain::Hero),
         "held":held,"units":self.troops,"sites":self.sites,"manual":self.manual,
         "medics":self.medics,"healing":!self.disabled,"plans":d.plans,"reviewing":d.reviewing})

@@ -37,32 +37,14 @@ impl Lobby {
         let guard = mode.guards.map(|id| mode.slot(id).clone()).ok_or("缺少野外守军")?;
         let original = mode.waves.first().ok_or("缺少尸潮配置")?.to_owned();
         let source = mode.slot(original.seat).clone();
-        if self.split && !self.waves || self.rivals && !self.split {
-            return Err("请核对尸潮数量和阵营关系");
-        }
-        let contest = self.towns.iter().any(|t| t.team != self.towns[0].team);
-        if !self.waves && !contest {
-            return Err("混战至少需要两支不同的队伍");
-        }
+        let contest = self.contested()?;
         if n == 1 && !self.split && self.towns[0].team == city.team {
             let cfg = &mut mode.seats[city.id.index()];
             self.towns[0].apply(cfg, self.p);
             mode.validate()?;
             return Ok(mode);
         }
-        mode.seats.clear();
-        for (i, town) in self.towns.iter().enumerate() {
-            let start = *map.starts.get(town.start).ok_or("请重新选择城址")?;
-            if !(1..=8).contains(&town.team)
-                || self.towns[..i].iter().any(|a| a.color == town.color || a.start == town.start)
-            {
-                return Err("请选择不同的旗色和城址，并核对队伍");
-            }
-            let mut cfg = city.clone();
-            cfg.id = SeatId(i as u8);
-            town.apply(&mut cfg, if n == 1 { self.p } else { start });
-            mode.seats.push(cfg);
-        }
+        self.assign(&mut mode, &city, &map.starts)?;
         mode.key = match (contest, self.waves) {
             (true, true) => "core:siege_skirmish",
             (true, false) => "core:skirmish",
@@ -90,6 +72,33 @@ impl Lobby {
         mode.seats.push(Slot { id, team: GUARD, ..guard });
         mode.validate()?;
         Ok(mode)
+    }
+    fn contested(&self) -> Result<bool, &'static str> {
+        if self.split && !self.waves || self.rivals && !self.split {
+            return Err("请核对尸潮数量和阵营关系");
+        }
+        let contest = self.towns.iter().any(|t| t.team != self.towns[0].team);
+        if !self.waves && !contest {
+            return Err("混战至少需要两支不同的队伍");
+        }
+        Ok(contest)
+    }
+    fn assign(&self, mode: &mut Mode, city: &Slot, starts: &[P]) -> crate::research::Answer {
+        let n = self.towns.len();
+        mode.seats.clear();
+        for (i, town) in self.towns.iter().enumerate() {
+            let start = *starts.get(town.start).ok_or("请重新选择城址")?;
+            if !(1..=8).contains(&town.team)
+                || self.towns[..i].iter().any(|a| a.color == town.color || a.start == town.start)
+            {
+                return Err("请选择不同的旗色和城址，并核对队伍");
+            }
+            let mut cfg = city.clone();
+            cfg.id = SeatId(i as u8);
+            town.apply(&mut cfg, if n == 1 { self.p } else { start });
+            mode.seats.push(cfg);
+        }
+        Ok(())
     }
     pub(crate) fn open(self, g: &mut crate::game::Sim, r: &Rules) -> crate::research::Answer {
         if self.towns.iter().filter(|t| t.human).count() != 1 {

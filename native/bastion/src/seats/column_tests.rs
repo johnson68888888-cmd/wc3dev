@@ -1,3 +1,4 @@
+//! Split wave clocks, approaches, routing and restore checks.
 use super::{lobby_tests::lobby, *};
 use crate::{digest::full, game::Sim, tests::setup};
 
