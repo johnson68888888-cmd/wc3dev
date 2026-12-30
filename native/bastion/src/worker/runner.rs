@@ -99,7 +99,7 @@ impl Delta {
                 frame.fill(s, cache, self.reset, self.recheck);
             }
         } else {
-            frame.summary.clear();
+            frame.news.clear();
             frame.update_map = false;
             frame.update_fog = false;
             frame.events.clear();
@@ -149,10 +149,7 @@ pub(super) fn run(mut s: Session, rx: Receiver<Input>, out: &Sender<Output>) {
         if let Some(request) = request {
             match request {
                 Input::Shutdown => return,
-                Input::Recycle(mut f) => {
-                    f.summary.clear();
-                    pool.push(f)
-                }
+                Input::Recycle(f) => pool.push(f),
                 Input::Order(id, task) => delta.execute(&mut s, id, task),
                 Input::Advance(n) => delta.advance(&mut s, n, begin),
                 Input::Adopt(rules) => s.rules = rules,

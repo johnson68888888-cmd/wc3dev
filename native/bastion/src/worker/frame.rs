@@ -2,6 +2,7 @@
 use super::*;
 use crate::{probe::Lots, view::View};
 use glam::Vec3;
+use serde_json::Value;
 use std::time::Instant;
 #[derive(Default)]
 pub(super) struct Cache {
@@ -14,14 +15,18 @@ pub(super) struct Cache {
     roster: Vec<u32>,
     cargo: Arc<str>,
     academy: Arc<str>,
+    panel: Arc<Value>,
+    generation: u64,
 }
 #[derive(Default)]
 pub struct Frame {
     pub(super) view: View,
     pub(super) ui: Arc<crate::local::Selection>,
     pub tick: u32,
-    pub summary: String,
-    pub(super) review: Option<serde_json::Value>,
+    pub panel: Arc<Value>,
+    /// How the panel differs from the one of the packet before. Empty when this packet carries no picture.
+    pub(super) news: String,
+    pub(super) review: Option<Value>,
     pub academy: Arc<str>,
     pub cargo: Arc<str>,
     pub(crate) ledger: Option<Arc<crate::legacy::Ledger>>,
@@ -44,6 +49,17 @@ impl Cache {
     pub fn new(t: &[f32]) -> Self {
         Self { terrain: t.into(), ..Self::default() }
     }
+    /// Keep the panel for the next packet and write down how it differs from the last one.
+    fn tell(&mut self, panel: Value, generation: u64, news: &mut String) -> Arc<Value> {
+        // The stream drops the packets of an older battle, so the first of a new one has nothing to build on.
+        if std::mem::replace(&mut self.generation, generation) != generation {
+            self.panel = Default::default()
+        }
+        news.clear();
+        news::write_news(&self.panel, &panel, news);
+        self.panel = panel.into();
+        self.panel.clone()
+    }
 }
 impl Frame {
     pub(super) fn fill(&mut self, s: &mut Session, cache: &mut Cache, reset: bool, recheck: bool) {
@@ -63,7 +79,8 @@ impl Frame {
         g.timings.add(crate::timing::PACKET, begin);
         let begin = Instant::now();
         let watching = self.review.is_some();
-        g.summary_into(r, &mut cache.roster, &mut self.summary, self.review.take());
+        let panel = g.panel(r, &mut cache.roster, self.review.take());
+        self.panel = cache.tell(panel, self.generation, &mut self.news);
         if watching || g.lab.is_some() {
             cache.ledger = None;
         } else if reset || cache.kit_at != g.s.seats[g.s.acting].kit.revision || g.s.end != 0 {
