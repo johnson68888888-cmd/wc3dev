@@ -3,6 +3,7 @@ import * as T from 'three';
 import { fine, geom, sample } from '../../../experiments/godot-siege/baker.mjs';
 import { dressedModel as getModel } from './bind.mjs';
 import { clear } from './clearance.mjs';
+import { clench } from './clench.mjs';
 import { mend } from './mend.mjs';
 import { inRow, poised } from './poise.mjs';
 import { cloak, hemWeights } from './robes.mjs';
@@ -22,6 +23,7 @@ const FORGED = [0.42, 0.3];
 export async function servant(id, dst) {
   const m = await getModel(`calamity/${id}`);
   mend(m.parts[0]);
+  clench(id, m.parts[0]);
   if (id === 'R22') hemWeights(m.parts[0]);
   const blow = m.animations.find((c) => c.name === 'Strike').clone();
   blow.name = 'Blow';

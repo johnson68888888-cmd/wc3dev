@@ -191,6 +191,7 @@ export async function bake(k, dst) {
     if (g.load) load = seat;
   }
   const own = `horde-${id}`;
+  body.owner = own;
   const all = 80 + frames.reduce((a, b) => a + b);
   const parts = [
     [own, `legion/${id}`, body],
