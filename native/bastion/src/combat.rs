@@ -48,7 +48,7 @@ impl Sim {
                 self.s.emit(Event::SunArrow { p: m.dst, landed: true });
             } else if m.due.saturating_sub(m.fired) == 1
                 && let Projectile::Unit(k) = m.kind
-                && k != UnitKind::GUNNER
+                && !k.shoots_bullets()
             {
                 self.s.emit(Event::WeaponContact(m.dst, k));
             }
@@ -130,7 +130,7 @@ impl Sim {
             self.s.shots.push(m);
             self.alert(r, src, d.noise);
             self.s.emit(Event::Shot(kind));
-            if kind == Projectile::Snipe || kind == Projectile::Unit(UnitKind::GUNNER) {
+            if kind.bullet() {
                 self.s.emit(Event::Ray(src, dst))
             }
         }

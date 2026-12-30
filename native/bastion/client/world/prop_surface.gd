@@ -15,6 +15,7 @@ static func finish(key:String)->Vector4:
  var name_key:=key.trim_prefix("detail-").trim_prefix("prop-").trim_prefix("siege-")
  if name_key.begins_with("arcane-") or name_key.begins_with("tide-"):
   if name_key in ["arcane-W02","arcane-W10"]:return CLOTH
+  if name_key in ["arcane-keep","arcane-house","arcane-wall","arcane-gate"]:return STONE
   return FORGED
  match name_key:
   "shrub","reeds","ground-sedge","ground-meadow","ground-fern","ground-briar":return LEAF
@@ -23,6 +24,8 @@ static func finish(key:String)->Vector4:
   "banner","canyon-wagon","canyon-supplies":return CLOTH
   "arms","relics-bloodBlade","relics-goldFeather","dress-orrery","dress-anchor","dress-lamp":return FORGED
   "thornwood-braced-pike","thornwood-net-crossbow","thornwood-amber-staff","dress-starlamp":return FORGED
+  "sky-keep","sky-house","sky-wall","sky-gate":return FORGED
+  "calamity-spire","calamity-sorrow-well":return HORN
   "dress-bones","dress-ribs","dress-clam","thornwood-spider-brood","thornwood-beetle-husk":return HORN
   "stone","missiles-siegeStone","canyon-ore","canyon-cliff","canyon-bridge","thornwood-antler-stone":return STONE
   "dress-pillar","dress-lavaarch","dress-basalt","dress-column","dress-menhir","dress-statue":return STONE
@@ -38,6 +41,9 @@ static func apply(mat:ShaderMaterial,key:String)->void:
 static func goods(view)->Dictionary:
  var items:Dictionary=view.read_json("props")
  var close:Dictionary=view.read_json("prop-detail")
+ var halls:Dictionary=view.read_json("factions")
+ items.meshes.merge(halls.meshes)
+ items.props.merge(halls.props)
  for key in close:
   if not items.meshes.has(key):continue
   var piece:Dictionary=close[key]

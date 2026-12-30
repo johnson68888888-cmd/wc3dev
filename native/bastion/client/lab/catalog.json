@@ -1307,6 +1307,40 @@
       ]
      }
     ]
+   },
+   {
+    "name": "阵营士兵",
+    "items": [
+     {
+      "name": "驼背骨仆",
+      "unit": "core:calamity-bonebearer"
+     },
+     {
+      "name": "断翼狂徒",
+      "unit": "core:calamity-fallen"
+     },
+     {
+      "name": "六足幼虫",
+      "unit": "core:calamity-broodling"
+     },
+     {
+      "name": "半机残次品",
+      "unit": "core:calamity-husk"
+     }
+    ]
+   },
+   {
+    "name": "阵营建筑",
+    "items": [
+     {
+      "name": "哀泣之井",
+      "colony": "calamity-sorrow-well"
+     },
+     {
+      "name": "灾厄尖塔",
+      "colony": "calamity-spire"
+     }
+    ]
    }
   ]
  },
@@ -2047,6 +2081,40 @@
       ]
      }
     ]
+   },
+   {
+    "name": "阵营士兵",
+    "items": [
+     {
+      "name": "近战步兵",
+      "unit": "core:sky-sentry"
+     },
+     {
+      "name": "远程枪手",
+      "unit": "core:sky-marksman"
+     }
+    ]
+   },
+   {
+    "name": "阵营建筑",
+    "items": [
+     {
+      "name": "神庭主城",
+      "colony": "sky-keep"
+     },
+     {
+      "name": "神庭住所",
+      "colony": "sky-house"
+     },
+     {
+      "name": "神庭城墙",
+      "colony": "sky-wall"
+     },
+     {
+      "name": "神庭城门",
+      "colony": "sky-gate"
+     }
+    ]
    }
   ]
  },
@@ -2510,6 +2578,40 @@
      {
       "name": "蚀日日轮",
       "colony": "arc-W11"
+     }
+    ]
+   },
+   {
+    "name": "阵营士兵",
+    "items": [
+     {
+      "name": "学徒法师",
+      "unit": "core:arcane-apprentice"
+     },
+     {
+      "name": "石砌守卫",
+      "unit": "core:arcane-sentinel"
+     }
+    ]
+   },
+   {
+    "name": "阵营建筑",
+    "items": [
+     {
+      "name": "奥庭主城",
+      "colony": "arcane-keep"
+     },
+     {
+      "name": "奥庭住所",
+      "colony": "arcane-house"
+     },
+     {
+      "name": "奥庭城墙",
+      "colony": "arcane-wall"
+     },
+     {
+      "name": "奥庭城门",
+      "colony": "arcane-gate"
      }
     ]
    }

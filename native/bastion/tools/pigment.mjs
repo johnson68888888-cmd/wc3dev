@@ -1,6 +1,7 @@
 // Use the colour of the master mesh where the production skin was packed at a quarter of its area.
 // Preserve the cast's dye and glow rules. Where the layout changed, replace all its maps together.
 import { closeSync, openSync, readFileSync as read, readSync, statSync } from 'node:fs';
+import { pictures } from './factions/bake.mjs';
 import { paints, stain } from './gloves.mjs';
 import { load, save } from './trees-pixels.mjs';
 
@@ -77,6 +78,7 @@ export function pigment(dst) {
   for (const id of ['H01', 'H02', 'H03', 'H04']) paint('horde-' + id, 'art/legion/' + id + '/color-0.jpeg', 2048);
   legion(paint);
   for (const [key, [file, size]] of masters) paint(key, file, size);
+  for (const row of pictures()) paint(...row);
   return pending;
 }
 

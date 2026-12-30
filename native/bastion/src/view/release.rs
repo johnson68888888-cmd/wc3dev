@@ -27,6 +27,8 @@ fn point(k: UnitKind) -> Option<[f32; 3]> {
             "core:hire-net-hunter" => [-0.077, 0.777, 0.582],
             "core:hire-ivory-priestess" => [0.23, 1.23, 0.32],
             "core:hire-dwarf-gunner" => [-0.0287, 0.8025, 0.7488],
+            "core:sky-marksman" => [-0.145, 1.712, 1.079],
+            "core:arcane-apprentice" => [0.338, 1.736, 1.179],
             "core:hire-dwarf-mortar" => [0.0182, 0.8983, 0.6168],
             _ => return None,
         },
@@ -37,7 +39,14 @@ pub fn look(r: &Rules, m: &Missile) -> f32 {
     match m.kind {
         Projectile::Arrow => 0.,
         Projectile::Unit(UnitKind::PRIEST) => HOLY,
-        Projectile::Unit(k) if UnitKind::BASE.get(k.index()) == Some(&"core:hire-ivory-priestess") => EMBER,
+        Projectile::Unit(k)
+            if matches!(
+                UnitKind::BASE.get(k.index()),
+                Some(&("core:hire-ivory-priestess" | "core:arcane-apprentice"))
+            ) =>
+        {
+            EMBER
+        }
         Projectile::Tower if m.splash > 4. => STONE,
         Projectile::Tower if m.splash > 0. => SPEAR,
         // The tower of spikes throws one of its own.

@@ -119,6 +119,7 @@ function tracks() {
 /** Seconds of the idle clip in the model of every body. */
 function rests() {
   const art = new URL('../../games/bastion3d/src/assets/', root);
+  const own = new URL('../../art/factions/', root);
   const { basic, media } = JSON.parse(read(new URL('data/bake/actors.json', root)));
   const files = new Map([
     ...basic.map((key) => [key, `models/${key}`]),
@@ -127,7 +128,8 @@ function rests() {
     ...units.filter((u) => u.lord).map((u) => [u.art, `calamity/${u.art}`]),
   ]);
   return (key) => {
-    const url = files.has(key) && new URL(`${files.get(key)}.glb`, art);
+    const faction = new URL(`${key}/source.glb`, own);
+    const url = existsSync(faction) ? faction : files.has(key) && new URL(`${files.get(key)}.glb`, art);
     if (!url || !existsSync(url)) return null;
     const file = read(url);
     const j = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)));

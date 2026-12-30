@@ -89,7 +89,7 @@ impl Stage {
                 self.gun = UnitKind::SNIPER;
                 self.play(Crack)
             }
-            Projectile::Unit(k) if k == UnitKind::GUNNER => {
+            Projectile::Unit(k) if k.shoots_bullets() => {
                 self.gun = k;
                 self.play(Crack)
             }

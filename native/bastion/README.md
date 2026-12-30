@@ -120,6 +120,11 @@ on a hilt in line with its arm, tools/clench.mjs (FISTS) closes the fingers of a
 tools/regal.mjs [K24 …] paints the 4K skins of the calamities from the raw Tripo meshes (RAW_ART, default
 D:/w3cdev-art): folds and edges, then colour, roughness, metal and open sky per material (regal-grade.mjs). Its
 pictures are kept in art/calamity/*/detail and pigment.mjs lays them on the bodies.
+tools/factions/ makes the soldiers and buildings of the domains and the calamities (lab groups 阵营士兵 and 阵营建筑).
+`reduce.mjs` cuts the raw Tripo meshes (found by originals.mjs in D:/w3cdev-art) to their budget, `weigh.mjs` binds
+them, `author.mjs` writes the source of each with its clips and its manifest row to art/factions, `portraits.mjs` draws
+their icons, `bake.mjs` puts them into the game. The first four need GLTF_TOOLS (installed @gltf-transform/cli).
+Moves are tables of poses in shares of the height (`moves-*.mjs`, `larva.mjs`). No match recruits or builds them yet.
 tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
 coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
 desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras

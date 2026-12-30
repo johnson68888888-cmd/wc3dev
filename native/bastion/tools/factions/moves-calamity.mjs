@@ -1,0 +1,236 @@
+// The servants of the calamities: a hunched skeleton that rakes upwards and a wingless zealot who leaps into his slash;
+// the botched machine is in moves-husk.mjs. Lengths are shares of the height, angles radians. The blow lands at 0.55 of
+// the attack.
+import { back, face, plus } from './falls.mjs';
+import { husk } from './moves-husk.mjs';
+
+const pair = (x, y, z) => ({ handL: [x, y, z], handR: [-x, y, z] });
+const bonebearer = {
+  stance: {
+    hips: [0, -0.03, 0],
+    ...pair(0.24, 0.5, 0.1),
+    curlL: [0.25],
+    curlR: [0.25],
+    poleL: [1, 0.1, -0.8],
+    poleR: [-1, 0.1, -0.8],
+    footL: [0.04, 0, -0.03, 0, 0],
+    footR: [-0.03, 0, -0.03, 0, 0],
+  },
+  calm: { breath: 1.5, sway: 1.3, glance: 1, arms: 1.5 },
+  seconds: { Idle: 4.2, Walk: 1.3, Attack: 1.5, Hurt: 0.5, Death: 1.5 },
+  gait: {
+    step: 0.7,
+    sink: 0.03,
+    lift: 0.07,
+    plant: 0.62,
+    bounce: 0.018,
+    roll: 0.03,
+    hips: 0.12,
+    chest: 0.14,
+    arms: 0.1,
+    tilt: 0.07,
+    stoop: 0.06,
+    push: 0.5,
+    heel: 0.1,
+  },
+  Attack: [
+    [0, {}],
+    [
+      0.36,
+      {
+        hips: [0, -0.09, -0.04],
+        lean: [0.1, 0, 0],
+        waist: [0.06, 0, 0],
+        chest: [0.1, 0, 0],
+        head: [-0.2, 0, 0],
+        ...pair(0.34, 0.47, -0.12),
+        curlL: [-0.15],
+        curlR: [-0.15],
+        poleL: [0.6, 0.6, -1],
+        poleR: [-0.6, 0.6, -1],
+      },
+    ],
+    [0.43, { hips: [0, -0.095, -0.04], ...pair(0.35, 0.46, -0.13) }],
+    [
+      0.55,
+      {
+        hips: [0, -0.01, 0.06],
+        lean: [-0.05, 0, 0],
+        waist: [-0.06, 0, 0],
+        chest: [-0.12, 0, 0],
+        head: [0.12, 0, 0],
+        ...pair(0.09, 0.72, 0.3),
+        curlL: [0.6],
+        curlR: [0.6],
+        poleL: [1, -0.5, -0.4],
+        poleR: [-1, -0.5, -0.4],
+        footL: [0.12, 0, -0.03, 0, 0],
+        footR: [-0.05, 0, -0.03, 0.35, 0],
+      },
+    ],
+    [
+      0.66,
+      {
+        hips: [0, 0, 0.055],
+        ...pair(0.13, 0.87, 0.24),
+        chest: [-0.2, 0, 0],
+        head: [0.1, 0, 0],
+        footL: [0.12, 0, -0.03, 0, 0],
+      },
+    ],
+    [
+      0.88,
+      {
+        hips: [0, -0.03, 0.01],
+        ...pair(0.25, 0.58, 0.14),
+        footL: [0.05, 0.012, -0.03, 0, 0],
+        footR: [-0.03, 0, -0.03, 0, 0],
+      },
+    ],
+  ],
+  Hurt: [
+    [0, {}],
+    [
+      0.3,
+      {
+        hips: [0, -0.04, -0.04],
+        waist: [-0.1, 0.1, 0],
+        chest: [-0.16, 0.14, 0.05],
+        head: [-0.2, 0.1, 0.12],
+        handL: [0.3, 0.56, 0.12],
+        handR: [-0.3, 0.52, 0.02],
+      },
+    ],
+  ],
+  Death: plus(face(0.56, 0.2), [
+    [0, { flat: [0.13, 0.04] }],
+    [0.4, { ...pair(0.24, 0.42, 0.14) }],
+    [
+      0.8,
+      {
+        hips: [0.01, -0.34, 0.12],
+        lean: [1.18, 0.1, 0.03],
+        head: [-0.5, 0.25, 0],
+        handL: [0.36, 0.74, 0.22],
+        handR: [-0.32, 0.64, 0.22],
+        curlL: [0],
+        curlR: [0],
+      },
+    ],
+    [
+      0.93,
+      {
+        hips: [0.01, -0.355, 0.12],
+        lean: [1.24, 0.1, 0.03],
+        head: [-0.52, 0.4, 0],
+        handL: [0.37, 0.74, 0.26],
+        handR: [-0.33, 0.63, 0.26],
+      },
+    ],
+  ]),
+};
+
+const fallen = {
+  stance: {
+    hips: [0, -0.05, 0],
+    lean: [0.08, 0, 0],
+    waist: [0.1, 0, 0],
+    chest: [0.12, 0, 0],
+    head: [-0.24, 0, 0],
+    ...pair(0.2, 0.54, 0.12),
+    curlL: [0.3],
+    curlR: [0.3],
+    poleL: [1, 0, -0.7],
+    poleR: [-1, 0, -0.7],
+    footL: [0.06, 0, -0.01, 0, 0.05],
+    footR: [-0.06, 0, -0.01, 0.12, 0.2],
+  },
+  calm: { breath: 1.7, sway: 1.2, glance: 1.2, arms: 1.3 },
+  seconds: { Idle: 3.4, Walk: 0.8, Attack: 1.25, Hurt: 0.42, Death: 1.35 },
+  gait: {
+    step: 1.15,
+    sink: 0.03,
+    lift: 0.11,
+    plant: 0.44,
+    bounce: 0.02,
+    roll: 0.014,
+    hips: 0.16,
+    chest: 0.18,
+    arms: 0.13,
+    raise: 0.07,
+    tilt: 0.04,
+    stoop: 0.16,
+    push: 0.8,
+    heel: 0.12,
+  },
+  Attack: [
+    [0, { spread: [0] }],
+    [
+      0.34,
+      {
+        hips: [-0.015, -0.11, -0.05],
+        lean: [0.16, -0.2, 0],
+        waist: [0.1, -0.2, 0],
+        chest: [0.02, -0.4, 0.05],
+        head: [-0.24, 0.6, 0],
+        handR: [-0.27, 0.86, -0.12],
+        handL: [0.12, 0.66, 0.2],
+        curlR: [-0.1],
+        poleR: [-1, 0.2, -0.2],
+        spread: [1],
+      },
+    ],
+    [0.42, { hips: [-0.015, -0.115, -0.05], handR: [-0.27, 0.88, -0.13], chest: [0.02, -0.42, 0.05], spread: [1] }],
+    [
+      0.55,
+      {
+        hips: [0.02, -0.02, 0.09],
+        lean: [0.2, 0.16, 0],
+        waist: [0.16, 0.2, 0],
+        chest: [0.2, 0.36, 0],
+        head: [-0.4, -0.55, 0],
+        handR: [-0.08, 0.68, 0.36],
+        handL: [0.24, 0.6, -0.12],
+        curlR: [0.5],
+        poleR: [-1, -0.3, -0.5],
+        footL: [0.18, 0, -0.01, 0, 0.05],
+        footR: [-0.06, 0, -0.01, 0.6, 0.2],
+        spread: [0.4],
+      },
+    ],
+    [
+      0.66,
+      {
+        hips: [0.025, -0.06, 0.09],
+        handR: [0.04, 0.5, 0.26],
+        chest: [0.24, 0.42, 0],
+        head: [-0.36, -0.55, 0],
+        footL: [0.18, 0, -0.01, 0, 0.05],
+        spread: [0.2],
+      },
+    ],
+    [0.88, { footL: [0.08, 0.02, -0.01, 0, 0.05], footR: [-0.06, 0, -0.01, 0.12, 0.2], spread: [0] }],
+  ],
+  Hurt: [
+    [0, { spread: [0] }],
+    [
+      0.3,
+      {
+        hips: [0, -0.06, -0.05],
+        waist: [-0.1, -0.1, 0],
+        chest: [-0.18, -0.2, 0],
+        head: [-0.1, 0.1, 0.1],
+        handL: [0.2, 0.68, 0.16],
+        handR: [-0.28, 0.6, 0.02],
+        spread: [0.6],
+      },
+    ],
+  ],
+  Death: plus(back(0.53, 0.09), [
+    [0.34, { handL: [0.24, 0.8, 0.14], handR: [-0.24, 0.72, 0.16] }],
+    [0.66, { handL: [0.32, 0.82, 0.03], handR: [-0.3, 0.6, 0.04] }],
+    [0.94, { handL: [0.33, 0.83, -0.01], handR: [-0.31, 0.58, -0.01] }],
+  ]),
+};
+
+export const CALAMITY = { 'calamity-bonebearer': bonebearer, 'calamity-fallen': fallen, 'calamity-husk': husk };
