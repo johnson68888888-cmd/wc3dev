@@ -7,7 +7,7 @@
         "native/bastion/tools/factions/{author,bake,portraits,reduce,weigh}.mjs",
         "native/bastion/tools/{atlas,art,boot,fixtures,stage,template,lands,league,percentiles,skill-reel,speed}.mjs",
         "native/bastion/tools/{arcane,arms,calamity,gait,mantle,chest,colony,court,deeds,doom,faces,glyphs,ground,horde,lab,mechs,props,quiet,regal,remesh,rewind,sky,spires,wing,works}.mjs",
-        "experiments/godot-siege/{assets,colony,encounter,exclusive,measure,movie,prepare,stream,verify,web,web-build}.mjs"
+        "experiments/godot-siege/{colony,encounter,exclusive,prepare,web,web-build}.mjs"
       ]
     },
     "games/bastion3d": {

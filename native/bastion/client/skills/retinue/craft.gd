@@ -44,9 +44,6 @@ static func socket_or(default_position:Vector3,points:PackedVector3Array,i:int)-
 static func chest(q:Vector3,points:PackedVector3Array,j:=0)->Vector3:
  return socket_or(q+UP*1.07,points,j)
 
-static func align_ground(b,p:Vector3,q:Vector3,u:float)->Vector3:
- return b.on_ground(p.lerp(q,u))
-
 static func drift(b,key:String,xf:Transform3D,at:float,gain:float,k:float,color:Color,mode:=.0)->void:
  var save:Color=b.tint
  b.tint*=color
