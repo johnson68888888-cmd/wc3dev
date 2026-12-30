@@ -3,6 +3,7 @@
 use crate::{deeds::doom::birth, game::Sim, kinds::*, math, model::*, space::reach::Reach, war};
 use serde::Deserialize;
 mod duel;
+mod ground;
 mod melee;
 #[cfg(test)]
 mod melee_tests;
@@ -60,6 +61,7 @@ pub struct Exhibit {
     /// Two whole armies instead of one kind against another: kinds and how many of each.
     pub armies: [Vec<(usize, usize)>; 2],
 }
+#[derive(Default)]
 pub struct Lab {
     show: Exhibit,
     subject: u32,
@@ -73,6 +75,7 @@ pub struct Lab {
     score: duel::Tally,
     /// How far the subject's nearest foe was in the last step.
     measured: f32,
+    ground: ground::Ground,
     watch: watch::Watch,
 }
 impl Lab {
@@ -202,18 +205,7 @@ impl Sim {
             self.s.seats[self.s.acting].hero = Some(UnitKind::FROST_KNIGHT);
             self.groom(r, UnitKind::FROST_KNIGHT, false)
         }
-        self.lab = Some(Lab {
-            show,
-            subject,
-            dummies: vec![],
-            patients: vec![],
-            from: self.s.step,
-            spent: false,
-            ahead: true,
-            score: duel::Tally::default(),
-            measured: 0.,
-            watch: Default::default(),
-        });
+        self.lab = Some(Lab { show, subject, from: self.s.step, ahead: true, ..Lab::default() });
         self.muster(r);
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
@@ -461,15 +453,22 @@ impl Sim {
         let s = &self.s;
         // An ordinary blow is not the move that was asked for. The witch strikes nobody, she swings to call the dead.
         let cast = self.lab.as_ref().is_some_and(|l| l.show.play == Play::Cast);
-        let struck = |u: &Body| u.windup > 0 || u.swing > 0 && u.swing + 2 >= s.step;
-        s.units.iter().any(|u| u.id == id && (!cast || s.band.summons(id)) && struck(u))
-            || s.war.actors.iter().any(|a| a.id == id && a.clip >= war::ULT)
-            || s.house.performers.iter().any(|m| m.id == id && m.act.is_some())
-            || s.realm.mages.iter().any(|m| m.id == id && m.act.is_some())
-            || s.war_of_forge.engines.iter().any(|e| e.id == id && e.act.is_some())
-            || s.band.raiders.iter().any(|m| m.id == id && m.act.is_some())
-            || s.doom.at_it(id)
-            || s.wilderness.iter().any(|a| a.id == id && a.at_it())
+        s.units.iter().any(|u| u.id == id && (!cast || s.band.summons(id)) && self.strikes(u))
+            || self.performing().any(|k| k == id)
+    }
+    fn strikes(&self, u: &Body) -> bool {
+        u.windup > 0 || u.swing > 0 && u.swing + 2 >= self.s.step
+    }
+    /// Everybody in the middle of a move of his own.
+    fn performing(&self) -> impl Iterator<Item = u32> {
+        let s = &self.s;
+        (s.war.actors.iter().filter(|a| a.clip >= war::ULT).map(|a| a.id))
+            .chain(s.house.performers.iter().filter(|m| m.act.is_some()).map(|m| m.id))
+            .chain(s.realm.mages.iter().filter(|m| m.act.is_some()).map(|m| m.id))
+            .chain(s.war_of_forge.engines.iter().filter(|e| e.act.is_some()).map(|e| e.id))
+            .chain(s.band.raiders.iter().filter(|m| m.act.is_some()).map(|m| m.id))
+            .chain(s.doom.busy())
+            .chain(s.wilderness.iter().filter(|a| a.at_it()).map(|a| a.id))
     }
     /// Before every step: hold the targets in place, turn the walker round and give the word for the next cast.
     pub fn rehearse(&mut self, r: &Rules) {

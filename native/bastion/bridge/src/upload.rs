@@ -101,6 +101,15 @@ impl Uploads {
         }
         out
     }
+    /// The middle of everybody in these batches.
+    pub fn middle<'a>(batches: impl Iterator<Item = &'a [f32]>) -> Vector2 {
+        let (mut sum, mut n) = (Vector2::ZERO, 0);
+        for row in batches.flat_map(|source| source.as_chunks::<16>().0) {
+            sum += Vector2::new(row[3], row[11]);
+            n += 1
+        }
+        sum / n.max(1) as f32
+    }
     pub fn closest(dots: &[f32], p: Vector2, reach: f32, most: usize) -> PackedVector2Array {
         let mut near: Vec<_> = (dots.as_chunks::<3>().0.iter())
             .map(|&[x, z, friend]| (friend != 0., p.distance_squared_to(Vector2::new(x, z)), Vector2::new(x, z)))

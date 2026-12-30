@@ -22,7 +22,7 @@ func _process(dt:float)->void:
    game.world.focus=game.world.focus.lerp(midst()+clearing(),1.-exp(-dt*1.5))
    game.world.camera_update()
  clock_frame(dt)
- if not bare or marks:queue_redraw()
+ freshen()
 
 # The first picture is the city. What the other pages need is fetched while it is looked at (warm.gd).
 var priming:=true
@@ -33,6 +33,7 @@ func prime()->void:
  while busy or game.mode!="battle":await get_tree().process_frame
  for j in 2:await RenderingServer.frame_post_draw
  priming=false
+ queue_redraw()
 
 func _exit_tree()->void:
  warmer.finish()
@@ -57,7 +58,6 @@ func _draw()->void:
  if curtain:draw_rect(get_viewport_rect(),Color("#0b0909"))
  if bare:return
  var effect:=seen().has("effect")
- if not effect and game.mode=="battle":measure()
  catalogue()
  var x:=LEFT+18.
  var room:=wide-x-8.
@@ -122,6 +122,7 @@ func visit(place:int)->void:
  game.world.camera_update()
 
 func act(id:String)->void:
+ queue_redraw()
  if id.begins_with("page"):choose(int(id.trim_prefix("page")))
  elif id.begins_with("shelf"):choose(leaf,int(id.trim_prefix("shelf")))
  elif id.begins_with("item"):choose(leaf,shelf,int(id.trim_prefix("item")))
@@ -160,9 +161,7 @@ func act(id:String)->void:
  elif id.begins_with("level"):
   level=int(id.trim_prefix("level"))
   stage(true)
- if skills and skills.visible and skills.player.action(self,id):
-  queue_redraw()
-  return
+ if skills and skills.visible and skills.player.action(self,id):return
  match id:
   "pause":game.set_pause(not game.paused)
   "slow":game.set_speed(1 if game.speed==0 else 0)
@@ -221,6 +220,7 @@ func handle(e:InputEvent)->void:
  var w=game.world
  var casting:bool=skills!=null and skills.visible
  if e is InputEventMouseMotion:
+  if target(e.position)!=target(pointer):queue_redraw()
   pointer=e.position*1.
   if casting and skills.player.dragging and e.button_mask&MOUSE_BUTTON_MASK_LEFT:
    skills.player.drag(self,e.position.x)
@@ -250,6 +250,7 @@ func handle(e:InputEvent)->void:
   elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
    if e.position.x<LEFT+8. and not bare:
     scroll=clampf(scroll+(-1. if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.),0.,most)
+    queue_redraw()
     return
    var factor:=.9 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.11
    if skills and skills.adjust(Vector2.ZERO,0,factor):return

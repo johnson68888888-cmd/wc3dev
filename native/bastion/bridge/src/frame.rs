@@ -101,6 +101,14 @@ impl BastionSim {
         let Some(l) = &self.live else { return self.core().batch(index).into() };
         self.uploads.batch(&l.frame, index)
     }
+    /// Where the fight is.
+    #[func]
+    fn middle(&self) -> Vector2 {
+        let Some(l) = &self.live else {
+            return upload::Uploads::middle(self.core().active_batches().map(|k| self.rows(k)));
+        };
+        upload::Uploads::middle(l.frame.active_batches().map(|k| self.rows(k)))
+    }
     #[func]
     fn start_falls(&mut self, kinds: i32) {
         self.falls.reset(kinds as usize);
