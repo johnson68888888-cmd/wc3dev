@@ -4,9 +4,10 @@ import * as T from 'three';
 import { dominant } from './bind.mjs';
 import { casting } from './gesture.mjs';
 import { patch } from './gloves.mjs';
-import { hand } from './palm.mjs';
+import { hand, unfurl } from './palm.mjs';
 
 const grips = {
+  'visitor-HB': [26.55, 24.8, 4, 0.117],
   'visitor-arc-F1': [59, 49, 56, -0.05],
   'visitor-QE': [46, 56, 7, 0.18],
   'visitor-PB': [26, 26, -9, 0.12],
@@ -163,7 +164,7 @@ function contact(item, points, { radius, step }) {
   }
 }
 
-function sew(g, { points, faces, uv, joints }, fit) {
+export function sew(g, { points, faces, uv, joints }, fit) {
   const base = g.attributes.position.count;
   const fresh = new T.BufferGeometry().setFromPoints(points).setIndex(faces);
   fresh.computeVertexNormals();
@@ -185,16 +186,19 @@ function sew(g, { points, faces, uv, joints }, fit) {
   return faces.map((i) => i + base);
 }
 
-export function fingers(key, part, triangles, { mount, weapon } = {}) {
+export function fingers(key, part, triangles, held) {
   if (!grips[key]) return triangles;
+  const { mount, weapon } = held;
   const fit = fitting(mount, part.skeleton, part.bindMatrix, key);
   const g = part.geometry;
   const left = casting(key, part);
   let remain = cuff(g, triangles, fit);
   if (left) remain = cuff(g, remain, left.fit);
   flex(g, fit);
+  if (key === 'visitor-HB') fit.release = true;
   const right = hand(fit);
-  contact(weapon, right.points, fit);
+  if (fit.release) held.open = unfurl(part, g.attributes.position.count, fit);
+  else contact(weapon, right.points, fit);
   if (left) remain.push(...sew(g, left.mesh, left.fit));
   remain.push(...sew(g, right, fit));
   g.deleteAttribute('tangent');

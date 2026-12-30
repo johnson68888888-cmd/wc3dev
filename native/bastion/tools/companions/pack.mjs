@@ -1,7 +1,13 @@
 // Convert each ordinary glTF to a pooled skin, two index ranges and a small bone palette for Godot.
+
 import { execFileSync } from 'node:child_process';
 import { readFileSync as read, readdirSync, statSync, writeFileSync as write } from 'node:fs';
+import { stain } from '../gloves.mjs';
+import { tangentFrame } from '../surfaces.mjs';
+import { load, save } from '../trees-pixels.mjs';
+import { gauntlet } from './clasp.mjs';
 import { distant } from './distance.mjs';
+import { fitRig } from './fitting.mjs';
 import { forms, reuse, shapes } from './forms.mjs';
 import { sample } from './palette.mjs';
 import { gaits } from './stride.mjs';
@@ -10,19 +16,42 @@ const root = 'native/bastion/';
 const output = `${root}out/data/rite-`;
 const assets = { ...Object.fromEntries(Object.keys(forms).map((k) => [k, `rites/${k}`])), ...reuse };
 const modified = (f) => statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+const handTools = ['palm', 'fingers', 'gloves', 'trees-pixels', 'weave', 'surfaces'].map((k) =>
+  modified(root + 'tools/' + k + '.mjs'),
+);
 const fresh = Math.max(
-  ...['pack', 'palette', 'forms', 'stride', 'distance'].map((k) => modified(`${root}tools/companions/${k}.mjs`)),
+  ...handTools,
+  ...['pack', 'palette', 'forms', 'stride', 'distance', 'fitting', 'clasp', 'articulation', 'surface', 'skeleton'].map(
+    (k) => modified(`${root}tools/companions/${k}.mjs`),
+  ),
 );
 const file = `${output}catalog.json`;
-const prior = modified(file) ? JSON.parse(read(file)) : {};
+const published = modified(file);
+const prior = published ? JSON.parse(read(file)) : {};
+let rebuilt = false;
 const catalog = {};
 let baker;
 
 function paint(dir, key, name, i) {
   const from = dir + name;
   const to = `${output + key + ['', '-n', '-orm'][i]}.png`;
-  if (modified(to) >= Math.max(modified(from), modified(import.meta.filename))) return;
-  const size = key in reuse ? 512 : [2048, 1536, 1024][i];
+  const leather = key === 'rider';
+  if (
+    modified(to) >=
+    Math.max(
+      modified(from),
+      modified(import.meta.filename),
+      modified(`${root}tools/companions/forms.mjs`),
+      leather ? fresh : 0,
+    )
+  )
+    return;
+  const size = key in reuse ? (key === 'armour' || key === 'collar' ? 1024 : 512) : [2048, 1536, 1024][i];
+  if (leather) {
+    const layer = key + ['', '-n', '-orm'][i];
+    save(to, stain(layer, load(from, size), size, gauntlet), size);
+    return;
+  }
   const params = ['-y', '-loglevel', 'error', '-i', from, '-vf', `scale=${size}:${size}:flags=lanczos`];
   execFileSync('ffmpeg', [...params, '-pix_fmt', 'rgb24', '-frames:v', '1', to], { windowsHide: true });
 }
@@ -64,12 +93,13 @@ async function pack(key, dir) {
     mesh.translate(-(max.x + min.x) * 0.5, -(max.y + min.y) * 0.5, -(max.z + min.z) * 0.5);
     mesh.scale(unit, unit, unit);
   }
-  if (!mesh.attributes.tangent) mesh.computeTangents();
-  const { palette, ...skin } = sample(key, model, part);
-  const n = mesh.attributes.position.count;
-  const near = reverse(mesh.index.array);
+  const adjust = fitRig(key, part);
+  mesh.deleteAttribute('tangent');
+  tangentFrame(mesh);
+  const { palette, ...skin } = sample(key, model, part, adjust);
   const vectors = channels(part);
-  const far = reverse(distant(key, model, part, vectors));
+  const [near, far] = distant(key, model, part, vectors).map(reverse);
+  const n = vectors[0].length / 3;
   const parts = [...vectors, near, far, palette];
   write(`${output + key}.form`, Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength))));
   console.log(key, 'triangles', near.length / 3, far.length / 3, 'frames', skin.rows);
@@ -92,7 +122,12 @@ for (const [key, path] of Object.entries(assets)) {
     paint(dir, key, map, i);
   }
   const date = modified(`${output + key}.form`);
-  catalog[key] =
-    prior[key] && date >= Math.max(fresh, modified(`${dir}source.glb`)) ? prior[key] : await pack(key, dir);
+  // An interrupted bake can leave a new vertex stream next to a catalog with old offsets.
+  if (prior[key] && date <= published && date >= Math.max(fresh, modified(`${dir}source.glb`))) {
+    catalog[key] = prior[key];
+  } else {
+    catalog[key] = await pack(key, dir);
+    rebuilt = true;
+  }
 }
-if (JSON.stringify(prior) !== JSON.stringify(catalog)) write(file, JSON.stringify(catalog));
+if (rebuilt || JSON.stringify(prior) !== JSON.stringify(catalog)) write(file, JSON.stringify(catalog));

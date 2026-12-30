@@ -1,5 +1,6 @@
 // Reuse the complete colour, normal and surface maps in the foreground GLBs. Part boundaries match their UVs.
 import { readFileSync as read } from 'node:fs';
+import { priest, stain } from './gloves.mjs';
 import { decode, save } from './trees-pixels.mjs';
 
 function images(path) {
@@ -108,6 +109,8 @@ export function finish(files, target, side = 2048, wide = false) {
         const a = 4 * ((y - size / 2) * width + size);
         packed.copyWithin(4 * (y * width + size), a, a + size * 2);
       }
+      if (files[0].split('/').at(-3) === 'priest')
+        stain('priest' + tail, packed, size / 2, priest, width, 4 * ((width * size) / 2 + size));
     }
     save(target + tail + '.png', packed, width, size);
   }

@@ -75,7 +75,26 @@ function nearest(p, uv, at, face) {
       }
     }
   }
-  if (!choice) throw Error('No adjacent texture for a reduced triangle');
+  if (!choice) return loose(p, uv, at, face);
+  return choice;
+}
+
+// The source may also contain a disconnected fleck with a collapsed UV chart on every corner.
+// Use its closest painted neighbour. Keep the actual positions and weights of the fleck.
+function loose(p, uv, at, face) {
+  let closest = Number.POSITIVE_INFINITY;
+  let choice;
+  for (let i = 0; i < at.length; i++) {
+    const d = edge(p, i, face[0]);
+    if (d >= closest) continue;
+    const sample = at[i].faces.find((f) => intact(uv, ...f));
+    if (sample) {
+      const start = sample.findIndex((v) => at[v] === at[i]);
+      choice = corners.map((k) => sample[(start + k) % 3]);
+      closest = d;
+    }
+  }
+  if (!choice) throw Error('Missing texture coordinates on the entire mesh');
   return choice;
 }
 

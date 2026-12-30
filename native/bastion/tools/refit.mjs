@@ -71,6 +71,7 @@ function plan(troops, rules, roster) {
   const plain = roster.basic.filter((k) => !dressed.includes(k) && k !== 'plague-king' && basicAge(k));
   const host = stale(
     inputs('barracks', 'helpers', 'lords', 'shoulders', 'king', 'kneel', 'crowd'),
+    inputs('bracer', 'executioner', 'needle', 'knit', 'gloves', 'palm', 'fingers'),
     recipe('banner'),
     skins('legion'),
     time(binding('models/plague-king')),

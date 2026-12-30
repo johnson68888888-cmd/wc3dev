@@ -8,7 +8,9 @@ import { dressedModel } from './bind.mjs';
 import { fingers } from './fingers.mjs';
 import { paints, patch, stain } from './gloves.mjs';
 import { mend } from './mend.mjs';
+import { thread } from './needle.mjs';
 import { masters } from './pigment.mjs';
+import { soldier } from './wardrobe.mjs';
 
 const units = read('native/bastion/data/core/units.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
 const { media } = JSON.parse(read('native/bastion/data/bake/actors.json'));
@@ -30,10 +32,14 @@ function islands(key, g, original) {
       Math.max(...vs) >= p[1] - r &&
       Math.min(...vs) <= p[1] + r;
     if (a < original) {
-      if (charts.some((p) => contains(p, 26))) assert.fail(key + ' reserved paint covers the costume');
+      if (charts.some((p) => contains(p, (p[2] ?? 40) / 2 + 6)))
+        assert.fail(key + ' reserved paint covers the costume');
     } else {
       assert.ok(
-        charts.some(([x, y]) => us.every((u) => Math.abs(x - u) <= 20.01) && vs.every((v) => Math.abs(y - v) <= 20.01)),
+        charts.some(
+          ([x, y, span = 40]) =>
+            us.every((u) => Math.abs(x - u) <= span / 2 + 0.01) && vs.every((v) => Math.abs(y - v) <= span / 2 + 0.01),
+        ),
       );
     }
   }
@@ -87,9 +93,10 @@ function close(model, mesh, ids, mount) {
   });
 }
 
-test('nine grips close on their own staffs or bow, and five free hands keep per-joint skinning', async () => {
+test('ten grips close on their own staffs, spear or bow, and five free hands keep per-joint skinning', async () => {
   let animated = 0;
-  for (const key of paints) {
+  const visitors = paints.filter((k) => k.startsWith('visitor-'));
+  for (const key of visitors) {
     const { url } = media.find((entry) => entry.key === key);
     const m = await dressedModel(url);
     const mesh = m.parts[0];
@@ -106,7 +113,7 @@ test('nine grips close on their own staffs or bow, and five free hands keep per-
     if (row.articulated) animated++;
     close(m, mesh, row.fingers, mount);
   }
-  assert.equal(paints.length, 9);
+  assert.equal(visitors.length, 10);
   assert.equal(animated, 5);
 });
 
@@ -122,7 +129,7 @@ test('skin, glove and nail patches share their existing colour, normal and finis
         assert.equal(layer[p + 3], 255);
         if (suffix === '-n') assert.ok(layer[p + 2] > 210);
         if (suffix === '-orm') assert.ok(layer[p + 1] > 110);
-        assert.equal(layer[p + (4 * size) / 64 + 3], 0);
+        assert.equal(layer[p + 4 * Math.ceil((((patch(key, j)[2] ?? 40) / 2 + 8) * size) / 2048) + 3], 0);
       }
     }
   }
@@ -148,4 +155,46 @@ test('the four free forearms lifted from the thighs keep only their own skin wei
     }
     assert.ok(seen > 100, url);
   }
+});
+
+test('the embalmer closes one hand on the eye and keeps the glove off the other five arms', async () => {
+  const {
+    parts: [mesh],
+  } = await dressedModel('legion/U05');
+  mend(mesh);
+  const { geometry } = mesh;
+  const start = geometry.attributes.uv.count;
+  const open = thread(mesh);
+  islands('horde-U05', geometry, start);
+  const { position, skinIndex } = geometry.attributes;
+  const grip = mesh.skeleton.bones.findIndex((b) => b.name === 'Grip');
+  assert.ok(position.count > start + 500 && grip >= 0);
+  for (let i = start; i < position.count; i++) assert.equal(skinIndex.getX(i), grip);
+  const closed = position.array.slice(3 * start);
+  open(1);
+  assert.notDeepEqual(position.array.slice(3 * start), closed);
+  open(0);
+  assert.deepEqual(position.array.slice(3 * start), closed);
+});
+
+test('the priest uses separate atlas regions for the robe, the winding and the moving palm', async () => {
+  const { m, part } = await soldier('priest');
+  const { position, uv } = part.geometry.attributes;
+  const grip = part.skeleton.bones.findIndex((b) => b.name === 'GripR');
+  let palm = 0;
+  for (let i = 0; i < position.count; i++) {
+    if (i >= m.supportCount) {
+      assert.ok(uv.getX(i) >= 2 / 3 - 1e-6 && uv.getY(i) <= 0.500001);
+    } else if (uv.getX(i) > 2 / 3 + 1e-6) {
+      assert.ok(uv.getY(i) > 0.5);
+      assert.equal(part.geometry.attributes.skinIndex.getX(i), grip);
+      palm++;
+    }
+  }
+  assert.ok(palm > 500);
+  const rest = position.array.slice();
+  m.openStaff(1);
+  assert.notDeepEqual(position.array, rest);
+  m.openStaff(0);
+  assert.deepEqual(position.array, rest);
 });

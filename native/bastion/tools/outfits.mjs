@@ -13,6 +13,11 @@ export async function outfits() {
   const scripts = [
     'wardrobe',
     'stock',
+    'scepter',
+    'palm',
+    'fingers',
+    'knit',
+    'gloves',
     'trains',
     'panels',
     'carry',

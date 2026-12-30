@@ -89,7 +89,16 @@ function gloves(key, part, ids) {
   if (bones.length > 2) throw Error('Multiple props on one palm: ' + key);
   // Socketed heroes emit their equipment before the body. A fixed second grip follows every turn.
   const together = grip.twoHanded ? Object.keys(grip.turns).map(Number) : [];
-  geom[key].gloves = { items, weights: hands(part, ids, bones), together };
+  const weights = grip.fabric ? carried(ids.length) : hands(part, ids, bones);
+  geom[key].gloves = { items, weights, together };
+}
+
+// All of the standard turns about the chest harness. Blend the cloth in that moving frame
+// so its hem can still flutter while the pole travels around the cloak between two samples.
+function carried(count) {
+  const mask = new Float32Array(count * 4);
+  for (let i = 0; i < mask.length; i += 2) mask[i] = 1;
+  return deflateSync(Buffer.from(mask.buffer)).toString('base64');
 }
 
 // A free hand must not orbit the other wrist when the blade crosses the chest.

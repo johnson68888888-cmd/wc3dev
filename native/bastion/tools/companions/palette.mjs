@@ -20,10 +20,10 @@ const sockets = {
   crane: { Beak: [0, 0.02, 0.325], Tips1: [0.5, 0.2191, -0.1035], 'Tips-1': [-0.5, 0.219, -0.1035] },
   serpent: { Spine0: null, Spine38: null },
   fox: Object.fromEntries(brushes.map((length, i) => [`Silk${i}`, [0.0514, 0.3814, -0.5 - length]])),
-  elephant: { Base: [0, 0.559, -0.073] },
-  charger: { Base: [0, 0.429, -0.012] },
+  elephant: { Base: [0, 0.521, -0.073] },
+  charger: { Base: [0, 0.514, -0.041] },
   kun: { Base: [0, 0.247, 0.033], Tips1: [0.489, 0.155, 0.013], 'Tips-1': [-0.488, 0.157, 0.129] },
-  siegebow: { Lock: null },
+  siegebow: { Lock: [0, 0.287, -0.059] },
 };
 
 const pawName = (i) => `${i < 2 ? 'Haunch' : 'Shoulder'}${i % 2 ? 1 : -1}Paw`;
@@ -38,16 +38,44 @@ function pins(part, key) {
       points[pawName(i)] = [width * side, soles[i], toe];
     }
   }
-  return Object.entries(points).map(([name, pivot]) => {
+  const pins = Object.entries(points).map(([name, pivot]) => {
     const bone = part.skeleton.bones.find((b) => b.name === name);
     if (!bone) throw Error(`${key} lost ${name}`);
     const offset = pivot ? bone.worldToLocal(new Vector3(...pivot)) : new Vector3();
     return { name, bone, offset };
   });
+  if (key === 'ossuary')
+    pins.push({ name: 'Edge', bone: pins.find((p) => p.name === 'Grip1').bone, offset: new Vector3(0, 0, 1) });
+  if (key === 'charger' || key === 'elephant') {
+    const { bone, offset } = pins[0];
+    pins.push({ name: 'Back', bone, offset: offset.clone().add(new Vector3(0, 0, 1)) });
+    pins.push({ name: 'Top', bone, offset: offset.clone().add(new Vector3(0, 1, 0)) });
+  }
+  return pins;
+}
+
+// The mixer does not rewrite an unchanged key. Restore the authored pose between adjustments.
+function bindPose(part) {
+  const bones = part.skeleton.bones;
+  const positions = bones.map((b) => b.position.clone());
+  const rotations = bones.map((b) => b.quaternion.clone());
+  function copy(save) {
+    for (const [i, bone] of bones.entries()) {
+      if (save) {
+        positions[i].copy(bone.position);
+        rotations[i].copy(bone.quaternion);
+      } else {
+        bone.position.copy(positions[i]);
+        bone.quaternion.copy(rotations[i]);
+      }
+    }
+  }
+  return copy;
 }
 
 function track(part, clip, ctx, steps) {
   const a = ctx.mixer.clipAction(clip);
+  const save = ctx.adjust ? bindPose(part) : null;
   a.setLoop(LoopOnce, 1);
   a.clampWhenFinished = true;
   a.play();
@@ -55,6 +83,8 @@ function track(part, clip, ctx, steps) {
   for (let f = 0; f <= steps; f++) {
     a.time = (clip.duration * f) / steps;
     ctx.mixer.update(0);
+    save?.(true);
+    ctx.adjust?.(clip.name, f / steps);
     ctx.scene.updateMatrixWorld(true);
     part.skeleton.update();
     const y = support(part, ctx, clip.name);
@@ -68,6 +98,7 @@ function track(part, clip, ctx, steps) {
       v.y += y;
       ctx.anchors[name].push(...v.toArray().map((n) => +n.toFixed(6)));
     }
+    save?.(false);
   }
   a.stop();
   return { base, steps, seconds: +clip.duration.toFixed(5) };
@@ -160,7 +191,7 @@ function checkStance(key, anchors, { base, steps }) {
   }
 }
 
-export function sample(key, model, part) {
+export function sample(key, model, part, adjust) {
   if (!part.skeleton) return { palette: new Uint16Array(), clips: {}, anchors: {}, rows: 0, bones: 0 };
   const fixed = ['ossuary', 'vajra', 'tiger', 'panther', 'fox', 'charger', 'rhino', 'elephant'];
   const feet = part.geometry.attributes.position;
@@ -170,6 +201,7 @@ export function sample(key, model, part) {
   const ctx = {
     mixer: new AnimationMixer(scene),
     scene,
+    adjust,
     stride: bones * 12,
     palette: [],
     anchors: {},
@@ -183,11 +215,18 @@ export function sample(key, model, part) {
   for (const { name } of ctx.pins) ctx.anchors[name] = [];
   const clips = {};
   for (const clip of animations) {
-    const steps = Math.max(40, clip.tracks[0].times.length - 1, Math.ceil(clip.duration * 48));
+    const precise = key === 'siegebow' || (key === 'ossuary' && clip.name === 'Attack');
+    const steps = Math.max(precise ? 100 : 40, clip.tracks[0].times.length - 1, Math.ceil(clip.duration * 48));
     clips[clip.name] = track(part, clip, ctx, steps);
   }
   if (!ctx.palette.every(Number.isFinite)) throw Error(`Invalid skin on ${key}`);
   const palette = Uint16Array.from(ctx.palette, DataUtils.toHalfFloat);
   checkMotion(key, ctx, palette, clips);
-  return { palette, clips, anchors: ctx.anchors, rows: palette.length / ctx.stride, bones };
+  const fitted = { palette, clips, anchors: ctx.anchors, rows: palette.length / ctx.stride, bones };
+  if (key === 'rider') {
+    const i = part.skeleton.bones.findIndex((b) => b.name === 'Grip1');
+    const hand = new Vector3().setFromMatrixPosition(part.skeleton.boneInverses[i].clone().invert());
+    fitted.handle = [...hand.toArray(), i];
+  }
+  return fitted;
 }

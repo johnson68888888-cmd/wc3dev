@@ -4,8 +4,10 @@ import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, emit, geom, sample } from '../../../experiments/godot-siege/baker.mjs';
 import { dressedModel as getModel } from './bind.mjs';
+import { bracer } from './bracer.mjs';
 import { clear } from './clearance.mjs';
 import { CROWD } from './crowd.mjs';
+import { binding } from './executioner.mjs';
 import { fall } from './fall.mjs';
 import * as father from './father.mjs';
 import * as helpers from './helpers.mjs';
@@ -13,6 +15,7 @@ import * as king from './king.mjs';
 import { kneel } from './kneel.mjs';
 import { LORDS, postures } from './lords.mjs';
 import { mended } from './mend.mjs';
+import { embroider, eye, thread } from './needle.mjs';
 import { giant } from './ram.mjs';
 import { shoulders } from './shoulders.mjs';
 import { skin } from './skins.mjs';
@@ -55,7 +58,7 @@ function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS
   const anchors = [];
   const poses = (lord ? [80, ...lord.kin.frames] : lengths).reduce((a, b) => a + b);
   const play = (capture) => {
-    const cb = clear(m.owner, m, capture);
+    const cb = clear(m.owner, m, embroider(m, capture));
     if (lord?.clips) {
       for (const i of lord.clips(m)) cb(i);
       return;
@@ -67,6 +70,7 @@ function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS
   const nodes = names.map((n) => m.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName(bones[n][0])));
   swing(m, key, part, Uint32Array.from(part.geometry.index.array), poses, (cb) =>
     play((i) => {
+      m.claw?.(i);
       if (names.length)
         anchors.push(
           names.map((n, k) =>
@@ -113,6 +117,8 @@ async function fighter(kin, dst, tracks) {
   const m = await getModel(`legion/${id}`);
   m.owner = `horde-${id}`;
   mended(id, m);
+  if (id === 'C01') m.claw = bracer(m.parts[0]);
+  if (id === 'U05') m.openPalm = thread(m.parts[0]);
   if (STIFF.includes(id)) {
     m.animations.splice(0, Number.POSITIVE_INFINITY, ...m.animations.filter((c) => c.name !== 'Death'));
     fall(m, id);
@@ -141,6 +147,8 @@ async function arm(id, key, m, mount, dst, lord) {
   grip.position.fromArray(mount.offset);
   grip.scale.setScalar(mount.scale);
   mended(weapon, held);
+  if (id === 'E02') binding(held.parts[0], mount);
+  if (id === 'U05') eye(held.parts[0], mount);
   grip.add(held.scene);
   m.scene.getObjectByName(mount.grip).add(grip);
   bake(`${key}-weapon0`, held.parts[0], m, {}, lord);

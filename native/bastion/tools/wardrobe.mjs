@@ -10,6 +10,7 @@ import { finish } from './detail-paint.mjs';
 import { step } from './footwork.mjs';
 import { widen } from './legs.mjs';
 import { restPose } from './rest.mjs';
+import { staffHand, staffPose, winding } from './scepter.mjs';
 import { fitGrip } from './stock.mjs';
 import { drape, train } from './trains.mjs';
 
@@ -61,11 +62,11 @@ export function rigid(g, index) {
   g.setAttribute('skinWeight', new T.BufferAttribute(weights, 4));
 }
 
-function tile(g, slot) {
+function tile(g, slot, start = 0) {
   deinterleaveGeometry(g);
   g.deleteAttribute('tangent');
   const { uv } = g.attributes;
-  for (let i = 0; i < uv.count; i++) {
+  for (let i = start; i < uv.count; i++) {
     const x = uv.getX(i);
     const y = uv.getY(i);
     uv.setXY(i, slot ? (2 + x) / 3 : (x * 2) / 3, slot ? (slot - 1 + y) / 2 : y);
@@ -88,6 +89,7 @@ async function weapon(m, body, hold, slot) {
     const ix = g.index.array;
     for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 2]] = [ix[i + 2], ix[i]];
   }
+  if (id === 'scepter') winding(g);
   fitGrip(m, body, g, id, joint);
   rigid(g, secondary(m, body, id, joint));
   return g;
@@ -98,11 +100,16 @@ export async function soldier(key) {
   const m = await parse(read(files[0]));
   if (swing[key]) widen(m, { swing: swing[key], apart: 0.13 });
   const part = m.parts[0];
-  m.supportCount = part.geometry.attributes.position.count;
   const shapes = [part.geometry];
   deinterleaveGeometry(part.geometry);
+  if (carry[key]) tile(part.geometry, 0);
+  if (key === 'priest') {
+    const start = part.geometry.attributes.uv.count;
+    m.openStaff = staffHand(part);
+    tile(part.geometry, 2, start);
+  }
+  m.supportCount = part.geometry.attributes.position.count;
   if (carry[key]) {
-    tile(part.geometry, 0);
     for (const hold of carry[key]) {
       const slot = files.indexOf(file('props', hold.id));
       shapes.push(await weapon(m, part, hold, slot));
@@ -122,6 +129,6 @@ export function maps(key, files, dst, size) {
 
 export async function troop(key, dst) {
   const { m, part, files } = await soldier(key);
-  emit(key, part, null, 80, (cb) => dressedMotion(m, clear(key, m, step(key, m, drape(m, cb)))));
+  emit(key, part, null, 80, (cb) => dressedMotion(m, clear(key, m, step(key, m, drape(m, staffPose(m, cb))))));
   maps(key, files, dst, swing[key] ? 2048 : 1536);
 }

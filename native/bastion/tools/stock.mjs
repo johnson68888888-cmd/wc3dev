@@ -17,9 +17,9 @@ function transform(part, joint) {
 function stock(item, rifle) {
   const { position, normal } = item.attributes;
   const end = rifle ? 0.364 : 0.31;
-  const slope = rifle ? 0.612 : 0.637;
+  const slope = rifle ? 0.612 : 0.688;
   const set = rifle ? -0.12 : 0.016;
-  const rise = rifle ? -0.15 : 0.056;
+  const rise = rifle ? -0.15 : 0.019;
   const p = v();
   const n = v();
   for (let i = 0; i < position.count; i++) {

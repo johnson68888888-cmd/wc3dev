@@ -13,7 +13,7 @@ import { skin } from './skins.mjs';
 import { socketNames, sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
 import { swing } from './swings.mjs';
-import { flights, hammerGrip, poised, poisedCast, windup } from './tide-motion.mjs';
+import { catchSpear, flights, hammerGrip, poised, poisedCast, spearGrip, windup } from './tide-motion.mjs';
 import { artillery, fitBarrel, maps } from './wardrobe.mjs';
 
 const dir = 'games/bastion3d/src/assets/';
@@ -87,6 +87,7 @@ function bake(key, part, m) {
   const anchors = [];
   const faces = fingers(key, part, fine(part, m.budget ?? 4500), m.staff);
   const adjust = corrections(part);
+  const catching = key === 'visitor-HB' ? catchSpear(m) : null;
   swing(m, key, part, faces, poses, (cb) =>
     sample(
       m,
@@ -94,6 +95,7 @@ function bake(key, part, m) {
       lengths,
       clear(m.owner, m, (i) => {
         if (m.anchors) anchors.push(m.anchors.map((f) => f()));
+        catching?.(i);
         adjust(cb, i);
       }),
     ),
@@ -181,6 +183,7 @@ async function rig(u, stag, dst, fighter) {
     const held = heldGear[i];
     mend(held.parts[0]);
     if (u.key === 'visitor-T1') hammerGrip(held.parts[0]);
+    if (u.key === 'visitor-HB') spearGrip(held.parts[0]);
     mountWeapon(m, held, p);
     const key = `${u.key}-weapon${i}`;
     bake(key, held.parts[0], m);
@@ -213,6 +216,7 @@ export async function sea(tide) {
   geom['tide-whale'].seconds = tide.whale.seconds;
   texture('tide/V2/baseColor.jpeg', 'tide-whale', 2048);
   const spear = await getModel('tide/W4');
+  spearGrip(spear.parts[0]);
   emit('tide-spear', spear.parts[0], fine(spear.parts[0], 3000), 0);
   texture('tide/W4/baseColor.jpeg', 'tide-spear', 512);
 }

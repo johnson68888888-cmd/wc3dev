@@ -1,6 +1,7 @@
 // Sample the guard’s hammer swing and the hunter’s throws on the same clock as the tide attacks.
 import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
+import { drops } from './landing.mjs';
 import { place, turned } from './limbs.mjs';
 
 export const maul = new Map(JSON.parse(read('native/bastion/data/bake/maul.json')).map((row) => [row[0], row]));
@@ -103,6 +104,21 @@ export function flights(deeds) {
     .map((d) => d.hits.map((t) => d.base + (t / d.seconds) * (d.frames - 1)));
 }
 
+// Uncurl just before the spear leaves, then catch it on the same frames that hide the mesh in flight.
+export function catchSpear(model) {
+  const air = flights(model.deeds);
+  const release = drops[model.owner].release;
+  const blend = T.MathUtils.smoothstep;
+  return (i) => {
+    let open = i <= 59 ? blend(i, release - 3, release) : 0;
+    for (const [a, b] of air) {
+      const phase = blend(i, a - 1.9, a + 0.4) * (1 - blend(i, b - 0.65, b + 1.46));
+      open = Math.max(open, phase * 0.84);
+    }
+    model.staff.open(open);
+  };
+}
+
 // The guard shrugs both shoulders as the counterweight passes overhead.
 // Rotate each collarbone without changing its length or rolling the pauldron with the hand.
 const lift = [
@@ -141,6 +157,23 @@ export function shoulders(m) {
 // A round two-handed haft has to pass between the fingers and the rims of both bracers.
 // Preserve the head and the full length. Work in the grip's frame, including the imported scale.
 export function hammerGrip(part) {
+  tapered(
+    part,
+    0.62,
+    (y) =>
+      0.546 -
+      0.134 * T.MathUtils.smoothstep(-y, 1.15, 1.73) -
+      0.078 * (1 - T.MathUtils.smoothstep(Math.abs(y + 0.038), 0.033, 0.271)) +
+      0.454 * T.MathUtils.smoothstep(y, 0.18, 0.62),
+  );
+}
+
+// The hand and the flying spear share a waisted grip between the rings.
+export function spearGrip(part) {
+  tapered(part, 0.3, (y) => 0.582 + 0.418 * T.MathUtils.smoothstep(Math.abs(y + 0.05), 0.168, 0.35));
+}
+
+function tapered(part, end, width) {
   part.updateWorldMatrix(true, false);
   const { position, normal } = part.geometry.attributes;
   const from = part.matrixWorld;
@@ -149,16 +182,11 @@ export function hammerGrip(part) {
   const fromNormal = new T.Matrix3().getNormalMatrix(to);
   const v = new T.Vector3();
   const n = new T.Vector3();
-  const smooth = T.MathUtils.smoothstep;
-  const width = (y) =>
-    0.794 -
-    0.344 * smooth(-y, 1.15, 1.73) -
-    0.135 * (1 - smooth(Math.abs(y + 0.038), 0.033, 0.271)) +
-    0.206 * smooth(y, 0.16, 0.438);
   for (let i = 0; i < position.count; i++) {
     v.fromBufferAttribute(position, i).applyMatrix4(from);
-    if (v.y >= 0.438) continue;
+    if (v.y >= end) continue;
     const factor = width(v.y);
+    if (factor === 1) continue;
     const slope = (width(v.y + 0.0005) - width(v.y - 0.0005)) * 1000;
     n.fromBufferAttribute(normal, i).applyNormalMatrix(toNormal);
     n.x /= factor;

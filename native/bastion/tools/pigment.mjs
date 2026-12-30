@@ -23,6 +23,13 @@ for (const id of ['iron-shield', 'iron-hammer', 'ranger-bow', 'blade-sword', 'fr
 const when = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 // Repaint only the three reserved charts, on the master maps with their original finish elsewhere.
 for (const key of paints) {
+  if (key === 'horde-U05') {
+    const folder = 'art/legion/' + key.slice(6) + '/';
+    masters.set(key, [folder + 'detail/pigment.jpg', 1536]);
+    masters.set(key + '-n', [folder + 'Normal-1.png', 1024]);
+    masters.set(key + '-orm', [folder + 'MetallicRoughness-2.png', 1024]);
+    continue;
+  }
   const id = key.replace('visitor-arc-', 'arcane/').replace('visitor-', 'tide/');
   const wide = id === 'arcane/F1' || id === 'tide/QE';
   for (const [kind, name] of [

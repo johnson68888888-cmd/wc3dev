@@ -17,7 +17,8 @@ function vertices({ g, name, uv, corners }) {
     const a = corners[i];
     const b = corners[i + 1];
     const c = corners[i + 2];
-    if (Math.min(uv[2 * a], uv[2 * b], uv[2 * c]) < border - 1e-6) onBody[a] = onBody[b] = onBody[c] = 1;
+    const glove = name === 'priest' && Math.min(uv[2 * a + 1], uv[2 * b + 1], uv[2 * c + 1]) > 0.50001;
+    if (glove || Math.min(uv[2 * a], uv[2 * b], uv[2 * c]) < border - 1e-6) onBody[a] = onBody[b] = onBody[c] = 1;
   }
   const ids = [];
   for (let i = 0; i < g.n; i++) if (onBody[i]) ids.push(i * 4 + 1);

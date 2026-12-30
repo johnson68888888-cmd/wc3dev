@@ -4,7 +4,7 @@ import * as T from 'three';
 import { geom } from '../../../experiments/godot-siege/baker.mjs';
 import { DUTY } from '../../../games/bastion3d/src/data/duty.ts';
 import { dressedModel as getModel } from './bind.mjs';
-import { banner, clear } from './clearance.mjs';
+import { banner, clear, drape } from './clearance.mjs';
 import { mend } from './mend.mjs';
 import { warden } from './rest.mjs';
 import { skin } from './skins.mjs';
@@ -198,7 +198,8 @@ export async function bake(k, dst) {
   for (const [key, url, m] of parts) {
     swing(body, key, m.parts[0], Uint32Array.from(m.parts[0].geometry.index.array), all, (cb) => {
       const paint = key === 'horde-H04-weapon1' ? (i) => banner(m, i, cb) : cb;
-      const showPose = clear(own, body, paint);
+      const cloth = id === 'H04' && m === body ? drape(body, gear[1], paint) : paint;
+      const showPose = clear(own, body, cloth);
       for (const i of stages(id, [body, ...gear], load, frames)) {
         if (load && m !== body) saddle(load, body.parts[0]);
         showPose(i);

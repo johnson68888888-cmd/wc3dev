@@ -101,8 +101,7 @@ static func lunge(b,key:String,root:Transform3D,aim:Vector3,amount:float)->Trans
  var offset:Vector3
  if key=="sovereign":
   var frame:=root.scaled_local(Vector3.ONE*unit)
-  var grip:=attach(b,mesh,frame,at,"Grip1")
-  offset=edge(frame,grip,u)*UP-root.origin
+  offset=edge(b,frame,at)*UP-root.origin
  else:
   var pin:Vector3=b.forms.socket(mesh,"Beak" if key=="swift" else "Head",at)
   root.basis*=Basis(UP,-atan2(pin.x,pin.z)*amount)
@@ -174,7 +173,7 @@ static func accent(b,key:String,root:Transform3D,tip:Vector3,phase:float,k:float
 
 static func prior(b,frame:Transform3D,phase:float)->Vector3:
  var at:float=b.forms.time("ossuary","Attack",phase)
- return edge(frame,attach(b,"ossuary",frame,at,"Grip1"),phase)*UP
+ return edge(b,frame,at)*UP
 
 static func contact(b,e:Dictionary,age:float,id:int,color:Color)->void:
  var key:String=e.kind

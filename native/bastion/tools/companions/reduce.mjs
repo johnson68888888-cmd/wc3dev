@@ -54,7 +54,7 @@ function reduce(p, limit) {
     null,
     limit * 3,
     0.009,
-    ['Permissive', 'Prune'],
+    ['Prune'],
   );
   const [map, n] = S.compactMesh(indices);
   for (const a of p.listAttributes()) {

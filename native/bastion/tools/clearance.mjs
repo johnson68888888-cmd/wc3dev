@@ -189,6 +189,34 @@ function offsets(id, m, cb) {
   };
 }
 
+// Keep the upper folds inside the standard on the warden's back. Undo the turn at
+// the next joint so the hem can keep its original direction through a charge or fall.
+export function drape(body, standard, cb) {
+  const rod = standard.scene.getObjectByName('Pole');
+  const yard = standard.scene.getObjectByName('Yard');
+  const panels = ['R', 'M', 'L'].map((side) => [1, 2].map((n) => body.scene.getObjectByName('Cape' + side + n)));
+  return (i) => {
+    const across = world(panels[0][0]).sub(world(panels[2][0])).normalize();
+    const up = world(yard).sub(world(rod)).normalize();
+    const out = across.clone().cross(up).normalize();
+    const saved = [];
+    for (const [root, middle] of panels) {
+      const hang = world(middle).sub(world(root));
+      const angle = Math.atan2(hang.dot(out), -hang.dot(up)) - 0.164;
+      if (angle <= 0) continue;
+      const turn = q().setFromAxisAngle(across, angle);
+      saved.push([root, root.quaternion.clone()], [middle, middle.quaternion.clone()]);
+      twist(root, turn);
+      twist(middle, turn.invert());
+    }
+    cb(i);
+    for (const [bone, rotation] of saved) {
+      bone.quaternion.copy(rotation);
+      bone.updateMatrixWorld(true);
+    }
+  };
+}
+
 // Pivot the pennant at its harness as the warden reaches back. Its pole stays straight while the
 // hem swings clear of the crown. The last two angles are pitch and lateral tilt in the pole's own axes.
 export function banner(model, i, cb) {
