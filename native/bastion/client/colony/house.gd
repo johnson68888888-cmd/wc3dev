@@ -38,6 +38,12 @@ func gate(dt:float)->void:
  parts.teeth.position.y=2.58*(.002+lift*.42)
  parts.upper.position.y=2.58*(.12+minf(.205,.42*lift))
 
+# The rules have let go of a shot at `at`. It leaves the muzzle in the next picture.
+func loose(at:float,p:Vector2)->void:
+ var goal:=Vector3(p.x,view.elevation(p)+1.,p.y)
+ aim=atan2(goal.x-position.x,goal.z-position.z)
+ shots.append({"at":at,"hit":goal})
+
 # Shoots at `target` as often as the camp's towers do, and keeps every shot until nothing of it is left.
 func tower(now:float)->void:
  if target!=null:
@@ -46,7 +52,7 @@ func tower(now:float)->void:
   if next<now-2.:next=now+1.2
   if shots.is_empty() or shots[-1].at<next:
    shots.append({"at":next,"hit":target+Vector3.UP})
- elif shots.size() and shots[-1].at>now:shots.pop_back()
+ elif not lone and shots.size() and shots[-1].at>now:shots.pop_back()
  for s in shots:
   if s.at<=now and not s.has("from"):
    s.from=muzzle(now)

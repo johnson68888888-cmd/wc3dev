@@ -52,6 +52,59 @@ fn malformed_base_references_report_the_authored_row() {
         assert!(err.contains(&file), "{err}");
     }
 }
+type Spoil = fn(&mut Value);
+fn at(v: &Value, site: &str) -> usize {
+    v.as_array().unwrap().iter().position(|p| p["site"] == site).unwrap()
+}
+#[test]
+fn a_gap_in_the_horde_tables_names_its_row() {
+    let spoil = |key: &str, change: Spoil| {
+        let mut base = source::load(Path::new("data"), "core").unwrap();
+        let row = base.rows.get_mut(&("rules".into(), key.into())).unwrap();
+        change(&mut row.data["value"]);
+        let file = row.file.clone();
+        let err = Tables::default().apply(base).err().unwrap_or_else(|| panic!("{key}"));
+        assert!(err.contains(&file), "{err}");
+        err
+    };
+    let faults: [(&str, &str, Spoil); 9] = [
+        ("core:R01", "缺少尸潮建筑", |v| {
+            let i = at(&v["plots"], "core:R01");
+            v["plots"].as_array_mut().unwrap().remove(i);
+        }),
+        ("core:B01", "尸潮建筑重复", |v| {
+            let twin = v["plots"][at(&v["plots"], "core:B01")].clone();
+            v["plots"].as_array_mut().unwrap().push(twin)
+        }),
+        ("core:E01", "前置建筑无效 core:B01", |v| {
+            let i = at(&v["plots"], "core:B01");
+            v["plots"].as_array_mut().unwrap().remove(i);
+        }),
+        ("core:D01", "造价", |v| {
+            let i = at(&v["plots"], "core:D01");
+            v["plots"][i]["goods"] = json!([0, 3, 0])
+        }),
+        ("core:house", "不在尸潮名单", |v| v["factories"][2]["at"] = json!("core:house")),
+        ("core:S01", "生产配方重复", |v| v["factories"][2]["at"] = json!("core:S01")),
+        ("core:runner", "没有招式", |v| v["factories"][2]["product"] = json!("core:runner")),
+        ("core:S05", "价格或时间无效", |v| v["factories"][2]["seconds"] = json!(0)),
+        ("core:S02", "没有招式", |v| v["factories"][0]["attack"] = Value::Null),
+    ];
+    for (key, why, change) in faults {
+        let err = spoil("core:colony", change);
+        assert!(err.contains(why) && err.contains(key), "{err}");
+    }
+    let rites: [(&str, Spoil); 4] = [
+        ("缺少研究 Blood", |v| v["disciplines"][0]["kind"] = json!("silk")),
+        ("不在尸潮名单 core:house", |v| v["disciplines"][0]["lab"] = json!("core:house")),
+        ("没有生产配方 core:T01", |v| v["branches"][0]["temple"] = json!("core:T01")),
+        ("仪式不符 core:F03", |v| v["branches"][1]["rite"] = json!("chains")),
+    ];
+    for (why, change) in rites {
+        let err = spoil("core:rites", change);
+        assert!(err.contains(why), "{err}");
+    }
+}
 #[test]
 fn a_later_mod_can_choose_another_unit_for_an_already_registered_wave() {
     let dir = Folder::new("override-wave");

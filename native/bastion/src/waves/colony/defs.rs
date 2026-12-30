@@ -1,16 +1,8 @@
 //! Numeric parameters follow the city's five-second settlement clock. Prices are flesh, bone and soul.
 use super::*;
+use crate::kinds::roster::Roster;
 
 type GoodsByLevel = [i32; 5];
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Recipe {
-    pub at: Building,
-    pub product: UnitKind,
-    pub attack: super::legion::Technique,
-    pub price: Goods,
-    pub seconds: u32,
-}
 #[derive(Deserialize)]
 pub struct Level {
     pub v: f32,
@@ -18,7 +10,9 @@ pub struct Level {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Industry {
-    pub plots: Vec<Plot>,
+    /// Off: the match knows neither the plots marked `expansion` nor what they train.
+    pub expansion: bool,
+    pub plots: Vec<tables::Plot>,
     pub mutations: super::mutations::Chart,
     pub rate: [i32; 5],
     pub start: Goods,
@@ -42,7 +36,7 @@ pub struct Industry {
     pub troops: Troops,
     pub court: Vec<f32>,
     pub stacks: [usize; 3],
-    pub factories: [Recipe; 2],
+    pub factories: Roster<tables::Recipe>,
     pub legion: super::legion::Power,
     pub train_gap: [u32; 5],
     pub stock: GoodsByLevel,
@@ -51,13 +45,6 @@ pub struct Industry {
     pub soldiers: [usize; 5],
     pub pit: (f32, i32),
     pub totem: (f32, f32, f32),
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Plot {
-    pub site: Building,
-    pub goods: Goods,
-    pub alarm: f32,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -125,60 +112,21 @@ pub struct Troops {
     pub feed_house: i32,
     pub feed_pop: i32,
 }
-fn goods(v: Goods) -> bool {
+pub(super) fn goods(v: Goods) -> bool {
     v.iter().all(|&q| (0..=10000).contains(&q))
 }
 impl Industry {
-    pub fn plot(&self, k: Building) -> Option<&Plot> {
-        self.plots.iter().find(|x| x.site == k)
-    }
     pub fn valid(&self, r: &Rules) -> bool {
         self.legion.valid()
             && self.mutations.valid(r)
-            && self.factories.iter().all(|p| {
-                matches!((p.at, p.product), (B::STITCH, UnitKind::STITCHED) | (B::HOUND, UnitKind::HOUND))
-                    && p.attack.valid(r, p.product)
-                    && goods(p.price)
-                    && p.price[0] > 0
-                    && (1..=600).contains(&p.seconds)
-            })
-            && self.factories[0].at != self.factories[1].at
             && self.train_gap.iter().all(|n| (1..=600).contains(n))
             && self.soldiers.iter().all(|n| (1..=128).contains(n))
             && self.stock.iter().chain(&self.campaign_reserve).chain([&self.reserve]).all(|n| (0..=10000).contains(n))
-            && self.valid_plots(r)
+            && r.levels.iter().all(|l| (0.1..=10.).contains(&l.v))
+            && r.levels.windows(2).all(|w| w[0].v < w[1].v)
             && self.valid_rates()
             && self.valid_forts()
             && self.valid_training()
-    }
-    fn valid_plots(&self, r: &Rules) -> bool {
-        let rows = [
-            B::HIVE,
-            B::NEST,
-            B::SPIKE,
-            B::POOL,
-            B::TOTEM,
-            B::PIT,
-            B::FLESH,
-            B::BONE,
-            B::SOUL,
-            B::DEPOT,
-            B::STITCH,
-            B::HOUND,
-            B::FORBIDDEN,
-        ];
-        self.plots.len() == rows.len()
-            && rows.iter().all(|&k| {
-                self.plot(k).is_some_and(|p| {
-                    goods(p.goods)
-                        && (0.0..=128.).contains(&p.alarm)
-                        && (k == B::HIVE || p.goods[0] > 0)
-                        && r.buildings[k].seconds > 0.
-                        && (!nest(k) || r.buildings[k].zone > 0.)
-                })
-            })
-            && r.levels.iter().all(|l| (0.1..=10.).contains(&l.v))
-            && r.levels.windows(2).all(|w| w[0].v < w[1].v)
     }
     fn valid_rates(&self) -> bool {
         let n = &self.nests;

@@ -92,5 +92,21 @@
   ["{0} 无效的波次范围", "{0} Invalid wave range"],
   ["无效引用 {0}", "Invalid reference {0}"],
   ["回放预设无效 {0}", "Invalid replay preset: {0}"],
-  ["回放缺少第 {0} 步校验", "No replay check at step {0}"]
+  ["回放缺少第 {0} 步校验", "No replay check at step {0}"],
+  ["{0} 尸潮名单有误：{1}", "{0} Invalid horde camp: {1}"],
+  ["缺少尸潮建筑 {0}", "Missing horde building {0}"],
+  ["尸潮建筑重复 {0}", "Duplicate horde building {0}"],
+  ["造价、工期或警戒范围无效 {0}", "Invalid price, build time or alarm range of {0}"],
+  ["{0} 的前置建筑无效 {1}", "{0} has an invalid prerequisite {1}"],
+  ["生产配方重复 {0}", "Duplicate recipe at {0}"],
+  ["生产配方的建筑不在尸潮名单 {0}", "Recipe at a building outside the horde camp: {0}"],
+  ["生产配方的价格或时间无效 {0}", "Invalid price or time of the recipe at {0}"],
+  ["生产配方的兵种没有招式或招式无效 {0}", "Recipe for a unit with no moves or invalid ones: {0}"],
+  ["缺少研究 {0}", "Missing discipline {0}"],
+  ["研究的价格、时间或名称无效 {0}", "Invalid price, time or name of discipline {0}"],
+  ["研究 {0} 的建筑不在尸潮名单 {1}", "Discipline {0} names a building outside the horde camp: {1}"],
+  ["首领路线重复 {0}", "Duplicate boss road {0}"],
+  ["首领路线的建筑没有生产配方 {0}", "Boss road through a building with no recipe: {0}"],
+  ["首领建筑的仪式不符 {0}", "Wrong rite for boss temple {0}"],
+  ["首领重育的冷却或涨价无效", "Invalid cooldown or price increase for returning bosses"]
 ]

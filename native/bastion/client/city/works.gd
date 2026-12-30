@@ -83,7 +83,7 @@ func join(list:Array)->void:
  var town:={}
  for b in list:
   if b.k in Ids.walls:town[Vector2i(floori(b.x),floori(b.z))]=true
-  elif b.k==Ids.site("gate"):
+  elif b.k in Ids.gates:
    for j in range(-1,2):town[Vector2i(floori(b.x)+(0 if b.vertical else j),floori(b.z)+(j if b.vertical else 0))]=true
  for b in list:
   if not b.k in Ids.walls:continue
