@@ -88,3 +88,29 @@ fn the_ground_finds_whom_the_whole_list_finds() {
         }
     }
 }
+/// The rows of the panel add up to its head line, with those who were called into the fight.
+#[test]
+fn the_panel_counts_whoever_was_called() {
+    let (r, mut g) = setup();
+    let mut called = 0;
+    for (name, armies) in fights(&r) {
+        let kinds = [armies[0].len(), armies[1].len()];
+        let show = Exhibit { play: Play::Duel, skills: true, once: true, armies, ..Exhibit::default() };
+        g.exhibit(&r, show).unwrap();
+        for n in 0..ticks(12.) {
+            g.step(&r);
+            if n % 20 != 0 {
+                continue;
+            }
+            let note = g.melee_note(&r, g.lab.as_ref().unwrap());
+            for side in 0..2 {
+                let rows = note["kinds"][side].as_array().unwrap();
+                let sum = |i: usize| rows.iter().map(|a| a[i].as_u64().unwrap()).sum::<u64>();
+                let head = &note["sides"][side];
+                assert_eq!([sum(1), sum(2)], [0, 1].map(|i| head[i].as_u64().unwrap()), "{name}");
+                called += rows.len() - kinds[side]
+            }
+        }
+    }
+    assert!(called > 0);
+}

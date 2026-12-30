@@ -101,6 +101,7 @@ func prepare(host)->void:
  var bar:=ink(preload("res://world/bar.gdshader"),6)
  bars=layer(QuadMesh.new(),bar)
  works=layer(QuadMesh.new(),bar)
+ await world.breathe()
  bolts=layer(QuadMesh.new(),ink(preload("res://world/bolt.gdshader"),9))
  var disc:=PlaneMesh.new()
  disc.size=Vector2.ONE
@@ -111,6 +112,7 @@ func prepare(host)->void:
  strip.size=Vector2.ONE
  strip.subdivide_width=63
  ways=layer(strip,ink(preload("res://world/trail.gdshader"),2))
+ await world.breathe()
  var cloth:=StandardMaterial3D.new()
  cloth.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
  cloth.cull_mode=BaseMaterial3D.CULL_DISABLED

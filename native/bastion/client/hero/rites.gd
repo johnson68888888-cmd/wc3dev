@@ -29,13 +29,17 @@ func prepare(host)->void:
  defs=host.rules.champion
  await super.prepare(host)
  blessing.prepare(self)
+ await host.breathe()
  fracture.setup(self)
+ await host.breathe()
  spin.wind.setup(self)
+ await host.breathe()
  # Out here the stone lies in daylight.
  batches.stones.material_override.set_shader_parameter("soil",Vector3(.21,.18,.155))
  for school in [cold,Watcher,Blade,Iron,Vow]:
   await host.breathe()
-  school.setup(self)
+  await school.setup(self)
+ await host.breathe()
  piercing.setup(self)
 
 func begin()->void:

@@ -23,8 +23,9 @@ The lab can change the wearer and span at the same instant and replay each of si
 - At 1080p, budget P95 main work at 1 ms and frame interval difference at 1.5 ms. Allow 6 ms per mass step,
   10 ms with simultaneous calamities or eight towns, and 2 ms peak AI work. Measure GPU time separately.
 - Live HUD pictures and terrain vertices use the worker pool. Uploads and forest placement span loading frames.
-  First battle preparation and uncached map charts can still stall. Run `ui timings` for first HUD draws and frame
-  intervals. Headless checks cover input and state. They cannot verify GPU timing or display changes.
+  The battlefield is prepared behind the menu. An early start and uncached map charts can still stall.
+  Run `ui timings` for first HUD draws and frame intervals.
+  Headless checks cover input and state. They cannot verify GPU timing or display changes.
 - With a staged project, run `out/engine.exe --headless --path out --quit-after 60000 -- qa <empty-dir> campaign flow`
   from `native/bastion` for startup timings, ten returns, settings, results and saves. Use a fresh directory per run.
   Substitute `lineup flow` for navigation and damaged headers or `vault files` for settings write failures.

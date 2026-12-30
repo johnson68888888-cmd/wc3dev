@@ -41,7 +41,7 @@ var tempo:=1.
 
 func prepare(world)->void:
  host=world
- data=FileAccess.get_file_as_bytes(host.folder+"combat.pcm")
+ data=host.tapes.combat
  atlas=host.rules.champion.audio.duplicate()
  atlas.merge(host.rules.war.atlas)
  atlas.merge(host.rules.wild.atlas)

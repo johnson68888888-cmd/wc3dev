@@ -77,11 +77,13 @@ func fork(a:Vector3,b:Vector3,w:float,depth:int,level:int)->void:
   var k:=dice.randf_range(.19,.44) if depth==0 else dice.randf_range(.26,.67)
   fork(v,end,w*k,depth+1,6 if not depth else (4 if depth==1 else 3))
 
+static func shape(seed:int,low:bool)->ArrayMesh:return new().build(seed,low)
+
 static func setup(b)->void:
+ var ahead:GDScript=load("res://world/ahead.gd")
  for j in KEYS.size():
-  var mesh:=new().build(j+1)
-  var low:=new().build(j+1,true)
-  b.layer(KEYS[j],mesh,preload("res://skills/bolt.gdshader"),114,5,low)
+  b.layer(KEYS[j],ahead.take(KEYS[j]),preload("res://skills/bolt.gdshader"),114,5,ahead.take(KEYS[j]+"-low"))
+  await b.rest()
 
 static func strike(b,start:Vector3,end:Vector3,width:float,t:float,k:float,id:int,spread:=1.,flat:=false)->void:
  if k<.014 or width<=0.:return

@@ -36,6 +36,10 @@ or models to `tests::abreast`, which plays them on all cores.
 A cell of the field changes in `Field::rebuild` or with `glances.forget()`, or buildings go on seeing through new walls.
 
 The portable script also stages a development project in `native/bastion/out`. Open it with `godot.exe --path`.
+The package runs on the release engine of the installed Godot, which reaches the menu almost a second sooner.
+`tools/template.mjs` fetches it once into Godot's own template folder. It takes neither `--path` nor `--script`: start
+it in its project folder. quiet.mjs does that for either engine. Scripts such as squeeze.gd need the editor build.
+[Timing a start](tools/frames.md#starting-the-game) explains `tools/boot.mjs` and what the menu prepares.
 ground.mjs paints the bare earth from `art/ground/dirt` through soil.mjs. Run soil.mjs alone to refresh only that layer.
 Close-up meshes are reduced from the full model and never across a texture seam (`fine` in baker.mjs).
 Animation textures hold one half-float texel per vertex and pose, with the normal folded into the fourth channel. Run
@@ -73,6 +77,7 @@ tools/lab.mjs rebuilds its catalogue from the web data. Whatever is not ported s
 Its page 混战 sets whole armies against each other (`client/lab/melee.json`, `src/lab/melee.rs`).
 `src/lab/watch.rs` counts bodies that stand idle, spin, jump, overlap or strike the air.
 `qa <dir> lab brawls [close] [who=0,3] [mass=2]` photographs the fights and times their frames.
+`qa <dir> lab melee` opens each fight, adds up its panel and points at every button.
 `lab presses page=tide` presses every button and lists those that change least, `lab pace` times opening
 and every first click, and `lab fetched` checks that nothing loaded ahead shows.
 `qa <dir> lab [acts] [page=human,tide]` photographs it. Append `ui` for a tour of every menu and panel

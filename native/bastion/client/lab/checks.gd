@@ -1,7 +1,7 @@
 # Which check of the laboratory the command line asks for.
 extends RefCounted
 const NAMED={"duels":"duels_qa","clicked":"tour_ui","crawl":"crawl","steady":"steady","pace":"pace","brawls":"brawls",
- "fetched":"idle_qa","presses":"presses","clicks":"clicks"}
+ "melee":"melee_ui","fetched":"idle_qa","presses":"presses","clicks":"clicks"}
 
 static func of(args:PackedStringArray)->String:
  if args.has("skills"):

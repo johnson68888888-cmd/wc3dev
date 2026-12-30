@@ -15,6 +15,7 @@ var shown:=false
 # Everything these effects need is built the first time one shows. That takes a second, so whoever has time to spare
 # builds it beforehand, one piece a picture: `build` waits after every piece until it is told to go on.
 signal onward
+var rigging:="rig"
 var begun:=false
 func build()->void:pass
 
@@ -122,6 +123,15 @@ func wall(around:int,up:int)->ArrayMesh:
  data[Mesh.ARRAY_TEX_UV]=uv
  data[Mesh.ARRAY_INDEX]=ix
  return preload("res://world/batches.gd").triangles(data)
+
+# The sockets of the unit kinds `takes` accepts, for the rules to throw and strike from.
+func rig(takes:Callable)->void:
+ var units:Array=world.rules.units
+ for k in units.size():
+  if k%16==15:await onward
+  var info:Dictionary=world.meshes.get(units[k].get("model",units[k].key),{})
+  if info.has("sockets") and takes.call(units[k]):
+   world.sim.call(rigging,k,PackedStringArray(info.sockets),rig_anchors(info))
 
 func rig_anchors(info:Dictionary)->PackedVector3Array:
  var rows:=PackedVector3Array()

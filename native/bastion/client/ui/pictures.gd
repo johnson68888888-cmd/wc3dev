@@ -2,20 +2,32 @@
 extends RefCounted
 
 const READERS=3
+# While a loading page is all there is to see.
+const MANY=8
+static var readers:=READERS
 class Picture:
  var key:String
  var source:String
  var target:Dictionary
  var image:Image
+ var texture:Texture
  var ticket:int
 
  func decode()->void:
   image=Image.load_from_file(source)
   if image and not image.is_empty():image.generate_mipmaps()
 
+ # A big picture takes 10 ms to hand to the graphics card, so the worker does that too.
+ func make()->void:
+  decode()
+  texture=pack()
+
+ func pack()->Texture:
+  return ImageTexture.create_from_image(image) if image and not image.is_empty() else null
+
  func upload()->void:
-  if not image or image.is_empty():push_error("Missing picture "+source)
-  else:target[key]=ImageTexture.create_from_image(image)
+  if texture:target[key]=texture
+  else:push_error("Missing picture "+source)
 
 class Glyph extends Picture:
  func decode()->void:
@@ -40,9 +52,9 @@ func enqueue(item:Picture,path:String,key:String,target:Dictionary)->void:
  start()
 
 func start()->void:
- while active.size()<READERS and not waiting.is_empty():
+ while active.size()<readers and not waiting.is_empty():
   var item:Picture=waiting.pop_front()
-  item.ticket=WorkerThreadPool.add_task(item.decode)
+  item.ticket=WorkerThreadPool.add_task(item.make)
   active.append(item)
 
 func publish()->bool:

@@ -27,8 +27,10 @@ var stamped:=0.
 func prepare(view)->void:
  world=view
  forms.prepare(view)
+ await view.breathe()
  add_child(spirit)
  spirit.prepare(view,self)
+ await view.breathe()
  gates=bars()
 
 # Seven bars and two rails, hanging one unit down from the arch.

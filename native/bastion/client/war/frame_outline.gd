@@ -6,6 +6,7 @@ var key:String
 var pieces:Array[Source]=[]
 var places:Array[Transform3D]=[]
 var faces:Array[Array]=[]
+var mesh:=ArrayMesh.new()
 
 func _init(model:String,forms,sources:Dictionary)->void:
  key=model
@@ -34,6 +35,7 @@ func assemble()->void:
   if t.basis!=Basis.IDENTITY:rotate(fields,t.basis)
   if i==0 or data.row.has("spire"):faces.append(fields)
   else:join(faces[0],fields)
+ for fields in faces:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,fields)
 
 # Only the folded wings rotate. Tangent handedness stays unchanged.
 func rotate(fields:Array,basis:Basis)->void:
@@ -55,8 +57,6 @@ func join(base:Array,fields:Array)->void:
   base[attr]=base[attr]+fields[attr]
 
 func publish(forms)->void:
- var mesh:=ArrayMesh.new()
  for i in faces.size():
-  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,faces[i])
   mesh.surface_set_material(i,forms.skin(pieces[i].row,"",false))
  forms.ghosts[key]=mesh

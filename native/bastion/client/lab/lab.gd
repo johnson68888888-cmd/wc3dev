@@ -2,6 +2,8 @@
 extends "res://lab/panels.gd"
 
 func _process(dt:float)->void:
+ # Portraits that the battle panels never asked for.
+ while pictures.publish():queue_redraw()
  if skills and skills.visible and not busy:skills.player.update(skills,self)
  if stand and game.world.current and not busy:
   if seen().has("colony"):train()
@@ -37,6 +39,7 @@ func prime()->void:
 
 func _exit_tree()->void:
  warmer.finish()
+ pictures.finish()
 
 func scroll_to()->void:
  scroll=maxf(0.,item-6.)

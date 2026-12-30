@@ -41,10 +41,10 @@ function print(rows) {
 
 async function collect(folder, { first, compact, root = project }) {
   const log = path.join(folder, 'godot.log');
-  const args = ['--path', root, '--disable-vsync', '--log-file', log, '--', 'qa', folder, 'perf', 'frames'];
+  const args = ['--disable-vsync', '--log-file', log, '--', 'qa', folder, 'perf', 'frames'];
   if (first) args.push('first');
   if (compact) args.push('compact');
-  const status = await quiet(path.join(root, 'engine.exe'), args, { timeout: first ? 75000 : 180000 });
+  const status = await quiet(path.join(root, 'engine.exe'), args, { cwd: root, timeout: first ? 75000 : 180000 });
   const problems = logProblems(fs.readFileSync(log, 'utf8'), console.warn, first);
   const samples = path.join(folder, 'samples.json');
   if (status !== 0 || problems.length) {

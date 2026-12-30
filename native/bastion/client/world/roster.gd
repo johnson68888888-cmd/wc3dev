@@ -39,23 +39,16 @@ func mod_image(host,key:String)->Texture2D:
   store_image(key,image)
  return surfaces[key]
 
-# Start the large PNGs alongside the opening army. They would otherwise serialize the effect banks.
-func effects()->Array:
- var keys:=["tide-whale","starClaw","shedPlate","bloodBat","rosePetal","bloodLance","wild-scree","tide-spear"]
- for row in preload("res://deeds/relics.gd").RELICS:
-  if row.size()>1:keys.append_array([row[0],row[0]+"-normal"])
- return keys
-
 func prepare_army(host)->void:
- preload("res://world/ahead.gd").begin()
  prepare_atlas()
  images.folder=folder
  if not host.get_parent().lab:
-  for key in effects():images.request(self,aliases.get(key,key))
   opening_army[host.Ids.unit("ranger-unit")]=true
   for key in ["walker-a","walker-b","runner","fatty"]:first_wave[host.Ids.unit(key)]=true
   for plan in rules.plans.values():
    if plan.number==1:first_wave[host.Ids.troops[plan.unit]]=true
+ await shaders_first(host.get_parent())
+ if not host.get_parent().lab:await images.gather(self)
  for k in rules.units.size():
   var u:Dictionary=rules.units[k]
   var variants:=[]
@@ -77,21 +70,10 @@ func prepare_army(host)->void:
   roster.append(variants)
   await host.breathe()
 
-func dyed(code:String)->String:
- var src:=rewrite(code,"varying float hit;","varying vec3 dye;\nvarying float hit;")
- src=rewrite(src,"void vertex(){","void vertex(){\n dye=textureLod(paint,UV,0.).rgb;")
- return rewrite(src,"texture(paint,UV).rgb","dye")
-
-func march(code:String)->String:
- # Slots 0..19 are forward strides. A fast stride can reach 64 sixteenths without reversing.
- code=rewrite(code,"if(pace>=64.)","if(pace>=64.&&INSTANCE_CUSTOM.x>=20.)")
- var include:='#include "res://deeds/frames.gdshaderinc"'
- var flag:="uniform bool single=false;"
- code=rewrite(code,flag,"")
- code=rewrite(code,include,flag+"\n"+preload("res://deeds/frames.gdshaderinc").code)
- # A copied portrait material must follow the current sampler even after eviction.
- code=rewrite(code,"uniform int rows;","uniform int rows;\nuniform int portrait_rows;")
- return rewrite(code,"slot*rows","slot*(single?(textureSize(poses,0).y>portrait_rows?portrait_rows:0):rows)")
+func shaders_first(game)->void:
+ var ahead:=preload("res://world/ahead.gd")
+ if not game.lab:ahead.compile(rewritten(),not game.behind)
+ while game.behind and not ahead.compiled():await get("turned")
 
 func ensure_part(host,k:int,batch_id:String)->void:
  if squads.has(batch_id):return

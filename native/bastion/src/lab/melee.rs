@@ -100,13 +100,23 @@ impl Sim {
                 left[side][u.k.index()] += 1
             }
         }
+        // Whoever was called in the fight has a row too, so that the rows add up to the whole side.
         let stand = |side: usize| {
-            let rows = lab.show.armies[side].iter().map(|&(k, n)| json!([UnitKind::at(k), left[side][k], n]));
-            rows.collect::<Vec<_>>()
+            let army = &lab.show.armies[side];
+            let staged = army.iter().map(|&(k, n)| (k, n.max(left[side][k])));
+            let called = (0..left[side].len()).filter(|&k| left[side][k] > 0 && army.iter().all(|a| a.0 != k));
+            staged.chain(called.map(|k| (k, left[side][k]))).collect::<Vec<_>>()
         };
+        let rows = [stand(0), stand(1)];
+        let mut sides = self.sides(lab);
+        for side in 0..2 {
+            sides[side][1] = json!(rows[side].iter().map(|a| a.1).sum::<usize>())
+        }
+        let kinds =
+            [0, 1].map(|i| rows[i].iter().map(|&(k, n)| json!([UnitKind::at(k), left[i][k], n])).collect::<Vec<_>>());
         json!({"melee":true,"wins":lab.score.wins,"over":lab.score.over>0,
-            "sides":self.sides(lab),"dealt":lab.score.dealt,
-            "time":(self.s.step-lab.score.began) as f32*DT,"kinds":[stand(0),stand(1)],"odd":lab.watch.note()})
+            "sides":sides,"dealt":lab.score.dealt,
+            "time":(self.s.step-lab.score.began) as f32*DT,"kinds":kinds,"odd":lab.watch.note()})
     }
 }
 /// Ground one body gets in the ranks.

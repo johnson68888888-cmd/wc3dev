@@ -47,9 +47,12 @@ export async function withGpuLock(run, waitMs = 600000) {
   return result;
 }
 
+// The release engine takes no --path. Either engine opens the project in its working directory.
 export function quiet(game, args, options = {}) {
   if (!game) throw Error('Name the game to run.');
   const at = args.indexOf('--path');
+  const plain = at >= 0 ? args.toSpliced(at, 2) : args;
+  const home = at >= 0 ? { cwd: args[at + 1] } : {};
   const beside = path.join(path.dirname(game), 'BastionGodot');
   const folder = at >= 0 ? args[at + 1] : fs.existsSync(beside) ? beside : path.dirname(game);
   const file = path.join(folder, 'override.cfg');
@@ -60,7 +63,9 @@ export function quiet(game, args, options = {}) {
   return withGpuLock(() => {
     fs.writeFileSync(file, override, { flag: 'wx' });
     try {
-      const result = spawnSync(game, args, { stdio: 'inherit', ...options, windowsHide: true });
+      const { begin, ...rest } = options;
+      begin?.();
+      const result = spawnSync(path.resolve(game), plain, { stdio: 'inherit', ...home, ...rest, windowsHide: true });
       if (result.error) throw result.error;
       return result.status ?? 1;
     } finally {

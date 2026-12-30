@@ -14,7 +14,9 @@ var summons:=Summons.new()
 
 func setup(b)->void:
  Ice.setup(b)
+ await b.rest()
  Gate.setup(b)
+ await b.rest()
  Summons.Tomb.door(b)
  var wall:=preload("res://hero/frost/rune.gdshader")
  b.layer("rune-wall",b.bands(1,72,1),wall,26,3)

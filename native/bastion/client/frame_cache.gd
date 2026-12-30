@@ -3,8 +3,14 @@ extends "res://world/view.gd"
 
 const FRAME_US=1200
 const TURN_US=14000
+# Behind the menu a turn leaves most of the picture's time to the menu.
+const QUIET_US=3000
+const QUIET_BYTES=preload("res://war/frame_upload.gd").LIMIT
 const LOAD_BYTES=4*preload("res://war/frame_upload.gd").LIMIT
 const LONG_US=50000
+const Ahead=preload("res://world/ahead.gd")
+var tapes:Dictionary
+var book:Dictionary
 var assets:=preload("res://war/frame_stream.gd").new()
 var match_start:Dictionary
 var held:=-1
@@ -18,6 +24,33 @@ var stage_at:=0
 var phases:={}
 var first_play:=-1
 
+# Once a picture. Whoever waits on it is forgotten along with this battlefield, as when the language changes.
+signal turned
+func _enter_tree()->void:get_tree().process_frame.connect(turn_over)
+func turn_over()->void:turned.emit()
+
+# Files that another thread reads (world/ahead.gd). The menu goes on meanwhile, a loading page waits for them.
+func arrived(key:String)->void:
+ while get_parent().behind and not Ahead.done(key):await turned
+
+# The map that stays chosen in the menu is read too, so a start finds its pictures and models.
+const CHOSEN_MS=700
+func expect()->void:
+ var game:=get_parent()
+ var known:=-1
+ var chosen:=-1
+ var since:=0
+ while game.behind:
+  if game.hud.region!=chosen:
+   chosen=game.hud.region
+   since=Time.get_ticks_msec()
+  if chosen!=known and chosen>=0 and chosen<rules.maps.size() and Time.get_ticks_msec()-since>=CHOSEN_MS:
+   known=chosen
+   images.request(self,rules.maps[known].id+"-paths")
+   images.land(self,rules.maps[known].layer)
+  await turned
+  images.turn(self)
+
 func mark_stage(key:String)->void:
  if not get_parent().qa:return
  var now:=Time.get_ticks_usec()
@@ -29,7 +62,7 @@ func mark_stage(key:String)->void:
 func breathe(done:=-1.)->void:
  if done>=0.:share=done
  var game:=get_parent()
- if game.lab or game.mode!="loading":return
+ if game.lab or game.mode=="battle":return
  if done==.05:mark_stage("catalog")
  if done==.15:mark_stage("army")
  if done==.4:mark_stage("effects")
@@ -44,9 +77,11 @@ func breathe(done:=-1.)->void:
   await images.drain(self)
   mark_stage("forest")
  if done==.97:mark_stage("monuments")
- if done!=.97 and Time.get_ticks_usec()-rested<TURN_US and texture_bytes-submitted<LOAD_BYTES:return
+ var quiet:bool=game.behind
+ var full:bool=Time.get_ticks_usec()-rested>=(QUIET_US if quiet else TURN_US)
+ if done!=.97 and not full and texture_bytes-submitted<(QUIET_BYTES if quiet else LOAD_BYTES):return
  submitted=texture_bytes
- await get_tree().process_frame
+ await turned
  rested=Time.get_ticks_usec()
  if share>=.76:images.turn(self)
 
@@ -93,7 +128,7 @@ func ready_banks()->void:
  mark_stage("pipelines")
  assets.plan(self)
  mark_stage("queue")
- loading_us=Time.get_ticks_usec()-start+scape.read_us
+ loading_us=Time.get_ticks_usec()-start
  visibility_changed.connect(scene_visibility)
  set_process(true)
 

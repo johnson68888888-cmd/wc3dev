@@ -135,6 +135,8 @@ for (const key of ['cinzel-700', 'ma-shan-zheng', 'noto-serif-sc-900'])
 for (const key of ['cinzel', 'ma-shan-zheng', 'noto-serif-sc'])
   copy(`games/bastion3d/src/assets/fonts/OFL-${key}.txt`, `${out}data/OFL-${key}.txt`);
 writeFileSync(`${out}.godot/extension_list.cfg`, 'res://bastion.gdextension\n');
+// No script of ours has a global name. The release engine reports an error when the list is not there.
+writeFileSync(`${out}.godot/global_script_class_cache.cfg`, 'list=[]\n');
 writeFileSync(`${out}data/.gdignore`, '');
 if (modified(out + 'engine.exe')) {
   const script = resolve(root, 'tools/squeeze.gd');

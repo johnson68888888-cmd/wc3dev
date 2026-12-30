@@ -20,9 +20,8 @@ fn main() -> io::Result<ExitCode> {
         &[]
     };
     let status = Command::new(dir.join("engine.exe"))
+        // The release engine takes no --path. It opens the project in its working directory.
         .current_dir(&dir)
-        .arg("--path")
-        .arg(&dir)
         .args(env::args_os().skip(1))
         .args(extra)
         .status()?;

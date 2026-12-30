@@ -12,12 +12,8 @@ func grounded()->Array:
  return list
 
 func build()->void:
- for k in world.rules.units.size():
-  var unit:Dictionary=world.rules.units[k]
-  var info:Dictionary=world.meshes.get(unit.get("model",unit.key),{})
-  if not info.has("sockets"):continue
-  var rows:=rig_anchors(info)
-  world.sim.rig(k,PackedStringArray(info.sockets),rows)
+ await rig(func(_unit):return true)
+ await onward
  for row in [[FORCE,0,7],[FORCE,1,6],[FORCE,2,3],[CARD,0,4],[CARD,3,4],[CARD,4,6]]:
   var m:=ink(row[0],row[2])
   m.set_shader_parameter("kind",row[1])
@@ -28,6 +24,7 @@ func build()->void:
  await onward
  for blue in [false,true]:
   blaze(BLUE if blue else GOLD,2)
+  await onward
  layer(ball(.17),ink(preload("res://deeds/slag.gdshader"),2))
  await onward
  build_sky()

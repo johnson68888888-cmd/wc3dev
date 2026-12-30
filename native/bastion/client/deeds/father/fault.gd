@@ -15,7 +15,7 @@ func setup(b)->void:
  earth.subdivide_width=18
  earth.subdivide_depth=7
  b.layer("furrow",earth,preload("res://deeds/father/furrow.gdshader"),COVER,-3)
- b.layer("setts",make(),preload("res://deeds/father/setts.gdshader"),COVER)
+ b.layer("setts",load("res://deeds/father/parts.gd").taken("setts"),preload("res://deeds/father/setts.gdshader"),COVER)
 
 func make()->ArrayMesh:
  dice.seed=SEED

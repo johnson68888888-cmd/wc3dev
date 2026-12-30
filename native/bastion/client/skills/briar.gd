@@ -8,6 +8,7 @@ static func setup(b)->void:
  dye_mesh(b,"thorn_arch","stag-thorn-arch",BARK,256,0,true)
  dye_mesh(b,"snags","stag-thorn-spire",BARK,324,0,true)
  dye_mesh(b,"runners_wood","stag-thorn-creeper",BARK,247,0,true)
+ await b.rest()
  b.layer("withes",b.bands(11,69,9),preload("res://skills/withes.gdshader"),96,0,b.bands(7,29,6))
  b.layer("fronds",b.bands(193,13,4),preload("res://skills/fronds.gdshader"),31,0,b.bands(96,7,3))
  b.layer("blossoms",b.bands(264,11,4),preload("res://skills/blossoms.gdshader"),32,0,b.bands(112,7,2))

@@ -1,4 +1,4 @@
-# Bundle a runnable local Windows build with the installed engine, without touching the web distribution.
+# Bundle a runnable local Windows build with the release engine of the installed Godot, without touching the web distribution.
 param([string]$Destination = "shots/godot-native")
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -9,8 +9,8 @@ try {
     $project = Join-Path $base 'BastionGodot'
     $stage = Join-Path $root 'native/bastion/out'
     $rc = Get-ChildItem "C:/Program Files (x86)/Windows Kits/10/bin/*/x64/rc.exe" | Select-Object -Last 1
-    $engine = Get-Item -LiteralPath (Get-Command godot.exe).Source
-    $binary = if ($engine.LinkType) { $engine.ResolveLinkTarget($true).FullName } else { $engine.FullName }
+    # The editor build starts almost a second later. Scripts run with --script need it, the game does not.
+    $binary = node native/bastion/tools/template.mjs
     New-Item -Path $project -ItemType Directory -Force | Out-Null
     cargo build --release --locked --manifest-path native/bastion/Cargo.toml
     node native/bastion/tools/stage.mjs --compact

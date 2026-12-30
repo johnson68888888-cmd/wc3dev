@@ -38,6 +38,18 @@ func _ready()->void:
  # "paced" measures with the screen's own rhythm, as in play.
  if not qa or args.has("paced"):DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
  if qa:start_checks(args)
+ # Any script this thread asks for from here on waits for the other one.
+ if not lab:read_scripts()
+ if not lab and (not qa or args.has("boot")):prepare_behind.call_deferred()
+
+# The menu is drawn and answers first. Then the battlefield is made in short turns between its pictures.
+func prepare_behind()->void:
+ while hud.is_processing():await get_tree().process_frame
+ await scripts_read()
+ # A change of language may have taken this scene away.
+ if world or coming or mode!="menu" or not is_inside_tree():return
+ behind=true
+ raise_world()
 
 func start_checks(args:PackedStringArray)->void:
  # Headless runs have no display refresh to wake the QA driver.
@@ -52,6 +64,7 @@ func start_checks(args:PackedStringArray)->void:
  if args.has("posts"):script_path="res://frontier/qa.gd"
  if args.has("modcheck"):script_path="res://mod_qa.gd"
  if args.has("perf"):script_path="res://profile.gd"
+ if args.has("boot"):script_path="res://qa/boot.gd"
  if args.has("thread"):script_path="res://thread_qa.gd"
  if args.has("campaign"):script_path="res://qa/campaign.gd"
  if args.has("colony"):script_path="res://qa/colony.gd"
@@ -101,6 +114,7 @@ func close()->void:
 
 func shutdown(code:int)->void:
  mode="loading"
+ await threads_ended()
  if threaded and sim:sim.shutdown()
  if world:
   world.silence()
@@ -130,12 +144,7 @@ func open_game(id:String)->void:
  hud.queue_redraw()
  await get_tree().process_frame
  await get_tree().process_frame
- if not world:
-  world=World.new()
-  add_child(world)
-  if not sim and not load_catalog():return
-  world.hide()
-  await world.prepare(folder,sim,catalog)
+ if not await ready_world():return
  if not adopt(rules):
   menu()
   return
@@ -160,13 +169,13 @@ func open_game(id:String)->void:
 
 # The model laboratory replaces the menu and the battle panels. It starts with `-- lab`.
 func open_lab()->void:
- lab=preload("res://lab/lab.gd").new()
+ lab=load("res://lab/lab.gd").new()
  hud.get_parent().add_child(lab)
  lab.setup(self)
  hud.hide()
  mode="loading"
  await get_tree().process_frame
- world=World.new()
+ world=load(FIELD).new()
  add_child(world)
  await world.prepare(folder,sim,catalog)
  adopt({"preset":"core:standard","options":{}})

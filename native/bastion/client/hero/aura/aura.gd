@@ -40,6 +40,7 @@ func prepare(host,fibre:Texture2D,terrain:Texture2D)->void:
   m.set_shader_parameter("terrain",terrain)
   inks.append(m)
   layers.append(world.batch(rows[i][0],m,false))
+  await host.breathe()
  var box:=BoxMesh.new()
  box.size=Vector3(2.,1.05,2.)
  var air:=ShaderMaterial.new()

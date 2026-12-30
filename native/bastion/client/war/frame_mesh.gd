@@ -1,6 +1,7 @@
 # Unpack actor and structure vertex streams on workers. Only the scene thread creates ArrayMeshes.
 extends RefCounted
 
+const LIMIT=preload("res://war/frame_upload.gd").LIMIT
 var key:String
 var row:Dictionary
 var path:String
@@ -9,6 +10,8 @@ var tracked:bool
 var arrays:=[]
 var distant:PackedInt32Array
 var defer_far:=false
+var near:ArrayMesh
+var far:ArrayMesh
 
 func _init(root:String,id:String,info:Dictionary,structure:bool,tracks:=false)->void:
  key=id
@@ -31,6 +34,18 @@ func read()->void:
  if building:distant=file.get_buffer(int(row.far)*4).to_int32_array()
  if tracked:arrays[Mesh.ARRAY_CUSTOM0]=file.get_buffer(n*4).to_float32_array()
  if file.get_position()!=file.get_length():push_error("Unexpected vertex stream length: "+key)
+
+# On a worker this also packs the vertices, the longest part of making a mesh.
+func build()->void:
+ read()
+ near=mesh()
+ if not building:return
+ arrays[Mesh.ARRAY_INDEX]=distant
+ # Until the distant version is available, sites can use full detail at either distance.
+ far=near if waits() else mesh()
+
+func waits()->bool:
+ return defer_far and far_bytes()<=LIMIT
 
 func coverage(file:FileAccess,n:int)->PackedVector2Array:
  var light:=file.get_buffer(n*4).to_float32_array()
@@ -56,11 +71,6 @@ func publish(view)->void:
  if building:
   var shapes:Dictionary=view.works.forms.shapes
   if shapes.has(key):return
-  var near:=mesh()
-  arrays[Mesh.ARRAY_INDEX]=distant
-  # Until the distant version is available, sites can use full detail at either distance.
-  if defer_far and far_bytes()<=view.assets.BUDGET:
-   shapes[key]=[near,near]
-   view.assets.distant.append(self)
-  else:shapes[key]=[near,mesh()]
- elif not view.pieces.has(key):view.pieces[key]=mesh()
+  shapes[key]=[near,far]
+  if waits():view.assets.distant.append(self)
+ elif not view.pieces.has(key):view.pieces[key]=near

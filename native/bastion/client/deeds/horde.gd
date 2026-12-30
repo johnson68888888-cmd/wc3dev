@@ -45,16 +45,12 @@ func land()->void:
 func prepare(host)->void:
  super.prepare(host)
  add_child(borrowed)
- borrowed.equip(host)
+ await borrowed.equip(host)
 
 func build()->void:
+ rigging="raid_rig"
+ await rig(func(unit):return unit.key.begins_with("horde-") or unit.key=="plague-king")
  await onward
- for k in world.rules.units.size():
-  var unit:Dictionary=world.rules.units[k]
-  var info:Dictionary=world.meshes.get(unit.get("model",unit.key),{})
-  if not (unit.key.begins_with("horde-") or unit.key=="plague-king") or not info.has("sockets"):continue
-  var rows:=rig_anchors(info)
-  world.sim.raid_rig(k,PackedStringArray(info.sockets),rows)
  for i in CARDS.size():
   var m:=ink(CARD,CARDS[i])
   m.set_shader_parameter("kind",i)

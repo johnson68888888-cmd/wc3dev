@@ -96,8 +96,9 @@ func strike(b,d:Dictionary,t:float,seed:int)->void:
    Ice.rime(b,hit,.95,a,1.7,seed+i*7,.09)
  b.tint=old
 
-func fit(dragon:MeshInstance3D)->void:
- cut=doorway(dragon.material_override)
+func fit(view,dragon:MeshInstance3D)->void:
+ cut=dragon.material_override.duplicate()
+ cut.shader=view.variant(cut.shader,"gate",view.torn)
  dragon.material_override=cut
 
 ## Moves the arriving dragon onto its way out of the gate. What has not passed the plane yet is not drawn.
@@ -134,13 +135,3 @@ func lead(view,dragon:Dictionary,age:float)->void:
  var back:=smoothstep(.95,ARRIVES+TURNS+.5,age)*15.
  cut.set_shader_parameter("plane",Vector4(face.x,face.y,face.z,face.dot(d.at)-back))
 
-# The dragon's own material with a plane it is cut off at, and frost burning along the cut.
-static func doorway(plain:ShaderMaterial)->ShaderMaterial:
- var shader:=Shader.new()
- shader.code=plain.shader.code.replace("void fragment(){",("uniform vec4 plane=vec4(0.);\nvoid fragment(){\n float" +
-  " past=plane.xyz==vec3(0.)?9.:dot((INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,plane.xyz" +
-  ")-plane.w;\n if(past<0.)discard;")).replace(" EMISSION=p*(single?.12:0.)", \
-   " EMISSION=vec3(.3,1.1,1.9)*exp(-past*3.4)+p*(single?.12:0.)")
- var mat:ShaderMaterial=plain.duplicate()
- mat.shader=shader
- return mat

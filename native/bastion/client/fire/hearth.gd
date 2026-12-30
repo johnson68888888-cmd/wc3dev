@@ -29,16 +29,7 @@ func prepare(view)->void:
 
 # The grain all fire is cut from.
 static func weave()->ImageTexture:
- if fibre==null:
-  var noise:=FastNoiseLite.new()
-  noise.seed=9127
-  noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-  noise.frequency=.045
-  noise.fractal_octaves=4
-  noise.fractal_gain=.55
-  var img:=noise.get_seamless_image(256,256)
-  img.generate_mipmaps()
-  fibre=ImageTexture.create_from_image(img)
+ if fibre==null:fibre=ImageTexture.create_from_image(load("res://world/ahead.gd").take("flame"))
  return fibre
 
 # A layer of a painter of moves whose rows are flames: its material, and the sheaf of tongues each row becomes.
@@ -60,8 +51,14 @@ func layer(mesh:Mesh,shader:Shader,order:int)->MultiMeshInstance3D:
  node.hide()
  return node
 
-# UV.x runs up a tongue, UV.y across it. VERTEX.z is its number.
+# Counts and joints of the big ones, made by other threads (world/ahead.gd).
+const WIDE=[[240,6],[260,5],[64,6]]
 static func strips(count:int,up:int)->ArrayMesh:
+ if [count,up] in WIDE:return load("res://world/ahead.gd").take("strips%d"%count)
+ return tongues(count,up)
+
+# UV.x runs up a tongue, UV.y across it. VERTEX.z is its number.
+static func tongues(count:int,up:int)->ArrayMesh:
  var at:=PackedVector3Array()
  var uv:=PackedVector2Array()
  var ix:=PackedInt32Array()

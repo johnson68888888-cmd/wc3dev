@@ -71,8 +71,7 @@ func setup(b)->void:
  b.bind_echo(INK,["blademaster","blade-sword"],Vector2(20,39),Vector2(0,last_pose))
  for key in b.doubles[INK].parts:
   var mat:ShaderMaterial=b.batches[key].material_override
-  mat.shader=b.world.variant(mat.shader,INK,func(code):
-   return b.world.rewrite(code,"skills/stride.gdshaderinc","hero/blade/wash.gdshaderinc"))
+  mat.shader=b.world.variant(mat.shader,"wash",b.world.washed)
  b.layer("ink-drops",b.parts(67),preload("res://hero/blade/drops.gdshader"),WANDERERS,2)
  var capacity:=WANDERERS*(MARKS+BEARINGS.size())
  b.layer("brush",b.sheet(15,5),preload("res://hero/blade/ink.gdshader"),capacity,1,b.sheet(6,2))

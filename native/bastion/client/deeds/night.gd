@@ -6,11 +6,13 @@ const EYE=[Vector3(.9,.773,.235),Vector3(-.55,.75,1.15),.13,2]
 static func build(forge)->void:
  var world=forge.world
  forge.blaze(forge.CORONA,2)
+ await forge.onward
  forge.layer(forge.ball(.17),forge.ink(preload("res://deeds/sundrop.gdshader"),2))
  await forge.onward
  var glass:=ShaderMaterial.new()
  glass.shader=preload("res://deeds/obsidian.gdshader")
  for key in ["iceShard","iceSpire","starCrystal"]:forge.layer(world.mesh_for(key),glass,true)
+ await forge.onward
  forge.layer(crescent(forge),forge.ink(preload("res://deeds/crescent.gdshader"),5))
  await forge.onward
  forge.layer(arc(forge),forge.ink(preload("res://deeds/leap.gdshader"),2))

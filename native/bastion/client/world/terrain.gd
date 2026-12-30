@@ -74,7 +74,7 @@ func paint(program:Shader)->ShaderMaterial:
 
 func deciduous(actors,id:String)->ShaderMaterial:
  var shader:Shader=preload("res://world/pine.gdshader")
- var leaves:=paint(actors.variant(shader,"broadleaf",func(code):return "#define BROADLEAF\n"+code))
+ var leaves:=paint(actors.variant(shader,"broadleaf",actors.broadleaf))
  leaves.set_shader_parameter("pine",actors.picture(id))
  return leaves
 
@@ -148,10 +148,11 @@ class Stack extends "res://ui/pictures.gd".Picture:
   for at in range(0,bytes.size(),chain):
    images.append(Image.create_from_data(size,size,true,Image.FORMAT_RGBA8,bytes.slice(at,at+chain)))
 
- func upload()->void:
+ func pack()->Texture:
   var stack:=Texture2DArray.new()
   stack.create_from_images(images)
-  target[key]=stack
+  images.clear()
+  return stack
 
 static func prefetch_ground(reader,folder:String,view)->void:
  for key in ["cliff","stamps","cliff-relief","blades","seabed"]:reader.request(folder,key,view.tiles)
@@ -165,7 +166,7 @@ func bedding(actors,m:ShaderMaterial)->void:
    stack.key=key
    stack.source=actors.folder
    stack.target=layers
-   stack.decode()
+   stack.make()
    stack.upload()
   m.set_shader_parameter(key,layers[key])
   await actors.breathe()

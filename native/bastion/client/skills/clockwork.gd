@@ -21,26 +21,24 @@ static func pivot(i:int)->Vector2:
  var spacing:float=.0246*(CENTRE+WHEELS[i])/TAU
  return Vector2(.0,spacing).rotated(TAU*i/WHEELS.size())
 
-static func setup(b,shell=Case,works=Works,alloy:Shader=GOLD)->void:
- var face=preload("res://skills/dial.gdshader") if alloy==GOLD else alloy
+static func pivots()->Array:return range(WHEELS.size()).map(pivot)
+
+static func setup(b)->void:
  var glass=preload("res://skills/hourwork.gdshader")
- b.layer("dial",shell.new().make(false),face,28,0,shell.new().make(true))
- if alloy==GOLD:b.layer("dialbreak",shell.new().make(true),preload("res://skills/dialbreak.gdshader"),PIECES*8)
- b.layer("crystal",shell.new().crystal(false),glass,28,1,shell.new().crystal(true))
+ b.layer("dial",Case.new().make(false),preload("res://skills/dial.gdshader"),28,0,Case.new().make(true))
+ b.layer("dialbreak",Case.new().make(true),preload("res://skills/dialbreak.gdshader"),PIECES*8)
+ b.layer("crystal",Case.new().crystal(false),glass,28,1,Case.new().crystal(true))
+ sweep_layer(b)
+ for teeth:int in [CENTRE,26,34]:
+  b.layer("cog-"+str(teeth),Works.new().cog(teeth,false),GOLD,86,0,Works.new().cog(teeth,true))
+ b.layer("bridge",Works.new().bridge(false,pivots()),GOLD,28,0,Works.new().bridge(true,pivots()))
+ for i in HANDS.size():b.layer(HANDS[i],Works.new().hand(i,false),GOLD,28,0,Works.new().hand(i,true))
+ b.layer("pivot",Works.new().button(false),GOLD,28,0,Works.new().button(true))
+
+static func sweep_layer(b)->void:
  var film:=QuadMesh.new()
  film.size=Vector2(1.86,1.86)
  b.layer("handsweep",film,preload("res://skills/handsweep.gdshader"),28,2)
- var points:=[]
- for i in WHEELS.size():points.append(pivot(i))
- if alloy==GOLD:
-  for teeth:int in [CENTRE,26,34]:
-   var key:="cog-"+str(teeth)
-   b.layer(key,works.new().cog(teeth,false),alloy,86,0,works.new().cog(teeth,true))
- b.layer("bridge",works.new().bridge(false,points),alloy,28,0,works.new().bridge(true,points))
- for i in HANDS.size():
-  if alloy!=GOLD and HANDS[i]!="minute":continue
-  b.layer(HANDS[i],works.new().hand(i,false),alloy,28,0,works.new().hand(i,true))
- if alloy==GOLD:b.layer("pivot",works.new().button(false),alloy,28,0,works.new().button(true))
 
 # Thrown wheels keep turning. Age zero is the running train.
 static func mesh_train(b,at:Vector3,m:Basis,spin:float,f:Color,age:=.0)->void:

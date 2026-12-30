@@ -62,7 +62,7 @@ func equip(key:String)->void:
   if key in ACTS:
    if not lists.has("arcstroke"):preload("res://skills/arts.gd").common(self)
    ACTS[key].setup(self)
-  elif key in ENSEMBLE:ENSEMBLE[key].setup(self)
+  elif key in ENSEMBLE:await ENSEMBLE[key].setup(self)
   else:FAMILIES[key].setup(self)
  elif key in Flight.Score.rows:Flight.setup(self,key)
  elif key=="tide" and not sea:preload("res://skills/tide.gd").setup(self)

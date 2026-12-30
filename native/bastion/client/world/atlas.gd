@@ -1,11 +1,10 @@
 # Load shared vertex tracks and picture names once per battlefield.
-extends "res://geometry.gd"
+extends "res://world/recast.gd"
 const Assets=preload("res://frame_assets.gd")
 const FrameMesh=preload("res://war/frame_mesh.gd")
 var aliases:Dictionary={}
 var tracks:Dictionary={}
 var pose_textures:Dictionary={}
-var variants:Dictionary={}
 var pieces:={}
 var streams:={}
 var file_reads:=0
@@ -25,26 +24,15 @@ func prepare_atlas()->void:
  aliases=atlas.aliases
  tracks=atlas.tracks
 
-func rewrite(code:String,source:String,replacement:String)->String:
- if not code.contains(source):push_error("Missing shader source: "+source)
- return code.replace(source,replacement)
-
-# One changed copy of a shader for everybody who wants the same change.
-func variant(source:Shader,change:String,edit:Callable)->Shader:
- var tag:=[source,change]
- if not variants.has(tag):
-  variants[tag]=Shader.new()
-  variants[tag].code=edit.call(source.code)
- return variants[tag]
-
 # Keep the same shaders for raw bakes and layers that address vertices directly.
 func pose_shader(key:String,source:Shader)->Shader:
  if not tracks.has(key):return source
- return variant(source,"tracks",func(code):return rewrite(code,"VERTEX_ID","int(CUSTOM0.x)"))
+ return variant(source,"tracks",tracked)
 
 func mesh_for(key:String)->ArrayMesh:
  if not pieces.has(key):
   file_reads+=1
+  get("images").waited.meshes[key]=true
   var data:=FrameMesh.new(folder,key,meshes[key],false,tracks.has(key))
   data.read()
   pieces[key]=data.mesh()
@@ -54,6 +42,7 @@ func load_pose(key:String)->void:
  if pose_textures.has(key) or streams.has(key):return
  var pose:=Assets.pose_for(self,key)
  file_reads+=1
+ get("images").waited.poses[key]=true
  pose.decode()
  texture_bytes+=pose.image.get_data_size()
  pose_textures[key]=ImageTexture.create_from_image(pose.image)

@@ -2,7 +2,7 @@
 extends "res://skills/pool.gd"
 const Reversal=preload("res://deeds/father/reversal.gd")
 const Clock=preload("res://skills/clockwork.gd")
-const Shards=preload("res://deeds/father/shards.gd")
+const Parts=preload("res://deeds/father/parts.gd")
 const Fracture=preload("res://deeds/father/fracture.gd")
 const Echoes=preload("res://deeds/echoes.gd")
 const Body=preload("res://deeds/drawn_body.gd")
@@ -40,15 +40,25 @@ func equip(host)->void:
  fibre=world.visual.rites.fibre
  height_field=world.visual.height_field
  var iron=preload("res://deeds/father/antique.gdshader")
- Clock.setup(self,Fracture,Fracture.Hands,iron)
- layer("dialbreak",Shards.new().make(false),iron,CLOCKS+1,0,Shards.new().make(true))
+ await host.breathe()
+ for key in Parts.PAIRS:
+  var glass:bool=key=="crystal"
+  layer(key,Parts.taken(key),preload("res://skills/hourwork.gdshader") if glass else iron,
+   CLOCKS+1 if key=="dialbreak" else 28,int(glass),Parts.taken(key,true))
+  if glass:Clock.sweep_layer(self)
+  await host.breathe()
  Fracture.train(batches.bridge.material_override)
+ await host.breathe()
  Reversal.Stand.Rewind.volume(self)
  preload("res://deeds/father/fault.gd").new().setup(self)
  for i in CLOCKS:clocks.append(Reversal.new())
+ await host.breathe()
  echoes.equip(self)
+ await host.breathe()
  smoke.equip(self,true)
+ await host.breathe()
  Haul.Chains.forge(self,true)
+ await host.breathe()
  Haul.Barb.new().setup(self,Haul.MAXIMUM)
  for i in Haul.MAXIMUM:hooks.append(Haul.new())
 

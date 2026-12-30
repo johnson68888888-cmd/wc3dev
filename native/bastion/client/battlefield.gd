@@ -5,7 +5,11 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  set_process(false)
  sim=session
  folder=dir
- meshes=read_json("geometry")
+ Ahead.begin()
+ for key in ["geometry","forest","soundscape"]:Ahead.ask(key,Ahead.parse.bind(folder+key+".json"))
+ Ahead.ask("tapes",Ahead.tapes.bind(folder))
+ await arrived("geometry")
+ meshes=Ahead.hand("geometry")
  meshes.merge(read_json("director").troops)
  rules=catalog
  await breathe(.05)
@@ -13,7 +17,8 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  await breathe(.15)
  world_h=FileAccess.get_file_as_bytes(folder+"terrain.bin").to_float32_array()
  var trunks:=PackedFloat32Array()
- for t in read_json("forest")[1]:
+ await arrived("forest")
+ for t in Ahead.hand("forest")[1]:
   if not t[5]:
    trunks.append(t[0])
    trunks.append(t[2])
@@ -22,9 +27,11 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  cam.far=530
  cam.near=.45
  add_child(cam)
- cam.make_current()
+ # It would draw an empty field behind the menu. load_land turns it on.
+ cam.current=get_parent().lab!=null
  await prepare_layers()
- prepare_markers()
+ await breathe()
+ await prepare_markers()
  await breathe(.58)
  for key in ["twang","slash","boom","hammer","build","crash","horn","coin","deny","splat","crack","bell"]:
   var player:=AudioStreamPlayer.new()
@@ -38,38 +45,28 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  share=.7
 
 func prepare_layers()->void:
- for layer in [voices,scape]:
-  add_child(layer)
-  layer.prepare(self)
- add_child(visual)
- await visual.prepare(self)
- for layer in [works,dens]:
-  add_child(layer)
-  layer.prepare(self)
+ await arrived("tapes")
+ tapes=Ahead.take("tapes")
+ book=Ahead.hand("soundscape")
+ for layer in [voices,scape,visual,works,dens]:await settle(layer)
  await breathe(.5)
- for layer in [impacts,water]:
-  add_child(layer)
-  layer.prepare(self)
- add_child(forge)
- forge.prepare(self)
- add_child(horde)
- horde.prepare(self)
- await breathe()
- add_child(homes)
- homes.prepare(self)
+ for layer in [impacts,water,forge,horde,homes]:await settle(layer)
  water.land()
- add_child(watch)
- watch.prepare(self)
+ await settle(watch)
  await breathe(.55)
- add_child(loot)
- loot.prepare(self)
+ await settle(loot)
+
+func settle(layer:Node)->void:
+ add_child(layer)
+ await layer.prepare(self)
+ await breathe()
 
 func prepare_markers()->void:
  var tracer:=ShaderMaterial.new()
  tracer.shader=Marks
  fx.append(batch(QuadMesh.new(),tracer,false))
  add_child(signs)
- signs.prepare(self)
+ await signs.prepare(self)
  var glass:=CanvasLayer.new()
  add_child(glass)
  glass.layer=0
@@ -189,6 +186,7 @@ func animate(back:float)->void:
  for node in fx:node.material_override.set_shader_parameter("backtime",back)
  fx[0].material_override.set_shader_parameter("sun",field.sun.global_basis.z)
 func load_land(meta)->void:
+ cam.make_current()
  works.clear()
  dens.clear()
  impacts.clear()

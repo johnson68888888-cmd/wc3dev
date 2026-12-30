@@ -14,7 +14,7 @@ var sea:=true
 func prepare(host)->void:
  world=host
  fibre=ImageTexture.create_from_image(preload("res://world/ahead.gd").take("fibre"))
- if not sea:await host.breathe()
+ await rest()
  height_field=host.visual.height_field
  randoms=host.visual.randoms
  var draws:=PackedVector4Array(randoms)
@@ -30,10 +30,13 @@ func prepare(host)->void:
   lamps.append(light)
  for skill in ["impact","rain","leader","storm","tide","current","wake","pillar"]:
   if skill=="tide" and not sea:continue
-  # The library's own stage has no loading page to keep moving.
-  if not sea:await host.breathe()
-  load("res://skills/%s.gd"%skill).setup(self)
+  await rest()
+  await load("res://skills/%s.gd"%skill).setup(self)
  layer("wet",sheet(72,64),preload("res://skills/wet.gdshader"),56,-8)
+
+# Lets the picture behind a loading page or the menu go on. The library's own stage has neither.
+func rest()->void:
+ if not sea:await world.breathe()
 
 func sheet(w:int,h:int)->PlaneMesh:
  var m:=PlaneMesh.new()

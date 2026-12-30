@@ -5,6 +5,7 @@ const Batches=preload("res://world/batches.gd")
 const Structure=preload("res://colony/structure.gd")
 var seen:={}
 const PER_DRAW=24
+const QUIET_DRAW=2
 var samples:Array[GeometryInstance3D]=[]
 
 func prime(view)->int:
@@ -15,15 +16,12 @@ func prime(view)->int:
  view.add_child(self)
  var eye:=Camera3D.new()
  eye.position=Vector3(0.,2.,8.)
- var quality:Dictionary=view.Prefs.STEPS[view.Prefs.step]
  eye.environment=Environment.new()
- eye.environment.ssao_enabled=quality.ssao
- eye.environment.volumetric_fog_enabled=quality.mist
  add_child(eye)
  var light:=DirectionalLight3D.new()
  light.rotation.x=-PI*.25
- light.shadow_enabled=true
  add_child(light)
+ await light_up(eye.environment,light,view)
  for item in view.find_children("*","GeometryInstance3D",true,false):
   var ink:Material=item.material_override
   if not ink or not needed(item,ink):continue
@@ -31,25 +29,39 @@ func prime(view)->int:
   if not sample:continue
   sample.cast_shadow=item.cast_shadow
   submit(sample,ink)
- buildings(view)
+ await view.breathe()
+ await buildings(view)
  var figure:=MeshInstance3D.new()
  figure.mesh=view.forge.great.lions[0].mesh
  var court=view.forge.great
  submit(figure,court.posed(court.FIGURE,court.lions[0].material_override))
- await draw_batches(view.get_parent().mode=="loading")
+ await draw_batches(view.get_parent())
  queue_free()
  return samples.size()
 
+# The engine sets itself up for each kind of light when it first meets it. The menu takes them one a picture.
+func light_up(air:Environment,light:DirectionalLight3D,view)->void:
+ var quality:Dictionary=view.Prefs.STEPS[view.Prefs.step]
+ var quiet:bool=view.get_parent().behind
+ for step in [func():pass,func():light.shadow_enabled=true,func():air.ssao_enabled=quality.ssao,
+  func():air.volumetric_fog_enabled=quality.mist]:
+  step.call()
+  if quiet:
+   render_target_update_mode=SubViewport.UPDATE_ONCE
+   await view.turned
+
 # Separate first draws so the driver does not need every new pipeline in the same frame.
-func draw_batches(loading:bool)->void:
- var limit:=PER_DRAW if loading else samples.size()
+func draw_batches(game)->void:
  var boundary:=get_tree().process_frame if DisplayServer.get_name()=="headless" else RenderingServer.frame_post_draw
- for first in range(0,samples.size(),limit):
+ var first:=0
+ while first<samples.size():
+  var limit:int=samples.size() if game.lab else PER_DRAW if game.mode=="loading" else QUIET_DRAW
   var end:=mini(first+limit,samples.size())
   for i in range(first,end):samples[i].show()
   render_target_update_mode=SubViewport.UPDATE_ONCE
   await boundary
   for i in range(first,end):samples[i].hide()
+  first=end
 
 # A different vertex layout, instance stream or shadow pass can need a separate pipeline.
 func needed(item:GeometryInstance3D,ink:Material)->bool:
@@ -78,12 +90,8 @@ func submit(sample:GeometryInstance3D,ink:Material)->void:
 
 func buildings(view)->void:
  var forms=view.works.forms
- var kinds:={}
- for rows in forms.table.values():
-  var row:Dictionary=rows[0]
-  var tower:=row.has("spire") or row.has("mech")
-  if kinds.has(tower):continue
-  kinds[tower]=true
+ for row in forms.samples():
+  var tower:bool=row.has("spire") or row.has("mech")
   var mesh:Mesh=forms.shape(row)[1]
   var skins:=[forms.skin(row,"",false),forms.skin(row,"",true)]
   if not tower:
@@ -99,12 +107,13 @@ func buildings(view)->void:
    body.mesh=mesh
    submit(body,skin)
    submit(instanced(mesh,false,true),skin)
+   await view.breathe()
   for ink in [view.signs.overlay,skins[0]]:
    var ghost:=instanced(mesh,false,true)
    ghost.cast_shadow=view.signs.ghosts.cast_shadow
    if ink!=view.signs.overlay:ghost.material_overlay=view.signs.overlay
    submit(ghost,ink)
-  if kinds.size()==2:break
+  await view.breathe()
 
 func preview(item:GeometryInstance3D)->GeometryInstance3D:
  if item is MeshInstance3D and item.mesh:

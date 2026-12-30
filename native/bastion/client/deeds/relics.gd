@@ -102,6 +102,7 @@ func master()->void:
  iron.shader=preload("res://deeds/chain.gdshader")
  layer(link(),iron,true)
  await onward
+ await onward
  var omens:=[crescent(),QuadMesh.new(),QuadMesh.new(),band()]
  omens[1].size=Vector2(2,2)
  omens[2].size=Vector2(2.16,2.16)
@@ -117,6 +118,7 @@ func master()->void:
  layer(page(),folio,true)
  await onward
  eclipse_fire=blaze(ECLIPSE,2)
+ await onward
  eclipse_fire.set_shader_parameter("curl",.62)
  layer(ball(.17),ink(preload("res://deeds/clot.gdshader"),2))
  await onward

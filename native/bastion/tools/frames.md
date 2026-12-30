@@ -46,6 +46,27 @@ The cap is 6 MiB per frame even in headless mode.
 The tour waits for full detail after the first appearance. Check both the first frame and the following frames.
 Headless QA uses process boundaries for CPU diagnostics and cannot produce a GPU verdict.
 
+## Starting the game
+
+`node native/bastion/tools/boot.mjs <game.exe> [--cold] [--times=3] [steps]` times a start from the double click.
+Steps run in order: `idle=9` waits in the menu, `start` founds a campaign, `back` returns, `save` and `load` use the
+quick save, `rules=hardcore`, `map=3` and `language=en` change the setup. `--cold` empties the file cache and needs an
+administrator. The tool waits for a calm computer and marks a run DISTURBED when other programs were busy after it.
+The first start after a change of engine or shaders is slow once, because the driver's shader cache is empty.
+
+The menu appears before the scripts of the battlefield are read. Then the battlefield is prepared behind it in turns of
+3 ms, about nine seconds in all, followed by the pictures and models of the chosen map. No picture of the menu may take
+longer than 20 ms. An earlier start goes on from there at full speed. To keep it that way:
+
+- Read files and create textures and meshes on a worker. Yield with `breathe()` between pieces of a setup.
+- A shader build locks the engine for about 10 ms. `client/world/needs.json` lists them all, so that one is built
+  between two pictures of the menu. After adding a shader, picture or model to the preparation, run the step
+  `needs` after `start` and copy the `needs.json` it writes.
+- The menu's scripts must not preload battlefield.gd or world/ahead.gd, which would delay the menu by 0.4 s.
+  Two threads that compile scripts can lock each other up, so the main thread loads none until `scripts_read()`.
+- Never block the main thread on a worker that may need the engine. Wait picture by picture, also before quitting
+  (`threads_ended()`). Check early starts, language changes and quits by the exit code of the program.
+
 ## Frame runs
 
 One uncapped 3840 × 2160 Ultra launch prepares seven snapshots. Each pass restores its snapshot, fixes the

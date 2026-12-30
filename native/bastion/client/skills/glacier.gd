@@ -6,8 +6,11 @@ const PIECES=preload("res://skills/debris.gd")
 
 static func setup(b)->void:
  group(b,"crystals","iceSpire",CRYSTAL,68,24)
+ await b.rest()
  group(b,"collars","iceSpire",CRYSTAL,9,5)
+ await b.rest()
  group(b,"splinters","iceShard",preload("res://skills/icefall.gdshader"),144,34)
+ await b.rest()
  surface(b,"freeze_front",preload("res://skills/rime.gdshader"))
  b.layer("dusting",b.parts(1087),preload("res://skills/dusting.gdshader"),32,4,b.parts(283))
 

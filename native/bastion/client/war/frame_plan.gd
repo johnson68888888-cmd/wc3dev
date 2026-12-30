@@ -16,6 +16,7 @@ class Job:
  var motion:Upload
  var image:Image
  var sheet:Sheet
+ var whole:ImageTexture
  var rigs:Array[int]=[]
  var ticket:=-1
  var done:=false
@@ -49,6 +50,15 @@ class Job:
    h=maxi(1,h>>1)
   done=f.get_position()==8
   image=Image.create_from_data(w,h,true,Image.FORMAT_BPTC_RGBA,f.get_buffer(f.get_length()-f.get_position()))
+
+ # Making a texture takes the scene thread up to 10 ms, so the worker does it.
+ func make()->void:
+  preview()
+  if motion:motion.binding=motion.sheet.setup(image,true)
+  elif done:whole=ImageTexture.create_from_image(image)
+  else:
+   sheet=Sheet.new()
+   sheet.setup(image,false)
 
  func decode()->void:
   if motion:motion.read(path)
@@ -168,6 +178,7 @@ func begin(view)->void:
   for job:Job in groups[k]:
    if job.motion:job.rigs.append(k)
  buildings(view)
+ var skins:={}
  var seen:={}
  for row in structures:
   if seen.has(row.mesh) or view.works.forms.shapes.has(row.mesh):continue
@@ -178,33 +189,38 @@ func begin(view)->void:
  for b in view.rules.buildings:
   if b.model.begins_with("spire-") or b.model.begins_with("mech-"):
    outlines.append(Outline.new(b.model,view.works.forms,seen))
+   for key in view.works.forms.layers_of(view.works.forms.table[b.model][0]):skins[key]=true
  later.clear()
  structures.clear()
  for key in motions:
   if not view.pieces.has(key):
    geometry.append(FrameMesh.new(view.folder,key,view.meshes[key],false,view.tracks.has(key)))
- previews=WorkerThreadPool.add_group_task(preview,jobs.size()+geometry.size(),READERS)
+ for row in view.works.forms.samples():
+  for key in view.works.forms.layers_of(row):skins[key]=true
+ for key in skins:view.images.request(view,view.aliases.get(key,key))
+ var readers:=1 if view.get_parent().behind else READERS
+ previews=WorkerThreadPool.add_group_task(preview,jobs.size()+geometry.size(),readers)
 
 func preview(i:int)->void:
- if i<jobs.size():jobs[i].preview()
- else:geometry[i-jobs.size()].read()
+ if i<jobs.size():jobs[i].make()
+ else:geometry[i-jobs.size()].build()
 
 func install(view)->void:
- while not WorkerThreadPool.is_group_task_completed(previews):await view.get_tree().process_frame
+ while not WorkerThreadPool.is_group_task_completed(previews):await view.turned
  WorkerThreadPool.wait_for_group_task_completion(previews)
  if not outlines.is_empty():previews=WorkerThreadPool.add_group_task(assemble,outlines.size(),READERS)
  else:previews=-1
  view.worker_reads+=jobs.size()+geometry.size()
  for job in jobs:
   if job.motion:
-   job.motion.binding=job.motion.sheet.setup(job.image,true)
    for ink in job.motion.wearers:job.motion.apply(ink)
    view.texture_bytes+=job.image.get_data_size()
-  elif view.surfaces.has(job.key):job.done=true
-  elif job.done:view.store_image(job.key,job.image)
+  elif view.surfaces.has(job.key):
+   job.done=true
+   job.sheet=null
   else:
-   job.sheet=Sheet.new()
-   view.surfaces[job.key]=job.sheet.setup(job.image,false)
+   view.surfaces[job.key]=job.whole if job.done else job.sheet.sampler
+   job.whole=null
    view.texture_bytes+=job.image.get_data_size()
   job.image=null
   await view.breathe()
@@ -214,13 +230,14 @@ func assemble(i:int)->void:
 
 func shapes(view)->void:
  if previews>=0:
-  while not WorkerThreadPool.is_group_task_completed(previews):await view.get_tree().process_frame
+  while not WorkerThreadPool.is_group_task_completed(previews):await view.turned
   WorkerThreadPool.wait_for_group_task_completion(previews)
   previews=-1
  for data in geometry:
   data.publish(view)
   await view.breathe()
  geometry.clear()
+ await view.images.drain(view)
  for outline in outlines:
   outline.publish(view.works.forms)
   await view.breathe()

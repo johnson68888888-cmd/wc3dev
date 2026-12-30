@@ -1,7 +1,6 @@
 # Session, independent native save slot and atomic restore of the camera and official game state.
 extends Node3D
 const Ids=preload("res://identity.gd")
-const World=preload("res://battlefield.gd")
 const Hud=preload("res://hud.gd")
 const Commands=preload("res://input.gd")
 const Prefs=preload("res://ui/prefs.gd")
@@ -26,6 +25,10 @@ var choosing:=false
 var apocalypse:=false
 var paused:=false
 var speed:=1
+# The battlefield while it is made ready behind the menu. It becomes `world` once it is whole.
+var coming
+# Whether it is made in short turns while the menu is on the screen.
+var behind:=false
 var world:
  set(value):
   world=value
@@ -197,24 +200,84 @@ func load_catalog()->bool:
 const FIRST_PAINT=["frost-wyrm","ravenWing","ravenWing-normal","iceSpire","schist","basalt","wild-pebble",
  "detail-relics-lootChest","detail-relics-lootChest-n","detail-relics-lootChest-orm",
  "graveSod","boneSlug","ramSpike","thornSpire","pine","oak"]
-const Paint=preload("res://frame_assets.gd")
+
+# The scripts of the battlefield take half a second to read. The menu needs none of them, so another thread does it.
+# This thread must compile nothing meanwhile: two threads that compile scripts wait for each other forever. So the
+# start scene is kept too, for a change of language.
+const Pictures=preload("res://ui/pictures.gd")
+const FIELD="res://battlefield.gd"
+const AHEAD="res://world/ahead.gd"
+static var scripts:=-1
+# The engine forgets a script that nobody holds.
+static var kept:=[]
+func read_scripts()->void:
+ if not kept.is_empty():return
+ kept=[get_script(),load(scene_file_path)]
+ scripts=WorkerThreadPool.add_task(func():
+  kept.append_array([load(FIELD),load(AHEAD)]))
+
+static func reading_scripts()->bool:return scripts>=0 and not WorkerThreadPool.is_task_completed(scripts)
+
+func scripts_read()->void:
+ while reading_scripts():await get_tree().process_frame
+ if scripts>=0:WorkerThreadPool.wait_for_task_completion(scripts)
+ scripts=-1
+
+# The program may only end when no thread is at work any more. They need this one now and then, so it must not block.
+func threads_ended()->void:
+ await scripts_read()
+ var ahead:GDScript=load(AHEAD)
+ ahead.resting=true
+ while not ahead.ended():await get_tree().process_frame
+ ahead.close()
+ # The engine cannot let go of a script that is held by itself.
+ kept.clear()
+
+func raise_world()->void:
+ coming=load(FIELD).new()
+ coming.hide()
+ add_child(coming)
+ prepare_pictures(coming)
+ await coming.prepare(folder,sim,catalog)
+ world=coming
+ coming=null
+ Pictures.readers=Pictures.READERS
+ world.expect()
+
+# A start before the work behind the menu is done carries on from there. No load after it keeps the short turns.
+func ready_world()->bool:
+ behind=false
+ if world:return true
+ await scripts_read()
+ load(AHEAD).rushing=true
+ Pictures.readers=Pictures.MANY
+ if not coming:
+  if not sim and not load_catalog():return false
+  raise_world()
+ while not world:await get_tree().process_frame
+ return true
+
+func progress()->float:
+ var view=world if world else coming
+ return view.share if view else 0.
 
 func prepare_pictures(view)->void:
- if mode!="loading":return
- var reader:=preload("res://ui/pictures.gd").new()
+ if mode!="loading" and view!=coming:return
+ var reader:=Pictures.new()
  view.Field.prefetch_ground(reader,folder,view)
- var paint:=Paint.new()
+ var paint=load("res://frame_assets.gd").new()
  paint.folder=folder
  for key in FIRST_PAINT:
-  if FileAccess.file_exists(folder+key+".png"):paint.queue(key,Paint.PAINT)
+  if FileAccess.file_exists(folder+key+".png"):paint.queue(key,paint.PAINT)
  if hud.loading_as=="found" and hud.region>=0 and hud.region<hud.CUSTOM:
-  paint.queue(hud.sheet_maps[hud.region].id+"-paths",Paint.PAINT)
+  paint.queue(hud.sheet_maps[hud.region].id+"-paths",paint.PAINT)
  paint.start(view)
  view.tree_exiting.connect(reader.finish,CONNECT_ONE_SHOT)
  view.tree_exiting.connect(paint.finish,CONNECT_ONE_SHOT)
  while not reader.active.is_empty() or not paint.running.is_empty():
-  await get_tree().process_frame
-  if not is_instance_valid(view) or not view.is_inside_tree():return
+  await view.turned
+  # A change of language takes this battlefield away.
+  if not view.is_inside_tree():return
   if not paint.step(view):reader.publish()
  view.tree_exiting.disconnect(reader.finish)
  view.tree_exiting.disconnect(paint.finish)

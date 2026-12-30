@@ -21,10 +21,10 @@ func prepare(host)->void:
  await super.prepare(host)
  add_child(rites)
  await rites.prepare(host)
- rites.cold.gate.fit(dragon)
+ rites.cold.gate.fit(host,dragon)
  for key in CASTS:
   await host.breathe()
-  rites.equip(key)
+  await rites.equip(key)
  add_child(aura)
  await host.breathe(.4)
  await aura.prepare(host,rites.fibre,rites.height_field)

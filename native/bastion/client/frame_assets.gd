@@ -13,6 +13,8 @@ var folder:String
 var keys:={}
 var scenery:Array[Shape]=[]
 var ticket:=-1
+# What the scene had to stop for, noted for the list world/needs.json.
+var waited:={"tiles":{},"pictures":{},"poses":{},"meshes":{}}
 var running:Array:
  get:return reader.active
 
@@ -67,14 +69,19 @@ func step(_view)->bool:
 # The scene may reach a required material before the next loading-page frame.
 func require(view,key:String)->void:
  if view.surfaces.has(key):return
+ waited.pictures[key]=true
  request(view,key)
  take(key,view.surfaces)
 
 func tile(view,key:String)->void:
+ waited.tiles[key]=true
+ queue_tile(view,key)
+ take(key,view.tiles)
+
+func queue_tile(view,key:String)->void:
  var picture:=Paint.new()
  picture.owner=view
  reader.enqueue(picture,folder+key+".webp",key,view.tiles)
- take(key,view.tiles)
 
 func take(key:String,target:Dictionary)->void:
  for item in reader.waiting:
@@ -94,7 +101,26 @@ func finish_item(item:Pictures.Picture)->void:
  reader.start()
  item.upload()
 
+# Has workers read what the coming steps draw with, while the menu goes on.
+func gather(view)->void:
+ var needs:Dictionary=view.Ahead.needs()
+ for key in needs.pictures:request(view,key)
+ if not view.get_parent().behind:return
+ for key in needs.tiles:
+  if not view.tiles.has(key):queue_tile(view,key)
+ for key in needs.poses:pose(view,key)
+ for key in needs.meshes:
+  if view.meshes.has(key):scenery.append(Shape.new(folder,key,view.meshes[key],false,view.tracks.has(key)))
+ ticket=WorkerThreadPool.add_group_task(read,scenery.size(),1)
+ await drain(view)
+
+func pose(view,key:String)->void:
+ if view.pose_textures.has(key):return
+ var item:=pose_for(view,key)
+ reader.enqueue(item,item.source,key,view.pose_textures)
+
 func land(view,layer:Dictionary)->void:
+ settle(view)
  var plants:=preload("res://world/understory.gd")
  for i in plants.KINDS.size():
   if i<plants.SHARED:request(view,"wild-"+plants.KINDS[i])
@@ -111,16 +137,22 @@ func land(view,layer:Dictionary)->void:
    if part.key=="mine":names["oreCart"]=true
    for piece in part.pieces:names[piece.name]=true
  for detail in layer.get("dress",[]):maps(view,Dressing.key(detail[0]))
- if names.has(Yak.KEY) and not view.pose_textures.has(Yak.KEY):
-  var pose:=pose_for(view,Yak.KEY)
-  reader.enqueue(pose,pose.source,Yak.KEY,view.pose_textures)
+ if names.has(Yak.KEY):pose(view,Yak.KEY)
  for key in names:
   if not view.pieces.has(key):
    scenery.append(Shape.new(folder,key,view.meshes[key],false,view.tracks.has(key)))
- if not scenery.is_empty():ticket=WorkerThreadPool.add_group_task(read,scenery.size(),Pictures.READERS)
+ var readers:=1 if view.get_parent().behind else Pictures.READERS
+ if not scenery.is_empty():ticket=WorkerThreadPool.add_group_task(read,scenery.size(),readers)
+
+# Another map was chosen while the shapes of the last one were being read.
+func settle(view)->void:
+ if ticket>=0:WorkerThreadPool.wait_for_group_task_completion(ticket)
+ ticket=-1
+ for item in scenery:item.publish(view)
+ scenery.clear()
 
 func read(i:int)->void:
- scenery[i].read()
+ scenery[i].build()
 
 func maps(view,key:String)->void:
  for suffix in ["","-n","-orm"]:
@@ -144,7 +176,7 @@ func turn(view)->void:
 
 func drain(view)->void:
  while not running.is_empty() or not scenery.is_empty():
-  await view.get_tree().process_frame
+  await view.turned
   turn(view)
 
 func finish()->void:

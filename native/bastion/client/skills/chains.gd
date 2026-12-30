@@ -12,12 +12,11 @@ static func forge(b,riveted:=false)->void:
  var iron:=ShaderMaterial.new()
  iron.shader=preload("res://skills/fetter.gdshader")
  if riveted:
-  # Keep the exact tumble and bounce on release.
-  var steel=preload("res://deeds/forged.gdshaderinc")
-  iron.shader=b.world.variant(iron.shader,"riveted",func(src):return src.get_slice("void fragment()",0)+steel.code)
+  iron.shader=b.world.variant(iron.shader,"riveted",b.world.riveted)
  iron.set_shader_parameter("fibre",b.fibre)
  iron.set_shader_parameter("terrain",b.height_field)
- b.add_layer("fetter",preload("res://deeds/link.gd").mesh(riveted),iron,1520,true)
+ var link:Mesh=load("res://world/ahead.gd").take("father-link") if riveted else preload("res://deeds/link.gd").mesh()
+ b.add_layer("fetter",link,iron,1520,true)
 
 static func setup(b)->void:
  forge(b)

@@ -33,7 +33,7 @@ func setup(host,folder:String)->void:
  ember_core.fill_to=Vector2(.5,.52)
 
 func _process(_delta:float)->void:
- if pictures.publish():queue_redraw()
+ while pictures.publish():queue_redraw()
  if pictures.active.is_empty():set_process(false)
 
 func _exit_tree()->void:
@@ -50,8 +50,10 @@ func _draw()->void:
  begin()
  if game.mode=="menu":
   if sheet=="" and Words.changed(Prefs.now.lang):
-   get_tree().reload_current_scene.call_deferred()
-   return
+   if not game.reading_scripts():
+    get_tree().reload_current_scene.call_deferred()
+    return
+   queue_redraw.call_deferred()
   if page_open!="":launcher_page()
   elif sheet_open:chart_panel()
   else:menu()

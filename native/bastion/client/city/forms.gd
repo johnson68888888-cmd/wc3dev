@@ -150,6 +150,12 @@ func assembled(key:String)->Mesh:
 func seat(row:Dictionary)->Vector3:
  return Vector3(row.spire.seat[0],row.spire.seat[1],row.spire.seat[2])
 
+# One plain building and one tower: what frame_draw.gd shows the driver of them all.
+func samples()->Array:
+ var firsts:=table.values().map(func(rows):return rows[0])
+ var towers:=firsts.map(func(row):return row.has("spire") or row.has("mech"))
+ return [firsts[towers.find(false)],firsts[towers.find(true)]]
+
 # The names of a building's colours, relief and finish.
 static func layers_of(row:Dictionary)->Array:
  var own:bool=row.get("compressed",false) or row.has("spire") or row.has("mech")

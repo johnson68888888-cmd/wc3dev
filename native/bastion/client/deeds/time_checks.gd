@@ -229,7 +229,7 @@ func train()->void:
  check(joints.size()==9 and joints.has(8),"fixed bridge, six moving wheels and two driven hands")
 
 func facets()->void:
- var shell:=Bank.Shards.new()
+ var shell:=Bank.Parts.Shards.new()
  shell.make(true)
  var parts:={}
  var red:=false
