@@ -30,7 +30,7 @@ fn repacking_an_unchanged_scene_retains_the_packet_buffers() {
         let mut cache = frame::Cache::new(&sim.game.terrain);
         let pointers = |frame: &Frame| {
             let mut data = vec![
-                frame.summary.as_ptr() as usize,
+                frame.news.as_ptr() as usize,
                 frame.radar.as_ptr() as usize,
                 frame.fog.as_ptr() as usize,
                 frame.view.survey.actors.as_ptr() as usize,
@@ -41,14 +41,13 @@ fn repacking_an_unchanged_scene_retains_the_packet_buffers() {
             data
         };
         packet.fill(&mut sim, &mut cache, true, false);
-        let original = packet.summary.clone();
+        let original = packet.panel.clone();
         let addresses = pointers(&packet);
         let mut moved = vec![];
         for _ in 0..12 {
-            packet.summary.clear();
             packet.events.clear();
             packet.fill(&mut sim, &mut cache, true, false);
-            assert_eq!(original, packet.summary);
+            assert_eq!((&original, packet.news.as_str()), (&packet.panel, "{}"));
             for (i, (old, now)) in addresses.iter().zip(pointers(&packet)).enumerate() {
                 if *old != now {
                     moved.push(i);
@@ -57,7 +56,7 @@ fn repacking_an_unchanged_scene_retains_the_packet_buffers() {
         }
         println!(
             "{scene:?} stable packet check: {} bytes in HUD, {} moved buffers over 12 repeats",
-            original.len(),
+            original.to_string().len(),
             moved.len()
         );
         assert!(moved.is_empty(), "{scene:?} moved {moved:?}");

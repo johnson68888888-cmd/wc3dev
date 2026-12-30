@@ -40,7 +40,7 @@ fn reject_live_input(s: &mut Stream, path: &std::path::Path) {
     }
 }
 fn panel(s: &Stream) -> Value {
-    serde_json::from_str::<Value>(&s.frame.summary).unwrap()
+    s.frame.panel.as_ref().clone()
 }
 #[test]
 fn worker_replay_controls_cannot_change_the_battle_or_overwrite_a_save() {

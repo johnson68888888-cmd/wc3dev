@@ -37,6 +37,10 @@ func run(host,path:String)->void:
  print("THREAD QA failures=",failed)
  game.shutdown(0 if not failed else 1)
 
+# The panel put together from the changes, beside the one the worker holds.
+func whole(id:String)->void:
+ check(game.board==JSON.parse_string(game.sim.summary()),"changes add up "+id)
+
 func controls()->void:
  var w=game.world
  check(game.paused and game.s.step==0,"paused before orders")
@@ -57,6 +61,7 @@ func controls()->void:
  if not await wait_for(func():return game.s.step>=120,"5x worker throughput"):return
  print("CLOCK steps=",game.s.step," usec=",Time.get_ticks_usec()-t," speed=",game.speed)
  check(game.speed==4,"5x without dropped time")
+ whole("after a fast run")
  game.controls.action("pause")
  await wait_for(settled,"pause boundary")
  var saved:int=game.s.step
@@ -74,6 +79,7 @@ func controls()->void:
  game.controls.action("load")
  if not await wait_for(arrived,"load in play"):return
  await frames()
+ whole("after loading")
  check(game.s.step==saved and [game.s.gold,game.s.wood]==wallet and w.focus==camera and game.speed==4,"atomic restore")
  check(game.save_game(0,game.menu),"save and return request")
  await wait_for(func():return game.mode=="menu","return after write")
@@ -95,6 +101,7 @@ func regions()->void:
   check(game.s.trip.key==k and game.world.span==game.hud.sheet_maps[k].n,"no stale frame")
   game.controls.action("pause")
   await wait_for(settled,"finish "+str(i))
+  whole(str(i))
   await frames(10)
   print("MEMORY ",OS.get_process_id()," ",i," ",k," ",OS.get_static_memory_usage()," ",
    Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)," ",get_tree().get_node_count())
