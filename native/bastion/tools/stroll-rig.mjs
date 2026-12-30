@@ -14,13 +14,13 @@ const limb = (s, long) => ({
   fore: side(s, `${long}ForeArm`, ['Fore', 'Elbow', 'Forearm', 'forearm']),
   hand: side(s, `${long}Hand`, ['Hand', 'Wrist', 'hand']),
   thigh: side(s, `${long}UpLeg`, ['Thigh', 'thigh']),
-  shin: side(s, `${long}Leg`, ['Shin', 'Calf', 'calf', 'shin']),
+  shin: side(s, `${long}Leg`, ['Shin', 'Calf', 'calf', 'shin', 'Knee']),
   foot: side(s, `${long}Foot`, ['Foot', 'foot']),
   toe: side(s, `${long}ToeBase`, ['Toe', 'ToeBase', 'ball']),
 });
 const NAMES = { L: limb('L', 'Left'), R: limb('R', 'Right') };
 const TRUNK = {
-  hips: /^(Hips|Hip|Pelvis|pelvis)$/,
+  hips: /^(Hips|Hip|Pelvis|pelvis|Base)$/,
   head: /^(mixamorig:?)?(Head|head|RHead)$/,
   neck: /^(mixamorig:?)?(Neck|neck|neck_01|NeckTwist01)$/,
   chest: /^(Chest|chest|Spine02)$/,

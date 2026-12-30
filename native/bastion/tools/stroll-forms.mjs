@@ -279,5 +279,12 @@ export const WALKERS = {
   'visitor-arc-E03R': of('heavy'),
   'visitor-arc-E04R': of('soldier'),
   'visitor-arc-E05R': of('mage', { hold: { L: 0.7, R: 0.7 } }),
+  'sky-sentry': of('heavy', { hold: { L: 0.9, R: 0.3 } }),
+  'sky-marksman': of('soldier', { hold: BOTH }),
+  'arcane-apprentice': of('mage', { hold: RIGHT }),
+  'arcane-sentinel': of('golem'),
+  'calamity-bonebearer': of('giant', { lean: null }),
+  'calamity-fallen': of('rush'),
+  'calamity-husk': of('golem', { lean: null, lame: { side: 'R', heel: -2, toe: 10, lift: 0.02 } }),
   'visitor-arc-S07': of('lady', { sway: 0.02, drop: 4.5, yaw: 7, arm: 12 }),
 };

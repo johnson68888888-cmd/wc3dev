@@ -36,7 +36,7 @@ mkdirSync(`${out}data`, { recursive: true });
 statuses();
 cpSync('art/music', `${out}data/music`, { recursive: true });
 const older = (file, tool) => modified(`${out}data/${file}`) < modified(`${root}tools/${tool}`);
-if (older('soundscape.json', 'soundscape.mjs')) await import('./soundscape.mjs');
+if (['soundscape', 'voices'].some((key) => older('soundscape.json', key + '.mjs'))) await import('./soundscape.mjs');
 if (older('soil-fine-alb.mips', 'soil.mjs')) (await import('./soil.mjs')).lay();
 const treeInputs = ['trees', 'trees-crown', 'trees-leaves', 'trees-pixels', 'trees-wood'];
 if (

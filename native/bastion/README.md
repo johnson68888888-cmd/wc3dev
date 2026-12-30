@@ -124,7 +124,8 @@ tools/factions/ makes the soldiers and buildings of the domains and the calamiti
 `reduce.mjs` cuts the raw Tripo meshes (found by originals.mjs in D:/w3cdev-art) to their budget, `weigh.mjs` binds
 them, `author.mjs` writes the source of each with its clips and its manifest row to art/factions, `portraits.mjs` draws
 their icons, `bake.mjs` puts them into the game. The first four need GLTF_TOOLS (installed @gltf-transform/cli).
-Moves are tables of poses in shares of the height (`moves-*.mjs`, `larva.mjs`). No match recruits or builds them yet.
+Moves are tables of poses in shares of the height (`moves-*.mjs`, `larva.mjs`). Their walk in the game is that of
+stroll.mjs, the one in the source file only gives it their carriage. No match recruits or builds them yet.
 tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
 coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
 desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras

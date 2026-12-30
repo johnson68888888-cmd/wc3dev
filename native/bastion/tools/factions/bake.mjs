@@ -4,8 +4,8 @@
 import { existsSync, readFileSync as read, statSync, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { destination, geom, parse, sample } from '../../../../experiments/godot-siege/baker.mjs';
-import { wrong } from '../gait-check.mjs';
 import { flatten, save } from '../mesh-file.mjs';
+import { inRow, poised, rounds } from '../poise.mjs';
 import { visibility } from '../prop-shade.mjs';
 import { distant, expanded, tangentFrame } from '../surfaces.mjs';
 import { swing } from '../swings.mjs';
@@ -42,37 +42,12 @@ function dress(key) {
   geom[key].skin = { finish: FINISH[key.split('-')[0]], relief: true };
   if (SHINE[key]) geom[key].skin.shine = SHINE[key];
 }
-/** Loops that jerk, jump where they close, or walk with the arm and the leg of one side are not baked. */
-function watched(id, m, cb) {
-  const bones = m.parts[0].skeleton.bones;
-  const places = [];
-  return {
-    each: (i) => {
-      places[i] = bones.map((b) => new T.Vector3().setFromMatrixPosition(b.matrixWorld).toArray());
-      cb(i);
-    },
-    done: () => {
-      for (const [k, name] of CYCLE.entries()) {
-        if (!/Walk|Idle/.test(name)) continue;
-        const own = places.slice(k * POSES, (k + 1) * POSES);
-        const fault = wrong(
-          name,
-          bones.map((b) => b.name),
-          own,
-        );
-        if (fault) throw Error(`${id}: ${name} ${fault}`);
-      }
-    },
-  };
-}
 async function fighter(id) {
   const m = await load(id);
+  m.owner = id;
   const all = CYCLE.length * POSES;
-  swing(m, id, m.parts[0], undefined, all, (cb) => {
-    const { each, done } = watched(id, m, cb);
-    sample(m, CYCLE, POSES, each);
-    done();
-  });
+  const show = poised(m, inRow(CYCLE, POSES), (cb) => sample(m, CYCLE, POSES, cb));
+  swing(m, id, m.parts[0], undefined, all, show);
   dress(id);
   const arm = MOVES[id]?.arm;
   if (!arm) return;
@@ -85,7 +60,7 @@ async function fighter(id) {
   const end = new T.Vector3(0, arm === 'sky-gun' ? 0.19 : box.max.y - 0.12, arm === 'sky-gun' ? box.max.z : 0);
   const world = new T.Matrix4();
   swing(m, arm, held, undefined, all, (cb) =>
-    sample(m, CYCLE, POSES, (i) => {
+    show((i) => {
       cb(i, world.copy(socket.matrixWorld).multiply(place));
       if (i === CONTACT)
         console.log(
@@ -120,6 +95,8 @@ export async function bake(asked) {
   Object.assign(geom, JSON.parse(read(`${DST}geometry.json`)));
   for (const id of asked.filter((k) => k in BODIES)) await fighter(id);
   write(`${DST}geometry.json`, JSON.stringify(geom));
+  const steps = `${DST}rounds.json`;
+  write(steps, JSON.stringify({ ...(existsSync(steps) && JSON.parse(read(steps))), ...rounds }));
   const file = `${DST}factions.json`;
   const goods = existsSync(file) ? JSON.parse(read(file)) : { meshes: {}, props: {} };
   for (const id of asked.filter((k) => k in HOUSES)) {
@@ -133,7 +110,9 @@ export async function bake(asked) {
 const time = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 /** Bakes whatever is older than its source or than these tools. */
 export async function refresh() {
-  const tools = Math.max(...['bake', 'bodies'].map((k) => time(`native/bastion/tools/factions/${k}.mjs`)));
+  const walks = ['poise', 'stroll', 'stroll-body', 'stroll-clock', 'stroll-forms', 'stroll-rig', 'stroll-sole'];
+  const own = ['factions/bake', 'factions/bodies', ...walks];
+  const tools = Math.max(...own.map((k) => time(`native/bastion/tools/${k}.mjs`)));
   const table = JSON.parse(read(`${DST}geometry.json`));
   const stale = (id, made) => time(made) < Math.max(tools, time(source(id)));
   const old = [
