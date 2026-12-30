@@ -39,7 +39,8 @@ func live()->void:
   var transition:=1 if count!=last_count else 0
   last_count=count
   var before:=Time.get_ticks_usec()
-  submit(count,game.shown*.05 if auras else fposmod(game.shown*.05,1.))
+  var clocked:bool=auras!=null or (extra!=null and not extra.histories.is_empty())
+  submit(count,game.shown*.05 if clocked else fposmod(game.shown*.05,1.))
   var prepare_us:=Time.get_ticks_usec()-before
   await RenderingServer.frame_post_draw
   var now:=Time.get_ticks_usec()
@@ -65,7 +66,7 @@ func flush()->void:
  out.close()
  submit(levels[-1],.2)
  await get_tree().process_frame
- await shot("load")
+ if not OS.get_cmdline_user_args().has("no-stills"):await shot("load")
  if costs.is_empty() or game.s.step<320 or bank.overflow:failures+=1
  print("ACTIVE failures=",failures," overflow=",bank.overflow)
  game.shutdown(1 if failures else 0)

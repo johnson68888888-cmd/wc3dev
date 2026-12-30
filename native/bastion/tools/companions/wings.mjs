@@ -28,7 +28,7 @@ export function flyer(r) {
     Arrive: 1.52,
     Hit: 0.42,
   })) {
-    r.clip(name, dur, (t) => wingbeat(r.key, name, t));
+    r.clip(name, dur, (t) => wingbeat(r.key, name, t), 84);
   }
 }
 
@@ -59,39 +59,46 @@ function steering(key, a, z) {
 function wingbeat(key, name, t) {
   const whale = key === 'kun';
   const metal = key === 'swallow';
-  const u = t * TAU;
+  const phase = t * TAU;
+  const u = phase + (whale ? 0.096 : metal ? 0.183 : 0.267) * Math.cos(phase + 0.37);
   const home = name === 'Arrive' ? 1 - smooth(0.05, 0.9, t) : 0;
   const attack = name === 'Attack' ? crest(0.027, 0.54, 0.972, t) : 0;
   const hit = name === 'Hit' ? crest(0, 0.25, 0.94, t) : 0;
   const fall = name === 'Die' ? smooth(0, 1, t) : 0;
   const bank = (whale ? 0.045 : 0.096) * Math.sin(u);
-  const exert = name === 'Walk' ? 1.12 : name === 'Idle' ? 0.76 : 0.94;
+  const effort = name === 'Walk' ? 1.12 : name === 'Idle' ? 0.76 : 0.94;
+  const exert = effort * (1 - 0.864 * fall);
   const mass = whale ? 0.39 : 1;
-  const fold = (metal ? 0.92 : 0.4) * (home + attack * 0.69 + fall);
+  const fold = (metal ? 0.92 : 0.4) * (home + attack * 0.69) + (whale ? 0.418 : 1.17) * fall;
 
   const pose = spine(whale, { u, home, attack, hit, fall, bank });
+  flexWings(pose, whale, metal, u, mass, exert, fold);
+  return pose;
+}
+function flexWings(pose, whale, metal, u, mass, exert, fold) {
+  const pitch = whale ? 0.076 : 0.135;
+  const recovery = (1 + Math.cos(u - 0.91)) * 0.5;
   for (const i of [-1, 1]) {
     const beat = (amp, lag) => i * mass * amp * Math.sin(u - lag) * exert * (1 - 0.66 * fold);
-    pose[`Root${i}`] = [-0.028, i * fold * 0.56, beat(0.74, 0) + i * 0.12];
-    pose[`Joint${i}`] = [beat(0.16, 0.26), i * fold * 0.53, beat(0.42, 0.92) - i * 0.09];
-    pose[`Tips${i}`] = [beat(0.12, 0.84), i * fold * 0.27, beat(0.31, 1.83) - i * 0.17];
+    const flex = (metal ? 0.32 : 0.21) * recovery * mass;
+    pose[`Root${i}`] = [pitch * Math.cos(u) - 0.042, i * (0.49 * fold + 0.076 * recovery), beat(0.632, 0) + i * 0.187];
+    pose[`Joint${i}`] = [0.132 * Math.cos(u - 0.43), i * (fold * 0.53 + flex), beat(0.412, 0.854) - i * 0.081];
+    pose[`Tips${i}`] = [0.12 * Math.cos(u - 1.139), i * (fold * 0.27 - flex * 0.81), beat(0.364, 1.683) - i * 0.183];
   }
-
-  return pose;
 }
 function spine(whale, { u, home, attack, hit, fall, bank }) {
   return {
     Base: [
       0.046 * Math.sin(u - 0.26) + home * 0.22 + hit * 0.33,
       0,
-      bank + hit * 0.32 + fall * 1.57,
+      bank + hit * 0.32 + fall * (whale ? 0.14 : 0.394),
       0,
-      (whale ? 0.023 : 0.037) * Math.cos(u) - fall * 0.21,
+      (whale ? 0.027 : 0.041) * Math.cos(u + 0.74),
       0,
     ],
-    Neck: [attack * (whale ? -0.13 : 0.3) - home * 0.17 - 0.036 * Math.sin(u), 0.16 * Math.sin(u - 0.24), 0],
+    Neck: [attack * (whale ? -0.13 : 0.3) - home * 0.17 - 0.036 * Math.sin(u), 0.092 * Math.sin(u - 0.24), 0],
     Beak: [-0.065 * Math.sin(u - 0.57) + attack * 0.054, -0.077 * Math.sin(u), 0],
-    Rudder: [(whale ? 0.325 : 0.14) * Math.sin(u - 0.71), 0.102 * Math.cos(u), 0],
+    Rudder: [(whale ? 0.386 : 0.14) * Math.sin(u - 0.71), 0.102 * Math.cos(u), 0],
     Fluke: [(whale ? 0.375 : 0.12) * Math.sin(u - 1.62), 0.048 * Math.cos(u - 0.83), 0],
   };
 }

@@ -6,6 +6,11 @@ var output:FileAccess
 var prior:=PackedStringArray()
 var resumed:=0
 
+# Let repeated timing and contact checks exercise every frame without writing the whole image set to disk.
+func shot(id:String)->void:
+ if OS.get_cmdline_user_args().has("no-stills"):await RenderingServer.frame_post_draw
+ else:await super.shot(id)
+
 func run(host,path:String)->void:
  game=host
  folder=path

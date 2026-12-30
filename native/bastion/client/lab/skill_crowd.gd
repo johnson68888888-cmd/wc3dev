@@ -40,12 +40,12 @@ func prepare_mass(host,path:String,frozen:bool)->bool:
  bank=Bank.new()
  game.world.add_child(bank)
  var args:=OS.get_cmdline_user_args()
- if args.has("new") or args.has("pets"):
+ if args.has("new") or args.has("pets") or args.has("orders"):
   extra=Retinue.new()
   bank.sea=false
  await bank.prepare(game.world)
  if extra:
-  extra.setup(bank,where,args.has("pets"))
+  extra.setup(bank,where,args.has("pets"),args.has("orders"))
   levels=extra.levels()
  if not OS.get_cmdline_user_args().has("wings") and not OS.get_cmdline_user_args().has("auras"):
   bank.bind_echo("runner",["guardsman"],Vector2(20.,39.),Vector2(.0,19.))

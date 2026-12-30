@@ -13,6 +13,7 @@ const GESTURES={"torrent":"tempest","rampart":"aegis","singularity":"gravity","a
 var receivers:=preload("res://lab/retinue/receivers.gd").new()
 var marks:=PackedVector3Array()
 var trace:=PackedVector3Array()
+var corrections:Array[Quaternion]=[]
 var hand:=Vector3.INF
 var end:=Vector3.INF
 
@@ -20,6 +21,7 @@ func select(v)->void:
  v.bank.equip(v.key)
  v.roles.acts.marks.clear()
  trace.clear()
+ corrections.clear()
  for pair in v.actor:
   pair[0].material_override.set_shader_parameter("poses",v.roles.acts.atlas if v.key in ATTACKS else v.special)
   for mesh in pair:mesh.hide()
@@ -46,7 +48,7 @@ func bare(v,t:float)->Transform3D:
    actor=Stars.swap(p,q,t,-1.)
    dir=dir.rotated(UP,TAU*smoothstep(-.191,.213,t))
   "incarnate":
-   actor=Morph.pounce(p,q,t)
+   actor=Morph.pounce(p,q,t,v.row.radius)
    moment=t+.841
   "singularity":moment=t+1.221
   "torrent":moment=t+.205
@@ -81,38 +83,54 @@ func invoke(v,t:float)->void:
   Mark.paint(body,4,t,vanish,vanish)
   body.visible=vanish<.921
 
+# Fit the wrist once at each impact. A live shortest rotation to a passing target can reverse by 180 degrees.
 func cutter(v,t:float)->Array:
- var moves=v.roles.acts
- var p:Vector3=v.origin
- var q:Vector3=v.goal
- var direction:=Motion.direction(p,q)
- var place:Vector3
- var phase:float
- var final:float=Book.ROWS.mirage.after[-1]
- var mark:=marks[0]
- var focus:=.0
- if v.key=="stillness":
-  var sample:=Sword.still(t)
-  place=Sword.blink(p,q,t)
-  focus=1.-smoothstep(.0,.063,absf(sample))
-  phase=final+sample*1.39-.043*focus
- else:
-  var path_points:=Sword.nodes(p,q,marks)
-  var slot:=0
+ var timed:bool=v.key=="stillness"
+ var age:=Sword.still(t) if timed else t
+ var slot:=0
+ if not timed:
   for j in 3:
-   if t>v.row.after[j]-.082:slot=j+1
-  var offset:=t-beat(v.row,slot)
-  mark=path_points[slot+1]
-  focus=1.-smoothstep(.0,.049,absf(offset))
-  direction=Motion.direction(path_points[slot],mark)
-  place=Sword.flash_position(path_points,t)
-  phase=beat(Book.ROWS.mirage,slot)+offset*1.29 if slot<3 else final+offset*1.21
- var pose:float=moves.pose("mirage",phase)
+   if age>.5*(beat(v.row,j)+beat(v.row,j+1)):slot=j+1
+ var offset:=age-beat(v.row,slot)
+ var sample:=sword_pose(v,age,timed)
+ var envelope:=.087 if timed else .064
+ if absf(offset)>=envelope:return sample
+ while corrections.size()<=slot:
+  var j:=corrections.size()
+  var target:Vector3=marks[0 if timed else [0,1,2,1][j]]
+  var steel:Transform3D=sword_pose(v,beat(v.row,j),timed)[2]
+  var palm:Vector3=steel*v.roles.acts.pivot
+  var point:Vector3=steel*v.points[-1]
+  corrections.append(Quaternion((point-palm).normalized(),(target-palm).normalized()))
+ var blade_xf:Transform3D=sample[2]
+ var grip:Vector3=blade_xf*v.roles.acts.pivot
+ var k:=1.-smoothstep(.0,envelope,absf(offset))
+ var turn:=Basis(Quaternion.IDENTITY.slerp(corrections[slot],k))
+ var edge:=turn*blade_xf.basis
+ if timed and offset>.0:
+  var from_xf:Transform3D=sword_pose(v,.0,timed)[2]
+  var leave:Transform3D=sword_pose(v,envelope,timed)[2]
+  var frozen:=Basis(corrections[0])*from_xf.basis
+  edge=frozen.slerp(leave.basis,smoothstep(.0,envelope,offset))
+ sample[2]=Transform3D(edge,grip-edge*v.roles.acts.pivot)
+ return sample
+
+func sword_pose(v,age:float,timed:bool)->Array:
+ var place:Vector3
+ var direction:=Motion.direction(v.origin,v.goal)
+ var phase:float
+ if timed:
+  place=Sword.blink(v.origin,v.goal,age+Book.ROWS.stillness.after[0] if age>.0 else age)
+  var final:float=Book.ROWS.mirage.after[-1]
+  phase=final+age*1.39-.043*(1.-smoothstep(.0,.093,absf(age)))
+ else:
+  var path_points:=Sword.nodes(v.origin,v.goal,marks)
+  place=Sword.flash_position(path_points,age)
+  direction=Sword.flash_heading(path_points,age)
+  phase=Sword.chain_pose(age)
+ var pose:float=v.roles.acts.pose("mirage",phase)
  var xf:=face(v.bank.on_ground(place),direction,1.)
- var blade_xf:Transform3D=moves.blade(v,"mirage",pose,xf)
- var grip:Vector3=blade_xf*moves.pivot
- blade_xf=align_tip(blade_xf,grip,blade_xf*v.points[-1],mark,focus)
- return [pose,xf,blade_xf]
+ return [pose,xf,v.roles.acts.blade(v,"mirage",pose,xf)]
 
 func blade(v,t:float)->void:
  for pair in v.actor.slice(1):

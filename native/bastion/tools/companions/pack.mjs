@@ -4,13 +4,14 @@ import { readFileSync as read, readdirSync, statSync, writeFileSync as write } f
 import { distant } from './distance.mjs';
 import { forms, reuse, shapes } from './forms.mjs';
 import { sample } from './palette.mjs';
+import { gaits } from './stride.mjs';
 
 const root = 'native/bastion/';
 const output = `${root}out/data/rite-`;
 const assets = { ...Object.fromEntries(Object.keys(forms).map((k) => [k, `rites/${k}`])), ...reuse };
 const modified = (f) => statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 const fresh = Math.max(
-  ...['pack', 'palette', 'forms', 'distance'].map((k) => modified(`${root}tools/companions/${k}.mjs`)),
+  ...['pack', 'palette', 'forms', 'stride', 'distance'].map((k) => modified(`${root}tools/companions/${k}.mjs`)),
 );
 const file = `${output}catalog.json`;
 const prior = modified(file) ? JSON.parse(read(file)) : {};
@@ -63,7 +64,7 @@ async function pack(key, dir) {
     mesh.translate(-(max.x + min.x) * 0.5, -(max.y + min.y) * 0.5, -(max.z + min.z) * 0.5);
     mesh.scale(unit, unit, unit);
   }
-  mesh.computeTangents();
+  if (!mesh.attributes.tangent) mesh.computeTangents();
   const { palette, ...skin } = sample(key, model, part);
   const n = mesh.attributes.position.count;
   const near = reverse(mesh.index.array);
@@ -72,7 +73,14 @@ async function pack(key, dir) {
   const parts = [...vectors, near, far, palette];
   write(`${output + key}.form`, Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength))));
   console.log(key, 'triangles', near.length / 3, far.length / 3, 'frames', skin.rows);
-  return { n, near: near.length, far: far.length, stride: shapes[key]?.[6] ?? 0, ...skin };
+  return {
+    n,
+    near: near.length,
+    far: far.length,
+    stride: shapes[key]?.[6] ?? 0,
+    steps: gaits[key]?.[2] ?? [],
+    ...skin,
+  };
 }
 
 for (const [key, path] of Object.entries(assets)) {

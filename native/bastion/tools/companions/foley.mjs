@@ -1,4 +1,12 @@
 // Each cue uses owned combat samples. Trims around the held frames leave air before the second transient.
+// Contact times measured on the cinematic paths. A pair of trailing hooves gives way to a pause at the wheel.
+const horse = [
+  0.394, 0.552, 0.735, 0.892, 1.05, 1.164, 1.296, 1.428, 1.608, 1.766, 1.949, 2.106, 2.285, 2.429, 2.604, 2.811, 3.16,
+  3.426, 3.631, 3.775, 3.949, 4.106, 4.289, 4.447, 4.63, 4.779, 4.921, 5.032, 5.172, 5.32, 5.503,
+];
+const rhino = [1.199, 1.354, 1.48, 1.597, 2.311, 2.545, 2.722, 2.879, 3.026, 3.17, 3.315, 3.468, 3.637, 3.848];
+const elephant = [0.851, 1.647, 2.226, 2.766, 3.276, 3.825, 4.43, 5.363];
+
 const cues = {
   stillness({ f, h, at, a, b }) {
     f(0.014, 'whet', -7, 1.13, -0.53, 0.12, 1, 0, 0.28);
@@ -69,7 +77,7 @@ const cues = {
     f(at, 'sprint', -5, 1.13, -0.57, 0.46);
     play(h, 'atk-claw', -1, 0.741, 0.46);
     f(h, 'quakebeat', -5, 0.87, 0.43);
-    f(h + a, 'skid', -4, 0.873, 0.34, 0.68);
+    f(h + a + 0.06, 'skid', -4, 0.873, 0.34, 0.68);
     f(h + b, 'unveil', -7, 1.19, 0.42);
   },
   ordnance({ f, play, h, at, a }) {
@@ -92,9 +100,12 @@ const cues = {
     play(h + a, 'atk-guard', -3, 0.92, 0.38);
     play(h + b, 'cast-mend', -9, 1.08, -0.43);
   },
-  bastion({ f, play, h, at, beats }) {
+  bastion({ f, play, h, beats }) {
     f(0.08, 'uprooted', -6, 0.73, -0.39);
-    for (let i = 0; i < 7; i++) f(at - 0.274 + i * 0.157, 'quakebeat', -11, 0.87 - 0.029 * i, -0.49 + i * 0.118);
+    for (const [i, time] of rhino.entries()) {
+      const pan = i < 4 ? -0.43 + 0.167 * i : 0.46 - 0.067 * (i - 4);
+      f(time, 'quakebeat', i < 4 ? -10 : -14, 0.81 + 0.052 * Math.cos(i * 2.72), pan);
+    }
     play(h, 'cast-stomp', -1, 0.786, 0.41);
     f(h, 'crash', -4, 0.814, 0.31, 0.53);
     f(h + 0.39, 'skid', -5, 0.78, 0.27, 0.62);
@@ -107,7 +118,7 @@ const cues = {
       const t = h + (side > 0 ? 0.058 : 0);
       f(t - 0.183, 'stoop', -4, 1.74, side * 0.72, -0.21 * side);
       play(t, 'atk-claw', -3, 1.08 - side * 0.174, 0.21 * side, -0.39 * side);
-      f(t + 0.21, 'skid', -6, 1.21, -0.28 * side, -0.72 * side);
+      f(t + (side > 0 ? 0.204 : 0.428), 'skid', -6, 1.21, -0.28 * side, -0.72 * side);
     }
   },
   kitsune({ f, play, h, at, beats }) {
@@ -129,10 +140,10 @@ const cues = {
     f(h + beats[2], 'crumble', -7, 0.9, 0.62, -0.37);
   },
   cavalry({ f, h, beats }) {
-    for (let i = 0; i < 32; i++) {
-      const p = -0.78 * Math.cos((i - 3) * 0.155);
-      f(0.25 + i * 0.144, 'quakebeat', -13, 1.37 + 0.17 * Math.cos(i), p);
-      f(0.326 + i * 0.144, 'rivet', -14, 1.15 + 0.08 * (i % 5), p * 0.82);
+    for (const [i, time] of horse.entries()) {
+      const p = -0.78 * Math.cos((time - 0.42) * 1.166);
+      f(time, 'quakebeat', -13, 1.37 + 0.17 * Math.cos(i), p);
+      f(time + 0.056, 'rivet', -14, 1.15 + 0.08 * (i % 5), p * 0.82);
     }
     for (const [i, t] of beats.entries()) {
       const d = i > 2 ? -1 : 1;
@@ -141,7 +152,7 @@ const cues = {
     }
   },
   howdah({ f, play, h, beats }) {
-    for (let i = 0; i < 11; i++) f(0.167 + i * 0.458, 'quakebeat', -8, 0.623, -0.53 + 0.043 * i);
+    for (const [i, time] of elephant.entries()) f(time, 'quakebeat', -8, 0.602 + 0.049 * (i % 2), -0.53 + 0.055 * i);
     for (const [i, t] of beats.entries()) {
       const x = h + t;
       f(x - 0.919, 'ratchet', -6, 0.931, i * 0.27 - 0.44);

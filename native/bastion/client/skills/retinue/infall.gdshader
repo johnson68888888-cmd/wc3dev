@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded,shadows_disabled,cull_disabled,depth_draw_never,blend_add;
 #include "res://skills/fibre.gdshaderinc"
 varying vec4 tint;
+varying float visible;
 void vertex(){
  vec4 state=INSTANCE_CUSTOM;
  float n=VERTEX.z;
@@ -18,6 +19,8 @@ void vertex(){
  vec3 p=dir*d;
  p.y-=u*.214;
  vec4 centre=MODELVIEW_MATRIX*vec4(p,1.);
+ vec2 rel=(centre.xy-MODELVIEW_MATRIX[3].xy)/length(MODEL_MATRIX[0].xyz);
+ visible=smoothstep(.246,.341,length(rel)/(.01+1.-state.w));
  vec2 axis=(MODELVIEW_MATRIX*vec4(tangent-.28*dir,.0)).xy;
  vec2 across=normalize(vec2(-axis.y,axis.x)+.0001);
  centre.xy+=axis*VERTEX.x*(.009+.121*pow(c,6.))*d;
@@ -27,6 +30,6 @@ void vertex(){
 }
 void fragment(){
  vec2 uv=UV*2.-1.;
- ALBEDO=tint.rgb*tint.a*max(0.,1.-dot(uv,uv));
+ ALBEDO=tint.rgb*tint.a*visible*max(0.,1.-dot(uv,uv));
  ALPHA=1.;
 }

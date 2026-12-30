@@ -33,6 +33,7 @@ void vertex(){
   drift=arc(x,13.,t)+arc(x,k*.721,t)*(1.-core)*(.54+c*1.74);
   w=mix(.019+.021*c,.187,core);
  }else if(event.w>1.5 && event.w<2.5){
+  x*=.714+.281*b+.116*core;
   float spin=k*2.39996+x*(5.4+a*4.)-t*(7.+b*4.3);
   float u=smoothstep(.0,.41,x);
   vec2 wisps=vec2(cos(spin),sin(spin))*(.047+.598*a*a);
@@ -66,6 +67,7 @@ void fragment(){
   strength=(1.-y*y)*smoothstep(.271,.82,ribbon*.74+grain*.362);
   strength*=mix(.417,1.28,core);
   strength+=heat*core*.47;
+  strength*=1.-smoothstep(.436,1.,UV.x);
  }else if(event.w>2.5){
   strength*=wind*wind;
  }else if(event.w<.5){

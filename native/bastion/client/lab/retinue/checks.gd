@@ -9,6 +9,7 @@ static func verify_cast(qa,v,key:String)->void:
  var row:Dictionary=v.row
  var p:Vector3=v.origin
  var q:Vector3=v.goal
+ preload("res://lab/retinue/kinematics.gd").inspect(qa,v,key)
  v.draw_at(row.hit)
  match key:
   "stillness":arrest(qa,v,row)
@@ -97,7 +98,7 @@ static func lances(qa,v)->void:
   var tip:=weapons.get_instance_transform(i%3)*UP
   var mark:Vector3=v.company.marks[i%3]
   print("LANCE ",i," delta=",tip-mark)
-  qa.verify(tip.distance_to(mark)<.098,"lance contact "+str(i))
+  qa.verify(tip.distance_to(mark)<.015,"lance contact "+str(i))
 
 static func orders(qa,lab,v)->void:
  var key:String=v.key
@@ -110,6 +111,7 @@ static func orders(qa,lab,v)->void:
    for i in 3:
     lab.act("focus%d"%(i+1))
     qa.verify(v.orders.focus==i+1,key+" target switch")
+    if i<2:contact_points(qa,v,key)
     for frame in v.orders.scene.frames:
      for e in frame.impacts:qa.verify(e.victim==i+1,key+" stray impact")
   var r:Dictionary=v.row
@@ -119,6 +121,7 @@ static func orders(qa,lab,v)->void:
   qa.verify(r.markers.is_empty()==(m==0),key+" missing hits")
   for when in r.markers:qa.verify(peak(stream,when,.263)>55,key+" silent contact")
   contact_points(qa,v,key)
+  if m==3:preload("res://lab/retinue/kinematics.gd").steering(qa,v,key)
   var body:String="rite-"+BODIES[key]
   var before:int=qa.sample(v,1.637)
   var far:String=v.bank.reduced[body]
@@ -142,6 +145,7 @@ static func orders(qa,lab,v)->void:
 static func contact_points(qa,v,key:String)->void:
  const Gear={"cavalry":"lance","sovereign":"cleaver"}
  const Cast=preload("res://skills/retinue/follower.gd")
+ if key=="coil":return preload("res://lab/retinue/kinematics.gd").grip(qa,v)
  if key not in Gear and key not in Cast.STRIKE_HEIGHT:return
  var worst:=.0
  var hits:=0
@@ -158,7 +162,7 @@ static func contact_points(qa,v,key:String)->void:
    hits+=1
  if hits:
   print("REACH ",key," command=",v.orders.mode," contacts=",hits," max=",worst)
-  qa.verify(worst<.117,"reach "+key+" "+str(worst))
+  qa.verify(worst<.02,"reach "+key+" "+str(worst))
 
 # Batch indices restart at zero in each detail level. Match the measured socket to the submitted geometry.
 static func rendered(b,mesh:String,point:Vector3,weapon:bool)->bool:

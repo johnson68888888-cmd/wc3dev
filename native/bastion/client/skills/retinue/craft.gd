@@ -27,8 +27,15 @@ static func hold(grip:Vector3,tip:Vector3,length:float,anchor:float,roll:=.0)->T
  var frame:=axes.scaled_local(Vector3.ONE*length)
  return Transform3D(frame,grip-frame.y*anchor)
 
-static func attach(b,key:String,xf:Transform3D,at:float,joint:String)->Vector3:
- return xf*b.forms.socket(key,joint,at)
+static func attach(b,key:String,xf:Transform3D,at:float,joint:String,mix:=Vector4.ZERO)->Vector3:
+ return xf*b.forms.socket(key,joint,at,mix)
+
+# Project a fixed lateral axis onto the shaft. Crossing vertical must not invert a blade or hanging prop.
+static func carry(grip:Vector3,axis:Vector3,side:Vector3,size:float,anchor:float,roll:float)->Transform3D:
+ var y:=axis.normalized()
+ var z:=side.cross(y).normalized()
+ var axes:=(Basis(y.cross(z),y,z)*Basis(UP,roll)).scaled_local(Vector3.ONE*size)
+ return Transform3D(axes,grip-axes.y*anchor)
 
 static func socket_or(default_position:Vector3,points:PackedVector3Array,i:int)->Vector3:
  if i>=points.size() or not points[i].is_finite():return default_position
@@ -88,3 +95,29 @@ static func align_tip(weapon:Transform3D,grip:Vector3,tip:Vector3,mark:Vector3,a
  var delta:=Quaternion((tip-grip).normalized(),(mark-grip).normalized())
  var turn:=Basis(Quaternion.IDENTITY.slerp(delta,clampf(amount,.0,1.)))
  return Transform3D(turn*weapon.basis,grip+turn*(weapon.origin-grip))
+
+# Fit a quadratic through three world samples. A feather, a paw or a blade may supply the samples.
+static func ribbon(b,p:Vector3,mid:Vector3,end:Vector3,width:float,t:float,k:float,dye:Color,seed:=0)->void:
+ if k<.002 or p.distance_squared_to(end)<.00064:return
+ var tail:=end-p
+ var control:=(mid-p)*2.-tail*.5
+ var side:=tail.cross(control)
+ if side.length_squared()<.0000001:
+  side=tail.cross(UP if absf(tail.normalized().y)<.9 else Vector3.RIGHT)
+  control+=side.cross(tail).normalized()*.002
+ var basis:=Basis(control,side.normalized(),tail)
+ colour(b,"pin_wake",p,basis,Color(t,k,width,(b.salt+seed)%139),dye)
+
+# Shock normal points along the blow. The short-lived front dissipates before a second impact.
+static func pressure(b,p:Vector3,d:Vector3,r:float,t:float,life_s:float,dye:Color,k:=1.,heat:=1.)->void:
+ if t<.0 or t>=life_s or k<.002 or b.distant:return
+ var u:=t/life_s
+ var shift:=p+d.normalized()*r*.241*u
+ var basis:=face(shift,d,r).basis
+ colour(b,"compression",shift,basis,Color(u,k,heat,b.salt%227),dye)
+
+static func footprint(b,p:Vector3,dir:Vector3,t:float,r:float,k:float,dye:Color,salt:int)->void:
+ if t<.0 or t>.861 or k<.003:return
+ var point:Vector3=b.on_ground(p)
+ var base:=face(point,dir,r)
+ colour(b,"tread",point,base.basis,Color(t,(b.salt+17*salt)%443,k,.0),dye)

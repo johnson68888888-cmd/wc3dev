@@ -8,13 +8,22 @@ const Edge=preload("res://skills/edge_track.gd")
 static func setup(b,key:String)->void:
  b.forms.prepare(b,Book.ROWS[key].forms)
  Aerial.setup_wings(b,key)
+ if key=="ordnance" and not b.lists.has("vent_flash"):
+  b.layer("vent_flash",b.bands(18,27,6),preload("res://skills/retinue/muzzle.gdshader"),36,3,b.bands(7,16,3))
+ if key=="torrent" and not b.lists.has("dragon_tide"):
+  b.layer("dragon_tide",b.bands(17,83,5),preload("res://skills/retinue/undertow.gdshader"),32,3,b.bands(7,36,3))
+  b.layer("dragon_spray",b.parts(416),preload("res://skills/retinue/spray.gdshader"),32,5,b.parts(106))
  if b.lists.has("chaff_wake"):return
  Edge.setup(b)
+ b.layer("compression",QuadMesh.new(),preload("res://skills/retinue/pressure.gdshader"),112,-1)
+ b.layer("pin_wake",b.bands(3,24,4),preload("res://skills/retinue/pin_wake.gdshader"),256,4,b.bands(1,9,2))
+ b.layer("tread",b.parts(53),preload("res://skills/retinue/tread.gdshader"),256,1,b.parts(12))
  vapour(b)
  b.layer("chaff_wake",b.parts(171),preload("res://skills/retinue/gust.gdshader"),114,4,b.parts(42))
  b.layer("current_jet",b.bands(23,79,6),preload("res://skills/retinue/jet.gdshader"),114,5,b.bands(9,39,3))
  b.layer("rite_iris",QuadMesh.new(),preload("res://skills/retinue/suture.gdshader"),106,2)
  surface(b,"rite_shade",preload("res://skills/retinue/shade.gdshader"),168,-6)
+ b.layer("rite_glass",b.parts(127),preload("res://skills/retinue/splinters.gdshader"),36,1,b.parts(34))
  b.layer("arrest",b.parts(363),preload("res://skills/retinue/arrest.gdshader"),48,5,b.parts(116))
  b.layer("eclipse",QuadMesh.new(),preload("res://skills/retinue/collapse.gdshader"),36,0)
  b.layer("infall",b.parts(1743),preload("res://skills/retinue/infall.gdshader"),28,2,b.parts(414))

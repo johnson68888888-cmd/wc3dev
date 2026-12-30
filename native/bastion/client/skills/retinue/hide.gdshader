@@ -5,37 +5,21 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D finish:filter_linear_mipmap;
 uniform sampler2D weave:hint_normal,filter_linear_mipmap_anisotropic;
-uniform sampler2D joint_rows:filter_linear,repeat_disable;
-uniform vec2 texel=vec2(0.);
-uniform int style=0;
+#include "res://skills/retinue/palettes.gdshaderinc"
 varying vec3 rest;
 varying flat vec4 pose;
 varying flat vec3 dye;
 
-mat4 bone(float joint,float row){
- vec2 coord=vec2(floor(joint)*3.+.5,row+.5)*texel;
- vec2 d=vec2(texel.x,0.);
- return mat4(textureLod(joint_rows,coord,0.),textureLod(joint_rows,coord+d,0.),
-  textureLod(joint_rows,coord+2.*d,0.),vec4(0.))*(fract(joint)*2.);
-}
 void vertex(){
  pose=INSTANCE_CUSTOM;
  rest=VERTEX;
  dye=COLOR.rgb;
  if(texel.x>0.){
-  mat4 m=bone(CUSTOM0.x,pose.x)+bone(CUSTOM0.y,pose.x);
-  if(fract(CUSTOM0.z)>.0001)m+=bone(CUSTOM0.z,pose.x);
-  if(fract(CUSTOM0.w)>.0001)m+=bone(CUSTOM0.w,pose.x);
+  mat4 m=blend_skin(CUSTOM0,pose,COLOR.a);
   VERTEX=(vec4(VERTEX,1.)*m).xyz;
   NORMAL=normalize((vec4(NORMAL,0.)*m).xyz);
   TANGENT=normalize((vec4(TANGENT,0.)*m).xyz);
   BINORMAL=normalize((vec4(BINORMAL,0.)*m).xyz);
- }
- // Broken armour, ivory and cloth close on the rib cage from different heights.
- if(style==4 && pose.y<.999){
-  float loose=1.-pose.y;
-  float shard=floor(rest.y*21.)+floor(rest.x*14.)*17.;
-  VERTEX+=vec3(sin(shard*6.7),-1.21+.47*sin(shard),cos(shard*11.3))*loose*loose*.45;
  }
 }
 vec3 glint(){
@@ -53,15 +37,13 @@ void fragment(){
  vec3 fire=glint();
  float edge=0.;
  if(pose.y<.999){
-  float grain=field(rest*16.94)*.71+cloud((rest.xy+rest.z*.26)*91.)*.29;
-  float mask=grain*.49+.51*clamp(rest.y,0.,1.);
-  if(style==4)mask=grain*.28+.72*min(rest.y+abs(rest.x)*.43,1.);
-  float level=pose.y-mask;
+  float level=pose.y-boundary(rest);
   if(level<0.)discard;
   edge=1.-smoothstep(.0,.044,level);
  }
  if(!FRONT_FACING)NORMAL=-NORMAL;
  float rim=pow(clamp(1.-dot(NORMAL,VIEW),.0,1.),3.);
+ if(style==5)edge*=.631;
  float lit=pose.z;
  if(style==4)lit*=.541;
  vec3 aura=fire*(rim*(.113+.73*lit)+edge*3.24);
@@ -85,7 +67,7 @@ void fragment(){
   orm.g=max(orm.g,.77);
   vec3 silk=vec3(.83,.717,.634)*sqrt(luma);
   base=mix(base,silk,pale*(.31+.49*tip));
-  aura+=vec3(.36,.093,.052)*tip*(.41+.36*sin(rest.z*26.+pose.x*.157)+.67*rim);
+  aura+=vec3(.36,.093,.052)*tip*(.41+.36*sin(rest.z*26.+rest.x*11.+lit*.719)+.67*rim);
  }
  if(style==5 && pose.w>.1){
   aura+=(base+rim)*vec3(.31,.116,.176);
@@ -93,7 +75,26 @@ void fragment(){
  }
  if(style==6)aura+=vec3(.019,.18,.468)*(.04+luma);
  if(style==7)aura+=vec3(.021,.96,1.08)*smoothstep(.21,.38,base.g-base.r)*(.42+lit);
- if(style==8 || style==9)aura+=fire*lit*(gold+rim*.3);
+ if(style==8){
+  // Cool inlay along the outer flight feathers keeps the silhouette legible against dark rock.
+  float tip=smoothstep(.195,.476,abs(rest.x));
+  float metal=smoothstep(.062,.471,luma);
+  float enamel=smoothstep(.024,.21,base.g-base.r);
+  aura+=fire*(lit*(gold+rim*.3)+enamel*(.29+.53*lit)+tip*(.187*metal+.284*rim));
+  aura+=vec3(1.13,.657,.196)*gold*(.246+.413*lit);
+ }
+ if(style==9)aura+=fire*lit*(gold+rim*.3);
+ if(style==9){
+  // A stress wave travels over the raised boss and catches the real brass borders of the plate.
+  float age=pose.w;
+  vec2 hit=rest.xy-vec2(0.,.49);
+  float span=length(vec3(hit,rest.z-.227));
+  float ring=exp(-abs(span-.836*(1.-exp(-age*5.71)))*24.);
+  float show=step(0.,age)*(1.-smoothstep(.113,.57,age));
+  float shine=ring*show*(.149+.81*gold+.543*rim)*(.71+.386*ridges(rest.xy*17.3));
+  aura+=fire*(shine*1.27+gold*.116);
+  orm.g=mix(orm.g,orm.g*.754,gold);
+ }
  // The rider and barding are blued steel. Keep the red cloth and brass fittings clear at charging speed.
  if(style==10){
   float red=smoothstep(.017,.133,base.r-base.g*2.34);

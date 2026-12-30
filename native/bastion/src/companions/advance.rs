@@ -21,6 +21,7 @@ impl Group {
             *vacancy = member.passenger;
         }
         for (i, m) in self.members.iter_mut().enumerate() {
+            m.previous = m.at;
             if !m.ready(self.tick, retire) {
                 continue;
             }
@@ -42,25 +43,36 @@ impl Group {
             }
         }
         for m in &mut self.members {
-            m.steer(self.kind);
+            m.steer(self.kind, self.tuning.speed);
+            m.retract(self.tuning.windup);
         }
     }
 }
 
 impl Member {
-    fn steer(&mut self, kind: Kind) {
+    fn steer(&mut self, kind: Kind, speed: f32) {
         let turn = match kind {
-            Kind::Ark | Kind::Howdah | Kind::Sovereign => 0.273,
-            Kind::Bastion | Kind::Cavalry | Kind::Coil => 0.432,
-            _ => 0.617,
+            Kind::Ark | Kind::Howdah | Kind::Sovereign => 0.236,
+            Kind::Bastion | Kind::Cavalry | Kind::Coil => 0.339,
+            _ => 0.447,
         };
         let raw = self.yaw - self.facing;
         let angle = math::atan2(math::sin(raw), math::cos(raw));
-        if self.pose == Pose::Attack && self.cooldown > 0 || angle.abs() < turn {
-            self.facing = self.yaw;
-        } else {
-            self.facing += angle.clamp(-turn, turn);
+        // No last-tick snap. A planted strike aims its weapon separately from the creature's pelvis.
+        let gain = if self.pose == Pose::Attack { 0.74 } else { 0.38 };
+        let wanted = (angle * gain).clamp(-turn, turn);
+        self.turn += (wanted - self.turn) * if self.pose == Pose::Attack { 0.91 } else { 0.527 };
+        if self.turn.abs() > angle.abs() {
+            self.turn = angle;
         }
+        self.facing += self.turn;
+        // A flying body banks after a rudder change. Keep the roll independent of render frequency.
+        self.bank += (self.turn - self.bank) / 3.;
+        let distance = math::sqrt(self.at.dist2(self.previous));
+        let pace = (distance * f32::from(HZ) / speed).min(1.);
+        // Small corrections at a guard post must not restart a full gallop.
+        let desired = ((pace - 0.035) * 1.9).clamp(0., 1.).max(0.42 * (self.turn / turn).abs());
+        self.gait = (self.gait + (desired - self.gait).clamp(-0.26, 0.29)).clamp(0., 1.);
     }
 
     fn ready(&mut self, tick: u16, retire: bool) -> bool {
@@ -136,6 +148,14 @@ impl Member {
         if beyond || self.strike == 0 && self.at.dist2(dst) > 0.036 {
             self.strike = 0;
             self.move_to(dst, tuning.speed, direction);
+            if matches!(q.kind, Kind::Hunt | Kind::Cavalry) {
+                // Turn into the strike over the last few steps of the flank, before the leading paw plants.
+                let steps = math::sqrt(self.at.dist2(dst)) * f32::from(HZ) / tuning.speed;
+                if steps < 3. {
+                    let raw = dst.aim(c.at) - self.yaw;
+                    self.yaw += math::atan2(math::sin(raw), math::cos(raw)) * (1. - steps / 3.);
+                }
+            }
             return false;
         }
         self.yaw = direction;

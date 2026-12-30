@@ -15,13 +15,18 @@ void vertex(){
  eye.xy+=world*radius;
  POSITION=PROJECTION_MATRIX*eye;
 }
-float river(vec2 p,float t){
+// Advect in polar coordinates with a radial shear. The inner edge orbits faster than the outer wake.
+float disc(vec2 p,float t){
  float r=length(p);
- float turn=t*1.13/pow(r+.16,1.44);
- vec2 dir=mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)))*(p/(.01+r));
- vec2 uv=dir*1.68+vec2(r*27.,r*7.);
- float rings=cloud(uv*1.31)*.44+cloud(uv*3.17)*.28+cloud(uv*7.16)*.28;
- return smoothstep(.16,.38,r)*(1.-smoothstep(.39,1.,r))*(.11+4.*rings*rings*rings);
+ float turn=t*.718/pow(r+.097,1.46)-log(.073+r)*1.11;
+ vec2 a=mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)))*(p/max(.01,r));
+ float eddy=cloud(a*2.53+vec2(r*9.,r*17.));
+ float band=r+.038*(eddy-.5);
+ vec2 uv=a*1.427+vec2(band*19.34,band*9.17);
+ float knot=cloud(uv)*.51+cloud(uv*2.67)*.28+cloud(uv*5.34)*.21;
+ float strings=.5+.5*cos(178.*band+a.x*5.83+knot*7.83);
+ float extent=smoothstep(.207,.289,r)*(1.-smoothstep(.293,.971,r));
+ return extent*(.093+3.41*knot*knot*knot)*(.691+.609*strings);
 }
 void fragment(){
  vec2 v=(UV-.5)*2.;
@@ -29,33 +34,32 @@ void fragment(){
  if(r>=1.)discard;
  float t=mass.x;
  float k=mass.y;
- float twist=.28+.05*sin(t*2.7);
+ float twist=.227+.063*sin(t*2.731);
  vec2 p=mat2(vec2(cos(twist),sin(twist)),vec2(-sin(twist),cos(twist)))*v;
- float theta=atan(p.y,p.x+.0001);
- float horizon=.227+.016*mass.z;
+ float horizon=.226+.026*mass.z;
  float d=r-horizon;
- float lens=(1.-smoothstep(.23,.96,r))*(.023+.027/max(.066,r));
- vec2 shift=v/max(.01,r)*scale*lens*k;
- vec3 sky=textureLod(scene,clamp(SCREEN_UV-shift,vec2(.001),vec2(.999)),.0).rgb;
- float y=p.y+.056*exp(-abs(p.x)*2.);
- float depth=length(vec2(p.x,y*4.93));
- float far=pow(max(.0,1.-abs(p.x/.56)),2.11);
- vec2 top=vec2(p.x,(p.y+far*.35)*4.73);
- float glow=river(top,t)*(1.-smoothstep(.011,.14,y))*smoothstep(horizon,horizon+.081,r);
- float warp=sin(theta)*.071*(1.-smoothstep(.22,.57,r));
- float ribbon=river(vec2(p.x,(y+warp)*5.46),t);
- float band=river(vec2(p.x,y*4.62),t)*smoothstep(-.028,.034,y);
- float hot=exp(-259.*abs(d))+.071/(.026+abs(d))*exp(-10.*abs(d));
- float front=smoothstep(.17,.39,r);
- float filament=glow+band*.97+ribbon*front*.41;
- vec3 purple=mix(vec3(.617,.176,1.48),vec3(.197,.593,1.72),.5+.5*p.x);
- vec3 core=vec3(1.71,1.2,.79);
- vec3 streak=mix(purple,core,.59*min(1.,filament)+.127);
- vec3 color=sky*smoothstep(-.003,.021,d)*(1.-.76*exp(-4.*max(.0,d)));
- color+=streak*filament*(.731+.36*p.x)+mix(purple,core,.39)*hot*.971;
- color+=purple*exp(-abs(d)*5.66)*smoothstep(.0,.14,d)*.238;
- color+=core*exp(-abs(d-.007)*353.);
- color+=vec3(1.,.61,.23)*mass.w*exp(-13.*r);
+ float lens=(1.-smoothstep(.23,.962,r))*(.016+.037/max(.073,r));
+ vec2 offset=v/max(.01,r)*scale*lens*k;
+ vec3 sky=textureLod(scene,clamp(SCREEN_UV-offset,vec2(.001),vec2(.999)),.0).rgb;
+ // Image the receding half of the disc above the shadow, with a fainter inverted arc below.
+ float bend=exp(-p.x*p.x*8.96);
+ float above=disc(vec2(p.x,(p.y+.232*bend)*4.764),t);
+ float behind=above*(1.-smoothstep(-.071,.021,p.y))*smoothstep(.001,.057,d);
+ float bottom=abs(p.y-.278*bend);
+ float echo=(1.-smoothstep(.0,.023,bottom))*smoothstep(.0,.042,d)*smoothstep(.0,.13,p.y);
+ vec2 stream=vec2(p.x,(p.y-.037*bend)*5.26);
+ float foreground=disc(stream,t)*smoothstep(-.016,.027,p.y);
+ float split=foreground+behind*.891+.467*echo;
+ float filament=exp(-abs(d)*386.);
+ float photon=.029/(.019+abs(d))*exp(-15.43*abs(d));
+ float beaming=.779+.78*p.x;
+ vec3 violet=mix(vec3(.361,.044,.834),vec3(.092,.303,1.034),.5+.49*p.x);
+ vec3 core=vec3(1.39,.864,.51);
+ vec3 rays=mix(violet,core,.057+.784*smoothstep(.261,1.28,split));
+ vec3 color=sky*smoothstep(-.009,.037,d)*(1.-.791*exp(-4.21*max(.0,d)));
+ color+=beaming*(split*rays+mix(violet,core,.462)*photon);
+ color+=core*(filament*1.413+exp(-abs(d-.018)*247.)*.434);
+ color+=violet*exp(-abs(d)*5.1)*smoothstep(.0,.149,d)*.161;
  ALBEDO=color;
- ALPHA=k*(1.-smoothstep(.83,.999,r));
+ ALPHA=k*(1.-smoothstep(.836,.999,r));
 }

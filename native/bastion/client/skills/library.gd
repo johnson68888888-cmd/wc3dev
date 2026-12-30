@@ -157,17 +157,18 @@ func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,ev
 
 # Root follows the supplied terrain or flight path. Local +Z faces forward. The return value is the active socket.
 func companion(key:String,root:Transform3D,action:String,phase:float,id:int,amount:=1.,variant:=.0,
- aim:=Vector3.INF,light:=.0,clock:=.0,color:=Color.WHITE)->Vector3:
+ aim:=Vector3.INF,light:=.0,clock:=.0,color:=Color.WHITE,motion:=Vector4.ZERO)->Vector3:
  const Group=preload("res://skills/retinue/company.gd")
  if key not in Group.BODIES or amount<=.0 or not root.is_finite():return Vector3.INF
  if not is_finite(phase) or absf(root.basis.determinant())<.000001:return Vector3.INF
  if not Vector4(amount,variant,light,clock).is_finite():return Vector3.INF
+ if not motion.is_finite() or minf(motion.y,motion.w)<.0 or motion.y+motion.w>1.00001:return Vector3.INF
  equip(key)
  if action not in forms.specs[Group.BODIES[key]].clips:return Vector3.INF
  salt=posmod(id,65521)
  tint=color
  distant=use_lod(root.origin,Group.SIZE[key])
- return Group.member(self,key,root,action,phase,amount,variant,aim,light,clock)
+ return Group.member(self,key,root,action,phase,amount,variant,aim,light,clock,motion)
 
 # High-level playback of serialised Group.figures(). Set both arguments to the same sample when paused.
 func follower(key:String,first:Dictionary,next:Dictionary,alpha:float,id:int,slot:int,clock:float,

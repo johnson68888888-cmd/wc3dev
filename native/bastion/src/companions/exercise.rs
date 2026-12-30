@@ -117,6 +117,7 @@ pub fn rehearse(kind: Kind, mode: u8, focus: u32) -> Option<Exercise> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Pose;
     use super::*;
 
     #[test]
@@ -148,6 +149,40 @@ mod tests {
     fn no_implicit_exercise_when_a_cinematic_is_selected() {
         for (mode, focus) in [(0, 1), (5, 1), (3, 0), (3, 4)] {
             assert!(rehearse(Kind::Ark, mode, focus).is_none());
+        }
+    }
+    #[test]
+    fn presentation_remains_bounded_through_reversals_and_recovery() {
+        for kind in Kind::ALL {
+            let scene = rehearse(kind, 4, 1).unwrap();
+            let mut moved = false;
+            for pair in scene.frames.windows(2) {
+                for (old, new) in pair[0].members.iter().zip(&pair[1].members) {
+                    // The seekable timeline holds the final invisible frame after Group.finished().
+                    if old.show == 0. && new.show == 0. {
+                        assert_eq!(old, new);
+                        continue;
+                    }
+                    assert!((0.0..=1.).contains(&new.gait));
+                    assert!((old.gait - new.gait).abs() <= 0.291);
+                    assert!(new.turn.abs() <= 0.448);
+                    assert!(new.bank.abs() <= 0.448);
+                    assert!((new.bank - old.bank - (new.turn - old.bank) / 3.).abs() < 0.00001);
+                    assert!((new.yaw - old.yaw - new.turn).abs() < 0.00002);
+                    assert_eq!(new.travel, P(new.at.0 - old.at.0, new.at.1 - old.at.1));
+                    if let Some(release) = new.release {
+                        assert!(release.valid());
+                        assert!(matches!(new.pose, Pose::Idle | Pose::Walk | Pose::Die));
+                        assert_eq!(release.age, old.release.map_or(1, |r| r.age + 1));
+                        if release.age == 1 {
+                            assert_eq!(old.pose, Pose::Attack);
+                            assert_eq!(old.phase, release.phase);
+                        }
+                    }
+                    moved |= new.gait > 0.35;
+                }
+            }
+            assert!(moved, "{kind:?}");
         }
     }
 }

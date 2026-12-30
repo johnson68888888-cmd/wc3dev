@@ -9,7 +9,14 @@ static func camera_track(v,t:float)->void:
  var lens=v.lens
  var menu=lens.menu
  var distance:=19.64 if v.key in ["ark","sovereign","howdah"] else 16.53
- lens.place(UP*1.29-X*1.31,distance,26.,8.)
+ var centre:=UP*1.29-X*1.31
+ if v.key=="sovereign":
+  centre+=UP*1.875
+  distance=21.31
+ if v.key=="swift":
+  centre-=X*.626
+  distance=18.416
+ lens.place(centre,distance,26.,8.)
  lens.flash=.0
  lens.pulse=.0
  lens.inset=Vector2.ZERO
@@ -37,6 +44,17 @@ func show_pet(v,m:Dictionary,next:Dictionary,j:int,u:float,t:float)->void:
  if m.passenger!=null:seats[int(m.passenger)]=socket
  elif m.target!=null and m.pose=="Attack":seats[int(m.target)]=socket
 
+static func disembark(b,frame:Dictionary,id:int,end:Vector3,t:float,age:float)->Vector3:
+ const Flight=preload("res://skills/retinue/locomotion.gd")
+ for e in frame.impacts:
+  if int(e.victim)!=id:continue
+  var slot:=int(e.slot)
+  var start:=Flight.release_point(b,frame.members[slot],t,slot)
+  var u:=clampf(age/.619,.0,1.)
+  var fall:=u*u*(2.45-1.45*u)
+  return start.lerp(end,fall)
+ return end
+
 func draw_target(v,c:Dictionary,next:Dictionary,f:float,t:float,j:int,frames:Array,i:int,marked:bool)->void:
  var b=v.bank
  var p:=ground(b,c.at).lerp(ground(b,next.at),f)
@@ -51,13 +69,16 @@ func draw_target(v,c:Dictionary,next:Dictionary,f:float,t:float,j:int,frames:Arr
  var node:MeshInstance3D=v.roles.allies[j] if friend else v.targets[j]
  node.show()
  var age:=10.
+ var tick:=0
  for at in range(i,maxi(0,i-25),-1):
   if frames[at].targets[j].hp!=frames[at-1].targets[j].hp:
+   tick=at
    age=(i-at+f)*.05
    break
  if v.key=="ark":
   if seats.has(j+1):p=seats[j+1]
-  elif age<.491:p+=UP*3.96*(1.-smoothstep(.0,.491,age))
+  elif age<.619:
+   p=disembark(b,frames[tick],j+1,p,tick*.05,age)
  var flash_hit:=exp(-age*8.36)
  var rot:=.411*flash_hit
  if friend:rot=.33*(1.-float(c.hp)/c.max_hp)

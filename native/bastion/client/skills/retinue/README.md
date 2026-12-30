@@ -38,7 +38,7 @@ The [lab director](../../lab/retinue/director.gd) is an example of synchronizing
 | bastion | 镇岳神犀 | Chests caught by the horn and the direction of knockback |
 | hunt | 阴阳双豹 | One chest between the two flanking paths |
 | kitsune | 九尾妖狐 | Ordered chests receiving successive wisps |
-| coil | 盘天巨蟒 | Victim at the head of the coil and secondary targets |
+| coil | 盘天巨蟒 | First victim in the coil, then two ankle contacts along the tail sweep |
 | cavalry | 玄甲铁骑 | Three lane contacts for the outward and return passes |
 | howdah | 天工战象 | Three consecutive endpoints for the mounted bow |
 | swift | 机关玄燕 | Six interception coordinates, two per bird |
@@ -77,8 +77,11 @@ fn call_riders(owner: Owner) -> Result<Group, &'static str> {
   example with local health, movement and confirmed hits.
 
 Serialize consecutive `group.figures()` samples in stable slot order. Use the same sample twice while paused.
-`clock` and contact age are in simulation seconds. The returned socket is in world space. A hidden member
-returns `Vector3.INF`. Keep each member's event ID distinct.
+Pass both samples intact. Travel, turn, bank and gait keep a moving member continuous across ticks. The renderer
+uses half a tick of smoothing before a foot plants. An interrupted gesture can carry a short `release` with a
+relative aim and no target. Only `Impact` can damage or heal. Supply the interpolated simulation time for
+`clock` and the contact age in seconds. The returned socket is in world space. A hidden member returns
+`Vector3.INF`. Keep each member's event ID distinct.
 
 ```gdscript
 var socket = bank.follower(key, previous[slot], current[slot], alpha, member_id, slot, clock)
@@ -87,17 +90,27 @@ bank.contact(confirmed_impact, seconds_since_contact, member_id)
 
 For an existing unit controller, `bank.companion(key, root, action, phase, id)` accepts an upright
 `Transform3D` with local +Z forward. Use `Arrive`, `Idle`, `Walk`, `Attack`, `Hit` or `Die` and a phase in [0,1].
-Optional arguments are visibility, variant, aim, glow, elapsed time and colour. Equipment follows the same
-fractional bone sample as the body. See [follower.gd](follower.gd) for stride, aim and flight height.
+For the serpent, `Attack` holds one victim and sweeps two more, while `Seize` tightens on a single victim.
+The group controller uses `Seize` automatically and still reports its strike at phase 0.54.
+Optional arguments are visibility, variant, aim, glow, elapsed time, colour and motion. For a custom crossfade,
+pass `Vector4(idle_phase, idle_weight, walk_phase, walk_weight)` last. Normalise each phase to [0,1]. Weights
+are nonnegative and sum to at most one. The active clip receives the remaining weight. Equipment, surface
+particles and socket positions use the same quantised palette samples. See [follower.gd](follower.gd) for
+stride, aim and flight height.
 
 ## Rehearsal and assets
 
 Run `-- lab skills summons`. Press 1 for the entire cast, 2 for follow, 3 for guard, 4 to mark or 5 for auto.
 Click 甲, 乙 or 丙 to select a mark. While paused, compare the same instant across the ten-second histories.
 Press R to replay. Each history uses the live controller and mixes a seekable effects track from confirmed actions.
-Use `-- qa <dir> lab skills new listen 1080p` for contact, playback, sound, equipment and cleanup checks.
+Use `-- qa <dir> lab skills new listen 1080p` for contacts, steering, playback, sound, equipment and cleanup.
+Append `no-stills` to check all poses and views without saving test images.
+For the moving horde, use `-- qa <dir> lab skills swarm moving orders turn=0 1080p` and repeat with turns 1 and 2.
+The `orders` run measures 0, 15 and 30 members using consecutive samples and impacts from the rehearsal.
+The `pets` run uses the direct pose API. Neither adds combatants to the battle.
 
 The stage build uses the checked-in [source meshes and materials](../../../../../art/rites) and requires no
 online account. [Packing tools](../../../tools/companions) bake palettes, sockets, distance meshes and sound.
+Packing checks the seams of the two looping clips and foot contact during the stance phase of each gait.
 The optional authoring scripts `reduce.mjs` and `author.mjs` use `ORIGINALS` pointing to the local source
 archive for an artist replacing a model. Run `node native/bastion/tools/stage.mjs` for ordinary builds.

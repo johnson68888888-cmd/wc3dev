@@ -1,6 +1,7 @@
 // Grounded stance and recovery arc are solved in the sagittal plane. Distance in a cycle is in model lengths.
 import { shapes } from './forms.mjs';
 import { chain, crest, smooth, TAU } from './skeleton.mjs';
+import { step } from './stride.mjs';
 import { plumes, tailSkin, tails } from './tails.mjs';
 
 const hocks = { charger: 0.15, elephant: 0.117, rhino: 0.14, panther: 0.141, tiger: 0.128, fox: 0.159 };
@@ -26,7 +27,12 @@ function body(key, limbs, x, y, z, i) {
   const [high] = shapes[key];
   if (key === 'fox' && tailSkin(i)) return tailSkin(i);
   const tip = trail[key];
-  if (key !== 'fox' && z < tip + 0.01 && (y > high * 0.71 || z < tip - 0.045 || key === 'elephant')) {
+  if (
+    key !== 'fox' &&
+    (key !== 'panther' || z < -0.207 || y > 0.158) &&
+    z < tip + 0.01 &&
+    (y > high * 0.71 || (key === 'charger' && Math.abs(x) < 0.053) || z < tip - 0.045 || key === 'elephant')
+  ) {
     const swish = smooth(tip + 0.02, tip - 0.023, z);
     const end = smooth(tip - 0.033, -0.475, z);
     return { Base: 1 - swish, Tail: swish * (1 - end), Brush: end };
@@ -43,10 +49,15 @@ function limbWeights(key, limbs, x, y, z) {
   const f = z > (rear + front) * 0.5;
   const side = x > (key === 'panther' ? (f ? 0.015 : -0.044) : key === 'fox' ? (f ? 0.01 : -0.016) : 0);
   const leg = limbs[2 * Number(f) + Number(side)];
-  const w = smooth(high + 0.053, high - 0.093, y);
+  const level = smooth(leg.heel, high, y);
+  const centre = leg.ankle + (leg.z - leg.ankle) * level;
+  const near = 1 - smooth(0.072, 0.142, Math.abs(z - centre));
+  const torso = smooth(0.038, high * 0.42, y);
+  const w = smooth(high + 0.042, high - 0.102, y) * (1 - torso * (1 - near));
   const collar =
     key === 'panther' ? smooth(0.254, 0.409, z) * smooth(0.286, 0.478, y) : smooth(neck - 0.062, neck + 0.073, z);
-  const head = collar * (1 - w * (1 - smooth(neck + 0.046, neck + 0.098, z)));
+  const offLeg = smooth(0.34 * high, 0.79 * high, y);
+  const head = collar * offLeg * (1 - w * (1 - smooth(neck + 0.046, neck + 0.098, z)));
   const above = 1 - head;
   const l = leg.name;
   const a = chain([l, `${l}Knee`, `${l}Paw`], [-leg.h, -heel], -y, 0.039);
@@ -59,45 +70,7 @@ function limbWeights(key, limbs, x, y, z) {
   };
 }
 
-function solve(leg, advance, lift, sink) {
-  const { y, h, heel, z, knee, ankle, f } = leg;
-  const a = Math.hypot(h - y, knee - z);
-  const b = Math.hypot(heel - h, ankle - knee);
-  const bias = Math.atan2(knee - z, y - h);
-  const foot = Math.atan2(ankle - knee, h - heel);
-  const forward = ankle + advance - z;
-  const down = y - heel - lift + sink;
-  const length = Math.max(0.018, Math.hypot(down, forward));
-  const reach = Math.min(a + b - 0.0001, length);
-  const flex = Math.acos(Math.min(1, Math.max(-1, (a * a + reach * reach - b * b) / (2 * a * reach)))) * (f ? 1 : -1);
-  const angle = Math.atan2(forward, down);
-  const theta = angle + flex;
-  const lower = Math.atan2(forward - a * Math.sin(theta), down - a * Math.cos(theta));
-  const shoulder = bias - theta;
-  return [shoulder, foot - lower - shoulder, Math.max(0, length - reach)];
-}
-
-function step(pose, leg, key, clip, t, sink) {
-  const { name, s, f } = leg;
-  const rapid = ['tiger', 'panther', 'charger'].includes(key);
-  const phase = rapid ? (s > 0 ? 0.128 : 0) + f * 0.481 : (s > 0 ? 0.5 : 0) + f * 0.246;
-  const u = (t + phase) % 1;
-  const stride = shapes[key][6];
-  const plant = rapid ? 0.314 : 0.52;
-  const run = clip === 'Walk' ? 1 : 0;
-  const flight = Math.max(0, (u - plant) / (1 - plant));
-  const push = clip === 'Attack' ? crest(0.19, 0.52, 0.76, t) : 0;
-  const brake = clip === 'Hit' ? crest(0, 0.42, 1, t) : 0;
-  const paw = run * stride * (plant * 0.5 - u + smooth(0, 1, flight));
-  const lift = run * (rapid ? 0.105 : 0.052) * Math.sin(flight * Math.PI) ** 2;
-  const reach = (f ? 1 : -1) * (rapid ? 0.168 : 0.031) * push;
-  const [a, b, extra] = solve(leg, paw + reach, lift + push * (f ? 0.047 : 0.02), sink);
-  pose[name] = [a, 0, s * (push * 0.084 + 0.053 * brake), 0, -extra, 0];
-  pose[`${name}Knee`] = [b, 0, 0];
-  pose[`${name}Paw`] = [-a - b + run * 0.31 * Math.sin(flight * TAU), 0, 0];
-}
-
-function cycle(key, limbs, clip, t) {
+function posture(key, clip, t) {
   const angle = TAU * t;
   const go = clip === 'Walk' ? 1 : 0;
   const hit = clip === 'Hit' ? crest(0, 0.234, 1, t) : 0;
@@ -105,24 +78,42 @@ function cycle(key, limbs, clip, t) {
   const die = clip === 'Die' ? smooth(0.1, 0.93, t) : 0;
   const heave = clip === 'Attack' ? crest(0.02, 0.28, 0.543, t) : 0;
   const strike = clip === 'Attack' ? crest(0.319, 0.58, 0.92, t) : 0;
-  const race = key === 'charger' || key === 'panther' || key === 'tiger';
+  const race = ['charger', 'panther', 'tiger'].includes(key);
+  const pulse = race
+    ? Math.sin(2 * angle - 1.61) * 0.013 + 0.007 * Math.cos(angle - 0.57)
+    : 0.006 * Math.sin(2 * angle - 1.7);
+  const rest = clip === 'Idle' ? 1 : 0;
+  const jump = race && key !== 'charger';
+  const brace = (jump ? 0.052 : 0.026) * heave;
+  const gather = jump && clip === 'Attack' ? 0.048 * crest(0.589, 0.773, 0.984, t) : 0;
   const sink =
-    -0.037 * arrive - 0.018 * hit - 0.048 * heave - go * (race ? 0.024 : 0.009) * (0.5 + 0.5 * Math.cos(angle * 2));
+    -0.043 * arrive -
+    0.022 * hit -
+    brace -
+    gather +
+    (jump ? 0.024 : 0.008) * strike +
+    go * (pulse - (race ? 0.026 : 0.014)) -
+    rest * 0.007 * (1 - Math.cos(angle));
+  return { go, hit, die, angle, race, heave, strike, sink };
+}
+function cycle(key, limbs, clip, t) {
+  const { go, hit, die, angle, race, heave, strike, sink } = posture(key, clip, t);
   const y = shapes[key][0];
   const lean = key === 'rhino' ? heave * 0.37 - strike * 0.53 : heave * -0.29 + strike * 0.316;
   const pose = {
     Base: [-0.126 * die, 0, die * 1.43, 0, sink + 0.081 * die, 0],
     Head: [
-      lean + (0.037 + 0.054 * go) * Math.sin(angle) - hit * 0.24,
-      0.063 * Math.sin(angle - 0.31) - (key === 'panther' ? 1.117 : 0),
-      0.065 * hit,
+      lean + (0.047 + (race ? 0.051 : 0.028) * go) * Math.sin(angle) - hit * 0.24,
+      0.089 * Math.sin(angle - 0.31) + hit * 0.083 - (key === 'panther' ? 1.117 : 0),
+      0.065 * hit + go * 0.036 * Math.sin(angle - 1.37),
     ],
   };
   for (const leg of limbs) step(pose, leg, key, clip, t, sink - y * 0.48 * die);
   if (key === 'fox') tails(pose, clip, t);
   else {
-    pose.Tail = [-0.12 * go + 0.08 * Math.cos(angle), 0.31 * Math.sin(angle), 0];
-    pose.Brush = [0.16 * Math.cos(angle - 0.97), 0.34 * Math.sin(angle - 1.1), 0];
+    const clearance = key === 'charger' || key === 'tiger' ? 0.16 : 0.038;
+    pose.Tail = [clearance * (0.54 + 0.46 * go) + 0.068 * Math.cos(angle), 0.29 * Math.sin(angle), 0];
+    pose.Brush = [0.08 + 0.119 * Math.cos(angle - 0.97), 0.34 * Math.sin(angle - 1.1), 0];
   }
   if (key === 'elephant') {
     pose.Trunk = [0.103 * Math.cos(angle) - 0.34 * heave, -0.12 * Math.sin(angle), 0.03];
@@ -157,6 +148,6 @@ export function beast(r) {
     Hit: 0.42,
     Die: 1.12,
   })) {
-    r.clip(name, duration, (t) => cycle(r.key, limbs, name, t), name === 'Walk' ? 60 : 40);
+    r.clip(name, duration, (t) => cycle(r.key, limbs, name, t), name === 'Walk' || name === 'Attack' ? 84 : 52);
   }
 }

@@ -38,13 +38,13 @@ static func direct(cam,key:String,p:Vector3,q:Vector3,t:float)->void:
    angle=-6.-21.717*travel
    high=9.-5.49*push+11.97*pull
   "avatar":
-   aim=p.lerp(q,.489+.123*push)+UP*(1.981-.61*pull)
+   aim=p.lerp(q,.489+.123*push)+UP*(1.573-.233*pull)
    angle=24.-32.*travel
-   distance=8.33+.781*push+1.329*pull
+   distance=10.568-.541*push+1.891*pull
    high=3.37+11.*pull
   "incarnate":
-   aim=p.lerp(q,.212+.721*smoothstep(-.711,.103,t))+UP*.947
-   distance=6.443+1.614*push-.889*pull
+   aim=p.lerp(q,.212+.721*smoothstep(-.711,.103,t))+UP*1.066
+   distance=6.593+1.614*push-.889*pull
    high=6.+4.*pull
    angle=44.-69.*travel
   _:
@@ -62,43 +62,59 @@ static func position(key:String,p:Vector3,q:Vector3,t:float,s:float)->Array:
  var base:=p.lerp(q,.473)
  match key:
   "torrent":
-   var fire:=smoothstep(-.428,.381,t)
+   var fire:=smoothstep(-.647,.043,t)
    return [p.lerp(q,-.018+.499*fire)+UP*1.731,9.579+5.693*fire,8.36+6.74*s,39.-35.3*s]
   "rampart":return [p.lerp(q,.243)+UP*1.161,8.513+.413*s,29.+8.14*s,3.-31.54*s]
   "singularity":
    var collapse:=smoothstep(-.418,.106,t)
    var detonate:=smoothstep(.281,.773,t)
-   return [p.lerp(q,.634+.361*inwards)+UP*1.937,12.635-3.274*collapse+4.41*detonate,14.,-16.+49.*s]
+   return [p.lerp(q,.634+.255*inwards)+UP*1.937,12.635-2.411*collapse+4.41*detonate,14.,-16.+49.*s]
   "ordnance":
-   var fire:=smoothstep(-.467,.341,t)
-   return [p.lerp(q,.179+.559*fire)+UP*1.733,8.513+5.847*fire,7.217+7.134*fire,44.64-46.835*s]
-  "exchange":return [base+UP*.991+Vector3.RIGHT*.466,9.24+.63*out,20.063+9.412*inwards-16.*out,26.-48.*s]
-  "bastion":return [p.lerp(q,.177+.618*inwards)+UP*1.139,8.951+.63*s,8.861+5.311*out,46.24-59.*s]
-  "hunt":return [p.lerp(q,.398+.612*smoothstep(-.461,.174,t))+UP*.933,9.671+.384*inwards,28.-6.*out,12.-23.*s]
+   var fire:=smoothstep(-.516,.159,t)
+   return [p.lerp(q,.179+.469*fire)+UP*1.733,8.513+6.46*fire,7.217+7.134*fire,44.64-46.835*s]
+  "exchange":return [base+UP*.991+Vector3.RIGHT*.756,9.413+.711*out,20.063+9.412*inwards-16.*out,26.-48.*s]
+ return retinue(key,p,q,t,s,inwards,out)
+
+static func retinue(key:String,p:Vector3,q:Vector3,t:float,s:float,inwards:float,out:float)->Array:
+ match key:
+  "bastion":
+   var guard:=smoothstep(.912,1.861,t)
+   var turn:=window(t,.202,.967,1.764,2.788)
+   var focus:=p.lerp(q,.177+.618*inwards-.227*guard)
+   return [focus+UP*1.139,9.116+.992*guard+2.283*turn,8.861+5.311*out,46.24-59.*s]
+  "hunt":
+   var mark:=.398+.461*smoothstep(-.461,.174,t)-.009*out
+   return [p.lerp(q,mark)+UP*.933,10.757+1.156*inwards+1.283*out,28.+6.713*out,15.-46.*s]
   "kitsune":
    var reveal:=smoothstep(-.936,.314,t)
    return [p.lerp(q,.31+.216*reveal)+UP*1.308,6.13+4.447*reveal,9.17+6.882*s,31.-1.83*reveal-23.*s]
-  "coil":return [p.lerp(q,.614+.391*inwards)+UP*1.169,8.81-1.127*inwards,17.+11.*s,42.1-69.*s]
+  "coil":
+   var sweep:=smoothstep(.219,1.552,t)
+   return [p.lerp(q,.614+.319*inwards-.121*sweep)+UP*1.169,8.983-.395*inwards+.931*sweep,17.+11.*s,42.1-69.*s]
   "cavalry":
    var cross:=smoothstep(-1.27,.293,t)
    var away:=window(t,-.086,1.134,1.48,2.692)
    var turn:=smoothstep(.816,2.041,t)
-   var at:=p.lerp(q,.31+.539*cross+.911*away-.544*smoothstep(2.191,3.619,t))
-   return [at+UP*1.552,11.91+2.126*away,14.7+19.47*away,28.-55.*turn]
+   var at:=p.lerp(q,.31+.539*cross+.612*away-.551*smoothstep(2.019,3.619,t))
+   var back:=window(t,1.529,2.193,2.433,3.273)
+   at-=Motion.direction(p,q)*1.118*back
+   return [at+UP*1.552,12.16+3.457*away+1.644*back,14.7+19.47*away,28.-46.*turn]
   "howdah":return [p.lerp(q,.197+.22*inwards)+UP*1.863,11.342+3.11*inwards,14.27+8.17*s,41.-48.*s]
-  "swift":return [base+UP*1.728,9.913,18.6+7.4*s,24.-42.*s]
+  "swift":return [p.lerp(q,.397)+UP*2.284,11.673,16.6+6.4*s,24.-42.*s]
   "sovereign":
-   var raise:=window(t,-1.447,-.374,-.218,.135)
-   return [p.lerp(q,.418+.19*inwards)+UP*(2.641+1.616*raise-.341*out),10.37+3.16*raise,5.+6.*out,36.-43.*s]
+   var raise:=window(t,-1.649,-.562,-.218,.156)
+   var feast:=smoothstep(.107,.661,t)
+   var look:=p.lerp(q,.418+.19*inwards+.083*feast)+UP*(2.761+1.493*raise+.116*out)
+   return [look,11.653+3.711*raise+.979*feast,5.+5.1*out,36.-43.*s]
   "beacon":
    var leave:=smoothstep(1.899,3.735,t)
    var at:=p.lerp(q,.332+.476*inwards+.289*leave)
-   return [at+UP*(2.04+.971*leave),10.171-.36*inwards,9.732+9.43*s,32.-37.*s]
+   return [at+UP*(2.236+.775*leave),10.468-.36*inwards,9.732+9.43*s,32.-37.*s]
   "ark":
    var lift:=sin(PI*smoothstep(.0,2.78,t))
    var shift:=smoothstep(.421,2.379,t)
-   var over:=p.lerp(q,.761-.565*shift)
-   return [over+UP*(2.157+2.781*lift),17.34-3.398*lift,18.731+5.7*lift,19.-31.7*s]
+   var over:=p.lerp(q,.761-.565*shift-.117*smoothstep(2.936,4.221,t))
+   return [over+UP*(2.157+2.781*lift),18.427-4.437*lift,18.731+5.7*lift,19.-31.7*s]
  return []
 
 static func shake(cam,key:String,row:Dictionary,t:float)->void:

@@ -15,7 +15,13 @@ func targets(v)->PackedVector3Array:
  var n:=1 if v.key in SINGLE else 3
  for j in n:
   var goal:=station(v,j)
+  if v.key=="coil" and j>0:
+   out.append(goal)
+   continue
   var height:=1.09
+  if v.key=="bastion" and j==0:height=1.765
+  if v.key=="hunt":height=1.712
+  if v.key=="avatar":height=1.27
   if v.key=="coil" and j==0:height=1.743
   if v.key=="cavalry":height=1.354
   out.append(v.bank.on_ground(goal)+UP*height)
@@ -82,7 +88,9 @@ func defender(v,node:MeshInstance3D,t:float,j:int,foot:Vector3)->void:
   age-=2.283
  if v.key=="flashstep" and j==1:stagger=window(t,.159,.198,.251,.399)
  if v.key=="torrent":
-  for i in 4:stagger+=exp(-absf(t-beat(v.row,i))*9.7)
+  for i in 4:
+   var wave:=t-beat(v.row,i)
+   if wave>.0:stagger+=smoothstep(.0,.063,wave)*exp(-maxf(.0,wave-.051)*9.7)
  if v.key=="kitsune":
   if j:rot+=(-1. if j==1 else 1.)*window(t,-.721,-.016,.74,.967)*.832
   if j<2:

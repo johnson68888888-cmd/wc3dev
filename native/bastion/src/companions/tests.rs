@@ -261,3 +261,31 @@ fn a_fatal_blow_carries_through_without_damaging_a_second_victim() {
     assert!(run(&mut g, &[], 1).is_empty());
     assert_ne!(g.members()[0].pose, Pose::Attack);
 }
+
+#[test]
+fn cancelled_spring_retracts_without_an_impact_after_reload() {
+    let mut pack = group(Kind::Hunt);
+    let prey = [target(37, Role::Enemy, P(4., 1.))];
+    for _ in 0..51 {
+        if pack.members()[0].strike + 1 == pack.profile().windup {
+            break;
+        }
+        run(&mut pack, &prey, 1);
+    }
+    assert_eq!(pack.members()[0].strike + 1, pack.profile().windup);
+    let phase = pack.figures().next().unwrap().phase;
+    assert!(pack.command(Order::Follow));
+    for age in 1..=5 {
+        assert!(run(&mut pack, &prey, 1).is_empty());
+        let m = pack.figures().next().unwrap();
+        assert!(m.target.is_none());
+        if age < 5 {
+            let step = m.release.unwrap();
+            assert_eq!(step.phase, phase);
+            assert_eq!(step.age, age);
+            pack = serde_json::from_str(&serde_json::to_string(&pack).unwrap()).unwrap();
+        } else {
+            assert!(m.release.is_none());
+        }
+    }
+}

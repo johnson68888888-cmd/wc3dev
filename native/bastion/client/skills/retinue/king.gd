@@ -5,8 +5,10 @@ const SPIRIT=Color(.087,1.63,.836)
 const COLD=Color(.152,.63,.793)
 
 static func swing(t:float)->float:
- var prepare:=.358*smoothstep(-1.312,-.269,t)
- return prepare+.188*smoothstep(-.264,.0,t)+.454*smoothstep(.177,1.42,t)
+ var prepare:=.358*smoothstep(-1.47,-.338,t)
+ var drop:=clampf(1.+t/.326,.0,1.)
+ # The skeleton itself eases at maximum reach. Keep driving the handle until it hits.
+ return prepare+.188*drop*drop*(1.81-.81*drop)+.454*smoothstep(.186,1.432,t)
 
 static func blade(b,xf:Transform3D,t:float)->Transform3D:
  var u:=swing(t)
@@ -32,16 +34,24 @@ static func sovereign(b,p:Vector3,q:Vector3,r:float,t:float,marks:PackedVector3A
  var light:=window(t,-1.268,-.934,2.849,3.516)
  var u:=swing(t)
  var at:float=b.forms.time("ossuary","Attack",u)
- var heart:=attach(b,"ossuary",frame,at,"Chest")
- var tip:=member(b,"sovereign",base,"Attack",u,born,.0,q,light,t)
+ var rest:=1.-window(t,-1.976,-1.404,1.089,1.723)
+ var breath:=Vector4(fposmod(t*.357,1.),rest,.0,.0)
+ var heart:=attach(b,"ossuary",frame,at,"Chest",b.forms.layers("ossuary",breath))
+ var heat:=light*(.673+.292*window(t,-.68,-.173,.037,.92)+.074*sin(t*4.73))
+ var tip:=member(b,"sovereign",base,"Attack",u,born,.0,q,heat,t,breath)
  var surge:=exp(-absf(t+.951)*8.61)
  flash(b,heart,r*.49,SPIRIT,light*.19+surge*.84)
  var floor_point:Vector3=b.on_ground(base.origin)
  assembly(b,floor_point,heart,r,t,light)
- var fire:=window(t,-1.571,-1.183,.047,.53)
+ var fire:=window(t,-1.462,-1.148,.047,.53)*smoothstep(.77,.949,born)
  Glow.fireflies(b,floor_point,r*.831,r*1.457,t+2.417,4.15,SPIRIT,3,b.salt)
  Glow.shine(b,tip,r*.131,fire,SPIRIT)
  if t<.47:carve(b,base,d,r,t)
+ if not b.distant:
+  for i in 2:
+   var step:=floor_point+base.basis.x*(i-.5)*1.164
+   footprint(b,step,d,t+1.474-.082*i,1.651,.721,SPIRIT,i)
+   footprint(b,step,d,t+.072-.126*i,1.051,.934,COLD,i)
  if t>=.0:quake(b,q,d,r,t)
  if t>.086:harvest(b,frame,heart,q,marks,t,r)
 
@@ -83,7 +93,12 @@ static func carve(b,xf:Transform3D,dir:Vector3,r:float,t:float)->void:
   var sample:=blade(b,xf,t-i*Edge.STEP)
   path_points[i*2-2]=sample*grip
   path_points[i*2-1]=sample*UP
- Edge.trail(b,at*grip,at*UP,dir,t,k*1.32,SPIRIT,path_points)
+ Edge.trail(b,at*grip,at*UP,dir,t,k*1.16,SPIRIT,path_points)
+ if not b.distant:
+  var mid:=blade(b,xf,t-.046)*UP
+  var outer:=blade(b,xf,t-.092)*UP
+  ribbon(b,at*UP,mid,outer,.412,t,k*1.392,IVORY)
+  gust(b,at*UP,at*UP-mid,r*.453,t+.078,SPIRIT,k*.591)
 
 static func quake(b,q:Vector3,d:Vector3,r:float,t:float)->void:
  var end:=t-.139
@@ -106,7 +121,7 @@ static func harvest(b,xf:Transform3D,heart:Vector3,q:Vector3,marks:PackedVector3
    flash(b,spirit,r*.471,SPIRIT,.864)
   var hot:=exp(-absf(t-.741-i*.293)*8.13)
   flash(b,heart,1.778,SPIRIT,hot)
-  var grow:=smoothstep(.834,1.,u)*(1.-smoothstep(2.91,3.626,t))
+  var grow:=smoothstep(.834,1.,u)*(1.-smoothstep(2.776,3.096,t))
   if grow<=.001:continue
   for s in [-1,1]:
    var pin:=heart+xf.basis*Vector3((.149+.023*i)*s,.061-.037*i,-.098)

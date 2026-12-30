@@ -1,5 +1,6 @@
 // The fist leads the shoulder. The rider keeps his knees open over the saddle and his feet below the stirrups.
 import { crest, smooth, TAU } from './skeleton.mjs';
+import { solve } from './stride.mjs';
 
 const build = {
   // shoulder, elbow, palm, wrist, hip, knee, boot
@@ -56,8 +57,21 @@ export function humanoid(r) {
     Arrive: 1.2,
     Hit: 0.46,
   })) {
-    r.clip(name, dur, (t) => anim(name, t));
+    r.clip(name, dur, (t) => anim(name, t), name === 'Attack' ? 96 : 64);
   }
+}
+
+// Bend the knee out of the support step, roll the boot off the forefoot, catch the next step under the pelvis.
+function march(pose, s, t) {
+  const leg = { y: 0.549, h: 0.323, heel: 0.088, z: 0, knee: 0.024, ankle: 0, f: true };
+  const u = (t + (s > 0 ? 0.5 : 0)) % 1;
+  const swing = Math.max(0, (u - 0.604) / 0.396);
+  const stride = 0.539 * (0.302 - u + smooth(0, 1, swing));
+  const lift = Math.sin(swing * Math.PI) ** 2;
+  const [a, b, rise, travel] = solve(leg, stride, 0.071 * lift, pose.Base[4]);
+  pose[`Thigh${s}`] = [a, 0, 0, 0, rise, travel];
+  pose[`Knee${s}`] = [b, 0, 0];
+  pose[`Foot${s}`] = [-a - b + 0.197 * Math.sin(TAU * swing) * lift, 0, 0];
 }
 
 function mount(clip, t) {
@@ -65,10 +79,10 @@ function mount(clip, t) {
   const urge = clip === 'Attack' ? crest(0.14, 0.58, 0.96, t) : 0;
   const hold = clip === 'Hit' ? crest(0, 0.25, 1, t) : 0;
   const fall = clip === 'Die' ? smooth(0.08, 1, t) : 0;
-  const bend = clip === 'Idle' ? 0.018 * Math.sin(t * TAU) : 0.074 * Math.sin(turn);
+  const bend = clip === 'Idle' ? 0.018 * Math.sin(t * TAU) : 0.059 * Math.sin(turn - 0.53);
   const lean = 0.18 + urge * 0.35 + bend;
   const pose = {
-    Base: [-0.59 * fall, 0, 0.8 * fall, 0, 0.022 * Math.sin(turn) - 0.14 * fall, -0.07 * fall],
+    Base: [-0.59 * fall, 0, 0.8 * fall, 0, 0.011 * Math.sin(turn - 0.68) - 0.14 * fall, -0.07 * fall],
     Chest: [lean - hold * 0.31, -0.079, 0],
     Crown: [-lean * 0.68, 0.16, 0],
   };
@@ -97,17 +111,14 @@ function balance(king, clip, t, { walk, brace, strike, recover, land, death, bre
   const bend = 0.32 * land - 0.18 * brace + (king ? 0.38 : 0.486) * strike + 0.46 * death;
   const twist = 0.18 * walk + 0.6 * brace - 0.52 * strike;
   const pose = {
-    Base: [0, 0, 0, 0, -bend * 0.23 - 0.32 * death - 0.025 * Math.abs(walk), -0.069 * land],
+    Base: [0, 0, 0, 0, -bend * 0.23 - 0.32 * death - 0.019 * walk * walk, -0.069 * land],
     Chest: [bend * 1.23 - 0.41 * recover + breath, twist, 0.094 * recover],
     Crown: [-bend * 0.86 + 0.076 * land, -twist * 0.74, 0.09 * recover],
   };
   for (const s of [-1, 1]) {
     const leg = s * walk;
-    const stride = clip === 'Walk' ? Math.max(0, s * Math.cos(t * TAU)) : 0;
-    const kneel = land + death + 0.21 * strike;
-    pose[`Thigh${s}`] = [leg * 0.36 - 0.74 * kneel - 0.38 * stride, 0, 0.03 * s];
-    pose[`Knee${s}`] = [kneel * 1.45 + stride * 0.62, 0, 0];
-    pose[`Foot${s}`] = [-kneel * 0.71 - 0.24 * stride - leg * 0.36, 0, 0];
+    if (king && clip === 'Walk') march(pose, s, t);
+    else stance(pose, s, leg, land + death + 0.21 * strike, clip, t);
     const blow = s === 1;
     const lift = king ? 2.36 : 1.36;
     const arc = blow ? -0.13 - lift * brace - (king ? 0.97 : 0.807) * strike : 0.19 * strike - 0.86 * brace;
@@ -120,4 +131,11 @@ function balance(king, clip, t, { walk, brace, strike, recover, land, death, bre
     pose[`Grip${s}`] = [0.18 * strike, 0, 0];
   }
   return pose;
+}
+
+function stance(pose, s, leg, kneel, clip, t) {
+  const stride = clip === 'Walk' ? Math.max(0, s * Math.cos(t * TAU)) : 0;
+  pose[`Thigh${s}`] = [leg * 0.36 - 0.74 * kneel - 0.38 * stride, 0, 0.03 * s];
+  pose[`Knee${s}`] = [kneel * 1.45 + stride * 0.62, 0, 0];
+  pose[`Foot${s}`] = [-kneel * 0.71 - 0.24 * stride - leg * 0.36, 0, 0];
 }

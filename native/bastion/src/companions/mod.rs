@@ -10,7 +10,7 @@ mod stats;
 mod tests;
 
 pub use crate::model::P;
-pub use figure::Figure;
+pub use figure::{Figure, Release};
 use serde::{Deserialize, Serialize};
 pub use stats::{Kind, Profile};
 
@@ -80,6 +80,12 @@ pub struct Member {
     pub aim: P,
     metres: f32,
     facing: f32,
+    previous: P,
+    gait: f32,
+    turn: f32,
+    bank: f32,
+    #[serde(default)]
+    release: Option<Release>,
     cooldown: u16,
     hurt: u16,
     strike: u16,
@@ -141,6 +147,11 @@ impl Group {
                     aim: at,
                     metres: 0.,
                     facing: owner.yaw,
+                    previous: at,
+                    gait: 0.,
+                    turn: 0.,
+                    bank: 0.,
+                    release: None,
                     cooldown: 2 * u16::from(i),
                     hurt: 0,
                     strike: 0,
