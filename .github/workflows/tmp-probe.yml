@@ -1,0 +1,46 @@
+# Temporary: old against new on one machine. Removed before the merge.
+name: tmp-probe
+on: { push: { branches: [claude/faster-test-map-h0zeqt], paths: [tmp-probe/**] } }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env: { CARGO_INCREMENTAL: 0 }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /.github/actions/native/
+            /tmp-probe/
+            /native/bastion/
+            !/native/bastion/client/
+            /native/bastion/client/**/*.json
+            /packages/
+            /scripts/
+            /experiments/godot-siege/
+            /games/bastion3d/package.json
+            /games/bastion3d/src/**/*.ts
+            /games/bastion3d/src/**/*.tsx
+            /games/bastion3d/src/**/*.json
+      - uses: ./.github/actions/native
+        with: { job: probe }
+      - uses: actions/cache/restore@v5
+        with:
+          path: native/bastion/target/release
+          key: "native-release-${{ env.RUST }}-${{ hashFiles('native/bastion/Cargo.lock') }}"
+      - run: |
+          git fetch --depth=1 origin 723b617
+          cp -r native/bastion /tmp/old
+          rm -rf /tmp/old/src/lab
+          for f in $(git ls-tree -r --name-only FETCH_HEAD native/bastion/src/lab native/bastion/src/lab.rs native/bastion/src/deeds/doom/retinue.rs); do
+            mkdir -p "/tmp/old/$(dirname "${f#native/bastion/}")"
+            git show "FETCH_HEAD:$f" > "/tmp/old/${f#native/bastion/}"
+          done
+          for d in /tmp/old native/bastion; do
+            cat tmp-probe/probe.rs >> "$d/src/lab/melee_tests.rs"
+            (cd "$d" && cargo test --release --locked -p bastion_core --lib --no-run)
+          done
+          run() { (cd "$2" && $(ls -t target/release/deps/bastion_core-* | grep -v '\.d$' | head -1) lab::melee_tests::probe --exact --nocapture | grep PROBE | sed "s/^/$1 /"); }
+          for n in 1 2; do run old /tmp/old; run new native/bastion; done
