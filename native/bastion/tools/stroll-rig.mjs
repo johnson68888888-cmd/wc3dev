@@ -1,11 +1,13 @@
-// One view of every skeleton on two legs, whatever its joints are called. Some rigs hang all limbs side by side under one
-// root: here each joint hangs from the one that carries it, so that a turn of the hips takes the whole body along.
+// One view of every skeleton on two legs, whatever its joints are called. Some rigs hang all limbs side by side under
+// one root: here each joint hangs from the one that carries it, so that a turn of the hips takes the whole body along.
 import * as T from 'three';
 
-const side = (s, l, w) =>
-  new RegExp(
-    `^(mixamorig:?)?(${w.map((n) => `${n}${s}|${s}${n}|${s}_${n}`).join('|')}|${l}|${w.map((n) => `${n}_${s.toLowerCase()}`).join('|')})$`,
-  );
+/** Matches the joint `l` or any of the names `w` with the side before or after it. */
+const side = (s, l, w) => {
+  const low = s.toLowerCase();
+  const all = w.flatMap((n) => [`${n}${s}`, `${s}${n}`, `${s}_${n}`, `${n}_${low}`]);
+  return new RegExp(`^(mixamorig:?)?(${[l, ...all].join('|')})$`);
+};
 const limb = (s, long) => ({
   clav: side(s, `${long}Shoulder`, ['Clav', 'Clavicle']),
   arm: side(s, `${long}Arm`, ['Arm', 'Upper', 'UpperArm', 'Upperarm', 'upperarm']),

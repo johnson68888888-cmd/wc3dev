@@ -17,6 +17,8 @@ function pace(art) {
   const u = units.map((l) => JSON.parse(l)).find((one) => one.art === art);
   return u.speed / u.scale[0];
 }
+/** The way of one round and the footfalls of every body baked here that has a walk of stroll.mjs, for gait.mjs. */
+export const rounds = {};
 const LOOPS = /^(Idle|Walk)$/;
 /** How far a correction spreads, in poses. */
 const SPREAD = { loop: 1.6, act: 1.1 };
@@ -151,7 +153,7 @@ function loop(m, list, name, poses) {
   calm(m, list, poses);
   const how = name === 'Walk' && WALKERS[m.owner];
   if (how)
-    stroll(list, poses, how, pace(m.owner), {
+    rounds[m.owner] = stroll(list, poses, how, pace(m.owner), {
       read: () => read(list),
       write: (pose) => write(m, list, pose),
       meshes: m.parts,

@@ -12,7 +12,7 @@ const { clamp, smoothstep } = T.MathUtils;
  * far the wrist may stay bent so that the point hangs, `seat`: how far it moves into
  * the palm, in the frame of the hand. In degrees and units of the model.
  */
-export const HANDS = {
+const HANDS = {
   N01: { side: 'R', holds: 'Blade', askew: 16 },
   N02: { side: 'R', holds: 'Blade', askew: 16 },
   R21: { side: 'R', holds: 'Held', askew: 13, fold: 36, seat: [0, 0, 0.056] },

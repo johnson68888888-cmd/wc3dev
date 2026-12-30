@@ -248,7 +248,7 @@ pub struct Kin {
     pub creed: Option<Creed>,
     #[serde(default)]
     pub reign: Option<Reign>,
-    /// Share of the stride, metres ahead and to the left where each foot comes down.
+    /// Share of the stride, metres ahead and to the right where each foot comes down.
     pub feet: Vec<(f32, f32, f32)>,
     /// The plain blow, then its skills.
     pub moves: Vec<Technique>,

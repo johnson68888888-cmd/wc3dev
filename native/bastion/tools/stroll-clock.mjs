@@ -11,13 +11,14 @@ const fract = (v) => ((v % 1) + 1) % 1;
 
 /**
  * The step that belongs to a pace. `pace` is the speed over the square root of 9.8 times the leg: 0.4 strolls, 0.7
- * strides out, over 1 runs. `span` is the way of one round, `plant` the share of it a foot bears the body.
+ * strides out, over 1 runs. `span` is the way of one round, 1.7 legs in a stroll of people and 2 as they stride out.
+ * `plant` is the share of it a foot bears the body.
  */
 export function tempo(pace, { long = 1, bear = 0 } = {}) {
-  const span = clamp(1.02 + 0.88 * pace, 1.1, 2.9) * long;
+  const span = clamp(1.15 + 1.25 * pace, 1.3, 3.2) * long;
   const plant = clamp(0.64 - 0.16 * smooth(0.55, 1.15, pace) - 0.1 * smooth(1.1, 1.8, pace) + bear, 0.34, 0.72);
   // No leg reaches further than this before and behind the hips together.
-  return { span, plant: Math.min(plant, 1.02 / span), run: smooth(0.85, 1.35, pace) };
+  return { span, plant: Math.min(plant, 1.08 / span), run: smooth(0.85, 1.35, pace) };
 }
 
 /** Between two places with the speeds there, over one unit of time. */
@@ -67,4 +68,4 @@ export function step(u, { span, plant, run }, foot, how) {
 export const swing = (t, late = 0) => Math.cos(TAU * (t - late));
 /** 1 as the left leg bears the body in the middle of its stand, -1 for the right one. */
 export const burden = (t, plant) => Math.cos(TAU * (t - plant / 2));
-export { clamp, DEG, fract, smooth, TAU };
+export { clamp, DEG, fract, TAU };

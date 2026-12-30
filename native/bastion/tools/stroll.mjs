@@ -3,6 +3,7 @@
 // bearing foot, the chest turns against them, the arms follow late, the head keeps still. A style (stroll-forms.mjs)
 // says how somebody of that weight, age and dress does it. Cloth, tails and wings keep the motion they had.
 import * as T from 'three';
+import { world } from './legs.mjs';
 import { flat, spine, survey } from './stroll-body.mjs';
 import { burden, clamp, DEG, fract, step, swing, TAU } from './stroll-clock.mjs';
 import { rig, seen, stance, taken } from './stroll-rig.mjs';
@@ -63,10 +64,11 @@ function ride(body, times, treading) {
     return Math.min(...tops);
   });
   const least = Math.min(...room.filter(Number.isFinite));
-  // Up over the bearing leg and down between two steps. A run turns that round: it flies between them.
+  // Up over the bearing leg and down between two steps, more in a long stride. A run turns that round: it flies.
+  const rise = how.bob * long * clamp(0.3 + 0.5 * time.span, 1, 1.5);
   return times.map((t) => {
     const wave = 0.5 + 0.5 * Math.cos(2 * TAU * (t - time.plant / 2));
-    const up = how.bob * long * (wave * (1 - time.run) + 1.3 * (1 - wave) * time.run);
+    const up = rise * (wave * (1 - time.run) + 1.3 * (1 - wave) * time.run);
     return least + up;
   });
 }
@@ -186,7 +188,18 @@ function ground(miss, feet, boots, most) {
     miss[s] = clamp(miss[s] - (feet[s].bears ? low : Math.min(0, low)), -most, most);
   }
 }
-/** The walk of a body on two legs as new poses. */
+/** Where a foot lies as it has come down: the share of the round, the way ahead and to the right of its middle. */
+function footfalls(body, poses, write) {
+  const n = poses.length - 1;
+  return ['L', 'R'].map((s, k) => {
+    const at = fract(body.start + k / 2 + 0.15 * body.time.plant);
+    write(poses[Math.round(at * n) % n]);
+    const { tip, back } = body.legs[s];
+    const p = world(body.r[s].foot).addScaledVector(body.ahead, (tip - back) / 2);
+    return [at, p.dot(body.ahead), -p.dot(body.left)];
+  });
+}
+/** The walk of a body on two legs as new poses. Returns the way of one round and where the feet come down. */
 export function stroll(list, poses, how, speed, { read, write, meshes }) {
   const n = poses.length - 1;
   const all = poses.slice(0, n).map((one) => {
@@ -215,6 +228,7 @@ export function stroll(list, poses, how, speed, { read, write, meshes }) {
     }
   }
   poses[n] = poses[0].map((b) => ({ ...b }));
+  return { long: body.time.span * body.long, feet: footfalls(body, poses, write) };
 }
 
 const soleOf = (list, s) => {

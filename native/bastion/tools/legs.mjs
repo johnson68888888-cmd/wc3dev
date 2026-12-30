@@ -20,7 +20,7 @@ export function twist(bone, q) {
   bone.updateMatrixWorld(true);
 }
 /** The same turn, `k` times as far. */
-export function further(q, k) {
+function further(q, k) {
   const p = q.w < 0 ? new T.Quaternion(-q.x, -q.y, -q.z, -q.w) : q;
   const half = Math.acos(Math.min(1, p.w));
   const s = Math.sin(half);

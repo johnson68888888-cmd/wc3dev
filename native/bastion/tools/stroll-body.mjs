@@ -26,7 +26,7 @@ function bearings(r, all) {
       : new T.Vector3(0, 0, -Math.sign(back.z));
   return { ahead, left: new T.Vector3().crossVectors(UP, ahead) };
 }
-/** Share of the round at which the left foot is furthest ahead of the right one: the sounds and dust keep their time. */
+/** Share of the round at which the left foot is furthest ahead of the right one: sounds and dust keep their time. */
 function landing(r, all, ahead) {
   let [x, y] = [0, 0];
   for (const [f, pose] of all.entries()) {

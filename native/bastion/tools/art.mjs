@@ -9,6 +9,7 @@ import { colossi } from './colossi.mjs';
 import { grand } from './grand.mjs';
 import { sea, visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
+import { rounds } from './poise.mjs';
 import { relics } from './relics.mjs';
 import { wing } from './wing.mjs';
 import { herd } from './yak.mjs';
@@ -159,4 +160,5 @@ for (const [key, [start, len]] of Object.entries(baker('sounds'))) {
     { windowsHide: true },
   );
 }
+write(`${dst}rounds.json`, JSON.stringify(rounds));
 await import('./soundscape.mjs');
