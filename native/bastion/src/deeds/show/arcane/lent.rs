@@ -8,6 +8,7 @@ pub type Row = [f32; 19];
 const TEMPEST: f32 = 0.;
 const FIRESTORM: f32 = 1.;
 const GRAVITY: f32 = 2.;
+const HOMECOMING: f32 = 3.;
 /// How far from its middle the arbiter draws his seals together, metres.
 const DRAWN: f32 = 12.;
 
@@ -61,6 +62,11 @@ impl Lender<'_> {
     }
     fn struck(&self, n: &Note) -> Option<Row> {
         let a = self.since(n.at);
+        // The army already stands at its berth on the first packet, even before interpolation catches up.
+        if n.kind == Sign::HomeCome && a < weaver::RETURN {
+            let from = P(n.path[0], n.path[2]);
+            return Some(row(HOMECOMING, from, [from, n.p], [n.size, a, weaver::RETURN], &[]));
+        }
         if a < 0. {
             return None;
         }
@@ -104,4 +110,30 @@ impl Lender<'_> {
             )
         })
     }
+}
+
+#[test]
+fn the_weaver_has_one_echo_per_berth_and_none_after_nine_steps() {
+    let (r, _) = crate::tests::setup();
+    let kin = r.arcane.of(Id::Weaver);
+    let mut g = crate::deeds::tests::staged(&r, kin.unit, Some(2));
+    let mut scene = crate::deeds::Scene::default();
+    for _ in 0..100 {
+        g.step(&r);
+        g.s.scene(&r, &mut scene);
+        let count = scene.court.notes.iter().filter(|n| n.kind == Sign::HomeCome).count();
+        if count == 0 {
+            continue;
+        }
+        let copies = |steps| lent(&scene.court, scene.step + steps, &r.arcane, 0.);
+        let first = copies(0);
+        assert_eq!(count, first.len());
+        assert!(count <= 14);
+        assert!(first.iter().all(|row| row[0] == HOMECOMING && row[2..4] != row[4..6]));
+        assert_eq!(count, copies(8).len());
+        assert!(copies(9).is_empty());
+        println!("weaver {:?} at step {} with {count} echoes", kin.clip(Verse::Ultimate).hits, scene.step);
+        return;
+    }
+    panic!("no allies recalled");
 }

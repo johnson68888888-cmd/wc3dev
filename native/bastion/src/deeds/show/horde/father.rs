@@ -44,7 +44,7 @@ pub fn verse(k: &mut Kit, v: &Verse, act: &Technique, age: f32) {
         0 => laments::wept(k, p, way, v.reach, age, seed),
         1 => laments::corridor(k, p, way, v.reach, r, age),
         2 => laments::harvested(k, p, r, age, seed),
-        4 => super::rewinding::returned(k, p, v.yaw, r, age, seed),
+        4 => super::rewinding::returned(k, v, act, age),
         _ => {
             laments::vault(k, p, v.yaw, r, age);
             laments::tolled(k, p, r, age, seed)
@@ -112,18 +112,8 @@ impl Kit {
         }
     }
     fn hours(&mut self, p: P3, r: f32, yaw: f32, lit: f32) {
-        self.rim(p, r, [yaw, 0., 0.], lit)
-    }
-    pub fn rim(&mut self, p: P3, r: f32, turned: P3, lit: f32) {
         if lit > 0.05 {
-            self.visions[Vision::Hours as usize].push(spun_row(
-                p,
-                [r; 3],
-                turned[0],
-                turned[1],
-                turned[2],
-                [lit, 0., 0., 0.],
-            ))
+            self.visions[Vision::Hours as usize].push(spun_row(p, [r; 3], yaw, 0., 0., [lit, 0., 0., 0.]))
         }
     }
     /// The open face of the clock, `r` metres about.

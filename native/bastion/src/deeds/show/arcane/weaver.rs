@@ -96,19 +96,12 @@ pub fn muster(s: &mut Storm, n: &Mark, a: f32) {
         return;
     }
     jar(s, n.p, a, 0.05);
-    s.ring(n.p, n.size, ARCANE, n.seed, a / 0.6);
-    s.ring(n.p, n.size * 0.8, DAWN, n.seed + 1, (a - 0.12) / 0.6);
-    s.glow(add(n.p, [0., 2.5, 0.]), 7., ARCANE, flash(a, 0.4));
-    starburst(s, add(n.p, [0., 2., 0.]), Spray(36, 11., 0.5, n.seed), WHITE, Life(a, 1.), 2.)
 }
+// The rift closes behind the last of the returning body. Its double is fitted by deeds/muster.gd.
+pub(super) const RETURN: f32 = 0.45;
 pub fn homecome(s: &mut Storm, n: &Mark, a: f32) {
-    if a > 1.4 {
-        return;
-    }
-    s.gate(n.p, n.size, n.size * 1.35, 1. - eased(a, 0.1, 0.5), n.seed % 2 == 0, n.seed);
-    for k in 0..12 {
-        let u = (a * 0.8 + k as f32 / 12.).fract();
-        s.glint(round(n.p, k as f32 * 2.4 + a * 2.5, 0.7, u * 2.4), 0.4, DAWN, (1. - a / 1.4) * 1.3)
+    if a < RETURN {
+        s.gate(n.p, n.size, n.size * 1.35, 1. - eased(a, 0.1, RETURN), n.seed % 2 == 0, n.seed)
     }
 }
 /// Frost meets thunder: the ice on them carries it, and is blown off.

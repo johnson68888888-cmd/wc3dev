@@ -45,6 +45,27 @@ func genes(doc:Dictionary)->void:
   return
  check(false,"horde soldier in view")
 
+func clock_layer(key:String)->bool:
+ var bank=game.world.horde.borrowed
+ var node:MultiMeshInstance3D=bank.batches[key]
+ return node.is_visible_in_tree() and bank.live[key]>0 and node.multimesh.visible_instance_count>0
+
+func check_clock(open:bool)->void:
+ var b=game.world.horde.borrowed
+ var v=b.vigil
+ var xf:Transform3D=v.clock.mount
+ var row:PackedFloat32Array=v.packet if not game.threaded else game.sim.raid_rows(game.world.horde.layers.size())
+ var face:=clock_layer("dial") or clock_layer("far-dial")
+ var hands:=clock_layer("minute") or clock_layer("far-minute")
+ var broken:=clock_layer("dialbreak") or clock_layer("far-dialbreak")
+ var train:=clock_layer("bridge") or clock_layer("far-bridge")
+ var outside:bool=b.outside(xf.origin,xf.basis)
+ print("VIGIL row=",row," step=",game.s.step," paused=",game.paused," held=",game.s.chapter.kneeling,
+  " rewound=",game.s.chapter.rewound," who=",v.who," winding=",v.winding," broke=",v.broke,
+  " outside=",outside," dial=",face," minute=",hands," train=",train," dialbreak=",broken)
+ check(not outside and train and hands and (broken and not face if open else face and not broken),
+  "dial breaks at the seal" if open else "clock and hands behind kneeling father")
+
 func rewind(doc:Dictionary)->void:
  doc=await pair_at_dusk(doc)
  if doc.is_empty():return
@@ -61,11 +82,13 @@ func rewind(doc:Dictionary)->void:
  await play(32)
  check(game.s.chapter.kneeling and not game.s.chapter.rewound,"kneeling")
  await centre(p,33.)
+ check_clock(false)
  await picture("kneel")
  await play(32)
  var a:Dictionary=game.s.chapter
  check(a.kneeling and a.rewound and a.final and a.rows.size()==5,"five lairs rise on rewind")
  check(game.hud.chronicle.any(func(e):return "逆转时间" in e[1]),"time reversal dispatch")
+ check_clock(true)
  await picture("rewind")
  if a.rows.size()!=5:return
  await play(140)

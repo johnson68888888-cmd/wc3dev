@@ -104,6 +104,9 @@ impl Pool {
     pub(super) fn new(room: usize) -> Self {
         Self { rows: vec![], room }
     }
+    pub(super) fn remaining(&self) -> usize {
+        self.room - self.rows.len()
+    }
     pub(super) fn push(&mut self, row: [f32; 16]) {
         if self.rows.len() < self.room {
             self.rows.push(row)
@@ -133,6 +136,9 @@ pub struct Kit {
     /// Another light than ember in the seams of the rock that is put now. Black is none.
     pub seam: Hue,
     pub visions: [Pool; VISIONS],
+    /// Commands for the client's skill bank follow the drawable layers in raid_rows.
+    pub borrowed: Pool,
+    pub(super) vigil: super::passing::Vigil,
     /// Where the ground shakes hardest, and how hard.
     pub shake: P3,
     pub lamps: Vec<Lamp>,
@@ -166,6 +172,8 @@ impl Default for Kit {
             stones: STONES.map(Pool::new),
             seam: [0.; 3],
             visions: super::vision::pools(),
+            borrowed: Pool::new(64),
+            vigil: Default::default(),
             shake: [0.; 3],
             lamps: vec![],
             dreads: vec![],
@@ -227,6 +235,7 @@ impl Kit {
         }
         self.stones.iter_mut().chain(&mut self.visions).for_each(|l| l.rows.clear());
         self.shake = [0.; 3];
+        self.borrowed.rows.clear();
         self.lamps.clear();
         self.dreads.clear();
         self.sods.clear()
@@ -247,6 +256,7 @@ impl Kit {
         .into_iter()
         .chain(&self.stones)
         .chain(&self.visions)
+        .chain([&self.borrowed])
         .map(|p| &p.rows)
     }
     pub fn floor(&self, x: f32, z: f32) -> f32 {

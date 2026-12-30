@@ -1,47 +1,63 @@
 //! The suspended waltz, the broken ribbon and rings of petals.
 use super::*;
 
-/// The clock of what hangs in stopped time: it all but stands.
+const RELEASE: f32 = 0.42;
+const NEAR: f32 = 46.;
+const ASH: [f32; 3] = [0.46, 0.42, 0.39];
+
+/// The same falling petal must still be there when the last cut opens.
 pub(super) fn hushed(t: f32) -> f32 {
     use waltz::*;
-    let still = (t - STOPS).clamp(0., RUNS - STOPS);
-    t.min(STOPS) + still * 0.06 + (t - RUNS).max(0.)
+    t.min(STOPS) + (t - RUNS).max(0.)
 }
 /// The floor of the waltz and what hangs over it while time stands.
 pub fn floor(s: &mut Storm, o: &Mark, a: f32) {
     let t = a + waltz::LAYS;
     let wilt = o.cut.map_or(1., |c| 1. - sat((a - c) * 3.));
-    if wilt <= 0. || t > waltz::RUNS {
+    let wilt = wilt * (1. - sat((t - waltz::RUNS) / RELEASE));
+    if wilt <= 0. {
         return;
     }
     let [x, _, z] = o.p;
-    s.gloom(x, z, o.size, sat(a * 4.) * wilt * if t < waltz::STOPS { 1. } else { 0.55 });
-    s.spill(x, z, o.size * 0.5, o.seed, 0.03 + 0.1 * sat(a));
     let slow = hushed(t);
+    let near = away(s.eye, o.p) * s.lens < NEAR;
+    let age = slow - waltz::LAYS;
     // Beads that were rising to her hand when time stopped, and petals that were falling.
-    for i in 0..130 {
+    for i in 0..if near { 90 } else { 24 } {
         let j = o.seed + i * 3;
-        let own = slow - waltz::LAYS - 0.6 * dice(j, 1);
+        let own = age - 0.39 * dice(j, 1);
         if own > 0. {
             let (dx, dz) = turned(dice(j, 2) * TAU, o.size * dice(j, 3).sqrt());
             let y = s.floor(x + dx, z + dz) + (6. + 12. * dice(j, 4)) * own;
             let size = (0.25 + 0.5 * dice(j, 5).powi(2)) * sat(own * 6.) * wilt;
-            s.gore([x + dx, y, z + dz], [0., if t < waltz::STOPS { 9. } else { 0.6 }, 0.], size, 0.9)
+            let flow = if (waltz::STOPS..waltz::RUNS).contains(&t) { 0.6 } else { 9. };
+            s.gore([x + dx, y, z + dz], [0., flow, 0.], size, 0.9);
+            if near && i % 3 == 0 {
+                let p = [x + dx + own, y - own * 3., z + dz];
+                s.puff(p, size * 2.2, j, sat(own + 1. - wilt), ASH)
+            }
         }
     }
-    for i in 0..84 {
+    for i in 0..if near { 56 } else { 12 } {
         let j = o.seed + i * 11;
-        let own = slow - waltz::LAYS + 0.2;
+        let own = age + 0.2;
         let turn = dice(j, 1) * TAU + own * 0.4;
         let (dx, dz) = turned(turn, o.size * dice(j, 2).sqrt());
         let low = s.floor(x + dx, z + dz);
         let y = low + 7. + 17. * dice(j, 3) - 6. * own + 0.4 * (own * 5. + i as f32).sin();
-        let long = (1.5 + 1.2 * dice(j, 4)) * sat(a * 3.) * wilt;
+        let long = (1.5 + 1.2 * dice(j, 4)) * sat(age * 3.) * wilt;
         let f = i as f32;
         let own =
             Petal { yaw: turn * 3., open: own * 3.4 + f, long, wide: long, heat: 0.25, twist: own * 2. + f, belly: 0. };
         s.petal([x + dx, y.max(low + 0.2), z + dz], own)
     }
+}
+#[test]
+fn suspended_until_the_release() {
+    use waltz::*;
+    assert_eq!(hushed(STOPS), hushed(SNAP));
+    assert_eq!(hushed(SNAP), hushed(RUNS));
+    assert!((hushed(RUNS + RELEASE) - STOPS - RELEASE).abs() < 1e-6);
 }
 /// Petals laid out on the ground from the middle outwards: how many, how far out, how long, how far open, how late.
 const RINGS: [[f32; 5]; 4] =

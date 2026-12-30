@@ -4,15 +4,23 @@ const Book=preload("res://skills/book.gd")
 const Motion=preload("res://skills/motion.gd")
 const Glow=preload("res://skills/filament.gd")
 const Impact=preload("res://skills/impact.gd")
+const FORGED=1.4
 const UP=Vector3.UP
 const RED=Color("#ff321c")
 
-static func setup(b)->void:
+static func forge(b,riveted:=false)->void:
  var iron:=ShaderMaterial.new()
  iron.shader=preload("res://skills/fetter.gdshader")
+ if riveted:
+  # Keep the exact tumble and bounce on release.
+  var steel=preload("res://deeds/forged.gdshaderinc")
+  iron.shader=b.world.variant(iron.shader,"riveted",func(src):return src.get_slice("void fragment()",0)+steel.code)
  iron.set_shader_parameter("fibre",b.fibre)
  iron.set_shader_parameter("terrain",b.height_field)
- b.add_layer("fetter",preload("res://deeds/link.gd").mesh(),iron,1520,true)
+ b.add_layer("fetter",preload("res://deeds/link.gd").mesh(riveted),iron,1520,true)
+
+static func setup(b)->void:
+ forge(b)
  b.layer("barb",b.world.mesh_for("bloodLance"),preload("res://skills/barb.gdshader"),96,0)
  b.batches.barb.material_override.set_shader_parameter("paint",b.world.picture("bloodLance"))
  b.layer("binding",b.bands(38,87,3),preload("res://skills/binding.gdshader"),48,3,b.bands(14,41))
@@ -62,17 +70,20 @@ static func link(b,p:Vector3,q:Vector3,twist:float,r:float,code:Color)->void:
  var shape:=basis.scaled_local(Vector3(width,len*1.28,width))
  b.emit("fetter",p.lerp(q,.5),shape,code)
 
-static func tether(b,wrist:Vector3,tip:Vector3,r:float,t:float,fly:float,taut:float,end:float)->void:
+static func tether(b,wrist:Vector3,tip:Vector3,r:float,t:float,fly:float,taut:float,end:float,
+ links:=0)->void:
  var length:=wrist.distance_to(tip)
  if length<.034:return
- var n:=clampi(roundi(length/(r*.286)),1,54)
+ var size:=r*FORGED if links else r
+ var n:=clampi(roundi(length/(size*.286)),1,links if links else 54)
  var prev:=wrist
  for i in n:
   var u:=(i+1.)/n
   var next:=path(wrist,tip,u,t,r,fly,taut)
   var angle:=PI*.5*i+.74+.51*sin(3.*u+t*3.6)
-  link(b,prev,next,angle,r,Color(t,taut,end,i+b.salt%53))
+  link(b,prev,next,angle,size,Color(t,(u if links else taut),end,i+b.salt%53))
   prev=next
+ if links:return
  var heat:=.72+.79*taut+.21*sin(39.*t)
  if end<.41:
   var code:=Color(t,fly,taut,1.-smoothstep(.0,.28,end))

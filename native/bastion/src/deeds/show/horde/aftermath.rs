@@ -25,11 +25,12 @@ pub(super) fn draw(k: &mut Kit, stage: &Stage, step: u32, l: &Legion, lag: f32) 
         }
     }
     for v in &stage.verses {
-        let age = ((step - v.at) as f32 * DT - lag).max(0.);
+        let since = (step - v.at) as f32 * DT - lag;
+        let age = since.max(0.);
         if v.king {
             king::scar(k, v, age)
         } else if let Some(kin) = l.kin.iter().find(|k| k.id == "father") {
-            father::verse(k, v, &kin.moves[v.n], age)
+            father::verse(k, v, &kin.moves[v.n], if v.n == 4 { since } else { age })
         }
     }
     for s in &stage.scars {

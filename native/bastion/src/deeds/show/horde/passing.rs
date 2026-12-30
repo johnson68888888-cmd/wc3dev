@@ -15,11 +15,55 @@ const KNELT: f32 = 0.62;
 const ASH: Hue = [0.13, 0.115, 0.11];
 const EMBER: Hue = [1., 0.36, 0.08];
 use super::father::GOLD;
+use crate::model::DT;
+const KNEEL: f32 = 1.5;
+const HELD: f32 = 0.55;
+const FIRST: f32 = 40.;
+const LENGTH: f32 = 19.;
+
+#[derive(Default)]
+pub(super) struct Vigil {
+    id: u32,
+    began: f32,
+    last: f32,
+    released: bool,
+}
+
+/// Only the father of the last wave stays at age one while his kneeling pose advances (unsealed/rewind.rs).
+/// After six seconds the corpse clock starts again. Let him crumble then, without a second dial or impact.
+pub(super) fn vigil(k: &mut Kit, st: &super::Stance, fig: &Figure, h: f32) -> bool {
+    let pose = (st.row[12] - FIRST) / LENGTH;
+    let held = st.fell == DT && (pose - DT / KNEEL).abs() > 0.001 && pose >= 0.;
+    let same = k.vigil.id == st.id && k.time >= k.vigil.last && k.time - k.vigil.last < 1.;
+    if !held && !same {
+        return false;
+    }
+    if !same {
+        k.vigil = Vigil { id: st.id, began: k.time - pose.min(HELD) * KNEEL, last: k.time, released: false };
+    }
+    k.vigil.last = k.time;
+    if st.fell != DT {
+        k.vigil.released = true;
+    }
+    let root = [fig.p[0], k.floor(fig.p[0], fig.p[2]) + 0.04, fig.p[2]];
+    if k.vigil.released {
+        crumble(k, root, h, st.fell);
+        ruby(k, fig, h, st.fell);
+        return true;
+    }
+    let age = (k.time - k.vigil.began).max(0.);
+    let mut row = [0.; 16];
+    row[..6].copy_from_slice(&[1., root[0], root[2], age, h, st.id as f32]);
+    k.borrowed.push(row);
+    knees(k, root, h, age);
+    ruby(k, fig, h, age);
+    true
+}
 
 /// Share of his dying clip that is shown `a` seconds after his last breath, and how much of him has gone to ash.
 pub fn kneeling(a: f32, crumbles: bool) -> (f32, f32) {
     // Whoever is only called back later stays on his knees with his head up.
-    let share = (a / 1.5).min(if crumbles { 1. } else { 0.55 });
+    let share = (a / KNEEL).min(if crumbles { 1. } else { HELD });
     (share, if crumbles { sat((a - CRUMBLES) / LASTS) } else { 0. })
 }
 /// Where a chip thrown from `p` with `v` is after `t` seconds; it bounces once and lies.
@@ -44,7 +88,11 @@ pub fn draw(k: &mut Kit, fig: &Figure, h: f32, yaw: f32, a: f32) {
     } else {
         clock_bursts(k, clock, h * 0.36, yaw, a - BURST);
     }
-    // His knees strike the ground.
+    knees(k, root, h, a);
+    crumble(k, root, h, a);
+    ruby(k, fig, h, a)
+}
+fn knees(k: &mut Kit, root: P3, h: f32, a: f32) {
     let struck = a - DOWN;
     if struck > 0. {
         k.debris(root, h * 0.24, struck, 31, 0.05, true);
@@ -53,8 +101,6 @@ pub fn draw(k: &mut Kit, fig: &Figure, h: f32, yaw: f32, a: f32) {
         let w = Wave { age: struck, pace: 9., hold: 1.6, heat: 0., wet: 0., tip: 0.5 };
         k.heave(root, [0.5, h * 0.27], 14, 0.4, w, 8)
     }
-    crumble(k, root, h, a);
-    ruby(k, fig, h, a)
 }
 /// Arcs, hours and splinters of brass fly from where they were.
 fn clock_bursts(k: &mut Kit, p: P3, r: f32, yaw: f32, t: f32) {
@@ -167,4 +213,28 @@ fn ruby(k: &mut Kit, fig: &Figure, h: f32, a: f32) {
     }
     k.spark(q, 0.4, 0.5 * beat * left, father::BLOOD, 1.);
     k.light(add(q, [0., 0.3, 0.]), father::RED_LAMP, 1.6 * beat * left, h * 0.4);
+}
+
+#[test]
+fn only_a_pinned_corpse_gets_the_great_clock() {
+    let (r, _) = crate::tests::setup();
+    let kin = r.legion.kin.iter().find(|k| k.id == "father").unwrap();
+    let mut g = crate::deeds::tests::staged(&r, kin.unit, None);
+    g.step(&r);
+    let mut scene = crate::deeds::Scene::default();
+    g.s.scene(&r, &mut scene);
+    let mut kit = Kit::default();
+    let mut sample = |step, age, pose| {
+        let st = &mut scene.camp.stances[0];
+        st.fell = age;
+        st.row[12] = FIRST + LENGTH * pose;
+        kit.begin([0.; 3], 0., 0., 0.);
+        super::draw(&mut kit, &scene.camp, step, &r.legion, 0.);
+        kit.borrowed.rows.len()
+    };
+    assert_eq!(sample(1, DT, kneeling(DT, true).0), 0);
+    assert_eq!(sample(2, DT * 2., kneeling(DT * 2., true).0), 0);
+    assert_eq!(sample(3, DT, kneeling(DT * 2., false).0), 1);
+    assert_eq!(sample(4, DT, HELD), 1);
+    assert_eq!(sample(5, 0., 0.), 0);
 }

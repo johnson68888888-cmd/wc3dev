@@ -12,10 +12,11 @@ pub(super) fn dances(s: &mut Storm, b: &Body) {
     let t = b.t;
     let k = b.of.k;
     let f = Floor { x: b.of.aim.0 / k, z: b.of.aim.1 / k, fx: b.of.gate.0 / k, fz: b.of.gate.1 / k };
-    let rings = spent(sat((t - waltz::STOPS) / 0.2) * 4.) / spent(4.);
-    let felt = sat((t - waltz::STOPS) / 0.06) * (1. - sat((t - waltz::RUNS) / 0.1));
-    let lip = felt * (1. - sat((t - waltz::STOPS - 0.14) / 0.14));
-    s.hush(f.x, f.z, waltz::R * rings, felt, lip);
+    if (waltz::STOPS..waltz::RUNS).contains(&t) {
+        const SETTLE: f32 = 0.18;
+        let lip = 1. - sat((t - waltz::STOPS) / SETTLE);
+        s.hush(f.x, f.z, waltz::R, 1., lip);
+    }
     silk(s, &f, t);
     let Some(hand) = palm(b) else { return };
     gathers(s, &f, b.p, hand, t);

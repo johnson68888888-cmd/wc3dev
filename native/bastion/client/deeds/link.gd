@@ -1,5 +1,8 @@
 # One link along Y, a metre long: a rounded loop of bent rod.
-static func mesh()->ArrayMesh:
+const STUDS=7
+const RAD=.093
+const SHANK=.196
+static func mesh(riveted:=false)->ArrayMesh:
  var loop:=[]
  for p in [[.5,0.],[.43,.155],[.25,.196],[-.25,.196],[-.43,.155],[-.5,0.],[-.43,-.155],[-.25,-.196],[.25,-.196],
   [.43,-.155]]:loop.append(Vector3(-p[1],p[0],0.))
@@ -20,9 +23,25 @@ static func mesh()->ArrayMesh:
    if i<20 and j<6:
     var q:=i*7+j
     ix.append_array([q,q+1,q+8,q+8,q+7,q])
+ if riveted:
+  for side in [-1.,1.]:rivet(at,up,ix,side)
  var data:=[]
  data.resize(Mesh.ARRAY_MAX)
  data[Mesh.ARRAY_VERTEX]=at
  data[Mesh.ARRAY_NORMAL]=up
  data[Mesh.ARRAY_INDEX]=ix
  return preload("res://world/batches.gd").triangles(data)
+
+static func rivet(at:PackedVector3Array,up:PackedVector3Array,ix:PackedInt32Array,side:float)->void:
+ var centre:=Vector3(SHANK,.0,.0)
+ var normal:=Vector3.BACK*side
+ var start:=at.size()
+ at.append(centre+normal*RAD)
+ up.append(normal)
+ for i in STUDS:
+  var rim:=Vector3.RIGHT.rotated(Vector3.BACK,TAU*i/STUDS)
+  at.append(centre+rim*RAD)
+  up.append(rim)
+  var a:=start+1+i
+  var b:=start+1+(i+1)%STUDS
+  ix.append_array([start,a,b] if side<0. else [start,b,a])

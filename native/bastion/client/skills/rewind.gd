@@ -6,6 +6,7 @@ const CYAN_GOLD=Color(.25,1.218,1.965)
 # Minute-hand turns of the way back, on top of the notch that winds it up.
 const TURNS=4.25
 const NOTCH=.42
+const POWER=1.9
 # Chips leave faster than the clock that holds them, and are drawn in again within this many seconds.
 const BLAST=2.7
 const GATHER=.09
@@ -16,6 +17,9 @@ static func setup(b)->void:
  Clock.setup(b)
  b.layer("shrapnel",b.parts(247),preload("res://skills/shrapnel.gdshader"),57,2,b.parts(86))
  b.layer("timewarp",b.bands(23,72,4),preload("res://skills/timewarp.gdshader"),76,3,b.bands(9,31,2))
+ volume(b)
+
+static func volume(b)->void:
  var bubble:=SphereMesh.new()
  bubble.radial_segments=24
  bubble.rings=12
@@ -33,13 +37,13 @@ static func elapsed(t:float)->float:
 # Share of the way back. It gathers speed right up to the origin.
 static func travel(t:float)->float:
  var row:Dictionary=Book.ROWS.rewind
- return pow(clampf(inverse_lerp(row.after[0],row.after[1],t),.0,1.),1.9)
+ return pow(clampf(inverse_lerp(row.after[0],row.after[1],t),.0,1.),POWER)
 
 # Speed of the return as a share of its peak.
 static func rush(t:float)->float:
  var row:Dictionary=Book.ROWS.rewind
  var u:=inverse_lerp(row.after[0],row.after[1],t)
- return pow(u,.9) if u>.0 and u<1. else .0
+ return pow(u,POWER-1.) if u>.0 and u<1. else .0
 
 # Accelerate out of the origin and hold full speed to the end. Played backwards this is the hard stop at p.
 static func stride(at:float)->float:

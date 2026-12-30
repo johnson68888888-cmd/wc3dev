@@ -7,6 +7,7 @@ const Glow=preload("res://skills/filament.gd")
 const Impact=preload("res://skills/impact.gd")
 const KEYS=["tempest","firestorm","gravity"]
 const SIZE=19
+const HOME=3
 ## The arbiter's lightning is violet, as all of his court's.
 const VIOLET=Color(1.9,.62,1.3)
 ## The arbiter's clip: the seals drawn up one by one, then the bolt.
@@ -21,6 +22,9 @@ const LAND=2.5
 
 static func draw(b,rows:PackedFloat32Array)->void:
  for i in range(0,rows.size(),SIZE):
+  if int(rows[i])==HOME:
+   b.world.horde.borrowed.muster.waiting=rows
+   continue
   var p:=on_ground(b,rows[i+2],rows[i+3])
   var q:=on_ground(b,rows[i+4],rows[i+5])
   if not near(b,q):continue

@@ -11,7 +11,6 @@ use crate::deeds::{
 pub(super) use siren::{cry, dirge, sever, wail};
 use std::f32::consts::PI;
 
-const HEAT: Hue = [1., 0.115, 0.024];
 const RED: Hue = [1., 0.07, 0.04];
 const UP: P3 = [0., 1., 0.];
 
@@ -44,51 +43,33 @@ pub fn behead(b: &Body, k: &mut Kit) {
     b.blow(k, "Edge", [0.475, 1.09], h * 0.42, true, Spray::Hot);
     k.split(b.floor(b.local(3.4, 0., 0.)), [b.forward, b.side], 6.4, s - 1.1, 1., k.solo)
 }
-/// Seconds the hook leaves, bites, starts to pull, is home and gone, and the metres it keeps its catch away.
-const HOOK: [f32; 6] = [0.92, 1.1, 1.3, 1.6, 1.95, 2.3];
-pub fn drag(b: &Body, k: &mut Kit) {
-    let [leaves, bites, pulls, back_home, gone, keep] = HOOK;
-    let (s, h) = (b.s, b.h);
-    let hand = b.tip("Edge");
-    sweep(b, k, 0.4, 0.49, 0.95, 0.3);
-    b.prime(k, "Edge", 0.8 * ease((s - 0.35) / 0.4) * (1. - ease((s - gone) / 0.1)), h * 0.17);
-    if !(0.3..=gone).contains(&s) {
+/// The clip's grip, the intended blow and the actual contact packet. No second hook or independent flight.
+pub fn drag(b: &Body, k: &mut Kit, st: &super::Stance) {
+    let Some(hit) = b.act.events.first() else { return };
+    let Some(&(leaves, _)) = b.act.beat.get(1) else { return };
+    if b.s < leaves {
         return;
     }
-    if s < leaves {
-        // The slack chain swings round the axe head before it goes.
-        let out = h * 0.42 * ease((s - 0.3) / 0.3);
-        let path = |f: f32| {
-            let a = s * 15. - f * 2.2;
-            add(add(hand, mul(b.side, a.sin() * out * f)), [0., (a.cos() - 0.25) * out * f, 0.])
-        };
-        k.chain(&path, k.many(9, 5), 3., 0.2);
-        return k.trail(&path, 7, 0.06, ink(HEAT, 1.5), 0.5);
-    }
-    let out = 1. - (1. - sat((s - leaves) / (bites - leaves))).powi(2);
-    let home = sat((s - pulls) / (back_home - pulls));
-    let back = ease((s - back_home) / (gone - back_home));
-    let held = b.reach + (b.reach.min(keep) - b.reach) * home;
-    let hook = b.local(held, 1.15, 0.);
-    let end = mix(hand, hook, out * (1. - back));
-    let slack = (1. - out) * 0.9 + 0.05 + 0.5 * back;
-    let path = |f: f32| {
-        let bend = (PI * f).sin() * slack;
-        let p = add(mix(hand, end, f), mul(b.side, (f * 11. - s * 34.).sin() * bend * 0.32));
-        [p[0], p[1] - bend * 0.5, p[2]]
-    };
-    k.chain(&path, ((held * 3.6).ceil() as i32).min(k.many(34, 16)), 1., 0.24);
-    k.trail(&path, k.many(16, 7), 0.07, ink(HEAT, 1.7 * (1. - back)), 0.42);
-    b.shine(k, end, 5. * (1. - back), 1.);
-    let toward = mul(b.forward, -1.);
-    k.spray(hook, (s - bites) / 0.35, toward, 1.2, b.tone.hue, Spray::Spark.scatter(21, 26));
-    k.spray(hook, (s - pulls) / 0.45, toward, 1.3, b.tone.hue, Spray::Blood.scatter(33, 26));
-    for i in 0..if home > 0. { 7 } else { 0 } {
-        // Heels plough the ground on the way in.
-        let i = i as f32;
-        let p = b.low(b.local(held + i * 0.35 * home, 0., (noise(i) - 0.5) * 0.7), 0.1);
-        k.dust(p, 0.45 + 0.3 * i * home, i + 3., sat((s - pulls) / 0.8) * 0.9 + 0.05, [0.21, 0.16, 0.12])
-    }
+    let [x, y, z] = b.tip("Grip");
+    let aim = st.p.along(st.yaw, st.reach);
+    k.borrowed.push([
+        2.,
+        st.id as f32,
+        x,
+        y,
+        z,
+        aim.0,
+        aim.1,
+        st.p.0,
+        st.p.1,
+        b.s,
+        leaves,
+        hit.time,
+        hit.stop,
+        hit.r,
+        hit.haul,
+        f32::from(st.t >= hit.time),
+    ])
 }
 pub fn quake(b: &Body, k: &mut Kit) {
     let (s, h) = (b.s, b.h);
@@ -181,4 +162,35 @@ pub fn howl(b: &Body, k: &mut Kit) {
         let q = k.around(feet, i * 2.399, h * (0.3 + 1.3 * (1. - (1. - u).powi(2))), 0.2);
         k.dust(q, h * (0.16 + 0.22 * u), i, u, [0.2, 0.13, 0.11])
     }
+}
+
+#[test]
+fn the_grip_and_the_packet_agree_on_the_bite() {
+    let (r, _) = crate::tests::setup();
+    let kin = r.legion.kin.iter().find(|k| k.id == "E02").unwrap();
+    let mut g = crate::deeds::tests::staged(&r, kin.unit, Some(1));
+    let mut kit = Kit::default();
+    let mut scene = crate::deeds::Scene::default();
+    let mut flown = false;
+    let mut hit = false;
+    for _ in 0..80 {
+        g.step(&r);
+        g.s.scene(&r, &mut scene);
+        kit.begin([0.; 3], 0., 0., 0.);
+        super::draw(&mut kit, &scene.camp, scene.step, &r.legion, 0.);
+        if let Some(row) = kit.borrowed.rows.first() {
+            assert_eq!(row[0], 2.);
+            assert_eq!(&row[10..15], &[0.4, 1.3, 0.8, 1.2, 2.3]);
+            assert!(row[9] >= row[10] && row[3] > 0.);
+            if row[15] > 0. && !hit {
+                assert!(flown);
+                assert!((row[9] - row[11]).abs() < crate::model::DT);
+                hit = true;
+            }
+            flown = true;
+        } else if hit {
+            return;
+        }
+    }
+    panic!("no release after the bite")
 }

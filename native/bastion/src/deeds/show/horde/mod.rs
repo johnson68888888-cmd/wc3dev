@@ -79,7 +79,10 @@ fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) 
         (mood.t, mood.duration, mood.clip) = (sat(age / kin.clips[4]), kin.clips[4], 4);
         (mood.dead, mood.age) = (true, age);
         if kin.id == "father" {
-            return aura::draw(k, &kin.id, &fig, kin.height, st.yaw, &mood);
+            if !passing::vigil(k, st, &fig, kin.height) {
+                aura::draw(k, &kin.id, &fig, kin.height, st.yaw, &mood);
+            }
+            return;
         }
         let p = [root[0], k.floor(root[0], root[2]) + 0.03, root[2]];
         k.debris(p, kin.height * 0.34, age - 0.748 * kin.clips[4], 24, 0.1, false);
@@ -96,7 +99,17 @@ fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) 
         if s <= act.seconds {
             (mood.t, mood.duration, mood.clip) = (b.t, b.duration, clip)
         }
-        perform(&b, k, l, &st.prey, &st.past);
+        if matches!(act.look, Look::Rewind) {
+            rewinding::cast(&b, k, st);
+            // The clock between his wings becomes the great clock, never two dials at once.
+            if let Some(wind) = act.events.first()
+                && s >= wind.time
+            {
+                return;
+            }
+        } else {
+            perform(&b, k, l, st);
+        }
         return aura::draw(k, &kin.id, &b.fig, kin.height, st.yaw, &mood);
     } else if st.walks {
         let t = (st.stride.0 - st.stride.1 * back).rem_euclid(1.);
@@ -107,7 +120,8 @@ fn one(k: &mut Kit, l: &Legion, kin: &Kin, st: &Stance, fig: Figure, back: f32) 
     }
     aura::draw(k, &kin.id, &fig, kin.height, st.yaw, &mood)
 }
-fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey], past: &[(P, P)]) {
+fn perform(b: &Body, k: &mut Kit, l: &Legion, st: &Stance) {
+    let prey: &[Prey] = &st.prey;
     match b.act.look {
         Look::Blow => blows::draw(b, k),
         Look::Shake => troops::shake(b, k),
@@ -120,7 +134,7 @@ fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey], past: &[(P, P)]) {
         Look::Tackle => troops::tackle(b, k),
         Look::Twin => troops::twin(b, k),
         Look::Behead => elites::behead(b, k),
-        Look::Drag => elites::drag(b, k),
+        Look::Drag => elites::drag(b, k, st),
         Look::Quake => elites::quake(b, k),
         Look::Maul => elites::maul(b, k),
         Look::Pounce => elites::pounce(b, k),
@@ -147,7 +161,7 @@ fn perform(b: &Body, k: &mut Kit, l: &Legion, prey: &[Prey], past: &[(P, P)]) {
         Look::Hoarfrost => wyrm::breath(b, k, true),
         Look::Abyss => wyrm::abyss(b, k, prey),
         Look::Weep | Look::Ribs | Look::Harvest | Look::Knell => father::cast(b, k),
-        Look::Rewind => rewinding::cast(b, k, past),
+        Look::Rewind => unreachable!(),
         Look::Heave => king::windup(b, k),
         Look::Bellow => king::bellow(b, k, false),
         Look::Muster => king::bellow(b, k, true),

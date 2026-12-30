@@ -37,11 +37,18 @@ var floors:=[]
 var stamps:ShaderMaterial
 var lamps:Array[OmniLight3D]=[]
 var sod
+var borrowed:=preload("res://deeds/borrowed.gd").new()
 
 func land()->void:
  if ready_:relief([soil,stamps]+floors+dread.inks)
 
+func prepare(host)->void:
+ super.prepare(host)
+ add_child(borrowed)
+ borrowed.equip(host)
+
 func build()->void:
+ await onward
  for k in world.rules.units.size():
   var unit:Dictionary=world.rules.units[k]
   var info:Dictionary=world.meshes.get(unit.get("model",unit.key),{})
@@ -121,6 +128,12 @@ func lend(i:int)->void:
 
 func present(back:float,dt:float)->void:
  if not world.sim.raid(back,dt,world.focus,world.cam.global_position):
+  var kneeling:bool=world.current.has("chapter") and world.current.chapter.get("kneeling",false)
+  if not kneeling:
+   borrowed.vigil.before=world.current.step
+   borrowed.vigil.cached=-1
+  if kneeling or not borrowed.idle or not borrowed.muster.waiting.is_empty():
+   borrowed.present(borrowed.vigil.recover(world) if kneeling else borrowed.none)
   if shown:
    for node in layers+lamps:node.hide()
    ground.hide()
@@ -131,6 +144,7 @@ func present(back:float,dt:float)->void:
  whole()
  shown=true
  tick(back)
+ borrowed.present(world.sim.raid_rows(layers.size()))
  for i in layers.size():
   var rows:PackedFloat32Array=world.sim.raid_rows(i)
   if not rows.is_empty() and TWICE.has(i-first_vision):lend(i-first_vision)
