@@ -6,6 +6,7 @@ import { DUTY } from '../../../games/bastion3d/src/data/duty.ts';
 import { dressedModel as getModel } from './bind.mjs';
 import { banner, clear, drape } from './clearance.mjs';
 import { mend } from './mend.mjs';
+import { inRow, poised } from './poise.mjs';
 import { warden } from './rest.mjs';
 import { skin } from './skins.mjs';
 import { swing } from './swings.mjs';
@@ -190,20 +191,25 @@ export async function bake(k, dst) {
     if (g.load) load = seat;
   }
   const own = `horde-${id}`;
+  body.owner = own;
   const all = 80 + frames.reduce((a, b) => a + b);
   const parts = [
     [own, `legion/${id}`, body],
     ...gear.map((g, i) => [`${own}-weapon${i}`, `legion/${DUTY[id].gear[i].id}`, g]),
   ];
+  const names = ['Walk', 'Attack', 'Death', 'Idle', ...frames.map((_, k) => `Own${k}`)];
+  const show = poised(body, inRow(names, [20, 20, 20, 20, ...frames]), (cb, bare) => {
+    const paint = bare ? cb : clear(own, body, cb);
+    for (const i of stages(id, [body, ...gear], load, frames)) paint(i);
+  });
   for (const [key, url, m] of parts) {
     swing(body, key, m.parts[0], Uint32Array.from(m.parts[0].geometry.index.array), all, (cb) => {
       const paint = key === 'horde-H04-weapon1' ? (i) => banner(m, i, cb) : cb;
       const cloth = id === 'H04' && m === body ? drape(body, gear[1], paint) : paint;
-      const showPose = clear(own, body, cloth);
-      for (const i of stages(id, [body, ...gear], load, frames)) {
+      show((i) => {
         if (load && m !== body) saddle(load, body.parts[0]);
-        showPose(i);
-      }
+        cloth(i);
+      });
     });
     if (geom[key].rows * all > 16384) throw Error(`Oversize actor atlas ${key}`);
     geom[key].loose = true;

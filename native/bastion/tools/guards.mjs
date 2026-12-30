@@ -8,6 +8,7 @@ import { clear } from './clearance.mjs';
 import { fall } from './fall.mjs';
 import { fingers } from './fingers.mjs';
 import { mend, mended } from './mend.mjs';
+import { inRow, poised as settled } from './poise.mjs';
 import { model, paint, reduce } from './siege-forms.mjs';
 import { skin } from './skins.mjs';
 import { socketNames, sockets } from './sockets.mjs';
@@ -88,17 +89,15 @@ function bake(key, part, m) {
   const faces = fingers(key, part, fine(part, m.budget ?? 4500), m.staff);
   const adjust = corrections(part);
   const catching = key === 'visitor-HB' ? catchSpear(m) : null;
+  const show = settled(m, inRow(cycle, lengths), (cb, bare) =>
+    sample(m, cycle, lengths, bare ? cb : clear(m.owner, m, cb)),
+  );
   swing(m, key, part, faces, poses, (cb) =>
-    sample(
-      m,
-      cycle,
-      lengths,
-      clear(m.owner, m, (i) => {
-        if (m.anchors) anchors.push(m.anchors.map((f) => f()));
-        catching?.(i);
-        adjust(cb, i);
-      }),
-    ),
+    show((i) => {
+      if (m.anchors) anchors.push(m.anchors.map((f) => f()));
+      catching?.(i);
+      adjust(cb, i);
+    }),
   );
   if (anchors.length) geom[key].anchors = anchors;
   if (m.deeds) geom[key].loose = true;

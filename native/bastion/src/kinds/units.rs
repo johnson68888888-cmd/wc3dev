@@ -112,7 +112,15 @@ kind!(UnitKind,
 "core:blood-guard",
 "core:blood-warlock",
 "core:blood-headsman",
-"core:blood-coffin"
+"core:blood-coffin",
+"core:sky-sentry",
+"core:sky-marksman",
+"core:arcane-apprentice",
+"core:arcane-sentinel",
+"core:calamity-bonebearer",
+"core:calamity-fallen",
+"core:calamity-broodling",
+"core:calamity-husk"
 ],
 {
 RANGER:"core:ranger-unit",
@@ -155,6 +163,8 @@ impl UnitKind {
     }
     /// The dwarf whose shot is a bullet, as the sniper's is.
     pub const GUNNER: Self = Self::named("core:hire-dwarf-gunner");
+    /// The rifleman of the sky court, whose crystal gun does the same.
+    pub const MARKSMAN: Self = Self::named("core:sky-marksman");
     pub const HEROES: [Self; 4] = [Self::SCOUT, Self::IRON_GUARD, Self::BLADEMASTER, Self::FROST_KNIGHT];
     /// The five calamities, then the two forms that the second and the third of them wake into.
     pub const LORDS: [Self; 7] =
@@ -162,6 +172,9 @@ impl UnitKind {
     pub const SOLDIERS: [Self; 6] =
         [Self::RANGER, Self::GUARD, Self::SNIPER, Self::FIREBEARER, Self::MORTAR, Self::PRIEST];
     pub const WALKERS: [Self; 2] = [Self::WALKER, Self::WALKER_B];
+    pub fn shoots_bullets(self) -> bool {
+        self == Self::GUNNER || self == Self::MARKSMAN
+    }
     pub fn hero_slot(self) -> usize {
         Self::HEROES.iter().position(|&k| k == self).expect("not a hero")
     }

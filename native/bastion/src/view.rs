@@ -94,8 +94,7 @@ impl View {
             let z = src.1 + (m.dst.1 - src.1) * f;
             let before = f - (1. / span).min(f);
             // A bullet is drawn by its ray.
-            let bullet = m.kind == Projectile::Snipe || m.kind == Projectile::Unit(UnitKind::GUNNER);
-            if bullet || !g.s.visible(P(x, z)) || own.contains(&m.src) {
+            if m.kind.bullet() || !g.s.visible(P(x, z)) || own.contains(&m.src) {
                 continue;
             }
             let lift = m.arc;

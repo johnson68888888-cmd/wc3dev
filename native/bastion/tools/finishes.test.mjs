@@ -176,7 +176,7 @@ test('the royal bind pose and all four maps have one set of charts, including th
   assert.ok(back > 1.8 && tiny < 0.005 * back);
   for (const suffix of ['', '-n', '-orm', '-lit']) assert.ok(masters.has('plague-king' + suffix));
   const shared = [...masters.keys()].filter((key) => !key.startsWith('visitor-'));
-  assert.equal(shared.length, 37);
+  assert.equal(shared.length, 58);
   for (const suffix of ['', '-n', '-orm']) assert.ok(masters.has('horde-U05' + suffix));
   for (const [file] of masters.values()) assert.ok(read(file).length > 1024, file);
 });

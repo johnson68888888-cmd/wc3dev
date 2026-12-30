@@ -41,6 +41,13 @@ the equipped model. Hide the equipment to confirm the body has no duplicate or r
   camera, about 4% of the body's height over a loop. `livenIdle` (`src/render/idle-sway.ts`) turns up a quiet trunk.
 - Check idles in a real match, at negative coordinates too, by comparing two pictures a second or two apart. The lab
   can hide a clock or a phase that only a match gets wrong.
+- Nobody twitches while standing, and nobody walks with the arm and the leg of one side together (禁止同手同脚): the
+  arms swing against the legs. The native bake refuses such a body (`native/bastion/tools/gait-check.mjs`). Repair the
+  clip or its row in `stroll-forms.mjs`; do not loosen the limits.
+- Give a new body on two legs a row in `WALKERS` there and pick the style that fits its weight, age and dress. Do not
+  author another walk. Then look at it from the side and the front, beside its neighbours, at the unit's own speed.
+- A hand that holds something is closed round it and in line with the forearm: check it close up, idle and in a blow.
+- Correct a grip, sleeve or foot over the whole clip, never pose by pose: single corrections shake a still hand.
 
 ## 2. Detail by encounter tier
 

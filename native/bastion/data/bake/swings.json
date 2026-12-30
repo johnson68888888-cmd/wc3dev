@@ -337,5 +337,11 @@
   "visitor-J2": { "wearer": "visitor-J2", "turns": { "28": [] }, "pivot": "Chest" },
   "visitor-J3": { "wearer": "visitor-J3", "turns": { "28": [], "86": [] }, "pivot": "Chest" },
   "visitor-U01": { "wearer": "visitor-U01", "turns": { "85": [] }, "pivot": "Chest" },
-  "visitor-arc-E04R": { "wearer": "visitor-arc-E04R", "turns": { "101": [] }, "pivot": "Chest" }
+  "visitor-arc-E04R": { "wearer": "visitor-arc-E04R", "turns": { "101": [] }, "pivot": "Chest" },
+  "sky-mace": {
+    "hand": "HandR",
+    "turns": { "28": [], "29": [], "30": [] },
+    "wearer": "sky-sentry"
+  },
+  "arcane-staff": { "hand": "HandR", "turns": { "28": [], "29": [] }, "wearer": "arcane-apprentice" }
 }

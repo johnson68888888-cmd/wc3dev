@@ -1,10 +1,13 @@
-// Measure planted feet and falls in baked poses. Use "all" for the full roster, "write" to update common strides.
-import { readFileSync as read, writeFileSync as write } from 'node:fs';
+// Measure planted feet and falls in baked poses. Use "all" for the full roster, "write" to update strides and idle
+// times.
+import { existsSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const from = new URL('out/data/', root);
 const common = JSON.parse(read(new URL('geometry.json', from)));
 const geometry = { ...JSON.parse(read(new URL('director.json', from))).troops, ...common };
+/** The way of one round as stroll.mjs made it. A hem that trails tells nothing about the feet beneath. */
+const rounds = JSON.parse(read(new URL('rounds.json', from)));
 const units = read(new URL('data/core/units.jsonl', root), 'utf8')
   .trim()
   .split('\n')
@@ -53,8 +56,9 @@ function measure(u, key) {
   const drop = Math.max(...fell.map((v, i) => (i ? fell[i - 1] - v : 0)));
   // Shares of the body that lie within a tenth of its height of the ground, and how high it still rises.
   const lies = dead.filter((y) => y < low + 0.1 * tall).length / dead.length;
-  const stride = (step.frames - 1) * pace * u.scale[0];
-  return { stride, steps, lies, top: (Math.max(...dead) - low) / tall, drop: drop / tall };
+  const known = rounds[key]?.long;
+  const stride = (known ?? (step.frames - 1) * pace) * u.scale[0];
+  return { stride, known, steps: steps || known, lies, top: (Math.max(...dead) - low) / tall, drop: drop / tall };
 }
 const f = (v) => v.toFixed(2).padStart(6);
 console.log('unit                       stride  feet ratio | dead: top  lying  biggest drop');
@@ -64,7 +68,11 @@ for (const u of units) {
   if (!geometry[key]?.poses || geometry[key].poses < 80) continue;
   const m = measure(u, key);
   const ratio = m.steps ? u.stride / m.stride : 1;
-  if (process.argv[2] === 'write' && common[u.art] && !u.lord && key === u.art && m.steps && ratio < 2.1) {
+  if (
+    process.argv[2] === 'write' &&
+    key === u.art &&
+    (m.known || (common[u.art] && !u.lord && m.steps && ratio < 2.1))
+  ) {
     // The hired ones have the body of the wild ones of their name.
     for (const t of units.filter((t) => t.name === u.name && (t === u || !common[t.art]))) {
       // No legs go faster than this many rounds a second.
@@ -87,5 +95,62 @@ for (const u of units) {
     f(m.drop),
     u.name,
   );
+}
+/** The rules raise dust where the feet of the horde come down. */
+function tracks() {
+  const file = new URL('data/core/rules.jsonl', root);
+  const all = read(file, 'utf8');
+  const lines = all.split('\n').map((line) =>
+    line.replace(/"unit":"(core:[\w-]+)"((?:(?!"unit":").)*?)"feet":\[\[.*?\]\]/g, (was, key, between) => {
+      const u = units.find((one) => one.key === key);
+      const feet = rounds[u.art]?.feet;
+      if (!feet) return was;
+      const own = feet.map(([at, x, z]) => [
+        +at.toFixed(2),
+        +(x * u.scale[0]).toFixed(4),
+        +(z * u.scale[0]).toFixed(4),
+      ]);
+      console.log(`feet of ${key} ${was.slice(was.indexOf('"feet"'))} -> ${JSON.stringify(own)}`);
+      return `"unit":"${key}"${between}"feet":${JSON.stringify(own)}`;
+    }),
+  );
+  write(file, lines.join('\n'));
+}
+/** Seconds of the idle clip in the model of every body. */
+function rests() {
+  const art = new URL('../../games/bastion3d/src/assets/', root);
+  const own = new URL('../../art/factions/', root);
+  const { basic, media } = JSON.parse(read(new URL('data/bake/actors.json', root)));
+  const files = new Map([
+    ...basic.map((key) => [key, `models/${key}`]),
+    ...media.map((m) => [m.key, m.url]),
+    ...units.filter((u) => /^horde-[A-Z]/.test(u.art)).map((u) => [u.art, `legion/${u.art.slice(6)}`]),
+    ...units.filter((u) => u.lord).map((u) => [u.art, `calamity/${u.art}`]),
+  ]);
+  return (key) => {
+    const faction = new URL(`${key}/source.glb`, own);
+    const url = existsSync(faction) ? faction : files.has(key) && new URL(`${files.get(key)}.glb`, art);
+    if (!url || !existsSync(url)) return null;
+    const file = read(url);
+    const j = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)));
+    const clip = j.animations?.find((c) => c.name === 'Idle');
+    return clip && Math.max(...clip.samplers.map((s) => j.accessors[s.input].max[0]));
+  };
+}
+/** Nobody breathes faster than this, however short his clip is. */
+const BREATH = 2.4;
+if (process.argv[2] === 'write') {
+  tracks();
+  const rest = rests();
+  text = text
+    .trim()
+    .split('\n')
+    .map((line) => {
+      const u = JSON.parse(line);
+      const idle = +Math.max(BREATH, rest(u.model ?? u.art) ?? rest(u.art) ?? 2.9).toFixed(2);
+      return line.replace(/("stride":[\d.]+)(,"idle":[\d.]+)?/, `$1,"idle":${idle}`);
+    })
+    .join('\n')
+    .concat('\n');
 }
 if (process.argv[2] === 'write') write(new URL('data/core/units.jsonl', root), text);

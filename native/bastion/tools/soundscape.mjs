@@ -21,43 +21,12 @@ import { SKY_CUES } from '../../../games/bastion3d/src/data/sky-sound.ts';
 import { SOUNDSCAPE } from '../../../games/bastion3d/src/data/soundscape.ts';
 import { STAG_BLOW, STAG_CHARGE, STAG_LAND, STAG_PULL } from '../../../games/bastion3d/src/data/stag-sound.ts';
 import { COURT_CUES } from '../../../games/bastion3d/src/data/tide-sound.ts';
-import { UNIT_SOUNDS } from '../../../games/bastion3d/src/data/unit-sound.ts';
+import { voices } from './voices.mjs';
 
 const RATE = 32000;
 const dst = 'native/bastion/out/data/';
 const units = read('native/bastion/data/core/units.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
-const models = new Map(units.filter((u) => u.model).map((u) => [u.model, u.role]));
-// Fighters whose key here differs from the web's.
-const ALIAS = {
-  'walker-a': 'walker',
-  'walker-b': 'walker',
-  fatty: 'fat',
-  'plague-king': 'king',
-  'ranger-unit': 'ranger',
-  ranger: 'hero',
-  'iron-guard': 'iron',
-  'frost-knight': 'lichking',
-  K24: 'bone-emperor',
-  N01: 'fallen-emperor',
-  V12: 'pale-widow',
-  M33: 'abyss-mother',
-  R01: 'runaway-god',
-  N02: 'eclipsed-god',
-  V13: 'blood-ancestor',
-  'visitor-chief0': 'C02',
-  'visitor-chief1': 'C02',
-  'visitor-chief2': 'C02',
-  'visitor-J3': 'sky-ascended',
-  'visitor-arc-S03A': 'arcane-goddess',
-  'visitor-arc-S07': 'arcane-empress',
-};
-function voice(u) {
-  const key = u.key.slice(5);
-  const name = [ALIAS[key], u.role, models.get(key), key.replace('visitor-', '')].find((k) => k && UNIT_SOUNDS[k]);
-  if (!name) throw Error(`No voice for ${key}`);
-  return { uid: u.key, name, ...UNIT_SOUNDS[name] };
-}
-const cast = units.map(voice);
+const cast = voices(units);
 const clips = {};
 const rules = read('native/bastion/data/core/rules.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
 const blows = rules.flatMap(({ value }) => value.sounds ?? []).map((s) => s.split('@')[0].replace(/^cast:/, ''));

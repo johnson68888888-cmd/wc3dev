@@ -36,7 +36,7 @@ mkdirSync(`${out}data`, { recursive: true });
 statuses();
 cpSync('art/music', `${out}data/music`, { recursive: true });
 const older = (file, tool) => modified(`${out}data/${file}`) < modified(`${root}tools/${tool}`);
-if (older('soundscape.json', 'soundscape.mjs')) await import('./soundscape.mjs');
+if (['soundscape', 'voices'].some((key) => older('soundscape.json', key + '.mjs'))) await import('./soundscape.mjs');
 if (older('soil-fine-alb.mips', 'soil.mjs')) (await import('./soil.mjs')).lay();
 const treeInputs = ['trees', 'trees-crown', 'trees-leaves', 'trees-pixels', 'trees-wood'];
 if (
@@ -56,6 +56,7 @@ await (await import('./outfits.mjs')).outfits();
 await (await import('./refit.mjs')).refit();
 await (await import('./masonry.mjs')).masonry();
 (await import('./facade.mjs')).barracks(out + 'data/');
+await (await import('./factions/bake.mjs')).refresh();
 // Finish poses last. A later merge from a builder would restore pre-fit sockets and bounds.
 (await import('./sew.mjs')).sew(out + 'data/');
 await (await import('./ranks.mjs')).ranks(out + 'data/');
@@ -145,6 +146,7 @@ for (const name of [
 ]) {
   copy(`games/bastion3d/src/assets/icons/2x/${name}.webp`, `${out}data/${name}.webp`);
 }
+copy('art/factions/portraits.webp', `${out}data/factions.webp`);
 copy('games/bastion3d/src/assets/legion/fx/stamps.webp', `${out}data/stamps.webp`);
 copy(`${root}data/bake/horde.webp`, `${out}data/horde.webp`);
 for (const tile of ['cliff', 'cliff-relief', 'seabed'])

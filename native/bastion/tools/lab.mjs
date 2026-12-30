@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { createServer } from 'vite';
 import { COLONY } from '../../../games/bastion3d/src/data/horde-sites.ts';
+import { ALIAS, SKIN } from './lab-names.mjs';
 
 const root = 'games/bastion3d';
 const core = 'native/bastion/data/core/';
@@ -72,45 +73,6 @@ const [
     'model-lab',
   ].map(web),
 );
-/** Names the two games write differently. */
-const ALIAS = { 星帽魔女: '万法之主', 奥术星神: '万法之主·奥术星神', 蚀日女皇: '万法之主·蚀日女皇' };
-/** Neutral buildings by the look they have on this game's maps. */
-const SKIN = {
-  矮人雇佣兵营: 'mercenary-hall',
-  废弃铁矿: 'iron-mine',
-  宝石矿: 'gem-mine',
-  废弃堡垒: 'lost-fort',
-  传送门: 'gate',
-  树脂工坊: 'resin-works',
-  守林人营地: 'warden-lodge',
-  林间商站: 'forest-depot',
-  鹿角祭石: 'antler-stone',
-  沉没王庭: 'court-palace',
-  潮汐神殿: 'court-temple',
-  海神圣泉: 'court-spring',
-  深渊宝库: 'court-vault',
-  远古海神石碑: 'court-stele',
-  龙脊机械工坊: 'sky-works',
-  苍穹能源圣殿: 'sky-shrine',
-  龙皇神庭: 'sky-palace',
-  三联机兵巢: 'sky-hive',
-  星核宝库: 'sky-vault',
-  万象天空城: 'arcane-palace',
-  大魔法学院: 'arcane-college',
-  元素祭坛: 'arcane-altar',
-  魔力水晶矿: 'arcane-mine',
-  禁咒图书馆: 'arcane-library',
-  奥术传送阵: 'arcane-portal',
-  金矿: 'mine',
-  伐木营地: 'lumber',
-  哨塔废墟: 'tower',
-  烽火台: 'beacon',
-  圣泉: 'shrine',
-  落石机关: 'trap',
-  宝藏: 'cache',
-  营火: 'campfire',
-  沉船: 'wreck',
-};
 /** Shown by client/lab/still.gd or in a battle's own woods. */
 const STILL = { 驮货牦牛: { still: 'yak' }, 掉落物: { still: 'loot' }, 林间草地: { glade: true } };
 const text = (s) => (typeof s === 'string' ? s : undefined);
@@ -187,8 +149,10 @@ function moves(name) {
 /** The buildings of the horde camp and whatever stands by itself (props.mjs), by name. */
 const CAMP = { 主巢: 'hive', 尸巢: 'nest', 嚎叫图腾: 'totem', 尸坑: 'pit', 骨刺塔: 'spike', 孵化池: 'pool' };
 for (const [id, c] of Object.entries(COLONY)) CAMP[c.name] = id;
-const { props } = JSON.parse(fs.readFileSync('native/bastion/out/data/props.json', 'utf8'));
-for (const [id, p] of Object.entries(props)) CAMP[p.name] = id;
+const stock = (name) => JSON.parse(fs.readFileSync(`native/bastion/out/data/${name}.json`, 'utf8')).props;
+const props = stock('props');
+const homes = stock('factions');
+for (const [id, p] of Object.entries({ ...props, ...homes })) CAMP[p.name] = id;
 const TIER = { 要塞: ['指挥中心', 1], 堡垒: ['指挥中心', 2] };
 function exhibit(name) {
   const [base, level] = TIER[name] ?? [ALIAS[name] ?? name, undefined];
@@ -229,6 +193,15 @@ function country(models) {
   const names = (acts) => all.filter((m) => !m.actor === !acts).map((m) => m.name);
   return [group('单位', names(true)), group('建筑与场景', names(false))];
 }
+/** Who serves a side as its own troops, and what they live in and defend (tools/factions). */
+function faction(side) {
+  const of = (key) => key.startsWith(`${side}-`);
+  const men = units.filter((u) => u.icon[0] === 'factions' && of(u.key.slice(5))).map((u) => u.name);
+  const built = Object.entries(homes)
+    .filter(([id]) => of(id))
+    .map(([, p]) => p.name);
+  return [group('阵营士兵', men), group('阵营建筑', built)];
+}
 const dressing = Object.entries(props)
   .filter(([id]) => id.startsWith('dress-'))
   .map(([, p]) => p.name);
@@ -253,6 +226,7 @@ const LIST = {
       Object.values(natures.NATURES).map((n) => n.name),
     ),
     { name: '遗后的侍从', items: retinue() },
+    ...faction('calamity'),
   ],
   canyon: country(canyon.CANYON_MODELS),
   thornwood: country(wood.THORNWOOD_MODELS),
@@ -270,8 +244,8 @@ const LIST = {
       Object.values(halls.ARMS).map((h) => h.name),
     ),
   ],
-  sky: zoned(sky.ZONES, sky.SKY),
-  arcane: zoned(arcane.ARCANE_ZONES, arcane.ARCANE),
+  sky: [...zoned(sky.ZONES, sky.SKY), ...faction('sky')],
+  arcane: [...zoned(arcane.ARCANE_ZONES, arcane.ARCANE), ...faction('arcane')],
   wild: [
     ...outdoors.map((s) =>
       group(

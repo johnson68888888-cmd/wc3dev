@@ -70,6 +70,8 @@ pub struct Spec {
     pub shot: f32,
     pub factor: f32,
     pub stride: f32,
+    /// Seconds of the idle clip.
+    pub idle: f32,
     pub arc: f32,
     pub high: f32,
 }

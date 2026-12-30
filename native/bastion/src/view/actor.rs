@@ -115,7 +115,8 @@ impl View {
             raised
         } else {
             nimble = 0.45;
-            (60. + 19. * math::fract(tick as f32 / 58. + u.phase), 19. / 58.)
+            let round = d.idle * HZ as f32;
+            (60. + 19. * math::fract(tick as f32 / round + u.phase), 19. / round)
         };
         Pose { yaw, nimble, lands, blows, ash, pose, pace, mourned: mourned.is_some() }
     }

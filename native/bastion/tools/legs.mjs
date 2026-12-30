@@ -29,7 +29,7 @@ function further(q, k) {
 }
 /** The mean stand of each thigh over the clip. */
 function means(legs, at) {
-  const sums = legs.map(() => new T.Vector4());
+  const sums = legs.map(() => new T.Vector4(0, 0, 0, 0));
   for (let i = 0; i < KEYS; i++) {
     at(i);
     for (const [k, [thigh]] of legs.entries()) {

@@ -33,6 +33,8 @@ both sides of its source.glb straight on into `src/assets/ground/cliff*.webp` (n
 <delivery folder>` reduces, packs and files them. The five domain grounds (`ground/cinder`, `mould`, `seabed`,
 `marble`, `astral`) are images only, from Tripo's image generator: `reference.webp` is the full-size original of
 `src/assets/ground/<name>.webp`.
+`factions/` holds the soldiers and buildings of the domains and the calamities. Only the Godot game reads them:
+`native/bastion/tools/factions/bake.mjs` takes source.glb as it is. `portraits.webp` is cut from the references.
 The original Tripo downloads stay outside Git. Raw paths are relative to D:\w3cdev-art. Use the task id
 to identify the source, including previously text-generated props with no image. Legacy assets without a
 verified Tripo task are recorded separately. Unknown history is left empty.

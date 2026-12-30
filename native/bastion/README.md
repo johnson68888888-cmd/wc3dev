@@ -109,7 +109,25 @@ switch `core:colony.expansion` and the native numbers as they are. tools/colony.
 writes the camp model table to colony.json. The director's sites and army use the separate director.json.
 The matching mesh prefixes prevent the two bakes from replacing one another. tools/barracks.mjs [U01 …]
 bakes only its bodies. tools/gait.mjs measures how far the feet of every baked body reach and, with `write`, puts
-that stride into the unit rows: run it from native/bastion after any bake or tool that rewrites them.
+that stride and the seconds of the idle into the unit rows: run it from native/bastion after any bake or tool that
+rewrites them. Every bake passes through tools/poise.mjs: it spreads the fitted corrections over neighbouring poses,
+closes the loops, slows a joint that jumps and leads a move out of and back into the stance. gait-check.mjs then stops
+the bake if a body twitches or swings arm and leg of one side.
+Everybody on two legs shares one walk, tools/stroll.mjs: heel first, over the ball, the hips over the bearing foot, the
+chest and the arms against them, at the speed of the unit. A new body needs one row in WALKERS (stroll-forms.mjs): a
+style (plain, soldier, heavy, mage, lady, scout, giant, golem, dead, rush, waddle) and what is its own, such as a hand
+that carries something. stroll-rig.mjs knows the names of its joints. Its old walk is only read for its carriage and
+its cloth. Beasts, floaters and bodies without a row keep the walk of their clip. tools/wrist.mjs (HANDS) keeps a hand
+on a hilt in line with its arm, tools/clench.mjs (FISTS) closes the fingers of a glove without finger bones.
+tools/regal.mjs [K24 …] paints the 4K skins of the calamities from the raw Tripo meshes (RAW_ART, default
+D:/w3cdev-art): folds and edges, then colour, roughness, metal and open sky per material (regal-grade.mjs). Its
+pictures are kept in art/calamity/*/detail and pigment.mjs lays them on the bodies.
+tools/factions/ makes the soldiers and buildings of the domains and the calamities (lab groups 阵营士兵 and 阵营建筑).
+`reduce.mjs` cuts the raw Tripo meshes (found by originals.mjs in D:/w3cdev-art) to their budget, `weigh.mjs` binds
+them, `author.mjs` writes the source of each with its clips and its manifest row to art/factions, `portraits.mjs` draws
+their icons, `bake.mjs` puts them into the game. The first four need GLTF_TOOLS (installed @gltf-transform/cli).
+Moves are tables of poses in shares of the height (`moves-*.mjs`, `larva.mjs`). Their walk in the game is that of
+stroll.mjs, the one in the source file only gives it their carriage. No match recruits or builds them yet.
 tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
 coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
 desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras

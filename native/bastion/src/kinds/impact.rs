@@ -31,6 +31,10 @@ impl Projectile {
     pub fn hero(self) -> bool {
         matches!(self,Self::Unit(k) if UnitKind::HEROES.contains(&k))
     }
+    /// Flies too fast to be seen: its ray is drawn instead.
+    pub fn bullet(self) -> bool {
+        self == Self::Snipe || matches!(self,Self::Unit(k) if k.shoots_bullets())
+    }
     pub fn visual(self) -> usize {
         match self {
             Self::Unit(k) => k.index(),

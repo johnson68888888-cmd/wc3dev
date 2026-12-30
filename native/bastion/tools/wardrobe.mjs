@@ -9,6 +9,7 @@ import { clear } from './clearance.mjs';
 import { finish } from './detail-paint.mjs';
 import { step } from './footwork.mjs';
 import { widen } from './legs.mjs';
+import { inRow, poised } from './poise.mjs';
 import { restPose } from './rest.mjs';
 import { staffHand, staffPose, winding } from './scepter.mjs';
 import { fitGrip } from './stock.mjs';
@@ -129,6 +130,10 @@ export function maps(key, files, dst, size) {
 
 export async function troop(key, dst) {
   const { m, part, files } = await soldier(key);
-  emit(key, part, null, 80, (cb) => dressedMotion(m, clear(key, m, step(key, m, drape(m, staffPose(m, cb))))));
+  m.owner = key;
+  const show = poised(m, inRow(['Walk', 'Attack', 'Die', 'Idle'], 20), (cb, bare) =>
+    dressedMotion(m, bare ? cb : clear(key, m, step(key, m, cb))),
+  );
+  emit(key, part, null, 80, (cb) => show(drape(m, staffPose(m, cb))));
   maps(key, files, dst, swing[key] ? 2048 : 1536);
 }
