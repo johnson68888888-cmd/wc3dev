@@ -17,7 +17,6 @@ static func setup(b)->void:
   b.layer(name_of,mesh,load("res://hero/watcher/%s.gdshader"%name_of),n,order,low)
   b.batches[name_of].material_override.set_shader_parameter("eddies",block)
  part.call("char",b.sheet(40,40),56,-7)
- part.call("furrow",b.sheet(9,72),48,-6)
  part.call("sunlit",b.sheet(36,36),40,-4)
  part.call("pyre",box,64,0)
  part.call("blast",box,96,1)
@@ -48,14 +47,14 @@ static func draw(b,e:Dictionary,p:Vector3,q:Vector3,r:float,t:float,life:float)-
  match e.key:
   "focus":
    match int(r):
-    0:Shot.nock(b,p,q,t,life)
+    0:b.piercing.nock(b,p,q,t,life)
     1:
      Shot.gather(b,p,q,t,life)
      Rain.star(b,q,b.ranked(1),t-life)
     4:Dawn.gather(b,p,t,life)
     _:return false
-  "pierce":Shot.pierce(b,p,q,r,t)
-  "pierceBoom":Shot.shatter(b,q,r,t)
+  "pierce":b.piercing.pierce(b,e,p,q,r,t)
+  "pierceBoom":b.piercing.burst(b,q,r,t)
   "flare":Rain.rain(b,q,r,t,life)
   "meteor":Rain.crash(b,q,r,t)
   "dawn":Dawn.dawn(b,q,r,t)

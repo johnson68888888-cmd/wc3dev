@@ -19,7 +19,7 @@ func run(game,path:String)->void:
   lab.foes=int(row[3])
   lab.gap=float(row[4])
   # A round that ends would start the clock again.
-  lab.sturdy=true
+  lab.sturdy=not OS.get_cmdline_user_args().has("mortal")
   lab.choose(int(place[0]),int(place[1]),int(place[2]))
   await get_tree().process_frame
   while lab.busy or game.mode!="battle":await get_tree().process_frame

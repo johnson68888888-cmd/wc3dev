@@ -255,8 +255,18 @@ impl Sim {
         }
         let patient = &mut self.s.units[best.1];
         patient.heal(if patient.hero() { m.hero_factor * m.amount } else { m.amount });
+        // A thread to a cloaked patient must have the same audience as the patient.
+        let concealed = patient.hero() && !self.s.seats[source.seat].leader.visible(self.s.step);
         let at = patient.pos;
+        let model = &r.units[patient.k];
+        let height = model.height * patient.scale * if model.factor > 0. { model.factor } else { 1. };
+        let height = if patient.hero() { height * self.avatar_scale(r, source.seat) } else { height };
+        let cue = Event::Mended {
+            patient: at,
+            priest: (source.k == UnitKind::PRIEST).then_some((source.pos, height)),
+            viewers: if concealed { self.s.teams.sharers(source.seat) } else { u16::MAX },
+        };
         self.s.units[priest].heal_ready = Some(self.s.step + ticks(m.interval));
-        self.s.emit(Event::Mended(at));
+        self.s.emit(cue);
     }
 }

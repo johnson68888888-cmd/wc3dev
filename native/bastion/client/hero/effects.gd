@@ -3,6 +3,9 @@ extends "res://wild/effects.gd"
 var leader:=Vector3.ZERO
 var live_hero:=false
 var dormant:=true
+var revision:=-1
+var last_step:=-1
+const STEP=preload("res://hero/socket.gd").STEP
 const Rites=preload("res://hero/rites.gd")
 const Hurts=preload("res://hero/hurts.gd")
 var rites:=Rites.new()
@@ -29,16 +32,26 @@ func prepare(host)->void:
  await host.breathe(.45)
 
 func present(state:Dictionary,back:float)->void:
+ var playback:=int(state.replay.revision) if state.has("replay") else -1
+ if revision!=playback or state.step<last_step:
+  mine.clear()
+  rites.spin.wind.clear()
+  rites.spin.seen=-1
+  rites.guard.reset()
+  rites.fracture.centres.clear()
+  rites.piercing.anchors.clear()
+ revision=playback
+ last_step=int(state.step)
  rites.spin.turn(world,back)
  aura.present(state,back)
  var shooting:=quiver.look(world,state)
  var lent:PackedFloat32Array=world.sim.lent(back)
- if lent.is_empty() and not shooting and state.effects.is_empty() and state.ancients.is_empty(
-  ) and state.dragon.until<=state.step and dormant:return
+ var quiet:bool=lent.is_empty() and not shooting and state.effects.is_empty() and state.ancients.is_empty()
+ quiet=quiet and state.dragon.until<=state.step and not rites.spin.wind.active and not rites.blessing.count
+ if quiet and dormant:return
  begin()
  rites.begin()
- dormant=lent.is_empty() and not shooting and state.effects.is_empty() and state.ancients.is_empty()
- dormant=dormant and state.dragon.until<=state.step
+ dormant=quiet
  if dormant:
   mine.clear()
   finish()
@@ -47,6 +60,8 @@ func present(state:Dictionary,back:float)->void:
  live_hero=state.leader!=null and state.leader.id>0
  if live_hero:
   leader=ground([state.leader.x,state.leader.z]).lerp(ground(state.leader.prev),back)
+ rites.blessing.draw(rites,(state.step-back)*STEP)
+ rites.spin.wind.draw(rites,state.step-back)
  if shooting:quiver.draw(rites,back)
  dragon_view(state,back)
  rites.cold.gate.lead(self,state.dragon,(state.step-back-state.dragon.born)*.05)
@@ -58,8 +73,14 @@ func present(state:Dictionary,back:float)->void:
 
 func field_effects(state:Dictionary,back:float)->void:
  for e in state.effects:
-  var t:float=maxf(.0,state.step-e.start-back)*.05
-  var life:float=e.life*.05
+  var t:float=(state.step-e.start-back)*STEP
+  # A mark replaces focus one simulation step before the interpolated weapon reaches its contact pose.
+  if t<0.:
+   match e.key:
+    "stomp","bulwark","unbowed","pierce":pass
+    "echo","pierceBoom":continue
+    _:t=0.
+  var life:float=e.life*STEP
   var q:=ground(e.q)
   var p:=ground(e.p)
   var r:float=e.radius
@@ -97,7 +118,7 @@ func field_effects(state:Dictionary,back:float)->void:
    "promotion":
     for i in 3:veil(q,r*.46,1.35+i*.38,6,t,life,id+i)
    "lordStrike":Hurts.struck(rites,q,1.45 if r<3 else 2.,t,int(r) in [2,3,4])
-   "bulwark","unbowed":rites.iron.wall(rites,e,leader if mine[id] else p,t,life,mine[id])
+   "bulwark","unbowed":rites.iron.wall(rites,e,p,t,life)
 
 func sentry_bolt(p:Vector3,q:Vector3,r:float,t:float,life:float)->void:
  var src:=p+Vector3.UP*r*.73

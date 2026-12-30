@@ -65,9 +65,10 @@ struct Wound(u32, f32, f32, f32, f32, bool, i32);
 /// The picture never shows more labels than this at once, so a siege step sends only its hardest blows.
 const WOUNDS: usize = 48;
 /// What the field shows of a blow, for friend and foe alike: `[kind, x, z, a, b, c]`.
-/// 0 a struck body (force 0 to 2, unit), 1 a sniper's round (its mark), 2 a healed body, 3 a blast.
+/// 0 a struck body (force 0 to 2, unit), 1 a sniper's round (its mark), 2 an ivory blessing, 3 a blast.
+/// 4 a field priest's heal (source x, z, step), 5 a heal from outside sight. Both append patient height.
 #[derive(Serialize, Clone, Copy)]
-struct Strike(u8, f32, f32, f32, f32, f32);
+struct Strike(u8, f32, f32, f32, f32, f32, #[serde(skip_serializing_if = "Option::is_none")] Option<f32>);
 const STRIKES: usize = 160;
 const HARD: f32 = 30.;
 impl Stage {
@@ -100,7 +101,7 @@ impl Stage {
             s.3 = s.3.max(force);
             return;
         }
-        self.strike(lens, Strike(0, b.p.0, b.p.1, force, b.k.index() as f32, 0.));
+        self.strike(lens, Strike(0, b.p.0, b.p.1, force, b.k.index() as f32, 0., None));
     }
     /// Blows of one step on one target add up, as they do in the label that shows them.
     fn wounded(&mut self, target: u32, amount: f32, b: crate::events::Struck, lens: &Lens) {

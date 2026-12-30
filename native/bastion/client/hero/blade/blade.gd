@@ -7,6 +7,7 @@ static func setup(b)->void:
   for part in ["tip","hilt"]:
    var line:=PackedVector3Array()
    for v in arms[key][part]:line.append(Vector3(v[0],v[1],v[2]))
+   if key=="iron-hammer" and part=="tip":b.fracture.tip.path=line
    for layer in [key,"far-"+key]:b.batches[layer].material_override.set_shader_parameter(part,line)
  b.layer("gust",b.sheet(64,9),preload("res://hero/blade/gust.gdshader"),96,3,b.sheet(26,4))
  b.layer("gyre",b.parts(420),preload("res://hero/blade/gyre.gdshader"),6,3,b.parts(150))
@@ -18,7 +19,7 @@ static func setup(b)->void:
 static func draw(b,e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  var r:float=e.radius
  match e.key:
-  "windwalk":vanish(b,at,p,r,t)
+  "windwalk":b.spin.wind.vanish(b,p,t)
   "windNova":ambush(b,q,r,t)
   "mirror":thrown(b,p,q,r,t,life)
   "bladeWave":wave(b,at,q,r,t)
@@ -155,28 +156,6 @@ static func dash(b,p:Vector3,q:Vector3,r:float,t:float)->void:
  b.stones(q,r*1.05,t-.02,SUN,22,.8,.85)
  b.lamp(q+way,Color("#ff8a40"),r*2.6,6.*exp(-8.*t))
  b.lamp(p.lerp(q,.45),Color("#ff7030"),r*2.4,3.4*exp(-10.*t))
-
-## The air shuts where he stood, and three hooks of it whip out over the ground he may strike.
-static func vanish(b,at:Vector3,p:Vector3,r:float,t:float)->void:
- var h=b.world.current.leader
- var yaw:float=h.yaw if h!=null else 0.
- steel(b,at,yaw,minf(80.+DRAW.x+DRAW.y*t,99.),DRAW.y,.16,0.,fade(t,.06,.26)*.8,WIND)
- var u:=clampf(t/.5,0.,1.)
- var out:=1.-pow(1.-u,3.)
- for i in 3:
-  var v:Vector4=b.randoms[(b.salt+i*13)%b.randoms.size()]
-  gust(b,p+UP*(.45+.35*i),lerpf(.8,r,out)*(.86+.14*v.z),yaw+TAU*i/3.+1.7*out,.86,r*(.14+.1*out),t,(1.-u)*1.15,WIND,.7,
-   b.salt+i*5,-.1-.08*i)
- # A thin spiral climbs him and closes over his head.
- for i in 6:
-  var a:=t-.035*i
-  if a<0. or a>.32:continue
-  var w:=a/.32
-  gust(b,at+UP*(.2+.4*i),1.25-.13*i-.25*w,yaw+i*1.25+5.*w,1.15,.34,a,windowed(w)*.85,WIND,.8,b.salt+i*3,.1)
- dust(b,p,r*.8,t,.75,b.salt,.8)
- if t<.7:
-  b.tint=Color(.36,.3,.22)
-  b.emit("gyre",p+UP*.1,Basis(UP,yaw+4.*minf(t,.12)).scaled_local(Vector3.ONE*r*.6),Color(t,.12,b.salt%211,9.))
 
 ## The blow out of hiding: one cut through the target, and the shock of the air over all it reaches.
 static func ambush(b,q:Vector3,r:float,t:float)->void:
