@@ -32,15 +32,15 @@ jobs:
           key: "native-release-${{ env.RUST }}-${{ hashFiles('native/bastion/Cargo.lock') }}"
       - run: |
           git fetch --depth=1 origin 723b6171893f08d1f71ad1083ef19d927257f3e1
-          cp -r native/bastion /tmp/old
-          rm -rf /tmp/old/src/lab
+          mkdir -p /tmp/was/native && cp -r native/bastion /tmp/was/native/ && cp -r experiments /tmp/was/
+          rm -rf /tmp/was/native/bastion/src/lab
           for f in $(git ls-tree -r --name-only FETCH_HEAD native/bastion/src/lab native/bastion/src/lab.rs native/bastion/src/deeds/doom/retinue.rs); do
-            mkdir -p "/tmp/old/$(dirname "${f#native/bastion/}")"
-            git show "FETCH_HEAD:$f" > "/tmp/old/${f#native/bastion/}"
+            mkdir -p "/tmp/was/native/bastion/$(dirname "${f#native/bastion/}")"
+            git show "FETCH_HEAD:$f" > "/tmp/was/native/bastion/${f#native/bastion/}"
           done
-          for d in /tmp/old native/bastion; do
+          for d in /tmp/was/native/bastion native/bastion; do
             cat tmp-probe/probe.rs >> "$d/src/lab/melee_tests.rs"
             (cd "$d" && cargo test --release --locked -p bastion_core --lib --no-run)
           done
           run() { (cd "$2" && $(ls -t target/release/deps/bastion_core-* | grep -v '\.d$' | head -1) lab::melee_tests::probe --exact --nocapture | grep PROBE | sed "s/^/$1 /"); }
-          for n in 1 2; do run old /tmp/old; run new native/bastion; done
+          for n in 1 2; do run old /tmp/was/native/bastion; run new native/bastion; done
