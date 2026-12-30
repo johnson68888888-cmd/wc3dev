@@ -1,6 +1,8 @@
 // Mix a short stereo take per rehearsal using the same sample cuts and hit times as the game.
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { bed, field } from './aura-sound.mjs';
+import { take } from './companions/foley.mjs';
+import { renderOrders } from './companions/orders.mjs';
 import { mixWings } from './flight-foley.mjs';
 import { cues as forms } from './skill-cues.mjs';
 import { foley } from './skill-foley.mjs';
@@ -175,10 +177,12 @@ function render(key, row, cue = cues[key], loop = false) {
   }
   write(`${folder}skill-${key}.wav`, bytes);
 }
-for (const [key, row] of Object.entries(casts)) render(key, { feet, run, ...row });
+for (const [key, row] of Object.entries(casts))
+  render(key, { feet, run, ...row }, row.section ? take.bind(null, key) : cues[key]);
 const fields = JSON.parse(read('native/bastion/client/skills/auras.json'));
 for (const [key, row] of Object.entries(fields.fields)) {
   render(key, { ...fields.preview, ...row }, field.bind(null, key));
   render(key + '-idle', { period: row.period, life: row.period * 4 }, bed.bind(null, key), true);
 }
 mixWings(render);
+renderOrders(render, casts);

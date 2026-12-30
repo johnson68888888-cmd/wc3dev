@@ -1,4 +1,5 @@
 # Reusable visual casts and [persistent auras](auras/README.md)
+See [ten arts and ten summons](retinue/README.md) for their keys, sockets and independent orders.
 Use [wing attachments](flight/README.md) for a persistent back socket and separate motion states.
 
 | Key | Cast | Extra inputs in world metres |

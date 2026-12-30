@@ -17,6 +17,9 @@ func _initialize()->void:
   var geometry:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"geometry.json"))
   for key in geometry:
    if key.begins_with("siege-") and geometry[key].has("levels"):maps(keys,key)
+ if FileAccess.file_exists(folder+"rite-catalog.json"):
+  var creatures:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"rite-catalog.json"))
+  for key in creatures:maps(keys,"rite-"+key)
  var bad:=0
  for key in keys:
   if not squeeze(folder+key,every):bad+=1

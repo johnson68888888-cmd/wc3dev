@@ -33,6 +33,7 @@ const ACTS={
  "phoenix":preload("res://skills/phoenix.gd")
 }
 const Spectres=preload("res://skills/doubles.gd")
+var forms:=preload("res://skills/retinue/forms.gd").new()
 var doubles:={}
 var image_set:=""
 var release_points:=PackedVector3Array()
@@ -57,7 +58,11 @@ func prepare(host)->void:
 # The showcase loads the whole catalogue. Heroes can preload just their own selection at spawn.
 func equip(key:String)->void:
  if equipped.has(key):return
- if key in FAMILIES or key in ENSEMBLE or key in ACTS:
+ if key in Book.ROWS and Book.ROWS[key].has("section"):
+  if not lists.has("filament"):preload("res://skills/filament.gd").setup(self)
+  if not lists.has("arcstroke"):preload("res://skills/arts.gd").common(self)
+  preload("res://skills/retinue/score.gd").setup(self,key)
+ elif key in FAMILIES or key in ENSEMBLE or key in ACTS:
   if not lists.has("filament"):preload("res://skills/filament.gd").setup(self)
   if key in ACTS:
    if not lists.has("arcstroke"):preload("res://skills/arts.gd").common(self)
@@ -128,6 +133,9 @@ func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,ev
  tint=color
  image_set=echo if doubles.has(echo) else ""
  blade_path=path
+ if row.has("section"):
+  preload("res://skills/retinue/score.gd").draw(self,key,p,q,radius,t,grip,tip,points)
+  return
  if key in ACTS:
   release_points=launches
   ACTS[key].cast(self,p,q,radius,t,grip,tip,points)
@@ -146,3 +154,30 @@ func cast(key:String,origin:Vector3,target:Vector3,radius:float,seconds:float,ev
   "sunshot":Sunshot.cast(self,p,q,radius,t,grip,tip,points)
   "chains":Chains.cast(self,p,q,radius,t,grip,tip)
   _:ENSEMBLE[key].cast(self,p,q,radius,t,grip,tip,points)
+
+# Root follows the supplied terrain or flight path. Local +Z faces forward. The return value is the active socket.
+func companion(key:String,root:Transform3D,action:String,phase:float,id:int,amount:=1.,variant:=.0,
+ aim:=Vector3.INF,light:=.0,clock:=.0,color:=Color.WHITE)->Vector3:
+ const Group=preload("res://skills/retinue/company.gd")
+ if key not in Group.BODIES or amount<=.0 or not root.is_finite():return Vector3.INF
+ if not is_finite(phase) or absf(root.basis.determinant())<.000001:return Vector3.INF
+ if not Vector4(amount,variant,light,clock).is_finite():return Vector3.INF
+ equip(key)
+ if action not in forms.specs[Group.BODIES[key]].clips:return Vector3.INF
+ salt=posmod(id,65521)
+ tint=color
+ distant=use_lod(root.origin,Group.SIZE[key])
+ return Group.member(self,key,root,action,phase,amount,variant,aim,light,clock)
+
+# High-level playback of serialised Group.figures(). Set both arguments to the same sample when paused.
+func follower(key:String,first:Dictionary,next:Dictionary,alpha:float,id:int,slot:int,clock:float,
+ color:=Color.WHITE)->Vector3:
+ const Follower=preload("res://skills/retinue/follower.gd")
+ if key not in Follower.BODIES or first.is_empty() or next.is_empty():return Vector3.INF
+ equip(key)
+ return Follower.submit(self,key,first,next,clampf(alpha,.0,1.),id,slot,clock,color)
+
+# The simulation supplies confirmed impacts, including the victim's world position before displacement.
+func contact(impact:Dictionary,age:float,id:int,color:=Color.WHITE)->void:
+ if not impact.has("kind"):return
+ preload("res://skills/retinue/follower.gd").contact(self,impact,age,id,color)

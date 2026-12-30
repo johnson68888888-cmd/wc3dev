@@ -82,8 +82,18 @@ func drag(lab,x:float)->void:
  var fraction:=clampf((x-bar.position.x)/bar.size.x,0.,1.)
  jump_to(view.row.life*fraction,view)
 
+func hotkey(lab,index:int)->bool:
+ var v=lab.skills
+ if v.orders.supports(v.key) and index<5:lab.act("band%d"%index)
+ elif v.flight.visible and index<6:lab.act("chapter%d"%(index+1))
+ elif v.key in Book.AURAS:
+  if index<Book.AURAS.size():lab.choose(lab.leaf,lab.shelf,index)
+ else:return false
+ return true
+
 func action(lab,id:String)->bool:
  var view=lab.skills
+ if view.orders.respond(lab,id):return true
  if view.flight.visible and view.flight.panel.respond(lab,id):return true
  match id:
   "studio":view.toggle()

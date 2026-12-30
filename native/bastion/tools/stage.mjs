@@ -12,6 +12,7 @@ cpSync(`${root}client`, out, { recursive: true });
 const modified = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 const inputs = [
   `${root}tools/skill-motion.mjs`,
+  `${root}tools/companions/hands.mjs`,
   `${root}tools/skill-forms.mjs`,
   `${root}tools/skill-gestures.mjs`,
   `${root}tools/skill-actions.mjs`,
@@ -48,6 +49,7 @@ const poses = ['moves.vat', 'moves.json', 'arts.vat', 'arts.json', 'rise.vat', '
 if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inputs.map(modified))))
   await import('./skill-motion.mjs');
 await import('./skill-assets.mjs');
+await import('./companions/pack.mjs');
 cpSync(`${root}data/core`, `${out}data/core`, { recursive: true });
 const sheet = `${root}client/skills/casts.json`;
 const wings = `${root}client/skills/flight/beats.json`;
@@ -65,6 +67,8 @@ const sounds = [
   wings,
   `${root}tools/flight-foley.mjs`,
   `${root}tools/skill-sound.mjs`,
+  `${root}tools/companions/foley.mjs`,
+  `${root}tools/companions/orders.mjs`,
   `${root}tools/skill-cues.mjs`,
   `${root}tools/skill-foley.mjs`,
   `${root}tools/skill-sounds-extra.mjs`,
@@ -73,7 +77,9 @@ const sounds = [
   ...['combat.pcm', 'calamity.pcm', 'casts.pcm', 'bodies.pcm', 'soundscape.json'].map((key) => `${out}data/${key}`),
 ];
 const fresh = Math.max(...sounds.map(modified));
-const keys = Object.keys(JSON.parse(readFileSync(sheet)).casts);
+const { casts } = JSON.parse(readFileSync(sheet));
+const keys = Object.keys(casts);
+for (const [key, row] of Object.entries(casts)) if (row.section === 'summons') keys.push(`order-${key}`);
 keys.push(...Object.keys(JSON.parse(readFileSync(wings)).wings));
 for (const key of Object.keys(JSON.parse(readFileSync(auras)).fields)) keys.push(key, key + '-idle');
 if (keys.some((key) => modified(`${out}data/skill-${key}.wav`) < fresh)) await import('./skill-sound.mjs');

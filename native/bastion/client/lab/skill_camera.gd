@@ -65,9 +65,11 @@ func track(key:String,p:Vector3,q:Vector3,t:float,stage,still:=false)->void:
    if still:place(UP*.78,5.84,25.,19.)
    elif key in Book.AURAS:preload("res://lab/aura_preview.gd").frame(self,t+Book.aura_data.preview.hit)
    elif key in Scenes.Arts.EXTRA:Scenes.frame(self,key,p,q,t)
+   elif Book.ROWS[key].has("section"):preload("res://lab/retinue/lens.gd").direct(self,key,p,q,t)
    else:Shots.frame(self,key,p,q,t)
  inset=Vector2.ZERO
  var offset:=key in Motion.SET or key in Shots.Score.KEYS or key in Book.AURAS or key in Scenes.Arts.EXTRA
+ if key in Book.ROWS and Book.ROWS[key].has("section"):offset=true
  if offset and menu and not menu.bare and menu.tall>0.:
   var left:=clampf((menu.LEFT+16.)/maxf(1.,menu.wide),.0,.29)
   inset=Vector2(-left*.5*menu.wide/menu.tall,-.057)

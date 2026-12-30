@@ -51,6 +51,8 @@ the same optional sockets. Use `skills/sequence.gd` for the contact times and pa
 See [actor inputs](../../native/bastion/client/skills/ACTS.md) for mirrored bodies, paths and successive releases.
 Keep damage, healing, displacement and target selection in the simulation. Run `qa <dir> lab skills` to check
 the sockets, contacts, rewind, hero registration and cleanup.
+For [arts and summons](../../native/bastion/client/skills/retinue/README.md), choose a single cast or a
+persistent companion group. Test orders, strikes, equipment and cleanup with `qa <dir> lab skills new`.
 For a [persistent aura](../../native/bastion/client/skills/auras/README.md), keep a source per bearer and
 submit its position and elapsed game time with `rites.aura`. Preserve the last marks as the effect cools.
 Use `qa <dir> lab skills auras` for the hold control, moving trail, rewinds and retirement.

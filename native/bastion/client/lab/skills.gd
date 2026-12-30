@@ -7,6 +7,8 @@ var stage:=preload("res://lab/stage.gd").new()
 var player:=preload("res://lab/skill_player.gd").new()
 var roles:=preload("res://lab/skill_roles.gd").new()
 var lens:=preload("res://lab/skill_camera.gd").new()
+var orders:=preload("res://lab/retinue/orders.gd").new()
+var company:=preload("res://lab/retinue/director.gd").new()
 var flight:=preload("res://lab/wing_stage.gd").new()
 var warmed:=false
 var studio:=not OS.get_cmdline_user_args().has("battle")
@@ -123,6 +125,7 @@ func piece(id:String,source:MeshInstance3D)->MeshInstance3D:
  return node
 
 func select(id:String,night:bool)->void:
+ orders.clear()
  key=id
  dark=night
  visible=not id.is_empty()
@@ -144,6 +147,7 @@ func select(id:String,night:bool)->void:
  origin=bank.on_ground(Vector3.LEFT*row.range*.5)
  goal=bank.on_ground(Vector3.RIGHT*row.range*.5)
  roles.select_cast(self)
+ if row.has("section"):company.select(self)
  fixed=-1.
  last_time=-1.
  draw_at(player.seconds)
@@ -234,6 +238,9 @@ func socket(t:float,tip:=false)->Vector3:
 
 func draw_at(seconds:float)->void:
  last_time=seconds
+ if orders.mode:
+  orders.draw(self,seconds)
+  return
  if flight.visible:
   flight.draw(self,seconds)
   return
@@ -241,6 +248,10 @@ func draw_at(seconds:float)->void:
  if studio:lens.track(key,origin,goal,t,stage,player.still)
  last_view=world.cam.transform
  bank.begin()
+ if row.has("section"):
+  company.draw(self,t,seconds)
+  bank.finish()
+  return
  if key in Score.KEYS or key in roles.Motion.SET or key in Book.AURAS or key in roles.acts.Arts.EXTRA:
   if key in Score.KEYS:roles.ensemble.draw_at(self,t,seconds)
   else:roles.draw_at(self,t,seconds)

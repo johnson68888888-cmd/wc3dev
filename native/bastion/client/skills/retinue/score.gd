@@ -1,0 +1,46 @@
+# All extra skills share these batches. Ordinary soldiers never load a creature's textures.
+extends "res://skills/retinue/company.gd"
+const Pack=preload("res://skills/retinue/pack.gd")
+const Column=preload("res://skills/retinue/column.gd")
+const Aerial=preload("res://skills/retinue/sky.gd")
+const Edge=preload("res://skills/edge_track.gd")
+
+static func setup(b,key:String)->void:
+ b.forms.prepare(b,Book.ROWS[key].forms)
+ Aerial.setup_wings(b,key)
+ if b.lists.has("chaff_wake"):return
+ Edge.setup(b)
+ vapour(b)
+ b.layer("chaff_wake",b.parts(171),preload("res://skills/retinue/gust.gdshader"),114,4,b.parts(42))
+ b.layer("current_jet",b.bands(23,79,6),preload("res://skills/retinue/jet.gdshader"),114,5,b.bands(9,39,3))
+ b.layer("rite_iris",QuadMesh.new(),preload("res://skills/retinue/suture.gdshader"),106,2)
+ surface(b,"rite_shade",preload("res://skills/retinue/shade.gdshader"),168,-6)
+ b.layer("arrest",b.parts(363),preload("res://skills/retinue/arrest.gdshader"),48,5,b.parts(116))
+ b.layer("eclipse",QuadMesh.new(),preload("res://skills/retinue/collapse.gdshader"),36,0)
+ b.layer("infall",b.parts(1743),preload("res://skills/retinue/infall.gdshader"),28,2,b.parts(414))
+
+static func draw(b,key:String,p:Vector3,q:Vector3,r:float,t:float,h:Vector3,e:Vector3,marks:PackedVector3Array)->void:
+ const Sword=preload("res://skills/retinue/duel.gd")
+ const Avatar=preload("res://skills/retinue/avatars.gd")
+ const Star=preload("res://skills/retinue/astral.gd")
+ match key:
+  "stillness":Sword.arrest(b,p,q,r,t,h,e,marks)
+  "flashstep":Sword.blitz(b,p,q,r,t,h,e,marks)
+  "grapple":Sword.grapple(b,p,q,r,t,h)
+  "avatar":Avatar.golden(b,p,q,r,t,h)
+  "torrent":Avatar.torrent(b,p,q,r,t,marks)
+  "incarnate":Avatar.tiger(b,p,q,r,t)
+  "singularity":Star.crush(b,p,q,r,t,h)
+  "exchange":Star.exchange(b,p,q,r,t)
+  "rampart":Star.rampart(b,p,q,r,t,marks)
+  "ordnance":preload("res://skills/retinue/guns.gd").fire(b,p,q,r,t,marks)
+  "bastion":Pack.ram(b,p,q,r,t,marks)
+  "hunt":Pack.hunt(b,p,q,r,t,marks)
+  "kitsune":Pack.kitsune(b,p,q,r,t,marks)
+  "coil":preload("res://skills/retinue/python.gd").coil(b,p,q,r,t,marks)
+  "cavalry":Column.run(b,p,q,r,t,marks)
+  "howdah":Column.siege(b,p,q,r,t,marks)
+  "swift":Aerial.patrol(b,p,q,r,t,marks)
+  "sovereign":preload("res://skills/retinue/king.gd").sovereign(b,p,q,r,t,marks)
+  "beacon":Aerial.beacon(b,p,q,r,t,marks)
+  "ark":Aerial.ark(b,p,q,r,t,marks)

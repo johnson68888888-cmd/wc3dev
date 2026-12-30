@@ -3,6 +3,7 @@
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
+import { signals } from './companions/hands.mjs';
 import { actions } from './skill-actions.mjs';
 import { coat } from './skill-cloth.mjs';
 import { forms } from './skill-forms.mjs';
@@ -186,6 +187,7 @@ const moves = {
   run: [sprint, -casts.dash.hit, casts.dash.life - casts.dash.hit, 125],
   ...forms(casts, { stance, arm, leg, garment }),
   ...gestures(casts, { stance, arm, leg, garment, pointBlade }),
+  ...signals(casts, { stance, arm, leg, garment }),
 };
 const snap = (p) => p.toArray().map((f) => +f.toFixed(5));
 const table = { settle: await settle(casts.current, spec, model, { bone, reach, rotation, setWorld }) };

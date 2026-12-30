@@ -10,6 +10,10 @@ fn main() -> io::Result<ExitCode> {
     let name = exe.file_stem().unwrap_or_default().to_string_lossy();
     let extra: &[&str] = if name.contains("技能仓库-光环") {
         &["--", "lab", "skills", "auras"]
+    } else if name.contains("技能仓库-召唤") {
+        &["--", "lab", "skills", "summons"]
+    } else if name.contains("技能仓库-绝技") {
+        &["--", "lab", "skills", "arts"]
     } else if name.contains("幻翼") {
         &["--", "lab", "skills", "wings"]
     } else if name.contains("技能仓库") {

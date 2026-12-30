@@ -11,6 +11,8 @@ const PEAK={"pillar":.54,"tide":2.21,"rain":1.05,"storm":1.14,"current":1.04,"da
  "rewind":2.26,"phoenix":2.721}
 const LEVEL=[0,1,6,7,8,9,13,21,30]
 const Fields=preload("res://lab/aura_crowd.gd")
+const Retinue=preload("res://lab/retinue/mass.gd")
+var extra:Retinue
 var auras:Fields
 var levels:=LEVEL
 var keys:=PEAK.keys()
@@ -37,7 +39,14 @@ func prepare_mass(host,path:String,frozen:bool)->bool:
  if frozen and not await stage():return false
  bank=Bank.new()
  game.world.add_child(bank)
- bank.prepare(game.world)
+ var args:=OS.get_cmdline_user_args()
+ if args.has("new") or args.has("pets"):
+  extra=Retinue.new()
+  bank.sea=false
+ await bank.prepare(game.world)
+ if extra:
+  extra.setup(bank,where,args.has("pets"))
+  levels=extra.levels()
  if not OS.get_cmdline_user_args().has("wings") and not OS.get_cmdline_user_args().has("auras"):
   bank.bind_echo("runner",["guardsman"],Vector2(20.,39.),Vector2(.0,19.))
  if OS.get_cmdline_user_args().has("auras"):
@@ -103,6 +112,9 @@ func stage()->bool:
  return true
 
 func submit(count:int,t:float)->void:
+ if extra:
+  extra.submit(bank,count,t)
+  return
  if auras:
   auras.submit(bank,count,t)
   return

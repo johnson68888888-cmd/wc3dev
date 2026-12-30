@@ -43,6 +43,9 @@ try {
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-测试地图.exe" -Force
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-技能仓库.exe" -Force
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-技能仓库-光环.exe" -Force
+    foreach ($shelf in "绝技", "召唤") {
+        Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-技能仓库-$shelf.exe" -Force
+    }
     Copy-Item -LiteralPath "$base/尸潮孤城-Godot.exe" "$base/尸潮孤城-幻翼.exe" -Force
 } finally {
     Pop-Location

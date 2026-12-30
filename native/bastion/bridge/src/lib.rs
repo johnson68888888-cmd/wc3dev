@@ -1,5 +1,6 @@
 //! Only this crate knows Godot's ABI and owns engine values.
 mod catalog;
+mod companions;
 mod crowd;
 mod effects;
 mod frame;

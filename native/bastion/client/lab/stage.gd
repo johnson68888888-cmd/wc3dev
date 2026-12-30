@@ -168,6 +168,7 @@ func set_lighting()->void:
   "briar":"#425037","rift":"#332157","seraph":"#364a72","bloodmoon":"#5d1623"})
  contrast.merge({"mirage":"#21516e","glaive":"#234457","riposte":"#4d3941","brand":"#421538","miasma":"#384630",
   "salvo":"#645146","banner":"#744736","rewind":"#0f3753","phoenix":"#541629"})
+ contrast.merge(preload("res://lab/retinue/lens.gd").TONE)
  if contrast.has(key):fog=Color(contrast[key])
  if key in Book.AURAS:
   fog=Color(Book.AURAS[key].tone)
@@ -249,7 +250,9 @@ func sync(point:Vector3,punch:float,white:float,time:float,distance:float)->void
  exposure(time,punch)
 
 func exposure(time:float,punch:float)->void:
- if key=="storm":
+ if key=="stillness":finish.set_shader_parameter("dimming",.368*(1.-smoothstep(.231,.339,absf(time))))
+ elif key=="singularity":finish.set_shader_parameter("dimming",.579*(1.-smoothstep(.263,.437,absf(time))))
+ elif key=="storm":
   var dip:=exp(-pow((time-.812)*11.6,2.))
   var sweep:=smoothstep(.0,.064,time)*(1.-smoothstep(.087,.143,time))
   var charge:=smoothstep(.307,.491,time)*(1.-smoothstep(1.747,1.839,time))

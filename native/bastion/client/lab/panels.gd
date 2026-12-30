@@ -87,8 +87,10 @@ func catalogue()->void:
 func list_items(area:Rect2)->void:
  var items:Array=book[leaf].groups[shelf].items
  var high:=38.
- if book[leaf].id=="skills":high=clampf(floorf(area.size.y/maxi(1,items.size())),20.,high)
- var seenable:=floori(area.size.y/high)
+ var team:bool=skills and skills.visible and skills.orders.supports(skills.key) and book[leaf].id=="skills"
+ var room:=area.size.y-(127. if team else .0)
+ if book[leaf].id=="skills":high=clampf(floorf(room/maxi(1,items.size())),20.,high)
+ var seenable:=maxi(1,floori(room/high))
  most=maxf(0.,items.size()-seenable)
  scroll=clampf(scroll,0.,most)
  for i in range(int(scroll),mini(items.size(),int(scroll)+seenable)):
@@ -110,6 +112,7 @@ func list_items(area:Rect2)->void:
   tx(fit(d.name,b.end.x-x-34.,15),x,b.get_center().y,15,MISSING if d.has("missing") else (LIGHT if i==item else INK))
   var n:int=d.get("moves",[]).size()
   if n:rtx("%d 招"%n,b.end.x-8.,b.get_center().y,11,FAINT)
+ if team:skills.orders.settings(self,area.position.y+mini(items.size(),seenable)*high+6.)
  if skills and skills.visible and skills.flight.visible and book[leaf].id=="skills":
   skills.flight.panel.settings(self,area.position.y+items.size()*high+12.)
  if most>0.:

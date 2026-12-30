@@ -14,9 +14,24 @@ const CONTACT=Vector4(-2.841,-.904,-.28,1.561)
 const SWING=Vector2(-.051,.031)
 const SWEEPS=[Vector2(.0,.0),Vector2(.28,.45),Vector2(.63,-.1),Vector2(1.,.38)]
 
+static func section(id:String)->Dictionary:
+ if id=="auras":return AURAS
+ if id=="wings":return Flight.rows
+ var rows:={}
+ for key in ROWS:
+  if ROWS[key].get("section","casts")==id:rows[key]=ROWS[key]
+ return rows
+
+static func tab(key:String)->String:
+ if key in AURAS:return "auras"
+ if key in Flight.rows:return "wings"
+ return ROWS[key].get("section","casts")
+
 static func page()->Dictionary:
- var groups:=[shelf("战斗特效",ROWS,"casts"),shelf("持续光环",AURAS,"auras",aura_data.preview.life)]
+ var groups:=[shelf("战技",section("casts"),"casts"),shelf("光环",AURAS,"auras",aura_data.preview.life)]
  groups.append(shelf("幻翼",Flight.rows,"wings",Flight.life))
+ groups.append(shelf("绝技",section("arts"),"arts"))
+ groups.append(shelf("召唤",section("summons"),"summons"))
  return {"name":"技能仓库","side":"演示","id":"skills","groups":groups}
 
 static func shelf(title:String,rows:Dictionary,id:String,duration:=.0)->Dictionary:

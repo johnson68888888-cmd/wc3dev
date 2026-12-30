@@ -12,7 +12,6 @@ func run(host,path:String)->void:
  await settled()
  var lab=game.lab
  var args:=OS.get_cmdline_user_args()
- var page:int=lab.book.size()-1
  var movie:=args.has("movie")
  var panel=lab.skills
  for a in args:
@@ -32,16 +31,18 @@ func run(host,path:String)->void:
   lab.bare=true
   lab.queue_redraw()
  else:await check_clock(lab,panel)
- for i in (0 if args.has("auras") else Book.ROWS.size()):
-  if i:
-   lab.choose(page,0,i)
+ for key in selections(args):
+  if panel.key!=key:
+   choose_item(lab,key)
    await settled()
-  var key:String=Book.ROWS.keys()[i]
   var row:Dictionary=Book.ROWS[key]
   if movie:await capture(panel,key,row)
   else:
    check_book(panel,key,row)
+   const Check=preload("res://lab/retinue/checks.gd")
+   if row.has("section"):Check.verify_cast(self,panel,key)
    await check_views(panel,key,row)
+   if panel.orders.supports(key):await Check.orders(self,lab,panel)
  if output:output.close()
  if not movie:await preload("res://lab/aura_checks.gd").run(self,lab,panel)
  lab.choose(0)
@@ -50,6 +51,17 @@ func run(host,path:String)->void:
  verify(panel.stage.pool.render_target_update_mode==SubViewport.UPDATE_DISABLED,"reflection still active")
  print("SKILLS failures=",failures," frames=",serial," reused=",resumed)
  game.shutdown(1 if failures else 0)
+
+func selections(args:PackedStringArray)->Array:
+ for section in ["auras","arts","summons"]:
+  if args.has(section):return [] if section=="auras" else Book.section(section).keys()
+ if args.has("new"):return Book.section("arts").keys()+Book.section("summons").keys()
+ return Book.ROWS.keys()
+
+func choose_item(lab,key:String)->void:
+ var shelf:=Book.tab(key)
+ var tab:=Book.opening(lab.book[-1].groups,[shelf])
+ lab.choose(lab.book.size()-1,tab,Book.section(shelf).keys().find(key))
 
 func complete(line:String,count:int)->bool:
  if not prior.has(line):return false
@@ -88,7 +100,7 @@ func capture(view,key:String,row:Dictionary)->void:
 
 func inspect(lab,view)->void:
  var args:=OS.get_cmdline_user_args()
- var names:=(Book.AURAS if args.has("auras") else Book.ROWS).keys()
+ var names:=Book.AURAS.keys() if args.has("auras") else selections(args)
  var times:=[]
  for a in args:
   if a.begins_with("only="):names=Array(a.substr(5).split(","))
@@ -97,9 +109,7 @@ func inspect(lab,view)->void:
  lab.queue_redraw()
  for key in names:
   if view.key!=key:
-   var aura:bool=key in Book.AURAS
-   var tab:=Book.opening(lab.book[-1].groups,["auras"]) if aura else 0
-   lab.choose(lab.book.size()-1,tab,(Book.AURAS if aura else Book.ROWS).keys().find(key))
+   choose_item(lab,key)
    await settled()
   if args.has("day") and lab.night:
    lab.act("night")
@@ -107,6 +117,8 @@ func inspect(lab,view)->void:
   if args.has("quiet"):view.lens.reduced=true
   if args.has("still") and not view.player.still:lab.act("stay")
   for a in args:
+   if a.begins_with("band="):lab.act("band"+a.substr(5))
+   if a.begins_with("focus="):lab.act("focus"+a.substr(6))
    if a.begins_with("yaw="):view.lens.orbit.x=float(a.substr(4))
    if a.begins_with("pitch="):view.lens.orbit.y=float(a.substr(6))
    if a.begins_with("scale="):view.lens.scale_by=float(a.substr(6))
@@ -118,6 +130,7 @@ func inspect(lab,view)->void:
   if args.has("tint"):view.hue=Color(.26,1.58,.89)
   if args.has("solo"):view.bank.hide()
   var points:=times if times else [view.row.hit+.5]
+  if args.has("relative"):points=points.map(func(t):return t+view.row.hit)
   for i in points.size():
    view.fixed=points[i]
    view.draw_at(view.fixed)

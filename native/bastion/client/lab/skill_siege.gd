@@ -10,7 +10,7 @@ func run(host,path:String)->void:
  if not await prepare_mass(host,path,false):
   host.shutdown(1)
   return
- levels=Fields.ROTATE if auras else live_loads
+ if not extra:levels=Fields.ROTATE if auras else live_loads
  game.world.stand(where,32.,.19,-.074)
  game.world.zoom=32.
  game.world.camera_update()

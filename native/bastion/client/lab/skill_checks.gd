@@ -41,7 +41,7 @@ func click(at:Vector2,down:bool)->void:
  e.pressed=down
  game._input(e)
 
-func check_clock(lab,view)->void:
+func check_rate(lab,view)->void:
  var player=view.player
  await wait(.24)
  route(KEY_SPACE)
@@ -62,6 +62,10 @@ func check_clock(lab,view)->void:
   verify(player.playing and player.pitch_scale==.5,"foley follows speed")
   verify(absf(player.get_playback_position()-view.last_time)<.118,"audio drift")
  lab.act("slow")
+
+func check_clock(lab,view)->void:
+ var player=view.player
+ await check_rate(lab,view)
  route(KEY_M)
  verify(player.mute and not player.playing,"mute")
  route(KEY_M)
@@ -140,7 +144,7 @@ func show_at(view,age:float,id:String)->void:
  await shot(id)
 
 func check_views(view,key:String,row:Dictionary)->void:
- var peak:float=row.hit+1. if key in Book.AURAS else PEAK[key]
+ var peak:float=row.hit+1. if key in Book.AURAS else PEAK.get(key,row.hit+.05)
  var times:=[row.hit*.63,row.hit+.1,row.hit+.57,row.hit+1.27,row.life-.59,peak]
  if key in Book.AURAS:times.append(row.hit+lerpf(row.after[0],row.after[1],.5))
  for offset in row.after:times.append(row.hit+offset+.065)

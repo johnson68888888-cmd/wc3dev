@@ -5,6 +5,7 @@ pub use audit::Report;
 mod city;
 mod climate;
 mod combat;
+pub mod companions;
 mod data;
 mod digest;
 mod dispatch;
