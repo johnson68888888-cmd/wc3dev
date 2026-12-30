@@ -225,6 +225,7 @@ func inhabit(rec:Dictionary)->void:
  rec.den=House.new()
  add_child(rec.den)
  rec.den.raise(world,rec.key,Vector2(rec.b.x,rec.b.z))
+ rec.den.lone=true
  rec.node.hide()
 
 func live(rec:Dictionary,t:float)->void:
@@ -233,12 +234,20 @@ func live(rec:Dictionary,t:float)->void:
  den.position=rec.node.position
  den.visible=Vector2(b.x,b.z).distance_squared_to(world.focus)<19600.
  if not den.visible:return
- den.busy=rec.key[0]=="R" or b.train>0. or not b.queue.is_empty()
+ den.busy=rec.key[0]=="R" or b.making
+ den.open=b.open
+ if rec.k in Ids.walls or rec.k in Ids.gates:den.rotation.y=rec.node.rotation.y
+ if rec.k in Ids.walls:den.corner(rec.get("arm2"))
  var loss:=snappedf(1.-b.hp/b.max,.05)
  if loss!=rec.get("loss",0.):
   rec.loss=loss
   den.wear(loss)
- den.animate(t+b.id*.37)
+ # Each stands at its own point of the common motion, and its shots are told in that time.
+ var ahead:float=b.id*.37
+ if den.row.has("shot") and b.aim!=null and rec.fired>rec.get("loosed",-99.):
+  rec.loosed=rec.fired
+  den.loose(rec.fired+ahead,Vector2(b.x+b.aim[0],b.z+b.aim[1]))
+ den.animate(t+ahead)
 
 func shell(rec:Dictionary)->void:
  for p in rec.pieces:

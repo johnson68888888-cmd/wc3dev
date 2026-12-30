@@ -50,11 +50,12 @@ impl Sim {
             let _ = self.direct_horde(r, id, cmd);
         }
         self.adapt(r, i);
+        self.expansion_orders(r, i);
         if let Some(home) = self
             .s
             .sites
             .iter()
-            .filter(|b| b.seat == id && b.ready() && matches!(b.k, B::STITCH | B::HOUND))
+            .filter(|b| b.seat == id && b.ready() && r.workshop(b.k).is_some())
             .min_by_key(|b| b.produced)
             .map(|b| b.id)
         {

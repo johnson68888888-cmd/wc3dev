@@ -62,7 +62,7 @@ impl Sim {
         id
     }
     /// A tree gives way to what is built on its spot. No sawmill has it any more, and nobody gets its wood.
-    fn topple(&mut self, tree: usize) {
+    pub(crate) fn topple(&mut self, tree: usize) {
         self.s.trees[tree].stock = 0;
         for b in &mut self.s.sites {
             b.trees.retain(|i| *i != tree)

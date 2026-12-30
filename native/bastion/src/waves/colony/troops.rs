@@ -20,10 +20,9 @@ impl Sim {
         let id = self.s.acting;
         let d = &r.colony;
         let tier = r.horde_tier(self.s.difficulty);
-        let recipe = d.factories.iter().find(|p| p.at == b.k).ok_or("无效的作坊")?;
-        let trained = |k| matches!(k, UnitKind::STITCHED | UnitKind::HOUND);
-        let active = self.s.units.iter().filter(|u| u.seat == id && u.alive() && trained(u.k)).count()
-            + c.hatch.iter().filter(|h| trained(h.kind)).count();
+        let recipe = r.workshop(b.k).ok_or("无效的作坊")?;
+        let active = self.s.units.iter().filter(|u| u.seat == id && u.alive() && d.trains(u.k)).count()
+            + c.hatch.iter().filter(|h| d.trains(h.kind)).count();
         if !b.ready()
             || c.training > self.s.step
             || c.hatch.iter().any(|h| h.door == home)

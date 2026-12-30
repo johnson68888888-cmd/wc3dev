@@ -12,7 +12,8 @@ impl Colony {
             && s.mode.waves.iter().any(|w| w.seat == id)
             && self.dice.valid()
             && self.research.valid(r, s, self.full)
-            && self.casts.iter().all(|(&k, v)| known(k) && v.valid(s, id, k))
+            && self.casts.iter().all(|(&k, v)| known(k) && v.valid(r, s, id, k))
+            && self.expansion.valid(r, self.full)
             && self.goods.iter().all(|x| (0..100_000_000).contains(x))
             && self.remainder.iter().all(|x| (0..100).contains(x))
             && (0..=r.colony.pit.1).contains(&self.consumed)
@@ -71,7 +72,7 @@ impl Colony {
                                             .filter(|q| q.door == b.id && r.colony.mutations.elders.contains(&q.kind))
                                             .count()
                                             == 1)
-                                || r.colony.factories.iter().any(|f| f.at == b.k && f.product == h.kind))
+                                || r.workshop(b.k).is_some_and(|f| f.product == h.kind))
                     })
             })
     }

@@ -1,5 +1,6 @@
 //! Directors use their own colony, sightings, payroll and queue. The scheduled waves remain independent.
 mod defs;
+mod expansion;
 mod growth;
 mod layout;
 mod legion;
@@ -7,6 +8,7 @@ pub(crate) mod mutations;
 mod orders;
 mod reports;
 mod soil;
+mod tables;
 #[cfg(test)]
 mod tests;
 mod troops;
@@ -16,6 +18,7 @@ use crate::research::Answer;
 use crate::{game::Sim, math, model::*, random::Dice, seats::Controller};
 use Building as B;
 pub use defs::{Industry, Level};
+pub use expansion::rites::Rites;
 use serde::{Deserialize, Serialize};
 type Goods = [i32; 3];
 
@@ -54,6 +57,8 @@ pub struct Colony {
     pub king_out: bool,
     lane: Option<(u32, P, u32)>,
     consumed: i32,
+    #[serde(default, skip_serializing_if = "expansion::Expansion::idle")]
+    expansion: expansion::Expansion,
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Hatch {
@@ -118,6 +123,7 @@ impl Colony {
             king_out: false,
             lane: None,
             consumed: 0,
+            expansion: Default::default(),
         }
     }
     pub(crate) fn release_all(&mut self, now: u32) {
@@ -245,6 +251,7 @@ impl Sim {
         if c.full && !c.fallen {
             self.grow_sites(r, id, c);
             self.collect_pit(r, id, c);
+            self.expansion_step(r, id, c);
             if step.is_multiple_of(HZ * r.income) {
                 c.collect(r, &self.s, id);
             }

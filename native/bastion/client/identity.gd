@@ -9,6 +9,7 @@ static var woken:Array[int]
 static var plans:Array[int]
 static var halls:Array[int]
 static var walls:Array[int]
+static var gates:Array[int]
 
 static func load_rows(r:Dictionary)->void:
  preload("res://words/words.gd").catalog(r)
@@ -30,7 +31,8 @@ static func load_rows(r:Dictionary)->void:
  lords=[unit("K24"),unit("N01"),unit("V12"),unit("M33"),unit("R01")]
  woken=[unit("N02"),unit("V13")]
  halls=[site("mercenaryCamp"),site("lordAltar")]
- walls=[site("wall"),site("swall")]
+ walls=[site("wall"),site("swall"),site("D01")]
+ gates=[site("gate"),site("D02")]
 
 static func site(key:String)->int:
  return places["core:"+key]

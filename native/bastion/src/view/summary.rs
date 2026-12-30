@@ -15,7 +15,7 @@ struct Army {
 impl Sim {
     /// The way an engine last shot and the step it did. Engines turn towards it.
     fn aimed(&self, b: &Site) -> Option<(f32, f32, u32)> {
-        if !matches!(b.k, Building::BALLISTA | Building::CATAPULT | Building::DOCK) {
+        if !matches!(b.k, Building::BALLISTA | Building::CATAPULT | Building::DOCK) && !release::own(b.k) {
             return None;
         }
         let shot = self.s.shots.iter().filter(|m| m.src == b.p).max_by_key(|m| m.fired)?;
@@ -24,7 +24,7 @@ impl Sim {
     /// A gate raises its bars for its own people.
     fn ajar(&self, b: &Site) -> bool {
         let mut near = false;
-        if b.k == Building::GATE && b.ready() {
+        if matches!(b.k, Building::GATE | Building::MAW) && b.ready() {
             self.near.visit(b.p, 3., |k| {
                 near = self.s.units.get(k).is_some_and(|u| u.alive() && self.s.teams.friendly(b.seat, u.seat));
                 !near
@@ -73,6 +73,7 @@ impl Sim {
    "queue":b.queue,
             "train":train,
             "repair":b.repair.is_some(),
+            "making":s.seats[b.seat].colony.as_ref().is_some_and(|c|c.busy(b.id)),
             "aim":self.aimed(b),
             "open":self.ajar(b),
             "front":s.lair_front(b).or_else(||r.arcane.tower(b.k).map(|_|s.spire_front(b.seat,b.p))),

@@ -7,7 +7,7 @@ impl Sim {
         if b.k == CC
             || !m.deputy.enabled(Domain::Economy)
             || m.held(b.id)
-            || r.colony.plot(b.k).is_some()
+            || r.colony.camp(b.k).is_some()
             || level >= 3 && b.k == Building::MILL
             || level == 4 && matches!(b.k, Building::BARRACKS | Building::WAREHOUSE | Building::HOUSE)
         {

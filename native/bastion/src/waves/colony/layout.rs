@@ -16,8 +16,9 @@ impl Sim {
             return false;
         }
         let h = board.sample(p);
+        let clears = nest(k) || r.colony.plot(k).is_some_and(|d| d.fells);
         if footprint(p, d.dims(false))
-            .any(|i| !board.buildable(i, h) || self.field.cells[i] != 0 && !(nest(k) && self.field.trees[i].is_some()))
+            .any(|i| !board.buildable(i, h) || self.field.cells[i] != 0 && !(clears && self.field.trees[i].is_some()))
         {
             return false;
         }
@@ -139,12 +140,25 @@ impl Sim {
                 lost: 0,
             })
         }
+        if r.colony.plot(k).is_some_and(|d| d.fells) {
+            self.fell(p, d);
+        }
         if free {
             self.field.rebuild(&self.s, r);
         } else {
             c.built += 1;
             self.changed = true;
             self.s.emit(Event::Placed);
+        }
+    }
+    /// The trees under a building and those that would close its rim.
+    fn fell(&mut self, p: P, d: &Spec) {
+        let (w, z) = (d.width as f32 * 0.5 + 1., d.depth as f32 * 0.5 + 1.);
+        for i in 0..self.s.trees.len() {
+            let t = &self.s.trees[i];
+            if t.stock > 0 && (t.p.0 - p.0).abs() < w && (t.p.1 - p.1).abs() < z {
+                self.topple(i)
+            }
         }
     }
     pub(super) fn plot_at(&self, r: &Rules, pos: P, k: Building, angle: f32, dist: f32) -> Option<P> {
@@ -166,7 +180,7 @@ impl Sim {
             return Err("无法建造");
         }
         let own = |b: &&Site| b.seat == seat && b.hp > 0.;
-        if !r.buildings[k].needs.iter().all(|&key| self.s.sites.iter().filter(own).any(|b| b.k == key && b.ready())) {
+        if !c.unlocked(r, &self.s, k) {
             return Err("需要先完成前置建筑");
         }
         if k == B::NEST {
