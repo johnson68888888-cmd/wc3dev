@@ -11,6 +11,7 @@
     "build": "npm run build --workspaces --if-present",
     "check": "node scripts/check.ts",
     "check:quick": "node scripts/check.ts --quick",
+    "check:native": "node scripts/native/check.ts && biome check --diagnostic-level=warn --error-on-warnings native experiments scripts && vitest run scripts/native scripts/docs scripts/wrap-long",
     "fix": "biome check --write . && node scripts/wrap-long.ts",
     "test": "vitest run",
     "bench": "vitest bench --run --config vitest.bench.config.ts --reporter=verbose",

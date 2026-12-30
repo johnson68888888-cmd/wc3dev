@@ -1,0 +1,27 @@
+name: native-tools
+# the parts of the Godot game that are not Rust: source rules, client scripts, the English words, tools and docs.
+# No art, GPU or Godot. The rules and the bridge are native.yml, speed is native-speed.yml.
+on:
+  pull_request:
+  push: { branches: [main] }
+  workflow_dispatch:
+concurrency:
+  group: native-tools-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # the art originals are gigabytes. Only art.yml reads them.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/art/
+            /art/**/*.md
+            /art/**/*.json
+      - uses: actions/setup-node@v5
+        with: { node-version: "*", check-latest: true, cache: npm }
+      - run: npm ci
+      - run: npm run check:native

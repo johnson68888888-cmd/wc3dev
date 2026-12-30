@@ -28,7 +28,7 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 
 - Real-GPU work goes straight to the remote session as a message, not through the mailbox. The mailbox is only for
   Codex.
-- A change that needs a real-GPU look is merged once `npm run check` and `npm run build` pass; the GPU check follows
+- A change that needs a real-GPU look is merged once its checks pass (see "Levels of checks"); the GPU check follows
   and its findings come back as a new change.
 
 ## Screenshot acceptance (UI and art)
@@ -55,8 +55,10 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 - A new page or panel gets a shot: add it to `SCENE_SHOTS` and `SCENES` in `games/bastion3d/e2e/shot-scenes.ts`. The
   page clock is held (`scripts/page-clock.ts`), so advance time with `stepFrames`, never with a timeout.
 
-## Two levels of checks
+## Levels of checks
 
+- **Godot game**: `npm run check:native` and the Rust tests. GitHub runs them on every PR. The web suites are paused
+  (user, 2026-12-31). The rest of this section is for a severe fix to the web game.
 - **Both commands leave out test files that cannot have changed**: `scripts/test-cache.ts` keeps, per test file, a hash
   of it, everything it imports, the installed packages and the Vitest setup; a file that passed in that state is not
   run again. Tests that read files or start programs (repo rules, CSS, design docs, models) always run. Local checks
@@ -66,5 +68,6 @@ to stop and ask the user, and which checks run when. Set by the user on 2026-12-
 - **While working**: `npm run check:quick`: Biome, TypeScript, knip and the tests without the long whole-game runs
   (`LONG` in `scripts/test-lists.ts`).
 - **Before merging or pushing to `main`**: the full `npm run check` and `npm run build`. CI runs every test, the
-  benchmarks, the build and the browser smoke tests on every PR and push. `check:quick` never replaces
-  them. Add `-- --timings` to either check command to print wall time by stage; the stages still run in parallel.
+  benchmarks and the build (`ci.yml`) and the browser tests (`e2e.yml`) only when started by hand. `check:quick` never
+  replaces them. Add `-- --timings` to either check command to print wall time by stage; the stages still run in
+  parallel.
