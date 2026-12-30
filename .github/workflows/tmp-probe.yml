@@ -31,7 +31,7 @@ jobs:
           path: native/bastion/target/release
           key: "native-release-${{ env.RUST }}-${{ hashFiles('native/bastion/Cargo.lock') }}"
       - run: |
-          git fetch --depth=1 origin 723b617
+          git fetch --depth=1 origin 723b6171893f08d1f71ad1083ef19d927257f3e1
           cp -r native/bastion /tmp/old
           rm -rf /tmp/old/src/lab
           for f in $(git ls-tree -r --name-only FETCH_HEAD native/bastion/src/lab native/bastion/src/lab.rs native/bastion/src/deeds/doom/retinue.rs); do
