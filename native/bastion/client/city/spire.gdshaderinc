@@ -34,7 +34,9 @@ void fragment() {
  ALBEDO = ink;
  AO = UV2.x;
  if (sky) cold = smoothstep(.16, .42, ink.b - ink.r * 1.1);
- ROUGHNESS = max(mr.g, sky ? .36 : .34);
+ // A cut gem, a bare hinge and the weathered tower wall catch different widths of light.
+ float polished = max(smoothstep(.19, .82, mr.b), warm ? embers : cold);
+ ROUGHNESS = max(mr.g, mix(sky ? .52 : .58, sky ? .34 : .3, polished));
  METALLIC = mr.b;
  vec2 b = texture(relief, UV).xy * 2. - 1.;
  NORMAL = normalize(TANGENT * b.x + BINORMAL * b.y + NORMAL * sqrt(max(0., 1. - dot(b, b))));

@@ -58,20 +58,27 @@ class Job:
   elif done:whole=ImageTexture.create_from_image(image)
   else:
    sheet=Sheet.new()
-   sheet.setup(image,false)
+   sheet.setup(image,not rigs.is_empty())
 
  func decode()->void:
   if motion:motion.read(path)
-  else:image=Geometry.unpack(path)
+  else:
+   image=Geometry.unpack(path)
+   sheet.divide(image,Upload.LIMIT)
+
+ func next_bytes()->int:
+  return motion.next_bytes() if motion else sheet.next_bytes(image)
 
  func recycle()->void:
   if motion:motion.bands.clear()
+  else:sheet.pieces.clear()
   image=null
 
 var jobs:Array[Job]=[]
 var paints:={}
 var motions:={}
 var skins:={}
+var wardrobe:Array[Job]=[]
 var groups:Array[Array]=[]
 var guards:={}
 var sites:={}
@@ -176,8 +183,13 @@ func begin(view)->void:
  actors(view)
  for k in groups.size():
   for job:Job in groups[k]:
-   if job.motion:job.rigs.append(k)
+   job.rigs.append(k)
  buildings(view)
+ # Shared building and prop maps have no visibility counter. They must stay bound.
+ for group in paints.values():
+  for job:Job in group:job.rigs.clear()
+ for job:Job in skins.values():
+  if not job.rigs.is_empty():wardrobe.append(job)
  var skins:={}
  var seen:={}
  for row in structures:

@@ -206,14 +206,7 @@ impl Sim {
         {
             return;
         }
-        if !u.heal_off
-            && r.units[u.k].skill == crate::rules::Skill::Heal
-            && !self.s.band.hushed(u.id, t)
-            && u.heal_ready.is_none_or(|at| t >= at)
-            && (t + i as u32).is_multiple_of(r.ministry.think_ticks)
-        {
-            self.heal(r, i)
-        }
+        self.minister(r, i, &u, t);
         self.s.units[i].aim = self.poise(r, &u, u.id, u.pos, stats.range);
         if u.goal.is_some() || u.cool > self.s.step {
             return;
@@ -228,12 +221,25 @@ impl Sim {
             me.swing = self.s.step;
             me.cool = self.s.step + ticks(stats.rate);
             me.aim = Aim::at(id, me.cool, yaw);
+            if u.k == r.legion.crowd.ram.unit {
+                self.splinters(u.pos, j.contact(&self.s, r, u.pos), yaw, u.scale)
+            }
             self.fire(r, d, j, Launch::soldier(u, stats, d));
             self.aura_heal(r, i);
         } else {
             self.s.units[i].cool = self.s.step + 3
         }
         self.near.update_mark(i, &self.s.units[i], self.s.step);
+    }
+    fn minister(&mut self, r: &Rules, i: usize, u: &Body, t: u32) {
+        if !u.heal_off
+            && r.units[u.k].skill == crate::rules::Skill::Heal
+            && !self.s.band.hushed(u.id, t)
+            && u.heal_ready.is_none_or(|at| t >= at)
+            && (t + i as u32).is_multiple_of(r.ministry.think_ticks)
+        {
+            self.heal(r, i)
+        }
     }
     // One patient per cast. World order breaks ties even when the cell is visited in reverse.
     fn heal(&mut self, r: &Rules, priest: usize) {

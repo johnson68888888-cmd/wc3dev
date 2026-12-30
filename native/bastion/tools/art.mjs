@@ -2,24 +2,14 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync as copy, mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
-import {
-  destination,
-  emit,
-  forms,
-  geom,
-  getModel,
-  rough,
-  sample,
-  texture,
-} from '../../../experiments/godot-siege/baker.mjs';
+import { destination, emit, geom, getModel, rough, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { horde } from './barracks.mjs';
+import { basic } from './basic.mjs';
 import { colossi } from './colossi.mjs';
 import { grand } from './grand.mjs';
 import { sea, visitors } from './guards.mjs';
 import { outposts } from './landmarks.mjs';
-import { widen } from './legs.mjs';
 import { relics } from './relics.mjs';
-import { skin } from './skins.mjs';
 import { wing } from './wing.mjs';
 import { herd } from './yak.mjs';
 
@@ -34,55 +24,7 @@ const troops = new Map(rows('units').map((row) => [row.art, row]));
 const roster = baker('actors');
 await outposts(rows('maps'), rules.frontier.label, baker('outposts'), dst);
 await herd(dst);
-const rigs = new Map(baker('rigs').map((r) => [r.name, r]));
-function bake(key, part, ix, m) {
-  const clips = ['Walk', 'Attack', 'Die', 'Idle', ...(m.casts ?? [])];
-  emit(key, part, ix, clips.length * 20, (cb) => sample(m, clips, 20, cb));
-}
-async function equip(m, spec, prop) {
-  const item = await getModel(`models/${prop}`);
-  const up = new T.Vector3(...spec.up).normalize();
-  const front = new T.Vector3(...spec.front).normalize();
-  const right = up.clone().cross(front).normalize();
-  front.crossVectors(right, up).normalize();
-  const grip = new T.Group();
-  grip.position.set(...spec.pos);
-  grip.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, front));
-  grip.scale.setScalar(spec.scale);
-  grip.add(item.scene);
-  m.scene.getObjectByName(spec.bone).add(grip);
-  bake(prop, item.parts[0], null, m);
-  skin(`models/${prop}`, prop, dst);
-  geom[prop].glow = spec.glow;
-}
-/** How much further the thighs of these soldiers swing than in their models. Then run gait.mjs write. */
-const SWING = { 'ranger-unit': 1.5, guardsman: 1.5, sniper: 1.5, firebearer: 1.45, mortar: 1.25, priest: 1.3 };
-for (const key of roster.basic) {
-  const u = troops.get(key);
-  const m = await getModel(`models/${key}`);
-  if (SWING[key]) widen(m, { swing: SWING[key], apart: 0.13 });
-  const hero = u.hero;
-  if (hero) {
-    const spells = hero.skills
-      .map((id) => rules.champion.spells.find((row) => row.key === id))
-      .filter((s) => s.animation);
-    m.casts = [...new Set(spells.map((s) => s.animation.clip))];
-    for (const { animation: a } of spells) {
-      const length = m.animations.find((c) => c.name === a.clip).duration;
-      if (a.base !== 80 + 20 * m.casts.indexOf(a.clip) || Math.abs(length - a.length) > 0.00001)
-        throw Error(`Stale timing for ${key} ${a.clip}`);
-    }
-  }
-  for (const [k, prop] of u.gear.entries()) await equip(m, rigs.get(key).props[k], prop);
-  bake(key, m.parts[0], null, m);
-
-  skin(`models/${key}`, key, dst);
-  if (hero || u.glow) geom[key].glow = hero ? rigs.get(key).bodyGlow : u.glow;
-  for (const level of ['mass', 'horizon']) {
-    const ix = forms.get(`${key}-${level}`);
-    if (ix) bake(`${key}-${level}`, m.parts[0], ix, m);
-  }
-}
+await basic(roster.basic, troops, rules, dst);
 for (const key of ['basalt', 'schist', 'iceSpire']) {
   const rock = await getModel(`ground/${key}`);
   emit(key, rock.parts[0], null, 0);

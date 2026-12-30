@@ -2,13 +2,19 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync as read } from 'node:fs';
 import * as T from 'three';
-import { emit, fine, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { emit, fine, geom, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { corrections, dressedModel as getModel } from './bind.mjs';
+import { clear } from './clearance.mjs';
 import { fall } from './fall.mjs';
+import { fingers } from './fingers.mjs';
 import { mend, mended } from './mend.mjs';
 import { model, paint, reduce } from './siege-forms.mjs';
 import { skin } from './skins.mjs';
 import { socketNames, sockets } from './sockets.mjs';
 import { CAST_CLIPS, castClips } from './stag.mjs';
+import { swing } from './swings.mjs';
+import { flights, hammerGrip, poised, poisedCast, windup } from './tide-motion.mjs';
+import { artillery, fitBarrel, maps } from './wardrobe.mjs';
 
 const dir = 'games/bastion3d/src/assets/';
 // Untextured fittings such as the wolf's teeth retain their vertex colours.
@@ -70,24 +76,26 @@ function mountWeapon(model, child, p) {
   }
   grip.add(child.scene);
   socket.add(grip);
-  return grip;
+  if (model.owner === 'visitor-T1') model.haft = grip;
 }
+
 function bake(key, part, m) {
   const skills = m.special ?? [];
   const cycle = ['Walk', 'Attack', 'Death', 'Idle', ...skills];
   const lengths = cycle.map((c) => m.deeds?.find((d) => d.base >= 80 && d.clip === c)?.frames ?? 20);
   const poses = lengths.reduce((a, b) => a + b);
   const anchors = [];
-  emit(key, part, fine(part, m.budget ?? 4500), poses, (cb) =>
+  const faces = fingers(key, part, fine(part, m.budget ?? 4500), m.staff);
+  const adjust = corrections(part);
+  swing(m, key, part, faces, poses, (cb) =>
     sample(
       m,
       cycle,
       lengths,
-      (i) => {
+      clear(m.owner, m, (i) => {
         if (m.anchors) anchors.push(m.anchors.map((f) => f()));
-        cb(i);
-      },
-      m.pose,
+        adjust(cb, i);
+      }),
     ),
   );
   if (anchors.length) geom[key].anchors = anchors;
@@ -102,11 +110,6 @@ function learn(m, u, { blow, skills }) {
   m.special = skills.map((d) => d.clip);
   m.budget = detail(u);
 }
-/** A thrown weapon is out of the hand from the first beat to the second. */
-const thrown = (deeds, grip) => (clip, t) => {
-  const d = deeds.find((o) => o.clip === clip && o.hits.length === 2);
-  grip.scale.setScalar(d && t >= d.hits[0] && t < d.hits[1] ? 0.0001 : 1);
-};
 async function fittings(m, u, dst) {
   if (u.key === 'visitor-ogre') {
     const club = await model('club');
@@ -115,15 +118,23 @@ async function fittings(m, u, dst) {
     if (socket.name !== 'War_club') throw Error('Ogre weapon socket changed');
     socket.clear().add(club);
     const mesh = club.geometry;
-    mesh.setIndex(new T.BufferAttribute(reduce(mesh, 3600), 1));
+    mesh.setIndex(new T.BufferAttribute(reduce(mesh, 7300, mesh.index.array, 1.2, true), 1));
     bake(name, club, m);
-    paint('club', dst, name, 512);
+    paint('club', dst, name, 1024);
     geom[name].skin = { finish: [1, 0, 0.05, 1], relief: true };
     u.gear.push(name);
     return;
   }
   for (const [i, part] of m.parts.slice(1).entries()) {
     const name = `${u.key}-held${i}`;
+    if (artillery[u.key]) {
+      const file = await fitBarrel(part, artillery[u.key]);
+      bake(name, part, m);
+      maps(name, [file], dst, 1024);
+      u.gear.push(name);
+      continue;
+    }
+    if (u.contract) mend(part);
     if (!u.contract) palette(part.geometry, name, dst, u.url, i + 1);
     bake(name, part, m);
     if (u.contract) skin(u.url, name, dst, i + 1);
@@ -131,12 +142,13 @@ async function fittings(m, u, dst) {
     u.gear.push(name);
   }
 }
-async function rig(u, stag, dst, fighter) {
-  const m = await getModel(u.url);
-  mended(u.key, m);
-  fall(m, u.url.split('/')[1]);
-  m.budget = detail(u);
-  if (fighter) learn(m, u, fighter);
+function animate(m, u, gear, fighter, stag) {
+  if (fighter) {
+    learn(m, u, fighter);
+    if (u.key === 'visitor-HB') poised(m);
+    else if (u.key === 'visitor-T1') windup(m);
+    else if (gear.length && ['arcane', 'tide'].includes(u.url.split('/')[0])) poisedCast(m);
+  }
   if (u.id === 'caldera') {
     m.special = ['Fissure', 'Barrage', 'Eruption'];
   }
@@ -144,22 +156,36 @@ async function rig(u, stag, dst, fighter) {
     m.animations.push(...castClips(m.animations, stag));
     m.special = CAST_CLIPS;
   }
+}
+
+async function rig(u, stag, dst, fighter) {
+  const m = await getModel(u.url);
+  m.owner = u.key;
+  mended(u.key, m);
+  fall(m, u.url.split('/')[1]);
+  m.budget = detail(u);
+  const gear = [];
+  m.scene.traverse((node) => gear.push(...(node.userData.props ?? [])));
+  animate(m, u, gear, fighter, stag);
+  const heldGear = [];
+  for (const mount of gear) heldGear.push(await getModel(u.url.split('/')[0] + '/' + mount.id));
+  if (gear.length) m.staff = { mount: gear[0], weapon: heldGear[0].parts[0] };
   m.anchors = sockets(u, m);
   bake(u.key, m.parts[0], m);
   const names = m.anchors ? socketNames(u, m) : [];
   if (names.length) geom[u.key].sockets = names;
   m.anchors = null;
   skin(u.url, u.key, dst);
-  const gear = [];
-  m.scene.traverse((node) => gear.push(...(node.userData.props ?? [])));
   for (const [i, p] of gear.entries()) {
     const id = `${u.url.split('/')[0]}/${p.id}`;
-    const held = await getModel(id);
+    const held = heldGear[i];
     mend(held.parts[0]);
-    const grip = mountWeapon(m, held, p);
-    if (fighter?.keep) m.pose = thrown(m.deeds, grip);
+    if (u.key === 'visitor-T1') hammerGrip(held.parts[0]);
+    mountWeapon(m, held, p);
     const key = `${u.key}-weapon${i}`;
     bake(key, held.parts[0], m);
+    const away = fighter?.keep ? flights(m.deeds) : [];
+    if (away.length) geom[key].flights = away;
     skin(id, key, dst);
     u.gear.push(key);
   }

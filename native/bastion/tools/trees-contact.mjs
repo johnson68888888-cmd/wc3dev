@@ -1,6 +1,7 @@
 // Weld texture seams for the watertight bark test, then trace opaque card contacts back to the rooted trunk.
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { touch } from './contact.mjs';
 
 function facesOf(g) {
   const { position, uv } = g.attributes;
@@ -53,37 +54,20 @@ function groupsOf(faces) {
   return Array.from(new Set(owner.values()), (g) => [...g]);
 }
 
-const ray = new T.Ray();
-const hit = new T.Vector3();
 const tex = new T.Vector2();
-function opaque(face, atlas) {
+function opaque(face, hit, atlas) {
   face.tri.getInterpolation(hit, ...face.uv, tex);
   const pixel = Math.floor(tex.y * 1024) * 1024 + Math.floor(tex.x * 1024);
   return atlas[pixel * 4 + 3] >= 102;
 }
 
-function crosses(a, b, atlas) {
-  for (const [i, point] of a.p.entries()) {
-    ray.origin.copy(point);
-    ray.direction.subVectors(a.p[(i + 1) % 3], point);
-    const length = ray.direction.length();
-    ray.direction.normalize();
-    if (!ray.intersectTriangle(...b.p, false, hit) || point.distanceTo(hit) > length + 1e-5) continue;
-    if (opaque(a, atlas) && opaque(b, atlas)) return true;
-  }
-  return false;
-}
-
-function touch(a, b, atlas) {
-  return a.some((x) => b.some((y) => x.box.intersectsBox(y.box) && (crosses(x, y, atlas) || crosses(y, x, atlas))));
-}
-
 export function connected(part, atlas) {
+  const visible = (face, hit) => opaque(face, hit, atlas);
   const groups = groupsOf(facesOf(part.geometry));
   const root = groups.find((g) => g.some((f) => !f.box.min.y));
   const reached = new Set([root]);
   for (const a of reached) {
-    for (const b of groups) if (!reached.has(b) && touch(a, b, atlas)) reached.add(b);
+    for (const b of groups) if (!reached.has(b) && touch(a, b, visible)) reached.add(b);
   }
   const floating = groups
     .filter((g) => !reached.has(g))

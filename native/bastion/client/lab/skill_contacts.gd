@@ -1,7 +1,6 @@
 # Check the actual mesh positions submitted to the renderer, including the six-argument character API.
 extends RefCounted
 const Book=preload("res://skills/book.gd")
-const Bow=preload("res://lab/skill_bow.gd")
 const Arts=preload("res://skills/arts.gd")
 const LAYERS=["faultlight","well","vault","sepals","sunhead","binding",
  "squall","dusting","funnel","lintel","mulch","mirror","remiges","redmoon",
@@ -180,7 +179,11 @@ static func flight(qa,view)->void:
  var bow:MeshInstance3D=view.roles.archer[1]
  var atlas:Image=bow.material_override.get_shader_parameter("poses").get_image()
  var rows:=int(view.world.meshes["ranger-bow"].rows)
- var centre:=Bow.point(atlas,33*rows,7146)
+ var width:=atlas.get_width()
+ var knot:int=view.roles.knot
+ var frame_id:=20+int(view.roles.release_frame)
+ var p:=atlas.get_pixel(knot%width,frame_id*rows+floori(float(knot)/width))
+ var centre:=Vector3(p.r,p.g,p.b)
  view.draw_at(view.row.hit+view.row.launch)
  var xf:=shot.get_instance_transform(0)
  var finger:=xf.origin.distance_to(bow.transform*centre)

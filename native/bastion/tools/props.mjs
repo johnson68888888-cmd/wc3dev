@@ -2,7 +2,7 @@
 // wild, and the small things of the ground. Alone from the repository root: node native/bastion/tools/props.mjs
 import { writeFileSync as write } from 'node:fs';
 import * as T from 'three';
-import { fine, geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
+import { fine, geom } from '../../../experiments/godot-siege/baker.mjs';
 import { ARCANE } from '../../../games/bastion3d/src/data/arcane-lab.ts';
 import { CANYON_MODELS } from '../../../games/bastion3d/src/data/canyon-lab.ts';
 import { DOMAIN_DRESS, DRESS_LOOK, DRESS_ROOM, DRESSING } from '../../../games/bastion3d/src/data/domain-dress.ts';
@@ -11,8 +11,10 @@ import { LAB_ROWS } from '../../../games/bastion3d/src/data/model-lab.ts';
 import { THORNWOOD_MODELS } from '../../../games/bastion3d/src/data/thornwood-lab.ts';
 import { ARMS } from '../../../games/bastion3d/src/data/tide-lab.ts';
 import { CAMP_LOOK } from '../../../games/bastion3d/src/data/view.ts';
+import { dressedModel } from './bind.mjs';
 import { flatten, save } from './mesh-file.mjs';
 import { skin } from './skins.mjs';
+import { replaceSurface, tangentFrame } from './surfaces.mjs';
 
 const DST = 'native/bastion/out/data/';
 const NONE = 0;
@@ -32,7 +34,11 @@ const meshes = {};
 async function bake(url, { fit, scale = 1, glow = NONE, grounded = false } = {}) {
   const key = `prop-${url.replace('../dev/', '').replaceAll('/', '-')}`;
   if (meshes[key]) return key;
-  const model = await getModel(url);
+  const model = await dressedModel(url);
+  for (const [i, part] of model.parts.entries()) {
+    if (part.geometry.userData.restored) tangentFrame(part.geometry);
+    else await replaceSurface(url, part, i);
+  }
   const box = new T.Box3();
   for (const part of model.parts) {
     const p = part.geometry.attributes.position;

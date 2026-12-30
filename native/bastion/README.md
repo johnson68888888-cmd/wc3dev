@@ -48,6 +48,60 @@ reductions under each asset's `detail/` directory. Both art.mjs and stage.mjs re
 Run `node --test native/bastion/tools/prop-detail.test.mjs` to check the portable models, shrub and cavity shading.
 The shrub's `canopy.lod` stores four u32 index counts followed by four u16 lists on its full vertex order.
 Keep whole leaf contours when changing levels. `look only=salvage` checks the close and distant terrain batches.
+With FFmpeg on PATH, run `node --test "native/bastion/tools/*.test.mjs"` from the root to verify the source meshes,
+texture islands, garment weights, weapon contacts and level transitions.
+The native bake reads reduced meshes and master textures under `detail/`. Preserve the rig and clip names.
+Use `source.glb` for a separate soldier or tool, `bind.glb` for a replacement skin in its existing bind frame,
+`surface.glb` for static pieces and `pigment.jpg` for higher resolution colour in the existing UV layout.
+The turning vault lock uses `surface-1.glb`. The barracks uses `facade.lod` (WAL1), with two index runs into
+one vertex stream. The wild cache uses `art/terrain/cache/detail` for the chest and its three maps.
+Keep the base, pivot and footprint when changing the near mesh.
+
+Keep the colour, tangent normals, packed material and any emission map on the same UVs.
+`pigment.mjs` lists the sizes for six restored bodies and five pieces of equipment. The plague
+king's glow follows his new UV charts. Keep the reserved hand charts clear on each caster's source map.
+`palm.mjs` builds the palm, thumb and fingers around the measured grip. `gloves.mjs` paints those charts
+on all three maps. The siege giant uses `iron.png` in the original body UVs for its cage, chains and shackles.
+Reproject the colour and material into `distant.lod` after changing this mask or the timber bands.
+
+Stage refreshes the affected families. The final seam, foot and weapon pass in `sew.mjs` follows the last
+geometry merge. A rebuilt body replaces its fitted marker. The extra hem joints exist only at bake time.
+Keep the sample numbers in `data/bake/clearance.json`, `grasp.json`, `limbs.json` and `drops.json` in sync
+with the clips. A single angle swivels the elbow around a fixed wrist. A free arm uses two rotation vectors
+for the upper arm and forearm. Add a third for independent wrist motion. Use world axes and radians.
+Keep the muzzle and both ends of a throw in place. Check the adjacent samples for fractional releases.
+Use the bind lengths on a two-handed grip and keep the old and new emperor's sword in place during the handover.
+The last two optional values in each `grasp.json` row are the slide down the grip in metres and the share of
+the second hand's constraint. A share of zero releases it. In `brace.json`, each side (left, then right) has
+a slide along the shaft, a wrist turn around it, an elbow swivel and a forearm turn. Angles use radians.
+`maul.json` controls the overhead blow. `pauldrons.json` moves the paired plates on the tide guard and
+headsman. Each row holds the frame and two rigid transforms, left then right, in radians and metres.
+In `swings.json`, a turn marks a pair of poses where the prop rotates
+around the grip. Both fists follow the same arc only during a shared grip. Measure contact between poses, too.
+A bare hand can turn around a chest or wrist pivot. Pass the same per-vertex weights to both poses in a blend,
+including flight previews.
+After changing a hero's weapon or transformation, run `node native/bastion/tools/arms.mjs` and
+`node native/bastion/tools/mantle.mjs` against the baked poses and rebuild the client to update its effects.
+
+`ranks.mjs` builds a middle distance index set for 16 regular troops. Those troops and the dwarf also use
+`distant.lod` (LOD1) for the two far silhouettes. The dwarf's separate hammer uses `hammer.lod`. Rebuild the
+source vertex IDs, both UV layouts and the shared paint, normal and material maps after reordering vertices.
+Each distant vertex follows a full-detail pose track. The portable build checks the packed tracks against the bake.
+
+To inspect a ram in the packaged model lab, run the following from the repository root.
+
+```powershell
+$project = (Resolve-Path 'shots/godot-native/BastionGodot').Path
+node native/bastion/tools/quiet.mjs "$project/engine.exe" --path $project --fixed-fps 60 -- qa "$PWD/shots/ram" `
+    lab fixed page=legion set=3 who=4 acts cycle moves=999 half detail=39 at=.12,.55,.73,1.2 trace plain
+```
+
+The fixed QA clock prevents the cost of saving a still from skipping subsequent poses. Remove `half` for
+normal speed, `plain` for the panels and health bars or `moves=999` to include active skills. `trace` logs timing,
+pose and damage. `detail` sets a camera bearing and follows the body through a jump or fall, or frames a facade.
+Use `lab page=sky set=0,1,2 acts detail=24 bearing=180:-6,296:3 at=.14,.58,1.24` to inspect the machines.
+`lab page=human stages` checks available levels, construction and damage. `acts hurts` isolates reactions.
+
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
 unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/colony.mjs [B01 …]
 writes the camp model table to colony.json. The director's sites and army use the separate director.json.

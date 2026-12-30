@@ -128,12 +128,6 @@ impl Sim {
                 self.burst(r, &u)
             } else if u.k == c.witch.unit && u.alive() {
                 self.call(r, i)
-            } else if u.k == c.ram.unit
-                && self.s.teams.guided(u.seat)
-                && u.swing > 0
-                && now - u.swing == ticks(r.units[u.k].rate * r.zombie.hit_at)
-            {
-                self.scar(Trace::Splinters, u.pos.along(u.yaw, 0.9), u.yaw, 1.5)
             }
         }
         if self.s.band.rabble.fresh() {
@@ -191,12 +185,18 @@ impl Sim {
         self.scar(Trace::Rubble, u.pos, u.yaw, c.r);
         self.s.emit(Event::Horde { p: u.pos, index: c.sound })
     }
+    /// The metal cap at contact is 1.24 model units ahead of the feet. Stop at the wall when closer.
+    pub(crate) fn splinters(&mut self, from: P, target: P, yaw: f32, scale: f32) {
+        let reach = math::sqrt(from.dist2(target)).min(1.24 * scale);
+        self.scar(Trace::Splinters, from.along(yaw, reach), yaw, 1.38 * scale)
+    }
     /// The log goes in. Returns how much harder it strikes the wooden building `site`.
     pub(crate) fn rammed(&mut self, r: &Rules, u: &Body, site: Option<usize>, p: P) -> f32 {
         let c = &r.legion.crowd.ram;
         if u.k != c.unit {
             return 1.;
         }
+        // A raider hits the target edge. Its position is part of the recorded world.
         self.scar(Trace::Splinters, p, u.yaw, 1.5);
         if site.is_some_and(|j| c.wood.contains(&self.s.sites[j].k)) { c.times } else { 1. }
     }

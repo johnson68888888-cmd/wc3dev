@@ -58,6 +58,12 @@ func inspect(lab,view)->void:
 
 func exercise(lab,view)->void:
  var stage=view.flight
+ # Exercise each compiled variant, including the second grip sample during crossfades.
+ for members in stage.actors+[[stage.target]]:
+  for piece in members:
+   var shader:Shader=piece.material_override.shader
+   var uniforms:=shader.get_shader_uniform_list()
+   verify(uniforms.any(func(u):return u.name=="alternate"),"missing flight pose "+str(piece.name))
  await controls(lab,view)
  var count:=0
  for i in Flight.keys.size():

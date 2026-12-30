@@ -2,7 +2,8 @@
 // Coordinates below are metres, Y up, Z forward. The hand socket is shared with the equipped sword.
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { MathUtils, Quaternion, Vector3 } from 'three';
-import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
+import { destination, emit, geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
+import { bow, drawPath } from './bow.mjs';
 import { signals } from './companions/hands.mjs';
 import { actions } from './skill-actions.mjs';
 import { coat } from './skill-cloth.mjs';
@@ -219,13 +220,8 @@ function record(name, tracks, info) {
 }
 const clips = record('skill-moves', moves, table);
 const archer = await getModel('models/ranger');
-const draw = [];
-sample(archer, ['Attack'], 20, () => {
-  const finger = archer.scene.getObjectByName('hand_r').localToWorld(v(0, 0.07, 0));
-  const handle = archer.scene.getObjectByName('hand_l').localToWorld(v(0.01, 0.08, 0.015));
-  draw.push([snap(finger), snap(handle)]);
-});
-write(`${out}skill-moves.json`, JSON.stringify({ ...clips, draw }));
+const draw = drawPath(archer, snap);
+write(`${out}skill-moves.json`, JSON.stringify({ ...clips, draw, bow }));
 const arts = actions(casts, { stance, arm, leg, garment, pointBlade, sprint, grasp });
 const scene = record('skill-arts', arts, {});
 write(`${out}skill-arts.json`, JSON.stringify(scene));

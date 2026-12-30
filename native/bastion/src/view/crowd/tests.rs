@@ -49,7 +49,7 @@ fn every_visible_body_has_one_color_and_one_shadow_even_at_the_four_edges() {
         }
     }
     let slots: Vec<_> = (0..rows.len() as u32).collect();
-    assert!(!crowd.split(rows.as_flattened(), &slots, 2., true));
+    assert!(!crowd.split(rows.as_flattened(), &slots, 2., 4));
     let mut colors = vec![0; rows.len()];
     let mut shadows = colors.clone();
     for (band, list) in crowd.lists.iter().enumerate() {
@@ -83,13 +83,13 @@ fn partial_pose_rewind_mountain_shadow_and_light_from_an_awakened_hero() {
     rows[1][13] = 12.;
     let slots = [0, 1, 2, 3, 4, 5, 6];
     let ids = |list: &[[f32; 16]]| list.iter().map(|r| r[12] as usize).collect::<Vec<_>>();
-    assert!(!crowd.split(rows.as_flattened(), &slots, 2., true));
+    assert!(!crowd.split(rows.as_flattened(), &slots, 2., 4));
     assert_eq!(ids(&crowd.lists[0]), [0, 1]);
     assert_eq!(ids(&crowd.lists[3]), [0, 1, 2]);
     assert_eq!(crowd.lists[0][0][15], rows[0][15] + 16.);
     assert_eq!(crowd.lists[3][2][15], rows[2][15] + 48.);
     crowd.look(Camera { awakened: true, ..camera() });
-    crowd.split(rows.as_flattened(), &slots, 2., true);
+    crowd.split(rows.as_flattened(), &slots, 2., 4);
     assert_eq!(ids(&crowd.lists[3]), [0, 1, 2, 3]);
 }
 
@@ -98,19 +98,19 @@ fn no_popping_at_either_threshold_when_neighbors_leave() {
     let mut crowd = Crowd::default();
     crowd.look(camera());
     let pair = [body(0., 0., -36., 0), body(0., 0., -100., 1)];
-    crowd.split(pair.as_flattened(), &[4, 11], 2., true);
+    crowd.split(pair.as_flattened(), &[4, 11], 2., 4);
     for i in 0..50 {
         let delta = if i % 2 == 0 { 0.1 } else { -0.1 };
         let positions = [body(0., 0., -6000. / HORIZON_PX + delta, 1), body(0., 0., -37. + delta, 0)];
-        crowd.split(positions.as_flattened(), &[11, 4], 2., true);
+        crowd.split(positions.as_flattened(), &[11, 4], 2., 4);
         assert_eq!(crowd.lists[2][0][12], 1.);
         assert_eq!(crowd.lists[0][0][12], 0.);
     }
     for (id, depth) in [(11, 85.), (4, 39.), (11, 92.), (4, 37.5)] {
-        crowd.split(&body(0., 0., -depth, 0), &[id], 2., true);
+        crowd.split(&body(0., 0., -depth, 0), &[id], 2., 4);
         assert_eq!(crowd.lists[1].len(), 1);
     }
-    crowd.split(&body(0., 0., -37., 0), &[11], 2., true);
+    crowd.split(&body(0., 0., -37., 0), &[11], 2., 4);
     assert_eq!(crowd.lists[0].len(), 1);
 }
 
@@ -121,14 +121,14 @@ fn render_scale_and_body_scale_change_pixel_size_but_never_demote_a_close_body()
     rows[1][5] = 2.;
     rows[2][5] = 0.5;
     crowd.look(camera());
-    crowd.split(rows.as_flattened(), &[0, 1, 2], 2., true);
-    assert_eq!(crowd.lists.each_ref().map(Vec::len), [1, 2, 0, 1]);
+    crowd.split(rows.as_flattened(), &[0, 1, 2], 2., 4);
+    assert_eq!(crowd.lists.each_ref().map(Vec::len), [1, 2, 0, 1, 0]);
     crowd.look(Camera { lens: [1., 0.5, 1500.], ..camera() });
-    crowd.split(rows.as_flattened(), &[0, 1, 2], 2., true);
-    assert_eq!(crowd.lists.each_ref().map(Vec::len), [1, 1, 1, 1]);
+    crowd.split(rows.as_flattened(), &[0, 1, 2], 2., 4);
+    assert_eq!(crowd.lists.each_ref().map(Vec::len), [1, 1, 1, 1, 0]);
     assert_eq!(crowd.lists[2][0][12], 0.);
-    crowd.split(rows.as_flattened(), &[0, 1, 2], 2., false);
-    assert_eq!(crowd.lists.each_ref().map(Vec::len), [3, 0, 0, 0]);
+    crowd.split(rows.as_flattened(), &[0, 1, 2], 2., 3);
+    assert_eq!(crowd.lists.each_ref().map(Vec::len), [3, 0, 0, 0, 0]);
 }
 
 #[test]
@@ -136,11 +136,29 @@ fn only_an_entire_visible_distant_batch_can_bypass_the_split() {
     let mut crowd = Crowd::default();
     crowd.look(Camera { eye: [0., 100., 0.], ..camera() });
     let mut rows = [body(-80., 100., -120., 0), body(95., 100., -111., 1)];
-    assert!(crowd.split(rows.as_flattened(), &[1, 3], 2., true));
+    assert!(crowd.split(rows.as_flattened(), &[1, 3], 2., 4));
     rows[1][3] = 200.;
-    assert!(!crowd.split(rows.as_flattened(), &[1, 3], 2., true));
+    assert!(!crowd.split(rows.as_flattened(), &[1, 3], 2., 4));
     assert_eq!(crowd.lists[2].len(), 1);
     rows[1] = body(0., 100., -20., 1);
-    assert!(!crowd.split(rows.as_flattened(), &[1, 3], 2., true));
+    assert!(!crowd.split(rows.as_flattened(), &[1, 3], 2., 4));
     assert_eq!(crowd.lists[0].len(), 1);
+}
+
+#[test]
+fn the_second_row_has_one_shadow_and_retains_detail_on_zoom_boundary() {
+    let mut crowd = Crowd::default();
+    crowd.look(camera());
+    let mut rows = [body(0., 0., -14., 0), body(0., 0., -25., 1), body(0., 0., -20., 2)];
+    rows[2][5] = 2.;
+    let slots = [1, 5, 8];
+    crowd.split(rows.as_flattened(), &slots, 2., BANDS);
+    assert_eq!(crowd.lists.each_ref().map(Vec::len), [2, 0, 0, 3, 1]);
+    assert_eq!(crowd.lists[4][0], crowd.lists[3][1]);
+    for (z, front) in [(15.7, true), (16.7, false), (15.7, false), (15.4, true)] {
+        crowd.split(&body(0., 0., -z, 0), &[1], 2., BANDS);
+        assert_eq!(crowd.lists[0].len(), usize::from(front));
+        assert_eq!(crowd.lists[4].len(), usize::from(!front));
+        assert_eq!(crowd.lists[3].len(), 1);
+    }
 }

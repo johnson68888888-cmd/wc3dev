@@ -1,6 +1,6 @@
 //! The model laboratory: one exhibit on open ground that repeats one thing. Movement, blows, casts and falls run through
 //! the rules of a real match, so what is seen here is what a match shows. Never part of a saved game.
-use crate::{deeds::doom::birth, game::Sim, kinds::*, math, model::*, space::reach::Reach, war};
+use crate::{deeds::doom::birth, game::Sim, kinds::*, math, model::*, war};
 use serde::Deserialize;
 mod duel;
 mod ground;
@@ -8,6 +8,7 @@ mod melee;
 #[cfg(test)]
 mod melee_tests;
 mod send;
+mod swing;
 #[cfg(test)]
 mod tests;
 mod watch;
@@ -107,12 +108,7 @@ impl Sim {
         self.lab.as_ref().is_some_and(|l| !l.duel())
     }
     pub fn exhibit(&mut self, r: &Rules, show: Exhibit) -> Result<(), &'static str> {
-        if show.unit.is_some_and(|k| k >= r.units.len()) || show.site.is_some_and(|k| k >= r.buildings.len()) {
-            return Err("没有这个展品");
-        }
-        if show.armies.iter().flatten().any(|a| a.0 >= r.units.len()) {
-            return Err("没有这个兵种");
-        }
+        let show = show.checked(r)?;
         let wins = self.lab.take().filter(|l| l.show == show).map_or([0; 2], |l| l.score.wins);
         let fight = show.play == Play::Duel && (show.unit.is_some() || show.melee());
         if fight {
@@ -147,7 +143,7 @@ impl Sim {
         if let Some(k) = show.unit.map(UnitKind::at) {
             self.s.spawn(r, me, k, HOME, false);
             let u = self.s.units.last_mut().unwrap();
-            u.yaw = 0.;
+            swing::prepare(r, show.play, u, self.s.step);
             subject = u.id;
             if is_hero(k) {
                 self.hero_spawned(r, k);
@@ -319,29 +315,6 @@ impl Sim {
             let d = &r.buildings[Building::at(k)];
             (d.range * 0.7).clamp(8., 16.)
         })
-    }
-    /// Too near or too far for the move that was asked for, it would never come.
-    fn within(&self, r: &Rules, show: &Exhibit, off: f32, foe: UnitKind) -> f32 {
-        let Some(k) = show.unit.map(UnitKind::at) else { return off };
-        let (d, body) = (&r.units[k], r.units[foe].body);
-        let slot = if show.play == Play::Cast { show.slot + 1 } else { 0 };
-        if let Some(m) = r.legion.kin(k) {
-            let w = &m.moves[slot.min(m.moves.len() - 1)];
-            let wide = (body - crate::deeds::horde::PLAIN).max(0.);
-            return off.min(w.range.unwrap_or(m.range) + wide - 0.05).max(w.near + wide + 0.15);
-        }
-        if let Some(m) = r.arcane.mage(k) {
-            return m.moves.get(slot).map_or(off, |w| off.min(m.body + w.cast + body - 0.1));
-        }
-        if let Some(w) = r.tide.fighter(k).filter(|_| show.play == Play::Cast).and_then(|f| f.skills.get(show.slot)) {
-            return off.min(w.range - 0.1);
-        }
-        if show.play != Play::Attack {
-            return off;
-        }
-        let far = Reach::of(d, d.range).body(r, foe) + self.rule_reach(r, k) - 0.05;
-        let off = if war::lord(k) { off } else { off.min(far) };
-        if d.min > 0. { off.max(d.min + body + 0.3) } else { off }
     }
     fn spring(&self, r: &Rules, k: usize) -> bool {
         r.arcane.tower(Building::at(k)).is_some_and(|t| t.id == crate::deeds::arcane::Tower::Spring)
@@ -602,13 +575,7 @@ impl Sim {
             _ => {}
         }
         let u = &mut self.s.units[i];
-        if show.play == Play::Cast || hero && show.play != Play::Attack || lab.spent && u.windup == 0 {
-            u.cool = t + 5;
-            u.victim = 0
-        } else if show.play == Play::Attack && r.units[u.k].scales_with_waves {
-            // The dead have no reach of their own. They claw at whomever they hunt.
-            u.victim = lab.dummies.first().map_or(0, |d| d.0)
-        }
+        lab.direct(r, u, t, lord.is_some());
         if let Some(j) = lord {
             let mut a = self.s.war.actors[j];
             a.next = u32::MAX;

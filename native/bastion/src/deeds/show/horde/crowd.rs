@@ -94,20 +94,19 @@ fn rubble(k: &mut Kit, p: P3, age: f32, r: f32) {
 }
 /// Chips fly off the end of the log the way it was driven, dust comes back along it.
 fn splinters(k: &mut Kit, p: P3, age: f32, r: f32, yaw: f32) {
-    let way = [yaw.sin(), 0., yaw.cos()];
     let left = 1. - ease((age - 0.75) / 0.45);
-    let back = add(p, [-0.3 * way[0], 0.55, -0.3 * way[2]]);
+    let cap = add(p, [0., 1.06 * r, 0.]);
     for n in 0..k.many(16, 6) {
         let i = n as f32;
         let long = (0.28 + 0.4 * noise(i + 6.)) * left;
-        k.toss(Stone::Bark, back, n, 61, age, Toss { reach: r * (0.7 + 0.5 * noise(i)), up: 1.5, size: long, wet: 0. })
+        k.toss(Stone::Bark, cap, n, 61, age, Toss { reach: r * (0.7 + 0.5 * noise(i)), up: 1.5, size: long, wet: 0. })
     }
     for i in 0..5 {
         let i = i as f32;
         let a = yaw + (i - 2.) * 0.42;
         let dir = unit([a.sin(), 0.25 + 0.3 * noise(i), a.cos()]);
         let long = r * (0.8 + 0.6 * noise(i)) * ease(age / 0.08);
-        k.streak(add(p, [0., 0.75, 0.]), dir, [long, 0.09], age / 0.17, [1.5, 1.15, 0.75], i)
+        k.streak(cap, dir, [long, 0.09], age / 0.17, [1.5, 1.15, 0.75], i)
     }
     roll(k, p, age, r * 0.6, k.many(5, 3), STONE, 0.8);
     k.debris(p, r * 0.55, age, 23, 0., true)

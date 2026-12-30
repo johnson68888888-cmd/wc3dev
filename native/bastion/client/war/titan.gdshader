@@ -43,7 +43,7 @@ float speck(vec3 p){
  return mix(mix(a.x,a.y,f.y),mix(a.z,a.w,f.y),f.z);
 }
 float wave(vec3 p){return speck(p)*2.-1.;}
-void posed(int id,float when,out vec3 p,out vec3 n){
+void posed(int id,float when,vec4 grip,out vec3 p,out vec3 n){
  int f=int(when);
  float t=fract(when);
  int nf=t>.001?f+1:f;
@@ -51,13 +51,20 @@ void posed(int id,float when,out vec3 p,out vec3 n){
  vec4 next=nf==f?here:frame(id,nf);
  p=mix(here.xyz,next.xyz,t);
  n=mix(unfold(here.w),unfold(next.w),t);
+#ifdef RIGID_SWINGS
+ swing(f,t,here,next,grip,p,n);
+#endif
 }
 void vertex(){
  vec3 p,n;
- posed(VERTEX_ID,pose,p,n);
+ vec4 grip=vec4(1.,0.,1.,0.);
+#ifdef GLOVES
+ grip=COLOR;
+#endif
+ posed(VERTEX_ID,pose,grip,p,n);
  if(lag>.001){
   vec3 q,m;
-  posed(VERTEX_ID,past,q,m);
+  posed(VERTEX_ID,past,grip,q,m);
   p=mix(p,q,lag);
   n=mix(n,m,lag);
  }
@@ -190,7 +197,7 @@ void fragment(){
  // The fire that eats it runs ahead of the hole.
  light+=(kind==2||kind==6?vec3(1.1,.04,.04):vec3(1.9,.6,.08))*ebb(.05,0.,left)*smoothstep(0.,.04,gone);
  ALBEDO=mix(own,own*vec3(1.25,.62,.62),flesh*.7)*tint;
- ROUGHNESS=mix(max(.3,skin.g),.16,flesh*.85);
+ ROUGHNESS=mix(max(mix(.49,.32,skin.b),skin.g),.21,flesh*.85);
  METALLIC=skin.b*.4;
  EMISSION=light+vec3(.5,.12,.07)*hurt*(.15+graze);
  EMISSION+=moon_edge(plane,VIEW,ALBEDO);

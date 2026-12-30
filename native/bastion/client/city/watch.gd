@@ -19,6 +19,7 @@ var known:={}
 var still:=PackedFloat32Array()
 var soil:=PackedFloat32Array()
 var warm:=[]
+var exhibit:=[]
 var cooling:=false
 var lamps:=[]
 var amount:=-1.
@@ -110,7 +111,7 @@ func tend(state:Dictionary)->void:
   last_sites=0
  last_step=step
  var marks:PackedFloat32Array=world.sim.batch(-4)
- var sites:=hash([state.sites.map(func(b):return b.burning and b.progress>=1.),world.works.spirit.state])
+ var sites:=hash([state.sites.map(func(b):return b.burning and b.progress>=1.),world.works.spirit.state,exhibit])
  # Ground that has gone cold is taken away once in a while.
  if marks!=last_marks or sites!=last_sites or cooling and step%20==0:
   last_marks=marks
@@ -152,6 +153,9 @@ func gather(state:Dictionary,marks:PackedFloat32Array,now:float)->void:
   if rec.is_empty() or not rec.done:continue
   housed[Vector2(b.x,b.z)]=true
   house(b,rec,now,heats)
+ if not exhibit.is_empty():
+  var mount:Dictionary=exhibit[1]
+  bowl(exhibit[0]+Vector3.UP*mount.height,2.*mount.spread+.3,mount.size,1.,heats)
  var open:=fire_marks(marks,now,heats,housed)
  ground_fires(open,heats)
  cool_ashes(now)
@@ -188,9 +192,12 @@ func fire_marks(marks:PackedFloat32Array,now:float,heats:Dictionary,housed:Dicti
    Hearth.put(soil,Hearth.TREE,p,.62,1.,m[1],m[2],m[0],seed)
    warmth(heats,p+Vector3.UP*1.6,1.6*strength)
   elif not (housed.has(Vector2(p.x,p.z)) and wide>.95):
-   Hearth.put(still,Hearth.BOWL,p-Vector3.UP*.06,wide*.33,tall*.92,strength,strength,-9.,fposmod(p.x*3.7+p.z*1.9,97.))
-   warmth(heats,p+Vector3.UP*.7,1.8*strength)
+   bowl(p,wide,tall,strength,heats)
  return open
+
+func bowl(p:Vector3,wide:float,tall:float,strength:float,heats:Dictionary)->void:
+ Hearth.put(still,Hearth.BOWL,p-Vector3.UP*.06,wide*.33,tall*.92,strength,strength,-9.,fposmod(p.x*3.7+p.z*1.9,97.))
+ warmth(heats,p+Vector3.UP*.7,1.8*strength)
 
 func ground_fires(open:Array,heats:Dictionary)->void:
  # Fire stands higher where it is surrounded by fire, and lies low along its rim.

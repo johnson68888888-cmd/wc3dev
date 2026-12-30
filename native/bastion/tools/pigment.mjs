@@ -1,0 +1,86 @@
+// Use the colour of the master mesh where the production skin was packed at a quarter of its area.
+// Preserve the cast's dye and glow rules. Where the layout changed, replace all its maps together.
+import { closeSync, openSync, readFileSync as read, readSync, statSync } from 'node:fs';
+import { paints, stain } from './gloves.mjs';
+import { load, save } from './trees-pixels.mjs';
+
+// The king has fresh charts, including the eyes and the light behind his ribs. Other rigs and their
+// independently mounted tools keep the original emission masks. The ranger keeps her plain outer cape.
+export const masters = new Map();
+function layers(group, id, widths) {
+  const path = 'art/' + group + '/' + id + '/detail/pigment';
+  for (const [i, size] of widths.entries()) {
+    const tail = ['', '-n', '-orm', '-lit'][i];
+    masters.set(id + tail, [path + tail + (tail === '-lit' ? '.png' : '.jpg'), size]);
+  }
+}
+layers('units', 'plague-king', [2048, 2048, 1536, 1024]);
+for (const id of ['ranger', 'iron-guard', 'ghoul', 'blademaster', 'frost-knight'])
+  layers('units', id, [2048, 2048, 1024]);
+for (const id of ['iron-shield', 'iron-hammer', 'ranger-bow', 'blade-sword', 'frost-sword'])
+  layers('props', id, [1536, 1024, 1024]);
+
+const when = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+// Repaint only the three reserved charts, on the master maps with their original finish elsewhere.
+for (const key of paints) {
+  const id = key.replace('visitor-arc-', 'arcane/').replace('visitor-', 'tide/');
+  const wide = id === 'arcane/F1' || id === 'tide/QE';
+  for (const [kind, name] of [
+    ['', 'baseColor'],
+    ['-n', 'normal'],
+    ['-orm', 'metallicRoughness'],
+  ]) {
+    const source = 'art/' + id + '/' + name;
+    const file = source + (when(source + '.png') ? '.png' : '.jpeg');
+    masters.set(key + kind, [file, !kind || wide ? 2048 : 1024]);
+  }
+}
+const pigmentAge = Math.max(when(import.meta.filename), when(new URL('./gloves.mjs', import.meta.url)));
+function width(path) {
+  if (!when(path)) return 0;
+  const file = openSync(path, 'r');
+  const b = Buffer.alloc(4);
+  try {
+    readSync(file, b);
+  } finally {
+    closeSync(file);
+  }
+  return b.readUInt32LE(0);
+}
+
+export function pigment(dst) {
+  const pending = [];
+  function paint(key, file, size) {
+    const output = dst + key;
+    const age = Math.max(statSync(file).mtimeMs, pigmentAge);
+    const made = output + '.bc7';
+    if (when(made) >= age && width(made) === size) return;
+    if (when(output + '.png') < age) save(output + '.png', stain(key, load(file, size), size), size);
+    pending.push(key);
+  }
+  const army = JSON.parse(read('native/bastion/data/bake/actors.json'));
+  for (const { key, url } of army.media) {
+    if (!/^(tide\/(T1|PB|HB|C2|JA)|arcane\/(E|U)\d\d[A-Z]?)$/.test(url)) continue;
+    if (masters.has(key)) continue;
+    const path = 'art/' + url + '/baseColor';
+    paint(key, path + (when(path + '.png') ? '.png' : '.jpeg'), 2048);
+  }
+  for (const id of ['H01', 'H02', 'H03', 'H04']) paint('horde-' + id, 'art/legion/' + id + '/color-0.jpeg', 2048);
+  legion(paint);
+  for (const [key, [file, size]] of masters) paint(key, file, size);
+  return pending;
+}
+
+function legion(paint) {
+  for (const family of ['B', 'U', 'S', 'E']) stripe(paint, family);
+}
+function stripe(paint, family) {
+  for (let i = 1; i <= 6; i++) {
+    const id = family + '0' + i;
+    const file = 'art/legion/' + id + '/detail/pigment.jpg';
+    const site = family === 'B' || (i % 2 === 1 && family !== 'U');
+    paint((site ? 'colony-' : 'horde-') + id, file, site ? 2048 : 1536);
+    if (['S01', 'S03'].includes(id)) paint('director-' + id, file, 2048);
+    if (['S02', 'S04'].includes(id)) paint(id, file, 1536);
+  }
+}

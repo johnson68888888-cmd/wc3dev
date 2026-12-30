@@ -8,9 +8,11 @@ static func setup(b)->void:
    var line:=PackedVector3Array()
    for v in arms[key][part]:line.append(Vector3(v[0],v[1],v[2]))
    if key=="iron-hammer" and part=="tip":b.fracture.tip.path=line
+   if key=="blade-sword" and part=="tip":b.spin.trace(line,body(b))
    for layer in [key,"far-"+key]:b.batches[layer].material_override.set_shader_parameter(part,line)
  b.layer("gust",b.sheet(64,9),preload("res://hero/blade/gust.gdshader"),96,3,b.sheet(26,4))
  b.layer("gyre",b.parts(420),preload("res://hero/blade/gyre.gdshader"),6,3,b.parts(150))
+ for layer in ["gyre","far-gyre"]:b.batches[layer].material_override.set_shader_parameter("tips",b.spin.tips)
  b.layer("rend",b.sheet(90,9),preload("res://hero/blade/rend.gdshader"),16,4,b.sheet(40,4))
  b.layer("scar",b.sheet(96,4),preload("res://hero/blade/scar.gdshader"),64,-6)
  b.layer("soil",b.parts(150),preload("res://hero/blade/soil.gdshader"),64,1,b.parts(56))
@@ -44,7 +46,7 @@ static func storm(b,at:Vector3,r:float,t:float,life:float)->void:
  if left< -.7:return
  if left>-.3:
   var rate:=SPIN*clampf(1.+left/.3,0.,1.)
-  var pose:float=100.+fposmod((.3+(t+.12)*2.2)/1.9,1.)*19.
+  var pose:float=100.+b.spin.frame(t)
   var k:=smoothstep(0.,.08,t)
   steel(b,here,yaw,pose,22.,minf(t+.05,.135),rate,k*1.15,EMBER)
  # Air torn off at the blade every third of a turn. It goes on round, falls behind and breaks over the rim.
@@ -57,11 +59,13 @@ static func storm(b,at:Vector3,r:float,t:float,life:float)->void:
   var span:=.26+.2*v.z
   if a>=span:continue
   var ago:=(minf(t,lasts)-born)*SPIN
-  var turn:float=yaw+AHEAD-ago+SPIN*.5*(1.-exp(-5.*a))/5.-.35
+  var tip:Vector3=b.spin.tip(born)
+  var turn:float=yaw+atan2(tip.x,tip.z)-ago+SPIN*.5*(1.-exp(-5.*a))/5.-.35
   var u:=a/span
-  var far:=r*lerpf(TIP*.97,.84+.16*v.w,1.-square(1.-u))
+  var far:=lerpf(Vector2(tip.x,tip.z).length(),r*(.84+.16*v.w),1.-square(1.-u))
   var hot:=i%3!=1
-  gust(b,here+UP*(1.05+.9*(v.w-.5)-.3*u),far,turn,.3+.3*v.w,r*(.16+.2*v.z),a,pow(1.-u,1.4)*(1.05 if hot else .8),
+  var high:=lerpf(tip.y,.75+.9*(v.w-.5),u)
+  gust(b,here+UP*high,far,turn,.3+.3*v.w,r*(.16+.2*v.z),a,pow(1.-u,1.4)*(1.05 if hot else .8),
    EMBER if i%3 else CRIMSON if hot else WIND,.8 if hot else .35,b.salt+i*7,.16*v.x,.2*v.y)
  # Dust on the ground is dragged after it.
  stride=.13
@@ -73,12 +77,13 @@ static func storm(b,at:Vector3,r:float,t:float,life:float)->void:
   var span:=.5+.24*v.w
   if a>=span:continue
   var u:=a/span
-  var turn:float=yaw+AHEAD-(minf(t,lasts)-born)*SPIN+SPIN*.36*(1.-exp(-3.*a))/3.
+  var point:Vector3=b.spin.tip(born)
+  var turn:float=yaw+atan2(point.x,point.z)-(minf(t,lasts)-born)*SPIN+SPIN*.36*(1.-exp(-3.*a))/3.
   gust(b,here+UP*(.1+.25*u),r*(.62+.36*sqrt(u)),turn,.5+.35*v.z,r*(.2+.16*u),a,windowed(u)*.8,EARTH,0.,b.salt+i*11,-.1)
  b.tint=Color(.36,.27,.18)
  b.emit("gyre",here+UP*.1,Basis(UP,yaw).scaled_local(Vector3.ONE*r),Color(t,lasts,b.salt%211,SPIN))
  b.tint=Color.WHITE
- var glow:=here+Basis(UP,yaw+AHEAD)*Vector3(0.,0.,r*.45)
+ var glow:Vector3=here+Basis(UP,yaw)*b.spin.tip(t)*.74
  b.lamp(glow,Color("#ff8a40"),r*1.25,2.3*smoothstep(0.,.15,t)*fade(-left,-.02,.25))
 
 static func release(b,q:Vector3,r:float,t:float)->void:
@@ -91,9 +96,10 @@ static func release(b,q:Vector3,r:float,t:float)->void:
  var u:=clampf(t/.52,0.,1.)
  var out:=1.-pow(1.-u,3.)
  if u<1.:
+  var heading:float=from+b.spin.ahead
   for i in 5:
    var v:Vector4=b.randoms[(b.salt+i*7)%b.randoms.size()]
-   gust(b,q+UP*(.75+.55*v.w),r*lerpf(.55,1.04,out)*(.9+.1*v.z),from+AHEAD+TAU*i/5.+1.9*out,.52+.12*v.z,r*(.24+.1*out),t,
+   gust(b,q+UP*(.75+.55*v.w),r*lerpf(.55,1.04,out)*(.9+.1*v.z),heading+TAU*i/5.+1.9*out,.52+.12*v.z,r*(.24+.1*out),t,
     (1.-u)*1.35,[GILT,CRIMSON,EMBER][i%3],1.,b.salt+i*9,-.05-.16*v.w)
   for i in 3:
    gust(b,q+UP*.5,r*lerpf(.4,1.05,out),from+TAU*i/3.+1.2*out,.8,r*.34,t,(1.-u)*.6,WIND,.35,b.salt+i*19,-.2)

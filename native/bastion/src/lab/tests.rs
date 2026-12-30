@@ -247,3 +247,46 @@ fn calamities_walk_when_asked() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// The swing timer of a foot soldier cannot stand in for a lord's actual windup.
+#[test]
+fn each_lord_plays_its_own_basic_clip_on_a_single_click() {
+    let (r, mut g) = setup();
+    let mut missed = vec![];
+    for k in UnitKind::LORDS {
+        g.exhibit(&r, Exhibit { slot: 1, ..asked(k.index(), -1) }).unwrap();
+        let mut started = std::collections::BTreeSet::new();
+        for _ in 0..ticks(8.) {
+            g.step(&r);
+            let a = &g.s.war.actors[0];
+            if a.clip == war::BASIC {
+                started.insert(a.start);
+            }
+        }
+        if started.len() != 1 {
+            missed.push((k.index(), started.len()));
+        }
+    }
+    assert!(missed.is_empty(), "{missed:?}");
+}
+
+/// Each immediate fighter needs the part of the clip before contact too, including wild
+/// variants that do not share a rule row with the hired version of the same model.
+#[test]
+fn no_stand_opens_on_impact() {
+    let (r, mut g) = setup();
+    let mut missing = vec![];
+    for (name, k, slot) in listed(&r) {
+        if slot >= 0 {
+            continue;
+        }
+        g.exhibit(&r, asked(k, slot)).unwrap();
+        let id = g.lab.as_ref().unwrap().subject;
+        g.step(&r);
+        let u = g.s.units.iter().find(|u| u.id == id).unwrap();
+        if g.strike_pose(&r, u).is_some_and(|pose| pose.lands) {
+            missing.push(name)
+        }
+    }
+    assert!(missing.is_empty(), "instant hits {missing:?}");
+}

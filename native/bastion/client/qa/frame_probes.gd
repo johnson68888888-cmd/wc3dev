@@ -154,6 +154,7 @@ func return_match()->void:
  check(not w.is_processing(),"paused stream at menu")
  for job in assets.cached:
   if job.active!=0:check(false,"visible after menu "+job.key)
+ var coat=await retire_skin(w)
  var index:int=assets.victim()
  if index<0:
   check(false,"cached animation to evict")
@@ -174,7 +175,8 @@ func return_match()->void:
  check(game.world==w and game.s.step==0,"second match reuses view")
  event="fixture:reload"
  var group:Array=assets.groups[old.rigs[0]]
- await ready_group(group)
+ await ready_group(group+[coat] if coat else group)
+ if coat:check(coat.done and coat.sheet.bound and coat.sheet.target.is_valid(),"reloaded skin "+coat.key)
  check(old.done and old.motion.ready and not assets.failures,"reloaded "+old.key)
  trace.evicted=assets.evicted
  await frames(3)

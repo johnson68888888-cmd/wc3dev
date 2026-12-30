@@ -1,6 +1,7 @@
 // The spring's painted pool ripples out from where the jet lands. Stone and statue keep their own finish.
 shader_type spatial;
 #include "res://hero/grain.gdshaderinc"
+#include "res://relief.gdshaderinc"
 uniform sampler2D paint:source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D bumps:hint_normal,filter_linear_mipmap_anisotropic;
 uniform sampler2D finish:filter_linear_mipmap_anisotropic;
@@ -28,9 +29,10 @@ void fragment(){
  vec3 liquid=(base*.6+vec3(.009,.102,.14))*(wave*.5+.85);
  float froth=pow(smoothstep(.4,.9,wave+ripple*.5),2.)*.5+foam*.7;
  ALBEDO=mix(base,liquid,pool)+vec3(.5,.62,.64)*(pool*(froth)+jet*streak*.8);
- ROUGHNESS=mix(orm.g,.1,max(pool,jet*.7));
+ ROUGHNESS=mix(max(orm.g,mix(.58,.34,orm.b)),.1,max(pool,jet*.7));
  METALLIC=orm.b*.8*(1.-pool);
- NORMAL_MAP=mix(texture(bumps,UV).rgb,vec3(.5,.5,1.),pool);
+ vec2 tilt=(texture(bumps,UV).xy*2.-1.)*(1.-pool);
+ NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,normalize(NORMAL),tilt,.01);
  vec2 way=q/max(r,.01)*cos(phase)*fade*.115*pool;
  NORMAL=normalize(NORMAL+(VIEW_MATRIX*MODEL_MATRIX*vec4(way.x,0.,way.y,0.)).xyz);
 }

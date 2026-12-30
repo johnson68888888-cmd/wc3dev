@@ -15,6 +15,11 @@ int place(float f){
 vec3 along(float pose,float w){
  float first=floor(pose/20.)*20.;
  float t=fract(pose);
+ if(first>=100.){
+  int base=place(pose);
+  int end=min(59,base+1);
+  return mix(mix(hilt[base],hilt[end],t),mix(tip[base],tip[end],t),w);
+ }
  float next=pose+1.;
  if(next>=first+19.)next=first>99.?first:first+19.;
  float before=pose-1.;

@@ -10,7 +10,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const src = 'games/bastion3d/src/assets/';
 let dst = 'shots/duel/data/';
 export function destination(path) {
+  const previous = dst;
   dst = path;
+  return previous;
 }
 
 globalThis.ProgressEvent = class extends Event {};
@@ -121,8 +123,9 @@ function settle(m, stand, t) {
   const p = new T.Vector3();
   part.skeleton?.update();
   const high = [];
-  for (let i = 0; i < part.geometry.attributes.position.count; i += 2)
-    high.push(part.getVertexPosition(i, p).applyMatrix4(part.matrixWorld).y);
+  // Merged gear can be released. Its vertices no longer support the fallen soldier.
+  const count = m.supportCount ?? part.geometry.attributes.position.count;
+  for (let i = 0; i < count; i += 2) high.push(part.getVertexPosition(i, p).applyMatrix4(part.matrixWorld).y);
   high.sort((x, y) => x - y);
   if (!t) stand.tall = high.at(-1) - high[0];
   // One toe or the rim of a shield does not hold up a body: the lowest twelfth may press into the ground a little.
@@ -253,6 +256,7 @@ function emit(key, part, idx, poses, generate) {
   write(`${dst + key}.meshbin`, Buffer.concat([pos, nor, tex, ix].map((x) => Buffer.from(x.buffer))));
   if (atlas) write(`${dst + key}.vat`, atlas);
   console.log(key, n, ix.length / 3, poses, 'height', b.max.y - b.min.y);
+  return ids;
 }
 
 export { emit, fine, forms, geom, getModel, parse, rough, sample, texture };

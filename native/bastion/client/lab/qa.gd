@@ -6,6 +6,7 @@ const FORGE=["mech-cannon","storm-gun","sabot-gun","rocket-rack","thunder-spire"
 var game
 var folder:String
 var failures:=0
+var lens:=preload("res://lab/pose_focus.gd").new()
 
 # What stands behind `key=` on the command line, its parts divided by commas.
 func asked(key:String)->Array:
@@ -31,6 +32,9 @@ func wait(seconds:float)->void:
  await get_tree().create_timer(seconds).timeout
 
 func shot(id:String)->void:
+ if not asked("detail").is_empty() and game.lab.seen().has("unit"):
+  follow(id)
+  await get_tree().process_frame
  await RenderingServer.frame_post_draw
  get_viewport().get_texture().get_image().save_jpg(folder.path_join(id+".jpg"),.9)
 
@@ -100,6 +104,9 @@ func run(host,path:String)->void:
     var id:String="%s-%d-%d"%[lab.book[p].id,g,i]
     await frame_exhibit()
     await shot(id)
+    if args.has("stages"):
+     await stages(lab,d,id)
+     continue
     var w=game.world
     var held:=Vector2(w.bearing,w.tilt)
     for r in rounds:
@@ -114,6 +121,7 @@ func run(host,path:String)->void:
      w.camera_update()
     if args.has("acts") and lab.chores().size():
      lab.act("chore:work")
+     if not asked("detail").is_empty():vantage(lab)
      var start:float=world_time()
      for b in beats if beats.size() else [2.]:
       while world_time()-start<b:await get_tree().process_frame
@@ -131,11 +139,8 @@ func run(host,path:String)->void:
       while world_time()-stood<b:await get_tree().process_frame
       await shot("%s-move0-%03d"%[id,int(b*100)])
     if not args.has("acts") or not d.has("unit"):continue
-    var plays:=[["do:walk",1.6],["do:attack",2.2],["do:die",2.6]]
-    for m in d.get("moves",[]).size():
-     if (only.is_empty() or str(m) in only) and not d.moves[m].has("missing") and not lab.is_passive(d.moves[m]):plays.append(["move%d"%m,2.3])
-    for a in plays:
-     if args.has("deaths") and a[0]!="do:die":continue
+    for a in buttons(lab,d,only):
+     if not captured(a[0],args,beats.is_empty()):continue
      # One click is one blow and over before the picture stands. loop shows it blow after blow.
      if args.has("loop"):lab.looped=true
      lab.act(a[0])
@@ -145,10 +150,7 @@ func run(host,path:String)->void:
       await wait(a[1])
       await shot(id+"-"+a[0].replace("do:",""))
       continue
-     # deaths, walks and swings look at those instead of at its moves.
-     var theme:String="do:die" if args.has("deaths") else "do:walk" if args.has("walks") else "do:attack" if args.has("swings") else "move"
-     if not a[0].begins_with(theme):continue
-     var from:float=await opening() if theme=="move" else world_time()
+     var from:float=await opening() if a[0].begins_with("move") else world_time()
      for b in beats:
       while game.world.current.step*.05-from<b:await get_tree().process_frame
       await shot("%s-%s-%03d"%[id,a[0].replace("do:",""),int(b*100)])
@@ -158,7 +160,12 @@ func run(host,path:String)->void:
 
 ## `night` shows all of it by night, `far=1.6` moves are seen from that many times as far.
 func dressed():
- game.lab.night=OS.get_cmdline_user_args().has("night")
+ var args:=OS.get_cmdline_user_args()
+ game.lab.night=args.has("night")
+ if args.has("plain"):
+  game.lab.bare=true
+  game.lab.marks=false
+  game.lab.queue_redraw()
  return game.lab
 
 func frame_exhibit()->void:
@@ -170,7 +177,90 @@ func vantage(lab)->void:
  distance_factor()
 
 func distance_factor()->void:
+ if "plain" in OS.get_cmdline_user_args():game.world.markers(true)
+ if not asked("detail").is_empty():detail_view()
  for a in OS.get_cmdline_user_args():
   if a.begins_with("far="):
    game.world.zoom*=float(a.trim_prefix("far="))
    game.world.camera_update()
+
+# Set the lens once, then follow the subject on every sample without losing a requested bearing.
+func detail_view()->void:
+ var lab=game.lab
+ var d:Dictionary=lab.seen()
+ if not d.has("unit") and not d.has("site") and not d.has("colony") and not d.has("land"):return
+ var w=game.world
+ w.bearing=deg_to_rad(float(asked("detail")[0]))
+ w.tilt=-.24
+ if d.has("unit"):
+  w.zoom=lab.stature()*2.02+.2
+  w.target_height=lab.centre_height()
+ else:facade(w,lab)
+ lab.following=false
+ w.camera_update()
+
+# Aim at the model even when a tower's targets are many tiles away.
+func facade(w,lab)->void:
+ var plan:Dictionary=lab.site_plan()
+ var size:=Vector3.ZERO
+ if not plan.is_empty():
+  size=Vector3(plan.width,plan.height,plan.depth)
+  if plan.uid in ["core:wall","core:swall"]:size.x=5.
+  w.focus=Vector2(int(plan.width)%2,int(plan.depth)%2)*.5
+  w.target_height=size.y*.45
+ else:
+  var box:AABB=lab.bounds()
+  var at:=box.get_center()
+  size=box.size
+  w.focus=Vector2(at.x,at.z)
+  w.target_height=at.y
+ w.zoom=maxf(size.y*2.12,maxf(size.x,size.z)*1.68)+.6
+
+func follow(id:String)->void:
+ var lab=game.lab
+ var n:Dictionary=lab.lab_state()
+ var w=game.world
+ var target:=lens.locate(lab,n)
+ w.focus=Vector2(target.x,target.z)
+ w.target_height=target.y
+ w.camera_update()
+ if not "trace" in OS.get_cmdline_user_args():return
+ var data:=[n.get("time"),n.get("swing"),n.get("dealt"),lens.frame,n.get("p"),n.get("yaw"),w.target_height,w.zoom]
+ print("MEASURE pose ",id," ",JSON.stringify(data))
+
+# Ordinary actions start immediately. Only a special move waits for the opening of a lord's skill.
+func captured(play:String,args:PackedStringArray,all_plays:bool)->bool:
+ if args.has("hurts"):return play=="do:hurt"
+ if play=="do:hurt":return false
+ if args.has("deaths"):return play=="do:die"
+ if args.has("walks"):return play=="do:walk"
+ if args.has("swings"):return play=="do:attack"
+ return all_plays or args.has("cycle") or play.begins_with("move")
+
+# Only request actions available from the panel. A summoner has no ordinary attack.
+func buttons(lab,d:Dictionary,only:Array)->Array:
+ var actions:=[]
+ var times:={"do:walk":1.6,"do:attack":2.2,"do:die":2.6,"do:hurt":1.28}
+ for button in lab.show_bar(d):
+  var key:String=button[0]
+  if times.has(key):actions.append([key,times[key]])
+  elif key.begins_with("move") and (only.is_empty() or key.trim_prefix("move") in only):
+   actions.append([key,2.3])
+ return actions
+
+# Inspect the available upgrade silhouettes and the building both under construction and damaged.
+func stages(lab,d:Dictionary,id:String)->void:
+ if not d.has("site") and not lab.lair():return
+ var choices:Array=lab.show_bar(d).map(func(item):return item[0])
+ for state in choices:
+  if not state.begins_with("level") or state=="level"+str(d.get("level",0)):continue
+  await variant(lab,id,state)
+ if "do:build" in choices:await variant(lab,id,"do:build")
+ if "worn" in choices:await variant(lab,id,"worn")
+
+func variant(lab,id:String,state:String)->void:
+ lab.act(state)
+ await settled()
+ vantage(lab)
+ await wait(.9 if state=="do:build" else .4)
+ await shot(id+"-"+state.trim_prefix("do:"))

@@ -120,3 +120,21 @@ func practice_weapon(trial:Dictionary)->Dictionary:
   return gear
  check(false,"weapon in the watcher's practice kit")
  return {}
+
+# In the menu all wearers are hidden. Restore the preview without replacing the material's sampler.
+func retire_skin(view):
+ if headless():return null
+ var assets=view.assets
+ var i:int=assets.victim(assets.wardrobe)
+ if i<0:
+  check(false,"inactive skin to evict")
+  return null
+ var coat=assets.wardrobe[i]
+ var sampler:RID=coat.sheet.sampler.get_rid()
+ if not await wait_for(func():
+  assets.begin_frame()
+  return assets.frame>=assets.cooldown and assets.trim(view),"evict inactive skin"):return null
+ await frames(2)
+ check(not coat.done and not coat.sheet.bound and not coat.sheet.target.is_valid(),"released skin "+coat.key)
+ check(coat.sheet.preview and sampler==view.surfaces[coat.key].get_rid(),"same sampler for "+coat.key)
+ return coat

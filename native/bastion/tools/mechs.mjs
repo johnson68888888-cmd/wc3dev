@@ -4,11 +4,12 @@
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
+import { getModel } from '../../../experiments/godot-siege/baker.mjs';
 import { FORGE_SIZE } from '../../../games/bastion3d/src/data/sky-units.ts';
+import { unfold } from './joints.mjs';
 import { ART, mechParts } from './mech-parts.mjs';
 import { flatten, levels, save } from './mesh-file.mjs';
-import { skin } from './skins.mjs';
+import { panel } from './steel.mjs';
 
 const DST = 'native/bastion/out/data/';
 /** Parts that also fly alone: whose, and the turn that undoes how it lies on its rack (sky/flight-view.ts). */
@@ -69,15 +70,21 @@ for (const id of [...IDS, 'T10']) {
   });
   const size = (m) => m.geometry.index.count;
   const main = meshes.reduce((a, b) => (size(a) >= size(b) ? a : b));
-  geom[key] = {};
-  skin(`sky/${id}`, key, DST);
-  delete geom[key];
+  for (const [suffix, file] of [
+    ['', 'baseColor.jpeg'],
+    ['-orm', 'metallicRoughness.jpeg'],
+    ['-n', 'normal.png'],
+  ]) {
+    const root = `art/sky/${id}/`;
+    const full = !suffix && id !== 'T10';
+    panel(root + (full ? 'detail/pigment.jpg' : file), suffix, DST + key + suffix + '.png', full ? 2048 : 1024);
+  }
   const lod = levels(`${ART}${id}.lod`, false);
   table[key] = parts.map(({ name, up, at }, i) => {
     const part = meshes[i];
-    const full = Uint32Array.from(part.geometry.index.array);
-    const low =
-      part === main ? lod : (small.get(`${id}/${part.geometry.attributes.position.count}/${full.length}`) ?? full);
+    const g0 = part.geometry;
+    const old = part === main ? lod : small.get(`${id}/${g0.attributes.position.count}/${g0.index.count}`);
+    const { full, low } = unfold(part, old ?? g0.index.array);
     const g = flatten(part, place);
     const file = i ? `${key}-${name}` : key;
     const row = { ...save(DST, file, g, full, low, hinge[i]), paint: key, mech: { name, up, at } };

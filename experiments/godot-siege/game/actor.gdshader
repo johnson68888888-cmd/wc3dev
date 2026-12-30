@@ -57,7 +57,7 @@ float speck(vec3 p){
  vec4 a=mix(fract(sin(n)*43758.5),fract(sin(n+1.)*43758.5),f.x);
  return mix(mix(a.x,a.y,f.y),mix(a.z,a.w,f.y),f.z);
 }
-void read_pose(int id,float key,float shear,out vec3 point,out vec3 normal){
+void read_pose(int id,float key,float shear,vec4 grip,out vec3 point,out vec3 normal){
  int f = int(key);
  float t=fract(key);
  int nf=t>0.001?f+1:f;
@@ -65,6 +65,9 @@ void read_pose(int id,float key,float shear,out vec3 point,out vec3 normal){
  vec4 next=nf==f?here:frame(id,nf);
  point=mix(here.xyz,next.xyz,t);
  normal=normalize(mix(unfold(here.w),unfold(next.w),t));
+#ifdef RIGID_SWINGS
+ swing(f,t,here,next,grip,point,normal);
+#endif
  if(!single){
   // The number beside the matrix (src/view/blend.rs): an old frame in eighths, sixteen notes below it.
   int note=int(round(shear*1e7));
@@ -75,8 +78,13 @@ void read_pose(int id,float key,float shear,out vec3 point,out vec3 normal){
    int w=int(was);
    vec4 old=frame(id,w);
    vec3 at=old.xyz;
-   if(fract(was)>.01)at=mix(at,frame(id,w+1).xyz,fract(was));
-   normal=normalize(mix(normal,unfold(old.w),left));
+   vec4 then=fract(was)>.01?frame(id,w+1):old;
+   at=mix(at,then.xyz,fract(was));
+   vec3 before=unfold(old.w);
+#ifdef RIGID_SWINGS
+   swing(w,fract(was),old,then,grip,at,before);
+#endif
+   normal=normalize(mix(normal,before,left));
    point=mix(point,at,left);
   }
  }
@@ -111,7 +119,11 @@ void vertex(){
   float past=key-pace*.0625*backtime;
   key=past>=first||loose&&key>=80.?past:(first==0.||first==60.||whirls&&first==100.?past+19.:first);
  }
- read_pose(VERTEX_ID,key,MODEL_MATRIX[2][1],VERTEX,NORMAL);
+ vec4 grip=vec4(1.,0.,1.,0.);
+#ifdef GLOVES
+ grip=COLOR;
+#endif
+ read_pose(VERTEX_ID,key,MODEL_MATRIX[2][1],grip,VERTEX,NORMAL);
  if(whirls&&!single&&key>=100.){
   vec2 off=abs(MODEL_MATRIX[3].xz-whirl.xy);
   float turn=(max(off.x,off.y)<.3?whirl.z:whirl.w)-atan(MODEL_MATRIX[2].x,MODEL_MATRIX[2].z);
@@ -229,6 +241,8 @@ void fragment(){
   vec3 surface=texture(surface_map,UV).rgb;
   ROUGHNESS=clamp(surface.g*finish.x*(1.-finish.y*smoothstep(.12,.9,surface.b)),finish.z,1.);
   METALLIC=surface.b*finish.w;
+  // Keep grain and cloth folds visible under broad highlights. Preserve polished metal and wet surfaces.
+  SPECULAR=mix(.17,.5,max(METALLIC,1.-smoothstep(.42,.81,ROUGHNESS)));
   if(relief)NORMAL=relief_normal(dFdx(VERTEX),dFdy(VERTEX),UV,posed_normal,texture(bumps,UV).xy*2.-1.,0.);
   vec3 light=shine_hue.w==2.?shine_hue.rgb:(shine_hue.w==1.?shine_hue.rgb*own.b:own);
   EMISSION+=light*stone*(shine_light.x+shine_light.y*dusk);

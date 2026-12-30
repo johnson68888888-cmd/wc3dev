@@ -3,8 +3,12 @@ import { readFileSync as read, readdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { emit, getModel, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { emit, geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
 import { packedImage, REWRAPPED } from './atlas-image.mjs';
+import { unfold } from './joints.mjs';
+import { panel } from './steel.mjs';
+import { replaceSurface } from './surfaces.mjs';
+import { load, save } from './trees-pixels.mjs';
 import { HERD } from './yak.mjs';
 
 const shapes = JSON.parse(read('games/bastion3d/src/assets/fonts/landmarks.txt'));
@@ -64,20 +68,20 @@ function wagon(part) {
   emit('oreCart', part, null, 0);
   g.setIndex(fixed);
 }
-async function building(p, dst) {
-  const { parts } = await getModel(p.url);
-  if (p.key === 'mine') wagon(parts[0]);
-  for (const [j, part] of parts.entries()) {
-    const name = j ? `${p.key}-${j}` : p.key;
-    emit(name, part, null, 0);
-  }
-  const res = p.url.startsWith('buildings/') ? 768 : 1024;
+function finish(p, dst, joint) {
+  const res = p.file.startsWith('props/') ? 1024 : p.url.startsWith('buildings/') ? 1536 : 2048;
+  geom[p.key].detail = true;
   if (REWRAPPED.has(p.key)) {
     for (const kind of ['', '-n', '-orm'])
       packedImage(`games/bastion3d/src/assets/${p.url}.glb`, kind, `${dst + p.key + kind}.png`, res);
     return;
   }
-  texture(p.file, p.key, res);
+  function paint(file, tail, side) {
+    const to = dst + p.key + tail + '.png';
+    if (joint) panel('art/' + file, tail, to, side);
+    else save(to, load('art/' + file, side), side);
+  }
+  paint(p.file, '', res);
   const dir = dirname(p.file);
   for (const [id, match] of [
     ['-n', /^normal/i],
@@ -85,8 +89,21 @@ async function building(p, dst) {
   ]) {
     const file = readdirSync(`art/${dir}`).find((x) => match.test(x));
     if (!file) throw Error(`Missing finish ${dir}${id}`);
-    texture(`${dir}/${file}`, p.key + id, res);
+    const side = id === '-n' && res === 2048 ? 1536 : 1024;
+    paint(`${dir}/${file}`, id, side);
   }
+}
+export async function building(p, dst) {
+  const { parts } = await getModel(p.url);
+  if (p.key === 'mine') wagon(parts[0]);
+  const joint = p.url.startsWith('sky/') || p.key === 'court-vault';
+  for (const [j, part] of parts.entries()) {
+    const name = j ? `${p.key}-${j}` : p.key;
+    await replaceSurface(p.url, part, j);
+    if (joint) unfold(part);
+    emit(name, part, null, 0);
+  }
+  finish(p, dst, joint);
 }
 export async function outposts(maps, style, parts, dst) {
   const done = new Set();

@@ -8,6 +8,7 @@ uniform sampler2D relief : filter_linear_mipmap_anisotropic;
 uniform sampler2D orm : filter_linear_mipmap_anisotropic;
 // 0 workshop, 1 to 6 the resource sites, 7 to 11 the research sites, 12 forts, 13 the burning bone.
 uniform int site = 0;
+uniform bool wall = false;
 // Light in a workshop's painting: 0 none, 1 gold, 2 blood, 3 violet, 4 ice, 5 acid.
 uniform int hue = 0;
 // The banner of the command stand hangs in the units the model was made in.
@@ -147,7 +148,7 @@ vec3 glowing(vec3 c, inout float rough) {
 }
 void fragment() {
  float broken = 0.;
- if (site == 12 && worn > .35) {
+ if (wall && worn > .35) {
   vec3 at = (MODEL_MATRIX * vec4(spot, 1.)).xyz;
   float edge = mix(1.5, .62, smoothstep(.35, .9, worn)) + swell(at * 2.3) * .34 + surge(at * 9.) * .07;
   if (spot.y > edge) discard;
@@ -157,7 +158,8 @@ void fragment() {
  vec3 mr = texture(orm, UV).rgb;
  vec3 bump = texture(relief, UV).rgb * 2. - 1.;
  bump.xy *= site == 0 ? 1. : .84;
- float rough = mr.g * (site == 0 ? 1. : .93);
+ // Keep the exposed bone dry. Sacs and fresh blood below can still gather a wet glint.
+ float rough = max(mr.g, mix(.55, .35, smoothstep(.18, .84, mr.b)));
  vec3 light = glowing(c, rough);
  vec3 tone = site == 0 ? vec3(1.) : site == 10 ? vec3(1.91, 1.44, 1.37) : vec3(1.32);
  float grime = worn * (.62 + .38 * swell(spot * 3.1));
