@@ -66,10 +66,10 @@ async function pack(key, dir) {
   }
   if (!mesh.attributes.tangent) mesh.computeTangents();
   const { palette, ...skin } = sample(key, model, part);
-  const n = mesh.attributes.position.count;
   const near = reverse(mesh.index.array);
+  const far = reverse(distant(key, model, part));
+  const n = part.geometry.attributes.position.count;
   const vectors = channels(part);
-  const far = reverse(distant(key, model, part, vectors));
   const parts = [...vectors, near, far, palette];
   write(`${output + key}.form`, Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength))));
   console.log(key, 'triangles', near.length / 3, far.length / 3, 'frames', skin.rows);

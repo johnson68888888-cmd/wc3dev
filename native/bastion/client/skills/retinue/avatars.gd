@@ -120,12 +120,12 @@ static func pounce(p:Vector3,q:Vector3,t:float,r:float)->Vector3:
  var u:=clampf(1.+t/.549,.0,1.)
  var push:=u*u*(2.-u)
  var start:=p-d*.23*smoothstep(-1.146,-.57,t)
- var end:=q-d*.727*r
+ var end:=q-d*.792*r
  var brake:=clampf(t/.433,.0,1.)
  var drift:=start.distance_to(end)*(.433/.549)*brake*(1.-.5*brake)
  var v:=clampf((t+.549)/.746,.0,1.)
  var air:=4.*v*(1.-v)*window(t,-.549,-.461,.141,.197)
- return start.lerp(end,push)+d*drift+UP*(1.22+.156*r)*air
+ return start.lerp(end,push)+d*drift+UP*(.841+.156*r)*air
 
 static func leap(p:Vector3,q:Vector3,t:float,r:float)->Transform3D:
  var spring:=window(t,-.549,-.281,-.213,-.028)

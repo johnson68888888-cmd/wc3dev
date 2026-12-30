@@ -52,12 +52,12 @@ export function plumes(r) {
     const first = n + (i - 1) * ids.length;
     if (i) for (const j of brush) indices.push(first + offset.get(j));
     const names = [`Fan${i}`, `Arc${i}`, `Silk${i}`];
-    r.joint(names[0], 'Base', root);
+    r.joint(names[0], 'Pelvis', root);
     r.joint(names[1], names[0], [0.023, 0.36, -0.264]);
     r.joint(names[2], names[1], [0.019, 0.346, -0.522]);
     for (const [k, j] of ids.entries()) {
       const z = a.getElement(j, [])[2];
-      masks[i ? first + k : j] = chain(['Base', ...names], [0.06, 0.196, 0.343], -z, 0.061);
+      masks[i ? first + k : j] = chain(['Pelvis', ...names], [0.06, 0.196, 0.343], -z, 0.061);
     }
   }
   taper(a, n, ids.length);

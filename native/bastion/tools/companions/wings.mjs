@@ -1,4 +1,5 @@
 // Set the shoulder before bending the distal wing. Keep the beak and the steering flukes on separate tracks.
+import { keyed } from './limbs.mjs';
 import { chain, crest, smooth, TAU } from './skeleton.mjs';
 
 const skeletons = {
@@ -53,53 +54,98 @@ function weight(key, edge, rootZ, neck, x, z) {
 }
 function steering(key, a, z) {
   if (key === 'kun') return z < -0.18;
-  if (key === 'swallow') return a < 0.108 && z < -0.061;
-  return a < 0.079;
+  // The long streamers of the swallow spread wider than its body. No flight feather reaches back that far.
+  if (key === 'swallow') return z < -0.03;
+  return a < 0.079 || (a < 0.12 && z < -0.15);
 }
-function wingbeat(key, name, t) {
-  const whale = key === 'kun';
-  const metal = key === 'swallow';
-  const phase = t * TAU;
-  const u = phase + (whale ? 0.096 : metal ? 0.183 : 0.267) * Math.cos(phase + 0.37);
-  const home = name === 'Arrive' ? 1 - smooth(0.05, 0.9, t) : 0;
-  const attack = name === 'Attack' ? crest(0.027, 0.54, 0.972, t) : 0;
-  const hit = name === 'Hit' ? crest(0, 0.25, 0.94, t) : 0;
-  const fall = name === 'Die' ? smooth(0, 1, t) : 0;
-  const bank = (whale ? 0.045 : 0.096) * Math.sin(u);
-  const effort = name === 'Walk' ? 1.12 : name === 'Idle' ? 0.76 : 0.94;
-  const exert = effort * (1 - 0.864 * fall);
-  const mass = whale ? 0.39 : 1;
-  const fold = (metal ? 0.92 : 0.4) * (home + attack * 0.69) + (whale ? 0.418 : 1.17) * fall;
+// time | share of the wingbeat, wings raised, swept back | nose down, neck down, tail down | forward, roll
+const CRUISE = [1, 0, 0, 0, 0, 0, 0, 0];
+const actions = {
+  // Rear up on high wings, close them into the stoop, throw them open again to brake.
+  Attack: [
+    [0, ...CRUISE],
+    [0.24, 0.25, 0.62, 0.05, -0.26, -0.2, 0.3, -0.03, 0],
+    [0.42, 0.05, 0.16, 0.95, 0.14, 0.02, -0.1, 0.02, 0.06],
+    [0.54, 0, -0.04, 1.25, 0.24, 0.24, -0.2, 0.06, 0.05],
+    [0.7, 0.2, 0.52, 0.12, -0.24, 0.02, 0.42, 0.04, -0.03],
+    [1, ...CRUISE],
+  ],
+  // Thrown back and over one wing.
+  Hit: [
+    [0, ...CRUISE],
+    [0.22, 0.15, 0.5, 0.4, -0.28, -0.24, 0.34, -0.05, 0.36],
+    [0.55, 0.7, -0.12, 0.1, 0.1, 0.12, 0, -0.01, -0.14],
+    [1, ...CRUISE],
+  ],
+  // Come in with the breast to the wind and the wings spread, and level out in two beats.
+  Arrive: [
+    [0, 0.35, 0.5, 0.35, -0.46, 0.3, 0.5, 0, 0],
+    [0.26, 0.9, 0.34, 0, -0.38, 0.24, 0.46, 0, 0.03],
+    [0.64, 1.1, 0.04, 0, -0.1, 0.03, 0.12, 0, -0.02],
+    [1, ...CRUISE],
+  ],
+};
 
-  const pose = spine(whale, { u, home, attack, hit, fall, bank });
-  flexWings(pose, whale, metal, u, mass, exert, fold);
+// mass, lag of the downstroke, bank, how far the wings fold in a stoop and in a fall, how high they are thrown
+const flyers = {
+  kun: [0.39, 0.096, 0.045, 0.45, 0.418, 0.55],
+  swallow: [1, 0.183, 0.096, 1, 1.17, 1],
+  crane: [1, 0.267, 0.096, 0.85, 1.17, 1],
+};
+const efforts = { Walk: 1.12, Idle: 0.76 };
+
+function wingbeat(key, name, t) {
+  const [mass, lag, tilt, stoop, limp, height] = flyers[key];
+  const phase = t * TAU * (name === 'Arrive' ? 2 : 1);
+  const u = phase + lag * Math.cos(phase + 0.37);
+  const fall = name === 'Die' ? smooth(0, 1, t) : 0;
+  const act = actions[name] ? keyed(actions[name], t) : CRUISE;
+  const exert = (efforts[name] ?? 0.94) * act[0] * (1 - 0.864 * fall);
+  const pose = spine(key === 'kun', { u, act, fall, bank: tilt * Math.sin(u) });
+  flexWings(pose, key, u, { mass, exert, fold: stoop * act[2] + limp * fall, raise: act[1] * height });
   return pose;
 }
-function flexWings(pose, whale, metal, u, mass, exert, fold) {
-  const pitch = whale ? 0.076 : 0.135;
+
+function flexWings(pose, key, u, { mass, exert, fold, raise }) {
+  const pitch = key === 'kun' ? 0.076 : 0.135;
   const recovery = (1 + Math.cos(u - 0.91)) * 0.5;
   for (const i of [-1, 1]) {
-    const beat = (amp, lag) => i * mass * amp * Math.sin(u - lag) * exert * (1 - 0.66 * fold);
-    const flex = (metal ? 0.32 : 0.21) * recovery * mass;
-    pose[`Root${i}`] = [pitch * Math.cos(u) - 0.042, i * (0.49 * fold + 0.076 * recovery), beat(0.632, 0) + i * 0.187];
-    pose[`Joint${i}`] = [0.132 * Math.cos(u - 0.43), i * (fold * 0.53 + flex), beat(0.412, 0.854) - i * 0.081];
-    pose[`Tips${i}`] = [0.12 * Math.cos(u - 1.139), i * (fold * 0.27 - flex * 0.81), beat(0.364, 1.683) - i * 0.183];
+    const beat = (amp, lag) => i * mass * amp * Math.sin(u - lag) * exert * (1 - 0.5 * Math.min(1, fold));
+    const flex = (key === 'swallow' ? 0.32 : 0.21) * recovery * mass;
+    pose[`Root${i}`] = [
+      pitch * Math.cos(u) - 0.042 - raise * 0.25,
+      i * (0.49 * fold + 0.076 * recovery),
+      beat(0.632, 0) + i * (0.187 + raise),
+    ];
+    pose[`Joint${i}`] = [
+      0.132 * Math.cos(u - 0.43),
+      i * (fold * 0.53 + flex),
+      beat(0.412, 0.854) - i * (0.081 - raise * 0.35),
+    ];
+    pose[`Tips${i}`] = [
+      0.12 * Math.cos(u - 1.139),
+      i * (fold * 0.27 - flex * 0.81),
+      beat(0.364, 1.683) - i * (0.183 - raise * 0.4),
+    ];
   }
 }
-function spine(whale, { u, home, attack, hit, fall, bank }) {
+function spine(whale, { u, act, fall, bank }) {
+  const [, , , nose, neck, tail, forward, roll] = act;
+  const size = whale ? 0.55 : 1;
+  const sweep = whale ? 1.5 : 1;
   return {
     Base: [
-      0.046 * Math.sin(u - 0.26) + home * 0.22 + hit * 0.33,
+      0.046 * Math.sin(u - 0.26) + nose * size,
       0,
-      bank + hit * 0.32 + fall * (whale ? 0.14 : 0.394),
+      bank + roll * size + fall * (whale ? 0.14 : 0.394),
       0,
       (whale ? 0.027 : 0.041) * Math.cos(u + 0.74),
-      0,
+      forward,
     ],
-    Neck: [attack * (whale ? -0.13 : 0.3) - home * 0.17 - 0.036 * Math.sin(u), 0.092 * Math.sin(u - 0.24), 0],
-    Beak: [-0.065 * Math.sin(u - 0.57) + attack * 0.054, -0.077 * Math.sin(u), 0],
-    Rudder: [(whale ? 0.386 : 0.14) * Math.sin(u - 0.71), 0.102 * Math.cos(u), 0],
-    Fluke: [(whale ? 0.375 : 0.12) * Math.sin(u - 1.62), 0.048 * Math.cos(u - 0.83), 0],
+    Neck: [neck * size - 0.036 * Math.sin(u), 0.092 * Math.sin(u - 0.24), 0],
+    Beak: [neck * 0.5 * size - 0.065 * Math.sin(u - 0.57), -0.077 * Math.sin(u), 0],
+    Rudder: [(whale ? 0.386 : 0.14) * Math.sin(u - 0.71) - tail * 0.6 * sweep, 0.102 * Math.cos(u), 0],
+    Fluke: [(whale ? 0.375 : 0.12) * Math.sin(u - 1.62) - tail * 0.7 * sweep, 0.048 * Math.cos(u - 0.83), 0],
   };
 }
 export function dragon(r) {

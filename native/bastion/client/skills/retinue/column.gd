@@ -24,7 +24,7 @@ static func course(point:Vector3,d:Vector3,u:float,range_m:float)->Vector3:
  var offset:=arc-.487*sin(PI*.5*clampf(t/.79,-1.,1.))
  # Pass the summoner's flank going out and coming home. All three riders keep their formation.
  # Saddle height differs on the return lead. Meet the same mark with both grips still on the shaft.
- s+=-.025+.133*smoothstep(.48,1.982,u)
+ s+=-.07+.196*smoothstep(.48,1.982,u)
  var v1:=clampf((-s/maxf(1.,range_m)-.361)/.852,.0,1.)
  var flank:=v1*v1*v1*(10.+v1*(6.*v1-15.))
  return point+d*s+d.cross(UP)*(offset-4.09*flank)

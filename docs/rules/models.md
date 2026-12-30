@@ -177,6 +177,11 @@ Allow reduced indices that retain the same shape, skin, materials and attachment
 casters out of the main view. Never swap a visible GLB for a procedural stand-in when a distance or slot
 threshold is crossed. Zoom out and back, alternate quality presets, then repeat in a full horde.
 
+Reduce a mesh along its texture seams. Meshoptimizer's `Permissive` flag merges the two sides of a seam and smears
+foreign colours over the surface, so use it only for shadow casters and far indices, or before a new atlas is baked.
+`scripts/torn.test.ts` measures every shipped model and fails above 2 % torn surface. `scripts/torn.txt` lists the
+models from before this rule. Repair them from the Tripo original and never add to the list.
+
 ## 6. Effect identity
 
 Build spells, auras and boss skills by the [effect rules](effects.md): material, ground, light and acceptance.

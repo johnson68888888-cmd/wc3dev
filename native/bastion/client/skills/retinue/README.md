@@ -114,3 +114,9 @@ online account. [Packing tools](../../../tools/companions) bake palettes, socket
 Packing checks the seams of the two looping clips and foot contact during the stance phase of each gait.
 The optional authoring scripts `reduce.mjs` and `author.mjs` use `ORIGINALS` pointing to the local source
 archive for an artist replacing a model. Run `node native/bastion/tools/stage.mjs` for ordinary builds.
+
+`reduce.mjs` thins an original along its texture seams, then `author.mjs` adds the skeleton and the clips. Trunk
+keyframes are in `carriage.mjs`, `titans.mjs`, `saddle.mjs` and `wings.mjs`. `limbs.mjs` then solves each leg from
+where the trunk has gone to its place on the ground. Edit the keyframes for a new pose and leave the legs alone.
+The row at the contact phase of an attack also fixes the height of the horn, bite, fist or blade. After changing it,
+run the lab checks, which measure that point against the target.

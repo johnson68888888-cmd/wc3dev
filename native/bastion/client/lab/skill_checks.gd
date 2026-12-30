@@ -52,7 +52,13 @@ func check_rate(lab,view)->void:
  route(KEY_SPACE)
  lab.act("slow")
  await wait(.12)
+ # The battle clock can take a tick or two to start again. Measure the rate once it moves.
  var start:float=view.last_time
+ for i in 60:
+  if view.last_time!=start:break
+  await game.get_tree().process_frame
+ verify(view.last_time!=start,"resume")
+ start=view.last_time
  var now:=Time.get_ticks_usec()
  await wait(.41)
  var ratio:float=(view.last_time-start)*1000000./(Time.get_ticks_usec()-now)

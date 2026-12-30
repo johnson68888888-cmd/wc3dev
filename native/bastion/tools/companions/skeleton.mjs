@@ -32,7 +32,7 @@ export class Rig {
           .toArray()
       : at;
     node.setTranslation(offset);
-    const entry = { at, node, offset, id: this.bones.size };
+    const entry = { at, node, offset, parent, id: this.bones.size };
     this.bones.set(name, entry);
     (parent ? this.bones.get(parent).node : this.scene).addChild(node);
   }
@@ -81,9 +81,12 @@ export class Rig {
       'SCALAR',
       Float32Array.from({ length: steps + 1 }, (_, i) => (seconds * i) / steps),
     );
+    // A pose lists angles, or a quaternion with a shift where a limb was solved.
+    const angles = ([x, y, z, ...move]) => ({ q: xyz(x, y, z), move, turned: x || y || z });
+    const solved = ({ q, at }) => ({ q: q.toArray(), move: at, turned: true });
     const frames = Array.from({ length: steps + 1 }, (_, i) => pose(i / steps));
     for (const [key, { node, offset }] of this.bones) {
-      const samples = frames.map((f) => f[key] ?? base);
+      const samples = frames.map((f) => f[key] ?? base).map((v) => (Array.isArray(v) ? angles(v) : solved(v)));
       const channel = (path, values, type) => {
         const output = this.accessor(type, new Float32Array(values.flat()));
         const s = this.doc.createAnimationSampler().setInput(time).setOutput(output).setInterpolation('LINEAR');
@@ -91,16 +94,16 @@ export class Rig {
           .addSampler(s)
           .addChannel(this.doc.createAnimationChannel().setSampler(s).setTargetNode(node).setTargetPath(path));
       };
-      if (samples.some(([x, y, z]) => x || y || z))
+      if (samples.some((v) => v.turned))
         channel(
           'rotation',
-          samples.map((v) => xyz(...v)),
+          samples.map((v) => v.q),
           'VEC4',
         );
-      if (samples.some((v) => v.length > 3))
+      if (samples.some((v) => v.move.some(Boolean)))
         channel(
           'translation',
-          samples.map((row) => offset.map((v, i) => v + (row[i + 3] ?? 0))),
+          samples.map(({ move }) => offset.map((v, i) => v + (move[i] ?? 0))),
           'VEC3',
         );
     }

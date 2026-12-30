@@ -1,4 +1,5 @@
-// Reduce the B8 download in its original UV islands. Save a plain intermediate for posing and skin refinement.
+// Reduce the B8 download in its original UV islands and never across a seam: a face that spans two islands shows
+// strips of foreign colour. Save a plain intermediate for posing and skin refinement.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { req } from '../../../../games/bastion3d/tools/characters/deps.mjs';
@@ -12,7 +13,7 @@ const budget = {
   ossuary: 72000,
   vajra: 62000,
   rider: 34000,
-  charger: 46000,
+  charger: 70000,
   panther: 48000,
   dragon: 77000,
   swallow: 24000,
@@ -53,8 +54,8 @@ function reduce(p, limit) {
     [0.001, 0.001, 0.001, 0.15, 0.15],
     null,
     limit * 3,
-    0.009,
-    ['Permissive', 'Prune'],
+    0.012,
+    ['Prune'],
   );
   const [map, n] = S.compactMesh(indices);
   for (const a of p.listAttributes()) {

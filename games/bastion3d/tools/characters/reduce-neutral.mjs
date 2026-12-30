@@ -40,18 +40,12 @@ function reducePart(p, budget, unwrap) {
   const { data, bias } = features(p);
   // An entirely new atlas frees the decimator to follow the fur silhouette across old seams.
   if (unwrap) bias.splice(0, 5, 0, 0, 0.003, 0.003, 0.003);
-  const [low, error] = MeshoptSimplifier.simplifyWithAttributes(
-    indices,
-    pos,
-    3,
-    data,
-    bias.length,
-    bias,
-    null,
-    3 * budget,
-    0.12,
-    unwrap ? ['Permissive', 'RegularizeLight'] : ['Permissive'],
-  );
+  const reduce = (flags) =>
+    MeshoptSimplifier.simplifyWithAttributes(indices, pos, 3, data, bias.length, bias, null, 3 * budget, 0.12, flags);
+  // Merging the two sides of a seam smears foreign colours over the surface. Do so only for a new atlas, or for a part
+  // cut into so many islands that nothing else reaches its budget. scripts/torn.test.ts measures what ships.
+  let [low, error] = reduce(unwrap ? ['Permissive', 'RegularizeLight'] : []);
+  if (low.length > 3 * budget && !unwrap) [low, error] = reduce(['Permissive']);
   if (low.length > 3 * budget || low.length < 3 || !Number.isFinite(error))
     throw Error(`Could not reach ${budget} triangles: got ${low.length / 3} at ${error}`);
   return low;
