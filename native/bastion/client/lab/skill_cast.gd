@@ -8,7 +8,7 @@ const Salvo=preload("res://skills/salvo.gd")
 const Edge=preload("res://skills/edge_track.gd")
 const UP=Vector3.UP
 const PRIME={"mirage":[-.164,.02,.627],"glaive":[.122],"riposte":[.079,.94,1.723],"brand":[.31,1.25],
- "miasma":[-.21,.387],"salvo":[-.163,.33],"banner":[.923],"rewind":[.467],"phoenix":[.987,3.61]}
+ "miasma":[-.21,.387],"salvo":[-.163,.33],"banner":[.923],"rewind":[.31,.79,1.21],"phoenix":[.987,3.61]}
 var atlas:ImageTexture
 var palm:=PackedVector3Array()
 var hands:=PackedVector3Array()
@@ -131,7 +131,7 @@ func body(view,t:float)->Transform3D:
   "rewind":
    var time:=Rewind.elapsed(t)
    at=Rewind.trace(view.bank,p,q,marks,time)
-   var recoil:=wound(t)
+   var recoil:=Rewind.recoil(t)
    turn=Basis(UP,Rewind.heading(p,q,marks,time))*Basis(Vector3.RIGHT,-.487*recoil)
    at+=Vector3.RIGHT*.12*recoil
   "riposte":
@@ -143,9 +143,6 @@ func body(view,t:float)->Transform3D:
    var hurt:=smoothstep(-1.12,-.136,t)-smoothstep(2.79,3.931,t)
    at+=UP*(.59*sin(PI*smoothstep(3.41,4.974,t))-.058*hurt)
  return Transform3D(turn,at)
-
-func wound(t:float)->float:
- return smoothstep(.0,Arts.Book.ROWS.rewind.arrest,Rewind.shard_time(t))
 
 func socket(view,t:float,left:=false)->Vector3:
  var frame:=pose(view.key,t)
@@ -231,7 +228,7 @@ func draw_at(view,t:float,seconds:float)->void:
    var fire:=smoothstep(-.671,.226,t)-smoothstep(3.216,4.323,t)
    var lit:=smoothstep(-.79,-.19,t)-smoothstep(4.31,4.91,t)
    Mark.paint(actor,3,t,fire,lit)
-  "rewind":Mark.paint(actor,4,lit_at,wound(t),wound(t))
+  "rewind":Mark.paint(actor,4,lit_at,Rewind.scar(t),Rewind.scar(t))
  if key=="riposte":foes.duel(view,self,t)
  var echo:="memory" if key=="rewind" else ""
  view.bank.cast(key,view.origin,view.goal,view.row.radius,seconds,73,view.hue,-1.,a,z,marks,echo,releases,path)

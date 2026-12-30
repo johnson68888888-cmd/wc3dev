@@ -5,7 +5,7 @@
 | Cast | Material | Energy | Ground | Aftermath |
 |---|---|---|---|---|
 | phoenix | Vermilion flight feathers and a gold crest | Heat from the palms lifts the bird. Air tears fire from the quills | The dive spreads hot ash out from p | Cooling feathers and char |
-| rewind | Enamel, brass, crystal and recorded bodies | The escapement arrests the wound. The spring drives the hands and bodies back in bursts | The returning body touches the recorded terrain | Chips retrace their paths. The last alarm fades at p |
+| rewind | Enamel, brass, crystal and recorded bodies | The blow stops the clock dead. Its hands pull back first, then drag the body home | Colour drains around the wound. The returning body touches the recorded terrain | The dial splits and its wheels scatter. The last alarm fades at p |
 | mirage | Blades and refracted bodies | Three crossing lunges leave the real blade in line for the thrust | Each foot plants before the cut | The copies shear away. The victim recoils from the last contact |
 | rift | A split in the view with brittle glass edges | Each blade pass opens one seam. The seams break together | The lowest shards meet the terrain | Fragments lose their light as they fall |
 
@@ -46,8 +46,10 @@ With no recorded path the trail sweeps around the current grip. The ordinary six
 Use `mirage.blade` for the approach duration, hold duration and exit time, relative to the last hit.
 Keep the hilt and point still through contact. Move the bearer through the first target on exit.
 For `rewind`, supply `t` to `Rewind.elapsed` to sample the running clip. Use `Rewind.shard_time(t)` for
-the wound and `Rewind.motion(t)` for the camera. Each triple in `row["return"]` gives the start time,
-stop time and cumulative fraction of the journey back. Between bursts the body and camera hold their poses.
+the chips, `Rewind.recoil(t)` and `Rewind.scar(t)` for the body and `Rewind.motion(t)` for the camera. Body, camera
+and chips stand still from `row.arrest` to `row.after[0]`. The hands take up the pull at `row.notch`. The return
+gathers speed up to `row.after[1]`, and the dial breaks `row.crack` seconds later. Only the ground near the wound
+loses its colour, so fights around the cast stay readable.
 
 Register a body with its separate equipment just once for mirror and rewind effects. Use local axes and pose
 numbers from that actor's VAT. Contact is a fraction strictly between 0 and 1 in the inclusive attack range.

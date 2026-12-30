@@ -5,6 +5,7 @@ varying vec3 point;
 varying vec3 stain;
 varying flat float finish;
 varying vec3 key_light;
+#ifndef LOOSE
 void vertex(){
  escapement=INSTANCE_CUSTOM;
  point=VERTEX;
@@ -12,6 +13,7 @@ void vertex(){
  finish=UV.x;
  key_light=normalize(mat3(VIEW_MATRIX)*vec3(-.478,.714,.421));
 }
+#endif
 float emerge(){
  float q=unit(escapement.y);
  float fleck=cloud(point.xy*5.7);

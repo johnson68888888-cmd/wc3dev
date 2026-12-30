@@ -9,8 +9,9 @@ static func check(qa,view,cast)->void:
  cast.marks.append(view.origin.lerp(view.goal,.41)+Vector3.BACK*1.8)
  cast.marks.append(view.origin.lerp(view.goal,.61)+Vector3.FORWARD*1.6)
  var last:=1.
+ var first:float=row.after[0]+Rewind.GATHER
  for i in 73:
-  var t:=lerpf(row.after[0],row.after[1],i/72.)
+  var t:=lerpf(first,row.after[1],i/72.)
   var u:=Rewind.elapsed(t)/Rewind.Book.RUN
   qa.verify(u<=last and u>=.0,"rewind ran forward")
   last=u
@@ -19,48 +20,72 @@ static func check(qa,view,cast)->void:
   view.draw_at(row.hit+t)
   worst=maxf(worst,foot.distance_to(view.actor[0][0].position))
  cast.marks.clear()
- holds(qa,view)
+ standstill(qa,view)
+ rush(qa,view)
  motion(qa,view)
- view.draw_at(row.hit+.137)
- var part:MultiMesh=view.bank.lists.shrapnel
- var age:=part.get_instance_custom_data(0).r
- view.draw_at(row.hit+row.after[0]-.137)
- qa.verify(absf(part.get_instance_custom_data(0).r-age)<.0001,"shrapnel did not reverse")
- view.draw_at(row.hit+row.after[0]+.002)
- qa.verify(not part.visible_instance_count,"shattered armour left behind")
+ breakage(qa,view)
+ view.draw_at(row.hit+first+.002)
+ qa.verify(not view.bank.lists.shrapnel.visible_instance_count,"shattered armour left behind")
  print("REWIND curved track error=",worst)
  qa.verify(worst<.002,"lost recorded route")
  view.draw_at(row.hit+row.after[-1])
  qa.verify(view.actor[0][0].position.distance_to(view.origin)<.002,"lost origin")
 
-static func holds(qa,view)->void:
+# Between the blow and the first tooth nothing moves but the draining colour. The clock stirs before the body.
+static func standstill(qa,view)->void:
  var row:Dictionary=view.row
- var track:Array=row["return"]
- var from:float=row.arrest
- for i in track.size():
-  var to:float=track[i][0]
-  if i==0:to-=row.arrest
-  var a:float=row.hit+from+.0004
-  var b:float=row.hit+to-.0004
-  qa.verify(b>a and qa.sample(view,a)==qa.sample(view,b),"moving clock during hold "+str(i))
-  var frame:Transform3D=view.bank.lists.minute.get_instance_transform(0)
-  var pose:Transform3D=view.actor[0][0].transform
-  var eye:Transform3D=view.world.cam.transform
-  view.draw_at(a)
-  qa.verify(eye==view.world.cam.transform,"camera drifting during hold")
-  qa.verify(pose==view.actor[0][0].transform,"pose drifted at stop")
-  from=track[i][1]
-  view.draw_at(row.hit+from)
-  qa.verify(frame!=view.bank.lists.minute.get_instance_transform(0),"minute hand stuck")
+ var list:Dictionary=view.bank.lists
+ var seen:=func(t:float)->Array:
+  view.draw_at(row.hit+t)
+  return [view.actor[0][0].transform,view.world.cam.transform,list.shrapnel.get_instance_custom_data(0),
+   list.dial.get_instance_transform(0),list.minute.get_instance_transform(0)]
+ var held:Array=seen.call(row.arrest+.0004)
+ qa.verify(held==seen.call(row.notch[0]-.0004),"something moved while time stood still")
+ var pulled:Array=seen.call(row.after[0]-.0004)
+ qa.verify(held.slice(0,4)==pulled.slice(0,4),"the body moved before the clock released it")
+ qa.verify(held[4]!=pulled[4],"the hands never took up the pull")
+
+# The way back is one stroke that only gathers speed, several times as fast as the run out.
+static func rush(qa,view)->void:
+ var row:Dictionary=view.row
+ var last:=.0
+ var before:=.0
+ for i in range(1,28):
+  var now:=Rewind.travel(lerpf(row.after[0],row.after[1],i/27.))
+  qa.verify(now-before>last,"the return slowed down on the way")
+  last=now-before
+  before=now
+ qa.verify(row.after[1]-row.after[0]<-.4*row.launch,"the return is no faster than the run")
+ for t in [row.after[1]+.07,row.after[1]+.074]:
+  qa.verify(absf(wrapf(Rewind.hands(t),-PI,PI))<.02,"the hands missed twelve")
+
+# Every piece starts exactly where the whole dial stood, and nothing is left at the end.
+static func breakage(qa,view)->void:
+ var row:Dictionary=view.row
+ var list:Dictionary=view.bank.lists
+ var crack:float=row.hit+row.after[1]+row.crack
+ view.draw_at(crack-.0004)
+ var whole:Transform3D=list.dial.get_instance_transform(0)
+ view.draw_at(crack+.0004)
+ qa.verify(list.dialbreak.visible_instance_count==Clock.PIECES,"pieces of the dial are missing")
+ qa.verify(not list.dial.visible_instance_count,"the dial is drawn whole and broken")
+ # The case turns with the camera, which moves a little in the time between the two samples.
+ var gap:=.0
+ for i in Clock.PIECES:
+  var bit:Transform3D=list.dialbreak.get_instance_transform(i)
+  for corner in [Vector3.ZERO,Vector3.RIGHT,Vector3.UP]:gap=maxf(gap,(bit*corner).distance_to(whole*corner))
+ print("CLOCK whole to pieces=",gap)
+ qa.verify(gap<.01,"the dial jumped as it broke")
+ view.draw_at(crack+Clock.GONE)
+ qa.verify(not list.dialbreak.visible_instance_count,"pieces of the dial left behind")
 
 static func bearing(xf:Transform3D)->float:
  return atan2(xf.basis.x.y,xf.basis.x.x)
 
 static func motion(qa,view)->void:
  var row:Dictionary=view.row
- var times:=[-.31,row.arrest,.0,row.after[0]-.031]
- for step in row["return"]:
-  for u in [.671,.071,.331,.93]:times.append(lerpf(step[0],step[1],u))
+ var times:=[.013,row.arrest,row.notch[0]+.011,row.after[0]-.031,row.after[1]+.03]
+ for i in 13:times.append(lerpf(row.after[0],row.after[1],(i+.5)/13.))
  var list:Dictionary=view.bank.lists
  var worst:=.0
  for t in times:
@@ -71,7 +96,7 @@ static func motion(qa,view)->void:
   var cog:Transform3D=inv*list["cog-32"].get_instance_transform(0)
   var hand:Transform3D=inv*list.minute.get_instance_transform(0)
   var hour:Transform3D=inv*list.hour.get_instance_transform(0)
-  var delta:=wrapf(bearing(hand)+.948-(bearing(hour)-1.042)*12.,-PI,PI)
+  var delta:=wrapf(bearing(hand)-bearing(hour)*12.,-PI,PI)
   qa.verify(absf(delta)<.00005,"hour and minute lost sync")
   for i in Clock.WHEELS.size():
    var teeth:int=Clock.WHEELS[i]

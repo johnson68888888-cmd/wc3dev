@@ -103,30 +103,30 @@ function banner({ hit: h, after }, play) {
   play(h + after[3], 'calamity:furl', -5, 0.913);
   play(h + after[3] + 0.623, 'calamity:ruffle', -12, 0.681, 0.51, -0.43);
 }
-// Reverse each recorded step at the same point in the return stroke. The escapement is quiet at rest.
-function rewind({ hit: h, launch, after: [start, end], arrest, return: track, feet, run }, play) {
+// One dead stop and one long pull. Steps and teeth of the way back fall where travel() in rewind.gd puts them.
+function rewind({ hit: h, launch, after: [start, end], arrest, notch, crack, feet, run }, play) {
+  const back = (share) => h + start + (end - start) * share ** (1 / 1.9);
   for (const [i, contact] of feet.entries()) {
     const p = contact / run;
     const pan = 0.58 * (2 * p - 1);
     play(h + launch * (1 - p), 'body-robe-step', -3, 1.296, pan, pan, i, 0, 0.13);
-    const j = track.findIndex((beat) => beat[2] >= 1 - p);
-    const [a, b, to] = track[j];
-    const from = j ? track[j - 1][2] : 0;
-    const u = 0.5 - Math.sin(Math.asin(1 - (2 * (1 - p - from)) / (to - from)) / 3);
-    play(h + a + u * (b - a), 'body-robe-step', -6, -1.47, pan, pan, i, 0, 0.08);
+    play(back(1 - p), 'body-robe-step', -7, -1.83, pan, pan, i, 0, 0.06);
   }
-  play(h - 0.29, 'calamity:dart', -4, 1.36, 0.61, -0.27, 0, 0, 0.32);
-  play(h, 'calamity:rend', -2, 1.33, 0.58, 0.21, 0, 0, arrest + 0.025);
-  play(h + arrest, 'calamity:ratchet', 0, 0.874, 0.21, 0, 0, 0.191, 0.078);
-  // Reverse trims count from the tail. Catch the glass at 0.23 s, then wind back through the swell at 1.12 s.
-  play(h + start - arrest, 'calamity:shatter', -3, -1.38, 0.52, -0.51, 0, 1.97, arrest);
-  for (const [j, [a, b]] of track.entries()) {
-    const pan = 0.56 - j * 0.41;
-    play(h + a, 'cast-rewind', -6, -1.34 + 0.14 * j, pan, pan - 0.37, 0, 3.73, b - a);
-    play(h + b, 'calamity:ratchet', -1, 1.29 - 0.2 * j, pan - 0.37, 0, j, 0.272, 0.068);
+  play(h - 0.02, 'calamity:rend', -2, 1.33, 0.58, 0.21, 0, 0, arrest + 0.045);
+  play(h + 0.012, 'cast-bulwark', -5, 0.77, 0.04, 0, 0, 0, 0.31);
+  play(h + arrest, 'calamity:ratchet', 1, 0.78, 0.13, 0, 0, 0.191, 0.082);
+  play(h + arrest + 0.02, 'cast-echo', -10, 0.71, 0.1, -0.1, 0, 0, notch[0] - arrest - 0.03);
+  play(h + notch[0], 'calamity:ratchet', 0, 1.13, 0, 0, 0, 0.191, 0.075);
+  play(h + start - 0.03, 'calamity:shatter', -6, -1.71, 0.57, 0.41, 0, 1.97, 0.13);
+  play(h + start, 'cast-rewind', -3, -1.52, 0.56, -0.58, 0, 3.73, end - start);
+  for (let i = 1; i < 9; i++) {
+    const pan = 0.5 - 0.12 * i;
+    play(back(i / 8.5), 'calamity:ratchet', -9 + 0.5 * i, 1.12 + 0.09 * i, pan, pan, i, 0.191, 0.036);
   }
-  play(h + end, 'calamity:reseat', -3, 0.741, -0.59);
-  play(h + end + 0.048, 'cast-echo', -9, 1.01, -0.46, 0.57);
+  play(h + end, 'calamity:reseat', -2, 0.741, -0.59);
+  play(h + end + crack, 'calamity:shatter', -3, 1.04, -0.13, 0.33);
+  play(h + end + crack + 0.14, 'calamity:shiver', -9, 1.21, 0.4, -0.5);
+  play(h + end + 0.048, 'cast-echo', -11, 1.01, -0.46, 0.57);
 }
 function phoenix({ hit: h, after: [birth, spread, dive, revive] }, play) {
   play(0.096, 'calamity:heart', -3, 0.79);

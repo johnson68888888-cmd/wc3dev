@@ -91,7 +91,7 @@ static func panorama(cam,key:String,p:Vector3,q:Vector3,t:float,u:float)->void:
 
 static func reverse(cam,p:Vector3,q:Vector3,t:float)->void:
  var row:Dictionary=Arts.Book.ROWS.rewind
- var at:=p.lerp(q,Arts.Book.sprint(Rewind.elapsed(t)))
+ var at:=p.lerp(q,Rewind.stride(Rewind.elapsed(t)))
  var time:=Rewind.motion(t)
  var end:float=t-row.after[-1]
  var wide:=smoothstep(-.916,-.024,t)-smoothstep(.091,.863,end)
@@ -105,3 +105,4 @@ static func reverse(cam,p:Vector3,q:Vector3,t:float)->void:
  cam.place(focus,range_by,8.-1.14*wide+3.7*back,-13.+23.*pull-13.*back-7.*smoothstep(.0,.716,end))
  if t<row.arrest:cam.hit(t,.73*(1.-smoothstep(.047,row.arrest,t)))
  cam.hit(end,.592)
+ cam.hit(end-row.crack,.31)
