@@ -116,15 +116,7 @@ func overlook()->void:
 
 # Where the fight is: the middle of everybody on the field.
 func midst()->Vector2:
- var sum:=Vector2.ZERO
- var n:=0
- for k in game.sim.active_batches():
-  if k<0:continue
-  var rows:PackedFloat32Array=game.sim.batch(k)
-  for i in range(0,rows.size(),16):
-   sum+=Vector2(rows[i+3],rows[i+11])
-   n+=1
- return sum/maxi(n,1)
+ return game.sim.middle()
 
 func survey(at:Vector2,away:float,turn:float,lean:float)->void:
  var w=game.world
@@ -183,7 +175,8 @@ func rehearse()->void:
  curtain=true
  AudioServer.set_bus_mute(0,true)
  look()
- game.set_speed(3)
+ # Five times as fast. Every blow and every cast still reaches the picture, only fewer steps of each.
+ game.set_speed(4)
  var from:=Time.get_ticks_msec()
  while game.world.current.step<OPENING and Time.get_ticks_msec()-from<3000:
   await RenderingServer.frame_post_draw

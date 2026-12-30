@@ -21,13 +21,10 @@ impl Sim {
             show,
             subject: ours[0],
             dummies,
-            patients: vec![],
             from: self.s.step,
-            spent: false,
             ahead: true,
             score: duel::Tally::round(wins, self.s.step, sides),
-            measured: 0.,
-            watch: Default::default(),
+            ..Lab::default()
         });
         self.near.rebuild(&self.s.units);
         self.field.rebuild(&self.s, r);
@@ -96,14 +93,15 @@ impl Sim {
         (out, seats)
     }
     /// What the panel reads: how many of every kind still stand and what looked wrong.
-    pub(super) fn melee_note(&self, lab: &Lab) -> Value {
+    pub(super) fn melee_note(&self, r: &Rules, lab: &Lab) -> Value {
+        let mut left = [vec![0; r.units.len()], vec![0; r.units.len()]];
+        for u in self.s.units.iter().filter(|u| u.alive()) {
+            for side in (0..2).filter(|&side| u.seat.in_set(lab.score.sides[side])) {
+                left[side][u.k.index()] += 1
+            }
+        }
         let stand = |side: usize| {
-            let rows = lab.show.armies[side].iter().map(|&(k, n)| {
-                let k = UnitKind::at(k);
-                let left =
-                    self.s.units.iter().filter(|u| u.alive() && u.k == k && u.seat.in_set(lab.score.sides[side]));
-                json!([k, left.count(), n])
-            });
+            let rows = lab.show.armies[side].iter().map(|&(k, n)| json!([UnitKind::at(k), left[side][k], n]));
             rows.collect::<Vec<_>>()
         };
         json!({"melee":true,"wins":lab.score.wins,"over":lab.score.over>0,

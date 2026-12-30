@@ -196,10 +196,11 @@ impl State {
     }
 }
 impl Doom {
-    /// Whether the next round of this one begins with the coming step, in the laboratory.
-    pub fn at_it(&self, id: u32) -> bool {
-        self.servants.iter().any(|s| s.id == id && matches!(s.act, Task::Strike | Task::Feat))
+    /// Those in the middle of a blow or a feat.
+    pub fn busy(&self) -> impl Iterator<Item = u32> {
+        self.servants.iter().filter(|s| matches!(s.act, Task::Strike | Task::Feat)).map(|s| s.id)
     }
+    /// Whether the next round of this one begins with the coming step, in the laboratory.
     pub fn rested(&self, id: u32) -> bool {
         self.servants.iter().any(|s| s.id == id && s.act == Task::Rest && s.skill > 0. && s.skill <= DT)
     }

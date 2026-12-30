@@ -5,6 +5,33 @@ const HOSTILE=Color("#ff7a5c")
 const STRIKE=Color("#f0cf92")
 const TURNS=72
 var marks:=true
+# Rings and lengths go with the camera in every picture. They have a sheet of their own under the panels, which are
+# only drawn again when something on them has changed.
+var field_sheet:=Control.new()
+# Milliseconds between two looks at the numbers of a fight. Nobody reads them faster.
+const GLANCE=100
+var shown_as:=[]
+var shown_state
+var shown_at:=0
+
+func _ready()->void:
+ field_sheet.show_behind_parent=true
+ field_sheet.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ add_child(field_sheet)
+ field_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+ field_sheet.draw.connect(measure)
+
+# Clicks, keys and another button under the pointer ask for a new picture of the panels themselves (lab.gd).
+func freshen()->void:
+ if marks and not bare and not brawl():field_sheet.queue_redraw()
+ var state:=[game.mode,busy,curtain,bare,marks,game.paused,game.speed,photos.size(),since]
+ var news:=not bare and not is_same(game.s,shown_state) and Time.get_ticks_msec()-shown_at>=GLANCE
+ if state==shown_as and not news and not (skills and skills.visible):return
+ if state!=shown_as:field_sheet.queue_redraw()
+ shown_as=state
+ shown_state=game.s
+ shown_at=Time.get_ticks_msec()
+ queue_redraw()
 
 func lab_state()->Dictionary:
  var s:Dictionary=game.s if game.s is Dictionary else {}
@@ -20,13 +47,15 @@ func ringed(p:Vector2,r:float,col:Color,w:=1.6,dashed:=false)->void:
   if eye.is_position_behind(Vector3(q.x,game.world.elevation(q),q.y)):return
   pts.append(game.world.pixel(q,.05))
  if dashed:
-  for j in range(0,TURNS,2):draw_line(pts[j],pts[j+1],col,w,true)
- else:draw_polyline(pts,col,w,true)
+  for j in range(0,TURNS,2):field_sheet.draw_line(pts[j],pts[j+1],col,w,true)
+ else:field_sheet.draw_polyline(pts,col,w,true)
 
 func tag(s:String,p:Vector2,col:Color)->void:
  var w:=width_of(s,13)
- draw_rect(Rect2(p.x-w*.5-6.,p.y-11.,w+12.,22.),Color(0,0,0,.72))
- tx(s,p.x,p.y,13,col,body,true)
+ field_sheet.draw_rect(Rect2(p.x-w*.5-6.,p.y-11.,w+12.,22.),Color(0,0,0,.72))
+ var at_:=p+Vector2(-w*.5,13.*.35)
+ field_sheet.draw_string(body,at_+Vector2(0.,1.),s,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color(0,0,0,col.a*.93))
+ field_sheet.draw_string(body,at_,s,HORIZONTAL_ALIGNMENT_LEFT,-1,13,col)
 
 # Where a body stands in this picture, between two steps.
 func spot(d:Dictionary)->Vector2:
@@ -36,6 +65,7 @@ func spot(d:Dictionary)->Vector2:
 
 func measure()->void:
  var n:=lab_state()
+ if bare or game.mode!="battle" or seen().has("effect"):return
  if not marks or not n.has("p") or seen().has("glade") or hatching():return
  var a:=spot(n)
  ringed(a,n.body,OWN,2.)
@@ -56,7 +86,7 @@ func measure()->void:
  var from:Vector2=game.world.pixel(a+way*minf(n.body,far*.5),.08)
  var to:Vector2=game.world.pixel(b-way*minf(m.body,far*.5),.08)
  var ok:=short<=.05
- draw_line(from,to,UP if ok else HOSTILE,2.,true)
+ field_sheet.draw_line(from,to,UP if ok else HOSTILE,2.,true)
  tag("空隙 %.1f 米　%s"%[open,"够得到" if ok else "还差 %.1f 米"%short],(from+to)*.5+Vector2(0,20),UP if ok else HOSTILE)
 
 func spell_marks(a:Vector2)->void:

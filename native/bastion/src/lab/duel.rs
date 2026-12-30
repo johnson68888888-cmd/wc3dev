@@ -168,20 +168,26 @@ impl Sim {
         }
         (ours, theirs, [here.bit(), there.bit()])
     }
+    /// How many of each side stand and how much life they have together.
+    fn force(&self, sides: [u16; 2]) -> ([usize; 2], [f32; 2]) {
+        let (mut count, mut life) = ([0; 2], [0.; 2]);
+        for u in self.s.units.iter().filter(|u| u.alive()) {
+            for side in (0..2).filter(|&side| u.seat.in_set(sides[side])) {
+                count[side] += 1;
+                life[side] += u.hp
+            }
+        }
+        (count, life)
+    }
     /// Before each step of a fight.
     pub(super) fn spar(&mut self, r: &Rules, lab: &mut Lab) -> bool {
         let t = self.s.step;
         let (sturdy, skills) = (lab.show.sturdy, lab.show.skills);
+        lab.ground.rebuild(r, &self.s.units);
         if lab.show.melee() {
-            self.oversee(r, &mut lab.watch)
+            self.oversee(r, &lab.ground, &mut lab.watch)
         }
-        let force = |g: &Sim, side: u16| -> f32 {
-            g.s.units.iter().filter(|u| u.alive() && u.seat.in_set(side)).map(|u| u.hp).sum()
-        };
-        let [me, foes] = lab.score.sides;
-        let now = [force(self, me), force(self, foes)];
-        let alive = |g: &Sim, side: u16| g.s.units.iter().filter(|u| u.alive() && u.seat.in_set(side)).count();
-        let count = [alive(self, me), alive(self, foes)];
+        let (count, now) = self.force(lab.score.sides);
         let score = &mut lab.score;
         if t == score.began {
             score.size = count;
@@ -212,7 +218,7 @@ impl Sim {
                 u.hp = u.max
             }
         }
-        lab.score.before = [force(self, me), force(self, foes)];
+        lab.score.before = if sturdy { self.force(lab.score.sides).1 } else { now };
         if skills && t.is_multiple_of(10) {
             for seat in [self.s.acting, SeatId(self.s.mode.seats.len() as u8 - 1)] {
                 let h = &mut self.s.seats[seat].leader;
@@ -228,7 +234,7 @@ impl Sim {
     pub fn lab_note(&self, r: &Rules) -> Value {
         let Some(lab) = &self.lab else { return Value::Null };
         if lab.show.melee() {
-            return self.melee_note(lab);
+            return self.melee_note(r, lab);
         }
         let foes = if lab.duel() { lab.score.sides[1] } else { self.s.teams.foes(self.s.acting) };
         let u = self.s.units.iter().find(|u| u.id == lab.subject && u.alive());

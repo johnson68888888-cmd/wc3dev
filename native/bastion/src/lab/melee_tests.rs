@@ -26,7 +26,7 @@ fn watch(r: &Rules, g: &mut Sim, name: &str, armies: Armies) -> ([u32; 8], bool)
         steps += 1;
     }
     let lab = g.lab.as_ref().unwrap();
-    println!("{name}: {:.0} s, left {}\n   {}", steps as f32 * DT, g.melee_note(lab)["sides"], lab.watch.report(r));
+    println!("{name}: {:.0} s, left {}\n   {}", steps as f32 * DT, g.melee_note(r, lab)["sides"], lab.watch.report(r));
     (lab.watch.counts(), lab.score.over > 0)
 }
 #[test]
@@ -54,5 +54,37 @@ fn a_doubled_crowd_keeps_its_bodies_apart() {
         let ([idle, tread, _, jump, lap, away, slide, _], _) = watch(&r, &mut g, &name, armies);
         assert_eq!([idle, jump, away, slide], [0; 4], "{name}");
         assert!(tread < 3 && lap < 4, "{name}");
+    }
+}
+/// The squares answer what a walk over the whole list would, down to the order of those who stand equally far off.
+#[test]
+fn the_ground_finds_whom_the_whole_list_finds() {
+    let (r, mut g) = setup();
+    let (_, armies) = fights(&r).swap_remove(0);
+    let show = Exhibit { play: Play::Duel, once: true, armies, ..Exhibit::default() };
+    g.exhibit(&r, show).unwrap();
+    let mut ground = ground::Ground::default();
+    for n in 0..ticks(24.) {
+        g.step(&r);
+        if n % 40 != 0 {
+            continue;
+        }
+        // Rows on a grid stand equally far from one another.
+        for u in g.s.units.iter_mut().step_by(3) {
+            u.pos = P(math::floor(u.pos.0), math::floor(u.pos.1))
+        }
+        let units = &g.s.units;
+        ground.rebuild(&r, units);
+        for u in units.iter().filter(|u| u.alive()) {
+            for seats in [g.s.teams.foes(u.seat), u16::MAX, 0] {
+                let others = units.iter().filter(|v| v.alive() && v.seat.in_set(seats));
+                let first = others.min_by(|a, b| a.pos.dist2(u.pos).total_cmp(&b.pos.dist2(u.pos)));
+                let found = ground.nearest(u.pos, seats).map(|(d2, m)| (d2, m.id));
+                assert_eq!(found, first.map(|v| (v.pos.dist2(u.pos), v.id)));
+            }
+            let p = u.pos.along(u.yaw, 1.4);
+            let near = |v: &Body| v.pos.dist2(p) < math::square(r.units[v.k].body + 0.7);
+            assert_eq!(ground.taken(p, u.id, 0.7), units.iter().any(|v| v.id != u.id && v.alive() && near(v)));
+        }
     }
 }

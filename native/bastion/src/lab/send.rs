@@ -6,8 +6,6 @@ impl Sim {
     pub(super) fn send_on(&mut self, r: &Rules, lab: &mut Lab) {
         let t = self.s.step;
         let melee = lab.show.melee();
-        let places: Vec<(P, u16, u32, f32)> =
-            self.s.units.iter().filter(|u| u.alive()).map(|u| (u.pos, u.seat.bit(), u.id, r.units[u.k].body)).collect();
         lab.measured = 0.;
         for i in 0..self.s.units.len() {
             let u = self.s.units[i];
@@ -16,18 +14,12 @@ impl Sim {
             if !u.alive() || u.hold || melee && !turn && u.id != lab.subject {
                 continue;
             }
-            let against = self.s.teams.foes(u.seat);
-            let near = places
-                .iter()
-                .filter(|q| q.1 & against != 0)
-                .map(|q| (q.0.dist2(u.pos), q))
-                .min_by(|a, b| a.0.total_cmp(&b.0));
-            let Some((d2, &(p, _, id, body))) = near else { continue };
+            let Some((d2, foe)) = lab.ground.nearest(u.pos, self.s.teams.foes(u.seat)) else { continue };
             if u.id == lab.subject {
                 lab.measured = math::sqrt(d2)
             }
             if !war::lord(u.k) && turn {
-                self.point_at(r, i, (p, id, body), d2)
+                self.point_at(r, i, (foe.p, foe.id, foe.body), d2)
             }
         }
     }
