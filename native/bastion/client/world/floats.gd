@@ -60,10 +60,6 @@ func strike(wounds:Array)->void:
   if w[5]:ink=ui.EMBER
   label(int(w[0]),1 if w[5] else 0,Vector3(at.x,world.elevation(at)+minf(d.height,4.)*.75+.4,at.y),w[3],w[4],"",ink)
 
-# A forge upgrade over the hero.
-func cheer(p:Vector2,words:String)->void:
- label(0,3,Vector3(p.x,world.elevation(p)+2.4,p.y),0.,0.,words,Color("#f0c674"))
-
 func _process(delta:float)->void:
  if ui==null:ui=world.get_parent().hud
  var shown:bool=not numbers.is_empty() or ui.drag or ui.placing>=0 or ui.follow_on() or about()

@@ -55,9 +55,6 @@ func tally(items:Array)->Array:
    if not m.has("missing"):out[0]+=1
  return out
 
-func kind_index(uid:String)->int:
- return index_of.get(uid,-1)
-
 func catalogue()->void:
  var box:=Rect2(8,8,LEFT,tall-16.)
  note("block",box)

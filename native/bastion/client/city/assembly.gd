@@ -5,7 +5,6 @@ const Ids=preload("res://identity.gd")
 const Forms=preload("res://city/forms.gd")
 const House=preload("res://colony/house.gd")
 const Settlement=preload("res://world/settlement.gd")
-const PORT=.74
 const GUN=Vector3(.86,1.715,-.86)
 const TIDE=.012
 # Pivot of the throwing arm and the angle it lets go at, plain and burning.

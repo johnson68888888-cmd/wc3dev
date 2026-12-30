@@ -37,10 +37,3 @@ func store_card()->void:
   item_icon(i,box.grow(-1.),can)
   seal(box,"",can)
 
-func price_tag(box:Rect2,gold:float,wood:float,enough:bool)->void:
- grad(Rect2(box.position+Vector2(1,box.size.y-20),Vector2(box.size.x-2,19)),Color(0,0,0,0),Color(0,0,0,.92))
- if gold>0 and wood>0:
-  tx("%d"%gold,box.position.x+16,box.end.y-8,11,LIGHT if enough else EMBER,numbers,true)
-  tx("%d"%wood,box.end.x-15,box.end.y-8,11,Color("#b7d98c") if enough else EMBER,numbers,true)
- else:tx("%d"%(gold if gold>0 else wood),box.get_center().x,box.end.y-8,11,(LIGHT if gold>0 else Color("#b7d98c"))
-  if enough else EMBER,numbers,true)

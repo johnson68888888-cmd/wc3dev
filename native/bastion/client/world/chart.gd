@@ -7,7 +7,6 @@ const CHART_SIDES=[475,570,760,900]
 # Cards in the order of the web's strip, then the three plain lands. -1 is the player's own, -2 the drill ground.
 const CARDS=[1,4,3,0,2,5,-1,6,7,8,-2]
 const BASE_INK=Color("#a6e6ff")
-const ALLY_INK=Color("#aff099")
 @onready var LEGEND:=[[tr("出生点"),Color("#e8a85a")],[tr("森林"),Color8(28,76,52),Color8(47,83,79)],[tr("空地"),
  Color8(132,111,78),
  Color8(149,162,177)],

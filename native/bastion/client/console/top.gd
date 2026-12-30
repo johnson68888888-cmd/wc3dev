@@ -3,7 +3,6 @@ extends "res://console/reports.gd"
 const SPEEDS=[.5,1.,2.,3.,5.]
 @onready var SKY:=[tr("晴"),tr("雨"),tr("雪"),tr("雾")]
 @onready var WINDS:=[tr("微风"),tr("和风"),tr("强风"),tr("烈风")]
-const SKY_KEYS=["clear","rain","snow","fog"]
 
 func plus_minus(v:float)->String:
  return "+%d"%v if v>=0 else str(int(v))

@@ -1,6 +1,5 @@
 # The inspection panel reflects one visible enemy. Only the first selected path is drawn for large formations.
 extends "res://frontier/panel.gd"
-const ACTIONS=["move","assault","patrol","hold","stop","all","hero","home","idle","idle_all"]
 @onready var LABELS:=[tr("移动"),tr("攻击移动"),tr("巡逻"),tr("坚守"),tr("停止"),tr("全选部队"),tr("选择英雄"),tr("指挥中心"),
  tr("闲置士兵"),tr("全选闲置")]
 var intent:=""

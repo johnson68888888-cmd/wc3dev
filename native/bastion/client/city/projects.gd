@@ -13,11 +13,6 @@ var study_go:={}
 # Above 99 the picture comes from the combat sheet.
 const TECH_ICON=[100,105,108,1,4,5,2,3,6,7,8,9]
 
-func project_for(k:int)->int:
- for i in range(12,19):
-  if int(rules.studies.subjects[i].place)==k:return i
- return -1
-
 func plan_for(k:int,tier:int)->Dictionary:
  return rules.buildings[k] if tier==0 else rules.designs[k][tier-1]
 
