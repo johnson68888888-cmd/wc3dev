@@ -1,6 +1,6 @@
 // npm run check: native rules, Biome, tsc, knip and Vitest in parallel. Prints only failures.
 // Test files that passed before and import nothing changed since are left out (scripts/test-cache.ts); `--all` and CI
-// run every one. `--no-art` leaves out the test of the art originals, which CI gives a machine that downloads them.
+// run every one. `--no-art` leaves out the tests of the art originals, which CI gives a machine that downloads them.
 // npm run check:quick (`--quick`): the same, without the long whole-game runs.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -35,7 +35,7 @@ const unchanged = plan?.unchanged ?? [];
 const tmp = mkdtempSync(path.join(tmpdir(), 'wc3dev-check-'));
 const SKIP_LIST = path.join(tmp, 'skip.json');
 const REPORT = path.join(tmp, 'report.json');
-const absent = process.argv.includes('--no-art') ? ['scripts/art.test.ts'] : [];
+const absent = process.argv.includes('--no-art') ? ['scripts/art.test.ts', 'scripts/torn.test.ts'] : [];
 writeFileSync(SKIP_LIST, JSON.stringify([...unchanged, ...absent]));
 const vitest: Step = {
   name: 'vitest',
