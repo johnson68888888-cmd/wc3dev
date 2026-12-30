@@ -8,6 +8,8 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { parse } from '../../../experiments/godot-siege/baker.mjs';
 import { catapultMount, FIRE_SCALE } from '../../../games/bastion3d/src/data/shots.ts';
 
+import { barracks } from './facade.mjs';
+
 const DATA = 'native/bastion/out/data/';
 const ART = process.argv[2] ?? 'D:/w3cdev-art/tripo';
 const ORIGINALS = {
@@ -160,3 +162,4 @@ for (const key of Object.keys(ORIGINALS)) {
   if (key === 'catapult2') engine(made);
 }
 write(`${DATA}works.json`, JSON.stringify(table));
+barracks(DATA);

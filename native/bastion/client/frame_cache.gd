@@ -146,7 +146,7 @@ func reserve(k:int,id:String)->void:
  var node:MultiMeshInstance3D=squads[id]
  node.multimesh.instance_count=1
  if id.ends_with("|shade"):node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
- elif roster[k].size()==4 and id in roster[k][0]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ elif unshadowed(k,id):node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  prepared[id]=node
  if not warm:squads.erase(id)
  for level in roster[k]:

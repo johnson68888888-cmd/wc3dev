@@ -12,9 +12,6 @@ const GILT=Color(1.6,.62,.15)
 const WIND=Color(.5,.66,.72)
 const EARTH=Color(.34,.255,.17)
 const SPIN=22.
-## Sword tip in shares of the storm's radius, and its bearing ahead of the body's.
-const TIP=.71
-const AHEAD=-.31
 ## Frames a second of his cast clip, and its frame when the blow falls.
 const LUNGE=Vector2(9.8,21.92)
 
@@ -70,9 +67,11 @@ static func bite(b,at:Vector3,r:float,t:float)->void:
  if t>.34:return
  var own:bool=b.whirls(at)
  var here:Vector3=at if own else b.on_ground(b.spinner(at))
- var yaw:float=(b.spin.own if own else b.spin.clock)+AHEAD-SPIN*t
+ var yaw:float=(b.spin.own if own else b.spin.clock)+b.spin.ahead-SPIN*t
  var u:=t/.34
- gust(b,here+UP*1.05,r*lerpf(.74,1.,1.-square(1.-u)),yaw+3.4*(1.-exp(-4.*t)),.7,r*.4,t,(1.-u)*1.3,
+ var reach:Vector3=b.spin.tip(0.)
+ gust(b,here+UP*reach.y,lerpf(Vector2(reach.x,reach.z).length(),r,1.-square(1.-u)),
+  yaw+3.4*(1.-exp(-4.*t)),.7,r*.4,t,(1.-u)*1.3,
   GILT if b.salt%2 else CRIMSON,1.,b.salt,.09 if b.salt%3 else -.09)
  for i in 2:
   var rim:Vector3=b.on_ground(here+Basis(UP,yaw+i*PI*.86+.5)*Vector3(0.,0.,r*.86))

@@ -117,6 +117,8 @@ func plan()->void:
  skin.set_shader_parameter("relief",view.picture(key+"-n"))
  skin.set_shader_parameter("orm",view.picture(key+"-orm"))
  skin.set_shader_parameter("site",12 if id[0]=="D" else SITES.get(id,0))
+ # Only a wall segment may lose its top. A working tower still supports a projectile or a gem.
+ skin.set_shader_parameter("wall",id=="D01")
  skin.set_shader_parameter("hue",HUES.get(id,0))
  if row.has("local"):
   skin.set_shader_parameter("local_scale",Vector3(row.local[0],row.local[1],row.local[2]))

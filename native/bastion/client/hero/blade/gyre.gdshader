@@ -5,6 +5,7 @@ render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_d
 #include "res://skills/fibre.gdshaderinc"
 #include "res://world/terrain.gdshaderinc"
 global uniform float dusk;
+uniform vec3 tips[20];
 varying vec3 dye;
 varying vec3 look;
 varying vec2 px;
@@ -27,9 +28,12 @@ void vertex(){
  float u=age/life;
  float R=length(MODEL_MATRIX[0].xyz);
  bool shown=born>=0.&&born<=fx.y&&u<1.;
- float a0=-(min(fx.x,fx.y)-born)*fx.w-.31-e*.5;
+ float sample_at=mod(3.+(born+.12)*22.,19.);
+ int i=int(sample_at);
+ vec3 tip=mix(tips[i],tips[i+1],fract(sample_at));
+ float a0=-(min(fx.x,fx.y)-born)*fx.w+atan(tip.x,tip.z)-e*.5;
  float r0,y0,vy,g,w,away;
- if(kind==0.){r0=.5+.24*f;y0=1.25/R;vy=(e-.35)*3.4/R;g=5./R;w=fx.w*.5;away=.1+.36*e;}
+ if(kind==0.){r0=length(tip.xz)*(.72+.28*f)/R;y0=(tip.y-.1)/R;vy=(e-.35)*3.4/R;g=5./R;w=fx.w*.5;away=.1+.36*e;}
  else if(kind==1.){r0=.36+.4*f;y0=.08/R;vy=(1.7+2.6*e)/R;g=4.9/R;w=fx.w*.36;away=.1+.26*e;}
  else{r0=.42+.42*f;y0=.1/R;vy=(.35+.75*e)/R;g=0.;w=fx.w*.24;away=.08+.2*e;}
  vec3 p=path(age,r0,away,a0,w,y0,vy,g);

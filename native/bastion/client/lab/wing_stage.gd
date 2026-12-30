@@ -10,7 +10,7 @@ const CROSSFADE="""uniform vec2 alternate;
 void vertex(){"""
 const PATCH=""" if(alternate.y>.0001){
   vec3 at,normal;
-  read_pose(VERTEX_ID,alternate.x,0.,at,normal);
+  read_pose(VERTEX_ID,alternate.x,0.,grip,at,normal);
   VERTEX=mix(VERTEX,at,alternate.y);
   NORMAL=normalize(mix(NORMAL,normal,alternate.y));
  }

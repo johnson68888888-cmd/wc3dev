@@ -212,7 +212,9 @@ static var scripts:=-1
 static var kept:=[]
 func read_scripts()->void:
  if not kept.is_empty():return
- kept=[get_script(),load(scene_file_path)]
+ kept=[get_script()]
+ # A scripted match or model test creates the host directly, without a packed scene.
+ if not scene_file_path.is_empty():kept.append(load(scene_file_path))
  scripts=WorkerThreadPool.add_task(func():
   kept.append_array([load(FIELD),load(AHEAD)]))
 

@@ -14,7 +14,7 @@ static func blade(b,xf:Transform3D,t:float)->Transform3D:
  var u:=swing(t)
  var at:float=b.forms.time("ossuary","Attack",u)
  var frame:=xf.scaled_local(Vector3.ONE*SIZE.sovereign)
- return edge(frame,attach(b,"ossuary",frame,at,"Grip1"),u)
+ return edge(b,frame,at)
 
 static func king_at(b,p:Vector3,q:Vector3,t:float)->Transform3D:
  var dir:=Motion.direction(p,q)

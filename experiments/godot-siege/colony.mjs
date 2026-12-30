@@ -1,7 +1,9 @@
 // The director has its own pack. Keep its buildings and troops out of the human upgrade ladders.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as T from 'three';
+import { dressedModel } from '../../native/bastion/tools/bind.mjs';
 import { skin } from '../../native/bastion/tools/skins.mjs';
+import { distant, replaceSurface } from '../../native/bastion/tools/surfaces.mjs';
 import { destination, emit, fine, geom, getModel, rough, sample, texture } from './baker.mjs';
 
 const dst = 'native/bastion/out/data/';
@@ -72,6 +74,7 @@ async function site(key) {
   const model = await getModel(file);
   if (model.parts.length !== 1) throw Error(`${key} needs another part`);
   const part = model.parts[0];
+  const changed = host && (await replaceSurface(file, part));
   const g = transform(part, key, host, lot);
   const { position, normal, tangent, uv, color } = g.attributes;
   // The web pit's central blood surface sits just above its rim (building-flow.ts).
@@ -85,7 +88,7 @@ async function site(key) {
   const n = position.count;
   const shade = Float32Array.from({ length: n }, (_, i) => (host ? 1 : color.getX(i)));
   const near = winding(g.index.array);
-  const far = winding(fine(part, 3200));
+  const far = winding(changed ? distant(g, 3200) : fine(part, 3200));
   const mesh = `director-${key}`;
   const parts = [attribute(position), attribute(normal), attribute(tangent), attribute(uv), shade, near, far];
   if (!near.length || !far.length || parts.some((a) => !a.every(Number.isFinite))) throw Error(`Invalid mesh ${key}`);
@@ -100,7 +103,7 @@ async function site(key) {
 }
 for (const key of [...buildings, ...Object.keys(authored), 'S01', 'S03', 'T03', ...Object.keys(nests)]) await site(key);
 for (const key of ['S02', 'S04']) {
-  const model = await getModel(`legion/${key}`);
+  const model = await dressedModel(`legion/${key}`);
   const part = model.parts[0];
   const track = tracks.find((row) => row.id === key);
   model.scene.scale.setScalar(track.height / model.scene.userData.rigHeight);

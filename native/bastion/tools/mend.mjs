@@ -12,23 +12,63 @@ function apart(attr, i, j) {
 function tears({ position, uv }, ix) {
   const longest = (attr, i) => Math.max(...CORNERS.map((k) => apart(attr, ix[i + k], ix[i + ((k + 1) % 3)])));
   const stretch = [];
-  for (let i = 0; i < ix.length; i += 3) stretch.push(longest(uv, i) / (longest(position, i) || 1));
+  for (let i = 0; i < ix.length; i += 3) {
+    const dist = longest(uv, i);
+    const [a, b, c] = CORNERS.map((j) => new T.Vector2().fromBufferAttribute(uv, ix[i + j]));
+    const flat = Math.abs(b.sub(a).cross(c.sub(a))) < 2e-10;
+    stretch.push(dist > 0.28 || flat ? Number.POSITIVE_INFINITY : dist / (longest(position, i) || 1));
+  }
   const usual = stretch.toSorted((p, q) => p - q)[stretch.length >> 1];
-  return stretch.map((s) => s > usual * TORN);
+  return stretch.map((s) => !Number.isFinite(s) || s > usual * TORN);
 }
 const place = ({ position }, v) => `${position.getX(v)},${position.getY(v)},${position.getZ(v)}`;
-/** The middle of a sound triangle at each place in the picture: the split corners of a seam share theirs. */
+// Gather intact charts at each end of a seam. Keep real extents in both directions: a single colour
+// for all three corners destroys the normal map and pulls a flat streak across the moving skin.
 function neighbours(all, ix, torn) {
   const sound = new Map();
+  const { uv } = all;
   for (let i = 0; i < ix.length; i += 3) {
     if (torn[i / 3]) continue;
-    const middle = [0, 1].map((k) => CORNERS.reduce((sum, c) => sum + all.uv.getComponent(ix[i + c], k) / 3, 0));
-    for (const c of CORNERS) {
-      const at = place(all, ix[i + c]);
-      if (!sound.has(at)) sound.set(at, middle);
+    const face = CORNERS.map((c) => ix[i + c]);
+    const [a, b, c] = face.map((j) => new T.Vector2().fromBufferAttribute(uv, j));
+    const area = Math.abs(b.sub(a).cross(c.sub(a)));
+    if (area < 1e-8) continue;
+    const keys = face.map((v) => place(all, v));
+    const span = Math.max(...CORNERS.map((k) => apart(all.position, face[k], face[(k + 1) % 3])));
+    const chart = { area, keys, face, span };
+    for (const k of keys) {
+      if (!sound.has(k)) sound.set(k, []);
+      sound.get(k).push(chart);
     }
   }
   return sound;
+}
+
+// Prefer an intact triangle sharing the whole edge, then the closest chart of comparable size.
+// Fold the patch inside its donor to avoid sampling past a chart boundary.
+function borrow(all, sound, face) {
+  const keys = face.map((v) => place(all, v));
+  const span = Math.max(...CORNERS.map((k) => apart(all.position, face[k], face[(k + 1) % 3])));
+  let best;
+  let score = 0;
+  for (const key of keys) {
+    for (const chart of sound.get(key) ?? []) {
+      const hits = keys.filter((k) => chart.keys.includes(k)).length;
+      const fit = Math.min(span, chart.span) / Math.max(span, chart.span, 1e-8);
+      const rank = hits * 3 + fit + Math.min(1, chart.area * 1e5);
+      if (rank > score) {
+        score = rank;
+        best = chart;
+      }
+    }
+  }
+  if (!best) return;
+  const order = keys.map((k) => best.keys.indexOf(k));
+  const free = CORNERS.filter((c) => !order.includes(c));
+  return order.map((c) => {
+    const v = best.face[c < 0 ? free.shift() : c];
+    return [all.uv.getX(v), all.uv.getY(v)];
+  });
 }
 /** An attribute with copies of the vertices `added` behind its own. */
 function longer(attr, name, added) {
@@ -43,6 +83,7 @@ function longer(attr, name, added) {
 }
 /** Mends a part in place and says how many triangles were torn. */
 export function mend(part) {
+  if (part.geometry.userData.restored) return 0;
   const all = part.geometry.attributes;
   const ix = Uint32Array.from(part.geometry.index.array);
   const torn = tears(all, ix);
@@ -50,11 +91,17 @@ export function mend(part) {
   const added = [];
   const paint = [];
   for (let i = 0; i < ix.length; i += 3) {
-    const near = torn[i / 3] && CORNERS.map((c) => sound.get(place(all, ix[i + c]))).find(Boolean);
+    const near =
+      torn[i / 3] &&
+      borrow(
+        all,
+        sound,
+        CORNERS.map((c) => ix[i + c]),
+      );
     if (!near) continue;
     for (const c of CORNERS) {
       added.push(ix[i + c]);
-      paint.push(...near);
+      paint.push(...near[c]);
       ix[i + c] = all.position.count + added.length - 1;
     }
   }

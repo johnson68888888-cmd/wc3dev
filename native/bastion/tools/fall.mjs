@@ -1,6 +1,7 @@
 // Supply missing death clips according to the shape of each skeleton.
 import * as T from 'three';
 import { twist, world } from './legs.mjs';
+import { resting, sleeves } from './rest.mjs';
 import { KEYS, soft, standing } from './standing.mjs';
 
 const Y = new T.Vector3(0, 1, 0);
@@ -38,6 +39,7 @@ function biped(at, t) {
     turn(at(`${s}_Calf`), X, 1.45 * lag * give * (1 - 0.66 * over));
     turn(at(`${s}_Upperarm`), Z, side * (0.25 * give + 0.62 * lag * over));
     turn(at(`${s}_Forearm`), X, 0.3 * over);
+    turn(at(`Hem${s}1`), X, -0.4 * lag * give * (1 - 0.74 * over));
   }
   turn(at('Waist'), X, 0.2 * give - 0.24 * over);
   turn(at('Spine02'), X, 0.18 * give - 0.24 * over);
@@ -116,6 +118,7 @@ const within = (o) => o.parent && (o.parent.isBone || within(o.parent));
 /** One that hovers in a long dress sinks and tips over backwards, its arms following late. */
 const hover = (bones) => {
   const arms = bones.filter((b) => /^[LR]\dArm$/.test(b.name));
+  const drapes = bones.filter((b) => /^[LR]Drape$/.test(b.name));
   return (_, t) => {
     const over = drop(t, 0.22, 0.7);
     for (const arm of arms) turn(arm, Z, (arm.name[0] === 'L' ? 1 : -1) * (0.3 * soft(t / 0.3) - 0.5 * over));
@@ -124,7 +127,10 @@ const hover = (bones) => {
       X,
       0.35 * soft(t / 0.3) - 0.5 * over,
     );
-    return [X, -1.5 * over];
+    // Roll across the train onto the shoulders. The hem folds at the hip as the back reaches the floor.
+    const contact = drapes.length ? soft((t - 0.57) / 0.22) : 0;
+    for (const fold of drapes) turn(fold, X, -0.105 * contact);
+    return [X, -1.5 * over - 0.195 * contact];
   };
 };
 const BULKY = ['U02'];
@@ -136,12 +142,106 @@ function manner(id, bones, at, heads) {
   if (BULKY.includes(id)) return sprawl(legs, heads);
   return legs.length ? beast(legs, heads, INSECTS.includes(id) ? 2.95 : 1.46) : hover(bones);
 }
+// After impact the elbows spread, then the hands settle. Rotate both segments about their own
+// joint so the reach is unchanged, even for a short body landing head first on a large pack.
+function settle(start, end, side, slope, floor, ratio, blend) {
+  if (!start || !end || !blend) return;
+  const from = world(start);
+  const bone = world(end).sub(from);
+  const h = T.MathUtils.clamp((floor - from.y) / bone.length() + ratio, -0.89, 0.32);
+  const dir = X.clone()
+    .multiplyScalar(side)
+    .addScaledVector(Z, slope)
+    .setLength(Math.sqrt(1 - h * h));
+  dir.y = h;
+  const aim = new T.Quaternion().setFromUnitVectors(bone.normalize(), dir);
+  twist(start, new T.Quaternion().slerp(aim, blend));
+}
+
+function relax(at, floor, t) {
+  for (const [s, side] of [
+    ['R', -1],
+    ['L', 1],
+  ]) {
+    if (at('L_Thigh')) {
+      const elbow = at(`${s}_Forearm`);
+      const lag = side === 1 ? 0.035 : 0;
+      settle(at(`${s}_Upperarm`), elbow, side, 0.62, floor, 0.52, soft((t - 0.37 - lag) / 0.37));
+      settle(elbow, at(`${s}_Hand`), side, 0.14 + 0.32 * side, floor, 0.39, soft((t - 0.47 - lag) / 0.34));
+    } else {
+      for (let i = 0; i < 3; i++) {
+        const elbow = at(`${s}${i}Elbow`);
+        const slope = (i - 1) * 0.7;
+        const w = soft((t - 0.43 - 0.038 * i) / 0.32);
+        settle(at(`${s}${i}Arm`), elbow, side, slope, floor, 0.48, w);
+        settle(elbow, at(`${s}${i}Wrist`), side, slope * 1.65, floor, 0.42, w * w);
+      }
+    }
+  }
+}
+// With long trains behind the heels, let the back take the weight and the fabric fan out.
+function train(at, t) {
+  const seat = world(at('Hips'));
+  const span = seat.distanceTo(world(at('Head')));
+  const stop = soft((t - 0.47) / 0.29);
+  turn(at('Head'), X, (at('Mane1') ? -0.08 : 0.07) * stop);
+  turn(at('BraidL1'), X, -0.35 * stop);
+  turn(at('BraidR1'), X, 0.08 * stop);
+  turn(at('Mane1'), X, -0.56 * stop);
+  turn(at('LockL1'), X, -0.77 * stop);
+  turn(at('LockR1'), X, -0.12 * stop);
+  turn(at('LockL1'), Y, 0.26 * stop);
+  turn(at('LockR1'), Y, -0.31 * stop);
+  turn(at('Back1'), X, -0.24 * stop);
+  for (const [s, side] of [
+    ['R', 1],
+    ['L', -1],
+  ]) {
+    turn(at('Thigh' + s), X, -0.25 * stop);
+    turn(at('Fall' + s + '1'), X, -(0.19 + side * 0.057) * stop);
+    turn(at('Tail' + s + '1'), X, -(0.118 + side * 0.084) * stop);
+    turn(at('Side' + s + '1'), X, 0.12 * stop);
+  }
+  return seat.y - span * (at('Back1') ? 0.52 : 0.55);
+}
+
+function touchDown(at, part, floor, t, rest) {
+  if (t > 0.37 && (rest || at('R0Elbow'))) {
+    let low = lowest(part);
+    if (at('ThighL') && at('FallL1')) low = T.MathUtils.lerp(low, train(at, t), soft((t - 0.47) / 0.26));
+    relax(at, low, t);
+    rest?.(t, low);
+  }
+  return floor - lowest(part);
+}
+
+// The star mage and the summoned deity use a second humanoid naming convention.
+// Treat their boot chains as legs. Their hair and train also have low tips and are not feet.
+function joints(bones) {
+  const joints = new Map(bones.map((b) => [b.name, b]));
+  if (joints.has('ThighL') && joints.has('ArmL') && !joints.has('L_Thigh')) {
+    for (const s of ['L', 'R']) {
+      for (const [name, part] of Object.entries({
+        Thigh: 'Thigh',
+        Calf: 'Calf',
+        Upperarm: 'Arm',
+        Forearm: 'Fore',
+        Hand: 'Hand',
+      })) {
+        joints.set(s + '_' + name, joints.get(part + s));
+      }
+    }
+    joints.set('Spine02', joints.get('Chest'));
+  }
+  return (n) => joints.get(n);
+}
+
 export function fall(m, id, name = 'Death') {
   // A model with a death of its own keeps it.
   if (m.animations.some((c) => c.name === name)) return;
   const { bones, back } = standing(m);
   back();
-  const at = (n) => bones.find((b) => b.name === n);
+  const at = joints(bones);
   // Some skeletons come in pieces: pelvis and waist each on their own.
   const tops = bones.filter((b) => !within(b));
   const root = at('BoneRoot') ?? at('tripoRoot') ?? tops[0];
@@ -150,6 +250,10 @@ export function fall(m, id, name = 'Death') {
   face(at, heads);
   const pose = manner(id, bones, at, heads);
   const floor = lowest(m.parts[0]);
+  const rest =
+    pose === biped
+      ? resting(m.parts[0], m.parts[0].geometry.attributes.position.count, false, !!at('FallL1'))
+      : sleeves(m.parts[0]);
   const times = [];
   const rows = bones.map(() => []);
   const seats = tops.map(() => []);
@@ -162,7 +266,7 @@ export function fall(m, id, name = 'Death') {
       turn(b, axis, angle);
       shift(b, p);
     }
-    const rise = floor - lowest(m.parts[0]);
+    const rise = touchDown(at, m.parts[0], floor, i / KEYS, rest);
     for (const b of tops) shift(b, world(b).setY(world(b).y + rise));
     times.push(i / KEYS);
     for (const [k, b] of bones.entries()) rows[k].push(...b.quaternion.toArray());

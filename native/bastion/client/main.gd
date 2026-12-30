@@ -1,8 +1,13 @@
 # One 20 Hz authoritative clock. Rendering may interpolate, but never advances a separate world.
 extends "res://tactics/battle.gd"
+
+# A fixed simulation clock keeps 4K image writes from skipping the next pose during lab tests.
+var fixed_lab:=false
+
 func _ready()->void:
  var args:=OS.get_cmdline_user_args()
  qa=args.size()>=2 and args[0]=="qa"
+ fixed_lab=qa and args.has("lab") and args.has("fixed")
  live_qa=args.has("thread") or args.has("campaign") or args.has("lineup") \
   or args.has("company") or args.has("ui") or args.has("lab")
  if qa:slot=args[1].path_join("qa-save.v9")
@@ -202,7 +207,7 @@ func _process(delta:float)->void:
  if not (lab and lab.skills and lab.skills.visible):
   world.voices.sync(s,paused or dialog or (viewing() and s.replay.goal!=null),rate())
  var now:=Time.get_ticks_usec()
- var dt:float=pace((now-stamp)/1000000.)
+ var dt:float=delta if fixed_lab else pace((now-stamp)/1000000.)
  stamp=now
  if not lab:steer(delta)
  elif not dialog and world.glide(delta):controls.aim()

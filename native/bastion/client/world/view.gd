@@ -31,6 +31,7 @@ var span:=192
 var height_side:=320
 var active_land:=-2
 var cam:=Camera3D.new()
+var target_height:=.5
 var focus:=Vector2.ZERO
 var zoom:=26.0
 var pitch:=.85
@@ -54,7 +55,7 @@ func on_map(p:Vector2)->Vector2:
 func camera_update()->void:
  focus=on_map(focus)
  pitch=clampf(lerpf(.72,1.08,smoothstep(14.,115.,zoom))+tilt,.45,1.4)
- var centre:=Vector3(focus.x,elevation(focus)+.5,focus.y)
+ var centre:=Vector3(focus.x,elevation(focus)+target_height,focus.y)
  cam.position=centre+Vector3(sin(bearing)*cos(pitch),sin(pitch),cos(bearing)*cos(pitch))*zoom
  cam.look_at(centre,Vector3.UP)
  field.sun.directional_shadow_max_distance=clampf(zoom*1.72,52.,270.)
@@ -98,7 +99,7 @@ func ground(p:Vector2)->Vector2:
 func pixel(p:Vector2,h:=0.)->Vector2:
  return cam.unproject_position(Vector3(p.x,elevation(p)+h,p.y))
 
-# Bodies nearer to the eye than this are drawn in full. Past it the crowd mesh looks the same.
+# The two foreground bands share the full motion tracks up to this distance.
 const FINE:=37.
 # Halls farther away than this use their plain mesh.
 const PLAIN:=73.
@@ -214,6 +215,7 @@ func glide(dt:float,spin:=0.)->bool:
 
 # A jump to a stored place. Nothing keeps easing afterwards.
 func stand(p:Vector2,far:float,turned:float,leaned:=0.)->void:
+ target_height=.5
  focus=p
  zoom=clampf(far,Prefs.CAM_LOW,Prefs.CAM_HIGH)
  bearing=wrapf(turned,-PI,PI)

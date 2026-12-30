@@ -10,12 +10,39 @@ varying vec3 rest;
 varying flat vec4 pose;
 varying flat vec3 dye;
 
+// The fingers follow the actual lance, even when the rider changes target between two gallop poses.
+uniform vec4 handle=vec4(0.,0.,0.,-1.);
+vec3 shaft(float encoded){
+ vec2 oct=vec2(mod(encoded,256.),floor(encoded/256.))*(2./255.)-1.;
+ vec3 n=vec3(oct,1.-abs(oct.x)-abs(oct.y));
+ float t=max(-n.z,0.);
+ n.xy+=mix(vec2(t),vec2(-t),greaterThanEqual(n.xy,vec2(0.)));
+ return normalize(n);
+}
+void close_hand(inout mat4 skin,vec4 joints,vec4 sample_at,vec4 event,float lane){
+ float weight=0.;
+ if(floor(joints.x)==handle.w)weight+=fract(joints.x)*2.;
+ if(floor(joints.y)==handle.w)weight+=fract(joints.y)*2.;
+ if(weight<.0001)return;
+ mat3 hand=mat3(blend_skin(vec4(handle.w+.5,0.,0.,0.),event,lane));
+ vec3 from=normalize(vec3(0.,0.,1.)*hand);
+ vec3 to=shaft(sample_at.w-1.);
+ float cosine=dot(from,to);
+ vec3 v=cross(from,to);
+ mat3 k=mat3(vec3(0.,v.z,-v.y),vec3(-v.z,0.,v.x),vec3(v.y,-v.x,0.));
+ mat3 shift=hand*transpose(k+k*k/max(1.+cosine,.0001));
+ // Rotate the hand's part of the skin around the bind-space grip. Leave the sleeve in place.
+ skin[0]+=weight*vec4(shift[0],-dot(handle.xyz,shift[0]));
+ skin[1]+=weight*vec4(shift[1],-dot(handle.xyz,shift[1]));
+ skin[2]+=weight*vec4(shift[2],-dot(handle.xyz,shift[2]));
+}
 void vertex(){
  pose=INSTANCE_CUSTOM;
  rest=VERTEX;
  dye=COLOR.rgb;
  if(texel.x>0.){
   mat4 m=blend_skin(CUSTOM0,pose,COLOR.a);
+  if(handle.w>=0. && pose.w>.5)close_hand(m,CUSTOM0,pose,INSTANCE_CUSTOM,COLOR.a);
   VERTEX=(vec4(VERTEX,1.)*m).xyz;
   NORMAL=normalize((vec4(NORMAL,0.)*m).xyz);
   TANGENT=normalize((vec4(TANGENT,0.)*m).xyz);
@@ -111,6 +138,9 @@ void fragment(){
  NORMAL_MAP=texture(weave,UV).xyz;
  NORMAL_MAP_DEPTH=style==10?.558:.92;
  METALLIC=clamp(orm.b*.89,.026,.957);
- ROUGHNESS=clamp(orm.g*.86,.216,.814);
+ float dry=1.-smoothstep(.21,.75,METALLIC);
+ float finish_scale=style==6 || style==7 || style==12?.86:.86+.122*dry;
+ ROUGHNESS=clamp(orm.g*finish_scale,.232,.893);
+ SPECULAR=.5-dry*.238*smoothstep(.324,.671,ROUGHNESS);
  EMISSION=(aura+base*(.063+lit*.146))*dye;
 }

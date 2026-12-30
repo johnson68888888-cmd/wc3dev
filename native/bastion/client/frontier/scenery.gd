@@ -17,6 +17,7 @@ var gates:=[]
 const VORTEX=preload("res://frontier/vortex.gdshader")
 const CASCADE=preload("res://frontier/cascade.gd")
 const BASIN=preload("res://frontier/basin.gdshader")
+const MASONRY=preload("res://frontier/masonry.gdshader")
 var tides:Array[ShaderMaterial]=[]
 # The houses of the arcane court, in the order the simulation library knows them.
 const COURT=["arcane-palace","arcane-college","arcane-altar","arcane-mine","arcane-library","arcane-portal"]
@@ -56,20 +57,21 @@ func form(key:String)->Mesh:
  if not shapes.has(key):shapes[key]=view.mesh_for(key)
  return shapes[key]
 
-func finish(key:String)->StandardMaterial3D:
+func finish(key:String)->ShaderMaterial:
  if materials.has(key):return materials[key]
- var m:=StandardMaterial3D.new()
- m.albedo_texture=view.picture(key)
- m.normal_enabled=true
- m.normal_texture=view.picture(key+"-n")
- m.roughness_texture=view.picture(key+"-orm")
- m.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
- m.metallic=.8
- m.metallic_texture=m.roughness_texture
- m.metallic_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_BLUE
- m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+ var m:=ShaderMaterial.new()
+ m.shader=BASIN if key=="shrine" else MASONRY
+ m.set_shader_parameter("paint",view.picture(key))
+ m.set_shader_parameter("bumps",view.picture(key+"-n"))
+ m.set_shader_parameter("finish",view.picture(key+"-orm"))
+ if key=="shrine":tides.append(m)
  materials[key]=m
  return m
+
+func flame(skin:String)->Dictionary:
+ if skin=="campfire":return view.rules.frontier.campfire
+ if skin=="beacon":return view.rules.frontier.beaconFire
+ return {}
 
 func build(d:Dictionary)->void:
  var node:=Node3D.new()
@@ -92,9 +94,8 @@ func build(d:Dictionary)->void:
    yak.raise(view)
    herd.append([figures.size()-1,yak])
   else:assemble(node,part)
- if d.skin in ["beacon","campfire"]:
-  var mount:Dictionary=view.rules.frontier.campfire if d.skin=="campfire" else view.rules.frontier.beaconFire
-  top=maxf(top,mount.height+letter.flame)
+ var mount:=flame(d.skin)
+ if not mount.is_empty():top=maxf(top,mount.height+letter.flame)
  var title:=MeshInstance3D.new()
  title.mesh=form(d.label)
  title.material_override=metals[0]
@@ -113,7 +114,7 @@ func assemble(node:Node3D,d:Dictionary)->void:
  group.position=Vector3(d.get("dx",0.),d.get("y",0.),d.get("dz",0.))
  group.rotation.y=d.get("yaw",0.)
  group.scale=Vector3.ONE*d.get("scale",1.)
- var surface:Material=basin(d.key) if d.key=="shrine" else finish(d.key)
+ var surface:=finish(d.key)
  for part in d.pieces:
   var model:=MeshInstance3D.new()
   model.mesh=form(part.name)
@@ -129,16 +130,6 @@ func assemble(node:Node3D,d:Dictionary)->void:
   group.add_child(cart)
   wheels.append([cart,cart.position,Vector3(.18,0.,1.),figures.size()-1])
  elif d.key=="cart":wheels.append([group,group.position,Vector3(0.,0.,.45*group.scale.x),figures.size()-1])
-
-# The holy spring paints its own pool. Ripples and the falling jet live in that surface.
-func basin(key:String)->ShaderMaterial:
- var m:=ShaderMaterial.new()
- m.shader=BASIN
- m.set_shader_parameter("paint",view.picture(key))
- m.set_shader_parameter("bumps",view.picture(key+"-n"))
- m.set_shader_parameter("finish",view.picture(key+"-orm"))
- tides.append(m)
- return m
 
 func vortex(group:Node3D,arcane:bool)->void:
  var mist:=MeshInstance3D.new()
@@ -198,7 +189,8 @@ func animate(t:float)->void:
 func breathe(t:float)->void:
  for i in rows.size():
   var node:Node3D=figures[i]
-  if not node.visible or not view.homes.known(rows[i].skin):continue
+  # The expedition brazier already has a fire mark. Only the guard camp has logs to one side.
+  if not node.visible or rows[i].skin=="campfire" or not view.homes.known(rows[i].skin):continue
   var p:=node.global_position
   if Vector2(p.x-view.focus.x,p.z-view.focus.y).length_squared()>8100.:continue
   var held:bool=i<view.current.outposts.size() and view.current.outposts[i][0]==1

@@ -67,6 +67,8 @@ func prepare_army(host)->void:
      ensure_part(host,k,part)
      await host.breathe()
   if variants[0]!=variants[1]:variants.append(variants[1].map(func(id):return id+"|shade"))
+  if variants.size()==4 and meshes[variants[0][0].get_slice("|",1)].has("ranks"):
+   variants.append([variants[0][0]+"|ranks"])
   roster.append(variants)
   await host.breathe()
 
@@ -74,6 +76,17 @@ func shaders_first(game)->void:
  var ahead:=preload("res://world/ahead.gd")
  if not game.lab:ahead.compile(rewritten(),not game.behind)
  while game.behind and not ahead.compiled():await get("turned")
+
+# The mass mesh casts once for both foreground bands.
+func unshadowed(k:int,id:String)->bool:
+ return roster[k].size()>=4 and (id in roster[k][0] or id.ends_with("|ranks"))
+
+# Only the free projectile is visible between release and catch. The arm keeps its complete motion.
+func thrown(code:String,flights:Array)->String:
+ var tests:=PackedStringArray()
+ for span in flights:tests.append("(key>=%.7f&&key<%.7f)"%[span[0],span[1]])
+ var start:="move_between_steps(MODEL_MATRIX,INSTANCE_CUSTOM.yz,VERTEX,NORMAL);"
+ return rewrite(code,start,start+"\n if("+"||".join(tests)+")VERTEX=vec3(0.);")
 
 func ensure_part(host,k:int,batch_id:String)->void:
  if squads.has(batch_id):return
@@ -85,12 +98,15 @@ func ensure_part(host,k:int,batch_id:String)->void:
  var whole:=base_of(part)
  var own:bool=meshes[whole].get("skin",{}).has("relief")
  var color:=Vector3.ONE if own else Vector3(.84,.9,1.) if d.tone=="steel" else Vector3(1.,1.05,.91)
- var ink:=material_for(part,false,color)
+ var ranked:=batch_id.ends_with("|ranks")
+ var ink:=material_for(part,false,color,ranked)
  ink.shader=variant(ink.shader,"march",march)
  ink.set_shader_parameter("portrait_rows",int(tracks.get(part,meshes[part]).rows))
  if meshes[part].get("loose",false):ink.set_shader_parameter("loose",true)
+ if meshes[part].has("flights"):ink.shader=variant(ink.shader,part,thrown.bind(meshes[part].flights))
  if meshes[part].get("palette",false):ink.shader=variant(ink.shader,"palette",dyed)
  dress(ink,whole)
+ if part.ends_with("-horizon") or part.ends_with("-mass"):ink.shader=variant(ink.shader,"horizon",horizon)
  if d.has("texture"):ink.set_shader_parameter("paint",mod_image(host,d.texture))
- squads[batch_id]=host.batch(mesh_for(part),ink,true)
+ squads[batch_id]=host.batch(mesh_for(part,ranked),ink,true)
  squads[batch_id].visible=false

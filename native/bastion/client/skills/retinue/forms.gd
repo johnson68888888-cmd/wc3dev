@@ -2,7 +2,7 @@
 extends RefCounted
 const SURFACE=preload("res://skills/retinue/hide.gdshader")
 const SPECIAL={"panther":1,"vajra":2,"lantern":3,"ossuary":4,"fox":5,"kun":6,"dragon":7,"swallow":8,"shell":9,
- "charger":10,"rider":10}
+ "charger":10,"rider":10,"lance":11,"serpent":12}
 const FOUR=Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 const SPARK={
  "panther":Vector3(1.96,.477,.138),"fox":Vector3(1.71,.127,.41),"serpent":Vector3(.12,1.63,1.17),
@@ -37,6 +37,9 @@ func mount(b,key:String)->void:
   mat.set_shader_parameter(pair[0],b.world.picture(id+pair[1]))
  mat.set_shader_parameter("style",SPECIAL.get(key,0))
  mat.set_shader_parameter("fibre",b.fibre)
+ if spec.has("handle"):
+  var h:Array=spec.handle
+  mat.set_shader_parameter("handle",Vector4(h[0],h[1],h[2],h[3]))
  var low:="far-"+id
  b.reduced[id]=low
  for layer in [id,low]:

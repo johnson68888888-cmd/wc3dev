@@ -116,12 +116,13 @@ func collect()->void:
   running.remove_at(i)
   if job.urgent:urgent.append(job)
 
-func victim()->int:
+func victim(pool:Array[Job]=cached)->int:
  var oldest:=-1
- for i in cached.size():
-  var other:=cached[i]
-  if other.active>0:continue
-  if oldest<0 or other.seen<cached[oldest].seen:oldest=i
+ for i in pool.size():
+  var other:=pool[i]
+  if other.active!=0 or not other.done:continue
+  if not other.motion and (not other.sheet or not other.sheet.bound):continue
+  if oldest<0 or other.seen<pool[oldest].seen:oldest=i
  return oldest
 
 func video_used()->int:
@@ -130,7 +131,8 @@ func video_used()->int:
 func room(view,job:Job)->bool:
  if cooldown>frame:return false
  var bytes:=job.motion.bytes if job.motion else job.image.get_data_size()
- if (not job.motion or resident+bytes<=RESIDENT) and video_used()+bytes<=VIDEO:return true
+ var fits:=not job.motion or resident+bytes<=RESIDENT
+ if fits and video_used()+bytes<=VIDEO:return true
  if not job.urgent:
   if job.motion:reserved-=bytes
   # A visible job may have claimed the space while this file was being read.
@@ -138,12 +140,33 @@ func room(view,job:Job)->bool:
   job.recycling=true
   job.ticket=WorkerThreadPool.add_task(job.recycle)
   return false
- evict(view)
+ evict(view,fits)
  return false
 
-func evict(view)->bool:
+# Release the dormant outfit together, keeping its small mip chain until it comes back into view.
+func trim(view)->bool:
+ var index:=victim(wardrobe)
+ if index<0:return false
+ var released:=false
+ for job:Job in groups[wardrobe[index].rigs.front()]:
+  if job.motion or not job.done or job.active or job.rigs.is_empty():continue
+  if not job.sheet or not job.sheet.bound:continue
+  var bytes:=job.sheet.preview.get_data_size()
+  if not charge(bytes):continue
+  view.texture_bytes+=bytes
+  job.done=false
+  job.skipped=true
+  job.sheet.shrink()
+  released=true
+ if released:cooldown=frame+4
+ return released
+
+func evict(view,allow_paint:=false)->bool:
+ if frame<cooldown:return false
  var index:=victim()
- if index<0 or frame<cooldown:return false
+ # A long parade can fill the entire cache with skins and leave no room for the next animation.
+ if allow_paint and (resident<RESIDENT/4 or index<0) and trim(view):return true
+ if index<0:return false
  var old:=cached[index]
  var bytes:=old.motion.sheet.preview.get_data_size()
  if not headless and not old.motion.sheet.bound:bytes=0
@@ -170,6 +193,7 @@ func publish(k:int,ready:bool)->void:
 
 func complete(job:Job)->void:
  running.erase(job)
+ job.image=null
  job.done=true
  job.urgent=false
  job.seen=frame
@@ -222,17 +246,17 @@ func step(view)->bool:
   elif job.sheet.failed:
    reject(job)
    return false
-  elif job.sheet.target.is_valid():
+  elif job.sheet.bound:
    complete(job)
    return true
-  elif not job.image or job.image.get_data_size()>BUDGET:
+  elif not job.image or job.next_bytes()>BUDGET:
    reject(job)
    return false
   if not chosen or job.urgent and not chosen.urgent:chosen=job
  if not chosen:return false
- var n:=chosen.motion.next_bytes() if chosen.motion else chosen.image.get_data_size()
+ var n:=chosen.next_bytes()
  if n+sent>BUDGET:return false
- if not chosen.motion or chosen.motion.line==0:
+ if (chosen.motion.line if chosen.motion else chosen.sheet.cursor)==0:
   if not room(view,chosen):return false
   if chosen.motion:
    reserved-=chosen.motion.bytes
@@ -240,10 +264,8 @@ func step(view)->bool:
  if not charge(n):return false
  if not headless:view.texture_bytes+=n
  if chosen.motion:chosen.motion.send(headless)
- else:
-  if headless:complete(chosen)
-  else:chosen.sheet.update(chosen.image)
-  chosen.image=null
+ elif not headless:chosen.sheet.update(chosen.image)
+ elif chosen.sheet.advance():complete(chosen)
  return true
 
 func distance_mesh(view)->void:
@@ -253,7 +275,7 @@ func distance_mesh(view)->void:
  var bytes:=data.far_bytes()
  if sent+bytes>BUDGET or frame<cooldown:return
  if not headless and video_used()+bytes>VIDEO:
-  evict(view)
+  evict(view,true)
   return
  sent+=bytes
  distant.pop_back()

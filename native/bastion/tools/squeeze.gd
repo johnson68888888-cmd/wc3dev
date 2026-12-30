@@ -10,17 +10,27 @@ func _initialize()->void:
  var every:=args.has("every")
  var keys:={}
  if not args.has("props"):buildings(folder,keys)
+ if FileAccess.file_exists(folder+"mechs.json"):
+  var mechs:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"mechs.json"))
+  for parts in mechs.values():
+   for row in parts:
+    if FileAccess.file_exists(folder+row.paint+".png"):maps(keys,row.paint)
  if FileAccess.file_exists(folder+"prop-detail.json"):
   var items:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"prop-detail.json"))
   for piece in items.values():maps(keys,piece.paint)
  if FileAccess.file_exists(folder+"geometry.json"):
   var geometry:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"geometry.json"))
   for key in geometry:
+   if geometry[key].get("detail",false):
+    maps(keys,key)
+    if geometry[key].get("skin",{}).get("lit",false):keys[key+"-lit"]=true
    if key.begins_with("siege-") and geometry[key].has("levels"):maps(keys,key)
  if FileAccess.file_exists(folder+"rite-catalog.json"):
   var creatures:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"rite-catalog.json"))
   for key in creatures:maps(keys,"rite-"+key)
  var bad:=0
+ for key in args.slice(2):
+  if not squeeze(folder+key,true):bad+=1
  for key in keys:
   if not squeeze(folder+key,every):bad+=1
  print("SQUEEZED ",keys.size()," failures=",bad)

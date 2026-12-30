@@ -13,12 +13,18 @@ const modified = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ??
 const inputs = [
   `${root}tools/skill-motion.mjs`,
   `${root}tools/companions/hands.mjs`,
+  `${root}tools/bow.mjs`,
+  `${root}tools/clearance.mjs`,
+  `${root}tools/limbs.mjs`,
+  `${root}data/bake/clearance.json`,
+  `${root}data/bake/limbs.json`,
   `${root}tools/skill-forms.mjs`,
   `${root}tools/skill-gestures.mjs`,
   `${root}tools/skill-actions.mjs`,
   `${root}tools/skill-duel.mjs`,
   'games/bastion3d/src/assets/models/ranger.glb',
   `${root}tools/skill-cloth.mjs`,
+  `${root}tools/panels.mjs`,
   `${root}tools/skill-settle.mjs`,
   'games/bastion3d/src/assets/models/blade-sword.glb',
   `${root}client/skills/casts.json`,
@@ -45,6 +51,14 @@ if (
   await (await import('./trees.mjs')).plant();
 await (await import('./siege.mjs')).refresh();
 await (await import('./prop-detail.mjs')).details();
+await (await import('./ram.mjs')).refresh();
+await (await import('./outfits.mjs')).outfits();
+await (await import('./refit.mjs')).refit();
+await (await import('./masonry.mjs')).masonry();
+(await import('./facade.mjs')).barracks(out + 'data/');
+// Finish poses last. A later merge from a builder would restore pre-fit sockets and bounds.
+(await import('./sew.mjs')).sew(out + 'data/');
+await (await import('./ranks.mjs')).ranks(out + 'data/');
 const poses = ['moves.vat', 'moves.json', 'arts.vat', 'arts.json', 'rise.vat', 'lower.vat'];
 if (poses.some((file) => modified(`${out}data/skill-${file}`) < Math.max(...inputs.map(modified))))
   await import('./skill-motion.mjs');
@@ -146,7 +160,8 @@ writeFileSync(`${out}.godot/global_script_class_cache.cfg`, 'list=[]\n');
 writeFileSync(`${out}data/.gdignore`, '');
 if (modified(out + 'engine.exe')) {
   const script = resolve(root, 'tools/squeeze.gd');
-  const args = ['--headless', '--path', out, '--script', script, '--', resolve(out, 'data'), 'props'];
+  const orders = (await import('./pigment.mjs')).pigment(out + 'data/');
+  const args = ['--headless', '--path', out, '--script', script, '--', resolve(out, 'data'), 'props', ...orders];
   execFileSync(out + 'engine.exe', args, { windowsHide: true, stdio: 'inherit' });
 }
 if (process.argv.includes('--compact')) await import('./compact.mjs');

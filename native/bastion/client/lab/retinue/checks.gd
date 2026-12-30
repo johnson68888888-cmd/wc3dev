@@ -2,6 +2,7 @@
 extends "res://skills/retinue/company.gd"
 const FlightPath=preload("res://skills/retinue/sky.gd")
 const King=preload("res://skills/retinue/king.gd")
+const Column=preload("res://skills/retinue/column.gd")
 const Gun=preload("res://skills/retinue/guns.gd")
 
 static func verify_cast(qa,v,key:String)->void:
@@ -27,11 +28,12 @@ static func verify_cast(qa,v,key:String)->void:
    qa.verify(start.distance_to(recoil*Vector3(.0,.19,.491))>.61,"no cannon recoil")
   "kitsune":fox_tails(qa,v)
   "cavalry":lances(qa,v)
+  "howdah":arrows(qa,v)
   "sovereign":
    var base:=King.king_at(b,p,q,.0)
    var tip:=King.blade(b,base,.0)*UP
    print("KING tip error=",tip-q)
-   qa.verify(tip.distance_to(q)<.18,"cleaver contact")
+   qa.verify(tip.distance_to(q)<.01,"cleaver contact")
   "swift":
    for i in 6:
     var meet:=FlightPath.intercept(p,q,row.radius,i,PackedVector3Array())
@@ -98,7 +100,7 @@ static func lances(qa,v)->void:
   var tip:=weapons.get_instance_transform(i%3)*UP
   var mark:Vector3=v.company.marks[i%3]
   print("LANCE ",i," delta=",tip-mark)
-  qa.verify(tip.distance_to(mark)<.015,"lance contact "+str(i))
+  qa.verify(tip.distance_to(mark)<.01,"lance contact "+str(i))
  # Two skill banks can preview unrelated routes. Replaying an evicted route must give the same hoof timing.
  const Riders=preload("res://skills/retinue/column.gd")
  var other:=preload("res://skills/retinue/forms.gd").new()
@@ -107,6 +109,26 @@ static func lances(qa,v)->void:
  for i in 16:Riders.measure(other.courses,6.+i)
  qa.verify(other.courses.size()==16 and not other.courses.has(5.),"cavalry path retention")
  qa.verify(Riders.measure(other.courses,5.)==path,"changed step timing on replay")
+
+# Compare rendered arrowheads on both sides of each release. A bolt may already be on
+# the next draw as the previous one strikes, so find the actual tip nearest the mark.
+static func arrows(qa,v)->void:
+ var row:Dictionary=v.row
+ var bolts:MultiMesh=v.bank.lists["rite-bolt"]
+ for i in 3:
+  var target:Vector3=v.company.marks[i]
+  var start:=Column.release(v.bank,v.origin,v.goal,target,i)
+  var hit:float=row.hit+beat(row,i)
+  for t in [row.launch-.0001,row.launch+.0001,.0]:
+   v.draw_at(hit+t)
+   var closest:=INF
+   var mark:=target if t==.0 else start
+   for j in bolts.visible_instance_count:
+    var head:=bolts.get_instance_transform(j)*(UP*.5)
+    closest=minf(closest,head.distance_to(mark))
+   qa.verify(closest<.01,"bolt "+str(i)+" at "+str(t)+" missed by "+str(closest))
+  v.draw_at(hit+row.launch-.016)
+  qa.verify(bolts.visible_instance_count==1,"bolt count before release "+str(i))
 
 static func orders(qa,lab,v)->void:
  var key:String=v.key

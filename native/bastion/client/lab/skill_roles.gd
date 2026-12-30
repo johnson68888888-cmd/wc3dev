@@ -12,6 +12,8 @@ var auras:=preload("res://lab/aura_preview.gd").new()
 var archer:Array[MeshInstance3D]=[]
 var allies:Array[MeshInstance3D]=[]
 var palm:=PackedVector3Array()
+var release_frame:float
+var knot:int
 var nock:=PackedVector3Array()
 var handle:=PackedVector3Array()
 var patients:=PackedVector3Array()
@@ -27,10 +29,11 @@ func setup(view,info:Dictionary)->void:
   archer.append(piece)
  for i in 3:allies.append(view.piece("guardsman",allies[0] if i else null))
  for p in info.palms:palm.append(Vector3(p[0],p[1],p[2]))
+ release_frame=info.bow.release
+ knot=int(info.bow.nock)
  for points in info.draw:
   nock.append(Vector3(points[0][0],points[0][1],points[0][2]))
   handle.append(Vector3(points[1][0],points[1][1],points[1][2]))
- preload("res://lab/skill_bow.gd").string_bow(view,archer[1],nock)
 
 func make_echo(node:MeshInstance3D,fibre:Texture2D)->void:
  var mat:=ShaderMaterial.new()
@@ -163,9 +166,9 @@ func at(track:PackedVector3Array,f:float)->Vector3:
 
 func draw_pose(t:float,row:Dictionary)->float:
  var pull:float=row.launch
- if t<pull:return 13.*smoothstep(-row.hit,pull,t)
- if t<pull+.076:return 13.+smoothstep(pull,pull+.076,t)
- return 14.+5.*smoothstep(pull+.076,pull+1.054,t)
+ if t<pull:return release_frame*smoothstep(-row.hit,pull,t)
+ if t<pull+.076:return release_frame+smoothstep(pull,pull+.076,t)
+ return lerpf(release_frame+1.,float(nock.size()-1),smoothstep(pull+.076,pull+1.054,t))
 
 func bow_transform(view)->Transform3D:
  return Transform3D(Basis(UP,PI*.5),view.origin)

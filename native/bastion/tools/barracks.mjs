@@ -2,8 +2,12 @@
 // whole bake, or alone from the repository root: node native/bastion/tools/barracks.mjs [U01 …]
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
-import { destination, emit, geom, getModel, sample } from '../../../experiments/godot-siege/baker.mjs';
+import { destination, emit, geom, sample } from '../../../experiments/godot-siege/baker.mjs';
+import { dressedModel as getModel } from './bind.mjs';
+import { bracer } from './bracer.mjs';
+import { clear } from './clearance.mjs';
 import { CROWD } from './crowd.mjs';
+import { binding } from './executioner.mjs';
 import { fall } from './fall.mjs';
 import * as father from './father.mjs';
 import * as helpers from './helpers.mjs';
@@ -11,7 +15,12 @@ import * as king from './king.mjs';
 import { kneel } from './kneel.mjs';
 import { LORDS, postures } from './lords.mjs';
 import { mended } from './mend.mjs';
+import { embroider, eye, thread } from './needle.mjs';
+import { giant } from './ram.mjs';
+import { shoulders } from './shoulders.mjs';
 import { skin } from './skins.mjs';
+import { swing } from './swings.mjs';
+import { maps, soldier, troop } from './wardrobe.mjs';
 
 const at = new T.Vector3();
 /** The swing and the cast once more after the common four, close enough that a held and sudden blow keeps its shape. */
@@ -48,7 +57,8 @@ function* lordly(m, kin, own) {
 function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS]) {
   const anchors = [];
   const poses = (lord ? [80, ...lord.kin.frames] : lengths).reduce((a, b) => a + b);
-  const play = (cb) => {
+  const play = (capture) => {
+    const cb = clear(m.owner, m, embroider(m, capture));
     if (lord?.clips) {
       for (const i of lord.clips(m)) cb(i);
       return;
@@ -58,8 +68,9 @@ function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS
   };
   const names = Object.keys(bones);
   const nodes = names.map((n) => m.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName(bones[n][0])));
-  emit(key, part, Uint32Array.from(part.geometry.index.array), poses, (cb) =>
+  swing(m, key, part, Uint32Array.from(part.geometry.index.array), poses, (cb) =>
     play((i) => {
+      m.claw?.(i);
       if (names.length)
         anchors.push(
           names.map((n, k) =>
@@ -80,13 +91,13 @@ function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS
 const WEAPON = { C01: 'W04', F02: 'W03' };
 /** Their own death leaves them propped on a foot or on the hem of a dress. */
 const STIFF = ['U02', 'U05'];
-async function mourner(dst) {
-  const m = await getModel('models/horde-hero');
-  mended(father.ID, m);
+export async function mourner(dst) {
+  const { m, files } = await soldier('horde-hero');
   kneel(m);
   const key = `horde-${father.ID}`;
+  m.owner = key;
   bake(key, m.parts[0], m, father.points(m.scene), null, [father.CLIPS, [20, 20, 20, 20, ...father.FRAMES]]);
-  skin('models/horde-hero', key, dst);
+  maps(key, files, dst, 2048);
   father.shapes(emit);
 }
 async function fighter(kin, dst, tracks) {
@@ -94,6 +105,8 @@ async function fighter(kin, dst, tracks) {
   if (id === father.ID) return mourner(dst);
   if (id === king.ID) {
     const m = await getModel(`models/${king.ART}`);
+    m.owner = king.ART;
+    shoulders(m.parts[0]);
     mended(id, m);
     // His paint and its light are those of every other unit (art.mjs).
     const { skin: paint, glow } = geom[king.ART];
@@ -102,7 +115,10 @@ async function fighter(kin, dst, tracks) {
   }
   if (helpers.HELPERS.includes(id)) return helpers.bake(kin, dst);
   const m = await getModel(`legion/${id}`);
+  m.owner = `horde-${id}`;
   mended(id, m);
+  if (id === 'C01') m.claw = bracer(m.parts[0]);
+  if (id === 'U05') m.openPalm = thread(m.parts[0]);
   if (STIFF.includes(id)) {
     m.animations.splice(0, Number.POSITIVE_INFINITY, ...m.animations.filter((c) => c.name !== 'Death'));
     fall(m, id);
@@ -131,18 +147,18 @@ async function arm(id, key, m, mount, dst, lord) {
   grip.position.fromArray(mount.offset);
   grip.scale.setScalar(mount.scale);
   mended(weapon, held);
+  if (id === 'E02') binding(held.parts[0], mount);
+  if (id === 'U05') eye(held.parts[0], mount);
   grip.add(held.scene);
   m.scene.getObjectByName(mount.grip).add(grip);
   bake(`${key}-weapon0`, held.parts[0], m, {}, lord);
   skin(`legion/${weapon}`, `${key}-weapon0`, dst);
 }
-/** Those of the crowd carry their burden in the mesh and play the common four clips. */
+/** The crowd shares its four basic clips. The beam is braced with both hands. */
 async function crowd(dst) {
   for (const key of Object.keys(CROWD)) {
-    const m = await getModel(`models/${key}`);
-    mended(key, m);
-    emit(key, m.parts[0], null, 80, (cb) => sample(m, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb));
-    skin(`models/${key}`, key, dst);
+    if (key === 'ram') await giant(dst);
+    else await troop(key, dst);
   }
 }
 /** One unit long and with its middle at the origin, as the web game throws them; a lump of bile is a thickened clot. */

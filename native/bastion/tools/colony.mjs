@@ -2,11 +2,12 @@
 // its own surfaces. Alone from the repository root: node native/bastion/tools/colony.mjs [B01 …]
 import { existsSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 import * as T from 'three';
-import { fine, geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
+import { geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
 import { COLONY, PACKED_FOR } from '../../../games/bastion3d/src/data/horde-sites.ts';
 import { cut, weigh } from './colony-parts.mjs';
 import { flatten, levels, save } from './mesh-file.mjs';
 import { skin } from './skins.mjs';
+import { distant, replaceSurface } from './surfaces.mjs';
 
 const DST = 'native/bastion/out/data/';
 const ART = 'games/bastion3d/src/assets/legion/';
@@ -35,9 +36,12 @@ async function building(id) {
   const model = await getModel(`legion/${id}`);
   const [part] = model.parts;
   const { k, off } = fitted(id, model);
+  const old = levels(`${ART}${id}.lod`);
+  const budget = Math.round(old ? old.length / 3 : part.geometry.index.count * 0.1);
+  const changed = await replaceSurface(`legion/${id}`, part);
   const g = flatten(part, new T.Matrix4().makeScale(k, k, k).setPosition(...off));
   const full = Uint32Array.from(part.geometry.index.array);
-  const low = levels(`${ART}${id}.lod`) ?? fine(part, Math.round(full.length * 0.1));
+  const low = changed || !old ? distant(part.geometry, budget) : old;
   const name = (p) => `colony-${id}${p ? `-${p}` : ''}`;
   weigh(id, g, [full, low]);
   const parts = cut(id, g, full, low).map((p) => ({
@@ -67,10 +71,10 @@ async function building(id) {
   return out;
 }
 
-async function colony(asked = Object.keys(COLONY)) {
+export async function colony(asked = Object.keys(COLONY)) {
   const file = `${DST}colony.json`;
   const table = existsSync(file) ? JSON.parse(read(file, 'utf8')) : {};
   for (const id of asked) table[id] = await building(id);
   write(file, JSON.stringify(table));
 }
-await colony(process.argv.length > 2 ? process.argv.slice(2) : undefined);
+if (import.meta.main) await colony(process.argv.length > 2 ? process.argv.slice(2) : undefined);

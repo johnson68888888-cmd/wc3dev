@@ -57,7 +57,11 @@ impl Sim {
             return Aim { mark: 0, ..a };
         }
         let d = self.s.actor_spec(r, u.k);
-        let near = |q: &Target| self.reaches(r, from, *q, range, d);
+        let near = |q: &Target| {
+            // On the stand, the dead use their horde reach even though their soldier range is zero.
+            let lab = self.staged() && d.scales_with_waves && d.range == 0. && u.victim != 0;
+            self.reaches(r, from, *q, if lab { d.body + r.zombie.reach_soldier } else { range }, d)
+        };
         let next = if u.victim != 0 { self.marked_target(r, u.victim) } else { self.marked_target(r, a.mark) };
         let next = next.filter(near).or_else(|| if u.victim != 0 { None } else { self.acquire(r, id, from, range, d) });
         let Some(q) = next else { return Aim { mark: 0, ..a } };
@@ -76,7 +80,7 @@ impl Sim {
     pub fn strike_pose(&self, r: &Rules, u: &Body) -> Option<Pose> {
         let t = self.s.step;
         if u.swing == 0 || u.swing > t {
-            return None;
+            return self.lab.as_ref()?.opening(r, u, t);
         }
         if self.s.teams.guided(u.seat) { self.soldier_pose(r, u, t) } else { self.raider_pose(r, u, t) }
     }

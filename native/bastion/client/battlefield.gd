@@ -143,8 +143,8 @@ func project_army(marks:=false)->void:
    if rules.units[k].wild!="core:none":visual.actor_marks(k,sim.batch(k))
    if visual.brutes.knows(self,k):visual.brutes.note(self,k,sim.batch(k))
   var forms:Array=roster[k]
-  var sizes:Vector4i=sim.split_crowd(k,rules.units[k].height,forms.size()==4)
-  for i in 4:
+  var sizes:PackedInt32Array=sim.split_crowd(k,rules.units[k].height,forms.size())
+  for i in forms.size():
    if not sizes[i]:continue
    var buf:PackedFloat32Array=sim.crowd_rows(i)
    for part in forms[i]:present_part(k,part,buf,sizes[i])
@@ -153,9 +153,9 @@ func present_part(k:int,part:String,buf:PackedFloat32Array,count:=-1)->void:
  if buf.is_empty():return
  if not squads.has(part):ensure_part(self,k,part)
  var node:MultiMeshInstance3D=squads[part]
- if node.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON and roster[k].size()==4:
+ if node.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON and roster[k].size()>=4:
   if part.ends_with("|shade"):node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-  elif part in roster[k][0]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  elif unshadowed(k,part):node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  upload(node,buf,count if count>=0 else buf.size()>>4)
 
 func animate(back:float)->void:

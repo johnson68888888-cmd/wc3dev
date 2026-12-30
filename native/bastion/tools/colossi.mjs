@@ -1,11 +1,16 @@
 // Time is supplied by the running simulation. Only rig-local poses and weapon sockets are baked here.
+
 import * as T from 'three';
 import { finger } from '../../../experiments/godot-siege/attachment.mjs';
-import { emit, fine, forms, geom, getModel, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { emit, fine, geom, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
+import { dressedModel as getModel } from './bind.mjs';
+import { clear } from './clearance.mjs';
 import { fall } from './fall.mjs';
+import { separate } from './limbs.mjs';
 import { mend } from './mend.mjs';
 import { SERVANTS, servant } from './retinue.mjs';
 import { skin } from './skins.mjs';
+import { swing } from './swings.mjs';
 
 /** The rows say which poses a clip has (tools/calamity.mjs). Some replay the poses of another one. */
 function clips(m, seq) {
@@ -80,13 +85,39 @@ function shades(m, cb) {
     action.stop();
   }
 }
+// The second fist closes ~1.17 m below Blade. Keep the grip and the entire cutting
+// edge, taper the trailing spike beyond the fist and carry its engraved normals with it.
+export function pommel(part) {
+  const { position, normal } = part.geometry.attributes;
+  const n = new T.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    const d = -position.getY(i) - 1.54;
+    if (d <= 0) continue;
+    const u = Math.min(d / 0.48, 1);
+    const t = u * u * (3 - 2 * u);
+    const radial = 1 - 0.28 * t;
+    const length = d - 0.65 * (0.48 * u ** 3 * (1 - 0.5 * u) + Math.max(0, d - 0.48));
+    const x = position.getX(i);
+    const z = position.getZ(i);
+    position.setXYZ(i, x * radial, -1.54 - length, z * radial);
+    const slope = (0.28 * 6 * u * (1 - u)) / 0.48;
+    n.fromBufferAttribute(normal, i);
+    n.x /= radial;
+    n.z /= radial;
+    n.y = (n.y - slope * (n.x * x + n.z * z)) / (1 - 0.65 * t);
+    n.normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+}
+
 const mounts = { N01: ['W03', 'Blade'], N02: ['W03', 'Blade'], V12: ['W14', 'Held'] };
 export async function lord(data, dst) {
   const { id } = data;
   const m = await getModel(`calamity/${id}`);
   const healed = mend(m.parts[0]);
   if (healed) console.log(id, 'mended', healed);
-  const { poses, bake } = clips(m, data.clips);
+  const { poses, bake: run } = clips(m, data.clips);
+  const bake = (cb) => run(clear(id, m, cb));
   data.gear = [];
   const names = SOCKETS[id] ?? [];
   const anchors = Array.from({ length: poses });
@@ -96,7 +127,7 @@ export async function lord(data, dst) {
       anchors[frame] = seen();
       cb(frame);
     });
-  emit(id, m.parts[0], fine(m.parts[0], 40000), poses, watched);
+  swing(m, id, m.parts[0], fine(m.parts[0], 40000), poses, watched);
   if (id === 'N02')
     emit('N02-shade', m.parts[0], fine(m.parts[0], 9000), SHADES.length * POSES, (cb) =>
       shades(m, (frame) => {
@@ -112,13 +143,14 @@ export async function lord(data, dst) {
   const socket = m.scene.getObjectByName(bone);
   const held = (await getModel(`calamity/${prop}`)).parts[0];
   mend(held);
+  if (prop === 'W03') pommel(held);
   const p = new T.Vector3();
   const q = new T.Quaternion();
   const scale = new T.Vector3();
   const world = new T.Matrix4();
   // Two forms hold the same sword, each through its own moves.
   const key = id === 'N02' ? `${prop}-${id}` : prop;
-  emit(key, held, fine(held, 12000), poses, (cb) =>
+  swing(m, key, held, fine(held, 12000), poses, (cb) =>
     bake((frame) => {
       socket.matrixWorld.decompose(p, q, scale);
       world.compose(p, q, id === 'N02' ? scale.fromArray(BRANDED) : scale.setScalar(1)).multiply(held.matrixWorld);
@@ -130,21 +162,16 @@ export async function lord(data, dst) {
   if (id === 'N02') emit('W03-still', held, fine(held, 7000), 0);
   data.gear.push(key);
 }
-async function hammer(dst) {
+export async function hammer(dst) {
   const key = 'hammer-guard';
-  const rig = await getModel(`canyon/${key}`);
-  fall(rig, key, 'Die');
-  const animate = (cb) => sample(rig, ['Walk', 'Attack', 'Die', 'Idle'], 20, cb);
-  for (const [ext, body, hand] of [
-    ['', '', ''],
-    ['-mass', 'mass', 'prop'],
-    ['-horizon', 'horizon', 'hand'],
-  ]) {
-    emit(key + ext, rig.parts[0], body ? forms.get(`${key}-${body}`) : null, 80, animate);
-    emit(`hammer${ext}`, rig.parts[1], hand ? forms.get(`${key}-${hand}`) : null, 80, animate);
-  }
+  const near = await getModel(`canyon/${key}`);
+  fall(near, key, 'Die');
+  const animate = (cb) => sample(near, ['Walk', 'Attack', 'Die', 'Idle'], 20, separate(key, near, cb));
+  emit(key, near.parts[0], null, 80, animate);
+  emit('hammer', near.parts[1], null, 80, animate);
   skin(`canyon/${key}`, key, dst);
   skin(`canyon/${key}`, 'hammer', dst, 1);
+  geom.hammer.glow = 1;
 }
 export async function colossi(actors, dst) {
   for (const row of actors) await lord(row, dst);

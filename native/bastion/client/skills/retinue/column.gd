@@ -146,7 +146,7 @@ static func siege(b,p:Vector3,q:Vector3,r:float,t:float,marks:PackedVector3Array
  b.forms.place(b,"elephant",frame,at,k,hot*.21)
  shadow(b,pos,frame.basis.z,3.79,k*.84)
  var since:float=now-row.launch
- var phase:=clampf(.6+since*(.813 if since<.0 else 1.068),.0,1.)
+ var phase:=clampf(RELEASE+since*(.813 if since<.0 else 1.068),.0,1.)
  var reload:=.0 if t>=beat(row,2)+row.launch else 1.
  var muzzle:=crossbow(b,frame,at,k,target,phase,hot,Vector4.ZERO,reload)
  if now<row.launch:Glow.shine(b,muzzle,.384,phase*.94,BRASS)
@@ -159,14 +159,15 @@ static func release(b,p:Vector3,q:Vector3,target:Vector3,i:int)->Vector3:
  var root:=face(b.on_ground(pos),Motion.direction(p,q),SIZE.howdah)
  var at:float=b.forms.time("elephant","Walk",advance(b,p,q,t))
  var axis:=turret(b,root,at,target,.0)
- return bolt_tip(b,axis,b.forms.time("siegebow","Attack",.6))
+ return loaded(b,axis,RELEASE)*(UP*.5)
 
 static func bolt(b,p:Vector3,q:Vector3,r:float,t:float,target:Vector3,i:int,k:float)->void:
  var start:=release(b,p,q,target,i)
- var u:=shoot(clampf(1.+t/.263,.0,1.))
+ var launch:float=Book.ROWS.howdah.launch
+ var u:=shoot(clampf(1.-t/launch,.0,1.))
  var line:=(target-start).normalized()
  var point:=start.lerp(target,u)+line*.193*smoothstep(.0,.061,t)
- var age:=t+.263
+ var age:=t-launch
  var strength:=exp(-age*14.)
  var visible:=k*(1.-smoothstep(.017,.158,t))
  if visible>.0:

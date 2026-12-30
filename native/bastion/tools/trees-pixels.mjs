@@ -14,6 +14,10 @@ export function load(file, width) {
   return convert(['-i', file, '-vf', `scale=${width}:${width}:flags=lanczos`, ...raw, 'pipe:1']);
 }
 
+export function decode(bytes, side) {
+  return convert(['-i', 'pipe:0', '-vf', `scale=${side}:${side}:flags=lanczos`, ...raw, 'pipe:1'], bytes);
+}
+
 export function save(file, data, width, height = width) {
   convert([...raw, '-s', `${width}x${height}`, '-i', 'pipe:0', '-frames:v', '1', file], data);
 }

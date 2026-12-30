@@ -78,7 +78,13 @@ vec2 finish(vec3 base, float luma, vec3 mr, float gold, float red, float blue, f
   }
   case 1: return vec2(max(mr.b, trim * .95), mr.g * .75 - trim * .19);
   case 2: return vec2(mr.b * .34, mr.g * .8 + .06 - red * .1);
-  case 5: case 8: case 18: return vec2(max(mr.b, trim * .81), mr.g * .85 + .13 - trim * .45);
+  case 8: {
+   // Brass hardware and the gilded finial catch the light. The pale and purple gores are canvas.
+   float brass = gold * smoothstep(.017, .12, base.g - base.b * 1.3) * smoothstep(.014, .1, base.r - base.g);
+   float sheen = max(mr.b, brass) * brass;
+   return vec2(sheen, mix(.67 + mr.g * .24, .31 + mr.g * .24, brass));
+  }
+  case 5: case 18: return vec2(max(mr.b, trim * .81), mr.g * .85 + .13 - trim * .45);
   case 6: case 9: case 10: case 11: case 12: return vec2(trim * .52, mr.g * .69 + .19 - aqua * .49);
   case 19: case 21: case 23: return vec2(dark * .24, mr.g * .73 + .12 - red * .37 - dark * .26 - bright * .14);
   case 20: case 22: case 24: return vec2(dark * .06, mr.g * .73 + .12 - red * .26 - smoothstep(.035, .37,

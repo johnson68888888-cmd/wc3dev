@@ -58,7 +58,7 @@ class Crowd extends "res://qa/frame_run.gd":
    batches+=1
    var n:=node.multimesh.visible_instance_count
    if n<0:n=node.multimesh.instance_count
-   var faces:=int(w.meshes[key.get_slice("|",1)].index)/3
+   var faces:int=node.multimesh.mesh.surface_get_array_index_len(0)/3
    if n<=0 or n>node.multimesh.instance_count:check(false,"instance count "+key)
    if node.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
     drawn+=n
@@ -87,26 +87,27 @@ class Crowd extends "res://qa/frame_run.gd":
  func verify_rows(k:int)->bool:
   var all:PackedFloat32Array=w.sim.batch(k)
   var tall:float=w.rules.units[k].height
-  var sizes:Vector4i=w.sim.split_crowd(k,tall,w.roster[k].size()==4)
+  var sizes:PackedInt32Array=w.sim.split_crowd(k,tall,w.roster[k].size())
   var lists:Array[PackedFloat32Array]=[]
-  var at:=Vector4i.ZERO
-  for band in 4:
+  var at:=PackedInt32Array()
+  at.resize(sizes.size())
+  for band in sizes.size():
    lists.append(w.sim.crowd_rows(band) if sizes[band] else PackedFloat32Array())
   for i in range(0,all.size(),16):
    var p:=position(all,i)
    var visible:bool=w.cam.is_position_in_frustum(p) or w.cam.is_position_in_frustum(p+Vector3.UP*all[i+5]*tall)
    var color:=-1
    var shadows:=0
-   for band in 4:
+   for band in sizes.size():
     if at[band]>=sizes[band] or position(lists[band],at[band]*16)!=p:continue
     at[band]+=1
     if band!=3:
      if color>=0:return false
      color=band
-    if band!=0 or w.roster[k].size()==3:shadows+=1
+    if band in [1,2,3] or w.roster[k].size()==3:shadows+=1
    if visible and color<0 or shadows>1:return false
    if color>=0 and shadows!=1:return false
-   if color>0 and p.distance_to(w.cam.position)<=w.FINE:return false
+   if color in [1,2] and p.distance_to(w.cam.position)<=w.FINE:return false
   return at==sizes
 
  func position(rows:PackedFloat32Array,index:int)->Vector3:

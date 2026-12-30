@@ -21,6 +21,11 @@ pub struct Camera {
 
 // The near boundary is a floor even when rendering below native resolution.
 const FINE_BAND: f32 = 1.;
+// The formation shares the exact corrected vertex tracks with the foreground.
+// Keep every triangle at portrait range, for magnified actors, and on the first row at minimum zoom.
+pub const BANDS: usize = 5;
+const FRONT: f32 = 15.5;
+const FRONT_PX: f32 = 460.;
 const HORIZON_PX: f32 = 62.;
 const PIXEL_BAND: f32 = 6.;
 // An awakened hero's light reaches 5.8 metres.
@@ -114,11 +119,17 @@ impl Frustum {
         if clipped || (clearance + reach).min_element() < 0. { Sight::Outside } else { Sight::Shadow }
     }
 
-    fn level(&self, last: Level, distance2: f32, depth: f32, height: f32, shift: f32) -> Level {
-        let fine = self.fine + shift + if last == Level::Full { FINE_BAND } else { 0. };
+    fn level(&self, last: Level, distance2: f32, depth: f32, height: f32, shift: f32, ranked: bool) -> Level {
+        let fine = self.fine + shift + if last.near() { FINE_BAND } else { 0. };
         let pixels = if last == Level::Horizon { HORIZON_PX + PIXEL_BAND } else { HORIZON_PX };
         if distance2 <= fine * fine {
-            Level::Full
+            let front = FRONT + shift + if last == Level::Full { FINE_BAND } else { 0. };
+            let large = if last == Level::Full { FRONT_PX - 24. } else { FRONT_PX };
+            if ranked && distance2 > front * front && self.focal * height <= depth * large {
+                Level::Ranks
+            } else {
+                Level::Full
+            }
         } else if self.focal * height <= depth * pixels {
             Level::Horizon
         } else {
@@ -166,6 +177,14 @@ enum Level {
     #[default]
     Mass,
     Horizon,
+    // The fourth list is reserved for shadows.
+    Ranks = 4,
+}
+
+impl Level {
+    fn near(self) -> bool {
+        matches!(self, Self::Full | Self::Ranks)
+    }
 }
 
 #[derive(Default)]
@@ -173,8 +192,8 @@ pub struct Crowd {
     view: Frustum,
     floor: f32,
     last: Vec<Level>,
-    /// Full, mass, horizon, then mass shadows for full bodies and offscreen casters.
-    pub lists: [Vec<[f32; 16]>; 4],
+    /// Full, mass, horizon, shadows for both near levels and offscreen casters, optional ranks.
+    pub lists: [Vec<[f32; 16]>; BANDS],
 }
 
 /// The actor shader normally uses the instance number. Keep that tint when the list loses rows.
@@ -195,7 +214,8 @@ impl Crowd {
     }
 
     /// True means the original buffer is already a single horizon draw, in its original tint order.
-    pub fn split(&mut self, source: &[f32], slots: &[u32], tall: f32, levels: bool) -> bool {
+    pub fn split(&mut self, source: &[f32], slots: &[u32], tall: f32, bands: usize) -> bool {
+        let levels = bands >= 4;
         let rows = source.as_chunks::<16>().0;
         debug_assert_eq!(rows.len(), slots.len());
         if let Some(&max) = slots.iter().max()
@@ -233,10 +253,10 @@ impl Crowd {
                 self.lists[3].push(body);
             } else {
                 let slot = slot as usize;
-                let level = view.level(self.last[slot], feet.length_squared(), depth, height, shift);
+                let level = view.level(self.last[slot], feet.length_squared(), depth, height, shift, bands == BANDS);
                 self.last[slot] = level;
                 self.lists[level as usize].push(body);
-                if level == Level::Full {
+                if level.near() {
                     self.lists[3].push(body);
                 }
             }

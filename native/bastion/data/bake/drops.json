@@ -1,0 +1,266 @@
+{
+  "ranger": {
+    "part": "ranger-bow",
+    "release": 46,
+    "turn": [-0.270076, 0, -0.577733],
+    "shift": [-0.131987, -0.222658],
+    "rise": -0.065,
+    "span": 5.8
+  },
+  "iron-guard": {
+    "part": "iron-hammer",
+    "release": 46,
+    "turn": [0.476955, -0.001811, 0.200162],
+    "shift": [-0.176327, 0.222631],
+    "rise": 0.02887,
+    "span": 9.7501
+  },
+  "blademaster": {
+    "part": "blade-sword",
+    "release": 45,
+    "turn": [0.170211, 0, 0.818457],
+    "shift": [-0.047631, 0.0275],
+    "rise": -0.0494,
+    "span": 6.8
+  },
+  "guardsman": {
+    "part": "main",
+    "release": 48,
+    "turn": [-1.090643, 0.393921, -0.531711],
+    "shift": [-0.335, 0],
+    "rise": -0.05,
+    "span": 9.369
+  },
+  "ranger-unit": {
+    "part": "main",
+    "release": 43,
+    "turn": [-0.86977, 0.396369, -0.808098],
+    "shift": [0, 0.235],
+    "rise": -0.05,
+    "span": 6.87
+  },
+  "mortar": {
+    "part": "main",
+    "release": 44,
+    "turn": [1.095625, -0.005502, 0.957024],
+    "shift": [-0.007171, 0.032473],
+    "rise": -0.01967,
+    "span": 7.4544
+  },
+  "horde-C01": {
+    "part": "horde-C01-weapon0",
+    "release": 46,
+    "turn": [0.65613, 0.176386, -0.497893],
+    "shift": [0.330845, 0.425138],
+    "rise": -0.077371,
+    "span": 5.436
+  },
+  "horde-H01": {
+    "part": "horde-H01-weapon0",
+    "release": 43,
+    "turn": [0.302767, -1.235279, 0.246379],
+    "shift": [0.047631, 0.0275],
+    "rise": -0.05,
+    "span": 7.923
+  },
+  "horde-H04": {
+    "part": "horde-H04-weapon0",
+    "release": 44,
+    "turn": [1.209377, -0.50032, 0.160247],
+    "shift": [0.4882, -0.273993],
+    "rise": -0.06887,
+    "span": 5.815
+  },
+  "R21": {
+    "part": "R24",
+    "release": 43,
+    "turn": [-0.330842, -0.689885, 1.498587],
+    "shift": [0.07, 0.121244],
+    "rise": -0.01549,
+    "span": 7.98
+  },
+  "hire-woodland-pikeman": {
+    "part": "hire-woodland-pikeman-held0",
+    "release": 45,
+    "turn": [-0.007082, 0, -0.320114],
+    "shift": [0.169042, 0.306706],
+    "rise": -0.065,
+    "span": 6.6919
+  },
+  "visitor-QE": {
+    "part": "visitor-QE-weapon0",
+    "release": 45,
+    "turn": [1.336212, -0.697519, 0.684561],
+    "shift": [0.2275, 0.394042],
+    "rise": -0.02815,
+    "span": 9.362
+  },
+  "visitor-T1": {
+    "part": "visitor-T1-weapon0",
+    "release": 42,
+    "turn": [-1.701888, 1.250536, 0.638435],
+    "shift": [0.190126, 0.361275],
+    "rise": 0.017955,
+    "span": 7.5163
+  },
+  "visitor-PB": {
+    "part": "visitor-PB-weapon0",
+    "release": 44,
+    "turn": [1.081234, -0.613484, -0.698956],
+    "shift": [0.550648, 0.031826],
+    "rise": -0.07,
+    "span": 5.8
+  },
+  "visitor-arc-F1": {
+    "part": "visitor-arc-F1-weapon0",
+    "release": 46,
+    "turn": [-1.266196, 0.004428, -0.147007],
+    "shift": [-0.141852, 0.236843],
+    "rise": 0.00494,
+    "span": 7.2611
+  },
+  "visitor-arc-E01S": {
+    "part": "visitor-arc-E01S-weapon0",
+    "release": 43,
+    "turn": [1.561884, -0.097413, -0.151889],
+    "shift": [0.375851, -0.30987],
+    "rise": -0.01107,
+    "span": 5.8105
+  },
+  "visitor-arc-E02R": {
+    "part": "visitor-arc-E02R-weapon0",
+    "release": 45,
+    "turn": [-1.424184, 0.695293, 0.505295],
+    "shift": [0.121244, -0.07],
+    "rise": -0.05,
+    "span": 8.986
+  },
+  "visitor-arc-U01": {
+    "part": "visitor-arc-U01-weapon0",
+    "release": 45,
+    "turn": [-1.279722, 1.0436, 0.196055],
+    "shift": [0.387317, 0.016912],
+    "rise": -0.04033,
+    "span": 6.1434
+  },
+  "visitor-arc-U02": {
+    "part": "visitor-arc-U02-weapon0",
+    "release": 44,
+    "turn": [1.237245, -1.352469, -0.043646],
+    "shift": [0.299104, 0.473362],
+    "rise": -0.06576,
+    "span": 5.8423
+  },
+  "visitor-arc-U03": {
+    "part": "visitor-arc-U03-weapon0",
+    "release": 43,
+    "turn": [-1.479758, 0.348578, 0.474426],
+    "shift": [0.523133, 0.02204],
+    "rise": -0.051088,
+    "span": 9.077
+  },
+  "visitor-arc-U04": {
+    "part": "visitor-arc-U04-weapon0",
+    "release": 46,
+    "turn": [-1.1982, 1.094672, 0.355724],
+    "shift": [0.290119, -0.1675],
+    "rise": -0.04898,
+    "span": 6.8
+  },
+  "hire-dwarf-gunner": {
+    "part": "hire-dwarf-gunner-held0",
+    "release": 42,
+    "turn": [-0.605711, 0.093333, -0.838612],
+    "shift": [0.071202, 0.23062],
+    "rise": 0.02055,
+    "span": 8.1029
+  },
+  "hire-dwarf-mortar": {
+    "part": "hire-dwarf-mortar-held0",
+    "release": 42,
+    "turn": [0.977508, -0.026921, -0.46955],
+    "shift": [0.096546, 0.436907],
+    "rise": 0.040183,
+    "span": 8.3122
+  },
+  "hire-ivory-priestess": {
+    "part": "hire-ivory-priestess-held0",
+    "release": 42,
+    "turn": [-0.149525, -0.075762, -1.2161],
+    "shift": [0.547179, 0.071984],
+    "rise": -0.02644,
+    "span": 5.8
+  },
+  "hire-net-hunter": {
+    "part": "hire-net-hunter-held0",
+    "release": 43,
+    "turn": [0.405201, 1.215201, 0.107075],
+    "shift": [0.451488, 0.277739],
+    "rise": -0.01704,
+    "span": 5.8764
+  },
+  "visitor-ogre": {
+    "part": "visitor-ogre-held0",
+    "release": 46,
+    "turn": [0.222814, 0.36694, -0.758881],
+    "shift": [-0.161095, 0.084462],
+    "rise": -0.00457,
+    "span": 7.0595
+  },
+  "hammer-guard": {
+    "part": "hammer",
+    "release": 46,
+    "turn": [-0.801439, 0.671865, -0.865344],
+    "shift": [-0.274539, 0.318659],
+    "rise": -0.0606,
+    "span": 6.452
+  },
+  "horde-U05": {
+    "part": "horde-U05-weapon0",
+    "release": 46,
+    "turn": [-0.815758, 0.059469, -0.749823],
+    "shift": [0.388, 0.105],
+    "rise": 0.004,
+    "span": 8.016
+  },
+  "visitor-HB": {
+    "part": "visitor-HB-weapon0",
+    "release": 45,
+    "turn": [0.647316, -0.867324, 0.304204],
+    "shift": [-0.105761, 0.518056],
+    "rise": -0.110897,
+    "span": 5.8204
+  },
+  "witch": {
+    "part": "main",
+    "release": 44,
+    "turn": [0.901434, 1.107662, -0.95857],
+    "shift": [0.006215, 0.218824],
+    "rise": 0.021637,
+    "span": 6.8294
+  },
+  "priest": {
+    "part": "main",
+    "release": 42,
+    "turn": [-1.391627, -0.017951, 0.880507],
+    "shift": [-0.17585, 0.37987],
+    "rise": 0.020991,
+    "span": 5.8
+  },
+  "sniper": {
+    "part": "main",
+    "release": 44,
+    "turn": [1.183453, -0.081743, 0.543245],
+    "shift": [-0.235634, -0.038692],
+    "rise": 0.043,
+    "span": 8.7218
+  },
+  "frost-knight": {
+    "part": "frost-sword",
+    "release": 44,
+    "turn": [-1.077628, -0.071372, 0.119839],
+    "shift": [-0.085765, 0.118854],
+    "rise": 0.01646,
+    "span": 7.7621
+  }
+}

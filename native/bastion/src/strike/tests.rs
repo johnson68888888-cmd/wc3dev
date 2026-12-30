@@ -159,3 +159,45 @@ fn a_shot_leaves_the_hand_and_still_meets_its_target() {
         assert!(ahead > 0.6 && ahead < 1.8 && high > 0.6 && high < 1.9, "{k:?} {ahead} {high}");
     }
 }
+
+/// A repeated ram starts on the draw and never drops its log to idle between impacts.
+/// A single blow ends after the same recovery. Both throw chips on contact.
+#[test]
+fn the_beam_and_its_splinters_land_together() {
+    for once in [true, false] {
+        let (r, mut g) = setup();
+        let k = r.legion.crowd.ram.unit;
+        let show = Exhibit { unit: Some(k.index()), play: Play::Attack, once, ..Default::default() };
+        g.exhibit(&r, show).unwrap();
+        let mut strikes = Vec::new();
+        let mut returned = false;
+        let period = ticks(r.units[k].rate);
+        for step in 1..period * 3 {
+            g.step(&r);
+            let u = me(&g, k);
+            let pose = g.strike_pose(&r, &u);
+            let chips = g.s.band.rabble.scars.iter().any(|s| s.at == g.s.step);
+            assert_eq!(chips, u.swing == g.s.step, "step {step}");
+            if chips {
+                assert!(wounds(&g));
+                strikes.push(step)
+            }
+            let recovery = (1. - contact(&r, k)) * period as f32;
+            if once && !strikes.is_empty() && (step - strikes[0]) as f32 >= recovery {
+                assert!(pose.is_none());
+                returned = true;
+                continue;
+            }
+            let pose = pose.unwrap_or_else(|| panic!("Idle at {step}"));
+            assert_eq!(chips, pose.lands);
+            if chips {
+                assert!((pose.at - frame(&r, k)).abs() < 1e-3)
+            } else if strikes.is_empty() {
+                assert!(pose.at < frame(&r, k))
+            }
+        }
+        assert_eq!(strikes.len(), if once { 1 } else { 3 });
+        assert_eq!(returned, once);
+        assert!(strikes[0] > 1)
+    }
+}

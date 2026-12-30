@@ -170,6 +170,49 @@ function palette(part, paint, [red, green, blue, minimum]) {
   return colour.multiplyScalar(1.02 / n).toArray();
 }
 
+// Each birch fork carries two separate sprays. Taper both ends around the bend so even the far
+// crown keeps all its supports with six triangles per fork. Split the bark seam at the ring.
+function fork(path, clumps, stem) {
+  const point = (p) => new T.Vector3().fromArray(p);
+  const seat = ([x, , z]) => {
+    const leaf = clumps.find((p) => p[0] === x && p[2] === z);
+    if (!leaf) throw Error('Missing birch spray on ' + [x, z]);
+    return point(leaf);
+  };
+  const elbow = seat(path.at(-2));
+  const tip = seat(path.at(-1));
+  // The reduced trunk skips bends present at full detail. Base the fork on that shorter centreline.
+  const high = stem.findIndex((p) => p[1] > path[0][1]);
+  const low = stem[high - 1];
+  const t = (path[0][1] - low[1]) / (stem[high][1] - low[1]);
+  const root = point(low).lerp(point(stem[high]), t).lerp(elbow, 0.01);
+  const axis = elbow.clone().sub(root).normalize().add(tip.clone().sub(elbow).normalize()).normalize();
+  const radial = axis
+    .clone()
+    .cross(new T.Vector3(0, 0, 1))
+    .setLength(path.at(-2)[3]);
+  const vertices = [];
+  const uv = [];
+  const indices = [];
+  for (let j = 0; j < 4; j++) {
+    const r = radial.clone().applyAxisAngle(axis, (-(j % 3) * Math.PI * 2) / 3);
+    vertices.push(...elbow.clone().add(r).toArray());
+    uv.push(0.028 + 0.118 * j, 0.375);
+  }
+  for (let j = 0; j < 3; j++) {
+    const middle = 0.028 + 0.118 * (j + 0.5);
+    vertices.push(...root.toArray(), ...tip.toArray());
+    uv.push(middle, 0.11, middle, 0.456);
+    const start = 4 + 2 * j;
+    indices.push(start, j, j + 1, j, start + 1, j + 1);
+  }
+  const mesh = new T.BufferGeometry().setIndex(indices);
+  mesh.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  mesh.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  mesh.computeVertexNormals();
+  return mesh;
+}
+
 export function wood(part, folder, guide, atlas, kind) {
   const { geometry } = part;
   geometry.applyMatrix4(part.matrixWorld).rotateY(-Math.PI / 2);
@@ -192,14 +235,18 @@ export function wood(part, folder, guide, atlas, kind) {
     origin.y = Math.max(0.07, c.y);
     return cast(rows(origin.y), origin, normal, r, stem ? 0.32 : 0.22);
   };
+  const branch = (path, stem, lod) => {
+    if (lod === 2 && kind.name === 'birch') return fork(path, guide.clumps, stem);
+    const mid = path[Math.floor(path.length / 2)];
+    const simplified = lod === 1 ? [path[0], mid, path.at(-1)] : [path[0], path.at(-1)];
+    return ringPath(lod ? simplified : path, limbs[lod], false, sample);
+  };
   const trunks = guide.stations.map((indices, lod) => {
     const stem = indices.map((i) => guide.stem[i]);
     const pieces = [ringPath(stem, sides[lod], true, sample)];
     for (const [i, path] of guide.limbs.entries()) {
       if (lod === 2 && !guide.remote.includes(i)) continue;
-      const mid = path[Math.floor(path.length / 2)];
-      const simplified = lod === 1 ? [path[0], mid, path.at(-1)] : [path[0], path.at(-1)];
-      pieces.push(ringPath(lod ? simplified : path, limbs[lod], false, sample));
+      pieces.push(branch(path, stem, lod));
     }
     return mergeGeometries(pieces);
   });

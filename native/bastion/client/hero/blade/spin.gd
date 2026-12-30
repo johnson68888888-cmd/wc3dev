@@ -15,6 +15,26 @@ var seen:=-1
 var begun:=-1
 var base:=0.
 
+# The twenty baked Spin samples, in world metres before the body's turn.
+var tips:=PackedVector3Array()
+var ahead:=0.
+
+func trace(points:PackedVector3Array,size:float)->void:
+ tips=points.slice(40,60)
+ var mean:=Vector3.ZERO
+ for i in tips.size():
+  tips[i]*=size
+  mean+=tips[i]
+ ahead=atan2(mean.x,mean.z)
+
+func frame(t:float)->float:
+ return fposmod(3.+(t+.12)*22.,19.)
+
+func tip(t:float)->Vector3:
+ var at:=frame(t)
+ var i:=floori(at)
+ return tips[i].lerp(tips[i+1],at-i)
+
 func turn(world,back:float)->void:
  var s:Dictionary=world.current
  var now:float=s.step-back

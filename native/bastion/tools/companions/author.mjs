@@ -2,7 +2,9 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 import { join } from 'node:path';
+import { BufferAttribute, BufferGeometry } from 'three';
 import { req } from '../../../../games/bastion3d/tools/characters/deps.mjs';
+import { tangentFrame } from '../surfaces.mjs';
 import { align } from './align.mjs';
 import { drawBow } from './artillery.mjs';
 import { python } from './coil.mjs';
@@ -11,6 +13,26 @@ import { beast } from './prides.mjs';
 import { Rig } from './skeleton.mjs';
 import { humanoid } from './titans.mjs';
 import { dragon, flyer } from './wings.mjs';
+
+// Store a tangent basis for the original maps even in engines without runtime tangent generation.
+function relief(doc, p) {
+  const g = new BufferGeometry();
+  for (const [key, name] of [
+    ['POSITION', 'position'],
+    ['NORMAL', 'normal'],
+    ['TEXCOORD_0', 'uv'],
+  ]) {
+    const input = p.getAttribute(key);
+    const data = new BufferAttribute(input.getArray(), input.getElementSize());
+    g.setAttribute(name, data);
+  }
+  g.setIndex(new BufferAttribute(p.getIndices().getArray(), 1));
+  g.normalizeNormals();
+  const array = tangentFrame(g).attributes.tangent.array;
+  const buf = doc.getRoot().listBuffers()[0];
+  const attribute = doc.createAccessor().setType('VEC4').setArray(array).setBuffer(buf);
+  p.setAttribute('TANGENT', attribute);
+}
 
 const root = process.env.ORIGINALS;
 const io = new (req('@gltf-transform/core').NodeIO)();
@@ -41,6 +63,7 @@ for (const key of keys.length ? keys : Object.keys(forms)) {
   align(key, p);
   if (key === 'siegebow') drawBow(new Rig(doc, p, key));
   else if (type !== 'prop') riggers[type](new Rig(doc, p, key));
+  relief(doc, p);
   const mat = p.getMaterial();
   const maps = [];
   for (const [name, tex] of [

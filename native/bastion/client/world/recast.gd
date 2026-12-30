@@ -48,10 +48,23 @@ static func washed(code:String)->String:
 static func riveted(code:String)->String:
  return code.get_slice("void fragment()",0)+load("res://deeds/forged.gdshaderinc").code
 
+static func rigid_swings(code:String,gloves:bool)->String:
+ var include:='#include "res://deeds/frames.gdshaderinc"'
+ var flags:="#define RIGID_SWINGS\n"+("#define GLOVES\n" if gloves else "")
+ return rewrite(code,include,flags+include+'\n#include "res://deeds/swings.gdshaderinc"')
+
+# An anisotropic footprint on a far triangle can span several islands of the costume atlas.
+static func horizon(code:String)->String:
+ return rewrite(code,"filter_linear_mipmap_anisotropic","filter_linear_mipmap")
+
 # The figures of the army share a few rewritten shaders. They go first, being the longest.
 static func rewritten()->Array:
  var titan:=variant(preload("res://war/titan.gdshader"),"tracks",tracked)
  var walks:=[ACTOR,variant(ACTOR,"tracks",tracked)].map(func(source):return variant(source,"march",march))
+ for gloves in [true,false]:
+  var arc:=variant(ACTOR,"gloves" if gloves else "swings",rigid_swings.bind(gloves))
+  variant(variant(arc,"tracks",tracked),"march",march)
+ for source in walks:variant(source,"horizon",horizon)
  var dyes:=walks.map(func(source):return variant(source,"palette",dyed))
  variant(variant(ACTOR,"tracks",tracked),"gate",torn)
  variant(preload("res://world/pine.gdshader"),"broadleaf",broadleaf)

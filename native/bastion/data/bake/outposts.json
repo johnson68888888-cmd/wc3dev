@@ -28,7 +28,7 @@
   { "key": "court-spring", "url": "tide/B3", "file": "tide/B3/baseColor.jpeg" },
   { "key": "court-vault", "url": "tide/B4", "file": "tide/B4/baseColor.jpeg" },
   { "key": "court-stele", "url": "tide/B5", "file": "tide/B5/baseColor.jpeg" },
-  { "key": "cache", "url": "buildings/cache", "file": "terrain/cache/BaseColor-0.webp" },
+  { "key": "cache", "url": "buildings/cache", "file": "terrain/cache/detail/baseColor.jpg" },
   { "key": "sky-palace", "url": "sky/B03", "file": "sky/B03/baseColor.jpeg" },
   { "key": "sky-works", "url": "sky/B01B", "file": "sky/B01B/baseColor.jpeg" },
   { "key": "sky-vault", "url": "sky/B05", "file": "sky/B05/baseColor.jpeg" },

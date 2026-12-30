@@ -3,6 +3,7 @@
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { geom } from '../../../experiments/godot-siege/baker.mjs';
 import { basis } from './atlas-image.mjs';
+import { masters } from './pigment.mjs';
 
 const BC7 = 6;
 const SLOTS = {
@@ -69,12 +70,17 @@ function shine(url, part) {
 /** Roughness: its scale, how much metal takes from it, and the least there is. Metal: its scale. */
 function finish(url, doc) {
   const [folder, name] = url.split('/');
-  if (folder === 'sky') return [1, 0, 0.36, 1];
-  if (folder === 'arcane') return [1, 0, 0.34, 1];
-  if (name === 'iron-stag-beetle') return [0.55, 0, 0.1, 1];
-  if (folder !== 'models') return [1, 0, 0.05, 1];
-  // Heroes and their arms carry relief of their own; the plain troops do not.
-  return doc.normalTexture ? [0.91, 0, 0.05, 0.86] : [1, 0.29, 0.23, 0.88];
+  // Keep a broad response on woven, wooden and bony parts, with a narrower lobe on the metal inlays.
+  if (folder === 'sky') return [1.16, 0.19, 0.38, 0.94];
+  if (folder === 'arcane') return [1.17, 0.18, 0.38, 0.95];
+  if (folder === 'tide') return [1.25, 0.22, 0.38, 0.94];
+  if (url === 'legion/C02') return [1.63, 0.3, 0.53, 0.86];
+  if (name === 'iron-stag-beetle') return [0.84, 0, 0.36, 1];
+  if (name === 'caldera') return [1.26, 0.16, 0.51, 0.88];
+  if (folder === 'legion' && name.startsWith('W')) return [1.22, 0.22, 0.35, 0.94];
+  if (folder === 'calamity' && ['R24', 'R26'].includes(name)) return [1.15, 0.12, 0.31, 1];
+  if (folder !== 'models') return [1.13, 0.15, 0.38, 0.94];
+  return doc.normalTexture ? [1.09, 0.16, 0.32, 0.9] : [1.06, 0.24, 0.32, 0.88];
 }
 function image(b, doc, slot) {
   const at = 28 + b.readUInt32LE(12);
@@ -106,7 +112,8 @@ export function skin(url, key, dst, part = 0) {
   for (const [kind, pick] of Object.entries(SLOTS)) {
     const slot = pick(m);
     if (!slot) continue;
-    write(`${dst + key + kind}.bc7`, image(b, doc, slot));
+    // The staging pass packs the matching master. A lower-resolution fallback could overwrite a fresh bake.
+    if (!masters.has(key + kind)) write(`${dst + key + kind}.bc7`, image(b, doc, slot));
     if (kind === '-n') row.relief = true;
     if (kind === '-lit') row.lit = true;
   }

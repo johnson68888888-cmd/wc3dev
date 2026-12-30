@@ -26,9 +26,9 @@ export const forms = {
 export const reuse = {
   ivory: 'siege/rib',
   cairn: 'dress/bones',
-  armour: 'calamity/props/shedPlate',
-  bolt: 'missiles/siegeBolt',
-  collar: 'sky/props/cannonRing',
+  armour: 'calamity/props/shedPlate/detail',
+  bolt: 'missiles/siegeBolt/detail',
+  collar: 'sky/props/cannonRing/detail',
 };
 
 export const shapes = {

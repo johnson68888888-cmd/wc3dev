@@ -1,10 +1,14 @@
 // The four helpers of the horde: smith, hauler, scout and warden. Their numbers, what they do when nobody is near, and
 // their bodies with the gear in their hands. Used by horde.mjs and barracks.mjs.
 import * as T from 'three';
-import { emit, geom, getModel } from '../../../experiments/godot-siege/baker.mjs';
+import { geom } from '../../../experiments/godot-siege/baker.mjs';
 import { DUTY } from '../../../games/bastion3d/src/data/duty.ts';
+import { dressedModel as getModel } from './bind.mjs';
+import { banner, clear, drape } from './clearance.mjs';
 import { mend } from './mend.mjs';
+import { warden } from './rest.mjs';
 import { skin } from './skins.mjs';
+import { swing } from './swings.mjs';
 
 const STEP = 0.05;
 const YELLOW = [1, 0.62, 0.24];
@@ -142,10 +146,36 @@ function* stages(id, models, load, frames) {
       // Never quite nothing: a normal needs a surface.
       load?.scale.setScalar(now.load ? 0.4 + 0.6 * now.load : 0.001);
       body.scene.updateMatrixWorld(true);
+      const restore = id === 'H04' && name === 'Death' && i > 10 ? warden(body, i) : null;
       yield frame++;
+      restore?.();
     }
   }
 }
+// Move the front rim off the mane. The lashings lift with the shoulders, so measure the saddle
+// in the crate's frame on each loaded pose. Its centre is recessed 20 mm above the four feet.
+export function saddle(load, body) {
+  const size = load.scale.y;
+  // An empty frame also has a transform. Start and end the lift on the saddle
+  // so the crate never grows through the hauler between two sampled poses.
+  const span = Math.max(0.42, size);
+  load.position.set(-0.172, 0, 0);
+  load.rotation.z = -0.062;
+  load.scale.x = 0.9 * size;
+  const local = new T.Matrix4().makeRotationZ(-load.rotation.z);
+  local.multiply(new T.Matrix4().makeTranslation(-load.position.x, 0, 0));
+  local.multiply(load.parent.matrixWorld.clone().invert()).multiply(body.matrixWorld);
+  const v = new T.Vector3();
+  let top = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < body.geometry.attributes.position.count; i++) {
+    body.getVertexPosition(i, v).applyMatrix4(local);
+    if (Math.abs(v.x) < 0.377 * span && Math.abs(v.z) < 0.23 * span) top = Math.max(top, v.y);
+  }
+  if (!Number.isFinite(top)) throw Error('No saddle under load');
+  load.translateY(top - 0.02 * size + 0.004);
+  load.updateMatrixWorld(true);
+}
+
 export async function bake(k, dst) {
   const { id, frames } = k;
   const body = await getModel(`legion/${id}`);
@@ -166,8 +196,14 @@ export async function bake(k, dst) {
     ...gear.map((g, i) => [`${own}-weapon${i}`, `legion/${DUTY[id].gear[i].id}`, g]),
   ];
   for (const [key, url, m] of parts) {
-    emit(key, m.parts[0], Uint32Array.from(m.parts[0].geometry.index.array), all, (cb) => {
-      for (const i of stages(id, [body, ...gear], load, frames)) cb(i);
+    swing(body, key, m.parts[0], Uint32Array.from(m.parts[0].geometry.index.array), all, (cb) => {
+      const paint = key === 'horde-H04-weapon1' ? (i) => banner(m, i, cb) : cb;
+      const cloth = id === 'H04' && m === body ? drape(body, gear[1], paint) : paint;
+      const showPose = clear(own, body, cloth);
+      for (const i of stages(id, [body, ...gear], load, frames)) {
+        if (load && m !== body) saddle(load, body.parts[0]);
+        showPose(i);
+      }
     });
     if (geom[key].rows * all > 16384) throw Error(`Oversize actor atlas ${key}`);
     geom[key].loose = true;

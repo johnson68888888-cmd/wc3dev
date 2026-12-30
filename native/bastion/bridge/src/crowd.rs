@@ -1,11 +1,11 @@
 //! Keep one set of instance buffers per mesh so a moving front need not resize every draw.
 use super::*;
-use bastion_core::crowd::{Camera, Crowd};
+use bastion_core::crowd::{BANDS, Camera, Crowd};
 
 #[derive(Default)]
 pub(super) struct Army {
     crowd: Crowd,
-    buffers: Vec<[PackedFloat32Array; 4]>,
+    buffers: Vec<[PackedFloat32Array; BANDS]>,
     kind: usize,
     panorama: bool,
 }
@@ -35,7 +35,7 @@ impl BastionSim {
     }
 
     #[func]
-    fn split_crowd(&mut self, index: i32, height: f32, levels: bool) -> Vector4i {
+    fn split_crowd(&mut self, index: i32, height: f32, bands: i32) -> PackedInt32Array {
         let kind = index as usize;
         let (source, slots) = match &self.live {
             Some(l) => (l.frame.batch(index), l.frame.detail_slots(kind)),
@@ -49,11 +49,11 @@ impl BastionSim {
         if kind >= army.buffers.len() {
             army.buffers.resize_with(kind + 1, Default::default);
         }
-        army.panorama = army.crowd.split(source, slots, height, levels);
+        army.panorama = army.crowd.split(source, slots, height, bands as usize);
         if army.panorama {
-            return Vector4i::new(0, 0, slots.len() as i32, 0);
+            return PackedInt32Array::from(&[0, 0, slots.len() as i32, 0, 0][..]);
         }
-        Vector4i::from_array(army.crowd.lists.each_ref().map(|rows| rows.len() as i32))
+        PackedInt32Array::from(&army.crowd.lists.each_ref().map(|rows| rows.len() as i32)[..])
     }
 
     #[func]

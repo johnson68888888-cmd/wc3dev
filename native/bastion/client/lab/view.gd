@@ -7,6 +7,7 @@ const Still=preload("res://lab/still.gd")
 const TARGETS=[[.55,.5],[.62,-.45],[.5,.1]]
 
 func monument()->void:
+ game.world.watch.exhibit.clear()
  if seen().has("effect") and not skills:
   skills=preload("res://lab/skills.gd").new()
   game.world.add_child(skills)
@@ -40,6 +41,9 @@ func monument()->void:
    game.world.add_child(stand)
    stand.stock(game.world,[d])
    stand.figures[0].show()
+   # No expedition is active on the stand. Use the same mount and light as its map fire.
+   var mount:Dictionary=stand.flame(d.skin)
+   if not mount.is_empty():game.world.watch.exhibit=[stand.figures[0].global_position,mount]
    stand.masts[0][0].show()
    return
 
@@ -87,6 +91,8 @@ func bounds()->AABB:
  var from:Node3D=stand if seen().has("colony") else stand.figures[0]
  for m:MeshInstance3D in from.find_children("*","MeshInstance3D",true,false):
   if m.mesh and m.visible:box=box.merge(Transform3D(Basis(),-from.global_position)*m.global_transform*m.get_aabb())
+ if seen().has("colony") and stand.good.has("hover"):
+  box.position.y+=float(stand.good.hover)
  return box
 
 # Blows are seen from the side, with the fighter and its targets in the picture.
@@ -103,10 +109,48 @@ func look()->void:
   # The whole lair and the ground before it.
   survey(Vector2(-1.,-7.),46.,.62,-.1)
   return
+ if seen().has("land") and stand:
+  landmark()
+  return
+ if seen().has("colony") and stand and stand.good.has("hover"):
+  suspended()
+  return
  if brawl():
   overlook()
   return
  frame_one()
+
+# Orbit a floating relic around its actual centre, including the clearance under a book or staff.
+func suspended()->void:
+ var w=game.world
+ var box:=bounds()
+ var at:=box.get_center()
+ var size:=box.size
+ var away:=maxf(size.y*2.5,maxf(size.x,size.z)*1.85)+1.25
+ w.stand(Vector2(at.x,at.z),away,.5,-.2)
+ w.target_height=at.y
+ w.zoom=away
+ w.focus+=clearing()
+ following=false
+ w.camera_update()
+
+# The first instance keeps the orientation of its map. Orbit towards its door instead of moving the mesh.
+const APPROACH={"gem-mine":-21.,"resin-works":-62.,"warden-lodge":161.,"forest-depot":72.,
+ "court-stele":-74.,"court-temple":-60.,"court-palace":162.,"court-spring":65.,"court-vault":-66.,
+ "sky-hive":69.,"sky-vault":159.,"arcane-palace":110.,"arcane-college":158.,"arcane-mine":146.}
+func landmark()->void:
+ var w=game.world
+ var box:=bounds()
+ var at:=box.get_center()
+ var size:=box.size
+ var angle:=deg_to_rad(float(APPROACH.get(seen().land[1],28.)))
+ var away:=maxf(maxf(size.x,size.z)*1.92,size.y*2.55)+2.6
+ w.stand(Vector2(at.x,at.z),away,angle,-.2)
+ w.target_height=at.y+size.y*.07
+ w.zoom=away
+ w.focus+=clearing()
+ following=false
+ w.camera_update()
 
 # Both armies from the side, from high enough to see over the first rank.
 func overlook()->void:
@@ -125,6 +169,16 @@ func survey(at:Vector2,away:float,turn:float,lean:float)->void:
  w.focus+=clearing()
  following=false
  w.camera_update()
+
+# Height of the body in the standing pose, including the air under wings and hovering robes.
+func centre_height()->float:
+ var u:=unit()
+ var g:Dictionary=game.world.meshes.get(u.get("model",u.key),{})
+ var h:=stature()
+ if play=="die":return h*.34
+ if not g.has("min") or u.height<=0.:return h*.5
+ var mid:float=(g.min[1]+g.max[1])*.5/u.height
+ return h*clampf(mid,.43,1.24)
 
 func frame_one()->void:
  var h:=stature()
@@ -145,9 +199,14 @@ func frame_one()->void:
   ahead=maxf(ahead,8.)
  var w=game.world
  var up:=-Vector2(sin(1.05),cos(1.05))*h*.45 if duel else -Vector2(sin(.5),cos(.5))*maxf(0.,h-2.5)*.62
- # What hangs in the air is looked at where it hangs.
- if stand and seen().has("colony") and stand.good.has("hover"):up=-Vector2(sin(.5),cos(.5))*(h*.5+.7)
- w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
+ if seen().has("unit") and not duel:
+  # Aim directly at the model so orbiting a giant never pushes its crown out of view.
+  var angle:=-.76 if seen().unit=="core:ram" else .5
+  w.stand(Vector2.ZERO,far,angle,-.2)
+  w.target_height=centre_height()
+ else:
+  w.stand(Vector2(0.,ahead)+up,far,1.05 if duel else .5,-.2)
+  if seen().has("unit"):w.target_height+=maxf(0.,centre_height()-h*.54)
  w.zoom=far
  w.focus+=clearing()
  following=true
