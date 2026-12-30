@@ -1,0 +1,29 @@
+name: art
+# the art originals that the Godot game is baked from: every model has its source in the catalogue and no texture is
+# torn across a seam. A machine of its own, because it downloads gigabytes.
+on:
+  pull_request:
+    {
+      paths:
+        &paths [
+          art/**,
+          games/bastion3d/src/assets/**,
+          scripts/art.test.ts,
+          scripts/torn*,
+          .github/workflows/art.yml,
+        ],
+    }
+  push: { branches: [main], paths: *paths }
+  workflow_dispatch:
+concurrency:
+  group: art-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "*", check-latest: true, cache: npm }
+      - run: npm ci
+      - run: npx vitest run scripts/art.test.ts scripts/torn.test.ts
