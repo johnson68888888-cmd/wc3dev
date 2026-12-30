@@ -42,5 +42,5 @@ jobs:
             cat tmp-probe/probe.rs >> "$d/src/lab/melee_tests.rs"
             (cd "$d" && cargo test --release --locked -p bastion_core --lib --no-run)
           done
-          run() { (cd "$2" && $(ls -t target/release/deps/bastion_core-* | grep -v '\.d$' | head -1) lab::melee_tests::probe --exact --nocapture | grep PROBE | sed "s/^/$1 /"); }
+          run() { (cd "$2" && $(find target/release -type f -name 'bastion_core-*' -perm -u+x | head -1) lab::melee_tests::probe --exact --nocapture | grep PROBE | sed "s/^/$1 /"); }
           for n in 1 2; do run old /tmp/was/native/bastion; run new native/bastion; done
