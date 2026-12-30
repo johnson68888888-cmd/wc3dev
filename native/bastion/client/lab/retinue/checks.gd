@@ -99,6 +99,14 @@ static func lances(qa,v)->void:
   var mark:Vector3=v.company.marks[i%3]
   print("LANCE ",i," delta=",tip-mark)
   qa.verify(tip.distance_to(mark)<.015,"lance contact "+str(i))
+ # Two skill banks can preview unrelated routes. Replaying an evicted route must give the same hoof timing.
+ const Riders=preload("res://skills/retinue/column.gd")
+ var other:=preload("res://skills/retinue/forms.gd").new()
+ qa.verify(other.courses.is_empty() and not v.bank.forms.courses.is_empty(),"shared cavalry paths")
+ var path:=Riders.measure(other.courses,5.)
+ for i in 16:Riders.measure(other.courses,6.+i)
+ qa.verify(other.courses.size()==16 and not other.courses.has(5.),"cavalry path retention")
+ qa.verify(Riders.measure(other.courses,5.)==path,"changed step timing on replay")
 
 static func orders(qa,lab,v)->void:
  var key:String=v.key

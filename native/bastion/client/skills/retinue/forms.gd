@@ -10,6 +10,7 @@ const SPARK={
  "elephant":Vector3(1.86,.71,.18),"swallow":Vector3(.426,1.147,2.17),"ossuary":Vector3(.06,1.32,.819),
  "crane":Vector3(1.641,1.039,.524),"kun":Vector3(.354,.918,2.63)}
 var specs:={}
+var courses:Dictionary[float,PackedFloat32Array]={}
 
 func prepare(b,keys:Array)->void:
  if keys.is_empty():return

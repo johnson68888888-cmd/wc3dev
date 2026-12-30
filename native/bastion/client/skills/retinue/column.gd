@@ -5,9 +5,6 @@ const SPEED=9.19
 const REACH=2.857
 const RATE=60
 const BASE=2*RATE
-static var paths:Dictionary[float,PackedFloat32Array]={}
-static var last_span:=-1.
-static var track:=PackedFloat32Array()
 
 static func line(p:Vector3,q:Vector3,r:float,i:int)->Vector3:
  return q+Motion.direction(p,q).cross(UP)*(i-1)*r*.656
@@ -34,13 +31,9 @@ static func course(point:Vector3,d:Vector3,u:float,range_m:float)->Vector3:
 
 # Different formations may charge at different ranges in the same frame. Reuse their exact distance samples.
 # Each table costs 421 floats. Evict the oldest before retaining more than 16.
-static func measure(span:float)->void:
- if span==last_span:return
- last_span=span
- if paths.has(span):
-  track=paths[span]
-  return
- track=PackedFloat32Array()
+static func measure(paths:Dictionary,span:float)->PackedFloat32Array:
+ if paths.has(span):return paths[span]
+ var track:=PackedFloat32Array()
  track.resize(7*RATE+1)
  track[0]=.0
  var prev:=course(Vector3.ZERO,Vector3.BACK,-2.,span)
@@ -50,8 +43,9 @@ static func measure(span:float)->void:
   prev=pos
  if paths.size()>=16:paths.erase(paths.keys()[0])
  paths[span]=track
+ return track
 
-static func distance_run(t:float)->float:
+static func distance_run(t:float,track:PackedFloat32Array)->float:
  var at:=clampf(t*RATE+BASE,.0,track.size()-1.001)
  var i:=floori(at)
  return lerpf(track[i],track[i+1],at-i)-track[BASE]
@@ -65,7 +59,7 @@ static func cavalry_at(b,point:Vector3,d:Vector3,time:float,span:float)->Transfo
 static func run(b,p:Vector3,q:Vector3,r:float,t:float,marks:PackedVector3Array)->void:
  var d:=Motion.direction(p,q)
  var distance:=p.distance_to(q)
- measure(distance)
+ var track:=measure(b.forms.courses,distance)
  var stride_length:float=b.forms.specs.charger.stride*SIZE.cavalry
  var k:=life("cavalry",t,.623,.936)
  var row:Dictionary=Book.ROWS.cavalry
@@ -77,7 +71,7 @@ static func run(b,p:Vector3,q:Vector3,r:float,t:float,marks:PackedVector3Array)-
   var direction:=xf.basis.z
   var second:float=time-row.after[2]
   var age:=second if time>1.37 else time
-  var cycles_run:=(distance_run(time)+.194*SPEED)/stride_length
+  var cycles_run:=(distance_run(time,track)+.194*SPEED)/stride_length
   var u:=fposmod(cycles_run,1.)
   var lower:=window(age,-.634,-.221,.136,.639)
   var hot:=window(age,-.326,-.057,.0,.171)
@@ -87,11 +81,12 @@ static func run(b,p:Vector3,q:Vector3,r:float,t:float,marks:PackedVector3Array)-
   if age>-.017:
    contact_mark(b,mark,direction,r*.57,age,BRASS)
    gust(b,mark,direction,r*.841,age,AMBER)
-  hooves(b,point,d,time,distance,cycles_run,stride_length,k)
+  hooves(b,point,d,time,distance,cycles_run,stride_length,k,track)
   var gate:=window(time,-1.46,-1.113,-.84,-.566)*.688
   if gate>.002:portal(b,course(point,d,-.831,distance)+UP*1.18,d,r*.648,t,gate,AMBER)
 
-static func hooves(b,p:Vector3,d:Vector3,t:float,span:float,cycles_run:float,stride_length:float,k:float)->void:
+static func hooves(b,p:Vector3,d:Vector3,t:float,span:float,cycles_run:float,stride_length:float,k:float,
+ track:PackedFloat32Array)->void:
  if b.distant or k<.008:return
  for foot in 4:
   var mark:float=b.forms.specs.charger.steps[foot]
