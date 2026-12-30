@@ -259,4 +259,4 @@ function emit(key, part, idx, poses, generate) {
   return ids;
 }
 
-export { emit, fine, forms, geom, getModel, parse, rough, sample, texture };
+export { emit, fine, geom, getModel, parse, rough, sample, texture };
