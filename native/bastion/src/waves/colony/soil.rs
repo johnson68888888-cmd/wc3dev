@@ -30,6 +30,7 @@ impl Sim {
         c.hatch.retain(|h| h.door != b.id);
         c.research.jobs.retain(|j| j.pool != b.id);
         c.research.born.retain(|&(door, _)| door != b.id);
+        c.expansion.rites.lost(b);
         if b.k == B::NEST {
             c.research.lost += 1;
         }
@@ -69,7 +70,7 @@ impl Sim {
         let mut totems = vec![];
         let mut alerts = vec![];
         for b in self.s.sites.iter_mut().filter(|b| b.seat == id && b.ready()) {
-            if !nest(b.k) && r.colony.plot(b.k).is_some() && !active(b.p) {
+            if !nest(b.k) && r.colony.camp(b.k).is_some() && !active(b.p) {
                 b.hp -= r.buildings[b.k].hp * soil.decay * dt
             }
             if b.k == B::TOTEM && b.hp > 0. {

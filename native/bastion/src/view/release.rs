@@ -34,6 +34,11 @@ fn point(k: UnitKind) -> Option<[f32; 3]> {
         },
     })
 }
+/// The guns of the horde camp show their own shot, from the nozzle, the gem or the arm to what it leaves behind
+/// (client/colony/house.gd).
+pub const fn own(k: Building) -> bool {
+    matches!(k, Building::SPEWER | Building::BINDER | Building::HURLER)
+}
 /// What flies: an arrow is 0, and whoever fights with prayers sends no wood and iron but a light of their own.
 pub fn look(r: &Rules, m: &Missile) -> f32 {
     match m.kind {

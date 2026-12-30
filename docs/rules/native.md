@@ -70,9 +70,9 @@ transforms to `world.visual.rites.wing` in that same frame. Test the mounts with
 
 ## Verification
 
-From the repo root, `npm run check` scans Rust, GDScript, both shader formats and MJS. Start with a purpose comment.
-Keep files within 300 lines, Rust and GDScript functions within 50 and lines within 120 characters. No disabled code,
-new Rust lint allowances, engine types in core, clocks or hash traversal in simulation, or copies across files
+From the repo root, `npm run check:native` scans Rust, GDScript, both shader formats and MJS. Start with a purpose
+comment. Keep files within 300 lines, Rust and GDScript functions within 50 and lines within 120 characters. No disabled
+code, new Rust lint allowances, engine types in core, clocks or hash traversal in simulation, or copies across files
 of nine consecutive code lines after removing comments and spacing. Imports and shader headers break a match.
 Run `node scripts/native/check.ts --update` after cuts or `--list` for locations. New, larger or stale entries fail.
 Linux `native.yml` also runs rustfmt, workspace Clippy on all targets with warnings denied, and all tests: the unit
@@ -80,8 +80,8 @@ tests with the `quick` profile, whole battles and the bridge with `release`.
 It skips tests that passed with exactly the same files (`.github/actions/native`). A test may read `native/bastion`
 without the scenes, scripts and tools of the client. Extend the checkout list when one needs more.
 
-Run `npm run check`, the Rust tests (`--profile quick`), Clippy and packaged QA. Profile systems before changing layout.
-At 5×, below 95 completed steps per 100 due falls back to 3×. Exclude pause and count effective game time.
+Run `npm run check:native`, the Rust tests (`--profile quick`), Clippy and packaged QA. Profile systems before changing
+layout. At 5×, below 95 completed steps per 100 due falls back to 3×. Exclude pause and count effective game time.
 Compare three uncapped 1080p runs per scene, full armies and effects. Report P95 main work, frame interval difference
 and simulation including AI and packing. Keep GPU timing separate. Check save, load, pause, speed and ten map swaps.
 Budget 1 ms main, 1.5 ms interval difference, 6 ms per mass step and 10 ms with simultaneous calamities or eight

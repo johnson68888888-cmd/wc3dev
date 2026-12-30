@@ -75,8 +75,9 @@ For character effects, check the [native skill library](native/bastion/client/sk
 4. **Adopt libraries that save work**: mainstream ones AI knows; one per need; register in §2 (ECS, physics, etc.).
 5. **Performance is a feature.** Each game has a budget; over budget is a bug.
 6. **Tests are the only safety net.** No human review: every rule has an automated test; no commit unless
-   `npm run check` passes.
-7. **Always deliver end-to-end.** Pass `npm run check` and `npm run build` on every task. When `bastion3d` changes,
+   the checks pass. Web tests are paused (user, 2026-12-31): Godot work runs `npm run check:native` and the Rust tests,
+   never the web suites. `npm run check` is for a severe fix to the web game.
+7. **Always deliver end-to-end.** When `bastion3d` changes, pass `npm run check` and `npm run build`, then
    rebuild the offline Tauri client `dist/尸潮孤城-Tauri.exe` with `npm run desktop` (`CONTRIBUTING.md` §4). Commit and push
    to `origin/main`.
 8. **Local GPU workflow.** When the local machine has a real GPU, run the relevant tests locally before pushing.

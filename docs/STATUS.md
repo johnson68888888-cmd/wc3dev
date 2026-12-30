@@ -35,11 +35,10 @@ The lab can change the wearer and span at the same instant and replay each of si
 ## Web reference
 
 - **Stack**: npm workspaces, Vite 8 builds (`dist/<game>.html`, models in `dist/models/`), TypeScript 7 (native tsc),
-  Biome 2, Vitest 5, Playwright, knip, CI (PRs and main: check + bench + build, several minutes; `e2e.yml`: 7 e2e jobs
-  on main after merges, daily and on demand, a failure opens an `e2e-failure` issue, so run the e2e specs a change
-  touches locally before merging); `dist/` is not committed (players use the Tauri exe, `npm run desktop`).
-  three 0.188 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter pages show
-  「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
+  Biome 2, Vitest 5, Playwright, knip, CI (started by hand only: `ci.yml` check + bench + build, `e2e.yml` 7 e2e jobs,
+  a failure on main opens an `e2e-failure` issue); `dist/` is not committed (players use the Tauri exe,
+  `npm run desktop`). three 0.188 WebGPURenderer + TSL only, no GLSL (`docs/notes/three.md`). Without a WebGPU adapter
+  pages show「需要最新版浏览器」; `#webgl` runs the WebGL 2 backend.
 - **`npm run check`** (`scripts/check.ts`) runs every step in parallel and prints one line when all pass (≈ 1 min on
   16 threads, seconds when little changed; the long whole-game sim tests run without the Vite module runner, see
   `vitest.config.ts`).
@@ -110,7 +109,8 @@ Re-run it after any change to waves, zombies, towers, heroes or the economy.
 ## Tests
 
 - `npm run check`: Biome, tsc (+ sim tsconfigs), knip, Vitest. `npm run bench` (bastion3d) fails over a sim
-  step time or allocation budget. CI also runs `npm run build`. `playtest.test.ts` plays one whole 简单 game.
+  step time or allocation budget. CI also runs `npm run build`, by hand only. `playtest.test.ts` plays one whole 简单
+  game.
 - Playwright (~4.5 min locally; page errors, console errors and `THREE.*` warnings fail them): bastion3d smoke,
   siege and horde budget (≤ 80 pipelines at load, none compiled during play), input, determinism, replay, save / load,
   GPU leak.

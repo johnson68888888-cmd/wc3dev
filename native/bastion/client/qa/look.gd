@@ -144,6 +144,7 @@ func run(host,path:String)->void:
  if picks.has("country"):await country()
  if picks.has("loot"):await loot()
  if picks.has("town"):await town()
+ if picks.has("camp"):await camp()
  if picks.has("court"):await court()
  if picks.has("realms"):await realms()
  if picks.has("ninth"):await ninth()

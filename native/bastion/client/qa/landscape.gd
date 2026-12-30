@@ -48,28 +48,36 @@ func sites_shown()->bool:
   if not model.done and absf(model.shown-b.progress)>.01:return false
  return true
 
-func town_sites(s:Dictionary,home:Array,tour:int)->Array:
- var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()
- var x:=-15.
- var z:=-24.
+# Rows of buildings on open ground, finished or half built.
+func rows_of(s:Dictionary,stock:Dictionary,kinds:Array,from:Vector2,wide:float,half:bool)->Array:
+ var at:=Vector2.ZERO
+ var deep:=0.
  var list:=[]
- for k in Ids.plans:
+ for k in kinds:
   var d:Dictionary=w.rules.buildings[k]
-  if d.model.begins_with("spire-") or d.model.begins_with("mech-"):continue
-  if x+d.width>16.:
-   x=-15.
-   z+=6.5
+  if at.x+d.width>wide:
+   at=Vector2(0.,at.y+maxf(6.5,deep+1.5))
+   deep=0.
   var b:=stock.duplicate(true)
   b.k=k if not stock.k is String else d.uid
   s.next_id+=1
   b.id=s.next_id
-  b.p=[floorf(home[0]+x)+fmod(d.width,2.)*.5+floorf(d.width*.5),floorf(home[1]+z)+fmod(d.depth,2.)*.5]
-  b.hp=d.hp*(.45 if tour==1 else 1.)
-  b.left=int(d.seconds*20*.5) if tour==1 else 0
-  b.duration=int(d.seconds*20) if tour==1 else 0
+  b.p=[floorf(from.x+at.x)+fmod(d.width,2.)*.5+floorf(d.width*.5),floorf(from.y+at.y)+fmod(d.depth,2.)*.5]
+  b.hp=d.hp*(.45 if half else 1.)
+  b.left=int(d.seconds*20*.5) if half else 0
+  b.duration=int(d.seconds*20) if half else 0
   b.crew=[]
   list.append(b)
-  x+=d.width+1.5
+  at.x+=d.width+1.5
+  deep=maxf(deep,d.depth)
+ return list
+
+func town_sites(s:Dictionary,home:Array,tour:int)->Array:
+ var stock:Dictionary=s.sites.filter(func(b):return b.seat==game.s.seat).front()
+ var kinds:=Ids.plans.filter(func(k):
+  var key:String=w.rules.buildings[k].model
+  return not key.begins_with("spire-") and not key.begins_with("mech-"))
+ var list:=rows_of(s,stock,kinds,Vector2(home[0]-15.,home[1]-24.),31.,tour==1)
  if tour==0:
   var line:=[]
   for i in 9:line.append(Vector2(-4+i,6))
@@ -83,6 +91,48 @@ func town_sites(s:Dictionary,home:Array,tour:int)->Array:
    b.hp=(900. if i<9 else 250.)*[1.,.6,.3][i%3]
    b.crew=[]
    list.append(b)
+ s.sites.append_array(list)
+ return list
+
+# Every building of the horde camp as a match draws it: finished, half built, and worn down with a wall that turns.
+func camp()->void:
+ if not await review_map("camp"):return
+ var data:Dictionary=JSON.parse_string(game.sim.snapshot())
+ var home:=Vector2(game.s.home[0],game.s.home[1])
+ for tour in 3:
+  var fixture:=data.duplicate(true)
+  var s:Dictionary=fixture.state
+  clear_wild(s,60.)
+  s.waves[0].next=80000
+  var list:=camp_sites(s,home,tour)
+  if not write_fixture(fixture):
+   check(false,"camp fixture %d"%tour)
+   continue
+  if not game.hud.clear_view:hotkey(KEY_F10)
+  await step(1)
+  await wait_for(sites_shown,"all camp models in place")
+  await view("camp%d-wide"%tour,home+Vector2(0.,-24.),62.)
+  for b in game.s.sites:
+   if int(b.id)<int(list[0].id):continue
+   var d:Dictionary=w.rules.buildings[b.k]
+   check(w.works.sites[b.id].key==d.model,"own model "+d.model)
+   if not d.model=="D01":await view("camp%d-%s"%[tour,d.model],Vector2(b.x,b.z-.3),7.+d.width)
+  if tour!=1:await view("camp%d-wall"%tour,home+Vector2(-13.,8.),12.)
+ await leave()
+
+func camp_sites(s:Dictionary,home:Vector2,tour:int)->Array:
+ var stock:Dictionary=s.sites.filter(func(b):return b.seat!=game.s.seat).front()
+ var kinds:=[]
+ for k in w.rules.buildings.size():
+  var d:Dictionary=w.rules.buildings[k]
+  if d.icon[0]=="colony" and d.model!="D01":kinds.append(k)
+ var list:=rows_of(s,stock,kinds,home+Vector2(-30.,-58.),60.,tour==1)
+ # Three stretches, a corner and three more down from it.
+ for i in 7:
+  var row:=rows_of(s,stock,[Ids.site("D01")],home+Vector2(minf(i,3.)-16.,maxf(i-3.,0.)+6.),9.,false)
+  row[0].hp*=[1.,.6,.3][i%3]
+  list.append_array(row)
+ if tour==2:for b in list:b.hp*=.4
  s.sites.append_array(list)
  return list
 

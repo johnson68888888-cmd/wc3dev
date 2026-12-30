@@ -15,20 +15,22 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 const web = (file) => server.ssrLoadModule(`/src/data/${file}.ts`);
-const read = (file) => fs.readFileSync(`${core}${file}.jsonl`, 'utf8').trim();
-const rows = (file) => read(file).split('\n').map(JSON.parse);
+const rows = (file) => fs.readFileSync(`${core}${file}.jsonl`, 'utf8').trim().split('\n').map(JSON.parse);
 
 const units = rows('units');
 const sites = rows('buildings');
 const lands = new Map();
 for (const map of rows('maps'))
   for (const s of map.layer?.sites ?? []) if (!lands.has(s.skin)) lands.set(s.skin, [map.key, s]);
-const { kin } = rows('rules').find((r) => r.key === 'core:legion').value;
+const rule = (key) => rows('rules').find((r) => r.key === `core:${key}`).value;
+const [{ kin }, { plots, expansion }] = [rule('legion'), rule('colony')];
 const trained = new Set(kin.flatMap((k) => [k.unit, ...k.also]));
 /** Two of the camp's fighters share a name with a plain body: the one with moves is meant. */
 const named = (name) => units.filter((u) => u.name === name);
 const unit = (name) => (named(name).find((u) => trained.has(u.key)) ?? named(name)[0])?.key;
-const site = (name) => sites.find((b) => b.name === name)?.key;
+/** What the switch hides stays an exhibit of the camp, with the chores of its stand (client/lab/view.gd). */
+const hidden = (k) => !expansion && plots.some((p) => p.expansion && p.site === k);
+const site = (name) => sites.find((b) => b.name === name && !hidden(b.key))?.key;
 
 const [
   pages,

@@ -1,9 +1,7 @@
 name: ci
-# the gate for merging: type, lint, knip, unit tests, bench and a build that succeeds (several minutes).
-# A branch pushed without a PR gets no run: open the PR to get one. The browser e2e suite is e2e.yml.
+# the web game: type, lint, knip, unit tests, bench and a build that succeeds (several minutes). Started by hand only:
+# all work goes into the Godot game, which native*.yml and art.yml check. The browser e2e suite is e2e.yml.
 on:
-  pull_request:
-  push: { branches: [main] }
   workflow_dispatch:
 # one run at a time per ref; a newer push replaces the queued run but lets the running one finish,
 # so a burst of pushes still yields green commits to fast-forward main to
@@ -17,7 +15,7 @@ jobs:
       - &checkout
         uses: actions/checkout@v5
         with:
-          # the art originals are gigabytes. Only one test reads them, on its own machine below.
+          # the art originals are gigabytes. Only two tests read them, on their own machine below.
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -30,7 +28,7 @@ jobs:
       - run: npm run check -- --no-art
       # dist/ is not committed: the build only has to succeed
       - run: npm run build
-  # the catalogue of the art originals: the one test that --no-art leaves out above
+  # the catalogue of the art originals and their texture seams: the two tests that --no-art leaves out above
   art:
     runs-on: ubuntu-latest
     steps:
@@ -38,7 +36,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: "*", check-latest: true, cache: npm }
       - run: npm ci
-      - run: npx vitest run scripts/art.test.ts
+      - run: npx vitest run scripts/art.test.ts scripts/torn.test.ts
   # the benchmarks on their own machine, beside check: the gate takes the longer of the two, not their sum
   bench:
     runs-on: ubuntu-latest

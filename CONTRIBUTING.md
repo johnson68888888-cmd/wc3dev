@@ -12,7 +12,8 @@ npm run check:quick  # 改动中随时跑：同 check，但不跑整局长测试
 npm run loadtime:client # 量桌面客户端 exe 的加载时间（用单独的数据目录，不碰玩家存档）
 npm run loadtime # 改了着色器、材质、模型或启动代码，合并前在真显卡上跑：量加载时间，超过上限报错
 npm run shots    # 改了界面或美术，合并前在真显卡上跑：固定场景截图和基准图逐张比，约半分钟
-npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + Vitest，全部通过只输出一行；上次通过后没变的测试自动跳过，-- --all 全跑
+npm run check:native # Godot 版改动合并前必跑（几秒）：源码规则、scripts/ 里的 Godot 测试、文档；Rust 测试另跑
+npm run check    # 只在修网页版严重问题时跑：Biome + tsc + knip + Vitest，全部通过只输出一行；上次通过后没变的测试自动跳过，-- --all 全跑
 ```
 
 需要最新版 Node（CI 用 `node-version: "*"` 加 `check-latest`）。没有 WebGPU 的机器在地址后加 `#webgl`。
@@ -20,11 +21,11 @@ npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + Vitest，�
 ## 2. 分支与 PR
 
 - 人工贡献：**不直接推 main**。每件事开一个分支（名字说明内容，如 `trial-rules`、`claude/soldier-flinch`），一个 PR 只做一件事。
-- 推分支后**开 PR 才会跑 CI**（只推分支不触发）。
+- 推分支后**开 PR 才会跑 Godot 版的检查**（只推分支不触发）。网页版的测试不自动跑（见第 3 节）。
 - 合并方式：**Squash merge**，标题沿用 PR 标题并带编号（`… (#60)`），`git log` 一行一个功能。
   标题格式：`<范围>: <改了什么>`，如 `bastion3d: zombies flinch when hit`、`CI: …`、`figure: …`；英文。
 - PR 描述写清改了什么、为什么、怎么验证的（跑了哪些测试、playtest 结果、截图）。
-- **CI 绿了就可以合并**，不需要人工批准（仓库没有分支保护，规则靠自觉 + CI）。合并后删分支。
+- **Godot 版的检查绿了就可以合并**，不需要人工批准（仓库没有分支保护，规则靠自觉 + CI）。合并后删分支。
 - 合并前先 rebase 到最新 main；设计文档（`games/bastion3d/design/`）、STATUS.md 是高频冲突文件，冲突时两边内容都保留。
 - 提 PR 前的代码质量 / 性能自查清单见 [`docs/AUDIT.md`](docs/AUDIT.md)（云端审计已停用），待修问题和排期见
   [`docs/bastion3d_review_and_roadmap.md`](docs/bastion3d_review_and_roadmap.md)。
@@ -33,14 +34,18 @@ npm run check    # 合并或推 main 前必跑：Biome + tsc + knip + Vitest，�
 
 | 工作流 | 何时跑 | 内容 | 耗时 |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | 每个 PR、main 推送 | `npm run check` + `npm run build`；`npm run bench` 和美术原件目录的核对各另开一台机器同时跑 | ≈ 5 分钟，**合并门槛** |
+| `.github/workflows/native-tools.yml` | 每个 PR、main 推送 | `npm run check:native`：源码规则、排版、`scripts/` 里的 Godot 测试、文档 | ≈ 2 分钟 |
 | `.github/workflows/native.yml` | 碰到 Godot 版规则、网页版源码或公共包的 PR 和 main 推送 | `native/bastion` 的 Rust 规则测试、排版、Godot 接口能否编译，几台机器同时跑；同样的文件通过过就跳过，手动跑则全部重来 | ≈ 2 分半，跳过时 1 分钟内 |
 | `.github/workflows/native-speed.yml` | 碰到 Godot 版规则的 PR 和 main 推送、每周、手动 | 同一台机器上和旧版本打同样三场仗，单步慢 10% 以上就红；旧版本能用 main 上次编好的就不再编 | ≈ 3 到 4 分钟 |
-| `.github/workflows/e2e.yml` | 合并到 main 后、每天、手动 | Playwright 浏览器测试，按 spec 分 7 组并行 | ≈ 10 分钟 |
+| `.github/workflows/art.yml` | 碰到美术原件或模型的 PR 和 main 推送 | 美术原件目录齐全、模型贴图没有撕裂 | ≈ 5 分钟 |
+| `.github/workflows/ci.yml` | **只手动** | 网页版：`npm run check`、`npm run build`、`npm run bench`、`packages/kernels` 的 Rust 测试 | ≈ 6 分钟 |
+| `.github/workflows/e2e.yml` | **只手动** | 网页版：Playwright 浏览器测试，按 spec 分 7 组并行 | ≈ 10 分钟，有时更久 |
 
-- **PR 上看不到 e2e 结果**。e2e 在 main 上失败会自动开一个 `e2e-failure` issue，下次通过自动关闭。
-  看到这个 issue 优先修。改动碰到界面、操作、存档、加载、渲染时，合并前在本地先跑相关的 spec：
-  `npm run build && npx playwright test games/bastion3d/e2e/<文件>`（云端：
+- **网页版的测试 2026-12-31 起不再自动跑**（用户定：只测 Godot 版）。要跑时在 GitHub 的 Actions 页选 `ci` 或 `e2e`，
+  点 Run workflow 选分支；或者 `gh workflow run ci.yml --ref <分支>`。要恢复自动，把两个文件 `on:` 下的触发条件加回来。
+
+- e2e 在 main 上手动跑失败会自动开一个 `e2e-failure` issue，下次通过自动关闭。修网页版严重问题时，碰到界面、操作、存档、
+  加载、渲染，合并前在本地先跑相关的 spec：`npm run build && npx playwright test games/bastion3d/e2e/<文件>`（云端：
   `PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test ... --trace off`）。
 - 本地有显卡的机器用真显卡、6 个浏览器并行跑 e2e（全量约 1 分钟）；`SOFT_GL=1` 改回 CI 的软件渲染、单浏览器（约 11 分钟）。
 - 新增 e2e spec 文件要加进 `e2e.yml` 的某个分组，否则 `scripts/rules.test.ts` 会失败。
