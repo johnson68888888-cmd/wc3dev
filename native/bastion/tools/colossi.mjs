@@ -8,6 +8,7 @@ import { clear } from './clearance.mjs';
 import { fall } from './fall.mjs';
 import { separate } from './limbs.mjs';
 import { mend } from './mend.mjs';
+import { inRow, poised } from './poise.mjs';
 import { SERVANTS, servant } from './retinue.mjs';
 import { skin } from './skins.mjs';
 import { swing } from './swings.mjs';
@@ -21,7 +22,7 @@ function clips(m, seq) {
   function bake(cb) {
     for (const c of own) sample(m, [c.key], c.frames, (index) => cb(index + c.start));
   }
-  return { poses, bake };
+  return { poses, bake, own: own.map((c) => ({ ...c, name: c.key })) };
 }
 /** Bones the shows need to know the place of. `Name.x` and `Name.y` are the directions of its axes. */
 const SOCKETS = {
@@ -116,8 +117,9 @@ export async function lord(data, dst) {
   const m = await getModel(`calamity/${id}`);
   const healed = mend(m.parts[0]);
   if (healed) console.log(id, 'mended', healed);
-  const { poses, bake: run } = clips(m, data.clips);
-  const bake = (cb) => run(clear(id, m, cb));
+  const { poses, bake: run, own } = clips(m, data.clips);
+  m.owner = id;
+  const bake = poised(m, own, (cb, bare) => run(bare ? cb : clear(id, m, cb)));
   data.gear = [];
   const names = SOCKETS[id] ?? [];
   const anchors = Array.from({ length: poses });
@@ -166,7 +168,11 @@ export async function hammer(dst) {
   const key = 'hammer-guard';
   const near = await getModel(`canyon/${key}`);
   fall(near, key, 'Die');
-  const animate = (cb) => sample(near, ['Walk', 'Attack', 'Die', 'Idle'], 20, separate(key, near, cb));
+  near.owner = key;
+  const clips = ['Walk', 'Attack', 'Die', 'Idle'];
+  const animate = poised(near, inRow(clips, 20), (cb, bare) =>
+    sample(near, clips, 20, bare ? cb : separate(key, near, cb)),
+  );
   emit(key, near.parts[0], null, 80, animate);
   emit('hammer', near.parts[1], null, 80, animate);
   skin(`canyon/${key}`, key, dst);

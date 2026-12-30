@@ -197,8 +197,12 @@ void fragment(){
  // The fire that eats it runs ahead of the hole.
  light+=(kind==2||kind==6?vec3(1.1,.04,.04):vec3(1.9,.6,.08))*ebb(.05,0.,left)*smoothstep(0.,.04,gone);
  ALBEDO=mix(own,own*vec3(1.25,.62,.62),flesh*.7)*tint;
- ROUGHNESS=mix(max(mix(.49,.32,skin.b),skin.g),.21,flesh*.85);
- METALLIC=skin.b*.4;
+ // The bodies carry their own finish and open sky (tools/regal.mjs), the swords still the plain map of Tripo.
+ float body=kind==7?0.:1.;
+ ROUGHNESS=mix(mix(max(mix(.49,.32,skin.b),skin.g),skin.g,body),.21,flesh*.85);
+ METALLIC=skin.b*mix(.4,.8,body);
+ AO=mix(1.,skin.r,body);
+ AO_LIGHT_AFFECT=.35;
  EMISSION=light+vec3(.5,.12,.07)*hurt*(.15+graze);
  EMISSION+=moon_edge(plane,VIEW,ALBEDO);
 }

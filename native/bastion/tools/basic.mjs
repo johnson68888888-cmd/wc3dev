@@ -5,6 +5,7 @@ import { geom, getModel, sample } from '../../../experiments/godot-siege/baker.m
 import { aim, flexBow } from './bow.mjs';
 import { dressedMotion } from './carry.mjs';
 import { clear } from './clearance.mjs';
+import { inRow, poised } from './poise.mjs';
 import { restPose } from './rest.mjs';
 import { skin } from './skins.mjs';
 import { swing } from './swings.mjs';
@@ -15,12 +16,13 @@ const rigs = new Map(JSON.parse(read('native/bastion/data/bake/rigs.json')).map(
 function bake(key, part, ix, m) {
   const clips = ['Walk', 'Attack', 'Die', 'Idle', ...(m.casts ?? [])];
   const pose = key === 'ranger-bow' ? flexBow(m, part) : (cb) => cb;
-  const bakePose = (cb) => {
-    const paint = clear(m.owner, m, drape(m, pose(cb)));
+  const play = (cb, bare) => {
+    const paint = bare ? cb : clear(m.owner, m, cb);
     if (m.rest) dressedMotion(m, paint, clips);
     else sample(m, clips, 20, paint);
   };
-  swing(m, key, part, ix, clips.length * 20, bakePose);
+  const show = poised(m, inRow(clips, 20), play);
+  swing(m, key, part, ix, clips.length * 20, (cb) => show(drape(m, pose(cb))));
 }
 export async function mount(m, spec, prop) {
   const item = await getModel(`models/${prop}`);

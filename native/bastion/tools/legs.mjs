@@ -20,7 +20,7 @@ export function twist(bone, q) {
   bone.updateMatrixWorld(true);
 }
 /** The same turn, `k` times as far. */
-function further(q, k) {
+export function further(q, k) {
   const p = q.w < 0 ? new T.Quaternion(-q.x, -q.y, -q.z, -q.w) : q;
   const half = Math.acos(Math.min(1, p.w));
   const s = Math.sin(half);
@@ -29,7 +29,7 @@ function further(q, k) {
 }
 /** The mean stand of each thigh over the clip. */
 function means(legs, at) {
-  const sums = legs.map(() => new T.Vector4());
+  const sums = legs.map(() => new T.Vector4(0, 0, 0, 0));
   for (let i = 0; i < KEYS; i++) {
     at(i);
     for (const [k, [thigh]] of legs.entries()) {

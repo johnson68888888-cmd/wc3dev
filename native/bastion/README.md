@@ -107,7 +107,13 @@ unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the 
 writes the camp model table to colony.json. The director's sites and army use the separate director.json.
 The matching mesh prefixes prevent the two bakes from replacing one another. tools/barracks.mjs [U01 …]
 bakes only its bodies. tools/gait.mjs measures how far the feet of every baked body reach and, with `write`, puts
-that stride into the unit rows: run it from native/bastion after any bake or tool that rewrites them.
+that stride and the seconds of the idle into the unit rows: run it from native/bastion after any bake or tool that
+rewrites them. Every bake passes through tools/poise.mjs: it spreads the fitted corrections over neighbouring poses,
+closes the loops, slows a joint that jumps and leads a move out of and back into the stance. gait-forms.mjs holds what
+one body needs beyond that. gait-check.mjs then stops the bake if a body twitches or swings arm and leg of one side.
+tools/regal.mjs [K24 …] paints the 4K skins of the calamities from the raw Tripo meshes (RAW_ART, default
+D:/w3cdev-art): folds and edges, then colour, roughness, metal and open sky per material (regal-grade.mjs). Its
+pictures are kept in art/calamity/*/detail and pigment.mjs lays them on the bodies.
 tools/calamity.mjs writes the rows and moves of the calamities, the widow's servants and her
 coffins, tools/doom.mjs their bodies (retinue.mjs the servants'). Tests go through quiet.mjs: a 4K window beside the
 desktop that never covers the screen or takes the keyboard. Append `look` for fixed review cameras

@@ -91,7 +91,7 @@ func batch(k:int)->PackedFloat32Array:
 func split(k:int)->Array:
  if not submitted.has(k):
   var forms:Array=world.roster[k]
-  var sizes:Vector4i=world.sim.split_crowd(k,world.rules.units[k].height,forms.size()==4)
+  var sizes:PackedInt32Array=world.sim.split_crowd(k,world.rules.units[k].height,forms.size())
   var draws:=[sizes]
   for i in forms.size():draws.append(world.sim.crowd_rows(i) if sizes[i] else PackedFloat32Array())
   submitted[k]=draws

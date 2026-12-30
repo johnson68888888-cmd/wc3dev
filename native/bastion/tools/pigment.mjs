@@ -19,6 +19,8 @@ for (const id of ['ranger', 'iron-guard', 'ghoul', 'blademaster', 'frost-knight'
   layers('units', id, [2048, 2048, 1024]);
 for (const id of ['iron-shield', 'iron-hammer', 'ranger-bow', 'blade-sword', 'frost-sword'])
   layers('props', id, [1536, 1024, 1024]);
+// The calamities stand alone on the field and fill the screen (regal.mjs).
+for (const id of ['K24', 'M33', 'N01', 'N02', 'R01', 'V12', 'V13']) layers('calamity', id, [4096, 4096, 2048]);
 
 const when = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 // Repaint only the three reserved charts, on the master maps with their original finish elsewhere.

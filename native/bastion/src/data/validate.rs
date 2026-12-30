@@ -126,7 +126,7 @@ pub fn spec(row: &Row, unit: bool, assets: &Assets) -> Result<(), String> {
 fn unit_fields(row: &Row) -> Result<(), String> {
     fields(
         row,
-        "scalesWithWaves tone warm wild role regen mana manaRegen speed body stride scale bdmg crit \
+        "scalesWithWaves tone warm wild role regen mana manaRegen speed body stride idle scale bdmg crit \
         mul evade taunt factor yaw cap spoils gear skill siege veteran",
     )?;
     if !row.data["warm"].is_boolean()
@@ -139,6 +139,7 @@ fn unit_fields(row: &Row) -> Result<(), String> {
         bounded(row, "shot", 0.01, 4096.)?;
     }
     bounded(row, "body stride", 0.001, 100.)?;
+    bounded(row, "idle", 1.5, 12.)?;
     bounded(row, "regen mana manaRegen speed bdmg mul taunt factor cap", 0., 1_000_000.)?;
     bounded(row, "crit evade", 0., 1.)?;
     bounded(row, "yaw", -100., 100.)?;

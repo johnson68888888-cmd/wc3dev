@@ -16,6 +16,7 @@ import { kneel } from './kneel.mjs';
 import { LORDS, postures } from './lords.mjs';
 import { mended } from './mend.mjs';
 import { embroider, eye, thread } from './needle.mjs';
+import { inRow, poised } from './poise.mjs';
 import { giant } from './ram.mjs';
 import { shoulders } from './shoulders.mjs';
 import { skin } from './skins.mjs';
@@ -57,8 +58,8 @@ function* lordly(m, kin, own) {
 function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS]) {
   const anchors = [];
   const poses = (lord ? [80, ...lord.kin.frames] : lengths).reduce((a, b) => a + b);
-  const play = (capture) => {
-    const cb = clear(m.owner, m, embroider(m, capture));
+  const move = (capture, bare) => {
+    const cb = bare ? capture : clear(m.owner, m, capture);
     if (lord?.clips) {
       for (const i of lord.clips(m)) cb(i);
       return;
@@ -66,6 +67,11 @@ function bake(key, part, m, bones = {}, lord, [clips, lengths] = [CYCLE, LENGTHS
     if (!lord) return sample(m, clips, lengths, cb);
     for (const i of lordly(m, lord.kin, lord.own)) cb(i);
   };
+  const row = lord
+    ? inRow([...CYCLE.slice(0, 4), 'Swing', 'Cast', 'Finale'], [20, 20, 20, 20, ...lord.kin.frames])
+    : inRow(clips, lengths);
+  const show = poised(m, lord ? row.slice(0, 4 + lord.kin.frames.length) : row, move);
+  const play = (capture) => show(embroider(m, capture));
   const names = Object.keys(bones);
   const nodes = names.map((n) => m.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName(bones[n][0])));
   swing(m, key, part, Uint32Array.from(part.geometry.index.array), poses, (cb) =>

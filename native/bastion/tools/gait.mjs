@@ -1,5 +1,6 @@
-// Measure planted feet and falls in baked poses. Use "all" for the full roster, "write" to update common strides.
-import { readFileSync as read, writeFileSync as write } from 'node:fs';
+// Measure planted feet and falls in baked poses. Use "all" for the full roster, "write" to update strides and idle
+// times.
+import { existsSync, readFileSync as read, writeFileSync as write } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const from = new URL('out/data/', root);
@@ -87,5 +88,39 @@ for (const u of units) {
     f(m.drop),
     u.name,
   );
+}
+/** Seconds of the idle clip in the model of every body. */
+function rests() {
+  const art = new URL('../../games/bastion3d/src/assets/', root);
+  const { basic, media } = JSON.parse(read(new URL('data/bake/actors.json', root)));
+  const files = new Map([
+    ...basic.map((key) => [key, `models/${key}`]),
+    ...media.map((m) => [m.key, m.url]),
+    ...units.filter((u) => /^horde-[A-Z]/.test(u.art)).map((u) => [u.art, `legion/${u.art.slice(6)}`]),
+    ...units.filter((u) => u.lord).map((u) => [u.art, `calamity/${u.art}`]),
+  ]);
+  return (key) => {
+    const url = files.has(key) && new URL(`${files.get(key)}.glb`, art);
+    if (!url || !existsSync(url)) return null;
+    const file = read(url);
+    const j = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)));
+    const clip = j.animations?.find((c) => c.name === 'Idle');
+    return clip && Math.max(...clip.samplers.map((s) => j.accessors[s.input].max[0]));
+  };
+}
+/** Nobody breathes faster than this, however short his clip is. */
+const BREATH = 2.4;
+if (process.argv[2] === 'write') {
+  const rest = rests();
+  text = text
+    .trim()
+    .split('\n')
+    .map((line) => {
+      const u = JSON.parse(line);
+      const idle = +Math.max(BREATH, rest(u.model ?? u.art) ?? rest(u.art) ?? 2.9).toFixed(2);
+      return line.replace(/("stride":[\d.]+)(,"idle":[\d.]+)?/, `$1,"idle":${idle}`);
+    })
+    .join('\n')
+    .concat('\n');
 }
 if (process.argv[2] === 'write') write(new URL('data/core/units.jsonl', root), text);

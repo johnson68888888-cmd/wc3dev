@@ -15,7 +15,7 @@ var state:=Color()
 var bodies:Array[MultiMesh]=[]
 var indices:=PackedInt32Array()
 var total:=0
-var slots:=Vector4i(-1,-1,-1,-1)
+var slots:=PackedInt32Array([-1,-1,-1,-1,-1])
 var above:=.0
 var bar:=-1
 var lift:=.0
@@ -58,7 +58,7 @@ func clear()->void:
  pos=Vector2.INF
  total=0
  latest=-1
- slots=Vector4i(-1,-1,-1,-1)
+ slots.fill(-1)
  bar=-1
 
 func capture(w,k:int,p:Vector2,buf:PackedFloat32Array,j:int)->void:
@@ -106,11 +106,11 @@ func attach(b,p:Vector2)->void:
   bar=locate(bars,p)
   if bar>=0:lift=bars[bar+7]-w.elevation(p)
  var split:Array=b.split(kind)
- var sizes:Vector4i=split[0]
+ var sizes:PackedInt32Array=split[0]
  if stable and reuse(split,sizes):return
  var levels:Array=w.roster[kind]
  total=0
- slots=Vector4i(-1,-1,-1,-1)
+ slots.fill(-1)
  for level in levels.size():
   if not sizes[level]:continue
   var rows:PackedFloat32Array=split[level+1]
@@ -130,9 +130,9 @@ func attach(b,p:Vector2)->void:
    total+=1
 
 # Held actors tend to keep their slots. Bounds, both coordinates and the life state have to agree on every level.
-func reuse(split:Array,sizes:Vector4i)->bool:
+func reuse(split:Array,sizes:PackedInt32Array)->bool:
  var first:=-1
- for i in 4:
+ for i in split.size()-1:
   if sizes[i]==0:
    if slots[i]>=0:return false
    continue
