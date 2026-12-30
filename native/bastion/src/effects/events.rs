@@ -154,7 +154,7 @@ fn a_cloaked_patient_and_his_windwalk_batch_share_the_same_sight() {
     let (r, mut g) = crate::tests::setup();
     g.start(&r, 3, 1., false);
     let seat = g.s.acting;
-    let hero = UnitKind::HEROES[2];
+    let hero = UnitKind::BLADEMASTER;
     let patient = P(1., 2.);
     g.s.spawn(&r, seat, hero, patient, false);
     g.hero_spawned(&r, hero);
