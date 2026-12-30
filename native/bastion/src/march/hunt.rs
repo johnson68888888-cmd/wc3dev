@@ -66,7 +66,7 @@ impl Sim {
         }
         let t = self.s.step;
         u.swing = t;
-        if u.workshop_troop() && self.legion_start(r, u, target.unwrap_or(u.pos)) {
+        if r.workshop_troop(u.k) && self.legion_start(r, u, target.unwrap_or(u.pos)) {
             return;
         }
         u.windup = ticks(r.units[u.k].rate * r.zombie.hit_at).max(1);
@@ -74,7 +74,7 @@ impl Sim {
     }
     pub(super) fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
-        if u.windup > 0 && u.workshop_troop() && self.legion_advance(r, u) {
+        if u.windup > 0 && r.workshop_troop(u.k) && self.legion_advance(r, u) {
             return None;
         }
         if !u.target_site && u.victim != 0 && self.near.cloaked.contains(&u.victim) {

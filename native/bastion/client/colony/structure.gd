@@ -30,6 +30,8 @@ var before:=-1.
 var busy:=false
 var open:=false
 var target=null
+# It stands in a match. A wall is one stretch of a run and a gun shoots when the rules say so.
+var lone:=false
 var spent:=0.
 var labour:=0.
 var lift:=0.
@@ -163,8 +165,18 @@ func stretch(hurt:bool)->void:
   for b in node.get_children():b.set_instance_shader_parameter("worn",loss)
 
 func wear(loss:float)->void:
- if id=="D01":return stretch(loss>0.)
+ if id=="D01" and not lone:return stretch(loss>0.)
  for b in bodies:b.set_instance_shader_parameter("worn",loss)
+
+# Where a wall turns, a second stretch lies across it as the first arm of a city wall does.
+func corner(across)->void:
+ if across and not parts.has("arm"):
+  parts.arm=parts.body.duplicate()
+  add_child(parts.arm)
+  for b in parts.arm.get_children():bodies.append(b)
+ if not parts.has("arm"):return
+ parts.arm.visible=across!=null
+ if across:parts.arm.transform=across.transform
 
 func gem()->void:
  var at:=PackedVector3Array()

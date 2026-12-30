@@ -3,7 +3,7 @@ use super::*;
 use serde_json::json;
 const REQUIRED: &str = "climateMap stores war climate studies wild tide sky arcane doom legion champion \
         levels flight soldier burn distance income build zombie sleep storage ministry armor_k soft \
-        matrix frontier siege colony deputy dispatch legacy unsealed";
+        matrix frontier siege colony rites deputy dispatch legacy unsealed";
 use crate::kinds::fixed::LANDS;
 
 pub(super) fn parse<T: serde::de::DeserializeOwned>(v: &Value, row: &Row) -> Result<T, String> {

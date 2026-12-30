@@ -98,7 +98,7 @@ impl View {
             && let Some(slot) = g.s.ancient_pose(r, u.id)
         {
             slot
-        } else if u.workshop_troop()
+        } else if r.workshop_troop(u.k)
             && let Some(slot) = g.s.legion_pose(r, u)
         {
             slot

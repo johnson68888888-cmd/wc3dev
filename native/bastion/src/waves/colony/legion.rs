@@ -1,5 +1,5 @@
-//! Two workshop troops. Aim is locked on wind-up and contact is tested in world space, even if
-//! the chosen victim has gone. Only directors that trained a soldier need a cooldown entry.
+//! The troops whose recipe holds their technique. Aim is locked on wind-up and contact is tested in world space,
+//! even if the chosen victim has gone. Only directors that trained a soldier need a cooldown entry.
 use super::*;
 
 #[derive(Deserialize)]
@@ -50,12 +50,12 @@ impl Technique {
 }
 impl Rules {
     fn technique(&self, k: UnitKind) -> &Technique {
-        &self.colony.factories.iter().find(|p| p.product == k).expect("validated workshop product").attack
+        self.colony.factories.of(k).and_then(|f| f.attack.as_ref()).expect("validated workshop product")
     }
-}
-impl Body {
-    pub(crate) fn workshop_troop(&self) -> bool {
-        matches!(self.k, UnitKind::STITCHED | UnitKind::HOUND)
+    /// It fights by the technique of its recipe. The other troops of the camp have a book of their own moves.
+    #[inline]
+    pub(crate) fn workshop_troop(&self, k: UnitKind) -> bool {
+        self.colony.factories.of(k).is_some_and(|f| f.attack.is_some())
     }
 }
 #[derive(Serialize, Deserialize, Clone, Copy, Default)]
@@ -65,10 +65,10 @@ pub(super) struct Casting {
     reach: f32,
 }
 impl Casting {
-    pub(super) fn valid(&self, s: &State, seat: SeatId, id: u32) -> bool {
+    pub(super) fn valid(&self, r: &Rules, s: &State, seat: SeatId, id: u32) -> bool {
         self.ready < 100_000_000
             && (0.0..=128.).contains(&self.reach)
-            && s.units.iter().find(|u| u.id == id).is_none_or(|u| u.seat == seat && u.workshop_troop())
+            && s.units.iter().find(|u| u.id == id).is_none_or(|u| u.seat == seat && r.workshop_troop(u.k))
     }
 }
 impl State {

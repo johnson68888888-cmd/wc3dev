@@ -85,6 +85,7 @@ impl View {
     }
     fn tracer_rows(&mut self, g: &Sim, r: &Rules) {
         let tick = g.s.step;
+        let own: Vec<P> = g.s.sites.iter().filter(|b| release::own(b.k)).map(|b| b.p).collect();
         for m in g.s.shots.iter().rev().take(512) {
             let span = (m.due - m.fired) as f32;
             let f = (tick - m.fired) as f32 / span;
@@ -94,7 +95,7 @@ impl View {
             let before = f - (1. / span).min(f);
             // A bullet is drawn by its ray.
             let bullet = m.kind == Projectile::Snipe || m.kind == Projectile::Unit(UnitKind::GUNNER);
-            if bullet || !g.s.visible(P(x, z)) {
+            if bullet || !g.s.visible(P(x, z)) || own.contains(&m.src) {
                 continue;
             }
             let lift = m.arc;

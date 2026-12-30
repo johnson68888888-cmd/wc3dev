@@ -103,7 +103,9 @@ Use `lab page=sky set=0,1,2 acts detail=24 bearing=180:-6,296:3 at=.14,.58,1.24`
 `lab page=human stages` checks available levels, construction and damage. `acts hurts` isolates reactions.
 
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
-unwrapped again. tools/horde.mjs writes the horde camp's rows and rule from the web tables. tools/colony.mjs [B01 …]
+unwrapped again. tools/horde.mjs writes the horde camp's fighters and their moves from the web tables.
+tools/colony-rules.mjs writes its buildings, prices, prerequisites, recipes, disciplines and boss rites. It leaves the
+switch `core:colony.expansion` and the native numbers as they are. tools/colony.mjs [B01 …]
 writes the camp model table to colony.json. The director's sites and army use the separate director.json.
 The matching mesh prefixes prevent the two bakes from replacing one another. tools/barracks.mjs [U01 …]
 bakes only its bodies. tools/gait.mjs measures how far the feet of every baked body reach and, with `write`, puts
@@ -184,6 +186,12 @@ works and troops from each director's own stores, guards the nests and sends nig
 Auto selects the full faction at positive difficulty. None of these modes adds a wave director to a pure skirmish.
 Each director remembers sightings from its own scouts. The ordinary wave timetable and seat teams still apply.
 The Stitched and Hound use the contact times and radii defined on their workshop rows in the colony rules.
+
+The plots marked `expansion` in `core:colony` are the 25 buildings of the wider camp, with 14 more troops in its
+recipes. They stay hidden while the switch of that name is off: a colony cannot raise or train them, and no other
+seat can either. `src/waves/colony/tables.rs` reads and checks the rows, `src/waves/colony/expansion/` holds the
+three parts that build on them. A broken row stops the start and is named in the message.
+`look only=camp` lays out every building of the camp as a match draws it.
 
 The additional colony pack uses the existing legion rigs and building materials. Rebuild it after the other
 building packs. The packaged `qa <folder> colony` check takes the rules page, hive, economy and factory through

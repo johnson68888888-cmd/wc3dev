@@ -1,16 +1,20 @@
 //! Choose a colony plot in priority order without drawing random numbers.
 use super::*;
 use std::f32::consts::{PI, TAU};
-struct Growth<'a> {
-    game: &'a Sim,
-    r: &'a Rules,
-    c: &'a Colony,
-    w: &'a Wave,
-    goal: P,
-    homes: Vec<&'a Site>,
+pub(super) struct Growth<'a> {
+    pub(super) game: &'a Sim,
+    pub(super) r: &'a Rules,
+    pub(super) c: &'a Colony,
+    pub(super) w: &'a Wave,
+    pub(super) goal: P,
+    pub(super) homes: Vec<&'a Site>,
 }
 impl Sim {
     pub(super) fn growth(&self, r: &Rules, i: usize) -> Option<Action> {
+        self.prospect(r, i)?.choose()
+    }
+    /// What the acting director weighs before it builds. Nothing without a foe to grow against.
+    pub(super) fn prospect<'a>(&'a self, r: &'a Rules, i: usize) -> Option<Growth<'a>> {
         let s = &self.s;
         let id = s.acting;
         let c = s.seats[id].colony.as_ref()?;
@@ -18,22 +22,20 @@ impl Sim {
         let staff = |b: &&Site| b.hp > 0. && b.seat == id;
         let homes: Vec<_> = s.sites.iter().filter(staff).filter(|b| nest(b.k) && b.ready()).collect();
         let goal = c.objective.or_else(|| s.alive_cities().find(|&p| s.enemy(p)).map(|p| s.mode.slot(p).spawn))?;
-        Growth { game: self, r, c, w, goal, homes }.choose()
+        Some(Growth { game: self, r, c, w, goal, homes })
     }
 }
 impl Growth<'_> {
     fn staffed(&self, b: &Site) -> bool {
         b.hp > 0. && b.seat == self.game.s.acting
     }
-    fn count(&self, k: Building) -> usize {
+    pub(super) fn count(&self, k: Building) -> usize {
         self.game.s.sites.iter().filter(|b| self.staffed(b) && b.k == k).count()
     }
-    fn can(&self, k: Building) -> bool {
-        let works = |k| self.game.s.sites.iter().any(|b| self.staffed(b) && b.k == k && b.ready());
-        self.r.colony.plot(k).is_some_and(|p| self.c.can_pay(p.goods))
-            && self.r.buildings[k].needs.iter().all(|&n| works(n))
+    pub(super) fn can(&self, k: Building) -> bool {
+        self.r.colony.plot(k).is_some_and(|p| self.c.can_pay(p.goods)) && self.c.unlocked(self.r, &self.game.s, k)
     }
-    fn lot(&self, home: &Site, k: Building) -> Option<Action> {
+    pub(super) fn lot(&self, home: &Site, k: Building) -> Option<Action> {
         let Self { r, c, goal, .. } = *self;
         let d = &r.colony;
         let a = &d.raise;
@@ -59,7 +61,7 @@ impl Growth<'_> {
         }
         None
     }
-    fn near(&self, h: &Site, k: Building) -> usize {
+    pub(super) fn near(&self, h: &Site, k: Building) -> usize {
         self.game
             .s
             .sites
@@ -99,6 +101,10 @@ impl Growth<'_> {
             }
             return None;
         }
+        let route = self.route();
+        if route.is_some() {
+            return route;
+        }
         let room = self.count(B::NEST) + self.count(B::HIVE) < d.nests.max;
         if self.can(B::NEST) && room && w.next > s.step + a.calm * HZ {
             let best = self.new_nest();
@@ -106,7 +112,7 @@ impl Growth<'_> {
                 return best;
             }
         }
-        self.expand()
+        self.expand().or_else(|| self.surplus())
     }
     fn new_nest(&self) -> Option<Action> {
         let Self { r, goal, .. } = *self;

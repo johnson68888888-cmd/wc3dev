@@ -168,7 +168,7 @@ impl Sim {
             && (!b.deep || b.k == crate::research::FROST && b.winter == 0)
             && (b.winter == 0 || b.k == crate::research::FROST && b.winter > s.step)
             && b.repair.is_none_or(|left| left > 0. && left <= b.max_hp(r, &s.seats[b.seat].tech))
-            && (r.colony.plot(b.k).is_none() || s.seats[b.seat].colony.as_ref().is_some_and(|c| c.full))
+            && (r.colony.camp(b.k).is_none() || s.seats[b.seat].colony.as_ref().is_some_and(|c| c.full))
             && b.queue.len() <= r.build.queue
             && b.hit <= s.step
             && b.trained < 100_000_000
