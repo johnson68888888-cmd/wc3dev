@@ -4,6 +4,7 @@ const SPEED=22.
 const UNWIND=.3
 ## Bearing gained while the blade is drawn back: the turn starts from rest and reaches full speed at the release.
 const WINDUP=1./3.
+var wind:=preload("res://hero/blade/wind.gd").new()
 var ids:=[]
 var own:=0.
 var clock:=0.
@@ -34,8 +35,9 @@ func turn(world,back:float)->void:
  if seen!=int(s.step):
   seen=int(s.step)
   others.clear()
-  if world.sim.active_batches().has(k):
-   var rows:PackedFloat32Array=world.sim.batch(k)
+  var rows:PackedFloat32Array=world.sim.batch(k)
+  wind.take(rows,seen)
+  if not rows.is_empty():
    for i in range(0,rows.size(),16):
     var at:=Vector2(rows[i+3],rows[i+11])
     if rows[i+12]>=100. and (h==null or at.distance_squared_to(Vector2(h.x,h.z))>.05):others.append(at)

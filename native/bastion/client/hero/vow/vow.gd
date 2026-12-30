@@ -7,6 +7,7 @@ const Ice=preload("res://hero/frost/ice.gd")
 const Impact=preload("res://skills/impact.gd")
 const UP=Vector3.UP
 ## Seconds until the blow (src/hero/vow.rs), its radius, and how far off the light is drawn from, metres.
+const GUARD=1
 const BLOW=.8
 const R=4.6
 const REACH=4.4
@@ -24,7 +25,8 @@ static func setup(b)->void:
  veil.render_priority=-90
  b.add_layer("gloom",QuadMesh.new(),veil,4,false)
 
-static func draw(b,k:int,q:Vector3,t:float)->void:
+static func draw(b,e:Dictionary,q:Vector3,t:float,life:float)->void:
+ var k:=int(e.radius)
  var a:=t-BLOW
  var dark:=smoothstep(0.,BLOW*.8,t)*(1.-smoothstep(.1,1.5,a))
  if dark>.01:b.emit("gloom",Vector3(q.z,DUSK[k],0.),Basis(Vector3(q.x,15.,0.),Vector3(q.z,t,0.),Vector3(q.x,.85*dark,
@@ -39,7 +41,7 @@ static func draw(b,k:int,q:Vector3,t:float)->void:
   0:
    if a<0.:Dawn.wings(b,q,a)
    else:Dawn.dawn(b,q,R,a)
-  1:forge(b,q,a)
+  GUARD:forge(b,e,q,a,life-BLOW)
   2:moons(b,q,a)
   3:crown(b,q,a)
  b.tint=Color.WHITE
@@ -58,9 +60,9 @@ static func gather(b,k:int,q:Vector3,tip:Vector3,t:float)->void:
  Kit.sunlit(b,q,REACH*(1.-.55*u*u),.55*u,t,1.,b.salt,Color(HUE[k])*.5)
  b.lamp(tip,LAMP[k],7.,4.5*u*u)
 
-static func forge(b,q:Vector3,a:float)->void:
+static func forge(b,e:Dictionary,q:Vector3,a:float,life:float)->void:
  if a<0.:return
- b.iron.stomp(b,q,R,a,1.)
+ b.fracture.stomp(b,e,q,R,a,life)
  Kit.motes(b,2,q+UP*.4,R*.9,3.2,a,1.1,b.salt+5,Color(HUE[1],1.5))
  Kit.motes(b,2,q+UP*.3,R*.6,4.4,a-.05,1.3,b.salt+15,Color(HUE[1],1.3))
 

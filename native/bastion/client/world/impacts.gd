@@ -85,6 +85,7 @@ func sort_bodies()->void:
   flesh.append(kind)
 
 func clear()->void:
+ world.visual.rites.blessing.count=0
  next=[0,0,0,0]
  seen=-1
  for m in [drops,pools,rays,prints]:m.visible_instance_count=0
@@ -121,6 +122,8 @@ func strike(rows:Array)->void:
    1:round_of(q,ground+s[5],Vector2(s[3],s[4]))
    2:spatter(Vector3(q.x,ground+.9,q.y),2,Color(.5,1.5,.45),1.,.9)
    3:blast(q,ground)
+   4,5:world.visual.rites.blessing.receive(world,s,Vector3(q.x,ground,q.y))
+ world.visual.rites.blessing.tips.clear()
 
 func body(q:Vector2,ground:float,force:float,k:int)->void:
  var d:Dictionary=world.rules.units[k]

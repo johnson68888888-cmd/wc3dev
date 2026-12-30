@@ -18,8 +18,9 @@ static func setup(b,faults)->void:
  paint.set_shader_parameter("fibre",b.fibre)
  painted_from=[]
  laid.clear()
- b.add_layer("turned",piece(),paint,360,true)
- b.layer("pit",disc(),preload("res://hero/iron/pit.gdshader"),180,-6)
+ b.add_layer("turned",piece(),paint,640,true)
+ b.layer("pit",disc(),preload("res://hero/iron/pit.gdshader"),480,-6)
+ b.fracture.course.setup(b,paint)
  places.clear()
  for i in range(0,faults.verts.size(),2):
   var f:float=faults.tex[i].y

@@ -19,16 +19,32 @@ const ARC=Impact.ARC
 var cold:=Cold.new()
 var spin:=Spin.new()
 var iron:=Iron.new()
+var piercing:=preload("res://hero/watcher/piercing.gd").new()
+var guard:=preload("res://hero/iron/guard.gd").new()
+var fracture:=preload("res://hero/iron/fracture.gd").new()
+var blessing:=preload("res://hero/blessing.gd").new()
 
 func prepare(host)->void:
  sea=false
  defs=host.rules.champion
  await super.prepare(host)
+ blessing.prepare(self)
+ fracture.setup(self)
+ spin.wind.setup(self)
  # Out here the stone lies in daylight.
  batches.stones.material_override.set_shader_parameter("soil",Vector3(.21,.18,.155))
  for school in [cold,Watcher,Blade,Iron,Vow]:
   await host.breathe()
   school.setup(self)
+ piercing.setup(self)
+
+func begin()->void:
+ super.begin()
+ guard.full=0
+ piercing.full=0
+ piercing.blasts=0
+ fracture.count=0
+ spin.wind.bursts=0
 
 ## Whether the player's own hero turns with the storm at `at`.
 func whirls(at:Vector3)->bool:
@@ -62,7 +78,7 @@ func draw(e:Dictionary,p:Vector3,q:Vector3,t:float,life:float,at:Vector3)->bool:
  distant=world.cam.position.distance_to(q)>39.
  if e.key in FORGED and not Prefs.of("gearGlow"):return true
  if e.key=="vow":
-  Vow.draw(self,int(r),at,t)
+  Vow.draw(self,e,p if int(r)==Vow.GUARD else at,t,life)
   return true
  if cold.draw(self,e,p,q,t,life,at) or Watcher.draw(self,e,p,q,r,t,life):return true
  if Blade.draw(self,e,p,q,t,life,at) or Iron.draw(self,e,p,q,t,life,at):return true

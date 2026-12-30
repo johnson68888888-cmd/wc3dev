@@ -17,7 +17,6 @@ const TIP=.71
 const AHEAD=-.31
 ## Frames a second of his cast clip, and its frame when the blow falls.
 const LUNGE=Vector2(9.8,21.92)
-const DRAW=Vector2(2.36,13.15)
 
 static func fade(t:float,a:float,z:float)->float:
  return 1.-smoothstep(a,z,t)

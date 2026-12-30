@@ -104,7 +104,11 @@ pub enum Event {
     Shot(Projectile),
     /// A round that crosses the field at once: muzzle and mark.
     Ray(P, P),
-    Mended(P),
+    Mended {
+        patient: P,
+        priest: Option<(P, f32)>,
+        viewers: u16,
+    },
     Explosion(P, Projectile),
     WeaponContact(P, UnitKind),
     SunArrow {
