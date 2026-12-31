@@ -225,4 +225,12 @@ impl Building {
     pub(crate) const fn at(i: usize) -> Self {
         Self(i)
     }
+    /// A length of wall or a gate in one. Shots pass over it, and few make it their first mark.
+    pub fn wall(self) -> bool {
+        self.gate() || matches!(self, Self::WOOD | Self::STONE | Self::RAMPART)
+    }
+    /// Lets friends through.
+    pub fn gate(self) -> bool {
+        matches!(self, Self::GATE | Self::MAW)
+    }
 }

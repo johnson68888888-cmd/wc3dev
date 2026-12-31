@@ -65,7 +65,7 @@ impl Sim {
                 continue;
             }
             let d = b.spec(r, &self.s.seats[b.seat].tech);
-            let wall = matches!(b.k, Building::STONE | Building::WOOD | Building::GATE);
+            let wall = b.wall();
             let value = if wall {
                 taste.wall
             } else if b.k == CC {

@@ -1,15 +1,26 @@
-// The buildings of the horde camp as rows: numbers, prices, prerequisites, recipes, disciplines and rites from the web
-// game's own tables. Run from the repository root after changing them there: node native/bastion/tools/colony-rules.mjs
+// The buildings of the horde camp as rows: numbers, prices, prerequisites, recipes, disciplines, rites and outworks
+// from the web game's own tables. Run from the repository root after changing them there:
+// node native/bastion/tools/colony-rules.mjs
 import { lines, save } from './move-rows.mjs';
 import { webTables } from './web-data.mjs';
 
 const { server, web } = await webTables();
-const [{ COLONY, COLONY_KEYS, FACTORIES }, { BRANCHES, DISCIPLINES, INDUSTRY }, { SHOTS }, { STORAGE }, { riseOf }] = [
+const [
+  { COLONY, COLONY_KEYS, FACTORIES },
+  { BRANCHES, DISCIPLINES, HELPERS, INDUSTRY },
+  { SHOTS },
+  { STORAGE },
+  { riseOf },
+  { BATTERY },
+  { OUTPOST },
+] = [
   await web('horde-sites'),
   await web('horde-industry'),
   await web('shots'),
   await web('storage'),
   await web('rise'),
+  await web('batteries'),
+  await web('siege'),
 ];
 /** In matches before the expansion. The switch core:colony.expansion hides every other building of the camp. */
 const FIRST = ['S01', 'S03', 'R01', 'R02', 'R03', 'R04', 'T03'];
@@ -23,6 +34,9 @@ const COMMON = {
   ...{ high: 3.66, noise: 1, width: 0, depth: 0, height: 0, saw: [9, 32, 4, 8], perches: [], perchScale: 0.9 },
   ...{ art: '', upgrades: [], menu: -1, help: '', icon: [], material: 'flesh' },
 };
+/** What a shot does besides its damage is written into the web game's flight (foeLand in units/proj-foe.ts): whoever
+ *  stands beside the mark is spared half of a blast, and the binder holds its mark for two seconds. */
+const TOUCH = { D03: { spare: 0.5 }, D04: { bind: 2 }, D05: { spare: 0.5 } };
 function building(k, old) {
   const d = COLONY[k];
   const gun = d.dmg && {
@@ -37,6 +51,7 @@ function building(k, old) {
     ...{ note: d.note, help: d.note, width: d.w, depth: d.depth, height: d.h },
     icon: ['colony', 8, 4, COLONY_KEYS.indexOf(k)],
     ...gun,
+    ...TOUCH[k],
   };
 }
 /** The altar opens with whichever discipline is learnt first, the rostrum with any stitching works
@@ -86,6 +101,25 @@ const muster = {
   ...{ extra: STORAGE.hordeFighters, rally: I.rally, raid: I.forward, pause: I.interval },
   ...{ party: I.slots },
 };
+/** The order in which a rich camp adds what it lacks is that of diversify in ai/horde-director.ts. */
+const outworks = {
+  wall: {
+    ...{ court: INDUSTRY.courtRadius, bank: INDUSTRY.bankRadius, apron: INDUSTRY.apron, bastion: INDUSTRY.bastion },
+    ...{ wing: INDUSTRY.wing, distance: INDUSTRY.wallDistance, tries: INDUSTRY.wallBudget, retry: INDUSTRY.wallRetry },
+    ...{ rebuild: INDUSTRY.rebuild, aside: INDUSTRY.aside, reserve: INDUSTRY.outerReserve },
+  },
+  guns: {
+    ...{ max: BATTERY.horde, extra: STORAGE.hordeGuns, stock: BATTERY.stock, clearance: BATTERY.clearance },
+    ...{ remote: BATTERY.remote, shield: BATTERY.shield, offset: BATTERY.offset, spread: BATTERY.spread },
+    ...{ fallback: BATTERY.fallback, flanks: BATTERY.flanks },
+  },
+  extras: ['R05', 'T04', 'D04', 'D03', 'D05', 'R06', 'T05'].map(core),
+  salvage: OUTPOST.build,
+  marshal: {
+    ...{ at: core(HELPERS.H04.home), unit: unit('H04'), price: goods(HELPERS.H04.cost), seconds: HELPERS.H04.time },
+  },
+  portal: INDUSTRY.forward,
+};
 /** Puts each row where its key already stands, or at the end. */
 function merge(rows, made) {
   for (const row of made) {
@@ -120,6 +154,7 @@ save(
   merge(rules, [
     { key: 'core:rites', value: rites },
     { key: 'core:muster', value: muster },
+    { key: 'core:outworks', value: outworks },
   ]),
 );
 await server.close();

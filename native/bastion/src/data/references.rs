@@ -37,9 +37,13 @@ impl Tables {
         if !r.colony.valid(r) {
             return Err(format!("{} 尸潮势力参数无效", self.get("rules", "core:colony")?.file));
         }
-        let camp =
-            [("core:colony", r.colony.tables(r)), ("core:rites", r.rites.tables(r)), ("core:muster", r.muster.valid())];
-        for (key, found) in camp {
+        let rows = [
+            ("core:colony", r.colony.tables(r)),
+            ("core:rites", r.rites.tables(r)),
+            ("core:muster", r.muster.valid()),
+            ("core:outworks", r.outworks.tables(r)),
+        ];
+        for (key, found) in rows {
             found.map_err(|why| {
                 format!("{} 尸潮名单有误：{why}", self.get("rules", key).map_or(key, |row| &row.file))
             })?;

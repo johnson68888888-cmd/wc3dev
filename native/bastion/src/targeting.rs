@@ -39,7 +39,11 @@ impl Site {
         self.p.offset((p.0 - self.p.0).clamp(-x, x), (p.1 - self.p.1).clamp(-z, z))
     }
     pub fn wall(&self) -> bool {
-        matches!(self.k, Building::WOOD | Building::STONE | Building::GATE)
+        self.k.wall()
+    }
+    /// Friends walk through it. The maw of the horde parts for them while it still grows.
+    pub fn passage(&self) -> bool {
+        self.k.gate() && (self.ready() || self.k == Building::MAW && self.hp > 0.)
     }
     pub fn defensive(&self, r: &Rules) -> bool {
         r.buildings[self.k].damage > 0. || self.wall() || !self.crew.is_empty()

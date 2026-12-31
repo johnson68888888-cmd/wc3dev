@@ -67,12 +67,19 @@ impl Field {
         self.settle(s, r);
         let dirty = stale.start.min(self.span.start)..stale.end.max(self.span.end);
         self.passable[dirty.clone()].copy_from_slice(&self.cells[dirty.clone()]);
+        self.march_gates(s);
         self.dist[dirty].fill(u16::MAX);
         for &c in &self.work {
             self.dist[c as usize] = 0
         }
-        flood(&self.cells, &mut self.work, &mut self.dist, &mut self.destinations);
+        flood(&self.passable, &mut self.work, &mut self.dist, &mut self.destinations);
         self.lanes.route(s, r, &self.cells, &self.dist);
+    }
+    /// The field that all of the horde shares leads through its own gates, not through those of a city.
+    pub(super) fn march_gates(&mut self, s: &State) {
+        for &(i, id) in &self.gates {
+            self.passable[i] = if s.teams.guided(id) { self.cells[i] } else { 0 }
+        }
     }
     fn plant(&mut self, s: &State) {
         for cell in self.planted.drain(..) {
@@ -91,11 +98,15 @@ impl Field {
         self.owners.clear();
         self.forts.clear();
         self.gates.clear();
+        self.walled = 0;
         self.work.clear();
         let divide = s.combined() && !s.mode.waves.is_empty();
         self.destinations.resize(if divide { N } else { 0 }, SeatId::default());
         for b in s.sites.iter().filter(|b| b.hp > 0.) {
             self.owners.insert(b.id, b.seat);
+            if b.wall() && !b.seat.in_set(s.teams.bases) {
+                self.walled |= b.seat.bit()
+            }
             for c in footprint(b.p, r.buildings[b.k].dims(b.vertical)) {
                 self.cells[c] = b.id;
                 within(&mut self.span, c);
@@ -110,7 +121,7 @@ impl Field {
                 }
             }
         }
-        for b in s.sites.iter().filter(|b| b.k == crate::research::GATE && b.ready()) {
+        for b in s.sites.iter().filter(|b| b.passage()) {
             self.gates.extend(footprint(b.p, r.buildings[b.k].dims(b.vertical)).map(|cell| (cell, b.seat)))
         }
     }

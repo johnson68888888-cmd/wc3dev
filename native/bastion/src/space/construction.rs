@@ -10,7 +10,7 @@ impl Field {
         let additions = &s.sites[from..];
         if additions.iter().any(|b| {
             b.hp <= 0.
-                || b.k == crate::research::GATE
+                || b.k.gate()
                 || !s.mode.waves.is_empty() && !s.mode.waves.iter().any(|w| s.teams.hostile(w.seat, b.seat))
         }) {
             return false;
@@ -18,9 +18,7 @@ impl Field {
         self.revision += 1;
         self.spare.append(&mut self.routes);
         self.work.clear();
-        for &(i, _) in &self.gates {
-            self.passable[i] = self.cells[i];
-        }
+        self.march_gates(s);
         let divide = !self.destinations.is_empty();
         for b in additions {
             self.owners.insert(b.id, b.seat);
@@ -47,7 +45,7 @@ impl Field {
             let next = self.dist[i].saturating_add(1);
             for &offset in &OFF[..4] {
                 let j = i.wrapping_add_signed(offset);
-                if j < N && self.cells[j] == 0 && self.dist[j] > next {
+                if j < N && self.passable[j] == 0 && self.dist[j] > next {
                     self.dist[j] = next;
                     if divide {
                         self.destinations[j] = self.destinations[i]

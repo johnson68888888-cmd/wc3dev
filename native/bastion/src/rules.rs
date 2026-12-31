@@ -1,6 +1,6 @@
 //! Validated native balance rows. Per-scenario overrides belong with the row they modify.
-use crate::kinds::Table;
-use crate::kinds::{ArmorKind, Building, DamageKind, Keys, UnitKind};
+use crate::kinds::{ArmorKind, Building, DamageKind, Keys, Table, UnitKind};
+use crate::waves::colony::mutations::Hit;
 pub use crate::waves::plan::*;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -74,6 +74,10 @@ pub struct Spec {
     pub idle: f32,
     pub arc: f32,
     pub high: f32,
+    /// Share of its blast that whoever stands beside the mark is spared.
+    pub spare: f32,
+    /// Seconds for which its shot binds the mark.
+    pub bind: f32,
 }
 pub use crate::kinds::Skill;
 #[derive(Deserialize)]
@@ -217,6 +221,7 @@ pub struct Rules {
     pub colony: crate::waves::colony::Industry,
     pub rites: crate::waves::colony::Rites,
     pub muster: crate::waves::colony::Drill,
+    pub outworks: crate::waves::colony::Defences,
     pub mode: crate::seats::Mode,
     #[serde(skip)]
     pub keys: Arc<Keys>,
@@ -284,16 +289,10 @@ impl Rules {
         }
         Ok(())
     }
-    pub fn damage(
-        &self,
-        power: f32,
-        attack: DamageKind,
-        victim: &Spec,
-        extra: f32,
-    ) -> crate::waves::colony::mutations::Hit {
+    pub fn damage(&self, power: f32, attack: DamageKind, victim: &Spec, extra: f32) -> Hit {
         let a = victim.armor + extra;
         let effective = a.min(self.soft.at) + (a - self.soft.at).max(0.) * self.soft.rate;
         let power = power * self.matrix[attack.index()][victim.shield.index()] / (1. + effective * self.armor_k);
-        crate::waves::colony::mutations::Hit::new(power, attack)
+        Hit::new(power, attack)
     }
 }

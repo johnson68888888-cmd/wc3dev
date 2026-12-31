@@ -16,6 +16,7 @@ impl Cause {
     pub fn of(m: &Missile) -> Self {
         match m.kind {
             Projectile::Tower
+            | Projectile::Camp(_)
             | Projectile::Arrow
             | Projectile::Frost
             | Projectile::DeepFrost

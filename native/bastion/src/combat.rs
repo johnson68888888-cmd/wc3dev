@@ -64,6 +64,9 @@ impl Sim {
                     m,
                     &mut self.s.events,
                 ));
+                if let Projectile::Camp(k) = m.kind {
+                    self.fetter(i, r.buildings[k].bind)
+                }
             }
         } else if self.s.opposing_sites()
             && let Some(j) = self.s.sites.iter().position(|b| b.id == m.id)
@@ -75,14 +78,18 @@ impl Sim {
     fn splash_damage(&mut self, r: &Rules, m: Missile) -> u32 {
         let mut credit = 0;
         let tick = self.s.step;
+        let spare = if let Projectile::Camp(k) = m.kind { r.buildings[k].spare } else { 0. };
         self.near.visit(m.dst, m.splash + r.widest, |i| {
             let u = &mut self.s.units[i];
             if self.s.teams.hostile(self.s.acting, u.seat) && gap(u.pos.dist2(m.dst), r.units[u.k].body) <= m.splash {
+                let m = if u.id == m.id { m } else { Missile { damage: m.damage * (1. - spare), ..m } };
                 credit += u32::from(self.s.seats[self.s.acting].tech.munition(r, u, tick, m, &mut self.s.events));
             }
             true
         });
-        self.s.damage_sites(r, m.attack, m.damage, |b| b.edge(r, m.dst).dist2(m.dst) <= m.splash * m.splash);
+        // A blast that spares what is beside its mark leaves every building but the mark alone.
+        let struck = |b: &Site| b.edge(r, m.dst).dist2(m.dst) <= m.splash * m.splash && (spare == 0. || b.id == m.id);
+        self.s.damage_sites(r, m.attack, m.damage, struck);
         self.s.emit(Event::Explosion(m.dst, m.kind));
         credit
     }

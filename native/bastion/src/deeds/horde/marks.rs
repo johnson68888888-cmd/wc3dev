@@ -111,6 +111,15 @@ impl Sim {
             }
         }
     }
+    /// Binds the body in row `i`, as a blow that binds does.
+    pub(crate) fn fetter(&mut self, i: usize, seconds: f32) {
+        let u = self.s.units[i];
+        if seconds > 0. && u.alive() && !self.protected(&u) {
+            let until = self.s.step + ticks(seconds);
+            let m = self.s.band.marks.entry(u.id).or_default();
+            m.bind = m.bind.max(until)
+        }
+    }
     /// Everybody within `reach` of `p`, struck by what armour does not know.
     fn sear(&mut self, r: &Rules, by: Who, p: P, reach: f32, dmg: f32) -> Vec<Foe> {
         let mut hit = self.foes_near(r, by.seat, p, reach);

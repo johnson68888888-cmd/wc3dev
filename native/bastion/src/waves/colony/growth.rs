@@ -39,11 +39,11 @@ impl Growth<'_> {
         let Self { r, c, goal, .. } = *self;
         let d = &r.colony;
         let a = &d.raise;
-        let start = home.p.aim(goal) + if k == B::SPIKE { 0. } else { PI };
+        let start = home.p.aim(goal) + if matches!(k, B::SPIKE | B::PORTAL) { 0. } else { PI };
         let limit = match k {
             B::SPIKE => a.spike_r,
             B::POOL => a.pool_r,
-            _ => [0., r.buildings[home.k].zone],
+            _ => [0., c.reach(home.id)],
         };
         for &radius in &d.court {
             if !(limit[0]..=limit[1]).contains(&radius) {
@@ -53,7 +53,7 @@ impl Growth<'_> {
                 let offset = j.div_ceil(2) as f32 * if j % 2 == 0 { 1. } else { -1. };
                 let angle = start + offset * TAU / a.tries as f32;
                 if let Some(p) = self.game.plot_at(r, home.p, k, angle, radius)
-                    && c.on_soil(p)
+                    && c.takes(r, k, p)
                 {
                     return Some(Action::Grow { site: k, p, home: home.id });
                 }

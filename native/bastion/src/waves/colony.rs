@@ -18,7 +18,7 @@ use crate::research::Answer;
 use crate::{game::Sim, math, model::*, random::Dice, seats::Controller};
 use Building as B;
 pub use defs::{Industry, Level};
-pub use expansion::{muster::Drill, rites::Rites};
+pub use expansion::{muster::Drill, outworks::Defences, rites::Rites};
 use serde::{Deserialize, Serialize};
 type Goods = [i32; 3];
 
@@ -87,6 +87,8 @@ pub enum Action {
     Brood { temple: u32 },
     Raid { final_push: bool },
     Guard { home: u32 },
+    Wall { side: u8 },
+    Marshal { home: u32 },
 }
 
 impl Rules {
@@ -155,7 +157,6 @@ impl Colony {
     fn collect(&mut self, r: &Rules, s: &State, id: SeatId) {
         let d = &r.colony;
         let mut gains = [0; 3];
-        let mut cap = d.cap;
         for b in s.sites.iter().filter(|b| b.seat == id && b.ready()) {
             match b.k {
                 B::NEST => {
@@ -165,14 +166,10 @@ impl Colony {
                 B::FLESH => gains[0] += d.produce[0],
                 B::BONE => gains[1] += d.produce[1],
                 B::SOUL => gains[2] += d.produce[2],
-                B::DEPOT => {
-                    for (limit, m) in cap.iter_mut().zip(d.store) {
-                        *limit += m
-                    }
-                }
                 _ => {}
             }
         }
+        let cap = r.colony.room(s, id);
         let rate = d.rate[r.horde_tier(s.difficulty)];
         for (i, income) in gains.into_iter().enumerate() {
             let amount = income * rate + self.remainder[i];
@@ -286,6 +283,8 @@ impl Sim {
             Action::Brood { temple } => self.brood(r, &mut c, temple),
             Action::Raid { final_push } => self.buy_party(r, &mut c, None, final_push),
             Action::Guard { home } => self.buy_party(r, &mut c, Some(home), false),
+            Action::Wall { side } => self.raise_wall(r, &mut c, side),
+            Action::Marshal { home } => self.call_marshal(r, &mut c, home),
         };
         self.s.seats[id].colony = Some(c);
         result

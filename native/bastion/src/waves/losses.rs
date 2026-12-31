@@ -102,9 +102,7 @@ impl Sim {
             let wave = self.s.phase().number;
             let record = &mut self.s.seats[b.seat].record;
             record.ruins += 1;
-            record
-                .run
-                .loses(matches!(b.k, Building::WOOD | Building::STONE | Building::GATE), wave.min(r.legacy.score.last));
+            record.run.loses(b.wall(), wave.min(r.legacy.score.last));
             self.s.seats[b.seat].tech.jobs.retain(|j| j.site != b.id);
             self.changed = true;
             self.s.emit(Event::Removed(b.id));

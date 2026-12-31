@@ -1,5 +1,5 @@
 //! Projectiles are distinct from their source actor. Variant tags never double as troop types.
-use super::UnitKind;
+use super::{Building, UnitKind};
 use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -16,6 +16,8 @@ pub enum Projectile {
     DeepFrost,
     Incendiary,
     Tower,
+    /// From a gun of the horde camp. What it does besides its damage is in the row of the gun.
+    Camp(Building),
 }
 impl Projectile {
     pub fn for_skill(actor: UnitKind, skill: Skill) -> Self {
@@ -47,7 +49,7 @@ impl Projectile {
             Self::Frost => 17,
             Self::DeepFrost => 18,
             Self::Incendiary => 19,
-            Self::Tower => 20,
+            Self::Tower | Self::Camp(_) => 20,
         }
     }
 }
