@@ -56,7 +56,7 @@ func lair()->bool:
 func chores()->Array:
  var id:String=seen().get("colony","")
  if seen().get("still","")=="yak":return [["idle","站立"],["work","行走"]]
- if id=="D02":return [["idle","关门"],["work","开门"]]
+ if id=="D02" or id in House.Hall.GATES:return [["idle","关门"],["work","开门"]]
  if id in ["D03","D04","D05"]:return [["idle","待命"],["work","攻击"]]
  return [["idle","待机"],["work","生产"]] if lair() and id[0]!="D" else []
 
