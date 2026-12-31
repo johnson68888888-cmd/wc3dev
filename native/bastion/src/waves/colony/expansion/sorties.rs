@@ -30,7 +30,7 @@ impl State {
     /// Asked for every body of the horde in every step.
     #[inline]
     pub(crate) fn errand(&self, r: &Rules, u: &Body) -> Option<P> {
-        if !r.colony.expansion || r.colony.factories.place(u.k).is_none() && u.k != r.outworks.marshal.unit {
+        if r.colony.factories.place(u.k).is_none() && u.k != r.outworks.marshal.unit {
             return None;
         }
         self.seats[u.seat].colony.as_ref()?.expansion.muster.sortie.of(u.id, self.step)

@@ -78,7 +78,7 @@ fn wall_in(r: &Rules, key: usize, n: usize) -> Option<()> {
 }
 #[test]
 fn a_whole_court_leaves_every_way_open_on_every_map() {
-    let r = wide();
+    let (r, _) = setup();
     let total: usize = std::thread::scope(|s| {
         let runs: Vec<_> = (0..r.maps.len())
             .map(|key| {
@@ -92,7 +92,7 @@ fn a_whole_court_leaves_every_way_open_on_every_map() {
 }
 #[test]
 fn a_wall_across_the_only_pass_is_refused() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = land(&r, 0);
     let p = g.s.base(g.s.acting).unwrap().p;
     let at = |x: i32, z: i32| p.offset(x as f32, z as f32).cell();
@@ -118,7 +118,7 @@ fn a_wall_across_the_only_pass_is_refused() {
 }
 #[test]
 fn only_the_horde_walks_through_the_maw_and_soldiers_break_in() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = land(&r, 1);
     let (id, me) = (g.s.raider(), g.s.acting);
     let l = line(&mut g);
@@ -162,4 +162,18 @@ fn only_the_horde_walks_through_the_maw_and_soldiers_break_in() {
     }
     assert!(own(&g, B::RAMPART).len() + own(&g, B::MAW).len() < pieces, "nobody struck the wall");
     assert!(g.s.units.iter().any(|u| troops.contains(&u.id) && enclosed(&l, u.pos, &r)), "nobody got in");
+}
+/// The wild dead march with the last wave. A maw that stayed shut for them left them before it, and the match never ended.
+#[test]
+fn a_maw_lets_the_wild_dead_through_and_stays_shut_for_a_town() {
+    let (r, _) = setup();
+    let mut g = land(&r, 1);
+    let (id, me, wild, l) = (g.s.raider(), g.s.acting, g.s.guards(), line(&mut g));
+    enclose(&mut g, &r, &l);
+    assert!([id, me, wild].windows(2).all(|w| w[0] != w[1]));
+    assert_eq!([id, wild, me].map(|seat| g.field.pass(l.p, seat)), [true, true, false]);
+    let (inside, outside) = (l.at(-1, 0), l.at(1, 0));
+    assert_ne!(g.field.walk(wild, outside, Some(inside)), outside);
+    assert!(stroll(&mut g, wild, outside, inside.offset(l.at(-1, 0).0 - l.p.0, l.at(-1, 0).1 - l.p.1)));
+    assert!(!g.field.pass(l.p, me));
 }

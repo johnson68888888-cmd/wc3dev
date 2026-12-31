@@ -86,7 +86,7 @@ impl Field {
         let cell = p.cell();
         self.cells[cell] == 0
             || (!self.gates.is_empty()
-                && self.gates.iter().any(|&(i, owner)| cell == i && self.teams.friendly(seat, owner)))
+                && self.gates.iter().any(|&(i, owner)| cell == i && self.teams.admits(owner, seat)))
     }
     /// Whether anybody has walls or a city that `seat` may have to break into.
     fn besieges(&self, seat: SeatId) -> bool {

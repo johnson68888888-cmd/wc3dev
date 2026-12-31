@@ -98,10 +98,6 @@ impl View {
             && let Some(slot) = g.s.ancient_pose(r, u.id)
         {
             slot
-        } else if r.workshop_troop(u.k)
-            && let Some(slot) = g.s.legion_pose(r, u)
-        {
-            slot
         } else if let Some(pose) = g.s.deed_pose(r, u) {
             pose
         } else if let Some(blow) = g.strike_pose(r, u) {

@@ -13,7 +13,7 @@ const GORE=Color(.17,.012,.01)
 const CHIP=Color(.9,.62,.3)
 const PRINTS=400
 const HORDE=["walker-a","walker-b","runner","fatty","plague-king","ghoul","spitter","elite","champion","bloat","ram",
- "breaker","S02","S04","calamity-bonebearer"]
+ "breaker","calamity-bonebearer"]
 # Bodies of stone, wood and metal do not bleed. By the model, so that a hired one is what the wild one is.
 const HARD=["visitor-U0","visitor-J2","visitor-J3","arc-U05","arc-E03R","stone-warden","tomb-oak","caldera",
  "crown-stag","colossus","iron-stag-beetle","coffin","sky-sentry","sky-marksman","sentinel"]

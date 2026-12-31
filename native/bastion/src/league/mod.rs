@@ -27,6 +27,7 @@ impl Fixture<'_> {
     fn layout(&self, r: &Rules) -> Result<Lobby, String> {
         let b = r.maps.get(self.key).ok_or("unknown map")?;
         let (levels, level, contest, waves) = match self.solo().0 {
+            "easy" => (&[3][..], r.levels[0].v, false, true),
             "normal" | "towers" | "orders71" | "orders72" | "fixed72" => (&[3][..], r.levels[1].v, false, true),
             "hard" | "hard72" => (&[3][..], r.levels[2].v, false, true),
             "nightmare" | "nightmare72" => (&[3][..], r.levels[3].v, false, true),

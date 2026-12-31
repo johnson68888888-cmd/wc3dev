@@ -49,7 +49,7 @@ impl Chapter {
             && (1..=16).contains(&z.span)
             && z.sites.iter().enumerate().all(|(i, q)| {
                 let d = &r.buildings[q.site];
-                r.colony.camp(q.site).is_none()
+                r.colony.plot(q.site).is_none()
                     && d.hp > 0.
                     && d.gold == 0
                     && d.wood == 0

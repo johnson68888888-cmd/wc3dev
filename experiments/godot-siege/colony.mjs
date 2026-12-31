@@ -1,11 +1,11 @@
-// The director has its own pack. Keep its buildings and troops out of the human upgrade ladders.
+// The director has its own pack. Keep its buildings out of the human upgrade ladders. Its troops are baked by
+// native/bastion/tools/barracks.mjs.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as T from 'three';
 import { COLONY, PACKED_FOR } from '../../games/bastion3d/src/data/horde-sites.ts';
-import { dressedModel } from '../../native/bastion/tools/bind.mjs';
 import { skin } from '../../native/bastion/tools/skins.mjs';
 import { distant, replaceSurface } from '../../native/bastion/tools/surfaces.mjs';
-import { destination, emit, fine, geom, getModel, rough, sample, texture } from './baker.mjs';
+import { destination, fine, geom, getModel, texture } from './baker.mjs';
 
 const dst = 'native/bastion/out/data/';
 mkdirSync(dst, { recursive: true });
@@ -14,7 +14,6 @@ for (const key of ['colony', 'ward'])
   copyFileSync(`games/bastion3d/src/assets/icons/2x/${key}.webp`, `${dst}${key}.webp`);
 const works = {};
 const lots = readFileSync('native/bastion/data/core/buildings.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
-const tracks = JSON.parse(readFileSync('games/bastion3d/src/data/legion-tracks.json', 'utf8'));
 const rules = readFileSync('native/bastion/data/core/rules.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
 const seal = rules.find((row) => row.key === 'core:unsealed').value.seal;
 const nests = Object.fromEntries(
@@ -110,21 +109,4 @@ async function site(key) {
   console.log(key, n, near.length / 3, far.length / 3, top);
 }
 for (const key of [...buildings, ...camp, ...Object.keys(nests)]) await site(key);
-for (const key of ['S02', 'S04']) {
-  const model = await dressedModel(`legion/${key}`);
-  const part = model.parts[0];
-  const track = tracks.find((row) => row.id === key);
-  model.scene.scale.setScalar(track.height / model.scene.userData.rigHeight);
-  model.scene.rotation.y = -Math.PI / 2;
-  const clips = ['Walk', 'Attack', 'Death', 'Idle', 'Cast'];
-  if (clips.some((key) => !model.animations.find((a) => a.name === key))) throw Error(`Missing motion ${key}`);
-  for (const [suffix, indices] of [
-    ['', fine(part, 5400)],
-    ['-mass', rough(part, 1050)],
-    ['-horizon', rough(part, 260)],
-  ]) {
-    emit(key + suffix, part, indices, clips.length * 20, (cb) => sample(model, clips, 20, cb));
-  }
-  if (!skin(`legion/${key}`, key, dst)) throw Error(`Missing paint ${key}`);
-}
-writeFileSync(`${dst}director.json`, JSON.stringify({ works, troops: geom }));
+writeFileSync(`${dst}director.json`, JSON.stringify({ works }));

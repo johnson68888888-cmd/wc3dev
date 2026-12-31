@@ -20,7 +20,7 @@ func run(host,path:String)->void:
  check_display()
  var w=game.world
  var pack:Dictionary=w.read_json("director")
- check(not pack.works.is_empty() and not pack.troops.is_empty(),"director sites and troops")
+ check(not pack.works.is_empty(),"director sites")
  check(pack.works.R01[0].mesh=="director-R01","independent mesh for the raid pit")
  var buildings:Dictionary=w.read_json("colony")
  check(buildings.has("B01") and buildings.has("R01") and not buildings.has("troops"),"separate camp models")
@@ -51,9 +51,8 @@ func hive_growth(dens:Array,w)->void:
  for rec in w.works.sites.values():
   if rec.b.seat!=game.s.seat:
    check(rec.key!="house" and not Ids.plans.has(rec.b.k),"own mesh "+rec.key)
- for k in ["S02","S04"]:
-  check(w.meshes.has(k) and w.meshes[k].has("skin") and w.meshes.has(k+"-mass") and w.meshes.has(k+"-horizon"),
-   "motion and paint "+k)
+ for k in ["horde-S02","horde-S04"]:
+  check(w.meshes.has(k) and w.meshes[k].has("skin"),"motion and paint "+k)
  await play(3300)
  check(game.s.wave>=1 and game.s.status==0 and game.s.step==5600,"fighting after first two waves")
  await centre(p+Vector2(0.,7.),52.)

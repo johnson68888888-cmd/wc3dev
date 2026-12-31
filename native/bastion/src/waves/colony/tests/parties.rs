@@ -1,4 +1,4 @@
-//! Orders, reinforcement limits and workshop attack timing.
+//! Orders and reinforcement limits.
 use super::*;
 #[test]
 fn saving_a_fake_director_queue_cannot_spawn_a_hero_or_corrupt_the_loaded_game() {
@@ -72,90 +72,6 @@ fn loss_of_the_last_hive_lets_soil_recede_and_removes_its_blessing() {
     let c = g.s.seats[id].colony.as_ref().unwrap();
     assert!(c.rot.is_empty());
     assert!(g.s.units.iter().filter(|u| u.seat == id).all(|u| u.totem.is_none() && !u.asleep));
-}
-
-#[test]
-fn workshop_strikes_lock_the_contact_point_and_restore_between_hits() {
-    let (r, _) = setup();
-    for (k, first) in [(UnitKind::STITCHED, 17), (UnitKind::HOUND, 12)] {
-        let (mut g, i, q) = workshop_line(&r, k);
-        let mut caster = g.s.units[i];
-        caster.swing = g.s.step;
-        caster.victim = g.s.units[i + 1].id;
-        let victim = caster.victim;
-        let hp = g.s.units[i + 1].hp;
-        assert!(g.legion_start(&r, &mut caster, q));
-        g.s.units[i] = caster;
-        let tick = |g: &mut Sim| {
-            let mut caster = g.s.units[i];
-            g.s.step += 1;
-            assert!(g.legion_advance(&r, &mut caster));
-            g.s.units[i] = caster;
-        };
-        for _ in 1..first {
-            tick(&mut g)
-        }
-        assert_eq!(g.s.units[i + 1].hp, hp);
-        assert!(g.s.legion_pose(&r, &g.s.units[i]).unwrap().0 >= 80.);
-        tick(&mut g);
-        let after = g.s.units[i + 1].hp;
-        assert!(after < hp);
-        assert_eq!(g.s.units[i + 2].hp, after);
-        assert_eq!(g.s.units[i + 3].hp, hp);
-        if k == UnitKind::STITCHED {
-            check_second_hit(&mut g, &r, (i, q), victim, first, after, tick);
-        } else {
-            assert_eq!(g.s.units[i + 1].stun, first + 18);
-            assert_eq!(g.s.units[i + 3].stun, 0);
-        }
-        while g.s.units[i].windup > 0 {
-            tick(&mut g)
-        }
-        let mut next = g.s.units[i];
-        assert!(g.legion_start(&r, &mut next, q));
-        assert!(g.s.legion_pose(&r, &next).unwrap().0 < 40.);
-        g.s.step = 7 * HZ;
-        assert!(g.legion_start(&r, &mut next, q));
-        assert_eq!(g.s.legion_pose(&r, &next).unwrap().0, 80.);
-    }
-}
-fn check_second_hit(
-    g: &mut Sim,
-    r: &Rules,
-    (i, q): (usize, P),
-    victim: u32,
-    first: u32,
-    after: f32,
-    tick: impl Fn(&mut Sim),
-) {
-    let me = g.s.acting;
-    assert_eq!(g.s.seats[me].rended[&victim], (first + 5 * HZ, 3.));
-    g.s.units[i + 2].pos = q.offset(0., 3.);
-    let save = g.save();
-    for _ in first..26 {
-        tick(g)
-    }
-    assert!(g.s.units[i + 1].hp < after);
-    assert_eq!(g.s.units[i + 2].hp, after);
-    assert_eq!(g.s.seats[me].rended[&victim], (26 + 5 * HZ, 6.));
-    let result = digest::full(&g.s);
-    g.load(r, &save).unwrap();
-    for _ in first..26 {
-        tick(g)
-    }
-    assert_eq!(digest::full(&g.s), result);
-}
-fn workshop_line(r: &Rules, k: UnitKind) -> (Sim, usize, P) {
-    let mut g = start(r, 0, 1.);
-    let id = g.s.raider();
-    let me = g.s.acting;
-    let q = g.s.base(me).unwrap().p.offset(8., 0.);
-    let i = g.s.units.len();
-    g.s.spawn(r, id, k, q.offset(-1., 0.), false);
-    g.s.spawn(r, me, UnitKind::GUARD, q, false);
-    g.s.spawn(r, me, UnitKind::GUARD, q.offset(0., 2.24), false);
-    g.s.spawn(r, me, UnitKind::GUARD, q.offset(0., 2.26), false);
-    (g, i, q)
 }
 
 #[test]

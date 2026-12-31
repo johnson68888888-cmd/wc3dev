@@ -105,8 +105,8 @@ kind!(UnitKind,
 "core:hire-thunder-arbiter",
 "core:hire-time-weaver",
 "core:hire-arcane-lord",
-"core:S02",
-"core:S04",
+"core:horde-S02",
+"core:horde-S04",
 "core:N02",
 "core:V13",
 "core:blood-guard",
@@ -150,9 +150,7 @@ COLOSSUS:"core:R01",
 GOD:"core:N02",
 ANCESTOR:"core:V13",
 COFFIN:"core:blood-coffin",
-HAMMER:"core:hammer-guard",
-STITCHED:"core:S02",
-HOUND:"core:S04"
+HAMMER:"core:hammer-guard"
 });
 impl UnitKind {
     pub(crate) const fn at(i: usize) -> Self {

@@ -14,7 +14,7 @@ fn muster(r: &Rules, level: f32) -> (Sim, Vec<u32>) {
     let ids = (0..TROOPS)
         .map(|k| {
             let p = g.field.opening(at.offset((k % 3) as f32, (k / 3) as f32)).unwrap();
-            g.s.spawn(r, id, UnitKind::STITCHED, p, false);
+            g.s.spawn(r, id, r.workshop(B::STITCH).unwrap().product, p, false);
             g.s.units.last().unwrap().id
         })
         .collect();
@@ -38,7 +38,7 @@ fn strike(g: &mut Sim, k: Building) -> P {
 }
 #[test]
 fn the_nearest_troops_relieve_a_building_and_a_marshal_adds_one() {
-    let r = wide();
+    let (r, _) = setup();
     for (level, places) in [(r.levels[0].v, 1), (r.levels[1].v, 2), (r.levels[2].v, 3)] {
         let (mut g, ids) = muster(&r, level);
         let id = g.s.raider();
@@ -65,7 +65,7 @@ fn the_nearest_troops_relieve_a_building_and_a_marshal_adds_one() {
 }
 #[test]
 fn whoever_is_sent_walks_there_and_stays_until_he_is_released() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, _) = muster(&r, 1.);
     let hive = own(&g, B::HIVE)[0].p;
     g.s.step += HZ;
@@ -94,7 +94,7 @@ fn whoever_is_sent_walks_there_and_stays_until_he_is_released() {
 }
 #[test]
 fn an_idle_marshal_stands_by_a_boss_and_goes_on_no_raid() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, _) = muster(&r, 1.);
     let (id, me) = (g.s.raider(), g.s.acting);
     let hive = own(&g, B::HIVE)[0].p;
@@ -123,7 +123,7 @@ fn an_idle_marshal_stands_by_a_boss_and_goes_on_no_raid() {
 }
 #[test]
 fn a_rostrum_trains_one_marshal_at_a_time() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, _) = muster(&r, 1.);
     let id = g.s.raider();
     let m = &r.outworks.marshal;

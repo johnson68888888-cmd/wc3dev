@@ -10,7 +10,7 @@ fn far(g: &Sim) -> P {
 }
 #[test]
 fn a_yard_near_a_pit_takes_a_bone_for_every_body_up_to_the_store() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = land(&r, 1);
     alone(&mut g);
     let (id, p) = (g.s.raider(), far(&g));
@@ -48,7 +48,7 @@ fn a_yard_near_a_pit_takes_a_bone_for_every_body_up_to_the_store() {
 }
 #[test]
 fn the_heart_spreads_the_rot_and_is_no_nest() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = land(&r, 1);
     alone(&mut g);
     let id = g.s.raider();
@@ -98,7 +98,7 @@ fn the_heart_spreads_the_rot_and_is_no_nest() {
 }
 #[test]
 fn a_party_of_a_nest_comes_out_of_the_portal_once_in_a_while() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = land(&r, 1);
     alone(&mut g);
     let id = g.s.raider();
@@ -137,7 +137,7 @@ fn a_party_of_a_nest_comes_out_of_the_portal_once_in_a_while() {
 }
 #[test]
 fn a_camp_adds_its_outworks_while_a_boss_is_bred() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = land(&r, 1);
     for k in [B::PIT, B::FLESH, B::BONE, B::SOUL, B::STITCH] {
         settle(&mut g, &r, k);

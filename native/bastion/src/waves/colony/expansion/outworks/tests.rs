@@ -1,20 +1,15 @@
-//! The outworks in real expeditions with the switch on. Whatever another part of the camp would have to raise first is
+//! The outworks in real expeditions. Whatever another part of the camp would have to raise first is
 //! simply set down.
 use super::super::rites::Discipline;
 use super::line::Line;
 use super::*;
-use crate::tests::{Book, setup};
+use crate::tests::setup;
 mod guns;
 mod marshal;
 mod supply;
 mod walls;
 mod ways;
 
-fn wide() -> Book {
-    let (mut r, _) = setup();
-    r.colony.expansion = true;
-    r
-}
 /// A land with a rich colony that knows both disciplines and has the works that walls wait for.
 fn land(r: &Rules, key: usize) -> Sim {
     let mut g = Sim { data: "out/data".into(), ..Default::default() };

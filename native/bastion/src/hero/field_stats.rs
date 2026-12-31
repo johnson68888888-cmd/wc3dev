@@ -20,11 +20,6 @@ impl Sim {
         if !u.hero() && u.k != GHOUL {
             owner.tech.legion.arm(r, &mut d)
         }
-        if let Some(&(until, loss)) = owner.rended.get(&u.id)
-            && until > t
-        {
-            d.armor = (d.armor - loss).max(0.);
-        }
         if u.condition.sunder > t {
             d.armor = (d.armor - r.wild.stag[2].sunder).max(0.)
         }

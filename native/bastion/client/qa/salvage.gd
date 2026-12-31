@@ -84,7 +84,7 @@ func portraits(qa)->void:
  var states:=["unpowered","switchedOff","overdrive","furnace","scorched"]
  for i in states.size():
   qa.check(hud.ART["status:"+states[i]]==["status-art",5,1,i],"status "+states[i])
- var ids:=["S02","S04","horde-H01","horde-H02","horde-H03","horde-H04","visitor-J3","visitor-arc-S03A",
+ var ids:=["horde-S02","horde-S04","horde-H01","horde-H02","horde-H03","horde-H04","visitor-J3","visitor-arc-S03A",
   "visitor-arc-S07","hire-sky-ascended","hire-arcane-goddess","hire-arcane-empress"]
  var cells:=[6,7,4,5,6,7,9,12,13,9,12,13]
  var sheets:=["horde","horde","retinue","retinue","retinue","retinue","machines","mages","mages",

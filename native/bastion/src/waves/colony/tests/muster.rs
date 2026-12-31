@@ -1,5 +1,5 @@
-//! The ten troops of the wider camp: paid for, trained, let out at their own door, gathered and replaced.
-use super::camp::{colony, stand, wide};
+//! The troops of the works: paid for, trained, let out at their own door, gathered and replaced.
+use super::camp::{colony, stand};
 use super::*;
 /// Solid ground to the field.
 const BLOCK: u32 = u32::MAX;
@@ -55,8 +55,8 @@ fn door(g: &Sim, r: &Rules, site: u32) -> P {
 
 #[test]
 fn each_works_lets_its_soldier_out_on_the_step_where_he_gathers_and_then_fights_with_his_own_moves() {
-    let r = wide();
-    for (k, product) in works(&r).into_iter().filter(|w| r.colony.camp(w.0).unwrap().expansion) {
+    let (r, _) = setup();
+    for (k, product) in works(&r).into_iter() {
         let name = &r.keys.units[product.index()];
         let (mut g, id) = camp(&r, 1.);
         let me = g.s.acting;
@@ -70,7 +70,7 @@ fn each_works_lets_its_soldier_out_on_the_step_where_he_gathers_and_then_fights_
         doors(&mut g, &r, at);
         let u = *g.s.units.last().unwrap();
         assert!(u.id > old && u.k == product && u.hold && u.pos == door(&g, &r, home), "{name}");
-        assert_eq!(u.max, r.units[product].hp * r.colony.legion.health, "{name}");
+        assert_eq!(u.max, r.units[product].hp * r.colony.enlisted, "{name}");
         g.near.rebuild(&g.s.units);
         let place = |g: &Sim| g.s.units.iter().find(|b| b.id == u.id).unwrap().pos;
         for _ in 0..ticks(r.colony.troops.wait) - 1 {
@@ -89,13 +89,13 @@ fn each_works_lets_its_soldier_out_on_the_step_where_he_gathers_and_then_fights_
             g.step(&r);
             g.s.units.iter().find(|b| b.id == foe).is_none_or(|b| b.hp < b.max)
         });
-        assert!(hurt && !r.workshop_troop(product), "{name} strikes nobody");
+        assert!(hurt, "{name} strikes nobody");
     }
 }
 
 #[test]
 fn a_blocked_door_keeps_the_order_until_it_is_clear() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 1.);
     let home = raise(&mut g, &r, named(&r, "S05"));
     g.direct_horde(&r, id, Action::Train { home }).unwrap();
@@ -123,7 +123,7 @@ fn a_blocked_door_keeps_the_order_until_it_is_clear() {
 
 #[test]
 fn a_walled_up_order_cannot_keep_the_last_wave_from_ending() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 1.);
     let home = raise(&mut g, &r, named(&r, "S05"));
     g.direct_horde(&r, id, Action::Train { home }).unwrap();
@@ -140,7 +140,7 @@ fn a_walled_up_order_cannot_keep_the_last_wave_from_ending() {
 
 #[test]
 fn lost_works_lose_their_order_and_the_money() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 1.);
     let home = raise(&mut g, &r, named(&r, "S05"));
     g.direct_horde(&r, id, Action::Train { home }).unwrap();
@@ -157,27 +157,26 @@ fn lost_works_lose_their_order_and_the_money() {
 }
 
 #[test]
-fn a_party_of_the_nests_gathers_only_with_the_switch_on() {
-    let (closed, _) = setup();
-    let r = wide();
-    for (r, stays) in [(&closed, false), (&r, true)] {
-        let (mut g, id) = camp(r, 1.);
-        let hive = g.s.sites.iter().find(|b| b.seat == id && b.k == B::HIVE).unwrap().p;
-        let p = g.field.opening_if(hive.offset(9., 0.), |p| g.open_ground(p)).unwrap();
-        g.s.spawn(r, id, UnitKind::WALKER, p, false);
-        g.s.units.last_mut().unwrap().hold = true;
+fn whoever_gathers_at_a_nest_stands_until_the_party_leaves() {
+    let (r, _) = setup();
+    let (mut g, id) = camp(&r, 1.);
+    let hive = g.s.sites.iter().find(|b| b.seat == id && b.k == B::HIVE).unwrap().p;
+    let p = g.field.opening_if(hive.offset(9., 0.), |p| g.open_ground(p)).unwrap();
+    g.s.spawn(&r, id, UnitKind::WALKER, p, false);
+    for hold in [true, false] {
+        g.s.units.last_mut().unwrap().hold = hold;
         g.near.rebuild(&g.s.units);
         for _ in 0..HZ * 3 {
-            g.march(r);
+            g.march(&r);
             g.s.step += 1
         }
-        assert_eq!(g.s.units.last().unwrap().pos == p, stays);
+        assert_eq!(g.s.units.last().unwrap().pos == p, hold);
     }
 }
 
 #[test]
 fn a_wide_and_slow_soldier_walks_through_a_camp_that_sleeps_across_his_way() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 1.);
     let hive = g.s.sites.iter().find(|b| b.seat == id && b.k == B::HIVE).unwrap().p;
     let p = g.field.opening_if(hive.offset(9., 0.), |p| g.open_ground(p)).unwrap();
@@ -203,8 +202,8 @@ fn a_wide_and_slow_soldier_walks_through_a_camp_that_sleeps_across_his_way() {
 }
 
 #[test]
-fn all_ten_kinds_come_out_of_one_match_that_goes_on_the_same_from_a_save() {
-    let r = wide();
+fn all_kinds_come_out_of_one_match_that_goes_on_the_same_from_a_save() {
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 2.2);
     for (k, _) in works(&r) {
         raise(&mut g, &r, k);

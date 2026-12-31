@@ -84,13 +84,7 @@ impl Growth<'_> {
                 return Some(build);
             }
         }
-        let opening = if d.expansion {
-            c.expansion.rites.branch(r).opening
-        } else if c.fire.iter().any(|&n| n > 0.) {
-            B::HOUND
-        } else {
-            B::STITCH
-        };
+        let opening = c.expansion.rites.branch(r).opening;
         for k in [B::FLESH, B::BONE, opening, B::SOUL] {
             if self.count(k) == 0 {
                 if !self.can(k) {
@@ -118,7 +112,7 @@ impl Growth<'_> {
                 return best;
             }
         }
-        self.expand().or_else(|| self.surplus())
+        self.expand().or_else(|| self.outworks_site())
     }
     fn new_nest(&self) -> Option<Action> {
         let Self { r, goal, .. } = *self;

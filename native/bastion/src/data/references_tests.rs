@@ -68,7 +68,7 @@ fn spoil(key: &str, change: Spoil) -> String {
 }
 #[test]
 fn a_gap_in_the_horde_tables_names_its_row() {
-    let faults: [(&str, &str, Spoil); 9] = [
+    let faults: [(&str, &str, Spoil); 8] = [
         ("core:R01", "缺少尸潮建筑", |v| {
             let i = at(&v["plots"], "core:R01");
             v["plots"].as_array_mut().unwrap().remove(i);
@@ -89,7 +89,6 @@ fn a_gap_in_the_horde_tables_names_its_row() {
         ("core:S01", "生产配方重复", |v| v["factories"][2]["at"] = json!("core:S01")),
         ("core:runner", "没有招式", |v| v["factories"][2]["product"] = json!("core:runner")),
         ("core:S05", "价格或时间无效", |v| v["factories"][2]["seconds"] = json!(0)),
-        ("core:S02", "没有招式", |v| v["factories"][0]["attack"] = Value::Null),
     ];
     for (key, why, change) in faults {
         let err = spoil("core:colony", change);
@@ -115,7 +114,7 @@ fn a_fault_in_the_rites_the_musters_or_the_outworks_is_named() {
     let outworks: [(&str, Spoil); 5] = [
         ("参数无效", |v| v["wall"]["wing"][0] = json!(0)),
         ("防御塔", |v| v["guns"]["max"][4] = json!(65)),
-        ("扩建名单", |v| v["extras"][0] = json!("core:nest")),
+        ("扩建名单", |v| v["extras"][0] = json!("core:house")),
         ("传送", |v| v["portal"] = json!(0)),
         ("督军", |v| v["marshal"]["seconds"] = json!(0)),
     ];

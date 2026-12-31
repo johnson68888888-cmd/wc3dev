@@ -58,8 +58,7 @@ export async function masonry() {
   )
     bake(root + 'mechs');
   if (time(dst + 'colony.json') < Math.max(siege, source('colony', 'colony-parts'))) bake(root + 'colony');
-  if (time(dst + 'director.json') < Math.max(siege, latest('calamity'), time(director + '.mjs'), source('bind')))
-    bake(director);
+  if (time(dst + 'director.json') < Math.max(siege, latest('calamity'), time(director + '.mjs'))) bake(director);
   if (time(dst + 'props.json') < Math.max(archive, common, ...weapons, source('props', 'bind', 'skins')))
     bake(root + 'props');
   await landmarks(common);

@@ -22,8 +22,6 @@ const [
   await web('batteries'),
   await web('siege'),
 ];
-/** In matches before the expansion. The switch core:colony.expansion hides every other building of the camp. */
-const FIRST = ['S01', 'S03', 'R01', 'R02', 'R03', 'R04', 'T03'];
 const core = (k) => `core:${k}`;
 const goods = (v) => [v.essence, v.bone, v.soul];
 /** What no camp building differs in, or only the native game knows. A row that is there keeps its own. */
@@ -65,12 +63,11 @@ function gates(k) {
 const plot = (k) => ({
   ...{ site: core(k), goods: goods(COLONY[k]), alarm: COLONY[k].alarm, ...gates(k) },
   ...(COLONY[k].fells && { fells: true }),
-  ...(!FIRST.includes(k) && { expansion: true }),
 });
-const unit = (id) => core(['S02', 'S04'].includes(id) ? id : `horde-${id}`);
-function recipe(k, old) {
+const unit = (id) => core(`horde-${id}`);
+function recipe(k) {
   const { product, price, seconds } = FACTORIES[k];
-  return { at: core(k), product: unit(product), price: goods(price), seconds, ...(old && { attack: old.attack }) };
+  return { at: core(k), product: unit(product), price: goods(price), seconds };
 }
 const I = INDUSTRY;
 const rites = {
@@ -138,17 +135,9 @@ const made = COLONY_KEYS.map((k) =>
 save('buildings.jsonl', merge(sites, made));
 const rules = lines('rules.jsonl').map(JSON.parse);
 const { value } = rules.find((row) => row.key === 'core:colony');
-const old = value.plots.map((p) => p.site);
-const order = [...FIRST, ...COLONY_KEYS].map(core).filter((k, i, all) => all.indexOf(k) === i);
-const camp = order.toSorted((a, b) => (old.indexOf(a) + 1 || 99) - (old.indexOf(b) + 1 || 99));
-value.plots = [...value.plots.filter((p) => !order.includes(p.site)), ...camp.map((k) => plot(k.slice(5)))];
-value.factories = Object.keys(FACTORIES).map((k) =>
-  recipe(
-    k,
-    value.factories.find((f) => f.at === core(k) && f.attack),
-  ),
-);
-value.expansion ??= false;
+const wild = value.plots.filter((p) => !COLONY_KEYS.includes(p.site.slice(5)));
+value.plots = [...wild, ...COLONY_KEYS.map(plot)];
+value.factories = Object.keys(FACTORIES).map(recipe);
 save(
   'rules.jsonl',
   merge(rules, [

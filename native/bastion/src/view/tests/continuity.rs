@@ -80,43 +80,6 @@ fn the_forward_clock_has_room_for_the_fastest_feet() {
 }
 
 #[test]
-fn workshop_special_and_basic_run_on_the_directors_clock() {
-    let (r, mut g) = setup();
-    g.data = "out/data".into();
-    for k in [UnitKind::STITCHED, UnitKind::HOUND] {
-        g.expedition(&r, 0, r.maps[0].home, 1., true, 0).unwrap();
-        let (me, foe) = (g.s.acting, g.s.raider());
-        let q = g.s.base(me).unwrap().p.offset(8., 0.);
-        g.s.units.clear();
-        g.s.spawn(&r, foe, k, q.offset(-1., 0.), false);
-        g.s.spawn(&r, me, UnitKind::GUARD, q, false);
-        g.s.seats[me].eyes = Default::default();
-        let mut v = View::default();
-        let mut meter = Meter::default();
-        for base in [80., 20.] {
-            let mut u = g.s.units[0];
-            u.swing = g.s.step;
-            u.victim = g.s.units[1].id;
-            assert!(g.legion_start(&r, &mut u, q));
-            let mut hit = false;
-            while u.windup > 0 {
-                g.s.units[0] = u;
-                v.pack(&g, &r);
-                let p = Picture::read(&g, &r, &u, &v, 0.).unwrap();
-                assert!((base..base + 20.).contains(&p.key));
-                meter.step(&g, &r, &u, &v, false);
-                g.s.step += 1;
-                assert!(g.legion_advance(&r, &mut u));
-                hit |= g.s.units[1].hit == g.s.step;
-            }
-            assert!(hit);
-        }
-        assert!(meter.score.frames > 0);
-        println!("WORKSHOP {k:?} {} {:?}", meter.score.frames, meter.score.fields());
-    }
-}
-
-#[test]
 fn a_fallen_runner_never_repeats_the_last_step() {
     let (r, mut g) = setup();
     let k = UnitKind::RUNNER;

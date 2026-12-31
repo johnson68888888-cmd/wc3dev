@@ -15,7 +15,7 @@ impl Field {
     }
     pub(super) fn open_gates(&mut self, seat: SeatId) {
         for &(i, id) in &self.gates {
-            self.passable[i] = if self.teams.friendly(seat, id) { 0 } else { self.cells[i] }
+            self.passable[i] = if self.teams.admits(id, seat) { 0 } else { self.cells[i] }
         }
     }
     /// `dist` already holds everything that can be reached without breaking in.

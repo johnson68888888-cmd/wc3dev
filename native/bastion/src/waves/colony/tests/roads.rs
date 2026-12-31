@@ -1,5 +1,5 @@
 //! The director on its way to a boss: what it has seen, what it does next and who keeps the boss company.
-use super::camp::{ALL, colony, rich, stand, wide};
+use super::camp::{ALL, colony, rich, stand};
 use super::*;
 
 fn orders(g: &mut Sim, r: &Rules) {
@@ -32,7 +32,7 @@ fn forts(g: &mut Sim, me: SeatId, k: Building, p: P) {
 
 #[test]
 fn the_defence_that_scouts_saw_decides_which_soldier_comes_first() {
-    let r = wide();
+    let (r, _) = setup();
     for (seen, j) in [(B::TOWER, 0), (B::WOOD, 3)] {
         let (mut g, id) = rich(&r);
         let me = g.s.acting;
@@ -56,7 +56,7 @@ fn the_defence_that_scouts_saw_decides_which_soldier_comes_first() {
 
 #[test]
 fn towers_a_hero_a_crowd_and_walls_each_call_their_own_boss() {
-    let r = wide();
+    let (r, _) = setup();
     let scene = || {
         let (mut g, id) = rich(&r);
         let me = g.s.acting;
@@ -86,7 +86,7 @@ fn towers_a_hero_a_crowd_and_walls_each_call_their_own_boss() {
 
 #[test]
 fn a_camp_with_its_works_walks_every_road_to_the_end() {
-    let r = wide();
+    let (r, _) = setup();
     for (j, road) in r.rites.branches.iter().enumerate() {
         let (mut g, _) = rich(&r);
         for k in [B::FLESH, B::BONE, B::SOUL, B::FORBIDDEN, road.support, road.temple] {
@@ -127,7 +127,7 @@ fn turn(g: &mut Sim, r: &Rules, step: u32) {
 }
 #[test]
 fn soldiers_stand_by_the_temple_wait_with_him_and_march_along() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = rich(&r);
     g.s.difficulty = 1.6;
     let road = &r.rites.branches[0];
@@ -172,7 +172,7 @@ fn soldiers_stand_by_the_temple_wait_with_him_and_march_along() {
 
 #[test]
 fn he_leaves_at_once_for_a_wave_and_when_his_temple_falls() {
-    let r = wide();
+    let (r, _) = setup();
     for (case, wait) in [(0, r.rites.guard.parade), (1, 0), (2, r.rites.guard.wait[r.horde_tier(1.)])] {
         let (mut g, id) = rich(&r);
         colony(&mut g).expansion.rites.known = ALL.to_vec();
@@ -204,7 +204,7 @@ fn he_leaves_at_once_for_a_wave_and_when_his_temple_falls() {
 #[test]
 fn a_boss_grows_in_an_ordinary_match_and_all_of_it_replays() {
     use crate::seats::{Lobby, lobby::Town};
-    let r = wide();
+    let (r, _) = setup();
     let lobby = Lobby {
         key: 0,
         p: r.maps[0].home,
@@ -252,7 +252,7 @@ fn a_boss_grows_in_an_ordinary_match_and_all_of_it_replays() {
 
 #[test]
 fn an_endless_match_gets_its_altar_after_the_first_discipline_and_calls_the_king_while_it_studies() {
-    let mut r = wide();
+    let (mut r, _) = setup();
     r.preset.endless = true;
     let mut g = start(&r, 0, crate::waves::HELL);
     let id = g.s.raider();

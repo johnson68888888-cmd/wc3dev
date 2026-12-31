@@ -1,6 +1,6 @@
-//! The wider industry of the horde camp behind the switch core:colony.expansion. Its three parts each keep their own
-//! file and their own saved state, and join the clock through the calls here: muster trains, rites learn and raise the
-//! bosses, outworks fortify and supply. Nothing below runs or is saved while the switch is off.
+//! The industry of the horde camp beyond its nests. Its three parts each keep their own file and their own saved state,
+//! and join the clock through the calls here: muster trains, rites learn and raise the bosses, outworks fortify and
+//! supply.
 use super::growth::Growth;
 use super::*;
 pub mod muster;
@@ -20,12 +20,7 @@ impl Expansion {
         *self == Self::default()
     }
     pub(super) fn valid(&self, r: &Rules, s: &State, full: bool) -> bool {
-        self.idle()
-            || full
-                && r.colony.expansion
-                && self.rites.valid(r, s)
-                && self.muster.sortie.valid(r, s)
-                && self.outworks.valid(s)
+        self.idle() || full && self.rites.valid(r, s) && self.muster.sortie.valid(r, s) && self.outworks.valid(s)
     }
 }
 impl Colony {
@@ -65,32 +60,21 @@ impl Colony {
         let works = |n: &Building| s.sites.iter().any(|b| b.seat == s.acting && b.ready() && b.k == *n);
         r.colony.plot(k).is_some_and(|p| {
             r.buildings[k].needs.iter().all(works)
-                && (!r.colony.expansion
-                    || (p.any.is_empty() || p.any.iter().any(works))
-                        && (p.tech.is_empty() || p.tech.iter().any(|&t| self.expansion.rites.knows(t))))
+                && (p.any.is_empty() || p.any.iter().any(works))
+                && (p.tech.is_empty() || p.tech.iter().any(|&t| self.expansion.rites.knows(t)))
         })
     }
 }
 impl Growth<'_> {
     /// The next building towards a boss, or towards the troops that go before him.
     pub(super) fn route(&self) -> Option<Action> {
-        if !self.r.colony.expansion {
-            return None;
-        }
         self.rites_site().or_else(|| self.muster_site())
-    }
-    /// What the camp adds once it has all else.
-    pub(super) fn surplus(&self) -> Option<Action> {
-        if self.r.colony.expansion { self.outworks_site() } else { None }
     }
 }
 impl Sim {
     /// Every step, after the works have grown and before the queue at the doors. A boss who is ready still leaves his
     /// temple when the last nest has gone.
     pub(super) fn expansion_step(&mut self, r: &Rules, id: SeatId, c: &mut Colony) {
-        if !r.colony.expansion {
-            return;
-        }
         self.rites_step(r, id, c);
         if !c.fallen {
             self.outworks_step(r, id, c);
@@ -98,10 +82,8 @@ impl Sim {
     }
     /// With every thought of the director, after the order to build.
     pub(super) fn expansion_orders(&mut self, r: &Rules, i: usize) {
-        if r.colony.expansion {
-            self.rites_orders(r, i);
-            self.send_out(r);
-            self.outworks_orders(r, i);
-        }
+        self.rites_orders(r, i);
+        self.send_out(r);
+        self.outworks_orders(r, i);
     }
 }

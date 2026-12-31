@@ -71,11 +71,11 @@ impl Defences {
         self.walls()?;
         self.batteries(r)?;
         for &k in &self.extras {
-            let held = r.colony.camp(k).is_some_and(|p| p.expansion);
+            let held = r.colony.plot(k).is_some();
             ensure(held && !k.wall(), || format!("扩建名单的建筑无效 {}", r.site_key(k)))?;
         }
         let m = &self.marshal;
-        let sound = r.colony.camp(m.at).is_some() && goods(m.price) && (1..=600).contains(&m.seconds);
+        let sound = r.colony.plot(m.at).is_some() && goods(m.price) && (1..=600).contains(&m.seconds);
         ensure(sound && r.legion.kin(m.unit).is_some(), || "督军的建筑、价格、时间或兵种无效".into())?;
         let sound = (1..=3600).contains(&self.portal) && (1.0..=64.).contains(&self.salvage);
         ensure(sound, || "传送或回收的参数无效".into())

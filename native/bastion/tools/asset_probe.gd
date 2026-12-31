@@ -14,7 +14,6 @@ func _initialize()->void:
  var view:=Roster.new()
  view.folder=args[1]+"/"
  view.meshes=view.read_json("geometry")
- view.meshes.merge(view.read_json("director").troops)
  view.prepare_atlas()
  var checked:=0
  for key in view.tracks:

@@ -133,7 +133,7 @@ impl Sim {
             } else {
                 self.near.passing_sleepers(u, &self.s.units, r)
             }
-        } else if r.colony.expansion && r.colony.factories.place(u.k).is_some() {
+        } else if r.colony.factories.place(u.k).is_some() {
             // Wide and slow, they would stand for minutes before a camp that sleeps across their way.
             self.near.passing_sleepers(u, &self.s.units, r)
         } else {

@@ -92,6 +92,5 @@ function stripe(paint, family) {
     const site = family === 'B' || (i % 2 === 1 && family !== 'U');
     paint((site ? 'colony-' : 'horde-') + id, file, site ? 2048 : 1536);
     if (['S01', 'S03'].includes(id)) paint('director-' + id, file, 2048);
-    if (['S02', 'S04'].includes(id)) paint(id, file, 1536);
   }
 }

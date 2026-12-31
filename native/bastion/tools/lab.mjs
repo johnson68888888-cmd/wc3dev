@@ -23,14 +23,13 @@ const lands = new Map();
 for (const map of rows('maps'))
   for (const s of map.layer?.sites ?? []) if (!lands.has(s.skin)) lands.set(s.skin, [map.key, s]);
 const rule = (key) => rows('rules').find((r) => r.key === `core:${key}`).value;
-const [{ kin }, { plots, expansion }] = [rule('legion'), rule('colony')];
+const { kin } = rule('legion');
 const trained = new Set(kin.flatMap((k) => [k.unit, ...k.also]));
 /** Two of the camp's fighters share a name with a plain body: the one with moves is meant. */
 const named = (name) => units.filter((u) => u.name === name);
 const unit = (name) => (named(name).find((u) => trained.has(u.key)) ?? named(name)[0])?.key;
-/** What the switch hides stays an exhibit of the camp, with the chores of its stand (client/lab/view.gd). */
-const hidden = (k) => !expansion && plots.some((p) => p.expansion && p.site === k);
-const site = (name) => sites.find((b) => b.name === name && !hidden(b.key))?.key;
+/** A building of the camp stands there with its chores (client/lab/view.gd). */
+const site = (name) => sites.find((b) => b.name === name && !Object.hasOwn(COLONY, b.key.slice(5)))?.key;
 
 const [
   pages,

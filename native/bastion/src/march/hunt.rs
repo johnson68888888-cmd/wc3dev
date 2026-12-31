@@ -68,26 +68,16 @@ impl Sim {
         }
         let t = self.s.step;
         u.swing = t;
-        if r.workshop_troop(u.k) && self.legion_start(r, u, target.unwrap_or(u.pos)) {
-            return;
-        }
         u.windup = ticks(r.units[u.k].rate * r.zombie.hit_at).max(1);
         u.cool = t + ticks(r.units[u.k].rate);
     }
     /// The order of whoever keeps a great one company.
     fn company_order(&mut self, r: &Rules, u: &Body) -> Option<Option<P>> {
-        if r.colony.expansion
-            && let Some(order) = self.retinue_order(r, u)
-        {
-            return Some(order);
-        }
-        if self.s.seal.freed != 0 { self.escort_order(r, u) } else { None }
+        let order = self.retinue_order(r, u);
+        if order.is_none() && self.s.seal.freed != 0 { self.escort_order(r, u) } else { order }
     }
     pub(super) fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
-        if u.windup > 0 && r.workshop_troop(u.k) && self.legion_advance(r, u) {
-            return None;
-        }
         if !u.target_site && u.victim != 0 && self.near.cloaked.contains(&u.victim) {
             u.windup = 0;
             u.due = t;
@@ -122,7 +112,7 @@ impl Sim {
             return Some(self.field.walk(u.seat, u.pos, Some(goal)));
         }
         // Whoever gathers at a door stands until his party is complete.
-        if u.hold && r.colony.expansion {
+        if u.hold {
             return None;
         }
         Some(self.field.walk(u.seat, u.pos, None))

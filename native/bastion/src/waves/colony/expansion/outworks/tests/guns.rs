@@ -41,7 +41,7 @@ fn loss(g: &Sim, id: u32) -> f32 {
 }
 #[test]
 fn a_blast_does_half_to_those_beside_its_mark() {
-    let r = wide();
+    let (r, _) = setup();
     for k in [B::SPEWER, B::HURLER] {
         let (mut g, ids) = range(&r, k, &[0., 1.2, 9.]);
         let m = shoot(&mut g, &r);
@@ -61,7 +61,7 @@ fn a_blast_does_half_to_those_beside_its_mark() {
 }
 #[test]
 fn the_binder_slows_its_mark_for_two_seconds() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, ids) = range(&r, B::BINDER, &[0.]);
     let free = g.driven(&r, &g.s.units[0]);
     let m = shoot(&mut g, &r);
@@ -78,7 +78,7 @@ fn the_binder_slows_its_mark_for_two_seconds() {
 }
 #[test]
 fn guns_stand_apart_beside_the_gate_up_to_the_number_of_the_level() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = land(&r, 1);
     for k in [B::BONE, B::SOUL] {
         settle(&mut g, &r, k);
@@ -118,7 +118,7 @@ fn guns_stand_apart_beside_the_gate_up_to_the_number_of_the_level() {
 }
 #[test]
 fn a_blast_of_a_gun_leaves_the_neighbours_of_a_building_alone() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, _) = range(&r, B::HURLER, &[]);
     let (me, foe) = (g.s.acting, g.s.raider());
     let p = g.s.base(me).unwrap().p.offset(-20., 0.);

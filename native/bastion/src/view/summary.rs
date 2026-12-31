@@ -26,7 +26,7 @@ impl Sim {
         let mut near = false;
         if matches!(b.k, Building::GATE | Building::MAW) && b.ready() {
             self.near.visit(b.p, 3., |k| {
-                near = self.s.units.get(k).is_some_and(|u| u.alive() && self.s.teams.friendly(b.seat, u.seat));
+                near = self.s.units.get(k).is_some_and(|u| u.alive() && self.s.teams.admits(b.seat, u.seat));
                 !near
             });
         }

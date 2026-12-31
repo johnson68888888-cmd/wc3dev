@@ -82,7 +82,7 @@ impl Sim {
         let mut totems = vec![];
         let mut alerts = vec![];
         for b in self.s.sites.iter_mut().filter(|b| b.seat == id && b.ready()) {
-            if r.buildings[b.k].zone == 0. && r.colony.camp(b.k).is_some() && !active(b.p) {
+            if r.buildings[b.k].zone == 0. && r.colony.plot(b.k).is_some() && !active(b.p) {
                 b.hp -= r.buildings[b.k].hp * soil.decay * dt
             }
             if b.k == B::TOTEM && b.hp > 0. {

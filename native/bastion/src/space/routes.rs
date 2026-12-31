@@ -43,7 +43,7 @@ impl Field {
     fn same_passage(&self, a: SeatId, b: SeatId) -> bool {
         a == b
             || (self.teams.foes(a) == self.teams.foes(b)
-                && self.gates.iter().all(|&(_, id)| self.teams.friendly(a, id) == self.teams.friendly(b, id)))
+                && self.gates.iter().all(|&(_, id)| self.teams.admits(id, a) == self.teams.admits(id, b)))
     }
     pub(super) fn route_index(&mut self, goal: usize, seat: SeatId, here: usize) -> usize {
         let existing = self.routes.iter().position(|r| r.goal == goal && self.same_passage(r.seat, seat));
