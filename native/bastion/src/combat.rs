@@ -4,8 +4,6 @@ use crate::space::reach::gap;
 use crate::strike::Aim;
 use crate::targeting::Target;
 use crate::{game::Sim, hero::Stats, model::*};
-/// With fewer bodies the bounds of the cells cost more than they save.
-const CROWD: usize = 1000;
 #[derive(Clone, Copy)]
 pub struct Launch {
     pub p: P,
@@ -178,10 +176,8 @@ impl Sim {
     }
     pub fn weapons(&mut self, r: &Rules) {
         self.s.tactics.expire(self.s.step);
-        // Nobody changes his place before the march, so the bounds hold for every shot of this phase.
-        if self.s.units.len() >= CROWD {
-            self.near.mark_bounds(r, &self.s.units, self.s.step);
-        }
+        // Nobody changes his place before the march, so the survey holds for every shot of this phase.
+        self.near.survey(r, &self.s.units, self.s.step);
         let before = self.s.acting;
         for i in 0..self.s.sites.len() {
             self.s.acting = self.s.sites[i].seat;
@@ -190,7 +186,7 @@ impl Sim {
         for i in 0..self.s.units.len() {
             self.unit_weapon(r, i);
         }
-        self.near.clear_bounds();
+        self.near.dismiss();
         self.s.acting = before;
     }
     fn unit_weapon(&mut self, r: &Rules, i: usize) {

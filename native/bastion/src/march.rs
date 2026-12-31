@@ -27,14 +27,13 @@ impl Sim {
         Passage { closing, thin }
     }
     pub fn march(&mut self, r: &Rules) {
-        self.near.prepare(r, &self.s.units, self.s.step);
+        self.near.prepare(r, &self.s);
         let assault = self.s.assault(r);
         let passage = self.passage(r);
         let t = self.s.step;
         let weather = self.s.weather(r);
         let cold = self.s.night(r) && self.s.trip.is_some_and(|t| t.cold || t.sky == 2);
-        let speed = weather.z_spd;
-        let pace = speed * if self.s.night(r) { r.climate.night.spd } else { 1. };
+        let pace = weather.z_spd * if self.s.night(r) { r.climate.night.spd } else { 1. };
         let pace = Pace { cold, soldier: weather.s_spd, horde: pace };
         for i in 0..self.s.units.len() {
             if !self.s.units[i].alive() || crate::war::lord(self.s.units[i].k) {
@@ -66,11 +65,16 @@ impl Sim {
                 continue;
             }
             let column = assault.column(&u);
-            self.steer(r, &mut u, column, &passage, &pace);
-            self.near.moved(i, u.pos);
+            self.steer(r, i, &mut u, column, &passage, &pace);
+            if u.alive() {
+                self.near.moved(i, u.pos)
+            }
             u.phase = math::fract(u.phase + math::sqrt(u.pos.dist2(u.prev)) / r.units[u.k].stride);
             self.s.units[i] = u;
         }
+        #[cfg(test)]
+        self.near.inspect(&self.s);
+        self.near.dismiss()
     }
     fn burn_tick(&mut self, r: &Rules, u: &mut Body) {
         let t = self.s.step;
@@ -106,7 +110,7 @@ impl Sim {
             u.asleep = false;
         }
     }
-    fn steer(&mut self, r: &Rules, u: &mut Body, column: Option<SeatId>, passage: &Passage, pace: &Pace) {
+    fn steer(&mut self, r: &Rules, i: usize, u: &mut Body, column: Option<SeatId>, passage: &Passage, pace: &Pace) {
         let mut target = if self.s.teams.guided(u.seat) {
             self.guard(r, u)
         } else if column.is_none() {
@@ -114,6 +118,7 @@ impl Sim {
         } else {
             self.hunt(r, u)
         };
+        self.near.bury(&self.s.events.rows);
         // The final boss must reach combat before the ordinary end-of-wave passage opens.
         // A distant boss pinned by the crowd can take the same clear route on its own.
         let delayed = (u.k == KING || u.k == r.unsealed.hell.father) && self.s.late_boss(r, u);
@@ -131,13 +136,13 @@ impl Sim {
             if delayed || seat.in_set(passage.thin) {
                 P::default()
             } else {
-                self.near.passing_sleepers(u, &self.s.units, r)
+                self.near.passing_sleepers(i, u, &self.s.units, r)
             }
         } else if r.colony.expansion && r.colony.factories.place(u.k).is_some() {
             // Wide and slow, they would stand for minutes before a camp that sleeps across their way.
-            self.near.passing_sleepers(u, &self.s.units, r)
+            self.near.passing_sleepers(i, u, &self.s.units, r)
         } else {
-            self.near.push(u, &self.s.units, r)
+            self.near.push(i, u, &self.s.units, r)
         };
         if let Some(p) = target {
             delta = self.stride_to(r, u, p, delta, pace);

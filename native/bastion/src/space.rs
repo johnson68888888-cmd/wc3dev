@@ -211,5 +211,5 @@ mod near;
 pub mod reach;
 mod rebuild;
 mod routes;
-pub use near::Nearby;
+pub use near::{Hunt, Nearby};
 use rebuild::{rows, terrain};

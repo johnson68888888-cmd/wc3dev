@@ -90,5 +90,7 @@ Budget 1 ms main, 1.5 ms interval difference, 6 ms per mass step and 10 ms with 
 cities. Limit peak AI work to 2 ms. Run the headless league with a 90-minute game limit. Finish nine waves.
 Never walk a list or ask a map once per body in a step or a packet. Ask `Roster::of` (kinds/roster.rs) for the row of
 a kind and `place` (deeds/mod.rs) for the row of an id.
+While weapons fire and bodies march, `Nearby` keeps a survey of them (space/near/quads.rs). Whoever moves another body
+in the march reports it with `near.moved`. A death counts there from its `Hit` event. Every marching test checks both.
 
 GitHub compares battle speed with the last good commit (`native-speed.yml`). It cannot see frame time or pictures.
