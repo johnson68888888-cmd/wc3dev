@@ -4,7 +4,7 @@
 use super::growth::Growth;
 use super::*;
 pub mod muster;
-mod outworks;
+pub mod outworks;
 pub mod rites;
 mod sorties;
 
@@ -13,14 +13,19 @@ mod sorties;
 pub struct Expansion {
     muster: muster::Muster,
     pub rites: rites::Learning,
-    outworks: outworks::Outworks,
+    pub(super) outworks: outworks::Outworks,
 }
 impl Expansion {
     pub(super) fn idle(&self) -> bool {
         *self == Self::default()
     }
     pub(super) fn valid(&self, r: &Rules, s: &State, full: bool) -> bool {
-        self.idle() || full && r.colony.expansion && self.rites.valid(r, s) && self.muster.sortie.valid(r, s)
+        self.idle()
+            || full
+                && r.colony.expansion
+                && self.rites.valid(r, s)
+                && self.muster.sortie.valid(r, s)
+                && self.outworks.valid(s)
     }
 }
 impl Colony {
@@ -51,7 +56,9 @@ impl Colony {
     }
     /// Whether something is under way in it, for the picture.
     pub(crate) fn busy(&self, site: u32) -> bool {
-        self.hatch.iter().any(|h| h.door == site) || self.expansion.rites.work_at(site).is_some()
+        self.hatch.iter().any(|h| h.door == site)
+            || self.expansion.rites.work_at(site).is_some()
+            || self.expansion.outworks.feeds(site)
     }
     /// Whether all that a building waits for stands and is known.
     pub(super) fn unlocked(&self, r: &Rules, s: &State, k: Building) -> bool {

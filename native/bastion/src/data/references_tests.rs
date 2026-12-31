@@ -95,6 +95,9 @@ fn a_gap_in_the_horde_tables_names_its_row() {
         let err = spoil("core:colony", change);
         assert!(err.contains(why) && err.contains(key), "{err}");
     }
+}
+#[test]
+fn a_fault_in_the_rites_the_musters_or_the_outworks_is_named() {
     let rites: [(&str, Spoil); 7] = [
         ("缺少研究 Blood", |v| v["disciplines"][0]["kind"] = json!("silk")),
         ("不在尸潮名单 core:house", |v| v["disciplines"][0]["lab"] = json!("core:house")),
@@ -109,6 +112,17 @@ fn a_gap_in_the_horde_tables_names_its_row() {
         assert!(err.contains(why), "{err}");
     }
     assert!(spoil("core:muster", |v| v["party"] = json!(0)).contains("出兵的储备、时间或人数无效"));
+    let outworks: [(&str, Spoil); 5] = [
+        ("参数无效", |v| v["wall"]["wing"][0] = json!(0)),
+        ("防御塔", |v| v["guns"]["max"][4] = json!(65)),
+        ("扩建名单", |v| v["extras"][0] = json!("core:nest")),
+        ("传送", |v| v["portal"] = json!(0)),
+        ("督军", |v| v["marshal"]["seconds"] = json!(0)),
+    ];
+    for (why, change) in outworks {
+        let err = spoil("core:outworks", change);
+        assert!(err.contains(why), "{err}")
+    }
 }
 #[test]
 fn a_later_mod_can_choose_another_unit_for_an_already_registered_wave() {

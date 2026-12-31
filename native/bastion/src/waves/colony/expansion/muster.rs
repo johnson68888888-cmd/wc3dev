@@ -46,7 +46,7 @@ pub struct Muster {
 }
 impl Industry {
     /// What the store holds at most.
-    fn room(&self, s: &State, id: SeatId) -> Goods {
+    pub(in crate::waves::colony) fn room(&self, s: &State, id: SeatId) -> Goods {
         let depots = s.sites.iter().filter(|b| b.seat == id && b.k == B::DEPOT && b.ready()).count() as i32;
         [0, 1, 2].map(|i| self.cap[i] + self.store[i] * depots)
     }
@@ -70,7 +70,7 @@ impl Growth<'_> {
 }
 impl State {
     /// One of the four that temples raise, under the acting seat.
-    fn boss(&self, r: &Rules, u: &Body) -> bool {
+    pub(super) fn boss(&self, r: &Rules, u: &Body) -> bool {
         r.colony.factories.of(u.k).is_some_and(|f| r.rites.branch_of(f.at).is_some())
             && u.seat == self.acting
             && u.alive()

@@ -7,10 +7,10 @@ impl State {
         if gain <= 0 || !self.teams.guided(victim) || !self.teams.hostile(id, victim) {
             return;
         }
+        let room = r.colony.room(self, id)[0];
         let Some(c) = self.seats[id].colony.as_mut().filter(|c| c.full && !c.fallen) else { return };
-        let depots = self.sites.iter().filter(|b| b.seat == id && b.k == B::DEPOT && b.ready()).count() as i32;
         let gain = (gain as f32 * c.research.traits().factor(r, mutations::Kind::Infection)) as i32;
-        c.goods[0] = (c.goods[0] + gain).min(r.colony.cap[0] + r.colony.store[0] * depots);
+        c.goods[0] = (c.goods[0] + gain).min(room)
     }
 }
 impl Sim {
@@ -127,12 +127,15 @@ impl Sim {
         let s = &self.s;
         let d = &r.colony;
         let t = &d.troops;
-        let nests = self.party_nests(r, defend);
+        let mut nests = self.party_nests(r, defend);
         if nests.is_empty() {
             return Err("没有可出兵的尸巢");
         }
         let rounds =
             if defend.is_some() { self.guard_count(r, c, nests[0].0)? } else { d.rounds[r.horde_tier(s.difficulty)] };
+        if defend.is_none() {
+            self.detour(r, c, &mut nests)
+        }
         let keep = if last || defend.is_some() { 0 } else { c.reserve(r) };
         let before = c.hatch.len();
         let time = |j: usize| {
@@ -166,6 +169,7 @@ impl Sim {
                 c.hatch.push(Hatch { door: b.id, kind, at, batch });
             }
         }
+        self.close_portal(r, c, before);
         Self::finish_party(c, before, defend)
     }
     fn finish_party(c: &mut Colony, before: usize, defend: Option<u32>) -> Answer {
@@ -199,7 +203,7 @@ impl Sim {
                 c.hatch.remove(i);
                 continue;
             };
-            let works = r.colony.expansion && !nest(b.k);
+            let works = r.colony.expansion && !nest(b.k) && b.k != B::PORTAL;
             let out = if works { self.let_out(r, c, i, last) } else { self.nest_exit(r, c, b).ok_or(false) };
             let q = match out {
                 Ok(q) => q,
@@ -217,7 +221,7 @@ impl Sim {
             c.sent += 1;
             let difficulty = self.s.difficulty;
             let u = self.s.units.last_mut().unwrap();
-            if works {
+            if works && r.colony.trains(h.kind) {
                 r.colony.legion.enlist(u, difficulty)
             }
             u.strains = c.research.traits();

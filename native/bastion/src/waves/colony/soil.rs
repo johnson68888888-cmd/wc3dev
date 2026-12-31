@@ -4,6 +4,18 @@ impl Colony {
     pub(super) fn on_soil(&self, p: P) -> bool {
         self.rot.iter().any(|a| a.grown > 0. && p.dist2(a.p) <= math::square(a.grown))
     }
+    /// The same once every standing nest has spread as far as it can.
+    pub(super) fn will_rot(&self, p: P) -> bool {
+        self.rot.iter().any(|a| a.lost == 0 && p.dist2(a.p) <= math::square(a.size))
+    }
+    /// How far from its middle a building lets others stand.
+    pub(super) fn reach(&self, site: u32) -> f32 {
+        self.rot.iter().find(|a| a.owner == site).map_or(0., |a| a.size)
+    }
+    /// The spot is rotten and no part of the wall's.
+    pub(super) fn takes(&self, r: &Rules, k: Building, p: P) -> bool {
+        self.on_soil(p) && !self.expansion.outworks.claims(r, k, p)
+    }
 }
 impl State {
     pub(crate) fn razed(&self, r: &Rules) -> bool {
@@ -34,14 +46,14 @@ impl Sim {
         if b.k == B::NEST {
             c.research.lost += 1;
         }
-        if !nest(b.k) {
-            return;
-        }
         for a in &mut c.rot {
             if a.owner == b.id {
                 a.lost = self.s.step;
                 a.size = a.grown
             }
+        }
+        if !nest(b.k) {
+            return;
         }
         if c.lane.is_some_and(|l| l.0 == b.id) {
             c.lane = None
@@ -70,7 +82,7 @@ impl Sim {
         let mut totems = vec![];
         let mut alerts = vec![];
         for b in self.s.sites.iter_mut().filter(|b| b.seat == id && b.ready()) {
-            if !nest(b.k) && r.colony.camp(b.k).is_some() && !active(b.p) {
+            if r.buildings[b.k].zone == 0. && r.colony.camp(b.k).is_some() && !active(b.p) {
                 b.hp -= r.buildings[b.k].hp * soil.decay * dt
             }
             if b.k == B::TOTEM && b.hp > 0. {
@@ -131,6 +143,7 @@ impl Sim {
             {
                 c.goods[0] += 1;
                 c.consumed += 1;
+                self.salvage(r, id, c, u.pos);
                 if c.consumed >= cap {
                     break;
                 }

@@ -118,12 +118,7 @@ impl Sight<'_> {
                     return false;
                 }
             } else if cell != u32::MAX {
-                if !shot
-                    || !self
-                        .sites
-                        .iter()
-                        .any(|b| b.id == cell && matches!(b.k, Building::WOOD | Building::STONE | Building::GATE))
-                {
+                if !shot || !self.sites.iter().any(|b| b.id == cell && b.wall()) {
                     return false;
                 }
             } else {

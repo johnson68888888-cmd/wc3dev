@@ -1,7 +1,8 @@
 //! Only extend into destructible forts when the regular field cannot reach a region.
 //! Distances on the open side stay unchanged, so a gap always beats forcing a breach.
 use super::*;
-const CLOSED: u16 = 1 << 14;
+/// From here on a way leads through somebody's building.
+pub(crate) const CLOSED: u16 = 1 << 14;
 impl Field {
     /// Where a way to `goal` ends: at the cell itself, or at any side of a hostile building.
     pub(super) fn ends(&self, goal: usize, seat: SeatId) -> Vec<usize> {
@@ -55,7 +56,7 @@ impl Field {
     }
     /// The whole field at once, to check the one that grows as far as it is needed.
     #[cfg(test)]
-    pub(super) fn route(&mut self, goal: usize, seat: SeatId, dist: &mut [u16]) {
+    pub(crate) fn route(&mut self, goal: usize, seat: SeatId, dist: &mut [u16]) {
         dist.fill(u16::MAX);
         self.work.clear();
         for i in self.ends(goal, seat) {
@@ -64,7 +65,7 @@ impl Field {
         }
         self.open_gates(seat);
         rebuild::flood(&self.passable, &mut self.work, dist, &mut []);
-        if self.teams.foes(seat) & self.teams.bases != 0 {
+        if self.besieges(seat) {
             self.breach(seat, dist)
         }
     }

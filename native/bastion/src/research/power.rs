@@ -39,6 +39,8 @@ impl Sim {
             FROST_BOLT
         } else if b.k == Building::CATAPULT && tech.level(Building::CATAPULT) > 0 {
             Projectile::Incendiary
+        } else if d.spare > 0. || d.bind > 0. {
+            Projectile::Camp(b.k)
         } else {
             TOWER_SHOT
         };

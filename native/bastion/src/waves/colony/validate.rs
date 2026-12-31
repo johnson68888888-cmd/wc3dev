@@ -49,7 +49,7 @@ impl Colony {
                 && a.size <= s.width() as f32
                 && turn(a.since)
                 && a.lost <= s.step
-                && (a.lost > 0 || site(a.owner).is_some_and(|b| nest(b.k) && b.p == a.p))
+                && (a.lost > 0 || site(a.owner).is_some_and(|b| r.buildings[b.k].zone > 0. && b.p == a.p))
         }) && self.lane.is_none_or(|(door, p, t)| site(door).is_some_and(|b| nest(b.k)) && s.inside(p) && turn(t))
             && self.hatch.len() <= MAX_BODIES
             && self.hatch.iter().all(|h| {
@@ -57,7 +57,7 @@ impl Colony {
                     && turn(h.batch)
                     && site(h.door).is_some_and(|b| {
                         b.ready()
-                            && (nest(b.k)
+                            && ((nest(b.k) || r.colony.expansion && b.k == B::PORTAL)
                                 && (UnitKind::WALKERS.contains(&h.kind)
                                     || matches!(h.kind, UnitKind::RUNNER | UnitKind::FATTY)
                                     || h.kind == r.colony.mutations.ram
@@ -72,6 +72,8 @@ impl Colony {
                                             .filter(|q| q.door == b.id && r.colony.mutations.elders.contains(&q.kind))
                                             .count()
                                             == 1)
+                                || r.colony.expansion
+                                    && (b.k, h.kind) == (r.outworks.marshal.at, r.outworks.marshal.unit)
                                 || r.workshop(b.k).is_some_and(|f| f.product == h.kind))
                     })
             })

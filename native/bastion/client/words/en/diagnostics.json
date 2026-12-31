@@ -110,5 +110,12 @@
   ["首领建筑的仪式不符 {0}", "Wrong rite for boss temple {0}"],
   ["首领重育的冷却或涨价无效", "Invalid cooldown or price increase for returning bosses"],
   ["首领路线或护卫的数值无效", "Invalid numbers for the boss roads or their guards"],
-  ["出兵的储备、时间或人数无效", "Invalid reserve, time or number of troops for the horde's works"]
+  ["出兵的储备、时间或人数无效", "Invalid reserve, time or number of troops for the horde's works"],
+  ["尸潮城墙应占 1 格，城门应占 3 × 1 格", "Horde walls take 1 cell and their gates 3 × 1"],
+  ["尸潮城墙的参数无效", "Invalid numbers for the horde walls"],
+  ["尸潮防御塔的数量、储备或位置无效", "Invalid number, reserve or place of the horde guns"],
+  ["炮塔的溅射或束缚无效 {0}", "Invalid splash or binding of gun {0}"],
+  ["扩建名单的建筑无效 {0}", "Invalid building among the outworks: {0}"],
+  ["督军的建筑、价格、时间或兵种无效", "Invalid building, price, time or unit of the marshal"],
+  ["调度、传送或回收的参数无效", "Invalid numbers for errands, the portal or salvage"]
 ]

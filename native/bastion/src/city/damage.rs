@@ -4,9 +4,6 @@ use super::*;
 use crate::space::footprint;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn wall(b: &Site) -> bool {
-    matches!(b.k, Building::WOOD | Building::STONE | Building::GATE)
-}
 impl Sim {
     pub(crate) fn repairs<'a>(&'a self, r: &Rules, selection: Option<&BTreeSet<u32>>) -> Vec<&'a Site> {
         let own = || self.s.sites.iter().filter(|b| b.seat == self.s.acting && b.hp > 0.);
@@ -17,7 +14,7 @@ impl Sim {
         let mut complete = BTreeSet::new();
         let mut walls = None;
         for first in own().filter(|b| ids.contains(&b.id) && b.ready()) {
-            if !wall(first) {
+            if !first.wall() {
                 if needs(first) {
                     jobs.push(first)
                 }
@@ -27,7 +24,7 @@ impl Sim {
                 continue;
             }
             let by_id =
-                walls.get_or_insert_with(|| own().filter(|b| wall(b)).map(|b| (b.id, b)).collect::<BTreeMap<_, _>>());
+                walls.get_or_insert_with(|| own().filter(|b| b.wall()).map(|b| (b.id, b)).collect::<BTreeMap<_, _>>());
             let mut seen = BTreeSet::from([first.id]);
             let mut queue = vec![first];
             let mut head = 0;

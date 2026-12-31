@@ -179,5 +179,10 @@
   ["为主城保留出兵通道", "Keep a deployment route open for the Citadel"],
   ["蓝图已占用此处", "Blueprint already here"],
   ["等待地图同步", "Waiting for map sync"],
-  ["请选择地图内的地块", "Choose a plot on the map"]
+  ["请选择地图内的地块", "Choose a plot on the map"],
+  ["没有规划城墙", "No wall planned here"],
+  ["这一段城墙已经完好", "This wall section is intact"],
+  ["墙线上有人", "Units stand on the wall line"],
+  ["号令台已毁", "Horde Command destroyed"],
+  ["已有督军或储备不足", "Marshal already in service or supplies low"]
 ]

@@ -40,7 +40,7 @@ impl Sim {
         let d = b.spec(r, &self.s.seats[b.seat].tech);
         if b.k == CC {
             taste.house * 0.3
-        } else if matches!(b.k, Building::WOOD | Building::STONE | Building::GATE) {
+        } else if b.wall() {
             taste.wall
         } else if d.damage > 0. {
             taste.gun

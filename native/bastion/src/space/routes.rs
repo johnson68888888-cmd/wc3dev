@@ -62,7 +62,7 @@ impl Field {
                 r.distance[i] = 0
             }
             let hostile = self.owners.get(&self.cells[goal]).is_some_and(|&o| self.teams.hostile(seat, o));
-            let forts = self.teams.foes(seat) & self.teams.bases != 0;
+            let forts = self.besieges(seat);
             r.way = if self.gates.is_empty() && !forts && !hostile { Way::Open } else { Way::Siege };
             self.routes.push(r);
             self.routes.len() - 1
@@ -81,7 +81,7 @@ impl Field {
         self.open_gates(seat);
         self.routes[index].expand(&self.passable, here);
         if self.routes[index].distance[here] == u16::MAX {
-            if self.teams.foes(seat) & self.teams.bases != 0 {
+            if self.besieges(seat) {
                 let mut distance = std::mem::take(&mut self.routes[index].distance);
                 self.breach(seat, &mut distance);
                 self.routes[index].distance = distance

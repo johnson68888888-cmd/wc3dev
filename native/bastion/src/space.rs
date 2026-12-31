@@ -30,6 +30,8 @@ pub struct Field {
     forts: Vec<(usize, SeatId)>,
     owners: std::collections::BTreeMap<u32, SeatId>,
     gates: Vec<(usize, SeatId)>,
+    /// Seats without a city that have walls.
+    walled: u16,
     teams: crate::seats::Teams,
     pub dist: Vec<u16>,
     pub destinations: Vec<SeatId>,
@@ -52,6 +54,7 @@ impl Default for Field {
             forts: vec![],
             owners: Default::default(),
             gates: vec![],
+            walled: 0,
             teams: Default::default(),
             cells: vec![0; N],
             dist: vec![0; N],
@@ -84,6 +87,14 @@ impl Field {
         self.cells[cell] == 0
             || (!self.gates.is_empty()
                 && self.gates.iter().any(|&(i, owner)| cell == i && self.teams.friendly(seat, owner)))
+    }
+    /// Whether anybody has walls or a city that `seat` may have to break into.
+    fn besieges(&self, seat: SeatId) -> bool {
+        self.teams.foes(seat) & (self.teams.bases | self.walled) != 0
+    }
+    /// No building ever stands here, unless the trees are felled.
+    pub fn wild(&self, i: usize) -> bool {
+        self.ground[i] == BLOCK || self.trees[i].is_some()
     }
     #[inline]
     pub fn free(&self, p: P) -> bool {
@@ -172,7 +183,7 @@ impl Field {
             {
                 continue;
             }
-            if n > 3 && goal.is_some() && self.teams.foes(seat) & self.teams.bases != 0 {
+            if n > 3 && goal.is_some() && self.besieges(seat) {
                 // An attack path through a fort must enter the first obstacle, not jitter
                 // against the outside corner of two solid cells.
                 let horizontal = if c % SIDE > here % SIDE { 1 } else { -1 };
@@ -194,7 +205,7 @@ impl Field {
 }
 #[cfg(test)]
 mod bottleneck_tests;
-mod breach;
+pub(crate) mod breach;
 mod construction;
 mod near;
 pub mod reach;

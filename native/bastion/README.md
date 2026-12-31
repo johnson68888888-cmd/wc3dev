@@ -104,8 +104,8 @@ Use `lab page=sky set=0,1,2 acts detail=24 bearing=180:-6,296:3 at=.14,.58,1.24`
 
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
 unwrapped again. tools/horde.mjs writes the horde camp's fighters and their moves from the web tables.
-tools/colony-rules.mjs writes its buildings, prices, prerequisites, recipes, disciplines and boss rites. It leaves the
-switch `core:colony.expansion` and the native numbers as they are. tools/colony.mjs [B01 …]
+tools/colony-rules.mjs writes its buildings, prices, prerequisites, recipes, disciplines, boss rites and
+outworks. It leaves the switch `core:colony.expansion` and the native numbers as they are. tools/colony.mjs [B01 …]
 writes the camp model table to colony.json. The director's sites and army use the separate director.json.
 The matching mesh prefixes prevent the two bakes from replacing one another. tools/barracks.mjs [U01 …]
 bakes only its bodies. tools/gait.mjs measures how far the feet of every baked body reach and, with `write`, puts
@@ -225,6 +225,15 @@ road.rs weighs what scouts saw (guns, walls, a hero, crowds) and picks one of th
 discipline, rite, temple, boss. In an endless match the altar follows the first discipline. The dead king and the
 rites share it without waiting for each other. guard.rs lets a boss out through the doorway, holds him there for his
 guard, and sends both off at once when a wave is due.
+
+The outworks (`expansion/outworks/`, numbers in `core:outworks`) mark out a court round a nest before the works
+are placed: a gate towards the foe and one behind, with a yard in front where the ground allows. A side is paid and
+laid whole, and only if everything that hung together before still does (`keeps_ways` in line.rs). A wall never
+closes a door of the camp or a way across the map. Horde gates let the horde through. Soldiers who are shut out
+break in. Guns stand beside the gate and round the nests, and their splash and binding are in their building rows. The
+marshal of the rostrum adds one to every sortie and leads those that go back. A finished nest or heart of the rot
+spreads its soil from its own walls.
+
 `look only=camp` lays out every building of the camp as a match draws it.
 
 The additional colony pack uses the existing legion rigs and building materials. Rebuild it after the other

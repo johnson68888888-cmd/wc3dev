@@ -98,7 +98,7 @@ impl Sim {
             && self.s.seats[self.s.acting].kit.mods.sets[1] >= 3
             && self.s.sites.iter().any(|b| {
                 self.s.friendly(b.seat)
-                    && matches!(b.k, Building::WOOD | Building::STONE | Building::GATE)
+                    && b.wall()
                     && b.hp > 0.
                     && (b.p.0 - h.p.0).abs().max((b.p.1 - h.p.1).abs()) <= wall.wall_r
             });

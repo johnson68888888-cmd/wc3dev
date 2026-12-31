@@ -71,6 +71,12 @@ impl Learning {
             Task::Study(_) => None,
         })
     }
+    /// Where company gathers for a boss who waits or grows.
+    pub(in crate::waves::colony) fn vigil(&self) -> Option<P> {
+        let waits = self.reigns.iter().find(|q| q.out > 0);
+        let q = waits.or_else(|| self.cradle().map(|(j, _)| &self.reigns[j]))?;
+        Some(q.post).filter(|p| *p != P::default())
+    }
     fn under_way(&self, task: Task) -> bool {
         self.work.iter().any(|w| w.task == task)
     }

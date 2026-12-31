@@ -119,7 +119,7 @@ impl Sim {
             }
         }
     }
-    fn erect_den(&mut self, r: &Rules, seat: SeatId, k: Building, p: P, free: bool, c: &mut Colony) {
+    pub(super) fn erect_den(&mut self, r: &Rules, seat: SeatId, k: Building, p: P, free: bool, c: &mut Colony) {
         let d = &r.buildings[k];
         let id = self.s.next();
         let left = if free { 0 } else { r.preset.build_ticks(d.seconds) };
@@ -131,11 +131,16 @@ impl Sim {
                     tree.stock = 0
                 }
             }
+        }
+        if d.zone > 0. {
+            // With the wider camp the rot counts from the walls of its source, as in the web game.
+            let half = if r.colony.expansion { d.width as f32 * 0.5 } else { 0. };
+            let size = d.zone + half;
             c.rot.push(Claim {
                 owner: id,
                 p,
-                size: d.zone,
-                grown: if free { d.zone } else { 0. },
+                size,
+                grown: if free { size } else { 0. },
                 since: self.s.step + left,
                 lost: 0,
             })
@@ -173,8 +178,9 @@ impl Sim {
     }
     pub(super) fn raise_site(&mut self, r: &Rules, c: &mut Colony, k: Building, p: P, home: u32) -> Answer {
         let seat = self.s.acting;
-        let n =
-            self.s.sites.iter().find(|b| b.seat == seat && b.ready() && nest(b.k) && b.id == home).ok_or("尸巢已毁")?;
+        let source = |b: &&Site| nest(b.k) || k != B::NEST && r.buildings[b.k].zone > 0.;
+        let n = self.s.sites.iter().find(|b| b.seat == seat && b.ready() && b.id == home).filter(source);
+        let n = n.ok_or("尸巢已毁")?;
         let plot = r.colony.plot(k).ok_or("无效的建筑")?;
         if k == B::HIVE || !c.can_pay(plot.goods) || !self.ground(r, k, p, false) {
             return Err("无法建造");
@@ -200,7 +206,7 @@ impl Sim {
                 c.lane = Some((home, p, self.s.step + ticks(math::sqrt(n.p.dist2(p)) / r.colony.rot.grow)));
                 return Ok(());
             }
-        } else if !c.on_soil(p) {
+        } else if !c.takes(r, k, p) {
             return Err("只能在腐土上建造");
         }
         c.pay(plot.goods);
