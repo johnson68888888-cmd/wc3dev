@@ -115,6 +115,9 @@ impl Sim {
         let now = self.s.step;
         self.spent.remember(&self.s.band.rabble.spent);
         for i in 0..self.s.units.len() {
+            if ![c.breaker.unit, c.bloat.unit, c.witch.unit].contains(&self.s.units[i].k) {
+                continue;
+            }
             let u = self.s.units[i];
             if u.k == c.breaker.unit {
                 // It goes to pieces with the first wall it reaches.

@@ -258,6 +258,7 @@ fn rival_hunters_cannot_fixate_on_a_guard_behind_a_nest() {
     g.s.spawn(&r, a, UnitKind::WALKER, p, false);
     g.s.spawn(&r, b, UnitKind::WALKER, p.offset(4., 0.), false);
     g.near.rebuild(&g.s.units);
+    g.near.survey(&r, &g.s.units, g.s.step);
     for dx in 0..=4 {
         g.field.cells[p.offset(dx as f32, 0.).cell()] = 0;
     }

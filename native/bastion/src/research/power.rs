@@ -2,7 +2,10 @@
 use super::*;
 use crate::combat::Launch;
 use crate::math;
-use crate::space::reach::{Reach, gap};
+use crate::space::{
+    Hunt,
+    reach::{Reach, gap},
+};
 pub const TOWER_SHOT: Projectile = Projectile::Tower;
 pub const FROST_BOLT: Projectile = Projectile::Frost;
 pub const DEEP_FROST: Projectile = Projectile::DeepFrost;
@@ -158,36 +161,34 @@ impl Sim {
         let base = r.units[UnitKind::GUARD].taunt;
         let taunt = base.max(r.studies.fx.shield.taunt);
         let range = r.zombie.sol_range * self.s.weather(r).z_see;
-        let mut closest = math::square(range);
-        let mut best = math::square(taunt);
+        let hunt = Hunt { any: math::square(range), lure: math::square(taunt) };
         let mut target = 0;
         let mut guard = 0;
-        self.near.matching(p, range.max(taunt), foes, |i| {
+        self.near.prowl(p, range.max(taunt), foes, hunt, |hunt, i, d| {
             let u = &self.s.units[i];
-            if u.seat.in_set(foes) && u.alive() && u.id != self.near.cloaked[u.seat.index()] {
-                // Rival packs share the field leading to cities. A troop screened by its
-                // nest cannot be reached along that field. Keep marching to the next opening.
-                if self.s.mode.waves.len() > 1 && !self.s.teams.guided(u.seat) && !self.field.straight(seat, p, u.pos) {
-                    return true;
-                }
-                let d = p.dist2(u.pos);
-                let lure = if u.k == UnitKind::GUARD {
-                    if self.s.seats[u.seat].tech.active(SHIELD) { r.studies.fx.shield.taunt } else { base }
-                } else if r.units[u.k].contract {
-                    r.units[u.k].taunt
-                } else {
-                    0.
-                };
-                if lure > 0. && d <= lure * lure && d <= best {
-                    best = d;
-                    guard = u.id;
-                }
-                if d <= closest {
-                    closest = d;
-                    target = u.id
-                }
+            if !u.alive() || u.id == self.near.cloaked[u.seat.index()] {
+                return;
             }
-            best > 0.01
+            // Rival packs share the field leading to cities. A troop screened by its
+            // nest cannot be reached along that field. Keep marching to the next opening.
+            if self.s.mode.waves.len() > 1 && !self.s.teams.guided(u.seat) && !self.field.straight(seat, p, u.pos) {
+                return;
+            }
+            let lure = if u.k == UnitKind::GUARD {
+                if self.s.seats[u.seat].tech.active(SHIELD) { r.studies.fx.shield.taunt } else { base }
+            } else if r.units[u.k].contract {
+                r.units[u.k].taunt
+            } else {
+                0.
+            };
+            if lure > 0. && d <= lure * lure && d <= hunt.lure {
+                hunt.lure = d;
+                guard = u.id;
+            }
+            if d <= hunt.any {
+                hunt.any = d;
+                target = u.id
+            }
         });
         if guard != 0 { guard } else { target }
     }
