@@ -56,8 +56,16 @@ impl Learning {
     pub(crate) fn waiting(&self) -> bool {
         !self.work.is_empty()
     }
+    /// The road the camp has chosen.
+    pub fn branch<'a>(&self, r: &'a Rules) -> &'a Branch {
+        &r.rites.branches[self.route]
+    }
+    /// Whether a boss grows in one of the temples.
+    pub fn nursing(&self) -> bool {
+        self.cradle().is_some()
+    }
     /// The road whose boss grows, and his temple.
-    pub(super) fn nursing(&self) -> Option<(usize, u32)> {
+    pub(super) fn cradle(&self) -> Option<(usize, u32)> {
         self.work.iter().find_map(|w| match w.task {
             Task::Brood(j) => Some((j, w.site)),
             Task::Study(_) => None,

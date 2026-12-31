@@ -2,6 +2,7 @@
 use super::camp::{ALL, colony, rich, stand, wide};
 use super::expansion::rites::{Discipline, Task};
 use super::*;
+use serde_json::json;
 
 fn act(g: &mut Sim, r: &Rules, cmd: Action) -> Result<(), &'static str> {
     let id = g.s.raider();
@@ -235,4 +236,58 @@ fn the_last_wave_drops_studies_and_the_unborn() {
     wait(&mut g, &r, 1);
     assert!(colony(&mut g).emptied());
     assert!(act(&mut g, &r, Action::Brood { temple: site }).is_err());
+}
+
+#[test]
+fn a_forged_study_boss_or_guard_is_refused() {
+    let r = wide();
+    let (mut g, site) = temple(&r, 0);
+    act(&mut g, &r, Action::Brood { temple: site }).unwrap();
+    round_trip(&mut g, &r);
+    let good = serde_json::to_value(&colony(&mut g).expansion.rites).unwrap();
+    let save = g.save();
+    let lies = [
+        ("/work/0/task", json!({"brood": 1})),
+        ("/work/0/task", json!({"brood": 9})),
+        ("/work/0/task", json!({"study": good["known"][0]})),
+        ("/work/0/site", json!(1)),
+        ("/work/0/end", json!(4_000_000)),
+        ("/route", json!(4)),
+        ("/fear/0", json!(-1.)),
+        ("/reigns/0/id", json!(1)),
+        ("/reigns/1/fell", json!(4_000_000)),
+        ("/reigns/2/guards", json!([4_000_000])),
+    ];
+    for (at, lie) in lies {
+        g.load(&r, &save).unwrap();
+        let mut told = good.clone();
+        *told.pointer_mut(at).unwrap() = lie;
+        colony(&mut g).expansion.rites = serde_json::from_value(told).unwrap();
+        let forged = g.save();
+        assert!(g.load(&r, &forged).is_err(), "{at}");
+    }
+}
+
+#[test]
+fn the_card_of_a_works_tells_what_it_does_and_for_how_long() {
+    let r = wide();
+    let (mut g, site) = temple(&r, 1);
+    let seconds = r.colony.recipe(r.rites.branches[1].temple).unwrap().seconds;
+    let now = |g: &mut Sim| {
+        let step = g.s.step;
+        colony(g).rite_at(&r, site, step)
+    };
+    assert!(now(&mut g).is_none());
+    act(&mut g, &r, Action::Brood { temple: site }).unwrap();
+    wait(&mut g, &r, 10);
+    let card = now(&mut g).unwrap();
+    assert_eq!(card["boss"], boss(&r, 1).index());
+    assert_eq!((&card["left"], &card["seconds"]), (&((seconds - 10) * HZ).into(), &seconds.into()));
+    let lab = stand(&mut g, &r, r.rites.disciplines[0].lab);
+    stand(&mut g, &r, r.rites.disciplines[0].need);
+    colony(&mut g).expansion.rites.known.clear();
+    act(&mut g, &r, Action::Study { lab, kind: ALL[0] }).unwrap();
+    let step = g.s.step;
+    let card = colony(&mut g).rite_at(&r, lab, step).unwrap();
+    assert!(card["boss"].is_null() && card["study"] == 0);
 }

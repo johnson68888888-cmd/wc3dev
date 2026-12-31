@@ -3,9 +3,10 @@
 //! bosses, outworks fortify and supply. Nothing below runs or is saved while the switch is off.
 use super::growth::Growth;
 use super::*;
-mod muster;
+pub mod muster;
 mod outworks;
 pub mod rites;
+mod sorties;
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -19,7 +20,7 @@ impl Expansion {
         *self == Self::default()
     }
     pub(super) fn valid(&self, r: &Rules, s: &State, full: bool) -> bool {
-        self.idle() || full && r.colony.expansion && self.rites.valid(r, s)
+        self.idle() || full && r.colony.expansion && self.rites.valid(r, s) && self.muster.sortie.valid(r, s)
     }
 }
 impl Colony {
@@ -85,7 +86,6 @@ impl Sim {
         }
         self.rites_step(r, id, c);
         if !c.fallen {
-            self.muster_step(r, id, c);
             self.outworks_step(r, id, c);
         }
     }
@@ -93,7 +93,7 @@ impl Sim {
     pub(super) fn expansion_orders(&mut self, r: &Rules, i: usize) {
         if r.colony.expansion {
             self.rites_orders(r, i);
-            self.muster_orders(r, i);
+            self.send_out(r);
             self.outworks_orders(r, i);
         }
     }

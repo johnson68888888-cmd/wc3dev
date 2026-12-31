@@ -13,30 +13,24 @@ impl Rules {
         self.colony.trains(k) && self.temple_of(k).is_none()
     }
 }
+/// The way out of a building over its doorstep.
+fn outward(b: &Site, door: P) -> P {
+    let (x, z) = (door.0 - b.p.0, door.1 - b.p.1);
+    if x.abs() > z.abs() { P(x.signum(), 0.) } else { P(0., z.signum()) }
+}
 impl Sim {
-    fn clear(&self, p: P) -> bool {
-        self.s.inside(p) && self.field.free(p) && self.field.dist[p.cell()] != u16::MAX
-    }
-    /// The cell before the doorway that faces the enemy, and the way out of it.
-    fn doorway(&self, r: &Rules, b: &Site, goal: P) -> (P, P) {
-        let (x, z) = (goal.0 - b.p.0, goal.1 - b.p.1);
-        let d = &r.buildings[b.k];
-        let across = x.abs() > z.abs();
-        let way = if across { P(x.signum(), 0.) } else { P(0., z.signum()) };
-        let half = if across { d.width } else { d.depth } as f32 * 0.5 + 0.5;
-        (P::center(b.p.offset(way.0 * half, way.1 * half).cell()), way)
-    }
-    /// Where a boss comes to stand: straight out of the doorway as far as the ground is clear. Nowhere behind a shut one.
-    fn footing(&self, r: &Rules, b: &Site, goal: P, apron: u32) -> Option<P> {
-        let (door, way) = self.doorway(r, b, goal);
-        (0..=apron).map(|k| door.offset(way.0 * k as f32, way.1 * k as f32)).take_while(|&p| self.clear(p)).last()
+    /// Where a boss comes to stand: straight out as far as the ground is clear, and nowhere behind a shut doorway.
+    fn footing(&self, r: &Rules, c: &Colony, b: &Site, apron: u32) -> Option<P> {
+        let door = self.doorstep(r, c, b);
+        let way = outward(b, door);
+        let at = |k| door.offset(way.0 * k as f32, way.1 * k as f32);
+        (0..=apron).map(at).take_while(|&p| self.open_ground(p)).last()
     }
     /// Lets the boss of road `j` out of his temple, or finds the way shut.
     pub(super) fn deliver_boss(&mut self, r: &Rules, id: SeatId, c: &mut Colony, (j, temple): (usize, u32)) -> bool {
-        let goal = c.objective.unwrap_or_default();
         let road = &r.rites.branches[j];
         let Some(b) = self.s.sites.iter().find(|b| b.id == temple) else { return true };
-        let (home, Some(post)) = (b.p, self.footing(r, b, goal, road.apron)) else { return false };
+        let (home, Some(post)) = (b.p, self.footing(r, c, b, road.apron)) else { return false };
         if self.s.units.len() >= MAX_BODIES {
             return false;
         }
@@ -90,13 +84,14 @@ impl Sim {
         let q = &c.expansion.rites;
         let (j, post) = if let Some(j) = q.reigns.iter().position(|q| q.out > 0) {
             (j, q.reigns[j].post)
-        } else if let Some((j, temple)) = q.nursing()
+        } else if let Some((j, temple)) = q.cradle()
             && let Some(b) = self.s.sites.iter().find(|b| b.id == temple)
         {
             // Beside the doorway, not in it.
-            let (door, way) = self.doorway(r, b, c.objective.unwrap_or_default());
+            let door = self.doorstep(r, c, b);
+            let way = outward(b, door);
             let beside = door.offset(way.1.abs(), way.0.abs());
-            let Some(post) = self.field.opening_if(beside, |p| self.clear(p)) else { return };
+            let Some(post) = self.field.opening_if(beside, |p| self.open_ground(p)) else { return };
             (j, post)
         } else {
             return;

@@ -61,8 +61,6 @@ pub struct Rites {
     pub retry: f32,
     /// Metres he throws those who stand in his way out.
     pub shove: f32,
-    /// The flesh raids and mutations leave alone once the camp knows a discipline.
-    pub reserve: i32,
     /// Seconds the camp prefers the road it has just turned to, and how much that counts.
     pub commit: u32,
     pub pivot: f32,
@@ -136,7 +134,6 @@ impl Rites {
     fn sound(&self) -> bool {
         (DT..=60.).contains(&self.retry)
             && (0.1..=16.).contains(&self.shove)
-            && (0..=10000).contains(&self.reserve)
             && self.commit <= 3600
             && (0.0..=100.).contains(&self.pivot)
     }

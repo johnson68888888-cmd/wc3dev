@@ -27,7 +27,7 @@ impl Sim {
         }
         u.target_site = false;
     }
-    fn prey_in_reach(&self, r: &Rules, u: &Body, seek: bool) -> (Option<P>, bool, u32) {
+    fn prey_in_reach(&self, r: &Rules, u: &Body, seek: bool, raid: bool) -> (Option<P>, bool, u32) {
         let d = &r.units[u.k];
         let mut target = None;
         let mut arm = 0.;
@@ -44,7 +44,9 @@ impl Sim {
         let rival = seek
             && self.s.mode.waves.len() > 1
             && self.s.mode.waves.iter().any(|w| self.s.teams.hostile(u.seat, w.seat));
-        let site = if !soldier && d.skill != crate::rules::Skill::Acid && (self.field.dist[u.pos.cell()] <= 4 || rival)
+        let site = if !soldier
+            && d.skill != crate::rules::Skill::Acid
+            && (self.field.dist[u.pos.cell()] <= 4 || rival || raid)
         {
             self.field.site_near(u.seat, u.pos, d.body + r.zombie.reach_building)
         } else {
@@ -72,6 +74,15 @@ impl Sim {
         u.windup = ticks(r.units[u.k].rate * r.zombie.hit_at).max(1);
         u.cool = t + ticks(r.units[u.k].rate);
     }
+    /// The order of whoever keeps a great one company.
+    fn company_order(&mut self, r: &Rules, u: &Body) -> Option<Option<P>> {
+        if r.colony.expansion
+            && let Some(order) = self.retinue_order(r, u)
+        {
+            return Some(order);
+        }
+        if self.s.seal.freed != 0 { self.escort_order(r, u) } else { None }
+    }
     pub(super) fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
         if u.windup > 0 && r.workshop_troop(u.k) && self.legion_advance(r, u) {
@@ -90,7 +101,8 @@ impl Sim {
         if seek {
             self.refresh_prey(r, u);
         }
-        let (target, soldier, site) = self.prey_in_reach(r, u, seek);
+        let errand = self.s.errand(r, u);
+        let (target, soldier, site) = self.prey_in_reach(r, u, seek, errand.is_some());
         if soldier || site != 0 {
             self.close_in(r, u, target, site);
             return None;
@@ -102,16 +114,16 @@ impl Sim {
             }
         }
         if u.victim == 0
-            && r.colony.expansion
-            && let Some(order) = self.retinue_order(r, u)
+            && let Some(order) = self.company_order(r, u)
         {
             return order;
         }
-        if u.victim == 0
-            && self.s.seal.freed != 0
-            && let Some(order) = self.escort_order(r, u)
-        {
-            return order;
+        if let Some(goal) = errand {
+            return Some(self.field.walk(u.seat, u.pos, Some(goal)));
+        }
+        // Whoever gathers at a door stands until his party is complete.
+        if u.hold && r.colony.expansion {
+            return None;
         }
         Some(self.field.walk(u.seat, u.pos, None))
     }

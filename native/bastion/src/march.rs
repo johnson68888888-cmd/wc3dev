@@ -117,12 +117,10 @@ impl Sim {
         // The final boss must reach combat before the ordinary end-of-wave passage opens.
         // A distant boss pinned by the crowd can take the same clear route on its own.
         let delayed = (u.k == KING || u.k == r.unsealed.hell.father) && self.s.late_boss(r, u);
-        // What the camp trains leaves through the sleepers that lie about it.
-        let trained = r.colony.expansion && r.colony.factories.of(u.k).is_some();
         let mut delta = if u.hold {
             P::default()
         } else if let Some(seat) = column
-            && (delayed || trained || seat.in_set(passage.closing))
+            && (delayed || seat.in_set(passage.closing))
             && u.victim == 0
             && let Some(q) = target
         {
@@ -135,6 +133,9 @@ impl Sim {
             } else {
                 self.near.passing_sleepers(u, &self.s.units, r)
             }
+        } else if r.colony.expansion && r.colony.factories.place(u.k).is_some() {
+            // Wide and slow, they would stand for minutes before a camp that sleeps across their way.
+            self.near.passing_sleepers(u, &self.s.units, r)
         } else {
             self.near.push(u, &self.s.units, r)
         };

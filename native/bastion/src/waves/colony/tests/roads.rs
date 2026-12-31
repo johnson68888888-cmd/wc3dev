@@ -92,6 +92,15 @@ fn a_camp_with_its_works_walks_every_road_to_the_end() {
     }
 }
 
+/// Lets the camp see to its temples at that step.
+fn turn(g: &mut Sim, r: &Rules, step: u32) {
+    g.s.step = step;
+    let id = g.s.raider();
+    let mut c = g.s.seats[id].colony.take().unwrap();
+    g.expansion_step(r, id, &mut c);
+    g.s.seats[id].colony = Some(c);
+    g.near.rebuild(&g.s.units);
+}
 #[test]
 fn soldiers_stand_by_the_temple_wait_with_him_and_march_along() {
     let r = wide();
@@ -117,22 +126,14 @@ fn soldiers_stand_by_the_temple_wait_with_him_and_march_along() {
     assert_eq!(guards.len(), r.rites.guard.most.min(tier + 1));
     assert!(g.s.units.iter().filter(|u| guards.contains(&u.id)).all(|u| u.k == soldier));
     let w = *colony(&mut g).expansion.rites.latest().unwrap();
-    let id = g.s.raider();
-    let turn = |g: &mut Sim, step: u32| {
-        g.s.step = step;
-        let mut c = g.s.seats[id].colony.take().unwrap();
-        g.expansion_step(&r, id, &mut c);
-        g.s.seats[id].colony = Some(c);
-        g.near.rebuild(&g.s.units);
-    };
-    turn(&mut g, w.end);
+    turn(&mut g, &r, w.end);
     let boss = *g.s.units.last().unwrap();
     assert_eq!(boss.k, r.colony.recipe(road.temple).unwrap().product);
     assert_eq!(g.retinue_order(&r, &boss), Some(None));
     let wait = r.rites.guard.wait[tier] * HZ;
-    turn(&mut g, w.end + wait - 1);
+    turn(&mut g, &r, w.end + wait - 1);
     assert_eq!(g.retinue_order(&r, &boss), Some(None));
-    turn(&mut g, w.end + wait);
+    turn(&mut g, &r, w.end + wait);
     assert_eq!(g.retinue_order(&r, &boss), None);
     let guards = colony(&mut g).expansion.rites.guards(0).to_vec();
     assert!(!guards.is_empty() && guards.len() <= r.rites.guard.march[tier]);

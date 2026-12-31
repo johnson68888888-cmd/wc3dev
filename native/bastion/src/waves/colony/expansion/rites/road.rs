@@ -101,14 +101,14 @@ impl Sim {
         let s = &self.s;
         let site = |k| s.sites.iter().find(|b| b.seat == s.acting && b.hp > 0. && b.k == k);
         let lacks = |k| site(k).is_none();
-        if q.nursing().is_some() || [B::FLESH, B::BONE, B::SOUL].into_iter().any(lacks) {
+        if q.nursing() || [B::FLESH, B::BONE, B::SOUL].into_iter().any(lacks) {
             return None;
         }
         let learn = |kind| {
             let lab = r.rites.study(kind).lab;
             site(lab).map_or(Step::Raise(lab), |b| Step::Order(Action::Study { lab: b.id, kind }))
         };
-        let road = &r.rites.branches[q.route];
+        let road = q.branch(r);
         // The altar also calls the king and the father back in an endless match. It opens with the first discipline.
         let altar = s.endless(r) && wave >= s.wave_limit(r) && !q.known.is_empty();
         Some(if altar && lacks(B::FORBIDDEN) {

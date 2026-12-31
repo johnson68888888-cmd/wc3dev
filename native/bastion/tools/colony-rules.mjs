@@ -4,10 +4,11 @@ import { lines, save } from './move-rows.mjs';
 import { webTables } from './web-data.mjs';
 
 const { server, web } = await webTables();
-const [{ COLONY, COLONY_KEYS, FACTORIES }, { BRANCHES, DISCIPLINES, INDUSTRY }, { SHOTS }, { riseOf }] = [
+const [{ COLONY, COLONY_KEYS, FACTORIES }, { BRANCHES, DISCIPLINES, INDUSTRY }, { SHOTS }, { STORAGE }, { riseOf }] = [
   await web('horde-sites'),
   await web('horde-industry'),
   await web('shots'),
+  await web('storage'),
   await web('rise'),
 ];
 /** In matches before the expansion. The switch core:colony.expansion hides every other building of the camp. */
@@ -57,9 +58,6 @@ function recipe(k, old) {
   return { at: core(k), product: unit(product), price: goods(price), seconds, ...(old && { attack: old.attack }) };
 }
 const I = INDUSTRY;
-/** What the web writes out in its code: the flesh that raids leave alone once a discipline is known (horde-economy.ts)
- *  and how many soldiers of a crowd count for nothing (horde-director.ts). */
-const LITERAL = { reserve: 350, few: 3 };
 const rites = {
   disciplines: Object.entries(DISCIPLINES).map(([kind, d]) => ({
     ...{ kind, name: d.name, lab: core(d.lab), need: core(d.need), price: goods(d.cost), seconds: d.time },
@@ -69,15 +67,24 @@ const rites = {
     apron: riseOf(FACTORIES[temple].product).apron,
   })),
   ...{ cooldown: I.cooldown, rebirth: I.rebirth, maxTax: I.maxTax, retry: I.retry, shove: I.shove },
-  ...{ reserve: LITERAL.reserve, commit: I.commit, pivot: I.pivot },
+  ...{ commit: I.commit, pivot: I.pivot },
   fear: {
     ...{ memory: I.memory, gun: I.guns, wall: I.wall, hero: I.hero, mass: I.mass },
-    ...{ few: LITERAL.few, density: I.density, crowds: I.slots },
+    // horde-director.ts writes out how many soldiers of a crowd count for nothing.
+    ...{ few: 3, density: I.density, crowds: I.slots },
   },
   guard: {
     ...{ wait: I.convene, parade: I.parade, rendezvous: I.rendezvous, reach: I.forward, most: I.slots },
     ...{ radius: I.escortRadius, march: I.escortSlots },
   },
+};
+/** The first five stand as plain numbers in the web's code: crowded (horde-orders.ts), hordeReserve (horde-economy.ts),
+ *  reinforce and diversify (horde-director.ts). */
+const muster = {
+  ...{ retry: I.retry, elbow: 0.55, learned: 350, temple: 4, spread: 2 },
+  ...{ crisis: STORAGE.crisis, spare: I.spare, invest: STORAGE.invest, expand: STORAGE.expand },
+  ...{ extra: STORAGE.hordeFighters, rally: I.rally, raid: I.forward, pause: I.interval },
+  ...{ party: I.slots },
 };
 /** Puts each row where its key already stands, or at the end. */
 function merge(rows, made) {
@@ -108,6 +115,9 @@ value.factories = Object.keys(FACTORIES).map((k) =>
   ),
 );
 value.expansion ??= false;
-save('rules.jsonl', merge(rules, [{ key: 'core:rites', value: rites }]));
+save('rules.jsonl', merge(rules, [
+    { key: 'core:rites', value: rites },
+    { key: 'core:muster', value: muster },
+  ]));
 await server.close();
 console.log(made.length, 'buildings', value.plots.length, 'plots', value.factories.length, 'recipes');

@@ -11,13 +11,13 @@ pub(super) struct Report {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defense: Option<mutations::Defense>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    interest: Option<Interest>,
+    pub interest: Option<Interest>,
 }
 
 // Store what scouts saw, so a hidden demolition or tower upgrade cannot
 // change a calamity's choice until somebody visits the site again.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
-enum Interest {
+pub(super) enum Interest {
     Wall,
     Gate,
     Long,

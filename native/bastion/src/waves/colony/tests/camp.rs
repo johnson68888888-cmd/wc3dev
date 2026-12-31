@@ -145,7 +145,7 @@ fn every_new_workshop_trains_its_troop_and_a_temple_takes_no_such_order() {
     let (closed, _) = setup();
     for f in r.colony.factories.iter().filter(|f| r.colony.camp(f.at).unwrap().expansion) {
         let (mut g, id) = rich(&r);
-        let home = stand(&mut g, &r, f.at);
+        let home = super::muster::raise(&mut g, &r, f.at);
         let train = Action::Train { home };
         assert_eq!(g.direct_horde(&closed, id, train), Err("无效的作坊"));
         if r.rites.branch_of(f.at).is_some() {

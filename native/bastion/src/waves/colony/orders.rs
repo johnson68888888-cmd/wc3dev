@@ -51,14 +51,11 @@ impl Sim {
         }
         self.adapt(r, i);
         self.expansion_orders(r, i);
-        if let Some(home) = self
-            .s
-            .sites
-            .iter()
-            .filter(|b| b.seat == id && b.ready() && r.workshop(b.k).is_some())
-            .min_by_key(|b| b.produced)
-            .map(|b| b.id)
-        {
+        let works = || {
+            let own = self.s.sites.iter().filter(|b| b.seat == id && b.ready() && r.workshop(b.k).is_some());
+            own.min_by_key(|b| b.produced).map(|b| b.id)
+        };
+        if let Some(home) = if r.colony.expansion { self.next_works(r) } else { works() } {
             let _ = self.direct_horde(r, id, Action::Train { home });
         }
     }

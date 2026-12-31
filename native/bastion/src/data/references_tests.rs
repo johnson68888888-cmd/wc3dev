@@ -56,17 +56,18 @@ type Spoil = fn(&mut Value);
 fn at(v: &Value, site: &str) -> usize {
     v.as_array().unwrap().iter().position(|p| p["site"] == site).unwrap()
 }
+/// What the start says to a changed rule. It names the file.
+fn spoil(key: &str, change: Spoil) -> String {
+    let mut base = source::load(Path::new("data"), "core").unwrap();
+    let row = base.rows.get_mut(&("rules".into(), key.into())).unwrap();
+    change(&mut row.data["value"]);
+    let file = row.file.clone();
+    let err = Tables::default().apply(base).err().unwrap_or_else(|| panic!("{key}"));
+    assert!(err.contains(&file), "{err}");
+    err
+}
 #[test]
 fn a_gap_in_the_horde_tables_names_its_row() {
-    let spoil = |key: &str, change: Spoil| {
-        let mut base = source::load(Path::new("data"), "core").unwrap();
-        let row = base.rows.get_mut(&("rules".into(), key.into())).unwrap();
-        change(&mut row.data["value"]);
-        let file = row.file.clone();
-        let err = Tables::default().apply(base).err().unwrap_or_else(|| panic!("{key}"));
-        assert!(err.contains(&file), "{err}");
-        err
-    };
     let faults: [(&str, &str, Spoil); 9] = [
         ("core:R01", "缺少尸潮建筑", |v| {
             let i = at(&v["plots"], "core:R01");
@@ -94,16 +95,20 @@ fn a_gap_in_the_horde_tables_names_its_row() {
         let err = spoil("core:colony", change);
         assert!(err.contains(why) && err.contains(key), "{err}");
     }
-    let rites: [(&str, Spoil); 4] = [
+    let rites: [(&str, Spoil); 7] = [
         ("缺少研究 Blood", |v| v["disciplines"][0]["kind"] = json!("silk")),
         ("不在尸潮名单 core:house", |v| v["disciplines"][0]["lab"] = json!("core:house")),
         ("没有生产配方 core:T01", |v| v["branches"][0]["temple"] = json!("core:T01")),
         ("仪式不符 core:F03", |v| v["branches"][1]["rite"] = json!("chains")),
+        ("路线或护卫的数值", |v| v["retry"] = json!(0)),
+        ("路线或护卫的数值", |v| v["fear"]["memory"] = json!(1.5)),
+        ("路线或护卫的数值", |v| v["guard"]["march"][2] = json!(0)),
     ];
     for (why, change) in rites {
         let err = spoil("core:rites", change);
         assert!(err.contains(why), "{err}");
     }
+    assert!(spoil("core:muster", |v| v["party"] = json!(0)).contains("出兵的储备、时间或人数无效"));
 }
 #[test]
 fn a_later_mod_can_choose_another_unit_for_an_already_registered_wave() {
