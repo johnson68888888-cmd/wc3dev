@@ -22,6 +22,37 @@ fn soldiers(g: &mut Sim, r: &Rules, k: UnitKind, n: usize, p: P) {
         g.s.spawn(r, me, k, p.offset(i as f32 * 0.5, 0.), false)
     }
 }
+fn forts(g: &mut Sim, me: SeatId, k: Building, p: P) {
+    for i in 0..6 {
+        let id = g.s.next();
+        let p = p.offset(i as f32, 5.);
+        g.s.sites.push(Site { seat: me, id, k, p, hp: 9., ..Default::default() });
+    }
+}
+
+#[test]
+fn the_defence_that_scouts_saw_decides_which_soldier_comes_first() {
+    let r = wide();
+    for (seen, j) in [(B::TOWER, 0), (B::WOOD, 3)] {
+        let (mut g, id) = rich(&r);
+        let me = g.s.acting;
+        let p = g.s.base(me).unwrap().p.offset(30., 0.);
+        g.s.units.clear();
+        for f in r.colony.factories.iter().filter(|f| r.workshop(f.at).is_some()) {
+            stand(&mut g, &r, f.at);
+        }
+        for k in [B::FLESH, B::BONE] {
+            stand(&mut g, &r, k);
+        }
+        g.s.spawn(&r, id, UnitKind::RUNNER, p, false);
+        forts(&mut g, me, seen, p);
+        assert_eq!(road(&mut g, &r), j);
+        colony(&mut g).goods = [600, 200, 100];
+        let first = g.as_seat(id, |g| g.next_works(&r)).unwrap();
+        let k = g.s.sites.iter().find(|b| b.id == first).unwrap().k;
+        assert!(k == r.rites.branches[j].escort, "{seen:?}");
+    }
+}
 
 #[test]
 fn towers_a_hero_a_crowd_and_walls_each_call_their_own_boss() {
@@ -33,13 +64,6 @@ fn towers_a_hero_a_crowd_and_walls_each_call_their_own_boss() {
         g.s.units.clear();
         g.s.spawn(&r, id, UnitKind::RUNNER, p, false);
         (g, me, p)
-    };
-    let forts = |g: &mut Sim, me: SeatId, k: Building, p: P| {
-        for i in 0..6 {
-            let id = g.s.next();
-            let p = p.offset(i as f32, 5.);
-            g.s.sites.push(Site { seat: me, id, k, p, hp: 9., ..Default::default() });
-        }
     };
     let (mut g, me, p) = scene();
     forts(&mut g, me, B::TOWER, p);

@@ -56,9 +56,9 @@ impl Learning {
     pub(crate) fn waiting(&self) -> bool {
         !self.work.is_empty()
     }
-    /// The road the camp has chosen.
+    /// The road of the boss who grows, or else the one the camp has chosen.
     pub fn branch<'a>(&self, r: &'a Rules) -> &'a Branch {
-        &r.rites.branches[self.route]
+        &r.rites.branches[self.cradle().map_or(self.route, |(j, _)| j)]
     }
     /// Whether a boss grows in one of the temples.
     pub fn nursing(&self) -> bool {

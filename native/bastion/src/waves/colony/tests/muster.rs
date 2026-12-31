@@ -70,6 +70,7 @@ fn each_works_lets_its_soldier_out_on_the_step_where_he_gathers_and_then_fights_
         doors(&mut g, &r, at);
         let u = *g.s.units.last().unwrap();
         assert!(u.id > old && u.k == product && u.hold && u.pos == door(&g, &r, home), "{name}");
+        assert_eq!(u.max, r.units[product].hp * r.colony.legion.health, "{name}");
         g.near.rebuild(&g.s.units);
         let place = |g: &Sim| g.s.units.iter().find(|b| b.id == u.id).unwrap().pos;
         for _ in 0..ticks(r.colony.troops.wait) - 1 {
