@@ -23,12 +23,13 @@ impl Sim {
         let recipe = r.workshop(b.k).ok_or("无效的作坊")?;
         let active = self.s.units.iter().filter(|u| u.seat == id && u.alive() && d.trains(u.k)).count()
             + c.hatch.iter().filter(|h| d.trains(h.kind)).count();
+        let most = d.soldiers[tier] + if d.expansion && self.s.overflows(r, c) { r.muster.extra[tier] } else { 0 };
         if !b.ready()
             || c.training > self.s.step
             || c.hatch.iter().any(|h| h.door == home)
-            || active >= d.soldiers[tier]
+            || active >= most
             || !c.can_pay(recipe.price)
-            || c.goods[0] - recipe.price[0] < d.reserve
+            || !d.expansion && c.goods[0] - recipe.price[0] < d.reserve
         {
             return Err("作坊忙碌或储备不足");
         }
@@ -176,8 +177,17 @@ impl Sim {
         }
         Ok(())
     }
+    /// Beside the gate of a nest that looks at the enemy, or the next free ground.
+    fn nest_exit(&self, r: &Rules, c: &mut Colony, b: &Site) -> Option<P> {
+        let angle = c.objective.map_or(TAU * c.dice.unit(), |p| b.p.aim(p));
+        let exit = b.p.along(angle, r.buildings[b.k].width as f32 * 0.5 + r.colony.door);
+        let q = exit.along(TAU * c.dice.unit(), r.colony.troops.rally_r * c.dice.unit());
+        self.field.opening_if(q, |p| self.s.inside(p) && self.field.dist[p.cell()] != u16::MAX)
+    }
     pub(super) fn hatch(&mut self, r: &Rules, id: SeatId, c: &mut Colony) {
         let t = self.s.step;
+        let last = r.colony.expansion
+            && self.s.mode.waves.iter().zip(&self.s.waves).any(|(a, w)| a.seat == id && self.s.last_wave(r, w.number));
         let mut i = 0;
         while i < c.hatch.len() && self.s.units.len() < MAX_BODIES {
             if c.hatch[i].at > t {
@@ -189,13 +199,18 @@ impl Sim {
                 c.hatch.remove(i);
                 continue;
             };
-            let angle = c.objective.map_or(TAU * c.dice.unit(), |p| b.p.aim(p));
-            let exit = b.p.along(angle, r.buildings[b.k].width as f32 * 0.5 + r.colony.door);
-            let q = exit.along(TAU * c.dice.unit(), r.colony.troops.rally_r * c.dice.unit());
-            let Some(q) = self.field.opening_if(q, |p| self.s.inside(p) && self.field.dist[p.cell()] != u16::MAX)
-            else {
-                i += 1;
-                continue;
+            let works = r.colony.expansion && !nest(b.k);
+            let out = if works { self.let_out(r, c, i, last) } else { self.nest_exit(r, c, b).ok_or(false) };
+            let q = match out {
+                Ok(q) => q,
+                Err(true) => {
+                    c.hatch.remove(i);
+                    continue;
+                }
+                Err(false) => {
+                    i += 1;
+                    continue;
+                }
             };
             let h = c.hatch.remove(i);
             self.s.spawn(r, id, h.kind, q, false);
@@ -210,9 +225,14 @@ impl Sim {
                 c.gathering.push((u.id, h.batch));
             }
         }
-        if c.gathering.iter().any(|&(_, until)| until <= t) {
+        self.disband(c, last);
+    }
+    /// Whoever has waited long enough at a door goes, and everybody once no wave follows.
+    fn disband(&mut self, c: &mut Colony, last: bool) {
+        let t = self.s.step;
+        if c.gathering.iter().any(|&(_, until)| until <= t || last) {
             c.gathering.retain(|&(k, until)| {
-                if until > t {
+                if until > t && !last {
                     return true;
                 }
                 if let Some(u) = self.s.units.iter_mut().find(|u| u.id == k) {

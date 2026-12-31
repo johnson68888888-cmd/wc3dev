@@ -14,7 +14,7 @@ const ALL: [Discipline; 6] = [
     Discipline::Dragon,
     Discipline::Chains,
 ];
-fn wide() -> crate::tests::Book {
+pub(super) fn wide() -> crate::tests::Book {
     let (mut r, _) = setup();
     r.colony.expansion = true;
     r
@@ -22,18 +22,18 @@ fn wide() -> crate::tests::Book {
 fn hidden(r: &Rules) -> Vec<Building> {
     r.colony.plots.iter().filter(|p| p.expansion).map(|p| p.site).collect()
 }
-fn rich(r: &Rules) -> (Sim, SeatId) {
+pub(super) fn rich(r: &Rules) -> (Sim, SeatId) {
     let mut g = start(r, 0, 1.);
     let id = g.s.raider();
     colony(&mut g).goods = [5000; 3];
     (g, id)
 }
-fn colony(g: &mut Sim) -> &mut Colony {
+pub(super) fn colony(g: &mut Sim) -> &mut Colony {
     let id = g.s.raider();
     g.s.seats[id].colony.as_mut().unwrap()
 }
 /// A finished building beside the hive, without the ground it would need.
-fn stand(g: &mut Sim, r: &Rules, k: Building) -> u32 {
+pub(super) fn stand(g: &mut Sim, r: &Rules, k: Building) -> u32 {
     let seat = g.s.raider();
     let p = g.s.sites.iter().find(|b| b.seat == seat && b.k == B::HIVE).unwrap().p;
     let id = g.s.next();
@@ -145,7 +145,7 @@ fn every_new_workshop_trains_its_troop_and_a_temple_takes_no_such_order() {
     let (closed, _) = setup();
     for f in r.colony.factories.iter().filter(|f| r.colony.camp(f.at).unwrap().expansion) {
         let (mut g, id) = rich(&r);
-        let home = stand(&mut g, &r, f.at);
+        let home = super::muster::raise(&mut g, &r, f.at);
         let train = Action::Train { home };
         assert_eq!(g.direct_horde(&closed, id, train), Err("无效的作坊"));
         if r.rites.branch_of(f.at).is_some() {

@@ -84,7 +84,13 @@ impl Growth<'_> {
                 return Some(build);
             }
         }
-        let opening = if c.fire.iter().any(|&n| n > 0.) { B::HOUND } else { B::STITCH };
+        let opening = if d.expansion {
+            c.expansion.rites.branch(r).opening
+        } else if c.fire.iter().any(|&n| n > 0.) {
+            B::HOUND
+        } else {
+            B::STITCH
+        };
         for k in [B::FLESH, B::BONE, opening, B::SOUL] {
             if self.count(k) == 0 {
                 if !self.can(k) {

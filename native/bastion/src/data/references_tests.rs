@@ -104,6 +104,7 @@ fn a_gap_in_the_horde_tables_names_its_row() {
         let err = spoil("core:rites", change);
         assert!(err.contains(why), "{err}");
     }
+    assert!(spoil("core:muster", |v| v["party"] = json!(0)).contains("出兵的储备、时间或人数无效"));
 }
 #[test]
 fn a_later_mod_can_choose_another_unit_for_an_already_registered_wave() {

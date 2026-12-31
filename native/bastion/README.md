@@ -209,6 +209,12 @@ The plots marked `expansion` in `core:colony` are the 25 buildings of the wider 
 recipes. They stay hidden while the switch of that name is off: a colony cannot raise or train them, and no other
 seat can either. `src/waves/colony/tables.rs` reads and checks the rows, `src/waves/colony/expansion/` holds the
 three parts that build on them. A broken row stops the start and is named in the message.
+
+With the switch on, muster.rs trains whichever kind has the fewest alive. The road that answers the scouted defence
+decides ties. A soldier comes out on the doorstep of his works, on the side of the enemy, and waits there for
+`troops.wait` seconds. A blocked step keeps him inside until it is clear. Nest parties gather at their gate as well.
+sorties.rs sends a few of the trained back to a struck building or out to a scouted sawmill or dock. All numbers are
+in `core:muster`, which tools/colony-rules.mjs writes.
 `look only=camp` lays out every building of the camp as a match draws it.
 
 The additional colony pack uses the existing legion rigs and building materials. Rebuild it after the other

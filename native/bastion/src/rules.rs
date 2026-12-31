@@ -216,6 +216,7 @@ pub struct Rules {
     pub levels: [crate::waves::colony::Level; 5],
     pub colony: crate::waves::colony::Industry,
     pub rites: crate::waves::colony::Rites,
+    pub muster: crate::waves::colony::Drill,
     pub mode: crate::seats::Mode,
     #[serde(skip)]
     pub keys: Arc<Keys>,

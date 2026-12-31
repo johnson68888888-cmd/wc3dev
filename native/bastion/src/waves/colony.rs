@@ -18,7 +18,7 @@ use crate::research::Answer;
 use crate::{game::Sim, math, model::*, random::Dice, seats::Controller};
 use Building as B;
 pub use defs::{Industry, Level};
-pub use expansion::rites::Rites;
+pub use expansion::{muster::Drill, rites::Rites};
 use serde::{Deserialize, Serialize};
 type Goods = [i32; 3];
 
@@ -143,7 +143,12 @@ impl Colony {
         self.spent += goods[0];
     }
     fn reserve(&self, r: &Rules) -> i32 {
-        r.colony.troops.keep + if self.lane.is_some() { r.colony.plot(B::NEST).unwrap().goods[0] } else { 0 }
+        let keep = if r.colony.expansion && !self.expansion.rites.known.is_empty() {
+            r.muster.learned
+        } else {
+            r.colony.troops.keep
+        };
+        keep + if self.lane.is_some() { r.colony.plot(B::NEST).unwrap().goods[0] } else { 0 }
     }
     fn collect(&mut self, r: &Rules, s: &State, id: SeatId) {
         let d = &r.colony;

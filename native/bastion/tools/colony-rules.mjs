@@ -4,10 +4,11 @@ import { lines, save } from './move-rows.mjs';
 import { webTables } from './web-data.mjs';
 
 const { server, web } = await webTables();
-const [{ COLONY, COLONY_KEYS, FACTORIES }, { BRANCHES, DISCIPLINES, INDUSTRY }, { SHOTS }] = [
+const [{ COLONY, COLONY_KEYS, FACTORIES }, { BRANCHES, DISCIPLINES, INDUSTRY }, { SHOTS }, { STORAGE }] = [
   await web('horde-sites'),
   await web('horde-industry'),
   await web('shots'),
+  await web('storage'),
 ];
 /** In matches before the expansion. The switch core:colony.expansion hides every other building of the camp. */
 const FIRST = ['S01', 'S03', 'R01', 'R02', 'R03', 'R04', 'T03'];
@@ -64,6 +65,14 @@ const rites = {
   })),
   ...{ cooldown: INDUSTRY.cooldown, rebirth: INDUSTRY.rebirth, maxTax: INDUSTRY.maxTax },
 };
+/** The first five stand as plain numbers in the web's code: crowded (horde-orders.ts), hordeReserve (horde-economy.ts),
+ *  reinforce and diversify (horde-director.ts). */
+const muster = {
+  ...{ retry: INDUSTRY.retry, elbow: 0.55, learned: 350, temple: 4, spread: 2 },
+  ...{ crisis: STORAGE.crisis, spare: INDUSTRY.spare, invest: STORAGE.invest, expand: STORAGE.expand },
+  ...{ extra: STORAGE.hordeFighters, rally: INDUSTRY.rally, raid: INDUSTRY.forward, pause: INDUSTRY.interval },
+  ...{ party: INDUSTRY.slots },
+};
 /** Puts each row where its key already stands, or at the end. */
 function merge(rows, made) {
   for (const row of made) {
@@ -93,6 +102,12 @@ value.factories = Object.keys(FACTORIES).map((k) =>
   ),
 );
 value.expansion ??= false;
-save('rules.jsonl', merge(rules, [{ key: 'core:rites', value: rites }]));
+save(
+  'rules.jsonl',
+  merge(rules, [
+    { key: 'core:rites', value: rites },
+    { key: 'core:muster', value: muster },
+  ]),
+);
 await server.close();
 console.log(made.length, 'buildings', value.plots.length, 'plots', value.factories.length, 'recipes');
