@@ -117,5 +117,5 @@
   ["炮塔的溅射或束缚无效 {0}", "Invalid splash or binding of gun {0}"],
   ["扩建名单的建筑无效 {0}", "Invalid building among the outworks: {0}"],
   ["督军的建筑、价格、时间或兵种无效", "Invalid building, price, time or unit of the marshal"],
-  ["调度、传送或回收的参数无效", "Invalid numbers for errands, the portal or salvage"]
+  ["传送或回收的参数无效", "Invalid numbers for the portal or salvage"]
 ]
