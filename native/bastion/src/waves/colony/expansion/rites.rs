@@ -90,6 +90,14 @@ impl Learning {
     pub fn knows(&self, k: Discipline) -> bool {
         self.known.contains(&k)
     }
+    /// The road the camp has chosen.
+    pub fn branch<'a>(&self, r: &'a Rules) -> &'a Branch {
+        &r.rites.branches[0]
+    }
+    /// Whether a boss grows in one of the temples.
+    pub fn nursing(&self) -> bool {
+        false
+    }
     pub(super) fn valid(&self) -> bool {
         self.known.iter().enumerate().all(|(i, k)| !self.known[..i].contains(k))
     }

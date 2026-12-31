@@ -13,7 +13,7 @@ impl Colony {
             && self.dice.valid()
             && self.research.valid(r, s, self.full)
             && self.casts.iter().all(|(&k, v)| known(k) && v.valid(r, s, id, k))
-            && self.expansion.valid(r, self.full)
+            && self.expansion.valid(r, s, self.full)
             && self.goods.iter().all(|x| (0..100_000_000).contains(x))
             && self.remainder.iter().all(|x| (0..100).contains(x))
             && (0..=r.colony.pit.1).contains(&self.consumed)
