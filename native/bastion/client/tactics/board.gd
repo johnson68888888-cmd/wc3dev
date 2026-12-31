@@ -6,7 +6,7 @@ var intent:=""
 var double_pick:=false
 
 # What goes on in a building, the seconds left of it and how far it has come.
-func errand(words:String,left:float,total:float)->void:
+func work_line(words:String,left:float,total:float)->void:
  tx(words,495,721,13,WARM,title)
  rtx(tr("{0} 秒").format([ceili(left)]),742,721,13,DIM)
  bar(Rect2(495,739,247,6),1.-left/total,WARM)
@@ -18,11 +18,11 @@ func fort_card(b:Dictionary)->void:
  hp_line(682,b.hp,b.max,FOE if b.hostile else MANA)
  if b.has("study"):
   var study:Dictionary=rules.colony.mutations.rows[b.study.row]
-  errand(tr("研究{0}").format([study.name]),b.study.left*.05,study.time)
+  work_line(tr("研究{0}").format([study.name]),b.study.left*.05,study.time)
  elif b.has("rite"):
   var verb:=tr("研究{0}") if b.rite.boss==null else (tr("培育 {0}") if b.rite.left>0 else tr("等待出场 {0}"))
   var whose:String=rules.rites.disciplines[b.rite.study].name if b.rite.boss==null else rules.units[b.rite.boss].name
-  errand(verb.format([whose]),b.rite.left*.05,b.rite.seconds)
+  work_line(verb.format([whose]),b.rite.left*.05,b.rite.seconds)
  elif b.hostile:
   var rite:Dictionary={}
   for trial in state.get("chapter",{}).get("rites",[]):
@@ -30,7 +30,7 @@ func fort_card(b:Dictionary)->void:
   if rite.is_empty():tx(tr("选中部队后右键集火"),495,722,13,DIM)
   else:
    var boss:=tr("哀恸天父") if rite.kind==1 else tr("尸王")
-   errand((tr("复活暂停 · {0}") if rite.paused else tr("复活 · {0}")).format([boss]),rite.left,rite.total)
+   work_line((tr("复活暂停 · {0}") if rite.paused else tr("复活 · {0}")).format([boss]),rite.left,rite.total)
  chip("inspect_center",tr("定位"),Rect2(375,816,72,26))
  columns()
  var row:=0
