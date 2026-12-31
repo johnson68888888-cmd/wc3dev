@@ -105,8 +105,8 @@ Use `lab page=sky set=0,1,2 acts detail=24 bearing=180:-6,296:3 at=.14,.58,1.24`
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
 unwrapped again. tools/horde.mjs writes the horde camp's fighters and their moves from the web tables.
 tools/colony-rules.mjs writes its buildings, prices, prerequisites, recipes, disciplines, boss rites and
-outworks. It leaves the switch `core:colony.expansion` and the native numbers as they are. tools/colony.mjs [B01 …]
-writes the camp model table to colony.json. The director's sites and army use the separate director.json.
+outworks. It leaves the native numbers as they are. tools/colony.mjs [B01 …]
+writes the camp model table to colony.json. The older models of the first seven are in director.json.
 The matching mesh prefixes prevent the two bakes from replacing one another. tools/barracks.mjs [U01 …]
 bakes only its bodies. tools/gait.mjs measures how far the feet of every baked body reach and, with `write`, puts
 that stride and the seconds of the idle into the unit rows: run it from native/bastion after any bake or tool that
@@ -205,18 +205,17 @@ mode chooses the route without a building economy. Full mode also founds a hive 
 works and troops from each director's own stores, guards the nests and sends night raids between waves.
 Auto selects the full faction at positive difficulty. None of these modes adds a wave director to a pure skirmish.
 Each director remembers sightings from its own scouts. The ordinary wave timetable and seat teams still apply.
-The Stitched and Hound use the contact times and radii defined on their workshop rows in the colony rules.
 
-The plots marked `expansion` in `core:colony` are the 25 buildings of the wider camp, with 14 more troops in its
-recipes. They stay hidden while the switch of that name is off: a colony cannot raise or train them, and no other
-seat can either. `src/waves/colony/tables.rs` reads and checks the rows, `src/waves/colony/expansion/` holds the
-three parts that build on them. A broken row stops the start and is named in the message.
+`core:colony` lists all 32 buildings of the camp and its 16 recipes: twelve kinds of troops and four bosses. Every kind
+has one row in units.jsonl and its moves in `core:legion`. No other seat can build or train any of them.
+`src/waves/colony/tables.rs` reads and checks the rows, `src/waves/colony/expansion/` holds the three parts that build
+on them. A broken row stops the start and is named in the message.
 
-With the switch on, muster.rs trains whichever kind has the fewest alive. The road that answers the scouted defence
-decides ties. A soldier comes out on the doorstep of his works, on the side of the enemy, and waits there for
-`troops.wait` seconds. A blocked step keeps him inside until it is clear. Nest parties gather at their gate as well.
-sorties.rs sends a few of the trained back to a struck building or out to a scouted sawmill or dock. All numbers are
-in `core:muster`, which tools/colony-rules.mjs writes.
+muster.rs trains whichever kind has the fewest alive. The road that answers the scouted defence decides ties. A soldier
+comes out on the doorstep of his works, on the side of the enemy, and waits there for `troops.wait` seconds. A blocked
+step keeps him inside until it is clear. Nest parties gather at their gate as well. sorties.rs sends a few of the
+trained back to a struck building or out to a scouted sawmill or dock. All numbers are in `core:muster`, which
+tools/colony-rules.mjs writes.
 
 `expansion/rites/` takes the camp to its bosses, by the numbers of `core:rites`. learning.rs keeps what the camp knows,
 what each laboratory or temple works on, and one record for each of the four bosses. A razed building ends its work
@@ -226,15 +225,27 @@ discipline, rite, temple, boss. In an endless match the altar follows the first 
 rites share it without waiting for each other. guard.rs lets a boss out through the doorway, holds him there for his
 guard, and sends both off at once when a wave is due.
 
-The outworks (`expansion/outworks/`, numbers in `core:outworks`) mark out a court round a nest before the works
-are placed: a gate towards the foe and one behind, with a yard in front where the ground allows. A side is paid and
-laid whole, and only if everything that hung together before still does (`keeps_ways` in line.rs). A wall never
-closes a door of the camp or a way across the map. Horde gates let the horde through. Soldiers who are shut out
-break in. Guns stand beside the gate and round the nests, and their splash and binding are in their building rows. The
-marshal of the rostrum adds one to every sortie and leads those that go back. A finished nest or heart of the rot
-spreads its soil from its own walls.
+The outworks (`expansion/outworks/`, numbers in `core:outworks`) mark out a court round a nest before the works are
+placed: a gate towards the foe and one behind, with a yard in front where the ground allows. A side is paid and laid
+whole, and only if everything that hung together before still does (`keeps_ways` in line.rs). A wall never closes a
+door of the camp or a way across the map. Horde gates open for everybody who is no foe of the horde (`Teams::admits`),
+so the wild dead who join the last wave come through as well. Soldiers who are shut out break in. Guns stand beside the
+gate and round the nests, and their splash and binding are in their building rows. The marshal of the rostrum adds one
+to every sortie and leads those that go back. A finished nest or heart of the rot spreads its soil from its own walls.
 
-`look only=camp` lays out every building of the camp as a match draws it.
+Bake the camp again after its models change, then look at it on a real GPU, each check in an empty folder:
+
+```powershell
+node experiments/godot-siege/colony.mjs
+node native/bastion/tools/colony.mjs
+./native/bastion/tools/portable.ps1
+$game = 'shots/godot-native/尸潮孤城-Godot.exe'
+node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/camp" look only=camp
+node native/bastion/tools/quiet.mjs $game --disable-vsync -- qa "$PWD/shots/colony" colony
+```
+
+`look only=camp` lays out every building of the camp as a match draws it. `colony` plays an opening, shows doorsteps,
+gates, guns and the panels of the works, and prints `MEASURE colony fps`.
 
 The additional colony pack uses the existing legion rigs and building materials. Rebuild it after the other
 building packs. The packaged `qa <folder> colony` check takes the rules page, hive, economy and factory through
@@ -307,7 +318,7 @@ Scripts try each order once at its recorded boundary. Check campaign.refused and
 The idle and scheduling checks do not apply to these scripts without a deputy.
 `mixed` adds a wave during a skirmish. `split` and `rivals` use two allied or mutually hostile directors.
 `coalition8` runs a full game with eight allied cities. It uses regular starting forces, separate from the stress drill.
-Solo groups normal, hard, nightmare and hell use a level-three AI city. Append 4 for a human seat with the
+Solo groups easy, normal, hard, nightmare and hell use a level-three AI city. Append 4 for a human seat with the
 balanced full deputy, or 3 for city development and the hero pilot. Grade three needs the player to build the
 altar and order the Watcher, so the runner pays for an opening altar and recruits as soon as eligible.
 Both use the standard preset. Hell has twelve waves even when the preset says nine.
@@ -489,6 +500,11 @@ longer. Judge such a change by `tools/league.mjs` over 48 seeds or more: one rec
 The ram giant has the radius of its body as it walks, 0.635 instead of the web game's 0.34 (`tools/crowd.mjs`). Twelve
 of them on the way to a wall no longer stand in each other: 1% of the pairs instead of 27%. Over 48 seeds the commander
 won 47 normal, 21 hard and 1 nightmare match instead of 46, 17 and 0. The fixed defense is won at step 24754.
+
+The wider camp of the horde is part of every match with a colony. Over 54 matches a level (nine maps, six seeds) the
+commander won 52 easy, 36 normal, 21 hard, 5 nightmare and no hell matches instead of 40, 32, 13, 2 and 0: the camp
+buys buildings first and raids less. Only what has a colony changed: the Campaign and Plains traces and the recordings
+with a director. The samples with fixed waves still hold.
 
 Run the five named traces with `cargo test --profile quick --locked --manifest-path native/bastion/Cargo.toml traces`.
 They sample four 20 Hz boundaries per match. The hashes omit keys of record fields, UI selection, logs and cue state.

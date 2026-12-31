@@ -163,7 +163,7 @@ fn only_the_horde_walks_through_the_maw_and_soldiers_break_in() {
     assert!(own(&g, B::RAMPART).len() + own(&g, B::MAW).len() < pieces, "nobody struck the wall");
     assert!(g.s.units.iter().any(|u| troops.contains(&u.id) && enclosed(&l, u.pos, &r)), "nobody got in");
 }
-/// The wild dead march with the last wave. A maw that stayed shut for them left them before it, and the match never ended.
+/// The wild dead march with the last wave. Before a maw that stayed shut for them the match never ended.
 #[test]
 fn a_maw_lets_the_wild_dead_through_and_stays_shut_for_a_town() {
     let (r, _) = setup();

@@ -55,8 +55,14 @@ function retired(data, files) {
   const skip = unusedBuildings(data, files);
   // The two cards use board() and page(). The ground only binds snag0 and snag1.
   for (const key of ['DECK', 'FOLIO', 'snag2']) skip.add(`${key}.meshbin`);
-  const stale =
-    /^(champion|S0[24](?:-mass|-horizon)?|visitor-chief[012]|visitor-ogre-held1|[\w-]+-shadow)(?:-orm|-n)?\.(?:bc7|meshbin|vat|png)$/;
+  const old = [
+    'champion',
+    'S0[24](?:-mass|-horizon)?',
+    'visitor-chief[012]',
+    'visitor-ogre-held1',
+    String.raw`[\w-]+-shadow`,
+  ];
+  const stale = new RegExp(String.raw`^(${old.join('|')})(?:-orm|-n)?\.(?:bc7|meshbin|vat|png)$`);
   for (const file of files) {
     const key = stale.exec(file)?.[1];
     if (key && !data.models[key]) skip.add(file);
