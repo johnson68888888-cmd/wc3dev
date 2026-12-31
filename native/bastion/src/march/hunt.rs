@@ -102,6 +102,12 @@ impl Sim {
             }
         }
         if u.victim == 0
+            && r.colony.expansion
+            && let Some(order) = self.retinue_order(r, u)
+        {
+            return order;
+        }
+        if u.victim == 0
             && self.s.seal.freed != 0
             && let Some(order) = self.escort_order(r, u)
         {

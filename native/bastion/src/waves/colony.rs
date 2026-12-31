@@ -83,6 +83,8 @@ pub enum Action {
     Mutate { pool: u32, kind: mutations::Kind },
     Train { home: u32 },
     Grow { site: Building, p: P, home: u32 },
+    Study { lab: u32, kind: expansion::rites::Discipline },
+    Brood { temple: u32 },
     Raid { final_push: bool },
     Guard { home: u32 },
 }
@@ -143,7 +145,8 @@ impl Colony {
         self.spent += goods[0];
     }
     fn reserve(&self, r: &Rules) -> i32 {
-        r.colony.troops.keep + if self.lane.is_some() { r.colony.plot(B::NEST).unwrap().goods[0] } else { 0 }
+        let keep = if self.expansion.rites.known.is_empty() { r.colony.troops.keep } else { r.rites.reserve };
+        keep + if self.lane.is_some() { r.colony.plot(B::NEST).unwrap().goods[0] } else { 0 }
     }
     fn collect(&mut self, r: &Rules, s: &State, id: SeatId) {
         let d = &r.colony;
@@ -251,10 +254,12 @@ impl Sim {
         if c.full && !c.fallen {
             self.grow_sites(r, id, c);
             self.collect_pit(r, id, c);
-            self.expansion_step(r, id, c);
             if step.is_multiple_of(HZ * r.income) {
                 c.collect(r, &self.s, id);
             }
+        }
+        if c.full {
+            self.expansion_step(r, id, c);
         }
         if c.full && step.is_multiple_of(HZ * r.colony.rot.tick) {
             self.rot_step(r, id, c);
@@ -273,6 +278,8 @@ impl Sim {
             _ if !c.full || c.fallen || self.s.last_wave(r, self.s.waves[i].number) => Err("尸巢不再扩张"),
             Action::Train { home } => self.reinforce(r, &mut c, home),
             Action::Grow { site, p, home } => self.raise_site(r, &mut c, site, p, home),
+            Action::Study { lab, kind } => self.study(r, &mut c, lab, kind),
+            Action::Brood { temple } => self.brood(r, &mut c, temple),
             Action::Raid { final_push } => self.buy_party(r, &mut c, None, final_push),
             Action::Guard { home } => self.buy_party(r, &mut c, Some(home), false),
         };

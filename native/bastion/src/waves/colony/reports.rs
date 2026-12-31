@@ -89,6 +89,7 @@ impl Sim {
         let s = &self.s;
         let d = &r.colony;
         c.sighted = Default::default();
+        c.expansion.rites.look();
         let n = s.alive_cities().filter(|&id| s.enemy(id)).count();
         let Some(id) = s.alive_cities().filter(|&id| s.enemy(id)).nth((s.waves[i].number as usize + i) % n.max(1))
         else {
@@ -127,6 +128,9 @@ impl Sim {
             {
                 if c.full {
                     c.sighted.count(r, u);
+                    if r.colony.expansion {
+                        c.expansion.rites.sight(r, s, u);
+                    }
                 }
                 let spec = &r.units[u.k];
                 army[bearing(home, u.pos)] += if spec.damage > 0. { spec.damage / spec.rate } else { 0. };

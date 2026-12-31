@@ -138,7 +138,7 @@ impl Fixture<'_> {
             .filter_map(|src| {
                 let c = s.seats[src.seat].colony.as_ref()?;
                 Some(json!({"seat":src.seat,"built":c.built,"raids":c.raids,"launched":c.sent,"spent":c.spent,
-                "goods":c.goods,"fallen":c.fallen,"full":c.full,"waiting":c.hatch.len()}))
+                "goods":c.goods,"fallen":c.fallen,"full":c.full,"waiting":c.hatch.len(),"known":c.known()}))
             })
             .collect::<Vec<_>>();
         let mut faults = watch.faults();

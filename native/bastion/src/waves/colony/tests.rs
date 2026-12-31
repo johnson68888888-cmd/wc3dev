@@ -1,6 +1,8 @@
 //! Colony openings, economy, assaults and campaign checkpoints.
 mod camp;
 mod parties;
+mod rites;
+mod roads;
 use super::*;
 use crate::{digest, orders::Order, tests::setup};
 

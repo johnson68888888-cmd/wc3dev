@@ -6,7 +6,7 @@ use super::*;
 const HIDDEN: &str =
     "S05 B01 B02 B03 B04 B05 B06 E01 E03 E05 F01 F03 F05 F07 R05 R06 T01 T02 T04 T05 D01 D02 D03 D04 D05";
 const TROOPS: &str = "S06 U01 U02 U03 U04 U05 U06 E02 E04 E06 F02 F04 F06 F08";
-const ALL: [Discipline; 6] = [
+pub(super) const ALL: [Discipline; 6] = [
     Discipline::Blood,
     Discipline::Armour,
     Discipline::Crown,
@@ -14,7 +14,7 @@ const ALL: [Discipline; 6] = [
     Discipline::Dragon,
     Discipline::Chains,
 ];
-fn wide() -> crate::tests::Book {
+pub(super) fn wide() -> crate::tests::Book {
     let (mut r, _) = setup();
     r.colony.expansion = true;
     r
@@ -22,18 +22,18 @@ fn wide() -> crate::tests::Book {
 fn hidden(r: &Rules) -> Vec<Building> {
     r.colony.plots.iter().filter(|p| p.expansion).map(|p| p.site).collect()
 }
-fn rich(r: &Rules) -> (Sim, SeatId) {
+pub(super) fn rich(r: &Rules) -> (Sim, SeatId) {
     let mut g = start(r, 0, 1.);
     let id = g.s.raider();
     colony(&mut g).goods = [5000; 3];
     (g, id)
 }
-fn colony(g: &mut Sim) -> &mut Colony {
+pub(super) fn colony(g: &mut Sim) -> &mut Colony {
     let id = g.s.raider();
     g.s.seats[id].colony.as_mut().unwrap()
 }
 /// A finished building beside the hive, without the ground it would need.
-fn stand(g: &mut Sim, r: &Rules, k: Building) -> u32 {
+pub(super) fn stand(g: &mut Sim, r: &Rules, k: Building) -> u32 {
     let seat = g.s.raider();
     let p = g.s.sites.iter().find(|b| b.seat == seat && b.k == B::HIVE).unwrap().p;
     let id = g.s.next();

@@ -13,7 +13,7 @@ struct Deaths<'a> {
 impl Deaths<'_> {
     fn record(&mut self, r: &Rules, u: &Body) {
         if let Some(c) = self.seats[u.seat].colony.as_mut() {
-            c.research.born.retain(|&(_, id)| id != u.id);
+            c.mourn(u.id, self.step);
         }
         if u.k == KING {
             *self.king = true
@@ -82,7 +82,7 @@ impl Sim {
         if self.s.mode.victory == crate::seats::Victory::SurviveWaves
             && self.s.waves.iter().all(|w| self.s.last_wave(r, w.number) && w.arrived())
             && !live
-            && self.s.seats.0.iter().all(|s| s.colony.as_ref().is_none_or(|c| c.hatch.is_empty()))
+            && self.s.seats.0.iter().all(|s| s.colony.as_ref().is_none_or(|c| c.emptied()))
         {
             self.s.survive()
         }

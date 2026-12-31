@@ -18,14 +18,39 @@ impl Expansion {
     pub(super) fn idle(&self) -> bool {
         *self == Self::default()
     }
-    pub(super) fn valid(&self, r: &Rules, full: bool) -> bool {
-        self.idle() || full && r.colony.expansion && self.rites.valid()
+    pub(super) fn valid(&self, r: &Rules, s: &State, full: bool) -> bool {
+        self.idle() || full && r.colony.expansion && self.rites.valid(r, s)
     }
 }
 impl Colony {
+    /// A body of the colony has died.
+    pub(crate) fn mourn(&mut self, id: u32, step: u32) {
+        self.research.born.retain(|&(_, elder)| elder != id);
+        self.expansion.rites.fell(id, step);
+    }
+    /// What a laboratory studies or a temple raises, for whoever sees it: the row of the discipline or the kind of the
+    /// boss, and the steps left. None are left while he waits behind a shut door.
+    pub(crate) fn rite_at(&self, r: &Rules, site: u32, step: u32) -> Option<serde_json::Value> {
+        let w = self.expansion.rites.work_at(site)?;
+        let (study, boss, seconds) = match w.task {
+            rites::Task::Study(k) => (Some(k as usize), None, r.rites.disciplines[k as usize].seconds),
+            rites::Task::Brood(j) => {
+                let f = r.colony.recipe(r.rites.branches[j].temple)?;
+                (None, Some(f.product), f.seconds)
+            }
+        };
+        Some(serde_json::json!({"study":study,"boss":boss,"left":w.end.saturating_sub(step),"seconds":seconds}))
+    }
+    pub fn known(&self) -> &[rites::Discipline] {
+        &self.expansion.rites.known
+    }
+    /// Nobody is left behind its doors.
+    pub(crate) fn emptied(&self) -> bool {
+        self.hatch.is_empty() && !self.expansion.rites.waiting()
+    }
     /// Whether something is under way in it, for the picture.
     pub(crate) fn busy(&self, site: u32) -> bool {
-        self.hatch.iter().any(|h| h.door == site)
+        self.hatch.iter().any(|h| h.door == site) || self.expansion.rites.work_at(site).is_some()
     }
     /// Whether all that a building waits for stands and is known.
     pub(super) fn unlocked(&self, r: &Rules, s: &State, k: Building) -> bool {
@@ -52,11 +77,15 @@ impl Growth<'_> {
     }
 }
 impl Sim {
-    /// Every step, after the works have grown and before the queue at the doors.
+    /// Every step, after the works have grown and before the queue at the doors. A boss who is ready still leaves his
+    /// temple when the last nest has gone.
     pub(super) fn expansion_step(&mut self, r: &Rules, id: SeatId, c: &mut Colony) {
-        if r.colony.expansion {
+        if !r.colony.expansion {
+            return;
+        }
+        self.rites_step(r, id, c);
+        if !c.fallen {
             self.muster_step(r, id, c);
-            self.rites_step(r, id, c);
             self.outworks_step(r, id, c);
         }
     }

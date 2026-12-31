@@ -5,6 +5,8 @@ use super::*;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Power {
+    /// The share of its health a trained soldier has at difficulty 1, all of it at most.
+    pub health: f32,
     pub difficulty: f32,
     pub siege: f32,
     pub max_sunder: f32,
@@ -12,8 +14,13 @@ pub struct Power {
 }
 impl Power {
     pub(super) fn valid(&self) -> bool {
-        [self.difficulty, self.siege].iter().all(|x| (0.01..=1.).contains(x))
+        [self.health, self.difficulty, self.siege].iter().all(|x| (0.01..=1.).contains(x))
             && [self.max_sunder, self.sunder_time].iter().all(|x| (0.01..=60.).contains(x))
+    }
+    /// Those the wider camp trains are weaker in the easier matches.
+    pub(super) fn enlist(&self, u: &mut Body, difficulty: f32) {
+        u.max *= (self.health * difficulty).min(1.);
+        u.hp = u.max;
     }
 }
 #[derive(Deserialize)]

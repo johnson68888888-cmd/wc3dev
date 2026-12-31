@@ -64,6 +64,8 @@
   ["敌方建筑", "Enemy Building"],
   ["友方建筑", "Allied Building"],
   ["研究{0}", "Research {0}"],
+  ["培育 {0}", "Cultivating {0}"],
+  ["等待出场 {0}", "Waiting to deploy {0}"],
   ["选中部队后右键集火", "Select troops and right-click to focus fire"],
   ["复活暂停 · {0}", "Revival paused · {0}"],
   ["复活 · {0}", "Revival · {0}"],
