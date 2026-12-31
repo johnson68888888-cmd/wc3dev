@@ -1,6 +1,10 @@
 # Present the current battle and apply each delivered frame once.
 extends "res://stream.gd"
 
+const News=preload("res://tactics/news.gd")
+
+# The panel as the core last told it, without what this side adds for the screen.
+var board={}
 var lab
 var blurred:=false
 
@@ -143,7 +147,8 @@ func selected()->Dictionary:
 
 func refresh(force:=false,packet:=false)->void:
  if not force and not packet and last_status>=0 and steps<=0:return
- var latest:Dictionary=JSON.parse_string(sim.summary())
+ for news in JSON.parse_string(sim.news()):board=News.merged(board,news)
+ var latest:Dictionary=board.duplicate()
  var watching:=latest.has("replay")
  var shifted:=watching and playback_clock(latest)
  deliver(latest,watching)

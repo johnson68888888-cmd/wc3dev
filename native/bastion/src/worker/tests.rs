@@ -1,4 +1,5 @@
 //! Same inputs, actual simulation thread, independent polling cadence.
+mod news;
 mod packets;
 mod replay;
 use super::*;
@@ -147,7 +148,7 @@ fn gestures_resolve_immediately_against_the_latest_read_only_frame() {
         assert_eq!(s.ui.picked.first(), Some(&actor));
     }
     assert!(reply(&mut s, hold).error.is_empty());
-    let hud: serde_json::Value = serde_json::from_str(&s.frame.summary).unwrap();
+    let hud = &s.frame.panel;
     assert_eq!(hud["unit"]["hold"], true);
     let mut sync = session(Scene::Campaign);
     sync.command(&serde_json::json!({"op":"hold","units":[actor]}).to_string()).unwrap();
@@ -163,7 +164,7 @@ fn no_permits_advance_past_pause_even_in_one_burst() {
     assert!(reply(&mut s, speed).error.is_empty());
     wait(&mut s, |s| s.pending == 0);
     assert_eq!(s.frame.tick, 0);
-    let hud: serde_json::Value = serde_json::from_str(&s.frame.summary).unwrap();
+    let hud = &s.frame.panel;
     assert_eq!(hud["clock"], serde_json::json!({"paused":true,"speed":4}));
     let resume = s.command(r#"{"op":"pause","paused":false}"#.into());
     assert_eq!(s.request(5), 5);
@@ -214,7 +215,7 @@ fn new_rules_and_colours_reach_the_next_battle() {
     let open = |s: &mut Stream| {
         let id = s.launch(Launch::Battle { seed: 1, level: 1., mass: false });
         assert!(reply(s, id).error.is_empty());
-        let v: serde_json::Value = serde_json::from_str(&s.frame.summary).unwrap();
+        let v = &s.frame.panel;
         (v["gold"].as_f64().unwrap(), s.frame.view.style.friend)
     };
     assert_eq!(open(&mut s), (300., [123, 230, 255]));

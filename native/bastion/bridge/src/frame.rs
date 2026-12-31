@@ -78,9 +78,17 @@ impl BastionSim {
     #[func]
     fn summary(&mut self) -> GString {
         if let Some(l) = &self.live {
-            return l.frame.summary.as_str().into();
+            return l.summary().as_str().into();
         }
         self.core_mut().summary().as_str().into()
+    }
+    /// What `tactics/news.gd` lays over the last panel. Without the worker it is always the whole one.
+    #[func]
+    fn news(&mut self) -> GString {
+        if let Some(l) = &mut self.live {
+            return l.news().as_str().into();
+        }
+        format!("[[{}]]", self.core_mut().summary()).as_str().into()
     }
     #[func]
     fn hit_actor(&self, eye: Vector3, ray: Vector3, pad: f32, foes: bool) -> i64 {
