@@ -106,6 +106,11 @@ impl Roster {
             {
                 self.inspect["study"] = json!({"row":j.kind as usize,"left":j.end.saturating_sub(s.step)});
             }
+            if let Some(c) = &s.seats[b.seat].colony
+                && let Some(work) = c.rite_at(r, b.id, s.step)
+            {
+                self.inspect["rite"] = work;
+            }
         }
     }
     pub fn show(mut self, g: &Sim, r: &Rules, n: usize) -> Value {

@@ -4,11 +4,12 @@ import { lines, save } from './move-rows.mjs';
 import { webTables } from './web-data.mjs';
 
 const { server, web } = await webTables();
-const [{ COLONY, COLONY_KEYS, FACTORIES }, { BRANCHES, DISCIPLINES, INDUSTRY }, { SHOTS }, { STORAGE }] = [
+const [{ COLONY, COLONY_KEYS, FACTORIES }, { BRANCHES, DISCIPLINES, INDUSTRY }, { SHOTS }, { STORAGE }, { riseOf }] = [
   await web('horde-sites'),
   await web('horde-industry'),
   await web('shots'),
   await web('storage'),
+  await web('rise'),
 ];
 /** In matches before the expansion. The switch core:colony.expansion hides every other building of the camp. */
 const FIRST = ['S01', 'S03', 'R01', 'R02', 'R03', 'R04', 'T03'];
@@ -56,22 +57,34 @@ function recipe(k, old) {
   const { product, price, seconds } = FACTORIES[k];
   return { at: core(k), product: unit(product), price: goods(price), seconds, ...(old && { attack: old.attack }) };
 }
+const I = INDUSTRY;
 const rites = {
   disciplines: Object.entries(DISCIPLINES).map(([kind, d]) => ({
     ...{ kind, name: d.name, lab: core(d.lab), need: core(d.need), price: goods(d.cost), seconds: d.time },
   })),
   branches: BRANCHES.map(({ base, support, rite, temple, escort, opening }) => ({
     ...{ base, support: core(support), rite, temple: core(temple), escort: core(escort), opening: core(opening) },
+    apron: riseOf(FACTORIES[temple].product).apron,
   })),
-  ...{ cooldown: INDUSTRY.cooldown, rebirth: INDUSTRY.rebirth, maxTax: INDUSTRY.maxTax },
+  ...{ cooldown: I.cooldown, rebirth: I.rebirth, maxTax: I.maxTax, retry: I.retry, shove: I.shove },
+  ...{ commit: I.commit, pivot: I.pivot },
+  fear: {
+    ...{ memory: I.memory, gun: I.guns, wall: I.wall, hero: I.hero, mass: I.mass },
+    // horde-director.ts writes out how many soldiers of a crowd count for nothing.
+    ...{ few: 3, density: I.density, crowds: I.slots },
+  },
+  guard: {
+    ...{ wait: I.convene, parade: I.parade, rendezvous: I.rendezvous, reach: I.forward, most: I.slots },
+    ...{ radius: I.escortRadius, march: I.escortSlots },
+  },
 };
 /** The first five stand as plain numbers in the web's code: crowded (horde-orders.ts), hordeReserve (horde-economy.ts),
  *  reinforce and diversify (horde-director.ts). */
 const muster = {
-  ...{ retry: INDUSTRY.retry, elbow: 0.55, learned: 350, temple: 4, spread: 2 },
-  ...{ crisis: STORAGE.crisis, spare: INDUSTRY.spare, invest: STORAGE.invest, expand: STORAGE.expand },
-  ...{ extra: STORAGE.hordeFighters, rally: INDUSTRY.rally, raid: INDUSTRY.forward, pause: INDUSTRY.interval },
-  ...{ party: INDUSTRY.slots },
+  ...{ retry: I.retry, elbow: 0.55, learned: 350, temple: 4, spread: 2 },
+  ...{ crisis: STORAGE.crisis, spare: I.spare, invest: STORAGE.invest, expand: STORAGE.expand },
+  ...{ extra: STORAGE.hordeFighters, rally: I.rally, raid: I.forward, pause: I.interval },
+  ...{ party: I.slots },
 };
 /** Puts each row where its key already stands, or at the end. */
 function merge(rows, made) {

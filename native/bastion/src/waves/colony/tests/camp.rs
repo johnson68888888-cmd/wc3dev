@@ -6,7 +6,7 @@ use super::*;
 const HIDDEN: &str =
     "S05 B01 B02 B03 B04 B05 B06 E01 E03 E05 F01 F03 F05 F07 R05 R06 T01 T02 T04 T05 D01 D02 D03 D04 D05";
 const TROOPS: &str = "S06 U01 U02 U03 U04 U05 U06 E02 E04 E06 F02 F04 F06 F08";
-const ALL: [Discipline; 6] = [
+pub(super) const ALL: [Discipline; 6] = [
     Discipline::Blood,
     Discipline::Armour,
     Discipline::Crown,

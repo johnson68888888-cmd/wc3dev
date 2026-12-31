@@ -74,6 +74,15 @@ impl Sim {
         u.windup = ticks(r.units[u.k].rate * r.zombie.hit_at).max(1);
         u.cool = t + ticks(r.units[u.k].rate);
     }
+    /// The order of whoever keeps a great one company.
+    fn company_order(&mut self, r: &Rules, u: &Body) -> Option<Option<P>> {
+        if r.colony.expansion
+            && let Some(order) = self.retinue_order(r, u)
+        {
+            return Some(order);
+        }
+        if self.s.seal.freed != 0 { self.escort_order(r, u) } else { None }
+    }
     pub(super) fn hunt(&mut self, r: &Rules, u: &mut Body) -> Option<P> {
         let t = self.s.step;
         if u.windup > 0 && r.workshop_troop(u.k) && self.legion_advance(r, u) {
@@ -105,8 +114,7 @@ impl Sim {
             }
         }
         if u.victim == 0
-            && self.s.seal.freed != 0
-            && let Some(order) = self.escort_order(r, u)
+            && let Some(order) = self.company_order(r, u)
         {
             return order;
         }

@@ -50,52 +50,59 @@ fn rewind_leaves_a_fallen_lord_down_but_restores_a_destroyed_empty_lair() {
     assert!(!g.s.seal.by_father);
     round_trip(&mut g, &r);
 }
+/// The altar does it the same way when the camp also learns its rites there.
 #[test]
 fn two_falls_fund_only_one_rite_and_losing_the_altar_pauses_it() {
     let (mut r, _) = setup();
     r.preset.endless = true;
-    let mut g = field(&r, 0, HELL);
-    let [king, father] = pair(&mut g, &r);
+    for wide in [false, true] {
+        r.colony.expansion = wide;
+        two_falls(&r);
+    }
+}
+fn two_falls(r: &Rules) {
+    let mut g = field(r, 0, HELL);
+    let [king, father] = pair(&mut g, r);
     let id = g.s.raider();
     let p = mark(&mut g, king).pos;
     let altar = g.s.next();
     g.s.sites.push(Site { id: altar, k: Building::FORBIDDEN, hp: 2., seat: id, p, ..Default::default() });
     g.s.seats[id].colony.as_mut().unwrap().goods = [1000; 3];
     mark(&mut g, king).hp = 0.;
-    g.losses(&r);
+    g.losses(r);
     g.s.waves[0].number = 13;
-    g.revive_sovereigns(&r);
+    g.revive_sovereigns(r);
     assert_eq!(g.s.seats[id].colony.as_ref().unwrap().goods, [1000; 3]);
     mark(&mut g, father).hp = 0.;
-    g.losses(&r);
+    g.losses(r);
     for _ in 0..6 * HZ {
         g.begin_tick();
-        g.losses(&r);
+        g.losses(r);
     }
-    assert!(!g.s.last_chapter(&r));
-    g.revive_sovereigns(&r);
+    assert!(!g.s.last_chapter(r));
+    g.revive_sovereigns(r);
     assert_eq!(g.s.seats[id].colony.as_ref().unwrap().goods, [760, 920, 940]);
-    pause_rite(&mut g, &r, altar);
+    pause_rite(&mut g, r, altar);
     for _ in 0..89 {
         for _ in 0..HZ {
             g.begin_tick();
         }
-        g.revive_sovereigns(&r);
+        g.revive_sovereigns(r);
     }
     assert_eq!(g.s.waves[0].throne.king, king);
     g.s.step += HZ;
-    g.revive_sovereigns(&r);
+    g.revive_sovereigns(r);
     assert_ne!(g.s.waves[0].throne.king, king);
     assert_eq!(g.s.waves[0].throne.father, father);
     g.s.step += HZ;
-    g.revive_sovereigns(&r);
+    g.revive_sovereigns(r);
     assert_eq!(g.s.seats[id].colony.as_ref().unwrap().goods, [400, 800, 840]);
     for _ in 0..120 {
         g.s.step += HZ;
-        g.revive_sovereigns(&r);
+        g.revive_sovereigns(r);
     }
     assert_ne!(g.s.waves[0].throne.father, father);
-    round_trip(&mut g, &r);
+    round_trip(&mut g, r);
 }
 
 #[test]

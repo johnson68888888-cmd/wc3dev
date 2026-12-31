@@ -217,6 +217,14 @@ decides ties. A soldier comes out on the doorstep of his works, on the side of t
 `troops.wait` seconds. A blocked step keeps him inside until it is clear. Nest parties gather at their gate as well.
 sorties.rs sends a few of the trained back to a struck building or out to a scouted sawmill or dock. All numbers are
 in `core:muster`, which tools/colony-rules.mjs writes.
+
+`expansion/rites/` takes the camp to its bosses, by the numbers of `core:rites`. learning.rs keeps what the camp knows,
+what each laboratory or temple works on, and one record for each of the four bosses. A razed building ends its work
+unpaid back. A boss lives once. After his death his road stays shut for `cooldown` seconds and he costs more each time.
+road.rs weighs what scouts saw (guns, walls, a hero, crowds) and picks one of the four roads: laboratory, base
+discipline, rite, temple, boss. In an endless match the altar follows the first discipline. The dead king and the
+rites share it without waiting for each other. guard.rs lets a boss out through the doorway, holds him there for his
+guard, and sends both off at once when a wave is due.
 `look only=camp` lays out every building of the camp as a match draws it.
 
 The additional colony pack uses the existing legion rigs and building materials. Rebuild it after the other

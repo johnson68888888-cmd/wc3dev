@@ -109,5 +109,6 @@
   ["首领路线的建筑没有生产配方 {0}", "Boss road through a building with no recipe: {0}"],
   ["首领建筑的仪式不符 {0}", "Wrong rite for boss temple {0}"],
   ["首领重育的冷却或涨价无效", "Invalid cooldown or price increase for returning bosses"],
+  ["首领路线或护卫的数值无效", "Invalid numbers for the boss roads or their guards"],
   ["出兵的储备、时间或人数无效", "Invalid reserve, time or number of troops for the horde's works"]
 ]

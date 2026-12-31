@@ -3,6 +3,8 @@ mod camp;
 mod levy;
 mod muster;
 mod parties;
+mod rites;
+mod roads;
 use super::*;
 use crate::{digest, orders::Order, tests::setup};
 

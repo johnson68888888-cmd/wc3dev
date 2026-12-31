@@ -24,6 +24,8 @@ pub(super) struct Campaign {
     nights: Vec<Night>,
     contact: Contact,
     calamities: u32,
+    /// The bosses of the horde camp and the steps they came out.
+    bosses: Vec<(u32, UnitKind)>,
     trained: usize,
     repairs: u32,
     casts: u32,
@@ -46,6 +48,7 @@ impl Campaign {
                 .collect(),
             contact: Contact::new(r),
             calamities: 0,
+            bosses: vec![],
             trained: 0,
             repairs: 0,
             casts: 0,
@@ -137,6 +140,9 @@ impl Campaign {
             }
             if u.id > self.previous {
                 night.arrivals[u.k.index()] += 1;
+                if r.temple_of(u.k).is_some() {
+                    self.bosses.push((s.step, u.k));
+                }
             }
             if u.alive() && !u.asleep {
                 active += usize::from(u.seat == s.raider() && u.camp == 0);
@@ -165,7 +171,9 @@ impl Campaign {
                 "relative":[b.p.0-home.0,b.p.1-home.1]})
             })
         });
-        json!({"difficulty":s.difficulty,"limit":s.wave_limit(r),"grade":a.ai.level(),
+        let bosses: Vec<_> =
+            self.bosses.iter().map(|&(step, k)| json!({"step":step,"kind":r.keys.units[k.index()]})).collect();
+        json!({"bosses":bosses,"difficulty":s.difficulty,"limit":s.wave_limit(r),"grade":a.ai.level(),
             "accepted":g.history.orders.len(),"refused":refused,"quietTurns":self.standstill,
             "hero":a.hero.map(|k| &r.keys.units[k.index()]),"heroStep":self.first_hero,
             "level":h.level,"xp":h.xp,"skills":h.skills,"casts":self.casts,

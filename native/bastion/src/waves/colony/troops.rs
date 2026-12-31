@@ -215,7 +215,11 @@ impl Sim {
             let h = c.hatch.remove(i);
             self.s.spawn(r, id, h.kind, q, false);
             c.sent += 1;
+            let difficulty = self.s.difficulty;
             let u = self.s.units.last_mut().unwrap();
+            if works {
+                r.colony.legion.enlist(u, difficulty)
+            }
             u.strains = c.research.traits();
             if r.colony.mutations.elders.contains(&h.kind) {
                 c.research.born.push((h.door, u.id));
