@@ -162,7 +162,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.legion.kin.retain(|kin| kin.also.is_empty());
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0x6a590a0f46ecd5fb, 0xbb715ffa2327bd92, 0x776ca06b4a557b9c, 0x6587dfd937398386]
+        [0x45b90b8c694241e9, 0x8f933ee8a1ce47e2, 0xcca7506ba5f6de9c, 0x40e64495ed103156]
     );
     let colony_mode = r.preset.horde;
     r.preset.horde = Horde::Off;
@@ -181,7 +181,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.preset.horde = colony_mode;
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0x169b1b440c3c3aaf, 0x253eeb47f094f4ce, 0xb8f048678306b8e8, 0xd5103e4a8197eb22]
+        [0x23c0e36e206e7f8d, 0x1de0848c9d7c95de, 0xe2af867dea81be8, 0x882d2a8fe0d061b2]
     );
     r.preset.horde = Horde::Off;
     assert_eq!(

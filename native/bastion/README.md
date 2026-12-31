@@ -503,8 +503,9 @@ won 47 normal, 21 hard and 1 nightmare match instead of 46, 17 and 0. The fixed 
 
 The wider camp of the horde is part of every match with a colony. Over 54 matches a level (nine maps, six seeds) the
 commander won 52 easy, 36 normal, 21 hard, 5 nightmare and no hell matches instead of 40, 32, 13, 2 and 0: the camp
-buys buildings first and raids less. Only what has a colony changed: the Campaign and Plains traces and the recordings
-with a director. The samples with fixed waves still hold.
+buys buildings first and raids less. Only what has a colony changed: the Campaign and Plains traces and the coalition,
+won at step 23038. Two fresh processes agree on it. The skirmish, the fixed defense and all samples with fixed waves
+still hold.
 
 Run the five named traces with `cargo test --profile quick --locked --manifest-path native/bastion/Cargo.toml traces`.
 They sample four 20 Hz boundaries per match. The hashes omit keys of record fields, UI selection, logs and cue state.
