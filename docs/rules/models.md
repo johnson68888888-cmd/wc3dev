@@ -46,6 +46,9 @@ the equipped model. Hide the equipment to confirm the body has no duplicate or r
   clip or its row in `stroll-forms.mjs`; do not loosen the limits.
 - Give a new body on two legs a row in `WALKERS` there and pick the style that fits its weight, age and dress. Do not
   author another walk. Then look at it from the side and the front, beside its neighbours, at the unit's own speed.
+- Watch both boots under a gown: skin that touches cloth is easily bound to it, and then one foot stands still. The knee
+  must not come through the front of a skirt (`drape`).
+- What floats before somebody's hands is no wider than the hands are apart.
 - A hand that holds something is closed round it and in line with the forearm: check it close up, idle and in a blow.
 - Correct a grip, sleeve or foot over the whole clip, never pose by pose: single corrections shake a still hand.
 

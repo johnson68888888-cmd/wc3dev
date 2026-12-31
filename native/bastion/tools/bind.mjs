@@ -2,6 +2,7 @@
 import { existsSync, readFileSync as read } from 'node:fs';
 import * as T from 'three';
 import { getModel, parse } from '../../../experiments/godot-siege/baker.mjs';
+import { shod } from './shod.mjs';
 
 const tools = {
   'thornwood/woodland-pikeman': 'braced-pike',
@@ -62,7 +63,7 @@ function unpin(url, part) {
   }
 }
 
-export async function dressedModel(url) {
+async function dressed(url) {
   const rig = await getModel(url);
   const file = binding(url);
   if (!existsSync(file)) return rig;
@@ -80,6 +81,11 @@ export async function dressedModel(url) {
     rig.parts[1].geometry = item.parts[0].geometry;
   }
   unpin(url, rig.parts[0]);
+  return rig;
+}
+export async function dressedModel(url) {
+  const rig = await dressed(url);
+  shod(url, rig.parts[0]);
   return rig;
 }
 

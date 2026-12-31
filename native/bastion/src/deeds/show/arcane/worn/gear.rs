@@ -85,14 +85,18 @@ fn slab(w: &Worn, was: f32, dt: f32) -> Seat {
         way,
     }
 }
+/// A book for two hands: it hovers just over her palms and is no wider than they are apart.
 fn scroll(w: &Worn) -> Seat {
     let sung = w.st.act.is_some();
+    let [x, y, z] = part(w.on("handR"), w.on("handL"), 0.5);
+    // She lifts her hands to the sky over it, never the book before her face.
+    let high = (y + 0.1).min(w.p[1] + 0.7 * w.kin.tall) + (w.now * 1.7 + 4.).sin() * 0.02;
     Seat {
-        at: add(part(w.on("handR"), w.on("handL"), 0.5), [0., 0.16 + (w.now * 1.7 + 4.).sin() * 0.036, 0.]),
+        at: [x, high, z],
         yaw: w.st.yaw,
         pitch: 0.5,
         roll: 0.,
-        size: if sung { 1.15 } else { 0.95 },
+        size: if sung { 0.6 } else { 0.5 },
         heat: if sung { 1.7 } else { 0.3 },
         tight: 0.5,
         way: 0.,

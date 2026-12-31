@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { twitch, wrong } from './gait-check.mjs';
 import { world } from './legs.mjs';
-import { stroll } from './stroll.mjs';
+import { hung, stroll } from './stroll.mjs';
 import { WALKERS } from './stroll-forms.mjs';
 import { bearing as facing, near, unfold, wrists } from './wrist.mjs';
 
@@ -195,6 +195,23 @@ function straighten(m, list, poses, hand, round) {
     for (const [k, b] of read(list).entries()) Object.assign(pose[k], b);
   }
 }
+/** The cloth before the legs in the poses of a stance or a move. The walk has its own. */
+function drape(m, list, poses, still) {
+  for (const pose of poses) {
+    write(m, list, pose);
+    hung(list, WALKERS[m.owner], still);
+    for (const [k, b] of read(list).entries()) Object.assign(pose[k], b);
+  }
+}
+/** The hand on the hilt all along, and a move that begins and ends in the stance. */
+function finish(m, list, { name, bare, poses, round, hand, stance }) {
+  if (hand) {
+    write(m, list, poses[0]);
+    hand.rest ??= facing(hand);
+    straighten(m, list, poses, hand, round);
+  }
+  if (!round && stance && !/^(Die|Death)$/.test(name)) meet(bare, poses, stance);
+}
 function settle(m, clips, play) {
   const list = bones(m);
   const hand = wrists(m);
@@ -207,6 +224,7 @@ function settle(m, clips, play) {
   }, false);
   const out = [];
   let stance;
+  const still = new Map();
   // The stance first: the moves lean on it.
   const order = [...clips].sort((a, b) => (b.name === 'Idle') - (a.name === 'Idle'));
   for (const { name, start, frames } of order) {
@@ -214,12 +232,8 @@ function settle(m, clips, play) {
     const cut = (all) => all.slice(start, start + frames);
     const poses = frames < 3 ? cut(fitted) : spread(cut(bare), cut(fitted), round, list);
     if (round) loop(m, list, name, poses);
-    if (hand) {
-      write(m, list, poses[0]);
-      hand.rest ??= facing(hand);
-      straighten(m, list, poses, hand, round);
-    }
-    if (!round && stance && !/^(Die|Death)$/.test(name)) meet(cut(bare), poses, stance);
+    if (WALKERS[m.owner]?.drape && !/^(Walk|Die|Death)$/.test(name)) drape(m, list, poses, still);
+    finish(m, list, { name, bare: cut(bare), poses, round, hand, stance });
     if (name === 'Idle') stance = { bare: bare[start], pose: poses[0] };
     for (const [f, pose] of poses.entries()) out[start + f] = pose;
   }

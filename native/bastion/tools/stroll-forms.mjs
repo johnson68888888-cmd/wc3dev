@@ -9,6 +9,7 @@
 //   lean      the trunk ahead of the upright, nothing keeps the stoop of the old clip; nod  its bow at every step
 //   gaze         how still the head keeps
 //   arm, elbow, hang  swing of the arms                    late, lag  how long arms and chest follow after
+//   drape     cloth before a leg: whose thigh takes it along, and by how much of its turn
 //   hold      share of the swing left to a hand that carries something      lame  a leg that goes its own way
 const PLAIN = {
   long: 1,
@@ -273,12 +274,18 @@ export const WALKERS = {
   'visitor-arc-U03': of('mage', { hold: { L: 0.7, R: 0.3 } }),
   'visitor-arc-U04': of('lady', { hold: RIGHT }),
   'visitor-arc-U05': of('golem', { long: 0.95 }),
-  'visitor-arc-U06': of('lady', { sway: 0.02, drop: 4, yaw: 6, hold: BOTH }),
+  'visitor-arc-U06': of('lady', {
+    sway: 0.02,
+    drop: 4,
+    yaw: 6,
+    hold: BOTH,
+    drape: { PanelL1: ['L', 0.7], PanelR1: ['R', 0.7], GownL1: ['L', 0.7], GownR1: ['R', 0.7] },
+  }),
   'visitor-arc-E01S': of('mage', { hold: RIGHT }),
   'visitor-arc-E02R': of('lady', { hold: RIGHT }),
   'visitor-arc-E03R': of('heavy'),
   'visitor-arc-E04R': of('soldier'),
-  'visitor-arc-E05R': of('mage', { hold: { L: 0.7, R: 0.7 } }),
+  'visitor-arc-E05R': of('mage', { hold: { L: 0.7, R: 0.7 }, drape: { FrontL1: ['L', 1.3], FrontR1: ['R', 1.1] } }),
   'sky-sentry': of('heavy', { hold: { L: 0.9, R: 0.3 } }),
   'sky-marksman': of('soldier', { hold: BOTH }),
   'arcane-apprentice': of('mage', { hold: RIGHT }),

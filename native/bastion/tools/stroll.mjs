@@ -116,6 +116,20 @@ function reach({ left, time, how }, s, t) {
   };
 }
 
+/** How far cloth that hangs before a leg stands off it: it lies on the knee. */
+const LIES = 8 * DEG;
+/** How far a joint has turned ahead since it had the bearing `was`. */
+const advance = (q, was, left) => {
+  const turn = q.clone().multiply(was.clone().invert());
+  return -2 * Math.atan2(new T.Vector3(turn.x, turn.y, turn.z).dot(left) * Math.sign(turn.w || 1), Math.abs(turn.w));
+};
+/** It goes ahead with the thigh, or the knee would come through it. */
+function pushed({ r, mid, left, how }, now, b) {
+  const [s, share] = how.drape[b.name];
+  const { thigh } = r[s];
+  const ahead = advance(now.get(thigh).q, mid.get(thigh).q, left);
+  return about(left, -share * Math.max(0, ahead + LIES));
+}
 /** How the arms, the head, the trunk and the toes move against the carriage `one` they have from below. */
 function gesture(body, parts, b, one, t, feet) {
   const { r, mid, how } = body;
@@ -166,7 +180,8 @@ function pose(body, { all, role, trunk }, f, t, feet, height) {
     // Above the hips the joints keep their carriage, cloth and hair the motion they had.
     const keeps = role.has(b) || trunk.includes(b);
     const one = taken(over && now.get(over), keeps ? base.get(b) : seen(all[f], b, over));
-    gesture(body, parts, b, one, t, feet);
+    if (how.drape?.[b.name]) one.q.premultiply(pushed(body, now, b));
+    else gesture(body, parts, b, one, t, feet);
     now.set(b, one);
     if (thighs.has(b)) leg(body, now, thighs.get(b), feet[thighs.get(b)]);
   }
@@ -229,6 +244,23 @@ export function stroll(list, poses, how, speed, { read, write, meshes }) {
   }
   poses[n] = poses[0].map((b) => ({ ...b }));
   return { long: body.time.span * body.long, feet: footfalls(body, poses, write) };
+}
+
+/** The same cloth in a pose of a body that does not walk. `still` keeps the bearings of its first one, the stance. */
+export function hung(list, { drape }, still) {
+  const r = rig(list);
+  const left = flat(world(r.L.thigh).sub(world(r.R.thigh))).normalize();
+  const since = (b) => {
+    const q = b.getWorldQuaternion(new T.Quaternion());
+    if (!still.has(b)) still.set(b, q);
+    return advance(q, still.get(b), left);
+  };
+  for (const [name, [s, share]] of Object.entries(drape)) {
+    const b = list.find((one) => one.name === name);
+    const more = Math.max(0, since(r[s].thigh) - since(b));
+    const q = about(left, -share * (more + LIES)).multiply(b.getWorldQuaternion(new T.Quaternion()));
+    settle(b, { p: world(b), q });
+  }
 }
 
 const soleOf = (list, s) => {

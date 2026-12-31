@@ -71,7 +71,7 @@ function borrow(all, sound, face) {
   });
 }
 /** An attribute with copies of the vertices `added` behind its own. */
-function longer(attr, name, added) {
+export function longer(attr, name, added) {
   const size = attr.itemSize;
   const Kind = name === 'skinIndex' ? Uint16Array : Float32Array;
   const all = new Kind((attr.count + added.length) * size);

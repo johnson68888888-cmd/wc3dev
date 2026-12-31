@@ -119,6 +119,8 @@ style (plain, soldier, heavy, mage, lady, scout, giant, golem, dead, rush, waddl
 that carries something. stroll-rig.mjs knows the names of its joints. Its old walk is only read for its carriage and
 its cloth. Beasts, floaters and bodies without a row keep the walk of their clip. tools/wrist.mjs (HANDS) keeps a hand
 on a hilt in line with its arm, tools/clench.mjs (FISTS) closes the fingers of a glove without finger bones.
+Cloth that hangs before a leg goes along with it by the `drape` of the row. tools/shod.mjs (STUCK) cuts out a leg that
+was bound to the gown it touches and binds it like the sound one; shod.test.mjs names every body that needs it.
 tools/regal.mjs [K24 …] paints the 4K skins of the calamities from the raw Tripo meshes (RAW_ART, default
 D:/w3cdev-art): folds and edges, then colour, roughness, metal and open sky per material (regal-grade.mjs). Its
 pictures are kept in art/calamity/*/detail and pigment.mjs lays them on the bodies.
