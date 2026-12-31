@@ -11,6 +11,7 @@ import { distant, expanded, tangentFrame } from '../surfaces.mjs';
 import { swing } from '../swings.mjs';
 import { ARMS, BODIES, HOUSES, STAFF } from './bodies.mjs';
 import { MOVES } from './clips.mjs';
+import { moving } from './moving.mjs';
 
 const DST = 'native/bastion/out/data/';
 const CYCLE = ['Walk', 'Attack', 'Death', 'Idle'];
@@ -33,8 +34,8 @@ const SHINE = {
   'arcane-staff': AMBER,
   'calamity-husk': EMBER,
 };
-/** What glows on a building, in the numbers of client/colony/good.gdshader. */
-const GLOW = { sky: 1, arcane: 6, 'calamity-spire': 3, 'calamity-sorrow-well': 6 };
+/** What glows on a wall, as client/colony/good.gdshader counts. The others have rows in client/colony/hall.gd. */
+const GLOW = { 'sky-wall': 1, 'arcane-wall': 6 };
 const source = (id) => (id === 'arcane-staff' ? `art/${STAFF.url}/source.glb` : `art/factions/${id}/source.glb`);
 const load = async (id) => parse(read(source(id)));
 
@@ -83,10 +84,11 @@ async function house(id) {
   const shade = visibility(part.geometry, part.geometry.index.array).map((ao) => 0.45 + 0.55 * ao);
   part.geometry.setAttribute('color', new T.BufferAttribute(shade, 1));
   tangentFrame(part.geometry);
-  const near = Uint32Array.from(part.geometry.index.array);
-  const far = distant(part.geometry, Math.round(near.length / 3 / 6));
-  const glow = GLOW[id] ?? GLOW[id.split('-')[0]];
-  const row = { ...save(DST, id, flatten(part, new T.Matrix4()), near, far), paint: id, glow, relief: true };
+  const full = Uint32Array.from(part.geometry.index.array);
+  const g = flatten(part, new T.Matrix4());
+  const [near, far] = moving(id, g, full, distant(part.geometry, Math.round(full.length / 3 / 6)));
+  const glow = GLOW[id] ?? 0;
+  const row = { ...save(DST, id, g, near, far), paint: id, glow, relief: true };
   console.log(id, near.length / 3, far.length / 3);
   return { meshes: [row], prop: { name: HOUSES[id].name, parts: [{ mesh: id, x: 0, y: 0, z: 0, yaw: 0 }] } };
 }
@@ -111,7 +113,7 @@ const time = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 /** Bakes whatever is older than its source or than these tools. */
 export async function refresh() {
   const walks = ['poise', 'stroll', 'stroll-body', 'stroll-clock', 'stroll-forms', 'stroll-rig', 'stroll-sole'];
-  const own = ['factions/bake', 'factions/bodies', ...walks];
+  const own = ['factions/bake', 'factions/bodies', 'factions/moving', ...walks];
   const tools = Math.max(...own.map((k) => time(`native/bastion/tools/${k}.mjs`)));
   const table = JSON.parse(read(`${DST}geometry.json`));
   const stale = (id, made) => time(made) < Math.max(tools, time(source(id)));
