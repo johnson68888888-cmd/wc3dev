@@ -19,7 +19,7 @@ impl P {
     }
     #[inline]
     pub fn cell(self) -> usize {
-        let index = |a: f32| ((a + EDGE) as usize).min(SIDE - 1);
+        let index = |a: f32| ((a + EDGE) as u32 as usize).min(SIDE - 1);
         index(self.0) + index(self.1) * SIDE
     }
     #[inline]

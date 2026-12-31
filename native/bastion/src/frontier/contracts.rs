@@ -13,6 +13,10 @@ impl Spec {
     pub fn enlisted(&self, k: UnitKind) -> bool {
         self.veteran || self.contract || is_hero(k)
     }
+    /// Raiders go for him before whoever stands nearer.
+    pub fn lures(&self, k: UnitKind) -> bool {
+        k == UnitKind::GUARD || self.contract && self.taunt > 0.
+    }
     pub fn hand_to_hand(&self) -> bool {
         if self.contract { self.melee } else { self.range <= 3. }
     }
