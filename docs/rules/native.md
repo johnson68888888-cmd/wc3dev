@@ -8,6 +8,8 @@ Develop in `native/bastion`. Use `games/bastion3d` for comparison and severe fix
 - Keep `bastion_core` engine-free. Only the Godot main thread touches engine objects. The bridge converts and routes.
 - One worker owns the match at 20 Hz, packs reusable frames, builds summaries and saves. Poll without waiting.
   Render the latest transforms. Deliver typed events and command receipts once in order, even across skipped frames.
+- Send the interface only what changed on its panel (`worker/news.rs`, laid over the last one by `tactics/news.gd`).
+  Consecutive panels share their unchanged rows: the client reads them and never writes into one.
 - Pick and preview against the last immutable frame. Store camera, selection and groups locally beside the save.
   Validate in the simulation. Report worker failure and replace a match only after its launch succeeds.
 - Use a seat for every owner. Keep its resources, technology, population, sight, hero, inventory and AI independent.

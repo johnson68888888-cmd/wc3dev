@@ -4,6 +4,7 @@ mod falls;
 pub(crate) use disk::write as persist;
 pub use falls::Falls;
 mod frame;
+mod news;
 mod runner;
 #[cfg(test)]
 mod tests;
@@ -85,6 +86,7 @@ pub struct Stream {
     pub steps: u32,
     pub pending: u32,
     pub replies: Vec<Reply>,
+    news: String,
     pub costs: String,
     pub failed: bool,
     stopping: bool,
@@ -112,6 +114,7 @@ impl Stream {
             radar: vec![],
             fog: vec![],
             replies: vec![],
+            news: String::new(),
             cost: 0,
             steps: 0,
             pending: 0,
@@ -146,6 +149,7 @@ impl Stream {
         self.local_ack = 0;
         self.pending = 0;
         self.replies.clear();
+        self.news.clear();
         id
     }
     pub fn watch(&mut self, text: &str) -> u64 {
@@ -230,9 +234,6 @@ impl Stream {
     pub fn chosen(&self) -> Vec<i32> {
         self.ui.report(&self.frame.view.survey.actors)
     }
-    pub fn events(&mut self) -> &str {
-        self.stage.take()
-    }
     pub fn poll(&mut self) -> bool {
         self.steps = 0;
         self.cost = 0;
@@ -267,7 +268,7 @@ impl Stream {
                 if next.update_fog {
                     std::mem::swap(&mut self.fog, &mut next.fog)
                 }
-                if !next.summary.is_empty() {
+                if self.collect(&next.news) {
                     next.present(&self.rules, &mut self.stage, &self.fog);
                     if self.local_ack == 0 {
                         self.ui.clone_from(&next.ui)

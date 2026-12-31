@@ -123,6 +123,4 @@ export function forest() {
     .map((t) => [t.x, groundY(t.x, t.z), t.z, t.s, t.rot, t.dead]);
 }
 
-export { airOf } from '../../games/bastion3d/src/calamity/prey.ts';
-export { E, EV } from '../../games/bastion3d/src/sim/events.ts';
-export { ARENA, as, G, groundY, kindred, SOL, saveGame, worldX, worldZ, Z, ZS };
+export { as, G, kindred, worldX, worldZ };

@@ -33,9 +33,7 @@ impl Sim {
         near
     }
     pub fn summary(&self, r: &Rules) -> String {
-        let mut text = String::new();
-        self.summary_into(r, &mut vec![], &mut text, None);
-        text
+        self.panel(r, &mut vec![], None).to_string()
     }
     fn site_panel(&self, r: &Rules, b: &Site) -> Value {
         let s = &self.s;
@@ -131,7 +129,7 @@ impl Sim {
         }
         Army { hp, max, n, first, muster, groups, foes, totals, aide }
     }
-    pub(crate) fn summary_into(&self, r: &Rules, roster: &mut Vec<u32>, text: &mut String, replay: Option<Value>) {
+    pub(crate) fn panel(&self, r: &Rules, roster: &mut Vec<u32>, replay: Option<Value>) -> Value {
         let s = &self.s;
         let sites: Vec<_> =
             s.sites.iter().filter(|b| b.hp > 0. && s.sees_site(r, b)).map(|b| self.site_panel(r, b)).collect();
@@ -179,13 +177,7 @@ impl Sim {
         if let Some(info) = replay {
             panel["replay"] = info;
         }
-        Self::write_panel(text, &panel)
-    }
-    fn write_panel(text: &mut String, panel: &Value) {
-        let mut utf8 = std::mem::take(text).into_bytes();
-        utf8.clear();
-        serde_json::to_writer(&mut utf8, panel).expect("HUD JSON");
-        *text = String::from_utf8(utf8).expect("serialized UTF-8");
+        panel
     }
     fn extra_panel(
         &self,
