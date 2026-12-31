@@ -5,13 +5,7 @@ on:
   pull_request:
     {
       paths:
-        &paths [
-          art/**,
-          games/bastion3d/src/assets/**,
-          scripts/art.test.ts,
-          scripts/torn*,
-          .github/workflows/art.yml,
-        ],
+        &paths [art/**, games/bastion3d/src/assets/**, scripts/art.test.ts, scripts/torn*, .github/workflows/art.yml],
     }
   push: { branches: [main], paths: *paths }
   workflow_dispatch:
