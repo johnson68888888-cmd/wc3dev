@@ -13,7 +13,9 @@ export function binding(url) {
   const [family, key] = url.split('/');
   const body = ['canyon', 'thornwood'].includes(family) || url === 'models/plague-king';
   const archive = body ? 'units/' + key : url;
-  return `art/${archive}/detail/bind.glb`;
+  // The queens were cut anew, each with a head of her own (visage.mjs).
+  const own = `art/${archive}/detail/visage.glb`;
+  return existsSync(own) ? own : `art/${archive}/detail/bind.glb`;
 }
 
 // Quantized rigs include the position scale and centre in the inverse bind matrices.

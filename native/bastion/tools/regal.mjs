@@ -6,12 +6,13 @@
 import { mkdirSync, statSync } from 'node:fs';
 import { sharp } from '../../../games/bastion3d/tools/characters/deps.mjs';
 import { grade } from './regal-grade.mjs';
-import { raster, read, shapes } from './regal-mesh.mjs';
+import { raster, shapes } from './regal-mesh.mjs';
+import { read } from './regal-read.mjs';
 
 const RAW = `${process.env.RAW_ART ?? 'D:/w3cdev-art'}/tripo/`;
-const SIDE = 4096;
+export const SIDE = 4096;
 /** The Tripo task each body came from. The matriarch's raw mesh was not kept: her own body stands in. */
-const TASKS = {
+export const TASKS = {
   K24: '01a2a0fd-a591-76c4-b764-ac4b5861a13f',
   M33: null,
   N01: '01a2a0b7-57a2-74d1-94e2-8e4eded25a59',
@@ -44,7 +45,7 @@ function lend(data, channels, filled, i) {
   return from.length > 0;
 }
 /** Carries the colour of the charts a few texels over their borders, so no mip level bleeds the background in. */
-function gutter(data, channels, filled, rounds) {
+export function gutter(data, channels, filled, rounds) {
   const open = (i) => inside(i) && !filled[i];
   let edge = [];
   for (let i = SIDE; i < filled.length - SIDE; i++) if (!filled[i] && NEAR.some((d) => filled[i + d])) edge.push(i);
@@ -54,7 +55,7 @@ function gutter(data, channels, filled, rounds) {
     edge = done.flatMap((i) => NEAR.map((d) => i + d).filter(open));
   }
 }
-const byte = (x) => Math.max(0, Math.min(255, Math.round(x)));
+export const byte = (x) => Math.max(0, Math.min(255, Math.round(x)));
 const TINY = 1e-9;
 /** What the sculpture gives each texel: its normal in the space of the body, shade, and how proud or sunk it is. */
 function sculpture(body, bumps) {
@@ -87,10 +88,20 @@ function sculpture(body, bumps) {
   });
   return { field, shade, fine, broad, filled };
 }
+/** The body as the game has it. A queen's shares its picture with her head (visage.mjs), which bakes its own half. */
+function lighter(key) {
+  const own = `${dir(key)}detail/visage.glb`;
+  if (!exists(own)) return read(`${dir(key)}source.glb`);
+  const m = read(own);
+  const mine = m.u.map((u) => u * 2);
+  m.index = m.index.filter((_, i) => [0, 1, 2].every((k) => mine[m.index[i - (i % 3) + k]] <= 1));
+  m.u = mine;
+  return m;
+}
 async function bake(key) {
   const t = performance.now();
   const task = TASKS[key];
-  const low = read(`${dir(key)}source.glb`);
+  const low = lighter(key);
   const high = task ? read(`${RAW + task}/model.glb`) : read(`${dir(key)}source.glb`);
   shapes(high, task ? 1 : 0);
   const [paint, orm, bumps, own] = await Promise.all([
@@ -136,8 +147,8 @@ async function bake(key) {
   ]);
   console.log(key, 'triangles', high.index.length / 3, 'seconds', Math.round((performance.now() - t) / 1000));
 }
-const keys = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(TASKS);
-for (const key of keys) {
+const named = process.argv.slice(2);
+for (const key of import.meta.main ? (named.length ? named : Object.keys(TASKS)) : []) {
   if (TASKS[key] && !exists(RAW + TASKS[key])) throw Error(`The raw mesh of ${key} is not here`);
   await bake(key);
 }

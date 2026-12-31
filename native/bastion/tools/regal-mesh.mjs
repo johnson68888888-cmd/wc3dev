@@ -1,64 +1,4 @@
-// The dense side of regal.mjs: reads a mesh, measures its shape on every vertex, and walks its charts texel by texel.
-import { readFileSync } from 'node:fs';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-
-await MeshoptDecoder.ready;
-const TYPES = {
-  5120: ['getInt8', 1, 127],
-  5121: ['getUint8', 1, 255],
-  5122: ['getInt16', 2, 32767],
-  5123: ['getUint16', 2, 65535],
-  5125: ['getUint32', 4, 1],
-  5126: ['getFloat32', 4, 1],
-};
-const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3 };
-
-export function read(file) {
-  const b = readFileSync(file);
-  const length = b.readUInt32LE(12);
-  const doc = JSON.parse(b.subarray(20, 20 + length));
-  const data = (from = 0, size) => b.subarray(28 + length + from, 28 + length + from + size);
-  function view(i) {
-    const v = doc.bufferViews[i];
-    const e = v.extensions?.EXT_meshopt_compression;
-    if (!e) return { bytes: data(v.byteOffset, v.byteLength), stride: v.byteStride };
-    const out = new Uint8Array(e.count * e.byteStride);
-    MeshoptDecoder.decodeGltfBuffer(out, e.count, e.byteStride, data(e.byteOffset, e.byteLength), e.mode, e.filter);
-    return { bytes: out, stride: e.byteStride };
-  }
-  function column(i, whole) {
-    const a = doc.accessors[i];
-    const { bytes, stride } = view(a.bufferView);
-    const [get, size, top] = TYPES[a.componentType];
-    const wide = WIDTH[a.type];
-    const from = new DataView(bytes.buffer, bytes.byteOffset + (a.byteOffset ?? 0));
-    const rows = Array.from({ length: wide }, () => new (whole ? Uint32Array : Float32Array)(a.count));
-    const step = stride ?? wide * size;
-    const scale = a.normalized ? 1 / top : 1;
-    for (let r = 0; r < wide; r++)
-      for (let k = 0; k < a.count; k++) rows[r][k] = from[get](k * step + r * size, true) * scale;
-    return rows;
-  }
-  const { attributes: at, indices, material } = doc.meshes[0].primitives[0];
-  const m = doc.materials[material];
-  const slots = {
-    baseColor: m.pbrMetallicRoughness.baseColorTexture,
-    orm: m.pbrMetallicRoughness.metallicRoughnessTexture,
-    normal: m.normalTexture,
-  };
-  const [x, y, z] = column(at.POSITION);
-  const [u, v] = column(at.TEXCOORD_0);
-  const body = { x, y, z, u, v, index: column(indices, true)[0], values: {} };
-  body.ownNormals = () => {
-    [body.nx, body.ny, body.nz] = column(at.NORMAL);
-  };
-  body.picture = (kind) => {
-    const v = doc.bufferViews[doc.images[doc.textures[slots[kind].index].source].bufferView];
-    return data(v.byteOffset, v.byteLength);
-  };
-  return body;
-}
-
+// The dense side of regal.mjs: measures the shape of a mesh on every vertex, and walks its charts texel by texel.
 /** Joins the vertices that the charts keep apart. */
 function welded({ x, y, z }) {
   const ids = new Uint32Array(x.length);
@@ -113,6 +53,31 @@ function smoothed(rows, faces, count, rounds) {
     }
     return from;
   });
+}
+/** Lets rows of values spread over the surface of a body, whatever its charts. */
+export function spread(body, rows, rounds) {
+  const { ids, count } = welded(body);
+  const faces = body.index.map((i) => ids[i]);
+  const own = rows.map((row) => {
+    const out = new Float32Array(count);
+    for (let i = 0; i < row.length; i++) out[ids[i]] = row[i];
+    return out;
+  });
+  return smoothed(own, faces, count, rounds).map((row) => Float32Array.from(ids, (i) => row[i]));
+}
+/** Its points without the steps that the grid of the sculptor's tool left, and the way they face. */
+export function softened(body, rounds) {
+  const { ids, count } = welded(body);
+  const faces = body.index.map((i) => ids[i]);
+  const p = [body.x, body.y, body.z].map((row) => {
+    const out = new Float32Array(count);
+    for (let i = 0; i < row.length; i++) out[ids[i]] = row[i];
+    return out;
+  });
+  const soft = smoothed(p, faces, count, rounds);
+  const n = normals(soft, faces, count);
+  const [x, y, z, nx, ny, nz] = [...soft, ...n].map((row) => Float32Array.from(ids, (i) => row[i]));
+  return { ...body, x, y, z, nx, ny, nz };
 }
 function normals([x, y, z], faces, count) {
   const out = [0, 1, 2].map(() => new Float32Array(count));
@@ -231,8 +196,9 @@ export function shapes(body, dense) {
   body.values = { shade: back(light), fine: back(proud(p, near, n, count)), broad: back(proud(p, far, n, count)) };
 }
 
-/** Visits every texel under the charts: visit(texel, a, b, c, weights…, frame). `frame(normal)` gives n, t and b. */
-export function raster(body, side, visit) {
+/** Visits every texel under the charts: visit(texel, a, b, c, weights…, frame). `frame(normal)` gives n, t and b.
+ * No face may span more than `most` of the picture. */
+export function raster(body, side, visit, most = 0.045) {
   const { x, y, z, u, v, index } = body;
   const f = new Float32Array(9);
   for (let i = 0; i < index.length; i += 3) {
@@ -244,7 +210,7 @@ export function raster(body, side, visit) {
     const x2 = u[c] * side - 0.5 - u0;
     const y2 = v[c] * side - 0.5 - v0;
     // A few faces of Tripo span charts that do not belong together.
-    if (Math.max(Math.abs(x1), Math.abs(x2), Math.abs(y1), Math.abs(y2)) > side * 0.045) continue;
+    if (Math.max(Math.abs(x1), Math.abs(x2), Math.abs(y1), Math.abs(y2)) > side * most) continue;
     const det = x1 * y2 - x2 * y1;
     if (Math.abs(det) < 1e-8) continue;
     const sign = Math.sign(det);

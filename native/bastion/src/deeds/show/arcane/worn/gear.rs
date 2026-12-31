@@ -85,20 +85,19 @@ fn slab(w: &Worn, was: f32, dt: f32) -> Seat {
         way,
     }
 }
-/// A book for two hands: it hovers just over her palms and is no wider than they are apart.
+/// A book for two hands. The bake finds its place in every pose, clear of cloth and fingers (tools/cradle.mjs):
+/// keep its size and lean in step with `BORNE` there.
 fn scroll(w: &Worn) -> Seat {
     let sung = w.st.act.is_some();
-    let [x, y, z] = part(w.on("handR"), w.on("handL"), 0.5);
-    // She lifts her hands to the sky over it, never the book before her face.
-    let high = (y + 0.1).min(w.p[1] + 0.7 * w.kin.tall) + (w.now * 1.7 + 4.).sin() * 0.02;
+    let [x, y, z] = w.on("book");
     Seat {
-        at: [x, high, z],
+        at: [x, y + (w.now * 1.7 + 4.).sin() * 0.012, z],
         yaw: w.st.yaw,
-        pitch: 0.5,
+        pitch: 0.8,
         roll: 0.,
         size: if sung { 0.6 } else { 0.5 },
         heat: if sung { 1.7 } else { 0.3 },
-        tight: 0.5,
+        tight: 0.6,
         way: 0.,
     }
 }

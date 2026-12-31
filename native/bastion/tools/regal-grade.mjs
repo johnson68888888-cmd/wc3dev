@@ -2,7 +2,7 @@
 // gold, velvet and silk. Each texel is told by its paint, takes its depth from the sculpture, and gets the ramp, the
 // gloss and the metal of its stuff.
 const hex = (s) => s.split(' ').map((c) => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16) / 255));
-const stuff = (ramp, from, to, keep, rough, metal, more) => ({
+export const stuff = (ramp, from, to, keep, rough, metal, more) => ({
   ...{ ramp: hex(ramp), from, to, keep, rough, metal, edge: 0.13, fold: 0.17, deep: 0.42, red: 0 },
   ...more,
 });
@@ -20,7 +20,7 @@ const BRONZE = stuff('#120a06 #4a2f18 #8f6637 #c79c62 #efd6a3', 0.12, 0.7, 0.25,
 const LEATHER = stuff('#07050a #221330 #4d2c68 #7d53a0 #b48fd0', 0.1, 0.52, 0.3, [0.62, 0.42], 0.1);
 const SILK = stuff('#6b4d50 #b59a94 #e0d1c7 #f6ede2 #fffcf4', 0.35, 0.86, 0.3, [0.66, 0.36], 0, { deep: 0.55 });
 
-const step = (a, b, x) => {
+export const step = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
@@ -127,15 +127,18 @@ const MATRIARCH = {
 const MADE_OF = { K24: EMPEROR, M33: MATRIARCH, N01: FALLEN, N02: FALLEN, R01: GOD, V12: WIDOW, V13: WIDOW };
 
 /** Repaints `paint` and `orm` in place: open sky, roughness, metal. */
-export function grade(key, paint, orm, { shade, fine, broad, filled }) {
-  const { stuffs, pick } = MADE_OF[key];
+export function grade(key, paint, orm, sculpted) {
+  laidOn(MADE_OF[key], paint, orm, sculpted);
+}
+/** The same with given stuffs. `pick` hears last which texel it is. */
+export function laidOn({ stuffs, pick }, paint, orm, { shade, fine, broad, filled }) {
   const w = new Float32Array(stuffs.length);
   for (let i = 0; i < filled.length; i++) {
     if (!filled[i]) continue;
     const [r, g, b] = [paint[3 * i] / 255, paint[3 * i + 1] / 255, paint[3 * i + 2] / 255];
     const l = 0.3 * r + 0.59 * g + 0.11 * b;
     const [f, h, sky] = [fine[i] / 127, broad[i] / 127, shade[i] / 255];
-    pick(r, g, b, l, w, f, h);
+    pick(r, g, b, l, w, f, h, i);
     let [x, y, z, rough, metal] = [0, 0, 0, 0, 0];
     for (let k = 0; k < stuffs.length; k++) {
       const part = w[k];

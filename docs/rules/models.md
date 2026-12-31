@@ -49,6 +49,9 @@ the equipped model. Hide the equipment to confirm the body has no duplicate or r
 - Watch both boots under a gown: skin that touches cloth is easily bound to it, and then one foot stands still. The knee
   must not come through the front of a skirt (`drape`).
 - What floats before somebody's hands is no wider than the hands are apart.
+- Nothing goes through anything (穿模). After every change of a body, a move or a thing it wears or carries, look at it
+  close up from the front, both sides and behind, at idle, walk, attack, cast and death. What hovers before a body has a
+  row in `BORNE` (`native/bastion/tools/cradle.mjs`): the bake finds it a free place per pose, a test measures it.
 - A hand that holds something is closed round it and in line with the forearm: check it close up, idle and in a blow.
 - Correct a grip, sleeve or foot over the whole clip, never pose by pose: single corrections shake a still hand.
 
@@ -211,6 +214,7 @@ Record the following in the task report. Mark inapplicable items explicitly. Fla
 - [ ] List every luminous, movable and interactive part. For each, check its anchor, activation and reset.
       Include gems, flames, streams, spray, ripples, joints, weapons, doors, turrets and garrison points.
 - [ ] Check orientation, scale, grounding, materials, clipping, motion and contact under the game lights.
+- [ ] Name the moves and sides you looked at for clipping: hands, sleeves, skirt, hair, wings and everything carried.
 - [ ] Compare base and upgraded silhouettes, attachments, name clearance, fog and ownership where applicable.
 - [ ] Compare empty and full garrisons per level. Check all posts and the complete weapon sweep.
 - [ ] Inspect named variants on their actual maps. Match the displayed name, model, effects and used state.

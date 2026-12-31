@@ -22,6 +22,9 @@ for (const id of ['iron-shield', 'iron-hammer', 'ranger-bow', 'blade-sword', 'fr
   layers('props', id, [1536, 1024, 1024]);
 // The calamities stand alone on the field and fill the screen (regal.mjs).
 for (const id of ['K24', 'M33', 'N01', 'N02', 'R01', 'V12', 'V13']) layers('calamity', id, [4096, 4096, 2048]);
+// The heads of the queens have a square of their own to the right of the gown (visage.mjs).
+for (const id of ['V12', 'V13'])
+  for (const tail of ['', '-n', '-orm']) masters.get(id + tail).push(`art/calamity/${id}/detail/visage${tail}.jpg`);
 
 const when = (file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 // Repaint only the three reserved charts, on the master maps with their original finish elsewhere.
@@ -58,14 +61,29 @@ function width(path) {
   return b.readUInt32LE(0);
 }
 
+/** Two square pictures as one, side by side. */
+function paired(left, right, size) {
+  const row = 4 * size;
+  const out = Buffer.alloc(2 * row * size);
+  for (let y = 0; y < size; y++) {
+    left.copy(out, 2 * row * y, row * y, row * (y + 1));
+    right.copy(out, 2 * row * y + row, row * y, row * (y + 1));
+  }
+  return out;
+}
+
 export function pigment(dst) {
   const pending = [];
-  function paint(key, file, size) {
+  function paint(key, file, size, beside) {
     const output = dst + key;
-    const age = Math.max(statSync(file).mtimeMs, pigmentAge);
+    const age = Math.max(statSync(file).mtimeMs, beside ? statSync(beside).mtimeMs : 0, pigmentAge);
+    const wide = beside ? 2 * size : size;
     const made = output + '.bc7';
-    if (when(made) >= age && width(made) === size) return;
-    if (when(output + '.png') < age) save(output + '.png', stain(key, load(file, size), size), size);
+    if (when(made) >= age && width(made) === wide) return;
+    if (when(output + '.png') < age) {
+      const own = stain(key, load(file, size), size);
+      save(output + '.png', beside ? paired(own, load(beside, size), size) : own, wide, size);
+    }
     pending.push(key);
   }
   const army = JSON.parse(read('native/bastion/data/bake/actors.json'));
@@ -77,7 +95,7 @@ export function pigment(dst) {
   }
   for (const id of ['H01', 'H02', 'H03', 'H04']) paint('horde-' + id, 'art/legion/' + id + '/color-0.jpeg', 2048);
   legion(paint);
-  for (const [key, [file, size]] of masters) paint(key, file, size);
+  for (const [key, row] of masters) paint(key, ...row);
   for (const row of pictures()) paint(...row);
   return pending;
 }

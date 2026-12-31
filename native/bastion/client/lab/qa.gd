@@ -179,10 +179,23 @@ func vantage(lab)->void:
 func distance_factor()->void:
  if "plain" in OS.get_cmdline_user_args():game.world.markers(true)
  if not asked("detail").is_empty():detail_view()
+ if not asked("look").is_empty():close_look()
  for a in OS.get_cmdline_user_args():
   if a.begins_with("far="):
    game.world.zoom*=float(a.trim_prefix("far="))
    game.world.camera_update()
+
+# A face or a hand: look=<height of the point>,<width of view>, both as shares of the body's height, and a bearing.
+func close_look()->void:
+ var spot:=asked("look")
+ var w=game.world
+ var h:float=game.lab.stature()
+ w.tilt=-.24
+ w.target_height=h*float(spot[0])
+ w.zoom=h*float(spot[1])
+ if spot.size()>2:w.bearing=deg_to_rad(float(spot[2]))
+ game.lab.following=false
+ w.camera_update()
 
 # Set the lens once, then follow the subject on every sample without losing a requested bearing.
 func detail_view()->void:

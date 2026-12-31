@@ -129,7 +129,7 @@ export async function lord(data, dst) {
       anchors[frame] = seen();
       cb(frame);
     });
-  swing(m, id, m.parts[0], fine(m.parts[0], 40000), poses, watched);
+  swing(m, id, m.parts[0], fine(m.parts[0], 60000), poses, watched);
   if (id === 'N02')
     emit('N02-shade', m.parts[0], fine(m.parts[0], 9000), SHADES.length * POSES, (cb) =>
       shades(m, (frame) => {

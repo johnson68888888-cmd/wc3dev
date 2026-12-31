@@ -5,6 +5,7 @@ import * as T from 'three';
 import { emit, fine, geom, sample, texture } from '../../../experiments/godot-siege/baker.mjs';
 import { corrections, dressedModel as getModel } from './bind.mjs';
 import { clear } from './clearance.mjs';
+import { BORNE, cradle } from './cradle.mjs';
 import { fall } from './fall.mjs';
 import { fingers } from './fingers.mjs';
 import { mend, mended } from './mend.mjs';
@@ -80,10 +81,13 @@ function mountWeapon(model, child, p) {
   if (model.owner === 'visitor-T1') model.haft = grip;
 }
 
+/** Its clips in the order they are baked, and how many poses each has. */
+function rounds(m) {
+  const cycle = ['Walk', 'Attack', 'Death', 'Idle', ...(m.special ?? [])];
+  return { cycle, lengths: cycle.map((c) => m.deeds?.find((d) => d.base >= 80 && d.clip === c)?.frames ?? 20) };
+}
 function bake(key, part, m) {
-  const skills = m.special ?? [];
-  const cycle = ['Walk', 'Attack', 'Death', 'Idle', ...skills];
-  const lengths = cycle.map((c) => m.deeds?.find((d) => d.base >= 80 && d.clip === c)?.frames ?? 20);
+  const { cycle, lengths } = rounds(m);
   const poses = lengths.reduce((a, b) => a + b);
   const anchors = [];
   const faces = fingers(key, part, fine(part, m.budget ?? 4500), m.staff);
@@ -103,8 +107,19 @@ function bake(key, part, m) {
   if (m.deeds) geom[key].loose = true;
   if (geom[key].rows * poses > 16384) throw Error(`Oversize actor atlas ${key}`);
 }
+/** What hovers before it gets a point of its own, clear of the body in every pose. */
+function bear(key, m, dst) {
+  const g = geom[key];
+  const data = read(`${dst + key}.vat`);
+  const vat = new Uint16Array(data.buffer, data.byteOffset, data.length / 2);
+  const palms = ['handR', 'handL'].map((name) => g.sockets.indexOf(name));
+  const hands = g.anchors.map((row) => palms.map((k) => row[k]));
+  const places = cradle(g, vat, hands, rounds(m).lengths, BORNE[key]);
+  g.anchors = g.anchors.map((row, i) => [...row, places[i]]);
+  g.sockets.push('book');
+}
 /** Triangles up close, by its rank. The painted relief carries the rest. */
-const detail = (u) => (u.hp > 4000 ? 44000 : u.hp > 600 ? 26000 : 18000);
+const detail = (u) => (u.hp > 4000 ? 44000 : u.hp > 600 ? 26000 : 22000);
 /** A fighter with moves of its own: their clips, and triangles by its rank. */
 function learn(m, u, { blow, skills }) {
   m.deeds = [blow, ...skills];
@@ -175,6 +190,7 @@ async function rig(u, stag, dst, fighter) {
   bake(u.key, m.parts[0], m);
   const names = m.anchors ? socketNames(u, m) : [];
   if (names.length) geom[u.key].sockets = names;
+  if (BORNE[u.key]) bear(u.key, m, dst);
   m.anchors = null;
   skin(u.url, u.key, dst);
   for (const [i, p] of gear.entries()) {

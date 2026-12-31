@@ -100,6 +100,8 @@ The fixed QA clock prevents the cost of saving a still from skipping subsequent 
 normal speed, `plain` for the panels and health bars or `moves=999` to include active skills. `trace` logs timing,
 pose and damage. `detail` sets a camera bearing and follows the body through a jump or fall, or frames a facade.
 Use `lab page=sky set=0,1,2 acts detail=24 bearing=180:-6,296:3 at=.14,.58,1.24` to inspect the machines.
+`look=.8,.3` fills the picture with a face or a hand: the height it looks at and the width it shows, in shares of
+the body, then a bearing if it is not the one of `bearing`.
 `lab page=human stages` checks available levels, construction and damage. `acts hurts` isolates reactions.
 
 Wolf, bear, boar and yak read their textures from the packed models (tools/atlas-image.mjs), because their fur was
@@ -124,6 +126,10 @@ was bound to the gown it touches and binds it like the sound one; shod.test.mjs 
 tools/regal.mjs [K24 …] paints the 4K skins of the calamities from the raw Tripo meshes (RAW_ART, default
 D:/w3cdev-art): folds and edges, then colour, roughness, metal and open sky per material (regal-grade.mjs). Its
 pictures are kept in art/calamity/*/detail and pigment.mjs lays them on the bodies.
+tools/visage.mjs [V12 V13] cuts both queens anew from their sculptures and gives the head a 4K square of its own, right
+of the gown on a double-wide picture: hair, skin, gold and gems told apart, the approved face laid on by the landmarks
+in visage-face.mjs. Run regal.mjs for the same ids after it. tools/recut.mjs mends a body whose first reduction tore its
+cloth. tools/cradle.mjs (BORNE) keeps what hovers before a body out of it in every pose.
 tools/factions/ makes the soldiers and buildings of the domains and the calamities (lab groups 阵营士兵 and 阵营建筑).
 `reduce.mjs` cuts the raw Tripo meshes (found by originals.mjs in D:/w3cdev-art) to their budget, `weigh.mjs` binds
 them, `author.mjs` writes the source of each with its clips and its manifest row to art/factions, `portraits.mjs` draws
