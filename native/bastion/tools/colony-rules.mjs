@@ -115,9 +115,12 @@ value.factories = Object.keys(FACTORIES).map((k) =>
   ),
 );
 value.expansion ??= false;
-save('rules.jsonl', merge(rules, [
+save(
+  'rules.jsonl',
+  merge(rules, [
     { key: 'core:rites', value: rites },
     { key: 'core:muster', value: muster },
-  ]));
+  ]),
+);
 await server.close();
 console.log(made.length, 'buildings', value.plots.length, 'plots', value.factories.length, 'recipes');
