@@ -7,7 +7,8 @@ func animate(now:float)->void:
  var dt:=clampf(now-before,0.,.1) if before>=0. else 0.
  before=now
  if not good.is_empty():
-  if alight:view.homes.put(id,position,0.,good.get("size",1.),now,1.,now)
+  if Hall.ROWS.has(id):hall(now,dt)
+  if alight:view.homes.put(id,position,0.,good.get("size",1.),now,1.-lift,now)
   if good.has("hover"):
    position.y=view.elevation(Vector2(position.x,position.z))+good.hover+.08*sin(now*1.4)
    rotation.y=now*good.turn
@@ -32,6 +33,13 @@ func animate(now:float)->void:
   b.set_instance_shader_parameter("spent",spent)
   b.set_instance_shader_parameter("now",now)
   if id!="D05":b.set_instance_shader_parameter("labour",labour)
+
+func hall(now:float,dt:float)->void:
+ lift=move_toward(lift,1. if open else 0.,dt*.6)
+ var turn:=Hall.swing(id,now,lift)
+ for b in bodies:
+  b.set_instance_shader_parameter("now",now)
+  b.set_instance_shader_parameter("swing",turn)
 
 func gate(dt:float)->void:
  lift=move_toward(lift,1. if open else 0.,dt*4.)

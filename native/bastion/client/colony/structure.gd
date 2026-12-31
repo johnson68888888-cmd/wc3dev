@@ -3,6 +3,7 @@ extends Node3D
 
 const SURFACE=preload("res://colony/colony.gdshader")
 const Surface=preload("res://world/prop_surface.gd")
+const Hall=preload("res://colony/hall.gd")
 const SITES={"R01":1,"R02":2,"R03":3,"R04":4,"R05":5,"R06":6,"T01":7,"T02":8,"T03":9,"T04":10,"T05":11}
 # The light in the painting of a workshop.
 const HUES={"F01":1,"B01":1,"B04":1,"B05":1,"F03":2,"F05":3,"E05":3,"B06":4,"F07":5,"B02":5}
@@ -80,7 +81,8 @@ func cloth(piece:Dictionary)->ShaderMaterial:
  var key:String=piece.paint
  if not cloths.has(key):
   var m:=ShaderMaterial.new()
-  m.shader=preload("res://colony/good.gdshader")
+  if Hall.ROWS.has(key):Hall.dress(m,key)
+  else:m.shader=preload("res://colony/good.gdshader")
   Surface.apply(m,key)
   view.prefetch([key,key+"-orm"]+([key+"-n"] if piece.relief else []))
   m.set_shader_parameter("paint",view.picture(key))
@@ -96,6 +98,8 @@ func add_level(node:Node3D,mesh:Mesh,m:Material,near:float,far:float)->void:
  body.material_override=m
  body.visibility_range_begin=near
  body.visibility_range_end=far
+ # Wings and leaves reach out of the box of the model that stands still.
+ if Hall.ROWS.has(id):body.extra_cull_margin=3.
  node.add_child(body)
  bodies.append(body)
 
