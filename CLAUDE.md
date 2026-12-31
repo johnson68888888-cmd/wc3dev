@@ -1,5 +1,9 @@
 # Development rules
 
+**The Godot game has moved** to its own repository, github.com/johnson68888888-cmd/godotgame (on the user's PC
+`D:\godotgame`), on 2026-12-30. Never develop it here: `native/bastion` is a frozen copy. Rules about it
+below are history.
+
 AI writes all code here; sessions should read little, edit precisely, verify fast. Code conflicting with these
 rules gets changed. Godot in `native/bastion` is the production direction for Bastion.
 Keep `games/bastion3d` as a reference and limit web changes to severe fixes.
