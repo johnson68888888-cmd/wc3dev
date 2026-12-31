@@ -179,9 +179,9 @@ impl Reign {
 }
 impl Sim {
     /// Pays for the next work of a building that stands and has nothing else to do.
-    fn commission(&self, r: &Rules, c: &mut Colony, w: Work, at: Building, price: Goods) -> Answer {
+    fn commission(&self, c: &mut Colony, w: Work, at: Building, price: Goods) -> Answer {
         let own = |b: &&Site| b.id == w.site && b.k == at && b.seat == self.s.acting && b.ready();
-        if !r.colony.expansion || !self.s.sites.iter().any(|b| own(&b)) || c.busy(w.site) {
+        if !self.s.sites.iter().any(|b| own(&b)) || c.busy(w.site) {
             return Err("作坊忙碌或已毁");
         }
         if !c.can_pay(price) {
@@ -200,7 +200,7 @@ impl Sim {
             return Err("需要先完成前置建筑");
         }
         let end = self.s.step + d.seconds * HZ;
-        self.commission(r, c, Work { site: lab, task: Task::Study(kind), end }, d.lab, d.price)
+        self.commission(c, Work { site: lab, task: Task::Study(kind), end }, d.lab, d.price)
     }
     pub(in crate::waves::colony) fn brood(&self, r: &Rules, c: &mut Colony, temple: u32) -> Answer {
         let j = self.s.sites.iter().find(|b| b.id == temple).and_then(|b| r.rites.branch_of(b.k));
@@ -213,7 +213,7 @@ impl Sim {
         }
         let price = q.ransom(r, j, f.price);
         let end = self.s.step + f.seconds * HZ;
-        self.commission(r, c, Work { site: temple, task: Task::Brood(j), end }, road.temple, price)
+        self.commission(c, Work { site: temple, task: Task::Brood(j), end }, road.temple, price)
     }
     pub(in crate::waves::colony) fn rites_step(&mut self, r: &Rules, id: SeatId, c: &mut Colony) {
         let now = self.s.step;

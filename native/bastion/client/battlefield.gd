@@ -10,7 +10,6 @@ func prepare(dir:String,session,catalog:Dictionary)->void:
  Ahead.ask("tapes",Ahead.tapes.bind(folder))
  await arrived("geometry")
  meshes=Ahead.hand("geometry")
- meshes.merge(read_json("director").troops)
  rules=catalog
  await breathe(.05)
  await prepare_army(self)

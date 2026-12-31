@@ -212,17 +212,20 @@ impl Sim {
             }
         }
     }
-    fn night_unit(&mut self, r: &Rules, seat: SeatId, k: UnitKind, p: P, wave: u32) {
+    pub(super) fn night_unit(&mut self, r: &Rules, seat: SeatId, k: UnitKind, p: P, wave: u32) {
         if self.s.units.len() >= MAX_BODIES {
             return;
         }
         let [lo, hi] = r.dispatch.radius;
+        let reached = |f: &crate::space::Field, q: P| q.inside() && f.dist[q.cell()] != u16::MAX;
+        let road = reached(&self.field, p);
         for _ in 0..r.dispatch.tries {
             let dice = &mut self.s.streams.map;
             let yaw = dice.unit() * TAU;
             let dist = lo + dice.unit() * (hi - lo);
             let at = p.offset(dist * math::cos(yaw), dist * math::sin(yaw));
-            if !self.s.inside(at) || !self.field.free(at) {
+            // A free pocket between the trees has no way out: nobody there would ever reach the fight or let it end.
+            if !self.s.inside(at) || !self.field.free(at) || road && !reached(&self.field, at) {
                 continue;
             }
             self.s.spawn(r, seat, k, at, false);

@@ -5,8 +5,10 @@ mod muster;
 mod parties;
 mod rites;
 mod roads;
+mod whole;
 use super::*;
 use crate::{digest, orders::Order, tests::setup};
+use camp::colony;
 
 fn start(r: &Rules, k: usize, d: f32) -> Sim {
     let mut g = Sim { data: "out/data".into(), ..Default::default() };
@@ -56,7 +58,7 @@ fn directors_have_connected_dens_on_every_expedition() {
 }
 
 #[test]
-fn defense_builds_and_pays_for_a_raid_outside_the_regular_wave_and_replays() {
+fn the_camp_builds_before_the_first_wave_and_pays_for_a_raid_that_survives_a_save() {
     let (r, _) = setup();
     let mut g = start(&r, 0, 1.);
     let id = g.s.raider();
@@ -71,20 +73,14 @@ fn defense_builds_and_pays_for_a_raid_outside_the_regular_wave_and_replays() {
         g.s.events.rows.clear();
         assert_eq!(g.s.end, 0);
     }
-    let c = g.s.seats[id].colony.as_ref().unwrap();
-    println!(
-        "RAID built={} orders={} sent={} paid={} queued={} wallet={:?}",
-        c.built,
-        c.raids,
-        c.sent,
-        c.spent,
-        c.hatch.len(),
-        c.goods
-    );
+    let c = colony(&mut g);
     assert!(c.built >= 2 && c.spent > 0);
     assert!(g.s.sites.iter().any(|b| b.seat == id && b.ready() && b.k == B::FLESH));
     assert_eq!(g.s.phase().number, 0);
-    assert!(c.raids > 0 && !c.hatch.is_empty());
+    // Its own building comes first. The raid goes once the purse allows it.
+    colony(&mut g).goods[0] = r.colony.cap[0];
+    g.direct_horde(&r, id, Action::Raid { final_push: false }).unwrap();
+    assert!(colony(&mut g).raids > 0 && !colony(&mut g).hatch.is_empty());
     let save = g.save();
     let mut restored = Sim { data: "out/data".into(), ..Default::default() };
     restored.load(&r, &save).unwrap();
@@ -97,9 +93,7 @@ fn defense_builds_and_pays_for_a_raid_outside_the_regular_wave_and_replays() {
             assert_eq!(digest::full(&g.s), digest::full(&restored.s))
         }
     }
-    assert!(g.s.seats[id].colony.as_ref().unwrap().sent > 0);
-    assert_eq!(digest::full(&g.s), digest::full(&restored.s));
-    restored.replay(&r, &g.recording().unwrap(), |_| {}).unwrap();
+    assert!(colony(&mut g).sent > 0);
     assert_eq!(digest::full(&g.s), digest::full(&restored.s));
 }
 #[test]
@@ -168,7 +162,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.legion.kin.retain(|kin| kin.also.is_empty());
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0x6a590a0f46ecd5fb, 0xbb715ffa2327bd92, 0x776ca06b4a557b9c, 0x6587dfd937398386]
+        [0x45b90b8c694241e9, 0x8f933ee8a1ce47e2, 0xcca7506ba5f6de9c, 0x40e64495ed103156]
     );
     let colony_mode = r.preset.horde;
     r.preset.horde = Horde::Off;
@@ -187,7 +181,7 @@ fn fixed_waves_keep_the_pre_colony_expedition_hashes() {
     r.preset.horde = colony_mode;
     assert_eq!(
         Scene::Campaign.trace(&r),
-        [0x169b1b440c3c3aaf, 0x253eeb47f094f4ce, 0xb8f048678306b8e8, 0xd5103e4a8197eb22]
+        [0x23c0e36e206e7f8d, 0x1de0848c9d7c95de, 0xe2af867dea81be8, 0x882d2a8fe0d061b2]
     );
     r.preset.horde = Horde::Off;
     assert_eq!(

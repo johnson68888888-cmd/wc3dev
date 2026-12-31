@@ -128,9 +128,7 @@ impl Sim {
             {
                 if c.full {
                     c.sighted.count(r, u);
-                    if r.colony.expansion {
-                        c.expansion.rites.sight(r, s, u);
-                    }
+                    c.expansion.rites.sight(r, s, u);
                 }
                 let spec = &r.units[u.k];
                 army[bearing(home, u.pos)] += if spec.damage > 0. { spec.damage / spec.rate } else { 0. };

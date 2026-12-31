@@ -133,9 +133,8 @@ impl Sim {
             }
         }
         if d.zone > 0. {
-            // With the wider camp the rot counts from the walls of its source, as in the web game.
-            let half = if r.colony.expansion { d.width as f32 * 0.5 } else { 0. };
-            let size = d.zone + half;
+            // The rot counts from the walls of its source, as in the web game.
+            let size = d.zone + d.width as f32 * 0.5;
             c.rot.push(Claim {
                 owner: id,
                 p,

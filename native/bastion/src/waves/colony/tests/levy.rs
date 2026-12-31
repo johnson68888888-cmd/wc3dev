@@ -1,5 +1,5 @@
 //! Whom the wider camp trains next and what it raises for more kinds, and the errands of those it has.
-use super::camp::{colony, stand, wide};
+use super::camp::{colony, stand};
 use super::expansion::rites::Discipline;
 use super::muster::{camp, named, works};
 use super::*;
@@ -11,7 +11,7 @@ fn picks(g: &mut Sim, r: &Rules) -> Option<Building> {
 }
 #[test]
 fn training_waits_for_every_good_and_spares_what_the_camp_saves_for() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 1.);
     let k = named(&r, "B02");
     let home = stand(&mut g, &r, k);
@@ -45,7 +45,7 @@ fn training_waits_for_every_good_and_spares_what_the_camp_saves_for() {
 
 #[test]
 fn the_road_chosen_from_the_scouted_defence_trains_first_and_the_rest_fill_up_evenly() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 2.2);
     // Rich, but nothing overflows.
     colony(&mut g).goods = [600, 200, 100];
@@ -75,7 +75,7 @@ fn the_road_chosen_from_the_scouted_defence_trains_first_and_the_rest_fill_up_ev
 
 #[test]
 fn an_overflowing_store_picks_who_eats_it_and_fields_more() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 1.);
     for k in ["S05", "B05"] {
         stand(&mut g, &r, named(&r, k));
@@ -97,7 +97,7 @@ fn an_overflowing_store_picks_who_eats_it_and_fields_more() {
 
 #[test]
 fn a_boss_beside_a_full_store_brings_the_other_works_one_after_another() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 1.);
     colony(&mut g).expansion.rites.known = vec![Discipline::Blood, Discipline::Armour];
     let next = |g: &mut Sim| g.as_seat(id, |g| g.prospect(&r, 0).unwrap().muster_site());
@@ -117,7 +117,7 @@ fn a_boss_beside_a_full_store_brings_the_other_works_one_after_another() {
 
 #[test]
 fn a_few_troops_run_to_a_struck_building_and_raid_a_reported_sawmill() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, id) = camp(&r, 1.);
     let me = g.s.acting;
     let k = r.workshop(named(&r, "S05")).unwrap().product;

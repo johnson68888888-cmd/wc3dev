@@ -23,13 +23,12 @@ impl Sim {
         let recipe = r.workshop(b.k).ok_or("无效的作坊")?;
         let active = self.s.units.iter().filter(|u| u.seat == id && u.alive() && d.trains(u.k)).count()
             + c.hatch.iter().filter(|h| d.trains(h.kind)).count();
-        let most = d.soldiers[tier] + if d.expansion && self.s.overflows(r, c) { r.muster.extra[tier] } else { 0 };
+        let most = d.soldiers[tier] + if self.s.overflows(r, c) { r.muster.extra[tier] } else { 0 };
         if !b.ready()
             || c.training > self.s.step
             || c.hatch.iter().any(|h| h.door == home)
             || active >= most
             || !c.can_pay(recipe.price)
-            || !d.expansion && c.goods[0] - recipe.price[0] < d.reserve
         {
             return Err("作坊忙碌或储备不足");
         }
@@ -190,8 +189,8 @@ impl Sim {
     }
     pub(super) fn hatch(&mut self, r: &Rules, id: SeatId, c: &mut Colony) {
         let t = self.s.step;
-        let last = r.colony.expansion
-            && self.s.mode.waves.iter().zip(&self.s.waves).any(|(a, w)| a.seat == id && self.s.last_wave(r, w.number));
+        let last =
+            self.s.mode.waves.iter().zip(&self.s.waves).any(|(a, w)| a.seat == id && self.s.last_wave(r, w.number));
         let mut i = 0;
         while i < c.hatch.len() && self.s.units.len() < MAX_BODIES {
             if c.hatch[i].at > t {
@@ -203,7 +202,7 @@ impl Sim {
                 c.hatch.remove(i);
                 continue;
             };
-            let works = r.colony.expansion && !nest(b.k) && b.k != B::PORTAL;
+            let works = !nest(b.k) && b.k != B::PORTAL;
             let out = if works { self.let_out(r, c, i, last) } else { self.nest_exit(r, c, b).ok_or(false) };
             let q = match out {
                 Ok(q) => q,
@@ -222,7 +221,7 @@ impl Sim {
             let difficulty = self.s.difficulty;
             let u = self.s.units.last_mut().unwrap();
             if works && r.colony.trains(h.kind) {
-                r.colony.legion.enlist(u, difficulty)
+                r.colony.enlist(u, difficulty)
             }
             u.strains = c.research.traits();
             if r.colony.mutations.elders.contains(&h.kind) {

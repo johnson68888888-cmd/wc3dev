@@ -78,7 +78,7 @@ pub trait Placement {
     fn wood_at(&self, p: P, r: &Rules) -> bool;
     fn wet(&self, p: P) -> bool;
     fn test_site(&self, r: &Rules, k: Building, p: P, vertical: bool) -> Answer {
-        if k == CC || k.index() >= r.buildings.len() || r.colony.camp(k).is_some() || r.unsealed.seal.is_lair(k) {
+        if k == CC || k.index() >= r.buildings.len() || r.colony.plot(k).is_some() || r.unsealed.seal.is_lair(k) {
             return Err("无法建造");
         }
         self.permit(r, k)?;

@@ -214,6 +214,12 @@ impl Teams {
     pub fn friendly(&self, a: SeatId, b: SeatId) -> bool {
         b.in_set(self.allies[a.index()])
     }
+    /// Whether the gates of `owner` open for `seat`: for all but his foes. The wild dead go with the last wave of the
+    /// horde and so through its camp.
+    #[inline]
+    pub fn admits(&self, owner: SeatId, seat: SeatId) -> bool {
+        !self.hostile(seat, owner)
+    }
     /// Every seat that shares its sight with `a`.
     #[inline]
     pub fn sharers(&self, a: SeatId) -> u16 {

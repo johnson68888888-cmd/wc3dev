@@ -861,11 +861,11 @@
     "items": [
      {
       "name": "拼尸作坊",
-      "site": "core:S01"
+      "colony": "S01"
      },
      {
       "name": "兽骨缝棚",
-      "site": "core:S03"
+      "colony": "S03"
      },
      {
       "name": "双生孵床",
@@ -914,19 +914,19 @@
     "items": [
      {
       "name": "腐肉培养场",
-      "site": "core:R01"
+      "colony": "R01"
      },
      {
       "name": "白骨采掘场",
-      "site": "core:R02"
+      "colony": "R02"
      },
      {
       "name": "灵魂收割塔",
-      "site": "core:R03"
+      "colony": "R03"
      },
      {
       "name": "血肉储藏窟",
-      "site": "core:R04"
+      "colony": "R04"
      },
      {
       "name": "尸骸回收场",
@@ -946,7 +946,7 @@
      },
      {
       "name": "禁忌祭坛",
-      "site": "core:T03"
+      "colony": "T03"
      },
      {
       "name": "尸潮号令台",

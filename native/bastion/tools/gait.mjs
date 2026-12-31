@@ -4,8 +4,7 @@ import { existsSync, readFileSync as read, writeFileSync as write } from 'node:f
 
 const root = new URL('../', import.meta.url);
 const from = new URL('out/data/', root);
-const common = JSON.parse(read(new URL('geometry.json', from)));
-const geometry = { ...JSON.parse(read(new URL('director.json', from))).troops, ...common };
+const geometry = JSON.parse(read(new URL('geometry.json', from)));
 /** The way of one round as stroll.mjs made it. A hem that trails tells nothing about the feet beneath. */
 const rounds = JSON.parse(read(new URL('rounds.json', from)));
 const units = read(new URL('data/core/units.jsonl', root), 'utf8')
@@ -71,10 +70,10 @@ for (const u of units) {
   if (
     process.argv[2] === 'write' &&
     key === u.art &&
-    (m.known || (common[u.art] && !u.lord && m.steps && ratio < 2.1))
+    (m.known || (geometry[u.art] && !u.lord && m.steps && ratio < 2.1))
   ) {
     // The hired ones have the body of the wild ones of their name.
-    for (const t of units.filter((t) => t.name === u.name && (t === u || !common[t.art]))) {
+    for (const t of units.filter((t) => t.name === u.name && (t === u || !geometry[t.art]))) {
       // No legs go faster than this many rounds a second.
       const own = Math.max((m.stride * t.scale[0]) / u.scale[0], t.speed / 2.4);
       if (Math.abs(t.stride / own - 1) < 0.04) continue;

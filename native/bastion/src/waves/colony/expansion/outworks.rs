@@ -43,7 +43,7 @@ impl Outworks {
 }
 impl Growth<'_> {
     /// The next of the outworks to raise: while a boss is bred, or while one is out and the stores are full.
-    pub(super) fn outworks_site(&self) -> Option<Action> {
+    pub(in crate::waves::colony) fn outworks_site(&self) -> Option<Action> {
         let Self { r, c, game, .. } = *self;
         let flesh = c.goods[0];
         let calm = c.expansion.rites.nursing() || flesh > r.colony.reserve * 4 && game.led(r);
@@ -95,9 +95,6 @@ impl Sim {
     }
     /// The bones of what a pit has eaten, if a yard is near.
     pub(in crate::waves::colony) fn salvage(&self, r: &Rules, id: SeatId, c: &mut Colony, p: P) {
-        if !r.colony.expansion {
-            return;
-        }
         let reach = math::square(r.outworks.salvage);
         let yard = |b: &&Site| b.seat == id && b.k == B::SALVAGE && b.ready() && b.p.dist2(p) <= reach;
         let Some(yard) = self.s.sites.iter().find(yard) else { return };
@@ -108,7 +105,7 @@ impl Sim {
     }
     /// A party that a new nest would send comes out of the portal instead, nearer to the foe. The hive keeps its own.
     pub(in crate::waves::colony) fn detour<'a>(&'a self, r: &Rules, c: &Colony, doors: &mut [(&'a Site, bool)]) {
-        if !r.colony.expansion || c.expansion.outworks.portal > self.s.step || doors.len() < 2 {
+        if c.expansion.outworks.portal > self.s.step || doors.len() < 2 {
             return;
         }
         let open = |b: &&Site| {
@@ -126,7 +123,7 @@ impl Sim {
     /// The portal closes for a while once somebody was sent through it.
     pub(in crate::waves::colony) fn close_portal(&self, r: &Rules, c: &mut Colony, before: usize) {
         let portal = |id| self.s.sites.iter().any(|b| b.id == id && b.k == B::PORTAL);
-        if r.colony.expansion && c.hatch[before..].iter().any(|h| portal(h.door)) {
+        if c.hatch[before..].iter().any(|h| portal(h.door)) {
             c.expansion.outworks.portal = self.s.step + r.outworks.portal * HZ
         }
     }

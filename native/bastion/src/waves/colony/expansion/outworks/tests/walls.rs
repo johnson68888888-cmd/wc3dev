@@ -26,7 +26,7 @@ fn stock(g: &mut Sim) -> Goods {
 }
 #[test]
 fn the_wall_goes_up_side_by_side_and_every_piece_is_paid() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = ready(&r);
     let l = line(&mut g);
     let keep = r.colony.stock[r.horde_tier(1.)];
@@ -53,7 +53,7 @@ fn the_wall_goes_up_side_by_side_and_every_piece_is_paid() {
 }
 #[test]
 fn a_breach_stays_open_for_a_while_and_is_then_filled_even_after_a_reload() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = ready(&r);
     let l = line(&mut g);
     enclose(&mut g, &r, &l);
@@ -85,7 +85,7 @@ fn a_breach_stays_open_for_a_while_and_is_then_filled_even_after_a_reload() {
 }
 #[test]
 fn the_dead_step_aside_and_soldiers_hold_the_ground() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = ready(&r);
     let (id, me, l) = (g.s.raider(), g.s.acting, line(&mut g));
     let spot = l.at(0, 3);
@@ -102,7 +102,7 @@ fn the_dead_step_aside_and_soldiers_hold_the_ground() {
 }
 #[test]
 fn nothing_else_is_built_on_the_court_or_before_its_gate() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = land(&r, 1);
     let (id, l) = (g.s.raider(), line(&mut g));
     let home = l.court.unwrap().nest;
@@ -128,7 +128,7 @@ fn nothing_else_is_built_on_the_court_or_before_its_gate() {
 }
 #[test]
 fn a_lost_nest_takes_its_court_along_and_another_is_marked_out() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = ready(&r);
     let nest = line(&mut g).court.unwrap().nest;
     colony(&mut g).expansion.outworks.mend = 77;
@@ -140,7 +140,7 @@ fn a_lost_nest_takes_its_court_along_and_another_is_marked_out() {
 }
 #[test]
 fn without_room_for_a_court_a_gate_with_two_wings_stands_before_a_nest() {
-    let r = wide();
+    let (r, _) = setup();
     let mut g = ready(&r);
     colony(&mut g).expansion.outworks.line = None;
     let id = g.s.raider();

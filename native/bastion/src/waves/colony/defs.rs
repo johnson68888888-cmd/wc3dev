@@ -10,8 +10,6 @@ pub struct Level {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Industry {
-    /// Off: the match knows neither the plots marked `expansion` nor what they train.
-    pub expansion: bool,
     pub plots: Vec<tables::Plot>,
     pub mutations: super::mutations::Chart,
     pub rate: [i32; 5],
@@ -37,7 +35,8 @@ pub struct Industry {
     pub court: Vec<f32>,
     pub stacks: [usize; 3],
     pub factories: Roster<tables::Recipe>,
-    pub legion: super::legion::Power,
+    /// The share of its health a trained soldier has at difficulty 1, all of it at most.
+    pub enlisted: f32,
     pub train_gap: [u32; 5],
     pub stock: GoodsByLevel,
     pub campaign_reserve: GoodsByLevel,
@@ -117,7 +116,7 @@ pub(super) fn goods(v: Goods) -> bool {
 }
 impl Industry {
     pub fn valid(&self, r: &Rules) -> bool {
-        self.legion.valid()
+        (0.01..=1.).contains(&self.enlisted)
             && self.mutations.valid(r)
             && self.train_gap.iter().all(|n| (1..=600).contains(n))
             && self.soldiers.iter().all(|n| (1..=128).contains(n))

@@ -112,7 +112,7 @@ impl Rites {
             let sound = goods(d.price) && d.price[0] > 0 && (1..=3600).contains(&d.seconds) && !d.name.is_empty();
             ensure(sound, || format!("研究的价格、时间或名称无效 {k:?}"))?;
             for n in [d.lab, d.need] {
-                ensure(r.colony.camp(n).is_some(), || format!("研究 {k:?} 的建筑不在尸潮名单 {}", r.site_key(n)))?;
+                ensure(r.colony.plot(n).is_some(), || format!("研究 {k:?} 的建筑不在尸潮名单 {}", r.site_key(n)))?;
             }
         }
         for (i, b) in self.branches.iter().enumerate() {
@@ -122,7 +122,7 @@ impl Rites {
                 let trains = r.colony.factories.iter().any(|f| f.at == n);
                 ensure(trains, || format!("首领路线的建筑没有生产配方 {}", r.site_key(n)))?;
             }
-            let opens = r.colony.camp(b.temple).is_some_and(|p| p.tech == [b.rite]);
+            let opens = r.colony.plot(b.temple).is_some_and(|p| p.tech == [b.rite]);
             ensure(opens && b.apron <= 16, || format!("首领建筑的仪式不符 {}", r.site_key(b.temple)))?;
         }
         let sound = (1..=3600).contains(&self.cooldown)

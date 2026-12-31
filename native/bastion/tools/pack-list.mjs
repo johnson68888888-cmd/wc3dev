@@ -1,4 +1,4 @@
-// Resolve the client's two actor catalogs, exceptional readers and picture aliases before copying a portable pack.
+// Resolve the client's actor catalog, exceptional readers and picture aliases before copying a portable pack.
 import assert from 'node:assert/strict';
 import { hash } from 'node:crypto';
 import { readFileSync as read } from 'node:fs';
@@ -17,7 +17,7 @@ export function catalog(root) {
       .split('\n')
       .map(JSON.parse);
   const director = json('director');
-  const models = { ...director.troops, ...json('geometry') };
+  const models = json('geometry');
   const units = rows('units');
   const rules = Object.fromEntries(rows('rules').map(({ key, value }) => [key.slice(5), value]));
   const skill = json('skill-moves');
@@ -55,7 +55,14 @@ function retired(data, files) {
   const skip = unusedBuildings(data, files);
   // The two cards use board() and page(). The ground only binds snag0 and snag1.
   for (const key of ['DECK', 'FOLIO', 'snag2']) skip.add(`${key}.meshbin`);
-  const stale = /^(champion|visitor-chief[012]|visitor-ogre-held1|[\w-]+-shadow)(?:-orm|-n)?\.(?:bc7|meshbin|vat|png)$/;
+  const old = [
+    'champion',
+    'S0[24](?:-mass|-horizon)?',
+    'visitor-chief[012]',
+    'visitor-ogre-held1',
+    String.raw`[\w-]+-shadow`,
+  ];
+  const stale = new RegExp(String.raw`^(${old.join('|')})(?:-orm|-n)?\.(?:bc7|meshbin|vat|png)$`);
   for (const file of files) {
     const key = stale.exec(file)?.[1];
     if (key && !data.models[key]) skip.add(file);

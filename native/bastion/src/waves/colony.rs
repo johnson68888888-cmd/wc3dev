@@ -3,7 +3,6 @@ mod defs;
 mod expansion;
 mod growth;
 mod layout;
-mod legion;
 pub(crate) mod mutations;
 mod orders;
 mod reports;
@@ -43,8 +42,6 @@ pub struct Colony {
     pub planned: Option<usize>,
     pub fire: [f32; 4],
     pub worth: [f32; 4],
-    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    casts: std::collections::BTreeMap<u32, legion::Casting>,
     reports: Vec<reports::Report>,
     #[serde(default, skip_serializing_if = "mutations::Research::empty")]
     pub research: mutations::Research,
@@ -57,7 +54,6 @@ pub struct Colony {
     pub king_out: bool,
     lane: Option<(u32, P, u32)>,
     consumed: i32,
-    #[serde(default, skip_serializing_if = "expansion::Expansion::idle")]
     expansion: expansion::Expansion,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -115,7 +111,6 @@ impl Colony {
             planned: None,
             fire: [0.; 4],
             worth: [0.; 4],
-            casts: Default::default(),
             reports: Vec::new(),
             research: Default::default(),
             sighted: Default::default(),
@@ -147,11 +142,7 @@ impl Colony {
         self.spent += goods[0];
     }
     fn reserve(&self, r: &Rules) -> i32 {
-        let keep = if r.colony.expansion && !self.expansion.rites.known.is_empty() {
-            r.muster.learned
-        } else {
-            r.colony.troops.keep
-        };
+        let keep = if !self.expansion.rites.known.is_empty() { r.muster.learned } else { r.colony.troops.keep };
         keep + if self.lane.is_some() { r.colony.plot(B::NEST).unwrap().goods[0] } else { 0 }
     }
     fn collect(&mut self, r: &Rules, s: &State, id: SeatId) {
@@ -204,11 +195,6 @@ impl Sim {
         }
     }
     pub(crate) fn colony_step(&mut self, r: &Rules) {
-        if self.s.step.is_multiple_of(HZ) {
-            for a in &mut self.s.seats.0 {
-                a.rended.retain(|_, (until, _)| *until > self.s.step);
-            }
-        }
         for i in 0..self.s.mode.waves.len() {
             let id = self.s.mode.waves[i].seat;
             let Some(mut c) = self.s.seats[id].colony.take() else { continue };
@@ -222,9 +208,6 @@ impl Sim {
             let done = self.s.last_wave(r, w.number);
             let think = step >= c.next;
             if think {
-                if !c.casts.is_empty() {
-                    c.casts.retain(|&id, _| self.s.units.iter().any(|u| u.id == id && u.alive()));
-                }
                 c.next = step + ticks(r.colony.think[r.horde_tier(self.s.difficulty)]);
             }
             if think || warning {

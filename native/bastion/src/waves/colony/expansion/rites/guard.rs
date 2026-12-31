@@ -47,7 +47,7 @@ impl Sim {
         c.sent += 1;
         let difficulty = self.s.difficulty;
         let u = self.s.units.last_mut().unwrap();
-        r.colony.legion.enlist(u, difficulty);
+        r.colony.enlist(u, difficulty);
         u.strains = c.research.traits();
         u.yaw = home.aim(post);
         let q = &mut c.expansion.rites.reigns[j];

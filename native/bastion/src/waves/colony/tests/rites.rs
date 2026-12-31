@@ -1,5 +1,5 @@
 //! Disciplines and rites, the choice of a road, and the four bosses from the first payment to the grave.
-use super::camp::{ALL, colony, rich, stand, wide};
+use super::camp::{ALL, colony, rich, stand};
 use super::expansion::rites::{Discipline, Task};
 use super::*;
 use serde_json::json;
@@ -61,7 +61,7 @@ fn round_trip(g: &mut Sim, r: &Rules) {
 
 #[test]
 fn a_discipline_is_paid_for_once_takes_its_time_and_outlives_the_laboratory() {
-    let r = wide();
+    let (r, _) = setup();
     for (d, k) in r.rites.disciplines.iter().zip(ALL) {
         let (mut g, _) = rich(&r);
         let lab = stand(&mut g, &r, d.lab);
@@ -89,7 +89,7 @@ fn a_discipline_is_paid_for_once_takes_its_time_and_outlives_the_laboratory() {
 
 #[test]
 fn losing_the_laboratory_ends_the_study_and_the_payment_is_gone() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, _) = rich(&r);
     let kind = Discipline::Blood;
     let d = &r.rites.disciplines[kind as usize];
@@ -112,7 +112,7 @@ fn losing_the_laboratory_ends_the_study_and_the_payment_is_gone() {
 
 #[test]
 fn every_temple_raises_its_boss_before_its_door() {
-    let r = wide();
+    let (r, _) = setup();
     for j in 0..4 {
         let (mut g, site) = temple(&r, j);
         let f = r.colony.recipe(r.rites.branches[j].temple).unwrap();
@@ -129,7 +129,7 @@ fn every_temple_raises_its_boss_before_its_door() {
         wait(&mut g, &r, 1);
         let [u] = living(&g, f.product)[..] else { panic!("one boss of road {j}") };
         assert!(!colony(&mut g).busy(site));
-        let share = r.colony.legion.health * g.s.difficulty;
+        let share = r.colony.enlisted * g.s.difficulty;
         assert!((u.hp - r.units[f.product].hp * share).abs() < 0.1 && u.hp == u.max);
         let b = g.s.sites.iter().find(|b| b.id == site).unwrap();
         let out = math::sqrt(b.p.dist2(u.pos)) - r.buildings[b.k].width as f32 * 0.5;
@@ -141,7 +141,7 @@ fn every_temple_raises_its_boss_before_its_door() {
 
 #[test]
 fn a_boss_lives_once_and_returns_later_and_dearer() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, temple) = temple(&r, 0);
     let k = boss(&r, 0);
     let f = r.colony.recipe(r.rites.branches[0].temple).unwrap();
@@ -164,7 +164,7 @@ fn a_boss_lives_once_and_returns_later_and_dearer() {
 
 #[test]
 fn razing_the_temple_ends_him_unborn_but_not_once_he_is_out() {
-    let r = wide();
+    let (r, _) = setup();
     let k = boss(&r, 3);
     let seconds = r.colony.recipe(r.rites.branches[3].temple).unwrap().seconds;
     let (mut g, site) = temple(&r, 3);
@@ -191,7 +191,7 @@ fn razing_the_temple_ends_him_unborn_but_not_once_he_is_out() {
 
 #[test]
 fn a_shut_doorway_holds_him_back_without_a_second_payment() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, site) = temple(&r, 1);
     let k = boss(&r, 1);
     act(&mut g, &r, Action::Brood { temple: site }).unwrap();
@@ -224,7 +224,7 @@ fn a_shut_doorway_holds_him_back_without_a_second_payment() {
 
 #[test]
 fn the_last_wave_drops_studies_and_the_unborn() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, site) = temple(&r, 2);
     colony(&mut g).expansion.rites.known.retain(|&k| k != Discipline::Blood);
     stand(&mut g, &r, B::FLESH);
@@ -240,7 +240,7 @@ fn the_last_wave_drops_studies_and_the_unborn() {
 
 #[test]
 fn a_forged_study_boss_or_guard_is_refused() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, site) = temple(&r, 0);
     act(&mut g, &r, Action::Brood { temple: site }).unwrap();
     round_trip(&mut g, &r);
@@ -270,7 +270,7 @@ fn a_forged_study_boss_or_guard_is_refused() {
 
 #[test]
 fn the_card_of_a_works_tells_what_it_does_and_for_how_long() {
-    let r = wide();
+    let (r, _) = setup();
     let (mut g, site) = temple(&r, 1);
     let seconds = r.colony.recipe(r.rites.branches[1].temple).unwrap().seconds;
     let now = |g: &mut Sim| {

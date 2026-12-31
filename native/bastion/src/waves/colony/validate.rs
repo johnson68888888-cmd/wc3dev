@@ -12,7 +12,6 @@ impl Colony {
             && s.mode.waves.iter().any(|w| w.seat == id)
             && self.dice.valid()
             && self.research.valid(r, s, self.full)
-            && self.casts.iter().all(|(&k, v)| known(k) && v.valid(r, s, id, k))
             && self.expansion.valid(r, s, self.full)
             && self.goods.iter().all(|x| (0..100_000_000).contains(x))
             && self.remainder.iter().all(|x| (0..100).contains(x))
@@ -57,7 +56,7 @@ impl Colony {
                     && turn(h.batch)
                     && site(h.door).is_some_and(|b| {
                         b.ready()
-                            && ((nest(b.k) || r.colony.expansion && b.k == B::PORTAL)
+                            && ((nest(b.k) || b.k == B::PORTAL)
                                 && (UnitKind::WALKERS.contains(&h.kind)
                                     || matches!(h.kind, UnitKind::RUNNER | UnitKind::FATTY)
                                     || h.kind == r.colony.mutations.ram
@@ -72,8 +71,7 @@ impl Colony {
                                             .filter(|q| q.door == b.id && r.colony.mutations.elders.contains(&q.kind))
                                             .count()
                                             == 1)
-                                || r.colony.expansion
-                                    && (b.k, h.kind) == (r.outworks.marshal.at, r.outworks.marshal.unit)
+                                || (b.k, h.kind) == (r.outworks.marshal.at, r.outworks.marshal.unit)
                                 || r.workshop(b.k).is_some_and(|f| f.product == h.kind))
                     })
             })

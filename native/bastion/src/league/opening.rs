@@ -11,7 +11,7 @@ pub(super) struct Opening {
 impl Fixture<'_> {
     pub(super) fn solo(&self) -> (&str, Option<u8>) {
         match self.group.strip_suffix(['3', '4']) {
-            Some(name @ ("normal" | "hard" | "nightmare" | "hell")) => {
+            Some(name @ ("easy" | "normal" | "hard" | "nightmare" | "hell")) => {
                 (name, Some(if self.group.ends_with('4') { 4 } else { 3 }))
             }
             _ => (self.group, None),

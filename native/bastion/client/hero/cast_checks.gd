@@ -52,7 +52,6 @@ class Arena extends "res://world/roster.gd":
   folder=ProjectSettings.globalize_path("res://data/")
   images.folder=folder
   meshes=read_json("geometry")
-  meshes.merge(read_json("director").troops)
   prepare_atlas()
   rules=JSON.parse_string(sim.catalog(folder,folder+"../no-mods"))
   Ids.load_rows(rules)
